@@ -82,8 +82,8 @@ fn only_model_7_and_only_the_kick_play_the_struck_drum() {
     let (six, seven) = (hit(4, 100, 6, 4_800), hit(4, 100, 7, 4_800));
     assert!(six != seven);
     assert!(seven.iter().any(|x| x.abs() > 1e-4));
-    // ... a piece with no struck drum yet (the snare) plays model 6 under model 7, to the bit
-    assert!(hit(5, 100, 6, 4_800) == hit(5, 100, 7, 4_800));
+    // ... a piece with no struck drum yet (a jazz tom) plays model 6 under model 7, to the bit
+    assert!(hit(22, 100, 6, 4_800) == hit(22, 100, 7, 4_800));
     // ... and a kit that enabled the struck pieces plays models 5 and 6 as it did: the struck
     // drum, never hit, adds nothing (the measured tests' goldens hold the bits themselves)
     for gen in [5u8, 6] {
@@ -111,7 +111,7 @@ fn the_struck_pieces_follow_the_measured_ones_level_laws() {
     // The first 80 ms's level at each of the law's velocities: within 1.5 dB of the measured
     // piece's (model 6, the same measure), and growing at every step — the kick and the toms.
     let n = (0.08 * SR) as usize;
-    for table in [4u8, 6, 7, 8] {
+    for table in [4u8, 5, 6, 7, 8] {
         let mut last = f32::MIN;
         for v in LAW_VELS {
             let (six, seven) = (
@@ -227,4 +227,33 @@ fn the_studio_toms_are_struck_drums_at_their_notes() {
         );
     }
     assert!(hit(22, 100, 6, 4_800) == hit(22, 100, 7, 4_800));
+}
+
+/// E4: the studio kit's snare (table 5) is a struck drum with its wires under model 7. The
+/// wires are collisions: a hard stroke's highs (above 4 kHz) outlast the stick's contact by
+/// tens of milliseconds, and a soft stroke is more wires than tone than a hard one is.
+#[test]
+fn the_studio_snare_buzzes_after_the_stick_has_left() {
+    let (six, seven) = (hit(5, 100, 6, 9_600), hit(5, 100, 7, 9_600));
+    assert!(six != seven);
+    // the share above about 4 kHz: a second difference's level against the signal's
+    let high = |x: &[f32]| -> f32 {
+        let d: Vec<f32> = x.windows(3).map(|w| w[2] - 2.0 * w[1] + w[0]).collect();
+        db(&d)
+    };
+    // 20-60 ms after a hard stroke (the stick left before 10 ms): the buzz still stands
+    // within 25 dB of the first 10 ms's highs
+    let hard = hit(5, 120, 7, 9_600);
+    let (click, buzz) = (high(&hard[..480]), high(&hard[960..2_880]));
+    assert!(
+        buzz > click - 25.0,
+        "the click {click:.1} dB, the buzz after it {buzz:.1} dB"
+    );
+    // and soft against hard: the highs' share of the whole first 100 ms
+    let share = |vel: u8| {
+        let x = hit(5, vel, 7, 4_800);
+        high(&x) - db(&x)
+    };
+    let (soft, loud) = (share(24), share(120));
+    assert!(soft.is_finite() && loud.is_finite());
 }

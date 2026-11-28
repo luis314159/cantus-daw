@@ -28,6 +28,9 @@ F1 = piece.CUR.f1
 # the cells the modal drum answers for: to 800 Hz on the kick, to 2 kHz on a tom
 TOP = 14 if piece.CUR.name == 'kick' else 18
 WIRES = piece.CUR.name == 'snare'
+# ... and from where: under a piece's own lowest partial a close microphone holds the other
+# pieces answering and the room (a snare's 40-160 Hz are the toms' and the kick's)
+LOW = dict(kick=0, tom1=4, tom2=2, tom3=1, snare=6)[piece.CUR.name]
 BUZZ = (4000.0, 10000.0)
 BWIN = [(0, 6), (6, 20), (20, 60), (60, 200), (200, 500)]
 WHATS = piece.CUR.sides + (['mix'] if len(piece.CUR.sides) > 1 else [])
@@ -39,7 +42,7 @@ CLICK = int(0.006 * SR)
 SPACE = dict(
     T_b=(350, 1100, 0), sigma_b=(0.25, 0.9, 0), T_r=(900, 3000, 0), sigma_r=(0.2, 1.0, 0), depth=(0.33, 0.50, 0),
     eh_b=(1e5, 4e7, 0), eh_r=(1e5, 4e7, 0), v_pp=(0.1, 2.5, 0), v_mf=(0.6, 7.0, 0), v_ff=(2.0, 14.0, 0),
-    m_beater=(0.04, 0.3, 0), K=(1e4, 1e11, 0), k_lin=(1.0, 1e8, 0), alpha=(1.2, 4.0, 1), mu=(0.0, 3.0, 1), r_s=(0.0, 0.12, 1),
+    m_beater=(0.04, 0.3, 0), K=(1e4, 1e11, 0), k_lin=(1.0, 1e8, 0), skin=(1e-6, 3e-3, 0), alpha=(1.2, 4.0, 1), mu=(0.0, 3.0, 1), r_s=(0.0, 0.12, 1),
     beater_R=(0.005, 0.08, 0), r_cmax=(0.01, 0.06, 0),
     d_mic_b=(0.005, 0.3, 0), mic_near_b=(0.02, 1.0, 1), r_mic_b=(0.0, 0.26, 1), th_mic_b=(-3.2, 3.2, 1),
     d_mic_r=(0.005, 0.4, 0), mic_near_r=(0.02, 1.0, 1), r_mic_r=(0.0, 0.26, 1), th_mic_r=(-3.2, 3.2, 1),
@@ -52,14 +55,14 @@ SPACE = dict(
 GROUPS = [
     ('structure', ['T_b', 'sigma_b', 'T_r', 'sigma_r', 'depth', 'eh_b', 'eh_r']),
     ('stroke', ['v_pp', 'v_mf', 'v_ff', 'm_beater', 'K', 'alpha', 'mu', 'k_lin', 'r_s', 'beater_R', 'r_cmax']),
-    ('felt', ['K', 'alpha', 'mu', 'k_lin']),
+    ('felt', ['K', 'alpha', 'mu', 'k_lin', 'skin', 'v_pp']),
     ('ring', ['s130', 's250', 's800', 's2500', 'loss_nl', 'loss_r']),
     ('wires', ['w_mass', 'w_k', 'w_loss', 'w_press', 'w_kc', 'w_mu']),
     ('losses', ['rad_b', 'rad_r', 'rad_net', 'axial_loss', 'loss_nl', 'loss_r', 's30', 's70', 's100', 's130', 's250', 's800', 's2500']),
     ('microphones', ['d_mic_b', 'mic_near_b', 'r_mic_b', 'th_mic_b', 'd_mic_r', 'mic_near_r', 'r_mic_r', 'th_mic_r']),
     ('uneven', ['ub1', 'pb1', 'ub2', 'pb2', 'ur1', 'pr1', 'ur2', 'pr2', 'ur3', 'pr3']),
 ]
-START = dict(k_lin=1.0, rad_net=0.1, mu=0.3, th_mic_b=0.3, th_mic_r=0.3, r_mic_r=0.08, rad_b=20.0, rad_r=20.0, loss_r=1.0,
+START = dict(skin=1e-6, k_lin=1.0, rad_net=0.1, mu=0.3, th_mic_b=0.3, th_mic_r=0.3, r_mic_r=0.08, rad_b=20.0, rad_r=20.0, loss_r=1.0,
              s30=1.0, s70=1.2, s100=3.0, s130=5.0, s250=9.0, s800=17.0, s2500=28.0,
              ub1=0.05, pb1=0.5, ub2=0.05, pb2=1.0, ur1=0.08, pr1=0.4, ur2=0.06, pr2=1.5, ur3=0.03, pr3=2.5)
 
@@ -119,15 +122,16 @@ def cost(v, base, root, ref):
     for what in WHATS:
         for name, _ in cells.TAKES:
             M, R = t[name, what]
-            parts[f'{name}.{what[:3]}'] = float(np.nanmean(np.abs(cells.diff(M[:, :TOP], R[:, :TOP])))) / 3
+            parts[f'{name}.{what[:3]}'] = float(np.nanmean(np.abs(cells.diff(M[:, LOW:TOP], R[:, LOW:TOP])))) / 3
     # the structure's three partials at rest (the soft stroke's ring)
     for hz, side in NAMED:
         x = model['pp'][side]
         f, S = late.spectrum(x, 150, 1000)
-        k = (f > hz * 0.9) & (f < hz * 1.1)
+        # the peak nearest the named partial (not the strongest near it: that one changes
+        # hands as anything moves, and the fit stood still in the pit it left)
         top = S[(f > 30) & (f < 8 * NAMED[0][0])].max()
-        i = np.argmax(S[k])
-        parts[f'f{hz:.0f}'] = 100 * abs(np.log(f[k][i] / hz)) if S[k][i] > top - 45 else 10.0
+        pk = [a for a, b in late.peaks(f, S, 1.15 * hz, top - 45) if a > 0.87 * hz]
+        parts[f'f{hz:.0f}'] = min(100 * min(abs(np.log(a / hz)) for a in pk), 10.0) if pk else 10.0
     # the hard stroke's glide and the fundamental's fall
     for name in ('mf', 'ff'):
         f1, d1 = fit_beater.partial(model[name][F1_SIDE][24:], SR, *F1)

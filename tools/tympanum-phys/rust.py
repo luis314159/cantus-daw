@@ -15,8 +15,13 @@ TEST = 'pulsus::struck::tests::render_from_a_parameter_file'
 
 
 def exe():
-    c = glob.glob(os.path.join(ROOT, 'target', 'release', 'deps', 'cantus_dsp-*.exe')) \
-        + [p for p in glob.glob(os.path.join(ROOT, 'target', 'release', 'deps', 'cantus_dsp-*')) if '.' not in os.path.basename(p)]
+    """The newest cantus-dsp release test binary, in `target` or `target-dsp` (a build of the
+    voice alone beside a workspace build that holds `target`:
+    CARGO_TARGET_DIR=target-dsp bash tools/build/slot.sh cargo test --release -p cantus-dsp --lib pulsus::struck)."""
+    c = []
+    for t in ('target', 'target-dsp'):
+        d = os.path.join(ROOT, t, 'release', 'deps')
+        c += glob.glob(os.path.join(d, 'cantus_dsp-*.exe')) + [p for p in glob.glob(os.path.join(d, 'cantus_dsp-*')) if '.' not in os.path.basename(p)]
     if not c:
         raise SystemExit('build the voice first: bash tools/build/slot.sh cargo test --release -p cantus-dsp --lib pulsus::struck')
     return max(c, key=os.path.getmtime)

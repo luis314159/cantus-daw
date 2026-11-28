@@ -147,6 +147,7 @@ pub(crate) fn spec() -> DrumSpec {{
             alpha: {f('alpha')},
             mu: {f('mu')},
             k_lin: {f('k_lin')},
+            skin: {f('skin')},
             radius: {f('beater_R')},
             r_c0: {f('r_c0')},
             r_cmax: {f('r_cmax')},

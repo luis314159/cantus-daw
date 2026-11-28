@@ -92,6 +92,12 @@ pub(crate) struct BeaterSpec {
     pub alpha: f64,
     pub mu: f64,
     pub k_lin: f64,
+    /// The soft skin of the contact, m: the fuzz of a felt, the coating of a head. Under it
+    /// the surfaces only settle on each other — the law sees `√(x² + s²) − s` for the
+    /// compression `x` — so a slow stroke begins gently however hard the body under the skin
+    /// is, and a fast one is through it at once. A recorded soft stroke has far less of a
+    /// click than its speed alone would leave it. 0: none.
+    pub skin: f64,
     /// The face's curvature radius (the disc grows as `√(R x)`), the disc's least and
     /// greatest radius, m.
     pub radius: f64,
@@ -577,6 +583,9 @@ pub(crate) struct Drum {
     beater: BeaterSpec,
     on: bool,
     x: f64,
+    /// The work the felt has taken this stroke, J, and where it was last read (`x`, `κ`).
+    felt_work: f64,
+    felt_last: (f64, f64),
     vy: f64,
     /// The batter modes' shapes over the contact disc, `DISCS` radii, mode-major rows.
     discs: Vec<f64>,
@@ -671,6 +680,8 @@ impl Drum {
             beater: spec.beater.clone(),
             on: false,
             x: 0.0,
+            felt_work: 0.0,
+            felt_last: (0.0, 0.0),
             vy: 0.0,
             ph: discs[..discs.len() / DISCS].to_vec(),
             gdisc,
@@ -706,6 +717,8 @@ impl Drum {
         // the face on the head as it is, the felt not yet pressed
         self.ph.copy_from_slice(&self.discs[..n]);
         self.x = 0.0;
+        self.felt_work = 0.0;
+        self.felt_last = (0.0, 0.0);
         self.vy = v0;
         self.on = true;
         self.active = true;
@@ -772,7 +785,10 @@ impl Drum {
             e += 0.5 * self.beater.mass * self.vy * self.vy;
             // ... and what the felt holds while it is pressed: K x^(α+1) / (α+1)
             let x = self.x;
-            if x > 0.0 {
+            if self.beater.skin > 0.0 {
+                // (no closed form under a skin: the work the felt took, as it was taken)
+                e += self.felt_work.max(0.0);
+            } else if x > 0.0 {
                 let al = self.beater.alpha;
                 e += self.beater.k * math::powf(x, al + 1.0) / (al + 1.0)
                     + 0.5 * self.beater.k_lin * x * x;
@@ -946,8 +962,17 @@ impl Drum {
                 // does to the gap's acceleration (the beater's `1/m` and the head's under
                 // the disc). One division, no iteration; for a felt on a kick the
                 // correction is a part in a thousand.
-                let kap = bt.k * math::powf(x, bt.alpha) + bt.k_lin * x;
-                let dkap = bt.alpha * bt.k * math::powf(x, bt.alpha - 1.0) + bt.k_lin;
+                // (under the skin: the law's compression and its slope against the gap's)
+                let (xe, slope) = if bt.skin > 0.0 {
+                    let r = (x * x + bt.skin * bt.skin).sqrt();
+                    (r - bt.skin, x / r)
+                } else {
+                    (x, 1.0)
+                };
+                let kap = bt.k * math::powf(xe, bt.alpha) + bt.k_lin * xe;
+                let dkap = (bt.alpha * bt.k * math::powf(xe, bt.alpha - 1.0) + bt.k_lin) * slope;
+                self.felt_work += 0.5 * (self.felt_last.1 + kap) * (x - self.felt_last.0);
+                self.felt_last = (x, kap);
                 let g = 1.0 / bt.mass + self.gdisc[d] + t * (self.gdisc[d + 1] - self.gdisc[d]);
                 f = (kap * (1.0 + bt.mu * xd)
                     / (1.0 + (0.5 * dkap * dt * dt + kap * bt.mu * dt) * g))

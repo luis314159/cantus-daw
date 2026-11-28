@@ -55,6 +55,7 @@ fn kick() -> DrumSpec {
             alpha: 1.76,
             mu: 0.3,
             k_lin: 0.0,
+            skin: 0.0,
             radius: 0.038,
             r_c0: 0.004,
             r_cmax: 0.03,
@@ -409,6 +410,7 @@ fn render_from_a_parameter_file() {
         alpha: num("alpha", 1.76),
         mu: num("mu", 0.3),
         k_lin: num("k_lin", 0.0),
+        skin: num("skin", 0.0),
         radius: num("beater_R", 0.03),
         r_c0: num("r_c0", 0.004),
         r_cmax: num("r_cmax", 0.03),
@@ -953,6 +955,7 @@ fn a_stiff_stick_strikes_once() {
             alpha: 1.7,
             mu,
             k_lin: 0.0,
+            skin: 0.0,
             radius: 0.007,
             r_c0: 0.003,
             r_cmax: 0.009,
@@ -1017,6 +1020,7 @@ fn snare(wires: bool) -> DrumSpec {
         alpha: 1.7,
         mu: 3.0,
         k_lin: 0.0,
+        skin: 0.0,
         radius: 0.007,
         r_c0: 0.003,
         r_cmax: 0.009,
@@ -1119,4 +1123,44 @@ fn the_wires_damp_the_head_and_lifted_they_are_not_there() {
     a.strike(4.0);
     b.strike(4.0);
     assert!(run(&mut a, 4_800, 512) == run(&mut b, 4_800, 512));
+}
+
+/// The contact's soft skin: a slow stroke begins gently and a fast one is through it at
+/// once — the click's share of the force falls more for the soft stroke than for the hard
+/// one — and a lossless stroke still keeps its energy.
+#[test]
+fn a_skin_takes_the_click_from_the_soft_stroke() {
+    let click = |skin: f64, v0: f64| -> f64 {
+        let mut spec = lossless(kick());
+        spec.beater.skin = skin;
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(v0);
+        let e0 = 0.5 * spec.beater.mass * v0 * v0;
+        let (mut b, mut f) = ([0.0f32; 1], [0.0f32; 1]);
+        let mut force = Vec::new();
+        while d.in_contact() && force.len() < 9_600 {
+            d.render(&mut b, &mut f, 1.0);
+            force.push(d.force);
+            if d.in_contact() {
+                assert!(
+                    (d.energy() / e0 - 1.0).abs() < 0.02,
+                    "skin {skin}, {v0} m/s: {} of {e0} J",
+                    d.energy()
+                );
+            }
+        }
+        let hf: f64 = force
+            .windows(3)
+            .map(|w| (w[2] - 2.0 * w[1] + w[0]) * (w[2] - 2.0 * w[1] + w[0]))
+            .sum();
+        let all: f64 = force.iter().map(|x| x * x).sum();
+        hf / all
+    };
+    let soft = click(0.0005, 0.5) / click(0.0, 0.5);
+    let hard = click(0.0005, 6.0) / click(0.0, 6.0);
+    assert!(
+        soft < 0.5,
+        "the soft stroke's click with a skin: {soft} of what it was"
+    );
+    assert!(soft < 0.7 * hard, "soft {soft}, hard {hard}");
 }

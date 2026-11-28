@@ -88,7 +88,9 @@ if __name__ == '__main__':
             # the force's own band is all there is
             dw = (0, 1) if c < 2000 else (0,)
             d = [sum(T[n][w] for w in dw) / (sum(wins(np.sqrt(bf2[n]))[w] for w in dw) + 1e-300) for n in NAMES if all(good(n, w) for w in dw)]
-            d2 = float(np.exp(np.mean(np.log(d)))) if d else 0.0
+            # (the middle one of the strokes: a soft stroke whose force has next to nothing in
+            # the band must not set the click's gain for the others)
+            d2 = float(np.median(d)) if d else 0.0
             # after 20 ms: the glow (fed by the heads' excess of tension: `power`) or the tail
             # (fed by the force's own band) — both fitted, the piece takes the one that serves
             # its bands best
@@ -105,6 +107,8 @@ if __name__ == '__main__':
                         err = float(np.sqrt(np.mean((r - r.mean()) ** 2)) * 4.34)
                         if best is None or err < best[0]:
                             best = (err, tau, float(np.exp(r.mean())))
+                if best and kind != 'wire' and best[2] > 25.0:
+                    best = None        # a feed a hundred times the click: a band with nothing to hold on to
                 fits[kind] = best if best else (0.0, 0.02, 0.0)
                 if best:
                     errs[kind].append(best[0])
@@ -117,7 +121,9 @@ if __name__ == '__main__':
     # in the recording either; a tail it would have)
     kind = 'glow' if not errs['tail'] or (errs['glow'] and np.mean(errs['glow']) <= np.mean(errs['tail']) + 1.0) else 'tail'
     print(f"after the click: the glow fits within {np.mean(errs['glow'] or [0]):.1f} dB, the tail within {np.mean(errs['tail'] or [0]):.1f} dB -> the {kind}")
-    if WIRES and errs['wire'] and np.mean(errs['wire']) < min(np.mean(errs['glow'] or [99]), np.mean(errs['tail'] or [99])) + 1.0:
+    # (a snare's highs after the click are its wires' impacts: their own force is the feed
+    # whenever it can be fitted at all)
+    if WIRES and errs['wire']:
         print(f"   ... and the wires' own force within {np.mean(errs['wire']):.1f} dB -> the wires")
         kind = 'wire'
     for side, tag in SIDES:
@@ -131,6 +137,9 @@ if __name__ == '__main__':
             field[f'wfield_tau_{tag}'] = [0.02] * len(CS)
     field['field_glow_pow'] = gp
     p.update(field)
+    # (a gain may be brought onto the recording by 18 dB up at most: where the force has
+    # nothing in a band, no gain makes the band, and it must not run away trying)
+    first = {k: list(v) for k, v in p.items() if isinstance(v, list) and (k.startswith('field_') or k.startswith('wfield_'))}
     for it in range(14):
         worst = 0.0
         model = cells.render(p, sp, 0.7)
@@ -148,8 +157,8 @@ if __name__ == '__main__':
                             r.append(Er[n][i][sl][ok].sum() / Em[n][i][sl][ok].sum())
                     if not r:
                         continue
-                    c = float(np.clip(np.sqrt(np.exp(np.mean(np.log(np.maximum(r, 1e-12))))), 0.5, 2.0))
-                    p[key][i] *= c
+                    c = float(np.clip(np.sqrt(np.median(r)), 0.5, 2.0))        # the middle stroke's, as above
+                    p[key][i] = min(p[key][i] * c, 8.0 * first[key][i])
                     worst = max(worst, abs(20 * np.log10(c)))
         print(f'pass {it + 1}: the greatest correction {worst:.1f} dB', flush=True)
         if worst < 0.5:

@@ -2,9 +2,9 @@
 //! the measured pieces stand, each on its pad's output. A piece is one drum — struck again
 //! while it rings, it is the same heads the beater meets, still moving.
 //!
-//! Round 43: the studio kit's kick (delivery E1, the measured table 4's place) and its
-//! three toms (E2: tables 6, 7 and 8). The other pieces stay measured until their own
-//! deliveries.
+//! Round 43: the studio kit's kick (delivery E1, the measured table 4's place), its three
+//! toms (E2: tables 6, 7 and 8) and its snare with its wires (E4: table 5). The other pieces
+//! stay measured until their own deliveries.
 //!
 //! The velocity is the beater's or the stick's speed: each piece's `SPEED` gives it at each
 //! of the level law's velocities, chosen so that the struck piece's level follows the
@@ -18,6 +18,8 @@ use crate::pulsus::measured::law::LAW_VELS;
 
 #[path = "pulsus_struck_kick_data.rs"]
 pub(crate) mod kick_data;
+#[path = "pulsus_struck_snare_data.rs"]
+pub(crate) mod snare_data;
 #[path = "pulsus_struck_tom1_data.rs"]
 pub(crate) mod tom1_data;
 #[path = "pulsus_struck_tom2_data.rs"]
@@ -28,6 +30,7 @@ pub(crate) mod tom3_data;
 /// The measured tables whose places the struck pieces take: the studio kit's kick and its
 /// three toms (DRSKit's Tom1, Tom2, Tom3).
 pub(crate) const KICK_TABLE: u8 = 4;
+pub(crate) const SNARE_TABLE: u8 = 5;
 pub(crate) const TOM_TABLES: [u8; 3] = [6, 7, 8];
 
 /// Where a piece's lane goes: `(bus, left, right)`.
@@ -95,6 +98,12 @@ impl Bank {
                     kick_data::GAIN,
                     &kick_data::SPEED,
                     &kick_data::spec(),
+                ),
+                piece(
+                    SNARE_TABLE,
+                    snare_data::GAIN,
+                    &snare_data::SPEED,
+                    &snare_data::spec(),
                 ),
                 piece(
                     TOM_TABLES[0],
