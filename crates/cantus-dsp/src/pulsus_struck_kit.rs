@@ -19,7 +19,7 @@
 //! is never struck is not assumed to be there).
 //!
 //! How much each piece hears is held to the recorded kit's microphones during its kick
-//! (`tools/tympanum-phys/sympathy.py`): the snare hears 0.04 of the pressure this simple
+//! (`tools/tympanum-phys/sympathy.py`): the snare hears 0.078 of the pressure this simple
 //! source gives — then its wires' buzz under a hard kick stands about 57 dB under the kick,
 //! as recorded (at the whole of it, tens of decibels too loud: the kick's click reaches the
 //! snare far weaker than a bare monopole's, and the wires answer at a threshold). The toms' answers are **not on yet**: with the same
@@ -84,7 +84,7 @@ const APART: [[f32; 5]; 5] = [
 const FAR: f32 = 0.6;
 /// How much of the others' sound each piece hears (kick, snare, tom 1, tom 2, tom 3): see
 /// the module's note.
-const HEARS: [f32; 5] = [0.0, 0.04, 0.0, 0.0, 0.0];
+const HEARS: [f32; 5] = [0.0, 0.078, 0.0, 0.0, 0.0];
 
 struct Piece {
     table: u8,

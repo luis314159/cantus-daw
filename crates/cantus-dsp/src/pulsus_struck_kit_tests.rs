@@ -377,6 +377,9 @@ fn sympathy_render() {
             b.parse().expect("a spring"),
         );
     }
+    if let Ok(x) = std::env::var("CANTUS_HEARS") {
+        p.struck.as_deref_mut().expect("the bank").hears = [x.parse().expect("a number"); 5];
+    }
     if let Ok(x) = std::env::var("CANTUS_FAR") {
         p.struck.as_deref_mut().expect("the bank").far = x.parse().expect("a number");
     }

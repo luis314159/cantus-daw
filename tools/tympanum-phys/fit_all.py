@@ -175,6 +175,8 @@ if __name__ == '__main__':
     v = dict(START)
     v.update(piece.CUR.start)
     SPACE.update(piece.CUR.space)
+    # other bounds for one run: CANTUS_SPACE='{"sigma_r": [0.2, 0.45, 0]}'
+    SPACE.update({k: tuple(x) for k, x in json.loads(os.environ.get('CANTUS_SPACE', '{}')).items()})
     prev = json.load(open(start.split('.json')[0] + '.json')).get('fit', {}) if os.path.exists(start.split('.json')[0] + '.json') else {}
     for k in SPACE:
         if k in prev:
@@ -183,6 +185,9 @@ if __name__ == '__main__':
             v[k] = base[k]
         elif k.startswith('v_'):
             v[k] = sp[k[2:]]
+    for k, (lo, hi, _) in SPACE.items():
+        if k in v:
+            v[k] = min(max(v[k], lo), hi)
     ref = reference(root)
     best = [1e9]; count = [0]
 
