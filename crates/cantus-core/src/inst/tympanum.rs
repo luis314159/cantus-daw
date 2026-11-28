@@ -50,7 +50,9 @@ pub const READY: bool = true;
 /// measured model 5, the released sound. 2 — the measured drums' onset through the stick's
 /// contact (model 6, round 42's `tympanum-real`, ADR 0124's seventh amendment) — is a choice,
 /// marked experimental: the owner heard it before beta.18 and it is no new kit's sound until
-/// round 43 makes the modelled kits real. (Schema 86 wrote 1 where an older song left it
+/// round 43 makes the modelled kits real. 3 (round 43, ADR 0168, schema 90) — the pieces that
+/// have a struck drum (Pulsus's model 7; delivery E1: the kick) play it, the others model 6 —
+/// is a choice too, experimental until the owner's blind test. (Schema 86 wrote 1 where an older song left it
 /// out; schema 89 writes 2 where a song saved under 86–88, when 2 was a new kit's, left it
 /// out.)
 pub const MODEL: f32 = 1.0;
@@ -78,7 +80,7 @@ pub const SET_KEYS: [&str; 8] = [
 ];
 
 pub const PARAMS: &[InstParamInfo] = &[
-    p("model", "tympanum.model", 1.0, 2.0, MODEL, "", false, true),
+    p("model", "tympanum.model", 1.0, 3.0, MODEL, "", false, true),
     p("seed", "tympanum.seed", 0.0, 65535.0, 0.0, "", false, true),
     p(
         "gain",

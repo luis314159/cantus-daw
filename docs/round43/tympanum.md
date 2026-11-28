@@ -155,6 +155,95 @@ level on the resonant-side mic: −10.6 dB at 100 ms, −15.5 at 200 ms, −19.8
 glide itself (an acceleration microphone, the action kept), the rest a loss that grows with
 the stroke.
 
+### The low structure, identified again (2026-11-28)
+
+`ident_low.py`, rewritten: the m = 0 system (ten Bessel modes a head, the air spring, four
+axial modes of the column; no port) on the soft take's five partials — 44.1, 65.6, 100.3,
+118.2, 145.0 Hz — and, with each head's tension raised by a free factor, on the hard take's
+first two (60.9 and 85.5 Hz). Five numbers fit five frequencies in two ways, so both families
+are fitted and what was not used decides:
+
+| | tight batter, loose resonant | the mirror |
+|---|---|---|
+| batter / resonant tension, N/m | 3 039 / 345 | 674 / 3 665 |
+| batter / resonant surface density, kg/m² | 1.38 / 0.59 | 1.40 / 1.28 |
+| the shell's depth | 0.463 m (18.2 in: a real size) | 0.300 m (its bound) |
+| tension factors at the hard stroke | 2.86 / 1.49 | 1.35 / 5.92 (its bound) |
+| one-side partials 45.9 (res.), 89.9 (res.), 96.7 (bat.), 104.7 Hz (bat.): nearest own mode | 1.1 %, 0.1 %, 0.2 %, 8.1 % off | 87 %, 20 %, 4.9 %, 2.2 % off |
+
+The tight batter wins on everything it was not fitted to: the resonant head's (1,1) at
+46.4 Hz (recorded 45.9, on the resonant-side mic only) and its (1,2) at 89.8 Hz (recorded
+89.9), the batter's (1,1) at 96.5 Hz (recorded 96.7), an 18-inch shell. 44 Hz is the two
+heads moving together (kinetic energy 37 % batter, 51 % resonant, 12 % air); 65.6 Hz is
+mostly the loose resonant head (81 %). Both rise in a hard stroke because both heads
+stretch. Open: the batter's 1.38 kg/m² is heavy for a head alone (a patch, a damper, or the
+model's air load being short).
+
+### What the first model had wrong, besides the microphones
+
+- **The air column's loss was on the column's own speed**, so the column moving with the
+  heads at 44 Hz (a seventh of the mode's energy) lost 6 dB per 100 ms. Now a damper beside
+  the column's spring (the loss on the pressure's rate): the soft stroke's fundamental keeps
+  its 2.5 s.
+- **A hard stroke falls faster than a soft one** in the recording (above): `loss_nl`, the
+  heads' losses growing with their stretch (fitted: 3.0). Berger's averaged tension has no
+  path from the fundamental to the upper modes, which a stretched head has; this stands for
+  it.
+- **Each head its own microphone** (distance and near-field share): the batter-side SM57
+  sits about 2 cm from the head, 16 cm off centre; the resonant-side D112 some 11–13 cm out.
+- **The batter-side mic's polarity**: a head pushed in moves away from it.
+
+### Stage B again, on the Rust voice (`fit_beater.py`, `kick-beater-4.json`)
+
+The tools now render through the Rust voice (`rust.py`: an ignored test reads a parameter
+file; 0.15 s a stroke against minutes for the prototype's fits). Fitted against the
+batter-side mic's contact measures and the resonant-side mic's fundamental (frequency and
+level at 0, 30, 60, 100, 200 and 300 ms, three strokes): a 117 g beater at 1.0, 4.4 and
+8.7 m/s, `K` 4.1e6, `α` 1.61, contacts of 14.7, 10.5 and 8.5 ms; the films' `E h` 1.0e7
+(batter) and 1.2e6 N/m (resonant). The fundamental's track within 0.5–2.6 % and its level
+within about 1 dB at every time and stroke; the second partial's glide within 1.8 %.
+
+### Stage C, the contact field (`residual.py`, `fit_field.py`, `kick-field-1.json`)
+
+The heads' modes reach about 2 kHz (`jmax` 70); above 400 Hz the resonant-side mic, and above
+2.5 kHz the batter-side one, hear what the model does not integrate. That residual stands in
+a nearly fixed ratio to the contact force's own band energy from the mid stroke to the hard
+one (within 0–6 dB in most cells; the soft take's is its noise) — a linear path from the
+force. `pulsus_struck_field.rs`: per third octave and microphone a direct part (the click)
+and a noise tail with its own time constant (10–25 ms), gains measured, then brought onto
+the recording by rendering (ten passes).
+
+Third octaves, model less recording, 40 Hz–10 kHz (`compare_kick.py`):
+
+| | batter-side mic | resonant-side mic |
+|---|---|---|
+| hard | 3.2 dB rms (worst +8 at 630 Hz) | 4.4 dB rms to 5 kHz; +16…+25 above 6 kHz |
+| mid | 4.1 dB rms (worst +11 at 800 Hz) | 3.7 dB rms to 5 kHz; +15…+21 above 6 kHz |
+| soft | 7.1 dB rms (−11 at 62–79 Hz, −15 above 5 kHz) | 5.8 dB rms (−12 at 79 Hz) |
+
+Open: the resonant-side mic above 6 kHz (the bands' skirts: a second-order band falls slower
+than the recording does there — far under the batter side's level, but wrong); the soft
+stroke's partial balance (65.6 Hz too weak on the batter side, 44 Hz too strong); the level
+steps from soft to hard 2 dB too wide on the batter side and 3 dB too narrow on the other.
+A further fit with the microphones' partial balance and the summed microphones' decay as
+targets (`kick-beater-6`) trades these against each other and pushes the hard stroke's speed
+to 11 m/s: not adopted as it stands.
+
+### E1 in the kit
+
+- `pulsus_struck_kit.rs`: under Pulsus's `measured_gen` 7 the kick's hits (table 4's place)
+  go to the struck drum; every other piece plays model 6. The beater's speed at each of the
+  level law's seventeen velocities is set so the struck kick's first 80 ms follow the
+  measured kick's law (0.11 m/s at velocity 1, 8.65 m/s at 127); the data file is generated
+  (`emit_kick.py`).
+- Tympanum's `model` 3 (schema 90, `fixtures/v90.cantus`, ADR 0168), the kits list's
+  *Model 7 (experimental)* switch, both locales.
+- Tests: cantus-dsp `pulsus::struck` 15 (the physics 9, the kit 6), Pulsus's 85 green;
+  cantus-project 86 green; `tympanum_e2e::model_3_plays_the_struck_kick_and_only_the_kick`
+  and `tympanum_views_e2e::model_7_is_a_switch_of_its_own_beside_model_6`.
+- The owner's kit: `F:\projects\cantus-work\listen\tympanum-r43\e1\escuchar.html` and
+  its `abx` folder (16 trials; `listen_e1.py`).
+
 ## The Rust voice (`crates/cantus-dsp/src/pulsus_struck*.rs`)
 
 The prototype's physics, not wired to the kit yet (`#[allow(dead_code)]` until it is):
@@ -172,12 +261,14 @@ on a disc that grows and re-seats without storing energy, Berger's tension; velo
 - a hard stroke starts sharp, a soft one does not move, the glide falls;
 - a drum left alone falls silent and rests.
 
-Not done: the kit wiring (`model` 3, schema 90, ADR, locales, e2e), the strike's velocity map,
-the level-law and element gates, the cost measure, WSL/clippy/fmt.
+Not done: the cost measure (the integrator's word comes first), the whole suite, clippy
+and the WSL check.
 
-## Where it stands (2026-11-28, early)
+## Where it stands (2026-11-28)
 
-E1 is not delivered: nothing for the owner to hear yet. The prototype kick is within ±6–8 dB
-of DRSKit's back mic at three levels with the right low structure at pp, but its hard stroke
-loses the fundamental (above), and the front mic has no highs. Next: the three checks above,
-then the front mic, then the wiring and E1's listen page and blind ABX.
+E1 is built and waits for the owner's ears: the struck kick is in the kit as `model` 3
+(experimental), within 3–4 dB rms of DRSKit's kick per microphone at mid and hard strokes,
+its glide and decay on the recording's. Not yet heard by anyone. Known to be off: the soft
+stroke (above), the resonant side's top octave, and what is not the kick in the recording —
+the toms ringing in sympathy and the room — which a listener will hear as the difference
+until E5. Next: the owner's ABX; then the soft stroke and E2 (the toms, the same method).

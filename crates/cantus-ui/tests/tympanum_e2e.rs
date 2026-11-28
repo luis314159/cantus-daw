@@ -698,3 +698,74 @@ fn a_new_tympanum_plays_model_5_and_model_6_only_by_choice() {
         "the crash",
     );
 }
+
+/// Model 7 through the app (r43 tympanum, ADR 0168, schema 90): chosen — `model` 3 — a
+/// Tympanum's kick is the struck drum, not model 6's nor model 5's; a piece with no struck
+/// drum yet (the snare) plays model 6's bits, the crash model 5's; a hard kick starts sharp
+/// and falls to the drum's own pitch (the head's stretch, which no table holds), a soft one
+/// does not move. (The drum's physics is held at the voice: cantus-dsp `pulsus::struck`.)
+#[test]
+fn model_3_plays_the_struck_kick_and_only_the_kick() {
+    let render_with = |model: f32, key: u8, vel: u8| {
+        let mut p = Project::new("Struck");
+        p.tempo_bpm = 60.0;
+        let mut t = p.make_track("Drums");
+        let mut spec = NativeSpec::new(InstrumentKind::AcousticDrums);
+        spec.set_text(KIT_KEY, Some("model:studio".to_string()))
+            .unwrap();
+        spec.set("model", model);
+        assert_eq!(spec.get("model"), model, "the model is stored as chosen");
+        t.instrument = InstrumentSpec::Native(spec);
+        let mut c = p.make_clip("Hit", Ticks::ZERO, Ticks::beats(2));
+        c.notes
+            .push(p.make_note(Ticks::ZERO, Ticks(PPQ / 8), key, vel));
+        t.clips.push(c);
+        p.tracks.push(t);
+        let (mut app, _proc) = boot(p.clone());
+        offline(&mut app, &p, 48_000, 512)
+    };
+    let (five, six, seven) = (
+        render_with(1.0, 36, 110),
+        render_with(2.0, 36, 110),
+        render_with(3.0, 36, 110),
+    );
+    assert!(peak(&seven) > 1e-3, "the struck kick sounds");
+    assert!(seven != six && seven != five, "model 3's kick is its own");
+    same(
+        &render_with(3.0, 38, 110),
+        &render_with(2.0, 38, 110),
+        "the snare under model 3 plays model 6",
+    );
+    same(
+        &render_with(3.0, 49, 110),
+        &render_with(1.0, 49, 110),
+        "the crash",
+    );
+    // The glide: zero crossings of the low band (a one-pole pair at 120 Hz) early and late.
+    let pitch = |x: &[f32], from: usize, to: usize| {
+        let (mut a, mut b) = (0.0f32, 0.0f32);
+        let k = 1.0 - (-std::f32::consts::TAU * 120.0 / 48_000.0).exp();
+        let low: Vec<f32> = x
+            .iter()
+            .map(|v| {
+                a += k * (v - a);
+                b += k * (a - b);
+                b
+            })
+            .collect();
+        let s = &low[from..to];
+        let cross = s.windows(2).filter(|w| w[0] <= 0.0 && w[1] > 0.0).count();
+        cross as f32 * 48_000.0 / (to - from) as f32
+    };
+    let mono = |v: &Vec<f32>| -> Vec<f32> { v.chunks(2).map(|c| 0.5 * (c[0] + c[1])).collect() };
+    let hard = mono(&render_with(3.0, 36, 127));
+    let soft = mono(&render_with(3.0, 36, 30));
+    let (h0, h1) = (pitch(&hard, 480, 4_800), pitch(&hard, 19_200, 33_600));
+    let (s0, s1) = (pitch(&soft, 480, 4_800), pitch(&soft, 19_200, 33_600));
+    // (the early stretch holds the second partial too, soft or hard: the two strokes are
+    // set against each other)
+    assert!(
+        h0 / h1 > 1.1 * (s0 / s1),
+        "a hard kick falls from {h0:.1} to {h1:.1} Hz, a soft one from {s0:.1} to {s1:.1} Hz"
+    );
+}

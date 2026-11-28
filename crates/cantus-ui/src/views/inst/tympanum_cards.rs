@@ -313,14 +313,67 @@ pub fn switch_between(
     label: &str,
     fallback_on: bool,
     tip: &'static str,
+    values: (f32, f32),
+) {
+    switch_value(
+        app,
+        ui,
+        track,
+        spec,
+        s,
+        r,
+        key,
+        label,
+        fallback_on,
+        tip,
+        values,
+        false,
+    );
+}
+
+/// [`switch_row`] for one value of `key` among several, `(off, on)`: on only at `on` itself
+/// (r43 tympanum: the model's two switches, 2 and 3 over 1 — choosing one lets go the other).
+#[allow(clippy::too_many_arguments)]
+pub fn switch_at(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    s: &Style,
+    r: Rect,
+    key: &str,
+    label: &str,
+    tip: &'static str,
+    values: (f32, f32),
+) {
+    switch_value(
+        app, ui, track, spec, s, r, key, label, false, tip, values, true,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn switch_value(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    s: &Style,
+    r: Rect,
+    key: &str,
+    label: &str,
+    fallback_on: bool,
+    tip: &'static str,
     (off, on_at): (f32, f32),
+    exact: bool,
 ) {
     let p = Pal::of(s);
     let bound = spec.kind.param(key).is_some();
-    let on = if bound {
-        spec.get(key) >= (off + on_at) * 0.5
-    } else {
+    let on = if !bound {
         fallback_on
+    } else if exact {
+        (spec.get(key) - on_at).abs() < 0.5
+    } else {
+        spec.get(key) >= (off + on_at) * 0.5
     };
     let sw = Rect::from_min_max(
         pos2(r.right() - s.s(26.0), r.center().y - s.s(7.0)),
@@ -328,7 +381,8 @@ pub fn switch_between(
     );
     let resp = ui.interact(
         r,
-        ui.id().with(("tymp-switch", track.0, key)),
+        ui.id()
+            .with(("tymp-switch", track.0, key, exact.then_some(on_at as i32))),
         Sense::click(),
     );
     let learning = bound && crate::controllers::stepped_inst(app, ui, track, spec, key, &resp);
