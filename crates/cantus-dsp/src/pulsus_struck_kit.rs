@@ -11,6 +11,23 @@
 //! measured one's from the softest stroke to the hardest (`tools/tympanum-phys/emit_kick.py`). What
 //! changes with the stroke beyond the level — the contact's length, the glide, the click —
 //! is the collision's own.
+//!
+//! **The pieces hear each other** (E5): what a drum pushes out reaches the others' heads as
+//! a sound pressure `ρ₀ Q̈ / 4π d` — the model's own units, nothing fitted — a little later
+//! (64 samples: about half a metre of air), and they answer: the kick makes the snare's
+//! wires buzz, as a kit does. A piece answers once it has been played in the kit (a pad that
+//! is never struck is not assumed to be there).
+//!
+//! How much each piece hears is held to the recorded kit's microphones during its kick
+//! (`tools/tympanum-phys/sympathy.py`): the snare hears 0.18 of the pressure this simple
+//! source gives — then its wires' buzz under a hard kick stands 57 dB under the kick, as
+//! recorded (at the whole of it, 34 dB too loud: the kick's click reaches the snare
+//! weaker than a bare monopole's). The toms' answers are **not on yet**: with the same
+//! pressure on both heads the model's toms 2 and 3 ring at their notes within 3 dB of the
+//! recorded ones, but their other partials answer wrongly (tom 2's 154 Hz 35 dB too loud,
+//! its 124 Hz 25 dB too soft) and tom 1, which hardly answers in the recording, rings
+//! 47 dB too loud — the recorded answers are led by the modes a wave passing *across* a
+//! head drives, which this exchange does not make. Until it does, they stay silent.
 
 use super::Drum;
 use crate::math;
@@ -49,10 +66,38 @@ pub(crate) struct Strike {
     pub gain: f32,
 }
 
+/// Samples between a piece pushing air and the others hearing it (and the grain of the
+/// exchange: counted on the bank's own clock, so any chunking renders the same bits).
+const AIR: usize = 64;
+/// Frames a lane holds (Pulsus renders in lanes of at most this many).
+const LANE: usize = crate::pulsus::LANE_FRAMES;
+/// Where the five pieces stand, m between each pair (kick, snare, tom 1, tom 2, tom 3): an
+/// ordinary five-piece kit.
+const APART: [[f32; 5]; 5] = [
+    [0.0, 0.60, 0.45, 0.50, 0.80],
+    [0.60, 0.0, 0.45, 0.60, 1.00],
+    [0.45, 0.45, 0.0, 0.35, 0.90],
+    [0.50, 0.60, 0.35, 0.0, 0.70],
+    [0.80, 1.00, 0.90, 0.70, 0.0],
+];
+/// How much of the sound on a drum's near head reaches its far one (the shell shades it).
+const FAR: f32 = 0.6;
+/// How much of the others' sound each piece hears (kick, snare, tom 1, tom 2, tom 3): see
+/// the module's note.
+const HEARS: [f32; 5] = [0.0, 0.18, 0.0, 0.0, 0.0];
+
 struct Piece {
     table: u8,
     bus: u8,
     gain: f32,
+    /// It has been played in this kit: it is there, and answers the others.
+    there: bool,
+    /// Its lane for the block, and what it pushed out over the last and the present stretch
+    /// of [`AIR`] samples.
+    lane: Vec<f32>,
+    was: [f32; AIR],
+    now: [f32; AIR],
+    sounded: bool,
     /// Its two microphones' gains into the piece's one signal, and its stroke's speed at the
     /// law's velocities.
     mics: [f32; 2],
@@ -63,6 +108,13 @@ struct Piece {
 /// Every struck piece of a kit.
 pub(crate) struct Bank {
     pieces: Vec<Piece>,
+    /// How much the pieces hear each other (1: as the air carries it; 0: not at all, and
+    /// then nothing here differs from pieces rendered alone, to the bit).
+    pub sympathy: f32,
+    /// How much of the sound on a drum's near head reaches its far one.
+    pub far: f32,
+    pub hears: [f32; 5],
+    clock: u64,
 }
 
 /// A stroke's speed (m/s) at a velocity: the piece's speeds on a logarithmic scale between
@@ -87,6 +139,11 @@ impl Bank {
             table,
             bus: 0,
             gain: 1.0,
+            there: false,
+            lane: vec![0.0; LANE],
+            was: [0.0; AIR],
+            now: [0.0; AIR],
+            sounded: false,
             mics,
             speeds,
             drum: Drum::new(spec, sr),
@@ -124,6 +181,10 @@ impl Bank {
                     &tom3_data::spec(),
                 ),
             ],
+            sympathy: 1.0,
+            far: FAR,
+            hears: HEARS,
+            clock: 0,
         }
     }
 
@@ -134,9 +195,22 @@ impl Bank {
         };
         p.bus = h.bus;
         p.gain = h.gain;
+        p.there = true;
         p.drum.voice(h.ratio as f64, h.decay as f64);
         p.drum.strike(speed(p.speeds, h.vel));
         true
+    }
+
+    /// The snare built again with its wires pressed and strung otherwise (the tools' scan
+    /// of what the kick's sound does to them).
+    #[cfg(test)]
+    pub(crate) fn rewire(&mut self, sr: f32, press: f64, k: f64) {
+        let mut spec = snare_data::spec();
+        spec.wires.press = press;
+        spec.wires.k = k;
+        if let Some(p) = self.pieces.iter_mut().find(|p| p.table == SNARE_TABLE) {
+            p.drum = Drum::new(&spec, sr);
+        }
     }
 
     pub(crate) fn any(&self) -> bool {
@@ -146,6 +220,7 @@ impl Bank {
     pub(crate) fn silence(&mut self) {
         for p in &mut self.pieces {
             p.drum.reset();
+            (p.was, p.now) = ([0.0; AIR], [0.0; AIR]);
         }
     }
 
@@ -159,17 +234,83 @@ impl Bank {
         out: &mut LaneOut<'_>,
         gain: f32,
     ) -> bool {
-        let mut any = false;
-        for p in &mut self.pieces {
-            if !p.drum.active() {
-                continue;
+        let n = left.len().min(right.len());
+        if self.sympathy <= 0.0 || n > LANE {
+            // each piece alone
+            let mut any = false;
+            for p in &mut self.pieces {
+                if !p.drum.active() {
+                    continue;
+                }
+                left.iter_mut().for_each(|x| *x = 0.0);
+                let g = p.gain * gain;
+                p.drum.render_mix(left, p.mics[0] * g, p.mics[1] * g);
+                right.copy_from_slice(left);
+                out(p.bus, left, right);
+                any = true;
             }
-            left.iter_mut().for_each(|x| *x = 0.0);
-            let g = p.gain * gain;
-            p.drum.render_mix(left, p.mics[0] * g, p.mics[1] * g);
-            right.copy_from_slice(left);
-            out(p.bus, left, right);
-            any = true;
+            return any;
+        }
+        if !self.pieces.iter().any(|p| p.drum.active()) {
+            return false;
+        }
+        for p in &mut self.pieces {
+            p.lane[..n].iter_mut().for_each(|x| *x = 0.0);
+            p.sounded = false;
+        }
+        // ρ₀ / 4π: a volume acceleration to a pressure a metre away
+        let carry = self.sympathy * (super::RHO0 / (4.0 * std::f64::consts::PI)) as f32;
+        let mut press = [0.0f32; AIR];
+        let mut at = 0;
+        while at < n {
+            let phase = (self.clock % AIR as u64) as usize;
+            let seg = (n - at).min(AIR - phase);
+            for a in 0..self.pieces.len() {
+                // what the others pushed out one stretch ago, at this piece's place
+                let mut loud = 0.0f32;
+                for k in 0..seg {
+                    let mut p = 0.0;
+                    for (b, other) in self.pieces.iter().enumerate() {
+                        if b != a {
+                            p += other.was[phase + k] / APART[a.min(4)][b.min(4)].max(0.1);
+                        }
+                    }
+                    press[k] = carry * self.hears[a.min(4)] * p;
+                    loud = loud.max(press[k].abs());
+                }
+                let p = &mut self.pieces[a];
+                // (a thousandth of a pascal: 34 dB SPL, far under any drum's answer worth making)
+                if p.there && loud > 1.0e-3 {
+                    p.drum.wake();
+                }
+                let g = p.gain * gain;
+                let alive = p.drum.render_among(
+                    &mut p.lane[at..at + seg],
+                    p.mics[0] * g,
+                    p.mics[1] * g,
+                    &press[..seg],
+                    self.far,
+                    &mut p.now[phase..phase + seg],
+                );
+                p.sounded |= alive || p.now[phase..phase + seg].iter().any(|x| *x != 0.0);
+            }
+            self.clock += seg as u64;
+            at += seg;
+            if self.clock % AIR as u64 == 0 {
+                for p in &mut self.pieces {
+                    p.was = p.now;
+                    p.now = [0.0; AIR];
+                }
+            }
+        }
+        let mut any = false;
+        for p in &self.pieces {
+            if p.sounded {
+                left[..n].copy_from_slice(&p.lane[..n]);
+                right[..n].copy_from_slice(&p.lane[..n]);
+                out(p.bus, &left[..n], &right[..n]);
+                any = true;
+            }
         }
         any
     }
@@ -191,11 +332,20 @@ impl Clone for Bank {
                     table: p.table,
                     bus: p.bus,
                     gain: p.gain,
+                    there: p.there,
+                    lane: p.lane.clone(),
+                    was: p.was,
+                    now: p.now,
+                    sounded: p.sounded,
                     mics: p.mics,
                     speeds: p.speeds,
                     drum: p.drum.clone(),
                 })
                 .collect(),
+            sympathy: self.sympathy,
+            far: self.far,
+            hears: self.hears,
+            clock: self.clock,
         }
     }
 }

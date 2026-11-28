@@ -257,3 +257,140 @@ fn the_studio_snare_buzzes_after_the_stick_has_left() {
     let (soft, loud) = (share(24), share(120));
     assert!(soft.is_finite() && loud.is_finite());
 }
+
+/// A kit of two pads: the kick on bus 0 (key 36) and `other` on bus 1 (key 38).
+fn pair(other: u8) -> Pulsus {
+    let mut p = Pulsus::new(SR);
+    p.enable_measured();
+    p.measured_gen = 7;
+    p.set_kit(3, 9, 4, false);
+    p.set_pad_count(2);
+    p.set_pad(0, 36, &pad(4));
+    let mut s = pad(other);
+    s.bus = 1;
+    s.id = 2;
+    p.set_pad(1, 38, &s);
+    p
+}
+
+/// What each of the two buses holds over `n` frames.
+fn run_buses(p: &mut Pulsus, n: usize, chunk: usize) -> [Vec<f32>; 2] {
+    let mut out = [vec![0.0f32; n], vec![0.0f32; n]];
+    let mut at = 0;
+    while at < n {
+        let c = (n - at).min(chunk);
+        p.process_buses(c, &mut |bus, off, l, r| {
+            let o = &mut out[(bus as usize).min(1)];
+            for (i, (a, b)) in l.iter().zip(r).enumerate() {
+                o[at + off + i] += 0.5 * (a + b);
+            }
+        });
+        at += c;
+    }
+    out
+}
+
+/// E5: the pieces hear each other. A snare that has been played answers the kick — its wires
+/// buzz, far under the kick itself (57 dB under on the recorded kit: between 40 and 75 here);
+/// a tom, made to hear (they do not yet, by default: the kit module says why), rings in its
+/// own partials; with the sympathy at nothing the other piece stays silent; and however the
+/// block is cut, the same bits.
+#[test]
+fn the_kick_makes_the_snare_buzz_and_a_tom_ring() {
+    let answer = |other: u8, sympathy: f32, chunk: usize| -> [Vec<f32>; 2] {
+        let mut p = pair(other);
+        let bank = p.struck.as_deref_mut().expect("the bank");
+        bank.sympathy = sympathy;
+        if other != 5 {
+            bank.hears = [1.0; 5];
+        }
+        // the other piece is played once, softly, and left to die: it is there
+        p.note_on(38, 1, 1);
+        let _ = run_buses(&mut p, 96_000, 512);
+        p.note_on(36, 120, 2);
+        run_buses(&mut p, 24_000, chunk)
+    };
+    let [kick, snare] = answer(5, 1.0, 512);
+    let (k, s) = (db(&kick[..9_600]), db(&snare[..9_600]));
+    assert!(s > -120.0, "the snare does not answer the kick ({s:.1} dB)");
+    assert!(
+        s < k - 25.0,
+        "the snare's answer {s:.1} dB against the kick's {k:.1} dB"
+    );
+    // (how much of it is wires is held to the recording by tools/tympanum-phys/sympathy.py)
+    // a tom answers at its note (tom 2: 77 Hz)
+    let [_, tom] = answer(7, 1.0, 512);
+    assert!(db(&tom[..24_000]) > -130.0, "the tom does not answer");
+    let f = peak_hz(&tom[4_800..24_000], 40, 200);
+    assert!(
+        [77.0f32, 124.0, 154.0]
+            .iter()
+            .any(|hz| (f / hz - 1.0).abs() < 0.06),
+        "the tom answers at {f} Hz"
+    );
+    // ... and by default it does not answer yet
+    let mut p = pair(7);
+    p.note_on(38, 1, 1);
+    let _ = run_buses(&mut p, 96_000, 512);
+    p.note_on(36, 120, 2);
+    let [_, own] = run_buses(&mut p, 24_000, 512);
+    // (what is left of its own soft stroke two seconds on, and no more than that: the same
+    // as with no sympathy at all)
+    let mut q = pair(7);
+    q.struck.as_deref_mut().expect("the bank").sympathy = 0.0;
+    q.note_on(38, 1, 1);
+    let _ = run_buses(&mut q, 96_000, 512);
+    q.note_on(36, 120, 2);
+    let [_, bare] = run_buses(&mut q, 24_000, 512);
+    assert!(db(&own) < db(&bare) + 0.5 || db(&own) < -150.0);
+    // no sympathy: no answer at all, and the kick is the kick alone
+    let [alone, quiet] = answer(5, 0.0, 512);
+    assert!(quiet.iter().all(|x| *x == 0.0));
+    assert!(alone.iter().any(|x| x.abs() > 1e-4));
+    // any chunking
+    let whole = answer(5, 1.0, 24_000);
+    for chunk in [1usize, 7, 64, 480] {
+        assert!(whole == answer(5, 1.0, chunk), "chunks of {chunk} differ");
+    }
+}
+
+/// For `tools/tympanum-phys/sympathy.py`: a hard kick in a kit of two pads (the kick and the
+/// table `CANTUS_SYMPATHY_TABLE`, played once before and left to die), the two buses written
+/// to `CANTUS_STRUCK_OUT` as interleaved little-endian `f32` (one second). Not a test.
+#[test]
+#[ignore = "a renderer for tools/tympanum-phys/sympathy.py"]
+fn sympathy_render() {
+    let (Ok(out), Ok(table)) = (
+        std::env::var("CANTUS_STRUCK_OUT"),
+        std::env::var("CANTUS_SYMPATHY_TABLE"),
+    ) else {
+        return;
+    };
+    let mut p = pair(table.parse().expect("a table"));
+    if let (Ok(a), Ok(b)) = (
+        std::env::var("CANTUS_WIRE_PRESS"),
+        std::env::var("CANTUS_WIRE_K"),
+    ) {
+        p.struck.as_deref_mut().expect("the bank").rewire(
+            SR,
+            a.parse().expect("a press"),
+            b.parse().expect("a spring"),
+        );
+    }
+    if let Ok(x) = std::env::var("CANTUS_FAR") {
+        p.struck.as_deref_mut().expect("the bank").far = x.parse().expect("a number");
+    }
+    if let Ok(x) = std::env::var("CANTUS_SYMPATHY") {
+        p.struck.as_deref_mut().expect("the bank").sympathy = x.parse().expect("a number");
+    }
+    p.note_on(38, 1, 1);
+    let _ = run_buses(&mut p, 96_000, 512);
+    p.note_on(36, 127, 2);
+    let [a, b] = run_buses(&mut p, 48_000, 512);
+    let mut bytes = Vec::with_capacity(a.len() * 8);
+    for (x, y) in a.iter().zip(&b) {
+        bytes.extend_from_slice(&x.to_le_bytes());
+        bytes.extend_from_slice(&y.to_le_bytes());
+    }
+    std::fs::write(&out, bytes).expect("the output file");
+}

@@ -187,6 +187,8 @@ pub(crate) struct Head {
     ext: Vec<f64>,
     /// The modes still sounding: the first `n` (the rest have died and rest at zero).
     pub n: usize,
+    /// The modes never let go while the drum only answers another's sound (0: none kept).
+    keep: usize,
     /// Its stiffest mode's `k₀ / m` (its `ω²` per unit tension).
     lam: f64,
 }
@@ -256,6 +258,7 @@ impl Head {
             mix_u: Vec::new(),
             ext: vec![0.0; n],
             n,
+            keep: 0,
             lam: 1.0,
         };
         let mut jv = Vec::new();
@@ -600,6 +603,11 @@ pub(crate) struct Drum {
     pub force: f64,
     /// The heads' excess of tension, squared and summed (what feeds the field's glow).
     pub power: f64,
+    /// The air the drum pushes out in all, as a volume acceleration (m³/s²): what another
+    /// piece of the kit hears of it as a pressure `ρ₀ Q̈ / 4π d`. And the other pieces' sound
+    /// on this drum's heads, Pa (batter side, resonant side).
+    pub radiated: f64,
+    press: (f64, f64),
     glow_pow: f64,
     /// The contact field, and the force's sum over the output sample's steps.
     field: field::Field,
@@ -690,6 +698,8 @@ impl Drum {
             samples: 0,
             force: 0.0,
             power: 0.0,
+            radiated: 0.0,
+            press: (0.0, 0.0),
             glow_pow: if spec.field.glow_pow > 0.0 {
                 spec.field.glow_pow
             } else {
@@ -714,6 +724,7 @@ impl Drum {
         let n = self.b.j.len();
         self.b.n = self.b.j.len();
         self.r.n = self.r.j.len();
+        (self.b.keep, self.r.keep) = (0, 0);
         // the face on the head as it is, the felt not yet pressed
         self.ph.copy_from_slice(&self.discs[..n]);
         self.x = 0.0;
@@ -730,6 +741,27 @@ impl Drum {
 
     pub(crate) fn active(&self) -> bool {
         self.active
+    }
+
+    /// The drum begins to answer another's sound: it sounds without a stroke, keeping its
+    /// low modes (those under `j` 20) for as long as it only answers. A drum already
+    /// sounding is left as it is. Allocation-free.
+    pub(crate) fn wake(&mut self) {
+        if self.active {
+            return;
+        }
+        self.active = true;
+        // (its rest is measured against a soft stroke's energy: a millijoule)
+        self.peak = self.peak.max(1.0e-3);
+        for h in [&mut self.b, &mut self.r] {
+            h.keep = h.j.iter().take_while(|j| **j < 20.0).count().max(1);
+        }
+    }
+
+    /// The other pieces' sound on the heads' outer faces for the samples to come, Pa.
+    #[inline]
+    pub(crate) fn hear(&mut self, batter: f64, resonant: f64) {
+        self.press = (batter, resonant);
     }
 
     /// The piece's tuning and ring: every head's tension times `ratio²` (the heads'
@@ -888,6 +920,11 @@ impl Drum {
         let net = self.rad_net * self.loss_scale * (vbd - vrh);
         pb += net;
         pr += net;
+        // ... and the other pieces' sound on the heads' outer faces
+        if self.press != (0.0, 0.0) {
+            pb -= self.press.0;
+            pr -= self.press.1;
+        }
         for q in 0..self.wn.len() {
             // P_n = 2 κ (U_n − ξ_n), with a damper beside the spring (the loss is on the
             // pressure's own rate: the column moving with the heads far under its resonance
@@ -986,6 +1023,7 @@ impl Drum {
         self.force = f;
         let ph = &self.ph;
         let (mut mb, mut mr) = (0.0, 0.0);
+        let mut pushed = 0.0;
         let lb = 2.0 * self.loss_scale * (1.0 + self.loss_nl * (tb / self.b.t0 - 1.0));
         let lr = 2.0 * self.loss_scale * (1.0 + self.loss_nl * (tr / self.r.t0 - 1.0));
         for i in 0..n {
@@ -994,6 +1032,7 @@ impl Drum {
                 - lb * b.sig[i] * b.v[i];
             b.v[i] += h * b.acc[i];
             mb += b.w[i] * b.acc[i];
+            pushed -= b.s[i] * b.acc[i];
         }
         for i in 0..nr {
             let r = &mut self.r;
@@ -1001,6 +1040,7 @@ impl Drum {
                 - lr * r.sig[i] * r.v[i];
             r.v[i] += h * r.acc[i];
             mr += r.w[i] * r.acc[i];
+            pushed += r.s[i] * r.acc[i];
         }
         self.accp = if self.ap > 0.0 {
             // (the plug's resistance taken at the half kick's end: a pin-hole vent's plug
@@ -1022,6 +1062,7 @@ impl Drum {
         // The batter-side microphone stands outside the drum: a head pushed in moves away
         // from it (a recorded stroke begins as a rarefaction there, a compression on the
         // resonant side).
+        self.radiated = pushed + self.ap * self.accp;
         (-mb, mr + self.port_mix * self.accp * self.ap / self.r.area)
     }
 
@@ -1034,6 +1075,38 @@ impl Drum {
             back[i] += b as f32 * gain;
             front[i] += f as f32 * gain;
         })
+    }
+
+    /// [`Self::render_mix`] for a drum among others: `press[i]` the others' sound on its
+    /// heads at each sample (Pa: the batter side whole, the resonant side `far` of it), and
+    /// `pushed[i]` what it pushes out itself (written, not added).
+    pub(crate) fn render_among(
+        &mut self,
+        out: &mut [f32],
+        gb: f32,
+        gr: f32,
+        press: &[f32],
+        far: f32,
+        pushed: &mut [f32],
+    ) -> bool {
+        pushed.iter_mut().for_each(|x| *x = 0.0);
+        if !self.active {
+            return false;
+        }
+        let n = out.len().min(press.len()).min(pushed.len());
+        let mut alive = true;
+        for i in 0..n {
+            self.hear(press[i] as f64, (far * press[i]) as f64);
+            alive = self.render_with(1, |_, b, f| {
+                out[i] += b as f32 * gb + f as f32 * gr;
+            });
+            pushed[i] = self.radiated as f32;
+            if !alive {
+                break;
+            }
+        }
+        self.hear(0.0, 0.0);
+        alive
     }
 
     /// Render `out.len()` samples, **adding** the two microphones as one signal: the
@@ -1081,7 +1154,9 @@ impl Drum {
                 && !self.on
                 && self.energy() < 1e-14 * self.peak
                 && self.field.quiet(1e-14 * self.force_peak * self.force_peak)
-                && self.wfield.quiet(1e-14 * self.force_peak * self.force_peak)
+                && self
+                    .wfield
+                    .quiet((1e-14 * self.force_peak * self.force_peak).max(1e-20))
             {
                 self.reset();
                 return false;
@@ -1094,7 +1169,7 @@ impl Drum {
     fn let_go(&mut self) {
         let floor = LET_GO * self.peak;
         for h in [&mut self.b, &mut self.r] {
-            while h.n > 1 {
+            while h.n > h.keep.max(1) {
                 let i = h.n - 1;
                 if h.mass[i] * h.v[i] * h.v[i] + h.t0 * h.k0[i] * h.q[i] * h.q[i] > floor {
                     break;
@@ -1109,6 +1184,8 @@ impl Drum {
     pub(crate) fn reset(&mut self) {
         self.b.n = self.b.j.len();
         self.r.n = self.r.j.len();
+        (self.b.keep, self.r.keep) = (0, 0);
+        (self.radiated, self.press) = (0.0, (0.0, 0.0));
         self.samples = 0;
         for h in [&mut self.b, &mut self.r] {
             h.q.iter_mut().for_each(|x| *x = 0.0);
