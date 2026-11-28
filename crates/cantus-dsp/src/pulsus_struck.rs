@@ -32,6 +32,8 @@ pub(crate) mod field;
 pub(crate) mod kit;
 #[path = "pulsus_struck_uneven.rs"]
 pub(crate) mod uneven;
+#[path = "pulsus_struck_wires.rs"]
+pub(crate) mod wires;
 
 #[cfg(test)]
 #[path = "pulsus_struck_tests.rs"]
@@ -141,6 +143,10 @@ pub(crate) struct DrumSpec {
     pub beater: BeaterSpec,
     /// The contact field (the click and the dense field the force feeds); empty: none.
     pub field: field::FieldSpec,
+    /// A snare's wires on the resonant head (none: `count` 0), and what their impacts put
+    /// in the air (the field's click, fed by the wires' force).
+    pub wires: wires::WireSpec,
+    pub wire_field: field::FieldSpec,
 }
 
 /// A head's modes and their state.
@@ -588,6 +594,11 @@ pub(crate) struct Drum {
     glow_pow: f64,
     /// The contact field, and the force's sum over the output sample's steps.
     field: field::Field,
+    wires: wires::Wires,
+    wfield: field::Field,
+    wire_sum: f64,
+    /// The wires' force, the output sample's mean (about their press at rest), N.
+    pub wire: f64,
     force_sum: f64,
     force_peak: f64,
     strokes: u32,
@@ -613,6 +624,7 @@ impl Drum {
         } else {
             1.0
         };
+        let wires = wires::Wires::new(spec, &spec.wires, &r);
         let nb = b.j.len();
         let gdisc: Vec<f64> = (0..DISCS)
             .map(|d| {
@@ -673,6 +685,10 @@ impl Drum {
                 1.0
             },
             field: field::Field::new(&spec.field, sr as f64),
+            wfield: field::Field::new(&spec.wire_field, sr as f64),
+            wires,
+            wire_sum: 0.0,
+            wire: 0.0,
             force_sum: 0.0,
             force_peak: 0.0,
             strokes: 0,
@@ -751,6 +767,7 @@ impl Drum {
                 e += 0.5 * a.kappa * u * u + 0.5 * a.kappa / a.w2 * a.xiv * a.xiv;
             }
         }
+        e += self.wires.energy(&self.r.q);
         if self.on {
             e += 0.5 * self.beater.mass * self.vy * self.vy;
             // ... and what the felt holds while it is pressed: K x^(α+1) / (α+1)
@@ -833,6 +850,7 @@ impl Drum {
                 a.xi += dt * a.xiv;
             }
         }
+        self.wires.drift(h, dt);
         if self.on {
             // the felt's compression follows the face's speed against the head's under it
             self.x += dt * (self.vy - pv);
@@ -867,9 +885,15 @@ impl Drum {
             pb += pn;
             pr += self.sgn[q] * pn;
         }
-        if !self.cross.is_empty() {
+        if !self.cross.is_empty() || !self.wires.is_empty() {
             self.b.ext[..n].iter_mut().for_each(|x| *x = 0.0);
-            self.r.ext[..nr].iter_mut().for_each(|x| *x = 0.0);
+            self.r.ext.iter_mut().for_each(|x| *x = 0.0);
+        }
+        if !self.wires.is_empty() {
+            let r = &mut self.r;
+            self.wires.collide(&r.q, &r.v, &mut r.ext, h, dt);
+        }
+        if !self.cross.is_empty() {
             for c in &mut self.cross {
                 // P = κ (U − ξ), a damper beside the spring as the column's; the air: ξ̈ = ω² (U − ξ) …
                 let (ub, ur) = c.drive(&self.b.q, &self.r.q);
@@ -954,7 +978,9 @@ impl Drum {
             mr += r.w[i] * r.acc[i];
         }
         self.accp = if self.ap > 0.0 {
-            (self.ap * pr - self.port_res * self.vp) / self.mp
+            // (the plug's resistance taken at the half kick's end: a pin-hole vent's plug
+            // weighs micrograms, and an explicit resistance on it ran away)
+            (self.ap * pr - self.port_res * self.vp) / (self.mp + h * self.port_res)
         } else {
             0.0
         };
@@ -1006,13 +1032,21 @@ impl Drum {
             for _ in 0..os {
                 out = self.advance(dt);
                 self.force_sum += self.force;
+                self.wire_sum += self.wires.force;
             }
             self.samples = self.samples.wrapping_add(1);
             let f = self.force_sum / os as f64;
             self.force_peak = self.force_peak.max(f);
             self.power = self.nl_power();
             let fld = self.field.tick(f, self.power);
-            put(i, out.0 + fld.0, out.1 + fld.1);
+            self.wire = self.wire_sum / os as f64;
+            self.wire_sum = 0.0;
+            let wf = if self.wires.is_empty() {
+                (0.0, 0.0)
+            } else {
+                self.wfield.tick(self.wire, 0.0)
+            };
+            put(i, out.0 + fld.0 + wf.0, out.1 + fld.1 + wf.1);
             // Silence: 140 dB under the hardest stroke it holds (looked at every 64 samples,
             // counted from the drum's own steps: any chunking the same).
             if self.samples.is_multiple_of(64) && !self.on {
@@ -1022,6 +1056,7 @@ impl Drum {
                 && !self.on
                 && self.energy() < 1e-14 * self.peak
                 && self.field.quiet(1e-14 * self.force_peak * self.force_peak)
+                && self.wfield.quiet(1e-14 * self.force_peak * self.force_peak)
             {
                 self.reset();
                 return false;
@@ -1069,6 +1104,9 @@ impl Drum {
         self.force = 0.0;
         self.force_peak = 0.0;
         self.field.reset();
+        self.wfield.reset();
+        self.wires.reset();
+        (self.wire, self.wire_sum) = (0.0, 0.0);
         self.peak = 0.0;
         self.step = 0;
     }

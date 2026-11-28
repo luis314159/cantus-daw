@@ -61,6 +61,8 @@ fn kick() -> DrumSpec {
             r_s: 0.026,
         },
         field: field::FieldSpec::default(),
+        wires: wires::WireSpec::default(),
+        wire_field: field::FieldSpec::default(),
     }
 }
 
@@ -381,6 +383,26 @@ fn render_from_a_parameter_file() {
         glow: [list("field_glow_b"), list("field_glow_r")],
         glow_pow: num("field_glow_pow", 1.0),
     };
+    spec.wires = wires::WireSpec {
+        count: num("w_count", 0.0) as usize,
+        span: num("w_span", 0.8),
+        mass: num("w_mass", 0.003),
+        k: num("w_k", 60.0),
+        loss: num("w_loss", 0.05),
+        press: num("w_press", 0.0005),
+        k_c: num("w_kc", 3.0e4),
+        mu_c: num("w_mu", 0.5),
+        spread: num("w_spread", 0.3),
+        jmax: num("w_jmax", 40.0),
+    };
+    spec.wire_field = field::FieldSpec {
+        hz: list("wfield_hz"),
+        direct: [list("wfield_direct_b"), list("wfield_direct_r")],
+        tail: [list("wfield_tail_b"), list("wfield_tail_r")],
+        tau: [list("wfield_tau_b"), list("wfield_tau_r")],
+        glow: [Vec::new(), Vec::new()],
+        glow_pow: 1.0,
+    };
     spec.beater = BeaterSpec {
         mass: num("m_beater", 0.08),
         k: num("K", 2.6e6),
@@ -396,11 +418,11 @@ fn render_from_a_parameter_file() {
     let n = (num("seconds", 0.5) * sr as f64) as usize;
     let mut d = Drum::new(&spec, sr);
     d.strike(num("v0", 3.0));
-    let mut bytes = Vec::with_capacity(n * 16);
+    let mut bytes = Vec::with_capacity(n * 20);
     for _ in 0..n {
         let (mut b, mut f) = ([0.0f32; 1], [0.0f32; 1]);
         d.render(&mut b, &mut f, 1.0);
-        for x in [b[0], f[0], d.force as f32, d.power as f32] {
+        for x in [b[0], f[0], d.force as f32, d.power as f32, d.wire as f32] {
             bytes.extend_from_slice(&x.to_le_bytes());
         }
     }
@@ -971,4 +993,126 @@ fn a_stiff_stick_strikes_once() {
         let total = d.energy() + left_with.unwrap_or(0.0);
         assert!((total / e0 - 1.0).abs() < 0.05, "{total} J of {e0} J");
     }
+}
+
+/// A snare near a real one: a 14-inch shell, a tight batter, a thin tighter snare-side head,
+/// a stick, and the wires.
+fn snare(wires: bool) -> DrumSpec {
+    let mut s = kick();
+    s.a = 0.178;
+    s.depth = 0.15;
+    s.port_r = 0.0;
+    (s.batter.tension, s.batter.sigma, s.batter.eh) = (3_600.0, 0.35, 1.3e6);
+    (s.resonant.tension, s.resonant.sigma, s.resonant.eh) = (2_600.0, 0.12, 0.5e6);
+    s.batter.jmax = 50.0;
+    s.resonant.jmax = 50.0;
+    s.resonant.mmax = 4;
+    s.beater = BeaterSpec {
+        mass: 0.017,
+        k: 3.0e8,
+        alpha: 1.7,
+        mu: 3.0,
+        k_lin: 0.0,
+        radius: 0.007,
+        r_c0: 0.003,
+        r_cmax: 0.009,
+        r_s: 0.02,
+    };
+    if wires {
+        s.wires = wires::WireSpec {
+            count: 12,
+            span: 0.8,
+            mass: 0.003,
+            k: 80.0,
+            loss: 0.05,
+            press: 0.0003,
+            k_c: 3.0e4,
+            mu_c: 0.5,
+            spread: 0.3,
+            jmax: 30.0,
+        };
+    }
+    s
+}
+
+/// The wires at rest are at rest: a snare left alone makes no sound and holds no energy
+/// (they press the head, and that press is where the drum stands).
+#[test]
+fn a_snare_left_alone_is_silent() {
+    let mut d = Drum::new(&snare(true), 48_000.0);
+    assert_eq!(d.energy(), 0.0);
+    // (not struck: nothing to render; strike it with nothing and it must stay still)
+    d.strike(0.0);
+    let (back, front) = run(&mut d, 4_800, 512);
+    assert!(back.iter().chain(&front).all(|x| x.abs() < 1e-12));
+    assert!(d.energy().abs() < 1e-18);
+}
+
+/// A stroke on a snare: the wires are thrown off the head and fall back on it many times
+/// (the buzz is their impacts), the energy only falls once the stick has left, any chunking
+/// renders the same bits, and the drum comes to rest.
+#[test]
+fn the_wires_buzz_and_keep_the_laws() {
+    let spec = snare(true);
+    let mut d = Drum::new(&spec, 48_000.0);
+    d.strike(5.0);
+    let (mut b, mut f) = ([0.0f32; 16], [0.0f32; 16]);
+    let mut last = f64::MAX;
+    let (mut flights, mut was_off) = (0, false);
+    // all the wires off the head at once: their force stands at minus the whole press
+    let press: f64 = -0.999 * 12.0 * 80.0 * 0.0003 * 0.7;
+    for _ in 0..1_200 {
+        d.render(&mut b, &mut f, 1.0);
+        assert!(b.iter().chain(&f).all(|x| x.is_finite()));
+        let off = d.wire < 0.5 * press;
+        if off && !was_off {
+            flights += 1;
+        }
+        was_off = off;
+        if !d.in_contact() {
+            assert!(
+                d.energy() <= last * 1.001,
+                "the energy rose: {} after {last}",
+                d.energy()
+            );
+            last = d.energy();
+        }
+    }
+    assert!(flights >= 3, "the wires left the head {flights} times");
+    let mut one = Drum::new(&spec, 48_000.0);
+    let mut two = Drum::new(&spec, 48_000.0);
+    one.strike(4.0);
+    two.strike(4.0);
+    assert!(run(&mut one, 4_096, 4_096) == run(&mut two, 4_096, 53));
+    let mut d = Drum::new(&spec, 48_000.0);
+    d.strike(3.0);
+    let mut n = 0;
+    while d.render(&mut b, &mut f, 1.0) && n < 48_000 * 30 / 16 {
+        n += 1;
+    }
+    assert!(!d.active(), "the snare never came to rest");
+}
+
+/// The wires load the snare-side head: with them on, the heads ring shorter (no "boing");
+/// lifted off the head, the drum is the drum without wires.
+#[test]
+fn the_wires_damp_the_head_and_lifted_they_are_not_there() {
+    let ring = |spec: &DrumSpec| -> f64 {
+        let mut d = Drum::new(spec, 48_000.0);
+        d.strike(4.0);
+        let _ = run(&mut d, 9_600, 512);
+        d.b.energy() + d.r.energy()
+    };
+    let (with, without) = (ring(&snare(true)), ring(&snare(false)));
+    assert!(
+        with < 0.7 * without,
+        "with wires {with} J, without {without} J"
+    );
+    let mut lifted = snare(true);
+    lifted.wires.press = -0.01;
+    let mut a = Drum::new(&lifted, 48_000.0);
+    let mut b = Drum::new(&snare(false), 48_000.0);
+    a.strike(4.0);
+    b.strike(4.0);
+    assert!(run(&mut a, 4_800, 512) == run(&mut b, 4_800, 512));
 }

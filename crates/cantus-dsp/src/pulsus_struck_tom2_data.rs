@@ -4,6 +4,7 @@
 //! law's velocities (the measured table 7's law).
 
 use super::super::field::FieldSpec;
+use super::super::wires::WireSpec;
 use super::super::{BeaterSpec, DrumSpec, HeadSpec};
 
 /// The two microphones' gains (batter side, resonant side) into the piece's one signal.
@@ -142,5 +143,7 @@ pub(crate) fn spec() -> DrumSpec {
             glow: [vec![0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], vec![]],
             glow_pow: 2.0,
         },
+        wires: WireSpec::default(),
+        wire_field: FieldSpec::default(),
     }
 }

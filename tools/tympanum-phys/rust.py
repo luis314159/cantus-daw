@@ -45,9 +45,9 @@ def render(p, v0, seconds, _exe=[]):
                        stdin=subprocess.DEVNULL)
     if r.returncode != 0 or not os.path.exists(out):
         raise RuntimeError(r.stdout[-2000:] + r.stderr[-2000:])
-    x = np.fromfile(out, dtype='<f4').reshape(-1, 4).astype(float)
+    x = np.fromfile(out, dtype='<f4').reshape(-1, 5).astype(float)
     os.remove(par); os.remove(out); os.rmdir(d)
-    return dict(batter=x[:, 0], resonant=x[:, 1], force=x[:, 2], power=x[:, 3])
+    return dict(batter=x[:, 0], resonant=x[:, 1], force=x[:, 2], power=x[:, 3], wire=x[:, 4])
 
 
 if __name__ == '__main__':
