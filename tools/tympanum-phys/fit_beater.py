@@ -54,18 +54,39 @@ def measure(xb, xr, sr):
     m['peak'] = np.array(pk)
     m['f1'], m['d1'] = partial(xr, sr, 38, 64)
     m['f2'], _ = partial(xb, sr, 62, 98)
+    # each microphone's two low partials against each other (the ring: 30-400 ms)
+    for side, x in (('b', xb), ('r', xr)):
+        y = x[int(0.03 * sr):int(0.4 * sr)]
+        S = np.abs(np.fft.rfft(y * np.hanning(len(y)), 1 << 17)); f = np.fft.rfftfreq(1 << 17, 1 / sr)
+        m['bal_' + side] = 20 * np.log10(S[(f > 40) & (f < 50)].max() / S[(f > 61) & (f < 72)].max())
+    m['e_b'], m['e_r'] = np.sum(xb[:int(0.3 * sr)] ** 2), np.sum(xr[:int(0.3 * sr)] ** 2)
+    m['xb'], m['xr'] = xb[:int(0.4 * sr)], xr[:int(0.4 * sr)]
     return m
+
+
+MIXW = [(0, 10), (10, 50), (50, 200), (200, 400)]
+
+
+def mix_env(m, r, sr):
+    """The two microphones summed (each at the recording's level): dB per stretch re the first."""
+    gb, gr = np.sqrt(r['e_b'] / m['e_b']), np.sqrt(r['e_r'] / m['e_r'])
+    n = min(len(m['xb']), len(m['xr']))
+    x = gb * m['xb'][:n] + gr * m['xr'][:n]
+    e = np.array([10 * np.log10(np.mean(x[int(a * sr / 1000):int(b * sr / 1000)] ** 2) + 1e-30) for a, b in MIXW])
+    return e - e[0]
 
 
 PARAMS = [('m_beater', 0.08, 0.03, 0.4), ('K', 3.0e6, 1e4, 1e10), ('alpha', 1.8, 1.2, 3.2),
           ('r_s', 0.03, 0.004, 0.10), ('eh_b', 6.9e6, 3e5, 4e7), ('eh_r', 1.2e6, 1e5, 2e7),
           ('beater_R', 0.03, 0.005, 0.08), ('r_cmax', 0.03, 0.01, 0.09),
-          ('d_mic', 0.08, 0.02, 0.4), ('mic_near', 0.5, 0.02, 0.98),
+          ('d_mic_b', 0.02, 0.005, 0.3), ('mic_near_b', 0.8, 0.02, 1.0), ('r_mic_b', 0.10, 0.0, 0.26),
+          ('d_mic_r', 0.08, 0.005, 0.4), ('mic_near_r', 0.5, 0.02, 0.98), ('axial_loss', 0.05, 0.005, 0.5),
           ('loss_nl', 3.0, 0.05, 30.0), ('loss_low', 1.0, 0.3, 4.0), ('loss_mid', 1.0, 0.3, 4.0),
           ('loss_r', 2.0, 0.3, 6.0),
           ('v_pp', 1.0, 0.1, 2.5), ('v_mf', 3.0, 0.6, 7.0), ('v_ff', 6.0, 2.0, 16.0)]
-LIN = {'alpha', 'mic_near'}
-PHYS = ('m_beater', 'K', 'alpha', 'r_s', 'eh_b', 'eh_r', 'beater_R', 'r_cmax', 'd_mic', 'mic_near', 'loss_nl', 'loss_r')
+LIN = {'alpha', 'mic_near_b', 'mic_near_r', 'r_mic_b'}
+PHYS = ('m_beater', 'K', 'alpha', 'r_s', 'eh_b', 'eh_r', 'beater_R', 'r_cmax', 'd_mic_b', 'mic_near_b', 'r_mic_b',
+        'd_mic_r', 'mic_near_r', 'axial_loss', 'loss_nl', 'loss_r')
 
 
 def losses(v):
@@ -84,6 +105,7 @@ def full(v, base):
     for k in PHYS:
         p[k] = v[k]
     p['loss_hz'], p['loss_sigma'] = LOSS_HZ, losses(v)
+    p['axial'] = 16
     return p
 
 
@@ -106,11 +128,13 @@ def cost(v, base, ref):
         ok = np.isfinite(r['f1'])
         parts[name + '.f1%'] = 100 * np.mean(nan(np.abs(m['f1'] / r['f1'] - 1), 0.3)[ok])
         parts[name + '.d1'] = 0.5 * np.mean(nan(np.abs(m['d1'] - r['d1']), 20.0)[ok])
+        parts[name + '.mix'] = 0.4 * np.mean(np.abs(mix_env(m, r, SR) - r['mix']))
+    parts['pp.bal'] = 0.3 * (abs(ms['pp']['bal_b'] - ref['pp']['bal_b']) + abs(ms['pp']['bal_r'] - ref['pp']['bal_r']))
     ok = np.isfinite(ref['ff']['f2'])
     parts['ff.f2%'] = 50 * np.mean(nan(np.abs(ms['ff']['f2'] / ref['ff']['f2'] - 1), 0.3)[ok])
     for name in ('mf', 'ff'):
         for s in 'br':
-            parts[f'{name}.step{s}'] = 0.5 * abs((ms[name]['lvl_' + s][0] - ms['pp']['lvl_' + s][0]) - (ref[name]['lvl_' + s][0] - ref['pp']['lvl_' + s][0]))
+            parts[f'{name}.step{s}'] = 1.0 * abs((ms[name]['lvl_' + s][0] - ms['pp']['lvl_' + s][0]) - (ref[name]['lvl_' + s][0] - ref['pp']['lvl_' + s][0]))
     return float(sum(parts.values())), parts
 
 
@@ -123,6 +147,7 @@ def reference(root):
             xs[side] = x.mean(axis=1)
         o = min(track.onset(x) for x in xs.values())
         ref[name] = measure(xs['batter'][o:], xs['resonant'][o:], sr)
+        ref[name]['mix'] = mix_env(ref[name], ref[name], sr)
     return ref
 
 
@@ -134,7 +159,7 @@ if __name__ == '__main__':
     for name, _ in TAKES:
         r = ref[name]
         print(name, 'rec: peak ms', np.round(r['peak'], 1), 'f1', np.round(r['f1'], 1), 'd1', np.round(r['d1'], 1),
-              'f2', np.round(r['f2'], 1), flush=True)
+              'f2', np.round(r['f2'], 1), 'bal', round(r['bal_b'], 1), round(r['bal_r'], 1), 'mix', np.round(r['mix'], 1), flush=True)
     best = [1e9]; count = [0]
 
     def f(x):
@@ -155,7 +180,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 5:
         start.update({k: v for k, v in json.load(open(sys.argv[5]))['params'].get('fit', {}).items() if k in start})
     x0 = np.array([start[n] if n in LIN else np.log(start[n]) for n, *_ in PARAMS])
-    step = np.array([0.3] * len(PARAMS))
+    step = np.array([0.1 if n in LIN else 0.3 for n, *_ in PARAMS])
     step[1] = 1.5  # K spans decades
     for round_ in range(3):
         sim = np.vstack([x0] + [x0 + step * np.eye(len(x0))[i] for i in range(len(x0))])

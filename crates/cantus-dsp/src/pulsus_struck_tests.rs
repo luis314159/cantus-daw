@@ -14,6 +14,8 @@ fn kick() -> DrumSpec {
             jmax: 40.0,
             mmax: 6,
             r_mic: 0.10,
+            d_mic: 0.08,
+            mic_near: 0.5,
             loss: 1.0,
         },
         resonant: HeadSpec {
@@ -23,6 +25,8 @@ fn kick() -> DrumSpec {
             jmax: 40.0,
             mmax: 0,
             r_mic: 0.08,
+            d_mic: 0.08,
+            mic_near: 0.5,
             loss: 2.0,
         },
         port_r: 0.01,
@@ -31,8 +35,6 @@ fn kick() -> DrumSpec {
         port_mix: 7.0,
         axial: 4,
         axial_loss: 0.05,
-        d_mic: 0.08,
-        mic_near: 0.5,
         loss_hz: vec![30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0],
         loss_sigma: vec![2.8, 2.8, 4.0, 7.0, 10.0, 13.0, 17.0, 28.0, 45.0],
         loss_nl: 0.0,
@@ -46,7 +48,19 @@ fn kick() -> DrumSpec {
             r_cmax: 0.03,
             r_s: 0.026,
         },
+        field: field::FieldSpec::default(),
     }
+}
+
+/// A field on three bands, both microphones.
+fn with_field(mut s: DrumSpec, direct: f64, tail: f64) -> DrumSpec {
+    s.field = field::FieldSpec {
+        hz: vec![1_000.0, 4_000.0, 10_000.0],
+        direct: [vec![direct; 3], vec![direct; 3]],
+        tail: [vec![tail; 3], vec![tail; 3]],
+        tau: [vec![0.02; 3], vec![0.05; 3]],
+    };
+    s
 }
 
 fn lossless(mut s: DrumSpec) -> DrumSpec {
@@ -302,6 +316,8 @@ fn render_from_a_parameter_file() {
         jmax: num("jmax", 70.0),
         mmax: num("mmax", 10.0) as usize,
         r_mic: num("r_mic_b", 0.1),
+        d_mic: num("d_mic_b", num("d_mic", 0.08)),
+        mic_near: num("mic_near_b", num("mic_near", 0.5)),
         loss: num("loss_b", 1.0),
     };
     spec.resonant = HeadSpec {
@@ -311,6 +327,8 @@ fn render_from_a_parameter_file() {
         jmax: num("jmax_r", 70.0),
         mmax: num("mmax_r", 0.0) as usize,
         r_mic: num("r_mic_r", 0.08),
+        d_mic: num("d_mic_r", num("d_mic", 0.08)),
+        mic_near: num("mic_near_r", num("mic_near", 0.5)),
         loss: num("loss_r", 1.0),
     };
     spec.port_r = num("port_r", 0.0);
@@ -319,11 +337,15 @@ fn render_from_a_parameter_file() {
     spec.port_mix = num("port_mix", 0.0);
     spec.axial = num("axial", 6.0) as usize;
     spec.axial_loss = num("axial_loss", 0.05);
-    spec.d_mic = num("d_mic", 0.08);
-    spec.mic_near = num("mic_near", 0.5);
     spec.loss_hz = list("loss_hz");
     spec.loss_sigma = list("loss_sigma");
     spec.loss_nl = num("loss_nl", 0.0);
+    spec.field = field::FieldSpec {
+        hz: list("field_hz"),
+        direct: [list("field_direct_b"), list("field_direct_r")],
+        tail: [list("field_tail_b"), list("field_tail_r")],
+        tau: [list("field_tau_b"), list("field_tau_r")],
+    };
     spec.beater = BeaterSpec {
         mass: num("m_beater", 0.08),
         k: num("K", 2.6e6),
@@ -347,4 +369,53 @@ fn render_from_a_parameter_file() {
         }
     }
     std::fs::write(&out, bytes).expect("the output file");
+}
+
+#[test]
+fn a_field_at_zero_adds_nothing_to_the_bit() {
+    let mut plain = Drum::new(&kick(), 48_000.0);
+    let mut zero = Drum::new(&with_field(kick(), 0.0, 0.0), 48_000.0);
+    plain.strike(4.0);
+    zero.strike(4.0);
+    let a = run(&mut plain, 9_600, 64);
+    let b = run(&mut zero, 9_600, 64);
+    assert!(a.0 == b.0 && a.1 == b.1);
+}
+
+#[test]
+fn the_field_follows_the_force_and_dies_after_it() {
+    // What the field adds: the render with it less the render without.
+    let added = |direct: f64, tail: f64, chunk: usize| {
+        let mut plain = Drum::new(&kick(), 48_000.0);
+        let mut with = Drum::new(&with_field(kick(), direct, tail), 48_000.0);
+        plain.strike(4.0);
+        with.strike(4.0);
+        let (a, b) = (
+            run(&mut plain, 24_000, chunk),
+            run(&mut with, 24_000, chunk),
+        );
+        let d: Vec<f64> =
+            a.0.iter()
+                .zip(&b.0)
+                .map(|(x, y)| (*y - *x) as f64)
+                .collect();
+        d
+    };
+    let rms = |x: &[f64]| (x.iter().map(|v| v * v).sum::<f64>() / x.len() as f64).sqrt();
+    // the direct part is linear in its gain ...
+    let (one, two) = (added(1.0, 0.0, 64), added(2.0, 0.0, 64));
+    let ratio = rms(&two[..960]) / rms(&one[..960]);
+    assert!((ratio - 2.0).abs() < 0.02, "twice the gain gave {ratio}");
+    // ... and is over with the contact (12 ms here) but for the filters' own ring
+    assert!(rms(&one[2_400..4_800]) < 1e-3 * rms(&one[..960]));
+    // the tail outlasts the contact and dies at its time constant (its energy by e each
+    // 20 ms: some 50 dB from 30 ms to 250 ms)
+    let tail = added(0.0, 1.0, 64);
+    let (early, late) = (rms(&tail[960..1_920]), rms(&tail[12_000..24_000]));
+    assert!(
+        early > 0.0 && late < 5e-3 * early,
+        "the tail: {early} then {late}"
+    );
+    // any chunking, the same noise
+    assert!(tail == added(0.0, 1.0, 7));
 }

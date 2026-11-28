@@ -26,6 +26,8 @@ use crate::math;
 
 #[path = "pulsus_struck_bessel.rs"]
 pub(crate) mod bessel;
+#[path = "pulsus_struck_field.rs"]
+pub(crate) mod field;
 
 #[cfg(test)]
 #[path = "pulsus_struck_tests.rs"]
@@ -51,8 +53,11 @@ pub(crate) struct HeadSpec {
     /// Modes with `j_mn < jmax` and `m ≤ mmax`.
     pub jmax: f64,
     pub mmax: usize,
-    /// Where its microphone stands: radius from the centre and distance from the head, m.
+    /// Where its microphone stands: radius from the centre and distance from the head, m;
+    /// and the near field's share of its signal (the rest the volume term).
     pub r_mic: f64,
+    pub d_mic: f64,
+    pub mic_near: f64,
     /// Its loss against the drum's curve.
     pub loss: f64,
 }
@@ -91,9 +96,6 @@ pub(crate) struct DrumSpec {
     /// The air column's axial modes, and their loss (a share of critical).
     pub axial: usize,
     pub axial_loss: f64,
-    pub d_mic: f64,
-    /// The near field's share of a microphone's signal (the rest the volume term).
-    pub mic_near: f64,
     /// Loss `σ` (1/s) against frequency (Hz), interpolated on log frequency.
     pub loss_hz: Vec<f64>,
     pub loss_sigma: Vec<f64>,
@@ -102,6 +104,8 @@ pub(crate) struct DrumSpec {
     /// (a recorded hard stroke falls about 2.5 times as fast as a soft one at first).
     pub loss_nl: f64,
     pub beater: BeaterSpec,
+    /// The contact field (the click and the dense field the force feeds); empty: none.
+    pub field: field::FieldSpec,
 }
 
 /// A head's modes and their state.
@@ -185,14 +189,13 @@ impl Head {
             let mass = sig * area * norm;
             let k0 = area * norm * (j / a) * (j / a);
             let f0 = (h.tension * k0 / mass).sqrt() / std::f64::consts::TAU;
-            let near = bessel::bessel_j(m_us, j * h.r_mic / a) * math::exp(-j * spec.d_mic / a);
+            let near = bessel::bessel_j(m_us, j * h.r_mic / a) * math::exp(-j * h.d_mic / a);
             head.j.push(j);
             head.m.push(m);
             head.mass.push(mass);
             head.k0.push(k0);
             head.s.push(area * vol);
-            head.w
-                .push((1.0 - spec.mic_near) * vol + spec.mic_near * near);
+            head.w.push((1.0 - h.mic_near) * vol + h.mic_near * near);
             head.sig.push(h.loss * interp_loss(spec, f0));
             head.f0.push(f0);
         }
@@ -273,6 +276,11 @@ pub(crate) struct Drum {
     disc: usize,
     step: u32,
     pub force: f64,
+    /// The contact field, and the force's sum over the output sample's steps.
+    field: field::Field,
+    force_sum: f64,
+    force_peak: f64,
+    strokes: u32,
     active: bool,
     /// The energy of the hardest stroke since it last rested, J.
     peak: f64,
@@ -342,6 +350,10 @@ impl Drum {
             disc: 0,
             step: 0,
             force: 0.0,
+            field: field::Field::new(&spec.field, sr as f64),
+            force_sum: 0.0,
+            force_peak: 0.0,
+            strokes: 0,
             active: false,
             peak: 0.0,
         }
@@ -356,6 +368,9 @@ impl Drum {
         self.vy = v0;
         self.on = true;
         self.active = true;
+        self.strokes = self.strokes.wrapping_add(1);
+        self.field
+            .seed(0x9E37_79B9u32.wrapping_mul(self.strokes) ^ self.step);
         self.peak = self.peak.max(0.5 * self.beater.mass * v0 * v0);
     }
 
@@ -497,7 +512,10 @@ impl Drum {
             self.xiv[q] += h * self.xia[q];
         }
         self.step = self.step.wrapping_add(1);
-        (mb, mr + self.port_mix * self.accp * self.ap / self.r.area)
+        // The batter-side microphone stands outside the drum: a head pushed in moves away
+        // from it (a recorded stroke begins as a rarefaction there, a compression on the
+        // resonant side).
+        (-mb, mr + self.port_mix * self.accp * self.ap / self.r.area)
     }
 
     /// Render `back.len()` samples, **adding** the batter-side microphone to `back` and the
@@ -509,14 +527,23 @@ impl Drum {
         let dt = 1.0 / (self.sr * OS as f64);
         for (yb, yf) in back.iter_mut().zip(front.iter_mut()) {
             let mut out = (0.0, 0.0);
+            self.force_sum = 0.0;
             for _ in 0..OS {
                 out = self.advance(dt);
+                self.force_sum += self.force;
             }
-            *yb += out.0 as f32 * gain;
-            *yf += out.1 as f32 * gain;
+            let f = self.force_sum / OS as f64;
+            self.force_peak = self.force_peak.max(f);
+            let fld = self.field.tick(f);
+            *yb += (out.0 + fld.0) as f32 * gain;
+            *yf += (out.1 + fld.1) as f32 * gain;
             // Silence: 140 dB under the hardest stroke it holds (looked at every 64 samples,
             // counted from the drum's own steps: any chunking the same).
-            if self.step.is_multiple_of(64 * OS) && !self.on && self.energy() < 1e-14 * self.peak {
+            if self.step.is_multiple_of(64 * OS)
+                && !self.on
+                && self.energy() < 1e-14 * self.peak
+                && self.field.quiet(1e-14 * self.force_peak * self.force_peak)
+            {
                 self.reset();
                 return false;
             }
@@ -538,6 +565,8 @@ impl Drum {
         self.on = false;
         self.active = false;
         self.force = 0.0;
+        self.force_peak = 0.0;
+        self.field.reset();
         self.peak = 0.0;
         self.step = 0;
     }

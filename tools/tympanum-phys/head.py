@@ -87,9 +87,9 @@ class Drum:
         self.p = p
         loss = lambda f: np.interp(np.log(f), np.log(p['loss_hz']), p['loss_sigma'])
         self.b = Head(p['a'], p['sigma_b'], p['T_b'], p['jmax'], p['mmax'], p['r_s'],
-                      p['r_mic_b'], p['d_mic'], 2.0, p['eh_b'], loss)
+                      p['r_mic_b'], p.get('d_mic_b', p['d_mic']), 2.0, p['eh_b'], loss)
         self.r = Head(p['a'], p['sigma_r'], p['T_r'], p['jmax_r'], 0, 0.0, p['r_mic_r'],
-                      p['d_mic'], 2.0, p['eh_r'], lambda f: p.get('loss_r', 1.0) * loss(f))
+                      p.get('d_mic_r', p['d_mic']), 2.0, p['eh_r'], lambda f: p.get('loss_r', 1.0) * loss(f))
         self.V = np.pi * p['a'] ** 2 * p['depth']
         self.kair = RHO0 * C0 * C0 / self.V
         # the port: a plug of air of area Ap and effective length Lp in the resonant head
@@ -190,8 +190,9 @@ class Drum:
             self.Rv += 0.5 * dt * accR
             if i % os == 0:
                 k = i // os
-                w = p['mic_near']
-                out['batter'][k] = np.dot((1 - w) * b.S / (np.pi * b.a ** 2) + w * b.mic, acc_b)
+                w = p.get('mic_near_b', p['mic_near'])
+                out['batter'][k] = -np.dot((1 - w) * b.S / (np.pi * b.a ** 2) + w * b.mic, acc_b)
+                w = p.get('mic_near_r', p['mic_near'])
                 out['resonant'][k] = (np.dot((1 - w) * r.S / (np.pi * r.a ** 2) + w * r.mic, acc_r)
                                    + p['port_mix'] * accp * self.Ap / (np.pi * r.a ** 2))
                 out['force'][k] = F

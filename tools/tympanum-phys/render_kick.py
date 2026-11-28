@@ -27,7 +27,7 @@ def params(args):
                 speeds[k[2:]] = v
             elif k == 'eh':
                 p['eh_b'] = head.KICK['eh_b'] * v; p['eh_r'] = head.KICK['eh_r'] * v
-            elif k in p:
+            elif k != 'fit':
                 p[k] = v
     return p, speeds
 
