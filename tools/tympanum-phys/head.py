@@ -84,7 +84,7 @@ class Drum:
         self.b = Head(p['a'], p['sigma_b'], p['T_b'], p['jmax'], p['mmax'], p['r_s'],
                       p['r_mic_b'], p['d_mic'], 2.0, p['eh_b'], loss)
         self.r = Head(p['a'], p['sigma_r'], p['T_r'], p['jmax_r'], 0, 0.0, p['r_mic_r'],
-                      p['d_mic'], 2.0, p['eh_r'], loss)
+                      p['d_mic'], 2.0, p['eh_r'], lambda f: p.get('loss_r', 1.0) * loss(f))
         self.V = np.pi * p['a'] ** 2 * p['depth']
         self.kair = RHO0 * C0 * C0 / self.V
         # the port: a plug of air of area Ap and effective length Lp in the resonant head
