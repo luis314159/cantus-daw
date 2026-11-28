@@ -53,6 +53,10 @@ pub(crate) const OS_FREE: u32 = 2;
 const LET_GO: f64 = 1e-11;
 /// Contact-disc radii the shapes are tabulated at.
 const DISCS: usize = 24;
+/// Where a stroke may land about its usual place, in units of the beater's `wander`: no two
+/// strokes of a hand or a foot fall on the same spot, and where a head is struck is what
+/// each of its modes gets. The first is the usual place itself.
+pub(crate) const LANDS: [f64; 5] = [0.0, -0.7, 0.7, -1.4, 1.4];
 
 /// One head.
 #[derive(Clone, Debug)]
@@ -103,8 +107,10 @@ pub(crate) struct BeaterSpec {
     pub radius: f64,
     pub r_c0: f64,
     pub r_cmax: f64,
-    /// Where it lands, m from the centre.
+    /// Where it lands, m from the centre, and how far from there a stroke may fall, m (the
+    /// spread of a player's strokes; 0: always the same spot).
     pub r_s: f64,
+    pub wander: f64,
 }
 
 /// A two-headed drum.
@@ -292,8 +298,12 @@ impl Head {
         }
         let mut discs = Vec::new();
         if let Some(bt) = strike {
-            discs = vec![0.0; DISCS * n];
-            for d in 0..DISCS {
+            // one table a landing place (one in all when the strokes do not wander)
+            let lands = if bt.wander > 0.0 { LANDS.len() } else { 1 };
+            discs = vec![0.0; lands * DISCS * n];
+            for row in 0..lands * DISCS {
+                let (land, d) = (row / DISCS, row % DISCS);
+                let r_s = (bt.r_s + LANDS[land] * bt.wander).abs().min(0.9 * a);
                 let rc = bt.r_c0 + (bt.r_cmax - bt.r_c0) * d as f64 / (DISCS - 1) as f64;
                 for i in 0..n {
                     if modes[i].2 {
@@ -302,7 +312,7 @@ impl Head {
                     let k = head.j[i] / a;
                     let x = (k * rc).max(1e-9);
                     // the shape at the disc's centre times the disc's low-pass 2 J₁(k r) / (k r)
-                    discs[d * n + i] = bessel::bessel_j(head.m[i] as usize, k * bt.r_s)
+                    discs[row * n + i] = bessel::bessel_j(head.m[i] as usize, k * r_s)
                         * 2.0
                         * bessel::bessel_j(1, x)
                         / x;
@@ -362,7 +372,7 @@ impl Head {
             self.f0[at] = f0;
             self.sig[at] = h.loss * interp_loss(spec, f0);
             if !discs.is_empty() {
-                for d in 0..DISCS {
+                for d in 0..discs.len() / n {
                     let mut ph = 0.0;
                     for (c, &from) in sel.iter().enumerate() {
                         ph += mixed.u[c * k + i] * d0[d * n + from];
@@ -595,8 +605,9 @@ pub(crate) struct Drum {
     /// What a unit force over each tabulated disc does to the head's acceleration under
     /// it: `Σ φ² / m`.
     gdisc: Vec<f64>,
-    /// The shapes over the disc as it is now.
+    /// The shapes over the disc as it is now, and which landing place's table is read.
     ph: Vec<f64>,
+    land: usize,
     step: u32,
     /// Output samples since it last rested.
     samples: u32,
@@ -643,7 +654,7 @@ impl Drum {
         };
         let wires = wires::Wires::new(spec, &spec.wires, &r);
         let nb = b.j.len();
-        let gdisc: Vec<f64> = (0..DISCS)
+        let gdisc: Vec<f64> = (0..discs.len() / nb.max(1))
             .map(|d| {
                 (0..nb)
                     .map(|i| discs[d * nb + i] * discs[d * nb + i] * b.inv[i])
@@ -691,7 +702,8 @@ impl Drum {
             felt_work: 0.0,
             felt_last: (0.0, 0.0),
             vy: 0.0,
-            ph: discs[..discs.len() / DISCS].to_vec(),
+            ph: discs[..nb].to_vec(),
+            land: 0,
             gdisc,
             discs,
             step: 0,
@@ -721,12 +733,24 @@ impl Drum {
     /// The beater sets off towards the head at `v0` m/s from where the head is now (a head
     /// still moving is met as it is). Allocation-free.
     pub(crate) fn strike(&mut self, v0: f64) {
+        self.strike_at(v0, 0);
+    }
+
+    /// [`Self::strike`] at one of the landing places ([`LANDS`]; the usual one where the
+    /// strokes do not wander).
+    pub(crate) fn strike_at(&mut self, v0: f64, land: usize) {
         let n = self.b.j.len();
+        self.land = if self.discs.len() >= LANDS.len() * DISCS * n {
+            land.min(LANDS.len() - 1)
+        } else {
+            0
+        };
         self.b.n = self.b.j.len();
         self.r.n = self.r.j.len();
         (self.b.keep, self.r.keep) = (0, 0);
         // the face on the head as it is, the felt not yet pressed
-        self.ph.copy_from_slice(&self.discs[..n]);
+        let first = self.land * DISCS * n;
+        self.ph.copy_from_slice(&self.discs[first..first + n]);
         self.x = 0.0;
         self.felt_work = 0.0;
         self.felt_last = (0.0, 0.0);
@@ -982,9 +1006,10 @@ impl Drum {
                 let pos = ((rc - bt.r_c0) / span).clamp(0.0, 1.0) * (DISCS - 1) as f64;
                 let d = (pos as usize).min(DISCS - 2);
                 let t = pos - d as f64;
+                let row = self.land * DISCS + d;
                 let (lo, hi) = (
-                    &self.discs[d * all..(d + 1) * all],
-                    &self.discs[(d + 1) * all..(d + 2) * all],
+                    &self.discs[row * all..(row + 1) * all],
+                    &self.discs[(row + 1) * all..(row + 2) * all],
                 );
                 for i in 0..n {
                     self.ph[i] = lo[i] + t * (hi[i] - lo[i]);
@@ -1010,7 +1035,8 @@ impl Drum {
                 let dkap = (bt.alpha * bt.k * math::powf(xe, bt.alpha - 1.0) + bt.k_lin) * slope;
                 self.felt_work += 0.5 * (self.felt_last.1 + kap) * (x - self.felt_last.0);
                 self.felt_last = (x, kap);
-                let g = 1.0 / bt.mass + self.gdisc[d] + t * (self.gdisc[d + 1] - self.gdisc[d]);
+                let g =
+                    1.0 / bt.mass + self.gdisc[row] + t * (self.gdisc[row + 1] - self.gdisc[row]);
                 f = (kap * (1.0 + bt.mu * xd)
                     / (1.0 + (0.5 * dkap * dt * dt + kap * bt.mu * dt) * g))
                     .max(0.0);

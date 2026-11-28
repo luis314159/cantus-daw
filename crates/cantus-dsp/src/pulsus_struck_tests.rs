@@ -60,6 +60,7 @@ fn kick() -> DrumSpec {
             r_c0: 0.004,
             r_cmax: 0.03,
             r_s: 0.026,
+            wander: 0.0,
         },
         field: field::FieldSpec::default(),
         wires: wires::WireSpec::default(),
@@ -415,6 +416,7 @@ fn render_from_a_parameter_file() {
         r_c0: num("r_c0", 0.004),
         r_cmax: num("r_cmax", 0.03),
         r_s: num("r_s", 0.03),
+        wander: num("wander", 0.0),
     };
     let sr = 48_000.0f32;
     let n = (num("seconds", 0.5) * sr as f64) as usize;
@@ -960,6 +962,7 @@ fn a_stiff_stick_strikes_once() {
             r_c0: 0.003,
             r_cmax: 0.009,
             r_s: 0.03,
+            wander: 0.0,
         };
         s
     };
@@ -1025,6 +1028,7 @@ fn snare(wires: bool) -> DrumSpec {
         r_c0: 0.003,
         r_cmax: 0.009,
         r_s: 0.02,
+        wander: 0.0,
     };
     if wires {
         s.wires = wires::WireSpec {
@@ -1163,4 +1167,51 @@ fn a_skin_takes_the_click_from_the_soft_stroke() {
         "the soft stroke's click with a skin: {soft} of what it was"
     );
     assert!(soft < 0.7 * hard, "soft {soft}, hard {hard}");
+}
+
+/// Where a stroke lands is what each mode gets: strokes at the landing places differ from
+/// each other (and a stroke farther from the centre gives the modes with nodal diameters
+/// more), the usual place is the stroke that does not wander, to the bit, and the laws hold
+/// at every one.
+#[test]
+fn strokes_that_wander_differ_by_where_they_land() {
+    let mut spec = kick();
+    let still = spec.clone();
+    spec.beater.wander = 0.02;
+    let render = |spec: &DrumSpec, land: usize| -> Vec<f32> {
+        let mut d = Drum::new(spec, 48_000.0);
+        d.strike_at(3.0, land);
+        run(&mut d, 4_800, 512).0
+    };
+    let usual = render(&spec, 0);
+    assert!(
+        usual == render(&still, 0),
+        "the usual place is another stroke"
+    );
+    assert!(
+        render(&still, 3) == usual,
+        "a drum whose strokes do not wander has one place"
+    );
+    let mut seen = vec![usual];
+    for land in 1..LANDS.len() {
+        let x = render(&spec, land);
+        assert!(x.iter().all(|v| v.is_finite()));
+        assert!(
+            seen.iter().all(|y| *y != x),
+            "landing place {land} is another's stroke"
+        );
+        seen.push(x);
+    }
+    // and the energy law at the farthest place
+    let lossless_spec = lossless(spec);
+    let mut d = Drum::new(&lossless_spec, 48_000.0);
+    d.strike_at(4.0, 4);
+    let e0 = 0.5 * lossless_spec.beater.mass * 16.0;
+    let (mut b, mut f) = ([0.0f32; 16], [0.0f32; 16]);
+    while d.in_contact() {
+        d.render(&mut b, &mut f, 1.0);
+        if d.in_contact() {
+            assert!((d.energy() / e0 - 1.0).abs() < 0.01);
+        }
+    }
 }

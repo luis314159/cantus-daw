@@ -90,6 +90,7 @@ pub(crate) fn spec() -> DrumSpec {
             r_c0: 0.004,
             r_cmax: 0.0329069642296058,
             r_s: 0.06286741496155895,
+            wander: 0.004,
         },
         field: FieldSpec {
             hz: vec![

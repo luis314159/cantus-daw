@@ -152,6 +152,7 @@ pub(crate) fn spec() -> DrumSpec {{
             r_c0: {f('r_c0')},
             r_cmax: {f('r_cmax')},
             r_s: {f('r_s')},
+            wander: {fl(P.get('wander', 0.004 if name == 'kick' else 0.012))},
         }},
         field: FieldSpec {{
             hz: {vec(P.get('field_hz', []))},

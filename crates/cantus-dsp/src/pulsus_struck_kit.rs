@@ -92,6 +92,8 @@ struct Piece {
     gain: f32,
     /// It has been played in this kit: it is there, and answers the others.
     there: bool,
+    /// Its strokes so far (what the next one's place and speed are drawn from).
+    strokes: u32,
     /// Its lane for the block, and what it pushed out over the last and the present stretch
     /// of [`AIR`] samples.
     lane: Vec<f32>,
@@ -114,6 +116,10 @@ pub(crate) struct Bank {
     /// How much of the sound on a drum's near head reaches its far one.
     pub far: f32,
     pub hears: [f32; 5],
+    /// How much a player's strokes differ from each other (1: a steady hand — the place
+    /// they land wanders by the piece's own measure, their speed by 3 %; 0: every stroke
+    /// the same).
+    pub human: f32,
     clock: u64,
 }
 
@@ -131,6 +137,17 @@ pub(crate) fn speed(speeds: &[f64; 17], vel: f32) -> f64 {
     a * math::exp(x * math::ln(b / a))
 }
 
+/// A number in 0..1 from a count and a salt (the same on every machine).
+fn draw(n: u32, salt: u32) -> f64 {
+    let mut x = n.wrapping_mul(0x9E37_79B9) ^ salt.wrapping_mul(0x85EB_CA6B);
+    x ^= x >> 15;
+    x = x.wrapping_mul(0x2C1B_3C6D);
+    x ^= x >> 12;
+    x = x.wrapping_mul(0x297A_2D39);
+    x ^= x >> 15;
+    x as f64 / 4_294_967_296.0
+}
+
 impl Bank {
     /// Allocates every piece: with the kit, never on the audio thread.
     pub(crate) fn new(sr: f32) -> Bank {
@@ -140,6 +157,7 @@ impl Bank {
             bus: 0,
             gain: 1.0,
             there: false,
+            strokes: 0,
             lane: vec![0.0; LANE],
             was: [0.0; AIR],
             now: [0.0; AIR],
@@ -184,6 +202,7 @@ impl Bank {
             sympathy: 1.0,
             far: FAR,
             hears: HEARS,
+            human: 1.0,
             clock: 0,
         }
     }
@@ -197,7 +216,25 @@ impl Bank {
         p.gain = h.gain;
         p.there = true;
         p.drum.voice(h.ratio as f64, h.decay as f64);
-        p.drum.strike(speed(p.speeds, h.vel));
+        // No two strokes are the same stroke: where this one lands and how fast, drawn from
+        // the piece's own count of strokes (the same song, the same strokes). The first is
+        // the piece as it was identified.
+        let (land, quick) = if self.human > 0.0 && p.strokes > 0 {
+            let u = draw(p.strokes, p.table as u32);
+            let v = draw(p.strokes, p.table as u32 + 97);
+            let land = match u {
+                x if x < 0.36 => 0,
+                x if x < 0.60 => 1,
+                x if x < 0.84 => 2,
+                x if x < 0.92 => 3,
+                _ => 4,
+            };
+            (land, 1.0 + 0.03 * self.human as f64 * (2.0 * v - 1.0))
+        } else {
+            (0, 1.0)
+        };
+        p.strokes = p.strokes.wrapping_add(1);
+        p.drum.strike_at(speed(p.speeds, h.vel) * quick, land);
         true
     }
 
@@ -221,6 +258,7 @@ impl Bank {
         for p in &mut self.pieces {
             p.drum.reset();
             (p.was, p.now) = ([0.0; AIR], [0.0; AIR]);
+            p.strokes = 0;
         }
     }
 
@@ -333,6 +371,7 @@ impl Clone for Bank {
                     bus: p.bus,
                     gain: p.gain,
                     there: p.there,
+                    strokes: p.strokes,
                     lane: p.lane.clone(),
                     was: p.was,
                     now: p.now,
@@ -345,6 +384,7 @@ impl Clone for Bank {
             sympathy: self.sympathy,
             far: self.far,
             hears: self.hears,
+            human: self.human,
             clock: self.clock,
         }
     }
