@@ -40,8 +40,15 @@ mod tests;
 /// Air: density (kg/m³) and the speed of sound (m/s).
 pub(crate) const RHO0: f64 = 1.2;
 pub(crate) const C0: f64 = 343.0;
-/// Integration steps per output sample.
+/// Integration steps per output sample while the beater is on the head (the contact is
+/// stiff and short), and once it has left (the heads alone: their highest mode is a tenth
+/// of the rate).
 pub(crate) const OS: u32 = 4;
+pub(crate) const OS_FREE: u32 = 2;
+/// A mode is let go when it holds less than this share of the hardest stroke's energy
+/// (110 dB under): the upper modes die in a few tenths of a second, and a drum that rings
+/// on its few long partials should cost what those cost.
+const LET_GO: f64 = 1e-11;
 /// Contact-disc radii the shapes are tabulated at.
 const DISCS: usize = 24;
 
@@ -137,6 +144,8 @@ pub(crate) struct Head {
     pub j: Vec<f64>,
     pub m: Vec<u8>,
     pub mass: Vec<f64>,
+    /// `1 / mass`.
+    inv: Vec<f64>,
     /// Stiffness per unit tension.
     pub k0: Vec<f64>,
     /// Volume displacement per unit modal displacement, m².
@@ -159,6 +168,8 @@ pub(crate) struct Head {
     mix_u: Vec<f64>,
     /// What the shell's air modes with nodal diameters push each mode with, this step.
     ext: Vec<f64>,
+    /// The modes still sounding: the first `n` (the rest have died and rest at zero).
+    pub n: usize,
 }
 
 fn interp_loss(spec: &DrumSpec, hz: f64) -> f64 {
@@ -209,6 +220,7 @@ impl Head {
             j: Vec::with_capacity(n),
             m: Vec::with_capacity(n),
             mass: Vec::with_capacity(n),
+            inv: Vec::new(),
             k0: Vec::with_capacity(n),
             s: Vec::with_capacity(n),
             w: Vec::with_capacity(n),
@@ -224,6 +236,7 @@ impl Head {
             mix_sel: Vec::new(),
             mix_u: Vec::new(),
             ext: vec![0.0; n],
+            n,
         };
         let mut jv = Vec::new();
         for &(j, m, sine) in &modes {
@@ -276,6 +289,7 @@ impl Head {
         if mixing {
             head.mix(spec, h, &modes, &mut discs);
         }
+        head.inv = head.mass.iter().map(|m| 1.0 / m).collect();
         (head, discs)
     }
 
@@ -350,7 +364,7 @@ impl Head {
     #[inline]
     pub(crate) fn stretch(&self) -> f64 {
         let mut e = 0.0;
-        for (k, q) in self.k0.iter().zip(&self.q) {
+        for (k, q) in self.k0[..self.n].iter().zip(&self.q[..self.n]) {
             e += k * q * q;
         }
         0.5 * e / self.area
@@ -374,13 +388,22 @@ impl Head {
 /// head's.
 #[derive(Clone, Debug)]
 struct Cross {
-    /// `ω²`, the stiffness `ρ c² / ∫ψ² dV`, the sign at the resonant head.
+    /// The heads' modes its shape across the shell meets (index, `∫ψ φ dS`): the same for
+    /// every one of its modes along the shell, so the sums over the heads are made once.
+    b: Vec<(u32, f64)>,
+    r: Vec<(u32, f64)>,
+    along: Vec<Along>,
+}
+
+/// One of a cross shape's modes along the shell: `ω²`, the stiffness `ρ c² / ∫ψ² dV`, the
+/// sign at the resonant head, the air's place in it, its speed and acceleration.
+#[derive(Clone, Copy, Debug)]
+struct Along {
     w2: f64,
     kappa: f64,
     sgn: f64,
-    /// The heads' modes it meets (index, `∫ψ φ dS`).
-    b: Vec<(u32, f64)>,
-    r: Vec<(u32, f64)>,
+    /// `1 / ω`.
+    lossw: f64,
     xi: f64,
     xiv: f64,
     xia: f64,
@@ -439,38 +462,44 @@ impl Cross {
                 if cb.is_empty() && cr.is_empty() {
                     continue;
                 }
+                let mut along = Vec::new();
                 for l in 0..spec.cross_axial {
                     let kz = std::f64::consts::PI * l as f64 / spec.depth;
                     let kr = jd / a;
                     let vol =
                         std::f64::consts::PI * norm * spec.depth * if l == 0 { 1.0 } else { 0.5 };
-                    out.push(Cross {
+                    along.push(Along {
                         w2: C0 * C0 * (kr * kr + kz * kz),
                         kappa: RHO0 * C0 * C0 / vol,
                         sgn: if l % 2 == 0 { 1.0 } else { -1.0 },
-                        b: cb.clone(),
-                        r: cr.clone(),
+                        lossw: 1.0 / (C0 * (kr * kr + kz * kz).sqrt()),
                         xi: 0.0,
                         xiv: 0.0,
                         xia: 0.0,
                     });
                 }
+                out.push(Cross {
+                    b: cb,
+                    r: cr,
+                    along,
+                });
             }
         }
         out
     }
 
-    /// What the heads put into it: `∫ w ψ dS` over both (into the shell positive).
+    /// What each head puts into its shape: `∫ w ψ dS` (batter into the shell positive,
+    /// resonant out of it positive).
     #[inline]
-    fn drive(&self, qb: &[f64], qr: &[f64]) -> f64 {
-        let mut u = 0.0;
+    fn drive(&self, qb: &[f64], qr: &[f64]) -> (f64, f64) {
+        let (mut ub, mut ur) = (0.0, 0.0);
         for &(i, c) in &self.b {
-            u += c * qb[i as usize];
+            ub += c * qb[i as usize];
         }
         for &(i, c) in &self.r {
-            u -= self.sgn * c * qr[i as usize];
+            ur += c * qr[i as usize];
         }
-        u
+        (ub, ur)
     }
 }
 
@@ -533,9 +562,12 @@ pub(crate) struct Drum {
     /// The shapes over the disc as it is now.
     ph: Vec<f64>,
     step: u32,
+    /// Output samples since it last rested.
+    samples: u32,
     pub force: f64,
-    /// What the stretched heads lose beyond a slack head's losses, W (the field's glow).
+    /// The heads' excess of tension, squared and summed (what feeds the field's glow).
     pub power: f64,
+    glow_pow: f64,
     /// The contact field, and the force's sum over the output sample's steps.
     field: field::Field,
     force_sum: f64,
@@ -604,8 +636,14 @@ impl Drum {
             ph: discs[..discs.len() / DISCS].to_vec(),
             discs,
             step: 0,
+            samples: 0,
             force: 0.0,
             power: 0.0,
+            glow_pow: if spec.field.glow_pow > 0.0 {
+                spec.field.glow_pow
+            } else {
+                1.0
+            },
             field: field::Field::new(&spec.field, sr as f64),
             force_sum: 0.0,
             force_peak: 0.0,
@@ -619,6 +657,8 @@ impl Drum {
     /// still moving is met as it is). Allocation-free.
     pub(crate) fn strike(&mut self, v0: f64) {
         let n = self.b.j.len();
+        self.b.n = self.b.j.len();
+        self.r.n = self.r.j.len();
         // the face on the head as it is, the felt not yet pressed
         self.ph.copy_from_slice(&self.discs[..n]);
         self.x = 0.0;
@@ -677,8 +717,11 @@ impl Drum {
             e += self.kair * u * u + 0.5 * m * self.xiv[q] * self.xiv[q];
         }
         for c in &self.cross {
-            let u = c.drive(&self.b.q, &self.r.q) - c.xi;
-            e += 0.5 * c.kappa * u * u + 0.5 * c.kappa / c.w2 * c.xiv * c.xiv;
+            let (ub, ur) = c.drive(&self.b.q, &self.r.q);
+            for a in &c.along {
+                let u = ub - a.sgn * ur - a.xi;
+                e += 0.5 * a.kappa * u * u + 0.5 * a.kappa / a.w2 * a.xiv * a.xiv;
+            }
         }
         if self.on {
             e += 0.5 * self.beater.mass * self.vy * self.vy;
@@ -693,22 +736,24 @@ impl Drum {
         e
     }
 
-    /// The power the heads' stretch takes from their modes (`loss_nl`): `Σ m · 2σ′ · v²`,
-    /// `σ′` the loss the stretch adds.
+    /// What feeds the field's glow: the heads' excess of tension, squared and summed,
+    /// `Σ (T / T₀ − 1)²`. A stretched head scatters its low modes' energy into the dense
+    /// upper ones; on a recorded kick the highs after the click follow the square of the
+    /// tension's excess (read off the pitch's glide) through 350 ms and from the mid stroke
+    /// to the hard one — the fourth power of the stroke.
     fn nl_power(&self) -> f64 {
-        if self.loss_nl == 0.0 {
-            return 0.0;
-        }
         let mut p = 0.0;
         for h in [&self.b, &self.r] {
-            let extra = 2.0 * self.loss_scale * self.loss_nl * (h.eh * h.stretch() / h.t0);
-            let mut s = 0.0;
-            for i in 0..h.v.len() {
-                s += h.mass[i] * h.sig[i] * h.v[i] * h.v[i];
-            }
-            p += extra * s;
+            let x = h.eh * h.stretch() / h.t0;
+            p += x * x;
         }
-        p
+        // ... to the power the recording asks (about 2: the highs grow 12–16 dB where the
+        // tension's excess grows 3–4)
+        if self.glow_pow == 1.0 || p <= 0.0 {
+            p
+        } else {
+            math::powf(p, self.glow_pow)
+        }
     }
 
     /// One integration step; returns the two microphones' samples (batter side, resonant
@@ -716,15 +761,37 @@ impl Drum {
     #[inline]
     #[allow(clippy::needless_range_loop)] // one index over several of the head's rows
     fn advance(&mut self, dt: f64) -> (f64, f64) {
-        let n = self.b.j.len();
+        let (n, nr, all) = (self.b.n, self.r.n, self.b.j.len());
         let h = 0.5 * dt;
-        for i in 0..n {
-            self.b.v[i] += h * self.b.acc[i];
-            self.b.q[i] += dt * self.b.v[i];
+        // the half kick and the drift, and in the same pass what the forces need of the new
+        // state: each head's stretch, its volume and volume velocity, the face's speed
+        let (mut eb, mut vb, mut vbd, mut pv) = (0.0, 0.0, 0.0, 0.0);
+        {
+            let b = &mut self.b;
+            let ph = &self.ph;
+            for i in 0..n {
+                let v = b.v[i] + h * b.acc[i];
+                let q = b.q[i] + dt * v;
+                b.v[i] = v;
+                b.q[i] = q;
+                eb += b.k0[i] * q * q;
+                vb += b.s[i] * q;
+                vbd += b.s[i] * v;
+                pv += ph[i] * v;
+            }
         }
-        for i in 0..self.r.q.len() {
-            self.r.v[i] += h * self.r.acc[i];
-            self.r.q[i] += dt * self.r.v[i];
+        let (mut er, mut vrq, mut vrh) = (0.0, 0.0, 0.0);
+        {
+            let r = &mut self.r;
+            for i in 0..nr {
+                let v = r.v[i] + h * r.acc[i];
+                let q = r.q[i] + dt * v;
+                r.v[i] = v;
+                r.q[i] = q;
+                er += r.k0[i] * q * q;
+                vrq += r.s[i] * q;
+                vrh += r.s[i] * v;
+            }
         }
         self.vp += h * self.accp;
         self.xp += dt * self.vp;
@@ -733,22 +800,21 @@ impl Drum {
             self.xi[q] += dt * self.xiv[q];
         }
         for c in &mut self.cross {
-            c.xiv += h * c.xia;
-            c.xi += dt * c.xiv;
+            for a in &mut c.along {
+                a.xiv += h * a.xia;
+                a.xi += dt * a.xiv;
+            }
         }
         if self.on {
             // the felt's compression follows the face's speed against the head's under it
-            self.x += dt * (self.vy - dot(&self.ph, &self.b.v));
+            self.x += dt * (self.vy - pv);
         }
         // forces
-        let tb = self.b.t0 + self.b.eh * self.b.stretch();
-        let tr = self.r.t0 + self.r.eh * self.r.stretch();
-        let vb = dot(&self.b.s, &self.b.q);
-        let vr = dot(&self.r.s, &self.r.q) + self.ap * self.xp;
+        let tb = self.b.t0 + self.b.eh * (0.5 * eb / self.b.area);
+        let tr = self.r.t0 + self.r.eh * (0.5 * er / self.r.area);
+        let vr = vrq + self.ap * self.xp;
         let pc = self.kair * (vb - vr);
         let (mut pb, mut pr) = (pc, pc);
-        let vbd = dot(&self.b.s, &self.b.v);
-        let vrh = dot(&self.r.s, &self.r.v);
         let vrd = vrh + self.ap * self.vp;
         // the air each head pushes takes from it
         pb += self.rad[0] * self.loss_scale * vbd;
@@ -767,19 +833,26 @@ impl Drum {
             pr += self.sgn[q] * pn;
         }
         if !self.cross.is_empty() {
-            self.b.ext.iter_mut().for_each(|x| *x = 0.0);
-            self.r.ext.iter_mut().for_each(|x| *x = 0.0);
+            self.b.ext[..n].iter_mut().for_each(|x| *x = 0.0);
+            self.r.ext[..nr].iter_mut().for_each(|x| *x = 0.0);
             for c in &mut self.cross {
                 // P = κ (U − ξ), a damper beside the spring as the column's; the air: ξ̈ = ω² (U − ξ) …
-                let u = c.drive(&self.b.q, &self.r.q) - c.xi;
-                let ud = c.drive(&self.b.v, &self.r.v) - c.xiv;
-                let p = c.kappa * (u + self.axial_loss / c.w2.sqrt() * ud);
-                c.xia = p * c.w2 / c.kappa;
+                let (ub, ur) = c.drive(&self.b.q, &self.r.q);
+                let (ubd, urd) = c.drive(&self.b.v, &self.r.v);
+                let (mut pb, mut pr) = (0.0, 0.0);
+                for a in &mut c.along {
+                    let u = ub - a.sgn * ur - a.xi;
+                    let ud = ubd - a.sgn * urd - a.xiv;
+                    let p = a.kappa * (u + self.axial_loss * a.lossw * ud);
+                    a.xia = p * a.w2 / a.kappa;
+                    pb += p;
+                    pr += a.sgn * p;
+                }
                 for &(i, k) in &c.b {
-                    self.b.ext[i as usize] -= k * p;
+                    self.b.ext[i as usize] -= k * pb;
                 }
                 for &(i, k) in &c.r {
-                    self.r.ext[i as usize] += c.sgn * k * p;
+                    self.r.ext[i as usize] += k * pr;
                 }
             }
         }
@@ -798,13 +871,13 @@ impl Drum {
                 let d = (pos as usize).min(DISCS - 2);
                 let t = pos - d as f64;
                 let (lo, hi) = (
-                    &self.discs[d * n..(d + 1) * n],
-                    &self.discs[(d + 1) * n..(d + 2) * n],
+                    &self.discs[d * all..(d + 1) * all],
+                    &self.discs[(d + 1) * all..(d + 2) * all],
                 );
                 for i in 0..n {
                     self.ph[i] = lo[i] + t * (hi[i] - lo[i]);
                 }
-                let xd = self.vy - dot(&self.ph, &self.b.v);
+                let xd = self.vy - dot(&self.ph[..n], &self.b.v[..n]);
                 f = ((bt.k * math::powf(x, bt.alpha) + bt.k_lin * x) * (1.0 + bt.mu * xd)).max(0.0);
             } else if self.vy < 0.0 {
                 // it has left the head, going back
@@ -819,14 +892,14 @@ impl Drum {
         let lr = 2.0 * self.loss_scale * (1.0 + self.loss_nl * (tr / self.r.t0 - 1.0));
         for i in 0..n {
             let b = &mut self.b;
-            b.acc[i] = (-tb * b.k0[i] * b.q[i] - b.s[i] * pb + ph[i] * f + b.ext[i]) / b.mass[i]
+            b.acc[i] = (-tb * b.k0[i] * b.q[i] - b.s[i] * pb + ph[i] * f + b.ext[i]) * b.inv[i]
                 - lb * b.sig[i] * b.v[i];
             b.v[i] += h * b.acc[i];
             mb += b.w[i] * b.acc[i];
         }
-        for i in 0..self.r.q.len() {
+        for i in 0..nr {
             let r = &mut self.r;
-            r.acc[i] = (-tr * r.k0[i] * r.q[i] + r.s[i] * pr + r.ext[i]) / r.mass[i]
+            r.acc[i] = (-tr * r.k0[i] * r.q[i] + r.s[i] * pr + r.ext[i]) * r.inv[i]
                 - lr * r.sig[i] * r.v[i];
             r.v[i] += h * r.acc[i];
             mr += r.w[i] * r.acc[i];
@@ -841,7 +914,9 @@ impl Drum {
             self.xiv[q] += h * self.xia[q];
         }
         for c in &mut self.cross {
-            c.xiv += h * c.xia;
+            for a in &mut c.along {
+                a.xiv += h * a.xia;
+            }
         }
         self.step = self.step.wrapping_add(1);
         // The batter-side microphone stands outside the drum: a head pushed in moves away
@@ -873,22 +948,28 @@ impl Drum {
         if !self.active {
             return false;
         }
-        let dt = 1.0 / (self.sr * OS as f64);
         for i in 0..n {
             let mut out = (0.0, 0.0);
             self.force_sum = 0.0;
-            for _ in 0..OS {
+            // (decided at the sample's start: the beater leaving within it changes nothing)
+            let os = if self.on { OS } else { OS_FREE };
+            let dt = 1.0 / (self.sr * os as f64);
+            for _ in 0..os {
                 out = self.advance(dt);
                 self.force_sum += self.force;
             }
-            let f = self.force_sum / OS as f64;
+            self.samples = self.samples.wrapping_add(1);
+            let f = self.force_sum / os as f64;
             self.force_peak = self.force_peak.max(f);
             self.power = self.nl_power();
             let fld = self.field.tick(f, self.power);
             put(i, out.0 + fld.0, out.1 + fld.1);
             // Silence: 140 dB under the hardest stroke it holds (looked at every 64 samples,
             // counted from the drum's own steps: any chunking the same).
-            if self.step.is_multiple_of(64 * OS)
+            if self.samples.is_multiple_of(64) && !self.on {
+                self.let_go();
+            }
+            if self.samples.is_multiple_of(64)
                 && !self.on
                 && self.energy() < 1e-14 * self.peak
                 && self.field.quiet(1e-14 * self.force_peak * self.force_peak)
@@ -900,8 +981,26 @@ impl Drum {
         true
     }
 
+    /// The modes at each head's upper end that have died are set to rest and left out.
+    fn let_go(&mut self) {
+        let floor = LET_GO * self.peak;
+        for h in [&mut self.b, &mut self.r] {
+            while h.n > 1 {
+                let i = h.n - 1;
+                if h.mass[i] * h.v[i] * h.v[i] + h.t0 * h.k0[i] * h.q[i] * h.q[i] > floor {
+                    break;
+                }
+                (h.q[i], h.v[i], h.acc[i]) = (0.0, 0.0, 0.0);
+                h.n = i;
+            }
+        }
+    }
+
     /// At rest.
     pub(crate) fn reset(&mut self) {
+        self.b.n = self.b.j.len();
+        self.r.n = self.r.j.len();
+        self.samples = 0;
         for h in [&mut self.b, &mut self.r] {
             h.q.iter_mut().for_each(|x| *x = 0.0);
             h.v.iter_mut().for_each(|x| *x = 0.0);
@@ -911,7 +1010,9 @@ impl Drum {
         self.xiv.iter_mut().for_each(|x| *x = 0.0);
         self.xia.iter_mut().for_each(|x| *x = 0.0);
         for c in &mut self.cross {
-            (c.xi, c.xiv, c.xia) = (0.0, 0.0, 0.0);
+            for a in &mut c.along {
+                (a.xi, a.xiv, a.xia) = (0.0, 0.0, 0.0);
+            }
         }
         (self.xp, self.vp, self.accp) = (0.0, 0.0, 0.0);
         self.on = false;

@@ -150,8 +150,10 @@ fn tuning_moves_the_fundamental_and_ring_its_length() {
         let x = run(&mut p, 48_000, 512);
         // the fundamental of the ring, 0.2-1.0 s (a soft stroke: no glide), and its fall
         (
-            peak_hz(&x[9_600..48_000], 30, 90),
-            db(&x[9_600..14_400]) - db(&x[33_600..38_400]),
+            // (under the batter's (1,1) at 65 Hz, which rings longest: the recording's too)
+            peak_hz(&x[9_600..48_000], 30, 58),
+            // the stroke's first 100 ms over the ring's level half a second on
+            db(&x[..4_800]) - db(&x[24_000..38_400]),
         )
     };
     let base = ring_at(&pad(4));
@@ -174,8 +176,8 @@ fn tuning_moves_the_fundamental_and_ring_its_length() {
     short.decay = 0.5;
     let damped = ring_at(&short);
     assert!(
-        damped.1 > 1.6 * base.1,
-        "half the ring fell {} dB against {}",
+        damped.1 > base.1 + 1.5,
+        "half the ring stands {} dB under the stroke against {}",
         damped.1,
         base.1
     );

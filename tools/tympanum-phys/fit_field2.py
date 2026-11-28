@@ -14,7 +14,7 @@ import sys, os, json
 import numpy as np
 from scipy import signal, optimize
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import render_kick, rust, track, cells
+import render_kick, rust, track, cells, piece
 
 SR = 48000
 Q = 2.201
@@ -46,8 +46,10 @@ def energies(x):
 
 
 def noise(x):
-    """The recording's own noise per band, as energy per sample (its last 150 ms)."""
-    return np.array([np.mean(third(x, c)[-int(0.15 * SR):] ** 2) for c in CS])
+    """The recording's own floor per band, as energy per sample: 300-500 ms after a stroke
+    (give it the soft take, whose highs are long gone by then; a file's end is faded and
+    reads 15-20 dB under the floor)."""
+    return np.array([np.mean(third(x, c)[int(0.3 * SR):int(0.5 * SR)] ** 2) for c in CS])
 
 
 if __name__ == '__main__':
@@ -60,13 +62,16 @@ if __name__ == '__main__':
     g = cells.gains(root, bare)
     rec = {n: cells.recorded(root, t) for n, t in cells.TAKES}
     wl = np.array([(b - a) * SR / 1000 for a, b in WINS])
-    taus = np.geomspace(0.003, 0.12, 26)
+    taus = np.geomspace(0.003, 0.06, 20)
+    gp = float(p.get('field_glow_pow', 2.0))
+    drive = {n: np.maximum(bare[n]['power'], 0.0) ** gp for n in NAMES}
     field = dict(field_hz=CS)
     target = {}
-    for side, tag in (('batter', 'b'), ('resonant', 'r')):
+    SIDES = [(s, s[0]) for s in piece.CUR.sides]
+    for side, tag in SIDES:
         direct, tail, tau_ = [], [], []
         Er = {n: energies(rec[n][side]) / g[side] ** 2 for n in NAMES}
-        Nz = {n: noise(rec[n][side]) / g[side] ** 2 for n in NAMES}
+        Nz = {n: noise(rec['pp'][side]) / g[side] ** 2 for n in NAMES}
         Em = {n: energies(bare[n][side]) for n in NAMES}
         target[side] = (Er, Nz)
         print(f'== {side}:   Hz   direct     tail   tau ms   rows  (the fit\'s error, dB)')
@@ -85,7 +90,7 @@ if __name__ == '__main__':
             best = None
             if len(rows) >= 3:
                 for tau in taus:
-                    te = {n: wins(np.sqrt(signal.lfilter([1.0], [1.0, -np.exp(-1.0 / (tau * SR))], bare[n]['power']))) for n in NAMES}
+                    te = {n: wins(np.sqrt(signal.lfilter([1.0], [1.0, -np.exp(-1.0 / (tau * SR))], drive[n]))) for n in NAMES}
                     r = np.log(np.array([T[n][w] / (te[n][w] + 1e-300) for n, w in rows]))
                     err = float(np.sqrt(np.mean((r - r.mean()) ** 2)) * 4.34)
                     if best is None or err < best[0]:
@@ -95,11 +100,12 @@ if __name__ == '__main__':
             print(f'  {c:6.0f}  {direct[-1]:8.3g} {tail[-1]:8.3g}  {tau * 1000:6.1f}   {len(d)}+{len(rows)}   ({err:.1f})')
         field[f'field_direct_{tag}'], field[f'field_glow_{tag}'], field[f'field_tau_{tag}'] = direct, tail, tau_
         field[f'field_tail_{tag}'] = [0.0] * len(CS)
+    field['field_glow_pow'] = gp
     p.update(field)
     for it in range(14):
         worst = 0.0
         model = cells.render(p, sp, 0.7)
-        for side, tag in (('batter', 'b'), ('resonant', 'r')):
+        for side, tag in SIDES:
             Er, Nz = target[side]
             Em = {n: energies(model[n][side]) for n in NAMES}
             for i in range(len(CS)):
@@ -121,4 +127,4 @@ if __name__ == '__main__':
             break
     p.update({'v_' + k: v for k, v in sp.items()})
     json.dump(dict(params=p), open(out, 'w'), indent=1)
-    cells.show(cells.tables(root, cells.render(p, sp, 1.1)), ('batter', 'resonant', 'mix'))
+    cells.show(cells.tables(root, cells.render(p, sp, 1.1)), tuple(piece.CUR.sides) + (('mix',) if len(piece.CUR.sides) > 1 else ()))

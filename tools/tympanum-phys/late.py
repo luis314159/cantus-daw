@@ -9,9 +9,9 @@ import sys, os
 import numpy as np, soundfile as sf
 from scipy import signal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import head, render_kick, rust, track
+import head, render_kick, rust, track, piece
 
-TAKES = [('pp', '03'), ('mf', '16'), ('ff', '29')]
+TAKES = piece.CUR.takes
 SR = 48000
 
 
@@ -30,8 +30,8 @@ def peaks(f, S, fmax, floor):
 
 def recorded(root, take):
     xs = {}
-    for side, mic in head.REC.items():
-        x, sr = sf.read(os.path.join(root, mic, 'Kdrum_without_contact', take + '.wav'), always_2d=True)
+    for side, mic in piece.CUR.mics.items():
+        x, sr = sf.read(os.path.join(root, mic, piece.CUR.art, take + '.wav'), always_2d=True)
         x = x.mean(axis=1)
         xs[side] = signal.resample_poly(x, SR, sr) if sr != SR else x
     o = min(track.onset(x) for x in xs.values())
@@ -45,7 +45,7 @@ def table(root, p, sp, fmax=320, t0=150, t1=1200, quiet=False):
         o = rust.render(p, sp[name], t1 / 1000 + 0.3)
         k = track.onset(o['batter'])
         rec = recorded(root, take)
-        for side in ('batter', 'resonant'):
+        for side in piece.CUR.sides:
             m, r = o[side][k:], rec[side]
             n = int(0.08 * SR)
             m = m * np.sqrt(np.sum(r[:n] ** 2) / np.sum(m[:n] ** 2))

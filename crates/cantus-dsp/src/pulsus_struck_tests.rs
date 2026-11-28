@@ -71,6 +71,7 @@ fn with_field(mut s: DrumSpec, direct: f64, tail: f64) -> DrumSpec {
         tail: [vec![tail; 3], vec![tail; 3]],
         tau: [vec![0.02; 3], vec![0.05; 3]],
         glow: [Vec::new(), Vec::new()],
+        glow_pow: 1.0,
     };
     s
 }
@@ -375,6 +376,7 @@ fn render_from_a_parameter_file() {
         tail: [list("field_tail_b"), list("field_tail_r")],
         tau: [list("field_tau_b"), list("field_tau_r")],
         glow: [list("field_glow_b"), list("field_glow_r")],
+        glow_pow: num("field_glow_pow", 1.0),
     };
     spec.beater = BeaterSpec {
         mass: num("m_beater", 0.08),
@@ -795,20 +797,24 @@ fn a_felt_stiff_at_the_first_touch_clicks_and_keeps_the_energy() {
     assert!(hard_hf / hard_all > 2.0 * soft_hf / soft_all);
 }
 
-/// The glow: fed by what the stretched heads lose, so a hard stroke has it and a soft one
-/// next to none (it grows far faster than the stroke), and a head that does not stretch
-/// (`loss_nl` 0) has none, to the bit.
+/// The glow: fed by the heads' excess of tension, so a hard stroke has it and a soft one
+/// next to none (it grows far faster than the stroke), and heads that do not stretch have
+/// none, to the bit.
 #[test]
 fn the_glow_is_the_hard_strokes_own() {
-    let rendered = |v0: f64, glow: f64, loss_nl: f64| -> Vec<f32> {
+    let rendered = |v0: f64, glow: f64, stretches: bool| -> Vec<f32> {
         let mut spec = kick();
-        spec.loss_nl = loss_nl;
+        if !stretches {
+            spec.batter.eh = 0.0;
+            spec.resonant.eh = 0.0;
+        }
         spec.field = field::FieldSpec {
             hz: vec![3_000.0, 6_000.0],
             direct: [vec![0.0; 2], vec![0.0; 2]],
             tail: [vec![0.0; 2], vec![0.0; 2]],
             tau: [vec![0.03; 2], vec![0.03; 2]],
             glow: [vec![glow; 2], vec![glow; 2]],
+            glow_pow: 2.0,
         };
         let mut d = Drum::new(&spec, 48_000.0);
         d.strike(v0);
@@ -816,7 +822,7 @@ fn the_glow_is_the_hard_strokes_own() {
     };
     // (the glow's energy, the drum's own)
     let both = |v0: f64| -> (f64, f64) {
-        let (with, bare) = (rendered(v0, 1.0, 3.0), rendered(v0, 0.0, 3.0));
+        let (with, bare) = (rendered(v0, 1.0, true), rendered(v0, 0.0, true));
         let glow = with
             .iter()
             .zip(&bare)
@@ -824,13 +830,13 @@ fn the_glow_is_the_hard_strokes_own() {
             .sum::<f64>();
         (glow, bare.iter().map(|x| (*x as f64).powi(2)).sum::<f64>())
     };
-    let ((soft, soft_drum), (hard, hard_drum)) = (both(0.2), both(1.6));
+    let ((soft, soft_drum), (hard, hard_drum)) = (both(0.05), both(0.4));
     // eight times the speed: the glow grows by far more than the drum's own sound does
     assert!(
-        soft > 0.0 && hard / soft > 3.0 * hard_drum / soft_drum,
+        soft > 0.0 && hard / soft > 10.0 * hard_drum / soft_drum,
         "glow ×{}, the drum ×{}",
         hard / soft,
         hard_drum / soft_drum
     );
-    assert!(rendered(3.0, 1.0, 0.0) == rendered(3.0, 0.0, 0.0));
+    assert!(rendered(3.0, 1.0, false) == rendered(3.0, 0.0, false));
 }

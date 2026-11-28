@@ -18,11 +18,14 @@ import sys, os, json
 import numpy as np
 from scipy import signal, optimize
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import head, render_kick, rust, track, pair, cells, fit_beater, late
+import head, render_kick, rust, track, pair, cells, fit_beater, late, piece
 
 SR = 48000
 LOSS_HZ = [30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0]
-NAMED = [(44.1, 'resonant'), (64.6, 'batter'), (88.0, 'resonant')]
+NAMED = piece.CUR.named
+F1_SIDE = 'resonant' if 'resonant' in piece.CUR.sides else 'batter'
+F1 = piece.CUR.f1
+WHATS = piece.CUR.sides + (['mix'] if len(piece.CUR.sides) > 1 else [])
 HF = [794, 1000, 1260, 1587, 2000, 2520, 3175, 4000]
 
 # name: (low, high, linear?)
@@ -68,7 +71,7 @@ def reference(root):
     ref = dict(f1={}, hf={})
     for name, take in cells.TAKES:
         rec = cells.recorded(root, take)
-        ref['f1'][name] = fit_beater.partial(rec['resonant'][24:], SR, 38, 66)
+        ref['f1'][name] = fit_beater.partial(rec[F1_SIDE][24:], SR, *F1)
         n = int(0.06 * SR)
         ref['hf'][name] = np.array([np.sum(band(rec['batter'][:n], c) ** 2) for c in HF])
     return ref
@@ -90,21 +93,21 @@ def cost(v, base, root, ref):
         return 1e3, {}
     parts = {}
     t = cells.tables(root, model)
-    for what in ('batter', 'resonant', 'mix'):
+    for what in WHATS:
         for name, _ in cells.TAKES:
             M, R = t[name, what]
-            parts[f'{name}.{what[:3]}'] = float(np.nanmean(np.abs(cells.diff(M[:, :11], R[:, :11])))) / 3
+            parts[f'{name}.{what[:3]}'] = float(np.nanmean(np.abs(cells.diff(M[:, :14], R[:, :14])))) / 3
     # the structure's three partials at rest (the soft stroke's ring)
     for hz, side in NAMED:
         x = model['pp'][side]
         f, S = late.spectrum(x, 150, 1000)
         k = (f > hz * 0.9) & (f < hz * 1.1)
-        top = S[(f > 30) & (f < 320)].max()
+        top = S[(f > 30) & (f < 8 * NAMED[0][0])].max()
         i = np.argmax(S[k])
         parts[f'f{hz:.0f}'] = 100 * abs(np.log(f[k][i] / hz)) if S[k][i] > top - 45 else 10.0
     # the hard stroke's glide and the fundamental's fall
     for name in ('mf', 'ff'):
-        f1, d1 = fit_beater.partial(model[name]['resonant'][24:], SR, 38, 66)
+        f1, d1 = fit_beater.partial(model[name][F1_SIDE][24:], SR, *F1)
         rf, rd = ref['f1'][name]
         ok = np.isfinite(rf)
         nan = lambda a, big: np.where(np.isfinite(a), a, big)
@@ -129,6 +132,8 @@ if __name__ == '__main__':
         if k.startswith('field_'):
             del base[k]
     v = dict(START)
+    v.update(piece.CUR.start)
+    SPACE.update(piece.CUR.space)
     prev = json.load(open(start.split('.json')[0] + '.json')).get('fit', {}) if os.path.exists(start.split('.json')[0] + '.json') else {}
     for k in SPACE:
         if k in prev:

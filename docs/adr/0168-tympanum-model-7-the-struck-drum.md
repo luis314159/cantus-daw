@@ -28,16 +28,42 @@ because the contact was shorter; a drum struck while it rings is the same heads,
   Losses grow with the stretch (`loss_nl`): a hard stroke falls about 2.5 times as fast as a
   soft one at first, in the recording and here. Velocity Verlet at 4× the rate, `f64`,
   `cantus_dsp::math` only; nothing allocated after `Drum::new`.
-- **The contact field** (`struck::field`): what the force puts in the air beyond the modes
-  the drum integrates — the click and the dense field it feeds — as a linear path from the
-  force, per third octave and microphone (a direct part and a noise tail with its own time
-  constant). It is *measured* against the recording, not derived; it follows the physical
-  force, so a faster stroke or a harder felt changes it by itself. At zero gains it adds
-  nothing, to the bit.
+- **What a perfect, closed, centred drum does not have** (added after the owner heard the
+  first kick as *"más tarola que bombo"*: a hiss and no body):
+  - *uneven heads* (`struck::uneven`): tension `T₀ (1 + Σ ε_p (r/a)^p cos(pθ − φ_p))`; the
+    head's own modes are found when the drum is built (cyclic Jacobi, arithmetic and square
+    roots only) and integrated as a perfect head's — twins part, modes with nodal diameters
+    gain a volume. Nothing more a sample;
+  - *the shell's air modes with nodal diameters* (`J_m′` zeros): the path from one head's
+    (1,1) to the other's, and the air's mass on both;
+  - *radiation*: each head loses to the air it pushes (a resistance on its volume
+    velocity), so the modes that move no air ring long — the batter's (1,1) 6 s where the
+    fundamental rings 2.5 —, which one loss curve over frequency cannot give;
+  - *a contact disc that grows without steps*: the felt's compression is the state; the
+    modes' shapes over the disc are blended between tabulated discs. (Steps were clicks:
+    40 dB of false highs through the contact.)
+- **The contact field** (`struck::field`): what the stroke puts in the air beyond the modes
+  the drum integrates, per third octave (three band-pass sections in a row: 18 dB an octave —
+  one section's skirts made a hiss over the whole spectrum) and per microphone:
+  - the *click*: the contact force through the band (the first milliseconds);
+  - the *glow*: the band's noise at the level of an energy fed by the heads' excess of
+    tension, `(Σ (T/T₀ − 1)²)^γ`, `γ` about 2 — a stretched head scatters its low modes'
+    energy upwards. The recording's highs after 20 ms follow it through 350 ms and across
+    the strokes within 1.4–3.6 dB; a soft stroke has none, by itself.
+  The gains are *measured* against the recording, not derived; both parts follow physical
+  quantities of the stroke. At zero gains the field adds nothing, to the bit.
+- **The cost kept playable**: four steps a sample only while the beater is on the head, two
+  after; a mode that holds less than 160 dB under the stroke's energy is let go (the upper
+  modes die in a tenth of a second). Decided on the drum's own counters: any chunking, the
+  same bits.
 - **Identified by taking the recording apart** (the owner's method): the low structure from
   the soft take's partials per microphone (`tools/tympanum-phys/ident_low.py`: two families
-  fit five frequencies; the partials not used and the microphones' sides decide), then the
-  beater, the films and the losses (`fit_beater.py`), then the field (`fit_field.py`). The
+  fit five frequencies — and both were wrong: `ident_low2.py`, with the room microphone as the
+  judge of what radiates and the takes with the beater held on the head as the judge of
+  which head a partial is), then everything against what the ear is given (`fit_all.py` on
+  `cells.py`: third octaves per stretch of time, each microphone and their sum, one gain a
+  microphone for all strokes), then the field (`fit_field2.py`). **No audio is sent before
+  `cells.py`/`pair.py` have judged it.** The
   kit's data file is generated (`emit_kick.py` → `pulsus_struck_kick_data.rs`).
 - **In the kit** (`struck::kit`): under Pulsus's `measured_gen` 7 a hit on a measured pad
   whose table has a struck piece goes to that piece (one drum a piece: a second stroke meets
@@ -70,6 +96,13 @@ because the contact was shorter; a drum struck while it rings is the same heads,
   once the beater has left, the energy only falls; any chunking, the same bits; a hard stroke
   starts sharp and a soft one does not move; a drum left alone rests; a field at zero adds
   nothing to the bit, follows the force linearly and dies after it.
+- The same file: an even rise of the tension is the same head tighter (`E = ε K₀`: the
+  gradients, both quadratures and the modes' orthogonality at once); Jacobi on a matrix
+  of known axes; the twins part about their mean; uneven heads, the air's cross modes and
+  the radiation keep the energy law and the bits; the cross modes' zeros against
+  Abramowitz & Stegun (1.84118, 3.05424, 4.20119, 5.31755); the air takes only from the
+  modes that move it; the glow is the hard stroke's own and heads that do not stretch
+  have none.
 - `pulsus::struck::kit::tests`: only model 7 and only the kick play the struck drum (the
   snare's bits are model 6's; a kit that holds the struck pieces plays models 5 and 6 as
   before); the level law within 1.5 dB at all seventeen velocities and growing at each; a

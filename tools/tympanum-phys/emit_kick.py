@@ -148,6 +148,7 @@ pub(crate) fn spec() -> DrumSpec {{
                 {vec(P.get('field_glow_b', []))},
                 {vec(P.get('field_glow_r', []))},
             ],
+            glow_pow: {f('field_glow_pow', 1.0)},
         }},
     }}
 }}

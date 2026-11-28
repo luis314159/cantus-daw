@@ -7,10 +7,11 @@
 //! Per third-octave band and per microphone:
 //!
 //! - **direct**: the force through the band's filter (the click: as long as the contact);
-//! - **glow**: the band's own noise at the level of an energy fed by *what the stretched
-//!   heads lose* (`loss_nl`'s power): a head driven hard hands its low modes' energy to the
-//!   dense upper ones. It grows as the fourth power of the stroke — the recording's highs
-//!   after 20 ms grow 14 dB where the click grows 6 — and a soft stroke has none;
+//! - **glow**: the band's own noise at the level of an energy fed by *the heads' excess of
+//!   tension, squared*: a head stretched by a hard stroke scatters its low modes' energy
+//!   into the dense upper ones. It grows as the fourth power of the stroke — the
+//!   recording's highs after 20 ms grow 12 dB where the click grows 6 —, dies as the
+//!   pitch settles, and a soft stroke has none;
 //! - **tail**: the band's own noise at the level of an energy the force's band feeds and
 //!   that dies with the band's time constant (a dense field has no partials to hear).
 //!
@@ -29,6 +30,8 @@ pub(crate) struct FieldSpec {
     pub tau: [Vec<f64>; 2],
     /// The glow's gain per band (its time constant the tail's).
     pub glow: [Vec<f64>; 2],
+    /// The power the glow's feed is raised to (0: 1).
+    pub glow_pow: f64,
 }
 
 /// A band-pass section (RBJ, peak gain 1) and its state (transposed direct form II).
@@ -181,7 +184,9 @@ impl Field {
         self.power_peak = self.power_peak.max(power);
         let (mut a, mut b) = (0.0, 0.0);
         for band in &mut self.bands {
-            let f = band.force.tick(force);
+            // (a force of exactly nothing would let the sections' states fall into the
+            // subnormals, where arithmetic is a hundred times slower: 1e-30 N keeps them out)
+            let f = band.force.tick(force + 1e-30);
             let n = band.noise.tick(white) * band.norm;
             for m in 0..2 {
                 band.e[m] = band.e[m] * band.k[m] + f * f;

@@ -10,9 +10,10 @@ import sys, os
 import numpy as np, soundfile as sf
 from scipy import signal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import head, render_kick, rust, track, pair
+import head, render_kick, rust, track, pair, piece
 
-TAKES = [('pp', '03'), ('mf', '16'), ('ff', '29')]
+TAKES = piece.CUR.takes
+SIDES = piece.CUR.sides
 SR = 48000
 _REC = {}
 _RT = {}
@@ -21,8 +22,8 @@ _RT = {}
 def recorded(root, take):
     if (root, take) not in _REC:
         xs = {}
-        for side, mic in head.REC.items():
-            x, sr = sf.read(os.path.join(root, mic, 'Kdrum_without_contact', take + '.wav'), always_2d=True)
+        for side, mic in piece.CUR.mics.items():
+            x, sr = sf.read(os.path.join(root, mic, piece.CUR.art, take + '.wav'), always_2d=True)
             x = x.mean(axis=1)
             xs[side] = signal.resample_poly(x, SR, sr) if sr != SR else x
         o = max(min(track.onset(x) for x in xs.values()) - 24, 0)
@@ -52,7 +53,7 @@ def render(p, sp, seconds=1.1):
 
 def gains(root, model):
     rec = recorded(root, '29')
-    return {s: np.sqrt(low(rec[s]) / low(model['ff'][s])) for s in ('batter', 'resonant')}
+    return {s: np.sqrt(low(rec[s]) / low(model['ff'][s])) for s in SIDES}
 
 
 def tables(root, model, g=None):
@@ -61,10 +62,11 @@ def tables(root, model, g=None):
     out = {}
     for name, take in TAKES:
         rec = recorded(root, take)
-        m = {s: g[s] * model[name][s] for s in ('batter', 'resonant')}
-        n = min(len(m['batter']), len(rec['batter']), int(1.05 * SR))
-        sig = dict(batter=(m['batter'], rec['batter']), resonant=(m['resonant'], rec['resonant']),
-                   mix=(m['batter'][:n] + m['resonant'][:n], rec['batter'][:n] + rec['resonant'][:n]))
+        m = {s: g[s] * model[name][s] for s in SIDES}
+        n = min(min(len(m[s]), len(rec[s])) for s in SIDES)
+        n = min(n, int(1.05 * SR))
+        sig = {s: (m[s], rec[s]) for s in SIDES}
+        sig['mix'] = (sum(m[s][:n] for s in SIDES), sum(rec[s][:n] for s in SIDES))
         for what, (a, b) in sig.items():
             if (root, take, what) not in _RT:
                 _RT[root, take, what] = pair.thirds(b, SR)
@@ -98,4 +100,4 @@ if __name__ == '__main__':
     args = [a for a in args if a != '--mics']
     p, sp = render_kick.params(args)
     t = tables(sys.argv[1], render(p, sp))
-    show(t, ('batter', 'resonant', 'mix') if mics else ('mix',))
+    show(t, tuple(SIDES) + ('mix',) if mics and len(SIDES) > 1 else ('mix',))
