@@ -170,6 +170,8 @@ pub(crate) struct Head {
     ext: Vec<f64>,
     /// The modes still sounding: the first `n` (the rest have died and rest at zero).
     pub n: usize,
+    /// Its stiffest mode's `k₀ / m` (its `ω²` per unit tension).
+    lam: f64,
 }
 
 fn interp_loss(spec: &DrumSpec, hz: f64) -> f64 {
@@ -237,6 +239,7 @@ impl Head {
             mix_u: Vec::new(),
             ext: vec![0.0; n],
             n,
+            lam: 1.0,
         };
         let mut jv = Vec::new();
         for &(j, m, sine) in &modes {
@@ -290,6 +293,12 @@ impl Head {
             head.mix(spec, h, &modes, &mut discs);
         }
         head.inv = head.mass.iter().map(|m| 1.0 / m).collect();
+        head.lam = head
+            .k0
+            .iter()
+            .zip(&head.inv)
+            .map(|(k, i)| k * i)
+            .fold(1e-300, f64::max);
         (head, discs)
     }
 
@@ -810,8 +819,11 @@ impl Drum {
             self.x += dt * (self.vy - pv);
         }
         // forces
-        let tb = self.b.t0 + self.b.eh * (0.5 * eb / self.b.area);
-        let tr = self.r.t0 + self.r.eh * (0.5 * er / self.r.area);
+        // (no head is let to stretch so far that its highest mode outruns the step: an
+        // absurd stroke on an absurd head must stay a sound, never a number that is none)
+        let stiffest = 1.0 / (dt * dt);
+        let tb = (self.b.t0 + self.b.eh * (0.5 * eb / self.b.area)).min(stiffest / self.b.lam);
+        let tr = (self.r.t0 + self.r.eh * (0.5 * er / self.r.area)).min(stiffest / self.r.lam);
         let vr = vrq + self.ap * self.xp;
         let pc = self.kair * (vb - vr);
         let (mut pb, mut pr) = (pc, pc);

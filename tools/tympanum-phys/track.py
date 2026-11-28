@@ -23,11 +23,11 @@ def esprit(x, order):
     return np.linalg.eigvals(np.linalg.lstsq(U[:-1], U[1:], rcond=None)[0])
 
 
-def track(x, sr, times=TIMES):
-    """[(ms, [(Hz, dB), ...])]: `x` starts at the stroke."""
+def track(x, sr, times=TIMES, band=(30, 160)):
+    """[(ms, [(Hz, dB), ...])]: `x` starts at the stroke; `band` the partials looked at (a kick's by default)."""
     x = x[:int(0.6 * sr)]
-    x = signal.sosfiltfilt(signal.butter(4, [30, 160], 'bandpass', fs=sr, output='sos'), x)
-    dec = int(sr // 800)
+    x = signal.sosfiltfilt(signal.butter(4, list(band), 'bandpass', fs=sr, output='sos'), x)
+    dec = int(sr // (5 * band[1]))
     y = signal.decimate(x, dec, ftype='fir', zero_phase=True); srd = sr / dec
     w = int(0.05 * srd)
     ref, rows = None, []
@@ -37,8 +37,11 @@ def track(x, sr, times=TIMES):
             break
         z = esprit(s, 8)
         f = np.angle(z) * srd / (2 * np.pi)
-        k = (f > 32) & (f < 150) & (np.abs(z) < 1.05)
+        k = (f > band[0] * 1.07) & (f < band[1] * 0.94) & (np.abs(z) < 1.05)
         z, f = z[k], f[k]
+        if len(z) == 0:
+            rows.append((t0, []))
+            continue
         t = np.arange(len(s))
         B = np.hstack([z[None, :] ** t[:, None], np.conj(z)[None, :] ** t[:, None]])
         c = np.linalg.lstsq(B, s.astype(complex), rcond=None)[0]

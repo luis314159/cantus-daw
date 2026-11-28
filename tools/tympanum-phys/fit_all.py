@@ -25,6 +25,8 @@ LOSS_HZ = [30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0]
 NAMED = piece.CUR.named
 F1_SIDE = 'resonant' if 'resonant' in piece.CUR.sides else 'batter'
 F1 = piece.CUR.f1
+# the cells the modal drum answers for: to 800 Hz on the kick, to 2 kHz on a tom
+TOP = 14 if piece.CUR.name == 'kick' else 18
 WHATS = piece.CUR.sides + (['mix'] if len(piece.CUR.sides) > 1 else [])
 HF = [794, 1000, 1260, 1587, 2000, 2520, 3175, 4000]
 
@@ -96,7 +98,7 @@ def cost(v, base, root, ref):
     for what in WHATS:
         for name, _ in cells.TAKES:
             M, R = t[name, what]
-            parts[f'{name}.{what[:3]}'] = float(np.nanmean(np.abs(cells.diff(M[:, :14], R[:, :14])))) / 3
+            parts[f'{name}.{what[:3]}'] = float(np.nanmean(np.abs(cells.diff(M[:, :TOP], R[:, :TOP])))) / 3
     # the structure's three partials at rest (the soft stroke's ring)
     for hz, side in NAMED:
         x = model['pp'][side]

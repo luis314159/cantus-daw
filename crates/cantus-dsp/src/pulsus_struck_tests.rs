@@ -840,3 +840,22 @@ fn the_glow_is_the_hard_strokes_own() {
     );
     assert!(rendered(3.0, 1.0, false) == rendered(3.0, 0.0, false));
 }
+
+/// An absurd stroke on an absurd head (a stick at 60 m/s on a film a hundred times too
+/// stiff) stays a sound: every sample finite, and the drum comes to rest.
+#[test]
+fn an_absurd_stroke_stays_finite() {
+    let mut spec = kick();
+    spec.a = 0.15;
+    spec.batter.eh = 2.0e8;
+    spec.resonant.eh = 2.0e8;
+    spec.batter.jmax = 70.0;
+    spec.beater.mass = 0.05;
+    spec.beater.k = 3.0e9;
+    spec.beater.alpha = 1.5;
+    let mut d = Drum::new(&spec, 48_000.0);
+    d.strike(60.0);
+    let (back, front) = run(&mut d, 48_000, 512);
+    assert!(back.iter().chain(&front).all(|x| x.is_finite()));
+    assert!(d.energy().is_finite());
+}

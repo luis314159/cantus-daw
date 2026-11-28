@@ -52,7 +52,7 @@ def render(p, sp, seconds=1.1):
 
 
 def gains(root, model):
-    rec = recorded(root, '29')
+    rec = recorded(root, dict(TAKES)['ff'])
     return {s: np.sqrt(low(rec[s]) / low(model['ff'][s])) for s in SIDES}
 
 

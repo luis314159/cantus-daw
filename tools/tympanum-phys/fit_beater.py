@@ -33,7 +33,8 @@ def bp(x, sr, lo, hi):
 def partial(x, sr, lo, hi):
     """The strongest partial between lo and hi Hz at each of TS: Hz, dB re the first."""
     hz, db = [], []
-    for _, ps in track.track(x, sr, TS):
+    band = (30, 160) if hi <= 100 else (0.6 * lo, 1.8 * hi)
+    for _, ps in track.track(x, sr, TS, band):
         c = [(d, f) for f, d in ps if lo <= f <= hi]
         d, f = max(c) if c else (np.nan, np.nan)
         hz.append(f); db.append(d)
