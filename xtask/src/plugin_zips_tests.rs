@@ -299,3 +299,41 @@ fn the_site_links_every_plug_in_by_its_stable_name_and_folders() {
     let exported: HashSet<String> = desc::ALL.iter().map(|d| d.slug.to_string()).collect();
     assert_eq!(on_site, exported);
 }
+
+/// Two effects laid out from one library are refused before any zip is made (beta.18's
+/// rehearsal: `bundle --no-build` laid every Linux effect out from Nitor's library, so each
+/// zip held Nitor under its own name); each effect built on its own passes.
+#[test]
+fn two_effects_with_one_program_are_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let [a, b] = [&desc::ALL[0], &desc::ALL[1]];
+    let lay = |root: &Path, d: &desc::Descriptor, bytes: &str| {
+        let name = d.full_name;
+        put(&root.join(format!("{name}.clap")), bytes);
+        put(
+            &root.join(format!("{name}.vst3/Contents/x86_64-linux/{name}.so")),
+            bytes,
+        );
+    };
+    let own = dir.path().join("own");
+    lay(&own, a, "library of the first");
+    lay(&own, b, "library of the second");
+    assert!(plugin_zips::distinct_programs(&Source::of(&own), Target::LinuxX64, &[a, b]).is_ok());
+
+    let one = dir.path().join("one");
+    lay(&one, a, "the library built last");
+    lay(&one, b, "the library built last");
+    let err = plugin_zips::distinct_programs(&Source::of(&one), Target::LinuxX64, &[a, b])
+        .expect_err("one library under two names");
+    assert!(err.contains(a.slug) && err.contains(b.slug), "{err}");
+}
+
+/// The release's Linux and Mac jobs zip what they built: `--no-build` reads the bundles as
+/// they are and never lays them out again from one library.
+#[test]
+fn zipping_without_a_build_never_lays_the_bundles_out_again() {
+    let code = read("xtask/src/plugin_zips.rs");
+    assert!(
+        !code.contains("\"--no-build\".to_string()") && !code.contains("\"--no-build\".into()")
+    );
+}
