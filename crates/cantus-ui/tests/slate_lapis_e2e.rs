@@ -149,7 +149,17 @@ fn slate_lapis_is_the_default_paints_lapis_and_gold_and_a_chosen_slate_survives_
         got.panel, slate.panel,
         "the room is night blue, not Slate's grey"
     );
-    assert_eq!((got.text, got.text_dim), (slate.text, slate.text_dim));
+    // Slate's primary text; the secondary a step lighter, on the planes of round 43
+    // (ADR 0111 §14: the bars rose, and the ink that is read on them with them).
+    assert_eq!((got.text, got.text_dim), (slate.text, want.text_dim));
+    assert!(
+        cantus_ui::kit::color::luminance(got.text_dim)
+            > cantus_ui::kit::color::luminance(slate.text_dim)
+    );
+    assert!(
+        cantus_ui::kit::color::contrast(got.panel, got.toolbar) >= lapis::NIGHT_PLANE_STEP,
+        "the bars stand a plane over the panel"
+    );
     assert_eq!(got.selection_tint, want.selection_tint);
     assert!(got.selection_tint.a() > 0);
     assert_eq!((got.readout, got.loop_edge), (want.readout, want.loop_edge));

@@ -19,15 +19,19 @@
 //!   `#6e5008` on paper — 4.5:1 and more on the bar, its wells and the panel), the
 //!   playhead (`#e2b85a` / `#9a6e1c`), the loop region's ends and its edges along its
 //!   whole length (`editor.loop_edge`). No body text, label or button is gold.
-//! - **A night-blue room.** Every surface, well and line of Slate's ladder — the window's
-//!   ground, the panels, the bars, the wells, the desk, the lanes, the menus, the grid —
-//!   is Slate's own colour at **the same luminance**, its hue turned to the lapis's
-//!   (222° at night, 226° on paper) and its saturation × 4.2 (night) / × 5.5 (paper):
-//!   a deep lapis blue in Night, a clear blue paper in Paper. (Round 39 shipped × 1.7 /
-//!   × 1.8; the owner found it too close to Slate and chose the bluest of three stronger
-//!   rooms, round 40 — `docs/round40/look/lapis/`.) The same luminance keeps
-//!   every contrast Slate holds; the text, the keys, the knob and fader caps (the metal),
-//!   the meters, the cables' and the status colours are Slate's.
+//! - **A night-blue room.** Every surface, well and line of Slate's ladder is turned to the
+//!   lapis's hue (222° at night, 226° on paper) with its saturation × 4.2 (night) / × 5.5
+//!   (paper): a deep lapis blue in Night, a clear blue paper in Paper. (Round 39 shipped
+//!   × 1.7 / × 1.8; the owner found it too close to Slate and chose the bluest of three
+//!   stronger rooms, round 40 — `docs/round40/look/lapis/`.) **Paper** keeps Slate's own
+//!   luminance on every one of them, so every contrast Slate holds, it holds. **Night has
+//!   planes of its own since round 43** (`polish`, ADR 0111 §13; the audit measured nine
+//!   surfaces of the window inside 1.13:1): the lanes and wells sunken, the panel, the bars
+//!   and strips, the raised sheets — each 1.2:1 or more from the next, the lanes 2:1 under
+//!   the raised sheets, the upper planes a little less saturated as a lit surface is. Its
+//!   labels' ink (`text.placeholder`, the views' ink 3) reads at 4.5:1 on the panel and on
+//!   the bars. The text, the keys, the knob and fader caps (the metal), the meters, the
+//!   cables' and the status colours are Slate's in both lights.
 //!
 //! Slate Lapis has been the default since 2026-11-18 (ADR 0111, amended;
 //! [`crate::theme::default_theme`]); Slate, round 39's default, does not change.
@@ -76,6 +80,10 @@ fn family(name: &str, t: Tokens, accent: Color32, accent_bright: Color32) -> The
     theme
 }
 
+/// How far apart two neighbouring planes of the night room are at least (WCAG contrast):
+/// lanes → panel → bars and strips → raised sheets (round 43, `polish`).
+pub const NIGHT_PLANE_STEP: f32 = 1.2;
+
 /// The selection tint's strength on a large fill (its alpha), by light.
 const NIGHT_TINT: u8 = 46;
 const PAPER_TINT: u8 = 26;
@@ -83,36 +91,48 @@ const PAPER_TINT: u8 = 26;
 /// Slate Lapis, Night: Slate Night in a night-blue room, lapis on the selection, gold on the readouts.
 pub const fn slate_lapis_night_tokens() -> Tokens {
     Tokens {
-        // The room: Slate's ladder at its own luminance, turned to the lapis.
-        ink: hex(0x05163d),
-        well: hex(0x0b1c45),
-        panel: hex(0x0c204c),
-        toolbar: hex(0x13295d),
-        panel_raised: hex(0x13295d),
-        panel_light: hex(0x0c204c),
-        grid: hex(0x102455),
-        grid_strong: hex(0x122a61),
-        grid_bar: hex(0x1a3678),
+        // The room (round 43, `polish`): five planes of the lapis's hue, each a step a
+        // glance tells from the next — see [`NIGHT_PLANES`] and the module's words.
+        ink: hex(0x030d25),
+        well: hex(0x061332),
+        panel: hex(0x112452),
+        toolbar: hex(0x1e356a),
+        panel_raised: hex(0x1e356a),
+        panel_light: hex(0x112452),
+        grid: hex(0x0f2352),
+        grid_strong: hex(0x172e62),
+        grid_bar: hex(0x28427e),
         edge: hex(0x6984c1),
-        placeholder: hex(0x6984c1),
-        meter_well: hex(0x031236),
-        strip: hex(0x13295d),
-        strip_selected: hex(0x1a336d),
-        header_cell: hex(0x1a336d),
-        device_ground: hex(0x05163d),
-        deck: hex(0x13295d),
-        deck_title: hex(0x162f69),
-        value_pill: hex(0x0b1c45),
-        step_odd: hex(0x1a336d),
-        step_even: hex(0x213d7d),
-        row_white: hex(0x0e2355),
-        row_black: hex(0x0c204c),
-        menu: hex(0x1a336d),
-        menu_band: hex(0x152c63),
-        disabled: hex(0x2e4d93),
-        inner_shadow: hex(0x031236),
-        lip: hex(0x19326c),
+        placeholder: hex(0x8ca4de),
+        meter_well: hex(0x01091c),
+        strip: hex(0x1e356a),
+        strip_selected: hex(0x2d4786),
+        header_cell: hex(0x2d4786),
+        device_ground: hex(0x030d25),
+        deck: hex(0x1e356a),
+        deck_title: hex(0x213971),
+        value_pill: hex(0x061332),
+        step_odd: hex(0x2d4786),
+        step_even: hex(0x355296),
+        row_white: hex(0x0a183b),
+        row_black: hex(0x071331),
+        menu: hex(0x2d4786),
+        menu_band: hex(0x253e78),
+        disabled: hex(0x3758a5),
+        inner_shadow: hex(0x010818),
+        lip: hex(0x2b4480),
+        // The lane veil stays round 40's (the old panel): the clips' bodies at rest keep
+        // their calm until the clips are redrawn (round 43, delivery B).
         track_veil: alpha(0x0c204c, 150),
+        // On the lighter planes the secondary ink, the caps' metal and the knob's rim each
+        // rise a step, so they read on the bars and strips as Slate's read on Slate's.
+        text_dim: hex(0xb6c0cf),
+        label: hex(0xb6c0cf),
+        fcap_hi: hex(0x9ca7b3),
+        fcap_mid: hex(0x7a8490),
+        fcap_lo: hex(0x636d78),
+        knob_rim: hex(0x7c8793),
+        knob_track: hex(0x7a8591),
         // The accent, lapis, and its tones as Slate derives its own.
         text_select: hex(0x2c3956),
         brand: NIGHT_LAPIS,
@@ -124,7 +144,8 @@ pub const fn slate_lapis_night_tokens() -> Tokens {
         focus: NIGHT_LAPIS,
         step_odd_lit: NIGHT_LAPIS,
         step_even_lit: NIGHT_LAPIS_BRIGHT,
-        menu_hover: hex(0x475776),
+        // 40 % toward the accent from the raised plane (round 43: the menu's sheet rose).
+        menu_hover: hex(0x4d6bb3),
         primary_ink: hex(0x121723),
         // The lapis over every selected fill.
         selection_tint: alpha(0x7ea2f6, NIGHT_TINT),
@@ -396,6 +417,18 @@ mod tests {
         "track_veil",
     ];
 
+    /// What Night alone moves from Slate's since round 43: on its lighter planes the
+    /// secondary ink, the fader caps' metal and the knob's rim each rise a step.
+    const NIGHT_OWN: [&str; 7] = [
+        "text_dim",
+        "label",
+        "fcap_hi",
+        "fcap_mid",
+        "fcap_lo",
+        "knob_rim",
+        "knob_track",
+    ];
+
     /// Which tokens differ between two sets, by their field.
     fn differ(a: &Tokens, b: &Tokens) -> Vec<&'static str> {
         Tok::ALL
@@ -423,7 +456,9 @@ mod tests {
         for (lapis, slate) in pairs() {
             for key in differ(&lapis, &slate) {
                 assert!(
-                    ROOM.contains(&key) || OWN.contains(&key),
+                    ROOM.contains(&key)
+                        || OWN.contains(&key)
+                        || (lapis.dark && NIGHT_OWN.contains(&key)),
                     "{key} differs from Slate"
                 );
             }
@@ -464,12 +499,79 @@ mod tests {
         assert_eq!(slate_lapis_paper_tokens().highlight, hex(0x2443a8));
     }
 
+    /// Paper's pair with its hue and gain: the light whose room keeps Slate's luminance
+    /// (Night has planes of its own since round 43).
+    fn paper_pair() -> [((Tokens, Tokens), (f32, f32)); 1] {
+        [(
+            (slate_lapis_paper_tokens(), slate_paper_tokens()),
+            (PAPER_HUE, PAPER_GAIN),
+        )]
+    }
+
     #[test]
-    fn the_room_is_slates_own_turned_to_lapis_at_the_same_luminance() {
-        for ((lapis, slate), (hue, gain)) in pairs()
-            .into_iter()
-            .zip([(NIGHT_HUE, NIGHT_GAIN), (PAPER_HUE, PAPER_GAIN)])
-        {
+    fn the_night_room_is_planes_a_glance_apart_in_the_lapis_s_hue() {
+        let t = slate_lapis_night_tokens();
+        // Darkest first: the gutter, the lanes, the panel, the bars and strips, the raised.
+        let planes = [t.row_black, t.panel, t.toolbar, t.menu];
+        for pair in planes.windows(2) {
+            assert!(luminance(pair[0]) < luminance(pair[1]));
+            let c = contrast(pair[0], pair[1]);
+            assert!(c >= NIGHT_PLANE_STEP, "{:?} → {:?}: {c}", pair[0], pair[1]);
+        }
+        assert!(
+            contrast(t.row_black, t.menu) >= 1.9,
+            "the lanes under the raised"
+        );
+        assert!(luminance(t.ink) < luminance(t.row_black), "the gutter");
+        assert!(luminance(t.row_black) < luminance(t.row_white));
+        assert!(
+            contrast(t.row_black, t.row_white) < NIGHT_PLANE_STEP,
+            "one plane"
+        );
+        // A key's or a field's well reads under its bar, a meter's deeper still.
+        assert!(contrast(t.well, t.toolbar) >= 1.4);
+        assert!(luminance(t.meter_well) < luminance(t.well));
+        // One surface for bars, strips and cards; one for what is raised.
+        assert_eq!([t.strip, t.deck, t.panel_raised], [t.toolbar; 3]);
+        assert_eq!([t.header_cell, t.strip_selected], [t.menu; 2]);
+        assert_eq!(t.panel_light, t.panel);
+        // The grid's three weights on the lanes, each told from the one before.
+        let lines = [t.row_black, t.grid, t.grid_strong, t.grid_bar];
+        for pair in lines.windows(2) {
+            assert!(contrast(pair[0], pair[1]) >= 1.1, "{pair:?}");
+        }
+        // The room is the lapis's: every colour of it at the lapis's hue.
+        for key in ROOM {
+            let h = Hsl::of(field(&t, key));
+            let off = ((h.h - NIGHT_HUE + 540.0) % 360.0 - 180.0).abs();
+            let room = if h.l < 0.08 { 14.0 } else { 8.0 };
+            assert!(off <= room, "{key}: hue {} is not the lapis's", h.h);
+        }
+        // What is read on it: the text on every plane, the secondary text and the labels'
+        // ink on the panel and the bars.
+        for bg in [t.row_black, t.panel, t.toolbar, t.menu] {
+            assert!(contrast(t.text, bg) >= 7.0, "text on {bg:?}");
+        }
+        for bg in [t.panel, t.toolbar] {
+            assert!(contrast(t.text_dim, bg) >= 4.5, "secondary on {bg:?}");
+            assert!(contrast(t.placeholder, bg) >= 4.5, "labels on {bg:?}");
+        }
+        // The three inks stay three: each a step under the one before.
+        assert!(luminance(t.text) > luminance(t.text_dim) + 0.2);
+        assert!(luminance(t.text_dim) > luminance(t.placeholder) + 0.1);
+        // The caps' metal and the knob's rim on a strip and a card.
+        assert!(contrast(t.fcap_mid, t.strip) >= 3.0);
+        assert!(contrast(t.knob_rim, t.deck) >= 3.0);
+        assert!(contrast(t.menu_text_hover, t.menu_hover) >= 4.5);
+        assert!(
+            contrast(t.menu_hover, t.menu) >= 1.5,
+            "a menu's hovered row"
+        );
+    }
+
+    #[test]
+    fn the_paper_room_is_slates_own_turned_to_lapis_at_the_same_luminance() {
+        for ((lapis, slate), (hue, gain)) in paper_pair() {
             for key in ROOM {
                 let (l, s) = (field(&lapis, key), field(&slate, key));
                 let (ll, ls) = (luminance(l), luminance(s));
@@ -521,11 +623,8 @@ mod tests {
 
     #[test]
     fn the_written_room_is_the_rule_at_its_gain() {
-        // The rule re-derives the written tokens to a count or two per channel.
-        for ((lapis, slate), (hue, gain)) in pairs()
-            .into_iter()
-            .zip([(NIGHT_HUE, NIGHT_GAIN), (PAPER_HUE, PAPER_GAIN)])
-        {
+        // The rule re-derives Paper's written tokens to a count or two per channel.
+        for ((lapis, slate), (hue, gain)) in paper_pair() {
             let derived = with_room(lapis, &slate, hue, gain);
             for key in ROOM_FIELDS {
                 let (a, b) = (field(&lapis, key), field(&derived, key));

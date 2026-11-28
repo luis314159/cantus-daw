@@ -1040,18 +1040,18 @@ mod tests {
     #[test]
     fn the_default_theme_is_slate_lapis() {
         // ADR 0111, amended 2026-11-18: the owner made Slate Lapis the default, Slate Lapis
-        // Paper its light twin. The design's values, exactly (`theme_slate_lapis.rs`: round
-        // 40's room "C", lapis on the selection, the logo's gold on the readouts, the
-        // playhead and the loop's edges; Slate's text and system).
+        // Paper its light twin. The values, exactly (`theme_slate_lapis.rs`: round 40's blue,
+        // round 43's planes for the night room (ADR 0111 §14), lapis on the selection, the
+        // logo's gold on the readouts, the playhead and the loop's edges; Slate's text and system).
         let d = default_theme().palette();
         assert!(d.dark, "the shipped default is a dark theme");
         assert_eq!(default_theme().name, "Slate Lapis Night");
         assert_eq!(default_theme(), slate_lapis_night());
         let t = default_theme().kit_tokens();
-        assert_eq!(to_hex(t.ink), "#05163d", "the gutter");
-        assert_eq!(to_hex(t.panel), "#0c204c", "the base");
-        assert_eq!(to_hex(t.toolbar), "#13295d", "the surface");
-        assert_eq!(to_hex(t.well), "#0b1c45", "the well");
+        assert_eq!(to_hex(t.ink), "#030d25", "the gutter");
+        assert_eq!(to_hex(t.panel), "#112452", "the base");
+        assert_eq!(to_hex(t.toolbar), "#1e356a", "the surface");
+        assert_eq!(to_hex(t.well), "#061332", "the well");
         assert_eq!(to_hex(t.text), "#e3e8ed", "ink 1, Slate's");
         assert_eq!(to_hex(t.highlight), "#7ea2f6", "the accent, lapis");
         assert_eq!(to_hex(t.brand_bright), "#a5bef9", "the lapis's bright tone");

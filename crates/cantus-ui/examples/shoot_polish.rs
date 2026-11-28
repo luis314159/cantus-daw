@@ -13,6 +13,11 @@
 //! unsaved-changes question), `export`, `picker` (instruments), `picker-fx`, `about`, and
 //! `dev-<name>`: an instrument's or an effect's editor by the name `CantusApp::demo_editor`
 //! takes (`dev-chorda`, `dev-eq`, `dev-delay`…).
+//!
+//! `--tok=field=rrggbb[aa],…` shoots the default theme with some of its tokens changed (a
+//! theme of its own, `--tag=<word>` in the file's name): a ladder or an ink tried in
+//! pictures before it is written into a theme file. `--theme=<preset id>` shoots another
+//! shipped theme.
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -70,6 +75,12 @@ fn main() {
         None => vec![1.0, 2.0],
     };
     let paper = rest.iter().any(|a| a == "--paper");
+    let look = Look {
+        paper,
+        toks: value("--tok=").unwrap_or_default(),
+        tag: value("--tag=").unwrap_or_default(),
+        theme: value("--theme=").unwrap_or_default(),
+    };
     let named: Vec<&str> = rest
         .iter()
         .filter(|a| !a.starts_with("--"))
@@ -83,10 +94,55 @@ fn main() {
     for case in cases {
         for &es in &langs {
             for &zoom in &zooms {
-                println!("{}", window(&dir, case, es, zoom, paper).display());
+                println!("{}", window(&dir, case, es, zoom, &look).display());
             }
         }
     }
+}
+
+/// What a shot wears: the light, another preset, tokens changed, and the name's tag.
+struct Look {
+    paper: bool,
+    toks: String,
+    tag: String,
+    theme: String,
+}
+
+/// `rrggbb` or `rrggbbaa` as a colour.
+fn colour(hex: &str) -> egui::Color32 {
+    let v = u32::from_str_radix(hex.trim_start_matches('#'), 16).expect("a hex colour");
+    if hex.trim_start_matches('#').len() > 6 {
+        egui::Color32::from_rgba_unmultiplied(
+            (v >> 24) as u8,
+            (v >> 16) as u8,
+            (v >> 8) as u8,
+            v as u8,
+        )
+    } else {
+        egui::Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8)
+    }
+}
+
+/// The default theme of the light with `toks` changed, as a theme of the user's.
+fn changed(look: &Look) -> cantus_ui::theme::Theme {
+    use cantus_ui::kit::tokens::Tok;
+    let mut t = if look.paper {
+        cantus_ui::theme_slate_lapis::slate_lapis_paper_tokens()
+    } else {
+        cantus_ui::theme_slate_lapis::slate_lapis_night_tokens()
+    };
+    for pair in look.toks.split(',').filter(|p| !p.is_empty()) {
+        let (field, hex) = pair.split_once('=').expect("field=rrggbb");
+        let tok = Tok::ALL
+            .iter()
+            .find(|k| k.field() == field)
+            .unwrap_or_else(|| panic!("no token named {field}"));
+        t.set(*tok, colour(hex));
+    }
+    let pal = cantus_ui::theme_family::palette_of(&t, t.brand, t.brand_bright);
+    let mut th = cantus_ui::theme::Theme::from_palette("Polish trial", &pal).with_kit(&t);
+    th.system = t.system;
+    th
 }
 
 /// A melodic clip with notes on the Chords track (else any track's): `(track, clip)`.
@@ -139,7 +195,8 @@ fn open_a_pack(a: &mut CantusApp) {
     }
 }
 
-fn window(dir: &Path, case: &str, es: bool, zoom: f32, paper: bool) -> PathBuf {
+fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
+    let paper = look.paper;
     cantus_ui::i18n::set_locale(if es {
         cantus_ui::i18n::Locale::Es
     } else {
@@ -159,6 +216,14 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, paper: bool) -> PathBuf {
     app.appearance_path = tmp.join("appearance.json");
     // The default theme of each light, as a new install wears it.
     app.appearance.mode = if paper { Mode::Light } else { Mode::Dark };
+    let mode = app.appearance.mode;
+    if !look.toks.is_empty() {
+        app.appearance.assign(mode, "user:Polish trial".to_string());
+        app.appearance.themes.push(changed(look));
+    } else if !look.theme.is_empty() {
+        app.appearance
+            .assign(mode, format!("preset:{}", look.theme));
+    }
     app.attach(&ctx);
     studio::studio(&mut app, 256);
     let picked = chords(&app);
@@ -239,8 +304,18 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, paper: bool) -> PathBuf {
     let mut audio = vec![0f32; 800 * 2];
     let points = vec2(SIZE.0 / zoom, SIZE.1 / zoom);
     let name = format!(
-        "{case}{}-{}-{}",
+        "{case}{}{}{}-{}-{}",
         if paper { "-paper" } else { "" },
+        if look.theme.is_empty() {
+            String::new()
+        } else {
+            format!("-{}", look.theme)
+        },
+        if look.tag.is_empty() {
+            String::new()
+        } else {
+            format!("-{}", look.tag)
+        },
         if es { "es" } else { "en" },
         (zoom * 100.0).round() as u32
     );
