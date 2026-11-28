@@ -676,13 +676,23 @@ dirección"*); this is the first.
   as Slate's are on Slate's.
 - **With them**: the disabled ink `#3758a5`, the menu's hovered row `#4d6bb3` (40 % toward
   the accent from the raised plane, 1.7:1 on the sheet).
-- **The lane veil, lifted** (the audit's finding 2, first step): `editor.track_veil` 150 →
-  **64** of 255 (`theme_slate_lapis::NIGHT_VEIL`). Under round 39's veil every track's
-  clips were the same grey-navy (a body 1.3:1 from its lane, its hue gone); at 64 a body
-  wears its track's colour, deep and calm — the lane's dark is still mixed into it by the
-  painter. At 32 a selected clip's outline fell to 2.9:1 on the lightest body; at 64 it
-  holds 3:1 (`views::arrangement::legibility`). The painter's own rule (how much lane a
-  body mixes in, the notes' ink) is the next step and is not changed here.
+- **Clips in colour** (the audit's finding 2). Under round 39's veil every track's clips
+  were one grey-navy (a body 1.3:1 from its lane, its hue gone). A theme's design system
+  now says how its arrangement draws a clip — `kit::system::System::clips`:
+  **`Veiled`** (every theme until now, a theme file written before round 43, a user's own
+  theme: nothing moves) or **`Coloured`**. Slate Lapis Night is `System::SLATE_COLOURED`
+  (Slate's face, keys and cables, its clips in colour):
+  - its lane veil `editor.track_veil` 150 → **32** of 255 (`NIGHT_VEIL`), and the painter
+    mixes less lane into a body as the veil lifts (`views::clips_chrome::lane_share`:
+    17.5 % at 32, where a veiled dark theme's body is 55 % lane);
+  - a selected clip keeps its hue: the selection's tint is laid at 0.6 instead of 1.5
+    (`selected_tint`) and its outline is the accent's bright tone `#a5bef9` instead of the
+    lapis that tints it (`selected_edge`), 3:1 and more on the lightest body.
+
+  Measured by `views::arrangement::legibility`: two tracks' bodies at rest 1.9 → 7.8 apart
+  (CIELAB ΔE), the notes 4.3:1 on their body. The flag is explicit rather than read off the
+  veil's strength: the classic Cantus Night lays a veil of 50, and a user may set any. The
+  owner was shown four strengths and this one recommended (`docs/round43/polish/`).
 - **A track's stripe on a dark header** (`views::arrangement::slate::Ink::stripe`) is held at
   1.9:1 on the header and the lanes: every shipped dark theme's own stripes already stood
   over it (the lowest, Pewter's violet, 1.93:1), so none of them moves; on Slate Lapis
@@ -698,7 +708,9 @@ Held by `theme_slate_lapis::tests::the_night_room_is_planes_a_glance_apart_in_th
 the lapis's hue throughout, text ≥ 7:1 on every plane, secondary text and the labels' ink
 ≥ 4.5:1 on the panel and the bars, the caps and the knob's rim ≥ 3:1), by
 `lapis_is_slate_but_for_its_room_its_selection_and_its_metal` (what Night alone moves is
-named), by the kit's promises and `views::arrangement::legibility` across every theme as
+named), by `views::clips_chrome::colour_tests` (only Slate Lapis Night asks for its clips
+in colour; every other preset and every classic theme keeps its lane share, its tint and
+its outline), by the kit's promises and `views::arrangement::legibility` across every theme as
 before. Pictures: `docs/round43/polish/a1-*.png` (before and after from
 `examples/shoot_polish`).
 

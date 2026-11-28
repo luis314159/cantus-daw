@@ -15,9 +15,6 @@ use crate::views::clips_chrome::Tint;
 use cantus_core::{ClipId, TrackId};
 use egui::{pos2, Align2, Rect};
 
-/// How much of the selection tint a selected clip's body takes (r39:lapis2).
-const CLIP_TINT: f32 = 1.5;
-
 /// What a clip paints with besides its colour.
 const CLIP_TOKENS: &[Tok] = &[Tok::RowBlack, Tok::RowWhite, Tok::Selection, Tok::TrackVeil];
 
@@ -95,7 +92,11 @@ pub(super) fn clip_chrome(
             look.tint.large,
             // r37:finish — a light theme's body nearer its colour (the judge, Paper: a
             // saturated header beside a pale body read as two themes).
-            mix(look.tint.large, ground, if t.dark { 0.55 } else { 0.25 }),
+            mix(
+                look.tint.large,
+                ground,
+                crate::views::clips_chrome::lane_share(t),
+            ),
         )
     };
     let bar_c = if look.selected || look.lit {
@@ -112,7 +113,11 @@ pub(super) fn clip_chrome(
     // r39:lapis2 — a selected clip's body through the theme's selection tint (none in
     // Slate).
     let body_c = if look.selected && !look.muted {
-        crate::kit::color::selected_fill(body_c, t.selection_tint, CLIP_TINT)
+        crate::kit::color::selected_fill(
+            body_c,
+            t.selection_tint,
+            crate::views::clips_chrome::selected_tint(t),
+        )
     } else {
         body_c
     };
@@ -170,7 +175,12 @@ pub(super) fn clip_chrome(
         );
     }
     if look.selected {
-        b.rrect_stroke(body.shrink(0.75 * k), r, 1.5 * k, t.selection);
+        b.rrect_stroke(
+            body.shrink(0.75 * k),
+            r,
+            1.5 * k,
+            crate::views::clips_chrome::selected_edge(t),
+        );
     } else if look.sibling {
         // Dashed in the selection's colour: part of what is picked, not picked itself.
         dashed_rect(
@@ -317,7 +327,11 @@ pub(super) fn body_ground(look: &ClipLook, s: &Style) -> egui::Color32 {
     if look.muted {
         return mix(mix(look.tint.large, ground, 0.65), ground, 0.5);
     }
-    let c = mix(look.tint.large, ground, if t.dark { 0.55 } else { 0.25 });
+    let c = mix(
+        look.tint.large,
+        ground,
+        crate::views::clips_chrome::lane_share(t),
+    );
     let c = if look.selected || look.lit {
         mix(c, look.tint.large, 0.10)
     } else {

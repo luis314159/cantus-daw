@@ -139,7 +139,7 @@ fn slate_lapis_is_the_default_paints_lapis_and_gold_and_a_chosen_slate_survives_
     assert_eq!(r.app.appearance.light.base, "preset:slate_lapis_paper");
     assert!(r.app.appearance.dark.follows_default);
     let got = tokens::current();
-    assert_eq!(got.system, System::SLATE);
+    assert_eq!(got.system, System::SLATE_COLOURED);
     assert_eq!(system::face(), Face::Barlow);
     assert_eq!(
         (got.panel, got.toolbar, got.well, got.strip),

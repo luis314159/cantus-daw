@@ -118,7 +118,8 @@ fn a_fresh_install_boots_in_slate_lapis_and_every_theme_switches_and_comes_back(
     // in a night-blue room), as designed, installed for every painter.
     let booted = cantus_ui::theme_slate_lapis::slate_lapis_night_tokens();
     let t = tokens::current();
-    assert_eq!(t.system, System::SLATE);
+    // Slate's system, its clips in colour since round 43 (ADR 0111 §14).
+    assert_eq!(t.system, System::SLATE_COLOURED);
     assert_eq!(
         (t.panel, t.toolbar, t.text),
         (booted.panel, booted.toolbar, booted.text)
@@ -159,7 +160,7 @@ fn a_fresh_install_boots_in_slate_lapis_and_every_theme_switches_and_comes_back(
     }
     r.switch("slate_lapis_night");
     let back = tokens::current();
-    assert_eq!(back.system, System::SLATE);
+    assert_eq!(back.system, System::SLATE_COLOURED);
     assert_eq!((back.panel, back.text), (booted.panel, booted.text));
     assert_eq!(system::face(), Face::Barlow);
     assert!((r.width("Percussion", Role::Body) - slate_word).abs() < 0.01);

@@ -333,6 +333,51 @@ pub struct Tint {
     pub on_large: Color32,
 }
 
+/// Whether a theme asks for its clips in colour (round 43, `polish`, the audit's finding 2):
+/// its design system says so (`kit::system::Clips::Coloured`), and it is dark — Slate Lapis
+/// Night. Every other shipped theme, a theme file written before round 43 and a user's own
+/// theme are veiled, their clips as they were. (Not read off the veil's strength: the
+/// classic Cantus Night lays 50 of 255, and a user may set any.)
+pub fn in_colour(t: &kit::Tokens) -> bool {
+    t.dark && t.system.clips == kit::system::Clips::Coloured
+}
+
+/// How much of its lane a clip's body mixes into its track's colour: a quarter in a light
+/// theme, 55 % in a dark one (round 37) — and, in a theme whose clips are in colour
+/// ([`in_colour`]), less as its veil lifts: 30 % at 64, 17.5 % at Slate Lapis Night's 32.
+pub fn lane_share(t: &kit::Tokens) -> f32 {
+    if !t.dark {
+        0.25
+    } else if in_colour(t) {
+        (0.05 + 0.5 * f32::from(t.track_veil.a()) / 128.0).min(0.55)
+    } else {
+        0.55
+    }
+}
+
+/// A selected clip's outline: the selection's colour — or, where the clips are in colour,
+/// the accent's bright tone, which still reads at 3:1 on a body that kept its hue (the
+/// selection's own lapis is laid over that body as a tint, and would sink into it).
+pub fn selected_edge(t: &kit::Tokens) -> Color32 {
+    if in_colour(t) {
+        t.brand_bright
+    } else {
+        t.selection
+    }
+}
+
+/// How strongly the theme's selection tint is laid over a selected clip's body
+/// (`kit::color::selected_fill`): 1.5 (round 39, `lapis2`) — and 0.6 where the clips are in
+/// colour, so the chosen clip keeps its track's hue under the tint and its bright outline
+/// reads on it at 3:1.
+pub fn selected_tint(t: &kit::Tokens) -> f32 {
+    if in_colour(t) {
+        0.6
+    } else {
+        1.5
+    }
+}
+
 /// How much of its veil a light theme lays over a track's large fills (round 39, *themes*):
 /// half, so near hues stay apart at rest.
 const LIGHT_VEIL: f32 = 0.5;
@@ -1594,5 +1639,37 @@ mod fold_tests {
         assert_eq!(first_fit(&want, 400.0), fold::NAME);
         assert_eq!(first_fit(&want, 300.0), fold::TOOLS);
         assert_eq!(first_fit(&want, 100.0), fold::TOOLS);
+    }
+}
+
+#[cfg(test)]
+mod colour_tests {
+    use super::{in_colour, lane_share, selected_edge};
+    use crate::kit::appearance::PRESETS;
+
+    /// Round 43, `polish`: one shipped theme asks for its clips in colour; every other one
+    /// keeps round 37's body (55 % lane at night, a quarter by day) and its selection's own
+    /// outline.
+    #[test]
+    fn only_slate_lapis_night_asks_for_its_clips_in_colour() {
+        for (id, make) in PRESETS {
+            let t = make().kit_tokens();
+            if *id == *"slate_lapis_night" {
+                assert!(in_colour(&t));
+                assert!((lane_share(&t) - 0.175).abs() < 1e-3, "{}", lane_share(&t));
+                assert_eq!(selected_edge(&t), t.brand_bright);
+                assert_eq!(super::selected_tint(&t), 0.6);
+            } else {
+                assert!(!in_colour(&t), "{id}");
+                let want = if t.dark { 0.55 } else { 0.25 };
+                assert_eq!(lane_share(&t), want, "{id}");
+                assert_eq!(selected_edge(&t), t.selection, "{id}");
+                assert_eq!(super::selected_tint(&t), 1.5, "{id}");
+            }
+        }
+        // The classic families (round 24's, kept for users' older themes) are not either.
+        for (id, make) in crate::kit::appearance::CLASSIC {
+            assert!(!in_colour(&make().kit_tokens()), "{id}");
+        }
     }
 }

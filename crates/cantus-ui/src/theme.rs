@@ -1065,7 +1065,7 @@ mod tests {
         assert_eq!(to_hex(t.readout_soft), "#c9a55a", "the second readout gold");
         assert_eq!(to_hex(t.playhead), "#e2b85a", "the playhead, gold");
         assert_eq!(to_hex(t.loop_edge), "#e2b85a", "the loop's edges, gold");
-        assert_eq!(t.system, crate::kit::system::System::SLATE);
+        assert_eq!(t.system, crate::kit::system::System::SLATE_COLOURED);
         assert!(
             luminance(d.ink) < 0.1,
             "the canvas should be dark, got {}",
@@ -1081,7 +1081,8 @@ mod tests {
         assert_eq!(to_hex(l.highlight), "#2443a8", "paper's lapis");
         assert_eq!(to_hex(l.readout), "#6e5008", "paper's readout gold");
         assert_eq!(to_hex(l.playhead), "#9a6e1c", "paper's playhead gold");
-        assert_eq!(l.system, t.system);
+        // Slate's system in both lights; Night's clips in colour (round 43).
+        assert_eq!(l.system, crate::kit::system::System::SLATE);
         // The default comes first on the Appearance page, its twin second; Slate, round
         // 39's default, follows them.
         let keys: Vec<&str> = PRESETS.iter().take(4).map(|(k, _)| *k).collect();

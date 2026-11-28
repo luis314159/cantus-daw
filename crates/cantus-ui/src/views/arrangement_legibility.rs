@@ -151,14 +151,21 @@ pub(super) fn measure(t: Tokens) -> ([f32; 16], f32, f32, f32) {
             };
             let mut ground = body_ground(&lk, &s);
             if selected {
-                ground = selected_fill(ground, t.selection_tint, 1.5);
+                ground = selected_fill(
+                    ground,
+                    t.selection_tint,
+                    crate::views::clips_chrome::selected_tint(&t),
+                );
             }
             if playing {
                 ground = mix(ground, tint.large, 0.06);
             }
             content = content.min(contrast(note_ink(&lk, &s), ground));
             if selected {
-                sel_body = sel_body.min(contrast(t.selection, ground));
+                sel_body = sel_body.min(contrast(
+                    crate::views::clips_chrome::selected_edge(&t),
+                    ground,
+                ));
             }
         }
         for lane in lanes {

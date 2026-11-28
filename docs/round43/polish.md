@@ -90,3 +90,41 @@ Tests: the library's 87 theme, token, legibility and skin tests, and `slate_lapi
 `arrange_e2e`, `lo_arrange_e2e`, `el_views_e2e`, `final_look`, `kit_tokens`,
 `appearance_look`, `themes39`, `slate_window_golden` — green with the veil at 64; clippy
 `-D warnings` on the library and the example.
+
+## Delivery B.2 — clips in colour (finding 2)
+
+The owner was shown four strengths (`b1` and three of this) and chose the third: *"me gusta
+la tercera"* — 17.5 % lane in a body.
+
+- **A theme says how its clips are drawn**: `kit::system::System::clips`, `Veiled` (every
+  theme until now; a theme file from before; a user's theme) or `Coloured`. Slate Lapis
+  Night is `System::SLATE_COLOURED`. The field is new in the theme file; absent, it reads
+  as `Veiled`.
+- **Where clips are in colour** (`views::clips_chrome`): the painter mixes less lane into a
+  body as the theme's veil lifts (`lane_share`: 17.5 % at Night's veil of 32; a veiled dark
+  theme's body stays 55 % lane); a selected clip keeps its hue under a lighter tint
+  (`selected_tint` 0.6 for 1.5) and is outlined in the accent's bright tone
+  (`selected_edge`), 3:1 and more on the lightest body.
+- **Measured** (`views::arrangement::legibility`): two tracks' bodies at rest 1.9 → 7.8
+  apart (CIELAB ΔE); the notes 4.3:1 on their body; the selected clip's outline over 3:1.
+
+**A wrong turn, caught by its own test.** The first cut read "in colour" off the veil's
+strength (under 128 of 255). `colour_tests` failed on the classic Cantus Night, whose veil
+is 50 — and a user may set any. Hence the explicit flag.
+
+**Pictures**: `docs/round43/polish/b2-clips.png`, `b2-window.png`. Controls shot beside
+them (Slate Night, the classic Cantus Night) are unchanged; what holds that is
+`slate_window_golden` (Slate, to the pixel) and `colour_tests` (every other preset's and
+every classic theme's lane share, tint and outline), not the pictures.
+
+**Tests**: the library's 132 around themes, tokens, legibility, skins, clips, system,
+settings and appearance; `slate_lapis_e2e`, `slate_e2e`, `themes_e2e`, `theme_roundtrip`,
+`theme_follows_os_e2e`, `arrange_e2e`, `lo_arrange_e2e`, `el_views_e2e`, `final_look`,
+`kit_tokens`, `kit_gallery`, `appearance_look`, `appearance_settings_e2e`, `themes39`,
+`slate_window_golden`, `owner_look_e2e`, `themes_whole_words` — green on Windows.
+
+**Next in B** (the owner, the same day: *"sigue con las notas en color, puedes hacerlo
+configurable para el user? así él puede escoger pero la tercera por default"*): the notes
+in a light tone of their track's hue, and the strength as the user's choice in Settings ▸
+Appearance, the third by default.
+
