@@ -25,10 +25,15 @@ def exe():
 def render(p, v0, seconds, _exe=[]):
     """head.Drum(p).render's twin: {'batter', 'resonant', 'force'} at 48 kHz."""
     if not _exe:
-        _exe.append(exe())
+        # a copy of its own, so that a long fit does not hold the file a build must replace
+        import shutil
+        src = exe()
+        own = os.path.join(tempfile.mkdtemp(prefix='struck-exe-'), os.path.basename(src))
+        shutil.copyfile(src, own)
+        _exe.append(own)
     d = tempfile.mkdtemp(prefix='struck-')
     par, out = os.path.join(d, 'p.txt'), os.path.join(d, 'o.f32')
-    lines = [f'v0={v0!r}', f'seconds={seconds!r}']
+    lines = [f'v0={float(v0)!r}', f'seconds={float(seconds)!r}']
     for k, v in p.items():
         if isinstance(v, (list, tuple, np.ndarray)):
             lines.append(f'{k}=' + ','.join(repr(float(x)) for x in v))

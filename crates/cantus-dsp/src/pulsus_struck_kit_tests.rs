@@ -1,0 +1,205 @@
+//! Model 7 in the kit (round 43, E1: the kick): the struck piece takes the kick's hits under
+//! model 7 and only then; models 5 and 6 are what they were, to the bit; its level follows
+//! the measured kick's law; tuning and ring move what they say; it comes to rest.
+
+use crate::pulsus::measured::law::LAW_VELS;
+use crate::pulsus::{DrumVoice, PadSettings, Pulsus};
+
+const SR: f32 = 48_000.0;
+
+fn pad(table: u8) -> PadSettings {
+    let mut s = PadSettings::of(DrumVoice::HiHat, 0);
+    s.model = 5;
+    s.measured = table;
+    s.id = 1;
+    s.bus = 0;
+    s.tune = 0.0;
+    s.decay = 1.0;
+    s.gain = 1.0;
+    s.click = 1.0;
+    s
+}
+
+fn kit(gen: u8, s: &PadSettings) -> Pulsus {
+    let mut p = Pulsus::new(SR);
+    p.enable_measured();
+    p.measured_gen = gen;
+    p.set_kit(3, 9, 4, false);
+    p.set_pad_count(1);
+    p.set_pad(0, 36, s);
+    p
+}
+
+fn run(p: &mut Pulsus, n: usize, chunk: usize) -> Vec<f32> {
+    let mut out = vec![0.0f32; n];
+    let mut at = 0;
+    while at < n {
+        let c = (n - at).min(chunk);
+        p.process_buses(c, &mut |_, off, l, r| {
+            for (i, (a, b)) in l.iter().zip(r).enumerate() {
+                out[at + off + i] += 0.5 * (a + b);
+            }
+        });
+        at += c;
+    }
+    out
+}
+
+/// One hit of table `table` at `vel` through model `gen`: the first `n` samples.
+fn hit(table: u8, vel: u8, gen: u8, n: usize) -> Vec<f32> {
+    let mut p = kit(gen, &pad(table));
+    p.note_on(36, vel, 1);
+    run(&mut p, n, 512)
+}
+
+fn db(x: &[f32]) -> f32 {
+    let e = x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32;
+    10.0 * crate::math::log10(e.max(1e-20))
+}
+
+/// The strongest frequency between `lo` and `hi` Hz (a plain DFT on a 1 Hz grid).
+fn peak_hz(x: &[f32], lo: usize, hi: usize) -> f32 {
+    let mut best = (0.0f64, 0usize);
+    for f in lo..=hi {
+        let w = std::f64::consts::TAU * f as f64 / SR as f64;
+        let (mut re, mut im) = (0.0f64, 0.0f64);
+        for (i, v) in x.iter().enumerate() {
+            let (s, c) = crate::math::sin_cos(w * i as f64);
+            re += *v as f64 * c;
+            im += *v as f64 * s;
+        }
+        let e = re * re + im * im;
+        if e > best.0 {
+            best = (e, f);
+        }
+    }
+    best.1 as f32
+}
+
+#[test]
+fn only_model_7_and_only_the_kick_play_the_struck_drum() {
+    // the kick under model 7 is another sound than under model 6 ...
+    let (six, seven) = (hit(4, 100, 6, 4_800), hit(4, 100, 7, 4_800));
+    assert!(six != seven);
+    assert!(seven.iter().any(|x| x.abs() > 1e-4));
+    // ... a piece with no struck drum yet (the snare) plays model 6 under model 7, to the bit
+    assert!(hit(5, 100, 6, 4_800) == hit(5, 100, 7, 4_800));
+    // ... and a kit that enabled the struck pieces plays models 5 and 6 as it did: the struck
+    // drum, never hit, adds nothing (the measured tests' goldens hold the bits themselves)
+    for gen in [5u8, 6] {
+        let mut p = kit(gen, &pad(4));
+        p.note_on(36, 100, 1);
+        let a = run(&mut p, 2_400, 512);
+        assert!(a == hit(4, 100, gen, 2_400));
+    }
+}
+
+#[test]
+fn the_struck_kick_renders_the_same_bits_however_the_block_is_cut() {
+    let mut whole = kit(7, &pad(4));
+    whole.note_on(36, 96, 1);
+    let a = run(&mut whole, 9_600, 9_600);
+    for chunk in [1usize, 7, 64, 480] {
+        let mut p = kit(7, &pad(4));
+        p.note_on(36, 96, 1);
+        assert!(a == run(&mut p, 9_600, chunk), "chunks of {chunk} differ");
+    }
+}
+
+#[test]
+fn the_struck_kick_follows_the_measured_kicks_level_law() {
+    // The first 80 ms's level at each of the law's velocities: within 1.5 dB of the measured
+    // kick's (model 6, the same measure), and growing at every step.
+    let n = (0.08 * SR) as usize;
+    let mut last = f32::MIN;
+    for v in LAW_VELS {
+        let (six, seven) = (db(&hit(4, v as u8, 6, n)), db(&hit(4, v as u8, 7, n)));
+        assert!(
+            (seven - six).abs() < 1.5,
+            "velocity {v}: struck {seven:.1} dB, measured {six:.1} dB"
+        );
+        assert!(
+            seven > last,
+            "velocity {v} is no louder than the one before"
+        );
+        last = seven;
+    }
+}
+
+#[test]
+fn a_harder_stroke_is_brighter_and_starts_sharper() {
+    // The collision's own doing: the share of the first 80 ms above 1 kHz (a first
+    // difference's level against the signal's) grows with the velocity.
+    let tilt = |vel: u8| {
+        let x = hit(4, vel, 7, 3_840);
+        let d: Vec<f32> = x.windows(2).map(|w| w[1] - w[0]).collect();
+        db(&d) - db(&x)
+    };
+    let (soft, mid, hard) = (tilt(30), tilt(80), tilt(127));
+    assert!(
+        soft < mid && mid < hard,
+        "tilt {soft:.1} {mid:.1} {hard:.1} dB"
+    );
+}
+
+#[test]
+fn tuning_moves_the_fundamental_and_ring_its_length() {
+    let ring_at = |s: &PadSettings| {
+        let mut p = kit(7, s);
+        p.note_on(36, 40, 1);
+        let x = run(&mut p, 48_000, 512);
+        // the fundamental of the ring, 0.2-1.0 s (a soft stroke: no glide), and its fall
+        (
+            peak_hz(&x[9_600..48_000], 30, 90),
+            db(&x[9_600..14_400]) - db(&x[33_600..38_400]),
+        )
+    };
+    let base = ring_at(&pad(4));
+    assert!(
+        (base.0 - 44.0).abs() <= 2.0,
+        "the kick rings at {} Hz",
+        base.0
+    );
+    let mut up = pad(4);
+    up.tune = 4.0;
+    let tuned = ring_at(&up);
+    // four semitones on the heads: the fundamental rises, by less than the heads' ratio
+    // alone would (the air's mass and spring do not follow the key)
+    assert!(
+        tuned.0 > base.0 * 1.12 && tuned.0 < base.0 * 1.27,
+        "tuned: {} Hz",
+        tuned.0
+    );
+    let mut short = pad(4);
+    short.decay = 0.5;
+    let damped = ring_at(&short);
+    assert!(
+        damped.1 > 1.6 * base.1,
+        "half the ring fell {} dB against {}",
+        damped.1,
+        base.1
+    );
+}
+
+#[test]
+fn the_struck_kick_comes_to_rest_and_a_reset_silences_it() {
+    let mut p = kit(7, &pad(4));
+    p.note_on(36, 127, 1);
+    let mut blocks = 0;
+    let mut buf = [0.0f32; 4_800];
+    loop {
+        let any = p.process_buses(4_800, &mut |_, off, l, _| {
+            buf[off..off + l.len()].copy_from_slice(l);
+        });
+        assert!(buf.iter().all(|x| x.is_finite()));
+        if !any {
+            break;
+        }
+        blocks += 1;
+        assert!(blocks < 600, "the kick never came to rest");
+    }
+    p.note_on(36, 127, 2);
+    let _ = run(&mut p, 480, 480);
+    p.reset();
+    assert!(!p.process_buses(480, &mut |_, _, _, _| {}));
+}

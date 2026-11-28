@@ -63,7 +63,6 @@ mod shape;
 #[path = "pulsus_start.rs"]
 mod start;
 // r43:tympanum — model 7, the struck drum (wired to the kit in a later commit).
-#[allow(dead_code)]
 #[path = "pulsus_struck.rs"]
 pub(crate) mod struck;
 #[path = "pulsus_voice.rs"]
@@ -500,7 +499,8 @@ pub struct Pulsus {
     /// The foot's chick when the pedal closes a ringing hat (Tympanum's `hat.chick`).
     pub chick: bool,
     /// Which model a measured piece plays (Tympanum's `model`): 5, or 6 — a drum's onset
-    /// through the stick's contact (ADR 0124's seventh amendment).
+    /// through the stick's contact (ADR 0124's seventh amendment) —, or 7: the pieces that
+    /// have a struck drum ([`struck::kit`], round 43: the kick) play it, the others model 6.
     pub measured_gen: u8,
     pads: [PadSettings; MAX_PADS],
     pitches: [u8; MAX_PADS],
@@ -526,6 +526,8 @@ pub struct Pulsus {
     lane_r: Vec<f32>,
     /// Model 5's pieces (Tympanum's measured cymbals), once a kit enables them.
     measured: Option<Box<measured::Bank>>,
+    /// Model 7's pieces (the struck drums), allocated with the measured ones.
+    struck: Option<Box<struck::kit::Bank>>,
 }
 
 impl Pulsus {
@@ -556,6 +558,7 @@ impl Pulsus {
             lane_l: vec![0.0; LANE_FRAMES],
             lane_r: vec![0.0; LANE_FRAMES],
             measured: None,
+            struck: None,
         }
     }
 
@@ -585,6 +588,28 @@ impl Pulsus {
         if self.measured.is_none() {
             self.measured = Some(Box::new(measured::Bank::new(self.sample_rate)));
         }
+        if self.struck.is_none() {
+            self.struck = Some(Box::new(struck::kit::Bank::new(self.sample_rate)));
+        }
+    }
+
+    /// A hit on a measured pad under model 7: the struck piece standing in its table's
+    /// place takes it, if there is one.
+    fn strike_struck(&mut self, s: &PadSettings, velocity: u8) -> bool {
+        if self.measured_gen < 7 {
+            return false;
+        }
+        let Some(k) = self.struck.as_deref_mut() else {
+            return false;
+        };
+        k.strike(&struck::kit::Strike {
+            table: s.measured & !MEASURED_FOOT,
+            bus: s.bus,
+            vel: velocity.clamp(1, 127) as f32,
+            ratio: math::exp2(s.tune / 12.0),
+            decay: s.decay,
+            gain: s.gain,
+        })
     }
 
     pub fn set_kit(&mut self, version: u8, seed: u32, hat_cc: u8, hat_invert: bool) {
@@ -743,6 +768,9 @@ impl Pulsus {
             },
         };
         if s.model == 5 {
+            if s.measured & MEASURED_FOOT == 0 && self.strike_struck(&s, velocity) {
+                return;
+            }
             // A measured piece: its object takes the hit (and chokes its own ring).
             if let Some(m) = self.measured.as_deref_mut() {
                 m.strike(&measured::Strike {
@@ -757,7 +785,7 @@ impl Pulsus {
                     gain: s.gain,
                     click: s.click,
                     tilt: s.position,
-                    gen: self.measured_gen,
+                    gen: self.measured_gen.min(6),
                 });
             }
             return;
@@ -945,7 +973,7 @@ impl Pulsus {
                     gain: s.gain,
                     click: s.click,
                     tilt: s.position,
-                    gen: self.measured_gen,
+                    gen: self.measured_gen.min(6),
                 });
             }
             return;
@@ -1001,6 +1029,9 @@ impl Pulsus {
         }
         if let Some(m) = self.measured.as_deref_mut() {
             m.silence();
+        }
+        if let Some(k) = self.struck.as_deref_mut() {
+            k.silence();
         }
         self.forget_hits();
     }
@@ -1058,7 +1089,8 @@ impl Pulsus {
     /// receive the very same lanes, in the very same order. Each voice is rendered exactly
     /// once. Returns whether any lane was given. No allocation.
     pub fn process_buses(&mut self, n: usize, out: &mut BusOut<'_>) -> bool {
-        let measured = self.measured.as_deref().is_some_and(|m| m.any());
+        let measured = self.measured.as_deref().is_some_and(|m| m.any())
+            || self.struck.as_deref().is_some_and(|k| k.any());
         if n == 0 || (!measured && !self.voices.iter().any(|v| v.active)) {
             return false;
         }
@@ -1109,6 +1141,16 @@ impl Pulsus {
             if let Some(m) = self.measured.as_deref_mut() {
                 let g = self.gain;
                 any |= m.render(
+                    &mut self.lane_l[..c],
+                    &mut self.lane_r[..c],
+                    &mut |bus, l, r| out(bus, at, l, r),
+                    g,
+                );
+            }
+            // Model 7's struck pieces after them, each on its own lane.
+            if let Some(k) = self.struck.as_deref_mut() {
+                let g = self.gain;
+                any |= k.render(
                     &mut self.lane_l[..c],
                     &mut self.lane_r[..c],
                     &mut |bus, l, r| out(bus, at, l, r),

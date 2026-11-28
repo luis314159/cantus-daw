@@ -28,6 +28,8 @@ use crate::math;
 pub(crate) mod bessel;
 #[path = "pulsus_struck_field.rs"]
 pub(crate) mod field;
+#[path = "pulsus_struck_kit.rs"]
+pub(crate) mod kit;
 
 #[cfg(test)]
 #[path = "pulsus_struck_tests.rs"]
@@ -266,6 +268,10 @@ pub(crate) struct Drum {
     xia: Vec<f64>,
     axial_loss: f64,
     loss_nl: f64,
+    /// The heads' tensions as built (batter, resonant) and the losses' scale: the piece's
+    /// tuning and ring ([`Drum::voice`]).
+    t_base: [f64; 2],
+    loss_scale: f64,
     /// The beater: on the head or gone, its place (into the head positive) and speed.
     beater: BeaterSpec,
     on: bool,
@@ -342,6 +348,8 @@ impl Drum {
             sgn,
             axial_loss: spec.axial_loss,
             loss_nl: spec.loss_nl,
+            t_base: [spec.batter.tension, spec.resonant.tension],
+            loss_scale: 1.0,
             beater: spec.beater.clone(),
             on: false,
             y: 0.0,
@@ -376,6 +384,26 @@ impl Drum {
 
     pub(crate) fn active(&self) -> bool {
         self.active
+    }
+
+    /// The piece's tuning and ring: every head's tension times `ratio²` (the heads'
+    /// partials times `ratio`; the air's stay where the shell puts them, as on a drum tuned
+    /// with its key) and every loss over `ring`. At 1 and 1 nothing changes, to the bit.
+    /// Allocation-free.
+    pub(crate) fn voice(&mut self, ratio: f64, ring: f64) {
+        let ratio = if ratio.is_finite() && ratio > 0.0 {
+            ratio
+        } else {
+            1.0
+        };
+        let ring = if ring.is_finite() && ring > 0.0 {
+            ring
+        } else {
+            1.0
+        };
+        self.b.t0 = self.t_base[0] * ratio * ratio;
+        self.r.t0 = self.t_base[1] * ratio * ratio;
+        self.loss_scale = 1.0 / ring;
     }
 
     /// The beater is on its way or on the head.
@@ -487,8 +515,8 @@ impl Drum {
         self.force = f;
         let ph = &self.discs[self.disc * n..(self.disc + 1) * n];
         let (mut mb, mut mr) = (0.0, 0.0);
-        let lb = 2.0 * (1.0 + self.loss_nl * (tb / self.b.t0 - 1.0));
-        let lr = 2.0 * (1.0 + self.loss_nl * (tr / self.r.t0 - 1.0));
+        let lb = 2.0 * self.loss_scale * (1.0 + self.loss_nl * (tb / self.b.t0 - 1.0));
+        let lr = 2.0 * self.loss_scale * (1.0 + self.loss_nl * (tr / self.r.t0 - 1.0));
         for i in 0..n {
             let b = &mut self.b;
             b.acc[i] = (-tb * b.k0[i] * b.q[i] - b.s[i] * pb + ph[i] * f) / b.mass[i]
@@ -521,11 +549,27 @@ impl Drum {
     /// Render `back.len()` samples, **adding** the batter-side microphone to `back` and the
     /// resonant-side one to `front`. Returns whether the drum still sounds.
     pub(crate) fn render(&mut self, back: &mut [f32], front: &mut [f32], gain: f32) -> bool {
+        let n = back.len().min(front.len());
+        self.render_with(n, |i, b, f| {
+            back[i] += b as f32 * gain;
+            front[i] += f as f32 * gain;
+        })
+    }
+
+    /// Render `out.len()` samples, **adding** the two microphones as one signal: the
+    /// batter side times `gb` plus the resonant side times `gr`.
+    pub(crate) fn render_mix(&mut self, out: &mut [f32], gb: f32, gr: f32) -> bool {
+        self.render_with(out.len(), |i, b, f| {
+            out[i] += b as f32 * gb + f as f32 * gr;
+        })
+    }
+
+    fn render_with(&mut self, n: usize, mut put: impl FnMut(usize, f64, f64)) -> bool {
         if !self.active {
             return false;
         }
         let dt = 1.0 / (self.sr * OS as f64);
-        for (yb, yf) in back.iter_mut().zip(front.iter_mut()) {
+        for i in 0..n {
             let mut out = (0.0, 0.0);
             self.force_sum = 0.0;
             for _ in 0..OS {
@@ -535,8 +579,7 @@ impl Drum {
             let f = self.force_sum / OS as f64;
             self.force_peak = self.force_peak.max(f);
             let fld = self.field.tick(f);
-            *yb += (out.0 + fld.0) as f32 * gain;
-            *yf += (out.1 + fld.1) as f32 * gain;
+            put(i, out.0 + fld.0, out.1 + fld.1);
             // Silence: 140 dB under the hardest stroke it holds (looked at every 64 samples,
             // counted from the drum's own steps: any chunking the same).
             if self.step.is_multiple_of(64 * OS)
