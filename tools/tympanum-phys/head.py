@@ -114,6 +114,8 @@ class Drum:
         accp = 0.0
         accR = np.zeros_like(self.R)
         F = 0.0
+        ttau = p.get('tension_tau', 0.0)
+        sb = sr_ = 0.0
         for i in range(n * os):
             # half kick, drift
             b.v += 0.5 * dt * acc_b
@@ -127,7 +129,14 @@ class Drum:
             if on:
                 y += dt * vy
             # forces
-            Tb, Tr = b.tension(), r.tension()
+            if ttau > 0.0:
+                # the stretch's short-time mean (Avanzini, Marogna & Bank 2012: the tension
+                # follows the energy; its double-frequency part left out)
+                sb += (b.stretch() - sb) * (dt / ttau)
+                sr_ += (r.stretch() - sr_) * (dt / ttau)
+                Tb, Tr = b.T0 + b.eh * sb, r.T0 + r.eh * sr_
+            else:
+                Tb, Tr = b.tension(), r.tension()
             # cavity pressure: batter moving in (+) compresses, resonant moving out (+)
             # and the port's plug moving out (+) release
             Vb = np.dot(b.S, b.q)

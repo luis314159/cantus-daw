@@ -65,7 +65,64 @@ numpy); outputs in `F:\projects\cantus-work\tympanum-r43\`.
   (recorded 104.7). Open: 65.6 Hz comes out 8.6 dB too strong at the back mic; the vent's
   radius sits on its lower bound.
 
-## Where it stands
+### Stage B, the beater (`fit_beater.py`)
 
-See the end of this file's git history; the next steps are the beater stage (`fit_beater.py`),
-the front microphone's highs, then the Rust voice with its tests first.
+With the low structure fixed, the beater's mass and felt, where it lands and the three takes'
+speeds against the contact's own measures (band peak times, the mids' growth over the lows,
+the level steps, the glide): cost 49 → 22.4 in 156 evaluations. A 54 g beater at 1.1, 3.1 and
+5.5 m/s, `K` 2.6e6, `α` 1.76; contact 22.7 ms (pp), 14.2 (mf), 10.9 (ff). Back mic against the
+recording, third octaves: pp within ±8 dB from 50 Hz to 3 kHz (above that the soft take is
+its own noise), ff within ±6 dB but 400 Hz (+10), 1 kHz (−10) and 10 kHz (+11); the level
+steps within 0.3 dB. The front mic still lacks everything above 600 Hz (15–50 dB).
+
+### Open: the hard stroke's fundamental dies too soon
+
+Measured on the 30–85 Hz band (Hilbert envelope and instantaneous frequency, `explore.py`):
+
+| | 30 ms | 100 ms | 200 ms | 300 ms |
+|---|---|---|---|---|
+| recording, ff: Hz | 61.8 | 49.4 | 48.6 | 48.3 |
+| recording, ff: dB re its peak | −0.8 | −9.9 | −14.8 | −19.0 |
+| prototype, ff: dB | −2.5 | −12.1 | −27.6 | −29.1 |
+
+The recording is one clean gliding partial that settles into the fundamental's slow decay;
+the prototype's low band falls 10 dB further by 200 ms and its frequency wanders (two modes
+beating). At pp the prototype is right (45.5 Hz strongest at the back, 65.6 Hz at the front).
+A grid over the beater's mass (54–250 g), the film's stiffness (×0.5–1.57) and the resonant
+head's loss changes nothing of it; the tension following the stretch's short-time mean
+(Avanzini, Marogna & Bank's energy form, `tension_tau` 15 ms) helps a little (−15.7 dB at
+200 ms) but not cleanly. Not understood yet. What to try next, in order:
+
+1. whether the resonant-dominant partial (65.6 Hz, front mic) glides in the recording at ff —
+   if it does not, only the batter stretches and the model's avoided crossing between the
+   rising batter mode and the 65.6 Hz mode is where the fundamental's energy goes;
+2. the low structure's other solutions (`ident_low.py` is not unique: a batter seven times
+   looser than the resonant head is unusual) with the glide as a further constraint;
+3. the resonant head's own m ≥ 1 modes and the column's coupling to them.
+
+## The Rust voice (`crates/cantus-dsp/src/pulsus_struck*.rs`)
+
+The prototype's physics, not wired to the kit yet (`#[allow(dead_code)]` until it is):
+`pulsus_struck_bessel.rs` (J_m by Miller's recurrence, zeros by bisection — arithmetic only),
+`pulsus_struck.rs` (heads, air spring and column as ξ masses, vent, the Hunt–Crossley beater
+on a disc that grows and re-seats without storing energy, Berger's tension; velocity Verlet at
+4×, f64, no allocation after `Drum::new`), `pulsus_struck_tests.rs` — 7 tests green
+(`bash tools/build/slot.sh cargo test --release -p cantus-dsp --lib pulsus::struck`):
+
+- the Bessel zeros against Fletcher & Rossing's table and McMahon's expansion far out;
+- a Hertz contact on a rigid head lasts `2.943 x_max / v` and shortens as `v^(−1/5)`;
+- a lossless drum keeps the stroke's energy within 1 % (fixed and growing disc);
+- once the beater has left, the energy only falls;
+- any chunking renders the same bits;
+- a hard stroke starts sharp, a soft one does not move, the glide falls;
+- a drum left alone falls silent and rests.
+
+Not done: the kit wiring (`model` 3, schema 90, ADR, locales, e2e), the strike's velocity map,
+the level-law and element gates, the cost measure, WSL/clippy/fmt.
+
+## Where it stands (2026-11-28, early)
+
+E1 is not delivered: nothing for the owner to hear yet. The prototype kick is within ±6–8 dB
+of DRSKit's back mic at three levels with the right low structure at pp, but its hard stroke
+loses the fundamental (above), and the front mic has no highs. Next: the three checks above,
+then the front mic, then the wiring and E1's listen page and blind ABX.
