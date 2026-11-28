@@ -500,6 +500,53 @@ same groove put together from DRSKit's recorded strokes: the long-term third oct
 ±6 dB (2.4 dB mean; model 6: 3.7 dB), the crest 21.9 dB against the recorded 21.2 (model 6:
 27.5 dB — its spikes), the level between the strokes −27.4 dB against −28.0.
 
+### No two strokes are the same stroke
+
+Variation from its causes (the plan's E5), nothing drawn on the sound: where a stroke lands
+wanders about its usual place — five landing places tabulated a piece (`LANDS`), 4 mm for
+the kick's beater, 12 mm for a stick — and its speed by 3 %, both drawn from the piece's own
+count of strokes (the same song, the same strokes; a piece's first stroke is the piece as
+identified). Through the kit, twelve strokes at one velocity (`variation.py`), with the
+first values tried:
+
+| | the model | the recorded kits (the plan, §3) |
+|---|---|---|
+| the kick's level from stroke to stroke | 0.13–0.30 dB | 0.21–0.34 dB |
+| a tom's spectrum | 0.87–1.56 dB | 0.85–1.5 dB |
+| the snare's spectrum | 1.1–1.4 dB | 1.4–2.0 dB in general |
+
+### The wires, a second time
+
+A scan of the wires' mass and press against the snare-side microphone's buzz (per stretch of
+time, three strokes): 0.6 g a point pressed 0.1 mm — 2.0 dB mean from the recorded (3.5
+before; the soft and mid strokes' late buzz was 5–11 dB short), the wire field within
+2.6 dB (6.2). In the kit as `snare-all-5-field.json`. The buzz under the kick is then held
+by what the snare hears (0.04 of the bare source's pressure: −54 dB against the recorded
+−57, which may be the kick's own highs in the snare's microphones — an upper bound; under
+a softer kick the model's wires do not leave the head at all).
+
+**A fault the cut-in-any-chunks test found**: the exchange between the pieces settled who
+answers per segment of a call, and its clock stood still while nothing sounded — a block cut
+in single samples rendered other bits than one cut in 480. Now settled per stretch of 64
+samples from the whole of the last one, the clock counting every sample.
+
+The groove and the roll through the kit, after all of the above: the long-term third
+octaves 2.3 and 2.2 dB mean from the recorded strokes', the crests 21.4 against 21.2 dB and
+18.1 against 18.4 dB.
+
+### The suite, and the disk
+
+After master's merge (1f3f19667) the Windows workspace suite ran on the branch through
+`cargo test --workspace` — **the wrong way on this disk**: its dev target took 73 GB and F:
+fell from 84 to 5.9 GB free. Stopped at test binary 575 of about 870 — **7 221 tests passed,
+none failed, 193 ignored** (the whole workspace but cantus-ui's integration tests from
+`hosted_view_isolated` on) — and `target\debug` deleted (80 GB free again). The right way
+was already in the tree with master's merge: `tools/test/suite-windows.sh` (cantus-ui in
+batches whose executables are deleted as they pass). To run: the rest of cantus-ui that way,
+the workspace clippy, and the WSL check (`tools/wsl/guarded.sh`), one at a time and never
+beside another session's suite. A build of the voice alone goes to `target-dsp`
+(`CARGO_TARGET_DIR=target-dsp`, about 2 GB) so that it never waits on a suite's lock.
+
 ## Where it stands (2026-11-28, evening)
 
 - **E1 the kick, E2 the toms, E4 the snare with its wires**: all in the kit under model 7,
