@@ -151,6 +151,7 @@ impl Wires {
 
     /// The contacts: what each point does to the head (`ext`, added) and the head to it, and
     /// the second half kick.
+    #[allow(clippy::needless_range_loop)] // one index over the head's rows and the point's
     #[inline]
     pub(crate) fn collide(&mut self, q: &[f64], v: &[f64], ext: &mut [f64], h: f64, dt: f64) {
         let nw = self.nw.min(q.len());
@@ -181,6 +182,7 @@ impl Wires {
     }
 
     /// What the wires hold, J (nothing at rest), the head's modes at `q`.
+    #[allow(clippy::needless_range_loop)] // one index over the head's rows and the point's
     pub(crate) fn energy(&self, q: &[f64]) -> f64 {
         let nw = self.nw.min(q.len());
         let mut e = 0.0;

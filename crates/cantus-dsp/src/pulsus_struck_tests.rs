@@ -526,6 +526,7 @@ fn an_even_rise_of_the_tension_is_the_same_head_tighter() {
 
 /// A symmetric matrix with known axes (a rotation of a diagonal one) comes back: Jacobi.
 #[test]
+#[allow(clippy::needless_range_loop)]
 fn jacobi_finds_a_known_matrix_s_axes() {
     let n = 5;
     let want = [1.0, 2.5, 2.5001, 7.0, 40.0];
@@ -561,7 +562,7 @@ fn an_uneven_pull_parts_the_twins_about_their_mean() {
     let (modes, mass, k0) = pure_modes(a, 4, 12.0);
     let mixed = uneven::mix(a, &modes, &mass, &k0, &[(2, 0.04, 0.3)]);
     // the pure (1,1): λ = (j/a)²
-    let pure = (3.831_705_970_207_512f64 / a).powi(2);
+    let pure = (3.831_705_970_207_512f64 / a) * (3.831_705_970_207_512f64 / a);
     let near: Vec<f64> = mixed
         .lambda
         .iter()
@@ -812,7 +813,7 @@ fn a_felt_stiff_at_the_first_touch_clicks_and_keeps_the_energy() {
         // the force's second difference: what is left of it far above the pulse's own rate
         let hf: f64 = force
             .windows(3)
-            .map(|w| (w[2] - 2.0 * w[1] + w[0]).powi(2))
+            .map(|w| (w[2] - 2.0 * w[1] + w[0]) * (w[2] - 2.0 * w[1] + w[0]))
             .sum();
         let all: f64 = force.iter().map(|x| x * x).sum();
         (hf, all)
@@ -851,9 +852,9 @@ fn the_glow_is_the_hard_strokes_own() {
         let glow = with
             .iter()
             .zip(&bare)
-            .map(|(a, b)| ((a - b) as f64).powi(2))
+            .map(|(a, b)| ((a - b) as f64) * ((a - b) as f64))
             .sum::<f64>();
-        (glow, bare.iter().map(|x| (*x as f64).powi(2)).sum::<f64>())
+        (glow, bare.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>())
     };
     let ((soft, soft_drum), (hard, hard_drum)) = (both(0.05), both(0.4));
     // eight times the speed: the glow grows by far more than the drum's own sound does
