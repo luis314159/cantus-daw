@@ -675,8 +675,14 @@ dirección"*); this is the first.
   shaded tones with it) and the knob's rim `#76818d` → `#7c8793`, both 3.1–3.2:1 on a strip
   as Slate's are on Slate's.
 - **With them**: the disabled ink `#3758a5`, the menu's hovered row `#4d6bb3` (40 % toward
-  the accent from the raised plane, 1.7:1 on the sheet). The lane veil stays round 40's
-  until the clips are redrawn (this round's next delivery).
+  the accent from the raised plane, 1.7:1 on the sheet).
+- **The lane veil, lifted** (the audit's finding 2, first step): `editor.track_veil` 150 →
+  **64** of 255 (`theme_slate_lapis::NIGHT_VEIL`). Under round 39's veil every track's
+  clips were the same grey-navy (a body 1.3:1 from its lane, its hue gone); at 64 a body
+  wears its track's colour, deep and calm — the lane's dark is still mixed into it by the
+  painter. At 32 a selected clip's outline fell to 2.9:1 on the lightest body; at 64 it
+  holds 3:1 (`views::arrangement::legibility`). The painter's own rule (how much lane a
+  body mixes in, the notes' ink) is the next step and is not changed here.
 - **A track's stripe on a dark header** (`views::arrangement::slate::Ink::stripe`) is held at
   1.9:1 on the header and the lanes: every shipped dark theme's own stripes already stood
   over it (the lowest, Pewter's violet, 1.93:1), so none of them moves; on Slate Lapis

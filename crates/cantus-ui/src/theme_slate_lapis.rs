@@ -84,6 +84,11 @@ fn family(name: &str, t: Tokens, accent: Color32, accent_bright: Color32) -> The
 /// lanes → panel → bars and strips → raised sheets (round 43, `polish`).
 pub const NIGHT_PLANE_STEP: f32 = 1.2;
 
+/// How much of the lane's veil night lays over a track's large fills (its alpha): round 39
+/// laid 150, and every clip was the same grey-navy; at 64 the bodies wear their hues and a
+/// selected clip's outline still reads at 3:1 on the lightest of them (at 32 it fell to 2.9).
+pub const NIGHT_VEIL: u8 = 64;
+
 /// The selection tint's strength on a large fill (its alpha), by light.
 const NIGHT_TINT: u8 = 46;
 const PAPER_TINT: u8 = 26;
@@ -121,9 +126,10 @@ pub const fn slate_lapis_night_tokens() -> Tokens {
         disabled: hex(0x3758a5),
         inner_shadow: hex(0x010818),
         lip: hex(0x2b4480),
-        // The lane veil stays round 40's (the old panel): the clips' bodies at rest keep
-        // their calm until the clips are redrawn (round 43, delivery B).
-        track_veil: alpha(0x0c204c, 150),
+        // The lane veil, nearly lifted (round 43, `polish`, the audit's finding 2): a clip's
+        // body wears its track's colour — deep and calm, the lane's dark still mixed into
+        // it — where round 39's veil left every track's clips the same grey-navy.
+        track_veil: alpha(0x0c204c, NIGHT_VEIL),
         // On the lighter planes the secondary ink, the caps' metal and the knob's rim each
         // rise a step, so they read on the bars and strips as Slate's read on Slate's.
         text_dim: hex(0xb6c0cf),

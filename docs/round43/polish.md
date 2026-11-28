@@ -52,7 +52,41 @@ theme, Tympanum's stage overlays); the integration tests `themes39`, `slate_lapi
 machine; they come before this branch is offered for merging).
 
 **Left open by A.1, on purpose**
-- Slate Lapis **Paper** keeps the old rule; its planes are A.1b.
+- Slate Lapis **Paper** keeps the old rule. Looked at beside Night (the window and the
+  mixer in Paper): its bars and wells already step by about as much in lightness as the new
+  Night's, and its clips already wear their colours; it needs its own audit pass rather
+  than Night's ladder turned over.
 - The quiet ink (the views' ink 4: a strip's default route, an empty slot's "+") still
-  measures 2.0:1 — A.2, a change in the views for every theme.
-- Clips, the fader's drawing, the track keys, the empty strips: deliveries B, C, D.
+  measures 2.0:1. It is spent on text and on marks alike in 88 places and feeds the meters'
+  grooves; it goes with the mixer's desk (delivery D), text to ink 3 and marks to 3:1.
+- The fader's drawing, the track keys, the empty strips: deliveries C and D.
+
+## Delivery B.1 — the lane veil lifted (finding 2, first step)
+
+`editor.track_veil` in Slate Lapis Night 150 → 64 (`NIGHT_VEIL`; ADR 0111 §14). A clip's
+body now carries its track's hue — the kick's brown, the hats' olive, the percussion's
+burgundy, the pluck's green, the lead's plum — where every clip was one grey-navy. At 32
+the legibility test put a selected clip's outline at 2.92:1 on the lightest body; 64 holds
+3:1. Picture: `docs/round43/polish/b1-clips.png` (the audit, A.1, B.1).
+
+**Honestly small.** The token was the cheap half. The rest of the greyness is the painter's
+(`views/arrangement_paint.rs`): a dark body is 55 % lane whatever the theme, and the notes
+are a near-white with a third of the text's colour. What B.2 needs, found while reading it:
+
+- the body's share of lane as the theme's choice (a dark theme that lifts its veil keeps
+  more of its colour; every other shipped theme — veil 130–160, or none in the classic and
+  high-contrast families — must not move by a pixel);
+- the notes in a light tone *of the track's hue*, drum hits sized by velocity;
+- a selected clip that keeps its colour: today its body goes through the lapis tint × 1.5
+  and its outline is the lapis itself, which is what limits how light a body may be (the
+  3:1 above). A brighter outline (`brand_bright`, 3.8:1 on the lightest body tried) frees
+  the body;
+- the name: a clip whose name repeats the clip above it draws no title bar **by design**
+  (round 37, "a song's sections read once across the tracks") — not the defect the audit
+  took it for. A 3-px band of the track's colour on those clips would carry the colour
+  without repeating the word.
+
+Tests: the library's 87 theme, token, legibility and skin tests, and `slate_lapis_e2e`,
+`arrange_e2e`, `lo_arrange_e2e`, `el_views_e2e`, `final_look`, `kit_tokens`,
+`appearance_look`, `themes39`, `slate_window_golden` — green with the veil at 64; clippy
+`-D warnings` on the library and the example.
