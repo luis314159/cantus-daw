@@ -133,6 +133,11 @@ pub(crate) struct DrumSpec {
     /// diameter on a perfect head — loses nothing by it: on a recorded kick the (1,1) rings
     /// 6 s where the fundamental rings 2.5.
     pub rad: [f64; 2],
+    /// What the drum as a whole loses as a source of sound: a resistance on the volume it
+    /// pushes out *in all* (one head's less the other's), Pa·s/m³. Two heads moving
+    /// together push nothing out — a tom's fundamental, which rings for seconds — and two
+    /// heads breathing push twice.
+    pub rad_net: f64,
     pub beater: BeaterSpec,
     /// The contact field (the click and the dense field the force feeds); empty: none.
     pub field: field::FieldSpec,
@@ -556,6 +561,7 @@ pub(crate) struct Drum {
     axial_loss: f64,
     cross: Vec<Cross>,
     rad: [f64; 2],
+    rad_net: f64,
     loss_nl: f64,
     /// The heads' tensions as built (batter, resonant) and the losses' scale: the piece's
     /// tuning and ring ([`Drum::voice`]).
@@ -635,6 +641,7 @@ impl Drum {
             axial_loss: spec.axial_loss,
             cross,
             rad: spec.rad,
+            rad_net: spec.rad_net,
             loss_nl: spec.loss_nl,
             t_base: [spec.batter.tension, spec.resonant.tension],
             loss_scale: 1.0,
@@ -831,6 +838,10 @@ impl Drum {
         // the air each head pushes takes from it
         pb += self.rad[0] * self.loss_scale * vbd;
         pr -= self.rad[1] * self.loss_scale * vrh;
+        // ... and the drum as one source: the volume pushed out in all
+        let net = self.rad_net * self.loss_scale * (vbd - vrh);
+        pb += net;
+        pr += net;
         for q in 0..self.wn.len() {
             // P_n = 2 κ (U_n − ξ_n), with a damper beside the spring (the loss is on the
             // pressure's own rate: the column moving with the heads far under its resonance

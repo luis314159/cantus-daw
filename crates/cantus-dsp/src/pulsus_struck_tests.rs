@@ -48,6 +48,7 @@ fn kick() -> DrumSpec {
         loss_sigma: vec![2.8, 2.8, 4.0, 7.0, 10.0, 13.0, 17.0, 28.0, 45.0],
         loss_nl: 0.0,
         rad: [0.0; 2],
+        rad_net: 0.0,
         beater: BeaterSpec {
             mass: 0.054,
             k: 2.64e6,
@@ -80,6 +81,7 @@ fn lossless(mut s: DrumSpec) -> DrumSpec {
     s.loss_sigma.iter_mut().for_each(|x| *x = 0.0);
     s.axial_loss = 0.0;
     s.rad = [0.0; 2];
+    s.rad_net = 0.0;
     s.port_res = 0.0;
     s.beater.mu = 0.0;
     s
@@ -370,6 +372,7 @@ fn render_from_a_parameter_file() {
     spec.loss_sigma = list("loss_sigma");
     spec.loss_nl = num("loss_nl", 0.0);
     spec.rad = [num("rad_b", 0.0), num("rad_r", 0.0)];
+    spec.rad_net = num("rad_net", 0.0);
     spec.field = field::FieldSpec {
         hz: list("field_hz"),
         direct: [list("field_direct_b"), list("field_direct_r")],
@@ -858,4 +861,46 @@ fn an_absurd_stroke_stays_finite() {
     let (back, front) = run(&mut d, 48_000, 512);
     assert!(back.iter().chain(&front).all(|x| x.is_finite()));
     assert!(d.energy().is_finite());
+}
+
+/// The drum as one source: with two heads alike, the mode in which they move together
+/// pushes no air out and keeps its ring; the one in which they breathe loses it. And the
+/// energy only falls.
+#[test]
+fn two_heads_moving_together_push_nothing_out() {
+    let mut spec = lossless(kick());
+    spec.port_r = 0.0;
+    spec.resonant = spec.batter.clone();
+    spec.beater.r_s = 0.0;
+    spec.batter.mmax = 0;
+    spec.resonant.mmax = 0;
+    let ring = |rad_net: f64| -> (f64, f64) {
+        let mut s = spec.clone();
+        s.rad_net = rad_net;
+        let mut d = Drum::new(&s, 48_000.0);
+        d.strike(1.0);
+        let _ = run(&mut d, 4_800, 512);
+        // the heads' (0,1)s together and against each other (the batter's place is into the
+        // drum, the resonant head's out of it: together is the same sign)
+        let parts = |d: &Drum| {
+            let (b, r) = (d.b.v[0], d.r.v[0]);
+            ((b + r) * (b + r), (b - r) * (b - r))
+        };
+        let mut together = 0.0;
+        let mut against = 0.0;
+        let mut last = d.energy();
+        for _ in 0..400 {
+            let _ = run(&mut d, 48, 48);
+            let (t, a) = parts(&d);
+            together += t;
+            against += a;
+            assert!(d.energy() <= last * 1.001);
+            last = d.energy();
+        }
+        (together, against)
+    };
+    let (t0, a0) = ring(0.0);
+    let (t1, a1) = ring(3_000.0);
+    assert!(a1 < 0.3 * a0, "breathing: {a1} against {a0}");
+    assert!(t1 > 0.7 * t0, "together: {t1} against {t0}");
 }

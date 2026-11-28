@@ -340,7 +340,61 @@ went from 20–60 dB short to within about ±10 dB in every band.
 
 `cells.py`'s cells under 400 Hz on both microphones and their sum at three strokes, the
 three named partials' rest frequencies, the hard stroke's glide, the felt's growth; group by
-group (structure, stroke, losses, microphones, unevenness). Results below as they come.
+group (structure, stroke, losses, microphones, unevenness).
+
+**The kick as it stands (`kick-all-3-field.json`, in the kit).** Batter 723 N/m and
+0.57 kg/m², resonant head 1 900 N/m (its density and the shell's depth stand at their
+bounds, 1.0 kg/m² and 0.50 m: the air's load in the model is still short of the real one's);
+a 100 g beater landing 5.8 cm off the centre at 1.1, 3.8 and 9.2 m/s; contacts of 22, 13 and
+9 ms (the head sets them: the felt's exponent, scanned from 1.65 to 3.5, changes nothing
+under 800 Hz). `cells.py`, the two microphones summed, mean per cell: **soft 4.8 dB, mid
+3.5 dB, hard 3.6 dB** (the first delivery had cells of +26 and −70 dB). The three named
+partials within 1 % (44, 64.6, 88 Hz), the hard stroke's glide within 1 %, its fall within
+0.7 dB.
+
+What is still off, said plainly:
+
+- **the soft stroke's first 20 ms carry 6–12 dB too much from 250 Hz to 5 kHz** (one cell
+  at 630 Hz +28 dB). Neither the felt's exponent, nor a flat face, nor a heavier and slower
+  beater (the foot behind it) moves it: within the first 20 ms the model is linear in the
+  stroke's speed and the recording is not. Not understood yet;
+- a few cells of ±10–16 dB in the ring (157 Hz late, 250 Hz late on the soft stroke);
+- the room's 70 Hz and the toms' sympathy are not there (E5);
+- the resonant head's density at its bound.
+
+### The contact field, measured a second time (`fit_field2.py`)
+
+- The **click** is the force through the band, gain from the first 6 ms (20 ms under
+  2 kHz). With the disc growing without steps the force's own band energy at 8 kHz grows
+  +12 and +18 dB from soft to mid to hard; the recording's click, +8 and +18.
+- The **glow**: what the recording holds after 20 ms above the modal drum grows 12–16 dB
+  from the mid stroke to the hard one where the click grows 6, and at the soft stroke it is
+  the take's own floor. It follows `(Σ (T/T₀ − 1)²)^γ` with γ = 2 — the heads' excess of
+  tension, read by the voice itself — within 1.4–3.6 dB over the stretches and strokes (a
+  tail fed by the force's band, the first design, fitted 7–11 dB off and left a hiss; so
+  did a feed from the stretch's losses).
+- The recording's floor: 300–500 ms after the soft stroke. (A file's last 150 ms are faded:
+  15–20 dB under the floor, and the first fit put noise where there is only the take's.)
+
+### The cost
+
+A hard stroke's first second went from 2.6 times real time to 0.3 on one core: four steps a
+sample only while the beater is on the head (two after); a mode let go 110 dB under the
+stroke's energy; the kick, the drift and the forces' sums in one pass; and the shell's cross
+modes' sums over the heads made once a shape instead of once a mode — those alone were 80 %
+of the cost. `tympanum_e2e` (through the app) 10 green; Pulsus 98 green; no whole suite, no
+`full_kit_cost` yet (the integrator's word first).
+
+### E2, the toms (begun)
+
+`piece.py` names a piece (its takes, its microphones, its named partials); the judges and
+the fits ask it (`CANTUS_PIECE=tom1`). DRSKit's toms have one microphone each, over the
+batter: fundamentals 121, 77 and 62 Hz, glides of ×1.16, ×1.22 and ×1.23 on the hard stroke.
+A stick is the same contact with a 15–20 g tip and a wooden hardness. First fits (the
+fundamental alone named): the note and its glide within 1.3 %, the cells 5.5–7 dB; the
+upper partials (tom 1: 179, 211, 275 Hz) not yet in their places — two readings of which
+head is which are fitted side by side.
+
 
 ## Where it stands (2026-11-28)
 

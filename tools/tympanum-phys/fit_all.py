@@ -38,7 +38,7 @@ SPACE = dict(
     beater_R=(0.005, 0.08, 0), r_cmax=(0.01, 0.06, 0),
     d_mic_b=(0.005, 0.3, 0), mic_near_b=(0.02, 1.0, 1), r_mic_b=(0.0, 0.26, 1), th_mic_b=(-3.2, 3.2, 1),
     d_mic_r=(0.005, 0.4, 0), mic_near_r=(0.02, 1.0, 1), r_mic_r=(0.0, 0.26, 1), th_mic_r=(-3.2, 3.2, 1),
-    rad_b=(0.5, 400, 0), rad_r=(0.5, 400, 0), axial_loss=(0.003, 0.5, 0), loss_nl=(0.0, 30.0, 1), loss_r=(0.3, 4.0, 0),
+    rad_b=(0.5, 400, 0), rad_r=(0.5, 400, 0), rad_net=(0.05, 3000, 0), axial_loss=(0.003, 0.5, 0), loss_nl=(0.0, 30.0, 1), loss_r=(0.3, 4.0, 0),
     s30=(0.2, 6, 0), s70=(0.2, 8, 0), s100=(0.5, 14, 0), s130=(1, 25, 0), s250=(2, 40, 0), s800=(4, 80, 0),
     ub1=(0.0, 0.4, 1), pb1=(-3.2, 3.2, 1), ub2=(0.0, 0.4, 1), pb2=(-3.2, 3.2, 1),
     ur1=(0.0, 0.4, 1), pr1=(-3.2, 3.2, 1), ur2=(0.0, 0.4, 1), pr2=(-3.2, 3.2, 1), ur3=(0.0, 0.3, 1), pr3=(-3.2, 3.2, 1),
@@ -46,11 +46,11 @@ SPACE = dict(
 GROUPS = [
     ('structure', ['T_b', 'sigma_b', 'T_r', 'sigma_r', 'depth', 'eh_b', 'eh_r']),
     ('stroke', ['v_pp', 'v_mf', 'v_ff', 'm_beater', 'K', 'alpha', 'mu', 'r_s', 'beater_R', 'r_cmax']),
-    ('losses', ['rad_b', 'rad_r', 'axial_loss', 'loss_nl', 'loss_r', 's30', 's70', 's100', 's130', 's250', 's800']),
+    ('losses', ['rad_b', 'rad_r', 'rad_net', 'axial_loss', 'loss_nl', 'loss_r', 's30', 's70', 's100', 's130', 's250', 's800']),
     ('microphones', ['d_mic_b', 'mic_near_b', 'r_mic_b', 'th_mic_b', 'd_mic_r', 'mic_near_r', 'r_mic_r', 'th_mic_r']),
     ('uneven', ['ub1', 'pb1', 'ub2', 'pb2', 'ur1', 'pr1', 'ur2', 'pr2', 'ur3', 'pr3']),
 ]
-START = dict(mu=0.3, th_mic_b=0.3, th_mic_r=0.3, r_mic_r=0.08, rad_b=20.0, rad_r=20.0, loss_r=1.0,
+START = dict(rad_net=0.1, mu=0.3, th_mic_b=0.3, th_mic_r=0.3, r_mic_r=0.08, rad_b=20.0, rad_r=20.0, loss_r=1.0,
              s30=1.0, s70=1.2, s100=3.0, s130=5.0, s250=9.0, s800=17.0,
              ub1=0.05, pb1=0.5, ub2=0.05, pb2=1.0, ur1=0.08, pr1=0.4, ur2=0.06, pr2=1.5, ur3=0.03, pr3=2.5)
 

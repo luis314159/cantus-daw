@@ -119,6 +119,7 @@ pub(crate) fn spec() -> DrumSpec {{
         loss_sigma: {vec(P['loss_sigma'])},
         loss_nl: {f('loss_nl')},
         rad: [{f('rad_b')}, {f('rad_r')}],
+        rad_net: {f('rad_net')},
         beater: BeaterSpec {{
             mass: {f('m_beater')},
             k: {f('K')},

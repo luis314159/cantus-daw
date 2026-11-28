@@ -45,11 +45,11 @@ PIECES = {p.name: p for p in [
           [(44.1, 'resonant'), (64.6, 'batter'), (88.0, 'resonant')], (38, 66), label='bombo'),
     # DRSKit's toms: one microphone each, over the batter head.
     Piece('tom1', 'Tom1', dict(batter='Tom1'), [('pp', '03'), ('mf', '15'), ('ff', '27')], 0.152,
-          [(121.0, 'batter')], (110, 150), start=tom_start(0.152, 121.0, 0.22), space=TOM_SPACE, label='tom 1'),
+          [(121.0, 'batter'), (178.9, 'batter'), (210.8, 'batter'), (274.7, 'batter')], (110, 150), start=tom_start(0.152, 121.0, 0.22), space=TOM_SPACE, label='tom 1'),
     Piece('tom2', 'Tom2', dict(batter='Tom2'), [('pp', '03'), ('mf', '17'), ('ff', '30')], 0.178,
-          [(77.0, 'batter')], (70, 100), start=tom_start(0.178, 77.0, 0.30), space=TOM_SPACE, label='tom 2'),
+          [(77.0, 'batter'), (123.2, 'batter'), (153.4, 'batter')], (70, 100), start=tom_start(0.178, 77.0, 0.30), space=TOM_SPACE, label='tom 2'),
     Piece('tom3', 'Tom3', dict(batter='Tom3'), [('pp', '02'), ('mf', '16'), ('ff', '30')], 0.203,
-          [(62.0, 'batter')], (56, 82), start=tom_start(0.203, 62.0, 0.38), space=TOM_SPACE, label='tom 3'),
+          [(61.4, 'batter'), (85.7, 'batter'), (100.7, 'batter'), (118.7, 'batter')], (56, 82), start=tom_start(0.203, 62.0, 0.38), space=TOM_SPACE, label='tom 3'),
 ]}
 
 CUR = PIECES[os.environ.get('CANTUS_PIECE', 'kick')]
