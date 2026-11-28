@@ -97,6 +97,10 @@ pub(crate) struct DrumSpec {
     /// Loss `σ` (1/s) against frequency (Hz), interpolated on log frequency.
     pub loss_hz: Vec<f64>,
     pub loss_sigma: Vec<f64>,
+    /// How much a head's losses grow with its stretch: `σ (1 + loss_nl (T / T₀ − 1))` — what
+    /// a stretched head hands to its higher modes and to the air faster than a linear one
+    /// (a recorded hard stroke falls about 2.5 times as fast as a soft one at first).
+    pub loss_nl: f64,
     pub beater: BeaterSpec,
 }
 
@@ -187,7 +191,8 @@ impl Head {
             head.mass.push(mass);
             head.k0.push(k0);
             head.s.push(area * vol);
-            head.w.push((1.0 - spec.mic_near) * vol + spec.mic_near * near);
+            head.w
+                .push((1.0 - spec.mic_near) * vol + spec.mic_near * near);
             head.sig.push(h.loss * interp_loss(spec, f0));
             head.f0.push(f0);
         }
@@ -257,6 +262,7 @@ pub(crate) struct Drum {
     xiv: Vec<f64>,
     xia: Vec<f64>,
     axial_loss: f64,
+    loss_nl: f64,
     /// The beater: on the head or gone, its place (into the head positive) and speed.
     beater: BeaterSpec,
     on: bool,
@@ -298,10 +304,9 @@ impl Drum {
                 let k = b.j[i] / spec.a;
                 let x = (k * rc).max(1e-9);
                 // the shape at the disc's centre times the disc's low-pass 2 J₁(k r) / (k r)
-                discs[d * n + i] = bessel::bessel_j(b.m[i] as usize, k * bt.r_s)
-                    * 2.0
-                    * bessel::bessel_j(1, x)
-                    / x;
+                discs[d * n + i] =
+                    bessel::bessel_j(b.m[i] as usize, k * bt.r_s) * 2.0 * bessel::bessel_j(1, x)
+                        / x;
             }
         }
         let wn: Vec<f64> = (1..=spec.axial)
@@ -328,6 +333,7 @@ impl Drum {
             wn,
             sgn,
             axial_loss: spec.axial_loss,
+            loss_nl: spec.loss_nl,
             beater: spec.beater.clone(),
             on: false,
             y: 0.0,
@@ -420,11 +426,18 @@ impl Drum {
         let vr = dot(&self.r.s, &self.r.q) + self.ap * self.xp;
         let pc = self.kair * (vb - vr);
         let (mut pb, mut pr) = (pc, pc);
+        let vbd = dot(&self.b.s, &self.b.v);
+        let vrd = dot(&self.r.s, &self.r.v) + self.ap * self.vp;
         for q in 0..self.wn.len() {
-            // P_n = 2 κ (U_n − ξ_n); the column's air: m ξ̈ = P_n − loss
-            let pn = 2.0 * self.kair * (vb - self.sgn[q] * vr - self.xi[q]);
+            // P_n = 2 κ (U_n − ξ_n), with a damper beside the spring (the loss is on the
+            // pressure's own rate: the column moving with the heads far under its resonance
+            // loses nothing); the column's air: m ξ̈ = P_n
+            let pn = 2.0
+                * self.kair
+                * ((vb - self.sgn[q] * vr - self.xi[q])
+                    + self.axial_loss / self.wn[q] * (vbd - self.sgn[q] * vrd - self.xiv[q]));
             let m = 2.0 * self.kair / (self.wn[q] * self.wn[q]);
-            self.xia[q] = pn / m - self.axial_loss * self.wn[q] * self.xiv[q];
+            self.xia[q] = pn / m;
             pb += pn;
             pr += self.sgn[q] * pn;
         }
@@ -459,16 +472,18 @@ impl Drum {
         self.force = f;
         let ph = &self.discs[self.disc * n..(self.disc + 1) * n];
         let (mut mb, mut mr) = (0.0, 0.0);
+        let lb = 2.0 * (1.0 + self.loss_nl * (tb / self.b.t0 - 1.0));
+        let lr = 2.0 * (1.0 + self.loss_nl * (tr / self.r.t0 - 1.0));
         for i in 0..n {
             let b = &mut self.b;
             b.acc[i] = (-tb * b.k0[i] * b.q[i] - b.s[i] * pb + ph[i] * f) / b.mass[i]
-                - 2.0 * b.sig[i] * b.v[i];
+                - lb * b.sig[i] * b.v[i];
             b.v[i] += h * b.acc[i];
             mb += b.w[i] * b.acc[i];
         }
         for i in 0..self.r.q.len() {
             let r = &mut self.r;
-            r.acc[i] = (-tr * r.k0[i] * r.q[i] + r.s[i] * pr) / r.mass[i] - 2.0 * r.sig[i] * r.v[i];
+            r.acc[i] = (-tr * r.k0[i] * r.q[i] + r.s[i] * pr) / r.mass[i] - lr * r.sig[i] * r.v[i];
             r.v[i] += h * r.acc[i];
             mr += r.w[i] * r.acc[i];
         }

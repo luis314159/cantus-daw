@@ -20,6 +20,11 @@ from scipy import special
 
 RHO0, C0 = 1.2, 343.0
 
+# DRSKit's kick microphones by the side they stand on. Its "front" (a Shure SM57) is the
+# batter side: the stroke reaches it 0.9 ms before the other, as a rarefaction, with 13 dB
+# more above 2 kHz; its "back" (an AKG D112) is the resonant side (docs/round43/tympanum.md).
+REC = dict(batter='Kdrum_front', resonant='Kdrum_back')
+
 
 def modes(a, jmax, mmax, r_s, r_mic, d_mic):
     """The Bessel modes (m, n) with j_mn < jmax, m <= mmax (the cosine twin: the one a
@@ -101,7 +106,7 @@ class Drum:
         p, b, r = self.p, self.b, self.r
         dt = 1.0 / (sr * os)
         n = int(seconds * sr)
-        out = {k: np.zeros(n) for k in ('back', 'front', 'force', 'f01', 'energy')}
+        out = {k: np.zeros(n) for k in ('batter', 'resonant', 'force', 'f01', 'energy')}
         # the beater: position y (into the head positive), speed
         y, vy = 0.0, v0
         mb, K, al, mu = p['m_beater'], p['K'], p['alpha'], p['mu']
@@ -146,7 +151,11 @@ class Drum:
             # the axial modes: P_n = 2 kair U_n + R_n, U_n = Vb - (-1)^n Vr; R_n an oscillator
             Un = Vb - self.sgn * Vr
             Pn = 2 * self.kair * Un + self.R
-            accR = -self.wn ** 2 * Pn - p['axial_loss'] * self.wn * self.Rv
+            # ... lossy as a spring with a damper beside it (the loss on the pressure's own
+            # rate: none on the column moving with the heads far under its resonance)
+            Ud = np.dot(b.S, b.v) - self.sgn * (np.dot(r.S, r.v) + self.Ap * self.vp)
+            Pn = Pn + p['axial_loss'] / self.wn * (2 * self.kair * Ud + self.Rv)
+            accR = -self.wn ** 2 * Pn
             pb = pc + Pn.sum()
             pr = pc + np.dot(self.sgn, Pn)
             F = 0.0
@@ -166,8 +175,14 @@ class Drum:
                 elif y < -0.02:
                     on = False
                 vy += dt * (-F + p['push']) / mb
-            acc_b = (-Tb * b.k0 * b.q - b.S * pb + ph * F) / b.mass - 2 * b.sig * b.v
-            acc_r = (-Tr * r.k0 * r.q + r.S * pr) / r.mass - 2 * r.sig * r.v
+            # the losses grow with the stretch (`loss_nl`): what a stretched head hands to its
+            # higher modes and to the air faster than a linear head does (the recording's hard
+            # stroke falls about 2.5 times as fast as its soft one over the first 100 ms)
+            nl = p.get('loss_nl', 0.0)
+            lb = 1.0 + nl * (Tb / b.T0 - 1.0)
+            lr = 1.0 + nl * (Tr / r.T0 - 1.0)
+            acc_b = (-Tb * b.k0 * b.q - b.S * pb + ph * F) / b.mass - 2 * lb * b.sig * b.v
+            acc_r = (-Tr * r.k0 * r.q + r.S * pr) / r.mass - 2 * lr * r.sig * r.v
             accp = (self.Ap * pr - p['port_res'] * self.vp) / self.mp
             b.v += 0.5 * dt * acc_b
             r.v += 0.5 * dt * acc_r
@@ -176,8 +191,8 @@ class Drum:
             if i % os == 0:
                 k = i // os
                 w = p['mic_near']
-                out['back'][k] = np.dot((1 - w) * b.S / (np.pi * b.a ** 2) + w * b.mic, acc_b)
-                out['front'][k] = (np.dot((1 - w) * r.S / (np.pi * r.a ** 2) + w * r.mic, acc_r)
+                out['batter'][k] = np.dot((1 - w) * b.S / (np.pi * b.a ** 2) + w * b.mic, acc_b)
+                out['resonant'][k] = (np.dot((1 - w) * r.S / (np.pi * r.a ** 2) + w * r.mic, acc_r)
                                    + p['port_mix'] * accp * self.Ap / (np.pi * r.a ** 2))
                 out['force'][k] = F
                 out['f01'][k] = np.sqrt(Tb * b.k0[0] / b.mass[0]) / (2 * np.pi)
@@ -222,7 +237,7 @@ if __name__ == '__main__':
               f'energy max {o["energy"].max():.3f} J of {0.5 * KICK["m_beater"] * v0 ** 2:.3f}')
         e = o['energy'][on[-1] + 2:]
         print('  energy rises after contact:', bool(np.any(np.diff(e) > 1e-9 * e.max())))
-        for k in ('back', 'front'):
+        for k in ('batter', 'resonant'):
             x = o[k]
             np.save(f'{outdir}/kick-{name}-{k}.npy', x)
             sf.write(f'{outdir}/kick-{name}-{k}.wav', 0.5 * x / (np.abs(x).max() + 1e-12), 48000, 'PCM_24')

@@ -65,8 +65,8 @@ def measure(x, sr):
 def reference(root):
     ref = {}
     for name, take in TAKES:
-        for mic in ('back', 'front'):
-            x, sr = sf.read(os.path.join(root, f'Kdrum_{mic}', ART, take + '.wav'), always_2d=True)
+        for mic in ('batter', 'resonant'):
+            x, sr = sf.read(os.path.join(root, head.REC[mic], ART, take + '.wav'), always_2d=True)
             x = x.mean(axis=1)
             m = measure(x, sr)
             # the take's own noise: its last 150 ms, as third octaves of a second
@@ -122,25 +122,25 @@ def cost(v, ref, verbose=False):
             o = head.Drum(dict(p)).render(v['v_' + name], SECS + 0.05, SR)
         except FloatingPointError:
             return 1e3, {}
-        for mic, w in (('back', 1.0), ('front', 0.5)):
+        for mic, w in (('batter', 1.0), ('resonant', 0.5)):
             if not np.all(np.isfinite(o[mic])) or np.abs(o[mic]).max() == 0:
                 return 1e3, {}
             m, r = measure(o[mic], SR), ref[name, mic]
-            ok = r['ok'] & (CS <= (8000 if mic == 'back' else 1000))
+            ok = r['ok'] & (CS <= (8000 if mic == 'batter' else 1000))
             d = (m['th'] - r['th'])[ok]
             d = d - d.mean()
             c = np.sqrt(np.mean(d ** 2))
             parts[f'{name}.{mic}.thirds'] = c
             tot += w * c
             lv[name, mic] = m['lvl'] - r['lvl']
-            if mic == 'back':
+            if mic == 'batter':
                 c = 100 * np.mean(np.abs(m['f0'] / r['f0'] - 1))
                 parts[f'{name}.f0%'] = c
                 tot += c
                 c = 10 * np.mean(np.abs(np.log10(np.array(m['t30']) / np.array(r['t30']))))
                 parts[f'{name}.t30'] = c
                 tot += c
-    for mic in ('back', 'front'):
+    for mic in ('batter', 'resonant'):
         g = np.array([lv[n, mic] for n, _ in TAKES])
         c = np.sqrt(np.mean((g - g.mean()) ** 2))
         parts[f'law.{mic}'] = c

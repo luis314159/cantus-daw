@@ -35,6 +35,7 @@ fn kick() -> DrumSpec {
         mic_near: 0.5,
         loss_hz: vec![30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0],
         loss_sigma: vec![2.8, 2.8, 4.0, 7.0, 10.0, 13.0, 17.0, 28.0, 45.0],
+        loss_nl: 0.0,
         beater: BeaterSpec {
             mass: 0.054,
             k: 2.64e6,
@@ -74,14 +75,22 @@ fn the_bessel_zeros_are_the_published_ones() {
     ];
     for (m, n, j) in table {
         let z = bessel::zeros(m, 12.0);
-        assert!((z[n - 1] - j).abs() < 6e-4, "j_{m}{n} = {} against {j}", z[n - 1]);
+        assert!(
+            (z[n - 1] - j).abs() < 6e-4,
+            "j_{m}{n} = {} against {j}",
+            z[n - 1]
+        );
     }
     // Far out, McMahon's expansion for J_0: β + 1/(8β) − 124/(3 (8β)³), β = (n − ¼)π.
     let z = bessel::zeros(0, 200.0);
     for n in [20usize, 40, 60] {
         let b = (n as f64 - 0.25) * std::f64::consts::PI;
         let mc = b + 1.0 / (8.0 * b) - 124.0 / (3.0 * (8.0 * b) * (8.0 * b) * (8.0 * b));
-        assert!((z[n - 1] - mc).abs() < 1e-6, "j_0,{n} = {} against {mc}", z[n - 1]);
+        assert!(
+            (z[n - 1] - mc).abs() < 1e-6,
+            "j_0,{n} = {} against {mc}",
+            z[n - 1]
+        );
     }
     // and J itself against two tabulated values: J_0(1) and J_1(1)
     assert!((bessel::bessel_j(0, 1.0) - 0.765_197_686_557_966_6).abs() < 1e-12);
@@ -120,7 +129,13 @@ fn a_lossless_drum_keeps_the_strokes_energy() {
     // integrator's own error, during the contact and after it — with the contact's disc held
     // at one size, and with a disc that grows with the compression (the face re-seats on the
     // head at each change of disc, the felt pressed as it was).
-    for (v0, grow) in [(0.7, false), (3.0, false), (6.0, false), (0.7, true), (6.0, true)] {
+    for (v0, grow) in [
+        (0.7, false),
+        (3.0, false),
+        (6.0, false),
+        (0.7, true),
+        (6.0, true),
+    ] {
         let mut spec = lossless(kick());
         if !grow {
             spec.beater.r_cmax = spec.beater.r_c0;
@@ -146,7 +161,10 @@ fn a_lossless_drum_keeps_the_strokes_energy() {
                 "v0 {v0} (growing disc: {grow}): {total} J of {e0} J"
             );
         }
-        assert!(left_with.is_some(), "v0 {v0}: the beater never left the head");
+        assert!(
+            left_with.is_some(),
+            "v0 {v0}: the beater never left the head"
+        );
     }
 }
 
@@ -191,13 +209,22 @@ fn a_hertz_contact_on_a_rigid_head_lasts_what_the_law_says() {
             n += 1;
         }
         let t = n as f64 / 48_000.0;
-        let xmax = crate::math::powf(5.0 * spec.beater.mass * v0 * v0 / (4.0 * spec.beater.k), 0.4);
+        let xmax = crate::math::powf(
+            5.0 * spec.beater.mass * v0 * v0 / (4.0 * spec.beater.k),
+            0.4,
+        );
         let law = 2.943 * xmax / v0;
-        assert!((t / law - 1.0).abs() < 0.03, "v0 {v0}: {t} s against {law} s");
+        assert!(
+            (t / law - 1.0).abs() < 0.03,
+            "v0 {v0}: {t} s against {law} s"
+        );
         times.push(t);
     }
     let ratio = times[1] / times[0];
-    assert!((ratio - crate::math::powf(2.0f64, -0.2)).abs() < 0.02, "twice the speed: {ratio}");
+    assert!(
+        (ratio - crate::math::powf(2.0f64, -0.2)).abs() < 0.02,
+        "twice the speed: {ratio}"
+    );
 }
 
 /// The batter's fundamental frequency ratio (its tension's) `ms` after a stroke at `v0`.
@@ -219,7 +246,10 @@ fn a_hard_stroke_starts_sharp_and_a_soft_one_does_not_move() {
     let hard_late = tension_ratio(5.5, 400.0);
     assert!(soft < 1.01, "a soft stroke moved the pitch by {soft}");
     assert!(hard > 1.15, "a hard stroke raised the pitch by only {hard}");
-    assert!(hard_late < 1.0 + 0.3 * (hard - 1.0), "the glide did not fall: {hard_late}");
+    assert!(
+        hard_late < 1.0 + 0.3 * (hard - 1.0),
+        "the glide did not fall: {hard_late}"
+    );
 }
 
 #[test]
@@ -234,4 +264,87 @@ fn a_drum_left_alone_falls_silent_and_rests() {
     assert!(blocks < 600, "the drum never fell silent");
     assert!(!d.active());
     assert!(b.iter().chain(f.iter()).all(|x| x.is_finite()));
+}
+
+/// The identification tools' renderer (`tools/tympanum-phys/rust.py`): a drum from a file of
+/// `name=value` lines (the prototype's names), struck once, its two microphones and the
+/// contact's force written as interleaved little-endian `f32`. Not a test: it runs only when
+/// asked for, with `CANTUS_STRUCK_PARAMS` and `CANTUS_STRUCK_OUT` set.
+#[test]
+#[ignore = "a renderer for tools/tympanum-phys, run with CANTUS_STRUCK_PARAMS set"]
+fn render_from_a_parameter_file() {
+    let (Ok(path), Ok(out)) = (
+        std::env::var("CANTUS_STRUCK_PARAMS"),
+        std::env::var("CANTUS_STRUCK_OUT"),
+    ) else {
+        return;
+    };
+    let text = std::fs::read_to_string(&path).expect("the parameter file");
+    let mut kv = std::collections::BTreeMap::new();
+    for line in text.lines() {
+        if let Some((k, v)) = line.split_once('=') {
+            kv.insert(k.trim().to_string(), v.trim().to_string());
+        }
+    }
+    let num = |k: &str, d: f64| kv.get(k).and_then(|v| v.parse::<f64>().ok()).unwrap_or(d);
+    let list = |k: &str| -> Vec<f64> {
+        kv.get(k)
+            .map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+            .unwrap_or_default()
+    };
+    let mut spec = kick();
+    spec.a = num("a", spec.a);
+    spec.depth = num("depth", spec.depth);
+    spec.batter = HeadSpec {
+        sigma: num("sigma_b", 0.6),
+        tension: num("T_b", 1000.0),
+        eh: num("eh_b", 1.4e6),
+        jmax: num("jmax", 70.0),
+        mmax: num("mmax", 10.0) as usize,
+        r_mic: num("r_mic_b", 0.1),
+        loss: num("loss_b", 1.0),
+    };
+    spec.resonant = HeadSpec {
+        sigma: num("sigma_r", 0.3),
+        tension: num("T_r", 1000.0),
+        eh: num("eh_r", 0.7e6),
+        jmax: num("jmax_r", 70.0),
+        mmax: num("mmax_r", 0.0) as usize,
+        r_mic: num("r_mic_r", 0.08),
+        loss: num("loss_r", 1.0),
+    };
+    spec.port_r = num("port_r", 0.0);
+    spec.port_len = num("port_len", 0.001);
+    spec.port_res = num("port_res", 0.02);
+    spec.port_mix = num("port_mix", 0.0);
+    spec.axial = num("axial", 6.0) as usize;
+    spec.axial_loss = num("axial_loss", 0.05);
+    spec.d_mic = num("d_mic", 0.08);
+    spec.mic_near = num("mic_near", 0.5);
+    spec.loss_hz = list("loss_hz");
+    spec.loss_sigma = list("loss_sigma");
+    spec.loss_nl = num("loss_nl", 0.0);
+    spec.beater = BeaterSpec {
+        mass: num("m_beater", 0.08),
+        k: num("K", 2.6e6),
+        alpha: num("alpha", 1.76),
+        mu: num("mu", 0.3),
+        radius: num("beater_R", 0.03),
+        r_c0: num("r_c0", 0.004),
+        r_cmax: num("r_cmax", 0.03),
+        r_s: num("r_s", 0.03),
+    };
+    let sr = 48_000.0f32;
+    let n = (num("seconds", 0.5) * sr as f64) as usize;
+    let mut d = Drum::new(&spec, sr);
+    d.strike(num("v0", 3.0));
+    let mut bytes = Vec::with_capacity(n * 12);
+    for _ in 0..n {
+        let (mut b, mut f) = ([0.0f32; 1], [0.0f32; 1]);
+        d.render(&mut b, &mut f, 1.0);
+        for x in [b[0], f[0], d.force as f32] {
+            bytes.extend_from_slice(&x.to_le_bytes());
+        }
+    }
+    std::fs::write(&out, bytes).expect("the output file");
 }

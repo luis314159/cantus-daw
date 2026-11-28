@@ -125,6 +125,36 @@ head's loss changes nothing of it; the tension following the stretch's short-tim
   head's, 100–121 Hz the batter's) — the identification should fit those three with the
   microphones' balance taken from the mode shapes, not from one volume term per mic.
 
+### The microphones were the wrong way round (found 2026-11-28)
+
+Everything above read DRSKit's `Kdrum_back` as the batter-side microphone. It is the other
+one. On the hard and the mid take (`scratch/onset.py`):
+
+| | `Kdrum_front` (Shure SM57) | `Kdrum_back` (AKG D112) |
+|---|---|---|
+| the stroke arrives | first | 0.88 ms later |
+| first motion | negative (the head moves away) | positive, a slow rise |
+| energy above 2 kHz re 30–200 Hz | −26 dB | −39 dB |
+
+So **"front" is the batter side** (the stroke's click, the earliest arrival, a rarefaction)
+and **"back" is the resonant side**. What follows from it:
+
+- the 44.1 Hz partial is the *resonant*-side mic's strongest and 65.6 Hz the *batter*-side
+  mic's — the mirror of the structure identified above (a loose batter, a tight resonant
+  head), which is why no sensible drum fitted the glide;
+- "the front mic lacks everything above 600 Hz" was the model's resonant mic held against
+  the recording's batter mic;
+- stage B's spectra and the fault table compared the model's batter mic with the recorded
+  resonant mic: the beater's numbers have to be fitted again.
+
+The hard stroke's partials, tracked with a 50-ms ESPRIT window (`scratch/track.py`): the
+fundamental 61.0 → 54.1 (30 ms) → 48.2 (100 ms) → 46.1 (200 ms) → 44.6 Hz (300 ms), the
+second partial 85.5 → 81 (60 ms) → 74 (100 ms) → 70 (200 ms) → 66–67 Hz. The fundamental's
+level on the resonant-side mic: −10.6 dB at 100 ms, −15.5 at 200 ms, −19.8 at 300 ms (ff);
+−5.7, −10.6, −14.1 (mf); −3.5, −6.3, −9.2 (pp) — about 4 dB of the hard stroke's fall is the
+glide itself (an acceleration microphone, the action kept), the rest a loss that grows with
+the stroke.
+
 ## The Rust voice (`crates/cantus-dsp/src/pulsus_struck*.rs`)
 
 The prototype's physics, not wired to the kit yet (`#[allow(dead_code)]` until it is):

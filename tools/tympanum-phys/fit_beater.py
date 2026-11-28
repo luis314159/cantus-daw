@@ -1,63 +1,77 @@
 """Stage B of the kick's identification: with the low structure fixed (ident_low.py), the
-beater — its mass, its felt (K, alpha), where it lands — and the three takes' stroke speeds,
-against what belongs to the contact in the recording (decompose.py): when each band peaks,
-how much faster the mids grow than the lows, the level steps, the fundamental's glide.
+beater — its mass, its felt (K, alpha), where it lands —, the films' stiffness (the glide),
+the losses' growth with the stretch and the three takes' stroke speeds, against what belongs
+to them in the recording:
 
-    python -I fit_beater.py <mics dir> <low.json:key> <out.json> [evaluations]
+- on the batter-side microphone: when each band peaks, the bands' balance, the level steps;
+- on the resonant-side microphone: the fundamental's frequency and level over time (the
+  glide and the decay, soft, mid and hard), and the bands' balance;
+- the second partial's glide on the batter side.
+
+Rendered by the Rust voice (rust.py).
+
+    python -I fit_beater.py <mics dir> <low.json:key> <out.json> [evaluations] [start.json]
 """
 import sys, os, json
 import numpy as np, soundfile as sf
 from scipy import signal, optimize
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import head, render_kick
+import head, render_kick, rust, track
 
 SR = 48000
 TAKES = [('pp', '03'), ('mf', '16'), ('ff', '29')]
 BANDS = [(30, 120), (120, 400), (400, 1500), (1500, 4000)]
 LOSS_HZ = [30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0]
 LOSS_SIGMA = [2.8, 2.8, 4.0, 7.0, 10.0, 13.0, 17.0, 28.0, 45.0]
+TS = (0, 30, 60, 100, 200, 300)
 
 
 def bp(x, sr, lo, hi):
     return signal.sosfilt(signal.butter(4, [lo, hi], 'bandpass', fs=sr, output='sos'), x)
 
 
-def measure(x, sr):
-    e = np.abs(x)
-    o = int(np.argmax(e > 0.03 * e.max()))
-    x = x[max(0, o - int(0.001 * sr)):][:int(0.3 * sr)]
+def partial(x, sr, lo, hi):
+    """The strongest partial between lo and hi Hz at each of TS: Hz, dB re the first."""
+    hz, db = [], []
+    for _, ps in track.track(x, sr, TS):
+        c = [(d, f) for f, d in ps if lo <= f <= hi]
+        d, f = max(c) if c else (np.nan, np.nan)
+        hz.append(f); db.append(d)
+    return np.array(hz), np.array(db) - db[0]
+
+
+def measure(xb, xr, sr):
+    """`xb`, `xr`: the batter- and resonant-side signals from the stroke on."""
     m = {}
-    m['lvl'] = np.array([10 * np.log10(np.sum(bp(x, sr, lo, hi) ** 2) + 1e-30) for lo, hi in BANDS])
+    for side, x in (('b', xb), ('r', xr)):
+        y = x[:int(0.3 * sr)]
+        m['lvl_' + side] = np.array([10 * np.log10(np.sum(bp(y, sr, lo, hi) ** 2) + 1e-30) for lo, hi in BANDS])
     pk = []
     for lo, hi in BANDS[1:]:
-        env = np.abs(signal.hilbert(bp(x, sr, lo, hi)[:int(0.1 * sr)]))
+        env = np.abs(signal.hilbert(bp(xb[:int(0.1 * sr)], sr, lo, hi)))
         k = max(1, int(0.0005 * sr))
         pk.append(np.argmax(np.convolve(env, np.ones(k) / k, 'same')) / sr * 1000)
     m['peak'] = np.array(pk)
-    f0 = []
-    n = int(0.08 * sr)
-    for t0 in (0.0, 0.02, 0.05, 0.1, 0.2):
-        s = x[int(t0 * sr):int(t0 * sr) + n]
-        S = np.abs(np.fft.rfft(s * np.hanning(len(s)), 1 << 17))
-        f = np.fft.rfftfreq(1 << 17, 1 / sr)
-        f0.append(f[np.argmax(S * ((f > 30) & (f < 75)))])
-    m['f0'] = np.array(f0)
+    m['f1'], m['d1'] = partial(xr, sr, 38, 64)
+    m['f2'], _ = partial(xb, sr, 62, 98)
     return m
 
 
-PARAMS = [('m_beater', 0.08, 0.03, 0.3), ('K', 6.0e6, 1e4, 1e10), ('alpha', 1.8, 1.2, 3.2),
-          ('r_s', 0.03, 0.004, 0.10), ('eh', 1.0, 0.2, 3.0), ('beater_R', 0.03, 0.005, 0.08),
-          ('d_mic', 0.08, 0.02, 0.4), ('mic_near', 0.5, 0.02, 0.98), ('r_cmax', 0.03, 0.01, 0.09),
-          ('loss_mid', 1.0, 0.3, 3.0),
-          ('v_pp', 0.7, 0.1, 2.5), ('v_mf', 2.6, 0.6, 6.0), ('v_ff', 6.0, 2.0, 14.0)]
+PARAMS = [('m_beater', 0.08, 0.03, 0.4), ('K', 3.0e6, 1e4, 1e10), ('alpha', 1.8, 1.2, 3.2),
+          ('r_s', 0.03, 0.004, 0.10), ('eh_b', 6.9e6, 3e5, 4e7), ('eh_r', 1.2e6, 1e5, 2e7),
+          ('beater_R', 0.03, 0.005, 0.08), ('r_cmax', 0.03, 0.01, 0.09),
+          ('d_mic', 0.08, 0.02, 0.4), ('mic_near', 0.5, 0.02, 0.98),
+          ('loss_nl', 3.0, 0.05, 30.0), ('loss_low', 1.0, 0.3, 4.0), ('loss_mid', 1.0, 0.3, 4.0),
+          ('loss_r', 2.0, 0.3, 6.0),
+          ('v_pp', 1.0, 0.1, 2.5), ('v_mf', 3.0, 0.6, 7.0), ('v_ff', 6.0, 2.0, 16.0)]
 LIN = {'alpha', 'mic_near'}
-PHYS = ('m_beater', 'K', 'alpha', 'r_s', 'beater_R', 'd_mic', 'mic_near', 'r_cmax')
+PHYS = ('m_beater', 'K', 'alpha', 'r_s', 'eh_b', 'eh_r', 'beater_R', 'r_cmax', 'd_mic', 'mic_near', 'loss_nl', 'loss_r')
 
 
-def mid_loss(base, k):
-    """The loss curve with its 100 Hz - 1 kHz part times `k`."""
-    hz = np.array(base['loss_hz']); sg = np.array(LOSS_SIGMA, dtype=float)
-    sg[(hz >= 100) & (hz <= 1000)] *= k
+def losses(v):
+    hz = np.array(LOSS_HZ); sg = np.array(LOSS_SIGMA, dtype=float)
+    sg[hz < 100] *= v['loss_low']
+    sg[(hz >= 100) & (hz <= 1000)] *= v['loss_mid']
     return list(sg)
 
 
@@ -65,45 +79,62 @@ def from_x(x):
     return {n: float(np.clip(xi if n in LIN else np.exp(xi), lo, hi)) for (n, _, lo, hi), xi in zip(PARAMS, x)}
 
 
-def cost(v, base, ref):
+def full(v, base):
     p = dict(base)
     for k in PHYS:
         p[k] = v[k]
-    p['eh_b'] = head.KICK['eh_b'] * v['eh']; p['eh_r'] = head.KICK['eh_r'] * v['eh']
-    p['loss_sigma'] = mid_loss(p, v['loss_mid'])
+    p['loss_hz'], p['loss_sigma'] = LOSS_HZ, losses(v)
+    return p
+
+
+def cost(v, base, ref):
+    p = full(v, base)
     ms = {}
     for name, _ in TAKES:
-        try:
-            o = head.Drum(dict(p)).render(v['v_' + name], 0.36, SR)
-        except FloatingPointError:
+        o = rust.render(p, v['v_' + name], 0.42)
+        if not np.all(np.isfinite(o['batter'])) or np.abs(o['batter']).max() == 0:
             return 1e3, {}
-        if not np.all(np.isfinite(o['back'])) or np.abs(o['back']).max() == 0:
-            return 1e3, {}
-        ms[name] = measure(o['back'], SR)
+        k = track.onset(o['batter'])
+        ms[name] = measure(o['batter'][k:], o['resonant'][k:], SR)
     parts = {}
+    nan = lambda a, big: np.where(np.isfinite(a), a, big)
     for name, _ in TAKES:
         m, r = ms[name], ref[name]
-        parts[name + '.peak'] = 4 * np.mean(np.abs(np.log2((m['peak'][:2] + 0.5) / (r['peak'][:2] + 0.5))))
-        parts[name + '.f0%'] = 200 * np.mean(np.abs(m['f0'] / r['f0'] - 1))
-        # the bands' balance within the take (the mids against the lows)
-        parts[name + '.tilt'] = 0.5 * np.mean(np.abs((m['lvl'][1:] - m['lvl'][0]) - (r['lvl'][1:] - r['lvl'][0])))
+        parts[name + '.peak'] = 3 * np.mean(np.abs(np.log2((m['peak'][:2] + 0.5) / (r['peak'][:2] + 0.5))))
+        for s in 'br':
+            parts[f'{name}.tilt{s}'] = 0.3 * np.mean(np.abs((m['lvl_' + s][1:] - m['lvl_' + s][0]) - (r['lvl_' + s][1:] - r['lvl_' + s][0])))
+        ok = np.isfinite(r['f1'])
+        parts[name + '.f1%'] = 100 * np.mean(nan(np.abs(m['f1'] / r['f1'] - 1), 0.3)[ok])
+        parts[name + '.d1'] = 0.5 * np.mean(nan(np.abs(m['d1'] - r['d1']), 20.0)[ok])
+    ok = np.isfinite(ref['ff']['f2'])
+    parts['ff.f2%'] = 50 * np.mean(nan(np.abs(ms['ff']['f2'] / ref['ff']['f2'] - 1), 0.3)[ok])
     for name in ('mf', 'ff'):
-        parts[name + '.step'] = abs((ms[name]['lvl'][0] - ms['pp']['lvl'][0]) - (ref[name]['lvl'][0] - ref['pp']['lvl'][0]))
+        for s in 'br':
+            parts[f'{name}.step{s}'] = 0.5 * abs((ms[name]['lvl_' + s][0] - ms['pp']['lvl_' + s][0]) - (ref[name]['lvl_' + s][0] - ref['pp']['lvl_' + s][0]))
     return float(sum(parts.values())), parts
 
 
-if __name__ == '__main__':
-    np.seterr(over='raise', invalid='raise')
-    root, low, out = sys.argv[1], sys.argv[2], sys.argv[3]
-    evals = int(sys.argv[4]) if len(sys.argv) > 4 else 150
-    base, _ = render_kick.params([low])
-    base['loss_hz'], base['loss_sigma'], base['loss_r'] = LOSS_HZ, LOSS_SIGMA, 2.0
+def reference(root):
     ref = {}
     for name, take in TAKES:
-        x, sr = sf.read(os.path.join(root, 'Kdrum_back', 'Kdrum_without_contact', take + '.wav'), always_2d=True)
-        ref[name] = measure(x.mean(axis=1), sr)
-        print(name, 'rec: peak ms', np.round(ref[name]['peak'], 1), 'f0', np.round(ref[name]['f0'], 1),
-              'tilt', np.round(ref[name]['lvl'][1:] - ref[name]['lvl'][0], 1), flush=True)
+        xs = {}
+        for side, mic in head.REC.items():
+            x, sr = sf.read(os.path.join(root, mic, 'Kdrum_without_contact', take + '.wav'), always_2d=True)
+            xs[side] = x.mean(axis=1)
+        o = min(track.onset(x) for x in xs.values())
+        ref[name] = measure(xs['batter'][o:], xs['resonant'][o:], sr)
+    return ref
+
+
+if __name__ == '__main__':
+    root, low, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    evals = int(sys.argv[4]) if len(sys.argv) > 4 else 600
+    base, _ = render_kick.params([low])
+    ref = reference(root)
+    for name, _ in TAKES:
+        r = ref[name]
+        print(name, 'rec: peak ms', np.round(r['peak'], 1), 'f1', np.round(r['f1'], 1), 'd1', np.round(r['d1'], 1),
+              'f2', np.round(r['f2'], 1), flush=True)
     best = [1e9]; count = [0]
 
     def f(x):
@@ -112,28 +143,22 @@ if __name__ == '__main__':
         count[0] += 1
         if c < best[0]:
             best[0] = c
-            full = dict(base); full.update({k: v[k] for k in PHYS})
-            full['eh_b'] = head.KICK['eh_b'] * v['eh']; full['eh_r'] = head.KICK['eh_r'] * v['eh']
-            full['loss_sigma'] = mid_loss(base, v['loss_mid'])
-            full['fit'] = v
-            full.update({k: v[k] for k in ('v_pp', 'v_mf', 'v_ff')})
-            json.dump(dict(cost=c, parts=parts, params=full, evals=count[0]), open(out, 'w'), indent=1)
+            p = full(v, base)
+            p.update({k: v[k] for k in ('v_pp', 'v_mf', 'v_ff')})
+            p['fit'] = v
+            json.dump(dict(cost=c, parts=parts, params=p, evals=count[0]), open(out, 'w'), indent=1)
             print(f'{count[0]:4d} {c:7.2f}  ' + ' '.join(f'{k}={x:.1f}' for k, x in parts.items())
                   + ' | ' + ' '.join(f'{k}={x:.3g}' for k, x in v.items()), flush=True)
         return c
 
     start = {n: s for n, s, *_ in PARAMS}
     if len(sys.argv) > 5:
-        start.update(json.load(open(sys.argv[5]))['params'].get('fit', {}))
-        prev = json.load(open(sys.argv[5]))['params']
-        for k in start:
-            if k in prev and k not in ('loss_mid',):
-                start[k] = prev[k]
-        if 'eh_b' in prev:
-            start['eh'] = prev['eh_b'] / head.KICK['eh_b']
+        start.update({k: v for k, v in json.load(open(sys.argv[5]))['params'].get('fit', {}).items() if k in start})
     x0 = np.array([start[n] if n in LIN else np.log(start[n]) for n, *_ in PARAMS])
-    step = np.array([0.3 if n in LIN else 0.3 for n, *_ in PARAMS])
+    step = np.array([0.3] * len(PARAMS))
     step[1] = 1.5  # K spans decades
-    sim = np.vstack([x0] + [x0 + step * np.eye(len(x0))[i] for i in range(len(x0))])
-    optimize.minimize(f, x0, method='Nelder-Mead', options=dict(maxfev=evals, initial_simplex=sim, xatol=1e-3, fatol=1e-2))
+    for round_ in range(3):
+        sim = np.vstack([x0] + [x0 + step * np.eye(len(x0))[i] for i in range(len(x0))])
+        r = optimize.minimize(f, x0, method='Nelder-Mead', options=dict(maxfev=evals // 3, initial_simplex=sim, xatol=1e-3, fatol=1e-2))
+        x0 = r.x; step = step * 0.5
     print('done', best[0])

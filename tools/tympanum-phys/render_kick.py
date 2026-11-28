@@ -52,7 +52,7 @@ if __name__ == '__main__':
         on = np.nonzero(f > 0)[0]
         print(f'{name}: v0 {speeds[name]:.2f} m/s, contact {(on[-1] - on[0]) / 48.0:.1f} ms, peak F {f.max():.0f} N, '
               f'f01 max {o["f01"].max():.1f} Hz')
-        for mic in ('back', 'front'):
+        for mic in ('batter', 'resonant'):
             x = o[mic]
             np.save(f'{out}/kick-{tag}-{name}-{mic}.npy', x)
             sf.write(f'{out}/kick-{tag}-{name}-{mic}.wav', 0.5 * x / (np.abs(x).max() + 1e-12), 48000, 'PCM_24')
