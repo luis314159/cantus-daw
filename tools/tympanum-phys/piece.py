@@ -30,7 +30,7 @@ TOM_SPACE = dict(T_b=(300, 5000, 0), T_r=(300, 5000, 0), sigma_b=(0.2, 0.8, 0), 
 def tom_start(a, f01, depth):
     """Both heads tuned alike for a fundamental near `f01`."""
     sig = 0.35
-    t = (f01 * 0.92 * 6.2832 * a / 2.4048) ** 2 * (sig + 2 * 1.2 * a / 2.4048)
+    t = (f01 * 1.06 * 6.2832 * a / 2.4048) ** 2 * (sig + 2 * 1.2 * a / 2.4048)
     return dict(a=a, depth=depth, T_b=t, T_r=t, sigma_b=sig, sigma_r=0.3, eh_b=1.2e6, eh_r=1.2e6, port_r=0.003,
                 m_beater=0.015, K=3e8, alpha=1.5, mu=0.3, beater_R=0.006, r_c0=0.003, r_cmax=0.008, r_s=0.03,
                 d_mic_b=0.04, mic_near_b=0.7, r_mic_b=0.6 * a, d_mic_r=0.1, mic_near_r=0.5, r_mic_r=0.3 * a,

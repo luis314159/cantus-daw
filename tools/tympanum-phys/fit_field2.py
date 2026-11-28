@@ -18,7 +18,8 @@ import render_kick, rust, track, cells, piece
 
 SR = 48000
 Q = 2.201
-CS = [float(c) for c in 1000 * 2.0 ** (np.arange(-1, 12) / 3)]
+# the field begins where the modal drum ends: about 800 Hz on a kick, 2.5 kHz on a tom
+CS = [float(c) for c in 1000 * 2.0 ** (np.arange(-1 if piece.CUR.name == 'kick' else 4, 12) / 3)]
 WINS = [(0, 6), (6, 20), (20, 60), (60, 200), (200, 500)]
 NAMES = ('pp', 'mf', 'ff')
 
