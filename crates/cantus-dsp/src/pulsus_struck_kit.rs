@@ -19,10 +19,10 @@
 //! is never struck is not assumed to be there).
 //!
 //! How much each piece hears is held to the recorded kit's microphones during its kick
-//! (`tools/tympanum-phys/sympathy.py`): the snare hears 0.18 of the pressure this simple
-//! source gives — then its wires' buzz under a hard kick stands 57 dB under the kick, as
-//! recorded (at the whole of it, 34 dB too loud: the kick's click reaches the snare
-//! weaker than a bare monopole's). The toms' answers are **not on yet**: with the same
+//! (`tools/tympanum-phys/sympathy.py`): the snare hears 0.04 of the pressure this simple
+//! source gives — then its wires' buzz under a hard kick stands about 57 dB under the kick,
+//! as recorded (at the whole of it, tens of decibels too loud: the kick's click reaches the
+//! snare far weaker than a bare monopole's, and the wires answer at a threshold). The toms' answers are **not on yet**: with the same
 //! pressure on both heads the model's toms 2 and 3 ring at their notes within 3 dB of the
 //! recorded ones, but their other partials answer wrongly (tom 2's 154 Hz 35 dB too loud,
 //! its 124 Hz 25 dB too soft) and tom 1, which hardly answers in the recording, rings
@@ -84,7 +84,7 @@ const APART: [[f32; 5]; 5] = [
 const FAR: f32 = 0.6;
 /// How much of the others' sound each piece hears (kick, snare, tom 1, tom 2, tom 3): see
 /// the module's note.
-const HEARS: [f32; 5] = [0.0, 0.18, 0.0, 0.0, 0.0];
+const HEARS: [f32; 5] = [0.0, 0.04, 0.0, 0.0, 0.0];
 
 struct Piece {
     table: u8,
@@ -100,6 +100,8 @@ struct Piece {
     was: [f32; AIR],
     now: [f32; AIR],
     sounded: bool,
+    /// It is to answer through the present stretch.
+    due: bool,
     /// Its two microphones' gains into the piece's one signal, and its stroke's speed at the
     /// law's velocities.
     mics: [f32; 2],
@@ -162,6 +164,7 @@ impl Bank {
             was: [0.0; AIR],
             now: [0.0; AIR],
             sounded: false,
+            due: false,
             mics,
             speeds,
             drum: Drum::new(spec, sr),
@@ -257,7 +260,7 @@ impl Bank {
     pub(crate) fn silence(&mut self) {
         for p in &mut self.pieces {
             p.drum.reset();
-            (p.was, p.now) = ([0.0; AIR], [0.0; AIR]);
+            (p.was, p.now, p.due) = ([0.0; AIR], [0.0; AIR], false);
             p.strokes = 0;
         }
     }
@@ -290,6 +293,12 @@ impl Bank {
             return any;
         }
         if !self.pieces.iter().any(|p| p.drum.active()) {
+            // nothing sounds: the clock still runs (it counts the samples, however they are
+            // cut into calls) and the air between the pieces is still
+            self.clock += n as u64;
+            for p in &mut self.pieces {
+                (p.was, p.now, p.due) = ([0.0; AIR], [0.0; AIR], false);
+            }
             return false;
         }
         for p in &mut self.pieces {
@@ -303,9 +312,28 @@ impl Bank {
         while at < n {
             let phase = (self.clock % AIR as u64) as usize;
             let seg = (n - at).min(AIR - phase);
+            if phase == 0 {
+                // A new stretch: who is to answer through it is settled here, from the whole of
+                // what the others pushed out through the last one (never from where a call
+                // happens to end).
+                for a in 0..self.pieces.len() {
+                    let mut loud = 0.0f32;
+                    for k in 0..AIR {
+                        let mut p = 0.0;
+                        for (b, other) in self.pieces.iter().enumerate() {
+                            if b != a {
+                                p += other.was[k] / APART[a.min(4)][b.min(4)].max(0.1);
+                            }
+                        }
+                        loud = loud.max((carry * self.hears[a.min(4)] * p).abs());
+                    }
+                    // (a thousandth of a pascal: 34 dB SPL, far under any answer worth making)
+                    let p = &mut self.pieces[a];
+                    p.due = p.there && loud > 1.0e-3;
+                }
+            }
             for a in 0..self.pieces.len() {
                 // what the others pushed out one stretch ago, at this piece's place
-                let mut loud = 0.0f32;
                 for k in 0..seg {
                     let mut p = 0.0;
                     for (b, other) in self.pieces.iter().enumerate() {
@@ -314,11 +342,9 @@ impl Bank {
                         }
                     }
                     press[k] = carry * self.hears[a.min(4)] * p;
-                    loud = loud.max(press[k].abs());
                 }
                 let p = &mut self.pieces[a];
-                // (a thousandth of a pascal: 34 dB SPL, far under any drum's answer worth making)
-                if p.there && loud > 1.0e-3 {
+                if p.due {
                     p.drum.wake();
                 }
                 let g = p.gain * gain;
@@ -376,6 +402,7 @@ impl Clone for Bank {
                     was: p.was,
                     now: p.now,
                     sounded: p.sounded,
+                    due: p.due,
                     mics: p.mics,
                     speeds: p.speeds,
                     drum: p.drum.clone(),
