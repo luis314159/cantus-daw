@@ -731,10 +731,18 @@ fn model_3_plays_the_struck_kick_and_only_the_kick() {
     );
     assert!(peak(&seven) > 1e-3, "the struck kick sounds");
     assert!(seven != six && seven != five, "model 3's kick is its own");
+    // E4: the snare is a struck drum too (its wires are collisions) ...
+    let snare = render_with(3.0, 38, 110);
+    assert!(peak(&snare) > 1e-3, "the struck snare sounds");
+    assert!(
+        snare != render_with(2.0, 38, 110),
+        "model 3's snare is its own"
+    );
+    // ... and a piece with no struck drum yet (the closed hat) plays what it played
     same(
-        &render_with(3.0, 38, 110),
-        &render_with(2.0, 38, 110),
-        "the snare under model 3 plays model 6",
+        &render_with(3.0, 42, 110),
+        &render_with(2.0, 42, 110),
+        "the closed hat under model 3 plays model 2's",
     );
     same(
         &render_with(3.0, 49, 110),
