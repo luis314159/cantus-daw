@@ -3,7 +3,7 @@ plays, strokes falling on heads that still ring, the pieces hearing each other),
 model 7 and under model 6, beside the same groove put together from DRSKit's recorded
 strokes (each piece's close microphones summed, the take nearest each velocity).
 
-    python -I groove.py <mics dir> <out dir> [name]
+    python -I groove.py <mics dir> <out dir> [ritmo|redoble]
 
 Writes <name>-figura-{grabado,modelo7,modelo6}.wav, each at the recorded one's RMS.
 """
@@ -24,6 +24,12 @@ PATTERN = [(0, 36, 118), (4, 38, 112), (6, 36, 70), (7, 38, 30), (8, 36, 115), (
            (16, 36, 118), (19, 36, 88), (20, 38, 112), (22, 38, 28), (23, 38, 40), (24, 36, 115), (26, 38, 96),
            (28, 48, 108), (29, 48, 96), (30, 45, 112), (31, 41, 116), (32, 36, 124), (32, 38, 120),
            (36, 38, 60), (38, 38, 80), (40, 36, 110), (40, 48, 100), (42, 45, 104), (44, 41, 110), (46, 41, 118), (48, 36, 126)]
+
+# a roll: thirty-second notes on the snare swelling over a bar, then down the toms, and a kick
+ROLL = ([(i * 0.5, 38, int(30 + 80 * i / 31)) for i in range(32)]
+        + [(16 + i * 0.5, 48, 96 + 2 * i) for i in range(6)] + [(19 + i * 0.5, 45, 100 + 2 * i) for i in range(6)]
+        + [(22 + i * 0.5, 41, 104 + 2 * i) for i in range(4)] + [(24, 36, 124), (24, 38, 118)])
+PATTERNS = dict(ritmo=PATTERN, redoble=ROLL)
 
 
 def onset(x):
@@ -64,7 +70,7 @@ if __name__ == '__main__':
     root, out = sys.argv[1], sys.argv[2]
     name = sys.argv[3] if len(sys.argv) > 3 else 'ritmo'
     s16 = 60.0 / BPM / 4
-    pattern = [(i * s16, k, v) for i, k, v in PATTERN]
+    pattern = [(i * s16, k, v) for i, k, v in PATTERNS.get(name, PATTERN)]
     seven, six = model(7, pattern), model(6, pattern)
     rec = recorded(root, pattern, len(seven))
     rms = lambda x: np.sqrt(np.mean(x ** 2))
