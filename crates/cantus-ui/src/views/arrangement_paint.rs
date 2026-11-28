@@ -32,6 +32,10 @@ pub(super) fn is_selected(app: &CantusApp, r: (TrackId, ClipId)) -> bool {
 const DIM: f32 = 0.62;
 const DIM_NOTES: f32 = 0.32;
 
+/// The HSL lightness of a note where the clips are in colour (round 43): a pastel that
+/// still says which track it is.
+const NOTE_LIGHT: f32 = 0.80;
+
 /// How a clip looks this frame.
 #[derive(Copy, Clone, Debug)]
 pub(super) struct ClipLook {
@@ -92,11 +96,7 @@ pub(super) fn clip_chrome(
             look.tint.large,
             // r37:finish — a light theme's body nearer its colour (the judge, Paper: a
             // saturated header beside a pale body read as two themes).
-            mix(
-                look.tint.large,
-                ground,
-                crate::views::clips_chrome::lane_share(t),
-            ),
+            crate::views::clips_chrome::body(look.tint.large, ground, t),
         )
     };
     let bar_c = if look.selected || look.lit {
@@ -327,11 +327,7 @@ pub(super) fn body_ground(look: &ClipLook, s: &Style) -> egui::Color32 {
     if look.muted {
         return mix(mix(look.tint.large, ground, 0.65), ground, 0.5);
     }
-    let c = mix(
-        look.tint.large,
-        ground,
-        crate::views::clips_chrome::lane_share(t),
-    );
+    let c = crate::views::clips_chrome::body(look.tint.large, ground, t);
     let c = if look.selected || look.lit {
         mix(c, look.tint.large, 0.10)
     } else {
@@ -359,6 +355,15 @@ fn note_ink_full(look: &ClipLook, s: &Style) -> egui::Color32 {
     let t = &s.t;
     if look.muted {
         t.text_dim
+    } else if crate::views::clips_chrome::in_colour(t) {
+        // Round 43, `polish`: where the clips are in colour, the notes are a pastel of
+        // their track's hue — its lightness set at [`NOTE_LIGHT`], half as much colour again
+        // as the body's — held at 3.2:1 on the body they are drawn on. (Lightened by a
+        // step, as the veiled notes are, the hue washed out to near-white.)
+        let mut tone = crate::kit::color::Hsl::of(crate::kit::color::opaque(look.tint.large));
+        tone.l = NOTE_LIGHT;
+        tone.s = (tone.s * 1.5).min(0.80);
+        crate::kit::color::ensure_contrast(tone.rgb(), body_ground(look, s), 3.2)
     } else if t.dark {
         // r37:finish — a lighter shade of the clip's own hue, read from across the room.
         // r37:finish — judge 8: notes at full saturation read as dash patterns; the

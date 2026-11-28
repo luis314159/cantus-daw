@@ -81,8 +81,8 @@ pub enum Clips {
     #[default]
     Veiled,
     /// The body wears its track's colour: less lane in it as the theme's veil lifts, a
-    /// selected clip keeping its hue under a lighter tint and outlined in the accent's
-    /// bright tone (`views::clips_chrome`).
+    /// selected clip keeping its hue under a lighter tint and outlined in the text's
+    /// colour (`views::clips_chrome`).
     Coloured,
 }
 

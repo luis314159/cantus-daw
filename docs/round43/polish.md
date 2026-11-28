@@ -128,3 +128,27 @@ configurable para el user? así él puede escoger pero la tercera por default"*)
 in a light tone of their track's hue, and the strength as the user's choice in Settings ▸
 Appearance, the third by default.
 
+## Delivery B.3 — the notes in their track's hue, and the strength as the user's choice
+
+- **Notes** (`views/arrangement_paint.rs::note_ink_full`): where clips are in colour, a
+  pastel of the track's hue (HSL lightness 0.80, half as much colour again as the body's),
+  held at 3.2:1 on the body under them. The first cut lightened the body's colour by a
+  step, as the veiled notes are made, and the picture showed them as white as before: the
+  hue had washed out.
+- **Settings ▸ Appearance ▸ Layout and controls, *Clip colour (dark themes)***
+  (`views/owner_look.rs`, `look.clips` in `settings.json`): *The theme's own* (default),
+  *Soft*, *Medium*, *Vivid*. A chosen strength puts every dark theme's clips in colour;
+  light themes do not change. Strings in both locales (`owner_look.clips*`).
+- **A selected clip's outline** where clips are in colour is the text's colour. The
+  accent's bright tone held 3:1 at Medium; the new test over every dark theme × every
+  strength put it at 2.58–2.82:1 on four themes' bodies at Vivid.
+- `shoot_polish --clips=soft|medium|vivid` shoots a strength.
+
+**Tests added**: in `views::arrangement::legibility`,
+`every_dark_theme_stays_legible_at_every_clip_colour_the_user_may_choose`; in
+`views::clips_chrome::colour_tests`,
+`the_user_s_clip_colour_reaches_every_dark_theme_and_no_light_one`; `owner_look`'s defaults
+and round trip; in `tests/owner_look_e2e.rs`,
+`clips_wear_their_tracks_colour_as_strongly_as_the_setting_says`
+(through `assemble`: the word clicked on Settings ▸ Appearance, the body painted at the
+theme's own, Vivid and Soft, kept across a restart).

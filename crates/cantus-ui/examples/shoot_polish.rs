@@ -17,7 +17,8 @@
 //! `--tok=field=rrggbb[aa],…` shoots the default theme with some of its tokens changed (a
 //! theme of its own, `--tag=<word>` in the file's name): a ladder or an ink tried in
 //! pictures before it is written into a theme file. `--theme=<preset id>` shoots another
-//! shipped theme.
+//! shipped theme. `--clips=soft|medium|vivid` shoots with the user's clip colour (Settings ▸
+//! Appearance), its word in the file's name.
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -80,6 +81,7 @@ fn main() {
         toks: value("--tok=").unwrap_or_default(),
         tag: value("--tag=").unwrap_or_default(),
         theme: value("--theme=").unwrap_or_default(),
+        clips: value("--clips=").unwrap_or_default(),
     };
     let named: Vec<&str> = rest
         .iter()
@@ -106,6 +108,7 @@ struct Look {
     toks: String,
     tag: String,
     theme: String,
+    clips: String,
 }
 
 /// `rrggbb` or `rrggbbaa` as a colour.
@@ -226,6 +229,17 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
     }
     app.attach(&ctx);
     studio::studio(&mut app, 256);
+    if !look.clips.is_empty() {
+        use cantus_ui::views::owner_look::ClipColour;
+        let mut next = app.settings.look.clone();
+        next.clips = match look.clips.as_str() {
+            "soft" => ClipColour::Soft,
+            "medium" => ClipColour::Medium,
+            "vivid" => ClipColour::Vivid,
+            _ => ClipColour::Theme,
+        };
+        cantus_ui::views::owner_look::set(&mut app, next);
+    }
     let picked = chords(&app);
     if let Some((t, c)) = picked {
         app.select_clip(t, c);
@@ -311,10 +325,10 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         } else {
             format!("-{}", look.theme)
         },
-        if look.tag.is_empty() {
+        if look.tag.is_empty() && look.clips.is_empty() {
             String::new()
         } else {
-            format!("-{}", look.tag)
+            format!("-{}{}", look.tag, look.clips)
         },
         if es { "es" } else { "en" },
         (zoom * 100.0).round() as u32

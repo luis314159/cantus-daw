@@ -155,6 +155,7 @@ fn look_of(s: &Shot<'_>) -> LookSettings {
             mixer_dock: DockPlace::AfterStrips,
             inspector_values: ValueStyle::Slim,
             mute_on: MuteOn::Grey,
+            ..LookSettings::default()
         };
     }
     LookSettings {

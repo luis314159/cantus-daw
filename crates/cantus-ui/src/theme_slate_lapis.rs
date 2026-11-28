@@ -87,8 +87,8 @@ pub const NIGHT_PLANE_STEP: f32 = 1.2;
 /// How much of the lane's veil night lays over a track's large fills (its alpha): round 39
 /// laid 150, and every clip was the same grey-navy. The theme asks for its clips
 /// in colour (`System::SLATE_COLOURED`, `views::clips_chrome`): the less veil, the less lane the painter
-/// mixes into a body — 17.5 % at 32 — and a selected clip's outline is the accent's bright
-/// tone, which reads on a body that kept its hue (round 43, `polish`, the audit's finding 2).
+/// mixes into a body — 17.5 % at 32 — and a selected clip's outline is the text's colour,
+/// which reads on a body that kept its hue (round 43, `polish`, the audit's finding 2).
 pub const NIGHT_VEIL: u8 = 32;
 
 /// The selection tint's strength on a large fill (its alpha), by light.

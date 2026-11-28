@@ -686,13 +686,25 @@ dirección"*); this is the first.
     mixes less lane into a body as the veil lifts (`views::clips_chrome::lane_share`:
     17.5 % at 32, where a veiled dark theme's body is 55 % lane);
   - a selected clip keeps its hue: the selection's tint is laid at 0.6 instead of 1.5
-    (`selected_tint`) and its outline is the accent's bright tone `#a5bef9` instead of the
-    lapis that tints it (`selected_edge`), 3:1 and more on the lightest body.
+    (`selected_tint`) and its outline is the text's colour instead of the lapis that tints
+    it (`selected_edge`), 3:1 and more on a body of any hue at any strength;
+  - the notes are a pastel of their track's hue (HSL lightness 0.80, half as much colour
+    again as the body's), held at 3.2:1 on the body under them — a veiled theme's are a
+    near-white with a third of the text's colour.
 
   Measured by `views::arrangement::legibility`: two tracks' bodies at rest 1.9 → 7.8 apart
   (CIELAB ΔE), the notes 4.3:1 on their body. The flag is explicit rather than read off the
   veil's strength: the classic Cantus Night lays a veil of 50, and a user may set any. The
-  owner was shown four strengths and this one recommended (`docs/round43/polish/`).
+  owner was shown four strengths and chose the third (*"me gusta la tercera"*).
+- **The strength is the user's to choose** (the owner: *"hacerlo configurable para el
+  user ... la tercera por default"*): Settings ▸ Appearance ▸ *Layout and controls*, **Clip
+  colour (dark themes)** — *The theme's own* (the default: Slate Lapis Night in colour at
+  Medium, every other theme as it draws its clips), *Soft* (30 % lane), *Medium* (17.5 %),
+  *Vivid* (5 %). A chosen strength puts **every dark theme's** clips in colour: the theme's
+  veil at the alpha the strength means (64, 32, none; the lane's colour where a theme has
+  no veil), the painter's rules above. A light theme's clips, already in their colours, do
+  not change. It is a choice of the machine (`settings.json`, `look.clips`), not of the
+  song or the theme; a settings file without it reads as the theme's own.
 - **A track's stripe on a dark header** (`views::arrangement::slate::Ink::stripe`) is held at
   1.9:1 on the header and the lanes: every shipped dark theme's own stripes already stood
   over it (the lowest, Pewter's violet, 1.93:1), so none of them moves; on Slate Lapis
@@ -710,7 +722,11 @@ the lapis's hue throughout, text ≥ 7:1 on every plane, secondary text and the 
 `lapis_is_slate_but_for_its_room_its_selection_and_its_metal` (what Night alone moves is
 named), by `views::clips_chrome::colour_tests` (only Slate Lapis Night asks for its clips
 in colour; every other preset and every classic theme keeps its lane share, its tint and
-its outline), by the kit's promises and `views::arrangement::legibility` across every theme as
+its outline; the user's strength reaches every dark theme and no light one), by
+`views::arrangement::legibility` (every dark theme at every strength: notes and the
+selected outline at 3:1), by `tests/owner_look_e2e.rs` through `assemble` (the choice
+clicked on its word, the body painted at each strength, kept across a restart), by the
+kit's promises and `views::arrangement::legibility` across every theme as
 before. Pictures: `docs/round43/polish/a1-*.png` (before and after from
 `examples/shoot_polish`).
 
