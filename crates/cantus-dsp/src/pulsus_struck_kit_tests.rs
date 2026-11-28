@@ -394,3 +394,74 @@ fn sympathy_render() {
     }
     std::fs::write(&out, bytes).expect("the output file");
 }
+
+/// For `tools/tympanum-phys/groove.py`: a pattern played through the kit under model
+/// `CANTUS_GROOVE_MODEL` (7 by default) — the studio kit's kick (key 36), snare (38) and toms
+/// (48, 45, 41) — written to `CANTUS_STRUCK_OUT` as little-endian `f32` (all buses summed).
+/// The pattern is `CANTUS_GROOVE` : lines of `seconds key velocity`, in order. Not a test.
+#[test]
+#[ignore = "a renderer for tools/tympanum-phys/groove.py"]
+fn groove_render() {
+    let (Ok(out), Ok(path)) = (
+        std::env::var("CANTUS_STRUCK_OUT"),
+        std::env::var("CANTUS_GROOVE"),
+    ) else {
+        return;
+    };
+    let gen: u8 = std::env::var("CANTUS_GROOVE_MODEL")
+        .ok()
+        .and_then(|x| x.parse().ok())
+        .unwrap_or(7);
+    let mut p = Pulsus::new(SR);
+    p.enable_measured();
+    p.measured_gen = gen;
+    p.set_kit(3, 9, 4, false);
+    let pads = [(36u8, 4u8), (38, 5), (48, 6), (45, 7), (41, 8)];
+    p.set_pad_count(pads.len());
+    for (i, (key, table)) in pads.iter().enumerate() {
+        let mut s = pad(*table);
+        s.id = i as u16 + 1;
+        p.set_pad(i, *key, &s);
+    }
+    if let Ok(x) = std::env::var("CANTUS_SYMPATHY") {
+        if let Some(b) = p.struck.as_deref_mut() {
+            b.sympathy = x.parse().expect("a number");
+        }
+    }
+    let text = std::fs::read_to_string(&path).expect("the pattern");
+    let mut hits: Vec<(usize, u8, u8)> = text
+        .lines()
+        .filter_map(|l| {
+            let mut w = l.split_whitespace();
+            Some((
+                (w.next()?.parse::<f64>().ok()? * SR as f64) as usize,
+                w.next()?.parse().ok()?,
+                w.next()?.parse().ok()?,
+            ))
+        })
+        .collect();
+    hits.sort();
+    let n = hits.last().map_or(0, |h| h.0) + 3 * SR as usize;
+    let mut all = vec![0.0f32; n];
+    let (mut at, mut next, mut id) = (0usize, 0usize, 1u64);
+    while at < n {
+        while next < hits.len() && hits[next].0 <= at {
+            p.note_on(hits[next].1, hits[next].2, id);
+            id += 1;
+            next += 1;
+        }
+        let until = hits.get(next).map_or(n, |h| h.0.min(n));
+        let c = (until - at).clamp(1, 256);
+        p.process_buses(c, &mut |_, off, l, r| {
+            for (i, (a, b)) in l.iter().zip(r).enumerate() {
+                all[at + off + i] += 0.5 * (a + b);
+            }
+        });
+        at += c;
+    }
+    let mut bytes = Vec::with_capacity(n * 4);
+    for x in &all {
+        bytes.extend_from_slice(&x.to_le_bytes());
+    }
+    std::fs::write(&out, bytes).expect("the output file");
+}
