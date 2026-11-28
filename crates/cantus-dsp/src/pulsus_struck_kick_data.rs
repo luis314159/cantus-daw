@@ -6,7 +6,7 @@ use super::super::field::FieldSpec;
 use super::super::{BeaterSpec, DrumSpec, HeadSpec};
 
 /// The two microphones' gains (batter side, resonant side) into the piece's one signal.
-pub(crate) const GAIN: [f32; 2] = [0.0001428246928122593, 0.00021316959899412617];
+pub(crate) const GAIN: [f32; 2] = [0.0001428247, 0.0002131696];
 
 /// The beater's speed, m/s, at each of `LAW_VELS`.
 pub(crate) const SPEED: [f64; 17] = [

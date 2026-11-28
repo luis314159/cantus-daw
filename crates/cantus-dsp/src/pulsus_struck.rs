@@ -407,6 +407,7 @@ impl Drum {
     }
 
     /// The beater is on its way or on the head.
+    #[cfg(test)]
     pub(crate) fn in_contact(&self) -> bool {
         self.on
     }
@@ -442,6 +443,7 @@ impl Drum {
     /// One integration step; returns the two microphones' samples (batter side, resonant
     /// side) at its end.
     #[inline]
+    #[allow(clippy::needless_range_loop)] // one index over several of the head's rows
     fn advance(&mut self, dt: f64) -> (f64, f64) {
         let n = self.b.j.len();
         let h = 0.5 * dt;
@@ -548,6 +550,7 @@ impl Drum {
 
     /// Render `back.len()` samples, **adding** the batter-side microphone to `back` and the
     /// resonant-side one to `front`. Returns whether the drum still sounds.
+    #[cfg(test)]
     pub(crate) fn render(&mut self, back: &mut [f32], front: &mut [f32], gain: f32) -> bool {
         let n = back.len().min(front.len());
         self.render_with(n, |i, b, f| {

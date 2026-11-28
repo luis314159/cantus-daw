@@ -21,6 +21,9 @@ pub(crate) mod kick_data;
 /// The measured table whose place the struck kick takes.
 pub(crate) const KICK_TABLE: u8 = 4;
 
+/// Where a piece's lane goes: `(bus, left, right)`.
+pub(crate) type LaneOut<'a> = dyn FnMut(u8, &[f32], &[f32]) + 'a;
+
 /// A hit on a struck piece.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Strike {
@@ -103,7 +106,7 @@ impl Bank {
         &mut self,
         left: &mut [f32],
         right: &mut [f32],
-        out: &mut dyn FnMut(u8, &[f32], &[f32]),
+        out: &mut LaneOut<'_>,
         gain: f32,
     ) -> bool {
         let mut any = false;
