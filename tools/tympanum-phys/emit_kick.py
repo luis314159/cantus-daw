@@ -22,6 +22,12 @@ def fl(x):
     return s if ('.' in s or 'e' in s or 'inf' in s) else s + '.0'
 
 
+def pairs(v):
+    if not len(v):
+        return 'Vec::new()'
+    return 'vec![' + ', '.join(f'({fl(a)}, {fl(b)})' for a, b in zip(v[0::2], v[1::2])) + ']'
+
+
 def vec(v):
     return 'vec![' + ', '.join(fl(x) for x in v) + ']'
 
@@ -82,17 +88,23 @@ pub(crate) fn spec() -> DrumSpec {{
             d_mic: {fl(P.get('d_mic_b', P['d_mic']))},
             mic_near: {fl(P.get('mic_near_b', P['mic_near']))},
             loss: 1.0,
+            th_mic: {f('th_mic_b')},
+            uneven: {pairs(P.get('uneven_b', []))},
+            jmix: {f('jmix_b')},
         }},
         resonant: HeadSpec {{
             sigma: {f('sigma_r')},
             tension: {f('T_r')},
             eh: {f('eh_r')},
             jmax: {f('jmax_r')},
-            mmax: 0,
+            mmax: {int(P.get('mmax_r', 0))},
             r_mic: {f('r_mic_r')},
             d_mic: {fl(P.get('d_mic_r', P['d_mic']))},
             mic_near: {fl(P.get('mic_near_r', P['mic_near']))},
             loss: {f('loss_r', 1.0)},
+            th_mic: {f('th_mic_r')},
+            uneven: {pairs(P.get('uneven_r', []))},
+            jmix: {f('jmix_r')},
         }},
         port_r: {f('port_r')},
         port_len: {f('port_len')},
@@ -100,6 +112,9 @@ pub(crate) fn spec() -> DrumSpec {{
         port_mix: {f('port_mix')},
         axial: {int(P['axial'])},
         axial_loss: {f('axial_loss')},
+        cross: {int(P.get('cross', 0))},
+        cross_axial: {int(P.get('cross_axial', 0))},
+        cross_j: {f('cross_j')},
         loss_hz: {vec(P['loss_hz'])},
         loss_sigma: {vec(P['loss_sigma'])},
         loss_nl: {f('loss_nl')},

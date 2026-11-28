@@ -17,6 +17,9 @@ fn kick() -> DrumSpec {
             d_mic: 0.08,
             mic_near: 0.5,
             loss: 1.0,
+            th_mic: 0.0,
+            uneven: Vec::new(),
+            jmix: 0.0,
         },
         resonant: HeadSpec {
             sigma: 0.801,
@@ -28,6 +31,9 @@ fn kick() -> DrumSpec {
             d_mic: 0.08,
             mic_near: 0.5,
             loss: 2.0,
+            th_mic: 0.0,
+            uneven: Vec::new(),
+            jmix: 0.0,
         },
         port_r: 0.01,
         port_len: 0.001,
@@ -35,6 +41,9 @@ fn kick() -> DrumSpec {
         port_mix: 7.0,
         axial: 4,
         axial_loss: 0.05,
+        cross: 0,
+        cross_axial: 0,
+        cross_j: 0.0,
         loss_hz: vec![30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0],
         loss_sigma: vec![2.8, 2.8, 4.0, 7.0, 10.0, 13.0, 17.0, 28.0, 45.0],
         loss_nl: 0.0,
@@ -306,6 +315,12 @@ fn render_from_a_parameter_file() {
             .map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
             .unwrap_or_default()
     };
+    let pairs = |k: &str| -> Vec<(f64, f64)> {
+        list(k)
+            .chunks(2)
+            .map(|c| (c[0], c.get(1).copied().unwrap_or(0.0)))
+            .collect()
+    };
     let mut spec = kick();
     spec.a = num("a", spec.a);
     spec.depth = num("depth", spec.depth);
@@ -319,6 +334,9 @@ fn render_from_a_parameter_file() {
         d_mic: num("d_mic_b", num("d_mic", 0.08)),
         mic_near: num("mic_near_b", num("mic_near", 0.5)),
         loss: num("loss_b", 1.0),
+        th_mic: num("th_mic_b", 0.0),
+        uneven: pairs("uneven_b"),
+        jmix: num("jmix_b", 0.0),
     };
     spec.resonant = HeadSpec {
         sigma: num("sigma_r", 0.3),
@@ -330,6 +348,9 @@ fn render_from_a_parameter_file() {
         d_mic: num("d_mic_r", num("d_mic", 0.08)),
         mic_near: num("mic_near_r", num("mic_near", 0.5)),
         loss: num("loss_r", 1.0),
+        th_mic: num("th_mic_r", 0.0),
+        uneven: pairs("uneven_r"),
+        jmix: num("jmix_r", 0.0),
     };
     spec.port_r = num("port_r", 0.0);
     spec.port_len = num("port_len", 0.001);
@@ -337,6 +358,9 @@ fn render_from_a_parameter_file() {
     spec.port_mix = num("port_mix", 0.0);
     spec.axial = num("axial", 6.0) as usize;
     spec.axial_loss = num("axial_loss", 0.05);
+    spec.cross = num("cross", 0.0) as usize;
+    spec.cross_axial = num("cross_axial", 0.0) as usize;
+    spec.cross_j = num("cross_j", 0.0);
     spec.loss_hz = list("loss_hz");
     spec.loss_sigma = list("loss_sigma");
     spec.loss_nl = num("loss_nl", 0.0);
@@ -418,4 +442,275 @@ fn the_field_follows_the_force_and_dies_after_it() {
     );
     // any chunking, the same noise
     assert!(tail == added(0.0, 1.0, 7));
+}
+
+/// The pure modes under `jmax`, both twins, and their masses and stiffnesses on a bare
+/// head of unit density.
+fn pure_modes(a: f64, mmax: usize, jmax: f64) -> (Vec<uneven::Pure>, Vec<f64>, Vec<f64>) {
+    let mut modes = Vec::new();
+    for m in 0..=mmax {
+        for z in bessel::zeros(m, jmax) {
+            modes.push((z, m as u8, false));
+            if m > 0 {
+                modes.push((z, m as u8, true));
+            }
+        }
+    }
+    let area = std::f64::consts::PI * a * a;
+    let (mut mass, mut k0) = (Vec::new(), Vec::new());
+    for &(j, m, _) in &modes {
+        let jm1 = bessel::bessel_j(m as usize + 1, j);
+        let norm = if m == 0 { jm1 * jm1 } else { 0.5 * jm1 * jm1 };
+        mass.push(area * norm);
+        k0.push(area * norm * (j / a) * (j / a));
+    }
+    (modes, mass, k0)
+}
+
+/// An outside law: a tension raised by the same share everywhere (the harmonic 0) raises
+/// every mode's stiffness by that share and mixes nothing — `E = ε K₀`, which holds the
+/// gradients, both quadratures and the modes' orthogonality at once.
+#[test]
+fn an_even_rise_of_the_tension_is_the_same_head_tighter() {
+    let a = 0.279;
+    let (modes, _, k0) = pure_modes(a, 5, 16.0);
+    let n = modes.len();
+    let e = uneven::stiffness(a, &modes, &[(0, 0.1, 0.0)]);
+    for c in 0..n {
+        for d in 0..n {
+            let want = if c == d { 0.1 * k0[c] } else { 0.0 };
+            assert!(
+                (e[c * n + d] - want).abs() < 2e-4 * (k0[c] * k0[d]).sqrt(),
+                "{:?} × {:?}: {} against {want}",
+                modes[c],
+                modes[d],
+                e[c * n + d]
+            );
+        }
+    }
+}
+
+/// A symmetric matrix with known axes (a rotation of a diagonal one) comes back: Jacobi.
+#[test]
+fn jacobi_finds_a_known_matrix_s_axes() {
+    let n = 5;
+    let want = [1.0, 2.5, 2.5001, 7.0, 40.0];
+    // an orthogonal matrix from Householder: Q = I − 2 w wᵀ
+    let w = [0.1f64, -0.5, 0.3, 0.7, 0.4];
+    let ww: f64 = w.iter().map(|x| x * x).sum();
+    let q = |i: usize, j: usize| (if i == j { 1.0 } else { 0.0 }) - 2.0 * w[i] * w[j] / ww;
+    let mut a = vec![0.0; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            for k in 0..n {
+                a[i * n + j] += q(i, k) * want[k] * q(j, k);
+            }
+        }
+    }
+    let keep = a.clone();
+    let (lambda, v) = uneven::eigen(&mut a, n);
+    for k in 0..n {
+        assert!((lambda[k] - want[k]).abs() < 1e-12, "{lambda:?}");
+        // A v = λ v
+        for i in 0..n {
+            let av: f64 = (0..n).map(|j| keep[i * n + j] * v[j * n + k]).sum();
+            assert!((av - lambda[k] * v[i * n + k]).abs() < 1e-11);
+        }
+    }
+}
+
+/// A head pulled unevenly: its twins part, and by first-order theory the mean of each pair
+/// stays (the harmonic 2 moves the two (1,1) twins by equal and opposite amounts).
+#[test]
+fn an_uneven_pull_parts_the_twins_about_their_mean() {
+    let a = 0.279;
+    let (modes, mass, k0) = pure_modes(a, 4, 12.0);
+    let mixed = uneven::mix(a, &modes, &mass, &k0, &[(2, 0.04, 0.3)]);
+    // the pure (1,1): λ = (j/a)²
+    let pure = (3.831_705_970_207_512f64 / a).powi(2);
+    let near: Vec<f64> = mixed
+        .lambda
+        .iter()
+        .copied()
+        .filter(|l| (l / pure - 1.0).abs() < 0.05)
+        .collect();
+    assert_eq!(near.len(), 2, "{near:?}");
+    let split = (near[1] - near[0]) / pure;
+    let mean = 0.5 * (near[0] + near[1]) / pure - 1.0;
+    assert!(split > 0.005 && split < 0.08, "the twins part by {split}");
+    assert!(mean.abs() < 0.1 * split, "their mean moved by {mean}");
+}
+
+fn uneven_kick() -> DrumSpec {
+    let mut s = kick();
+    s.resonant.mmax = 4;
+    s.resonant.uneven = vec![(0.10, 0.4), (0.08, 1.1), (0.05, 2.0)];
+    s.resonant.jmix = 14.0;
+    s.resonant.th_mic = 0.7;
+    s.batter.uneven = vec![(0.05, 0.9), (0.04, 0.2)];
+    s.batter.jmix = 12.0;
+    s.batter.th_mic = 2.0;
+    s
+}
+
+/// Uneven heads keep the laws: a lossless drum holds the stroke's energy, any chunking the
+/// same bits.
+#[test]
+fn uneven_heads_keep_the_energy_and_the_bits() {
+    let spec = lossless(uneven_kick());
+    let mut d = Drum::new(&spec, 48_000.0);
+    d.strike(4.0);
+    let e0 = 0.5 * spec.beater.mass * 16.0;
+    let mut left_with = None;
+    let (mut b, mut f) = ([0.0f32; 16], [0.0f32; 16]);
+    for _ in 0..600 {
+        let was_on = d.in_contact();
+        d.render(&mut b, &mut f, 1.0);
+        if was_on && !d.in_contact() {
+            // the beater leaves with part of it
+            left_with = Some(e0 - d.energy());
+        }
+        let total = d.energy() + left_with.unwrap_or(0.0);
+        assert!((total / e0 - 1.0).abs() < 0.01, "{total} J of {e0} J");
+    }
+    assert!(left_with.is_some_and(|e| e > 0.0 && e < e0));
+
+    let spec = uneven_kick();
+    let mut one = Drum::new(&spec, 48_000.0);
+    let mut two = Drum::new(&spec, 48_000.0);
+    one.strike(3.0);
+    two.strike(3.0);
+    let x = run(&mut one, 4096, 4096);
+    let y = run(&mut two, 4096, 37);
+    assert!(x == y, "an uneven drum renders differently in other chunks");
+}
+
+/// What the unevenness is for: the resonant head's modes with nodal diameters, which no
+/// beater touches and a perfect head keeps at rest, move on an uneven one (they have a
+/// volume now, and the shell's air pushes on it).
+#[test]
+fn an_uneven_resonant_head_rings_in_its_other_modes() {
+    // the share of the resonant head's energy in the modes led by a pure m ≥ 1, 0.2 s on
+    let share = |spec: &DrumSpec| -> f64 {
+        let mut d = Drum::new(spec, 48_000.0);
+        d.strike(3.0);
+        let _ = run(&mut d, 9_600, 512);
+        let e =
+            |i: usize| d.r.mass[i] * d.r.v[i] * d.r.v[i] + d.r.t0 * d.r.k0[i] * d.r.q[i] * d.r.q[i];
+        let all: f64 = (0..d.r.q.len()).map(e).sum();
+        let other: f64 = (0..d.r.q.len()).filter(|&i| d.r.m[i] > 0).map(e).sum();
+        other / all
+    };
+    let mut even = kick();
+    even.resonant.mmax = 4;
+    let mut rough = even.clone();
+    rough.resonant.uneven = vec![(0.10, 0.4), (0.08, 1.1), (0.05, 2.0)];
+    rough.resonant.jmix = 14.0;
+    assert_eq!(share(&even), 0.0);
+    let s = share(&rough);
+    assert!(
+        s > 1e-4 && s < 0.5,
+        "the other modes hold {s} of the head's energy"
+    );
+}
+
+/// All of its harmonics at zero is a perfect head, to the bit.
+#[test]
+fn an_unevenness_of_zero_is_the_perfect_head_to_the_bit() {
+    let mut zero = kick();
+    zero.batter.uneven = vec![(0.0, 1.0), (0.0, 0.5)];
+    zero.batter.jmix = 12.0;
+    zero.resonant.uneven = vec![(0.0, 0.0)];
+    zero.resonant.jmix = 12.0;
+    let mut one = Drum::new(&kick(), 48_000.0);
+    let mut two = Drum::new(&zero, 48_000.0);
+    one.strike(3.0);
+    two.strike(3.0);
+    assert!(run(&mut one, 4096, 256) == run(&mut two, 4096, 256));
+}
+
+/// Outside numbers: the first zeros of `J_m′` (Abramowitz & Stegun, table 9.5: 1.84118,
+/// 3.05424, 4.20119, 5.31755) — a rigid tube's first cross modes at `j′ c / 2π a`.
+#[test]
+fn the_shells_cross_modes_are_the_published_zeros() {
+    for (m, want) in [(1, 1.841_18), (2, 3.054_24), (3, 4.201_19), (4, 5.317_55)] {
+        assert!(
+            (bessel::dzero(m) - want).abs() < 1e-5,
+            "j′_{m}1 = {}",
+            bessel::dzero(m)
+        );
+    }
+}
+
+fn cross_kick() -> DrumSpec {
+    let mut s = kick();
+    s.port_r = 0.0;
+    s.resonant.mmax = 4;
+    s.beater.r_s = 0.07;
+    s.cross = 3;
+    s.cross_axial = 6;
+    s.cross_j = 20.0;
+    s
+}
+
+/// The shell's air modes with nodal diameters keep the laws (energy, any chunking), with
+/// perfect heads and with uneven ones.
+#[test]
+fn the_cross_modes_keep_the_energy_and_the_bits() {
+    for rough in [false, true] {
+        let mut spec = lossless(cross_kick());
+        if rough {
+            spec.resonant.uneven = vec![(0.10, 0.4), (0.08, 1.1)];
+            spec.resonant.jmix = 14.0;
+            spec.batter.uneven = vec![(0.05, 0.9)];
+            spec.batter.jmix = 12.0;
+        }
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(4.0);
+        let e0 = 0.5 * spec.beater.mass * 16.0;
+        let mut left_with = None;
+        let (mut b, mut f) = ([0.0f32; 16], [0.0f32; 16]);
+        for _ in 0..600 {
+            let was_on = d.in_contact();
+            d.render(&mut b, &mut f, 1.0);
+            if was_on && !d.in_contact() {
+                left_with = Some(e0 - d.energy());
+            }
+            let total = d.energy() + left_with.unwrap_or(0.0);
+            assert!(
+                (total / e0 - 1.0).abs() < 0.01,
+                "uneven {rough}: {total} J of {e0} J"
+            );
+        }
+        let mut one = Drum::new(&spec, 48_000.0);
+        let mut two = Drum::new(&spec, 48_000.0);
+        one.strike(3.0);
+        two.strike(3.0);
+        assert!(run(&mut one, 2048, 2048) == run(&mut two, 2048, 37));
+    }
+}
+
+/// What they are for: a stroke off the centre sets the batter's (1,1) going, and through
+/// the shell's air the resonant head's modes with one nodal diameter — which nothing else
+/// reaches on perfect heads — move.
+#[test]
+fn the_air_carries_a_nodal_diameter_from_head_to_head() {
+    let moved = |spec: &DrumSpec| -> f64 {
+        let mut d = Drum::new(spec, 48_000.0);
+        d.strike(3.0);
+        let _ = run(&mut d, 9_600, 512);
+        (0..d.r.q.len())
+            .filter(|&i| d.r.m[i] == 1)
+            .map(|i| d.r.mass[i] * d.r.v[i] * d.r.v[i] + d.r.t0 * d.r.k0[i] * d.r.q[i] * d.r.q[i])
+            .sum()
+    };
+    let with = cross_kick();
+    let mut without = cross_kick();
+    without.cross = 0;
+    assert_eq!(moved(&without), 0.0);
+    assert!(moved(&with) > 0.0);
+    // ... and a stroke on the centre leaves them at rest either way
+    let mut centred = cross_kick();
+    centred.beater.r_s = 0.0;
+    assert!(moved(&centred) < 1e-20 * moved(&with).max(1e-300) + 1e-30);
 }

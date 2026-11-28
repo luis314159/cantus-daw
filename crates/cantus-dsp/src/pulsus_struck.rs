@@ -30,6 +30,8 @@ pub(crate) mod bessel;
 pub(crate) mod field;
 #[path = "pulsus_struck_kit.rs"]
 pub(crate) mod kit;
+#[path = "pulsus_struck_uneven.rs"]
+pub(crate) mod uneven;
 
 #[cfg(test)]
 #[path = "pulsus_struck_tests.rs"]
@@ -62,6 +64,13 @@ pub(crate) struct HeadSpec {
     pub mic_near: f64,
     /// Its loss against the drum's curve.
     pub loss: f64,
+    /// Where its microphone stands around the head, radians from the stroke's radius.
+    pub th_mic: f64,
+    /// The pull's unevenness around the hoop: harmonic `p = 1, 2, …` as `(ε_p, φ_p)`, the
+    /// tension `T₀ (1 + Σ ε_p (r/a)^p cos(p θ − φ_p))`; and the modes it mixes (`j < jmix`).
+    /// Empty, all zero or `jmix` 0: a perfect head (`pulsus_struck_uneven.rs`).
+    pub uneven: Vec<(f64, f64)>,
+    pub jmix: f64,
 }
 
 /// What strikes the batter head.
@@ -98,6 +107,11 @@ pub(crate) struct DrumSpec {
     /// The air column's axial modes, and their loss (a share of critical).
     pub axial: usize,
     pub axial_loss: f64,
+    /// The shell's air modes with nodal diameters: `m = 1 ..= cross`, `cross_axial` of each
+    /// along the shell, meeting the heads' modes under `cross_j` (0: none).
+    pub cross: usize,
+    pub cross_axial: usize,
+    pub cross_j: f64,
     /// Loss `σ` (1/s) against frequency (Hz), interpolated on log frequency.
     pub loss_hz: Vec<f64>,
     pub loss_sigma: Vec<f64>,
@@ -131,6 +145,13 @@ pub(crate) struct Head {
     pub t0: f64,
     pub eh: f64,
     pub area: f64,
+    /// The pure modes it was built from, and (an uneven head) which of them were mixed and
+    /// how: `mix_u[c * k + i]`, the pure `mix_sel[c]`'s share in the mode `mix_sel[i]`.
+    pub pure: Vec<uneven::Pure>,
+    mix_sel: Vec<usize>,
+    mix_u: Vec<f64>,
+    /// What the shell's air modes with nodal diameters push each mode with, this step.
+    ext: Vec<f64>,
 }
 
 fn interp_loss(spec: &DrumSpec, hz: f64) -> f64 {
@@ -151,16 +172,31 @@ fn interp_loss(spec: &DrumSpec, hz: f64) -> f64 {
 }
 
 impl Head {
-    fn new(spec: &DrumSpec, h: &HeadSpec) -> Head {
+    /// The head's modes, and (for a head that is struck) their shapes over the contact's
+    /// discs, disc-major rows.
+    fn new(spec: &DrumSpec, h: &HeadSpec, strike: Option<&BeaterSpec>) -> (Head, Vec<f64>) {
         let a = spec.a;
         let area = std::f64::consts::PI * a * a;
-        let mut modes: Vec<(f64, u8)> = Vec::new();
+        let mixing = h.jmix > 0.0 && h.uneven.iter().any(|x| x.0 != 0.0);
+        // The pure modes: the cosine twin of each (the one a stroke on the θ = 0 radius
+        // excites); under `jmix` on an uneven head the sine twin as well.
+        let mut modes: Vec<uneven::Pure> = Vec::new();
         for m in 0..=h.mmax {
             for z in bessel::zeros(m, h.jmax) {
-                modes.push((z, m as u8));
+                modes.push((z, m as u8, false));
             }
         }
         modes.sort_by(|x, y| x.0.total_cmp(&y.0));
+        if mixing {
+            let mut all = Vec::with_capacity(2 * modes.len());
+            for &(z, m, _) in &modes {
+                all.push((z, m, false));
+                if m > 0 && z < h.jmix {
+                    all.push((z, m, true));
+                }
+            }
+            modes = all;
+        }
         let n = modes.len();
         let mut head = Head {
             j: Vec::with_capacity(n),
@@ -177,9 +213,13 @@ impl Head {
             t0: h.tension,
             eh: h.eh,
             area,
+            pure: modes.clone(),
+            mix_sel: Vec::new(),
+            mix_u: Vec::new(),
+            ext: vec![0.0; n],
         };
         let mut jv = Vec::new();
-        for (j, m) in modes {
+        for &(j, m, sine) in &modes {
             let m_us = m as usize;
             bessel::bessel_j_all(m_us + 1, j, &mut jv);
             let jm1 = jv[m_us + 1];
@@ -191,7 +231,13 @@ impl Head {
             let mass = sig * area * norm;
             let k0 = area * norm * (j / a) * (j / a);
             let f0 = (h.tension * k0 / mass).sqrt() / std::f64::consts::TAU;
-            let near = bessel::bessel_j(m_us, j * h.r_mic / a) * math::exp(-j * h.d_mic / a);
+            let mut near = bessel::bessel_j(m_us, j * h.r_mic / a) * math::exp(-j * h.d_mic / a);
+            // where the microphone stands around the head (0: on the stroke's radius)
+            if sine {
+                near *= math::sin(m as f64 * h.th_mic);
+            } else if h.th_mic != 0.0 {
+                near *= math::cos(m as f64 * h.th_mic);
+            }
             head.j.push(j);
             head.m.push(m);
             head.mass.push(mass);
@@ -201,7 +247,96 @@ impl Head {
             head.sig.push(h.loss * interp_loss(spec, f0));
             head.f0.push(f0);
         }
-        head
+        let mut discs = Vec::new();
+        if let Some(bt) = strike {
+            discs = vec![0.0; DISCS * n];
+            for d in 0..DISCS {
+                let rc = bt.r_c0 + (bt.r_cmax - bt.r_c0) * d as f64 / (DISCS - 1) as f64;
+                for i in 0..n {
+                    if modes[i].2 {
+                        continue; // a sine twin has a node under the stroke
+                    }
+                    let k = head.j[i] / a;
+                    let x = (k * rc).max(1e-9);
+                    // the shape at the disc's centre times the disc's low-pass 2 J₁(k r) / (k r)
+                    discs[d * n + i] = bessel::bessel_j(head.m[i] as usize, k * bt.r_s)
+                        * 2.0
+                        * bessel::bessel_j(1, x)
+                        / x;
+                }
+            }
+        }
+        if mixing {
+            head.mix(spec, h, &modes, &mut discs);
+        }
+        (head, discs)
+    }
+
+    /// The uneven head's own modes in place of the pure ones under `jmix`
+    /// (`pulsus_struck_uneven.rs`).
+    fn mix(&mut self, spec: &DrumSpec, h: &HeadSpec, modes: &[uneven::Pure], discs: &mut [f64]) {
+        let n = modes.len();
+        let sel: Vec<usize> = (0..n).filter(|&i| modes[i].0 < h.jmix).collect();
+        let k = sel.len();
+        if k < 2 {
+            return;
+        }
+        let pure: Vec<uneven::Pure> = sel.iter().map(|&i| modes[i]).collect();
+        let mass: Vec<f64> = sel.iter().map(|&i| self.mass[i]).collect();
+        let k0: Vec<f64> = sel.iter().map(|&i| self.k0[i]).collect();
+        let harmonics: Vec<(usize, f64, f64)> = h
+            .uneven
+            .iter()
+            .enumerate()
+            .map(|(p, &(eps, phi))| (p + 1, eps, phi))
+            .collect();
+        let mixed = uneven::mix(spec.a, &pure, &mass, &k0, &harmonics);
+        let (s0, w0) = (self.s.clone(), self.w.clone());
+        let (j0, m0) = (self.j.clone(), self.m.clone());
+        let d0 = discs.to_vec();
+        for (i, &at) in sel.iter().enumerate() {
+            let (mut s, mut w) = (0.0, 0.0);
+            for (c, &from) in sel.iter().enumerate() {
+                let u = mixed.u[c * k + i];
+                s += u * s0[from];
+                w += u * w0[from];
+            }
+            let lead = sel[mixed.lead[i]];
+            let f0 = (h.tension * mixed.lambda[i]).max(0.0).sqrt() / std::f64::consts::TAU;
+            self.j[at] = j0[lead];
+            self.m[at] = m0[lead];
+            self.mass[at] = 1.0;
+            self.k0[at] = mixed.lambda[i];
+            self.s[at] = s;
+            self.w[at] = w;
+            self.f0[at] = f0;
+            self.sig[at] = h.loss * interp_loss(spec, f0);
+            if !discs.is_empty() {
+                for d in 0..DISCS {
+                    let mut ph = 0.0;
+                    for (c, &from) in sel.iter().enumerate() {
+                        ph += mixed.u[c * k + i] * d0[d * n + from];
+                    }
+                    discs[d * n + at] = ph;
+                }
+            }
+        }
+        self.mix_sel = sel;
+        self.mix_u = mixed.u;
+    }
+
+    /// A quantity given per pure mode (a shape's integral), per mode of the head as it is.
+    fn through_mix(&self, pure: &[f64]) -> Vec<f64> {
+        let mut out = pure.to_vec();
+        let k = self.mix_sel.len();
+        for (i, &at) in self.mix_sel.iter().enumerate() {
+            let mut s = 0.0;
+            for (c, &from) in self.mix_sel.iter().enumerate() {
+                s += self.mix_u[c * k + i] * pure[from];
+            }
+            out[at] = s;
+        }
+        out
     }
 
     /// The head's relative stretch `ΔA / A₀`: half its mean squared slope.
@@ -222,6 +357,113 @@ impl Head {
         }
         let st = self.stretch();
         e + 0.5 * self.eh * self.area * st * st
+    }
+}
+
+/// One of the shell's air modes with nodal diameters: `J_m(j′ r/a) · cos mθ (or sin) ·
+/// cos(l π z / L)`, `j′` the first zero of `J_m′` (the wall is rigid). Under its own
+/// frequency it is air shuttling from one side of the shell to the other — a mass on the
+/// heads' modes of the same `m` and the path by which a head's `(1,1)` drives the other
+/// head's.
+#[derive(Clone, Debug)]
+struct Cross {
+    /// `ω²`, the stiffness `ρ c² / ∫ψ² dV`, the sign at the resonant head.
+    w2: f64,
+    kappa: f64,
+    sgn: f64,
+    /// The heads' modes it meets (index, `∫ψ φ dS`).
+    b: Vec<(u32, f64)>,
+    r: Vec<(u32, f64)>,
+    xi: f64,
+    xiv: f64,
+    xia: f64,
+}
+
+impl Cross {
+    /// The air modes for `m = 1 ..= spec.cross`, `l = 0 .. spec.cross_axial`, both twins
+    /// where a head has both.
+    fn build(spec: &DrumSpec, b: &Head, r: &Head) -> Vec<Cross> {
+        const NR: usize = 256;
+        let a = spec.a;
+        let mut out = Vec::new();
+        let mut jv = Vec::new();
+        for m in 1..=spec.cross {
+            let jd = bessel::dzero(m);
+            // the air mode's radial shape at the quadrature's radii, and ∫R² r dr
+            let mut shape = [0.0; NR];
+            let mut norm = 0.0;
+            let dr = a / NR as f64;
+            for (k, s) in shape.iter_mut().enumerate() {
+                let x = (k as f64 + 0.5) / NR as f64;
+                *s = bessel::bessel_j(m, jd * x);
+                norm += *s * *s * x * a * dr;
+            }
+            for sine in [false, true] {
+                // ∫ψ φ dS for each pure mode of this m and twin, then through the head's mix
+                let meet = |h: &Head, jv: &mut Vec<f64>| -> Vec<(u32, f64)> {
+                    let n = h.pure.len();
+                    let mut c = vec![0.0; n];
+                    let mut any = false;
+                    for (i, &(j, pm, ps)) in h.pure.iter().enumerate() {
+                        if pm as usize != m || ps != sine || j > spec.cross_j {
+                            continue;
+                        }
+                        let mut s = 0.0;
+                        for (k, sh) in shape.iter().enumerate() {
+                            let x = (k as f64 + 0.5) / NR as f64;
+                            bessel::bessel_j_all(m, j * x, jv);
+                            s += sh * jv[m] * x * a * dr;
+                        }
+                        c[i] = std::f64::consts::PI * s;
+                        any = true;
+                    }
+                    if !any {
+                        return Vec::new();
+                    }
+                    let c = h.through_mix(&c);
+                    let top = c.iter().fold(0.0f64, |t, x| t.max(x.abs()));
+                    c.iter()
+                        .enumerate()
+                        .filter(|(_, x)| x.abs() > 1e-4 * top)
+                        .map(|(i, x)| (i as u32, *x))
+                        .collect()
+                };
+                let (cb, cr) = (meet(b, &mut jv), meet(r, &mut jv));
+                if cb.is_empty() && cr.is_empty() {
+                    continue;
+                }
+                for l in 0..spec.cross_axial {
+                    let kz = std::f64::consts::PI * l as f64 / spec.depth;
+                    let kr = jd / a;
+                    let vol =
+                        std::f64::consts::PI * norm * spec.depth * if l == 0 { 1.0 } else { 0.5 };
+                    out.push(Cross {
+                        w2: C0 * C0 * (kr * kr + kz * kz),
+                        kappa: RHO0 * C0 * C0 / vol,
+                        sgn: if l % 2 == 0 { 1.0 } else { -1.0 },
+                        b: cb.clone(),
+                        r: cr.clone(),
+                        xi: 0.0,
+                        xiv: 0.0,
+                        xia: 0.0,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// What the heads put into it: `∫ w ψ dS` over both (into the shell positive).
+    #[inline]
+    fn drive(&self, qb: &[f64], qr: &[f64]) -> f64 {
+        let mut u = 0.0;
+        for &(i, c) in &self.b {
+            u += c * qb[i as usize];
+        }
+        for &(i, c) in &self.r {
+            u -= self.sgn * c * qr[i as usize];
+        }
+        u
     }
 }
 
@@ -267,6 +509,7 @@ pub(crate) struct Drum {
     xiv: Vec<f64>,
     xia: Vec<f64>,
     axial_loss: f64,
+    cross: Vec<Cross>,
     loss_nl: f64,
     /// The heads' tensions as built (batter, resonant) and the losses' scale: the piece's
     /// tuning and ring ([`Drum::voice`]).
@@ -295,8 +538,8 @@ pub(crate) struct Drum {
 impl Drum {
     /// Builds the drum (allocates; never on the audio thread).
     pub(crate) fn new(spec: &DrumSpec, sr: f32) -> Drum {
-        let b = Head::new(spec, &spec.batter);
-        let r = Head::new(spec, &spec.resonant);
+        let (b, discs) = Head::new(spec, &spec.batter, Some(&spec.beater));
+        let (r, _) = Head::new(spec, &spec.resonant, None);
         let area = std::f64::consts::PI * spec.a * spec.a;
         let vol = area * spec.depth;
         let ap = if spec.port_r > 0.0 {
@@ -309,20 +552,11 @@ impl Drum {
         } else {
             1.0
         };
-        let n = b.j.len();
-        let bt = &spec.beater;
-        let mut discs = vec![0.0; DISCS * n];
-        for d in 0..DISCS {
-            let rc = bt.r_c0 + (bt.r_cmax - bt.r_c0) * d as f64 / (DISCS - 1) as f64;
-            for i in 0..n {
-                let k = b.j[i] / spec.a;
-                let x = (k * rc).max(1e-9);
-                // the shape at the disc's centre times the disc's low-pass 2 J₁(k r) / (k r)
-                discs[d * n + i] =
-                    bessel::bessel_j(b.m[i] as usize, k * bt.r_s) * 2.0 * bessel::bessel_j(1, x)
-                        / x;
-            }
-        }
+        let cross = if spec.cross > 0 && spec.cross_axial > 0 {
+            Cross::build(spec, &b, &r)
+        } else {
+            Vec::new()
+        };
         let wn: Vec<f64> = (1..=spec.axial)
             .map(|q| std::f64::consts::PI * C0 * q as f64 / spec.depth)
             .collect();
@@ -347,6 +581,7 @@ impl Drum {
             wn,
             sgn,
             axial_loss: spec.axial_loss,
+            cross,
             loss_nl: spec.loss_nl,
             t_base: [spec.batter.tension, spec.resonant.tension],
             loss_scale: 1.0,
@@ -427,6 +662,10 @@ impl Drum {
             let m = 2.0 * self.kair / (self.wn[q] * self.wn[q]);
             e += self.kair * u * u + 0.5 * m * self.xiv[q] * self.xiv[q];
         }
+        for c in &self.cross {
+            let u = c.drive(&self.b.q, &self.r.q) - c.xi;
+            e += 0.5 * c.kappa * u * u + 0.5 * c.kappa / c.w2 * c.xiv * c.xiv;
+        }
         if self.on {
             e += 0.5 * self.beater.mass * self.vy * self.vy;
             // ... and what the felt holds while it is pressed: K x^(α+1) / (α+1)
@@ -461,6 +700,10 @@ impl Drum {
             self.xiv[q] += h * self.xia[q];
             self.xi[q] += dt * self.xiv[q];
         }
+        for c in &mut self.cross {
+            c.xiv += h * c.xia;
+            c.xi += dt * c.xiv;
+        }
         if self.on {
             self.y += dt * self.vy;
         }
@@ -485,6 +728,23 @@ impl Drum {
             self.xia[q] = pn / m;
             pb += pn;
             pr += self.sgn[q] * pn;
+        }
+        if !self.cross.is_empty() {
+            self.b.ext.iter_mut().for_each(|x| *x = 0.0);
+            self.r.ext.iter_mut().for_each(|x| *x = 0.0);
+            for c in &mut self.cross {
+                // P = κ (U − ξ), a damper beside the spring as the column's; the air: ξ̈ = ω² (U − ξ) …
+                let u = c.drive(&self.b.q, &self.r.q) - c.xi;
+                let ud = c.drive(&self.b.v, &self.r.v) - c.xiv;
+                let p = c.kappa * (u + self.axial_loss / c.w2.sqrt() * ud);
+                c.xia = p * c.w2 / c.kappa;
+                for &(i, k) in &c.b {
+                    self.b.ext[i as usize] -= k * p;
+                }
+                for &(i, k) in &c.r {
+                    self.r.ext[i as usize] += c.sgn * k * p;
+                }
+            }
         }
         let mut f = 0.0;
         let ph = &self.discs[self.disc * n..(self.disc + 1) * n];
@@ -521,14 +781,15 @@ impl Drum {
         let lr = 2.0 * self.loss_scale * (1.0 + self.loss_nl * (tr / self.r.t0 - 1.0));
         for i in 0..n {
             let b = &mut self.b;
-            b.acc[i] = (-tb * b.k0[i] * b.q[i] - b.s[i] * pb + ph[i] * f) / b.mass[i]
+            b.acc[i] = (-tb * b.k0[i] * b.q[i] - b.s[i] * pb + ph[i] * f + b.ext[i]) / b.mass[i]
                 - lb * b.sig[i] * b.v[i];
             b.v[i] += h * b.acc[i];
             mb += b.w[i] * b.acc[i];
         }
         for i in 0..self.r.q.len() {
             let r = &mut self.r;
-            r.acc[i] = (-tr * r.k0[i] * r.q[i] + r.s[i] * pr) / r.mass[i] - lr * r.sig[i] * r.v[i];
+            r.acc[i] = (-tr * r.k0[i] * r.q[i] + r.s[i] * pr + r.ext[i]) / r.mass[i]
+                - lr * r.sig[i] * r.v[i];
             r.v[i] += h * r.acc[i];
             mr += r.w[i] * r.acc[i];
         }
@@ -540,6 +801,9 @@ impl Drum {
         self.vp += h * self.accp;
         for q in 0..self.wn.len() {
             self.xiv[q] += h * self.xia[q];
+        }
+        for c in &mut self.cross {
+            c.xiv += h * c.xia;
         }
         self.step = self.step.wrapping_add(1);
         // The batter-side microphone stands outside the drum: a head pushed in moves away
@@ -607,6 +871,9 @@ impl Drum {
         self.xi.iter_mut().for_each(|x| *x = 0.0);
         self.xiv.iter_mut().for_each(|x| *x = 0.0);
         self.xia.iter_mut().for_each(|x| *x = 0.0);
+        for c in &mut self.cross {
+            (c.xi, c.xiv, c.xia) = (0.0, 0.0, 0.0);
+        }
         (self.xp, self.vp, self.accp) = (0.0, 0.0, 0.0);
         self.on = false;
         self.active = false;

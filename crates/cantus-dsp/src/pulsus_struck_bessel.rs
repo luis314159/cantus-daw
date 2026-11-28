@@ -54,6 +54,29 @@ pub(crate) fn bessel_j(m: usize, x: f64) -> f64 {
     v[m]
 }
 
+/// The first positive zero of `J_m′` (`m ≥ 1`): where a rigid wall puts the air's first
+/// mode with `m` nodal diameters. It lies between `m` and `J_m`'s first zero.
+pub(crate) fn dzero(m: usize) -> f64 {
+    let d = |x: f64| {
+        let mut v = Vec::new();
+        bessel_j_all(m + 1, x, &mut v);
+        m as f64 / x * v[m] - v[m + 1]
+    };
+    let (mut lo, mut hi) = (
+        0.5 * m as f64,
+        zeros(m, m as f64 + 6.0 + 2.0 * (m as f64).sqrt())[0],
+    );
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        if d(mid) > 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
 /// The positive zeros of `J_m` below `jmax`, ascending.
 pub(crate) fn zeros(m: usize, jmax: f64) -> Vec<f64> {
     let mut out = Vec::new();
