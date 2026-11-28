@@ -62,6 +62,10 @@ mod render;
 mod shape;
 #[path = "pulsus_start.rs"]
 mod start;
+// r43:tympanum — model 7, the struck drum (wired to the kit in a later commit).
+#[allow(dead_code)]
+#[path = "pulsus_struck.rs"]
+pub(crate) mod struck;
 #[path = "pulsus_voice.rs"]
 mod voice;
 

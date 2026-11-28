@@ -1,0 +1,237 @@
+//! Model 7's physics held to outside numbers and to its own conservation laws.
+
+use super::*;
+
+/// A 22-inch kick near the one identified off DRSKit's (`tools/tympanum-phys`).
+fn kick() -> DrumSpec {
+    DrumSpec {
+        a: 0.279,
+        depth: 0.48,
+        batter: HeadSpec {
+            sigma: 0.607,
+            tension: 339.0,
+            eh: 2.2e6,
+            jmax: 40.0,
+            mmax: 6,
+            r_mic: 0.10,
+            loss: 1.0,
+        },
+        resonant: HeadSpec {
+            sigma: 0.801,
+            tension: 2400.0,
+            eh: 1.1e6,
+            jmax: 40.0,
+            mmax: 0,
+            r_mic: 0.08,
+            loss: 2.0,
+        },
+        port_r: 0.01,
+        port_len: 0.001,
+        port_res: 0.02,
+        port_mix: 7.0,
+        axial: 4,
+        axial_loss: 0.05,
+        d_mic: 0.08,
+        mic_near: 0.5,
+        loss_hz: vec![30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0],
+        loss_sigma: vec![2.8, 2.8, 4.0, 7.0, 10.0, 13.0, 17.0, 28.0, 45.0],
+        beater: BeaterSpec {
+            mass: 0.054,
+            k: 2.64e6,
+            alpha: 1.76,
+            mu: 0.3,
+            radius: 0.038,
+            r_c0: 0.004,
+            r_cmax: 0.03,
+            r_s: 0.026,
+        },
+    }
+}
+
+fn lossless(mut s: DrumSpec) -> DrumSpec {
+    s.loss_sigma.iter_mut().for_each(|x| *x = 0.0);
+    s.axial_loss = 0.0;
+    s.port_res = 0.0;
+    s.beater.mu = 0.0;
+    s
+}
+
+#[test]
+fn the_bessel_zeros_are_the_published_ones() {
+    // Fletcher & Rossing, The Physics of Musical Instruments, ch. 18: j_mn for the first
+    // ten modes of an ideal membrane.
+    let table: [(usize, usize, f64); 10] = [
+        (0, 1, 2.405),
+        (1, 1, 3.832),
+        (2, 1, 5.136),
+        (0, 2, 5.520),
+        (3, 1, 6.380),
+        (1, 2, 7.016),
+        (4, 1, 7.588),
+        (2, 2, 8.417),
+        (0, 3, 8.654),
+        (5, 1, 8.772),
+    ];
+    for (m, n, j) in table {
+        let z = bessel::zeros(m, 12.0);
+        assert!((z[n - 1] - j).abs() < 6e-4, "j_{m}{n} = {} against {j}", z[n - 1]);
+    }
+    // Far out, McMahon's expansion for J_0: β + 1/(8β) − 124/(3 (8β)³), β = (n − ¼)π.
+    let z = bessel::zeros(0, 200.0);
+    for n in [20usize, 40, 60] {
+        let b = (n as f64 - 0.25) * std::f64::consts::PI;
+        let mc = b + 1.0 / (8.0 * b) - 124.0 / (3.0 * (8.0 * b) * (8.0 * b) * (8.0 * b));
+        assert!((z[n - 1] - mc).abs() < 1e-6, "j_0,{n} = {} against {mc}", z[n - 1]);
+    }
+    // and J itself against two tabulated values: J_0(1) and J_1(1)
+    assert!((bessel::bessel_j(0, 1.0) - 0.765_197_686_557_966_6).abs() < 1e-12);
+    assert!((bessel::bessel_j(1, 1.0) - 0.440_050_585_744_933_5).abs() < 1e-12);
+}
+
+/// Render `n` samples in chunks of `chunk`.
+fn run(d: &mut Drum, n: usize, chunk: usize) -> (Vec<f32>, Vec<f32>) {
+    let (mut b, mut f) = (vec![0.0f32; n], vec![0.0f32; n]);
+    let mut at = 0;
+    while at < n {
+        let e = (at + chunk).min(n);
+        d.render(&mut b[at..e], &mut f[at..e], 1.0);
+        at = e;
+    }
+    (b, f)
+}
+
+#[test]
+fn any_chunking_renders_the_same_bits() {
+    let spec = kick();
+    let mut whole = Drum::new(&spec, 48_000.0);
+    whole.strike(3.0);
+    let a = run(&mut whole, 4_800, 4_800);
+    for chunk in [1usize, 7, 64, 480] {
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(3.0);
+        let b = run(&mut d, 4_800, chunk);
+        assert!(a.0 == b.0 && a.1 == b.1, "chunks of {chunk} differ");
+    }
+}
+
+#[test]
+fn a_lossless_drum_keeps_the_strokes_energy() {
+    // Nothing dissipates: what the beater brought is in the drum and the beater, to the
+    // integrator's own error, during the contact and after it — with the contact's disc held
+    // at one size, and with a disc that grows with the compression (the face re-seats on the
+    // head at each change of disc, the felt pressed as it was).
+    for (v0, grow) in [(0.7, false), (3.0, false), (6.0, false), (0.7, true), (6.0, true)] {
+        let mut spec = lossless(kick());
+        if !grow {
+            spec.beater.r_cmax = spec.beater.r_c0;
+        }
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(v0);
+        let e0 = 0.5 * spec.beater.mass * v0 * v0;
+        let mut left_with = None;
+        let (mut b, mut f) = ([0.0f32; 16], [0.0f32; 16]);
+        for _ in 0..600 {
+            let was_on = d.in_contact();
+            let before = d.energy();
+            d.render(&mut b, &mut f, 1.0);
+            if was_on && !d.in_contact() {
+                // the beater leaves with part of it
+                left_with = Some(e0 - d.energy());
+                assert!(d.energy() <= before * 1.02);
+            }
+            let total = d.energy() + left_with.unwrap_or(0.0);
+            let d = total / e0 - 1.0;
+            assert!(
+                d.abs() < 0.01,
+                "v0 {v0} (growing disc: {grow}): {total} J of {e0} J"
+            );
+        }
+        assert!(left_with.is_some(), "v0 {v0}: the beater never left the head");
+    }
+}
+
+#[test]
+fn once_the_beater_has_left_the_energy_only_falls() {
+    for v0 in [0.7, 3.0, 6.0] {
+        let mut d = Drum::new(&kick(), 48_000.0);
+        d.strike(v0);
+        let (mut b, mut f) = ([0.0f32; 16], [0.0f32; 16]);
+        let mut last = f64::MAX;
+        let mut gone = 0;
+        for _ in 0..1_500 {
+            d.render(&mut b, &mut f, 1.0);
+            if !d.in_contact() {
+                gone += 1;
+                let e = d.energy();
+                assert!(e <= last * (1.0 + 1e-6), "v0 {v0}: {e} J after {last} J");
+                last = e;
+            }
+        }
+        assert!(gone > 1_000);
+    }
+}
+
+#[test]
+fn a_hertz_contact_on_a_rigid_head_lasts_what_the_law_says() {
+    // A mass on F = K x^(3/2) against a target that does not move: x_max = (5 m v² / 4K)^(2/5)
+    // and t_c = 2.943 x_max / v (Hertz), so t_c ∝ v^(−1/5).
+    let mut spec = lossless(kick());
+    spec.batter.sigma = 1e9;
+    spec.resonant.sigma = 1e9;
+    spec.beater.alpha = 1.5;
+    spec.beater.k = 2.0e7;
+    let mut times = Vec::new();
+    for v0 in [1.0, 2.0, 4.0] {
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(v0);
+        let (mut b, mut f) = ([0.0f32; 1], [0.0f32; 1]);
+        let mut n = 0;
+        while d.in_contact() && n < 48_000 {
+            d.render(&mut b, &mut f, 1.0);
+            n += 1;
+        }
+        let t = n as f64 / 48_000.0;
+        let xmax = crate::math::powf(5.0 * spec.beater.mass * v0 * v0 / (4.0 * spec.beater.k), 0.4);
+        let law = 2.943 * xmax / v0;
+        assert!((t / law - 1.0).abs() < 0.03, "v0 {v0}: {t} s against {law} s");
+        times.push(t);
+    }
+    let ratio = times[1] / times[0];
+    assert!((ratio - crate::math::powf(2.0f64, -0.2)).abs() < 0.02, "twice the speed: {ratio}");
+}
+
+/// The batter's fundamental frequency ratio (its tension's) `ms` after a stroke at `v0`.
+fn tension_ratio(v0: f64, ms: f64) -> f64 {
+    let mut d = Drum::new(&kick(), 48_000.0);
+    d.strike(v0);
+    let n = (ms * 48.0) as usize;
+    let _ = run(&mut d, n, 64);
+    ((d.b.t0 + d.b.eh * d.b.stretch()) / d.b.t0).sqrt()
+}
+
+#[test]
+fn a_hard_stroke_starts_sharp_and_a_soft_one_does_not_move() {
+    // DRSKit's kick: 44 Hz at rest; a hard stroke 59 Hz over its first 80 ms, a soft one
+    // 44.6 Hz (tools/tympanum-phys/look.py). The glide is the head's stretch: it grows
+    // with the stroke and falls as the head's energy does.
+    let soft = tension_ratio(0.3, 40.0);
+    let hard = tension_ratio(5.5, 40.0);
+    let hard_late = tension_ratio(5.5, 400.0);
+    assert!(soft < 1.01, "a soft stroke moved the pitch by {soft}");
+    assert!(hard > 1.15, "a hard stroke raised the pitch by only {hard}");
+    assert!(hard_late < 1.0 + 0.3 * (hard - 1.0), "the glide did not fall: {hard_late}");
+}
+
+#[test]
+fn a_drum_left_alone_falls_silent_and_rests() {
+    let mut d = Drum::new(&kick(), 48_000.0);
+    d.strike(2.0);
+    let (mut b, mut f) = (vec![0.0f32; 4_800], vec![0.0f32; 4_800]);
+    let mut blocks = 0;
+    while d.render(&mut b, &mut f, 1.0) && blocks < 600 {
+        blocks += 1;
+    }
+    assert!(blocks < 600, "the drum never fell silent");
+    assert!(!d.active());
+    assert!(b.iter().chain(f.iter()).all(|x| x.is_finite()));
+}

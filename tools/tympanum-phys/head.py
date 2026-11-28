@@ -149,6 +149,9 @@ class Drum:
                     if (i & 15) == 0:
                         rc = min(np.sqrt(R * x) + p['r_c0'], p['r_cmax'])
                         ph = shape_disc(b.j, b.m, b.a, b.r_s, rc)
+                        # the face re-seats on the head's mean place under the new disc,
+                        # the felt pressed as it was (no energy stored or freed by the change)
+                        y = x + np.dot(ph, b.q)
                     xd = vy - np.dot(ph, b.v)
                     F = max(K * x ** al * (1.0 + mu * xd), 0.0)
                 elif y < -0.02:

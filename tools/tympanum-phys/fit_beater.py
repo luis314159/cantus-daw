@@ -47,8 +47,18 @@ def measure(x, sr):
 
 PARAMS = [('m_beater', 0.08, 0.03, 0.3), ('K', 6.0e6, 1e4, 1e10), ('alpha', 1.8, 1.2, 3.2),
           ('r_s', 0.03, 0.004, 0.10), ('eh', 1.0, 0.2, 3.0), ('beater_R', 0.03, 0.005, 0.08),
+          ('d_mic', 0.08, 0.02, 0.4), ('mic_near', 0.5, 0.02, 0.98), ('r_cmax', 0.03, 0.01, 0.09),
+          ('loss_mid', 1.0, 0.3, 3.0),
           ('v_pp', 0.7, 0.1, 2.5), ('v_mf', 2.6, 0.6, 6.0), ('v_ff', 6.0, 2.0, 14.0)]
-LIN = {'alpha'}
+LIN = {'alpha', 'mic_near'}
+PHYS = ('m_beater', 'K', 'alpha', 'r_s', 'beater_R', 'd_mic', 'mic_near', 'r_cmax')
+
+
+def mid_loss(base, k):
+    """The loss curve with its 100 Hz - 1 kHz part times `k`."""
+    hz = np.array(base['loss_hz']); sg = np.array(LOSS_SIGMA, dtype=float)
+    sg[(hz >= 100) & (hz <= 1000)] *= k
+    return list(sg)
 
 
 def from_x(x):
@@ -57,9 +67,10 @@ def from_x(x):
 
 def cost(v, base, ref):
     p = dict(base)
-    for k in ('m_beater', 'K', 'alpha', 'r_s', 'beater_R'):
+    for k in PHYS:
         p[k] = v[k]
     p['eh_b'] = head.KICK['eh_b'] * v['eh']; p['eh_r'] = head.KICK['eh_r'] * v['eh']
+    p['loss_sigma'] = mid_loss(p, v['loss_mid'])
     ms = {}
     for name, _ in TAKES:
         try:
@@ -73,7 +84,7 @@ def cost(v, base, ref):
     for name, _ in TAKES:
         m, r = ms[name], ref[name]
         parts[name + '.peak'] = 4 * np.mean(np.abs(np.log2((m['peak'][:2] + 0.5) / (r['peak'][:2] + 0.5))))
-        parts[name + '.f0%'] = 100 * np.mean(np.abs(m['f0'] / r['f0'] - 1))
+        parts[name + '.f0%'] = 200 * np.mean(np.abs(m['f0'] / r['f0'] - 1))
         # the bands' balance within the take (the mids against the lows)
         parts[name + '.tilt'] = 0.5 * np.mean(np.abs((m['lvl'][1:] - m['lvl'][0]) - (r['lvl'][1:] - r['lvl'][0])))
     for name in ('mf', 'ff'):
@@ -101,15 +112,26 @@ if __name__ == '__main__':
         count[0] += 1
         if c < best[0]:
             best[0] = c
-            full = dict(base); full.update({k: v[k] for k in ('m_beater', 'K', 'alpha', 'r_s', 'beater_R')})
+            full = dict(base); full.update({k: v[k] for k in PHYS})
             full['eh_b'] = head.KICK['eh_b'] * v['eh']; full['eh_r'] = head.KICK['eh_r'] * v['eh']
+            full['loss_sigma'] = mid_loss(base, v['loss_mid'])
+            full['fit'] = v
             full.update({k: v[k] for k in ('v_pp', 'v_mf', 'v_ff')})
             json.dump(dict(cost=c, parts=parts, params=full, evals=count[0]), open(out, 'w'), indent=1)
             print(f'{count[0]:4d} {c:7.2f}  ' + ' '.join(f'{k}={x:.1f}' for k, x in parts.items())
                   + ' | ' + ' '.join(f'{k}={x:.3g}' for k, x in v.items()), flush=True)
         return c
 
-    x0 = np.array([s if n in LIN else np.log(s) for n, s, *_ in PARAMS])
+    start = {n: s for n, s, *_ in PARAMS}
+    if len(sys.argv) > 5:
+        start.update(json.load(open(sys.argv[5]))['params'].get('fit', {}))
+        prev = json.load(open(sys.argv[5]))['params']
+        for k in start:
+            if k in prev and k not in ('loss_mid',):
+                start[k] = prev[k]
+        if 'eh_b' in prev:
+            start['eh'] = prev['eh_b'] / head.KICK['eh_b']
+    x0 = np.array([start[n] if n in LIN else np.log(start[n]) for n, *_ in PARAMS])
     step = np.array([0.3 if n in LIN else 0.3 for n, *_ in PARAMS])
     step[1] = 1.5  # K spans decades
     sim = np.vstack([x0] + [x0 + step * np.eye(len(x0))[i] for i in range(len(x0))])
