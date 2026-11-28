@@ -68,6 +68,8 @@ if __name__ == '__main__':
     drive = {n: np.maximum(bare[n]['power'], 0.0) ** gp for n in NAMES}
     field = dict(field_hz=CS)
     target = {}
+    errs = dict(glow=[], tail=[])
+    after = dict(b=[], r=[])
     SIDES = [(s, s[0]) for s in piece.CUR.sides]
     for side, tag in SIDES:
         direct, tail, tau_ = [], [], []
@@ -86,21 +88,35 @@ if __name__ == '__main__':
             dw = (0, 1) if c < 2000 else (0,)
             d = [sum(T[n][w] for w in dw) / (sum(wins(np.sqrt(bf2[n]))[w] for w in dw) + 1e-300) for n in NAMES if all(good(n, w) for w in dw)]
             d2 = float(np.exp(np.mean(np.log(d)))) if d else 0.0
-            # the glow: after 20 ms, fed by what the stretched heads lose (the voice's `power`)
+            # after 20 ms: the glow (fed by the heads' excess of tension: `power`) or the tail
+            # (fed by the force's own band) — both fitted, the piece takes the one that serves
+            # its bands best
             rows = [(n, w) for n in NAMES for w in (2, 3, 4) if good(n, w)]
-            best = None
-            if len(rows) >= 3:
-                for tau in taus:
-                    te = {n: wins(np.sqrt(signal.lfilter([1.0], [1.0, -np.exp(-1.0 / (tau * SR))], drive[n]))) for n in NAMES}
-                    r = np.log(np.array([T[n][w] / (te[n][w] + 1e-300) for n, w in rows]))
-                    err = float(np.sqrt(np.mean((r - r.mean()) ** 2)) * 4.34)
-                    if best is None or err < best[0]:
-                        best = (err, tau, float(np.exp(r.mean())))
-            err, tau, t2 = best if best else (0.0, 0.02, 0.0)
+            fits = {}
+            for kind, feed in (('glow', drive), ('tail', bf2)):
+                best = None
+                if len(rows) >= 3:
+                    for tau in taus:
+                        te = {n: wins(np.sqrt(signal.lfilter([1.0], [1.0, -np.exp(-1.0 / (tau * SR))], feed[n]))) for n in NAMES}
+                        r = np.log(np.array([T[n][w] / (te[n][w] + 1e-300) for n, w in rows]))
+                        err = float(np.sqrt(np.mean((r - r.mean()) ** 2)) * 4.34)
+                        if best is None or err < best[0]:
+                            best = (err, tau, float(np.exp(r.mean())))
+                fits[kind] = best if best else (0.0, 0.02, 0.0)
+                if best:
+                    errs[kind].append(best[0])
+            after[tag].append(fits)
+            err, tau, t2 = fits['glow']
             direct.append(float(np.sqrt(d2))); tail.append(float(np.sqrt(t2))); tau_.append(float(tau))
             print(f'  {c:6.0f}  {direct[-1]:8.3g} {tail[-1]:8.3g}  {tau * 1000:6.1f}   {len(d)}+{len(rows)}   ({err:.1f})')
-        field[f'field_direct_{tag}'], field[f'field_glow_{tag}'], field[f'field_tau_{tag}'] = direct, tail, tau_
-        field[f'field_tail_{tag}'] = [0.0] * len(CS)
+        field[f'field_direct_{tag}'] = direct
+    kind = 'glow' if not errs['tail'] or (errs['glow'] and np.mean(errs['glow']) <= np.mean(errs['tail'])) else 'tail'
+    print(f"after the click: the glow fits within {np.mean(errs['glow'] or [0]):.1f} dB, the tail within {np.mean(errs['tail'] or [0]):.1f} dB -> the {kind}")
+    other = 'tail' if kind == 'glow' else 'glow'
+    for side, tag in SIDES:
+        field[f'field_{kind}_{tag}'] = [float(np.sqrt(f[kind][2])) for f in after[tag]]
+        field[f'field_{other}_{tag}'] = [0.0] * len(CS)
+        field[f'field_tau_{tag}'] = [float(f[kind][1]) for f in after[tag]]
     field['field_glow_pow'] = gp
     p.update(field)
     for it in range(14):
@@ -110,7 +126,7 @@ if __name__ == '__main__':
             Er, Nz = target[side]
             Em = {n: energies(model[n][side]) for n in NAMES}
             for i in range(len(CS)):
-                for key, sl in ((f'field_direct_{tag}', slice(0, 2) if CS[i] < 2000 else slice(0, 1)), (f'field_glow_{tag}', slice(2, 5))):
+                for key, sl in ((f'field_direct_{tag}', slice(0, 2) if CS[i] < 2000 else slice(0, 1)), (f'field_{kind}_{tag}', slice(2, 5))):
                     if p[key][i] == 0.0:
                         continue
                     r = []

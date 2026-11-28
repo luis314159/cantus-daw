@@ -28,7 +28,9 @@ F1 = piece.CUR.f1
 # the cells the modal drum answers for: to 800 Hz on the kick, to 2 kHz on a tom
 TOP = 14 if piece.CUR.name == 'kick' else 18
 WHATS = piece.CUR.sides + (['mix'] if len(piece.CUR.sides) > 1 else [])
-HF = [794, 1000, 1260, 1587, 2000, 2520, 3175, 4000]
+# the click's bands (the first 6 ms): where the contact's own highs stand
+HF = [794, 1000, 1260, 1587, 2000, 2520, 3175, 4000] if piece.CUR.name == 'kick' else [2520, 3175, 4000, 5040, 6350, 8000, 10079]
+CLICK = int(0.006 * SR)
 
 # name: (low, high, linear?)
 SPACE = dict(
@@ -39,19 +41,19 @@ SPACE = dict(
     d_mic_b=(0.005, 0.3, 0), mic_near_b=(0.02, 1.0, 1), r_mic_b=(0.0, 0.26, 1), th_mic_b=(-3.2, 3.2, 1),
     d_mic_r=(0.005, 0.4, 0), mic_near_r=(0.02, 1.0, 1), r_mic_r=(0.0, 0.26, 1), th_mic_r=(-3.2, 3.2, 1),
     rad_b=(0.5, 400, 0), rad_r=(0.5, 400, 0), rad_net=(0.05, 3000, 0), axial_loss=(0.003, 0.5, 0), loss_nl=(0.0, 30.0, 1), loss_r=(0.3, 4.0, 0),
-    s30=(0.2, 6, 0), s70=(0.2, 8, 0), s100=(0.5, 14, 0), s130=(1, 25, 0), s250=(2, 40, 0), s800=(4, 80, 0),
+    s30=(0.2, 6, 0), s70=(0.2, 8, 0), s100=(0.5, 14, 0), s130=(1, 25, 0), s250=(2, 40, 0), s800=(4, 80, 0), s2500=(4, 120, 0),
     ub1=(0.0, 0.4, 1), pb1=(-3.2, 3.2, 1), ub2=(0.0, 0.4, 1), pb2=(-3.2, 3.2, 1),
     ur1=(0.0, 0.4, 1), pr1=(-3.2, 3.2, 1), ur2=(0.0, 0.4, 1), pr2=(-3.2, 3.2, 1), ur3=(0.0, 0.3, 1), pr3=(-3.2, 3.2, 1),
 )
 GROUPS = [
     ('structure', ['T_b', 'sigma_b', 'T_r', 'sigma_r', 'depth', 'eh_b', 'eh_r']),
     ('stroke', ['v_pp', 'v_mf', 'v_ff', 'm_beater', 'K', 'alpha', 'mu', 'r_s', 'beater_R', 'r_cmax']),
-    ('losses', ['rad_b', 'rad_r', 'rad_net', 'axial_loss', 'loss_nl', 'loss_r', 's30', 's70', 's100', 's130', 's250', 's800']),
+    ('losses', ['rad_b', 'rad_r', 'rad_net', 'axial_loss', 'loss_nl', 'loss_r', 's30', 's70', 's100', 's130', 's250', 's800', 's2500']),
     ('microphones', ['d_mic_b', 'mic_near_b', 'r_mic_b', 'th_mic_b', 'd_mic_r', 'mic_near_r', 'r_mic_r', 'th_mic_r']),
     ('uneven', ['ub1', 'pb1', 'ub2', 'pb2', 'ur1', 'pr1', 'ur2', 'pr2', 'ur3', 'pr3']),
 ]
 START = dict(rad_net=0.1, mu=0.3, th_mic_b=0.3, th_mic_r=0.3, r_mic_r=0.08, rad_b=20.0, rad_r=20.0, loss_r=1.0,
-             s30=1.0, s70=1.2, s100=3.0, s130=5.0, s250=9.0, s800=17.0,
+             s30=1.0, s70=1.2, s100=3.0, s130=5.0, s250=9.0, s800=17.0, s2500=28.0,
              ub1=0.05, pb1=0.5, ub2=0.05, pb2=1.0, ur1=0.08, pr1=0.4, ur2=0.06, pr2=1.5, ur3=0.03, pr3=2.5)
 
 
@@ -62,7 +64,7 @@ def to_params(v, base):
             continue
         p[k] = x
     p['loss_hz'] = LOSS_HZ
-    p['loss_sigma'] = [v['s30'], v['s30'], v['s70'], v['s100'], v['s130'], v['s250'], v['s800'], 28.0, 45.0]
+    p['loss_sigma'] = [v['s30'], v['s30'], v['s70'], v['s100'], v['s130'], v['s250'], v['s800'], v['s2500'], max(45.0, v['s2500'])]
     p['uneven_b'] = [v['ub1'], v['pb1'], v['ub2'], v['pb2']]
     p['uneven_r'] = [v['ur1'], v['pr1'], v['ur2'], v['pr2'], v['ur3'], v['pr3']]
     p.update(jmix_b=16.0, jmix_r=16.0, mmax_r=10, cross=3, cross_axial=6, cross_j=20.0, axial=16)
@@ -74,8 +76,10 @@ def reference(root):
     for name, take in cells.TAKES:
         rec = cells.recorded(root, take)
         ref['f1'][name] = fit_beater.partial(rec[F1_SIDE][24:], SR, *F1)
-        n = int(0.06 * SR)
-        ref['hf'][name] = np.array([np.sum(band(rec['batter'][:n], c) ** 2) for c in HF])
+        ref['hf'][name] = np.array([np.sum(band(rec['batter'], c)[:CLICK] ** 2) for c in HF])
+    # the recording's own floor per band (300-500 ms after the soft stroke), over the click's length
+    soft = cells.recorded(root, dict(cells.TAKES)['pp'])['batter']
+    ref['floor'] = np.array([np.mean(band(soft, c)[int(0.3 * SR):int(0.5 * SR)] ** 2) * CLICK for c in HF])
     return ref
 
 
@@ -116,12 +120,17 @@ def cost(v, base, root, ref):
         parts[name + '.f1'] = 50 * float(np.mean(nan(np.abs(f1 / rf - 1), 0.3)[ok]))
         parts[name + '.d1'] = 0.25 * float(np.mean(nan(np.abs(d1 - rd), 20.0)[ok]))
     # the felt: the force's bands grow as the recording's do
-    g = []
-    for name, _ in cells.TAKES:
-        ef = np.array([np.sum(band(model[name]['force'][:int(0.06 * SR)], c) ** 2) + 1e-300 for c in HF])
-        g.append(10 * np.log10(ref['hf'][name] / ef))
-    g = np.array(g)
-    parts['felt'] = 0.5 * float(np.mean(np.abs(g[0] - g[2])) + np.mean(np.abs(g[1] - g[2])))
+    # (the click is the force's band times one gain for all strokes: where a softer stroke's
+    # recorded click stands above the take's floor the force must grow as it does; where it
+    # is lost in the floor, the force must fall at least as far)
+    ef = {name: np.array([np.sum(band(model[name]['force'], c)[:CLICK] ** 2) + 1e-300 for c in HF]) for name, _ in cells.TAKES}
+    gain = ref['hf']['ff'] / ef['ff']
+    felt = 0.0
+    for name in ('pp', 'mf'):
+        pred = 10 * np.log10(gain * ef[name])
+        rec, floor = 10 * np.log10(ref['hf'][name]), 10 * np.log10(4 * ref['floor'])
+        felt += float(np.mean(np.where(rec > floor, np.abs(pred - rec), np.maximum(pred - floor, 0.0))))
+    parts['felt'] = 0.5 * felt
     return float(sum(parts.values())), parts
 
 
