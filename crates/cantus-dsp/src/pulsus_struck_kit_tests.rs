@@ -1,5 +1,5 @@
-//! Model 7 in the kit (round 43, E1: the kick): the struck piece takes the kick's hits under
-//! model 7 and only then; models 5 and 6 are what they were, to the bit; its level follows
+//! Model 7 in the kit (round 43, E1: the kick; E2: the studio kit's three toms): a struck
+//! piece takes its table's hits under model 7 and only then; models 5 and 6 are what they were, to the bit; its level follows
 //! the measured kick's law; tuning and ring move what they say; it comes to rest.
 
 use crate::pulsus::measured::law::LAW_VELS;
@@ -107,22 +107,27 @@ fn the_struck_kick_renders_the_same_bits_however_the_block_is_cut() {
 }
 
 #[test]
-fn the_struck_kick_follows_the_measured_kicks_level_law() {
+fn the_struck_pieces_follow_the_measured_ones_level_laws() {
     // The first 80 ms's level at each of the law's velocities: within 1.5 dB of the measured
-    // kick's (model 6, the same measure), and growing at every step.
+    // piece's (model 6, the same measure), and growing at every step — the kick and the toms.
     let n = (0.08 * SR) as usize;
-    let mut last = f32::MIN;
-    for v in LAW_VELS {
-        let (six, seven) = (db(&hit(4, v as u8, 6, n)), db(&hit(4, v as u8, 7, n)));
-        assert!(
-            (seven - six).abs() < 1.5,
-            "velocity {v}: struck {seven:.1} dB, measured {six:.1} dB"
-        );
-        assert!(
-            seven > last,
-            "velocity {v} is no louder than the one before"
-        );
-        last = seven;
+    for table in [4u8, 6, 7, 8] {
+        let mut last = f32::MIN;
+        for v in LAW_VELS {
+            let (six, seven) = (
+                db(&hit(table, v as u8, 6, n)),
+                db(&hit(table, v as u8, 7, n)),
+            );
+            assert!(
+                (seven - six).abs() < 1.5,
+                "table {table}, velocity {v}: struck {seven:.1} dB, measured {six:.1} dB"
+            );
+            assert!(
+                seven > last,
+                "table {table}: velocity {v} is no louder than the one before"
+            );
+            last = seven;
+        }
     }
 }
 
@@ -204,4 +209,22 @@ fn the_struck_kick_comes_to_rest_and_a_reset_silences_it() {
     let _ = run(&mut p, 480, 480);
     p.reset();
     assert!(!p.process_buses(480, &mut |_, _, _, _| {}));
+}
+
+/// E2: the studio kit's toms (the measured tables 6, 7 and 8: DRSKit's Tom1, Tom2, Tom3) are
+/// struck drums under model 7 — another sound than model 6's, each ringing at its recorded
+/// drum's note — and a jazz tom (table 22), which has none yet, plays model 6 to the bit.
+#[test]
+fn the_studio_toms_are_struck_drums_at_their_notes() {
+    for (table, hz) in [(6u8, 121.0f32), (7, 77.0), (8, 62.0)] {
+        let (six, seven) = (hit(table, 60, 6, 48_000), hit(table, 60, 7, 48_000));
+        assert!(six != seven, "table {table} plays model 6 under model 7");
+        // a mid-soft stroke's ring, 0.3-1.0 s: the fundamental
+        let f = peak_hz(&seven[14_400..48_000], 40, 180);
+        assert!(
+            (f / hz - 1.0).abs() < 0.05,
+            "table {table} rings at {f} Hz, its drum at {hz}"
+        );
+    }
+    assert!(hit(22, 100, 6, 4_800) == hit(22, 100, 7, 4_800));
 }

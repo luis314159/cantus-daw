@@ -2,12 +2,13 @@
 //! the measured pieces stand, each on its pad's output. A piece is one drum — struck again
 //! while it rings, it is the same heads the beater meets, still moving.
 //!
-//! Round 43, delivery E1: the kick (the measured table 4's place). The other pieces stay
-//! measured until their own deliveries.
+//! Round 43: the studio kit's kick (delivery E1, the measured table 4's place) and its
+//! three toms (E2: tables 6, 7 and 8). The other pieces stay measured until their own
+//! deliveries.
 //!
-//! The velocity is the beater's speed: [`kick_data::SPEED`] gives the speed at each of the
-//! level law's velocities, chosen so that the struck kick's level follows the measured
-//! kick's from the softest stroke to the hardest (`tools/tympanum-phys/emit_kick.py`). What
+//! The velocity is the beater's or the stick's speed: each piece's `SPEED` gives it at each
+//! of the level law's velocities, chosen so that the struck piece's level follows the
+//! measured one's from the softest stroke to the hardest (`tools/tympanum-phys/emit_kick.py`). What
 //! changes with the stroke beyond the level — the contact's length, the glide, the click —
 //! is the collision's own.
 
@@ -17,9 +18,17 @@ use crate::pulsus::measured::law::LAW_VELS;
 
 #[path = "pulsus_struck_kick_data.rs"]
 pub(crate) mod kick_data;
+#[path = "pulsus_struck_tom1_data.rs"]
+pub(crate) mod tom1_data;
+#[path = "pulsus_struck_tom2_data.rs"]
+pub(crate) mod tom2_data;
+#[path = "pulsus_struck_tom3_data.rs"]
+pub(crate) mod tom3_data;
 
-/// The measured table whose place the struck kick takes.
+/// The measured tables whose places the struck pieces take: the studio kit's kick and its
+/// three toms (DRSKit's Tom1, Tom2, Tom3).
 pub(crate) const KICK_TABLE: u8 = 4;
+pub(crate) const TOM_TABLES: [u8; 3] = [6, 7, 8];
 
 /// Where a piece's lane goes: `(bus, left, right)`.
 pub(crate) type LaneOut<'a> = dyn FnMut(u8, &[f32], &[f32]) + 'a;
@@ -41,6 +50,10 @@ struct Piece {
     table: u8,
     bus: u8,
     gain: f32,
+    /// Its two microphones' gains into the piece's one signal, and its stroke's speed at the
+    /// law's velocities.
+    mics: [f32; 2],
+    speeds: &'static [f64; 17],
     drum: Drum,
 }
 
@@ -49,9 +62,9 @@ pub(crate) struct Bank {
     pieces: Vec<Piece>,
 }
 
-/// The beater's speed (m/s) at a velocity: [`kick_data::SPEED`] on a logarithmic scale
-/// between the law's velocities.
-pub(crate) fn speed(vel: f32) -> f64 {
+/// A stroke's speed (m/s) at a velocity: the piece's speeds on a logarithmic scale between
+/// the law's velocities.
+pub(crate) fn speed(speeds: &[f64; 17], vel: f32) -> f64 {
     let v = vel.clamp(LAW_VELS[0], LAW_VELS[LAW_VELS.len() - 1]);
     let j = LAW_VELS
         .iter()
@@ -59,7 +72,7 @@ pub(crate) fn speed(vel: f32) -> f64 {
         .unwrap_or(LAW_VELS.len() - 1)
         .max(1);
     let x = ((v - LAW_VELS[j - 1]) / (LAW_VELS[j] - LAW_VELS[j - 1])) as f64;
-    let (a, b) = (kick_data::SPEED[j - 1], kick_data::SPEED[j]);
+    let (a, b) = (speeds[j - 1], speeds[j]);
     a * math::exp(x * math::ln(b / a))
 }
 
@@ -67,13 +80,41 @@ impl Bank {
     /// Allocates every piece: with the kit, never on the audio thread.
     pub(crate) fn new(sr: f32) -> Bank {
         let sr = if sr > 0.0 { sr } else { 48_000.0 };
+        let piece = |table, mics, speeds, spec: &super::DrumSpec| Piece {
+            table,
+            bus: 0,
+            gain: 1.0,
+            mics,
+            speeds,
+            drum: Drum::new(spec, sr),
+        };
         Bank {
-            pieces: vec![Piece {
-                table: KICK_TABLE,
-                bus: 0,
-                gain: 1.0,
-                drum: Drum::new(&kick_data::spec(), sr),
-            }],
+            pieces: vec![
+                piece(
+                    KICK_TABLE,
+                    kick_data::GAIN,
+                    &kick_data::SPEED,
+                    &kick_data::spec(),
+                ),
+                piece(
+                    TOM_TABLES[0],
+                    tom1_data::GAIN,
+                    &tom1_data::SPEED,
+                    &tom1_data::spec(),
+                ),
+                piece(
+                    TOM_TABLES[1],
+                    tom2_data::GAIN,
+                    &tom2_data::SPEED,
+                    &tom2_data::spec(),
+                ),
+                piece(
+                    TOM_TABLES[2],
+                    tom3_data::GAIN,
+                    &tom3_data::SPEED,
+                    &tom3_data::spec(),
+                ),
+            ],
         }
     }
 
@@ -85,7 +126,7 @@ impl Bank {
         p.bus = h.bus;
         p.gain = h.gain;
         p.drum.voice(h.ratio as f64, h.decay as f64);
-        p.drum.strike(speed(h.vel));
+        p.drum.strike(speed(p.speeds, h.vel));
         true
     }
 
@@ -116,8 +157,7 @@ impl Bank {
             }
             left.iter_mut().for_each(|x| *x = 0.0);
             let g = p.gain * gain;
-            p.drum
-                .render_mix(left, kick_data::GAIN[0] * g, kick_data::GAIN[1] * g);
+            p.drum.render_mix(left, p.mics[0] * g, p.mics[1] * g);
             right.copy_from_slice(left);
             out(p.bus, left, right);
             any = true;
@@ -142,6 +182,8 @@ impl Clone for Bank {
                     table: p.table,
                     bus: p.bus,
                     gain: p.gain,
+                    mics: p.mics,
+                    speeds: p.speeds,
                     drum: p.drum.clone(),
                 })
                 .collect(),

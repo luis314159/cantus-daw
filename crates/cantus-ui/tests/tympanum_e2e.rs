@@ -741,6 +741,20 @@ fn model_3_plays_the_struck_kick_and_only_the_kick() {
         &render_with(1.0, 49, 110),
         "the crash",
     );
+    // E2: the studio kit's three toms are struck drums too — of the General MIDI tom keys,
+    // three at least play another sound under model 3 than under model 2, and all sound.
+    let mut struck = 0;
+    for key in [41u8, 43, 45, 47, 48, 50] {
+        let (two, three) = (render_with(2.0, key, 100), render_with(3.0, key, 100));
+        assert!(
+            peak(&three) > 1e-3,
+            "the tom on key {key} is silent under model 3"
+        );
+        if two != three {
+            struck += 1;
+        }
+    }
+    assert!(struck >= 3, "{struck} of the tom keys play a struck tom");
     // The glide: zero crossings of the low band (a one-pole pair at 120 Hz) early and late.
     let pitch = |x: &[f32], from: usize, to: usize| {
         let (mut a, mut b) = (0.0f32, 0.0f32);

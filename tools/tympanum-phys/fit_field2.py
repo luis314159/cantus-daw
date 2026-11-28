@@ -110,7 +110,9 @@ if __name__ == '__main__':
             direct.append(float(np.sqrt(d2))); tail.append(float(np.sqrt(t2))); tau_.append(float(tau))
             print(f'  {c:6.0f}  {direct[-1]:8.3g} {tail[-1]:8.3g}  {tau * 1000:6.1f}   {len(d)}+{len(rows)}   ({err:.1f})')
         field[f'field_direct_{tag}'] = direct
-    kind = 'glow' if not errs['tail'] or (errs['glow'] and np.mean(errs['glow']) <= np.mean(errs['tail'])) else 'tail'
+    # (the glow unless the tail is clearly the better: a soft stroke has no glow, and none
+    # in the recording either; a tail it would have)
+    kind = 'glow' if not errs['tail'] or (errs['glow'] and np.mean(errs['glow']) <= np.mean(errs['tail']) + 1.0) else 'tail'
     print(f"after the click: the glow fits within {np.mean(errs['glow'] or [0]):.1f} dB, the tail within {np.mean(errs['tail'] or [0]):.1f} dB -> the {kind}")
     other = 'tail' if kind == 'glow' else 'glow'
     for side, tag in SIDES:

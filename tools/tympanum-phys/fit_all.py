@@ -12,7 +12,7 @@ microphone — the modal drum under 400 Hz — and with it
 Group by group (Nelder-Mead on one group of parameters at a time), rendered by the Rust
 voice.
 
-    python -I fit_all.py <mics dir> <start.json[:key]> <out.json> [sweeps] [evaluations a group]
+    python -I fit_all.py <mics dir> <start.json[:key]> <out.json> [sweeps] [evaluations a group] [group,group…]
 """
 import sys, os, json
 import numpy as np
@@ -49,6 +49,7 @@ GROUPS = [
     ('structure', ['T_b', 'sigma_b', 'T_r', 'sigma_r', 'depth', 'eh_b', 'eh_r']),
     ('stroke', ['v_pp', 'v_mf', 'v_ff', 'm_beater', 'K', 'alpha', 'mu', 'k_lin', 'r_s', 'beater_R', 'r_cmax']),
     ('felt', ['K', 'alpha', 'mu', 'k_lin']),
+    ('ring', ['s130', 's250', 's800', 's2500', 'loss_nl', 'loss_r']),
     ('losses', ['rad_b', 'rad_r', 'rad_net', 'axial_loss', 'loss_nl', 'loss_r', 's30', 's70', 's100', 's130', 's250', 's800', 's2500']),
     ('microphones', ['d_mic_b', 'mic_near_b', 'r_mic_b', 'th_mic_b', 'd_mic_r', 'mic_near_r', 'r_mic_r', 'th_mic_r']),
     ('uneven', ['ub1', 'pb1', 'ub2', 'pb2', 'ur1', 'pr1', 'ur2', 'pr2', 'ur3', 'pr3']),
@@ -139,6 +140,7 @@ if __name__ == '__main__':
     root, start, out = sys.argv[1], sys.argv[2], sys.argv[3]
     sweeps = int(sys.argv[4]) if len(sys.argv) > 4 else 2
     evals = int(sys.argv[5]) if len(sys.argv) > 5 else 120
+    only = sys.argv[6].split(',') if len(sys.argv) > 6 else None
     base, sp = render_kick.params([start])
     for k in list(base):
         if k.startswith('field_'):
@@ -189,6 +191,8 @@ if __name__ == '__main__':
 
     for s in range(sweeps):
         for label, names in GROUPS:
+            if only and label not in only:
+                continue
             print(f'-- sweep {s + 1}, {label}', flush=True)
             v = run(names)
             print('   ' + ' '.join(f'{k}={v[k]:.4g}' for k in names), flush=True)
