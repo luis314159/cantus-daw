@@ -854,7 +854,10 @@ fn the_glow_is_the_hard_strokes_own() {
             .zip(&bare)
             .map(|(a, b)| ((a - b) as f64) * ((a - b) as f64))
             .sum::<f64>();
-        (glow, bare.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>())
+        (
+            glow,
+            bare.iter().map(|x| (*x as f64) * (*x as f64)).sum::<f64>(),
+        )
     };
     let ((soft, soft_drum), (hard, hard_drum)) = (both(0.05), both(0.4));
     // eight times the speed: the glow grows by far more than the drum's own sound does
