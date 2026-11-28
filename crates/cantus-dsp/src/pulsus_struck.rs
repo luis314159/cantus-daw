@@ -574,6 +574,9 @@ pub(crate) struct Drum {
     vy: f64,
     /// The batter modes' shapes over the contact disc, `DISCS` radii, mode-major rows.
     discs: Vec<f64>,
+    /// What a unit force over each tabulated disc does to the head's acceleration under
+    /// it: `Σ φ² / m`.
+    gdisc: Vec<f64>,
     /// The shapes over the disc as it is now.
     ph: Vec<f64>,
     step: u32,
@@ -610,6 +613,14 @@ impl Drum {
         } else {
             1.0
         };
+        let nb = b.j.len();
+        let gdisc: Vec<f64> = (0..DISCS)
+            .map(|d| {
+                (0..nb)
+                    .map(|i| discs[d * nb + i] * discs[d * nb + i] * b.inv[i])
+                    .sum()
+            })
+            .collect();
         let cross = if spec.cross > 0 && spec.cross_axial > 0 {
             Cross::build(spec, &b, &r)
         } else {
@@ -650,6 +661,7 @@ impl Drum {
             x: 0.0,
             vy: 0.0,
             ph: discs[..discs.len() / DISCS].to_vec(),
+            gdisc,
             discs,
             step: 0,
             samples: 0,
@@ -901,7 +913,21 @@ impl Drum {
                     self.ph[i] = lo[i] + t * (hi[i] - lo[i]);
                 }
                 let xd = self.vy - dot(&self.ph[..n], &self.b.v[..n]);
-                f = ((bt.k * math::powf(x, bt.alpha) + bt.k_lin * x) * (1.0 + bt.mu * xd)).max(0.0);
+                // The contact's law, taken half a step ahead of itself. A stick's tip is
+                // stiff and the head under it light: an explicit spring there stands at the
+                // step's edge of stability (the tip chattered, twenty contacts a stroke and
+                // 40 dB of highs no stroke has) and an explicit damper beyond it. So the
+                // force is the law's at where this step leaves the felt, to first order:
+                // `F = κ (1 + μ ẋ) / (1 + (½ κ′ dt² + κ μ dt) G)`, `G` what a unit force
+                // does to the gap's acceleration (the beater's `1/m` and the head's under
+                // the disc). One division, no iteration; for a felt on a kick the
+                // correction is a part in a thousand.
+                let kap = bt.k * math::powf(x, bt.alpha) + bt.k_lin * x;
+                let dkap = bt.alpha * bt.k * math::powf(x, bt.alpha - 1.0) + bt.k_lin;
+                let g = 1.0 / bt.mass + self.gdisc[d] + t * (self.gdisc[d + 1] - self.gdisc[d]);
+                f = (kap * (1.0 + bt.mu * xd)
+                    / (1.0 + (0.5 * dkap * dt * dt + kap * bt.mu * dt) * g))
+                    .max(0.0);
             } else if self.vy < 0.0 {
                 // it has left the head, going back
                 self.on = false;

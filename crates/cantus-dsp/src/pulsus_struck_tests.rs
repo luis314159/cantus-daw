@@ -904,3 +904,71 @@ fn two_heads_moving_together_push_nothing_out() {
     assert!(a1 < 0.3 * a0, "breathing: {a1} against {a0}");
     assert!(t1 > 0.7 * t0, "together: {t1} against {t0}");
 }
+
+/// A stick: a light, stiff tip on a small head. With the loss a real tip's contact has the
+/// stroke is one contact, not a chatter (a lossless tip on a head cut off at its upper modes
+/// bounces a dozen times: the modes that would carry the tip's push away are not there);
+/// with a contact damper as large as one likes it stays a sound; and a lossless one keeps
+/// the stroke's energy within a few percent.
+#[test]
+fn a_stiff_stick_strikes_once() {
+    let tom = |mu: f64| -> DrumSpec {
+        let mut s = kick();
+        s.a = 0.152;
+        s.depth = 0.25;
+        s.port_r = 0.0;
+        (s.batter.tension, s.batter.sigma, s.batter.eh) = (950.0, 0.34, 1.3e6);
+        (s.resonant.tension, s.resonant.sigma, s.resonant.eh) = (2300.0, 0.35, 1.4e6);
+        s.batter.jmax = 70.0;
+        s.batter.mmax = 10;
+        s.beater = BeaterSpec {
+            mass: 0.017,
+            k: 3.0e8,
+            alpha: 1.7,
+            mu,
+            k_lin: 0.0,
+            radius: 0.007,
+            r_c0: 0.003,
+            r_cmax: 0.009,
+            r_s: 0.03,
+        };
+        s
+    };
+    for (mu, v0) in [(0.0, 1.0), (0.0, 7.0), (2.0, 1.0), (2.0, 7.0), (20.0, 7.0)] {
+        let spec = tom(mu);
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(v0);
+        let (mut b, mut f) = ([0.0f32; 1], [0.0f32; 1]);
+        let (mut contacts, mut was, mut top) = (0, false, 0.0f32);
+        for _ in 0..4_800 {
+            d.render(&mut b, &mut f, 1.0);
+            assert!(b[0].is_finite() && d.force.is_finite());
+            top = top.max(b[0].abs());
+            let on = d.force > 0.0;
+            if on && !was {
+                contacts += 1;
+            }
+            was = on;
+        }
+        assert!(
+            mu == 0.0 || contacts <= 2,
+            "mu {mu}, {v0} m/s: {contacts} contacts"
+        );
+        assert!(top < 1.0e6, "mu {mu}, {v0} m/s: the microphone reads {top}");
+    }
+    let spec = lossless(tom(0.0));
+    let mut d = Drum::new(&spec, 48_000.0);
+    d.strike(5.0);
+    let e0 = 0.5 * spec.beater.mass * 25.0;
+    let mut left_with = None;
+    let (mut b, mut f) = ([0.0f32; 16], [0.0f32; 16]);
+    for _ in 0..300 {
+        let was_on = d.in_contact();
+        d.render(&mut b, &mut f, 1.0);
+        if was_on && !d.in_contact() {
+            left_with = Some(e0 - d.energy());
+        }
+        let total = d.energy() + left_with.unwrap_or(0.0);
+        assert!((total / e0 - 1.0).abs() < 0.05, "{total} J of {e0} J");
+    }
+}
