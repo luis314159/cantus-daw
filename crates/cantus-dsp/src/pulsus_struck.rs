@@ -44,8 +44,6 @@ pub(crate) const C0: f64 = 343.0;
 pub(crate) const OS: u32 = 4;
 /// Contact-disc radii the shapes are tabulated at.
 const DISCS: usize = 24;
-/// Steps between two looks at the disc's radius.
-const DISC_EVERY: u32 = 16;
 
 /// One head.
 #[derive(Clone, Debug)]
@@ -77,10 +75,14 @@ pub(crate) struct HeadSpec {
 #[derive(Clone, Debug)]
 pub(crate) struct BeaterSpec {
     pub mass: f64,
-    /// `F = k x^alpha (1 + mu ẋ)`.
+    /// `F = (k x^alpha + k_lin x) (1 + mu ẋ)`: the felt, and the stiffness it has at the
+    /// first touch. A pure power law begins too gently: a recorded stroke's click above
+    /// 5 kHz lasts under 6 ms and grows as the stroke's speed does, which is a force that
+    /// begins as `k_lin v t`.
     pub k: f64,
     pub alpha: f64,
     pub mu: f64,
+    pub k_lin: f64,
     /// The face's curvature radius (the disc grows as `√(R x)`), the disc's least and
     /// greatest radius, m.
     pub radius: f64,
@@ -119,6 +121,11 @@ pub(crate) struct DrumSpec {
     /// a stretched head hands to its higher modes and to the air faster than a linear one
     /// (a recorded hard stroke falls about 2.5 times as fast as a soft one at first).
     pub loss_nl: f64,
+    /// What each head (batter, resonant) loses to the air it pushes: a resistance on its
+    /// volume velocity, Pa·s/m³. A mode that moves no air — every one with a nodal
+    /// diameter on a perfect head — loses nothing by it: on a recorded kick the (1,1) rings
+    /// 6 s where the fundamental rings 2.5.
+    pub rad: [f64; 2],
     pub beater: BeaterSpec,
     /// The contact field (the click and the dense field the force feeds); empty: none.
     pub field: field::FieldSpec,
@@ -510,21 +517,25 @@ pub(crate) struct Drum {
     xia: Vec<f64>,
     axial_loss: f64,
     cross: Vec<Cross>,
+    rad: [f64; 2],
     loss_nl: f64,
     /// The heads' tensions as built (batter, resonant) and the losses' scale: the piece's
     /// tuning and ring ([`Drum::voice`]).
     t_base: [f64; 2],
     loss_scale: f64,
-    /// The beater: on the head or gone, its place (into the head positive) and speed.
+    /// The beater: on the head or gone, its felt's compression and its speed.
     beater: BeaterSpec,
     on: bool,
-    y: f64,
+    x: f64,
     vy: f64,
     /// The batter modes' shapes over the contact disc, `DISCS` radii, mode-major rows.
     discs: Vec<f64>,
-    disc: usize,
+    /// The shapes over the disc as it is now.
+    ph: Vec<f64>,
     step: u32,
     pub force: f64,
+    /// What the stretched heads lose beyond a slack head's losses, W (the field's glow).
+    pub power: f64,
     /// The contact field, and the force's sum over the output sample's steps.
     field: field::Field,
     force_sum: f64,
@@ -582,17 +593,19 @@ impl Drum {
             sgn,
             axial_loss: spec.axial_loss,
             cross,
+            rad: spec.rad,
             loss_nl: spec.loss_nl,
             t_base: [spec.batter.tension, spec.resonant.tension],
             loss_scale: 1.0,
             beater: spec.beater.clone(),
             on: false,
-            y: 0.0,
+            x: 0.0,
             vy: 0.0,
+            ph: discs[..discs.len() / DISCS].to_vec(),
             discs,
-            disc: 0,
             step: 0,
             force: 0.0,
+            power: 0.0,
             field: field::Field::new(&spec.field, sr as f64),
             force_sum: 0.0,
             force_peak: 0.0,
@@ -606,8 +619,9 @@ impl Drum {
     /// still moving is met as it is). Allocation-free.
     pub(crate) fn strike(&mut self, v0: f64) {
         let n = self.b.j.len();
-        self.disc = 0;
-        self.y = dot(&self.discs[..n], &self.b.q);
+        // the face on the head as it is, the felt not yet pressed
+        self.ph.copy_from_slice(&self.discs[..n]);
+        self.x = 0.0;
         self.vy = v0;
         self.on = true;
         self.active = true;
@@ -669,14 +683,32 @@ impl Drum {
         if self.on {
             e += 0.5 * self.beater.mass * self.vy * self.vy;
             // ... and what the felt holds while it is pressed: K x^(α+1) / (α+1)
-            let n = self.b.j.len();
-            let x = self.y - dot(&self.discs[self.disc * n..(self.disc + 1) * n], &self.b.q);
+            let x = self.x;
             if x > 0.0 {
                 let al = self.beater.alpha;
-                e += self.beater.k * math::powf(x, al + 1.0) / (al + 1.0);
+                e += self.beater.k * math::powf(x, al + 1.0) / (al + 1.0)
+                    + 0.5 * self.beater.k_lin * x * x;
             }
         }
         e
+    }
+
+    /// The power the heads' stretch takes from their modes (`loss_nl`): `Σ m · 2σ′ · v²`,
+    /// `σ′` the loss the stretch adds.
+    fn nl_power(&self) -> f64 {
+        if self.loss_nl == 0.0 {
+            return 0.0;
+        }
+        let mut p = 0.0;
+        for h in [&self.b, &self.r] {
+            let extra = 2.0 * self.loss_scale * self.loss_nl * (h.eh * h.stretch() / h.t0);
+            let mut s = 0.0;
+            for i in 0..h.v.len() {
+                s += h.mass[i] * h.sig[i] * h.v[i] * h.v[i];
+            }
+            p += extra * s;
+        }
+        p
     }
 
     /// One integration step; returns the two microphones' samples (batter side, resonant
@@ -705,7 +737,8 @@ impl Drum {
             c.xi += dt * c.xiv;
         }
         if self.on {
-            self.y += dt * self.vy;
+            // the felt's compression follows the face's speed against the head's under it
+            self.x += dt * (self.vy - dot(&self.ph, &self.b.v));
         }
         // forces
         let tb = self.b.t0 + self.b.eh * self.b.stretch();
@@ -715,7 +748,11 @@ impl Drum {
         let pc = self.kair * (vb - vr);
         let (mut pb, mut pr) = (pc, pc);
         let vbd = dot(&self.b.s, &self.b.v);
-        let vrd = dot(&self.r.s, &self.r.v) + self.ap * self.vp;
+        let vrh = dot(&self.r.s, &self.r.v);
+        let vrd = vrh + self.ap * self.vp;
+        // the air each head pushes takes from it
+        pb += self.rad[0] * self.loss_scale * vbd;
+        pr -= self.rad[1] * self.loss_scale * vrh;
         for q in 0..self.wn.len() {
             // P_n = 2 κ (U_n − ξ_n), with a damper beside the spring (the loss is on the
             // pressure's own rate: the column moving with the heads far under its resonance
@@ -747,27 +784,28 @@ impl Drum {
             }
         }
         let mut f = 0.0;
-        let ph = &self.discs[self.disc * n..(self.disc + 1) * n];
         if self.on {
-            let x = self.y - dot(ph, &self.b.q);
+            let x = self.x;
             if x > 0.0 {
                 let bt = &self.beater;
-                if self.step.is_multiple_of(DISC_EVERY) {
-                    let rc = ((bt.radius * x).sqrt() + bt.r_c0).min(bt.r_cmax);
-                    let span = (bt.r_cmax - bt.r_c0).max(1e-9);
-                    let d = (((rc - bt.r_c0) / span * (DISCS - 1) as f64 + 0.5) as usize)
-                        .min(DISCS - 1);
-                    if d != self.disc {
-                        // The head's mean place under the new disc is another: the face
-                        // re-seats on it with the felt pressed as it was, so the change of
-                        // disc neither stores nor frees energy.
-                        self.disc = d;
-                        self.y = x + dot(&self.discs[d * n..(d + 1) * n], &self.b.q);
-                    }
+                // The disc under the face grows with the compression, and the modes' shapes
+                // over it go with it without a step: between two tabulated discs, their
+                // blend. (A disc that changed in steps put a click at every step: 40 dB of
+                // highs through the whole contact that no felt makes.)
+                let rc = ((bt.radius * x).sqrt() + bt.r_c0).min(bt.r_cmax);
+                let span = (bt.r_cmax - bt.r_c0).max(1e-9);
+                let pos = ((rc - bt.r_c0) / span).clamp(0.0, 1.0) * (DISCS - 1) as f64;
+                let d = (pos as usize).min(DISCS - 2);
+                let t = pos - d as f64;
+                let (lo, hi) = (
+                    &self.discs[d * n..(d + 1) * n],
+                    &self.discs[(d + 1) * n..(d + 2) * n],
+                );
+                for i in 0..n {
+                    self.ph[i] = lo[i] + t * (hi[i] - lo[i]);
                 }
-                let ph = &self.discs[self.disc * n..(self.disc + 1) * n];
-                let xd = self.vy - dot(ph, &self.b.v);
-                f = (bt.k * math::powf(x, bt.alpha) * (1.0 + bt.mu * xd)).max(0.0);
+                let xd = self.vy - dot(&self.ph, &self.b.v);
+                f = ((bt.k * math::powf(x, bt.alpha) + bt.k_lin * x) * (1.0 + bt.mu * xd)).max(0.0);
             } else if self.vy < 0.0 {
                 // it has left the head, going back
                 self.on = false;
@@ -775,7 +813,7 @@ impl Drum {
             self.vy -= dt * f / self.beater.mass;
         }
         self.force = f;
-        let ph = &self.discs[self.disc * n..(self.disc + 1) * n];
+        let ph = &self.ph;
         let (mut mb, mut mr) = (0.0, 0.0);
         let lb = 2.0 * self.loss_scale * (1.0 + self.loss_nl * (tb / self.b.t0 - 1.0));
         let lr = 2.0 * self.loss_scale * (1.0 + self.loss_nl * (tr / self.r.t0 - 1.0));
@@ -845,7 +883,8 @@ impl Drum {
             }
             let f = self.force_sum / OS as f64;
             self.force_peak = self.force_peak.max(f);
-            let fld = self.field.tick(f);
+            self.power = self.nl_power();
+            let fld = self.field.tick(f, self.power);
             put(i, out.0 + fld.0, out.1 + fld.1);
             // Silence: 140 dB under the hardest stroke it holds (looked at every 64 samples,
             // counted from the drum's own steps: any chunking the same).

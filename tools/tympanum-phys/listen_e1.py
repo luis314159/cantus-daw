@@ -9,7 +9,7 @@ import sys, os, subprocess, shutil
 import numpy as np, soundfile as sf
 from scipy import signal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import head, render_kick, rust, track
+import head, render_kick, rust, track, cells
 
 SR = 48000
 STROKES = [('suave', '03'), ('medio', '16'), ('fuerte', '29')]
@@ -52,8 +52,9 @@ if __name__ == '__main__':
     o = rust.render(p, sp['ff'], 2.0)
     k = max(track.onset(o['batter']) - 48, 0)
     n = int(0.5 * SR)
-    gb = np.sqrt(np.mean(rb[:n] ** 2) / np.mean(o['batter'][k:k + n] ** 2))
-    gr = np.sqrt(np.mean(rr[:n] ** 2) / np.mean(o['resonant'][k:k + n] ** 2))
+    # (cells.py's gains: the judge's and the listener's files are the same sound)
+    g = cells.gains(root, {'ff': {'batter': o['batter'][k:], 'resonant': o['resonant'][k:]}})
+    gb, gr = g['batter'], g['resonant']
 
     def model(take, secs):
         o = rust.render(p, speed(take, sp), secs + 0.1)
@@ -110,8 +111,9 @@ grabación suena aquí, solo se midió contra ella. Cada par está a la misma so
 <code>abx/clave</code>: mírala solo al terminar. La entrega se da por buena si aciertas menos de 12 de 16.</p>
 <h2>Lo que hay que saber</h2>
 <ul>
-<li>Sale de la voz en Rust, pero <b>todavía no está conectada al kit de la aplicación</b>.</li>
-<li>En la grabación suenan también los toms por simpatía y la sala; el modelo aún no los tiene (llegan con el kit, E5).</li>
-<li>Los agudos del clic y su cola salen de la fuerza del choque pasada por bandas medidas contra la grabación.</li>
+<li>Es la segunda versión (28 nov). La primera sonaba a tarola: tenía un siseo de 400 Hz a 12 kHz y no tenía cuerpo;
+ahora el parche batidor y el resonante suenan en sus modos largos (64 y 88 Hz), el clic dura lo que el de la grabación
+y los agudos de después solo aparecen en los golpes fuertes, como en un bombo real.</li>
+<li>En la grabación suenan también los toms por simpatía y la sala (un modo a 70 Hz); el modelo aún no los tiene (llegan con el kit, E5).</li>
 </ul></html>''')
     print('written', out)

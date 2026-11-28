@@ -118,11 +118,13 @@ pub(crate) fn spec() -> DrumSpec {{
         loss_hz: {vec(P['loss_hz'])},
         loss_sigma: {vec(P['loss_sigma'])},
         loss_nl: {f('loss_nl')},
+        rad: [{f('rad_b')}, {f('rad_r')}],
         beater: BeaterSpec {{
             mass: {f('m_beater')},
             k: {f('K')},
             alpha: {f('alpha')},
             mu: {f('mu')},
+            k_lin: {f('k_lin')},
             radius: {f('beater_R')},
             r_c0: {f('r_c0')},
             r_cmax: {f('r_cmax')},
@@ -141,6 +143,10 @@ pub(crate) fn spec() -> DrumSpec {{
             tau: [
                 {vec(P.get('field_tau_b', []))},
                 {vec(P.get('field_tau_r', []))},
+            ],
+            glow: [
+                {vec(P.get('field_glow_b', []))},
+                {vec(P.get('field_glow_r', []))},
             ],
         }},
     }}

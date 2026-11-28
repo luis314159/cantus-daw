@@ -12,7 +12,7 @@ from scipy import signal
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import render_kick, rust, track, residual
 
-Q = 4.318
+Q = 2.201          # three sections in a row: pulsus_struck_field.rs
 SR = 48000
 FIT = ('mf', 'ff')
 
@@ -21,7 +21,9 @@ def bp(x, hz):
     """The Rust band's twin (RBJ band-pass, peak gain 1)."""
     w = 2 * np.pi * hz / SR
     al = np.sin(w) / (2 * Q)
-    return signal.lfilter([al / (1 + al), 0, -al / (1 + al)], [1, -2 * np.cos(w) / (1 + al), (1 - al) / (1 + al)], x)
+    for _ in range(3):
+        x = signal.lfilter([al / (1 + al), 0, -al / (1 + al)], [1, -2 * np.cos(w) / (1 + al), (1 - al) / (1 + al)], x)
+    return x
 
 
 def tail_energy(bf2, tau):

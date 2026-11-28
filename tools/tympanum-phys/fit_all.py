@@ -1,0 +1,178 @@
+"""The kick's identification against what the ear is given (cells.py): third octaves per
+stretch of time, each microphone and the two summed, three strokes with one gain a
+microphone — the modal drum under 400 Hz — and with it
+
+- the rest frequencies of the three partials that name the structure (the coupled
+  fundamental, the batter's (1,1), the resonant head's (1,1));
+- the hard stroke's glide (the fundamental's track on the resonant side);
+- the felt: the contact force's own spectrum must grow from stroke to stroke as the
+  recording's upper bands do, or no linear field can follow it (soft strokes too bright:
+  a snare).
+
+Group by group (Nelder-Mead on one group of parameters at a time), rendered by the Rust
+voice.
+
+    python -I fit_all.py <mics dir> <start.json[:key]> <out.json> [sweeps] [evaluations a group]
+"""
+import sys, os, json
+import numpy as np
+from scipy import signal, optimize
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import head, render_kick, rust, track, pair, cells, fit_beater, late
+
+SR = 48000
+LOSS_HZ = [30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0]
+NAMED = [(44.1, 'resonant'), (64.6, 'batter'), (88.0, 'resonant')]
+HF = [794, 1000, 1260, 1587, 2000, 2520, 3175, 4000]
+
+# name: (low, high, linear?)
+SPACE = dict(
+    T_b=(350, 1100, 0), sigma_b=(0.25, 0.9, 0), T_r=(900, 3000, 0), sigma_r=(0.2, 1.0, 0), depth=(0.33, 0.50, 0),
+    eh_b=(1e5, 4e7, 0), eh_r=(1e5, 4e7, 0), v_pp=(0.1, 2.5, 0), v_mf=(0.6, 7.0, 0), v_ff=(2.0, 14.0, 0),
+    m_beater=(0.04, 0.3, 0), K=(1e4, 1e11, 0), alpha=(1.2, 4.0, 1), mu=(0.0, 3.0, 1), r_s=(0.0, 0.12, 1),
+    beater_R=(0.005, 0.08, 0), r_cmax=(0.01, 0.06, 0),
+    d_mic_b=(0.005, 0.3, 0), mic_near_b=(0.02, 1.0, 1), r_mic_b=(0.0, 0.26, 1), th_mic_b=(-3.2, 3.2, 1),
+    d_mic_r=(0.005, 0.4, 0), mic_near_r=(0.02, 1.0, 1), r_mic_r=(0.0, 0.26, 1), th_mic_r=(-3.2, 3.2, 1),
+    rad_b=(0.5, 400, 0), rad_r=(0.5, 400, 0), axial_loss=(0.003, 0.5, 0), loss_nl=(0.0, 30.0, 1), loss_r=(0.3, 4.0, 0),
+    s30=(0.2, 6, 0), s70=(0.2, 8, 0), s100=(0.5, 14, 0), s130=(1, 25, 0), s250=(2, 40, 0), s800=(4, 80, 0),
+    ub1=(0.0, 0.4, 1), pb1=(-3.2, 3.2, 1), ub2=(0.0, 0.4, 1), pb2=(-3.2, 3.2, 1),
+    ur1=(0.0, 0.4, 1), pr1=(-3.2, 3.2, 1), ur2=(0.0, 0.4, 1), pr2=(-3.2, 3.2, 1), ur3=(0.0, 0.3, 1), pr3=(-3.2, 3.2, 1),
+)
+GROUPS = [
+    ('structure', ['T_b', 'sigma_b', 'T_r', 'sigma_r', 'depth', 'eh_b', 'eh_r']),
+    ('stroke', ['v_pp', 'v_mf', 'v_ff', 'm_beater', 'K', 'alpha', 'mu', 'r_s', 'beater_R', 'r_cmax']),
+    ('losses', ['rad_b', 'rad_r', 'axial_loss', 'loss_nl', 'loss_r', 's30', 's70', 's100', 's130', 's250', 's800']),
+    ('microphones', ['d_mic_b', 'mic_near_b', 'r_mic_b', 'th_mic_b', 'd_mic_r', 'mic_near_r', 'r_mic_r', 'th_mic_r']),
+    ('uneven', ['ub1', 'pb1', 'ub2', 'pb2', 'ur1', 'pr1', 'ur2', 'pr2', 'ur3', 'pr3']),
+]
+START = dict(mu=0.3, th_mic_b=0.3, th_mic_r=0.3, r_mic_r=0.08, rad_b=20.0, rad_r=20.0, loss_r=1.0,
+             s30=1.0, s70=1.2, s100=3.0, s130=5.0, s250=9.0, s800=17.0,
+             ub1=0.05, pb1=0.5, ub2=0.05, pb2=1.0, ur1=0.08, pr1=0.4, ur2=0.06, pr2=1.5, ur3=0.03, pr3=2.5)
+
+
+def to_params(v, base):
+    p = dict(base)
+    for k, x in v.items():
+        if k[0] in 'sup' and k[1:].isdigit() or k[:2] in ('ub', 'pb', 'ur', 'pr') or k.startswith('v_'):
+            continue
+        p[k] = x
+    p['loss_hz'] = LOSS_HZ
+    p['loss_sigma'] = [v['s30'], v['s30'], v['s70'], v['s100'], v['s130'], v['s250'], v['s800'], 28.0, 45.0]
+    p['uneven_b'] = [v['ub1'], v['pb1'], v['ub2'], v['pb2']]
+    p['uneven_r'] = [v['ur1'], v['pr1'], v['ur2'], v['pr2'], v['ur3'], v['pr3']]
+    p.update(jmix_b=16.0, jmix_r=16.0, mmax_r=10, cross=3, cross_axial=6, cross_j=20.0, axial=16)
+    return p
+
+
+def reference(root):
+    ref = dict(f1={}, hf={})
+    for name, take in cells.TAKES:
+        rec = cells.recorded(root, take)
+        ref['f1'][name] = fit_beater.partial(rec['resonant'][24:], SR, 38, 66)
+        n = int(0.06 * SR)
+        ref['hf'][name] = np.array([np.sum(band(rec['batter'][:n], c) ** 2) for c in HF])
+    return ref
+
+
+def band(x, c):
+    sos = signal.butter(3, [c / 2 ** (1 / 6), c * 2 ** (1 / 6)], 'bandpass', fs=SR, output='sos')
+    return signal.sosfilt(sos, x)
+
+
+def cost(v, base, root, ref):
+    p = to_params(v, base)
+    sp = dict(pp=v['v_pp'], mf=v['v_mf'], ff=v['v_ff'])
+    try:
+        model = cells.render(p, sp, 1.1)
+    except Exception as e:      # a parameter set the voice cannot build
+        return 1e3, {}
+    if not all(np.all(np.isfinite(model[n]['batter'])) and np.abs(model[n]['batter']).max() > 0 for n in sp):
+        return 1e3, {}
+    parts = {}
+    t = cells.tables(root, model)
+    for what in ('batter', 'resonant', 'mix'):
+        for name, _ in cells.TAKES:
+            M, R = t[name, what]
+            parts[f'{name}.{what[:3]}'] = float(np.nanmean(np.abs(cells.diff(M[:, :11], R[:, :11])))) / 3
+    # the structure's three partials at rest (the soft stroke's ring)
+    for hz, side in NAMED:
+        x = model['pp'][side]
+        f, S = late.spectrum(x, 150, 1000)
+        k = (f > hz * 0.9) & (f < hz * 1.1)
+        top = S[(f > 30) & (f < 320)].max()
+        i = np.argmax(S[k])
+        parts[f'f{hz:.0f}'] = 100 * abs(np.log(f[k][i] / hz)) if S[k][i] > top - 45 else 10.0
+    # the hard stroke's glide and the fundamental's fall
+    for name in ('mf', 'ff'):
+        f1, d1 = fit_beater.partial(model[name]['resonant'][24:], SR, 38, 66)
+        rf, rd = ref['f1'][name]
+        ok = np.isfinite(rf)
+        nan = lambda a, big: np.where(np.isfinite(a), a, big)
+        parts[name + '.f1'] = 50 * float(np.mean(nan(np.abs(f1 / rf - 1), 0.3)[ok]))
+        parts[name + '.d1'] = 0.25 * float(np.mean(nan(np.abs(d1 - rd), 20.0)[ok]))
+    # the felt: the force's bands grow as the recording's do
+    g = []
+    for name, _ in cells.TAKES:
+        ef = np.array([np.sum(band(model[name]['force'][:int(0.06 * SR)], c) ** 2) + 1e-300 for c in HF])
+        g.append(10 * np.log10(ref['hf'][name] / ef))
+    g = np.array(g)
+    parts['felt'] = 0.5 * float(np.mean(np.abs(g[0] - g[2])) + np.mean(np.abs(g[1] - g[2])))
+    return float(sum(parts.values())), parts
+
+
+if __name__ == '__main__':
+    root, start, out = sys.argv[1], sys.argv[2], sys.argv[3]
+    sweeps = int(sys.argv[4]) if len(sys.argv) > 4 else 2
+    evals = int(sys.argv[5]) if len(sys.argv) > 5 else 120
+    base, sp = render_kick.params([start])
+    for k in list(base):
+        if k.startswith('field_'):
+            del base[k]
+    v = dict(START)
+    prev = json.load(open(start.split('.json')[0] + '.json')).get('fit', {}) if os.path.exists(start.split('.json')[0] + '.json') else {}
+    for k in SPACE:
+        if k in prev:
+            v[k] = prev[k]
+        elif k in base and k not in v:
+            v[k] = base[k]
+        elif k.startswith('v_'):
+            v[k] = sp[k[2:]]
+    ref = reference(root)
+    best = [1e9]; count = [0]
+
+    def run(names):
+        def enc(k, x):
+            lo, hi, lin = SPACE[k]
+            return x if lin else np.log(max(x, lo))
+
+        def dec(k, x):
+            lo, hi, lin = SPACE[k]
+            return float(np.clip(x if lin else np.exp(x), lo, hi))
+
+        def f(x):
+            w = dict(v)
+            for k, xi in zip(names, x):
+                w[k] = dec(k, xi)
+            c, parts = cost(w, base, root, ref)
+            count[0] += 1
+            if c < best[0]:
+                best[0] = c
+                p = to_params(w, base)
+                p.update({k: w[k] for k in ('v_pp', 'v_mf', 'v_ff')})
+                json.dump(dict(cost=c, parts=parts, params=p, fit=w, evals=count[0]), open(out, 'w'), indent=1)
+                print(f'{count[0]:5d} {c:7.2f}  ' + ' '.join(f'{k}={x:.1f}' for k, x in parts.items()), flush=True)
+                f.best = dict(w)
+            return c
+        f.best = dict(v)
+        x0 = np.array([enc(k, v[k]) for k in names])
+        step = np.array([(0.12 * (SPACE[k][1] - SPACE[k][0]) if SPACE[k][2] else 0.25) for k in names])
+        sim = np.vstack([x0] + [x0 + step * np.eye(len(x0))[i] for i in range(len(x0))])
+        optimize.minimize(f, x0, method='Nelder-Mead', options=dict(maxfev=evals, initial_simplex=sim, xatol=1e-3, fatol=1e-2))
+        return f.best
+
+    for s in range(sweeps):
+        for label, names in GROUPS:
+            print(f'-- sweep {s + 1}, {label}', flush=True)
+            v = run(names)
+            print('   ' + ' '.join(f'{k}={v[k]:.4g}' for k in names), flush=True)
+    print('done', best[0])

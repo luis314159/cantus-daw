@@ -264,6 +264,84 @@ on a disc that grows and re-seats without storing energy, Berger's tension; velo
 Not done: the cost measure (the integrator's word comes first), the whole suite, clippy
 and the WSL check.
 
+## The third session (2026-11-28): "it sounds like a snare" — and why
+
+The owner heard E1's kit: *"el modelado suena más como tarola que como bombo"*. Measured on
+the very files he was given (`pair.py`: third octaves per stretch of time, the two
+microphones summed, the model less the recording):
+
+| | 0–20 ms | 20–100 ms | 100–400 ms | 400–1000 ms |
+|---|---|---|---|---|
+| soft, 400 Hz–12 kHz | +11 … +26 dB | +13 … +24 dB | +9 … +16 dB (500 Hz–1.3 kHz) | — |
+| mid, above 5 kHz | +17 … +31 dB | +15 … +31 dB | — | — |
+| every stroke, 125–315 Hz | within ±8 | −10 … +8 | **−20 … −31 dB** | **−40 … −70 dB** |
+
+A burst of noise over the whole spectrum and no body: a snare. The per-microphone third
+octaves over 600 ms of the second session (3–4 dB rms) had hidden both — the level-matching
+per take hid the soft stroke, the 600 ms hid the ring, "to 5 kHz" hid the hiss.
+**From now on a delivery is judged by `cells.py` (per stretch of time, each microphone and
+the two summed, one gain a microphone for all strokes) before any audio is sent.**
+
+### The noise
+
+- The field's bands were one second-order section each: 6 dB an octave on each side, so a
+  band at 1 kHz stood only 33 dB down at 10 kHz and fifteen bands of noise made a hiss over
+  everything. Now three sections in a row (18 dB an octave, the same −3 dB width).
+- The felt: the soft stroke's force is too bright against the recording's (its upper bands
+  grow 10–15 dB more from soft to hard than the model's force does), so no linear field can
+  serve the three strokes. `fit_all.py` holds the force's own spectrum to the recording's
+  growth (its `felt` term), and `fit_field2.py` measures the field on the three strokes
+  together, leaving out the stretches where the recording is at its own noise.
+
+### The body: the low structure, read a third time
+
+After 150 ms the model rang in one partial (44 Hz) where the recording rings in a dozen
+(`late.py`). What the recording's other microphones say (`who.py`):
+
+- **Which partials move air** — the room microphone: 44.1 Hz does (19 dB under the close
+  microphones), 64.5 and 87.6 Hz do not (35 dB under).
+- **Which belong to the batter** — the takes with the beater held on the head
+  (`Kdrum_with_contact`): 44.1 and 64.5 Hz are gone, 86–88 Hz (resonant side) and 90–96 Hz
+  (batter side) stay.
+- **70.3 Hz is the room**, not the drum: it does not glide, the held beater does not touch
+  it, both kick microphones hear it alike, every piece of the kit excites it, and
+  `c / 2H` for a 2.44 m ceiling is 70.3 Hz. (It was a target of nothing, but it explains a
+  partial no drum would give.)
+- ESPRIT's short twins (45.9, 65.6, 71.9, 89.9 Hz) are the glide of 44.1, 64.6, 70.3 and
+  88.0 Hz, not partials: `ident_low.py` had taken 65.6 Hz for an m = 0 mode and found a
+  batter of 1.4 kg/m².
+
+So: **44.1 Hz the heads together (the air column moving with them), 64.6 Hz the batter's
+(1,1) — the longest ring, 6.2 s, as on every drum —, 88.0 Hz the resonant head's (1,1)**;
+the m = 0 modes that push air at 118 and 145 Hz, short. Ordinary heads (`ident_low2.py`:
+batter about 0.5 kg/m² at 630 N/m, a tighter resonant head, a vent, no port).
+
+### What the voice lacked for it
+
+- **A stroke off the centre and a microphone at an angle** were there; the modes with nodal
+  diameters on the resonant head were not (`mmax` 0), nor any path to them.
+- **The shell's air modes with nodal diameters** (`Cross`): `J_m(j′ r/a) cos mθ cos(lπz/L)`,
+  `j′` the zeros of `J_m′` (1.841, 3.054, 4.201 — Abramowitz & Stegun), each an oscillator
+  between the heads' modes of the same `m`: under its frequency (359 Hz for `m = 1` in a
+  22-inch shell) it is air shuttling across — a mass on both heads and the path from the
+  batter's (1,1) to the resonant head's.
+- **Uneven heads** (`pulsus_struck_uneven.rs`): tension `T₀ (1 + Σ ε_p (r/a)^p cos(pθ − φ_p))`,
+  the head's own modes found when the drum is built (Jacobi), then integrated as a perfect
+  head's: twins part (the recording's 131.9/134.1 Hz), modes with nodal diameters gain a
+  volume the air can push. Nothing more a sample.
+- **What a head loses to the air it pushes** (`rad`): a resistance on each head's volume
+  velocity. A mode that moves no air keeps ringing — the (1,1)'s 6 s against the
+  fundamental's 2.5 — which one loss curve over frequency could not give.
+
+With the structure and the radiation alone (no fit yet, no field): the ring after 100 ms
+went from 20–60 dB short to within about ±10 dB in every band.
+
+### The fit against what the ear is given (`fit_all.py`)
+
+`cells.py`'s cells under 400 Hz on both microphones and their sum at three strokes, the
+three named partials' rest frequencies, the hard stroke's glide, the felt's growth; group by
+group (structure, stroke, losses, microphones, unevenness). Results below as they come.
+
 ## Where it stands (2026-11-28)
 
 E1 is built and waits for the owner's ears: the struck kick is in the kit as `model` 3

@@ -47,11 +47,13 @@ fn kick() -> DrumSpec {
         loss_hz: vec![30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0],
         loss_sigma: vec![2.8, 2.8, 4.0, 7.0, 10.0, 13.0, 17.0, 28.0, 45.0],
         loss_nl: 0.0,
+        rad: [0.0; 2],
         beater: BeaterSpec {
             mass: 0.054,
             k: 2.64e6,
             alpha: 1.76,
             mu: 0.3,
+            k_lin: 0.0,
             radius: 0.038,
             r_c0: 0.004,
             r_cmax: 0.03,
@@ -68,6 +70,7 @@ fn with_field(mut s: DrumSpec, direct: f64, tail: f64) -> DrumSpec {
         direct: [vec![direct; 3], vec![direct; 3]],
         tail: [vec![tail; 3], vec![tail; 3]],
         tau: [vec![0.02; 3], vec![0.05; 3]],
+        glow: [Vec::new(), Vec::new()],
     };
     s
 }
@@ -75,6 +78,7 @@ fn with_field(mut s: DrumSpec, direct: f64, tail: f64) -> DrumSpec {
 fn lossless(mut s: DrumSpec) -> DrumSpec {
     s.loss_sigma.iter_mut().for_each(|x| *x = 0.0);
     s.axial_loss = 0.0;
+    s.rad = [0.0; 2];
     s.port_res = 0.0;
     s.beater.mu = 0.0;
     s
@@ -364,17 +368,20 @@ fn render_from_a_parameter_file() {
     spec.loss_hz = list("loss_hz");
     spec.loss_sigma = list("loss_sigma");
     spec.loss_nl = num("loss_nl", 0.0);
+    spec.rad = [num("rad_b", 0.0), num("rad_r", 0.0)];
     spec.field = field::FieldSpec {
         hz: list("field_hz"),
         direct: [list("field_direct_b"), list("field_direct_r")],
         tail: [list("field_tail_b"), list("field_tail_r")],
         tau: [list("field_tau_b"), list("field_tau_r")],
+        glow: [list("field_glow_b"), list("field_glow_r")],
     };
     spec.beater = BeaterSpec {
         mass: num("m_beater", 0.08),
         k: num("K", 2.6e6),
         alpha: num("alpha", 1.76),
         mu: num("mu", 0.3),
+        k_lin: num("k_lin", 0.0),
         radius: num("beater_R", 0.03),
         r_c0: num("r_c0", 0.004),
         r_cmax: num("r_cmax", 0.03),
@@ -384,11 +391,11 @@ fn render_from_a_parameter_file() {
     let n = (num("seconds", 0.5) * sr as f64) as usize;
     let mut d = Drum::new(&spec, sr);
     d.strike(num("v0", 3.0));
-    let mut bytes = Vec::with_capacity(n * 12);
+    let mut bytes = Vec::with_capacity(n * 16);
     for _ in 0..n {
         let (mut b, mut f) = ([0.0f32; 1], [0.0f32; 1]);
         d.render(&mut b, &mut f, 1.0);
-        for x in [b[0], f[0], d.force as f32] {
+        for x in [b[0], f[0], d.force as f32, d.power as f32] {
             bytes.extend_from_slice(&x.to_le_bytes());
         }
     }
@@ -713,4 +720,117 @@ fn the_air_carries_a_nodal_diameter_from_head_to_head() {
     let mut centred = cross_kick();
     centred.beater.r_s = 0.0;
     assert!(moved(&centred) < 1e-20 * moved(&with).max(1e-300) + 1e-30);
+}
+
+/// What a head loses to the air it pushes shortens the modes that move air and leaves a
+/// mode with a nodal diameter alone; and with it the energy still only falls.
+#[test]
+fn the_air_takes_from_the_modes_that_move_it() {
+    let ring = |rad: f64| -> (f64, f64) {
+        let mut spec = lossless(cross_kick());
+        spec.cross = 0;
+        spec.rad = [rad, rad];
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(3.0);
+        let _ = run(&mut d, 2_400, 512);
+        let e = |d: &Drum, m0: bool| -> f64 {
+            (0..d.b.q.len())
+                .filter(|&i| (d.b.m[i] == 0) == m0)
+                .map(|i| {
+                    d.b.mass[i] * d.b.v[i] * d.b.v[i] + d.b.t0 * d.b.k0[i] * d.b.q[i] * d.b.q[i]
+                })
+                .sum()
+        };
+        let (a0, a1) = (e(&d, true), e(&d, false));
+        let mut last = d.energy();
+        for _ in 0..40 {
+            let _ = run(&mut d, 512, 512);
+            assert!(d.energy() <= last * 1.001);
+            last = d.energy();
+        }
+        (e(&d, true) / a0, e(&d, false) / a1)
+    };
+    let (m0_free, m1_free) = ring(0.0);
+    let (m0, m1) = ring(3_000.0);
+    assert!(
+        m0 < 0.5 * m0_free,
+        "the modes that move air: {m0} against {m0_free}"
+    );
+    // (the stretch passes a little energy between the modes: not to the percent)
+    assert!(
+        m1 > 0.6 * m1_free,
+        "the (m ≥ 1) modes: {m1} against {m1_free}"
+    );
+}
+
+/// The felt's stiffness at the first touch keeps the energy law, and makes the stroke's
+/// onset sharper: more of the force above 5 kHz, in proportion.
+#[test]
+fn a_felt_stiff_at_the_first_touch_clicks_and_keeps_the_energy() {
+    let high = |k_lin: f64| -> (f64, f64) {
+        let mut spec = lossless(kick());
+        spec.beater.k_lin = k_lin;
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(3.0);
+        let e0 = 0.5 * spec.beater.mass * 9.0;
+        let (mut b, mut f) = ([0.0f32; 1], [0.0f32; 1]);
+        let mut force = Vec::new();
+        while d.in_contact() && force.len() < 4_800 {
+            d.render(&mut b, &mut f, 1.0);
+            force.push(d.force);
+            if d.in_contact() {
+                assert!((d.energy() / e0 - 1.0).abs() < 0.01);
+            }
+        }
+        // the force's second difference: what is left of it far above the pulse's own rate
+        let hf: f64 = force
+            .windows(3)
+            .map(|w| (w[2] - 2.0 * w[1] + w[0]).powi(2))
+            .sum();
+        let all: f64 = force.iter().map(|x| x * x).sum();
+        (hf, all)
+    };
+    let (soft_hf, soft_all) = high(0.0);
+    let (hard_hf, hard_all) = high(2.0e5);
+    assert!(hard_hf / hard_all > 2.0 * soft_hf / soft_all);
+}
+
+/// The glow: fed by what the stretched heads lose, so a hard stroke has it and a soft one
+/// next to none (it grows far faster than the stroke), and a head that does not stretch
+/// (`loss_nl` 0) has none, to the bit.
+#[test]
+fn the_glow_is_the_hard_strokes_own() {
+    let rendered = |v0: f64, glow: f64, loss_nl: f64| -> Vec<f32> {
+        let mut spec = kick();
+        spec.loss_nl = loss_nl;
+        spec.field = field::FieldSpec {
+            hz: vec![3_000.0, 6_000.0],
+            direct: [vec![0.0; 2], vec![0.0; 2]],
+            tail: [vec![0.0; 2], vec![0.0; 2]],
+            tau: [vec![0.03; 2], vec![0.03; 2]],
+            glow: [vec![glow; 2], vec![glow; 2]],
+        };
+        let mut d = Drum::new(&spec, 48_000.0);
+        d.strike(v0);
+        run(&mut d, 9_600, 512).0
+    };
+    // (the glow's energy, the drum's own)
+    let both = |v0: f64| -> (f64, f64) {
+        let (with, bare) = (rendered(v0, 1.0, 3.0), rendered(v0, 0.0, 3.0));
+        let glow = with
+            .iter()
+            .zip(&bare)
+            .map(|(a, b)| ((a - b) as f64).powi(2))
+            .sum::<f64>();
+        (glow, bare.iter().map(|x| (*x as f64).powi(2)).sum::<f64>())
+    };
+    let ((soft, soft_drum), (hard, hard_drum)) = (both(0.2), both(1.6));
+    // eight times the speed: the glow grows by far more than the drum's own sound does
+    assert!(
+        soft > 0.0 && hard / soft > 3.0 * hard_drum / soft_drum,
+        "glow ×{}, the drum ×{}",
+        hard / soft,
+        hard_drum / soft_drum
+    );
+    assert!(rendered(3.0, 1.0, 0.0) == rendered(3.0, 0.0, 0.0));
 }

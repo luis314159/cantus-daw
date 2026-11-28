@@ -68,11 +68,13 @@ pub(crate) fn spec() -> DrumSpec {
             45.0,
         ],
         loss_nl: 3.043711947597853,
+        rad: [0.0, 0.0],
         beater: BeaterSpec {
             mass: 0.11662880919438495,
             k: 4123871.918984486,
             alpha: 1.6052523595813746,
             mu: 0.3,
+            k_lin: 0.0,
             radius: 0.034006016916165116,
             r_c0: 0.004,
             r_cmax: 0.0188371133753135,
@@ -204,6 +206,7 @@ pub(crate) fn spec() -> DrumSpec {
                     0.02531492245837908,
                 ],
             ],
+            glow: [Vec::new(), Vec::new()],
         },
     }
 }

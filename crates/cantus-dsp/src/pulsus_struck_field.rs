@@ -7,6 +7,10 @@
 //! Per third-octave band and per microphone:
 //!
 //! - **direct**: the force through the band's filter (the click: as long as the contact);
+//! - **glow**: the band's own noise at the level of an energy fed by *what the stretched
+//!   heads lose* (`loss_nl`'s power): a head driven hard hands its low modes' energy to the
+//!   dense upper ones. It grows as the fourth power of the stroke — the recording's highs
+//!   after 20 ms grow 14 dB where the click grows 6 — and a soft stroke has none;
 //! - **tail**: the band's own noise at the level of an energy the force's band feeds and
 //!   that dies with the band's time constant (a dense field has no partials to hear).
 //!
@@ -23,6 +27,8 @@ pub(crate) struct FieldSpec {
     pub direct: [Vec<f64>; 2],
     pub tail: [Vec<f64>; 2],
     pub tau: [Vec<f64>; 2],
+    /// The glow's gain per band (its time constant the tail's).
+    pub glow: [Vec<f64>; 2],
 }
 
 /// A band-pass section (RBJ, peak gain 1) and its state (transposed direct form II).
@@ -35,8 +41,12 @@ struct Bp {
     z2: f64,
 }
 
-/// A third octave's Q.
-const Q: f64 = 4.318;
+/// Sections a band is made of, and each one's Q: three in a row are a third octave wide at
+/// −3 dB (`4.318 · √(2^⅓ − 1)`) and fall 18 dB an octave on each side. One section falls
+/// 6: a band at 1 kHz then stands only 33 dB down at 10 kHz, and fifteen bands of noise
+/// through such skirts are a hiss over the whole spectrum — a snare's wires, not a kick.
+const SECTIONS: usize = 3;
+const Q: f64 = 2.201;
 
 impl Bp {
     fn new(hz: f64, sr: f64) -> Bp {
@@ -62,14 +72,43 @@ impl Bp {
     }
 }
 
+/// A band: its sections in a row.
+#[derive(Clone, Copy, Debug, Default)]
+struct Third([Bp; SECTIONS]);
+
+impl Third {
+    fn new(hz: f64, sr: f64) -> Third {
+        Third([Bp::new(hz, sr); SECTIONS])
+    }
+
+    #[inline]
+    fn tick(&mut self, x: f64) -> f64 {
+        let mut y = x;
+        for s in &mut self.0 {
+            y = s.tick(y);
+        }
+        y
+    }
+
+    fn reset(&mut self) {
+        for s in &mut self.0 {
+            s.z1 = 0.0;
+            s.z2 = 0.0;
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 struct Band {
-    force: Bp,
-    noise: Bp,
+    force: Third,
+    noise: Third,
     /// The band's noise brought to unit variance.
     norm: f64,
     direct: [f64; 2],
     tail: [f64; 2],
+    glow: [f64; 2],
+    /// The glow's energy per microphone.
+    g: [f64; 2],
     /// The tail's energy per microphone and its decay per sample.
     e: [f64; 2],
     k: [f64; 2],
@@ -80,6 +119,8 @@ struct Band {
 pub(crate) struct Field {
     bands: Vec<Band>,
     rng: u32,
+    /// The greatest power the glow was fed since the field last rested.
+    power_peak: f64,
 }
 
 impl Field {
@@ -91,7 +132,7 @@ impl Field {
             if hz <= 0.0 || hz > 0.45 * sr {
                 continue;
             }
-            let mut probe = Bp::new(hz, sr);
+            let mut probe = Third::new(hz, sr);
             // white noise of unit variance through the band: its variance is the impulse
             // response's energy
             let mut energy = 0.0;
@@ -106,11 +147,13 @@ impl Field {
                 math::exp(-1.0 / (tau * sr))
             };
             bands.push(Band {
-                force: Bp::new(hz, sr),
-                noise: Bp::new(hz, sr),
+                force: Third::new(hz, sr),
+                noise: Third::new(hz, sr),
                 norm: 1.0 / energy.sqrt(),
                 direct: [at(&spec.direct[0], i), at(&spec.direct[1], i)],
                 tail: [at(&spec.tail[0], i), at(&spec.tail[1], i)],
+                glow: [at(&spec.glow[0], i), at(&spec.glow[1], i)],
+                g: [0.0; 2],
                 e: [0.0; 2],
                 k: [k(0), k(1)],
             });
@@ -118,6 +161,7 @@ impl Field {
         Field {
             bands,
             rng: 0x9E37_79B9,
+            power_peak: 0.0,
         }
     }
 
@@ -128,12 +172,13 @@ impl Field {
 
     /// One output sample from the contact force (N): the two microphones' share.
     #[inline]
-    pub(crate) fn tick(&mut self, force: f64) -> (f64, f64) {
+    pub(crate) fn tick(&mut self, force: f64, power: f64) -> (f64, f64) {
         // one white sample of unit variance (uniform over ±√3), xorshift32
         self.rng ^= self.rng << 13;
         self.rng ^= self.rng >> 17;
         self.rng ^= self.rng << 5;
         let white = (self.rng as f64 / 2_147_483_648.0 - 1.0) * 1.732_050_807_568_877_2;
+        self.power_peak = self.power_peak.max(power);
         let (mut a, mut b) = (0.0, 0.0);
         for band in &mut self.bands {
             let f = band.force.tick(force);
@@ -141,8 +186,13 @@ impl Field {
             for m in 0..2 {
                 band.e[m] = band.e[m] * band.k[m] + f * f;
             }
-            a += band.direct[0] * f + band.tail[0] * n * band.e[0].sqrt();
-            b += band.direct[1] * f + band.tail[1] * n * band.e[1].sqrt();
+            for m in 0..2 {
+                band.g[m] = band.g[m] * band.k[m] + power;
+            }
+            a += band.direct[0] * f
+                + n * (band.tail[0] * band.e[0].sqrt() + band.glow[0] * band.g[0].sqrt());
+            b += band.direct[1] * f
+                + n * (band.tail[1] * band.e[1].sqrt() + band.glow[1] * band.g[1].sqrt());
         }
         (a, b)
     }
@@ -153,15 +203,19 @@ impl Field {
         self.bands
             .iter()
             .all(|b| b.e[0] <= floor && b.e[1] <= floor)
+            && self
+                .bands
+                .iter()
+                .all(|b| b.g[0] <= 1e-12 * self.power_peak && b.g[1] <= 1e-12 * self.power_peak)
     }
 
     pub(crate) fn reset(&mut self) {
+        self.power_peak = 0.0;
         for b in &mut self.bands {
-            b.force.z1 = 0.0;
-            b.force.z2 = 0.0;
-            b.noise.z1 = 0.0;
-            b.noise.z2 = 0.0;
+            b.force.reset();
+            b.noise.reset();
             b.e = [0.0; 2];
+            b.g = [0.0; 2];
         }
     }
 }
