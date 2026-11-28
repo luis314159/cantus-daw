@@ -48,6 +48,7 @@ def render(p, sp, seconds=1.1):
         out[name] = {s: o[s][k:] for s in ('batter', 'resonant')}
         out[name]['force'] = o['force'][k:]
         out[name]['power'] = o['power'][k:]
+        out[name]['wire'] = o['wire'][k:]
     return out
 
 

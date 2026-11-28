@@ -19,7 +19,8 @@ import render_kick, rust, track, cells, piece
 SR = 48000
 Q = 2.201
 # the field begins where the modal drum ends: about 800 Hz on a kick, 2.5 kHz on a tom
-CS = [float(c) for c in 1000 * 2.0 ** (np.arange(-1 if piece.CUR.name == 'kick' else 4, 12) / 3)]
+CS = [float(c) for c in 1000 * 2.0 ** (np.arange(4 if piece.CUR.name.startswith('tom') else -1, 12) / 3)]
+WIRES = piece.CUR.name == 'snare'
 WINS = [(0, 6), (6, 20), (20, 60), (60, 200), (200, 500)]
 NAMES = ('pp', 'mf', 'ff')
 
@@ -57,7 +58,7 @@ if __name__ == '__main__':
     root, out = sys.argv[1], sys.argv[3]
     p, sp = render_kick.params([sys.argv[2]])
     for k in list(p):
-        if k.startswith('field_'):
+        if k.startswith('field_') or k.startswith('wfield_'):
             del p[k]
     bare = cells.render(p, sp, 0.7)
     g = cells.gains(root, bare)
@@ -68,7 +69,7 @@ if __name__ == '__main__':
     drive = {n: np.maximum(bare[n]['power'], 0.0) ** gp for n in NAMES}
     field = dict(field_hz=CS)
     target = {}
-    errs = dict(glow=[], tail=[])
+    errs = dict(glow=[], tail=[], wire=[])
     after = dict(b=[], r=[])
     SIDES = [(s, s[0]) for s in piece.CUR.sides]
     for side, tag in SIDES:
@@ -93,11 +94,13 @@ if __name__ == '__main__':
             # its bands best
             rows = [(n, w) for n in NAMES for w in (2, 3, 4) if good(n, w)]
             fits = {}
-            for kind, feed in (('glow', drive), ('tail', bf2)):
+            bw2 = {n: bp(bare[n]['wire'], c) ** 2 for n in NAMES} if WIRES else None
+            for kind, feed in (('glow', drive), ('tail', bf2)) + ((('wire', bw2),) if WIRES else ()):
                 best = None
                 if len(rows) >= 3:
-                    for tau in taus:
-                        te = {n: wins(np.sqrt(signal.lfilter([1.0], [1.0, -np.exp(-1.0 / (tau * SR))], feed[n]))) for n in NAMES}
+                    for tau in (taus if kind != 'wire' else [0.02]):
+                        # (the wires' impacts are heard as they are: their force through the band)
+                        te = {n: wins(np.sqrt(feed[n] if kind == 'wire' else signal.lfilter([1.0], [1.0, -np.exp(-1.0 / (tau * SR))], feed[n]))) for n in NAMES}
                         r = np.log(np.array([T[n][w] / (te[n][w] + 1e-300) for n, w in rows]))
                         err = float(np.sqrt(np.mean((r - r.mean()) ** 2)) * 4.34)
                         if best is None or err < best[0]:
@@ -114,11 +117,18 @@ if __name__ == '__main__':
     # in the recording either; a tail it would have)
     kind = 'glow' if not errs['tail'] or (errs['glow'] and np.mean(errs['glow']) <= np.mean(errs['tail']) + 1.0) else 'tail'
     print(f"after the click: the glow fits within {np.mean(errs['glow'] or [0]):.1f} dB, the tail within {np.mean(errs['tail'] or [0]):.1f} dB -> the {kind}")
-    other = 'tail' if kind == 'glow' else 'glow'
+    if WIRES and errs['wire'] and np.mean(errs['wire']) < min(np.mean(errs['glow'] or [99]), np.mean(errs['tail'] or [99])) + 1.0:
+        print(f"   ... and the wires' own force within {np.mean(errs['wire']):.1f} dB -> the wires")
+        kind = 'wire'
     for side, tag in SIDES:
-        field[f'field_{kind}_{tag}'] = [float(np.sqrt(f[kind][2])) for f in after[tag]]
-        field[f'field_{other}_{tag}'] = [0.0] * len(CS)
-        field[f'field_tau_{tag}'] = [float(f[kind][1]) for f in after[tag]]
+        for k in ('glow', 'tail'):
+            field[f'field_{k}_{tag}'] = [float(np.sqrt(f[k][2])) if k == kind else 0.0 for f in after[tag]]
+        field[f'field_tau_{tag}'] = [float(f[kind if kind != 'wire' else 'glow'][1]) for f in after[tag]]
+        if kind == 'wire':
+            field['wfield_hz'] = CS
+            field[f'wfield_direct_{tag}'] = [float(np.sqrt(f['wire'][2])) for f in after[tag]]
+            field[f'wfield_tail_{tag}'] = [0.0] * len(CS)
+            field[f'wfield_tau_{tag}'] = [0.02] * len(CS)
     field['field_glow_pow'] = gp
     p.update(field)
     for it in range(14):
@@ -128,7 +138,7 @@ if __name__ == '__main__':
             Er, Nz = target[side]
             Em = {n: energies(model[n][side]) for n in NAMES}
             for i in range(len(CS)):
-                for key, sl in ((f'field_direct_{tag}', slice(0, 2) if CS[i] < 2000 else slice(0, 1)), (f'field_{kind}_{tag}', slice(2, 5))):
+                for key, sl in ((f'field_direct_{tag}', slice(0, 2) if CS[i] < 2000 else slice(0, 1)), (f'wfield_direct_{tag}' if kind == 'wire' else f'field_{kind}_{tag}', slice(2, 5))):
                     if p[key][i] == 0.0:
                         continue
                     r = []

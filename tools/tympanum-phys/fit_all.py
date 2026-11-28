@@ -27,6 +27,9 @@ F1_SIDE = 'resonant' if 'resonant' in piece.CUR.sides else 'batter'
 F1 = piece.CUR.f1
 # the cells the modal drum answers for: to 800 Hz on the kick, to 2 kHz on a tom
 TOP = 14 if piece.CUR.name == 'kick' else 18
+WIRES = piece.CUR.name == 'snare'
+BUZZ = (4000.0, 10000.0)
+BWIN = [(0, 6), (6, 20), (20, 60), (60, 200), (200, 500)]
 WHATS = piece.CUR.sides + (['mix'] if len(piece.CUR.sides) > 1 else [])
 # the click's bands (the first 6 ms): where the contact's own highs stand
 HF = [794, 1000, 1260, 1587, 2000, 2520, 3175, 4000] if piece.CUR.name == 'kick' else [2520, 3175, 4000, 5040, 6350, 8000, 10079]
@@ -43,6 +46,7 @@ SPACE = dict(
     rad_b=(0.5, 400, 0), rad_r=(0.5, 400, 0), rad_net=(0.05, 3000, 0), axial_loss=(0.003, 0.5, 0), loss_nl=(0.0, 30.0, 1), loss_r=(0.3, 4.0, 0),
     s30=(0.2, 6, 0), s70=(0.2, 8, 0), s100=(0.5, 14, 0), s130=(1, 25, 0), s250=(2, 40, 0), s800=(4, 80, 0), s2500=(4, 120, 0),
     ub1=(0.0, 0.4, 1), pb1=(-3.2, 3.2, 1), ub2=(0.0, 0.4, 1), pb2=(-3.2, 3.2, 1),
+    w_mass=(2e-5, 0.03, 0), w_k=(2.0, 3000.0, 0), w_loss=(0.002, 1.0, 0), w_press=(1e-5, 5e-3, 0), w_kc=(1e3, 1e6, 0), w_mu=(0.0, 20.0, 1),
     ur1=(0.0, 0.4, 1), pr1=(-3.2, 3.2, 1), ur2=(0.0, 0.4, 1), pr2=(-3.2, 3.2, 1), ur3=(0.0, 0.3, 1), pr3=(-3.2, 3.2, 1),
 )
 GROUPS = [
@@ -50,6 +54,7 @@ GROUPS = [
     ('stroke', ['v_pp', 'v_mf', 'v_ff', 'm_beater', 'K', 'alpha', 'mu', 'k_lin', 'r_s', 'beater_R', 'r_cmax']),
     ('felt', ['K', 'alpha', 'mu', 'k_lin']),
     ('ring', ['s130', 's250', 's800', 's2500', 'loss_nl', 'loss_r']),
+    ('wires', ['w_mass', 'w_k', 'w_loss', 'w_press', 'w_kc', 'w_mu']),
     ('losses', ['rad_b', 'rad_r', 'rad_net', 'axial_loss', 'loss_nl', 'loss_r', 's30', 's70', 's100', 's130', 's250', 's800', 's2500']),
     ('microphones', ['d_mic_b', 'mic_near_b', 'r_mic_b', 'th_mic_b', 'd_mic_r', 'mic_near_r', 'r_mic_r', 'th_mic_r']),
     ('uneven', ['ub1', 'pb1', 'ub2', 'pb2', 'ur1', 'pr1', 'ur2', 'pr2', 'ur3', 'pr3']),
@@ -79,6 +84,9 @@ def reference(root):
         rec = cells.recorded(root, take)
         ref['f1'][name] = fit_beater.partial(rec[F1_SIDE][24:], SR, *F1)
         ref['hf'][name] = np.array([np.sum(band(rec['batter'], c)[:CLICK] ** 2) for c in HF])
+    if WIRES:
+        # the buzz: the snare-side microphone's 4-10 kHz per stretch of time
+        ref['buzz'] = {name: buzz(cells.recorded(root, take)['resonant']) for name, take in cells.TAKES}
     # the recording's own floor per band (300-500 ms after the soft stroke), over the click's length
     soft = cells.recorded(root, dict(cells.TAKES)['pp'])['batter']
     ref['floor'] = np.array([np.mean(band(soft, c)[int(0.3 * SR):int(0.5 * SR)] ** 2) * CLICK for c in HF])
@@ -88,6 +96,13 @@ def reference(root):
 def band(x, c):
     sos = signal.butter(3, [c / 2 ** (1 / 6), c * 2 ** (1 / 6)], 'bandpass', fs=SR, output='sos')
     return signal.sosfilt(sos, x)
+
+
+def buzz(x):
+    """A signal's 4-10 kHz energy per stretch of time (BWIN), dB."""
+    sos = signal.butter(4, list(BUZZ), 'bandpass', fs=SR, output='sos')
+    y = signal.sosfilt(sos, x) ** 2
+    return np.array([10 * np.log10(np.sum(y[int(a * SR / 1000):int(b * SR / 1000)]) + 1e-300) for a, b in BWIN])
 
 
 def cost(v, base, root, ref):
@@ -133,6 +148,14 @@ def cost(v, base, root, ref):
         rec, floor = 10 * np.log10(ref['hf'][name]), 10 * np.log10(4 * ref['floor'])
         felt += float(np.mean(np.where(rec > floor, np.abs(pred - rec), np.maximum(pred - floor, 0.0))))
     parts['felt'] = 0.5 * felt
+    if WIRES:
+        # The wires: their force's own 4-10 kHz must rise, fall and grow from stroke to stroke as
+        # the snare-side microphone's buzz does (after the stick's click: from 6 ms on), one gain
+        # for the three strokes (set on the hard one's 20-200 ms).
+        wb = {name: buzz(model[name]['wire']) for name, _ in cells.TAKES}
+        g = np.mean(ref['buzz']['ff'][2:4] - wb['ff'][2:4])
+        d = [np.clip(wb[name][1:] + g, -200, 200) - ref['buzz'][name][1:] for name, _ in cells.TAKES]
+        parts['buzz'] = 0.25 * float(np.mean(np.abs(np.clip(d, -40, 40))))
     return float(sum(parts.values())), parts
 
 

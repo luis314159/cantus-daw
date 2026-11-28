@@ -385,22 +385,68 @@ modes' sums over the heads made once a shape instead of once a mode — those al
 of the cost. `tympanum_e2e` (through the app) 10 green; Pulsus 98 green; no whole suite, no
 `full_kit_cost` yet (the integrator's word first).
 
-### E2, the toms (begun)
+### E2, the toms
 
 `piece.py` names a piece (its takes, its microphones, its named partials); the judges and
 the fits ask it (`CANTUS_PIECE=tom1`). DRSKit's toms have one microphone each, over the
 batter: fundamentals 121, 77 and 62 Hz, glides of ×1.16, ×1.22 and ×1.23 on the hard stroke.
-A stick is the same contact with a 15–20 g tip and a wooden hardness. First fits (the
-fundamental alone named): the note and its glide within 1.3 %, the cells 5.5–7 dB; the
-upper partials (tom 1: 179, 211, 275 Hz) not yet in their places — two readings of which
-head is which are fitted side by side.
 
+- **The structure**: two readings of which head is which were fitted side by side on tom 1
+  (its 179, 211 and 275 Hz named); both ended at a looser batter and a tighter resonant head
+  (949 and 2 365 N/m on tom 1) — as a tom is tuned.
+- **The drum as one source** (`rad_net`): a resistance on the volume the drum pushes out in
+  all. With each head losing on its own volume the fundamental (the heads moving together:
+  no air pushed out) died first; in the recordings it is what rings for seconds.
+- **The stick** — where the first toms failed the judge (+20 … +67 dB above 2 kHz on the
+  soft stroke). The tip chattered: 12–24 contacts a stroke, the force a train of spikes. A
+  stiff tip (3·10⁸ N/m^1.7) on a light head stands at the explicit step's edge of stability
+  (`ω dt` 1.7), and the contact's damper, explicit, ran away at any useful value (the fit
+  had driven it to zero). **The contact's law is now taken half a step ahead of itself**:
+  `F = κ (1 + μ ẋ) / (1 + (½ κ′ dt² + κ μ dt) G)`, `G` what a unit force does to the gap's
+  acceleration — one division, no iteration, a part in a thousand for a felt on a kick (its
+  cells did not move). With a contact loss (`μ` ≥ 0.5) a stroke is one contact. A lossless
+  tip still bounces: the head's modes that would carry its push away end at `jmax`.
+- **The click's growth** held to the recording's in the fit (`felt`: where a softer
+  stroke's recorded click is lost in the take's floor, the force must fall at least as far).
+- **Glow or tail** after the click, chosen per piece by which serves its bands (the glow
+  unless the tail is clearly better: tom 2 takes the tail, toms 1 and 3 the glow).
 
-## Where it stands (2026-11-28)
+Against the recording (`pair.py` on the listening files): mid and hard strokes 4.3–6.7 dB
+mean per cell, soft 5.6–7.4; the named partials within 1.5 % (tom 3's 101 Hz is not in the
+model); the hard stroke's glide within 1 %. Known: tom 1's soft stroke +14 … +24 dB from 2
+to 4 kHz in the first 100 ms (the same soft-stroke brightness as the kick's, not
+understood); a ring short by 15–30 dB at 0.3–1.6 kHz after 100 ms, at the take's floor (a
+fit of the upper modes' losses alone moved nothing: the judge's floor is where they are).
 
-E1 is built and waits for the owner's ears: the struck kick is in the kit as `model` 3
-(experimental), within 3–4 dB rms of DRSKit's kick per microphone at mid and hard strokes,
-its glide and decay on the recording's. Not yet heard by anyone. Known to be off: the soft
-stroke (above), the resonant side's top octave, and what is not the kick in the recording —
-the toms ringing in sympathy and the room — which a listener will hear as the difference
-until E5. Next: the owner's ABX; then the soft stroke and E2 (the toms, the same method).
+**In the kit**: tables 6, 7 and 8 (the studio kit's toms) are struck drums under model 7,
+their strokes' speeds following the measured laws within 1.5 dB; `tympanum_e2e` — three
+General MIDI tom keys at least play a struck tom. The owner's page:
+`F:\projects\cantus-work\listen\tympanum-r43\e2\escuchar.html` (three toms, a fill across
+them with the kick, 52 blind trials).
+
+### E4 begun: the snare's wires (`pulsus_struck_wires.rs`)
+
+DRSKit's snare (no take with the wires off): 195 Hz, a strong 294 Hz, 357 Hz on the
+snare-side microphone, where the 4–10 kHz buzz peaks 12 ms after a hard stroke, 19 ms after
+a mid one and 45 ms after a soft one, and lasts half a second. The wires are **collisions**:
+contact points along their line on the snare-side head, each a mass on the strand's spring,
+pressed against the head, meeting it through a one-sided spring with loss (taken half a step
+ahead, as the stick's contact), all of it written about the pressed rest — a snare left
+alone holds no energy and makes no sound. Their force feeds a field of its own. The tests:
+the wires leave the head and fall back again and again; the energy only falls; they damp the
+heads; lifted off they are not there, to the sample. Without wires the first guess of the
+heads (5 000 and 2 950 N/m) rings at 198, 299 and 352 Hz. The fit holds the wires' force to
+the snare-side microphone's buzz, stretch of time by stretch and stroke by stroke (`buzz`).
+
+## Where it stands (2026-11-28, night)
+
+- **E1, the kick**: in the kit, heard twice by the owner (the first: "a snare"; versions 3
+  and 4 sent, no word yet). 3.5–4.8 dB mean per cell against the recording.
+- **E2, the toms**: in the kit, first version sent with a fill. 4.3–7.4 dB.
+- **E4, the snare**: the wires are in the voice and hold their laws; the snare's
+  identification is running. Not in the kit.
+- Cost: a hard kick's first second 0.3 of real time on one core; the snare's wires not
+  measured. No whole suite, no workspace clippy, no WSL check, no `full_kit_cost` yet —
+  the integrator's word comes first.
+- Not there at all: the room (its 70 Hz mode), the pieces answering each other (E5), the
+  cymbals (round 44).
