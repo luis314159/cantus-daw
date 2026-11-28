@@ -16,9 +16,10 @@ import head
 # (each re that mic's strongest).
 TARGET = [(44.1, 0.0, -10.6), (65.6, -13.4, 0.0), (121.0, -6.3, -3.6)]
 A = 0.279
+HARD = (60.9, 81.4)
 
 
-def system(v, nmodes=10, nax=4):
+def system(v, nmodes=10, nax=4, gb=1.0, gr=1.0):
     a = A
     port = v['port_r'] > 0.005
     jz = special.jn_zeros(0, nmodes)
@@ -35,7 +36,7 @@ def system(v, nmodes=10, nax=4):
     M = np.zeros(n); K = np.zeros((n, n))
     ib, ir, ip = slice(0, nmodes), slice(nmodes, 2 * nmodes), 2 * nmodes
     M[ib], M[ir] = mb, mr
-    K[ib, ib] = np.diag(v['T_b'] * k0); K[ir, ir] = np.diag(v['T_r'] * k0)
+    K[ib, ib] = np.diag(gb * v['T_b'] * k0); K[ir, ir] = np.diag(gr * v['T_r'] * k0)
     Ap = np.pi * v['port_r'] ** 2 if port else 0.0
     M[ip] = head.RHO0 * Ap * (0.001 + 1.7 * v['port_r']) if port else 1.0
     if not port:
@@ -82,6 +83,15 @@ def cost(x, names, fixed):
     c += 0.15 * abs(20 * np.log10(front[k2] / front[k1] + 1e-12) - TARGET[2][2])
     c += 0.3 * abs(20 * np.log10(back[k1] / back[k0] + 1e-12) - (TARGET[1][1] - TARGET[0][1]))
     c += 0.3 * abs(20 * np.log10(front[k0] / front[k1] + 1e-12) - (TARGET[0][2] - TARGET[1][2]))
+    # the hard stroke (the recording's first 70 ms, both mics): the two low partials at
+    # 60.9 and 81.4 Hz, the heads' tensions raised by the stretch (gb, gr free)
+    fh, _, _ = system(v, gb=v['g_b'], gr=v['g_r'])
+    fh = fh[fh > 30]
+    if len(fh) < 2:
+        return 1e3
+    c += 100 * abs(np.log(fh[0] / HARD[0])) + 100 * abs(np.log(fh[1] / HARD[1]))
+    # the batter is the one struck: it stretches at least as much as the resonant head
+    c += 20 * max(0.0, np.log(v['g_r'] / v['g_b']))
     # nothing else as strong under 40 Hz or between (the recording has none within 20 dB)
     for k in range(len(f)):
         if k in used or f[k] > 160:
@@ -104,15 +114,17 @@ def show(v):
 if __name__ == '__main__':
     out = {}
     for label, names, fixed in (
-        ('no port', ['T_b', 'T_r', 'sigma_b', 'sigma_r', 'depth', 'tau'], dict(port_r=0.0, port_mix=1.0)),
-        ('a port', ['T_b', 'T_r', 'sigma_b', 'sigma_r', 'depth', 'tau', 'port_r', 'port_mix'], {}),
+        ('no port', ['T_b', 'T_r', 'sigma_b', 'sigma_r', 'depth', 'tau', 'g_b', 'g_r'], dict(port_r=0.0, port_mix=1.0)),
+        ('a port', ['T_b', 'T_r', 'sigma_b', 'sigma_r', 'depth', 'tau', 'g_b', 'g_r', 'port_r', 'port_mix'], {}),
     ):
         bounds = dict(T_b=(200, 4000), T_r=(200, 4000), sigma_b=(0.2, 1.6), sigma_r=(0.15, 1.6),
-                      depth=(0.30, 0.56), tau=(0.004, 0.04), port_r=(0.01, 0.13), port_mix=(0.05, 20.0))
+                      depth=(0.30, 0.56), tau=(0.004, 0.04), g_b=(1.0, 6.0), g_r=(1.0, 6.0), port_r=(0.01, 0.13), port_mix=(0.05, 20.0))
         b = [(np.log(bounds[n][0]), np.log(bounds[n][1])) for n in names]
         r = optimize.differential_evolution(cost, b, args=(names, fixed), seed=1, maxiter=400, tol=1e-8, popsize=30)
         v = dict(fixed); v.update({n: float(np.exp(x)) for n, x in zip(names, r.x)})
         print(f'== {label}: cost {r.fun:.2f}  ' + ' '.join(f'{k}={x:.3g}' for k, x in v.items()))
         show(v)
+        fh, _, _ = system(v, gb=v['g_b'], gr=v['g_r'])
+        print('   hard stroke:', np.round(fh[(fh > 30) & (fh < 200)], 1))
         out[label] = dict(cost=float(r.fun), params=v)
-    json.dump(out, open('F:/projects/cantus-work/tympanum-r43/kick-low.json', 'w'), indent=1)
+    json.dump(out, open('F:/projects/cantus-work/tympanum-r43/kick-low-2.json', 'w'), indent=1)

@@ -100,6 +100,31 @@ head's loss changes nothing of it; the tension following the stretch's short-tim
    looser than the resonant head is unusual) with the glide as a further constraint;
 3. the resonant head's own m ≥ 1 modes and the column's coupling to them.
 
+### The hard stroke's partials over time (checked, 2026-11-28)
+
+70-ms windows, the strongest peaks between 32 and 135 Hz:
+
+| | 0 ms | 30 ms | 60 ms | 100 ms | 200 ms | 300 ms |
+|---|---|---|---|---|---|---|
+| recording ff, back | 60.9 | 53.2 (103 at −8) | 49.8 (106 at −6) | 47.8 | 45.8 | 44.4 |
+| recording ff, front | 94 / 57 | **81.4** | 75.7 | 74.0 | 44.4 | — |
+| prototype ff, back | 52.0 | 120.5 / 47.2 (−2) | 115.7 / 47.2 | 111 / 48.7 | 46.1 | 46.5 |
+
+- In the recording **both low partials glide**: the batter-dominant one 44.1 → 60.9 Hz
+  (×1.38), the resonant-dominant one 65.6 → 81.4 Hz (×1.24). So the resonant head stretches
+  too: at 44 Hz the shell's air is stiff against the heads, the two move together, and the
+  struck head's motion is the other's.
+- The prototype's fundamental glides too little (×1.18) and its 121 Hz partial is as loud as
+  the fundamental at the back mic at ff (the recording's 103–106 Hz is 6–8 dB under).
+- `ident_low.py` with those two raised partials as a further constraint (the heads' tensions
+  times free factors) finds no sensible drum: every solution sits on a bound (a batter
+  tension ×5.9, a shell at its least or greatest depth) and loses the microphones' balance.
+  **The lumped low model is missing something.** The reading to test next: with the air
+  locking the heads' volumes, the modes are (i) both heads moving together (44 Hz) and (ii)
+  each head's volume-free combination of its (0,1) and (0,2) shapes (65.6 Hz the resonant
+  head's, 100–121 Hz the batter's) — the identification should fit those three with the
+  microphones' balance taken from the mode shapes, not from one volume term per mic.
+
 ## The Rust voice (`crates/cantus-dsp/src/pulsus_struck*.rs`)
 
 The prototype's physics, not wired to the kit yet (`#[allow(dead_code)]` until it is):
