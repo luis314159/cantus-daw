@@ -52,10 +52,9 @@ theme, Tympanum's stage overlays); the integration tests `themes39`, `slate_lapi
 machine; they come before this branch is offered for merging).
 
 **Left open by A.1, on purpose**
-- Slate Lapis **Paper** keeps the old rule. Looked at beside Night (the window and the
-  mixer in Paper): its bars and wells already step by about as much in lightness as the new
-  Night's, and its clips already wear their colours; it needs its own audit pass rather
-  than Night's ladder turned over.
+- Slate Lapis **Paper** keeps the old rule; see *The light theme, measured* below (what
+  this line first said of it — that its bars and wells already stepped enough — was an
+  impression from one picture, and the measurements say otherwise).
 - The quiet ink (the views' ink 4: a strip's default route, an empty slot's "+") still
   measures 2.0:1. It is spent on text and on marks alike in 88 places and feeds the meters'
   grooves; it goes with the mixer's desk (delivery D), text to ink 3 and marks to 3:1.
@@ -152,3 +151,30 @@ and round trip; in `tests/owner_look_e2e.rs`,
 `clips_wear_their_tracks_colour_as_strongly_as_the_setting_says`
 (through `assemble`: the word clicked on Settings ▸ Appearance, the body painted at the
 theme's own, Vivid and Soft, kept across a restart).
+
+## The light theme, measured (no build: F: was at 9–10 GB free)
+
+Slate Lapis Paper is what a fresh install on a light system opens in (ADR 0111 §12), and
+the audit looked only at Night. Shot with the example already built (`--paper`), measured
+with `tools/polish/contrast.py`:
+
+- **The same flat room.** Status bar, lanes, inspector and desk `#f3f6ff`, empty strip
+  `#ebf0ff`, track header `#e7edff`, top bar and strips `#e1e8ff`, insert wells `#dae2ff`:
+  **1.19:1** from the lightest to the darkest, no neighbours past 1.05:1.
+- **The small text is worse than Night's was.** The labels' ink (`#506fd3`): the
+  inspector's labels 3.29:1, its kind 2.80:1, a strip's scale 3.12:1 and routes 3.24:1, a
+  compact strip's number 3.13:1; a track's instrument 3.99:1, an insert's name 3.97:1; an
+  empty slot's "+" 1.60:1. Text needs 4.5:1.
+- **What it already has**: the clips wear their track's colours (a light theme's body is a
+  quarter lane), and the notes are dark tones of them.
+
+**Trial 1** (tokens only, through `shoot_polish --paper --tok=`; the tokens are in
+`docs/round43/polish/paper-trial1.tok`, the picture `paper-trial1.png`): lanes near white
+(`#f8faff`), the panel `#e8edfb`, bars and strips `#d3daf2`, wells `#bfc9ea`, the labels'
+ink `#3554b8`. It gives the planes (bars 1.19:1 from the panel, wells 1.18:1 under their
+bar) and lifts the labels to 3.9–4.3:1 — **not yet 4.5:1**, and the darker bars put the
+secondary ink at 4.35:1 on a strip and an insert's name at 3.5:1. So Paper's inks must go
+darker with its bars, as Night's went lighter with its own; and the room turned greyer
+than "paper" should be. It is a trial to be judged and redone, not a delivery: nothing of
+it is in the theme file, and it has not been through a test.
+
