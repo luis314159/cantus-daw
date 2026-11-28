@@ -438,15 +438,79 @@ heads; lifted off they are not there, to the sample. Without wires the first gue
 heads (5 000 and 2 950 N/m) rings at 198, 299 and 352 Hz. The fit holds the wires' force to
 the snare-side microphone's buzz, stretch of time by stretch and stroke by stroke (`buzz`).
 
-## Where it stands (2026-11-28, night)
+### E4: the snare, identified, and in the kit
 
-- **E1, the kick**: in the kit, heard twice by the owner (the first: "a snare"; versions 3
-  and 4 sent, no word yet). 3.5–4.8 dB mean per cell against the recording.
-- **E2, the toms**: in the kit, first version sent with a fill. 4.3–7.4 dB.
-- **E4, the snare**: the wires are in the voice and hold their laws; the snare's
-  identification is running. Not in the kit.
-- Cost: a hard kick's first second 0.3 of real time on one core; the snare's wires not
-  measured. No whole suite, no workspace clippy, no WSL check, no `full_kit_cost` yet —
-  the integrator's word comes first.
-- Not there at all: the room (its 70 Hz mode), the pieces answering each other (E5), the
-  cymbals (round 44).
+- **The buzz came out of the collisions by itself.** Before any fit of the wires, their
+  force's 4–10 kHz against the snare-side microphone's, per stretch of time (0–6, 6–20,
+  20–60, 60–200, 200–500 ms), one gain for the three strokes: hard −45/−7/−4/−6/−25 dB
+  against the recorded −15/−4/−3/−8/−23 (the first stretch is the stick's click, not the
+  wires); mid −53/−14/−10/−13/−40 against −23/−11/−5/−10/−25; soft −36/−22/−19/−23/−53
+  against −36/−31/−18/−20/−39. The buzz arrives later after a soft stroke, as recorded.
+- The fit stood still at first: the named partial was taken as the *strongest* peak near
+  it, which changes hands as anything moves (a pit the simplex never left). Now the
+  *nearest* peak. And a piece's cells begin at its own lowest partial: a snare microphone's
+  40–160 Hz are the toms and the kick answering.
+- The field after the click is fed by the wires' own force (the wire field).
+- Result (`snare-all-3-field.json`, the kit's table 5): 195 and 294 Hz within 0.2 %; mid and
+  hard strokes within about ±10 dB from 300 Hz to 12 kHz through 400 ms on the two
+  microphones' sum; the soft stroke's click 14–23 dB too strong above 2 kHz and its late
+  buzz short above 6 kHz. Kit tests: the measured law within 1.5 dB; the highs outlast the
+  stick.
+
+### The contact's skin
+
+Every piece's soft stroke was brighter than the recorded one in its first 20 ms (the kick
++6…+12 dB from 250 Hz to 5 kHz). Neither the felt's exponent, a flat face, nor a heavier
+and slower beater moved it: within those 20 ms the model was linear in the stroke's speed.
+`BeaterSpec::skin`: under a soft skin `s` the law sees `√(x² + s²) − s` — a slow stroke
+settles through it, a fast one is through at once. A felt's 3 mm: the kick's soft stroke
+4.8 → 4.0 dB a cell, its hard one 3.6 → 3.1 (`kick-all-5-field.json`, in the kit). A stick's
+skin (a head's coating: tenths of a millimetre) does little: the toms' and the snare's soft
+clicks stay too strong.
+
+### E5 begun: the pieces hear each other
+
+What a drum pushes out reaches the others' heads as a sound pressure `ρ₀ Q̈ / 4π d`, 64
+samples later, on the bank's own clock. Nothing fitted — and held to the recorded kit's own
+microphones during its hard kick (`sympathy.py`: each piece's answer against the kick's
+level):
+
+| the kick's answer on | recorded | the model, as the air carries it |
+|---|---|---|
+| tom 2, its note (77 Hz) | −20.3 dB | −23.7 dB |
+| tom 3, its note (62 Hz) | −34.5 dB | −31.7 dB |
+| tom 1, its note (121 Hz) | −63 dB (it hardly answers) | −15.8 dB |
+| tom 2's 124 and 154 Hz | −28.9, −44.9 dB | −49, −6 dB |
+| the snare's wires (3–10 kHz, 20–200 ms) | −57.5 dB | −23.6 dB |
+
+Two notes within 3 dB with nothing fitted; the rest wrong. The recorded answers are led by
+the modes a wave passing *across* a head drives (tom 2's 124 Hz, tom 1's 179 Hz), which the
+same pressure on a whole head does not make; and they are a new measure of each drum's
+modes, not yet used (tom 1's silent fundamental says its two heads are more alike than the
+fit made them). **So only the snare answers for now**: it hears 0.18 of this bare source's
+pressure, at which its wires' buzz under the kick stands 53 dB under the kick (recorded:
+57). The wires' press cannot do it instead: pressed hard enough to be quiet under the kick
+(2.1 mm), the snare's own soft stroke has no buzz at all.
+
+### A groove through the kit itself (`groove.py`)
+
+Two bars and a fill played through Pulsus with the studio kit's pads — the voice the app
+plays, strokes falling on heads that still ring, the snare answering the kick — beside the
+same groove put together from DRSKit's recorded strokes: the long-term third octaves within
+±6 dB (2.4 dB mean; model 6: 3.7 dB), the crest 21.9 dB against the recorded 21.2 (model 6:
+27.5 dB — its spikes), the level between the strokes −27.4 dB against −28.0.
+
+## Where it stands (2026-11-28, evening)
+
+- **E1 the kick, E2 the toms, E4 the snare with its wires**: all in the kit under model 7,
+  each heard in versions by the owner or sent to him (the first kick: "a snare"; no word yet
+  on the rest). Against the recording per cell: the kick 3.1–4.0 dB, the toms 4.3–7.4 dB,
+  the snare about ±10 dB above 300 Hz.
+- **E5**: the snare answers the kick; the toms' answers are measured and wait.
+- Soft strokes under a stick are still too bright; the toms' ring short at 0.3–1.6 kHz near
+  the takes' floor; the kick's resonant head stands at its density's bound; the room (its
+  70 Hz mode) is not there; the cymbals are round 44.
+- Cost: a piece's hard stroke 16–55 % of a core in its first second (measured lightly, not
+  by `full_kit_cost`).
+- The Windows workspace suite ran on the branch after master's merge (below); clippy on
+  cantus-dsp is clean with `-D warnings`; the workspace clippy and the WSL check follow.
