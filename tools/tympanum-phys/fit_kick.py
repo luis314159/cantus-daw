@@ -12,6 +12,7 @@ per cent) and the low bands' T30 (10 dB a decade).
 import sys, json, os
 import numpy as np, soundfile as sf
 from scipy import signal, optimize
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # (-I leaves the script's folder out)
 import head
 
 SR = 48000
