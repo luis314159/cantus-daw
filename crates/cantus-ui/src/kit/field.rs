@@ -231,9 +231,16 @@ impl<'a> Field<'a> {
             left: m((6.0 + self.pad.0) * k),
             right: m((6.0 + self.pad.1) * k),
             top: m(v.floor()),
-            bottom: m(v.ceil()),
+            // The rest of the well below the line, rounded up: the edit (and its focus) is the
+            // whole well, the text where it was (round 43: the placeholder's oversized line
+            // had been what stretched it to the well; in the field's own font it fell 0.6
+            // short).
+            bottom: m((rect.height() - row - v.floor()).max(0.0).ceil()),
         };
         let before = text.clone();
+        // The placeholder in the field's own font (round 43, `polish`; the second sweep: in
+        // egui's default size it stood larger than the value it stands for).
+        let hint_font = font.clone();
         let mut edit = egui::TextEdit::singleline(text)
             .id(eid)
             .frame(egui::Frame::NONE.inner_margin(margin))
@@ -243,7 +250,11 @@ impl<'a> Field<'a> {
             .vertical_align(Align::Center)
             .desired_width(rect.width());
         if let Some(h) = self.hint {
-            edit = edit.hint_text(egui::RichText::new(h).color(s.t.placeholder));
+            edit = edit.hint_text(
+                egui::RichText::new(h)
+                    .font(hint_font)
+                    .color(s.t.placeholder),
+            );
         }
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt(self.id));
         let mut out = edit.show(&mut child);
@@ -416,6 +427,33 @@ mod tests {
             r.frame(Vec::new());
             r
         }
+    }
+
+    #[test]
+    fn a_placeholder_stands_as_tall_as_the_value_it_stands_for() {
+        // Round 43, `polish`: in egui's default size the placeholder was ~14 px against a
+        // 12-px value (the export dialog's tags).
+        let mut empty = Rig::new("");
+        empty.frame(vec![]);
+        // Only text with ink (an empty value is drawn as a galley 0 wide).
+        let inked = |w: &[Rect]| {
+            w.iter()
+                .copied()
+                .filter(|r| r.width() > 0.0)
+                .collect::<Vec<_>>()
+        };
+        let hint = inked(&empty.words);
+        let mut full = Rig::new("Name");
+        full.frame(vec![]);
+        let value = inked(&full.words);
+        assert_eq!(hint.len(), 1, "the placeholder is drawn: {hint:?}");
+        assert_eq!(value.len(), 1, "the value is drawn: {value:?}");
+        assert!(
+            (hint[0].height() - value[0].height()).abs() < 0.5,
+            "placeholder {} pt tall, value {} pt",
+            hint[0].height(),
+            value[0].height()
+        );
     }
 
     #[test]

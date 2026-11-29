@@ -29,7 +29,7 @@ fn overlap(a: Rect, b: Rect) -> bool {
 #[test]
 fn the_pickers_header_never_lays_a_part_over_another() {
     for locale in [Locale::En, Locale::Es] {
-        cantus_ui::i18n::set_locale(locale);
+        cantus_ui::i18n::set_thread_locale(locale);
         for (monitor, native, zoom) in SCREENS {
             let at = format!("{locale:?} on {monitor:?} at {native} × {zoom}");
             let mut r = Rig::new(cantus_ui::welcome_project());
@@ -73,5 +73,5 @@ fn the_pickers_header_never_lays_a_part_over_another() {
             }
         }
     }
-    cantus_ui::i18n::set_locale(Locale::En);
+    cantus_ui::i18n::set_thread_locale(Locale::En);
 }
