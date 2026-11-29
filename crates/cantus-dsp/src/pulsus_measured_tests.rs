@@ -401,7 +401,10 @@ fn a_drum_starts_with_the_same_push_each_hit() {
 
 /// The cost of a busy full kit (kick, snare, toms, hats, crash, ride; 16ths, 30 s), and of
 /// each piece alone: `cargo test --release -p cantus-dsp --lib full_kit_cost -- --ignored
-/// --nocapture`. Prints the share of one core.
+/// --nocapture`. Prints the share of one core, **for every generation in one run** — 5 and 6
+/// the measured tables, 7 the struck pieces where they stand (round 43: it had never been run
+/// at 7, so every per-piece cost in the plan and in the cymbals' study was generation 5's, and
+/// a reading taken on another day on another machine is not a comparison).
 #[test]
 #[ignore]
 fn full_kit_cost() {
@@ -416,9 +419,10 @@ fn full_kit_cost() {
         (51, 3, 6, 0.0),
         (53, 3, 6, 1.0),
     ];
-    let kit = || {
+    let kit = |gen: u8| {
         let mut p = Pulsus::new(SR);
         p.enable_measured();
+        p.measured_gen = gen;
         p.set_kit(3, 5, 4, false);
         p.set_pad_count(pieces.len());
         for (i, (key, table, bus, open)) in pieces.iter().enumerate() {
@@ -459,27 +463,34 @@ fn full_kit_cost() {
     }
     let n = 240 * sixteenth;
     let secs = n as f64 / SR as f64;
-    // The best of five (a busy machine only ever adds).
-    let best = (0..5)
-        .map(|_| {
-            let t = std::time::Instant::now();
-            play(&mut kit(), &ev, n, 256);
-            t.elapsed().as_secs_f64()
-        })
-        .fold(f64::MAX, f64::min);
-    eprintln!("full kit: {:.1} % of a core", 100.0 * best / secs);
-    for key in [36u8, 38, 45, 42, 49, 51] {
-        let only: Vec<_> = ev
-            .iter()
-            .copied()
-            .filter(|e| e.1 == key || (key == 42 && e.1 == 46) || (key == 51 && e.1 == 53))
-            .collect();
-        let t = std::time::Instant::now();
-        play(&mut kit(), &only, n, 256);
+    for gen in [5u8, 6, 7] {
+        // The best of five (a busy machine only ever adds).
+        let best = (0..5)
+            .map(|_| {
+                let t = std::time::Instant::now();
+                play(&mut kit(gen), &ev, n, 256);
+                t.elapsed().as_secs_f64()
+            })
+            .fold(f64::MAX, f64::min);
         eprintln!(
-            "  key {key}: {:.2} %",
-            100.0 * t.elapsed().as_secs_f64() / secs
+            "full kit, generation {gen}: {:.1} % of a core",
+            100.0 * best / secs
         );
+        for key in [36u8, 38, 45, 42, 49, 51] {
+            let only: Vec<_> = ev
+                .iter()
+                .copied()
+                .filter(|e| e.1 == key || (key == 42 && e.1 == 46) || (key == 51 && e.1 == 53))
+                .collect();
+            let best = (0..3)
+                .map(|_| {
+                    let t = std::time::Instant::now();
+                    play(&mut kit(gen), &only, n, 256);
+                    t.elapsed().as_secs_f64()
+                })
+                .fold(f64::MAX, f64::min);
+            eprintln!("  key {key}: {:.2} %", 100.0 * best / secs);
+        }
     }
 }
 

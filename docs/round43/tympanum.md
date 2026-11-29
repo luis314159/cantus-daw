@@ -647,6 +647,34 @@ sound* — and only the first is corrected. So a **struck** drum is still given 
 room send (0.15 where a modal voice gets 0.6) while having no room in it at all, which is
 exactly the missing room the log complains about above. Nothing was changed on a guess.
 
+### The cost, measured at last: the physics costs fifteen times the tables
+
+`full_kit_cost` had **never been run at generation 7** — the cymbals' study found that, and
+every per-piece cost figure in the plan and in every report was generation 5's. The test now
+measures every generation **in one run** (best of five, one thread, release, a busy kit:
+sixteenth hats, kick, snare, toms, crash, ride over 30 s), on a machine held quiet by the other
+session:
+
+| | a busy full kit | kick | snare | tom | hat | crash | ride |
+|---|---|---|---|---|---|---|---|
+| generation 5 (the tables) | **7.0 %** of a core | 1.10 | 1.15 | 1.01 | 1.39 | 1.67 | 1.95 % |
+| generation 6 | 7.2 % | 1.11 | 1.10 | 0.99 | 1.50 | 1.70 | 1.84 % |
+| **generation 7 (the struck drums)** | **106.8 %** | **27.61** | **42.23** | **14.98** | 1.35 | 1.57 | 1.79 % |
+
+So the five struck pieces cost about **fifteen times** the tables they replaced, and a busy kit
+under model 7 **does not fit in one core** (the plates are still generation 6's here, which is
+why the hat, the crash and the ride barely move). The snare is the dearest piece of all —
+42 % on its own — because its wires are sixteen one-sided collisions beside two heads.
+
+This is what the owner's order said it would be: *quality first, the cost measured and not a
+gate* (`tympanum-plan.md` §5), and the first kick was 2.6× real time before the adaptive rate
+and the culling brought it to 0.3×. But the number has to be said plainly: **as it stands, model
+7 is a rendering voice, not yet a playing one**, and an economy tier is no longer a later
+nicety — it is what makes the physics playable. The lever the plates' design found applies to
+the drums too: a mode integrated by `f64` velocity Verlet at two to four steps a sample costs
+far more than the same mode as an exact impulse-invariant resonator at one step, and the heads
+are linear between strokes (the glide is slow). That is the next measurement, not a guess.
+
 ## Where it stands (2026-11-28, evening)
 
 - **E1 the kick, E2 the toms, E4 the snare with its wires**: all in the kit under model 7,
@@ -662,8 +690,9 @@ exactly the missing room the log complains about above. Nothing was changed on a
   articulation, the physics of a free-edge plate and of the nonlinear ones, and where a plate
   piece fits in the kit's bank. ADR 0168 says plainly that a cymbal is not a drum and that
   `model` 3 is a mixed kit until they are built.
-- Cost: a piece's hard stroke 16–55 % of a core in its first second (measured lightly, not
-  by `full_kit_cost`).
+- **Cost, now measured properly** (`full_kit_cost`, every generation in one run, above): a busy
+  kit **106.8 % of a core** under model 7 against 7.0 % under model 5 — the snare alone 42 %.
+  The physics costs fifteen times the tables, and an economy tier is what will make it playable.
 - The Windows workspace suite ran on the branch after master's merge (below). **The workspace
   clippy is clean** with `-D warnings` and `--all-targets` (8 minutes), once three things it
   found in the voice were mended: `Drum::strike` is the tests' own by `#[cfg(test)]` (the kit

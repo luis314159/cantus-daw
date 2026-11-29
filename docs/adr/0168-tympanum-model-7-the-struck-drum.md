@@ -124,9 +124,17 @@ because the contact was shorter; a drum struck while it rings is the same heads,
   that piece was played or not, and the groove through the kit is judged as a whole (the
   long-term third octaves 2.3 dB from the recorded strokes', the crest 21.7 against
   21.2 dB; model 6: 3.7 dB and 27.5).
-- The cost is measured, not a gate (the owner's order): the kick integrates some two
-  hundred batter modes at four times the rate. Economy tiers come after the sound, each
-  judged blind against this one.
+- The cost is measured, not a gate (the owner's order) — and now it **is** measured, every
+  generation in one run of `full_kit_cost` on a quiet machine: a busy kit (sixteenth hats,
+  kick, snare, toms, crash, ride over 30 s) takes **106.8 % of a core** under model 7 against
+  **7.0 %** under model 5, the kick 27.6 %, the snare 42.2 % (its wires are sixteen collisions
+  beside two heads) and a tom 15.0 %. The physics costs some fifteen times the tables it
+  replaces, so **model 7 is a rendering voice before it is a playing one**, and an economy tier
+  is not a later nicety but what makes it playable. Each tier is judged blind against this one.
+  The likeliest lever is the integrator itself: a mode carried by `f64` velocity Verlet at two
+  to four steps a sample costs far more than the same mode as an exact impulse-invariant
+  resonator at one step, and between strokes a head is linear (the glide is slow) — measured
+  next, not assumed.
 - The field's gains are a measurement of one recorded kick (DRSKit's): another shell or room
   is another measurement, or the parameters' own range once the shell is modelled.
 - What is identified is one drum; the user-facing physical parameters (head tension and

@@ -90,7 +90,12 @@ the system Python does not).
 
 Recorded range = DRSKit, Big Rusty, Virtuosity, Gogodze Phu II (`numbers.json`; hats also
 Unruly). "Outside" means beyond the recorded kits' spread, in dB. Costs: today's are ADR
-0124's measured ones; model 7's are estimates until `full_kit_cost` measures them (§5).
+0124's measured ones; model 7's were estimates until `full_kit_cost` measured them (§5).
+**It has now measured them, every generation in one run (2026-11-29): a busy kit takes 106.8 %
+of a core under model 7 against 7.0 % under model 5 — the kick 27.6 %, the snare 42.2 %, a tom
+15.0 %, the plates still generation 6's.** Every per-piece estimate below that was written
+before that run is generation 5's, and the physics costs some fifteen times the tables: read
+the sections' cost lines as what they are, estimates overtaken by a measurement.
 
 ### 3.1 Kick (bombo)
 
