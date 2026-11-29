@@ -2,7 +2,14 @@
 time (0-20, 20-100, 100-400, 400-1000 ms), the second less the first, each file from its
 own onset and at the level it has. For a listening kit's pairs (recorded / modelled).
 
-    python -I pair.py <recorded.wav> <model.wav> [...more pairs]
+    python -I pair.py [--plate] <recorded.wav> <model.wav> [...more pairs]
+
+`--plate` judges a plate instead of a drum: a cymbal rings for seconds and sings up to
+16 kHz, so the stretches run on to 8 s and the bands to 16 kHz. A drum's judgement is
+unchanged by it, to the number: `WINS` and `CS` are what they were and stay the default.
+Mind the last stretches on a recorded take: DRSKit's files are faded out at their ends, so a
+cell after the fade says what the editor did, not what the cymbal did — read the take's
+length first and leave the stretch out if the fade reaches into it.
 """
 import sys, os
 import numpy as np, soundfile as sf
@@ -10,6 +17,10 @@ from scipy import signal
 
 CS = 1000 * 2.0 ** (np.arange(-14, 12) / 3)
 WINS = [(0, 20), (20, 100), (100, 400), (400, 1000)]
+# A plate: the same stretches, then the ring (a crash's wash is still there at 8 s), and the
+# two bands a drum has no need of (12.7 and 16 kHz: a cymbal's loudest octave).
+LONG = WINS + [(1000, 2000), (2000, 4000), (4000, 8000)]
+CS_WIDE = 1000 * 2.0 ** (np.arange(-14, 13) / 3)
 
 
 def onset(x):
@@ -17,33 +28,39 @@ def onset(x):
     return int(np.argmax(e > 0.03 * e.max()))
 
 
-def thirds(x, sr):
+def thirds(x, sr, wins=None, cs=None):
+    wins, cs = wins or WINS, CS if cs is None else cs
     out = []
-    for a, b in WINS:
+    for a, b in wins:
         s = x[int(a * sr / 1000):int(b * sr / 1000)]
         if len(s) < 64:
-            out.append(np.full(len(CS), np.nan)); continue
+            out.append(np.full(len(cs), np.nan)); continue
         S = np.abs(np.fft.rfft(s * np.hanning(len(s)), 1 << 17)) ** 2 / len(s)
         f = np.fft.rfftfreq(1 << 17, 1 / sr)
-        out.append(np.array([10 * np.log10(S[(f >= c / 2 ** (1 / 6)) & (f < c * 2 ** (1 / 6))].sum() + 1e-30) for c in CS]))
+        out.append(np.array([10 * np.log10(S[(f >= c / 2 ** (1 / 6)) & (f < c * 2 ** (1 / 6))].sum() + 1e-30) for c in cs]))
     return np.array(out)
 
 
-def compare(pa, pb, quiet=False):
+def compare(pa, pb, quiet=False, plate=False):
+    wins, cs = (LONG, CS_WIDE) if plate else (WINS, CS)
     a, sr = sf.read(pa, always_2d=True); b, sr2 = sf.read(pb, always_2d=True)
     a, b = a.mean(axis=1), b.mean(axis=1)
     a, b = a[max(onset(a) - 24, 0):], b[max(onset(b) - 24, 0):]
-    A, B = thirds(a, sr), thirds(b, sr2)
-    floor = A.max() - 70
+    A, B = thirds(a, sr, wins, cs), thirds(b, sr2, wins, cs)
+    floor = A[np.isfinite(A)].max() - 70
     D = np.where((A > floor) | (B > floor), B - A, np.nan)
     if not quiet:
         print(f'== {os.path.basename(pb)} less {os.path.basename(pa)} (dB; blank: both under -70 dB re the top)')
-        print('     ms   ' + ' '.join(f'{c:4.0f}' if c < 1000 else f'{c / 1000:3.1f}k' for c in CS))
-        for (w0, w1), d in zip(WINS, D):
+        print('     ms   ' + ' '.join(f'{c:4.0f}' if c < 1000 else f'{c / 1000:3.1f}k' for c in cs))
+        for (w0, w1), d in zip(wins, D):
             print(f' {w0:4d}-{w1:<4d} ' + ' '.join('    ' if np.isnan(x) else f'{x:+4.0f}' for x in d))
+        print(f'mean |d|: {np.nanmean(np.abs(D)):.2f} dB over {int(np.sum(np.isfinite(D)))} cells')
     return D
 
 
 if __name__ == '__main__':
-    for pa, pb in zip(sys.argv[1::2], sys.argv[2::2]):
-        compare(pa, pb)
+    args = sys.argv[1:]
+    plate = '--plate' in args
+    args = [a for a in args if a != '--plate']
+    for pa, pb in zip(args[0::2], args[1::2]):
+        compare(pa, pb, plate=plate)
