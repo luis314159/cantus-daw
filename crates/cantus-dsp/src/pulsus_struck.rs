@@ -731,13 +731,15 @@ impl Drum {
     }
 
     /// The beater sets off towards the head at `v0` m/s from where the head is now (a head
-    /// still moving is met as it is). Allocation-free.
+    /// still moving is met as it is), at the usual place. Allocation-free. (The kit always
+    /// says where a stroke lands, so this one is the tests' own.)
+    #[cfg(test)]
     pub(crate) fn strike(&mut self, v0: f64) {
         self.strike_at(v0, 0);
     }
 
-    /// [`Self::strike`] at one of the landing places ([`LANDS`]; the usual one where the
-    /// strokes do not wander).
+    /// The beater sets off as above, at one of the landing places (`LANDS`, index 0 being the
+    /// usual place — the only one where the strokes do not wander). Allocation-free.
     pub(crate) fn strike_at(&mut self, v0: f64, land: usize) {
         let n = self.b.j.len();
         self.land = if self.discs.len() >= LANDS.len() * DISCS * n {

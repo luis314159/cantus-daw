@@ -334,14 +334,14 @@ impl Bank {
             }
             for a in 0..self.pieces.len() {
                 // what the others pushed out one stretch ago, at this piece's place
-                for k in 0..seg {
+                for (k, at_a) in press[..seg].iter_mut().enumerate() {
                     let mut p = 0.0;
                     for (b, other) in self.pieces.iter().enumerate() {
                         if b != a {
                             p += other.was[phase + k] / APART[a.min(4)][b.min(4)].max(0.1);
                         }
                     }
-                    press[k] = carry * self.hears[a.min(4)] * p;
+                    *at_a = carry * self.hears[a.min(4)] * p;
                 }
                 let p = &mut self.pieces[a];
                 if p.due {
@@ -360,7 +360,7 @@ impl Bank {
             }
             self.clock += seg as u64;
             at += seg;
-            if self.clock % AIR as u64 == 0 {
+            if self.clock.is_multiple_of(AIR as u64) {
                 for p in &mut self.pieces {
                     p.was = p.now;
                     p.now = [0.0; AIR];
