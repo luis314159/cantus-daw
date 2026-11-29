@@ -52,9 +52,9 @@ theme, Tympanum's stage overlays); the integration tests `themes39`, `slate_lapi
 machine; they come before this branch is offered for merging).
 
 **Left open by A.1, on purpose**
-- Slate Lapis **Paper** keeps the old rule; see *The light theme, measured* below (what
-  this line first said of it — that its bars and wells already stepped enough — was an
-  impression from one picture, and the measurements say otherwise).
+- Slate Lapis **Paper** kept the old rule; see *The light theme, measured* and A.1b below
+  (what this line first said of it — that its bars and wells already stepped enough — was an
+  impression from one picture, and the measurements said otherwise).
 - The quiet ink (the views' ink 4: a strip's default route, an empty slot's "+") still
   measures 2.0:1. It is spent on text and on marks alike in 88 places and feeds the meters'
   grooves; it goes with the mixer's desk (delivery D), text to ink 3 and marks to 3:1.
@@ -188,6 +188,42 @@ each batch deleted after it — on `d51f7dfa5` (A.1, B.1, B.2, B.3 and the docum
 them): **418 test binaries, 3 157 passed, 0 failed, 60 ignored**. Every binary that started
 reported a result; none was refused by Windows for its name. F: stayed at 74-76 GB free.
 
-Still not run: the Linux check in WSL (`tools/wsl/check.sh r43/polish clippy|test`) and
-`cargo fmt --all -- --check` on Linux; the rest of the workspace (nothing outside cantus-ui
-was touched). They come before this branch is offered for merging.
+**The Linux check in WSL** (`tools/wsl/guarded.sh r43/polish clippy`, then `test`, on
+`9702b9bc2`, alone in the WSL slot): clippy `-D warnings` clean, and clean again without the
+plug-ins' editor; the workspace test **8 659 passed, 1 failed, 225 ignored**. The failure:
+`owner_look_e2e::the_mixers_right_dock_sits_at_the_edge_or_after_the_last_strip`, line 470
+— after a restart the mixer's dock setting read back as the default (`Edge`) though it had
+been chosen and asserted a frame before. Run again in the same WSL clone, its binary three
+times whole (`--test-threads=1`) and the test once alone: **4 of 4 green**. Not explained:
+the settings are written synchronously (`Settings::save`, a plain `fs::write`), and this
+round did not touch the dock or the settings' writing (it added `look.clips` beside it, and
+its own restart test of that field passed in the same run). A non-atomic write read back
+while another writer of `settings.json` is still running would give exactly this; no such
+writer was found in the time spent. Recorded for the next full Linux run; if it fails
+again, the first step is to make `Settings::save` write a temporary file and rename it.
+`cargo fmt --all -- --check` on Linux was not part of this run.
+
+## Delivery A.1b — Paper's planes (findings 1 and 4 in the light theme)
+
+Trial 1 read as grey and left the labels under 4.5:1; trial 2 kept the paper white but the
+labels at 3.9-4.1:1; **trial 3** (`paper-trial3.tok`) is written into
+`theme_slate_lapis.rs`: lanes `#f8faff`, panel `#edf1fc`, bars and strips `#dbe2f7`, wells
+`#c8d1ef` (1.08, 1.15, 1.17:1 apart), the labels' ink `#2a48a9`, the secondary ink
+`#36424f`, the second readout gold `#725304`. Measured on trial 3's pictures: a strip's
+routes 5.0:1, its scale 4.8:1, the inspector's labels 5.0:1, a track's instrument 5.7:1, a
+compact strip's number 4.8:1, an insert's name 4.9:1 (they were 2.8-4.0:1). Still under:
+the inspector's kind ("Clip", 4.15:1, a mixed ink of the view's) and an empty slot's "+"
+(1.9:1, ink 4, delivery D).
+
+The 24-theme gates found three more inks the darker bars and cards left short:
+automation's violet (4.28:1 on a strip), modulation's rose (4.27:1) and the source hue on a
+card's title (4.35:1); each is now a step deeper (`#6c3dce`, `#9f3277`, `#275bac`, 4.8-5.1:1).
+
+Tests: `the_paper_room_is_planes_a_glance_apart_in_the_lapis_s_hue` replaces the two tests
+that held Paper to Slate Paper's luminance (the rule of round 40, which no written room
+follows now); the library's 134 around themes, tokens, legibility, skins, clips, system,
+settings and appearance are green, and 22 integration binaries (131 tests: the 24-theme
+gates, `slate_lapis_e2e`, `slate_window_golden`, `theme_follows_os_e2e`, `owner_look_e2e`,
+the views' e2e tests); clippy `-D warnings`. Measured on the pictures after
+(`polish-shots/a1b`): routes 5.0:1, scale 4.8:1, inspector labels 5.0:1, a track's
+instrument 5.7:1, a compact strip's number 4.8:1. Pictures: `docs/round43/polish/a1b-*.png`.

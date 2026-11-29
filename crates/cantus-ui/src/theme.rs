@@ -1077,7 +1077,7 @@ mod tests {
         assert_eq!(light.name, "Slate Lapis Paper");
         assert!(!light.palette().dark);
         let l = light.kit_tokens();
-        assert_eq!(to_hex(l.panel), "#f3f6ff", "paper's base");
+        assert_eq!(to_hex(l.panel), "#edf1fc", "paper's base");
         assert_eq!(to_hex(l.highlight), "#2443a8", "paper's lapis");
         assert_eq!(to_hex(l.readout), "#6e5008", "paper's readout gold");
         assert_eq!(to_hex(l.playhead), "#9a6e1c", "paper's playhead gold");

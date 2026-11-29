@@ -709,13 +709,29 @@ dirección"*); this is the first.
   1.9:1 on the header and the lanes: every shipped dark theme's own stripes already stood
   over it (the lowest, Pewter's violet, 1.93:1), so none of them moves; on Slate Lapis
   Night's risen bars the violet track's stripe at rest would have fallen to 1.7:1.
-- **What did not change.** Slate Lapis Paper (its room is still Slate Paper's luminance, the
-  rule of §10 — its turn comes in this round), plain Slate and every other theme, to the
-  token; the accent, the tint, the gold, the primary text, the keys, the meters; the
-  theme's id, so no file changes. `with_room` and `at_gain` still derive the rooms of §10
-  for the shots that compare strengths; Night's written tokens are no longer theirs.
+- **Paper's planes** (A.1b, the same day). Measured on its pictures, Slate Lapis Paper had
+  the same flat room (nine surfaces inside 1.19:1) and weaker small text than Night had (its
+  labels' ink 2.8-3.3:1). It keeps its near-white and the lapis's hue (226°), in four planes:
+  lanes `#f8faff` (`row_white` `#f5f7fe`), the panel `#edf1fc`, bars, headers, strips and
+  cards `#dbe2f7`, wells `#c8d1ef` — 1.08, 1.15 and 1.17:1 from one to the next
+  (`PAPER_PLANE_STEP` 1.07: white leaves less room than night), the lanes 1.46:1 over the
+  wells; the sheets (menus, header cells, pills) and the gutter white. The grid's weights
+  `#eff2fd` / `#e1e7f9` / `#cbd4f0`. Its inks darker with its bars: the labels' ink
+  `#506fd3` → `#2a48a9` (6.2:1 on a bar, 7.2:1 on the panel; on the pictures 4.8-5.0:1, a
+  thin glyph painting lighter than its ink on a light ground), the secondary ink `#4a5867`
+  → `#36424f`, the second readout gold `#7a5a04` → `#725304` (4.7:1 in a well);
+  automation's violet, modulation's rose and the source hue a step deeper (`#6c3dce`,
+  `#9f3277`, `#275bac`: 4.8-5.1:1 on a bar and a card's title, where Slate Paper's fell to
+  4.3:1 on the darker planes). A trial
+  with greyer bars (`docs/round43/polish/paper-trial1.*`) read as grey, not paper, and its
+  labels stayed under 4.5:1.
+- **What did not change.** Plain Slate and every other theme, to the token; the accent, the
+  tint, the gold of the playhead, the primary text, the keys, the meters; the themes' ids,
+  so no file changes. `with_room` and `at_gain` still derive the rooms of §10 for the shots
+  that compare strengths; neither light's written tokens are theirs any more.
 
 Held by `theme_slate_lapis::tests::the_night_room_is_planes_a_glance_apart_in_the_lapis_s_hue`
+and `the_paper_room_is_planes_a_glance_apart_in_the_lapis_s_hue`
 (each plane ≥ 1.2:1 from the next, lanes to raised ≥ 1.9:1, a well ≥ 1.4:1 under its bar,
 the lapis's hue throughout, text ≥ 7:1 on every plane, secondary text and the labels' ink
 ≥ 4.5:1 on the panel and the bars, the caps and the knob's rim ≥ 3:1), by
@@ -786,9 +802,8 @@ before. Pictures: `docs/round43/polish/a1-*.png` (before and after from
   three clear) and is kept across a restart; a beta.14–15 file of untouched Slate opens in
   Slate Lapis and is not rewritten.
 - `theme_slate_lapis::tests` — only the room, the accent's tones, the tint and the metal
-  differ from Slate (and, at night since §14, the secondary ink, the caps and the knob's
-  rim); Paper's room is Slate's at the same luminance turned to lapis (text contrast within
-  5 %), Night's is §14's planes; the readouts are gold at 4.5:1 on the bar, its wells and
+  differ from Slate (and, since §14, the secondary ink in both lights, the caps and the
+  knob's rim at night); both rooms are §14's planes; the readouts are gold at 4.5:1 on the bar, its wells and
   the panel.
 - `tests/slate_window_golden.rs` — Slate Night and Paper's whole window (the arrangement,
   the mixer in Wide, the piano roll, each with a selection) against golden images.
