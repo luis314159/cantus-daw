@@ -1762,6 +1762,84 @@ and the cost figures), ADR 0064 (what a render is and what a content key covers)
 cache file).
 
 
+## 4c.3 Tympanum bakes its own pieces — the third voice (asked 2026-11-29)
+
+The owner, right after §4c.2: *"esto de freeze debe ser un feature de Tympanum también… me
+gustaría que Tympanum por sí solo pudiera hacer esto"*. He is right, and it is a different
+feature from the DAW's: freeze renders **a track**, so you lose the instrument. This renders
+**a piece**, so the kick can cost nothing while the snare you are sculpting stays alive — and
+an instrument that can do it alone does it in a plug-in host too, where Cantus's freeze is not
+there to help.
+
+**Where it goes is already on screen.** A modelled kit chooses its voice today — `Generated` or
+`Hybrid` (ADR 0124's third amendment, `tympanum_voice.rs`, the row drawn under the lit kit).
+This is the third value: **`Baked` (horneada)**, and unlike the other two it is **per piece**,
+which is the model change (a field per piece, so a schema bump; `voice` itself is already stored
+text).
+
+**What a bake is: the struck voice recording itself.** Off the audio thread, in the background,
+with a progress bar and *Stop*: for the chosen piece, *N* velocity layers × *M* takes, the takes
+differing because the strokes already wander by their causes (round 43: where a stroke lands and
+how fast, drawn from the piece's own count — so the variation is physical, not drawn on the
+sound), each tail trimmed at the measured noise floor. Stored in the **instrument's own** cache
+— not the project's — keyed by the SHA-256 of that piece's physical parameters plus the rate and
+`DSP_VERSION`, exactly as freeze keys a strip: **the same drum is the same file for every
+project**, so re-baking after an undo costs nothing and two songs share the files.
+
+**Who plays it: the measured path, unchanged.** It already does velocity layers, the level law,
+round robin and the onsets. Generations 5 and 6 are tables from *somebody else's* recordings; a
+bake is tables from **your own physics**. Almost nothing new runs on the audio thread, which is
+why this is cheap to build and safe to ship.
+
+**Store the audio, never a new fit.** The temptation is to identify the bake into a table, as
+models 5 and 6 are. That is exactly what the owner rejected by ear (*"suena horroroso"*), and
+round 43 measured why: a free parametric fit of a recorded hit lands 4.37 dB from it per cell —
+**further than a different stroke of the same drum** (2.2–2.8 dB). A bake must be the physics
+itself, bit for bit, not an approximation of it.
+
+**What a bake cannot do, said plainly** — which is why it is per piece and never the default:
+
+- a second stroke no longer meets a head that is **still moving** (the model's own argument for
+  existing);
+- the pieces stop **hearing each other** (the snare's buzz under the kick), unless what each
+  hears is baked into it, which bakes a mix and not a piece;
+- the per-stroke pitch glide and the stroke-to-stroke variation become **round robin among the
+  takes you baked**;
+- the continuous controls (tuning, ring, the hi-hat's pedal) stop moving, or need a **grid**
+  (openness × velocity for a hat is the expensive case: say the file count before it starts).
+
+So the rule on the face: **bake what is finished, keep alive what you are working on.**
+
+**The regenerate switch, inside the instrument.** Touch a baked piece's parameter and, unlike
+§4c.2's mix default, the default here is **live again** — you are sculpting, you must hear it —
+with *stale* (keep playing the old bake, marked, until *Bake again*) and *blocked* as the other
+two. An instrument is not a mix: the default differs on purpose.
+
+**What it buys, measured.** Round 43's `full_kit_cost`, every generation in one run: a busy kit
+takes **106.8 % of a core** under model 7 against **7.0 %** under the tables. Baking is the
+economy tier the measurement called for — and it is **exact**, which a cheaper integrator never
+is.
+
+**And the export nobody offers**: *Export this kit as a sample pack* — the physical kit written
+out as a real Cantus pack (and a DrumGizmo-shaped folder), its physical parameters recorded
+inside it, free forever (the owner's decision on Cantus's own packs), playable in another DAW.
+A modelled instrument that hands you the sample library it generated, with the drum that made it
+still on screen.
+
+**Disk.** Nine pieces × 8 velocities × 3 takes × ~3 s stereo float at 48 kHz ≈ 250 MB; at 24
+bits with the tails trimmed, about half. A quality choice, with the figure shown before it runs.
+
+**Tests first.** A baked stroke equals the live voice **to the bit** at every layer; unbaking
+gives the live voice back; the key moves with any physical parameter and with the rate; a bake
+renders a piece with the others silent (a bake is a piece, never a mix); the level law holds
+across the layers; nothing is allocated on the audio thread; and the end-to-end test bakes
+through `CantusApp::assemble` the way a user does.
+
+**Related:** §4c.2 (the same three policies, a different default), ADR 0064 (what a content key
+covers), ADR 0124's third amendment (the voice row this joins), ADR 0168 and
+`docs/round43/tympanum.md` (the cost that asked for it).
+
+
 ## 4d. The GPU as an optional accelerator (asked 2026-10-10)
 
 The owner asked whether the engine could use the GPU, optional and configurable, or CPU
