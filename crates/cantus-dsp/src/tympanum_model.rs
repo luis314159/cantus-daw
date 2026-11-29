@@ -14,7 +14,7 @@
 use super::room::Room;
 use super::{pan_law, Outputs, LANE, MAX_MICS};
 use crate::math;
-use crate::pulsus::{PadSettings, Pulsus, MAX_PADS};
+use crate::pulsus::{PadSettings, Pulsus, MAX_PADS, MEASURED_FOOT};
 
 /// Pieces a modelled kit has at most.
 pub const MAX_PIECES: usize = 32;
@@ -190,6 +190,16 @@ pub struct ModelEngine {
     room_send: [f32; MAX_PIECES],
     /// Pieces a measured voice plays (model 5): their tables hold the recording's own room.
     measured: [bool; MAX_PIECES],
+    /// Pieces a **struck** piece plays instead (model 7 standing in a measured table's
+    /// place): one object, one signal. A recorded table gives two sides a microphone pair
+    /// hears apart, and a mono microphone of a broad piece is given that side ALONE
+    /// (`paths.rs`, drums-gen 2, cue 7) — which for one source is exactly nothing. So a
+    /// struck piece must not be taken for a recorded one there, or it would be silent in
+    /// every mono microphone: its own close one, and every other piece's bleed. No plate
+    /// is struck yet (and a struck drum's `width` is 0, so no path asks), but the moment
+    /// one is, this is what keeps it audible — round 43's cymbal design found it before a
+    /// plate existed, where no test could have.
+    one_source: [bool; MAX_PIECES],
     /// Frames since the last piece sounded (the paths still deliver for a while).
     quiet: usize,
     /// Per piece: frames since its last sample that was not zero (its ring all zeros past
@@ -237,6 +247,7 @@ impl ModelEngine {
             room: Room::new(fs),
             room_send: [0.0; MAX_PIECES],
             measured: [false; MAX_PIECES],
+            one_source: [false; MAX_PIECES],
             quiet: usize::MAX / 2,
             pquiet: [usize::MAX / 2; MAX_PIECES],
             glide: 1.0 - math::exp(-1.0 / (GLIDE_MS * 0.001 * fs)),
@@ -258,13 +269,22 @@ impl ModelEngine {
         let n = pads.len().min(MAX_PADS);
         self.pulsus.set_pad_count(n);
         self.measured = [false; MAX_PIECES];
+        self.one_source = [false; MAX_PIECES];
         for (i, p) in pads.iter().take(n).enumerate() {
             if self.pads_set[i].as_ref() != Some(p) {
                 self.pulsus.set_pad(i, p.0, &p.1);
                 self.pads_set[i] = Some(*p);
             }
             if p.1.model == 5 {
-                self.measured[(p.1.bus as usize).min(MAX_PIECES - 1)] = true;
+                let bus = (p.1.bus as usize).min(MAX_PIECES - 1);
+                self.measured[bus] = true;
+                // ...unless a struck piece stands in that table's place: then the sound is
+                // one object's, not a recording's two sides (see `one_source`).
+                if self.pulsus.measured_gen >= 7
+                    && crate::pulsus::struck::kit::stands_in(p.1.measured & !MEASURED_FOOT)
+                {
+                    self.one_source[bus] = true;
+                }
             }
         }
         for p in 0..MAX_PIECES {

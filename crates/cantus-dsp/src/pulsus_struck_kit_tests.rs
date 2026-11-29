@@ -468,3 +468,24 @@ fn groove_render() {
     }
     std::fs::write(&out, bytes).expect("the output file");
 }
+
+/// `stands_in` is what the kit's microphone paths ask before they treat a piece as a
+/// recording with two sides, so it must name exactly the tables the bank really has a piece
+/// for — not a list someone kept up to date by hand. Asked of the bank itself, table by
+/// table: it takes a hit if and only if `stands_in` says it stands there.
+#[test]
+fn stands_in_names_exactly_the_tables_the_bank_has_a_piece_for() {
+    use crate::pulsus::struck::kit::{stands_in, Bank, Strike};
+    let mut bank = Bank::new(SR);
+    for table in 0..=32u8 {
+        let took = bank.strike(&Strike {
+            table,
+            bus: 0,
+            vel: 100.0,
+            ratio: 1.0,
+            decay: 1.0,
+            gain: 1.0,
+        });
+        assert_eq!(took, stands_in(table), "table {table}");
+    }
+}

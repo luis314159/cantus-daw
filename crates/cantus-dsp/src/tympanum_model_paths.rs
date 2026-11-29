@@ -115,6 +115,14 @@ const PATH_CULL: f32 = 0.01;
 const MIN_DELAY: f32 = 2.0;
 
 impl ModelEngine {
+    /// Whether this piece reaches this channel by its side signal ALONE: a recorded plate in
+    /// a mono microphone, whose two sides a pair hears apart (drums-gen 2, cue 7). Never for
+    /// a piece that is one source — a struck plate has no other side, so asking it for one
+    /// would leave the microphone silent ([`ModelEngine::one_source`]).
+    fn side_alone(&self, p: usize, ch: u8, g: PieceGeom) -> bool {
+        ch == 2 && g.width > 0.0 && self.measured[p] && !self.one_source[p]
+    }
+
     /// The kit's geometry, mics and room (each snapshot; allocation-free). `snap`: take the
     /// new delays and levels at once (a new kit, a reset) rather than gliding to them.
     pub fn set_geometry(
@@ -206,6 +214,7 @@ impl ModelEngine {
                             r
                         };
                         let delay = (dist / C * fs).max(MIN_DELAY);
+                        let alone = self.side_alone(p, ch, g);
                         let pth = &mut self.paths[n];
                         let keep = !snap && n < old && pth.piece == p as u8 && pth.mic == m as u8;
                         pth.piece = p as u8;
@@ -220,7 +229,7 @@ impl ModelEngine {
                             } else {
                                 1.0
                             }
-                        } else if ch == 2 && g.width > 0.0 && self.measured[p] {
+                        } else if alone {
                             // A measured cymbal in a mono mic (its own close mic, another's
                             // bleed): the plate's other side alone (drums-gen 2, cue 7) — the
                             // overheads' sum hears its main, and one source in both combed
@@ -232,11 +241,7 @@ impl ModelEngine {
                         } else {
                             side * 2.0 * g.width
                         };
-                        pth.main = if ch == 2 && g.width > 0.0 && self.measured[p] {
-                            0.0
-                        } else {
-                            1.0
-                        };
+                        pth.main = if alone { 0.0 } else { 1.0 };
                         pth.delay_to = delay.min((self.ring_len - 4) as f32);
                         pth.gain_to = gain;
                         if !keep {
@@ -690,6 +695,60 @@ impl ModelEngine {
 #[cfg(test)]
 mod beam_tests {
     use super::*;
+
+    /// Round 43, found by the cymbals' design before a plate existed: a mono microphone of a
+    /// broad piece is given the recording's **side** signal alone (cue 7), and a struck piece
+    /// is ONE source — so a struck plate asked for its other side is not quiet, it is
+    /// **exactly silent**: in its own close microphone (the hat's, the ride's), in a mono room
+    /// microphone, and in every other piece's bleed. No render test could have caught it,
+    /// because no plate is struck yet and a struck drum's `width` is 0.
+    #[test]
+    fn a_struck_piece_is_never_asked_for_a_side_it_does_not_have() {
+        use crate::pulsus::{DrumVoice, PadSettings};
+        let plate = PieceGeom {
+            width: 0.7,
+            ..PieceGeom::default()
+        };
+        let head = PieceGeom {
+            width: 0.0,
+            ..PieceGeom::default()
+        };
+        let pad = |table: u8| {
+            let mut s = PadSettings::of(DrumVoice::HiHat, 0);
+            s.model = 5;
+            s.measured = table;
+            s.bus = 0;
+            s.id = 1;
+            s
+        };
+        let mut e = ModelEngine::new(48_000.0);
+        // A recorded plate: its two sides are what a pair hears apart, and a mono mic is
+        // given the side alone. Table 1 is the hi-hat's; no struck piece stands there.
+        e.set_pads(&[(42, pad(1))]);
+        assert!(e.side_alone(0, 2, plate), "a recorded plate's mono mic");
+        assert!(
+            !e.side_alone(0, 0, plate),
+            "a pair's left capsule hears both"
+        );
+        assert!(
+            !e.side_alone(0, 2, head),
+            "a drum is never asked for a side"
+        );
+        // The same pad under model 7, on a table a struck piece stands in (the kick's, 4).
+        e.pulsus.measured_gen = 7;
+        e.set_pads(&[(36, pad(4))]);
+        assert!(
+            !e.side_alone(0, 2, plate),
+            "a struck piece has no other side: asked for one, it would be silent"
+        );
+        // ...and the plates, which no struck piece stands in yet, are unchanged by model 7.
+        e.set_pads(&[(42, pad(1))]);
+        assert!(e.side_alone(0, 2, plate), "a measured plate under model 7");
+        // Model 6 never reaches the struck bank, so nothing stands in table 4 there.
+        e.pulsus.measured_gen = 6;
+        e.set_pads(&[(36, pad(4))]);
+        assert!(e.side_alone(0, 2, plate), "model 6 has no struck piece");
+    }
 
     #[test]
     fn a_head_beams_its_highs_along_its_normal_and_a_cymbal_does_not() {

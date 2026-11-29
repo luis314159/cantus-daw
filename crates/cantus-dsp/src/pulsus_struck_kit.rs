@@ -50,6 +50,15 @@ pub(crate) const KICK_TABLE: u8 = 4;
 pub(crate) const SNARE_TABLE: u8 = 5;
 pub(crate) const TOM_TABLES: [u8; 3] = [6, 7, 8];
 
+/// Whether a struck piece stands in this measured table's place — asked by the kit's
+/// microphone paths, which treat a recorded table as two sides of a plate and give a mono
+/// microphone that side alone. A struck piece is ONE object: it has no other side, so a
+/// path that asked it for one would hear nothing at all (`tympanum_model::one_source`).
+/// Held to the bank's own pieces by a test, so the two cannot drift apart.
+pub(crate) fn stands_in(table: u8) -> bool {
+    table == KICK_TABLE || table == SNARE_TABLE || TOM_TABLES.contains(&table)
+}
+
 /// Where a piece's lane goes: `(bus, left, right)`.
 pub(crate) type LaneOut<'a> = dyn FnMut(u8, &[f32], &[f32]) + 'a;
 
