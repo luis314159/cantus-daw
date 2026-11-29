@@ -547,6 +547,31 @@ the workspace clippy, and the WSL check (`tools/wsl/guarded.sh`), one at a time 
 beside another session's suite. A build of the voice alone goes to `target-dsp`
 (`CARGO_TARGET_DIR=target-dsp`, about 2 GB) so that it never waits on a suite's lock.
 
+### The plates begin: a first look at a recorded cymbal
+
+A cymbal is not a drum, and the first measurements say how far from one (`cymbal_look.py`, on
+DRSKit's Paiste cymbals — a Formula 602 Medium hi-hat, a Giant Beat and a 602 crash, and a 602
+thin crash played as the ride):
+
+| | what the recording says |
+|---|---|
+| the closed hat | T30 0.30–0.45 s in every octave, loudest at 4–16 kHz |
+| the open hat | T30 6–9 s; some 450 partials stand out under 3 kHz (≈ 150 a kHz above 1 kHz) |
+| the ride, with the tip | T30 12–15 s in the lows, 7.7 s at 4 kHz; on a hard stroke the 2–4 kHz octaves peak **260–487 ms after it** |
+| the ride's bell | every octave peaks within 1–4 ms |
+| the crash | from soft to hard the octaves grow 14, 7, 13, 18, 22, 32, 35, 35 dB (125 Hz → 16 kHz); a hard stroke's centroid walks 9 211 → 1 755 → 3 848 → 5 947 → 5 829 → 4 626 Hz over 0–5, 5–20, 20–60, 60–200, 200–600, 600–2 000 ms, while a soft one stays at 600–850 Hz |
+
+Three things follow. **A plate is a crowd**: 150 partials a kHz is not a bank anyone
+identifies one by one — the lows are named, the rest must come from a law. **A plate rings for
+seconds**: the judge's four stretches end at a second, so `pair.py --plate` adds 1–2, 2–4 and
+4–8 s and the two third octaves a drum never needed (12.7 and 16 kHz), with a warning that a
+cell past a recorded take's fade says what the editor did (a drum's judgement is unchanged to
+the number). **And a crash is not linear**: the octaves do not grow together, and on the ride
+the highs arrive *after* the stick has gone — energy climbing from the struck modes, which no
+bank of free modes and no fitted bloom can do. That is the plan's §3.6 risk, and the reason
+the work starts with measurement and physics rather than code: what the hi-hat, the ride and
+the crash each ask for, and which published method can answer it inside real time.
+
 ## Where it stands (2026-11-28, evening)
 
 - **E1 the kick, E2 the toms, E4 the snare with its wires**: all in the kit under model 7,
@@ -556,7 +581,12 @@ beside another session's suite. A build of the voice alone goes to `target-dsp`
 - **E5**: the snare answers the kick; the toms' answers are measured and wait.
 - Soft strokes under a stick are still too bright; the toms' ring short at 0.3–1.6 kHz near
   the takes' floor; the kick's resonant head stands at its density's bound; the room (its
-  70 Hz mode) is not there; the cymbals are round 44.
+  70 Hz mode) is not there.
+- **The plates have begun**: measured for the first time (above), the judge made ready for
+  them, and the understanding under way — the recordings of every hi-hat, ride and crash
+  articulation, the physics of a free-edge plate and of the nonlinear ones, and where a plate
+  piece fits in the kit's bank. ADR 0168 says plainly that a cymbal is not a drum and that
+  `model` 3 is a mixed kit until they are built.
 - Cost: a piece's hard stroke 16–55 % of a core in its first second (measured lightly, not
   by `full_kit_cost`).
 - The Windows workspace suite ran on the branch after master's merge (below); clippy on
