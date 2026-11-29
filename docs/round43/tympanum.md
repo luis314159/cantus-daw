@@ -601,6 +601,52 @@ bank of free modes and no fitted bloom can do. That is the plan's §3.6 risk, an
 the work starts with measurement and physics rather than code: what the hi-hat, the ride and
 the crash each ask for, and which published method can answer it inside real time.
 
+### The plates designed, and the silence nobody could have heard
+
+Five gap experiments, three independent designs and a judge
+(`research/cymbals-model7/design/`: `DESIGN.md`, `BRIEF.md`, every design whole, every gap
+report). What it changed:
+
+- **The acoustics cannot give a cymbal's diameter, provably**: the Weyl density and the mode
+  ladder both go as `a⁴/m`, so they are one measurement, and Paiste's weights go as `m ∝
+  a³·⁰⁻³·⁵` — a two-inch change moves the predicted density by 5–11 % against a ±26 %
+  measurement. Triangulating the five microphones' onset delays works **only for the ride**
+  (its four strike zones separate by 265 mm → 19–23 in, and `Ride_rest` turns out to be an
+  **edge** stroke); each crash has one articulation, hence no measurable extent. The alloys are
+  now sourced, not assumed (602 = CuSn20, Giant Beat = CuSn8), and the ride's published mass
+  was wrong in the first study: its thickness moves +13 %, its impedance +29 %.
+- **The ride is not linear after all**: one band of sixteen leaves the linear envelope by
+  +0.37 dB/dB (4.9–9.5 dB over the ladder against a 1.90 dB own-scatter) — but its total energy
+  conserves (0.94–1.08, r ≥ 0.99), so it is a *transfer*, not a gain: the crashes' mechanism
+  with a knee below the softest stroke, one scalar, bit-exactly null.
+- **The hi-hat needs no squeeze film**: over 300–1 000 Hz the squeeze number at the plate's
+  radius is 0.005–0.29, so the air vents and no spring exists; where the film would be the
+  right order its damping is three to five orders too large. The pre-knock is the stand and the
+  pedal.
+- The drums' `f64` Verlet would cost **3.56 cores** for a linear plate kit and be +88.5 cents
+  wrong at 16 kHz: a plate wants an exact impulse-invariant resonator, one step a sample.
+- The order changes with the measurements: **the ride's bow first**, not the hi-hat. The plan
+  put the hat first because it is the busiest piece of a groove — an argument written before
+  any of this was measured; the ride's bow has the best-measured decay law in the corpus
+  (±16 % from 250 Hz to 10 kHz over 113 points) and 157 nameable lines, so if the plate voice
+  is wrong it says so in five days with nothing else in the way.
+
+**And a silence no render test could have caught.** A mono microphone of a broad piece is given
+the recording's *side* signal alone (drums-gen 2, cue 7: one source in both capsules combed the
+hat into fixed lines) — and a struck piece is one object. Asked for its other side it is not
+quiet but **exactly nothing**: in its own close microphone, in a mono room microphone, and in
+every other piece's bleed. Nothing shows today, because no plate is struck and a struck drum's
+`width` is 0; the first day of the plates would have met a cymbal that does not sound and no
+reason why. The paths now ask what they mean to ask — *has this piece another side?* — through
+`one_source`, set from the bank's own `stands_in`, held by two tests: the predicate interrogated
+against the bank table by table, and the mono path under models 5, 6 and 7.
+
+One question for the ear that fell out of it, deliberately left for a measurement: `measured`
+means two things at once — *a recording's two sides* and *a recording's room already in the
+sound* — and only the first is corrected. So a **struck** drum is still given a recorded table's
+room send (0.15 where a modal voice gets 0.6) while having no room in it at all, which is
+exactly the missing room the log complains about above. Nothing was changed on a guess.
+
 ## Where it stands (2026-11-28, evening)
 
 - **E1 the kick, E2 the toms, E4 the snare with its wires**: all in the kit under model 7,
