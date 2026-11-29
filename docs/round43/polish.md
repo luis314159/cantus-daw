@@ -374,4 +374,4 @@ Tests: `mixer_strip::typed_tests` (every way a pan and a send level may be writt
 (`-6`, `−12.5 dB`, a Ctrl+click on the groove moves nothing), its width where the desk shows
 it, four undo steps back to the start; a send in Wide (`-6`, `-inf`, `+3` → unity; the name
 still goes to the return; three undo steps). The library (655) and 20 binaries of the
-mixer, its controllers and learn (431 tests) green; clippy `-D warnings` clean.
+mixer, its controllers and learn (341 tests) green; clippy `-D warnings` clean.
