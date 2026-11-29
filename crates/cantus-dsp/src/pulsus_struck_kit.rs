@@ -29,9 +29,11 @@
 //! 47 dB too loud — the recorded answers are led by the modes a wave passing *across* a
 //! head drives, which this exchange does not make. Until it does, they stay silent.
 
+use super::bake::Baked;
 use super::Drum;
 use crate::math;
 use crate::pulsus::measured::law::LAW_VELS;
+use std::sync::Arc;
 
 #[path = "pulsus_struck_kick_data.rs"]
 pub(crate) mod kick_data;
@@ -94,6 +96,18 @@ const FAR: f32 = 0.6;
 /// How much of the others' sound each piece hears (kick, snare, tom 1, tom 2, tom 3): see
 /// the module's note.
 const HEARS: [f32; 5] = [0.0, 0.078, 0.0, 0.0, 0.0];
+/// Strokes of a **baked** piece that can ring at once (a drum's roll, each take over its
+/// own): past them the oldest gives way, as a sampler's voices do.
+const MAX_HEADS: usize = 16;
+
+/// A take of a baked piece, playing.
+#[derive(Copy, Clone, Debug, Default)]
+struct Head {
+    /// Which take of the bake ([`Baked::index`]) and how far into it.
+    take: u32,
+    at: u32,
+    on: bool,
+}
 
 struct Piece {
     table: u8,
@@ -116,6 +130,60 @@ struct Piece {
     mics: [f32; 2],
     speeds: &'static [f64; 17],
     drum: Drum,
+    /// Baked (round 43, BACKLOG §4c.3): the piece plays what it recorded of itself instead of
+    /// computing it — its sound *and* the air it pushed out, so the pieces beside it hear it
+    /// exactly as they did. Set with the kit, off the audio thread; `None` is the live voice.
+    baked: Option<Arc<Baked>>,
+    heads: [Head; MAX_HEADS],
+}
+
+impl Piece {
+    /// Whether it is sounding: its drum ringing, or a baked take still running.
+    fn alive(&self) -> bool {
+        self.drum.active() || self.heads.iter().any(|h| h.on)
+    }
+}
+
+/// A baked piece's running takes, into its lane and into the air it pushes out. Nothing here
+/// is computed: the samples are the ones the physics made when the piece recorded itself.
+fn play_baked(
+    baked: &Option<Arc<Baked>>,
+    heads: &mut [Head; MAX_HEADS],
+    pgain: f32,
+    lane: &mut [f32],
+    air: Option<&mut [f32]>,
+    gain: f32,
+) -> bool {
+    let Some(b) = baked.as_deref() else {
+        return false;
+    };
+    // The take already holds the microphones' mix and the gain it was baked at; what the kit
+    // asks for now takes its place. The air is the physics' own and carries no gain at all.
+    let g = if b.gain.abs() > 1.0e-9 {
+        pgain * gain / b.gain
+    } else {
+        pgain * gain
+    };
+    let mut air = air;
+    let mut any = false;
+    for h in heads.iter_mut().filter(|h| h.on) {
+        let (sound, press) = b.nth(h.take as usize);
+        let from = h.at as usize;
+        let n = lane.len().min(sound.len().saturating_sub(from));
+        for (x, s) in lane[..n].iter_mut().zip(&sound[from..from + n]) {
+            *x += *s * g;
+        }
+        if let Some(a) = air.as_deref_mut() {
+            let m = n.min(press.len().saturating_sub(from)).min(a.len());
+            for (x, s) in a[..m].iter_mut().zip(&press[from..from + m]) {
+                *x += *s;
+            }
+        }
+        h.at += lane.len() as u32;
+        h.on = (h.at as usize) < sound.len();
+        any |= n > 0;
+    }
+    any
 }
 
 /// Every struck piece of a kit.
@@ -177,6 +245,8 @@ impl Bank {
             mics,
             speeds,
             drum: Drum::new(spec, sr),
+            baked: None,
+            heads: [Head::default(); MAX_HEADS],
         };
         Bank {
             pieces: vec![
@@ -219,6 +289,31 @@ impl Bank {
         }
     }
 
+    /// Give a piece its bake, or take it back (`None`: the live voice again). **Off the audio
+    /// thread, with the kit**: an `Arc` whose last clone this drops would be freed here. Any
+    /// take still ringing stops, because a bake's takes are reached by number and the new
+    /// bake's number means another stroke.
+    pub(crate) fn set_baked(&mut self, table: u8, b: Option<Arc<Baked>>) -> bool {
+        let Some(p) = self.pieces.iter_mut().find(|p| p.table == table) else {
+            return false;
+        };
+        p.baked = b;
+        p.heads = [Head::default(); MAX_HEADS];
+        p.drum.reset();
+        // The piece is itself again from rest, its strokes counted from the first — so the
+        // voice it comes back to is the one it would have had, not one that remembers having
+        // been baked.
+        p.strokes = 0;
+        true
+    }
+
+    /// Whether the piece in this table's place plays a bake.
+    pub(crate) fn baked(&self, table: u8) -> bool {
+        self.pieces
+            .iter()
+            .any(|p| p.table == table && p.baked.is_some())
+    }
+
     /// A hit; `false` when no struck piece stands in the table's place. Allocation-free.
     pub(crate) fn strike(&mut self, h: &Strike) -> bool {
         let Some(p) = self.pieces.iter_mut().find(|p| p.table == h.table) else {
@@ -227,6 +322,27 @@ impl Bank {
         p.bus = h.bus;
         p.gain = h.gain;
         p.there = true;
+        // A baked piece plays the stroke it recorded: the layer at or under the velocity, and
+        // the take its own count of strokes has reached — the same order the live voice's
+        // strokes come in, which is what the bake was made from.
+        if let Some(b) = p.baked.as_deref() {
+            let take = b.index(
+                b.layer_of(h.vel.clamp(1.0, 127.0) as u8),
+                p.strokes as usize,
+            );
+            p.strokes = p.strokes.wrapping_add(1);
+            let free = match p.heads.iter().position(|x| !x.on) {
+                Some(i) => i,
+                // Every take ringing: the oldest gives way (a sampler's voices).
+                None => (0..MAX_HEADS).max_by_key(|&i| p.heads[i].at).unwrap_or(0),
+            };
+            p.heads[free] = Head {
+                take: take as u32,
+                at: 0,
+                on: true,
+            };
+            return true;
+        }
         p.drum.voice(h.ratio as f64, h.decay as f64);
         // No two strokes are the same stroke: where this one lands and how fast, drawn from
         // the piece's own count of strokes (the same song, the same strokes). The first is
@@ -263,7 +379,7 @@ impl Bank {
     }
 
     pub(crate) fn any(&self) -> bool {
-        self.pieces.iter().any(|p| p.drum.active())
+        self.pieces.iter().any(|p| p.alive())
     }
 
     pub(crate) fn silence(&mut self) {
@@ -271,6 +387,7 @@ impl Bank {
             p.drum.reset();
             (p.was, p.now, p.due) = ([0.0; AIR], [0.0; AIR], false);
             p.strokes = 0;
+            p.heads = [Head::default(); MAX_HEADS];
         }
     }
 
@@ -284,24 +401,56 @@ impl Bank {
         out: &mut LaneOut<'_>,
         gain: f32,
     ) -> bool {
+        self.run(left, right, out, gain, None)
+    }
+
+    /// Offline, for a bake ([`super::bake`]): render exactly as [`Self::render`] does — the
+    /// same path, so what is stored is what the kit plays — and append the air `table`'s
+    /// piece pushed out, sample by sample. Keeping it is what lets a baked piece stand in
+    /// the kit without changing one sample of the pieces beside it.
+    pub(crate) fn render_tapped(
+        &mut self,
+        left: &mut [f32],
+        right: &mut [f32],
+        out: &mut LaneOut<'_>,
+        gain: f32,
+        table: u8,
+        press: &mut Vec<f32>,
+    ) -> bool {
+        self.run(left, right, out, gain, Some((table, press)))
+    }
+
+    fn run(
+        &mut self,
+        left: &mut [f32],
+        right: &mut [f32],
+        out: &mut LaneOut<'_>,
+        gain: f32,
+        mut tap: Option<(u8, &mut Vec<f32>)>,
+    ) -> bool {
         let n = left.len().min(right.len());
         if self.sympathy <= 0.0 || n > LANE {
             // each piece alone
             let mut any = false;
             for p in &mut self.pieces {
-                if !p.drum.active() {
+                if !p.alive() {
                     continue;
                 }
                 left.iter_mut().for_each(|x| *x = 0.0);
                 let g = p.gain * gain;
-                p.drum.render_mix(left, p.mics[0] * g, p.mics[1] * g);
+                if p.baked.is_some() {
+                    // (no exchange on this path at all, so no air is taken either)
+                    play_baked(&p.baked, &mut p.heads, p.gain, &mut left[..n], None, gain);
+                } else {
+                    p.drum.render_mix(left, p.mics[0] * g, p.mics[1] * g);
+                }
                 right.copy_from_slice(left);
                 out(p.bus, left, right);
                 any = true;
             }
             return any;
         }
-        if !self.pieces.iter().any(|p| p.drum.active()) {
+        if !self.pieces.iter().any(|p| p.alive()) {
             // nothing sounds: the clock still runs (it counts the samples, however they are
             // cut into calls) and the air between the pieces is still
             self.clock += n as u64;
@@ -353,19 +502,47 @@ impl Bank {
                     *at_a = carry * self.hears[a.min(4)] * p;
                 }
                 let p = &mut self.pieces[a];
-                if p.due {
-                    p.drum.wake();
-                }
-                let g = p.gain * gain;
-                let alive = p.drum.render_among(
-                    &mut p.lane[at..at + seg],
-                    p.mics[0] * g,
-                    p.mics[1] * g,
-                    &press[..seg],
-                    self.far,
-                    &mut p.now[phase..phase + seg],
-                );
+                // A baked piece plays what it recorded of itself, and pushes out the air it
+                // pushed out then — so the pieces beside it hear it exactly as they did. It
+                // cannot **answer** them: what the others' pressure does to a drum depends on
+                // where its heads were, which no file holds (`bake`'s own note).
+                let alive = if p.baked.is_some() {
+                    let Piece {
+                        baked,
+                        heads,
+                        gain: pg,
+                        lane,
+                        now,
+                        ..
+                    } = p;
+                    play_baked(
+                        baked,
+                        heads,
+                        *pg,
+                        &mut lane[at..at + seg],
+                        Some(&mut now[phase..phase + seg]),
+                        gain,
+                    )
+                } else {
+                    if p.due {
+                        p.drum.wake();
+                    }
+                    let g = p.gain * gain;
+                    p.drum.render_among(
+                        &mut p.lane[at..at + seg],
+                        p.mics[0] * g,
+                        p.mics[1] * g,
+                        &press[..seg],
+                        self.far,
+                        &mut p.now[phase..phase + seg],
+                    )
+                };
                 p.sounded |= alive || p.now[phase..phase + seg].iter().any(|x| *x != 0.0);
+                if let Some((t, keep)) = tap.as_mut() {
+                    if p.table == *t {
+                        keep.extend_from_slice(&p.now[phase..phase + seg]);
+                    }
+                }
             }
             self.clock += seg as u64;
             at += seg;
@@ -415,6 +592,8 @@ impl Clone for Bank {
                     mics: p.mics,
                     speeds: p.speeds,
                     drum: p.drum.clone(),
+                    baked: p.baked.clone(),
+                    heads: p.heads,
                 })
                 .collect(),
             sympathy: self.sympathy,

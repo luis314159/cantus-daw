@@ -13,8 +13,15 @@
 //! *k* of a layer is the piece's *k*-th stroke and nothing is drawn on the sound. What a bake
 //! cannot do follows from that and is written down, not hidden: after the takes it has, it
 //! repeats where the live voice would go on varying; a stroke on a head that is still moving is
-//! not in it; and the pieces do not hear each other here (a bake is one piece — never a mix:
-//! it is rendered with the others silent, which is what makes it a piece's own file).
+//! not in it; and a baked piece cannot **answer** the others (what the kick's sound does to a
+//! snare's wires depends on where those wires were, which no file can hold) — so the snare is
+//! the last piece to bake and the kick the first.
+//!
+//! **But a baked piece still drives the others.** Beside its sound, a take keeps the air the
+//! piece pushed out while it was rendered — the model's own `ρ₀ Q̈ / 4π` source, what the other
+//! pieces hear through [`kit::Bank`]'s exchange — so a baked kick leaves a live snare's buzz
+//! under it unchanged, to the bit. A bake is still one piece and never a mix: it is rendered
+//! with the others silent, which is what makes it a piece's own file.
 //!
 //! **Offline only.** This allocates and runs for seconds: it belongs to a job beside the kit,
 //! never to the audio thread.
@@ -81,21 +88,32 @@ impl BakeSpec {
 }
 
 /// A piece, baked: its layers and their takes, in the piece's own lane (one signal, its two
-/// microphones already mixed by their gains — what the kit hands on).
+/// microphones already mixed by their gains — what the kit hands on), each with the air the
+/// piece pushed out while it sounded.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Baked {
     /// The velocity each layer was struck at, ascending.
     pub velocities: Vec<u8>,
     /// Takes a layer.
     pub per_layer: usize,
+    /// The piece as it was when this was baked: its tuning, its ring and its gain. A kit
+    /// asking for any of them otherwise is asking for a sound this file does not hold —
+    /// which is a re-bake, never a resampling (a drum tuned down is not its own sound
+    /// played slower).
+    pub ratio: f32,
+    pub decay: f32,
+    pub gain: f32,
     /// `layer * per_layer + take`.
     takes: Vec<Vec<f32>>,
+    /// The same, the air each take pushed out (`ρ₀ Q̈ / 4π`'s `Q̈`, the model's own units):
+    /// what the other pieces of the kit hear.
+    press: Vec<Vec<f32>>,
 }
 
 impl Baked {
-    /// Take `k` of `layer` (both wrapped, so a stroke beyond what was baked repeats — the
-    /// round robin that stands in for the live voice's endless variation).
-    pub fn take(&self, layer: usize, k: usize) -> &[f32] {
+    /// Where take `k` of `layer` is (both wrapped, so a stroke beyond what was baked repeats
+    /// — the round robin that stands in for the live voice's endless variation).
+    pub fn index(&self, layer: usize, k: usize) -> usize {
         let layers = self.velocities.len().max(1);
         let l = layer.min(layers - 1);
         let t = if self.per_layer == 0 {
@@ -103,7 +121,28 @@ impl Baked {
         } else {
             k % self.per_layer
         };
-        &self.takes[l * self.per_layer + t]
+        l * self.per_layer + t
+    }
+
+    /// Take `k` of `layer`.
+    pub fn take(&self, layer: usize, k: usize) -> &[f32] {
+        &self.takes[self.index(layer, k)]
+    }
+
+    /// The air take `k` of `layer` pushed out, sample for sample beside it.
+    pub fn press(&self, layer: usize, k: usize) -> &[f32] {
+        &self.press[self.index(layer, k)]
+    }
+
+    /// Take `i` ([`Self::index`]) and the air it pushed out — what a piece plays from.
+    pub fn nth(&self, i: usize) -> (&[f32], &[f32]) {
+        let i = i.min(self.takes.len().saturating_sub(1));
+        (&self.takes[i], &self.press[i])
+    }
+
+    /// How many takes it holds in all.
+    pub fn count(&self) -> usize {
+        self.takes.len()
     }
 
     /// Which layer a velocity plays: the nearest baked one at or under it, else the softest.
@@ -114,9 +153,20 @@ impl Baked {
             .unwrap_or_default()
     }
 
-    /// The samples it holds, in bytes (what the face must say before a bake starts).
+    /// Whether it holds the piece a kit is asking for, or was baked at another tuning or ring
+    /// (then it is stale: the piece has to be baked again, or played live).
+    pub fn holds(&self, ratio: f32, decay: f32) -> bool {
+        (self.ratio - ratio).abs() <= 1.0e-6 && (self.decay - decay).abs() <= 1.0e-6
+    }
+
+    /// The samples it holds, in bytes (what the face must say before a bake starts) — its
+    /// sound and the air beside it.
     pub fn bytes(&self) -> usize {
-        self.takes.iter().map(|t| t.len() * 4).sum()
+        self.takes
+            .iter()
+            .chain(&self.press)
+            .map(|t| t.len() * 4)
+            .sum()
     }
 
     /// The longest take, in frames.
@@ -135,29 +185,37 @@ pub fn bake(table: u8, spec: &BakeSpec, sr: f32) -> Option<Baked> {
     let velocities = spec.layers();
     let per_layer = spec.takes.clamp(1, 16);
     let mut takes = Vec::with_capacity(velocities.len() * per_layer);
+    let mut press = Vec::with_capacity(velocities.len() * per_layer);
     for &vel in &velocities {
         // A layer is a bank of its own, struck from rest: take k is the piece's k-th stroke,
         // which is what makes a baked take the live voice's own stroke to the bit.
         let mut bank = kit::Bank::new(sr);
         for _ in 0..per_layer {
-            takes.push(one_take(&mut bank, table, vel, spec, sr)?);
+            let (sound, air) = one_take(&mut bank, table, vel, spec, sr)?;
+            takes.push(sound);
+            press.push(air);
         }
     }
     Some(Baked {
         velocities,
         per_layer,
+        ratio: spec.ratio,
+        decay: spec.decay,
+        gain: spec.gain,
         takes,
+        press,
     })
 }
 
-/// One stroke on a bank that is at rest, rendered until it is at rest again.
+/// One stroke on a bank that is at rest, rendered until it is at rest again: its sound, and
+/// the air it pushed out beside it.
 fn one_take(
     bank: &mut kit::Bank,
     table: u8,
     vel: u8,
     spec: &BakeSpec,
     sr: f32,
-) -> Option<Vec<f32>> {
+) -> Option<(Vec<f32>, Vec<f32>)> {
     let took = bank.strike(&kit::Strike {
         table,
         bus: 0,
@@ -172,10 +230,13 @@ fn one_take(
     let longest = ((spec.longest_s.max(0.05) * sr) as usize).max(LANE_FRAMES);
     let (mut l, mut r) = (vec![0.0f32; LANE_FRAMES], vec![0.0f32; LANE_FRAMES]);
     let mut out: Vec<f32> = Vec::with_capacity(sr as usize);
+    let mut air: Vec<f32> = Vec::with_capacity(sr as usize);
     let mut peak = 0.0f32;
     while out.len() < longest {
         let mut lane: Option<Vec<f32>> = None;
-        let sounded = bank.render(
+        // The kit's own render, tapped: the same path the kit plays, so what is stored is
+        // what it plays — and the air this piece pushed out, which the others hear.
+        let sounded = bank.render_tapped(
             &mut l,
             &mut r,
             &mut |bus, left, _right| {
@@ -184,6 +245,8 @@ fn one_take(
                 }
             },
             1.0,
+            table,
+            &mut air,
         );
         match lane {
             Some(x) => {
@@ -212,11 +275,18 @@ fn one_take(
         .min(out.len());
     let tail = ((TAIL_MS * 0.001 * sr) as usize).max(1);
     // Keep the tail that is still over the floor, and one stretch of it besides.
-    let keep = out.len().saturating_sub(quiet.saturating_sub(tail));
-    out.truncate(keep.max(1));
-    Some(out)
+    let keep = (out.len().saturating_sub(quiet.saturating_sub(tail))).max(1);
+    out.truncate(keep);
+    // The air is stored beside the sound, sample for sample: a piece plays the two together.
+    air.resize(keep, 0.0);
+    Some((out, air))
 }
 
 #[cfg(test)]
 #[path = "pulsus_struck_bake_tests.rs"]
 mod tests;
+
+/// What a baked piece must be once it plays in the kit.
+#[cfg(test)]
+#[path = "pulsus_struck_baked_tests.rs"]
+mod voice_tests;

@@ -227,19 +227,24 @@ fn a_table_with_no_struck_piece_is_not_baked() {
     }
 }
 
-/// What the face must be able to say before it starts: how much it will hold.
+/// What the face must be able to say before it starts: how much it will hold — its sound and
+/// the air beside it, which is the half that keeps the kit around it unchanged.
 #[test]
 fn it_says_how_much_it_holds() {
     let baked = bake(KICK_TABLE, &spec(), SR).expect("the kick");
     let bytes = baked.bytes();
-    assert_eq!(
-        bytes,
-        (0..baked.velocities.len())
-            .flat_map(|l| (0..baked.per_layer).map(move |k| (l, k)))
-            .map(|(l, k)| baked.take(l, k).len() * 4)
-            .sum::<usize>()
-    );
+    let takes: usize = (0..baked.velocities.len())
+        .flat_map(|l| (0..baked.per_layer).map(move |k| (l, k)))
+        .map(|(l, k)| baked.take(l, k).len() * 4)
+        .sum();
+    assert_eq!(bytes, 2 * takes, "the air is stored beside the sound");
     assert!(bytes > 4 * 4_800, "{bytes} bytes for four takes of a kick");
+    // Sample for sample: a take and its air are one stroke.
+    for l in 0..baked.velocities.len() {
+        for k in 0..baked.per_layer {
+            assert_eq!(baked.take(l, k).len(), baked.press(l, k).len());
+        }
+    }
 }
 
 /// A velocity between layers plays the layer at or under it, and one under the softest plays
