@@ -78,6 +78,7 @@ pub mod esc; // r39:ux-b — Esc closes what opened last (ADR 0110)
 pub mod external_service; // r36:external — external units and the ping (ADR 0094)
 pub mod graphics_options; // issue #1 — safe-graphics start (ADR 0146)
 pub mod history_text;
+pub mod inserts_clip;
 pub mod macos;
 pub mod menu_commands;
 pub mod menu_keys; // r39:ux-b — every kit menu answers the keyboard (ADR 0110) // r39:ux-b — menu rows the palette runs too (ADR 0110)

@@ -82,6 +82,9 @@ pub struct ClipboardState {
     pub anchor: Option<(Ticks, Option<TrackId>)>,
     /// Drawn once per run of the app: with the project's epoch, the [`ClipOrigin`].
     pub session: u64,
+    /// Inserts copied from a strip (one, or its whole chain), for *Paste inserts* (round 43,
+    /// `polish`; `inserts_clip`).
+    pub inserts: Vec<cantus_core::EffectSlot>,
 }
 
 impl Default for ClipboardState {
@@ -93,6 +96,7 @@ impl Default for ClipboardState {
             late_until: None,
             anchor: None,
             session: nonce(),
+            inserts: Vec::new(),
         }
     }
 }

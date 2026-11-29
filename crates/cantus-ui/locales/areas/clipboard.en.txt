@@ -15,3 +15,13 @@ clipboard.status.clips_in_piano_roll = The clipboard holds clips: paste them in 
 clipboard.status.automation_skipped = {n} automation clips were not pasted: what they automate belongs to another project
 clipboard.status.newer = This clipboard comes from a newer version of Cantus
 clipboard.status.older = This clipboard comes from an older version of Cantus that this one cannot read: copy it again
+
+# Inserts copied and pasted between strips (round 43, `polish`).
+inserts.menu.copy = Copy insert
+inserts.menu.duplicate = Duplicate
+inserts.menu.copy_chain = Copy chain
+inserts.menu.paste = Paste inserts
+inserts.copied_one = Insert copied
+inserts.copied_chain = {n} inserts copied
+inserts.full = A chain holds 10 inserts: what did not fit was left out
+cmd.paste_inserts = paste inserts

@@ -402,3 +402,96 @@ Tests: `kit::typed_value::tests::a_rows_reading_takes_pans_silence_and_numbers`;
 pan* by its menu's *Type a value…* (`L25`), Esc changes nothing, two undo steps back. The library and 41 binaries of the inspector, modulators, automation, learn,
 controllers, note effects, warp, recording, freeze and the mixer (1 264 tests) green,
 `tests/inspector.rs`'s still-frame allocation count included; clippy `-D warnings` clean.
+
+## Delivery F.6 — one rule for an audio track (the sweep: stem tracks showed a synth)
+
+A loop dropped on the arrangement, a bounce and every stem make a track with no input,
+audio clips and the default synth. Its header said *Audio · Perc loop* (the header's
+rule: every clip audio), while the inspector — whose rule wanted an input — showed
+Firmus's oscillators and filter, and a double-click on its header opened a synth nobody
+plays. Now one rule, `record_session::is_audio_track`, and the header reads it too: no note
+clips, and an input, or clips all audio with the untouched default instrument. A track
+whose instrument the user chose, or that holds notes, stays an instrument track. ADR 0025
+§3 says so.
+
+Tests: `tests/audio_track_rule_e2e.rs` through `assemble` — a WAV dropped from the system
+on the arrangement's empty lanes (the rig now drops files as egui-winit hands them over,
+`Rig::drop_files`) makes a track the rule calls audio; its header says *Audio*; its
+inspector shows *Audio clip* and no *Oscillators*; opening its instrument opens no window.
+
+## Delivery F.7 — a field's placeholder in the field's own size
+
+An empty field's placeholder (*Artist*, *Album*, *Year* in the export dialog's tags; every
+search box) was drawn in egui's default size, about 14 px against a 12-px value: an empty
+form looked louder than a filled one. `kit::field` now gives the placeholder the field's own
+font. The oversized line had also been what stretched the text edit to the whole well: in
+the field's own font the edit (and its focus ring) fell 0.6 pt short of it
+(`links_picker`'s filter test caught it), so its bottom margin now fills the well — the
+text where it was. Tests: `kit::field::tests::a_placeholder_stands_as_tall_as_the_value_it_stands_for`,
+`links_picker::the_filter_field_is_one_frame_with_its_text_inset`.
+
+*Also fixed:* F.4's `tests/picker_header_fits.rs` set the language for the whole process
+(`i18n::set_locale`), which `locale_isolation` forbids (it once made another test's English
+come out Spanish); it now sets its own thread's. The suite that ran before F.4 could not
+see it.
+
+## Delivery W.1 — one Spanish word per concept
+
+The Spanish interface called a mixer strip *canal*, *franja* and *tira*, and a preset
+*preset* and *preajuste*. Now a strip is a *canal* and a preset a *preset* everywhere (36 and
+17 strings; the articles and adjectives follow the gender: *el canal*, *los canales
+seleccionados*), Calor's *Init (calibrated)* is *Init* as every other instrument's first
+preset, and the picker's tile sizes read *P · M · G* in Spanish. `locales/GLOSSARY.md`
+holds the words, and `i18n::tests::spanish_says_one_word_per_concept` refuses the words it
+sets aside (with the four keys where *franja* is not a strip named).
+
+## Delivery D.1 — a device lands where it is let go (the sweep, impact 4)
+
+The Devices panel says its rows can be dragged onto a track or a mixer slot, but only a
+track's header read the drop. Now a device dragged out of the panel lands:
+
+- on a **mixer strip's chain** — on an insert's row (Wide, Large) in that insert's place,
+  anywhere else in the chain at its end; the master's too;
+- on an **insert's tile in the inspector**, in its place, and on its **Add an effect** row;
+- an **effect on a track's header**, on that track's strip (FL drops an effect on a mixer
+  track the same way); an instrument there still swaps the track's;
+- an **instrument (or a track template) on the empty lanes** below the last track: a new
+  track at the end.
+
+Each target is outlined in the selection colour while a device that fits hovers it (only
+the row it would replace, on a chain), through one helper, `device_chrome::dropped`.
+
+Two bugs the test found on the way, in the header's old drop: its name's letters are a
+widget of their own over the header, and egui hands a drop only to the widget under the
+pointer — an instrument let go on the name was lost; and the check of what was carried
+called `dnd_release_payload`, which *takes* the payload. The header now listens on its name
+too, and reads what is carried without taking it (`DragAndDrop::payload`).
+
+Tests: `tests/device_drops_e2e.rs` through `assemble`, dragged with the pointer from the
+Devices panel (its *Effects* and *Instruments* keys clicked as a user does): Tremor onto a
+strip's chain (one more insert), Vibrans onto the first insert's row (in its place); Tremor
+onto a header's name (on its strip), Vibrans onto the inspector's *Add an effect*, Anulus
+onto the Tremor tile (in its place), Unda onto a header's name (the track's instrument);
+Organum below the last track (a new track).
+
+## Delivery C.1 — inserts copied between strips (the sweep, impact 4)
+
+There was no way to copy an insert, a chain or a strip's effects to another strip; FL's
+mixer saves a track's state, Bitwig and Ableton copy devices between tracks. Now:
+
+- a strip's menu (and the master's) has **Copy chain** and **Paste inserts**;
+- an insert's menu, in the mixer and in the inspector, has **Duplicate** (a copy right
+  after it), **Copy insert**, **Copy chain** and **Paste inserts**.
+
+A paste puts a copy of each copied insert at the end of the chain — of *every selected
+strip* when the strip is one of them, as one undo step — with its settings, bypass, dry/wet
+and key, each under an id of its own. A chain that would pass ten inserts takes what fits
+and says so; a VCA takes none. Built on `InsertEffect` inside a `Batch` (`inserts_clip`):
+no new command, so the undo fuzz already holds it. The copied inserts live in the app's
+clipboard state, beside the notes', clips' and time's.
+
+Tests: `tests/inserts_copy_e2e.rs` through `assemble` — strip 1's chain (Tremor; Vibrans
+bypassed at 40 % dry/wet) copied by its menu; strips 2 and 3 selected by a click and a
+Ctrl+click, *Paste inserts* in strip 2's menu: both get the chain at their end, settings,
+bypass and dry/wet included, new ids; one Ctrl+Z takes both back; *Duplicate* on the first
+insert's row puts a copy after it.

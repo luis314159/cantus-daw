@@ -145,6 +145,11 @@ enum Act {
     Bypass(StripId, EffectId, bool),
     MoveEffect(StripId, EffectId, usize),
     RemoveEffect(StripId, EffectId),
+    // Round 43, `polish` (`inserts_clip`): copy and paste between strips.
+    CopyInsert(StripId, EffectId),
+    DuplicateInsert(StripId, EffectId),
+    CopyChain(StripId),
+    PasteInserts(StripId),
     /// The master's whole chain in or out.
     MasterFx(bool),
     /// A strip's whole chain in or out.
@@ -425,6 +430,15 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
             // menu's foot, below the window's bottom at 1600 × 900.
             if !app.project().is_vca(id) {
                 e.push(Entry::sub(Label::Key("effect.add"), Sub::AddEffect(id)));
+                // Round 43, `polish`: the chain copied, and pasted on every selected strip.
+                e.push(
+                    Entry::act(Label::Key("inserts.menu.copy_chain"), Act::CopyChain(id))
+                        .enabled(!s.effects.is_empty()),
+                );
+                e.push(
+                    Entry::act(Label::Key("inserts.menu.paste"), Act::PasteInserts(id))
+                        .enabled(app.inserts_copied() > 0),
+                );
             }
             snap_menu::strip_rows(app, id, &mut e); // r36:mix
             if p.tracks_on_strip(id).next().is_some() {
@@ -676,6 +690,20 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
             ));
             e.push(
                 Entry::act(
+                    Label::Key("inserts.menu.copy_chain"),
+                    Act::CopyChain(StripId::MASTER),
+                )
+                .enabled(!m.effects.is_empty()),
+            );
+            e.push(
+                Entry::act(
+                    Label::Key("inserts.menu.paste"),
+                    Act::PasteInserts(StripId::MASTER),
+                )
+                .enabled(app.inserts_copied() > 0),
+            );
+            e.push(
+                Entry::act(
                     Label::Key("master.menu.fx_on"),
                     Act::MasterFx(!m.fx_enabled),
                 )
@@ -734,6 +762,26 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
             e.push(
                 Entry::act(Label::Key("effect.down"), Act::MoveEffect(id, fx, i + 1))
                     .enabled(i + 1 < s.len()),
+            );
+            e.push(Entry::separator());
+            e.push(
+                Entry::act(
+                    Label::Key("inserts.menu.duplicate"),
+                    Act::DuplicateInsert(id, fx),
+                )
+                .enabled(s.len() < cantus_core::MAX_INSERTS),
+            );
+            e.push(Entry::act(
+                Label::Key("inserts.menu.copy"),
+                Act::CopyInsert(id, fx),
+            ));
+            e.push(Entry::act(
+                Label::Key("inserts.menu.copy_chain"),
+                Act::CopyChain(id),
+            ));
+            e.push(
+                Entry::act(Label::Key("inserts.menu.paste"), Act::PasteInserts(id))
+                    .enabled(app.inserts_copied() > 0),
             );
             e.push(Entry::separator());
             e.push(Entry::act(
@@ -1624,6 +1672,12 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
             });
         }
         Act::RemoveEffect(id, fx) => app.remove_effect(id, fx),
+        Act::CopyInsert(id, fx) => app.copy_insert(id, fx),
+        Act::DuplicateInsert(id, fx) => app.duplicate_insert(id, fx),
+        Act::CopyChain(id) => app.copy_chain(id),
+        Act::PasteInserts(id) => {
+            app.paste_inserts(id);
+        }
         Act::MasteringAssistant => crate::ai_tools::listen::panel::open(app), // r34:listen
         Act::MasterFx(enabled) => {
             app.exec(Command::SetMasterFxEnabled { enabled });
