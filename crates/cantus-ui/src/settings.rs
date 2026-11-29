@@ -550,12 +550,21 @@ impl Settings {
         serde_json::from_value(Value::Object(kept)).ok()
     }
 
+    /// Written whole or not at all: the text goes to a file beside it and is renamed over
+    /// it, so a read (the next start, another window) never meets a half-written file — a
+    /// half file read back as unreadable is every setting at its default (round 42: a look
+    /// choice found at its default after a restart, on the macOS runner).
     pub fn save(&self, path: &Path) -> Result<(), String> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
         let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        std::fs::write(path, text).map_err(|e| e.to_string())
+        let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
+        std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, path).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            e.to_string()
+        })
     }
 }
 
