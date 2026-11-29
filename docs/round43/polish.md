@@ -272,3 +272,20 @@ Left from the same finding: the A|B key and the history display's ground keep th
 colours that are not in the tinted list (the accent's own tones, and a display ground of
 its own); they want the accent's tones derived from the skin, which moves the floor's
 promises and is a change of its own.
+
+## Delivery F.3 — menus: shortcuts that read, disabled rows that stay legible
+
+The second sweep (a skeptic's addition) found a regression of A.1: on the raised sheet, now a
+plane lighter, Edit ▸ *Redo* (disabled) read at **1.32:1** (1.50:1 before), and every
+shortcut at 3.3-3.6:1 — under the text floor. `kit::menu_slate` (the recessed families'
+menus, every round-39 theme): a disabled row is held at **2.6:1** on its sheet
+(`DISABLED_ROW`, `ensure_contrast` from the theme's `disabled`: off, still legible, so its
+key is still learnt, as the module promises); shortcuts are in ink 2 (`text_dim`), and on a
+hovered row in the row's own hovered ink. Measured on the pictures: *Redo* 2.65:1, *Ctrl+C*
+4.85:1, the hovered row's *Ctrl+X* 5.92:1.
+
+Picture: `docs/round43/polish/menu-rows.png`. Tests: `kit::menu_slate::row_ink_tests` over
+every preset (a shortcut at 4.5:1 on the sheet, a disabled row at 2.6:1 and weaker than an
+enabled one); the menu binaries (`menus_at_scale`, `menus_audit`, `menus_in_window`,
+`menus_opaque_themes`, `mixer_menu_sheet`, `start_menu_whole`, `topbar_menus_sizes`), the
+kit gallery (its menu images within tolerance), `final_look`, `topbar`: green; clippy.

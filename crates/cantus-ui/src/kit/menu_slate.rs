@@ -1,9 +1,10 @@
 //! Menus in a recessed family (round 39, `des-controls`' menu sheet, owner-approved): a
 //! raised sheet (6-pt corners, one soft shadow, a 1-px edge), rows of 24 pt, a 26-pt
 //! column at the left for the check or the radio dot so labels align either way, the
-//! shortcut at the right in ink 3, a submenu's chevron in its place; a section is a quiet
+//! shortcut at the right in ink 2 (round 43; ink 3 before), a submenu's chevron in its place; a section is a quiet
 //! heading in ink 3, title case — never a capital bar; the hover an inset pill of the
-//! accent at 24 % (Paper 13 %); a disabled row stays, in ink 4, so its key is still learnt.
+//! accent at 24 % (Paper 13 %); a disabled row stays, in ink 4 held at [`DISABLED_ROW`], so
+//! its key is still learnt.
 //!
 //! Several lists in one popup are one menu: inside a popup the popup's frame is the sheet
 //! ([`super::automate::frame`]) and a list paints its rows only.
@@ -33,6 +34,9 @@ pub const SEP: f32 = 9.0;
 pub const PAD: f32 = 5.0;
 /// The check column.
 pub const GUTTER: f32 = 26.0;
+
+/// How far a disabled row's words stand from the sheet (WCAG contrast): off, still legible.
+pub const DISABLED_ROW: f32 = 2.6;
 
 /// The sheet's edge: a step of ink over the face (Night), the line (Paper).
 pub fn edge(s: &Style) -> Color32 {
@@ -130,8 +134,20 @@ pub fn paint(
                 if hot {
                     b.rrect(rr, s.s(4.0), Fill::Solid(hover_fill(s)));
                 }
-                let ink = if enabled { t.menu_text } else { t.disabled };
-                let quiet = if enabled { t.placeholder } else { t.disabled };
+                // Round 43, `polish` (the second sweep): a disabled row in an ink that reads as
+                // off but still reads — 2.6:1 on the sheet in every theme (it stays so its
+                // key is learnt; at 1.3:1 nobody could) — and the shortcuts in ink 2, text at
+                // 4.5:1 (ink 3 measured 3.3-3.6:1 on the raised sheet).
+                let off = super::color::ensure_contrast(t.disabled, t.menu, DISABLED_ROW);
+                let ink = if enabled { t.menu_text } else { off };
+                // On the hovered row's pill, in the row's own hovered ink (ink 2 read 3.5:1 there).
+                let quiet = if hot {
+                    t.menu_text_hover
+                } else if enabled {
+                    t.text_dim
+                } else {
+                    off
+                };
                 let cx = rr.left() + s.s(10.0);
                 let cy = rr.center().y;
                 match check {
@@ -251,4 +267,40 @@ pub fn width(ctx: &egui::Context, items: &[Item<'_>], s: &Style) -> f32 {
         })
         .fold(0.0, f32::max)
         + s.s(2.0)
+}
+
+#[cfg(test)]
+mod row_ink_tests {
+    use super::DISABLED_ROW;
+    use crate::kit::color::{contrast, ensure_contrast};
+
+    /// Round 43, `polish`: in every theme a menu's shortcut reads as text on its sheet, and a
+    /// disabled row reads as off but legible — never the 1.3:1 the second sweep measured.
+    #[test]
+    fn shortcuts_read_and_disabled_rows_are_off_but_legible_in_every_theme() {
+        let mut bad = Vec::new();
+        for (id, make) in crate::kit::appearance::PRESETS {
+            let t = make().kit_tokens();
+            let short = contrast(t.text_dim, t.menu);
+            if short < 4.5 {
+                bad.push(format!("{id}: a shortcut at {short:.2}:1"));
+            }
+            let off = ensure_contrast(t.disabled, t.menu, DISABLED_ROW);
+            let c = contrast(off, t.menu);
+            if c + 1e-3 < DISABLED_ROW {
+                bad.push(format!("{id}: a disabled row at {c:.2}:1"));
+            }
+            if c >= contrast(t.menu_text, t.menu) {
+                bad.push(format!("{id}: a disabled row as strong as an enabled one"));
+            }
+        }
+        assert!(
+            bad.is_empty(),
+            "{}",
+            bad.join(
+                "
+"
+            )
+        );
+    }
 }
