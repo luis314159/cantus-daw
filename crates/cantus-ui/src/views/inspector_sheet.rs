@@ -955,11 +955,11 @@ impl<'a> Sheet<'a> {
         range: &Range,
         gain: bool,
         name: &str,
-        write: impl FnOnce(f32, &mut String),
+        write: impl Fn(f32, &mut String),
         f: Function,
         dim: bool,
     ) -> Drag {
-        let d = drag(self.ui, id, rect, v, range, gain);
+        let mut d = drag(self.ui, id, rect, v, range, gain);
         let shown = d.value.unwrap_or(v);
         let text = self
             .fmt
@@ -969,6 +969,33 @@ impl<'a> Sheet<'a> {
             ..State::of(&d.resp, false)
         };
         let s = self.s.function(f);
+        // A value typed (round 43, `polish`): a Ctrl+click (⌘ on a Mac), or *Type a value…*
+        // in the row's menu, opens a field over it; the words are read back through the
+        // row's own readout (`kit::typed_value`), one undo step.
+        let ask = !dim && d.resp.clicked() && self.ui.input(|i| i.modifiers.command);
+        let at = Rect::from_center_size(
+            rect.center(),
+            Vec2::new((rect.width() - s.s(12.0)).max(s.s(48.0)), s.s(18.0)),
+        );
+        let (lo, hi, taper) = if gain {
+            (
+                cantus_core::MIN_GAIN_DB,
+                cantus_core::MAX_GAIN_DB,
+                Taper::Linear,
+            )
+        } else {
+            (range.min, range.max, range.taper)
+        };
+        let typed =
+            crate::views::fx::controls::typed_after_ask(self.ui, &d.resp, ask, at, &s, &|b| {
+                b.push_str(text)
+            })
+            .and_then(|w| crate::kit::typed_value::read_typed(&w, text, &write, lo, hi, taper))
+            .map(|nv| if range.stepped { nv.round() } else { nv });
+        if let Some(nv) = typed {
+            d.value = Some(nv);
+            d.ended = true;
+        }
         let pos = if gain {
             gain_pos(shown)
         } else {
@@ -998,7 +1025,7 @@ impl<'a> Sheet<'a> {
         v: f32,
         range: &Range,
         gain: bool,
-        write: impl FnOnce(f32, &mut String),
+        write: impl Fn(f32, &mut String),
         f: Function,
         dim: bool,
         act: impl FnOnce(f32) -> Act,

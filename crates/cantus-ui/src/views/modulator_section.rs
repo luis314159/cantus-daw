@@ -426,7 +426,7 @@ pub fn param_row(
     v: f32,
     range: &Range,
     gain: bool,
-    write: impl FnOnce(f32, &mut String),
+    write: impl Fn(f32, &mut String),
     f: Function,
     target: AutoTarget,
     dim: bool,
@@ -464,7 +464,7 @@ pub fn wired_value(
     range: &Range,
     gain: bool,
     name: &str,
-    write: impl FnOnce(f32, &mut String),
+    write: impl Fn(f32, &mut String),
     f: Function,
     target: AutoTarget,
     dim: bool,
@@ -476,7 +476,7 @@ pub fn wired_value(
         range.pos(v)
     };
     let mut d = sh.value(rect, id, v, range, gain, name, write, f, dim);
-    if let Some(live) = wire_drag(sh, app, probe, &mut d, rect, base, target, menu) {
+    if let Some(live) = wire_drag(sh, app, probe, &mut d, rect, base, target, menu, true) {
         // Where modulation has it now: a tick across the value's bar (r39:lo-mixer).
         let s = sh.s;
         let bar = super::look::bar_rect(rect);
@@ -504,6 +504,7 @@ pub fn wire_drag(
     base: f32,
     target: AutoTarget,
     menu: bool,
+    typing: bool,
 ) -> Option<f32> {
     crate::kit::automate::probe::note(probe, true);
     let mut rings = [(0.0, egui::Color32::TRANSPARENT); crate::views::modulator::MAX_RINGS];
@@ -511,7 +512,8 @@ pub fn wire_drag(
     crate::kit::automate::probe::note_learn(probe, m.learn.is_some());
     let offer = crate::kit::automate::Offer {
         automated: app.is_automated(&target),
-        typing: false,
+        // Round 43, `polish`: a row that takes a typed value offers it in its menu.
+        typing,
         modulation: Some(m),
     };
     let depth_drag = crate::kit::automate::depth_drag(sh.ui, Some(offer));
@@ -539,8 +541,12 @@ pub fn wire_drag(
                 None
             }
         });
-    if let Some(c) = choice {
-        sh.acts.push(Act::Mod(ModAct::Param(target, c, rect)));
+    match choice {
+        Some(crate::kit::automate::Choice::Type) => {
+            crate::views::fx::controls::ask_typing(sh.ui.ctx(), d.resp.id);
+        }
+        Some(c) => sh.acts.push(Act::Mod(ModAct::Param(target, c, rect))),
+        None => {}
     }
     live
 }

@@ -644,13 +644,12 @@ pub(super) fn knob_row(
         let depth = dm.input(app, ui, resp);
         // A value typed (round 43, `polish`): a Ctrl+click opens a field under the knob.
         let typed = {
-            let mut now = String::new();
-            match what {
-                KnobWhat::Pan => super::strip::write_pan(&mut now, pos * 2.0 - 1.0),
+            let now = |b: &mut String| match what {
+                KnobWhat::Pan => super::strip::write_pan(b, pos * 2.0 - 1.0),
                 KnobWhat::Width => {
-                    let _ = write!(now, "{:.0} %", pos * 200.0);
+                    let _ = write!(b, "{:.0} %", pos * 200.0);
                 }
-            }
+            };
             let at = Rect::from_center_size(
                 kc + vec2(0.0, r + 10.0 * s.k),
                 vec2(58.0 * s.k, 18.0 * s.k),
@@ -1097,8 +1096,7 @@ pub(super) fn fader(
         let depth = dm.input(app, ui, resp);
         // A level typed (round 43, `polish`): a Ctrl+click opens a field over the cap.
         let typed = {
-            let mut now = String::new();
-            super::strip::write_db(&mut now, gain, true);
+            let now = |b: &mut String| super::strip::write_db(b, gain, true);
             let cy = top + (bot - top) * law::frac(gain);
             let at = Rect::from_center_size(pos2(gx, cy), vec2(64.0 * s.k, 18.0 * s.k));
             let ask = super::strip::ctrl_click(resp, pass);
@@ -1534,8 +1532,7 @@ fn send_row(
     if let Some(resp) = &resp {
         let depth = dm.input(app, ui, resp);
         let typed = {
-            let mut now = String::new();
-            super::parts::write_level(&mut now, level);
+            let now = |b: &mut String| super::parts::write_level(b, level);
             let at = Rect::from_center_size(
                 pos2(kc.x - 22.0 * s.k, r.center().y),
                 vec2(64.0 * s.k, 18.0 * s.k),
@@ -1728,8 +1725,7 @@ fn compact_sends(
         let depth = dm.input(app, ui, resp);
         // A level typed (round 43, `polish`): a Ctrl+click opens a field under the pill.
         let typed = {
-            let mut now = String::new();
-            super::parts::write_level(&mut now, level);
+            let now = |b: &mut String| super::parts::write_level(b, level);
             let at = Rect::from_center_size(
                 pos2(pr.center().x, pr.bottom() + 11.0 * s.k),
                 vec2(64.0 * s.k, 18.0 * s.k),

@@ -557,6 +557,45 @@ pub(crate) fn typing_with(
     }
 }
 
+/// Where a control's field is asked for on the next pass.
+fn type_next(id: egui::Id) -> egui::Id {
+    id.with("type-next")
+}
+
+/// Asks the field of the control `id` to open on the next pass: a menu's *Type a value…*,
+/// or a Ctrl+click (in the click's own pass the click would take the keyboard back).
+pub(crate) fn ask_typing(ctx: &egui::Context, id: egui::Id) {
+    ctx.data_mut(|d| d.insert_temp(type_next(id), true));
+    ctx.request_repaint();
+}
+
+/// [`typed_words`] opened on the pass after it was asked for — by `ask` now (a Ctrl+click,
+/// ⌘ on a Mac) or by [`ask_typing`] — over `at`, prefilled with what `current` writes (only
+/// then: a still frame allocates nothing) (round 43, `polish`: the desk's controls and the
+/// inspector's rows).
+pub(crate) fn typed_after_ask(
+    ui: &mut Ui,
+    resp: &Response,
+    ask: bool,
+    at: Rect,
+    s: &Style,
+    current: &dyn Fn(&mut String),
+) -> Option<String> {
+    let next = type_next(resp.id);
+    let open = ui
+        .ctx()
+        .data_mut(|d| d.remove_temp::<bool>(next))
+        .unwrap_or(false);
+    if ask {
+        ask_typing(ui.ctx(), resp.id);
+    }
+    let mut now = String::new();
+    if open {
+        current(&mut now);
+    }
+    typed_words(ui, resp, at, s, &now, open)
+}
+
 /// A field over `pill` for a control that reads its own words (the mixer's pan reads
 /// `L30`, `C`, `R15`; round 43, `polish`): opened when `open` says, prefilled with
 /// `current`; returns the words when Enter (or a click elsewhere) sets them and they were

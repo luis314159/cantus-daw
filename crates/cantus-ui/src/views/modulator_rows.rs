@@ -52,7 +52,7 @@ fn num(
     field: &'static str,
     v: f32,
     range: Range,
-    write: impl FnOnce(f32, &mut String),
+    write: impl Fn(f32, &mut String),
     set: impl FnOnce(&mut Modulator, f32),
 ) {
     let f = function_of(m.source.kind());

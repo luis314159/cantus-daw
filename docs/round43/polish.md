@@ -375,3 +375,30 @@ Tests: `mixer_strip::typed_tests` (every way a pan and a send level may be writt
 it, four undo steps back to the start; a send in Wide (`-6`, `-inf`, `+3` → unity; the name
 still goes to the return; three undo steps). The library (655) and 20 binaries of the
 mixer, its controllers and learn (341 tests) green; clippy `-D warnings` clean.
+
+## Delivery U.3 — typed values in the inspector
+
+The inspector's value rows (a track's level and pan, an instrument's parameters, a note
+effect's, a modulator's, warp's, a pad's…) all pass through `Sheet::value`, and now each
+takes a typed value: a **Ctrl+click** (⌘ on a Mac), or **Type a value…** in the row's
+right-click menu (beside *Create automation clip* and *Modulate…*), opens a field exactly
+over the row's bar, prefilled with its readout and selected. The words are read back
+through the row's own readout (`kit::typed_value::read_typed`): a pan's `L25`/`C`/`R10`
+where it reads as a pan, `-inf` or `−∞` as the bottom, else the number in the readout's
+unit, found by `value_for` as U.1's knobs are (`2k` into a cutoff, `−9.5` into a level).
+Stepped rows round. The two rows that draw their own way take it too: a send's level
+(`send_level`, in dB, at most unity) and the cells of an effect's mini editor.
+
+Shared with U.2 now: `fx::controls::typed_after_ask` (the field opened on the pass after
+a Ctrl+click or a menu's `ask_typing`) writes the current readout only when the field
+opens, so a still frame still allocates nothing (`tests/inspector.rs` holds it); the pan
+and send readers moved to `kit::typed_value` (`pan`, `send_level`), the desk calls them.
+
+Looked at (`CANTUS_PATHS_SHOTS`, Paper): the field sits exactly on *Track level*'s bar,
+the label beside it untouched.
+
+Tests: `kit::typed_value::tests::a_rows_reading_takes_pans_silence_and_numbers`;
+`tests/typed_values_e2e.rs` — the inspector's *Track level* by Ctrl+click (`-9.5`), *Track
+pan* by its menu's *Type a value…* (`L25`), Esc changes nothing, two undo steps back. The library and 41 binaries of the inspector, modulators, automation, learn,
+controllers, note effects, warp, recording, freeze and the mixer (1 264 tests) green,
+`tests/inspector.rs`'s still-frame allocation count included; clippy `-D warnings` clean.

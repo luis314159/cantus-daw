@@ -92,6 +92,75 @@ pub fn value_for(
     })
 }
 
+/// A pan as typed: `L30`, `30 L`, `-30` (left), `R15`, `15` (right), `C` or `0` (centre),
+/// in per cent of the way to the side; −1…1.
+pub fn pan(words: &str) -> Option<f32> {
+    let u = words.trim().to_uppercase();
+    if u.is_empty() || u == "C" {
+        return Some(0.0);
+    }
+    let digits: String = u
+        .chars()
+        .filter(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | '-' | '\u{2212}'))
+        .collect();
+    let n: f32 = digits
+        .replace(',', ".")
+        .replace('\u{2212}', "-")
+        .parse()
+        .ok()?;
+    let pan = if u.contains('L') {
+        -n.abs()
+    } else if u.contains('R') {
+        n.abs()
+    } else {
+        n
+    };
+    Some((pan / 100.0).clamp(-1.0, 1.0))
+}
+
+/// A send's level as typed, in dB (`-6`, `−6 dB`, `0`; `-inf`, `−∞` or `off` is silence): a
+/// share of the signal, at most unity (0 dB).
+pub fn send_level(words: &str) -> Option<f32> {
+    let l = words.trim().to_lowercase();
+    if l.contains('\u{221e}') || l.contains("inf") || l == "off" {
+        return Some(0.0);
+    }
+    let db = parse_readout(&l, "db")?;
+    Some(cantus_core::db_to_linear(db.min(0.0)).clamp(0.0, 1.0))
+}
+
+/// Whether a readout is a pan's (`C`, `L30`, `R15`).
+fn is_pan(readout: &str) -> bool {
+    let t = readout.trim();
+    t == "C"
+        || ((t.starts_with('L') || t.starts_with('R'))
+            && t[1..].chars().all(|c| c.is_ascii_digit())
+            && t.len() > 1)
+}
+
+/// The value `words` typed into a control now reading `current` mean, between `min` and
+/// `max` on `taper`, `format` writing its readout: a pan's words where it reads as a pan
+/// (−1…1 spread over the range), silence's (`-inf`, `−∞`) as the bottom, else the number
+/// read in the readout's unit and found by [`value_for`].
+pub fn read_typed(
+    words: &str,
+    current: &str,
+    format: &dyn Fn(f32, &mut String),
+    min: f32,
+    max: f32,
+    taper: Taper,
+) -> Option<f32> {
+    if is_pan(current) {
+        return pan(words).map(|p| min + (p + 1.0) * 0.5 * (max - min));
+    }
+    let l = words.trim().to_lowercase();
+    if l.contains('\u{221e}') || l.contains("inf") {
+        return Some(min);
+    }
+    let n = parse_readout(words, &unit_of(current).to_lowercase())?;
+    value_for(n, format, min, max, taper)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,6 +251,32 @@ mod tests {
             250.0,
             0.06,
         );
+    }
+
+    #[test]
+    fn a_rows_reading_takes_pans_silence_and_numbers() {
+        let pan_w = |v: f32, b: &mut String| {
+            if v.abs() < 0.005 {
+                b.push('C');
+            } else if v < 0.0 {
+                let _ = write!(b, "L{:.0}", -v * 100.0);
+            } else {
+                let _ = write!(b, "R{:.0}", v * 100.0);
+            }
+        };
+        let p = read_typed("L30", "C", &pan_w, -1.0, 1.0, Taper::Linear).unwrap();
+        assert!((p + 0.3).abs() < 1e-6, "{p}");
+        let p = read_typed("r 50", "L12", &pan_w, -1.0, 1.0, Taper::Linear).unwrap();
+        assert!((p - 0.5).abs() < 1e-6, "{p}");
+        let db = read_typed("-6", "+0.0 dB", &decibels, -60.0, 6.0, Taper::Linear).unwrap();
+        assert!((db + 6.0).abs() < 0.05, "{db}");
+        assert_eq!(
+            read_typed("-inf", "+0.0 dB", &decibels, -60.0, 6.0, Taper::Linear),
+            Some(-60.0)
+        );
+        let f = read_typed("2k", "440 Hz", &hertz, 20.0, 20_000.0, Taper::Log).unwrap();
+        assert!((f - 2000.0).abs() < 6.0, "{f}");
+        assert_eq!(pan("left"), None);
     }
 
     #[test]

@@ -254,3 +254,107 @@ fn a_ctrl_click_on_a_send_knob_types_its_level_and_on_its_name_still_goes_to_the
     }
     assert_eq!(level(&r), 1.0, "undone to the send's first level");
 }
+
+/// The value painted on the row of the inspector whose label is `label` (either the long or
+/// the short words): the text right of it on the same line.
+fn value_of_row(r: &Rig, labels: &[&str]) -> Pos2 {
+    let label = r
+        .texts
+        .iter()
+        .find(|t| labels.iter().any(|l| t.text == *l))
+        .unwrap_or_else(|| {
+            let all: Vec<_> = r.texts.iter().map(|t| t.text.as_str()).collect();
+            panic!("{labels:?} is painted; texts: {all:?}")
+        });
+    let y = label.rect.center().y;
+    let value = r
+        .texts
+        .iter()
+        .filter(|t| t.rect.left() > label.rect.right() && (t.rect.center().y - y).abs() < 4.0)
+        .max_by(|a, b| a.rect.right().total_cmp(&b.rect.right()))
+        .expect("a value beside the label");
+    value.rect.center()
+}
+
+#[test]
+fn the_inspectors_value_rows_take_a_typed_value_by_ctrl_click_and_by_their_menu() {
+    let mut r = Rig::new(cantus_ui::welcome_project());
+    r.screen = Some(Physical::maximised(Vec2::new(1920.0, 1080.0), 1.0));
+    r.idle(4);
+    let track = r.app.project().tracks[0].id;
+    r.app.selected_track = Some(track);
+    r.idle(6);
+    let gain = |r: &Rig| r.app.project().track(track).unwrap().gain_db;
+    let pan = |r: &Rig| r.app.project().track(track).unwrap().pan;
+    let (g0, p0) = (gain(&r), pan(&r));
+    let level_words = [
+        cantus_ui::i18n::t("inspector.track_level"),
+        cantus_ui::i18n::t("inspector.track_level.short"),
+    ];
+    let pan_words = [
+        cantus_ui::i18n::t("inspector.track_pan"),
+        cantus_ui::i18n::t("inspector.track_pan.short"),
+    ];
+    let lw: Vec<&str> = level_words.iter().map(|s| s.as_ref()).collect();
+    let pw: Vec<&str> = pan_words.iter().map(|s| s.as_ref()).collect();
+
+    // Ctrl+click on the level: "-9.5", Enter.
+    let at = value_of_row(&r, &lw);
+    r.mods = Modifiers::COMMAND;
+    r.click(at);
+    r.mods = Modifiers::NONE;
+    r.idle(2);
+    r.shot("typed-inspector-level");
+    r.type_text("-9.5");
+    r.key(Key::Enter, Modifiers::NONE);
+    r.idle(3);
+    assert!(
+        (gain(&r) + 9.5).abs() < 0.05,
+        "-9.5 set the level to {} (it was {g0})",
+        gain(&r)
+    );
+
+    // The pan by its menu: right-click, *Type a value…*, "L25".
+    let at = value_of_row(&r, &pw);
+    r.right_click(at);
+    r.idle(2);
+    let item = r
+        .texts
+        .iter()
+        .find(|t| t.text == cantus_ui::i18n::t("auto.param.type"))
+        .map(|t| t.rect.center())
+        .expect("the menu offers Type a value…");
+    r.click(item);
+    r.idle(3);
+    r.type_text("L25");
+    r.key(Key::Enter, Modifiers::NONE);
+    r.idle(3);
+    assert!(
+        (pan(&r) + 0.25).abs() < 1e-4,
+        "L25 set the pan to {}",
+        pan(&r)
+    );
+
+    // Esc leaves it.
+    let at = value_of_row(&r, &pw);
+    r.mods = Modifiers::COMMAND;
+    r.click(at);
+    r.mods = Modifiers::NONE;
+    r.idle(2);
+    r.type_text("R90");
+    r.key(Key::Escape, Modifiers::NONE);
+    r.idle(3);
+    assert!((pan(&r) + 0.25).abs() < 1e-4, "Esc changed nothing");
+
+    // Two typed values, two undo steps.
+    for _ in 0..2 {
+        r.key(Key::Z, Modifiers::COMMAND);
+        r.idle(3);
+    }
+    assert!(
+        (gain(&r) - g0).abs() < 1e-6 && (pan(&r) - p0).abs() < 1e-6,
+        "undone: {} dB, pan {}",
+        gain(&r),
+        pan(&r)
+    );
+}

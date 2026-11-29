@@ -268,18 +268,9 @@ pub(super) fn desk_typed(
     ask: bool,
     at: Rect,
     s: &crate::kit::Style,
-    current: &str,
+    current: &dyn Fn(&mut String),
 ) -> Option<String> {
-    let next = resp.id.with("desk-type-next");
-    let open = ui
-        .ctx()
-        .data_mut(|d| d.remove_temp::<bool>(next))
-        .unwrap_or(false);
-    if ask {
-        ui.ctx().data_mut(|d| d.insert_temp(next, true));
-        ui.ctx().request_repaint();
-    }
-    crate::views::fx::controls::typed_words(ui, resp, at, s, current, open)
+    crate::views::fx::controls::typed_after_ask(ui, resp, ask, at, s, current)
 }
 
 /// A Ctrl+click (⌘+click on a Mac): on the desk's knobs and faders, a typed value.
@@ -290,38 +281,13 @@ pub(super) fn ctrl_click(resp: &Response, pass: &Pass) -> bool {
 /// A send's level as typed, in dB (`-6`, `−6 dB`, `0`; `-inf`, `−∞` or `off` is silence): a
 /// share of the signal, at most unity (0 dB).
 pub(super) fn parse_send(words: &str) -> Option<f32> {
-    let l = words.trim().to_lowercase();
-    if l.contains('\u{221e}') || l.contains("inf") || l == "off" {
-        return Some(0.0);
-    }
-    let db = cantus_core::fx::readout::parse_readout(&l, "db")?;
-    Some(cantus_core::db_to_linear(db.min(0.0)).clamp(0.0, 1.0))
+    crate::kit::typed_value::send_level(words)
 }
 
 /// A pan as typed: `L30`, `30 L`, `-30` (left), `R15`, `15` (right), `C` or `0` (centre),
 /// in per cent of the way to the side.
 pub(super) fn parse_pan(words: &str) -> Option<f32> {
-    let u = words.trim().to_uppercase();
-    if u.is_empty() || u == "C" {
-        return Some(0.0);
-    }
-    let digits: String = u
-        .chars()
-        .filter(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | '-' | '\u{2212}'))
-        .collect();
-    let n: f32 = digits
-        .replace(',', ".")
-        .replace('\u{2212}', "-")
-        .parse()
-        .ok()?;
-    let pan = if u.contains('L') {
-        -n.abs()
-    } else if u.contains('R') {
-        n.abs()
-    } else {
-        n
-    };
-    Some((pan / 100.0).clamp(-1.0, 1.0))
+    crate::kit::typed_value::pan(words)
 }
 
 pub(super) fn write_pan(b: &mut String, pan: f32) {
