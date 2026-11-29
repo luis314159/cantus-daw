@@ -178,3 +178,16 @@ darker with its bars, as Night's went lighter with its own; and the room turned 
 than "paper" should be. It is a trial to be judged and redone, not a delivery: nothing of
 it is in the theme file, and it has not been through a test.
 
+
+## The whole cantus-ui suite on r43/polish (2026-11-28)
+
+Run alone on the machine (the Tympanum session had stopped its own and freed the disk; the
+integrator had nothing running), through `tools/build/slot.sh` with
+`tools/test/ui-batches.sh 20` — the library, then the integration tests in batches of 20,
+each batch deleted after it — on `d51f7dfa5` (A.1, B.1, B.2, B.3 and the documents after
+them): **418 test binaries, 3 157 passed, 0 failed, 60 ignored**. Every binary that started
+reported a result; none was refused by Windows for its name. F: stayed at 74-76 GB free.
+
+Still not run: the Linux check in WSL (`tools/wsl/check.sh r43/polish clippy|test`) and
+`cargo fmt --all -- --check` on Linux; the rest of the workspace (nothing outside cantus-ui
+was touched). They come before this branch is offered for merging.
