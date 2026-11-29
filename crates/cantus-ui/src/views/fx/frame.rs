@@ -972,7 +972,8 @@ fn popups(
         }
         Popup::Size => {
             const LABELS: [&str; 7] = ["75 %", "90 %", "100 %", "125 %", "150 %", "175 %", "200 %"];
-            let now = shell.scale(ctx);
+            // The step chosen, not the one shown when the window is shrunk to fit.
+            let now = shell.chosen_scale(ctx);
             let items: [Item<'_>; 7] = std::array::from_fn(|i| {
                 radio(Src::Str(LABELS[i]), (shell::SCALES[i] - now).abs() < 1e-3)
             });

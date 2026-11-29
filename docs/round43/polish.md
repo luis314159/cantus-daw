@@ -227,3 +227,25 @@ gates, `slate_lapis_e2e`, `slate_window_golden`, `theme_follows_os_e2e`, `owner_
 the views' e2e tests); clippy `-D warnings`. Measured on the pictures after
 (`polish-shots/a1b`): routes 5.0:1, scale 4.8:1, inspector labels 5.0:1, a track's
 instrument 5.7:1, a compact strip's number 4.8:1. Pictures: `docs/round43/polish/a1b-*.png`.
+
+## Delivery F.1 — an effect's editor fits the screen (the sweep's first finding)
+
+`docs/round43/polish-sweep.md`, impact 5: at the interface's 200 % on a 1080p screen
+(960 × 540 points) an editor at its chosen scale ran off the screen and its controls could
+not be reached (Comprimo 1260 × 780, Tabula 1360 × 860 at 100 %). Now
+`kit::shell::Shell::fit_within` shows a window at the largest scale that fits the workspace
+(under the top bar, over the status line), never under 60 % of its size on the screen's
+pixels (`MIN_FIT`), and `views::fx::open_window_sized` keeps a window shrunk to fit wholly
+inside the workspace. The scale chosen on the ⤢ menu is kept (`Shell::chosen_scale`, the
+menu's tick) and comes back when the room does. Instruments' windows are not changed here
+(their 200 % problem is the bands squeezing the body, another finding).
+
+Picture: `docs/round43/polish/fit-200.png` (Comprimo and the Delay in Spanish at 200 %,
+before and after). Tests: `tests/editors_fit_screen.rs` through `assemble` — seven editors
+(the largest, the two with windows of their own, a plain one) on a 1080p screen at the
+system's 200 %, at 100 % with the user's zoom to 200 %, and on a 1366 × 768 laptop at
+125 %: inside the workspace, as large as it allows, the choice untouched; and an editor
+that fits shows at its chosen scale, 200 % chosen shrinks to fit and is kept. 26 editor and
+window test binaries (134 tests: every `fx_*` with a window, `fxa/b/c/d_whole`, `tabula_e2e`,
+`arca_e2e`, `delay_window_e2e`, `editor_windows_e2e`, `menus_at_scale`, `picker_warm`…) and
+the library's shell and effect tests green; clippy `-D warnings`.

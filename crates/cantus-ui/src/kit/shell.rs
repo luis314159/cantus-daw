@@ -63,6 +63,13 @@ pub const HEADER: f32 = 28.0;
 pub const FOOTER: f32 = 24.0;
 /// The window scales a device offers (ADR 0024 §8).
 pub const SCALES: [f32; 7] = [0.75, 0.9, 1.0, 1.25, 1.5, 1.75, 2.0];
+
+/// The least a window is shrunk to fit the screen ([`Shell::fit_within`]), in pixels per
+/// point: 60 % of its size on a screen at 100 %. Small, but every control in reach — the
+/// largest editor (Tabula, 1360 × 860) fits a 1366 × 768 laptop at 125 % at 48 %, which is
+/// 60 % on its pixels; at 75 % it ran 15 px off the bottom. Under it the window runs off the
+/// screen rather than its words shrinking past reading.
+pub const MIN_FIT: f32 = 0.6;
 /// The preset well's width at 100 %.
 pub const PRESET_W: f32 = 240.0;
 /// Designed sizes at 100 % (`plugin-instrument-uis.md` §7.11).
@@ -1128,10 +1135,45 @@ impl Shell {
         self
     }
 
-    /// The scale this shell shows at (kept per id; 100 % until set).
+    /// The scale this shell shows at: the one chosen (kept per id; 100 % until set), or less
+    /// where the window would not fit on the screen at it ([`Shell::fit_within`]).
     pub fn scale(&self, ctx: &egui::Context) -> f32 {
+        let chosen = self.chosen_scale(ctx);
+        match ctx.data(|d| d.get_temp::<f32>(self.fit_id())) {
+            Some(cap) => chosen.min(cap),
+            None => chosen,
+        }
+    }
+
+    /// The scale chosen on the ⤢ menu (or stored), whatever the screen allows.
+    pub fn chosen_scale(&self, ctx: &egui::Context) -> f32 {
         let id = self.scale_id.unwrap_or(self.id);
         ctx.data(|d| d.get_temp::<f32>(id)).unwrap_or(1.0)
+    }
+
+    /// Whether the window shows smaller than chosen, to fit the screen.
+    pub fn fitted(&self, ctx: &egui::Context) -> bool {
+        self.scale(ctx) < self.chosen_scale(ctx) - 1e-4
+    }
+
+    /// Fit a window of `designed` points at 100 % inside `room` (round 43, `polish`): where
+    /// the chosen scale would run it off the screen — a 1080p screen with the interface at
+    /// 200 % has 960 × 540 points, and an editor is up to 1360 × 900 — it shows at the
+    /// largest scale that fits, down to [`MIN_FIT`] on the screen; the choice itself is kept, and comes
+    /// back when the room does. Called each frame before the window is sized.
+    pub fn fit_within(&self, ctx: &egui::Context, designed: Vec2, room: Vec2) {
+        let id = self.fit_id();
+        let cap = (room.x / designed.x.max(1.0)).min(room.y / designed.y.max(1.0));
+        if cap.is_finite() && cap < self.chosen_scale(ctx) {
+            let floor = MIN_FIT / ctx.pixels_per_point().max(0.5);
+            ctx.data_mut(|d| d.insert_temp(id, cap.max(floor)));
+        } else {
+            ctx.data_mut(|d| d.remove::<f32>(id));
+        }
+    }
+
+    fn fit_id(&self) -> egui::Id {
+        self.scale_id.unwrap_or(self.id).with("fit")
     }
 
     /// Set the scale (snapped to a step): from the ⤢ menu, or the stored choice.
