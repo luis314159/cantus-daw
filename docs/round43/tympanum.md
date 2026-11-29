@@ -625,6 +625,9 @@ the crash each ask for, and which published method can answer it inside real tim
   `clock % AIR == 0` is `is_multiple_of` — `pulsus` 108 green after them. `rustfmt --check` is
   clean on every `.rs` the branch changed; `cargo fmt --all` cannot run on this machine at all
   (os error 206, the command line too long — as `release.yml` says, the formatting gate is
-  Linux's). Left: the rest of the Windows suite through `tools/test/suite-windows.sh`, the WSL
-  check, and `full_kit_cost` — none of them beside another session's suite or beside the
-  research agents' work.
+  Linux's). **Linux's clippy is clean too**, through `tools/wsl/guarded.sh` (exit 0 at
+  9a22570b1, with the plug-ins-without-an-editor check beside it) — which is the run that
+  catches what a Windows build never shows. Left: the rest of the Windows suite through
+  `tools/test/suite-windows.sh`, the Linux workspace test, and `full_kit_cost` — none of them
+  beside another session's suite, and none beside a research agent's work, because they are the
+  runs that time things.
