@@ -375,10 +375,24 @@ impl<'a> Cell<'a> {
         let choice = self
             .offer
             .and_then(|o| crate::kit::automate::menu(ui, &resp, o));
-        let open = match self.offer {
-            Some(_) => choice == Some(crate::kit::automate::Choice::Type),
-            None => resp.secondary_clicked(),
-        };
+        // Round 43, `polish`: a Ctrl+click (⌘ on a Mac) opens it too, as on every knob of the
+        // kit (`kit::widgets::Param`).
+        // The Ctrl+click's field opens on the pass after it, as the kit's knob does (in
+        // the click's own pass the click would take the keyboard back).
+        let next = resp.id.with("cantus-type-next");
+        let ctrl_open = ui
+            .ctx()
+            .data_mut(|d| d.remove_temp::<bool>(next))
+            .unwrap_or(false);
+        if resp.clicked() && ui.input(|i| i.modifiers.command) {
+            ui.ctx().data_mut(|d| d.insert_temp(next, true));
+            ui.ctx().request_repaint();
+        }
+        let open = ctrl_open
+            || match self.offer {
+                Some(_) => choice == Some(crate::kit::automate::Choice::Type),
+                None => resp.secondary_clicked(),
+            };
         if choice == Some(crate::kit::automate::Choice::Reset) {
             v = self.default;
             done = true;

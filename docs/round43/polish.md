@@ -305,3 +305,40 @@ user's zoom to 200 %, 1366 × 768 at 125 %, 1280 × 720): no part over another, 
 inside the panel, the search at least 120 points, the size switch kept on a wide screen.
 `picker`, `picker_warm`, `picker_context_e2e`, `links_picker`, `links_picker_big` and the
 library's picker tests green; clippy.
+
+## Delivery F.5 — the session view draws a clip as the arrangement does
+
+A skeptic of the second sweep: after B.2 the session view still painted its clips with
+round 39's rule (55 % lane at night), while the arrangement had them in colour — the same
+clip changed colour on Tab. `views::session_paint::slot_clip` now takes the arrangement's
+body (`clips_chrome::body`) and the notes' pastel (`clips_chrome::note_tone`, shared with
+`arrangement_paint`) wherever the clips are in colour (Slate Lapis Night, or the user's
+*Clip colour*); a veiled theme keeps the session's own rule. Test:
+`views::session::tests::a_slots_clip_is_painted_as_the_arrangements_where_clips_are_in_colour`;
+the session binaries (`session_play*`, `session_rec_audio`, `session_view`), the
+arrangement's e2e tests and `slate_window_golden` green.
+
+## Delivery U.1 — an exact value typed into any knob (the sweep's first usability finding)
+
+Only Cantus's own effects took a typed value; an instrument's knob, a macro or any other
+kit knob did not, and the hint bar's "can be typed" mark said they did. Now every kit knob
+(`kit::widgets::Param`) offers *Type a value…* in its menu (where it has one), and a
+**Ctrl+click** (⌘ on a Mac) opens a field over its readout on every knob and every effect
+cell. The number is read back through the knob's own readout (`kit::typed_value`): the
+value whose readout reads as the number typed, by bisection over the travel, in the
+middle of what rounds to it — so `35`, `35 %`, `1.2k`, `−6` or `0.25 s` into a millisecond
+knob all land where they read; past an end, the end; a readout that is no number (a pan's
+`C`) takes none. Steps snap; Enter sets, Esc leaves, and the change is one undo step. The
+field opens on the pass after the click (in the click's own pass that click took the
+keyboard straight back — what the first try of the e2e test showed).
+
+Not yet: the mixer's own controls (the fader, the pan and width knobs of a strip, the
+send knobs) and the inspector's value bars are not kit knobs and still take no typing;
+they are the next step of the same finding.
+
+Tests: `kit::typed_value::tests` (percent, a logarithmic frequency in Hz and kHz,
+decibels with the typographer's minus, seconds into milliseconds, a word readout);
+`tests/typed_values_e2e.rs` through `assemble` (Ctrl+click on Calor's first macro, "35",
+Enter → 35 %, its readout says so; Esc changes nothing; Ctrl+Z gives the old value back);
+the whole library (657) and 71 binaries of instruments, effects, gestures and text fields
+(497 tests) green; clippy `-D warnings` over the library and its tests.
