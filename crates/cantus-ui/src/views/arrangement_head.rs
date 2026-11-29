@@ -299,9 +299,11 @@ fn db(v: f32) -> String {
     }
 }
 
-/// Whether a track is an audio track: it takes an input, or every clip it has is audio.
+/// Whether a track is an audio track — the inspector's rule
+/// ([`crate::record_session::is_audio_track`]), so the header and the inspector never
+/// disagree (round 43, `polish`).
 pub fn is_audio(tr: &Track) -> bool {
-    tr.input.is_some() || (!tr.clips.is_empty() && tr.clips.iter().all(|c| c.audio.is_some()))
+    crate::record_session::is_audio_track(tr)
 }
 
 /// Line 2: "Calor" (the instrument), "Audio · Perc loop 124" (an audio track and its first

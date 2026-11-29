@@ -29,7 +29,10 @@ audio folder.
 **3. Any track can hold audio clips** (Bitwig's hybrid track). The clips' audio and the
 instrument's output are summed before the channel's level, so the strip's inserts, sends
 and the rest apply. An *audio track* is a track created with an input, no instrument
-played and no note clips; the UI names it so.
+played and no note clips; the UI names it so. *(Round 43, `polish`: also a track with no
+input whose clips are all audio and whose instrument is the untouched default — a loop
+dropped on the arrangement, a bounce, a stem; the header and the inspector read one rule,
+`record_session::is_audio_track`.)*
 
 **4. Inputs and monitoring.** `Track::input` picks the device channel(s) (mono or a
 stereo pair), a trim, and a monitor mode — Off, **Auto** (default: hear the input while

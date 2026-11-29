@@ -84,6 +84,8 @@ pub struct Rig {
     /// Layers the probe is painted into too, over what each drew (the layers beneath a
     /// popup, when moving them away would move the popup with its anchor).
     pub probe_layers: Vec<egui::LayerId>,
+    /// Files the next frame drops on the window at the pointer (round 43, `polish`).
+    pub drop: Vec<egui::DroppedFileHandle>,
 }
 
 /// A window on a real screen, in physical pixels (what winit reports).
@@ -183,6 +185,7 @@ impl Rig {
             screen: None,
             probe: None,
             probe_layers: Vec::new(),
+            drop: Vec::new(),
         };
         r.idle(4);
         r
@@ -201,6 +204,7 @@ impl Rig {
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
             events: ev,
+            dropped_files: std::mem::take(&mut self.drop),
             ..Default::default()
         };
         if let Some(s) = self.screen {
@@ -420,6 +424,18 @@ impl Rig {
 
     pub fn click(&mut self, p: Pos2) {
         self.press(p, PointerButton::Primary);
+    }
+
+    /// Files dragged from the system and dropped on the window at `p`, as egui-winit hands
+    /// them over (their paths, no bytes).
+    #[allow(dead_code)]
+    pub fn drop_files(&mut self, p: Pos2, paths: &[std::path::PathBuf]) {
+        self.pointer = p;
+        self.drop = paths
+            .iter()
+            .map(|path| std::sync::Arc::new(OnDisk(path.clone())) as egui::DroppedFileHandle)
+            .collect();
+        self.frame(vec![]);
     }
 
     pub fn right_click(&mut self, p: Pos2) {
@@ -647,4 +663,18 @@ pub const ALT: Modifiers = Modifiers::ALT;
 /// Ctrl+Shift (⌘⇧ on a Mac).
 pub fn ctrl_shift() -> Modifiers {
     CTRL | Modifiers::SHIFT
+}
+
+/// A file dropped from the system, read from its path (round 43, `polish`).
+#[derive(Debug)]
+struct OnDisk(std::path::PathBuf);
+
+impl egui::DroppedFile for OnDisk {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
 }
