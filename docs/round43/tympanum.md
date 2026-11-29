@@ -561,7 +561,36 @@ thin crash played as the ride):
 | the ride's bell | every octave peaks within 1–4 ms |
 | the crash | from soft to hard the octaves grow 14, 7, 13, 18, 22, 32, 35, 35 dB (125 Hz → 16 kHz); a hard stroke's centroid walks 9 211 → 1 755 → 3 848 → 5 947 → 5 829 → 4 626 Hz over 0–5, 5–20, 20–60, 60–200, 200–600, 600–2 000 ms, while a soft one stays at 600–850 Hz |
 
-Three things follow. **A plate is a crowd**: 150 partials a kHz is not a bank anyone
+Then nine agents measured the four cymbals properly, two of them with no job but to measure and
+derive everything again by other routes — and **the verifiers overturned five load-bearing
+claims**, the first look's included. It is all in `research/cymbals-model7/` (its README distils
+the nine things that decide the design); the short version:
+
+- every DRSKit file is faded out linearly over its last 22.5 %, starting 175–438 ms after a
+  closed-hat contact — no cymbal decay is honest without dividing it out (the drums' fits are
+  untouched: their files are long enough that the fade falls past the judge's last stretch);
+- **the closed hat is noise, not clatter** (crest 8.9–10.8 dB against Gaussian noise's 11.3,
+  kurtosis below a matched decaying-noise reference), so nothing has to resolve collisions in
+  time there — while **semi-open *is* the open plates with 4.4× the damping**, by three
+  independent routes, and closed is neither;
+- the partial counts were a window's own peak density (they rise as 1/T with no saturation from
+  0.25 to 4 s). Chance-corrected: 25–53 a kHz (open hat under 1.5 kHz), 92–97 (ride), 1–21
+  (crashes above 500 Hz) — and the flat plate's density then *confirms* the thickness taken from
+  the published mass, so theory sets the mode budget, not the files;
+- the open hat struck harder rings **longer**, not shorter: the level-dependent damping lives
+  entirely in the first 300 ms, so a bank whose T60 follows the velocity would be wrong;
+- the hi-hat's rim is 5–18× softer than the physics report's guess (`K ≈ 3.25 D/a²`, derived in
+  exact rational arithmetic, the per-harmonic compliance converging), so the closed plates touch
+  nearly the whole circumference and "two or three rim points" cannot stand;
+- and the energy-conserving scheme conserves an *identity of its update*, not the physics: with
+  its coupling tensor scaled by 1.7, or drawn at random every step, the conserved quantity still
+  holds to 3e−12 — a passivity test would pass with the nonlinearity wrong.
+
+The bar is corrected with them: above 630 Hz the recordings' own stroke-to-stroke scatter is
+**0.95–1.48 dB** a third octave, so 3–4 dB is twice it where the cymbal lives; below 160 Hz the
+movement is bleed and the stand, and those bands come out of the gain fit.
+
+Three things follow from the first look, and the study did not move them. **A plate is a crowd**: 150 partials a kHz is not a bank anyone
 identifies one by one — the lows are named, the rest must come from a law. **A plate rings for
 seconds**: the judge's four stretches end at a second, so `pair.py --plate` adds 1–2, 2–4 and
 4–8 s and the two third octaves a drum never needed (12.7 and 16 kHz), with a warning that a
