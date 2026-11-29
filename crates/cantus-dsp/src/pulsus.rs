@@ -62,9 +62,13 @@ mod render;
 mod shape;
 #[path = "pulsus_start.rs"]
 mod start;
-// r43:tympanum — model 7, the struck drum (wired to the kit in a later commit).
+// r43:tympanum — model 7, the struck drum.
 #[path = "pulsus_struck.rs"]
 pub(crate) mod struck;
+/// Baking a struck piece — the physical voice recording itself, for a piece whose drum is
+/// finished to cost what a sample costs (BACKLOG §4c.3). **Offline**: it allocates and runs
+/// for seconds, so it belongs to a job beside the kit and never to the audio thread.
+pub use struck::bake;
 #[path = "pulsus_voice.rs"]
 mod voice;
 

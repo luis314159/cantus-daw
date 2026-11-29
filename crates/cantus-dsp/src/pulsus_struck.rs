@@ -30,6 +30,10 @@ pub(crate) mod bessel;
 pub(crate) mod field;
 #[path = "pulsus_struck_kit.rs"]
 pub(crate) mod kit;
+
+/// Baking a piece: the physical voice recording itself (BACKLOG §4c.3).
+#[path = "pulsus_struck_bake.rs"]
+pub mod bake;
 #[path = "pulsus_struck_uneven.rs"]
 pub(crate) mod uneven;
 #[path = "pulsus_struck_wires.rs"]
