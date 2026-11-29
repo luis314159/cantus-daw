@@ -160,5 +160,13 @@ todas las herramientas nuevas en `tools/`.
   elección se guardó antes de reiniciar. La configuración ahora se escribe entera con un
   renombre (`Settings::save`). Confírmalo en una Mac real (beta-checklist) y quita la cuarentena
   (`kept_across_restart`); la prueba imprime el `settings.json` si vuelve a fallar.
+- **macOS: tres pruebas de `session` con ayudantes de plug-ins pasaron de 60 s a la vez** en la
+  corrida del tag de la beta.18 (run 46253442871, 2026-11-29); una tocó el límite de 60 s de
+  `until_loaded` («the plug-ins load in time») y se volvió a correr el trabajo de macOS (sin
+  cambio de código, reportado como flaky, RELEASING «a flaky test is a bug»). Pasó en los 8
+  ensayos. Probable: el primer arranque de un ayudante sin firmar en el runner de Mac (la
+  revisión del sistema de un binario nuevo), varios a la vez. Busca la causa: mide cuánto tarda
+  el primer `spawn` de un ayudante en macOS, haz que los tests de `session` arranquen sus
+  ayudantes por turnos, y que el límite compare con un arranque medido al lado (L3).
 - **`cargo fmt --all` en Windows** falla con «os error 206» (rutas largas); se usa rustfmt archivo
   por archivo y `fmt --check` en WSL.
