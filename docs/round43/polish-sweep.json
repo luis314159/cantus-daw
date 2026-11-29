@@ -1,0 +1,2027 @@
+{
+ "find:other-views": {
+  "area": "Views the audit never opened: session view, score, audio editor, recording mode, stems, mastering assistant, AI agent, routing matrix, external gear, and the 1280x720 window",
+  "coverage": "Opened 16 images. Whole pictures: session-night, ableton product-session-view, score-page, score-roll, audio-editor, record-mode, window-night-720, mastering-assistant, matrix, ai-agent, stems-tracks, external-gear. Crops at 3x in F:/projects/daw-r43/polish-shots/wf/unopened-views/: s1 (session clips), sc1 (score pane), ae1 and ae2 (audio editor edges), ai1 (approval card). Measured contrast in session, audio editor and AI card. Read the source that matters: session_paint.rs, session_layout.rs, editor.rs, inspector_track.rs, record_session.rs, ai_card.rs, ai_activity.rs. Read ADRs 0025, 0075, 0076 and 0092, plus the locale record.en.txt. Not opened: session-paper/ring, score-page light, audio-to-midi, record-ask, stems-panel, ai-settings, mpe-lanes, ara-clips/menu, linked, mix-vca-snapshots, sync-bar, mark, midi-ports. Of the competitors' pictures I opened only Ableton's session view; Bitwig and Logic are compared from the research notes. All Cantus pictures were shot 2026-11-19, before round 43's B.2/B.3 clip colours.",
+  "findings": [
+   {
+    "title": "Session clips are dim, and a playing clip barely shows",
+    "view": "Session view",
+    "part": "Clip slots",
+    "evidence": "session-night.png (0,70,900,280); crop wf/unopened-views/s1.png. Content dashes 2.09:1 at (116,124,100,10). Empty-slot mark 2.86:1. session_paint.rs:135 mixes the body 55% into the ground, :193 inks the content at 35%. Playing state is a 4 px foot bar plus a 7 px triangle.",
+    "why_it_loses": "In Ableton (product-session-view.png) the slots are saturated in the track colour and a playing slot's bright green triangle reads across the room. Cantus's grid is a field of muddy brown and navy cards: Drums turns grey-brown, and you cannot tell which clips play. Round 43's B.2 coloured the arrangement clips but left the session view as it was.",
+    "proposal": "Paint session clips with B.2's arrangement fill and the user's strength setting. Give the content ink at least 3:1. A playing clip gets a full-bright body, a lit LED triangle and a progress ring on the launcher (Bitwig). A queued clip blinks its triangle. Empty-slot marks at 3:1.",
+    "kind": "legibility",
+    "impact": 5,
+    "effort": "S",
+    "confidence": 0.85,
+    "by_design": "none found: polish.md B.2/B.3 touch only the arrangement and the piano roll; ADR 0076/0077 do not set clip tints; session_paint.rs:7 only describes the deep ground"
+   },
+   {
+    "title": "The session grid has no meters, and it stops dead",
+    "view": "Session view",
+    "part": "Track columns, grid edges",
+    "evidence": "session-night.png: no meter or level in any column (0,30,895,440). Void right of the tracks (895,30,375,410) and below scene 8 (0,345,1270,95). The stop row floats at y 446.",
+    "why_it_loses": "Ableton shows sends, a meter, the volume and the track number under every column (product-session-view.png y 340-750). Bitwig's launcher sits on its mixer (web-03). In Cantus you launch clips without seeing a level, and the unruled navy around the grid reads as an unfinished canvas.",
+    "proposal": "Under each column, draw a foot that can be toggled: an 8 px meter in a well, the volume value and arm/solo, taken from the strip. Rule the empty slots out to the window's right and bottom edges, as ghost slots with their stop squares. That also makes them drop targets for new tracks and scenes.",
+    "kind": "missing_feature",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.8,
+    "by_design": "ADR 0076 line 17 says there is one mixer 'as in Live', but nothing decides against meters in the session view; none found in decision-round39-answers.md"
+   },
+   {
+    "title": "A 1280x720 laptop sees a mixer, not a song",
+    "view": "Main window at 1280x720",
+    "part": "Dock proportions",
+    "evidence": "window-night-720.png: the arrangement's editing area is about (200,145,760,185), 4 tracks and 15% of the screen. The inspector takes 280 px (22%). The mixer takes 340 px, and its middle (380,375,510,320) is empty strips 13-27.",
+    "why_it_loses": "FL Studio and Live open a laptop window with the playlist or arrangement taking most of the height. In Cantus the song is a letterbox between two panels, and the first impression on a laptop is empty faders.",
+    "proposal": "Add a compact layout for windows under about 800 px tall. The mixer starts folded to its strip row or as a tab beside the arrangement. The inspector starts folded to a 32 px rail. The arrangement gets at least 60% of the height. Remember the user's own split once they drag it.",
+    "kind": "layout",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.75,
+    "by_design": "none found for a 720 default: ADR 0024:260 only asks that hints read whole at 1280x720. The empty strips are the owner's round 40 decision, so this changes only how much room the mixer gets at first."
+   },
+   {
+    "title": "Audio editor: clipped toolbar, cut ruler, hidden overflow",
+    "view": "Audio editor",
+    "part": "Toolbar, ruler, side panel",
+    "evidence": "crop wf/unopened-views/ae1.png: the last toolbar button is cut to '1' at audio-editor.png (1163,78,14,28), and the ruler's '5.0 s' is cut at (1140,118). ae2.png: SILENCE AND DC shows labels with no controls at (1150,800,280,30); its vertical scroll gives no cue. The disabled Paste and Reduce noise buttons measure 1.93:1.",
+    "why_it_loses": "RX, WaveLab and Acon group their tools as icons in a few named clusters and never cut a label. Here 19 text buttons sit in one row, and the window shows its seams at three edges.",
+    "proposal": "Make a toolbar of icon groups with tooltips: Transport, Edit, Process, Marks, View. Keep Undo/Redo and Wave/Both/Spectrogram fixed at the ends. Inset the ruler so its last label stays inside the graph. Give the side panel the kit's fade and scrollbar at the cut. Raise disabled ink to about 2.5:1 on a lighter well.",
+    "kind": "finish",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.85,
+    "by_design": "editor.rs:161 makes the toolbar scroll sideways 'when a language makes them wider' on purpose, but the scroll has no visible cue; nothing decides the cuts"
+   },
+   {
+    "title": "Recording mode's bar is one 160-character sentence",
+    "view": "Recording mode",
+    "part": "The mode bar",
+    "evidence": "record-mode.png (0,70,1780,38): '8 baked. Buffer 64 frames (1.3 ms). Round trip not reported. CPU 62 % before, 7 % now. 1 stays live. Leave it to edit. Monitoring without: Culmen maximizer.' It is built from record.bar.text (locales/areas/record.en.txt:36). The Leave button is a lilac slab unlike the other buttons.",
+    "why_it_loses": "Logic and Studio One show recording state as labelled readouts that the eye picks off at a glance. Here the CLAUDE.md rule 'clear label/value units, no loose words' is broken in the one bar the owner wanted impossible to miss.",
+    "proposal": "Keep the red bar, and fill it with chips: Baked 8 · Live 1 (Vocal take) · Buffer 64 / 1.3 ms · Round trip — · CPU 62 → 7 % · Monitoring without: Culmen. Make Leave a danger-outlined kit button. Dim the baked lanes in the arrangement and mark the baked strips with one shared icon.",
+    "kind": "words",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.85,
+    "by_design": "ADR 0092 (the owner, 2026-10-10) asks for 'a bar that cannot be missed' and 'always clear that you are in it'. That decides the bar exists; nothing decides its prose form."
+   },
+   {
+    "title": "Audio editor's graph has no scales; the spectrogram is monochrome",
+    "view": "Audio editor",
+    "part": "Wave and spectrogram",
+    "evidence": "audio-editor.png: the wave (60,140,1080,370) has no dB or % scale and no channel label, and its peaks are one flat blue. The spectrogram (60,510,1080,300) is in one hue, with three frequency labels at 4.3:1 and no colour legend.",
+    "why_it_loses": "In iZotope RX and Adobe Audition the spectrogram is the hero: a perceptual heat map with a dB legend, a full Hz scale and a dB scale on the waveform, with RMS drawn inside the peaks. A blue-on-blue spectrogram hides the very noise a user opens the editor to find.",
+    "proposal": "Draw the spectrogram with a perceptual ramp from the kit's tokens (navy to amber to white), add a dB legend bar and Hz ticks at every octave. Give the wave a dB scale at the left, an L/R label, and RMS drawn as a lighter core inside the peak.",
+    "kind": "legibility",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.7,
+    "by_design": "none found in ADR 0096 grep or editor_wave.rs header"
+   },
+   {
+    "title": "The score is ink on navy, not a page",
+    "view": "Score pane and score lane",
+    "part": "Engraving surface",
+    "evidence": "score-roll.png (0,500,1400,260); crop wf/unopened-views/sc1.png: 1 px light staff lines and white noteheads on navy, and 250 px of empty navy right of the final bar. score-page.png puts the title and 'Piano' in the UI's sans.",
+    "why_it_loses": "Logic's score editor, Dorico and Sibelius keep a white page inside dark interfaces: notation is read as print. Light ink on navy looks like a preview, and the sans title reads as a form rather than engraving.",
+    "proposal": "Draw the pane as a paper card by default: a warm off-white page with a soft shadow, in black ink, with selection and playhead in the accent colour. Keep 'theme ink' as a setting. Set titles and instrument names in a serif text face beside Bravura.",
+    "kind": "finish",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.65,
+    "by_design": "ADR 0075 §5 (round 32): the score is drawn 'in the kit's tokens in both themes'. That was deliberate; reported because it loses to Logic, Dorico and Sibelius."
+   },
+   {
+    "title": "Stem tracks say 'Audio' but the inspector shows a synth",
+    "view": "Stems result / Recording mode",
+    "part": "Inspector of a track that holds only audio",
+    "evidence": "stems-tracks.png: the headers read 'Audio · Song — Drums' (0,190,200,40), while the inspector (1120,100,280,760) shows Instrument Firmus, Oscillators and Filter. record-mode.png shows the same for 'Vocal take'. The rule is record_session.rs:129-131, which needs an input as well as audio clips; inspector_track.rs:30.",
+    "why_it_loses": "After separating stems, the user is shown saw-wave oscillators for a drum stem. In Bitwig a hybrid track's inspector leads with what the track actually plays. The contradiction makes the product look unfinished at its showcase AI feature.",
+    "proposal": "Treat a track whose clips are all audio and whose instrument is the untouched default as audio: show the clip's gain, warp and the audio parts, and fold the instrument into one collapsed 'Instrument (not playing)' row.",
+    "kind": "consistency",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.7,
+    "by_design": "ADR 0025 §3: any track is hybrid, and an 'audio track' is one created with an input. The rule follows the ADR, but it fails for stems and imports, which have no input."
+   },
+   {
+    "title": "AI activity speaks in code identifiers",
+    "view": "AI agent",
+    "part": "AI activity panel and approval card",
+    "evidence": "ai-agent.png (1140,250,240,110) shows 'remove_track', 'undo_last_ai_action', 'list_jobs' and five rows of '0 s ago', with 300 px empty below. ai_activity.rs:231 prints a.tool raw. In crop ai1.png, Allow/Deny are drawn at 1.93:1 during the 600 ms arming delay (ai_card.rs:23).",
+    "why_it_loses": "This is a selling feature that reads like a debug log. The approval buttons look disabled, with nothing to show they are about to become live.",
+    "proposal": "Name each call by its command's own label (cmd.*: 'Delete track Keys'), with an icon per kind and the time grouped once. Fill the empty panel with a 'what it changed' summary that has undo per item. During arming, sweep a progress fill across Allow and Deny instead of drawing them disabled.",
+    "kind": "words",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.8,
+    "by_design": "The 600 ms arming is deliberate (ai_card.rs:13, 'review 5 #4'); only its drawing is in question. No decision was found for the raw tool names."
+   },
+   {
+    "title": "Mastering assistant proposes its chain in prose",
+    "view": "Mastering assistant",
+    "part": "Proposed chain and loudness",
+    "evidence": "mastering-assistant.png (10,665,600,90): Aequalis is a paragraph of ten band values, and the limiter is a sentence. Loudness is a seven-row table (10,285,590,205) with no gauge. Uppercase legend at (40,512).",
+    "why_it_loses": "iZotope Ozone's Assistant shows its target as a loudness gauge and its chain as module cards with curves; the user sees the change. Cantus already draws the curve above, then repeats it as text, so the dialog reads as a spreadsheet.",
+    "proposal": "Replace the prose with two mini device cards: Aequalis with a thumbnail of its curve, and Terminus with a gain-reduction bar and its ceiling. Add one horizontal LUFS gauge marking Mix, Proposed and Target, and a true-peak tick. Keep the table folded under 'Details'.",
+    "kind": "layout",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.65,
+    "by_design": "none found in ADR 0084 header; reference is from memory of Ozone, no picture in research/"
+   }
+  ],
+  "strengths": [
+   "Score engraving is sound: brace, clefs, metre, beams with the right direction, dynamics and tempo mark, cursor and selection in the pane (score-roll.png, sc1.png). The bones are first-rank; only the surface loses.",
+   "The session view's scene column, with tempo and metre per scene, and its clip panel (Launch, Loop, Follow actions with chance and times, Envelopes) are fuller than Live's in one view.",
+   "The routing matrix (matrix.png) is clear: numbered colour chips per strip, rotated column heads, hatched forbidden cells, and sends as rings. It is better than any matrix in the four competitors.",
+   "The audio editor's 'Both' view, stacking wave over spectrogram with one shared selection, is the right idea. The Wave/Both/Spectrogram segmented control is clean.",
+   "External gear: latency measured with frames, ms and jitter, plus live MIDI message bytes. It is honest and pro-grade, though it is a plain settings form.",
+   "The mastering assistant's per-octave balance chart (bars for the mix, a line for the proposal, rings for the target) is a good, compact visual. Keep it and build the rest of the dialog around it.",
+   "Weakest view overall: the audio editor. To become a reason to choose Cantus it needs RX-class presentation: icon tool clusters, a heat-map spectrogram with scales, and a side panel of instrument-grade controls instead of sentences, drawn as carefully as Chorda's room."
+  ]
+ },
+ "verify:other-views": {
+  "verdicts": [
+   {
+    "title": "Session clips are dim, and a playing clip barely shows",
+    "verdict": "confirmed",
+    "reason": "Body is 55% ground (session_paint.rs:135), content ink 35% toward text (:193): dashes measure 2.09:1, empty mark 2.86:1. B.2's lane_share (clips_chrome) never reached the session, so session and arrangement now disagree. ADR 0077 §1 (round 33, not the owner) fixes 'FL clip face' and a foot bar for play; it sets no tint and loses to Live.",
+    "checked": "session-night.png whole; contrast.py on dash (116,124,100,10)=2.09, Groove 3 body 2.79, empty mark 2.86, play foot 7.24; session_paint.rs:1-222; ADR 0077 l.17-30; polish.md B.2",
+    "impact": 4
+   },
+   {
+    "title": "The session grid has no meters, and it stops dead",
+    "verdict": "wrong",
+    "reason": "The picture is the pane alone at 1400x720. In the window the Session takes the arrangement's tab with the mixer dock under it (workspace.rs:678-692, default_dock with ARRANGEMENT_SHARE 0.46), so levels are on screen. Live also leaves blank drop space right and below. Only column-aligned meters remain, a small point.",
+    "checked": "session-night.png; workspace.rs:34,184-194,676-697; ADR 0076 l.17, ADR 0077 l.17-30; research ableton-live.md l.442",
+    "impact": 2
+   },
+   {
+    "title": "A 1280x720 laptop sees a mixer, not a song",
+    "verdict": "confirmed",
+    "reason": "The default dock gives the arrangement 46% of the centre (workspace.rs:34) and the inspector 22% (split 0.78), at every size. At 720 that leaves about 4 tracks over a 340 px mixer that is mostly empty strips. No decision found on a default for small windows. ADR 0024 only asks hints to read whole at 1280x720.",
+    "checked": "window-night-720.png whole; layout.rs:86-102; workspace.rs:34,184-194; grep 720/laptop in decision-*, feedback-*, ADR 0111, STATUS (only l.1265 on hints)",
+    "impact": 4
+   },
+   {
+    "title": "Audio editor: clipped toolbar, cut ruler, hidden overflow",
+    "verdict": "confirmed",
+    "reason": "Seen at 2x: the last toolbar button is cut to 'T', the ruler's '5.' is cut by the side panel, and SILENCE AND DC shows three labels whose controls are cut by the window's bottom, with no fade or scrollbar. editor.rs:161-170 scrolls the toolbar on purpose but gives no cue. The side panel already has kit knobs, so the 'sentences' charge is overstated.",
+    "checked": "crops ae-top.png (900,60,600,90 x2) and ae-side.png (1100,560,400,340 x2) of audio-editor.png; editor.rs:150-175",
+    "impact": 3
+   },
+   {
+    "title": "Recording mode's bar is one 160-character sentence",
+    "verdict": "confirmed",
+    "reason": "The bar is one sentence (record.bar.text, record.en.txt:36) in mid-grey on a dim mauve ground, with a pale lilac Leave slab. ADR 0092 l.147-152 lists what the bar holds and 'a bar that cannot be missed', not its form. Chips with labels and values would fit the CLAUDE.md rule on clear label/value units.",
+    "checked": "crop rec-bar.png of record-mode.png (0,60,1920,60); record.en.txt:23-39; ADR 0092 l.15-18,147-152",
+    "impact": 3
+   },
+   {
+    "title": "Audio editor's graph has no scales; the spectrogram is monochrome",
+    "verdict": "by_design",
+    "reason": "The ramp is decided: ADR 0096 l.130 says 'the theme's ground → accent → text', and editor_wave.rs:408-420 builds exactly that. Ask the owner, because it loses to RX and Audition heat maps. The missing dB/Hz scales and legend are not decided and could be fixed now.",
+    "checked": "editor_wave.rs:405-421; ADR 0096 l.130; image not reopened (budget)",
+    "impact": 3
+   },
+   {
+    "title": "The score is ink on navy, not a page",
+    "verdict": "by_design",
+    "reason": "ADR 0075 l.106-107 (round 32) says the score is drawn 'in the kit's tokens in both themes'. That makes it deliberate. The auditor said so, and the point stands only as a question for the owner. Logic and Dorico do read as paper.",
+    "checked": "grep ADR 0075 (l.66-67,106-107); decision-round32-order.md; picture not reopened",
+    "impact": 2
+   },
+   {
+    "title": "Stem tracks say 'Audio' but the inspector shows a synth",
+    "verdict": "confirmed",
+    "reason": "The defect is two rules that disagree. The header uses arrangement_head.rs:303 is_audio, which is input OR all-audio clips. The inspector uses record_session.rs:129 is_audio_track, which is input AND all-audio. Every stem, import or dropped WAV track has no input, so the header says Audio while the inspector offers Firmus. ADR 0025 §3 does not cover tracks without an input.",
+    "checked": "arrangement_head.rs:303-333; record_session.rs:129-131; inspector_track.rs:20-45; ADR 0025 l.28-31",
+    "impact": 4
+   },
+   {
+    "title": "AI activity speaks in code identifiers",
+    "verdict": "confirmed",
+    "reason": "ai_activity.rs:231 formats '{ago} · {caller} · {tool}' with the raw MCP tool id. The 600 ms arming is deliberate (ai_card.rs:13-23, review 5 #4). The dim buttons in the picture are a moment the shot caught, which a user sees for 0.6 s, so that half is minor.",
+    "checked": "ai_activity.rs:222-240; ai_card.rs:10-30",
+    "impact": 2
+   },
+   {
+    "title": "Mastering assistant proposes its chain in prose",
+    "verdict": "confirmed",
+    "reason": "Seen: Aequalis is a two-line run of ten band values and Terminus is a sentence, under a chart that already draws the same curve. Loudness is a plain 7-row table with no gauge. ADR 0084 decides the method, not the presentation. The Ozone comparison comes from memory, with no reference picture in research/.",
+    "checked": "crop ma.png of mastering-assistant.png (0,270,620,500); grep ADR 0084",
+    "impact": 3
+   }
+  ],
+  "missed": [
+   {
+    "title": "Session header speaks in clipped abbreviations",
+    "evidence": "session-night.png header (1125,6,170,20): 'ARR. RECORD', 'BACK TO ARR.' in caps. session.en.txt:81,83 'Arr. record', 'Back to arr.'; es.txt:82 'Volver al arr.'. Some 900 px of the header are free beside them.",
+    "proposal": "Write the full words ('Record to arrangement', 'Back to arrangement') in sentence case as kit buttons, with an icon for the arrangement. Never abbreviate in either locale.",
+    "impact": 2
+   },
+   {
+    "title": "Session and arrangement now draw a clip two ways",
+    "evidence": "session_paint.rs:135 keeps the pre-B.2 55% ground for every theme, while clips_chrome's lane_share (17.5% on Slate Lapis Night) and the user's strength setting drive the arrangement and piano roll. A user who switches views with Tab sees the same clip change its colour.",
+    "proposal": "Route slot_clip's body, selected tint and content ink through clips_chrome (Tint, lane_share, selected_edge), and add the session to arrangement_legibility's measured cases.",
+    "impact": 4
+   }
+  ]
+ },
+ "find:icons": {
+  "area": "Icon family and small pictograms (top bar, tool rows, strip keys, header and browser marks), Slate Lapis Night",
+  "coverage": "Opened 11 images: my crops of audit/window-en-100 (top bar, window keys and tools at 6x), window-en-200 (top bar, tools, header), pianoroll-en-100 (tool row), mixer-en-100 (strip keys), browser-en-100 (pack covers); FL's fl-playlist toolbar at 6x; the owner's fl-vs-cantus-3x; Bitwig crop-03 and crop-07. I measured glyph box, inked pixels, solid-pixel share and contrast with a script, F:/projects/daw-r43/polish-shots/wf/icons/measure.py; the crops are in the same folder. Read: kit/icons.rs, icons_data.rs (per-size counts and stroke widths), cap.rs, the inks rule, clips_chrome tools, crate::icons, track_glyphs.rs and samples_paint cover_of; also ADR 0111 §6, the round-39 icon README, ui-quality-bar and decision-slate-default. Not seen: the light theme, the channel rack's tools, the inspector's marks, Logic and Ableton at matching size, set 6 inside the picker, and how wide the keys are at 125 % and 150 %.",
+  "findings": [
+   {
+    "title": "Glyphs carry a quarter of the competition's ink: 1-px outlines at about 12 px",
+    "view": "Top bar window keys, arrangement and piano roll tool rows",
+    "part": "Every set-2 glyph at 16 to 24 px keys",
+    "evidence": "window-en-100.png (1040,10,190,26): glyphs 11-14 x 8-12 px in 20-23 px keys, 34-74 inked px each. fl-playlist.png (1160,58,200,38): FL's window glyphs 18-25 x 25-30 px, 220-310 inked px. Bitwig crop-03 stop/record are solid 20-24 px. Crops: wf/icons/ours6.png, fl-keys.png",
+    "why_it_loses": "At 1:1 our icons are hairline sketches about half a key tall. FL's and Bitwig's are solid objects. Blind judges lost on this in round 37: 'toolbar icons (thin outlines)' (judge 8) and 'worst single item' (judge 4). Set 2 then brought back 1-px monoline.",
+    "proposal": "Solid first. Each metaphor is a filled silhouette, and detail is cut out of it in 1-px negative space (the metronome already works this way). Glyph box 0.65 of the key: 14 px in a 22-px key. Strokes 2 device px where a line must stay a line. Target at least 150 inked px per window key.",
+    "kind": "legibility",
+    "impact": 5,
+    "effort": "L",
+    "confidence": 0.85,
+    "by_design": "Yes. The README (docs/round39/design/icons/README.md:22) sets 'monoline, 1 px at keys of 16-24'. The owner approved set 2 on 2026-11-09 (ADR 0111 §6). This is a redraw of his approved set, so it needs his look."
+   },
+   {
+    "title": "On reads quieter than off: a lit key loses contrast",
+    "view": "Top bar (Loop, Snap, Mixer and Inspector window keys), strip keys",
+    "part": "The family's on-state inks and lit well",
+    "evidence": "window-en-100.png mixer key (1142,12,20,20): accent #7EA2F6 on lit well #1D3161 = 5.04:1. Unlit neighbour #A6B0BA on #0B1C45 = 7.53:1. Lit well against rest well = 1.31:1 (Loop 1.43:1). FL's lit tool is an orange tile at 1.68:1 against its keys, with a #FFFFAB glyph.",
+    "why_it_loses": "At a glance the eye takes the brightest glyph as the active one, which here is the off key. State is carried by hue alone, and the blue hue sits close to the navy room. FL and Bitwig fill the lit key: an orange tile, or an orange glyph on grey.",
+    "proposal": "On = the key's body filled with the accent at 60-70 %, with a lit top edge. The glyph is near-white or near-black at 4.5:1 or more on that fill. Lit body against unlit at least 1.8:1. Green for play and red for record keep their colour. Golden tests for each key in rest, hover, on and on+hover, in all 24 themes.",
+    "kind": "legibility",
+    "impact": 5,
+    "effort": "M",
+    "confidence": 0.85,
+    "by_design": "Yes. family.js inks (kit/icons.rs:11-13, 86-103) and ADR 0111 §6: 'the accent when on ... 20 % of the colour in the well'. Part of the set 2 the owner approved."
+   },
+   {
+    "title": "Rest ink is the dim text ink, so icons sit below their own labels",
+    "view": "Every key in the family",
+    "part": "inks(): rest = text_dim, second ink = placeholder",
+    "evidence": "kit/icons.rs:94-95. Measured rest ink #A6B0BA (L* about 71) and second ink darker still. FL's rest ink is #D9E1E5 (L* about 89); Bitwig's is #FFFFFE. The labels 'Grid' and 'Follow' next to the icons are brighter. Crop: wf/icons/ours6.png",
+    "why_it_loses": "Thin strokes and a grey ink together make the icons the faintest marks in the bar. FL's icons are the brightest objects in its window. Contrast still passes (7.5:1), but the visual weight is low, and weight is what the judges score.",
+    "proposal": "Rest = the main text ink at about 90 %. Second tone = 55 % of it, used only for real structure. Hover lifts the key's body, not the ink. Disabled = ink 4. Keep the rule 'colour only on state'.",
+    "kind": "legibility",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.75,
+    "by_design": "Yes. ADR 0111 §6 and the round-39 README: 'at rest ink 2 with ink 3 as its second ink'. This change only swaps the inks; the drawings stay the same."
+   },
+   {
+    "title": "At 150-200 % glyphs shrink against their key and the drawings blur",
+    "view": "Whole window at 200 % (4K at 200 %, common on laptops)",
+    "part": "size_for() and the 30/36-px drawings",
+    "evidence": "icons.rs:22 SIZES stops at 36, and size_for picks 'the largest that fits': a 46-px transport key gets the 36 drawing. Measured: stop 8 to 12 px and to-start 12 to 18 px, so 1.5x where it should be 2x. Pencil solid share 68 % to 30 %. The 30/36 erase/slice drawings use rotate(-45) and x=12.25. Crops: wf/icons/z200.png, top200.png",
+    "why_it_loses": "On a hi-DPI screen the bar reads as small, soft icons floating in big keys, the opposite of the crisp result the per-size principle (ADR 0108) promises. FL and Bitwig scale their art to the key.",
+    "proposal": "Draw 40, 48 and 54/72 px canvases too, or fit the nearest drawing to the key. Never centre a smaller canvas in a larger key. Hint the 30/36 drawings on the pixel grid as well: no fractional coordinates, 45° lines as 2-px stairs. Add a test that the glyph-to-key ratio stays within ±5 % at every zoom.",
+    "kind": "defect",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.8,
+    "by_design": "None found: ADR 0111 §6 lists the sizes but not what happens above 36 px; icons.rs:66-71 behaves this way by accident of the fallback."
+   },
+   {
+    "title": "Two icon families on screen: the legacy vector set still draws",
+    "view": "Track headers, empty arrangement, browser rows, piano roll tools",
+    "part": "crate::icons (egui strokes) and the kit::glyph fallback",
+    "evidence": "arrangement_headers.rs:211, arrangement_empty.rs:195, samples_browser.rs:887, clips_chrome.rs:1571 use crate::icons. Stroke max(s*0.16,1.0) is fractional and unhinted. Header drum glyph: solid share 47 %, 4.93:1. Piano roll: Mute is an outline speaker, Playback a solid speaker (pr-br.png). Automation mark 1.82:1, below 3:1.",
+    "why_it_loses": "Two speakers of different weight in one row, and a header glyph softer than the icon the user picked beside it (set 6, hinted), make the family look unfinished. FL and Bitwig draw every mark from one hand.",
+    "proposal": "Retire crate::icons. Draw in the family: the six instrument-kind glyphs (drums, synth, sampler, audio, keys, bus), Paint, Playback and the automation mark, at 12, 14 and 16 px. A key under 16 device px gets its own drawing, not glyph::paint at 0.66.",
+    "kind": "consistency",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.85,
+    "by_design": "Partly. ADR 0111 §6: 'where a set has no drawing yet (Paint, Playback) the kit's own glyph stays'. Nothing is decided about the header kind glyph; I searched ADR 0111 and the track_glyphs.rs docs."
+   },
+   {
+    "title": "Metaphors fail at the size users see most",
+    "view": "Tool rows and window keys at 100 %",
+    "part": "Eraser, Phase, the circled-sine key, Rack steps",
+    "evidence": "window-en-100.png (166,74,22,18): the 16/20-px eraser is a pixel diamond over a bar, which reads as a fill bucket. At 30/36 it is a slanted eraser (icons_data.rs:424-445). Phase Ø: a 1-px circle smeared over 2 px (solid share 25 %, mixer-en-100 88,239). Circled sine: solid share 15 %. Steps: a dash plus squares.",
+    "why_it_loses": "One tool, two pictures; a circle that dissolves; a symbol that reads as an oscillator or AC. FL's rack and mixer icons are literal objects you know at 1:1. The owner asked for 'mejor pensados'.",
+    "proposal": "Draw the same object at every size. Eraser: a solid block at 45° with a light band. Phase: a pixel-drawn 9-px ring with a 45° bar on stairs. Rack: 2x4 steps, lit ones solid and unlit hollow. Replace the circled sine with a solid waveform silhouette, or with what that pane is.",
+    "kind": "legibility",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.75,
+    "by_design": "The drawings are from set 2, which the owner approved, and from sets 3 and 5, still pending his review (ADR 0111 §6 table). The eraser's two pictures are not a stated decision."
+   },
+   {
+    "title": "Icons float: tools have no key at rest, and window keys are sunken wells",
+    "view": "Tool rows, top bar",
+    "part": "The key the glyph sits on",
+    "evidence": "window-en-100.png (84,70,160,26): unchosen tools sit straight on the bar, and only the chosen one gets a pill. Window keys are drawn by well_body (cap.rs:544), the same recipe as fields. Keys are 20-23 px tall; FL's are 34-38 px with bevelled raised tiles (fl-keys.png). Bitwig's are raised slabs with separators.",
+    "why_it_loses": "With no object under it, a thin glyph has nothing to read against. Pressable keys look like input fields. This adds to audit 6 and 12 (button families, transport body) on the icon side.",
+    "proposal": "Design the glyph grid together with one raised key, 24 pt tall: face gradient, lit top hairline, 1-px drop, 4-pt corner, separators in groups. Tool rows become a joined segmented group, raised at rest with the chosen tool filled. Wells are kept for fields.",
+    "kind": "finish",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.7,
+    "by_design": "Partly. Wells for keys were dir-a's Slate choice (cap.rs:575-590, owner chose Slate 2026-11-09). Audit findings 6 and 12 already propose raised keys; this asks that they be drawn together with the icon grid."
+   },
+   {
+    "title": "Browser pack covers are 12-px pastel smudges with random hues",
+    "view": "Browser, Packs list",
+    "part": "Pack cover mark (cover_of)",
+    "evidence": "browser-en-100.png (20,228,16,96): 12x9 px tiles, solid share 4-31 %, many in-between colours. The hue is hashed from the id (samples_paint.rs:349-352) and the motif guessed by substring. 'Big Rusty Drums' and 'Body Percussion' get the same green ring. Crop: wf/icons/z200.png right column.",
+    "why_it_loses": "The mark carries neither information nor finish: you cannot read the motif, and the colour means nothing. FL's browser uses crisp folder and category glyphs; stores show real artwork only at large sizes.",
+    "proposal": "Under 24 px, draw a crisp family glyph of the pack's category (drum, keys, voice, synth, loop, space) in one fixed category colour, solid. Show real cover art only at 32 px and up, in the pack's card.",
+    "kind": "legibility",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.75,
+    "by_design": "r39:el-views 'the motif from what the pack holds' (samples_paint.rs:329). Set 4, the browser icons, is still pending the owner's review (ADR 0111 §6)."
+   }
+  ],
+  "strengths": [
+   "Set 2's pixel-placed drawings at 16-24 px are genuinely hinted. Piano key and panel glyphs are 93-95 % solid pixels and the scissors 100 %, with no blur. Keep the per-size rule (ADR 0108) and the atlas cache.",
+   "Transport glyph sizes already match FL: stop 8x8 against FL's 10x9, and play at 0.4 of the key. Only weight and the key's body are missing there.",
+   "The chosen tool in ink 1 on a raised pill measures 10.5:1, the clearest state in the bar.",
+   "Colour is spent only on state (green play, red record, amber favourite). That discipline is better than FL's mixed tints; keep it when the on-state is redrawn.",
+   "The redraw needs no view changes: the drawings are generated data (tools/icons/*.js into icons_data.rs), so a new set swaps in cleanly."
+  ]
+ },
+ "find:usability": {
+  "area": "usability (daily paths, control grammar, control states), read from source with two whole-window pictures",
+  "coverage": "Read: polish-audit.md (summary, strengths, plan), polish.md headings, ADR 0024 §4/§9/§10, ADR 0110 Decision, round39/ux-b.md click-path table (13 paths already measured: I did not repeat them), bitwig-usability-2026-11.md whole, BACKLOG §6l D (items 21–29), FL notes §7 and §9, Logic/Studio One §4.4 and §6. Source: kit/widgets.rs, kit/automate.rs, kit/hint.rs, kit/mod.rs State, state use counted in 14 kit painters, views/fx/controls.rs, mixer_strip.rs, inspector_sheet.rs, inspector_menus.rs, mixer_inserts.rs, picker.rs, picker_panel.rs, device_chrome.rs, arrangement.rs and piano_roll.rs drag code, app.rs (rename, quantise), samples.rs audition, keymap.rs action list, routing_actions.rs. Pictures opened: audit/inspector-en-100.png and audit/pianoroll-en-100.png (2 images). I could not run the program, so every finding comes from reading code. Not walked: MIDI learn end to end, the history panel's clicks, record/arm (ux-b already measured them), and the light theme and 200 % pictures.",
+  "findings": [
+   {
+    "title": "Exact values can be typed only in built-in effects",
+    "view": "Type an exact value into any control",
+    "part": "Instrument knobs, mixer fader/pan/send knobs, inspector Volume/Pan/Width bars",
+    "evidence": "kit/widgets.rs:162 Param::automation sets typing:false (used by views/inst/frame.rs:984,1436); mixer_strip.rs:1096 DeskMod typing:false; inspector_sheet.rs drag() has only drag/Shift/double-click. Only views/fx/controls.rs:223,232 set typing:true, through right-click ▸ Type a value… (2 clicks). widgets.rs:321 still shows Caps::PARAM (typed:true), so the hint bar draws the 'can be typed' icon on controls that cannot be typed.",
+    "why_it_loses": "FL: every automatable control's menu has Type in value (fl-studio.md §7). Bitwig: Ctrl+click types into any control (bitwig-usability §1). Logic and Studio One: double-click a fader's readout. In Cantus a channel's level cannot be typed anywhere, and the hint icon claims the opposite.",
+    "proposal": "Make typing part of the kit: Ctrl+click (and the menu row) opens the value field on every Param, DeskMod, fader and inspector bar, parsing units (dB, Hz, %, C/L/R). Set Caps.typed only from Offer.typing. Add a test that walks every kit control.",
+    "kind": "defect",
+    "impact": 5,
+    "effort": "M",
+    "confidence": 0.85,
+    "by_design": "none found. ADR 0024 §4 (the Cell row) says the pill 'takes drag, wheel and typing like the knob'. BACKLOG §6l.22 records Ctrl+click as open. No decision keeps typing out of instruments or the desk.",
+    "reference": "fl-studio.md §7 Controls reference; bitwig-usability-2026-11.md §1 'Universal conventions'; logic-studio-one.md §4.4"
+   },
+   {
+    "title": "A device dragged from the browser lands only on a track header",
+    "view": "Add an effect / replace an instrument by drag",
+    "part": "Devices panel rows → mixer strip, insert slot, inspector chain, empty lanes",
+    "evidence": "picker_panel.rs:1-7 says a row 'can be dragged onto a track or a mixer slot … drop targets read it'. In practice DevicePayload is read only through device_chrome::drop_target, which is called once: arrangement_headers_input.rs:216 (a track header). picker.rs:63-64 names empty slots, filled slots and empty lanes as targets, and none of them is wired.",
+    "why_it_loses": "FL drops a plug-in on a mixer track and names it (fl-studio.md §9). Studio One drops effects 'onto tracks, channels or sends' (logic-studio-one.md §6). Live adds an effect with a 1-gesture drag (ux-b row 2). In Cantus the drag silently does nothing on the desk, the most natural target.",
+    "proposal": "Call drop_target from each mixer strip body (AddEffect), each filled insert row (ReplaceEffect), the inspector's inserts list and the arrangement's empty lane area (AddInstrument). Light each one in the selection colour while hovered, as ADR 0024 §10 asks. Add an e2e test per target.",
+    "kind": "missing_feature",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.8,
+    "by_design": "none found. The module's own doc comment promises the mixer slot, and ADR 0024 §10 says 'a drag shows where it lands … everywhere'.",
+    "reference": "fl-studio.md §9 'Drag targets everywhere'; logic-studio-one.md §6 'Drag-and-drop everywhere'"
+   },
+   {
+    "title": "No way to copy an insert, a chain or a strip's settings to other strips",
+    "view": "Copy a setting from one strip to several",
+    "part": "Insert menu, mixer strip, clipboard",
+    "evidence": "inspector_menus.rs:391-428: the insert menu is Open EQ, Swap, Up, Down, Bypass, Remove and MIDI learn. There is no Copy, Duplicate or Save chain. Clipboard covers notes, clips and time only (locales/areas/clipboard.en.txt). The only drag payloads are TrackDrag, DevicePayload and ModHandle (grep set_payload), so an insert cannot be dragged to another strip. MoveEffect works within one strip.",
+    "why_it_loses": "Logic: ⌥-drag a slot copies it, and dragging the Inserts header copies the chain. Studio One: ⌘C/⌘V copies channel settings to many channels (logic-studio-one.md §4.1, §4.4). FL: drag a saved mixer state onto tracks (fl-studio.md §7). Bitwig: Ctrl-drag copies a device. In Cantus, the same EQ on 8 vocals means 8 separate insert-and-dial jobs.",
+    "proposal": "Make insert rows draggable to another strip (Ctrl copies, plain moves) and the Inserts header draggable as a whole chain. Add Copy/Paste chain to the strip menu, pasting into every selected strip as one undo step. Add 'Duplicate' to the insert menu.",
+    "kind": "missing_feature",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.8,
+    "by_design": "none found (grep of BACKLOG and ADRs for copy insert, effect chain or paste found nothing).",
+    "reference": "logic-studio-one.md §4.1 line 400, §4.4 lines 505-510"
+   },
+   {
+    "title": "Alt means opposite things in the arrangement and the piano roll, and notes cannot be drag-copied",
+    "view": "Draw, select, move and copy notes; duplicate a clip",
+    "part": "Drag modifiers",
+    "evidence": "arrangement.rs:2008-2023: clip drag Shift=slip, Alt=copy, Ctrl=no grid (hint arrange.move.keys 'Ctrl: free · Alt: a copy'). piano_roll.rs:1797,2024-2026: note drag Alt=no snap, Ctrl=lock time, Shift=lock pitch. DragKind is only Move/Resize/Velocity (piano_roll.rs:415), so there is no copy-drag of notes. pianoroll.grid_tip says 'Alt while dragging: no snap'.",
+    "why_it_loses": "Each competitor keeps one grammar across its editors: FL Shift+drag clones clips and notes alike, and Alt frees snap in both; Live and Logic Alt/Option-drag copy both; Bitwig Ctrl-drag copies (bitwig-usability §2). In Cantus a hand trained in one Cantus editor does the wrong thing in the other.",
+    "proposal": "Pick one grammar app-wide (Ctrl = no grid, Alt = copy, Shift = constrain/slip) and apply it to note drags. Add DragKind::Copy, with the originals kept as new notes in one undo step. Show the modifiers live in the drag chip. Update the hint strings.",
+    "kind": "interaction",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.8,
+    "by_design": "The piano roll's Shift/Ctrl locks are commented 'FL convention' (piano_roll.rs:2024). The arrangement's Alt-copy comes from an earlier design (comment at arrangement.rs:2008). No decision covers the cross-editor conflict.",
+    "reference": "bitwig-usability-2026-11.md §2 'Ctrl-drag to copy'; FL Studio piano roll (Shift+drag clones), from general product knowledge, not in the notes"
+   },
+   {
+    "title": "Quantise is one blind button: 100 %, note starts only, to the view's grid",
+    "view": "Quantise notes",
+    "part": "Piano roll toolbar 'Quantize' word (Q)",
+    "evidence": "app.rs:2301-2338 quantize_selection snaps only n.start to piano_roll.grid at full strength. It has no strength, end/length, swing or window, and no dialog. Picture: audit/pianoroll-en-100.png rect (982,541,46,18), a bare word with no options beside it.",
+    "why_it_loses": "FL's Quantizer (Ctrl+Q) sets start, end, strength, swing and sensitivity, with Alt+Q as the quick quantise. Studio One's Quantize panel and Logic's Q-Strength/Q-Swing in the region inspector do the same. Cantus offers only the robotic 100 % snap, so a played take loses its feel and the user has to fix it by hand.",
+    "proposal": "Keep Q as the quick action. Add a ▾ on the word that opens a small kit popover: Strength %, Swing %, Starts/Ends/Both, grid, and 'only within ± window'. Remember the last settings and apply them as a live preview until Enter. Make it one Command.",
+    "kind": "missing_feature",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.7,
+    "by_design": "none found. The Groove note effect (inspector 'Groove ▸ Extract groove') is non-destructive swing, not quantise strength. BACKLOG has only audio quantise (line 489).",
+    "reference": "FL Studio Piano roll ▸ Tools ▸ Quantize; Studio One Quantize panel; Logic region inspector (general product knowledge, not in the notes)"
+   },
+   {
+    "title": "Effects can only be appended at the chain's end",
+    "view": "Add an effect to a strip, in place",
+    "part": "Inspector '+ Add an effect', mixer insert panel empty slots",
+    "evidence": "picker.rs:24-25 PickPurpose::AddEffect{strip} is documented as 'A new insert at the end'. mixer_inserts.rs:3-5 says an empty slot 'opens the inspector, where inserts are added' rather than the picker for that slot. Picture: audit/inspector-en-100.png (1652,226,80,14) shows the only '+ Add an effect', below the last insert.",
+    "why_it_loses": "FL: click empty Slot 3 and the plug-in lands in slot 3, at 3 clicks (ux-b row 2). Bitwig puts a + before the first device and after every device, opening a browser with focus in its search (bitwig-usability §1). In Cantus an EQ wanted before the compressor takes add, then drag or Move up, and an empty slot costs an extra trip to the inspector.",
+    "proposal": "Add AddEffect{strip, index}. An empty insert-panel slot opens the picker for that index, and a thin + between inspector insert rows (shown on hover) opens it for that gap. Keep the recent-effects submenu.",
+    "kind": "interaction",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.8,
+    "by_design": "The empty-slot routing to the inspector is round 37's choice (mixer_inserts.rs doc, ADR 0103 §48). BACKLOG §6l.23 records the '+ at every point' as open.",
+    "reference": "bitwig-usability-2026-11.md §1 'Pop-up browser'; fl-studio.md §4 FX slot tiles (line 454)"
+   },
+   {
+    "title": "Sample audition plays at the file's own tempo, out of time with the song",
+    "view": "Find a sound, hear it at the song's tempo, drop it",
+    "part": "Sample browser preview",
+    "evidence": "samples.rs:362-375 start_audition passes the raw SampleData and a gain to engine.preview. There is no stretch to project tempo, no start on the next beat while playing and no key follow, even though the row already parses the BPM (samples_browser.rs:1484-1490).",
+    "why_it_loses": "Bitwig previews audio 'stretched to the project's tempo' while arrowing (bitwig-usability §1). Live's browser syncs loop previews unless 'Raw' is on (ableton-live.md line 341). Choosing a loop in Cantus means dropping it on a track to hear it in context, so the search runs on guesses.",
+    "proposal": "When the row has a BPM (from its name or its analysis), stretch the preview to the song's tempo with the warp engine. While the transport plays, start it on the next beat. Add a 'Raw' toggle and a 'Key' follow beside the preview volume, both remembered.",
+    "kind": "missing_feature",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.75,
+    "by_design": "none found (BACKLOG has no tempo-synced preview).",
+    "reference": "bitwig-usability-2026-11.md §1 'live preview … audio stretched to the project's tempo'; ableton-live.md 'Raw' toggle (line 341)"
+   },
+   {
+    "title": "The hint bar names a control but never teaches its gestures",
+    "view": "Learn a gesture or shortcut from the interface",
+    "part": "Toolbar hint panel",
+    "evidence": "widgets.rs:321 Param writes only name, value and Caps. views/hint.rs:94,300-309 draws four bare capability icons (automatable, menu, typed, warning) and no words. Nothing tells the user that double-click resets, Shift is fine, Alt+drag sets modulation depth or right-click learns MIDI.",
+    "why_it_loses": "Bitwig's footer lists every gesture for what is under the pointer ('CLICK, SHIFT+CLICK, ALT-drag…') and updates it during a drag (bitwig-usability §1). FL's icon strip at least matches FL's single grammar. In Cantus the gestures differ by editor (see the Alt finding), so users have to guess.",
+    "proposal": "Give Caps a short gesture list per control kind and print it at the hint line's right in TextDim: 'Drag · Shift fine · Dbl-click reset · Ctrl+click type · Alt+drag depth'. Abbreviate it at 1280 px as ADR 0024 §9 already does. Add a test that every kit control reports its gestures.",
+    "kind": "words",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.75,
+    "by_design": "ADR 0024 §9 chose FL's icon strip. BACKLOG §6l.21 records the teaching footer as open.",
+    "reference": "bitwig-usability-2026-11.md §1 'Inspector + footer'"
+   },
+   {
+    "title": "The wheel moves no knob anywhere",
+    "view": "Fine adjustment / quick tweak",
+    "part": "Kit knob (Param), effect knobs",
+    "evidence": "kit/widgets.rs:5,145 says the wheel works 'only when the caller asks', and a grep finds no caller of .wheel(true) in views. Effect knobs (views/fx/controls.rs:138) also default to false. ADR 0024 §4 Cell says the pill 'takes drag, wheel and typing like the knob'. The mixer fader takes Ctrl+wheel only (mixer_strip.rs:232).",
+    "why_it_loses": "In FL, Live, Logic and Studio One a hovered knob steps with the wheel, which is the quickest fine adjustment and needs no drag. In Cantus the wheel over a device editor does nothing, while the desk teaches Ctrl+wheel.",
+    "proposal": "Let every kit knob and cell take the wheel inside device editors, which do not scroll. In scrolling panes (inspector, rack) take Ctrl+wheel, matching the fader. Step by 1 % (0.1 % with Shift), show the value pill and merge a run of notches into one undo step.",
+    "kind": "interaction",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.75,
+    "by_design": "ADR 0024 §6 puts the fader's wheel behind Ctrl on purpose (accidental gain). No decision keeps the wheel off device knobs, and ADR 0024 §4 promises it.",
+    "reference": "fl-studio.md §8.3 'the value of a wheel or slider during adjustment'"
+   },
+   {
+    "title": "F2 renames only clips, despite 'everywhere'",
+    "view": "Rename a track, a clip, a strip",
+    "part": "F2 (Action::RenameClip)",
+    "evidence": "keymap.rs:1313-1314 is commented 'F2 renames the thing that is selected, everywhere', but app.rs:2908-2916 begin_rename_clip acts only on clip_selection(). With a track selected in the arrangement, a strip in the mixer or a channel in the rack, F2 does nothing; the session view has its own handler (session_keys.rs:88).",
+    "why_it_loses": "FL: F2 renames and recolours the selected channel, mixer track, pattern or playlist track (fl-studio.md §9). Cantus needs a precise click on the name's letters or a double-click on the strip head, with no keyboard path for tracks or strips.",
+    "proposal": "Make F2 rename by focus: clip, else the selected track (arrangement or rack), else the selected strip (mixer). Rename the action to 'Rename'. Extend quick_gestures.rs with an F2 test for each of the three.",
+    "kind": "interaction",
+    "impact": 2,
+    "effort": "S",
+    "confidence": 0.7,
+    "by_design": "none found. The keymap comment states the intent and the code falls short of it.",
+    "reference": "fl-studio.md §9 'F2 rename/recolour'"
+   }
+  ],
+  "strengths": [
+   "Sidechain is quicker than in any competitor: Alt-drag or Alt+click from a strip keys the compressor, and on a strip with nothing to key it offers 'Add a ducking compressor keyed from …' (routing_actions.rs Outcome::NothingToKey).",
+   "Cable drags on the desk say before the drop what releasing will do or why it is refused, hatch refused columns and read modifiers live (mixer_drag.rs doc).",
+   "Every menu row is reachable by keyboard; Esc closes what opened last; the command palette finds menu commands by their own words (ADR 0110 §4-6).",
+   "Scrollbars zoom by their ends in the arrangement, piano roll and song map; Z zooms to selection (clips_chrome.rs, arrangement_songmap.rs).",
+   "A drawn loop loops in one drag; Ctrl+F opens presets for the selected instrument; Settings reopens on the last page (ADR 0110 §2).",
+   "Faders of a multi-selection move together (mixer_strip.rs:396); the device shell has A/B, per-device undo and preset ◀ ▶.",
+   "The kit State has rest, hover, active, disabled, focused and lit, and the main painters (cap, knob_slate, fader_slate, slider, led, cell) use them. Only segmented and tile lack a pressed look, a minor gap."
+  ]
+ },
+ "verify:icons": {
+  "verdicts": [
+   {
+    "title": "Glyphs carry a quarter of the competition's ink: 1-px outlines at about 12 px",
+    "verdict": "duplicate",
+    "reason": "Real (window keys are 1-px line drawings), but audit finding 12 already says it: 'view keys are 1-px outlines at 14 px', proposing heavier strokes on raised keys. It is also the owner-approved set 2 rule: docs/round39/design/icons/README.md:22 'monoline... 1 px at keys of 16-24'; ADR 0111 §6 table row 2, approved 2026-11-09.",
+    "checked": "Crop a1/window-en-100 (1030,4,220,36) x5 = wf/icons/sk_keys.png; audit §12; README:18-41; ADR 0111:173-201",
+    "impact": 4
+   },
+   {
+    "title": "On reads quieter than off: a lit key loses contrast",
+    "verdict": "by_design",
+    "reason": "Seen: the lit Mixer glyph is #7ea2f6 on #192a51 (5.62:1), while unlit glyphs measure about 10:1 and look brighter. The on-ink rule comes from the approved set 2: README.md:36-38 ('On is the accent... 20 % of the colour in the well'), ADR 0111 §6 lines 181-182, icons.rs:11-13 and 90-91. Worth asking the owner, as it loses to FL's filled tile.",
+    "checked": "sk_keys.png; contrast.py on a1/window-en-100 mixerkey 1142,12,20,20 and eraser 166,74,22,18; kit/icons.rs:86-103; README:36-40",
+    "impact": 4
+   },
+   {
+    "title": "Rest ink is the dim text ink, so icons sit below their own labels",
+    "verdict": "by_design",
+    "reason": "The source matches: icons.rs:94-95 sets rest to (text_dim, placeholder). This is the family's stated ink: README.md:36 'At rest a glyph uses ink 2 with ink 3' and ADR 0111 §6:181. Only the owner can change it. In a1 the rest ink measures #b6c0cf at about 10:1, so the weight problem is mostly the 1-px stroke (audit 12), not the ink.",
+    "checked": "kit/icons.rs:86-103; README:36-40; ADR 0111:180-183; contrast on a1/window-en-100 tools",
+    "impact": 3
+   },
+   {
+    "title": "At 150-200 % glyphs shrink against their key and the drawings blur",
+    "verdict": "confirmed",
+    "reason": "size_for (icons.rs:66-71) picks the largest canvas that fits, which is 36, so a ~46-px transport key gets the 36 drawing: stop is 12 px, about 0.26 of the key. In the 200 % crop, loop, magnet and the transport glyphs float small in big keys. ADR 0111 §6 and README define nothing above 36. Eight drawings use rotate(); the 30/36 eraser is not on the pixel grid.",
+    "checked": "Crop a1/window-en-200 (560,0,760,90) x2 = sk_top200.png; icons.rs:21-72; icons_data.rs stop/play/toStart/erase at every size",
+    "impact": 3
+   },
+   {
+    "title": "Two icon families on screen: the legacy vector set still draws",
+    "verdict": "confirmed",
+    "reason": "arrangement_headers.rs:209-211 draws line 2's kind glyph with crate::icons::paint_track_icon: egui strokes with width max(s*0.16,1), unhinted. A set-6 icon is drawn beside it from line 213. ADR 0111:435-436 asks for a 'kind glyph' but names no family. The automation mark measures 1.79:1, but that part belongs to audit 5 (header marks).",
+    "checked": "Crop b3/arrangement-en-100 (0,95,260,120) x3 = sk_hdr.png; contrast auto 1.79, drum glyph 5.57; arrangement_headers.rs:185-220; icons.rs:350-380; grep for crate::icons uses; ADR 0113:23-24",
+    "impact": 3
+   },
+   {
+    "title": "Metaphors fail at the size users see most",
+    "verdict": "wrong",
+    "reason": "At 20 px the eraser is a tilted block over a baseline, the usual eraser picture. It is 45° at every size (pixel steps at 16-24, rotate(-45) at 30/36), so it is the same object, not 'a fill bucket'. The circled sine is real, but its cause is a lookup precedence bug (see missed), not a drawing. Phase was not checked.",
+    "checked": "sk_tools.png (a1/window-en-100 60,64,200,36 x5); icons_data.rs erase 16-36; sk_keys.png; spec-rest.md:16",
+    "impact": 2
+   },
+   {
+    "title": "Icons float: tools have no key at rest, and window keys are sunken wells",
+    "verdict": "duplicate",
+    "reason": "Raised keys and transport body are audit findings 6 and 12. The claim is also inexact: in a1 the unchosen tools sit together in one dark group well, not straight on the bar, and the chosen tool is a raised pill. The well recipe is from Slate, which the owner chose on 2026-11-09 (decision-slate-default.md).",
+    "checked": "sk_tools.png; audit §6 and §12; polish.md (no toolbar change this round)",
+    "impact": 2
+   },
+   {
+    "title": "Browser pack covers are 12-px pastel smudges with random hues",
+    "verdict": "confirmed",
+    "reason": "The covers are 12-px tiles. The hue is hashed from the id (samples_paint.rs:349-352) and the motif is guessed from substrings, so 'bitKlavier Grand' (a piano) gets the default bars motif in pink. The auditor is wrong that set 4 is pending: decision-round39-answers.md:15 says 'icon sets 3-5 approved' (2026-11-12). Audit 13 proposes covers in the tree but not this.",
+    "checked": "Crop a1/browser-en-100 (0,215,240,120) x3 = sk_br.png; samples_paint.rs:325-360; decision-round39-answers.md",
+    "impact": 2
+   }
+  ],
+  "missed": [
+   {
+    "title": "The approved set-2 plug never shows: set 5's 'sine in a ring' wins the plug-in window key",
+    "evidence": "icons.rs:27-30 first tries family_name(g); glyph.rs:1089 maps Device to 'device', which set 5 draws at every size (glyph_rest_data, spec-rest.md:16 'a sine in a ring'). So icons.rs:51 'Device => \"plugins\"' and set 2's plug (icons_data.rs:674-697) cannot be reached. The top bar shows the circled sine (sk_keys.png).",
+    "proposal": "Let set 2 win for its own 29 glyphs (check the set-2 map first), or give the plug-in window key its own Glyph. Add a test that every set-2 window key draws its set-2 drawing. Ask the owner which picture he approved for that key.",
+    "impact": 3
+   },
+   {
+    "title": "The design record contradicts itself on whether icon sets 3-5 are approved",
+    "evidence": "ADR 0111 §6 table (lines 192-194) says sets 3-5 are 'pending the owner's review', with open questions at lines 197-200. decision-round39-answers.md:15 (2026-11-12) lists 'icon sets 3-5 approved' under Kept. Auditors and builders weigh by_design on the ADR, which is out of date.",
+    "proposal": "Update ADR 0111 §6's table to record the 2026-11-12 approval, and say whether the sheets' open questions (plug at 16-20, unlit steps, six-tooth gear, star, session cell) were settled by it.",
+    "impact": 2
+   },
+   {
+    "title": "Pack-cover motifs misfile common pack names",
+    "evidence": "cover_of (samples_paint.rs:329-347) matches substrings: 'bitKlavier Grand' falls to the default motif 5 (no 'klavier'/'grand'). The bare 'ir' test sends any id containing 'ir' (e.g. 'Stirling', 'Choir' is caught earlier only by order) to the reverb motif. sk_br.png shows the pink bitKlavier smudge beside a purple piano cover.",
+    "proposal": "Take the motif from the pack manifest's category, not from guessing at the id. Give each category one fixed colour, and add a test over the bundled pack ids.",
+    "impact": 2
+   }
+  ]
+ },
+ "verify:usability": {
+  "verdicts": [
+   {
+    "title": "Exact values can be typed only in built-in effects",
+    "verdict": "confirmed",
+    "reason": "Param::automation hard-codes typing:false (widgets.rs:162), as does mixer_strip.rs:1096. Only fx/controls.rs:223,232 set it true, and no view calls Choice::Type. Caps::PARAM (hint.rs:39) still lights the typed icon, whose words say 'Right-click to type a value' (kit.en.txt:212). ADR 0027 §7 promises Type a value on Param and the strip menus. Only send levels can be typed (route_menu.rs:818).",
+    "checked": "kit/widgets.rs 135-194 and Caps grep; kit/hint.rs 1-41; kit/automate.rs 290-319; grep typing: across views; ADR 0027 lines 126-133; BACKLOG 2796-2804; locales kit/routing/automation",
+    "impact": 5
+   },
+   {
+    "title": "A device dragged from the browser lands only on a track header",
+    "verdict": "confirmed",
+    "reason": "device_chrome::drop_target has one caller (arrangement_headers_input.rs:216), with ReplaceInstrument/AddInstrument only. So no target in the whole app takes an effect, and an effect held over a header is refused with no outline and no word. ADR 0029 §6 (lines 215-217) and picker.rs:60-64 say a mixer slot is a drop target. That decision was written down but never built.",
+    "checked": "grep drop_target and dnd_*_payload across src; device_chrome.rs 741-768; arrangement_headers_input.rs 200-219; picker.rs 15-66; picker_panel.rs 1-8; ADR 0029 §6",
+    "impact": 4
+   },
+   {
+    "title": "No way to copy an insert, a chain or a strip's settings to other strips",
+    "verdict": "confirmed",
+    "reason": "No cmd.* string for copying or duplicating an effect, and no copy or paste in the mixer or inspector locales. The only drag payloads are TrackDrag, DevicePayload and ModHandle. Device presets and track templates are partial workarounds, not a one-gesture copy. bitwig-studio.md:484 confirms 'Alt-drag to copy' devices there.",
+    "checked": "grep locales for copy/duplicate/paste/chain (mixer, inspector, all cmd.*effect/insert); grep payload types; research/ui/bitwig-studio.md:484",
+    "impact": 4
+   },
+   {
+    "title": "Alt means opposite things in the arrangement and the piano roll, and notes cannot be drag-copied",
+    "verdict": "confirmed",
+    "reason": "In the arrangement Alt copies a clip and Ctrl frees it from the grid (arrangement.rs:2008-2023). In the piano roll Alt frees snap (piano_roll.rs:1797) and Ctrl locks time (2024-2025). DragKind has no Copy, and the note drag start (1959-1975) never clones. No decision covers the clash. Its 'FL convention' comment is unsourced in the notes.",
+    "checked": "arrangement.rs 2004-2025; piano_roll.rs 1915-1975, 2015-2030, grep DragKind/alt; research grep for clone/Shift-drag",
+    "impact": 4
+   },
+   {
+    "title": "Quantise is one blind button: 100 %, note starts only, to the view's grid",
+    "verdict": "confirmed",
+    "reason": "quantize_selection (app.rs:2301-2336) snaps only n.start to piano_roll.grid at full strength. My crop shows 'Quantize' as a bare button. It is worse than it looks: Cantus's own audio quantise already has Strength and a threshold (warp.en.txt:77-84), so notes lag the audio path.",
+    "checked": "app.rs 2301-2336; crop of audit/pianoroll-en-100.png (700,525,560,50)x2; locales grep quanti[sz]",
+    "impact": 3
+   },
+   {
+    "title": "Effects can only be appended at the chain's end",
+    "verdict": "confirmed",
+    "reason": "PickPurpose::AddEffect{strip} has no index (picker.rs:24-25), and every caller adds at the end. My crop shows a single '+ Add an effect' under insert 2. Sending an empty insert-panel slot to the inspector is round 37's choice (mixer_inserts.rs:1-5, ADR 0103 §48). Placement by index has no decision against it, and BACKLOG §6l.23 keeps it open.",
+    "checked": "picker.rs 15-28; grep AddEffect callers; mixer_inserts.rs 1-16; crop of audit/inspector-en-100.png (1560,120,360,300)x2; BACKLOG 2805-2809",
+    "impact": 3
+   },
+   {
+    "title": "Sample audition plays at the file's own tempo, out of time with the song",
+    "verdict": "confirmed",
+    "reason": "start_audition (samples.rs:370-376) passes the raw SampleData and a gain to engine.preview. There is no stretch, no start on the beat and no key follow. The scorecard rates W5 'partial' (scorecard/matrix/cantus.md:67), while leaders-a.md:75 lists tempo-synced previews for Live and Bitwig. No decision defers it.",
+    "checked": "samples.rs 360-383; grep preview+tempo across docs and src; scorecard rows W5",
+    "impact": 3
+   },
+   {
+    "title": "The hint bar names a control but never teaches its gestures",
+    "verdict": "confirmed",
+    "reason": "views/hint.rs:94,300-311 draws only four capability glyphs. The 'typed' glyph's own words promise right-click typing that most controls lack (finding 1). ADR 0024 §9 chose FL's icon strip, and BACKLOG §6l.21 records the teaching footer as open, not refused.",
+    "checked": "views/hint.rs grep caps; kit/hint.rs 1-41; BACKLOG 2796-2801; kit.en.txt:212",
+    "impact": 3
+   },
+   {
+    "title": "The wheel moves no knob anywhere",
+    "verdict": "confirmed",
+    "reason": "widgets.rs:5 makes the wheel opt-in, and no view opts in (the only .wheel(true) is a doc example, widgets/fader.rs:147). ADR 0024 §4 (line 145) says the Cell 'takes drag, wheel and typing like the knob'. Only the fader is put behind Ctrl on purpose (ADR 0024 lines 194-195). The opt-in is a module default, not an owner decision.",
+    "checked": "kit/widgets.rs 1-12, 145-148; grep wheel(true)/wheel: true; ADR 0024 grep wheel, lines 188-197; mixer_strip.rs doc lines 5-7",
+    "impact": 3
+   },
+   {
+    "title": "F2 renames only clips, despite 'everywhere'",
+    "verdict": "confirmed",
+    "reason": "keymap.rs:1313 says 'F2 renames the thing that is selected, everywhere'. begin_rename_clip (app.rs:2908-2911) reads only clip_selection(). The only other F2 handler is the session view's (session_keys.rs:88), and no mixer or rack view catches F2.",
+    "checked": "grep RenameClip and F2 across src; keymap.rs 1308-1314; app.rs 2908-2911, 4425",
+    "impact": 2
+   }
+  ],
+  "missed": [
+   {
+    "title": "Adding an effect from the Devices panel fails silently with no strip selected",
+    "evidence": "picker_panel.rs:121-124 and 150-153: with no selected strip or track, target_strip() is None, and both the double-click and the ⤢ button simply 'return'. There is no status line, no fallback to the master and no picker. Add the drop-target gap (finding 2) and an effect in the panel can come to nothing in three ways with no word said.",
+    "proposal": "With no target, open the full picker asking which strip, or add it to the master, with a status line naming where it went. Never return silently. Add an e2e test through assemble.",
+    "impact": 3
+   },
+   {
+    "title": "Two ADRs describe gestures the code does not have",
+    "evidence": "ADR 0027 §7 (lines 128-133) says Type a value is on every native instrument's Param and on the strip menus' volume, pan and width. ADR 0029 §6 (lines 215-217) says a mixer slot is a drop target for devices. The source has neither (widgets.rs:162 typing:false; drop_target has one caller). Whatever test those ADRs cite cannot reach them end to end.",
+    "proposal": "Either build both (findings 1 and 2) with an e2e test per gesture through CantusApp::assemble, or amend the ADRs to say what the code does. Have the integrated review compare each ADR's 'interface' section against the source.",
+    "impact": 3
+   },
+   {
+    "title": "Note quantise has no strength while audio quantise does",
+    "evidence": "warp.en.txt:77-84: Quantise audio opens a dialog with Grid, Strength and 'Transients over'. Note quantise (app.rs:2301) is a fixed 100 % snap of starts with no dialog. Two quantise grammars sit in one product, and MIDI, the more common case, is the poorer one.",
+    "proposal": "Reuse the audio quantise dialog's kit (grid, strength) for notes and add swing and starts/ends. Q stays the quick action with the last settings, and Shift+Q opens the dialog. Apply it as one Command.",
+    "impact": 3
+   }
+  ]
+ },
+ "find:ledger": {
+  "coverage": "Read in full or by section: BACKLOG-excellence.md §0.2, §0.4, §1, §3, §6, §6b, §6d, §6h, §6j (2319-2598), §6l (2703-2898), §8 (3023-3292), grep for every \"open/still open/to do\" line; STATUS.md lines 1-150; next-session.md whole; beta-checklist.md look and usage sections (252-452, 561-692, 871-900, 972-994, 1192-1216); polish-audit.md findings 6-20 and its delivery plan; polish.md's \"left open\" and A.1b. Checked in source on r43/polish (9702b9bc2): look.en.txt still says \"Round 39's families\"; no command/search group or mini scope in transport_layout.rs Group; picker_warm.rs exists, so the warm-up is done; ghosts and piano_roll_expr exist; no reduced-motion setting, no input well or \"Add inputs\", no deactivate, no vintage theme, no accesskit. The workflow items in BACKLOG §3 (palette, history, templates, write/touch/latch) are done per STATUS lines 1137-1140. The backlog text there is out of date, so they are left out. Audit findings 1, 2 and 4 are done by A.1, A.1b and B.1-B.3, so only what those deliveries left open is listed. Sound, DSP, engine, release and web items are left out.",
+  "open_items": [
+   {
+    "title": "One button family in three ranks",
+    "where": "docs/round43/polish-audit.md §6 (l.168-183); delivery C",
+    "asks": "Draw one key in primary, standard and quiet ranks and one well for dropdowns and fields, and drop the lone grey metal key.",
+    "still_open": "yes: polish.md says C has not started (l.61), and no commit after B.3 touches buttons",
+    "asked_by": "round 43 visual audit",
+    "kind": "look",
+    "impact": 5
+   },
+   {
+    "title": "Toolbar and top-bar icons lose to FL",
+    "where": "BACKLOG §8 'Beat FL Studio's finish' l.3102-3109; §6j button study l.2346-2365; polish-audit §12 l.251-264",
+    "asks": "Give the view and transport keys more weight and body: 1.5-px strokes with a second tone, a raised transport block with a lit Play, and a larger clock with tabular figures.",
+    "still_open": "yes: two blind judges preferred FL's icons in round 37. The audit of 2026-11-28 still finds 1-px outlines. The owner rejected icon set 1 (memory decision-slate-default)",
+    "asked_by": "owner and blind judges (round 37), round 43 audit",
+    "kind": "look",
+    "impact": 5
+   },
+   {
+    "title": "Fader, track keys and empty strips without material",
+    "where": "docs/round43/polish.md 'Left open by A.1' l.61; polish-audit §3 and §5 (deliveries C, D)",
+    "asks": "Redraw the fader, the track header's M/S/R keys and the desk's strips with real material. The empty strips stay as the owner decided in round 40.",
+    "still_open": "yes: polish.md names them as deliveries C and D, which have not started",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 5
+   },
+   {
+    "title": "Piano roll hides its own notes",
+    "where": "polish-audit §7 l.185-199",
+    "asks": "Draw notes in the track colour with a lit edge and names at 4.5:1 or more, three grid weights and alternate-bar shading, ghosts as outlines, velocity as lollipops, and pad rows as dark tiles in place of the white slab.",
+    "still_open": "yes: B.3 coloured notes in arrangement clips only (arrangement_paint.rs), not the piano roll",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 5
+   },
+   {
+    "title": "Idle states read as broken",
+    "where": "polish-audit §8 l.201-213; BACKLOG §6j diagnosis 5 l.2340",
+    "asks": "Draw every instrument at rest: the EQ's grid and handles on a well, the CPU and meter wells with scales, and an empty arrangement with ruled lanes and a hint card.",
+    "still_open": "yes: audit delivery E has not started",
+    "asked_by": "round 43 audit; owner's round 39 diagnosis",
+    "kind": "look",
+    "impact": 4
+   },
+   {
+    "title": "One selection grammar",
+    "where": "polish-audit §11 l.242-249",
+    "asks": "Replace five selection looks (header slab, pale clip, #2d4c84 strip, tab underline, row bands) with one accent outline plus one step of lift.",
+    "still_open": "partly: B.2/B.3 changed only a selected clip's tint and outline",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 4
+   },
+   {
+    "title": "Two headers where one would do",
+    "where": "polish-audit §9 l.215-228",
+    "asks": "Merge a single-tab dock's tab row and toolbar into one row, and show a floating device's tab row only when it holds more than one editor.",
+    "still_open": "yes: delivery E has not started (no commit after the audit)",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 4
+   },
+   {
+    "title": "Browser rows are a file list",
+    "where": "polish-audit §13 l.266-277; BACKLOG §8 'richer browser rows' l.3096",
+    "asks": "Give every row a cached mini waveform and its length, pack covers in the tree, key and tempo chips, and a player waveform drawn before the first play.",
+    "still_open": "yes: audit delivery E has not started",
+    "asked_by": "round 43 audit; owner's round 37 FL notes",
+    "kind": "look",
+    "impact": 4
+   },
+   {
+    "title": "Compact mixer speaks in dots",
+    "where": "polish-audit §10 l.230-240; ADR 0024 §6 legend column",
+    "asks": "Show the legend column in compact view, insert counts as slot ticks, sends as mini bars in the send's colour, and a hint on every mark.",
+    "still_open": "yes: mixer.rs documents a legend column, but the audit shot shows none in compact view, and delivery D has not started",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 4
+   },
+   {
+    "title": "Quiet ink 4 at 2.0:1",
+    "where": "docs/round43/polish.md l.58-60 and l.203-205",
+    "asks": "Move ink 4 (a strip's default route, an empty slot's '+', 88 places) to ink 3 for text and to 3:1 for marks. In Paper, also the inspector's kind (4.15:1) and the '+' (1.9:1).",
+    "still_open": "yes: polish.md assigns it to delivery D",
+    "asked_by": "round 43 polish builder",
+    "kind": "look",
+    "impact": 3
+   },
+   {
+    "title": "A floating device has no edge",
+    "where": "polish-audit §18 l.316-322",
+    "asks": "Give a floating editor a 1-px lit edge and a 12-px soft shadow (ADR 0024 §4), and dim the room slightly behind the front editor.",
+    "still_open": "yes: delivery A covered planes and type only (polish.md A.1)",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 3
+   },
+   {
+    "title": "Instrument views reflow at narrow windows",
+    "where": "BACKLOG §8 l.3195-3199",
+    "asks": "Make nine instruments' Play and Edit views reflow below the shell's size instead of scrolling sideways, as FL and Bitwig panels do.",
+    "still_open": "yes: listed as open after round 42; nothing in round 43 touched it",
+    "asked_by": "round 42 review (fix4-narrow)",
+    "kind": "usability",
+    "impact": 3
+   },
+   {
+    "title": "A footer that teaches gestures",
+    "where": "BACKLOG §6l D21 l.2796-2801",
+    "asks": "The hint line shows the full name, the value and the value after modulation, plus every gesture available, live during a drag, held by a kit test.",
+    "still_open": "partly: hint.rs shows the name, the value and capability icons, but no gesture text",
+    "asked_by": "owner (§6l, 2026-11-19)",
+    "kind": "usability",
+    "impact": 4
+   },
+   {
+    "title": "A '+' at every point of a chain with a pop-up browser",
+    "where": "BACKLOG §6l D23 l.2805-2809",
+    "asks": "Put a '+' before and after each device, opening a search-first browser with live preview, where Enter inserts there.",
+    "still_open": "unsure: no such insert-point code found by grep",
+    "asked_by": "owner (§6l)",
+    "kind": "usability",
+    "impact": 4
+   },
+   {
+    "title": "Input well on every mixer strip, Add inputs…",
+    "where": "BACKLOG §6l F43 l.2873-2897",
+    "asks": "Every strip gets an input well (In 1, In 1-2, —) that lights while armed. On a strip with no track it creates an armed track. 'Add inputs…' makes several at once.",
+    "still_open": "yes: no 'Add inputs' string or input well in the source",
+    "asked_by": "owner (2026-11-20)",
+    "kind": "usability",
+    "impact": 4
+   },
+   {
+    "title": "Quick-search box and mini scope in the top bar",
+    "where": "BACKLOG §6e l.2131-2134",
+    "asks": "Add a command or quick-search group and a mini oscilloscope or spectrum to the top bar.",
+    "still_open": "yes: the Group enum in transport_layout.rs has neither (the palette exists as Ctrl+Shift+P only)",
+    "asked_by": "owner (§6e, round 28)",
+    "kind": "feature",
+    "impact": 3
+   },
+   {
+    "title": "Settings ▸ Appearance headings speak of rounds",
+    "where": "polish-audit §14 l.279-284",
+    "asks": "Rename 'Round 39's families' and 'From earlier rounds, redrawn' to musician words such as Cantus, Classic, More themes, in both locales.",
+    "still_open": "yes: locales/areas/look.en.txt l.59-60 still has them",
+    "asked_by": "round 43 audit",
+    "kind": "words",
+    "impact": 2
+   },
+   {
+    "title": "Unity marker over the volume value; mixed decimal marks",
+    "where": "polish-audit §15 l.286-293",
+    "asks": "Keep the 0 dB marker in the well's edge, never over the digits, and use one number format per locale from one function.",
+    "still_open": "unsure: audit delivery F has not started",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 2
+   },
+   {
+    "title": "Duplicate widget id in Receives",
+    "where": "polish-audit §16 l.295-302",
+    "asks": "Salt the id of the inspector's Receives rows with the receiving effect when one source keys two effects, and add a test.",
+    "still_open": "unsure: delivery F has not started",
+    "asked_by": "round 43 audit",
+    "kind": "usability",
+    "impact": 2
+   },
+   {
+    "title": "Spanish and 200 % cuts",
+    "where": "polish-audit §17 l.304-314",
+    "asks": "Use middle elision for route names, a two-line label where the inspector column is narrow, and a strip name's two lines under its number.",
+    "still_open": "unsure: delivery F has not started",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 3
+   },
+   {
+    "title": "Picker cards share one picture at first open",
+    "where": "polish-audit §19 l.324-331; BACKLOG §6j l.2591-2597",
+    "asks": "Bundle the native units' thumbnails so the first open on a fresh profile already shows each instrument's own face.",
+    "still_open": "partly: the idle warm-up is done (views/picker_warm.rs, round 42), but bundled thumbnails for the first open are not",
+    "asked_by": "round 41 (launch video); round 43 audit",
+    "kind": "look",
+    "impact": 3
+   },
+   {
+    "title": "Settings' sentences float",
+    "where": "polish-audit §20 l.333-340",
+    "asks": "Put help lines in quiet ink under each row, aligned to the value column, and make the round-trip slider and its reading one object.",
+    "still_open": "yes: delivery F has not started",
+    "asked_by": "round 43 audit",
+    "kind": "look",
+    "impact": 2
+   },
+   {
+    "title": "Reduced-motion setting",
+    "where": "BACKLOG §1 l.326-328; §6j vintage 'every animation can be reduced'",
+    "asks": "An app setting that stills Fragor's cable energy and every unit's moving picture.",
+    "still_open": "yes: grep finds no reduced-motion setting (only in fader.rs and audio_notice.rs, unrelated)",
+    "asked_by": "effects side round",
+    "kind": "usability",
+    "impact": 2
+   },
+   {
+    "title": "Accessibility: screen reader, keyboard-only, colour-blind meters",
+    "where": "BACKLOG §8 l.3050-3051",
+    "asks": "Add screen-reader semantics for painted views, full keyboard operation, colour-blind-safe meters, and UI zoom and high-DPI tested.",
+    "still_open": "yes: no accesskit use found in cantus-ui",
+    "asked_by": "backlog (integrator)",
+    "kind": "usability",
+    "impact": 3
+   },
+   {
+    "title": "Design review of every view against FL",
+    "where": "BACKLOG §8 l.3052-3053 and l.3088-3109",
+    "asks": "Review alignment, wording, empty states, error messages and icons, and put the owner's eyes on round 37's thirteen crops in the real app.",
+    "still_open": "yes: still marked Open (owner's eyes); round 43 polish is the current pass",
+    "asked_by": "owner (2026-11-04)",
+    "kind": "look",
+    "impact": 4
+   },
+   {
+    "title": "One browser for every kind",
+    "where": "BACKLOG §6j l.2556-2566",
+    "asks": "Switch the browser between All, Sounds, Plug-ins and Presets in one panel with one search and kind chips. Needs an ADR, and the owner decides.",
+    "still_open": "yes: samples_browser.rs has no kinds switch",
+    "asked_by": "round 39 design agent; owner decides",
+    "kind": "usability",
+    "impact": 3
+   },
+   {
+    "title": "Temporary tool switching and a smart pointer",
+    "where": "BACKLOG §6l D28 l.2825-2827",
+    "asks": "Hold a tool key to use the tool and release it to come back; add Bitwig's tool keys 1-8 and a cursor that says what a drag will do.",
+    "still_open": "unsure: no hold-to-switch code found by grep",
+    "asked_by": "owner (§6l)",
+    "kind": "usability",
+    "impact": 3
+   },
+   {
+    "title": "One grammar for every control, audited",
+    "where": "BACKLOG §6l D22 l.2802-2804",
+    "asks": "Every control gets double-click reset, Ctrl+click to type, Shift+drag fine and the same right-click menu, with a test driving each native editor.",
+    "still_open": "unsure: round 28 made Modulate… present everywhere; a test of all four gestures was not found",
+    "asked_by": "owner (§6l)",
+    "kind": "usability",
+    "impact": 3
+   },
+   {
+    "title": "Deactivate a track or device",
+    "where": "BACKLOG §6l D30 l.2830-2831",
+    "asks": "Deactivate a track or device with Alt+A: no CPU, no latency, content kept, distinct from freeze.",
+    "still_open": "yes: 'deactivate' not found in cantus-ui or cantus-core",
+    "asked_by": "owner (§6l)",
+    "kind": "feature",
+    "impact": 2
+   },
+   {
+    "title": "Several projects open in tabs",
+    "where": "BACKLOG §6l D31 l.2832-2833",
+    "asks": "Open several projects in tabs, drag clips, devices and tracks between them, with one sounding at a time.",
+    "still_open": "unsure: not checked in depth; no project-tab code seen",
+    "asked_by": "owner (§6l)",
+    "kind": "feature",
+    "impact": 2
+   },
+   {
+    "title": "Adaptive piano roll per instrument",
+    "where": "docs/next-session.md §1 item 1 l.58-74; BACKLOG §3e",
+    "asks": "One piano roll that reads each instrument's playing profile: a technique brush, a technique lane, a glyph and colour per note, strumming, and a tablature view.",
+    "still_open": "yes: round 43's first item per the owner; not built on r43/polish",
+    "asked_by": "owner (2026-11-25)",
+    "kind": "feature",
+    "impact": 4
+   },
+   {
+    "title": "First-run dialog may return (setup_done lost)",
+    "where": "docs/next-session.md §3 l.145-150",
+    "asks": "Find out whether a real app can save setup_done false over true and reopen the first-start audio dialog; reproduce through assemble and fix.",
+    "still_open": "unsure: next-session lists it for review; not checked in audio_setup/apply.rs",
+    "asked_by": "round 42 integrator",
+    "kind": "usability",
+    "impact": 3
+   },
+   {
+    "title": "Owner's eyes on round 40's look answers",
+    "where": "docs/beta-checklist.md 'Ronda 40 — look' l.371-396",
+    "asks": "On a real screen: the Slate Lapis blue, maximise with the inspector, the mixer's right dock, top-bar extras (inputs moving to More at 1920/100 %), M in accent, Paper menus, softer Bordeaux and Pewter.",
+    "still_open": "yes: every box is unticked",
+    "asked_by": "owner (round 40 answers)",
+    "kind": "hardware_or_owner_only",
+    "impact": 3
+   },
+   {
+    "title": "Menus and dropdowns at real scales",
+    "where": "beta-checklist l.600-626 (issue #1 part 2) and l.972-993 (beta.14 faders and dropdowns)",
+    "asks": "Confirm on a real 200 % screen that mixer submenus and preset lists open beside or under their control, opaque, and that the fader style switch applies everywhere.",
+    "still_open": "yes: unticked; verified only in emulation",
+    "asked_by": "outside user (issue #1), integrator",
+    "kind": "hardware_or_owner_only",
+    "impact": 3
+   },
+   {
+    "title": "Editor windows: pin, several at once, return view",
+    "where": "beta-checklist 'Ronda 42 — las ventanas de editor' l.1192-1215",
+    "asks": "On the owner's screen: closing an editor returns the right view, the pin reads clearly as pinned, several editors tile side by side, and pinned editors survive other windows.",
+    "still_open": "yes: unticked; tested headless only",
+    "asked_by": "round 42 builder",
+    "kind": "hardware_or_owner_only",
+    "impact": 3
+   },
+   {
+    "title": "Multi-monitor windows on real screens",
+    "where": "beta-checklist 'Varias pantallas' l.653-691",
+    "asks": "Mixer to a new window on a second screen, keys from it, unplug and replug, layouts Alt+1-4, plug-in editors following, idle cost.",
+    "still_open": "yes: unticked, emulation only",
+    "asked_by": "effects side round (ADR 0148)",
+    "kind": "hardware_or_owner_only",
+    "impact": 2
+   },
+   {
+    "title": "Make complete songs and log friction",
+    "where": "BACKLOG §1 l.329-332",
+    "asks": "Finish three songs of different styles in Cantus alone and log every moment of friction, however small.",
+    "still_open": "yes: no friction log referenced in STATUS",
+    "asked_by": "backlog (owner's beta track)",
+    "kind": "hardware_or_owner_only",
+    "impact": 4
+   },
+   {
+    "title": "Musicians' hands and Violet Paper on a real screen",
+    "where": "STATUS l.47-48; next-session §2 l.135-136 and §1.3 l.82-94",
+    "asks": "The owner's eye on the finger frame at 400 % and Violet Paper. The four hand and figure ratchets go to zero.",
+    "still_open": "yes: listed as waiting for the owner",
+    "asked_by": "owner",
+    "kind": "hardware_or_owner_only",
+    "impact": 2
+   },
+   {
+    "title": "Old-school vintage theme",
+    "where": "BACKLOG §6j l.2427-2551",
+    "asks": "An optional theme with drawn materials, needle VU with ballistics, period knobs, silkscreen labels, lamps, phosphor waveforms and jack cables, after a design agent's sheets.",
+    "still_open": "yes: no vintage theme in the kit or themes",
+    "asked_by": "owner (2026-11-09)",
+    "kind": "look",
+    "impact": 2
+   },
+   {
+    "title": "What the on-screen character should be",
+    "where": "BACKLOG §6j l.2418-2425",
+    "asks": "Decide with the owner whether a character belongs in the Slate look, then redesign or retire the dancers.",
+    "still_open": "yes: still a To do; off at start",
+    "asked_by": "owner (2026-11-09)",
+    "kind": "hardware_or_owner_only",
+    "impact": 1
+   },
+   {
+    "title": "Chorda scene against premium artwork",
+    "where": "BACKLOG §3e l.1301-1302",
+    "asks": "The owner's eye on Chorda's piano and room scene against the premium libraries' artwork.",
+    "still_open": "yes: marked Open",
+    "asked_by": "owner",
+    "kind": "hardware_or_owner_only",
+    "impact": 2
+   },
+   {
+    "title": "Onboarding, contextual help, shortcut sheet",
+    "where": "BACKLOG §6 l.1903-1904",
+    "asks": "A manual in EN/ES, first-run onboarding, contextual help, video tutorials and a keyboard-shortcut cheat sheet.",
+    "still_open": "unsure: a start page and a manual exist (round 31, xtask manual); onboarding and a cheat sheet were not checked",
+    "asked_by": "backlog",
+    "kind": "usability",
+    "impact": 2
+   }
+  ],
+  "top": [
+   "One button family in three ranks",
+   "Toolbar and top-bar icons lose to FL",
+   "Fader, track keys and empty strips without material",
+   "Piano roll hides its own notes",
+   "Idle states read as broken",
+   "One selection grammar",
+   "Two headers where one would do",
+   "Browser rows are a file list",
+   "Compact mixer speaks in dots",
+   "Design review of every view against FL",
+   "A footer that teaches gestures",
+   "Input well on every mixer strip, Add inputs…",
+   "A '+' at every point of a chain with a pop-up browser",
+   "Adaptive piano roll per instrument",
+   "Quiet ink 4 at 2.0:1",
+   "A floating device has no edge",
+   "Spanish and 200 % cuts",
+   "Picker cards share one picture at first open",
+   "Instrument views reflow at narrow windows",
+   "Make complete songs and log friction",
+   "Temporary tool switching and a smart pointer",
+   "One grammar for every control, audited",
+   "One browser for every kind",
+   "Quick-search box and mini scope in the top bar",
+   "Accessibility: screen reader, keyboard-only, colour-blind meters"
+  ]
+ },
+ "find:instruments": {
+  "area": "Instruments' editors (Calor, Chorda, Exemplar, Fides, Gravis, Lamina, Modulus, Organum, Pulsus, Unda); Tympanum left to its session",
+  "coverage": "Looked at (16 images): all ten units/*-dark.png at 100 %, gravis-light.png, audit dev-unda-es-200 and dev-chorda-es-200, two crops (ex-cut.png, gr-top.png in F:/projects/daw-r43/polish-shots/wf/inst/), and two references: Pigments pg-01 and Kontakt k8-02. Measured contrast in pulsus, fides, calor, gravis (dark and light) and lamina. Read ADR 0074, style guide §7, frame.rs, kit/cell.rs:262-276 and kit/shell keyboard_card. Not opened: the other -light pictures, dev-calor/pulsus-200, dev-arcus, FL Flex/Kepler, Ableton Wavetable, the Bitwig polysynth or the other plug-in references, so the comparisons with those rely on the research notes. Not seen: hover, drag or modulation in motion, and Edit or Matrix views. Already covered by the earlier audit (not repeated here): the double header (9), the floating edge (18) and the picker cards (19).",
+  "findings": [
+   {
+    "title": "The lower third is the same template in every editor and teaches nothing",
+    "view": "Every instrument's Play view",
+    "part": "Macros band, Modulation band",
+    "evidence": "calor-dark.png, unda-dark.png, lamina-dark.png (0,500,1040,90): every macro reads '0 %' with no target; the mod chips are name tags only (ENV1, LFO01); Organum's band holds 4 chips in a 320-px card",
+    "why_it_loses": "Pigments (pg-01) and Bitwig draw each source as a live mini-graph, and a macro names what it drives. Here 15 % of every window is identical scaffolding, with no motion and no sign of the routes.",
+    "proposal": "Draw each chip as a 40-px live tile (LFO shape scrolling, envelope with a playhead, velocity bar) with its count badge. Under each macro's value, name its targets ('→ Cutoff, Drive'). Fold the band to one row when nothing is routed.",
+    "kind": "missing_feature",
+    "impact": 5,
+    "effort": "L",
+    "confidence": 0.8,
+    "by_design": "The shared bands are deliberate: frame.rs:1-5 doc and the style guide §7 line 149 ('instruments keep the macro bar, modulation strip and keyboard'). What they show is not covered by any decision."
+   },
+   {
+    "title": "One generic C2–C7 keyboard for a bass, an organ and a sampler",
+    "view": "Every instrument editor",
+    "part": "Keyboard band",
+    "evidence": "frame.rs:1210 KEYBOARD_RANGE=(36,96) for every kind; kit/shell keyboard_card draws no labels. In gravis-dark.png and organum-dark.png (10,595,1020,50) the strip has no octave names, no range, no wheels, and Organum shows one manual.",
+    "why_it_loses": "Kontakt, Keyscape and Arturia show the playable range, colour the keyswitches and zones, print C labels and put pitch and mod wheels beside the keys. Here the keyboard does not say which instrument it belongs to.",
+    "proposal": "Give the keys a per-kind range (Gravis E0–G3, Exemplar's zones tinted as in its map, Organum's two manuals). Add a C-n label on every C and skin-drawn pitch and mod wheels at the left. Light the held and incoming keys by velocity.",
+    "kind": "missing_feature",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.85,
+    "by_design": "None found. Searched frame.rs, ADR 0074 and decision-round39-answers.md. The doc only says 'C2 to C7'."
+   },
+   {
+    "title": "At 200 % the bands keep their height and the instrument itself is squeezed out",
+    "view": "Unda and Chorda, floating at 200 % on a 1080 screen",
+    "part": "Body against the bands; Chorda's scene camera",
+    "evidence": "dev-unda-es-200.png: the bands take y 636-930 while the body gets 310 px (58,250,1800,370) and every knob is hidden. dev-chorda-es-200.png (530,300,795,255): the piano is about 40 px in a corner beside a black wall wedge, and the pickers are gone.",
+    "why_it_loses": "Serum, Vital and Kontakt scale the whole face, so the focal display stays the focal display. Here the flagship's piano disappears and the knobs scroll away behind fixed scaffolding.",
+    "proposal": "When the body is shorter than designed, let the bands give way first: keyboard down to 48 px, macros and modulation folded into one 40-px row. Make Chorda's camera refit to the piano's bounds whenever the aspect changes, and keep its pickers above the picture.",
+    "kind": "layout",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.8,
+    "by_design": "None found. frame.rs least_view/keeps_designed handle the minimum size but not which part yields first."
+   },
+   {
+    "title": "Exemplar's sample card is cut off: its rows are hidden under the Macros band",
+    "view": "Exemplar Play view at its designed size",
+    "part": "Sample card under the waveform, and the Loop seam card",
+    "evidence": "exemplar-dark.png (15,545,1010,12). The crop F:/projects/daw-r43/polish-shots/wf/inst/ex-cut.png shows a slider and three buttons clipped to their top 6 px, and the Loop seam's control is clipped too.",
+    "why_it_loses": "A control sliced by the next card reads as broken. No reference ever shows a half-drawn row.",
+    "proposal": "Make the sample card fit its sample_card_height (sampler_wave.rs:669: 3 rows) or shrink the map above it. Add a test that no card's content is clipped at editor_size() for every kind and view.",
+    "kind": "defect",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.9,
+    "by_design": "None found. sampler_wave.rs:669 sizes the card for 3 rows that the frame does not give it."
+   },
+   {
+    "title": "Exemplar's zone is a wall of 24 identical knobs with raw opcode labels",
+    "view": "Exemplar Play view",
+    "part": "'Ensemble pad · #5' zone card",
+    "evidence": "exemplar-dark.png (480,95,555,265): 24 small knobs of equal weight labelled 'VF IN', 'VF OUT', 'RR LEN', 'EXCL', 'RT DEC', 'LOW-PASS' in caps, mixed with sentence-case 'Key fade in'.",
+    "why_it_loses": "Kontakt's mapping editor uses a property table. The house style guide itself says property rows replace knob walls (plugin-instrument-uis.md §7, 'Property row'). The labels are SFZ jargon, not words.",
+    "proposal": "Draw the zone as grouped property rows (Range, Pitch, Level, Round robin, Release) in plain words ('Velocity fade in'), with values in wells. Keep knobs only for Tune, Gain and Pan.",
+    "kind": "layout",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.8,
+    "by_design": "The opposite was decided: the style guide §7 (research/ui/plugin-instrument-uis.md, around line 300) calls for property rows."
+   },
+   {
+    "title": "Play views are knob dashboards with no hero",
+    "view": "Calor, Lamina, Organum, Pulsus Play views",
+    "part": "Card layout and hierarchy",
+    "evidence": "calor-dark.png has 19 equal M knobs and the Chorus card (565,370,215,125) is mostly empty. lamina-dark.png (388,395,385,100): 2 knobs adrift in a wide card. pulsus-dark.png (10,345,1020,55): the 'Chain' row is empty. In organum-dark.png the bottom row is equal-weight knobs.",
+    "why_it_loses": "Kontakt Play Series (k8-02) and Keyscape give one focal display and one row of about 8 performance controls. Here every knob weighs the same, so nothing leads and the dead space shows.",
+    "proposal": "Generalise Modulus's 'Easy' card: the Play view gets the display plus 6–8 L knobs that matter, and the rest moves to Edit. Size cards to their content and remove the empty Chain row until an insert exists.",
+    "kind": "layout",
+    "impact": 3,
+    "effort": "L",
+    "confidence": 0.65,
+    "by_design": "The Play/Edit split exists (frame.rs views_of). No decision fixes which controls go on Play; none found in decision-round39-answers.md."
+   },
+   {
+    "title": "Value units are painted in the theme's link-blue on every skin, below 4.5:1",
+    "view": "Every skinned editor",
+    "part": "Knob readouts (unit suffix)",
+    "evidence": "kit/cell.rs:274 sets unit ink = t.placeholder. Measured #6984c0 at 3.87:1 on Calor's wood (calor-dark 65,340,25,13) and 3.77:1 on Lamina's card (lamina-dark 548,470,15,12). Blue 'ms/dB' also sits on Fides's brown.",
+    "why_it_loses": "FabFilter and Pigments keep the unit in the label's ink. The blue fails the text floor and fights the brown, pink and wood skins.",
+    "proposal": "Paint the unit in the floored dim-text ink of the worn skin, or in its accent once floored. Add placeholder to the material floor (ADR 0074 §4) and to contrast_failures.",
+    "kind": "legibility",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.7,
+    "by_design": "None found. ADR 0074 §4 promises 4.5:1 for text on material extremes but does not cover the placeholder token."
+   },
+   {
+    "title": "Chorda's side panels are the room's navy, not Chorda's face",
+    "view": "Chorda Play view",
+    "part": "Source and 'The piano' panels",
+    "evidence": "chorda-dark.png (8,37,228,475) and (851,37,262,610) are saturated royal navy, while the centre cards (8,520,835,128) are charcoal with gold bars.",
+    "why_it_loses": "Keyscape and Noire wear one material end to end. The flagship reads as two products glued together, and its blue panels merge into the navy room when floating.",
+    "proposal": "Paint the side panels with Chorda's skin material (charcoal or lacquer, from its tint), keep the blue only as an accent, and give them the same card chrome as Hammer, Resonance and Output.",
+    "kind": "consistency",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.6,
+    "by_design": "None found in chorda_play.rs doc (SIDE_W 260 only), ADR 0074 or decision-round39-answers.md."
+   },
+   {
+    "title": "A bypassed card cannot be read",
+    "view": "Pulsus (Edit) and any card with an Off state",
+    "part": "Filter card when Off",
+    "evidence": "pulsus-dark.png (370,576,190,70): labels 1.24:1 and values 1.38:1, so 'Cutoff, Resonance, Env → cutoff' cannot be read.",
+    "why_it_loses": "Bitwig and Ableton dim bypassed devices but keep their words legible (about 3:1), so you know what you would switch on.",
+    "proposal": "Keep disabled labels at at least 3:1 and values at 3:1. Desaturate the knob bodies rather than fading them to the ground. Draw 'Off' as the card's power switch in the skin's switch shape.",
+    "kind": "legibility",
+    "impact": 2,
+    "effort": "S",
+    "confidence": 0.85,
+    "by_design": "None found. Card disabling lives in kit/cell.rs (st.disabled) with no floor."
+   },
+   {
+    "title": "Display words are jargon or below the floor, and macro names stay English",
+    "view": "Gravis, Modulus, Unda (Spanish)",
+    "part": "Display captions; macro names",
+    "evidence": "gravis-dark.png: 'B 4.0e-4 · 10th partial +34 ct' at 4.23:1 (722,305,140,12) and the hint at 4.15:1 (15,66,200,12). Modulus shows 'Voice rate ×2 · Auto · Show · nothing folds back'. dev-unda-es-200.png (200,720,70,60) shows 'VOWEL', 'AIR' in the Spanish window.",
+    "why_it_loses": "ADR 0074 §2 itself requires 4.5:1 on displays. Vital and Pigments caption their displays in plain words. Only Fides localises its macro names (frame.rs, r41:fides-all).",
+    "proposal": "Write the captions as words ('inharmonicity 0.0004 · 10th partial 34 ct sharp') and floor them to 4.5:1. Give every factory preset's macros locale keys, as Fides has.",
+    "kind": "words",
+    "impact": 2,
+    "effort": "S",
+    "confidence": 0.75,
+    "by_design": "The opposite was decided: ADR 0074 §2 (words on a display reach 4.5:1). The Fides-only macro localisation is in frame.rs (r41:fides-all)."
+   }
+  ],
+  "strengths": [
+   "Every editor has a display that actually shows the sound: Unda's 3D wavetable with its live frame, Fides's resonator drawing with its partials, Gravis's string from above and its spectrum, Lamina's pickup flux curve, Pulsus's hit graph with A/H/P/T/D handles. These are already Vital and Pigments class.",
+   "One shell everywhere (header with preset well, A|B, undo, Play/Edit/Matrix, Swap; footer with help line, voices and OUT). It is the best family discipline in the field and must stay.",
+   "The unit skins (ADR 0074) give each instrument its own material while keeping one knob grammar: value arc from the default, modulation rings in violet, focus ring.",
+   "Calor's voice cards with Condition, WORN and Re-roll are a unique, teachable idea of analogue drift.",
+   "The light-theme skins keep their dark displays and measure 5.5–6.1:1 on labels (gravis-light)."
+  ]
+ },
+ "find:flows-and-chrome": {
+  "area": "Flows and chrome around the work: Settings, menus, dialogs, pickers, browser, help line, words (both locales)",
+  "coverage": "Opened 20 images: settings-general/audio/appearance-en-100, settings-audio-es-200, menu-en-100, dialog-en-100, export-en-100, about-en-100, picker-en-100, browser-en-100; crops of the menu, export tags, Settings General, the status bar and the Spanish picker header at 200 %; FL 36-menu and 18-hint-panel, Bitwig ug-14. Read the source by grep and the locales. Not opened: picker-fx, settings general/appearance es-200, export-es-200, browser-es-200, packs/themes/midi-ports.png, Logic's settings picture, the FL playlist browser. No pictures exist of the start page, palette, history, tooltips, first-run setup, update window, splash or right-click menus. I judged those from their doc comments only, and none of the findings below rests on them.",
+  "findings": [
+   {
+    "title": "Spanish picker at 200 %: the search field covers the sort control",
+    "view": "Instrument/effect picker, es, 200 %",
+    "part": "Header: search field and sort segments",
+    "evidence": "polish-shots/audit/picker-es-200.png (700,60,800,70): 'Buscar entre 20 di…' runs over the first segment, so the curated sort is hidden and only Nombre/Fabricante/Recientes show. Cause: picker_layout.rs:273, x.max(left + s.s(160.0)), lets the search grow past the sort's left edge.",
+    "why_it_loses": "A whole choice disappears under another control. That is a collision ADR 0024 forbids. FL and Bitwig never overlap header controls at any scale.",
+    "proposal": "When the room is short, drop the sort to its own row under the search, or fold it into a dropdown key. Never clamp the search over a neighbour. Add a test that checks for overlapping header rects in es and en at 100 %, 150 % and 200 %.",
+    "kind": "defect",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.85,
+    "by_design": "none found; not in audit finding 17 (route, inspector label, strip header)"
+   },
+   {
+    "title": "Settings General is nearly empty; language and interface size are buried",
+    "view": "Settings ▸ General and ▸ Appearance",
+    "part": "Page structure",
+    "evidence": "settings-general-en-100.png (720,110,680,490): two settings in an 888×590 sheet. workspace_settings.rs:601 and :616 put Language and UI scale under look_family's 24 theme tiles, which are cut at y≈598 in settings-appearance-en-100.png. Crop wf/flows/general.png shows two different switch idioms (On|Off segments, then an LED pill) misaligned in one column.",
+    "why_it_loses": "The first two settings a new user looks for (language and size) need scrolling past 24 thumbnails. DAWs' General pages carry language, scale and startup. The page shown is mostly blank.",
+    "proposal": "General: Language, Interface size, At start (start page, verse), Updates, each a label | value row in one column with one switch idiom (the LED switch in the value column). Appearance: theme grid only.",
+    "kind": "layout",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.8,
+    "by_design": "Page list from rounds 31/34 (workspace_settings.rs:49); no ADR places language on Appearance"
+   },
+   {
+    "title": "Latency is said four ways, the device two ways, with engineer words",
+    "view": "Settings ▸ Audio, status bar",
+    "part": "Readouts and status lines",
+    "evidence": "settings-audio-en-100.png: buffer '256 · 5.3 ms' (905,270), '10.7 ms round trip' (1218,300), footer 'Now: ASIO4ALL v2 · … 6.9 ms' (747,624), status 'latency 13.8 ms' (1810,1066, which is plug-in delay, workspace_status.rs:133). Body 'Now: USB Audio Interface'. devices.realtime*: 'helpers', 'MMCSS', 'no MMCSS: it spins'.",
+    "why_it_loses": "A musician sees four millisecond figures and two device names and cannot tell which is true. FL's audio page and Bitwig's footer each name one latency with a labelled meaning.",
+    "proposal": "One vocabulary from one function: 'Output 5.3 ms · Round trip 10.7 ms'. Status bar: 'Plug-in delay 13.8 ms'. One device name everywhere. Move the real-time line into a 'Details' disclosure in plain words ('Audio runs at high priority').",
+    "kind": "words",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.75,
+    "by_design": "none found for the labels. The GT-R car picture beside the cores is deliberate (round 31 'vehicles', STATUS.md:1140) but is a photoreal render in a flat form."
+   },
+   {
+    "title": "A field's placeholder is drawn larger than its value and repeats its label",
+    "view": "Export ▸ Tags (and every kit field with a hint)",
+    "part": "kit::field placeholder",
+    "evidence": "wf/flows/tags.png from export-en-100.png (795,585,360,175): 'Artist/Album/Year/Comment' placeholders ≈14 px against the value 'Neon Tide' ≈12 px, at 5.6:1. kit/field.rs:246 builds RichText::new(h).color(..) with no font, so egui's default size is used, not the field's font.",
+    "why_it_loses": "Empty fields look filled and louder than real values. The label word is printed twice per row. Pro forms show a smaller italic or dim hint, or an example value.",
+    "proposal": "Give the hint the field's FontId (RichText::new(h).font(font.clone())). Where the label already names the field, use an example instead ('Your name', '2026') or nothing. Add a golden picture of an empty field beside a filled one.",
+    "kind": "defect",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.8,
+    "by_design": "none found; ADR 0109 §2 asks the field to say its placeholder on the help line, not to draw it large"
+   },
+   {
+    "title": "The picker's presets are cut off and cannot be heard; preset browsing lives in two places",
+    "view": "Picker details pane",
+    "part": "Presets list",
+    "evidence": "picker-en-100.png (1340,595,285,295): 'Presets · 26', 12 rows, then '+14 more'. picker_details.rs:152 shows 'as many as fit', no scroll and no audition. The audition exists only in the separate preset browser window (preset_browser.rs:53, round 37).",
+    "why_it_loses": "Bitwig ug-14-popup-browser.png browses presets with Live Preview, tags and creator in the same popup. Cantus hides half the list and makes the user open another window to hear a sound. It also breaks 'every overflowing area scrollable'.",
+    "proposal": "Make the details' preset list a scrolling list with a play key per row, plus a Live preview switch that loads the hovered preset on the target track (undone on Cancel). Show tags as chips. Fold the preset browser's audition into this pane.",
+    "kind": "interaction",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.75,
+    "by_design": "ADR 0029 §2 (details pane) and ADR 0101 (separate preset browser); neither says the list may truncate"
+   },
+   {
+    "title": "The browser lists a sampler's raw layer files as sounds",
+    "view": "Browser ▸ Sounds",
+    "part": "Pack tree rows",
+    "evidence": "browser-en-100.png (0,355,255,545): 25 rows 'bellycenter_l_vl1_rr1 … bellyside_l_vl2_rr5' under Body Percussion ▸ Body, all with the same glyph and 'WAV'.",
+    "why_it_loses": "Velocity layers and round-robins are a sampler's internals. FL and Bitwig present a multisample as one instrument with a readable name. A wall of snake_case filenames reads as a file manager, not a curated library. Finding 13 covered the rows' waveform and length, not their naming.",
+    "proposal": "Collapse files matching _vlN_rrN into one row (the hit, e.g. 'Belly centre L') with chips 'vel 2 · rr 5'. Dragging it makes a sampler zone set. Humanise snake_case names for display. Keep the raw name in the details.",
+    "kind": "finish",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.7,
+    "by_design": "none found (ADR 0030 covers download on demand, not display)"
+   },
+   {
+    "title": "Menu shortcuts fail text contrast and the Edit menu carries a mixer command",
+    "view": "Top menus (Edit shown)",
+    "part": "menu_slate rows",
+    "evidence": "menu-en-100.png crop wf/flows/menu.png: shortcuts 'Ctrl+X' ink #6984c1 on #1a336d = 3.26:1, 'Shift+F10' 3.22:1. 'Route menu of the selected strip' sits in Edit. There is no Undo history (Alt+H) or Command palette entry, and no section heading or icon column is used.",
+    "why_it_loses": "Shortcuts are how a menu teaches keys. Below 4.5:1 at 9 px they are hard to read. FL 36-menu-style-fl2026.png uses section bands and checks or radios, so a long menu scans. A routing command in Edit is hard to find.",
+    "proposal": "Shortcut ink at ≥4.5:1 (ink 2), tabular figures. Move 'Route menu…' to a Mixer or Track menu. Add 'Undo history… Alt+H' under Redo. Use menu_slate's quiet section headings in long menus.",
+    "kind": "legibility",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.8,
+    "by_design": "menu_slate.rs:1-6: owner-approved round 39 menu sheet, 'shortcut at the right in ink 3'. The ink was chosen, but it loses on measured contrast."
+   },
+   {
+    "title": "The help line is a 9-px echo in the far corner",
+    "view": "Status bar (help line)",
+    "part": "Hint text",
+    "evidence": "wf/flows/statusL.png from menu-en-100.png (0,1060,400,20): 'Cut · Ctrl+X', which repeats the menu row word for word. hint.rs:335: 'the top bar no longer has a hint panel'. The browser keeps a second help line of its own (browser-en-100.png 8,1040).",
+    "why_it_loses": "FL's hint panel (18-extended-hint-panel.png) sits by the toolbar with capability icons. Bitwig's footer (ug-24) gives the hovered parameter's name, value and the modifier keys. Cantus's line is at the point farthest from the work and adds nothing new.",
+    "proposal": "Draw the help line as a fixed-width inset panel at the left of the status bar: bold name, then what it does, then modifier chips (Alt fine, Ctrl reset). A menu row says what the command does. The browser's line joins the single help line.",
+    "kind": "interaction",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.65,
+    "by_design": "Round 39 (Slate) moved it out of the top bar; ADR 0109 requires it to be never empty, not where it lives"
+   },
+   {
+    "title": "One concept, several words; history and jargon still in labels",
+    "view": "Locales, both",
+    "part": "Strings",
+    "evidence": "es 'strip': canal (mixer) / franja ×19 (ai.*) / tira ×17 (lo_mixer.freeze_strip 'Congelar la tira'). es 'preset' ×29 vs 'preajuste' ×10. look.group.redrawn 'From earlier rounds, redrawn' (beside the known r39 label). calor.preset.init 'Init (calibrated)'. Picker size 'S M L' not translated in es. About has both a 'Credits' key and a 'Credits' section.",
+    "why_it_loses": "Naming one thing two or three ways makes a user doubt that it is the same control. Pro DAWs keep one glossary per locale.",
+    "proposal": "Add a glossary file (en/es): strip = canal, preset = preset (or preajuste, but only one), plus a test that fails when banned synonyms appear. Rename the themes' groups to 'Cantus / Classic / More'. Use 'Init' only. Picker sizes 'P M G'.",
+    "kind": "words",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.75,
+    "by_design": "none found; tú form is already consistent (149 vs 5 usted-like hits)"
+   },
+   {
+    "title": "Dialog grammar varies: button order, dimming, a lit key with no action",
+    "view": "Save changes, About",
+    "part": "Footer keys and scrim",
+    "evidence": "dialog-en-100.png (836,566,274,30): Cancel · Don't save · Save, three equal slabs with the destructive one in the middle and 10-px body text. about-en-100.png: the room behind is not dimmed (pixel (300,250) = (35,45,71) against (18,24,36) behind Save/Settings). 'Manual' is lit as the primary in a dialog with nothing to commit.",
+    "why_it_loses": "In FL, Logic and Studio One every modal dims the same way, and 'Don't save' stands apart as the destructive choice. The current mix reads as screens built at different times. Finding 6 covered key families, not order or dimming.",
+    "proposal": "One modal recipe in kit::dialog: scrim always on, primary at the right, Cancel beside it, a destructive key at the far left in danger ink. Body text in the body role (11.5). About: no primary key.",
+    "kind": "consistency",
+    "impact": 2,
+    "effort": "S",
+    "confidence": 0.6,
+    "by_design": "kit/dialog.rs:10 says the window darkens under the scrim; About's lack of it looks accidental"
+   }
+  ],
+  "strengths": [
+   "Export's left column of named presets with a summary line ('MP3 320 · −14 LUFS · −1 dBTP') is clearer than FL's export dialog.",
+   "The picker's structure (library, categories, sources with counts; the details column; the keys line at the foot) matches Bitwig's popup browser.",
+   "The first-run setup's steps (choose interface from pictures, tone, moving input found, latency) exceed what FL or Bitwig give a newcomer (judged from source only).",
+   "Spanish is consistently in the tú form and the i18n test keeps every key paired.",
+   "The Settings sidebar and the 'Now: …' device line give a constant anchor; at 200 % the Settings form scales without cuts in the Audio page."
+  ]
+ },
+ "verify:instruments": {
+  "verdicts": [
+   {
+    "title": "The lower third is the same template in every editor and teaches nothing",
+    "verdict": "confirmed",
+    "reason": "Seen: Calor's band is one 'BRIGHTNESS 0 %' across ~690 px; chips are tags. The tag chip is ADR 0024 §8 (line 243), but the instruments' own spec (research/instruments/family.md §6.3, lines 588-589) asks for a macro target line and live source tiles; neither is built. A count badge already exists (shell.rs:990), so that part of the proposal is done.",
+    "checked": "calor-dark.png whole; exemplar-dark crop (0,430,1040,250); frame.rs 918-1125; kit/shell.rs 926-1000; ADR 0024 lines 238-250; family.md 536-590; plugin-instrument-uis.md 908",
+    "impact": 4
+   },
+   {
+    "title": "One generic C2–C7 keyboard for a bass, an organ and a sampler",
+    "verdict": "confirmed",
+    "reason": "KEYBOARD_RANGE=(36,96) for every kind (frame.rs:1210). keyboard_card draws no labels and no wheels. This falls short of Cantus's own spec, family.md §6.3 line 590: octave strip, range band, zones, key switches, root keys, scale, pitch and mod wheels. No decision narrows it.",
+    "checked": "frame.rs 1160-1230; shell.rs keyboard_card 1012-1060; family.md 294-312, 548, 590; calor-dark.png and dev-unda-es-200 (keys unlabelled)",
+    "impact": 4
+   },
+   {
+    "title": "At 200 % the bands keep their height and the instrument itself is squeezed out",
+    "verdict": "confirmed",
+    "reason": "Unda at 200 %: the bands take about 35 % of the frame, over ADR 0024 §8's 22 % cap, and the knobs scroll on both axes. Chorda's piano is about 40 px beside a black wedge, against ADR 0126 §6 (fit the piano to the stage box). 'Pickers gone' is wrong: the Room picker shows.",
+    "checked": "dev-unda-es-200.png and dev-chorda-es-200.png at half size; frame.rs least_view/keeps_designed 625-660; ADR 0024 243-249; ADR 0126 §6 lines 132-134",
+    "impact": 4
+   },
+   {
+    "title": "Exemplar's sample card is cut off: its rows are hidden under the Macros band",
+    "verdict": "confirmed",
+    "reason": "It is still there after round 42's fix4-narrow. In this round's dev-exemplar-en-100 (Edit view), the loop segments, START/END wells and FIND BEST LOOP are cut at about 2/3 height by Macros, with no scroll cue. Cause: keeps_designed(Sampler, Edit) = (false,false) (frame.rs:651), so the Edit view crushes instead of scrolling.",
+    "checked": "exemplar-dark crop (0,430,1040,250); dev-exemplar-en-100.png whole and crop (440,755,1035,45) at 2x; sampler_wave.rs 669-671; frame.rs 630-660; git log (r42 fixes 2026-11-24)",
+    "impact": 4
+   },
+   {
+    "title": "Exemplar's zone is a wall of 24 identical knobs with raw opcode labels",
+    "verdict": "confirmed",
+    "reason": "It is still in the current dev-exemplar-en-100 (920,320,540,260): 24 equal knobs labelled 'VF IN', 'RR LEN', 'RT DEC', 'EXCL', 'LOW-PASS' beside sentence-case words. These are short forms written to fit the cells (sampler.en.txt:315-324, r42 fix4-narrow). The style guide's Property row (plugin-instrument-uis.md:910) says to replace knob walls like this.",
+    "checked": "dev-exemplar-en-100.png; locales/inst/sampler.en.txt 315-324; plugin-instrument-uis.md 910",
+    "impact": 3
+   },
+   {
+    "title": "Play views are knob dashboards with no hero",
+    "verdict": "confirmed",
+    "reason": "'No hero' is overstated: Calor's Play view leads with a large filter curve. What is real is the gap with family.md line 540 (Play = preset, 8 macros, keyboard, one live picture). Calor's Play shows 15 knobs, 4 selectors and the voice cards, which reads like an Edit page. Only Chorda's Play follows its approved design.",
+    "checked": "calor-dark.png whole; family.md 536-552; frame.rs keeps_designed; chorda_play.rs doc",
+    "impact": 3
+   },
+   {
+    "title": "Value units are painted in the theme's link-blue on every skin, below 4.5:1",
+    "verdict": "confirmed",
+    "reason": "Re-measured: #6984c0 at 3.87:1 on Calor's wood and 3.77:1 on Lamina. A unit in ink 3 is by design (ADR 0111 line 309), but the same ADR's line 232 requires ink 3 to reach 4.5:1 on every surface it sits on. So this breaks the house rule, and on the wood the blue clashes as well.",
+    "checked": "contrast.py on calor-dark (65,340,25,13) and lamina-dark (548,470,15,12); calor-dark.png; kit/cell.rs 214-276; ADR 0111 lines 138, 232, 309",
+    "impact": 3
+   },
+   {
+    "title": "Chorda's side panels are the room's navy, not Chorda's face",
+    "verdict": "by_design",
+    "reason": "The navy panels against the charcoal cards are real (dev-chorda-es-200). But chorda_play.rs:1-2 says the view is drawn 'as the approved design draws it' (round 40 design-p3, delivery 6), and line 18 takes the mixer's Pal on purpose. Ask the owner whether the approved sheet meant these to be navy; it is not a defect to fix as it stands.",
+    "checked": "dev-chorda-es-200.png; chorda_play.rs 1-27; docs/round40/briefs-p3.md grep",
+    "impact": 2
+   },
+   {
+    "title": "A bypassed card cannot be read",
+    "verdict": "by_design",
+    "reason": "Measured 1.66:1 over the Off card. ADR 0111 line 232 gives disabled glyphs ink 4 with no floor, while saying ink 4 is 'never for text someone must read'. Whether an Off card's labels are such text is the owner's call. The rule itself is what makes them unreadable.",
+    "checked": "contrast.py pulsus-dark (370,576,190,70); ADR 0111 232-233; kit/cell.rs 274",
+    "impact": 2
+   },
+   {
+    "title": "Display words are jargon or below the floor, and macro names stay English",
+    "verdict": "confirmed",
+    "reason": "Unda at 200 % in Spanish shows 'VOWEL' and 'AIR'. Gravis's caption measures 4.23:1, against ADR 0074 §2. One detail is wrong: Fides is not the only one with localised macros, since Chorda's presets also store theirs as keys (chorda.en.txt:195).",
+    "checked": "dev-unda-es-200 half; contrast.py gravis-dark (722,305,140,12); frame.rs 908-1000; locales/inst/chorda.en.txt:195",
+    "impact": 2
+   }
+  ],
+  "missed": [
+   {
+    "title": "Modulation chips print engine ids, not words",
+    "evidence": "frame.rs:1492 source_label uppercases the internal tag, giving 'LFO01', 'RELVEL', 'RND', 'MW', 'AT', which are the same in the Spanish window (dev-unda-es-200, dev-exemplar-en-100 (1155,820,315,50)). The style guide (plugin-instrument-uis.md:908) asks for 'LFO 2'.",
+    "proposal": "Give each source a locale key with a short form ('LFO 1', 'Vel. suelta'/'Rel. vel'), with the full name on the help line. Keep the leading zero out.",
+    "impact": 3
+   },
+   {
+    "title": "The theme's lapis blue leaks into skinned faces' chosen segments",
+    "evidence": "calor-dark.png: SLOPE '24 dB' and CIRCUIT 'Clean' (436,290,180,65), QUALITY 'Good 2×' (797,432,150,22) and Chorus 'I' (570,432,130,22) are filled royal blue on brown wood, while Calor's own accent is orange.",
+    "proposal": "Draw a skin's chosen segment in its lamp shape and accent (ADR 0074 line 50-52 already gives the lamp the segment), never the app's accent. Add a test that no skinned face draws the theme accent.",
+    "impact": 3
+   }
+  ]
+ },
+ "verify:flows-and-chrome": {
+  "verdicts": [
+   {
+    "title": "Spanish picker at 200 %: the search field covers the sort control",
+    "verdict": "confirmed",
+    "impact": 4,
+    "reason": "Seen. The search well hides the first sort segment ('Selección' or 'Curated') in English too, not only in Spanish. Cause confirmed at picker_layout.rs:273: x.max(left + s.s(160.0)) puts a 160-pt floor on the search's right edge past sort.left(). ADR 0029 line 66 lists four sort choices, so losing one is not deliberate.",
+    "checked": "Crops of audit/picker-es-200 and picker-en-200 (500,40,1300,110); picker_layout.rs:254-275; picker.*.txt sort and size keys; ADR 0029 line 66"
+   },
+   {
+    "title": "Settings General is nearly empty; language and interface size are buried",
+    "verdict": "confirmed",
+    "impact": 3,
+    "reason": "General holds only the verse (On|Off segments) and the start page (an LED pill), in two idioms, with the second one not under the first one's value column. Language and UI scale are drawn after look_family's theme grid (workspace_settings.rs:595-616). No ADR or decision places them on Appearance.",
+    "checked": "Crop of audit/settings-general-en-100 (500,100,1000,560); workspace_settings.rs:46-75, 233-255, 590-625; grep of the decision-* and feedback-* memories"
+   },
+   {
+    "title": "Latency is said four ways, the device two ways, with engineer words",
+    "verdict": "confirmed",
+    "impact": 3,
+    "reason": "Seen: '256 · 5.3 ms', '10.7 ms round trip', a footer reading '6.9 ms', and the status bar's 'latency {ms} ms' (en.txt:118), which is really plug-in delay (status.latency_tip). The jargon in linux.en.txt is real. The two device names come from the shoot: the selection versus the running engine (audio_chip.rs:522). That half only a real window can confirm. Audit #20 covers the loose sentences, not the vocabulary.",
+    "checked": "Crop of audit/settings-audio-en-100 (720,100,900,560); workspace_status.rs:120-150; en.txt:118-120; devices/linux locales; audio_chip.rs:520-530"
+   },
+   {
+    "title": "A field's placeholder is drawn larger than its value and repeats its label",
+    "verdict": "confirmed",
+    "impact": 3,
+    "reason": "Seen after this round: 'Artist' and 'Album' hints are larger than 'Neon Tide'. In egui 0.36.1 the hint is an atom laid out with no font from the edit (builder.rs:608-636). Its colour is also forced to weak_text_color (builder.rs:615), so the theme's s.t.placeholder at field.rs:246 is ignored. The fix must set the font and paint the hint in the kit itself.",
+    "checked": "Crop of a1/export-en-100 (795,585,360,175) at 2x; kit/field.rs:225-255; egui-0.36.1 text_edit/builder.rs:470-660"
+   },
+   {
+    "title": "The picker's presets are cut off and cannot be heard; preset browsing lives in two places",
+    "verdict": "by_design",
+    "impact": 3,
+    "reason": "ADR 0029 line 78 says the details show the factory presets 'as many as fit, \"+N more\"'. Lines 170-172 leave the audible preview and the preset browsing inside the picker open on purpose (Bitwig named). It loses to Bitwig's popup and still breaks 'every overflowing area scrollable', so it needs the owner's call rather than a silent fix.",
+    "checked": "picker_details.rs:140-175; ADR 0029 lines 55-78 and 165-175; grep of ADR 0101 for picker"
+   },
+   {
+    "title": "The browser lists a sampler's raw layer files as sounds",
+    "verdict": "confirmed",
+    "impact": 2,
+    "reason": "Seen: rows bellycenter_l_vl1_rr1 to rr4 and onwards, raw file_stem (samples_browser.rs:198, 1040), with no grouping and no decision behind it. The comparison is only half fair: FL's browser also shows raw pack file names. Bitwig's .multisample is the fair reference. Audit #13 covers waveforms and length, not naming.",
+    "checked": "Crop of a1/browser-en-100 (0,340,260,260) at 2x; grep of samples_browser.rs for naming and grouping; ADR/BACKLOG grep"
+   },
+   {
+    "title": "Menu shortcuts fail text contrast and the Edit menu carries a mixer command",
+    "verdict": "confirmed",
+    "impact": 3,
+    "reason": "Re-measured after this round's raised plane: 'Ctrl+C' #8ca4de on #2d4786 = 3.60:1, before 3.26:1, still under 4.5. menu_slate.rs:4 chose ink 3 in round 39. The owner's later rule (feedback-themes-legible.md, 2026-11-10: text at 4.5:1 in every theme) overrides it. Shift+F10 'Route menu of the selected strip' does sit in Edit.",
+    "checked": "Crop of a1/menu-en-100 (0,0,420,560); contrast.py on a1 and audit menu-en-100; menu_slate.rs:1-9; routing.en.txt:127; feedback-themes-legible.md"
+   },
+   {
+    "title": "The help line is a 9-px echo in the far corner",
+    "verdict": "by_design",
+    "impact": 2,
+    "reason": "ADR 0111 line 259, from round 39's owner-approved top bar: 'The old hint panel is gone: the help line is the status line's.' The comparison is also weak, because Bitwig's help line sits in its footer too. The real gap is that a menu row echoes its own label: menu rows should say what the command does (ADR 0109).",
+    "checked": "ADR 0111 lines 250-260 and 328-335; ADR 0109 lines 72-117; hint.rs:330-345 (no image opened)"
+   },
+   {
+    "title": "One concept, several words; history and jargon still in labels",
+    "verdict": "confirmed",
+    "impact": 3,
+    "reason": "Spanish files only: 'franja' 23 times, 'la tira' 4 times (lo_mixer.freeze_strip 'Congelar la tira'), 'preajuste' 20 times against 'preset' 78 times. Picker sizes S/M/L are untranslated. There is no glossary ADR. The theme-group wording ('From earlier rounds, redrawn') duplicates audit finding 14 and should be dropped from this one.",
+    "checked": "Counts over the locales/**/*.es.txt and es.txt files; look.*.txt:60-61; analog.*.txt:227; picker.es.txt:82; ADR grep for a glossary"
+   },
+   {
+    "title": "Dialog grammar varies: button order, dimming, a lit key with no action",
+    "verdict": "confirmed",
+    "impact": 2,
+    "reason": "Pixel (300,250): About (35,45,71), the same as the undimmed window, against (18,24,36) under Save, Settings and Export. About draws no scrim, which kit/dialog.rs:10 requires. Seen from source and pixels only. The order and destructive placement were not re-opened; audit #6 covers key families.",
+    "checked": "Python pixel samples of audit about/dialog/settings/export/picker-en-100 and a1/window; grep for the scrim in about*.rs and kit/dialog.rs"
+   }
+  ],
+  "missed": [
+   {
+    "title": "Disabled menu rows are invisible, and this round made it worse",
+    "evidence": "a1/menu-en-100.png Edit ▸ 'Redo · Ctrl+Y' (98,62,220,16): #3758a5 on #2d4786 = 1.32:1. It was 1.50:1 before the raised plane changed (audit/menu-en-100). menu_slate.rs:6 says a disabled row stays 'so its key is still learnt', which nobody can do at 1.3:1.",
+    "proposal": "Disabled ink at about 2.5–3:1 on raised, in every theme: legible but clearly off, like FL's grey rows. Add the disabled row to the theme contrast tests.",
+    "impact": 3
+   },
+   {
+    "title": "kit::field's placeholder ignores the theme's placeholder colour",
+    "evidence": "egui 0.36.1 text_edit/builder.rs:615 overrides every hint atom's colour with visuals.weak_text_color. So field.rs:246's s.t.placeholder never shows, and the hint's font is egui's default body size. This affects every kit field with a hint in all 24 themes.",
+    "proposal": "Paint the hint in the kit (text::paint at the edit's text rect, field font, placeholder token, when the text is empty) and pass no hint_text to egui. Add a golden of an empty field beside a filled one per theme.",
+    "impact": 3
+   },
+   {
+    "title": "The picker header collides in English and at any narrow width, not only in Spanish at 200 %",
+    "evidence": "audit/picker-en-200.png (700,60,800,70): 'Search 20 devices…' also hides the first sort segment ('Curated'). The 160-pt floor at picker_layout.rs:273 hits whenever the header is under about 1,000 pt: 200 % on 1080p, or a picker docked narrow at 100 %.",
+    "proposal": "Lay out from a width budget: fold the sort into a dropdown key under about 1,000 pt and never floor the search past sort.left(). Add a test with no overlapping header rects at widths 700–1,920 in both locales.",
+    "impact": 3
+   }
+  ]
+ },
+ "find:effects-dynamics-eq": {
+  "area": "Effect editors: tone, dynamics, metering, mastering (20 units)",
+  "coverage": "Seen: all 20 -dark unit pictures in two contact sheets (50 %, F:/projects/daw-r43/polish-shots/wf/fx-tone/sheetA.png, sheetB.png). Light: terminus, culmen, discrimen, nitor (sheetL.png). Crops at 1-2x of comprimo, aequalis, discrimen, nitor, culmen, comparatio, terminus, impetus, libra, speculum. 200 %: dev-comp-es-200 and dev-eq-es-200 (dev-limiter-en-200 not opened). Competitors: FabFilter notes only (family.md, pro-l.md); no competitor picture opened, to stay in budget. Not seen: meters at rest (every unit picture has demo signal playing); real clicks.",
+  "findings": [
+   {
+    "title": "At 200 % an editor runs off the screen; its controls cannot be reached",
+    "view": "Every effect editor, interface zoom 200 %",
+    "part": "Floating device window (frame::place)",
+    "evidence": "polish-shots/audit/dev-comp-es-200.png: Reducción/Medidores cut at x=1920, knob row starts y≈1030 and is cut. dev-eq-es-200.png: the band row is cut at y=1040 and no knob is visible. frame.rs:260-300 sizes the window as designed size × scale, with Area.constrain(false).",
+    "why_it_loses": "A Spanish user at 200 % opens Comprimo and sees no knob. FabFilter's size menu (family-11) and FL's wrapper always open within the screen. The polish audit said 200 % had no collisions, so it missed this.",
+    "proposal": "When an editor opens, pick the largest SCALES step whose size fits the work area below the top bar, and keep the window inside the screen. Keep the user's chosen scale for that unit only if it fits. If even 75 % overflows, show a scroll bar.",
+    "kind": "defect",
+    "impact": 5,
+    "effort": "M",
+    "confidence": 0.85,
+    "by_design": "none found. frame.rs:11 keeps the 75–200 % scale per unit kind but nothing fits the window to the screen. Searched frame.rs, kit/shell.rs:65 and :1132."
+   },
+   {
+    "title": "The theme's blue sits in every unit's skin: chosen segments and meter wells",
+    "view": "Terminus, Porta, Tonsor, Discrimen, Fervor, Sibilus, Speculum, Multiplex",
+    "part": "Segmented controls; level meter wells",
+    "evidence": "sheetA/B: Terminus 'Out' and 'Clean', Porta 'Classic', Tonsor 'Soft', Discrimen 'Both' and Speculum's tabs are all Lapis blue on maroon, brown or olive. terminus-dark.png: meter well (590,120)=#102455 on a panel of #462C30. kit/segmented.rs:254 fills the chosen segment with t.menu.",
+    "why_it_loses": "Each unit's skin is broken by a stock blue, which reads as a generic kit. FabFilter, Pro-L and Pro-C draw selection and meters in the product's own colour on neutrals, so the family looks cast as one piece.",
+    "proposal": "Draw the chosen segment as a lit tile in skin.accent (with its contrast checked), and the meter well and bar in the skin's surface ladder (its well tint). Then add the skin contrast test the round already runs to segments and meters as well.",
+    "kind": "consistency",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.8,
+    "by_design": "Contradicts ADR 0074 §1 ('the lamp shape lights the whole button and the segmented control's chosen segment'; skin accent per unit). No decision found that keeps the theme's blue."
+   },
+   {
+    "title": "Gain reduction is shown four different ways, and two of them do not teach",
+    "view": "Comprimo, Vinculum, Terminus, Culmen",
+    "part": "GR meters",
+    "evidence": "comprimo-dark.png (900,180,240,140): a needle face printed 'VU' with no digits shows reduction, and its IN/GR/OUT bars have no scale. Vinculum's needle prints 'GAIN REDUCTION dB' with digits. Terminus (t1.png) has only the text 'GR −5.7' and no GR bar beside L/R. Culmen has no GR meter.",
+    "why_it_loses": "Pro-L and Pro-C (pro-l-03) put a red GR bar with a peak marker and a resettable readout next to the output meter, on a printed dB scale. Cantus makes the user learn each unit's own meaning of 'needle'.",
+    "proposal": "One GR grammar across dynamics: a red bar hanging from 0 on a printed dB scale (1, 3, 6, 10, 20), a peak hold and a click-to-reset readout. On Comprimo's face print 'GR dB' and the digits. Give Terminus and Culmen the bar.",
+    "kind": "legibility",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.75,
+    "by_design": "comp_editor/vu.rs:1 makes the needle deliberate (round 32, ADR 0074), but no decision covers the missing digits or the missing GR bars in Terminus and Culmen."
+   },
+   {
+    "title": "Displays without scales: amplitude, time and units are missing",
+    "view": "Impetus, Discrimen, Speculum, Aequalis",
+    "part": "Main displays",
+    "evidence": "i1.png (impetus-dark 0,40,1000,240): 'Input and gain' has only BOOST/CUT and 'A hit through it' has no axis. Its 'IN' legend is dark grey on black. Discrimen's display has no dB or time ruler. Speculum's vectorscope has no grid scale, and its spectrum has no 20 Hz or 20k. Aequalis's dB axis has no 'dB' (dev-eq-es-200).",
+    "why_it_loses": "Pro-C 3 and Pro-L print dB on the display's edge and draw time as it scrolls. FL Parametric EQ 2 labels Hz and dB. A display that cannot be read in numbers is decoration, not an instrument.",
+    "proposal": "Every display gets a dB scale with the unit on its first tick ('0 dB'), a time ruler (ms or beats), Hz on frequency edges including 20 Hz and 20k, and minor log grid lines. Legends must reach 4.5:1.",
+    "kind": "legibility",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.8,
+    "by_design": "none found. Searched ADR 0024 and 0074; ADR 0074 §7 only says displays draw with skin::display_style."
+   },
+   {
+    "title": "The three weakest editors are Impetus, Discrimen and Libra",
+    "view": "Impetus, Discrimen, Libra",
+    "part": "Whole face",
+    "evidence": "Impetus (i1.png): decays drawn as grey slabs with stair-stepped edges, and five bottom cells with one knob each. Discrimen (sheetL): the 'The parts now' card holds 9 rows over about 300 px of empty paper. Libra (l1.png): a brass balance fills the centre while 'Level −13 dB' is about 7 px and no balance number is printed.",
+    "why_it_loses": "Beside Pro-C or FL Maximus these look like first drafts: crude waveform drawing, idle area and a metaphor that hides the reading. A 1 dB tilt of the beam cannot be seen.",
+    "proposal": "Impetus: a smooth envelope with gradient fill like Pro-C, scales, and a 2×2 knob block. Discrimen: readings as meters beside the display, which widens into the freed space. Libra: L/R meters and a large balance in dB, with the scale as a small pointer.",
+    "kind": "finish",
+    "impact": 4,
+    "effort": "L",
+    "confidence": 0.7,
+    "by_design": "none found for the layouts. The faces come from ADR 0074 (round 32 skins). Searched fx/impetus.rs, discrimen.rs, libra.rs doc comments."
+   },
+   {
+    "title": "Capital lettering breaks units: 'CREST DB', 'GR · 10 S'",
+    "view": "Comprimo (en and es), any skin with caps lettering",
+    "part": "Small titles in the meters card",
+    "evidence": "c1.png (comprimo-dark 860,120,400,280): 'CREST DB' and 'GR · 10 S'. In Spanish these become 'CRESTA DB' and 'RG · 10 S'. locales/fx/compressor.en.txt:98,101 hold 'GR · 10 s' and 'Crest dB'. kit/text.rs:220 upper-cases the whole string.",
+    "why_it_loses": "'DB' and 'S' are wrong unit symbols (SI: dB, s). A mastering user reads that as carelessness, which is the opposite of 'ten years more polish'.",
+    "proposal": "Make the caps transform skip unit tokens (dB, dBTP, dBFS, s, ms, Hz, kHz, LU, LUFS) with a test that scans every lettered string. Or move units out of titles into the value column.",
+    "kind": "words",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.9,
+    "by_design": "Caps come from each skin's Lettering (ADR 0074 §1), which is deliberate. Upper-casing the units is not covered by any decision."
+   },
+   {
+    "title": "Codes in place of words, and values without units in the same row",
+    "view": "Culmen, Terminus",
+    "part": "Knob row labels and values",
+    "evidence": "cu1.png (culmen-dark 0,560,760,160): 'THR LO', 'RAT LO', 'RNG LO'. Threshold '−14.0', Range '12.0', Knee '6.0' and Band gain '+0.0' have no unit, while Attack shows '10 ms'. Terminus and Culmen also use 'LINK T' and 'LINK R'. Strings are in maximizer.en.txt:169-178 and limiter.en.txt:173.",
+    "why_it_loses": "CLAUDE.md asks for clear label/value units. Pro-L and Pro-MB write 'Lookahead', 'Attack' and 'Release' in full, with a unit on every value. Codes like these read as a 2005 shareware panel.",
+    "proposal": "Write the labels in full, on two lines if needed ('Threshold / low'). Show the unit on every value (dB, :1, dB, dB). Turn 'Link T/R' into 'Link · transients' and 'Link · release'. Test every row so that each value states its unit.",
+    "kind": "words",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.85,
+    "by_design": "none found. The .short keys exist to fit width. No ADR allows codes. ADR 0024 §3 says 'no loose words, clear label/value units'."
+   },
+   {
+    "title": "Walls of equal small knobs where the display should be the editor",
+    "view": "Culmen, Multiplex, Purus, Lenis, Comparatio",
+    "part": "Bottom control rows",
+    "evidence": "sheetA: Culmen's 'Full' card has 10 identical knobs of about 28 px, plus 7 in Brickwall. Multiplex's band row has 13. Purus has three rows of 6–8. Labels sit about 7 px tall at 100 %.",
+    "why_it_loses": "FabFilter (family.md §0.3) makes the display the editor. Pro-MB shows only the selected band's few controls in a floating panel. A flat row of equal knobs hides what matters and wastes the display.",
+    "proposal": "Size knobs by importance: 1–2 hero knobs per card, secondary controls on half-size cells. Move per-band parameters into a band panel next to the selected handle on the display, as Aequalis's popup already does. Keep the knob rows for global controls only.",
+    "kind": "layout",
+    "impact": 3,
+    "effort": "L",
+    "confidence": 0.6,
+    "by_design": "none found for these rows. ADR 0074 gives the faces, not the layout. Aequalis's band popup shows the house already knows this pattern."
+   },
+   {
+    "title": "Small labels in the displays fail contrast",
+    "view": "Comprimo, Nitor, Vinculum",
+    "part": "Axis ticks, captions, display labels",
+    "evidence": "dev-comp-es-200.png: 'ESCALA' (1138,506,68,22) 1.50:1, history axis '−12' (36,615,34,22) 3.46:1. comprimo-dark 'GR · 10 s' 3.46:1. nitor-dark 'LOW MIDS' (530,198) 3.52:1 at about 7 px caps. vinculum-dark caption (680,445) 3.11:1.",
+    "why_it_loses": "FabFilter's known weakness is secondary labels at about 2.5:1 (family.md §0.4). Cantus set out to fix that and does it only partly. At 100 % these words cannot be read.",
+    "proposal": "Add the display ink (each skin's display_style) to the skin contrast test the round runs: text 4.5:1 and marks 3:1, with a 9 px minimum cap height at 100 %. Raise the paper skins' axis ink and Nitor's label ink.",
+    "kind": "legibility",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.8,
+    "by_design": "none. The polish report's skin contrast test (polish.md:45) covers surfaces, not display ink. Its 2.0:1 quiet ink note is about the main window."
+   },
+   {
+    "title": "Nitor's face is mostly empty plum around one knob",
+    "view": "Nitor enhancer",
+    "part": "Centre arc, preset column, right readings",
+    "evidence": "sheetB nitor: the left column holds 5 style rows over about 420 px of blank space. The arc floats in empty space and its BODY, PRESENCE and AIR labels sit far apart. The right column's readings are about 7 px ('49.0 Hz' 4.63:1). Light theme: the dark centre panel sits on pink (sheetL).",
+    "why_it_loses": "Its one-knob neighbours in class, iZotope's Ozone-style macro and FL's Soundgoodizer, fill the face with a live reading, a spectrum that moves with Amount. Here the drawing is decoration and the information is tiny.",
+    "proposal": "Draw a live band spectrum under the arc, with Body, Presence and Air as bars that grow with Amount. Put the style list in a compact segmented row and give the freed column to before/after loudness. Raise the right readings to 11 px.",
+    "kind": "layout",
+    "impact": 2,
+    "effort": "M",
+    "confidence": 0.6,
+    "by_design": "The face is decision-round41-content.md (a one-knob enhancer, round 41). The layout itself is not covered by a decision."
+   }
+  ],
+  "strengths": [
+   "Comprimo's paper history with its red reduction band, Vinculum's console with twin needles and Purus's restoration bench are a real identity that FabFilter does not have.",
+   "All twenty editors share one frame: header with preset well, A|B, undo and bypass, and a footer with the help line, latency and OUT meter. This matches FabFilter's frame language (family.md §0.1).",
+   "Aequalis's display, with region names, dynamic bands, band popup and analyser, stands with Pro-Q.",
+   "Terminus's history, with ceiling, target and GR labels on the trace and its loudness card, teaches better than FL's Limiter.",
+   "Monospaced values with units in the dynamics editors keep columns steady as values change."
+  ]
+ },
+ "find:effects-time-mod-creative": {
+  "area": "Effect editors for space, time, modulation and character (25 units: spatium, aula, delay, caelum, concentus, flexus, phasis, tremor, vibrans, anulus, translatio, fluctus, cribrum, fragor, lapsus, vetus, tabula, saltus, rota, arca, loquax, fractus, tonus, calculus, tactus)",
+  "coverage": "Seen: all 25 -dark.png as three contact sheets (F:/projects/daw-r43/polish-shots/wf/fx-space-time/s1.png, s2.png, s3.png). Six -light.png on one sheet (light.png). 1x and 3x crops of Concentus, Delay, Arca, Rota, Tabula, Tremor, Lapsus and Spatium (c1–c6). The Spanish shots at 100 % and 200 % of Delay and Spatium (es.png, c4.png). The competitors: Luxeverb, Fruity Delay 3, Vintage Chorus, ChromaVerb, Roar and EchoBoy (ref.png). Contrast measured with contrast.py. The tool reads the commonest colour, so a textured ground adds about ±0.3 to the ratio. Source checked: modfx.rs, frame.rs, space_curve.rs, rota_display.rs, kit/text.rs; ADRs 0074, 0131, 0133 and 0134. NOT seen: the real window, hover and drag states, a playing signal (the unit pictures are at rest), the 22 other themes, Spanish for 23 of the editors, the B3/A1 shots of this area. The weakest three: Concentus (finding 4), Tabula (finding 6) and Rota (finding 7).",
+  "findings": [
+   {
+    "title": "Hardware faces end at the picture; the controls are a generic kit strip",
+    "view": "Arca, Rota, Vetus, Lapsus, Loquax",
+    "part": "control row under the hardware picture",
+    "evidence": "F:/projects/daw-r43/polish/docs/images/units/arca-dark.png (0,560,820,140): the amp's Gain/Bass/Middle/Treble are ~30-px kit knobs in cards under the chassis drawing. Rota (0,525,1260,150) is the same. Crop c2.png.",
+    "why_it_loses": "EchoBoy (st-02) and Vintage Chorus (25): the controls ARE the face, with printed legends, tick scales and range ends. Here the hardware is a picture you look at, and you play it through the same strip every editor has.",
+    "proposal": "Make the faceplate the control surface. Arca: 44-px chicken-head knobs over printed 0–10 scales, with the lamp and the jacks on one enamel plate. Rota: a half-moon Stop/Slow/Fast switch on the cabinet. Vetus: knobs on the deck. Keep the kit strip only for secondary settings.",
+    "kind": "finish",
+    "impact": 5,
+    "effort": "L",
+    "confidence": 0.75,
+    "by_design": "ADR 0134 and ADR 0133 'The window': design sheets v1 and v2, approved by the owner on 2026-11-16, put the faceplate in this strip. Deliberate, but it loses to the hardware-style references."
+   },
+   {
+    "title": "Small knobs scattered across wide cards: the bottom rows are mostly empty",
+    "view": "Delay, Vibrans, Tremor, Concentus, Anulus, Flexus, Fluctus (the modulation template)",
+    "part": "bottom control cards",
+    "evidence": "delay-dark.png (705,440,295,180): the Output card holds one pill and one ~30-px knob. vibrans-dark.png (800,440,200,180): two knobs. Tremor's Rate knob ring is ~33 px (c5.png). Fruity Delay 3 (30) puts ~55-px knobs in a 1123x328 window.",
+    "why_it_loses": "Luxeverb and Fruity Delay 3 fill each section with large knobs, value cells and tall caps labels. Cantus leaves 60–70 % of each card's area empty, so the knobs look like decoration on a flat sheet.",
+    "proposal": "Set the knobs in a grid at 40–44 px (hero knobs at 64), with legends at the ends of the travel and a tick scale. Size each card to its controls, and give the height saved to the display, which is the editor's strength.",
+    "kind": "layout",
+    "impact": 5,
+    "effort": "M",
+    "confidence": 0.8,
+    "by_design": "none found. Searched ADR 0055, ADR 0074 and modfx.rs: the card grid is a template, and no decision sets the knob size relative to the card."
+   },
+   {
+    "title": "At 200 % on a 1080p screen the editor spills off the screen",
+    "view": "Delay, Spatium (and every 1000x640 editor) in Spanish at 200 %",
+    "part": "floating editor window",
+    "evidence": "F:/projects/daw-r43/polish-shots/audit/dev-delay-es-200.png (1440,160,480,920): the tail reads '2.', the tone reads '-5.8 dB a 8', the sentence reads 'cruz'. The Tiempo, Repeticiones and Salida knobs are below the screen. In dev-space-es-200.png, Salida is cut. frame.rs:241 position() clamps the position, never the size.",
+    "why_it_loses": "Pigments, Serum and Soundtoys snap their scale so the plug-in stays whole on screen. Here the user can reach neither the Delay's controls nor its readouts.",
+    "proposal": "Before placing an editor, fit its scale to the content rectangle (min of the designed scale and the screen's fit, keeping the aspect ratio), and say the fitted percentage in the header. Otherwise scroll the body. Add a test at 1920x1080 and 200 %.",
+    "kind": "defect",
+    "impact": 5,
+    "effort": "S",
+    "confidence": 0.85,
+    "by_design": "none found. frame.rs:238-258 keeps the window reachable but does not mention its size. ADR 0074 promises resizing from 75 to 200 %, not fitting to the screen."
+   },
+   {
+    "title": "Concentus at rest: half its controls are dead and unreadable",
+    "view": "Concentus (Juno II preset)",
+    "part": "LFO and Voices cards",
+    "evidence": "concentus-dark.png (165,430,565,180): six of eleven controls are greyed. Rate label 1.42:1, its value 1.38:1, Voices label 1.40:1, all turned navy (#293b60) on grey. In the light theme, 1.17–1.20:1. The Free/Sync segments still look live. Crop c1.png.",
+    "why_it_loses": "Vintage Chorus (25): every control is live, and the mode buttons carry LEDs. A chorus that opens with half its face dark looks broken, the defect audit finding 8 found in the shell.",
+    "proposal": "In fixed models, replace the dead knobs with engraved readouts of the model's own values ('Juno II · 0.83 Hz · 2 voices') at ≥4.5:1, with a lock mark. Or fold both cards into one 'model' plate. Grey the segments too, or hide them.",
+    "kind": "idle_state",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.85,
+    "by_design": "modfx.rs:784: 'drawn greyed rather than hidden, so the layout never jumps'. The decision is the code's (ADR 0055 family), not the owner's. The illegible ink and the hue shift are not decided anywhere."
+   },
+   {
+    "title": "Arca in the light theme: labels and arcs vanish on mint enamel",
+    "view": "Arca, light theme",
+    "part": "faceplate control row",
+    "evidence": "arca-light.png (0,560,840,180): Middle and Gain labels 1.66:1 (#81ae9e on #598676), Bass label 3.44:1, values 3.16:1, the Output unit 1.64:1. The value arcs are nearly invisible. Crop c6.png.",
+    "why_it_loses": "Pigments and Massive X keep dark knob bodies and readable ink in the light theme. The ADR promises 4.5:1 on each material's extremes, and this faceplate breaks that promise. The amp looks washed out and toy-like.",
+    "proposal": "Keep the amp's plate dark in both themes, since hardware does not change colour with the theme. If it must be light, ink the plate #17202a and floor it with materials::floor over the hammered-enamel peaks. Add Arca light to the legibility test.",
+    "kind": "legibility",
+    "impact": 4,
+    "effort": "S",
+    "confidence": 0.75,
+    "by_design": "ADR 0074 §4 requires 4.5:1 via materials::floor, and this face fails it. The Graphite and Oxblood colourways (ADR 0134) say nothing of a mint light variant."
+   },
+   {
+    "title": "Tabula's pedals are flat colour slabs of random proportions on a flat board",
+    "view": "Tabula",
+    "part": "pedalboard",
+    "evidence": "tabula-dark.png (60,220,1000,320), crop c3.png: Spatium is a 340x300 slab, wider than tall, and Concentus is 125 px wide. No pedal has an enclosure side or a contact shadow. The rails are 1-px lines on #202124. The knob words are ~7-px caps.",
+    "why_it_loses": "Fragor's own pedals in the next window (fragor-dark.png) have real silhouettes, a bevel and a shadow. Real board plug-ins draw boxes standing on velcro. Tabula reads as a diagram, not a board.",
+    "proposal": "Give each enclosure 5-px sides and a soft contact shadow. Take sizes from real formats (125B, 1590BB, a big box for reverbs) instead of stretching to fill. Draw the board in FineTolex with two velcro rails, and keep knob words at 9 px or more.",
+    "kind": "finish",
+    "impact": 4,
+    "effort": "M",
+    "confidence": 0.7,
+    "by_design": "ADR 0131 'The window', approved 2026-11-15 (v2): pedals scale up to 145 % to fill the board's height, and knob words shrink to 66 %. The stretching and the small words are therefore decided. The flatness is not."
+   },
+   {
+    "title": "Rota's horn is two black discs; its top view is an abstract copper square",
+    "view": "Rota",
+    "part": "cut-away and from-above displays",
+    "evidence": "rota-dark.png (90,110,180,140): the horn is two flat dark circles. (1240,230,240,120): the top view is a copper square, a needle and concentric rings. Crop c2.png.",
+    "why_it_loses": "Beside Caelum's astrolabe and Arca's valves, Rota's signature part, the turning horn, is not recognisable. A rotary plug-in sells itself on the horn and drum seen turning.",
+    "proposal": "Draw the horn's two flared bells foreshortened as they turn (ellipses that change with the angle, a shaft, a counterweight). Draw the drum's scoop as a rotating baffle. From above, show the horn's arm as the horn itself, with the microphones as small mics on stands.",
+    "kind": "finish",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.7,
+    "by_design": "ADR 0133, window approved 2026-11-16, and rota_display.rs:1-9 ask for 'the horn's two bells turning' and 'the horn's arm and the drum's opening'. The picture falls short of that intent."
+   },
+   {
+    "title": "Value units in the theme's lapis blue at 3.8:1 on every face",
+    "view": "Tremor, Concentus, Flexus, Spatium (every proportional value)",
+    "part": "knob value line",
+    "evidence": "tremor-dark.png (387,557,14,12): 'Hz' #6984c0 on #1d2e2a, 3.84:1, a blue on green tweed. concentus-dark.png (840,555,18,13): 'kHz' at 3.81:1. Meanwhile Phasis, Vibrans and Delay set values whole in mono. Crop c5.png.",
+    "why_it_loses": "Text needs 4.5:1, and a lapis unit on green, red or brown faces is off the face's palette. Two value typographies across one family read as unfinished.",
+    "proposal": "Set the unit in the face's dim text, floored to 4.5:1, one size down. Choose one value face for the whole family: mono everywhere, or proportional everywhere.",
+    "kind": "legibility",
+    "impact": 3,
+    "effort": "S",
+    "confidence": 0.75,
+    "by_design": "kit/text.rs:142 (round 39, des-controls) sets the unit a size down in ink 3. Neither the blue hue nor the contrast below 4.5 is decided anywhere."
+   },
+   {
+    "title": "The Delay's 'What is heard' column: read-only facts dressed as text fields",
+    "view": "Delay",
+    "part": "right column",
+    "evidence": "delay-dark.png (735,20,265,280), crop c4.png: four values sit in blue-edged wells that look editable, right-aligned 230 px from their labels. The lower half of the column is empty. At 200 % in Spanish it is the part that gets cut.",
+    "why_it_loses": "EchoBoy puts exact values in LED readouts, and ChromaVerb prints them beside the knob in accent. Here an input-looking well invites a click that does nothing, and the column steals the width the Time controls need.",
+    "proposal": "Print '8 repeats · 3.00 s tail · −5.8 dB at 8 kHz · first left' on the display as legends on the echoes. Give the column back to the Time and Repeats controls, or turn it into one LCD readout plate.",
+    "kind": "layout",
+    "impact": 3,
+    "effort": "M",
+    "confidence": 0.7,
+    "by_design": "none found. delay_view.rs was not read line by line, and decision-round39-answers.md only asks for Delay sync and a plug-in build."
+   },
+   {
+    "title": "Spatium spends its display on an engineering table",
+    "view": "Spatium",
+    "part": "decay curve's octave table",
+    "evidence": "spatium-dark.png (0,405,600,75): three rows by eight bands of 10-px numbers (Curve, Engine, Measured, in seconds). It shows the engine disagreeing with the curve: 4.14 s vs 3.39 s measured at 125 Hz. Crop c5.png.",
+    "why_it_loses": "ChromaVerb's display is the sound itself, a coloured spectrum decay, and Luxeverb shows value cells per knob. A visible table of discrepancies reads as a test report and invites distrust.",
+    "proposal": "Hide the table behind a 'Numbers' toggle or the hover tooltip. Give its 75 px to the curve, and keep 'measured' as the hollow squares on the curve only.",
+    "kind": "layout",
+    "impact": 2,
+    "effort": "S",
+    "confidence": 0.65,
+    "by_design": "space_curve.rs:10-11 says 'the octave table prints the three in seconds': the module's own decision, not the owner's."
+   }
+  ],
+  "strengths": [
+   "The displays show the effect at work, drawn from the DSP's own settings, not decoration: the Delay's echoes in time with ping-pong and decaying tone, Aula's impulse response, the voices of Concentus, Tremor, Vibrans and Phasis over two cycles, Flexus's comb, the spectra of Anulus and Translatio, Spatium's decay and tail, Lapsus's tape-stop bank. Nothing in FL, Logic or Ableton explains a modulation effect this well.",
+   "One frame across all 25 editors (header, preset field, A/B, the footer's help line, cards with titles) with a face of its own per unit (ADR 0074), the Soundtoys model done more consistently than FL's mixed plug-in families.",
+   "The signature pictures stand with the best: Caelum's astrolabe and night sky, Fragor's pedal silhouettes with lamps and footswitches, Vetus's cassette, Arca's valves glowing by load, Loquax's microphone and VU pair.",
+   "Every display has a meaningful rest state: a computed curve, never an empty black box. Concentus's mono check gives a verdict in words.",
+   "Spanish at 100 % fits in Delay and Spatium. Nothing collides there."
+  ]
+ },
+ "verify:effects-dynamics-eq": {
+  "verdicts": [
+   {
+    "title": "At 200 % an editor runs off the screen; its controls cannot be reached",
+    "verdict": "confirmed",
+    "reason": "Both 200 % pictures show it: Comprimo's knob row and Aequalis's band row are cut at the bottom edge. frame.rs:241-257 clamps only the position (120 px kept visible). place() uses constrain(false), and nothing fits the scale to the screen. Comprimo is 1260×780 pt, so it also overflows a common 1080p laptop at 150 % (1280×720 pt). No decision found.",
+    "checked": "audit/dev-comp-es-200.png and dev-eq-es-200.png (half-size); frame.rs:1-17, 236-300; kit/shell.rs:65 SCALES; grep of adr/STATUS/claude-memory/BACKLOG for screen-fit decisions",
+    "impact": 5
+   },
+   {
+    "title": "The theme's blue sits in every unit's skin: chosen segments and meter wells",
+    "verdict": "confirmed",
+    "reason": "Seen in Terminus (Clean, Out and Live/Song segments, navy meter wells on maroon), Discrimen (Both, Look-ahead on brown) and Nitor (Octave down, On on plum). In Slate, paint_slate fills the chosen segment with t.menu. Skin::tokens (skin.rs ~505-520) tints surfaces but never menu, so it contradicts ADR 0074 §1 and §4.",
+    "checked": "units/terminus-dark.png, discrimen-dark.png, nitor-dark.png; kit/segmented.rs:55-135, 228-265; kit/skin.rs:490-540; ADR 0074 lines 40-95; polish.md and ADR 0111 §14 (no unit change this round)",
+    "impact": 4
+   },
+   {
+    "title": "Gain reduction is shown four different ways, and two of them do not teach",
+    "verdict": "confirmed",
+    "reason": "Partly over-claimed. Comprimo is real: the VU face prints 'VU' with no digits, and the IN/GR/OUT bars have no scale. But Culmen does show reduction: the brickwall's red from the top plus per-band gain lanes (max.history_tip). Terminus's history has a scaled GAIN REDUCTION lane. Only the bar-beside-output grammar is missing. The needle is deliberate (vu.rs:1, ADR 0074).",
+    "checked": "comp-meters crop (comprimo-dark 860,100,400,300 at 2x); culmen-dark.png; terminus-dark.png; comp_editor/vu.rs:1-40; locales maximizer.en.txt history_tip",
+    "impact": 3
+   },
+   {
+    "title": "Displays without scales: amplitude, time and units are missing",
+    "verdict": "confirmed",
+    "reason": "Impetus's 'Input and gain' has only BOOST/CUT. 'A hit through it' and Discrimen's display have no dB or time axis. One part is wrong: Impetus's IN legend measures 8.68:1, not dim (only its swatch line is grey). No decision found. ADR 0074 §1 says only that display words reach 4.5:1.",
+    "checked": "units/impetus-dark.png, discrimen-dark.png; contrast.py on impetus IN/OUT/BOOST; impetus.rs doc comment; ADR 0074 §1 and §7",
+    "impact": 4
+   },
+   {
+    "title": "The three weakest editors are Impetus, Discrimen and Libra",
+    "verdict": "confirmed",
+    "reason": "Impetus: stair-stepped grey slabs, a crude drawing. Discrimen: 'The parts now' holds six rows over about 190 px of empty brown. Libra is by design, though: the brass balance is the owner's own choice (ADR 0130 lines 3-4 and §4 line 156, 2026-11-14), so changing it needs his question. Libra's small 'Level −13 dB' is still a fair note.",
+    "checked": "units/impetus-dark.png, discrimen-dark.png, libra-dark.png; libra_balance.rs:1-10; impetus.rs:1-8; ADR 0130 lines 1-8, 145-160",
+    "impact": 4
+   },
+   {
+    "title": "Capital lettering breaks units: 'CREST DB', 'GR · 10 S'",
+    "verdict": "confirmed",
+    "reason": "Seen in Comprimo's meters card. resolve() in text.rs:214-222 calls to_uppercase on the whole string with no unit exemption. The Spanish strings are 'RG · 10 s' and 'Cresta dB', which become 'RG · 10 S' and 'CRESTA DB'. Lettering caps are deliberate (ADR 0074 §1), but nothing covers unit symbols.",
+    "checked": "comp-meters crop; locales/fx/compressor.en.txt:98,101 and .es.txt:98,101; kit/text.rs:210-222",
+    "impact": 3
+   },
+   {
+    "title": "Codes in place of words, and values without units in the same row",
+    "verdict": "confirmed",
+    "reason": "Culmen's Full card reads THR LO, RAT LO, RNG LO. Threshold −14.0, Range 12.0, Knee 6.0 and Band gain +0.0 carry no unit beside '10 ms' and '−1.0 dB'. Brickwall has LOOK, LINK T, LINK R. The strings are .short keys in maximizer.en.txt and limiter.en.txt:173-174. This goes against CLAUDE.md's 'clear label/value units'.",
+    "checked": "units/culmen-dark.png; locales/fx/maximizer.en.txt:165-180; limiter.en.txt:17,173-174",
+    "impact": 3
+   },
+   {
+    "title": "Walls of equal small knobs where the display should be the editor",
+    "verdict": "confirmed",
+    "reason": "Culmen's Full card has 10 equal knobs of about 28 px. Brickwall has 7 small ones beside one Drive hero. Fair as layout criticism, and no decision covers it. Multiplex, Purus, Lenis and Comparatio were not opened by me. The cost is large and the benefit mostly for experts.",
+    "checked": "units/culmen-dark.png; ADR 0074 (faces, not layout)",
+    "impact": 2
+   },
+   {
+    "title": "Small labels in the displays fail contrast",
+    "verdict": "confirmed",
+    "reason": "Narrowed. 'ESCALA' measures 1.50:1, a real failure: it is a control's label. The other readings (3.46:1 history '−12' and 'GR · 10 s', 3.11:1 Vinculum caption) meet ADR 0074 §1's written floor of dim words at 3:1 on a display. Raising them is a change to that rule, not a fix of a defect.",
+    "checked": "contrast.py on audit/dev-comp-es-200.png (1138,506,68,22 and 36,615,34,22), comprimo-dark GR stats, vinculum-dark (680,445); ADR 0074 §1 line 43",
+    "impact": 2
+   },
+   {
+    "title": "Nitor's face is mostly empty plum around one knob",
+    "verdict": "confirmed",
+    "reason": "Seen. The style list fills only the top 280 px of its column. Arc labels such as 'LOW MIDS +0.0 dB' are about 7 px. The right column's readings are small. The owner approved Nitor only by ear (round-41.md:41, 'suena bien'), not its layout, so this is not by design. It is a fair note, with low reach.",
+    "checked": "units/nitor-dark.png; claude-memory/round-41.md:30-43; decision-round41-content.md",
+    "impact": 2
+   }
+  ],
+  "missed": [
+   {
+    "title": "The theme leak is wider: value units, A|B and display grids stay Lapis blue in every skin",
+    "evidence": "Unit suffixes are blue on plum, olive and maroon: Nitor '100 Hz', '+0.0 dB'; Impetus '10.0 ms'; Culmen 'ms', 'dB'. cell.rs:274 inks units with t.placeholder, which Skin::tokens (skin.rs ~505-520) never tints. The header A|B is blue on every skin. Terminus's history grid is blue on maroon.",
+    "proposal": "Tint t.placeholder, menu, menu_band and the display grid in Skin::tokens, or derive them from the accent. Extend skin::contrast_failures to report any untinted theme hue inside a worn window.",
+    "impact": 4
+   },
+   {
+    "title": "Comprimo's needle face is printed 'VU' while it shows gain reduction",
+    "evidence": "comprimo-dark (about 860-1040, 260-330): the face says 'VU' with an unnumbered arc. vu.rs:1 says it shows the gain reduction. A user reads it as a level meter, beside a GR bar that has no scale.",
+    "proposal": "Print 'GR dB' and the digits 0, 3, 6, 10, 20 on the arc. Keep the backlit face that is the unit's identity.",
+    "impact": 3
+   },
+   {
+    "title": "The editor's size has no fit-to-screen and no visible scroll at any zoom",
+    "evidence": "frame.rs position() keeps only 120 px horizontally and 28 px vertically on screen. place() clips the body to the rect with no scroll. A 1080p laptop at 150 % (1280×720 pt) already cuts Comprimo (1260×780 pt at 100 %) and Culmen (1180×720).",
+    "proposal": "On open and on window resize, step the scale down through SCALES until the editor fits under the top bar, and say 'Scaled to fit' in the size pill. Add a test that opens every unit in a 1280×720 pt context and asserts that it fits.",
+    "impact": 4
+   }
+  ]
+ },
+ "verify:effects-time-mod-creative": {
+  "verdicts": [
+   {
+    "title": "Hardware faces end at the picture; the controls are a generic kit strip",
+    "verdict": "by_design",
+    "reason": "The owner approved these windows on 2026-11-16 (ADR 0134 l.208-212 for the faceplate in hammered enamel; ADR 0133 l.81-83 for Rota). The finding also overstates the case: Arca's knobs already sit on one enamel plate with the lamp and the HIGH/LOW jacks, not in kit cards. What remains is the 32-px knob size, which is a design question to put to the owner.",
+    "checked": "arca-dark.png whole, rota-dark.png whole, ADR 0134 l.206-215, ADR 0133 l.80-85",
+    "impact": 3
+   },
+   {
+    "title": "Small knobs scattered across wide cards: the bottom rows are mostly empty",
+    "verdict": "by_design",
+    "reason": "The empty cards are real: Delay's Output card holds one pill and a ~30-px Mix knob. But the size is decided. ADR 0111 l.303 sets knobs at M 32 for effects and L 52 for an editor's main controls. The auditor said no decision existed. Delay already has a hero knob (~80 px Note value) and a ~55-px Feedback knob, so the 'all small' claim does not hold.",
+    "checked": "delay-dark.png whole, ADR 0111 l.303-306, grep of ADRs 0055/0074",
+    "impact": 3
+   },
+   {
+    "title": "At 200 % on a 1080p screen the editor spills off the screen",
+    "verdict": "confirmed",
+    "reason": "Seen. In dev-delay-es-200.png the window runs past the right and bottom edges: the readouts are cut ('2.', '-5.8 dB a 8', 'cruz') and the Time, Repeats and Output knobs are below the screen. frame.rs:242-258 position() clamps only the window's corner. No ADR fits an editor's scale to the screen. The user can shrink it with the grip, but it opens broken.",
+    "checked": "audit/dev-delay-es-200.png downscaled whole; frame.rs grep l.11-13, 242-260; ADR grep for fit/screen/laptop",
+    "impact": 4
+   },
+   {
+    "title": "Concentus at rest: half its controls are dead and unreadable",
+    "verdict": "confirmed",
+    "reason": "I measured 1.38-1.44:1 navy ink on the LFO and Voices cards. The Free/Sync segments and the waveform picks still look live. Greyed-not-hidden is only the code's comment (modfx.rs:784), and ADR 0111 l.232 keeps ink 4 for idle marks. Nothing decides that the starting preset opens with half the face dead, or that live-looking segments sit in a dead card.",
+    "checked": "concentus-dark.png crop (0,420,1000,220); contrast.py on Rate, Rate value, Voices, Delay value and Width; modfx.rs l.778-792; ADR 0111 l.228-233, 672-678",
+    "impact": 4
+   },
+   {
+    "title": "Arca in the light theme: labels and arcs vanish on mint enamel",
+    "verdict": "confirmed",
+    "reason": "Seen. The Gain, Bass, Middle and Output labels measure 1.66:1 (#81ae9e on #598676). The blue 'dB' is nearly invisible, and only two knobs show a value arc. ADR 0074 l.73-77 promises 4.5:1 on a material's extremes, so this face breaks a written rule. The impact is lower because it shows only in the light theme.",
+    "checked": "arca-light.png crop (0,570,860,150); contrast.py on four labels; ADR 0074 l.43, 73-81; skin.rs contrast_failures",
+    "impact": 3
+   },
+   {
+    "title": "Tabula's pedals are flat colour slabs of random proportions on a flat board",
+    "verdict": "by_design",
+    "reason": "Overstated. The crop shows rounded enclosures with lit bevel edges, LEDs, chrome jacks, footswitches and cables, not slabs. The sizes are the user's own ('its place on the board (size, lane…)'). Stretching up to 145 % and knob words at 66 % come from ADR 0131 l.218-226, approved 2026-11-15. Only the lack of enclosure depth is left, and that is minor.",
+    "checked": "tabula-dark.png crop (0,150,1360,450) at 0.75x; ADR 0131 l.216-228",
+    "impact": 2
+   },
+   {
+    "title": "Rota's horn is two black discs; its top view is an abstract copper square",
+    "verdict": "confirmed",
+    "reason": "Seen: the horn at rest is two dark circles, and the top view is a copper square with a needle. rota_display.rs:1-9 and ADR 0133 ('a pale steel horn') promise bells turning. The rest pose (horn 0.07 turn, l.66-69) shows them face-on, so they read as discs rather than bells.",
+    "checked": "rota-dark.png whole; rota_display.rs l.1-14, 60-70, 418-470; ADR 0133 l.81-83",
+    "impact": 3
+   },
+   {
+    "title": "Value units in the theme's lapis blue at 3.8:1 on every face",
+    "verdict": "confirmed",
+    "reason": "I measured the units on Rota's walnut at 3.72:1 (#6984c0 on #3e2818). The cause is in the code: kit/cell.rs:274 inks the unit with t.placeholder, not ink 3. The comment at text.rs:142 says ink 3, so the code contradicts its own decision. The placeholder token is not among the inks that materials::floor raises.",
+    "checked": "rota-dark.png; contrast.py on rpm and cm; kit/text.rs l.137-157; kit/cell.rs l.262-276",
+    "impact": 3
+   },
+   {
+    "title": "The Delay's 'What is heard' column: read-only facts dressed as text fields",
+    "verdict": "confirmed",
+    "reason": "delay.rs:370-393 draws them with controls::readout. That goes to well::readout, the same well() as an input field, and only answers hover. In the picture the wells match the editable 1/8 note field. Nothing decides this look for read-only facts. The cut at 200 % belongs to finding 3.",
+    "checked": "delay-dark.png whole; delay.rs l.370-393; controls.rs l.979-999; kit/well.rs l.93-101; ADR 0111 grep for readout",
+    "impact": 2
+   },
+   {
+    "title": "Spatium spends its display on an engineering table",
+    "verdict": "by_design",
+    "reason": "The module's own doc comment decides it (space_curve.rs l.10-11: 'the octave table prints the three in seconds'). No ADR or owner decision covers it. A matter of taste that is worth asking about. It does not change the first impression.",
+    "checked": "space_curve.rs l.1-14; grep of ADRs and decision-round39-answers.md",
+    "impact": 2
+   }
+  ],
+  "missed": [
+   {
+    "title": "Delay's Repeats card: labels and values on different baselines",
+    "evidence": "delay-dark.png (455,485,250,95): the Feedback label sits at y≈494 and Tone's at y≈504; the values sit at y≈573 (42%) and y≈563 (4.5 kHz). Each label hangs off its own knob's size, so one card's row has two baselines. Fruity Delay 3 aligns every label and value per row.",
+    "proposal": "In a card, align the labels and values of one row to the tallest knob's cell: a shared label line and value line, with each knob centred between them.",
+    "impact": 2
+   },
+   {
+    "title": "Unit ink is the placeholder token, outside the material floor",
+    "evidence": "kit/cell.rs:274 `let unit = (!st.disabled).then_some(t.placeholder)`, while text.rs:142 says units are 'ink 3'. On themed faces (walnut, tweed, enamel) the lapis placeholder reaches 3.7:1 (Rota) and nearly vanishes (Arca light 'dB'). skin::contrast_failures does not test the unit ink.",
+    "proposal": "Ink units with the face's floored dim text (ink 3 through materials::floor) and add the unit ink to contrast_failures for every skin and theme.",
+    "impact": 3
+   }
+  ]
+ }
+}
