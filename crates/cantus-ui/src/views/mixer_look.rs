@@ -58,8 +58,17 @@ pub(crate) struct Pal {
     pub mute_on: Color32,
     /// The strip's light from above: its top colour (surface + 3.5 % ink 1).
     pub strip_top: Color32,
-    /// The fader cap's three stops, top to bottom.
+    /// The fader cap's three stops, top to bottom (the flat cap, when the atlas is full).
     pub fcap: [Color32; 3],
+    /// The drawn cap's metal, lit to shaded (round 43, `polish`: the theme's `fcap_*`, the
+    /// strip's brightest neutrals, as the kit's faders wear them).
+    pub metal: [Color32; 3],
+    /// The light a cap's edges catch.
+    pub catch: Color32,
+    /// The shadow a cap casts on the strip.
+    pub cap_shadow: Color32,
+    /// The index engraved on an unchosen strip's cap.
+    pub cap_index: Color32,
     /// A key's letter on a lit key.
     pub on_ink: Color32,
     /// The selection's tint over a selected strip's body (clear in Slate; r39:lapis2).
@@ -132,6 +141,26 @@ impl Pal {
                     mix(surface, edge, 0.25),
                 ]
             },
+            metal: if dark {
+                [t.fcap_hi, t.fcap_mid, t.fcap_lo]
+            } else {
+                [
+                    t.light,
+                    mix(t.light, surface, 0.3),
+                    mix(surface, edge, 0.25),
+                ]
+            },
+            catch: if dark {
+                mix(t.fcap_hi, t.light, 0.6)
+            } else {
+                t.light
+            },
+            cap_shadow: if dark {
+                t.dark_shade
+            } else {
+                crate::kit::color::opaque(t.drop)
+            },
+            cap_index: if dark { mix(edge, t.ink, 0.4) } else { t.text },
             on_ink: if dark { t.ink } else { t.light },
             sel_tint: t.selection_tint,
         }
@@ -252,12 +281,16 @@ pub(crate) struct Geom {
 
 pub(crate) fn geom(mode: WidthMode, master: bool) -> Geom {
     let (gx, cw, ch, mx, mw) = match (mode, master) {
-        (WidthMode::Compact, false) => (10.0, 16.0, 10.0, 19.0, 2.0),
-        (WidthMode::Wide, false) => (21.0, 22.0, 13.0, 37.0, 4.0),
-        (WidthMode::Xl, false) => (28.0, 26.0, 14.0, 64.0, 5.0),
-        (WidthMode::Compact, true) => (14.0, 18.0, 10.0, 26.0, 3.0),
-        (WidthMode::Wide, true) => (31.0, 22.0, 13.0, 47.0, 4.0),
-        (WidthMode::Xl, true) => (42.0, 26.0, 14.0, 70.0, 6.0),
+        // Round 43, `polish`: the caps a solid block, as tall as wide (were 16 × 10, 22 × 13
+        // and 26 × 14); with its
+        // 1-px rim a cap's half stays within the travel's 10-pt overhang (`layout::OVERHANG`),
+        // so at either end it never reaches the row beside the fader.
+        (WidthMode::Compact, false) => (10.0, 14.0, 18.0, 19.0, 2.0),
+        (WidthMode::Wide, false) => (21.0, 18.0, 24.0, 37.0, 4.0),
+        (WidthMode::Xl, false) => (28.0, 22.0, 24.0, 64.0, 5.0),
+        (WidthMode::Compact, true) => (14.0, 16.0, 18.0, 26.0, 3.0),
+        (WidthMode::Wide, true) => (31.0, 18.0, 24.0, 47.0, 4.0),
+        (WidthMode::Xl, true) => (42.0, 22.0, 24.0, 70.0, 6.0),
     };
     Geom {
         groove_x: gx,
@@ -356,10 +389,36 @@ pub(crate) fn stripe(b: &mut Brush, r: Rect, c: Color32) {
     b.rect(r, Fill::Solid(c));
 }
 
-/// The fader's groove: 3 px, `fader.groove`, 3 past each end of the travel.
+/// The fader's groove (round 43, `polish`: a slot cut into the strip, no longer a flat
+/// bar): 4 px, `fader.groove` taken toward the edge, 3 past each end of the travel; its
+/// upper and left walls in shade, its lower lip and right wall catching the light.
 pub(crate) fn groove(b: &mut Brush, gx: f32, top: f32, bot: f32, p: &Pal) {
-    let r = Rect::from_min_max(pos2(gx - 1.5, top - 3.0), pos2(gx + 1.5, bot + 3.0));
-    b.rrect(b.snap_rect(r), 1.5, Fill::Solid(p.groove));
+    let px = b.px();
+    let r = b.snap_rect(Rect::from_min_max(
+        pos2(gx - 2.0, top - 3.0),
+        pos2(gx + 2.0, bot + 3.0),
+    ));
+    b.rrect(r, 2.0, Fill::Solid(mix(p.groove, p.edge, 0.15)));
+    // The walls: the left in shade, the right lit.
+    b.rect(
+        Rect::from_min_size(pos2(r.left(), r.top() + 2.0), vec2(px, r.height() - 4.0)),
+        Fill::Solid(with_alpha(p.edge, 0.8)),
+    );
+    b.rect(
+        Rect::from_min_size(
+            pos2(r.right() - px, r.top() + 2.0),
+            vec2(px, r.height() - 4.0),
+        ),
+        Fill::Solid(with_alpha(p.lip, 0.55)),
+    );
+    // The lip at the foot.
+    b.rect(
+        Rect::from_min_size(
+            pos2(r.left() + 1.0, r.bottom() - px),
+            vec2(r.width() - 2.0, px),
+        ),
+        Fill::Solid(with_alpha(p.lip, 0.7)),
+    );
 }
 
 /// The scale's ticks at `tx`: 0 dB 3 px in ink 3, the others 2 px `mix(ink4, base, .25)`.
@@ -422,6 +481,11 @@ pub(crate) fn cap(
         pos2(gx - hw - 1.0, y - hh - 1.0),
         pos2(gx + hw + 1.0, y + hh + 1.0),
     );
+    // Round 43, `polish`: the cap drawn by hand (`mixer_cap`); the flat one below only when
+    // the atlas has no room.
+    if super::cap::paint(b, b.snap_rect(outer), p, centre, hot) {
+        return;
+    }
     b.rrect(b.snap_rect(outer), 2.5, Fill::Solid(p.edge));
     let inner = Rect::from_min_max(pos2(gx - hw, y - hh), pos2(gx + hw, y + hh));
     let f = if hot {

@@ -495,3 +495,40 @@ bypassed at 40 % dry/wet) copied by its menu; strips 2 and 3 selected by a click
 Ctrl+click, *Paste inserts* in strip 2's menu: both get the chain at their end, settings,
 bypass and dry/wet included, new ids; one Ctrl+Z takes both back; *Duplicate* on the first
 insert's row puts a copy after it.
+
+## Delivery C, part 1 — the desk's fader drawn by hand
+
+*(The copy and paste of inserts above was committed as "C.1"; it is a usability delivery.
+Delivery C proper — the audit's hand-drawn fader, knobs, keys and track headers — starts
+here.)*
+
+The owner's side-by-side with FL found the desk's fader cap a flat lozenge with two lines;
+at the first drawing he asked for more detail and polish ("FL luce con más detalles y
+pulido"). The cap is now `views::mixer_cap`, a machined block standing on the strip:
+
+- a soft three-step shadow under it, a 1-px rim in the strip's edge;
+- an upper face turned to the light (the theme's metal `fcap_*`, a specular line at its
+  top edge, a band of gloss across it) and a lower face turned away (darker, the desk's
+  light reflected near its foot, a dark lip under it);
+- shaded across its width as a rounded body is: both sides fall into shade, a bright column
+  stands left of centre;
+- a sculpted seam: each face's edge catches the light and a raised rib between them holds
+  the index;
+- the index runs 3 pt past the cap on both sides (2 on Compact, where the meter is close),
+  over the groove, outlined in the edge so it reads on any strip;
+- on the chosen strip the index is the strip's colour (held at 3:1 on the metal) and the
+  whole cap takes 40 % of it, as FL's cap does.
+
+Its proportions changed too: as tall as wide or taller (Compact 14 × 18, Wide 18 × 24,
+Large 22 × 24 inside its rim; were 16 × 10, 22 × 13, 26 × 14). The travel's overhang went
+from 10 to 13 pt so the cap never reaches the row beside the fader at either end, and the
+fader's shortest travel is 6 pt less (114, 106, 144) so a short desk keeps the rows it
+kept. The groove is a slot cut into the strip (its left wall in shade, its right wall and
+foot catching the light), no longer a flat bar.
+
+Drawn once per size, colour and state into the layer atlas (ADR 0108 §2), so a desk of 64
+faders is still 64 quads; every colour is a theme token or a mix of two. The caps the user
+may choose in *Settings ▸ Appearance ▸ Faders* (Ivory, Metal) are unchanged.
+
+Golden pictures re-blessed on purpose in this commit: `tests/golden/window/{arrangement,
+mixer}-slate_{night,paper}.png` (the docked desk is in the arrangement's picture).

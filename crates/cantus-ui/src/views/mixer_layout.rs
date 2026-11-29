@@ -476,13 +476,15 @@ pub const FOOT: f32 = 0.0;
 /// The fader's least travel per width mode (des-mixer: 120 / 112 / 150), and the cap's
 /// overhang above and below the travel (10 each).
 pub fn fader_min(mode: WidthMode) -> f32 {
+    // Round 43, `polish`: 6 pt each less than round 39's (120, 112, 150), the 3 pt the
+    // taller cap's overhang took from each end, so a short desk keeps the rows it kept.
     match mode {
-        WidthMode::Compact => 120.0,
-        WidthMode::Wide => 112.0,
-        WidthMode::Xl => 150.0,
+        WidthMode::Compact => 114.0,
+        WidthMode::Wide => 106.0,
+        WidthMode::Xl => 144.0,
     }
 }
-pub const OVERHANG: f32 = 10.0;
+pub const OVERHANG: f32 = 13.0; // r43:polish — holds the 26-pt fader cap (was 10)
 /// The longest travel a hand wants; the desk's height beyond it stays below the strips.
 pub const FADER_MAX: f32 = 520.0;
 /// Kept for the saved desks' `ratio` (the meter now stands beside the fader: no split).

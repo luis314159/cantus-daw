@@ -63,6 +63,8 @@
 
 #[path = "mixer_cables.rs"]
 mod cables;
+#[path = "mixer_cap.rs"]
+pub(crate) mod cap; // r43:polish — the fader cap drawn by hand
 #[path = "mixer_desk.rs"]
 pub(crate) mod desk;
 #[path = "mixer_drag.rs"]
