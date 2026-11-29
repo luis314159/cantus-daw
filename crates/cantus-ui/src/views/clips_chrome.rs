@@ -375,6 +375,20 @@ pub fn veil(t: &kit::Tokens) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, alpha)
 }
 
+/// The HSL lightness of a note where the clips are in colour (round 43): a pastel that
+/// still says which track it is.
+pub const NOTE_LIGHT: f32 = 0.80;
+
+/// A note's ink where the clips are in colour: a pastel of the track's `large` tint (its
+/// lightness at [`NOTE_LIGHT`], half as much colour again as the body's), held at 3.2:1 on
+/// `body`, the ground it is drawn on. The arrangement's and the session's clips share it.
+pub fn note_tone(large: Color32, body: Color32) -> Color32 {
+    let mut tone = crate::kit::color::Hsl::of(crate::kit::color::opaque(large));
+    tone.l = NOTE_LIGHT;
+    tone.s = (tone.s * 1.5).min(0.80);
+    crate::kit::color::ensure_contrast(tone.rgb(), body, 3.2)
+}
+
 /// A clip's body at rest on `ground` (its lane): its track's large tint with the lane's
 /// share mixed in.
 pub fn body(large: Color32, ground: Color32, t: &kit::Tokens) -> Color32 {

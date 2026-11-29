@@ -32,10 +32,6 @@ pub(super) fn is_selected(app: &CantusApp, r: (TrackId, ClipId)) -> bool {
 const DIM: f32 = 0.62;
 const DIM_NOTES: f32 = 0.32;
 
-/// The HSL lightness of a note where the clips are in colour (round 43): a pastel that
-/// still says which track it is.
-const NOTE_LIGHT: f32 = 0.80;
-
 /// How a clip looks this frame.
 #[derive(Copy, Clone, Debug)]
 pub(super) struct ClipLook {
@@ -357,13 +353,9 @@ fn note_ink_full(look: &ClipLook, s: &Style) -> egui::Color32 {
         t.text_dim
     } else if crate::views::clips_chrome::in_colour(t) {
         // Round 43, `polish`: where the clips are in colour, the notes are a pastel of
-        // their track's hue — its lightness set at [`NOTE_LIGHT`], half as much colour again
-        // as the body's — held at 3.2:1 on the body they are drawn on. (Lightened by a
-        // step, as the veiled notes are, the hue washed out to near-white.)
-        let mut tone = crate::kit::color::Hsl::of(crate::kit::color::opaque(look.tint.large));
-        tone.l = NOTE_LIGHT;
-        tone.s = (tone.s * 1.5).min(0.80);
-        crate::kit::color::ensure_contrast(tone.rgb(), body_ground(look, s), 3.2)
+        // their track's hue, held at 3.2:1 on the body they are drawn on (`note_tone`; lightened
+        // by a step, as the veiled notes are, the hue washed out to near-white).
+        crate::views::clips_chrome::note_tone(look.tint.large, body_ground(look, s))
     } else if t.dark {
         // r37:finish — a lighter shade of the clip's own hue, read from across the room.
         // r37:finish — judge 8: notes at full saturation read as dash patterns; the

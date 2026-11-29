@@ -132,7 +132,15 @@ pub fn slot_clip(
     let alpha = if look.ghost { 0.35 } else { 1.0 };
     let ground = if t.dark { t.row_black } else { t.row_white };
     let bar_c = look.tint.large;
-    let body_c = mix(bar_c, ground, if t.dark { 0.55 } else { 0.45 });
+    // Round 43, `polish` (the second sweep): where the clips are in colour (Slate Lapis
+    // Night, or the user's *Clip colour*), a slot's clip wears its track's colour as the
+    // arrangement's clip does — switching views with Tab no longer changes it.
+    let coloured = crate::views::clips_chrome::in_colour(t);
+    let body_c = if coloured {
+        crate::views::clips_chrome::body(bar_c, ground, t)
+    } else {
+        mix(bar_c, ground, if t.dark { 0.55 } else { 0.45 })
+    };
     let body_c = if look.selected {
         shade(body_c, if t.dark { 0.08 } else { -0.05 })
     } else {
@@ -190,7 +198,11 @@ pub fn slot_clip(
         pos2(cell.right() - 4.0 * k, cell.bottom() - 4.0 * k),
     );
     if mini.height() >= 4.0 * k && mini.width() > 8.0 * k {
-        let ink = with_alpha(mix(bar_c, t.text, 0.35), 0.9 * alpha);
+        let ink = if coloured {
+            with_alpha(crate::views::clips_chrome::note_tone(bar_c, body_c), alpha)
+        } else {
+            with_alpha(mix(bar_c, t.text, 0.35), 0.9 * alpha)
+        };
         match wave {
             Some(w) if clip.audio.is_some() => waveform(b, mini, s, w, ink),
             _ => notes(b, mini, s, clip, ink),
