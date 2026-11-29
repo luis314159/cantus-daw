@@ -258,6 +258,72 @@ pub(super) fn write_db(b: &mut String, db: f32, unit: bool) {
 }
 
 /// "C", "L30", "R25".
+/// A desk control's typed value (round 43, `polish`; the second sweep): `ask` (a Ctrl+click,
+/// ⌘ on a Mac — [`ctrl_click`]) opens a field over `at`, on the pass after the click (in its
+/// own pass the click would take the keyboard back), prefilled with `current`. The words
+/// set, if any.
+pub(super) fn desk_typed(
+    ui: &mut Ui,
+    resp: &Response,
+    ask: bool,
+    at: Rect,
+    s: &crate::kit::Style,
+    current: &str,
+) -> Option<String> {
+    let next = resp.id.with("desk-type-next");
+    let open = ui
+        .ctx()
+        .data_mut(|d| d.remove_temp::<bool>(next))
+        .unwrap_or(false);
+    if ask {
+        ui.ctx().data_mut(|d| d.insert_temp(next, true));
+        ui.ctx().request_repaint();
+    }
+    crate::views::fx::controls::typed_words(ui, resp, at, s, current, open)
+}
+
+/// A Ctrl+click (⌘+click on a Mac): on the desk's knobs and faders, a typed value.
+pub(super) fn ctrl_click(resp: &Response, pass: &Pass) -> bool {
+    resp.clicked() && pass.mods.command
+}
+
+/// A send's level as typed, in dB (`-6`, `−6 dB`, `0`; `-inf`, `−∞` or `off` is silence): a
+/// share of the signal, at most unity (0 dB).
+pub(super) fn parse_send(words: &str) -> Option<f32> {
+    let l = words.trim().to_lowercase();
+    if l.contains('\u{221e}') || l.contains("inf") || l == "off" {
+        return Some(0.0);
+    }
+    let db = cantus_core::fx::readout::parse_readout(&l, "db")?;
+    Some(cantus_core::db_to_linear(db.min(0.0)).clamp(0.0, 1.0))
+}
+
+/// A pan as typed: `L30`, `30 L`, `-30` (left), `R15`, `15` (right), `C` or `0` (centre),
+/// in per cent of the way to the side.
+pub(super) fn parse_pan(words: &str) -> Option<f32> {
+    let u = words.trim().to_uppercase();
+    if u.is_empty() || u == "C" {
+        return Some(0.0);
+    }
+    let digits: String = u
+        .chars()
+        .filter(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | '-' | '\u{2212}'))
+        .collect();
+    let n: f32 = digits
+        .replace(',', ".")
+        .replace('\u{2212}', "-")
+        .parse()
+        .ok()?;
+    let pan = if u.contains('L') {
+        -n.abs()
+    } else if u.contains('R') {
+        n.abs()
+    } else {
+        n
+    };
+    Some((pan / 100.0).clamp(-1.0, 1.0))
+}
+
 pub(super) fn write_pan(b: &mut String, pan: f32) {
     if pan.abs() < 0.005 {
         b.push('C');
@@ -1142,5 +1208,44 @@ impl DeskMod {
         if resp.is_some_and(|r| r.hovered()) {
             crate::kit::automate::hint_drive(ui.ctx(), self.offer);
         }
+    }
+}
+
+#[cfg(test)]
+mod typed_tests {
+    use super::{parse_pan, parse_send};
+
+    #[test]
+    fn a_pan_reads_as_its_readout_writes_it() {
+        let near = |w: &str, want: f32| {
+            let got = parse_pan(w).unwrap_or_else(|| panic!("{w:?} read"));
+            assert!((got - want).abs() < 1e-6, "{w:?}: {got} for {want}");
+        };
+        near("C", 0.0);
+        near("c", 0.0);
+        near("0", 0.0);
+        near("L30", -0.3);
+        near("30 L", -0.3);
+        near("l 30", -0.3);
+        near("R15", 0.15);
+        near("15", 0.15);
+        near("-15", -0.15);
+        near("\u{2212}15", -0.15);
+        near("R150", 1.0);
+        near("L12,5", -0.125);
+        assert_eq!(parse_pan("left"), None, "no number, no pan");
+    }
+
+    #[test]
+    fn a_send_level_reads_in_decibels_and_stops_at_unity() {
+        let db = cantus_core::db_to_linear;
+        assert!((parse_send("-6").unwrap() - db(-6.0)).abs() < 1e-6);
+        assert!((parse_send("\u{2212}6 dB").unwrap() - db(-6.0)).abs() < 1e-6);
+        assert_eq!(parse_send("0"), Some(1.0));
+        assert_eq!(parse_send("+3"), Some(1.0));
+        assert_eq!(parse_send("-inf"), Some(0.0));
+        assert_eq!(parse_send("\u{2212}\u{221e} dB"), Some(0.0));
+        assert_eq!(parse_send("off"), Some(0.0));
+        assert_eq!(parse_send("loud"), None);
     }
 }

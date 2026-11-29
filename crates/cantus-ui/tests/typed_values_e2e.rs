@@ -90,3 +90,167 @@ fn a_ctrl_click_types_an_exact_value_into_an_instruments_knob() {
         macro_one(&r, track)
     );
 }
+
+/// The strip of the welcome project's first track, its pan and its level.
+fn first_strip(r: &Rig) -> cantus_core::StripId {
+    r.app.project().tracks[0]
+        .strip
+        .expect("the first track has a strip")
+}
+
+fn strip_of(r: &Rig, s: cantus_core::StripId) -> (f32, f32, f32) {
+    let st = r.app.project().strip(s).expect("the strip");
+    (st.pan, st.gain_db, st.width)
+}
+
+/// A Ctrl+click on a desk control, then words typed and a key.
+fn type_into(r: &mut Rig, at: Pos2, words: &str, key: Key) {
+    r.mods = Modifiers::COMMAND;
+    r.click(at);
+    r.mods = Modifiers::NONE;
+    r.idle(2);
+    r.type_text(words);
+    r.key(key, Modifiers::NONE);
+    r.idle(3);
+}
+
+#[test]
+fn a_ctrl_click_types_a_strips_pan_and_level_in_the_mixer() {
+    use cantus_ui::views::mixer::{self, Control};
+    use cantus_ui::views::workspace::Pane;
+    let mut r = Rig::new(cantus_ui::welcome_project());
+    r.screen = Some(Physical::maximised(Vec2::new(1920.0, 1080.0), 1.0));
+    r.app.workspace.reveal(Pane::Mixer);
+    r.idle(6);
+    let s = first_strip(&r);
+    let before = strip_of(&r, s);
+    let pan = mixer::control_rect(&r.ctx, Some(s), Control::Pan)
+        .expect("the strip's pan knob is drawn")
+        .center();
+
+    // "L30": thirty per cent to the left, as the knob's own readout writes it.
+    type_into(&mut r, pan, "L30", Key::Enter);
+    let (p, _, _) = strip_of(&r, s);
+    assert!((p + 0.30).abs() < 1e-4, "L30 set the pan to {p}");
+    // A bare number is to the right; a minus to the left.
+    type_into(&mut r, pan, "15", Key::Enter);
+    let (p, _, _) = strip_of(&r, s);
+    assert!((p - 0.15).abs() < 1e-4, "15 set the pan to {p}");
+    // Esc changes nothing (the field, open, is pictured for a look).
+    r.mods = Modifiers::COMMAND;
+    r.click(pan);
+    r.mods = Modifiers::NONE;
+    r.idle(2);
+    r.type_text("R90");
+    r.idle(1);
+    r.shot("typed-pan");
+    r.key(Key::Escape, Modifiers::NONE);
+    r.idle(3);
+    assert!(
+        (strip_of(&r, s).0 - 0.15).abs() < 1e-4,
+        "Esc changed nothing"
+    );
+
+    // The fader: "-6" is six decibels down, the typographer's minus and the unit allowed.
+    let fader =
+        mixer::control_rect(&r.ctx, Some(s), Control::Fader).expect("the strip's fader is drawn");
+    let cap = fader.center();
+    type_into(&mut r, cap, "-6", Key::Enter);
+    let (_, g, _) = strip_of(&r, s);
+    assert!((g + 6.0).abs() < 1e-4, "-6 set the level to {g} dB");
+    r.mods = Modifiers::COMMAND;
+    r.click(cap);
+    r.mods = Modifiers::NONE;
+    r.idle(2);
+    r.shot("typed-fader");
+    r.type_text("\u{2212}12.5 dB");
+    r.key(Key::Enter, Modifiers::NONE);
+    r.idle(3);
+    let (_, g, _) = strip_of(&r, s);
+    assert!((g + 12.5).abs() < 1e-4, "−12.5 dB set the level to {g} dB");
+    // A Ctrl+click types; it does not jump the cap to where it was clicked.
+    r.mods = Modifiers::COMMAND;
+    r.click(Pos2::new(fader.center().x, fader.top() + 4.0));
+    r.mods = Modifiers::NONE;
+    r.idle(2);
+    r.key(Key::Escape, Modifiers::NONE);
+    r.idle(2);
+    assert!(
+        (strip_of(&r, s).1 + 12.5).abs() < 1e-4,
+        "a Ctrl+click on the groove moved nothing"
+    );
+
+    // The width, where the desk shows it.
+    if let Some(w) = mixer::control_rect(&r.ctx, Some(s), Control::Width) {
+        type_into(&mut r, w.center(), "150", Key::Enter);
+        let (_, _, wd) = strip_of(&r, s);
+        assert!((wd - 1.5).abs() < 1e-4, "150 set the width to {wd}");
+        r.key(Key::Z, Modifiers::COMMAND);
+        r.idle(3);
+    }
+
+    // Each typed value is one undo step.
+    for _ in 0..4 {
+        r.key(Key::Z, Modifiers::COMMAND);
+        r.idle(3);
+    }
+    let after = strip_of(&r, s);
+    assert!(
+        (after.0 - before.0).abs() < 1e-6 && (after.1 - before.1).abs() < 1e-6,
+        "undone: {after:?} for {before:?}"
+    );
+}
+
+#[test]
+fn a_ctrl_click_on_a_send_knob_types_its_level_and_on_its_name_still_goes_to_the_return() {
+    use cantus_ui::views::mixer::{self, layout::WidthMode};
+    use cantus_ui::views::workspace::Pane;
+    let mut r = Rig::new(cantus_ui::welcome_project());
+    r.screen = Some(Physical::maximised(Vec2::new(1920.0, 1080.0), 1.0));
+    r.app.workspace.reveal(Pane::Mixer);
+    mixer::set_width_mode(&mut r.app, WidthMode::Wide);
+    r.idle(4);
+    let s = first_strip(&r);
+    let aux = r.app.project().strips[8].id;
+    r.app.set_strip_send(s, cantus_core::Send::new(aux));
+    r.app.end_gesture();
+    r.idle(6);
+    let level = |r: &Rig| r.app.project().strip(s).unwrap().sends[0].level;
+    let row = mixer::send_row_rect(&r.ctx, s, 0).expect("the send's row is drawn");
+    // The knob sits at the row's right (Wide: its radius 5.5, a point and 2 of margin in).
+    let knob = Pos2::new(row.right() - 9.5, row.center().y);
+    let chosen = r.app.strip_selection();
+    type_into(&mut r, knob, "-6", Key::Enter);
+    let want = cantus_core::db_to_linear(-6.0);
+    assert!(
+        (level(&r) - want).abs() < 1e-4,
+        "-6 set the send to {} for {want}",
+        level(&r)
+    );
+    assert_eq!(
+        r.app.strip_selection(),
+        chosen,
+        "typing did not go to the return"
+    );
+    // Silence by word; over unity is unity.
+    type_into(&mut r, knob, "-inf", Key::Enter);
+    assert_eq!(level(&r), 0.0, "-inf silences the send");
+    type_into(&mut r, knob, "+3", Key::Enter);
+    assert_eq!(level(&r), 1.0, "a send stops at 0 dB");
+    // Ctrl+click on the name: the return, as before.
+    r.mods = Modifiers::COMMAND;
+    r.click(Pos2::new(row.left() + 8.0, row.center().y));
+    r.mods = Modifiers::NONE;
+    r.idle(2);
+    assert_eq!(
+        r.app.strip_selection(),
+        vec![aux],
+        "the name still goes to the return"
+    );
+    // Three typed values, three undo steps.
+    for _ in 0..3 {
+        r.key(Key::Z, Modifiers::COMMAND);
+        r.idle(3);
+    }
+    assert_eq!(level(&r), 1.0, "undone to the send's first level");
+}

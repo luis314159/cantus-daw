@@ -642,8 +642,28 @@ pub(super) fn knob_row(
             touch(app, sid, resp);
         }
         let depth = dm.input(app, ui, resp);
+        // A value typed (round 43, `polish`): a Ctrl+click opens a field under the knob.
+        let typed = {
+            let mut now = String::new();
+            match what {
+                KnobWhat::Pan => super::strip::write_pan(&mut now, pos * 2.0 - 1.0),
+                KnobWhat::Width => {
+                    let _ = write!(now, "{:.0} %", pos * 200.0);
+                }
+            }
+            let at = Rect::from_center_size(
+                kc + vec2(0.0, r + 10.0 * s.k),
+                vec2(58.0 * s.k, 18.0 * s.k),
+            );
+            let ask = super::strip::ctrl_click(resp, pass);
+            super::strip::desk_typed(ui, resp, ask, at, s, &now).and_then(|w| match what {
+                KnobWhat::Pan => super::strip::parse_pan(&w).map(|p| (p + 1.0) * 0.5),
+                KnobWhat::Width => cantus_core::fx::readout::parse_readout(&w, "%")
+                    .map(|wd| (wd * 0.5).clamp(0.0, 1.0)),
+            })
+        };
         // Pan's centre; width's 100 % (the middle of 0…200 %).
-        if let Some(np) = knob_input(v, ui, pass, resp, pos, 0.5, !depth) {
+        if let Some(np) = knob_input(v, ui, pass, resp, pos, 0.5, !depth).or(typed) {
             pos = np;
             let cmd = match (what, c.master) {
                 (KnobWhat::Pan, false) => (
@@ -673,7 +693,7 @@ pub(super) fn knob_row(
             };
             app.exec_merging(cmd.0, cmd.1);
         }
-        if resp.drag_stopped() && !depth {
+        if (resp.drag_stopped() && !depth) || typed.is_some() {
             app.end_gesture();
         }
         if st.hovered {
@@ -1075,7 +1095,21 @@ pub(super) fn fader(
             touch(app, sid, resp);
         }
         let depth = dm.input(app, ui, resp);
-        if let Some(g2) = fader_input(v, ui, pass, resp, (top, bot), g.cap.y, gain, !depth) {
+        // A level typed (round 43, `polish`): a Ctrl+click opens a field over the cap.
+        let typed = {
+            let mut now = String::new();
+            super::strip::write_db(&mut now, gain, true);
+            let cy = top + (bot - top) * law::frac(gain);
+            let at = Rect::from_center_size(pos2(gx, cy), vec2(64.0 * s.k, 18.0 * s.k));
+            let ask = super::strip::ctrl_click(resp, pass);
+            super::strip::desk_typed(ui, resp, ask, at, s, &now).and_then(|w| {
+                cantus_core::fx::readout::parse_readout(&w, "db")
+                    .map(|db| db.clamp(cantus_core::MIN_GAIN_DB, cantus_core::MAX_GAIN_DB))
+            })
+        };
+        if let Some(g2) =
+            fader_input(v, ui, pass, resp, (top, bot), g.cap.y, gain, !depth).or(typed)
+        {
             gain = g2;
             if c.master {
                 app.exec_merging(
@@ -1086,7 +1120,7 @@ pub(super) fn fader(
                 app.set_strip_gain(sid, g2);
             }
         }
-        if resp.drag_stopped() && !depth {
+        if (resp.drag_stopped() && !depth) || typed.is_some() {
             app.end_gesture();
         }
         if st.hovered {
@@ -1161,7 +1195,8 @@ fn fader_input(
             f += resp.drag_delta().y * fine / travel;
             moved = true;
         }
-    } else if resp.clicked() {
+    } else if resp.clicked() && !pass.mods.command {
+        // (A Ctrl+click types a level instead, round 43.)
         if let Some(pp) = resp.interact_pointer_pos() {
             let cy = top + travel * f;
             if (pp.y - cy).abs() > cap_h * 0.5 + 1.0 {
@@ -1490,13 +1525,30 @@ fn send_row(
         level,
         &ks,
     );
+    // A Ctrl+click on the knob types its level (round 43, `polish`); on the name it still
+    // goes to the strip the send feeds.
+    let on_knob = resp.as_ref().is_some_and(|r| {
+        r.interact_pointer_pos()
+            .is_some_and(|pp| pp.distance(kc) <= kr + 4.0)
+    });
     if let Some(resp) = &resp {
         let depth = dm.input(app, ui, resp);
-        if let Some(np) = knob_input(v, ui, pass, resp, level, 1.0, !depth) {
+        let typed = {
+            let mut now = String::new();
+            super::parts::write_level(&mut now, level);
+            let at = Rect::from_center_size(
+                pos2(kc.x - 22.0 * s.k, r.center().y),
+                vec2(64.0 * s.k, 18.0 * s.k),
+            );
+            let ask = super::strip::ctrl_click(resp, pass) && on_knob;
+            super::strip::desk_typed(ui, resp, ask, at, s, &now)
+                .and_then(|w| super::strip::parse_send(&w))
+        };
+        if let Some(np) = knob_input(v, ui, pass, resp, level, 1.0, !depth).or(typed) {
             level = np;
             app.set_strip_send(c.sn.id, cantus_core::Send { level: np, ..send });
         }
-        if resp.drag_stopped() && !depth {
+        if (resp.drag_stopped() && !depth) || typed.is_some() {
             app.end_gesture();
         }
     }
@@ -1576,7 +1628,7 @@ fn send_row(
     v.buf = buf;
     if resp.clicked() && !resp.double_clicked() {
         if pass.mods.command {
-            if to.is_some() {
+            if to.is_some() && !on_knob {
                 app.select_strip(send.to);
             }
         } else {
@@ -1674,11 +1726,23 @@ fn compact_sends(
     );
     if let Some(resp) = &resp {
         let depth = dm.input(app, ui, resp);
-        if let Some(np) = knob_input(v, ui, pass, resp, level, 1.0, !depth) {
+        // A level typed (round 43, `polish`): a Ctrl+click opens a field under the pill.
+        let typed = {
+            let mut now = String::new();
+            super::parts::write_level(&mut now, level);
+            let at = Rect::from_center_size(
+                pos2(pr.center().x, pr.bottom() + 11.0 * s.k),
+                vec2(64.0 * s.k, 18.0 * s.k),
+            );
+            let ask = super::strip::ctrl_click(resp, pass);
+            super::strip::desk_typed(ui, resp, ask, at, s, &now)
+                .and_then(|w| super::strip::parse_send(&w))
+        };
+        if let Some(np) = knob_input(v, ui, pass, resp, level, 1.0, !depth).or(typed) {
             level = np;
             app.set_strip_send(sid, cantus_core::Send { level: np, ..send });
         }
-        if resp.drag_stopped() && !depth {
+        if (resp.drag_stopped() && !depth) || typed.is_some() {
             app.end_gesture();
         }
         if resp.hovered() || resp.dragged() {

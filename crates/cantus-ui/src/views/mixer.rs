@@ -137,6 +137,13 @@ pub fn control_rect(
         .map(|r| r.rect)
 }
 
+/// Where a strip's send row `k` (Wide and Large), or Compact's open knob of it, was drawn
+/// last frame (round 43, `polish`).
+pub fn send_row_rect(ctx: &egui::Context, strip: StripId, k: u8) -> Option<egui::Rect> {
+    ctx.read_response(strip::pid(Some(strip), strip::Part::SendRow(k)))
+        .map(|r| r.rect)
+}
+
 /// Where Compact's dot of a strip's send `k` was drawn last frame (round 39).
 pub fn send_dot_rect(ctx: &egui::Context, strip: StripId, k: u8) -> Option<egui::Rect> {
     ctx.read_response(strip::pid(Some(strip), strip::Part::SendRow(k)).with("dot"))

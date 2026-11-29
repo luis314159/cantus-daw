@@ -334,7 +334,7 @@ keyboard straight back — what the first try of the e2e test showed).
 
 Not yet: the mixer's own controls (the fader, the pan and width knobs of a strip, the
 send knobs) and the inspector's value bars are not kit knobs and still take no typing;
-they are the next step of the same finding.
+they are the next step of the same finding (the desk's: U.2).
 
 Tests: `kit::typed_value::tests` (percent, a logarithmic frequency in Hz and kHz,
 decibels with the typographer's minus, seconds into milliseconds, a word readout);
@@ -342,3 +342,36 @@ decibels with the typographer's minus, seconds into milliseconds, a word readout
 Enter → 35 %, its readout says so; Esc changes nothing; Ctrl+Z gives the old value back);
 the whole library (657) and 71 binaries of instruments, effects, gestures and text fields
 (497 tests) green; clippy `-D warnings` over the library and its tests.
+
+## Delivery U.2 — typed values on the mixer's own controls
+
+The desk's controls are its own, not kit knobs, so U.1 did not reach them. Now a
+**Ctrl+click** (⌘ on a Mac) types a value into each of them, the field opening on the pass
+after the click as U.1's does (`mixer_strip::desk_typed`, over
+`fx::controls::typed_words`, which hands back the words for a control that reads its own):
+
+- **The fader** of a strip and of the master: a field over the cap, prefilled with its
+  level (`−6.0 dB`); `-6`, `−12.5 dB` or `0` set it, clamped to the gain range. A
+  Ctrl+click on the groove types; it no longer jumps the cap to the click.
+- **Pan and balance:** read as the knob's readout writes them — `L30`, `30 L`, `R15`, `C`;
+  a bare number is to the right, a minus to the left (`parse_pan`).
+- **Width:** per cent, `150` is 150 %.
+- **Send levels:** in dB, `-inf`, `−∞` or `off` silences, and a send stops at 0 dB
+  (`parse_send`). In Wide and Large a Ctrl+click on a send's *name* still selects the strip
+  it feeds (round 39); on its *knob* it types. Compact's open knob types too.
+
+Enter sets, Esc leaves, each typed value is one undo step (the merge is closed at once).
+
+Looked at (`CANTUS_PATHS_SHOTS`, Paper): the pan's field sits under its knob over the M/S
+pill, the fader's on the cap, prefilled and selected; both wider than a Compact strip, as
+a field must be to hold `−12.5 dB`, and drawn above the desk.
+
+Not yet: the inspector's value bars (U.3), and *Type a value…* in the desk controls' menus
+(their right-click is the route's or the strip's menu; the Ctrl+click is the way in).
+
+Tests: `mixer_strip::typed_tests` (every way a pan and a send level may be written);
+`tests/typed_values_e2e.rs` through `assemble` — a strip's pan (`L30`, `15`, Esc), its fader
+(`-6`, `−12.5 dB`, a Ctrl+click on the groove moves nothing), its width where the desk shows
+it, four undo steps back to the start; a send in Wide (`-6`, `-inf`, `+3` → unity; the name
+still goes to the return; three undo steps). The library (655) and 20 binaries of the
+mixer, its controllers and learn (431 tests) green; clippy `-D warnings` clean.

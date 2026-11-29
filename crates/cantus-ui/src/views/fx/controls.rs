@@ -557,6 +557,55 @@ pub(crate) fn typing_with(
     }
 }
 
+/// A field over `pill` for a control that reads its own words (the mixer's pan reads
+/// `L30`, `C`, `R15`; round 43, `polish`): opened when `open` says, prefilled with
+/// `current`; returns the words when Enter (or a click elsewhere) sets them and they were
+/// changed. Esc leaves.
+pub(crate) fn typed_words(
+    ui: &mut Ui,
+    resp: &Response,
+    pill: Rect,
+    s: &Style,
+    current: &str,
+    open: bool,
+) -> Option<String> {
+    let id = resp.id.with("typing");
+    if open {
+        ui.data_mut(|d| d.insert_temp(id, Typed(current.to_string())));
+    }
+    let mut typed = ui.data(|d| d.get_temp::<Typed>(id))?;
+    let r = pill.expand2(Vec2::new(6.0 * s.k, 2.0 * s.k));
+    let mut event = None;
+    let mut edited = false;
+    egui::Area::new(id.with("area"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(r.min)
+        .show(ui.ctx(), |ui| {
+            let (r, _) = ui.allocate_exact_size(r.size(), Sense::hover());
+            let out = crate::kit::field::Field::new(id)
+                .role(crate::design::role::Role::Value)
+                .centered()
+                .scale(s.k)
+                .opens_when_shown()
+                .show(ui, r, &mut typed.0);
+            (event, edited) = (out.event, out.edited);
+        });
+    match event {
+        Some(crate::kit::field::Event::Commit) => {
+            ui.data_mut(|d| d.remove::<Typed>(id));
+            edited.then_some(typed.0)
+        }
+        Some(crate::kit::field::Event::Cancel) => {
+            ui.data_mut(|d| d.remove::<Typed>(id));
+            None
+        }
+        None => {
+            ui.data_mut(|d| d.insert_temp(id, typed));
+            None
+        }
+    }
+}
+
 /// A cell bound to parameter `key` of the effect: a drag is one step of the host's undo.
 pub fn param(
     ui: &mut Ui,
