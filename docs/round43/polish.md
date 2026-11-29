@@ -289,3 +289,19 @@ every preset (a shortcut at 4.5:1 on the sheet, a disabled row at 2.6:1 and weak
 enabled one); the menu binaries (`menus_at_scale`, `menus_audit`, `menus_in_window`,
 `menus_opaque_themes`, `mixer_menu_sheet`, `start_menu_whole`, `topbar_menus_sizes`), the
 kit gallery (its menu images within tolerance), `final_look`, `topbar`: green; clippy.
+
+## Delivery F.4 — the picker's header folds instead of overlapping
+
+The second sweep: under about 1 000 points (a 1080p screen at 200 %, a laptop, a picker
+docked narrow) the search field was floored at 160 points and laid over the sort's first
+segment — *Curated* / *Selección* disappeared, in English and in Spanish. The header now
+folds in order (`views::picker_layout::HeadFit`): the title column 300 → 200 points, the
+tile-size switch away (the size stays as set), the sort 320 → 240, the title 140; the
+search takes only what is left (`MIN_SEARCH` 200 points where the header allows).
+
+Picture: `docs/round43/polish/picker-header.png`. Tests: `tests/picker_header_fits.rs`
+through `assemble`, in English and Spanish on five screens (1080p at 100 % and 200 %, the
+user's zoom to 200 %, 1366 × 768 at 125 %, 1280 × 720): no part over another, everything
+inside the panel, the search at least 120 points, the size switch kept on a wide screen.
+`picker`, `picker_warm`, `picker_context_e2e`, `links_picker`, `links_picker_big` and the
+library's picker tests green; clippy.

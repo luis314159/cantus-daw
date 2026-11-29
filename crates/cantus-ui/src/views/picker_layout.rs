@@ -209,9 +209,59 @@ fn key(ui: &Ui, rect: Rect, id: Id, g: Glyph, lit: bool, name: &str) -> egui::Re
     resp.on_hover_text(name)
 }
 
+/// How the header's parts fold into its width (round 43, `polish`), in this order while the
+/// search would be narrower than [`MIN_SEARCH`]: the title column from 300 to 200 pt, the
+/// tile-size switch away (the size stays as set), the sort from 320 to 240 pt, the title to
+/// 140 pt. The search then takes what is left, never over a neighbour.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct HeadFit {
+    pub title: f32,
+    pub size: bool,
+    pub sort: f32,
+}
+
+/// The least the search field reads in, at 100 %.
+pub const MIN_SEARCH: f32 = 200.0;
+
+impl HeadFit {
+    pub fn of(width: f32, s: &Style) -> HeadFit {
+        let pad = s.s(16.0);
+        let keys = 2.0 * s.s(28.0) + s.s(8.0) + s.s(12.0);
+        let room = |f: &HeadFit| {
+            width
+                - 2.0 * pad
+                - keys
+                - f.title
+                - s.s(16.0)
+                - f.sort
+                - s.s(16.0)
+                - if f.size { s.s(96.0 + 10.0) } else { 0.0 }
+        };
+        let mut f = HeadFit {
+            title: s.s(300.0),
+            size: true,
+            sort: s.s(320.0),
+        };
+        let folds: [fn(&mut HeadFit, &Style); 4] = [
+            |f, s| f.title = s.s(200.0),
+            |f, _| f.size = false,
+            |f, s| f.sort = s.s(240.0),
+            |f, s| f.title = s.s(140.0),
+        ];
+        for fold in folds {
+            if room(&f) >= s.s(MIN_SEARCH) {
+                break;
+            }
+            fold(&mut f, s);
+        }
+        f
+    }
+}
+
 /// The header; returns whether its close key was clicked.
 fn head(v: &mut PickerView, ui: &mut Ui, r: Rect, s: &Style, title: &str, context: &str) -> bool {
     let pad = s.s(16.0);
+    let fit = HeadFit::of(r.width(), s);
     with_brush(ui.painter(), |b| {
         b.register(
             r,
@@ -239,7 +289,7 @@ fn head(v: &mut PickerView, ui: &mut Ui, r: Rect, s: &Style, title: &str, contex
         // What is being chosen, set large, and for what, dimmed.
         let tr = Rect::from_min_size(
             pos2(r.left() + pad, r.top() + s.s(8.0)),
-            vec2(s.s(300.0), s.s(24.0)),
+            vec2(fit.title, s.s(24.0)),
         );
         let tt = Text::new(title, Role::Title, s.t.text)
             .align(Align2::LEFT_CENTER)
@@ -251,7 +301,9 @@ fn head(v: &mut PickerView, ui: &mut Ui, r: Rect, s: &Style, title: &str, contex
             .policy(Policy::Elide(Elide::End));
         let _ = text::paint(b, cr, &ct, s.tk());
     });
-    // Right to left: close, details, size, sort; the search takes what is left.
+    // Right to left: close, details, size, sort; the search takes what is left — never
+    // over its neighbours (round 43, `polish`: under about 1 000 pt, at 200 % on a 1080p
+    // screen or in Spanish, a floor of 160 pt laid the search over the sort's first segment).
     let h = s.s(28.0);
     let y = r.center().y - h * 0.5;
     let mut x = r.right() - pad;
@@ -259,18 +311,20 @@ fn head(v: &mut PickerView, ui: &mut Ui, r: Rect, s: &Style, title: &str, contex
     x = close.left() - s.s(8.0);
     let dt = Rect::from_min_size(pos2(x - h, y), vec2(h, h));
     x = dt.left() - s.s(12.0);
-    let size = Rect::from_min_size(
-        pos2(x - s.s(96.0), y + s.s(2.0)),
-        vec2(s.s(96.0), s.s(24.0)),
-    );
-    x = size.left() - s.s(10.0);
-    let sort = Rect::from_min_size(
-        pos2(x - s.s(320.0), y + s.s(2.0)),
-        vec2(s.s(320.0), s.s(24.0)),
-    );
+    let size = if fit.size {
+        let size = Rect::from_min_size(
+            pos2(x - s.s(96.0), y + s.s(2.0)),
+            vec2(s.s(96.0), s.s(24.0)),
+        );
+        x = size.left() - s.s(10.0);
+        size
+    } else {
+        Rect::NOTHING
+    };
+    let sort = Rect::from_min_size(pos2(x - fit.sort, y + s.s(2.0)), vec2(fit.sort, s.s(24.0)));
     x = sort.left() - s.s(16.0);
-    let left = r.left() + pad + s.s(300.0) + s.s(16.0);
-    let search = Rect::from_min_max(pos2(left, y), pos2(x.max(left + s.s(160.0)), y + h));
+    let left = r.left() + pad + fit.title + s.s(16.0);
+    let search = Rect::from_min_max(pos2(left, y), pos2(x.max(left), y + h));
     v.geo.close = close;
     v.geo.details_toggle = dt;
     v.geo.size = size;
@@ -304,10 +358,16 @@ fn head(v: &mut PickerView, ui: &mut Ui, r: Rect, s: &Style, title: &str, contex
         .position(|z| *z == v.prefs.tile)
         .unwrap_or(1);
     let name_size = t("picker.size");
-    let (_, pick) = Segmented::new(cur, &sizes)
-        .name(&name_size)
-        .id(Id::new("picker-size"))
-        .show_at(ui, size);
+    // Folded away where the header is short (`HeadFit`): the size stays as set.
+    let pick = if fit.size {
+        Segmented::new(cur, &sizes)
+            .name(&name_size)
+            .id(Id::new("picker-size"))
+            .show_at(ui, size)
+            .1
+    } else {
+        None
+    };
     if let Some(i) = pick {
         v.prefs.tile = TileSize::ALL[i];
         v.reveal = true;
