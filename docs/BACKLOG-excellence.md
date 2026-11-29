@@ -1682,6 +1682,86 @@ smallest stable buffer with a CPU load a fraction of normal playback's, the musi
 the mode is on at a glance, and leaving it, editing and coming back re-renders only what changed.
 
 
+## 4c.2 Rendered tracks in the arrangement, and who decides when to render again (asked 2026-11-29)
+
+The owner, 2026-11-29: *"Hay que pensar en un modo que adentro del arrangement pueda exportar
+las pistas en wav por si el user quiere ahorrar CPU, y con un cambio que él decida si volver a
+generar."*
+
+**Three quarters of it already ship**, and that is the place to start from honestly:
+
+- **Freeze** (ADR 0064, schema 37) plays a strip — everything it gathers and its chain up to
+  the width — or a track's own source from a render instead of computing it, frees the CPU,
+  unloads the hosted plug-ins of what then rests, and gives it back **live and bit for bit**
+  when unfrozen. The render is found on disk by a **content key**: the SHA-256 of what makes
+  the sound (the chain, everything gathered, the automation and modulators that reach it, the
+  audio sources, the tempo map), plus the rate and `DSP_VERSION`. So the same sound is the same
+  file **for any project** — an undo and a re-freeze cost nothing, and two songs sharing a bus
+  share the file. No other DAW does that.
+- **Bounce in place** (ADR 0064 §6) is the permanent half: a new track under the original, the
+  original muted or removed, the audio on the grid, the automation and the modulators carried.
+- **The recording mode** (§4c step 3) is already *"freeze applied to the whole project at once
+  and held as a mode"* — but aimed at the latency of a take, not at the CPU of everyday work.
+- `freeze_render::write_wav` already exists beside the cache writer.
+
+**So what is actually missing is the part the owner is asking about: who decides when the render
+is made again, and seeing what it costs.** Today an edit that would change a frozen sound is
+*refused*, naming the target to unfreeze (`freeze_guard`). That is the only policy, and it is
+the right default — but it is not the only sensible one.
+
+**1. The gesture: *Rendir las pistas* in the arrangement.** A panel over the arrangement that
+lists every track with **its measured share of the CPU** and what rendering it would save,
+dearest first, a tick each; *until the load drops under X %* ticks them for you, in that order.
+One command, one undo step, a progress bar with *Stop*, and the renders are ordinary freezes
+underneath — so unfreezing is bit-exact and the cache is shared by content key. **Nobody shows
+you "render these three and you save 38 %"**; every DAW makes you guess which track is the
+expensive one.
+
+**2. The choice he asked for, per project and overridable per track:**
+
+| | what an edit does | what you hear | who it is for |
+|---|---|---|---|
+| **Blocked** (today) | refused, naming what to unfreeze | always the truth | the default; nothing can lie |
+| **Deferred** (new) | allowed; the render is kept and marked **stale** | the OLD sound until you press *Render again* | writing and arranging on a modest machine |
+| **Live again** (new) | allowed; that track quietly goes live, its CPU back | always the truth, at its price | a track being worked on inside a heavy song |
+
+**3. The rule that makes *Deferred* safe, and it is not negotiable: a stale render never leaves
+the project.** Export, stems, bounce, a master render, the plug-in build — each one renders what
+is stale first, or refuses with the list. On screen the stale ones are marked on the track, in
+the strip and in a transport chip (*"3 pistas rendidas están desactualizadas"*) that cannot be
+missed, and *Render again* is one click from it. Without that rule, "deferred" is a machine for
+shipping the wrong mix, and no setting is worth that.
+
+**4. WAV where the user can see it.** The cache stays `.cfrz` (ADR 0050's block-checksummed
+format: that is what makes a re-freeze instant and the file sharable by key). Beside it,
+*Exportar las pistas rendidas a WAV* writes them as plain 32-bit float WAV into the project's
+audio folder, named after the track, for handing to anyone — `write_wav` is already there. What
+it does **not** do is show them as clips in the arrangement: "it is audio now" is what **bounce**
+means, and keeping the two apart is what keeps the undo honest.
+
+**5. The budget, which the backlog already wants** (§4b, *automatic background freeze*): with
+*keep the load under X %* on, the engine renders the dearest eligible tracks in the background
+and unfreezes whatever the user touches. The owner's own first customer is Tympanum's model 7 —
+**106.8 % of a core for a busy kit** measured in round 43 against 7.0 % for the tables — which
+with this mode costs nothing while he works on another track.
+
+**Where it must be careful.** A live input anywhere in what a render plays refuses it (as bounce
+already does); a frozen target whose render is stale must still refuse the edits that cannot be
+deferred at all (a tempo change, the pan law, a project replaced — §4c's project-wide class);
+and the stale badge must survive save and load, which means the model stores *the key the render
+was made for* and *the key the target holds now* — one field more than `Frozen { content }`
+carries today, and a schema bump.
+
+**Done when** a project whose instruments cost more than one core plays under 20 % with its
+tracks rendered, an edit inside a rendered track is allowed or refused exactly as the chosen
+policy says, a stale render can be heard but cannot be exported, unrendering gives the live
+sound back to the bit, and the panel's saved figure matches what the meter then shows.
+
+**Related:** §4c (the recording mode shares the mode's banner and lock), §4b (the render cache
+and the cost figures), ADR 0064 (what a render is and what a content key covers), ADR 0050 (the
+cache file).
+
+
 ## 4d. The GPU as an optional accelerator (asked 2026-10-10)
 
 The owner asked whether the engine could use the GPU, optional and configurable, or CPU
