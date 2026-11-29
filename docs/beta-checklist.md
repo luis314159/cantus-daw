@@ -1284,3 +1284,43 @@ de `release.yml` y la web contra un `release.json` de ejemplo. Lo que solo tú p
 - [ ] **La web tras publicar**: cantusdaw.com/plugins/ y /es/plugins/ muestran los botones
   activos (no «Llega con la próxima beta»), el sistema de tu computadora preseleccionado, y el
   SHA-256 de cada botón coincide con el de `SHA256SUMS.txt` de la versión.
+
+### Ronda 43 — los platillos de Tympanum: diez minutos con un platillo de verdad <!-- r43:cymbals -->
+
+Los platillos modelados (charles, ride, crash) se diseñaron midiendo las grabaciones de
+DRSKit y la física publicada (`research/cymbals-model7/`), y hay cosas que **ninguna grabación
+puede decir**. Esto no bloquea nada: el diseño usa rangos mientras no estén, y cada medida que
+traigas quita una suposición de encima. Lo de la báscula y el calibre vale con cualquier
+platillo y cualquier charles, no hace falta que sean los de DRSKit.
+
+- [ ] **Pregunta a los autores de DRSKit los cuatro diámetros y pesos.** Lars Muldjord y Deva
+  grabaron ese kit y el README los nombra. Un mensaje: ¿qué diámetro tiene cada platillo
+  (charles, ride, crash izquierdo, crash derecho) y, si lo saben, cuánto pesa cada uno?
+  **Por qué**: se demostró que la acústica *no puede* dar el diámetro (la densidad de modos y
+  la escalera de frecuencias dependen las dos de `a⁴/m`, así que son una sola medida), y de ese
+  número cuelgan el grosor, la impedancia, el tiempo de contacto y el coste en CPU.
+- [ ] **Pesa por separado los dos platos de un charles** (báscula de cocina, al gramo).
+  **Por qué**: la razón abajo/arriba es 1,220 en 14″ y 1,166 en 15″ — decide el tamaño sin
+  tocar el sonido.
+- [ ] **Calibre y báscula, diez minutos, en cualquier platillo**: (a) el diámetro en dos ejes
+  perpendiculares; (b) la masa total; (c) el grosor en el borde, a 0,5 y 0,8 del radio y junto
+  a la campana, **en cuatro azimuts cada uno**. **Por qué**: el afinamiento (y cuánto varía
+  alrededor) es lo que mete la campana y el domo en el modelo; hoy es un rango de catálogo.
+- [ ] **Aprieta el borde del plato de arriba con 100, 200 y 500 g y mide cuánto baja** (regla
+  o calibre contra una referencia fija), y **repítelo junto a la campana**. **Por qué**: la
+  rigidez del borde se derivó para una placa plana (`K ≈ 3,25 D/a²`, cinco a dieciocho veces
+  más blanda que la suposición anterior) y el domo podría devolver parte de ese factor. De
+  esto depende cuántos puntos de contacto necesita el charles cerrado.
+- [ ] **Mide la fuerza del embrague**: aprieta como para tocar, y levanta el borde de arriba
+  con una balanza de maleta. **Por qué**: nadie lo publica, y la pre-llamada del «chick» y el
+  medio abierto dependen de ella.
+- [ ] **Deja caer una baqueta sobre el arco del charles desde 50, 200 y 450 mm**, con la
+  ganancia de grabación fija y sin tocarla, tres veces cada altura; después un golpe tocado
+  normal y otro fuerte. **Por qué**: nada convierte un número de toma en metros por segundo, y
+  una caída libre sí da la velocidad exacta (`v = √(2gh)`). Es la calibración que falta.
+- [ ] **Graba un charles real en ocho posiciones de pedal medidas con un comparador**
+  (de cerrado a abierto, apuntando los milímetros), cinco golpes de suave a fuerte en cada una.
+  **Por qué**: el pedal continuo es la pieza más difícil del diseño y no hay ninguna grabación
+  con la separación medida.
+- [ ] **Decide el tamaño del ride por el oído si no llegan los diámetros**: compara los ajustes
+  de 18″ y 20″ a la misma ganancia, en el arco y en la campana (carpeta `e2`).
