@@ -261,6 +261,32 @@ pub(super) fn inserts(
     let Some(resp) = resp else {
         return;
     };
+    // A device dragged from the browser (round 43, `polish`): on an insert's row (Wide,
+    // Large) it takes that insert's place; anywhere else in the chain it goes at its end.
+    if !quiet {
+        let strip = if c.master { StripId::MASTER } else { c.sn.id };
+        let listed = mode != WidthMode::Compact && !pass.fit.folded;
+        let on = resp
+            .hover_pos()
+            .map(|p| row_at(p.y))
+            .filter(|k| listed && *k < n.min(rows))
+            .and_then(|k| {
+                app.project()
+                    .effects_of(strip)
+                    .and_then(|e| e.get(k))
+                    .map(|e| (k, e.id))
+            });
+        let (purpose, outline) = match on {
+            Some((k, effect)) => (
+                crate::picker::PickPurpose::ReplaceEffect { strip, effect },
+                Rect::from_min_size(pos2(r.left(), a + 2.0 + k as f32 * rh), vec2(r.width(), rh)),
+            ),
+            None => (crate::picker::PickPurpose::AddEffect { strip }, r),
+        };
+        if let Some(choice) = super::super::device_chrome::dropped(ui, &resp, &purpose, outline) {
+            app.apply_pick(purpose, choice);
+        }
+    }
     if hovered && v.key_lit.is_none() {
         let line = v.desk.chain(if c.master { None } else { Some(c.sn.index) });
         let tip = if n == 0 {

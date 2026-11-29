@@ -137,7 +137,7 @@ pub fn show(
                 None,
             );
             for i in 0..MAX_INSERTS {
-                let _ = empty_tile(sh, i, true);
+                let _ = empty_tile(sh, i, true, None);
             }
             eq::show(sh, st, None);
             sends::sends(sh, app, None);
@@ -402,7 +402,12 @@ fn inserts(sh: &mut Sheet<'_>, st: &mut Chan, app: &CantusApp, ms: Chain<'_>) {
     // right-click, the quick list.
     // r39:el-mixer — one "Add an effect" row, never ten empty slots (des-mixer).
     for i in n..(n + 1).min(MAX_INSERTS) {
-        match empty_tile(sh, i, false) {
+        match empty_tile(
+            sh,
+            i,
+            false,
+            Some(crate::picker::PickPurpose::AddEffect { strip: id }),
+        ) {
             Some((anchor, true)) => {
                 *sh.menu = Some(MenuOpen {
                     id: MenuId::AddInsert(id),
@@ -495,6 +500,17 @@ fn insert_tile(
     let body = sh
         .ui
         .interact(rect, Id::new(("insp-tile", e)), Sense::click_and_drag());
+    // A device dragged from the browser onto the tile takes this insert's place (round 43,
+    // `polish`).
+    {
+        let purpose = crate::picker::PickPurpose::ReplaceEffect {
+            strip: ms.id,
+            effect: e,
+        };
+        if let Some(choice) = crate::views::device_chrome::dropped(sh.ui, &body, &purpose, rect) {
+            sh.acts.push(Act::Drop(purpose, choice));
+        }
+    }
     let menu = sh
         .ui
         .interact(mini_r, Id::new(("insp-tile-menu", e)), Sense::click());
@@ -838,7 +854,12 @@ fn insert_name(slot: &EffectSlot) -> Src<'_> {
 /// The row after the inserts (des-mixer: no empty slot rows): `+` and "Add an effect" in
 /// ink 3. A click returns its rect (the add menu hangs from it) and whether it was the
 /// right button.
-pub fn empty_tile(sh: &mut Sheet<'_>, i: usize, dim: bool) -> Option<(Rect, bool)> {
+pub fn empty_tile(
+    sh: &mut Sheet<'_>,
+    i: usize,
+    dim: bool,
+    drop: Option<crate::picker::PickPurpose>,
+) -> Option<(Rect, bool)> {
     use crate::kit::glyph_mixer::{Ink, MGlyph};
     use crate::views::mixer::look::{self, W};
     let s = sh.s;
@@ -847,6 +868,12 @@ pub fn empty_tile(sh: &mut Sheet<'_>, i: usize, dim: bool) -> Option<(Rect, bool
     let r = sh
         .ui
         .interact(rect, Id::new(("insp-empty-slot", i)), Sense::click());
+    // A device dragged from the browser onto *Add an effect* (round 43, `polish`).
+    if let Some(purpose) = drop.filter(|_| !dim) {
+        if let Some(choice) = crate::views::device_chrome::dropped(sh.ui, &r, &purpose, rect) {
+            sh.acts.push(Act::Drop(purpose, choice));
+        }
+    }
     crate::views::device_chrome::publish(
         sh.ui.ctx(),
         crate::views::device_chrome::Spot::InspectorEmptySlot(i),

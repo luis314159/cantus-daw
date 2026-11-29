@@ -749,20 +749,41 @@ pub fn drop_target(
     resp: &egui::Response,
     purpose: PickPurpose,
 ) -> bool {
+    match dropped(ui, resp, &purpose, resp.rect) {
+        Some(choice) => {
+            app.apply_pick(purpose, choice);
+            true
+        }
+        None => false,
+    }
+}
+
+/// [`drop_target`] for a target that lies in part of a response (an insert's row in a
+/// strip's chain, the lanes below the last track) and acts through its own path (the
+/// inspector's actions): `outline` in the selection colour while a device that fits
+/// `purpose` hovers it, and the device when it is let go there (round 43, `polish`; the
+/// second sweep: a device landed only on a track's header).
+pub fn dropped(
+    ui: &Ui,
+    resp: &egui::Response,
+    purpose: &PickPurpose,
+    outline: egui::Rect,
+) -> Option<crate::picker::PickChoice> {
     use crate::picker::DevicePayload;
+    let over = |r: &egui::Response| {
+        ui.ctx()
+            .pointer_latest_pos()
+            .is_some_and(|p| outline.contains(p))
+            && r.contains_pointer()
+    };
     if let Some(p) = resp.dnd_hover_payload::<DevicePayload>() {
-        if crate::swap::available(&purpose, &p.0) {
+        if over(resp) && crate::swap::available(purpose, &p.0) {
             let t = Style::current().t;
             with_brush(ui.painter(), |b| {
-                b.rrect_stroke(b.snap_rect(resp.rect.shrink(1.0)), 3.0, 2.0, t.selection)
+                b.rrect_stroke(b.snap_rect(outline.shrink(1.0)), 3.0, 2.0, t.selection)
             });
         }
     }
-    if let Some(p) = resp.dnd_release_payload::<DevicePayload>() {
-        if crate::swap::available(&purpose, &p.0) {
-            app.apply_pick(purpose, p.0.clone());
-            return true;
-        }
-    }
-    false
+    let p = resp.dnd_release_payload::<DevicePayload>()?;
+    (over(resp) && crate::swap::available(purpose, &p.0)).then(|| p.0.clone())
 }
