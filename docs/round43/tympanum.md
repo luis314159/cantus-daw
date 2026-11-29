@@ -589,5 +589,13 @@ the crash each ask for, and which published method can answer it inside real tim
   `model` 3 is a mixed kit until they are built.
 - Cost: a piece's hard stroke 16–55 % of a core in its first second (measured lightly, not
   by `full_kit_cost`).
-- The Windows workspace suite ran on the branch after master's merge (below); clippy on
-  cantus-dsp is clean with `-D warnings`; the workspace clippy and the WSL check follow.
+- The Windows workspace suite ran on the branch after master's merge (below). **The workspace
+  clippy is clean** with `-D warnings` and `--all-targets` (8 minutes), once three things it
+  found in the voice were mended: `Drum::strike` is the tests' own by `#[cfg(test)]` (the kit
+  always says where a stroke lands), the exchange's inner loop takes the slice's iterator, and
+  `clock % AIR == 0` is `is_multiple_of` — `pulsus` 108 green after them. `rustfmt --check` is
+  clean on every `.rs` the branch changed; `cargo fmt --all` cannot run on this machine at all
+  (os error 206, the command line too long — as `release.yml` says, the formatting gate is
+  Linux's). Left: the rest of the Windows suite through `tools/test/suite-windows.sh`, the WSL
+  check, and `full_kit_cost` — none of them beside another session's suite or beside the
+  research agents' work.
