@@ -249,3 +249,26 @@ that fits shows at its chosen scale, 200 % chosen shrinks to fit and is kept. 26
 window test binaries (134 tests: every `fx_*` with a window, `fxa/b/c/d_whole`, `tabula_e2e`,
 `arca_e2e`, `delay_window_e2e`, `editor_windows_e2e`, `menus_at_scale`, `picker_warm`…) and
 the library's shell and effect tests green; clippy `-D warnings`.
+
+## Delivery F.2 — a unit's skin wears the whole room (the sweep, impact 4)
+
+`docs/round43/polish-sweep.md`: the theme's lapis blue showed through every unit's own face
+— a chosen segment, a meter's well, a display's grid, the unit suffixes (`dB`, `ms`, `Hz`)
+— blue on Terminus's maroon, Nitor's plum, Culmen's olive. `kit::skin::Skin::tokens` tinted
+only the panels, the cards, the wells and the knobs; it now tints the rest of the room an
+editor paints with: the bars and strips, a menu's sheet and a chosen segment (`menu`,
+`menu_band`), the displays' grids, the wells' edges and lips, the lanes, the steps, the
+outlines and the unit suffixes' ink (`placeholder`). As before, the hue moves and the
+luminance stays, so every contrast the theme holds still holds; a skin without a surface
+tint (Libra) is unchanged.
+
+Picture: `docs/round43/polish/skin-tint.png` (Terminus, Nitor, Libra before and after).
+Tests: the whole library (648) and 28 binaries of skins, faces and editors (`skins*`,
+`inst_faces`, `kit_gallery` — its golden images did not move —, `final_look`,
+`fxa/b/c/d_whole`, `r41_whole`, `tabula_e2e`, `arca_e2e`, `caelum_e2e`, the `fx_*` with
+windows, `editors_fit_screen`): 112 tests green; clippy `-D warnings`.
+
+Left from the same finding: the A|B key and the history display's ground keep theme
+colours that are not in the tinted list (the accent's own tones, and a display ground of
+its own); they want the accent's tones derived from the skin, which moves the floor's
+promises and is a change of its own.

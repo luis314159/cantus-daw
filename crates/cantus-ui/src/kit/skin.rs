@@ -517,6 +517,30 @@ impl Skin {
                 &mut t.knob_body,
                 &mut t.knob_rim,
                 &mut t.knob_track,
+                // Round 43, `polish` (the second sweep): the rest of the room the editors
+                // paint with — a chosen segment and a menu's sheet (`menu`, `menu_band`), the
+                // bars and strips, the displays' grids, the wells' edges and lips, the
+                // lanes, the steps, the unit suffixes' ink (`placeholder`) and the outlines.
+                // Untinted, they stayed the theme's lapis blue on every unit's maroon, olive
+                // or plum. Luminance is kept, so every contrast the theme holds still holds.
+                &mut t.toolbar,
+                &mut t.strip,
+                &mut t.strip_selected,
+                &mut t.header_cell,
+                &mut t.menu,
+                &mut t.menu_band,
+                &mut t.grid,
+                &mut t.grid_strong,
+                &mut t.grid_bar,
+                &mut t.lip,
+                &mut t.inner_shadow,
+                &mut t.row_white,
+                &mut t.row_black,
+                &mut t.step_odd,
+                &mut t.step_even,
+                &mut t.disabled,
+                &mut t.edge,
+                &mut t.placeholder,
             ] {
                 *c = tint(*c);
             }
