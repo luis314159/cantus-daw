@@ -205,13 +205,16 @@ impl Unit {
         // seventh amendment), 3 the struck pieces where a piece has one (model 7, ADR 0168:
         // the kick) and model 6 elsewhere.
         let model = spec.get("model");
-        self.model.pulsus.measured_gen = if model >= 2.5 {
+        // Through `set_measured_gen` and not the field: reaching 7 is what brings the struck
+        // pieces into being (about 1.8 MB a unit), and that must happen here, with the kit,
+        // never under a hit — and never at all for a Tympanum that plays the tables.
+        self.model.pulsus.set_measured_gen(if model >= 2.5 {
             7
         } else if model >= 1.5 {
             6
         } else {
             5
-        };
+        });
         // The kit card: every piece tuned and ringing at once.
         let kit_tune = spec.get("tune");
         let ring = spec.get("ring").clamp(0.05, 2.0);

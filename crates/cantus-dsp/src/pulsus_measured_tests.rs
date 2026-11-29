@@ -422,7 +422,7 @@ fn full_kit_cost() {
     let kit = |gen: u8| {
         let mut p = Pulsus::new(SR);
         p.enable_measured();
-        p.measured_gen = gen;
+        p.set_measured_gen(gen);
         p.set_kit(3, 5, 4, false);
         p.set_pad_count(pieces.len());
         for (i, (key, table, bus, open)) in pieces.iter().enumerate() {
@@ -741,7 +741,7 @@ fn level_law_dump() {
             for id in 0..3u64 {
                 let mut p = Pulsus::new(SR);
                 p.enable_measured();
-                p.measured_gen = gen;
+                p.set_measured_gen(gen);
                 p.set_kit(3, 9, 4, false);
                 p.set_pad_count(1);
                 p.set_pad(0, 60, &pad(table, 1, 0));

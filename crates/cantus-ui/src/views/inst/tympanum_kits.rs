@@ -301,6 +301,13 @@ pub fn list(
     let mut y = area.top() - lk.list_scroll;
     let x0 = area.left();
     let w = area.width();
+    // A row the list's bottom edge would cut is not drawn at all: half a row slices its words
+    // across the middle, and a name cut in two is what the kit forbids. The scroll brings it
+    // in whole. (r43: a second switch — model 7's — raised that edge by 26 px, the row that
+    // then straddled it had its name and its button's size cut, and `instruments_scale_e2e`
+    // said so in twelve places at once. The clip rect is the area's, so what must fit is the
+    // row's own rect.)
+    let whole = |row: Rect| row.bottom() <= area.bottom() + 0.5;
     if lk.filter != 1 {
         y = section(&child, s, x0, y, w, Section::Modelled);
         for mk in modelled_kits() {
@@ -319,25 +326,29 @@ pub fn list(
                 None => t(&format!("{}.about", mk.label_key)),
             };
             let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(ROW)));
-            let resp = kit_row(
-                &child,
-                s,
-                row,
-                ("m", mk.id),
-                &t(mk.label_key),
-                &about,
-                lit,
-                None,
-            );
-            let resp = iu::hint(resp, || t("tympanum.kits.tip_modelled"));
-            if resp.clicked() && !lit {
-                super::kit_change::change_kit(app, track, &kit);
+            if whole(row) {
+                let resp = kit_row(
+                    &child,
+                    s,
+                    row,
+                    ("m", mk.id),
+                    &t(mk.label_key),
+                    &about,
+                    lit,
+                    None,
+                );
+                let resp = iu::hint(resp, || t("tympanum.kits.tip_modelled"));
+                if resp.clicked() && !lit {
+                    super::kit_change::change_kit(app, track, &kit);
+                }
             }
             y += s.s(ROW);
             // r40:drums-hyb — the kit it plays: Generated · Hybrid.
             if lit && cantus_core::inst::tympanum::voice::hybrid_pack(mk.id).is_some() {
                 let vr = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(super::voice::ROW)));
-                super::voice::row(app, &child, track, spec, mk.id, s, vr);
+                if whole(vr) {
+                    super::voice::row(app, &child, track, spec, mk.id, s, vr);
+                }
                 y += s.s(super::voice::ROW);
             }
         }
@@ -352,7 +363,9 @@ pub fn list(
             };
             let lit = current == kit;
             let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(RECORDED_ROW)));
-            recorded_row(app, &child, track, s, row, k, lit, &kit);
+            if whole(row) {
+                recorded_row(app, &child, track, s, row, k, lit, &kit);
+            }
             y += s.s(RECORDED_ROW);
         }
         y += s.s(8.0);
@@ -365,7 +378,9 @@ pub fn list(
             };
             let lit = current == kit;
             let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(RECORDED_ROW)));
-            recorded_row(app, &child, track, s, row, k, lit, &kit);
+            if whole(row) {
+                recorded_row(app, &child, track, s, row, k, lit, &kit);
+            }
             y += s.s(RECORDED_ROW);
         }
         let box_r = Rect::from_min_size(

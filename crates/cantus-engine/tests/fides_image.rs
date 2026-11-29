@@ -46,6 +46,12 @@ static GLOBAL: Counting = Counting;
 const FIDES_KB: f64 = 1_400.0;
 /// And for Tympanum.
 const TYMPANUM_KB: f64 = 7_200.0;
+/// What a Tympanum carried when the struck pieces came with every unit, measured by this very
+/// test (round 43, ADR 0168): their modes and their landing-place tables are about 1.75 MB.
+/// Not what the budget reserves — model 7 is a choice no song holds by default — but the line
+/// a default Tympanum must stay well under, which is what proves they are built only when the
+/// song asks for them.
+const TYMPANUM_M7_KB: f64 = 8_993.0;
 
 /// The counter is the process's: one test counts at a time.
 fn turn() -> std::sync::MutexGuard<'static, ()> {
@@ -55,8 +61,27 @@ fn turn() -> std::sync::MutexGuard<'static, ()> {
 
 /// The bytes a fork of `kind`'s unit holds, playing four notes, at `sr`.
 fn fork_bytes(kind: InstrumentKind, sr: f32) -> f64 {
+    fork_bytes_with(kind, sr, None, &[])
+}
+
+/// The same, with a kit and parameters set first (a model a default instance does not carry;
+/// and Tympanum reads `model` only for a **modelled** kit, whose pack has to be on disk).
+fn fork_bytes_with(
+    kind: InstrumentKind,
+    sr: f32,
+    kit: Option<&str>,
+    params: &[(&str, f32)],
+) -> f64 {
     let mut u = make(kind, sr);
-    u.configure(&NativeSpec::new(kind), &[]);
+    let mut spec = NativeSpec::new(kind);
+    if let Some(kit) = kit {
+        spec.set_text(cantus_core::inst::tympanum::KIT_KEY, Some(kit.to_string()))
+            .expect("the kit");
+    }
+    for (name, v) in params {
+        spec.set(name, *v);
+    }
+    u.configure(&spec, &[]);
     for (i, key) in [48u8, 55, 60, 64].iter().enumerate() {
         u.note_on(NoteOn {
             key: *key,
@@ -111,5 +136,19 @@ fn tympanum_holds_what_the_checkpoints_budget_says() {
     assert!(
         (kb / TYMPANUM_KB - 1.0).abs() < 0.1,
         "Tympanum holds {kb:.0} KB at 48 kHz; approx_bytes says {TYMPANUM_KB}"
+    );
+    // **This assertion is round 43's regression test for the struck pieces' weight.** Model
+    // 7's drums carry their modes and their landing-place tables — `TYMPANUM_M7_KB` — and
+    // every Tympanum used to carry them whatever it played, because `enable_measured` built
+    // them with the unit: 8 993 KB where the budget says 7 200, which is how this test found
+    // it. They are now built when `set_measured_gen` first reaches 7, on the control thread,
+    // so the figure above is a Tympanum as a song finds it. The weight of the physics is NOT
+    // asserted here: a modelled kit needs its pack on disk, which this test has no business
+    // installing — `tympanum_e2e` reaches model 7 the way a user does. The day model 7 is the
+    // default, `approx_bytes` must be told the larger number.
+    assert!(
+        kb < TYMPANUM_M7_KB * 0.9,
+        "a Tympanum that plays the tables is carrying the struck pieces' {TYMPANUM_M7_KB} KB: \
+         {kb:.0} KB"
     );
 }

@@ -10,7 +10,7 @@ use super::*;
 /// `drums()` playing model `gen`.
 fn drums_gen(gen: u8) -> Pulsus {
     let mut p = drums();
-    p.measured_gen = gen;
+    p.set_measured_gen(gen);
     p
 }
 
@@ -18,7 +18,7 @@ fn drums_gen(gen: u8) -> Pulsus {
 fn hit(table: u8, vel: u8, id: u64, gen: u8, n: usize) -> Vec<f32> {
     let mut p = Pulsus::new(SR);
     p.enable_measured();
-    p.measured_gen = gen;
+    p.set_measured_gen(gen);
     p.set_kit(3, 9, 4, false);
     p.set_pad_count(1);
     p.set_pad(0, 60, &pad(table, 1, 0));
@@ -49,7 +49,7 @@ fn a_crash_plays_model_6_as_model_5_to_the_bit() {
     let ev: Vec<(usize, u8, u8)> = GROOVE.iter().copied().filter(|e| e.1 == 49).collect();
     let five = play(&mut kit(true), &ev, 60_000, 333);
     let mut six = kit(true);
-    six.measured_gen = 6;
+    six.set_measured_gen(6);
     assert!(rms(&five) > 1e-4);
     assert!(play(&mut six, &ev, 60_000, 333) == five);
 }

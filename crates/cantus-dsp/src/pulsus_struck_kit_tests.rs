@@ -23,7 +23,7 @@ fn pad(table: u8) -> PadSettings {
 fn kit(gen: u8, s: &PadSettings) -> Pulsus {
     let mut p = Pulsus::new(SR);
     p.enable_measured();
-    p.measured_gen = gen;
+    p.set_measured_gen(gen);
     p.set_kit(3, 9, 4, false);
     p.set_pad_count(1);
     p.set_pad(0, 36, s);
@@ -262,7 +262,7 @@ fn the_studio_snare_buzzes_after_the_stick_has_left() {
 fn pair(other: u8) -> Pulsus {
     let mut p = Pulsus::new(SR);
     p.enable_measured();
-    p.measured_gen = 7;
+    p.set_measured_gen(7);
     p.set_kit(3, 9, 4, false);
     p.set_pad_count(2);
     p.set_pad(0, 36, &pad(4));
@@ -417,7 +417,7 @@ fn groove_render() {
         .unwrap_or(7);
     let mut p = Pulsus::new(SR);
     p.enable_measured();
-    p.measured_gen = gen;
+    p.set_measured_gen(gen);
     p.set_kit(3, 9, 4, false);
     let pads = [(36u8, 4u8), (38, 5), (48, 6), (45, 7), (41, 8)];
     p.set_pad_count(pads.len());

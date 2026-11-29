@@ -735,7 +735,7 @@ mod beam_tests {
             "a drum is never asked for a side"
         );
         // The same pad under model 7, on a table a struck piece stands in (the kick's, 4).
-        e.pulsus.measured_gen = 7;
+        e.pulsus.set_measured_gen(7);
         e.set_pads(&[(36, pad(4))]);
         assert!(
             !e.side_alone(0, 2, plate),
@@ -745,7 +745,7 @@ mod beam_tests {
         e.set_pads(&[(42, pad(1))]);
         assert!(e.side_alone(0, 2, plate), "a measured plate under model 7");
         // Model 6 never reaches the struck bank, so nothing stands in table 4 there.
-        e.pulsus.measured_gen = 6;
+        e.pulsus.set_measured_gen(6);
         e.set_pads(&[(36, pad(4))]);
         assert!(e.side_alone(0, 2, plate), "model 6 has no struck piece");
     }

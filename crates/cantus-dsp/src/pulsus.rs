@@ -500,8 +500,10 @@ pub struct Pulsus {
     pub chick: bool,
     /// Which model a measured piece plays (Tympanum's `model`): 5, or 6 — a drum's onset
     /// through the stick's contact (ADR 0124's seventh amendment) —, or 7: the pieces that
-    /// have a struck drum ([`struck::kit`], round 43: the kick) play it, the others model 6.
-    pub measured_gen: u8,
+    /// have a struck drum ([`struck::kit`], round 43: the kick, the snare, the toms) play it,
+    /// the others model 6. Set it through [`Self::set_measured_gen`], which is what brings the
+    /// struck pieces into being: assigning it here would leave them unallocated and silent.
+    measured_gen: u8,
     pads: [PadSettings; MAX_PADS],
     pitches: [u8; MAX_PADS],
     /// One per pad; `None` for a pad that is not a sample or whose file is not loaded.
@@ -588,9 +590,24 @@ impl Pulsus {
         if self.measured.is_none() {
             self.measured = Some(Box::new(measured::Bank::new(self.sample_rate)));
         }
-        if self.struck.is_none() {
+    }
+
+    /// Which generation the measured pads play: 5 the tables as they were recorded, 6 their
+    /// onsets through the stick's own contact, 7 the **struck** pieces where one stands in a
+    /// table's place (ADR 0168). **Allocates** the struck pieces the first time it reaches 7 —
+    /// so call it with the kit, never on the audio thread — and not before: their modes and
+    /// their landing-place tables are about 1.8 MB a unit, which every Tympanum used to carry
+    /// whatever it played (the checkpoints' budget test caught it, round 43).
+    pub fn set_measured_gen(&mut self, gen: u8) {
+        self.measured_gen = gen;
+        if gen >= 7 && self.struck.is_none() {
             self.struck = Some(Box::new(struck::kit::Bank::new(self.sample_rate)));
         }
+    }
+
+    /// What [`Self::set_measured_gen`] was given.
+    pub fn measured_gen(&self) -> u8 {
+        self.measured_gen
     }
 
     /// A hit on a measured pad under model 7: the struck piece standing in its table's
