@@ -610,6 +610,49 @@ mod tests {
         }
     }
 
+    /// Round 43, `polish` (the second sweep): one Spanish word per concept, as
+    /// `locales/GLOSSARY.md` lists them — a mixer strip is a *canal* (never a *franja* or a
+    /// *tira*), a preset a *preset* (never a *preajuste*). The keys where *franja* is
+    /// another thing (a lane of markers, a band of gain, a crossover's band) are named.
+    #[test]
+    fn spanish_says_one_word_per_concept() {
+        const FRANJA_IS_NOT_A_STRIP: [&str; 5] = [
+            "arrangement.ruler_tip",
+            "tempo.midi.map_kept",
+            "tempo.midi.map_at",
+            "lim.display_tip",
+            "cedo.tip.crossover",
+        ];
+        const ARTICLES: [&str; 9] = [
+            "la", "las", "una", "unas", "esta", "estas", "otra", "otras", "última",
+        ];
+        let es = table(Locale::Es);
+        let mut found = Vec::new();
+        for (key, value) in es.0.iter() {
+            let lower = value.to_lowercase();
+            let words: Vec<&str> = lower
+                .split(|c: char| !c.is_alphanumeric())
+                .filter(|w| !w.is_empty())
+                .collect();
+            for (i, w) in words.iter().enumerate() {
+                let before = i.checked_sub(1).map(|j| words[j]);
+                let bad = match *w {
+                    "preajuste" | "preajustes" => Some("preset"),
+                    "franja" | "franjas" if !FRANJA_IS_NOT_A_STRIP.contains(key) => Some("canal"),
+                    // *Tira* after an article is the noun; alone it is the verb ("pulsa y tira").
+                    "tira" | "tiras" if before.is_some_and(|b| ARTICLES.contains(&b)) => {
+                        Some("canal")
+                    }
+                    _ => None,
+                };
+                if let Some(want) = bad {
+                    found.push(format!("{key}: {w:?} (say {want:?})"));
+                }
+            }
+        }
+        assert!(found.is_empty(), "words outside the glossary: {found:#?}");
+    }
+
     /// r40:memory — a value is borrowed from the bundled text unless it holds an escaped
     /// line break, which still becomes a real one.
     #[test]

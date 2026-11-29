@@ -300,7 +300,7 @@ unda.oddeven_all = Todos
 unda.odd = Impares
 unda.even = Pares
 
-# Preajustes de fábrica
+# Presets de fábrica
 unda.preset.glass_choir = Coro de cristal
 unda.preset.hyper_saw = Hipersierra
 unda.preset.reese = Bajo Reese

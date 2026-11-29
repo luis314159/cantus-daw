@@ -224,7 +224,7 @@ calor.chorus.both = I + II
 calor.macro.brightness = Brillo
 
 # Presets de fábrica.
-calor.preset.init = Inicial (calibrado)
+calor.preset.init = Inicial
 calor.preset.warm_brass = Metales cálidos
 calor.preset.round_bass = Bajo redondo
 calor.preset.acid_line = Línea chirriante

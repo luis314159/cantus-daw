@@ -1,4 +1,4 @@
-# macOS (ronda 30, ADR 0066): el preajuste del teclado, la tecla de ajustes, los elementos propios de la barra de menús.
+# macOS (ronda 30, ADR 0066): el preset del teclado, la tecla de ajustes, los elementos propios de la barra de menús.
 keymap.preset.macos = macOS
 action.open-settings = Ajustes
 macos.hide = Ocultar Cantus

@@ -82,6 +82,6 @@ listen.panel.source = Las cifras de la plataforma: {source}.
 listen.panel.post_moves = El nivel, el balance o la anchura del máster se mueven durante la canción (automatización o un modulador), después de la cadena: estas cifras valen para sus valores de reposo.
 listen.panel.too_long = La canción dura {length}; el asistente escucha {most} como mucho. Pon un bucle sobre la parte por la que masterizar y elige Bucle.
 listen.panel.too_long_loop = El bucle dura {length}; el asistente escucha {most} como mucho. Acorta el bucle.
-listen.panel.short = Queda {lu} LU por debajo de la sonoridad de la plataforma para que el pico real no pase su techo: la tira del máster tras la cadena sube los picos (su anchura o su fader).
+listen.panel.short = Queda {lu} LU por debajo de la sonoridad de la plataforma para que el pico real no pase su techo: el canal del máster tras la cadena sube los picos (su anchura o su fader).
 listen.phrase.tracks.one = 1 pista
 listen.phrase.tracks.many = {n} pistas

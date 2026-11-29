@@ -224,7 +224,7 @@ calor.chorus.both = I + II
 calor.macro.brightness = Brightness
 
 # Factory presets.
-calor.preset.init = Init (calibrated)
+calor.preset.init = Init
 calor.preset.warm_brass = Warm Brass
 calor.preset.round_bass = Round Bass
 calor.preset.acid_line = Squelch Line

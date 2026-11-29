@@ -138,7 +138,7 @@ comparatio.d.match = Igualación tonal
 comparatio.d.listening = Reproduce tu mezcla para medir su equilibrio tonal
 comparatio.tip.loop = Arrastra sobre la referencia para repetir en bucle ese tramo
 cmd.comparatio_loop = Repetir en bucle un tramo de la referencia
-# Fase B: los preajustes de fábrica.
+# Fase B: los presets de fábrica.
 preset.comparatio.whole_file = Masterización: la sonoridad de todo el archivo
 preset.comparatio.short_term = Mezcla: siguiendo sección a sección
 preset.comparatio.by_hand = Nivel a mano

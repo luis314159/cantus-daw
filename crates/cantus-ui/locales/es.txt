@@ -253,15 +253,15 @@ layout.was_reset = Disposición restablecida
 
 # Keyboard map (keymap.toml)
 keymap.title = Atajos de teclado
-keymap.preset = Preajuste
+keymap.preset = Preset
 keymap.press = Pulsa un atajo…
 keymap.clear = Quitar
 keymap.add = Añadir
 keymap.unbound = —
 keymap.open_file = Abrir el archivo de atajos
-keymap.reset = Restablecer al preajuste
+keymap.reset = Restablecer al preset
 keymap.conflicts = {n} atajo(s) asignado(s) a más de una acción
-keymap.approximate = Los preajustes de otros DAW siguen sus convenciones para las acciones que Cantus tiene; son un punto de partida, no una copia. Puedes editar lo que quieras.
+keymap.approximate = Los presets de otros DAW siguen sus convenciones para las acciones que Cantus tiene; son un punto de partida, no una copia. Puedes editar lo que quieras.
 keymap.cat.transport = Transporte
 keymap.cat.file = Archivo
 keymap.cat.edit = Edición

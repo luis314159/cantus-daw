@@ -106,7 +106,7 @@ tonus.legend.off = quitada
 tonus.legend.bypass = sin corregir
 tonus.open_tip = Abrir Tonus
 
-# Preajustes de fábrica
+# Presets de fábrica
 preset.tonus.natural = Natural: suave y lenta
 preset.tonus.tight = Ajustada: rápida, aún humana
 preset.tonus.hard = Afinación dura

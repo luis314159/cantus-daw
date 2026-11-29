@@ -1,7 +1,7 @@
 # export_audio — el diálogo de exportar (ADR 0033). Cada clave aquí necesita su gemela en export_audio.en.txt.
 
 export_audio.title = Exportar
-export_audio.band.presets = Preajustes
+export_audio.band.presets = Presets
 export_audio.band.what = Qué
 export_audio.band.format = Formato
 export_audio.band.loudness = Sonoridad

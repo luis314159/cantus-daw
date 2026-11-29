@@ -65,7 +65,7 @@ ds.hover_conf =  · sibilancia {conf} %
 ds.hover_hz =  · centro {hz}
 ds.open_tip = Abrir el de-esser
 
-# Preajustes
+# Presets
 ds.preset.male = Voz masculina
 ds.preset.female = Voz femenina
 ds.preset.voiceover = Locución, dividida

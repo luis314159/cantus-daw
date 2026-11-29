@@ -79,9 +79,9 @@ picker.sort.curated = Selección
 picker.sort.name = Nombre
 picker.sort.vendor = Fabricante
 picker.sort.recent = Recientes
-picker.size.small = S
+picker.size.small = P
 picker.size.medium = M
-picker.size.large = L
+picker.size.large = G
 
 # --- el panel de navegación (Ver ▸ Dispositivos) ---
 picker.panel.title = Dispositivos
