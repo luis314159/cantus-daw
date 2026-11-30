@@ -366,4 +366,38 @@ fn two_pieces_of_one_name_are_two_folders() {
         "{map:?}"
     );
     let _ = std::fs::remove_dir_all(&d);
+
+    // And the number has to climb, not repeat: a kit holding "Tom" twice *and* a "Tom-2"
+    // would otherwise ask for a name that is already taken, for ever (it hung).
+    let d = dir("names2");
+    let three = vec![
+        Piece {
+            name: "Tom-2".into(),
+            key: 50,
+            bake: &b,
+        },
+        Piece {
+            name: "Tom".into(),
+            key: 48,
+            bake: &b,
+        },
+        Piece {
+            name: "Tom".into(),
+            key: 45,
+            bake: &b,
+        },
+    ];
+    let w = export(
+        &d,
+        "Three",
+        &three,
+        48_000,
+        "{}",
+        &no_stop(),
+        &mut |_, _| {},
+    )
+    .expect("w");
+    let kit = crate::drumgizmo::read_kit(&d, &w.kit_file).expect("read");
+    assert_eq!(kit.channels, vec!["Tom-2", "Tom", "Tom-3"]);
+    let _ = std::fs::remove_dir_all(&d);
 }

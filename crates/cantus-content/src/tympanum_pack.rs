@@ -110,10 +110,14 @@ pub fn export(
     // Two pieces of one name would be one folder: the second's samples would land on the
     // first's. Numbered apart instead of refused, since a kit's names are not ours.
     let mut unique: Vec<String> = Vec::with_capacity(names.len());
-    for (i, n) in names.iter().enumerate() {
+    for n in names.iter() {
         let mut name = n.clone();
+        // The number climbs until the name is free. It has to climb: a kit holding both
+        // “Tom” twice *and* a “Tom-2” would otherwise ask for a name already taken for ever.
+        let mut k = 2;
         while unique.contains(&name) {
-            name = format!("{n}-{}", i + 1);
+            name = format!("{n}-{k}");
+            k += 1;
         }
         unique.push(name);
     }
