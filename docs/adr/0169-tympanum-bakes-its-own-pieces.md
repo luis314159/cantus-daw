@@ -1,0 +1,127 @@
+# ADR 0169 — Tympanum bakes its own pieces
+
+Round 43. Accepted. Supersedes nothing; stands beside ADR 0064 (the arrangement's freeze) and
+ADR 0168 (model 7, the struck drum), and is BACKLOG §4c.3.
+
+## Context
+
+Model 7's struck pieces cost what physics costs. Round 43 measured a busy studio kit at
+**106.8 % of one core** where the measured tables cost 7.0 %, and the kick alone at **35.6 %**.
+That is the price of a drum made real: two heads as modal fields, a contact solved
+semi-implicitly, snare wires as one-sided collisions, the pieces hearing each other through
+the air. The owner asked for the price to be payable **per drum**:
+
+> Hay que pensar en un modo que adentro del arrangement pueda exportar las pistas en wav por si
+> el user quiere ahorrar CPU y con un cambio que él decida si volver a generar.
+>
+> Pero esto de freeze debe ser un feature de Tympanum también … me gustaría que Tympanum por sí
+> solo pudiera hacer esto.
+
+Cantus already freezes a *track* (ADR 0064). That is the wrong grain here and in two ways.
+A track freeze takes the whole instrument with it — every piece at once, the kit no longer
+playable — when what a drummer does is finish the kick and go on sculpting the snare. And it
+is Cantus's, so it is not there at all when Tympanum plays inside another host, which is
+exactly where a 107 % kit hurts most.
+
+The obvious shortcut — fit the drum's sound with parameters and play the fit — was measured and
+thrown out earlier in this same round: a free parametric fit of a recorded hit lands **4.37 dB
+per cell** from it, *further than a different stroke of the same drum* (0.99 dB). The owner had
+already rejected that rung by ear. Whatever a bake is, it must not be a model of the model.
+
+## Decision
+
+**A piece records itself, by driving the real kit.**
+
+1. `cantus_dsp::pulsus::bake` renders a take through `struck::kit::Bank` exactly as the kit
+   plays it — the same strike, the same lane, the same chunking — so a baked take **is** the
+   physics, bit for bit, and never a fit of it. A take is a **stroke in order**: the voice's
+   strokes already differ because they wander by their causes, so take *k* of a layer is the
+   piece's *k*-th stroke and nothing is drawn on the sound. Eight layers of the level law's own
+   velocities and three takes each, by default.
+
+2. **The stop rule cannot depend on the level.** The snare's wires proved it: with the render
+   stopping at a noise floor, a take advanced the piece by a different number of samples than
+   the live voice did, so the second stroke met the wires in another state. The floor trims
+   what is *stored* and never stops the render.
+
+3. **A take keeps the air the piece pushed out**, beside its sound — the model's own `Q̈`, what
+   the other pieces hear through the bank's exchange. So a baked kick leaves a live snare's
+   buzz under it unchanged, to the bit. No sampled kit can do this, and without it a baked
+   piece would go quiet to the rest of the kit.
+
+4. **A bake belongs to a kit piece, not to a table.** A kit picks a tom's struck drum by
+   diameter, and the studio kit's four toms over three drums put two pieces in one place. Each
+   tom table now has places of its own (`TOM_PLACES`), taken by the piece that first strikes
+   it; the exchange is indexed by kind, and an untaken place is skipped, so a five-piece kit
+   costs exactly what it cost before.
+
+5. **The project holds which pieces are baked, never the audio.** One text key (`bake`), the
+   pieces' indices; no schema bump, an older song opens with nothing baked, and setting a
+   piece is one `SetInstrumentText` — its own exact inverse, one undo step. A bake is
+   deterministic, so the engine makes it again when a song that asks for it opens and the same
+   bits come back. A cache beside the freezes (ADR 0050) would only make that instant.
+
+6. **`configure` is the audio thread**, so what it does there is lock-free and frees nothing:
+   it looks a bake up in an append-only registry of slots and clones its `Arc`. The registry
+   holds a clone for the session, so the clone a piece drops going live again is never the
+   last. Everything that locks, allocates or thinks is in `prepare`, off the thread, from
+   `inst::units_for` beside the hybrid's packs. While a worker runs, the piece plays live — as
+   a hybrid kit plays generated while its pack downloads. The offline paths (`render`, the two
+   freezes, the listening check) wait for it, because a render must be the take that was heard.
+
+7. **Who decides on an edit** is the owner's switch, and only three answers are honest:
+   *Live* (the default — computed at once and baked again in the background), *Ask* (computed,
+   and it waits), *Keep* (it goes on playing the older sound, marked as old).
+
+## Consequences
+
+**What it is worth**: the kick, 35.6 % of a core computed → **0.17 % baked, 209×**, measured
+best-of-three in one run (`baked_cost`).
+
+**What a baked piece is**: a *sampled kit of itself* — the best one that could be made, since
+every take is a real stroke of this drum's physics. A stroke on a drum at rest **is** the live
+voice's own stroke, sample for sample, through the whole engine. What it cannot carry is the
+drum's **memory**, and three things follow, each measured rather than described:
+
+| | |
+|---|---|
+| velocity is quantised to the layers | a stroke between them plays the one under it, under 2 dB |
+| the takes come round again | the returning stroke is 36.3 dB under its first; the live voice's own new stroke only 20.6 dB — it is still wandering |
+| a stroke inside the last one's ring differs | peaks hold within 2.5 dB in a 120 bpm groove, 0.54 dB struck apart; the contact is not linear and a file cannot know the head is moving |
+
+Every one of those is a sampled kit's limit with no way out of it. Here the live voice is one
+click away, which is the whole design: pay for the piece you are still sculpting.
+
+**What it costs in memory**, measured (`bake_weight`): at the default's floor (−72 dB, five
+seconds) a kick is about 39 MB, a snare 5, a rack tom 15 and a floor tom 28 — a six-piece kit
+a little over 110 MB. The registry holds 24 bakes and 512 MB at most; past that the pieces
+play live and the face says so.
+
+**A bake does not answer the others.** What the kick's pressure does to a drum depends on where
+its heads were, which no file holds. So the snare is the last piece anyone should bake and the
+kick the first — and the face's tooltip says exactly that.
+
+## What the tests hold
+
+- `a_baked_take_is_the_live_voices_own_stroke_to_the_bit` — the kick, the snare with its wires
+  and a tom, every layer, every take in order.
+- `a_baked_kick_leaves_a_live_snares_buzz_to_the_bit` — the air a take keeps.
+- `a_baked_piece_does_not_answer_the_others` — what it gives up, held rather than described.
+- `two_pieces_asking_for_one_table_are_two_drums` and
+  `each_of_two_pieces_on_one_table_is_baked_on_its_own`; `no_kit_asks_a_struck_drum_to_be_two_drums`
+  holds every modelled kit to the places a table has.
+- `a_baked_piece_allocates_nothing_on_the_audio_path` — through Pulsus's own path, under a
+  counting allocator, while a roll wraps the takes and steals the oldest.
+- `a_stroke_from_rest_is_the_live_voices_own_stroke_to_the_bit` and its five neighbours — the
+  whole engine, through `render`.
+- `clicking_a_piece_bakes_it_and_the_engine_makes_it` — `CantusApp::assemble`, the click, the
+  undo, and the engine's own `prepare`.
+- `baked_cost` and `bake_weight` (ignored, by hand) — the two numbers above.
+
+## What is left
+
+The bakes live in memory for the session. A cache beside the freezes (ADR 0050), keyed by the
+same content key, would hold them on disk, stream them and survive a restart; because a bake is
+deterministic, a cached one and a fresh one are the same bits, so that is a speed and never a
+meaning. Baking a piece into a sample pack a third party could load is the same file written
+somewhere else. Both are in BACKLOG §4c.3.

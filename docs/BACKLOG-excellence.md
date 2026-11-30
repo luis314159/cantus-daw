@@ -1829,6 +1829,46 @@ still on screen.
 **Disk.** Nine pieces × 8 velocities × 3 takes × ~3 s stereo float at 48 kHz ≈ 250 MB; at 24
 bits with the tails trimmed, about half. A quality choice, with the figure shown before it runs.
 
+### Built, 2026-11-30 (ADR 0169) — and what is still open
+
+Built in four deliveries on `r43/tympanum`: `cantus_dsp::pulsus::bake` (the piece drives the
+real bank and records itself), the baked voice inside the bank, the project's key with the
+engine's workers and registry, and the face with its switch. **The kick: 35.6 % of a core
+computed, 0.17 % baked — 209×.** A stroke on a drum at rest is the live voice's own stroke,
+sample for sample, through the whole engine.
+
+Four things above were settled differently once they were built, and the reasons are worth
+keeping:
+
+- **No schema bump.** The voice is already stored *text*, so the baked pieces are a text key
+  (`bake`) of their indices and the switch another (`bake.when`). An older song opens with
+  nothing baked, and one `SetInstrumentText` is its own exact inverse.
+- **The pieces go on hearing each other.** The worry above — *"the pieces stop hearing each
+  other… unless what each hears is baked into it, which bakes a mix"* — had a third answer: a
+  take keeps the **air the piece pushed out** beside its sound, which is the piece's own source
+  and not a mix of anything. A baked kick leaves a live snare's buzz under it unchanged, to the
+  bit. What stays true is that a baked piece cannot **answer** the others.
+- **A bake belongs to a piece, not to a table.** Building this found that the studio kit's four
+  toms over three struck drums put two pieces in one place, where the second's stroke re-tuned
+  the first while it still rang. Fixed in the bank (places per tom table), and every kit is now
+  held to it by a test.
+- **In memory, not on disk, for now.** A bake is deterministic, so the engine makes it again
+  when a song that asks for it opens: the cache keyed by the content hash is a *speed*, not a
+  meaning, and is the first of what is left.
+
+**What is left here**, in the order it is worth doing:
+
+1. **The cache on disk** (ADR 0050's shape, the content key as above): instant on open, shared
+   between songs, and it is what lets a kit hold more than the registry's 512 MB. Measured
+   (`bake_weight`): a kick 39 MB, a snare 5, a rack tom 15, a floor tom 28 at the default's
+   floor — a six-piece kit a little over 110 MB.
+2. **Export this kit as a sample pack** — the same files written somewhere else, with the
+   physical parameters inside. Free forever, as the owner decided for Cantus's own packs.
+3. **A hat's grid** (openness × velocity): untouched, because no plate is a struck piece yet.
+4. **The kick's long tail, for the ear.** `bake_weight` found the modelled kick still over
+   −60 dB at nearly seven seconds; a real 22-inch kick with a pillow is quiet well under a
+   second. Its damping is not finished, whatever the tables say.
+
 **Tests first.** A baked stroke equals the live voice **to the bit** at every layer; unbaking
 gives the live voice back; the key moves with any physical parameter and with the rate; a bake
 renders a piece with the others silent (a bake is a piece, never a mix); the level law holds

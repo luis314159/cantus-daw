@@ -706,3 +706,55 @@ are linear between strokes (the glide is slow). That is the next measurement, no
   `tools/test/suite-windows.sh`, the Linux workspace test, and `full_kit_cost` — none of them
   beside another session's suite, and none beside a research agent's work, because they are the
   runs that time things.
+
+## The bake: a piece records itself (2026-11-30, ADR 0169, BACKLOG §4c.3)
+
+The owner asked for Tympanum's own freeze, per piece, with a switch for who decides when it is
+made again. Four deliveries, and the number that justifies all of it: **the kick costs 35.6 %
+of a core computed and 0.17 % baked — 209×** (`baked_cost`, best of three in one run).
+
+**It drives the real bank.** A take is rendered by `struck::kit::Bank` exactly as the kit plays
+it, so a baked take *is* the physics and not a fit of it — the distinction this round already
+measured, where a free parametric fit lands 4.37 dB per cell from a recorded hit, further than
+a *different stroke of the same drum*. A take is a stroke in order: the voice's strokes already
+wander by their causes, so take *k* of a layer is the piece's *k*-th stroke.
+
+**Three things it taught while being built**, each of which changed the design:
+
+1. **The stop rule cannot depend on the level.** The snare's wires caught it: with the render
+   stopping at a noise floor, a take advanced the piece by a different number of samples than
+   the live voice did, so the second stroke met the wires in another state. The floor trims
+   what is stored and never stops the render.
+2. **A take must keep the air the piece pushed out.** Otherwise a baked kick goes quiet to the
+   rest of the kit and the snare's buzz under it disappears. It keeps the model's own `Q̈`
+   beside the sound, and the live snare's lane under a baked kick is identical to the bit.
+3. **Two toms were one drum.** A kit picks a tom's struck drum by diameter, and the studio
+   kit's four toms over three drums put two pieces in one place — the second's stroke re-tuned
+   the first *while it still rang*. Each tom table now has places of its own; a five-piece kit
+   costs exactly what it did before (an untaken place is skipped), and every kit is held to the
+   places a table has by a test.
+
+**What a baked piece is, said exactly**: a *sampled kit of itself*, the best one that could be
+made. A stroke on a drum at rest **is** the live voice's own stroke, sample for sample, through
+the mics, the bleed, the room and the render's blocks. What it cannot carry is the drum's
+memory, and the three consequences are measured rather than described — velocity quantised to
+the layers (under 2 dB), the takes coming round again (36.3 dB under the first, against the
+live voice's 20.6 dB: it is still wandering), and a stroke inside the last one's ring differing
+(peaks within 2.5 dB in a 120 bpm groove, 0.54 dB struck apart, because the contact is not
+linear). Every one of those is a sampled kit's limit with no way out; here the live voice is a
+click away.
+
+**The face**: a chip a piece under the lit modelled kit, lit when baked, its own bar while it
+bakes, a click that stops it; *All*; what the kit holds; and the switch — **Live** (default:
+computed at once and baked again in the background), **Ask**, **Keep** (the older sound, marked
+as old). Both locales, and three end-to-end tests through `CantusApp::assemble` — the click
+reaches the engine's own `prepare`, and the row reads whole at 100, 150 and 200 % in English
+and Spanish.
+
+**What it weighs** (`bake_weight`, by hand): at −96 dB a kick is 70 MB and a floor tom 60, both
+running the whole eight seconds allowed; the default now stops at −72 dB and five seconds — a
+kick 39 MB, a snare 5, a rack tom 15, a floor tom 28, a six-piece kit a little over 110 MB.
+
+**And a finding for the ear, from that measurement**: the modelled kick is still over −60 dB at
+**nearly seven seconds**. A real 22-inch kick with a pillow in it is quiet well under a second.
+Its damping is not finished, whatever the tables say — this goes to the owner with E1.
