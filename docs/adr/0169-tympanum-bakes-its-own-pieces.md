@@ -93,8 +93,10 @@ Every one of those is a sampled kit's limit with no way out of it. Here the live
 click away, which is the whole design: pay for the piece you are still sculpting.
 
 **What it costs in memory**, measured (`bake_weight`): at the default's floor (−72 dB, five
-seconds) a kick is about 39 MB, a snare 5, a rack tom 15 and a floor tom 28 — a six-piece kit
-a little over 110 MB. The registry holds 24 bakes and 512 MB at most; past that the pieces
+seconds) a kick is about 25 MB, a snare 5, a rack tom 15 and a floor tom 39 — a six-piece kit
+a little under 100 MB (measured again after the kick's low losses were taken from the recording
+rather than left free: its bake fell from 39 MB and from a tail that ran the whole eight seconds
+allowed to one that comes to rest in 3.6). The registry holds 24 bakes and 512 MB at most; past that the pieces
 play live and the face says so.
 
 **A bake does not answer the others.** What the kick's pressure does to a drum depends on where

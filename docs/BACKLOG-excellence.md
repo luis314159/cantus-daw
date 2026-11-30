@@ -1860,8 +1860,9 @@ keeping:
 
 1. **The cache on disk** (ADR 0050's shape, the content key as above): instant on open, shared
    between songs, and it is what lets a kit hold more than the registry's 512 MB. Measured
-   (`bake_weight`): a kick 39 MB, a snare 5, a rack tom 15, a floor tom 28 at the default's
-   floor — a six-piece kit a little over 110 MB.
+   (`bake_weight`, measured again with the kick's corrected low losses): a kick 25 MB, a snare
+   5, a rack tom 15, a floor tom 39 at the default's floor — a six-piece kit a little under
+   100 MB.
 2. **Export this kit as a sample pack** — the same files written somewhere else, with the
    physical parameters inside. Free forever, as the owner decided for Cantus's own packs.
 3. **A hat's grid** (openness × velocity): untouched, because no plate is a struck piece yet.

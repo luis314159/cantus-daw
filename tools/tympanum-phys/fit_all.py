@@ -18,7 +18,7 @@ import sys, os, json
 import numpy as np
 from scipy import signal, optimize
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import head, render_kick, rust, track, pair, cells, fit_beater, late, piece
+import head, render_kick, rust, track, pair, cells, fit_beater, late, piece, tail
 
 SR = 48000
 LOSS_HZ = [30.0, 45.0, 70.0, 100.0, 130.0, 250.0, 800.0, 2500.0, 8000.0]
@@ -37,6 +37,16 @@ WHATS = piece.CUR.sides + (['mix'] if len(piece.CUR.sides) > 1 else [])
 # the click's bands (the first 6 ms): where the contact's own highs stand
 HF = [794, 1000, 1260, 1587, 2000, 2520, 3175, 4000] if piece.CUR.name == 'kick' else [2520, 3175, 4000, 5040, 6350, 8000, 10079]
 CLICK = int(0.006 * SR)
+# **The tail** (round 43): the judge above reads 1.1 s, so below 130 Hz the losses were free to
+# go anywhere small -- the kick's sigma at 70 Hz came out 0.69 1/s, a T60 of ten seconds, which
+# only the modes with a nodal diameter ever show (they move no air for the radiation term to
+# carry off). `CANTUS_TAIL_T60` is the recording's own band decay, measured by `tail.py` in its
+# honest region (before a DRSKit file's fade): the soft stroke's T60 in the same band is then
+# part of the cost, as |log| of the ratio, and a drum that never comes to rest is refused.
+TAIL_T60 = float(os.environ.get('CANTUS_TAIL_T60', '0') or 0)
+TAIL_BAND = tuple(float(x) for x in os.environ.get('CANTUS_TAIL_BAND', '45,90').split(','))
+TAIL_W = float(os.environ.get('CANTUS_TAIL_W', '3'))
+TAIL_SECONDS = 4.0
 
 # name: (low, high, linear?)
 SPACE = dict(
@@ -152,6 +162,16 @@ def cost(v, base, root, ref):
         rec, floor = 10 * np.log10(ref['hf'][name]), 10 * np.log10(4 * ref['floor'])
         felt += float(np.mean(np.where(rec > floor, np.abs(pred - rec), np.maximum(pred - floor, 0.0))))
     parts['felt'] = 0.5 * felt
+    if TAIL_T60 > 0:
+        # the soft stroke rendered long enough to have a tail at all, on the side the recording
+        # was measured on
+        side = 'batter' if 'batter' in piece.CUR.sides else piece.CUR.sides[0]
+        x = np.asarray(rust.render(p, sp['pp'], TAIL_SECONDS)[side], dtype=float)
+        d, ts = tail.env_db(tail.band(x, SR, *TAIL_BAND), SR)
+        _, t60 = tail.decay(d, ts, -5.0, -25.0)
+        # a drum that does not come to rest inside the render is refused outright
+        parts['tail'] = TAIL_W * (3.0 if not np.isfinite(t60)
+                                  else min(abs(float(np.log(t60 / TAIL_T60))), 3.0))
     if WIRES:
         # The wires: their force's own 4-10 kHz must rise, fall and grow from stroke to stroke as
         # the snare-side microphone's buzz does (after the stick's click: from 6 ms on), one gain

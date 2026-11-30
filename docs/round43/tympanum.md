@@ -751,9 +751,11 @@ as old). Both locales, and three end-to-end tests through `CantusApp::assemble` 
 reaches the engine's own `prepare`, and the row reads whole at 100, 150 and 200 % in English
 and Spanish.
 
-**What it weighs** (`bake_weight`, by hand): at −96 dB a kick is 70 MB and a floor tom 60, both
-running the whole eight seconds allowed; the default now stops at −72 dB and five seconds — a
-kick 39 MB, a snare 5, a rack tom 15, a floor tom 28, a six-piece kit a little over 110 MB.
+**What it weighs** (`bake_weight`, by hand): at −96 dB a kick was 70 MB and a floor tom 60, both
+running the whole eight seconds allowed; the default now stops at −72 dB and five seconds — and
+with the kick's low losses measured off the recording (below) it holds **25.3 MB and comes to
+rest in 3.55 s**, where before it was 39 MB and never came to rest at all. A snare 4.7 MB, a rack
+tom 14.5, a floor tom 38.7 — a six-piece kit a little under 100 MB.
 
 **And a finding for the ear, from that measurement**: the modelled kick is still over −60 dB at
 **nearly seven seconds**. A real 22-inch kick with a pillow in it is quiet well under a second.
@@ -838,12 +840,49 @@ before choosing:
 | 4.11 · 4.11 · 2.25 | 3.54 dB | 1.86 s | 2.39 s |
 | 4.11 · 4.11 · 4.71 *(no dip at all)* | 4.00 dB | 1.50 s | 2.04 s |
 
-The band's own rate is the only one that makes the judge **better** — 3.41 → 3.39 dB a cell,
-over the first second, where the ear is — while the tail goes from seven seconds to under three.
-There was no trade to make.
+The band's own rate is the only one that makes that judge **better** — 3.41 → 3.39 dB a cell,
+over the first second — while the tail goes from seven seconds to under three.
+
+**And then the listening judge disagreed, which is the part worth keeping.** `pair.py` reads the
+same four stretches but matches each pair at its own RMS, so it hears shape rather than level,
+and on the three single strokes it went **4.3 / 3.7 / 3.1 → 4.6 / 3.7 / 3.6 dB** a cell, its
+worst cell from 16 to 27 dB. The late lows did improve — the hard stroke's 400–1000 ms row at
+62 / 79 / 99 Hz went from +9 / +1 / +14 dB to +2 / −2 / +9 — but **198 Hz at 400–1000 ms fell
+from −8 to −27 dB**: damping the big low modes starves what feeds the shell's air late, and
+that band is above everything the edit touched. One number cannot be moved on its own.
+
+So the honest fix is the one the order above already named: **the tail goes into the fit's
+objective** (`fit_all.py`, `CANTUS_TAIL_T60`, the band's measured T60 as |log| of the ratio, a
+drum that never comes to rest refused outright) and the `losses` group — the radiation of each
+head, the net, the air column, the stretch law and the whole loss curve — is fitted again with
+it, so the fit can pay for the tail wherever it is cheapest instead of one point paying for all
+of it.
 
 **And the other four pieces were measured the same way before touching anything**, because the
 same judge fitted them: tom 1 rings 1.63 s recorded against 1.41 modelled, tom 2 3.89 against
 2.95, tom 3 3.14 against 3.24, the snare 0.58 against 0.37 (under −60 dB, median of the takes).
 Open toms **do** ring for seconds, and the snare is gone in half of one. The kick was the only
 piece whose tail was wrong, and it was wrong by 3–5×.
+
+#### What the first attempt changed, and what it cost
+
+`pulsus_struck_kick_data.rs` regenerated from `kick-all-7.json` (`emit_kick.py`, so the
+microphones' gains and the beater's speeds at the level law's velocities are re-derived with
+it, not hand-edited beside it): σ 2.2502 at 30, 45 and 70 Hz, GAIN `[1.297e-4, 3.052e-4]`,
+the speeds 0.285 … 7.766 m/s.
+
+| | before | after |
+|---|---|---|
+| the judge, first second, mean &#124;d&#124; a cell | 3.41 dB | **3.39 dB** |
+| under −60 dB (median of six rows) | 3.79 s | **2.13 s** |
+| under −60 dB, struck softly | 7.04 s | **2.84 s** |
+| T60 45–90 Hz | 4.52 s | 2.62 s *(recorded: 3.07 s)* |
+| its bake at −96 dB | 70 MB, the whole 8 s allowed | **41.4 MB, at rest in 4.92 s** |
+| its bake at the default's floor | 39 MB | **25.3 MB, at rest in 3.55 s** |
+
+That attempt stands in the history for its numbers; what ships is the **re-fit** above it, with
+the tail in the objective. **`DSP_VERSION` does not move either way**, and that is a decision
+rather than an omission: it is model 7's
+own sound, which nothing released plays (ADR 0168 left it unchanged for the same reason), and
+model 7 has no pinned hash or golden of its own. Models 5 and 6, the sampled kits and every
+other unit render the same bits. Pulsus's 128 tests pass, the level law among them.
