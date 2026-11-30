@@ -78,6 +78,42 @@ strike — while every band above it sits at **−2 to −3 dB in the 200 ms-on 
 not an afterglow of the strike; it is where most of a ride's sound is, and a voice that gets
 the first 200 ms right and the tail wrong gets the ride wrong.
 
+## The damping ladder L1 needs, measured the honest way
+
+`tail.py` is the tool round 43 built for the kick's tail — the envelope in dB, when it last
+crosses each level, T20/T30 and the T60 they extrapolate to, **with DRSKit's editorial fade
+named rather than fitted**. Its octave set stopped at 1.4 kHz, which is a drum's top and a
+plate's bottom; it now runs to 20 kHz, and that was the one change this measurement needed.
+
+The ride, close microphone, its honest window (the file is 7.22 s and the last 22.5 % is the
+editorial fade, so 5.59 s of it is the cymbal):
+
+| octave | bow, take 09 | bell, take 05 |
+|---|---|---|
+| 180 Hz | 6.32 s | 3.32 s |
+| 355 Hz | 10.79 s | 10.92 s |
+| 710 Hz | **13.93 s** | 5.71 s |
+| 1.4 kHz | 10.56 s | 10.38 s |
+| 2.8 kHz | 7.32 s | **2.25 s** |
+| 5.6 kHz | 2.82 s | 1.00 s |
+| 11.2 kHz | 0.98 s | 0.70 s |
+
+Read with the caveat it deserves: these are T30s extrapolated to T60 inside a 5.6 s window, so
+the long ones (710 Hz, 1.4 kHz) are a factor of two beyond what was seen and are the least
+certain numbers in the table. The **shape** is what matters and it is not in doubt: a ride's
+damping has a **maximum ring around 700 Hz to 1.4 kHz** and falls by more than a decade above
+it — 1 s at 11 kHz against 14 s at 700 Hz. A single `sigma(f)` law of the kind the drums use
+cannot bend like that, which is DESIGN.md §1.5's "per plate, and not one law" measured rather
+than asserted.
+
+And the bell is **not** the bow with other weights, in one respect: at 2.8 kHz it rings 2.25 s
+where the bow rings 7.32 s, a factor of 3.3. The design's zones-as-strike-radii (§3.1) explain
+a difference in *weights* through one mode set; a difference in *decay* at one frequency means
+the strike radius also changes which modes are fed, and the modes that carry the bow's 2.8 kHz
+wash are barely fed from the bell. Worth holding L1's successor to: if the bell comes out
+ringing like the bow at 2.8 kHz, the zone weighting is wrong even when the spectrum looks
+right.
+
 ## What this changes in the plan
 
 Nothing in DESIGN.md is contradicted. Two things are now settled rather than argued:

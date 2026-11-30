@@ -20,7 +20,20 @@ from scipy import signal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-BANDS = [(45, 90), (90, 180), (180, 355), (355, 710), (710, 1400)]
+# Octaves from a kick's fundamental to a cymbal's top. The five low ones are a drum's; the
+# four above 1.4 kHz are where a plate's sound actually lives (the cymbal study: a ride's wash
+# is 1-16 kHz, and reading a plate's decay off a drum's band set says nothing about it).
+BANDS = [
+    (45, 90),
+    (90, 180),
+    (180, 355),
+    (355, 710),
+    (710, 1400),
+    (1400, 2800),
+    (2800, 5600),
+    (5600, 11200),
+    (11200, 20000),
+]
 SR_MODEL = 48000
 
 
