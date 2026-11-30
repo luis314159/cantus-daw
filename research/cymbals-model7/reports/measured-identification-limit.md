@@ -114,13 +114,64 @@ wash are barely fed from the bell. Worth holding L1's successor to: if the bell 
 ringing like the bow at 2.8 kHz, the zone weighting is wrong even when the spectrum looks
 right.
 
+## And the scale cannot be fitted to the lines either (`plate_scale.py`)
+
+DESIGN.md §1.3 makes `E` **the one fitted elastic constant, from the identified lines below
+1.5 kHz**. That was written to be done; it cannot be, and the reason is arithmetic rather than
+care. `tools/tympanum-phys/plate_scale.py` was written to do the fit and reports its own null
+beside every number.
+
+**Where the trusted ladder actually falls.** The `(m,0)` family — the only trusted one, since a
+clamped centre lowers `(0,s)` and `(1,s)` by 43–87 % — is `1 : 2.327 : 4.091 : 6.283 : 8.896`.
+For this ride (20 in, 2 210 g, `E` 100 GPa, which reproduces the design's own `h` = 1.223 mm and
+`D` = 17.1 N·m) those five land at **16.6, 38.5, 67.7, 104.0 and 147.2 Hz**. The design's own
+modal density agrees that the first mode is down there: 87.5 modes a kilohertz puts it near
+11 Hz.
+
+The recordings' identified lines **start at 79.2 Hz**. So **two of the five** trusted members are
+inside the data at all, and a fit to two lines out of ninety-four is not a fit. Measured on this
+ride, with the ceiling where the design put it:
+
+| ceiling | members inside | best fit | chance does as well |
+|---|---|---|---|
+| 1.5 kHz | 3 | 7.3 cents | **48.5 %** |
+| 3 kHz | 5 | 3.7 cents | **9.5 %** |
+
+Ninety-four lines over five octaves sit 67 cents apart on average, so the nearest line to *any*
+frequency is about 17 cents away for nothing. And the scale the search likes, 294.8 Hz for
+`(2,0)`, is **in the wrong place by a factor of eighteen**: the physical `(2,0)` is 16.6 Hz. The
+search only found it because its grid assumed the fundamental was near the lowest identified
+line — which for a cymbal it is not, and that assumption is the mistake this measurement
+removes.
+
+**The two members that are inside disagree in opposite directions**, which is the interesting
+part. Taking the prediction's assignment: `(5,0)` at 104.0 Hz against an identified 96.53
+(−129 cents), `(6,0)` at 147.2 against 157.17 (**+113 cents**). An error in `E` moves every
+frequency the *same* way, so this is not `E`: the measured spacing between those two lines is
+**843 cents** where the flat-plate ladder's `(5,0)`–`(6,0)` spacing is **602**. A cymbal is a
+shallow shell with a bell and a tapered thickness, not a flat disc, and its low-mode spacing is
+wider.
+
+Said with the caveat it needs: with two members inside and five candidate lines below 160 Hz
+(79.19, 96.53, 114.94, 116.05, 157.17), **the assignment itself is not established** — these
+recordings cannot say which identified line is `(5,0)`. That is the finding, not a number to
+carry forward.
+
+**So, for L1:** take the scale from the mass and the diameter with `E` nominal (and carry its
+±5 %, which is ±2.5 % in every frequency), use the **identified lines** for everything below
+about 160 Hz, where they are sparse and real, and the **density** above — and do not lean on the
+`(m,0)` ladder for this plate at all. §1.4 already replaces the `(0,s)` and `(1,s)` families
+with the identified lows; this extends that to the whole low end, for a measured reason.
+
 ## What this changes in the plan
 
 Nothing in DESIGN.md is contradicted. Two things are now settled rather than argued:
 
-1. **The mode set is generated** (§1.4), and the identification work for the ride is limited to
-   the lines under 1.5 kHz, for `E` and for the damping per band. Do not budget time for
-   identifying the mid band; it cannot be done from these recordings.
+1. **The mode set is generated** (§1.4) above about 160 Hz, and **taken from the identified
+   lines below it**. The identification work for the ride is limited to those sparse lows and
+   to the damping per band. Do not budget time for identifying the mid band — it cannot be done
+   from these recordings — and do not budget time for fitting `E` to the lines either: the
+   section below measures that the trusted ladder has only two members inside the data.
 2. **L1 may be linear with a clear conscience** (§1.10): the close microphone says the bow is
    within a few dB of proportional over 22 dB of stroke.
 
