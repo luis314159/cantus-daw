@@ -397,7 +397,18 @@ pub fn body(b: &mut Brush, row: Rect, ink: &Ink, hue: Option<Color32>, child: bo
     if hover {
         c = Ink::to(c, ink.ink1, 0.035);
     }
-    b.rect(b.snap_rect(row), Fill::Solid(c));
+    // Round 43, `polish` (delivery C): a panel lit from above — a little lighter at its top,
+    // a highlight along its top edge, its foot in shade.
+    let row = b.snap_rect(row);
+    let top = Ink::to(c, ink.ink1, 0.045);
+    b.rect(row, Fill::Stops(&[(0.0, top), (0.45, c), (1.0, c)]));
+    b.hline(
+        row.left(),
+        row.right(),
+        row.top() + 0.5 * b.px(),
+        b.px(),
+        Ink::to(c, ink.ink1, 0.10),
+    );
     b.hline(
         row.left(),
         row.right(),
@@ -407,10 +418,35 @@ pub fn body(b: &mut Brush, row: Rect, ink: &Ink, hue: Option<Color32>, child: bo
     );
 }
 
-/// The stripe at x 0, full height.
+/// The track's colour washed in from its tab: a few steps fading across the first third
+/// of the header (round 43, `polish`: the header and its clips — in colour now — read as
+/// one track).
+pub fn wash(b: &mut Brush, row: Rect, hue: Color32, k: f32) {
+    let steps = [0.17, 0.12, 0.08, 0.045, 0.02];
+    let w = (row.width() * 0.34 / steps.len() as f32).max(4.0 * k);
+    for (i, a) in steps.iter().enumerate() {
+        let x = row.left() + 4.0 * k + w * i as f32;
+        let r = Rect::from_min_max(pos2(x, row.top()), pos2(x + w, row.bottom()));
+        b.rect(b.snap_rect(r), Fill::Solid(Ink::a(hue, *a)));
+    }
+}
+
+/// The stripe at x 0, full height: the track's colour tab, 4 pt, lit from above, its
+/// inner edge in shade (round 43, `polish`: was a flat 3-pt bar).
 pub fn stripe(b: &mut Brush, row: Rect, c: Color32, k: f32) {
-    let r = Rect::from_min_max(row.min, pos2(row.left() + 3.0 * k, row.bottom()));
-    b.rect(b.snap_rect(r), Fill::Solid(c));
+    let r = b.snap_rect(Rect::from_min_max(
+        row.min,
+        pos2(row.left() + 4.0 * k, row.bottom()),
+    ));
+    let lit = crate::kit::color::shade(c, 0.08);
+    b.rect(r, Fill::Stops(&[(0.0, lit), (1.0, c)]));
+    b.vline(
+        r.right() - 0.5 * b.px(),
+        r.top(),
+        r.bottom(),
+        b.px(),
+        crate::kit::color::shade(c, -0.16),
+    );
 }
 
 /// A text at a size and weight (the sheets' measures).
