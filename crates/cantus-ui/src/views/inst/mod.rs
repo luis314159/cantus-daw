@@ -171,6 +171,10 @@ pub struct InstEditors {
     /// r40:fix-f — the song the scenes were drawn for (`CantusApp`'s epoch): another song
     /// loaded, every scene goes.
     pub scenes_epoch: u64,
+    /// r43:tympanum — the modelled kit being written out as a sample pack (BACKLOG §4c.3
+    /// item 2), with where it is going and how far it has got. One at a time: it is seconds
+    /// of baking and hundreds of megabytes of files.
+    pub tympanum_pack: Option<crate::tympanum_pack_job::Job>,
 }
 
 impl InstEditors {

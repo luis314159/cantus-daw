@@ -25,3 +25,10 @@ tympanum.bake.room = No room for another bake · the piece is computed
 tympanum.bake.disk = Baked drums on disk
 tympanum.bake.disk.clear = Clear
 tympanum.bake.disk.held = {size} kept. A drum baked once is read back in milliseconds instead of baked again — in this song and in every other, since the same drum is the same file. Clearing it costs those seconds again and never a sound: a bake is made from the physics, the same to the bit.
+# And written out as a sample pack (§4c.3 item 2): the kit another program can load, with
+# the physics that made it recorded inside.
+tympanum.bake.pack = Pack…
+tympanum.bake.pack_tip = Write this whole kit out as a sample pack: every piece baked and every stroke saved as a WAV, in a DrumGizmo folder another program can load — and Cantus can load it back. The physics that made the files goes with them in cantus-physics.json. The sounds are yours, with no condition and no credit asked.
+tympanum.bake.pack_working_tip = Writing the kit into {dir}. Click to stop — what is already written stays where it is.
+tympanum.bake.pack_done_tip = Written: {samples} strokes, {size}, in {dir}. Its kit file is {file}; the keys are in Midimap.xml and the physics in cantus-physics.json. Click to write it again.
+tympanum.bake.pack_failed_tip = It was not written: {why}. Click to try again.

@@ -1877,8 +1877,20 @@ keeping:
    read under a real-time deadline (ADR 0005) and the prefetching machine a sampled kit needs
    — a real cost with nothing to show until a kit asks for more than the budget. Build it when
    one does.
-2. **Export this kit as a sample pack** — the same files written somewhere else, with the
-   physical parameters inside. Free forever, as the owner decided for Cantus's own packs.
+2. ~~**Export this kit as a sample pack**~~ **done, 2026-11-30** (ADR 0169's second
+   amendment; `cantus_content::tympanum_pack`, `tympanum_pack_job`, the face's *Pack…* chip):
+   the kit written out as a **DrumGizmo-shaped folder** — a `<drumkit>` file, a `Midimap.xml`,
+   one `<instrument>` file a piece and a 24-bit WAV a take — which is an open format with a
+   published layout, which Cantus already *reads* (written against the real DRSKit, whose files
+   are the fixture the writer is held against), and which nothing has to be bought to open.
+   `cantus-physics.json` goes with it: the model, `DSP_VERSION`, the kit, the rate and each
+   piece's table, tuning, ring, gain and grid — the tables named rather than copied, because a
+   table *is* the drum. One gain for the whole kit and only if something would clip, so the
+   pieces keep their balance to the bit. The writer is in `cantus-content` (GPL) and the job in
+   `cantus-ui`, never in the MPL engine (ADR 0047). The end-to-end test writes the kick's
+   twenty-four strokes through `CantusApp::assemble` and **installs the folder back into
+   Cantus** as anybody else's kit. Free forever, as the owner decided for Cantus's own packs:
+   the sounds a user's copy generated are theirs, with no condition and no credit asked.
 3. **A hat's grid** (openness × velocity): untouched, because no plate is a struck piece yet.
 4. ~~**The kick's long tail, for the ear**~~ **done, 2026-11-30.** Measured on both sides
    first (`tools/tympanum-phys/tail.py`, `docs/round43/tympanum.md`): two recorded kits agree

@@ -196,36 +196,10 @@ pub fn start(key: &Key, spec: &BakeSpec, rate: f32) -> bool {
     std::thread::Builder::new()
         .name("cantus-tympanum-bake".into())
         .spawn(move || {
-            // The same drum was baked before, in this song or another: read it instead of
-            // rendering it again (tens of milliseconds against ten seconds). A bake is
-            // deterministic, so this is the same sound to the bit — a speed, not a meaning.
-            let name = cached_name(&k, &s, rate);
-            let from_disk = name.as_ref().and_then(|(file, n)| {
-                let b = super::tympanum_bake_disk::read(file, n)?;
-                log::info!(
-                    "tympanum: {} piece {} read from its cache ({:.1} MB)",
-                    k.kit,
-                    k.piece,
-                    b.bytes() as f64 / (1024.0 * 1024.0)
-                );
-                Some(b)
+            let made = make(&k, &s, rate, &mut |n, _| {
+                done.store(n, Ordering::Relaxed);
+                !flag.load(Ordering::Relaxed)
             });
-            let made = match from_disk {
-                Some(b) => Some(b),
-                None => bake_with(k.table, &s, rate, &mut |n, _| {
-                    done.store(n, Ordering::Relaxed);
-                    !flag.load(Ordering::Relaxed)
-                })
-                .inspect(|b| {
-                    // Written out for the next session and for every other song. A cache that
-                    // cannot be written is a slower start, never a wrong sound.
-                    if let Some((file, n)) = name.as_ref() {
-                        if let Err(e) = super::tympanum_bake_disk::write(file, n, b) {
-                            log::info!("tympanum: a bake could not be cached: {e}");
-                        }
-                    }
-                }),
-            };
             match made {
                 Some(b) => keep(&k, Arc::new(b)),
                 // Stopped, or no struck piece stands there: not asked for again.
@@ -240,6 +214,47 @@ pub fn start(key: &Key, spec: &BakeSpec, rate: f32) -> bool {
             }
         })
         .is_ok()
+}
+
+/// **The bake for this key**: read from its cache if it is there, rendered and written out if
+/// it is not. Off the audio thread (it allocates and renders seconds of sound), and
+/// synchronous — [`start`]'s worker calls it, and so does anything else that needs the sound
+/// itself rather than a slot (writing a kit out as a sample pack, §4c.3 item 2).
+///
+/// `on(done, all)` is called before each layer and a `false` from it gives up (`None`): a bake
+/// is whole or it is nothing.
+pub fn make(
+    key: &Key,
+    spec: &BakeSpec,
+    rate: f32,
+    on: &mut dyn FnMut(usize, usize) -> bool,
+) -> Option<Baked> {
+    // The same drum was baked before, in this song or another: read it instead of rendering it
+    // again (tens of milliseconds against ten seconds). A bake is deterministic, so this is
+    // the same sound to the bit — a speed, not a meaning.
+    let name = cached_name(key, spec, rate);
+    let from_disk = name.as_ref().and_then(|(file, n)| {
+        let b = super::tympanum_bake_disk::read(file, n)?;
+        log::info!(
+            "tympanum: {} piece {} read from its cache ({:.1} MB)",
+            key.kit,
+            key.piece,
+            b.bytes() as f64 / (1024.0 * 1024.0)
+        );
+        Some(b)
+    });
+    match from_disk {
+        Some(b) => Some(b),
+        None => bake_with(key.table, spec, rate, on).inspect(|b| {
+            // Written out for the next session and for every other song. A cache that cannot
+            // be written is a slower start, never a wrong sound.
+            if let Some((file, n)) = name.as_ref() {
+                if let Err(e) = super::tympanum_bake_disk::write(file, n, b) {
+                    log::info!("tympanum: a bake could not be cached: {e}");
+                }
+            }
+        }),
+    }
 }
 
 /// Where this bake's file stands and what it must prove it holds, when there is a folder to

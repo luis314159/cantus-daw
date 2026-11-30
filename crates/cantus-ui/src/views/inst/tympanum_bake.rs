@@ -23,6 +23,7 @@ use cantus_core::inst::tympanum::bake::{clear, set_baked, set_when, When};
 use cantus_core::{NativeSpec, TrackId};
 use cantus_engine::inst::tympanum_bake as bakes;
 use egui::{pos2, vec2, Align2, Rect};
+use std::path::PathBuf;
 
 /// A chip's height and the gap between them, the title's line and the switch's (unscaled).
 const CHIP: f32 = 24.0;
@@ -42,6 +43,9 @@ pub struct Piece {
     pub index: u16,
     pub label: String,
     pub table: u8,
+    /// The MIDI key the kit plays it on — the pad's own note, which is what a sample pack's
+    /// midimap has to say (§4c.3 item 2).
+    pub key: u8,
     pub pad: cantus_dsp::pulsus::PadSettings,
 }
 
@@ -57,7 +61,7 @@ pub fn pieces(spec: &NativeSpec, kit: &str) -> Vec<Piece> {
     };
     let (pads, n) = cantus_engine::inst::tympanum::pads_of(spec, &m);
     let mut out: Vec<Piece> = Vec::new();
-    for (_, p) in pads[..n].iter() {
+    for (note, p) in pads[..n].iter() {
         if p.model != 5 {
             continue;
         }
@@ -81,6 +85,7 @@ pub fn pieces(spec: &NativeSpec, kit: &str) -> Vec<Piece> {
             index,
             label,
             table,
+            key: *note,
             pad: *p,
         });
     }
@@ -100,8 +105,9 @@ pub fn height(n: usize, w: f32) -> f32 {
     }
     // The same width the row itself lays its chips across, worked out once: the two cannot be
     // allowed to disagree, or the last chip falls past the row's foot and is not drawn.
-    let per = per_line(n + 1, w - SIDES);
-    let lines = (n + 1).div_ceil(per) as f32;
+    // n pieces, then *All*, then *Pack* — the kit written out as a sample pack (§4c.3 item 2).
+    let per = per_line(n + 2, w - SIDES);
+    let lines = (n + 2).div_ceil(per) as f32;
     TITLE + lines * (CHIP + GAP) + SWITCH + 2.0
 }
 
@@ -172,8 +178,8 @@ pub fn row(
         );
     });
 
-    // A chip a piece, wrapped, and *All* at the end of them.
-    let chips = list.len() + 1;
+    // A chip a piece, wrapped, then *All* and *Pack* at the end of them.
+    let chips = list.len() + 2;
     let per = per_line(chips, w / s.s(1.0));
     let cw = ((w - s.s(GAP) * (per as f32 - 1.0)) / per as f32).clamp(s.s(CHIP_MIN), s.s(CHIP_MAX));
     let place = |i: usize| {
@@ -240,6 +246,69 @@ pub fn row(
     }
     let _ = any_baked;
 
+    // *Pack* — the whole kit written out as a sample pack another program can load
+    // (§4c.3 item 2, `tympanum_pack_job`). While it is writing, the chip is its own progress
+    // and a *Stop*; once it is done, what it wrote (or why it did not) is under the hand.
+    let pr = place(list.len() + 1);
+    if pr.bottom() <= r.bottom() + 0.5 {
+        if let Some(job) = app.inst.tympanum_pack.as_mut() {
+            job.poll();
+        }
+        let job = app.inst.tympanum_pack.as_ref();
+        let running = job.is_some_and(|j| j.running());
+        let pct = job
+            .filter(|j| j.running())
+            .map(|j| {
+                let (d, a) = j.progress();
+                (100 * d / a.max(1)).min(99)
+            })
+            .unwrap_or(0);
+        let label = if running {
+            format!("{pct} %")
+        } else {
+            t("tympanum.bake.pack")
+        };
+        let resp = iu::button(
+            ui,
+            s,
+            pr,
+            ui.id().with(("tymp-bake-pack", track.0)),
+            &label,
+            iu::Lead::None,
+            running,
+            true,
+        );
+        let resp = iu::hint(resp, || match app.inst.tympanum_pack.as_ref() {
+            Some(j) if j.running() => tf(
+                "tympanum.bake.pack_working_tip",
+                &[("dir", &j.dir.display().to_string())],
+            ),
+            Some(j) => match j.result.as_ref() {
+                Some(Ok(w)) => tf(
+                    "tympanum.bake.pack_done_tip",
+                    &[
+                        ("samples", &w.samples),
+                        ("size", &size_text(w.bytes)),
+                        ("dir", &j.dir.display().to_string()),
+                        ("file", &w.kit_file),
+                    ],
+                ),
+                Some(Err(e)) => tf("tympanum.bake.pack_failed_tip", &[("why", e)]),
+                None => t("tympanum.bake.pack_tip"),
+            },
+            None => t("tympanum.bake.pack_tip"),
+        });
+        if resp.clicked() {
+            if running {
+                if let Some(j) = app.inst.tympanum_pack.as_ref() {
+                    j.stop();
+                }
+            } else if let Some(dir) = rfd::FileDialog::new().pick_folder() {
+                export_to(app, kit, &list, rate, dir);
+            }
+        }
+    }
+
     // The switch, on its own line and full width: Live · Ask · Keep.
     let labels = [
         Src::Key(When::Live.label_key()),
@@ -266,6 +335,27 @@ pub fn row(
             app.resync_engine();
         }
     }
+}
+
+/// **Write this kit out as a sample pack**, into `dir` (BACKLOG §4c.3 item 2): every piece
+/// baked — through the engine's own `make`, so a drum already cached is read rather than
+/// rendered again — and every take written as a DrumGizmo kit, in a worker with a bar.
+///
+/// This is the whole of what the chip does once the folder is chosen, and it is public so a
+/// test can reach it: the native folder dialog is the one step a headless test cannot press,
+/// and everything after it is here.
+pub fn export_to(app: &mut CantusApp, kit: &str, list: &[Piece], rate: f32, dir: PathBuf) {
+    let asked: Vec<crate::tympanum_pack_job::Asked> = list
+        .iter()
+        .map(|p| crate::tympanum_pack_job::Asked {
+            name: p.label.clone(),
+            key: p.key,
+            table: p.table,
+            piece: p.index,
+            spec: bakes::spec_of(&p.pad),
+        })
+        .collect();
+    app.inst.tympanum_pack = crate::tympanum_pack_job::Job::start(kit, dir, asked, rate);
 }
 
 /// One piece's chip: its name, lit when the piece is baked, with its own bar along the foot

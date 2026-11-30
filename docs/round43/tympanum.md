@@ -970,3 +970,42 @@ The proof that it is a speed and not a meaning is one test comparing a cached ba
 render of the same drum, and one that plants a file **no render could produce** — every sample
 inverted — and then finds exactly that in the registry: the one way to say *it was read, not
 baked again* without timing anything on a busy runner.
+
+## And the kit hands you the sample library it generated (2026-11-30, §4c.3 item 2)
+
+The second leftover, and the one nobody else offers: ***Export this kit as a sample pack***. A
+chip beside *All* writes the whole modelled kit out as a **DrumGizmo folder** — a `<drumkit>`
+file, a `Midimap.xml`, one `<instrument>` file a piece and a 24-bit WAV a take — with
+`cantus-physics.json` beside it saying exactly which physics made each file.
+
+**Why that format, and not one of ours.** It is open and published; Cantus already *reads* it,
+in code written against the real DRSKit; and a folder of plain WAVs with XML beside them is the
+one drum-kit shape nothing has to be bought to open. Which also gives the test its spine: the
+kit goes **out** through a writer we wrote and comes **back** through a reader written for
+somebody else's files — and the writer's shape is checked against the real DRSKit's own XML,
+element by element and attribute by attribute, down to `filechannel` counting from one as theirs
+does. An emulation that shares our mistake proves nothing (round 36's lesson, HUI's tables).
+
+Every sample is compared with the bake it came from, to the bit 24 bits can hold. Nothing is
+normalised: one gain for the whole kit, and only if a stroke stood over full scale, so the
+pieces keep their balance exactly and the README says the number. The end-to-end test, through
+`CantusApp::assemble`, writes the kick's twenty-four strokes and then **installs the folder back
+into Cantus** as anybody else's DrumGizmo kit — the SFZ and the microphones where the installer
+puts them.
+
+**What the folder says about itself**, in its README, is the part worth keeping: a sampled kit
+of a physical drum has limits the drum does not, and they are written down rather than hidden
+— the velocities quantised to the layers, the takes coming round again, no stroke on a head that
+is still moving, and the pieces no longer answering each other. `cantus-physics.json` is how you
+get all of that back: it names the model, `DSP_VERSION`, the kit, the rate and each piece's
+table, tuning, ring, gain and grid. It names the tables rather than copying their constants,
+because a table *is* the drum — generated and pinned to `DSP_VERSION`.
+
+The writer lives in `cantus-content` (GPL-3.0-or-later) and the job that joins it to the bakes
+in `cantus-ui`; **not** in `cantus-engine`, which is MPL-2.0 and must not depend on a GPL crate
+(ADR 0047). The job is one worker with a bar over `2 × takes`: every piece baked — through the
+engine's own `make`, so a drum already cached is read instead of rendered again — and then every
+take written, with a *Stop* that leaves what it has written where it is and says so.
+
+And the licence, as the owner decided for Cantus's own packs: the sounds your copy generated are
+yours, to use, change and sell, with no condition and no credit asked.

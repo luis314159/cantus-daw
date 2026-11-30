@@ -26,3 +26,10 @@ tympanum.bake.room = No hay sitio para otro horneado · la pieza se calcula
 tympanum.bake.disk = Tambores horneados en disco
 tympanum.bake.disk.clear = Vaciar
 tympanum.bake.disk.held = {size} guardados. Un tambor horneado una vez se lee en milisegundos en lugar de hornearse otra vez — en esta canción y en todas las demás, porque el mismo tambor es el mismo archivo. Vaciarlo cuesta esos segundos otra vez y nunca un sonido: un horneado se hace desde la física, idéntico bit a bit.
+# Y escrito como un pack de samples (§4c.3, punto 2): el kit que otro programa puede cargar,
+# con la física que lo hizo guardada dentro.
+tympanum.bake.pack = Pack…
+tympanum.bake.pack_tip = Escribe todo este kit como un pack de samples: cada pieza horneada y cada golpe guardado en un WAV, en una carpeta DrumGizmo que otro programa puede cargar — y que Cantus vuelve a cargar. La física que hizo los archivos va con ellos en cantus-physics.json. Los sonidos son tuyos, sin condiciones y sin pedir crédito.
+tympanum.bake.pack_working_tip = Escribiendo el kit en {dir}. Pulsa para detenerlo — lo ya escrito se queda donde está.
+tympanum.bake.pack_done_tip = Escrito: {samples} golpes, {size}, en {dir}. Su archivo de kit es {file}; las teclas están en Midimap.xml y la física en cantus-physics.json. Pulsa para escribirlo otra vez.
+tympanum.bake.pack_failed_tip = No se escribió: {why}. Pulsa para intentarlo otra vez.

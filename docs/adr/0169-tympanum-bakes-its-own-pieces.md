@@ -182,10 +182,63 @@ sampled kit needs. If a kit ever needs more than the budget, that machine is the
 until one does, it would be a cost with nothing to show. The size the cache buys is a *disk*
 size, and that is what it now gives.
 
+## Second amendment, 2026-11-30 — the kit written out as a sample pack
+
+§4c.3's second leftover, built: *Export this kit as a sample pack*. **A modelled instrument
+that hands you the sample library it generated, with the drum that made it still on screen.**
+
+**The shape is DrumGizmo's**, written by `cantus_content::tympanum_pack`: a folder with a
+`<drumkit>` file, a `Midimap.xml`, one folder and one `<instrument>` file a piece, and a 24-bit
+WAV a take. Three reasons, in this order: it is an **open format with a published layout**;
+Cantus already *reads* it (`drumgizmo`, `user_pack::dg`, written against the real DRSKit, whose
+own files are in `cantus-content/tests/fixtures/drskit_minimal`); and a folder of plain WAVs
+with XML beside them is the one drum-kit shape nothing has to be bought to open. An SFZ is not
+written here because installing the folder makes one (`user_pack::dg`), from the same files.
+
+**One instrument a piece, its own channel, one WAV a take.** DrumGizmo's `power` is the
+velocity the layer was struck at; the takes of one layer share a power, which is exactly what
+its round robin is for — they are the drum's own successive strokes. A baked take is the
+piece's own lane, so there is nothing of the other pieces in it for a bleed fader to pull down,
+and each instrument declares only its own channel. Nothing is normalised: one gain for the whole
+kit, and only if a stroke stood over full scale, so the pieces keep their balance to the bit and
+the README says the number.
+
+**What made it goes with it**: `cantus-physics.json` names the model, `DSP_VERSION`, the kit,
+the rate and, per piece, its table, tuning, ring, gain and grid. It names the tables rather than
+copying their constants, because a table *is* the drum — its constants are generated and pinned
+to `DSP_VERSION` — so those few numbers say exactly which physics made each file, and a reader
+with Cantus can have the sound again *with* everything a pack gives up. The README says plainly
+what that is: the velocities quantised to the layers, the takes coming round again, no stroke on
+a head that is still moving, and the pieces no longer answering each other.
+
+**Where it runs.** The writer is in `cantus-content` (GPL-3.0-or-later) and the job that joins
+it to the bakes is in `cantus-ui` — **not** in `cantus-engine`, which is MPL-2.0 and must not
+depend on a GPL crate (ADR 0047). The job is one worker with a bar over `2 × takes`: every piece
+baked (through `tympanum_bake::make`, so a drum already in its cache is read rather than
+rendered again) and then every take written, with a *Stop*. The face is one more chip beside
+*All* — *Pack…* — which becomes its own percentage while it works and says under the hand what
+it wrote, or why it did not.
+
+**The licence**, as the owner decided: the sounds a user's own copy generated are theirs, to
+use, change and sell, with no condition and no credit asked.
+
+**What the tests hold.** `tympanum_pack`'s own six: a kit written whole with every sample it
+names; **its shape against the real DRSKit's files** — the same elements and attributes, and
+`filechannel` counting from one as theirs does, because an emulation that shares our mistake
+proves nothing; our reader taking it and **every sample compared with the bake it came from**,
+to the bit 24 bits can hold; one gain for the kit with the balance held to 0.05 of a factor of
+40; nothing to write refused and a *Stop* obeyed; two pieces of one name kept two folders. The
+job's four: baked then written with the bar reaching its end and the physics saying what made
+it, the `BakeSpec` floor, a *Stop*, and a piece with no struck voice named in the reason rather
+than panicking. And end to end through `CantusApp::assemble`:
+`exporting_the_kit_writes_a_pack_cantus_can_install_again` paints the row with its chip, writes
+the kick's twenty-four strokes, reads the folder back with the DRSKit reader, and **installs it
+into Cantus** as anybody else's DrumGizmo kit — the SFZ and the microphones where the installer
+puts them. The one step no headless test can press is the native folder dialog, which is why
+everything after it lives in `export_to`.
+
 ## What is left
 
-Baking a piece into a sample pack a third party could load — the same files written somewhere
-else, with the physical parameters inside, free forever as the owner decided for Cantus's own
-packs — and a hat's grid (openness × velocity), which waits because no plate is a struck piece
-yet. Both are in BACKLOG §4c.3. Streaming a bake from disk is there too, with the measurement
-above as the reason it is not urgent.
+A hat's grid (openness × velocity), which waits because no plate is a struck piece yet
+(BACKLOG §4c.3 item 3, and the cymbals' own build). Streaming a bake from disk is there too, as
+item 1b, with the measurement that says it is not urgent.
