@@ -37,6 +37,8 @@ pub mod sampler;
 pub mod stream;
 pub mod stream_cache;
 pub mod tympanum; // r40:p3 (ADR 0124): the acoustic drummer's unit — tymp-engine
+#[path = "tympanum_bake.rs"]
+pub mod tympanum_bake; // r43:tympanum — a piece baked: its own freeze (BACKLOG §4c.3)
 #[path = "tympanum_hybrid.rs"]
 pub mod tympanum_hybrid; // r40:drums-hyb (ADR 0124 amended): the hybrid voice's residuals
 pub mod wavetable;
@@ -617,6 +619,7 @@ pub fn units_for(
     chorda::prepare(snapshot, sample_rate);
     tympanum::cache::prepare(snapshot); // r40:tymp-engine — the kits ready before configure
     tympanum_hybrid::prepare(snapshot); // r40:drums-hyb — the hybrid kits' residuals
+    tympanum_bake::prepare(snapshot, sample_rate); // r43:tympanum — the baked pieces
     snapshot
         .tracks
         .iter()

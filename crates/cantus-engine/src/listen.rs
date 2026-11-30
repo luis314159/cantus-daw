@@ -473,6 +473,8 @@ fn fresh(
     let srf = sr as f32;
     let effect_count = snap.effect_slots().count();
     let mut instruments = crate::inst::units_for(snap, srf, |_, _| false);
+    // r43:tympanum — what is checked must be what is heard: the baked pieces first.
+    crate::inst::tympanum_bake::settle(120_000);
     for u in &mut instruments {
         u.unit.set_offline(true);
     }

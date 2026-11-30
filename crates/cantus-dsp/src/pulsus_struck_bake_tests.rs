@@ -227,6 +227,24 @@ fn a_table_with_no_struck_piece_is_not_baked() {
     }
 }
 
+/// It says how far it has got, layer by layer, and it gives up where it is told to — whole or
+/// nothing, never half a kit's worth of velocities (the face's progress and its *Stop*).
+#[test]
+fn it_says_how_far_it_has_got_and_stops_where_it_is_told() {
+    let s = spec();
+    let mut seen = Vec::new();
+    let got = bake_with(KICK_TABLE, &s, SR, &mut |done, all| {
+        seen.push((done, all));
+        true
+    });
+    let all = s.velocities.len() * s.takes;
+    assert_eq!(seen, vec![(0, all), (s.takes, all)], "one call a layer");
+    // Told to stop at the second layer, it gives nothing back at all.
+    assert_eq!(got, bake(KICK_TABLE, &s, SR), "the same bake either way");
+    assert!(bake_with(KICK_TABLE, &s, SR, &mut |done, _| done == 0).is_none());
+    assert!(bake_with(KICK_TABLE, &s, SR, &mut |_, _| false).is_none());
+}
+
 /// What the face must be able to say before it starts: how much it will hold — its sound and
 /// the air beside it, which is the half that keeps the kit around it unchanged.
 #[test]

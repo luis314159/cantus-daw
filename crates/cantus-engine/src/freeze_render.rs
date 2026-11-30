@@ -42,6 +42,11 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::Arc;
 
+/// r43:tympanum — how long a render waits for a Tympanum piece still baking itself (BACKLOG
+/// §4c.3). A whole kit takes seconds; past this it renders the live voice, which differs from
+/// the bake only under −96 dB and in what the piece answers the others.
+const SETTLE_MS: u64 = 120_000;
+
 /// Where the render is tapped.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum TapPoint {
@@ -158,6 +163,9 @@ pub fn render_tapped(
     let snap = Arc::new(snap);
     let effect_count: usize = snap.effect_slots().count();
     let mut instruments = crate::inst::units_for(&snap, sr as f32, |_, _| false);
+    // r43:tympanum — a baked piece must be ready before the render, or it would render its
+    // live voice and the file would not be the take that was heard (BACKLOG §4c.3).
+    crate::inst::tympanum_bake::settle(SETTLE_MS);
     for u in &mut instruments {
         u.unit.set_offline(true);
     }
@@ -367,6 +375,7 @@ pub fn strip_arrival(
     let snap = Arc::new(snap);
     let effect_count: usize = snap.effect_slots().count();
     let natives = crate::inst::units_for(&snap, sr as f32, |_, _| false);
+    crate::inst::tympanum_bake::settle(SETTLE_MS); // r43:tympanum — the baked pieces first
     let (mut tx, rx_engine) = RingBuffer::<EngineMessage>::new(16 + effect_count + natives.len());
     let (tx_engine, mut rx) = RingBuffer::<EngineEvent>::new(64 + effect_count);
     let mut p = Processor::without_midi(sr, rx_engine, tx_engine);

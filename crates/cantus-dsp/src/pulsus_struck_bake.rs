@@ -179,6 +179,18 @@ impl Baked {
 ///
 /// Offline: it allocates and it renders seconds of sound per take.
 pub fn bake(table: u8, spec: &BakeSpec, sr: f32) -> Option<Baked> {
+    bake_with(table, spec, sr, &mut |_, _| true)
+}
+
+/// The same, layer by layer: `on(done, all)` is called before each layer with how many takes
+/// are behind it, and a `false` from it gives up (`None` — a bake is whole or it is nothing).
+/// What the face's progress and its *Stop* are made of.
+pub fn bake_with(
+    table: u8,
+    spec: &BakeSpec,
+    sr: f32,
+    on: &mut dyn FnMut(usize, usize) -> bool,
+) -> Option<Baked> {
     if !kit::stands_in(table) {
         return None;
     }
@@ -186,7 +198,11 @@ pub fn bake(table: u8, spec: &BakeSpec, sr: f32) -> Option<Baked> {
     let per_layer = spec.takes.clamp(1, 16);
     let mut takes = Vec::with_capacity(velocities.len() * per_layer);
     let mut press = Vec::with_capacity(velocities.len() * per_layer);
+    let all = velocities.len() * per_layer;
     for &vel in &velocities {
+        if !on(takes.len(), all) {
+            return None;
+        }
         // A layer is a bank of its own, struck from rest: take k is the piece's k-th stroke,
         // which is what makes a baked take the live voice's own stroke to the bit.
         let mut bank = kit::Bank::new(sr);

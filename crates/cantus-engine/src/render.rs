@@ -179,6 +179,9 @@ pub fn render_with_progress(
 
     let effect_count: usize = snap.effect_slots().count();
     let mut instruments = crate::inst::units_for(&snap, sr as f32, |_, _| false);
+    // r43:tympanum — a Tympanum piece still baking itself is waited for here: a render must
+    // be the take that was heard, not its live voice (BACKLOG §4c.3).
+    crate::inst::tympanum_bake::settle(120_000);
     // Offline, a voice streaming from disk waits for its blocks (ADR 0050 §6).
     for u in &mut instruments {
         u.unit.set_offline(true);

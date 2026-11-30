@@ -36,6 +36,9 @@ pub mod cmd;
 // r40:drums-hyb — a modelled kit's voice: generated or hybrid (ADR 0124's third amendment).
 #[path = "tympanum_voice.rs"]
 pub mod voice;
+// r43:tympanum — a piece baked: the physical voice recording itself (BACKLOG §4c.3).
+#[path = "tympanum_bake.rs"]
+pub mod bake;
 use crate::effect::p;
 use crate::model::TrackIcon;
 pub use voice::{Voice, VOICE_KEY};
@@ -520,6 +523,8 @@ pub fn param(key: &str) -> Option<&'static InstParamInfo> {
 pub fn is_text_key(key: &str) -> bool {
     key == KIT_KEY
         || key == VOICE_KEY
+        // r43:tympanum — which pieces are baked (BACKLOG §4c.3): their indices.
+        || key == bake::BAKE_KEY
         || super::modulation::is_text_key(key)
         // r40:tymp-ui — the room's look (schema 69, ADR 0126): picture only, never heard.
         || super::room_look::KEYS.contains(&key)
