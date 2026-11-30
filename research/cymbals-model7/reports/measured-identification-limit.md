@@ -163,6 +163,38 @@ about 160 Hz, where they are sparse and real, and the **density** above — and 
 `(m,0)` ladder for this plate at all. §1.4 already replaces the `(0,s)` and `(1,s)` families
 with the identified lows; this extends that to the whole low end, for a measured reason.
 
+## Two more things L1 can stop guessing about: the glide, and the beating
+
+From the same data, the ride's bow at its close microphone, keeping only line-and-take fits
+that earned trust (residual under 3 dB, the line seen in five takes or more — 332 of them):
+
+| band | n | glide, median | \|glide\|, median | p90 | beat, median | depth |
+|---|---|---|---|---|---|---|
+| 60–160 Hz | 12 | −176 cents | 406 | 725 | 3.9 Hz | 3.2 dB |
+| 160–400 Hz | 11 | −27 | 43 | 363 | 0.9 Hz | 4.1 dB |
+| 400–1000 Hz | 134 | **−0.7** | **42** | 101 | 6.8 Hz | 2.8 dB |
+| 1–3 kHz | 175 | **+2.7** | **11** | 33 | 6.2 Hz | 3.2 dB |
+
+**The glide: zero, where the data can be trusted.** Above 400 Hz — where 309 of the 332 fits
+are — the median glide is **under 3 cents** and the typical magnitude is **11–42 cents**, an
+eighth of a semitone over a whole stroke. The big numbers are all below 160 Hz, on twelve fits,
+in exactly the band the cymbal study already ruled out as bleed and the stand rather than the
+plate. So **L1 ships with `glide = 0`**, which DESIGN.md §1.1 already makes a bit-exact null,
+and nobody has to tune a number that the recordings say is not there. (The crash is another
+instrument and §4.5 keeps its glide; this says nothing about it.)
+
+**The beating is real and it is the shimmer.** Across both trusted bands the median beat is
+**6–7 Hz at about 3 dB depth**. That is a cymbal's degenerate pairs split by its own asymmetry:
+6 Hz at 1 kHz is **10 cents**. So the mode generator should split each degenerate pair by of the
+order of 6 Hz — not leave it exactly degenerate, which would ring dead, and not scatter it, which
+would wash. 3 dB is deep enough that getting it wrong will be heard.
+
+With one caveat that has to travel with the number: the beat is read from each line's own
+**±12 Hz** baseband envelope, so a pair split by more than about 24 Hz has one member outside
+the band and shows no beat at all. **6–7 Hz is the median of the splits this method can see**,
+not of every split there is. It is a floor for the design, not a measurement of the whole
+population.
+
 ## What this changes in the plan
 
 Nothing in DESIGN.md is contradicted. Two things are now settled rather than argued:
@@ -174,6 +206,11 @@ Nothing in DESIGN.md is contradicted. Two things are now settled rather than arg
    section below measures that the trusted ladder has only two members inside the data.
 2. **L1 may be linear with a clear conscience** (§1.10): the close microphone says the bow is
    within a few dB of proportional over 22 dB of stroke.
+3. **L1 ships with no glide** — the recordings put it under 3 cents where they can be trusted —
+   and **with its degenerate pairs split by about 6 Hz**, which is what a ride's shimmer is.
+4. **The damping is per band, with the shape measured** (a maximum around 700 Hz–1.4 kHz falling
+   more than a decade above it), and the bell's own decay differs from the bow's by a factor of
+   3.3 at 2.8 kHz — so a zone changes which modes are fed, not only how loudly.
 
 And one method note for whoever runs `decompose.py` on a plate again: **report the order against
 the band's own Weyl density**, or the per-band shares read as physics when they are arithmetic.
