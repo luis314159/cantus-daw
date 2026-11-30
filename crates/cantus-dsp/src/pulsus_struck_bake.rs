@@ -112,6 +112,12 @@ pub struct Baked {
     pub ratio: f32,
     pub decay: f32,
     pub gain: f32,
+    /// Each layer's own level, dB, from its first take's first 80 ms — the piece's own level
+    /// law, measured on the bake itself and no table beside it. A velocity between two layers
+    /// is played from the layer under it **brought to the level its own velocity asks for**
+    /// (`gain_for`), as a sampled kit scales inside a zone; at a layer's velocity the gain is
+    /// exactly 1, so a stroke there is still the live voice to the bit.
+    pub levels: Vec<f32>,
     /// `layer * per_layer + take`.
     takes: Vec<Vec<f32>>,
     /// The same, the air each take pushed out (`ρ₀ Q̈ / 4π`'s `Q̈`, the model's own units):
@@ -160,6 +166,29 @@ impl Baked {
             .iter()
             .rposition(|&v| v <= vel)
             .unwrap_or_default()
+    }
+
+    /// What a take of `layer_of(vel)` must be multiplied by to stand at the level velocity
+    /// `vel` asks for: the levels of the layer under it and the one over it, read straight
+    /// between them on the velocity. Exactly 1 at a layer's own velocity, 1 under the softest
+    /// layer and over the hardest (nothing is extrapolated), and 1 with no levels measured.
+    ///
+    /// Why: a groove's ghost notes fall between layers. Measured on the rock groove of
+    /// `tools/tympanum-phys/bake_demo.py`, the worst stroke stood **7.9 dB** under the live
+    /// voice's — a ghost note at velocity 36 playing the 24 layer — which is a sampled kit's
+    /// oldest audible flaw and has no business in a bake of the physics.
+    pub fn gain_for(&self, vel: u8) -> f32 {
+        let l = self.layer_of(vel);
+        if self.levels.len() != self.velocities.len() || l + 1 >= self.velocities.len() {
+            return 1.0;
+        }
+        let (a, b) = (self.velocities[l], self.velocities[l + 1]);
+        if vel <= a || b <= a {
+            return 1.0;
+        }
+        let x = (vel - a) as f32 / (b - a) as f32;
+        let want = self.levels[l] + x * (self.levels[l + 1] - self.levels[l]);
+        crate::math::powf(10.0, (want - self.levels[l]) / 20.0)
     }
 
     /// Whether it holds the piece a kit is asking for, or was baked at another tuning or ring
@@ -233,12 +262,24 @@ pub fn bake_with(
             press.push(air);
         }
     }
+    // Each layer's level from its first take's first 80 ms, as the pieces' own level law is
+    // measured (`emit_kick.py`), so a velocity between layers can be brought to it.
+    let window = (0.08 * sr) as usize;
+    let levels = (0..velocities.len())
+        .map(|l| {
+            let x = &takes[l * per_layer];
+            let n = x.len().min(window).max(1);
+            let e: f32 = x[..n].iter().map(|v| v * v).sum::<f32>() / n as f32;
+            10.0 * crate::math::log10(e + 1.0e-30)
+        })
+        .collect();
     Some(Baked {
         velocities,
         per_layer,
         ratio: spec.ratio,
         decay: spec.decay,
         gain: spec.gain,
+        levels,
         takes,
         press,
     })

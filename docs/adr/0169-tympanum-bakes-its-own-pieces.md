@@ -85,7 +85,7 @@ drum's **memory**, and three things follow, each measured rather than described:
 
 | | |
 |---|---|
-| velocity is quantised to the layers | a stroke between them plays the one under it, under 2 dB |
+| velocity is quantised to the layers | a stroke between them plays the one under it, **brought to the level its own velocity asks for** — read between the two layers' measured levels, the bake's own law and no table beside it; exactly 1 at a layer, so a stroke there is still the live voice to the bit |
 | the takes come round again | the returning stroke is 36.3 dB under its first; the live voice's own new stroke only 20.6 dB — it is still wandering |
 | a stroke inside the last one's ring differs | peaks hold within 2.5 dB in a 120 bpm groove, 0.54 dB struck apart; the contact is not linear and a file cannot know the head is moving |
 
@@ -98,6 +98,14 @@ a little under 100 MB (measured again after the kick's low losses were taken fro
 rather than left free: its bake fell from 39 MB and from a tail that ran the whole eight seconds
 allowed to one that comes to rest in 3.6). The registry holds 24 bakes and 512 MB at most; past that the pieces
 play live and the face says so.
+
+**In a groove, measured** (`tools/tympanum-phys/bake_demo.py`, the same rock figure live and
+with all five pieces baked): the long-term level within **0.14 dB**, each stroke's peak **1.08 dB
+from the live voice's on average** and 60 % of them within 1 dB (a roll: 0.89 dB and 76 %), the
+worst stroke **4.2 dB** — a ghost note at velocity 30 landing on a head that was still moving,
+which is the one thing a take cannot know. Before the in-zone level correction the worst stroke
+was 7.9 dB, and that error was the sampled kit's oldest flaw rather than the drum's memory,
+which is why the correction is in.
 
 **A bake does not answer the others.** What the kick's pressure does to a drum depends on where
 its heads were, which no file holds. So the snare is the last piece anyone should bake and the
@@ -112,6 +120,8 @@ kick the first — and the face's tooltip says exactly that.
 - `two_pieces_asking_for_one_table_are_two_drums` and
   `each_of_two_pieces_on_one_table_is_baked_on_its_own`; `no_kit_asks_a_struck_drum_to_be_two_drums`
   holds every modelled kit to the places a table has.
+- `a_velocity_between_layers_is_brought_to_its_own_level` — the level between the layers to a
+  hundredth of a dB, exactly 1 at a layer's velocity, nothing extrapolated past the ends.
 - `a_baked_piece_allocates_nothing_on_the_audio_path` — through Pulsus's own path, under a
   counting allocator, while a roll wraps the takes and steals the oldest.
 - `a_stroke_from_rest_is_the_live_voices_own_stroke_to_the_bit` and its five neighbours — the

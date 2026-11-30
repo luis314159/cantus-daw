@@ -280,3 +280,43 @@ fn a_velocity_plays_the_layer_at_or_under_it() {
     assert_eq!(baked.layer_of(110), 1);
     assert_eq!(baked.layer_of(127), 1);
 }
+
+/// A velocity **between** layers is brought to the level its own velocity asks for, read
+/// straight between the two layers' measured levels — what a sampled kit does inside a zone,
+/// and the only way a ghost note is not several dB wrong. At a layer's own velocity the gain
+/// is exactly 1, so a stroke there is still the live voice to the bit; nothing is
+/// extrapolated past the softest or the hardest layer.
+#[test]
+fn a_velocity_between_layers_is_brought_to_its_own_level() {
+    let s = BakeSpec {
+        velocities: vec![40, 80, 120],
+        takes: 1,
+        longest_s: 0.6,
+        ..BakeSpec::default()
+    };
+    let b = bake(KICK_TABLE, &s, SR).expect("the kick");
+    assert_eq!(b.levels.len(), 3, "a level a layer");
+    for w in b.levels.windows(2) {
+        assert!(
+            w[1] > w[0] + 0.5,
+            "the layers' levels do not grow: {:?}",
+            b.levels
+        );
+    }
+    // exactly 1 where a layer stands, and under the softest and over the hardest
+    for vel in [40u8, 80, 120, 127, 1, 39] {
+        assert_eq!(b.gain_for(vel), 1.0, "velocity {vel}");
+    }
+    // between them: the level between the layers', to a hundredth of a dB
+    for (vel, layer) in [(50u8, 0usize), (60, 0), (70, 0), (90, 1), (110, 1)] {
+        let (a, c) = (b.velocities[layer], b.velocities[layer + 1]);
+        let x = (vel - a) as f32 / (c - a) as f32;
+        let want = b.levels[layer] + x * (b.levels[layer + 1] - b.levels[layer]);
+        let got = b.levels[layer] + 20.0 * crate::math::log10(b.gain_for(vel));
+        assert!(
+            (got - want).abs() < 0.01,
+            "velocity {vel}: {got:.2} dB where its velocity asks {want:.2}"
+        );
+        assert!(b.gain_for(vel) > 1.0, "velocity {vel} is not brought up");
+    }
+}

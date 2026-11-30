@@ -851,6 +851,18 @@ worst cell from 16 to 27 dB. The late lows did improve — the hard stroke's 400
 from −8 to −27 dB**: damping the big low modes starves what feeds the shell's air late, and
 that band is above everything the edit touched. One number cannot be moved on its own.
 
+That worst cell is worth following, because it says what a single-piece fit can and cannot be
+asked for. On the **kick's own microphones** the 177–223 Hz band at 400–1000 ms after a kick
+stroke sits at −67 and −71 dB below their peaks — the kick has nearly nothing there late. On
+**tom 1's microphone it is at −28 dB**, on tom 2's −37, on the snare's −51: what rings at
+178.9 Hz (tom 1's own named partial) half a second after the kick is **tom 1, in sympathy**, not
+the kick. So that cell is at the recording's floor and the fit was being asked to make the
+kick's own shell answer for another drum. It is also why the cell cannot be rescued by weighting
+it: the kit's exchange is in `kit.rs`, where it belongs, and a piece identified alone must not
+carry it. Restricting the judge to the cells where the recording stands within 40 dB of its own
+top does not change the verdict either (the soft stroke 3.37 → 3.60, the middle one 3.63 → 3.43,
+the hard 2.99 → 3.08): on shape the one-number edit is a wash, and on the tail it is 2.5×.
+
 So the honest fix is the one the order above already named: **the tail goes into the fit's
 objective** (`fit_all.py`, `CANTUS_TAIL_T60`, the band's measured T60 as |log| of the ratio, a
 drum that never comes to rest refused outright) and the `losses` group — the radiation of each
@@ -880,8 +892,47 @@ the speeds 0.285 … 7.766 m/s.
 | its bake at −96 dB | 70 MB, the whole 8 s allowed | **41.4 MB, at rest in 4.92 s** |
 | its bake at the default's floor | 39 MB | **25.3 MB, at rest in 3.55 s** |
 
-That attempt stands in the history for its numbers; what ships is the **re-fit** above it, with
-the tail in the objective. **`DSP_VERSION` does not move either way**, and that is a decision
+#### The re-fit, which is what ships
+
+`CANTUS_TAIL_T60=3.07` and the `losses` group again (three sweeps, 450 evaluations): the fit
+chose **σ 2.33 at 70 Hz** — within a tenth of the 2.25 the band measures — and paid for the late
+energy it lost by **halving the batter's radiation resistance** (17.14 → 10.81 Pa·s/m³) and
+raising the net (0.180 → 0.291), with σ 3.89 / 4.67 / 4.46 at 30–45 / 100 / 130 Hz and the
+stretch law 3.30 → 2.99. Its tail term came to **0.0**: the modelled band now decays as the
+recording's does. `fit_field2.py` then fitted the contact field again over it, and `emit_kick.py`
+re-derived the microphones' gains and the beater's speeds, as it must.
+
+| | shipped | one number moved | **the re-fit** |
+|---|---|---|---|
+| the fit's judge, mean &#124;d&#124; a cell | 3.41 dB | 3.39 | **3.39** |
+| the audible cells (within 40 dB of the recording's top), four pairs | 3.24 dB | 3.27 | **3.28** |
+| under −60 dB, median of six rows | 3.79 s | 2.13 | **1.88 s** |
+| T60 45–90 Hz *(recorded: 3.07 s)* | 4.52 s | 2.62 | **2.41 s** |
+| its bake at the default's floor | 39 MB, never at rest | 25.3 MB | **23.7 MB, at rest in 3.33 s** |
+
+So: **the same match where it can be heard, to four hundredths of a dB, and a tail that is
+finally the recording's.** The owner's blind test of the two is in
+`cantus-work/listen/tympanum-r43/e1-cola` — eight trials a stroke between the two versions, not
+against the recording, because the question is whether anything was lost, not whether the model
+is perfect.
+
+#### And what the groove then showed about the bake itself
+
+With the kick fixed, `bake_demo.py` rendered the same rock figure live and with all five pieces
+baked. The long-term level landed within 0.14 dB, but **one ghost note stood 7.9 dB under the
+live voice's** — a stroke at velocity 36 playing the velocity-24 layer. That is a sampled kit's
+oldest audible flaw and it had no business in a bake of the physics, so a baked take is now
+**brought to the level its own velocity asks for**, read straight between the two layers'
+measured levels (`Baked::levels`, `gain_for`: the bake's own law, measured on its own takes, no
+table beside it). At a layer's velocity the gain is exactly 1, so a stroke there is still the
+live voice to the bit — held by the test that was already there.
+
+After it: each stroke within **1.08 dB** of the live voice on average and 60 % within 1 dB (the
+roll 0.89 dB and 76 %), the worst now **4.2 dB** — and that one is the drum's memory, a ghost
+note on a head that was still moving, which no file can hold. The owner's own pair is in
+`cantus-work/listen/tympanum-r43/horneado`.
+
+The one-number attempt stands in the history for its numbers; what ships is the re-fit. **`DSP_VERSION` does not move either way**, and that is a decision
 rather than an omission: it is model 7's
 own sound, which nothing released plays (ADR 0168 left it unchanged for the same reason), and
 model 7 has no pinned hash or golden of its own. Models 5 and 6, the sampled kits and every

@@ -504,3 +504,132 @@ fn strokes_closer_than_a_take_ring_over_each_other() {
         "the second stroke is not there"
     );
 }
+
+/// What the **whole kit** costs, live and baked: `cargo test --release -p cantus-dsp --lib
+/// baked_kit_cost -- --ignored --nocapture`. The studio kit's five struck pieces playing the
+/// rock groove of `tools/tympanum-phys/groove.py` for thirty seconds, measured in one run and
+/// each best of three (RELEASING L3), so the two readings compare. This is the number the
+/// owner asked the feature for: what a finished kit gives back to the processor.
+#[test]
+#[ignore]
+fn baked_kit_cost() {
+    use crate::pulsus::{DrumVoice, PadSettings, Pulsus};
+    // (sixteenth, key, velocity): two bars at 96 bpm with ghost notes and a fill, looped.
+    const GROOVE: [(f64, u8, u8); 31] = [
+        (0.0, 36, 118),
+        (4.0, 38, 112),
+        (6.0, 36, 70),
+        (7.0, 38, 30),
+        (8.0, 36, 115),
+        (10.0, 36, 92),
+        (12.0, 38, 115),
+        (14.0, 38, 26),
+        (15.0, 38, 36),
+        (16.0, 36, 118),
+        (19.0, 36, 88),
+        (20.0, 38, 112),
+        (22.0, 38, 28),
+        (23.0, 38, 40),
+        (24.0, 36, 115),
+        (26.0, 38, 96),
+        (28.0, 48, 108),
+        (29.0, 48, 96),
+        (30.0, 45, 112),
+        (31.0, 41, 116),
+        (32.0, 36, 124),
+        (32.0, 38, 120),
+        (36.0, 38, 60),
+        (38.0, 38, 80),
+        (40.0, 36, 110),
+        (40.0, 48, 100),
+        (42.0, 45, 104),
+        (44.0, 41, 110),
+        (46.0, 41, 118),
+        (48.0, 36, 126),
+        (52.0, 38, 112),
+    ];
+    const PADS: [(u8, u8); 5] = [
+        (36, KICK_TABLE),
+        (38, SNARE_TABLE),
+        (48, TOM_TABLES[0]),
+        (45, TOM_TABLES[1]),
+        (41, TOM_TABLES[2]),
+    ];
+    let s = BakeSpec::default();
+    let baked: Vec<(u8, Arc<Baked>)> = PADS
+        .iter()
+        .map(|(_, t)| (*t, Arc::new(bake(*t, &s, SR).expect("the piece"))))
+        .collect();
+    let held: f64 = baked
+        .iter()
+        .map(|(_, b)| b.bytes() as f64 / (1024.0 * 1024.0))
+        .sum();
+    let kit = |on: bool| {
+        let mut p = Pulsus::new(SR);
+        p.enable_measured();
+        p.set_measured_gen(7);
+        p.set_kit(3, 9, 4, false);
+        p.set_pad_count(PADS.len());
+        for (i, (key, table)) in PADS.iter().enumerate() {
+            let mut pad = PadSettings::of(DrumVoice::HiHat, 0);
+            (pad.model, pad.measured, pad.id, pad.bus) = (5, *table, i as u16 + 1, 0);
+            (pad.tune, pad.decay, pad.gain, pad.click) = (0.0, 1.0, 1.0, 1.0);
+            p.set_pad(i, *key, &pad);
+        }
+        if on {
+            for (t, b) in &baked {
+                assert!(p.set_baked(*t, 0, Some(b.clone())), "table {t}");
+            }
+        }
+        p
+    };
+    let seconds = 30.0f64;
+    // a sixteenth at 96 bpm, in frames, and the loop's length
+    let step = 60.0 / 96.0 / 4.0 * SR as f64;
+    let bar = 64.0 * step;
+    let run = |on: bool| {
+        let mut best = f64::MAX;
+        for _ in 0..3 {
+            let mut p = kit(on);
+            let frames = (seconds * SR as f64) as usize;
+            let mut hits: Vec<(usize, u8, u8)> = Vec::new();
+            let mut round = 0usize;
+            while (round as f64) * bar < frames as f64 {
+                for (sixteenth, key, vel) in GROOVE {
+                    hits.push(((round as f64 * bar + sixteenth * step) as usize, key, vel));
+                }
+                round += 1;
+            }
+            hits.sort();
+            let (mut at, mut next, mut tag) = (0usize, 0usize, 0u64);
+            let t = std::time::Instant::now();
+            while at < frames {
+                while next < hits.len() && hits[next].0 <= at {
+                    tag += 1;
+                    p.note_on(hits[next].1, hits[next].2, tag);
+                    next += 1;
+                }
+                p.process_buses(LANE_FRAMES, &mut |_, _, a, _| {
+                    std::hint::black_box(a.first());
+                });
+                at += LANE_FRAMES;
+            }
+            best = best.min(t.elapsed().as_secs_f64());
+        }
+        best
+    };
+    let live = run(false);
+    let played = run(true);
+    println!(
+        "the five-piece kit, the rock groove, 30 s: live {:.2} % of a core, baked {:.2} % — \
+         {:.0}× cheaper, holding {held:.0} MB",
+        100.0 * live / seconds,
+        100.0 * played / seconds,
+        live / played.max(1e-9)
+    );
+    assert!(
+        played < live * 0.35,
+        "a baked kit costs {:.0} % of the live one",
+        100.0 * played / live
+    );
+}

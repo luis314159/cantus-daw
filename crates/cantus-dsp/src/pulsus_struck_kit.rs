@@ -136,6 +136,10 @@ struct Head {
     /// Which take of the bake ([`Baked::index`]) and how far into it.
     take: u32,
     at: u32,
+    /// What this stroke's velocity asks for over its layer's own
+    /// ([`Baked::gain_for`]): 1 at a layer's velocity, under 1 between layers. The whole
+    /// stroke scales by it, the air it pushes out included.
+    gain: f32,
     on: bool,
 }
 
@@ -210,13 +214,16 @@ fn play_baked(
         let (sound, press) = b.nth(h.take as usize);
         let from = h.at as usize;
         let n = lane.len().min(sound.len().saturating_sub(from));
+        // This stroke's own velocity over its layer's: the sound and the air alike, because
+        // it is how hard the piece was struck and not a mix decision.
+        let (gh, ah) = (g * h.gain, h.gain);
         for (x, s) in lane[..n].iter_mut().zip(&sound[from..from + n]) {
-            *x += *s * g;
+            *x += *s * gh;
         }
         if let Some(a) = air.as_deref_mut() {
             let m = n.min(press.len().saturating_sub(from)).min(a.len());
             for (x, s) in a[..m].iter_mut().zip(&press[from..from + m]) {
-                *x += *s;
+                *x += *s * ah;
             }
         }
         h.at += lane.len() as u32;
@@ -400,10 +407,8 @@ impl Bank {
         // the take its own count of strokes has reached — the same order the live voice's
         // strokes come in, which is what the bake was made from.
         if let Some(b) = p.baked.as_deref() {
-            let take = b.index(
-                b.layer_of(h.vel.clamp(1.0, 127.0) as u8),
-                p.strokes as usize,
-            );
+            let vel = h.vel.clamp(1.0, 127.0) as u8;
+            let take = b.index(b.layer_of(vel), p.strokes as usize);
             p.strokes = p.strokes.wrapping_add(1);
             let free = match p.heads.iter().position(|x| !x.on) {
                 Some(i) => i,
@@ -413,6 +418,7 @@ impl Bank {
             p.heads[free] = Head {
                 take: take as u32,
                 at: 0,
+                gain: b.gain_for(vel),
                 on: true,
             };
             return true;

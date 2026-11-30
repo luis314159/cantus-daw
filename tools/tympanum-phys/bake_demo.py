@@ -83,17 +83,20 @@ def main(argv):
         sf.write(os.path.join(out, f"{name}-horneado.wav"), hot * g, SR, "PCM_24")
         each = strokes(pattern, live, hot)
         worst = max(each, key=lambda r: abs(r[3]))
+        es = [abs(r[3]) for r in each]
         rows.append(dict(
             name=name,
             level=db(hot) - db(live),
-            rest=db(hot - live) - db(live),
             worst=worst,
-            mean=float(np.mean([abs(r[3]) for r in each])),
+            mean=float(np.mean(es)),
+            within1=100.0 * float(np.mean([e <= 1.0 for e in es])),
+            within2=100.0 * float(np.mean([e <= 2.0 for e in es])),
             hits=len(each),
         ))
-        print(name, "level", round(rows[-1]["level"], 2), "dB  rest",
-              round(rows[-1]["rest"], 1), "dB  worst stroke",
-              f"{worst[3]:+.1f} dB ({PIECES.get(worst[1], worst[1])}, vel {worst[2]})")
+        print(name, "level", round(rows[-1]["level"], 2), "dB  per stroke",
+              round(rows[-1]["mean"], 2), "dB mean,",
+              f'{rows[-1]["within1"]:.0f} % within 1 dB,',
+              f"worst {worst[3]:+.1f} dB ({PIECES.get(worst[1], worst[1])}, vel {worst[2]})")
     page(out, rows)
     return 0
 
@@ -110,8 +113,9 @@ def page(out, rows):
     meas = "\n".join(
         f'<tr><td>{r["name"]}</td><td>{r["level"]:+.2f} dB</td>'
         f'<td>{r["mean"]:.2f} dB</td>'
+        f'<td>{r["within1"]:.0f} % · {r["within2"]:.0f} %</td>'
         f'<td>{r["worst"][3]:+.1f} dB — {PIECES.get(r["worst"][1], r["worst"][1])}, '
-        f'velocidad {r["worst"][2]}</td><td>{r["rest"]:.0f} dB</td></tr>'
+        f'velocidad {r["worst"][2]}</td></tr>'
         for r in rows
     )
     html = f"""<!doctype html>
@@ -134,12 +138,15 @@ moviéndose.</p>
 </table>
 
 <h2>Lo que mide</h2>
-<table><tr><th>figura</th><th>nivel largo</th><th>por golpe, media</th><th>el peor golpe</th>
-<th>la diferencia</th></tr>
+<table><tr><th>figura</th><th>nivel largo</th><th>por golpe, media</th>
+<th>golpes dentro de 1 dB · 2 dB</th><th>el peor golpe</th></tr>
 {meas}
 </table>
-<p class="sub">«La diferencia» es cuánto suena lo que sobra al restar una de la otra, por debajo
-de la figura entera. «Por golpe» es la cresta de cada golpe en los 120 ms siguientes.</p>
+<p class="sub">«Por golpe» es la cresta de cada golpe en los 120 ms siguientes, la horneada
+menos la viva. No resto una señal de la otra a propósito: dos tomas distintas del mismo golpe
+son las dos correctas, así que la resta suena fuerte y no dice nada. Lo que sí dice es cuánto
+se va golpe por golpe, y dónde está el peor: casi siempre una nota fantasma o un golpe de
+redoble que cae sobre un parche que todavía se movía — justo lo que una toma no puede saber.</p>
 
 <h2>A ciegas</h2>
 <p>En la carpeta <code>abx</code> está la prueba: 16 intentos por figura. Si aciertas

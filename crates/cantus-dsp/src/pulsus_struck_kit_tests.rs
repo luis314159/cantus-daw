@@ -431,6 +431,23 @@ fn groove_render() {
             b.sympathy = x.parse().expect("a number");
         }
     }
+    // `CANTUS_GROOVE_BAKE`: which pieces play from their own takes before a note is struck
+    // (BACKLOG §4c.3) — `all`, or the keys, `36,38`. What the face's chip does, so a groove
+    // can be heard live and baked side by side.
+    if let Ok(which) = std::env::var("CANTUS_GROOVE_BAKE") {
+        let spec = crate::pulsus::bake::BakeSpec::default();
+        for (key, table) in pads.iter() {
+            let asked = which.trim() == "all"
+                || which.split(',').any(|w| w.trim().parse::<u8>() == Ok(*key));
+            if asked && crate::pulsus::bake::can_bake(*table) {
+                let b = crate::pulsus::bake::bake(*table, &spec, SR).expect("the piece");
+                assert!(
+                    p.set_baked(*table, 0, Some(std::sync::Arc::new(b))),
+                    "table {table} would not take its bake"
+                );
+            }
+        }
+    }
     let text = std::fs::read_to_string(&path).expect("the pattern");
     let mut hits: Vec<(usize, u8, u8)> = text
         .lines()
