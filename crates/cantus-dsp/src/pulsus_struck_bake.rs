@@ -67,12 +67,13 @@ impl Default for BakeSpec {
             // Where a sampled kit trims, with headroom: −72 dB under the stroke's own peak is
             // under anything else in a mix, and the take is the live voice to the bit
             // everywhere above it. Measured (`bake_weight`, round 43): at −96 dB a kick is
-            // 70 MB and a floor tom 60; at −72 dB, 62 and 40, and under five seconds each.
+            // 70 MB and a floor tom 60; at −72 dB a kick 23.7 MB, a snare 5, a rack tom 15
+            // and a floor tom 39.
             //
-            // The kick reaching five seconds at all is a finding of its own, written in
-            // `docs/round43/tympanum.md`: a real 22-inch kick with a pillow in it is quiet
-            // well under a second, so the modelled one's long, low tail is something for the
-            // owner's ear before its damping is called finished.
+            // The kick ran the whole five seconds here until its tail was measured against two
+            // recorded kits and its low losses fitted again with the tail in the judge
+            // (`docs/round43/tympanum.md`, BACKLOG §4c.3 item 4): it now comes to rest in
+            // 3.33 s, which is the piece telling the truth about itself and not a trim.
             floor_db: -72.0,
             longest_s: 5.0,
         }
@@ -210,6 +211,53 @@ impl Baked {
     /// The longest take, in frames.
     pub fn longest(&self) -> usize {
         self.takes.iter().map(|t| t.len()).max().unwrap_or(0)
+    }
+
+    /// A bake put back together from what was written out: its layers, their takes and the
+    /// air beside each one. `None` unless every length agrees — a bake read from a file is
+    /// refused rather than played half (the engine's `inst::tympanum_bake_disk`, BACKLOG
+    /// §4c.3, which is its only caller: nothing here opens a file).
+    ///
+    /// It takes the samples themselves and nothing derived from them, so a bake that comes
+    /// back from disk is the one that was baked, bit for bit; the levels are written out with
+    /// it rather than measured again, because measuring them again from an already trimmed
+    /// take is not the same arithmetic.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_parts(
+        velocities: Vec<u8>,
+        per_layer: usize,
+        ratio: f32,
+        decay: f32,
+        gain: f32,
+        levels: Vec<f32>,
+        takes: Vec<Vec<f32>>,
+        press: Vec<Vec<f32>>,
+    ) -> Option<Baked> {
+        let layers = velocities.len();
+        if layers == 0 || per_layer == 0 || levels.len() != layers {
+            return None;
+        }
+        if takes.len() != layers * per_layer || press.len() != takes.len() {
+            return None;
+        }
+        // A take and the air it pushed out are played together, sample for sample.
+        if takes.iter().zip(&press).any(|(t, a)| t.len() != a.len()) {
+            return None;
+        }
+        // Ascending and without repeats, as `layers()` makes them: `layer_of` reads them so.
+        if velocities.windows(2).any(|w| w[0] >= w[1]) {
+            return None;
+        }
+        Some(Baked {
+            velocities,
+            per_layer,
+            ratio,
+            decay,
+            gain,
+            levels,
+            takes,
+            press,
+        })
     }
 }
 

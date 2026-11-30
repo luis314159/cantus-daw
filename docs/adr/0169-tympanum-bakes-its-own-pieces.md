@@ -129,11 +129,63 @@ kick the first — and the face's tooltip says exactly that.
 - `clicking_a_piece_bakes_it_and_the_engine_makes_it` — `CantusApp::assemble`, the click, the
   undo, and the engine's own `prepare`.
 - `baked_cost` and `bake_weight` (ignored, by hand) — the two numbers above.
+- On disk (the amendment below): `a_bake_read_back_is_the_bake_that_was_written` (bit for bit,
+  the air beside the sound), `a_file_is_refused_unless_it_holds_the_drum_that_was_asked_for`
+  (eleven ways a bake can be another bake, each refused even when handed this one's file),
+  `half_a_file_is_refused_rather_than_played` (cut at eight lengths, lengthened, and rubbish),
+  `the_oldest_bakes_are_let_go_and_a_fresh_one_is_left_alone`, and
+  `with_no_folder_nothing_is_written_and_nothing_breaks`.
+- Through the engine: `a_bake_the_engine_made_is_written_out_and_reads_back_the_same` and
+  `a_bake_another_session_left_is_read_instead_of_rendered_again` — which plants a file **no
+  render could produce** (every sample inverted) and finds it in the registry, the one way to
+  say “it was read, not baked again” without timing anything (RELEASING L3).
+- Through the app: `the_boot_path_keeps_the_baked_pieces_in_the_data_folder`,
+  `settings_say_what_the_bakes_hold_on_disk_in_both_languages` and
+  `clearing_them_in_settings_empties_the_folder` (the click, then the folder).
+
+## Amendment, 2026-11-30 — the bakes are kept between sessions
+
+§4c.3's first leftover, built: `inst::tympanum_bake_disk`, a bake on disk at
+`<data>/cache/tympanum/<key>.cbake`, written when a worker finishes one and **read instead of
+rendered** when a worker is asked for one it already holds — tens of milliseconds against ten
+seconds for a kick. A bake is deterministic, so a cached one and a fresh one are the same bits:
+this is a speed and never a meaning, and a test says so by comparing a cached bake with a fresh
+render of the same drum.
+
+**The name is a hint; the file proves itself.** The file's name is FNV-1a over what the bake
+*is* — the kit, the piece, its table, the tuning, ring and gain by their bits, the grid
+(velocities and takes), the rate, the trim and `DSP_VERSION` — and the file then **repeats that
+identity inside itself**. A read refuses a file whose stored identity is not the one asked for,
+so a hash collision cannot serve one drum's sound for another's: the worst it can do is miss the
+cache and bake again. (This is why the name is not the SHA-256 §4c.3 proposed: a cheap, stable
+hash plus the file's own word is stronger than a strong hash trusted on its own.) A file that
+does not read whole to its last byte is refused rather than played, at any length.
+
+**It is the instrument's folder, not a project's**, as §4c.3 asked: the same drum is the same
+file for every song, so re-baking after an undo costs nothing and two songs share the files. It
+is set on the boot path (`CantusApp::assemble`, beside the peaks, the pitch and the warp
+caches), and a plug-in in another host with nowhere of its own simply bakes in memory, as
+before.
+
+**What Settings says.** Beside the sample cache — the same question, what Cantus is keeping on
+this disk — the figure and a *Clear*, in both languages. The folder keeps to 4 GB by letting the
+oldest bakes go, and a file younger than ten minutes is left alone whatever the budget says,
+because another Cantus window may be writing it (RELEASING L5). *Clear* is not the sweep: the
+user asked in so many words, so even a bake written a moment ago goes.
+
+**What this does *not* do, said plainly:** it does not **stream** a bake from disk, so the
+512 MB the registry holds still bounds what one session can have baked at once — §4c.3 named
+the streaming as the way past that ceiling. It was not built, and the reason is the measurement:
+a six-piece kit is a little under 100 MB, so the ceiling is six kits deep, while streaming a
+take means a disk read under a real-time deadline (ADR 0005) and the prefetching machine a
+sampled kit needs. If a kit ever needs more than the budget, that machine is the thing to build;
+until one does, it would be a cost with nothing to show. The size the cache buys is a *disk*
+size, and that is what it now gives.
 
 ## What is left
 
-The bakes live in memory for the session. A cache beside the freezes (ADR 0050), keyed by the
-same content key, would hold them on disk, stream them and survive a restart; because a bake is
-deterministic, a cached one and a fresh one are the same bits, so that is a speed and never a
-meaning. Baking a piece into a sample pack a third party could load is the same file written
-somewhere else. Both are in BACKLOG §4c.3.
+Baking a piece into a sample pack a third party could load — the same files written somewhere
+else, with the physical parameters inside, free forever as the owner decided for Cantus's own
+packs — and a hat's grid (openness × velocity), which waits because no plate is a struck piece
+yet. Both are in BACKLOG §4c.3. Streaming a bake from disk is there too, with the measurement
+above as the reason it is not urgent.

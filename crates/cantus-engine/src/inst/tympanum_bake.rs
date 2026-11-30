@@ -15,27 +15,31 @@
 //! plays a sound its settings do not ask for: the key holds the tuning and the ring it was
 //! baked at, and a kit asking for others is a different bake.
 //!
-//! What it does not do yet, and is in §4c.3 as exactly that: the bakes live in memory for the
-//! session (a whole six-piece kit is a little over 110 MB), where a cache beside the freezes
-//! (ADR 0050) would hold them on disk and stream them, and would survive a restart. A bake is
-//! deterministic, so a cached one and a fresh one are the same bits: that is a speed, never a
-//! meaning.
+//! **And they are kept between sessions** (§4c.3 item 1, ADR 0169's amendment): a finished
+//! bake is written into the instrument's own folder and the worker **reads it instead of
+//! rendering it again** — tens of milliseconds against ten seconds, the same bits, because a
+//! bake is deterministic. The same drum is the same file for every song, so re-baking after an
+//! undo costs nothing and two songs share the files. What a session holds in memory is still
+//! bounded by the slots and the budget below; the folder's own budget and its *Clear* are in
+//! `tympanum_bake_disk`.
 
 use cantus_core::inst::tympanum::bake::{baked as baked_pieces, When};
 use cantus_core::inst::tympanum::KitRef;
 use cantus_core::NativeSpec;
 use cantus_dsp::pulsus::bake::{bake_with, BakeSpec, Baked};
 use cantus_dsp::pulsus::Pulsus;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// Bakes held at once this session. Each is a piece at one tuning and ring; re-baking a piece
 /// after an edit takes another. Past these the pieces play live and the face says so.
 const SLOTS: usize = 24;
-/// And at most this much memory in all (bytes). Measured (`bake_weight`): at the default's
-/// floor a kick is about 39 MB, a snare 5, a rack tom 15 and a floor tom 28 — a six-piece kit
-/// a little over 110 MB — so this is room for a kit and the edits of a working afternoon, and
-/// past it the pieces play live and the face says so.
+/// And at most this much memory in all (bytes). Measured (`bake_weight`, after the kick's
+/// tail was fitted against the recordings): at the default's floor a kick is 23.7 MB, a snare
+/// 5, a rack tom 15 and a floor tom 39 — a six-piece kit a little under 100 MB — so this is
+/// room for a kit and the edits of a working afternoon, and past it the pieces play live and
+/// the face says so.
 const BUDGET: usize = 512 * 1024 * 1024;
 
 /// What exactly was baked: the piece, and the settings it was baked at. A kit asking for any
@@ -83,6 +87,28 @@ type Run = (Key, Arc<AtomicUsize>, usize, Arc<AtomicBool>);
 static RUNNING: Mutex<Vec<Run>> = Mutex::new(Vec::new());
 /// Keys a bake was asked to stop on, or that could not be baked (not asked again).
 static GIVEN_UP: Mutex<Vec<Key>> = Mutex::new(Vec::new());
+
+/// Where the bakes are kept between sessions (BACKLOG §4c.3 item 1): the **instrument's**
+/// folder, not a project's, so the same drum is the same file for every song. `None` — a
+/// plug-in with nowhere of its own, or a test — bakes in memory only, as before.
+static CACHE: Mutex<Option<PathBuf>> = Mutex::new(None);
+
+/// Keep the bakes here between sessions, and let the oldest go if the folder has outgrown its
+/// budget. From the boot path, off the audio thread.
+pub fn set_cache_dir(dir: Option<PathBuf>) {
+    if let Ok(mut c) = CACHE.lock() {
+        *c = dir.clone();
+    }
+    if let Some(d) = dir {
+        let _ = std::fs::create_dir_all(&d);
+        super::tympanum_bake_disk::sweep(&d, super::tympanum_bake_disk::BUDGET);
+    }
+}
+
+/// Where the bakes are kept, if anywhere.
+pub fn cache_dir() -> Option<PathBuf> {
+    CACHE.lock().ok().and_then(|c| c.clone())
+}
 
 /// The bake for this key, if it is ready. **Lock-free**: the audio thread's own call.
 pub fn ready(key: &Key) -> Option<Arc<Baked>> {
@@ -170,10 +196,36 @@ pub fn start(key: &Key, spec: &BakeSpec, rate: f32) -> bool {
     std::thread::Builder::new()
         .name("cantus-tympanum-bake".into())
         .spawn(move || {
-            let made = bake_with(k.table, &s, rate, &mut |n, _| {
-                done.store(n, Ordering::Relaxed);
-                !flag.load(Ordering::Relaxed)
+            // The same drum was baked before, in this song or another: read it instead of
+            // rendering it again (tens of milliseconds against ten seconds). A bake is
+            // deterministic, so this is the same sound to the bit — a speed, not a meaning.
+            let name = cached_name(&k, &s, rate);
+            let from_disk = name.as_ref().and_then(|(file, n)| {
+                let b = super::tympanum_bake_disk::read(file, n)?;
+                log::info!(
+                    "tympanum: {} piece {} read from its cache ({:.1} MB)",
+                    k.kit,
+                    k.piece,
+                    b.bytes() as f64 / (1024.0 * 1024.0)
+                );
+                Some(b)
             });
+            let made = match from_disk {
+                Some(b) => Some(b),
+                None => bake_with(k.table, &s, rate, &mut |n, _| {
+                    done.store(n, Ordering::Relaxed);
+                    !flag.load(Ordering::Relaxed)
+                })
+                .inspect(|b| {
+                    // Written out for the next session and for every other song. A cache that
+                    // cannot be written is a slower start, never a wrong sound.
+                    if let Some((file, n)) = name.as_ref() {
+                        if let Err(e) = super::tympanum_bake_disk::write(file, n, b) {
+                            log::info!("tympanum: a bake could not be cached: {e}");
+                        }
+                    }
+                }),
+            };
             match made {
                 Some(b) => keep(&k, Arc::new(b)),
                 // Stopped, or no struck piece stands there: not asked for again.
@@ -188,6 +240,18 @@ pub fn start(key: &Key, spec: &BakeSpec, rate: f32) -> bool {
             }
         })
         .is_ok()
+}
+
+/// Where this bake's file stands and what it must prove it holds, when there is a folder to
+/// keep it in.
+fn cached_name(
+    key: &Key,
+    s: &BakeSpec,
+    rate: f32,
+) -> Option<(PathBuf, super::tympanum_bake_disk::Name)> {
+    let dir = cache_dir()?;
+    let name = super::tympanum_bake_disk::Name::of(&key.kit, key.piece, key.table, s, rate);
+    Some((name.file(&dir), name))
 }
 
 /// Put a finished bake in a slot, for the session. Off the audio thread.

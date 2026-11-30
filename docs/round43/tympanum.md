@@ -937,3 +937,36 @@ rather than an omission: it is model 7's
 own sound, which nothing released plays (ADR 0168 left it unchanged for the same reason), and
 model 7 has no pinned hash or golden of its own. Models 5 and 6, the sampled kits and every
 other unit render the same bits. Pulsus's 128 tests pass, the level law among them.
+
+## And a bake is kept between sessions (2026-11-30, ADR 0169's amendment, §4c.3 item 1)
+
+The first of what the bake left open. A finished bake is written into the instrument's own
+folder (`<data>/cache/tympanum/<key>.cbake`) and the worker **reads it instead of rendering it
+again**: about thirty milliseconds for a kick against the twelve seconds of baking it. The same
+drum is the same file for every song, so re-baking after an undo costs nothing and two songs
+share the files; and a song whose pieces are baked plays them from its first bar after a
+restart, instead of playing live until the workers catch up.
+
+**Why the name is a hint and not the proof.** §4c.3 proposed SHA-256 over the piece's
+parameters. What shipped is cheaper and stronger: the file's name is FNV-1a over what the bake
+*is* — the kit, the piece, its table, the tuning, ring and gain by their bits, the grid, the
+rate, the trim, `DSP_VERSION` — and the file then repeats that identity inside itself, so a read
+refuses a file whose stored identity is not the one asked for. A collision can only miss the
+cache and bake again; it can never serve one drum's sound for another's. Nothing has to be
+trusted on the strength of a hash. A file cut short anywhere, lengthened, or simply not one is
+refused rather than played half: eight cut lengths and three kinds of rubbish are in the test.
+
+**What it does not do, measured rather than waved away.** It does not *stream* a take from disk,
+so the 512 MB the registry holds still bounds one session — which is the ceiling §4c.3 named
+streaming as the way past. A six-piece kit is a little under 100 MB, so that ceiling is six kits
+deep, and streaming a take means a disk read under a real-time deadline (ADR 0005) plus the
+prefetching machine a sampled kit needs. So it is in the backlog as §4c.3 item 1b with the
+numbers, and the cache buys what it can honestly buy: the seconds, and a *disk* size instead of
+a memory one. Settings says what the folder holds, beside the sample cache, with a *Clear*; the
+folder keeps to 4 GB by letting the oldest go, and never touches a file written in the last ten
+minutes, because the other Cantus window may be writing it.
+
+The proof that it is a speed and not a meaning is one test comparing a cached bake with a fresh
+render of the same drum, and one that plants a file **no render could produce** — every sample
+inverted — and then finds exactly that in the registry: the one way to say *it was read, not
+baked again* without timing anything on a busy runner.

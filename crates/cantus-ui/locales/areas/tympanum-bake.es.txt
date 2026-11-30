@@ -9,7 +9,7 @@ tympanum.bake.piece_baking_tip = {piece}: horneando, {pct} %. Mientras, el kit l
 tympanum.bake.piece_stale_tip = {piece}: horneado con otra afinación, y conservado — lo que oyes es el sonido anterior. Hornéalo otra vez, o pon el interruptor en Vivo otra vez.
 tympanum.bake.stale = sonido anterior
 tympanum.bake.all = Todo
-tympanum.bake.all_tip = Todas las piezas que pueden hornearse. Un kit entero de seis piezas son unos 110 MB de memoria y algunos segundos de trabajo por pieza.
+tympanum.bake.all_tip = Todas las piezas que pueden hornearse. Un kit entero de seis piezas son algo menos de 100 MB de memoria y algunos segundos de trabajo por pieza.
 tympanum.bake.none = Nada
 tympanum.bake.none_tip = Devuelve a cada pieza su voz calculada. No se pierde nada: un horneado se vuelve a hacer desde la física, idéntico bit a bit.
 tympanum.bake.held = {pieces} · {size}
@@ -20,3 +20,9 @@ tympanum.bake.when.ask = Preguntar
 tympanum.bake.when.keep = Conservar
 tympanum.bake.when_tip = Una pieza se hornea con una afinación y una resonancia. Si cambias cualquiera de las dos: Vivo otra vez — se calcula al instante y se vuelve a hornear sola (nunca suena algo que no pediste). Preguntar — se calcula y te espera. Conservarlo — sigue tocando el sonido anterior, marcado como anterior.
 tympanum.bake.room = No hay sitio para otro horneado · la pieza se calcula
+# Y conservadas entre sesiones (§4c.3, punto 1; enmienda del ADR 0169): en Ajustes ▸ Espacio
+# de trabajo, junto al caché de samples, porque es la misma pregunta — qué guarda Cantus en
+# este disco.
+tympanum.bake.disk = Tambores horneados en disco
+tympanum.bake.disk.clear = Vaciar
+tympanum.bake.disk.held = {size} guardados. Un tambor horneado una vez se lee en milisegundos en lugar de hornearse otra vez — en esta canción y en todas las demás, porque el mismo tambor es el mismo archivo. Vaciarlo cuesta esos segundos otra vez y nunca un sonido: un horneado se hace desde la física, idéntico bit a bit.

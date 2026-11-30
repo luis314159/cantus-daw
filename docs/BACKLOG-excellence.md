@@ -1858,23 +1858,53 @@ keeping:
 
 **What is left here**, in the order it is worth doing:
 
-1. **The cache on disk** (ADR 0050's shape, the content key as above): instant on open, shared
-   between songs, and it is what lets a kit hold more than the registry's 512 MB. Measured
-   (`bake_weight`, measured again with the kick's corrected low losses): a kick 25 MB, a snare
-   5, a rack tom 15, a floor tom 39 at the default's floor — a six-piece kit a little under
-   100 MB.
+1. ~~**The cache on disk**~~ **done, 2026-11-30** (ADR 0169's amendment,
+   `inst::tympanum_bake_disk`): `<data>/cache/tympanum/<key>.cbake`, written when a worker
+   finishes a bake and **read instead of rendered** when one is asked for again — tens of
+   milliseconds against ten seconds for a kick, the same bits, because a bake is deterministic.
+   The instrument's folder and not a project's, so the same drum is the same file for every
+   song. The name is FNV-1a over what the bake is (the kit, the piece, its table, the tuning,
+   ring and gain by their bits, the grid, the rate, the trim, `DSP_VERSION`) **and the file
+   repeats that identity inside itself**, so a collision can only miss the cache and never
+   serve one drum's sound for another's; a file that does not read whole is refused rather than
+   played. Settings says what it holds, beside the sample cache, with a *Clear*; the folder
+   keeps to 4 GB by letting the oldest go, and leaves alone anything written in the last ten
+   minutes (another window may be writing it). Measured (`bake_weight`): a kick 23.7 MB, a
+   snare 5, a rack tom 15, a floor tom 39 — a six-piece kit a little under 100 MB.
+1b. **Streaming a bake from disk** — the part of item 1 that was *not* built, with the reason:
+   it is what would let one session hold more than the registry's 512 MB, and a six-piece kit
+   is a little under 100 MB, so that ceiling is six kits deep. Streaming a take means a disk
+   read under a real-time deadline (ADR 0005) and the prefetching machine a sampled kit needs
+   — a real cost with nothing to show until a kit asks for more than the budget. Build it when
+   one does.
 2. **Export this kit as a sample pack** — the same files written somewhere else, with the
    physical parameters inside. Free forever, as the owner decided for Cantus's own packs.
 3. **A hat's grid** (openness × velocity): untouched, because no plate is a struck piece yet.
-4. **The kick's long tail, for the ear** — now measured on both sides
-   (`tools/tympanum-phys/tail.py`, `docs/round43/tympanum.md`). Two recorded kits agree: a
-   muffled kick is under −60 dB by about **one second**, its fundamental's T60 between
-   **0.63 and 0.94 s**. Ours is over −60 dB at nearly seven, and the reason is in the fitted
-   loss curve: σ dips to **0.69 1/s at 70 Hz** (a T60 of ten seconds), which only the modes
-   with a nodal diameter ever show, because they move no air for the radiation term to carry
-   off. The fit's judge never looked past 600 ms. So: the tail goes into the judge first, then
-   the **pillow** — the missing physics, a friction patch that damps every mode and not only
-   the ones that radiate — then a re-fit that must keep the cells it passes today.
+4. ~~**The kick's long tail, for the ear**~~ **done, 2026-11-30.** Measured on both sides
+   first (`tools/tympanum-phys/tail.py`, `docs/round43/tympanum.md`): two recorded kits agree
+   that a muffled kick is under −60 dB by about **one second**, its fundamental's T60 between
+   **0.63 and 0.94 s**, while ours was still over −60 dB at nearly seven. The cause was in the
+   fitted loss curve — σ dipped to **0.69 1/s at 70 Hz**, a T60 of ten seconds, which only the
+   modes with a nodal diameter ever show, because they move no air for the radiation term to
+   carry off, and the fit's judge never looked past 600 ms. **The fix was the judge and not the
+   number**: `CANTUS_TAIL_T60` puts the recorded band's T60 into `fit_all.py`'s cost, with a
+   drum that never comes to rest refused outright, and the whole loss group fitted again. The
+   fit chose σ(70) = **2.33** — a tenth from the 2.25 the recording itself measures — and paid
+   for the late energy it lost by **halving the batter's radiation resistance** (17.14 → 10.81),
+   which is where it was cheapest. Its tail term is **0.0**. The match where it can be heard is
+   unmoved (the audible cells 3.24 → 3.28 dB a cell), the band's T60 4.52 → **2.41 s** against
+   the recording's 3.07, under −60 dB 3.79 → **1.88 s** — and the piece's bake fell from 39 MB
+   that never came to rest to **23.7 MB, at rest in 3.33 s**. No `DSP_VERSION` bump: model 7 is
+   unshipped and pins no hash (ADR 0168). The **pillow** — a friction patch that damps every
+   mode and not only the ones that radiate — was not needed to get there and stays unbuilt; if a
+   piece ever needs a tail shorter than its radiation can explain, that is the physics to add.
+5. **The bake's in-zone level**, found by the groove demo and fixed the same day, is worth
+   keeping here for the shape of what is left to look for: a velocity between two layers played
+   the lower layer's take at the lower layer's level, so a ghost note sat **7.9 dB** under the
+   live voice — a sampled kit's oldest flaw and not the drum's memory at all. A baked take is
+   now brought to the level its own velocity asks for, read between the two layers' **measured**
+   levels (the bake's own law, no table beside it), exactly 1 at a layer's own velocity. After
+   it: each stroke **1.08 dB** from the live voice on average, 60 % within 1 dB, the worst 4.2.
 
 **Tests first.** A baked stroke equals the live voice **to the bit** at every layer; unbaking
 gives the live voice back; the key moves with any physical parameter and with the rate; a bake
