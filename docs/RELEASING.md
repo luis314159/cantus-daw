@@ -150,9 +150,12 @@ all for each system or without one effect's zip on any of them; what it cannot s
 that holds the wrong thing. The Mac's are built twice (Apple silicon and Intel), joined with
 `lipo` and signed ad hoc only: Gatekeeper stops them once, as it stops the disk image, until
 the Apple secrets sign and notarise (then AU can follow).
-*Paid for:* nothing yet — the owner asked for the effects alone on the site (2026-11-26,
-`docs/BACKLOG-excellence.md` §6a), and this keeps the first release that carries them from
-paying.
+*Paid for:* beta.18's fifth rehearsal (2026-11-28) was green and still wrong: the Linux job
+zipped with `--no-build`, which laid every effect out again from the one library built last,
+so all 43 Linux zips held Nitor under their own names (its CLAP said "Cantus Nitor" in
+Aequalis's zip; the VST3's moduleinfo.json still said Aequalis). Found only by loading one.
+`plugin-zips` now reads a stage as it is and refuses two effects with the same program
+(`distinct_programs`).
 *Check:* the rehearsal's artifacts hold, for each system, `Cantus-plugins-all-<platform>.zip`
 and one `Cantus-plugin-<slug>-<platform>.zip` per effect (as many as
 `cantus_plugins::desc::ALL`), each listed in that artifact's `SHA256SUMS.txt`; one effect's

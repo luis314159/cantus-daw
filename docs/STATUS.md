@@ -1,8 +1,8 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-11-27 (**0.1.0-beta.17 published** on 2026-11-24 for Windows, Linux and macOS (a preview), from round 41; then **round 42**, on `r42/integration` `fb887ec96`: the project's tuning in every instrument with Scala and MTS-ESP (ADRs 0155, 0156); **Arcus**, the modelled bowed string — cello, double bass, violin, viola — with its player, its Fiddle character and Bite, the classical passes and the Paganini comparison (ADRs 0157, 0162, 0164, 0166), its musicians dressed and their hands rebuilt (ADR 0159, the finger frame), still out of the picker until the owner's ABX; recorded strings and the note's articulation in Exemplar (ADR 0158); one sound lab for every instrument (ADR 0160); editor windows that give the view back and pin (ADR 0161); Chorda's candidate 18 the default, its advanced voicing (22 controls) and 8 character presets; Tympanum's level law and model 6, the element-by-element analysis and the owner's decision that it stays generated; the drums physics survey; the updater's three fixes (Windows beta.16/17 must update once by hand); Violet Paper; the effects as plug-ins on their own and the site's Plug-ins pages (ADR 0167). Schema 89, `DSP_VERSION` 20, ADRs 0155–0162, 0164, 0166, 0167 (0163 and 0165 unused). Created by Luis Ángel Almazán — lalmazan.com) · **Tests:** on `r42/integration` Windows **8 691 pass, 0 fail, 223 ignored** (5 541 outside cantus-ui on `c442b3db8`, 3 150 in cantus-ui on `fb887ec96`), clippy `-D warnings` green; **WSL Linux: pending, see below**
+**Updated:** 2026-11-30 (**0.1.0-beta.18 published** on 2026-11-29 for Windows, Linux and macOS (a preview), from **round 42** — tag `v0.1.0-beta.18` on cantus-daw `5288ba64` after eight rehearsals, the tag's macOS job run twice (a sandbox flake, reported in `docs/next-session.md`); private master `9a355875a`. Round 42: the project's tuning in every instrument with Scala and MTS-ESP (ADRs 0155, 0156); **Arcus**, the modelled bowed string — cello, double bass, violin, viola — with its player, its Fiddle character and Bite, the classical passes and the Paganini comparison (ADRs 0157, 0162, 0164, 0166), its musicians dressed and their hands rebuilt (ADR 0159, the finger frame), still out of the picker until the owner's ABX; recorded strings and the note's articulation in Exemplar (ADR 0158); one sound lab for every instrument (ADR 0160); editor windows that give the view back and pin (ADR 0161); Chorda's candidate 18 the default, its advanced voicing (22 controls) and 8 character presets; Tympanum's level law and model 6, the element-by-element analysis and the owner's decision that it stays generated; the drums physics survey; the updater's three fixes (Windows beta.16/17 must update once by hand); Violet Paper; the effects as plug-ins on their own and the site's Plug-ins pages (ADR 0167). Schema 89, `DSP_VERSION` 20, ADRs 0155–0162, 0164, 0166, 0167 (0163 and 0165 unused). Created by Luis Ángel Almazán — lalmazan.com) · **Tests:** on `r42/integration` Windows **8 691 pass, 0 fail, 223 ignored** (5 541 outside cantus-ui on `c442b3db8`, 3 150 in cantus-ui on `fb887ec96`), clippy `-D warnings` green; WSL Ubuntu 24.04 **8 649 pass, 2 fail** (both fixed: the soak's clamp, a real crash, and a fixed-share timing test), then the release's eight rehearsals ran the whole suite on Windows, Linux and macOS (`docs/releases/v0.1.0-beta.18.preflight.md`)
 
-Linux (WSL): PENDING
+Linux (WSL): 8 649 pass, 2 fail, 225 ignored on `f62b4da0a` (2026-11-28); both fixed (`793a62255`, `2e1c11ca4`) and the whole suite green on all three systems in rehearsal 46232330877.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
@@ -20,7 +20,7 @@ finished; a failing gate is fixed or reported, never skipped.
      beside the Windows suite or any other build. Then fill in the header's *Linux (WSL)* line.
    - `cargo fmt --all -- --check` on Linux. On Windows `cargo fmt --all` fails with os error 206
      (the command line is too long); this round ran rustfmt file by file.
-2. **Publish** (`docs/RELEASING.md`, every lesson L1–L10):
+2. **Publish** — **done 2026-11-29**: master, beta.18, the public repository and the site (the rest of this item is how it went; `docs/releases/v0.1.0-beta.18.preflight.md` has every rehearsal's failures and their fixes) (`docs/RELEASING.md`, every lesson L1–L10):
    - merge `r42/integration` into the private master and push it;
    - **0.1.0-beta.18** (the workspace's `Cargo.toml` still says 0.1.0-beta.17): the notes are
      drafted in `docs/releases/v0.1.0-beta.18.md`, with the
@@ -886,7 +886,7 @@ Chorda 18, 19 Tympanum's level law and model 6, 20 Arcus's classical player), AD
 **Tests:** Windows on `r42/integration`, `--no-fail-fast`, **8 691 pass, 0 fail, 223 ignored**:
 5 541 outside cantus-ui on `c442b3db8` and 3 150 in cantus-ui on `fb887ec96`
 (`tools/test/suite-windows.sh`); clippy `--workspace --all-targets -D warnings` green. Linux
-(WSL): PENDING. `cargo fmt --all` fails on Windows with os error 206; rustfmt ran on every
+(WSL): 8 649 pass, 2 fail (fixed, see the header). `cargo fmt --all` fails on Windows with os error 206; rustfmt ran on every
 changed file.
 
 ## The effects side round: seventeen effects, two controllers, the mid-song glide, issue #1, several screens (requested 2026-11-13)

@@ -5,6 +5,8 @@
 //! ```text
 //! plugin-zips <out>                  build every plug-in (`bundle`), then zip
 //! plugin-zips <out> --no-build       zip what `bundle` already laid out in target/bundled/
+//!                                    (read as it is: `bundle --no-build` would lay every
+//!                                    effect out from the one library built last)
 //! plugin-zips <out> --from <dir>     zip the bundles in <dir>: `bundle`'s layout, or a
 //!                                    release stage's `clap/` and `vst3/` (`package`), signed
 //! plugin-zips <out> --sums           and write SHA256SUMS.txt over every file in <out>
@@ -94,6 +96,49 @@ pub fn is_exec(t: Target, name: &str) -> bool {
         Target::LinuxX64 => name.ends_with(".so") || name.ends_with(".clap"),
         Target::MacUniversal => name.contains("/Contents/MacOS/"),
     }
+}
+
+/// Whether `name` (an entry's name in a zip) is a plug-in's program: the CLAP file on
+/// Windows and Linux, the VST3's library inside its bundle, or a Mac bundle's program.
+pub fn is_program(t: Target, name: &str) -> bool {
+    match t {
+        Target::WindowsX64 => {
+            (name.starts_with("CLAP/") && name.ends_with(".clap")) || name.contains("/x86_64-win/")
+        }
+        Target::LinuxX64 => {
+            (name.starts_with("CLAP/") && name.ends_with(".clap")) || name.ends_with(".so")
+        }
+        Target::MacUniversal => name.contains("/Contents/MacOS/"),
+    }
+}
+
+/// Each effect is built on its own (`bundle`, one feature per effect), so no two effects'
+/// programs may be the same bytes: two that are mean one library was laid out for several,
+/// and a user who downloads one effect gets another (beta.18's rehearsal: every Linux zip
+/// held Nitor, its CLAP reporting "Cantus Nitor" under Aequalis's name). The zips are
+/// refused before they are made.
+pub fn distinct_programs(src: &Source, t: Target, plugins: &[&Descriptor]) -> Result<(), String> {
+    let mut seen: std::collections::HashMap<String, (&str, String)> = Default::default();
+    for d in plugins {
+        for e in plugin_entries(d.full_name, src) {
+            if !is_program(t, &e.name) || !e.src.is_file() {
+                continue;
+            }
+            let hex = cantus_update::verify::sha256_file(&e.src)
+                .map_err(|err| format!("cannot read {}: {err}", e.src.display()))?;
+            if let Some((other, other_name)) = seen.get(&hex) {
+                if *other != d.slug {
+                    return Err(format!(
+                        "{} ({}) is the same program as {other_name} ({other}): each effect \
+                         must be its own build",
+                        e.name, d.slug
+                    ));
+                }
+            }
+            seen.insert(hex, (d.slug, e.name.clone()));
+        }
+    }
+    Ok(())
 }
 
 /// The folders each standard is read from on `t` — (what, for you, for everyone). The same
@@ -270,12 +315,13 @@ pub fn write(
 /// A Mac's universal bundles: both architectures built and laid out (`bundle --target`),
 /// each program joined with `lipo` and each bundle signed ad hoc.
 fn universal(build: bool) -> PathBuf {
-    for t in MAC_TRIPLES {
-        let mut args = vec!["--target".to_string(), t.to_string()];
-        if !build {
-            args.push("--no-build".into());
+    // Without a build the bundles already laid out are read as they are: `bundle --no-build`
+    // lays every effect out from the one library built last (beta.18's rehearsal: 43 Linux
+    // zips, each holding Nitor).
+    if build {
+        for t in MAC_TRIPLES {
+            crate::bundle(&["--target".to_string(), t.to_string()]);
         }
-        crate::bundle(&args);
     }
     let out = target_dir().join("bundled-universal");
     let _ = std::fs::remove_dir_all(&out);
@@ -327,16 +373,19 @@ pub fn command(args: &[String]) {
         Some(d) => Source::of(&d),
         None if t == Target::MacUniversal => Source::of(&universal(build)),
         None => {
-            crate::bundle(&if build {
-                vec![]
-            } else {
-                vec!["--no-build".to_string()]
-            });
+            // Without a build, target/bundled is read as it is (see `universal`).
+            if build {
+                crate::bundle(&[]);
+            }
             Source::of(&target_dir().join("bundled"))
         }
     };
     let work = target_dir().join("plugin-zips");
     let all: Vec<&Descriptor> = desc::ALL.iter().collect();
+    if let Err(e) = distinct_programs(&src, t, &all) {
+        eprintln!("{e}");
+        std::process::exit(1);
+    }
     let written = write(&out, &work, &src, t, crate::package::VERSION, &all);
     if written != names(t) {
         eprintln!("wrote {written:?}, expected {:?}", names(t));

@@ -1025,18 +1025,27 @@ fn a_streamed_zones_waveform_is_read_beside_the_window_and_not_kept() {
     let path = std::path::PathBuf::from(z0.sample.clone().unwrap());
     a.open_inst_editor(track);
     a.inst.view = cantus_ui::views::inst::View::Edit;
-    a.inst.sampler.selected = Some(0);
     let paint_inst = |a: &mut cantus_ui::CantusApp| {
         paint(&ctx(), egui::vec2(1400.0, 1000.0), 1, |ui| {
             cantus_ui::views::inst::window_in(a, ui);
         })
     };
+    // The same window with no zone shown, timed just before: the frame's own cost on this
+    // machine (RELEASING L3 — beta.18's seventh rehearsal read 616 ms against a fixed 500 on
+    // a loaded Windows runner). Showing the zone must not wait for its file: the frame stays
+    // within a few of these (a whole streamed file read in the frame is far over).
+    a.inst.sampler.selected = None;
+    let t = std::time::Instant::now();
+    paint_inst(&mut a);
+    let reference = t.elapsed();
+    a.inst.sampler.selected = Some(0);
     let t = std::time::Instant::now();
     let first = paint_inst(&mut a);
+    let took = t.elapsed();
+    let bound = (reference * 4).max(std::time::Duration::from_millis(500));
     assert!(
-        t.elapsed() < std::time::Duration::from_millis(500),
-        "{:?}",
-        t.elapsed()
+        took < bound,
+        "{took:?} against {reference:?} without the zone"
     );
     assert!(first.contains("Reading the sample"), "{first}");
     let t = std::time::Instant::now();

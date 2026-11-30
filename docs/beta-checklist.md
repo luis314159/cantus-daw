@@ -1281,6 +1281,11 @@ de `release.yml` y la web contra un `release.json` de ejemplo. Lo que solo tú p
   que funciona **uno** de los dos caminos que da la web (*Ajustes del Sistema ▸ Privacidad y
   seguridad ▸ Abrir igualmente*, o `xattr -dr com.apple.quarantine …` en Terminal) y dinos
   cuál; el texto de la web se corrige con lo que veas.
+- [ ] **macOS, la configuración tras reiniciar** (si tienes el Mac prestado): *Ajustes ▸
+  Apariencia* → el dock del mixer *Después de la última pista* y la barra superior con
+  *Ambos*; cierra Cantus, ábrelo: las dos elecciones siguen. Si no, copia
+  `~/Library/Application Support/Cantus/settings.json` en el issue (owner_look_e2e está en
+  cuarentena en macOS por esto).
 - [ ] **La web tras publicar**: cantusdaw.com/plugins/ y /es/plugins/ muestran los botones
   activos (no «Llega con la próxima beta»), el sistema de tu computadora preseleccionado, y el
   SHA-256 de cada botón coincide con el de `SHA256SUMS.txt` de la versión.
