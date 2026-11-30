@@ -684,7 +684,9 @@ fn receives_lists_the_senders_and_mixes_them_from_the_return() {
 fn a_receives_name_selects_its_source() {
     let _theme_turn = theme_turn();
     let (mut r, src, ret) = receiving();
-    let name = r.id_rect(egui::Id::new(("insp-recv-name", ret.0, src.0, 1u8)));
+    // The row's id holds its whole route (round 43: two keys from one source were one id).
+    let route = cantus_core::routing::Route::send(src, ret);
+    let name = r.id_rect(egui::Id::new(("insp-recv-name", ret.0, src.0, route)));
     r.click(name.center());
     assert_eq!(r.app.selected_strip, Some(src));
 }
