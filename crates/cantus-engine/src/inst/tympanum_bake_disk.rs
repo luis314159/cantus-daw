@@ -61,9 +61,10 @@ pub struct Name {
 impl Name {
     /// The identity of the bake a kit is asking for.
     pub fn of(kit: &str, piece: u16, table: u8, s: &BakeSpec, rate: f32) -> Name {
-        let mut velocities: Vec<u8> = s.velocities.iter().map(|&v| v.clamp(1, 127)).collect();
-        velocities.sort_unstable();
-        velocities.dedup();
+        // The grid the bake will really be made on, floors and all — not the one that was
+        // asked for. Two specs that differ only in what those floors fix are one sound, so
+        // they must be one file.
+        let velocities = s.layers();
         Name {
             kit: kit.to_string(),
             piece,
@@ -72,7 +73,7 @@ impl Name {
             decay: s.decay.to_bits(),
             gain: s.gain.to_bits(),
             velocities,
-            takes: s.takes.min(16) as u32,
+            takes: s.per_layer() as u32,
             rate: (rate as u32).max(1),
             floor: s.floor_db.to_bits(),
             longest: s.longest_s.to_bits(),

@@ -148,6 +148,48 @@ fn a_file_is_refused_unless_it_holds_the_drum_that_was_asked_for() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// A bake's identity is the grid it is really made on, floors and all: a spec asking for no
+/// velocities and no takes is made on one layer of one take (`BakeSpec::layers`,
+/// `per_layer`), so it must name the **same file** as the spec that asks for exactly that.
+/// Otherwise the cache holds two files of one sound and misses half the time.
+#[test]
+fn the_identity_is_the_grid_the_bake_is_really_made_on() {
+    let d = dir("floors");
+    let bare = BakeSpec {
+        velocities: Vec::new(),
+        takes: 0,
+        longest_s: 0.2,
+        ..BakeSpec::default()
+    };
+    // What those floors fix: one layer at velocity 100, one take.
+    let asked = BakeSpec {
+        velocities: vec![100],
+        takes: 1,
+        ..bare.clone()
+    };
+    let (a, b) = (
+        Name::of("studio", 0, KICK, &bare, SR),
+        Name::of("studio", 0, KICK, &asked, SR),
+    );
+    assert_eq!(a, b, "one sound, two identities");
+    assert_eq!(a.file(&d), b.file(&d));
+    // And the same the other way: more takes than a bake will make is the same bake.
+    let many = BakeSpec {
+        takes: 99,
+        ..asked.clone()
+    };
+    let most = BakeSpec {
+        takes: 16,
+        ..asked.clone()
+    };
+    assert_eq!(
+        Name::of("studio", 0, KICK, &many, SR),
+        Name::of("studio", 0, KICK, &most, SR),
+        "sixteen takes is the most a bake makes"
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn half_a_file_is_refused_rather_than_played() {
     let d = dir("truncated");

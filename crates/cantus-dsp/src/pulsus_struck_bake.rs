@@ -81,8 +81,18 @@ impl Default for BakeSpec {
 }
 
 impl BakeSpec {
+    /// Takes a layer, as a bake really makes them: at least one, at most sixteen. Part of a
+    /// bake's identity for the same reason [`Self::layers`] is.
+    pub fn per_layer(&self) -> usize {
+        self.takes.clamp(1, 16)
+    }
+
     /// The velocities sorted, without repeats, each 1–127 — what a bake is actually made on.
-    fn layers(&self) -> Vec<u8> {
+    ///
+    /// Public because a bake's **identity** has to be the grid it was really made on and not
+    /// the one that was asked for: the engine's cache names a file by this (`tympanum_bake_disk`),
+    /// so two specs that differ only in what these floors fix are one file and one sound.
+    pub fn layers(&self) -> Vec<u8> {
         let mut v: Vec<u8> = self
             .velocities
             .iter()
@@ -293,7 +303,7 @@ pub fn bake_with(
         return None;
     }
     let velocities = spec.layers();
-    let per_layer = spec.takes.clamp(1, 16);
+    let per_layer = spec.per_layer();
     let mut takes = Vec::with_capacity(velocities.len() * per_layer);
     let mut press = Vec::with_capacity(velocities.len() * per_layer);
     let all = velocities.len() * per_layer;
