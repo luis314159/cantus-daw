@@ -806,3 +806,44 @@ first half-second prefers.
    `prepare`. Raising the whole loss curve instead would dull the attack and the radiating modes
    that already match within the bar.
 3. **Re-fit, and judge the first 600 ms again.** The cells that pass today must still pass.
+
+#### The number the recordings give, and what it costs the judge
+
+Measured, not chosen. Three ways of reading DRSKit's own kick:
+
+| | | |
+|---|---|---|
+| the 45–90 Hz band, 27 takes, before the fade | T60 **3.07 s** | σ = 6.908 / 3.07 = **2.25 1/s** |
+| the 44.1 Hz partial, both mics | T60 1.93 / 1.94 s | σ ≈ 3.6 |
+| the 64.6 Hz partial | T60 **5.61 s on the batter mic, 2.10 s on the resonant one** | σ 1.2 / 3.3 |
+| the 88.0 Hz partial | T60 1.84 / 1.54 s | σ ≈ 3.8 – 4.5 |
+
+A partial that decays 2.7× slower on one microphone than on the other is not one mode. The
+drum's 64.6 Hz dies in about two seconds, as the resonant mic hears it; what hangs on the
+batter mic for five and a half is local to that microphone — the stand, the floor, the near
+field — which is the lesson the cymbal study already wrote down for below 160 Hz. **The fit was
+shown that, and it answered with a mode that rings ten seconds.** It is not a background tone,
+before anyone asks: the same band on the kick mic while a snare or a tom is struck sits at −99
+to −111 dB, and the files begin at the onset with no hum before it.
+
+So the low end of the curve takes the band's own measured rate, at 30, 45 and 70 Hz alike
+(σ = 2.2502, against the fit's 4.11, 4.11 and **0.69**), and every variant was measured both ways
+before choosing:
+
+| σ at 30 / 45 / 70 Hz | the judge, mean &#124;d&#124; a cell | the kick's own tail (median of six rows) | T60 45–90 Hz |
+|---|---|---|---|
+| 4.11 · 4.11 · 0.69 *(shipped)* | 3.41 dB | under −60 dB at 3.79 s (7.04 s struck softly) | 4.52 s |
+| **2.25 · 2.25 · 2.25** *(the band's)* | **3.39 dB** | **2.13 s** | **2.62 s** |
+| 3.57 · 3.57 · 3.29 *(per partial)* | 3.60 dB | 1.55 s | 1.99 s |
+| 4.11 · 4.11 · 2.25 | 3.54 dB | 1.86 s | 2.39 s |
+| 4.11 · 4.11 · 4.71 *(no dip at all)* | 4.00 dB | 1.50 s | 2.04 s |
+
+The band's own rate is the only one that makes the judge **better** — 3.41 → 3.39 dB a cell,
+over the first second, where the ear is — while the tail goes from seven seconds to under three.
+There was no trade to make.
+
+**And the other four pieces were measured the same way before touching anything**, because the
+same judge fitted them: tom 1 rings 1.63 s recorded against 1.41 modelled, tom 2 3.89 against
+2.95, tom 3 3.14 against 3.24, the snare 0.58 against 0.37 (under −60 dB, median of the takes).
+Open toms **do** ring for seconds, and the snare is gone in half of one. The kick was the only
+piece whose tail was wrong, and it was wrong by 3–5×.
