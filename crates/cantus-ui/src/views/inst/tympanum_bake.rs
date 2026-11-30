@@ -304,7 +304,11 @@ pub fn row(
                     j.stop();
                 }
             } else if let Some(dir) = rfd::FileDialog::new().pick_folder() {
-                export_to(app, kit, &list, rate, dir);
+                // Into a folder of the kit's own inside the chosen one: a kit is a dozen
+                // files and a folder a piece, and nobody picks Documents meaning to have
+                // them strewn across it.
+                let into = cantus_content::tympanum_pack::folder_for(&dir, kit);
+                export_to(app, kit, &list, rate, into);
             }
         }
     }
