@@ -523,8 +523,10 @@ pub fn param(key: &str) -> Option<&'static InstParamInfo> {
 pub fn is_text_key(key: &str) -> bool {
     key == KIT_KEY
         || key == VOICE_KEY
-        // r43:tympanum — which pieces are baked (BACKLOG §4c.3): their indices.
+        // r43:tympanum — which pieces are baked (BACKLOG §4c.3): their indices, and who
+        // decides when one is baked again.
         || key == bake::BAKE_KEY
+        || key == bake::WHEN_KEY
         || super::modulation::is_text_key(key)
         // r40:tymp-ui — the room's look (schema 69, ADR 0126): picture only, never heard.
         || super::room_look::KEYS.contains(&key)

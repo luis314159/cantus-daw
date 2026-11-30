@@ -24,6 +24,8 @@ mod cards;
 #[path = "tympanum_def.rs"]
 pub mod def;
 // r40:fix-f — every kit change carries the routes, the mixer and the strips (finding 1).
+#[path = "tympanum_bake.rs"]
+pub mod bake;
 #[path = "tympanum_kit_change.rs"]
 pub mod kit_change;
 #[path = "tympanum_kits.rs"]
@@ -37,7 +39,7 @@ pub mod stage;
 #[path = "tympanum_strips.rs"]
 mod strips;
 #[path = "tympanum_voice.rs"]
-mod voice; // r40:drums-hyb — Generated · Hybrid
+mod voice; // r40:drums-hyb — Generated · Hybrid // r43:tympanum — the pieces baked, piece by piece (BACKLOG §4c.3)
 
 pub use strips::plan_rect;
 

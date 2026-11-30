@@ -480,6 +480,7 @@ fn stands_in_names_exactly_the_tables_the_bank_has_a_piece_for() {
     for table in 0..=32u8 {
         let took = bank.strike(&Strike {
             table,
+            piece: 0,
             bus: 0,
             vel: 100.0,
             ratio: 1.0,

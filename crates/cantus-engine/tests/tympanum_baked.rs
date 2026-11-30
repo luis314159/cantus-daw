@@ -236,6 +236,54 @@ fn past_its_takes_a_bake_comes_round_again() {
     );
 }
 
+/// **A kit never asks a struck drum to be two drums.** A bake belongs to a kit piece, and the
+/// bank gives each piece a drum of its own — but a table has only so many places
+/// (`bake::places`: the tom tables two, the kick and the snare one). A kit with more toms than
+/// that would put two of its pieces back on one drum, where the second's stroke re-tunes the
+/// first's ring and neither can be baked alone. Held here for every modelled kit, because
+/// nothing else would notice until a user did.
+#[test]
+fn no_kit_asks_a_struck_drum_to_be_two_drums() {
+    let mut any = false;
+    for kit in ["studio", "jazz"] {
+        let Some(m) = cantus_engine::inst::tympanum::cache::warm_modelled(kit) else {
+            continue;
+        };
+        let mut seen: Vec<(u8, u16)> = Vec::new();
+        for (_, piece, s) in m.pads.iter() {
+            if s.model != 5 {
+                continue;
+            }
+            let table = s.measured & !cantus_dsp::pulsus::MEASURED_FOOT;
+            if !cantus_dsp::pulsus::bake::can_bake(table) {
+                continue;
+            }
+            if !seen.contains(&(table, *piece)) {
+                seen.push((table, *piece));
+            }
+        }
+        // The jazz kit's voices are measured off another set (its tables are offset), so no
+        // struck drum stands in them at all and it has nothing to bake — which is right, and
+        // is why this is a `continue` and not a failure.
+        if seen.is_empty() {
+            continue;
+        }
+        any = true;
+        for (table, _) in seen.clone() {
+            let n = seen.iter().filter(|(t, _)| *t == table).count();
+            let places = cantus_dsp::pulsus::bake::places(table);
+            assert!(
+                n <= places,
+                "{kit}: {n} pieces stand in table {table}, which holds {places}"
+            );
+        }
+    }
+    assert!(
+        any,
+        "no modelled kit has a struck piece: nothing was checked"
+    );
+}
+
 /// A piece the song names that no struck piece stands in is simply not baked: the kit plays,
 /// nothing is silent, and nothing is baked for it (a hi-hat under model 7 is still a table).
 #[test]

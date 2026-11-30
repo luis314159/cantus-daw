@@ -31,6 +31,7 @@ fn live(table: u8, vel: u8, strokes: usize, s: &BakeSpec) -> Vec<Vec<f32>> {
     for _ in 0..strokes {
         assert!(bank.strike(&Strike {
             table,
+            piece: 0,
             bus: 0,
             vel: vel as f32,
             ratio: s.ratio,
@@ -177,6 +178,7 @@ fn a_bake_holds_only_its_own_piece() {
     let mut bank = Bank::new(SR);
     assert!(bank.strike(&Strike {
         table: KICK_TABLE,
+        piece: 0,
         bus: 0,
         vel: 127.0,
         ratio: 1.0,
@@ -185,6 +187,7 @@ fn a_bake_holds_only_its_own_piece() {
     }));
     assert!(bank.strike(&Strike {
         table: SNARE_TABLE,
+        piece: 0,
         bus: 1,
         vel: 40.0,
         ratio: 1.0,

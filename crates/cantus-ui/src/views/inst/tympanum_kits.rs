@@ -351,6 +351,18 @@ pub fn list(
                 }
                 y += s.s(super::voice::ROW);
             }
+            // r43:tympanum — and which of its pieces are baked (BACKLOG §4c.3): a chip a
+            // piece, drawn only where a struck voice stands in one (model 7).
+            if lit {
+                let bh = super::bake::height(super::bake::pieces(spec, mk.id).len(), w / s.s(1.0));
+                if bh > 0.0 {
+                    let brr = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(bh)));
+                    if whole(brr) {
+                        super::bake::row(app, &child, track, spec, mk.id, s, brr);
+                    }
+                    y += s.s(bh);
+                }
+            }
         }
         y += s.s(8.0);
     }

@@ -16,12 +16,12 @@
 //! baked at, and a kit asking for others is a different bake.
 //!
 //! What it does not do yet, and is in §4c.3 as exactly that: the bakes live in memory for the
-//! session (a whole five-piece kit is about 90 MB), where a cache beside the freezes
+//! session (a whole six-piece kit is a little over 110 MB), where a cache beside the freezes
 //! (ADR 0050) would hold them on disk and stream them, and would survive a restart. A bake is
 //! deterministic, so a cached one and a fresh one are the same bits: that is a speed, never a
 //! meaning.
 
-use cantus_core::inst::tympanum::bake::baked as baked_pieces;
+use cantus_core::inst::tympanum::bake::{baked as baked_pieces, When};
 use cantus_core::inst::tympanum::KitRef;
 use cantus_core::NativeSpec;
 use cantus_dsp::pulsus::bake::{bake_with, BakeSpec, Baked};
@@ -32,9 +32,11 @@ use std::sync::{Arc, Mutex, OnceLock};
 /// Bakes held at once this session. Each is a piece at one tuning and ring; re-baking a piece
 /// after an edit takes another. Past these the pieces play live and the face says so.
 const SLOTS: usize = 24;
-/// And at most this much memory in all (bytes): a five-piece kit is about 90 MB, so this is
-/// room for a kit and the edits of a working afternoon.
-const BUDGET: usize = 384 * 1024 * 1024;
+/// And at most this much memory in all (bytes). Measured (`bake_weight`): at the default's
+/// floor a kick is about 39 MB, a snare 5, a rack tom 15 and a floor tom 28 — a six-piece kit
+/// a little over 110 MB — so this is room for a kit and the edits of a working afternoon, and
+/// past it the pieces play live and the face says so.
+const BUDGET: usize = 512 * 1024 * 1024;
 
 /// What exactly was baked: the piece, and the settings it was baked at. A kit asking for any
 /// of them otherwise is asking for a different bake (never a resampling of this one).
@@ -88,6 +90,19 @@ pub fn ready(key: &Key) -> Option<Arc<Baked>> {
         .iter()
         .filter_map(OnceLock::get)
         .find(|(k, _)| k == key)
+        .map(|(_, b)| b.clone())
+}
+
+/// Any bake this piece has, whatever it was baked at — the newest one taken. Lock-free.
+///
+/// What [`When::Keep`] plays: the drum was edited, the file no longer holds the sound the kit
+/// is asking for, and the owner said to go on playing the one it has rather than pay for the
+/// computed voice. The face marks it for what it is.
+pub fn ready_stale(kit: &str, piece: u16) -> Option<Arc<Baked>> {
+    READY
+        .iter()
+        .filter_map(OnceLock::get)
+        .rfind(|(k, _)| k.kit == kit && k.piece == piece)
         .map(|(_, b)| b.clone())
 }
 
@@ -251,14 +266,19 @@ pub fn configure(
         let table = p.measured & !cantus_dsp::pulsus::MEASURED_FOOT;
         let piece = p.bus as u16;
         let b = if want.contains(&piece) {
-            ready(&Key::of(kit, piece, table, &spec_of(p), rate))
+            let exact = ready(&Key::of(kit, piece, table, &spec_of(p), rate));
+            match (exact, When::of(spec)) {
+                // Edited, and the owner said to go on playing the bake it has.
+                (None, When::Keep) => ready_stale(kit, piece),
+                (b, _) => b,
+            }
         } else {
             None
         };
         // Nothing to say unless it changes: `set_baked` stops the piece's takes and resets
         // its drum, so calling it with what it already has would cut a ringing drum off.
-        if b.is_some() != pulsus.is_baked(table) {
-            pulsus.set_baked(table, b);
+        if b.is_some() != pulsus.is_baked(table, p.bus) {
+            pulsus.set_baked(table, p.bus, b);
         }
     }
 }
@@ -275,6 +295,12 @@ pub fn prepare(snapshot: &cantus_core::Snapshot, rate: f32) {
         }
         let want = baked_pieces(n);
         if want.is_empty() {
+            continue;
+        }
+        // *Ask* means exactly that: nothing is baked until the face's button is pressed, so
+        // a machine with little to spare never pays for seconds it did not ask for. *Keep it*
+        // goes on playing what it has and makes nothing new either.
+        if When::of(n) != When::Live {
             continue;
         }
         let KitRef::Modelled(kit) = KitRef::of(n) else {

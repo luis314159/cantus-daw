@@ -52,6 +52,19 @@ pub(crate) const KICK_TABLE: u8 = 4;
 pub(crate) const SNARE_TABLE: u8 = 5;
 pub(crate) const TOM_TABLES: [u8; 3] = [6, 7, 8];
 
+/// How many of a kit's pieces this table can hold at once, each its own drum: the tom tables
+/// have [`TOM_PLACES`], the kick and the snare one. A kit asking for more than a table holds
+/// would put two of its pieces on one drum again, so the kits are held to it by a test.
+pub(crate) fn places(table: u8) -> usize {
+    if TOM_TABLES.contains(&table) {
+        TOM_PLACES
+    } else if table == KICK_TABLE || table == SNARE_TABLE {
+        1
+    } else {
+        0
+    }
+}
+
 /// Whether a struck piece stands in this measured table's place — asked by the kit's
 /// microphone paths, which treat a recorded table as two sides of a plate and give a mono
 /// microphone that side alone. A struck piece is ONE object: it has no other side, so a
@@ -68,6 +81,9 @@ pub(crate) type LaneOut<'a> = dyn FnMut(u8, &[f32], &[f32]) + 'a;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Strike {
     pub table: u8,
+    /// Which piece of the kit this is (its `PieceDef::index`): what tells two toms that ask
+    /// for the same table apart, so each is its own drum.
+    pub piece: u8,
     pub bus: u8,
     /// MIDI velocity, 1–127.
     pub vel: f32,
@@ -82,8 +98,22 @@ pub(crate) struct Strike {
 const AIR: usize = 64;
 /// Frames a lane holds (Pulsus renders in lanes of at most this many).
 const LANE: usize = crate::pulsus::LANE_FRAMES;
-/// Where the five pieces stand, m between each pair (kick, snare, tom 1, tom 2, tom 3): an
-/// ordinary five-piece kit.
+/// Places a tom table has: a kit with more toms than struck drums gives each its own (the
+/// studio kit's four toms over three tables).
+const TOM_PLACES: usize = 2;
+/// A place no kit piece has taken yet.
+const NO_PIECE: u8 = u8::MAX;
+
+/// Which of the five kinds a table is: kick 0, snare 1, its tom drum 2–4.
+fn kind_of(table: u8) -> usize {
+    match table {
+        KICK_TABLE => 0,
+        SNARE_TABLE => 1,
+        t => 2 + TOM_TABLES.iter().position(|x| *x == t).unwrap_or(0),
+    }
+}
+/// Where the five kinds stand, m between each pair (kick, snare, tom 1, tom 2, tom 3): an
+/// ordinary five-piece kit. A second place of a tom table stands where its first does.
 const APART: [[f32; 5]; 5] = [
     [0.0, 0.60, 0.45, 0.50, 0.80],
     [0.60, 0.0, 0.45, 0.60, 1.00],
@@ -111,6 +141,16 @@ struct Head {
 
 struct Piece {
     table: u8,
+    /// Which of the five kinds it is (kick 0, snare 1, the three tom drums 2–4): what
+    /// [`APART`] and [`HEARS`] are indexed by, since a table may have more than one place.
+    kind: usize,
+    /// Which of the kit's pieces has taken this place (`u8::MAX`: none yet). A kit may hold
+    /// more toms than there are struck tom drums — the studio kit's four toms pick their
+    /// table by diameter, so two 12-inch-ish toms both ask for table 6 — and two kit pieces
+    /// sharing one drum would be ONE drum: the second's stroke would re-tune the first while
+    /// it still rang, and neither could be baked without the other. So each tom table has
+    /// places of its own, taken by the piece that first strikes it.
+    piece: u8,
     bus: u8,
     gain: f32,
     /// It has been played in this kit: it is there, and answers the others.
@@ -233,6 +273,8 @@ impl Bank {
         let sr = if sr > 0.0 { sr } else { 48_000.0 };
         let piece = |table, mics, speeds, spec: &super::DrumSpec| Piece {
             table,
+            kind: kind_of(table),
+            piece: NO_PIECE,
             bus: 0,
             gain: 1.0,
             there: false,
@@ -248,39 +290,44 @@ impl Bank {
             baked: None,
             heads: [Head::default(); MAX_HEADS],
         };
+        let mut pieces = vec![
+            piece(
+                KICK_TABLE,
+                kick_data::GAIN,
+                &kick_data::SPEED,
+                &kick_data::spec(),
+            ),
+            piece(
+                SNARE_TABLE,
+                snare_data::GAIN,
+                &snare_data::SPEED,
+                &snare_data::spec(),
+            ),
+        ];
+        // Each tom table, [`TOM_PLACES`] times: a kit with four toms over three struck drums
+        // gives each tom a drum of its own instead of two sharing one.
+        for _ in 0..TOM_PLACES {
+            pieces.push(piece(
+                TOM_TABLES[0],
+                tom1_data::GAIN,
+                &tom1_data::SPEED,
+                &tom1_data::spec(),
+            ));
+            pieces.push(piece(
+                TOM_TABLES[1],
+                tom2_data::GAIN,
+                &tom2_data::SPEED,
+                &tom2_data::spec(),
+            ));
+            pieces.push(piece(
+                TOM_TABLES[2],
+                tom3_data::GAIN,
+                &tom3_data::SPEED,
+                &tom3_data::spec(),
+            ));
+        }
         Bank {
-            pieces: vec![
-                piece(
-                    KICK_TABLE,
-                    kick_data::GAIN,
-                    &kick_data::SPEED,
-                    &kick_data::spec(),
-                ),
-                piece(
-                    SNARE_TABLE,
-                    snare_data::GAIN,
-                    &snare_data::SPEED,
-                    &snare_data::spec(),
-                ),
-                piece(
-                    TOM_TABLES[0],
-                    tom1_data::GAIN,
-                    &tom1_data::SPEED,
-                    &tom1_data::spec(),
-                ),
-                piece(
-                    TOM_TABLES[1],
-                    tom2_data::GAIN,
-                    &tom2_data::SPEED,
-                    &tom2_data::spec(),
-                ),
-                piece(
-                    TOM_TABLES[2],
-                    tom3_data::GAIN,
-                    &tom3_data::SPEED,
-                    &tom3_data::spec(),
-                ),
-            ],
+            pieces,
             sympathy: 1.0,
             far: FAR,
             hears: HEARS,
@@ -293,10 +340,11 @@ impl Bank {
     /// thread, with the kit**: an `Arc` whose last clone this drops would be freed here. Any
     /// take still ringing stops, because a bake's takes are reached by number and the new
     /// bake's number means another stroke.
-    pub(crate) fn set_baked(&mut self, table: u8, b: Option<Arc<Baked>>) -> bool {
-        let Some(p) = self.pieces.iter_mut().find(|p| p.table == table) else {
+    pub(crate) fn set_baked(&mut self, table: u8, piece: u8, b: Option<Arc<Baked>>) -> bool {
+        let Some(i) = self.place(table, piece) else {
             return false;
         };
+        let p = &mut self.pieces[i];
         p.baked = b;
         p.heads = [Head::default(); MAX_HEADS];
         p.drum.reset();
@@ -307,18 +355,44 @@ impl Bank {
         true
     }
 
-    /// Whether the piece in this table's place plays a bake.
-    pub(crate) fn baked(&self, table: u8) -> bool {
+    /// Whether this kit piece plays a bake.
+    pub(crate) fn baked(&self, table: u8, piece: u8) -> bool {
         self.pieces
             .iter()
-            .any(|p| p.table == table && p.baked.is_some())
+            .any(|p| p.table == table && p.piece == piece && p.baked.is_some())
+    }
+
+    /// Which place a kit piece has in this bank: the one it already took, else a free place
+    /// of its table, else that table's first place (a kit with more toms than there are
+    /// places). Allocation-free, and the same answer every time it is asked.
+    fn place(&mut self, table: u8, piece: u8) -> Option<usize> {
+        let of_table = |p: &Piece| p.table == table;
+        if let Some(i) = self
+            .pieces
+            .iter()
+            .position(|p| of_table(p) && p.piece == piece)
+        {
+            return Some(i);
+        }
+        let free = self
+            .pieces
+            .iter()
+            .position(|p| of_table(p) && p.piece == NO_PIECE);
+        match free.or_else(|| self.pieces.iter().position(of_table)) {
+            Some(i) => {
+                self.pieces[i].piece = piece;
+                Some(i)
+            }
+            None => None,
+        }
     }
 
     /// A hit; `false` when no struck piece stands in the table's place. Allocation-free.
     pub(crate) fn strike(&mut self, h: &Strike) -> bool {
-        let Some(p) = self.pieces.iter_mut().find(|p| p.table == h.table) else {
+        let Some(i) = self.place(h.table, h.piece) else {
             return false;
         };
+        let p = &mut self.pieces[i];
         p.bus = h.bus;
         p.gain = h.gain;
         p.there = true;
@@ -479,11 +553,15 @@ impl Bank {
                     for k in 0..AIR {
                         let mut p = 0.0;
                         for (b, other) in self.pieces.iter().enumerate() {
-                            if b != a {
-                                p += other.was[k] / APART[a.min(4)][b.min(4)].max(0.1);
+                            // A place no piece of this kit has taken pushes nothing: skipping
+                            // it keeps a five-piece kit at exactly the cost it had before the
+                            // tom tables were given places of their own.
+                            if b != a && other.there {
+                                p += other.was[k]
+                                    / APART[self.pieces[a].kind][self.pieces[b].kind].max(0.1);
                             }
                         }
-                        loud = loud.max((carry * self.hears[a.min(4)] * p).abs());
+                        loud = loud.max((carry * self.hears[self.pieces[a].kind] * p).abs());
                     }
                     // (a thousandth of a pascal: 34 dB SPL, far under any answer worth making)
                     let p = &mut self.pieces[a];
@@ -495,11 +573,12 @@ impl Bank {
                 for (k, at_a) in press[..seg].iter_mut().enumerate() {
                     let mut p = 0.0;
                     for (b, other) in self.pieces.iter().enumerate() {
-                        if b != a {
-                            p += other.was[phase + k] / APART[a.min(4)][b.min(4)].max(0.1);
+                        if b != a && other.there {
+                            p += other.was[phase + k]
+                                / APART[self.pieces[a].kind][self.pieces[b].kind].max(0.1);
                         }
                     }
-                    *at_a = carry * self.hears[a.min(4)] * p;
+                    *at_a = carry * self.hears[self.pieces[a].kind] * p;
                 }
                 let p = &mut self.pieces[a];
                 // A baked piece plays what it recorded of itself, and pushes out the air it
@@ -580,6 +659,8 @@ impl Clone for Bank {
                 .iter()
                 .map(|p| Piece {
                     table: p.table,
+                    kind: p.kind,
+                    piece: p.piece,
                     bus: p.bus,
                     gain: p.gain,
                     there: p.there,

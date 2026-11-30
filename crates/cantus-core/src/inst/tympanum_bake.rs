@@ -24,6 +24,79 @@ use crate::NativeSpec;
 
 /// The text key: the baked pieces' indices, or absent.
 pub const BAKE_KEY: &str = "bake";
+/// The text key of **who decides when a piece is baked again** ([`When`]), or absent (the
+/// default, [`When::Live`]).
+pub const WHEN_KEY: &str = "bake.when";
+const WHEN_ASK: &str = "ask";
+const WHEN_KEEP: &str = "keep";
+
+/// What happens to a baked piece when its sound is edited — the owner's own switch (he asked
+/// for it by name: *a switch where he decides whether to generate it again*).
+///
+/// A piece is baked at one tuning, one ring and one gain. Touch any of them and the file no
+/// longer holds the sound the kit is asking for, and something has to give: the sound, the
+/// silence of the processor, or the truth. These are the three honest answers, and nothing
+/// else is offered.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum When {
+    /// **Live again** (the default): the piece goes back to its computed voice at once and
+    /// bakes itself again in the background. Nothing ever sounds wrong, and the processor
+    /// comes back by itself — what sculpting a drum wants.
+    #[default]
+    Live,
+    /// **Ask**: the piece goes back to its computed voice and stays there until *Bake* is
+    /// pressed. For a machine with little to spare, where a bake's seconds are not free.
+    Ask,
+    /// **Keep it**: the piece goes on playing the bake it has, marked as what it is — the old
+    /// sound. For a kit whose drums are finished and are being arranged around, where the
+    /// processor is the binding constraint and a tuning knob was only brushed.
+    Keep,
+}
+
+impl When {
+    pub const ALL: [When; 3] = [When::Live, When::Ask, When::Keep];
+
+    /// The spec's policy (anything unknown is the default).
+    pub fn of(spec: &NativeSpec) -> When {
+        match spec.text(WHEN_KEY) {
+            Some(WHEN_ASK) => When::Ask,
+            Some(WHEN_KEEP) => When::Keep,
+            _ => When::Live,
+        }
+    }
+
+    /// Its stored text (`None`: the key absent, the default).
+    pub fn text(self) -> Option<&'static str> {
+        match self {
+            When::Live => None,
+            When::Ask => Some(WHEN_ASK),
+            When::Keep => Some(WHEN_KEEP),
+        }
+    }
+
+    /// Its name's locale key.
+    pub fn label_key(self) -> &'static str {
+        match self {
+            When::Live => "tympanum.bake.when.live",
+            When::Ask => "tympanum.bake.when.ask",
+            When::Keep => "tympanum.bake.when.keep",
+        }
+    }
+}
+
+/// The command that sets who decides: one `SetInstrumentText`, one undo step, its own exact
+/// inverse. `None`: not a Tympanum, or already so.
+pub fn set_when(project: &Project, track: TrackId, when: When) -> Option<Command> {
+    let n = project.track(track)?.instrument.native()?;
+    if n.kind != crate::InstrumentKind::AcousticDrums || When::of(n) == when {
+        return None;
+    }
+    Some(Command::SetInstrumentText {
+        track,
+        key: WHEN_KEY.into(),
+        text: when.text().map(str::to_string),
+    })
+}
 
 /// The pieces a spec says are baked: their [`crate::inst::tympanum::kit::PieceDef::index`],
 /// ascending and without repeats. Anything unreadable in the key is ignored rather than
@@ -156,6 +229,42 @@ mod tests {
         }
     }
 
+    /// The three policies: the default is to go live again, each is one command, and an
+    /// unknown one in the key reads as the default rather than refusing the song.
+    #[test]
+    fn who_decides_when_a_piece_is_baked_again_is_one_of_three() {
+        let mut p = Project::new("t");
+        let mut t = p.make_track("Drums");
+        t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::AcousticDrums));
+        let id = t.id;
+        p.tracks.push(t);
+        let n = p.tracks[0].instrument.native().unwrap();
+        assert_eq!(When::of(n), When::Live);
+        assert!(set_when(&p, id, When::Live).is_none(), "already so");
+        match set_when(&p, id, When::Keep) {
+            Some(Command::SetInstrumentText { key, text, .. }) => {
+                assert_eq!(key, WHEN_KEY);
+                assert_eq!(text.as_deref(), Some("keep"));
+            }
+            other => panic!("{other:?}"),
+        }
+        let n = p.tracks[0].instrument.native_mut().unwrap();
+        n.set_text(WHEN_KEY, Some("ask".into())).unwrap();
+        assert_eq!(When::of(n), When::Ask);
+        // Going back to the default takes the key out, so a song that never chose a policy
+        // holds nothing at all.
+        match set_when(&p, id, When::Live) {
+            Some(Command::SetInstrumentText { text, .. }) => assert_eq!(text, None),
+            other => panic!("{other:?}"),
+        }
+        // A policy a later Cantus wrote reads as the default — and is left exactly where it
+        // is, never quietly rewritten: that song still means what it says when it goes back.
+        let n = p.tracks[0].instrument.native_mut().unwrap();
+        n.set_text(WHEN_KEY, Some("whatever".into())).unwrap();
+        assert_eq!(When::of(n), When::Live, "an unknown policy is the default");
+        assert!(set_when(&p, id, When::Live).is_none(), "it was rewritten");
+    }
+
     /// Not a Tympanum: no command at all (the key means nothing there).
     #[test]
     fn only_a_drum_kit_can_bake_a_piece() {
@@ -166,5 +275,6 @@ mod tests {
         p.tracks.push(t);
         assert!(set_baked(&p, id, 1, true).is_none());
         assert!(clear(&p, id).is_none());
+        assert!(set_when(&p, id, When::Keep).is_none());
     }
 }

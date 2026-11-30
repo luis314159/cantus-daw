@@ -64,8 +64,17 @@ impl Default for BakeSpec {
             ratio: 1.0,
             decay: 1.0,
             gain: 1.0,
-            floor_db: -96.0,
-            longest_s: 8.0,
+            // Where a sampled kit trims, with headroom: −72 dB under the stroke's own peak is
+            // under anything else in a mix, and the take is the live voice to the bit
+            // everywhere above it. Measured (`bake_weight`, round 43): at −96 dB a kick is
+            // 70 MB and a floor tom 60; at −72 dB, 62 and 40, and under five seconds each.
+            //
+            // The kick reaching five seconds at all is a finding of its own, written in
+            // `docs/round43/tympanum.md`: a real 22-inch kick with a pillow in it is quiet
+            // well under a second, so the modelled one's long, low tail is something for the
+            // owner's ear before its damping is called finished.
+            floor_db: -72.0,
+            longest_s: 5.0,
         }
     }
 }
@@ -175,6 +184,18 @@ impl Baked {
     }
 }
 
+/// Whether a struck piece stands in `table`'s place, and so whether it can be baked at all —
+/// what the face asks before it offers a piece (a hi-hat under model 7 is still a table).
+pub fn can_bake(table: u8) -> bool {
+    kit::stands_in(table)
+}
+
+/// How many of a kit's pieces this table holds at once, each its own drum (0: none at all).
+/// A kit with more toms than a tom table has places would put two of them on one drum.
+pub fn places(table: u8) -> usize {
+    kit::places(table)
+}
+
 /// Bake the piece standing in `table`'s place, or `None` when none does.
 ///
 /// Offline: it allocates and it renders seconds of sound per take.
@@ -234,6 +255,8 @@ fn one_take(
 ) -> Option<(Vec<f32>, Vec<f32>)> {
     let took = bank.strike(&kit::Strike {
         table,
+        // A bank of its own, so its first place is this piece's.
+        piece: 0,
         bus: 0,
         vel: vel as f32,
         ratio: spec.ratio,

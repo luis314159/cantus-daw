@@ -621,16 +621,23 @@ impl Pulsus {
     /// **Off the audio thread, with the kit**: the `Arc` it drops could be freed here. Keep a
     /// clone of every bake handed over for as long as the kit plays (the hybrid residual's
     /// rule, `tympanum_hybrid`), and the drop is never the last.
-    pub fn set_baked(&mut self, table: u8, b: Option<std::sync::Arc<bake::Baked>>) -> bool {
+    pub fn set_baked(
+        &mut self,
+        table: u8,
+        piece: u8,
+        b: Option<std::sync::Arc<bake::Baked>>,
+    ) -> bool {
         match self.struck.as_deref_mut() {
-            Some(k) => k.set_baked(table, b),
+            Some(k) => k.set_baked(table, piece, b),
             None => false,
         }
     }
 
-    /// Whether the piece in `table`'s place is playing a bake.
-    pub fn is_baked(&self, table: u8) -> bool {
-        self.struck.as_deref().is_some_and(|k| k.baked(table))
+    /// Whether this kit piece is playing a bake.
+    pub fn is_baked(&self, table: u8, piece: u8) -> bool {
+        self.struck
+            .as_deref()
+            .is_some_and(|k| k.baked(table, piece))
     }
 
     /// A hit on a measured pad under model 7: the struck piece standing in its table's
@@ -644,6 +651,8 @@ impl Pulsus {
         };
         k.strike(&struck::kit::Strike {
             table: s.measured & !MEASURED_FOOT,
+            // Which piece of the kit it is: two toms that ask for one table are two drums.
+            piece: s.bus,
             bus: s.bus,
             vel: velocity.clamp(1, 127) as f32,
             ratio: math::exp2(s.tune / 12.0),

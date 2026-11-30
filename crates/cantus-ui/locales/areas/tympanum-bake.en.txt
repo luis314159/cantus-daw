@@ -1,0 +1,22 @@
+# Tympanum's own freeze, piece by piece (round 43, BACKLOG §4c.3): a finished drum records
+# itself once and from then on costs what a sample costs, while the drum still being sculpted
+# goes on being computed.
+tympanum.bake = Baked pieces
+tympanum.bake.tip = A finished drum records itself: it then costs about a two-hundredth of what computing it costs, and plays its own strokes — the physics, not a copy of it. The drum you are still working on stays computed. This is Tympanum's own, so it travels into other hosts, where Cantus's track freeze cannot follow.
+tympanum.bake.piece_live_tip = {piece}: computed, every stroke different. Click to bake it — a few seconds, in the background, and the kit goes on playing meanwhile.
+tympanum.bake.piece_baked_tip = {piece}: baked, {size}. A stroke on a drum at rest is the computed one to the bit; between the {layers} velocities it plays the one under, and past {takes} takes a stroke comes round again. Click to compute it again.
+tympanum.bake.piece_baking_tip = {piece}: baking, {pct} %. The kit is playing it computed meanwhile. Click to stop.
+tympanum.bake.piece_stale_tip = {piece}: baked at another tuning, and kept — what you hear is the older sound. Bake it again, or set the switch to Live again.
+tympanum.bake.stale = old sound
+tympanum.bake.all = All
+tympanum.bake.all_tip = Every piece that can be baked. A whole six-piece kit is about 110 MB of memory and some seconds of work a piece.
+tympanum.bake.none = None
+tympanum.bake.none_tip = Give every piece its computed voice back. Nothing is lost: a bake is made again from the physics, the same to the bit.
+tympanum.bake.held = {pieces} · {size}
+tympanum.bake.nothing = Nothing baked
+tympanum.bake.when = On an edit
+tympanum.bake.when.live = Live
+tympanum.bake.when.ask = Ask
+tympanum.bake.when.keep = Keep
+tympanum.bake.when_tip = A piece is baked at one tuning and one ring. Edit either and: Live again — it is computed at once and bakes itself again (nothing ever sounds wrong). Ask — it is computed and waits for you. Keep it — it goes on playing the older sound, marked as old.
+tympanum.bake.room = No room for another bake · the piece is computed

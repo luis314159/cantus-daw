@@ -97,6 +97,48 @@ impl Host {
     }
 }
 
+impl Host {
+    /// r43:tympanum — a click inside the hosted editor: the hand arrives, presses and lifts,
+    /// each on its own frame (a click is a press and a release on the same widget, and egui
+    /// reads them a frame apart as a hand gives them). Then an idle frame for what it set in
+    /// train. Used by the tests that *drive* a view rather than only read it.
+    pub fn click(&mut self, r: &mut Rig, size: Vec2, at: Pos2) {
+        let steps: [Vec<egui::Event>; 4] = [
+            vec![egui::Event::PointerMoved(at)],
+            vec![egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            vec![egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+            Vec::new(),
+        ];
+        for events in steps {
+            let input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, size)),
+                events,
+                time: Some(clock()),
+                predicted_dt: 1.0 / 60.0,
+                ..Default::default()
+            };
+            let app = &mut r.app;
+            let mut out = self
+                .ctx
+                .run_ui(input, |ui| inst::window_in_sized(app, ui, size));
+            self.tex.update(&out.textures_delta);
+            out.textures_delta.clear();
+        }
+        // The command the click made is carried by the app's own frames.
+        r.idle(3);
+    }
+}
+
 /// A clock that only moves forward (egui's input history asks for it), a frame a call.
 fn clock() -> f64 {
     use std::sync::atomic::{AtomicU64, Ordering};

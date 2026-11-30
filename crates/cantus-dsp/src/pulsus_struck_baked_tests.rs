@@ -39,6 +39,7 @@ fn same(got: &[f32], want: &[f32], what: &str) {
 fn hit(table: u8, bus: u8, vel: f32) -> Strike {
     Strike {
         table,
+        piece: 0,
         bus,
         vel,
         ratio: 1.0,
@@ -86,8 +87,8 @@ fn strokes_of(bank: &mut Bank, table: u8, vel: f32, strokes: usize, s: &BakeSpec
 fn baked_bank(table: u8, s: &BakeSpec) -> (Bank, Arc<Baked>) {
     let b = Arc::new(bake(table, s, SR).expect("the piece stands there"));
     let mut bank = Bank::new(SR);
-    assert!(bank.set_baked(table, Some(b.clone())));
-    assert!(bank.baked(table));
+    assert!(bank.set_baked(table, 0, Some(b.clone())));
+    assert!(bank.baked(table, 0));
     (bank, b)
 }
 
@@ -276,8 +277,8 @@ fn taking_the_bake_back_gives_the_live_voice_again() {
     let (mut bank, _b) = baked_bank(KICK_TABLE, &s);
     assert!(bank.strike(&hit(KICK_TABLE, 0, 110.0)));
     assert!(bank.any(), "a baked take is sounding");
-    assert!(bank.set_baked(KICK_TABLE, None));
-    assert!(!bank.baked(KICK_TABLE));
+    assert!(bank.set_baked(KICK_TABLE, 0, None));
+    assert!(!bank.baked(KICK_TABLE, 0));
     assert!(
         !bank.any(),
         "the take goes on sounding after its bake is gone"
@@ -288,6 +289,111 @@ fn taking_the_bake_back_gives_the_live_voice_again() {
     let n = got[0].len().min(want[0].len());
     assert!(n > 480);
     assert_eq!(&got[0][..n], &want[0][..n]);
+}
+
+/// **Two kit pieces that ask for one table are two drums.** A kit may hold more toms than
+/// there are struck tom drums — the studio kit's four toms pick their table by diameter, so
+/// two of them both ask for table 6 — and if they shared one place, the second's stroke would
+/// re-tune the first while it still rang, and neither could be baked without the other. Each
+/// takes a place of its own, and a stroke on one leaves the other's ring untouched, to the bit.
+#[test]
+fn two_pieces_asking_for_one_table_are_two_drums() {
+    let table = TOM_TABLES[0];
+    let one = |bank: &mut Bank, piece: u8, vel: f32| {
+        assert!(bank.strike(&Strike {
+            table,
+            piece,
+            bus: piece,
+            vel,
+            ratio: 1.0,
+            decay: 1.0,
+            gain: 1.0,
+        }));
+    };
+    // Piece 2 alone, rendered a while: what its ring is.
+    let lane_of = |bank: &mut Bank, bus: u8, frames: usize| {
+        let (mut l, mut r) = (vec![0.0f32; LANE_FRAMES], vec![0.0f32; LANE_FRAMES]);
+        let mut lane = Vec::new();
+        while lane.len() < frames {
+            let mut got = None;
+            bank.render(
+                &mut l,
+                &mut r,
+                &mut |b, left, _right| {
+                    if b == bus {
+                        got = Some(left.to_vec());
+                    }
+                },
+                1.0,
+            );
+            match got {
+                Some(x) => lane.extend_from_slice(&x),
+                None => lane.extend(std::iter::repeat_n(0.0, LANE_FRAMES)),
+            }
+        }
+        lane
+    };
+    let mut alone = Bank::new(SR);
+    one(&mut alone, 2, 110.0);
+    let want = lane_of(&mut alone, 2, 24_000);
+
+    // The same, with piece 3 struck in the middle of it: piece 2's ring is its own.
+    let mut both = Bank::new(SR);
+    one(&mut both, 2, 110.0);
+    let first = lane_of(&mut both, 2, 4_800);
+    one(&mut both, 3, 110.0);
+    let rest = lane_of(&mut both, 2, 19_200);
+    let got: Vec<f32> = first.into_iter().chain(rest).collect();
+    let n = got.len().min(want.len());
+    assert!(n > 12_000, "{n} frames");
+    same(
+        &got[..n],
+        &want[..n],
+        "the other tom disturbed this one's ring",
+    );
+    // ...and the two really are both sounding, on their own buses.
+    assert!(lane_of(&mut both, 3, 2_400).iter().any(|x| *x != 0.0));
+}
+
+/// And each of them is baked on its own: a bake belongs to a kit piece, not to a table.
+#[test]
+fn each_of_two_pieces_on_one_table_is_baked_on_its_own() {
+    let s = spec();
+    let table = TOM_TABLES[0];
+    let b = Arc::new(bake(table, &s, SR).expect("the tom"));
+    let mut bank = Bank::new(SR);
+    assert!(bank.set_baked(table, 2, Some(b)));
+    assert!(bank.baked(table, 2), "piece 2 is baked");
+    assert!(!bank.baked(table, 3), "piece 3 was baked with it");
+    assert!(
+        bank.set_baked(table, 3, None),
+        "piece 3 takes its own place"
+    );
+    assert!(bank.baked(table, 2), "piece 3 took piece 2's bake away");
+}
+
+/// What a bake **weighs**, at each floor it could stop at and for each piece: `cargo test
+/// --release -p cantus-dsp --lib bake_weight -- --ignored --nocapture`. What the default's
+/// floor was chosen by, and what the face promises before it starts.
+#[test]
+#[ignore]
+fn bake_weight() {
+    for table in [KICK_TABLE, SNARE_TABLE, TOM_TABLES[0], TOM_TABLES[2]] {
+        let mut line = format!("table {table}:");
+        for floor in [-96.0f32, -84.0, -72.0, -60.0] {
+            let s = BakeSpec {
+                floor_db: floor,
+                ..BakeSpec::default()
+            };
+            let b = bake(table, &s, SR).expect("the piece");
+            line += &format!(
+                "  {floor:.0} dB → {:.1} MB (longest {:.2} s)",
+                b.bytes() as f64 / (1024.0 * 1024.0),
+                b.longest() as f32 / SR
+            );
+        }
+        println!("{line}");
+    }
 }
 
 /// What a bake is **for**: `cargo test --release -p cantus-dsp --lib baked_cost -- --ignored
@@ -317,7 +423,7 @@ fn baked_cost() {
         (pad.tune, pad.decay, pad.gain, pad.click) = (0.0, 1.0, 1.0, 1.0);
         p.set_pad(0, 36, &pad);
         if on {
-            assert!(p.set_baked(KICK_TABLE, Some(baked.clone())));
+            assert!(p.set_baked(KICK_TABLE, 0, Some(baked.clone())));
         }
         p
     };

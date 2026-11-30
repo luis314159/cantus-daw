@@ -77,8 +77,8 @@ fn a_baked_piece_allocates_nothing_on_the_audio_path() {
     // A clone kept here for as long as the kit plays, as the engine must: then the `Arc` the
     // player drops is never the last one, and nothing is freed on the audio thread either.
     let kept = baked.clone();
-    assert!(p.set_baked(KICK, Some(baked)));
-    assert!(p.is_baked(KICK));
+    assert!(p.set_baked(KICK, 0, Some(baked)));
+    assert!(p.is_baked(KICK, 0));
 
     let mut l = vec![0.0f32; LANE_FRAMES];
     let mut r = vec![0.0f32; LANE_FRAMES];

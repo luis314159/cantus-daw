@@ -1,0 +1,22 @@
+# El congelado propio de Tympanum, pieza a pieza (ronda 43, BACKLOG §4c.3): un tambor acabado
+# se graba a sí mismo una vez y desde entonces cuesta lo que cuesta un sample, mientras el
+# tambor que se sigue esculpiendo se sigue calculando.
+tympanum.bake = Piezas horneadas
+tympanum.bake.tip = Un tambor acabado se graba a sí mismo: desde entonces cuesta unas doscientas veces menos que calcularlo, y toca sus propios golpes — la física, no una copia de ella. El tambor en el que sigues trabajando se queda calculado. Esto es de Tympanum, así que viaja con él a otros programas, donde el congelado de pista de Cantus no puede seguirle.
+tympanum.bake.piece_live_tip = {piece}: calculado, cada golpe distinto. Pulsa para hornearlo — unos segundos, en segundo plano, y el kit sigue sonando mientras.
+tympanum.bake.piece_baked_tip = {piece}: horneado, {size}. Un golpe sobre el tambor en reposo es el calculado bit a bit; entre las {layers} velocidades toca la de debajo, y pasadas {takes} tomas un golpe vuelve a repetirse. Pulsa para calcularlo otra vez.
+tympanum.bake.piece_baking_tip = {piece}: horneando, {pct} %. Mientras, el kit lo toca calculado. Pulsa para detenerlo.
+tympanum.bake.piece_stale_tip = {piece}: horneado con otra afinación, y conservado — lo que oyes es el sonido anterior. Hornéalo otra vez, o pon el interruptor en Vivo otra vez.
+tympanum.bake.stale = sonido anterior
+tympanum.bake.all = Todo
+tympanum.bake.all_tip = Todas las piezas que pueden hornearse. Un kit entero de seis piezas son unos 110 MB de memoria y algunos segundos de trabajo por pieza.
+tympanum.bake.none = Nada
+tympanum.bake.none_tip = Devuelve a cada pieza su voz calculada. No se pierde nada: un horneado se vuelve a hacer desde la física, idéntico bit a bit.
+tympanum.bake.held = {pieces} · {size}
+tympanum.bake.nothing = Nada horneado
+tympanum.bake.when = Al editar
+tympanum.bake.when.live = Vivo
+tympanum.bake.when.ask = Preguntar
+tympanum.bake.when.keep = Conservar
+tympanum.bake.when_tip = Una pieza se hornea con una afinación y una resonancia. Si cambias cualquiera de las dos: Vivo otra vez — se calcula al instante y se vuelve a hornear sola (nunca suena algo que no pediste). Preguntar — se calcula y te espera. Conservarlo — sigue tocando el sonido anterior, marcado como anterior.
+tympanum.bake.room = No hay sitio para otro horneado · la pieza se calcula
