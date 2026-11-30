@@ -1324,3 +1324,33 @@ platillo y cualquier charles, no hace falta que sean los de DRSKit.
   con la separación medida.
 - [ ] **Decide el tamaño del ride por el oído si no llegan los diámetros**: compara los ajustes
   de 18″ y 20″ a la misma ganancia, en el arco y en la campana (carpeta `e2`).
+
+### Ronda 43 — el horneado de Tympanum y su pack de samples (ADR 0169) <!-- r43:tympanum -->
+
+Lo que solo un usuario, otro programa u otra máquina pueden confirmar. Todo lo demás está
+probado: un golpe horneado **es** la voz viva muestra por muestra, el caché devuelve los mismos
+bits, y el pack exportado lo vuelve a leer nuestro propio lector de kits DrumGizmo y lo
+reinstala Cantus. Lo que falta es el mundo de fuera.
+
+- [ ] **Carga el pack exportado en DrumGizmo de verdad** (el programa, no nuestro lector):
+  Tympanum ▸ *Pack…*, elige una carpeta, y abre `<carpeta>/<Kit>/<Kit>.xml` en DrumGizmo con su
+  `Midimap.xml`. **Por qué**: nuestro lector se escribió contra el DRSKit real y el escritor se
+  comprueba contra ese mismo archivo, pero una emulación que comparte nuestro error no prueba
+  nada (ronda 36, las tablas de HUI). Apunta si suenan las dieciocho velocidades y si el round
+  robin cambia de toma.
+- [ ] **Carga el pack en otro DAW** (cualquiera que lea SFZ: instala la carpeta en Cantus con
+  *Instalar desde un archivo…* y usa el `Tympanum.sfz` que deja, o abre los WAV a mano).
+  **Por qué**: «playable in another DAW» es la promesa del §4c.3 y ningún test nuestro la mide.
+- [ ] **Reinicia Cantus con una canción de piezas horneadas** y toca el primer compás
+  inmediatamente. **Por qué**: el caché en disco existe para que suene horneado desde el primer
+  golpe en vez de vivo mientras los trabajadores alcanzan; solo un reinicio real lo dice.
+- [ ] **Dos ventanas de Cantus a la vez**, las dos horneando la misma pieza. **Por qué**: las dos
+  comparten la carpeta del caché; el archivo temporal lleva el número de proceso y el barrido no
+  toca nada escrito en los últimos diez minutos, pero eso hay que verlo en la máquina.
+- [ ] **Hornea un kit entero en una máquina modesta** (portátil, 8 GB) y mira la memoria:
+  el registro tiene tope de 512 MB y 24 horneados, y pasados esos las piezas se tocan calculadas
+  y la cara lo dice. **Por qué**: el límite está medido en esta máquina, no en una pequeña.
+- [ ] **Escucha un fantasma entre capas** en un groove de funk con la pieza horneada y con la
+  pieza viva. **Por qué**: el golpe horneado se lleva al nivel que pide su velocidad, y el peor
+  caso medido queda a 4,2 dB del vivo — un golpe sobre un parche que todavía se movía, que
+  ningún archivo puede saber. Si eso se oye, la pieza se deja viva y la cara ya lo permite.
