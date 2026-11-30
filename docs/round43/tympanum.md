@@ -758,3 +758,51 @@ kick 39 MB, a snare 5, a rack tom 15, a floor tom 28, a six-piece kit a little o
 **And a finding for the ear, from that measurement**: the modelled kick is still over −60 dB at
 **nearly seven seconds**. A real 22-inch kick with a pillow in it is quiet well under a second.
 Its damping is not finished, whatever the tables say — this goes to the owner with E1.
+
+### The kick's tail, measured on two recorded kits — and where it came from
+
+The finding above was a guess about a real kick ("quiet well under a second") against a
+measurement of ours. `tools/tympanum-phys/tail.py` now measures both the same way: the RMS
+envelope in dB below the peak, when it last falls under −20, −40 and −60 dB, and T20/T30 with
+the T60 they extrapolate to, per octave as well as whole — and, for a recorded file, **with the
+editorial fade named rather than fitted** (DRSKit's files fade linearly over their last 22.5 %,
+so nothing past that point is the drum).
+
+Two kits recorded by different people, measured on their kick microphones:
+
+| | DRSKit (27 takes, front mic) | AaSiMonster (DrumGizmo, 30 takes, no fade) |
+|---|---|---|
+| the file itself | 0.9 – 2.5 s (median 1.39) | 1.17 s |
+| under −20 dB by | 0.28 s | 0.16 s |
+| under −60 dB by | 1.34 s (inside its fade) | 0.98 s |
+| T60, 90–180 Hz | 0.94 s | 0.63 s |
+| T60, 180–355 Hz | 0.56 s | 0.83 s |
+| T60, 355–710 Hz | 0.48 s | 0.32 s |
+
+So a modern muffled kick is **gone by about a second**, its fundamental's T60 between 0.6 and
+0.95 s. Ours is over −60 dB at nearly seven.
+
+**Where ours comes from is in the data, not in the physics.** The kick's fitted loss curve
+(`pulsus_struck_kick_data.rs`) dips to **σ = 0.69 1/s at 70 Hz** between 4.11 at 45 Hz and 5.18
+at 100 Hz. σ is an amplitude rate, so 0.69 is a **T60 of ten seconds**. A mode that moves air
+never shows it — the radiation resistance (`rad`, 17 Pa·s/m³ on each head's volume velocity)
+carries it off in a fraction of a second — but a mode with a **nodal diameter moves no net
+air**, so for that one 0.69 is the whole story, and it rings for ten seconds under everything.
+
+The fit could not have known: its judge reads cells over the first 600 ms, where the radiating
+modes are all anyone hears, so σ below 130 Hz was free to go anywhere small. **The lesson is the
+judge's, not the model's**: a fit that is never shown the tail will put the tail wherever the
+first half-second prefers.
+
+**What to do, in order** (the measurements above are the target):
+
+1. **Put the tail in the judge.** `pair.py`'s cells stop at a second; add the band T60s to 1.5 s
+   and the −20/−40 dB crossings, measured with `tail.py` on both sides. Nothing else is honest
+   until the objective can see what it is getting wrong.
+2. **Then the pillow, which is the missing physics.** Every kick in both kits is muffled, and a
+   pillow against a head damps *all* its modes — the ones that radiate nothing included —
+   because it is friction over a patch of the surface and not a loss of air. As a term it is one
+   number and cheap: for each mode, `σ += R ∫_patch φ² dA / ∫_head φ² dA`, computed once in
+   `prepare`. Raising the whole loss curve instead would dull the attack and the radiating modes
+   that already match within the bar.
+3. **Re-fit, and judge the first 600 ms again.** The cells that pass today must still pass.

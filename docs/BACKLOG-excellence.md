@@ -1865,9 +1865,15 @@ keeping:
 2. **Export this kit as a sample pack** — the same files written somewhere else, with the
    physical parameters inside. Free forever, as the owner decided for Cantus's own packs.
 3. **A hat's grid** (openness × velocity): untouched, because no plate is a struck piece yet.
-4. **The kick's long tail, for the ear.** `bake_weight` found the modelled kick still over
-   −60 dB at nearly seven seconds; a real 22-inch kick with a pillow is quiet well under a
-   second. Its damping is not finished, whatever the tables say.
+4. **The kick's long tail, for the ear** — now measured on both sides
+   (`tools/tympanum-phys/tail.py`, `docs/round43/tympanum.md`). Two recorded kits agree: a
+   muffled kick is under −60 dB by about **one second**, its fundamental's T60 between
+   **0.63 and 0.94 s**. Ours is over −60 dB at nearly seven, and the reason is in the fitted
+   loss curve: σ dips to **0.69 1/s at 70 Hz** (a T60 of ten seconds), which only the modes
+   with a nodal diameter ever show, because they move no air for the radiation term to carry
+   off. The fit's judge never looked past 600 ms. So: the tail goes into the judge first, then
+   the **pillow** — the missing physics, a friction patch that damps every mode and not only
+   the ones that radiate — then a re-fit that must keep the cells it passes today.
 
 **Tests first.** A baked stroke equals the live voice **to the bit** at every layer; unbaking
 gives the live voice back; the key moves with any physical parameter and with the rate; a bake
