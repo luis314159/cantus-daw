@@ -532,3 +532,96 @@ may choose in *Settings ▸ Appearance ▸ Faders* (Ivory, Metal) are unchanged.
 
 Golden pictures re-blessed on purpose in this commit: `tests/golden/window/{arrangement,
 mixer}-slate_{night,paper}.png` (the docked desk is in the arrangement's picture).
+
+## Delivery C, part 2 — the kit's knobs machined; the desk's knobs larger
+
+`kit::knob_slate`'s cap (every recessed-family knob that no unit skin draws itself: the
+desk's, the inspector's, the plain kit knobs) is now built like a real knob, in the same
+cached raster:
+
+- a soft shadow in three steps instead of one disc;
+- a skirt round a smaller top face (`TOP_FACE` = 74 % of the cap), lighter than the top so
+  the two read as two parts, the top face's edge chamfered (a dark edge, the light caught
+  along its upper half) — from a 6.5-px cap up;
+- from a 15-px cap, the skirt knurled (fine ribs, those turned to the light lit, those
+  turned away dark) and the top face turned on a lathe (faint rings);
+- a spot of gloss at the top face's upper left;
+- the pointer outlined in the rim, so it reads on the lit and the shaded side.
+
+The desk's knobs are as large as their row holds, so their build shows (pan 7 → 9 on
+Compact; pan 9 → 12 and width 7 → 9 on Wide; 11 → 14 and 9 → 11 on Large).
+
+Said plainly to the owner with the pictures: the instruments' and effects' own knobs
+(Calor, Aequalis…) barely change — their skins have drawn machined knobs since round 39
+(`kit::skin::knobs`); this gives the same work to the knobs that had none.
+
+## Delivery C, part 3 — the track headers
+
+The headers were flat rows with M and S loose letters: now each is a panel lit from above
+(a lighter top, a highlight along its top edge, its foot in shade); the track's colour
+washes in from its tab across the first third (so a header and its clips — in colour now —
+read as one track); the tab is 4 pt, lit from above, its inner edge in shade (was a flat
+3-pt bar); M, S, record and automation sit in a recessed well always (half sunk at rest,
+whole under the pointer, faint dividers between the keys), a key on is lit with its colour
+lighter at the top; the meter sits in a recessed slot. Every colour a palette ink, a mix
+or the kit's `shade` of the track's colour.
+
+## Also fixed: one id for two receives in the inspector
+
+A source keying two inserts of a strip (Kick keying a compressor and an EQ) gave the
+inspector's two *Receives* rows one id; egui painted "First use / Second use of widget ID"
+over them — in the audit's own Aequalis picture, so it predates this round. The row's id
+holds the whole route now (`inspector_receives`). Test: `tests/inspector_ids_e2e.rs`
+through `assemble` (both rows shown, no painted word says an id was used twice; it fails
+with the old id).
+
+## Delivery C, part 4 — the mixer's faders and knobs as settings (the owner chose)
+
+The owner did not like the first hand-drawn cap ("No me gusta los fader, propón diseños
+nuevos"). Four designs were drawn in Python at 8× on Slate Lapis Night's own colours and
+shown beside FL (`fader_designs.py` in the session's scratch); he answered "hazlo
+configurable y por default pon el de grafito". Then five knob designs the same way, and
+"configurable, grafito con luz por default, y las sombras de la perilla como las de FL
+Studio".
+
+**Faders** — *Settings ▸ Appearance ▸ Faders* (`kit::fader::FaderCap`) now offers, for the
+mixer's faders (the desk, the VCAs, the instruments' mixers), four designs drawn in
+`views::mixer_cap` / `mixer_cap_designs`, each rasterised once per size, colour and state
+into the atlas:
+
+- **Graphite** (the default): matte graphite, its index a line of light in the accent — the
+  strip's colour when chosen — glowing into the graphite round it and over the groove;
+- **Console**: the polished chrome cap of the previous delivery (two faces, gloss and
+  reflection, a sculpted seam, two fine ridges a side);
+- **Studio**: a charcoal console cap with an insert in the track's colour on its top (the
+  metal when the strip has none), a white index, ribs under it;
+- **Lapis**: an octagon cut as a stone in the theme's blue, flecked and indexed in gold.
+
+**Ivory** and **Metal** stay, and still dress the units' faders too; with the four new ones
+a unit keeps its own look's cap. Files that said `Theme` (the old default) or `Classic`
+(before round 37's third choice) read as Graphite. The caps are taller (Wide and Large
+32 pt, Compact 22) inside a 17-pt overhang; the fader's shortest travel 14 pt less
+(106, 98, 136) so a short desk keeps its rows.
+
+**Knobs** — *Settings ▸ Appearance ▸ Mixer knobs* (`kit::knob_slate::DeskKnob`, stored with
+the appearance): **Graphite** (the default: a graphite cap, the value's arc lit and
+glowing), **Silver** (machined metal), **Console** (a dark knob with a cap insert in the
+track's colour, a white pointer from its edge), **Lapis** (an octagonal stone, a gold pointer
+and arc), **Flat** (the arc and a dot). Every design sits in FL's shadow: a soft dark halo
+sinks the knob into the strip, its socket's lower lip catching the light. The desk names
+its design before each knob (`knob_slate::desk_next`), so the kit's other knobs are
+untouched; the knob still goes through the kit's painter, so its automation, modulation
+and learn marks are drawn as before.
+
+The rest of the desk in the same delivery: a key on is lit (a soft glow into the well, its
+face lighter at the top, a highlight along its top edge); the meter's two bars sit in one
+recessed well with their zones shown faintly at rest; each strip's colour washes down from
+its head (low, as FL's coloured mixer); an empty strip's groove is only engraved and its
+ghost cap an outline, so places for strips stay quieter than the strips in use.
+
+Tests: `tests/fader_cap_e2e.rs` (all six fader choices, clicked in Settings, reach the
+desk, the VCAs and an instrument's mixer in three looks and look different; kept after a
+restart); `tests/desk_knobs_e2e.rs` (each knob design clicked in Settings draws the pan
+knob differently, Graphite by default, kept after a restart);
+`kit::appearance` round-trip (old `Theme`/`Classic` read as Graphite). Window goldens
+re-blessed on purpose.

@@ -18,8 +18,12 @@
 //! faders is 64 quads. **No new colour**: every colour is a theme token or a mix of two
 //! (`mixer_look::Pal`).
 
+#[path = "mixer_cap_designs.rs"]
+mod designs;
+
 use super::look::Pal;
 use crate::kit::color::{ensure_contrast, mix};
+use crate::kit::fader::FaderCap;
 use crate::kit::Brush;
 use egui::{pos2, vec2, Color32, Rect};
 
@@ -105,9 +109,19 @@ fn rrect_path(x: f32, y: f32, w: f32, h: f32, r: f32) -> Option<tiny_skia::Path>
     pb.finish()
 }
 
-/// Paint the cap in `cap` (its outer edge, rim included) from the atlas; `false` when the
-/// atlas has no room (the caller draws its flat cap then).
-pub(crate) fn paint(b: &mut Brush, cap: Rect, p: &Pal, centre: Color32, hot: bool) -> bool {
+/// Paint the cap the user chose (`design`: Graphite, Console, Studio or Lapis — round 43)
+/// in `cap` (its outer edge, rim included) from the atlas; `centre` is the chosen strip's
+/// colour (ink 1 when it is not chosen), `hue` the strip's own. `false` when the atlas has
+/// no room (the caller draws its flat cap then).
+pub(crate) fn paint(
+    b: &mut Brush,
+    cap: Rect,
+    p: &Pal,
+    centre: Color32,
+    hot: bool,
+    design: FaderCap,
+    hue: Option<Color32>,
+) -> bool {
     let ppp = b.ppp();
     let (w, h) = ((cap.width() * ppp).round(), (cap.height() * ppp).round());
     if w < 6.0 || h < 6.0 {
@@ -127,6 +141,36 @@ pub(crate) fn paint(b: &mut Brush, cap: Rect, p: &Pal, centre: Color32, hot: boo
         (w + 2.0 * mx) as usize,
         (h + 2.0 * my + (1.5 * k).ceil()) as usize,
     );
+    let chosen = (centre != p.ink1).then_some(centre);
+    let other = match design {
+        FaderCap::Graphite => Some(designs::graphite(p, chosen, hot)),
+        FaderCap::Studio => Some(designs::studio(p, hue, chosen.is_some(), hot)),
+        FaderCap::Lapis => Some(designs::lapis(p, chosen, hot)),
+        _ => None,
+    };
+    if let Some(d) = other {
+        let key = crate::kit::cache::key((
+            "desk-cap-design",
+            design,
+            lw,
+            lh,
+            k.to_bits(),
+            reach.to_bits(),
+            d.key(),
+        ));
+        let uv = b.layer(key, lw, lh, |pix| match design {
+            FaderCap::Studio => designs::draw_studio(pix, (mx, my), w, h, (k, reach), &d),
+            FaderCap::Lapis => designs::draw_lapis(pix, (mx, my), w, h, (k, reach), &d),
+            _ => designs::draw_graphite(pix, (mx, my), w, h, (k, reach), &d),
+        });
+        let Some(uv) = uv else {
+            return false;
+        };
+        let min = pos2(b.snap(cap.left()) - mx / ppp, b.snap(cap.top()) - my / ppp);
+        let quad = Rect::from_min_size(min, vec2(lw as f32 / ppp, lh as f32 / ppp));
+        b.layer_quad(quad, uv, 1.0);
+        return true;
+    }
     let c = ink(p, centre, hot);
     let key = crate::kit::cache::key((
         "desk-cap-r43b",
@@ -157,8 +201,8 @@ fn draw(
     c: &Ink,
 ) {
     use tiny_skia::{
-        FillRule, GradientStop, LinearGradient, Paint, Point, Rect as R, Shader, SpreadMode,
-        Transform,
+        FillRule, GradientStop, LinearGradient, Paint, Point, RadialGradient, Rect as R, Shader,
+        SpreadMode, Transform,
     };
     let id = Transform::identity();
     let fill =
@@ -245,6 +289,37 @@ fn draw(
             ],
         );
     }
+    if up >= 8.0 {
+        // Chrome: a darker band low on the upper face, the light again above the seam.
+        band(
+            pix,
+            (x0, y0 + 1.0, iw, up, ri),
+            true,
+            &[
+                (0.0, c.shade, 0.0),
+                (0.55, c.shade, 0.0),
+                (0.80, c.shade, 0.24),
+                (1.0, c.shade, 0.02),
+            ],
+        );
+        // The hot spot: where the light falls, left of centre high on the upper face.
+        let (hx, hy) = (x0 + iw * 0.36, y0 + up * 0.30);
+        let spot = RadialGradient::new(
+            Point::from_xy(hx, hy),
+            0.0,
+            Point::from_xy(hx, hy),
+            iw * 0.42,
+            vec![
+                GradientStop::new(0.0, ts(c.catch, 0.60)),
+                GradientStop::new(1.0, ts(c.catch, 0.0)),
+            ],
+            SpreadMode::Pad,
+            id,
+        );
+        if let Some(g) = spot {
+            fill(pix, x0, y0 + 1.0, iw, up, ri, g);
+        }
+    }
     // The light the desk reflects into the lower face's foot.
     let down = y0 + ih - 1.0 - (cy + 2.0);
     if down >= 4.0 {
@@ -273,6 +348,27 @@ fn draw(
             (1.0, c.shade, 0.50),
         ],
     );
+    // The grip on a tall cap: two fine ridges either side of the seam, each a shadow line
+    // over a catch of light (three read as a vent).
+    if h >= 28.0 * k {
+        let inset = (3.0 * k).round();
+        let step = (2.0 * k).round().max(2.0);
+        for i in 1..=2 {
+            let d = (2.0 + step * i as f32).round();
+            for y in [cy - 2.0 - d, cy + 2.0 + d] {
+                rect(pix, x0 + inset, y, iw - 2.0 * inset, 1.0, c.shade, 0.22);
+                rect(
+                    pix,
+                    x0 + inset,
+                    y + 1.0,
+                    iw - 2.0 * inset,
+                    1.0,
+                    c.catch,
+                    0.14,
+                );
+            }
+        }
+    }
     // The specular line along the top edge, and the foot's dark lip.
     rect(pix, x0 + 2.0, y0, iw - 4.0, 1.0, c.catch, 0.90);
     rect(pix, x0 + 1.0, y0 + ih - 1.0, iw - 2.0, 1.0, c.shade, 0.55);

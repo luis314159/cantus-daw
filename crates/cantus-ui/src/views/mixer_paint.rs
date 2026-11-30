@@ -553,7 +553,7 @@ pub(super) fn ghosts(
         );
         if let Some((top, bot)) = travel {
             let gx = x + g.groove_x;
-            look::groove(b, gx, top, bot, &p);
+            look::groove_quiet(b, gx, top, bot, &p);
             let cy = top + (bot - top) * look::law::frac(0.0);
             look::cap_ghost(b, gx, cy, g.cap.x - 2.0, &p);
         }

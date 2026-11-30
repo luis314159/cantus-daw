@@ -477,6 +477,11 @@ fn strip(
         None
     };
     look::body(b, body, &p, flat);
+    // Round 43, `polish`: the strip's colour washed down from its head (not on a chosen
+    // strip, whose body already wears it; weaker while it is silent).
+    if let Some(h) = hue.filter(|_| !empty && !chosen && !vca) {
+        look::tint(b, body, h, if sn.muted || silenced { 0.4 } else { 1.0 });
+    }
     if !empty {
         let stripe = if vca {
             None

@@ -679,7 +679,7 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
             .position(|c| *c == app.appearance.fader)
             .unwrap_or(0);
         let labels = FaderCap::ALL.map(|c| Src::Key(c.name_key()));
-        if segmented(ui, &mut sel, &labels, &t("look.fader.tip"), 320.0).changed() {
+        if segmented(ui, &mut sel, &labels, &t("look.fader.tip"), 480.0).changed() {
             app.appearance.fader = FaderCap::ALL[sel];
             app.apply_appearance();
             app.store_appearance();
@@ -688,6 +688,25 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
     ui.horizontal(|ui| {
         w::row_label(ui, "", LABEL_W, 18.0);
         ui.vertical(|ui| note(ui, &t("look.fader.note"), false));
+    });
+    // The mixer's knobs (round 43, the owner: configurable, Graphite by default).
+    ui.horizontal(|ui| {
+        w::row_label(ui, "look.knob", LABEL_W, 24.0);
+        use crate::kit::knob_slate::DeskKnob;
+        let mut sel = DeskKnob::ALL
+            .iter()
+            .position(|c| *c == app.appearance.knob)
+            .unwrap_or(0);
+        let labels = DeskKnob::ALL.map(|c| Src::Key(c.name_key()));
+        if segmented(ui, &mut sel, &labels, &t("look.knob.tip"), 480.0).changed() {
+            app.appearance.knob = DeskKnob::ALL[sel];
+            app.apply_appearance();
+            app.store_appearance();
+        }
+    });
+    ui.horizontal(|ui| {
+        w::row_label(ui, "", LABEL_W, 18.0);
+        ui.vertical(|ui| note(ui, &t("look.knob.note"), false));
     });
     // How the instruments' pictures are drawn: Drawn (the default) or Photographic
     // (round 40, ADR 0126). r40:scene

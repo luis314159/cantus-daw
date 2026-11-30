@@ -633,6 +633,7 @@ fn fader(
             centre,
             resp.hovered() || resp.dragged(),
             crate::kit::fader::Host::InstMixer,
+            None,
         );
         let bars = st.meter.map(|m| Bars { level: m, hold: m });
         look::meter(

@@ -107,6 +107,115 @@ pub fn groove_color(s: &Style) -> Color32 {
     }
 }
 
+/// The mixer's knobs (round 43, `polish`: the owner chose among five designs drawn for the
+/// desk — "hazlo configurable, pon grafito con luz por default, y las sombras de la
+/// perilla como las de FL Studio"). A setting of the appearance, like the fader's cap; the
+/// desk asks for its design before each knob ([`desk_next`]), the kit's other knobs are
+/// untouched.
+#[derive(
+    Copy, Clone, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum DeskKnob {
+    /// A graphite cap, its value's arc lit and glowing in the accent.
+    #[default]
+    Graphite,
+    /// A silver machined cap, a dark pointer, the arc in the accent.
+    Silver,
+    /// A dark console knob with a cap insert in the track's colour, a white pointer.
+    Console,
+    /// An octagonal stone in the theme's blue, a gold pointer and arc.
+    Lapis,
+    /// No cap: the arc and a dot.
+    Flat,
+}
+
+impl DeskKnob {
+    pub const ALL: [DeskKnob; 5] = [
+        DeskKnob::Graphite,
+        DeskKnob::Silver,
+        DeskKnob::Console,
+        DeskKnob::Lapis,
+        DeskKnob::Flat,
+    ];
+
+    /// Its name's i18n key.
+    pub fn name_key(self) -> &'static str {
+        match self {
+            DeskKnob::Graphite => "kit.knob.graphite",
+            DeskKnob::Silver => "kit.knob.silver",
+            DeskKnob::Console => "kit.knob.console",
+            DeskKnob::Lapis => "kit.knob.lapis",
+            DeskKnob::Flat => "kit.knob.flat",
+        }
+    }
+}
+
+static DESK: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// The design the mixer's knobs wear from now on (set from the appearance when it applies).
+pub fn set_desk(d: DeskKnob) {
+    let v = DeskKnob::ALL.iter().position(|x| *x == d).unwrap_or(0) as u8;
+    DESK.store(v, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The design the mixer's knobs wear.
+pub fn desk() -> DeskKnob {
+    let v = DESK.load(std::sync::atomic::Ordering::Relaxed) as usize;
+    DeskKnob::ALL.get(v).copied().unwrap_or_default()
+}
+
+thread_local! {
+    static NEXT_DESK: std::cell::Cell<Option<(DeskKnob, Option<Color32>)>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// The next knob painted on this thread is a mixer's, in design `d` (`hue`: its strip's
+/// colour, Console's insert). The knob painted takes it.
+pub fn desk_next(d: DeskKnob, hue: Option<Color32>) {
+    NEXT_DESK.with(|c| c.set(Some((d, hue))));
+}
+
+/// The design of the knob being painted (and forget it).
+pub fn take_desk() -> Option<(DeskKnob, Option<Color32>)> {
+    NEXT_DESK.with(|c| c.take())
+}
+
+/// FL's shadow (the owner: "salen muy bonitas"): the knob sunk in a soft dark halo on the
+/// strip, deepest just under the cap, a little low as the light comes from above.
+fn halo(b: &mut Brush, c: Pos2, cap_r: f32, s: &Style) {
+    let k = s.k;
+    let dark = opaque(s.t.inner_shadow);
+    let at = c + Vec2::new(0.0, 1.2 * k);
+    for (grow, a) in [(3.4, 0.10), (2.4, 0.16), (1.4, 0.24), (0.6, 0.34)] {
+        b.circle(at, cap_r + grow * k, Fill::Solid(with_alpha(dark, a)));
+    }
+}
+
+/// The socket's rim round a mixer's knob, as FL's: its lower lip catching the light, its
+/// upper edge in shade.
+fn socket_rim(b: &mut Brush, c: Pos2, r: f32, s: &Style) {
+    use std::f32::consts::PI;
+    let px = b.px();
+    b.arc(
+        c,
+        r,
+        PI * 0.18,
+        PI * 0.82,
+        px,
+        with_alpha(s.t.light, 0.16),
+        false,
+    );
+    b.arc(
+        c,
+        r,
+        PI * 1.18,
+        PI * 1.82,
+        px,
+        with_alpha(opaque(s.t.inner_shadow), 0.45),
+        false,
+    );
+}
+
 /// Paint a Slate knob centred on `c`, driven by `d`.
 pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, d: Drivers) {
     let t = &s.t;
@@ -129,12 +238,43 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     // The groove, the bipolar notch and the cap: one cached layer (static for a size, a
     // theme and a state), the value's arc and pointer vectors over it.
     let steps = super::knob::take_stepping();
+    let desk = take_desk();
     let groove = Groove {
         r: groove_r,
         ring,
         notch: bip,
     };
-    if let Some(n) = steps {
+    // FL's shadow round a mixer's knob: in the cap's cached layer for a round cap (no
+    // triangle more, `slate_budget`), as vectors for the two designs that draw no round cap.
+    let sunk = desk.is_some() && !st.disabled;
+    if sunk && matches!(desk, Some((DeskKnob::Flat | DeskKnob::Lapis, _))) {
+        halo(b, c, cap_r, s);
+        socket_rim(b, c, r_out + 0.8 * k, s);
+    }
+    if let Some((DeskKnob::Flat | DeskKnob::Lapis, _)) = desk.filter(|_| steps.is_none()) {
+        // No round cap: the groove as a vector, then the design's own body.
+        b.arc(
+            c,
+            groove_r,
+            angle(0.0),
+            angle(1.0),
+            ring,
+            groove_color(s),
+            true,
+        );
+        if bip {
+            let (w, h) = (k.max(b.px()), 2.0 * k);
+            let top = c.y - groove_r - ring * 0.5 - h;
+            b.rect(
+                Rect::from_min_size(Pos2::new(b.snap(c.x - w * 0.5), top), Vec2::new(w, h)),
+                Fill::Solid(t.placeholder),
+            );
+        }
+        match desk.map(|d| d.0) {
+            Some(DeskKnob::Lapis) => lapis_body(b, c, cap_r, s, st),
+            _ => b.circle(c, cap_r * 0.92, Fill::Solid(mix(t.well, t.panel, 0.45))),
+        }
+    } else if let Some(n) = steps {
         // Stepped (`des-controls`): a dot per detent on the groove's line, the chosen one
         // larger — ink 2 at rest, ink 1 under the hand, the accent held; then the cap.
         let chosen = (v * (n - 1) as f32).round() as u8;
@@ -155,9 +295,32 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
             let r = ring * if on { 0.75 } else { 0.5 };
             b.circle(at, r.max(b.px() * 0.75), Fill::Solid(col));
         }
-        cap(b, c, cap_r, s, st, None);
+        cap_with(b, c, cap_r, s, st, None, sunk);
     } else {
-        cap(b, c, cap_r, s, st, Some(groove));
+        cap_with(b, c, cap_r, s, st, Some(groove), sunk);
+    }
+    // Console: the cap insert in the track's colour (the metal when it has none).
+    if let Some((DeskKnob::Console, hue)) = desk {
+        let ins = hue.unwrap_or(t.fcap_mid);
+        let ir = cap_r * 0.56;
+        b.circle(
+            c,
+            ir,
+            Fill::Stops(&[
+                (0.0, super::color::shade(ins, 0.14)),
+                (0.55, ins),
+                (1.0, super::color::shade(ins, -0.14)),
+            ]),
+        );
+        b.arc(
+            c,
+            ir - 0.5 * b.px(),
+            angle(0.08),
+            angle(0.42),
+            b.px(),
+            with_alpha(super::color::shade(ins, 0.32), 0.8),
+            false,
+        );
     }
     // A modulator's swing: a band a little wider than the groove, in its colour at 38 %.
     if !st.disabled {
@@ -178,6 +341,24 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         }
     }
     let arc = arc_color(s, st, d);
+    // Graphite: the lit arc glows into the groove round it.
+    if matches!(desk, Some((DeskKnob::Graphite, _)))
+        && steps.is_none()
+        && !st.disabled
+        && (v - from).abs() > 0.002
+    {
+        for (w, a) in [(3.2, 0.12), (2.0, 0.22)] {
+            b.arc(
+                c,
+                groove_r,
+                angle(from.min(v)),
+                angle(from.max(v)),
+                ring * w,
+                with_alpha(arc, a),
+                true,
+            );
+        }
+    }
     if steps.is_none() && (v - from).abs() > 0.002 {
         b.arc(
             c,
@@ -217,13 +398,36 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         t.text
     };
     let dir = Vec2::angled(angle(v));
-    b.segment(
-        c + dir * (cap_r * g.p0),
+    // Console's pointer starts at its insert's edge; Flat's is a dot.
+    let p0_share = match desk {
+        Some((DeskKnob::Console, _)) => 0.62,
+        _ => g.p0,
+    };
+    let (p0, p1) = (
+        c + dir * (cap_r * p0_share),
         c + dir * (cap_r - ptr * 0.5 - 1.5 * k),
-        ptr,
-        pc,
-        true,
     );
+    if let Some((DeskKnob::Flat, _)) = desk {
+        let at = c + dir * (cap_r * 0.52);
+        b.circle(
+            at,
+            1.6 * k,
+            Fill::Solid(with_alpha(opaque(t.inner_shadow), 0.7)),
+        );
+        b.circle(at, 1.2 * k, Fill::Solid(pc));
+    } else {
+        // Round 43, `polish`: outlined in the rim, so it reads on the lit and the shaded side.
+        if !st.disabled {
+            b.segment(
+                p0,
+                p1,
+                ptr + 2.0 * b.px(),
+                with_alpha(opaque(t.inner_shadow), 0.7),
+                true,
+            );
+        }
+        b.segment(p0, p1, ptr, pc, true);
+    }
     if st.focused {
         b.circle_stroke(
             c,
@@ -248,6 +452,50 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     });
 }
 
+/// Lapis's body: an octagon cut as a stone in the theme's blue — its upper facets lit,
+/// the lower in shade, a table on its face, three flecks of gold (pyrite).
+fn lapis_body(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State) {
+    let t = &s.t;
+    let k = s.k;
+    let lift = |col: Color32| {
+        if st.hovered && !st.disabled {
+            mix(col, t.light, 0.10)
+        } else {
+            col
+        }
+    };
+    let stone = |f: f32| lift(mix(t.highlight, opaque(t.inner_shadow), f));
+    let pt = |rad: f32, i: usize| {
+        let a = (22.5 + 45.0 * i as f32).to_radians();
+        Pos2::new(c.x + rad * a.cos(), c.y + rad * a.sin())
+    };
+    let outer: Vec<Pos2> = (0..8).map(|i| pt(r, i)).collect();
+    b.polygon(&outer, opaque(t.inner_shadow));
+    let edge: Vec<Pos2> = (0..8).map(|i| pt(r - 0.8 * k, i)).collect();
+    let table: Vec<Pos2> = (0..8).map(|i| pt(r * 0.60, i)).collect();
+    for i in 0..8 {
+        let j = (i + 1) % 8;
+        // The facet's direction: lit from the upper left.
+        let a = (22.5 + 45.0 * i as f32 + 22.5).to_radians();
+        let lit = -a.sin() * 0.6 - a.cos() * 0.4;
+        let col = if lit > 0.0 {
+            mix(stone(0.42), t.light, 0.30 * lit)
+        } else {
+            mix(stone(0.42), opaque(t.inner_shadow), 0.45 * -lit)
+        };
+        b.polygon(&[edge[i], edge[j], table[j], table[i]], col);
+    }
+    b.polygon(&table, stone(0.30));
+    let gold = t.meter_high;
+    for (fx, fy) in [(-0.30, -0.22), (0.24, 0.08), (-0.04, 0.34)] {
+        b.circle(
+            Pos2::new(c.x + r * fx, c.y + r * fy),
+            (0.55 * k).max(0.5),
+            Fill::Solid(mix(gold, t.light, 0.3)),
+        );
+    }
+}
+
 /// A knob's groove, drawn with its cap: its radius and width, and the bipolar notch.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Groove {
@@ -255,6 +503,9 @@ pub struct Groove {
     pub ring: f32,
     pub notch: bool,
 }
+
+/// The top face's radius, a share of the cap's, where the cap is machined.
+const TOP_FACE: f32 = 0.74;
 
 /// The colours a cap is rasterised with.
 #[derive(Copy, Clone)]
@@ -271,10 +522,26 @@ struct CapLook {
     crescent: Color32,
     /// The flat fill of a disabled cap (no light, no shadow).
     flat: Option<Color32>,
+    /// A mixer's knob (round 43): FL's halo under it and its socket's rim, in the layer —
+    /// the dark and the light they are drawn with.
+    sunk: Option<(Color32, Color32)>,
 }
 
 /// The cap of radius `r` at `c`: cached per pixel size and colours, hovered under a veil.
 pub fn cap(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State, groove: Option<Groove>) {
+    cap_with(b, c, r, s, st, groove, false);
+}
+
+/// [`cap`], `sunk` in FL's shadow (a mixer's knob, round 43).
+fn cap_with(
+    b: &mut Brush,
+    c: Pos2,
+    r: f32,
+    s: &Style,
+    st: State,
+    groove: Option<Groove>,
+    sunk: bool,
+) {
     let t = &s.t;
     let night = t.dark;
     let look = CapLook {
@@ -312,6 +579,7 @@ pub fn cap(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State, groove: Option<
             t.light
         },
         flat: st.disabled.then(|| mix(t.toolbar, t.well, 0.6)),
+        sunk: sunk.then(|| (opaque(t.inner_shadow), t.light)),
     };
     let ppp = b.ppp();
     let rp = r * ppp;
@@ -343,6 +611,7 @@ pub fn cap(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State, groove: Option<
         ]
         .map(cache::ckey),
         [Some(look.groove), Some(look.notch), look.flat, look.veil].map(|c| c.map(cache::ckey)),
+        look.sunk.map(|(d, l)| (cache::ckey(d), cache::ckey(l))),
         gp.map(|g| {
             (
                 g.r.to_bits(),
@@ -403,6 +672,18 @@ fn ts(c: Color32) -> tiny_skia::Color {
     tiny_skia::Color::from_rgba8(r, g, b, a)
 }
 
+/// `c` at `k` of its own alpha.
+fn ts_a(c: Color32, k: f32) -> tiny_skia::Color {
+    let [r, g, b, a] = c.to_srgba_unmultiplied();
+    tiny_skia::Color::from_rgba8(r, g, b, (a as f32 * k).round().clamp(0.0, 255.0) as u8)
+}
+
+/// A cap this many pixels across or more is machined: a skirt round its top face (round
+/// 43, `polish`; smaller, the skirt would be a hair).
+const SKIRT_FROM: f32 = 6.5;
+/// From this radius in pixels the skirt is knurled and the top face shows its machining.
+const KNURL_FROM: f32 = 15.0;
+
 /// Rasterise a cap of radius `r` pixels, centred in `pix`: its shadow `down` pixels below,
 /// a 1-px rim, the radial light from the upper left, the lit crescent along its top.
 fn raster_cap(
@@ -428,6 +709,48 @@ fn raster_cap(
             pix.fill_path(&path, &p, FillRule::Winding, id, None);
         }
     };
+    // A mixer's knob (round 43): FL's halo first, under the groove and the cap — the knob
+    // sunk in a soft dark ring, a little low as the light comes from above — then its
+    // socket's rim, the lower lip catching the light, the upper edge in shade.
+    if let Some((dark, light)) = look.sunk {
+        for (grow, a) in [(3.4, 0.10), (2.4, 0.16), (1.4, 0.24), (0.6, 0.34)] {
+            fill(
+                pix,
+                c + 1.2 * down,
+                r + grow * down,
+                Shader::SolidColor(ts(with_alpha(dark, a))),
+            );
+        }
+        if let Some(g) = groove {
+            let rr = g.r + g.ring * 0.5 + 0.8 * down;
+            for (from, to, col) in [
+                (0.18, 0.82, with_alpha(light, 0.16)),
+                (1.18, 1.82, with_alpha(dark, 0.45)),
+            ] {
+                let mut pb = PathBuilder::new();
+                let n = 24;
+                for i in 0..=n {
+                    let a = std::f32::consts::PI * (from + (to - from) * i as f32 / n as f32);
+                    let (x, y) = (c + rr * a.cos(), c + rr * a.sin());
+                    if i == 0 {
+                        pb.move_to(x, y);
+                    } else {
+                        pb.line_to(x, y);
+                    }
+                }
+                if let Some(path) = pb.finish() {
+                    let mut p = Paint::default();
+                    p.set_color(ts(col));
+                    p.anti_alias = true;
+                    let st = Stroke {
+                        width: 1.0,
+                        ..Default::default()
+                    };
+                    pix.stroke_path(&path, &p, &st, id, None);
+                }
+            }
+        }
+    }
     if let Some(g) = groove {
         // The 270° groove, round-ended, from the lower left over the top to the lower right.
         let mut pb = PathBuilder::new();
@@ -467,10 +790,70 @@ fn raster_cap(
         fill(pix, c, r - 1.0, Shader::SolidColor(ts(flat)));
         return;
     }
-    fill(pix, c + down, r, Shader::SolidColor(ts(look.drop)));
+    // Round 43, `polish`: the shadow in three steps, softer and a little wider.
+    for (grow, k) in [(2.0, 0.35), (1.0, 0.6), (0.0, 1.0)] {
+        fill(
+            pix,
+            c + down * 1.5,
+            r + grow,
+            Shader::SolidColor(ts_a(look.drop, k)),
+        );
+    }
     fill(pix, c, r, Shader::SolidColor(ts(look.rim)));
-    // The light: SVG's radial gradient at (40 %, 28 %) of the face's box, r 78 %.
-    let f = r - 1.0;
+    // The skirt round the top face: lit from above, in shade below.
+    let machined = r >= SKIRT_FROM;
+    if machined {
+        let sk = tiny_skia::LinearGradient::new(
+            Point::from_xy(c, c - r),
+            Point::from_xy(c, c + r),
+            // Lighter than the top face, so the two read as two parts of one knob.
+            vec![
+                GradientStop::new(0.0, ts(mix(look.hi, opaque(look.crescent), 0.35))),
+                GradientStop::new(0.55, ts(look.hi)),
+                GradientStop::new(1.0, ts(look.mid)),
+            ],
+            SpreadMode::Pad,
+            id,
+        );
+        if let Some(sh) = sk {
+            fill(pix, c, r - 1.0, sh);
+        }
+        // The knurl: fine ribs round the skirt, each a catch of light beside a shadow.
+        if r >= KNURL_FROM {
+            let top_r = r * TOP_FACE;
+            let n = ((std::f32::consts::TAU * r / 3.0).round() as usize).clamp(24, 72);
+            for i in 0..n {
+                let a = std::f32::consts::TAU * i as f32 / n as f32;
+                let (sn, cs) = a.sin_cos();
+                let mut pb = PathBuilder::new();
+                pb.move_to(c + (top_r + 1.0) * cs, c + (top_r + 1.0) * sn);
+                pb.line_to(c + (r - 1.5) * cs, c + (r - 1.5) * sn);
+                if let Some(path) = pb.finish() {
+                    let mut p = Paint::default();
+                    // The ribs facing the light catch it; those turned away fall dark.
+                    let lit = -sn * 0.7 - cs * 0.3;
+                    if lit > 0.0 {
+                        p.set_color(ts_a(look.crescent, 0.30 * lit));
+                    } else {
+                        p.set_color(ts_a(look.rim, 0.40 * -lit));
+                    }
+                    p.anti_alias = true;
+                    let st = Stroke {
+                        width: 1.0,
+                        ..Default::default()
+                    };
+                    pix.stroke_path(&path, &p, &st, id, None);
+                }
+            }
+        }
+    }
+    // The light: SVG's radial gradient at (40 %, 28 %) of the face's box, r 78 %. Machined,
+    // on the top face inside the skirt.
+    let f = if machined { r * TOP_FACE } else { r - 1.0 };
+    if machined {
+        // The top face's chamfer: a dark edge, the light caught along its upper half.
+        fill(pix, c, f + 1.0, Shader::SolidColor(ts_a(look.rim, 0.85)));
+    }
     let (gx, gy) = (c - f + 0.8 * f, c - f + 0.56 * f);
     let shader = RadialGradient::new(
         Point::from_xy(gx, gy),
@@ -488,8 +871,45 @@ fn raster_cap(
     if let Some(sh) = shader {
         fill(pix, c, f, sh);
     }
-    // The crescent: ±58° about the top, 1 px, 1.5 px inside the rim.
-    let rad = r - 1.5;
+    if machined {
+        // Turned on a lathe: faint rings across the top face.
+        if r >= KNURL_FROM {
+            let rings = ((f / 2.5) as usize).clamp(3, 8);
+            for i in 1..rings {
+                let rr = f * i as f32 / rings as f32;
+                if let Some(path) = PathBuilder::from_circle(c, c, rr) {
+                    let mut p = Paint::default();
+                    p.set_color(ts_a(look.crescent, if i % 2 == 0 { 0.035 } else { 0.02 }));
+                    p.anti_alias = true;
+                    let st = Stroke {
+                        width: 1.0,
+                        ..Default::default()
+                    };
+                    pix.stroke_path(&path, &p, &st, id, None);
+                }
+            }
+        }
+        // The gloss: a soft spot of light at the upper left of the top face.
+        let (sx, sy) = (c - f * 0.35, c - f * 0.40);
+        let spot = RadialGradient::new(
+            Point::from_xy(sx, sy),
+            0.0,
+            Point::from_xy(sx, sy),
+            f * 0.75,
+            vec![
+                GradientStop::new(0.0, ts_a(look.crescent, 0.55)),
+                GradientStop::new(1.0, ts_a(look.crescent, 0.0)),
+            ],
+            SpreadMode::Pad,
+            id,
+        );
+        if let Some(sh) = spot {
+            fill(pix, c, f, sh);
+        }
+    }
+    // The crescent: ±58° about the top, 1 px, 1.5 px inside the rim (machined: along the
+    // top face's chamfer).
+    let rad = if machined { f - 0.5 } else { r - 1.5 };
     let mut pb = PathBuilder::new();
     let n = 24;
     for i in 0..=n {

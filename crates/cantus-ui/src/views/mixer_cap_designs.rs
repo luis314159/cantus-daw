@@ -1,0 +1,510 @@
+//! The desk's other fader caps (round 43, `polish`: the owner chose among four designs drawn
+//! by hand and asked for them as a setting, Graphite by default): Graphite, Studio and
+//! Lapis, beside [`super`]'s Console. Each is rasterised into the layer atlas like Console;
+//! every colour is one the desk's palette gives ([`Pal`]) or a mix of two.
+
+use super::{rrect_path, ts};
+use crate::kit::color::{ensure_contrast, mix, shade};
+use crate::views::mixer::look::Pal;
+use egui::Color32;
+use tiny_skia::{
+    FillRule, GradientStop, LinearGradient, Paint, PathBuilder, Pixmap, Point, Rect as R, Shader,
+    SpreadMode, Transform,
+};
+
+/// The colours one design's cap is drawn with.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub(super) struct DInk {
+    pub rim: Color32,
+    pub shade: Color32,
+    pub catch: Color32,
+    pub shadow: Color32,
+    /// The body, top to bottom.
+    pub body: [Color32; 3],
+    /// Graphite's light, Studio's insert, Lapis's gold.
+    pub mark: Color32,
+    pub index: Color32,
+}
+
+impl DInk {
+    pub fn key(&self) -> [u32; 9] {
+        use crate::kit::cache::ckey;
+        [
+            ckey(self.rim),
+            ckey(self.shade),
+            ckey(self.catch),
+            ckey(self.shadow),
+            ckey(self.body[0]),
+            ckey(self.body[1]),
+            ckey(self.body[2]),
+            ckey(self.mark),
+            ckey(self.index),
+        ]
+    }
+}
+
+/// Graphite: matte graphite from the strip's edge and the metal; its index a line of light
+/// in the accent, the strip's colour when it is chosen (`chosen`).
+pub(super) fn graphite(p: &Pal, chosen: Option<Color32>, hot: bool) -> DInk {
+    let lift = |c: Color32| if hot { mix(c, p.catch, 0.10) } else { c };
+    let body = [
+        lift(mix(p.edge, p.metal[1], 0.58)),
+        lift(mix(p.edge, p.metal[2], 0.46)),
+        lift(mix(p.edge, p.metal[2], 0.30)),
+    ];
+    let lit = chosen.map_or(p.accent, |h| ensure_contrast(h, body[1], 3.0));
+    DInk {
+        rim: p.edge,
+        shade: p.edge,
+        catch: p.catch,
+        shadow: p.cap_shadow,
+        body,
+        mark: lit,
+        index: mix(lit, p.catch, 0.35),
+    }
+}
+
+/// Studio: a charcoal console cap, an insert in the track's colour (`hue`; the metal when it
+/// has none), a white index.
+pub(super) fn studio(p: &Pal, hue: Option<Color32>, chosen: bool, hot: bool) -> DInk {
+    let lift = |c: Color32| if hot { mix(c, p.catch, 0.10) } else { c };
+    let body = [
+        lift(mix(p.edge, p.metal[1], 0.46)),
+        lift(mix(p.edge, p.metal[2], 0.34)),
+        lift(mix(p.edge, p.metal[2], 0.22)),
+    ];
+    let insert = hue.unwrap_or(p.metal[1]);
+    let insert = if chosen { shade(insert, 0.06) } else { insert };
+    DInk {
+        rim: p.edge,
+        shade: p.edge,
+        catch: p.catch,
+        shadow: p.cap_shadow,
+        body,
+        mark: insert,
+        index: p.ink1,
+    }
+}
+
+/// Lapis: the theme's blue cut as a stone, gold flecks and a gold index (the solo amber);
+/// a chosen strip's stone takes a little of its colour.
+pub(super) fn lapis(p: &Pal, chosen: Option<Color32>, hot: bool) -> DInk {
+    let stone = |t: f32| {
+        let c = mix(p.accent, p.edge, t);
+        let c = chosen.map_or(c, |h| mix(c, h, 0.30));
+        if hot {
+            mix(c, p.catch, 0.10)
+        } else {
+            c
+        }
+    };
+    DInk {
+        rim: p.edge,
+        shade: p.edge,
+        catch: p.catch,
+        shadow: p.cap_shadow,
+        body: [stone(0.28), stone(0.50), stone(0.70)],
+        mark: p.solo,
+        index: p.solo,
+    }
+}
+
+fn paint_of(sh: Shader) -> Paint {
+    Paint {
+        shader: sh,
+        anti_alias: true,
+        ..Default::default()
+    }
+}
+
+fn fill_rr(pix: &mut Pixmap, (x, y, w, h, r): (f32, f32, f32, f32, f32), sh: Shader) {
+    if let Some(path) = rrect_path(x, y, w, h, r) {
+        pix.fill_path(
+            &path,
+            &paint_of(sh),
+            FillRule::Winding,
+            Transform::identity(),
+            None,
+        );
+    }
+}
+
+fn rect(pix: &mut Pixmap, (x, y, w, h): (f32, f32, f32, f32), c: Color32, a: f32) {
+    if let Some(r) = R::from_xywh(x, y, w, h) {
+        let mut p = Paint::default();
+        p.set_color(ts(c, a));
+        pix.fill_rect(r, &p, Transform::identity(), None);
+    }
+}
+
+fn poly(pix: &mut Pixmap, pts: &[(f32, f32)], c: Color32, a: f32) {
+    let mut pb = PathBuilder::new();
+    for (i, (x, y)) in pts.iter().enumerate() {
+        if i == 0 {
+            pb.move_to(*x, *y);
+        } else {
+            pb.line_to(*x, *y);
+        }
+    }
+    pb.close();
+    if let Some(path) = pb.finish() {
+        pix.fill_path(
+            &path,
+            &paint_of(Shader::SolidColor(ts(c, a))),
+            FillRule::Winding,
+            Transform::identity(),
+            None,
+        );
+    }
+}
+
+fn grad(p0: (f32, f32), p1: (f32, f32), stops: &[(f32, Color32, f32)]) -> Option<Shader<'static>> {
+    LinearGradient::new(
+        Point::from_xy(p0.0, p0.1),
+        Point::from_xy(p1.0, p1.1),
+        stops
+            .iter()
+            .map(|(t, c, a)| GradientStop::new(*t, ts(*c, *a)))
+            .collect(),
+        SpreadMode::Pad,
+        Transform::identity(),
+    )
+}
+
+/// The soft shadow and the rim every design stands on.
+fn stand(pix: &mut Pixmap, (mx, my): (f32, f32), w: f32, h: f32, k: f32, r: f32, c: &DInk) {
+    let drop = (1.5 * k).round();
+    for (grow, a) in [(2.0 * k, 0.10), (1.0 * k, 0.16), (0.0, 0.28)] {
+        fill_rr(
+            pix,
+            (
+                mx - grow,
+                my - grow + drop,
+                w + 2.0 * grow,
+                h + 2.0 * grow,
+                r + grow,
+            ),
+            Shader::SolidColor(ts(c.shadow, a)),
+        );
+    }
+}
+
+/// Shading across a rounded body: both sides fall into shade, a light column stands left
+/// of centre.
+fn across(pix: &mut Pixmap, body: (f32, f32, f32, f32, f32), c: &DInk, strength: f32) {
+    let (x, _, w, _, _) = body;
+    if let Some(g) = grad(
+        (x, 0.0),
+        (x + w, 0.0),
+        &[
+            (0.0, c.shade, 0.40 * strength),
+            (0.18, c.shade, 0.08 * strength),
+            (0.34, c.catch, 0.14 * strength),
+            (0.55, c.shade, 0.0),
+            (0.85, c.shade, 0.16 * strength),
+            (1.0, c.shade, 0.48 * strength),
+        ],
+    ) {
+        fill_rr(pix, body, g);
+    }
+}
+
+/// The index past the cap on both sides, over the groove, outlined in the rim.
+#[allow(clippy::too_many_arguments)]
+fn reach_index(
+    pix: &mut Pixmap,
+    mx: f32,
+    w: f32,
+    cy: f32,
+    lw: f32,
+    reach: f32,
+    c: Color32,
+    rim: Color32,
+) {
+    for x in [mx - reach, mx + w] {
+        rect(pix, (x, cy - 1.0, reach, lw + 2.0), rim, 0.55);
+    }
+    rect(pix, (mx - reach, cy, w + 2.0 * reach, lw), c, 1.0);
+}
+
+/// Graphite into `pix`: its outer edge at (`mx`, `my`), `w` × `h` pixels.
+pub(super) fn draw_graphite(
+    pix: &mut Pixmap,
+    m: (f32, f32),
+    w: f32,
+    h: f32,
+    (k, reach): (f32, f32),
+    c: &DInk,
+) {
+    let (mx, my) = m;
+    let r = (3.0 * k).round().max(1.0);
+    stand(pix, m, w, h, k, r, c);
+    fill_rr(pix, (mx, my, w, h, r), Shader::SolidColor(ts(c.rim, 1.0)));
+    let body = (mx + 1.0, my + 1.0, w - 2.0, h - 2.0, (r - 1.0).max(1.0));
+    if let Some(g) = grad(
+        (0.0, body.1),
+        (0.0, body.1 + body.3),
+        &[
+            (0.0, c.body[0], 1.0),
+            (0.45, c.body[1], 1.0),
+            (1.0, c.body[2], 1.0),
+        ],
+    ) {
+        fill_rr(pix, body, g);
+    }
+    across(pix, body, c, 0.85);
+    // Its top edge catches the light.
+    rect(
+        pix,
+        (body.0 + 2.0, body.1, body.2 - 4.0, 1.0),
+        c.catch,
+        0.38,
+    );
+    let cy = (my + h * 0.5).floor();
+    let lw = k.round().max(1.0);
+    // The glow: the light of the index spread into the graphite round it.
+    for (d, a) in [(3.0 * k, 0.10), (2.0 * k, 0.17), (1.0 * k, 0.30)] {
+        let d = d.round();
+        rect(pix, (body.0, cy - d, body.2, lw + 2.0 * d), c.mark, a);
+    }
+    reach_index(pix, mx, w, cy, lw, (reach * k).round(), c.index, c.rim);
+    // Over the groove, the light glows a little too.
+    let rr = (reach * k).round();
+    for x in [mx - rr, mx + w] {
+        rect(pix, (x, cy - lw, rr, 3.0 * lw), c.mark, 0.22);
+    }
+}
+
+/// Studio into `pix`.
+pub(super) fn draw_studio(
+    pix: &mut Pixmap,
+    m: (f32, f32),
+    w: f32,
+    h: f32,
+    (k, reach): (f32, f32),
+    c: &DInk,
+) {
+    let (mx, my) = m;
+    let r = (3.0 * k).round().max(1.0);
+    stand(pix, m, w, h, k, r, c);
+    fill_rr(pix, (mx, my, w, h, r), Shader::SolidColor(ts(c.rim, 1.0)));
+    let body = (mx + 1.0, my + 1.0, w - 2.0, h - 2.0, (r - 1.0).max(1.0));
+    if let Some(g) = grad(
+        (0.0, body.1),
+        (0.0, body.1 + body.3),
+        &[
+            (0.0, c.body[0], 1.0),
+            (0.5, c.body[1], 1.0),
+            (1.0, c.body[2], 1.0),
+        ],
+    ) {
+        fill_rr(pix, body, g);
+    }
+    across(pix, body, c, 1.0);
+    // The insert in the track's colour on the top, lit at its top edge.
+    let inset = (2.5 * k).round();
+    let ins = (
+        body.0 + inset,
+        body.1 + inset,
+        body.2 - 2.0 * inset,
+        (h * 0.30).round(),
+        (2.0 * k).round(),
+    );
+    if let Some(g) = grad(
+        (0.0, ins.1),
+        (0.0, ins.1 + ins.3),
+        &[
+            (0.0, shade(c.mark, 0.14), 1.0),
+            (0.5, c.mark, 1.0),
+            (1.0, shade(c.mark, -0.14), 1.0),
+        ],
+    ) {
+        fill_rr(pix, ins, g);
+    }
+    rect(pix, (ins.0 + 1.0, ins.1, ins.2 - 2.0, 1.0), c.catch, 0.55);
+    // The white index a little under the middle, and the ribs of the grip under it.
+    let cy = (my + h * 0.5 + 2.0 * k).floor();
+    let lw = k.round().max(1.0);
+    reach_index(pix, mx, w, cy, lw, (reach * k).round(), c.index, c.rim);
+    let step = (3.0 * k).round().max(2.0);
+    for i in 1..=3 {
+        let y = cy + lw + step * i as f32;
+        if y + 2.0 < body.1 + body.3 - 1.0 {
+            rect(
+                pix,
+                (body.0 + inset, y, body.2 - 2.0 * inset, 1.0),
+                c.shade,
+                0.50,
+            );
+            rect(
+                pix,
+                (body.0 + inset, y + 1.0, body.2 - 2.0 * inset, 1.0),
+                c.catch,
+                0.12,
+            );
+        }
+    }
+}
+
+/// Lapis into `pix`: an octagon cut as a stone, its upper facets lit, flecks of gold.
+pub(super) fn draw_lapis(
+    pix: &mut Pixmap,
+    m: (f32, f32),
+    w: f32,
+    h: f32,
+    (k, reach): (f32, f32),
+    c: &DInk,
+) {
+    let (mx, my) = m;
+    let ch = (4.0 * k).round().max(2.0);
+    let (x0, y0, x1, y1) = (mx, my, mx + w, my + h);
+    let cy = (my + h * 0.5).floor();
+    let outline = [
+        (x0 + ch, y0),
+        (x1 - ch, y0),
+        (x1, y0 + ch),
+        (x1, y1 - ch),
+        (x1 - ch, y1),
+        (x0 + ch, y1),
+        (x0, y1 - ch),
+        (x0, y0 + ch),
+    ];
+    // Its shadow and rim follow the stone's outline.
+    let drop = (1.5 * k).round();
+    for (grow, a) in [(2.0 * k, 0.10), (1.0 * k, 0.16), (0.0, 0.28)] {
+        let pts: Vec<(f32, f32)> = outline
+            .iter()
+            .map(|(x, y)| {
+                let (cx, cyy) = (mx + w * 0.5, my + h * 0.5);
+                let gx = if *x < cx { -grow } else { grow };
+                let gy = if *y < cyy { -grow } else { grow };
+                (x + gx, y + gy + drop)
+            })
+            .collect();
+        poly(pix, &pts, c.shadow, a);
+    }
+    poly(pix, &outline, c.rim, 1.0);
+    // The facets: the table (the front face), the upper bevel and sides lit, the lower ones
+    // in shade.
+    let i = 1.0;
+    let (ax0, ay0, ax1, ay1) = (x0 + i, y0 + i, x1 - i, y1 - i);
+    let t = 2.0 * ch;
+    let table = (ax0 + t * 0.5, ay0 + ch, ax1 - t * 0.5, ay1 - ch);
+    poly(
+        pix,
+        &[
+            (ax0 + ch, ay0),
+            (ax1 - ch, ay0),
+            (table.2, table.1),
+            (table.0, table.1),
+        ],
+        mix(c.body[0], c.catch, 0.40),
+        1.0,
+    );
+    poly(
+        pix,
+        &[
+            (ax0, ay0 + ch),
+            (ax0 + ch, ay0),
+            (table.0, table.1),
+            (table.0, cy),
+            (ax0, cy),
+        ],
+        mix(c.body[0], c.catch, 0.20),
+        1.0,
+    );
+    poly(
+        pix,
+        &[
+            (ax1, ay0 + ch),
+            (ax1 - ch, ay0),
+            (table.2, table.1),
+            (table.2, cy),
+            (ax1, cy),
+        ],
+        c.body[1],
+        1.0,
+    );
+    poly(
+        pix,
+        &[
+            (ax0, cy),
+            (table.0, cy),
+            (table.0, table.3),
+            (ax0 + ch, ay1),
+            (ax0, ay1 - ch),
+        ],
+        mix(c.body[1], c.body[2], 0.25),
+        1.0,
+    );
+    poly(
+        pix,
+        &[
+            (ax1, cy),
+            (table.2, cy),
+            (table.2, table.3),
+            (ax1 - ch, ay1),
+            (ax1, ay1 - ch),
+        ],
+        c.body[2],
+        1.0,
+    );
+    poly(
+        pix,
+        &[
+            (table.0, table.3),
+            (table.2, table.3),
+            (ax1 - ch, ay1),
+            (ax0 + ch, ay1),
+        ],
+        mix(c.body[2], c.shade, 0.35),
+        1.0,
+    );
+    // The table: lit above the index, a step darker below it.
+    poly(
+        pix,
+        &[
+            (table.0, table.1),
+            (table.2, table.1),
+            (table.2, cy),
+            (table.0, cy),
+        ],
+        c.body[0],
+        1.0,
+    );
+    poly(
+        pix,
+        &[
+            (table.0, cy),
+            (table.2, cy),
+            (table.2, table.3),
+            (table.0, table.3),
+        ],
+        mix(c.body[0], c.body[1], 0.55),
+        1.0,
+    );
+    // Pyrite: a few flecks of gold in the stone.
+    let fleck = (0.6 * k).max(0.6);
+    for (fx, fy) in [
+        (0.32, 0.24),
+        (0.64, 0.36),
+        (0.42, 0.70),
+        (0.70, 0.80),
+        (0.26, 0.62),
+    ] {
+        let (x, y) = (mx + w * fx, my + h * fy);
+        if let Some(path) = PathBuilder::from_circle(x, y, fleck) {
+            pix.fill_path(
+                &path,
+                &paint_of(Shader::SolidColor(ts(mix(c.mark, c.catch, 0.30), 0.9))),
+                FillRule::Winding,
+                Transform::identity(),
+                None,
+            );
+        }
+    }
+    // The gold index, its upper edge catching the light.
+    let lw = (1.5 * k).round().max(1.0);
+    reach_index(pix, mx, w, cy, lw, (reach * k).round(), c.index, c.rim);
+    rect(pix, (mx, cy, w, 1.0), mix(c.mark, c.catch, 0.5), 0.8);
+}

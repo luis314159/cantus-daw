@@ -18,7 +18,8 @@
 //! theme of its own, `--tag=<word>` in the file's name): a ladder or an ink tried in
 //! pictures before it is written into a theme file. `--theme=<preset id>` shoots another
 //! shipped theme. `--clips=soft|medium|vivid` shoots with the user's clip colour (Settings ▸
-//! Appearance), its word in the file's name.
+//! Appearance), its word in the file's name. `--fader=graphite|console|studio|lapis|ivory|metal`
+//! shoots with that fader cap (round 43).
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -82,6 +83,8 @@ fn main() {
         tag: value("--tag=").unwrap_or_default(),
         theme: value("--theme=").unwrap_or_default(),
         clips: value("--clips=").unwrap_or_default(),
+        fader: value("--fader=").unwrap_or_default(),
+        knob: value("--knob=").unwrap_or_default(),
     };
     let named: Vec<&str> = rest
         .iter()
@@ -109,6 +112,10 @@ struct Look {
     tag: String,
     theme: String,
     clips: String,
+    /// `--fader=graphite|console|studio|lapis|ivory|metal`: the fader cap (round 43).
+    fader: String,
+    /// `--knob=graphite|silver|console|lapis|flat`: the mixer's knobs (round 43).
+    knob: String,
 }
 
 /// `rrggbb` or `rrggbbaa` as a colour.
@@ -227,6 +234,27 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         app.appearance
             .assign(mode, format!("preset:{}", look.theme));
     }
+    if !look.fader.is_empty() {
+        use cantus_ui::kit::fader::FaderCap;
+        app.appearance.fader = match look.fader.as_str() {
+            "console" => FaderCap::Console,
+            "studio" => FaderCap::Studio,
+            "lapis" => FaderCap::Lapis,
+            "ivory" => FaderCap::Classic,
+            "metal" => FaderCap::Metal,
+            _ => FaderCap::Graphite,
+        };
+    }
+    if !look.knob.is_empty() {
+        use cantus_ui::kit::knob_slate::DeskKnob;
+        app.appearance.knob = match look.knob.as_str() {
+            "silver" => DeskKnob::Silver,
+            "console" => DeskKnob::Console,
+            "lapis" => DeskKnob::Lapis,
+            "flat" => DeskKnob::Flat,
+            _ => DeskKnob::Graphite,
+        };
+    }
     app.attach(&ctx);
     studio::studio(&mut app, 256);
     if !look.clips.is_empty() {
@@ -325,10 +353,14 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         } else {
             format!("-{}", look.theme)
         },
-        if look.tag.is_empty() && look.clips.is_empty() {
+        if look.tag.is_empty()
+            && look.clips.is_empty()
+            && look.fader.is_empty()
+            && look.knob.is_empty()
+        {
             String::new()
         } else {
-            format!("-{}{}", look.tag, look.clips)
+            format!("-{}{}{}{}", look.tag, look.clips, look.fader, look.knob)
         },
         if es { "es" } else { "en" },
         (zoom * 100.0).round() as u32

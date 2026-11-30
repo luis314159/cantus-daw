@@ -435,10 +435,31 @@ fn pill<const N: usize>(
         let resp = sense(ui, pass, cr, pid(c.id(), sg.part), Sense::click());
         let hot = resp.as_ref().is_some_and(|r| r.hovered());
         if let Some(on) = sg.on {
+            // Round 43, `polish` (delivery C): a key on is lit — a soft glow into the well
+            // round it, its face lighter at the top, a highlight along its top edge.
+            let on = if hot { mix(on, p.ink1, 0.12) } else { on };
+            let face = b.snap_rect(cr.shrink(1.5));
             b.rrect(
-                b.snap_rect(cr.shrink(1.5)),
+                b.snap_rect(cr.shrink(0.5)),
+                3.0,
+                Fill::Solid(with_alpha(on, 0.28)),
+            );
+            b.rrect(
+                face,
                 2.5,
-                Fill::Solid(if hot { mix(on, p.ink1, 0.12) } else { on }),
+                // Lighter at the top, the key's own colour over its lower two thirds.
+                Fill::Stops(&[
+                    (0.0, crate::kit::color::shade(on, 0.10)),
+                    (0.35, on),
+                    (1.0, on),
+                ]),
+            );
+            b.hline(
+                face.left() + 2.0,
+                face.right() - 2.0,
+                face.top() + 0.5 * b.px(),
+                b.px(),
+                with_alpha(crate::kit::color::shade(on, 0.28), 0.9),
             );
         } else if hot {
             b.rrect(b.snap_rect(cr.shrink(1.5)), 2.5, Fill::Solid(p.well_hi));
@@ -661,7 +682,7 @@ pub(super) fn knob_row(
     let hit = Rect::from_center_size(kc, vec2(2.0 * r + 8.0, 2.0 * r + 8.0).max(vec2(24.0, 24.0)));
     let resp = sense(ui, pass, hit, pid(c.id(), part), Sense::click_and_drag());
     let st = resp.as_ref().map_or(State::REST, |r| State::of(r, false));
-    let ks = s.scaled(s.k * r / 10.0);
+    let ks = desk_knob_style(s, &pass.pal, r);
     let dm = DeskMod::new(app, target, pos, &ks);
     if let Some(resp) = &resp {
         if !c.master {
@@ -743,7 +764,7 @@ pub(super) fn knob_row(
             }
         }
     }
-    knob::paint(
+    desk_knob(
         b,
         kc,
         &ks,
@@ -753,8 +774,68 @@ pub(super) fn knob_row(
             rings: dm.rings(),
             ..KnobLook::new(KnobSize::Mini, pos, origin)
         },
+        c.hue,
     );
     dm.paint_drop(b, ui, resp.as_ref(), hit, s);
+}
+
+/// The desk's knobs' style (round 43, `polish`: the owner asked the mixer's knobs and
+/// faders be taken much further): the kit's knob scaled to `r`, wearing the fader caps'
+/// metal — a silver machined cap, a dark pointer, the value's arc and the bipolar notch in
+/// the accent — so the desk reads as one set of hardware.
+fn desk_knob_style(s: &crate::kit::Style, p: &look::Pal, r: f32) -> crate::kit::Style {
+    use crate::kit::knob_slate::DeskKnob;
+    let mut ks = s.scaled(s.k * r / 10.0);
+    let [hi, mid, lo] = p.metal;
+    // The cap's three stops, the pointer and the value's arc of the design the user chose
+    // (Settings ▸ Appearance ▸ Mixer knobs; round 43, Graphite by default).
+    let (cap, pointer, arc) = match crate::kit::knob_slate::desk() {
+        DeskKnob::Graphite => (
+            [
+                mix(p.edge, mid, 0.62),
+                mix(p.edge, lo, 0.48),
+                mix(p.edge, lo, 0.30),
+            ],
+            mix(p.accent, p.catch, 0.45),
+            p.accent,
+        ),
+        DeskKnob::Silver => (
+            [mix(hi, p.catch, 0.25), mid, mix(lo, p.edge, 0.25)],
+            p.cap_index,
+            p.accent,
+        ),
+        DeskKnob::Console => (
+            [
+                mix(p.edge, mid, 0.50),
+                mix(p.edge, lo, 0.36),
+                mix(p.edge, lo, 0.22),
+            ],
+            p.ink1,
+            mix(p.ink1, hi, 0.3),
+        ),
+        DeskKnob::Lapis => ([hi, mid, lo], p.solo, p.solo),
+        DeskKnob::Flat => ([hi, mid, lo], p.ink1, p.accent),
+    };
+    ks.t.cap_hi = cap[0];
+    ks.t.cap_mid = cap[1];
+    ks.t.cap_lo = cap[2];
+    ks.t.text = pointer;
+    ks.t.text_dim = arc;
+    ks.t.placeholder = arc;
+    ks
+}
+
+/// Paint a desk knob in the design the user chose, `hue` its strip's colour.
+fn desk_knob(
+    b: &mut Brush,
+    kc: egui::Pos2,
+    ks: &crate::kit::Style,
+    st: State,
+    look: &KnobLook<'_>,
+    hue: Option<Color32>,
+) {
+    crate::kit::knob_slate::desk_next(crate::kit::knob_slate::desk(), hue);
+    knob::paint(b, kc, ks, st, look);
 }
 
 /// Pan, and beside it the width knob (option C: width left the polarity row); Compact pan
@@ -774,10 +855,12 @@ pub(super) fn pan(
         return;
     }
     let mode = pass.mode();
+    // Round 43, `polish`: the knobs as large as their row holds, so their build shows
+    // (were 7; 9 and 7; 11 and 9).
     let (r, wr) = match mode {
-        WidthMode::Compact => (7.0, 0.0),
-        WidthMode::Wide => (9.0, 7.0),
-        WidthMode::Xl => (11.0, 9.0),
+        WidthMode::Compact => (9.0, 0.0),
+        WidthMode::Wide => (12.0, 9.0),
+        WidthMode::Xl => (14.0, 11.0),
     };
     let cy = if mode == WidthMode::Xl {
         a + 15.0
@@ -1089,7 +1172,11 @@ pub(super) fn fader(
         };
         look::scale_numbers(b, s, x, al, top, bot, &p);
     }
-    look::groove(b, gx, top, bot, &p);
+    if c.empty {
+        look::groove_quiet(b, gx, top, bot, &p);
+    } else {
+        look::groove(b, gx, top, bot, &p);
+    }
     if mode == WidthMode::Wide && !c.master && !c.empty {
         look::ticks(b, gx + g.cap.x * 0.5 + 3.0, top, bot, &p);
     }
@@ -1183,7 +1270,7 @@ pub(super) fn fader(
             crate::kit::fader::Host::Desk
         };
         let hot = st.hovered || st.active;
-        look::fader_cap(b, gx, cy, g.cap, &p, centre, hot, host);
+        look::fader_cap(b, gx, cy, g.cap, &p, centre, hot, host, c.hue);
     }
     if let Some(live) = dm.live {
         let ly = top + (bot - top) * (1.0 - live.clamp(0.0, 1.0));
@@ -1539,7 +1626,7 @@ fn send_row(
     let mut level = send.level.clamp(0.0, 1.0);
     let kr = if large { 7.0 } else { 5.5 };
     let kc = pos2(x0 + w - kr - 1.0, r.center().y);
-    let ks = s.scaled(s.k * kr / 10.0);
+    let ks = desk_knob_style(s, &pass.pal, kr);
     let dm = DeskMod::new(
         app,
         cantus_core::AutoTarget::Send {
@@ -1610,7 +1697,7 @@ fn send_row(
         ink,
     );
     let st = resp.as_ref().map_or(State::REST, |r| State::of(r, false));
-    knob::paint(
+    desk_knob(
         b,
         kc,
         &ks,
@@ -1623,6 +1710,7 @@ fn send_row(
             rings: dm.rings(),
             ..KnobLook::new(KnobSize::Mini, level, 0.0)
         },
+        c.hue,
     );
     dm.paint_drop(
         b,
@@ -1736,7 +1824,7 @@ fn compact_sends(
     let id = pid(Some(sid), Part::SendRow(k as u8));
     let resp = sense(ui, pass, row, id, Sense::click_and_drag());
     let s = pass.s;
-    let ks = s.scaled(s.k * 0.9);
+    let ks = desk_knob_style(s, &pass.pal, 9.0);
     let mut level = send.level.clamp(0.0, 1.0);
     let dm = DeskMod::new(
         app,
@@ -1781,7 +1869,7 @@ fn compact_sends(
         }
     }
     let st = resp.as_ref().map_or(State::REST, |r| State::of(r, false));
-    knob::paint(
+    desk_knob(
         b,
         pr.center(),
         &ks,
@@ -1791,6 +1879,7 @@ fn compact_sends(
             rings: dm.rings(),
             ..KnobLook::new(KnobSize::Mini, level, 0.0)
         },
+        c.hue,
     );
     dm.paint_drop(b, ui, resp.as_ref(), row, s);
     // A press anywhere else closes it.
