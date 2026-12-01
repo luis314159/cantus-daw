@@ -141,3 +141,28 @@ canon's violins −28.2 and −27.8, viola −26.9, cello −25.4, bass −21.8 
 - `cantus-core`'s `set_clamps_rounds_and_clear_restores_the_default` now clears the four macro
   depths a new Arcus maps (`arcus::DEFAULT_DEPTHS`, shared modulation keys) before asking for a
   bare spec.
+
+## What the kind-wide tests asked of Arcus
+
+Run over Arcus for the first time once it was in `ALL` (Windows, the whole `cantus-ui` suite
+and the core, engine, project, AI and DSP suites), they asked for, and got:
+
+- `learn_everywhere` — Arcus's stepped choices in the controllers' table
+  (`inst_choices`: instrument, technique, play mode, dynamic and vibrato sources, friction,
+  bow direction, the cross-tunings by their full names, the card's chips as their short forms).
+- `ux_help_line` — the picture's drag (contact across, force up and down) says so on the help
+  line (`arcus.picture.hint`, both languages).
+- `kit::skin::side`'s uniqueness rule — Arcus's accent was 3° from Comparatio's walnut
+  colourway, both of wood: garnet 335° → a plum garnet 312° (26° from Comparatio, 56° from
+  Fides's copper). The site's and README's pictures were shot again with it.
+- `preset_render` — 19 of Arcus's 39 presets sit outside their role's ±2 LU window on the
+  browser's audition phrases (the violins and violas +2.3…+3.8 LU, the bowed basses −4.5…−6.0,
+  the viola's tremolo −2.4): its presets were levelled in music by `arcus_level_e2e` instead.
+  Listed in `tests/data/preset_render_known.txt` with the measures (the mechanism's own list;
+  it was empty), for the owner's ABX to settle with the sound.
+- `project_ids_e2e` — its 72 pairs of nine demos (42 of seven before) filled the engine's
+  event queue (4 096): the test never drained it, as every UI frame does (`engine.poll()`), and
+  after some fifty switches the engine had nowhere to hand back the old project's units and
+  counted them dropped. Measured with the old demos alone in nine places: the same drops at
+  the same point, so it was the harness, not the songs. The test now polls as a frame does.
+- `instrument_reference`, `inst_contract` (rest) and `cantus-core`'s clear test — above.

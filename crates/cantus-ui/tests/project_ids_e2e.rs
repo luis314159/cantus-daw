@@ -6,7 +6,7 @@
 //! known issue). An app made by `CantusApp::assemble` with the real engine handle and its
 //! processor, and:
 //!
-//! - **every demo after every other** (both orders, the 42 pairs), opened as the demo picker
+//! - **every demo after every other** (both orders, the 72 pairs), opened as the demo picker
 //!   opens it: the engine runs, chain by chain, exactly the units the new demo opened alone
 //!   runs — its own ids, in their places, of their kinds — and every insert of it;
 //! - **the same through *Replace project*** (an import, a recovery, the AI's door), its undo
@@ -53,6 +53,11 @@ fn play(app: &mut CantusApp, proc_: &mut Processor, frames: usize) -> Vec<f32> {
         out.extend_from_slice(&buf);
         done += n;
         app.sync_engine();
+        // r43:arcus-ship — and drains what the engine handed back, as every UI frame does
+        // (`app.rs`'s `engine.poll()`): unpolled, the event queue (4 096) filled after some
+        // fifty project switches and the engine dropped the next one's units — the 72 pairs
+        // of nine demos reached it, the 42 of seven did not.
+        app.engine.poll();
     }
     out
 }
@@ -65,6 +70,7 @@ fn settle(app: &mut CantusApp, proc_: &mut Processor) {
         proc_.settle();
         let mut buf = vec![0f32; 2 * 64];
         proc_.process(&mut buf, 2);
+        app.engine.poll(); // r43:arcus-ship — as a UI frame does (see `play`)
     }
     app.sync_engine();
     proc_.settle();
