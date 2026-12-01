@@ -122,12 +122,17 @@ def decay_curve(t60, lines):
     import math
     bins = {}
     for i, v in t60.items():
-        b = math.floor(math.log2(float(lines[i]['f']) / 63.0) * 2)
-        bins.setdefault(b, []).append(v)
+        f = float(lines[i]['f'])
+        b = math.floor(math.log2(f / 63.0) * 2)
+        bins.setdefault(b, []).append((f, v))
     out = []
     for b in sorted(bins):
-        xs = sorted(bins[b])
-        out.append((63.0 * 2 ** ((b + 0.5) / 2), xs[len(xs) // 2], len(xs)))
+        xs = sorted(v for _, v in bins[b])
+        # The lines' own geometric mean, never the bin's centre: this ride's lowest measured line
+        # sits at 251.14 Hz in a bin centred on 212, and a curve read at 212 Hz claims something
+        # about a region the plate has nothing in.
+        fbar = math.exp(sum(math.log(f) for f, _ in bins[b]) / len(bins[b]))
+        out.append((fbar, xs[len(xs) // 2], len(xs)))
     return out
 
 

@@ -374,3 +374,76 @@ The region **3.4 to 10 kHz**. The curve ends at 3.4 kHz, `top` pins only 11.2 kH
 (the render's 8 kHz octave rings 5.26 s against 3.56). The hand-over itself has a named step: the
 curve's 10.18 s at 3.4 kHz against the law's 7.63, +33 %. Nothing was scaled to hide it, because
 the curve's top bin rests on four lines.
+
+---
+
+## 2026-12-01, the reverse engineering the owner asked for: what is the plate and what is the room
+
+He asked for it in those words - decompose the recording, find where each part comes from, model
+it - and the first thing it found is that **a quarter of the round's measured error was not the
+model's.**
+
+### Under 160 Hz the recording is the stand and the floor, and the judge was counting it
+
+The 30-180 Hz band of `Ride_tip/09` is 17 dB under the take and it is **lines, not noise** (the
+twelve loudest peaks hold the band's whole energy). Its two strongest are at **48.3 and 52.2 Hz**,
+13 dB over the first identified line at 79.2 - and they are not in the identified set at all. The
+band **thumps and dies**: its envelope runs -8.5 dB at the strike, -22.1 at 50 ms, -30.7 at
+200 ms, then a plateau. A 0.5 s thump, not a 12 s ring.
+
+Three things say it is not the plate:
+
+1. **it does not move with the stroke.** The pair sits at 47.4-48.3 and 53-54 Hz from the softest
+   take (-40.8 dBFS) to the hardest (-16.6), so it is a linear structure resonance and not a felt
+   washer stiffening under load;
+2. **it is on every articulation and every microphone** - tip, shank, shank-bell, OH, Amb - at the
+   same frequency;
+3. **`hihat-data` had already found it and said so**: "52.1-53.8 Hz, closed, closed-shank, open,
+   open-tip, semi-open, ride-shank, crash-left: the stand or the floor - it survives the hat being
+   clamped shut, which no plate mode does". That is decisive, and this round spent four renders
+   not connecting it.
+
+So a model of the plate alone is **supposed** to be 25-37 dB short under 160 Hz, and counting
+those cells measures the studio's hardware. `pair.py` gained `--above HZ` for it. Judged on the
+plate - above 160 Hz - the render reads **6.56 dB a cell** against take 09 and **6.12** against the
+hard take 15, where counting the stand read 10.98 and 11.26.
+
+**And the stand is now measurable, if anyone wants it**: two modes at ~47.5 and ~53.5 Hz, level
+independent, T60 about 0.5 s, 17 dB under the take. The design already reserves a place for it
+(T-10, "the assembly/stand source at 0, bit-identical"), and it belongs behind a switch rather
+than baked in: a modelled cymbal should not carry one studio's stand.
+
+### Two of my own claims withdrawn by the same pass
+
+**"The attack is twice too bright"** - from a centroid of 8 827 Hz against 4 618. Wrong reading:
+in the 0-20 ms window, from 630 Hz to 16 kHz the render sits within **±5 dB** of the recording.
+What moved the centroid was the missing 25-37 dB under 160 Hz, which is the stand. A centroid over
+a band the model deliberately does not have is not a measure of the model.
+
+**"The decay is 40 % long above 3.4 kHz"** - from the render's 8 kHz octave ringing 5.26 s against
+3.56. That 3.56 is take **09**, which is 7.2 s long and fades from 5.6; the hard take 15 is 8.4 s
+and reads **5.12 s** there. The render is right and the comparison was short. The round has now
+made this same mistake - fitting or judging against a take too short for the decay - three times,
+and DESIGN §1.5 warns about it in writing.
+
+### What the decomposition leaves as real, and the cascade's own signature
+
+Above 160 Hz, in the first 100 ms, the render is within about ±8 dB everywhere. What is left:
+
+- **the top octaves are 7-10 dB too loud** against the hard take (8 kHz at 0.0 and 16 kHz at -2.3
+  relative to the loudest octave, against -6.7 and -12.2). This is the level curve held flat above
+  2.9 kHz where the lines stop. Both candidates for a trend point the **wrong way**: the measured
+  bins' own slope is +4 to +8 dB an octave (selection - ESPRIT finds a band's strongest lines and
+  a higher band holds more of them), and the simple radiation argument gives +6 dB an octave
+  (acceleration `omega^2` times a mode's volume factor `1/omega`). The recording wants about -4.
+  So the top end is a genuine open problem for the radiation model, not a knob;
+- **the cascade, seen directly.** On the hard take the recording's octaves *peak* at 13.7, 115,
+  26, 2.7, **260.7**, **487.2**, 3.1, 2.1 ms. The 2 kHz octave reaches its maximum a quarter of a
+  second after the strike and the 4 kHz octave half a second after. **A linear bank peaks at the
+  strike in every band**, and this one does (12, 56, 58, 74, 120, 67, 4, 4 ms - what is left there
+  is a dense band's beating wandering under a 20 ms smoother, not a build-up). Energy arriving in
+  2-4 kHz over hundreds of milliseconds is the chain, and it is now a target with numbers rather
+  than a design intention.
+
+Together with the band-outlasts-its-modes factor of 2-3 measured in the decay pass, the chain now
+has two independent measured signatures to be judged against before anybody writes it.

@@ -731,7 +731,7 @@ fn the_poles_are_pinned() {
         b.built()
     );
     assert_eq!(b.built(), 1_395, "the ride's mode count moved");
-    assert_eq!(h, 0x5981_d20f_9fcd_29c6, "the ride's poles at 48 kHz moved");
+    assert_eq!(h, 0xb1dc_bafd_6487_f2d5, "the ride's poles at 48 kHz moved");
 }
 
 /// A struck plate falls silent, and the cull gets all the way there.
@@ -772,22 +772,25 @@ fn a_struck_plate_falls_silent() {
 /// it. A median of one line is that line, which is still the only thing measured about its
 /// band.
 fn band_curve(pick: fn(&Line) -> f32) -> Vec<(f64, f64)> {
-    let mut bins: Vec<(i64, Vec<f64>)> = Vec::new();
+    let mut bins: Vec<(i64, Vec<f64>, Vec<f64>)> = Vec::new();
     for l in RIDE.lines {
         let v = pick(l);
         if !v.is_finite() {
             continue;
         }
         let b = (math::log2(l.hz / 63.0) * 2.0).floor() as i64;
-        match bins.iter_mut().find(|(k, _)| *k == b) {
-            Some((_, xs)) => xs.push(v as f64),
-            None => bins.push((b, vec![v as f64])),
+        match bins.iter_mut().find(|(k, _, _)| *k == b) {
+            Some((_, xs, fs)) => {
+                xs.push(v as f64);
+                fs.push(math::log2(l.hz));
+            }
+            None => bins.push((b, vec![v as f64], vec![math::log2(l.hz)])),
         }
     }
-    bins.sort_by_key(|(b, _)| *b);
+    bins.sort_by_key(|(b, _, _)| *b);
     bins.iter()
-        .filter(|(_, xs)| !xs.is_empty())
-        .map(|(b, xs)| {
+        .filter(|(_, xs, _)| !xs.is_empty())
+        .map(|(_, xs, fs)| {
             let mut xs = xs.clone();
             xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             // The mean of the two middle values when the count is even. Taking `xs[len/2]`
@@ -799,7 +802,13 @@ fn band_curve(pick: fn(&Line) -> f32) -> Vec<(f64, f64)> {
             } else {
                 0.5 * (xs[xs.len() / 2 - 1] + xs[xs.len() / 2])
             };
-            (63.0 * math::exp2((*b as f64 + 0.5) / 2.0), mid)
+            // **The lines' own geometric mean, never the bin's centre.** This ride's lowest
+            // measured line is at 251.14 Hz and its bin is centred on 212, so putting the bin's
+            // centre on the x axis claimed a -23 dB level at 212 Hz where the plate has nothing,
+            // and the lattice modes in the 198 Hz third octave came out **+29 dB** over the
+            // recording. A bin says what its lines say, at the frequency they are at.
+            let fbar = fs.iter().sum::<f64>() / fs.len() as f64;
+            (math::exp2(fbar), mid)
         })
         .collect()
 }

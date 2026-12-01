@@ -721,13 +721,13 @@ pub(crate) const RIDE_LINES: &[Line] = &[
 /// about bands - a band's envelope on a real plate is fed by its neighbours - it is wrong about
 /// modes, exactly as DESIGN section 1.5 predicted.
 pub(crate) const RIDE_DECAY: &[(f64, f32)] = &[
-    (211.9, 5.00),   // 1 line(s)
-    (299.7, 5.63),   // 2 line(s)
-    (423.8, 11.24),  // 10 line(s)
-    (599.4, 13.18),  // 5 line(s)
-    (847.6, 15.55),  // 12 line(s)
-    (1198.7, 12.98), // 10 line(s)
-    (1695.2, 14.22), // 12 line(s)
-    (2397.4, 10.49), // 14 line(s)
-    (3390.5, 10.18), // 4 line(s)
+    (251.1, 5.00),   // 1 line(s)
+    (318.6, 5.63),   // 2 line(s)
+    (416.9, 11.24),  // 10 line(s)
+    (663.9, 13.18),  // 5 line(s)
+    (843.0, 15.55),  // 12 line(s)
+    (1235.6, 12.98), // 10 line(s)
+    (1702.7, 14.22), // 12 line(s)
+    (2431.3, 10.49), // 14 line(s)
+    (2909.2, 10.18), // 4 line(s)
 ];

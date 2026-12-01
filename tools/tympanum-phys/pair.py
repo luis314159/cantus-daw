@@ -2,7 +2,14 @@
 time (0-20, 20-100, 100-400, 400-1000 ms), the second less the first, each file from its
 own onset and at the level it has. For a listening kit's pairs (recorded / modelled).
 
-    python -I pair.py [--plate] [--match] <recorded.wav> <model.wav> [...more pairs]
+    python -I pair.py [--plate] [--match] [--above HZ] <recorded.wav> <model.wav> [...]
+
+`--above HZ` leaves out every band under `HZ`. Use it on a cymbal: round 43's own study ruled
+the recordings' bands under 160 Hz to be **the stand and the floor, not the plate** - a line at
+52.1-53.8 Hz appears in seven different articulations and survives the hi-hat being clamped shut,
+which no plate mode can do, and on the ride it sits at 47.6/54.1 Hz at the same frequency from the
+softest take to the hardest. A model of the plate alone is *supposed* to be 25-37 dB short there,
+so counting those cells measures the studio's hardware and calls it a modelling error.
 
 `--match` takes the **level** out of the judgement: the model is scaled by the one gain that
 minimises the mean |d| over the cells both files have (the median of the differences, which is
@@ -48,8 +55,10 @@ def thirds(x, sr, wins=None, cs=None):
     return np.array(out)
 
 
-def compare(pa, pb, quiet=False, plate=False, match=False):
+def compare(pa, pb, quiet=False, plate=False, match=False, above=0.0):
     wins, cs = (LONG, CS_WIDE) if plate else (WINS, CS)
+    if above > 0:
+        cs = np.array([c for c in cs if c >= above])
     a, sr = sf.read(pa, always_2d=True); b, sr2 = sf.read(pb, always_2d=True)
     a, b = a.mean(axis=1), b.mean(axis=1)
     a, b = a[max(onset(a) - 24, 0):], b[max(onset(b) - 24, 0):]
@@ -67,6 +76,8 @@ def compare(pa, pb, quiet=False, plate=False, match=False):
         for (w0, w1), d in zip(wins, D):
             print(f' {w0:4d}-{w1:<4d} ' + ' '.join('    ' if np.isnan(x) else f'{x:+4.0f}' for x in d))
         tail = f'; the model was taken down {gain:+.1f} dB first' if match else ''
+        if above > 0:
+            tail += f'; bands under {above:.0f} Hz left out'
         print(f'mean |d|: {np.nanmean(np.abs(D)):.2f} dB over {int(np.sum(np.isfinite(D)))} cells{tail}')
     return D
 
@@ -75,6 +86,11 @@ if __name__ == '__main__':
     args = sys.argv[1:]
     plate = '--plate' in args
     match = '--match' in args
+    above = 0.0
+    if '--above' in args:
+        i = args.index('--above')
+        above = float(args[i + 1])
+        del args[i:i + 2]
     args = [a for a in args if a not in ('--plate', '--match')]
     for pa, pb in zip(args[0::2], args[1::2]):
-        compare(pa, pb, plate=plate, match=match)
+        compare(pa, pb, plate=plate, match=match, above=above)

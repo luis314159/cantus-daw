@@ -3537,3 +3537,11 @@ vibrato rocks the hand. The body, the head and the face are a baked picture that
 - **Gates:** it is still at rest (ADR 0146's quiet window), it repeats to the bit for a
   given song, export equals the screen, and the owner judges it by eye in a GIF before it is
   done (as the dancer was).
+
+- **A cymbal's stand, measured** (round 43/44): the ride's recordings carry two lines at ~47.5 and
+  ~53.5 Hz that do not move with the stroke, appear on every articulation and every microphone,
+  and thump and die in about 0.5 s - the stand or the floor, not the plate (`hihat-data` proved it
+  by clamping the hat shut). The plate voice is right not to have them, so a **stand source**
+  behind a switch is worth having for the mounted sound, off by default: a modelled cymbal should
+  not carry one studio's hardware. Two modes, a fixed frequency, a short decay (DESIGN's T-10
+  already reserves the place).
