@@ -123,3 +123,4 @@ purus.p.room = Sala {db} dB
 purus.p.none = Todos los módulos apagados
 purus.tip.comb = Arrastra una aguja arriba o abajo: la fundamental la sigue
 purus.tip.tail = Arrastra arriba o abajo para fijar la reducción; arrastra la marca para conservar más o menos de las primeras reflexiones
+purus.l.early.short = Tempranas

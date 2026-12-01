@@ -266,20 +266,20 @@ fn p06_arm_and_record() {
 fn p07_route_a_send() {
     let mut r = rig();
     r.begin(HOME);
-    // Round 39 (the owner's option C): the cables show on demand — the desk's Cables key,
-    // then the strip's socket, then the destination.
-    let cables = cantus_ui::views::mixer::title_rect(&r.ctx, "cables").expect("the Cables key");
-    r.click(cables.center());
+    // Round 43 (the owner, 2026-12-01): the band shows by default again — the strip's
+    // socket, then the destination (round 39's option C needed the Cables key first).
+    // The socket sits under the strip, in the band's row (below the output key).
     let col = strip_column(&r, "Kick");
+    let col = region(col.min.x, col.min.y, col.max.x, 900.0);
     let dot = r.must_control(col, "Drag to a strip");
     r.click(dot.center());
     let target = r.must("14");
     r.click(target.center() + egui::vec2(0.0, 40.0));
     let kick = r.app.project().tracks[1].strip.unwrap();
     assert_eq!(r.app.project().strip(kick).unwrap().sends.len(), 1);
-    // Round 39: des-mixer's strips are wider (62 pt a pitch, was 48) and the cables show
-    // on demand (the owner's option C): one click more, more travel.
-    held("p07 route a send", r.count, c(3, 0, 2400.0));
+    // Round 39: des-mixer's strips are wider (62 pt a pitch, was 48); round 43: the band
+    // shows by default, a click fewer than option C's three.
+    held("p07 route a send", r.count, c(2, 0, 2400.0));
 }
 
 /// Select the strip, click its insert in the inspector (FL: select the strip, its slot, 2).

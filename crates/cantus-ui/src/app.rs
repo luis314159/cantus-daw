@@ -1180,6 +1180,7 @@ impl CantusApp {
         crate::kit::logo::set_icon_colours(mark);
         self.window_icon.want(mark);
         crate::kit::fader::set_cap(self.appearance.fader); // r37:finish
+        crate::kit::knob_slate::set_desk(self.appearance.knob); // r43:polish
         theme::apply(&t, &ctx);
         self.appearance_page.system_dark = dark;
     }

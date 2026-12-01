@@ -145,6 +145,11 @@ enum Act {
     Bypass(StripId, EffectId, bool),
     MoveEffect(StripId, EffectId, usize),
     RemoveEffect(StripId, EffectId),
+    // Round 43, `polish` (`inserts_clip`): copy and paste between strips.
+    CopyInsert(StripId, EffectId),
+    DuplicateInsert(StripId, EffectId),
+    CopyChain(StripId),
+    PasteInserts(StripId),
     /// The master's whole chain in or out.
     MasterFx(bool),
     /// A strip's whole chain in or out.
@@ -171,6 +176,8 @@ enum Act {
     CableKind(CableKindSel),
     CableLevels,
     CableMaster,
+    /// The hovered strip's cables, beside the selection's (off by default, round 43).
+    CableHover,
     /// "Show all": every strip's cables, faint, the selection's lit (round 39).
     CableShowAll,
     CablePreset(CablePreset),
@@ -208,6 +215,7 @@ impl Act {
                 | Act::CableKind(_)
                 | Act::CableLevels
                 | Act::CableMaster
+                | Act::CableHover
                 | Act::CableShowAll
                 | Act::CableStyle(_)
         )
@@ -424,6 +432,8 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
             // picker and the effects inserted last a click away (ADR 0110). It was at the
             // menu's foot, below the window's bottom at 1600 × 900.
             if !app.project().is_vca(id) {
+                // Round 43, `polish`: copying and pasting the chain live at the head of this
+                // submenu, so the strip's menu keeps its foot on a 900-high window.
                 e.push(Entry::sub(Label::Key("effect.add"), Sub::AddEffect(id)));
             }
             snap_menu::strip_rows(app, id, &mut e); // r36:mix
@@ -736,6 +746,26 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
                     .enabled(i + 1 < s.len()),
             );
             e.push(Entry::separator());
+            e.push(
+                Entry::act(
+                    Label::Key("inserts.menu.duplicate"),
+                    Act::DuplicateInsert(id, fx),
+                )
+                .enabled(s.len() < cantus_core::MAX_INSERTS),
+            );
+            e.push(Entry::act(
+                Label::Key("inserts.menu.copy"),
+                Act::CopyInsert(id, fx),
+            ));
+            e.push(Entry::act(
+                Label::Key("inserts.menu.copy_chain"),
+                Act::CopyChain(id),
+            ));
+            e.push(
+                Entry::act(Label::Key("inserts.menu.paste"), Act::PasteInserts(id))
+                    .enabled(app.inserts_copied() > 0),
+            );
+            e.push(Entry::separator());
             e.push(Entry::act(
                 Label::Key("effect.remove"),
                 Act::RemoveEffect(id, fx),
@@ -839,6 +869,9 @@ fn sub_entries(v: &MixerView, app: &CantusApp, sub: Sub, e: &mut Vec<Entry>) {
                 Entry::act(Label::Key("cables.detail.master"), Act::CableMaster)
                     .check(on(o.master))
                     .enabled(o.outputs),
+            );
+            e.push(
+                Entry::act(Label::Key("cables.detail.hover"), Act::CableHover).check(on(o.hover)),
             );
             e.push(Entry::band("cables.menu.quick"));
             let now = o.preset();
@@ -1022,6 +1055,16 @@ fn sub_entries(v: &MixerView, app: &CantusApp, sub: Sub, e: &mut Vec<Entry>) {
         }
         Sub::AddEffect(id) => {
             let full = p.effects_of(id).is_none_or(|s| s.len() >= MAX_INSERTS);
+            // Round 43, `polish`: the chain copied, and pasted on every selected strip.
+            let any = p.effects_of(id).is_some_and(|s| !s.is_empty());
+            e.push(
+                Entry::act(Label::Key("inserts.menu.copy_chain"), Act::CopyChain(id)).enabled(any),
+            );
+            e.push(
+                Entry::act(Label::Key("inserts.menu.paste"), Act::PasteInserts(id))
+                    .enabled(app.inserts_copied() > 0),
+            );
+            e.push(Entry::separator());
             if id == StripId::MASTER {
                 e.push(Entry::act(
                     Label::Key("listen.panel.open"),
@@ -1624,6 +1667,12 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
             });
         }
         Act::RemoveEffect(id, fx) => app.remove_effect(id, fx),
+        Act::CopyInsert(id, fx) => app.copy_insert(id, fx),
+        Act::DuplicateInsert(id, fx) => app.duplicate_insert(id, fx),
+        Act::CopyChain(id) => app.copy_chain(id),
+        Act::PasteInserts(id) => {
+            app.paste_inserts(id);
+        }
         Act::MasteringAssistant => crate::ai_tools::listen::panel::open(app), // r34:listen
         Act::MasterFx(enabled) => {
             app.exec(Command::SetMasterFxEnabled { enabled });
@@ -1671,6 +1720,10 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
         }
         Act::CableMaster => {
             prefs.cable_opts.master = !prefs.cable_opts.master;
+            v.prefs.set(prefs);
+        }
+        Act::CableHover => {
+            prefs.cable_opts.hover = !prefs.cable_opts.hover;
             v.prefs.set(prefs);
         }
         Act::CableStyle(st) => {

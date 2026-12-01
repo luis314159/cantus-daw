@@ -146,7 +146,7 @@ max.learn.silent = Detenido: 10 s sin sonido
 max.learn.limit = Detenido: el empuje está en su límite ({db} dB)
 max.learn.stopped = Detenido
 
-# Preajustes de fábrica.
+# Presets de fábrica.
 preset.max.transparent = Máster transparente
 preset.max.streaming = Streaming −14
 preset.max.loud = Fuerte y denso

@@ -356,7 +356,7 @@ pub fn card(b: &mut Brush, rect: Rect, s: &Style, c: &Card<'_>) -> CardRects {
             .caps(caps)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(Elide::End));
-        let _ = ktext::paint_face(
+        if let Some(p) = ktext::paint_face(
             b,
             Rect::from_min_max(
                 Pos2::new(x, r.title.top()),
@@ -365,7 +365,11 @@ pub fn card(b: &mut Brush, rect: Rect, s: &Style, c: &Card<'_>) -> CardRects {
             &tt,
             s.tk(),
             face,
-        );
+        ) {
+            // The face's rule after the title, up to the control (round 43, `polish`: the
+            // card drew it from the empty title's place, through the words).
+            band::title_rule(b, p.rect, right, r.title, &s);
+        }
     }
     r
 }

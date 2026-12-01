@@ -1029,6 +1029,11 @@ fn a_hovered_bus_with_many_inputs_costs_no_allocation() {
     let mut rig = Rig::with(bus_desk(), false, HD);
     views::mixer::set_width_mode(&mut rig.app, views::mixer::layout::WidthMode::Wide);
     cable_view(&mut rig, CableView::All);
+    // The hovered strip's cables (round 43: an option, off by default), both ways.
+    let mut p = rig.app.mixer.prefs();
+    p.cable_opts.hover = true;
+    p.cable_opts.scope = views::mixer::layout::CableScope::Both;
+    rig.app.mixer.set_prefs(p);
     rig.play();
     rig.run(20, 0);
     let (plain, _) = max_allocs(&hover_fader(&mut rig, 6));

@@ -400,6 +400,8 @@ fn fides_s_key_is_a_cable_on_the_desk_and_a_row_of_the_inspector() {
     r.app.select_strip(own);
     let mut prefs = r.app.mixer.prefs();
     prefs.cables = CableView::Selected;
+    // What arrives at the chosen strip too (the band shows its way out by default).
+    prefs.cable_opts.scope = cantus_ui::views::mixer::layout::CableScope::Both;
     r.app.mixer.set_prefs(prefs);
     let texts = r.frames(4);
     // The desk: one key cable, from the source into Fides's strip.

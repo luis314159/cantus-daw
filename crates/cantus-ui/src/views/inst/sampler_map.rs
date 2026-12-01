@@ -419,12 +419,23 @@ fn paint_map(
             }
         }
     }
-    // Velocity marks at the left edge.
+    // Velocity marks at the left edge, each on a small plate of the map's ink: over a zone
+    // that starts at the left edge its outline and fill crossed them ("9", "6" — round 43,
+    // `polish`).
     for (v, label) in [(32.0, "32"), (64.0, "64"), (96.0, "96")] {
         let y = geo.vel_y(v);
         let lr = Rect::from_min_size(
             pos2(r.left() + 3.0 * k, y - 11.0 * k),
             vec2(22.0 * k, 10.0 * k),
+        );
+        let plate = Rect::from_min_size(
+            pos2(lr.left() - 2.0 * k, lr.top()),
+            vec2(15.0 * k, lr.height()),
+        );
+        b.rrect(
+            b.snap_rect(plate),
+            2.0 * k,
+            Fill::Solid(with_alpha(t.ink, 0.88)),
         );
         let _ = ktext::paint(
             b,

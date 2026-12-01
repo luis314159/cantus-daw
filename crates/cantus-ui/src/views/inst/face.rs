@@ -388,7 +388,11 @@ mod tests {
                 face,
             );
             let word = crate::i18n::t("organ.vibrato");
-            let word = if caps { word.to_uppercase() } else { word };
+            let word = if caps {
+                crate::kit::text::upper(&word)
+            } else {
+                word
+            };
             let mut got = None;
             fn walk(sh: &egui::Shape, word: &str, got: &mut Option<f32>) {
                 match sh {

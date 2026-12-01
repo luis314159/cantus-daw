@@ -124,10 +124,16 @@ pub fn input_choices(channels: usize) -> Vec<TrackInput> {
     v
 }
 
-/// An *audio track* (ADR 0025 §3): one with an input and no note clips. Its instrument
-/// is never played, so the interface shows its input and its audio instead.
+/// An *audio track* (ADR 0025 §3): no note clips, and either an input or — a loop dropped
+/// on the arrangement, a bounce, a stem (round 43, `polish`: their headers said *Audio*
+/// while the inspector showed a synth) — clips, all audio, and the untouched default
+/// instrument. Its instrument is never played, so the interface shows its input and its
+/// audio instead. The arrangement's header names it by the same rule.
 pub fn is_audio_track(track: &cantus_core::Track) -> bool {
-    track.input.is_some() && track.clips.iter().all(|c| c.audio.is_some())
+    track.clips.iter().all(|c| c.audio.is_some())
+        && (track.input.is_some()
+            || (!track.clips.is_empty()
+                && track.instrument == cantus_core::InstrumentSpec::default()))
 }
 
 /// The audio clip the inspector shows for an audio track: the selected one when it is

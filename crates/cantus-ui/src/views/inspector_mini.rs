@@ -413,7 +413,36 @@ fn columns(
                     range.pos(v),
                     target,
                     true,
+                    true,
                 );
+                // A value typed (round 43, `polish`): a Ctrl+click or *Type a value…*, read
+                // back through the cell's own readout.
+                {
+                    let unit = info.unit;
+                    let wr = |x: f32, b: &mut String| sheet::unit(x, unit, b);
+                    let now = |b: &mut String| wr(v, b);
+                    let ask = d.resp.clicked() && sh.ui.input(|i| i.modifiers.command);
+                    if let Some(nv) = crate::views::fx::controls::typed_after_ask(
+                        sh.ui, &d.resp, ask, cell, &s, &now,
+                    )
+                    .and_then(|w| {
+                        let mut cur = String::new();
+                        now(&mut cur);
+                        crate::kit::typed_value::read_typed(
+                            &w,
+                            &cur,
+                            &wr,
+                            range.min,
+                            range.max,
+                            range.taper,
+                        )
+                    })
+                    .map(|nv| if range.stepped { nv.round() } else { nv })
+                    {
+                        d.value = Some(nv);
+                        d.ended = true;
+                    }
+                }
                 let shown = d.value.unwrap_or(v);
                 if let Some(nv) = d.value {
                     sh.acts.push(Act::Merge(

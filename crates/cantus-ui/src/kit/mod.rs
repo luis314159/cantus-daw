@@ -111,6 +111,7 @@ pub mod raster_parts;
 pub mod system;
 pub mod text;
 pub mod tokens;
+pub mod typed_value; // r43:polish — a value typed into a knob that only writes its readout
 
 pub mod band;
 pub mod cable;

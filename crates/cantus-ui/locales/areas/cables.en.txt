@@ -48,8 +48,10 @@ cables.kinds.keys = Sidechain keys
 cables.menu.detail = Detail
 cables.detail.levels = Send levels
 cables.detail.master = Outputs to the master
+cables.detail.hover = The hovered strip's cables too
 cables.menu.quick = Quick views
-cables.preset.everything = Everything (default)
+cables.preset.outgoing = Outgoing from the selection (default)
+cables.preset.everything = Everything
 cables.preset.sends = Only the selection's sends
 cables.preset.feeders = Only what feeds the selection
 # The legend's hover, when the options hide a kind ({kinds}: "Outputs, Sidechain keys").

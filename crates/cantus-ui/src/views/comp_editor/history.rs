@@ -396,7 +396,11 @@ fn head_controls(st: &mut State, ui: &mut egui::Ui, s: &Style, head: Rect) {
         let id = ui.id().with("comp-scale");
         let at = controls::field(ui, s, id, RANGE_TEXT[idx], frame::tr("comp.scale"), 76.0);
         if roomy {
-            controls::caption(ui, s, Src::Key("comp.scale"), 44.0);
+            // The caption sits on the display, not on the card: its ink is the display's
+            // (round 43, `polish`: on Comprimo's paper the card's light ink vanished).
+            let mut on_display = *s;
+            on_display.t.text_dim = Ink::of(s).dim;
+            controls::caption(ui, &on_display, Src::Key("comp.scale"), 44.0);
         }
         if let Some(at) = at {
             let items: [Item<'_>; 5] =

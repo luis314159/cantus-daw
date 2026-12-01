@@ -333,6 +333,104 @@ pub struct Tint {
     pub on_large: Color32,
 }
 
+/// Whether a theme asks for its clips in colour (round 43, `polish`, the audit's finding 2):
+/// its design system says so (`kit::system::Clips::Coloured`), and it is dark — Slate Lapis
+/// Night. Every other shipped theme, a theme file written before round 43 and a user's own
+/// theme are veiled, their clips as they were. (Not read off the veil's strength: the
+/// classic Cantus Night lays 50 of 255, and a user may set any.)
+pub fn in_colour(t: &kit::Tokens) -> bool {
+    coloured_share(t).is_some()
+}
+
+/// The lane's share in a body where the clips are in colour, `None` where they are veiled:
+/// the user's strength in any dark theme (Settings ▸ Appearance, *Clip colour*), else the
+/// theme's own — a `Coloured` theme's falls with its veil, 17.5 % at Slate Lapis Night's 32.
+fn coloured_share(t: &kit::Tokens) -> Option<f32> {
+    if !t.dark {
+        return None;
+    }
+    crate::views::owner_look::clip_colour()
+        .lane_share()
+        .or_else(|| {
+            (t.system.clips == kit::system::Clips::Coloured)
+                .then(|| (0.05 + 0.5 * f32::from(t.track_veil.a()) / 128.0).min(0.55))
+        })
+}
+
+/// The veil a theme lays over a track's large fills (`editor.track_veil`) — and, where the
+/// user chose a strength, the theme's veil at the alpha that strength means (64, 32, none),
+/// in the lane's colour where the theme has no veil of its own.
+pub fn veil(t: &kit::Tokens) -> Color32 {
+    let chosen = crate::views::owner_look::clip_colour().lane_share();
+    let (true, Some(share)) = (t.dark, chosen) else {
+        return t.track_veil;
+    };
+    let alpha = ((share - 0.05) / 0.5 * 128.0).round().clamp(0.0, 255.0) as u8;
+    let base = if t.track_veil.a() == 0 {
+        t.row_black
+    } else {
+        t.track_veil
+    };
+    let [r, g, b, _] = base.to_srgba_unmultiplied();
+    Color32::from_rgba_unmultiplied(r, g, b, alpha)
+}
+
+/// The HSL lightness of a note where the clips are in colour (round 43): a pastel that
+/// still says which track it is.
+pub const NOTE_LIGHT: f32 = 0.80;
+
+/// A note's ink where the clips are in colour: a pastel of the track's `large` tint (its
+/// lightness at [`NOTE_LIGHT`], half as much colour again as the body's), held at 3.2:1 on
+/// `body`, the ground it is drawn on. The arrangement's and the session's clips share it.
+pub fn note_tone(large: Color32, body: Color32) -> Color32 {
+    let mut tone = crate::kit::color::Hsl::of(crate::kit::color::opaque(large));
+    tone.l = NOTE_LIGHT;
+    tone.s = (tone.s * 1.5).min(0.80);
+    crate::kit::color::ensure_contrast(tone.rgb(), body, 3.2)
+}
+
+/// A clip's body at rest on `ground` (its lane): its track's large tint with the lane's
+/// share mixed in.
+pub fn body(large: Color32, ground: Color32, t: &kit::Tokens) -> Color32 {
+    crate::kit::color::mix(large, ground, lane_share(t))
+}
+
+/// How much of its lane a clip's body mixes into its track's colour: a quarter in a light
+/// theme, 55 % in a dark one (round 37) — and, in a theme whose clips are in colour
+/// ([`in_colour`]), less as its veil lifts: 30 % at 64, 17.5 % at Slate Lapis Night's 32.
+pub fn lane_share(t: &kit::Tokens) -> f32 {
+    if !t.dark {
+        0.25
+    } else {
+        coloured_share(t).unwrap_or(0.55)
+    }
+}
+
+/// A selected clip's outline: the selection's colour — or, where the clips are in colour,
+/// the text's, which reads at 3:1 and more on a body of any hue at any strength (the
+/// selection's own colour is laid over that body as a tint and would sink into it; the
+/// accent's bright tone held 3:1 at *Medium* but fell to 2.6–2.8:1 on four themes' bodies
+/// at *Vivid*).
+pub fn selected_edge(t: &kit::Tokens) -> Color32 {
+    if in_colour(t) {
+        t.text
+    } else {
+        t.selection
+    }
+}
+
+/// How strongly the theme's selection tint is laid over a selected clip's body
+/// (`kit::color::selected_fill`): 1.5 (round 39, `lapis2`) — and 0.6 where the clips are in
+/// colour, so the chosen clip keeps its track's hue under the tint and its bright outline
+/// reads on it at 3:1.
+pub fn selected_tint(t: &kit::Tokens) -> f32 {
+    if in_colour(t) {
+        0.6
+    } else {
+        1.5
+    }
+}
+
 /// How much of its veil a light theme lays over a track's large fills (round 39, *themes*):
 /// half, so near hues stay apart at rest.
 const LIGHT_VEIL: f32 = 0.5;
@@ -343,16 +441,20 @@ const LIGHT_VEIL: f32 = 0.5;
 pub struct Tints {
     generation: u64,
     dark: bool,
+    /// The user's clip colour the tints were made under (round 43).
+    clips: crate::views::owner_look::ClipColour,
     known: Vec<(Color32, Tint)>,
 }
 
 impl Tints {
     pub fn of(&mut self, c: Color32, s: &Style) -> Tint {
         use crate::kit::color::{on_fill, safe_track, FillSize};
-        if self.generation != s.t.generation || self.dark != s.t.dark {
+        let clips = crate::views::owner_look::clip_colour();
+        if self.generation != s.t.generation || self.dark != s.t.dark || self.clips != clips {
             self.known.clear();
             self.generation = s.t.generation;
             self.dark = s.t.dark;
+            self.clips = clips;
         }
         if let Some((_, t)) = self.known.iter().find(|(k, _)| *k == c) {
             return *t;
@@ -390,7 +492,7 @@ impl Tints {
         large = crate::kit::color::veiled(
             large,
             if s.t.dark {
-                s.t.track_veil
+                veil(&s.t)
             } else {
                 crate::kit::color::strength(s.t.track_veil, LIGHT_VEIL)
             },
@@ -1594,5 +1696,73 @@ mod fold_tests {
         assert_eq!(first_fit(&want, 400.0), fold::NAME);
         assert_eq!(first_fit(&want, 300.0), fold::TOOLS);
         assert_eq!(first_fit(&want, 100.0), fold::TOOLS);
+    }
+}
+
+#[cfg(test)]
+mod colour_tests {
+    use super::{in_colour, lane_share, selected_edge};
+    use crate::kit::appearance::PRESETS;
+
+    /// Round 43, `polish`: Slate Lapis's three night rooms, the intense, the calm and the grey, ask for
+    /// their clips in colour; every other theme keeps round 37's body (55 % lane at night, a
+    /// quarter by day) and its selection's own outline.
+    #[test]
+    fn only_slate_lapis_nights_ask_for_their_clips_in_colour() {
+        for (id, make) in PRESETS {
+            let t = make().kit_tokens();
+            if ["slate_lapis_night", "slate_lapis_calm", "slate_lapis_grey"].contains(&id) {
+                assert!(in_colour(&t));
+                assert!((lane_share(&t) - 0.175).abs() < 1e-3, "{}", lane_share(&t));
+                assert_eq!(selected_edge(&t), t.text);
+                assert_eq!(super::selected_tint(&t), 0.6);
+            } else {
+                assert!(!in_colour(&t), "{id}");
+                let want = if t.dark { 0.55 } else { 0.25 };
+                assert_eq!(lane_share(&t), want, "{id}");
+                assert_eq!(selected_edge(&t), t.selection, "{id}");
+                assert_eq!(super::selected_tint(&t), 1.5, "{id}");
+            }
+        }
+        // The classic families (round 24's, kept for users' older themes) are not either.
+        for (id, make) in crate::kit::appearance::CLASSIC {
+            assert!(!in_colour(&make().kit_tokens()), "{id}");
+        }
+    }
+
+    /// The user's choice (Settings ▸ Appearance, *Clip colour*) puts every dark theme's
+    /// clips in colour at its strength, the veil at the alpha that strength means; a light
+    /// theme's clips are as they were, and *The theme's own* gives every theme back.
+    #[test]
+    fn the_user_s_clip_colour_reaches_every_dark_theme_and_no_light_one() {
+        use crate::views::owner_look::{with_clip_colour, ClipColour};
+        for (c, share, alpha) in [
+            (ClipColour::Soft, 0.30, 64),
+            (ClipColour::Medium, 0.175, 32),
+            (ClipColour::Vivid, 0.05, 0),
+        ] {
+            with_clip_colour(c, || {
+                for (id, make) in PRESETS {
+                    let t = make().kit_tokens();
+                    if t.dark {
+                        assert!(in_colour(&t), "{id}");
+                        assert!((lane_share(&t) - share).abs() < 1e-6, "{id}");
+                        assert_eq!(super::veil(&t).a(), alpha, "{id}");
+                        assert_eq!(selected_edge(&t), t.text, "{id}");
+                    } else {
+                        assert!(!in_colour(&t), "{id}");
+                        assert_eq!(lane_share(&t), 0.25, "{id}");
+                        assert_eq!(super::veil(&t), t.track_veil, "{id}");
+                    }
+                }
+            });
+        }
+        // Slate Lapis Night's own is the owner's choice, Medium: the same body either way.
+        let t = crate::theme_slate_lapis::slate_lapis_night_tokens();
+        let own = (lane_share(&t), super::veil(&t));
+        let chosen = with_clip_colour(ClipColour::Medium, || (lane_share(&t), super::veil(&t)));
+        assert_eq!(own, chosen);
+        // And the choice is put back when the closure ends.
+        assert_eq!(crate::views::owner_look::clip_colour(), ClipColour::Theme);
     }
 }

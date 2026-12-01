@@ -916,8 +916,9 @@ fn the_mixer_offers_learn_on_every_strips_controls() {
     use cantus_ui::views::mixer::{self, layout::WidthMode};
     let mut a = keys_app();
     // Round 39 (des-mixer's rows, "polarity · swap · width | — | 16 | 18"): Compact, the
-    // default, has no width knob on the strip; Wide puts it in the pan row (option C).
-    mixer::set_width_mode(&mut a, WidthMode::Wide);
+    // default, has no width knob on the strip; since round 43 (the look plan) Wide shows the
+    // pan alone and Large puts the width in the pan row.
+    mixer::set_width_mode(&mut a, WidthMode::Xl);
     a.toggle_learn_mode();
     probe::start();
     paint(&ctx(), egui::vec2(1600.0, 700.0), 3, |ui| {

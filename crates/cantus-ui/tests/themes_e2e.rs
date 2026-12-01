@@ -201,8 +201,8 @@ fn a_restored_theme_and_a_new_one_chosen_in_settings_paint_and_survive_a_restart
     let _one = serial();
     let dir = data(None);
     let mut r = boot(dir.path());
-    assert_eq!(r.app.appearance.dark.base, "preset:slate_lapis_night");
-    let booted = cantus_ui::theme_slate_lapis::slate_lapis_night_tokens();
+    assert_eq!(r.app.appearance.dark.base, "preset:slate_lapis_calm");
+    let booted = cantus_ui::theme_slate_lapis_calm::slate_lapis_calm_tokens();
 
     // Cantus Night, redrawn: its family's tile sets both lights.
     r.settings();
@@ -311,7 +311,7 @@ fn violet_paper_chosen_in_settings_paints_and_survives_a_restart() {
     assert_eq!(r.app.appearance.light.base, "preset:violet_paper");
     assert_eq!(r.app.appearance.mode, Mode::Light);
     assert_eq!(
-        r.app.appearance.dark.base, "preset:slate_lapis_night",
+        r.app.appearance.dark.base, "preset:slate_lapis_calm",
         "the dark mode kept"
     );
     let want = added::violet_paper_tokens();

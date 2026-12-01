@@ -125,7 +125,7 @@ fn texts_of(shape: &Shape, out: &mut Vec<(String, egui::Rect)>) {
 /// The installed look is Slate Lapis in this light: its room and its accent.
 fn shows(night: bool) -> bool {
     let want = if night {
-        lapis::slate_lapis_night_tokens()
+        cantus_ui::theme_slate_lapis_calm::slate_lapis_calm_tokens()
     } else {
         lapis::slate_lapis_paper_tokens()
     };

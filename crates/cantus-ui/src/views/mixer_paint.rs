@@ -485,8 +485,7 @@ pub(super) fn scrollbars(
 
 /// FL's next inserts (round 39, lo-mixer): where the desk ends before the panel does, the
 /// room up to its edge holds the next strips' places — numbered on from the last strip, in
-/// the look of an empty strip (the quiet body, the number in ink 4, a groove, the cap's
-/// ghost at 0 dB). They are only painted: nothing in the project, nothing in the engine,
+/// the look of an empty strip (the quiet body, the number in ink 4, a groove). They are only painted: nothing in the project, nothing in the engine,
 /// nothing that repaints. A click on one makes the strips up to it (one undo step) and
 /// selects it, ready to be routed to. Returns how many were painted.
 pub(super) fn ghosts(
@@ -553,9 +552,9 @@ pub(super) fn ghosts(
         );
         if let Some((top, bot)) = travel {
             let gx = x + g.groove_x;
-            look::groove(b, gx, top, bot, &p);
-            let cy = top + (bot - top) * look::law::frac(0.0);
-            look::cap_ghost(b, gx, cy, g.cap.x - 2.0, &p);
+            // The groove alone, as an empty strip's (round 43: no ghost of a cap, which
+            // read as a row of loose squares across the unused desk).
+            look::groove_quiet(b, gx, top, bot, &p);
         }
         if resp.clicked() {
             clicked = Some(have + k + 1);

@@ -79,6 +79,7 @@ pub mod esc; // r39:ux-b — Esc closes what opened last (ADR 0110)
 pub mod external_service; // r36:external — external units and the ping (ADR 0094)
 pub mod graphics_options; // issue #1 — safe-graphics start (ADR 0146)
 pub mod history_text;
+pub mod inserts_clip;
 pub mod macos;
 pub mod menu_commands;
 pub mod menu_keys; // r39:ux-b — every kit menu answers the keyboard (ADR 0110) // r39:ux-b — menu rows the palette runs too (ADR 0110)
@@ -132,6 +133,7 @@ pub mod theme_graphite;
 pub mod theme_redrawn;
 pub mod theme_slate;
 pub mod theme_slate_lapis;
+pub mod theme_slate_lapis_calm; // r43:polish — the calm room
 pub mod theme_studio_ink;
 pub mod transcribe_ui; // r34:transcribe — Convert to MIDI (ADR 0086)
 pub mod verse;

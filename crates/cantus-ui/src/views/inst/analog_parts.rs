@@ -167,7 +167,9 @@ pub fn card(
             policy: Policy::Elide(Elide::End),
             color: s.t.label,
         };
-        let _ = words(b, r, &t, s);
+        if let Some(p) = words(b, r, &t, s) {
+            band::title_rule(b, p.rect, right, tb, s);
+        }
         cr
     })
 }

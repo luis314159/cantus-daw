@@ -170,10 +170,12 @@ pub fn show(st: &mut State, ui: &mut egui::Ui, s: &Style, tel: &[f32; 64], rect:
         for db in RINGS {
             let rr = 10f32.powf(db / 20.0) * zoom * radius;
             if rr < radius * 0.97 && rr > 6.0 * k {
+                // At each ring's right foot, on the baseline: up the M axis the signal
+                // is densest and ran through them (round 43, `polish`).
                 canvas::putf(
                     b,
-                    pos2(c.x + 3.0 * k, c.y - rr),
-                    Align2::LEFT_BOTTOM,
+                    pos2(c.x + rr, c.y - 2.0 * k),
+                    Align2::CENTER_BOTTOM,
                     Role::Micro,
                     ink.dim,
                     tk,

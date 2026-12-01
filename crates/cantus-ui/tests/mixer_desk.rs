@@ -252,26 +252,22 @@ fn a_short_desk_fits_first_then_scrolls() {
 fn a_tall_desk_shows_every_row() {
     let _theme_turn = theme_turn();
     let mut r = Rig::new(starter_project(), vec2(1400.0, 1000.0));
-    // Polarity and width are Wide's and Large's rows (des-mixer).
+    // Polarity is Wide's and Large's row (des-mixer); the width knob Large's since round 43
+    // (the look plan: Wide shows one knob, the pan).
     mixer::set_width_mode(&mut r.app, WidthMode::Wide);
     r.idle(2);
-    for c in [Control::Width, Control::Phase, Control::Eq(0), Control::Fx] {
-        assert!(
-            mixer::control_rect(&r.ctx, None, c).is_some() || c != Control::Width,
-            "{c:?}"
-        );
-    }
+    assert!(mixer::control_rect(&r.ctx, None, Control::Phase).is_some());
     let s1 = r.app.project().strips[0].id;
-    for c in [
-        Control::Pan,
-        Control::Fader,
-        Control::Width,
-        Control::Phase,
-        Control::Mute,
-    ] {
+    for c in [Control::Pan, Control::Fader, Control::Phase, Control::Mute] {
         assert!(mixer::control_rect(&r.ctx, Some(s1), c).is_some(), "{c:?}");
     }
+    assert!(mixer::control_rect(&r.ctx, Some(s1), Control::Width).is_none());
     assert_eq!(r.app.mixer.scroll().1, 0.0);
+    mixer::set_width_mode(&mut r.app, WidthMode::Xl);
+    r.idle(2);
+    assert!(mixer::control_rect(&r.ctx, Some(s1), Control::Width).is_some());
+    mixer::set_width_mode(&mut r.app, WidthMode::Wide);
+    r.idle(2);
 }
 
 /// Only the strips on screen are laid out (ADR 0024 §13), and the plain wheel over the
@@ -341,8 +337,8 @@ fn ctrl_wheel_moves_a_fader_or_steps_the_width() {
 fn the_hint_bar_reads_the_strip() {
     let _theme_turn = theme_turn();
     let mut r = Rig::new(starter_project(), vec2(1400.0, 1000.0));
-    // Width is Wide's and Large's (des-mixer).
-    mixer::set_width_mode(&mut r.app, WidthMode::Wide);
+    // Width is Large's (round 43: Wide shows the pan alone).
+    mixer::set_width_mode(&mut r.app, WidthMode::Xl);
     let id = r.app.project().tracks[0].strip.unwrap();
     r.app.exec(Command::SetStripPan { id, pan: -0.5 });
     r.app.exec(Command::SetStripWidth { id, width: 0.0 });
@@ -1245,6 +1241,9 @@ fn hovering_a_strip_never_moves_the_selections_lanes() {
         {
             let mut p = r.app.mixer.prefs();
             p.cable_opts.levels = true;
+            // The pointer's cables, both ways (round 43: an option, off by default).
+            p.cable_opts.hover = true;
+            p.cable_opts.scope = cantus_ui::views::mixer::layout::CableScope::Both;
             r.app.mixer.set_prefs(p);
         }
         mixer::set_width_mode(&mut r.app, WidthMode::Wide);
@@ -1431,6 +1430,9 @@ fn the_hovers_cables_are_pointable_and_hung_by_their_span() {
     {
         let mut p = r.app.mixer.prefs();
         p.cable_opts.levels = true;
+        // The pointer's cables, both ways (round 43: an option, off by default).
+        p.cable_opts.hover = true;
+        p.cable_opts.scope = cantus_ui::views::mixer::layout::CableScope::Both;
         r.app.mixer.set_prefs(p);
     }
     mixer::set_width_mode(&mut r.app, WidthMode::Wide);

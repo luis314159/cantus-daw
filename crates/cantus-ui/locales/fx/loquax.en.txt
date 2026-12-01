@@ -223,3 +223,5 @@ loquax.colourway = Colourway
 loquax.d.tube = The tube
 loquax.hint.bands = Band levels
 loquax.hint.bands_tip = Drag across the bands to draw their levels, -24 to +12 dB; one stroke is one undo step.
+loquax.l.tilt.short = Tilt
+loquax.l.pulsewidth.short = Width

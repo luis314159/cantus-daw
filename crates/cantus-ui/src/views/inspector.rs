@@ -123,6 +123,8 @@ pub enum Act {
     OpenPulsus(TrackId, cantus_core::PadId),
     /// Open the device picker (round 20): swap the instrument, add or swap an insert.
     Pick(crate::picker::PickPurpose),
+    /// A device dragged from the browser and let go on a row (round 43, `polish`).
+    Drop(crate::picker::PickPurpose, crate::picker::PickChoice),
     SelectPad(usize),
     LoadSample(TrackId, usize),
     RemovePad(TrackId, usize),
@@ -877,6 +879,7 @@ fn apply(app: &mut CantusApp, a: Act) {
         Act::Learn(target) => app.learn_target(target),
         Act::ForgetSlot(fx) => app.forget_slot(fx),
         Act::Pick(purpose) => app.open_picker(purpose),
+        Act::Drop(purpose, choice) => app.apply_pick(purpose, choice),
         Act::OpenPulsus(t, pad) => {
             app.pulsus.selected = Some(pad);
             crate::views::pulsus_editor::open(app, t);

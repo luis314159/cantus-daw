@@ -6,7 +6,7 @@ fx.tonsor.ceil = Techo
 fx.tonsor.knee = Rodilla
 fx.tonsor.curve = Curva
 fx.tonsor.os = Sobremuestreo
-fx.tonsor.tp = True peak
+fx.tonsor.tp = Pico real
 fx.tonsor.match = Igualar nivel
 fx.tonsor.out = Salida
 

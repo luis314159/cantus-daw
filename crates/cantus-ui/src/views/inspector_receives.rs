@@ -131,7 +131,9 @@ fn name_cell(
 ) -> egui::Response {
     let resp = sh.ui.interact(
         rect,
-        Id::new(("insp-recv-name", host.0, from.0, kind_tag(route))),
+        // The whole route: two keys from one source onto two inserts are two rows (round 43,
+        // `polish`: they shared an id, egui's "second use of widget ID" in the inspector).
+        Id::new(("insp-recv-name", host.0, from.0, route)),
         Sense::click(),
     );
     let s = sh.s;
@@ -170,15 +172,6 @@ fn name_cell(
         open_menu(sh, &resp, route);
     }
     resp
-}
-
-fn kind_tag(r: Route) -> u8 {
-    match r.kind {
-        cantus_core::routing::RouteKind::Output => 0,
-        cantus_core::routing::RouteKind::Send => 1,
-        cantus_core::routing::RouteKind::Key(_) => 2,
-        cantus_core::routing::RouteKind::TrackKey(_) => 3,
-    }
 }
 
 fn open_menu(sh: &Sheet<'_>, resp: &egui::Response, route: Route) {

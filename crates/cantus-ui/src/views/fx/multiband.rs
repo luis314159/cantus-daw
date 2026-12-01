@@ -1974,10 +1974,21 @@ fn display_words(
     if split && lay.n > 0 {
         let room = gain.right() - 80.0 * k;
         let d = |i: usize| (st.side[i].y - st.curve[i].y).abs();
-        let at = (0..POINTS)
-            .filter(|i| st.side[*i].x < room)
-            .max_by(|a, b| d(*a).total_cmp(&d(*b)))
-            .unwrap_or(0);
+        // Clear of the bands' numbered dots: a word written from a point runs some 50 pt to
+        // its right, and "medio" sat over band 4's dot (round 43, `polish`).
+        let clear = |i: usize| {
+            let x = st.side[i].x;
+            (0..lay.n).all(|n| {
+                let c = geo.x(centre_hz(lay, n));
+                c < x - 10.0 * k || c > x + 54.0 * k
+            })
+        };
+        let widest = |ok: &dyn Fn(usize) -> bool| {
+            (0..POINTS)
+                .filter(|i| st.side[*i].x < room && ok(*i))
+                .max_by(|a, b| d(*a).total_cmp(&d(*b)))
+        };
+        let at = widest(&clear).or_else(|| widest(&|_| true)).unwrap_or(0);
         let (sp, mp) = (st.side[at], st.curve[at]);
         let side_above = sp.y <= mp.y;
         for (pt, key, above) in [

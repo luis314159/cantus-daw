@@ -1357,3 +1357,80 @@ fn a_cut_scene_pasted_comes_back_whole_in_one_step() {
     a.undo();
     assert_eq!(a.project().session.scenes.len(), scenes);
 }
+
+/// The colours a frame of the session pane paints with.
+fn painted_colours(a: &mut CantusApp, ctx: &egui::Context) -> Vec<egui::Color32> {
+    fn walk(shape: &egui::Shape, out: &mut Vec<egui::Color32>) {
+        match shape {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            egui::Shape::Mesh(m) => out.extend(m.vertices.iter().map(|v| v.color)),
+            egui::Shape::Rect(r) => out.extend([r.fill, r.stroke.color]),
+            egui::Shape::Path(p) => out.push(p.fill),
+            _ => {}
+        }
+    }
+    let mut colours = Vec::new();
+    for _ in 0..2 {
+        let mut out = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1200.0, 700.0),
+                )),
+                ..Default::default()
+            },
+            |ui| {
+                frame(a, ui.ctx());
+                show(a, ui);
+            },
+        );
+        out.textures_delta.clear();
+        colours.clear();
+        for c in &out.shapes {
+            walk(&c.shape, &mut colours);
+        }
+    }
+    colours
+}
+
+/// Round 43, `polish` (the second sweep): where the clips are in colour (Slate Lapis Night),
+/// a slot's clip wears its track's colour as the arrangement's clip does — the same body,
+/// the lane's share and all — so Tab between the views no longer changes it.
+#[test]
+fn a_slots_clip_is_painted_as_the_arrangements_where_clips_are_in_colour() {
+    use crate::views::clips_chrome::{body, in_colour, Tints};
+    let mut a = app(3, 3);
+    let filled: Vec<_> = {
+        let (n, m) = (a.project().tracks.len(), a.project().session.scenes.len());
+        (0..n)
+            .flat_map(|i| (0..m).map(move |j| (i, j)))
+            .filter(|(i, j)| a.project().slot_clip(slot(&a, *i, *j)).is_some())
+            .collect()
+    };
+    assert!(!filled.is_empty(), "the demo grid holds clips");
+    let (i, _) = filled[0];
+    let colour = crate::theme::track_color(a.project().tracks[i].color);
+    for (theme, coloured) in [
+        (crate::theme_slate_lapis::slate_lapis_night(), true),
+        (crate::theme_slate::slate_night(), false),
+    ] {
+        let ctx = egui::Context::default();
+        crate::design::install_fonts(&ctx);
+        crate::design::install_style(&ctx);
+        crate::theme::apply(&theme, &ctx);
+        let s = crate::kit::Style::new(crate::kit::tokens::current());
+        assert_eq!(in_colour(&s.t), coloured, "{}", theme.name);
+        let large = Tints::default().of(colour, &s).large;
+        let arrangement = body(large, s.t.row_black, &s.t);
+        let seen = painted_colours(&mut a, &ctx);
+        // (A veiled dark theme's two bodies happen to be the same mix of lane; only the
+        // coloured one is held.)
+        if coloured {
+            assert!(
+                seen.contains(&arrangement),
+                "{}: the slot's body is the arrangement's: {arrangement:?}",
+                theme.name
+            );
+        }
+    }
+}

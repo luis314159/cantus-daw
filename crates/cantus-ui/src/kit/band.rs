@@ -120,6 +120,12 @@ pub fn section(
     }
 }
 
+/// The face's printed rule after a title a caller painted itself in a card's title band
+/// `tb` (a unit whose ornaments ask for rules), up to `right`.
+pub fn title_rule(b: &mut Brush, title: Rect, right: f32, tb: Rect, s: &Style) {
+    rule_after(b, title, right, tb.center().y, s, 1.0);
+}
+
 /// The face's printed rule after a title (a unit whose ornaments ask for rules): a
 /// hairline from the title's end to `right`, at `y`.
 fn rule_after(b: &mut Brush, title: Rect, right: f32, y: f32, s: &Style, alpha: f32) {
@@ -369,7 +375,10 @@ pub fn card(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &CardLook<'_>
         s.tk(),
         face,
     );
-    if let Some(p) = painted {
+    // A card whose caller writes its own title (an empty one here) draws its rule after it,
+    // with [`title_rule`]: from here it ran behind the words (round 43, `polish`, Calor).
+    let own_title = matches!(look.title, Src::Str(""));
+    if let (Some(p), false) = (painted, own_title) {
         rule_after(b, p.rect, title_right, tb.center().y, s, a);
     }
     if let (Some(sr), Some(name)) = (r.selector, look.selector) {

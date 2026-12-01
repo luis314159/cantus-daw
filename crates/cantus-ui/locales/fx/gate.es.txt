@@ -119,4 +119,4 @@ fx.gate.thr.short = UMB
 fx.gate.hpf.short = PA
 fx.gate.lpf.short = PB
 gate.key.own = Propia
-gate.key.sidechain = Sidechain
+gate.key.sidechain = Cadena lateral

@@ -163,3 +163,5 @@ fx.cedo.lfhz = Auto floor in force
 cedo.l.floor = Linear-phase floor
 cedo.floor.auto = Auto
 cedo.floor.widest = Auto · 1000 Hz · 55.3 ms
+cedo.l.edge.short = Smoothing
+cedo.l.floor.short = Lin. floor

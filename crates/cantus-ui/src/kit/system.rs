@@ -71,7 +71,23 @@ pub enum Keys {
     Recessed,
 }
 
-/// A theme's design system: its type family, its keys, and how its mixer draws cables.
+/// How a theme draws a clip's body in the arrangement (round 43, `polish`, the audit's
+/// finding 2).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum Clips {
+    /// Rounds 37–39: the track's colour a tint at rest — a dark theme's body is 55 % its
+    /// lane, under the theme's veil — and a selected clip laid with the selection's tint,
+    /// outlined in the selection's colour.
+    #[default]
+    Veiled,
+    /// The body wears its track's colour: less lane in it as the theme's veil lifts, a
+    /// selected clip keeping its hue under a lighter tint and outlined in the text's
+    /// colour (`views::clips_chrome`).
+    Coloured,
+}
+
+/// A theme's design system: its type family, its keys, how its mixer draws cables, and how
+/// its arrangement draws clips.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct System {
@@ -80,6 +96,9 @@ pub struct System {
     /// The cables' look where the user chose none (r39:el-cables). Absent in a theme
     /// file written before it: Flow, today's default in every family.
     pub cables: CableStyle,
+    /// How a clip's body is drawn (round 43). Absent in a theme file written before it:
+    /// veiled, as every theme was.
+    pub clips: Clips,
 }
 
 /// How the mixer draws its routing cables (round 39, r39:el-cables; des-mixer's
@@ -128,24 +147,33 @@ impl System {
         face: Face::Plex,
         keys: Keys::Raised,
         cables: CableStyle::Flow,
+        clips: Clips::Veiled,
     };
     /// Slate (round 39, the default).
     pub const SLATE: System = System {
         face: Face::Barlow,
         keys: Keys::Recessed,
         cables: CableStyle::Flow,
+        clips: Clips::Veiled,
+    };
+    /// Slate Lapis Night since round 43: Slate's system, its clips in colour.
+    pub const SLATE_COLOURED: System = System {
+        clips: Clips::Coloured,
+        ..System::SLATE
     };
     /// Graphite and gold (round 39).
     pub const GRAPHITE: System = System {
         face: Face::Sofia,
         keys: Keys::Recessed,
         cables: CableStyle::Flow,
+        clips: Clips::Veiled,
     };
     /// Studio ink (round 39).
     pub const STUDIO_INK: System = System {
         face: Face::PlexInk,
         keys: Keys::Recessed,
         cables: CableStyle::Flow,
+        clips: Clips::Veiled,
     };
 
     pub fn is_classic(&self) -> bool {

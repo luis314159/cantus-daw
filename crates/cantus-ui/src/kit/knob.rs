@@ -305,6 +305,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>) 
         return;
     }
     let _ = take_stepping(); // the classic knob has no detents: forget them
+    let _ = super::knob_slate::take_desk(); // nor the mixer's designs (round 43)
     let dark = s.t.dark;
     if size == KnobSize::Mini {
         let toks = if dark { MINI_TOKENS } else { MINI_LIGHT_TOKENS };

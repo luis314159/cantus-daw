@@ -237,7 +237,25 @@ fn send_row(sh: &mut Sheet<'_>, app: &CantusApp, id: cantus_core::StripId, send:
             to: send.to,
         },
         true,
+        true,
     );
+    // A level typed (round 43, `polish`): a Ctrl+click or *Type a value…*, in dB.
+    {
+        let level = send.level.clamp(0.0, 1.0);
+        let now = |b: &mut String| sheet::level_db(level, b);
+        let ask = d.resp.clicked() && sh.ui.input(|i| i.modifiers.command);
+        let at = Rect::from_center_size(
+            column.center(),
+            egui::Vec2::new((column.width() - s.s(12.0)).max(s.s(48.0)), s.s(18.0)),
+        );
+        if let Some(v) =
+            crate::views::fx::controls::typed_after_ask(sh.ui, &d.resp, ask, at, &s, &now)
+                .and_then(|w| crate::kit::typed_value::send_level(&w))
+        {
+            d.value = Some(v);
+            d.ended = true;
+        }
+    }
     let level = d.value.unwrap_or(send.level).clamp(0.0, 1.0);
     if let Some(v) = d.value {
         sh.acts.push(set(id, Send { level: v, ..*send }));

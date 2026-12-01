@@ -349,6 +349,7 @@ pub(super) fn master(
         selected: chosen,
         chosen,
         hue: None,
+        tile: None,
         dim: false,
         frozen: false,
         vca: false,

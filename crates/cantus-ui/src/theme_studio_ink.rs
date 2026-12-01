@@ -91,7 +91,7 @@ pub const fn studio_ink_night_tokens() -> Tokens {
         hue_mod: hex(0xb495f7),
         hue_space: hex(0xf08cc4),
         hue_output: hex(0xa6d96c),
-        disabled: hex(0x51565c),    // r39:el-controls
+        disabled: hex(0x5f656c),    // r39:el-controls
         auto: hex(0xb495f7),        // r39:el-controls
         modulated: hex(0xf08cc4),   // r39:el-controls
         destructive: hex(0xcc483e), // r39:el-controls
@@ -207,7 +207,7 @@ pub const fn studio_ink_paper_tokens() -> Tokens {
         hue_mod: hex(0x6a44c8),
         hue_space: hex(0xa8326b),
         hue_output: hex(0x4a7020),
-        disabled: hex(0xa6a9ac),    // r39:el-controls
+        disabled: hex(0x84888c),    // r39:el-controls
         auto: hex(0x6a44c8),        // r39:el-controls
         modulated: hex(0xa8326b),   // r39:el-controls
         destructive: hex(0xcc2b20), // r39:el-controls

@@ -14,7 +14,9 @@
 use cantus_core::{Command, EffectKind, Send, StripId};
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CentralView, Files};
-use cantus_ui::views::mixer::{self, layout::CableView, layout::WidthMode, Control};
+use cantus_ui::views::mixer::{
+    self, layout::CableScope, layout::CableView, layout::WidthMode, Control,
+};
 use cantus_ui::CantusApp;
 use egui::{vec2, Event, Pos2, Rect};
 
@@ -160,8 +162,11 @@ fn keys_are_option_c() {
             r.rect(Some(chords), Control::Mute),
             r.rect(Some(chords), Control::Solo),
         );
+        // Round 43, `polish` (the look plan): Wide's keys 20 tall, so the pan's larger
+        // knob fits its row and the docked desk keeps its rows.
+        let tall = if mode == WidthMode::Wide { 19.0 } else { 23.0 };
         assert!(
-            m.height() >= 23.0 && s.height() >= 23.0,
+            m.height() >= tall && s.height() >= tall,
             "{mode:?}: {m:?} {s:?}"
         );
         assert!(
@@ -183,14 +188,19 @@ fn keys_are_option_c() {
                 (ph.top() - sw.top()).abs() < 0.5 && (sw.left() - ph.right()).abs() < 1.5,
                 "{mode:?}: polarity and swap one pill"
             );
-            let (pan, width) = (
-                r.rect(Some(chords), Control::Pan),
-                r.rect(Some(chords), Control::Width),
-            );
-            assert!(
-                (pan.center().y - width.center().y).abs() < 0.5,
-                "{mode:?}: width in the pan row"
-            );
+            // The width beside the pan in Large; Wide shows the pan alone (round 43).
+            if mode == WidthMode::Xl {
+                let (pan, width) = (
+                    r.rect(Some(chords), Control::Pan),
+                    r.rect(Some(chords), Control::Width),
+                );
+                assert!(
+                    (pan.center().y - width.center().y).abs() < 0.5,
+                    "{mode:?}: width in the pan row"
+                );
+            } else {
+                assert!(mixer::control_rect(&r.ctx, Some(chords), Control::Width).is_none());
+            }
         }
     }
     // The arm: in the head of every strip a track plays into, always there (grey), red
@@ -218,17 +228,27 @@ fn keys_are_option_c() {
     assert!(armed(&r), "a click arms the kick's track");
 }
 
-/// The owner's choice 2, option C's cables, B on demand: nothing at rest, "N routes" under a strip with
-/// several, its destinations tagged by kind when it is selected; the Cables key draws them.
+/// Round 43 (the owner, 2026-12-01: "por default solo los cables de salida del canal
+/// seleccionado, no por donde se pasa el cursor"): the band draws the selected strip's way
+/// out — its output, sends and keys — and nothing that comes in, nor any cable of the strip
+/// under the pointer. "N routes" still names a strip's routes; the header's Cables key
+/// hides the band (round 39's option C) and brings it back.
 #[test]
-fn cables_are_option_c_with_b_on_demand() {
+fn cables_are_the_selected_strips_way_out_by_default() {
     let mut r = boot();
     mixer::set_width_mode(&mut r.app, WidthMode::Wide);
+    let prefs = r.app.mixer.prefs();
     assert_eq!(
-        r.app.mixer.prefs().cables,
-        CableView::Off,
-        "nothing drawn at rest"
+        prefs.cables,
+        CableView::Selected,
+        "the selection's, by default"
     );
+    assert_eq!(
+        prefs.cable_opts.scope,
+        CableScope::Out,
+        "only what goes out"
+    );
+    assert!(!prefs.cable_opts.hover, "the pointer brings none");
     let (kick, bass, reverb) = (r.strip("Kick"), r.strip("Bass"), r.strip("Reverb"));
     r.app.set_strip_send(kick, Send::new(reverb));
     r.app.end_gesture();
@@ -248,8 +268,6 @@ fn cables_are_option_c_with_b_on_demand() {
         effect: fx,
         source: Some(kick),
     });
-    let text = r.frames(3);
-    assert!(r.app.mixer.cables().is_empty(), "no cable at rest");
     let p = r.app.project();
     let k = p.strip(kick).unwrap();
     let keys = p
@@ -259,22 +277,60 @@ fn cables_are_option_c_with_b_on_demand() {
         .count();
     let n = usize::from(k.output.is_some()) + k.sends.len() + keys;
     assert!(n >= 3, "out, a send and a key: {n}");
-    let words = format!("{n} routes");
-    assert!(text.contains(&words), "under the kick, {words}: {text}");
+    // The kick chosen: its way out, every kind of it, and nothing else.
     r.app.select_strip(kick);
     let text = r.frames(3);
-    assert!(text.contains("> send"), "the reverb tagged: {text}");
-    assert!(text.contains("> key"), "the bass tagged: {text}");
-    assert!(text.contains("> out"), "the drum bus tagged: {text}");
-    // The Cables key: the selection's curves.
+    assert!(
+        text.contains(&format!("{n} routes")),
+        "under the kick: {text}"
+    );
+    assert!(
+        text.contains("> send") && text.contains("> key"),
+        "tagged: {text}"
+    );
+    let drawn = r.app.mixer.cables().to_vec();
+    assert!(!drawn.is_empty(), "the kick's cables drawn");
+    assert!(
+        drawn.iter().all(|d| d.route.from == kick),
+        "only what leaves the kick: {drawn:?}"
+    );
+    for kind in ["Output", "Send", "Key"] {
+        assert!(
+            drawn
+                .iter()
+                .any(|d| format!("{:?}", d.route.kind).starts_with(kind)),
+            "the kick's {kind} drawn: {drawn:?}"
+        );
+    }
+    // The reverb chosen: its own output, not the kick's send arriving at it.
+    r.app.select_strip(reverb);
+    r.frames(3);
+    let drawn = r.app.mixer.cables().to_vec();
+    assert!(
+        drawn.iter().all(|d| d.route.from == reverb),
+        "nothing that comes in: {drawn:?}"
+    );
+    // The pointer over the kick brings none of the kick's.
+    let over = r.rect(Some(kick), Control::Fader).center();
+    r.pointer = Some(over);
+    r.frames(3);
+    assert!(
+        r.app.mixer.cables().iter().all(|d| d.route.from == reverb),
+        "the hovered kick brings nothing: {:?}",
+        r.app.mixer.cables()
+    );
+    r.pointer = None;
+    // The Cables key hides the band, and brings it back.
+    let key = mixer::title_rect(&r.ctx, "cables").expect("the Cables key");
+    r.click(key.center());
+    assert_eq!(r.app.mixer.prefs().cables, CableView::Off);
+    r.frames(2);
+    assert!(r.app.mixer.cables().is_empty(), "hidden");
     let key = mixer::title_rect(&r.ctx, "cables").expect("the Cables key");
     r.click(key.center());
     assert_eq!(r.app.mixer.prefs().cables, CableView::Selected);
     r.frames(2);
-    assert!(
-        !r.app.mixer.cables().is_empty(),
-        "the selection's cables drawn"
-    );
+    assert!(!r.app.mixer.cables().is_empty(), "back");
 }
 
 /// The owner's choice 3: a send's level is a small knob: dragging it moves the level (Wide); Compact's dot

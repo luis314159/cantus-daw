@@ -33,6 +33,8 @@ pub(super) struct Col {
     pub chosen: bool,
     /// The user's colour, as chosen (the stripe and the selected tint take it).
     pub hue: Option<Color32>,
+    /// The head's colour tile, when it has one (round 43, `polish`).
+    pub tile: Option<Color32>,
     /// Muted, or silenced by another strip's solo: name, stripe and meter quiet.
     pub dim: bool,
     pub frozen: bool,
@@ -126,13 +128,14 @@ pub(super) fn inserts(
     } else if c.empty && !hovered {
         // An empty strip: nothing at rest.
     } else {
-        look::panel(
-            b,
-            Rect::from_min_size(r.min, vec2(r.width(), rows as f32 * rh + 4.0)),
-            p,
-        );
+        // Round 43, `polish` (the look plan): the list stands on the strip; its panel shows
+        // under the pointer, where it says "this is one place to click".
         if hovered {
-            b.rrect(b.snap_rect(r), 3.0, Fill::Solid(with_alpha(p.ink1, 0.03)));
+            look::panel(
+                b,
+                Rect::from_min_size(r.min, vec2(r.width(), rows as f32 * rh + 4.0)),
+                p,
+            );
         }
         let large = mode == WidthMode::Xl;
         let size = if large { 11.0 } else { 10.0 };
@@ -261,6 +264,32 @@ pub(super) fn inserts(
     let Some(resp) = resp else {
         return;
     };
+    // A device dragged from the browser (round 43, `polish`): on an insert's row (Wide,
+    // Large) it takes that insert's place; anywhere else in the chain it goes at its end.
+    if !quiet {
+        let strip = if c.master { StripId::MASTER } else { c.sn.id };
+        let listed = mode != WidthMode::Compact && !pass.fit.folded;
+        let on = resp
+            .hover_pos()
+            .map(|p| row_at(p.y))
+            .filter(|k| listed && *k < n.min(rows))
+            .and_then(|k| {
+                app.project()
+                    .effects_of(strip)
+                    .and_then(|e| e.get(k))
+                    .map(|e| (k, e.id))
+            });
+        let (purpose, outline) = match on {
+            Some((k, effect)) => (
+                crate::picker::PickPurpose::ReplaceEffect { strip, effect },
+                Rect::from_min_size(pos2(r.left(), a + 2.0 + k as f32 * rh), vec2(r.width(), rh)),
+            ),
+            None => (crate::picker::PickPurpose::AddEffect { strip }, r),
+        };
+        if let Some(choice) = super::super::device_chrome::dropped(ui, &resp, &purpose, outline) {
+            app.apply_pick(purpose, choice);
+        }
+    }
     if hovered && v.key_lit.is_none() {
         let line = v.desk.chain(if c.master { None } else { Some(c.sn.index) });
         let tip = if n == 0 {
@@ -372,6 +401,18 @@ enum Face {
 /// the pill and the pill's height (24 and up); a lit segment filled in its state's colour.
 /// Returns each segment's response.
 #[allow(clippy::too_many_arguments)]
+/// How a row of keys stands (round 43, `polish`): in a sunk well (the old pill), as small
+/// raised keys lit with a wash of their colour (polarity, swap, mono), or raised keys lit
+/// solid (mute and solo, whose state must read across the room).
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum Keys {
+    #[allow(dead_code)]
+    Well,
+    Raised,
+    RaisedSolid,
+}
+
+#[allow(clippy::too_many_arguments)]
 fn pill<const N: usize>(
     ui: &mut Ui,
     b: &mut Brush,
@@ -381,10 +422,16 @@ fn pill<const N: usize>(
     segs: [Seg; N],
     ghost_first: bool,
     size: f32,
+    keys: Keys,
 ) -> [Option<egui::Response>; N] {
+    let bare = keys != Keys::Well;
     let s = pass.s;
     let p = pass.pal;
-    look::well(b, r, &p, false);
+    // Round 43, `polish` (the look plan): `bare` keys stand on the strip itself, no well —
+    // a strip carries three sunk shapes (the knob's socket, the groove, the meter), not eight.
+    if !bare {
+        look::well(b, r, &p, false);
+    }
     let n = N as f32;
     let horizontal = r.width() >= r.height() * 1.5 || N == 1;
     let cell = |i: usize| -> Rect {
@@ -408,20 +455,85 @@ fn pill<const N: usize>(
         let cr = cell(i);
         let resp = sense(ui, pass, cr, pid(c.id(), sg.part), Sense::click());
         let hot = resp.as_ref().is_some_and(|r| r.hovered());
-        if let Some(on) = sg.on {
+        // A raised key's own face, centred in its share of the row.
+        let keyr = b.snap_rect(Rect::from_center_size(
+            cr.center(),
+            vec2((cr.width() - 6.0).min(24.0), (cr.height() - 2.0).max(10.0)),
+        ));
+        if bare && !(keys == Keys::RaisedSolid && sg.on.is_some()) {
+            // Round 43, `polish` (the owner: "los botones entre el EQ y el knob pueden
+            // mejorar"): a small raised key of its own, centred in its half — a face a step
+            // over the strip, its top edge in light and its foot in shade; lit, a soft wash
+            // of its colour, a hairline round it and the glyph in that colour.
+            let key = keyr;
+            let px = b.px();
+            match sg.on {
+                Some(on) => {
+                    b.rrect(
+                        key,
+                        3.0,
+                        Fill::Solid(with_alpha(on, if hot { 0.30 } else { 0.22 })),
+                    );
+                    b.rrect_stroke(key.shrink(0.5 * px), 3.0, px, with_alpha(on, 0.70));
+                }
+                None => {
+                    let face = mix(p.surface, p.ink1, if hot { 0.10 } else { 0.055 });
+                    look::raised_key(
+                        b,
+                        key,
+                        face,
+                        with_alpha(p.ink1, 0.07),
+                        with_alpha(p.edge, 0.45),
+                    );
+                }
+            }
+        } else if let Some(on) = sg.on {
+            // Round 43, `polish` (delivery C): a key on is lit — a soft glow into the well
+            // round it, its face lighter at the top, a highlight along its top edge.
+            let on = if hot { mix(on, p.ink1, 0.12) } else { on };
+            let face = if bare {
+                keyr
+            } else {
+                b.snap_rect(cr.shrink(1.5))
+            };
             b.rrect(
-                b.snap_rect(cr.shrink(1.5)),
+                if bare {
+                    keyr.expand(1.0)
+                } else {
+                    b.snap_rect(cr.shrink(0.5))
+                },
+                3.0,
+                Fill::Solid(with_alpha(on, 0.28)),
+            );
+            b.rrect(
+                face,
                 2.5,
-                Fill::Solid(if hot { mix(on, p.ink1, 0.12) } else { on }),
+                // Lighter at the top, the key's own colour over its lower two thirds.
+                Fill::Stops(&[
+                    (0.0, crate::kit::color::shade(on, 0.10)),
+                    (0.35, on),
+                    (1.0, on),
+                ]),
+            );
+            b.hline(
+                face.left() + 2.0,
+                face.right() - 2.0,
+                face.top() + 0.5 * b.px(),
+                b.px(),
+                with_alpha(crate::kit::color::shade(on, 0.28), 0.9),
             );
         } else if hot {
             b.rrect(b.snap_rect(cr.shrink(1.5)), 2.5, Fill::Solid(p.well_hi));
         }
         if i == 0 && ghost_first && sg.on.is_none() {
-            let ring = b.snap_rect(cr.shrink(2.0));
+            let ring = if bare {
+                keyr
+            } else {
+                b.snap_rect(cr.shrink(2.0))
+            };
             b.rrect_stroke(ring, 2.0, b.px(), with_alpha(p.solo, 0.45));
         }
-        if i > 0 {
+        if i > 0 && !bare {
             let px = b.px();
             if horizontal {
                 b.vline(
@@ -442,6 +554,9 @@ fn pill<const N: usize>(
             }
         }
         let ink = match sg.on {
+            Some(on) if keys == Keys::Raised => {
+                crate::kit::color::ensure_contrast(on, p.surface, 4.5)
+            }
             Some(_) => p.on_ink,
             None if hot => p.ink1,
             None => p.ink3,
@@ -463,11 +578,17 @@ fn pill<const N: usize>(
             }
             Face::Glyph(g) => {
                 let gi = match sg.on {
+                    Some(on) if keys == Keys::Raised => {
+                        Ink::Solid(crate::kit::color::ensure_contrast(on, p.surface, 4.5))
+                    }
                     Some(_) => Ink::Solid(p.on_ink),
                     None if hot => Ink::Hover,
                     None => Ink::Rest,
                 };
-                let ground = sg.on.unwrap_or(p.well);
+                let ground = match (keys, sg.on) {
+                    (Keys::Raised, _) | (Keys::RaisedSolid, None) => p.surface,
+                    (_, on) => on.unwrap_or(p.well),
+                };
                 look::glyph(
                     b,
                     s,
@@ -494,7 +615,7 @@ pub(super) fn polarity(
     pass: &mut Pass,
     c: &Col,
 ) {
-    let Some((a, _)) = pass.row(Row::PhaseSwap) else {
+    let Some((a, z)) = pass.row(Row::PhaseSwap) else {
         return;
     };
     let p = pass.pal;
@@ -517,25 +638,35 @@ pub(super) fn polarity(
         face: Face::Glyph(MGlyph::Mono),
         on: tint(mono),
     };
-    let r = Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, 24.0));
+    let r = Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, (z - a).min(24.0)));
     let mut resps: [(Part, bool, Option<egui::Response>); 3] = [
         (Part::Phase, false, None),
         (Part::Swap, false, None),
         (Part::Mono, false, None),
     ];
     if c.master {
-        let [x, y] = pill(ui, b, pass, c, r, [phase, monos], false, 10.0);
+        let [x, y] = pill(ui, b, pass, c, r, [phase, monos], false, 10.0, Keys::Raised);
         resps[0] = (Part::Phase, c.sn.phase, x);
         resps[2] = (Part::Mono, mono, y);
     } else if large {
-        let [x, y, z] = pill(ui, b, pass, c, r, [phase, swap, monos], false, 12.0);
+        let [x, y, z] = pill(
+            ui,
+            b,
+            pass,
+            c,
+            r,
+            [phase, swap, monos],
+            false,
+            12.0,
+            Keys::Raised,
+        );
         resps = [
             (Part::Phase, c.sn.phase, x),
             (Part::Swap, c.sn.swap, y),
             (Part::Mono, mono, z),
         ];
     } else {
-        let [x, y] = pill(ui, b, pass, c, r, [phase, swap], false, 10.0);
+        let [x, y] = pill(ui, b, pass, c, r, [phase, swap], false, 10.0, Keys::Raised);
         resps[0] = (Part::Phase, c.sn.phase, x);
         resps[1] = (Part::Swap, c.sn.swap, y);
     }
@@ -635,15 +766,34 @@ pub(super) fn knob_row(
     let hit = Rect::from_center_size(kc, vec2(2.0 * r + 8.0, 2.0 * r + 8.0).max(vec2(24.0, 24.0)));
     let resp = sense(ui, pass, hit, pid(c.id(), part), Sense::click_and_drag());
     let st = resp.as_ref().map_or(State::REST, |r| State::of(r, false));
-    let ks = s.scaled(s.k * r / 10.0);
+    let ks = desk_knob_style(s, &pass.pal, r);
     let dm = DeskMod::new(app, target, pos, &ks);
     if let Some(resp) = &resp {
         if !c.master {
             touch(app, sid, resp);
         }
         let depth = dm.input(app, ui, resp);
+        // A value typed (round 43, `polish`): a Ctrl+click opens a field under the knob.
+        let typed = {
+            let now = |b: &mut String| match what {
+                KnobWhat::Pan => super::strip::write_pan(b, pos * 2.0 - 1.0),
+                KnobWhat::Width => {
+                    let _ = write!(b, "{:.0} %", pos * 200.0);
+                }
+            };
+            let at = Rect::from_center_size(
+                kc + vec2(0.0, r + 10.0 * s.k),
+                vec2(58.0 * s.k, 18.0 * s.k),
+            );
+            let ask = super::strip::ctrl_click(resp, pass);
+            super::strip::desk_typed(ui, resp, ask, at, s, &now).and_then(|w| match what {
+                KnobWhat::Pan => super::strip::parse_pan(&w).map(|p| (p + 1.0) * 0.5),
+                KnobWhat::Width => cantus_core::fx::readout::parse_readout(&w, "%")
+                    .map(|wd| (wd * 0.5).clamp(0.0, 1.0)),
+            })
+        };
         // Pan's centre; width's 100 % (the middle of 0…200 %).
-        if let Some(np) = knob_input(v, ui, pass, resp, pos, 0.5, !depth) {
+        if let Some(np) = knob_input(v, ui, pass, resp, pos, 0.5, !depth).or(typed) {
             pos = np;
             let cmd = match (what, c.master) {
                 (KnobWhat::Pan, false) => (
@@ -673,7 +823,7 @@ pub(super) fn knob_row(
             };
             app.exec_merging(cmd.0, cmd.1);
         }
-        if resp.drag_stopped() && !depth {
+        if (resp.drag_stopped() && !depth) || typed.is_some() {
             app.end_gesture();
         }
         if st.hovered {
@@ -698,7 +848,7 @@ pub(super) fn knob_row(
             }
         }
     }
-    knob::paint(
+    desk_knob(
         b,
         kc,
         &ks,
@@ -708,8 +858,77 @@ pub(super) fn knob_row(
             rings: dm.rings(),
             ..KnobLook::new(KnobSize::Mini, pos, origin)
         },
+        c.hue,
     );
     dm.paint_drop(b, ui, resp.as_ref(), hit, s);
+}
+
+/// The desk's knobs' style (round 43, `polish`: the owner asked the mixer's knobs and
+/// faders be taken much further): the kit's knob scaled to `r`, wearing the fader caps'
+/// metal — a silver machined cap, a dark pointer, the value's arc and the bipolar notch in
+/// the accent — so the desk reads as one set of hardware.
+fn desk_knob_style(s: &crate::kit::Style, p: &look::Pal, r: f32) -> crate::kit::Style {
+    use crate::kit::knob_slate::DeskKnob;
+    let mut ks = s.scaled(s.k * r / 10.0);
+    let [hi, mid, lo] = p.metal;
+    // The cap's three stops, the pointer and the value's arc of the design the user chose
+    // (Settings ▸ Appearance ▸ Mixer knobs; round 43, Graphite by default).
+    let (cap, pointer, arc) = match crate::kit::knob_slate::desk() {
+        DeskKnob::Graphite => (
+            [
+                mix(p.edge, mid, 0.62),
+                mix(p.edge, lo, 0.48),
+                mix(p.edge, lo, 0.30),
+            ],
+            mix(p.accent, p.catch, 0.45),
+            p.accent,
+        ),
+        DeskKnob::Silver => (
+            [mix(hi, p.catch, 0.25), mid, mix(lo, p.edge, 0.25)],
+            p.cap_index,
+            p.accent,
+        ),
+        DeskKnob::Console => (
+            [
+                mix(p.edge, mid, 0.50),
+                mix(p.edge, lo, 0.36),
+                mix(p.edge, lo, 0.22),
+            ],
+            p.ink1,
+            mix(p.ink1, hi, 0.3),
+        ),
+        DeskKnob::Lapis => ([hi, mid, lo], p.solo, p.solo),
+        // The sphere: dark, lit from above, as FL's plain knob (round 43, the look plan).
+        DeskKnob::Flat => (
+            [
+                mix(p.edge, mid, 0.50),
+                mix(p.edge, lo, 0.36),
+                mix(p.edge, lo, 0.18),
+            ],
+            p.ink1,
+            p.accent,
+        ),
+    };
+    ks.t.cap_hi = cap[0];
+    ks.t.cap_mid = cap[1];
+    ks.t.cap_lo = cap[2];
+    ks.t.text = pointer;
+    ks.t.text_dim = arc;
+    ks.t.placeholder = arc;
+    ks
+}
+
+/// Paint a desk knob in the design the user chose, `hue` its strip's colour.
+fn desk_knob(
+    b: &mut Brush,
+    kc: egui::Pos2,
+    ks: &crate::kit::Style,
+    st: State,
+    look: &KnobLook<'_>,
+    hue: Option<Color32>,
+) {
+    crate::kit::knob_slate::desk_next(crate::kit::knob_slate::desk(), hue);
+    knob::paint(b, kc, ks, st, look);
 }
 
 /// Pan, and beside it the width knob (option C: width left the polarity row); Compact pan
@@ -729,23 +948,26 @@ pub(super) fn pan(
         return;
     }
     let mode = pass.mode();
+    // Round 43, `polish`: the knobs as large as their row holds, so their build shows
+    // (were 7; 9 and 7; 11 and 9). The look plan: Wide shows one knob, the pan, plain and
+    // larger; the width is Large's and the inspector's.
     let (r, wr) = match mode {
-        WidthMode::Compact => (7.0, 0.0),
-        WidthMode::Wide => (9.0, 7.0),
-        WidthMode::Xl => (11.0, 9.0),
+        WidthMode::Compact => (9.0, 0.0),
+        WidthMode::Wide => (13.0, 0.0),
+        WidthMode::Xl => (14.0, 11.0),
     };
     let cy = if mode == WidthMode::Xl {
         a + 15.0
     } else {
         (a + z) * 0.5
     };
-    let (px, wx) = if mode == WidthMode::Compact {
-        (c.cx(), 0.0)
-    } else {
+    let (px, wx) = if mode == WidthMode::Xl {
         (c.x + c.w * 0.32, c.x + c.w * 0.72)
+    } else {
+        (c.cx(), 0.0)
     };
     knob_row(v, app, ui, b, pass, c, pos2(px, cy), r, KnobWhat::Pan);
-    if mode != WidthMode::Compact {
+    if mode == WidthMode::Xl {
         knob_row(v, app, ui, b, pass, c, pos2(wx, cy), wr, KnobWhat::Width);
     }
     if mode == WidthMode::Xl {
@@ -806,7 +1028,7 @@ pub(super) fn msr(
             9.0,
         ),
         WidthMode::Wide => (
-            Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, 24.0)),
+            Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, 20.0)),
             10.0,
         ),
         WidthMode::Xl => (
@@ -824,7 +1046,17 @@ pub(super) fn msr(
         face: Face::Letter("S"),
         on: c.sn.soloed.then_some(p.solo),
     };
-    let [mr, sr] = pill(ui, b, pass, c, r, [m, so], silenced && !c.sn.muted, size);
+    let [mr, sr] = pill(
+        ui,
+        b,
+        pass,
+        c,
+        r,
+        [m, so],
+        silenced && !c.sn.muted,
+        size,
+        Keys::RaisedSolid,
+    );
     let ctx = ui.ctx().clone();
     for (k, resp) in [(0, mr), (1, sr)] {
         let Some(resp) = resp else { continue };
@@ -1044,7 +1276,11 @@ pub(super) fn fader(
         };
         look::scale_numbers(b, s, x, al, top, bot, &p);
     }
-    look::groove(b, gx, top, bot, &p);
+    if c.empty {
+        look::groove_quiet(b, gx, top, bot, &p);
+    } else {
+        look::groove(b, gx, top, bot, &p);
+    }
     if mode == WidthMode::Wide && !c.master && !c.empty {
         look::ticks(b, gx + g.cap.x * 0.5 + 3.0, top, bot, &p);
     }
@@ -1075,7 +1311,20 @@ pub(super) fn fader(
             touch(app, sid, resp);
         }
         let depth = dm.input(app, ui, resp);
-        if let Some(g2) = fader_input(v, ui, pass, resp, (top, bot), g.cap.y, gain, !depth) {
+        // A level typed (round 43, `polish`): a Ctrl+click opens a field over the cap.
+        let typed = {
+            let now = |b: &mut String| super::strip::write_db(b, gain, true);
+            let cy = top + (bot - top) * law::frac(gain);
+            let at = Rect::from_center_size(pos2(gx, cy), vec2(64.0 * s.k, 18.0 * s.k));
+            let ask = super::strip::ctrl_click(resp, pass);
+            super::strip::desk_typed(ui, resp, ask, at, s, &now).and_then(|w| {
+                cantus_core::fx::readout::parse_readout(&w, "db")
+                    .map(|db| db.clamp(cantus_core::MIN_GAIN_DB, cantus_core::MAX_GAIN_DB))
+            })
+        };
+        if let Some(g2) =
+            fader_input(v, ui, pass, resp, (top, bot), g.cap.y, gain, !depth).or(typed)
+        {
             gain = g2;
             if c.master {
                 app.exec_merging(
@@ -1086,7 +1335,7 @@ pub(super) fn fader(
                 app.set_strip_gain(sid, g2);
             }
         }
-        if resp.drag_stopped() && !depth {
+        if (resp.drag_stopped() && !depth) || typed.is_some() {
             app.end_gesture();
         }
         if st.hovered {
@@ -1117,7 +1366,8 @@ pub(super) fn fader(
         _ => p.ink1,
     };
     if c.empty && !st.hovered && !st.active {
-        look::cap_ghost(b, gx, cy, g.cap.x - 2.0, &p);
+        // An empty strip at rest: its groove alone (round 43, `polish`: the ghost caps
+        // made a dotted row across the desk).
     } else {
         let host = if c.vca {
             crate::kit::fader::Host::Vca
@@ -1125,7 +1375,7 @@ pub(super) fn fader(
             crate::kit::fader::Host::Desk
         };
         let hot = st.hovered || st.active;
-        look::fader_cap(b, gx, cy, g.cap, &p, centre, hot, host);
+        look::fader_cap(b, gx, cy, g.cap, &p, centre, hot, host, c.hue);
     }
     if let Some(live) = dm.live {
         let ly = top + (bot - top) * (1.0 - live.clamp(0.0, 1.0));
@@ -1161,7 +1411,8 @@ fn fader_input(
             f += resp.drag_delta().y * fine / travel;
             moved = true;
         }
-    } else if resp.clicked() {
+    } else if resp.clicked() && !pass.mods.command {
+        // (A Ctrl+click types a level instead, round 43.)
         if let Some(pp) = resp.interact_pointer_pos() {
             let cy = top + travel * f;
             if (pp.y - cy).abs() > cap_h * 0.5 + 1.0 {
@@ -1480,7 +1731,7 @@ fn send_row(
     let mut level = send.level.clamp(0.0, 1.0);
     let kr = if large { 7.0 } else { 5.5 };
     let kc = pos2(x0 + w - kr - 1.0, r.center().y);
-    let ks = s.scaled(s.k * kr / 10.0);
+    let ks = desk_knob_style(s, &pass.pal, kr);
     let dm = DeskMod::new(
         app,
         cantus_core::AutoTarget::Send {
@@ -1490,13 +1741,29 @@ fn send_row(
         level,
         &ks,
     );
+    // A Ctrl+click on the knob types its level (round 43, `polish`); on the name it still
+    // goes to the strip the send feeds.
+    let on_knob = resp.as_ref().is_some_and(|r| {
+        r.interact_pointer_pos()
+            .is_some_and(|pp| pp.distance(kc) <= kr + 4.0)
+    });
     if let Some(resp) = &resp {
         let depth = dm.input(app, ui, resp);
-        if let Some(np) = knob_input(v, ui, pass, resp, level, 1.0, !depth) {
+        let typed = {
+            let now = |b: &mut String| super::parts::write_level(b, level);
+            let at = Rect::from_center_size(
+                pos2(kc.x - 22.0 * s.k, r.center().y),
+                vec2(64.0 * s.k, 18.0 * s.k),
+            );
+            let ask = super::strip::ctrl_click(resp, pass) && on_knob;
+            super::strip::desk_typed(ui, resp, ask, at, s, &now)
+                .and_then(|w| super::strip::parse_send(&w))
+        };
+        if let Some(np) = knob_input(v, ui, pass, resp, level, 1.0, !depth).or(typed) {
             level = np;
             app.set_strip_send(c.sn.id, cantus_core::Send { level: np, ..send });
         }
-        if resp.drag_stopped() && !depth {
+        if (resp.drag_stopped() && !depth) || typed.is_some() {
             app.end_gesture();
         }
     }
@@ -1535,7 +1802,7 @@ fn send_row(
         ink,
     );
     let st = resp.as_ref().map_or(State::REST, |r| State::of(r, false));
-    knob::paint(
+    desk_knob(
         b,
         kc,
         &ks,
@@ -1548,6 +1815,7 @@ fn send_row(
             rings: dm.rings(),
             ..KnobLook::new(KnobSize::Mini, level, 0.0)
         },
+        c.hue,
     );
     dm.paint_drop(
         b,
@@ -1576,7 +1844,7 @@ fn send_row(
     v.buf = buf;
     if resp.clicked() && !resp.double_clicked() {
         if pass.mods.command {
-            if to.is_some() {
+            if to.is_some() && !on_knob {
                 app.select_strip(send.to);
             }
         } else {
@@ -1661,7 +1929,7 @@ fn compact_sends(
     let id = pid(Some(sid), Part::SendRow(k as u8));
     let resp = sense(ui, pass, row, id, Sense::click_and_drag());
     let s = pass.s;
-    let ks = s.scaled(s.k * 0.9);
+    let ks = desk_knob_style(s, &pass.pal, 9.0);
     let mut level = send.level.clamp(0.0, 1.0);
     let dm = DeskMod::new(
         app,
@@ -1674,11 +1942,22 @@ fn compact_sends(
     );
     if let Some(resp) = &resp {
         let depth = dm.input(app, ui, resp);
-        if let Some(np) = knob_input(v, ui, pass, resp, level, 1.0, !depth) {
+        // A level typed (round 43, `polish`): a Ctrl+click opens a field under the pill.
+        let typed = {
+            let now = |b: &mut String| super::parts::write_level(b, level);
+            let at = Rect::from_center_size(
+                pos2(pr.center().x, pr.bottom() + 11.0 * s.k),
+                vec2(64.0 * s.k, 18.0 * s.k),
+            );
+            let ask = super::strip::ctrl_click(resp, pass);
+            super::strip::desk_typed(ui, resp, ask, at, s, &now)
+                .and_then(|w| super::strip::parse_send(&w))
+        };
+        if let Some(np) = knob_input(v, ui, pass, resp, level, 1.0, !depth).or(typed) {
             level = np;
             app.set_strip_send(sid, cantus_core::Send { level: np, ..send });
         }
-        if resp.drag_stopped() && !depth {
+        if (resp.drag_stopped() && !depth) || typed.is_some() {
             app.end_gesture();
         }
         if resp.hovered() || resp.dragged() {
@@ -1695,7 +1974,7 @@ fn compact_sends(
         }
     }
     let st = resp.as_ref().map_or(State::REST, |r| State::of(r, false));
-    knob::paint(
+    desk_knob(
         b,
         pr.center(),
         &ks,
@@ -1705,6 +1984,7 @@ fn compact_sends(
             rings: dm.rings(),
             ..KnobLook::new(KnobSize::Mini, level, 0.0)
         },
+        c.hue,
     );
     dm.paint_drop(b, ui, resp.as_ref(), row, s);
     // A press anywhere else closes it.

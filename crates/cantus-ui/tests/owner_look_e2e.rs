@@ -16,7 +16,7 @@
 
 use cantus_engine::{EngineHandle, Processor};
 use cantus_ui::app::{CentralView, Files};
-use cantus_ui::views::owner_look::{DockPlace, MaximiseKeeps, MuteOn, ValueStyle};
+use cantus_ui::views::owner_look::{ClipColour, DockPlace, MaximiseKeeps, MuteOn, ValueStyle};
 use cantus_ui::views::workspace::Pane;
 use cantus_ui::views::workspace_settings::{open, SettingsPage};
 use cantus_ui::CantusApp;
@@ -579,4 +579,78 @@ fn a_muted_strips_m_is_lit_in_colour_unless_the_setting_says_grey() {
     let r = boot(dir.path(), cantus_ui::i18n::Locale::En);
     let grey = r.app.settings.look.mute_on == MuteOn::Grey;
     kept_across_restart(dir.path(), grey, "the grey mute");
+}
+
+/// The body a track's clips are painted with at rest in the installed theme, under the clip
+/// colour this thread's settings say: the track's large tint, its lane's share mixed in.
+fn clip_body(colour: Color32) -> Color32 {
+    let s = cantus_ui::kit::Style::new(cantus_ui::kit::tokens::current());
+    let large = cantus_ui::views::clips_chrome::Tints::default()
+        .of(colour, &s)
+        .large;
+    cantus_ui::views::clips_chrome::body(large, s.t.row_black, &s.t)
+}
+
+/// The dark theme, as a user on a dark system has it (the headless system says nothing,
+/// which counts as light).
+fn night(r: &mut Rig) {
+    r.app.appearance.mode = cantus_ui::kit::appearance::Mode::Dark;
+    r.app.apply_appearance();
+    r.frames(3);
+    assert!(cantus_ui::kit::tokens::current().dark);
+}
+
+#[test]
+fn clips_wear_their_tracks_colour_as_strongly_as_the_setting_says() {
+    let _one = serial();
+    let dir = data();
+    let mut r = boot(dir.path(), cantus_ui::i18n::Locale::En);
+    assert_eq!(r.app.settings.look.clips, ClipColour::Theme);
+    night(&mut r);
+    // A track that is not the selected one: its clips are at rest.
+    let tracks: Vec<_> = r
+        .app
+        .project()
+        .tracks
+        .iter()
+        .map(|t| (t.id, cantus_ui::theme::track_color(t.color)))
+        .collect();
+    r.app.selected_track = Some(tracks[0].0);
+    let colour = tracks[3].1;
+    r.frames(3);
+    let painted = |r: &Rig, c: Color32| r.colours.contains(&c);
+    // The theme's own: Slate Lapis Night's clips in colour, at the owner's Medium.
+    let own = clip_body(colour);
+    assert!(painted(&r, own), "the default body {own:?} is painted");
+    // Vivid, chosen on Settings ▸ Appearance with a click on its word.
+    r.choose("Vivid");
+    assert_eq!(r.app.settings.look.clips, ClipColour::Vivid);
+    r.frames(3);
+    let vivid = clip_body(colour);
+    assert_ne!(vivid, own);
+    assert!(painted(&r, vivid), "the vivid body {vivid:?} is painted");
+    assert!(!painted(&r, own), "and the default one is gone");
+    // More of the track's colour: farther from the lane than the default body.
+    let lane = cantus_ui::kit::tokens::current().row_black;
+    let far = |c: Color32| cantus_ui::kit::color::contrast(c, lane);
+    assert!(far(vivid) > far(own));
+    // Soft, the other way.
+    r.choose("Soft");
+    assert_eq!(r.app.settings.look.clips, ClipColour::Soft);
+    r.frames(3);
+    let soft = clip_body(colour);
+    assert!(painted(&r, soft) && far(soft) < far(own));
+    // Kept across a restart.
+    r.choose("Vivid");
+    drop(r);
+    let mut r = boot(dir.path(), cantus_ui::i18n::Locale::En);
+    assert_eq!(r.app.settings.look.clips, ClipColour::Vivid);
+    night(&mut r);
+    r.app.selected_track = Some(tracks[0].0);
+    r.frames(3);
+    assert!(
+        painted(&r, clip_body(colour)),
+        "vivid again after the restart"
+    );
+    assert_eq!(clip_body(colour), vivid);
 }

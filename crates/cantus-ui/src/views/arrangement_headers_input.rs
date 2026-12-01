@@ -208,12 +208,34 @@ pub(super) fn input(
         let template = |p: Option<std::sync::Arc<crate::picker::DevicePayload>>| {
             p.is_some_and(|p| matches!(p.0, crate::picker::PickChoice::TrackTemplate(_)))
         };
-        let swap = if template(resp.dnd_hover_payload()) || template(resp.dnd_release_payload()) {
+        // An effect lands on the track's strip, at the end of its chain (round 43,
+        // `polish`).
+        let strip = app.project().track(id).and_then(|t| t.strip);
+        let effect = |p: Option<std::sync::Arc<crate::picker::DevicePayload>>| {
+            p.zip(strip).is_some_and(|(p, st)| {
+                crate::swap::available(&crate::picker::PickPurpose::AddEffect { strip: st }, &p.0)
+            })
+        };
+        // What is in flight, read without taking it (`dnd_release_payload` takes it, and the
+        // drop below then found nothing; over the name, the header's own response sees none).
+        let carried = || egui::DragAndDrop::payload::<crate::picker::DevicePayload>(ui.ctx());
+        let swap = if template(carried()) {
             crate::picker::PickPurpose::AddInstrument { index: Some(i + 1) }
+        } else if let Some(st) = strip.filter(|_| effect(carried())) {
+            crate::picker::PickPurpose::AddEffect { strip: st }
         } else {
             crate::picker::PickPurpose::ReplaceInstrument { track: id }
         };
-        super::super::super::device_chrome::drop_target(app, ui, &resp, swap);
+        // The header and its name's letters, a widget of their own over it (egui hands a
+        // drop to the widget under the pointer only: let go on the name, a device was lost),
+        // both outlined as the whole header.
+        for part in [Some(&resp), name.as_ref()].into_iter().flatten() {
+            if let Some(choice) = super::super::super::device_chrome::dropped(ui, part, &swap, hit)
+            {
+                app.apply_pick(swap, choice);
+                break;
+            }
+        }
         takes::header_input(app, ui, id, row, clip, s);
         autolanes::header_input(app, ui, i, id, row, clip);
 

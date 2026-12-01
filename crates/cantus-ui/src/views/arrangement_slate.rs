@@ -143,19 +143,23 @@ impl Ink {
 
     /// A track's stripe on its header (selected: its colour whole; at rest: the stripe's
     /// strength over the lanes); on a light theme held at 3:1 on the header's surface and the
-    /// lanes (round 39, *themes*), its hue kept. Night's stripes are as they were.
+    /// lanes (round 39, *themes*), its hue kept. A dark theme's stripe is its own, held at
+    /// [`Ink::NIGHT_STRIPE`] on the same three (round 43, `polish`: no shipped dark theme
+    /// stood under it until Slate Lapis Night's bars rose a plane and its violet track's
+    /// stripe at rest fell to 1.7:1 on the header).
     pub fn stripe(&self, c: Color32, selected: bool) -> Color32 {
         let own = if selected {
             self.hue(c)
         } else {
             self.tint(c, self.stripe_rest())
         };
-        if self.dark {
-            own
-        } else {
-            ensure_contrast_all(own, &[self.surface, self.base, self.lane2], 3.0)
-        }
+        let need = if self.dark { Self::NIGHT_STRIPE } else { 3.0 };
+        ensure_contrast_all(own, &[self.surface, self.base, self.lane2], need)
     }
+
+    /// The least a track's stripe reads at on a dark theme's header and lanes: under the
+    /// lowest any dark theme's own stripe measured before round 43 (Pewter's violet, 1.93:1).
+    pub const NIGHT_STRIPE: f32 = 1.9;
 
     /// The stripe at rest (72 % Night, 70 % Paper).
     pub fn stripe_rest(&self) -> f32 {

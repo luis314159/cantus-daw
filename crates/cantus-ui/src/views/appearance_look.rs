@@ -252,11 +252,28 @@ pub fn fader_section(app: &mut CantusApp, ui: &mut Ui) {
         .map(|c| Src::Key(c.name_key()))
         .collect();
     let tip = t("look.fader.tip");
-    if crate::kit::widgets::segmented(ui, &mut sel, &labels, &tip, 320.0).changed() {
+    if crate::kit::widgets::segmented(ui, &mut sel, &labels, &tip, 480.0).changed() {
         let c = FaderCap::ALL[sel];
         change(app, |a| a.fader = c);
     }
     caption(ui, &t("look.fader.note"), s.t.text_dim);
+    // The mixer's knobs (round 43).
+    use crate::kit::knob_slate::DeskKnob;
+    w::band(ui, Src::Key("look.knob"));
+    let mut sel = DeskKnob::ALL
+        .iter()
+        .position(|c| *c == app.appearance.knob)
+        .unwrap_or(0);
+    let labels: Vec<Src<'_>> = DeskKnob::ALL
+        .iter()
+        .map(|c| Src::Key(c.name_key()))
+        .collect();
+    let tip = t("look.knob.tip");
+    if crate::kit::widgets::segmented(ui, &mut sel, &labels, &tip, 480.0).changed() {
+        let c = DeskKnob::ALL[sel];
+        change(app, |a| a.knob = c);
+    }
+    caption(ui, &t("look.knob.note"), s.t.text_dim);
 }
 
 fn caption(ui: &mut Ui, s: &str, color: egui::Color32) {

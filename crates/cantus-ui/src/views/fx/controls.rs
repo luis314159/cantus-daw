@@ -375,10 +375,24 @@ impl<'a> Cell<'a> {
         let choice = self
             .offer
             .and_then(|o| crate::kit::automate::menu(ui, &resp, o));
-        let open = match self.offer {
-            Some(_) => choice == Some(crate::kit::automate::Choice::Type),
-            None => resp.secondary_clicked(),
-        };
+        // Round 43, `polish`: a Ctrl+click (⌘ on a Mac) opens it too, as on every knob of the
+        // kit (`kit::widgets::Param`).
+        // The Ctrl+click's field opens on the pass after it, as the kit's knob does (in
+        // the click's own pass the click would take the keyboard back).
+        let next = resp.id.with("cantus-type-next");
+        let ctrl_open = ui
+            .ctx()
+            .data_mut(|d| d.remove_temp::<bool>(next))
+            .unwrap_or(false);
+        if resp.clicked() && ui.input(|i| i.modifiers.command) {
+            ui.ctx().data_mut(|d| d.insert_temp(next, true));
+            ui.ctx().request_repaint();
+        }
+        let open = ctrl_open
+            || match self.offer {
+                Some(_) => choice == Some(crate::kit::automate::Choice::Type),
+                None => resp.secondary_clicked(),
+            };
         if choice == Some(crate::kit::automate::Choice::Reset) {
             v = self.default;
             done = true;
@@ -488,6 +502,12 @@ pub(crate) fn typing(
 
 /// [`typing`], opened when `open` says (a menu's *Type a value...*) rather than on a
 /// right-click.
+/// Whether the typed-value field of the control `resp` answers for is open (no allocation
+/// when it is not: the idle frame of a knob builds nothing for it).
+pub(crate) fn typing_open(ui: &Ui, resp: &Response) -> bool {
+    ui.data(|d| d.get_temp::<Typed>(resp.id.with("typing")).is_some())
+}
+
 pub(crate) fn typing_with(
     ui: &mut Ui,
     resp: &Response,
@@ -531,6 +551,94 @@ pub(crate) fn typing_with(
             edited
                 .then(|| cantus_core::fx::readout::parse_readout(&typed.0, unit))
                 .flatten()
+        }
+        Some(crate::kit::field::Event::Cancel) => {
+            ui.data_mut(|d| d.remove::<Typed>(id));
+            None
+        }
+        None => {
+            ui.data_mut(|d| d.insert_temp(id, typed));
+            None
+        }
+    }
+}
+
+/// Where a control's field is asked for on the next pass.
+fn type_next(id: egui::Id) -> egui::Id {
+    id.with("type-next")
+}
+
+/// Asks the field of the control `id` to open on the next pass: a menu's *Type a value…*,
+/// or a Ctrl+click (in the click's own pass the click would take the keyboard back).
+pub(crate) fn ask_typing(ctx: &egui::Context, id: egui::Id) {
+    ctx.data_mut(|d| d.insert_temp(type_next(id), true));
+    ctx.request_repaint();
+}
+
+/// [`typed_words`] opened on the pass after it was asked for — by `ask` now (a Ctrl+click,
+/// ⌘ on a Mac) or by [`ask_typing`] — over `at`, prefilled with what `current` writes (only
+/// then: a still frame allocates nothing) (round 43, `polish`: the desk's controls and the
+/// inspector's rows).
+pub(crate) fn typed_after_ask(
+    ui: &mut Ui,
+    resp: &Response,
+    ask: bool,
+    at: Rect,
+    s: &Style,
+    current: &dyn Fn(&mut String),
+) -> Option<String> {
+    let next = type_next(resp.id);
+    let open = ui
+        .ctx()
+        .data_mut(|d| d.remove_temp::<bool>(next))
+        .unwrap_or(false);
+    if ask {
+        ask_typing(ui.ctx(), resp.id);
+    }
+    let mut now = String::new();
+    if open {
+        current(&mut now);
+    }
+    typed_words(ui, resp, at, s, &now, open)
+}
+
+/// A field over `pill` for a control that reads its own words (the mixer's pan reads
+/// `L30`, `C`, `R15`; round 43, `polish`): opened when `open` says, prefilled with
+/// `current`; returns the words when Enter (or a click elsewhere) sets them and they were
+/// changed. Esc leaves.
+pub(crate) fn typed_words(
+    ui: &mut Ui,
+    resp: &Response,
+    pill: Rect,
+    s: &Style,
+    current: &str,
+    open: bool,
+) -> Option<String> {
+    let id = resp.id.with("typing");
+    if open {
+        ui.data_mut(|d| d.insert_temp(id, Typed(current.to_string())));
+    }
+    let mut typed = ui.data(|d| d.get_temp::<Typed>(id))?;
+    let r = pill.expand2(Vec2::new(6.0 * s.k, 2.0 * s.k));
+    let mut event = None;
+    let mut edited = false;
+    egui::Area::new(id.with("area"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(r.min)
+        .show(ui.ctx(), |ui| {
+            let (r, _) = ui.allocate_exact_size(r.size(), Sense::hover());
+            let out = crate::kit::field::Field::new(id)
+                .role(crate::design::role::Role::Value)
+                .centered()
+                .scale(s.k)
+                .opens_when_shown()
+                .show(ui, r, &mut typed.0);
+            (event, edited) = (out.event, out.edited);
+        });
+    match event {
+        Some(crate::kit::field::Event::Commit) => {
+            ui.data_mut(|d| d.remove::<Typed>(id));
+            edited.then_some(typed.0)
         }
         Some(crate::kit::field::Event::Cancel) => {
             ui.data_mut(|d| d.remove::<Typed>(id));

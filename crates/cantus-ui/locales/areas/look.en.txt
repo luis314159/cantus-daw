@@ -12,8 +12,10 @@ theme.contrast_light = High contrast (light)
 # round 39 (ADR 0111): Slate, Slate Lapis (the default since 2026-11-18) and the two optional families.
 theme.slate_night = Slate Night (dark)
 theme.slate_paper = Slate Paper (light)
-theme.slate_lapis_night = Slate Lapis, Night (dark)
+theme.slate_lapis_night = Slate Lapis, Intense (dark)
 theme.slate_lapis_paper = Slate Lapis, Paper (light)
+theme.slate_lapis_calm = Slate Lapis, Calm (dark)
+theme.slate_lapis_grey = Slate Lapis, Grey (dark)
 theme.graphite_night = Graphite and gold, Night (dark)
 theme.graphite_paper = Graphite and gold, Paper (light)
 theme.studio_ink_night = Studio ink, Night (dark)
@@ -44,11 +46,23 @@ kit.token.surface.text_selection = Text selection (in a field)
 
 # round 37, finish: the fader cap
 look.fader = Faders
-look.fader.tip = Fader cap: how every fader looks — the mixer, the VCAs, the instruments' mixers and the units
-look.fader.note = The theme's is the cap the look was drawn with; Classic the ivory cap; Metal a machined cap with an engraved index and the theme's shine. Every fader changes at once.
-kit.fader.theme = The theme's
+look.fader.tip = Fader cap: how the faders look — the mixer, the VCAs and the instruments' mixers (Classic and Metal the units' too)
+look.fader.note = Graphite has an index of light; Console is polished chrome; Studio a console cap in the track's colour; Lapis a stone cut in blue and gold. Classic and Metal also dress the units' faders.
+kit.fader.graphite = Graphite
+look.knob = Mixer knobs
+look.knob.tip = Mixer knobs: how the pan, width and send knobs of the mixer look
+look.knob.note = Graphite's arc glows; Silver is machined metal; Console has a cap in the track's colour; Lapis is a stone cut in blue and gold; Flat is the arc and a dot.
+kit.knob.graphite = Graphite
+kit.knob.silver = Silver
+kit.knob.console = Console
+kit.knob.lapis = Lapis
+kit.knob.flat = Sphere
+kit.fader.console = Console
+kit.fader.studio = Studio
+kit.fader.lapis = Lapis
 kit.fader.classic = Classic
 kit.fader.metal = Metal
+kit.fader.chrome = Chrome
 # round 39, themes (ADR 0111 §2): the themes of rounds 24–38 back, redrawn in round 39's
 # design system (`slate` is Pewter and `paper` is Chalk now: the FL-derived pair, renamed),
 # and the themes new in round 39; Settings ▸ Appearance's tiles and groups.

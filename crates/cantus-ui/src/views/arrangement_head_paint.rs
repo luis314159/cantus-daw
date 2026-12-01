@@ -1,7 +1,8 @@
 //! r39:el-arrange — painting a track header, a folder's row and the add-track row (the
 //! measures are `arrangement_head.rs`'s and the sheets').
 
-use super::{body, rects, stripe, words, Key, Rects, Width, KEYS, TOKENS};
+use super::{body, rects, stripe, wash, words, Key, Rects, Width, KEYS, TOKENS};
+use crate::kit::color::ensure_contrast;
 use crate::kit::{Brush, Fill, Style};
 use crate::views::arrangement::slate::{Ink, W};
 use cantus_core::Track;
@@ -66,6 +67,38 @@ pub fn track(
         look.hovered,
     );
     let quiet = tr.muted || look.silenced;
+    // Round 43, `polish` (the look plan): the header is the track's colour tile, as the
+    // desk's head — FL's coloured headers, where the user's colour lives; the clips beside it
+    // stay calmer. Up to the meter; weaker while muted or silenced, stronger chosen. A child
+    // of a folder keeps its folder's stripe and its own bar.
+    let tile = (look.folder.is_none()).then(|| {
+        let share = if tr.muted {
+            0.22
+        } else if look.selected {
+            0.62
+        } else if look.silenced {
+            0.30
+        } else {
+            0.46
+        };
+        let r = Rect::from_min_max(r.row.min, pos2(r.meter.left() - 3.0 * k, r.row.bottom()));
+        (b.snap_rect(r), Ink::to(ink.surface, hue, share))
+    });
+    if let Some((tr_rect, c)) = tile {
+        b.rect(tr_rect, Fill::Solid(c));
+        // Its top edge catches the light, its foot in shade, as the body's.
+        b.hline(
+            tr_rect.left(),
+            tr_rect.right(),
+            tr_rect.top() + 0.5 * b.px(),
+            b.px(),
+            Ink::to(c, ink.ink1, 0.14),
+        );
+    }
+    let on = |c: Color32| tile.map_or(c, |t| ensure_contrast(c, t.1, 4.5));
+    if tile.is_none() && !tr.muted {
+        wash(b, r.row, ink.stripe(hue, look.selected), k);
+    }
     // The stripe: the folder's continues at x 0 for a child, its own a 2-px bar at the indent.
     match look.folder {
         Some(fh) => {
@@ -82,6 +115,7 @@ pub fn track(
             };
             b.rect(b.snap_rect(bar), Fill::Solid(own));
         }
+        None if tile.is_some() => {}
         None => {
             let c = if tr.muted {
                 ink.ink4
@@ -101,7 +135,7 @@ pub fn track(
         );
     }
     // The number, right-aligned at x 24.
-    let num_ink = if look.selected { ink.ink2 } else { ink.ink3 };
+    let num_ink = on(if look.selected { ink.ink2 } else { ink.ink3 });
     words(
         b,
         r.number,
@@ -122,12 +156,12 @@ pub fn track(
         } else {
             (W::Regular, ink.ink1)
         };
-        letters = words(b, r.name, &tr.name, w, 12.0, c, Align2::LEFT_CENTER, s)
+        letters = words(b, r.name, &tr.name, w, 12.0, on(c), Align2::LEFT_CENTER, s)
             .map(|p| Rect::from_x_y_ranges(p.x_range(), r.name.y_range()));
     }
     // Line 2.
     if let Some(l2) = r.line2 {
-        let c = if look.selected { ink.ink2 } else { ink.ink3 };
+        let c = on(if look.selected { ink.ink2 } else { ink.ink3 });
         let mut x = l2.left();
         if tr.frozen.is_some() {
             let w = super::super::slate::width(b.ctx(), frozen_word, W::SemiBold, 10.0, s);
@@ -159,14 +193,14 @@ pub fn track(
                 level_text,
                 W::Regular,
                 11.0,
-                ink.ink3,
+                on(ink.ink3),
                 Align2::RIGHT_CENTER,
                 s,
             );
             l2.max.x = vr.left() - 4.0 * k;
         }
         let armed = tr.armed && tr.input.is_some();
-        let text_c = if armed { ink.ink2 } else { c };
+        let text_c = if armed { on(ink.ink2) } else { c };
         let room = Rect::from_min_max(pos2(x, l2.top()), l2.max);
         let used = words(
             b,
@@ -228,7 +262,7 @@ pub fn track(
             inserts,
             W::Regular,
             10.0,
-            ink.ink3,
+            on(ink.ink3),
             Align2::LEFT_CENTER,
             s,
         );
@@ -261,9 +295,22 @@ fn edges(b: &mut Brush, row: Rect, look: Look, ink: &Ink, s: &Style) {
 
 /// The meter: a groove at rest, the level in the meter's greens while it sounds.
 pub fn meter(b: &mut Brush, m: Rect, level: f32, ink: &Ink, _s: &Style) {
-    b.rect(
-        b.snap_rect(m),
-        Fill::Solid(Ink::to(ink.surface, ink.edge, 0.55)),
+    // Round 43, `polish`: recessed — its left wall in shade, its right catching the light.
+    let well = b.snap_rect(m);
+    b.rect(well, Fill::Solid(Ink::to(ink.surface, ink.edge, 0.62)));
+    b.vline(
+        well.left() + 0.5 * b.px(),
+        well.top(),
+        well.bottom(),
+        b.px(),
+        Ink::to(ink.surface, ink.edge, 0.85),
+    );
+    b.vline(
+        well.right() + 0.5 * b.px(),
+        well.top(),
+        well.bottom(),
+        b.px(),
+        Ink::to(ink.surface, ink.ink1, 0.08),
     );
     if level > 0.0 {
         let h = m.height() * level.clamp(0.0, 1.0);
@@ -290,19 +337,44 @@ pub fn engaged(tr: &Track, key: Key, look: Look) -> bool {
 /// The keys: letters at rest, one well under the pointer, the engaged one lit.
 fn keys(b: &mut Brush, r: &Rects, tr: &Track, look: Look, ink: &Ink, s: &Style) {
     let k = s.k;
+    // Round 43, `polish`: the keys' well always there, recessed — quiet at rest (half
+    // sunk into the header), whole under the pointer; letters no longer float loose.
+    {
+        let (edge, well) = if look.hovered {
+            (ink.edge, ink.well)
+        } else {
+            (
+                Ink::to(ink.surface, ink.edge, 0.55),
+                Ink::to(ink.surface, ink.well, 0.45),
+            )
+        };
+        b.rrect(r.well, s.r(3.0), Fill::Solid(edge));
+        b.rrect(r.well.shrink(b.px()), s.r(3.0), Fill::Solid(well));
+        // Its lip catches the light along the foot.
+        b.hline(
+            r.well.left() + s.r(3.0),
+            r.well.right() - s.r(3.0),
+            r.well.bottom() + 0.5 * b.px(),
+            b.px(),
+            Ink::to(ink.surface, ink.ink1, 0.08),
+        );
+    }
+    // The keys' dividers: faint at rest, the edge under the pointer.
+    for i in 1..r.n {
+        let x = r.keys[i].left();
+        b.vline(
+            x,
+            r.well.top() + 3.0 * k,
+            r.well.bottom() - 3.0 * k,
+            b.px(),
+            if look.hovered {
+                ink.edge
+            } else {
+                Ink::to(ink.surface, ink.edge, 0.45)
+            },
+        );
+    }
     if look.hovered {
-        b.rrect(r.well, s.r(3.0), Fill::Solid(ink.edge));
-        b.rrect(r.well.shrink(b.px()), s.r(3.0), Fill::Solid(ink.well));
-        for i in 1..r.n {
-            let x = r.keys[i].left();
-            b.vline(
-                x,
-                r.well.top() + 3.0 * k,
-                r.well.bottom() - 3.0 * k,
-                b.px(),
-                ink.edge,
-            );
-        }
         // "More": three dots.
         for d in [-3.5, 0.0, 3.5] {
             b.circle(
@@ -327,7 +399,13 @@ fn keys(b: &mut Brush, r: &Rects, tr: &Track, look: Look, ink: &Ink, s: &Style) 
                 let letter = if key == Key::Mute { "M" } else { "S" };
                 let pill_c = if key == Key::Mute { ink.ink2 } else { ink.solo };
                 if on {
-                    b.rrect(kr.shrink(2.0 * k), s.r(2.0), Fill::Solid(pill_c));
+                    // Lit: the key's colour, lighter at its top.
+                    let lit = crate::kit::color::shade(pill_c, 0.08);
+                    b.rrect(
+                        kr.shrink(2.0 * k),
+                        s.r(2.0),
+                        Fill::Stops(&[(0.0, lit), (1.0, pill_c)]),
+                    );
                     words(
                         b,
                         kr,

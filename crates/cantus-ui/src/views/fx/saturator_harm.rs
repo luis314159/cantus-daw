@@ -346,9 +346,12 @@ fn display(ui: &mut egui::Ui, s: &Style, outer: Rect, h: &Harmonics) {
                 Fill::Solid(col),
             );
             if n <= 9 && *db > -120.0 {
+                // Kept inside the plot: a loud fundamental's number rose into the readouts
+                // above it, over "ALIASING −140 dB" (round 43, `polish`); on its plate it
+                // reads over its own bar there.
                 canvas::putf(
                     b,
-                    pos2(x, y_of(*db) - 2.0 * k),
+                    pos2(x, (y_of(*db) - 2.0 * k).max(rect.top() + 11.0 * k)),
                     Align2::CENTER_BOTTOM,
                     Role::Micro,
                     col,

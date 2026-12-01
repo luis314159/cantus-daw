@@ -114,17 +114,18 @@ fn a_fresh_install_boots_in_slate_lapis_and_every_theme_switches_and_comes_back(
     let dir = data(None);
     let mut r = boot(dir.path());
 
-    // The default, Slate Lapis Night (ADR 0111, amended 2026-11-18: Slate's system and face
-    // in a night-blue room), as designed, installed for every painter.
-    let booted = cantus_ui::theme_slate_lapis::slate_lapis_night_tokens();
+    // The default, Slate Lapis Calm (ADR 0111, amended 2026-11-18 and 2026-11-30: Slate's
+    // system and face in a light-lapis room), as designed, installed for every painter.
+    let booted = cantus_ui::theme_slate_lapis_calm::slate_lapis_calm_tokens();
     let t = tokens::current();
-    assert_eq!(t.system, System::SLATE);
+    // Slate's system, its clips in colour since round 43 (ADR 0111 §14).
+    assert_eq!(t.system, System::SLATE_COLOURED);
     assert_eq!(
         (t.panel, t.toolbar, t.text),
         (booted.panel, booted.toolbar, booted.text)
     );
     assert_eq!(system::face(), Face::Barlow);
-    assert_eq!(r.app.appearance.dark.base, "preset:slate_lapis_night");
+    assert_eq!(r.app.appearance.dark.base, "preset:slate_lapis_calm");
 
     // Its face is really there: tabular figures (Barlow as `build_faces.py` made it), and
     // words narrower than Plex Sans Condensed sets them.
@@ -157,9 +158,9 @@ fn a_fresh_install_boots_in_slate_lapis_and_every_theme_switches_and_comes_back(
             ),
         }
     }
-    r.switch("slate_lapis_night");
+    r.switch("slate_lapis_calm");
     let back = tokens::current();
-    assert_eq!(back.system, System::SLATE);
+    assert_eq!(back.system, System::SLATE_COLOURED);
     assert_eq!((back.panel, back.text), (booted.panel, booted.text));
     assert_eq!(system::face(), Face::Barlow);
     assert!((r.width("Percussion", Role::Body) - slate_word).abs() < 0.01);

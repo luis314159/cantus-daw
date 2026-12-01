@@ -539,7 +539,11 @@ pub fn lettering(
                     Src::Key(key) => crate::i18n::t(key).to_string(),
                     Src::Str(s) => s.to_string(),
                 };
-                let words = if caps { words.to_uppercase() } else { words };
+                let words = if caps {
+                    crate::kit::text::upper(&words)
+                } else {
+                    words
+                };
                 let mid = words.len() / 2;
                 let cut = words
                     .char_indices()

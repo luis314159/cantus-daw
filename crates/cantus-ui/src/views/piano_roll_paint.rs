@@ -553,10 +553,12 @@ pub(super) fn note(
             }
             if let Some(l) = label {
                 if r.width() >= 20.0 * s.k && r.height() >= 8.0 * s.k {
+                    // A note's name at 4.5:1 with a margin (4.8) on its own fill (round 43:
+                    // the dark ink read at 3.9:1 on a mid-blue note; Paper's dark at 4.46).
                     let c = if look == Look::Muted {
                         ink.muted_label
                     } else {
-                        ink.label
+                        crate::kit::color::ensure_contrast(ink.label, fill, 4.8)
                     };
                     let tx = Text::new(l, Role::Micro, c)
                         .caps(false)

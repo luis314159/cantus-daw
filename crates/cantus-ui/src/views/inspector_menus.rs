@@ -58,6 +58,11 @@ enum Choice {
     Down,
     Bypass,
     Remove,
+    /// Round 43, `polish` (`inserts_clip`).
+    Duplicate,
+    CopyInsert,
+    CopyChain,
+    PasteInserts,
     SendToggle,
     /// The send's tap: before the fader (and the pan law) or after (round 39: the row's
     /// switch moved here).
@@ -407,6 +412,31 @@ fn build(id: MenuId, app: &CantusApp) -> Vec<Entry> {
                 if on { Check::On } else { Check::Off },
                 Choice::Bypass,
             ));
+            // Round 43, `polish`: copied between strips (`inserts_clip`).
+            let mut dup = act(
+                Label::Key("inserts.menu.duplicate"),
+                Check::None,
+                Choice::Duplicate,
+            );
+            dup.enabled = s.len() < cantus_core::MAX_INSERTS;
+            out.push(dup);
+            out.push(act(
+                Label::Key("inserts.menu.copy"),
+                Check::None,
+                Choice::CopyInsert,
+            ));
+            out.push(act(
+                Label::Key("inserts.menu.copy_chain"),
+                Check::None,
+                Choice::CopyChain,
+            ));
+            let mut paste = act(
+                Label::Key("inserts.menu.paste"),
+                Check::None,
+                Choice::PasteInserts,
+            );
+            paste.enabled = app.inserts_copied() > 0;
+            out.push(paste);
             out.push(act(
                 Label::Key("effect.remove"),
                 Check::None,
@@ -763,6 +793,12 @@ fn choose(st: &mut Inspector, app: &mut CantusApp, id: MenuId, c: Choice) {
                     });
                 }
                 Choice::Remove => app.remove_effect(strip, e),
+                Choice::Duplicate => app.duplicate_insert(strip, e),
+                Choice::CopyInsert => app.copy_insert(strip, e),
+                Choice::CopyChain => app.copy_chain(strip),
+                Choice::PasteInserts => {
+                    app.paste_inserts(strip);
+                }
                 Choice::LearnSlot(what) => {
                     app.learn_target(crate::controllers::slot_learn_target(e, what));
                 }

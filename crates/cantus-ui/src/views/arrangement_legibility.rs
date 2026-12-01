@@ -151,14 +151,21 @@ pub(super) fn measure(t: Tokens) -> ([f32; 16], f32, f32, f32) {
             };
             let mut ground = body_ground(&lk, &s);
             if selected {
-                ground = selected_fill(ground, t.selection_tint, 1.5);
+                ground = selected_fill(
+                    ground,
+                    t.selection_tint,
+                    crate::views::clips_chrome::selected_tint(&t),
+                );
             }
             if playing {
                 ground = mix(ground, tint.large, 0.06);
             }
             content = content.min(contrast(note_ink(&lk, &s), ground));
             if selected {
-                sel_body = sel_body.min(contrast(t.selection, ground));
+                sel_body = sel_body.min(contrast(
+                    crate::views::clips_chrome::selected_edge(&t),
+                    ground,
+                ));
             }
         }
         for lane in lanes {
@@ -313,6 +320,30 @@ fn every_theme_is_easy_to_read_and_to_work_in() {
                 bad.push(format!(
                     "{id}: the bodies at rest reach chroma {loud:.1}, calm is {CALM}"
                 ));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Round 43, `polish`: the user may ask for clips in colour in any dark theme (Settings ▸
+/// Appearance, *Clip colour*). At each strength, in every dark theme, the notes still read
+/// at 3:1 on their clip's body and a selected clip's outline at 3:1 on its own.
+#[test]
+fn every_dark_theme_stays_legible_at_every_clip_colour_the_user_may_choose() {
+    use crate::views::owner_look::{with_clip_colour, ClipColour};
+    let mut bad = Vec::new();
+    for (id, make) in PRESETS {
+        let t = make().kit_tokens();
+        if !t.dark {
+            continue;
+        }
+        for c in [ClipColour::Soft, ClipColour::Medium, ClipColour::Vivid] {
+            let (m, ..) = with_clip_colour(c, || measure(t));
+            for i in [0, 1] {
+                if m[i] + 1e-3 < 3.0 {
+                    bad.push(format!("{id} at {c:?}: {} is {:.2}", NAMES[i], m[i]));
+                }
             }
         }
     }

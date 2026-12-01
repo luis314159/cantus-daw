@@ -49,8 +49,6 @@ pub(crate) struct Pal {
     pub groove: Color32,
     /// `meter.groove = mix(well, ink4, .22)`.
     pub meter_groove: Color32,
-    /// `meter.clip_idle = mix(well, ink4, .30)`.
-    pub clip_idle: Color32,
     /// `bar.track = mix(well, ink4, .35)`.
     pub bar_track: Color32,
     /// A lit M key: the accent (round 40, the owner's answer), or `ink2 (Night) / ink3
@@ -58,8 +56,17 @@ pub(crate) struct Pal {
     pub mute_on: Color32,
     /// The strip's light from above: its top colour (surface + 3.5 % ink 1).
     pub strip_top: Color32,
-    /// The fader cap's three stops, top to bottom.
+    /// The fader cap's three stops, top to bottom (the flat cap, when the atlas is full).
     pub fcap: [Color32; 3],
+    /// The drawn cap's metal, lit to shaded (round 43, `polish`: the theme's `fcap_*`, the
+    /// strip's brightest neutrals, as the kit's faders wear them).
+    pub metal: [Color32; 3],
+    /// The light a cap's edges catch.
+    pub catch: Color32,
+    /// The shadow a cap casts on the strip.
+    pub cap_shadow: Color32,
+    /// The index engraved on an unchosen strip's cap.
+    pub cap_index: Color32,
     /// A key's letter on a lit key.
     pub on_ink: Color32,
     /// The selection's tint over a selected strip's body (clear in Slate; r39:lapis2).
@@ -107,7 +114,6 @@ impl Pal {
             empty: mix(surface, base, 0.55),
             groove: mix(well, edge, 0.55),
             meter_groove: mix(well, ink4, 0.22),
-            clip_idle: mix(well, ink4, 0.30),
             bar_track: mix(well, ink4, 0.35),
             // r40:look — lit in the accent unless the owner's setting says grey.
             mute_on: crate::views::owner_look::mute_fill(
@@ -132,6 +138,26 @@ impl Pal {
                     mix(surface, edge, 0.25),
                 ]
             },
+            metal: if dark {
+                [t.fcap_hi, t.fcap_mid, t.fcap_lo]
+            } else {
+                [
+                    t.light,
+                    mix(t.light, surface, 0.3),
+                    mix(surface, edge, 0.25),
+                ]
+            },
+            catch: if dark {
+                mix(t.fcap_hi, t.light, 0.6)
+            } else {
+                t.light
+            },
+            cap_shadow: if dark {
+                t.dark_shade
+            } else {
+                crate::kit::color::opaque(t.drop)
+            },
+            cap_index: if dark { mix(edge, t.ink, 0.4) } else { t.text },
             on_ink: if dark { t.ink } else { t.light },
             sel_tint: t.selection_tint,
         }
@@ -181,8 +207,10 @@ impl Pal {
     /// The selected strip's body: `mix(surface, hue, .13)` (Paper .14).
     /// Through the theme's selection tint (none in Slate; r39:lapis2).
     pub fn selected(&self, c: Color32) -> Color32 {
-        let body = mix(self.surface, c, if self.dark { 0.13 } else { 0.14 });
-        crate::kit::color::selected_fill(body, self.sel_tint, 1.0)
+        // Round 43, `polish` (the look plan): a chosen strip is not flooded — its colour a
+        // touch, the lapis at a little over half; its outline and its lit head say the rest.
+        let body = mix(self.surface, c, if self.dark { 0.10 } else { 0.12 });
+        crate::kit::color::selected_fill(body, self.sel_tint, 0.55)
     }
 
     /// A selected strip's body with no colour of its own: a step toward ink 1, through
@@ -252,12 +280,16 @@ pub(crate) struct Geom {
 
 pub(crate) fn geom(mode: WidthMode, master: bool) -> Geom {
     let (gx, cw, ch, mx, mw) = match (mode, master) {
-        (WidthMode::Compact, false) => (10.0, 16.0, 10.0, 19.0, 2.0),
-        (WidthMode::Wide, false) => (21.0, 22.0, 13.0, 37.0, 4.0),
-        (WidthMode::Xl, false) => (28.0, 26.0, 14.0, 64.0, 5.0),
-        (WidthMode::Compact, true) => (14.0, 18.0, 10.0, 26.0, 3.0),
-        (WidthMode::Wide, true) => (31.0, 22.0, 13.0, 47.0, 4.0),
-        (WidthMode::Xl, true) => (42.0, 26.0, 14.0, 70.0, 6.0),
+        // Round 43, `polish`: the caps a solid block, as tall as wide (were 16 × 10, 22 × 13
+        // and 26 × 14); with its
+        // 1-px rim a cap's half stays within the travel's 10-pt overhang (`layout::OVERHANG`),
+        // so at either end it never reaches the row beside the fader.
+        (WidthMode::Compact, false) => (10.0, 14.0, 22.0, 19.0, 2.0),
+        (WidthMode::Wide, false) => (21.0, 18.0, 32.0, 37.0, 4.0),
+        (WidthMode::Xl, false) => (28.0, 22.0, 32.0, 64.0, 5.0),
+        (WidthMode::Compact, true) => (14.0, 16.0, 22.0, 26.0, 3.0),
+        (WidthMode::Wide, true) => (31.0, 18.0, 32.0, 47.0, 4.0),
+        (WidthMode::Xl, true) => (42.0, 22.0, 32.0, 70.0, 6.0),
     };
     Geom {
         groove_x: gx,
@@ -337,17 +369,29 @@ pub(crate) fn width_of(ctx: &egui::Context, st: &Style, s: &str, size: f32, w: W
     text::measure(ctx, &t, k).x
 }
 
-/// The strip's body: r 3, lit from above (surface + 3.5 % ink 1 at the top, surface from
-/// 35 % down) — or a flat fill (selected, empty).
+/// The strip's body: square (round 43, `polish`: the desk is one slab), lit from above
+/// (surface + 3.5 % ink 1 at the top, surface from 35 % down) — or a flat fill (selected,
+/// empty).
 pub(crate) fn body(b: &mut Brush, r: Rect, p: &Pal, flat: Option<Color32>) {
     let r = b.snap_rect(r);
     match flat {
-        Some(c) => b.rrect(r, 3.0, Fill::Solid(c)),
+        Some(c) => b.rect(r, Fill::Solid(c)),
         None => {
             let stops = [(0.0, p.strip_top), (0.35, p.surface), (1.0, p.surface)];
-            b.rrect(r, 3.0, Fill::Stops(&stops));
+            b.rect(r, Fill::Stops(&stops));
         }
     }
+}
+
+/// The joint between two butted strips: a 1-px line down a strip's right edge, the
+/// surface taken 45 % toward the edge's shade.
+pub(crate) fn joint(b: &mut Brush, r: Rect, p: &Pal) {
+    let r = b.snap_rect(r);
+    let px = b.px();
+    b.rect(
+        Rect::from_min_max(pos2(r.right() - px, r.top()), r.max),
+        Fill::Solid(mix(p.surface, p.edge, 0.45)),
+    );
 }
 
 /// The stripe at the strip's top, 3 high, in the strip's colour.
@@ -356,10 +400,36 @@ pub(crate) fn stripe(b: &mut Brush, r: Rect, c: Color32) {
     b.rect(r, Fill::Solid(c));
 }
 
-/// The fader's groove: 3 px, `fader.groove`, 3 past each end of the travel.
+/// The fader's groove (round 43, `polish`: a slot cut into the strip, no longer a flat
+/// bar): 4 px, `fader.groove` taken toward the edge, 3 past each end of the travel; its
+/// upper and left walls in shade, its lower lip and right wall catching the light.
 pub(crate) fn groove(b: &mut Brush, gx: f32, top: f32, bot: f32, p: &Pal) {
-    let r = Rect::from_min_max(pos2(gx - 1.5, top - 3.0), pos2(gx + 1.5, bot + 3.0));
-    b.rrect(b.snap_rect(r), 1.5, Fill::Solid(p.groove));
+    let px = b.px();
+    let r = b.snap_rect(Rect::from_min_max(
+        pos2(gx - 2.0, top - 3.0),
+        pos2(gx + 2.0, bot + 3.0),
+    ));
+    b.rrect(r, 2.0, Fill::Solid(mix(p.groove, p.edge, 0.15)));
+    // The walls: the left in shade, the right lit.
+    b.rect(
+        Rect::from_min_size(pos2(r.left(), r.top() + 2.0), vec2(px, r.height() - 4.0)),
+        Fill::Solid(with_alpha(p.edge, 0.8)),
+    );
+    b.rect(
+        Rect::from_min_size(
+            pos2(r.right() - px, r.top() + 2.0),
+            vec2(px, r.height() - 4.0),
+        ),
+        Fill::Solid(with_alpha(p.lip, 0.55)),
+    );
+    // The lip at the foot.
+    b.rect(
+        Rect::from_min_size(
+            pos2(r.left() + 1.0, r.bottom() - px),
+            vec2(r.width() - 2.0, px),
+        ),
+        Fill::Solid(with_alpha(p.lip, 0.7)),
+    );
 }
 
 /// The scale's ticks at `tx`: 0 dB 3 px in ink 3, the others 2 px `mix(ink4, base, .25)`.
@@ -407,7 +477,7 @@ pub(crate) fn scale_numbers(
 
 /// The cap at `y` (its centre line): a 1-px `edge`, the `fcap` gradient, two grip lines
 /// when it is tall enough, the centre line (ink 1, or the strip's colour when selected).
-pub(crate) fn cap(
+pub(crate) fn cap_flat(
     b: &mut Brush,
     gx: f32,
     y: f32,
@@ -422,6 +492,7 @@ pub(crate) fn cap(
         pos2(gx - hw - 1.0, y - hh - 1.0),
         pos2(gx + hw + 1.0, y + hh + 1.0),
     );
+    // (Round 43: drawn only when the atlas has no room for the hand-drawn caps.)
     b.rrect(b.snap_rect(outer), 2.5, Fill::Solid(p.edge));
     let inner = Rect::from_min_max(pos2(gx - hw, y - hh), pos2(gx + hw, y + hh));
     let f = if hot {
@@ -465,6 +536,7 @@ pub(crate) fn fader_cap(
     centre: Color32,
     hot: bool,
     host: crate::kit::fader::Host,
+    hue: Option<Color32>,
 ) {
     use crate::kit::fader;
     let with = fader::cap();
@@ -474,22 +546,39 @@ pub(crate) fn fader_cap(
         lit: centre != p.ink1,
         ..crate::kit::State::REST
     };
-    if !fader::paint_chosen_cap(b, r, &Style::current(), st, with) {
-        cap(b, gx, y, size, p, centre, hot);
+    // The mixer's own designs (round 43): drawn by hand in `mixer_cap`; Metal too, on the
+    // desk its polished silver (the look plan), where a unit keeps the kit's.
+    if with.desk_only() || with == fader::FaderCap::Metal {
+        let (hw, hh) = (size.x * 0.5, (size.y * 0.5).floor());
+        let yy = b.snap(y);
+        let outer = b.snap_rect(Rect::from_min_max(
+            pos2(gx - hw - 1.0, yy - hh - 1.0),
+            pos2(gx + hw + 1.0, yy + hh + 1.0),
+        ));
+        if !super::cap::paint(b, outer, p, centre, hot, with, hue) {
+            cap_flat(b, gx, y, size, p, centre, hot);
+        }
+    } else if !fader::paint_chosen_cap(b, r, &Style::current(), st, with) {
+        cap_flat(b, gx, y, size, p, centre, hot);
     }
     fader::note(host, r, with);
 }
 
-/// The ghost of an empty strip's cap: a flat 4-px bar.
-pub(crate) fn cap_ghost(b: &mut Brush, gx: f32, y: f32, w: f32, p: &Pal) {
-    let r = Rect::from_min_max(
-        pos2(gx - w * 0.5 + 2.0, y - 2.0),
-        pos2(gx + w * 0.5 - 2.0, y + 2.0),
-    );
-    b.rrect(
-        b.snap_rect(r),
-        2.0,
-        Fill::Solid(mix(p.surface, p.ink4, 0.45)),
+/// An empty strip's groove (round 43, `polish`): the slot only engraved — a faint line and
+/// its lip — so a place for a strip stays quieter than the strips in use.
+pub(crate) fn groove_quiet(b: &mut Brush, gx: f32, top: f32, bot: f32, p: &Pal) {
+    let px = b.px();
+    let r = b.snap_rect(Rect::from_min_max(
+        pos2(gx - 1.0, top - 3.0),
+        pos2(gx + 1.0, bot + 3.0),
+    ));
+    b.rrect(r, 1.0, Fill::Solid(mix(p.surface, p.edge, 0.40)));
+    b.vline(
+        r.right() + 0.5 * px,
+        r.top() + 1.0,
+        r.bottom() - 1.0,
+        px,
+        with_alpha(p.lip, 0.30),
     );
 }
 
@@ -517,18 +606,50 @@ pub(crate) fn meter(
     p: &Pal,
 ) {
     let gap = 1.0;
+    // Round 43, `polish` (delivery C): the two bars in one recessed well, visible at rest —
+    // its walls, its lip, and each bar's zones shown faintly before any signal fills them.
+    {
+        let px = b.px();
+        let well = b.snap_rect(Rect::from_min_max(
+            pos2(mx - 1.0, top - 4.0),
+            pos2(mx + 2.0 * bw + gap + 1.0, bot + 4.0),
+        ));
+        b.rrect(well, 1.5, Fill::Solid(mix(p.meter_groove, p.edge, 0.45)));
+        b.vline(
+            well.left() + 0.5 * px,
+            well.top() + 1.5,
+            well.bottom() - 1.5,
+            px,
+            with_alpha(p.edge, 0.9),
+        );
+        b.hline(
+            well.left() + 1.0,
+            well.right() - 1.0,
+            well.bottom() - 0.5 * px,
+            px,
+            with_alpha(p.lip, 0.7),
+        );
+        b.vline(
+            well.right() - 0.5 * px,
+            well.top() + 1.5,
+            well.bottom() - 1.5,
+            px,
+            with_alpha(p.lip, 0.45),
+        );
+    }
     for k in 0..2 {
         let x = mx + k as f32 * (bw + gap);
         let r = Rect::from_min_max(pos2(x, top - 3.0), pos2(x + bw, bot + 3.0));
         b.rrect(b.snap_rect(r), 1.0, Fill::Solid(p.meter_groove));
     }
-    let cw = 2.0 * bw + gap;
-    let cell = Rect::from_min_size(pos2(mx, top - 8.0), vec2(cw, 3.0));
-    b.rrect(
-        b.snap_rect(cell),
-        1.0,
-        Fill::Solid(if clipped { p.clip } else { p.clip_idle }),
-    );
+    // Round 43, `polish` (the look plan): at rest the meter is its well alone — no zones
+    // tinted, no idle clip cell; colour is spent on a signal. The clip cell lights when it
+    // has clipped.
+    if clipped {
+        let cw = 2.0 * bw + gap;
+        let cell = Rect::from_min_size(pos2(mx, top - 8.0), vec2(cw, 3.0));
+        b.rrect(b.snap_rect(cell), 1.0, Fill::Solid(p.clip));
+    }
     let Some(bars) = bars else {
         return;
     };
@@ -734,6 +855,81 @@ pub(crate) fn write_db(out: &mut String, db: f32) {
     } else {
         out.push_str("0.0");
     }
+}
+
+/// A small raised key (round 43, `polish`: polarity, swap, mute and solo): its face a step
+/// over the strip, its top edge in light, its foot in shade — rasterised once into the layer
+/// atlas for a size and its colours, drawn as one quad (no triangle more, `slate_budget`);
+/// the same as vectors when the atlas is full.
+pub(crate) fn raised_key(b: &mut Brush, key: Rect, face: Color32, light: Color32, foot: Color32) {
+    let ppp = b.ppp();
+    let (w, h) = (
+        (key.width() * ppp).round() as usize,
+        (key.height() * ppp).round() as usize,
+    );
+    if w >= 4 && h >= 4 {
+        let id = crate::kit::cache::key((
+            "desk-raised-key",
+            w,
+            h,
+            ppp.to_bits(),
+            [face, light, foot].map(crate::kit::cache::ckey),
+        ));
+        let uv = b.layer(id, w, h, |pix| {
+            let r = (3.0 * ppp).min(h as f32 * 0.5);
+            let rgba = |c: Color32| {
+                let [r, g, b, a] = c.to_srgba_unmultiplied();
+                tiny_skia::Color::from_rgba8(r, g, b, a)
+            };
+            let mut pb = tiny_skia::PathBuilder::new();
+            let (fw, fh) = (w as f32, h as f32);
+            pb.move_to(r, 0.0);
+            pb.line_to(fw - r, 0.0);
+            pb.quad_to(fw, 0.0, fw, r);
+            pb.line_to(fw, fh - r);
+            pb.quad_to(fw, fh, fw - r, fh);
+            pb.line_to(r, fh);
+            pb.quad_to(0.0, fh, 0.0, fh - r);
+            pb.line_to(0.0, r);
+            pb.quad_to(0.0, 0.0, r, 0.0);
+            pb.close();
+            let id = tiny_skia::Transform::identity();
+            if let Some(path) = pb.finish() {
+                let mut p = tiny_skia::Paint::default();
+                p.set_color(rgba(face));
+                p.anti_alias = true;
+                pix.fill_path(&path, &p, tiny_skia::FillRule::Winding, id, None);
+            }
+            let line = (ppp).round().max(1.0);
+            for (y, c) in [(0.0, light), (fh - line, foot)] {
+                if let Some(rect) = tiny_skia::Rect::from_xywh(2.0 * ppp, y, fw - 4.0 * ppp, line) {
+                    let mut p = tiny_skia::Paint::default();
+                    p.set_color(rgba(c));
+                    pix.fill_rect(rect, &p, id, None);
+                }
+            }
+        });
+        if let Some(uv) = uv {
+            b.layer_quad(key, uv, 1.0);
+            return;
+        }
+    }
+    let px = b.px();
+    b.rrect(key, 3.0, Fill::Solid(face));
+    b.hline(
+        key.left() + 2.0,
+        key.right() - 2.0,
+        key.top() + 0.5 * px,
+        px,
+        light,
+    );
+    b.hline(
+        key.left() + 2.0,
+        key.right() - 2.0,
+        key.bottom() - 0.5 * px,
+        px,
+        foot,
+    );
 }
 
 #[cfg(test)]

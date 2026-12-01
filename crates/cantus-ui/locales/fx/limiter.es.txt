@@ -133,9 +133,9 @@ lim.monitor.2 = Igualar
 lim.monitor.2_tip = Escucha la salida a la sonoridad medida de la entrada (3 s), para comparar estilos y ajustes con justicia.
 lim.trigger = Disparo
 lim.trigger_own = entrada propia
-lim.trigger_tip = Limita según la señal de otra franja: pon Terminus en cada stem y dispáralo desde la mezcla completa, y cada stem recibe la reducción del máster.
+lim.trigger_tip = Limita según la señal de otro canal: pon Terminus en cada stem y dispáralo desde la mezcla completa, y cada stem recibe la reducción del máster.
 
-# Inspector y preajustes.
+# Inspector y presets.
 lim.open_tip = Abrir Terminus
 lim.preset.transparent = Máster transparente
 lim.preset.streaming = Máster para streaming (−14 LUFS)

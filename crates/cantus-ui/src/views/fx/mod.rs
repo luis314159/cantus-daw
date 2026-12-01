@@ -642,7 +642,14 @@ pub fn open_window_sized(
         // other windows. The area is `frame::place`'s, at the middle order.
         ctx.move_to_top(egui::LayerId::new(egui::Order::Middle, id));
     }
-    let size = designed * frame::shell_of(kind).scale(ctx);
+    // Round 43, `polish`: never larger than the workspace — at the interface's 200 % on a
+    // 1080p screen an editor at its chosen scale ran off the screen with its controls out of
+    // reach. It shows at the largest scale that fits, and keeps inside the workspace.
+    let shell = frame::shell_of(kind);
+    let room = device::workspace_area(ctx).unwrap_or_else(|| ctx.content_rect());
+    shell.fit_within(ctx, designed, room.size());
+    let fitted = shell.fitted(ctx);
+    let size = designed * shell.scale(ctx);
     let (at, size) = match st.maximised {
         Some(area) => (area.min, area.size()),
         None => match st.place {
@@ -658,6 +665,15 @@ pub fn open_window_sized(
                 (r.min, size)
             }
         },
+    };
+    // A window shrunk to fit sits wholly inside the workspace.
+    let at = if fitted && st.maximised.is_none() {
+        egui::pos2(
+            at.x.clamp(room.left(), (room.right() - size.x).max(room.left())),
+            at.y.clamp(room.top(), (room.bottom() - size.y).max(room.top())),
+        )
+    } else {
+        at
     };
     let mut out = frame::Out::default();
     frame::place(ctx, id, at, size, |ui| out = add(ui));

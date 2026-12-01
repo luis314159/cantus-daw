@@ -1643,6 +1643,19 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     let body_top = f.lanes.top();
     let view = geo;
     let pointer = resp.hover_pos();
+    // An instrument (or a track template) dragged from the browser onto the lanes below the
+    // last track: a new track with it at the end (round 43, `polish`).
+    {
+        let below = geo.bottom() + s.s(head::ADD_ROW);
+        if below < f.lanes.bottom() {
+            let empty =
+                Rect::from_min_max(pos2(f.lanes.left(), below.max(f.lanes.top())), f.lanes.max);
+            let purpose = crate::picker::PickPurpose::AddInstrument { index: None };
+            if let Some(choice) = super::device_chrome::dropped(ui, &resp, &purpose, empty) {
+                app.apply_pick(purpose, choice);
+            }
+        }
+    }
     let press_origin = ui.input(|i| i.pointer.press_origin());
 
     // ---- paint: the ruler, the lanes and the clips, then what goes over them ----------

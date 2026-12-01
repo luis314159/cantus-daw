@@ -1,7 +1,7 @@
 # ADR 0111 — The design system: Slate by default, the families beside it
 
 **Status:** Accepted (round 39; drafted by builder *kit*, completed at the close-out from the
-owner's approvals and the builds) · **Date:** 2026-11-09, completed 2026-11-10, amended 2026-11-12 (§10), 2026-11-18 (§11: Slate Lapis the default) and 2026-11-20 (§12: the mode follows the system) · **Round:** 39 · **Extends:** ADR 0024 (the kit), ADR 0046
+owner's approvals and the builds) · **Date:** 2026-11-09, completed 2026-11-10, amended 2026-11-12 (§10), 2026-11-18 (§11: Slate Lapis the default), 2026-11-20 (§12: the mode follows the system) and 2026-11-30 (§15: Slate Lapis Calm the dark default) · **Round:** 39 · **Extends:** ADR 0024 (the kit), ADR 0046
 (the theme family), ADR 0103 (materials) · **Supersedes:** ADR 0046 §1–2 (the default and the
 shipped list) · **Schema:** none (the project model is untouched; a theme file gains an
 optional `system` with a serde default) · **Measured by:** ADR 0108
@@ -635,6 +635,153 @@ selected strip; the readouts 8.1:1 on the bar; the playhead 3.9:1 on its rows; t
 3.9–4.6:1 in their groove; ΔE 18.9 from the nearest theme of its light (Slate Lapis
 Paper), past the 14 `themes39` holds.
 
+### 14. Amendment, round 43 (`polish`): Slate Lapis Night's room has planes of its own
+
+The owner, 2026-11-28: Cantus must beat FL Studio, Bitwig, Studio One and Logic *beyond
+dispute* in looks and finish. The audit of that day (`docs/round43/polish-audit.md`, finding
+1) measured the default window's nine surfaces — status bar, lanes, inspector, desk, insert
+wells, empty strips, track headers, top bar, strips — **inside 1.13:1**, no neighbours past
+1.04:1: one flat sheet. That was Slate's designed ladder (base `#1d2329`, surface `#262d34`)
+carried over at the same luminance (§10). The owner approved the audit's deliveries
+(*"Apruebo todo"*) and, shown the first trial, its direction (*"sigue así, me gusta la
+dirección"*); this is the first.
+
+- **Night's room is no longer Slate's luminance.** Still the lapis's hue (222°), it has four
+  planes a glance tells apart (WCAG contrast to the next):
+
+  | Plane | Tokens | Colour | To the next |
+  |---|---|---|---|
+  | sunken — the lanes, a key's or field's well | `row_black` `#071331` (`row_white` `#0a183b`), `well` `#061332` | L 0.0075 | 1.22:1 |
+  | the panel — inspector, browser, desk, tab rows, status | `panel` `#112452` | L 0.020 | 1.27:1 |
+  | bars and strips — top bar, tool rows, track headers, rulers, strips, cards | `toolbar` = `strip` = `deck` `#1e356a` | L 0.0385 | 1.33:1 |
+  | raised — menus, header cells, a selected strip | `menu` `#2d4786` | L 0.068 | — |
+
+  Lanes to raised 2.06:1 (it was 1.3:1); a well under its bar 1.55:1 (1.10:1). Under the
+  lanes, the gutter `#030d25` and the meters' well `#01091c`. The upper planes carry a little
+  less colour (saturation 0.76 → 0.50 from the lanes to the raised), as a lit surface does.
+  Before: panel `#0c204c`, bar `#13295d`, raised `#1a336d`. The panel and the bar sit as
+  light as the status colours allow: record's red reads at 4.5:1 on the panel, automation's
+  violet at 4.5:1 on a strip, every unit's accent at 4.5:1 on a card's title (`#213971`).
+- **The grid's three weights** on the darker lanes: step `#0f2352`, beat `#172e62`, bar
+  `#28427e` (1.21, 1.40 and 1.89:1 on the lanes as tokens; the arrangement still holds its
+  own bar lines at 3:1).
+- **The inks rise with the planes.** The labels' ink (`text.placeholder`, the views' ink 3:
+  the inspector's labels, a strip's number and scale, a track's count) `#6984c1` →
+  `#8ca4de`: on the old room it measured 4.2:1 on the panel and 3.4–3.7:1 on a strip, now
+  6.1:1 and 4.8:1. The secondary ink (`text.secondary`, `text.label`) `#a6b0ba` → `#b6c0cf`
+  (6.4:1 on a bar, 4.8:1 on a raised sheet). Three inks still, each a step under the one
+  before.
+- **The metal rises with the strips**: the fader cap `#66707b` → `#7a8490` (its lit and
+  shaded tones with it) and the knob's rim `#76818d` → `#7c8793`, both 3.1–3.2:1 on a strip
+  as Slate's are on Slate's.
+- **With them**: the disabled ink `#3758a5`, the menu's hovered row `#4d6bb3` (40 % toward
+  the accent from the raised plane, 1.7:1 on the sheet).
+- **Clips in colour** (the audit's finding 2). Under round 39's veil every track's clips
+  were one grey-navy (a body 1.3:1 from its lane, its hue gone). A theme's design system
+  now says how its arrangement draws a clip — `kit::system::System::clips`:
+  **`Veiled`** (every theme until now, a theme file written before round 43, a user's own
+  theme: nothing moves) or **`Coloured`**. Slate Lapis Night is `System::SLATE_COLOURED`
+  (Slate's face, keys and cables, its clips in colour):
+  - its lane veil `editor.track_veil` 150 → **32** of 255 (`NIGHT_VEIL`), and the painter
+    mixes less lane into a body as the veil lifts (`views::clips_chrome::lane_share`:
+    17.5 % at 32, where a veiled dark theme's body is 55 % lane);
+  - a selected clip keeps its hue: the selection's tint is laid at 0.6 instead of 1.5
+    (`selected_tint`) and its outline is the text's colour instead of the lapis that tints
+    it (`selected_edge`), 3:1 and more on a body of any hue at any strength;
+  - the notes are a pastel of their track's hue (HSL lightness 0.80, half as much colour
+    again as the body's), held at 3.2:1 on the body under them — a veiled theme's are a
+    near-white with a third of the text's colour.
+
+  Measured by `views::arrangement::legibility`: two tracks' bodies at rest 1.9 → 7.8 apart
+  (CIELAB ΔE), the notes 4.3:1 on their body. The flag is explicit rather than read off the
+  veil's strength: the classic Cantus Night lays a veil of 50, and a user may set any. The
+  owner was shown four strengths and chose the third (*"me gusta la tercera"*).
+- **The strength is the user's to choose** (the owner: *"hacerlo configurable para el
+  user ... la tercera por default"*): Settings ▸ Appearance ▸ *Layout and controls*, **Clip
+  colour (dark themes)** — *The theme's own* (the default: Slate Lapis Night in colour at
+  Medium, every other theme as it draws its clips), *Soft* (30 % lane), *Medium* (17.5 %),
+  *Vivid* (5 %). A chosen strength puts **every dark theme's** clips in colour: the theme's
+  veil at the alpha the strength means (64, 32, none; the lane's colour where a theme has
+  no veil), the painter's rules above. A light theme's clips, already in their colours, do
+  not change. It is a choice of the machine (`settings.json`, `look.clips`), not of the
+  song or the theme; a settings file without it reads as the theme's own.
+- **A track's stripe on a dark header** (`views::arrangement::slate::Ink::stripe`) is held at
+  1.9:1 on the header and the lanes: every shipped dark theme's own stripes already stood
+  over it (the lowest, Pewter's violet, 1.93:1), so none of them moves; on Slate Lapis
+  Night's risen bars the violet track's stripe at rest would have fallen to 1.7:1.
+- **Paper's planes** (A.1b, the same day). Measured on its pictures, Slate Lapis Paper had
+  the same flat room (nine surfaces inside 1.19:1) and weaker small text than Night had (its
+  labels' ink 2.8-3.3:1). It keeps its near-white and the lapis's hue (226°), in four planes:
+  lanes `#f8faff` (`row_white` `#f5f7fe`), the panel `#edf1fc`, bars, headers, strips and
+  cards `#dbe2f7`, wells `#c8d1ef` — 1.08, 1.15 and 1.17:1 from one to the next
+  (`PAPER_PLANE_STEP` 1.07: white leaves less room than night), the lanes 1.46:1 over the
+  wells; the sheets (menus, header cells, pills) and the gutter white. The grid's weights
+  `#eff2fd` / `#e1e7f9` / `#cbd4f0`. Its inks darker with its bars: the labels' ink
+  `#506fd3` → `#2a48a9` (6.2:1 on a bar, 7.2:1 on the panel; on the pictures 4.8-5.0:1, a
+  thin glyph painting lighter than its ink on a light ground), the secondary ink `#4a5867`
+  → `#36424f`, the second readout gold `#7a5a04` → `#725304` (4.7:1 in a well);
+  automation's violet, modulation's rose and the source hue a step deeper (`#6c3dce`,
+  `#9f3277`, `#275bac`: 4.8-5.1:1 on a bar and a card's title, where Slate Paper's fell to
+  4.3:1 on the darker planes). A trial
+  with greyer bars (`docs/round43/polish/paper-trial1.*`) read as grey, not paper, and its
+  labels stayed under 4.5:1.
+- **What did not change.** Plain Slate and every other theme, to the token; the accent, the
+  tint, the gold of the playhead, the primary text, the keys, the meters; the themes' ids,
+  so no file changes. `with_room` and `at_gain` still derive the rooms of §10 for the shots
+  that compare strengths; neither light's written tokens are theirs any more.
+
+Held by `theme_slate_lapis::tests::the_night_room_is_planes_a_glance_apart_in_the_lapis_s_hue`
+and `the_paper_room_is_planes_a_glance_apart_in_the_lapis_s_hue`
+(each plane ≥ 1.2:1 from the next, lanes to raised ≥ 1.9:1, a well ≥ 1.4:1 under its bar,
+the lapis's hue throughout, text ≥ 7:1 on every plane, secondary text and the labels' ink
+≥ 4.5:1 on the panel and the bars, the caps and the knob's rim ≥ 3:1), by
+`lapis_is_slate_but_for_its_room_its_selection_and_its_metal` (what Night alone moves is
+named), by `views::clips_chrome::colour_tests` (only Slate Lapis Night asks for its clips
+in colour; every other preset and every classic theme keeps its lane share, its tint and
+its outline; the user's strength reaches every dark theme and no light one), by
+`views::arrangement::legibility` (every dark theme at every strength: notes and the
+selected outline at 3:1), by `tests/owner_look_e2e.rs` through `assemble` (the choice
+clicked on its word, the body painted at each strength, kept across a restart), by the
+kit's promises and `views::arrangement::legibility` across every theme as
+before. Pictures: `docs/round43/polish/a1-*.png` (before and after from
+`examples/shoot_polish`).
+
+### 15. Amendment, round 43 (`polish`, 2026-11-30): Slate Lapis Calm is the dark default
+
+Three design analyses of Cantus beside FL Studio at the same scale
+(`docs/round43/look-plan.md`) found the same first cause of the gap: Slate Lapis Night's
+room spent the colour (91 % of a window's pixels saturated, FL's 8.5 %) and its deep tones
+sank to black, so track colours, meters and states had nothing calm to stand on. Shown the
+room with its colour cut, the owner: *"El color azul me gusta, está bien si lo pones muy
+ligero pues es parte de la personalidad, igual deja un tema azul fuerte como los temas
+opcionales"*, and for the gray *"Modo grisesito tipo FL Studio ponlo opcional también"*.
+
+- **Slate Lapis Calm** (`theme_slate_lapis_calm.rs`, preset `slate_lapis_calm`) is the
+  dark default: every plane that carries text keeps Lapis Night's luminance to the 8-bit
+  step (so every contrast Lapis Night holds, it holds), its colour cut to a light lapis
+  (CIE C\* ≤ 14 at 272°), its deep — shadows, the meters' ground, the window's ground, the
+  wells, the lanes — lifted out of the black (L\* 7.5–13). The selection's lapis, the gold,
+  the text, keys, caps and meters are Lapis Night's.
+- **Slate Lapis Grey** (`slate_lapis_grey`): the same planes nearly without colour (C\* ≤ 6
+  at 245°), an option.
+- **Slate Lapis Night** stays, named *Intense* (*Intensa*), an option; its id and every file
+  that chose it are unchanged.
+- The appearance file is **version 5**: a dark mode of an older file that never chose its
+  theme (Lapis Night untouched, `follows_default`) shows the calm room; one that chose Lapis
+  Night keeps it. Settings ▸ Appearance shows the default family (Calm and Paper) first,
+  then Grey and Intense.
+
+The desk's look moved with it, in the same delivery (`docs/round43/polish.md`, delivery C,
+part 5): the strips one slab, the head a colour tile, the sphere knob and the polished
+silver cap the defaults (the owner: *"plata + calma + esfera"*), Mirror chrome a seventh cap.
+
+Held by `theme_slate_lapis_calm::tests` (little colour, Lapis Night's luminance on every
+text plane, the deep lifted and still under the panel, Lapis Night but for the room),
+`theme::tests::the_default_theme_is_slate_lapis` (the values), `kit::appearance::tests`
+(the version-4 file following the default shows Calm, one that chose Lapis Night keeps it),
+every theme's legibility test across the 27 presets, and `tests/slate_e2e.rs`,
+`slate_lapis_e2e.rs`, `themes_e2e.rs`, `theme_follows_os_e2e.rs` through `assemble`.
+
 ## Consequences
 
 - Every view inherits the family's colours, face, keys and wells from the kit; views that
@@ -691,8 +838,9 @@ Paper), past the 14 `themes39` holds.
   three clear) and is kept across a restart; a beta.14–15 file of untouched Slate opens in
   Slate Lapis and is not rewritten.
 - `theme_slate_lapis::tests` — only the room, the accent's tones, the tint and the metal
-  differ from Slate; the room is Slate's at the same luminance turned to lapis (text
-  contrast within 5 %); the readouts are gold at 4.5:1 on the bar, its wells and the panel.
+  differ from Slate (and, since §14, the secondary ink in both lights, the caps and the
+  knob's rim at night); both rooms are §14's planes; the readouts are gold at 4.5:1 on the bar, its wells and
+  the panel.
 - `tests/slate_window_golden.rs` — Slate Night and Paper's whole window (the arrangement,
   the mixer in Wide, the piano roll, each with a selection) against golden images.
 - The element sheets' builds, each through `assemble`: `topbar`, `topbar_layout` (the widths

@@ -14,7 +14,7 @@ use super::menu::Menu;
 use super::rows::{self, Col};
 use super::{in_selection, DeskPrefs, Geo, MixerView, Renaming};
 use crate::app::CantusApp;
-use crate::kit::color::{mix, with_alpha};
+use crate::kit::color::{ensure_contrast, mix, with_alpha};
 use crate::kit::glyph_mixer::{Ink, MGlyph};
 use crate::kit::hint::{self, Caps};
 use crate::kit::meter;
@@ -258,6 +258,38 @@ pub(super) fn write_db(b: &mut String, db: f32, unit: bool) {
 }
 
 /// "C", "L30", "R25".
+/// A desk control's typed value (round 43, `polish`; the second sweep): `ask` (a Ctrl+click,
+/// ⌘ on a Mac — [`ctrl_click`]) opens a field over `at`, on the pass after the click (in its
+/// own pass the click would take the keyboard back), prefilled with `current`. The words
+/// set, if any.
+pub(super) fn desk_typed(
+    ui: &mut Ui,
+    resp: &Response,
+    ask: bool,
+    at: Rect,
+    s: &crate::kit::Style,
+    current: &dyn Fn(&mut String),
+) -> Option<String> {
+    crate::views::fx::controls::typed_after_ask(ui, resp, ask, at, s, current)
+}
+
+/// A Ctrl+click (⌘+click on a Mac): on the desk's knobs and faders, a typed value.
+pub(super) fn ctrl_click(resp: &Response, pass: &Pass) -> bool {
+    resp.clicked() && pass.mods.command
+}
+
+/// A send's level as typed, in dB (`-6`, `−6 dB`, `0`; `-inf`, `−∞` or `off` is silence): a
+/// share of the signal, at most unity (0 dB).
+pub(super) fn parse_send(words: &str) -> Option<f32> {
+    crate::kit::typed_value::send_level(words)
+}
+
+/// A pan as typed: `L30`, `30 L`, `-30` (left), `R15`, `15` (right), `C` or `0` (centre),
+/// in per cent of the way to the side.
+pub(super) fn parse_pan(words: &str) -> Option<f32> {
+    crate::kit::typed_value::pan(words)
+}
+
 pub(super) fn write_pan(b: &mut String, pan: f32) {
     if pan.abs() < 0.005 {
         b.push('C');
@@ -417,8 +449,9 @@ fn strip(
         return;
     };
     let p = pass.pal;
-    // The pitch's 2 pt after the body are the desk's: value between strips, not borders.
-    let bw = w - 2.0;
+    // Round 43, `polish` (the look plan, step 2): the strips are one slab, butted, a 1-px
+    // joint between them (were cards 2 pt apart, r 3) — FL's desk reads as one console.
+    let bw = w;
     let selected = app.selected_strip == Some(id);
     let chosen = in_selection(app, id);
     let hue = v
@@ -445,7 +478,24 @@ fn strip(
         None
     };
     look::body(b, body, &p, flat);
-    if !empty {
+    look::joint(b, body, &p);
+    // Round 43, `polish` (the look plan): the head is the strip's colour tile — where the
+    // user's colour lives; the body below stays calm (the wash and the stripe retired).
+    let tile = head_tile(
+        &p,
+        pass,
+        hue,
+        selected,
+        sn.muted || silenced,
+        empty,
+        vca,
+        x,
+        bw,
+    );
+    if let Some((r, c)) = tile {
+        b.rect(b.snap_rect(r), Fill::Solid(c));
+    }
+    if !empty && tile.is_none() {
         let stripe = if vca {
             None
         } else {
@@ -479,6 +529,7 @@ fn strip(
     let c = Col {
         x,
         w: bw,
+        tile: tile.map(|t| t.1),
         sn,
         master: false,
         selected,
@@ -491,6 +542,16 @@ fn strip(
     };
     head(v, app, ui, b, pass, &c);
     rows::arm(v, app, ui, b, pass, &c);
+    // The chosen strip's outline: a hairline of the accent round its body (round 43).
+    if chosen && !empty {
+        let px = b.px();
+        b.rrect_stroke(
+            b.snap_rect(body).shrink(0.5 * px),
+            0.0,
+            px,
+            with_alpha(p.accent, 0.85),
+        );
+    }
     // A keyed insert's key under the pointer lights the strip it listens to.
     if v.key_shown == Some(id) {
         b.rrect_stroke(b.snap_rect(body).shrink(b.px() * 0.5), 3.0, b.px(), p.ink2);
@@ -533,6 +594,40 @@ fn strip(
             look::hatch(b, r.intersect(pass.clip), &p);
         }
     }
+}
+
+/// The head's colour tile (round 43, `polish`, the look plan): the user's colour over the
+/// head — the number and the name (Compact: the number) — at 55 % over the desk's base,
+/// 78 % on the selected strip, 30 % while muted or silenced; none on an empty strip, a VCA
+/// or a strip without a colour. Its rect and colour.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn head_tile(
+    p: &look::Pal,
+    pass: &Pass,
+    hue: Option<Color32>,
+    selected: bool,
+    dim: bool,
+    empty: bool,
+    vca: bool,
+    x: f32,
+    bw: f32,
+) -> Option<(Rect, Color32)> {
+    let h = hue.filter(|_| !empty && !vca)?;
+    let (na, nz) = pass.row(Row::Number)?;
+    let bottom = if pass.mode() == WidthMode::Compact {
+        (na + 19.0).min(nz)
+    } else {
+        nz
+    };
+    let k = if selected {
+        0.78
+    } else if dim {
+        0.30
+    } else {
+        0.55
+    };
+    let r = Rect::from_min_max(pos2(x, na), pos2(x + bw - 1.0, bottom));
+    Some((r, p.hue(h, k)))
 }
 
 /// The tokens a strip's body paints with (its parts register their own).
@@ -580,6 +675,13 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
     } else {
         p.ink1
     };
+    // On the colour tile the head's words keep 4.5:1 (Compact's name runs up the body).
+    let on_tile = |ink: Color32| c.tile.map_or(ink, |t| ensure_contrast(ink, t, 4.5));
+    let name_ink = if mode == WidthMode::Compact {
+        name_ink
+    } else {
+        on_tile(name_ink)
+    };
     let weight = if c.selected { W::Medium } else { W::Regular };
     let mark = v.desk.vca_marks.get(sn.index).copied().unwrap_or_default();
     let returns = v.desk.sends_in.get(sn.index).copied().unwrap_or(0) > 0
@@ -590,7 +692,7 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
     v.buf.clear();
     let _ = write!(v.buf, "{}", sn.index + 1);
     let num = std::mem::take(&mut v.buf);
-    let num_ink = if c.empty { p.ink4 } else { p.ink3 };
+    let num_ink = on_tile(if c.empty { p.ink4 } else { p.ink2 });
     if mode == WidthMode::Compact {
         look::say(
             b,
@@ -1142,5 +1244,44 @@ impl DeskMod {
         if resp.is_some_and(|r| r.hovered()) {
             crate::kit::automate::hint_drive(ui.ctx(), self.offer);
         }
+    }
+}
+
+#[cfg(test)]
+mod typed_tests {
+    use super::{parse_pan, parse_send};
+
+    #[test]
+    fn a_pan_reads_as_its_readout_writes_it() {
+        let near = |w: &str, want: f32| {
+            let got = parse_pan(w).unwrap_or_else(|| panic!("{w:?} read"));
+            assert!((got - want).abs() < 1e-6, "{w:?}: {got} for {want}");
+        };
+        near("C", 0.0);
+        near("c", 0.0);
+        near("0", 0.0);
+        near("L30", -0.3);
+        near("30 L", -0.3);
+        near("l 30", -0.3);
+        near("R15", 0.15);
+        near("15", 0.15);
+        near("-15", -0.15);
+        near("\u{2212}15", -0.15);
+        near("R150", 1.0);
+        near("L12,5", -0.125);
+        assert_eq!(parse_pan("left"), None, "no number, no pan");
+    }
+
+    #[test]
+    fn a_send_level_reads_in_decibels_and_stops_at_unity() {
+        let db = cantus_core::db_to_linear;
+        assert!((parse_send("-6").unwrap() - db(-6.0)).abs() < 1e-6);
+        assert!((parse_send("\u{2212}6 dB").unwrap() - db(-6.0)).abs() < 1e-6);
+        assert_eq!(parse_send("0"), Some(1.0));
+        assert_eq!(parse_send("+3"), Some(1.0));
+        assert_eq!(parse_send("-inf"), Some(0.0));
+        assert_eq!(parse_send("\u{2212}\u{221e} dB"), Some(0.0));
+        assert_eq!(parse_send("off"), Some(0.0));
+        assert_eq!(parse_send("loud"), None);
     }
 }

@@ -179,25 +179,34 @@ pub(super) fn show(
                 Align2::LEFT_CENTER,
                 "tonus.midi_held",
                 Role::Micro,
-                ink.dim,
+                s.t.text_dim,
                 s.tk(),
             );
             return;
         }
-        // The legend: a dot, a cross, a ring.
+        // The legend: a dot, a cross, a ring. It sits on the card under the keys, not on a
+        // display: the card's inks (round 43, `polish`: the display's dark ink was lost on
+        // the unit's plum), the target's dot in the hue the keys mark it with.
         let mut x = rect.left() + 6.0 * k;
         for (i, word) in ["tonus.legend.on", "tonus.legend.off", "tonus.legend.bypass"]
             .iter()
             .enumerate()
         {
-            glyph(b, s, &ink, pos2(x, y), i, ink.text);
+            glyph(
+                b,
+                s,
+                &ink,
+                pos2(x, y),
+                i,
+                if i == 0 { s.hue } else { s.t.text },
+            );
             let r = canvas::put_key(
                 b,
                 pos2(x + 8.0 * k, y),
                 Align2::LEFT_CENTER,
                 word,
                 Role::Micro,
-                ink.dim,
+                s.t.text_dim,
                 s.tk(),
             );
             x = r.right() + 14.0 * k;

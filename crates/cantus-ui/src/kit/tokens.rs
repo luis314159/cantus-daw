@@ -639,7 +639,7 @@ impl Tokens {
             hue_mod: hex(0xc1acfc),
             hue_space: hex(0xf49aca),
             hue_output: hex(0x9ccf6a),
-            disabled: hex(0x878f95),    // r39:el-controls
+            disabled: hex(0xa2a8ad),    // r39:el-controls
             auto: hex(0xd3c4fd),        // r39:el-controls
             modulated: hex(0xf8badb),   // r39:el-controls
             destructive: hex(0xc94d2a), // r39:el-controls
@@ -746,7 +746,7 @@ impl Tokens {
             hue_mod: hex(0x7a4cc2),
             hue_space: hex(0xa94275),
             hue_output: hex(0x4f6b2c),
-            disabled: hex(0x9da6ab),    // r39:el-controls
+            disabled: hex(0x77838a),    // r39:el-controls
             auto: hex(0x7a4cc2),        // r39:el-controls
             modulated: hex(0xa64173),   // r39:el-controls
             destructive: hex(0xc4321a), // r39:el-controls
@@ -852,7 +852,7 @@ impl Tokens {
             hue_mod: hex(0xa98bfa),
             hue_space: hex(0xf07ab8),
             hue_output: hex(0x9ccf6a),
-            disabled: hex(0x4d505a),    // r39:el-controls
+            disabled: hex(0x676b78),    // r39:el-controls
             auto: hex(0xa98bfa),        // r39:el-controls
             modulated: hex(0xf07ab8),   // r39:el-controls
             destructive: hex(0xc15353), // r39:el-controls
@@ -958,7 +958,7 @@ impl Tokens {
             hue_mod: hex(0x7045b3),
             hue_space: hex(0xa13d6e),
             hue_output: hex(0x4a6428),
-            disabled: hex(0xaea99e),    // r39:el-controls
+            disabled: hex(0x837c6d),    // r39:el-controls
             auto: hex(0x7045b3),        // r39:el-controls
             modulated: hex(0xa13d6e),   // r39:el-controls
             destructive: hex(0xb03333), // r39:el-controls
@@ -1239,6 +1239,14 @@ impl Tokens {
         t.with_knobs(&theme.knobs)
     }
 
+    /// A control one cannot use reads as recessed but never vanishes: its ink at the
+    /// 3:1 every non-text mark holds, on the surfaces controls stand on (round 43: the
+    /// default theme's 1.75:1, under egui's half opacity, left Tremor's Swing at 1.5:1).
+    pub(crate) fn floor_disabled(&mut self) {
+        self.disabled =
+            ensure_contrast_all(self.disabled, &[self.deck, self.panel, self.strip], 3.0);
+    }
+
     /// These tokens with FL's theme knobs applied to the ladder. Where the shifted
     /// ladder would put text under 4.5:1, the brightness and contrast knobs are eased
     /// back until it does not ("derive clamps lightness until it passes").
@@ -1349,6 +1357,7 @@ impl Tokens {
         self.value_pill_text = ensure_contrast(self.value_pill_text, self.value_pill, 4.5);
         // Placeholders stay faint on purpose, but never vanish.
         self.placeholder = ensure_contrast(self.placeholder, self.panel_raised, 1.8);
+        self.floor_disabled();
         // Selected text keeps the primary text's colour on the selection's fill, and the
         // fill shows on the field's well (second review, 14).
         self.text_select = self.selection_fill();
@@ -1469,6 +1478,14 @@ impl Tokens {
         }
         add("edge on deck", self.edge, self.deck, 3.0);
         add("knob track on deck", self.knob_track, self.deck, 3.0);
+        // Round 43: a control one cannot use reads as recessed, never as gone.
+        for (what, bg) in [
+            ("disabled on deck", self.deck),
+            ("disabled on panel", self.panel),
+            ("disabled on strip", self.strip),
+        ] {
+            add(what, self.disabled, bg, 3.0);
+        }
         let rim = contrast(self.knob_rim, self.deck);
         let boundary = if rim > contrast(self.knob_body, self.deck) {
             self.knob_rim

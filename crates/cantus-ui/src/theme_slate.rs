@@ -100,7 +100,7 @@ pub const fn slate_night_tokens() -> Tokens {
         hue_mod: hex(0xb99af5),
         hue_space: hex(0xec9ac6),
         hue_output: hex(0xa3d277),
-        disabled: hex(0x47515b),    // r39:el-controls
+        disabled: hex(0x697786),    // r39:el-controls
         auto: hex(0xb48df4),        // r39:el-controls
         modulated: hex(0xee86c8),   // r39:el-controls
         destructive: hex(0xc8443f), // r39:el-controls
@@ -216,7 +216,7 @@ pub const fn slate_paper_tokens() -> Tokens {
         hue_mod: hex(0x6a40c4),
         hue_space: hex(0xa8336f),
         hue_output: hex(0x456a1c),
-        disabled: hex(0xa9b3bd),    // r39:el-controls
+        disabled: hex(0x758595),    // r39:el-controls
         auto: hex(0x784dd2), // r39:el-controls — the design's #7a4fd6 moved the least to 4.5:1 on a bar
         modulated: hex(0xb23886), // r39:el-controls — the design's #b83a8a moved the least to 4.5:1 on a bar
         destructive: hex(0xc8352f), // r39:el-controls

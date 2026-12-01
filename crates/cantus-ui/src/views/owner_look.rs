@@ -1,5 +1,5 @@
 //! The owner's answers on the look (round 40, `look`; the owner, 2026-11-12, round 39's
-//! decisions 1, 2, 4 and 12): five choices of this machine, each with the owner's answer as
+//! decisions 1, 2, 4 and 12): six choices of this machine, each with the owner's answer as
 //! its default, in Settings ▸ Appearance under *Layout and controls* — never in the project.
 //!
 //! - **Maximise keeps** the inspector beside the maximised area (the default, des-arrange's
@@ -12,6 +12,9 @@
 //!   round 39's slim 3-pt bars.
 //! - **Mute on** in colour (the default: the M key of a muted strip lit in the theme's
 //!   accent, as Logic and Studio One light theirs) or grey (round 39's).
+//! - **Clip colour** in a dark theme (round 43, `polish`; the owner, 2026-11-28): the
+//!   theme's own (the default — Slate Lapis Night's clips are in colour at *Medium*, every
+//!   other theme's as that theme draws them), or soft, medium or vivid in every dark theme.
 
 use super::workspace_settings::LABEL_W;
 use super::workspace_widgets as w;
@@ -63,7 +66,41 @@ pub enum MuteOn {
     Grey,
 }
 
-/// The five choices, kept in `settings.json` (`look`).
+/// How strongly a clip's body wears its track's colour in a dark theme (round 43).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ClipColour {
+    /// As the theme draws its clips: Slate Lapis Night in colour at [`ClipColour::Medium`]'s
+    /// strength, a veiled theme veiled.
+    #[default]
+    Theme,
+    /// 30 % of the lane in a body.
+    Soft,
+    /// 17.5 % (the owner's choice of four, 2026-11-28).
+    Medium,
+    /// 5 %.
+    Vivid,
+}
+
+impl ClipColour {
+    pub const ALL: [ClipColour; 4] = [
+        ClipColour::Theme,
+        ClipColour::Soft,
+        ClipColour::Medium,
+        ClipColour::Vivid,
+    ];
+
+    /// The share of its lane a dark clip's body mixes in, where the user chose a strength.
+    pub fn lane_share(self) -> Option<f32> {
+        match self {
+            ClipColour::Theme => None,
+            ClipColour::Soft => Some(0.30),
+            ClipColour::Medium => Some(0.175),
+            ClipColour::Vivid => Some(0.05),
+        }
+    }
+}
+
+/// The six choices, kept in `settings.json` (`look`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LookSettings {
@@ -75,6 +112,8 @@ pub struct LookSettings {
     pub mixer_dock: DockPlace,
     pub inspector_values: ValueStyle,
     pub mute_on: MuteOn,
+    /// How strongly clips wear their track's colour in a dark theme.
+    pub clips: ClipColour,
 }
 
 /// The one width of the band's choices, so their right edges line up (review mid-round 40,
@@ -173,6 +212,23 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
     ) {
         next.mute_on = if i == 0 { MuteOn::Colour } else { MuteOn::Grey };
     }
+    let now = ClipColour::ALL
+        .iter()
+        .position(|c| *c == look.clips)
+        .unwrap_or(0);
+    if let Some(i) = choice(
+        ui,
+        "owner_look.clips",
+        now,
+        &[
+            "owner_look.clips.theme",
+            "owner_look.clips.soft",
+            "owner_look.clips.medium",
+            "owner_look.clips.vivid",
+        ],
+    ) {
+        next.clips = ClipColour::ALL[i];
+    }
     if next != look {
         set(app, next);
     }
@@ -209,10 +265,27 @@ thread_local! {
     /// row): the UI thread's copy, set by [`apply`] and [`set`].
     static LIVE: std::cell::Cell<(MuteOn, ValueStyle, bool)> =
         const { std::cell::Cell::new((MuteOn::Colour, ValueStyle::Bars, false)) };
+    /// The clip colour the arrangement's painters read (round 43).
+    static CLIPS: std::cell::Cell<ClipColour> = const { std::cell::Cell::new(ClipColour::Theme) };
 }
 
 fn publish(look: &LookSettings) {
     LIVE.with(|l| l.set((look.mute_on, look.inspector_values, look.topbar_typing)));
+    CLIPS.with(|c| c.set(look.clips));
+}
+
+/// How strongly clips wear their track's colour now (the user's choice, or the theme's).
+pub fn clip_colour() -> ClipColour {
+    CLIPS.with(|c| c.get())
+}
+
+/// Run `f` with the clip colour `c` on this thread, then put back what was there: for the
+/// painters' tests and the pictures, where no app holds the settings.
+pub fn with_clip_colour<R>(c: ClipColour, f: impl FnOnce() -> R) -> R {
+    let was = CLIPS.with(|l| l.replace(c));
+    let out = f();
+    CLIPS.with(|l| l.set(was));
+    out
 }
 
 /// The fill of a lit M key: the theme's accent in colour, else `grey` (each view's own
@@ -247,6 +320,8 @@ mod tests {
         assert_eq!(d.mixer_dock, DockPlace::Edge);
         assert_eq!(d.inspector_values, ValueStyle::Bars);
         assert_eq!(d.mute_on, MuteOn::Colour);
+        assert_eq!(d.clips, ClipColour::Theme);
+        assert_eq!(ClipColour::Medium.lane_share(), Some(0.175));
         // A settings file from before round 40 has none of them: the defaults.
         let s: crate::settings::Settings = serde_json::from_str("{}").unwrap();
         assert_eq!(s.look, d);
@@ -258,11 +333,13 @@ mod tests {
                 mixer_dock: DockPlace::AfterStrips,
                 inspector_values: ValueStyle::Slim,
                 mute_on: MuteOn::Grey,
+                clips: ClipColour::Vivid,
             })
             .unwrap(),
         )
         .unwrap();
         assert_eq!(back.mute_on, MuteOn::Grey);
+        assert_eq!(back.clips, ClipColour::Vivid);
         assert_eq!(back.mixer_dock, DockPlace::AfterStrips);
     }
 
