@@ -95,31 +95,41 @@ PAGE = r"""<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
 <style>
-:root{--bg:#0e1116;--fg:#e8edf4;--dim:#8b97a8;--grid:#1e2733;--a:#5bc8ff;--b:#ffb454;--d:#7ee081;
-      --card:#151a21;--edge:#232c38}
+:root{--bg:#0e1116;--fg:#e8edf4;--dim:#8b97a8;--grid:#1c2531;--grid2:#141b24;
+      --a:#5bc8ff;--b:#ffb454;--d:#7ee081;--eq:#c9a6ff;--card:#151a21;--edge:#232c38}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
-     font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1140px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:20px;font-weight:600;margin:0 0 4px}
-.sub{color:var(--dim);margin:0 0 18px;font-size:13px}
-.card{background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:14px;margin:0 0 14px}
-canvas{width:100%;height:auto;display:block;border-radius:6px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button{background:#1d2632;color:var(--fg);border:1px solid var(--edge);border-radius:7px;
-       padding:7px 12px;font:inherit;cursor:pointer}
+     font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;-webkit-user-select:none;user-select:none}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 14px 40px}
+h1{font-size:19px;font-weight:600;margin:0 0 3px}
+.sub{color:var(--dim);margin:0 0 14px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:12px;margin:0 0 12px}
+canvas{display:block;width:100%;height:auto;border-radius:7px;touch-action:none}
+#eq{cursor:crosshair}
+.row{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+button,select{background:#1d2632;color:var(--fg);border:1px solid var(--edge);border-radius:7px;
+       padding:6px 11px;font:inherit;cursor:pointer}
 button:hover{background:#263241}
 button.on{background:var(--a);color:#06202c;border-color:var(--a)}
 button.bon{background:var(--b);color:#2a1b04;border-color:var(--b)}
 button.gon{background:#2b3a2e;border-color:#3d5a44;color:#bfe9c8}
-.key{display:flex;gap:16px;align-items:center;margin:10px 0 0;font-size:13px;color:var(--dim);flex-wrap:wrap}
-.key i{display:inline-block;width:22px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
-input[type=range]{flex:1;min-width:150px;accent-color:var(--a)}
+button.eon{background:#3a2f55;border-color:#5b4a86;color:#e2d4ff}
+.key{display:flex;gap:14px;align-items:center;margin:9px 0 0;font-size:12.5px;color:var(--dim);flex-wrap:wrap}
+.key i{display:inline-block;width:20px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--a)}
 .num{font-variant-numeric:tabular-nums;color:var(--dim)}
 .big{font-variant-numeric:tabular-nums;font-size:15px;color:var(--fg)}
-.note{color:var(--dim);font-size:12.5px;margin-top:10px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.bands{display:grid;gap:6px;margin-top:4px}
+.band{display:grid;grid-template-columns:30px 112px 1fr 92px 1fr 72px 1fr 62px 62px;gap:7px;
+      align-items:center;background:#11161d;border:1px solid var(--edge);border-radius:8px;padding:6px 8px}
+.band.off{opacity:.45}
+.dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;
+     font-weight:700;color:#0b1016}
+.band select{padding:4px 6px;font-size:13px}
+.band .num{font-size:12.5px;text-align:right}
+.band button{padding:4px 8px;font-size:12.5px}
+.note{color:var(--dim);font-size:12.5px;margin-top:9px}
+@media(max-width:820px){.band{grid-template-columns:28px 1fr 1fr;row-gap:5px}}
 </style></head><body><div class="wrap">
 <h1>__TITLE__</h1>
 <p class="sub">__SUB__</p>
@@ -134,124 +144,93 @@ input[type=range]{flex:1;min-width:150px;accent-color:var(--a)}
     <input type="range" id="seek" min="0" max="1000" value="0">
     <span class="num" id="clock">0.00 s</span>
   </div>
-  <div class="row" style="margin-top:10px">
-    <button id="hold" class="gon">retener picos</button>
-    <button id="dif" class="gon">mostrar la diferencia</button>
-    <span style="color:var(--dim)">suavizado</span>
-    <input type="range" id="sm" min="0" max="95" value="55" style="max-width:150px">
-    <span class="num" id="smv">0.55</span>
-    <span class="big" id="gap" style="margin-left:auto"></span>
-  </div>
-  <div class="row" style="margin-top:10px;border-top:1px solid var(--edge);padding-top:10px">
-    <span style="color:var(--dim)">filtro</span>
-    <button id="f0" class="gon">sin filtro</button>
-    <button id="f1">pasa-banda</button>
-    <button id="f2">realce</button>
-    <button id="f3">pasa-bajos</button>
-    <button id="f4">pasa-altos</button>
-    <button id="f5">muesca</button>
-  </div>
-  <div class="row" style="margin-top:8px">
-    <span style="color:var(--dim)">frecuencia</span>
-    <input type="range" id="ff" min="0" max="1000" value="500">
-    <span class="num" id="ffv" style="min-width:76px">1.00 kHz</span>
-    <span style="color:var(--dim)">ancho</span>
-    <input type="range" id="fq" min="5" max="200" value="40" style="max-width:120px">
-    <span class="num" id="fqv" style="min-width:48px">Q 4.0</span>
-    <span style="color:var(--dim)">realce</span>
-    <input type="range" id="fg" min="-18" max="18" value="12" style="max-width:110px">
-    <span class="num" id="fgv" style="min-width:52px">+12 dB</span>
-  </div>
-  <p class="note">Pinche el espectro grande para poner ahí la frecuencia; con el filtro puesto, se
-  oye y se ve lo mismo, y va igual a los dos archivos. Teclas: espacio sonar/pausar, 1 y 2 cambiar
-  de cuál se oye, 0 quitar el filtro, flechas mover la frecuencia.</p>
   <div class="key">
-    <span><i style="background:var(--a)"></i>__LA__</span>
-    <span><i style="background:var(--b)"></i>__LB__</span>
+    <span><i style="background:var(--a)"></i>__LA__ <span class="num" id="la2"></span></span>
+    <span><i style="background:var(--b)"></i>__LB__ <span class="num" id="lb2"></span></span>
     <span><i style="background:var(--d)"></i>el modelo menos la grabación</span>
+    <span><i style="background:var(--eq)"></i>la curva del EQ</span>
     <span id="state">en pausa</span>
+    <span class="big" id="gap" style="margin-left:auto"></span>
   </div>
 </div>
 
-<div class="card"><canvas id="c" width="1100" height="400"></canvas>
-  <p class="note">Los dos a la vez, en vivo. El analizador tiene ventana, así que los primeros
-  milisegundos no se resuelven aquí: para el ataque está la página de fotos.__SNAPNOTE__</p></div>
+<div class="card">
+  <canvas id="eq" width="1140" height="430"></canvas>
+  <p class="note" id="hint">Arrastre un nodo: a los lados la frecuencia, arriba y abajo la
+  ganancia. La rueda del ratón sobre un nodo cambia su anchura (Q). Doble clic lo apaga o lo
+  enciende. El relleno morado es exactamente lo que el filtro hace, y va igual a los dos archivos.</p>
+</div>
 
-<div class="card grid2">
-  <div><div class="key" style="margin:0 0 6px"><span><i style="background:var(--a)"></i>__LA__</span>
-    <span id="la2" class="num"></span></div>
-    <canvas id="ba" width="540" height="240"></canvas></div>
-  <div><div class="key" style="margin:0 0 6px"><span><i style="background:var(--b)"></i>__LB__</span>
-    <span id="lb2" class="num"></span></div>
-    <canvas id="bb" width="540" height="240"></canvas></div>
+<div class="card">
+  <div class="row" style="margin-bottom:8px">
+    <button id="byp" class="eon">EQ activo</button>
+    <button id="hold" class="gon">retener picos</button>
+    <button id="dif" class="gon">mostrar la diferencia</button>
+    <button id="flat">aplanar el EQ</button>
+    <span style="color:var(--dim)">suavizado</span>
+    <input type="range" id="sm" min="0" max="95" value="55" style="max-width:130px">
+    <span class="num" id="smv">0.55</span>
+  </div>
+  <div class="bands" id="bands"></div>
+  <p class="note">«solo» deja oír únicamente esa banda, con faldas de 24 dB por octava: es para
+  buscar. Teclas: espacio sonar/pausar, 1 y 2 cambiar de cuál se oye, B puentear el EQ.</p>
+</div>
+
+<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <div><div class="key" style="margin:0 0 6px"><span><i style="background:var(--a)"></i>__LA__</span></div>
+    <canvas id="ba" width="552" height="220"></canvas></div>
+  <div><div class="key" style="margin:0 0 6px"><span><i style="background:var(--b)"></i>__LB__</span></div>
+    <canvas id="bb" width="552" height="220"></canvas></div>
 </div>
 </div>
 <script>
 const D = __DATA__;
 const F = D.centres, LO = F[0], HI = F[F.length-1];
-const cv = document.getElementById('c'), g = cv.getContext('2d');
+const cv = document.getElementById('eq'), g = cv.getContext('2d');
 const bars = {a:{cv:document.getElementById('ba')}, b:{cv:document.getElementById('bb')}};
 for(const k in bars) bars[k].g = bars[k].cv.getContext('2d');
 
-const au = {a:new Audio(D.a.src), b:new Audio(D.b.src)};
-for(const k in au){ au[k].preload='auto'; au[k].crossOrigin='anonymous'; }
-let actx=null, an={}, gn={}, fl={}, hear='a', running=false, holdOn=true, difOn=true;
-let fmode=0;
-const hold = {a:null, b:null};
+/* ---------------------------------------------------------------- the EQ's own state */
+const TYPES = [['peaking','campana'],['lowshelf','estante bajo'],['highshelf','estante alto'],
+               ['lowpass','pasa-bajos'],['highpass','pasa-altos'],['notch','muesca'],
+               ['bandpass','pasa-banda']];
+const HASGAIN = {peaking:1, lowshelf:1, highshelf:1};
+const COLS = ['#c9a6ff','#7ee081','#ff8fb1','#ffd166'];
+const eqBands = [
+  {on:false, type:'highpass', hz:120,   gain:0,  q:0.71, solo:false},
+  {on:false, type:'peaking',  hz:400,   gain:0,  q:1.4,  solo:false},
+  {on:false, type:'peaking',  hz:2500,  gain:0,  q:1.4,  solo:false},
+  {on:false, type:'highshelf',hz:8000,  gain:0,  q:0.71, solo:false},
+];
+let bypass = false, holdOn = true, difOn = true;
+const EQSPAN = 24;              // the EQ's own dB scale, +-24
 
-/* Both files are analysed at once while one is heard: each goes
-   source -> analyser -> gain -> output, and the gain of the one not being heard is zero.
-   `audio.muted` would not do - a muted element is still mixed, and a node that reaches
-   nothing may not be processed at all, so its analyser would read silence. */
+/* ---------------------------------------------------------------- audio */
+const au = {a:new Audio(D.a.src), b:new Audio(D.b.src)};
+for(const k in au){ au[k].preload='auto'; }
+let actx=null, an={}, gn={}, fl={}, solo={}, hear='a', running=false;
+
 function build(){
   if(actx) return;
   actx = new (window.AudioContext||window.webkitAudioContext)();
   for(const k of ['a','b']){
     const s = actx.createMediaElementSource(au[k]);
-    // Two biquads in series, so a band-pass or a notch falls 24 dB an octave and a band really
-    // is isolated. They sit BEFORE the analyser, so what is heard and what is drawn are the
-    // same signal, and they are set identically for both files so the comparison stays fair.
-    fl[k] = [actx.createBiquadFilter(), actx.createBiquadFilter()];
+    // One biquad a band, in series, plus two more for the solo (24 dB an octave each side).
+    fl[k] = eqBands.map(()=>actx.createBiquadFilter());
+    solo[k] = [actx.createBiquadFilter(), actx.createBiquadFilter()];
     an[k] = actx.createAnalyser();
     an[k].fftSize = 8192;
     an[k].smoothingTimeConstant = +document.getElementById('sm').value/100;
     gn[k] = actx.createGain();
     gn[k].gain.value = (k===hear)? 1 : 0;
-    s.connect(fl[k][0]); fl[k][0].connect(fl[k][1]); fl[k][1].connect(an[k]);
-    an[k].connect(gn[k]); gn[k].connect(actx.destination);
+    let node = s;
+    for(const f of fl[k]){ node.connect(f); node = f; }
+    for(const f of solo[k]){ node.connect(f); node = f; }
+    // The filters sit BEFORE the analyser, so what is heard and what is drawn are one signal.
+    node.connect(an[k]); an[k].connect(gn[k]); gn[k].connect(actx.destination);
   }
-  applyFilter();
+  push();
 }
-
-/* The filter, the same for both files. `allpass` is how a biquad is told to do nothing: it leaves
-   the magnitude alone, and bypassing by reconnecting the graph while it plays would click. */
-const MODES = ['off','bandpass','peaking','lowpass','highpass','notch'];
-function applyFilter(){
-  const m = MODES[fmode], hz = fhz(), q = +document.getElementById('fq').value/10,
-        gdb = +document.getElementById('fg').value;
-  for(const k in fl){
-    fl[k].forEach((f,i)=>{
-      if(m==='off'){ f.type='allpass'; f.frequency.value=1000; f.Q.value=1; f.gain.value=0; return; }
-      if(m==='peaking'){
-        // One peak does the lifting; the second does nothing, or the boost would double.
-        f.type = i===0? 'peaking' : 'allpass';
-        f.frequency.value = hz; f.Q.value = q; f.gain.value = gdb;
-        return;
-      }
-      if(m==='lowpass'||m==='highpass'){ f.type=m; f.frequency.value=hz; f.Q.value=0.707; return; }
-      f.type = m; f.frequency.value = hz; f.Q.value = q;   // bandpass, notch: both sections
-    });
-  }
-  for(let i=0;i<MODES.length;i++)
-    document.getElementById('f'+i).classList.toggle('gon', i===fmode);
-  document.getElementById('ffv').textContent = hz>=1000? (hz/1000).toFixed(2)+' kHz'
-                                                       : hz.toFixed(0)+' Hz';
-  document.getElementById('fqv').textContent = 'Q '+q.toFixed(1);
-  document.getElementById('fgv').textContent = (gdb>=0?'+':'')+gdb+' dB';
-  if(!running) frame();
-}
-function fhz(){ const v=+document.getElementById('ff').value/1000;
-  return LO*Math.pow(HI/LO, v); }
 function setHear(k){
   hear = k; build();
   for(const q of ['a','b']) gn[q].gain.value = (q===k)? 1 : 0;
@@ -259,7 +238,42 @@ function setHear(k){
   document.getElementById('hb').classList.toggle('bon', k==='b');
 }
 
-/* The levels one analyser reads, folded into the page's bands. */
+/* Every band to both chains. A band that is off is `allpass`, which is how a biquad is told to
+   do nothing: rewiring a running graph would click. */
+function push(){
+  if(!actx) return;
+  const s = eqBands.findIndex(b=>b.solo);
+  for(const k of ['a','b']){
+    eqBands.forEach((b,i)=>{
+      const f = fl[k][i];
+      if(bypass || !b.on){ f.type='allpass'; f.frequency.value=1000; f.Q.value=1; f.gain.value=0; }
+      else { f.type=b.type; f.frequency.value=b.hz; f.Q.value=b.q;
+             f.gain.value = HASGAIN[b.type]? b.gain : 0; }
+    });
+    solo[k].forEach(f=>{
+      if(s<0 || bypass){ f.type='allpass'; f.frequency.value=1000; f.Q.value=1; f.gain.value=0; }
+      else { f.type='bandpass'; f.frequency.value=eqBands[s].hz;
+             f.Q.value=Math.max(eqBands[s].q, 2.0); }
+    });
+  }
+}
+
+/* The chain's magnitude, exactly as the browser will apply it — asked of the nodes themselves. */
+const PROBE = 320;
+const probeHz = new Float32Array(PROBE);
+for(let i=0;i<PROBE;i++) probeHz[i] = LO*Math.pow(HI/LO, i/(PROBE-1));
+const magBuf = new Float32Array(PROBE), phBuf = new Float32Array(PROBE);
+function response(){
+  const out = new Float32Array(PROBE).fill(1);
+  if(bypass || !actx) return out;
+  const k = 'a';
+  for(const f of fl[k].concat(solo[k])){
+    f.getFrequencyResponse(probeHz, magBuf, phBuf);
+    for(let i=0;i<PROBE;i++) out[i] *= magBuf[i];
+  }
+  return out;
+}
+
 function read(k){
   if(!an[k]) return null;
   const buf = new Float32Array(an[k].frequencyBinCount);
@@ -267,26 +281,35 @@ function read(k){
   const df = actx.sampleRate/an[k].fftSize, e = Math.pow(2, 0.5/D.per_oct);
   const off = (k==='b')? D.gain : 0;
   return F.map(c=>{
-    const i0 = Math.max(1, Math.round(c/e/df)), i1 = Math.min(buf.length-1, Math.round(c*e/df));
-    if(i1 < i0) return null;
-    let s=0, n=0;
-    for(let i=i0;i<=i1;i++){ if(isFinite(buf[i])){ s += Math.pow(10, buf[i]/10); n++; } }
-    return n? 10*Math.log10(s/1) + off : null;
+    const i0=Math.max(1,Math.round(c/e/df)), i1=Math.min(buf.length-1,Math.round(c*e/df));
+    if(i1<i0) return null;
+    let s=0,n=0;
+    for(let i=i0;i<=i1;i++){ if(isFinite(buf[i])){ s+=Math.pow(10,buf[i]/10); n++; } }
+    return n? 10*Math.log10(s)+off : null;
   });
 }
 
-const PAD={l:48,r:12,t:14,b:30};
+/* ---------------------------------------------------------------- drawing */
+const PAD={l:46,r:46,t:16,b:28};
 function X(hz){ return PAD.l + (cv.width-PAD.l-PAD.r)*Math.log2(hz/LO)/Math.log2(HI/LO); }
+function hzAt(x){ return LO*Math.pow(HI/LO,(x-PAD.l)/(cv.width-PAD.l-PAD.r)); }
 let lo=-110, hi=-20;
-function autoscale(rows){
-  let v=[]; rows.forEach(r=>{ if(r) r.forEach(x=>{ if(x!==null&&isFinite(x)) v.push(x); }); });
-  if(!v.length) return;
-  const top = Math.max(...v);
-  const want = Math.ceil((top+8)/5)*5;
-  hi += (want-hi)*0.08; lo = hi-90;
-}
 function Y(db){ return PAD.t + (cv.height-PAD.t-PAD.b)*(1-(db-lo)/(hi-lo)); }
+function Ye(db){ const h=cv.height-PAD.t-PAD.b;
+  return PAD.t + h*0.5 - h*0.5*(db/EQSPAN); }
+const hold = {a:null,b:null};
 
+function fill(row,col){
+  if(!row) return;
+  g.beginPath(); let started=false, lastX=0;
+  for(let i=0;i<F.length;i++){ const v=row[i];
+    if(v===null||!isFinite(v)){ continue; }
+    const x=X(F[i]), y=Y(v);
+    if(!started){ g.moveTo(x,cv.height-PAD.b); g.lineTo(x,y); started=true; } else g.lineTo(x,y);
+    lastX=x; }
+  if(!started) return;
+  g.lineTo(lastX, cv.height-PAD.b); g.closePath(); g.fillStyle=col; g.fill();
+}
 function curve(row,col,wd,dash){
   if(!row) return;
   g.setLineDash(dash||[]); g.strokeStyle=col; g.lineWidth=wd; g.beginPath();
@@ -302,105 +325,239 @@ function drawBars(k,row){
   const c=bars[k].cv, q=bars[k].g;
   const col=getComputedStyle(document.body).getPropertyValue(k==='a'?'--a':'--b').trim();
   q.clearRect(0,0,c.width,c.height);
-  const P={l:34,r:6,t:8,b:22}, w=c.width-P.l-P.r, h=c.height-P.t-P.b;
-  q.strokeStyle=getComputedStyle(document.body).getPropertyValue('--grid');
-  q.fillStyle='#8b97a8'; q.font='10px ui-sans-serif,system-ui,sans-serif'; q.lineWidth=1;
+  const P={l:32,r:6,t:8,b:20}, w=c.width-P.l-P.r, h=c.height-P.t-P.b;
+  q.strokeStyle='#1c2531'; q.fillStyle='#8b97a8';
+  q.font='10px ui-sans-serif,system-ui,sans-serif'; q.lineWidth=1;
   for(let d=Math.ceil(lo/20)*20; d<hi; d+=20){
     const y=P.t+h*(1-(d-lo)/(hi-lo));
     q.beginPath(); q.moveTo(P.l,y); q.lineTo(c.width-P.r,y); q.stroke();
     q.textAlign='right'; q.fillText(d.toFixed(0), P.l-5, y+3); }
   [100,1000,10000].forEach(hz=>{ if(hz<LO||hz>HI) return;
     const x=P.l+w*Math.log2(hz/LO)/Math.log2(HI/LO);
-    q.textAlign='center'; q.fillText(hz>=1000?(hz/1000)+'k':hz, x, c.height-P.b+14); });
+    q.textAlign='center'; q.fillText(hz>=1000?(hz/1000)+'k':hz, x, c.height-P.b+13); });
   if(!row) return;
-  const bw=w/F.length;
-  q.fillStyle=col;
+  const bw=w/F.length; q.fillStyle=col;
   for(let i=0;i<F.length;i++){ const v=row[i]; if(v===null||!isFinite(v)) continue;
     const y=P.t+h*(1-Math.min(Math.max((v-lo)/(hi-lo),0),1));
     q.fillRect(P.l+i*bw+0.5, y, Math.max(bw-1.2,1), c.height-P.b-y); }
   if(holdOn && hold[k]){
-    q.strokeStyle='#ffffff88'; q.lineWidth=1.5; q.beginPath(); let st=false;
+    q.strokeStyle='#ffffff77'; q.lineWidth=1.4; q.beginPath(); let st=false;
     for(let i=0;i<F.length;i++){ const v=hold[k][i]; if(v===null||!isFinite(v)){st=false;continue;}
       const x=P.l+i*bw+bw/2, y=P.t+h*(1-Math.min(Math.max((v-lo)/(hi-lo),0),1));
       if(!st){q.moveTo(x,y);st=true;} else q.lineTo(x,y); }
     q.stroke(); }
 }
 
+let drag = null, hoverBand = -1;
 function frame(){
-  const ra = read('a'), rb = read('b');
+  const ra=read('a'), rb=read('b');
   if(holdOn){
     for(const [k,r] of [['a',ra],['b',rb]]){
       if(!r) continue;
       if(!hold[k]) hold[k]=r.slice();
-      else hold[k]=hold[k].map((v,i)=>{
-        const x=r[i]; if(x===null||!isFinite(x)) return v;
+      else hold[k]=hold[k].map((v,i)=>{ const x=r[i];
+        if(x===null||!isFinite(x)) return v;
         return (v===null||!isFinite(v))? x : Math.max(x, v-0.12); });
     }
   }
-  autoscale([ra,rb]);
+  // the vertical scale follows the loudest band, gently
+  let vals=[]; [ra,rb].forEach(r=>{ if(r) r.forEach(x=>{ if(x!==null&&isFinite(x)) vals.push(x); }); });
+  if(vals.length){ const want=Math.ceil((Math.max(...vals)+8)/5)*5; hi+=(want-hi)*0.08; lo=hi-90; }
+
   g.clearRect(0,0,cv.width,cv.height);
-  g.strokeStyle=getComputedStyle(document.body).getPropertyValue('--grid');
-  g.fillStyle='#8b97a8'; g.font='11px ui-sans-serif,system-ui,sans-serif'; g.lineWidth=1;
-  [50,100,200,500,1000,2000,5000,10000,16000].forEach(hz=>{ if(hz<LO||hz>HI) return;
+  // grid
+  g.strokeStyle='#141b24'; g.lineWidth=1;
+  [63,80,125,160,250,315,500,630,1250,1600,2500,3150,5000,6300,12500].forEach(hz=>{
+    if(hz<LO||hz>HI) return; const x=X(hz);
+    g.beginPath(); g.moveTo(x,PAD.t); g.lineTo(x,cv.height-PAD.b); g.stroke(); });
+  g.strokeStyle='#1c2531'; g.fillStyle='#8b97a8';
+  g.font='11px ui-sans-serif,system-ui,sans-serif';
+  [50,100,200,400,1000,2000,4000,8000,16000].forEach(hz=>{ if(hz<LO||hz>HI) return;
     const x=X(hz); g.beginPath(); g.moveTo(x,PAD.t); g.lineTo(x,cv.height-PAD.b); g.stroke();
-    g.textAlign='center'; g.fillText(hz>=1000?(hz/1000)+'k':hz, x, cv.height-PAD.b+16); });
+    g.textAlign='center'; g.fillText(hz>=1000?(hz/1000)+'k':hz, x, cv.height-PAD.b+15); });
   for(let d=Math.ceil(lo/10)*10; d<hi; d+=10){
     const y=Y(d); g.beginPath(); g.moveTo(PAD.l,y); g.lineTo(cv.width-PAD.r,y); g.stroke();
     g.textAlign='right'; g.fillText(d.toFixed(0), PAD.l-6, y+4); }
+  // the EQ's own scale on the right
+  g.strokeStyle='#241d33'; g.fillStyle='#9a86c4';
+  for(let d=-EQSPAN; d<=EQSPAN; d+=6){
+    const y=Ye(d); g.beginPath(); g.moveTo(cv.width-PAD.r,y); g.lineTo(cv.width-PAD.r+6,y); g.stroke();
+    g.textAlign='left'; g.fillText((d>0?'+':'')+d, cv.width-PAD.r+9, y+4); }
+  g.strokeStyle='#2e2742'; g.beginPath();
+  g.moveTo(PAD.l,Ye(0)); g.lineTo(cv.width-PAD.r,Ye(0)); g.stroke();
+
   if(D.snap){
-    const t = au.a.currentTime; let j=0;
+    const t=au.a.currentTime; let j=0;
     for(let k=0;k<D.times.length;k++) if(D.times[k]/1000<=t+1e-9) j=k;
-    curve(D.snap.a[j], '#5bc8ff44', 1.5, [3,3]);
-    curve(D.snap.b[j], '#ffb45444', 1.5, [3,3]);
+    curve(D.snap.a[j], '#5bc8ff33', 1.4, [3,3]);
+    curve(D.snap.b[j], '#ffb45433', 1.4, [3,3]);
   }
-  const A=getComputedStyle(document.body).getPropertyValue('--a').trim();
-  const B=getComputedStyle(document.body).getPropertyValue('--b').trim();
-  if(holdOn){ curve(hold.a, A+'55', 1); curve(hold.b, B+'55', 1); }
-  curve(ra, A, 2); curve(rb, B, 2);
+  fill(ra,'#5bc8ff1c'); fill(rb,'#ffb4541c');
+  if(holdOn){ curve(hold.a,'#5bc8ff55',1); curve(hold.b,'#ffb45455',1); }
+  curve(ra,'#5bc8ff',2); curve(rb,'#ffb454',2);
   if(difOn && ra && rb){
-    const mid = lo + (hi-lo)*0.5;
-    const d = F.map((_,i)=>{ const x=ra[i], y=rb[i];
-      return (x===null||y===null||!isFinite(x)||!isFinite(y))? null : mid + (y-x)*0.5; });
-    g.strokeStyle='#2b3542'; g.beginPath(); g.moveTo(PAD.l,Y(mid)); g.lineTo(cv.width-PAD.r,Y(mid));
+    const mid=lo+(hi-lo)*0.5;
+    const d=F.map((_,i)=>{ const x=ra[i],y=rb[i];
+      return (x===null||y===null||!isFinite(x)||!isFinite(y))? null : mid+(y-x)*0.5; });
+    curve(d,'#7ee081',1.4,[4,3]);
+  }
+
+  // ---- the EQ: its response, filled from the 0 dB line, and its handles
+  if(actx){
+    const m = response();
+    g.beginPath(); g.moveTo(X(probeHz[0]), Ye(0));
+    for(let i=0;i<PROBE;i++){
+      const db = Math.max(-EQSPAN, Math.min(EQSPAN, 20*Math.log10(Math.max(m[i],1e-7))));
+      g.lineTo(X(probeHz[i]), Ye(db)); }
+    g.lineTo(X(probeHz[PROBE-1]), Ye(0)); g.closePath();
+    g.fillStyle = bypass? '#c9a6ff10' : '#c9a6ff30'; g.fill();
+    g.strokeStyle = bypass? '#c9a6ff55' : '#c9a6ff'; g.lineWidth=2; g.beginPath();
+    for(let i=0;i<PROBE;i++){
+      const db = Math.max(-EQSPAN, Math.min(EQSPAN, 20*Math.log10(Math.max(m[i],1e-7))));
+      const x=X(probeHz[i]), y=Ye(db);
+      if(i===0) g.moveTo(x,y); else g.lineTo(x,y); }
     g.stroke();
-    curve(d, getComputedStyle(document.body).getPropertyValue('--d').trim(), 1.5, [4,3]);
   }
-  // where the filter is working, so the eye knows what the ear is being given
-  if(fmode!==0){
-    const m=MODES[fmode], hz=fhz(), q=+document.getElementById('fq').value/10;
-    g.fillStyle = m==='notch'? '#ff6b6b18' : '#5bc8ff14';
-    if(m==='lowpass'){ g.fillRect(PAD.l, PAD.t, X(hz)-PAD.l, cv.height-PAD.t-PAD.b); }
-    else if(m==='highpass'){ g.fillRect(X(hz), PAD.t, cv.width-PAD.r-X(hz), cv.height-PAD.t-PAD.b); }
-    else { const bw=hz/Math.max(q,0.1);
-      const x0=X(Math.max(LO, hz-bw/2)), x1=X(Math.min(HI, hz+bw/2));
-      g.fillRect(x0, PAD.t, Math.max(x1-x0,2), cv.height-PAD.t-PAD.b); }
-    g.strokeStyle = m==='notch'? '#ff6b6b99' : '#5bc8ff99'; g.lineWidth=1;
-    g.beginPath(); g.moveTo(X(hz),PAD.t); g.lineTo(X(hz),cv.height-PAD.b); g.stroke();
-    g.fillStyle='#cfe6f5'; g.textAlign='center'; g.font='11px ui-sans-serif,system-ui,sans-serif';
-    g.fillText(m+' '+(hz>=1000? (hz/1000).toFixed(2)+'k' : hz.toFixed(0)), X(hz), PAD.t+12);
-  }
-  g.fillStyle='#e8edf4'; g.textAlign='left'; g.font='12px ui-sans-serif,system-ui,sans-serif';
-  g.fillText('dB', 10, PAD.t+4);
-  drawBars('a', ra); drawBars('b', rb);
-  // how far apart they are right now, over 500 Hz up, where both have something to say
-  if(ra && rb){
-    let s=0, n=0, top=-1e9;
-    for(let i=0;i<F.length;i++){ const x=ra[i], y=rb[i];
-      if(x===null||y===null||!isFinite(x)||!isFinite(y)) continue;
-      top=Math.max(top,x); }
-    for(let i=0;i<F.length;i++){ const x=ra[i], y=rb[i];
+  eqBands.forEach((b,i)=>{
+    const x=X(b.hz), y=Ye(HASGAIN[b.type]? b.gain : 0);
+    const r = (i===hoverBand || (drag&&drag.i===i))? 11 : 8.5;
+    g.beginPath(); g.arc(x,y,r,0,6.2832);
+    g.fillStyle = b.on? COLS[i] : '#2a3442';
+    g.globalAlpha = b.on? 1 : 0.8; g.fill(); g.globalAlpha=1;
+    g.lineWidth=2; g.strokeStyle='#0e1116'; g.stroke();
+    g.fillStyle = b.on? '#0b1016' : '#8b97a8';
+    g.font='bold 11px ui-sans-serif,system-ui,sans-serif';
+    g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(i+1), x, y+0.5);
+    g.textBaseline='alphabetic';
+    if(i===hoverBand || (drag&&drag.i===i)){
+      const label = (b.hz>=1000? (b.hz/1000).toFixed(2)+' kHz' : b.hz.toFixed(0)+' Hz')
+        + (HASGAIN[b.type]? '  '+(b.gain>=0?'+':'')+b.gain.toFixed(1)+' dB' : '')
+        + '  Q '+b.q.toFixed(2);
+      g.font='11px ui-sans-serif,system-ui,sans-serif';
+      const w=g.measureText(label).width+10;
+      g.fillStyle='#0e1116dd';
+      g.fillRect(Math.min(Math.max(x-w/2,PAD.l),cv.width-PAD.r-w), y-30, w, 18);
+      g.fillStyle='#e8edf4'; g.textAlign='center';
+      g.fillText(label, Math.min(Math.max(x,PAD.l+w/2),cv.width-PAD.r-w/2), y-17);
+    }
+  });
+  g.fillStyle='#8b97a8'; g.textAlign='left';
+  g.font='11px ui-sans-serif,system-ui,sans-serif';
+  g.fillText('dB (espectro)', 8, PAD.t-4);
+  g.textAlign='right'; g.fillText('dB (EQ)', cv.width-6, PAD.t-4);
+
+  drawBars('a',ra); drawBars('b',rb);
+  if(ra&&rb){
+    let top=-1e9; for(let i=0;i<F.length;i++){ const x=ra[i]; if(x!==null&&isFinite(x)) top=Math.max(top,x); }
+    let s=0,n=0;
+    for(let i=0;i<F.length;i++){ const x=ra[i],y=rb[i];
       if(F[i]<500||x===null||y===null||!isFinite(x)||!isFinite(y)||x<top-60) continue;
       s+=Math.abs(y-x); n++; }
-    document.getElementById('gap').textContent = n? ('ahora están a '+(s/n).toFixed(1)
-      +' dB de media, de 500 Hz arriba') : '';
+    document.getElementById('gap').textContent = n? ('ahora: '+(s/n).toFixed(1)
+      +' dB de diferencia media, de 500 Hz arriba') : '';
   }
   const t=au.a.currentTime;
   document.getElementById('clock').textContent=t.toFixed(2)+' s';
   if(!seeking) document.getElementById('seek').value=Math.round(1000*t/D.span);
-  if(running) requestAnimationFrame(frame); else drawIdle();
+  if(running) requestAnimationFrame(frame);
 }
-function drawIdle(){ /* the last frame stays on screen when paused */ }
 
+/* ---------------------------------------------------------------- the band rows */
+function rows(){
+  const host=document.getElementById('bands'); host.innerHTML='';
+  eqBands.forEach((b,i)=>{
+    const el=document.createElement('div');
+    el.className='band'+(b.on?'':' off');
+    el.innerHTML =
+      '<div class="dot" style="background:'+(b.on?COLS[i]:'#2a3442')+'">'+(i+1)+'</div>'
+      + '<select data-t="'+i+'">' + TYPES.map(t=>'<option value="'+t[0]+'"'
+          +(t[0]===b.type?' selected':'')+'>'+t[1]+'</option>').join('') + '</select>'
+      + '<input type="range" data-f="'+i+'" min="0" max="1000" value="'
+          + Math.round(1000*Math.log2(b.hz/LO)/Math.log2(HI/LO)) + '">'
+      + '<span class="num" id="fz'+i+'"></span>'
+      + '<input type="range" data-g="'+i+'" min="-240" max="240" value="'+Math.round(b.gain*10)+'">'
+      + '<span class="num" id="gz'+i+'"></span>'
+      + '<input type="range" data-q="'+i+'" min="20" max="2400" value="'+Math.round(b.q*100)+'">'
+      + '<button data-on="'+i+'" class="'+(b.on?'eon':'')+'">'+(b.on?'puesta':'apagada')+'</button>'
+      + '<button data-s="'+i+'" class="'+(b.solo?'on':'')+'">solo</button>';
+    host.appendChild(el);
+  });
+  host.querySelectorAll('select').forEach(s=>s.onchange=e=>{
+    const i=+e.target.dataset.t; eqBands[i].type=e.target.value;
+    eqBands[i].on=true; push(); rows(); if(!running) frame(); });
+  host.querySelectorAll('[data-f]').forEach(s=>s.oninput=e=>{
+    const i=+e.target.dataset.f;
+    eqBands[i].hz = LO*Math.pow(HI/LO, +e.target.value/1000);
+    eqBands[i].on=true; push(); labels(); if(!running) frame(); });
+  host.querySelectorAll('[data-g]').forEach(s=>s.oninput=e=>{
+    const i=+e.target.dataset.g; eqBands[i].gain=+e.target.value/10;
+    eqBands[i].on=true; push(); labels(); if(!running) frame(); });
+  host.querySelectorAll('[data-q]').forEach(s=>s.oninput=e=>{
+    const i=+e.target.dataset.q; eqBands[i].q=+e.target.value/100;
+    eqBands[i].on=true; push(); labels(); if(!running) frame(); });
+  host.querySelectorAll('[data-on]').forEach(s=>s.onclick=e=>{
+    const i=+e.target.dataset.on; eqBands[i].on=!eqBands[i].on;
+    if(!eqBands[i].on) eqBands[i].solo=false; push(); rows(); if(!running) frame(); });
+  host.querySelectorAll('[data-s]').forEach(s=>s.onclick=e=>{
+    const i=+e.target.dataset.s; const was=eqBands[i].solo;
+    eqBands.forEach(b=>b.solo=false); eqBands[i].solo=!was;
+    if(eqBands[i].solo) eqBands[i].on=true; push(); rows(); if(!running) frame(); });
+  labels();
+}
+function labels(){
+  eqBands.forEach((b,i)=>{
+    document.getElementById('fz'+i).textContent =
+      b.hz>=1000? (b.hz/1000).toFixed(2)+' kHz' : b.hz.toFixed(0)+' Hz';
+    document.getElementById('gz'+i).textContent = HASGAIN[b.type]
+      ? ((b.gain>=0?'+':'')+b.gain.toFixed(1)+' dB') : 'Q '+b.q.toFixed(2);
+  });
+}
+
+/* ---------------------------------------------------------------- dragging the nodes */
+function near(x,y){
+  let best=-1, bd=18*18;
+  eqBands.forEach((b,i)=>{
+    const dx=x-X(b.hz), dy=y-Ye(HASGAIN[b.type]? b.gain : 0);
+    const d=dx*dx+dy*dy; if(d<bd){ bd=d; best=i; } });
+  return best;
+}
+function pos(e){ const r=cv.getBoundingClientRect();
+  return [(e.clientX-r.left)*cv.width/r.width, (e.clientY-r.top)*cv.height/r.height]; }
+cv.addEventListener('pointerdown', e=>{
+  build();
+  const [x,y]=pos(e); const i=near(x,y);
+  if(i<0) return;
+  drag={i}; eqBands[i].on=true; cv.setPointerCapture(e.pointerId); push(); rows();
+  if(!running) frame();
+});
+cv.addEventListener('pointermove', e=>{
+  const [x,y]=pos(e);
+  if(!drag){ const i=near(x,y); if(i!==hoverBand){ hoverBand=i; if(!running) frame(); }
+    cv.style.cursor = i>=0? 'grab' : 'crosshair'; return; }
+  const b=eqBands[drag.i];
+  b.hz = Math.min(HI, Math.max(LO, hzAt(Math.min(Math.max(x,PAD.l),cv.width-PAD.r))));
+  if(HASGAIN[b.type]){
+    const h=cv.height-PAD.t-PAD.b;
+    b.gain = Math.max(-EQSPAN, Math.min(EQSPAN, (PAD.t+h*0.5-y)/(h*0.5)*EQSPAN));
+  }
+  push(); rows(); if(!running) frame();
+});
+cv.addEventListener('pointerup', e=>{ drag=null; cv.releasePointerCapture(e.pointerId); });
+cv.addEventListener('pointerleave', ()=>{ hoverBand=-1; if(!running) frame(); });
+cv.addEventListener('wheel', e=>{
+  const [x,y]=pos(e); const i = (drag? drag.i : near(x,y)); if(i<0) return;
+  e.preventDefault();
+  const b=eqBands[i];
+  b.q = Math.max(0.2, Math.min(24, b.q*(e.deltaY>0? 0.88 : 1/0.88)));
+  b.on=true; push(); rows(); if(!running) frame();
+}, {passive:false});
+cv.addEventListener('dblclick', e=>{
+  const [x,y]=pos(e); const i=near(x,y); if(i<0) return;
+  eqBands[i].on=!eqBands[i].on; if(!eqBands[i].on) eqBands[i].solo=false;
+  push(); rows(); if(!running) frame();
+});
+
+/* ---------------------------------------------------------------- transport */
 let seeking=false;
 function play(){
   build(); if(actx.state==='suspended') actx.resume();
@@ -409,8 +566,7 @@ function play(){
   running=true;
   document.getElementById('state').textContent='en vivo, los dos a la vez';
   document.getElementById('play').classList.add('on');
-  requestAnimationFrame(frame);
-  sync();
+  requestAnimationFrame(frame); sync();
 }
 function stop(){
   for(const k of ['a','b']) au[k].pause();
@@ -418,54 +574,41 @@ function stop(){
   document.getElementById('state').textContent='en pausa';
   document.getElementById('play').classList.remove('on');
 }
-/* The two elements are kept in step: B is nudged if it drifts more than 30 ms from A. */
 function sync(){
   if(!running) return;
   if(au.b.duration && Math.abs(au.b.currentTime-au.a.currentTime)>0.03
      && au.a.currentTime<au.b.duration) au.b.currentTime=au.a.currentTime;
-  setTimeout(sync, 250);
+  setTimeout(sync,250);
 }
 document.getElementById('play').onclick=()=>{ running? stop() : play(); };
 document.getElementById('stop').onclick=stop;
 document.getElementById('ha').onclick=()=>setHear('a');
 document.getElementById('hb').onclick=()=>setHear('b');
-document.getElementById('hold').onclick=(e)=>{ holdOn=!holdOn; hold.a=hold.b=null;
+document.getElementById('byp').onclick=e=>{ bypass=!bypass;
+  e.target.classList.toggle('eon',!bypass);
+  e.target.textContent = bypass? 'EQ puenteado' : 'EQ activo'; push(); if(!running) frame(); };
+document.getElementById('hold').onclick=e=>{ holdOn=!holdOn; hold.a=hold.b=null;
   e.target.classList.toggle('gon',holdOn); if(!running) frame(); };
-document.getElementById('dif').onclick=(e)=>{ difOn=!difOn; e.target.classList.toggle('gon',difOn);
-  if(!running) frame(); };
-document.getElementById('sm').oninput=(e)=>{
+document.getElementById('dif').onclick=e=>{ difOn=!difOn;
+  e.target.classList.toggle('gon',difOn); if(!running) frame(); };
+document.getElementById('flat').onclick=()=>{
+  eqBands.forEach(b=>{ b.on=false; b.gain=0; b.solo=false; });
+  push(); rows(); if(!running) frame(); };
+document.getElementById('sm').oninput=e=>{
   const v=+e.target.value/100; document.getElementById('smv').textContent=v.toFixed(2);
   for(const k in an) an[k].smoothingTimeConstant=v; };
-document.getElementById('seek').oninput=(e)=>{ seeking=true;
+document.getElementById('seek').oninput=e=>{ seeking=true;
   const t=D.span*e.target.value/1000;
   for(const k of ['a','b']) if(au[k].duration && t<au[k].duration) au[k].currentTime=t;
-  document.getElementById('clock').textContent=t.toFixed(2)+' s';
-  if(!running) frame(); };
+  document.getElementById('clock').textContent=t.toFixed(2)+' s'; if(!running) frame(); };
 document.getElementById('seek').onchange=()=>{ seeking=false; };
-for(let i=0;i<MODES.length;i++)
-  document.getElementById('f'+i).onclick=()=>{ fmode=i; applyFilter(); };
-['ff','fq','fg'].forEach(id=>document.getElementById(id).oninput=applyFilter);
-cv.addEventListener('pointerdown', e=>{
-  const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*cv.width/r.width;
-  if(x<PAD.l||x>cv.width-PAD.r) return;
-  const hz = LO*Math.pow(HI/LO, (x-PAD.l)/(cv.width-PAD.l-PAD.r));
-  document.getElementById('ff').value =
-    Math.round(1000*Math.log2(hz/LO)/Math.log2(HI/LO));
-  if(fmode===0) fmode=1;
-  applyFilter();
-});
-window.addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); running?stop():play(); }
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'){ e.preventDefault(); running?stop():play(); }
   if(e.key==='1') setHear('a'); if(e.key==='2') setHear('b');
-  if(e.key==='0'){ fmode=0; applyFilter(); }
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
-    const el=document.getElementById('ff');
-    el.value = Math.min(1000, Math.max(0, +el.value + (e.key==='ArrowRight'? 8 : -8)));
-    if(fmode===0) fmode=1;
-    applyFilter(); e.preventDefault(); } });
+  if(e.key==='b'||e.key==='B') document.getElementById('byp').click(); });
 document.getElementById('la2').textContent=D.a.secs.toFixed(2)+' s · '+D.a.rate+' Hz';
 document.getElementById('lb2').textContent=D.b.secs.toFixed(2)+' s · '+D.b.rate+' Hz';
-applyFilter();
-frame();
+rows(); frame();
 </script></body></html>
 """
 
@@ -543,11 +686,8 @@ def main(argv):
            f'forma y no el nivel — el sonido va intacto. Bandas de 1/{per_oct} de octava. '
            f'Con el filtro puede aislar o realzar lo que oiga, igual en los dos. '
            f'Espacio: sonar o pausar. 1 y 2: cambiar de cuál se oye. 0: quitar el filtro.')
-    snapnote = (' Las curvas punteadas de fondo son las fotos calculadas en Python en el instante '
-                'del reloj.' if snaps else '')
     html = (PAGE.replace('__DATA__', json.dumps(data))
             .replace('__TITLE__', title).replace('__SUB__', sub)
-            .replace('__SNAPNOTE__', snapnote)
             .replace('__LA__', labels[0]).replace('__LB__', labels[1]))
     with open(out, 'w', encoding='utf-8') as fh:
         fh.write(html)
