@@ -17,10 +17,20 @@
 //! (`research/cymbals-model7/reports/measured-identification-limit.md`,
 //! `tools/tympanum-phys/plate_field.py`).
 //!
-//! **Driven by the modes, band by band.** Each band takes the plate's own lane signal through a
-//! third-octave band-pass, follows its level, and plays its own noise through the same band at
-//! the measured ratio. So the field inherits every band's decay from the modes that are in it —
-//! no second decay law, no bookkeeping — and a band with no modes left makes no noise.
+//! **Driven by the modes' own energy, band by band** — not by the sound they make. The first
+//! version of this file tapped the lane signal through a band-pass and followed its square, and
+//! the owner heard the result as "muy vibroso": a band's observed signal **beats** at 6–9 Hz
+//! against its neighbour, a 20 ms follower passes 75 % of a 7 Hz wobble, and the noise then
+//! wobbled with it and doubled the shimmer the modes already have.
+//!
+//! The beating is **interference at the microphone**, not an oscillation of the modes' energy:
+//! two modes beating do not trade energy, they only add differently at the diaphragm. What feeds
+//! a cascade is the energy, so this reads `sum w_i^2 |z_i|^2` over the modes of each band -
+//! smooth by construction, with no beating in it at all - and plays its noise at the measured
+//! ratio of that. The field still inherits every band's decay from the modes that are in it, with
+//! no second decay law and no bookkeeping, and a band with no modes left makes no noise. It is
+//! also **cheaper**: the two taps a band are gone, and the energy is gathered once every 64
+//! samples.
 //!
 //! **What this is not.** It is a *parallel* path: it does not take the energy it plays out of the
 //! modes, so it is not the energy-conserving chain the design plans (§2). It is a measured
@@ -36,7 +46,7 @@ use super::super::field::Third;
 
 /// Third octaves, 200 Hz to 12.7 kHz: the bands the floor was measured in, at the resolution the
 /// drums' field already uses.
-const BANDS: usize = 19;
+pub(crate) const BANDS: usize = 19;
 
 /// The measured floor per octave, in dB under the band's own modal level, for the close lane and
 /// the side lane — read on log frequency between these points.
@@ -57,16 +67,15 @@ const FLOOR: &[(f64, f32, f32)] = &[
 /// One band of the field.
 #[derive(Clone, Copy, Debug)]
 struct Band {
-    /// The lane signal through this band, one a lane, so the level that drives the noise is the
-    /// band's own modal level and nothing else's.
-    tap: [Third; 2],
     /// This band's noise.
     noise: [Third; 2],
     /// What brings that noise back to unit variance.
     norm: f64,
     /// The measured floor, as an amplitude ratio.
     ratio: [f32; 2],
-    /// The followed mean square of the tap, and the follower's coefficient.
+    /// Where the modes' energy in this band is going, and where the follower is now. The target
+    /// is already smooth, so the follower is only there to keep a strike from stepping.
+    want: [f64; 2],
     env: [f64; 2],
     k: f64,
 }
@@ -79,10 +88,33 @@ pub(crate) struct Field {
     on: bool,
 }
 
-/// The level follower's time constant. 20 ms is short against every decay a plate has (the
-/// shortest measured is 3.6 s) and long against the beating a band shows (6–9 Hz against a
-/// neighbour), so it follows a band down without chasing its shimmer.
-const TAU: f64 = 0.020;
+/// The follower's time constant. It is **not** there to reject the beating any more — the energy
+/// it follows has none — only to keep a strike from stepping the noise on in one sample, so it is
+/// short: 5 ms against the shortest decay a plate has (3.6 s) is nothing.
+const TAU: f64 = 0.005;
+
+/// How often the modes' energy is gathered, in samples. On the **absolute** count, as the bank's
+/// own cull is, so a block boundary is not an event.
+pub(crate) const EVERY: u64 = 64;
+
+/// Which band a frequency belongs to, or `None` outside the field's range. A pure function of the
+/// frequency, so the bank can label every mode once when it is built.
+pub(crate) fn band_of(hz: f64) -> Option<usize> {
+    if hz <= 0.0 {
+        return None;
+    }
+    // Bands are centred on `200 * 2^(i/3)`, and this **partitions** the axis: one `floor` of the
+    // shifted index, so every frequency belongs to exactly one band and the edges belong to the
+    // band above. Choosing the nearest centre and then testing a range does not partition - at a
+    // band's exact lower edge the rounding picks the band below and a strict `<` on its upper
+    // edge drops the frequency altogether, which is a mode falling through, and this file's own
+    // test caught it at 224.5 Hz.
+    let i = (3.0 * crate::math::log2(hz / 200.0) + 0.5).floor();
+    if i < 0.0 || i >= BANDS as f64 {
+        return None;
+    }
+    Some(i as usize)
+}
 
 fn read(hz: f64, pick: fn(&(f64, f32, f32)) -> f32) -> f32 {
     let n = FLOOR.len();
@@ -114,13 +146,13 @@ impl Field {
             }
             let e = Third::energy(hz, rate);
             bands.push(Band {
-                tap: [Third::new(hz, rate); 2],
                 noise: [Third::new(hz, rate); 2],
                 norm: if e > 0.0 { 1.0 / e.sqrt() } else { 0.0 },
                 ratio: [
                     crate::math::powf(10.0f32, read(hz, |f| f.1) / 20.0),
                     crate::math::powf(10.0f32, read(hz, |f| f.2) / 20.0),
                 ],
+                want: [0.0; 2],
                 env: [0.0; 2],
                 k: crate::math::exp(-1.0 / (TAU * rate)),
             });
@@ -151,10 +183,19 @@ impl Field {
     pub(crate) fn rest(&mut self) {
         for b in &mut self.bands {
             for m in 0..2 {
-                b.tap[m].reset();
                 b.noise[m].reset();
+                b.want[m] = 0.0;
                 b.env[m] = 0.0;
             }
+        }
+    }
+
+    /// The modes' mean square in each band, per lane, as the bank gathered it. Called every
+    /// [`EVERY`] samples off nothing but the state the bank already holds.
+    pub(crate) fn drive(&mut self, near: &[f32], side: &[f32]) {
+        for (i, b) in self.bands.iter_mut().enumerate() {
+            b.want[0] = near.get(i).copied().unwrap_or(0.0) as f64;
+            b.want[1] = side.get(i).copied().unwrap_or(0.0) as f64;
         }
     }
 
@@ -162,22 +203,17 @@ impl Field {
         self.bands.len()
     }
 
-    /// One sample: the plate's two lanes in, the field's addition to each out.
-    ///
-    /// Per band and lane: the lane through the band, its mean square followed, and this band's
-    /// own noise at the square root of that times the measured ratio. 2 x 19 band-passes of three
-    /// sections each — about 3 % of what a 1 400-mode bank costs.
-    pub(crate) fn tick(&mut self, main: f32, side: f32) -> (f32, f32) {
+    /// One sample: the field's addition to each lane, from the energy [`Field::drive`] last gave
+    /// it. 2 x 19 band-passes of three sections each — about 2 % of what a 1 400-mode bank costs.
+    pub(crate) fn tick(&mut self) -> (f32, f32) {
         if !self.on {
             return (0.0, 0.0);
         }
         let mut out = [0.0f64; 2];
-        let lane = [main as f64, side as f64];
         for b in &mut self.bands {
-            for m in 0..2 {
-                let x = b.tap[m].tick(lane[m]);
-                b.env[m] = b.k * b.env[m] + (1.0 - b.k) * x * x;
-                if b.ratio[m] == 0.0 {
+            for (m, o) in out.iter_mut().enumerate() {
+                b.env[m] = b.k * b.env[m] + (1.0 - b.k) * b.want[m];
+                if b.ratio[m] == 0.0 || b.env[m] <= 0.0 {
                     continue;
                 }
                 // A 32-bit xorshift: the same bits on every machine, from a count and a salt.
@@ -186,7 +222,7 @@ impl Field {
                 self.rng ^= self.rng << 5;
                 let w = (self.rng as f64 / u32::MAX as f64) * 2.0 - 1.0;
                 let n = b.noise[m].tick(w) * b.norm * 1.732_050_8;
-                out[m] += n * b.env[m].sqrt() * b.ratio[m] as f64;
+                *o += n * b.env[m].sqrt() * b.ratio[m] as f64;
             }
         }
         (out[0] as f32, out[1] as f32)

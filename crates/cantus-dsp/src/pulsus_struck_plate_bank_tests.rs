@@ -1033,6 +1033,8 @@ fn the_rides_first_sound() {
     let mut live: Vec<(f64, usize)> = Vec::new();
     let mut fld = super::super::field::Field::new(SR, RIDE.salt);
     fld.set_on(std::env::var_os("CANTUS_PLATE_NOFIELD").is_none());
+    let mut fe_near = vec![0.0f32; super::super::field::BANDS];
+    let mut fe_side = vec![0.0f32; super::super::field::BANDS];
     let mut strike = |b: &mut Bank, at: &[usize], watch: bool| -> (Vec<f32>, Vec<f32>) {
         b.rest();
         fld.rest();
@@ -1056,10 +1058,14 @@ fn the_rides_first_sound() {
             let (m, s) = b.step(force);
             // **The band field**, which is most of why a cymbal sounds like metal and not like a
             // bank of tones: a broadband floor 20-28 dB under each band's own modal level
-            // (9-11 dB at the top octave), driven by the modes band by band so it inherits
-            // their decay. `CANTUS_PLATE_NOFIELD=1` leaves it out, which is what the owner heard
-            // when he said it still felt a little fake.
-            let (fm, fs) = fld.tick(m, s);
+            // (9-11 dB at the top octave), driven by the modes' **energy** so it inherits their
+            // decay and none of their beating. `CANTUS_PLATE_NOFIELD=1` leaves it out, which is
+            // what the owner heard when he said it still felt a little fake.
+            if b.gather_now() {
+                b.band_energy(&mut fe_near, &mut fe_side);
+                fld.drive(&fe_near, &fe_side);
+            }
+            let (fm, fs) = fld.tick();
             near.push(m + fm);
             room.push(s + fs);
             if watch && i % (SR as usize / 2) == 0 {

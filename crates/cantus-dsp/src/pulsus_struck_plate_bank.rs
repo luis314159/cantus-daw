@@ -94,6 +94,9 @@ pub(crate) struct Bank {
     v: Vec<f32>,
     /// `|w| + |v|`: how loud a mode can be in either lane, which is what the cull reads.
     reach: Vec<f32>,
+    /// Which band of the field each mode belongs to (`u8::MAX` for none), labelled once when the
+    /// bank is built, so gathering the energy the field is driven by is one pass and no search.
+    fband: Vec<u8>,
     ratio: f64,
     decay: f64,
     peak: f32,
@@ -171,6 +174,7 @@ impl Bank {
             w: vec![1.0; all],
             v: vec![0.0; all],
             reach: vec![1.0; all],
+            fband: vec![u8::MAX; all],
             ratio: 1.0,
             decay: 1.0,
             peak: 0.0,
@@ -178,7 +182,49 @@ impl Bank {
             cull: true,
         };
         b.repole();
+        b.relabel();
         b
+    }
+
+    /// Label every mode with the field band it is in. Off the audio thread; `voice` calls it
+    /// again, since a ratio moves a mode across a band's edge.
+    fn relabel(&mut self) {
+        for i in 0..self.all {
+            let hz = self.hz[i] as f64 * self.ratio;
+            self.fband[i] = match super::field::band_of(hz) {
+                Some(b) if b < u8::MAX as usize => b as u8,
+                _ => u8::MAX,
+            };
+        }
+    }
+
+    /// The modes' mean square per field band and per lane — what the band field is driven by.
+    ///
+    /// `sum w_i^2 |z_i|^2 / 2` over the modes of a band: the **energy**, which has no beating in
+    /// it. A band's observed signal beats at 6-9 Hz against its neighbour, but that is
+    /// interference at the microphone and not an oscillation of the modes, and driving a noise
+    /// floor from the observed square made the plate "muy vibroso" - it doubled the shimmer.
+    ///
+    /// Reads only state the bank already holds, allocates nothing, and is meant for every
+    /// `field::EVERY` samples (1.6 % of a 1 400-mode bank's own cost).
+    pub(crate) fn band_energy(&self, near: &mut [f32], side: &mut [f32]) {
+        near.fill(0.0);
+        side.fill(0.0);
+        for i in 0..self.n {
+            let b = self.fband[i] as usize;
+            if b >= near.len() {
+                continue;
+            }
+            let z2 = 0.5 * (self.zr[i] * self.zr[i] + self.zi[i] * self.zi[i]);
+            near[b] += self.w[i] * self.w[i] * z2;
+            side[b] += self.v[i] * self.v[i] * z2;
+        }
+    }
+
+    /// Whether this is a sample the field's energy should be gathered on — the **absolute**
+    /// count, as the cull is, so a block boundary is not an event.
+    pub(crate) fn gather_now(&self) -> bool {
+        self.samples.is_multiple_of(super::field::EVERY)
     }
 
     /// Retune and re-damp the whole plate: `ratio` multiplies every frequency, `decay` every
@@ -197,6 +243,7 @@ impl Bank {
             1.0
         };
         self.repole();
+        self.relabel();
     }
 
     /// One pass over the built modes. Bounded and allocation-free: a `voice` on the audio
