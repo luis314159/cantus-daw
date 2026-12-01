@@ -199,16 +199,45 @@ split), measured on lines of a few hundred hertz with envelopes long enough to r
 that slow. A ±12 Hz envelope over a 2.9 s fit cannot resolve 0.3 Hz — one cycle — which is
 exactly why that is not what this table found.
 
-**What is left open, and the experiment that settles it.** §1.4 states the split as an absolute
-0.2–0.9 Hz. Carried unchanged to the top of the band that is **0.09 cents at 10 kHz**, and by
-the design's own argument (without the splits "the hum is dead") a split that small rings dead.
-So either the law is a fixed fraction anchored at the hum (0.2–0.9 Hz at ~400 Hz is
-0.05–0.2 %), or it is absolute with a floor in cents. Nothing measured here chooses. The
-experiment is cheap and should be run before the generator pins it: re-read the beat with a
-**±60 Hz** baseband band on the **hard** takes, whose envelopes are long, and plot the split
-against frequency — a line through the origin says fraction, a flat line says hertz. Until then
-the generator should carry the law as a parameter with the design's hum value as its anchor,
-not as five decimals.
+**And then the lines answered it themselves: the split is a constant 14 cents, not a constant
+0.2–0.9 Hz.** No new recording was needed. Where the lattice is sparse, a split pair is already
+*in* the identified list — two lines whose gap is a small fraction of the local spacing. Taking
+every neighbouring pair whose gap is under a fifth of the median spacing of its eight
+neighbours (the discriminator: a genuine pair sits at a ratio of 0.05–0.2, two different modes
+at 0.8–1.3), across all four ride articulations:
+
+| pair (Hz) | gap | cents |
+|---|---|---|
+| 114.94 & 116.05 | 1.11 Hz | 16.6 |
+| 156.72 & 158.25 | 1.54 | 16.9 |
+| 296.11 & 298.45 | 2.35 | 13.7 |
+| 298.45 & 300.47 | 2.01 | 11.6 |
+| 368.83 & 372.61 | 3.78 | 17.6 |
+| 369.68 & 372.58 | 2.90 | 13.5 |
+| 376.84 & 379.34 | 2.51 | 11.5 |
+| 428.16 & 431.56 | 3.39 | 13.7 |
+| 476.55 & 480.24 | 3.69 | 13.4 |
+
+Over a frequency factor of **4.1**, the gap in hertz spans a factor **3.4** (sd/mean **0.34**)
+and the gap in cents a factor **1.5** (sd/mean **0.15**). The constant-fraction law is **twice as
+tight** as the constant-hertz one, and the fraction is **0.81 %, 14.3 ± 2.1 cents**. The same
+pairs show up in more than one articulation (369/372 in the tip and 368/372 at the bell,
+296–300 at the bell and at rest), which is what a plate's own asymmetry should do and an
+accident should not.
+
+That is **ten to forty times** DESIGN.md §1.4's "0.3–1.5 cents at 1 kHz", and the difference is
+audible rather than academic: 14 cents at 1 kHz is an **8 Hz** beat, where 1 cent is 0.6 Hz. The
+design's own argument — without the splits "the hum is dead" — is satisfied by 14 cents at every
+frequency and is *not* satisfied by 0.2–0.9 Hz carried up the band (0.09 cents at 10 kHz).
+
+**Its limits, stated.** Nine pairs, all between **115 and 480 Hz**. Above about 500 Hz the
+lattice spacing (27–57 Hz, which is 20–35 cents) is itself comparable to the split, so no gap
+test can tell a pair from a neighbour — of 141 candidates under 40 cents over the whole band,
+most above 1 kHz have a gap/spacing ratio near 1, which is what two different modes look like.
+So **0.81 % is measured at the hum and assumed above it**, and the experiment that would check
+it is not a re-analysis of these lines but a listening test: a ride rendered at 0.08 %, 0.8 %
+and 3 % of split, ABX against the recording. That is cheap once L1 exists, and it goes in L1's
+own listening folder.
 
 ## What this changes in the plan
 
@@ -222,9 +251,10 @@ Nothing in DESIGN.md is contradicted. Two things are now settled rather than arg
 2. **L1 may be linear with a clear conscience** (§1.10): the close microphone says the bow is
    within a few dB of proportional over 22 dB of stroke.
 3. **L1 ships with no glide** — the recordings put it under 3 cents where they can be trusted.
-   The pairs keep §1.4's measured split (0.2–0.9 Hz at the hum) as a **parameter with one open
-   question**: absolute hertz or a fixed fraction. My own 6 Hz reading of it was the analysis
-   window and is withdrawn above, with the experiment that settles it.
+   The pairs are split by a constant **0.81 % (14.3 ± 2.1 cents)**, measured on nine pairs
+   between 115 and 480 Hz where a split can be told from a neighbour — ten to forty times
+   §1.4's 0.3–1.5 cents, and the difference between an 8 Hz beat at 1 kHz and a 0.6 Hz one.
+   Carried above 500 Hz as an assumption, with a listening test named to check it.
 4. **The damping is per band, with the shape measured** (a maximum around 700 Hz–1.4 kHz falling
    more than a decade above it), and the bell's own decay differs from the bow's by a factor of
    3.3 at 2.8 kHz — so a zone changes which modes are fed, not only how loudly.
