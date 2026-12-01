@@ -118,7 +118,10 @@ function pct(arr, q){
 }
 const allv = [];
 D.maps.forEach(m=>m.forEach(r=>r.forEach(v=>{ if(v!==null&&isFinite(v)) allv.push(v); })));
-const top = Math.max(0.5, pct(allv, 0.97));
+/* NOT `top`: window.top is a property of every browsing context, so a top-level
+   `const top` is a SyntaxError in a browser - and a parse error kills the whole script,
+   which is why this page came up blank while node ran it happily. */
+const topDb = Math.max(0.5, pct(allv, 0.97));
 
 /* Dark blue -> warm -> white, with a floor so an empty cell is still visibly a cell. */
 function ramp(t){
@@ -170,7 +173,7 @@ function heat(id, tab, diff){
   for(let j=0;j<C.length;j++) for(let i=0;i<R.length;i++){
     const v=tab[j][i];
     if(v===null||!isFinite(v)) g.fillStyle='#0a0e13';
-    else g.fillStyle = diff? rampDif(v, difSpan) : ramp(v/top);
+    else g.fillStyle = diff? rampDif(v, difSpan) : ramp(v/topDb);
     g.fillRect(P.l+i*cw, P.t+j*ch, Math.ceil(cw)+0.5, Math.ceil(ch)+0.5);
   }
   g.fillStyle='#8b97a8'; g.font='10.5px ui-sans-serif,system-ui,sans-serif';
@@ -195,7 +198,7 @@ heat('md', dif, true);
 document.getElementById('t0').textContent = D.labels[0];
 document.getElementById('t1').textContent = D.labels[1];
 document.getElementById('td').textContent = 'la diferencia: ' + D.labels[1] + ' menos ' + D.labels[0];
-legend('k0', top, false); legend('k1', top, false); legend('kd', difSpan, true);
+legend('k0', topDb, false); legend('k1', topDb, false); legend('kd', difSpan, true);
 
 if(D.prof){
   const cv=document.getElementById('pf'), g=cv.getContext('2d');

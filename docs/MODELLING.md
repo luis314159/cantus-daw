@@ -179,6 +179,22 @@ said to be 30 % low on an instrument that proved insensitive to it. A model's hi
 much as its state, and a withdrawn claim that is only quietly deleted gets re-derived by the next
 person.
 
+**M27. A page is verified by rendering it in a browser, not by running its script.** The
+modulation page reached the owner blank twice. The data were right, the drawing code was right, and
+a node harness drew all 3 552 cells of it without complaint - because node has no `window`, and the
+page declared `const top`, which is a redeclaration of `window.top` and therefore a **parse** error
+in a browser. A parse error kills the whole script, so nothing ran at all: no axes, no labels, no
+cells. My first diagnosis - that the colour scale was too dark - was true and was not the reason.
+The check that would have caught it in ten seconds is the one `CLAUDE.md` already demands of the UI
+kit, applied to a page: render it and look.
+
+    chrome --headless=new --disable-gpu --window-size=1100,4200 --screenshot=<abs.png> file:///<abs.html>
+
+With a `window.onerror` trap injected into a copy, the same run prints the error into the title. Any
+analysis page a tool writes gets this before it is sent, and the names a browser already owns -
+`top`, `name`, `status`, `length`, `origin`, `parent`, `self`, `event`, `location`, `history`,
+`screen`, `closed`, `frames` - are never declared at a script's top level.
+
 ---
 
 ## E. The gates a voice must pass before it is called done
@@ -203,14 +219,33 @@ G1 called fine.
 
 ## What this leaves open for Tympanum's plate, as of 2026-12-01
 
-1. **The mode set's family structure.** Measured: the identified lines' gaps have sd/mean **0.90**
-   (a uniform set gives ~0.3), 50 of 64 groups hold a single line and four hold 4–8 at **1.5–2.4×**
-   the local Weyl density, with **4–11 Hz** inside a group and a median of **40 Hz** between groups.
-   A plate's modes come in **families**, not on an even lattice, and the generator still builds an
-   even lattice of doublets. This also reconciles the bimodal beat distribution that caused two wrong
-   split laws: it is **within-family versus between-family**, not pair versus neighbour. Once the
-   families are there, the split can go back to the ~1 Hz the beat data always said, because the fast
-   fluctuation will come from the family instead of from forcing the split wide.
+1. **The mode set's spacing statistics - and a claim withdrawn.** This file said, on the day it
+   was written, that the identified lines come in frequency **families** and that the generator should
+   cluster them. A negative control (`M7`; 400 draws of 94 points from a Poisson process carrying the
+   found lines' own smoothed density) falsifies it. Observed against that null: gaps' sd/mean **0.90**
+   where the null gives 0.98-1.08; four groups of four or more where the null gives 2-3 (p = 0.14-0.33);
+   64 groups where the null gives 61-64; and **9** gaps under 6 Hz where the null gives 16-20
+   (p ~ 1.00). The lines are not clustered. They are mildly **repelled** - there are fewer close pairs
+   than chance, not more. Normalised spacings (each gap over its local mean) read P(s < 0.3) = 0.129
+   against 0.259 for Poisson and 0.068 for GOE level repulsion, and sd 0.77 against 1.00 and 0.52.
+   That is the signature of a **few independent repelled sequences interleaved** - a plate's symmetry
+   classes - which is "families" in the only sense the data support: not clusters in frequency, but
+   ladders that each repel internally and ignore each other.
+
+   Two confounds are not yet separated, and neither can be waved away (`M7`): the identification
+   **merged** poles closer than 0.35 % (1.4 Hz at 400 Hz, 10.5 at 3 kHz), which deletes small gaps and
+   so manufactures the very repulsion measured; and it found **94 of the ~255** modes Weyl predicts, a
+   37 % thinning which drives any statistic towards Poisson and so can only have hidden repulsion, not
+   made it. Simulating K interleaved GOE ladders and putting them through the same merge and the same
+   thinning reproduces the measurement at **K = 3-4**; without the merge it takes K = 2. So the answer
+   is between 2 and 4, and the merge has to be measured out before the generator is built on it - by
+   injecting pairs of known separation (3, 5, 8 Hz) into a render and running the real identification
+   over it, which is the detector's own pinning signal (`M1`).
+
+   What is already safe to build on: an even lattice of doublets is wrong, and it is wrong in the
+   **opposite** direction from clusters. The generator should draw K interleaved sequences with
+   Wigner-repelled spacings whose densities sum to Weyl's.
+
 2. **The nonlinear chain**, with four measured signatures waiting for it: a band outlasting its own
    modes by 2–3×; the 2 kHz and 4 kHz octaves peaking at 261 and 487 ms where a linear bank peaks at
    the strike; a hard stroke reading 5–10 dB brighter at 3–10 kHz than a soft one; and the broadband
