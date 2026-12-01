@@ -1205,7 +1205,7 @@ mod tests {
             [hex(n.cap_hi), hex(n.cap_mid), hex(n.cap_lo)],
             ["4a545e", "353e47", "272e35"]
         );
-        assert_eq!(hex(n.disabled), "47515b");
+        assert_eq!(hex(n.disabled), "697786");
         assert_eq!(n.scrim.a(), 158);
         for t in [n, crate::theme_slate::slate_paper_tokens()] {
             for bg in [t.deck, t.toolbar, t.panel] {

@@ -92,7 +92,7 @@ pub const fn graphite_night_tokens() -> Tokens {
         hue_mod: hex(0xb9a0f0),
         hue_space: hex(0xec9ac0),
         hue_output: hex(0xa8cf7a),
-        disabled: hex(0x615f5b),    // r39:el-controls
+        disabled: hex(0x716e6a),    // r39:el-controls
         auto: hex(0xb9a0f0),        // r39:el-controls
         modulated: hex(0xec9ac0),   // r39:el-controls
         destructive: hex(0xca4c3b), // r39:el-controls
@@ -208,7 +208,7 @@ pub const fn graphite_paper_tokens() -> Tokens {
         hue_mod: hex(0x6a45bd),
         hue_space: hex(0xa33568),
         hue_output: hex(0x42641b),
-        disabled: hex(0xa3a19c),    // r39:el-controls
+        disabled: hex(0x83807a),    // r39:el-controls
         auto: hex(0x6a45bd),        // r39:el-controls
         modulated: hex(0xa33568),   // r39:el-controls
         destructive: hex(0xbf3220), // r39:el-controls

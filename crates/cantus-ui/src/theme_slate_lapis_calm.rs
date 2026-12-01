@@ -73,7 +73,7 @@ pub const fn slate_lapis_calm_tokens() -> Tokens {
         menu: hex(0x414a5b),
         step_odd: hex(0x414a5b),
         step_even: hex(0x4c5566),
-        disabled: hex(0x525c6d),
+        disabled: hex(0x758197),
         // The room's inks.
         edge: hex(0x78869d),
         placeholder: hex(0x97a5bf),
@@ -115,7 +115,7 @@ pub const fn slate_lapis_grey_tokens() -> Tokens {
         menu: hex(0x434b50),
         step_odd: hex(0x434b50),
         step_even: hex(0x4e565b),
-        disabled: hex(0x545c62),
+        disabled: hex(0x78838b),
         edge: hex(0x788790),
         placeholder: hex(0x96a7b2),
         text_dim: hex(0xb7c1c7),

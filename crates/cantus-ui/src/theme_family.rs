@@ -129,7 +129,7 @@ pub const fn cantus_night_tokens() -> Tokens {
         hue_mod: hex(0xc1acfc),
         hue_space: hex(0xf49aca),
         hue_output: hex(0xa8d27a),
-        disabled: hex(0x605246),    // r39:el-controls
+        disabled: hex(0x756455),    // r39:el-controls
         auto: hex(0xc1acfc),        // r39:el-controls
         modulated: hex(0xf49aca),   // r39:el-controls
         destructive: hex(0xc7503f), // r39:el-controls
@@ -249,7 +249,7 @@ pub const fn cantus_paper_tokens() -> Tokens {
         hue_mod: hex(0x7a4cc2),
         hue_space: hex(0xa94275),
         hue_output: hex(0x4f6b2c),
-        disabled: hex(0x9fa09c),    // r39:el-controls
+        disabled: hex(0x83857f),    // r39:el-controls
         auto: hex(0x7a4cc2),        // r39:el-controls
         modulated: hex(0xa94275),   // r39:el-controls
         destructive: hex(0xb8321f), // r39:el-controls
@@ -367,7 +367,7 @@ pub const fn daylight_tokens() -> Tokens {
         hue_mod: hex(0x7347bf),
         hue_space: hex(0xa63e70),
         hue_output: hex(0x4c682a),
-        disabled: hex(0xa5acb6),    // r39:el-controls
+        disabled: hex(0x808a98),    // r39:el-controls
         auto: hex(0x7347bf),        // r39:el-controls
         modulated: hex(0xa63e70),   // r39:el-controls
         destructive: hex(0xcc2f27), // r39:el-controls
@@ -479,7 +479,7 @@ pub const fn blue_hour_tokens() -> Tokens {
         hue_mod: hex(0xb9a4fa),
         hue_space: hex(0xf093c4),
         hue_output: hex(0x9ccf6a),
-        disabled: hex(0x515b68),    // r39:el-controls
+        disabled: hex(0x5c6876),    // r39:el-controls
         auto: hex(0xb9a4fa),        // r39:el-controls
         modulated: hex(0xf093c4),   // r39:el-controls
         destructive: hex(0xc74e4e), // r39:el-controls
@@ -595,7 +595,7 @@ pub const fn ultraviolet_tokens() -> Tokens {
         hue_mod: hex(0xd29bff),
         hue_space: hex(0xff8fd6),
         hue_output: hex(0xa6e36f),
-        disabled: hex(0x5a5171),    // r39:el-controls
+        disabled: hex(0x685e83),    // r39:el-controls
         auto: hex(0xd29bff),        // r39:el-controls
         modulated: hex(0xff8fd6),   // r39:el-controls
         destructive: hex(0xcc485e), // r39:el-controls
@@ -711,7 +711,7 @@ pub const fn lagoon_tokens() -> Tokens {
         hue_mod: hex(0xc1acfc),
         hue_space: hex(0xf49aca),
         hue_output: hex(0xa8d27a),
-        disabled: hex(0x4d6162),    // r39:el-controls
+        disabled: hex(0x586f70),    // r39:el-controls
         auto: hex(0xc1acfc),        // r39:el-controls
         modulated: hex(0xf49aca),   // r39:el-controls
         destructive: hex(0xc45246), // r39:el-controls
@@ -940,7 +940,7 @@ pub const fn high_contrast_light_tokens() -> Tokens {
         hue_mod: hex(0x5a2aa8),
         hue_space: hex(0x8a1f55),
         hue_output: hex(0x375010),
-        disabled: hex(0x959595),    // r39:el-controls
+        disabled: hex(0x888888),    // r39:el-controls
         auto: hex(0x5a2aa8),        // r39:el-controls
         modulated: hex(0x8a1f55),   // r39:el-controls
         destructive: hex(0xc00000), // r39:el-controls

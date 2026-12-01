@@ -170,8 +170,9 @@ fn layout(r: Rect, shape: Shape, n: usize, u: f32) -> Layout {
             Layout {
                 knobs,
                 radii,
-                art: Rect::from_center_size(pos2(cx, t + 142.0 * u), vec2(150.0 * u, 60.0 * u)),
-                name_y: t + 172.0 * u,
+                art: Rect::from_center_size(pos2(cx, t + 138.0 * u), vec2(150.0 * u, 58.0 * u)),
+                // Clear of the switch's nut, the script's swash too.
+                name_y: t + 166.0 * u,
                 led: pos2(cx, t + 26.0 * u),
                 switch: pos2(cx, t + 206.0 * u),
                 jacks: [pos2(jl, jy(jl)), pos2(jr, jy(jr))],

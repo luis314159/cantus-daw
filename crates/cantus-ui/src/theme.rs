@@ -581,6 +581,10 @@ pub fn p() -> Palette {
     *current().read().unwrap()
 }
 
+/// What egui multiplies a disabled `Ui` by: nothing more, the kit's own disabled look is
+/// the whole of it.
+pub const DISABLED_ALPHA: f32 = 1.0;
+
 /// Install a palette for every view and push matching widget visuals into egui.
 pub fn apply(theme: &Theme, ctx: &egui::Context) {
     let pal = theme.palette();
@@ -604,6 +608,10 @@ pub fn apply(theme: &Theme, ctx: &egui::Context) {
     let mut v = visuals(&pal);
     v.selection.bg_fill = kit.text_select;
     v.selection.stroke = Stroke::new(1.0, kit.text);
+    // The kit paints its own disabled look (the `disabled` ink at 3:1, a flat cap): egui's
+    // half opacity on top of it left a control the user cannot use at 1.5:1 (Tremor's
+    // Swing, round 43), unreadable rather than recessed.
+    v.disabled_alpha = DISABLED_ALPHA;
     ctx.set_visuals_of(egui::Theme::Dark, v.clone());
     ctx.set_visuals_of(egui::Theme::Light, v);
     // A switch made in the middle of a frame (the Appearance page) leaves that frame half

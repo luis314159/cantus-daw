@@ -131,7 +131,7 @@ pub const fn slate_lapis_night_tokens() -> Tokens {
         row_black: hex(0x071331),
         menu: hex(0x2d4786),
         menu_band: hex(0x253e78),
-        disabled: hex(0x3758a5),
+        disabled: hex(0x5f7fca),
         inner_shadow: hex(0x010818),
         lip: hex(0x2b4480),
         // The lane veil, nearly lifted (round 43, `polish`, the audit's finding 2): a clip's
@@ -214,7 +214,7 @@ pub const fn slate_lapis_paper_tokens() -> Tokens {
         row_black: hex(0xf8faff),
         menu: hex(0xfbfcff),
         menu_band: hex(0xf0f3fd),
-        disabled: hex(0x97a8e1),
+        disabled: hex(0x647dd2),
         inner_shadow: hex(0xa9b7e6),
         lip: hex(0xf6f8fe),
         // r40:look — the veil stays round 39's paper (`#f4f6fa`), not the bluer room's: a
