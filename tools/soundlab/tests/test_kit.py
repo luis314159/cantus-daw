@@ -152,6 +152,42 @@ class TheExampleKit(unittest.TestCase):
                 self.assertNotIn(w, t)
 
 
+class AGeneratedKit(TheExampleKit):
+    """r43 abx-arcus: the same guarantees on a kit `lab.py kit` made (`SOUNDLAB_KIT_DIR`, its
+    key beside it as `<kit>-key`), the one a listener is sent — every file under the ceiling and
+    at one loudness per item, the catches and the hidden reference one clip twice, no source
+    named in the page's data or the readmes."""
+
+    @classmethod
+    def setUpClass(cls):
+        d = os.environ.get("SOUNDLAB_KIT_DIR")
+        if not d:
+            raise unittest.SkipTest("SOUNDLAB_KIT_DIR not set")
+        cls.out = Path(d)
+        cls.key_dir = Path(str(cls.out) + "-key")
+        cls.key = json.loads((cls.key_dir / "key.json").read_text(encoding="utf-8"))
+        html = (cls.out / "index.html").read_text(encoding="utf-8")
+        cls.const = {k: re.search(rf"const {k} = (.*);\r?\n", html).group(1) for k in ("KIT", "PHRASES", "FILES", "TESTS", "SEED", "REVEAL", "SUBJECT")}
+        cls.html = html
+
+    @classmethod
+    def tearDownClass(cls):
+        pass
+
+    def test_only_what_a_listener_receives(self):
+        self.assertEqual(sorted(p.name for p in self.out.iterdir()), ["LEEME.md", "README.md", "audio", "index.html"])
+        self.assertFalse(any(p.name == "key.json" for p in self.out.rglob("*")))
+        self.assertTrue((self.key_dir / "levels.csv").exists())
+
+    def test_every_placeholder_filled_and_every_file_named(self):
+        for p in kit.PLACEHOLDERS:
+            self.assertNotIn(p, self.html)
+        files = json.loads(self.const["FILES"])
+        on_disk = sorted(p.name for p in (self.out / "audio").iterdir())
+        self.assertEqual(sorted(files.values()), on_disk)
+        self.assertIsNone(kit.names_look_random([n[:16] for n in on_disk]))
+
+
 @unittest.skipIf(os.environ.get("SOUNDLAB_LIGHT") == "1", "light run")
 class EverySubjectIsAPageSubject(unittest.TestCase):
     def test_the_labs_subjects(self):
