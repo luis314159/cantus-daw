@@ -28,7 +28,7 @@
 //! `F:\projects\video-work\film\`.
 
 use cantus_core::inst::dancer::{self, Mood, Move};
-use cantus_core::{InstrumentKind, StripId, Ticks, TrackId};
+use cantus_core::{Command, InstrumentKind, StripId, Ticks, TrackId};
 use cantus_engine::{EngineHandle, Processor};
 use cantus_ui::app::{CantusApp, Files};
 use cantus_ui::kit::appearance::Mode;
@@ -58,6 +58,11 @@ struct Opts {
     every: usize,
     limit: Option<usize>,
     camera: bool,
+    /// The written frame in pixels when it is not the screen's (`--frame 1080x1350`: the
+    /// shorts' 4:5 picture); the camera then frames the screen at that aspect.
+    frame: Option<(usize, usize)>,
+    /// The interface's language (`--lang es`).
+    lang: cantus_ui::i18n::Locale,
 }
 
 impl Opts {
@@ -71,6 +76,8 @@ impl Opts {
             every: 1,
             limit: None,
             camera: true,
+            frame: None,
+            lang: cantus_ui::i18n::Locale::En,
         };
         let args: Vec<String> = std::env::args().skip(1).collect();
         let mut i = 0;
@@ -88,6 +95,17 @@ impl Opts {
                 "--scene" => o.scenes.extend(v.split(',').map(str::to_string)),
                 "--every" => o.every = (num(&v) as usize).max(1),
                 "--limit" => o.limit = Some(num(&v) as usize),
+                "--frame" => {
+                    let (w, h) = v.split_once('x').expect("--frame wants WxH");
+                    o.frame = Some((num(w) as usize, num(h) as usize));
+                }
+                "--lang" => {
+                    o.lang = match v.as_str() {
+                        "es" => cantus_ui::i18n::Locale::Es,
+                        "en" => cantus_ui::i18n::Locale::En,
+                        other => panic!("--lang en|es, not {other}"),
+                    }
+                }
                 "--no-camera" => {
                     o.camera = false;
                     i += 1;
@@ -98,6 +116,24 @@ impl Opts {
             i += 2;
         }
         o
+    }
+
+    /// The camera's aspect (width over height): the written frame's, else the screen's.
+    fn aspect(&self) -> f32 {
+        match self.frame {
+            Some((w, h)) => w as f32 / h as f32,
+            None => self.size.x / self.size.y,
+        }
+    }
+
+    /// The largest view of the camera's aspect inside the screen, in points.
+    fn base_view(&self) -> Vec2 {
+        let a = self.aspect();
+        if self.size.x / self.size.y > a {
+            Vec2::new(self.size.y * a, self.size.y)
+        } else {
+            Vec2::new(self.size.x, self.size.x / a)
+        }
     }
 
     /// Samples a frame.
@@ -224,8 +260,12 @@ impl Director {
         .expect("settings");
         // Everything the app keeps (caches, autosaves) goes in the scene's folder.
         std::env::set_var("CANTUS_DATA_DIR", &data);
-        cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
-        let files = Files::read(&data, Some(cantus_ui::i18n::Locale::En));
+        // The stems short opens on an installed model (the app reads its models at start).
+        if name == "v-stems" {
+            copy_models(&data.join("Models"));
+        }
+        cantus_ui::i18n::set_thread_locale(o.lang);
+        let files = Files::read(&data, Some(o.lang));
         let ctx = egui::Context::default();
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
@@ -627,9 +667,31 @@ impl Director {
         });
     }
 
+    /// The words painted last frame (the last 60, top of the paint order first), printed.
+    fn dump(&self, what: &str) {
+        let seen: Vec<(String, [i32; 2])> = self
+            .texts
+            .iter()
+            .rev()
+            .filter(|p| p.seen.is_positive() && p.text.trim().len() > 1)
+            .take(60)
+            .map(|p| (p.text.clone(), [p.seen.left() as i32, p.seen.top() as i32]))
+            .collect();
+        eprintln!("{} — {what}: {seen:?}", self.name);
+    }
+
+    /// From now, the camera at `rect` at once (a cut).
+    fn cut_to(&mut self, rect: Rect) {
+        self.camera.push(Key {
+            at: self.frame,
+            frames: 0,
+            rect,
+        });
+    }
+
     /// The screen's aspect at `zoom` round `centre`, kept inside the screen.
     fn framing(&self, centre: Pos2, zoom: f32) -> Rect {
-        let s = self.o.size / zoom.max(1.0);
+        let s = self.o.base_view() / zoom.max(1.0);
         let min = (centre - s / 2.0)
             .max(Pos2::ZERO)
             .min((self.o.size - s).to_pos2());
@@ -638,7 +700,11 @@ impl Director {
 
     /// What the camera shows at frame `f` (points).
     fn view(&self, f: usize) -> Rect {
-        let mut cur = self.screen();
+        let mut cur = if self.o.frame.is_some() {
+            self.framing(self.screen().center(), 1.0)
+        } else {
+            self.screen()
+        };
         for k in &self.camera {
             if f < k.at {
                 break;
@@ -667,24 +733,32 @@ impl Director {
         c.paint(&prims, &self.tex, ppp);
         let path = self.dir.join(format!("{:05}.png", self.frame));
         let view = self.view(self.frame);
-        if !self.o.camera || view == self.screen() {
+        if self.o.frame.is_none() && (!self.o.camera || view == self.screen()) {
             c.write_png(&path).expect("a frame is written");
             return;
         }
-        // The framing, resampled (bilinear) to the whole frame.
+        // The framing, resampled (bilinear) to the whole frame, or to `--frame`'s size (the
+        // shorts frame about 1.3 screen pixels to one: bilinear stays sharp there).
+        let (ow, oh) = self.o.frame.unwrap_or((w, h));
+        let view = if self.o.camera {
+            view
+        } else {
+            self.framing(self.screen().center(), 1.0)
+        };
         let src: Vec<[u8; 4]> = (0..w * h).map(|i| c.pixel(i % w, i / w)).collect();
-        let mut pix = tiny_skia::Pixmap::new(w as u32, h as u32).expect("a frame");
+        let mut pix = tiny_skia::Pixmap::new(ow as u32, oh as u32).expect("a frame");
         let (vx, vy) = (view.left() * ppp, view.top() * ppp);
         let (sx, sy) = (
-            view.width() * ppp / w as f32,
-            view.height() * ppp / h as f32,
+            view.width() * ppp / ow as f32,
+            view.height() * ppp / oh as f32,
         );
         let px = pix.pixels_mut();
-        for y in 0..h {
+        let w_out = ow;
+        for y in 0..oh {
             let fy = (vy + (y as f32 + 0.5) * sy - 0.5).clamp(0.0, (h - 1) as f32);
             let (y0, ty) = (fy.floor() as usize, fy.fract());
             let y1 = (y0 + 1).min(h - 1);
-            for x in 0..w {
+            for x in 0..w_out {
                 let fx = (vx + (x as f32 + 0.5) * sx - 0.5).clamp(0.0, (w - 1) as f32);
                 let (x0, tx) = (fx.floor() as usize, fx.fract());
                 let x1 = (x0 + 1).min(w - 1);
@@ -699,7 +773,7 @@ impl Director {
                     let bot = cc[k] as f32 * (1.0 - tx) + d[k] as f32 * tx;
                     (top * (1.0 - ty) + bot * ty).round() as u8
                 };
-                px[y * w + x] =
+                px[y * w_out + x] =
                     tiny_skia::ColorU8::from_rgba(ch(0), ch(1), ch(2), 255).premultiply();
             }
         }
@@ -1039,8 +1113,9 @@ impl Director {
 
     /// The camera fits `r` (points) with a margin, at most `max` zoom.
     fn fit(&self, r: Rect, margin: f32, max: f32) -> Rect {
-        let z = (self.o.size.x / (r.width() + 2.0 * margin))
-            .min(self.o.size.y / (r.height() + 2.0 * margin))
+        let b = self.o.base_view();
+        let z = (b.x / (r.width() + 2.0 * margin))
+            .min(b.y / (r.height() + 2.0 * margin))
             .clamp(1.0, max);
         self.framing(r.center(), z)
     }
@@ -2094,6 +2169,366 @@ fn take_look(o: &Opts) {
     }
 }
 
+// MARK: shorts
+
+/// The shorts' song: 45 s of Josh Woodward's *Morning Blue* from 0:20 (CC BY 3.0, the Free
+/// Music Archive), cut into the work folder by `tools/video/shorts/README.md` §1. Credited
+/// on the short's end card.
+fn shorts_song() -> PathBuf {
+    std::env::var_os("CANTUS_SHORTS_SONG").map_or_else(
+        || PathBuf::from(r"F:\projects\video-work\shorts\src\Morning Blue.wav"),
+        PathBuf::from,
+    )
+}
+
+/// The models a person downloaded once (`%LOCALAPPDATA%\Cantus\Models`, or
+/// `CANTUS_FILM_MODELS`), copied into a scene's data folder so the shot opens on an installed
+/// model, as it does for anyone the second time.
+fn copy_models(to: &Path) {
+    let from = std::env::var_os("CANTUS_FILM_MODELS").map_or_else(
+        || {
+            PathBuf::from(std::env::var_os("LOCALAPPDATA").expect("LOCALAPPDATA"))
+                .join("Cantus")
+                .join("Models")
+        },
+        PathBuf::from,
+    );
+    fn walk(a: &Path, b: &Path) {
+        std::fs::create_dir_all(b).expect("the models folder");
+        let mut entries: Vec<_> = std::fs::read_dir(a)
+            .expect("the installed models")
+            .flatten()
+            .collect();
+        entries.sort_by_key(|e| e.file_name());
+        for e in entries {
+            let name = e.file_name();
+            if name.to_string_lossy().starts_with('.') {
+                continue;
+            }
+            let (src, dst) = (e.path(), b.join(&name));
+            if src.is_dir() {
+                walk(&src, &dst);
+            } else {
+                std::fs::copy(&src, &dst).expect("a model file");
+            }
+        }
+    }
+    walk(&from, to);
+}
+
+impl Director {
+    /// `f` run with the scene held: no frame written, the clock and the song still.
+    fn held<R>(&mut self, f: impl FnOnce(&mut Director) -> R) -> R {
+        let (rolling, idle) = (self.rolling, self.engine_idle);
+        self.rolling = false;
+        self.engine_idle = false;
+        let r = f(self);
+        self.rolling = rolling;
+        self.engine_idle = idle;
+        r
+    }
+
+    /// The header of `track`'s row in the arrangement (left of the timeline).
+    fn header_of(&self, track: TrackId) -> Option<Rect> {
+        let g = self.app.arrangement.geometry()?;
+        let i = self
+            .app
+            .project()
+            .tracks
+            .iter()
+            .position(|t| t.id == track)?;
+        let r = g.rows.get(i)?;
+        Some(Rect::from_min_max(
+            Pos2::new((g.left - 320.0).max(0.0), r.top),
+            Pos2::new(g.left - 2.0, r.top + r.height),
+        ))
+    }
+
+    /// The track whose name holds `words` (a stem's part name).
+    fn track_named(&self, words: &str) -> Option<TrackId> {
+        self.app
+            .project()
+            .tracks
+            .iter()
+            .find(|t| t.name.contains(words))
+            .map(|t| t.id)
+    }
+
+    /// A right click where the cursor is.
+    fn right_click(&mut self) {
+        self.ripples.push((self.frame, self.pointer));
+        self.button(true, PointerButton::Secondary);
+        self.button(false, PointerButton::Secondary);
+    }
+
+    /// Click `track`'s control whose hint holds one of `hints` (its solo, its mute); the
+    /// command itself, said in the JSON, when the header shows none.
+    fn header_button(&mut self, track: TrackId, hints: &[&str], fallback: Command) {
+        let found = match self.header_of(track) {
+            Some(h) => self.held(|d| hints.iter().find_map(|w| d.control(h, w))),
+            None => None,
+        };
+        match found {
+            Some(r) => {
+                self.go(r.center());
+                self.click();
+            }
+            None => {
+                if let Some(h) = self.header_of(track) {
+                    let all = self.held(|d| d.hints_in(h));
+                    eprintln!("{}: hints in the header: {all:?}", self.name);
+                }
+                self.did(&format!("{hints:?} not found in the header: {fallback:?}"));
+                self.app.exec(fallback);
+            }
+        }
+    }
+}
+
+/// The short *Separate any song into stems* (vertical: a 1080 × 1350 picture under the
+/// short's titles): *Morning Blue* playing on one track; the track's menu, *Separate
+/// stems…*, six parts, *Separate*; the progress, then (a cut while the model works, its
+/// length said in the JSON) the six stems under their bus; each part alone in turn, then the
+/// song without its voice.
+fn take_stems(o: &Opts) {
+    let mut d = Director::new(o, "v-stems", (0.0, 32.0));
+    let ids: Vec<TrackId> = d.app.project().tracks.iter().map(|t| t.id).collect();
+    for id in ids {
+        d.app.exec(Command::RemoveTrack { id });
+    }
+    let song = shorts_song();
+    assert!(song.is_file(), "the shorts' song: {}", song.display());
+    assert_eq!(
+        d.app.import_audio(&[song], Ticks::ZERO, None),
+        1,
+        "the song imported"
+    );
+    let song_track = d.app.project().tracks[0].id;
+    // The arrangement the whole height: the editors' pane below it folded, as a person
+    // folds it to see every track.
+    use cantus_ui::views::workspace::Pane;
+    if !d.app.workspace.is_folded(Pane::Mixer) {
+        d.app.workspace.toggle_fold(Pane::Mixer);
+    }
+    d.app.set_all_track_heights(150.0);
+    // The waveform drawn before the first frame.
+    for _ in 0..200 {
+        d.idle(1);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    d.play_from(Ticks::ZERO, 0.3);
+    d.roll();
+    // 0–3 s: the song, its one track.
+    let header = d.header_of(song_track).expect("the song's row");
+    let g = d.app.arrangement.geometry().expect("the arrangement");
+    let rows = Rect::from_min_max(
+        Pos2::new(header.left(), g.body_top - 40.0),
+        Pos2::new(header.right() + 420.0, g.body_top + 560.0),
+    );
+    let f = d.fit(rows, 10.0, 3.0);
+    d.cut_to(f);
+    d.until(2.6);
+    // 3–7 s: the track's menu, Separate stems…, six parts, Separate.
+    let item = cantus_ui::i18n::t("stems.menu.separate_track");
+    let label = d.text_in("Morning Blue", header).unwrap_or(header);
+    d.go(label.center());
+    d.right_click();
+    d.idle(d.frames_for(300.0));
+    // *Separate stems…* sits in the menu's *Recording and more* submenu.
+    if let Some(r) = d.text(&cantus_ui::i18n::t("arrange.menu.more")) {
+        d.go(r.center());
+        d.idle(d.frames_for(200.0));
+        if d.text(&item).is_none() {
+            d.click();
+            d.idle(d.frames_for(250.0));
+        }
+    } else {
+        d.dump("the track menu");
+    }
+    match d.text(&item) {
+        Some(r) => {
+            d.go(r.center());
+            d.click();
+        }
+        None => {
+            d.did("the track menu showed no Separate stems…: opened it by its call");
+            d.app
+                .open_separate_stems(cantus_ui::stems_ui::Target::Track(song_track));
+        }
+    }
+    d.idle(d.frames_for(300.0));
+    let six = cantus_ui::i18n::t("stems.model.six");
+    match d.text(&six) {
+        Some(r) => {
+            d.go(r.center());
+            d.click();
+        }
+        None => d.did("no six-part choice painted"),
+    }
+    d.idle(d.frames_for(350.0));
+    // The best quality: the model's passes averaged (slower; the wait is shown sped up).
+    let best = cantus_ui::i18n::tf("stems.best", &[("n", &cantus_ui::stems_ui::BEST_SHIFTS)]);
+    match d.text(&best) {
+        Some(r) => {
+            d.go(r.center());
+            d.click();
+        }
+        None => d.did("no best-quality choice painted"),
+    }
+    d.idle(d.frames_for(400.0));
+    d.dump("the dialog after six parts");
+    // The camera on the dialog: from its title to its button.
+    let title = d.text(&cantus_ui::i18n::t("stems.title"));
+    let button = d.text(&cantus_ui::i18n::t("stems.separate"));
+    if let (Some(a), Some(b)) = (title, button) {
+        let f = d.fit(a.union(b).expand(40.0), 20.0, 3.0);
+        d.frame_to(f, 500.0);
+        d.idle(d.frames_for(600.0));
+    }
+    let go = cantus_ui::i18n::t("stems.separate");
+    match d.text(&go) {
+        Some(r) => {
+            d.go(r.center());
+            d.click();
+        }
+        None => panic!("v-stems: no Separate button painted"),
+    }
+    // The separation's time on the wall clock from the click (the frames painted meanwhile
+    // run slower than real time, so this is what a person would wait, or more).
+    let clicked = std::time::Instant::now();
+    let separate_at = d.frame as f64 / o.fps as f64;
+    d.note("separate_at", separate_at.into());
+    // 7–9 s: the wait sped up, from the click: a frame each time the run's progress
+    // passes the next step of LAPSE, the song playing on under them; the steps between
+    // them held. (A frame can take seconds to paint on a busy machine: the lapse starts
+    // at the click, or the model is done before it.)
+    const LAPSE: usize = 60;
+    let lapse_at = d.frame as f64 / o.fps as f64;
+    d.note("lapse_at", lapse_at.into());
+    let t0 = std::time::Instant::now();
+    let mut shown = 0usize;
+    loop {
+        let run = d.app.stems.runs.iter().find(|r| r.running());
+        let Some(done) = run.map(|r| r.done) else {
+            break;
+        };
+        while shown < LAPSE && done >= (shown + 1) as f32 / LAPSE as f32 {
+            d.idle(1);
+            shown += 1;
+        }
+        d.held(|d| {
+            d.step(Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        });
+        assert!(
+            t0.elapsed().as_secs() < 2400,
+            "v-stems: the separation took over 40 min"
+        );
+    }
+    let real = t0.elapsed().as_secs_f64();
+    if shown < LAPSE {
+        d.idle(LAPSE - shown);
+    }
+    d.note(
+        "lapse_speed",
+        (real / (LAPSE as f64 / o.fps as f64)).round().into(),
+    );
+    eprintln!("v-stems: {shown} of {LAPSE} lapse frames from the run's progress");
+    // The model's files read: the song held where it is.
+    d.held(|d| {
+        // The stems' files read and their waveforms drawn.
+        for _ in 0..150 {
+            d.step(Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        // The song on by 2.5 s across the cut: the voice, alone next, is singing there
+        // (the stem is silent from 10 s to 11.5 s of the excerpt).
+        let bpm = d.app.project().tempo_bpm.max(1.0);
+        let skip = (2.5 * bpm / 60.0 * cantus_core::PPQ as f64).round() as i64;
+        let at = d.app.engine.position();
+        d.app.seek(Ticks(at.0 + skip));
+        d.step(Vec::new());
+    });
+    let took = clicked.elapsed().as_secs_f32();
+    d.note("separation_seconds", took.into());
+    let at = d.frame as f64 / o.fps as f64;
+    d.note("stems_at", at.into());
+    eprintln!("v-stems: the separation took {took:.1} s");
+    // 9–30 s: the stems under their bus; each part alone, then the song without its voice.
+    let n = d.app.project().tracks.len() as f32;
+    // Every row the same height, the song filling the arrangement (*Fit to window*).
+    cantus_ui::views::arrangement::menus::fit_window(&mut d.app);
+    d.idle(2);
+    if let Some(g) = d.app.arrangement.geometry() {
+        eprintln!(
+            "v-stems: {n} tracks, rows {:?}, lanes to {}",
+            g.rows.iter().map(|r| (r.top, r.height)).collect::<Vec<_>>(),
+            g.lanes_bottom
+        );
+    }
+    let g = d.app.arrangement.geometry().expect("the arrangement");
+    let rows = Rect::from_min_max(
+        Pos2::new((g.left - 320.0).max(0.0), g.body_top - 30.0),
+        Pos2::new(g.left + 380.0, g.lanes_bottom),
+    );
+    let f = d.fit(rows, 10.0, 3.0);
+    d.frame_to(f, 600.0);
+    d.idle(d.frames_for(900.0));
+    let (solo_hints, mute_hints): (&[&str], &[&str]) = match o.lang {
+        cantus_ui::i18n::Locale::Es => (&["solo"], &["silenc", "mute"]),
+        _ => (&["solo"], &["mute"]),
+    };
+    let mut last: Option<TrackId> = None;
+    // The parts this song has (its piano and "other" stems are silent: measured).
+    for part in ["vocals", "drums", "bass", "guitar"] {
+        let words = cantus_ui::stems_ui::run::part_name(part);
+        let Some(t) = d.track_named(&words) else {
+            d.did(&format!("no {words} track"));
+            continue;
+        };
+        if let Some(prev) = last {
+            d.header_button(
+                prev,
+                solo_hints,
+                Command::SetTrackSolo {
+                    id: prev,
+                    soloed: false,
+                },
+            );
+            d.idle(d.frames_for(120.0));
+        }
+        d.header_button(
+            t,
+            solo_hints,
+            Command::SetTrackSolo {
+                id: t,
+                soloed: true,
+            },
+        );
+        let at = d.frame as f64 / o.fps as f64;
+        d.note(&format!("solo_{part}_at"), at.into());
+        d.idle(d.frames_for(2700.0));
+        last = Some(t);
+    }
+    if let Some(prev) = last {
+        d.header_button(
+            prev,
+            solo_hints,
+            Command::SetTrackSolo {
+                id: prev,
+                soloed: false,
+            },
+        );
+    }
+    if let Some(v) = d.track_named(&cantus_ui::stems_ui::run::part_name("vocals")) {
+        d.idle(d.frames_for(150.0));
+        d.header_button(v, mute_hints, Command::SetTrackMute { id: v, muted: true });
+        let at = d.frame as f64 / o.fps as f64;
+        d.note("karaoke_at", at.into());
+    }
+    d.finish();
+}
+
 type Take = fn(&Opts);
 
 /// Every take, with the scenes it writes.
@@ -2112,6 +2547,7 @@ const TAKES: &[(&[&str], Take)] = &[
     (&["s7-master"], take_master),
     (&["s8-desk"], take_desk),
     (&["s9-end"], take_end),
+    (&["v-stems"], take_stems),
 ];
 
 fn main() {
@@ -2130,7 +2566,8 @@ fn main() {
         .spawn(move || {
             for (scenes, take) in TAKES {
                 let wanted = if o.scenes.is_empty() {
-                    !scenes[0].starts_with("look")
+                    // The looks and the shorts only when named.
+                    !scenes[0].starts_with("look") && !scenes[0].starts_with("v-")
                 } else {
                     scenes.iter().any(|s| o.scenes.iter().any(|w| w == s))
                 };
