@@ -1,5 +1,5 @@
-//! The demo songs (round 19; round 28's showcase, *With All Your Heart*, first): seven
-//! pieces in seven styles that show what Cantus does —
+//! The demo songs (round 19; round 28's showcase, *With All Your Heart*, first): nine
+//! pieces in nine styles that show what Cantus does —
 //! every native instrument, the effects on strips with musical settings, sends to shared
 //! returns, buses, a mastering chain on the master — and the project the program opens
 //! on, cut from the strongest of them.
@@ -11,12 +11,15 @@
 //! (`views::demos`).
 
 pub mod as_mixed; // r37:library — the demos keep the presets they were mixed on
+pub mod bowed; // r43:arcus-ship — the bowed parts: a fiddler's and a classical player's
 pub mod parts;
 pub mod song;
 pub mod theory;
 
 mod ambient;
 mod ballad;
+mod canon; // r43:arcus-ship — Pachelbel's canon on Arcus's classical strings
+mod fiddle; // r43:arcus-ship — a bluegrass breakdown on Arcus's fiddle
 mod funk;
 mod heart;
 mod house;
@@ -35,7 +38,7 @@ pub struct Demo {
 }
 
 /// Every demo, in the order the picker lists them.
-pub const ALL: [Demo; 7] = [
+pub const ALL: [Demo; 9] = [
     Demo {
         id: "heart",
         name_key: "demos.song.heart",
@@ -77,6 +80,19 @@ pub const ALL: [Demo; 7] = [
         name_key: "demos.song.trap",
         style_key: "demos.style.trap",
         build: trap::build,
+    },
+    // r43:arcus-ship — the two that feature Arcus (ADR 0157's last amendment).
+    Demo {
+        id: "fiddle",
+        name_key: "demos.song.fiddle",
+        style_key: "demos.style.fiddle",
+        build: fiddle::build,
+    },
+    Demo {
+        id: "canon",
+        name_key: "demos.song.canon",
+        style_key: "demos.style.canon",
+        build: canon::build,
     },
 ];
 

@@ -10,9 +10,9 @@ use super::theory::{Ev, Rng};
 use crate::i18n::t;
 use cantus_core::model::ModulatorId;
 use cantus_core::{
-    AutoPoint, AutoTarget, Color, Dock, DrumPad, EffectId, EffectKind, EffectSlot, InstrumentKind,
-    InstrumentSpec, LoopRegion, ModHost, ModRoute, ModSource, Modulator, Project, PulsusParams,
-    Send, Shape, StripId, Ticks, TrackIcon,
+    AutoPoint, AutoTarget, ClipLane, Color, Dock, DrumPad, EffectId, EffectKind, EffectSlot,
+    InstrumentKind, InstrumentSpec, LaneKind, LoopRegion, ModHost, ModRoute, ModSource, Modulator,
+    Project, PulsusParams, Send, Shape, StripId, Ticks, TrackIcon,
 };
 
 /// How a part is played: how far off the grid (in beats), how much the velocities move,
@@ -356,6 +356,68 @@ impl Song {
         } else {
             self.p.tracks[part.track].clips.push(clip);
         }
+    }
+
+    /// r43:arcus-ship — a clip of bowed notes ([`super::bowed`]) of `bars` bars at bar `at`:
+    /// each note with its articulation and its bend as the player wrote them, and the clip's
+    /// controller lanes (`(kind, points)`, beats from the clip's start, values 0…1). No feel
+    /// is added: the playing is in the notes. Notes are kept inside the clip.
+    pub fn bowed_clip(
+        &mut self,
+        part: Part,
+        name: &str,
+        at: f64,
+        bars: f64,
+        notes: &[super::bowed::Played],
+        lanes: &[(LaneKind, &[(f64, f32)])],
+    ) {
+        use cantus_core::model::note_expr::{ExprKind, ExprPoint, NoteExpr};
+        let (start, length) = (self.ticks(at), self.ticks(bars));
+        let mut clip = self.p.make_clip(name, start, length);
+        let end = length.as_beats_f64();
+        let ppq = cantus_core::PPQ as f64;
+        for n in notes {
+            if n.at < 0.0 || n.at >= end {
+                continue;
+            }
+            let len = n.len.min(end - n.at).max(1.0 / 64.0);
+            let mut note = self.p.make_note(
+                Ticks::from_beats_f64(n.at),
+                Ticks::from_beats_f64(len),
+                n.key,
+                n.vel,
+            );
+            note.art = n.art;
+            if !n.bend.is_empty() {
+                note.expr = NoteExpr {
+                    bend: n
+                        .bend
+                        .iter()
+                        .map(|(b, st)| {
+                            ExprPoint((b * ppq).round() as i64, ExprKind::Bend.store(*st))
+                        })
+                        .collect(),
+                    ..NoteExpr::default()
+                }
+                .normalised()
+                .boxed();
+            }
+            clip.notes.push(note);
+        }
+        clip.notes.sort_by_key(|n| (n.start, n.pitch));
+        clip.lanes = lanes
+            .iter()
+            .map(|(kind, pts)| {
+                ClipLane::new(
+                    *kind,
+                    pts.iter()
+                        .filter(|(b, _)| *b >= 0.0 && *b <= end)
+                        .map(|(b, v)| AutoPoint::new(Ticks::from_beats_f64(*b), v.clamp(0.0, 1.0)))
+                        .collect(),
+                )
+            })
+            .collect();
+        self.p.tracks[part.track].clips.push(clip);
     }
 
     /// An automation clip (ADR 0027) in `part`'s lanes driving `target`, from bar `at` for

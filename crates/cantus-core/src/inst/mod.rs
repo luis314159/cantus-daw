@@ -82,9 +82,9 @@ pub enum InstrumentKind {
     /// Arcus: the bowed string — the cello and the double bass first, on Fides's bow and
     /// body (round 42, ADR 0157; schema 81). // r42:contract
     ///
-    /// **Not in [`InstrumentKind::ALL`] yet**: every kind-wide test iterates `ALL`, and a
-    /// stub that makes no sound would fail them or move them. The `arcus` builder adds it in
-    /// the commit that makes it sound, as Fides did.
+    /// In [`InstrumentKind::ALL`] (and so the picker) since the owner's decision of
+    /// 2026-11-30 (round 43, ADR 0157's last amendment): every kind-wide test (the contract
+    /// twins, the null corpus and its hashes, the bench, the undo fuzz's draws) iterates it.
     BowedString,
 }
 
@@ -108,7 +108,7 @@ macro_rules! dispatch {
 }
 
 impl InstrumentKind {
-    pub const ALL: [InstrumentKind; 11] = [
+    pub const ALL: [InstrumentKind; 12] = [
         InstrumentKind::Wavetable,
         InstrumentKind::Analog,
         InstrumentKind::Fm,
@@ -119,6 +119,7 @@ impl InstrumentKind {
         InstrumentKind::Chorda,
         InstrumentKind::AcousticDrums,
         InstrumentKind::Resonator, // r41:fides — the owner's ear approved it (2026-11-21)
+        InstrumentKind::BowedString, // r43:arcus-ship — the owner's decision (2026-11-30)
         InstrumentKind::Dancer,
     ];
 

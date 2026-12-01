@@ -295,6 +295,12 @@ fn natives_all() -> Vec<(&'static str, PickChoice, Vec<Category>)> {
             PickChoice::Instrument(I::Resonator),
             vec![C::Keys, C::OtherInstruments],
         ),
+        // r43:arcus-ship — the bowed string: violin, viola, cello, double bass (ADR 0157).
+        (
+            "arcus",
+            PickChoice::Instrument(I::BowedString),
+            vec![C::OtherInstruments],
+        ),
         ("gravis", PickChoice::Instrument(I::Bass), vec![C::Bass]),
         ("pulsus", PickChoice::Pulsus, vec![C::Drums]),
         // r40: the acoustic drummer, beside the drum machine.

@@ -14,11 +14,10 @@ use cantus_ui::picker_catalog::{self, Category};
 use cantus_ui::CantusApp;
 
 #[test]
-#[ignore = "runs once Arcus is in ALL — the owner's listening verdict (docs/round42/arcus.md)"]
 fn the_picker_lists_arcus_in_both_languages() {
     for (locale, what) in [
-        (Locale::En, "Bowed strings: cello and double bass"),
-        (Locale::Es, "Cuerdas frotadas: chelo y contrabajo"),
+        (Locale::En, "Violin, viola, cello, bass"),
+        (Locale::Es, "Violín, viola, chelo, contrabajo"),
     ] {
         set_thread_locale(locale);
         let devices = picker_catalog::build(std::iter::empty());

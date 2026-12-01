@@ -8,6 +8,8 @@ demos.song.lofi = Paper Lanterns
 demos.song.ambient = Aurora
 demos.song.trap = Midnight Static
 demos.song.heart = With All Your Heart
+demos.song.fiddle = Cedar Creek
+demos.song.canon = Canon in D (Pachelbel)
 demos.style.house = House
 demos.style.ballad = Pop ballad
 demos.style.funk = Funk and soul
@@ -15,6 +17,8 @@ demos.style.lofi = Lo-fi hip-hop
 demos.style.ambient = Cinematic
 demos.style.trap = Trap
 demos.style.heart = Cinematic pop
+demos.style.fiddle = Bluegrass fiddle
+demos.style.canon = Baroque strings
 
 # Sections, the names of the clips in the arrangement.
 demos.section.intro = Intro
@@ -30,6 +34,13 @@ demos.section.rise = Rise
 demos.section.swell = Swell
 demos.section.outro = Outro
 demos.section.prechorus = Pre-chorus
+demos.section.kickoff = Kick-off
+demos.section.a_part = A part
+demos.section.b_part = B part
+demos.section.banjo = Banjo break
+demos.section.tag = Tag
+demos.section.canon = Canon
+demos.section.coda = Coda
 
 # Tracks and strips.
 demos.track.kick = Kick
@@ -58,10 +69,19 @@ demos.track.brass = Brass
 demos.track.arp = Arp
 demos.track.vox = Vox
 demos.track.drop = Sub drop
+demos.track.fiddle = Fiddle
+demos.track.banjo = Banjo
+demos.track.double_bass = Double bass
+demos.track.violin_1 = Violin I
+demos.track.violin_2 = Violin II
+demos.track.viola = Viola
+demos.track.cello = Cello
+demos.track.continuo = Continuo
 demos.strip.drum_bus = Drum bus
 demos.strip.reverb = Reverb
 demos.strip.delay = Delay
 demos.strip.music_bus = Music bus
+demos.strip.strings_bus = Strings bus
 
 # Automation clips and modulators, by what they do in the song.
 demos.auto.pedal = Pedal

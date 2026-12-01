@@ -19,9 +19,9 @@ use crate::model::TrackIcon;
 
 pub const NAME_KEY: &str = "instrument.arcus";
 pub const ICON: TrackIcon = TrackIcon::Strings;
-/// Offered in the instrument picker once the owner has heard it (the `arcus` builder sets it
-/// in the commit that adds it to `InstrumentKind::ALL`).
-pub const READY: bool = false;
+/// Offered in the instrument picker: the owner's decision of 2026-11-30 ("la próxima sesión
+/// sale con Arcus"; ADR 0157's last amendment). His blind ABX tunes the sound afterwards.
+pub const READY: bool = true;
 /// The model version stored with every new instance (ADR 0059's rule): an improved model
 /// is a new number, and a song keeps the one it was made with. 1: round 42's first; 2:
 /// matched to the recordings (`docs/round42/arcus-match.md`).
