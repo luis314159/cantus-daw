@@ -183,17 +183,32 @@ plate. So **L1 ships with `glide = 0`**, which DESIGN.md §1.1 already makes a b
 and nobody has to tune a number that the recordings say is not there. (The crash is another
 instrument and §4.5 keeps its glide; this says nothing about it.)
 
-**The beating is real and it is the shimmer.** Across both trusted bands the median beat is
-**6–7 Hz at about 3 dB depth**. That is a cymbal's degenerate pairs split by its own asymmetry:
-6 Hz at 1 kHz is **10 cents**. So the mode generator should split each degenerate pair by of the
-order of 6 Hz — not leave it exactly degenerate, which would ring dead, and not scatter it, which
-would wash. 3 dB is deep enough that getting it wrong will be heard.
+**The beating: my number is the window's, not the plate's — corrected.** I first read this
+table as "the degenerate pairs are split by 6–7 Hz" and wrote that down. It is wrong, and the
+table itself says so: the median is **6.8 Hz over 400–1000 Hz and 6.2 Hz over 1–3 kHz** — flat
+across a band ratio of three. A split that is a fixed *fraction* of the frequency would have
+tripled; a split that is a fixed number of hertz has no physical reason to be. What does have a
+reason is the method: the beat is read from each line's own **±12 Hz** baseband envelope, whose
+own ripple scale is about that — so a median of half the band's width, flat, in every band, is
+**the window talking**. It is the same shape of mistake the cymbal study caught twice (a peak
+count that was the window's own density; an energy rate read off T30 as a T60).
 
-With one caveat that has to travel with the number: the beat is read from each line's own
-**±12 Hz** baseband envelope, so a pair split by more than about 24 Hz has one member outside
-the band and shows no beat at all. **6–7 Hz is the median of the splits this method can see**,
-not of every split there is. It is a floor for the design, not a measurement of the whole
-population.
+DESIGN.md §1.4's number stands and mine does not: **every m ≥ 1 mode is a split pair 0.2–0.9 Hz
+apart**, from ride-data's own hum analysis (the ride's hum wobbles 3.7–8.5 dB at 1–5 cents of
+split), measured on lines of a few hundred hertz with envelopes long enough to resolve a beat
+that slow. A ±12 Hz envelope over a 2.9 s fit cannot resolve 0.3 Hz — one cycle — which is
+exactly why that is not what this table found.
+
+**What is left open, and the experiment that settles it.** §1.4 states the split as an absolute
+0.2–0.9 Hz. Carried unchanged to the top of the band that is **0.09 cents at 10 kHz**, and by
+the design's own argument (without the splits "the hum is dead") a split that small rings dead.
+So either the law is a fixed fraction anchored at the hum (0.2–0.9 Hz at ~400 Hz is
+0.05–0.2 %), or it is absolute with a floor in cents. Nothing measured here chooses. The
+experiment is cheap and should be run before the generator pins it: re-read the beat with a
+**±60 Hz** baseband band on the **hard** takes, whose envelopes are long, and plot the split
+against frequency — a line through the origin says fraction, a flat line says hertz. Until then
+the generator should carry the law as a parameter with the design's hum value as its anchor,
+not as five decimals.
 
 ## What this changes in the plan
 
@@ -206,8 +221,10 @@ Nothing in DESIGN.md is contradicted. Two things are now settled rather than arg
    section below measures that the trusted ladder has only two members inside the data.
 2. **L1 may be linear with a clear conscience** (§1.10): the close microphone says the bow is
    within a few dB of proportional over 22 dB of stroke.
-3. **L1 ships with no glide** — the recordings put it under 3 cents where they can be trusted —
-   and **with its degenerate pairs split by about 6 Hz**, which is what a ride's shimmer is.
+3. **L1 ships with no glide** — the recordings put it under 3 cents where they can be trusted.
+   The pairs keep §1.4's measured split (0.2–0.9 Hz at the hum) as a **parameter with one open
+   question**: absolute hertz or a fixed fraction. My own 6 Hz reading of it was the analysis
+   window and is withdrawn above, with the experiment that settles it.
 4. **The damping is per band, with the shape measured** (a maximum around 700 Hz–1.4 kHz falling
    more than a decade above it), and the bell's own decay differs from the bow's by a factor of
    3.3 at 2.8 kHz — so a zone changes which modes are fed, not only how loudly.
