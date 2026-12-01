@@ -263,3 +263,57 @@ And one method note for whoever runs `decompose.py` on a plate again: **report t
 the band's own Weyl density**, or the per-band shares read as physics when they are arithmetic.
 A share swinging between neighbouring bands in every microphone at once is the analysis, not the
 instrument.
+
+---
+
+## Correction, 2026-12-01: the 0.81 % split was wrong, and the beat data says so
+
+This report's split section fitted a **constant fraction**, 0.81 % (14.3 cents), from nine pairs
+of identified lines at 115-480 Hz, and it shipped in `pulsus_struck_plate.rs`. It is withdrawn.
+
+The study's own per-partial envelope data (`tracked-Ride_tip.json`, `beat_hz` and
+`beat_depth_db`) settles it. Of 943 trusted Ride-microphone rows the beat rates are **bimodal**:
+a slow population under 2.5 Hz, which is the pair, and a fast one at 6-9 Hz, which is the beat
+against the **neighbouring mode** - the tracker's +-12 Hz baseband reaches it, and 6-9 Hz is where
+a jittered lattice of 11.4 Hz mean spacing puts a nearest neighbour. Separated:
+
+| band | slow median | as % of f |
+|---|---|---|
+| 200-500 Hz | 0.75 Hz | 0.201 % |
+| 500-900 | 1.36 | 0.159 % |
+| 900-1500 | 1.19 | 0.092 % |
+| 1500-2200 | 0.85 | 0.044 % |
+| 2200-3200 | 0.87 | 0.035 % |
+
+**Flat in frequency**: a log-log slope of **0.081** against 1.0 for a constant fraction, median
+**0.86 Hz**, and constant hertz holds it at sd/mean 0.52 where a constant fraction reads 0.91.
+At 3 kHz the shipped fraction gives 24 Hz of beat where the measurement gives 0.9 - **27 times
+too fast**, which is roughness and not shimmer, and it is what the owner heard when he said the
+rides still sounded very different after two other corrections.
+
+**Why the fit was wrong**: an ESPRIT over 0.15-2.15 s windows, clustered at 0.35 %, cannot
+resolve a 0.86 Hz pair at 300 Hz - it merges it into one line. So every "pair" the line list
+could offer was necessarily a split of a hertz or more, which is the fast population. The fit
+was made on the only thing the analysis could show, and that thing was not the split.
+
+**The window is not the ceiling here** (the check this report's own 6 Hz withdrawal earned):
+13 % of the measured beats are over 12 Hz, the largest is 25.2 against the 24 Hz two tones in a
++-12 Hz band can make, there is no pile-up under 12, and the **highest** band has the fewest fast
+beats, where a rising law would put the most.
+
+**Two earlier measurements agree and were overruled by the bad fit**: DESIGN section 1.4 says "a
+split pair **0.2-0.9 Hz** apart", and ride-data measured the ride's hum wobbling 3.7-8.5 dB at
+**1-5 cents** of split - and 0.86 Hz is 4.3 cents at 344 Hz and 1.5 at 1 kHz, which is that range.
+
+**Verified on the renders**, by the same measurement through one code path for both
+(`tools/tympanum-phys/plate_beats.py`): the recording's slow population sits at 1.00 Hz with a
+slope of +0.051 and the corrected render's at 1.00 Hz. The spectral judge moved 0.1 dB over the
+whole change, which is the point - a beat is a matter of phase and a third-octave judge reads
+magnitudes.
+
+**And one lead it leaves**, not a result: the fast population is 13.0 Hz on the render against
+9.96 on the recording, so the render's nearest-neighbour spacing may be ~30 % too wide, i.e. the
+modal density too low. The first look measured "150 partials a kHz" where the geometry gives 87.5.
+Both point the same way and neither is clean - the fast beat is filtered by the same +-12 Hz
+window and a peak count over-counts sidebands - so the density stays as the geometry gives it
+until something measures it without a window.

@@ -731,7 +731,7 @@ fn the_poles_are_pinned() {
         b.built()
     );
     assert_eq!(b.built(), 1_395, "the ride's mode count moved");
-    assert_eq!(h, 0x9893_4ef6_18d4_d67a, "the ride's poles at 48 kHz moved");
+    assert_eq!(h, 0x1728_67b3_2b0c_6fbc, "the ride's poles at 48 kHz moved");
 }
 
 /// A struck plate falls silent, and the cull gets all the way there.

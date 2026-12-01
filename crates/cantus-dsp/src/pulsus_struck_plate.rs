@@ -88,23 +88,37 @@ pub(crate) struct Spec {
     pub loss_to: f64,
     /// Past `loss_to`, T60 read straight from the measured octaves: (Hz, seconds), ascending.
     pub top: &'static [(f64, f64)],
-    /// A pair's split, as a fraction of its frequency (0.0081 measured), and its ceiling as a
-    /// share of the local spacing between pair centres.
+    /// A pair's split, **in hertz** — the same number at every frequency — with the spread a
+    /// single pair's own split has about it, as the factor its p10–p90 spans. And a ceiling,
+    /// as a share of the local spacing between pair centres, which is a guard rather than a
+    /// parameter: a pair's two members must not reach its neighbours.
     ///
-    /// The ceiling is physics and not a measurement: a pair's two members must not reach its
-    /// neighbours, so the split stops at **half the spacing**, and from there up the pairs
-    /// merge into one even lattice at the plate's full modal density — which is what a
-    /// cymbal's top end is. For this ride that happens at about **1.4 kHz**: 0.81 % is
-    /// 14 cents of beat up to there (8 Hz at 1 kHz, a shimmer), and above it the splitting
-    /// has nothing left to say, since 0.81 % of 11 kHz would be 90 Hz and 90 Hz is not a
-    /// beat but two tones.
+    /// **Constant hertz, measured three ways, after a wrong answer that cost the round a day.**
+    /// Round 43 first fitted a constant *fraction*, 0.81 % — 14.3 cents — from nine pairs of
+    /// identified lines at 115–480 Hz, and shipped it. The owner heard the result and said the
+    /// rides still sounded very different, and the study's own per-partial envelope data says
+    /// why. Of 943 trusted Ride-microphone rows the beat rates split into two populations: a
+    /// **slow** one, which is the pair, and a **fast** one at 6–9 Hz, which is the beat against
+    /// the *neighbouring mode* (the tracker's ±12 Hz baseband reaches it) and sits where the
+    /// Weyl density's own 11.4 Hz spacing puts its nearest neighbour. The slow one is flat in
+    /// frequency — a log–log slope of **0.081** against 1.0 for a constant fraction — with a
+    /// median of **0.86 Hz** and medians by band of 0.75, 1.36, 1.19, 0.85, 0.87 Hz from
+    /// 200 Hz to 3.2 kHz. Constant hertz holds it at sd/mean **0.52** where a constant fraction
+    /// reads **0.91**, so it is also 1.75× the tighter description.
     ///
-    /// A tighter ceiling was tried first (0.2 of the spacing) and thrown out by this file's
-    /// own test: it bit at 560 Hz and so reproduced the very thing the measurement had
-    /// corrected — a split that shrinks in cents as the frequency rises and rings dead.
-    /// What would still settle the region above the ceiling is a listening test (a ride at
-    /// 0.08 %, 0.8 % and 3 % of split, ABX against the recording), owed to L1.
-    pub split: f64,
+    /// The fitted fraction was wrong because of what it was fitted to: an ESPRIT over 0.15–2.15 s
+    /// windows, clustered at 0.35 %, **cannot resolve a 0.86 Hz pair at 300 Hz at all** — it
+    /// merges it into one line — so the nine "pairs" it offered were necessarily splits of a
+    /// hertz or more, which is the fast population. And the window was not the ceiling here:
+    /// 13 % of the measured beats are over 12 Hz, up to 25 Hz, and it is the **highest** band
+    /// that has the fewest of them.
+    ///
+    /// Two measurements made before this one agree and were overruled by the bad fit: the
+    /// design's own §1.4 says "a split pair **0.2–0.9 Hz** apart", and ride-data measured the
+    /// ride's hum wobbling "3.7–8.5 dB at **1–5 cents** of split" — and 0.86 Hz is 4.3 cents at
+    /// 344 Hz and 1.5 at 1 kHz, which is that range.
+    pub split_hz: f64,
+    pub split_spread: f64,
     pub split_cap: f64,
     /// The lattice's jitter as a share of the mean spacing (0.4), and the smallest gap any
     /// two modes may have (0.5 Hz, the measured floor).
@@ -214,6 +228,27 @@ fn draw(salt: u64, count: u64) -> f64 {
     (z >> 11) as f64 / (1u64 << 53) as f64
 }
 
+/// How much one pair's split strays from the law, as a factor about 1.
+///
+/// The measured p10–p90 of the slow beats spans 0.42 to 2.1 Hz about a median of 0.86 — a
+/// factor of 5 — so this is lognormal, with `sigma = ln(spread)/2.563` (the p10–p90 of a normal
+/// spans 2.563 sigma). The normal comes from twelve draws, which is the crate's way of getting
+/// one from a count and a salt and nothing else.
+fn spread_of(spec: &Spec, pair: u32) -> f64 {
+    if spec.split_spread <= 1.0 {
+        return 1.0;
+    }
+    let sigma = math::ln(spec.split_spread) / 2.563;
+    let mut z = -6.0;
+    for j in 0..12u64 {
+        z += draw(spec.salt ^ 0x5B17, (pair as u64) * 13 + j);
+    }
+    // Truncated at +-2.5 sigma: a lognormal's tail is unbounded and the envelope data never
+    // showed a pair beating past about 4 Hz, so no pair is given a split the measurement did
+    // not see. Untruncated, 693 pairs reach a 3.4 sigma draw and one of them splits 7 Hz.
+    math::exp(sigma * z.clamp(-2.5, 2.5))
+}
+
 /// Build `spec`'s modes up to `fmax`: the measured lines where the lattice has not started, the
 /// jittered lattice of split pairs above them, each with its own decay, and then the lines
 /// **anchored** onto that lattice.
@@ -272,8 +307,11 @@ pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
     while centre < fmax {
         let jitter = spec.jitter * step * (2.0 * draw(spec.salt, pair as u64) - 1.0);
         let f = centre + jitter;
-        // The split: a fraction of the frequency, never more than its share of the spacing.
-        let sp = (spec.split * f).min(spec.split_cap * step);
+        // The split: the measured hertz, with this pair's own draw from the measured spread,
+        // and never more than its share of the spacing (a guard that no longer bites — 0.86 Hz
+        // against a 22.9 Hz pair spacing — which is itself a sign the law is the right shape:
+        // the fraction it replaced needed the ceiling from 1.4 kHz up).
+        let sp = (spec.split_hz * spread_of(spec, pair)).min(spec.split_cap * step);
         push(f - 0.5 * sp, pair, f32::NAN, f32::NAN, &mut count);
         push(f + 0.5 * sp, pair, f32::NAN, f32::NAN, &mut count);
         pair += 1;
@@ -286,7 +324,18 @@ pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
     // keep away from each other — zero gaps under 0.5 Hz in 40 of 40 measured band cells, where
     // a Poisson draw at this density would put a third of them within a hertz of a neighbour.
     // So two modes that the jitter brought too close are **pushed apart**, never removed.
+    //
+    // **But never the two members of one pair.** Repulsion is between modes that are free to
+    // avoid each other; a split doublet is one degenerate mode pulled apart, which is the one
+    // case where a tiny gap is what was measured — the envelope data has pairs beating at
+    // 0.42 Hz, under this floor. The 0.5 Hz floor came from the identified lines' own gap
+    // distribution, and that analysis cannot resolve a sub-hertz pair in the first place, so
+    // applying it to a pair would be a resolution limit enforced as physics. Without this
+    // clause about a fifth of the ride's pairs would be clamped open to 0.5 Hz.
     for i in 1..out.len() {
+        if out[i].pair != u32::MAX && out[i].pair == out[i - 1].pair {
+            continue;
+        }
         let floor = out[i - 1].hz + spec.min_gap_hz as f32;
         if out[i].hz < floor {
             out[i].hz = floor;
@@ -378,7 +427,8 @@ pub(crate) const RIDE: Spec = Spec {
     loss: (0.0671, 2.342e-7, 1.54),
     loss_to: 10_000.0,
     top: &[(11_200.0, 0.98)],
-    split: 0.0081,
+    split_hz: 0.86,
+    split_spread: 5.0,
     split_cap: 0.5,
     jitter: 0.4,
     min_gap_hz: 0.5,

@@ -123,13 +123,26 @@ fn the_lattice_is_jittered_and_never_poisson() {
     let spec = bare();
     let modes = ladder(&spec, 16_000.0);
     assert!(modes.len() > 1000, "{} modes", modes.len());
-    // Ascending, and nothing closer than the measured floor.
+    // Ascending, and nothing closer than the measured floor — **between different modes**. The
+    // two members of one split pair are the exception and the only one: they are a degenerate
+    // mode pulled apart by 0.86 Hz, and the envelope data has pairs at 0.42 Hz, under the floor.
+    // Level repulsion is between modes free to avoid each other, and the 0.5 Hz floor comes from
+    // an analysis that cannot resolve a sub-hertz pair at all.
     let mut worst = f64::INFINITY;
+    let mut tightest_pair = f64::INFINITY;
     for w in modes.windows(2) {
         let gap = (w[1].hz - w[0].hz) as f64;
         assert!(gap >= 0.0, "the set is not sorted");
+        if w[0].pair != u32::MAX && w[0].pair == w[1].pair {
+            tightest_pair = tightest_pair.min(gap);
+            continue;
+        }
         worst = worst.min(gap);
     }
+    assert!(
+        tightest_pair < RIDE.min_gap_hz,
+        "no pair is tighter than the repulsion floor ({tightest_pair:.3} Hz), so this test          cannot tell whether the floor is being applied to pairs"
+    );
     assert!(
         worst >= RIDE.min_gap_hz - 1.0e-4,
         "two modes {worst:.3} Hz apart, under the measured floor of {}",
@@ -177,63 +190,110 @@ fn the_lattice_is_jittered_and_never_poisson() {
     );
 }
 
-/// Every generated mode is a **split pair**, by the fraction round 43 measured: nine pairs
-/// that can be told from a neighbour, 115–480 Hz, split by **0.81 % (14.3 ± 2.1 cents)**,
-/// twice as tight as any constant number of hertz. Without the splits the hum is dead.
+/// Every generated mode is a **split pair**, by the hertz the study's own envelope data
+/// measured: a median of **0.86 Hz, flat in frequency**, with a p10–p90 spanning a factor of 5
+/// (0.42 to 2.1 Hz). Without the splits the hum is dead; with the wrong law it buzzes.
+///
+/// This test replaces one that held a constant **fraction** of 0.81 %, fitted from nine pairs of
+/// identified lines at 115–480 Hz and shipped. At 3 kHz that law gives 24 Hz of beat where the
+/// measurement gives 0.9 — **27 times too fast**, roughness instead of shimmer — and the owner
+/// heard it. The fit was on the wrong thing: an ESPRIT over 0.15–2.15 s windows, clustered at
+/// 0.35 %, cannot resolve a 0.86 Hz pair at 300 Hz, so what it offered as pairs were splits of a
+/// hertz or more, which the beat data shows to be the beat against the **neighbouring mode**
+/// (6–9 Hz, where the Weyl spacing's own nearest neighbour sits).
+///
+/// So this test holds three things the old one could not: the **flatness** in frequency, which
+/// is the whole disagreement; the spread, which is what makes one pair's shimmer differ from the
+/// next's; and the ceiling never biting, which is what tells you the law is the right shape.
 #[test]
-fn every_generated_mode_is_a_pair_split_by_the_measured_fraction() {
+fn every_generated_mode_is_a_pair_split_by_the_measured_hertz() {
     let spec = bare();
     let modes = ladder(&spec, 16_000.0);
-    let mut pairs = 0;
-    let mut checked = 0;
+    let step = 2.0 / RIDE.geometry().per_hz;
+    let mut splits: Vec<(f64, f64)> = Vec::new();
     let mut i = 0;
     while i + 1 < modes.len() {
         if modes[i].pair != u32::MAX && modes[i + 1].pair == modes[i].pair {
             let (lo, hi) = (modes[i].hz as f64, modes[i + 1].hz as f64);
-            let f = 0.5 * (lo + hi);
-            let frac = (hi - lo) / f;
-            pairs += 1;
-            // Where the fraction fits inside the lattice it is the measured one. Above about
-            // 2.5 kHz it is capped (0.81 % of 4 kHz is more than the whole spacing between
-            // pairs, so a fraction cannot hold there) — that ceiling is an assumption and is
-            // held as a shape, not a value.
-            let step = 2.0 / RIDE.geometry().per_hz;
-            if RIDE.split * f < RIDE.split_cap * step {
-                assert!(
-                    (frac - RIDE.split).abs() / RIDE.split < 0.02,
-                    "a pair at {f:.1} Hz is split {:.4} % where the measurement says {:.4} %",
-                    100.0 * frac,
-                    100.0 * RIDE.split
-                );
-                checked += 1;
-            } else {
-                assert!(
-                    (hi - lo) <= RIDE.split_cap * step * 1.001,
-                    "a pair at {f:.1} Hz is split {:.2} Hz, over its share of the spacing",
-                    hi - lo
-                );
-            }
+            splits.push((0.5 * (lo + hi), hi - lo));
             i += 2;
         } else {
             i += 1;
         }
     }
-    assert!(pairs > 500, "only {pairs} pairs");
+    assert!(splits.len() > 500, "only {} pairs", splits.len());
+    let median = |mut v: Vec<f64>| -> f64 {
+        v.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+        v[v.len() / 2]
+    };
+    let all = median(splits.iter().map(|s| s.1).collect());
     assert!(
-        checked > 50,
-        "only {checked} pairs are inside the measured fraction"
+        (all / RIDE.split_hz - 1.0).abs() < 0.12,
+        "the pairs' median split is {all:.3} Hz where the measurement says {:.2}",
+        RIDE.split_hz
     );
-    // In cents, a pair is what the owner's ear will hear as the hum's wobble: 14.3 cents at
-    // the fraction. Held on one pair low enough to be uncapped.
-    let low = modes
-        .iter()
-        .zip(modes.iter().skip(1))
-        .find(|(a, b)| a.pair != u32::MAX && a.pair == b.pair && a.hz > 200.0)
-        .map(|(a, b)| 1200.0 * crate::math::log2((b.hz / a.hz) as f64))
-        .expect("a pair over 200 Hz");
+    // **Flat in frequency.** The measured medians by band are 0.75, 1.36, 1.19, 0.85, 0.87 Hz
+    // from 200 Hz to 3.2 kHz, a log–log slope of 0.081; a constant fraction would put the top
+    // band 16 times over the bottom one. Held at a factor of 1.5 between the lowest decade of
+    // the set and a decade ten times higher, which no fraction can pass.
+    let low = median(
+        splits
+            .iter()
+            .filter(|s| (200.0..600.0).contains(&s.0))
+            .map(|s| s.1)
+            .collect(),
+    );
+    let high = median(
+        splits
+            .iter()
+            .filter(|s| (2_000.0..6_000.0).contains(&s.0))
+            .map(|s| s.1)
+            .collect(),
+    );
     assert!(
-        (low - 14.3).abs() < 2.1,
-        "a pair reads {low:.1} cents where the measurement says 14.3 +- 2.1"
+        (high / low).max(low / high) < 1.5,
+        "a pair splits {low:.3} Hz at 200-600 Hz and {high:.3} Hz at 2-6 kHz: the law is not \
+         flat, and a constant fraction would read a factor 10 here"
+    );
+    // The spread, as the factor its p10-p90 spans (the measurement: 0.42 to 2.1 Hz, a 5).
+    let mut hz: Vec<f64> = splits.iter().map(|s| s.1).collect();
+    hz.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let span = hz[(0.9 * hz.len() as f64) as usize] / hz[(0.1 * hz.len() as f64) as usize];
+    assert!(
+        (span / RIDE.split_spread - 1.0).abs() < 0.25,
+        "one pair's split strays by a factor {span:.2} where the measurement spans {:.1}",
+        RIDE.split_spread
+    );
+    // The ceiling is a guard and never bites: 0.86 Hz against a 22.9 Hz pair spacing. The law
+    // it replaced needed the ceiling from 1.4 kHz up, and needing it was the warning.
+    let worst = splits.iter().fold(0.0f64, |m, s| m.max(s.1));
+    assert!(
+        worst < 0.45 * RIDE.split_cap * step,
+        "a pair splits {worst:.2} Hz against a ceiling of {:.2}: the ceiling is doing work, \
+         which a constant hertz should never need",
+        RIDE.split_cap * step
+    );
+    // In cents, which is what an ear hears as the hum's wobble: ride-data measured the ride's
+    // hum wobbling 3.7-8.5 dB at **1-5 cents** of split, and a constant 0.86 Hz is 4.3 cents at
+    // 344 Hz and 1.5 at 1 kHz. That agreement is between two measurements that share nothing.
+    for (lo, hi, want) in [(300.0, 400.0, 4.3), (900.0, 1_100.0, 1.5)] {
+        let c = median(
+            splits
+                .iter()
+                .filter(|s| (lo..hi).contains(&s.0))
+                .map(|s| 1200.0 * crate::math::log2(1.0 + s.1 / s.0))
+                .collect(),
+        );
+        assert!(
+            (c - want).abs() < 1.0,
+            "a pair at {lo:.0}-{hi:.0} Hz reads {c:.1} cents where 0.86 Hz is {want}"
+        );
+    }
+    println!(
+        "{} pairs: median {all:.3} Hz, {low:.3} at 200-600 and {high:.3} at 2-6 kHz, \
+         p10-p90 a factor {span:.2}, worst {worst:.2} Hz of a {:.1} Hz ceiling",
+        splits.len(),
+        RIDE.split_cap * step
     );
 }
 
