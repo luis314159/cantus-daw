@@ -338,12 +338,105 @@ fn find(dir: &Path, name: &str) -> Option<PathBuf> {
     None
 }
 
+/// r43 abx-arcus — the cello's and the double bass's pairs for the blind kits
+/// (`tools/arcus/abx_kits.sh`): the Karoryfer cello's A3 (files named an octave low) and the
+/// Smolken bass's D2, both CC0, and TinySOL's (CC BY 4.0) at ff; under `$CANTUS_REFS/arcus`.
+const LOWER_PAIRS: &[Pair] = &[
+    Pair {
+        tag: "cello-A3-p",
+        file: "cello_A2_p_d.wav",
+        nth: 0,
+        inst: Instrument::Cello,
+        key: 57,
+        vel: 0.35,
+        pizz: false,
+    },
+    Pair {
+        tag: "cello-A3-mf",
+        file: "cello_A2_mf_d.wav",
+        nth: 0,
+        inst: Instrument::Cello,
+        key: 57,
+        vel: 0.6,
+        pizz: false,
+    },
+    Pair {
+        tag: "cello-A3-f",
+        file: "cello_A2_f_d.wav",
+        nth: 0,
+        inst: Instrument::Cello,
+        key: 57,
+        vel: 0.85,
+        pizz: false,
+    },
+    Pair {
+        tag: "cello-A3-tinysol-ff",
+        file: "Vc-ord-A3-ff-2c-N.wav",
+        nth: 0,
+        inst: Instrument::Cello,
+        key: 57,
+        vel: 0.95,
+        pizz: false,
+    },
+    Pair {
+        tag: "bass-D2-p",
+        file: "bass_arco_d2_p_down.wav",
+        nth: 0,
+        inst: Instrument::Bass,
+        key: 38,
+        vel: 0.35,
+        pizz: false,
+    },
+    Pair {
+        tag: "bass-D2-mf",
+        file: "bass_arco_d2_mf_down.wav",
+        nth: 0,
+        inst: Instrument::Bass,
+        key: 38,
+        vel: 0.6,
+        pizz: false,
+    },
+    Pair {
+        tag: "bass-D2-f",
+        file: "bass_arco_d2_f_down.wav",
+        nth: 0,
+        inst: Instrument::Bass,
+        key: 38,
+        vel: 0.85,
+        pizz: false,
+    },
+    Pair {
+        tag: "bass-D2-tinysol-ff",
+        file: "Cb-ord-D2-ff-2c-N.wav",
+        nth: 0,
+        inst: Instrument::Bass,
+        key: 38,
+        vel: 0.95,
+        pizz: false,
+    },
+];
+
+/// r43 abx-arcus: where a recorded note's bow stops — the end of its last 10 ms over 10 dB
+/// under its loudest (a recorded stroke can end well before its file does).
+fn bow_stops(x: &[f32], sr: f64) -> f64 {
+    let hop = (0.01 * sr) as usize;
+    let e: Vec<f32> = x
+        .chunks(hop)
+        .map(|c| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt())
+        .collect();
+    let top = e.iter().fold(0f32, |m, v| m.max(*v));
+    let last = e.iter().rposition(|v| *v > top * 0.316).unwrap_or(e.len());
+    (last + 1) as f64 * hop as f64 / sr
+}
+
 /// The pairs: each reference cut and loudness-matched, Arcus beside it; `abx.html`'s SETS.
-fn pairs(out: &Path, refs: &Path) -> String {
+/// `fit`: Arcus's key let go where the recording's bow stops (r43 abx-arcus), not 0.15 s
+/// before the cut.
+fn pairs(out: &Path, refs: &Path, list: &[Pair], fit: bool) -> String {
     let dir = out.join("ref");
     std::fs::create_dir_all(&dir).expect("ref dir");
     let mut sets = String::from("const SETS = {\n");
-    for p in PAIRS {
+    for p in list {
         let Some(path) = find(refs, p.file) else {
             eprintln!("  {}: {} not found under {}", p.tag, p.file, refs.display());
             continue;
@@ -379,6 +472,11 @@ fn pairs(out: &Path, refs: &Path) -> String {
         );
         let key = (69.0 + 12.0 * math::log2(f0 / 440.0)).round() as u8;
         let dur = n as f64 / m.sr;
+        let off = if fit {
+            bow_stops(&x, m.sr).min(dur - 0.15)
+        } else {
+            dur - 0.15
+        };
         let s = ArcusSettings {
             instrument: p.inst,
             technique: if p.pizz {
@@ -390,7 +488,7 @@ fn pairs(out: &Path, refs: &Path) -> String {
         };
         let (al, ar) = render(
             &s,
-            &[(0.0, Ev::On(key, p.vel)), (dur - 0.15, Ev::Off(key))],
+            &[(0.0, Ev::On(key, p.vel)), (off, Ev::Off(key))],
             dur + 0.3,
         );
         let (g_ref, l_ref) = to_lufs23(m.sr, &x, &x);
@@ -426,7 +524,12 @@ fn pairs(out: &Path, refs: &Path) -> String {
             p.tag,
             p.tag,
             p.tag,
-            if p.inst == Instrument::Viola { "viola" } else { "violín" }
+            match p.inst {
+                Instrument::Viola => "viola",
+                Instrument::Violin => "violín",
+                Instrument::Cello => "violonchelo",
+                Instrument::Bass => "contrabajo",
+            }
         );
     }
     sets.push_str("};\n");
@@ -487,6 +590,14 @@ fn main() {
             .cloned()
             .unwrap_or_else(|| "arcus-upper-listen".into()),
     );
+    // r43 abx-arcus: `<out> lower <refs dir>` writes only the cello's and the bass's pairs.
+    if args.get(2).is_some_and(|a| a == "lower") {
+        let refs = PathBuf::from(args.get(3).expect("lower <refs dir>"));
+        let sets = pairs(&out, &refs, LOWER_PAIRS, true);
+        print!("{sets}");
+        println!("written to {}", out.join("ref").display());
+        return;
+    }
     if args.get(2).is_some_and(|a| a == "study") {
         study_notes(&out);
         println!("study notes written to {}", out.join("study").display());
@@ -587,7 +698,7 @@ fn main() {
         }
     }
     if let Some(refs) = refs {
-        let sets = pairs(&out, &refs);
+        let sets = pairs(&out, &refs, PAIRS, false);
         std::fs::write(out.join("sets.js.txt"), &sets).expect("sets");
         print!("{sets}");
     }

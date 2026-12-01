@@ -15,7 +15,11 @@
 //! - `abx-cello.wav`, `abx-bass.wav`: the round's ABX phrase (`tools/arcus/abx_phrase.mid`,
 //!   the notes Arcus renders): the Bigcat cello on its "Cello" track, the Smolken bass on its
 //!   "Double bass" track, the bar after the "pizzicato" marker plucked by the notes' own
-//!   articulation, the phrase's 30 ms overlaps slurred by the scripted legato.
+//!   articulation, the phrase's 30 ms overlaps slurred by the scripted legato; and
+//!   `abx-violin.wav`, VSCO 2 CE's solo violin on its "Violin" track (r43 abx-arcus).
+//! - `arcus-abx-cello.wav`, `arcus-abx-bass.wav`, `arcus-abx-violin.wav` (r43 abx-arcus):
+//!   Arcus on the same tracks through the engine at its factory preset, as a user's clip
+//!   plays it (the playback's look-ahead included) — the blind kits' modelled phrase.
 //!
 //! `strings_listen -- fit <sources> <deltas.json>` levels every instrument and preset as the
 //! house's `preset_tool -- fit` levels the factory presets: its role's phrase
@@ -229,6 +233,23 @@ fn abx(mid: &[u8], name: &str, p: &mut Project, c: &mut Clip) -> Ticks {
     imp.end
 }
 
+/// The ABX phrase's recorded side: (pack, its instrument's file or its first, the phrase's
+/// track, the file written).
+const ABX_RECORDED: [(&str, Option<&str>, &str, &str); 3] = [
+    ("karoryfer-bigcat-cello", None, "Cello", "abx-cello"),
+    ("dsmolken-double-bass", None, "Double bass", "abx-bass"),
+    // r43 abx-arcus: VSCO 2 CE's solo violin (CC0) on the phrase's violin track.
+    ("vsco2-strings", Some("/violin.sfz"), "Violin", "abx-violin"),
+];
+
+/// r43 abx-arcus — the ABX phrase's modelled side: (the phrase's track, Arcus's factory
+/// preset, the file written).
+const ABX_ARCUS: [(&str, &str, &str); 3] = [
+    ("Cello", "arcus.preset.cello", "arcus-abx-cello"),
+    ("Double bass", "arcus.preset.bass", "arcus-abx-bass"),
+    ("Violin", "arcus.preset.violin", "arcus-abx-violin"),
+];
+
 /// The role a strings instrument plays (`preset_tags::Role`): a short note a pluck, a bass a
 /// bass, everything else bowed and held a pad.
 fn role_of(sfz: &str) -> cantus_ui::preset_tags::Role {
@@ -373,19 +394,45 @@ fn main() {
         }
         if let Some(mid) = &mid {
             let bytes = std::fs::read(mid).expect("the ABX phrase");
-            for (pid, track, file) in [
-                ("karoryfer-bigcat-cello", "Cello", "abx-cello"),
-                ("dsmolken-double-bass", "Double bass", "abx-bass"),
-            ] {
+            for (pid, sfz, track, file) in ABX_RECORDED {
                 if pack.id != pid {
                     continue;
                 }
-                let inst = &pack.strings.as_ref().unwrap().instruments[0];
+                let insts = &pack.strings.as_ref().unwrap().instruments;
+                // r43 abx-arcus: the pack's instrument by its file (VSCO's solo violin is not
+                // its first), else its first.
+                let inst = insts
+                    .iter()
+                    .find(|i| sfz.is_some_and(|s| i.sfz.ends_with(s)))
+                    .unwrap_or(&insts[0]);
                 let (mut p, mut c) = project_of(&dir.join(&inst.sfz), track, 72.0);
                 let end = abx(&bytes, track, &mut p, &mut c);
                 p.tracks[0].clips.push(c);
                 write_pair(&out, file, &rendered(&p, end));
             }
+        }
+    }
+    // r43 abx-arcus: Arcus on the same tracks through the engine, as a user's clip plays it
+    // (the playback's look-ahead included), each instrument at its factory preset.
+    if let Some(mid) = &mid {
+        let bytes = std::fs::read(mid).expect("the ABX phrase");
+        let presets = cantus_ui::views::inst::factory_presets(InstrumentKind::BowedString);
+        for (track, preset, file) in ABX_ARCUS {
+            let pr = presets
+                .iter()
+                .find(|p| p.label_key == preset)
+                .unwrap_or_else(|| panic!("the preset {preset}"));
+            let spec = cantus_ui::views::inst::preset_spec(InstrumentKind::BowedString, pr);
+            let mut p = Project::new(track);
+            p.tempo_bpm = 72.0;
+            let mut t = p.make_track(track);
+            t.strip = Some(p.strips[0].id);
+            t.instrument = InstrumentSpec::Native(spec);
+            p.tracks.push(t);
+            let mut c = p.make_clip("line", Ticks::ZERO, Ticks::beats(16));
+            let end = abx(&bytes, track, &mut p, &mut c);
+            p.tracks[0].clips.push(c);
+            write_pair(&out, file, &rendered(&p, end));
         }
     }
     std::fs::write(

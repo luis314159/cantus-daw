@@ -4,8 +4,9 @@ the same thing.
 
     python -I tools/arcus/abx_phrase.py [out.mid]
 
-A format-1 MIDI file at 480 PPQ and 72 BPM, two tracks: "Cello" (channel 1) and "Double bass"
-(channel 2, the same an octave lower). Each track:
+A format-1 MIDI file at 480 PPQ and 72 BPM, three tracks: "Cello" (channel 1), "Double bass"
+(channel 2, the same an octave lower) and "Violin" (channel 3, the same an octave higher: r43
+abx-arcus, VSCO 2 CE's solo violin and Arcus's violin). Each track:
 
 1. a solo A3 (bass A2) at pp, mf, ff (velocities 33, 80, 115), 3 s each, 4 s apart;
 2. from bar 5, the legato phrase in D minor at velocity 80, each note overlapping the next by
@@ -91,9 +92,9 @@ def track(name, ch, shift):
 
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else "tools/arcus/abx_phrase.mid"
-    head = b"MThd" + struct.pack(">IHHH", 6, 1, 2, PPQ)
+    head = b"MThd" + struct.pack(">IHHH", 6, 1, 3, PPQ)
     with open(out, "wb") as f:
-        f.write(head + track("Cello", 0, 0) + track("Double bass", 1, -12))
+        f.write(head + track("Cello", 0, 0) + track("Double bass", 1, -12) + track("Violin", 2, 12))
     print(out)
 
 

@@ -27,6 +27,11 @@ The subject's `listening` section:
  "target_lufs": -23, "ceiling_db": -1, "fade_s": 0.1, "pre_roll_s": 0.08, "max_s": 12,
  "readme": {"es": "...", "en": "..."}}
 ```
+
+`"window": {"<item>": [from_s, to_s]}` (optional, r43): an item taken from those seconds of
+every voice's file (one render holding several items, as `tools/arcus/abx_phrase.mid` does);
+`"max_s_item": {"<item>": s}` an item's own cut in place of `max_s`.
+`"mushra": {"items": [...]}` rates only those items (all of them by default).
 """
 import json
 import secrets
@@ -121,6 +126,11 @@ def prepare(x, sr, pre_roll_s=None, max_s=None):
     if x.shape[1] == 1:
         x = np.repeat(x, 2, axis=1)
     if pre_roll_s is not None:
+        # r43 abx-arcus: silence first (5 % of the clip, at least 50 ms: over the floor's 3rd
+        # percentile), so a recording cut at its note's start — no silence anywhere, its
+        # quietest frames the note itself — still has a floor under it; without it a steady
+        # pp note's onset read 3 s in.
+        x = np.concatenate([np.zeros((max(int(0.05 * SR), len(x) // 20), 2)), x])
         on = onset(x, SR)
         want = int(pre_roll_s * SR)
         x = np.concatenate([np.zeros((want - on, 2)), x]) if on < want else x[on - want:]
@@ -250,9 +260,13 @@ def build(subject, out, flac=True, twin=None, run=None, log=print):
     levels = ["item,voice,file,lufs_before,peak_before_dbfs,gain_db,lufs_after,peak_after_dbfs"]
     for it in items:
         clips = []
+        win = (L.get("window") or {}).get(it)
+        max_s = (L.get("max_s_item") or {}).get(it, L.get("max_s"))
         for v in voices:
             x, sr = audio.read(files[v][it])
-            clips.append(prepare(x, sr, L.get("pre_roll_s"), L.get("max_s")))
+            if win:  # r43 abx-arcus: the item's seconds of a longer render, every voice's
+                x = x[int(win[0] * sr): int(win[1] * sr)]
+            clips.append(prepare(x, sr, L.get("pre_roll_s"), max_s))
         ids = voices[:]
         if m:
             ref = clips[voices.index(m["reference"])]
@@ -291,7 +305,7 @@ def build(subject, out, flac=True, twin=None, run=None, log=print):
              "extra": [tok[v] for v in L["extra"]] if L.get("extra") else None,
              "catch": [{"phrase": c["phrase"], "one": tok[c["voice"]], "two": c["two"]} for c in catches]}
     if m:
-        tests["mushra"] = {"items": items, "ref": tok[m["reference"]],
+        tests["mushra"] = {"items": m.get("items", items), "ref": tok[m["reference"]],
                            "stims": [hidden] + [tok[v] for v in m["conditions"]] + [tok[a] for a in anchors]}
     seed = secrets.randbits(32) | 1
     kit_id = f"{L.get('kit_prefix', 'kit1')}-{name()[:10]}"
