@@ -17,6 +17,13 @@ One gain is applied to the second file's **displayed** curve — the median diff
 snapshot grid from 500 Hz up — so the two are compared on shape and not on level, the same choice
 `pair.py --match` makes. The page says what it was. The audio itself is untouched.
 
+**The filter** is there to hunt: pick a mode — band-pass to isolate a region, a peaking boost
+to highlight it without losing the rest, low-pass, high-pass or a notch to take something out —
+set its frequency by the slider or by clicking the spectrum, and it is applied **identically to
+both files**, before the analysers, so what you hear and what you see are the same thing and the
+comparison stays fair. Two biquads in series for the band-pass and the notch, so their skirts fall
+24 dB an octave and a band really is isolated.
+
 **What a live analyser cannot show you**, and it is worth knowing before reading one: it has a
 window, so the first milliseconds are not resolvable in it. The attack differences this round
 measured — the stick's click, 6 dB in the first millisecond over 5.7 kHz — are invisible here by
@@ -135,6 +142,29 @@ input[type=range]{flex:1;min-width:150px;accent-color:var(--a)}
     <span class="num" id="smv">0.55</span>
     <span class="big" id="gap" style="margin-left:auto"></span>
   </div>
+  <div class="row" style="margin-top:10px;border-top:1px solid var(--edge);padding-top:10px">
+    <span style="color:var(--dim)">filtro</span>
+    <button id="f0" class="gon">sin filtro</button>
+    <button id="f1">pasa-banda</button>
+    <button id="f2">realce</button>
+    <button id="f3">pasa-bajos</button>
+    <button id="f4">pasa-altos</button>
+    <button id="f5">muesca</button>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <span style="color:var(--dim)">frecuencia</span>
+    <input type="range" id="ff" min="0" max="1000" value="500">
+    <span class="num" id="ffv" style="min-width:76px">1.00 kHz</span>
+    <span style="color:var(--dim)">ancho</span>
+    <input type="range" id="fq" min="5" max="200" value="40" style="max-width:120px">
+    <span class="num" id="fqv" style="min-width:48px">Q 4.0</span>
+    <span style="color:var(--dim)">realce</span>
+    <input type="range" id="fg" min="-18" max="18" value="12" style="max-width:110px">
+    <span class="num" id="fgv" style="min-width:52px">+12 dB</span>
+  </div>
+  <p class="note">Pinche el espectro grande para poner ahí la frecuencia; con el filtro puesto, se
+  oye y se ve lo mismo, y va igual a los dos archivos. Teclas: espacio sonar/pausar, 1 y 2 cambiar
+  de cuál se oye, 0 quitar el filtro, flechas mover la frecuencia.</p>
   <div class="key">
     <span><i style="background:var(--a)"></i>__LA__</span>
     <span><i style="background:var(--b)"></i>__LB__</span>
@@ -165,7 +195,8 @@ for(const k in bars) bars[k].g = bars[k].cv.getContext('2d');
 
 const au = {a:new Audio(D.a.src), b:new Audio(D.b.src)};
 for(const k in au){ au[k].preload='auto'; au[k].crossOrigin='anonymous'; }
-let actx=null, an={}, gn={}, hear='a', running=false, holdOn=true, difOn=true;
+let actx=null, an={}, gn={}, fl={}, hear='a', running=false, holdOn=true, difOn=true;
+let fmode=0;
 const hold = {a:null, b:null};
 
 /* Both files are analysed at once while one is heard: each goes
@@ -177,14 +208,50 @@ function build(){
   actx = new (window.AudioContext||window.webkitAudioContext)();
   for(const k of ['a','b']){
     const s = actx.createMediaElementSource(au[k]);
+    // Two biquads in series, so a band-pass or a notch falls 24 dB an octave and a band really
+    // is isolated. They sit BEFORE the analyser, so what is heard and what is drawn are the
+    // same signal, and they are set identically for both files so the comparison stays fair.
+    fl[k] = [actx.createBiquadFilter(), actx.createBiquadFilter()];
     an[k] = actx.createAnalyser();
     an[k].fftSize = 8192;
     an[k].smoothingTimeConstant = +document.getElementById('sm').value/100;
     gn[k] = actx.createGain();
     gn[k].gain.value = (k===hear)? 1 : 0;
-    s.connect(an[k]); an[k].connect(gn[k]); gn[k].connect(actx.destination);
+    s.connect(fl[k][0]); fl[k][0].connect(fl[k][1]); fl[k][1].connect(an[k]);
+    an[k].connect(gn[k]); gn[k].connect(actx.destination);
   }
+  applyFilter();
 }
+
+/* The filter, the same for both files. `allpass` is how a biquad is told to do nothing: it leaves
+   the magnitude alone, and bypassing by reconnecting the graph while it plays would click. */
+const MODES = ['off','bandpass','peaking','lowpass','highpass','notch'];
+function applyFilter(){
+  const m = MODES[fmode], hz = fhz(), q = +document.getElementById('fq').value/10,
+        gdb = +document.getElementById('fg').value;
+  for(const k in fl){
+    fl[k].forEach((f,i)=>{
+      if(m==='off'){ f.type='allpass'; f.frequency.value=1000; f.Q.value=1; f.gain.value=0; return; }
+      if(m==='peaking'){
+        // One peak does the lifting; the second does nothing, or the boost would double.
+        f.type = i===0? 'peaking' : 'allpass';
+        f.frequency.value = hz; f.Q.value = q; f.gain.value = gdb;
+        return;
+      }
+      if(m==='lowpass'||m==='highpass'){ f.type=m; f.frequency.value=hz; f.Q.value=0.707; return; }
+      f.type = m; f.frequency.value = hz; f.Q.value = q;   // bandpass, notch: both sections
+    });
+  }
+  for(let i=0;i<MODES.length;i++)
+    document.getElementById('f'+i).classList.toggle('gon', i===fmode);
+  document.getElementById('ffv').textContent = hz>=1000? (hz/1000).toFixed(2)+' kHz'
+                                                       : hz.toFixed(0)+' Hz';
+  document.getElementById('fqv').textContent = 'Q '+q.toFixed(1);
+  document.getElementById('fgv').textContent = (gdb>=0?'+':'')+gdb+' dB';
+  if(!running) frame();
+}
+function fhz(){ const v=+document.getElementById('ff').value/1000;
+  return LO*Math.pow(HI/LO, v); }
 function setHear(k){
   hear = k; build();
   for(const q of ['a','b']) gn[q].gain.value = (q===k)? 1 : 0;
@@ -298,6 +365,20 @@ function frame(){
     g.stroke();
     curve(d, getComputedStyle(document.body).getPropertyValue('--d').trim(), 1.5, [4,3]);
   }
+  // where the filter is working, so the eye knows what the ear is being given
+  if(fmode!==0){
+    const m=MODES[fmode], hz=fhz(), q=+document.getElementById('fq').value/10;
+    g.fillStyle = m==='notch'? '#ff6b6b18' : '#5bc8ff14';
+    if(m==='lowpass'){ g.fillRect(PAD.l, PAD.t, X(hz)-PAD.l, cv.height-PAD.t-PAD.b); }
+    else if(m==='highpass'){ g.fillRect(X(hz), PAD.t, cv.width-PAD.r-X(hz), cv.height-PAD.t-PAD.b); }
+    else { const bw=hz/Math.max(q,0.1);
+      const x0=X(Math.max(LO, hz-bw/2)), x1=X(Math.min(HI, hz+bw/2));
+      g.fillRect(x0, PAD.t, Math.max(x1-x0,2), cv.height-PAD.t-PAD.b); }
+    g.strokeStyle = m==='notch'? '#ff6b6b99' : '#5bc8ff99'; g.lineWidth=1;
+    g.beginPath(); g.moveTo(X(hz),PAD.t); g.lineTo(X(hz),cv.height-PAD.b); g.stroke();
+    g.fillStyle='#cfe6f5'; g.textAlign='center'; g.font='11px ui-sans-serif,system-ui,sans-serif';
+    g.fillText(m+' '+(hz>=1000? (hz/1000).toFixed(2)+'k' : hz.toFixed(0)), X(hz), PAD.t+12);
+  }
   g.fillStyle='#e8edf4'; g.textAlign='left'; g.font='12px ui-sans-serif,system-ui,sans-serif';
   g.fillText('dB', 10, PAD.t+4);
   drawBars('a', ra); drawBars('b', rb);
@@ -361,10 +442,29 @@ document.getElementById('seek').oninput=(e)=>{ seeking=true;
   document.getElementById('clock').textContent=t.toFixed(2)+' s';
   if(!running) frame(); };
 document.getElementById('seek').onchange=()=>{ seeking=false; };
+for(let i=0;i<MODES.length;i++)
+  document.getElementById('f'+i).onclick=()=>{ fmode=i; applyFilter(); };
+['ff','fq','fg'].forEach(id=>document.getElementById(id).oninput=applyFilter);
+cv.addEventListener('pointerdown', e=>{
+  const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*cv.width/r.width;
+  if(x<PAD.l||x>cv.width-PAD.r) return;
+  const hz = LO*Math.pow(HI/LO, (x-PAD.l)/(cv.width-PAD.l-PAD.r));
+  document.getElementById('ff').value =
+    Math.round(1000*Math.log2(hz/LO)/Math.log2(HI/LO));
+  if(fmode===0) fmode=1;
+  applyFilter();
+});
 window.addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); running?stop():play(); }
-  if(e.key==='1') setHear('a'); if(e.key==='2') setHear('b'); });
+  if(e.key==='1') setHear('a'); if(e.key==='2') setHear('b');
+  if(e.key==='0'){ fmode=0; applyFilter(); }
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    const el=document.getElementById('ff');
+    el.value = Math.min(1000, Math.max(0, +el.value + (e.key==='ArrowRight'? 8 : -8)));
+    if(fmode===0) fmode=1;
+    applyFilter(); e.preventDefault(); } });
 document.getElementById('la2').textContent=D.a.secs.toFixed(2)+' s · '+D.a.rate+' Hz';
 document.getElementById('lb2').textContent=D.b.secs.toFixed(2)+' s · '+D.b.rate+' Hz';
+applyFilter();
 frame();
 </script></body></html>
 """
@@ -441,7 +541,8 @@ def main(argv):
     sub = (f'Los dos suenan en sincronía y los dos analizadores corren en vivo; se oye el que usted '
            f'elija. Al segundo se le aplicaron {gain:+.1f} dB en pantalla para que se compare la '
            f'forma y no el nivel — el sonido va intacto. Bandas de 1/{per_oct} de octava. '
-           f'Espacio: sonar o pausar. 1 y 2: cambiar de cuál se oye.')
+           f'Con el filtro puede aislar o realzar lo que oiga, igual en los dos. '
+           f'Espacio: sonar o pausar. 1 y 2: cambiar de cuál se oye. 0: quitar el filtro.')
     snapnote = (' Las curvas punteadas de fondo son las fotos calculadas en Python en el instante '
                 'del reloj.' if snaps else '')
     html = (PAGE.replace('__DATA__', json.dumps(data))
