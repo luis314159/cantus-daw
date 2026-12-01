@@ -1102,30 +1102,46 @@ and the end-to-end path through `CantusApp::assemble`. **The cost is still the d
 and not a measurement** — 0.21 of a core for 5 930 modes, from a flop count; the measured figure
 needs a quiet machine and is owed before L1 is called done.
 
-### The first sound a plate has made, and what it measures
+### The first sound a plate has made - and the owner's ear caught my own mistake in it
 
 `the_rides_first_sound` (`CANTUS_PLATE_DUMP=<folder>`) writes the ride's 1 747 modes struck by a
 stand-in excitation - a half-sine force of 160 us, the stick tip's own measured median contact
 width, with the measured 8.4 dB of per-mode excitation scatter standing in for the zone shapes.
-Judged against DRSKit's `Ride/Ride_tip/08.wav` it reads **15.8 dB** a cell with the level taken
-out (`pair.py --plate --match`, the flag added for this: a peak-normalised render against a soft
-take reads 26.7 dB and says nothing about shape).
+It was rendered this early on purpose: to measure the gap before writing the next piece against
+a guess.
 
-The error is a shape and it names the next two deliveries, which is what the render was for
-(`research/cymbals-model7/reports/measured-first-plate-render.md`):
+The owner heard it and said plainly: **"esos ride no suenan a rides."** He was right, and the
+look that followed (`cymbal_look.py --file`, added for this) found that the biggest error was not
+a missing piece but a mistake of mine. `Re z` is the modal **displacement**, and a microphone
+responds to **acceleration** - `omega^2` times it. The render's spectral centroid came out at
+**121 Hz at the attack where the recording's is 4 606**, a factor of 38, and flat in time where a
+ride's falls by 3.3 over two seconds. That is not a cymbal with the wrong balance; it is a low
+hum with a plate behind it, which is exactly what he heard.
 
-- **the identified lows are driven 40-55 dB too hard** at 79 Hz from 100 ms on. Not the mode
-  count (a third octave at 79 Hz holds one mode and one at 1 kHz holds twenty - that is +13 dB
-  the other way) and not the draw (halving the scatter moved the mean 0.9 dB). It is the shape:
-  ride-data measured the strong lines' weights differing up to 18 dB between tip, shank and bell
-  while the lines coincide to +-1 Hz. **That is the size of what the zone shape table has to
-  supply**, measured before it is written;
-- **the top end is not in the contact.** The render is 19-48 dB under the recording from 6.3 to
-  16 kHz at the attack, and a 160 us half-sine's own spectrum is -9.7 dB at 6.3 kHz, -29.5 at
-  10.1 and -42.6 at 16 relative to its DC - so the contact's roll-off accounts for most of it
-  and 2-10 dB is left over, which is the right order for the cascade the design requires. A
-  linear plate struck through a 160 us contact cannot make a cymbal's top end whatever its mode
-  set does. The real Hertzian contact rises far more steeply than a half-sine, and it is next.
+Read as an acceleration the judge goes from **15.8 to 12.2 dB** a cell and the single gain it
+needs falls from 22.3 dB to **2.8**. Both renders are kept, because together they bracket what
+the microphone model owes: displacement is about -12 dB an octave too dark, point acceleration
+about +6.6 dB an octave too bright between 250 Hz and 4 kHz, and the recording's own shape has
+structure no tilt can make (flat from 250 Hz to 16 kHz within 9 dB, with a dip at 1 kHz). **No
+tilt was fitted to close it** - the physics that must is the part a plate shares with the drums:
+a mode's net volume displacement falls as its nodal lines multiply, and the near field dies as
+`exp(-k d)` with the bending wavenumber, 70 /m at 1 kHz on this ride, so at 5 cm the evanescent
+part is already 30 dB down.
+
+One earlier claim is **withdrawn** by the same correction. The first render was 19-48 dB short of
+the recording from 6.3 to 16 kHz and I concluded that a linear plate struck through a 160 us
+contact cannot make a cymbal's top end. The missing `omega^2` is 84 dB across seven octaves, and
+it more than pays for the contact's own roll-off: the corrected render is within 9 dB at the
+attack and slightly over later. What the nonlinear cascade has to supply is therefore not settled
+by this render, and the claim is withdrawn rather than restated
+(`research/cymbals-model7/reports/measured-first-plate-render.md`).
+
+What survives as a number for the next delivery: the deepest notch left is **250-630 Hz, 6 to
+34 dB**, and it is the microphone's; the lows under 160 Hz are the strike's shape. And a question
+rather than a finding: the recording's top octaves die in 3.24 s (8 kHz) and 1.63 s (16 kHz)
+against the render's 6.14 and 3.68 - but take 08 is soft, and the design warns a soft ride take
+reads its own file length rather than the cymbal, so a hard take has to be read before the loss
+law's `top` moves.
 
 And one thing deliberately not offered: a soft stroke against a hard one. A linear plate's
 strokes differ only in level, so a "pp against ff" page would be a fiction until the chain, the

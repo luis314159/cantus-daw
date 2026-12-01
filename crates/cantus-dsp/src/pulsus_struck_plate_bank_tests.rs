@@ -777,10 +777,14 @@ fn a_struck_plate_falls_silent() {
 ///   (`k sigma_t` is 0.56 there, 0.86 of the drive), which is why a cymbal is bright: the
 ///   plate's wavelength at 16 kHz is 2.2 cm and a stick tip is millimetres. What shapes the
 ///   spectrum here is the force pulse's own 160 us and the loss law, not the tip;
-/// - the close lane is a second draw of the same scatter, and the side lane a third with a
-///   **+6 dB an octave** tilt, which is the subcritical radiation trend of a plate whose
-///   coincidence frequency is 14.7 kHz: the room hears the top of a cymbal and the close
-///   microphone its body.
+/// - the close lane is a second draw of the same scatter and the side lane a third, each read
+///   as an **acceleration** (`omega^2` times the modal displacement), because that is what any
+///   microphone responds to. What is *not* in them is the rest of the microphone: a plate below
+///   its coincidence frequency (14.7 kHz here) is a poor radiator and a near field dies as
+///   `exp(-k d)` with `k` going as the square root of frequency, so the real weights roll the
+///   top back off by an amount only the radiation model can give. `CANTUS_PLATE_DISPLACEMENT=1`
+///   reads the displacement instead; the two **bracket** the answer, with the recording
+///   between them.
 ///
 /// **And one thing a linear plate cannot do yet**: a hard stroke and a soft one differ only in
 /// level. The crash's chain, the arrest ceiling and the hat's contact ring are what make a
@@ -822,7 +826,13 @@ fn the_rides_first_sound() {
         // mean 0, sd 1 (twelve uniforms have variance 1).
         s - 6.0
     };
-    let tilt_at = |hz: f64| math::powf(hz / 1_000.0, 1.0); // +6 dB an octave
+    // **A microphone hears acceleration, not displacement.** `Re z` is the modal
+    // displacement, so an observation weight carries `omega^2` - and the first render of this
+    // did not, which is the whole reason its centroid came out at 121 Hz where the recording's
+    // is 4 606 (`measured-first-plate-render.md`). Set `CANTUS_PLATE_DISPLACEMENT=1` to read
+    // the displacement anyway: the two files bracket the answer, with the recording between
+    // them, and that bracket is what the microphone model owes a number to.
+    let accel = std::env::var_os("CANTUS_PLATE_DISPLACEMENT").is_none();
     for i in 0..b.built() {
         let (hz, _) = b.built_at(i);
         let hz = hz as f64;
@@ -833,9 +843,15 @@ fn the_rides_first_sound() {
         let sd = 8.4 / 8.685_889_638_065_035 / std::f64::consts::SQRT_2;
         let phi = math::exp(sd * draw(0x51A1_0000, i));
         let near = math::exp(sd * draw(0x51A2_0000, i));
-        let room = math::exp(sd * draw(0x51A3_0000, i)) * tilt_at(hz);
+        let room = math::exp(sd * draw(0x51A3_0000, i));
+        // Referred to 1 kHz, so the numbers stay in a range f32 is comfortable in.
+        let twice = if accel {
+            (hz / 1_000.0) * (hz / 1_000.0)
+        } else {
+            1.0
+        };
         b.set_drive(i, (phi * aperture / mass) as f32);
-        b.set_lane(i, near as f32, room as f32);
+        b.set_lane(i, (near * twice) as f32, (room * twice) as f32);
     }
 
     // What the stand-in drew for the five identified lines, printed because it is the part of
