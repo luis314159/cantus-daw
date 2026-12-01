@@ -1,21 +1,27 @@
-"""**A listening page for two sounds, with the analyser's picture at chosen instants.**
+"""**A listening page for two sounds, with both analysers running live.**
 
-Writes one self-contained HTML file: both sounds playable and pausable, a live analyser while
-either plays, and — the part that matters — a set of **snapshots computed here in Python**, the
-same window and the same bands for both files, so what is compared at an instant is a measurement
-and not whatever the browser's analyser happened to be doing.
+Writes one self-contained HTML file: the two sounds play **in step**, both spectra move in real
+time, and only the one you choose is audible. Pause, seek, swap which one you hear, peak hold, and
+a live reading of how far apart they are.
 
     python -I listen_plate.py <a.wav> <b.wav> [--labels "recording,the model"]
-                              [--times 0,2,5,10,20,50,100,200,400,800,1600,3200]
                               [--out <page.html>] [--per-octave 6] [--title "..."]
+                              [--snapshots] [--times 0,2,5,10,20,50,100,200,400,800,1600,3200]
 
-One gain is applied to the second file, the one that minimises the mean absolute difference over
-the snapshots from 500 Hz up, so the two are compared on shape and not on level — the same choice
-`pair.py --match` makes, and the page says what the gain was.
+How both can be seen while one is heard: each file goes `source -> analyser -> gain -> output`,
+and the gain of the one you are not listening to is zero. Both graphs are therefore pulled every
+block and both analysers read real data; muting by `audio.muted` would not do, because an element
+that is muted is still mixed and a node that reaches nothing may not be processed at all.
 
-The snapshot window starts at the instant and its length grows with it (10 ms under 20 ms, 40 ms
-under 200, 150 ms after), because a 150 ms window at 2 ms would smear the attack into silence and
-a 10 ms window at 3 s has nothing in it. Each snapshot prints its own window on the page.
+One gain is applied to the second file's **displayed** curve — the median difference over the
+snapshot grid from 500 Hz up — so the two are compared on shape and not on level, the same choice
+`pair.py --match` makes. The page says what it was. The audio itself is untouched.
+
+**What a live analyser cannot show you**, and it is worth knowing before reading one: it has a
+window, so the first milliseconds are not resolvable in it. The attack differences this round
+measured — the stick's click, 6 dB in the first millisecond over 5.7 kHz — are invisible here by
+construction. `--snapshots` adds the frozen pair computed in Python, which can see them, as a
+faint pair of reference curves behind the live ones.
 
 Nothing is loaded from the network: the sounds are embedded and the page draws its own axes.
 """
@@ -65,10 +71,8 @@ def spectra(x, sr, times, centres, per_oct):
         row = []
         for c in centres:
             m = (f >= c / edge) & (f < c * edge)
-            if not m.any() or c * edge > 0.5 * sr:
-                row.append(None)
-            else:
-                row.append(round(float(10 * np.log10(S[m].sum() + 1e-30)), 2))
+            row.append(None if (not m.any() or c * edge > 0.5 * sr)
+                       else round(float(10 * np.log10(S[m].sum() + 1e-30)), 2))
         out.append(row)
     return out
 
@@ -79,7 +83,7 @@ def wav_bytes(x, sr):
     return buf.getvalue()
 
 
-PAGE = """<!doctype html>
+PAGE = r"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>__TITLE__</title>
@@ -89,9 +93,9 @@ PAGE = """<!doctype html>
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);
      font:14px/1.5 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+.wrap{max-width:1140px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:20px;font-weight:600;margin:0 0 4px}
-.sub{color:var(--dim);margin:0 0 20px;font-size:13px}
+.sub{color:var(--dim);margin:0 0 18px;font-size:13px}
 .card{background:var(--card);border:1px solid var(--edge);border-radius:10px;padding:14px;margin:0 0 14px}
 canvas{width:100%;height:auto;display:block;border-radius:6px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -100,268 +104,274 @@ button{background:#1d2632;color:var(--fg);border:1px solid var(--edge);border-ra
 button:hover{background:#263241}
 button.on{background:var(--a);color:#06202c;border-color:var(--a)}
 button.bon{background:var(--b);color:#2a1b04;border-color:var(--b)}
+button.gon{background:#2b3a2e;border-color:#3d5a44;color:#bfe9c8}
 .key{display:flex;gap:16px;align-items:center;margin:10px 0 0;font-size:13px;color:var(--dim);flex-wrap:wrap}
 .key i{display:inline-block;width:22px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
-.times{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.times button{padding:5px 9px;font-size:13px}
-input[type=range]{flex:1;min-width:160px;accent-color:var(--a)}
+input[type=range]{flex:1;min-width:150px;accent-color:var(--a)}
 .num{font-variant-numeric:tabular-nums;color:var(--dim)}
-table{border-collapse:collapse;font-size:12px;width:100%}
-th,td{padding:3px 6px;text-align:right;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}
-th:first-child,td:first-child{text-align:left}
+.big{font-variant-numeric:tabular-nums;font-size:15px;color:var(--fg)}
 .note{color:var(--dim);font-size:12.5px;margin-top:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <h1>__TITLE__</h1>
 <p class="sub">__SUB__</p>
 
 <div class="card">
   <div class="row">
-    <button id="pa">▶ __LA__</button>
-    <button id="pb">▶ __LB__</button>
+    <button id="play">▶ sonar los dos en sincronía</button>
     <button id="stop">⏸ pausa</button>
+    <span style="color:var(--dim)">se oye:</span>
+    <button id="ha" class="on">__LA__</button>
+    <button id="hb">__LB__</button>
     <input type="range" id="seek" min="0" max="1000" value="0">
     <span class="num" id="clock">0.00 s</span>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="hold" class="gon">retener picos</button>
+    <button id="dif" class="gon">mostrar la diferencia</button>
+    <span style="color:var(--dim)">suavizado</span>
+    <input type="range" id="sm" min="0" max="95" value="55" style="max-width:150px">
+    <span class="num" id="smv">0.55</span>
+    <span class="big" id="gap" style="margin-left:auto"></span>
   </div>
   <div class="key">
     <span><i style="background:var(--a)"></i>__LA__</span>
     <span><i style="background:var(--b)"></i>__LB__</span>
-    <span><i style="background:var(--d)"></i>diferencia (el modelo menos la grabación)</span>
-    <span id="mode">foto fija</span>
+    <span><i style="background:var(--d)"></i>el modelo menos la grabación</span>
+    <span id="state">en pausa</span>
   </div>
-  <div class="times" id="times"></div>
-  <p class="note" id="winnote"></p>
 </div>
 
-<div class="card"><canvas id="c" width="1040" height="400"></canvas>
-  <p class="note">Las dos curvas juntas, para comparar. Abajo, los dos ecualizadores por
-  separado: el que suena se mueve en vivo y el otro queda en la foto del instante.</p></div>
+<div class="card"><canvas id="c" width="1100" height="400"></canvas>
+  <p class="note">Los dos a la vez, en vivo. El analizador tiene ventana, así que los primeros
+  milisegundos no se resuelven aquí: para el ataque está la página de fotos.__SNAPNOTE__</p></div>
 
-<div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-  <div><div class="key" style="margin:0 0 6px"><span><i style="background:var(--a)"></i>__LA__</span></div>
-    <canvas id="ba" width="512" height="230"></canvas></div>
-  <div><div class="key" style="margin:0 0 6px"><span><i style="background:var(--b)"></i>__LB__</span></div>
-    <canvas id="bb" width="512" height="230"></canvas></div>
-</div>
-
-<div class="card">
-  <div class="row"><button id="tog">mostrar la tabla del instante</button></div>
-  <div id="tab" style="display:none;margin-top:10px;max-height:360px;overflow:auto"></div>
+<div class="card grid2">
+  <div><div class="key" style="margin:0 0 6px"><span><i style="background:var(--a)"></i>__LA__</span>
+    <span id="la2" class="num"></span></div>
+    <canvas id="ba" width="540" height="240"></canvas></div>
+  <div><div class="key" style="margin:0 0 6px"><span><i style="background:var(--b)"></i>__LB__</span>
+    <span id="lb2" class="num"></span></div>
+    <canvas id="bb" width="540" height="240"></canvas></div>
 </div>
 </div>
 <script>
 const D = __DATA__;
+const F = D.centres, LO = F[0], HI = F[F.length-1];
 const cv = document.getElementById('c'), g = cv.getContext('2d');
 const bars = {a:{cv:document.getElementById('ba')}, b:{cv:document.getElementById('bb')}};
 for(const k in bars) bars[k].g = bars[k].cv.getContext('2d');
-const F = D.centres, A = D.a.rows, B = D.b.rows, T = D.times;
-let at = 0, live = null, playing = null;
 
-const au = {a: new Audio(D.a.src), b: new Audio(D.b.src)};
-let actx = null, nodes = {};
-function analyser(k){
-  if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); }
-  if(!nodes[k]){
+const au = {a:new Audio(D.a.src), b:new Audio(D.b.src)};
+for(const k in au){ au[k].preload='auto'; au[k].crossOrigin='anonymous'; }
+let actx=null, an={}, gn={}, hear='a', running=false, holdOn=true, difOn=true;
+const hold = {a:null, b:null};
+
+/* Both files are analysed at once while one is heard: each goes
+   source -> analyser -> gain -> output, and the gain of the one not being heard is zero.
+   `audio.muted` would not do - a muted element is still mixed, and a node that reaches
+   nothing may not be processed at all, so its analyser would read silence. */
+function build(){
+  if(actx) return;
+  actx = new (window.AudioContext||window.webkitAudioContext)();
+  for(const k of ['a','b']){
     const s = actx.createMediaElementSource(au[k]);
-    const an = actx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.35;
-    s.connect(an); an.connect(actx.destination);
-    nodes[k] = an;
+    an[k] = actx.createAnalyser();
+    an[k].fftSize = 8192;
+    an[k].smoothingTimeConstant = +document.getElementById('sm').value/100;
+    gn[k] = actx.createGain();
+    gn[k].gain.value = (k===hear)? 1 : 0;
+    s.connect(an[k]); an[k].connect(gn[k]); gn[k].connect(actx.destination);
   }
-  return nodes[k];
+}
+function setHear(k){
+  hear = k; build();
+  for(const q of ['a','b']) gn[q].gain.value = (q===k)? 1 : 0;
+  document.getElementById('ha').classList.toggle('on', k==='a');
+  document.getElementById('hb').classList.toggle('bon', k==='b');
 }
 
-const LO = F[0], HI = F[F.length-1];
-const PAD = {l:48, r:12, t:14, b:30};
-function X(hz){ const w = cv.width-PAD.l-PAD.r;
-  return PAD.l + w*Math.log2(hz/LO)/Math.log2(HI/LO); }
-function Y(db, lo, hi){ const h = cv.height-PAD.t-PAD.b;
-  return PAD.t + h*(1-(db-lo)/(hi-lo)); }
-
-function draw(){
-  const rows = [A[at]||[], B[at]||[]];
-  let vals = [].concat(rows[0], rows[1]).filter(v=>v!==null);
-  let top = vals.length? Math.max(...vals) : 0;
-  const lo = top-70, hi = top+6;
-  g.clearRect(0,0,cv.width,cv.height);
-  // grid
-  g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--grid');
-  g.fillStyle = '#8b97a8'; g.font = '11px ui-sans-serif,system-ui,sans-serif'; g.lineWidth = 1;
-  [50,100,200,500,1000,2000,5000,10000,16000].forEach(hz=>{
-    if(hz<LO||hz>HI) return;
-    const x = X(hz); g.beginPath(); g.moveTo(x,PAD.t); g.lineTo(x,cv.height-PAD.b); g.stroke();
-    g.textAlign='center';
-    g.fillText(hz>=1000? (hz/1000)+'k' : hz, x, cv.height-PAD.b+16);
+/* The levels one analyser reads, folded into the page's bands. */
+function read(k){
+  if(!an[k]) return null;
+  const buf = new Float32Array(an[k].frequencyBinCount);
+  an[k].getFloatFrequencyData(buf);
+  const df = actx.sampleRate/an[k].fftSize, e = Math.pow(2, 0.5/D.per_oct);
+  const off = (k==='b')? D.gain : 0;
+  return F.map(c=>{
+    const i0 = Math.max(1, Math.round(c/e/df)), i1 = Math.min(buf.length-1, Math.round(c*e/df));
+    if(i1 < i0) return null;
+    let s=0, n=0;
+    for(let i=i0;i<=i1;i++){ if(isFinite(buf[i])){ s += Math.pow(10, buf[i]/10); n++; } }
+    return n? 10*Math.log10(s/1) + off : null;
   });
-  for(let d=Math.ceil(lo/10)*10; d<hi; d+=10){
-    const y = Y(d,lo,hi); g.beginPath(); g.moveTo(PAD.l,y); g.lineTo(cv.width-PAD.r,y); g.stroke();
-    g.textAlign='right'; g.fillText(d.toFixed(0), PAD.l-6, y+4);
-  }
-  const line = (row,col,wd)=>{
-    g.strokeStyle = col; g.lineWidth = wd; g.beginPath(); let started=false;
-    for(let i=0;i<F.length;i++){ const v=row[i]; if(v===null||v===undefined){started=false;continue;}
-      const x=X(F[i]), y=Y(v,lo,hi);
-      if(!started){g.moveTo(x,y);started=true;} else g.lineTo(x,y); }
-    g.stroke();
-  };
-  line(rows[0], getComputedStyle(document.body).getPropertyValue('--a').trim(), 2);
-  line(rows[1], getComputedStyle(document.body).getPropertyValue('--b').trim(), 2);
-  // the difference, on its own zero line in the middle of the panel
-  const dif = F.map((_,i)=> (rows[0][i]===null||rows[1][i]===null||rows[0][i]===undefined
-                             ||rows[1][i]===undefined)? null : rows[1][i]-rows[0][i]);
-  g.setLineDash([4,3]);
-  line(dif.map(v=> v===null? null : lo + (hi-lo)*0.5 + v*0.5),
-       getComputedStyle(document.body).getPropertyValue('--d').trim(), 1.5);
-  g.setLineDash([]);
-  g.strokeStyle = '#2b3542'; g.beginPath();
-  g.moveTo(PAD.l, Y(lo+(hi-lo)*0.5,lo,hi)); g.lineTo(cv.width-PAD.r, Y(lo+(hi-lo)*0.5,lo,hi));
-  g.stroke();
-  // the live analyser on top of the frozen pair
-  if(live && playing){
-    const an = nodes[playing]; const buf = new Float32Array(an.frequencyBinCount);
-    an.getFloatFrequencyData(buf);
-    const sr = actx.sampleRate, df = sr/an.fftSize;
-    const e = Math.pow(2, 0.5/D.per_oct);
-    const row = F.map(c=>{
-      const i0 = Math.max(1,Math.floor(c/e/df)), i1 = Math.min(buf.length-1, Math.ceil(c*e/df));
-      if(i1<=i0) return null;
-      let s=0,n=0; for(let i=i0;i<=i1;i++){ if(isFinite(buf[i])){ s+=Math.pow(10,buf[i]/10); n++; } }
-      return n? 10*Math.log10(s)+D.live_offset : null;
-    });
-    g.globalAlpha = 0.9;
-    line(row, playing==='a'? '#bfe9ff' : '#ffe0b0', 1.2);
-    g.globalAlpha = 1;
-  }
-  g.fillStyle = '#e8edf4'; g.textAlign='left'; g.font='12px ui-sans-serif,system-ui,sans-serif';
-  g.fillText('dB', 10, PAD.t+4);
-  drawBars('a', rows[0], lo, hi);
-  drawBars('b', rows[1], lo, hi);
 }
 
-/// One file's own analyser, as bars a band wide — the frozen snapshot, or the live reading when
-/// that file is the one sounding.
-function drawBars(k, frozen, lo, hi){
-  const c = bars[k].cv, q = bars[k].g;
-  const col = getComputedStyle(document.body).getPropertyValue(k==='a'? '--a':'--b').trim();
+const PAD={l:48,r:12,t:14,b:30};
+function X(hz){ return PAD.l + (cv.width-PAD.l-PAD.r)*Math.log2(hz/LO)/Math.log2(HI/LO); }
+let lo=-110, hi=-20;
+function autoscale(rows){
+  let v=[]; rows.forEach(r=>{ if(r) r.forEach(x=>{ if(x!==null&&isFinite(x)) v.push(x); }); });
+  if(!v.length) return;
+  const top = Math.max(...v);
+  const want = Math.ceil((top+8)/5)*5;
+  hi += (want-hi)*0.08; lo = hi-90;
+}
+function Y(db){ return PAD.t + (cv.height-PAD.t-PAD.b)*(1-(db-lo)/(hi-lo)); }
+
+function curve(row,col,wd,dash){
+  if(!row) return;
+  g.setLineDash(dash||[]); g.strokeStyle=col; g.lineWidth=wd; g.beginPath();
+  let started=false;
+  for(let i=0;i<F.length;i++){ const v=row[i];
+    if(v===null||!isFinite(v)){ started=false; continue; }
+    const x=X(F[i]), y=Y(v);
+    if(!started){ g.moveTo(x,y); started=true; } else g.lineTo(x,y); }
+  g.stroke(); g.setLineDash([]);
+}
+
+function drawBars(k,row){
+  const c=bars[k].cv, q=bars[k].g;
+  const col=getComputedStyle(document.body).getPropertyValue(k==='a'?'--a':'--b').trim();
   q.clearRect(0,0,c.width,c.height);
-  const P = {l:34,r:6,t:8,b:22}, w = c.width-P.l-P.r, h = c.height-P.t-P.b;
-  q.strokeStyle = getComputedStyle(document.body).getPropertyValue('--grid');
-  q.fillStyle = '#8b97a8'; q.font='10px ui-sans-serif,system-ui,sans-serif'; q.lineWidth=1;
+  const P={l:34,r:6,t:8,b:22}, w=c.width-P.l-P.r, h=c.height-P.t-P.b;
+  q.strokeStyle=getComputedStyle(document.body).getPropertyValue('--grid');
+  q.fillStyle='#8b97a8'; q.font='10px ui-sans-serif,system-ui,sans-serif'; q.lineWidth=1;
   for(let d=Math.ceil(lo/20)*20; d<hi; d+=20){
-    const y = P.t + h*(1-(d-lo)/(hi-lo));
+    const y=P.t+h*(1-(d-lo)/(hi-lo));
     q.beginPath(); q.moveTo(P.l,y); q.lineTo(c.width-P.r,y); q.stroke();
-    q.textAlign='right'; q.fillText(d.toFixed(0), P.l-5, y+3);
-  }
+    q.textAlign='right'; q.fillText(d.toFixed(0), P.l-5, y+3); }
   [100,1000,10000].forEach(hz=>{ if(hz<LO||hz>HI) return;
-    const x = P.l + w*Math.log2(hz/LO)/Math.log2(HI/LO);
+    const x=P.l+w*Math.log2(hz/LO)/Math.log2(HI/LO);
     q.textAlign='center'; q.fillText(hz>=1000?(hz/1000)+'k':hz, x, c.height-P.b+14); });
-  let row = frozen;
-  if(playing===k && nodes[k]){
-    const an = nodes[k], buf = new Float32Array(an.frequencyBinCount);
-    an.getFloatFrequencyData(buf);
-    const sr = actx.sampleRate, df = sr/an.fftSize, e = Math.pow(2,0.5/D.per_oct);
-    row = F.map(cc=>{ const i0=Math.max(1,Math.floor(cc/e/df)), i1=Math.min(buf.length-1,Math.ceil(cc*e/df));
-      if(i1<=i0) return null; let s=0,n=0;
-      for(let i=i0;i<=i1;i++){ if(isFinite(buf[i])){ s+=Math.pow(10,buf[i]/10); n++; } }
-      return n? 10*Math.log10(s)+D.live_offset : null; });
-  }
-  const bw = w/F.length;
-  q.fillStyle = col;
-  for(let i=0;i<F.length;i++){
-    const v = row? row[i] : null; if(v===null||v===undefined) continue;
-    const y = P.t + h*(1-Math.min(Math.max((v-lo)/(hi-lo),0),1));
-    q.fillRect(P.l + i*bw + 0.5, y, Math.max(bw-1.2,1), c.height-P.b-y);
-  }
-  q.fillStyle='#8b97a8'; q.textAlign='left';
-  q.fillText(playing===k? 'en vivo' : 'foto', P.l+2, P.t+9);
+  if(!row) return;
+  const bw=w/F.length;
+  q.fillStyle=col;
+  for(let i=0;i<F.length;i++){ const v=row[i]; if(v===null||!isFinite(v)) continue;
+    const y=P.t+h*(1-Math.min(Math.max((v-lo)/(hi-lo),0),1));
+    q.fillRect(P.l+i*bw+0.5, y, Math.max(bw-1.2,1), c.height-P.b-y); }
+  if(holdOn && hold[k]){
+    q.strokeStyle='#ffffff88'; q.lineWidth=1.5; q.beginPath(); let st=false;
+    for(let i=0;i<F.length;i++){ const v=hold[k][i]; if(v===null||!isFinite(v)){st=false;continue;}
+      const x=P.l+i*bw+bw/2, y=P.t+h*(1-Math.min(Math.max((v-lo)/(hi-lo),0),1));
+      if(!st){q.moveTo(x,y);st=true;} else q.lineTo(x,y); }
+    q.stroke(); }
 }
 
-function setAt(i){
-  at = i;
-  document.querySelectorAll('#times button').forEach((b,k)=>b.classList.toggle('on', k===i));
-  document.getElementById('winnote').textContent =
-    'foto a ' + T[i] + ' ms, ventana de ' + D.wins[i] + ' ms desde ese instante, bandas de 1/'
-    + D.per_oct + ' de octava' + (D.gain!==0? '; al modelo se le aplicó ' + D.gain.toFixed(1)
-    + ' dB para comparar forma y no nivel' : '');
-  const t = T[i]/1000;
-  ['a','b'].forEach(k=>{ if(au[k].duration && t < au[k].duration) au[k].currentTime = t; });
-  document.getElementById('seek').value = Math.round(1000*t/D.span);
-  document.getElementById('clock').textContent = t.toFixed(2)+' s';
-  table(); draw();
-}
-
-function table(){
-  if(document.getElementById('tab').style.display==='none') return;
-  let h = '<table><tr><th>Hz</th><th>'+D.a.label+'</th><th>'+D.b.label+'</th><th>dif</th></tr>';
-  for(let i=0;i<F.length;i++){
-    const x=(A[at]||[])[i], y=(B[at]||[])[i];
-    if(x===null||y===null||x===undefined||y===undefined) continue;
-    h += '<tr><td>'+(F[i]>=1000? (F[i]/1000).toFixed(2)+'k' : F[i].toFixed(0))+'</td><td>'
-      + x.toFixed(1)+'</td><td>'+y.toFixed(1)+'</td><td>'+(y-x>=0?'+':'')+(y-x).toFixed(1)+'</td></tr>';
+function frame(){
+  const ra = read('a'), rb = read('b');
+  if(holdOn){
+    for(const [k,r] of [['a',ra],['b',rb]]){
+      if(!r) continue;
+      if(!hold[k]) hold[k]=r.slice();
+      else hold[k]=hold[k].map((v,i)=>{
+        const x=r[i]; if(x===null||!isFinite(x)) return v;
+        return (v===null||!isFinite(v))? x : Math.max(x, v-0.12); });
+    }
   }
-  document.getElementById('tab').innerHTML = h+'</table>';
+  autoscale([ra,rb]);
+  g.clearRect(0,0,cv.width,cv.height);
+  g.strokeStyle=getComputedStyle(document.body).getPropertyValue('--grid');
+  g.fillStyle='#8b97a8'; g.font='11px ui-sans-serif,system-ui,sans-serif'; g.lineWidth=1;
+  [50,100,200,500,1000,2000,5000,10000,16000].forEach(hz=>{ if(hz<LO||hz>HI) return;
+    const x=X(hz); g.beginPath(); g.moveTo(x,PAD.t); g.lineTo(x,cv.height-PAD.b); g.stroke();
+    g.textAlign='center'; g.fillText(hz>=1000?(hz/1000)+'k':hz, x, cv.height-PAD.b+16); });
+  for(let d=Math.ceil(lo/10)*10; d<hi; d+=10){
+    const y=Y(d); g.beginPath(); g.moveTo(PAD.l,y); g.lineTo(cv.width-PAD.r,y); g.stroke();
+    g.textAlign='right'; g.fillText(d.toFixed(0), PAD.l-6, y+4); }
+  if(D.snap){
+    const t = au.a.currentTime; let j=0;
+    for(let k=0;k<D.times.length;k++) if(D.times[k]/1000<=t+1e-9) j=k;
+    curve(D.snap.a[j], '#5bc8ff44', 1.5, [3,3]);
+    curve(D.snap.b[j], '#ffb45444', 1.5, [3,3]);
+  }
+  const A=getComputedStyle(document.body).getPropertyValue('--a').trim();
+  const B=getComputedStyle(document.body).getPropertyValue('--b').trim();
+  if(holdOn){ curve(hold.a, A+'55', 1); curve(hold.b, B+'55', 1); }
+  curve(ra, A, 2); curve(rb, B, 2);
+  if(difOn && ra && rb){
+    const mid = lo + (hi-lo)*0.5;
+    const d = F.map((_,i)=>{ const x=ra[i], y=rb[i];
+      return (x===null||y===null||!isFinite(x)||!isFinite(y))? null : mid + (y-x)*0.5; });
+    g.strokeStyle='#2b3542'; g.beginPath(); g.moveTo(PAD.l,Y(mid)); g.lineTo(cv.width-PAD.r,Y(mid));
+    g.stroke();
+    curve(d, getComputedStyle(document.body).getPropertyValue('--d').trim(), 1.5, [4,3]);
+  }
+  g.fillStyle='#e8edf4'; g.textAlign='left'; g.font='12px ui-sans-serif,system-ui,sans-serif';
+  g.fillText('dB', 10, PAD.t+4);
+  drawBars('a', ra); drawBars('b', rb);
+  // how far apart they are right now, over 500 Hz up, where both have something to say
+  if(ra && rb){
+    let s=0, n=0, top=-1e9;
+    for(let i=0;i<F.length;i++){ const x=ra[i], y=rb[i];
+      if(x===null||y===null||!isFinite(x)||!isFinite(y)) continue;
+      top=Math.max(top,x); }
+    for(let i=0;i<F.length;i++){ const x=ra[i], y=rb[i];
+      if(F[i]<500||x===null||y===null||!isFinite(x)||!isFinite(y)||x<top-60) continue;
+      s+=Math.abs(y-x); n++; }
+    document.getElementById('gap').textContent = n? ('ahora están a '+(s/n).toFixed(1)
+      +' dB de media, de 500 Hz arriba') : '';
+  }
+  const t=au.a.currentTime;
+  document.getElementById('clock').textContent=t.toFixed(2)+' s';
+  if(!seeking) document.getElementById('seek').value=Math.round(1000*t/D.span);
+  if(running) requestAnimationFrame(frame); else drawIdle();
 }
+function drawIdle(){ /* the last frame stays on screen when paused */ }
 
-const tb = document.getElementById('times');
-T.forEach((t,i)=>{ const b=document.createElement('button');
-  b.textContent = t>=1000? (t/1000)+' s' : t+' ms'; b.onclick=()=>{ stop(); setAt(i); };
-  tb.appendChild(b); });
-
-function play(k){
-  stop();
-  playing = k; live = true;
-  analyser(k); if(actx.state==='suspended') actx.resume();
-  au[k].play();
-  document.getElementById(k==='a'?'pa':'pb').classList.add(k==='a'?'on':'bon');
-  document.getElementById('mode').textContent = 'en vivo: '+D[k].label+' (la línea clara)';
-  tick();
+let seeking=false;
+function play(){
+  build(); if(actx.state==='suspended') actx.resume();
+  const t=au.a.currentTime;
+  for(const k of ['a','b']){ if(au[k].duration && t<au[k].duration) au[k].currentTime=t; au[k].play(); }
+  running=true;
+  document.getElementById('state').textContent='en vivo, los dos a la vez';
+  document.getElementById('play').classList.add('on');
+  requestAnimationFrame(frame);
+  sync();
 }
 function stop(){
-  ['a','b'].forEach(k=>{ au[k].pause(); });
-  document.getElementById('pa').classList.remove('on');
-  document.getElementById('pb').classList.remove('bon');
-  playing=null; live=null;
-  document.getElementById('mode').textContent='foto fija';
-  draw();
+  for(const k of ['a','b']) au[k].pause();
+  running=false;
+  document.getElementById('state').textContent='en pausa';
+  document.getElementById('play').classList.remove('on');
 }
-function tick(){
-  if(!playing) return;
-  const t = au[playing].currentTime;
-  document.getElementById('clock').textContent = t.toFixed(2)+' s';
-  document.getElementById('seek').value = Math.round(1000*t/D.span);
-  // the frozen pair follows the clock: the nearest snapshot at or before now
-  let i=0; for(let k=0;k<T.length;k++){ if(T[k]/1000<=t+1e-9) i=k; }
-  if(i!==at){ at=i;
-    document.querySelectorAll('#times button').forEach((b,k)=>b.classList.toggle('on', k===i));
-    table(); }
-  draw();
-  requestAnimationFrame(tick);
+/* The two elements are kept in step: B is nudged if it drifts more than 30 ms from A. */
+function sync(){
+  if(!running) return;
+  if(au.b.duration && Math.abs(au.b.currentTime-au.a.currentTime)>0.03
+     && au.a.currentTime<au.b.duration) au.b.currentTime=au.a.currentTime;
+  setTimeout(sync, 250);
 }
-document.getElementById('pa').onclick=()=>play('a');
-document.getElementById('pb').onclick=()=>play('b');
+document.getElementById('play').onclick=()=>{ running? stop() : play(); };
 document.getElementById('stop').onclick=stop;
-document.getElementById('seek').oninput=(e)=>{
-  const t = D.span*e.target.value/1000;
-  ['a','b'].forEach(k=>{ if(au[k].duration && t<au[k].duration) au[k].currentTime=t; });
+document.getElementById('ha').onclick=()=>setHear('a');
+document.getElementById('hb').onclick=()=>setHear('b');
+document.getElementById('hold').onclick=(e)=>{ holdOn=!holdOn; hold.a=hold.b=null;
+  e.target.classList.toggle('gon',holdOn); if(!running) frame(); };
+document.getElementById('dif').onclick=(e)=>{ difOn=!difOn; e.target.classList.toggle('gon',difOn);
+  if(!running) frame(); };
+document.getElementById('sm').oninput=(e)=>{
+  const v=+e.target.value/100; document.getElementById('smv').textContent=v.toFixed(2);
+  for(const k in an) an[k].smoothingTimeConstant=v; };
+document.getElementById('seek').oninput=(e)=>{ seeking=true;
+  const t=D.span*e.target.value/1000;
+  for(const k of ['a','b']) if(au[k].duration && t<au[k].duration) au[k].currentTime=t;
   document.getElementById('clock').textContent=t.toFixed(2)+' s';
-  let i=0; for(let k=0;k<T.length;k++){ if(T[k]/1000<=t+1e-9) i=k; }
-  at=i; document.querySelectorAll('#times button').forEach((b,k)=>b.classList.toggle('on',k===i));
-  table(); draw();
-};
-document.getElementById('tog').onclick=()=>{
-  const el=document.getElementById('tab');
-  el.style.display = el.style.display==='none'? 'block':'none';
-  document.getElementById('tog').textContent = el.style.display==='none'
-    ? 'mostrar la tabla del instante' : 'ocultar la tabla';
-  table();
-};
-window.addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault();
-  if(playing) stop(); else play('a'); } });
-setAt(0);
+  if(!running) frame(); };
+document.getElementById('seek').onchange=()=>{ seeking=false; };
+window.addEventListener('keydown',e=>{ if(e.code==='Space'){ e.preventDefault(); running?stop():play(); }
+  if(e.key==='1') setHear('a'); if(e.key==='2') setHear('b'); });
+document.getElementById('la2').textContent=D.a.secs.toFixed(2)+' s · '+D.a.rate+' Hz';
+document.getElementById('lb2').textContent=D.b.secs.toFixed(2)+' s · '+D.b.rate+' Hz';
+frame();
 </script></body></html>
 """
 
 
 def main(argv):
-    files, labels, out, per_oct, title = [], None, None, 6, None
+    files, labels, out, per_oct, title, snaps = [], None, None, 6, None, False
     times = [0, 2, 5, 10, 20, 50, 100, 200, 400, 800, 1600, 3200]
     i = 0
     while i < len(argv):
@@ -379,6 +389,8 @@ def main(argv):
                 title = v
             else:
                 per_oct = int(v)
+        elif a == '--snapshots':
+            snaps = True
         elif a.startswith('--'):
             print(__doc__)
             return 2
@@ -404,40 +416,43 @@ def main(argv):
         got.append((x, sr))
 
     rows = [spectra(x, sr, times, centres, per_oct) for x, sr in got]
-    # One gain on the second file, from the snapshots over 500 Hz up: shape, not level.
-    ds = []
-    for ra, rb in zip(rows[0], rows[1]):
-        for c, va, vb in zip(centres, ra, rb):
-            if c >= 500 and va is not None and vb is not None:
-                ds.append(va - vb)
+    ds = [va - vb
+          for ra, rb in zip(rows[0], rows[1])
+          for c, va, vb in zip(centres, ra, rb)
+          if c >= 500 and va is not None and vb is not None]
     gain = float(np.median(ds)) if ds else 0.0
-    rows[1] = [[None if v is None else round(v + gain, 2) for v in r] for r in rows[1]]
-    span = max(len(x) / sr for x, sr in got)
 
     data = {
         'centres': [round(c, 1) for c in centres],
         'times': times,
-        'wins': [win_ms(t) for t in times],
         'per_oct': per_oct,
-        'gain': gain,
-        'span': span,
-        'live_offset': 0.0,
-        'a': {'label': labels[0], 'rows': rows[0],
+        'gain': round(gain, 2),
+        'span': max(len(x) / sr for x, sr in got),
+        'a': {'label': labels[0], 'rate': got[0][1], 'secs': len(got[0][0]) / got[0][1],
               'src': 'data:audio/wav;base64,' + base64.b64encode(wav_bytes(*got[0])).decode()},
-        'b': {'label': labels[1], 'rows': rows[1],
+        'b': {'label': labels[1], 'rate': got[1][1], 'secs': len(got[1][0]) / got[1][1],
               'src': 'data:audio/wav;base64,' + base64.b64encode(wav_bytes(*got[1])).decode()},
     }
-    sub = (f'{len(times)} fotos del analizador, calculadas aquí con la misma ventana y las mismas '
-           f'bandas para los dos archivos. Al segundo se le aplicaron {gain:+.1f} dB para que se '
-           f'compare la forma y no el nivel. La línea clara, mientras algo suena, es el analizador '
-           f'en vivo.')
+    if snaps:
+        data['snap'] = {
+            'a': rows[0],
+            'b': [[None if v is None else round(v + gain, 2) for v in r] for r in rows[1]],
+        }
+    sub = (f'Los dos suenan en sincronía y los dos analizadores corren en vivo; se oye el que usted '
+           f'elija. Al segundo se le aplicaron {gain:+.1f} dB en pantalla para que se compare la '
+           f'forma y no el nivel — el sonido va intacto. Bandas de 1/{per_oct} de octava. '
+           f'Espacio: sonar o pausar. 1 y 2: cambiar de cuál se oye.')
+    snapnote = (' Las curvas punteadas de fondo son las fotos calculadas en Python en el instante '
+                'del reloj.' if snaps else '')
     html = (PAGE.replace('__DATA__', json.dumps(data))
             .replace('__TITLE__', title).replace('__SUB__', sub)
+            .replace('__SNAPNOTE__', snapnote)
             .replace('__LA__', labels[0]).replace('__LB__', labels[1]))
     with open(out, 'w', encoding='utf-8') as fh:
         fh.write(html)
-    print(f'wrote {out}  ({len(html) / 1e6:.2f} MB, {len(times)} snapshots, '
-          f'{len(centres)} bands of 1/{per_oct} octave, gain {gain:+.1f} dB)')
+    print(f'wrote {out}  ({len(html) / 1e6:.2f} MB, live, {len(centres)} bands of '
+          f'1/{per_oct} octave, gain {gain:+.1f} dB'
+          + (f', {len(times)} snapshots behind' if snaps else '') + ')')
     return 0
 
 
