@@ -173,11 +173,36 @@ pub fn build() -> Project {
 
     // ---- the strings and the continuo: (name, preset, pan, seed) ----
     let parts = [
-        ("demos.track.violin_1", "arcus.preset.violin_cantabile", -0.45, 11.0),
-        ("demos.track.violin_2", "arcus.preset.violin_cantabile", -0.15, 23.0),
-        ("demos.track.viola", "arcus.preset.viola_cantabile", 0.2, 37.0),
-        ("demos.track.cello", "arcus.preset.cello_cantabile", 0.45, 53.0),
-        ("demos.track.double_bass", "arcus.preset.bass_cantabile", 0.3, 71.0),
+        (
+            "demos.track.violin_1",
+            "arcus.preset.violin_cantabile",
+            -0.45,
+            11.0,
+        ),
+        (
+            "demos.track.violin_2",
+            "arcus.preset.violin_cantabile",
+            -0.15,
+            23.0,
+        ),
+        (
+            "demos.track.viola",
+            "arcus.preset.viola_cantabile",
+            0.2,
+            37.0,
+        ),
+        (
+            "demos.track.cello",
+            "arcus.preset.cello_cantabile",
+            0.45,
+            53.0,
+        ),
+        (
+            "demos.track.double_bass",
+            "arcus.preset.bass_cantabile",
+            0.3,
+            71.0,
+        ),
     ];
     let strings: Vec<song::Part> = parts
         .iter()
@@ -249,7 +274,11 @@ pub fn build() -> Project {
             .map(|v| viola_text(&v))
     });
     let cello = whole(|c| {
-        let g = if (7..10).contains(&c) { GROUND_WALK } else { GROUND };
+        let g = if (7..10).contains(&c) {
+            GROUND_WALK
+        } else {
+            GROUND
+        };
         Some((g.to_string(), 0))
     });
     let bass = whole(|c| {

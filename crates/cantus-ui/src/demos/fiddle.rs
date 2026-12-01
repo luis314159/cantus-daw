@@ -62,15 +62,96 @@ type Section = (
     &'static [&'static str],
 );
 const FORM: [Section; 9] = [
-    ("kickoff", 0.0, 2.0, Some(KICKOFF), Shuffle::Nashville, true, 0.7, &KICK_CHORDS),
-    ("a_part", 2.0, 8.0, Some(A_PART), Shuffle::Nashville, false, 0.62, &A_CHORDS),
-    ("a_part", 10.0, 8.0, Some(A_PART), Shuffle::Nashville, true, 0.66, &A_CHORDS),
-    ("b_part", 18.0, 8.0, Some(B_PART), Shuffle::Georgia, true, 0.7, &B_CHORDS),
-    ("b_part", 26.0, 8.0, Some(B_PART), Shuffle::Georgia, true, 0.72, &B_CHORDS),
-    ("banjo", 34.0, 8.0, None, Shuffle::Nashville, true, 0.6, &A_CHORDS),
-    ("a_part", 42.0, 8.0, Some(A_PART), Shuffle::Nashville, true, 0.7, &A_CHORDS),
-    ("b_part", 50.0, 8.0, Some(B_PART), Shuffle::Georgia, true, 0.74, &B_CHORDS),
-    ("tag", 58.0, 3.0, Some(TAG), Shuffle::Nashville, true, 0.74, &TAG_CHORDS),
+    (
+        "kickoff",
+        0.0,
+        2.0,
+        Some(KICKOFF),
+        Shuffle::Nashville,
+        true,
+        0.7,
+        &KICK_CHORDS,
+    ),
+    (
+        "a_part",
+        2.0,
+        8.0,
+        Some(A_PART),
+        Shuffle::Nashville,
+        false,
+        0.62,
+        &A_CHORDS,
+    ),
+    (
+        "a_part",
+        10.0,
+        8.0,
+        Some(A_PART),
+        Shuffle::Nashville,
+        true,
+        0.66,
+        &A_CHORDS,
+    ),
+    (
+        "b_part",
+        18.0,
+        8.0,
+        Some(B_PART),
+        Shuffle::Georgia,
+        true,
+        0.7,
+        &B_CHORDS,
+    ),
+    (
+        "b_part",
+        26.0,
+        8.0,
+        Some(B_PART),
+        Shuffle::Georgia,
+        true,
+        0.72,
+        &B_CHORDS,
+    ),
+    (
+        "banjo",
+        34.0,
+        8.0,
+        None,
+        Shuffle::Nashville,
+        true,
+        0.6,
+        &A_CHORDS,
+    ),
+    (
+        "a_part",
+        42.0,
+        8.0,
+        Some(A_PART),
+        Shuffle::Nashville,
+        true,
+        0.7,
+        &A_CHORDS,
+    ),
+    (
+        "b_part",
+        50.0,
+        8.0,
+        Some(B_PART),
+        Shuffle::Georgia,
+        true,
+        0.74,
+        &B_CHORDS,
+    ),
+    (
+        "tag",
+        58.0,
+        3.0,
+        Some(TAG),
+        Shuffle::Nashville,
+        true,
+        0.74,
+        &TAG_CHORDS,
+    ),
 ];
 
 /// The chord sounding at `beat` of a section whose bars are `chords`.
@@ -149,10 +230,13 @@ fn banjo_backup(chords: &[&str]) -> Vec<Ev> {
 /// between.
 fn banjo_break(chords: &[&str], tune: &[bowed::Written]) -> Vec<Ev> {
     let melody_at = |beat: f64| {
-        tune.iter()
-            .rev()
-            .find(|w| w.at <= beat + 1e-9)
-            .map(|w| if w.key > 74 { w.key - 12 } else { w.key })
+        tune.iter().rev().find(|w| w.at <= beat + 1e-9).map(|w| {
+            if w.key > 74 {
+                w.key - 12
+            } else {
+                w.key
+            }
+        })
     };
     let mut out = Vec::new();
     let sixteenths = chords.len() * 16;

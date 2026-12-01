@@ -386,7 +386,9 @@ impl Song {
                 continue;
             }
             let to = Ticks::from_beats_f64((n.at + n.len.max(1.0 / 64.0)).min(end)).min(length);
-            let mut note = self.p.make_note(from, (to - from).max(Ticks(1)), n.key, n.vel);
+            let mut note = self
+                .p
+                .make_note(from, (to - from).max(Ticks(1)), n.key, n.vel);
             note.art = n.art;
             if !n.bend.is_empty() {
                 note.expr = NoteExpr {

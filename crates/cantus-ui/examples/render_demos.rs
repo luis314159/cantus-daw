@@ -132,7 +132,10 @@ fn rms_db(x: &[f32], ch: usize, a: usize, b: usize) -> f64 {
     if b <= a {
         return -200.0;
     }
-    let e: f64 = x[a * ch..b * ch].iter().map(|v| f64::from(*v).powi(2)).sum();
+    let e: f64 = x[a * ch..b * ch]
+        .iter()
+        .map(|v| f64::from(*v).powi(2))
+        .sum();
     10.0 * (e / ((b - a) * ch) as f64).max(1e-20).log10()
 }
 
@@ -181,7 +184,11 @@ fn whole(out: &std::path::Path, only: &[String]) {
                 u.soloed = j == i;
             }
             let s = render(Arc::new(Snapshot::compile(&q, 0)), &opts).expect("a stem renders");
-            write_wav(&s, &t.name, &stems.join(format!("{:02}-{}.wav", i + 1, t.name)));
+            write_wav(
+                &s,
+                &t.name,
+                &stems.join(format!("{:02}-{}.wav", i + 1, t.name)),
+            );
             // Where the track plays: the share of its notes' time it is heard (−45 dBFS over
             // 100 ms), and its level there.
             let (mut heard, mut all, mut e) = (0usize, 0usize, Vec::new());

@@ -46,7 +46,10 @@ fn play(
         let mut buf = vec![0f32; 512 * 2];
         proc_.process(&mut buf, 2);
         out.extend_from_slice(&buf);
-        assert!(since.elapsed().as_secs() < 300, "the playback never finished");
+        assert!(
+            since.elapsed().as_secs() < 300,
+            "the playback never finished"
+        );
     }
     app.toggle_play();
     app.sync_engine();
@@ -72,7 +75,10 @@ fn a_person_adds_arcus_from_the_picker_and_hears_a_note() {
     assert!(arcus.in_category(Category::OtherInstruments));
     // Its presets are found by the picker's search, as a person types them.
     for word in ["violin", "viola", "cello", "fiddle", "pizzicato"] {
-        assert!(arcus.haystack.contains(word), "searching {word} finds Arcus");
+        assert!(
+            arcus.haystack.contains(word),
+            "searching {word} finds Arcus"
+        );
     }
     let before = app.project().tracks.len();
     let purpose = PickPurpose::AddInstrument { index: None };

@@ -1289,3 +1289,21 @@ de `release.yml` y la web contra un `release.json` de ejemplo. Lo que solo tú p
 - [ ] **La web tras publicar**: cantusdaw.com/plugins/ y /es/plugins/ muestran los botones
   activos (no «Llega con la próxima beta»), el sistema de tu computadora preseleccionado, y el
   SHA-256 de cada botón coincide con el de `SHA256SUMS.txt` de la versión.
+
+### Ronda 43 — Arcus en el selector y sus dos canciones (ADR 0157) <!-- r43:arcus-ship -->
+
+Verificado solo en emulación: el selector, la nota y las canciones se probaron por
+`CantusApp::assemble` con el motor manual y por render; nadie las ha oído en una tarjeta de
+sonido real todavía.
+
+- [ ] **Escucha las dos canciones**: `C:\projects\daw-r43\listen\arcus-demos\fiddle.wav`
+  (*Cedar Creek*) y `canon.wav` (*Canon en re*), y sus pistas solas en `*-stems\`. Dinos si el
+  violín de fiddle, el banjo y el contrabajo están bien equilibrados y si el canon suena a
+  cuarteto (o a órgano).
+- [ ] **En la app, con tu interfaz** (ASIO o WASAPI, a 128 muestras): *Archivo ▸ Canciones de
+  demostración* → *Cedar Creek* y *Canon en re (Pachelbel)*: suenan enteras sin cortes.
+  Apunta el búfer y el pico del medidor de CPU (el canon lleva cinco Arcus, dos violines a 4×
+  la frecuencia de muestreo).
+- [ ] **Desde el selector**: *Otros instrumentos* → *Arcus*; toca con el teclado MIDI y la
+  rueda de modulación (el arco) un legato en el chelo, luego el preset *Fiddle (country,
+  bluegrass)* con dobles cuerdas: ninguna nota se calla ni chasquea.
