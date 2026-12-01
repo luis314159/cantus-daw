@@ -39,6 +39,24 @@
 //! against it** and may well go to zero; the test that keeps that honest is that the statistic
 //! is a measurement of the render and not a setting.
 //!
+//! **And the click.** A cymbal's attack over 8 kHz is 10-11 dB louder than its modes can make it
+//! and the excess is gone by 100 ms: that is the stick itself, wood on bronze radiating while the
+//! ~160 us contact lasts, and not a plate mode at all. The drums' field has carried such a term
+//! from the start ("direct: the force through the band's filter (the click: as long as the
+//! contact)") and this plate's had only the tail, which the owner heard as something still a
+//! little strange after everything else was right.
+//!
+//! Measured the same way, as what the recording leaves over the model: per third octave, on three
+//! takes, with the level matched on the 500 Hz-6.3 kHz group where the attack already agreed -
+//! **+5 to +6 dB over the modes, nearly flat from 1.4 to 11.3 kHz, and over in a millisecond** -
+//! a short broad click, not a bright one. Measured unwindowed and onset-aligned on three takes,
+//! which agree within 1.6 dB in the top band
+//! (`research/cymbals-model7/reports/measured-identification-limit.md`).
+//!
+//! It is **self-calibrating**, which is what keeps it honest at every velocity: the click's energy
+//! in a band is that measured *share* of the band's own modal energy at the strike, and both are
+//! linear in the force, so one set of measured ratios holds for a whisper and for a crash.
+//!
 //! Nothing here allocates, locks or iterates unboundedly once [`Field::new`] has run, and with
 //! every ratio at zero it adds exactly nothing, to the bit.
 
@@ -55,6 +73,35 @@ pub(crate) const BANDS: usize = 19;
 /// turns the statistic into a level. The two takes agree within 2–6 dB, and the shape — a floor
 /// that **rises with frequency** — is the signature of an energy cascade: energy flows up, so the
 /// top bands carry proportionally more of it.
+/// **The click**, in dB over the band's own modal energy in the **first millisecond** — measured
+/// unwindowed and onset-aligned, against the same band at 20-100 ms, on three takes.
+///
+/// | 0-1 ms | 5.7-11.3 kHz | 2.8-5.7 kHz | 1.4-2.8 kHz |
+/// |---|---|---|---|
+/// | recording | -14.6 / -16.0 / -16.2 dB | -19.0 / -21.2 / -20.1 | -18.4 / -20.1 / -24.0 |
+/// | the modes alone | -22.2 | -25.1 | -26.0 |
+///
+/// So the excess is **+5 to +6 dB, nearly flat from 1.4 to 11.3 kHz**, and it is over in a
+/// millisecond: a short, broad click and not a bright one.
+///
+/// **The window is the whole of it, and the first version of this table got it wrong by 18 dB.**
+/// That one was derived from the 0-20 ms row of `pair.py`, which Hann-windows the segment and so
+/// attenuates the first millisecond almost to nothing - it cannot see a click at all, in either
+/// file. Calibrating a 1 ms event against a 20 ms window asked for twenty times the energy, and
+/// the render came out 7-8 dB over the recording in 0-2 ms with its crest at 22.5 dB where the
+/// recording is 16.7 and its attack centroid at 8 950 Hz where the recording is 4 067. Two
+/// statistics that were already right went wrong, which is what said the number was and not the
+/// mechanism.
+///
+/// Zero under a kilohertz: a millisecond is one cycle there and nothing can be measured in it.
+const CLICK: &[(f64, f32)] = &[
+    (1_000.0, -60.0),
+    (1_414.0, 5.9),
+    (4_000.0, 5.0),
+    (8_000.0, 6.2),
+    (11_300.0, 6.2),
+];
+
 const FLOOR: &[(f64, f32, f32)] = &[
     (283.0, -26.5, -26.5),
     (566.0, -24.0, -24.0),
@@ -78,6 +125,17 @@ struct Band {
     want: [f64; 2],
     env: [f64; 2],
     k: f64,
+    /// The click: this band's own filter for it, shared by the lanes because it is one physical
+    /// event, the measured share of the band's modal energy, and the impulse response's energy,
+    /// which is what turns that share into an amplitude.
+    click: Third,
+    share: f64,
+    ir: f64,
+    /// The impulse waiting to be struck into `click`. It is held rather than fired inside
+    /// `drive`, because the **first sample** of a band-pass's impulse response is the largest and
+    /// firing it there would throw it away: `drive` returns nothing and `tick` is what reads the
+    /// filter. That cost 1.4 dB of the click's energy until this file's own test measured it.
+    pending: f64,
 }
 
 /// The field, sounding.
@@ -86,7 +144,16 @@ pub(crate) struct Field {
     bands: Vec<Band>,
     rng: u32,
     on: bool,
+    /// A strike is waiting for the energy that tells the click how loud to be. It fires on the
+    /// first [`Field::drive`] after the strike, which is at most [`EVERY`] samples later - under
+    /// a millisecond and a half, and inside the contact itself.
+    armed: bool,
+    rate: f64,
 }
+
+/// The window the click's share was measured over: the **first millisecond**, unwindowed and
+/// onset-aligned, which is where a click lives and the only window that can see one.
+const CLICK_WINDOW: f64 = 0.001;
 
 /// The follower's time constant. It is **not** there to reject the beating any more — the energy
 /// it follows has none — only to keep a strike from stepping the noise on in one sample, so it is
@@ -114,6 +181,25 @@ pub(crate) fn band_of(hz: f64) -> Option<usize> {
         return None;
     }
     Some(i as usize)
+}
+
+/// The click's share at `hz`, read on log frequency and held flat outside the table.
+fn click_at(hz: f64) -> f64 {
+    let n = CLICK.len();
+    if hz <= CLICK[0].0 {
+        return CLICK[0].1 as f64;
+    }
+    if hz >= CLICK[n - 1].0 {
+        return CLICK[n - 1].1 as f64;
+    }
+    for i in 1..n {
+        if hz < CLICK[i].0 {
+            let x = crate::math::log2(hz / CLICK[i - 1].0)
+                / crate::math::log2(CLICK[i].0 / CLICK[i - 1].0);
+            return CLICK[i - 1].1 as f64 + x * (CLICK[i].1 - CLICK[i - 1].1) as f64;
+        }
+    }
+    CLICK[n - 1].1 as f64
 }
 
 fn read(hz: f64, pick: fn(&(f64, f32, f32)) -> f32) -> f32 {
@@ -155,6 +241,10 @@ impl Field {
                 want: [0.0; 2],
                 env: [0.0; 2],
                 k: crate::math::exp(-1.0 / (TAU * rate)),
+                click: Third::new(hz, rate),
+                pending: 0.0,
+                share: crate::math::powf(10.0f64, click_at(hz) / 10.0),
+                ir: e,
             });
         }
         Field {
@@ -169,6 +259,8 @@ impl Field {
             },
             bands,
             on: true,
+            armed: false,
+            rate,
         }
     }
 
@@ -181,7 +273,10 @@ impl Field {
     }
 
     pub(crate) fn rest(&mut self) {
+        self.armed = false;
         for b in &mut self.bands {
+            b.click.reset();
+            b.pending = 0.0;
             for m in 0..2 {
                 b.noise[m].reset();
                 b.want[m] = 0.0;
@@ -190,12 +285,30 @@ impl Field {
         }
     }
 
+    /// The plate has been struck: the click fires on the next [`Field::drive`], which is what
+    /// tells it how loud to be.
+    pub(crate) fn strike(&mut self) {
+        self.armed = true;
+    }
+
     /// The modes' mean square in each band, per lane, as the bank gathered it. Called every
     /// [`EVERY`] samples off nothing but the state the bank already holds.
     pub(crate) fn drive(&mut self, near: &[f32], side: &[f32]) {
+        let fire = self.armed;
+        let rate = self.rate;
+        self.armed = false;
         for (i, b) in self.bands.iter_mut().enumerate() {
             b.want[0] = near.get(i).copied().unwrap_or(0.0) as f64;
             b.want[1] = side.get(i).copied().unwrap_or(0.0) as f64;
+            if !fire || b.share <= 0.0 || b.ir <= 0.0 || b.want[0] <= 0.0 {
+                continue;
+            }
+            // The click's energy is `share` times the band's own modal energy over the window the
+            // share was measured in (20 ms), and an impulse of amplitude `a` through this band
+            // carries `a^2 * ir`. So the amplitude follows from the measurement and the strike,
+            // with no level of its own to get wrong.
+            let want = b.share * b.want[0] * CLICK_WINDOW * rate;
+            b.pending = (want / b.ir).sqrt();
         }
     }
 
@@ -211,6 +324,11 @@ impl Field {
         }
         let mut out = [0.0f64; 2];
         for b in &mut self.bands {
+            // The click rings out of its own filter, one event for both lanes.
+            let c = b.click.tick(b.pending);
+            b.pending = 0.0;
+            out[0] += c;
+            out[1] += c;
             for (m, o) in out.iter_mut().enumerate() {
                 b.env[m] = b.k * b.env[m] + (1.0 - b.k) * b.want[m];
                 if b.ratio[m] == 0.0 || b.env[m] <= 0.0 {

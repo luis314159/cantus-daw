@@ -366,3 +366,94 @@ fn the_bands_add_up() {
         "the field's total is {db:+.2} dB against the sum of its floors: the bands do not add up"
     );
 }
+
+/// **The click is the measured share of the band's own modal energy.** Not a level of its own:
+/// the share and the strike together fix it, and both the click and the modes are linear in the
+/// force, so one set of measured ratios holds for a whisper and for a crash.
+///
+/// Measured as the energy the click adds, with the tail's own taken out by rendering twice,
+/// against `share x modal energy x CLICK_WINDOW`. The share is over the **first millisecond**: a
+/// first version of this table calibrated it against a 20 ms Hann-windowed row, which attenuates
+/// the first millisecond almost to nothing and so asked for twenty times the energy - the render
+/// came out 7-8 dB over in 0-2 ms, with its crest at 22.5 dB where the recording is 16.7 and its
+/// attack centroid at 8 950 Hz where the recording is 4 067.
+#[test]
+fn the_click_is_the_share_that_was_measured() {
+    let mut worst = 0.0f64;
+    for i in 0..BANDS {
+        let hz = 200.0 * math::exp2(i as f64 / 3.0);
+        let share = math::powf(10.0f64, super::click_at(hz) / 10.0);
+        // Only the bands the click is really for. Where the share is tiny — the ramp from
+        // nothing under a kilohertz — the click is a few per cent of the band and what this
+        // measurement can resolve is set by the **cross term** between the click and the tail,
+        // which has no mean but is larger than the thing being measured. Reading -1.0 dB there is
+        // the noise of the method, not the level, so the test does not pretend to hold it.
+        if share < 0.1 {
+            continue;
+        }
+        let ms = 1.0f64;
+        // The measurement window is long enough to catch the whole ring of the band's filter
+        // (a third octave at 1.4 kHz rings about 1.5 ms); the SHARE is over `CLICK_WINDOW`, the
+        // first millisecond, which is where a click lives and the only window that can see one.
+        // A hundred milliseconds: long enough to hold the whole ring of the lowest band that has
+        // a click (a third octave at 1.4 kHz rings about 1.5 ms, but the probe that normalises it
+        // integrates 8 192 samples, so the window has to be generous or the test reads the
+        // truncation and not the level).
+        let n = (0.100 * SR) as usize;
+        let go = |strike: bool| -> f64 {
+            let mut f = Field::new(SR, 0x51EB);
+            if strike {
+                f.strike();
+            }
+            let mut near = vec![0.0f32; BANDS];
+            near[i] = ms as f32;
+            f.drive(&near, &near);
+            (0..n)
+                .map(|_| {
+                    let v = f.tick().0 as f64;
+                    v * v
+                })
+                .sum()
+        };
+        let added = go(true) - go(false);
+        let want = share * ms * super::CLICK_WINDOW * SR;
+        let db = 10.0 * math::log10(added.max(1e-300) / want);
+        worst = worst.max(db.abs());
+        assert!(
+            db.abs() < 1.0,
+            "at {hz:.0} Hz the click adds {db:+.2} dB against the share it was measured to be"
+        );
+    }
+    println!("the click is within {worst:.2} dB of its measured share in every band that has one");
+}
+
+/// And with no strike it adds nothing: the click is an event, not a level.
+#[test]
+fn no_strike_is_no_click() {
+    let mut a = Field::new(SR, 0x51EC);
+    let mut b = Field::new(SR, 0x51EC);
+    b.strike();
+    let near = vec![1.0f32; BANDS];
+    a.drive(&near, &near);
+    b.drive(&near, &near);
+    let mut differs = false;
+    for _ in 0..(0.1 * SR) as usize {
+        let (x, _) = a.tick();
+        let (y, _) = b.tick();
+        if x != y {
+            differs = true;
+        }
+    }
+    assert!(
+        differs,
+        "the strike changed nothing, so this test proves nothing"
+    );
+    // And a field that is never struck is the tail alone, which `the_bands_add_up` already pins.
+    let mut c = Field::new(SR, 0x51EC);
+    c.drive(&near, &near);
+    let mut d = Field::new(SR, 0x51EC);
+    d.drive(&near, &near);
+    for _ in 0..4_800 {
+        assert_eq!(c.tick(), d.tick(), "two unstruck fields differ");
+    }
+}

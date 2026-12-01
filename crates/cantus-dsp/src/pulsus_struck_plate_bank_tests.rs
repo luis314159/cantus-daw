@@ -1033,6 +1033,7 @@ fn the_rides_first_sound() {
     let mut live: Vec<(f64, usize)> = Vec::new();
     let mut fld = super::super::field::Field::new(SR, RIDE.salt);
     fld.set_on(std::env::var_os("CANTUS_PLATE_NOFIELD").is_none());
+    let only = std::env::var_os("CANTUS_PLATE_FIELDONLY").is_some();
     let mut fe_near = vec![0.0f32; super::super::field::BANDS];
     let mut fe_side = vec![0.0f32; super::super::field::BANDS];
     let mut strike = |b: &mut Bank, at: &[usize], watch: bool| -> (Vec<f32>, Vec<f32>) {
@@ -1045,6 +1046,11 @@ fn the_rides_first_sound() {
             for a in at {
                 if i == *a {
                     b.wake();
+                }
+                if i == *a {
+                    // The stick's own click, which is not a mode: it fires on the next gather,
+                    // inside the contact itself.
+                    fld.strike();
                 }
                 if i >= *a && i < a + width {
                     let u = (i - *a) as f64 / width as f64;
@@ -1061,13 +1067,24 @@ fn the_rides_first_sound() {
             // (9-11 dB at the top octave), driven by the modes' **energy** so it inherits their
             // decay and none of their beating. `CANTUS_PLATE_NOFIELD=1` leaves it out, which is
             // what the owner heard when he said it still felt a little fake.
-            if b.gather_now() {
+            // On the 64-sample grid, **and on the strike itself**: the click has to be at the
+            // strike and not up to 64 samples after it, or its ring lands outside the
+            // millisecond its level was measured in (that cost it 6 dB and a day). Keyed on the
+            // absolute sample, so a block boundary is still not an event.
+            if b.gather_now() || at.contains(&i) {
                 b.band_energy(&mut fe_near, &mut fe_side);
                 fld.drive(&fe_near, &fe_side);
             }
             let (fm, fs) = fld.tick();
-            near.push(m + fm);
-            room.push(s + fs);
+            // `CANTUS_PLATE_FIELDONLY=1` writes the field without the modes, which is the only
+            // way to measure what the field itself is doing inside a whole plate.
+            if only {
+                near.push(fm);
+                room.push(fs);
+            } else {
+                near.push(m + fm);
+                room.push(s + fs);
+            }
             if watch && i % (SR as usize / 2) == 0 {
                 live.push((i as f64 / SR, b.live()));
             }
