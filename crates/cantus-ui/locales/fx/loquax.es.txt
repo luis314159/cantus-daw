@@ -223,3 +223,5 @@ loquax.colourway = Acabado
 loquax.d.tube = El tubo
 loquax.hint.bands = Niveles de las bandas
 loquax.hint.bands_tip = Arrastra sobre las bandas para dibujar sus niveles, de -24 a +12 dB; cada trazo es un paso de deshacer.
+loquax.l.tilt.short = Inclinación
+loquax.l.pulsewidth.short = Ancho

@@ -217,10 +217,34 @@ fn resolve(src: Src<'_>, caps: bool) -> String {
         Src::Key(k) => crate::i18n::t(k),
     };
     if caps {
-        s.to_uppercase()
+        upper(&s)
     } else {
         s
     }
+}
+
+/// Units keep their case in capitals (round 43, `polish`: "+40 DB", "460 NS" read as other
+/// words): `dB`, `ms` and the rest are symbols, not letters of the word.
+const UNITS: &[&str] = &[
+    "dB", "dBFS", "dBTP", "dB/oct", "dB/s", "ns", "µs", "ms", "s", "Hz", "kHz", "st", "ct", "cm/s",
+    "smp", "bpm",
+];
+
+/// `s` in capitals, its unit symbols as they are.
+pub fn upper(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for (i, word) in s.split(' ').enumerate() {
+        if i > 0 {
+            out.push(' ');
+        }
+        let core = word.trim_end_matches([',', '.', ';', ':', ')']);
+        if UNITS.contains(&core) {
+            out.push_str(word);
+        } else {
+            out.push_str(&word.to_uppercase());
+        }
+    }
+    out
 }
 
 /// What a text is set in: its role, the scale and the lettering.
@@ -351,11 +375,7 @@ fn fit_uncached(
                 let short_key = format!("{key}.short");
                 let short = crate::i18n::t(&short_key);
                 if short != short_key {
-                    let short = if text.caps {
-                        short.to_uppercase()
-                    } else {
-                        short
-                    };
+                    let short = if text.caps { upper(&short) } else { short };
                     let gs = layout(ctx, &short, set);
                     if gs.size().x <= width + 0.01 {
                         return Some((gs, true));

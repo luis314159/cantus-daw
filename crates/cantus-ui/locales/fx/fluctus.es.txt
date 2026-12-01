@@ -1,6 +1,6 @@
 # Fluctus — de Fluctus. Cada clave necesita su gemela en fluctus.en.txt.
 effect.fluctus = Fluctus modelador de volumen
-fx.fluctus.about = Un nivel dibujado que se repite a tempo: bombeo sin sidechain, cortes y crescendos.
+fx.fluctus.about = Un nivel dibujado que se repite a tempo: bombeo sin cadena lateral, cortes y crescendos.
 fx.fluctus.depth = Profundidad
 fx.fluctus.div = Duración
 fx.fluctus.offset = Desfase

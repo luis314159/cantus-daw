@@ -87,7 +87,7 @@ interop.report.x_polarity = La polaridad en {name}
 interop.report.x_swap = El intercambio izquierda/derecha en {name}
 interop.report.x_fx_off = La cadena de inserciones apagada en {name}
 interop.report.x_slot_mix = La mezcla seco/húmedo de una ranura en {name} (Cantus la recupera; las demás no)
-interop.report.x_sidechain = El sidechain en {name} se guarda para Cantus; otras aplicaciones no lo verán.
+interop.report.x_sidechain = El cadena lateral en {name} se guarda para Cantus; otras aplicaciones no lo verán.
 interop.report.x_master_width = La anchura del máster
 interop.report.x_master_polarity = La polaridad del máster
 

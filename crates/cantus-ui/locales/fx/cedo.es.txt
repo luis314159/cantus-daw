@@ -163,3 +163,5 @@ fx.cedo.lfhz = Suelo automático en vigor
 cedo.l.floor = Suelo de la fase lineal
 cedo.floor.auto = Automático
 cedo.floor.widest = Automático · 1000 Hz · 55.3 ms
+cedo.l.edge.short = Suavizado
+cedo.l.floor.short = Suelo lineal

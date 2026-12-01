@@ -38,7 +38,7 @@ host.editor.count = {n} parámetros
 host.editor.ungrouped = Parámetros
 host.editor.key = Llave: {strip}
 host.editor.key_none = Llave: ninguna
-host.editor.key_tip = El canal cuya salida alimenta la entrada de sidechain del plug-in
+host.editor.key_tip = El canal cuya salida alimenta la entrada de cadena lateral del plug-in
 host.preset.none = Aún no hay estados guardados: guarda uno abajo
 
 # --- el gestor, en Ajustes ---

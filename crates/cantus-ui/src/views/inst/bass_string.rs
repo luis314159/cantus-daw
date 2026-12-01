@@ -219,6 +219,11 @@ pub fn display(
                     Pos2::new(0.5 * (x + prev), neck.bottom() + 8.0 * k),
                     Vec2::new(20.0 * k, 12.0 * k),
                 );
+                plate(
+                    b,
+                    Rect::from_center_size(lr.center(), Vec2::new(15.0 * k, 11.0 * k)),
+                    s,
+                );
                 micro(b, lr, &format!("{f}"), t.text_dim, Align2::CENTER_CENTER, s);
             }
         }
@@ -246,6 +251,14 @@ pub fn display(
             let lr = Rect::from_min_size(
                 Pos2::new(geo.x(v.scale) + 6.0 * k, y - 6.0 * k),
                 Vec2::new(24.0 * k, 12.0 * k),
+            );
+            plate(
+                b,
+                Rect::from_min_size(
+                    lr.min - Vec2::new(2.0 * k, -0.5 * k),
+                    Vec2::new(19.0 * k, 11.0 * k),
+                ),
+                s,
             );
             micro(
                 b,
@@ -545,4 +558,12 @@ fn harmonics(
         Vec2::new(strip.width(), 12.0 * k),
     );
     micro(b, lr, &st, t.text_dim, Align2::LEFT_CENTER, s);
+}
+
+/// A label's plate in the display's own ground (round 43, `polish`): Gravis's scope
+/// graticule — its centre lines and their ticks — ran through the fret numbers and the
+/// strings' names.
+fn plate(b: &mut Brush, r: Rect, s: &Style) {
+    let ground = crate::kit::skin::display_ink(s).ground;
+    b.rrect(b.snap_rect(r), 2.0 * s.k, Fill::Solid(ground));
 }

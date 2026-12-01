@@ -1080,6 +1080,10 @@ fn history(
         }
         for sec in 1..=secs {
             let x = plot.right() - sec as f32 / (porta::COLUMN_MS * 0.001) * dx;
+            if x < plot.left() + 28.0 * k {
+                // The dB column's: "−4 s" sat on "−72" (round 43, `polish`).
+                continue;
+            }
             micro(
                 b,
                 pos2(x + 2.0 * k, plot.bottom() - 2.0 * k),
@@ -1708,7 +1712,9 @@ fn key_strip(
                 Role::Micro,
                 ink.dim,
                 tk,
-                None,
+                // On plates, as the level plot's: the filter's slope ran through "50 Hz"
+                // (round 43, `polish`).
+                Some(ink.plate),
                 format_args!("{}", Hz(f)),
             );
             ruler.placed(r);

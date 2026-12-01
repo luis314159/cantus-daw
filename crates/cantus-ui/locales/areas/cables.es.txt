@@ -7,8 +7,8 @@ cables.legend = Ruteo
 # (ronda 26: la fila de la anchura Ancha que decía también SALIDA dice ahora DESTINO).
 cables.legend.output = salida
 cables.legend.send = envío
-cables.legend.key = sidechain
-cables.legend.hint = Cables del canal seleccionado: gruesa = su salida · fina = un envío · punteada a una llave = key de un sidechain
+cables.legend.key = cadena lateral
+cables.legend.hint = Cables del canal seleccionado: gruesa = su salida · fina = un envío · punteada a una llave = key de un cadena lateral
 
 # El interruptor de la fila de título: qué cables dibuja la banda.
 cables.view = Cables
@@ -19,7 +19,7 @@ cables.view.all = Todos
 cables.hint.view = Cables bajo los canales: ninguno, los de los canales seleccionados o todos
 
 # La barra de ayuda sobre la banda.
-cables.hint.port = Arrastra a un canal, o clic aquí y luego en un canal: un envío · Ctrl: dirigir la salida allí · Alt: sidechain
+cables.hint.port = Arrastra a un canal, o clic aquí y luego en un canal: un envío · Ctrl: dirigir la salida allí · Alt: cadena lateral
 cables.hint.cable = Clic para seleccionar · Supr lo quita · arrastra su extremo para moverlo · clic derecho para su menú
 cables.hint.pill = Nivel del envío · arrastra para cambiarlo · doble clic para 0 dB · clic derecho para el menú de la ruta
 cables.hint.chip = Desplazarse hasta este canal
@@ -28,7 +28,7 @@ cables.hint.band = Arrastra para hacer la banda de cables más alta o más baja 
 # Qué es un cable, en la barra de ayuda («3 Teclas → 15 Reverb · envío · −6.0 dB · post-fader»).
 cables.kind.output = salida
 cables.kind.send = envío
-cables.kind.key = sidechain
+cables.kind.key = cadena lateral
 cables.tap.post = post-fader
 cables.tap.pre = pre-fader
 cables.send_off = apagado
@@ -43,7 +43,7 @@ cables.scope.both = En ambos sentidos
 cables.menu.kinds = Tipos
 cables.kinds.outputs = Salidas
 cables.kinds.sends = Envíos
-cables.kinds.keys = Keys de sidechain
+cables.kinds.keys = Keys de cadena lateral
 cables.menu.detail = Detalle
 cables.detail.levels = Niveles de envío
 cables.detail.master = Salidas al master

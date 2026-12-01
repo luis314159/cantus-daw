@@ -677,3 +677,39 @@ Also in this delivery:
   at the head of *Add effect ▸* now. U.1's typed value built its unit and its field's rect
   on every idle frame of every knob (the Wavetable's editor at 1 634 allocations against
   1 560): built only while the field opens or is open (1 546).
+
+## The plug-ins, unit by unit (2026-12-01)
+
+The owner saw every unit three ways — its own skin, the house look, the house look with the
+desk's sphere knob — and kept the skins: "me gusta que se sienta que cada uno tiene su
+propia personalidad". So the skins stay the default and each one's detail is polished; the
+house look (faces off) stays the calm option. Three review agents read the 71 skin shots
+(Spanish, 100 %); what they found and was real is fixed here:
+
+- **Lacquer** (Chorda, Spatium…): the sheen's edge, a hard line across the knobs' labels,
+  fades out below a card's header; a header keeps its cut. The kit gallery's six lacquer
+  goldens re-blessed in this commit (7.2 % of pixels at 1×, worst by 24 — only the fade).
+- **Words**: `kit::text::upper` capitalises a label but keeps its units (dB, ms, Hz, cm/s…);
+  the pedal and face captions use it. Modulation sources and macro names have words in
+  Spanish (`mod.chip.*`, `macro.word.*`: Tecla, Azar, Rueda, Saturación, Dureza…), cached
+  per frame (thread-local, cleared past 512) so no editor's allocation budget moves.
+  "Sidechain" is "Cadena lateral" everywhere in Spanish; Whammy is "Pedal de tono" (a
+  trademark kept out); decimal points in Vinculum and Vetus; short forms for Cedo,
+  Comparatio, Loquax, Purus and Spatium's early reflections ("Nivel", "Tamaño").
+- **On displays**: Comprimo's "Escala" in the display's dim ink; Exemplar's velocity marks
+  and Gravis's frets and string names on a plate; Fervor's harmonic number inside the plot;
+  Multiplex's mid/side words placed clear of every band centre; Latitudo's ring labels on
+  the baseline; Porta's first time label skipped where it met the axis, its frequencies on a
+  plate; Tonus's legend glyphs in the unit's hue and its words in the dim ink.
+- **Cards**: Calor's and Organum's own titles carry the rule after them (`band::title_rule`).
+- **The desk**: an empty place for the next strip is its quiet groove only (no ghost cap).
+
+Still open from the reviews, in order: tags touching curves (Comparatio, Timeshaper, Vetus,
+Shimmer/Caelum, Vibrans, Culmen, Deesser, Anulus, Arca), empty cards (Tremor, Concentus,
+Nitor, Discrimen, Aula, Loquax, Enhancer), cryptic abbreviations (Culmen, Exemplar's zone
+grid, Latitudo, Multiplex), Tabula/Fragor pedal labels off-centre, Fractus's grain labels,
+Lenis's band pill, Translatio's title against Cambiar, Tonus's knob sizes, Rota's "Si",
+disabled controls too faint (Tremor, Impetus, Concentus), Delay's dotted-note glyph.
+
+Held by: the whole `cantus-ui` suite (426 targets green after the re-bless), `kit_gallery`,
+the i18n test (every key in both locales), clippy `-D warnings`, rustfmt on each file.

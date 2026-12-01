@@ -564,22 +564,6 @@ pub(crate) fn fader_cap(
     fader::note(host, r, with);
 }
 
-/// The ghost of an empty strip's cap (round 43, `polish`: was a flat 4-px bar): the cap's
-/// outline at 0 dB, faint, its index across it — a place for a fader, not one.
-pub(crate) fn cap_ghost(b: &mut Brush, gx: f32, y: f32, w: f32, p: &Pal) {
-    let px = b.px();
-    let ink = mix(p.surface, p.ink4, 0.55);
-    let r = b.snap_rect(Rect::from_center_size(pos2(gx, y), vec2(w, w.min(16.0))));
-    b.rrect_stroke(r, 2.5, px, ink);
-    b.hline(
-        r.left() - 2.0,
-        r.right() + 2.0,
-        b.snap(y) + 0.5 * px,
-        px,
-        ink,
-    );
-}
-
 /// An empty strip's groove (round 43, `polish`): the slot only engraved — a faint line and
 /// its lip — so a place for a strip stays quieter than the strips in use.
 pub(crate) fn groove_quiet(b: &mut Brush, gx: f32, top: f32, bot: f32, p: &Pal) {

@@ -123,3 +123,4 @@ purus.p.room = Room {db} dB
 purus.p.none = Every module off
 purus.tip.comb = Drag a needle up or down: the fundamental follows it
 purus.tip.tail = Drag up or down to set the reduction; drag the mark to keep more or less of the early reflections
+purus.l.early.short = Early

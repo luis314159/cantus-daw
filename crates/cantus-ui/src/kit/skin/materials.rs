@@ -143,8 +143,15 @@ pub fn finish(
             // edge dark.
             let cut = rect.top() + rect.height() * 0.42;
             let upper = Rect::from_min_max(rect.min, Pos2::new(rect.right(), cut));
-            b.rrect(upper, r, Fill::V(light(0.20), light(0.05)));
-            b.hline(rect.left() + r, rect.right() - r, cut, px, light(0.10));
+            if surface == Surface::Header {
+                b.rrect(upper, r, Fill::V(light(0.20), light(0.05)));
+                b.hline(rect.left() + r, rect.right() - r, cut, px, light(0.10));
+            } else {
+                // Round 43 (`polish`): on a card or the ground the crisp edge fell at 42 %
+                // of the height wherever that was, a line through the knobs' labels
+                // (Chorda, Spatium); there the reflection fades out instead.
+                b.rrect(upper, r, Fill::V(light(0.20), light(0.0)));
+            }
             let foot = Rect::from_min_max(
                 Pos2::new(rect.left(), rect.bottom() - rect.height() * 0.2),
                 rect.max,

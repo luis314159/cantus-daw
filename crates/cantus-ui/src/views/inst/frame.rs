@@ -906,8 +906,32 @@ fn popups(
 /// `fides.macro.decay`) in the window's language, any other name as it was typed.
 /// r41:fides-all
 pub fn macro_name(stored: &str) -> String {
+    worded(1, stored, || macro_word(stored))
+}
+
+/// What [`macro_name`] shows, worked out once per name and language.
+fn macro_word(stored: &str) -> String {
     if crate::i18n::has(crate::i18n::Locale::En, stored) {
-        crate::i18n::t(stored)
+        return crate::i18n::t(stored);
+    }
+    // A factory preset's English name ("Brightness", "Neck pickup") in the window's
+    // language too (round 43, `polish`): the presets and the projects saved with them hold
+    // the word, not a key.
+    let mut key = String::from("macro.word.");
+    let mut gap = false;
+    for c in stored.chars() {
+        if c.is_ascii_alphanumeric() {
+            if gap && !key.ends_with('.') {
+                key.push('_');
+            }
+            key.push(c.to_ascii_lowercase());
+            gap = false;
+        } else {
+            gap = true;
+        }
+    }
+    if crate::i18n::has(crate::i18n::Locale::En, &key) {
+        crate::i18n::t(&key)
     } else {
         stored.to_string()
     }
@@ -1492,7 +1516,42 @@ pub fn source_color(tag: &str) -> egui::Color32 {
 pub fn source_label(tag: &str) -> String {
     // An MPE source by its gesture alone ("BEND", not "MPE.BEND", which no chip held —
     // round 39, ADR 0109); its family's colour says it is MPE.
-    tag.strip_prefix("mpe.").unwrap_or(tag).to_uppercase()
+    let tag = tag.strip_prefix("mpe.").unwrap_or(tag);
+    // In the interface's language where the tag is a word (round 43, `polish`: KEY, MW and
+    // RELVEL were English in Spanish); LFO1, ENV2, VEL and the macros stay their tags.
+    worded(0, tag, || {
+        let key = format!("mod.chip.{tag}");
+        let word = crate::i18n::t(&key);
+        if word == key {
+            tag.to_uppercase()
+        } else {
+            word
+        }
+    })
+}
+
+thread_local! {
+    /// The chips' and the macros' words by language, worked out once: they are asked for
+    /// every frame, and an editor's allocations are counted (`frame_budget`).
+    static WORDS: std::cell::RefCell<[std::collections::HashMap<String, String>; 4]> =
+        std::cell::RefCell::new(Default::default());
+}
+
+/// The word `raw` shows as in `kind`'s table (0 a chip, 1 a macro), `make` the first time.
+fn worded(kind: usize, raw: &str, make: impl FnOnce() -> String) -> String {
+    let at = kind * 2 + (crate::i18n::locale() == crate::i18n::Locale::Es) as usize;
+    if let Some(w) = WORDS.with(|m| m.borrow()[at].get(raw).cloned()) {
+        return w;
+    }
+    let w = make();
+    WORDS.with(|m| {
+        let mut m = m.borrow_mut();
+        if m[at].len() > 512 {
+            m[at].clear(); // names typed and retyped: never a table that only grows
+        }
+        m[at].insert(raw.to_string(), w.clone());
+    });
+    w
 }
 
 /// The house knob of rounds 15–17, kept while the editors move onto the kit (ADR 0024
