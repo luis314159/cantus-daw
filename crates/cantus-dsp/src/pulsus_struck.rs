@@ -30,6 +30,10 @@ pub(crate) mod bessel;
 pub(crate) mod field;
 #[path = "pulsus_struck_kit.rs"]
 pub(crate) mod kit;
+/// The struck plate's mode set: a cymbal's modes are generated from laws and the lines the
+/// recordings could give, never listed (round 43/44, `research/cymbals-model7/`).
+#[path = "pulsus_struck_plate.rs"]
+pub(crate) mod plate;
 
 /// Baking a piece: the physical voice recording itself (BACKLOG §4c.3).
 #[path = "pulsus_struck_bake.rs"]

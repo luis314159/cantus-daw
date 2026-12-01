@@ -1,0 +1,325 @@
+//! What the plate's mode set must be — written before the voice that plays it, because every
+//! one of these is a number somebody measured and the set is the only place they meet.
+//!
+//! Each test names the measurement it holds. Where a number is **assumed** rather than
+//! measured (the split's ceiling above about 2.5 kHz), the test says so and holds the shape
+//! instead of a value.
+
+use super::*;
+
+/// What the design derives for this ride from its two measured numbers (DESIGN.md §1.3's own
+/// table): h̄ 1.223 mm, D 17.1 N·m, 87.5 modes a kilohertz, Z 107.5 N·s/m, f_c 14.7 kHz.
+#[test]
+fn the_geometry_is_what_the_two_measured_numbers_give() {
+    let g = RIDE.geometry();
+    let near = |got: f64, want: f64, tol: f64, what: &str| {
+        assert!(
+            (got - want).abs() <= tol,
+            "{what}: {got} against the design's {want}"
+        );
+    };
+    assert_eq!(RIDE.key, "ride", "the plate the design's table names");
+    near(g.a, 0.254, 1.0e-9, "the radius of a 20-inch plate");
+    // A cymbal is not flat: its surface is 4 % over the disc's, and the thickness that
+    // carries the modal density is 0.94 of the one the mass gives.
+    near(
+        g.s,
+        1.04 * std::f64::consts::PI * 0.254 * 0.254,
+        1.0e-9,
+        "the surface, m2",
+    );
+    near(
+        g.h_harm / g.h,
+        0.94,
+        1.0e-12,
+        "the thickness that carries the density",
+    );
+    near(
+        g.h * 1000.0,
+        1.223,
+        0.002,
+        "the thickness the mass implies, mm",
+    );
+    near(g.d, 17.1, 0.1, "the bending stiffness, N m");
+    near(g.per_hz * 1000.0, 87.5, 0.5, "the modes a kilohertz");
+    near(g.z, 107.5, 1.0, "the wave impedance, N s/m");
+    near(g.fc / 1000.0, 14.7, 0.1, "the coincidence frequency, kHz");
+}
+
+/// The decay, held against **two independent measurements** rather than against itself.
+///
+/// The law below 10 kHz is verify-data's, from Schroeder T30s on the close microphone with
+/// the floor subtracted. Round 43 measured the same ride again with a different tool and a
+/// different method (`tools/tympanum-phys/tail.py`: the envelope in dB inside the honest
+/// window, the editorial fade named rather than fitted) and got **13.93 s at 710 Hz** where
+/// the law says 13.7 — two measurements, 2 % apart, which is why the law is trusted there.
+///
+/// Where they disagree, the test says which one is believed and why: at 180 Hz `tail.py` read
+/// 6.3 s against the law's 14.5, and the low end is where the cymbal study already ruled the
+/// bands under 160 Hz to be bleed and the stand rather than the plate — and a T30 extrapolated
+/// to a T60 inside a 5.6 s window is the least certain number it produced. So the law carries
+/// the low end and the measurement carries the top, and **neither carries both**.
+#[test]
+fn the_decay_is_what_two_measurements_agree_on() {
+    let t = |hz: f64| RIDE.t60(hz);
+    // Its own law, read back.
+    let (a, b, c) = RIDE.loss;
+    let want = 1.0 / (a + b * crate::math::powf(710.0f64, c));
+    assert!((t(710.0) - want).abs() < 1.0e-9, "{} vs {want}", t(710.0));
+    // And the law agrees with the independent measurement there, which is why it is used.
+    assert!(
+        (t(710.0) - 13.93).abs() / 13.93 < 0.05,
+        "the law gives {:.2} s at 710 Hz where tail.py measured 13.93",
+        t(710.0)
+    );
+    // The top octave is taken as measured, never extrapolated by the law — which
+    // over-predicts 16 kHz by 1.3-2.2x, and a sizzle ringing twice too long is the most
+    // audible error a ride can have.
+    assert!((t(11_200.0) - 0.98).abs() < 1.0e-9);
+    assert!(t(16_000.0) <= 0.98 + 1.0e-9, "nothing above rings longer");
+    // The shape: long and nearly flat below a kilohertz, then falling by more than a decade.
+    assert!(
+        (t(200.0) / t(800.0) - 1.0).abs() < 0.2,
+        "below a kilohertz it should be nearly flat: {:.1} s at 200 Hz against {:.1} at 800",
+        t(200.0),
+        t(800.0)
+    );
+    assert!(
+        t(800.0) / t(11_200.0) > 10.0,
+        "800 Hz rings {:.1} s and 11.2 kHz {:.2} s, a factor of {:.1}",
+        t(800.0),
+        t(11_200.0),
+        t(800.0) / t(11_200.0)
+    );
+    // Monotone from a kilohertz up: every octave shorter than the one below it.
+    let mut prev = t(1400.0);
+    for hz in [2800.0, 5600.0, 11_200.0] {
+        let now = t(hz);
+        assert!(
+            now < prev,
+            "{hz} Hz rings {now:.2} s against {prev:.2} s below it"
+        );
+        prev = now;
+    }
+}
+
+/// The lattice: **never a Poisson draw**. The measured gap distributions have sd/mean well
+/// under 1 and zero gaps under 0.5 Hz in 40 of 40 band cells, where a Poisson draw at this
+/// density would put a third of the modes within a hertz of a neighbour.
+#[test]
+fn the_lattice_is_jittered_and_never_poisson() {
+    let modes = ladder(&RIDE, 16_000.0);
+    assert!(modes.len() > 1000, "{} modes", modes.len());
+    // Ascending, and nothing closer than the measured floor.
+    let mut worst = f64::INFINITY;
+    for w in modes.windows(2) {
+        let gap = (w[1].hz - w[0].hz) as f64;
+        assert!(gap >= 0.0, "the set is not sorted");
+        worst = worst.min(gap);
+    }
+    assert!(
+        worst >= RIDE.min_gap_hz - 1.0e-4,
+        "two modes {worst:.3} Hz apart, under the measured floor of {}",
+        RIDE.min_gap_hz
+    );
+    // The pairs' own centres are a lattice: their gaps scatter, but nothing like a Poisson
+    // draw (whose sd/mean is 1). A jitter uniform on +-0.4 of the step makes the gap between
+    // two centres `step + j1 - j2`, whose sd is sqrt(2) * 0.8 * step / sqrt(12) = 0.33 step,
+    // so that is what this holds — the value, not just a ceiling.
+    //
+    // The centres are gathered **by their pair number** and never by which modes sit next to
+    // each other: level repulsion can push a third mode between a pair's two members, and
+    // reading the pairs off adjacency missed those and read sd/mean 0.51 for a lattice that
+    // is really 0.33.
+    let mut by_pair: std::collections::BTreeMap<u32, Vec<f64>> = std::collections::BTreeMap::new();
+    for m in modes.iter().filter(|m| m.pair != u32::MAX) {
+        by_pair.entry(m.pair).or_default().push(m.hz as f64);
+    }
+    let mut centres: Vec<f64> = by_pair
+        .values()
+        .filter(|v| v.len() == 2)
+        .map(|v| 0.5 * (v[0] + v[1]))
+        .collect();
+    assert_eq!(
+        by_pair.values().filter(|v| v.len() != 2).count(),
+        0,
+        "a pair that is not two modes"
+    );
+    centres.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    assert!(centres.len() > 500, "{} pairs", centres.len());
+    let gaps: Vec<f64> = centres.windows(2).map(|w| w[1] - w[0]).collect();
+    let mean = gaps.iter().sum::<f64>() / gaps.len() as f64;
+    let sd = (gaps.iter().map(|g| (g - mean) * (g - mean)).sum::<f64>() / gaps.len() as f64).sqrt();
+    let want_sd = (2.0f64).sqrt() * 2.0 * RIDE.jitter / (12.0f64).sqrt();
+    assert!(
+        (sd / mean - want_sd).abs() < 0.05,
+        "the pairs' gaps scatter sd/mean {:.2} where a jitter of +-{:.0} % of the step gives          {want_sd:.2} (1.0 would be a Poisson draw)",
+        sd / mean,
+        100.0 * RIDE.jitter
+    );
+    // And the density is the plate's own: two modes a pair, so the pairs come at half of it.
+    let want = 2.0 / RIDE.geometry().per_hz;
+    assert!(
+        (mean - want).abs() / want < 0.02,
+        "the pairs come every {mean:.2} Hz where the plate's density asks for {want:.2}"
+    );
+}
+
+/// Every generated mode is a **split pair**, by the fraction round 43 measured: nine pairs
+/// that can be told from a neighbour, 115–480 Hz, split by **0.81 % (14.3 ± 2.1 cents)**,
+/// twice as tight as any constant number of hertz. Without the splits the hum is dead.
+#[test]
+fn every_generated_mode_is_a_pair_split_by_the_measured_fraction() {
+    let modes = ladder(&RIDE, 16_000.0);
+    let mut pairs = 0;
+    let mut checked = 0;
+    let mut i = 0;
+    while i + 1 < modes.len() {
+        if modes[i].pair != u32::MAX && modes[i + 1].pair == modes[i].pair {
+            let (lo, hi) = (modes[i].hz as f64, modes[i + 1].hz as f64);
+            let f = 0.5 * (lo + hi);
+            let frac = (hi - lo) / f;
+            pairs += 1;
+            // Where the fraction fits inside the lattice it is the measured one. Above about
+            // 2.5 kHz it is capped (0.81 % of 4 kHz is more than the whole spacing between
+            // pairs, so a fraction cannot hold there) — that ceiling is an assumption and is
+            // held as a shape, not a value.
+            let step = 2.0 / RIDE.geometry().per_hz;
+            if RIDE.split * f < RIDE.split_cap * step {
+                assert!(
+                    (frac - RIDE.split).abs() / RIDE.split < 0.02,
+                    "a pair at {f:.1} Hz is split {:.4} % where the measurement says {:.4} %",
+                    100.0 * frac,
+                    100.0 * RIDE.split
+                );
+                checked += 1;
+            } else {
+                assert!(
+                    (hi - lo) <= RIDE.split_cap * step * 1.001,
+                    "a pair at {f:.1} Hz is split {:.2} Hz, over its share of the spacing",
+                    hi - lo
+                );
+            }
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    assert!(pairs > 500, "only {pairs} pairs");
+    assert!(
+        checked > 50,
+        "only {checked} pairs are inside the measured fraction"
+    );
+    // In cents, a pair is what the owner's ear will hear as the hum's wobble: 14.3 cents at
+    // the fraction. Held on one pair low enough to be uncapped.
+    let low = modes
+        .iter()
+        .zip(modes.iter().skip(1))
+        .find(|(a, b)| a.pair != u32::MAX && a.pair == b.pair && a.hz > 200.0)
+        .map(|(a, b)| 1200.0 * crate::math::log2((b.hz / a.hz) as f64))
+        .expect("a pair over 200 Hz");
+    assert!(
+        (low - 14.3).abs() < 2.1,
+        "a pair reads {low:.1} cents where the measurement says 14.3 +- 2.1"
+    );
+}
+
+/// The lines the recordings gave carry the low end **as they were measured** — splits and
+/// all. The 114.94/116.05 pair of this ride is one mode split 16.6 cents, so nothing may
+/// split it again.
+#[test]
+fn the_identified_lines_are_taken_as_they_were_measured() {
+    let modes = ladder(&RIDE, 16_000.0);
+    for &hz in RIDE.lows {
+        let found = modes
+            .iter()
+            .find(|m| ((m.hz as f64) - hz).abs() < 1.0e-3)
+            .unwrap_or_else(|| panic!("the identified line at {hz} Hz is not in the set"));
+        assert_eq!(found.pair, u32::MAX, "an identified line was split again");
+    }
+    // And nothing generated reaches down into them.
+    let lowest_generated = modes
+        .iter()
+        .filter(|m| m.pair != u32::MAX)
+        .map(|m| m.hz as f64)
+        .fold(f64::INFINITY, f64::min);
+    assert!(
+        lowest_generated > RIDE.lows_to - 2.0,
+        "the lattice starts at {lowest_generated:.1} Hz, under the lines it should begin above"
+    );
+}
+
+/// A single mode's decay strays from its band's law by the factor the measurements span
+/// (p10–p90 over 2.0–2.6), and the two members of a pair stray **separately** — which is
+/// what makes a beat fade unevenly instead of ringing like one voice.
+#[test]
+fn each_mode_strays_from_its_bands_law_as_the_measurements_do() {
+    let modes = ladder(&RIDE, 16_000.0);
+    let mut ratios: Vec<f64> = Vec::new();
+    let mut pair_differs = 0;
+    let mut i = 0;
+    while i < modes.len() {
+        let m = modes[i];
+        let law = 6.9078 / RIDE.t60(m.hz as f64);
+        ratios.push(m.sigma as f64 / law);
+        if i + 1 < modes.len() && m.pair != u32::MAX && modes[i + 1].pair == m.pair {
+            if (modes[i + 1].sigma - m.sigma).abs() > 1.0e-6 {
+                pair_differs += 1;
+            }
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    ratios.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let p10 = ratios[ratios.len() / 10];
+    let p90 = ratios[ratios.len() * 9 / 10];
+    assert!(
+        (p90 / p10 - RIDE.loss_scatter).abs() / RIDE.loss_scatter < 0.15,
+        "the per-mode scatter spans a factor {:.2} where the measurements span {:.2}",
+        p90 / p10,
+        RIDE.loss_scatter
+    );
+    // Centred on the law: the scatter must not move the band's own decay.
+    let mid = ratios[ratios.len() / 2];
+    assert!(
+        (mid - 1.0).abs() < 0.05,
+        "the scatter moves the band's decay: its middle is {mid:.3} of the law"
+    );
+    assert!(
+        pair_differs > 400,
+        "only {pair_differs} pairs decay unevenly: a pair that fades as one voice has no beat"
+    );
+}
+
+/// Deterministic: every draw comes from a count and a salt, so the set is the same twice and
+/// a different plate is a different set. (The platform half of this is `cantus_dsp::math`
+/// and integer arithmetic only, which the crate's clippy rule enforces.)
+#[test]
+fn the_set_is_the_same_twice_and_another_salt_is_another_plate() {
+    let a = ladder(&RIDE, 8000.0);
+    let b = ladder(&RIDE, 8000.0);
+    assert_eq!(a, b, "two builds of one plate differ");
+    assert_eq!(fingerprint(&a), fingerprint(&b));
+    let other = Spec {
+        salt: RIDE.salt ^ 0xABCD,
+        ..RIDE.clone()
+    };
+    let c = ladder(&other, 8000.0);
+    assert_eq!(c.len(), a.len(), "another salt changed the mode count");
+    assert_ne!(
+        fingerprint(&c),
+        fingerprint(&a),
+        "another salt is the same plate"
+    );
+    // And a shorter build is a prefix of a longer one's low end: the set does not depend on
+    // where it was cut off.
+    let short = ladder(&RIDE, 4000.0);
+    let n = short.len();
+    assert!(n > 100);
+    assert_eq!(
+        &short[..n - 2],
+        &a[..n - 2],
+        "the set depends on where it ends"
+    );
+}
