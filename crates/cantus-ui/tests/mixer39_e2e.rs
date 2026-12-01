@@ -160,8 +160,11 @@ fn keys_are_option_c() {
             r.rect(Some(chords), Control::Mute),
             r.rect(Some(chords), Control::Solo),
         );
+        // Round 43, `polish` (the look plan): Wide's keys 20 tall, so the pan's larger
+        // knob fits its row and the docked desk keeps its rows.
+        let tall = if mode == WidthMode::Wide { 19.0 } else { 23.0 };
         assert!(
-            m.height() >= 23.0 && s.height() >= 23.0,
+            m.height() >= tall && s.height() >= tall,
             "{mode:?}: {m:?} {s:?}"
         );
         assert!(
@@ -183,14 +186,19 @@ fn keys_are_option_c() {
                 (ph.top() - sw.top()).abs() < 0.5 && (sw.left() - ph.right()).abs() < 1.5,
                 "{mode:?}: polarity and swap one pill"
             );
-            let (pan, width) = (
-                r.rect(Some(chords), Control::Pan),
-                r.rect(Some(chords), Control::Width),
-            );
-            assert!(
-                (pan.center().y - width.center().y).abs() < 0.5,
-                "{mode:?}: width in the pan row"
-            );
+            // The width beside the pan in Large; Wide shows the pan alone (round 43).
+            if mode == WidthMode::Xl {
+                let (pan, width) = (
+                    r.rect(Some(chords), Control::Pan),
+                    r.rect(Some(chords), Control::Width),
+                );
+                assert!(
+                    (pan.center().y - width.center().y).abs() < 0.5,
+                    "{mode:?}: width in the pan row"
+                );
+            } else {
+                assert!(mixer::control_rect(&r.ctx, Some(chords), Control::Width).is_none());
+            }
         }
     }
     // The arm: in the head of every strip a track plays into, always there (grey), red

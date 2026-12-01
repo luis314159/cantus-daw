@@ -191,8 +191,10 @@ pub(super) fn midi(
         };
         let n = (hi_p - lo_p) as f32 + 1.0;
         // The design's rows where they fit; a wide melody in a short lane, what fits.
-        let fit = inner.height() / n;
-        (if fit < lo { fit } else { fit.min(hi) }, n)
+        // Round 43, `polish` (the look plan): the melody fills most of the body (84 %),
+        // rows up to half again the design's, so a clip shows its line at a glance.
+        let fit = inner.height() * 0.84 / n;
+        (if fit < lo { fit } else { fit.min(hi * 1.5) }, n)
     } else {
         let n = mask.count_ones().max(3) as f32;
         (inner.height() / n, mask.count_ones() as f32)
@@ -206,9 +208,13 @@ pub(super) fn midi(
         }
     };
     let y_of = |p: u8| inner.top() + pad + row_of(p) * rows + rows * 0.5;
+    // Round 43, `polish`: the note bars thicker at the default zoom (were 1–3.5; now 3–5).
     let bar_h = match zoom {
-        Zoom::Far | Zoom::Default => rows.clamp(1.0, 3.5),
-        _ => (rows - px).clamp(1.0, rows.max(1.0)),
+        Zoom::Far => rows.clamp(1.0, 3.5),
+        // At least 3: a wide melody's rows overlap a little rather than read as hairlines.
+        Zoom::Default => (rows - px).clamp(3.0, 5.0),
+        // Near and close: a row's height, never under 3.
+        _ => (rows - px).max(3.0),
     };
     let lit = |v: u8| mix(m.ground, m.ink, 0.62 + 0.38 * v as f32 / 127.0);
     let x_of = |t: Ticks| geo.x(ticks_to_beats(t));

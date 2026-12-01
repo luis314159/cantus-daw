@@ -19,7 +19,8 @@
 //! pictures before it is written into a theme file. `--theme=<preset id>` shoots another
 //! shipped theme. `--clips=soft|medium|vivid` shoots with the user's clip colour (Settings ▸
 //! Appearance), its word in the file's name. `--fader=graphite|console|studio|lapis|ivory|metal`
-//! shoots with that fader cap (round 43).
+//! shoots with that fader cap (round 43); `--knob=…` with that mixer knob; `--faces=off` with
+//! every unit in the house look.
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -85,6 +86,7 @@ fn main() {
         clips: value("--clips=").unwrap_or_default(),
         fader: value("--fader=").unwrap_or_default(),
         knob: value("--knob=").unwrap_or_default(),
+        faces_off: value("--faces=").as_deref() == Some("off"),
     };
     let named: Vec<&str> = rest
         .iter()
@@ -116,6 +118,8 @@ struct Look {
     fader: String,
     /// `--knob=graphite|silver|console|lapis|flat`: the mixer's knobs (round 43).
     knob: String,
+    /// `--faces=off`: every unit in the house look, its own face off (Settings ▸ General).
+    faces_off: bool,
 }
 
 /// `rrggbb` or `rrggbbaa` as a colour.
@@ -242,6 +246,7 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             "lapis" => FaderCap::Lapis,
             "ivory" => FaderCap::Classic,
             "metal" => FaderCap::Metal,
+            "chrome" => FaderCap::Chrome,
             _ => FaderCap::Graphite,
         };
     }
@@ -254,6 +259,10 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             "flat" => DeskKnob::Flat,
             _ => DeskKnob::Graphite,
         };
+    }
+    if look.faces_off {
+        app.settings.unit_faces = false;
+        app.apply_unit_faces();
     }
     app.attach(&ctx);
     studio::studio(&mut app, 256);
@@ -357,10 +366,18 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             && look.clips.is_empty()
             && look.fader.is_empty()
             && look.knob.is_empty()
+            && !look.faces_off
         {
             String::new()
         } else {
-            format!("-{}{}{}{}", look.tag, look.clips, look.fader, look.knob)
+            format!(
+                "-{}{}{}{}{}",
+                look.tag,
+                look.clips,
+                look.fader,
+                look.knob,
+                if look.faces_off { "house" } else { "" }
+            )
         },
         if es { "es" } else { "en" },
         (zoom * 100.0).round() as u32

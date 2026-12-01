@@ -38,6 +38,19 @@ fn choose(r: &mut Rig, key: &str) {
     r.idle(3);
 }
 
+/// Hover the open menu's row that reads `key`'s words: its submenu opens, as a user's.
+fn open_sub(r: &mut Rig, key: &str) {
+    let words = t(key);
+    let at = r
+        .texts
+        .iter()
+        .find(|x| x.text == words)
+        .map(|x| x.rect.center())
+        .unwrap_or_else(|| panic!("the menu offers {words:?}"));
+    r.hover(at);
+    r.idle(3);
+}
+
 fn head(r: &Rig, s: StripId) -> Pos2 {
     mixer::control_rect(&r.ctx, Some(s), Control::Head)
         .expect("the strip's head is drawn")
@@ -83,6 +96,7 @@ fn a_chain_copied_from_one_strip_pastes_on_every_selected_strip_in_one_step() {
     // Strip a's menu: Copy chain.
     r.right_click(head(&r, a));
     r.idle(2);
+    open_sub(&mut r, "effect.add");
     choose(&mut r, "inserts.menu.copy_chain");
     assert_eq!(r.app.inserts_copied(), 2, "the chain is copied");
 
@@ -95,6 +109,7 @@ fn a_chain_copied_from_one_strip_pastes_on_every_selected_strip_in_one_step() {
     assert_eq!(r.app.strip_selection(), vec![b, c], "both selected");
     r.right_click(head(&r, b));
     r.idle(2);
+    open_sub(&mut r, "effect.add");
     choose(&mut r, "inserts.menu.paste");
     for (s, was) in [(b, &b0), (c, &c0)] {
         let now = chain(&r, s);
@@ -130,7 +145,11 @@ fn a_chain_copied_from_one_strip_pastes_on_every_selected_strip_in_one_step() {
     let now = chain(&r, a);
     assert_eq!(
         now.iter().map(|x| x.spec.kind).collect::<Vec<_>>(),
-        vec![EffectKind::Tremolo, EffectKind::Tremolo, EffectKind::Vibrato],
+        vec![
+            EffectKind::Tremolo,
+            EffectKind::Tremolo,
+            EffectKind::Vibrato
+        ],
         "the first insert duplicated after itself"
     );
     assert_ne!(now[0].id, now[1].id);

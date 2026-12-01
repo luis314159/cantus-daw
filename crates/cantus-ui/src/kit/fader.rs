@@ -68,10 +68,8 @@ pub const METAL_LIGHT_TOKENS: &[Tok] = &[
 )]
 pub enum FaderCap {
     /// Matte graphite, its index a line of light in the accent (the strip's colour when it
-    /// is chosen) glowing over the groove. The default. Files that said `Theme` (the old
-    /// default) or, before round 37's third choice, `Classic`, read as this.
-    #[default]
-    #[serde(rename = "Graphite", alias = "Theme", alias = "Classic")]
+    /// is chosen) glowing over the groove (the default of 2026-11-29).
+    #[serde(rename = "Graphite")]
     Graphite,
     /// Polished chrome, two faces and a sculpted seam, the index past the cap.
     #[serde(rename = "Console")]
@@ -85,18 +83,29 @@ pub enum FaderCap {
     /// Round 36's ivory cap, lit above its groove and hollow below.
     #[serde(rename = "Ivory")]
     Classic,
-    /// Round 37's metal cap: a drop shadow, an engraved index, the theme's specular.
+    /// Round 37's metal cap: a drop shadow, an engraved index, the theme's specular; on the
+    /// desk a polished silver cap (round 43, the look plan). **The default** since
+    /// 2026-11-30 (the owner: "plata + calma + esfera"). Files that said `Theme` (the old
+    /// default) or, before round 37's third choice, `Classic`, read as today's default.
+    #[default]
+    #[serde(alias = "Theme", alias = "Classic")]
     Metal,
+    /// Mirror chrome (round 43, the owner chose it from the drawings): a concave polished
+    /// face that mirrors the room — bright at its edges, dark across its middle —, its index
+    /// a line of the accent (the strip's colour when it is chosen). The desk's own.
+    #[serde(rename = "Chrome")]
+    Chrome,
 }
 
 impl FaderCap {
-    pub const ALL: [FaderCap; 6] = [
+    pub const ALL: [FaderCap; 7] = [
+        FaderCap::Metal,
+        FaderCap::Chrome,
         FaderCap::Graphite,
         FaderCap::Console,
         FaderCap::Studio,
         FaderCap::Lapis,
         FaderCap::Classic,
-        FaderCap::Metal,
     ];
 
     /// Its name's i18n key.
@@ -108,6 +117,7 @@ impl FaderCap {
             FaderCap::Lapis => "kit.fader.lapis",
             FaderCap::Classic => "kit.fader.classic",
             FaderCap::Metal => "kit.fader.metal",
+            FaderCap::Chrome => "kit.fader.chrome",
         }
     }
 
@@ -115,12 +125,16 @@ impl FaderCap {
     pub fn desk_only(self) -> bool {
         matches!(
             self,
-            FaderCap::Graphite | FaderCap::Console | FaderCap::Studio | FaderCap::Lapis
+            FaderCap::Graphite
+                | FaderCap::Console
+                | FaderCap::Studio
+                | FaderCap::Lapis
+                | FaderCap::Chrome
         )
     }
 }
 
-static CAP_STYLE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+static CAP_STYLE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(2);
 
 /// The cap every fader wears from now on (set from the appearance when it is applied: a
 /// change shows on the next frame).
@@ -132,6 +146,7 @@ pub fn set_cap(c: FaderCap) {
         FaderCap::Console => 3,
         FaderCap::Studio => 4,
         FaderCap::Lapis => 5,
+        FaderCap::Chrome => 6,
     };
     CAP_STYLE.store(v, std::sync::atomic::Ordering::Relaxed);
 }
@@ -144,7 +159,9 @@ pub fn cap() -> FaderCap {
         3 => FaderCap::Console,
         4 => FaderCap::Studio,
         5 => FaderCap::Lapis,
-        _ => FaderCap::Graphite,
+        6 => FaderCap::Chrome,
+        0 => FaderCap::Graphite,
+        _ => FaderCap::Metal,
     }
 }
 
@@ -212,7 +229,11 @@ fn chosen_base(s: &Style, with: FaderCap) -> egui::Color32 {
 pub fn paint_chosen_cap(b: &mut Brush, cap: Rect, s: &Style, st: State, with: FaderCap) -> bool {
     match with {
         // The mixer's own designs: the host paints them (a unit, its look's own cap).
-        FaderCap::Graphite | FaderCap::Console | FaderCap::Studio | FaderCap::Lapis => false,
+        FaderCap::Graphite
+        | FaderCap::Console
+        | FaderCap::Studio
+        | FaderCap::Lapis
+        | FaderCap::Chrome => false,
         FaderCap::Classic => {
             classic_cap(b, cap, s, st, chosen_base(s, with));
             true
@@ -306,6 +327,7 @@ pub fn paint_as(
         | FaderCap::Console
         | FaderCap::Studio
         | FaderCap::Lapis
+        | FaderCap::Chrome
         | FaderCap::Classic => paint_classic(b, rect, s, st, look),
         FaderCap::Metal => paint_metal(b, rect, s, st, look),
     }

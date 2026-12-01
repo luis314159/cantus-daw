@@ -117,7 +117,6 @@ pub fn groove_color(s: &Style) -> Color32 {
 )]
 pub enum DeskKnob {
     /// A graphite cap, its value's arc lit and glowing in the accent.
-    #[default]
     Graphite,
     /// A silver machined cap, a dark pointer, the arc in the accent.
     Silver,
@@ -125,17 +124,20 @@ pub enum DeskKnob {
     Console,
     /// An octagonal stone in the theme's blue, a gold pointer and arc.
     Lapis,
-    /// No cap: the arc and a dot.
+    /// A plain sphere in its socket, as FL's (round 43, the look plan), its value a ring of
+    /// light round it, a short light pointer. **The default** since 2026-11-30 (the owner:
+    /// "plata + calma + esfera"; serialised `Flat`, its name before).
+    #[default]
     Flat,
 }
 
 impl DeskKnob {
     pub const ALL: [DeskKnob; 5] = [
+        DeskKnob::Flat,
         DeskKnob::Graphite,
         DeskKnob::Silver,
         DeskKnob::Console,
         DeskKnob::Lapis,
-        DeskKnob::Flat,
     ];
 
     /// Its name's i18n key.
@@ -216,6 +218,195 @@ fn socket_rim(b: &mut Brush, c: Pos2, r: f32, s: &Style) {
     );
 }
 
+/// The sphere's body (the desk's Flat knob, round 43): lit from above — its cap stops top
+/// to bottom —, a soft light high on its left, its edge drawn in shade and its upper rim
+/// catching the light; a touch lighter under the hand.
+fn sphere_body(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State) {
+    use std::f32::consts::PI;
+    let t = &s.t;
+    let lift = |x: Color32| {
+        if st.hovered || st.active {
+            mix(x, t.light, 0.06)
+        } else {
+            x
+        }
+    };
+    let px = b.px();
+    let dark = opaque(t.inner_shadow);
+    b.circle(c, r + px, Fill::Solid(with_alpha(dark, 0.85)));
+    b.circle(
+        c,
+        r,
+        Fill::Stops(&[
+            (0.0, lift(t.cap_hi)),
+            (0.5, lift(t.cap_mid)),
+            (1.0, lift(t.cap_lo)),
+        ]),
+    );
+    // The light's soft spot, high and to the left.
+    let spot = c + Vec2::new(-0.26 * r, -0.34 * r);
+    for (share, a) in [(0.52, 0.05), (0.34, 0.06), (0.18, 0.07)] {
+        b.circle(spot, r * share, Fill::Solid(with_alpha(t.light, a)));
+    }
+    b.arc(
+        c,
+        r - 0.5 * px,
+        PI * 1.12,
+        PI * 1.88,
+        px,
+        with_alpha(t.light, 0.20),
+        false,
+    );
+}
+
+/// The sphere's still parts — its socket's dish, FL's halo, the socket's rim, the ring's
+/// dark track and the lit body — rasterised once into the layer atlas for a size, a theme
+/// and a state, drawn as one quad. `false` when the atlas has no room (the vectors then).
+fn sphere_layer(b: &mut Brush, c: Pos2, r_out: f32, s: &Style, st: State) -> bool {
+    use tiny_skia::{
+        FillRule, GradientStop, LinearGradient, Paint, PathBuilder, Point, RadialGradient, Shader,
+        SpreadMode, Stroke, Transform,
+    };
+    let t = &s.t;
+    let k = s.k;
+    let ppp = b.ppp();
+    let hot = st.hovered || st.active;
+    let dish = r_out + 2.9 * k;
+    let side = ((dish + 2.0 * k) * 2.0 * ppp).ceil() as usize + 2;
+    let dark = opaque(t.inner_shadow);
+    let lift = |x: Color32| if hot { mix(x, t.light, 0.06) } else { x };
+    let (hi, mid, lo) = (lift(t.cap_hi), lift(t.cap_mid), lift(t.cap_lo));
+    let key = cache::key((
+        "desk-sphere",
+        side,
+        (r_out * ppp).to_bits(),
+        (k * ppp).to_bits(),
+        [dark, t.light, hi, mid, lo].map(cache::ckey),
+    ));
+    let uv = b.layer(key, side, side, |pix| {
+        let d = k * ppp;
+        let o = side as f32 * 0.5;
+        let id = Transform::identity();
+        let disc = |pix: &mut tiny_skia::Pixmap, cy: f32, rad: f32, sh: Shader| {
+            if let Some(path) = PathBuilder::from_circle(o, cy, rad.max(0.5)) {
+                let p = Paint {
+                    shader: sh,
+                    anti_alias: true,
+                    ..Default::default()
+                };
+                pix.fill_path(&path, &p, FillRule::Winding, id, None);
+            }
+        };
+        let arc = |pix: &mut tiny_skia::Pixmap, rr: f32, a0: f32, a1: f32, w: f32, col: Color32| {
+            let mut pb = PathBuilder::new();
+            let n = 40;
+            for i in 0..=n {
+                let a = a0 + (a1 - a0) * i as f32 / n as f32;
+                let (x, y) = (o + rr * a.cos(), o + rr * a.sin());
+                if i == 0 {
+                    pb.move_to(x, y);
+                } else {
+                    pb.line_to(x, y);
+                }
+            }
+            if let Some(path) = pb.finish() {
+                let mut p = Paint::default();
+                p.set_color(ts(col));
+                p.anti_alias = true;
+                let stroke = Stroke {
+                    width: w,
+                    line_cap: tiny_skia::LineCap::Round,
+                    ..Default::default()
+                };
+                pix.stroke_path(&path, &p, &stroke, id, None);
+            }
+        };
+        let solid = |c: Color32, a: f32| Shader::SolidColor(ts(with_alpha(c, a)));
+        use std::f32::consts::PI;
+        // The dish, deepest round the knob; FL's halo, a little low.
+        let dish_px = dish * ppp;
+        let r_px = r_out * ppp;
+        disc(pix, o, dish_px, solid(dark, 0.30));
+        disc(pix, o, dish_px - 1.2 * d, solid(dark, 0.16));
+        for (grow, a) in [(3.4, 0.10), (2.4, 0.16), (1.4, 0.24), (0.6, 0.34)] {
+            disc(pix, o + 1.2 * d, r_px - 1.5 * d + grow * d, solid(dark, a));
+        }
+        // The socket's rim: its lower lip in light, its upper edge in shade.
+        arc(
+            pix,
+            dish_px,
+            PI * 0.18,
+            PI * 0.82,
+            ppp,
+            with_alpha(t.light, 0.16),
+        );
+        arc(
+            pix,
+            dish_px,
+            PI * 1.18,
+            PI * 1.82,
+            ppp,
+            with_alpha(dark, 0.45),
+        );
+        // The ring's dark track.
+        let ring_px = r_px + 1.5 * d;
+        arc(
+            pix,
+            ring_px,
+            angle(0.0),
+            angle(1.0),
+            (1.5 * d).max(1.0),
+            with_alpha(dark, 0.55),
+        );
+        // The body: its edge in shade, lit from above, a soft spot high on its left, its
+        // upper rim catching the light.
+        let rb = r_px - 0.6 * d;
+        disc(pix, o, rb + ppp, solid(dark, 0.85));
+        if let Some(g) = LinearGradient::new(
+            Point::from_xy(o, o - rb),
+            Point::from_xy(o, o + rb),
+            vec![
+                GradientStop::new(0.0, ts(hi)),
+                GradientStop::new(0.5, ts(mid)),
+                GradientStop::new(1.0, ts(lo)),
+            ],
+            SpreadMode::Pad,
+            id,
+        ) {
+            disc(pix, o, rb, g);
+        }
+        if let Some(g) = RadialGradient::new(
+            Point::from_xy(o - 0.26 * rb, o - 0.34 * rb),
+            0.0,
+            Point::from_xy(o - 0.26 * rb, o - 0.34 * rb),
+            0.55 * rb,
+            vec![
+                GradientStop::new(0.0, ts(with_alpha(t.light, 0.16))),
+                GradientStop::new(1.0, ts(with_alpha(t.light, 0.0))),
+            ],
+            SpreadMode::Pad,
+            id,
+        ) {
+            disc(pix, o, rb, g);
+        }
+        arc(
+            pix,
+            rb - 0.5 * ppp,
+            PI * 1.12,
+            PI * 1.88,
+            ppp,
+            with_alpha(t.light, 0.20),
+        );
+    });
+    let Some(uv) = uv else {
+        return false;
+    };
+    let half = side as f32 / ppp * 0.5;
+    let rect = Rect::from_min_max(c - Vec2::splat(half), c + Vec2::splat(half));
+    b.layer_quad(rect, uv, 1.0);
+    true
+}
+
 /// Paint a Slate knob centred on `c`, driven by `d`.
 pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, d: Drivers) {
     let t = &s.t;
@@ -247,22 +438,41 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     // FL's shadow round a mixer's knob: in the cap's cached layer for a round cap (no
     // triangle more, `slate_budget`), as vectors for the two designs that draw no round cap.
     let sunk = desk.is_some() && !st.disabled;
-    if sunk && matches!(desk, Some((DeskKnob::Flat | DeskKnob::Lapis, _))) {
+    // The sphere's still parts in one cached layer (no triangle more, `slate_budget`).
+    let rasterized = sunk
+        && steps.is_none()
+        && matches!(desk, Some((DeskKnob::Flat, _)))
+        && sphere_layer(b, c, r_out, s, st);
+    if sunk && !rasterized && matches!(desk, Some((DeskKnob::Flat, _))) {
+        // The sphere sits in a socket, as FL's: a dish a little darker than the strip,
+        // deepest round the knob, its lower lip catching the light.
+        let dark = opaque(t.inner_shadow);
+        let dish = r_out + 2.9 * k;
+        b.circle(c, dish, Fill::Solid(with_alpha(dark, 0.30)));
+        b.circle(c, dish - 1.2 * k, Fill::Solid(with_alpha(dark, 0.16)));
+        halo(b, c, cap_r, s);
+        socket_rim(b, c, dish, s);
+    } else if sunk && matches!(desk, Some((DeskKnob::Lapis, _))) {
         halo(b, c, cap_r, s);
         socket_rim(b, c, r_out + 0.8 * k, s);
     }
+    // The sphere (Flat) draws its own ring of light round it, outside the sphere.
+    let sphere = matches!(desk, Some((DeskKnob::Flat, _)));
+    let ring_r = if sphere { r_out + 1.5 * k } else { groove_r };
     if let Some((DeskKnob::Flat | DeskKnob::Lapis, _)) = desk.filter(|_| steps.is_none()) {
         // No round cap: the groove as a vector, then the design's own body.
-        b.arc(
-            c,
-            groove_r,
-            angle(0.0),
-            angle(1.0),
-            ring,
-            groove_color(s),
-            true,
-        );
-        if bip {
+        if !sphere {
+            b.arc(
+                c,
+                groove_r,
+                angle(0.0),
+                angle(1.0),
+                ring,
+                groove_color(s),
+                true,
+            );
+        }
+        if bip && !sphere {
             let (w, h) = (k.max(b.px()), 2.0 * k);
             let top = c.y - groove_r - ring * 0.5 - h;
             b.rect(
@@ -272,7 +482,8 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         }
         match desk.map(|d| d.0) {
             Some(DeskKnob::Lapis) => lapis_body(b, c, cap_r, s, st),
-            _ => b.circle(c, cap_r * 0.92, Fill::Solid(mix(t.well, t.panel, 0.45))),
+            _ if rasterized => {}
+            _ => sphere_body(b, c, r_out - 0.6 * k, s, st),
         }
     } else if let Some(n) = steps {
         // Stepped (`des-controls`): a dot per detent on the groove's line, the chosen one
@@ -330,7 +541,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
             if z - a > 0.002 {
                 b.arc(
                     c,
-                    groove_r,
+                    ring_r,
                     angle(a),
                     angle(z),
                     ring + k,
@@ -359,7 +570,35 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
             );
         }
     }
-    if steps.is_none() && (v - from).abs() > 0.002 {
+    if sphere && steps.is_none() && !st.disabled {
+        // The ring of light (the owner, 2026-11-30: "una rueda de luz señalando el nivel,
+        // FL Studio lo tiene"): its track a dark line in the socket, the value lit in the
+        // accent with a soft glow, the bipolar centre a small notch.
+        let w = (1.5 * k).max(b.px());
+        if !rasterized {
+            b.arc(
+                c,
+                ring_r,
+                angle(0.0),
+                angle(1.0),
+                w,
+                with_alpha(opaque(t.inner_shadow), 0.55),
+                true,
+            );
+        }
+        if (v - from).abs() > 0.002 {
+            let (a, z) = (angle(from.min(v)), angle(from.max(v)));
+            for (grow, al) in [(3.2, 0.10), (2.0, 0.20)] {
+                b.arc(c, ring_r, a, z, w * grow, with_alpha(arc, al), true);
+            }
+            b.arc(c, ring_r, a, z, w, arc, true);
+        }
+        if bip {
+            let at = c + Vec2::angled(angle(0.5)) * ring_r;
+            b.circle(at, 0.9 * k, Fill::Solid(with_alpha(t.placeholder, 0.8)));
+        }
+    }
+    if steps.is_none() && (v - from).abs() > 0.002 && !sphere {
         b.arc(
             c,
             groove_r,
@@ -384,7 +623,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     }
     // Where the modulator has it now: a dot in its colour, knocked out of the panel.
     if let Some(l) = look.live.filter(|_| !st.disabled) {
-        let at = c + Vec2::angled(angle(l)) * groove_r;
+        let at = c + Vec2::angled(angle(l)) * ring_r;
         b.circle(at, ring * 0.5 + k, Fill::Solid(t.panel));
         b.circle(at, ring * 0.5 + 0.5 * k, Fill::Solid(t.modulated));
     }
@@ -407,14 +646,19 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         c + dir * (cap_r * p0_share),
         c + dir * (cap_r - ptr * 0.5 - 1.5 * k),
     );
-    if let Some((DeskKnob::Flat, _)) = desk {
-        let at = c + dir * (cap_r * 0.52);
-        b.circle(
-            at,
-            1.6 * k,
-            Fill::Solid(with_alpha(opaque(t.inner_shadow), 0.7)),
+    if sphere {
+        // A short line of light near the sphere's edge, set in a dark seat.
+        let rr = r_out - 0.6 * k;
+        let (a, z) = (c + dir * (rr * 0.50), c + dir * (rr * 0.84));
+        let w = (1.3 * k).max(b.px());
+        b.segment(
+            a,
+            z,
+            w + 2.0 * b.px(),
+            with_alpha(opaque(t.inner_shadow), 0.55),
+            true,
         );
-        b.circle(at, 1.2 * k, Fill::Solid(pc));
+        b.segment(a, z, w, with_alpha(pc, 0.92), true);
     } else {
         // Round 43, `polish`: outlined in the rim, so it reads on the lit and the shaded side.
         if !st.disabled {

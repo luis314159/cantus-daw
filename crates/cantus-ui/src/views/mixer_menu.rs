@@ -429,16 +429,9 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
             // picker and the effects inserted last a click away (ADR 0110). It was at the
             // menu's foot, below the window's bottom at 1600 × 900.
             if !app.project().is_vca(id) {
+                // Round 43, `polish`: copying and pasting the chain live at the head of this
+                // submenu, so the strip's menu keeps its foot on a 900-high window.
                 e.push(Entry::sub(Label::Key("effect.add"), Sub::AddEffect(id)));
-                // Round 43, `polish`: the chain copied, and pasted on every selected strip.
-                e.push(
-                    Entry::act(Label::Key("inserts.menu.copy_chain"), Act::CopyChain(id))
-                        .enabled(!s.effects.is_empty()),
-                );
-                e.push(
-                    Entry::act(Label::Key("inserts.menu.paste"), Act::PasteInserts(id))
-                        .enabled(app.inserts_copied() > 0),
-                );
             }
             snap_menu::strip_rows(app, id, &mut e); // r36:mix
             if p.tracks_on_strip(id).next().is_some() {
@@ -688,20 +681,6 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
                 Label::Key("effect.add"),
                 Sub::AddEffect(StripId::MASTER),
             ));
-            e.push(
-                Entry::act(
-                    Label::Key("inserts.menu.copy_chain"),
-                    Act::CopyChain(StripId::MASTER),
-                )
-                .enabled(!m.effects.is_empty()),
-            );
-            e.push(
-                Entry::act(
-                    Label::Key("inserts.menu.paste"),
-                    Act::PasteInserts(StripId::MASTER),
-                )
-                .enabled(app.inserts_copied() > 0),
-            );
             e.push(
                 Entry::act(
                     Label::Key("master.menu.fx_on"),
@@ -1070,6 +1049,16 @@ fn sub_entries(v: &MixerView, app: &CantusApp, sub: Sub, e: &mut Vec<Entry>) {
         }
         Sub::AddEffect(id) => {
             let full = p.effects_of(id).is_none_or(|s| s.len() >= MAX_INSERTS);
+            // Round 43, `polish`: the chain copied, and pasted on every selected strip.
+            let any = p.effects_of(id).is_some_and(|s| !s.is_empty());
+            e.push(
+                Entry::act(Label::Key("inserts.menu.copy_chain"), Act::CopyChain(id)).enabled(any),
+            );
+            e.push(
+                Entry::act(Label::Key("inserts.menu.paste"), Act::PasteInserts(id))
+                    .enabled(app.inserts_copied() > 0),
+            );
+            e.push(Entry::separator());
             if id == StripId::MASTER {
                 e.push(Entry::act(
                     Label::Key("listen.panel.open"),

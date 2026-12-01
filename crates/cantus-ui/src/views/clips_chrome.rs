@@ -1704,14 +1704,14 @@ mod colour_tests {
     use super::{in_colour, lane_share, selected_edge};
     use crate::kit::appearance::PRESETS;
 
-    /// Round 43, `polish`: one shipped theme asks for its clips in colour; every other one
-    /// keeps round 37's body (55 % lane at night, a quarter by day) and its selection's own
-    /// outline.
+    /// Round 43, `polish`: Slate Lapis's three night rooms, the intense, the calm and the grey, ask for
+    /// their clips in colour; every other theme keeps round 37's body (55 % lane at night, a
+    /// quarter by day) and its selection's own outline.
     #[test]
-    fn only_slate_lapis_night_asks_for_its_clips_in_colour() {
+    fn only_slate_lapis_nights_ask_for_their_clips_in_colour() {
         for (id, make) in PRESETS {
             let t = make().kit_tokens();
-            if *id == *"slate_lapis_night" {
+            if ["slate_lapis_night", "slate_lapis_calm", "slate_lapis_grey"].contains(&id) {
                 assert!(in_colour(&t));
                 assert!((lane_share(&t) - 0.175).abs() < 1e-3, "{}", lane_share(&t));
                 assert_eq!(selected_edge(&t), t.text);

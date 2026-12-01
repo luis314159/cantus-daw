@@ -502,6 +502,12 @@ pub(crate) fn typing(
 
 /// [`typing`], opened when `open` says (a menu's *Type a value...*) rather than on a
 /// right-click.
+/// Whether the typed-value field of the control `resp` answers for is open (no allocation
+/// when it is not: the idle frame of a knob builds nothing for it).
+pub(crate) fn typing_open(ui: &Ui, resp: &Response) -> bool {
+    ui.data(|d| d.get_temp::<Typed>(resp.id.with("typing")).is_some())
+}
+
 pub(crate) fn typing_with(
     ui: &mut Ui,
     resp: &Response,

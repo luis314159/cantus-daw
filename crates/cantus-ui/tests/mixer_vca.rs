@@ -106,11 +106,20 @@ fn a_vca_strip_has_a_fader_and_none_of_the_audio_rows() {
     for c in [Control::Fader, Control::Mute, Control::Solo, Control::Head] {
         assert!(rect(vca, c).is_some(), "the VCA has its {c:?}");
     }
-    for c in [Control::Pan, Control::Width, Control::Phase, Control::Eq(0)] {
+    for c in [Control::Pan, Control::Phase, Control::Eq(0)] {
         assert!(rect(vca, c).is_none(), "the VCA has no {c:?}");
         assert!(rect(member, c).is_some(), "the member keeps its {c:?}");
     }
     assert!(text.contains("VCA"), "the plate says so: {text}");
+    // The width knob is Large's (round 43): there, the member has it and the VCA not.
+    mixer::set_width_mode(&mut r.app, mixer::layout::WidthMode::Xl);
+    r.frames(4);
+    let rect = |s, c| mixer::control_rect(&r.ctx, Some(s), c);
+    assert!(rect(vca, Control::Width).is_none(), "the VCA has no width");
+    assert!(
+        rect(member, Control::Width).is_some(),
+        "the member keeps its width"
+    );
 }
 
 #[test]

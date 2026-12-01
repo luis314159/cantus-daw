@@ -1041,7 +1041,8 @@ fn clicking_the_mixers_controls_arms_them() {
     a.end_gesture();
     strips.push(bus);
     // Des-mixer's rows ("polarity · swap · width | — | 16 | 18"): Compact, the default,
-    // has no width knob on the strip; Wide puts it in the pan row (option C).
+    // has no width knob on the strip; since round 43 Wide shows the pan alone and Large
+    // puts the width in the pan row.
     mixer::set_width_mode(&mut a, WidthMode::Wide);
     let armed = armed_by_clicks(&mut a, egui::vec2(1600.0, 700.0), &mut |a, ui| {
         mixer::show(a, ui)
@@ -1050,7 +1051,6 @@ fn clicking_the_mixers_controls_arms_them() {
         for want in [
             MappingTarget::Param(AutoTarget::StripGain(s)),
             MappingTarget::Param(AutoTarget::StripPan(s)),
-            MappingTarget::Param(AutoTarget::StripWidth(s)),
             MappingTarget::StripMute(s),
             MappingTarget::StripSolo(s),
         ] {
@@ -1060,10 +1060,21 @@ fn clicking_the_mixers_controls_arms_them() {
     for want in [
         MappingTarget::Param(AutoTarget::MasterGain),
         MappingTarget::Param(AutoTarget::MasterPan),
+    ] {
+        assert!(armed.contains(&want), "{want:?}: {armed:?}");
+    }
+    // The widths, in Large (the first strips and the master, which fit its wider strips).
+    mixer::set_width_mode(&mut a, WidthMode::Xl);
+    let armed = armed_by_clicks(&mut a, egui::vec2(1600.0, 700.0), &mut |a, ui| {
+        mixer::show(a, ui)
+    });
+    for want in [
+        MappingTarget::Param(AutoTarget::StripWidth(strips[0])),
         MappingTarget::Param(AutoTarget::MasterWidth),
     ] {
         assert!(armed.contains(&want), "{want:?}: {armed:?}");
     }
+    mixer::set_width_mode(&mut a, WidthMode::Wide);
     // The effects switch: des-mixer's strip has no FX bulb (its rows: the sound, the mix,
     // the route — no FX row); the switch is the Inserts section's power in the inspector,
     // where the strip's chain lives, and a click on it there arms it — for every strip

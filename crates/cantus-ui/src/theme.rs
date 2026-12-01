@@ -503,6 +503,7 @@ pub use crate::theme_family::{
 pub use crate::theme_graphite::{graphite_night, graphite_paper};
 pub use crate::theme_slate::{slate_night, slate_paper};
 pub use crate::theme_slate_lapis::{slate_lapis_night, slate_lapis_paper};
+pub use crate::theme_slate_lapis_calm::{slate_lapis_calm, slate_lapis_grey};
 pub use crate::theme_studio_ink::{studio_ink_night, studio_ink_paper};
 
 /// A named theme preset: i18n key + constructor.
@@ -510,7 +511,8 @@ pub type Preset = (&'static str, fn() -> Theme);
 
 /// Every shipped theme, in the order the Appearance page lists them (round 39, ADR 0111):
 /// Slate Lapis, the default since 2026-11-18 (Slate in a night-blue room with lapis on the
-/// selection and gold details — the logo's metal), and its light twin; Slate, round 39's
+/// selection and gold details — the logo's metal), and its light twin, and its calm and grey rooms
+/// (round 43, [`crate::theme_slate_lapis_calm`]); Slate, round 39's
 /// default, Night and Paper; the two optional families, Graphite and gold and Studio
 /// ink, each Night and Paper; the themes of rounds 24–38 redrawn in round 39's design
 /// system ([`crate::theme_redrawn`]: Cantus Night and Paper, Blue Hour and Daylight, Pewter
@@ -524,9 +526,11 @@ pub type Preset = (&'static str, fn() -> Theme);
 /// the tests that hold the kit's machinery (the gradients, the materials, the golden
 /// sheets) draw with them, and an old `theme.json` that is exactly one of them is
 /// recognised by them ([`crate::kit::appearance::CLASSIC`]).
-pub const PRESETS: [Preset; 25] = [
-    ("theme.slate_lapis_night", slate_lapis_night),
+pub const PRESETS: [Preset; 27] = [
+    ("theme.slate_lapis_calm", slate_lapis_calm),
     ("theme.slate_lapis_paper", slate_lapis_paper),
+    ("theme.slate_lapis_grey", slate_lapis_grey),
+    ("theme.slate_lapis_night", slate_lapis_night),
     ("theme.slate_night", slate_night),
     ("theme.slate_paper", slate_paper),
     ("theme.graphite_night", graphite_night),
@@ -559,7 +563,7 @@ pub const PRESETS: [Preset; 25] = [
 /// the system" on a light system show. A saved appearance keeps the theme the user chose
 /// ([`crate::kit::appearance::Appearance::from_json`] says what counts as a choice).
 pub fn default_theme() -> Theme {
-    slate_lapis_night()
+    slate_lapis_calm()
 }
 
 /// The default's light twin, **Slate Lapis Paper**: what a fresh install's light mode shows.
@@ -1040,18 +1044,19 @@ mod tests {
     #[test]
     fn the_default_theme_is_slate_lapis() {
         // ADR 0111, amended 2026-11-18: the owner made Slate Lapis the default, Slate Lapis
-        // Paper its light twin. The values, exactly (`theme_slate_lapis.rs`: round 40's blue,
-        // round 43's planes for the night room (ADR 0111 §14), lapis on the selection, the
-        // logo's gold on the readouts, the playhead and the loop's edges; Slate's text and system).
+        // Paper its light twin; amended 2026-11-30: its calm room is the dark default
+        // (`theme_slate_lapis_calm.rs`: Lapis Night's planes at a light lapis, the deep lifted
+        // from the black). The values, exactly: lapis on the selection, the logo's gold on the
+        // readouts, the playhead and the loop's edges; Slate's text and system.
         let d = default_theme().palette();
         assert!(d.dark, "the shipped default is a dark theme");
-        assert_eq!(default_theme().name, "Slate Lapis Night");
-        assert_eq!(default_theme(), slate_lapis_night());
+        assert_eq!(default_theme().name, "Slate Lapis Calm");
+        assert_eq!(default_theme(), slate_lapis_calm());
         let t = default_theme().kit_tokens();
-        assert_eq!(to_hex(t.ink), "#030d25", "the gutter");
-        assert_eq!(to_hex(t.panel), "#112452", "the base");
-        assert_eq!(to_hex(t.toolbar), "#1e356a", "the surface");
-        assert_eq!(to_hex(t.well), "#061332", "the well");
+        assert_eq!(to_hex(t.ink), "#151b26", "the gutter");
+        assert_eq!(to_hex(t.panel), "#1e2736", "the base");
+        assert_eq!(to_hex(t.toolbar), "#2e3847", "the surface");
+        assert_eq!(to_hex(t.well), "#181e29", "the well");
         assert_eq!(to_hex(t.text), "#e3e8ed", "ink 1, Slate's");
         assert_eq!(to_hex(t.highlight), "#7ea2f6", "the accent, lapis");
         assert_eq!(to_hex(t.brand_bright), "#a5bef9", "the lapis's bright tone");
@@ -1085,12 +1090,14 @@ mod tests {
         assert_eq!(l.system, crate::kit::system::System::SLATE);
         // The default comes first on the Appearance page, its twin second; Slate, round
         // 39's default, follows them.
-        let keys: Vec<&str> = PRESETS.iter().take(4).map(|(k, _)| *k).collect();
+        let keys: Vec<&str> = PRESETS.iter().take(6).map(|(k, _)| *k).collect();
         assert_eq!(
             keys,
             [
-                "theme.slate_lapis_night",
+                "theme.slate_lapis_calm",
                 "theme.slate_lapis_paper",
+                "theme.slate_lapis_grey",
+                "theme.slate_lapis_night",
                 "theme.slate_night",
                 "theme.slate_paper"
             ]

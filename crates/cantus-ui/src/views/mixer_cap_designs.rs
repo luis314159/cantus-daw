@@ -508,3 +508,171 @@ pub(super) fn draw_lapis(
     reach_index(pix, mx, w, cy, lw, (reach * k).round(), c.index, c.rim);
     rect(pix, (mx, cy, w, 1.0), mix(c.mark, c.catch, 0.5), 0.8);
 }
+
+/// Metal on the desk (round 43, `polish`, the look plan: the owner named FL's silver cap one
+/// of the four things to beat): a polished silver cap — the strip's brightest neutral, so a
+/// level reads across the room — its upper face lit, its lower face a step down, an
+/// engraved groove at the index and a second lower down; a chosen strip's colour runs in
+/// the index groove.
+pub(super) fn silver(p: &Pal, chosen: Option<Color32>, hot: bool) -> DInk {
+    let lift = |c: Color32| if hot { mix(c, p.catch, 0.18) } else { c };
+    let body = [
+        lift(mix(p.catch, p.metal[0], 0.20)),
+        lift(p.metal[0]),
+        lift(mix(p.metal[1], p.metal[2], 0.45)),
+    ];
+    let rim = mix(p.edge, p.metal[2], 0.30);
+    DInk {
+        rim,
+        shade: p.edge,
+        catch: p.catch,
+        shadow: p.cap_shadow,
+        body,
+        mark: chosen.map_or(mix(p.edge, rim, 0.35), |h| ensure_contrast(h, body[1], 3.0)),
+        index: rim,
+    }
+}
+
+/// Metal's silver cap into `pix`.
+pub(super) fn draw_silver(
+    pix: &mut Pixmap,
+    m: (f32, f32),
+    w: f32,
+    h: f32,
+    (k, _reach): (f32, f32),
+    c: &DInk,
+) {
+    let (mx, my) = m;
+    let r = (2.5 * k).round().max(1.0);
+    stand(pix, m, w, h, k, r, c);
+    fill_rr(pix, (mx, my, w, h, r), Shader::SolidColor(ts(c.rim, 1.0)));
+    let body = (mx + 1.0, my + 1.0, w - 2.0, h - 2.0, (r - 1.0).max(1.0));
+    let lw = k.round().max(1.0);
+    let cy = (my + h * 0.5).floor();
+    // The upper face, lit from above: near-white at its edge, the metal at the index.
+    let up = (body.0, body.1, body.2, cy - body.1, body.4);
+    if let Some(g) = grad(
+        (0.0, up.1),
+        (0.0, up.1 + up.3),
+        &[
+            (0.0, c.catch, 1.0),
+            (0.30, c.body[0], 1.0),
+            (1.0, c.body[1], 1.0),
+        ],
+    ) {
+        fill_rr(pix, up, g);
+    }
+    // The lower face, turned from the light: a step down, darkening to its foot.
+    let low_top = cy + lw;
+    let low = (body.0, low_top, body.2, body.1 + body.3 - low_top, body.4);
+    if let Some(g) = grad(
+        (0.0, low.1),
+        (0.0, low.1 + low.3),
+        &[
+            (0.0, c.body[1], 1.0),
+            (0.55, c.body[2], 1.0),
+            (1.0, mix(c.body[2], c.shade, 0.22), 1.0),
+        ],
+    ) {
+        fill_rr(pix, low, g);
+    }
+    across(pix, body, c, 0.45);
+    // The top edge's sharp light, and the foot's dark lip.
+    rect(
+        pix,
+        (body.0 + 1.0, body.1, body.2 - 2.0, 1.0),
+        c.catch,
+        0.95,
+    );
+    rect(
+        pix,
+        (body.0 + 1.0, body.1 + body.3 - 1.0, body.2 - 2.0, 1.0),
+        c.shade,
+        0.45,
+    );
+    // The index: a groove cut across (its colour the chosen strip's, else the rim), its
+    // lower lip catching the light; a second, finer groove two thirds down the lower face.
+    let gw = (2.4 * k).round().max(1.0);
+    rect(pix, (body.0, cy - gw + lw, body.2, gw), c.mark, 0.95);
+    rect(
+        pix,
+        (body.0 + 1.0, cy + lw, body.2 - 2.0, 1.0),
+        c.catch,
+        0.60,
+    );
+    let g2 = (low_top + low.3 * 0.58).round();
+    rect(pix, (body.0 + 1.0, g2, body.2 - 2.0, gw), c.shade, 0.78);
+    rect(
+        pix,
+        (body.0 + 1.0, g2 + gw, body.2 - 2.0, 1.0),
+        c.catch,
+        0.40,
+    );
+}
+
+/// Mirror chrome (round 43, `polish`: the owner chose it from the drawings of 2026-11-30): a
+/// concave polished face that mirrors the room — near-white at its top and bottom edges,
+/// the room's dark across its middle —, its index a line of the accent across the dark
+/// band (the strip's colour when it is chosen).
+pub(super) fn chrome(p: &Pal, chosen: Option<Color32>, hot: bool) -> DInk {
+    let lift = |c: Color32| if hot { mix(c, p.catch, 0.14) } else { c };
+    let mirror = mix(p.edge, p.surface, 0.22);
+    let body = [
+        lift(mix(p.catch, p.metal[0], 0.25)),
+        lift(mirror),
+        lift(mix(p.metal[0], p.catch, 0.30)),
+    ];
+    DInk {
+        rim: mix(p.edge, p.metal[2], 0.20),
+        shade: p.edge,
+        catch: p.catch,
+        shadow: p.cap_shadow,
+        body,
+        mark: chosen.map_or(p.accent, |h| ensure_contrast(h, mirror, 3.0)),
+        index: p.accent,
+    }
+}
+
+/// Mirror chrome into `pix`.
+pub(super) fn draw_chrome(
+    pix: &mut Pixmap,
+    m: (f32, f32),
+    w: f32,
+    h: f32,
+    (k, _reach): (f32, f32),
+    c: &DInk,
+) {
+    let (mx, my) = m;
+    let r = (3.0 * k).round().max(1.0);
+    stand(pix, m, w, h, k, r, c);
+    fill_rr(pix, (mx, my, w, h, r), Shader::SolidColor(ts(c.rim, 1.0)));
+    let body = (mx + 1.0, my + 1.0, w - 2.0, h - 2.0, (r - 1.0).max(1.0));
+    // The concave mirror: the light above, the room's dark through the middle, the light
+    // again below as the lower lip turns up to it.
+    let bright = mix(c.catch, Color32::WHITE, 0.35);
+    if let Some(g) = grad(
+        (0.0, body.1),
+        (0.0, body.1 + body.3),
+        &[
+            (0.0, bright, 1.0),
+            (0.14, c.body[0], 1.0),
+            (0.34, mix(c.body[0], c.body[1], 0.62), 1.0),
+            (0.50, c.body[1], 1.0),
+            (0.66, mix(c.body[1], c.body[2], 0.50), 1.0),
+            (0.86, c.body[2], 1.0),
+            (1.0, mix(c.body[2], c.shade, 0.30), 1.0),
+        ],
+    ) {
+        fill_rr(pix, body, g);
+    }
+    across(pix, body, c, 0.25);
+    // The sharp light along the top edge, a second fainter one on the lower lip.
+    rect(pix, (body.0 + 1.0, body.1, body.2 - 2.0, 1.0), bright, 0.95);
+    let lip = (body.1 + body.3 * 0.84).round();
+    rect(pix, (body.0 + 2.0, lip, body.2 - 4.0, 1.0), bright, 0.45);
+    // The index across the dark band, lit, with a faint glow either side.
+    let cy = (my + h * 0.5).floor();
+    let lw = k.round().max(1.0);
+    rect(pix, (body.0, cy - lw, body.2, 3.0 * lw), c.mark, 0.22);
+    rect(pix, (body.0, cy, body.2, lw), c.mark, 1.0);
+}

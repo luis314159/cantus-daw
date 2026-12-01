@@ -193,15 +193,16 @@ fn the_faders_choice_reaches_the_desk_the_vcas_and_the_instruments_mixers_and_is
             }
         }
     }
-    // Metal chosen, then a restart over the same folder: still Metal, on the desk too.
-    choose(&mut r, FaderCap::Metal);
+    // Chrome chosen (not the default, Metal since 2026-11-30), then a restart over the same
+    // folder: still Chrome, on the desk too.
+    choose(&mut r, FaderCap::Chrome);
     r.close_window();
     drop(r);
     let (project, _, member, vca) = song();
     let mut again = Rig::in_dir(tmp.path(), Some(project));
-    assert_eq!(again.app.appearance.fader, FaderCap::Metal, "kept");
-    assert_eq!(fader::cap(), FaderCap::Metal, "applied at start");
+    assert_eq!(again.app.appearance.fader, FaderCap::Chrome, "kept");
+    assert_eq!(fader::cap(), FaderCap::Chrome, "applied at start");
     let (log, _) = desk(&mut again, member, vca);
-    all_are(&log, Host::Desk, FaderCap::Metal, "after a restart");
-    all_are(&log, Host::Vca, FaderCap::Metal, "after a restart");
+    all_are(&log, Host::Desk, FaderCap::Chrome, "after a restart");
+    all_are(&log, Host::Vca, FaderCap::Chrome, "after a restart");
 }

@@ -132,6 +132,7 @@ pub mod theme_graphite;
 pub mod theme_redrawn;
 pub mod theme_slate;
 pub mod theme_slate_lapis;
+pub mod theme_slate_lapis_calm; // r43:polish — the calm room
 pub mod theme_studio_ink;
 pub mod transcribe_ui; // r34:transcribe — Convert to MIDI (ADR 0086)
 pub mod verse;

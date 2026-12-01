@@ -130,12 +130,12 @@ fn slate_lapis_is_the_default_paints_lapis_and_gold_and_a_chosen_slate_survives_
     let dir = data();
     let mut r = boot(dir.path());
 
-    // A fresh install is Slate Lapis Night (ADR 0111, amended 2026-11-18): Slate's
+    // A fresh install is Slate Lapis Calm (ADR 0111, amended 2026-11-18 and 2026-11-30): Slate's
     // structure, face and text in a night-blue room, the lapis accent and its tint, the
     // gold readouts and playhead — installed, the mode following the default.
     let slate = cantus_ui::theme_slate::slate_night_tokens();
-    let want = lapis::slate_lapis_night_tokens();
-    assert_eq!(r.app.appearance.dark.base, "preset:slate_lapis_night");
+    let want = cantus_ui::theme_slate_lapis_calm::slate_lapis_calm_tokens();
+    assert_eq!(r.app.appearance.dark.base, "preset:slate_lapis_calm");
     assert_eq!(r.app.appearance.light.base, "preset:slate_lapis_paper");
     assert!(r.app.appearance.dark.follows_default);
     let got = tokens::current();
@@ -175,8 +175,14 @@ fn slate_lapis_is_the_default_paints_lapis_and_gold_and_a_chosen_slate_survives_
     r.frames(2);
     open(&mut r.app, SettingsPage::Appearance);
     r.frames(3);
-    assert_eq!(tile_of("slate_lapis_night"), Some(0));
-    assert_eq!(tile_of("slate_night"), Some(1));
+    assert_eq!(tile_of("slate_lapis_calm"), Some(0));
+    assert_eq!(tile_of("slate_lapis_grey"), Some(1));
+    assert_eq!(
+        tile_of("slate_lapis_night"),
+        Some(2),
+        "the intense room, an option"
+    );
+    assert_eq!(tile_of("slate_night"), Some(3));
     r.frames(40);
     let painted = r.frame(Vec::new());
     let row = cantus_ui::kit::color::selected_fill(want.menu, want.selection_tint, 1.0);
@@ -254,7 +260,7 @@ fn slate_lapis_is_the_default_paints_lapis_and_gold_and_a_chosen_slate_survives_
     let file = dir.path().join("appearance.json");
     std::fs::write(&file, v2.to_string()).unwrap();
     let r = boot(dir.path());
-    assert_eq!(r.app.appearance.dark.base, "preset:slate_lapis_night");
+    assert_eq!(r.app.appearance.dark.base, "preset:slate_lapis_calm");
     assert_eq!(r.app.appearance.light.base, "preset:slate_lapis_paper");
     let got = tokens::current();
     assert_eq!((got.highlight, got.panel), (want.highlight, want.panel));
@@ -266,7 +272,7 @@ fn slate_lapis_is_the_default_paints_lapis_and_gold_and_a_chosen_slate_survives_
     );
 
     // The default itself, the theme a fresh install and any unreadable file get.
-    assert_eq!(cantus_ui::theme::default_theme().name, "Slate Lapis Night");
+    assert_eq!(cantus_ui::theme::default_theme().name, "Slate Lapis Calm");
     assert_eq!(
         cantus_ui::theme::default_theme().kit_tokens().highlight,
         want.highlight

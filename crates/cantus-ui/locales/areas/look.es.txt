@@ -12,8 +12,10 @@ theme.contrast_light = Alto contraste (claro)
 # ronda 39 (ADR 0111): Pizarra, Pizarra lapislázuli (la predeterminada desde el 2026-11-18) y las dos familias opcionales.
 theme.slate_night = Pizarra Noche (oscuro)
 theme.slate_paper = Pizarra Papel (claro)
-theme.slate_lapis_night = Pizarra lapislázuli, Noche (oscuro)
+theme.slate_lapis_night = Pizarra lapislázuli, Intensa (oscuro)
 theme.slate_lapis_paper = Pizarra lapislázuli, Papel (claro)
+theme.slate_lapis_calm = Pizarra lapislázuli, Calma (oscuro)
+theme.slate_lapis_grey = Pizarra lapislázuli, Gris (oscuro)
 theme.graphite_night = Grafito y oro, Noche (oscuro)
 theme.graphite_paper = Grafito y oro, Papel (claro)
 theme.studio_ink_night = Tinta de estudio, Noche (oscuro)
@@ -54,12 +56,13 @@ kit.knob.graphite = Grafito
 kit.knob.silver = Plateada
 kit.knob.console = Consola
 kit.knob.lapis = Lapislázuli
-kit.knob.flat = Plana
+kit.knob.flat = Esfera
 kit.fader.console = Consola
 kit.fader.studio = Estudio
 kit.fader.lapis = Lapislázuli
 kit.fader.classic = Clásico
 kit.fader.metal = Metal
+kit.fader.chrome = Cromo
 # ronda 39, temas (ADR 0111 §2): los temas de las rondas 24–38 de vuelta, redibujados en el
 # sistema de diseño de la ronda 39 (`slate` es Peltre y `paper` es Tiza: la pareja derivada
 # de FL, con otro nombre), y los temas nuevos de la ronda 39; las fichas y grupos de

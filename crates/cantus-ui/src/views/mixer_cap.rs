@@ -146,6 +146,8 @@ pub(crate) fn paint(
         FaderCap::Graphite => Some(designs::graphite(p, chosen, hot)),
         FaderCap::Studio => Some(designs::studio(p, hue, chosen.is_some(), hot)),
         FaderCap::Lapis => Some(designs::lapis(p, chosen, hot)),
+        FaderCap::Metal => Some(designs::silver(p, chosen, hot)),
+        FaderCap::Chrome => Some(designs::chrome(p, chosen, hot)),
         _ => None,
     };
     if let Some(d) = other {
@@ -161,6 +163,8 @@ pub(crate) fn paint(
         let uv = b.layer(key, lw, lh, |pix| match design {
             FaderCap::Studio => designs::draw_studio(pix, (mx, my), w, h, (k, reach), &d),
             FaderCap::Lapis => designs::draw_lapis(pix, (mx, my), w, h, (k, reach), &d),
+            FaderCap::Metal => designs::draw_silver(pix, (mx, my), w, h, (k, reach), &d),
+            FaderCap::Chrome => designs::draw_chrome(pix, (mx, my), w, h, (k, reach), &d),
             _ => designs::draw_graphite(pix, (mx, my), w, h, (k, reach), &d),
         });
         let Some(uv) = uv else {

@@ -1,7 +1,8 @@
 //! Round 43, `polish`: the mixer's knobs are a setting (the owner: "hazlo configurable, pon
 //! grafito con luz por default"). Through `CantusApp::assemble`: Settings ▸ Appearance ▸
 //! *Mixer knobs* is clicked the way a user does, to each design; the mixer's pan knob is
-//! drawn differently for each (pixel evidence); Graphite is the default; after a restart
+//! drawn differently for each (pixel evidence); the sphere (`Flat`) is the default since
+//! 2026-11-30 (the owner: "plata + calma + esfera"); after a restart
 //! over the same folder (`Rig::in_dir`) the choice is still there.
 
 mod paths_rig;
@@ -87,8 +88,8 @@ fn the_mixer_knobs_choice_draws_each_design_and_is_kept() {
     r.idle(4);
     assert_eq!(
         r.app.appearance.knob,
-        DeskKnob::Graphite,
-        "Graphite by default"
+        DeskKnob::Flat,
+        "the sphere by default"
     );
     let mut seen: Vec<(DeskKnob, Vec<[u8; 4]>)> = Vec::new();
     for d in DeskKnob::ALL {

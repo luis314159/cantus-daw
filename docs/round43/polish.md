@@ -625,3 +625,55 @@ restart); `tests/desk_knobs_e2e.rs` (each knob design clicked in Settings draws 
 knob differently, Graphite by default, kept after a restart);
 `kit::appearance` round-trip (old `Theme`/`Classic` read as Graphite). Window goldens
 re-blessed on purpose.
+
+### C, part 5 — the calm room and the desk redrawn (2026-11-30)
+
+Three design agents compared Cantus with FL Studio at the same scale (`docs/round43/look-plan.md`):
+the gap was composition, not detail. What changed, each step shown to the owner as pictures:
+
+- **The room** (ADR 0111 §15): *Slate Lapis Calm* the dark default (a light lapis, Lapis
+  Night's luminance on every text plane, the deep lifted from the black); *Slate Lapis Grey*
+  and *Slate Lapis Intense* (Lapis Night, the id kept) options; appearance file version 5.
+- **One slab**: the strips butted, a 1-px joint between them, square bodies
+  (`look::body`, `look::joint`); the wash and the head stripe retired for a strip with a
+  colour.
+- **The head a colour tile** (`strip::head_tile`): the user's colour at 55 % over the base
+  (78 % chosen, 30 % muted), the number and the name kept at 4.5:1 on it.
+- **The sphere knob** (`DeskKnob::Flat`, named *Sphere*, the default): a plain dark sphere
+  in a socket's dish with FL's halo, a short light pointer, its value a **ring of light**
+  round it (the owner: "una rueda de luz señalando el nivel"); its still parts one cached
+  layer (`knob_slate::sphere_layer`). Wide shows the pan alone (r 13, its row 32); the
+  width is Large's and the inspector's.
+- **The silver cap** (`FaderCap::Metal`, the default on the desk): polished, its upper face
+  lit, two engraved grooves, the strip's brightest neutral; **Mirror chrome**
+  (`FaderCap::Chrome`) a seventh choice — a concave face, the room's dark across its middle,
+  the index a line of the accent.
+- **Keys**: polarity and swap, mute and solo are small raised keys of one family
+  (`look::raised_key`, cached), M and S lit solid; Wide's mute–solo row 20, the polarity row
+  20; the inserts' panel only under the pointer; empty strips show no ghost cap.
+
+Held by: `theme_slate_lapis_calm::tests`; `slate_budget` (Slate Night under beta.13's
+triangles, the keys and the sphere cached); `tests/fader_cap_e2e.rs` (seven caps, Chrome
+kept after a restart); `tests/desk_knobs_e2e.rs` (the sphere by default); `mixer39_e2e`,
+`mixer_desk`, `mixer_vca` (Wide's keys, the width in Large); the layout redline and the
+288-pt docked desk keeping its rows.
+
+Also in this delivery:
+
+- **The arrangement** (the look plan, step 3): the track header a colour tile up to its
+  meter (46 % of the track's colour over the surface, 62 % chosen, 22–30 % muted or
+  silenced; its words held at 4.5:1 on it); a clip's notes larger (a melody fills 84 % of
+  its body; bars 3–5 pt at the default and nearer zooms). The grid's lines stay lighter
+  than the lanes: FL cuts darker ones at ~1.5:1, under the 3:1 every theme holds for a
+  line one works by.
+- **The tools' icons** (the owner: "muy finitos, se ven con dientes de sierra"): select,
+  draw, slice, erase, mute and zoom redrawn as smooth paths on a 24-unit grid at every
+  size, in place of set 2's 1-px stairs (`kit::icons` test: no `crispEdges`, edges
+  part-covered, an eighth of the key inked).
+- **The meter at rest** is its well alone (no tinted zones, no idle clip cell); a chosen
+  strip is tinted lightly with a hairline of the accent round it, not flooded.
+- **Fixed on the way**: the strip's menu had grown two rows (C.1's Copy chain and Paste)
+  and pushed Merge back under a 900-high window's foot (`pad_user_strip_e2e`): they live
+  at the head of *Add effect ▸* now. U.1's typed value built its unit and its field's rect
+  on every idle frame of every knob (the Wavetable's editor at 1 634 allocations against
+  1 560): built only while the field opens or is open (1 546).

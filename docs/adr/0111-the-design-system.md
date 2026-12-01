@@ -1,7 +1,7 @@
 # ADR 0111 — The design system: Slate by default, the families beside it
 
 **Status:** Accepted (round 39; drafted by builder *kit*, completed at the close-out from the
-owner's approvals and the builds) · **Date:** 2026-11-09, completed 2026-11-10, amended 2026-11-12 (§10), 2026-11-18 (§11: Slate Lapis the default) and 2026-11-20 (§12: the mode follows the system) · **Round:** 39 · **Extends:** ADR 0024 (the kit), ADR 0046
+owner's approvals and the builds) · **Date:** 2026-11-09, completed 2026-11-10, amended 2026-11-12 (§10), 2026-11-18 (§11: Slate Lapis the default), 2026-11-20 (§12: the mode follows the system) and 2026-11-30 (§15: Slate Lapis Calm the dark default) · **Round:** 39 · **Extends:** ADR 0024 (the kit), ADR 0046
 (the theme family), ADR 0103 (materials) · **Supersedes:** ADR 0046 §1–2 (the default and the
 shipped list) · **Schema:** none (the project model is untouched; a theme file gains an
 optional `system` with a serde default) · **Measured by:** ADR 0108
@@ -745,6 +745,42 @@ clicked on its word, the body painted at each strength, kept across a restart), 
 kit's promises and `views::arrangement::legibility` across every theme as
 before. Pictures: `docs/round43/polish/a1-*.png` (before and after from
 `examples/shoot_polish`).
+
+### 15. Amendment, round 43 (`polish`, 2026-11-30): Slate Lapis Calm is the dark default
+
+Three design analyses of Cantus beside FL Studio at the same scale
+(`docs/round43/look-plan.md`) found the same first cause of the gap: Slate Lapis Night's
+room spent the colour (91 % of a window's pixels saturated, FL's 8.5 %) and its deep tones
+sank to black, so track colours, meters and states had nothing calm to stand on. Shown the
+room with its colour cut, the owner: *"El color azul me gusta, está bien si lo pones muy
+ligero pues es parte de la personalidad, igual deja un tema azul fuerte como los temas
+opcionales"*, and for the gray *"Modo grisesito tipo FL Studio ponlo opcional también"*.
+
+- **Slate Lapis Calm** (`theme_slate_lapis_calm.rs`, preset `slate_lapis_calm`) is the
+  dark default: every plane that carries text keeps Lapis Night's luminance to the 8-bit
+  step (so every contrast Lapis Night holds, it holds), its colour cut to a light lapis
+  (CIE C\* ≤ 14 at 272°), its deep — shadows, the meters' ground, the window's ground, the
+  wells, the lanes — lifted out of the black (L\* 7.5–13). The selection's lapis, the gold,
+  the text, keys, caps and meters are Lapis Night's.
+- **Slate Lapis Grey** (`slate_lapis_grey`): the same planes nearly without colour (C\* ≤ 6
+  at 245°), an option.
+- **Slate Lapis Night** stays, named *Intense* (*Intensa*), an option; its id and every file
+  that chose it are unchanged.
+- The appearance file is **version 5**: a dark mode of an older file that never chose its
+  theme (Lapis Night untouched, `follows_default`) shows the calm room; one that chose Lapis
+  Night keeps it. Settings ▸ Appearance shows the default family (Calm and Paper) first,
+  then Grey and Intense.
+
+The desk's look moved with it, in the same delivery (`docs/round43/polish.md`, delivery C,
+part 5): the strips one slab, the head a colour tile, the sphere knob and the polished
+silver cap the defaults (the owner: *"plata + calma + esfera"*), Mirror chrome a seventh cap.
+
+Held by `theme_slate_lapis_calm::tests` (little colour, Lapis Night's luminance on every
+text plane, the deep lifted and still under the panel, Lapis Night but for the room),
+`theme::tests::the_default_theme_is_slate_lapis` (the values), `kit::appearance::tests`
+(the version-4 file following the default shows Calm, one that chose Lapis Night keeps it),
+every theme's legibility test across the 27 presets, and `tests/slate_e2e.rs`,
+`slate_lapis_e2e.rs`, `themes_e2e.rs`, `theme_follows_os_e2e.rs` through `assemble`.
 
 ## Consequences
 

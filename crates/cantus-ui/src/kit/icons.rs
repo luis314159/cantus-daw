@@ -206,6 +206,41 @@ mod tests {
         }
     }
 
+    /// Round 43, `polish` (the owner: "los símbolos del arrangement están muy finitos, se ven
+    /// con dientes de sierra"): the six tools are smooth — their edges anti-aliased, many
+    /// pixels part-covered, no 1-px stairs — and full, an eighth of their key or more inked.
+    #[test]
+    fn the_arrangement_tools_are_smooth_and_full() {
+        let t = crate::theme_slate::slate_night_tokens();
+        let ink = Inks {
+            main: t.text,
+            second: t.text_dim,
+            rec: t.danger,
+            cut: t.well,
+        };
+        for n in ["select", "draw", "slice", "erase", "muteTool", "zoom"] {
+            for s in SIZES {
+                let body = drawing(n, s).unwrap();
+                assert!(!body.contains("crispEdges"), "{n} {s}: pixel stairs");
+                let mut pix = tiny_skia::Pixmap::new(s.into(), s.into()).unwrap();
+                raster(&document(body, s, &ink), &mut pix);
+                let inked = pix.pixels().iter().filter(|p| p.alpha() > 0).count();
+                let soft = pix
+                    .pixels()
+                    .iter()
+                    .filter(|p| (24..232).contains(&p.alpha()))
+                    .count();
+                let area = usize::from(s) * usize::from(s);
+                assert!(inked * 8 >= area, "{n} {s}: {inked} of {area} pixels inked");
+                // Pixel stairs leave none part-covered; a smooth outline, about its perimeter.
+                assert!(
+                    soft >= usize::from(s),
+                    "{n} {s}: {soft} of {inked} edge pixels soft"
+                );
+            }
+        }
+    }
+
     #[test]
     fn a_key_takes_the_largest_drawing_that_fits() {
         assert_eq!(size_for(15.0), None);

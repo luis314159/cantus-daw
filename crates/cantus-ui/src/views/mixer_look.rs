@@ -49,8 +49,6 @@ pub(crate) struct Pal {
     pub groove: Color32,
     /// `meter.groove = mix(well, ink4, .22)`.
     pub meter_groove: Color32,
-    /// `meter.clip_idle = mix(well, ink4, .30)`.
-    pub clip_idle: Color32,
     /// `bar.track = mix(well, ink4, .35)`.
     pub bar_track: Color32,
     /// A lit M key: the accent (round 40, the owner's answer), or `ink2 (Night) / ink3
@@ -116,7 +114,6 @@ impl Pal {
             empty: mix(surface, base, 0.55),
             groove: mix(well, edge, 0.55),
             meter_groove: mix(well, ink4, 0.22),
-            clip_idle: mix(well, ink4, 0.30),
             bar_track: mix(well, ink4, 0.35),
             // r40:look — lit in the accent unless the owner's setting says grey.
             mute_on: crate::views::owner_look::mute_fill(
@@ -210,8 +207,10 @@ impl Pal {
     /// The selected strip's body: `mix(surface, hue, .13)` (Paper .14).
     /// Through the theme's selection tint (none in Slate; r39:lapis2).
     pub fn selected(&self, c: Color32) -> Color32 {
-        let body = mix(self.surface, c, if self.dark { 0.13 } else { 0.14 });
-        crate::kit::color::selected_fill(body, self.sel_tint, 1.0)
+        // Round 43, `polish` (the look plan): a chosen strip is not flooded — its colour a
+        // touch, the lapis at a little over half; its outline and its lit head say the rest.
+        let body = mix(self.surface, c, if self.dark { 0.10 } else { 0.12 });
+        crate::kit::color::selected_fill(body, self.sel_tint, 0.55)
     }
 
     /// A selected strip's body with no colour of its own: a step toward ink 1, through
@@ -370,33 +369,28 @@ pub(crate) fn width_of(ctx: &egui::Context, st: &Style, s: &str, size: f32, w: W
     text::measure(ctx, &t, k).x
 }
 
-/// The strip's body: r 3, lit from above (surface + 3.5 % ink 1 at the top, surface from
-/// 35 % down) — or a flat fill (selected, empty).
+/// The strip's body: square (round 43, `polish`: the desk is one slab), lit from above
+/// (surface + 3.5 % ink 1 at the top, surface from 35 % down) — or a flat fill (selected,
+/// empty).
 pub(crate) fn body(b: &mut Brush, r: Rect, p: &Pal, flat: Option<Color32>) {
     let r = b.snap_rect(r);
     match flat {
-        Some(c) => b.rrect(r, 3.0, Fill::Solid(c)),
+        Some(c) => b.rect(r, Fill::Solid(c)),
         None => {
             let stops = [(0.0, p.strip_top), (0.35, p.surface), (1.0, p.surface)];
-            b.rrect(r, 3.0, Fill::Stops(&stops));
+            b.rect(r, Fill::Stops(&stops));
         }
     }
 }
 
-/// A strip's colour washed down from its head (round 43, `polish`, delivery D; FL's
-/// coloured mixer, kept low): the hue at `k` × 11 % at the top, gone a third of the way down.
-pub(crate) fn tint(b: &mut Brush, r: Rect, hue: Color32, k: f32) {
-    let r = b.snap_rect(Rect::from_min_size(
-        r.min,
-        vec2(r.width(), r.height() * 0.34),
-    ));
+/// The joint between two butted strips: a 1-px line down a strip's right edge, the
+/// surface taken 45 % toward the edge's shade.
+pub(crate) fn joint(b: &mut Brush, r: Rect, p: &Pal) {
+    let r = b.snap_rect(r);
+    let px = b.px();
     b.rect(
-        r,
-        Fill::Stops(&[
-            (0.0, with_alpha(hue, 0.11 * k)),
-            (0.6, with_alpha(hue, 0.035 * k)),
-            (1.0, with_alpha(hue, 0.0)),
-        ]),
+        Rect::from_min_max(pos2(r.right() - px, r.top()), r.max),
+        Fill::Solid(mix(p.surface, p.edge, 0.45)),
     );
 }
 
@@ -552,8 +546,9 @@ pub(crate) fn fader_cap(
         lit: centre != p.ink1,
         ..crate::kit::State::REST
     };
-    if with.desk_only() {
-        // The mixer's own designs (round 43): drawn by hand in `mixer_cap`.
+    // The mixer's own designs (round 43): drawn by hand in `mixer_cap`; Metal too, on the
+    // desk its polished silver (the look plan), where a unit keeps the kit's.
+    if with.desk_only() || with == fader::FaderCap::Metal {
         let (hw, hh) = (size.x * 0.5, (size.y * 0.5).floor());
         let yy = b.snap(y);
         let outer = b.snap_rect(Rect::from_min_max(
@@ -658,33 +653,19 @@ pub(crate) fn meter(
             with_alpha(p.lip, 0.45),
         );
     }
-    let zone_y = |d: f32| top + (bot - top) * law::frac(d);
     for k in 0..2 {
         let x = mx + k as f32 * (bw + gap);
         let r = Rect::from_min_max(pos2(x, top - 3.0), pos2(x + bw, bot + 3.0));
         b.rrect(b.snap_rect(r), 1.0, Fill::Solid(p.meter_groove));
-        // The zones at rest: green to −12, yellow-green to −3, amber to 0, faintly.
-        let zones = [
-            (zone_y(-12.0), bot + 3.0, p.meter_lo),
-            (zone_y(-3.0), zone_y(-12.0), p.meter_mid),
-            (zone_y(0.0), zone_y(-3.0), p.meter_hi),
-        ];
-        for (a, z, c) in zones {
-            if z > a {
-                b.rect(
-                    b.snap_rect(Rect::from_min_max(pos2(x, a), pos2(x + bw, z))),
-                    Fill::Solid(with_alpha(c, if dim { 0.04 } else { 0.09 })),
-                );
-            }
-        }
     }
-    let cw = 2.0 * bw + gap;
-    let cell = Rect::from_min_size(pos2(mx, top - 8.0), vec2(cw, 3.0));
-    b.rrect(
-        b.snap_rect(cell),
-        1.0,
-        Fill::Solid(if clipped { p.clip } else { p.clip_idle }),
-    );
+    // Round 43, `polish` (the look plan): at rest the meter is its well alone — no zones
+    // tinted, no idle clip cell; colour is spent on a signal. The clip cell lights when it
+    // has clipped.
+    if clipped {
+        let cw = 2.0 * bw + gap;
+        let cell = Rect::from_min_size(pos2(mx, top - 8.0), vec2(cw, 3.0));
+        b.rrect(b.snap_rect(cell), 1.0, Fill::Solid(p.clip));
+    }
     let Some(bars) = bars else {
         return;
     };
@@ -890,6 +871,81 @@ pub(crate) fn write_db(out: &mut String, db: f32) {
     } else {
         out.push_str("0.0");
     }
+}
+
+/// A small raised key (round 43, `polish`: polarity, swap, mute and solo): its face a step
+/// over the strip, its top edge in light, its foot in shade — rasterised once into the layer
+/// atlas for a size and its colours, drawn as one quad (no triangle more, `slate_budget`);
+/// the same as vectors when the atlas is full.
+pub(crate) fn raised_key(b: &mut Brush, key: Rect, face: Color32, light: Color32, foot: Color32) {
+    let ppp = b.ppp();
+    let (w, h) = (
+        (key.width() * ppp).round() as usize,
+        (key.height() * ppp).round() as usize,
+    );
+    if w >= 4 && h >= 4 {
+        let id = crate::kit::cache::key((
+            "desk-raised-key",
+            w,
+            h,
+            ppp.to_bits(),
+            [face, light, foot].map(crate::kit::cache::ckey),
+        ));
+        let uv = b.layer(id, w, h, |pix| {
+            let r = (3.0 * ppp).min(h as f32 * 0.5);
+            let rgba = |c: Color32| {
+                let [r, g, b, a] = c.to_srgba_unmultiplied();
+                tiny_skia::Color::from_rgba8(r, g, b, a)
+            };
+            let mut pb = tiny_skia::PathBuilder::new();
+            let (fw, fh) = (w as f32, h as f32);
+            pb.move_to(r, 0.0);
+            pb.line_to(fw - r, 0.0);
+            pb.quad_to(fw, 0.0, fw, r);
+            pb.line_to(fw, fh - r);
+            pb.quad_to(fw, fh, fw - r, fh);
+            pb.line_to(r, fh);
+            pb.quad_to(0.0, fh, 0.0, fh - r);
+            pb.line_to(0.0, r);
+            pb.quad_to(0.0, 0.0, r, 0.0);
+            pb.close();
+            let id = tiny_skia::Transform::identity();
+            if let Some(path) = pb.finish() {
+                let mut p = tiny_skia::Paint::default();
+                p.set_color(rgba(face));
+                p.anti_alias = true;
+                pix.fill_path(&path, &p, tiny_skia::FillRule::Winding, id, None);
+            }
+            let line = (ppp).round().max(1.0);
+            for (y, c) in [(0.0, light), (fh - line, foot)] {
+                if let Some(rect) = tiny_skia::Rect::from_xywh(2.0 * ppp, y, fw - 4.0 * ppp, line) {
+                    let mut p = tiny_skia::Paint::default();
+                    p.set_color(rgba(c));
+                    pix.fill_rect(rect, &p, id, None);
+                }
+            }
+        });
+        if let Some(uv) = uv {
+            b.layer_quad(key, uv, 1.0);
+            return;
+        }
+    }
+    let px = b.px();
+    b.rrect(key, 3.0, Fill::Solid(face));
+    b.hline(
+        key.left() + 2.0,
+        key.right() - 2.0,
+        key.top() + 0.5 * px,
+        px,
+        light,
+    );
+    b.hline(
+        key.left() + 2.0,
+        key.right() - 2.0,
+        key.bottom() - 0.5 * px,
+        px,
+        foot,
+    );
 }
 
 #[cfg(test)]

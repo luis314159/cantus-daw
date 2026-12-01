@@ -2,6 +2,7 @@
 //! measures are `arrangement_head.rs`'s and the sheets').
 
 use super::{body, rects, stripe, wash, words, Key, Rects, Width, KEYS, TOKENS};
+use crate::kit::color::ensure_contrast;
 use crate::kit::{Brush, Fill, Style};
 use crate::views::arrangement::slate::{Ink, W};
 use cantus_core::Track;
@@ -66,8 +67,36 @@ pub fn track(
         look.hovered,
     );
     let quiet = tr.muted || look.silenced;
-    // Round 43, `polish`: the track's colour washed in from its tab (not while muted).
-    if !tr.muted {
+    // Round 43, `polish` (the look plan): the header is the track's colour tile, as the
+    // desk's head — FL's coloured headers, where the user's colour lives; the clips beside it
+    // stay calmer. Up to the meter; weaker while muted or silenced, stronger chosen. A child
+    // of a folder keeps its folder's stripe and its own bar.
+    let tile = (look.folder.is_none()).then(|| {
+        let share = if tr.muted {
+            0.22
+        } else if look.selected {
+            0.62
+        } else if look.silenced {
+            0.30
+        } else {
+            0.46
+        };
+        let r = Rect::from_min_max(r.row.min, pos2(r.meter.left() - 3.0 * k, r.row.bottom()));
+        (b.snap_rect(r), Ink::to(ink.surface, hue, share))
+    });
+    if let Some((tr_rect, c)) = tile {
+        b.rect(tr_rect, Fill::Solid(c));
+        // Its top edge catches the light, its foot in shade, as the body's.
+        b.hline(
+            tr_rect.left(),
+            tr_rect.right(),
+            tr_rect.top() + 0.5 * b.px(),
+            b.px(),
+            Ink::to(c, ink.ink1, 0.14),
+        );
+    }
+    let on = |c: Color32| tile.map_or(c, |t| ensure_contrast(c, t.1, 4.5));
+    if tile.is_none() && !tr.muted {
         wash(b, r.row, ink.stripe(hue, look.selected), k);
     }
     // The stripe: the folder's continues at x 0 for a child, its own a 2-px bar at the indent.
@@ -86,6 +115,7 @@ pub fn track(
             };
             b.rect(b.snap_rect(bar), Fill::Solid(own));
         }
+        None if tile.is_some() => {}
         None => {
             let c = if tr.muted {
                 ink.ink4
@@ -105,7 +135,7 @@ pub fn track(
         );
     }
     // The number, right-aligned at x 24.
-    let num_ink = if look.selected { ink.ink2 } else { ink.ink3 };
+    let num_ink = on(if look.selected { ink.ink2 } else { ink.ink3 });
     words(
         b,
         r.number,
@@ -126,12 +156,12 @@ pub fn track(
         } else {
             (W::Regular, ink.ink1)
         };
-        letters = words(b, r.name, &tr.name, w, 12.0, c, Align2::LEFT_CENTER, s)
+        letters = words(b, r.name, &tr.name, w, 12.0, on(c), Align2::LEFT_CENTER, s)
             .map(|p| Rect::from_x_y_ranges(p.x_range(), r.name.y_range()));
     }
     // Line 2.
     if let Some(l2) = r.line2 {
-        let c = if look.selected { ink.ink2 } else { ink.ink3 };
+        let c = on(if look.selected { ink.ink2 } else { ink.ink3 });
         let mut x = l2.left();
         if tr.frozen.is_some() {
             let w = super::super::slate::width(b.ctx(), frozen_word, W::SemiBold, 10.0, s);
@@ -163,14 +193,14 @@ pub fn track(
                 level_text,
                 W::Regular,
                 11.0,
-                ink.ink3,
+                on(ink.ink3),
                 Align2::RIGHT_CENTER,
                 s,
             );
             l2.max.x = vr.left() - 4.0 * k;
         }
         let armed = tr.armed && tr.input.is_some();
-        let text_c = if armed { ink.ink2 } else { c };
+        let text_c = if armed { on(ink.ink2) } else { c };
         let room = Rect::from_min_max(pos2(x, l2.top()), l2.max);
         let used = words(
             b,
@@ -232,7 +262,7 @@ pub fn track(
             inserts,
             W::Regular,
             10.0,
-            ink.ink3,
+            on(ink.ink3),
             Align2::LEFT_CENTER,
             s,
         );

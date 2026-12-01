@@ -1040,15 +1040,31 @@ const GROUPS: [(&str, &[Tile]); 4] = [
     (
         "look.group.r39",
         &[
+            // Round 43, `polish`: the default family is the calm room and its paper; the
+            // grey room and the intense one (the default of 2026-11-18) beside it.
             pair(
                 "topbar.look.family.slate_lapis",
                 (
-                    "slate_lapis_night",
-                    crate::theme_slate_lapis::slate_lapis_night_tokens,
+                    "slate_lapis_calm",
+                    crate::theme_slate_lapis_calm::slate_lapis_calm_tokens,
                 ),
                 (
                     "slate_lapis_paper",
                     crate::theme_slate_lapis::slate_lapis_paper_tokens,
+                ),
+            ),
+            dark_only(
+                "topbar.look.family.slate_lapis_grey",
+                (
+                    "slate_lapis_grey",
+                    crate::theme_slate_lapis_calm::slate_lapis_grey_tokens,
+                ),
+            ),
+            dark_only(
+                "topbar.look.family.slate_lapis_intense",
+                (
+                    "slate_lapis_night",
+                    crate::theme_slate_lapis::slate_lapis_night_tokens,
                 ),
             ),
             pair(

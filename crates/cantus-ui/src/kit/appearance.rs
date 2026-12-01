@@ -51,9 +51,11 @@ pub type PresetEntry = (&'static str, fn() -> Theme);
 /// redrawn in round 39's design system and
 /// under their old ids (`slate` is Pewter and `paper` is Chalk now, the FL-derived pair
 /// renamed); the themes new in round 39 and round 42's Violet Paper; the high-contrast pair.
-pub const PRESETS: [PresetEntry; 25] = [
-    ("slate_lapis_night", theme::slate_lapis_night),
+pub const PRESETS: [PresetEntry; 27] = [
+    ("slate_lapis_calm", theme::slate_lapis_calm),
     ("slate_lapis_paper", theme::slate_lapis_paper),
+    ("slate_lapis_grey", theme::slate_lapis_grey),
+    ("slate_lapis_night", theme::slate_lapis_night),
     ("slate_night", theme::slate_night),
     ("slate_paper", theme::slate_paper),
     ("graphite_night", theme::graphite_night),
@@ -100,26 +102,31 @@ pub const CLASSIC: [PresetEntry; 10] = [
     ("parchment", theme::parchment),
 ];
 
-/// The preset a fresh install shows in each mode: Slate Lapis Night and Slate Lapis Paper
-/// (ADR 0111, amended 2026-11-18; round 39's were Slate Night and Slate Paper).
-pub const DEFAULT_DARK: &str = "slate_lapis_night";
+/// The preset a fresh install shows in each mode: Slate Lapis Calm and Slate Lapis Paper
+/// (ADR 0111, amended 2026-11-30 — the owner: the blue kept, very light; the intense room,
+/// Slate Lapis Night, the default of 2026-11-18, an option; round 39's were Slate Night and
+/// Slate Paper).
+pub const DEFAULT_DARK: &str = "slate_lapis_calm";
 pub const DEFAULT_LIGHT: &str = "slate_lapis_paper";
 
 /// The file format [`Appearance`] writes. Version 3 (2026-11-18) records, per mode, whether
 /// the user ever chose its theme ([`Slot::follows_default`]); version 4 (2026-11-20) is the
 /// one whose default mode follows the system ([`Mode::System`]): a file before it that
 /// shows the old default, Dark, without a theme of the user's in either mode, follows the
-/// system from now on ([`Appearance::from_json`]).
-pub const VERSION: u32 = 4;
+/// system from now on ([`Appearance::from_json`]); version 5 (2026-11-30) is the one whose
+/// dark default is Slate Lapis Calm: a dark mode of an older file that never chose its theme
+/// (Slate Lapis Night untouched) shows the calm room, and one that chose it keeps it.
+pub const VERSION: u32 = 5;
 
 /// The presets each version of the file shipped as the defaults of its modes (dark, light):
 /// what an untouched mode of a file of that version names. Version 2 is round 39's file
 /// (beta.14–15, Slate); a version-2 file of the releases before round 39 names their
 /// default (Cantus Night) and was kept as a choice when round 39 changed the default, as it
 /// is now. The last row is today's.
-pub const DEFAULTS_BY_VERSION: [(u32, &str, &str); 3] = [
+pub const DEFAULTS_BY_VERSION: [(u32, &str, &str); 4] = [
     (2, "slate_night", "slate_paper"),
     (3, "slate_lapis_night", "slate_lapis_paper"),
+    (4, "slate_lapis_night", "slate_lapis_paper"),
     (VERSION, DEFAULT_DARK, DEFAULT_LIGHT),
 ];
 
@@ -258,8 +265,8 @@ impl Default for Appearance {
             logo: LogoChoice::default(),
             icon: IconColour::default(),
             themes: Vec::new(),
-            fader: super::fader::FaderCap::Graphite,
-            knob: super::knob_slate::DeskKnob::Graphite,
+            fader: super::fader::FaderCap::Metal,
+            knob: super::knob_slate::DeskKnob::Flat,
             compare: None,
         }
     }
@@ -715,10 +722,10 @@ mod tests {
             mode: Mode::System,
             ..Default::default()
         };
-        assert_eq!(a.resolve(true).name, "Slate Lapis Night");
+        assert_eq!(a.resolve(true).name, "Slate Lapis Calm");
         assert_eq!(a.resolve(false).name, "Slate Lapis Paper");
         a.mode = Mode::Dark;
-        assert_eq!(a.resolve(false).name, "Slate Lapis Night");
+        assert_eq!(a.resolve(false).name, "Slate Lapis Calm");
         // Any preset may serve either mode.
         a.assign(Mode::Light, "preset:graphite_night".into());
         assert_eq!(a.resolve_mode(Mode::Light).name, "Graphite Night");
@@ -759,7 +766,7 @@ mod tests {
         });
         a.reset_all(Mode::Dark);
         assert!(a.dark.is_pristine());
-        assert_eq!(a.dark.base, "preset:slate_lapis_night");
+        assert_eq!(a.dark.base, default_base(Mode::Dark));
     }
 
     #[test]
@@ -797,7 +804,8 @@ mod tests {
         assert!(a.themes.iter().any(|t| t.name == "My paper"));
         a.delete("Warm slate");
         assert_eq!(
-            a.dark.base, "preset:slate_lapis_night",
+            a.dark.base,
+            default_base(Mode::Dark),
             "a mode loses a deleted base gracefully"
         );
     }
@@ -830,25 +838,25 @@ mod tests {
     #[test]
     fn the_fader_cap_is_the_themes_in_old_files_and_survives_a_round_trip() {
         use super::super::fader::FaderCap;
-        // A file from before round 37 has no `fader`: the default cap (round 43: Graphite).
+        // A file from before round 37 has no `fader`: the default cap (2026-11-30: Metal).
         let old = Appearance {
             mode: Mode::Light,
             ..Default::default()
         };
         let json = old.to_json().replace("\"fader\"", "\"fader_unknown\"");
         let back = Appearance::from_json(&json).unwrap();
-        assert_eq!(back.fader, FaderCap::Graphite);
+        assert_eq!(back.fader, FaderCap::Metal);
         // beta.14 wrote `Classic` for the default, and up to round 43 `Theme`: both read as
-        // today's default, Graphite.
+        // today's default, Metal.
         for old_default in ["Classic", "Theme"] {
             let json = old.to_json().replace(
-                "\"fader\": \"Graphite\"",
+                "\"fader\": \"Metal\"",
                 &format!("\"fader\": \"{old_default}\""),
             );
             assert!(json.contains(old_default), "{json}");
             assert_eq!(
                 Appearance::from_json(&json).unwrap().fader,
-                FaderCap::Graphite,
+                FaderCap::Metal,
                 "{old_default}"
             );
         }
@@ -892,7 +900,7 @@ mod tests {
         let a = Appearance::default();
         // The mode follows the system (ADR 0111, amended 2026-11-20).
         assert_eq!(a.mode, Mode::System);
-        assert_eq!(a.dark.base, "preset:slate_lapis_night");
+        assert_eq!(a.dark.base, default_base(Mode::Dark));
         assert_eq!(a.light.base, "preset:slate_lapis_paper");
         // A file a user saved before round 39 names a theme of rounds 24–38 (here round 24's
         // FL-derived Slate and Paper): it shows that theme, redrawn — Pewter and Chalk.
@@ -1084,7 +1092,7 @@ mod tests {
         assert_eq!(Mode::default(), Mode::System);
         let fresh = Appearance::default();
         assert_eq!(fresh.resolve(false).name, "Slate Lapis Paper");
-        assert_eq!(fresh.resolve(true).name, "Slate Lapis Night");
+        assert_eq!(fresh.resolve(true).name, "Slate Lapis Calm");
 
         // A file of `version` in `mode`, its slots as `edit` leaves them.
         let file = |version: u32, mode: Mode, edit: &dyn Fn(&mut Appearance)| {
@@ -1124,6 +1132,37 @@ mod tests {
         assert_eq!(a.resolve(false).name, "Slate Lapis Paper");
     }
 
+    /// ADR 0111, amendment of 2026-11-30: Slate Lapis Calm is the dark default. A version-4
+    /// file whose dark mode never chose its theme (Slate Lapis Night, the default it was
+    /// written with) shows the calm room; one whose user picked Slate Lapis Night keeps it.
+    #[test]
+    fn a_dark_mode_that_never_chose_slate_lapis_night_shows_the_calm_room() {
+        let version_4 = |follows: bool| {
+            let mut dark = Slot::preset("slate_lapis_night");
+            dark.follows_default = follows;
+            let mut v = serde_json::to_value(Appearance {
+                dark,
+                ..Default::default()
+            })
+            .unwrap();
+            v.as_object_mut()
+                .unwrap()
+                .insert("version".into(), 4.into());
+            v.to_string()
+        };
+        let a = Appearance::from_json(&version_4(true)).unwrap();
+        assert_eq!(a.dark.base, "preset:slate_lapis_calm");
+        assert!(a.dark.follows_default);
+        assert_eq!(a.version, VERSION);
+        assert_eq!(a.resolve(true).name, "Slate Lapis Calm");
+        let a = Appearance::from_json(&version_4(false)).unwrap();
+        assert_eq!(a.dark.base, "preset:slate_lapis_night");
+        assert!(!a.dark.follows_default);
+        assert_eq!(a.resolve(true).name, "Slate Lapis Night");
+        // The light default did not move.
+        assert_eq!(a.light.base, "preset:slate_lapis_paper");
+    }
+
     /// A file as beta.14–15 wrote it (version 2, no record of a choice), its modes naming
     /// `dark` and `light`, with `edit` applied to its value.
     fn version_2(dark: Slot, light: Slot, edit: impl FnOnce(&mut serde_json::Value)) -> String {
@@ -1152,7 +1191,7 @@ mod tests {
         // naming the default is no choice.
         let fresh = Appearance::default();
         assert_eq!(fresh.version, VERSION);
-        assert_eq!(VERSION, 4);
+        assert_eq!(VERSION, 5);
         assert!(fresh.dark.follows_default && fresh.light.follows_default);
         assert_eq!(fresh.resolve_mode(Mode::Dark), theme::default_theme());
         assert_eq!(
@@ -1176,12 +1215,12 @@ mod tests {
             },
         );
         let a = Appearance::from_json(&old).unwrap();
-        assert_eq!(a.dark.base, "preset:slate_lapis_night");
+        assert_eq!(a.dark.base, default_base(Mode::Dark));
         assert_eq!(a.light.base, "preset:slate_lapis_paper");
         assert!(a.dark.follows_default && a.light.follows_default);
         assert_eq!((a.mode, a.icon), (Mode::System, IconColour::Original));
         assert_eq!(a.version, VERSION, "it is written back as today's file");
-        assert_eq!(a.resolve(true).name, "Slate Lapis Night");
+        assert_eq!(a.resolve(true).name, "Slate Lapis Calm");
         assert_eq!(a.resolve(false).name, "Slate Lapis Paper");
 
         // beta.14–15: another theme chosen for one mode — kept; the other mode, untouched,
@@ -1247,7 +1286,7 @@ mod tests {
         // A base edited by hand is the user's choice, whatever the record says.
         let hand = a
             .to_json()
-            .replacen("preset:slate_lapis_night", "preset:slate_night", 1);
+            .replacen(&default_base(Mode::Dark), "preset:slate_night", 1);
         let back = Appearance::from_json(&hand).unwrap();
         assert_eq!(back.dark.base, "preset:slate_night");
         assert_eq!(back.resolve_mode(Mode::Dark).name, "Slate Night");

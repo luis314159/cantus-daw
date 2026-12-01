@@ -399,48 +399,52 @@ impl<'a, F: Fn(f32, &mut String)> Param<'a, F> {
                 ui.ctx().data_mut(|d| d.insert_temp(next, true));
                 ui.ctx().request_repaint();
             }
-            let pill = if self.label.is_some() {
-                cell::rects(
-                    rect,
+            // Built only while the field opens or is open (round 43: an idle knob's frame
+            // allocated its unit and its field's rect, `frame_budget`).
+            if open || crate::views::fx::controls::typing_open(ui, &resp) {
+                let pill = if self.label.is_some() {
+                    cell::rects(
+                        rect,
+                        &s,
+                        &CellLook {
+                            control: Control::Knob(KnobLook::new(self.size, 0.0, 0.0)),
+                            value: "",
+                            label: self.label.unwrap_or(Src::Str("")),
+                        },
+                    )
+                    .pill
+                } else {
+                    Rect::from_center_size(
+                        rect.center_bottom() - Vec2::new(0.0, 6.0 * s.k),
+                        Vec2::new(rect.width().max(64.0 * s.k), 18.0 * s.k),
+                    )
+                };
+                let fmt = &self.format;
+                let unit = formatted(fmt, *self.value, |t| {
+                    super::typed_value::unit_of(t).to_lowercase()
+                });
+                let now = *self.value;
+                if let Some(n) = crate::views::fx::controls::typing_with(
+                    ui,
+                    &resp,
+                    pill,
                     &s,
-                    &CellLook {
-                        control: Control::Knob(KnobLook::new(self.size, 0.0, 0.0)),
-                        value: "",
-                        label: self.label.unwrap_or(Src::Str("")),
-                    },
-                )
-                .pill
-            } else {
-                Rect::from_center_size(
-                    rect.center_bottom() - Vec2::new(0.0, 6.0 * s.k),
-                    Vec2::new(rect.width().max(64.0 * s.k), 18.0 * s.k),
-                )
-            };
-            let fmt = &self.format;
-            let unit = formatted(fmt, *self.value, |t| {
-                super::typed_value::unit_of(t).to_lowercase()
-            });
-            let now = *self.value;
-            if let Some(n) = crate::views::fx::controls::typing_with(
-                ui,
-                &resp,
-                pill,
-                &s,
-                &unit,
-                |b| fmt(now, b),
-                open,
-            ) {
-                if let Some(mut v) =
-                    super::typed_value::value_for(n, &|v, b| fmt(v, b), min, max, taper)
-                {
-                    if let Some(n) = self.steps {
-                        let k = (n - 1) as f32;
-                        let p = (pos_of(v, min, max, taper) * k).round() / k;
-                        v = value_at(p, min, max, taper);
-                    }
-                    if (v - now).abs() > (max - min).abs() * 1e-6 {
-                        *self.value = v;
-                        resp.mark_changed();
+                    &unit,
+                    |b| fmt(now, b),
+                    open,
+                ) {
+                    if let Some(mut v) =
+                        super::typed_value::value_for(n, &|v, b| fmt(v, b), min, max, taper)
+                    {
+                        if let Some(n) = self.steps {
+                            let k = (n - 1) as f32;
+                            let p = (pos_of(v, min, max, taper) * k).round() / k;
+                            v = value_at(p, min, max, taper);
+                        }
+                        if (v - now).abs() > (max - min).abs() * 1e-6 {
+                            *self.value = v;
+                            resp.mark_changed();
+                        }
                     }
                 }
             }

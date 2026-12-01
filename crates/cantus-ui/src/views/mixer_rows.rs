@@ -33,6 +33,8 @@ pub(super) struct Col {
     pub chosen: bool,
     /// The user's colour, as chosen (the stripe and the selected tint take it).
     pub hue: Option<Color32>,
+    /// The head's colour tile, when it has one (round 43, `polish`).
+    pub tile: Option<Color32>,
     /// Muted, or silenced by another strip's solo: name, stripe and meter quiet.
     pub dim: bool,
     pub frozen: bool,
@@ -126,13 +128,14 @@ pub(super) fn inserts(
     } else if c.empty && !hovered {
         // An empty strip: nothing at rest.
     } else {
-        look::panel(
-            b,
-            Rect::from_min_size(r.min, vec2(r.width(), rows as f32 * rh + 4.0)),
-            p,
-        );
+        // Round 43, `polish` (the look plan): the list stands on the strip; its panel shows
+        // under the pointer, where it says "this is one place to click".
         if hovered {
-            b.rrect(b.snap_rect(r), 3.0, Fill::Solid(with_alpha(p.ink1, 0.03)));
+            look::panel(
+                b,
+                Rect::from_min_size(r.min, vec2(r.width(), rows as f32 * rh + 4.0)),
+                p,
+            );
         }
         let large = mode == WidthMode::Xl;
         let size = if large { 11.0 } else { 10.0 };
@@ -398,6 +401,18 @@ enum Face {
 /// the pill and the pill's height (24 and up); a lit segment filled in its state's colour.
 /// Returns each segment's response.
 #[allow(clippy::too_many_arguments)]
+/// How a row of keys stands (round 43, `polish`): in a sunk well (the old pill), as small
+/// raised keys lit with a wash of their colour (polarity, swap, mono), or raised keys lit
+/// solid (mute and solo, whose state must read across the room).
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum Keys {
+    #[allow(dead_code)]
+    Well,
+    Raised,
+    RaisedSolid,
+}
+
+#[allow(clippy::too_many_arguments)]
 fn pill<const N: usize>(
     ui: &mut Ui,
     b: &mut Brush,
@@ -407,10 +422,16 @@ fn pill<const N: usize>(
     segs: [Seg; N],
     ghost_first: bool,
     size: f32,
+    keys: Keys,
 ) -> [Option<egui::Response>; N] {
+    let bare = keys != Keys::Well;
     let s = pass.s;
     let p = pass.pal;
-    look::well(b, r, &p, false);
+    // Round 43, `polish` (the look plan): `bare` keys stand on the strip itself, no well —
+    // a strip carries three sunk shapes (the knob's socket, the groove, the meter), not eight.
+    if !bare {
+        look::well(b, r, &p, false);
+    }
     let n = N as f32;
     let horizontal = r.width() >= r.height() * 1.5 || N == 1;
     let cell = |i: usize| -> Rect {
@@ -434,13 +455,53 @@ fn pill<const N: usize>(
         let cr = cell(i);
         let resp = sense(ui, pass, cr, pid(c.id(), sg.part), Sense::click());
         let hot = resp.as_ref().is_some_and(|r| r.hovered());
-        if let Some(on) = sg.on {
+        // A raised key's own face, centred in its share of the row.
+        let keyr = b.snap_rect(Rect::from_center_size(
+            cr.center(),
+            vec2((cr.width() - 6.0).min(24.0), (cr.height() - 2.0).max(10.0)),
+        ));
+        if bare && !(keys == Keys::RaisedSolid && sg.on.is_some()) {
+            // Round 43, `polish` (the owner: "los botones entre el EQ y el knob pueden
+            // mejorar"): a small raised key of its own, centred in its half — a face a step
+            // over the strip, its top edge in light and its foot in shade; lit, a soft wash
+            // of its colour, a hairline round it and the glyph in that colour.
+            let key = keyr;
+            let px = b.px();
+            match sg.on {
+                Some(on) => {
+                    b.rrect(
+                        key,
+                        3.0,
+                        Fill::Solid(with_alpha(on, if hot { 0.30 } else { 0.22 })),
+                    );
+                    b.rrect_stroke(key.shrink(0.5 * px), 3.0, px, with_alpha(on, 0.70));
+                }
+                None => {
+                    let face = mix(p.surface, p.ink1, if hot { 0.10 } else { 0.055 });
+                    look::raised_key(
+                        b,
+                        key,
+                        face,
+                        with_alpha(p.ink1, 0.07),
+                        with_alpha(p.edge, 0.45),
+                    );
+                }
+            }
+        } else if let Some(on) = sg.on {
             // Round 43, `polish` (delivery C): a key on is lit — a soft glow into the well
             // round it, its face lighter at the top, a highlight along its top edge.
             let on = if hot { mix(on, p.ink1, 0.12) } else { on };
-            let face = b.snap_rect(cr.shrink(1.5));
+            let face = if bare {
+                keyr
+            } else {
+                b.snap_rect(cr.shrink(1.5))
+            };
             b.rrect(
-                b.snap_rect(cr.shrink(0.5)),
+                if bare {
+                    keyr.expand(1.0)
+                } else {
+                    b.snap_rect(cr.shrink(0.5))
+                },
                 3.0,
                 Fill::Solid(with_alpha(on, 0.28)),
             );
@@ -465,10 +526,14 @@ fn pill<const N: usize>(
             b.rrect(b.snap_rect(cr.shrink(1.5)), 2.5, Fill::Solid(p.well_hi));
         }
         if i == 0 && ghost_first && sg.on.is_none() {
-            let ring = b.snap_rect(cr.shrink(2.0));
+            let ring = if bare {
+                keyr
+            } else {
+                b.snap_rect(cr.shrink(2.0))
+            };
             b.rrect_stroke(ring, 2.0, b.px(), with_alpha(p.solo, 0.45));
         }
-        if i > 0 {
+        if i > 0 && !bare {
             let px = b.px();
             if horizontal {
                 b.vline(
@@ -489,6 +554,9 @@ fn pill<const N: usize>(
             }
         }
         let ink = match sg.on {
+            Some(on) if keys == Keys::Raised => {
+                crate::kit::color::ensure_contrast(on, p.surface, 4.5)
+            }
             Some(_) => p.on_ink,
             None if hot => p.ink1,
             None => p.ink3,
@@ -510,11 +578,17 @@ fn pill<const N: usize>(
             }
             Face::Glyph(g) => {
                 let gi = match sg.on {
+                    Some(on) if keys == Keys::Raised => {
+                        Ink::Solid(crate::kit::color::ensure_contrast(on, p.surface, 4.5))
+                    }
                     Some(_) => Ink::Solid(p.on_ink),
                     None if hot => Ink::Hover,
                     None => Ink::Rest,
                 };
-                let ground = sg.on.unwrap_or(p.well);
+                let ground = match (keys, sg.on) {
+                    (Keys::Raised, _) | (Keys::RaisedSolid, None) => p.surface,
+                    (_, on) => on.unwrap_or(p.well),
+                };
                 look::glyph(
                     b,
                     s,
@@ -541,7 +615,7 @@ pub(super) fn polarity(
     pass: &mut Pass,
     c: &Col,
 ) {
-    let Some((a, _)) = pass.row(Row::PhaseSwap) else {
+    let Some((a, z)) = pass.row(Row::PhaseSwap) else {
         return;
     };
     let p = pass.pal;
@@ -564,25 +638,35 @@ pub(super) fn polarity(
         face: Face::Glyph(MGlyph::Mono),
         on: tint(mono),
     };
-    let r = Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, 24.0));
+    let r = Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, (z - a).min(24.0)));
     let mut resps: [(Part, bool, Option<egui::Response>); 3] = [
         (Part::Phase, false, None),
         (Part::Swap, false, None),
         (Part::Mono, false, None),
     ];
     if c.master {
-        let [x, y] = pill(ui, b, pass, c, r, [phase, monos], false, 10.0);
+        let [x, y] = pill(ui, b, pass, c, r, [phase, monos], false, 10.0, Keys::Raised);
         resps[0] = (Part::Phase, c.sn.phase, x);
         resps[2] = (Part::Mono, mono, y);
     } else if large {
-        let [x, y, z] = pill(ui, b, pass, c, r, [phase, swap, monos], false, 12.0);
+        let [x, y, z] = pill(
+            ui,
+            b,
+            pass,
+            c,
+            r,
+            [phase, swap, monos],
+            false,
+            12.0,
+            Keys::Raised,
+        );
         resps = [
             (Part::Phase, c.sn.phase, x),
             (Part::Swap, c.sn.swap, y),
             (Part::Mono, mono, z),
         ];
     } else {
-        let [x, y] = pill(ui, b, pass, c, r, [phase, swap], false, 10.0);
+        let [x, y] = pill(ui, b, pass, c, r, [phase, swap], false, 10.0, Keys::Raised);
         resps[0] = (Part::Phase, c.sn.phase, x);
         resps[1] = (Part::Swap, c.sn.swap, y);
     }
@@ -814,7 +898,16 @@ fn desk_knob_style(s: &crate::kit::Style, p: &look::Pal, r: f32) -> crate::kit::
             mix(p.ink1, hi, 0.3),
         ),
         DeskKnob::Lapis => ([hi, mid, lo], p.solo, p.solo),
-        DeskKnob::Flat => ([hi, mid, lo], p.ink1, p.accent),
+        // The sphere: dark, lit from above, as FL's plain knob (round 43, the look plan).
+        DeskKnob::Flat => (
+            [
+                mix(p.edge, mid, 0.50),
+                mix(p.edge, lo, 0.36),
+                mix(p.edge, lo, 0.18),
+            ],
+            p.ink1,
+            p.accent,
+        ),
     };
     ks.t.cap_hi = cap[0];
     ks.t.cap_mid = cap[1];
@@ -856,10 +949,11 @@ pub(super) fn pan(
     }
     let mode = pass.mode();
     // Round 43, `polish`: the knobs as large as their row holds, so their build shows
-    // (were 7; 9 and 7; 11 and 9).
+    // (were 7; 9 and 7; 11 and 9). The look plan: Wide shows one knob, the pan, plain and
+    // larger; the width is Large's and the inspector's.
     let (r, wr) = match mode {
         WidthMode::Compact => (9.0, 0.0),
-        WidthMode::Wide => (12.0, 9.0),
+        WidthMode::Wide => (13.0, 0.0),
         WidthMode::Xl => (14.0, 11.0),
     };
     let cy = if mode == WidthMode::Xl {
@@ -867,13 +961,13 @@ pub(super) fn pan(
     } else {
         (a + z) * 0.5
     };
-    let (px, wx) = if mode == WidthMode::Compact {
-        (c.cx(), 0.0)
-    } else {
+    let (px, wx) = if mode == WidthMode::Xl {
         (c.x + c.w * 0.32, c.x + c.w * 0.72)
+    } else {
+        (c.cx(), 0.0)
     };
     knob_row(v, app, ui, b, pass, c, pos2(px, cy), r, KnobWhat::Pan);
-    if mode != WidthMode::Compact {
+    if mode == WidthMode::Xl {
         knob_row(v, app, ui, b, pass, c, pos2(wx, cy), wr, KnobWhat::Width);
     }
     if mode == WidthMode::Xl {
@@ -934,7 +1028,7 @@ pub(super) fn msr(
             9.0,
         ),
         WidthMode::Wide => (
-            Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, 24.0)),
+            Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, 20.0)),
             10.0,
         ),
         WidthMode::Xl => (
@@ -952,7 +1046,17 @@ pub(super) fn msr(
         face: Face::Letter("S"),
         on: c.sn.soloed.then_some(p.solo),
     };
-    let [mr, sr] = pill(ui, b, pass, c, r, [m, so], silenced && !c.sn.muted, size);
+    let [mr, sr] = pill(
+        ui,
+        b,
+        pass,
+        c,
+        r,
+        [m, so],
+        silenced && !c.sn.muted,
+        size,
+        Keys::RaisedSolid,
+    );
     let ctx = ui.ctx().clone();
     for (k, resp) in [(0, mr), (1, sr)] {
         let Some(resp) = resp else { continue };
@@ -1262,7 +1366,8 @@ pub(super) fn fader(
         _ => p.ink1,
     };
     if c.empty && !st.hovered && !st.active {
-        look::cap_ghost(b, gx, cy, g.cap.x - 2.0, &p);
+        // An empty strip at rest: its groove alone (round 43, `polish`: the ghost caps
+        // made a dotted row across the desk).
     } else {
         let host = if c.vca {
             crate::kit::fader::Host::Vca
