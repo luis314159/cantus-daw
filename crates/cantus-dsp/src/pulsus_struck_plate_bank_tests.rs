@@ -824,6 +824,46 @@ fn band_curve(pick: fn(&Line) -> f32, top: fn(&(f64, f32, f32)) -> f32) -> Vec<(
         .collect()
 }
 
+/// **The ceiling a mode no line reached may not pass**: the weakest level any line of its own
+/// half-octave was measured at, per lane. Half-octave bins, as the median curve uses, so the two
+/// are read off the same grouping.
+///
+/// This is the selection argument applied where it had been noticed and not acted on. An ESPRIT
+/// finds a band's *strongest* partials — that is why they are the identified ones — so a mode it
+/// did **not** find has to be under its detection floor in that band, and the weakest line it did
+/// find is the best estimate of that floor. Without the ceiling the median curve plus 8.4 dB of
+/// per-mode scatter lets a two-sigma draw land about 17 dB over the median, which is **above every
+/// measured line nearby**: a generated mode becomes the loudest partial in its region.
+///
+/// That is exactly what the owner heard. At 1 104.4 Hz a generated pair drew the loudest line in
+/// the whole 950–1 260 Hz region, with its partner 1.37 Hz away at −4 dB, so the band's envelope
+/// wobbled at 1.5 Hz with 1.67 dB of depth where the recording's moves at 3.75 Hz with 1.23 —
+/// the recording's band is crowded (its strong lines sit 1–3 Hz apart) and no single pair owns it.
+fn band_floor(pick: fn(&Line) -> f32) -> Vec<(f64, f64)> {
+    let mut bins: Vec<(i64, f64, Vec<f64>)> = Vec::new();
+    for l in RIDE.lines {
+        let v = pick(l);
+        if !v.is_finite() {
+            continue;
+        }
+        let b = (math::log2(l.hz / 63.0) * 2.0).floor() as i64;
+        match bins.iter_mut().find(|(k, _, _)| *k == b) {
+            Some((_, m, fs)) => {
+                *m = m.min(v as f64);
+                fs.push(math::log2(l.hz));
+            }
+            None => bins.push((b, v as f64, vec![math::log2(l.hz)])),
+        }
+    }
+    bins.sort_by_key(|(b, _, _)| *b);
+    bins.iter()
+        .map(|(_, m, fs)| {
+            let fbar = fs.iter().sum::<f64>() / fs.len() as f64;
+            (math::exp2(fbar), *m)
+        })
+        .collect()
+}
+
 /// The curve at `hz`, held **flat** outside the lines — and that flat is the honest end of what
 /// this render knows.
 ///
@@ -940,6 +980,9 @@ fn the_rides_first_sound() {
     let drawn = std::env::var_os("CANTUS_PLATE_DRAWN").is_some();
     let near_c = band_curve(|l| l.near_db, |r| r.1);
     let side_c = band_curve(|l| l.side_db, |r| r.2);
+    // And the ceiling the scatter may not lift a mode past.
+    let near_f = band_floor(|l| l.near_db);
+    let side_f = band_floor(|l| l.side_db);
     assert_eq!(
         b.built(),
         modes.len(),
@@ -984,15 +1027,33 @@ fn the_rides_first_sound() {
             }
             (math::powf(10.0f64, db / 20.0) / gi * sign(salt)) as f32
         };
+        // A measured line keeps its measured level. A mode no line reached takes the local
+        // median plus the measured scatter, **capped at the weakest line of its own half
+        // octave**: it was not identified, so it cannot have been louder than the quietest thing
+        // that was. Above 2.9 kHz there are no lines and nothing to cap against, so the residual
+        // curve stands alone there.
+        let cap = |f: &[(f64, f64)], v: f64| -> f64 {
+            if f.is_empty() || hz > 2_900.0 {
+                v
+            } else {
+                v.min(read_curve(f, hz) + 2.0)
+            }
+        };
         let near_db = if m.near_db.is_finite() {
             m.near_db as f64
         } else {
-            read_curve(&near_c, hz) + 8.4 * draw(0x51A2_0000, i)
+            cap(
+                &near_f,
+                read_curve(&near_c, hz) + 8.4 * draw(0x51A2_0000, i),
+            )
         };
         let side_db = if m.side_db.is_finite() {
             m.side_db as f64
         } else {
-            read_curve(&side_c, hz) + 8.4 * draw(0x51A3_0000, i)
+            cap(
+                &side_f,
+                read_curve(&side_c, hz) + 8.4 * draw(0x51A3_0000, i),
+            )
         };
         b.set_lane(i, lane(near_db, 0x51B2_0000), lane(side_db, 0x51B3_0000));
     }
