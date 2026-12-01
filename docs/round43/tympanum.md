@@ -1009,3 +1009,19 @@ take written, with a *Stop* that leaves what it has written where it is and says
 
 And the licence, as the owner decided for Cantus's own packs: the sounds your copy generated are
 yours, to use, change and sell, with no condition and no credit asked.
+
+## The owner's ear, 2026-11-30: "suenan bien las pruebas"
+
+Both pages, approved by ear: `e1-cola` (the kick before and after its tail was measured and
+re-fitted) and `horneado` (the live voice against the baked one). He did not report ABX counts,
+so what is recorded here is what he said — **it sounds good** — and not a blind result at
+chance. On that word:
+
+- **the kick's re-fitted losses stay** (σ(70) 2.33, the batter's radiation halved): nothing was
+  lost where it can be heard, which is what the measurement said too (the audible cells moved
+  3.24 → 3.28 dB a cell) and what the question was for;
+- **the bake is approved as a voice**: the kit may ship with it, and the in-zone level
+  correction stands as the thing that made the ghost notes right.
+
+What his word does *not* settle, and is still open on purpose: the kit as a whole against a
+recording. The cymbals are still the interim tables, and that is the next work.
