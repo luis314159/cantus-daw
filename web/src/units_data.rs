@@ -4,7 +4,7 @@
 
 use crate::units::Unit;
 
-pub const INSTRUMENTS: [Unit; 11] = [
+pub const INSTRUMENTS: [Unit; 12] = [
     Unit {
         file: "unda",
         name: "Unda",
@@ -64,6 +64,29 @@ pub const INSTRUMENTS: [Unit; 11] = [
             ("An operator graph you drag to connect, and a spectrum of the patch's own sound", "Un grafo de operadores que conectas arrastrando y el espectro del propio sonido"),
         ]),
         presets: Some(25),
+        plugin: false,
+        ab: None,
+        big: (1800, 1177),
+        thumb: (640, 418),
+        es: None,
+    },
+
+    // r43:arcus-ship — Arcus, the bowed strings (ADR 0157), in the picker since 2026-11-30.
+    Unit {
+        file: "arcus",
+        name: "Arcus",
+        kind: ("Modelled bowed strings", "Cuerdas frotadas modeladas"),
+        pitch: long!(("A violin, a viola, a cello and a double bass computed from a bow on a string, played by a classical player or a country fiddler.", "Un violín, una viola, un chelo y un contrabajo calculados con un arco sobre una cuerda, tocados por un intérprete clásico o un violinista de country.")),
+        what: long!(("Arcus is a bowed string modelled from the physics: a bow that sticks and slips on a string, the string's twist under the bow and each instrument's measured body, nothing sampled. It plays arco, legato, détaché, staccato, spiccato, pizzicato, tremolo and the fiddler's chop, each note with its own articulation and bow from the piano roll. A classical player shapes every stroke, its vibrato and its intonation; the Fiddle character bows two strings at once, rings the open strings in sympathy and digs in near the bridge. Its window shows the instrument on a stand or in a player's hands.", "Arcus es una cuerda frotada modelada con la física: un arco que se adhiere y desliza sobre una cuerda, la torsión de la cuerda bajo el arco y el cuerpo medido de cada instrumento, nada sampleado. Toca arco, legato, détaché, staccato, spiccato, pizzicato, trémolo y el chop del violinista de fiddle, cada nota con su propia articulación y su arco desde el piano roll. Un intérprete clásico da forma a cada golpe de arco, a su vibrato y a su afinación; el carácter Fiddle frota dos cuerdas a la vez, hace resonar las cuerdas al aire por simpatía y aprieta cerca del puente. Su ventana muestra el instrumento en un atril o en manos de un intérprete.")),
+        features: long!(&[
+            ("Violin, viola, cello and double bass; the bowed pitch within a cent across the range", "Violín, viola, chelo y contrabajo; la afinación con arco a menos de un cent en todo el registro"),
+            ("Arco, legato, détaché, staccato, spiccato, pizzicato, tremolo and the chop, per note from the piano roll", "Arco, legato, détaché, staccato, spiccato, pizzicato, trémolo y el chop, nota a nota desde el piano roll"),
+            ("A classical player that shapes each stroke, its vibrato and its intonation by itself", "Un intérprete clásico que da forma a cada golpe de arco, a su vibrato y a su afinación por sí solo"),
+            ("The Fiddle character: one bow on two strings, sympathetic open strings, a steel set and grit", "El carácter Fiddle: un arco sobre dos cuerdas, cuerdas al aire por simpatía, cuerdas de acero y raspado"),
+            ("Velocity, mod wheel, expression, breath, aftertouch or MPE move the bow", "La velocity, la rueda de modulación, la expresión, el soplo, el aftertouch o MPE mueven el arco"),
+            ("The same notes give the same samples live and rendered, at any block size", "Las mismas notas dan las mismas muestras en vivo y al renderizar, con cualquier tamaño de bloque"),
+        ]),
+        presets: Some(39),
         plugin: false,
         ab: None,
         big: (1800, 1177),

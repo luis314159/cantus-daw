@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>A free, open-source digital audio workstation for Windows, Linux and macOS (preview), in the spirit of FL Studio.</b><br>
-  Twelve instruments and forty-three effects of its own, a mixer you wire with cables, a recording
+  Thirteen instruments and forty-three effects of its own, a mixer you wire with cables, a recording
   mode for low buffers — and an engine whose export is what you heard, to the bit.
 </p>
 
@@ -66,10 +66,11 @@ working or not.
 - **The whole DAW, free.** Arrangement, piano roll, channel rack, mixer, recording and export
   to WAV, FLAC, MP3 and Ogg with loudness presets — nothing behind a paywall, no account, no
   telemetry, the source open ([licences](#licences)).
-- **Twelve instruments and forty-three effects of its own**, each with a face of its own and
+- **Thirteen instruments and forty-three effects of its own**, each with a face of its own and
   more than 750 factory presets you audition before they touch the song: **Chorda**, a
   modelled grand piano that also plays recorded pianos; **Tympanum**, an acoustic drummer
-  with microphones you move; Unda (wavetable), Modulus (FM, reads DX7 banks), Arca (amp),
+  with microphones you move; **Arcus**, a violin, viola, cello and double bass bowed by the
+  physics; Unda (wavetable), Modulus (FM, reads DX7 banks), Arca (amp),
   Aula (convolution reverb) and the rest. [Hear them on the website](https://cantusdaw.com/#units);
   the effects also run in other DAWs as CLAP and VST3, bit-identical.
 - **FL Studio's workflow, drawn by hand.** A channel rack where a step *is* a note, linked
@@ -100,7 +101,7 @@ The rest is in the [tour](#a-tour), what the latest versions added is
 
 1. **Install** the file for your system (above) and open Cantus. The first time, it asks
    for your audio device: ASIO or WASAPI on Windows, PipeWire, JACK or ALSA on Linux.
-2. **Hear what it does:** *File ▸ Demo songs…* (`Ctrl+Shift+N`) opens seven songs made only
+2. **Hear what it does:** *File ▸ Demo songs…* (`Ctrl+Shift+N`) opens nine songs made only
    with Cantus's own instruments and effects. Open **Neon Tide** and press `Space`; take it
    apart.
 3. **Start yours:** *File ▸ New from template…* opens the start page. Pick **Beat** — a drum
@@ -249,7 +250,7 @@ clip menu says so. ARA hosting is new: tell us which plug-ins you tried.
 
 ### Instruments
 
-Eleven instruments with a face of their own — click a picture for it full size, or a name below for what it does.
+Twelve instruments with a face of their own — click a picture for it full size, or a name below for what it does.
 
 <table>
 <tr>
@@ -269,6 +270,9 @@ Eleven instruments with a face of their own — click a picture for it full size
 </tr>
 <tr>
 <td align="center" valign="top" width="33%"><a href="docs/images/units/fides-dark.png"><img src="docs/images/units/thumbs/fides.jpg" alt="Fides, its window"></a><br><b>Fides</b><br><sub>Physical-modelling resonator</sub></td>
+<td align="center" valign="top" width="33%"><a href="docs/images/units/arcus-dark.png"><img src="docs/images/units/thumbs/arcus.jpg" alt="Arcus, its window"></a><br><b>Arcus</b><br><sub>Modelled bowed strings</sub></td>
+</tr>
+<tr>
 <td align="center" valign="top" width="33%"><a href="docs/images/units/pulsus-dark.png"><img src="docs/images/units/thumbs/pulsus.jpg" alt="Pulsus II, its window"></a><br><b>Pulsus II</b><br><sub>Drum instrument</sub></td>
 </tr>
 </table>
@@ -444,6 +448,23 @@ Fides makes sound as acoustic instruments do: an exciter — a finger, a pick, a
 
 </details>
 <details>
+<summary><b>Arcus</b> — Modelled bowed strings. A violin, a viola, a cello and a double bass computed from a bow on a string, played by a classical player or a country fiddler.</summary>
+
+<a href="docs/images/units/arcus-dark.png"><img src="docs/images/units/arcus-dark.png" alt="Arcus — Modelled bowed strings, its window in Cantus"></a>
+
+Arcus is a bowed string modelled from the physics: a bow that sticks and slips on a string, the string's twist under the bow and each instrument's measured body, nothing sampled. It plays arco, legato, détaché, staccato, spiccato, pizzicato, tremolo and the fiddler's chop, each note with its own articulation and bow from the piano roll. A classical player shapes every stroke, its vibrato and its intonation; the Fiddle character bows two strings at once, rings the open strings in sympathy and digs in near the bridge. Its window shows the instrument on a stand or in a player's hands. Hear it in the demo songs *Cedar Creek* and *Canon in D*.
+
+- Violin, viola, cello and double bass; the bowed pitch within a cent across the range
+- Arco, legato, détaché, staccato, spiccato, pizzicato, tremolo and the chop, per note from the piano roll
+- A classical player that shapes each stroke, its vibrato and its intonation by itself
+- The Fiddle character: one bow on two strings, sympathetic open strings, a steel set and grit
+- Velocity, mod wheel, expression, breath, aftertouch or MPE move the bow
+- The same notes give the same samples live and rendered, at any block size
+
+<sub>39 factory presets · [light theme](docs/images/units/arcus-light.png)</sub>
+
+</details>
+<details>
 <summary><b>Pulsus II</b> — Drum instrument. A drum instrument of synthesized and sampled pads: 808, 909 and modal voices, 16 layers per pad.</summary>
 
 <a href="docs/images/units/pulsus-dark.png"><img src="docs/images/units/pulsus-dark.png" alt="Pulsus II — Drum instrument, its window in Cantus"></a>
@@ -463,7 +484,7 @@ Pulsus II is the drum instrument behind the channel rack: each pad is a kick, sn
 
 They share one modulation model — eight macros and a matrix you connect by dragging a
 source onto a knob — one frame (Play · Edit · Matrix; Tympanum's Kit · Mixer · Matrix), and
-the project's undo. Firmus, the simple synth every new track starts with, makes twelve.
+the project's undo. Firmus, the simple synth every new track starts with, makes thirteen.
 
 ### Effects
 

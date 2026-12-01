@@ -377,15 +377,15 @@ pub fn build() -> Project {
     );
     s.master(K::Multiband, Some("mb.preset.glue"), &[]);
     s.master(K::Stereo, Some("preset.st.master_low"), &[]);
-    s.master(K::Maximizer, Some("preset.max.streaming"), &[("gain", 4.8)]);
+    s.master(K::Maximizer, Some("preset.max.streaming"), &[("gain", 4.5)]);
 
     // Levels, set by ear-in-numbers (every part rendered alone, measured, then placed).
     s.trim(fid, 0.0);
     s.mix(fid.strip, 0.0, -0.1);
     s.trim(banjo, 0.0);
-    s.mix(banjo.strip, -4.0, 0.35);
+    s.mix(banjo.strip, -1.0, 0.35);
     s.trim(gtr, 0.0);
-    s.mix(gtr.strip, -5.0, -0.35);
+    s.mix(gtr.strip, -3.0, -0.35);
     s.trim(bass, 0.0);
     s.mix(bass.strip, -1.0, 0.05);
     s.trim(kit, 4.0);

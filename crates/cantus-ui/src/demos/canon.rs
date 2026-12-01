@@ -231,7 +231,7 @@ pub fn build() -> Project {
         s.mix(part.strip, 0.0, *pan);
     }
     s.trim(keys, -2.0);
-    s.mix(keys.strip, -9.0, 0.0);
+    s.mix(keys.strip, -6.0, 0.0);
     s.mix(bus, 0.0, 0.0);
     s.mix(hall, -4.0, 0.0);
 
