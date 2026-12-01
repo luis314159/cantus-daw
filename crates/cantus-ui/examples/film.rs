@@ -2532,6 +2532,672 @@ fn take_stems(o: &Opts) {
 type Take = fn(&Opts);
 
 /// Every take, with the scenes it writes.
+/// The mastering short (tools/video/shorts): a demo's mix with its master chain taken out,
+/// quiet; the master strip's menu, *Mastering assistant…*, Spotify, *Listen and propose*
+/// (the listening sped up by its progress), the numbers, the A/B at one loudness, *Apply to
+/// master*: the chain on the master, the song at -14 LUFS.
+fn take_vmaster(o: &Opts) {
+    use cantus_ui::ai_tools::listen::panel::{self, Side};
+    use cantus_ui::i18n::t;
+    let mut d = Director::new(o, "v-master", (0.0, 32.0));
+    d.open_demo("funk");
+    d.no_other_dancers(None);
+    // The mix as it reaches the master: the demo's own mastering chain out.
+    let fx: Vec<cantus_core::EffectId> = d
+        .app
+        .project()
+        .master
+        .effects
+        .iter()
+        .map(|e| e.id)
+        .collect();
+    for effect in fx {
+        d.app.exec(Command::RemoveEffect {
+            strip: StripId::MASTER,
+            effect,
+        });
+    }
+    let emptied = d.app.project().master.effects.is_empty();
+    d.note("master_removed", emptied.into());
+    d.app.show_central(cantus_ui::app::CentralView::Mixer);
+    // The strips wide: their inserts in view, so the chain the assistant adds is seen.
+    cantus_ui::views::mixer::set_width_mode(
+        &mut d.app,
+        cantus_ui::views::mixer::layout::WidthMode::Wide,
+    );
+    d.app.select_master();
+    for _ in 0..60 {
+        d.idle(1);
+    }
+    let tip: String = t("master.head_tip").chars().take(14).collect();
+    let label = d.control(d.screen(), &tip);
+    if label.is_none() {
+        let hints = d.hints_in(d.screen());
+        eprintln!("v-master: no master head by its hint {tip:?}: {hints:?}");
+    }
+    d.play_from(d.bar(12.0), 1.0);
+    d.roll();
+    d.cursor = true;
+    d.pointer = Pos2::new(d.o.size.x * 0.6, d.o.size.y * 0.5);
+    d.dump("the mixer");
+    // 0–2.6 s: the mix, its master strip.
+    // The master strip and the first strips beside it, the meters moving.
+    let strips = |r: Rect| {
+        Rect::from_min_max(
+            Pos2::new((r.left() - 12.0).max(0.0), r.top() - 30.0),
+            Pos2::new(r.left() + 470.0, (r.top() + 570.0).min(1075.0)),
+        )
+    };
+    match label {
+        Some(r) => {
+            let f = d.fit(strips(r), 6.0, 3.0);
+            d.cut_to(f);
+            d.note(
+                "master_head",
+                serde_json::json!([r.left(), r.top(), r.right(), r.bottom()]),
+            );
+        }
+        None => d.did("no master head found"),
+    }
+    d.until(2.6);
+    // 2.6–5 s: the master's menu, *Mastering assistant…*.
+    if let Some(r) = label {
+        d.go(r.center());
+        d.right_click();
+        d.idle(d.frames_for(350.0));
+    }
+    match d.text(&t("listen.panel.open")) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(150.0));
+            d.click();
+        }
+        None => {
+            d.dump("the master menu");
+            d.did("no Mastering assistant… in the menu: opened it by its call");
+            panel::open(&mut d.app);
+        }
+    }
+    d.idle(d.frames_for(400.0));
+    let panel_at = d.frame as f64 / o.fps as f64;
+    d.note("panel_at", panel_at.into());
+    d.dump("the panel");
+    if let Some(w) = d.top_window() {
+        let f = d.fit(w.expand(16.0), 10.0, 2.5);
+        d.frame_to(f, 500.0);
+        let r = serde_json::json!([w.left(), w.top(), w.right(), w.bottom()]);
+        d.note("panel_rect", r);
+    }
+    d.idle(d.frames_for(900.0));
+    // 6–8 s: *Listen and propose*, the listening sped up by its progress.
+    match d.text(&t("listen.panel.listen")) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(150.0));
+            d.click();
+        }
+        None => {
+            d.did("no Listen and propose: started by its call");
+            panel::start(&mut d.app);
+        }
+    }
+    let clicked = std::time::Instant::now();
+    let listen_at = d.frame as f64 / o.fps as f64;
+    d.note("listen_at", listen_at.into());
+    d.note("lapse_at", listen_at.into());
+    const LAPSE: usize = 45;
+    let mut shown = 0usize;
+    loop {
+        let running = d
+            .app
+            .listen
+            .panel
+            .running
+            .as_ref()
+            .map(|r| f32::from_bits(r.progress.load(std::sync::atomic::Ordering::Relaxed)));
+        let Some(done) = running else {
+            // Not started yet (the click lands on the next frame): a step more.
+            if d.app.listen.panel.done.is_none()
+                && d.app.listen.panel.error.is_none()
+                && clicked.elapsed().as_secs() < 10
+            {
+                d.held(|d| d.step(Vec::new()));
+                continue;
+            }
+            break;
+        };
+        while shown < LAPSE && done >= (shown + 1) as f32 / LAPSE as f32 {
+            d.idle(1);
+            shown += 1;
+        }
+        d.held(|d| {
+            d.step(Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        });
+        assert!(
+            clicked.elapsed().as_secs() < 900,
+            "v-master: the listening took over 15 min"
+        );
+    }
+    let real = clicked.elapsed().as_secs_f64();
+    if shown < LAPSE {
+        d.idle(LAPSE - shown);
+    }
+    d.note(
+        "lapse_speed",
+        (real / (LAPSE as f64 / o.fps as f64)).round().into(),
+    );
+    d.note("listen_seconds", real.into());
+    eprintln!("v-master: listened in {real:.1} s, {shown} of {LAPSE} lapse frames by progress");
+    if let Some(e) = d.app.listen.panel.error.clone() {
+        panic!("v-master: the assistant said {e}");
+    }
+    let proposed_at = d.frame as f64 / o.fps as f64;
+    d.note("proposed_at", proposed_at.into());
+    if let Some((mix, mastered)) = d
+        .app
+        .listen
+        .panel
+        .done
+        .as_ref()
+        .map(|x| (x.mix_lufs, x.mastered_lufs))
+    {
+        d.note("mix_lufs", mix.into());
+        d.note("mastered_lufs", mastered.into());
+    }
+    d.dump("the proposal");
+    // The numbers, close: what it hears, the mix against the proposal and the goal.
+    let w = d.top_window().unwrap_or(d.screen());
+    let heard = d.text_in(&t("listen.panel.heard"), w);
+    let integrated = d.text_in(&t("listen.panel.integrated"), w);
+    if let (Some(a), Some(b)) = (heard, integrated) {
+        let r = Rect::from_min_max(
+            Pos2::new(w.left() + 8.0, a.top() - 10.0),
+            Pos2::new(w.right() - 8.0, b.bottom() + 70.0),
+        );
+        let f = d.fit(r, 8.0, 3.0);
+        d.frame_to(f, 500.0);
+    } else {
+        d.did("no numbers' rows found");
+    }
+    d.idle(d.frames_for(2200.0));
+    // The panel's end: Apply and the A/B.
+    d.app.listen.panel.scroll = Some(10_000.0);
+    d.idle(d.frames_for(200.0));
+    let w = d.top_window().unwrap_or(d.screen());
+    let row = d.text_in(&t("listen.panel.ab_master"), w);
+    if let Some(r) = row {
+        let band = Rect::from_min_max(
+            Pos2::new(w.left() + 8.0, r.top() - 150.0),
+            Pos2::new(w.right() - 8.0, r.bottom() + 60.0),
+        );
+        let f = d.fit(band, 8.0, 3.0);
+        d.frame_to(f, 500.0);
+    }
+    d.idle(d.frames_for(600.0));
+    // The A/B at one loudness: the song stopped, A then B, each from where the passage is
+    // on the film's clock (a painted frame is not 1/30 s of the wall's).
+    d.app.stop();
+    let ab_from = d.frame;
+    let side_at = |d: &mut Director, key: &str, side: Side, note: &str| {
+        match d.text(&t(key)) {
+            Some(r) => {
+                d.go(r.center());
+                d.idle(d.frames_for(120.0));
+                d.click();
+            }
+            None => d.did(&format!("no {key} segment")),
+        }
+        let film = (d.frame - ab_from) as f64 / d.o.fps as f64;
+        let started = std::time::Instant::now() - std::time::Duration::from_secs_f64(film);
+        d.app.listen.panel.ab = Some((side, started));
+        panel::play_ab(&mut d.app, side);
+        let at = d.frame as f64 / d.o.fps as f64;
+        d.note(note, at.into());
+    };
+    side_at(&mut d, "listen.panel.ab_mix", Side::Mix, "ab_mix_at");
+    d.idle(d.frames_for(3200.0));
+    side_at(
+        &mut d,
+        "listen.panel.ab_master",
+        Side::Master,
+        "ab_master_at",
+    );
+    d.idle(d.frames_for(3200.0));
+    // *Apply to master*: the chain on the master strip, the song on again, mastered.
+    let apply = [
+        t("listen.panel.apply"),
+        cantus_ui::i18n::tf_count("listen.panel.apply_replace", 1, &[]),
+    ];
+    match apply.iter().find_map(|w| d.text(w)) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(150.0));
+            d.click();
+        }
+        None => {
+            d.did("no Apply button: applied by its call");
+            panel::apply(&mut d.app);
+        }
+    }
+    d.idle(d.frames_for(200.0));
+    let applied_at = d.frame as f64 / o.fps as f64;
+    d.note("applied_at", applied_at.into());
+    let chain: Vec<String> = d
+        .app
+        .project()
+        .master
+        .effects
+        .iter()
+        .map(|e| format!("{:?}", e.spec.kind))
+        .collect();
+    d.note("chain", chain.into());
+    panel::stop_ab(&mut d.app);
+    d.app.listen.panel.open = false;
+    if let Some(r) = label {
+        let f = d.fit(strips(r), 6.0, 3.0);
+        d.cut_to(f);
+    }
+    d.idle(2);
+    d.play_from(d.bar(14.0), 0.0);
+    d.finish();
+}
+
+/// The narration's lines for a short, by the key each starts at, with their lengths
+/// (`tools/video/shorts/voice/say.ps1` or the ElevenLabs takes write `voice.json`): a step of
+/// the take lasts at least its line. `CANTUS_SHORTS_VOICE` names the file.
+fn voice_lengths() -> std::collections::HashMap<String, f32> {
+    let mut out = std::collections::HashMap::new();
+    let Some(path) = std::env::var_os("CANTUS_SHORTS_VOICE").filter(|p| !p.is_empty()) else {
+        return out;
+    };
+    let text = std::fs::read_to_string(&path).expect("the voice's lines");
+    let v: serde_json::Value =
+        serde_json::from_str(text.trim_start_matches('\u{feff}')).expect("voice.json");
+    for l in v["lines"].as_array().into_iter().flatten() {
+        if let (Some(k), Some(s)) = (l["key"].as_str(), l["seconds"].as_f64()) {
+            out.insert(k.to_string(), s as f32);
+        }
+    }
+    out
+}
+
+/// The *make a cool track* short (v-shido): an empty song of four tracks, built step by
+/// step with real clicks — the drums in the channel rack, a bass, chords and a melody drawn
+/// in the piano roll —, mastered by the assistant, and Onda dancing to it. Each step lasts
+/// at least the narration's line for it (`voice_lengths`).
+fn take_shido(o: &Opts) {
+    use cantus_ui::ai_tools::listen::panel;
+    use cantus_ui::demos::song::{self, colors, native, Song};
+    use cantus_ui::i18n::t;
+    use cantus_ui::views::piano_roll::Tool;
+    let voice = voice_lengths();
+    let line = |k: &str| voice.get(k).copied().unwrap_or(4.0);
+    let mut d = Director::new(o, "v-shido", (0.0, 90.0));
+    // The song: four tracks, each an empty clip (the drums' a bar repeated over four).
+    let bpm = 118.0;
+    let title = match o.lang {
+        cantus_ui::i18n::Locale::Es => "Tema shido",
+        _ => "Cool track",
+    };
+    let mut s = Song::new(title, bpm, 0x5_41D0);
+    let k808 = song::kit("pulsus.kit.808");
+    const KICK: u8 = 36;
+    const CLAP: u8 = 39;
+    const HAT: u8 = 42;
+    let drums = s.part(
+        &t("demos.track.drums"),
+        song::pads(&k808, &[KICK, CLAP, HAT]),
+        colors::KICK,
+        cantus_core::TrackIcon::Drums,
+    );
+    let bass = s.part(
+        &t("demos.track.bass"),
+        native(InstrumentKind::Bass, "bass.preset.square_sub", &[]),
+        colors::BASS,
+        cantus_core::TrackIcon::Synth,
+    );
+    let keys = s.part(
+        &t("demos.track.keys"),
+        native(InstrumentKind::ElectricPiano, "epiano.preset.suitcase", &[]),
+        colors::KEYS,
+        cantus_core::TrackIcon::Keys,
+    );
+    let lead = s.part(
+        &t("demos.track.lead"),
+        native(InstrumentKind::Wavetable, "unda.preset.pluck_keys", &[]),
+        colors::LEAD,
+        cantus_core::TrackIcon::Synth,
+    );
+    for part in [drums, bass, keys, lead] {
+        s.clip(part, title, 0.0, 4.0, &[]);
+    }
+    let mut p = s.finish();
+    let bar = Ticks::from_beats_f64(4.0);
+    p.tracks[0].clips[0].content_length = Some(bar);
+    p.loop_region = Some(cantus_core::LoopRegion {
+        start: Ticks::ZERO,
+        end: Ticks::from_beats_f64(16.0),
+    });
+    p.loop_enabled = true;
+    d.app.replace_project(p);
+    d.app.settings.stage.hidden = true;
+    d.no_other_dancers(None);
+    let ids: Vec<(TrackId, cantus_core::ClipId)> = d
+        .app
+        .project()
+        .tracks
+        .iter()
+        .map(|t| (t.id, t.clips[0].id))
+        .collect();
+    // The editors large: the arrangement folded, as a person folds it to work in them.
+    use cantus_ui::views::workspace::Pane;
+    if !d.app.workspace.is_folded(Pane::Arrangement) {
+        d.app.workspace.toggle_fold(Pane::Arrangement);
+    }
+    // The master strip's head found before the song rolls (hints are read standing still).
+    d.app.show_central(cantus_ui::app::CentralView::Mixer);
+    for _ in 0..20 {
+        d.idle(1);
+    }
+    let tip: String = t("master.head_tip").chars().take(14).collect();
+    let master_head = d.control(d.screen(), &tip);
+    d.note(
+        "master_head",
+        master_head.map_or(serde_json::Value::Null, |r| {
+            serde_json::json!([r.left(), r.top(), r.right(), r.bottom()])
+        }),
+    );
+    // The rack on the drums' clip.
+    d.app.show_central(cantus_ui::app::CentralView::ChannelRack);
+    d.app.select_clip(ids[0].0, ids[0].1);
+    for _ in 0..30 {
+        d.idle(1);
+    }
+    d.play_from(Ticks::ZERO, 0.5);
+    d.roll();
+    d.cursor = true;
+    d.pointer = Pos2::new(d.o.size.x * 0.6, d.o.size.y * 0.6);
+    let at = |d: &Director| d.frame as f64 / d.o.fps as f64;
+    // 0–5 s: the hook, the empty rack.
+    d.note("hook_at", 0.3.into());
+    let g = d.app.rack.geometry().expect("the rack's rows");
+    let grid = Rect::from_min_max(
+        Pos2::new(g.grid_left - 260.0, g.grid_top - 40.0),
+        Pos2::new(
+            g.grid_left + g.step_w * 16.0 + 20.0,
+            g.grid_top + 3.0 * 44.0 + 120.0,
+        ),
+    );
+    let f = d.fit(grid, 10.0, 3.0);
+    d.cut_to(f);
+    d.until(0.3 + line("hook_at") + 0.4);
+    // The beat: kick on every beat, claps on two and four, hats off the beat.
+    let beat_at = at(&d);
+    d.note("beat_at", beat_at.into());
+    let lane_of = |d: &Director, pitch: u8| {
+        d.app.project().tracks[0]
+            .instrument
+            .pulsus()
+            .and_then(|k| k.pads.iter().position(|p| p.pitch == pitch))
+    };
+    let hits: [(u8, &[usize]); 3] = [
+        (KICK, &[0, 4, 8, 12]),
+        (CLAP, &[4, 12]),
+        (HAT, &[2, 6, 10, 14]),
+    ];
+    for (pitch, steps) in hits {
+        let Some(lane) = lane_of(&d, pitch) else {
+            d.did(&format!("no pad {pitch}"));
+            continue;
+        };
+        for &step in steps {
+            let g = d.app.rack.geometry().expect("the rack");
+            let Some(row) = g.row_for_lane(0, lane) else {
+                d.did(&format!("no rack row for lane {lane}"));
+                break;
+            };
+            d.go(g.cell(row, step).center());
+            d.click();
+            d.idle(d.frames_for(110.0));
+        }
+    }
+    let notes = d.app.project().tracks[0].clips[0].notes.len();
+    d.note("drum_notes", notes.into());
+    d.until((beat_at + line("beat_at") as f64 + 1.6) as f32);
+    // Shared by the three melodic steps: the piano roll on a clip, its pitch range in view,
+    // notes drawn by clicks of the Draw tool.
+    let roll_on = |d: &mut Director, i: usize, low: u8, high: u8, len: f64| {
+        d.app.show_central(cantus_ui::app::CentralView::PianoRoll);
+        d.app.select_clip(ids[i].0, ids[i].1);
+        d.app.piano_roll.tool = Tool::Draw;
+        d.app.piano_roll.last_note_length = Ticks::from_beats_f64(len);
+        d.idle(2);
+        let g = d.app.piano_roll.grid_rect;
+        d.app.piano_roll.scroll_beats = 0.0;
+        d.app.piano_roll.px_per_beat = (g.width() - 20.0) / 16.0;
+        let rows = (high - low + 5) as f32;
+        d.app.piano_roll.key_height = (g.height() / rows).clamp(10.0, 26.0);
+        d.app.piano_roll.top_lane = high as f32 + 3.0;
+        d.idle(3);
+        let g = d.app.piano_roll.grid_rect;
+        let f = d.fit(
+            Rect::from_min_max(Pos2::new(g.left() - 80.0, g.top() - 50.0), g.max),
+            8.0,
+            3.0,
+        );
+        d.frame_to(f, 450.0);
+        d.idle(d.frames_for(450.0));
+    };
+    let draw = |d: &mut Director, notes: &[(f64, u8)], gap: f32| {
+        for &(beat, pitch) in notes {
+            let pr = &d.app.piano_roll;
+            let g = pr.grid_rect;
+            let x = g.left() + ((beat as f32 + 0.12) - pr.scroll_beats) * pr.px_per_beat;
+            let y = g.top() + (pr.top_lane - pitch as f32 - 0.5) * pr.key_height;
+            d.go(Pos2::new(x, y));
+            d.click();
+            d.idle(d.frames_for(gap));
+        }
+    };
+    // The bass: four notes, a bar each (A, F, C, G).
+    let bass_at = at(&d);
+    d.note("bass_at", bass_at.into());
+    roll_on(&mut d, 1, 29, 45, 3.5);
+    draw(
+        &mut d,
+        &[(0.0, 33), (4.0, 29), (8.0, 36), (12.0, 31)],
+        260.0,
+    );
+    let n = d.app.project().tracks[1].clips[0].notes.len();
+    d.note("bass_notes", n.into());
+    d.until((bass_at + line("bass_at") as f64 + 1.4) as f32);
+    // The chords on the electric piano: Am, F, C, G, a bar each.
+    let chords_at = at(&d);
+    d.note("chords_at", chords_at.into());
+    roll_on(&mut d, 2, 55, 67, 4.0);
+    let mut chord_notes = Vec::new();
+    for (b, chord) in [
+        (0.0, [57, 60, 64]),
+        (4.0, [57, 60, 65]),
+        (8.0, [55, 60, 64]),
+        (12.0, [55, 59, 62]),
+    ] {
+        for p in chord {
+            chord_notes.push((b, p));
+        }
+    }
+    draw(&mut d, &chord_notes, 140.0);
+    let n = d.app.project().tracks[2].clips[0].notes.len();
+    d.note("chord_notes", n.into());
+    d.until((chords_at + line("chords_at") as f64 + 1.6) as f32);
+    // The melody on top, in A minor's pentatonic.
+    let melody_at = at(&d);
+    d.note("melody_at", melody_at.into());
+    roll_on(&mut d, 3, 69, 79, 1.0);
+    let tune = [
+        (0.0, 76),
+        (1.5, 74),
+        (3.0, 72),
+        (4.0, 69),
+        (6.0, 72),
+        (8.0, 74),
+        (9.5, 76),
+        (12.0, 79),
+        (14.0, 76),
+    ];
+    draw(&mut d, &tune, 160.0);
+    let n = d.app.project().tracks[3].clips[0].notes.len();
+    d.note("melody_notes", n.into());
+    d.until((melody_at + line("melody_at") as f64 + 1.6) as f32);
+    // The master: its strip's menu, the assistant, Listen and propose (sped up), Apply.
+    let master_at = at(&d);
+    d.note("master_at", master_at.into());
+    d.app.show_central(cantus_ui::app::CentralView::Mixer);
+    d.idle(2);
+    match master_head {
+        Some(r) => {
+            let f = d.fit(r.expand2(Vec2::new(260.0, 300.0)), 10.0, 2.5);
+            d.frame_to(f, 400.0);
+            d.go(r.center());
+            d.right_click();
+            d.idle(d.frames_for(300.0));
+        }
+        None => d.did("no master head found"),
+    }
+    match d.text(&t("listen.panel.open")) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(120.0));
+            d.click();
+        }
+        None => {
+            d.did("no Mastering assistant… in the menu: opened it by its call");
+            panel::open(&mut d.app);
+        }
+    }
+    d.idle(d.frames_for(350.0));
+    if let Some(w) = d.top_window() {
+        let f = d.fit(w.expand(16.0), 10.0, 2.5);
+        d.frame_to(f, 350.0);
+    }
+    match d.text(&t("listen.panel.listen")) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(120.0));
+            d.click();
+        }
+        None => {
+            d.did("no Listen and propose: started by its call");
+            panel::start(&mut d.app);
+        }
+    }
+    let clicked = std::time::Instant::now();
+    let lapse_at = at(&d);
+    d.note("lapse_at", lapse_at.into());
+    const LAPSE: usize = 36;
+    let mut shown = 0usize;
+    loop {
+        let running = d
+            .app
+            .listen
+            .panel
+            .running
+            .as_ref()
+            .map(|r| f32::from_bits(r.progress.load(std::sync::atomic::Ordering::Relaxed)));
+        let Some(done) = running else {
+            if d.app.listen.panel.done.is_none()
+                && d.app.listen.panel.error.is_none()
+                && clicked.elapsed().as_secs() < 10
+            {
+                d.held(|d| d.step(Vec::new()));
+                continue;
+            }
+            break;
+        };
+        while shown < LAPSE && done >= (shown + 1) as f32 / LAPSE as f32 {
+            d.idle(1);
+            shown += 1;
+        }
+        d.held(|d| {
+            d.step(Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        });
+        assert!(
+            clicked.elapsed().as_secs() < 900,
+            "v-shido: the listening took over 15 min"
+        );
+    }
+    let real = clicked.elapsed().as_secs_f64();
+    if shown < LAPSE {
+        d.idle(LAPSE - shown);
+    }
+    d.note(
+        "lapse_speed",
+        (real / (LAPSE as f64 / o.fps as f64)).round().into(),
+    );
+    let lapse_end = at(&d);
+    d.note("lapse_end", lapse_end.into());
+    if let Some(e) = d.app.listen.panel.error.clone() {
+        panic!("v-shido: the assistant said {e}");
+    }
+    d.app.listen.panel.scroll = Some(10_000.0);
+    d.idle(d.frames_for(250.0));
+    let apply = [
+        t("listen.panel.apply"),
+        cantus_ui::i18n::t("listen.panel.apply_append"),
+    ];
+    match apply.iter().find_map(|w| d.text(w)) {
+        Some(r) => {
+            let w = d.top_window().unwrap_or(d.screen());
+            let band = Rect::from_min_max(
+                Pos2::new(w.left() + 8.0, r.top() - 120.0),
+                Pos2::new(w.right() - 8.0, r.bottom() + 40.0),
+            );
+            let f = d.fit(band, 8.0, 3.0);
+            d.frame_to(f, 300.0);
+            d.go(r.center());
+            d.idle(d.frames_for(200.0));
+            d.click();
+        }
+        None => {
+            d.did("no Apply button: applied by its call");
+            panel::apply(&mut d.app);
+        }
+    }
+    let chain: Vec<String> = d
+        .app
+        .project()
+        .master
+        .effects
+        .iter()
+        .map(|e| format!("{:?}", e.spec.kind))
+        .collect();
+    d.note("chain", chain.into());
+    d.app.listen.panel.open = false;
+    d.until((master_at + line("master_at").max(4.0) as f64 + 0.8).max(lapse_end + 1.6) as f32);
+    // The dance: Onda added from the picker, the Stage shown, the song on.
+    let dance_at = at(&d);
+    d.note("dance_at", dance_at.into());
+    d.app.settings.stage.hidden = false;
+    let onda = d.add_onda(false, (0.5, 0.52, 1.25));
+    let _ = onda;
+    d.app.show_central(cantus_ui::app::CentralView::ChannelRack);
+    d.idle(2);
+    let full = d.screen();
+    d.frame_to(d.fit(full.shrink2(Vec2::new(380.0, 40.0)), 0.0, 1.5), 600.0);
+    d.dump("the dance");
+    d.until((dance_at + line("dance_at") as f64 + 4.5) as f32);
+    let end_at = at(&d);
+    d.note("end_at", end_at.into());
+    d.until((end_at + 3.6) as f32);
+    let seconds = at(&d);
+    d.note("seconds", seconds.into());
+    // The scene ends here, not at the cut's generous end.
+    d.total = d.frame;
+    d.finish();
+}
+
 const TAKES: &[(&[&str], Take)] = &[
     (
         &["look-heart", "look-ballad", "look-funk", "look-house"],
@@ -2548,6 +3214,8 @@ const TAKES: &[(&[&str], Take)] = &[
     (&["s8-desk"], take_desk),
     (&["s9-end"], take_end),
     (&["v-stems"], take_stems),
+    (&["v-master"], take_vmaster),
+    (&["v-shido"], take_shido),
 ];
 
 fn main() {

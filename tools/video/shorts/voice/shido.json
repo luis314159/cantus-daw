@@ -1,0 +1,12 @@
+{
+  "about": "The narration of the 'make a cool track' short (v-shido), one line a step; each line starts at the take's note of the same key. Draft voice: Windows SAPI (say.ps1); final voice: ElevenLabs after the owner's OK.",
+  "lines": [
+    { "key": "hook_at", "es": "¿Hacer un tema shido desde cero, en un minuto? ¡Va, vámonos!", "en": "A cool track from scratch, in one minute? Let's go!" },
+    { "key": "beat_at", "es": "Paso uno: el beat. Bombo en cada tiempo, palmas en el dos y el cuatro, y unos hi-hats para que se mueva.", "en": "Step one: the beat. A kick on every beat, claps on two and four, and some hi-hats to get it moving." },
+    { "key": "bass_at", "es": "Paso dos: un bajo que pegue. Con cuatro notas, ya se siente.", "en": "Step two: a bass that hits. Four notes, and you can feel it." },
+    { "key": "chords_at", "es": "Paso tres: acordes, con un piano eléctrico. ¡Uf, ya tiene sabor!", "en": "Step three: chords, on an electric piano. Oh, now it has flavour!" },
+    { "key": "melody_at", "es": "Paso cuatro: la melodía, unas cuantas notas arriba.", "en": "Step four: the melody, a few notes on top." },
+    { "key": "master_at", "es": "Y para que suene fuerte y claro, el asistente de mastering.", "en": "And to make it loud and clear: the mastering assistant." },
+    { "key": "dance_at", "es": "Y ahora sí... ¡a bailar! Todo esto, gratis, en Cantus.", "en": "And now... let's dance! All of this, free, in Cantus." }
+  ]
+}
