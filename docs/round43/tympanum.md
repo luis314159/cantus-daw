@@ -1101,3 +1101,32 @@ to the cymbal tables, which is what gives a plate its side lane); the wiring int
 and the end-to-end path through `CantusApp::assemble`. **The cost is still the design's estimate
 and not a measurement** — 0.21 of a core for 5 930 modes, from a flop count; the measured figure
 needs a quiet machine and is owed before L1 is called done.
+
+### The first sound a plate has made, and what it measures
+
+`the_rides_first_sound` (`CANTUS_PLATE_DUMP=<folder>`) writes the ride's 1 747 modes struck by a
+stand-in excitation - a half-sine force of 160 us, the stick tip's own measured median contact
+width, with the measured 8.4 dB of per-mode excitation scatter standing in for the zone shapes.
+Judged against DRSKit's `Ride/Ride_tip/08.wav` it reads **15.8 dB** a cell with the level taken
+out (`pair.py --plate --match`, the flag added for this: a peak-normalised render against a soft
+take reads 26.7 dB and says nothing about shape).
+
+The error is a shape and it names the next two deliveries, which is what the render was for
+(`research/cymbals-model7/reports/measured-first-plate-render.md`):
+
+- **the identified lows are driven 40-55 dB too hard** at 79 Hz from 100 ms on. Not the mode
+  count (a third octave at 79 Hz holds one mode and one at 1 kHz holds twenty - that is +13 dB
+  the other way) and not the draw (halving the scatter moved the mean 0.9 dB). It is the shape:
+  ride-data measured the strong lines' weights differing up to 18 dB between tip, shank and bell
+  while the lines coincide to +-1 Hz. **That is the size of what the zone shape table has to
+  supply**, measured before it is written;
+- **the top end is not in the contact.** The render is 19-48 dB under the recording from 6.3 to
+  16 kHz at the attack, and a 160 us half-sine's own spectrum is -9.7 dB at 6.3 kHz, -29.5 at
+  10.1 and -42.6 at 16 relative to its DC - so the contact's roll-off accounts for most of it
+  and 2-10 dB is left over, which is the right order for the cascade the design requires. A
+  linear plate struck through a 160 us contact cannot make a cymbal's top end whatever its mode
+  set does. The real Hertzian contact rises far more steeply than a half-sine, and it is next.
+
+And one thing deliberately not offered: a soft stroke against a hard one. A linear plate's
+strokes differ only in level, so a "pp against ff" page would be a fiction until the chain, the
+arrest ceiling and the hat's contact ring land.

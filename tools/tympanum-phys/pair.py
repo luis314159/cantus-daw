@@ -2,7 +2,14 @@
 time (0-20, 20-100, 100-400, 400-1000 ms), the second less the first, each file from its
 own onset and at the level it has. For a listening kit's pairs (recorded / modelled).
 
-    python -I pair.py [--plate] <recorded.wav> <model.wav> [...more pairs]
+    python -I pair.py [--plate] [--match] <recorded.wav> <model.wav> [...more pairs]
+
+`--match` takes the **level** out of the judgement: the model is scaled by the one gain that
+minimises the mean |d| over the cells both files have (the median of the differences, which is
+what minimises a mean absolute error), and the gain is printed. Use it when the two files are not
+at the same level by construction - a peak-normalised render against a soft take reads 20-30 dB
+out in every cell and says nothing about the shape. Without it the level is part of what is
+judged, which is right for a listening kit whose gains were set once.
 
 `--plate` judges a plate instead of a drum: a cymbal rings for seconds and sings up to
 16 kHz, so the stretches run on to 8 s and the bands to 16 kHz. A drum's judgement is
@@ -41,7 +48,7 @@ def thirds(x, sr, wins=None, cs=None):
     return np.array(out)
 
 
-def compare(pa, pb, quiet=False, plate=False):
+def compare(pa, pb, quiet=False, plate=False, match=False):
     wins, cs = (LONG, CS_WIDE) if plate else (WINS, CS)
     a, sr = sf.read(pa, always_2d=True); b, sr2 = sf.read(pb, always_2d=True)
     a, b = a.mean(axis=1), b.mean(axis=1)
@@ -49,18 +56,25 @@ def compare(pa, pb, quiet=False, plate=False):
     A, B = thirds(a, sr, wins, cs), thirds(b, sr2, wins, cs)
     floor = A[np.isfinite(A)].max() - 70
     D = np.where((A > floor) | (B > floor), B - A, np.nan)
+    gain = 0.0
+    if match and np.any(np.isfinite(D)):
+        # The median difference is the single offset that minimises the mean |d|.
+        gain = float(np.nanmedian(D))
+        D = D - gain
     if not quiet:
         print(f'== {os.path.basename(pb)} less {os.path.basename(pa)} (dB; blank: both under -70 dB re the top)')
         print('     ms   ' + ' '.join(f'{c:4.0f}' if c < 1000 else f'{c / 1000:3.1f}k' for c in cs))
         for (w0, w1), d in zip(wins, D):
             print(f' {w0:4d}-{w1:<4d} ' + ' '.join('    ' if np.isnan(x) else f'{x:+4.0f}' for x in d))
-        print(f'mean |d|: {np.nanmean(np.abs(D)):.2f} dB over {int(np.sum(np.isfinite(D)))} cells')
+        tail = f'; the model was taken down {gain:+.1f} dB first' if match else ''
+        print(f'mean |d|: {np.nanmean(np.abs(D)):.2f} dB over {int(np.sum(np.isfinite(D)))} cells{tail}')
     return D
 
 
 if __name__ == '__main__':
     args = sys.argv[1:]
     plate = '--plate' in args
-    args = [a for a in args if a != '--plate']
+    match = '--match' in args
+    args = [a for a in args if a not in ('--plate', '--match')]
     for pa, pb in zip(args[0::2], args[1::2]):
-        compare(pa, pb, plate=plate)
+        compare(pa, pb, plate=plate, match=match)

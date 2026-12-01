@@ -757,3 +757,180 @@ fn a_struck_plate_falls_silent() {
     b.wake();
     assert_eq!(b.live(), whole, "a struck plate is not a whole plate again");
 }
+
+/// **The first sound a Cantus plate has made** (by hand: `CANTUS_PLATE_DUMP=<folder>`).
+///
+/// The ride's generated mode set, played by the exact resonator, struck by a half-sine force of
+/// 160 microseconds — which is the stick tip's own measured median contact width (159 us,
+/// gap-speed) — and read through two lanes.
+///
+/// **What is in it, and what is not.** The mode set, its splits, its per-mode decay scatter and
+/// the measured loss law are the real ones. Everything about *where* the plate is hit and
+/// *where* it is heard is a stand-in until the zone shapes land:
+///
+/// - the force into mode `i` is `phi_i/m_i` with the modal mass from the geometry
+///   (`rho h S / 2`, 1.1 kg for this ride) and `phi_i` drawn log-normally about 1 with the
+///   **measured excitation scatter of 8.4 dB** a mode (gap-density) - a real statistic standing
+///   in for a real shape;
+/// - the tip's aperture: a Gaussian contact of 2 mm rms against the plate's own wavenumber
+///   `k = (rho h omega^2/D)^{1/4}`. It turns out to take almost nothing off even at 16 kHz
+///   (`k sigma_t` is 0.56 there, 0.86 of the drive), which is why a cymbal is bright: the
+///   plate's wavelength at 16 kHz is 2.2 cm and a stick tip is millimetres. What shapes the
+///   spectrum here is the force pulse's own 160 us and the loss law, not the tip;
+/// - the close lane is a second draw of the same scatter, and the side lane a third with a
+///   **+6 dB an octave** tilt, which is the subcritical radiation trend of a plate whose
+///   coincidence frequency is 14.7 kHz: the room hears the top of a cymbal and the close
+///   microphone its body.
+///
+/// **And one thing a linear plate cannot do yet**: a hard stroke and a soft one differ only in
+/// level. The crash's chain, the arrest ceiling and the hat's contact ring are what make a
+/// cymbal change colour with the stroke, and none of them is in this. So one level is rendered
+/// and no "pp against ff" is offered, because it would be a fiction.
+#[test]
+#[ignore = "writes WAVs for the owner's ear: CANTUS_PLATE_DUMP=<folder>"]
+fn the_rides_first_sound() {
+    let Some(dir) = std::env::var_os("CANTUS_PLATE_DUMP") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).expect("the folder");
+
+    let g = RIDE.geometry();
+    // One mode's mass, from the geometry: half the plate's for a shape normalised to 1.
+    let mass = RIDE.rho * g.h * g.s / 2.0;
+    // To 20 kHz, not 16: the plate has modes up to the band's end and the recordings' loudest
+    // octave is the top one.
+    let modes = ladder(&RIDE, 20_000.0);
+    let mut b = Bank::new(&modes, SR);
+    // Three independent draws from the plate's own salt: the strike point, the close
+    // microphone and the room. The measured 8.4 dB (gap-density) is the **net** per-mode
+    // excitation scatter a recording shows, which is the strike and the microphone together, so
+    // each of the two carries `8.4/sqrt(2)` and not 8.4 - putting the whole figure on each
+    // would be 11.9 dB of net scatter, and the first render of this did exactly that: it drew
+    // the 79 Hz line 4.8x in the close lane on top of its own drive and buried the plate under
+    // a 15-second hum. Drawn as a sum of twelve uniforms, so it is a normal and not a box.
+    let draw = |salt: u64, i: usize| -> f64 {
+        let mut s = 0.0;
+        for j in 0..12u64 {
+            let mut z = (salt ^ (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15))
+                .wrapping_add(j.wrapping_mul(0xA076_1D64_78BD_642F))
+                .wrapping_add(0x9E37_79B9_7F4A_7C15);
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            s += ((z ^ (z >> 31)) >> 11) as f64 / (1u64 << 53) as f64;
+        }
+        // mean 0, sd 1 (twelve uniforms have variance 1).
+        s - 6.0
+    };
+    let tilt_at = |hz: f64| math::powf(hz / 1_000.0, 1.0); // +6 dB an octave
+    for i in 0..b.built() {
+        let (hz, _) = b.built_at(i);
+        let hz = hz as f64;
+        let w0 = std::f64::consts::TAU * hz;
+        // The plate's own wavenumber, and a 2 mm Gaussian tip against it.
+        let k = (RIDE.rho * g.h * w0 * w0 / g.d).sqrt().sqrt();
+        let aperture = math::exp(-0.5 * (k * 0.002) * (k * 0.002));
+        let sd = 8.4 / 8.685_889_638_065_035 / std::f64::consts::SQRT_2;
+        let phi = math::exp(sd * draw(0x51A1_0000, i));
+        let near = math::exp(sd * draw(0x51A2_0000, i));
+        let room = math::exp(sd * draw(0x51A3_0000, i)) * tilt_at(hz);
+        b.set_drive(i, (phi * aperture / mass) as f32);
+        b.set_lane(i, near as f32, room as f32);
+    }
+
+    // What the stand-in drew for the five identified lines, printed because it is the part of
+    // this render that is least like a plate: a real shape table sets these, and here each got
+    // an independent 8.4 dB draw.
+    for i in 0..RIDE.lows.len() {
+        let (hz, _) = b.built_at(i);
+        let (w, v) = b.lane_at(i);
+        println!(
+            "  low {hz:>8.2} Hz: drive {:.3e}, close {w:.2}, room {v:.2}",
+            b.g_at(i)
+        );
+    }
+
+    // The force: a half-sine of 160 us, twice, 2 s apart. 40 N is a soft tip stroke.
+    let secs = 8.0;
+    let n = (secs * SR) as usize;
+    let width = (160.0e-6 * SR) as usize;
+    let mut live: Vec<(f64, usize)> = Vec::new();
+    let mut strike = |b: &mut Bank, at: &[usize], watch: bool| -> (Vec<f32>, Vec<f32>) {
+        b.rest();
+        let mut near = Vec::with_capacity(n);
+        let mut room = Vec::with_capacity(n);
+        for i in 0..n {
+            let mut force = 0.0f32;
+            for a in at {
+                if i == *a {
+                    b.wake();
+                }
+                if i >= *a && i < a + width {
+                    let u = (i - *a) as f64 / width as f64;
+                    force += (40.0 * math::sin(std::f64::consts::PI * u)) as f32;
+                }
+            }
+            let (m, s) = b.step(force);
+            near.push(m);
+            room.push(s);
+            if watch && i % (SR as usize / 2) == 0 {
+                live.push((i as f64 / SR, b.live()));
+            }
+        }
+        (near, room)
+    };
+    // Two strokes 2 s apart, for the ear; and one stroke from the very start, which is what
+    // `pair.py --plate` wants - its stretches run to 8 s and a second stroke would land in them.
+    let (near, room) = strike(&mut b, &[(0.2 * SR) as usize, (2.2 * SR) as usize], true);
+    let (lone, _) = strike(&mut b, &[(0.01 * SR) as usize], false);
+
+    let norm = |x: &[f32]| -> Vec<f32> {
+        let p = x.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+        let k = if p > 0.0 { 0.5 / p } else { 0.0 };
+        x.iter().map(|v| v * k).collect()
+    };
+    let write = |name: &str, x: &[f32]| {
+        let mut out: Vec<u8> = Vec::with_capacity(44 + x.len() * 2);
+        let bytes = (x.len() * 2) as u32;
+        out.extend_from_slice(b"RIFF");
+        out.extend_from_slice(&(36 + bytes).to_le_bytes());
+        out.extend_from_slice(b"WAVEfmt ");
+        out.extend_from_slice(&16u32.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&1u16.to_le_bytes());
+        out.extend_from_slice(&(SR as u32).to_le_bytes());
+        out.extend_from_slice(&((SR as u32) * 2).to_le_bytes());
+        out.extend_from_slice(&2u16.to_le_bytes());
+        out.extend_from_slice(&16u16.to_le_bytes());
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&bytes.to_le_bytes());
+        for v in x {
+            out.extend_from_slice(&((v.clamp(-1.0, 1.0) * 32_767.0) as i16).to_le_bytes());
+        }
+        std::fs::write(dir.join(name), out).expect("the WAV");
+    };
+    // The mix: the close lane with the room 6 dB under it, each at its own peak first, so what
+    // is heard is the balance and not whichever draw came out louder.
+    let pn = near.iter().fold(1e-30f32, |x, v| x.max(v.abs()));
+    let pr = room.iter().fold(1e-30f32, |x, v| x.max(v.abs()));
+    let mix: Vec<f32> = near
+        .iter()
+        .zip(&room)
+        .map(|(m, s)| m / pn + 0.5 * s / pr)
+        .collect();
+    write("ride-un-golpe.wav", &norm(&lone));
+    write("ride-cerca.wav", &norm(&near));
+    write("ride-sala.wav", &norm(&room));
+    write("ride-mezcla.wav", &norm(&mix));
+    println!(
+        "{} modes, {} s at {} Hz; modes live: {}",
+        b.built(),
+        secs,
+        SR,
+        live.iter()
+            .map(|(t, k)| format!("{t:.1}s {k}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    println!("written to {}", dir.display());
+}
