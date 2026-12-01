@@ -128,3 +128,16 @@ canon's violins −28.2 and −27.8, viola −26.9, cello −25.4, bass −21.8 
 - **Sections** (one Arcus with a *Section* choice) are round 43's next work, not this
   branch's; the release notes' *Known limits* say every Arcus is one player.
 - `docs/STATUS.md` is the integrator's (its header still says Arcus waits for the ABX).
+- **Arcus's rest** (found by the kind-wide contract, its first run over Arcus):
+  `inst_contract`'s `at_rest::arcus` — some histories never reach exact rest within 30 s of
+  silence (a cello at its defaults once in three trials, random patches more often), and after
+  a rest the next notes differ from a reset unit's by parts in a million. Arcus is listed in
+  `REST_PENDING` with the reason (every trial still runs and prints; the test fails once
+  fixed). The fix is in `cantus_dsp::arcus::play` (what `reset` clears and `at_rest` does not
+  check: the bow's next direction, the note memories, a voice's state; or a filter that never
+  reaches zero) — a DSP change this branch was told not to make. Effect today: an idle Arcus may
+  never be skipped by the engine, and a note after a long silence is not a fresh instance's to
+  the bit.
+- `cantus-core`'s `set_clamps_rounds_and_clear_restores_the_default` now clears the four macro
+  depths a new Arcus maps (`arcus::DEFAULT_DEPTHS`, shared modulation keys) before asking for a
+  bare spec.

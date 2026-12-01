@@ -556,7 +556,15 @@ mod tests {
                 assert!(!s.is_stored(info.key));
             }
             assert_eq!(s.set("no such key", 1.0), None);
-            assert!(s.params.is_empty());
+            // r43:arcus-ship — a new Arcus maps its four macros (`arcus::DEFAULT_DEPTHS`):
+            // shared modulation keys, not among its listed parameters; cleared, the spec is
+            // bare like every other kind's.
+            if kind == InstrumentKind::BowedString {
+                for (k, _) in arcus::DEFAULT_DEPTHS {
+                    assert!(s.clear(k).is_some(), "{k}");
+                }
+            }
+            assert!(s.params.is_empty(), "{kind:?}: {:?}", s.params);
         }
     }
 

@@ -326,3 +326,14 @@ legato pair in tune through the real engine; a preset plays through the same pat
 longer ignored; `arcus_ship_e2e` (each new demo opens through *File ▸ Demo songs* and its
 Arcus tracks sound through the processor); `demos` (both songs mastered near −14 LUFS under
 −1 dBTP, every track heard, saved and opened unchanged); `inst_contract` with Arcus's twins.
+
+**What the contract found on its first run over Arcus** (r43:arcus-ship). `inst_contract`'s
+`at_rest::arcus` fails two of its checks, on Arcus's DSP as round 42 left it: after some
+histories a new cello at its defaults, and several random patches, do not come to exact rest
+within 30 s of silence; and after a rest they do reach, the next notes differ from a reset
+unit's by parts in a million (a memory that outlives the silence — `Player::reset` clears more
+than `at_rest` asks to be still). The sound was not to be touched on this branch, so the test
+names Arcus in `REST_PENDING` (it still runs every trial, prints the failures and fails once
+they are gone); the fix is the DSP owner's, beside the ABX's tuning. Until then the engine may
+keep processing an idle Arcus (no CPU saved at rest), and a note after a long silence is not
+bit-identical to a fresh instance's.
