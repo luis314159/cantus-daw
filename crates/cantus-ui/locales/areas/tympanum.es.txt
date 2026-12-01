@@ -266,3 +266,5 @@ tympanum.room.rug = Alfombra
 tympanum.kits.tip_get = Descarga {name} ({size}) de su fuente oficial, una vez; luego suena sin conexión.
 tympanum.kits.tip_on_disk = En tu disco: haz clic en el kit para tocarlo.
 tympanum.room.chip_tip = La sala donde está el kit: haz clic para elegir la sala (lo que ves y oyes) y su suelo, paredes y alfombra (solo la imagen). Esc o un clic fuera la cierra.
+tympanum.model_7 = Modelo 7 (experimental)
+tympanum.model_7_tip = Los tambores golpeados: el bombo son dos parches, el aire del casco y una maza de fieltro que choca con ellos — su tono cae tras un golpe fuerte como el de uno real. Las demás piezas tocan el modelo 6. Aún en desarrollo.

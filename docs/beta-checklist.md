@@ -1307,3 +1307,73 @@ sonido real todavía.
 - [ ] **Desde el selector**: *Otros instrumentos* → *Arcus*; toca con el teclado MIDI y la
   rueda de modulación (el arco) un legato en el chelo, luego el preset *Fiddle (country,
   bluegrass)* con dobles cuerdas: ninguna nota se calla ni chasquea.
+
+### Ronda 43 — los platillos de Tympanum: diez minutos con un platillo de verdad <!-- r43:cymbals -->
+
+Los platillos modelados (charles, ride, crash) se diseñaron midiendo las grabaciones de
+DRSKit y la física publicada (`research/cymbals-model7/`), y hay cosas que **ninguna grabación
+puede decir**. Esto no bloquea nada: el diseño usa rangos mientras no estén, y cada medida que
+traigas quita una suposición de encima. Lo de la báscula y el calibre vale con cualquier
+platillo y cualquier charles, no hace falta que sean los de DRSKit.
+
+- [ ] **Pregunta a los autores de DRSKit los cuatro diámetros y pesos.** Lars Muldjord y Deva
+  grabaron ese kit y el README los nombra. Un mensaje: ¿qué diámetro tiene cada platillo
+  (charles, ride, crash izquierdo, crash derecho) y, si lo saben, cuánto pesa cada uno?
+  **Por qué**: se demostró que la acústica *no puede* dar el diámetro (la densidad de modos y
+  la escalera de frecuencias dependen las dos de `a⁴/m`, así que son una sola medida), y de ese
+  número cuelgan el grosor, la impedancia, el tiempo de contacto y el coste en CPU.
+- [ ] **Pesa por separado los dos platos de un charles** (báscula de cocina, al gramo).
+  **Por qué**: la razón abajo/arriba es 1,220 en 14″ y 1,166 en 15″ — decide el tamaño sin
+  tocar el sonido.
+- [ ] **Calibre y báscula, diez minutos, en cualquier platillo**: (a) el diámetro en dos ejes
+  perpendiculares; (b) la masa total; (c) el grosor en el borde, a 0,5 y 0,8 del radio y junto
+  a la campana, **en cuatro azimuts cada uno**. **Por qué**: el afinamiento (y cuánto varía
+  alrededor) es lo que mete la campana y el domo en el modelo; hoy es un rango de catálogo.
+- [ ] **Aprieta el borde del plato de arriba con 100, 200 y 500 g y mide cuánto baja** (regla
+  o calibre contra una referencia fija), y **repítelo junto a la campana**. **Por qué**: la
+  rigidez del borde se derivó para una placa plana (`K ≈ 3,25 D/a²`, cinco a dieciocho veces
+  más blanda que la suposición anterior) y el domo podría devolver parte de ese factor. De
+  esto depende cuántos puntos de contacto necesita el charles cerrado.
+- [ ] **Mide la fuerza del embrague**: aprieta como para tocar, y levanta el borde de arriba
+  con una balanza de maleta. **Por qué**: nadie lo publica, y la pre-llamada del «chick» y el
+  medio abierto dependen de ella.
+- [ ] **Deja caer una baqueta sobre el arco del charles desde 50, 200 y 450 mm**, con la
+  ganancia de grabación fija y sin tocarla, tres veces cada altura; después un golpe tocado
+  normal y otro fuerte. **Por qué**: nada convierte un número de toma en metros por segundo, y
+  una caída libre sí da la velocidad exacta (`v = √(2gh)`). Es la calibración que falta.
+- [ ] **Graba un charles real en ocho posiciones de pedal medidas con un comparador**
+  (de cerrado a abierto, apuntando los milímetros), cinco golpes de suave a fuerte en cada una.
+  **Por qué**: el pedal continuo es la pieza más difícil del diseño y no hay ninguna grabación
+  con la separación medida.
+- [ ] **Decide el tamaño del ride por el oído si no llegan los diámetros**: compara los ajustes
+  de 18″ y 20″ a la misma ganancia, en el arco y en la campana (carpeta `e2`).
+
+### Ronda 43 — el horneado de Tympanum y su pack de samples (ADR 0169) <!-- r43:tympanum -->
+
+Lo que solo un usuario, otro programa u otra máquina pueden confirmar. Todo lo demás está
+probado: un golpe horneado **es** la voz viva muestra por muestra, el caché devuelve los mismos
+bits, y el pack exportado lo vuelve a leer nuestro propio lector de kits DrumGizmo y lo
+reinstala Cantus. Lo que falta es el mundo de fuera.
+
+- [ ] **Carga el pack exportado en DrumGizmo de verdad** (el programa, no nuestro lector):
+  Tympanum ▸ *Pack…*, elige una carpeta, y abre `<carpeta>/<Kit>/<Kit>.xml` en DrumGizmo con su
+  `Midimap.xml`. **Por qué**: nuestro lector se escribió contra el DRSKit real y el escritor se
+  comprueba contra ese mismo archivo, pero una emulación que comparte nuestro error no prueba
+  nada (ronda 36, las tablas de HUI). Apunta si suenan las dieciocho velocidades y si el round
+  robin cambia de toma.
+- [ ] **Carga el pack en otro DAW** (cualquiera que lea SFZ: instala la carpeta en Cantus con
+  *Instalar desde un archivo…* y usa el `Tympanum.sfz` que deja, o abre los WAV a mano).
+  **Por qué**: «playable in another DAW» es la promesa del §4c.3 y ningún test nuestro la mide.
+- [ ] **Reinicia Cantus con una canción de piezas horneadas** y toca el primer compás
+  inmediatamente. **Por qué**: el caché en disco existe para que suene horneado desde el primer
+  golpe en vez de vivo mientras los trabajadores alcanzan; solo un reinicio real lo dice.
+- [ ] **Dos ventanas de Cantus a la vez**, las dos horneando la misma pieza. **Por qué**: las dos
+  comparten la carpeta del caché; el archivo temporal lleva el número de proceso y el barrido no
+  toca nada escrito en los últimos diez minutos, pero eso hay que verlo en la máquina.
+- [ ] **Hornea un kit entero en una máquina modesta** (portátil, 8 GB) y mira la memoria:
+  el registro tiene tope de 512 MB y 24 horneados, y pasados esos las piezas se tocan calculadas
+  y la cara lo dice. **Por qué**: el límite está medido en esta máquina, no en una pequeña.
+- [ ] **Escucha un fantasma entre capas** en un groove de funk con la pieza horneada y con la
+  pieza viva. **Por qué**: el golpe horneado se lleva al nivel que pide su velocidad, y el peor
+  caso medido queda a 4,2 dB del vivo — un golpe sobre un parche que todavía se movía, que
+  ningún archivo puede saber. Si eso se oye, la pieza se deja viva y la cara ya lo permite.

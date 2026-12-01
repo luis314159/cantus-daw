@@ -573,6 +573,12 @@ impl CantusApp {
             .samples
             .warp()
             .set_disk_cache(Some(data_dir().join("cache").join("warp")));
+        // And Tympanum's baked pieces beside those (round 43, ADR 0169 amended, BACKLOG
+        // §4c.3): a bake is deterministic, so the same drum is the same file for every song
+        // — a kick read back in milliseconds instead of baked again in seconds.
+        cantus_engine::inst::tympanum_bake::set_cache_dir(Some(
+            data_dir().join("cache").join("tympanum"),
+        ));
         app.mixer.load_prefs(&layouts_path);
         app.settings = settings;
         app.settings_path = settings_path;

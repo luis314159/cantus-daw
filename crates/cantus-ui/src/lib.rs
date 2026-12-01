@@ -63,6 +63,7 @@ pub mod shot_scene; // r37:finish — a capture scene for the real app (ADR 0103
 pub mod starting_choice; // fx3:start
 pub mod stems_ui; // r34:stems — Separate stems… (ADR 0085)
 pub mod tympanum_load;
+pub mod tympanum_pack_job; // r43:tympanum — a modelled kit written out as a sample pack
 pub mod windows; // multimon — windows of their own (ADR 0148)
 pub mod windows_docks; // multimon
 pub mod windows_layouts; // multimon — the built-in layouts for several screens

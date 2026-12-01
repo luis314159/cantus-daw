@@ -245,7 +245,7 @@ pub fn list(
         pos2(r.left() + pad, foot.top() - s.s(36.0)),
         pos2(r.right() - pad, foot.top() - s.s(10.0)),
     );
-    super::cards::switch_between(
+    super::cards::switch_at(
         app,
         ui,
         track,
@@ -254,16 +254,34 @@ pub fn list(
         mr6,
         "model",
         &t("tympanum.model_6"),
-        false,
         "tympanum.model_6_tip",
         (1.0, 2.0),
     );
     ui.ctx()
         .data_mut(|d| d.insert_temp(model_switch_id(track), mr6));
+    // r43 tympanum — model 7 (the struck drums: the kick, ADR 0168) over it, a choice too.
+    let mr7 = Rect::from_min_max(
+        pos2(mr6.left(), mr6.top() - s.s(26.0)),
+        pos2(mr6.right(), mr6.top()),
+    );
+    super::cards::switch_at(
+        app,
+        ui,
+        track,
+        spec,
+        s,
+        mr7,
+        "model",
+        &t("tympanum.model_7"),
+        "tympanum.model_7_tip",
+        (1.0, 3.0),
+    );
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(model_switch_id(track).with(7), mr7));
     // The list, scrolling between the filter and the model's switch.
     let area = Rect::from_min_max(
         pos2(r.left() + s.s(4.0), fr.bottom() + s.s(8.0)),
-        pos2(r.right() - s.s(4.0), mr6.top() - s.s(6.0)),
+        pos2(r.right() - s.s(4.0), mr7.top() - s.s(6.0)),
     );
     let current = KitRef::of(spec);
     let _ = def;
@@ -283,6 +301,13 @@ pub fn list(
     let mut y = area.top() - lk.list_scroll;
     let x0 = area.left();
     let w = area.width();
+    // A row the list's bottom edge would cut is not drawn at all: half a row slices its words
+    // across the middle, and a name cut in two is what the kit forbids. The scroll brings it
+    // in whole. (r43: a second switch — model 7's — raised that edge by 26 px, the row that
+    // then straddled it had its name and its button's size cut, and `instruments_scale_e2e`
+    // said so in twelve places at once. The clip rect is the area's, so what must fit is the
+    // row's own rect.)
+    let whole = |row: Rect| row.bottom() <= area.bottom() + 0.5;
     if lk.filter != 1 {
         y = section(&child, s, x0, y, w, Section::Modelled);
         for mk in modelled_kits() {
@@ -301,26 +326,42 @@ pub fn list(
                 None => t(&format!("{}.about", mk.label_key)),
             };
             let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(ROW)));
-            let resp = kit_row(
-                &child,
-                s,
-                row,
-                ("m", mk.id),
-                &t(mk.label_key),
-                &about,
-                lit,
-                None,
-            );
-            let resp = iu::hint(resp, || t("tympanum.kits.tip_modelled"));
-            if resp.clicked() && !lit {
-                super::kit_change::change_kit(app, track, &kit);
+            if whole(row) {
+                let resp = kit_row(
+                    &child,
+                    s,
+                    row,
+                    ("m", mk.id),
+                    &t(mk.label_key),
+                    &about,
+                    lit,
+                    None,
+                );
+                let resp = iu::hint(resp, || t("tympanum.kits.tip_modelled"));
+                if resp.clicked() && !lit {
+                    super::kit_change::change_kit(app, track, &kit);
+                }
             }
             y += s.s(ROW);
             // r40:drums-hyb — the kit it plays: Generated · Hybrid.
             if lit && cantus_core::inst::tympanum::voice::hybrid_pack(mk.id).is_some() {
                 let vr = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(super::voice::ROW)));
-                super::voice::row(app, &child, track, spec, mk.id, s, vr);
+                if whole(vr) {
+                    super::voice::row(app, &child, track, spec, mk.id, s, vr);
+                }
                 y += s.s(super::voice::ROW);
+            }
+            // r43:tympanum — and which of its pieces are baked (BACKLOG §4c.3): a chip a
+            // piece, drawn only where a struck voice stands in one (model 7).
+            if lit {
+                let bh = super::bake::height(super::bake::pieces(spec, mk.id).len(), w / s.s(1.0));
+                if bh > 0.0 {
+                    let brr = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(bh)));
+                    if whole(brr) {
+                        super::bake::row(app, &child, track, spec, mk.id, s, brr);
+                    }
+                    y += s.s(bh);
+                }
             }
         }
         y += s.s(8.0);
@@ -334,7 +375,9 @@ pub fn list(
             };
             let lit = current == kit;
             let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(RECORDED_ROW)));
-            recorded_row(app, &child, track, s, row, k, lit, &kit);
+            if whole(row) {
+                recorded_row(app, &child, track, s, row, k, lit, &kit);
+            }
             y += s.s(RECORDED_ROW);
         }
         y += s.s(8.0);
@@ -347,7 +390,9 @@ pub fn list(
             };
             let lit = current == kit;
             let row = Rect::from_min_size(pos2(x0, y), vec2(w, s.s(RECORDED_ROW)));
-            recorded_row(app, &child, track, s, row, k, lit, &kit);
+            if whole(row) {
+                recorded_row(app, &child, track, s, row, k, lit, &kit);
+            }
             y += s.s(RECORDED_ROW);
         }
         let box_r = Rect::from_min_size(
@@ -798,4 +843,9 @@ fn model_switch_id(track: TrackId) -> egui::Id {
 /// `track`, for the tests.
 pub fn model_switch_rect(ctx: &egui::Context, track: TrackId) -> Option<Rect> {
     ctx.data(|d| d.get_temp::<Rect>(model_switch_id(track)))
+}
+
+/// r43 tympanum — where the *Model 7 (experimental)* switch was drawn, for the tests.
+pub fn model_7_switch_rect(ctx: &egui::Context, track: TrackId) -> Option<Rect> {
+    ctx.data(|d| d.get_temp::<Rect>(model_switch_id(track).with(7)))
 }

@@ -515,7 +515,7 @@ fn db(x: f32) -> f32 {
 
 #[path = "tympanum_unit.rs"]
 mod unit;
-pub use unit::METER_TEL;
+pub use unit::{pads_of, METER_TEL};
 
 #[cfg(test)]
 #[path = "tympanum_tests.rs"]

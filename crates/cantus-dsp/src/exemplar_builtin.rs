@@ -95,8 +95,22 @@ fn cycle(amp: impl Fn(usize) -> f64) -> Vec<f32> {
 fn pluck(key: u8, secs: f64, seed: u64) -> (Vec<f32>, f32) {
     let fs = 44_100.0;
     let f = midi_hz(key as f64);
-    let n = (fs / f - 0.5).round().max(2.0) as usize;
-    let actual = fs / (n as f64 + 0.5);
+    // The ring's period is **n − 0.5** samples, not n + 0.5: the ring is read before it is
+    // written and the two-tap average takes the *next* position, which is the older value, so
+    // the half sample the averaging costs comes off the delay instead of being added to it.
+    // The old code had that sign the other way and carried it into `tune_ct`, the correction
+    // the engine applies, so every plucked zone played **sharp** — 2.6 cents at the lowest,
+    // **41.2 at the highest** — and two zones of one preset beat against each other in a key
+    // crossfade: the owner heard the nylon guitar's A4 as "a double note, one of them out of
+    // tune" (2026-11-30).
+    //
+    // `n − 0.5` is verified three ways and not assumed: a sweep over six ring lengths and two
+    // seeds matched it to **0.02 cents** (`tools/tympanum-phys`), the rendered A4 of this very
+    // zone matched it to **0.11 cents**, and `the_plucked_strings_play_the_pitch_they_promise`
+    // renders and measures it here. `n` is chosen to put that period nearest the pitch asked
+    // for, which leaves the smallest correction and so asks the least of the resampler.
+    let n = (fs / f + 0.5).round().max(2.0) as usize;
+    let actual = fs / (n as f64 - 0.5);
     let mut rng = Rng(seed);
     let mut line: Vec<f64> = (0..n).map(|_| rng.next()).collect();
     // Soften the excitation (a pick, not a hammer).
@@ -126,6 +140,72 @@ fn pluck(key: u8, secs: f64, seed: u64) -> (Vec<f32>, f32) {
         normalize(out, 0.5),
         (1200.0 * math::log2(actual / f)) as f32,
     )
+}
+
+/// The frequency of `x` near `about`, in Hz, from the phase it gains between two windows.
+///
+/// Two half-second windows, the second right after the first: the signal's phase at `about`
+/// is measured in each and the drift between them is the frequency error. On a decaying
+/// harmonic signal this is good to a hundredth of a cent, which no spectral peak can manage
+/// at 65 Hz without a window longer than the sample. `None` when there is not enough sound
+/// to read, or when the signal holds nothing there.
+///
+/// Deterministic: `cantus_dsp::math` only, so every machine measures the same pitch and the
+/// built-in's declared tuning is the same bits everywhere.
+pub fn pitch_of(x: &[f32], rate: f64, about: f64) -> Option<f64> {
+    // Past the attack, and then **as long as the sound lasts, not as long as we please**.
+    // A quarter of a second was the first version and it was wrong for anything that decays
+    // quickly: `pluck_c6` falls by `e` every 13 ms, so its second window held nothing but a
+    // tail and the phase read off it was noise — the sample's declared tuning came out
+    // 2.5 cents from what it really sounds at, which showed up only when the same sample was
+    // played fifteen semitones down and measured again. So the two windows are placed inside
+    // the stretch that still has sound in it, and share it equally.
+    let at = (0.02 * rate) as usize;
+    let peak = x.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+    if peak <= 0.0 || x.len() <= at {
+        return None;
+    }
+    // Where the sound is over: the last sample still within 40 dB of the peak.
+    let floor = peak * 0.01;
+    let end = x.len() - x.iter().rev().take_while(|v| v.abs() <= floor).count();
+    let usable = end.saturating_sub(at);
+    // Two windows, each at most a quarter of a second — and at least four periods of `about`,
+    // which is what a Hann window needs to tell the fundamental from its second harmonic. Less
+    // than that and this says **no** rather than a number: the one thing it must never do is
+    // be wrong.
+    let l = (usable / 2).min((0.25 * rate) as usize);
+    let least = ((4.0 * rate / about.max(1.0)) as usize).max(16);
+    if l < least || x.len() < at + 2 * l {
+        return None;
+    }
+    let one = |from: usize| -> (f64, f64) {
+        let mut re = 0.0;
+        let mut im = 0.0;
+        for (k, v) in x[from..from + l].iter().enumerate() {
+            // A Hann window on each segment. Without one the harmonics leak into the
+            // estimate through a rectangular window's sidelobes: measured, 0.23 cents of
+            // error at 65 Hz, which is more than this is meant to resolve.
+            let w = 0.5 - 0.5 * math::cos(TAU * k as f64 / l as f64);
+            let p = -TAU * about * (from + k) as f64 / rate;
+            re += *v as f64 * w * math::cos(p);
+            im += *v as f64 * w * math::sin(p);
+        }
+        (re, im)
+    };
+    let (ar, ai) = one(at);
+    let (br, bi) = one(at + l);
+    if ar * ar + ai * ai < 1.0e-12 || br * br + bi * bi < 1.0e-12 {
+        return None;
+    }
+    // The phase the second window gained on the first, wrapped into (−π, π].
+    let mut d = math::atan2(bi, br) - math::atan2(ai, ar);
+    while d > std::f64::consts::PI {
+        d -= TAU;
+    }
+    while d <= -std::f64::consts::PI {
+        d += TAU;
+    }
+    Some(about + d / (TAU * l as f64 / rate))
 }
 
 /// An inharmonic bell: partial ratios and amplitudes, each decaying on its own.
@@ -234,6 +314,18 @@ fn drum(kind: u8, seed: u64) -> Vec<f32> {
     normalize(v, 0.5)
 }
 
+/// Build a built-in.
+///
+/// `tune_ct` is how far the samples really stand from `root`, and every caller knows it by
+/// construction: a single cycle from the rounding of its rate, a plucked string from its ring,
+/// an additive bell or pad from the frequencies it was summed at (zero), and the drum kit and
+/// the noise from having no pitch at all (their `root` says where they sit on a keyboard).
+///
+/// It is **not** measured from the samples. [`pitch_of`] was tried for it and is in the tests
+/// instead, with its limits written there: on a real plucked string, whose partials each decay
+/// at their own rate, it read `pluck_c6` **8 cents** from where the rendered sound actually
+/// is. What ships is the construction, and what holds it is a test that renders the note and
+/// measures it with a spectral peak.
 fn make(
     key: &'static str,
     rate: u32,
@@ -338,6 +430,9 @@ fn build() -> Vec<Builtin> {
         bell(72, 1.0),
         false,
     ));
+    // The pad's five layers are detuned −9, −4, 0, +4.5 and +10 cents **on purpose** — that
+    // spread is the sound. Its middle layer is exactly its root, so its correction is zero by
+    // construction, and measuring it would only report where in the beat the window landed.
     v.push(make(
         "pad",
         44_100,
@@ -419,3 +514,7 @@ pub fn index_of(key: &str) -> Option<u8> {
         .position(|b| b.key == key)
         .map(|i| i as u8 + 1)
 }
+
+#[cfg(test)]
+#[path = "exemplar_builtin_tests.rs"]
+mod tests;

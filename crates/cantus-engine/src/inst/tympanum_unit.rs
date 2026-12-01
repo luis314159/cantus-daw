@@ -26,6 +26,66 @@ struct Keys {
     mic: [[f32; 6]; MAX_MICS],
 }
 
+/// A modelled kit's pads as the kit will play them — its own, with the song's kit knobs (tune,
+/// ring, beater) and its per-piece keys (`p{n}.*`) worked in — and how many there are.
+///
+/// One function, two callers: `configure` plays these, and the **bake** (round 43, BACKLOG
+/// §4c.3) records them. A piece must be baked at the settings it is about to be played at, so
+/// the two cannot be allowed to drift apart in two copies of this arithmetic.
+pub fn pads_of(spec: &NativeSpec, m: &cache::Modelled) -> ([(u8, PadSettings); MAX_PADS], usize) {
+    pads_of_keys(spec, m, &Keys::read(spec))
+}
+
+fn pads_of_keys(
+    spec: &NativeSpec,
+    m: &cache::Modelled,
+    k: &Keys,
+) -> ([(u8, PadSettings); MAX_PADS], usize) {
+    // The kit card: every piece tuned and ringing at once.
+    let kit_tune = spec.get("tune");
+    let ring = spec.get("ring").clamp(0.05, 2.0);
+    let beater = spec.get("beater").clamp(0.0, 1.0);
+    let mut pads = [(0u8, PadSettings::kick()); MAX_PADS];
+    let n = m.pads.len().min(MAX_PADS);
+    for (i, (key, piece, base)) in m.pads.iter().take(n).enumerate() {
+        let p = (*piece as usize).min(MAX_PIECES - 1);
+        let mut s = *base;
+        s.tune += k.tune[p] + kit_tune;
+        if ring != 1.0 {
+            s.decay *= ring;
+            s.open_decay *= ring;
+            s.noise_decay *= ring;
+        }
+        if k.pos[p] != 0.0 {
+            let to = if k.pos[p] > 0.0 { 1.0 } else { 0.0 };
+            s.position += (to - s.position) * k.pos[p].abs();
+        }
+        s.scatter = k.spread[p];
+        if s.model == 5 {
+            // A measured piece: `pos` tilts it (the edge brighter, the centre fuller).
+            s.position = k.pos[p];
+            if beater > 0.0 && (s.measured & !cantus_dsp::pulsus::MEASURED_FOOT) % 16 == 4 {
+                // A measured kick: a plastic beater's click (2–6 kHz) — the stick's
+                // burst up to four times as strong, the attack brighter.
+                s.click *= 1.0 + 3.0 * beater;
+                s.position = (s.position + 0.5 * beater).min(1.0);
+            }
+        }
+        if beater > 0.0 && s.voice == cantus_dsp::pulsus::DrumVoice::Kick && s.model == 4 {
+            s.hardness = (s.hardness + 0.4 * beater).min(1.0);
+            s.click *= 1.0 + 0.8 * beater;
+            s.tone *= 1.0 + 0.6 * beater;
+        }
+        if k.damp[p] > 0.0 {
+            s.decay *= 1.0 - 0.8 * k.damp[p];
+            s.damping = (s.damping + 0.4 * k.damp[p]).min(1.0);
+        }
+        s.wires *= k.wires[p];
+        pads[i] = (*key, s);
+    }
+    (pads, n)
+}
+
 impl Keys {
     fn read(spec: &NativeSpec) -> Keys {
         let mut k = Keys {
@@ -188,7 +248,14 @@ impl Unit {
         }
     }
 
-    fn configure_modelled(&mut self, spec: &NativeSpec, m: &Arc<cache::Modelled>, k: &Keys) {
+    fn configure_modelled(
+        &mut self,
+        spec: &NativeSpec,
+        m: &Arc<cache::Modelled>,
+        k: &Keys,
+        id: &str,
+    ) {
+        let (pads, n) = pads_of_keys(spec, m, k);
         let def = &m.def;
         let snap = !self.modelled.as_ref().is_some_and(|x| Arc::ptr_eq(x, m));
         if snap {
@@ -202,51 +269,30 @@ impl Unit {
         self.model.pulsus.chick = spec.get("hat.chick") >= 0.5;
         // The model a song was made with (ADR 0059): 1 plays the measured pieces as model 5,
         // 2 (a new instance) a drum's onset through the stick's contact (model 6, ADR 0124's
-        // seventh amendment).
-        self.model.pulsus.measured_gen = if spec.get("model") >= 1.5 { 6 } else { 5 };
-        // The kit card: every piece tuned and ringing at once.
-        let kit_tune = spec.get("tune");
-        let ring = spec.get("ring").clamp(0.05, 2.0);
-        let beater = spec.get("beater").clamp(0.0, 1.0);
-        let mut pads = [(0u8, PadSettings::kick()); MAX_PADS];
-        let n = m.pads.len().min(MAX_PADS);
-        for (i, (key, piece, base)) in m.pads.iter().take(n).enumerate() {
-            let p = (*piece as usize).min(MAX_PIECES - 1);
-            let mut s = *base;
-            s.tune += k.tune[p] + kit_tune;
-            if ring != 1.0 {
-                s.decay *= ring;
-                s.open_decay *= ring;
-                s.noise_decay *= ring;
-            }
-            if k.pos[p] != 0.0 {
-                let to = if k.pos[p] > 0.0 { 1.0 } else { 0.0 };
-                s.position += (to - s.position) * k.pos[p].abs();
-            }
-            s.scatter = k.spread[p];
-            if s.model == 5 {
-                // A measured piece: `pos` tilts it (the edge brighter, the centre fuller).
-                s.position = k.pos[p];
-                if beater > 0.0 && (s.measured & !cantus_dsp::pulsus::MEASURED_FOOT) % 16 == 4 {
-                    // A measured kick: a plastic beater's click (2–6 kHz) — the stick's
-                    // burst up to four times as strong, the attack brighter.
-                    s.click *= 1.0 + 3.0 * beater;
-                    s.position = (s.position + 0.5 * beater).min(1.0);
-                }
-            }
-            if beater > 0.0 && s.voice == cantus_dsp::pulsus::DrumVoice::Kick && s.model == 4 {
-                s.hardness = (s.hardness + 0.4 * beater).min(1.0);
-                s.click *= 1.0 + 0.8 * beater;
-                s.tone *= 1.0 + 0.6 * beater;
-            }
-            if k.damp[p] > 0.0 {
-                s.decay *= 1.0 - 0.8 * k.damp[p];
-                s.damping = (s.damping + 0.4 * k.damp[p]).min(1.0);
-            }
-            s.wires *= k.wires[p];
-            pads[i] = (*key, s);
-        }
+        // seventh amendment), 3 the struck pieces where a piece has one (model 7, ADR 0168:
+        // the kick) and model 6 elsewhere.
+        let model = spec.get("model");
+        // Through `set_measured_gen` and not the field: reaching 7 is what brings the struck
+        // pieces into being (about 1.8 MB a unit), and that must happen here, with the kit,
+        // never under a hit — and never at all for a Tympanum that plays the tables.
+        self.model.pulsus.set_measured_gen(if model >= 2.5 {
+            7
+        } else if model >= 1.5 {
+            6
+        } else {
+            5
+        });
         self.model.set_pads(&pads[..n]);
+        // r43:tympanum — the pieces the song has baked play what they recorded of themselves
+        // (BACKLOG §4c.3), the rest their live voice. The same `pads`, so a bake is asked for
+        // at the settings the kit is about to play.
+        crate::inst::tympanum_bake::configure(
+            &mut self.model.pulsus,
+            spec,
+            id,
+            &pads[..n],
+            self.fs,
+        );
         // The player's figures, by their articulations' names.
         self.figures = [Figure::None; 128];
         for p in &def.pieces {
@@ -517,7 +563,7 @@ impl InstrumentUnit for Unit {
             match cache::modelled(id) {
                 Some(m) => {
                     self.configure_outputs(spec, &m.def);
-                    self.configure_modelled(spec, &m, &keys);
+                    self.configure_modelled(spec, &m, &keys, id);
                     // r40:drums-hyb — the hybrid's residual (none: the model alone).
                     super::super::tympanum_hybrid::configure(&mut self.model.hybrid, spec, id, &m);
                     self.mode = Mode::Modelled;

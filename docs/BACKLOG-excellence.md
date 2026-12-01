@@ -1682,6 +1682,253 @@ smallest stable buffer with a CPU load a fraction of normal playback's, the musi
 the mode is on at a glance, and leaving it, editing and coming back re-renders only what changed.
 
 
+## 4c.2 Rendered tracks in the arrangement, and who decides when to render again (asked 2026-11-29)
+
+The owner, 2026-11-29: *"Hay que pensar en un modo que adentro del arrangement pueda exportar
+las pistas en wav por si el user quiere ahorrar CPU, y con un cambio que él decida si volver a
+generar."*
+
+**Three quarters of it already ship**, and that is the place to start from honestly:
+
+- **Freeze** (ADR 0064, schema 37) plays a strip — everything it gathers and its chain up to
+  the width — or a track's own source from a render instead of computing it, frees the CPU,
+  unloads the hosted plug-ins of what then rests, and gives it back **live and bit for bit**
+  when unfrozen. The render is found on disk by a **content key**: the SHA-256 of what makes
+  the sound (the chain, everything gathered, the automation and modulators that reach it, the
+  audio sources, the tempo map), plus the rate and `DSP_VERSION`. So the same sound is the same
+  file **for any project** — an undo and a re-freeze cost nothing, and two songs sharing a bus
+  share the file. No other DAW does that.
+- **Bounce in place** (ADR 0064 §6) is the permanent half: a new track under the original, the
+  original muted or removed, the audio on the grid, the automation and the modulators carried.
+- **The recording mode** (§4c step 3) is already *"freeze applied to the whole project at once
+  and held as a mode"* — but aimed at the latency of a take, not at the CPU of everyday work.
+- `freeze_render::write_wav` already exists beside the cache writer.
+
+**So what is actually missing is the part the owner is asking about: who decides when the render
+is made again, and seeing what it costs.** Today an edit that would change a frozen sound is
+*refused*, naming the target to unfreeze (`freeze_guard`). That is the only policy, and it is
+the right default — but it is not the only sensible one.
+
+**1. The gesture: *Rendir las pistas* in the arrangement.** A panel over the arrangement that
+lists every track with **its measured share of the CPU** and what rendering it would save,
+dearest first, a tick each; *until the load drops under X %* ticks them for you, in that order.
+One command, one undo step, a progress bar with *Stop*, and the renders are ordinary freezes
+underneath — so unfreezing is bit-exact and the cache is shared by content key. **Nobody shows
+you "render these three and you save 38 %"**; every DAW makes you guess which track is the
+expensive one.
+
+**2. The choice he asked for, per project and overridable per track:**
+
+| | what an edit does | what you hear | who it is for |
+|---|---|---|---|
+| **Blocked** (today) | refused, naming what to unfreeze | always the truth | the default; nothing can lie |
+| **Deferred** (new) | allowed; the render is kept and marked **stale** | the OLD sound until you press *Render again* | writing and arranging on a modest machine |
+| **Live again** (new) | allowed; that track quietly goes live, its CPU back | always the truth, at its price | a track being worked on inside a heavy song |
+
+**3. The rule that makes *Deferred* safe, and it is not negotiable: a stale render never leaves
+the project.** Export, stems, bounce, a master render, the plug-in build — each one renders what
+is stale first, or refuses with the list. On screen the stale ones are marked on the track, in
+the strip and in a transport chip (*"3 pistas rendidas están desactualizadas"*) that cannot be
+missed, and *Render again* is one click from it. Without that rule, "deferred" is a machine for
+shipping the wrong mix, and no setting is worth that.
+
+**4. WAV where the user can see it.** The cache stays `.cfrz` (ADR 0050's block-checksummed
+format: that is what makes a re-freeze instant and the file sharable by key). Beside it,
+*Exportar las pistas rendidas a WAV* writes them as plain 32-bit float WAV into the project's
+audio folder, named after the track, for handing to anyone — `write_wav` is already there. What
+it does **not** do is show them as clips in the arrangement: "it is audio now" is what **bounce**
+means, and keeping the two apart is what keeps the undo honest.
+
+**5. The budget, which the backlog already wants** (§4b, *automatic background freeze*): with
+*keep the load under X %* on, the engine renders the dearest eligible tracks in the background
+and unfreezes whatever the user touches. The owner's own first customer is Tympanum's model 7 —
+**106.8 % of a core for a busy kit** measured in round 43 against 7.0 % for the tables — which
+with this mode costs nothing while he works on another track.
+
+**Where it must be careful.** A live input anywhere in what a render plays refuses it (as bounce
+already does); a frozen target whose render is stale must still refuse the edits that cannot be
+deferred at all (a tempo change, the pan law, a project replaced — §4c's project-wide class);
+and the stale badge must survive save and load, which means the model stores *the key the render
+was made for* and *the key the target holds now* — one field more than `Frozen { content }`
+carries today, and a schema bump.
+
+**Done when** a project whose instruments cost more than one core plays under 20 % with its
+tracks rendered, an edit inside a rendered track is allowed or refused exactly as the chosen
+policy says, a stale render can be heard but cannot be exported, unrendering gives the live
+sound back to the bit, and the panel's saved figure matches what the meter then shows.
+
+**Related:** §4c (the recording mode shares the mode's banner and lock), §4b (the render cache
+and the cost figures), ADR 0064 (what a render is and what a content key covers), ADR 0050 (the
+cache file).
+
+
+## 4c.3 Tympanum bakes its own pieces — the third voice (asked 2026-11-29)
+
+The owner, right after §4c.2: *"esto de freeze debe ser un feature de Tympanum también… me
+gustaría que Tympanum por sí solo pudiera hacer esto"*. He is right, and it is a different
+feature from the DAW's: freeze renders **a track**, so you lose the instrument. This renders
+**a piece**, so the kick can cost nothing while the snare you are sculpting stays alive — and
+an instrument that can do it alone does it in a plug-in host too, where Cantus's freeze is not
+there to help.
+
+**Where it goes is already on screen.** A modelled kit chooses its voice today — `Generated` or
+`Hybrid` (ADR 0124's third amendment, `tympanum_voice.rs`, the row drawn under the lit kit).
+This is the third value: **`Baked` (horneada)**, and unlike the other two it is **per piece**,
+which is the model change (a field per piece, so a schema bump; `voice` itself is already stored
+text).
+
+**What a bake is: the struck voice recording itself.** Off the audio thread, in the background,
+with a progress bar and *Stop*: for the chosen piece, *N* velocity layers × *M* takes, the takes
+differing because the strokes already wander by their causes (round 43: where a stroke lands and
+how fast, drawn from the piece's own count — so the variation is physical, not drawn on the
+sound), each tail trimmed at the measured noise floor. Stored in the **instrument's own** cache
+— not the project's — keyed by the SHA-256 of that piece's physical parameters plus the rate and
+`DSP_VERSION`, exactly as freeze keys a strip: **the same drum is the same file for every
+project**, so re-baking after an undo costs nothing and two songs share the files.
+
+**Who plays it: the measured path, unchanged.** It already does velocity layers, the level law,
+round robin and the onsets. Generations 5 and 6 are tables from *somebody else's* recordings; a
+bake is tables from **your own physics**. Almost nothing new runs on the audio thread, which is
+why this is cheap to build and safe to ship.
+
+**Store the audio, never a new fit.** The temptation is to identify the bake into a table, as
+models 5 and 6 are. That is exactly what the owner rejected by ear (*"suena horroroso"*), and
+round 43 measured why: a free parametric fit of a recorded hit lands 4.37 dB from it per cell —
+**further than a different stroke of the same drum** (2.2–2.8 dB). A bake must be the physics
+itself, bit for bit, not an approximation of it.
+
+**What a bake cannot do, said plainly** — which is why it is per piece and never the default:
+
+- a second stroke no longer meets a head that is **still moving** (the model's own argument for
+  existing);
+- the pieces stop **hearing each other** (the snare's buzz under the kick), unless what each
+  hears is baked into it, which bakes a mix and not a piece;
+- the per-stroke pitch glide and the stroke-to-stroke variation become **round robin among the
+  takes you baked**;
+- the continuous controls (tuning, ring, the hi-hat's pedal) stop moving, or need a **grid**
+  (openness × velocity for a hat is the expensive case: say the file count before it starts).
+
+So the rule on the face: **bake what is finished, keep alive what you are working on.**
+
+**The regenerate switch, inside the instrument.** Touch a baked piece's parameter and, unlike
+§4c.2's mix default, the default here is **live again** — you are sculpting, you must hear it —
+with *stale* (keep playing the old bake, marked, until *Bake again*) and *blocked* as the other
+two. An instrument is not a mix: the default differs on purpose.
+
+**What it buys, measured.** Round 43's `full_kit_cost`, every generation in one run: a busy kit
+takes **106.8 % of a core** under model 7 against **7.0 %** under the tables. Baking is the
+economy tier the measurement called for — and it is **exact**, which a cheaper integrator never
+is.
+
+**And the export nobody offers**: *Export this kit as a sample pack* — the physical kit written
+out as a real Cantus pack (and a DrumGizmo-shaped folder), its physical parameters recorded
+inside it, free forever (the owner's decision on Cantus's own packs), playable in another DAW.
+A modelled instrument that hands you the sample library it generated, with the drum that made it
+still on screen.
+
+**Disk.** Nine pieces × 8 velocities × 3 takes × ~3 s stereo float at 48 kHz ≈ 250 MB; at 24
+bits with the tails trimmed, about half. A quality choice, with the figure shown before it runs.
+
+### Built, 2026-11-30 (ADR 0169) — and what is still open
+
+Built in four deliveries on `r43/tympanum`: `cantus_dsp::pulsus::bake` (the piece drives the
+real bank and records itself), the baked voice inside the bank, the project's key with the
+engine's workers and registry, and the face with its switch. **The kick: 35.6 % of a core
+computed, 0.17 % baked — 209×.** A stroke on a drum at rest is the live voice's own stroke,
+sample for sample, through the whole engine.
+
+Four things above were settled differently once they were built, and the reasons are worth
+keeping:
+
+- **No schema bump.** The voice is already stored *text*, so the baked pieces are a text key
+  (`bake`) of their indices and the switch another (`bake.when`). An older song opens with
+  nothing baked, and one `SetInstrumentText` is its own exact inverse.
+- **The pieces go on hearing each other.** The worry above — *"the pieces stop hearing each
+  other… unless what each hears is baked into it, which bakes a mix"* — had a third answer: a
+  take keeps the **air the piece pushed out** beside its sound, which is the piece's own source
+  and not a mix of anything. A baked kick leaves a live snare's buzz under it unchanged, to the
+  bit. What stays true is that a baked piece cannot **answer** the others.
+- **A bake belongs to a piece, not to a table.** Building this found that the studio kit's four
+  toms over three struck drums put two pieces in one place, where the second's stroke re-tuned
+  the first while it still rang. Fixed in the bank (places per tom table), and every kit is now
+  held to it by a test.
+- **In memory, not on disk, for now.** A bake is deterministic, so the engine makes it again
+  when a song that asks for it opens: the cache keyed by the content hash is a *speed*, not a
+  meaning, and is the first of what is left.
+
+**What is left here**, in the order it is worth doing:
+
+1. ~~**The cache on disk**~~ **done, 2026-11-30** (ADR 0169's amendment,
+   `inst::tympanum_bake_disk`): `<data>/cache/tympanum/<key>.cbake`, written when a worker
+   finishes a bake and **read instead of rendered** when one is asked for again — tens of
+   milliseconds against ten seconds for a kick, the same bits, because a bake is deterministic.
+   The instrument's folder and not a project's, so the same drum is the same file for every
+   song. The name is FNV-1a over what the bake is (the kit, the piece, its table, the tuning,
+   ring and gain by their bits, the grid, the rate, the trim, `DSP_VERSION`) **and the file
+   repeats that identity inside itself**, so a collision can only miss the cache and never
+   serve one drum's sound for another's; a file that does not read whole is refused rather than
+   played. Settings says what it holds, beside the sample cache, with a *Clear*; the folder
+   keeps to 4 GB by letting the oldest go, and leaves alone anything written in the last ten
+   minutes (another window may be writing it). Measured (`bake_weight`): a kick 23.7 MB, a
+   snare 5, a rack tom 15, a floor tom 39 — a six-piece kit a little under 100 MB.
+1b. **Streaming a bake from disk** — the part of item 1 that was *not* built, with the reason:
+   it is what would let one session hold more than the registry's 512 MB, and a six-piece kit
+   is a little under 100 MB, so that ceiling is six kits deep. Streaming a take means a disk
+   read under a real-time deadline (ADR 0005) and the prefetching machine a sampled kit needs
+   — a real cost with nothing to show until a kit asks for more than the budget. Build it when
+   one does.
+2. ~~**Export this kit as a sample pack**~~ **done, 2026-11-30** (ADR 0169's second
+   amendment; `cantus_content::tympanum_pack`, `tympanum_pack_job`, the face's *Pack…* chip):
+   the kit written out as a **DrumGizmo-shaped folder** — a `<drumkit>` file, a `Midimap.xml`,
+   one `<instrument>` file a piece and a 24-bit WAV a take — which is an open format with a
+   published layout, which Cantus already *reads* (written against the real DRSKit, whose files
+   are the fixture the writer is held against), and which nothing has to be bought to open.
+   `cantus-physics.json` goes with it: the model, `DSP_VERSION`, the kit, the rate and each
+   piece's table, tuning, ring, gain and grid — the tables named rather than copied, because a
+   table *is* the drum. One gain for the whole kit and only if something would clip, so the
+   pieces keep their balance to the bit. The writer is in `cantus-content` (GPL) and the job in
+   `cantus-ui`, never in the MPL engine (ADR 0047). The end-to-end test writes the kick's
+   twenty-four strokes through `CantusApp::assemble` and **installs the folder back into
+   Cantus** as anybody else's kit. Free forever, as the owner decided for Cantus's own packs:
+   the sounds a user's copy generated are theirs, with no condition and no credit asked.
+3. **A hat's grid** (openness × velocity): untouched, because no plate is a struck piece yet.
+4. ~~**The kick's long tail, for the ear**~~ **done, 2026-11-30.** Measured on both sides
+   first (`tools/tympanum-phys/tail.py`, `docs/round43/tympanum.md`): two recorded kits agree
+   that a muffled kick is under −60 dB by about **one second**, its fundamental's T60 between
+   **0.63 and 0.94 s**, while ours was still over −60 dB at nearly seven. The cause was in the
+   fitted loss curve — σ dipped to **0.69 1/s at 70 Hz**, a T60 of ten seconds, which only the
+   modes with a nodal diameter ever show, because they move no air for the radiation term to
+   carry off, and the fit's judge never looked past 600 ms. **The fix was the judge and not the
+   number**: `CANTUS_TAIL_T60` puts the recorded band's T60 into `fit_all.py`'s cost, with a
+   drum that never comes to rest refused outright, and the whole loss group fitted again. The
+   fit chose σ(70) = **2.33** — a tenth from the 2.25 the recording itself measures — and paid
+   for the late energy it lost by **halving the batter's radiation resistance** (17.14 → 10.81),
+   which is where it was cheapest. Its tail term is **0.0**. The match where it can be heard is
+   unmoved (the audible cells 3.24 → 3.28 dB a cell), the band's T60 4.52 → **2.41 s** against
+   the recording's 3.07, under −60 dB 3.79 → **1.88 s** — and the piece's bake fell from 39 MB
+   that never came to rest to **23.7 MB, at rest in 3.33 s**. No `DSP_VERSION` bump: model 7 is
+   unshipped and pins no hash (ADR 0168). The **pillow** — a friction patch that damps every
+   mode and not only the ones that radiate — was not needed to get there and stays unbuilt; if a
+   piece ever needs a tail shorter than its radiation can explain, that is the physics to add.
+5. **The bake's in-zone level**, found by the groove demo and fixed the same day, is worth
+   keeping here for the shape of what is left to look for: a velocity between two layers played
+   the lower layer's take at the lower layer's level, so a ghost note sat **7.9 dB** under the
+   live voice — a sampled kit's oldest flaw and not the drum's memory at all. A baked take is
+   now brought to the level its own velocity asks for, read between the two layers' **measured**
+   levels (the bake's own law, no table beside it), exactly 1 at a layer's own velocity. After
+   it: each stroke **1.08 dB** from the live voice on average, 60 % within 1 dB, the worst 4.2.
+
+**Tests first.** A baked stroke equals the live voice **to the bit** at every layer; unbaking
+gives the live voice back; the key moves with any physical parameter and with the rate; a bake
+renders a piece with the others silent (a bake is a piece, never a mix); the level law holds
+across the layers; nothing is allocated on the audio thread; and the end-to-end test bakes
+through `CantusApp::assemble` the way a user does.
+
+**Related:** §4c.2 (the same three policies, a different default), ADR 0064 (what a content key
+covers), ADR 0124's third amendment (the voice row this joins), ADR 0168 and
+`docs/round43/tympanum.md` (the cost that asked for it).
+
+
 ## 4d. The GPU as an optional accelerator (asked 2026-10-10)
 
 The owner asked whether the engine could use the GPU, optional and configurable, or CPU
@@ -3290,3 +3537,19 @@ vibrato rocks the hand. The body, the head and the face are a baked picture that
 - **Gates:** it is still at rest (ADR 0146's quiet window), it repeats to the bit for a
   given song, export equals the screen, and the owner judges it by eye in a GIF before it is
   done (as the dancer was).
+
+- **A cymbal's stand, measured** (round 43/44): the ride's recordings carry two lines at ~47.5 and
+  ~53.5 Hz that do not move with the stroke, appear on every articulation and every microphone,
+  and thump and die in about 0.5 s - the stand or the floor, not the plate (`hihat-data` proved it
+  by clamping the hat shut). The plate voice is right not to have them, so a **stand source**
+  behind a switch is worth having for the mounted sound, off by default: a modelled cymbal should
+  not carry one studio's hardware. Two modes, a fixed frequency, a short decay (DESIGN's T-10
+  already reserves the place).
+
+- **The plate's band field, and the obligation it carries** (round 43/44): the plate voice now has
+  a measured broadband floor per third octave, driven by its own modes, because a bank of pure
+  tones reads 20-23 dB a cell on the late-spectrum statistic where DRSKit's ride reads 9-10.5 and
+  it sounds synthetic. It is a **parallel** path and not the energy-conserving chain, so when the
+  chain is built its ratios have to be re-measured against it and may go to zero. The test that
+  keeps this honest already exists and measures the render rather than the setting
+  (`plate::field::tests::the_field_puts_the_late_spectrum_where_the_recording_is`).

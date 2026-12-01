@@ -178,6 +178,7 @@ impl Locale {
                 include_str!("../locales/areas/owner_look.en.txt"), // r40:look
                 include_str!("../locales/areas/pads.en.txt"),   // r40:pads
                 include_str!("../locales/areas/tympanum.en.txt"), // r40:p3
+                include_str!("../locales/areas/tympanum-bake.en.txt"), // r43:tympanum
                 include_str!("../locales/areas/fides.en.txt"),  // r41:contract
                 include_str!("../locales/areas/arcus.en.txt"),  // r42:contract
                 include_str!("../locales/areas/arcus_upper.en.txt"), // r42:arcus-upper
@@ -335,6 +336,7 @@ impl Locale {
                 include_str!("../locales/areas/owner_look.es.txt"), // r40:look
                 include_str!("../locales/areas/pads.es.txt"),   // r40:pads
                 include_str!("../locales/areas/tympanum.es.txt"), // r40:p3
+                include_str!("../locales/areas/tympanum-bake.es.txt"), // r43:tympanum
                 include_str!("../locales/areas/fides.es.txt"),  // r41:contract
                 include_str!("../locales/areas/arcus.es.txt"),  // r42:contract
                 include_str!("../locales/areas/arcus_upper.es.txt"), // r42:arcus-upper

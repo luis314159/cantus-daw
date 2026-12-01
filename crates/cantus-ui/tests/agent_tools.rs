@@ -461,6 +461,10 @@ fn comping_takes_through_the_server() {
 #[test]
 fn export_writes_only_where_allowed_and_only_when_files_are_allowed() {
     let dir = std::env::temp_dir().join(format!("cantus-agent-export-{}", std::process::id()));
+    // Emptied first: the folder is named after the process, Windows gives a pid out
+    // again, and these tests refuse to export over a file that is already there, so a
+    // leftover from an earlier run of this binary would fail them (RELEASING L5).
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut p = Project::new("export");
     let t = p.make_track("Lead");
@@ -983,6 +987,10 @@ fn the_transport_is_the_users_while_recording() {
 #[test]
 fn exports_name_their_file_and_never_overwrite_unasked() {
     let dir = std::env::temp_dir().join(format!("cantus-agent-review-{}", std::process::id()));
+    // Emptied first: the folder is named after the process, Windows gives a pid out
+    // again, and these tests refuse to export over a file that is already there, so a
+    // leftover from an earlier run of this binary would fail them (RELEASING L5).
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut p = Project::new("review");
     let t = p.make_track("Lead");
@@ -1071,6 +1079,10 @@ fn exports_name_their_file_and_never_overwrite_unasked() {
 #[test]
 fn an_audio_export_loses_nothing_when_it_does_not_finish() {
     let dir = std::env::temp_dir().join(format!("cantus-agent-fail-{}", std::process::id()));
+    // Emptied first: the folder is named after the process, Windows gives a pid out
+    // again, and these tests refuse to export over a file that is already there, so a
+    // leftover from an earlier run of this binary would fail them (RELEASING L5).
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut p = Project::new("long");
     let t = p.make_track("Lead");
@@ -1165,6 +1177,10 @@ fn an_audio_export_loses_nothing_when_it_does_not_finish() {
 #[test]
 fn an_agents_no_replace_stays_out_of_the_users_settings() {
     let dir = std::env::temp_dir().join(format!("cantus-agent-keep-{}", std::process::id()));
+    // Emptied first: the folder is named after the process, Windows gives a pid out
+    // again, and these tests refuse to export over a file that is already there, so a
+    // leftover from an earlier run of this binary would fail them (RELEASING L5).
+    let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let mut p = Project::new("keep");
     let t = p.make_track("Lead");

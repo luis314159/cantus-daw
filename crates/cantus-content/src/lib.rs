@@ -30,6 +30,7 @@ pub mod pianobuild_flac; // r40:chorda-src — its WAVs kept as FLAC, checked bi
 pub mod strings_analysis; // r42:strings-rec — pitch, loops and clicks, measured offline (ADR 0158)
 pub mod stringsbuild; // r42:strings-rec — a recorded strings instrument written at install
 pub mod tar;
+pub mod tympanum_pack; // r43:tympanum — a modelled kit written out as a sample pack (§4c.3)
 pub mod user_pack; // r40:chorda-src — Install from a file… (ADR 0125 §3, §4)
 pub mod wav;
 

@@ -926,6 +926,27 @@ pub fn sample_cache(app: &mut CantusApp, ui: &mut Ui) {
         &tf("smp.cache.held", &[("size", &gb_of(room.held))]),
         false,
     );
+    // Tympanum's baked pieces, beside them (round 43, ADR 0169's amendment): the same
+    // question — what Cantus is holding on this disk — so the same answer, a figure and
+    // *Clear*. A bake is deterministic, so emptying it costs the seconds of baking again and
+    // never a sound. Drawn only where the bakes have a folder at all.
+    if let Some(dir) = cantus_engine::inst::tympanum_bake::cache_dir() {
+        let bytes = cantus_engine::inst::tympanum_bake_disk::held(&dir);
+        ui.horizontal(|ui| {
+            w::row_label(ui, "tympanum.bake.disk", LABEL_W, 24.0);
+            if w::button(ui, Src::Key("tympanum.bake.disk.clear"), 0.0, bytes > 0).clicked() {
+                cantus_engine::inst::tympanum_bake_disk::empty(&dir);
+            }
+        });
+        note(
+            ui,
+            &tf(
+                "tympanum.bake.disk.held",
+                &[("size", &crate::record_mode::size_text(bytes))],
+            ),
+            false,
+        );
+    }
     let changed = if auto {
         app.settings.sample_cache_gb = None;
         true

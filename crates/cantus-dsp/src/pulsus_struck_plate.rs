@@ -1,0 +1,497 @@
+//! **The struck plate's mode set** — the first part of model 7's cymbals (round 43/44, the
+//! design in `research/cymbals-model7/design/DESIGN.md`, the measurements that corrected it in
+//! `research/cymbals-model7/reports/measured-identification-limit.md`).
+//!
+//! A cymbal is not a drum and its modes cannot be listed. Only **4–13 %** of its lines are
+//! nameable from a recording, and round 43 measured why, before any of this was written: at
+//! this ride's own modal density (87.5 modes a kilohertz) the band under 3 kHz holds of the
+//! order of 260 modes, while an ESPRIT of order 160 can describe 80 — so the per-band share of
+//! energy the identified modes carry swings from 98 % at 315 Hz to 0 % at 1 kHz **in all three
+//! microphones at once**, which is the analysis running out of room and not the instrument. So
+//! the set is **generated**, and these are the laws it is generated from, each with the
+//! measurement behind it:
+//!
+//! - **Two numbers a plate** — its diameter and its mass — and everything else derived
+//!   (DESIGN.md §1.3). `E` is not fitted to the lines: the trusted `(m,0)` ladder for a 20-inch
+//!   ride lands at 16.6–147 Hz while the identified lines begin at 79, so two of five members
+//!   are inside the data and chance ties the best fit **48.5 %** of the time. It is nominal,
+//!   carrying ±2.5 % in every frequency.
+//! - **The identified lines carry the low end**, where they are sparse and real, and the
+//!   lattice takes over above them.
+//! - **A jittered lattice, never a Poisson draw**: the measured gap distributions have sd/mean
+//!   well under 1 and *zero* gaps under 0.5 Hz in 40 of 40 band cells (level repulsion in a
+//!   chaotic plate), where a Poisson draw at this density would put a third of the modes within
+//!   a hertz of a neighbour.
+//! - **Every generated mode is a split pair**, because without the splits the hum is dead.
+//!   Round 43 measured the law the design had only estimated: nine pairs that can be told from
+//!   a neighbour (their gap under a fifth of the local spacing), 115–480 Hz, are split by a
+//!   constant **0.81 % — 14.3 ± 2.1 cents** — and the fraction is twice as tight as any
+//!   constant number of hertz (sd/mean 0.15 against 0.34).
+//! - **The damping is per plate and not one law**, with a maximum ring around 700 Hz–1.4 kHz
+//!   falling by more than a decade above it (measured: 13.9 s at 710 Hz against 0.98 s at
+//!   11.2 kHz). A single `sigma(f)` of the kind the drums use cannot bend like that.
+//!
+//! Nothing here allocates on the audio thread: a plate's ladder is built once, beside the kit.
+
+// The set is built and [`bank::Bank`] plays it, but nothing outside these files' own tests
+// reaches either yet: the strike through the drum's Hunt-Crossley contact, the zone shapes that
+// fill the two observation lanes, and the wiring into `struck::kit` are the next delivery, and
+// this attribute goes with them. Kept narrow on purpose — the set and the resonator are the
+// parts most likely to be wrong, so they land first and alone, held by nine tests and
+// twenty-four.
+#![allow(dead_code)]
+
+use crate::math;
+
+/// The resonator that plays a set: one exact (impulse-invariant) step a sample, f32 poles,
+/// both observation lanes.
+#[path = "pulsus_struck_plate_bank.rs"]
+pub(crate) mod bank;
+/// The broadband part of a cymbal: most of why one sounds like metal and not like a bank of
+/// tones. Measured, and driven by the modes band by band.
+#[path = "pulsus_struck_plate_field.rs"]
+pub(crate) mod field;
+/// The ride's identified lines and the weight each microphone measured for them (generated).
+#[path = "pulsus_struck_plate_ride_data.rs"]
+pub(crate) mod ride_data;
+
+pub(crate) use ride_data::Line;
+
+/// What a plate is: the two measured numbers, the laws, and the lines that carry its low end.
+#[derive(Clone, Debug)]
+pub(crate) struct Spec {
+    pub key: &'static str,
+    /// Across the bow, in inches, and its mass in grams — the two things that were weighed.
+    pub diameter_in: f64,
+    pub mass_g: f64,
+    /// The one elastic constant, GPa. **Nominal, never fitted to the lines** (see above);
+    /// B20 bronze is 100, and ±5 % here is ±2.5 % in every frequency.
+    pub e_gpa: f64,
+    pub rho: f64,
+    pub nu: f64,
+    /// The identified lines, ascending, each with the weight every microphone measured for it.
+    /// They are taken as they were measured, **splits and all** — the 114.94/116.05 pair of
+    /// this ride is one mode split 16.6 cents, not two modes — so nothing here splits them
+    /// again.
+    ///
+    /// They are not a low-end detail. Summed per octave from these very levels they reproduce
+    /// take 09's octave shape within 1–4 dB from 250 Hz to 2 kHz, **including the 13 dB notch
+    /// at 1 kHz** that no lattice and no power law can make, and the ride's loudest octave is
+    /// carried by essentially one line at 344.2 Hz. The first version of this file kept the
+    /// five under 160 Hz and generated the rest; the owner heard it and said the rides did not
+    /// sound like rides, and he was right. So every line is here and [`ladder`] **anchors** the
+    /// lattice onto them.
+    pub lines: &'static [Line],
+    /// Where the lattice starts. Under it the lines are the modes; at and over it the lattice
+    /// carries the density and the lines move its modes onto themselves.
+    pub lows_to: f64,
+    /// The **measured per-mode decay**, half-octave medians of the identified lines' own T60s,
+    /// ascending. Where it covers, it is what a mode gets; outside it the band law below does.
+    ///
+    /// It exists because the band law is wrong about modes. A band's envelope on a real plate is
+    /// fed by its neighbours and DESIGN §1.5 says so — "on a linear bank band-T30 equals
+    /// per-mode T60; on a real plate it does not" — and the size of the error is 4× at 251 Hz,
+    /// which is where this ride's loudest partial lives. The owner heard it as "se escucha muy
+    /// grave" and he was right: the hum outlasted everything.
+    ///
+    /// **Three measurements said so and two were explained away first.** `tail.py` read 6.3 s at
+    /// 180 Hz against the law's 14.5 and that was put down to the stand and the bleed; the
+    /// study's per-line T60s were refused on their aggregate spread (4.4–45.6 s) without being
+    /// read per line, where they are steady across fourteen takes and three microphones and the
+    /// wild values all belong to one near-floor line at 96.53 Hz. The third was the owner's ear.
+    pub decay: &'static [(f64, f32)],
+    /// The decay law `1/T60 = a + b f^c`, and the frequency past which it is not trusted
+    /// (this ride's published law over-predicts 16 kHz by 1.3–2.2×, and the sizzle ringing
+    /// twice too long is the most audible error a ride can have).
+    pub loss: (f64, f64, f64),
+    pub loss_to: f64,
+    /// Past `loss_to`, T60 read straight from the measured octaves: (Hz, seconds), ascending.
+    pub top: &'static [(f64, f64)],
+    /// A pair's split, **in hertz** — the same number at every frequency — with the spread a
+    /// single pair's own split has about it, as the factor its p10–p90 spans. And a ceiling,
+    /// as a share of the local spacing between pair centres, which is a guard rather than a
+    /// parameter: a pair's two members must not reach its neighbours.
+    ///
+    /// **Constant hertz, measured three ways, after a wrong answer that cost the round a day.**
+    /// Round 43 first fitted a constant *fraction*, 0.81 % — 14.3 cents — from nine pairs of
+    /// identified lines at 115–480 Hz, and shipped it. The owner heard the result and said the
+    /// rides still sounded very different, and the study's own per-partial envelope data says
+    /// why. Of 943 trusted Ride-microphone rows the beat rates split into two populations: a
+    /// **slow** one, which is the pair, and a **fast** one at 6–9 Hz, which is the beat against
+    /// the *neighbouring mode* (the tracker's ±12 Hz baseband reaches it) and sits where the
+    /// Weyl density's own 11.4 Hz spacing puts its nearest neighbour. The slow one is flat in
+    /// frequency — a log–log slope of **0.081** against 1.0 for a constant fraction — with a
+    /// median of **0.86 Hz** and medians by band of 0.75, 1.36, 1.19, 0.85, 0.87 Hz from
+    /// 200 Hz to 3.2 kHz. Constant hertz holds it at sd/mean **0.52** where a constant fraction
+    /// reads **0.91**, so it is also 1.75× the tighter description.
+    ///
+    /// The fitted fraction was wrong because of what it was fitted to: an ESPRIT over 0.15–2.15 s
+    /// windows, clustered at 0.35 %, **cannot resolve a 0.86 Hz pair at 300 Hz at all** — it
+    /// merges it into one line — so the nine "pairs" it offered were necessarily splits of a
+    /// hertz or more, which is the fast population. And the window was not the ceiling here:
+    /// 13 % of the measured beats are over 12 Hz, up to 25 Hz, and it is the **highest** band
+    /// that has the fewest of them.
+    ///
+    /// Two measurements made before this one agree and were overruled by the bad fit: the
+    /// design's own §1.4 says "a split pair **0.2–0.9 Hz** apart", and ride-data measured the
+    /// ride's hum wobbling "3.7–8.5 dB at **1–5 cents** of split" — and 0.86 Hz is 4.3 cents at
+    /// 344 Hz and 1.5 at 1 kHz, which is that range.
+    pub split_hz: f64,
+    pub split_spread: f64,
+    pub split_cap: f64,
+    /// The lattice's jitter as a share of the mean spacing (0.4), and the smallest gap any
+    /// two modes may have (0.5 Hz, the measured floor).
+    pub jitter: f64,
+    pub min_gap_hz: f64,
+    /// How far a single mode's decay strays from its band's law: the factor the measured
+    /// per-line p10–p90 spans (2.0–2.6).
+    pub loss_scatter: f64,
+    /// This plate's own salt: every draw comes from a count and a salt, never from a running
+    /// generator, so the set is the same on every machine and in any order.
+    pub salt: u64,
+}
+
+/// What the two measured numbers give (DESIGN.md §1.3's derivation).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Geometry {
+    /// The plate's radius (m), its surface (m²) — 4 % over the flat disc's, since a cymbal is
+    /// not flat — and the thickness the mass implies.
+    pub a: f64,
+    pub s: f64,
+    pub h: f64,
+    /// The thickness that carries the density (0.94 h: a cymbal is thinner at its edge).
+    pub h_harm: f64,
+    /// The bending stiffness (N·m) and the modal density (modes a hertz).
+    pub d: f64,
+    pub per_hz: f64,
+    /// The plate's wave impedance (N·s/m) and its coincidence frequency (Hz).
+    pub z: f64,
+    pub fc: f64,
+}
+
+impl Spec {
+    pub(crate) fn geometry(&self) -> Geometry {
+        let a = 0.0254 * self.diameter_in / 2.0;
+        let s = 1.04 * std::f64::consts::PI * a * a;
+        let h = (self.mass_g * 1.0e-3) / (self.rho * s);
+        let h_harm = 0.94 * h;
+        let e = self.e_gpa * 1.0e9;
+        let d = e * h * h * h / (12.0 * (1.0 - self.nu * self.nu));
+        let per_hz = s / (2.0 * h_harm) * (12.0 * self.rho * (1.0 - self.nu * self.nu) / e).sqrt();
+        Geometry {
+            a,
+            s,
+            h,
+            h_harm,
+            d,
+            per_hz,
+            z: 8.0 * (d * self.rho * h).sqrt(),
+            fc: 17.9 / h,
+        }
+    }
+
+    /// The decay of a mode at `hz`, in seconds, from the law where it is trusted and from the
+    /// measured octaves above it (read straight between them on log frequency).
+    pub(crate) fn t60(&self, hz: f64) -> f64 {
+        // The measured per-mode curve first, where it reaches. Below its start it holds its
+        // first value — the lowest modes of a plate move the most air and so lose energy
+        // fastest, and nothing measured contradicts it down there (the one line under 200 Hz
+        // that the tracker followed never fell far enough to fit).
+        if let Some(&(f0, t0)) = self.decay.first() {
+            let &(fn_, tn) = self.decay.last().unwrap_or(&(f0, t0));
+            if hz <= f0 {
+                return t0 as f64;
+            }
+            if hz <= fn_ {
+                let mut prev = (f0, t0);
+                for &(f, t) in self.decay {
+                    if hz <= f {
+                        let x = math::log2(hz / prev.0) / math::log2(f / prev.0);
+                        return (prev.1 + x as f32 * (t - prev.1)) as f64;
+                    }
+                    prev = (f, t);
+                }
+                return tn as f64;
+            }
+            // Above the curve the band law carries on, with a step at the hand-over (the
+            // curve reads 9.98 s at 3.4 kHz where the law says 7.63, 31 % or 2.4 dB over the
+            // ring). Naming it rather than scaling the law by a four-line bin.
+        }
+        if hz <= self.loss_to || self.top.is_empty() {
+            let (a, b, c) = self.loss;
+            let inv = a + b * math::powf(hz.max(1.0), c);
+            return if inv > 0.0 { 1.0 / inv } else { 0.0 };
+        }
+        let last = self.top[self.top.len() - 1];
+        if hz >= last.0 {
+            return last.1;
+        }
+        let mut prev = (self.loss_to, {
+            let (a, b, c) = self.loss;
+            1.0 / (a + b * math::powf(self.loss_to, c))
+        });
+        for &(f, t) in self.top {
+            if hz < f {
+                let x = math::log2(hz / prev.0) / math::log2(f / prev.0);
+                return prev.1 + x * (t - prev.1);
+            }
+            prev = (f, t);
+        }
+        last.1
+    }
+}
+
+/// One mode of a built set: where it is, how fast it dies, and which pair it belongs to
+/// (`pair` is the same for the two members of one split pair, and `u32::MAX` for an
+/// identified line, which is already whatever it is).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Mode {
+    pub hz: f32,
+    /// The amplitude rate, 1/s: `T60 = 6.9078 / sigma`, the drums' own convention.
+    pub sigma: f32,
+    pub pair: u32,
+    /// What the close microphone and the overhead measured for this mode, in dB under the
+    /// loudest measured line, or `NAN` where no line reached it and the statistics stand in.
+    /// A measured mode is worth more than a drawn one, and this is where that shows.
+    pub near_db: f32,
+    pub side_db: f32,
+}
+
+/// SplitMix64 over a salt and a count, as the rest of the crate draws (`gravis_voice::seed`):
+/// every number here depends on *which* mode it is and on nothing else.
+fn draw(salt: u64, count: u64) -> f64 {
+    let mut z = salt
+        .wrapping_add(count.wrapping_mul(0x9E37_79B9_7F4A_7C15))
+        .wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    let z = z ^ (z >> 31);
+    // The top 53 bits, so the value is the same whatever the platform's float does with the
+    // rest: 0 included, 1 excluded.
+    (z >> 11) as f64 / (1u64 << 53) as f64
+}
+
+/// How much one pair's split strays from the law, as a factor about 1.
+///
+/// The measured p10–p90 of the slow beats spans 0.42 to 2.1 Hz about a median of 0.86 — a
+/// factor of 5 — so this is lognormal, with `sigma = ln(spread)/2.563` (the p10–p90 of a normal
+/// spans 2.563 sigma). The normal comes from twelve draws, which is the crate's way of getting
+/// one from a count and a salt and nothing else.
+fn spread_of(spec: &Spec, pair: u32) -> f64 {
+    if spec.split_spread <= 1.0 {
+        return 1.0;
+    }
+    let sigma = math::ln(spec.split_spread) / 2.563;
+    let mut z = -6.0;
+    for j in 0..12u64 {
+        z += draw(spec.salt ^ 0x5B17, (pair as u64) * 13 + j);
+    }
+    // Truncated at +-2.5 sigma: a lognormal's tail is unbounded and the envelope data never
+    // showed a pair beating past about 4 Hz, so no pair is given a split the measurement did
+    // not see. Untruncated, 693 pairs reach a 3.4 sigma draw and one of them splits 7 Hz.
+    math::exp(sigma * z.clamp(-2.5, 2.5))
+}
+
+/// Build `spec`'s modes up to `fmax`: the measured lines where the lattice has not started, the
+/// jittered lattice of split pairs above them, each with its own decay, and then the lines
+/// **anchored** onto that lattice.
+///
+/// Off the audio thread. The set is deterministic: the same spec and `fmax` give the same
+/// modes, in the same order, on every machine.
+pub(crate) fn ladder(spec: &Spec, fmax: f64) -> Vec<Mode> {
+    ladder_with_shift(spec, fmax).0
+}
+
+/// The same, and how far the furthest anchored line had to reach for a lattice mode — which is
+/// what says whether the lattice is dense enough to carry the lines (a test holds it).
+pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
+    let g = spec.geometry();
+    // How far a single mode's decay strays from its band's: the measured p10-p90 factor, as
+    // the width of a uniform draw in the exponent (the p10-p90 of exp(k(u - 1/2)) spans
+    // exp(0.8 k), so k = ln(factor) / 0.8).
+    let k = if spec.loss_scatter > 1.0 {
+        math::ln(spec.loss_scatter) / 0.8
+    } else {
+        0.0
+    };
+    let mut out: Vec<Mode> = Vec::with_capacity((g.per_hz * fmax) as usize + spec.lines.len() + 8);
+    let mut count = 0u64;
+    let mut push = |hz: f64, pair: u32, t60: f32, near_db: f32, side_db: f32, count: &mut u64| {
+        // **A measured decay wins, and takes no scatter**: the scatter is what stands in for
+        // not having measured this mode. The draw is still made, so the salt's stream - and
+        // therefore every other mode - is the same whether a line carried a decay or not.
+        let measured = t60.is_finite() && t60 > 0.0;
+        let t60 = if measured { t60 as f64 } else { spec.t60(hz) };
+        if t60 <= 0.0 || !t60.is_finite() {
+            return;
+        }
+        *count += 1;
+        let drawn = math::exp(k * (draw(spec.salt ^ 0x5173, *count) - 0.5));
+        let spread = if measured { 1.0 } else { drawn };
+        out.push(Mode {
+            hz: hz as f32,
+            sigma: (6.9078 / t60 * spread) as f32,
+            pair,
+            near_db,
+            side_db,
+        });
+    };
+    // Under where the lattice starts, the lines the recordings gave **are** the modes, as they
+    // were measured.
+    for l in spec.lines {
+        if l.hz < spec.lows_to && l.hz < fmax {
+            push(l.hz, u32::MAX, l.t60, l.near_db, l.side_db, &mut count);
+        }
+    }
+    // And the lattice above them: a pair a step, so the pairs' own members make up the modal
+    // density and the splitting adds no modes.
+    let step = 2.0 / g.per_hz;
+    let mut centre = spec.lows_to + 0.5 * step;
+    let mut pair = 0u32;
+    // Every centre inside the band gives **exactly two** modes, whatever the jitter did with
+    // it. Nothing is dropped: dropping would make the mode count depend on the salt and pull
+    // the density under the plate's own (measured on the first version of this: the pairs came
+    // every 24.6 Hz where the density asks for 22.8, and two salts built different kits).
+    while centre < fmax {
+        let jitter = spec.jitter * step * (2.0 * draw(spec.salt, pair as u64) - 1.0);
+        let f = centre + jitter;
+        // The split: the measured hertz, with this pair's own draw from the measured spread,
+        // and never more than its share of the spacing (a guard that no longer bites — 0.86 Hz
+        // against a 22.9 Hz pair spacing — which is itself a sign the law is the right shape:
+        // the fraction it replaced needed the ceiling from 1.4 kHz up).
+        let sp = (spec.split_hz * spread_of(spec, pair)).min(spec.split_cap * step);
+        push(f - 0.5 * sp, pair, f32::NAN, f32::NAN, f32::NAN, &mut count);
+        push(f + 0.5 * sp, pair, f32::NAN, f32::NAN, f32::NAN, &mut count);
+        pair += 1;
+        centre += step;
+    }
+    out.sort_by(|a, b| a.hz.partial_cmp(&b.hz).unwrap_or(std::cmp::Ordering::Equal));
+    let shift = anchor(spec, &mut out, fmax);
+    out.sort_by(|a, b| a.hz.partial_cmp(&b.hz).unwrap_or(std::cmp::Ordering::Equal));
+    // **Level repulsion**, which is the measurement and not a tidy-up: a chaotic plate's modes
+    // keep away from each other — zero gaps under 0.5 Hz in 40 of 40 measured band cells, where
+    // a Poisson draw at this density would put a third of them within a hertz of a neighbour.
+    // So two modes that the jitter brought too close are **pushed apart**, never removed.
+    //
+    // **But never the two members of one pair.** Repulsion is between modes that are free to
+    // avoid each other; a split doublet is one degenerate mode pulled apart, which is the one
+    // case where a tiny gap is what was measured — the envelope data has pairs beating at
+    // 0.42 Hz, under this floor. The 0.5 Hz floor came from the identified lines' own gap
+    // distribution, and that analysis cannot resolve a sub-hertz pair in the first place, so
+    // applying it to a pair would be a resolution limit enforced as physics. Without this
+    // clause about a fifth of the ride's pairs would be clamped open to 0.5 Hz.
+    for i in 1..out.len() {
+        if out[i].pair != u32::MAX && out[i].pair == out[i - 1].pair {
+            continue;
+        }
+        let floor = out[i - 1].hz + spec.min_gap_hz as f32;
+        if out[i].hz < floor {
+            out[i].hz = floor;
+        }
+    }
+    (out, shift)
+}
+
+/// Move the lattice onto the measured lines. Each line at or over `lows_to` takes the nearest
+/// mode no line has taken yet, and that mode is then **at** the measured frequency with the
+/// measured weights.
+///
+/// Nothing is added and nothing is removed, so the plate's own modal density is exactly what
+/// the lattice built — which matters, because the identified lines are *denser* than the pair
+/// spacing where they cluster (eighteen of them between 251 and 465 Hz, a line every 11.9 Hz
+/// against a pair every 22.9) and adding them would have put the density half again over the
+/// plate's own. They are not denser than the **modes**: eighteen modes is what 214 Hz of this
+/// ride holds, which is the first independent check that the lines and the Weyl count agree.
+///
+/// Returns how far the furthest line had to reach, so a test can say whether the lattice was
+/// dense enough to carry them.
+fn anchor(spec: &Spec, out: &mut [Mode], fmax: f64) -> f64 {
+    let mut worst = 0.0f64;
+    for l in spec.lines {
+        if l.hz < spec.lows_to || l.hz >= fmax {
+            continue;
+        }
+        let mut best = usize::MAX;
+        let mut dist = f64::MAX;
+        for (i, m) in out.iter().enumerate() {
+            // `u32::MAX` is a mode that is already measured — a line under `lows_to`, or one an
+            // earlier line took. A line never takes another line's mode.
+            if m.pair == u32::MAX {
+                continue;
+            }
+            let d = (m.hz as f64 - l.hz).abs();
+            if d < dist {
+                dist = d;
+                best = i;
+            }
+        }
+        if best == usize::MAX {
+            continue;
+        }
+        worst = worst.max(dist);
+        out[best].hz = l.hz as f32;
+        out[best].near_db = l.near_db;
+        out[best].side_db = l.side_db;
+        out[best].pair = u32::MAX;
+        // Its measured decay comes with it, and replaces whatever the law and the draw gave the
+        // mode it took. **This is the correction that answered "se escucha muy grave"**: the law
+        // rings 251-362 Hz for 14.5 s where those lines die in 3.6-5.7, and that band carries
+        // this ride's loudest partial.
+        if l.t60.is_finite() && l.t60 > 0.0 {
+            out[best].sigma = 6.9078 / l.t60;
+        }
+    }
+    worst
+}
+
+/// A number that stands for a whole built set, so a change to any of it has to be meant
+/// (DESIGN.md §1.4 asks for exactly this pin).
+pub(crate) fn fingerprint(modes: &[Mode]) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for m in modes {
+        for b in
+            m.hz.to_bits()
+                .to_le_bytes()
+                .iter()
+                .chain(&m.sigma.to_bits().to_le_bytes())
+                .chain(&m.pair.to_le_bytes())
+                .chain(&m.near_db.to_bits().to_le_bytes())
+                .chain(&m.side_db.to_bits().to_le_bytes())
+        {
+            h ^= *b as u64;
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// DRSKit's ride: 20 inches, 2 210 g, Paiste Formula 602 thin (CuSn20, from Paiste's own
+/// series pages). Its lines are the tip's ninety-four identified ones with the weight each
+/// microphone measured for them (`tools/tympanum-phys/emit_plate.py`), its decay law
+/// verify-data's to 10 kHz, and its top two octaves the measured ones
+/// (`tools/tympanum-phys/tail.py`, the honest window).
+pub(crate) const RIDE: Spec = Spec {
+    key: "ride",
+    diameter_in: 20.0,
+    mass_g: 2210.0,
+    e_gpa: 100.0,
+    rho: 8573.0,
+    nu: 0.33,
+    lines: ride_data::RIDE_LINES,
+    lows_to: 160.0,
+    decay: ride_data::RIDE_DECAY,
+    loss: (0.0671, 2.342e-7, 1.54),
+    loss_to: 10_000.0,
+    top: &[(11_200.0, 0.98)],
+    split_hz: 0.86,
+    split_spread: 5.0,
+    split_cap: 0.5,
+    jitter: 0.4,
+    min_gap_hz: 0.5,
+    loss_scatter: 2.2,
+    salt: 0x0001_0000_0052_4944,
+};
+
+#[cfg(test)]
+#[path = "pulsus_struck_plate_tests.rs"]
+mod tests;

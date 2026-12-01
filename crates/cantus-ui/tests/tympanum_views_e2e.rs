@@ -460,3 +460,30 @@ fn the_experimental_model_is_a_switch_a_new_kit_starts_without() {
     r.click(sw.center());
     assert_eq!(model(&r), 1.0, "and off again");
 }
+
+/// r43 tympanum — model 7 by choice (ADR 0168, schema 90): the kits list's *Model 7
+/// (experimental)* switch sets `model` 3 in one undo step; choosing model 6 lets it go, and
+/// the two switches and the picture do not overlap.
+#[test]
+fn model_7_is_a_switch_of_its_own_beside_model_6() {
+    let (p, drums) = kit_song();
+    let mut r = Rig::new(p);
+    r.app.open_inst_editor(drums);
+    r.app.inst.view = cantus_ui::views::inst::View::Play;
+    r.idle(4);
+    let model = |r: &Rig| r.app.native_of(drums).unwrap().get("model");
+    let six = tympanum::kits::model_switch_rect(&r.ctx, drums).expect("model 6's switch");
+    let seven = tympanum::kits::model_7_switch_rect(&r.ctx, drums).expect("model 7's switch");
+    let pic = tympanum::stage::picture_rect(&r.ctx, drums).expect("the picture");
+    assert!(!seven.intersects(pic) && !seven.shrink(0.5).intersects(six.shrink(0.5)));
+    r.click(seven.center());
+    assert_eq!(model(&r), 3.0, "the switch chooses model 3");
+    r.app.undo();
+    assert_eq!(model(&r), 1.0, "one undo step takes it back");
+    r.click(seven.center());
+    r.click(six.center());
+    assert_eq!(model(&r), 2.0, "choosing model 6 lets model 7 go");
+    r.click(seven.center());
+    r.click(seven.center());
+    assert_eq!(model(&r), 1.0, "and off again");
+}
