@@ -713,3 +713,40 @@ disabled controls too faint (Tremor, Impetus, Concentus), Delay's dotted-note gl
 
 Held by: the whole `cantus-ui` suite (426 targets green after the re-bless), `kit_gallery`,
 the i18n test (every key in both locales), clippy `-D warnings`, rustfmt on each file.
+
+## Measured again against FL Studio (2026-12-01)
+
+Two blind judges (agents, one a product designer, one an art director) scored five pairs:
+Cantus's CPU shots at 1920 × 1080 (English, Slate Lapis Calm, the house demo; `shoot_polish
+mixer arrangement pianoroll rack dev-eq`) against the FL Studio 24 shots of 2026-11-04
+(`research/ui/fl-look-2026-11/screenshots`, 1920 × 1020, the browser's licence banner masked
+grey). Sides were mixed; the key stayed out of the judges' folder.
+
+| View | Judge 1 (Cantus–FL) | Judge 2 (Cantus–FL) |
+|---|---|---|
+| Mixer | 7–6 | 7–6 |
+| Arrangement | 7–5 | 7–5 |
+| Piano roll | 7–4 | 7–4 |
+| Channel rack | 7–4 | 7–4 |
+| Parametric EQ | 8–5 | 8–6 |
+| **Total** | **36–24** | **36–25** |
+
+(4 November, the owner's side-by-side: FL 10, Cantus 2.)
+
+**Not yet a win.** Both judges put the gap in layout, not in drawing: FL's shots float small
+windows over a grey desktop beside an open browser, its piano roll shows an empty range and
+its rack no steps. Judge 2: FL's single controls (mixer strips, insert rack, piano keys) are
+"often finer". A fair rematch needs FL shot maximised, every view docked and full, content
+in view — captures only the owner can take (his FL copy).
+
+**What both judges hold against Cantus** (the next work):
+- Mixer: empty strips 11–13 and 17–23 waste the desk; the cable tray at the foot is heavy;
+  an amber outline on every idle M key.
+- Small low-contrast text: the inspector, the ruler, the note names.
+- Piano roll: dark note names on blue notes; ghost notes nearly as bright as the real ones.
+- Arrangement: clips too saturated; the Sections row empty; half the canvas empty below.
+- Rack: idle pads heavy dark blocks, weak beat shading; the last row cut by the scroll bar.
+- EQ: two "S" marks on the curves, band 6 hanging below the line, two dB scales competing.
+
+Linux: `tools/wsl/guarded.sh r43/polish clippy 15` clean on 8b50bf07 (the plug-ins without an
+editor too).
