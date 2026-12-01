@@ -43,6 +43,10 @@
 
 use crate::math;
 
+/// The share of the mean thickness that carries the **modal density** — an experiment's knob
+/// while round 43 settles it (see `geometry`). 0.94 is what the design assumed.
+pub(crate) const DENSITY_H: f64 = 0.94;
+
 /// The resonator that plays a set: one exact (impulse-invariant) step a sample, f32 poles,
 /// both observation lanes.
 #[path = "pulsus_struck_plate_bank.rs"]
@@ -174,7 +178,7 @@ impl Spec {
         let a = 0.0254 * self.diameter_in / 2.0;
         let s = 1.04 * std::f64::consts::PI * a * a;
         let h = (self.mass_g * 1.0e-3) / (self.rho * s);
-        let h_harm = 0.94 * h;
+        let h_harm = DENSITY_H * h;
         let e = self.e_gpa * 1.0e9;
         let d = e * h * h * h / (12.0 * (1.0 - self.nu * self.nu));
         let per_hz = s / (2.0 * h_harm) * (12.0 * self.rho * (1.0 - self.nu * self.nu) / e).sqrt();
@@ -483,8 +487,8 @@ pub(crate) const RIDE: Spec = Spec {
     loss: (0.0671, 2.342e-7, 1.54),
     loss_to: 10_000.0,
     top: &[(11_200.0, 0.98)],
-    split_hz: 0.86,
-    split_spread: 5.0,
+    split_hz: 2.5,
+    split_spread: 12.0,
     split_cap: 0.5,
     jitter: 0.4,
     min_gap_hz: 0.5,
