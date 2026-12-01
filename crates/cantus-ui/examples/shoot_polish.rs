@@ -7,7 +7,7 @@
 //! [--paper] [case…]` writes `<case>-<lang>-<zoom>.png`; without `--lang` or `--zoom`, both.
 //!
 //! Cases (all of [`MAIN`] when none is named): `window` (as it opens), `arrangement`
-//! (maximised), `pianoroll`, `rack`, `mixer` (Wide, the arrangement folded), `inspector`
+//! (maximised), `pianoroll`, `rack`, `mixer` (Wide, the arrangement folded), `mixer-chosen` (a strip with routes chosen), `inspector`
 //! (a strip chosen, its sections open), `browser`, `settings-general`, `settings-audio`,
 //! `settings-appearance`, `menu` (the bar's Edit menu, a row hovered), `dialog` (the
 //! unsaved-changes question), `export`, `picker` (instruments), `picker-fx`, `about`, and
@@ -296,7 +296,7 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             app.show_central(CentralView::PianoRoll);
         }
         "rack" => app.show_central(CentralView::ChannelRack),
-        "mixer" | "inspector" => {
+        "mixer" | "inspector" | "mixer-chosen" => {
             app.show_central(CentralView::Mixer);
             views::mixer::set_width_mode(&mut app, WidthMode::Wide);
             fold = true;
@@ -423,6 +423,19 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             if frames == 2 && browser {
                 app.toggle_pane(Pane::Browser);
                 open_a_pack(&mut app);
+            }
+            if frames == 3 && case == "mixer-chosen" {
+                // Round 43: the first strip with routes of every kind chosen, as a click on
+                // it would (the band draws its way out).
+                let chosen = app
+                    .project()
+                    .strips
+                    .iter()
+                    .find(|x| !x.sends.is_empty() && x.output.is_some())
+                    .map(|x| x.id);
+                if let Some(id) = chosen {
+                    app.select_strip(id);
+                }
             }
             if frames == 3 && case == "inspector" {
                 views::inspector::unfold(root.ctx(), "inspector.level");

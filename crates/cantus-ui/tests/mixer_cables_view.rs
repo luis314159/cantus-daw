@@ -219,6 +219,7 @@ fn cable_options_round_trip_and_old_desks_read_as_today() {
         keys: false,
         levels: false,
         master: false,
+        hover: true,
     };
     let p = DeskPrefs {
         cable_opts: opts,
@@ -237,7 +238,18 @@ fn cable_options_round_trip_and_old_desks_read_as_today() {
     let some = r#"{"cable_opts":{"sends":false}}"#;
     let back: DeskPrefs = serde_json::from_str(some).unwrap();
     assert!(!back.cable_opts.sends && back.cable_opts.outputs && !back.cable_opts.levels);
-    assert_eq!(back.cable_opts.scope, CableScope::Both);
+    assert_eq!(back.cable_opts.scope, CableScope::Out, "round 43's default");
+    // A desk saved before round 43 (its cables hidden, both ways, the pointer's too): once
+    // read, the selected strip's way out, its kinds and detail kept.
+    let saved =
+        r#"{"cables":"Off","look39":true,"cable_opts":{"scope":"Both","keys":false,"hover":true}}"#;
+    let old43: DeskPrefs = serde_json::from_str(saved).unwrap();
+    assert!(!old43.look43);
+    let now = old43.to_look43();
+    assert_eq!(now.cables, CableView::Selected);
+    assert_eq!(now.cable_opts.scope, CableScope::Out);
+    assert!(!now.cable_opts.hover && !now.cable_opts.keys && now.look43);
+    assert_eq!(now.to_look43(), now, "once");
     // Through the file the app keeps, across a restart.
     let dir = tempfile::tempdir().unwrap();
     let mut r = Rig::new(starter_project(), vec2(1400.0, 900.0));
@@ -313,8 +325,8 @@ fn only_sends_shown_draws_and_selects_no_output_or_key() {
 }
 
 /// *In* draws what arrives at the selection — its feeders' outputs and sends, keys onto
-/// its inserts — and not what leaves it; *Out* the reverse; *Both* (the default) all of
-/// them. In *All*, the scope decides what is lit.
+/// its inserts — and not what leaves it; *Out* (the default since round 43) the reverse;
+/// *Both* all of them. In *All*, the scope decides what is lit.
 #[test]
 fn the_in_scope_draws_the_feeders_cables() {
     let _theme_turn = theme_turn();
@@ -325,8 +337,16 @@ fn the_in_scope_draws_the_feeders_cables() {
         Route::send(ids[1], ids[14]),
         key,
     ];
+    for route in &feeders {
+        assert!(
+            r.drawn(*route).is_none(),
+            "nothing coming in by default: {route:?}"
+        );
+    }
+    r.opts(|o| o.scope = CableScope::Both);
+    r.idle(2);
     for route in feeders.iter().chain(&own) {
-        assert!(r.drawn(*route).is_some(), "both ways by default: {route:?}");
+        assert!(r.drawn(*route).is_some(), "both ways: {route:?}");
     }
     r.opts(|o| o.scope = CableScope::In);
     r.idle(2);
@@ -450,7 +470,7 @@ fn the_options_menu_switches_kinds_and_resets() {
     r.click(row(&texts, &keys));
     assert!(!r.app.mixer.prefs().cable_opts.keys, "the keys hidden");
     let texts = r.idle(1);
-    let everything = cantus_ui::i18n::t("cables.preset.everything");
+    let everything = cantus_ui::i18n::t("cables.preset.outgoing");
     r.click(row(&texts, &everything));
     assert_eq!(r.app.mixer.prefs().cable_opts, CableOpts::default());
     let texts = r.idle(1);

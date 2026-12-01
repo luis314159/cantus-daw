@@ -225,6 +225,11 @@ pub struct DeskPrefs {
     /// its cables hidden at rest and FL's row off once, as today's desks start.
     #[serde(default)]
     pub look39: bool,
+    /// Read since round 43 (the owner, 2026-12-01: "por default solo los cables de salida
+    /// del canal seleccionado, no por donde se pasa el cursor"): a desk saved before shows
+    /// the selected strip's outgoing cables once, the pointer bringing none.
+    #[serde(default)]
+    pub look43: bool,
 }
 
 impl Default for DeskPrefs {
@@ -239,6 +244,7 @@ impl Default for DeskPrefs {
             cable_opts: CableOpts::default(),
             inserts: false,
             look39: true,
+            look43: true,
         }
     }
 }
@@ -251,6 +257,19 @@ impl DeskPrefs {
             self.cables = CableView::Off;
             self.rows.set(layout::Row::Sends, false);
             self.look39 = true;
+        }
+        self
+    }
+
+    /// A desk saved before round 43, as today's start: the selected strip's outgoing
+    /// cables shown, the strip under the pointer bringing none. Its other cable options
+    /// (kinds, detail) are kept.
+    pub fn to_look43(mut self) -> DeskPrefs {
+        if !self.look43 {
+            self.cables = CableView::Selected;
+            self.cable_opts.scope = layout::CableScope::Out;
+            self.cable_opts.hover = false;
+            self.look43 = true;
         }
         self
     }
@@ -623,7 +642,7 @@ impl MixerView {
             match serde_json::from_str::<BTreeMap<String, DeskPrefs>>(&text) {
                 Ok(mut map) => {
                     for p in map.values_mut() {
-                        *p = p.to_look39();
+                        *p = p.to_look39().to_look43();
                     }
                     self.prefs.by_layout = map;
                 }

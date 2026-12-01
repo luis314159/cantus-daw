@@ -1241,6 +1241,9 @@ fn hovering_a_strip_never_moves_the_selections_lanes() {
         {
             let mut p = r.app.mixer.prefs();
             p.cable_opts.levels = true;
+            // The pointer's cables, both ways (round 43: an option, off by default).
+            p.cable_opts.hover = true;
+            p.cable_opts.scope = cantus_ui::views::mixer::layout::CableScope::Both;
             r.app.mixer.set_prefs(p);
         }
         mixer::set_width_mode(&mut r.app, WidthMode::Wide);
@@ -1427,6 +1430,9 @@ fn the_hovers_cables_are_pointable_and_hung_by_their_span() {
     {
         let mut p = r.app.mixer.prefs();
         p.cable_opts.levels = true;
+        // The pointer's cables, both ways (round 43: an option, off by default).
+        p.cable_opts.hover = true;
+        p.cable_opts.scope = cantus_ui::views::mixer::layout::CableScope::Both;
         r.app.mixer.set_prefs(p);
     }
     mixer::set_width_mode(&mut r.app, WidthMode::Wide);

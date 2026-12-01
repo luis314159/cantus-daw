@@ -176,6 +176,8 @@ enum Act {
     CableKind(CableKindSel),
     CableLevels,
     CableMaster,
+    /// The hovered strip's cables, beside the selection's (off by default, round 43).
+    CableHover,
     /// "Show all": every strip's cables, faint, the selection's lit (round 39).
     CableShowAll,
     CablePreset(CablePreset),
@@ -213,6 +215,7 @@ impl Act {
                 | Act::CableKind(_)
                 | Act::CableLevels
                 | Act::CableMaster
+                | Act::CableHover
                 | Act::CableShowAll
                 | Act::CableStyle(_)
         )
@@ -866,6 +869,9 @@ fn sub_entries(v: &MixerView, app: &CantusApp, sub: Sub, e: &mut Vec<Entry>) {
                 Entry::act(Label::Key("cables.detail.master"), Act::CableMaster)
                     .check(on(o.master))
                     .enabled(o.outputs),
+            );
+            e.push(
+                Entry::act(Label::Key("cables.detail.hover"), Act::CableHover).check(on(o.hover)),
             );
             e.push(Entry::band("cables.menu.quick"));
             let now = o.preset();
@@ -1714,6 +1720,10 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
         }
         Act::CableMaster => {
             prefs.cable_opts.master = !prefs.cable_opts.master;
+            v.prefs.set(prefs);
+        }
+        Act::CableHover => {
+            prefs.cable_opts.hover = !prefs.cable_opts.hover;
             v.prefs.set(prefs);
         }
         Act::CableStyle(st) => {

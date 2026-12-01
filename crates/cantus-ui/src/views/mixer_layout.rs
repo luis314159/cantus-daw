@@ -230,14 +230,15 @@ impl Row {
     }
 }
 
-/// Which cables the band draws: none (the default since round 39, the owner's option C:
-/// a strip says where it goes, its destinations light), the selection's (the header's
-/// Cables key, round 25's answer 1), or every one — those away from the selection faint
-/// ("Show all"). A desk preference, kept per window layout, never project data.
+/// Which cables the band draws: none (round 39's default, the owner's option C: a strip
+/// says where it goes, its destinations light), the selection's (the default again since
+/// round 43, the owner's "por default solo los cables de salida del canal seleccionado"),
+/// or every one — those away from the selection faint ("Show all"). A desk preference,
+/// kept per window layout, never project data.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum CableView {
-    #[default]
     Off,
+    #[default]
     Selected,
     All,
 }
@@ -269,13 +270,14 @@ impl CableView {
 
 /// Which of the selection's cables count as its own (round 25, the owner's request of
 /// 2026-10-11): what goes *out* of the selected strips (their output, sends and keys), what
-/// comes *in* (their feeders' outputs, sends and keys arriving at them), or both — today's
-/// behaviour and the default. In *Selected* it decides what is drawn; in *All* what is lit.
+/// comes *in* (their feeders' outputs, sends and keys arriving at them), or both. What
+/// goes out is the default since round 43 (the owner: only the selected channel's way
+/// out). In *Selected* it decides what is drawn; in *All* what is lit.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum CableScope {
+    #[default]
     Out,
     In,
-    #[default]
     Both,
 }
 
@@ -330,7 +332,9 @@ impl CableKindSel {
 /// A one-click set-up of the options menu ("Quick views").
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum CablePreset {
-    /// Every kind, both ways, every detail: the default.
+    /// What goes out of the selection, the pointer bringing nothing: the default.
+    Outgoing,
+    /// Every kind, both ways, every detail, the hovered strip's too.
     Everything,
     /// Only what the selection sends (the owner's "only the current channel's sends").
     Sends,
@@ -339,7 +343,8 @@ pub enum CablePreset {
 }
 
 impl CablePreset {
-    pub const ALL: [CablePreset; 3] = [
+    pub const ALL: [CablePreset; 4] = [
+        CablePreset::Outgoing,
         CablePreset::Everything,
         CablePreset::Sends,
         CablePreset::Feeders,
@@ -348,6 +353,7 @@ impl CablePreset {
     /// Its menu row (an i18n key).
     pub fn key(self) -> &'static str {
         match self {
+            CablePreset::Outgoing => "cables.preset.outgoing",
             CablePreset::Everything => "cables.preset.everything",
             CablePreset::Sends => "cables.preset.sends",
             CablePreset::Feeders => "cables.preset.feeders",
@@ -358,7 +364,12 @@ impl CablePreset {
     pub fn opts(self) -> CableOpts {
         let all = CableOpts::default();
         match self {
-            CablePreset::Everything => all,
+            CablePreset::Outgoing => all,
+            CablePreset::Everything => CableOpts {
+                scope: CableScope::Both,
+                hover: true,
+                ..all
+            },
             CablePreset::Sends => CableOpts {
                 scope: CableScope::Out,
                 outputs: false,
@@ -391,17 +402,21 @@ pub struct CableOpts {
     pub levels: bool,
     /// The selection's outputs into the master (one per selected strip, all converging).
     pub master: bool,
+    /// The strip under the pointer brings its cables too (off by default since round 43:
+    /// the selected channel's alone, never what the pointer passes over).
+    pub hover: bool,
 }
 
 impl Default for CableOpts {
     fn default() -> Self {
         CableOpts {
-            scope: CableScope::Both,
+            scope: CableScope::Out,
             outputs: true,
             sends: true,
             keys: true,
             levels: false, // r39:el-mixer — des-mixer: the band is the sockets' row
             master: true,
+            hover: false,
         }
     }
 }
@@ -878,17 +893,25 @@ mod tests {
         assert_eq!(WidthMode::Compact.step(-1), WidthMode::Compact);
         assert!(WidthMode::Compact.rotated_names() && !WidthMode::Wide.rotated_names());
         assert_eq!(WidthMode::Wide.pitch(), 62.0);
-        assert_eq!(CableView::default(), CableView::Off, "the owner's option C");
+        assert_eq!(
+            CableView::default(),
+            CableView::Selected,
+            "the selection's (round 43)"
+        );
         assert_eq!(CableView::from_index(2), CableView::All);
     }
 
-    /// The options default to the band as round 25 drew it, levels left out (des-mixer:
-    /// the band is the sockets' row); the quick views are what they say.
+    /// The options default to the selection's way out (round 43), every kind, levels left
+    /// out (des-mixer: the band is the sockets' row), the pointer bringing nothing; the
+    /// quick views are what they say.
     #[test]
-    fn cable_options_default_to_everything_and_presets_say_what_they_are() {
+    fn cable_options_default_to_the_way_out_and_presets_say_what_they_are() {
         let d = CableOpts::default();
-        assert_eq!(d.scope, CableScope::Both);
-        assert!(d.outputs && d.sends && d.keys && d.master);
+        assert_eq!(d.scope, CableScope::Out);
+        assert!(d.outputs && d.sends && d.keys && d.master && !d.hover);
+        assert_eq!(d.preset(), Some(CablePreset::Outgoing));
+        let e = CablePreset::Everything.opts();
+        assert!(e.scope == CableScope::Both && e.hover && e.filtered());
         let s = CablePreset::Sends.opts();
         assert!(s.sends && !s.outputs && !s.keys && s.scope == CableScope::Out);
         assert!(s.filtered());

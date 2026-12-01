@@ -443,7 +443,8 @@ fn collect(
             in_selection(app, e.from),
             !to_master && in_selection(app, e.to),
         );
-        let hov = hovered.is_some_and(|h| scope.takes(h == e.from, !to_master && h == e.to));
+        let hov = opts.hover
+            && hovered.is_some_and(|h| scope.takes(h == e.from, !to_master && h == e.to));
         let chosen = selected == Some(route);
         let lit = touches || hov || chosen;
         // Shown for `lit`: a master output only from its source's side (and in *All* from a

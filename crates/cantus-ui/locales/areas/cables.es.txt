@@ -47,8 +47,10 @@ cables.kinds.keys = Keys de cadena lateral
 cables.menu.detail = Detalle
 cables.detail.levels = Niveles de envío
 cables.detail.master = Salidas al master
+cables.detail.hover = También los del canal bajo el cursor
 cables.menu.quick = Vistas rápidas
-cables.preset.everything = Todo (por defecto)
+cables.preset.outgoing = Lo que sale de la selección (por defecto)
+cables.preset.everything = Todo
 cables.preset.sends = Solo los envíos de la selección
 cables.preset.feeders = Solo lo que entra a la selección
 # El hover de la leyenda, cuando las opciones ocultan un tipo.
