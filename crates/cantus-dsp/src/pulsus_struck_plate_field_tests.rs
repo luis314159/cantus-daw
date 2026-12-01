@@ -316,3 +316,53 @@ fn the_field_puts_the_late_spectrum_where_the_recording_is() {
         "with the field the cell reads {fed:.1} dB where the recording reads 9-10.5"
     );
 }
+
+/// **The bands add up.** Every band driven to the same energy, and the field's **total** mean
+/// square against what the floors say it should be: with band `i` playing noise at amplitude
+/// ratio `r_i` from independent draws, the total is `sum r_i^2` and nothing else. One number, no
+/// spectral units to get wrong, and it is the invariant a per-band test cannot see — each of
+/// those drives one band alone, and what this catches is the nineteen of them adding up wrong.
+///
+/// Three wrong metrics came before this one and they are worth naming, because each is a trap
+/// this project has fallen into before. A **single Goertzel bin** of noise is chi-squared with
+/// two degrees of freedom and swings ±5 dB on its own, which read 35 dB of "ripple" that was the
+/// measurement — the same trap the round's withdrawn 6 Hz split came out of. **Density at a
+/// band's centre** read 18 dB, with the top bands 8 dB low: a band-pass at 12.8 kHz on a 48 kHz
+/// rate is 5.8 kHz wide, so its energy is right and spread, and the middle of it reads the
+/// spreading. And a hand-rolled **integral of a Goertzel** over each band mixes units and read
+/// +27 dB. The field's *shape* is held where it belongs, end to end: the render's third octaves
+/// against DRSKit's own, which come out within 1.7-3.4 dB from 250 Hz to 16 kHz with the field in
+/// (`plate_field.py`, `pair.py --plate --match --above 160`).
+#[test]
+fn the_bands_add_up() {
+    let mut f = Field::new(SR, 0x51EA);
+    let near = vec![1.0f32; BANDS];
+    f.drive(&near, &near);
+    let n = (4.0 * SR) as usize;
+    let x: Vec<f32> = (0..n).map(|_| f.tick().0).collect();
+    let got = x[n / 2..]
+        .iter()
+        .map(|v| *v as f64 * *v as f64)
+        .sum::<f64>()
+        / (n - n / 2) as f64;
+    let mut want = 0.0;
+    for i in 0..BANDS {
+        let hz = 200.0 * math::exp2(i as f64 / 3.0);
+        if hz > 0.45 * SR {
+            break;
+        }
+        want += math::powf(10.0f64, floor_at(hz) / 10.0);
+    }
+    let db = 10.0 * math::log10(got / want);
+    println!(
+        "nineteen bands at the same energy: the field's total is {:+.2} dB against the sum of          its floors",
+        db
+    );
+    // Neighbouring bands overlap at about -3 dB each, so a little of each lands inside the next
+    // and the total runs slightly over. A decibel and a half is that; three would be the levels
+    // not adding.
+    assert!(
+        db.abs() < 1.5,
+        "the field's total is {db:+.2} dB against the sum of its floors: the bands do not add up"
+    );
+}

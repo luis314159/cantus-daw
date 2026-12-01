@@ -656,3 +656,66 @@ measured and the cost is 3 % of the bank. When the chain lands, this field's rat
 **re-measured against it** and may well go to zero. What keeps that honest is that the statistic
 is a measurement of the render: if the chain fills the spectrum by itself, the test will say so
 with the field off.
+
+---
+
+## 2026-12-01, the verification: clean, the sustain right, and one gap left in the attack
+
+The owner, after the field was driven by energy: better, but something still a little strange -
+check it. So this is the check, and what it leaves.
+
+### No pathologies
+
+DC 2.5e-6, nothing at full scale, nothing non-finite, peak where it was put. The field's **bands
+add up**: nineteen of them driven to the same energy give a total **-0.02 dB** against the sum of
+their own floors, so there is no comb and no level error in the summing - the invariant no
+per-band test can see, since each of those drives one band alone.
+
+Three wrong metrics were tried before that one landed, and each is a trap this project has fallen
+into before, so they are named in the test: a **single Goertzel bin** of noise is chi-squared with
+two degrees of freedom and swings +-5 dB by itself, which read 35 dB of "ripple" that was the
+measurement; **density at a band's centre** read 18 dB with the top bands 8 dB low, because a
+band-pass at 12.8 kHz on a 48 kHz rate is 5.8 kHz wide and the middle of it reads the spreading,
+not the level; and a hand-rolled **integral of a Goertzel** mixed units and read +27 dB. The
+field's shape is held where it belongs, end to end against the recording's own third octaves.
+
+### The sustain's statistics agree
+
+| | kurtosis | crest | envelope peak/median | KS against a normal |
+|---|---|---|---|---|
+| recording, take 09 | 2.45 | 17.5 dB | 14.7 dB | 0.0251 |
+| recording, take 15 | 2.70 | 16.5 | 13.7 | 0.0128 |
+| **the render** | **2.74** | **17.2** | **12.0** | **0.0099** |
+
+So the sustain is the right kind of signal, and if anything **slightly smoother** than the
+recording - 2-3 dB less peaky in the envelope and a little more Gaussian.
+
+### The gap: the attack's top end is 7-10 dB short
+
+The one real finding, and three measurements agree once the window is long enough to resolve.
+`pair.py --plate --match --above 160`, the **0-20 ms** row against the hard take:
+
+    198  250  315  397  500  630  794 1.0k 1.3k 1.6k 2.0k 2.5k 3.2k 4.0k 5.0k 6.3k 8.0k 10.1k 12.7k 16.0k
+     +7   +0   -2   -8  -10   +0   +1   +7   -0   +8   -2   +6   +6   -1   +1   -1   -7    -8    -9   -10
+
+and it **recovers by 100 ms** (-3, -0, -2, +10 at 8-16 kHz over 100-400 ms). Read another way: in
+the first 20 ms, each file normalised over its own 500 Hz-16 kHz, the recording's attack **rises**
+at +3.4 dB an octave and the render's at +1.0, which is the same 7-10 dB said as a tilt. The three
+takes agree within 1-3 dB over 8-16 kHz, so it is the plate and not one file.
+
+A first attempt at this read a **3 ms** window and got the sign of the tilt wrong: 3 ms is 144
+samples, about 330 Hz of resolution, so nothing under a kilohertz is resolved and the regression
+was fitting the smearing. Named here because the number it produced (-4.2 dB an octave against
+-0.7) looked like a finding.
+
+**What is missing is not modal.** A broadband attack above 8 kHz that is gone by 100 ms is the
+**stick's own click** - wood on bronze radiating directly while the ~160 us contact lasts - and
+not a plate mode at all. It is the drums' `direct` term, which this plate's field does not have:
+`struck::field`'s own doc lists "**direct**: the force through the band's filter (the click: as
+long as the contact)" beside the tail, and the plate field was built with the tail only.
+
+So the next piece is the direct click, and it should be derived the way the drums' was
+(`residual.py`: what the instrument leaves of the recording against its own contact force) rather
+than by turning nineteen gains until the 0-20 ms row flattens. The level is already bounded by the
+measurement: an independent term 6 dB over the modal energy in a band adds 7 dB to it, which is
+what 8-16 kHz needs.
