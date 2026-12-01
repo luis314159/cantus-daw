@@ -523,3 +523,89 @@ testable is everything not fitted here - the decay, the splits, the attack's sha
 statistics, the two lanes - and the check that the curve is the plate's and not one file's is
 that it comes out within 2-4 dB on takes and microphones it was not derived from. The radiation
 model, when it is written, has to **predict** this curve; that is the test it will face.
+
+---
+
+## 2026-12-01, "aun se siente algo falso": a plate of pure tones has no noise, and that is the lot
+
+The owner, after the levels landed: much better, but it still feels fake. He is right, and this
+time the answer is not a parameter - it is a **missing component**, and it is measurable.
+
+### First, two candidates ruled out by measurement
+
+**The pitch glide.** A real metal plate bends as it decays and an additive bank does not, which is
+a classic reason something sounds synthetic. The study tracked it: of 1 152 rows where the tracker
+clearly stayed on its line, `glide_cents` has a median of **+0.1** and a p10-p90 of -34 to +32 -
+symmetric about zero, which is the tracker's scatter and not a bend. And it does **not grow with
+the stroke** (take 02 median -0.2 cents, take 15 -4.1), so it is not the von Karman nonlinearity
+either. Only 200-500 Hz shows a median of -22.8 cents, and that is the band whose partials die in
+3.6-5.7 s where the tracker has least to work with. **There is no glide to add**, and DESIGN's
+`beta` for the modes under 400 Hz has no support here.
+
+**The modal density.** Round 43 had a standing lead that the density might be ~30 % low. It is not
+what this is: see below.
+
+### The measurement that found it
+
+The crash study's own statistic - the standard deviation of `10 log10 |X|^2` in 50 Hz cells of the
+late spectrum (0.8-3.8 s), against **5.57 dB** for a dense complex-Gaussian field:
+
+| | 200-400 | 400-800 | 800-1600 | 1600-3200 | 3200-6400 | 6400-12800 |
+|---|---|---|---|---|---|---|
+| recording, take 09 | 10.21 | 10.45 | 10.05 | 10.61 | 9.65 | 6.96 |
+| recording, take 15 | 10.33 | 9.11 | 9.36 | 10.18 | 8.77 | 7.28 |
+| **the render** | **23.41** | **22.51** | **22.34** | **23.30** | **20.36** | **12.18** |
+
+The render's late spectrum is **twice as lumpy in dB** as the recording's: a set of resolvable
+tones where the real plate is a nearly-Gaussian field. That is what "falso" is.
+
+### What controls it, tested knob by knob
+
+A synthetic band of 700-1800 Hz, the statistic read in 800-1600 Hz:
+
+| | sd dB |
+|---|---|
+| the model as it is (pairs every 22.9 Hz) | 27.38 |
+| no level scatter | 27.28 |
+| no decay scatter | 27.52 |
+| no split, one mode a centre | 25.19 |
+| modes every 11.4 Hz, no pairs | 24.75 |
+| density x2 | 26.46 |
+| **density x4** | **23.43** |
+| T60 1.3 s instead of 13 | 21.59 |
+| density x4 and no scatter | 23.03 |
+
+**Nothing gets near 10 dB.** Not density, not scatter, not the splits, not the decay. A sum of
+*pure* decaying sinusoides read through a 3 s window puts its energy in a handful of 0.33 Hz bins
+of a 150-bin cell, and that is a 25 dB sd whatever the modes are. The density lead is answered
+too: x4 the Weyl count moves it 4 dB.
+
+So the recording must have energy **between** its lines. The same band with a broadband floor
+under it, decaying with it:
+
+| noise, dB under the modal sum | -40 | -30 | -24 | -18 | -12 | -6 | 0 |
+|---|---|---|---|---|---|---|---|
+| sd dB | 13.77 | 11.16 | **9.68** | 8.46 | 7.41 | 6.58 | 5.93 |
+
+A floor **24 to 30 dB under the partials** puts the statistic exactly where the recording is. Read
+band by band through that calibration, the implied floor is about **-26 dB at 200-400 Hz rising to
+-12 dB at 6.4-12.8 kHz** (the calibration is the 800-1600 Hz one applied across, so the trend is
+the solid part and the absolute values are approximate).
+
+### What it means, and what it is
+
+A level of -25 dB is nearly nothing to hear on its own and it is **decisive as a texture**: it is
+the difference between a bank of ringing tones and metal. And its share **grows with frequency**,
+which is the signature of an energy cascade - energy flows up, so the top bands carry
+proportionally more of it.
+
+This is not a new mechanism to invent. It is the design's own `field` - the drums already carry
+`struck::field::Field`, "the drum's own band field, two noise draws", and DESIGN §1.1's `Plate`
+struct lists `field`, `flux` and `mix` (the band's modal share) beside the modes. Round 43 built
+the mode set, the resonator, the measured lines, the measured decays and the measured levels, and
+left the field out. **The plate is noiseless, and that is the lot.**
+
+It also joins the three signatures already measured for the chain - the band outlasting its own
+modes by 2-3x, the 2-4 kHz octaves peaking at 261 and 487 ms, and a hard stroke reading 5-10 dB
+brighter at 3-10 kHz - and it is the one that is **cheap to build and loud in the result**: a
+shaped noise floor per band, 25 dB down, decaying with its band.
