@@ -399,6 +399,9 @@ pub struct PianoRollView {
     axis: Option<((u64, TrackId, ClipId, crate::i18n::Locale), Axis)>,
     /// The grid's size last frame, for zoom-to-notes.
     last_grid: (f32, f32),
+    /// The grid's place on the screen last frame (the shorts' films aim their clicks by it:
+    /// `tools/video/shorts`).
+    pub grid_rect: egui::Rect,
     /// The toolbar's note count, rebuilt when the count or the language changes (review of
     /// fix3: it kept the old language after a switch).
     count: (Option<ReadoutKey>, String, String),
@@ -459,6 +462,7 @@ impl Default for PianoRollView {
             sel: SelSet::default(),
             axis: None,
             last_grid: (0.0, 0.0),
+            grid_rect: egui::Rect::NOTHING,
             count: (None, String::new(), String::new()),
             grid_auto: false,
             fit_pending: None,
@@ -687,6 +691,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         &s,
     );
     app.piano_roll.last_grid = (f.grid.width(), f.grid.height());
+    app.piano_roll.grid_rect = f.grid;
     // A clip opened from the arrangement (round 27, ADR 0051): fitted to this grid before
     // it is drawn, so the first frame shows it.
     if app.piano_roll.fit_pending == Some((track_id, clip_id)) {

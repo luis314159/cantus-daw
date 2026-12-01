@@ -1,0 +1,70 @@
+/* A short's titles (tools/video/shorts/README.md): 1080 x 1920 CSS px, the site's tokens
+   (tools/video/cards/cards.css), Slate Lapis Night. The phone apps cover the top ~130 px, the
+   bottom ~370 px and a column on the right (TikTok, Reels, Shorts): every word sits inside
+   x 64–930, y 150–1540. */
+@font-face { font-family: "Barlow Semi Condensed"; src: url("/web/assets/fonts/barlow-semi-condensed-regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("/web/assets/fonts/barlow-semi-condensed-medium.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Barlow Semi Condensed"; src: url("/web/assets/fonts/barlow-semi-condensed-semibold.woff2") format("woff2"); font-weight: 600 800; }
+
+:root {
+  --paper: #1d2329; --line: #323b44; --night: #181d22;
+  --ink: #e3e8ed; --ink-2: #b4bdc6; --strong: #f1f4f7;
+  --accent: #7ea2f6; --accent-text: #a9c0fa; --accent-ink: #0a1234;
+  --gold: #e2b84a; --gold-text: #f0cd6a;
+  --gold-rule: linear-gradient(90deg, rgba(226, 184, 74, 0), #e2b84a 8%, #f3d478 50%, #e2b84a 92%, rgba(226, 184, 74, 0));
+  --display: "Barlow Semi Condensed", sans-serif;
+  --pic-top: 300px; --pic-h: 1350px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: transparent; }
+body { font-family: var(--display); color: var(--ink); -webkit-font-smoothing: antialiased; }
+#frame { position: absolute; inset: 0; }
+#frame > div { position: absolute; }
+
+/* The band over the picture: the ground, a kicker in gold capitals, the title. */
+#top { left: 0; right: 0; top: 0; height: var(--pic-top);
+  background: radial-gradient(120% 140% at 20% 0%, #24305a 0%, #1a2140 45%, var(--night) 100%); }
+#top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--gold-rule); opacity: 0.8; }
+#top .kicker { position: absolute; left: 64px; top: 150px; font: 600 26px/1 var(--display);
+  letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold-text); }
+#top .title { position: absolute; left: 64px; right: 150px; top: 184px; font: 600 54px/1.04 var(--display);
+  color: var(--strong); letter-spacing: 0.005em; text-wrap: balance; }
+
+/* The picture's place: the film shows through. */
+#picture { left: 0; right: 0; top: var(--pic-top); height: var(--pic-h); }
+
+/* Under the picture: the ground again, the site's name. */
+#foot { left: 0; right: 0; top: calc(var(--pic-top) + var(--pic-h)); bottom: 0;
+  background: linear-gradient(var(--night), #121519); }
+#foot::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--gold-rule); opacity: 0.6; }
+#foot .site { position: absolute; left: 64px; top: 34px; font: 500 30px/1 var(--display); color: var(--ink-2); letter-spacing: 0.04em; }
+
+/* The caption chip, low on the picture (above the apps' bottom band). */
+#chip { left: 64px; top: 1388px; max-width: 860px; padding: 20px 30px 22px 26px;
+  background: rgba(16, 20, 26, 0.88); border: 1px solid rgba(185, 198, 238, 0.28); border-radius: 18px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); display: flex; align-items: baseline; gap: 18px;
+  opacity: 0; transform: translateY(16px); }
+#chip .step { font: 600 30px/1 var(--display); color: var(--accent-ink); background: var(--accent);
+  border-radius: 10px; padding: 6px 12px 7px; flex: none; }
+#chip .step:empty { display: none; }
+#chip .words { font: 600 46px/1.12 var(--display); color: var(--strong); text-wrap: balance; }
+#chip .words em { font-style: normal; color: var(--accent-text); }
+
+/* The sped-up badge, top right of the picture (inside the apps' right column). */
+#lapse { right: 150px; top: 330px; padding: 12px 22px 14px; opacity: 0; display: flex; gap: 12px; align-items: baseline;
+  background: var(--gold); color: #1a1406; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font: 700 44px/1 var(--display); letter-spacing: 0.02em; }
+#lapse .ff { font-size: 34px; letter-spacing: -0.12em; }
+
+/* The end card: the whole frame. */
+#end { inset: 0; opacity: 0;
+  background: radial-gradient(110% 80% at 50% 30%, #26336a 0%, #18204a 40%, var(--night) 85%); }
+#end > * { position: absolute; left: 64px; right: 150px; }
+#end .logo { left: 64px; right: auto; top: 470px; width: 220px; height: 220px; }
+#end .word { top: 730px; font: 600 132px/1 var(--display); color: var(--strong); }
+#end .rule { top: 885px; width: 420px; height: 3px; background: var(--gold-rule); }
+#end .line1 { top: 930px; font: 600 58px/1.1 var(--display); color: var(--strong); }
+#end .os { top: 1080px; font: 400 40px/1.2 var(--display); color: var(--ink-2); }
+#end .os b { font-weight: 600; color: var(--ink); }
+#end .url { top: 1170px; font: 600 64px/1 var(--display); color: var(--accent-text); }
+#end .credit { top: 1420px; font: 400 26px/1.35 var(--display); color: var(--ink-2); }

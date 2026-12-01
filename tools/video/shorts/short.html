@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cantus — a short's titles</title>
+<link rel="stylesheet" href="short.css">
+</head>
+<body>
+<!-- The short's titles over a 1080 × 1920 frame (tools/video/shorts/README.md): the band at
+     the top, the picture's place (transparent: the film goes under it), the caption chip, the
+     end card. render.mjs sets ?short=…&lang=…&times=… and steps window.shortSetTime(t). -->
+<div id="frame">
+  <div id="top">
+    <div class="kicker"></div>
+    <div class="title"></div>
+  </div>
+  <div id="picture"></div>
+  <div id="lapse"><span class="ff">▶▶</span><span class="x"></span></div>
+  <div id="chip"><span class="step"></span><span class="words"></span></div>
+  <div id="foot"><span class="site">cantusdaw.com</span></div>
+  <div id="end">
+    <img class="logo" src="/crates/cantus-ui/assets/logos/03.svg" alt="">
+    <div class="word">Cantus</div>
+    <div class="rule"></div>
+    <div class="line1"></div>
+    <div class="os"></div>
+    <div class="url">cantusdaw.com</div>
+    <div class="credit"></div>
+  </div>
+</div>
+<script src="short.js"></script>
+</body>
+</html>
