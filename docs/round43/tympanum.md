@@ -1166,3 +1166,19 @@ rises ~20 dB over the flat curve. The radiation model separates them; another re
 And one thing deliberately not offered: a soft stroke against a hard one. A linear plate's strokes
 differ only in level, so a "pp against ff" page would be a fiction until the chain, the arrest
 ceiling and the hat's contact ring land.
+
+## The method itself, written down (`docs/MODELLING.md`)
+
+Four deliveries of the plate sounded wrong to the owner while every spectral test on them was
+green, and each time the cause was a measurement I had not made or had made badly - a
+displacement read where a microphone hears an acceleration, a band's decay fitted and
+mistaken for a mode's, a noiseless plate, a split law fitted to a truncated half of itself,
+and a generated pair left louder than any measured line of its region. None of those is
+specific to a cymbal. They are now `docs/MODELLING.md`: twenty-six rules in four sections
+(the instrument that judges, fitting a law to data, the model itself, the loop), plus the
+gates G1-G7 a voice passes before anyone calls it done. Three of those gates are new and are
+what this round's failures cost: the late spectrum's lumpiness (G2), the modulation spectrum
+band by band (G3) and the envelope's wobble by rate (G6) - all three in the time domain,
+because a spectrum reads magnitudes and the four complaints were all about how the sound
+moved. `CLAUDE.md`'s "Read first" now names it beside `docs/RELEASING.md`, which it is modelled
+on: a list of things already paid for once.

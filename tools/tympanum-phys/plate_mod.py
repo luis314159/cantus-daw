@@ -73,15 +73,11 @@ se le quita la caída —lo que interesa es el temblor, no el apagarse— y se m
 <p class="dim">Hacia abajo, la banda de frecuencia. Hacia los lados, a qué velocidad tiembla,
 de un cuarto de hercio a 28. El color es la profundidad: cuanto más claro, más tiembla.</p>
 <div class="card"><canvas id="m0" width="960" height="520"></canvas>
-  <div class="k"><span id="t0"></span>
-    <span><span class="sw" id="sc0"></span><span id="r0"></span></span></div></div>
+  <div class="k"><span id="t0"></span><span id="k0"></span></div></div>
 <div class="card"><canvas id="m1" width="960" height="520"></canvas>
-  <div class="k"><span id="t1"></span>
-    <span><span class="sw" id="sc1"></span><span id="r1"></span></span></div></div>
+  <div class="k"><span id="t1"></span><span id="k1"></span></div></div>
 <div class="card"><canvas id="md" width="960" height="520"></canvas>
-  <div class="k"><span id="td"></span>
-    <span><span class="sw" id="scd"></span>azul: el modelo tiembla menos · naranja: tiembla
-    más</span></div></div>
+  <div class="k"><span id="td"></span><span id="kd"></span></div></div>
 
 <h2 id="ph">Una banda en detalle</h2>
 <div class="card"><canvas id="pf" width="960" height="300"></canvas>
@@ -111,8 +107,60 @@ document.getElementById('spanw').textContent = D.span + ' s';
 document.getElementById('slowest').textContent = (3/D.span).toFixed(2) + ' Hz';
 
 const C = D.centres, R = D.fine;
-let top = 0;
-D.maps.forEach(m=>m.forEach(r=>r.forEach(v=>{ if(v!==null&&isFinite(v)) top=Math.max(top,v); })));
+
+/* The scale is a high percentile of BOTH maps and not their maximum. Normalising to the maximum
+   put the whole map at the bottom of the ramp - the typical cell is 0.3-0.7 dB and one cell is
+   5.5 - so every colour came out within a few points of the background and the page looked
+   empty. One cell deciding the scale for nine hundred is not a scale. */
+function pct(arr, q){
+  const v = arr.slice().sort((x,y)=>x-y);
+  return v.length? v[Math.min(v.length-1, Math.floor(q*v.length))] : 1;
+}
+const allv = [];
+D.maps.forEach(m=>m.forEach(r=>r.forEach(v=>{ if(v!==null&&isFinite(v)) allv.push(v); })));
+const top = Math.max(0.5, pct(allv, 0.97));
+
+/* Dark blue -> warm -> white, with a floor so an empty cell is still visibly a cell. */
+function ramp(t){
+  t = Math.max(0, Math.min(1, t));
+  const s = Math.pow(t, 0.62);                       // lift the low end, where most cells are
+  const r = Math.round( 18 + 237*Math.min(1, s*1.35));
+  const g = Math.round( 24 + 231*Math.max(0, Math.min(1, s*1.35-0.30))/0.70*0.85 + 24*s);
+  const b = Math.round( 46 + 60*Math.max(0, 0.35-s)/0.35 + 205*Math.max(0, s-0.72)/0.28);
+  return 'rgb('+r+','+Math.min(g,255)+','+Math.min(b,255)+')';
+}
+function rampDif(d, span){
+  const t = Math.max(-1, Math.min(1, d/span));
+  const s = Math.pow(Math.abs(t), 0.62);
+  return t>=0? 'rgba(255,170,60,'+(0.06+0.94*s)+')' : 'rgba(80,190,255,'+(0.06+0.94*s)+')';
+}
+const difSpan = Math.max(0.6, pct(
+  D.maps[0].flatMap((r,j)=>r.map((v,i)=>{ const u=D.maps[1][j][i];
+    return (v===null||u===null||!isFinite(v)||!isFinite(u))? null : Math.abs(u-v); })
+  ).filter(v=>v!==null), 0.95));
+
+/* A strip of colour with its numbers under it, so the map is readable and not decorative. */
+function legend(id, span, diff){
+  const host = document.getElementById(id);
+  const w = 260, h = 12;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h; c.style.width = w+'px'; c.style.height = h+'px';
+  c.style.borderRadius = '2px'; c.style.verticalAlign = 'middle';
+  const q = c.getContext('2d');
+  for(let i=0;i<w;i++){
+    q.fillStyle = diff? rampDif(span*(2*i/(w-1)-1), span) : ramp(i/(w-1));
+    q.fillRect(i,0,1,h);
+  }
+  host.innerHTML = '';
+  host.appendChild(c);
+  const lab = document.createElement('span');
+  lab.style.marginLeft = '8px';
+  lab.textContent = diff
+    ? ('−'+span.toFixed(1)+' dB (el modelo tiembla menos)  …  0  …  +'+span.toFixed(1)
+       +' dB (tiembla más)')
+    : ('0  …  '+span.toFixed(1)+' dB de profundidad (más claro = tiembla más)');
+  host.appendChild(lab);
+}
 
 function heat(id, tab, diff){
   const cv=document.getElementById(id), g=cv.getContext('2d');
@@ -121,18 +169,9 @@ function heat(id, tab, diff){
   const cw=w/R.length, ch=h/C.length;
   for(let j=0;j<C.length;j++) for(let i=0;i<R.length;i++){
     const v=tab[j][i];
-    if(v===null||!isFinite(v)){ g.fillStyle='#10151c'; }
-    else if(diff){
-      const t=Math.max(-1,Math.min(1, v/2.5));
-      g.fillStyle = t>=0? 'rgba(255,180,84,'+(0.08+0.92*t)+')'
-                        : 'rgba(91,200,255,'+(0.08+0.92*(-t))+')';
-    } else {
-      const t=Math.max(0,Math.min(1, v/top));
-      const r=Math.round(20+235*Math.pow(t,0.75)), gg=Math.round(26+200*Math.pow(t,1.1)),
-            b=Math.round(34+120*Math.pow(t,1.6));
-      g.fillStyle='rgb('+r+','+gg+','+b+')';
-    }
-    g.fillRect(P.l+i*cw, P.t+j*ch, Math.ceil(cw), Math.ceil(ch));
+    if(v===null||!isFinite(v)) g.fillStyle='#0a0e13';
+    else g.fillStyle = diff? rampDif(v, difSpan) : ramp(v/top);
+    g.fillRect(P.l+i*cw, P.t+j*ch, Math.ceil(cw)+0.5, Math.ceil(ch)+0.5);
   }
   g.fillStyle='#8b97a8'; g.font='10.5px ui-sans-serif,system-ui,sans-serif';
   g.textAlign='right';
@@ -156,13 +195,7 @@ heat('md', dif, true);
 document.getElementById('t0').textContent = D.labels[0];
 document.getElementById('t1').textContent = D.labels[1];
 document.getElementById('td').textContent = 'la diferencia: ' + D.labels[1] + ' menos ' + D.labels[0];
-for(const k of ['0','1']){
-  document.getElementById('sc'+k).style.background =
-    'linear-gradient(90deg, rgb(20,26,34), rgb(255,226,154))';
-  document.getElementById('r'+k).textContent = '0 a ' + top.toFixed(1) + ' dB de profundidad';
-}
-document.getElementById('scd').style.background =
-  'linear-gradient(90deg, #5bc8ff, #10151c, #ffb454)';
+legend('k0', top, false); legend('k1', top, false); legend('kd', difSpan, true);
 
 if(D.prof){
   const cv=document.getElementById('pf'), g=cv.getContext('2d');

@@ -22,6 +22,10 @@ commercial — in features, performance, quality and stability (`docs/BACKLOG-ex
 7. **Before any release: `docs/RELEASING.md`** — the lessons every earlier release paid
    for. A tag builds nothing until `docs/releases/v<version>.preflight.md` ticks each one
    and names a green rehearsal (a hand-run of `release.yml`) of the same code.
+8. **Before modelling an instrument or judging one: `docs/MODELLING.md`** — the lessons
+   every model paid for, and the gates a voice passes before it is called done. Four of
+   this round's cymbal deliveries sounded wrong with every spectral test green; each rule
+   there is a measurement that caught one.
 
 ## How work is done here
 
