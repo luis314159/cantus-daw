@@ -58,54 +58,84 @@ fn the_geometry_is_what_the_two_measured_numbers_give() {
     near(g.fc / 1000.0, 14.7, 0.1, "the coincidence frequency, kHz");
 }
 
-/// The decay, held against **two independent measurements** rather than against itself.
+/// The decay, held against the measurements that **disagreed with the law**, and against the
+/// law where it still rules.
 ///
-/// The law below 10 kHz is verify-data's, from Schroeder T30s on the close microphone with
-/// the floor subtracted. Round 43 measured the same ride again with a different tool and a
-/// different method (`tools/tympanum-phys/tail.py`: the envelope in dB inside the honest
-/// window, the editorial fade named rather than fitted) and got **13.93 s at 710 Hz** where
-/// the law says 13.7 — two measurements, 2 % apart, which is why the law is trusted there.
+/// Round 43 shipped a single band-fitted law, `1/T60 = 0.0671 + 2.342e-7 f^1.54`, and it rings
+/// 251 Hz for **14.6 s where that mode dies in 3.6**. Three measurements said so and two were
+/// explained away before the third was believed:
 ///
-/// Where they disagree, the test says which one is believed and why: at 180 Hz `tail.py` read
-/// 6.3 s against the law's 14.5, and the low end is where the cymbal study already ruled the
-/// bands under 160 Hz to be bleed and the stand rather than the plate — and a T30 extrapolated
-/// to a T60 inside a 5.6 s window is the least certain number it produced. So the law carries
-/// the low end and the measurement carries the top, and **neither carries both**.
+/// 1. `tail.py` read **6.3 s at 180 Hz** against the law's 14.5, and the earlier version of this
+///    very test wrote that off as the stand and the bleed;
+/// 2. the study's **per-line T60s** were refused on their aggregate spread, 4.4 to 45.6 s, which
+///    looks like noise — but read *per line* they are steady across fourteen takes and three
+///    microphones (251 Hz: 3.6 s from 18 rows; 295: 3.95 from 19; 344: 5.6 from 20) and every
+///    wild value belongs to one near-floor line at 96.53 Hz, whose envelope never falls far
+///    enough to fit. Judging a population when the question is about each line is how that was
+///    missed;
+/// 3. the owner's ear: "se escucha muy grave".
+///
+/// So the decay is now the **measured per-mode curve** where it reaches, and the band law only
+/// above it. The two are not rivals: a band's envelope on a real plate is fed by its neighbours,
+/// which is DESIGN §1.5's own prediction — "on a linear bank band-T30 equals per-mode T60; on a
+/// real plate it does not" — so `tail.py`'s band figures and the per-line figures are both right
+/// about different things, and 710 Hz is where they happen to agree.
 #[test]
-fn the_decay_is_what_two_measurements_agree_on() {
+fn the_decay_is_what_the_modes_measured_not_what_the_bands_did() {
     let t = |hz: f64| RIDE.t60(hz);
-    // Its own law, read back.
+    // The curve, read back at its own points.
+    for &(hz, want) in RIDE.decay {
+        assert!(
+            (t(hz) - want as f64).abs() < 0.02,
+            "the curve reads {:.2} s at {hz} Hz where it says {want}",
+            t(hz)
+        );
+    }
+    // **The finding**: four times shorter than the law where this ride is loudest.
     let (a, b, c) = RIDE.loss;
-    let want = 1.0 / (a + b * crate::math::powf(710.0f64, c));
-    assert!((t(710.0) - want).abs() < 1.0e-9, "{} vs {want}", t(710.0));
-    // And the law agrees with the independent measurement there, which is why it is used.
+    let law = |hz: f64| 1.0 / (a + b * crate::math::powf(hz, c));
     assert!(
-        (t(710.0) - 13.93).abs() / 13.93 < 0.05,
-        "the law gives {:.2} s at 710 Hz where tail.py measured 13.93",
+        law(251.0) / t(251.0) > 2.5,
+        "the law gives {:.1} s at 251 Hz and the curve {:.1}: the correction is not in",
+        law(251.0),
+        t(251.0)
+    );
+    // And the shape the measurement really has: short at the bottom, a maximum near 850 Hz,
+    // falling above it. The old test asserted "nearly flat below a kilohertz", which was the
+    // band law's shape and not the plate's.
+    assert!(
+        t(850.0) / t(212.0) > 2.0,
+        "850 Hz rings {:.1} s and 212 Hz {:.1}: the low end should be the short one",
+        t(850.0),
+        t(212.0)
+    );
+    // `tail.py`'s two band readings, now that the curve carries the low end: 6.3 s at 180 Hz
+    // and 13.93 at 710. Both land on the curve, and the first is the one the law could not.
+    assert!(
+        (t(180.0) / 6.3 - 1.0).abs() < 0.3,
+        "the curve gives {:.1} s at 180 Hz where tail.py measured 6.3",
+        t(180.0)
+    );
+    assert!(
+        (t(710.0) / 13.93 - 1.0).abs() < 0.15,
+        "the curve gives {:.1} s at 710 Hz where tail.py measured 13.93",
         t(710.0)
     );
-    // The top octave is taken as measured, never extrapolated by the law — which
-    // over-predicts 16 kHz by 1.3-2.2x, and a sizzle ringing twice too long is the most
-    // audible error a ride can have.
+    // The top octave is taken as measured, never extrapolated by the law — which over-predicts
+    // 16 kHz by 1.3-2.2x, and a sizzle ringing twice too long is the most audible error a ride
+    // can have.
     assert!((t(11_200.0) - 0.98).abs() < 1.0e-9);
     assert!(t(16_000.0) <= 0.98 + 1.0e-9, "nothing above rings longer");
-    // The shape: long and nearly flat below a kilohertz, then falling by more than a decade.
     assert!(
-        (t(200.0) / t(800.0) - 1.0).abs() < 0.2,
-        "below a kilohertz it should be nearly flat: {:.1} s at 200 Hz against {:.1} at 800",
-        t(200.0),
-        t(800.0)
-    );
-    assert!(
-        t(800.0) / t(11_200.0) > 10.0,
-        "800 Hz rings {:.1} s and 11.2 kHz {:.2} s, a factor of {:.1}",
-        t(800.0),
+        t(850.0) / t(11_200.0) > 10.0,
+        "850 Hz rings {:.1} s and 11.2 kHz {:.2} s, a factor of {:.1}",
+        t(850.0),
         t(11_200.0),
-        t(800.0) / t(11_200.0)
+        t(850.0) / t(11_200.0)
     );
-    // Monotone from a kilohertz up: every octave shorter than the one below it.
-    let mut prev = t(1400.0);
-    for hz in [2800.0, 5600.0, 11_200.0] {
+    // Monotone from a kilohertz and a half up: every step shorter than the one below it.
+    let mut prev = t(1700.0);
+    for hz in [2400.0, 3400.0, 5600.0, 11_200.0] {
         let now = t(hz);
         assert!(
             now < prev,
@@ -113,6 +143,15 @@ fn the_decay_is_what_two_measurements_agree_on() {
         );
         prev = now;
     }
+    // The hand-over to the law has a step, and it is named rather than smoothed: the curve's
+    // last point against the law at the same frequency.
+    let last = RIDE.decay.last().expect("a curve").0;
+    println!(
+        "the curve hands over at {last:.0} Hz: {:.2} s against the law's {:.2} ({:+.0} %)",
+        t(last),
+        law(last),
+        100.0 * (t(last) / law(last) - 1.0)
+    );
 }
 
 /// The lattice: **never a Poisson draw**. The measured gap distributions have sd/mean well

@@ -21,15 +21,25 @@
 //! and the statistics stand in; the frequency is measured either way, which is why a line with
 //! no level at all is still kept.
 //!
-//! The per-line T60s are **refused**: 46 of them pass the study's own trust rule and still span
-//! 4.4 to 45.6 s where the band law gives 7-15, and a 45.6 s decay fitted inside a 7 s take is
-//! the file's length talking (DESIGN section 1.5's warning about soft ride takes). The decay
-//! stays the law plus its measured per-mode scatter.
+//! `t60` is the line's **own measured decay**, the median over up to twenty rows (fourteen takes
+//! x three microphones) whose fit saw 10 dB of fall at an rms under 5 dB, kept only where five
+//! rows agree; `NAN` leaves the band law plus its measured scatter in charge.
+//!
+//! And what those decays say is that **a cymbal's per-mode decay is not a smooth function of
+//! frequency**: it goes by families that interleave - 251-362 Hz dies in 3.6-5.7 s, 404-465 rings
+//! 10.8-12.2, 690-792 rings 18.6-22.1, 1 651-1 708 dies in 9.6-10.0 - and a refit of
+//! `1/T60 = a + b f^c` over the 70 measured lines degenerates to a constant. There is no
+//! `sigma(f)`. The band law is not wrong, it answers a different question: a band's envelope on a
+//! real plate is fed by its neighbours (DESIGN section 1.5: "on a linear bank band-T30 equals
+//! per-mode T60; on a real plate it does not"), and `tail.py` reads 13.93 s for the band at
+//! 710 Hz where the lines there ring 18.6-22.1.
 
 /// One identified line and what each microphone made of it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Line {
     pub hz: f64,
+    /// Its own measured decay, seconds, or `NAN` to leave the band law in charge.
+    pub t60: f32,
     pub near_db: f32,
     pub side_db: f32,
     pub room_db: f32,
@@ -39,566 +49,685 @@ pub(crate) struct Line {
 pub(crate) const RIDE_LINES: &[Line] = &[
     Line {
         hz: 79.19,
+        t60: f32::NAN,
         near_db: -45.46,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 96.53,
+        t60: f32::NAN,
         near_db: -44.72,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 114.94,
+        t60: f32::NAN,
         near_db: f32::NAN,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 116.05,
+        t60: f32::NAN,
         near_db: f32::NAN,
         side_db: -48.55,
         room_db: f32::NAN,
     },
     Line {
         hz: 157.17,
+        t60: f32::NAN,
         near_db: -39.44,
         side_db: f32::NAN,
         room_db: -36.66,
     },
     Line {
         hz: 251.14,
+        t60: 5.000,
         near_db: -23.04,
         side_db: -26.25,
         room_db: -28.59,
     },
     Line {
         hz: 294.82,
+        t60: 3.950,
         near_db: f32::NAN,
         side_db: -21.50,
         room_db: f32::NAN,
     },
     Line {
         hz: 344.20,
+        t60: 5.630,
         near_db: 0.00,
         side_db: 0.00,
         room_db: 0.00,
     },
     Line {
         hz: 352.08,
+        t60: f32::NAN,
         near_db: -21.96,
         side_db: f32::NAN,
         room_db: -24.76,
     },
     Line {
         hz: 356.86,
+        t60: 5.860,
         near_db: -20.58,
         side_db: -21.50,
         room_db: -20.32,
     },
     Line {
         hz: 362.06,
+        t60: 5.640,
         near_db: -15.70,
         side_db: -10.83,
         room_db: -11.47,
     },
     Line {
         hz: 369.68,
+        t60: f32::NAN,
         near_db: -13.64,
         side_db: f32::NAN,
         room_db: -25.46,
     },
     Line {
         hz: 372.58,
+        t60: f32::NAN,
         near_db: -15.76,
         side_db: -14.80,
         room_db: -17.32,
     },
     Line {
         hz: 395.44,
+        t60: f32::NAN,
         near_db: -17.26,
         side_db: -19.20,
         room_db: -17.17,
     },
     Line {
         hz: 404.41,
+        t60: 12.380,
         near_db: -20.28,
         side_db: -24.70,
         room_db: -18.27,
     },
     Line {
         hz: 412.62,
+        t60: 11.210,
         near_db: -20.40,
         side_db: -22.17,
         room_db: f32::NAN,
     },
     Line {
         hz: 417.09,
+        t60: f32::NAN,
         near_db: -21.64,
         side_db: -17.95,
         room_db: -21.26,
     },
     Line {
         hz: 421.96,
+        t60: 10.940,
         near_db: -18.00,
         side_db: -17.97,
         room_db: -24.17,
     },
     Line {
         hz: 429.16,
+        t60: 11.240,
         near_db: -29.00,
         side_db: -21.85,
         room_db: -14.92,
     },
     Line {
         hz: 436.89,
+        t60: 11.260,
         near_db: -26.33,
         side_db: f32::NAN,
         room_db: -23.19,
     },
     Line {
         hz: 441.08,
+        t60: 11.820,
         near_db: -17.90,
         side_db: -18.30,
         room_db: -10.42,
     },
     Line {
         hz: 453.33,
+        t60: 12.220,
         near_db: -18.37,
         side_db: -20.60,
         room_db: f32::NAN,
     },
     Line {
         hz: 464.76,
+        t60: 11.120,
         near_db: -20.34,
         side_db: -17.68,
         room_db: f32::NAN,
     },
     Line {
         hz: 576.03,
+        t60: f32::NAN,
         near_db: f32::NAN,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 591.87,
+        t60: f32::NAN,
         near_db: -29.28,
         side_db: -30.27,
         room_db: -27.16,
     },
     Line {
         hz: 632.99,
+        t60: 11.160,
         near_db: -19.00,
         side_db: -25.15,
         room_db: -11.67,
     },
     Line {
         hz: 639.43,
+        t60: 11.180,
         near_db: -23.43,
         side_db: -34.10,
         room_db: -19.12,
     },
     Line {
         hz: 655.76,
+        t60: 13.180,
         near_db: -24.73,
         side_db: -20.73,
         room_db: -15.60,
     },
     Line {
         hz: 689.97,
+        t60: 19.360,
         near_db: -29.50,
         side_db: -34.60,
         room_db: -23.96,
     },
     Line {
         hz: 694.92,
+        t60: f32::NAN,
         near_db: -30.40,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 704.06,
+        t60: 18.600,
         near_db: -32.54,
         side_db: -25.35,
         room_db: -24.02,
     },
     Line {
         hz: 723.61,
+        t60: 20.230,
         near_db: -31.07,
         side_db: -27.00,
         room_db: -26.77,
     },
     Line {
         hz: 763.26,
+        t60: 21.790,
         near_db: -29.53,
         side_db: -28.70,
         room_db: f32::NAN,
     },
     Line {
         hz: 785.04,
+        t60: 22.090,
         near_db: -29.90,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 791.91,
+        t60: 21.200,
         near_db: -34.30,
         side_db: -33.33,
         room_db: -23.06,
     },
     Line {
         hz: 817.27,
+        t60: 18.100,
         near_db: -33.83,
         side_db: -31.60,
         room_db: -30.66,
     },
     Line {
         hz: 842.34,
+        t60: 15.550,
         near_db: -31.43,
         side_db: -25.37,
         room_db: -28.70,
     },
     Line {
         hz: 853.63,
+        t60: f32::NAN,
         near_db: -41.30,
         side_db: f32::NAN,
         room_db: -30.69,
     },
     Line {
         hz: 863.39,
+        t60: 14.590,
         near_db: -40.25,
         side_db: f32::NAN,
         room_db: -27.92,
     },
     Line {
         hz: 872.83,
+        t60: 13.540,
         near_db: -28.76,
         side_db: -26.70,
         room_db: -21.76,
     },
     Line {
         hz: 880.66,
+        t60: 13.520,
         near_db: -29.94,
         side_db: -43.25,
         room_db: -20.16,
     },
     Line {
         hz: 896.66,
+        t60: 12.300,
         near_db: -32.63,
         side_db: -33.40,
         room_db: -29.30,
     },
     Line {
         hz: 932.56,
+        t60: f32::NAN,
         near_db: -32.46,
         side_db: -36.17,
         room_db: -24.06,
     },
     Line {
         hz: 943.15,
+        t60: 14.320,
         near_db: -35.50,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 947.67,
+        t60: f32::NAN,
         near_db: -37.36,
         side_db: -33.82,
         room_db: f32::NAN,
     },
     Line {
         hz: 956.22,
+        t60: f32::NAN,
         near_db: -35.60,
         side_db: f32::NAN,
         room_db: -29.49,
     },
     Line {
         hz: 971.41,
+        t60: 15.330,
         near_db: -36.73,
         side_db: -33.00,
         room_db: -25.13,
     },
     Line {
         hz: 1027.70,
+        t60: 16.640,
         near_db: -39.34,
         side_db: -45.05,
         room_db: -30.10,
     },
     Line {
         hz: 1070.41,
+        t60: f32::NAN,
         near_db: -42.94,
         side_db: f32::NAN,
         room_db: -31.76,
     },
     Line {
         hz: 1152.54,
+        t60: 15.830,
         near_db: -34.13,
         side_db: -27.02,
         room_db: -21.22,
     },
     Line {
         hz: 1192.92,
+        t60: 13.860,
         near_db: -26.40,
         side_db: -22.90,
         room_db: -17.70,
     },
     Line {
         hz: 1204.33,
+        t60: 12.980,
         near_db: -31.93,
         side_db: -24.93,
         room_db: -25.53,
     },
     Line {
         hz: 1238.13,
+        t60: 11.820,
         near_db: -21.63,
         side_db: -19.03,
         room_db: -27.93,
     },
     Line {
         hz: 1261.44,
+        t60: 9.910,
         near_db: -25.23,
         side_db: -24.42,
         room_db: -24.67,
     },
     Line {
         hz: 1276.47,
+        t60: f32::NAN,
         near_db: f32::NAN,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 1292.78,
+        t60: 10.640,
         near_db: -34.87,
         side_db: -27.37,
         room_db: -32.36,
     },
     Line {
         hz: 1303.38,
+        t60: 10.610,
         near_db: -32.16,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 1326.60,
+        t60: 11.280,
         near_db: -36.10,
         side_db: -25.05,
         room_db: -23.77,
     },
     Line {
         hz: 1383.82,
+        t60: f32::NAN,
         near_db: -30.86,
         side_db: -22.32,
         room_db: -24.47,
     },
     Line {
         hz: 1395.74,
+        t60: 15.390,
         near_db: -31.63,
         side_db: f32::NAN,
         room_db: -25.47,
     },
     Line {
         hz: 1454.87,
+        t60: 15.880,
         near_db: -40.87,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 1470.46,
+        t60: 15.670,
         near_db: -34.06,
         side_db: -27.70,
         room_db: -26.76,
     },
     Line {
         hz: 1516.66,
+        t60: 14.800,
         near_db: -36.47,
         side_db: -34.33,
         room_db: -26.07,
     },
     Line {
         hz: 1563.84,
+        t60: 13.840,
         near_db: -24.87,
         side_db: -24.30,
         room_db: -15.03,
     },
     Line {
         hz: 1651.19,
+        t60: 10.020,
         near_db: -26.86,
         side_db: -29.70,
         room_db: -20.46,
     },
     Line {
         hz: 1658.11,
+        t60: f32::NAN,
         near_db: -36.33,
         side_db: f32::NAN,
         room_db: -25.97,
     },
     Line {
         hz: 1677.30,
+        t60: 10.100,
         near_db: -18.27,
         side_db: -22.20,
         room_db: -15.42,
     },
     Line {
         hz: 1708.13,
+        t60: 9.560,
         near_db: -24.43,
         side_db: -16.63,
         room_db: -21.43,
     },
     Line {
         hz: 1771.96,
+        t60: 12.660,
         near_db: -35.06,
         side_db: -23.73,
         room_db: -19.71,
     },
     Line {
         hz: 1856.47,
+        t60: 14.390,
         near_db: -37.20,
         side_db: -33.05,
         room_db: -30.47,
     },
     Line {
         hz: 1938.83,
+        t60: 14.710,
         near_db: -41.58,
         side_db: -33.37,
         room_db: -37.23,
     },
     Line {
         hz: 1961.85,
+        t60: 14.220,
         near_db: -37.50,
         side_db: -35.60,
         room_db: -26.62,
     },
     Line {
         hz: 1977.49,
+        t60: 14.000,
         near_db: -37.42,
         side_db: -38.55,
         room_db: -26.02,
     },
     Line {
         hz: 2092.51,
+        t60: 13.900,
         near_db: -31.98,
         side_db: -37.77,
         room_db: -20.13,
     },
     Line {
         hz: 2190.34,
+        t60: 9.340,
         near_db: -18.00,
         side_db: -18.87,
         room_db: f32::NAN,
     },
     Line {
         hz: 2201.09,
+        t60: 8.980,
         near_db: -20.17,
         side_db: -23.27,
         room_db: -19.70,
     },
     Line {
         hz: 2226.03,
+        t60: f32::NAN,
         near_db: -23.64,
         side_db: f32::NAN,
         room_db: f32::NAN,
     },
     Line {
         hz: 2238.54,
+        t60: 9.180,
         near_db: -19.33,
         side_db: -12.90,
         room_db: -10.43,
     },
     Line {
         hz: 2267.93,
+        t60: 9.680,
         near_db: -23.68,
         side_db: -28.18,
         room_db: -15.93,
     },
     Line {
         hz: 2306.29,
+        t60: 10.490,
         near_db: -24.57,
         side_db: -14.82,
         room_db: -13.20,
     },
     Line {
         hz: 2389.87,
+        t60: 12.270,
         near_db: -31.07,
         side_db: -24.60,
         room_db: -18.86,
     },
     Line {
         hz: 2436.84,
+        t60: 12.880,
         near_db: -33.03,
         side_db: -29.80,
         room_db: -22.67,
     },
     Line {
         hz: 2486.91,
+        t60: 11.260,
         near_db: -32.63,
         side_db: -29.70,
         room_db: -19.67,
     },
     Line {
         hz: 2554.53,
+        t60: 12.320,
         near_db: -38.73,
         side_db: -34.87,
         room_db: -30.66,
     },
     Line {
         hz: 2619.29,
+        t60: 11.440,
         near_db: -34.33,
         side_db: -32.20,
         room_db: -25.63,
     },
     Line {
         hz: 2638.02,
+        t60: f32::NAN,
         near_db: f32::NAN,
         side_db: f32::NAN,
         room_db: -26.87,
     },
     Line {
         hz: 2663.19,
+        t60: f32::NAN,
         near_db: -38.13,
         side_db: -34.67,
         room_db: -26.23,
     },
     Line {
         hz: 2778.59,
+        t60: 8.280,
         near_db: -23.33,
         side_db: -20.70,
         room_db: -10.63,
     },
     Line {
         hz: 2805.08,
+        t60: 8.630,
         near_db: -33.80,
         side_db: -32.50,
         room_db: -37.39,
     },
     Line {
         hz: 2826.60,
+        t60: 8.650,
         near_db: -28.62,
         side_db: -23.40,
         room_db: -31.96,
     },
     Line {
         hz: 2851.96,
+        t60: 9.840,
         near_db: -25.10,
         side_db: f32::NAN,
         room_db: -20.93,
     },
     Line {
         hz: 2880.41,
+        t60: 10.470,
         near_db: -23.33,
         side_db: -29.63,
         room_db: -18.51,
     },
     Line {
         hz: 2914.48,
+        t60: 10.180,
         near_db: -24.43,
         side_db: -21.42,
         room_db: -31.46,
     },
     Line {
         hz: 2991.71,
+        t60: 9.020,
         near_db: -31.00,
         side_db: -20.23,
         room_db: -16.17,
     },
+];
+
+/// The **measured per-mode decay**, as half-octave medians of the lines' own T60s: the only
+/// curve in this model measured a mode at a time. `Spec::t60` reads it on log frequency, holds
+/// its first value below its start, and hands over to the band law above its end.
+///
+/// It is a median and not a fit on purpose. A refit of `1/T60 = a + b f^c` over the 70 measured
+/// lines **degenerates to a constant** (rms 3.09 dB against the band law's 3.20): the decay goes
+/// by families that interleave in frequency, so no `sigma(f)` describes it and the best a curve
+/// can say is what a neighbourhood does, with the per-mode scatter around it.
+///
+/// Against the band law it is the same within 20 % from 424 Hz up and **four times shorter**
+/// below 350 Hz, which is where this ride's loudest partial lives. The band law is not wrong
+/// about bands - a band's envelope on a real plate is fed by its neighbours - it is wrong about
+/// modes, exactly as DESIGN section 1.5 predicted.
+pub(crate) const RIDE_DECAY: &[(f64, f32)] = &[
+    (211.9, 5.00),   // 1 line(s)
+    (299.7, 5.63),   // 2 line(s)
+    (423.8, 11.24),  // 10 line(s)
+    (599.4, 13.18),  // 5 line(s)
+    (847.6, 15.55),  // 12 line(s)
+    (1198.7, 12.98), // 10 line(s)
+    (1695.2, 14.22), // 12 line(s)
+    (2397.4, 10.49), // 14 line(s)
+    (3390.5, 10.18), // 4 line(s)
 ];

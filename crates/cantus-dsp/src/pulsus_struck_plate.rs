@@ -81,6 +81,21 @@ pub(crate) struct Spec {
     /// Where the lattice starts. Under it the lines are the modes; at and over it the lattice
     /// carries the density and the lines move its modes onto themselves.
     pub lows_to: f64,
+    /// The **measured per-mode decay**, half-octave medians of the identified lines' own T60s,
+    /// ascending. Where it covers, it is what a mode gets; outside it the band law below does.
+    ///
+    /// It exists because the band law is wrong about modes. A band's envelope on a real plate is
+    /// fed by its neighbours and DESIGN §1.5 says so — "on a linear bank band-T30 equals
+    /// per-mode T60; on a real plate it does not" — and the size of the error is 4× at 251 Hz,
+    /// which is where this ride's loudest partial lives. The owner heard it as "se escucha muy
+    /// grave" and he was right: the hum outlasted everything.
+    ///
+    /// **Three measurements said so and two were explained away first.** `tail.py` read 6.3 s at
+    /// 180 Hz against the law's 14.5 and that was put down to the stand and the bleed; the
+    /// study's per-line T60s were refused on their aggregate spread (4.4–45.6 s) without being
+    /// read per line, where they are steady across fourteen takes and three microphones and the
+    /// wild values all belong to one near-floor line at 96.53 Hz. The third was the owner's ear.
+    pub decay: &'static [(f64, f32)],
     /// The decay law `1/T60 = a + b f^c`, and the frequency past which it is not trusted
     /// (this ride's published law over-predicts 16 kHz by 1.3–2.2×, and the sizzle ringing
     /// twice too long is the most audible error a ride can have).
@@ -174,6 +189,30 @@ impl Spec {
     /// The decay of a mode at `hz`, in seconds, from the law where it is trusted and from the
     /// measured octaves above it (read straight between them on log frequency).
     pub(crate) fn t60(&self, hz: f64) -> f64 {
+        // The measured per-mode curve first, where it reaches. Below its start it holds its
+        // first value — the lowest modes of a plate move the most air and so lose energy
+        // fastest, and nothing measured contradicts it down there (the one line under 200 Hz
+        // that the tracker followed never fell far enough to fit).
+        if let Some(&(f0, t0)) = self.decay.first() {
+            let &(fn_, tn) = self.decay.last().unwrap_or(&(f0, t0));
+            if hz <= f0 {
+                return t0 as f64;
+            }
+            if hz <= fn_ {
+                let mut prev = (f0, t0);
+                for &(f, t) in self.decay {
+                    if hz <= f {
+                        let x = math::log2(hz / prev.0) / math::log2(f / prev.0);
+                        return (prev.1 + x as f32 * (t - prev.1)) as f64;
+                    }
+                    prev = (f, t);
+                }
+                return tn as f64;
+            }
+            // Above the curve the band law carries on, with a step at the hand-over (the
+            // curve reads 9.98 s at 3.4 kHz where the law says 7.63, 31 % or 2.4 dB over the
+            // ring). Naming it rather than scaling the law by a four-line bin.
+        }
         if hz <= self.loss_to || self.top.is_empty() {
             let (a, b, c) = self.loss;
             let inv = a + b * math::powf(hz.max(1.0), c);
@@ -273,13 +312,18 @@ pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
     };
     let mut out: Vec<Mode> = Vec::with_capacity((g.per_hz * fmax) as usize + spec.lines.len() + 8);
     let mut count = 0u64;
-    let mut push = |hz: f64, pair: u32, near_db: f32, side_db: f32, count: &mut u64| {
-        let t60 = spec.t60(hz);
+    let mut push = |hz: f64, pair: u32, t60: f32, near_db: f32, side_db: f32, count: &mut u64| {
+        // **A measured decay wins, and takes no scatter**: the scatter is what stands in for
+        // not having measured this mode. The draw is still made, so the salt's stream - and
+        // therefore every other mode - is the same whether a line carried a decay or not.
+        let measured = t60.is_finite() && t60 > 0.0;
+        let t60 = if measured { t60 as f64 } else { spec.t60(hz) };
         if t60 <= 0.0 || !t60.is_finite() {
             return;
         }
         *count += 1;
-        let spread = math::exp(k * (draw(spec.salt ^ 0x5173, *count) - 0.5));
+        let drawn = math::exp(k * (draw(spec.salt ^ 0x5173, *count) - 0.5));
+        let spread = if measured { 1.0 } else { drawn };
         out.push(Mode {
             hz: hz as f32,
             sigma: (6.9078 / t60 * spread) as f32,
@@ -292,7 +336,7 @@ pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
     // were measured.
     for l in spec.lines {
         if l.hz < spec.lows_to && l.hz < fmax {
-            push(l.hz, u32::MAX, l.near_db, l.side_db, &mut count);
+            push(l.hz, u32::MAX, l.t60, l.near_db, l.side_db, &mut count);
         }
     }
     // And the lattice above them: a pair a step, so the pairs' own members make up the modal
@@ -312,8 +356,8 @@ pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
         // against a 22.9 Hz pair spacing — which is itself a sign the law is the right shape:
         // the fraction it replaced needed the ceiling from 1.4 kHz up).
         let sp = (spec.split_hz * spread_of(spec, pair)).min(spec.split_cap * step);
-        push(f - 0.5 * sp, pair, f32::NAN, f32::NAN, &mut count);
-        push(f + 0.5 * sp, pair, f32::NAN, f32::NAN, &mut count);
+        push(f - 0.5 * sp, pair, f32::NAN, f32::NAN, f32::NAN, &mut count);
+        push(f + 0.5 * sp, pair, f32::NAN, f32::NAN, f32::NAN, &mut count);
         pair += 1;
         centre += step;
     }
@@ -385,6 +429,13 @@ fn anchor(spec: &Spec, out: &mut [Mode], fmax: f64) -> f64 {
         out[best].near_db = l.near_db;
         out[best].side_db = l.side_db;
         out[best].pair = u32::MAX;
+        // Its measured decay comes with it, and replaces whatever the law and the draw gave the
+        // mode it took. **This is the correction that answered "se escucha muy grave"**: the law
+        // rings 251-362 Hz for 14.5 s where those lines die in 3.6-5.7, and that band carries
+        // this ride's loudest partial.
+        if l.t60.is_finite() && l.t60 > 0.0 {
+            out[best].sigma = 6.9078 / l.t60;
+        }
     }
     worst
 }
@@ -424,6 +475,7 @@ pub(crate) const RIDE: Spec = Spec {
     nu: 0.33,
     lines: ride_data::RIDE_LINES,
     lows_to: 160.0,
+    decay: ride_data::RIDE_DECAY,
     loss: (0.0671, 2.342e-7, 1.54),
     loss_to: 10_000.0,
     top: &[(11_200.0, 0.98)],

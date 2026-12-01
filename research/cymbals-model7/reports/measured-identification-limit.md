@@ -317,3 +317,60 @@ modal density too low. The first look measured "150 partials a kHz" where the ge
 Both point the same way and neither is clean - the fast beat is filtered by the same +-12 Hz
 window and a peak count over-counts sidebands - so the density stays as the geometry gives it
 until something measures it without a window.
+
+---
+
+## The decay, 2026-12-01: the band law was wrong about modes, by four times at 251 Hz
+
+Round 43 shipped one band-fitted law, `1/T60 = 0.0671 + 2.342e-7 f^1.54`. The owner heard the
+render and said "se escucha muy grave", and the law is why: it rings 251 Hz for **14.6 s where
+that mode dies in 3.6**, and 251-362 Hz is where this ride's loudest partials are.
+
+**Read per line**, the study's tracked envelopes are steady and they say the decay goes by
+families that interleave in frequency:
+
+| lines | measured T60 (median of up to 20 rows) | the band law |
+|---|---|---|
+| 251-362 Hz | **3.6-5.7 s** | 14.5 |
+| 404-465 | 10.8-12.2 | 14.3 |
+| 633-656 | 11.1-12.8 | 13.9 |
+| 690-792 | **18.6-22.1** | 13.6 |
+| 1 238-1 327 | 9.8-11.7 | 12.3 |
+| 1 651-1 708 | 9.6-10.0 | 11.2 |
+| 2 390-2 619 | 11.3-12.9 | 9.4 |
+| 2 779-2 992 | 8.2-10.3 | 8.6 |
+
+A refit of `1/T60 = a + b f^c` over the 70 measured lines **degenerates to a constant** (rms
+3.09 dB against the band law's 3.20). There is no `sigma(f)` for a cymbal, so the model now
+carries a measured **curve** - half-octave medians of the per-line T60s, 212 Hz to 3.4 kHz - with
+the band law only above it, and every measured line carries its own decay.
+
+**Three measurements said this and two were explained away first.** `tail.py` read 6.3 s at
+180 Hz against the law's 14.5 and the plate's own test wrote that off as the stand and the bleed.
+The per-line T60s were refused on their *aggregate* spread, 4.4 to 45.6 s - which looks like
+noise until you read them per line, where 251 Hz gives 3.6 s from 18 rows, 295 gives 3.95 from
+19 and 344 gives 5.6 from 20, and every wild value belongs to one near-floor line at 96.53 Hz
+whose envelope never falls far enough to fit. Judging a population when the question is about
+each line is how that was missed. The third was the owner's ear.
+
+### And what it exposes: the cascade's budget, measured
+
+A linear bank cannot have both. With the per-mode decays in, the render's own band T30s read
+5.91 s at 125 Hz and 7.03 at 250 against the recording's **12.43 and 10.43** - because on a
+linear bank a band's envelope *is* its modes' decay, while on the real plate the band is **fed**.
+That is DESIGN section 1.5's prediction stated as a number for the first time: the ride's 250 Hz
+band outlasts its own modes by a factor of **2 to 3**, and whatever does that is the nonlinear
+chain. It is the strongest quantitative case for the chain this round has produced, and it also
+means the spectral judge gets *worse* when the physics gets better (9.8 to 11.0 dB a cell),
+which is worth knowing before anyone tunes to that number.
+
+So the per-mode curve ships, the band law's role shrinks to "what a band does, which is a
+different question", and the feeding stays owed.
+
+### What is least pinned now
+
+The region **3.4 to 10 kHz**. The curve ends at 3.4 kHz, `top` pins only 11.2 kHz at 0.98 s from
+`tail.py`, and the law between them now reads about 40 % long against the recording's band T30
+(the render's 8 kHz octave rings 5.26 s against 3.56). The hand-over itself has a named step: the
+curve's 10.18 s at 3.4 kHz against the law's 7.63, +33 %. Nothing was scaled to hide it, because
+the curve's top bin rests on four lines.
