@@ -92,11 +92,21 @@ fn cycle(amp: impl Fn(usize) -> f64) -> Vec<f32> {
 }
 
 /// Karplus–Strong: a plucked string at `key`, `secs` long, at 44.1 kHz.
-fn pluck(key: u8, secs: f64, seed: u64) -> (Vec<f32>, f32) {
+fn pluck(key: u8, secs: f64, seed: u64) -> Vec<f32> {
     let fs = 44_100.0;
     let f = midi_hz(key as f64);
-    let n = (fs / f - 0.5).round().max(2.0) as usize;
-    let actual = fs / (n as f64 + 0.5);
+    // The ring's length. Its period is about **n − 0.5** samples — the ring is read before it
+    // is written and the two-tap average takes the *next* position, which is the older value,
+    // so the half sample the averaging costs comes off the delay instead of being added to it.
+    // `n` is chosen to put that nearest the asked pitch, which leaves the smallest correction
+    // and so asks the least of the resampler.
+    //
+    // What the sample really sounds at is **measured** afterwards, by `make` — never modelled.
+    // The model here said n + 0.5 and the sign went into the correction the engine applies, so
+    // every plucked zone played sharp (2.6 cents at the lowest, **41.2 at the highest**) and
+    // two zones of one preset beat against each other in a key crossfade: the owner heard the
+    // nylon guitar's A4 as "a double note, one of them out of tune" (2026-11-30).
+    let n = (fs / f + 0.5).round().max(2.0) as usize;
     let mut rng = Rng(seed);
     let mut line: Vec<f64> = (0..n).map(|_| rng.next()).collect();
     // Soften the excitation (a pick, not a hammer).
@@ -122,10 +132,54 @@ fn pluck(key: u8, secs: f64, seed: u64) -> (Vec<f32>, f32) {
         out.push(a * fade);
         i = (i + 1) % n;
     }
-    (
-        normalize(out, 0.5),
-        (1200.0 * math::log2(actual / f)) as f32,
-    )
+    normalize(out, 0.5)
+}
+
+/// The frequency of `x` near `about`, in Hz, from the phase it gains between two windows.
+///
+/// Two half-second windows, the second right after the first: the signal's phase at `about`
+/// is measured in each and the drift between them is the frequency error. On a decaying
+/// harmonic signal this is good to a hundredth of a cent, which no spectral peak can manage
+/// at 65 Hz without a window longer than the sample. `None` when there is not enough sound
+/// to read, or when the signal holds nothing there.
+///
+/// Deterministic: `cantus_dsp::math` only, so every machine measures the same pitch and the
+/// built-in's declared tuning is the same bits everywhere.
+pub fn pitch_of(x: &[f32], rate: f64, about: f64) -> Option<f64> {
+    // Past the attack, and long enough that a cent of error is a readable phase at 65 Hz.
+    let at = (0.02 * rate) as usize;
+    let l = (0.25 * rate) as usize;
+    if l < 16 || x.len() < at + 2 * l {
+        return None;
+    }
+    let one = |from: usize| -> (f64, f64) {
+        let mut re = 0.0;
+        let mut im = 0.0;
+        for (k, v) in x[from..from + l].iter().enumerate() {
+            // A Hann window on each segment. Without one the harmonics leak into the
+            // estimate through a rectangular window's sidelobes: measured, 0.23 cents of
+            // error at 65 Hz, which is more than this is meant to resolve.
+            let w = 0.5 - 0.5 * math::cos(TAU * k as f64 / l as f64);
+            let p = -TAU * about * (from + k) as f64 / rate;
+            re += *v as f64 * w * math::cos(p);
+            im += *v as f64 * w * math::sin(p);
+        }
+        (re, im)
+    };
+    let (ar, ai) = one(at);
+    let (br, bi) = one(at + l);
+    if ar * ar + ai * ai < 1.0e-12 || br * br + bi * bi < 1.0e-12 {
+        return None;
+    }
+    // The phase the second window gained on the first, wrapped into (−π, π].
+    let mut d = math::atan2(bi, br) - math::atan2(ai, ar);
+    while d > std::f64::consts::PI {
+        d -= TAU;
+    }
+    while d <= -std::f64::consts::PI {
+        d += TAU;
+    }
+    Some(about + d / (TAU * l as f64 / rate))
 }
 
 /// An inharmonic bell: partial ratios and amplitudes, each decaying on its own.
@@ -234,16 +288,29 @@ fn drum(kind: u8, seed: u64) -> Vec<f32> {
     normalize(v, 0.5)
 }
 
+/// Build a built-in. `tune_ct` is `None` for anything with a pitch: it is then **measured
+/// from the samples themselves** ([`pitch_of`]) rather than taken from a model of whatever
+/// made them — which is the lesson of 2026-11-30, when a half-sample sign in the plucked
+/// strings' model left every plucked zone sharp by up to 41 cents and two zones of one
+/// preset beating in a key crossfade. `Some(0.0)` is for the unpitched (the noise, the drum
+/// kit), whose `root` says where they sit on a keyboard and not what note they are.
 fn make(
     key: &'static str,
     rate: u32,
     root: u8,
-    tune_ct: f32,
+    tune_ct: Option<f32>,
     loop_points: Option<(u32, u32)>,
     data: Vec<f32>,
     periodic: bool,
 ) -> Builtin {
     let frames = data.len();
+    let tune_ct = tune_ct.unwrap_or_else(|| {
+        let f = midi_hz(root as f64);
+        match pitch_of(&data, rate as f64, f) {
+            Some(got) => (1200.0 * math::log2(got / f)) as f32,
+            None => 0.0,
+        }
+    });
     let mut levels: [Option<Arc<[f32]>>; MAX_LEVELS] = Default::default();
     let mut cur = data;
     for (k, slot) in levels.iter_mut().enumerate() {
@@ -278,7 +345,7 @@ fn cycle_builtin(key: &'static str, data: Vec<f32>) -> Builtin {
         key,
         rate as u32,
         CYCLE_ROOT,
-        tune as f32,
+        Some(tune as f32),
         Some((0, CYCLE as u32 - 1)),
         data,
         true,
@@ -311,20 +378,20 @@ fn build() -> Vec<Builtin> {
         "noise",
         44_100,
         60,
-        0.0,
+        Some(0.0),
         Some((22_050, 88_199)),
         normalize(noise, 0.5),
         false,
     ));
     for (key, name) in [(36u8, "pluck_c2"), (60, "pluck_c4"), (84, "pluck_c6")] {
-        let (d, tune) = pluck(key, 2.4 - key as f64 / 60.0, 0xC0FFEE + key as u64);
-        v.push(make(name, 44_100, key, tune, None, d, false));
+        let d = pluck(key, 2.4 - key as f64 / 60.0, 0xC0FFEE + key as u64);
+        v.push(make(name, 44_100, key, None, None, d, false));
     }
     v.push(make(
         "bell_soft",
         44_100,
         72,
-        0.0,
+        None,
         None,
         bell(72, 0.35),
         false,
@@ -333,27 +400,30 @@ fn build() -> Vec<Builtin> {
         "bell_hard",
         44_100,
         72,
-        0.0,
+        None,
         None,
         bell(72, 1.0),
         false,
     ));
+    // The pad's five layers are detuned −9, −4, 0, +4.5 and +10 cents **on purpose** — that
+    // spread is the sound. Its middle layer is exactly its root, so its correction is zero by
+    // construction, and measuring it would only report where in the beat the window landed.
     v.push(make(
         "pad",
         44_100,
         48,
-        0.0,
+        Some(0.0),
         Some((44_100, 129_999)),
         pad(48, 3.0),
         false,
     ));
-    v.push(make("kick", 44_100, 36, 0.0, None, drum(0, 1), false));
+    v.push(make("kick", 44_100, 36, Some(0.0), None, drum(0, 1), false));
     for (i, name) in ["snare_1", "snare_2", "snare_3"].into_iter().enumerate() {
         v.push(make(
             name,
             44_100,
             38,
-            0.0,
+            Some(0.0),
             None,
             drum(1, 100 + i as u64),
             false,
@@ -364,14 +434,30 @@ fn build() -> Vec<Builtin> {
             name,
             44_100,
             42,
-            0.0,
+            Some(0.0),
             None,
             drum(2, 200 + i as u64),
             false,
         ));
     }
-    v.push(make("hat_open", 44_100, 46, 0.0, None, drum(3, 300), false));
-    v.push(make("click", 44_100, 60, 0.0, None, drum(4, 400), false));
+    v.push(make(
+        "hat_open",
+        44_100,
+        46,
+        Some(0.0),
+        None,
+        drum(3, 300),
+        false,
+    ));
+    v.push(make(
+        "click",
+        44_100,
+        60,
+        Some(0.0),
+        None,
+        drum(4, 400),
+        false,
+    ));
     let organ = [1.0, 0.8, 0.0, 0.6, 0.0, 0.45, 0.0, 0.35, 0.0, 0.0, 0.0, 0.2];
     v.push(cycle_builtin(
         "organ",
@@ -419,3 +505,7 @@ pub fn index_of(key: &str) -> Option<u8> {
         .position(|b| b.key == key)
         .map(|i| i as u8 + 1)
 }
+
+#[cfg(test)]
+#[path = "exemplar_builtin_tests.rs"]
+mod tests;
