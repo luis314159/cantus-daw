@@ -166,3 +166,19 @@ and the core, engine, project, AI and DSP suites), they asked for, and got:
   counted them dropped. Measured with the old demos alone in nine places: the same drops at
   the same point, so it was the harness, not the songs. The test now polls as a frame does.
 - `instrument_reference`, `inst_contract` (rest) and `cantus-core`'s clear test — above.
+
+## Suites run (Windows, this branch)
+
+- `cantus-core`, `cantus-engine`, `cantus-project`, `cantus-ai`, `cantus-dsp` (`--no-fail-fast`):
+  4 271 passed, 2 failed, 147 ignored — the two (`set_clamps_rounds_and_clear_restores_the_default`,
+  `at_rest::arcus`) answered above and run again green (50 and 55 passed).
+- `cantus-ui` whole (`--no-fail-fast`): 3 153 passed, 5 failed, 61 ignored — the five answered
+  above and run again green (`kit::skin` 37, `learn_everywhere` 12, `preset_render` 2,
+  `ux_help_line` 1, `project_ids_e2e` 3), with `demos` 13, `arcus_pick_e2e` 2 and
+  `arcus_ship_e2e` 2.
+- `cargo clippy --all-targets -p cantus-core -p cantus-engine -p cantus-ui -- -D warnings`:
+  green. `rustfmt` file by file on every changed file (`cargo fmt --all` fails on Windows with
+  os error 206).
+- **Not run**: the Linux check in WSL (F: had 15 GB free; the WSL disk lives on F: and grows
+  30–40 GB in a build — `tools/wsl/guarded.sh` would stop it under its floor) and so
+  `cargo fmt --all -- --check` on Linux; the web crate's tests and the WebAssembly budget.
