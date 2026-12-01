@@ -447,3 +447,79 @@ Above 160 Hz, in the first 100 ms, the render is within about ±8 dB everywhere.
 
 Together with the band-outlasts-its-modes factor of 2-3 measured in the decay pass, the chain now
 has two independent measured signatures to be judged against before anybody writes it.
+
+---
+
+## 2026-12-01, the levels: what one mode is worth, with the energy conserved
+
+The last big piece of the reverse engineering. Until now the plate's observation weights came from
+the study's `levels_db` for the identified lines and a half-octave median of those same lines for
+everything else, held flat above 2.9 kHz. Three things were wrong with that, and
+`tools/tympanum-phys/plate_levels.py` fixes all three from one spectrum with **every hertz spent
+exactly once**:
+
+1. **the study's levels double count a cluster.** They come from each partial's own +-12 Hz
+   baseband envelope, so lines closer than ~24 Hz share most of their band - and six of this
+   ride's lines sit inside 29 Hz at 344-373 Hz. Now every FFT bin is assigned to the **nearest**
+   line within 2 Hz and counted once, so a cluster shares its energy instead of multiplying it;
+2. **a curve built from identified lines describes the lines, not the modes.** An ESPRIT finds a
+   band's *strongest* partials, and a denser band puts its strongest further over its median, so
+   the bias grows with frequency. What a typical mode is worth is the band's **residual** - what
+   is left after the lines - divided by the modes the plate's own Weyl density gives that band;
+3. **above 2.9 kHz there were no lines at all**, so the curve was held flat and guessed.
+
+### What the residual says, and why it is clean exactly where it was needed
+
+Over 2.9 kHz the identified lines stop, so a third octave **is** its own residual and the
+measurement has nothing to subtract. There the per-mode level falls about **12 dB an octave**:
+-20.9, -28.0, -30.9, -31.4, -35.9, -38.9 dB at 3.2, 4, 5, 6.3, 8 and 10.1 kHz.
+
+Most of that is **not** the microphone. A 160 us contact - the stick tip's own measured median
+width - has a spectrum of -9.7 dB at 6.3 kHz and -29.5 at 10.1 relative to its DC, so the curve
+is the **product** of what the contact gives a mode and what the microphone makes of it. That is
+exactly what a render driven by a flat impulse needs, and it resolves an inconsistency this round
+had parked: the measured levels already carry the real stick, so a modelled pulse must not be put
+in front of them, and the modes the levels do not reach must carry the contact's roll-off
+themselves. One curve does both.
+
+Below 2.9 kHz the residual is **not** usable: the lines hold 46-97 % of those bands, so the
+residual is a small difference of large numbers and swings 15-25 dB between neighbours. Said here
+so nobody reads the low half of that table as a result.
+
+### Where the curve stops, and why it is not carried on
+
+At **10.1 kHz**. The 12.7 kHz band drops 9.2 dB in one third octave - steeper than every octave
+below it - which is the shape of a 44.1 kHz chain's band edge, not of a plate; and this ride
+crosses its coincidence frequency at **14.7 kHz**, where a plate becomes a supersonic radiator and
+its efficiency **rises**. Carrying the fall on would be wrong twice, and it shows: with the fall
+carried on the render reads 16 kHz **10 dB under** the recording, and holding the last measured
+value reads within **3 dB**.
+
+### Each lane its own curve, and the soft take, not the hard one
+
+The Ride, OH and Amb microphones give curves 10-14 dB apart at the top, which is what the design's
+two lanes are for - the near lane is the Ride and the side lane the OH. And the curve is taken from
+the **softest** take available, because a hard stroke reads 5-10 dB brighter at 3-10 kHz and that
+extra is the chain's colour, not a linear plate's: a third measured signature for the
+nonlinearity, after the band outlasting its modes by 2-3x and the 2-4 kHz octaves peaking at 261
+and 487 ms.
+
+### Where the render is now
+
+| | judge, dB a cell (plate only, over 160 Hz) |
+|---|---|
+| take 09 (soft-mid) | **6.02** |
+| take 11 | **5.33** |
+| take 15 (hard) | **4.89** |
+
+Octaves against the hard take, each relative to its own loudest: 250 Hz -1.0 against -3.2, 500
+-1.8 / -5.2, 1 k -13.0 / -10.7, 2 k -4.1 / -4.2, 4 k 0.0 / 0.0, 8 k -6.7 / -8.4, 16 k -12.2 /
+-15.3 - **within 1.7 to 3.4 dB from 250 Hz to 16 kHz**. Spectral centroid 4 067 -> 2 672 Hz on the
+recording against 3 687 -> 2 322 on the render. Crest 16.7 dB against 15.2.
+
+**And what is now an input rather than a prediction**, stated plainly: the band levels. Using a
+measured observation curve makes them so, and the judge can no longer test them. What stays
+testable is everything not fitted here - the decay, the splits, the attack's shape, the per-mode
+statistics, the two lanes - and the check that the curve is the plate's and not one file's is
+that it comes out within 2-4 dB on takes and microphones it was not derived from. The radiation
+model, when it is written, has to **predict** this curve; that is the test it will face.

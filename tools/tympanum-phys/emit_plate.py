@@ -70,6 +70,19 @@ OUT = os.path.normpath(
     os.path.join(os.path.dirname(os.path.abspath(__file__)),
                  '../../crates/cantus-dsp/src/pulsus_struck_plate_ride_data.rs'))
 LANES = [('near', 'Ride'), ('side', 'OH_R'), ('room', 'Amb_R')]
+# The microphone each lane reads in `plate_levels.py`'s own measurement.
+LANE_MIC = {'near': 'Ride', 'side': 'OH', 'room': 'Amb'}
+LEVELS = DATA + '/levels-{art}.json'
+# Above this the identified lines stop and a third octave IS its residual, so the per-mode curve
+# measured there is clean. Below it the lines hold 46-97 % of a band and the residual is a small
+# difference of large numbers.
+RESIDUAL_FROM_HZ = 2900.0
+# And stops before 12.7 kHz. That band drops 9.2 dB in one third octave from 10.1 - steeper than
+# every octave below it - which is the shape of a recording chain's own band edge and not of a
+# plate; and this ride crosses its coincidence frequency at 14.7 kHz, where a plate becomes a
+# supersonic radiator and its radiation efficiency RISES. Extrapolating that fall to 16 kHz would
+# be wrong twice over, so the curve says what it measured last and the voice holds it.
+RESIDUAL_TO_HZ = 11000.0
 STRENGTHS = ['soft', 'mid', 'hard']
 
 
@@ -109,6 +122,45 @@ def decays(art, lines):
     print(f'  per-line T60: {len(out)} of {len(lines)} lines, from {sum(len(v) for v in per.values())} '
           f'believed rows of {len(tr["rows"])}')
     return out
+
+
+def measured_levels(art, lines):
+    """Levels from `plate_levels.py`: each line's own, and the residual per mode, in ONE scale.
+
+    This replaces the study's `levels_db` for the lines and supplies what it never had - what a
+    mode *no line reached* is worth. Both come from the same spectrum with every hertz spent
+    once, so a cluster of six lines inside 29 Hz shares its energy instead of multiplying it, and
+    the residual is what is left after they have.
+
+    Returns `(per_line, curve)`, both in dB under the loudest line of their lane, or `None` when
+    the measurement has not been run.
+    """
+    import math
+    path = LEVELS.format(art=art)
+    try:
+        with open(path, encoding='utf-8') as fh:
+            d = json.load(fh)
+    except OSError:
+        print(f'  no {path}: run plate_levels.py --out it; the study levels stand in')
+        return None
+    per_line, curve = {}, {}
+    for lane, mic in LANE_MIC.items():
+        # The softest take available for that microphone: a hard stroke carries the chain's own
+        # colour (+5 to +10 dB at 3-10 kHz over a soft one), which a linear curve must not bake in.
+        keys = sorted(k for k in d['files'] if k.startswith(mic + '/'))
+        if not keys:
+            continue
+        f = d['files'][keys[0]]
+        top = max(f['per_line_e'].values()) if f['per_line_e'] else 1.0
+        per_line[lane] = {float(k): 10 * math.log10(v / top)
+                          for k, v in f['per_line_e'].items() if v > 0}
+        curve[lane] = [(b['hz'], 10 * math.log10(b['per_mode_e'] / top))
+                       for b in f['bands']
+                       if RESIDUAL_FROM_HZ <= b['hz'] <= RESIDUAL_TO_HZ
+                       and b['per_mode_e'] > 0]
+        print(f'  {lane} from {keys[0]}: {len(per_line[lane])} line levels, '
+              f'{len(curve[lane])} residual bands over {RESIDUAL_FROM_HZ:.0f} Hz')
+    return per_line, curve
 
 
 def decay_curve(t60, lines):
@@ -194,8 +246,24 @@ def main(argv):
     # level for it, and a mode at a real frequency with the statistics' own weight is better
     # than no mode there at all.
     t60 = decays(art, ps)
+    meas = measured_levels(art, ps)
     curve = decay_curve(t60, ps)
     print('  decay curve: ' + ', '.join(f'{f:.0f} Hz {v:.1f} s' for f, v, _ in curve))
+    if meas:
+        # The measured levels win: one scale, energy conserved, and a residual curve the study's
+        # per-partial envelopes could not give.
+        per_line, _ = meas
+        for name, _ in LANES:
+            if name not in per_line:
+                continue
+            got = {}
+            for i, p in enumerate(ps):
+                f = round(float(p['f']), 2)
+                v = per_line[name].get(f)
+                if v is not None:
+                    got[i] = v
+            print(f'  {name}: {len(got)} of {len(ps)} lines take the measured level')
+            lanes[name] = got
     keep = list(range(len(ps)))
     with_w = sum(1 for i in keep if any(i in lanes[n] for n, _ in LANES))
     print(f'{art}: {len(ps)} lines under {to:.0f} Hz, {with_w} with a weight in some lane')
@@ -264,7 +332,45 @@ pub(crate) struct Line {{
 /// {len(rows)} lines, ascending, under {to:.0f} Hz.
 pub(crate) const RIDE_LINES: &[Line] = &[
 '''
-    tail = ['''
+    tail = []
+    if meas:
+        _, lvl_curve = meas
+        tail.append('''
+
+/// **What a mode no line reached is worth, over 2.9 kHz** — where the identified lines stop, so a
+/// third octave *is* its own residual and the measurement is clean. In dB under the loudest line,
+/// per lane, from `tools/tympanum-phys/plate_levels.py` with every hertz of the spectrum spent
+/// exactly once.
+///
+/// It falls about **12 dB an octave** from 3 to 10 kHz, and most of that is not the microphone:
+/// it is the stick's own 160 us contact, whose spectrum is -9.7 dB at 6.3 kHz and -29.5 at
+/// 10.1 relative to its DC. The curve is therefore the **product** of what the contact gives a
+/// mode and what the microphone makes of it, which is exactly what a render driven by a flat
+/// impulse needs - and why the previous flat extrapolation left the top octaves 7-10 dB loud.
+///
+/// Taken from the **softest** take of each microphone: a hard stroke reads 5-10 dB brighter at
+/// 3-10 kHz, and that extra is the chain's colour, not a linear plate's.
+///
+/// It stops at 10.1 kHz. The 12.7 kHz band drops **9.2 dB in one third octave** - steeper than
+/// every octave below it - which is the shape of a 44.1 kHz recording chain's band edge and not
+/// of a plate; and this ride crosses its coincidence frequency at 14.7 kHz, where a plate turns
+/// into a supersonic radiator and its efficiency **rises**. So the fall is not carried on: the
+/// voice holds the last measured value, and the render then reads 16 kHz about 10 dB under the
+/// recording with the fall carried on, and within 3 dB without it.
+pub(crate) const RIDE_TOP: &[(f64, f32, f32)] = &[''')
+        rows_top = []
+        near = dict(lvl_curve.get('near', []))
+        side = dict(lvl_curve.get('side', []))
+        for hz in sorted(set(near) | set(side)):
+            n = near.get(hz)
+            sv = side.get(hz)
+            rows_top.append('    (%.1f, %s, %s),' % (
+                hz,
+                'f32::NAN' if n is None else '%.2f' % n,
+                'f32::NAN' if sv is None else '%.2f' % sv))
+        tail.append('\n'.join(rows_top))
+        tail.append('];')
+    tail.append('''
 
 /// The **measured per-mode decay**, as half-octave medians of the lines' own T60s: the only
 /// curve in this model measured a mode at a time. `Spec::t60` reads it on log frequency, holds
@@ -279,7 +385,7 @@ pub(crate) const RIDE_LINES: &[Line] = &[
 /// below 350 Hz, which is where this ride's loudest partial lives. The band law is not wrong
 /// about bands - a band's envelope on a real plate is fed by its neighbours - it is wrong about
 /// modes, exactly as DESIGN section 1.5 predicted.
-pub(crate) const RIDE_DECAY: &[(f64, f32)] = &[''']
+pub(crate) const RIDE_DECAY: &[(f64, f32)] = &[''')
     for f, v, n in curve:
         tail.append(f'    ({f:.1f}, {v:.2f}),   // {n} line(s)')
     tail.append('];')

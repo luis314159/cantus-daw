@@ -14,6 +14,7 @@
 //! `the_decay_estimator_is_pinned_before_it_is_believed`) — round 43 spent a day on an
 //! Exemplar bug that a measurement believed too early had made worse.
 
+use super::super::ride_data::RIDE_TOP;
 use super::super::{ladder, Line, Mode, RIDE};
 use super::{Bank, LET_GO, RADIUS_MAX};
 use crate::math;
@@ -771,7 +772,7 @@ fn a_struck_plate_falls_silent() {
 /// 300 Hz was then handed that level: the 79 Hz mode came out 40 dB over the line measured for
 /// it. A median of one line is that line, which is still the only thing measured about its
 /// band.
-fn band_curve(pick: fn(&Line) -> f32) -> Vec<(f64, f64)> {
+fn band_curve(pick: fn(&Line) -> f32, top: fn(&(f64, f32, f32)) -> f32) -> Vec<(f64, f64)> {
     let mut bins: Vec<(i64, Vec<f64>, Vec<f64>)> = Vec::new();
     for l in RIDE.lines {
         let v = pick(l);
@@ -810,6 +811,16 @@ fn band_curve(pick: fn(&Line) -> f32) -> Vec<(f64, f64)> {
             let fbar = fs.iter().sum::<f64>() / fs.len() as f64;
             (math::exp2(fbar), mid)
         })
+        // And over 2.9 kHz, where the lines stop, the **measured residual per mode** - a third
+        // octave there is its own residual, so what a mode is worth is read straight off the
+        // recording with the lines' energy already taken out. It falls about 12 dB an octave,
+        // most of which is the stick's 160 us contact rather than the microphone, which is why
+        // a render driven by a flat impulse wants exactly this product. The flat extrapolation
+        // this replaces left the top octaves 7-10 dB loud against the hard take.
+        .chain(RIDE_TOP.iter().filter_map(|r| {
+            let v = top(r);
+            v.is_finite().then_some((r.0, v as f64))
+        }))
         .collect()
 }
 
@@ -927,8 +938,8 @@ fn the_rides_first_sound() {
     // `omega^2` times a draw instead. That was the previous render, and it is kept because it
     // is what the owner heard when he said the rides did not sound like rides.
     let drawn = std::env::var_os("CANTUS_PLATE_DRAWN").is_some();
-    let near_c = band_curve(|l| l.near_db);
-    let side_c = band_curve(|l| l.side_db);
+    let near_c = band_curve(|l| l.near_db, |r| r.1);
+    let side_c = band_curve(|l| l.side_db, |r| r.2);
     assert_eq!(
         b.built(),
         modes.len(),
