@@ -880,6 +880,16 @@ fn short_of(word: &str, drawn: &str) -> bool {
         ("fm.wave.square", "fm.wave.square_short"),
         ("fm.op.ratio", "fm.freq.ratio_short"),
         ("fm.op.fixed", "fm.freq.fixed_short"),
+        // r43:arcus-ship — Arcus's cross-tunings: the card's chips are the strings' letters.
+        (
+            "arcus.cross_kind.standard",
+            "arcus.cross_kind.standard.chip",
+        ),
+        ("arcus.cross_kind.aeae", "arcus.cross_kind.aeae.chip"),
+        ("arcus.cross_kind.gdgd", "arcus.cross_kind.gdgd.chip"),
+        ("arcus.cross_kind.adae", "arcus.cross_kind.adae.chip"),
+        ("arcus.cross_kind.calico", "arcus.cross_kind.calico.chip"),
+        ("arcus.cross_kind.ddad", "arcus.cross_kind.ddad.chip"),
     ];
     pairs
         .iter()

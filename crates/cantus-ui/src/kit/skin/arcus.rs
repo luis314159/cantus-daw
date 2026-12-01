@@ -18,8 +18,10 @@ const fn pair(h: f32, s: f32, dark_l: f32, light_l: f32) -> Pair {
     }
 }
 
-/// Arcus: varnished maple, the bow in garnet (335°: 33° from Fides's copper, the nearest
-/// wood; the house rule keeps no two faces of one material within 20°), the rosin in amber.
+/// Arcus: varnished maple, the bow in a plum garnet (312°; round 42 had 335°, which sits 3°
+/// from Comparatio's walnut colourway — the house rule keeps no two faces of one material
+/// within 20°, and it reached Arcus once Arcus joined `ALL`, r43:arcus-ship: 312° is 26° from
+/// Comparatio and 56° from Fides's copper, the nearest woods), the rosin in amber.
 pub const ARCUS: Skin = Skin {
     key: "inst.arcus",
     surface: Tint {
@@ -27,7 +29,7 @@ pub const ARCUS: Skin = Skin {
         sat: 0.20,
         amount: 0.85,
     },
-    accent: Some(pair(335.0, 0.62, 0.74, 0.34)),
+    accent: Some(pair(312.0, 0.62, 0.74, 0.34)),
     accent2: Some(pair(40.0, 0.78, 0.64, 0.30)),
     material: Material::Wood,
     display: Display::Glass,

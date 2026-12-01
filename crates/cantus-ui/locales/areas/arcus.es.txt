@@ -170,3 +170,6 @@ arcus.vib_src_kind.mpe.short = MPE
 arcus.friction_kind.hyperbolic.short = Hiperb.
 arcus.dir_kind.alt.short = Alt.
 arcus.direction.short = Arco, pizz, trém.
+
+# r43:arcus-ship — la línea de ayuda sobre la imagen (ADR 0109).
+arcus.picture.hint = Arrastra a lo ancho para llevar el arco hacia el puente (izquierda) o el diapasón (derecha); arriba y abajo para apretarlo más o menos.

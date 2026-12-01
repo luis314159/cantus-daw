@@ -6,7 +6,7 @@
 //! table.
 
 use crate::controllers_words::Word;
-use cantus_core::inst::{fm, wavetable as unda};
+use cantus_core::inst::{arcus, fm, wavetable as unda};
 use cantus_core::InstrumentKind;
 
 /// A parameter's field: its key with each slot's number or letter left out — `osc2.wt`
@@ -326,6 +326,16 @@ pub fn words(kind: InstrumentKind, key: &str) -> Option<Vec<Word>> {
             "fides.mode_kind.mono",
             "fides.mode_kind.legato",
         ]),
+        // r43:arcus-ship — Arcus (views/inst/arcus.rs), in its stepped keys' orders; the
+        // cross-tunings by their full names (the editor's chips are their short forms).
+        (BowedString, "inst") => named("arcus.inst_kind", &arcus::INSTRUMENTS),
+        (BowedString, "tech") => named("arcus.tech_kind", &arcus::TECHNIQUES),
+        (BowedString, "mode") => named("arcus.mode_kind", &arcus::MODES),
+        (BowedString, "dyn.src") => named("arcus.dyn_src_kind", &arcus::DYN_SOURCES),
+        (BowedString, "vib.src") => named("arcus.vib_src_kind", &arcus::VIB_SOURCES),
+        (BowedString, "bow.friction") => named("arcus.friction_kind", &arcus::FRICTIONS),
+        (BowedString, "bow.dir") => named("arcus.dir_kind", &arcus::DIRECTIONS),
+        (BowedString, "tuning.strings") => named("arcus.cross_kind", &arcus::CROSS_TUNINGS),
         (Dancer, "visible" | "view.top") => keys(&["dance.off", "dance.on"]),
         (Dancer, "view.mode") => keys(&crate::views::inst::dancer::controls::VIEWS),
         _ => return None,

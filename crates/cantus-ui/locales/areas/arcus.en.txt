@@ -170,3 +170,6 @@ arcus.vib_src_kind.mpe.short = MPE
 arcus.friction_kind.hyperbolic.short = Hyperb.
 arcus.dir_kind.alt.short = Alt.
 arcus.direction.short = Bow, pizz, trem
+
+# r43:arcus-ship — the help line over the picture (ADR 0109).
+arcus.picture.hint = Drag across to move the bow toward the bridge (left) or the fingerboard (right); up and down to press it harder or lighter.

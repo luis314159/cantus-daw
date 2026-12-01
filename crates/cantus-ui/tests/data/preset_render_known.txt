@@ -1,3 +1,25 @@
 # The presets that fail a check of tests/preset_render.rs: <id> <check> <measured>
 # (LU off the window's centre, dBFS, share of a core). The library's round
 # retunes them and strikes them off (ADR 0101 §5).
+# r43:arcus-ship — Arcus joined ALL (2026-11-30) with its presets levelled in music
+# (arcus_level_e2e, within 1.5 LU of each other on a CC1 phrase), not on the browser's role
+# phrases; the owner's ABX tunes its levels with its sound.
+arcus.preset.cello_pizz level 2.14
+arcus.preset.cello_pizz_ring level 3.00
+arcus.preset.bass level -4.47
+arcus.preset.bass_cantabile level -5.04
+arcus.preset.bass_tasto level -5.85
+arcus.preset.bass_plain level -4.66
+arcus.preset.bass_detache level -5.37
+arcus.preset.bass_marcato level -5.95
+arcus.preset.bass_portamento level -4.57
+arcus.preset.bass_pizz_jazz level 4.04
+arcus.preset.violin level 2.88
+arcus.preset.violin_cantabile level 3.18
+arcus.preset.violin_tasto level 3.02
+arcus.preset.violin_plain level 2.83
+arcus.preset.violin_detache level 2.83
+arcus.preset.violin_portamento level 2.99
+arcus.preset.violin_pizz level 2.28
+arcus.preset.viola_pizz level 3.76
+arcus.preset.viola_tremolo level -2.39

@@ -196,6 +196,8 @@ fn drag(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, r: Rect, salt: &
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
     }
+    // r43:arcus-ship — the help line says what the drag does (ADR 0109).
+    crate::views::hint::said_with(resp, || crate::i18n::t("arcus.picture.hint"));
 }
 
 /// Which of the scene's instruments `fs` plays.
