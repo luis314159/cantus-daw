@@ -609,3 +609,50 @@ It also joins the three signatures already measured for the chain - the band out
 modes by 2-3x, the 2-4 kHz octaves peaking at 261 and 487 ms, and a hard stroke reading 5-10 dB
 brighter at 3-10 kHz - and it is the one that is **cheap to build and loud in the result**: a
 shaped noise floor per band, 25 dB down, decaying with its band.
+
+### Built, and it closes the gap
+
+`cantus_dsp::pulsus::struck::plate::field::Field` (`pulsus_struck_plate_field.rs`, eight tests).
+Nineteen third octaves from 200 Hz to 12.7 kHz, each one taking the plate's own lane signal
+through a third-octave band-pass, following its mean square with a 20 ms time constant, and
+playing its own noise through the same band at the measured floor. **Driven by the modes**, so
+every band inherits its decay from the modes that are in it - no second decay law, no bookkeeping,
+and a band with nothing left in it falls silent.
+
+It reuses the drums' band-pass (`struck::field::Third`, made `pub(crate)` for it) rather than
+growing a second one: three sections at Q 2.201 are a third octave wide at -3 dB and fall 18 dB an
+octave, and the reason that matters - one section falls 6, and fifteen bands of noise through such
+skirts are a hiss over the whole spectrum - should not have to be rediscovered per instrument.
+
+The statistic, which is the whole point, measured rather than set:
+
+| | 200-400 | 400-800 | 800-1600 | 1600-3200 | 3200-6400 | 6400-12800 |
+|---|---|---|---|---|---|---|
+| recording, take 15 | 10.33 | 9.11 | 9.36 | 10.18 | 8.77 | 7.28 |
+| the render, before | 23.41 | 22.51 | 22.34 | 23.30 | 20.36 | 12.18 |
+| **the render, with the field** | **10.78** | **10.74** | **9.66** | **10.31** | **8.75** | **6.06** |
+
+Within 0.1 to 1.6 dB of the recording in every band. The judge moved with it, to **5.87 dB a cell
+against take 09 and 4.77 against the hard take**, and the octave balance and the centroid did not
+move (the field is 25 dB down: it is a texture, not a level).
+
+Its own tests hold what a measured component should: the floor comes out within **2.5 dB** of the
+table at every band centre, measured on a rendered tone rather than read back from the setting;
+the statistic is measured on a rendered signal by Goertzel at a 50 Hz cell's own resolution, so
+the test owes nothing to a transform library; off adds **exactly** nothing; silence in from rest is
+silence out to the bit; a band that has died is 60 dB under within 40 time constants and the test
+says why that is the right number to ask for; block 1/7/64/480/4096 render the same bits.
+
+Two of my own slips its tests caught. `(salt as u32) | 1` maps 0x51E6 and 0x51E7 to the same state,
+so two plates side by side in a kit would have shared a field - the salt is mixed before it is
+forced odd now. And the first "a band that has died" test measured the **maximum over a window
+starting at 10 time constants**, which is the level at that window's start (7e-3) and says nothing
+about where it is going; a geometric follower needs the window to start where the claim is.
+
+**What it is not, and the obligation that comes with it.** It is a *parallel* path: it does not
+take the energy it plays out of the modes, so it is not the energy-conserving chain the design
+plans. It is a measured stand-in for the chain's **spectral** effect, built because the level is
+measured and the cost is 3 % of the bank. When the chain lands, this field's ratios must be
+**re-measured against it** and may well go to zero. What keeps that honest is that the statistic
+is a measurement of the render: if the chain fills the spectrum by itself, the test will say so
+with the field off.

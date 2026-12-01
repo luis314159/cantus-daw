@@ -1031,8 +1031,11 @@ fn the_rides_first_sound() {
     let n = (secs * SR) as usize;
     let width = if drawn { (160.0e-6 * SR) as usize } else { 1 };
     let mut live: Vec<(f64, usize)> = Vec::new();
+    let mut fld = super::super::field::Field::new(SR, RIDE.salt);
+    fld.set_on(std::env::var_os("CANTUS_PLATE_NOFIELD").is_none());
     let mut strike = |b: &mut Bank, at: &[usize], watch: bool| -> (Vec<f32>, Vec<f32>) {
         b.rest();
+        fld.rest();
         let mut near = Vec::with_capacity(n);
         let mut room = Vec::with_capacity(n);
         for i in 0..n {
@@ -1051,8 +1054,14 @@ fn the_rides_first_sound() {
                 }
             }
             let (m, s) = b.step(force);
-            near.push(m);
-            room.push(s);
+            // **The band field**, which is most of why a cymbal sounds like metal and not like a
+            // bank of tones: a broadband floor 20-28 dB under each band's own modal level
+            // (9-11 dB at the top octave), driven by the modes band by band so it inherits
+            // their decay. `CANTUS_PLATE_NOFIELD=1` leaves it out, which is what the owner heard
+            // when he said it still felt a little fake.
+            let (fm, fs) = fld.tick(m, s);
+            near.push(m + fm);
+            room.push(s + fs);
             if watch && i % (SR as usize / 2) == 0 {
                 live.push((i as f64 / SR, b.live()));
             }

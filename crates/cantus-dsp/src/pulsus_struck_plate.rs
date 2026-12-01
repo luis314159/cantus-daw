@@ -47,6 +47,10 @@ use crate::math;
 /// both observation lanes.
 #[path = "pulsus_struck_plate_bank.rs"]
 pub(crate) mod bank;
+/// The broadband part of a cymbal: most of why one sounds like metal and not like a bank of
+/// tones. Measured, and driven by the modes band by band.
+#[path = "pulsus_struck_plate_field.rs"]
+pub(crate) mod field;
 /// The ride's identified lines and the weight each microphone measured for them (generated).
 #[path = "pulsus_struck_plate_ride_data.rs"]
 pub(crate) mod ride_data;

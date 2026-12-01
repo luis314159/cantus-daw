@@ -3545,3 +3545,11 @@ vibrato rocks the hand. The body, the head and the face are a baked picture that
   behind a switch is worth having for the mounted sound, off by default: a modelled cymbal should
   not carry one studio's hardware. Two modes, a fixed frequency, a short decay (DESIGN's T-10
   already reserves the place).
+
+- **The plate's band field, and the obligation it carries** (round 43/44): the plate voice now has
+  a measured broadband floor per third octave, driven by its own modes, because a bank of pure
+  tones reads 20-23 dB a cell on the late-spectrum statistic where DRSKit's ride reads 9-10.5 and
+  it sounds synthetic. It is a **parallel** path and not the energy-conserving chain, so when the
+  chain is built its ratios have to be re-measured against it and may go to zero. The test that
+  keeps this honest already exists and measures the render rather than the setting
+  (`plate::field::tests::the_field_puts_the_late_spectrum_where_the_recording_is`).

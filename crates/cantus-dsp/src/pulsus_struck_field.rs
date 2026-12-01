@@ -76,16 +76,35 @@ impl Bp {
 }
 
 /// A band: its sections in a row.
+///
+/// `pub(crate)` so the **plate's** own field uses this band-pass and not a second one: the
+/// skirts are the reason it is three sections (one falls 6 dB an octave, and fifteen bands of
+/// noise through such skirts are a hiss over the whole spectrum), and that reasoning should not
+/// have to be rediscovered per instrument.
 #[derive(Clone, Copy, Debug, Default)]
-struct Third([Bp; SECTIONS]);
+pub(crate) struct Third([Bp; SECTIONS]);
 
 impl Third {
-    fn new(hz: f64, sr: f64) -> Third {
+    pub(crate) fn new(hz: f64, sr: f64) -> Third {
         Third([Bp::new(hz, sr); SECTIONS])
     }
 
+    /// White noise of unit variance through this band comes out with this variance, so dividing
+    /// by its square root brings a band's noise back to unit variance.
+    pub(crate) fn energy(hz: f64, sr: f64) -> f64 {
+        let mut probe = Third::new(hz, sr);
+        let mut e = 0.0;
+        let mut x = 1.0;
+        for _ in 0..8192 {
+            let y = probe.tick(x);
+            e += y * y;
+            x = 0.0;
+        }
+        e
+    }
+
     #[inline]
-    fn tick(&mut self, x: f64) -> f64 {
+    pub(crate) fn tick(&mut self, x: f64) -> f64 {
         let mut y = x;
         for s in &mut self.0 {
             y = s.tick(y);
@@ -93,7 +112,7 @@ impl Third {
         y
     }
 
-    fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         for s in &mut self.0 {
             s.z1 = 0.0;
             s.z2 = 0.0;
