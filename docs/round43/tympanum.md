@@ -1025,3 +1025,79 @@ chance. On that word:
 
 What his word does *not* settle, and is still open on purpose: the kit as a whole against a
 recording. The cymbals are still the interim tables, and that is the next work.
+
+## The plates, in code: the mode set and the resonator
+
+L1's first two pieces are in, as `cantus_dsp::pulsus::struck::plate` — one line added to
+`pulsus_struck.rs`, which is what the design promised. Neither is reachable from the app yet;
+both are held by their own tests, and the module carries a narrow `allow(dead_code)` that leaves
+with the strike.
+
+### The mode set (`pulsus_struck_plate.rs`, nine tests)
+
+A cymbal's modes cannot be listed, and round 43 measured why before any of this was written: at
+the ride's own modal density the band under 3 kHz holds about 260 modes while an ESPRIT of order
+160 can describe 80, so the share of band energy the identified modes carry falls from 98 % at
+315 Hz to 0 % at 1 kHz **in all three microphones at once** — the analysis running out of room,
+not the instrument. So the set is generated, from two numbers that were weighed (a diameter and
+a mass) and laws with a measurement behind each: the identified lines carry the low end, a
+jittered lattice takes over above them, every generated mode is a pair split by a constant
+**0.81 %**, and the damping is per plate rather than one law.
+
+Two of my own mistakes were caught by those tests rather than by review, and both are worth
+keeping on the record:
+
+- **a split ceiling of 0.2 of the local spacing** bit at 560 Hz and so reproduced the very
+  defect the measurement had corrected — a split that shrinks in cents as the frequency rises
+  and rings dead. The ceiling is physics, not taste: a pair's members must not reach its
+  neighbours, so it is **half** the spacing, and the pairs merge into one even lattice at about
+  1.4 kHz, which is what a cymbal's top end is;
+- **the generator dropped pairs** the jitter had brought too close, which pulled the density to
+  24.6 Hz where the plate's own asks for 22.8 and made two salts build different kits. Modes are
+  now **pushed apart** (level repulsion, which is the measurement: zero gaps under 0.5 Hz in 40
+  of 40 band cells), never removed.
+
+### The resonator (`pulsus_struck_plate_bank.rs`, twenty-four tests)
+
+`bank::Bank` is the exact, impulse-invariant modal resonator the three designs converged on: one
+complex one-pole a mode, `z' = p z + j g F` with `p = e^{(−σ + jω_d)/fs}` rounded once from f64
+into f32, read as `Re z`, both observation lanes accumulated in the same pass. 14 flop a ringing
+mode. The drums' `f64` Verlet would be +88.5 cents sharp at 16 kHz at OS 2 and cost 3.56 cores
+for the kit's five plates.
+
+What the tests measure, each against something the recurrence does not share:
+
+| | measured | the bar |
+|---|---|---|
+| a struck mode against **its closed form** `g aⁿ sin(nθ)`, evaluated term by term in f64 | **4.3e−6** of peak, worst of 32 modes over four rates | 2e−5 |
+| the same mode against the **continuous** `(1/fs) e^{−σt} sin(ω_d t)/ω_d` | **1.0e−5** of peak | 5e−5 |
+| the rendered frequency at 44.1 / 48 / 96 / 192 kHz, same set | **0.00012 cents**, worst of 20 | 0.1 cent (T‑17) |
+| the rendered T60, a mode a third octave from 100 Hz to 12.5 kHz | **−0.27 %** at 317 Hz | 2 % (T‑18) |
+| block 1 / 7 / 64 / 480 / 4 096, cull on | the **same bits** | tolerance 0 (T‑15) |
+| `voice(1, 1)` | the stored poles **bit for bit** | tolerance 0 (T‑9) |
+| net modal energy, nothing driving it, 60 s | **monotone** throughout | never rises (T‑21) |
+| what the cull costs, the same plate rendered with it and without | **5.0e−11** of peak, 206 dB under | its own bound, 9.6e−10 |
+| the largest pole radius in the kit, all four rates | 1 − 1.49e−6, a factor **3.1** inside the ceiling | strictly inside |
+
+Both estimators are pinned on signals whose answer is known before anything is measured with
+them — the crossing estimator to **0.00001 cents** over 36 generated sinusoids, the decay
+estimator to **0.003 %** over 8. That discipline is this round's, and it is there because the
+Exemplar bug three days ago was made *worse* by a measurement believed too early.
+
+**One correction to the design, measured.** DESIGN §1.2 writes the force into the real part
+(`zr' = pr·zr − pi·zi + g·F`). That lane answers an impulse with a **cosine** where the mode
+answers with a sine: the two are in quadrature, so it sits `√2` of the peak away from the
+continuous mode at every frequency — measured 1.412–1.420, +3.0 dB, flat from 79 Hz to 11.2 kHz.
+The audible part is the attack: under that lane the first sample of force lands on every mode at
+full amplitude at once instead of each rising from zero over its own first quarter period, and
+on a 167-mode plate that single sample is **+5.5 dB over the whole plate's peak** — a click the
+plate does not have. The force goes into the imaginary part, which is also a flop cheaper.
+
+### What is still owed on L1
+
+The strike through the drum's Hunt–Crossley contact; the zone shapes that fill the two
+observation weights (the design's `shape`/`gdisc` tables, and `struck::kit::stands_in` extended
+to the cymbal tables, which is what gives a plate its side lane); the wiring into the kit's bank
+and the end-to-end path through `CantusApp::assemble`. **The cost is still the design's estimate
+and not a measurement** — 0.21 of a core for 5 930 modes, from a flop count; the measured figure
+needs a quiet machine and is owed before L1 is called done.

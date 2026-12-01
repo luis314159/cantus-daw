@@ -33,13 +33,20 @@
 //!
 //! Nothing here allocates on the audio thread: a plate's ladder is built once, beside the kit.
 
-// Nothing outside this file's own tests plays a mode set yet: the voice that reads it — the
-// exact impulse-invariant resonator and the strike through the drum's contact — is the next
-// delivery, and this attribute goes with it. Kept narrow on purpose: the set is the part most
-// likely to be wrong and it is held by nine tests, so it lands first and alone.
+// The set is built and [`bank::Bank`] plays it, but nothing outside these files' own tests
+// reaches either yet: the strike through the drum's Hunt-Crossley contact, the zone shapes that
+// fill the two observation lanes, and the wiring into `struck::kit` are the next delivery, and
+// this attribute goes with them. Kept narrow on purpose — the set and the resonator are the
+// parts most likely to be wrong, so they land first and alone, held by nine tests and
+// twenty-four.
 #![allow(dead_code)]
 
 use crate::math;
+
+/// The resonator that plays a set: one exact (impulse-invariant) step a sample, f32 poles,
+/// both observation lanes.
+#[path = "pulsus_struck_plate_bank.rs"]
+pub(crate) mod bank;
 
 /// What a plate is: the two measured numbers, the laws, and the lines that carry its low end.
 #[derive(Clone, Debug)]

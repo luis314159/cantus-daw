@@ -209,6 +209,15 @@ per mode i, once per output sample:
     side += v[i]*zr'                                (1 fma)
 ```
 
+> **Amended in code, 2026-12-01.** `g*F` goes into **`zi`**, not `zr`. Fed into the real
+> part the lane answers an impulse with `g a^n cos(n theta)` where the mode answers with a
+> sine: in quadrature, so `sqrt(2)` of the peak away from the continuous mode at every
+> frequency (measured 1.412-1.420, +3.0 dB, flat 79 Hz to 11.2 kHz), and every mode starts
+> at full amplitude on the first sample of force instead of rising over its own first
+> quarter period - on a 167-mode plate, +5.5 dB over the whole plate's peak. The imaginary
+> feed is the impulse-invariant one and is a flop cheaper.
+> `pulsus_struck_plate_bank_tests.rs::the_force_lane_is_the_impulse_invariant_one`.
+
 **14 flop a ringing mode with both lanes**, 10 when no force feeds it. Zero frequency error at
 any ω below Nyquist at any sample rate, so **96 and 192 kHz carry the same mode count and the
 same one step a sample**; only the contact wants a higher internal rate. `voice(ratio, ring)`

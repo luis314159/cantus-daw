@@ -1,0 +1,759 @@
+//! What the plate's resonator must be (round 43/44). The mode set is held by
+//! `pulsus_struck_plate_tests.rs`; these hold the thing that plays it.
+//!
+//! Three of them are the delivery's real gates. **The closed form**: a struck mode is
+//! `g a^n sin(n theta)`, computed here in f64 from the same pole, so the recurrence is checked
+//! against arithmetic it does not share rather than against itself. **The lane**: the design
+//! writes the force into the real part and this measures what that costs, which is how the
+//! correction in the module header was reached. **The rate**: the same mode set at
+//! 44.1/48/96/192 kHz sounds the same frequency, which is the assertion that stops anyone
+//! going back to Verlet (+88.5 cents at 16 kHz at OS 2).
+//!
+//! Every estimator here is pinned on a signal whose answer is known before it is believed
+//! (`the_crossing_estimator_is_pinned_before_it_is_believed`,
+//! `the_decay_estimator_is_pinned_before_it_is_believed`) — round 43 spent a day on an
+//! Exemplar bug that a measurement believed too early had made worse.
+
+use super::super::{ladder, Mode, RIDE};
+use super::{Bank, LET_GO, RADIUS_MAX};
+use crate::math;
+
+const RATES: [f64; 4] = [44_100.0, 48_000.0, 96_000.0, 192_000.0];
+const SR: f64 = 48_000.0;
+
+/// One mode, read in the main lane alone, driven by a unit force.
+fn one(hz: f64, t60: f64, rate: f64) -> Bank {
+    let m = [Mode {
+        hz: hz as f32,
+        sigma: (6.9078 / t60) as f32,
+        pair: u32::MAX,
+    }];
+    let mut b = Bank::new(&m, rate);
+    b.set_lane(0, 1.0, 0.0);
+    b.set_drive(0, 1.0);
+    b
+}
+
+/// A whole plate, every mode read in both lanes with a weight that depends only on which mode
+/// it is (the real weights are the zone shapes, which are a later delivery; what these tests
+/// need is that the lanes differ and that nothing is uniform).
+fn plate(fmax: f64, rate: f64) -> Bank {
+    let modes = ladder(&RIDE, fmax);
+    let mut b = Bank::new(&modes, rate);
+    for i in 0..b.built() {
+        let (hz, _) = b.built_at(i);
+        b.set_lane(i, 1.0 / (1.0 + hz / 2_000.0), 0.4 / (1.0 + hz / 500.0));
+        b.set_drive(i, 1.0 + (i % 7) as f32 * 0.1);
+    }
+    b
+}
+
+/// A plate of modes that die quickly (2-11.5 kHz, T60 0.16-0.30 s), so a test can watch the
+/// cull reach them. On the ride's own set nothing is culled in the first seconds and that is
+/// right: its low end rings 15 s and the cull waits for 220 dB.
+fn quick(rate: f64) -> Bank {
+    let modes: Vec<Mode> = (0..96)
+        .map(|i| Mode {
+            hz: 2_000.0 + 100.0 * i as f32,
+            sigma: 6.9078 / (0.30 - 0.001_5 * i as f32),
+            pair: u32::MAX,
+        })
+        .collect();
+    let mut b = Bank::new(&modes, rate);
+    for i in 0..b.built() {
+        b.set_lane(i, 1.0 / (1.0 + i as f32 * 0.01), 0.3);
+        b.set_drive(i, 1.0 + (i % 5) as f32 * 0.1);
+    }
+    b
+}
+
+/// A unit force on the first sample, then nothing: the bank's impulse response, main lane.
+fn hit(b: &mut Bank, n: usize) -> Vec<f32> {
+    (0..n)
+        .map(|i| b.step(if i == 0 { 1.0 } else { 0.0 }).0)
+        .collect()
+}
+
+/// The frequency a rendered signal really carries, from its own zero crossings: each crossing
+/// linearly interpolated, then the crossing number regressed on its time. Nothing is windowed
+/// and no spectrum is involved, so it shares no arithmetic with the recurrence it measures.
+fn freq_of(x: &[f32], rate: f64) -> f64 {
+    let mut t: Vec<f64> = Vec::new();
+    for i in 1..x.len() {
+        let (a, b) = (x[i - 1] as f64, x[i] as f64);
+        if (a <= 0.0 && b > 0.0) || (a >= 0.0 && b < 0.0) {
+            t.push(i as f64 - 1.0 + a / (a - b));
+        }
+    }
+    if t.len() < 8 {
+        return f64::NAN;
+    }
+    // k = 0, 1, 2 ... one half period apart. The slope of t against k is that half period.
+    let n = t.len() as f64;
+    let (kbar, tbar) = ((n - 1.0) * 0.5, t.iter().sum::<f64>() / n);
+    let mut num = 0.0;
+    let mut den = 0.0;
+    for (k, tk) in t.iter().enumerate() {
+        let dk = k as f64 - kbar;
+        num += dk * (tk - tbar);
+        den += dk * dk;
+    }
+    rate / (2.0 * num / den)
+}
+
+/// The T60 a rendered signal really carries: the log of its block RMS regressed on time over
+/// the stretch from 3 dB under its peak to 45 dB under. RMS averages the phase away, so a
+/// mode with three samples a period measures as cleanly as one with thirty.
+fn t60_of(x: &[f32], rate: f64, hz: f64) -> f64 {
+    let m = ((8.0 * rate / hz) as usize).max(64);
+    let mut pts: Vec<(f64, f64)> = Vec::new();
+    for (b, block) in x.chunks(m).enumerate() {
+        let e = block.iter().map(|v| *v as f64 * *v as f64).sum::<f64>() / block.len() as f64;
+        if e > 0.0 {
+            pts.push(((b as f64 + 0.5) * m as f64 / rate, 0.5 * math::ln(e)));
+        }
+    }
+    let top = pts.iter().map(|p| p.1).fold(f64::MIN, f64::max);
+    // 3 dB and 45 dB under the peak, in the natural log the regression works in.
+    let keep: Vec<(f64, f64)> = pts
+        .into_iter()
+        .filter(|p| p.1 < top - 0.345 && p.1 > top - 5.181)
+        .collect();
+    if keep.len() < 4 {
+        return f64::NAN;
+    }
+    let n = keep.len() as f64;
+    let xbar = keep.iter().map(|p| p.0).sum::<f64>() / n;
+    let ybar = keep.iter().map(|p| p.1).sum::<f64>() / n;
+    let mut num = 0.0;
+    let mut den = 0.0;
+    for (t, y) in &keep {
+        num += (t - xbar) * (y - ybar);
+        den += (t - xbar) * (t - xbar);
+    }
+    // sigma is the amplitude rate; T60 = 6.9078 / sigma, the whole crate's convention.
+    6.9078 / (-num / den)
+}
+
+fn cents(a: f64, b: f64) -> f64 {
+    1200.0 * math::log2(a / b)
+}
+
+/// **The instrument, before anything is measured with it.** A decaying sinusoid whose
+/// frequency is known exactly, generated in f64 and rounded to f32 the way a render is: the
+/// crossing estimator has to find it. Five frequencies (including 16 kHz at 44.1 kHz, where
+/// there are 2.76 samples a period — the hardest case any of these tests will put to it) and
+/// three decays.
+#[test]
+fn the_crossing_estimator_is_pinned_before_it_is_believed() {
+    let mut worst: f64 = 0.0;
+    for rate in RATES {
+        for hz in [100.0, 1_000.0, 7_000.0, 16_000.0] {
+            if hz > 0.45 * rate {
+                continue;
+            }
+            for t60 in [0.5, 3.0, 14.0] {
+                let sigma = 6.9078 / t60;
+                let w0 = std::f64::consts::TAU * hz;
+                let wd = (w0 * w0 - sigma * sigma).sqrt();
+                let n = (0.4 * rate) as usize;
+                let x: Vec<f32> = (0..n)
+                    .map(|i| {
+                        let t = i as f64 / rate;
+                        (math::exp(-sigma * t) * math::sin(wd * t)) as f32
+                    })
+                    .collect();
+                let got = freq_of(&x, rate);
+                let want = wd / std::f64::consts::TAU;
+                let err = cents(got, want).abs();
+                worst = worst.max(err);
+                assert!(
+                    err < 0.01,
+                    "the estimator is {err:.4} cents out on a signal it was given: \
+                     {hz} Hz, T60 {t60} s, at {rate} Hz"
+                );
+            }
+        }
+    }
+    println!("crossing estimator: worst {worst:.5} cents over 36 known signals");
+}
+
+/// The same for the decay, on the pairs it will actually be asked about: the ride's own law at
+/// six frequencies, plus a crash's 5 s at 400 Hz and a hat's 0.3 s at 8 kHz. All of them hold
+/// hundreds of periods inside one T60, which is the condition a block-RMS fit needs — a
+/// hundred-hertz mode that died in 0.3 s would defeat it, and no plate has one.
+#[test]
+fn the_decay_estimator_is_pinned_before_it_is_believed() {
+    let mut worst: f64 = 0.0;
+    let mut pairs: Vec<(f64, f64)> = [100.0, 250.0, 630.0, 1_600.0, 4_000.0, 12_500.0]
+        .iter()
+        .map(|hz| (*hz, RIDE.t60(*hz)))
+        .collect();
+    pairs.push((400.0, 5.0));
+    pairs.push((8_000.0, 0.3));
+    for (hz, t60) in pairs {
+        let sigma = 6.9078 / t60;
+        let w0 = std::f64::consts::TAU * hz;
+        let wd = (w0 * w0 - sigma * sigma).sqrt();
+        let n = (1.3 * t60 * SR) as usize;
+        let x: Vec<f32> = (0..n)
+            .map(|i| {
+                let t = i as f64 / SR;
+                (math::exp(-sigma * t) * math::sin(wd * t)) as f32
+            })
+            .collect();
+        let got = t60_of(&x, SR, hz);
+        let err = (got / t60 - 1.0).abs();
+        worst = worst.max(err);
+        assert!(
+            err < 0.005,
+            "the decay estimator reads {got:.4} s for {t60:.3} s at {hz} Hz"
+        );
+    }
+    println!(
+        "decay estimator: worst {:.3} % over 8 known signals",
+        worst * 100.0
+    );
+}
+
+/// **The one that matters.** A struck mode is `g a^n sin(n theta)`. The reference is that
+/// closed form, in f64, from the **same f32 pole** the bank steps — so what is compared is the
+/// recurrence against arithmetic it does not share. The window is the first 2 000 samples: past
+/// that the f32 pole's own angle error walks the phase apart, and how far is T-17's business,
+/// not this test's.
+#[test]
+fn a_struck_mode_is_the_closed_form() {
+    let mut worst: f64 = 0.0;
+    for rate in RATES {
+        for hz in [79.19, 440.0, 3_000.0, 11_200.0] {
+            for t60 in [0.98, 13.9] {
+                let mut b = one(hz, t60, rate);
+                let (pr, pi) = b.pole_at(0);
+                let x = hit(&mut b, 2_000);
+                // The closed form, with no recurrence anywhere in it: the pole's own
+                // radius and angle, and `g a^n sin(n theta)` evaluated term by term in f64.
+                let (prd, pid) = (pr as f64, pi as f64);
+                let a = (prd * prd + pid * pid).sqrt();
+                let th = math::atan2(pid, prd);
+                let sigma = 6.9078 / t60;
+                let w0 = std::f64::consts::TAU * hz;
+                let wd = (w0 * w0 - sigma * sigma).sqrt();
+                let g = 1.0 / (wd * rate);
+                let want: Vec<f64> = (0..x.len())
+                    .map(|n| {
+                        let n = n as f64;
+                        g * math::exp(n * math::ln(a)) * math::sin(n * th)
+                    })
+                    .collect();
+                let peak = want.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+                let err = x
+                    .iter()
+                    .zip(&want)
+                    .fold(0.0f64, |m, (a, w)| m.max((*a as f64 - w).abs()))
+                    / peak;
+                worst = worst.max(err);
+                assert!(
+                    err < 2.0e-5,
+                    "the recurrence is {err:.2e} of peak away from its own closed form: \
+                     {hz} Hz, T60 {t60} s, at {rate} Hz"
+                );
+            }
+        }
+    }
+    println!("closed form: worst {worst:.2e} of peak over 32 modes, f32 state and pole");
+}
+
+/// **The lane, measured.** DESIGN section 1.2 writes the force into the real part. Against the
+/// continuous mode's own impulse response — `(1/fs) e^{-sigma t} sin(omega_d t)/omega_d`, which
+/// is what "impulse-invariant" means and owes nothing to either recurrence — the imaginary lane
+/// is the answer and the real lane is a different sound: it answers an impulse with a cosine,
+/// so every mode starts at **full amplitude on the first sample** instead of rising from zero
+/// over its own first quarter period.
+///
+/// This is the measurement behind the correction in the module header. It also prices the
+/// consequence on a whole plate: the real lane's first sample is the sum of every mode's input
+/// weight at once, which this prints in dB over the plate's own peak.
+#[test]
+fn the_force_lane_is_the_impulse_invariant_one() {
+    let mut worst_right: f64 = 0.0;
+    let mut least_wrong: f64 = f64::MAX;
+    for hz in [79.19, 220.0, 440.0, 1_000.0, 3_000.0, 11_200.0] {
+        let mut b = one(hz, 6.0, SR);
+        let (pr, pi) = b.pole_at(0);
+        let (hzf, sigf) = b.built_at(0);
+        let w0 = std::f64::consts::TAU * hzf as f64;
+        let sigma = sigf as f64;
+        let wd = (w0 * w0 - sigma * sigma).sqrt();
+        let g = 1.0 / (wd * SR);
+        // The continuous mode, sampled. No recurrence of any kind.
+        let n = 400;
+        let want: Vec<f64> = (0..n)
+            .map(|i| {
+                let t = i as f64 / SR;
+                math::exp(-sigma * t) * math::sin(wd * t) / (wd * SR)
+            })
+            .collect();
+        let peak = want.iter().fold(0.0f64, |m, v| m.max(v.abs()));
+        // What the bank does.
+        let got = hit(&mut b, n);
+        let right = got
+            .iter()
+            .zip(&want)
+            .fold(0.0f64, |m, (a, w)| m.max((*a as f64 - w).abs()))
+            / peak;
+        // What the design's line does: the same pole, the same g, fed into the real part.
+        let (mut zr, mut zi) = (0.0f64, 0.0f64);
+        let mut wrong = 0.0f64;
+        for (i, w) in want.iter().enumerate() {
+            let f = if i == 0 { 1.0 } else { 0.0 };
+            let next = pr as f64 * zr - pi as f64 * zi + g * f;
+            zi = pi as f64 * zr + pr as f64 * zi;
+            zr = next;
+            wrong = wrong.max((zr - w).abs());
+        }
+        let wrong = wrong / peak;
+        worst_right = worst_right.max(right);
+        least_wrong = least_wrong.min(wrong);
+        println!(
+            "{hz:>8.0} Hz: imaginary lane {right:.2e} of peak, real lane {wrong:.3} \
+             ({:+.1} dB)",
+            20.0 * math::log10(wrong.max(1e-30))
+        );
+    }
+    assert!(
+        worst_right < 5.0e-5,
+        "the imaginary lane is {worst_right:.2e} of peak away from the continuous mode"
+    );
+    assert!(
+        least_wrong > 0.5,
+        "the real lane is only {least_wrong:.3} of peak away, so this test is not separating \
+         the two conventions and the header's claim is unsupported"
+    );
+    // And what it would do to a plate: the first sample of force lands on every mode at once.
+    let mut p = plate(2_000.0, SR);
+    let step: f64 = (0..p.built())
+        .map(|i| p.lane_at(i).0 as f64 * p.g_at(i) as f64)
+        .sum();
+    let x = hit(&mut p, 24_000);
+    let top = x.iter().fold(0.0f32, |m, v| m.max(v.abs())) as f64;
+    println!(
+        "a {} mode plate: the real lane's first sample is {:+.1} dB over the whole plate's peak",
+        p.built(),
+        20.0 * math::log10(step.abs() / top)
+    );
+    assert!(
+        step.abs() > top,
+        "the real lane's step ({step:.3e}) is not even over the plate's peak ({top:.3e}): \
+         the consequence this reports is not there"
+    );
+}
+
+/// Nothing in, nothing out — to the bit, with the whole plate built and both lanes on.
+#[test]
+fn no_force_touches_no_sample() {
+    let mut b = plate(2_000.0, SR);
+    for _ in 0..4_800 {
+        let (m, s) = b.step(0.0);
+        assert_eq!((m, s), (0.0, 0.0), "a plate at rest made a sample");
+    }
+    // And a plate whose strike puts nothing in is the same plate at rest.
+    for i in 0..b.built() {
+        b.set_drive(i, 0.0);
+    }
+    b.rest();
+    for i in 0..4_800 {
+        let (m, s) = b.step(if i < 8 { 100.0 } else { 0.0 });
+        assert_eq!(
+            (m, s),
+            (0.0, 0.0),
+            "a force with no drive behind it made a sample"
+        );
+    }
+}
+
+/// How it was chunked cannot change one bit: the cull is looked at on the absolute sample
+/// count, so a block boundary is not an event.
+#[test]
+fn block_size_does_not_change_one_bit() {
+    let force: Vec<f32> = (0..8_000)
+        .map(|i| {
+            if i < 12 {
+                80.0 * (1.0 - i as f32 / 12.0)
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let mut b = plate(2_000.0, SR);
+    let want = render(&mut b, &force, force.len());
+    assert!(
+        want.iter().any(|v| *v != 0.0),
+        "the reference render is silent"
+    );
+    for block in [1usize, 7, 64, 480, 4_096] {
+        let got = render(&mut b, &force, block);
+        assert_eq!(got, want, "a block of {block} renders different bits");
+    }
+}
+
+/// T-9: `voice(1, 1)` gives the stored poles back bit for bit, which is what makes the splash a
+/// retuned crash for nothing.
+#[test]
+fn voice_at_one_gives_the_stored_poles_back_bit_for_bit() {
+    for rate in RATES {
+        let mut b = plate(16_000.0, rate);
+        let before: Vec<(f32, f32)> = (0..b.built()).map(|i| b.pole_at(i)).collect();
+        b.voice(2.0, 0.5);
+        assert!(
+            (0..b.built()).any(|i| b.pole_at(i) != before[i]),
+            "voice(2, 0.5) moved nothing, so coming back proves nothing"
+        );
+        b.voice(1.0, 1.0);
+        for (i, want) in before.iter().enumerate() {
+            assert_eq!(
+                b.pole_at(i),
+                *want,
+                "mode {i} came back with a different pole"
+            );
+        }
+    }
+}
+
+/// T-17: the same mode set at 44.1 / 48 / 96 / 192 kHz sounds **the same frequency**. This is
+/// the assertion that stops anyone going back to Verlet, which is +88.5 cents sharp at 16 kHz
+/// at OS 2 and unstable at OS 1.
+#[test]
+fn every_rate_sounds_the_same_frequency() {
+    let mut worst = (0.0f64, 0.0f64, 0.0f64);
+    for hz in [79.19, 440.0, 3_000.0, 11_200.0, 16_000.0] {
+        for rate in RATES {
+            let mut b = one(hz, 6.0, rate);
+            let (hzf, sigf) = b.built_at(0);
+            let w0 = std::f64::consts::TAU * hzf as f64;
+            let wd = (w0 * w0 - sigf as f64 * sigf as f64).sqrt() / std::f64::consts::TAU;
+            let x = hit(&mut b, (0.5 * rate) as usize);
+            let err = cents(freq_of(&x, rate), wd);
+            if err.abs() > worst.0.abs() {
+                worst = (err, hz, rate);
+            }
+            assert!(
+                err.abs() < 0.1,
+                "{hz} Hz at {rate} Hz sounds {err:+.4} cents off what it was built as"
+            );
+        }
+    }
+    println!(
+        "rates: worst {:+.5} cents ({:.0} Hz at {:.0} Hz), against the 0.1 cent bar",
+        worst.0, worst.1, worst.2
+    );
+}
+
+/// T-18, the f32-pole test: the rendered T60 within **2 %** of the one specified, a mode a
+/// third octave across the band. The pole's radius is rounded once into f32, which over a 13 s
+/// ride drifts the decay about 0.33 dB — 0.55 % of T60, and this measures whether that is all
+/// of it.
+#[test]
+fn the_rendered_decay_is_the_decay_it_was_given() {
+    let mut worst = (0.0f64, 0.0f64);
+    let mut hz = 100.0;
+    while hz < 13_000.0 {
+        let t60 = RIDE.t60(hz);
+        let mut b = one(hz, t60, SR);
+        let x = hit(&mut b, (1.3 * t60 * SR) as usize);
+        let got = t60_of(&x, SR, hz);
+        let err = got / t60 - 1.0;
+        if err.abs() > worst.0.abs() {
+            worst = (err, hz);
+        }
+        assert!(
+            err.abs() < 0.02,
+            "{hz:.0} Hz was built for {t60:.3} s and rings {got:.3} s ({:+.2} %)",
+            err * 100.0
+        );
+        hz *= math::cbrt(2.0f64);
+    }
+    println!(
+        "decay: worst {:+.2} % at {:.0} Hz, against the 2 % bar",
+        worst.0 * 100.0,
+        worst.1
+    );
+}
+
+/// A rate carries the modes it can carry, and the ones it cannot are **left out** rather than
+/// folded back down the band. The set is built to 30 kHz on purpose, so 44.1 kHz has to drop
+/// about a fifth of it.
+#[test]
+fn a_rate_that_cannot_carry_a_mode_leaves_it_out() {
+    let modes = ladder(&RIDE, 30_000.0);
+    for rate in RATES {
+        let b = Bank::new(&modes, rate);
+        let kept: Vec<f32> = (0..b.built()).map(|i| b.built_at(i).0).collect();
+        for hz in &kept {
+            assert!(
+                (*hz as f64) < 0.4995 * rate,
+                "{hz} Hz is in the {rate} Hz bank, which cannot carry it"
+            );
+        }
+        for m in &modes {
+            if (m.hz as f64) < 0.499 * rate {
+                assert!(
+                    kept.contains(&m.hz),
+                    "{} Hz is inside {rate} Hz and was dropped anyway",
+                    m.hz
+                );
+            }
+        }
+        println!("{rate:>7.0} Hz: {} of {} modes", b.built(), modes.len());
+    }
+    let low = Bank::new(&modes, RATES[0]).built();
+    let high = Bank::new(&modes, RATES[3]).built();
+    assert!(
+        low < high,
+        "44.1 kHz kept as many modes as 192 kHz: nothing was dropped"
+    );
+    assert_eq!(high, modes.len(), "192 kHz dropped a mode it can carry");
+}
+
+/// A `ratio` that carries a mode past Nyquist **silences** it — and empties whatever it was
+/// holding, so it leaves no tail at its old frequency.
+#[test]
+fn a_ratio_past_nyquist_silences_a_mode_instead_of_aliasing_it() {
+    let mut b = one(11_200.0, 6.0, SR);
+    let x = hit(&mut b, 480);
+    assert!(
+        x.iter().any(|v| *v != 0.0),
+        "the mode is silent before the ratio moves it"
+    );
+    b.voice(4.0, 1.0);
+    assert_eq!(
+        b.pole_at(0),
+        (0.0, 0.0),
+        "44.8 kHz at 48 kHz is still being stepped"
+    );
+    // Two steps: the first empties the state through the pole at the origin, then nothing.
+    b.step(0.0);
+    for _ in 0..480 {
+        assert_eq!(
+            b.step(0.0),
+            (0.0, 0.0),
+            "a silenced mode is still making samples"
+        );
+    }
+    // And it comes back, exactly as it was, when the ratio does.
+    b.voice(1.0, 1.0);
+    b.rest();
+    assert_eq!(hit(&mut b, 480), x, "the mode came back different");
+}
+
+/// Render `force` in blocks of `block`, from rest, both lanes mixed so neither can hide.
+fn render(b: &mut Bank, force: &[f32], block: usize) -> Vec<f32> {
+    b.rest();
+    let mut out = Vec::with_capacity(force.len());
+    let mut i = 0;
+    while i < force.len() {
+        let n = block.min(force.len() - i);
+        for k in 0..n {
+            let (m, s) = b.step(force[i + k]);
+            out.push(m + 0.25 * s);
+        }
+        i += n;
+    }
+    out
+}
+
+/// **What the cull costs, measured** — not taken from its own bound. The same plate rendered
+/// with the cull and without it, and the difference against the peak. The bound is
+/// `all x LET_GO`; what matters is the number.
+#[test]
+fn the_cull_cannot_be_heard() {
+    let force: Vec<f32> = (0..72_000)
+        .map(|i| {
+            if i < 12 {
+                80.0 * (1.0 - i as f32 / 12.0)
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let mut b = quick(SR);
+    b.set_cull(false);
+    let want = render(&mut b, &force, 480);
+    let whole = b.live();
+    b.set_cull(true);
+    let got = render(&mut b, &force, 480);
+    let peak = want.iter().fold(0.0f32, |m, v| m.max(v.abs())) as f64;
+    let err = got
+        .iter()
+        .zip(&want)
+        .fold(0.0f64, |m, (a, w)| m.max((*a as f64 - *w as f64).abs()))
+        / peak;
+    println!(
+        "cull: {} of {whole} modes left live after 1.5 s, worst sample {err:.2e} of peak \
+         ({:.0} dB under); the bound is {:.2e}",
+        b.live(),
+        -20.0 * math::log10(err.max(1e-30)),
+        whole as f64 * LET_GO as f64
+    );
+    assert!(
+        err < 1.0e-7,
+        "the cull moved a sample by {err:.2e} of the peak"
+    );
+    assert!(
+        b.live() < whole,
+        "the cull never reached a mode, so this test measured nothing"
+    );
+}
+
+/// T-21: once nothing drives it, the plate's net modal energy **never rises**. Every mode's own
+/// `|z|` is multiplied by `|p| < 1` each step, so the only thing that could raise the sum is f32
+/// arithmetic adding energy — which is what a resonator sitting a hair outside the unit circle
+/// does, and what the radius ceiling is there to stop.
+///
+/// Two runs: the whole plate for 2 s, and its five longest modes for **60 s**, which is past
+/// anything a cymbal does and far enough for a drift of 6e-8 a step to show.
+#[test]
+fn nothing_grows_however_long_it_rings() {
+    let mut b = plate(2_000.0, SR);
+    for i in 0..12 {
+        b.step(80.0 * (1.0 - i as f32 / 12.0));
+    }
+    let mut last = b.energy();
+    for k in 0..48_000u32 {
+        b.step(0.0);
+        if k.is_multiple_of(64) {
+            let now = b.energy();
+            assert!(
+                now <= last,
+                "the plate gained energy at sample {k}: {last:.6e} -> {now:.6e}"
+            );
+            last = now;
+        }
+    }
+    let lows = ladder(&RIDE, 160.0);
+    let mut b = Bank::new(&lows, SR);
+    for i in 0..b.built() {
+        b.set_drive(i, 1.0);
+    }
+    b.step(80.0);
+    let mut last = b.energy();
+    for k in 0..(60 * SR as u32) {
+        b.step(0.0);
+        if k.is_multiple_of(64) {
+            let now = b.energy();
+            assert!(
+                now <= last,
+                "the ride's lows gained energy at {:.2} s: {last:.6e} -> {now:.6e}",
+                k as f64 / SR
+            );
+            last = now;
+        }
+    }
+    println!(
+        "60 s of the ride's {} lows: energy monotone throughout",
+        b.built()
+    );
+}
+
+/// The radius ceiling is a guard and not a parameter: no mode of a real plate reaches it at any
+/// rate. If this ever fires, a spec has asked for a decay the f32 pole cannot hold and the
+/// rendered T60 will be shorter than it was given.
+#[test]
+fn no_mode_of_the_ride_is_clamped() {
+    let modes = ladder(&RIDE, 16_000.0);
+    let mut closest = 0.0f64;
+    for rate in RATES {
+        let b = Bank::new(&modes, rate);
+        for i in 0..b.built() {
+            let (pr, pi) = b.pole_at(i);
+            let (_, sig) = b.built_at(i);
+            let got = (pr as f64 * pr as f64 + pi as f64 * pi as f64).sqrt();
+            let want = math::exp(-(sig as f64) / rate);
+            closest = closest.max(got);
+            assert!(
+                (got / want - 1.0).abs() < 1.0e-6,
+                "mode {i} at {rate} Hz has radius {got} where its decay asks {want}"
+            );
+        }
+    }
+    assert!(
+        closest < RADIUS_MAX,
+        "a mode's radius reached the ceiling: {closest:.9} against {RADIUS_MAX:.9}"
+    );
+    println!(
+        "the largest radius in the kit is {closest:.9}, the ceiling {RADIUS_MAX:.9}          (a factor {:.1} inside it)",
+        (1.0 - closest) / (1.0 - RADIUS_MAX)
+    );
+}
+
+/// A plate that has stopped is the plate it was: render, stop, render again, the same bits.
+#[test]
+fn rest_puts_it_back_where_new_did() {
+    let force: Vec<f32> = (0..24_000)
+        .map(|i| {
+            if i < 12 {
+                80.0 * (1.0 - i as f32 / 12.0)
+            } else {
+                0.0
+            }
+        })
+        .collect();
+    let mut b = plate(2_000.0, SR);
+    let first = render(&mut b, &force, 128);
+    let again = render(&mut b, &force, 128);
+    assert_eq!(first, again, "the second stroke from rest is not the first");
+}
+
+/// The poles, pinned. A change to how a mode becomes a pole has to be **meant**: it moves this
+/// number, and a `DSP_VERSION` row with the measured size of the change goes with it.
+#[test]
+fn the_poles_are_pinned() {
+    let modes = ladder(&RIDE, 16_000.0);
+    let b = Bank::new(&modes, SR);
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for i in 0..b.built() {
+        let (pr, pi) = b.pole_at(i);
+        for by in pr
+            .to_bits()
+            .to_le_bytes()
+            .iter()
+            .chain(&pi.to_bits().to_le_bytes())
+        {
+            h ^= *by as u64;
+            h = h.wrapping_mul(0x0100_0000_01b3);
+        }
+    }
+    println!(
+        "the ride at 48 kHz: {} poles, fingerprint {h:#018x}",
+        b.built()
+    );
+    assert_eq!(b.built(), 1_395, "the ride's mode count moved");
+    assert_eq!(h, 0xd8a0_fadd_f7ca_1198, "the ride's poles at 48 kHz moved");
+}
+
+/// A struck plate falls silent, and the cull gets all the way there.
+#[test]
+fn a_struck_plate_falls_silent() {
+    let mut b = quick(SR);
+    let whole = b.built();
+    for i in 0..12 {
+        b.step(80.0 * (1.0 - i as f32 / 12.0));
+    }
+    // Past 3.67 T60, which is the 220 dB the cull waits for.
+    for _ in 0..(1.5 * SR) as usize {
+        b.step(0.0);
+    }
+    println!(
+        "after 1.5 s: {} of {whole} modes live, loudest {:.2e}",
+        b.live(),
+        b.loudest()
+    );
+    assert_eq!(
+        b.live(),
+        0,
+        "{} of {whole} modes are still being stepped",
+        b.live()
+    );
+    // And a strike brings the whole plate back.
+    b.wake();
+    assert_eq!(b.live(), whole, "a struck plate is not a whole plate again");
+}
