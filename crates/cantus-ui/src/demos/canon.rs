@@ -226,7 +226,7 @@ pub fn build() -> Project {
     s.master(K::Eq, None, &low_cut(25.0, 18.0));
     s.master(K::Multiband, Some("mb.preset.glue"), &[]);
     s.master(K::Stereo, Some("preset.st.master_low"), &[]);
-    s.master(K::Maximizer, Some("preset.max.streaming"), &[("gain", 6.0)]);
+    s.master(K::Maximizer, Some("preset.max.streaming"), &[("gain", 6.6)]);
     for (part, (_, _, pan, _)) in strings.iter().zip(parts.iter()) {
         s.mix(part.strip, 0.0, *pan);
     }

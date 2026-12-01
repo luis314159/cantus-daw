@@ -380,13 +380,13 @@ impl Song {
             if n.at < 0.0 || n.at >= end {
                 continue;
             }
-            let len = n.len.min(end - n.at).max(1.0 / 64.0);
-            let mut note = self.p.make_note(
-                Ticks::from_beats_f64(n.at),
-                Ticks::from_beats_f64(len),
-                n.key,
-                n.vel,
-            );
+            // The end in ticks, so a note never rounds past the clip's end.
+            let from = Ticks::from_beats_f64(n.at);
+            if from >= length {
+                continue;
+            }
+            let to = Ticks::from_beats_f64((n.at + n.len.max(1.0 / 64.0)).min(end)).min(length);
+            let mut note = self.p.make_note(from, (to - from).max(Ticks(1)), n.key, n.vel);
             note.art = n.art;
             if !n.bend.is_empty() {
                 note.expr = NoteExpr {

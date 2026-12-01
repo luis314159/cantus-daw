@@ -37,6 +37,12 @@ const SPREAD: f64 = 4.5;
 /// it; the knob ends at +12). Its 25 presets sit at their roles' targets by `gain`. A
 /// ceiling for its output (as Chorda's) or a default patch with less crest is a change of
 /// the sound the owner approved (2026-11-21): his to decide.
+///
+/// Round 43 (r43:arcus-ship): Arcus's new instance — a cello in legato, one bow, so the
+/// staging triad sounds as one bowed note — sits 8.6 LU under, its `gain` at 0 dB (a
+/// tested default, `inst::arcus`); its 39 presets carry their level by `gain` (the cello's
+/// +8 dB, fitted in music by `arcus_level_e2e`). Its default level is part of the sound the
+/// owner's blind ABX tunes after it ships (his decision of 2026-11-30).
 const PENDING: &[(InstrumentKind, &str)] = &[
     (
         InstrumentKind::Chorda,
@@ -45,6 +51,10 @@ const PENDING: &[(InstrumentKind, &str)] = &[
     (
         InstrumentKind::Resonator,
         "the owner: Fides's default pluck's level against its crest (round 41)",
+    ),
+    (
+        InstrumentKind::BowedString,
+        "the owner's ABX: Arcus's default cello's level (round 43)",
     ),
 ];
 

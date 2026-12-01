@@ -292,3 +292,37 @@ of the body and tilts with the string it plays, as a cellist's does.
 **Consequences.** The holder's picture is baked once per instrument and holder; at rest
 nothing is built (`tests/arcus_scene.rs`). The live arms of the realistic figures cost more
 than the stylised ones (ADR 0159 gives the measurement and the next steps).
+
+## Amendment (round 43, the `arcus-ship` builder): Arcus enters `ALL` and the picker, 2026-11-30, the owner's decision
+
+<!-- r43:arcus-ship -->
+
+**Context.** The owner, 2026-11-30: *"la próxima sesión sale con Arcus"* — the next release
+ships Arcus, with two demo songs that feature it (a fiddle song and a classical piece). His
+blind ABX, running apart, only tunes Arcus's sound afterwards; it no longer gates the picker
+(the gate this ADR, *What the tests hold* §8, and `docs/next-session.md` §2 had set).
+
+**Decision.** `arcus::READY` is true and `InstrumentKind::BowedString` joins
+`InstrumentKind::ALL` (twelve kinds, after Fides, before the dancer), so the picker offers it
+on the *Other instruments* shelf (`picker_catalog`, slug `arcus`; its tile says *Violin,
+viola, cello, bass*), and every kind-wide test iterates it: the contract twins
+(`inst_contract`'s `per_kind!`), the null corpus's `inst.arcus.v8`, the bench's
+`inst.arcus.v1/v8/v32`, the undo fuzz's draws, the agents' instrument list. The sound is
+master's, untouched (`DSP_VERSION` 20, no golden hash moved: Arcus's renders were already in
+`upper_tests` and the corpus is compared build against build). Its 39 factory presets (the
+four instruments' characters and the Fiddle) are reached as every instrument's are, in the
+preset browser and the picker's search. There is still **one Arcus, one player**: the
+*Section* choice (the owner's decision of 2026-11-25, `strings-sections-design.md`) is round
+43's next work and is not part of this change. Two demo songs play it: *Cedar Creek* (a
+bluegrass breakdown, the Fiddle character with Fides's banjo and guitar) and *Canon in D*
+(Pachelbel's canon, two violins, viola, cello and bass on Arcus's classical player) —
+`crates/cantus-ui/src/demos/{fiddle,canon,bowed}.rs`.
+
+**Consequences.** No schema change (the model was in schema 81–89 already). The demos' list
+has nine songs. The owner's ABX results move only Arcus's sound, by a model number (ADR 0059's
+rule) or in place while no saved song holds the change. **What the tests hold:**
+`arcus_pick_e2e` (the picker lists it in both languages; choosing it adds a cello that plays a
+legato pair in tune through the real engine; a preset plays through the same path) runs, no
+longer ignored; `arcus_ship_e2e` (each new demo opens through *File ▸ Demo songs* and its
+Arcus tracks sound through the processor); `demos` (both songs mastered near −14 LUFS under
+−1 dBTP, every track heard, saved and opened unchanged); `inst_contract` with Arcus's twins.

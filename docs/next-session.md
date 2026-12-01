@@ -130,8 +130,10 @@ todas las herramientas nuevas en `tools/`.
 
 ## 2. Lo que espera al dueño (no lo pierdas)
 
-- El **ABX de Chorda 18** y los **veredictos de los ABX de Arcus**: Arcus entra en
-  `InstrumentKind::ALL` y en el selector solo después de ellos.
+- El **ABX de Chorda 18** y los **veredictos de los ABX de Arcus**. Arcus ya entró en
+  `InstrumentKind::ALL` y en el selector (el dueño, 2026-11-30: *«la próxima sesión sale con
+  Arcus»*; rama `r43/arcus-ship`, `docs/round43/arcus-ship.md`, con dos canciones de demostración,
+  *Cedar Creek* y el *Canon en re*): sus ABX ya no son la puerta, solo afinan su sonido.
 - Su ojo en **las manos** (el marco de dedos, las hojas a 400 %) y en **Violet Paper** en una
   pantalla real.
 - El **ABX de Tympanum** (`ABX-Tympanum.zip`), ahora para medir el camino generado.
