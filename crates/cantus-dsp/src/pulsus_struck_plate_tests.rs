@@ -7,6 +7,18 @@
 
 use super::*;
 
+/// The same plate with **no measured lines**, so the lattice's own statistics can be measured
+/// on the lattice. The real `RIDE` anchors 90 lines onto it, and an anchored mode is measured
+/// rather than generated — it leaves its pair with one member and its split is whatever the
+/// recording said. Tests about what the *generator* makes use this; tests about the anchoring's
+/// bookkeeping use `RIDE`.
+fn bare() -> Spec {
+    Spec {
+        lines: &[],
+        ..RIDE.clone()
+    }
+}
+
 /// What the design derives for this ride from its two measured numbers (DESIGN.md §1.3's own
 /// table): h̄ 1.223 mm, D 17.1 N·m, 87.5 modes a kilohertz, Z 107.5 N·s/m, f_c 14.7 kHz.
 #[test]
@@ -108,7 +120,8 @@ fn the_decay_is_what_two_measurements_agree_on() {
 /// density would put a third of the modes within a hertz of a neighbour.
 #[test]
 fn the_lattice_is_jittered_and_never_poisson() {
-    let modes = ladder(&RIDE, 16_000.0);
+    let spec = bare();
+    let modes = ladder(&spec, 16_000.0);
     assert!(modes.len() > 1000, "{} modes", modes.len());
     // Ascending, and nothing closer than the measured floor.
     let mut worst = f64::INFINITY;
@@ -135,16 +148,15 @@ fn the_lattice_is_jittered_and_never_poisson() {
     for m in modes.iter().filter(|m| m.pair != u32::MAX) {
         by_pair.entry(m.pair).or_default().push(m.hz as f64);
     }
+    assert!(
+        by_pair.values().all(|v| v.len() <= 2),
+        "a pair with more than two modes"
+    );
     let mut centres: Vec<f64> = by_pair
         .values()
         .filter(|v| v.len() == 2)
         .map(|v| 0.5 * (v[0] + v[1]))
         .collect();
-    assert_eq!(
-        by_pair.values().filter(|v| v.len() != 2).count(),
-        0,
-        "a pair that is not two modes"
-    );
     centres.sort_by(|a, b| a.partial_cmp(b).unwrap());
     assert!(centres.len() > 500, "{} pairs", centres.len());
     let gaps: Vec<f64> = centres.windows(2).map(|w| w[1] - w[0]).collect();
@@ -170,7 +182,8 @@ fn the_lattice_is_jittered_and_never_poisson() {
 /// twice as tight as any constant number of hertz. Without the splits the hum is dead.
 #[test]
 fn every_generated_mode_is_a_pair_split_by_the_measured_fraction() {
-    let modes = ladder(&RIDE, 16_000.0);
+    let spec = bare();
+    let modes = ladder(&spec, 16_000.0);
     let mut pairs = 0;
     let mut checked = 0;
     let mut i = 0;
@@ -224,20 +237,35 @@ fn every_generated_mode_is_a_pair_split_by_the_measured_fraction() {
     );
 }
 
-/// The lines the recordings gave carry the low end **as they were measured** — splits and
-/// all. The 114.94/116.05 pair of this ride is one mode split 16.6 cents, so nothing may
-/// split it again.
+/// **Every line the recordings gave is in the set, at the frequency and with the weights that
+/// were measured** — splits and all. The 114.94/116.05 pair of this ride is one mode split
+/// 16.6 cents, so nothing may split it again.
+///
+/// The first version of this file kept the five lines under 160 Hz and generated the rest. The
+/// owner heard the result and said the rides did not sound like rides, and the arithmetic says
+/// why: these levels, summed per octave, give take 09's octave shape within 1–4 dB from 250 Hz
+/// to 2 kHz, the 13 dB notch at 1 kHz included, and the ride's loudest octave rests on one line
+/// at 344.2 Hz. So this test is the one that would catch that mistake being made again.
 #[test]
-fn the_identified_lines_are_taken_as_they_were_measured() {
+fn every_identified_line_is_in_the_set_as_it_was_measured() {
     let modes = ladder(&RIDE, 16_000.0);
-    for &hz in RIDE.lows {
+    assert!(RIDE.lines.len() >= 90, "only {} lines", RIDE.lines.len());
+    for l in RIDE.lines {
         let found = modes
             .iter()
-            .find(|m| ((m.hz as f64) - hz).abs() < 1.0e-3)
-            .unwrap_or_else(|| panic!("the identified line at {hz} Hz is not in the set"));
+            .find(|m| ((m.hz as f64) - l.hz).abs() < 1.0e-3)
+            .unwrap_or_else(|| panic!("the identified line at {} Hz is not in the set", l.hz));
         assert_eq!(found.pair, u32::MAX, "an identified line was split again");
+        // Its measured weights came with it, bit for bit, NANs and all.
+        assert_eq!(
+            found.near_db.to_bits(),
+            l.near_db.to_bits(),
+            "the line at {} Hz lost the close microphone's weight",
+            l.hz
+        );
+        assert_eq!(found.side_db.to_bits(), l.side_db.to_bits());
     }
-    // And nothing generated reaches down into them.
+    // Nothing generated reaches down into the lines that stand alone under the lattice.
     let lowest_generated = modes
         .iter()
         .filter(|m| m.pair != u32::MAX)
@@ -249,18 +277,87 @@ fn the_identified_lines_are_taken_as_they_were_measured() {
     );
 }
 
+/// **Anchoring moves modes, it never adds them**, so the plate's own modal density is exactly
+/// what the lattice built. That matters because the lines *cluster*: eighteen of them between
+/// 251 and 465 Hz is a line every 11.9 Hz against a pair every 22.9, so adding them would have
+/// put the density half again over the plate's own — while eighteen **modes** is just what
+/// 214 Hz of this ride holds, which is the first independent check that the identified lines and
+/// the Weyl count agree.
+///
+/// And the furthest a line has to reach for a mode says whether the lattice was dense enough to
+/// carry them at all.
+#[test]
+fn anchoring_moves_modes_and_never_adds_them() {
+    let g = RIDE.geometry();
+    let bare = {
+        // The same spec with no lines at all: the lattice alone.
+        let mut spec = RIDE.clone();
+        spec.lines = &[];
+        ladder(&spec, 16_000.0).len()
+    };
+    let (modes, shift) = ladder_with_shift(&RIDE, 16_000.0);
+    let under = RIDE.lines.iter().filter(|l| l.hz < RIDE.lows_to).count();
+    assert_eq!(
+        modes.len(),
+        bare + under,
+        "anchoring changed the mode count: {} against the lattice's {bare} plus the {under} \
+         lines that stand under it",
+        modes.len()
+    );
+    // **How far a line has to reach is a measurement about the data, and it says the lines
+    // cluster past the plate's average density**: six of them sit between 344 and 373 Hz, a
+    // span the Weyl count gives 2.5 modes. That is allowed — a modal density is an average and
+    // level repulsion sets a floor on the gaps, not a ceiling — but it means some line takes a
+    // mode a couple of spacings away and leaves a thin spot there. The bound here is three
+    // spacings, which is what the ride needs, and the median is printed because that is the
+    // number that says whether the distortion is local or everywhere.
+    //
+    // The alternative was to merge lines the data cannot separate. Their own `f_spread_hz`
+    // only merges **7 of the 94** and leaves the cluster standing, so it does not answer this.
+    let step = 2.0 / g.per_hz;
+    assert!(
+        shift < 3.0 * step,
+        "a line reached {shift:.1} Hz for a mode where the pairs are {step:.1} Hz apart"
+    );
+    // The accounting, exactly: every lattice mode a line took is a mode that no longer carries
+    // a pair number.
+    let anchored = RIDE
+        .lines
+        .iter()
+        .filter(|l| l.hz >= RIDE.lows_to && l.hz < 16_000.0)
+        .count();
+    let still = modes.iter().filter(|m| m.pair != u32::MAX).count();
+    assert_eq!(
+        still,
+        modes.len() - under - anchored,
+        "the anchored modes and the lattice's do not add up"
+    );
+    // The measured ones are a real share of the set, not a rounding error.
+    let measured = modes.iter().filter(|m| m.near_db.is_finite()).count();
+    assert!(
+        measured >= 85,
+        "only {measured} modes carry a measured weight"
+    );
+    println!(
+        "{} modes, {measured} measured, {anchored} lines anchored; the furthest a line reached \
+         is {shift:.2} Hz where the pairs are {step:.1} Hz apart",
+        modes.len()
+    );
+}
+
 /// A single mode's decay strays from its band's law by the factor the measurements span
 /// (p10–p90 over 2.0–2.6), and the two members of a pair stray **separately** — which is
 /// what makes a beat fade unevenly instead of ringing like one voice.
 #[test]
 fn each_mode_strays_from_its_bands_law_as_the_measurements_do() {
-    let modes = ladder(&RIDE, 16_000.0);
+    let spec = bare();
+    let modes = ladder(&spec, 16_000.0);
     let mut ratios: Vec<f64> = Vec::new();
     let mut pair_differs = 0;
     let mut i = 0;
     while i < modes.len() {
         let m = modes[i];
-        let law = 6.9078 / RIDE.t60(m.hz as f64);
+        let law = 6.9078 / spec.t60(m.hz as f64);
         ratios.push(m.sigma as f64 / law);
         if i + 1 < modes.len() && m.pair != u32::MAX && modes[i + 1].pair == m.pair {
             if (modes[i + 1].sigma - m.sigma).abs() > 1.0e-6 {
@@ -299,7 +396,22 @@ fn each_mode_strays_from_its_bands_law_as_the_measurements_do() {
 fn the_set_is_the_same_twice_and_another_salt_is_another_plate() {
     let a = ladder(&RIDE, 8000.0);
     let b = ladder(&RIDE, 8000.0);
-    assert_eq!(a, b, "two builds of one plate differ");
+    // Compared **bit for bit** and not with `==`: a mode no line reached carries `NAN` weights,
+    // and a NAN is not equal to itself, so `assert_eq!` on the modes would fail on a set that
+    // is in fact identical.
+    assert_eq!(a.len(), b.len(), "two builds of one plate differ in length");
+    let bits = |m: &Mode| {
+        (
+            m.hz.to_bits(),
+            m.sigma.to_bits(),
+            m.pair,
+            m.near_db.to_bits(),
+            m.side_db.to_bits(),
+        )
+    };
+    for (x, y) in a.iter().zip(&b) {
+        assert_eq!(bits(x), bits(y), "two builds of one plate differ");
+    }
     assert_eq!(fingerprint(&a), fingerprint(&b));
     let other = Spec {
         salt: RIDE.salt ^ 0xABCD,
@@ -317,9 +429,7 @@ fn the_set_is_the_same_twice_and_another_salt_is_another_plate() {
     let short = ladder(&RIDE, 4000.0);
     let n = short.len();
     assert!(n > 100);
-    assert_eq!(
-        &short[..n - 2],
-        &a[..n - 2],
-        "the set depends on where it ends"
-    );
+    for (x, y) in short[..n - 2].iter().zip(&a[..n - 2]) {
+        assert_eq!(bits(x), bits(y), "the set depends on where it ends");
+    }
 }

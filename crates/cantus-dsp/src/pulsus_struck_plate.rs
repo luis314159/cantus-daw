@@ -47,6 +47,11 @@ use crate::math;
 /// both observation lanes.
 #[path = "pulsus_struck_plate_bank.rs"]
 pub(crate) mod bank;
+/// The ride's identified lines and the weight each microphone measured for them (generated).
+#[path = "pulsus_struck_plate_ride_data.rs"]
+pub(crate) mod ride_data;
+
+pub(crate) use ride_data::Line;
 
 /// What a plate is: the two measured numbers, the laws, and the lines that carry its low end.
 #[derive(Clone, Debug)]
@@ -60,11 +65,21 @@ pub(crate) struct Spec {
     pub e_gpa: f64,
     pub rho: f64,
     pub nu: f64,
-    /// The identified lines that carry the low end, ascending (Hz). They are taken as they
-    /// were measured, **splits and all** — the 114.94/116.05 pair of this ride is one mode
-    /// split 16.6 cents, not two modes — so nothing here splits them again.
-    pub lows: &'static [f64],
-    /// Where the lines stop being the truth and the lattice takes over.
+    /// The identified lines, ascending, each with the weight every microphone measured for it.
+    /// They are taken as they were measured, **splits and all** — the 114.94/116.05 pair of
+    /// this ride is one mode split 16.6 cents, not two modes — so nothing here splits them
+    /// again.
+    ///
+    /// They are not a low-end detail. Summed per octave from these very levels they reproduce
+    /// take 09's octave shape within 1–4 dB from 250 Hz to 2 kHz, **including the 13 dB notch
+    /// at 1 kHz** that no lattice and no power law can make, and the ride's loudest octave is
+    /// carried by essentially one line at 344.2 Hz. The first version of this file kept the
+    /// five under 160 Hz and generated the rest; the owner heard it and said the rides did not
+    /// sound like rides, and he was right. So every line is here and [`ladder`] **anchors** the
+    /// lattice onto them.
+    pub lines: &'static [Line],
+    /// Where the lattice starts. Under it the lines are the modes; at and over it the lattice
+    /// carries the density and the lines move its modes onto themselves.
     pub lows_to: f64,
     /// The decay law `1/T60 = a + b f^c`, and the frequency past which it is not trusted
     /// (this ride's published law over-predicts 16 kHz by 1.3–2.2×, and the sizzle ringing
@@ -178,6 +193,11 @@ pub(crate) struct Mode {
     /// The amplitude rate, 1/s: `T60 = 6.9078 / sigma`, the drums' own convention.
     pub sigma: f32,
     pub pair: u32,
+    /// What the close microphone and the overhead measured for this mode, in dB under the
+    /// loudest measured line, or `NAN` where no line reached it and the statistics stand in.
+    /// A measured mode is worth more than a drawn one, and this is where that shows.
+    pub near_db: f32,
+    pub side_db: f32,
 }
 
 /// SplitMix64 over a salt and a count, as the rest of the crate draws (`gravis_voice::seed`):
@@ -194,12 +214,19 @@ fn draw(salt: u64, count: u64) -> f64 {
     (z >> 11) as f64 / (1u64 << 53) as f64
 }
 
-/// Build `spec`'s modes up to `fmax`: the identified lines, then the jittered lattice of split
-/// pairs, each with its own decay.
+/// Build `spec`'s modes up to `fmax`: the measured lines where the lattice has not started, the
+/// jittered lattice of split pairs above them, each with its own decay, and then the lines
+/// **anchored** onto that lattice.
 ///
 /// Off the audio thread. The set is deterministic: the same spec and `fmax` give the same
 /// modes, in the same order, on every machine.
 pub(crate) fn ladder(spec: &Spec, fmax: f64) -> Vec<Mode> {
+    ladder_with_shift(spec, fmax).0
+}
+
+/// The same, and how far the furthest anchored line had to reach for a lattice mode — which is
+/// what says whether the lattice is dense enough to carry the lines (a test holds it).
+pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
     let g = spec.geometry();
     // How far a single mode's decay strays from its band's: the measured p10-p90 factor, as
     // the width of a uniform draw in the exponent (the p10-p90 of exp(k(u - 1/2)) spans
@@ -209,9 +236,9 @@ pub(crate) fn ladder(spec: &Spec, fmax: f64) -> Vec<Mode> {
     } else {
         0.0
     };
-    let mut out: Vec<Mode> = Vec::with_capacity((g.per_hz * fmax) as usize + spec.lows.len() + 8);
+    let mut out: Vec<Mode> = Vec::with_capacity((g.per_hz * fmax) as usize + spec.lines.len() + 8);
     let mut count = 0u64;
-    let mut push = |hz: f64, pair: u32, count: &mut u64| {
+    let mut push = |hz: f64, pair: u32, near_db: f32, side_db: f32, count: &mut u64| {
         let t60 = spec.t60(hz);
         if t60 <= 0.0 || !t60.is_finite() {
             return;
@@ -222,12 +249,15 @@ pub(crate) fn ladder(spec: &Spec, fmax: f64) -> Vec<Mode> {
             hz: hz as f32,
             sigma: (6.9078 / t60 * spread) as f32,
             pair,
+            near_db,
+            side_db,
         });
     };
-    // The lines the recordings gave, as they were measured.
-    for &hz in spec.lows {
-        if hz < fmax {
-            push(hz, u32::MAX, &mut count);
+    // Under where the lattice starts, the lines the recordings gave **are** the modes, as they
+    // were measured.
+    for l in spec.lines {
+        if l.hz < spec.lows_to && l.hz < fmax {
+            push(l.hz, u32::MAX, l.near_db, l.side_db, &mut count);
         }
     }
     // And the lattice above them: a pair a step, so the pairs' own members make up the modal
@@ -243,12 +273,14 @@ pub(crate) fn ladder(spec: &Spec, fmax: f64) -> Vec<Mode> {
         let jitter = spec.jitter * step * (2.0 * draw(spec.salt, pair as u64) - 1.0);
         let f = centre + jitter;
         // The split: a fraction of the frequency, never more than its share of the spacing.
-        let s = (spec.split * f).min(spec.split_cap * step);
-        push(f - 0.5 * s, pair, &mut count);
-        push(f + 0.5 * s, pair, &mut count);
+        let sp = (spec.split * f).min(spec.split_cap * step);
+        push(f - 0.5 * sp, pair, f32::NAN, f32::NAN, &mut count);
+        push(f + 0.5 * sp, pair, f32::NAN, f32::NAN, &mut count);
         pair += 1;
         centre += step;
     }
+    out.sort_by(|a, b| a.hz.partial_cmp(&b.hz).unwrap_or(std::cmp::Ordering::Equal));
+    let shift = anchor(spec, &mut out, fmax);
     out.sort_by(|a, b| a.hz.partial_cmp(&b.hz).unwrap_or(std::cmp::Ordering::Equal));
     // **Level repulsion**, which is the measurement and not a tidy-up: a chaotic plate's modes
     // keep away from each other — zero gaps under 0.5 Hz in 40 of 40 measured band cells, where
@@ -260,7 +292,52 @@ pub(crate) fn ladder(spec: &Spec, fmax: f64) -> Vec<Mode> {
             out[i].hz = floor;
         }
     }
-    out
+    (out, shift)
+}
+
+/// Move the lattice onto the measured lines. Each line at or over `lows_to` takes the nearest
+/// mode no line has taken yet, and that mode is then **at** the measured frequency with the
+/// measured weights.
+///
+/// Nothing is added and nothing is removed, so the plate's own modal density is exactly what
+/// the lattice built — which matters, because the identified lines are *denser* than the pair
+/// spacing where they cluster (eighteen of them between 251 and 465 Hz, a line every 11.9 Hz
+/// against a pair every 22.9) and adding them would have put the density half again over the
+/// plate's own. They are not denser than the **modes**: eighteen modes is what 214 Hz of this
+/// ride holds, which is the first independent check that the lines and the Weyl count agree.
+///
+/// Returns how far the furthest line had to reach, so a test can say whether the lattice was
+/// dense enough to carry them.
+fn anchor(spec: &Spec, out: &mut [Mode], fmax: f64) -> f64 {
+    let mut worst = 0.0f64;
+    for l in spec.lines {
+        if l.hz < spec.lows_to || l.hz >= fmax {
+            continue;
+        }
+        let mut best = usize::MAX;
+        let mut dist = f64::MAX;
+        for (i, m) in out.iter().enumerate() {
+            // `u32::MAX` is a mode that is already measured — a line under `lows_to`, or one an
+            // earlier line took. A line never takes another line's mode.
+            if m.pair == u32::MAX {
+                continue;
+            }
+            let d = (m.hz as f64 - l.hz).abs();
+            if d < dist {
+                dist = d;
+                best = i;
+            }
+        }
+        if best == usize::MAX {
+            continue;
+        }
+        worst = worst.max(dist);
+        out[best].hz = l.hz as f32;
+        out[best].near_db = l.near_db;
+        out[best].side_db = l.side_db;
+        out[best].pair = u32::MAX;
+    }
+    worst
 }
 
 /// A number that stands for a whole built set, so a change to any of it has to be meant
@@ -274,6 +351,8 @@ pub(crate) fn fingerprint(modes: &[Mode]) -> u64 {
                 .iter()
                 .chain(&m.sigma.to_bits().to_le_bytes())
                 .chain(&m.pair.to_le_bytes())
+                .chain(&m.near_db.to_bits().to_le_bytes())
+                .chain(&m.side_db.to_bits().to_le_bytes())
         {
             h ^= *b as u64;
             h = h.wrapping_mul(0x0100_0000_01b3);
@@ -283,7 +362,8 @@ pub(crate) fn fingerprint(modes: &[Mode]) -> u64 {
 }
 
 /// DRSKit's ride: 20 inches, 2 210 g, Paiste Formula 602 thin (CuSn20, from Paiste's own
-/// series pages). Its lines under 160 Hz are the tip's identified ones, its decay law
+/// series pages). Its lines are the tip's ninety-four identified ones with the weight each
+/// microphone measured for them (`tools/tympanum-phys/emit_plate.py`), its decay law
 /// verify-data's to 10 kHz, and its top two octaves the measured ones
 /// (`tools/tympanum-phys/tail.py`, the honest window).
 pub(crate) const RIDE: Spec = Spec {
@@ -293,7 +373,7 @@ pub(crate) const RIDE: Spec = Spec {
     e_gpa: 100.0,
     rho: 8573.0,
     nu: 0.33,
-    lows: &[79.19, 96.53, 114.94, 116.05, 157.17],
+    lines: ride_data::RIDE_LINES,
     lows_to: 160.0,
     loss: (0.0671, 2.342e-7, 1.54),
     loss_to: 10_000.0,

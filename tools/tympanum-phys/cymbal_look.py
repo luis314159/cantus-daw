@@ -60,7 +60,15 @@ def look(p, label=None):
     name = label or os.path.basename(p)[:-4]
     bands = [band(x, sr, c) for c in OCT]
     e = np.array([10 * np.log10(np.sum(b[:int(1.0 * sr)] ** 2) + 1e-30) for b in bands])
-    print(f' take {name}: {len(x) / sr:.1f} s, peak {20 * np.log10(np.abs(x).max() + 1e-12):.1f} dB FS, the first second {10 * np.log10(np.mean(x[:sr] ** 2) + 1e-30):.1f} dB')
+    pk = 20 * np.log10(np.abs(x).max() + 1e-12)
+    rms = 10 * np.log10(np.mean(x[:sr] ** 2) + 1e-30)
+    # The crest over the first second, and over the sustain alone (50-1000 ms). A struck plate
+    # whose modes all start on the same side of zero adds coherently at the attack (N) and
+    # incoherently afterwards (sqrt N), so its crest reads log of sqrt N too high - 32 dB for
+    # 1 750 modes. A real mode shape takes both signs, so a recording does not do that.
+    sus = x[int(0.05 * sr):sr]
+    crest_sus = 20 * np.log10(np.abs(sus).max() + 1e-12) - 10 * np.log10(np.mean(sus ** 2) + 1e-30)
+    print(f' take {name}: {len(x) / sr:.1f} s, peak {pk:.1f} dB FS, the first second {rms:.1f} dB, crest {pk - rms:.1f} dB (50-1000 ms alone {crest_sus:.1f})')
     print('   octave      ' + ' '.join(f'{c:6d}' for c in OCT))
     print('   level dB    ' + ' '.join(f'{v - e.max():6.1f}' for v in e))
     print('   peaks at ms ' + ' '.join(f'{peak_ms(b, sr):6.1f}' for b in bands))

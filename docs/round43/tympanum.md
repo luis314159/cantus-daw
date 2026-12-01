@@ -1102,47 +1102,67 @@ and the end-to-end path through `CantusApp::assemble`. **The cost is still the d
 and not a measurement** — 0.21 of a core for 5 930 modes, from a flop count; the measured figure
 needs a quiet machine and is owed before L1 is called done.
 
-### The first sound a plate has made - and the owner's ear caught my own mistake in it
+### The first plate renders: the owner said no twice, and both times he was right
 
-`the_rides_first_sound` (`CANTUS_PLATE_DUMP=<folder>`) writes the ride's 1 747 modes struck by a
-stand-in excitation - a half-sine force of 160 us, the stick tip's own measured median contact
-width, with the measured 8.4 dB of per-mode excitation scatter standing in for the zone shapes.
-It was rendered this early on purpose: to measure the gap before writing the next piece against
-a guess.
+`the_rides_first_sound` (`CANTUS_PLATE_DUMP=<folder>`) plays the ride's generated set through the
+new resonator. It was rendered this early on purpose - to measure the gap before writing the next
+piece against a guess - and it earned its keep, because the owner listened twice and said no
+twice ("esos ride no suenan a rides", then "esos ultimos suenan igual de mal"), and both causes
+were mine rather than a missing feature. Both were also invisible to the third-octave judge.
 
-The owner heard it and said plainly: **"esos ride no suenan a rides."** He was right, and the
-look that followed (`cymbal_look.py --file`, added for this) found that the biggest error was not
-a missing piece but a mistake of mine. `Re z` is the modal **displacement**, and a microphone
-responds to **acceleration** - `omega^2` times it. The render's spectral centroid came out at
-**121 Hz at the attack where the recording's is 4 606**, a factor of 38, and flat in time where a
-ride's falls by 3.3 over two seconds. That is not a cymbal with the wrong balance; it is a low
-hum with a plate behind it, which is exactly what he heard.
+| | judge, dB a cell | centroid at the attack | loudest octave |
+|---|---|---|---|
+| the recording (take 09) | - | 4 618 Hz | 250 Hz |
+| 1. displacement, drawn weights | 15.8 | **121 Hz** | 250 Hz |
+| 2. acceleration, drawn weights | 12.2 | 4 845 | 4 kHz |
+| 3. **measured weights, 94 lines anchored** | **9.8** | 8 790 | **250 Hz** |
 
-Read as an acceleration the judge goes from **15.8 to 12.2 dB** a cell and the single gain it
-needs falls from 22.3 dB to **2.8**. Both renders are kept, because together they bracket what
-the microphone model owes: displacement is about -12 dB an octave too dark, point acceleration
-about +6.6 dB an octave too bright between 250 Hz and 4 kHz, and the recording's own shape has
-structure no tilt can make (flat from 250 Hz to 16 kHz within 9 dB, with a dip at 1 kHz). **No
-tilt was fitted to close it** - the physics that must is the part a plate shares with the drums:
-a mode's net volume displacement falls as its nodal lines multiply, and the near field dies as
-`exp(-k d)` with the bending wavenumber, 70 /m at 1 kHz on this ride, so at 5 cm the evanescent
-part is already 30 dB down.
+**A microphone hears acceleration, not displacement.** `Re z` is the modal displacement and
+reading it straight into a lane left out `omega^2` - 84 dB across seven octaves. The centroid came
+out at 121 Hz where the recording's is 4 606, flat in time where a ride's falls by 3.3 over two
+seconds: a low hum with a plate behind it, which is what he heard.
 
-One earlier claim is **withdrawn** by the same correction. The first render was 19-48 dB short of
-the recording from 6.3 to 16 kHz and I concluded that a linear plate struck through a 160 us
-contact cannot make a cymbal's top end. The missing `omega^2` is 84 dB across seven octaves, and
-it more than pays for the contact's own roll-off: the corrected render is within 9 dB at the
-attack and slightly over later. What the nonlinear cascade has to supply is therefore not settled
-by this render, and the claim is withdrawn rather than restated
+**A mode shape takes both signs.** A log-normal draw is always positive, so every mode was driven
+from the same side of zero and the 1 747 of them added coherently at the attack and incoherently
+after - a crest of 32.9 dB where the recording has 18.9, a click with a thin tail. With signs
+drawn it came to 17.2.
+
+**And the big one: the identified lines are the instrument, not a low-end detail.** The study
+identified **94 lines from 79 Hz to 2 992 Hz** with the level each of three microphones gave them
+at three stroke strengths, and the first mode set kept **five** - the ones under 160 Hz - and
+generated the rest. The reason for generating was right (the identified set carries 0-98 % of a
+band and swings between neighbouring third octaves in all three microphones at once: an ESPRIT of
+order 160 against 260 modes), but it does not follow that the lines should be thrown away. Summed
+per octave from their own levels they give take 09's octave shape within 1-4 dB from 250 Hz to
+2 kHz, **the 13 dB notch at 1 kHz included**, and the ride's loudest octave rests on essentially
+one line at 344.2 Hz. No lattice and no power law makes that.
+
+So `ladder()` now **anchors**: each line takes the nearest lattice mode, which is then at the
+measured frequency with the measured weights, and `tools/tympanum-phys/emit_plate.py` generates
+them into `pulsus_struck_plate_ride_data.rs`. Nothing is added or removed, so the Weyl density
+stays exactly what the lattice built - which matters, because the lines **cluster past the
+average density** (six between 344 and 373 Hz, a span the Weyl count gives 2.5 modes), so a line
+reaches up to 48.8 Hz for a mode where the pairs are 22.9 apart. That is allowed and it is
+recorded as a question rather than fixed by a rule: merging the lines the data cannot separate
+merges only 7 of the 94 by their own spread and leaves the cluster standing.
+
+Where the third render stands: **9.75 dB a cell** against take 09 (10.04 against the hard take),
+within 2-6 dB an octave from 500 Hz up with the right loudest octave, 12 dB short at 125 Hz, and
+the attack twice too bright. The decay law survives its first real test - against the hard take,
+the only one long enough to measure a 12 s ring, the rendered octave T30s read
+13.4/13.3/13.1/13.0/12.5/9.1/5.2/2.5 s against 15.2/12.6/12.3/11.9/9.5/7.7/5.1/2.4.
+
+**The one number the render does not have is the per-mode weight above 3 kHz**, where the lines
+stop. The data's own top bins suggest +4 to +8 dB an octave, and both are selection rather than
+physics - ESPRIT finds the strongest lines of a band and a higher band holds more modes - so
+carried to 16 kHz the slope made the top octave the loudest in the render (centroid 15.6 kHz).
+The curve is held **flat** above its last bin and claims no trend; that it lands within 5 dB of
+the recording up there is luck and is written down as luck. Which also means the earlier claim
+about the cascade stays **open**: the 160 us contact's own spectrum is -18.1 dB at 8 kHz and
+-42.6 at 16, so either something makes up 15-38 dB there (the cascade) or the real per-mode weight
+rises ~20 dB over the flat curve. The radiation model separates them; another render does not
 (`research/cymbals-model7/reports/measured-first-plate-render.md`).
 
-What survives as a number for the next delivery: the deepest notch left is **250-630 Hz, 6 to
-34 dB**, and it is the microphone's; the lows under 160 Hz are the strike's shape. And a question
-rather than a finding: the recording's top octaves die in 3.24 s (8 kHz) and 1.63 s (16 kHz)
-against the render's 6.14 and 3.68 - but take 08 is soft, and the design warns a soft ride take
-reads its own file length rather than the cymbal, so a hard take has to be read before the loss
-law's `top` moves.
-
-And one thing deliberately not offered: a soft stroke against a hard one. A linear plate's
-strokes differ only in level, so a "pp against ff" page would be a fiction until the chain, the
-arrest ceiling and the hat's contact ring land.
+And one thing deliberately not offered: a soft stroke against a hard one. A linear plate's strokes
+differ only in level, so a "pp against ff" page would be a fiction until the chain, the arrest
+ceiling and the hat's contact ring land.

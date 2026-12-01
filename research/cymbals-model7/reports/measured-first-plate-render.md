@@ -1,108 +1,106 @@
-# The first plate render, against the recording
+# The first plate renders, against the recording — three attempts and what each one taught
 
-round 43/44, 2026-12-01. The ride's generated mode set played by the exact resonator
-(`pulsus_struck_plate.rs`, `pulsus_struck_plate_bank.rs`), struck by a stand-in excitation,
-measured against DRSKit's `Ride/Ride_tip/08.wav` with `pair.py --plate --match` and
-`cymbal_look.py --file`.
+round 43/44, 2026-12-01. The ride's generated mode set played by the exact resonator, measured
+against DRSKit's `Ride/Ride_tip` takes with `pair.py --plate --match` and `cymbal_look.py --file`.
 
-**The owner heard the first version and said it plainly: "esos ride no suenan a rides."** He was
-right, and the look that followed found that the biggest error was not a missing piece but a
-mistake of mine, which is the reason this report exists before the next piece is written.
+The owner listened twice and said no twice — "esos ride no suenan a rides", then "esos últimos
+suenan igual de mal". Both times he was right and both times the cause was mine, not a missing
+feature, and both were things a third-octave judge **cannot** see. This is the record.
 
-**This is a first look, not a verdict.** Everything about *where* the plate is hit and *where*
-it is heard is a stand-in until the zone shapes and the microphone land, and the nonlinear chain,
-the arrest ceiling and the glide are not in it at all. What the render does carry for real: the
-generated set (1 747 modes to 20 kHz), its split pairs, the measured per-mode decay scatter, the
-measured loss law, and the resonator.
-
-## The mistake: a microphone hears acceleration, not displacement
-
-`Re z` is the modal **displacement**. The first render read it straight into both lanes, and a
-microphone does not respond to displacement — it responds to acceleration, which is `omega^2`
-times it. The size of the error is what the look showed:
-
-| spectral centroid | recording | displacement (as it was) | acceleration (as it is) |
+| | judge, dB a cell | centroid at the attack | loudest octave |
 |---|---|---|---|
-| 0–5 ms | 4 606 Hz | **121 Hz** | 3 081 Hz |
-| 5–20 ms | 4 929 | **289** | 5 351 |
-| 20–60 ms | 3 257 | **336** | 4 904 |
-| 60–200 ms | 2 170 | **326** | 4 592 |
-| 200–600 ms | 1 880 | **339** | 4 179 |
-| 600–2 000 ms | 1 473 | **323** | 3 663 |
+| the recording (take 09) | — | 4 618 Hz | 250 Hz |
+| 1. displacement, drawn weights | 15.8 | **121 Hz** | 250 Hz |
+| 2. acceleration, drawn weights | 12.2 | 4 845 | 4 kHz |
+| 3. **measured weights, 94 lines anchored** | **9.8** | 8 790 | **250 Hz** |
 
-A factor of **14 to 40**, and flat in time where a ride's falls by a factor 3.3. That is not "a
-cymbal with the wrong balance", it is a low hum with a plate behind it, and it is exactly what he
-heard. With the reading corrected the judge goes from **15.8 to 12.2 dB** a cell and the single
-gain it needs falls from 22.3 dB to **2.8**.
+## What the three attempts found
 
-The two renders are both kept, because together they **bracket** what the microphone model has
-to supply (`CANTUS_PLATE_DISPLACEMENT=1` writes the dark one):
+**1. A microphone hears acceleration, not displacement.** `Re z` is the modal displacement, and
+reading it straight into a lane left out `omega^2` — 84 dB across seven octaves. The centroid
+came out at 121 Hz where the recording's is 4 606, and flat in time where a ride's falls by 3.3
+over two seconds. Not a cymbal with the wrong balance: a low hum with a plate behind it.
 
-- displacement is about **−12 dB an octave** too dark;
-- point acceleration is about **+6.6 dB an octave** too bright between 250 Hz and 4 kHz (the
-  recording is flat from 250 Hz to 16 kHz within 9 dB with a dip at 1 kHz; the render rises
-  19.7 dB from 250 Hz to 4 kHz).
+**2. A mode shape takes both signs.** A log-normal draw is always positive, so every mode was
+driven from the same side of zero and the 1 747 of them added **coherently** at the attack (N)
+and incoherently afterwards (sqrt N) — a crest of 32.9 dB where the recording has 18.9, which is
+a click with a thin tail. With signs drawn the crest came to 17.2. The third-octave judge reads a
+magnitude spectrum per window; coherence is a matter of phase, and it saw none of this.
 
-So the real weights sit near the middle and are **not a power law** — the recording's own shape
-has structure a tilt cannot make. The physics that must supply it is the part a plate shares with
-the drums: a mode's net volume displacement falls as its nodal lines multiply, and the near field
-dies as `exp(-k d)` with the **bending** wavenumber `k = (rho h omega^2/D)^(1/4)`, which at 1 kHz
-on this ride is 70 /m — so at 5 cm the evanescent part is already 30 dB down and at 4 kHz it is
-gone. **No tilt was fitted to close this gap**, on purpose: a fudge here would be invisible later
-and would teach the microphone model nothing.
+**3. The identified lines are the instrument, not a low-end detail.** This is the big one. The
+study identified **94 lines from 79 Hz to 2 992 Hz** with the level each of three microphones
+measured for them at three stroke strengths, and the first mode set kept **five** of them, the
+ones under 160 Hz, and generated the rest. The reason for generating was right — the identified
+set carries 0–98 % of a band's energy and swings between neighbouring third octaves in all three
+microphones at once, which is an ESPRIT of order 160 against 260 modes — but it does not follow
+that the lines should be thrown away. Summed per octave from their own levels they reproduce take
+09's octave shape within 1–4 dB from 250 Hz to 2 kHz, **the 13 dB notch at 1 kHz included**, and
+the ride's loudest octave rests on essentially one line at 344.2 Hz. No lattice and no power law
+makes that.
 
-## The stand-in, stated
+So `ladder()` now **anchors**: each line takes the nearest lattice mode, which is then at the
+measured frequency with the measured weights. Nothing is added and nothing removed, so the Weyl
+density is exactly what the lattice built.
 
-- the force is a **half-sine of 160 µs**, which is the stick tip's own measured median contact
-  width (159 µs, gap-speed), at 40 N;
-- the drive into mode `i` is `φ_i/m_i`, with the modal mass from the geometry (`ρhS/2`, 1.1 kg)
-  and `φ_i` drawn log-normally about 1; the two lanes are two more draws, read as accelerations.
-  The measured **8.4 dB** of per-mode excitation scatter (gap-density) is the *net* figure a
-  recording shows, so each of the two draws carries `8.4/√2` — the first render put the whole
-  figure on both, which is 11.9 dB of net scatter;
-- the tip's aperture is a 2 mm Gaussian against the plate's own wavenumber. It takes almost
-  nothing off: `kσ_t` is **0.56 at 16 kHz**, 0.86 of the drive. The plate's wavelength at 16 kHz
-  is 2.2 cm and a stick tip is millimetres — which is one reason a cymbal is bright.
+### What anchoring measured on the way
 
-## What the corrected render still gets wrong, and what each thing belongs to
+- **the lines cluster past the plate's average density**: six of them between 344 and 373 Hz, a
+  span the Weyl count gives 2.5 modes, so one line has to reach **48.8 Hz** for a mode where the
+  pairs are 22.9 Hz apart. That is allowed — a modal density is an average and level repulsion
+  sets a floor on the gaps, not a ceiling — and the alternative, merging lines the data cannot
+  separate, only merges **7 of the 94** by their own `f_spread_hz` and leaves the cluster
+  standing. Recorded as a question, not fixed by a rule;
+- **a risk left open**: the study's levels come from each partial's own ±12 Hz baseband envelope,
+  so lines closer than ~24 Hz share most of their analysis band and six in 29 Hz could be the
+  same energy counted up to six times. Against that, the raw per-octave sums *match* the
+  recording, which they could not if the clusters were 8 dB over. Not corrected, and the test
+  that would settle it is the render's own 250–500 Hz level;
+- **the per-line T60s are refused**: 46 pass the study's own trust rule and still span 4.4 to
+  45.6 s where the band law gives 7–15, and a 45.6 s decay fitted inside a 7 s take is the file's
+  length talking. The decay stays the law plus its measured scatter — and against the **hard**
+  take, which is the only one long enough to measure a 12 s ring, the rendered octave T30s come
+  out 13.4/13.3/13.1/13.0/12.5/9.1/5.2/2.5 s against 15.2/12.6/12.3/11.9/9.5/7.7/5.1/2.4. The
+  law stands.
 
-`mean |d| 12.21 dB over 184 cells`, the model down 2.8 dB. Trusted stretches are 0–2 000 ms; a
-5.64 s DRSKit take fades from 4.37 s, so the last two rows say what the editor did.
+## Where the third render is, and the one number it does not have
 
-| band | 0–20 ms | 100–400 | 1 000–2 000 | belongs to |
-|---|---|---|---|---|
-| 39–157 Hz | −19 … −40 | −45 … +7 | −42 … +2 | the strike's shape, and the lows' weight |
-| 250–630 Hz | −12 … −34 | −6 … −32 | −9 … −21 | **the microphone**: the deepest notch left |
-| 794 Hz–1.6 kHz | −5 … +14 | +1 … +10 | +3 … +11 | — |
-| 2–6.3 kHz | −3 … +7 | +6 … +14 | +6 … +19 | the microphone's roll-off |
-| 8–16 kHz | −9 … −2 | −3 … +18 | +2 … +13 | — |
+Against take 09, level removed: **9.75 dB a cell** over 180 cells (take 15: 10.04). Octaves, each
+relative to its own loudest:
 
-The top end, which the first version was 19–48 dB short of, is now within 9 dB at the attack and
-slightly **over** later: so the earlier conclusion that "a linear plate struck through a 160 µs
-contact cannot make a cymbal's top end" was **wrong, and it was wrong because of the same
-mistake** — the `omega^2` the reading was missing is 84 dB across seven octaves. The contact's
-own spectrum does fall (−9.7 dB at 6.3 kHz, −29.5 at 10.1, −42.6 at 16, relative to its DC) and
-`omega^2` more than pays for it. What the cascade has to supply is therefore **not** settled by
-this render, and the claim is withdrawn rather than restated.
+| octave | 125 | 250 | 500 | 1 k | 2 k | 4 k | 8 k | 16 k |
+|---|---|---|---|---|---|---|---|---|
+| recording | −18.4 | **0.0** | −1.6 | −13.3 | −6.6 | −3.3 | −5.3 | −9.8 |
+| render | −30.2 | **0.0** | −7.5 | −17.3 | −11.4 | −3.9 | −3.0 | −5.4 |
 
-The decay is a second thing to re-read once the weights are real: the recording's top octaves die
-in 3.24 s (8 kHz) and 1.63 s (16 kHz) against the render's 6.14 and 3.68, and its centroid falls
-3.3× over two seconds against the render's 1.5×. That is the direction the `top` octaves of the
-loss law would move, but take 08 is **soft** (peak −26.7 dBFS, 5.6 s long) and the design warns
-in §1.5 that a soft ride take reads its own file length rather than the cymbal (125 Hz T30 5.98 s
-soft against 15.2 s hard). So it is a question, not a finding, until a hard take is read too.
+Within 2–6 dB from 500 Hz up with the right loudest octave, 12 dB short at 125 Hz, and the attack
+twice too bright (centroid 8 790 against 4 618).
 
-## What was NOT measured
+**The one number this render does not have is the per-mode weight above 3 kHz**, where the lines
+stop. A slope was tried, from the data's own top bins: +8.4 dB an octave on the last two, +4.1
+over the last two octaves. Both are selection and not physics — ESPRIT finds the strongest lines
+of a band and a higher band holds more modes, so the strongest of many stands further over its
+median than the strongest of few. Carried to 16 kHz the +8.4 made the top octave the **loudest**
+in the render, centroid 15.6 kHz. So the curve is held **flat** above its last bin and claims no
+trend, and the top end of the render is therefore **not determined by data**. That it lands within
+5 dB of the recording there is luck, and it is said here so nobody reads it as a result.
 
-The side lane against the overheads or the mono room (the design's L1 bar wants the two lanes
-audible as what they are); any velocity law, because a linear plate's strokes differ only in
-level and offering a "pp against ff" page would be a fiction; and the cost, which is still the
-design's flop count (0.21 of a core for 5 930 modes) — a render of 1 747 modes over 8 s takes
-about a second of wall clock in the test profile, which is the right order and is not a
-measurement.
+That also leaves the round's open physics question open, honestly this time. The 160 µs contact's
+own spectrum is −3.5 dB at 4 kHz, −18.1 at 8 and −42.6 at 16 relative to its DC, so if the real
+per-mode weight above 3 kHz is near the flat curve's, something has to make up 15–38 dB there and
+the cascade is the design's candidate. If instead the real weight rises ~20 dB over the flat
+curve, the contact covers it. **Both are live**, and the measurement that separates them is the
+radiation model, not another render.
 
-Files for the ear: `F:\projects\cantus-work\listen\plato-ride\` — `ride-cerca.wav` (the close
-lane), `ride-sala.wav` (the side lane), `ride-mezcla.wav` (both), `ride-un-golpe.wav` (one
-stroke, what the judge was given); and `...\plato-ride-desp\` for the dark end of the bracket.
-Written by `pulsus_struck_plate_bank_tests.rs::the_rides_first_sound`,
-`CANTUS_PLATE_DUMP=<folder>`.
+## What is still a stand-in
+
+The strike's position (the drive is still `phi_i/m_i` with a draw, so the 125 Hz shortfall is
+unexplained rather than explained); the contact, which is why the measured-weight render is
+driven by a **single-sample impulse** — a measured level already carries the real stick's own
+spectrum, and putting a modelled pulse in front of it counts the contact twice, which cost
+10–20 dB above 500 Hz the first time it was done; the side lane against the overheads; and any
+velocity law, because a linear plate's strokes differ only in level.
+
+Files: `F:\projects\cantus-work\listen\plato-ride\` — `ride-cerca.wav`, `ride-sala.wav`,
+`ride-mezcla.wav`, `ride-un-golpe.wav` (one stroke, what the judge was given).
+`CANTUS_PLATE_DRAWN=1` renders attempt 2 instead, and `...\plato-ride-desp\` holds attempt 1.
+Written by `pulsus_struck_plate_bank_tests.rs::the_rides_first_sound`.

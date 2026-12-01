@@ -14,7 +14,7 @@
 //! `the_decay_estimator_is_pinned_before_it_is_believed`) — round 43 spent a day on an
 //! Exemplar bug that a measurement believed too early had made worse.
 
-use super::super::{ladder, Mode, RIDE};
+use super::super::{ladder, Line, Mode, RIDE};
 use super::{Bank, LET_GO, RADIUS_MAX};
 use crate::math;
 
@@ -27,6 +27,8 @@ fn one(hz: f64, t60: f64, rate: f64) -> Bank {
         hz: hz as f32,
         sigma: (6.9078 / t60) as f32,
         pair: u32::MAX,
+        near_db: f32::NAN,
+        side_db: f32::NAN,
     }];
     let mut b = Bank::new(&m, rate);
     b.set_lane(0, 1.0, 0.0);
@@ -57,6 +59,8 @@ fn quick(rate: f64) -> Bank {
             hz: 2_000.0 + 100.0 * i as f32,
             sigma: 6.9078 / (0.30 - 0.001_5 * i as f32),
             pair: u32::MAX,
+            near_db: f32::NAN,
+            side_db: f32::NAN,
         })
         .collect();
     let mut b = Bank::new(&modes, rate);
@@ -727,7 +731,7 @@ fn the_poles_are_pinned() {
         b.built()
     );
     assert_eq!(b.built(), 1_395, "the ride's mode count moved");
-    assert_eq!(h, 0xd8a0_fadd_f7ca_1198, "the ride's poles at 48 kHz moved");
+    assert_eq!(h, 0x9893_4ef6_18d4_d67a, "the ride's poles at 48 kHz moved");
 }
 
 /// A struck plate falls silent, and the cull gets all the way there.
@@ -756,6 +760,83 @@ fn a_struck_plate_falls_silent() {
     // And a strike brings the whole plate back.
     b.wake();
     assert_eq!(b.live(), whole, "a struck plate is not a whole plate again");
+}
+
+/// Half-octave bins of the levels one microphone measured for the identified lines, each bin's
+/// **median**, read on log frequency between bin centres.
+///
+/// Every bin that holds a line counts, including the ones that hold only one. Requiring two was
+/// tried and it threw away the whole low end — the lines under 300 Hz come one to a bin — so
+/// the curve began at 300 Hz, which is the ride's **loudest** region, and every mode under
+/// 300 Hz was then handed that level: the 79 Hz mode came out 40 dB over the line measured for
+/// it. A median of one line is that line, which is still the only thing measured about its
+/// band.
+fn band_curve(pick: fn(&Line) -> f32) -> Vec<(f64, f64)> {
+    let mut bins: Vec<(i64, Vec<f64>)> = Vec::new();
+    for l in RIDE.lines {
+        let v = pick(l);
+        if !v.is_finite() {
+            continue;
+        }
+        let b = (math::log2(l.hz / 63.0) * 2.0).floor() as i64;
+        match bins.iter_mut().find(|(k, _)| *k == b) {
+            Some((_, xs)) => xs.push(v as f64),
+            None => bins.push((b, vec![v as f64])),
+        }
+    }
+    bins.sort_by_key(|(b, _)| *b);
+    bins.iter()
+        .filter(|(_, xs)| !xs.is_empty())
+        .map(|(b, xs)| {
+            let mut xs = xs.clone();
+            xs.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            // The mean of the two middle values when the count is even. Taking `xs[len/2]`
+            // instead reads the **upper** of two, and the bin that sets this ride's whole scale
+            // holds exactly two lines (0.0 and -22.0 dB at 300 Hz), so that slip put the curve
+            // 11 dB high there and everything else 11 dB under it.
+            let mid = if xs.len() % 2 == 1 {
+                xs[xs.len() / 2]
+            } else {
+                0.5 * (xs[xs.len() / 2 - 1] + xs[xs.len() / 2])
+            };
+            (63.0 * math::exp2((*b as f64 + 0.5) / 2.0), mid)
+        })
+        .collect()
+}
+
+/// The curve at `hz`, held **flat** outside the lines — and that flat is the honest end of what
+/// this render knows.
+///
+/// The lines stop at 3 kHz and a plate does not, so something has to stand above them. A slope
+/// was tried first, from the top two bins, and it reads **+8.4 dB an octave**; over the top two
+/// octaves of the data it reads +4.1. Both are the wrong answer for the same reason: ESPRIT
+/// finds the *strongest* lines of a band, and a band higher up holds more modes, so the
+/// strongest of many stands further over its band's median than the strongest of few. The
+/// rising trend in the measured medians is that selection, not the plate — the same arithmetic
+/// the identification report warns about. Carried to 16 kHz the +8.4 dB an octave made the top
+/// octave the **loudest** in the render (centroid 15.6 kHz against the recording's 4.6).
+///
+/// So above the last bin the curve says what it measured last and claims no trend. **The top
+/// end of a plate is therefore not determined by this render**, and that is the radiation
+/// model's work, not a number to be guessed here.
+fn read_curve(c: &[(f64, f64)], hz: f64) -> f64 {
+    let n = c.len();
+    if n == 0 {
+        return 0.0;
+    }
+    if hz <= c[0].0 || n < 2 {
+        return c[0].1;
+    }
+    if hz >= c[n - 1].0 {
+        return c[n - 1].1;
+    }
+    for i in 1..n {
+        if hz < c[i].0 {
+            let x = math::log2(hz / c[i - 1].0) / math::log2(c[i].0 / c[i - 1].0);
+            return c[i - 1].1 + x * (c[i].1 - c[i - 1].1);
+        }
+    }
+    c[n - 1].1
 }
 
 /// **The first sound a Cantus plate has made** (by hand: `CANTUS_PLATE_DUMP=<folder>`).
@@ -826,50 +907,109 @@ fn the_rides_first_sound() {
         // mean 0, sd 1 (twelve uniforms have variance 1).
         s - 6.0
     };
-    // **A microphone hears acceleration, not displacement.** `Re z` is the modal
-    // displacement, so an observation weight carries `omega^2` - and the first render of this
-    // did not, which is the whole reason its centroid came out at 121 Hz where the recording's
-    // is 4 606 (`measured-first-plate-render.md`). Set `CANTUS_PLATE_DISPLACEMENT=1` to read
-    // the displacement anyway: the two files bracket the answer, with the recording between
-    // them, and that bracket is what the microphone model owes a number to.
-    let accel = std::env::var_os("CANTUS_PLATE_DISPLACEMENT").is_none();
-    for i in 0..b.built() {
+    // **The weights are measured where a line reached the mode.** 88 of the ride's 94
+    // identified lines carry a level the close microphone gave them and 71 one from the
+    // overhead, and those levels are what a microphone *heard* - so they already hold the
+    // `omega^2` of an acceleration, the plate's radiation and the mode's own cancellation at
+    // the diaphragm, none of which this render could otherwise supply. Where no line reached a
+    // mode, the local median of the lines that did stands in, plus the measured scatter.
+    //
+    // Set `CANTUS_PLATE_DRAWN=1` to ignore the measurements and weight every mode by
+    // `omega^2` times a draw instead. That was the previous render, and it is kept because it
+    // is what the owner heard when he said the rides did not sound like rides.
+    let drawn = std::env::var_os("CANTUS_PLATE_DRAWN").is_some();
+    let near_c = band_curve(|l| l.near_db);
+    let side_c = band_curve(|l| l.side_db);
+    assert_eq!(
+        b.built(),
+        modes.len(),
+        "the bank dropped a mode, so the lanes cannot be set by index"
+    );
+    let sd = 8.4 / 8.685_889_638_065_035 / std::f64::consts::SQRT_2;
+    for (i, m) in modes.iter().enumerate() {
         let (hz, _) = b.built_at(i);
         let hz = hz as f64;
         let w0 = std::f64::consts::TAU * hz;
         // The plate's own wavenumber, and a 2 mm Gaussian tip against it.
         let k = (RIDE.rho * g.h * w0 * w0 / g.d).sqrt().sqrt();
         let aperture = math::exp(-0.5 * (k * 0.002) * (k * 0.002));
-        let sd = 8.4 / 8.685_889_638_065_035 / std::f64::consts::SQRT_2;
-        let phi = math::exp(sd * draw(0x51A1_0000, i));
-        let near = math::exp(sd * draw(0x51A2_0000, i));
-        let room = math::exp(sd * draw(0x51A3_0000, i));
-        // Referred to 1 kHz, so the numbers stay in a range f32 is comfortable in.
-        let twice = if accel {
-            (hz / 1_000.0) * (hz / 1_000.0)
-        } else {
-            1.0
-        };
+        // **With a sign.** A mode shape takes both signs: at one radius `phi_i(r)` flips as the
+        // mode's nodal rings multiply, and so does the weight the microphone gives it. A
+        // log-normal draw is always positive, and with every mode driven from the same side of
+        // zero the 1 747 of them add **coherently** at the attack (N) and incoherently
+        // afterwards (sqrt N) - a 32 dB crest where the recording has 19, which is a click with
+        // a thin tail and not a cymbal. The third-octave judge cannot see this at all: it reads
+        // a magnitude spectrum per window and coherence is a matter of phase. A measured level
+        // carries no phase either, so the sign is drawn even for a measured mode.
+        let sign = |salt: u64| if draw(salt, i) > 0.0 { 1.0 } else { -1.0 };
+        let phi = math::exp(sd * draw(0x51A1_0000, i)) * sign(0x51B1_0000);
         b.set_drive(i, (phi * aperture / mass) as f32);
-        b.set_lane(i, (near * twice) as f32, (room * twice) as f32);
+        if drawn {
+            let near = math::exp(sd * draw(0x51A2_0000, i)) * sign(0x51B2_0000);
+            let room = math::exp(sd * draw(0x51A3_0000, i)) * sign(0x51B3_0000);
+            let twice = (hz / 1_000.0) * (hz / 1_000.0);
+            b.set_lane(i, (near * twice) as f32, (room * twice) as f32);
+            continue;
+        }
+        // The lane is set so that **the mode comes out at the level that was measured**: the
+        // bank answers a unit force impulse with `g`, so dividing it out leaves the weight the
+        // microphone asked for. The force here is a 160 us pulse rather than an impulse, which
+        // is within 2 dB of flat over the lines' whole range (79 Hz to 3 kHz) and falls steeply
+        // above it - so over 5 kHz what is heard is the contact's own spectrum, deliberately
+        // left in rather than divided out.
+        let gi = b.g_at(i) as f64;
+        let lane = |db: f64, salt: u64| -> f32 {
+            if gi == 0.0 {
+                return 0.0;
+            }
+            (math::powf(10.0f64, db / 20.0) / gi * sign(salt)) as f32
+        };
+        let near_db = if m.near_db.is_finite() {
+            m.near_db as f64
+        } else {
+            read_curve(&near_c, hz) + 8.4 * draw(0x51A2_0000, i)
+        };
+        let side_db = if m.side_db.is_finite() {
+            m.side_db as f64
+        } else {
+            read_curve(&side_c, hz) + 8.4 * draw(0x51A3_0000, i)
+        };
+        b.set_lane(i, lane(near_db, 0x51B2_0000), lane(side_db, 0x51B3_0000));
     }
+    println!(
+        "  weights: {} of {} modes measured; the close curve has {} bins, {:.0}-{:.0} Hz",
+        modes.iter().filter(|m| m.near_db.is_finite()).count(),
+        modes.len(),
+        near_c.len(),
+        near_c.first().map(|c| c.0).unwrap_or(0.0),
+        near_c.last().map(|c| c.0).unwrap_or(0.0)
+    );
 
     // What the stand-in drew for the five identified lines, printed because it is the part of
     // this render that is least like a plate: a real shape table sets these, and here each got
     // an independent 8.4 dB draw.
-    for i in 0..RIDE.lows.len() {
+    for i in 0..5 {
         let (hz, _) = b.built_at(i);
         let (w, v) = b.lane_at(i);
         println!(
-            "  low {hz:>8.2} Hz: drive {:.3e}, close {w:.2}, room {v:.2}",
+            "  low {hz:>8.2} Hz: drive {:.3e}, close {w:.3e}, room {v:.3e}",
             b.g_at(i)
         );
     }
 
-    // The force: a half-sine of 160 us, twice, 2 s apart. 40 N is a soft tip stroke.
+    // **The force.** With drawn weights it is a half-sine of 160 us, the stick tip's own
+    // measured median contact width, at 40 N - the physical stroke.
+    //
+    // With **measured** weights it is a single-sample impulse instead, and that is not a
+    // shortcut: a measured level is what a microphone heard when a real stick hit the plate, so
+    // it already carries the real contact's own spectrum. Putting my 160 us pulse in front of it
+    // counts the contact **twice** - and the price is not small, since a half-sine of width `T`
+    // has spectrum `(2T/pi) cos(pi f T)/(1 - (2 f T)^2)`, which is -3.5 dB at 4 kHz, -18.1 at
+    // 8 kHz and -42.6 at 16 kHz relative to its own DC. That double count is what made the
+    // measured render 10-20 dB dark above 500 Hz on its first try.
     let secs = 8.0;
     let n = (secs * SR) as usize;
-    let width = (160.0e-6 * SR) as usize;
+    let width = if drawn { (160.0e-6 * SR) as usize } else { 1 };
     let mut live: Vec<(f64, usize)> = Vec::new();
     let mut strike = |b: &mut Bank, at: &[usize], watch: bool| -> (Vec<f32>, Vec<f32>) {
         b.rest();
@@ -883,7 +1023,11 @@ fn the_rides_first_sound() {
                 }
                 if i >= *a && i < a + width {
                     let u = (i - *a) as f64 / width as f64;
-                    force += (40.0 * math::sin(std::f64::consts::PI * u)) as f32;
+                    force += if width == 1 {
+                        40.0
+                    } else {
+                        (40.0 * math::sin(std::f64::consts::PI * u)) as f32
+                    };
                 }
             }
             let (m, s) = b.step(force);
