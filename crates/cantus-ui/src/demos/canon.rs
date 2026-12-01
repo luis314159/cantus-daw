@@ -215,9 +215,11 @@ pub fn build() -> Project {
             )
         })
         .collect();
+    // The baroque preset is tuned to A = 415 Hz (period pitch); Arcus plays at 440, so the
+    // continuo comes up to the strings' pitch (it sounded a semitone flat at its entry).
     let keys = s.part(
         &t("demos.track.continuo"),
-        native(I::Chorda, "chorda.preset.baroque", &[]),
+        native(I::Chorda, "chorda.preset.baroque", &[("a4", 440.0)]),
         colors::KEYS,
         TrackIcon::Keys,
     );

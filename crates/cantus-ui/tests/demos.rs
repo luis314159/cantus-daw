@@ -415,6 +415,32 @@ fn every_native_instrument_plays_in_some_demo() {
 }
 
 #[test]
+fn every_demo_plays_at_one_concert_pitch() {
+    // Every tuned instrument of a demo at A = 440 Hz: a kind with no pitch reference (Arcus,
+    // the synths) plays there, so one preset at period pitch puts its track a semitone out
+    // (the canon's continuo on Chorda's baroque preset, 415 Hz, heard by the owner at 0:22).
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+    let mut out = Vec::new();
+    for d in demos::ALL.iter() {
+        let p = (d.build)();
+        for t in &p.tracks {
+            if let InstrumentSpec::Native(n) = &t.instrument {
+                if n.kind.param("a4").is_some() {
+                    let a4 = n.get("a4");
+                    if (a4 - 440.0).abs() > 1e-3 {
+                        out.push(format!(
+                            "{}: {} ({:?}) at A = {a4} Hz",
+                            d.id, t.name, n.kind
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    assert!(out.is_empty(), "out of concert pitch:\n{}", out.join("\n"));
+}
+
+#[test]
 fn every_demo_survives_save_and_open() {
     let dir = tempfile::tempdir().unwrap();
     each_demo(|d, p| {
