@@ -9,6 +9,16 @@ together; stretches where the recording is at its own noise are left out. Then t
 rendered and each band's two gains are brought onto the recording (six passes).
 
     python -I fit_field2.py <mics dir> <params.json[:key]> <out.json>
+
+`CANTUS_FIELD_KIND=glow|tail|wire` asks for a branch by hand. **`CANTUS_FIELD_JOINT=1` fits every
+feed at once** by non-negative least squares over all the windows a band can carry, instead of
+choosing the single one that explains it best: the argmin writes the others as zero, and on tom 2
+that is right about the band energies - the tail fits them within 3.1 dB against the glow's 11.2 -
+and wrong about the level law, which needs a feed that climbs after the stick has gone. The joint
+fit can answer *both*, and can still answer *one* by putting a zero where it belongs. It is not
+the default until it has been judged piece by piece against `cells.py`, the decay row and the law,
+because more freedom always fits the bands better and that is not the question (`MODELLING.md`
+M34, M35).
 """
 import sys, os, json
 import numpy as np
@@ -21,6 +31,7 @@ Q = 2.201
 # the field begins where the modal drum ends: about 800 Hz on a kick, 2.5 kHz on a tom
 CS = [float(c) for c in 1000 * 2.0 ** (np.arange(4 if piece.CUR.name.startswith('tom') else -1, 12) / 3)]
 WIRES = piece.CUR.name == 'snare'
+JOINT = os.environ.get('CANTUS_FIELD_JOINT') == '1'
 WINS = [(0, 6), (6, 20), (20, 60), (60, 200), (200, 500)]
 NAMES = ('pp', 'mf', 'ff')
 
@@ -76,7 +87,7 @@ if __name__ == '__main__':
     drive = {n: np.maximum(bare[n]['power'], 0.0) ** gp for n in NAMES}
     field = dict(field_hz=CS)
     target = {}
-    errs = dict(glow=[], tail=[], wire=[])
+    errs = dict(glow=[], tail=[], wire=[], joint=[])
     after = dict(b=[], r=[])
     SIDES = [(s, s[0]) for s in piece.CUR.sides]
     for side, tag in SIDES:
@@ -119,6 +130,39 @@ if __name__ == '__main__':
                 fits[kind] = best if best else (0.0, 0.02, 0.0)
                 if best:
                     errs[kind].append(best[0])
+            # **All the feeds at once, instead of the best one** (`CANTUS_FIELD_JOINT=1`).
+            # The argmin above asks which single feed explains a band and writes the others
+            # as zero, and on tom 2 that is right about the band energies (the tail within
+            # 3.1 dB against the glow's 11.2) and wrong about the level law, which needs a
+            # feed that climbs. Non-negative least squares over the lot can answer `both`,
+            # and can still answer `one` by putting zeros where they belong.
+            if JOINT:
+                keys = ['direct', 'tail', 'glow'] + (['wire'] if WIRES else [])
+                jrows = [(n, w) for n in NAMES for w in range(len(WINS)) if good(n, w)]
+                best = None
+                if len(jrows) >= len(keys) + 1:
+                    for tau in taus:
+                        pole = [1.0, -np.exp(-1.0 / (tau * SR))]
+                        col = {
+                            'direct': {n: wins(np.sqrt(bf2[n])) for n in NAMES},
+                            'tail': {n: wins(np.sqrt(signal.lfilter([1.0], pole, bf2[n]))) for n in NAMES},
+                            'glow': {n: wins(np.sqrt(signal.lfilter([1.0], pole, drive[n]))) for n in NAMES},
+                        }
+                        if WIRES:
+                            col['wire'] = {n: wins(np.sqrt(bw2[n])) for n in NAMES}
+                        A = np.array([[col[k][n][w] for k in keys] for n, w in jrows])
+                        y = np.array([T[n][w] for n, w in jrows])
+                        # on relative error, as the first stage is: a 3 dB miss in a loud
+                        # window and in a quiet one are the same miss to a listener
+                        wt = 1.0 / np.maximum(np.array([Er[n][i][w] for n, w in jrows]), 1e-300)
+                        g, _ = optimize.nnls(A * wt[:, None], y * wt)
+                        r = np.log((A @ g + 1e-300) / (y + 1e-300))
+                        e = float(np.sqrt(np.mean(r * r)) * 4.34)
+                        if best is None or e < best[0]:
+                            best = (e, tau, dict(zip(keys, (float(v) for v in g))))
+                fits['joint'] = best if best else (0.0, 0.02, {k: 0.0 for k in keys})
+                if best:
+                    errs['joint'].append(best[0])
             after[tag].append(fits)
             err, tau, t2 = fits['glow']
             direct.append(float(np.sqrt(d2))); tail.append(float(np.sqrt(t2))); tau_.append(float(tau))
@@ -136,12 +180,28 @@ if __name__ == '__main__':
     # The branch the level law asks for, over the one the decay's shape picks: on some pieces
     # the two fit the decay within a decibel of each other, and only the high-against-low law
     # (`nonlinear.py`) can tell a feed that climbs by itself from one that follows the stick.
+    if JOINT:
+        print(f"all the feeds at once: the bands fit within {np.mean(errs['joint'] or [0]):.1f} dB")
     forced = os.environ.get('CANTUS_FIELD_KIND')
     if forced:
         print(f'   ... the branch asked for by hand: the {forced} (the shape chose the {kind})')
         kind = forced
 
     for side, tag in SIDES:
+        if JOINT:
+            gets = lambda f, k: float(np.sqrt(f['joint'][2].get(k, 0.0)))
+            # the click too: the joint fit solves for it over every window it can read,
+            # not only the first one, so its own answer is the one to write
+            field[f'field_direct_{tag}'] = [gets(f, 'direct') for f in after[tag]]
+            for k in ('glow', 'tail'):
+                field[f'field_{k}_{tag}'] = [gets(f, k) for f in after[tag]]
+            field[f'field_tau_{tag}'] = [float(f['joint'][1]) for f in after[tag]]
+            if WIRES:
+                field['wfield_hz'] = CS
+                field[f'wfield_direct_{tag}'] = [gets(f, 'wire') for f in after[tag]]
+                field[f'wfield_tail_{tag}'] = [0.0] * len(CS)
+                field[f'wfield_tau_{tag}'] = [0.02] * len(CS)
+            continue
         for k in ('glow', 'tail'):
             field[f'field_{k}_{tag}'] = [float(np.sqrt(f[k][2])) if k == kind else 0.0 for f in after[tag]]
         field[f'field_tau_{tag}'] = [float(f[kind if kind != 'wire' else 'glow'][1]) for f in after[tag]]
@@ -167,7 +227,15 @@ if __name__ == '__main__':
             Er, Nz = target[side]
             Em = {n: energies(model[n][side]) for n in NAMES}
             for i in range(len(CS)):
-                for key, sl in ((f'field_direct_{tag}', slice(0, 2) if CS[i] < 2000 else slice(0, 1)), (f'wfield_direct_{tag}' if kind == 'wire' else f'field_{kind}_{tag}', slice(2, 5))):
+                early = slice(0, 2) if CS[i] < 2000 else slice(0, 1)
+                # every gain the fit wrote, not only the one the argmin chose: in the joint
+                # fit a band can carry a click and a tail and a glow at once
+                pairs = ([(f'field_direct_{tag}', early), (f'field_tail_{tag}', slice(2, 5)),
+                          (f'field_glow_{tag}', slice(2, 5))]
+                         + ([(f'wfield_direct_{tag}', slice(2, 5))] if WIRES else [])) if JOINT else \
+                        [(f'field_direct_{tag}', early),
+                         (f'wfield_direct_{tag}' if kind == 'wire' else f'field_{kind}_{tag}', slice(2, 5))]
+                for key, sl in pairs:
                     if p[key][i] == 0.0:
                         continue
                     r = []
