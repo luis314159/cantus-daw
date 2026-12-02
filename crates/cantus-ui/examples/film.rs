@@ -3393,6 +3393,223 @@ fn take_vsidechain(o: &Opts) {
     d.finish();
 }
 
+/// The voice-to-MIDI short (tools/video/shorts): the vocal split from *Morning Blue* in the
+/// stems short, alone; its clip's menu, *Convert to MIDI…*, *Melody*, *Convert*; the notes
+/// on a new track, opened in the piano roll; the voice muted and the notes sung by a synth;
+/// then the band back under both. The vocal and the band are the stems short's own files
+/// (`CANTUS_SHORTS_VOCALS`, `CANTUS_SHORTS_BAND`).
+fn take_vmidi(o: &Opts) {
+    use cantus_ui::i18n::t;
+    let mut d = Director::new(o, "v-midi", (0.0, 34.0));
+    let ids: Vec<TrackId> = d.app.project().tracks.iter().map(|t| t.id).collect();
+    for id in ids {
+        d.app.exec(Command::RemoveTrack { id });
+    }
+    let file = |var: &str, name: &str| {
+        std::env::var_os(var).map_or_else(
+            || PathBuf::from(r"F:\projects\video-work\shorts\src").join(name),
+            PathBuf::from,
+        )
+    };
+    let vocals = file(
+        "CANTUS_SHORTS_VOCALS",
+        "Morning Blue - vocals (HT-Demucs 6s).wav",
+    );
+    let band = file(
+        "CANTUS_SHORTS_BAND",
+        "Morning Blue - instrumental (HT-Demucs 6s).wav",
+    );
+    assert!(vocals.is_file() && band.is_file(), "the short's stems");
+    assert_eq!(d.app.import_audio(&[vocals], Ticks::ZERO, None), 1);
+    assert_eq!(d.app.import_audio(&[band], Ticks::ZERO, None), 1);
+    let (voice, backing) = {
+        let t = &d.app.project().tracks;
+        (t[0].id, t[1].id)
+    };
+    // The band muted until the end: the voice alone first.
+    d.app.exec(Command::SetTrackMute {
+        id: backing,
+        muted: true,
+    });
+    d.app.set_all_track_heights(130.0);
+    for _ in 0..120 {
+        d.idle(1);
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    d.play_from(Ticks::ZERO, 0.3);
+    d.roll();
+    d.cursor = true;
+    d.pointer = Pos2::new(d.o.size.x * 0.6, d.o.size.y * 0.4);
+    let at = |d: &Director| d.frame as f64 / d.o.fps as f64;
+    let rows = |d: &Director| {
+        let g = d.app.arrangement.geometry().expect("the arrangement");
+        let bottom = g
+            .rows
+            .last()
+            .map(|r| r.top + r.height)
+            .unwrap_or(g.body_top + 300.0);
+        Rect::from_min_max(
+            Pos2::new((g.left - 300.0).max(0.0), g.body_top - 40.0),
+            Pos2::new(g.left + 520.0, bottom + 20.0),
+        )
+    };
+    let r0 = rows(&d);
+    let f = d.fit(r0, 10.0, 2.5);
+    d.cut_to(f);
+    // 0–3 s: the voice alone.
+    d.until(3.0);
+    // 3–7 s: the clip's menu, Convert to MIDI…, Melody, Convert.
+    let menu_at = at(&d);
+    d.note("menu_at", menu_at.into());
+    let g = d.app.arrangement.geometry().expect("the arrangement");
+    let (top, h) = (g.rows[0].top, g.rows[0].height);
+    let on_clip = Pos2::new(g.left + 3.0 * g.px_per_beat, top + h * 0.6);
+    d.go(on_clip);
+    d.right_click();
+    d.idle(d.frames_for(350.0));
+    match d.text(&t("transcribe.menu")) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(150.0));
+            d.click();
+        }
+        None => {
+            d.dump("the clip menu");
+            panic!("v-midi: no Convert to MIDI… in the clip's menu");
+        }
+    }
+    d.idle(d.frames_for(400.0));
+    if let Some(w) = d.top_window() {
+        let f = d.fit(w.expand(20.0), 10.0, 2.5);
+        d.frame_to(f, 400.0);
+    }
+    if let Some(r) = d.text(&t("transcribe.mode.melody")) {
+        d.go(r.center());
+        d.idle(d.frames_for(150.0));
+        d.click();
+    }
+    d.idle(d.frames_for(500.0));
+    let convert_at = at(&d);
+    d.note("convert_at", convert_at.into());
+    match d.text(&t("transcribe.convert")) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(150.0));
+            d.click();
+        }
+        None => {
+            d.dump("the convert dialog");
+            panic!("v-midi: no Convert button");
+        }
+    }
+    let clicked = std::time::Instant::now();
+    d.idle(d.frames_for(700.0));
+    // The listening, held where it is (the cut is said by the caption's time).
+    d.held(|d| {
+        while d.app.transcribe.busy() {
+            d.step(Vec::new());
+            std::thread::sleep(std::time::Duration::from_millis(30));
+            assert!(clicked.elapsed().as_secs() < 600, "v-midi: over 10 min");
+        }
+        for _ in 0..40 {
+            d.step(Vec::new());
+        }
+    });
+    d.note("listen_seconds", clicked.elapsed().as_secs_f64().into());
+    if let Some(Err(e)) = d.app.transcribe.last.clone() {
+        panic!("v-midi: the conversion said {e}");
+    }
+    let notes_at = at(&d);
+    d.note("notes_at", notes_at.into());
+    let midi = d
+        .app
+        .project()
+        .tracks
+        .iter()
+        .find(|t| t.id != voice && t.id != backing)
+        .map(|t| (t.id, t.clips.first().map(|c| (c.id, c.notes.len()))));
+    d.note("midi", format!("{midi:?}").into());
+    let Some((midi_track, Some((midi_clip, n)))) = midi else {
+        panic!("v-midi: no new track with notes");
+    };
+    d.note("note_count", n.into());
+    // The rows again: three now.
+    d.app.close_instrument_window(midi_track);
+    let f = d.fit(rows(&d), 10.0, 2.5);
+    d.frame_to(f, 400.0);
+    d.idle(d.frames_for(1400.0));
+    // The notes in the piano roll: its clip double-clicked, as a person opens it.
+    let roll_at = at(&d);
+    d.note("roll_at", roll_at.into());
+    let g = d.app.arrangement.geometry().expect("the arrangement");
+    let i = d
+        .app
+        .project()
+        .tracks
+        .iter()
+        .position(|t| t.id == midi_track)
+        .unwrap_or(2);
+    let k = i.min(g.rows.len() - 1);
+    let (top, h) = (g.rows[k].top, g.rows[k].height);
+    d.go(Pos2::new(g.left + 4.0 * g.px_per_beat, top + h * 0.55));
+    d.double_click();
+    d.idle(d.frames_for(500.0));
+    if d.app.selected_clip != Some(midi_clip) {
+        d.did("the double-click did not select the notes' clip: selected by its call");
+        d.app.select_clip(midi_track, midi_clip);
+    }
+    let pr = d.app.piano_roll.grid_rect;
+    if pr.is_positive() {
+        // The rows above and the notes under them: both in a 4:5 frame.
+        let both = rows(&d).union(Rect::from_min_max(
+            Pos2::new(pr.left() - 70.0, pr.top() - 40.0),
+            Pos2::new(pr.left() + 640.0, pr.bottom()),
+        ));
+        let f = d.fit(both, 8.0, 2.5);
+        d.frame_to(f, 500.0);
+    } else {
+        d.did("no piano roll grid drawn");
+    }
+    d.idle(d.frames_for(1500.0));
+    // The voice muted: the synth sings the melody.
+    let synth_at = at(&d);
+    d.note("synth_at", synth_at.into());
+    let mute_hints: &[&str] = match o.lang {
+        cantus_ui::i18n::Locale::Es => &["silenc", "mute"],
+        _ => &["mute"],
+    };
+    d.header_button(
+        voice,
+        mute_hints,
+        Command::SetTrackMute {
+            id: voice,
+            muted: true,
+        },
+    );
+    d.idle(d.frames_for(5500.0));
+    // Both again, and the band under them.
+    let both_at = at(&d);
+    d.note("both_at", both_at.into());
+    d.header_button(
+        voice,
+        mute_hints,
+        Command::SetTrackMute {
+            id: voice,
+            muted: false,
+        },
+    );
+    d.idle(d.frames_for(400.0));
+    d.header_button(
+        backing,
+        mute_hints,
+        Command::SetTrackMute {
+            id: backing,
+            muted: false,
+        },
+    );
+    d.finish();
+}
+
 const TAKES: &[(&[&str], Take)] = &[
     (
         &["look-heart", "look-ballad", "look-funk", "look-house"],
@@ -3412,6 +3629,7 @@ const TAKES: &[(&[&str], Take)] = &[
     (&["v-master"], take_vmaster),
     (&["v-shido"], take_shido),
     (&["v-sidechain"], take_vsidechain),
+    (&["v-midi"], take_vmidi),
 ];
 
 fn main() {

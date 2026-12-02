@@ -99,6 +99,24 @@ const SHORTS = {
       es: "Canción: «Neon Tide», una demo de Cantus",
     },
   },
+  midi: {
+    kicker: { en: "Cantus · a 30-second how-to", es: "Cantus · tutorial de 30 s" },
+    title: { en: "Turn a voice into MIDI notes", es: "Convierte una voz en notas MIDI" },
+    end: 3.6,
+    captions: [
+      { from: 0.25, words: { en: "The vocal <em>we split</em>…", es: "La voz que <em>separamos</em>…" } },
+      { from: "menu_at", step: 1, words: { en: "Right-click ▸ <em>Convert to MIDI…</em>", es: "Clic derecho ▸ <em>Convertir a MIDI…</em>" } },
+      { from: "convert_at", step: 2, words: { en: "<em>Melody</em> ▸ Convert", es: "<em>Melodía</em> ▸ Convertir" } },
+      { from: "notes_at", words: { en: "The notes, <em>on a new track</em>", es: "Las notas, <em>en una pista nueva</em>" } },
+      { from: "roll_at", step: 3, words: { en: "Every note <em>in the piano roll</em>", es: "Cada nota <em>en el piano roll</em>" } },
+      { from: "synth_at", words: { en: "Now <em>a synth sings it</em>", es: "Ahora <em>la canta un sinte</em>" } },
+      { from: "both_at", words: { en: "Voice, synth <em>and the band</em>", es: "Voz, sinte <em>y la banda</em>" } },
+    ],
+    credit: {
+      en: "Music: Josh Woodward, “Morning Blue” (CC BY 3.0) · joshwoodward.com",
+      es: "Música: Josh Woodward, «Morning Blue» (CC BY 3.0) · joshwoodward.com",
+    },
+  },
 };
 
 const S = SHORTS[Q.get("short") || "stems"];
