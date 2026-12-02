@@ -974,9 +974,11 @@ fn the_rides_first_sound() {
     let mut b = Bank::new(&modes, SR);
     // The wander: decibels of slow amplitude drift a mode, and its corner in hertz. Zero is the
     // bank without it, to the bit.
+    // The plate's own four, with the sweep's environment allowed to override them: that is how
+    // they were chosen, and it is how the next question about them gets answered.
     b.set_wander(
-        num("CANTUS_PLATE_WANDER_DB").unwrap_or(0.0) as f32,
-        num("CANTUS_PLATE_WANDER_HZ").unwrap_or(3.0) as f32,
+        num("CANTUS_PLATE_WANDER_DB").unwrap_or(spec.wander_db) as f32,
+        num("CANTUS_PLATE_WANDER_HZ").unwrap_or(spec.wander_hz) as f32,
     );
     // Three independent draws from the plate's own salt: the strike point, the close
     // microphone and the room. The measured 8.4 dB (gap-density) is the **net** per-mode
@@ -1125,6 +1127,10 @@ fn the_rides_first_sound() {
     let mut live: Vec<(f64, usize)> = Vec::new();
     let mut fld = super::super::field::Field::new(SR, RIDE.salt);
     fld.set_on(std::env::var_os("CANTUS_PLATE_NOFIELD").is_none());
+    fld.set_gains(
+        num("CANTUS_PLATE_CLICK_DB").unwrap_or(spec.click_db),
+        num("CANTUS_PLATE_FIELD_DB").unwrap_or(spec.floor_db),
+    );
     let only = std::env::var_os("CANTUS_PLATE_FIELDONLY").is_some();
     let mut fe_near = vec![0.0f32; super::super::field::BANDS];
     let mut fe_side = vec![0.0f32; super::super::field::BANDS];

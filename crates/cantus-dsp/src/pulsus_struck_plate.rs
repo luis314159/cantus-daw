@@ -177,6 +177,35 @@ pub(crate) struct Spec {
     /// How far a single mode's decay strays from its band's law: the factor the measured
     /// per-line p10–p90 spans (2.0–2.6).
     pub loss_scatter: f64,
+    /// **The wander**: how many decibels each mode's amplitude drifts, and the drift's corner in
+    /// hertz. Zero is a steady bank, to the bit.
+    ///
+    /// This is the plate's stand-in for its modes trading energy through the nonlinearity
+    /// (`M22`), and it is what a sweep settled rather than what anyone chose. Twelve renders
+    /// over 0 to 6 dB, with and without the noise floor, scored on every gate divided by that
+    /// gate's own measured tolerance: 3, 4 and 5 dB score 4.79, 4.84 and 4.72, where four draws
+    /// of one setting spread over 1.37. So the sum cannot choose, and the choice is made on the
+    /// worst single gate instead - 1.04 tolerances at 3 dB against 1.49 and 1.74 - and on the
+    /// late spectrum read band by band, where 3 dB is the flattest and the recording is flat.
+    pub wander_db: f64,
+    pub wander_hz: f64,
+    /// The strike's click, in decibels over the share that was measured, and the noise floor's
+    /// own level in decibels (at or under -60 it is off).
+    ///
+    /// **The floor is off on this plate, and that is a measurement.** Read band by band against
+    /// the recording's 9.8, 10.1, 10.0, 10.6, 9.6, 9.2 dB of late-spectrum lumpiness, the floor
+    /// takes the 6.4-12.8 kHz band to **6.4** - 2.8 dB under - while the wander alone leaves it
+    /// at 8.2, and with both it is 6.4 again. `plate_field.py`'s own docstring says why this was
+    /// always possible: its statistic falls as readily when lines are *broadened* as when noise
+    /// is put between them, and it cannot tell the two apart. The floor and the wander were
+    /// standing in for the same physics, and the wander is the one that also answers the
+    /// modulation. The click stays: it is a separate, separately measured mechanism.
+    ///
+    /// The click's +5.5 dB is the one number in this group the sweep settled outright - within
+    /// one salt the crest reads 16.85, 17.66, 18.49 and 19.33 dB at +3, +4, +5 and +6 against
+    /// the recording's 18.9.
+    pub click_db: f64,
+    pub floor_db: f64,
     /// This plate's own salt: every draw comes from a count and a salt, never from a running
     /// generator, so the set is the same on every machine and in any order.
     pub salt: u64,
@@ -600,6 +629,10 @@ pub(crate) const RIDE: Spec = Spec {
     split_spread: 3.4,
     split_cap: 0.5,
     families: 3,
+    wander_db: 3.0,
+    wander_hz: 3.0,
+    click_db: 5.5,
+    floor_db: -60.0,
     min_gap_hz: 0.02,
     loss_scatter: 2.2,
     salt: 0x0001_0000_0052_4944,

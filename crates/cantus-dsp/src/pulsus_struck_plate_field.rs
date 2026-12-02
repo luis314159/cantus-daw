@@ -226,18 +226,6 @@ fn read(hz: f64, pick: fn(&(f64, f32, f32)) -> f32) -> f32 {
 impl Field {
     /// Builds the field for `rate` (allocates). Bands over 0.45 of the rate are left out, so a
     /// 44.1 kHz plate simply has fewer of them.
-    /// Two gains, in dB, read once when a field is built: one on the strike's click and one on
-    /// the field itself. They are the two numbers `gates.py` measures directly - the attack's
-    /// crest and the late spectrum's lumpiness - and fitting them through a rebuild a value
-    /// costs half a minute each. Unset, both are 0 dB and the field is the shipped one to the
-    /// bit; they exist for the sweep and for nothing else.
-    fn env_db(key: &str) -> f64 {
-        std::env::var_os(key)
-            .and_then(|v| v.into_string().ok())
-            .and_then(|v| v.trim().parse::<f64>().ok())
-            .unwrap_or(0.0)
-    }
-
     pub(crate) fn new(rate: f64, salt: u64) -> Field {
         let mut bands = Vec::with_capacity(BANDS);
         for i in 0..BANDS {
@@ -276,12 +264,23 @@ impl Field {
             on: true,
             armed: false,
             rate,
-            click_gain: crate::math::powf(10.0f64, Field::env_db("CANTUS_PLATE_CLICK_DB") / 10.0),
-            level_gain: crate::math::powf(
-                10.0f32,
-                Field::env_db("CANTUS_PLATE_FIELD_DB") as f32 / 20.0,
-            ),
+            click_gain: 1.0,
+            level_gain: 1.0,
         }
+    }
+
+    /// The plate's own two gains: decibels on the strike's click, and decibels on the noise
+    /// floor, where `-60` or under means the floor is off and only the click is left. Both are
+    /// `Spec` values (`click_db`, `floor_db`), and both default to 0 dB so a field built and
+    /// never told is the one that was measured.
+    pub(crate) fn set_gains(&mut self, click_db: f64, floor_db: f64) {
+        // The click is calibrated as an energy, so its decibels are over ten.
+        self.click_gain = crate::math::powf(10.0f64, click_db / 10.0);
+        self.level_gain = if floor_db <= -60.0 {
+            0.0
+        } else {
+            crate::math::powf(10.0f32, floor_db as f32 / 20.0)
+        };
     }
 
     /// Off, and then it adds exactly nothing — the null the design asks for (T‑6/T‑10).
