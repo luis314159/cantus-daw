@@ -66,8 +66,14 @@ pub struct Second {
 
 impl Second {
     pub fn new(sample_rate: f32) -> Self {
+        Self::around(BowedString::with_reach(sample_rate, reach(sample_rate)))
+    }
+
+    /// r43:arcus-fix — a second string as new around `string` (every other field written
+    /// here once, for a new one and a renewed one alike). No allocation.
+    fn around(string: BowedString) -> Self {
         Second {
-            string: BowedString::with_reach(sample_rate, reach(sample_rate)),
+            string,
             on: false,
             held: false,
             fresh: false,
@@ -91,6 +97,19 @@ impl Second {
             fbuf: [0.0; SPAN],
             out: [0.0; SPAN],
         }
+    }
+
+    /// r43:arcus-fix — one with a string of no lines, to stand in while a voice renews its
+    /// own (no allocation; never rendered).
+    pub(super) fn hollow(sample_rate: f32) -> Self {
+        Self::around(BowedString::hollow(sample_rate))
+    }
+
+    /// r43:arcus-fix — as [`Self::new`] made it, its string renewed in place. No allocation.
+    pub(super) fn renew(&mut self, sample_rate: f32) {
+        let mut string = std::mem::replace(&mut self.string, BowedString::hollow(sample_rate));
+        string.renew(sample_rate);
+        *self = Self::around(string);
     }
 
     pub(super) fn clear(&mut self) {

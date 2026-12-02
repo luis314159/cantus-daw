@@ -323,6 +323,17 @@ impl Allocator {
     /// No voice, no held note, no pedal: as [`Self::clear`] leaves it, for every note to
     /// come (ADR 0031 §5.1). The start clock is only ever compared, never read as a value,
     /// so where it stands does not matter.
+    /// r43:arcus-fix — as new with its settings kept (the polyphony, the mode, the
+    /// priority): the slots, the held notes, the pedal, its clock and its count forgotten.
+    pub fn renew(&mut self) {
+        self.slots = [Slot::default(); MAX_VOICES];
+        self.stack = [(0, 0, 0.0); NOTE_STACK];
+        self.stack_len = 0;
+        self.sustain = false;
+        self.clock = 0;
+        self.stolen = 0;
+    }
+
     pub fn is_clear(&self) -> bool {
         self.slots.iter().all(|s| !s.active) && self.stack_len == 0 && !self.sustain
     }

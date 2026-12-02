@@ -426,6 +426,23 @@ pub struct Voice {
 
 impl Voice {
     pub fn new(sample_rate: f32) -> Self {
+        Self::around(
+            sample_rate,
+            BowedString::with_reach(sample_rate, reach(sample_rate)),
+            upper::Rate::new(sample_rate),       // r42:arcus-upper
+            pair::Second::new(sample_rate), // r42 fiddle
+        )
+    }
+
+    /// r43:arcus-fix — a voice as new around its string, its rate's scratch and way back,
+    /// and its second string (the parts that hold memory on the heap): every other field
+    /// written here once, for a new voice and a renewed one alike. No allocation.
+    fn around(
+        sample_rate: f32,
+        string: BowedString,
+        rate: upper::Rate,
+        sec: pair::Second,
+    ) -> Self {
         Voice {
             active: false,
             ended: false,
@@ -436,7 +453,7 @@ impl Voice {
             velocity: 0.0,
             tech: NoteTech::Arco,
             inst: Instrument::Cello,
-            string: BowedString::with_reach(sample_rate, reach(sample_rate)),
+            string,
             string_ix: 0,
             pluck: Exciter::new(sample_rate),
             rng: Rng(1),
@@ -506,8 +523,8 @@ impl Voice {
             fade_step: 0.0,
             trem_g: 1.0,
             peak: 0.0,
-            rate: upper::Rate::new(sample_rate), // r42:arcus-upper
-            sec: pair::Second::new(sample_rate), // r42 fiddle
+            rate, // r42:arcus-upper
+            sec, // r42 fiddle
             cross: 0,
             w1: (1.0, 1.0),
             orphan: false,
@@ -612,6 +629,27 @@ impl Voice {
     /// It ended since the last call (the instance hands its slot back).
     pub fn take_ended(&mut self) -> bool {
         std::mem::take(&mut self.ended)
+    }
+
+    /// r43:arcus-fix — as [`Self::new`] made it at the instance's `sample_rate`: everything a
+    /// note leaves behind (its key and dynamic, the bow's place and direction, the stroke's
+    /// shape, the vibrato's walk, the pitch loop's trim, the rate it ran at, the strings'
+    /// delays and loss) forgotten, the heap kept. A rested instance's voices are renewed so
+    /// its next note is a new instance's to the bit. No allocation.
+    pub fn renew(&mut self, sample_rate: f32) {
+        let mut string = std::mem::replace(&mut self.string, BowedString::hollow(sample_rate));
+        string.renew(sample_rate);
+        let mut rate = std::mem::replace(&mut self.rate, upper::Rate::hollow(sample_rate));
+        rate.renew();
+        let mut sec = std::mem::replace(&mut self.sec, pair::Second::hollow(sample_rate));
+        sec.renew(sample_rate);
+        #[cfg(test)]
+        let (record, slips) = (self.record, std::mem::take(&mut self.slips));
+        *self = Self::around(sample_rate, string, rate, sec);
+        #[cfg(test)]
+        {
+            (self.record, self.slips) = (record, slips);
+        }
     }
 
     /// Silence at once and forget everything.

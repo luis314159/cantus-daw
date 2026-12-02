@@ -130,6 +130,19 @@ impl Stage {
         }
     }
 
+    /// r43:arcus-fix — no taps, no lines (no allocation; never run).
+    fn hollow() -> Self {
+        Stage {
+            even: Vec::new(),
+            xe: Vec::new(),
+            pe: 0,
+            xo: Vec::new(),
+            po: 0,
+            k: 0,
+            still: true,
+        }
+    }
+
     fn reset(&mut self) {
         if !self.still {
             self.xe.fill(0.0);
@@ -192,6 +205,24 @@ impl Decimator {
     pub fn reset(&mut self) {
         self.first.reset();
         self.last.reset();
+    }
+
+    /// r43:arcus-fix — with no taps or lines, to stand in while a voice renews its own (no
+    /// allocation; never run).
+    pub(crate) fn hollow() -> Self {
+        Decimator {
+            first: Stage::hollow(),
+            last: Stage::hollow(),
+            mid: Vec::new(),
+        }
+    }
+
+    /// r43:arcus-fix — as [`Self::new`] made it: both stages let go, the scratch zeros. No
+    /// allocation.
+    pub fn renew(&mut self) {
+        self.first.reset();
+        self.last.reset();
+        self.mid.fill(0.0);
     }
 
     /// The delay it adds at `os`, in samples at the rate.
