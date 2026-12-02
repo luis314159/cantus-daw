@@ -288,8 +288,12 @@ def one_pair(rec, mod, label, verbose):
         print('      G3c rec   ' + ' '.join(f'{r[2]:6.2f}' for r in A['mod'][:14]))
         print('      G3c model ' + ' '.join(f'{r[2]:6.2f}' for r in B['mod'][:14]))
     if many:
-        for k in ('G3', 'G3c', 'G6'):
-            d[k] = float('nan')      # the rhythm, not the instrument
+        # The rhythm, not the instrument. G8 goes with them: the partial reader takes 30 to
+        # 630 ms from the FIRST onset, and on a figure the next stroke lands inside that window,
+        # so what it reads is two strokes summed - which is how `tom1-figura` came out at 0 %
+        # while every single stroke of the same tom reads 100 %.
+        for k in ('G3', 'G3c', 'G6', 'G8', 'G8c'):
+            d[k] = float('nan')
     return d
 
 

@@ -153,3 +153,61 @@ identified lines' own spacing statistics say (`docs/MODELLING.md`, open item 1).
 density: the superposition's gap sd/mean is 0.53, 0.69, 0.77, 0.81 at K = 1, 2, 3, 4 against the
 lattice's 0.33, and the share of centre gaps under 10 Hz is 0.14, 0.24, 0.28, 0.29 against the
 lattice's **zero**. The split returns to the measured 0.86 Hz.
+
+---
+
+## The same gap, measured on the drums (2026-12-01)
+
+The plate's missing mechanism was called "the nonlinear chain" and carried four signatures. The
+drums have it too, and on them it is measurable directly, because a sampled library gives
+twenty-six strokes of one drum at twenty-six strengths and a linear instrument has to answer them
+all the same way.
+
+**The law.** Energy over 2 kHz against energy under it, in dB, over the first 20 ms, fitted across
+every velocity layer DRSKit has:
+
+| | kick | snare | tom1 | tom2 | tom3 |
+|---|---|---|---|---|---|
+| slope | 2.50 | 1.81 | 2.10 | 1.56 | 1.48 |
+| correlation | 0.993 | 0.984 | 0.993 | 0.972 | 0.995 |
+
+A linear instrument gives **1.00**: every band grows by the same decibels. Two is a quadratic
+process, three the cubic one a symmetric membrane has. The model of tom 1, over ten speeds through
+the same code: **0.99**.
+
+**The control, which is the window.** A compressor anywhere in the recording chain squashes the
+loud low band in every window alike and gives the same steep slope throughout, so one number
+cannot tell a drum from a studio:
+
+| | 0-20 ms | 20-60 | 60-150 | 150-400 | 400-900 |
+|---|---|---|---|---|---|
+| kick | 2.50 | 1.88 | 1.85 | **0.35** | **0.01** |
+| tom1 | 2.10 | **2.74** | **2.67** | 0.95 | 0.13 |
+| tom3 | 1.48 | 1.98 | **3.07** | 1.91 | 0.04 |
+| the model (tom1) | 0.99 | 0.69 | 0.78 | 0.97 | 0.65 |
+
+The slope collapses once the head stops being deflected, so it is the drum. And the toms *rise* to
+2.7-3.1 between 20 and 150 ms: energy is still climbing into the top a tenth of a second after the
+stick has gone, which is the cubic term and which no linear bank can do.
+
+**What it is not.** Three candidates were tested and ruled out before this one:
+
+* *The contact's skin.* The kick has 3 mm of it and the snare and toms have none, which matches
+  the order of their error exactly - and sweeping tom 1's from 0 to 4 mm moves the slope from
+  0.00 to only **+0.27** where the recording needs +1.1. It is the right mechanism for the right
+  reason and it is an order too small.
+* *The contact's exponent.* Raising alpha from 1.74 to 2.8 reaches +0.56, and past 2.8 the contact
+  stops behaving (3.5 gives a non-monotone law, 4.5 reverses it).
+* *The missing tension modulation.* It is **not** missing: `Head::stretch` is the head's relative
+  stretch, half its mean squared slope, and the tension rises with it. That term bends every
+  partial's pitch together, which is the glide `track.py` measured and the model reproduces. It
+  does not move energy between modes, and the measurement says moving energy is what is absent.
+
+So what is missing is specifically the **coupling** - mode feeding mode - and not the stiffening.
+That is a sharper statement than the plate's version of the same gap, and the tool that makes it
+is `tools/tympanum-phys/nonlinear.py`.
+
+**Why it matters to a player and not only to a report.** The whole kit's soft strokes are 4 to
+15 dB too bright over 2 kHz while its hard strokes are right - kick +4.4, snare +13.7, tom 1
++15.5 at the softest stroke, against +0.1 to -2.2 at the hardest. A model that cannot darken when
+it is played gently has no dynamics, only a volume control.
