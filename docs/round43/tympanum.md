@@ -1593,3 +1593,27 @@ top (30 ms against 90) and the glow is **too long** (280 against the 60 that wou
 difference). The fit cannot make that move, because the loss curve is shared between the heads and
 the glow's gains are tied to the band energies - so this one needs the heads' top end and the
 glow fitted against each other, which is the same joint problem M36 names from the other end.
+
+### What a player actually gets, and the test that proves it
+
+Every test of the struck voice built it inside `cantus-dsp` or called `set_measured_gen` by hand.
+None reached it the way a song does, which is the round-36 failure `CLAUDE.md` names - a voice with
+dozens of green tests that never sounded in the application. So
+`the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums` goes through a `Unit`:
+
+- the `model` key is *set, never automated* - **1** the recorded tables, **2** their onsets through
+  the stick's own contact, **3** the struck pieces where one stands and 2's behaviour elsewhere;
+- at 1, 2 and 3 the kick, the snare and the crash all sound;
+- between 2 and 3 the kick and the snare **change** - a struck piece took their place;
+- between 2 and 3 the crash does **not change by a single bit**, which is the control: none stands
+  there, so a difference on both would have meant something else moved and proved nothing;
+- and the value a new instance is given is still **1.0**, with the assertion naming this file and
+  ADR 0168 if it ever changes.
+
+It passes. So **what ships by default in beta.19 is the recorded kit**, the struck drums are the
+player's choice behind model 3, and the struck cymbals are selectable nowhere at all - the plate is
+round 44 by plan and is referenced by no kit and no unit.
+
+What the test does **not** say is whether any of it sounds good. That is still the snare at 5.02 dB
+against its recording where a table reads zero by construction, and the owner, whose last word on
+the drums is *"aun le falta mucho al snare"*.
