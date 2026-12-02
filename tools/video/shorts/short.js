@@ -83,6 +83,22 @@ const SHORTS = {
       es: "La canción: hecha en este video, en Cantus · Baila: Onda, de Cantus",
     },
   },
+  sidechain: {
+    kicker: { en: "Cantus · a 30-second how-to", es: "Cantus · tutorial de 30 s" },
+    title: { en: "Sidechain with one cable", es: "Sidechain con un cable" },
+    end: 3.6,
+    captions: [
+      { from: 0.25, words: { en: "No sidechain: the pad <em>sits on the kick</em>", es: "Sin sidechain: el pad <em>tapa al bombo</em>" } },
+      { from: "drag_at", step: 1, words: { en: "<em>Alt</em> + drag a cable from the kick to the chords", es: "<em>Alt</em> + arrastra un cable del bombo a los acordes" } },
+      { from: "menu_at", step: 2, words: { en: "<em>Add a ducking compressor</em>", es: "<em>Añadir un compresor de ducking</em>" } },
+      { from: "keyed_at", words: { en: "Now the pad <em>ducks under every kick</em>", es: "Ahora el pad <em>se aparta en cada bombo</em>" } },
+      { from: "keyed_at", plus: 3.4, words: { en: "Comprimo shows <em>every duck</em>, live", es: "Comprimo te muestra <em>cada agachada</em>, en vivo" } },
+    ],
+    credit: {
+      en: "Song: “Neon Tide”, a Cantus demo song",
+      es: "Canción: «Neon Tide», una demo de Cantus",
+    },
+  },
 };
 
 const S = SHORTS[Q.get("short") || "stems"];

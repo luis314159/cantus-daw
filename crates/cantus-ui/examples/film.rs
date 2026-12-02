@@ -3233,6 +3233,166 @@ fn take_shido(o: &Opts) {
     d.finish();
 }
 
+/// The sidechain short (tools/video/shorts): *Neon Tide*'s drop with its keyed compressors
+/// taken out (the pad sits on the kick); Alt and the kick's port dragged onto the chords'
+/// strip, as a person routes a key (ADR 0041); *Add a ducking compressor keyed from …* in
+/// the menu that asks; the pad pumping under the kick, the key's cable drawn in the band.
+fn take_vsidechain(o: &Opts) {
+    use cantus_ui::i18n::t;
+    use cantus_ui::views::mixer::{self, Control};
+    let mut d = Director::new(o, "v-sidechain", (0.0, 32.0));
+    d.open_demo("house");
+    d.no_other_dancers(None);
+    // The keyed compressors out: the mix as it was before anyone ducked it.
+    let keyed: Vec<(StripId, cantus_core::EffectId)> = d
+        .app
+        .project()
+        .strips
+        .iter()
+        .flat_map(|s| {
+            s.effects
+                .iter()
+                .filter(|e| e.sidechain.is_some())
+                .map(move |e| (s.id, e.id))
+        })
+        .collect();
+    for (strip, effect) in &keyed {
+        d.app.exec(Command::RemoveEffect {
+            strip: *strip,
+            effect: *effect,
+        });
+    }
+    d.note("keyed_removed", keyed.len().into());
+    let kick = d.strip_of(d.track("demos.track.kick"));
+    let chords = d.strip_of(d.track("demos.track.chords"));
+    // The chords' EQ takes a key too (its dynamic bands): the gesture would key it, not ask.
+    // Out, so the strip has nothing to key and the menu offers the ducking compressor.
+    let eqs: Vec<cantus_core::EffectId> = d
+        .app
+        .project()
+        .strip(chords)
+        .map(|s| s.effects.iter().map(|e| e.id).collect())
+        .unwrap_or_default();
+    for effect in eqs {
+        d.app.exec(Command::RemoveEffect {
+            strip: chords,
+            effect,
+        });
+    }
+    d.big_desk();
+    d.app.select_strip(kick);
+    for _ in 0..30 {
+        d.idle(1);
+    }
+    d.play_from(d.bar(16.0), 1.5);
+    d.roll();
+    d.cursor = true;
+    d.pointer = Pos2::new(d.o.size.x * 0.55, d.o.size.y * 0.5);
+    // The desk's Cables key (round 39: the cables hide at rest), clicked as a person shows
+    // them; then the kick's port and the chords' fader, where the band draws them.
+    match d.text(&t("cables.view")).or_else(|| d.text("Cables")) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(250.0));
+            d.click();
+        }
+        None => {
+            d.dump("the desk without its Cables key");
+            panic!("v-sidechain: no Cables key painted");
+        }
+    }
+    d.idle(d.frames_for(400.0));
+    let rect = |d: &Director, s: StripId, c: Control| mixer::control_rect(&d.ctx, Some(s), c);
+    let port = rect(&d, kick, Control::Port);
+    let fader = rect(&d, chords, Control::Fader);
+    let (head_k, head_c) = (
+        rect(&d, kick, Control::Head),
+        rect(&d, chords, Control::Head),
+    );
+    d.note(
+        "places",
+        serde_json::json!({"port": port.map(|r| [r.left(), r.top()]), "fader": fader.map(|r| [r.left(), r.top()])}),
+    );
+    // The two strips and the band between them.
+    let span = match (head_k, head_c, port) {
+        (Some(a), Some(b), Some(p)) => Some(Rect::from_min_max(
+            Pos2::new(a.left().min(b.left()) - 30.0, a.top().min(b.top()) - 30.0),
+            Pos2::new(a.right().max(b.right()) + 30.0, p.bottom() + 40.0),
+        )),
+        _ => None,
+    };
+    if let Some(r) = span {
+        let f = d.fit(r, 10.0, 2.5);
+        d.frame_to(f, 500.0);
+    } else {
+        eprintln!("v-sidechain: port {port:?} fader {fader:?} heads {head_k:?} {head_c:?}");
+    }
+
+    // 0–4.5 s: the drop without a key.
+    d.until(4.5);
+    // Alt and the kick's port carried onto the chords' fader.
+    let drag_at = d.frame as f64 / o.fps as f64;
+    d.note("drag_at", drag_at.into());
+    match (port, fader) {
+        (Some(p), Some(f)) => {
+            d.go(p.center());
+            d.idle(d.frames_for(200.0));
+            d.mods = Modifiers::ALT;
+            d.drag(f.center(), 1100.0);
+            d.mods = Modifiers::NONE;
+        }
+        _ => panic!("v-sidechain: no port or fader on the desk"),
+    }
+    d.idle(d.frames_for(350.0));
+    let menu_at = d.frame as f64 / o.fps as f64;
+    d.note("menu_at", menu_at.into());
+    let duck_words: String = t("routing.menu.duck")
+        .split('{')
+        .next()
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    let row = d
+        .texts
+        .iter()
+        .rev()
+        .find(|p| p.text.starts_with(&duck_words) && p.seen.is_positive())
+        .map(|p| p.seen);
+    match row {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(500.0));
+            d.click();
+        }
+        None => {
+            d.dump("the key menu");
+            d.did("no ducking row in the menu: keyed by its call");
+            let _ = d.app.duck_strip_from(chords, kick);
+        }
+    }
+    d.idle(d.frames_for(250.0));
+    let keyed_at = d.frame as f64 / o.fps as f64;
+    d.note("keyed_at", keyed_at.into());
+    let now: Vec<String> = d
+        .app
+        .project()
+        .strip(chords)
+        .map(|s| {
+            s.effects
+                .iter()
+                .map(|e| format!("{:?} key {:?}", e.spec.kind, e.sidechain.map(|k| k == kick)))
+                .collect()
+        })
+        .unwrap_or_default();
+    d.note("chords_chain", now.into());
+    // The pump, the cable in the band; the pointer out of the way.
+    d.go(Pos2::new(d.o.size.x * 0.8, d.o.size.y * 0.35));
+    d.until((keyed_at + 6.5) as f32);
+    let after_at = d.frame as f64 / o.fps as f64;
+    d.note("after_at", after_at.into());
+    d.finish();
+}
+
 const TAKES: &[(&[&str], Take)] = &[
     (
         &["look-heart", "look-ballad", "look-funk", "look-house"],
@@ -3251,6 +3411,7 @@ const TAKES: &[(&[&str], Take)] = &[
     (&["v-stems"], take_stems),
     (&["v-master"], take_vmaster),
     (&["v-shido"], take_shido),
+    (&["v-sidechain"], take_vsidechain),
 ];
 
 fn main() {
