@@ -1225,3 +1225,50 @@ mechanism reaches alone and both together overshoot), and **a third of the recor
 partials between 160 Hz and 3 kHz have nothing within a semitone in the model** - a gate that did
 not exist before this round and that no third-octave judge can see, since a third octave is 26 %
 wide.
+
+## The kit's dynamics, and the two numbers that would fix them
+
+The drums were judged against the only thing a sampled library is unambiguously good for: the same
+drum struck twenty-six times at twenty-six strengths. A linear instrument answers them all alike -
+every band grows by the same decibels, so the high band against the low band is a line of slope 1.
+`tools/tympanum-phys/nonlinear.py` reads that slope, with the window control that tells a drum
+from a studio compressor (a compressor is steep in every window; a strike nonlinearity collapses
+once the head stops being deflected).
+
+| | 0-20 ms | 20-60 | 60-150 | 150-400 | 400-900 |
+|---|---|---|---|---|---|
+| tom 1, the drum | 2.16 | 2.91 | 2.54 | 0.96 | 0.21 |
+| tom 1, the voice through `Bank` | 1.07 | 0.89 | 1.01 | 1.16 | 1.24 |
+
+**Four mechanisms were swept and none gives that shape.** The contact's skin from 0 to 4 mm moves
+the brightness law by +0.27 where +1.1 is needed (and the kick, the only piece with any skin, is
+the only piece close - the right mechanism, an order too small). The contact's exponent reaches
++0.56 at alpha 2.8 and stops behaving past it. The glow's gain and its new time constant lift the
+early windows to 1.89 / 2.24 / 2.53 - the 60-150 ms cell lands on the drum's 2.54 - but they lift
+the late ones with them, to 2.79 and 2.84 where the drum is at 0.96 and 0.21. And `loss_nl`, the
+loss that grows with the stretch, moves the late slope from 2.14 to 2.38 over a tenfold range:
+nothing.
+
+**What it actually is**, measured rather than inferred from slopes:
+
+| | T60 of the 2-12 kHz band |
+|---|---|
+| tom 1, 26 recorded takes | **80 to 122 ms** |
+| the voice | **218 to 311 ms** |
+| kick, 26 recorded takes | 62 to 141 ms |
+
+The voice's top end rings two to three times too long, on every stroke. That is the whole late
+story: by 400 ms the drum has no high band left and whatever a microphone reads there is floor,
+which is why its slope falls to 0.21, while the model still has one and it still follows the
+stroke. A hypothesis of mine died here too - the recording's high-band T60 barely moves with level
+(+0.014 octaves per dB), so hard strokes do **not** lose their highs faster. It is simpler and
+worse: every stroke has 150 ms of top end too much.
+
+So the kit needs two numbers, and they are now targets and not guesses:
+
+1. **The 2-12 kHz band must decay in about 100 ms, not 270.** The field's tails above 2 kHz and
+   the high modes' damping are where that lives.
+2. **The glow needs to be about sixteen times stronger** to bring the first three windows onto the
+   drum's.
+
+Both are measurable with the tool, through the shipped data, in minutes a setting.
