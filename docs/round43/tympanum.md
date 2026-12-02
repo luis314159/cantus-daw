@@ -1537,3 +1537,26 @@ not the fit - and it needs an observable that separates the feeds inside one win
 recording does not give.
 
 So it ships as it stands: off by default, on for tom 2, with the reason written down.
+
+### What the click's power costs
+
+One `powf` a sample a field, on the three pieces that have one. Measured on a quiet machine with
+the reference timed beside it and not taken from another day: two passes of `full_kit_cost` back
+to back on the same binary, the second with `CANTUS_DIRECT_POW=1`, which switches the power off
+without rebuilding anything.
+
+| generation 7 | as it ships | the power off |
+|---|---|---|
+| the full kit | **101.2 %** of a core | **101.2 %** |
+| key 36, the kick (power 1.0) | 27.07 % | 27.16 % |
+| key 38, the snare (power 2.0) | 39.00 % | 38.58 % |
+| key 45, a tom (power 1.5) | 14.69 % | 14.53 % |
+| hat, crash, ride | 1.49 1.74 1.97 | 1.47 1.75 1.97 |
+
+So it costs about **1 % of a piece's own cost** - 0.42 points of the snare's 38.6 - and nothing
+measurable on the kit, which reads 101.2 % either way. The reading has its own null in the same
+run twice over: generations 5 and 6, which the change cannot touch, read 6.1 and 6.2 against 6.1
+and 6.1, and the **kick**, whose power is 1.0 and whose samples are therefore identical, drifts
+0.09 in the wrong direction. The difference being looked for is smaller than the drift of a piece
+that did not change, so the balanced re-run planned against the compile that precedes the first
+pass was not run: it would have measured the machine.
