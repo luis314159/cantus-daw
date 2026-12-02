@@ -1560,3 +1560,36 @@ and 6.1, and the **kick**, whose power is 1.0 and whose samples are therefore id
 0.09 in the wrong direction. The difference being looked for is smaller than the drift of a piece
 that did not change, so the balanced re-run planned against the compile that precedes the first
 pass was not run: it would have measured the machine.
+
+### The kick's long top end, localised and left alone
+
+With the estimator reading samples instead of a clipped file (M32), the kick reads cleanly per
+microphone, and the earlier claim that its resonant side was *ten times too short* was the clipping
+and nothing else:
+
+| the kick, 2-12 kHz decay across the row, ms | the drum | the model |
+|---|---|---|
+| batter (`Kdrum_front`) | 33 76 86 83 120 82 103 103 143 | 2 241 304 286 266 265 270 206 181 |
+| resonant (`Kdrum_back`) | 93 262 238 274 237 251 305 283 246 | 2 211 220 208 183 188 214 252 223 |
+
+**The resonant side is right** - about 210 ms against 250 - and the batter side is **2.8 times too
+long**, about 250 against 90. Its law is right on both (2.36 against 2.38, 1.92 against 2.02).
+
+**It is the glow, measured by switching it off**: the batter decay falls from about 280 ms to 30,
+so the heads themselves hold 30 ms of top end where the drum holds 90, and the glow carries the
+rest to 280. The click carries none of it (switching the click off changes nothing until the last
+two strokes). The two lanes are independent, so the batter lane can be shortened alone, and
+shortening it works exactly: at a quarter of its constant the batter row reads **91 98 103 97 61**
+against the drum's 90, and the resonant row does not move by a millisecond.
+
+**And the judge refuses it.** `CANTUS_FIELD_TAU_SCALE` keeps the per-band structure the band
+energies chose and moves only its scale, fitting the gain again at the moved constant: the kick
+goes from **3.39 dB to 4.23 at half and 5.57 at a quarter**, monotonically. It is the best-reading
+piece of the five and the constant is strongly determined by its bands, so it keeps both - the
+fitted constant and a batter-side decay three times the drum's.
+
+What the two readings together say, which neither says alone: the heads are **too short** at the
+top (30 ms against 90) and the glow is **too long** (280 against the 60 that would make up the
+difference). The fit cannot make that move, because the loss curve is shared between the heads and
+the glow's gains are tied to the band energies - so this one needs the heads' top end and the
+glow fitted against each other, which is the same joint problem M36 names from the other end.
