@@ -151,15 +151,60 @@ if __name__ == '__main__':
                         if WIRES:
                             col['wire'] = {n: wins(np.sqrt(bw2[n])) for n in NAMES}
                         A = np.array([[col[k][n][w] for k in keys] for n, w in jrows])
+                        # Each feed only where it belongs. Letting all three compete in
+                        # every window is not a joint fit of the physics but a free-for-all:
+                        # the tail and the glow eat the strike's energy, which the click
+                        # makes, and are then wrong where they do live. The click keeps the
+                        # windows the argmin gives it and the rest keep theirs, and what is
+                        # actually solved together is the overlap - the tail, the glow and a
+                        # snare's wires, which is where choosing one was the mistake.
+                        for kk, key in enumerate(keys):
+                            wins_of = dw if key == 'direct' else (2, 3, 4)
+                            for rr, (_, w) in enumerate(jrows):
+                                if w not in wins_of:
+                                    A[rr, kk] = 0.0
                         y = np.array([T[n][w] for n, w in jrows])
-                        # on relative error, as the first stage is: a 3 dB miss in a loud
-                        # window and in a quiet one are the same miss to a listener
-                        wt = 1.0 / np.maximum(np.array([Er[n][i][w] for n, w in jrows]), 1e-300)
-                        g, _ = optimize.nnls(A * wt[:, None], y * wt)
-                        r = np.log((A @ g + 1e-300) / (y + 1e-300))
-                        e = float(np.sqrt(np.mean(r * r)) * 4.34)
-                        if best is None or e < best[0]:
-                            best = (e, tau, dict(zip(keys, (float(v) for v in g))))
+                        # Relative to **what is being explained**, not to the recording's
+                        # whole band. Weighting by `Er` made the late windows - where the
+                        # excess is a small share of a still-loud band - count for almost
+                        # nothing, which is precisely where the tail and the glow live, and
+                        # the argmin it replaces weights every row alike in log. Every row
+                        # here has already passed `good`, so `T` is a real share and a
+                        # vanishing one cannot take over.
+                        wt = 1.0 / np.maximum(y, 1e-300)
+                        # (`sol`, not `g`: `g` is the microphones' gains, read once a side,
+                        #  and shadowing it crashed the snare on its second microphone)
+                        # The argmin's guard, which the joint fit needs just as much: a
+                        # column that is next to nothing in every row can be given an
+                        # enormous gain for a negligible gain in residual, and the loop
+                        # that brings the field onto the recording cannot pull it back.
+                        # Without it the snare's glow reached 221 000 in a band where it
+                        # ships at zero, and its judge went 5.02 dB to 7.47. Columns with
+                        # nothing in them are dropped, and a gain over the same 25 the
+                        # argmin refuses is dropped and the rest re-solved.
+                        # (no pruning by column scale: the feeds' natural sizes differ by
+                        #  orders - the force's band against the heads' tension excess -
+                        #  so comparing one column with the biggest deleted the glow
+                        #  everywhere and cost tom 1 0.7 dB. The cap below is the guard.)
+                        live = list(range(len(keys)))
+                        for _ in range(len(keys)):
+                            sol = np.zeros(len(keys))
+                            if not live:
+                                break
+                            part, _ = optimize.nnls(A[:, live] * wt[:, None], y * wt)
+                            sol[live] = part
+                            # only the two feeds the argmin caps: the click's own gains are
+                            # in the hundreds by construction, and capping them at 25 took
+                            # tom 1 from 4.46 dB to 5.16 by deleting its click outright
+                            over = [k for k, v in zip(live, part)
+                                    if v > 25.0 and keys[k] in ('tail', 'glow')]
+                            if not over:
+                                break
+                            live = [k for k in live if k not in over]
+                        jr = np.log((A @ sol + 1e-300) / (y + 1e-300))
+                        jerr = float(np.sqrt(np.mean(jr * jr)) * 4.34)
+                        if best is None or jerr < best[0]:
+                            best = (jerr, tau, dict(zip(keys, (float(v) for v in sol))))
                 fits['joint'] = best if best else (0.0, 0.02, {k: 0.0 for k in keys})
                 if best:
                     errs['joint'].append(best[0])

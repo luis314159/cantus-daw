@@ -1494,3 +1494,46 @@ does nothing on a tight head (0.84 to 0.93 at sixty-four times the stiffness), t
 only pressed thirty times harder and then the sustain goes to 2.93 and 4.67 where the drum reads
 1.01 and 0.73, and a smaller contact patch buys 0.84 to 1.26 for 2.4 dB of judge, monotonically,
 with no minimum anywhere.
+
+## All three feeds at once: it is tom 2's answer and nobody else's
+
+The fitter chooses one feed per band by argmin and writes the others as zero, and tom 2 is the piece
+where that is demonstrably the wrong shape of answer: the tail explains its band energies within
+**3.1 dB** where the glow needs 11.2, and neither alone makes its level law, because a tail follows
+the stick and by 60 ms the stick has gone. So the click, the tail, the glow and a snare's wires are
+now solvable **together**, by non-negative least squares over every window a band can carry, each
+feed confined to the windows it belongs in and the time constant scanned as before
+(`CANTUS_FIELD_JOINT=1`).
+
+**Only tom 2 wants it**, and it wants it on all three gates at once:
+
+| tom 2 | the drum | the argmin | all three at once |
+|---|---|---|---|
+| the law, 0-20 / 20-60 / 60-150 ms | 1.56 2.08 2.69 | 1.22 1.23 1.29 | **1.28 1.29 1.38** |
+| the 2-12 kHz decay, error over nine strokes | | 33 % | **16 %** |
+| the judge, over every cell | | 4.54 dB | **4.41 dB** |
+
+Everything else refuses it, and not narrowly: the kick goes **3.39 dB to 5.45**, the snare 5.02 to
+6.09, tom 1 and tom 3 move by 0.01 and 0.03 - noise. Four variants were tried before accepting that,
+and each was a defect of mine rather than of the method, which is why the numbers are worth keeping:
+
+1. the solution vector was named `g`, which is also the microphones' gains, and it crashed the snare
+   on its second microphone - the one piece with two;
+2. the runaway guard the argmin has (*a feed a hundred times the click: a band with nothing to hold
+   on to*) was missing, and the snare's glow reached **221 000** in a band where it ships at zero,
+   judge 5.02 to 7.47;
+3. the guard, once added, was applied to the click as well, whose gains are in the hundreds by
+   construction - it deleted the click outright and cost tom 1 0.7 dB;
+4. columns were pruned by comparing one feed's scale with the largest, and the feeds' natural sizes
+   differ by orders (a force's band against the heads' tension excess), so the glow was dropped
+   everywhere.
+
+**Why it loses where it loses, measured and not guessed.** The loop that brings the field onto the
+recording scales every gain in a window slice **by the same factor**, so it can correct a gain and
+can never correct a *split*. With one feed per band it converges; with three it drives them all into
+the ceiling. The kick's joint fit ends with **69 band-gains held at eight times their first fit** and
+tom 2's with none. That is the thing to fix before this becomes the default - the bring-on stage,
+not the fit - and it needs an observable that separates the feeds inside one window, which the
+recording does not give.
+
+So it ships as it stands: off by default, on for tom 2, with the reason written down.

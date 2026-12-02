@@ -272,6 +272,14 @@ reads **2.60** against its own 2.50, gets worse at every power the others want -
 minimum. Arrange the comparison so that a refusal is possible *before* any fitting begins; a
 parameter nothing can refuse has not been tested, only exercised.
 
+**M36. A stage that can only scale cannot fix a split.** The loop that brings a fitted field onto
+the recording multiplies every gain in a window by the same correction, which converges when one
+feed owns the window and drives all of them into their ceiling when three share it: fitting the
+click, the tail and the glow together left the kick with **69 band-gains held at eight times their
+first fit** and tom 2 - the one piece the joint fit suits - with none. Before giving a stage more
+unknowns, check that every stage downstream of it can still tell them apart; if the correction
+cannot separate them, the extra freedom is only reachable where the first guess was already right.
+
 ---
 
 ## E. The gates a voice must pass before it is called done
