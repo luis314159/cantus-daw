@@ -71,14 +71,20 @@ fn lower() -> Vec<ArcusSettings> {
 /// in them). Measured by `tests_classical::probe_pass2_size`: the cello's two bowed renders RMS
 /// −0.14 and +0.03 dB, their difference −15.4 and −16.0 dB re each render (max |Δ| 0.13, 0.10);
 /// the cello's pluck and tremolo and the bass's three the same to the bit (under −266 dB).
+///
+/// r43:arcus-fix (`DSP_VERSION` 22): re-made for the output's lift (`tables::LIFT_*_DB`: the
+/// cello +8 dB, the bass +11.3), a gain stage alone — `the_lift_is_a_gain_and_nothing_else`
+/// measures each render +8.0000 / +11.3000 dB over itself at `gain` −lift, its largest
+/// difference from that render × the lift under 1e-7 of its peak. The rest's renewal moved
+/// none of them.
 const LOWER_HASHES: &[u64] = &[
-    0xf0916ad0d9291ca3,
-    0xfb4ff005dc44c607,
-    0x8ab414d6e1b9ffd4,
-    0x2499bbc3fbcb96a4,
-    0xd7dc01a4b7d153d7,
-    0xfc4755af4bd14dce,
-    0xfb9c139a75d9d005,
+    0x5eeeb7d3cdbcd28d,
+    0x02b67cdbc6ff4596,
+    0xda09995b8641fef1,
+    0x81fe0e504dc72d80,
+    0xb33751b943607cb4,
+    0xccff3ea28f4a851a,
+    0x4aa2cb05401e959a,
 ];
 
 /// r42 arcus-expr — the null of the player (ADR 0162): with `player` 0 the seven renders keep
@@ -88,14 +94,16 @@ const LOWER_HASHES: &[u64] = &[
 /// intonation stay out of them (`tests_classical::with_the_player_off_the_shape_touches_no_sample`).
 /// Pass 2's classical hair noise is the bow's, not the player's: it moved the cello's two bowed
 /// renders here too, on purpose (the same size as in [`LOWER_HASHES`]).
+///
+/// r43:arcus-fix: re-made for the output's lift, as [`LOWER_HASHES`].
 const PASS6_HASHES: &[u64] = &[
-    0x1a98a31f85a64b82,
-    0xd7aaa34134495e07,
-    0x14bce81194da377a,
-    0xff53c5e8c8a78e36,
-    0x8fc5c4e1e644e2b7,
-    0x46d4102f6774671c,
-    0x0022787859074505,
+    0x6d2bdae787a710ce,
+    0x6e8f5ddaf273f440,
+    0x3fd8921e1aad2f0d,
+    0x5eb3c23693b75472,
+    0x8f57f6fd21801a41,
+    0x85b0d3d77f45c7dd,
+    0xcc037f6de503b732,
 ];
 
 #[test]
@@ -193,5 +201,42 @@ fn probe_player_size() {
             db(&b),
             db(&d) - db(&a)
         );
+    }
+}
+
+/// r43:arcus-fix — the output's lift (`tables::LIFT_*_DB`, `DSP_VERSION` 22) is a gain stage
+/// and nothing else: each of the seven renders at `gain` 0 is the same render at `gain` −lift
+/// times the lift, to float rounding (the old renders, which the lift re-made in
+/// [`LOWER_HASHES`] and [`PASS6_HASHES`], were the latter to one rounding of the gain's dB).
+#[test]
+fn the_lift_is_a_gain_and_nothing_else() {
+    for s in lower() {
+        let lift = match s.instrument {
+            Instrument::Cello => tables::LIFT_CELLO_DB,
+            Instrument::Bass => tables::LIFT_BASS_DB,
+            Instrument::Violin => tables::LIFT_VIOLIN_DB,
+            Instrument::Viola => tables::LIFT_VIOLA_DB,
+        };
+        let (l, r) = render(&s, &phrase(), 60_000, &|_| 256, &Serial);
+        let under = ArcusSettings {
+            gain_db: -lift,
+            ..s
+        };
+        let (l0, r0) = render(&under, &phrase(), 60_000, &|_| 256, &Serial);
+        let g = crate::math::db_to_gain(lift);
+        let energy = |x: &[f32]| x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
+        let (e, e0) = (energy(&l) + energy(&r), energy(&l0) + energy(&r0));
+        let db = 10.0 * (e / e0.max(1e-30)).log10();
+        let mut worst = 0f64;
+        for (a, b) in l.iter().zip(&l0).chain(r.iter().zip(&r0)) {
+            worst = worst.max((*a as f64 - *b as f64 * g as f64).abs());
+        }
+        let peak = l.iter().chain(&r).fold(0f32, |m, x| m.max(x.abs())) as f64;
+        println!(
+            "{:?} {:?}: {db:+.4} dB (lift {lift}), max |Δ| {worst:.2e} at a peak of {peak:.3}",
+            s.instrument, s.technique
+        );
+        assert!((db - lift as f64).abs() < 1e-3, "{db} against {lift}");
+        assert!(worst <= 1e-5 * peak.max(1e-6), "{worst} at {peak}");
     }
 }

@@ -23,8 +23,31 @@ pub const BEATS: f64 = 24.0;
 /// −20.7 … −21.5 there, and the Fiddle and the tremolos, which it leaves as they were, brought
 /// down to it at the integration).
 pub const TARGET: f64 = -21.0;
-/// The most the fitted presets may differ on the phrase, LU (the gate's).
+/// The most the fitted presets may differ on the phrase, LU (the gate's): since
+/// r43:arcus-fix, an instrument's presets among themselves (each also within it of its
+/// instrument's [`level`]).
 pub const PARITY_LU: f64 = 1.5;
+
+/// r43:arcus-fix — where an instrument's bowed presets sit on the phrase, LUFS (`inst`: the
+/// spec's `inst`): [`TARGET`] and the offset the preset browser's level windows ask for
+/// (`preset_render`, ±2 LU of each role's target on its audition phrase, which every other
+/// instrument meets). The audition phrases are velocity-only and sit in no instrument's
+/// register: on the lead phrase the violin reads 4 LU over the cello it equals here, on the
+/// bass phrase's short notes a bowed bass speaks slowly and reads 5 LU under its role (the
+/// bass role itself 2 LU over the lead). Inside the windows, the nearest the phrase can keep
+/// them together: the violin 0.8 LU under the cello's family, the viola with it, the bass
+/// 3.8 LU over it — the upper strings were 6–7 LU under the cello before pass 5, which is
+/// what this phrase guards. Fitted by `tools/arcus/presets.sh` (ADR 0157's r43:arcus-fix
+/// amendment).
+pub fn level(inst: f32) -> f64 {
+    TARGET
+        + match inst.round() as i32 {
+            1 => 3.8,  // the bass
+            2 => -0.8, // the violin
+            3 => -0.1, // the viola
+            _ => -0.4, // the cello
+        }
+}
 
 /// The phrase as scale degrees from the tonic (semitones), beats, and whether the note is
 /// slurred from the one before.

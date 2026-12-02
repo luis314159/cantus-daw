@@ -141,7 +141,7 @@ pub const VIOLIN: InstrumentSpec = InstrumentSpec {
     vib_hz: 5.9,
     vib_ct: 17.0,
     vib: VIOLIN_VIB, // r42:arcus-p5
-    trim_db: 12.0,
+    trim_db: 12.0 + super::super::tables::LIFT_VIOLIN_DB, // r43:arcus-fix
     corner_hz: 6000.0,
     memory: false, // r42:arcus-p6
     // Pass 4's: a sustain's swell over its clean start, fitted to the study's violins' rise
@@ -188,7 +188,7 @@ pub const VIOLA: InstrumentSpec = InstrumentSpec {
     vib_hz: 5.7,
     vib_ct: 16.0,
     vib: VIOLA_VIB, // r42:arcus-p5
-    trim_db: 8.0,
+    trim_db: 8.0 + super::super::tables::LIFT_VIOLA_DB, // r43:arcus-fix
     corner_hz: 5000.0,
     memory: false, // r42:arcus-p6
     swell_s: (0.30, 0.10),

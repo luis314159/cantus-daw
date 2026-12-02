@@ -124,6 +124,20 @@ pub struct Bowing {
     pub place: (f64, f64),
 }
 
+/// r43:arcus-fix — each instrument's output lifted by its plain factory preset's `gain` as
+/// round 42 fitted it (with the browser's windows' corrections: the violin 1.1 dB under its
+/// 5.9, the bass 3.3 dB over its 8), so a new Arcus at `gain` 0 sits at the instruments'
+/// reference level (`instrument_reference`, −18.7 LUFS ± 4.5: the cello at its defaults 8.6
+/// LU under it before) and each preset's `gain` falls by its instrument's lift: the same
+/// output, a gain stage and no timbre (the cuts before it, nothing after it).
+pub const LIFT_CELLO_DB: f32 = 8.0;
+/// … the double bass's (`LIFT_CELLO_DB`).
+pub const LIFT_BASS_DB: f32 = 11.3;
+/// … the violin's (`LIFT_CELLO_DB`; `upper::tables`).
+pub const LIFT_VIOLIN_DB: f32 = 4.8;
+/// … the viola's (`LIFT_CELLO_DB`; `upper::tables`).
+pub const LIFT_VIOLA_DB: f32 = 4.4;
+
 /// An instrument.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct InstrumentSpec {
@@ -143,6 +157,7 @@ pub struct InstrumentSpec {
     /// `vib_hz` and `vib_ct`.
     pub vib: VibSpec,
     /// The output's trim (dB), so each instrument at mf sits at about the same level.
+    /// r43:arcus-fix — and at `gain` 0, its plain factory preset's level ([`LIFT_CELLO_DB`]).
     pub trim_db: f32,
     /// The bridge's corner rounding, Hz (`string::StringStep::corner_hz`).
     pub corner_hz: f64,
@@ -310,7 +325,9 @@ pub const CELLO: InstrumentSpec = InstrumentSpec {
     vib: CELLO_VIB, // r42:arcus-p5
     // r42:arcus-p6: the cloud to 10 kHz radiates 2.8 dB more (`upper_tests::LOWER_HASHES`'s
     // renders): taken back here, so the cello sounds at the level it had (was 16.0).
-    trim_db: 13.2,
+    // r43:arcus-fix: + 8 dB, the factory cello's own `gain` (`LIFT_CELLO_DB`): a new Arcus
+    // at `gain` 0 sits at the instruments' reference level, as every other kind does.
+    trim_db: 13.2 + LIFT_CELLO_DB,
     // Pass 3: 3 kHz rounded the cello's upper partials under the cellos' band at ff (the
     // bow near the bridge could not brighten it): 6 kHz.
     corner_hz: 6000.0,
@@ -492,7 +509,9 @@ pub const BASS: InstrumentSpec = InstrumentSpec {
     vib_ct: 16.0,
     vib: BASS_VIB, // r42:arcus-p5
     // Pass 2: its own body and correction made it ~10 dB hotter than the cello: 6 dB.
-    trim_db: 6.0,
+    // r43:arcus-fix: + 11.3 dB (`LIFT_BASS_DB`), the factory bass's `gain` at the browser's
+    // bass window.
+    trim_db: 6.0 + LIFT_BASS_DB,
     corner_hz: 2000.0,
     memory: false, // r42:arcus-p6
     // Pass 4: the basses' rise is narrower (0.10–0.24 s soft, 0.11–0.15 middle, 0.07–0.12
