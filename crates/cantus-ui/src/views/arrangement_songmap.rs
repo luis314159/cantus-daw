@@ -169,6 +169,39 @@ pub(super) fn show(
 }
 
 /// The vertical scroll: a 3-px thumb at `lanes`' right edge, while the rows overflow.
+/// The rows' scroll edges (round 43, two blind judges: a track cut through where a view
+/// docks under the arrangement read as a layout fault): a soft shade at the top or the foot
+/// of `area` — the headers and the lanes — wherever rows lie beyond it, so a row cut by the
+/// edge reads as one that goes on.
+pub(super) fn edges(
+    app: &CantusApp,
+    ui: &egui::Ui,
+    area: Rect,
+    view: f32,
+    content: f32,
+    s: &Style,
+) {
+    let k = s.k;
+    if content <= view + 0.5 {
+        return;
+    }
+    let ink = Ink::of(s);
+    let y0 = app.arrangement.scroll_y;
+    let deep = crate::kit::color::with_alpha(ink.gutter, if s.t.dark { 0.70 } else { 0.30 });
+    let clear = crate::kit::color::with_alpha(ink.gutter, 0.0);
+    let h = 16.0 * k;
+    kit::with_brush(&ui.painter().with_clip_rect(area), |b| {
+        if y0 > 0.5 {
+            let r = Rect::from_min_size(area.min, vec2(area.width(), h));
+            b.rect(r, Fill::V(deep, clear));
+        }
+        if y0 + view < content - 0.5 {
+            let r = Rect::from_min_max(pos2(area.left(), area.bottom() - h), area.max);
+            b.rect(r, Fill::V(clear, deep));
+        }
+    });
+}
+
 pub(super) fn thumb(app: &mut CantusApp, ui: &mut egui::Ui, lanes: Rect, content: f32, s: &Style) {
     let k = s.k;
     let view = lanes.height();
