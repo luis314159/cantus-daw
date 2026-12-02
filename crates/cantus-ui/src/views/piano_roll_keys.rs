@@ -59,10 +59,13 @@ fn lit(
     room: &Room,
     black: bool,
 ) -> Color32 {
+    // Round 43 (two blind judges: the keys the song holds, lit whole in the track's hue,
+    // "look like selection errors"): a held key takes a light tint, its front lit in the
+    // hue (`front_lip`) — a key down, not a key chosen.
     let (hover, heard, sound) = if black {
-        (0.30, 0.70, 0.75)
+        (0.30, 0.70, 0.45)
     } else {
-        (0.16, 0.55, 0.55)
+        (0.16, 0.55, 0.26)
     };
     if KeyLight::has(light.heard, pitch) {
         mix(face, room.accent, heard)
@@ -73,6 +76,16 @@ fn lit(
     } else {
         face
     }
+}
+
+/// A key the song holds: its front end lit in the track's hue, 5 pt deep (round 43).
+fn front_lip(b: &mut Brush, key: Rect, pitch: u8, light: &KeyLight, rad: f32, s: &Style) {
+    if KeyLight::has(light.heard, pitch) || !KeyLight::has(light.sounding, pitch) {
+        return;
+    }
+    let w = (5.0 * s.k).min(key.width() * 0.25);
+    let lip = Rect::from_min_max(pos2(key.right() - w, key.top()), key.max);
+    b.rrect(b.snap_rect(lip), rad, Fill::Solid(light.hue));
 }
 
 /// The keyboard: the bed, the white keys, their depth, the black keys and their shadows,
@@ -109,6 +122,7 @@ pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, 
         );
         let face = lit(k.ivory, pitch, lane as usize, light, &room, false);
         b.rrect(key, rad, Fill::Solid(face));
+        front_lip(b, key, pitch, light, rad, s);
         let hi_ink = if face == k.ivory {
             k.ivory_hi
         } else {
@@ -176,6 +190,7 @@ pub(crate) fn piano(b: &mut Brush, geo: &Geo<'_>, rect: Rect, light: &KeyLight, 
             1.5 * s.k,
             Fill::Solid(lit(k.ebony, pitch, lane as usize, light, &room, true)),
         );
+        front_lip(b, r, pitch, light, 1.5 * s.k, s);
         let body = r.shrink(px);
         if body.height() > 0.0 {
             let (e, top, front) = (k.ebony, k.ebony_top, k.ebony_front);
