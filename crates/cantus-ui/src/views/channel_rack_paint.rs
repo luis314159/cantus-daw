@@ -77,9 +77,39 @@ pub(super) fn cap_rect(cell: Rect, lod: StepLod) -> Rect {
     cell.shrink2(egui::vec2(gx, gy))
 }
 
-/// One step (round 39, des-views): a well with a 1-px edge, r 3, the second and fourth
-/// beat of each bar a step lighter; lit, the step tinted with the channel's hue and
-/// filled from the floor to its velocity (45 % + 55 % x velocity) with a lit top.
+/// An unlit step's three inks (round 43, the owner's pick of three: *teclas en relieve*):
+/// a key a little lighter than the row it sits on, never a hole in it — FL's signature,
+/// in the theme's own colours — the second and fourth beat of a bar tinted toward the
+/// theme's accent so the groups of four read at a glance; a lit top and a dark foot so it
+/// reads raised. Returns (face, edge, top, foot).
+pub(super) fn idle_key(room: &crate::views::room::Room, even: bool) -> [egui::Color32; 4] {
+    let (lift, tint, top, edge) = if room.dark {
+        (0.11, 0.12, 0.14, 0.50)
+    } else {
+        (0.72, 0.20, 0.80, 0.26)
+    };
+    let face = if room.dark {
+        mix(room.surface, room.ink2, lift)
+    } else {
+        mix(room.surface, room.white, lift)
+    };
+    let face = if even {
+        mix(face, room.accent, tint)
+    } else {
+        face
+    };
+    let edge = mix(room.surface, room.gutter, edge);
+    let top = if room.dark {
+        mix(face, room.ink1, top - 0.08)
+    } else {
+        mix(face, room.white, top)
+    };
+    [face, edge, top, mix(face, edge, 0.55)]
+}
+
+/// One step (round 39, des-views): r 3 with a 1-px edge; unlit, a raised key
+/// ([`idle_key`], round 43); lit, the step tinted with the channel's hue and filled from
+/// the floor to its velocity (45 % + 55 % x velocity) with a lit top.
 /// `even` is the alternate beat; `strength` the velocity (0…1); `hue` the channel's.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn step_key(
@@ -95,15 +125,8 @@ pub(super) fn step_key(
     s: &Style,
 ) {
     let room = crate::views::room::Room::of(&s.t);
-    let well = if even {
-        if room.dark {
-            mix(room.well, room.surface, 0.75)
-        } else {
-            mix(room.well, room.edge, 0.35)
-        }
-    } else {
-        room.well
-    };
+    let well = room.well;
+    let [face, edge, top, foot] = idle_key(&room, even);
     let px = b.px();
     let r = b.snap_rect(r);
     let (room_a, fill_a) = match (muted, selected) {
@@ -116,29 +139,43 @@ pub(super) fn step_key(
         let c = if lit {
             mix(well, hue, fill_a * (0.6 + 0.4 * strength.clamp(0.0, 1.0)))
         } else {
-            well
+            face
         };
         b.rect(r, Fill::Solid(c));
         return;
     }
     let rad = s.r(3.0);
-    b.rrect(r, rad, Fill::Solid(room.edge));
     let inner = r.shrink(px);
-    let ground = if lit { mix(well, hue, room_a) } else { well };
-    b.rrect(inner, (rad - px).max(0.0), Fill::Solid(ground));
-    if lit {
-        let level = (0.45 + 0.55 * strength.clamp(0.0, 1.0)) * inner.height();
-        let top = b.snap(inner.bottom() - level);
-        let f = Rect::from_min_max(pos2(inner.left(), top), inner.max);
-        let c = mix(well, hue, fill_a);
-        b.rrect(f, (rad - px).max(0.0), Fill::Solid(c));
-        let lip = if room.dark {
-            mix(c, room.white, 0.35)
-        } else {
-            mix(c, room.white, 0.25)
-        };
-        b.hline(f.left() + px, f.right() - px, top + 0.5 * px, px, lip);
+    if !lit {
+        // A raised key: its edge, its face, a lit line under the top edge and a darker
+        // foot two pixels deep.
+        b.rrect(r, rad, Fill::Solid(edge));
+        b.rrect(inner, (rad - px).max(0.0), Fill::Solid(face));
+        b.hline(
+            inner.left() + px,
+            inner.right() - px,
+            inner.top() + 0.5 * px,
+            px,
+            top,
+        );
+        let f = Rect::from_min_max(pos2(inner.left(), inner.bottom() - 2.0 * px), inner.max);
+        b.rect(b.snap_rect(f.shrink2(vec2(px, 0.0))), Fill::Solid(foot));
+        return;
     }
+    b.rrect(r, rad, Fill::Solid(room.edge));
+    let ground = mix(well, hue, room_a);
+    b.rrect(inner, (rad - px).max(0.0), Fill::Solid(ground));
+    let level = (0.45 + 0.55 * strength.clamp(0.0, 1.0)) * inner.height();
+    let rim = b.snap(inner.bottom() - level);
+    let f = Rect::from_min_max(pos2(inner.left(), rim), inner.max);
+    let c = mix(well, hue, fill_a);
+    b.rrect(f, (rad - px).max(0.0), Fill::Solid(c));
+    let lip = if room.dark {
+        mix(c, room.white, 0.35)
+    } else {
+        mix(c, room.white, 0.25)
+    };
+    b.hline(f.left() + px, f.right() - px, rim + 0.5 * px, px, lip);
 }
 
 /// The grid's ground, the playhead's column, and every step on screen.

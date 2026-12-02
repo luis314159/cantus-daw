@@ -222,6 +222,19 @@ fn row_left(w: &W) -> f32 {
 
 fn sections_are_made_dragged_and_kept(w: &mut W) {
     let bar = Ticks::beats(4);
+    // Round 43: the song the program opens on names its drop in the lane; taken out (as a
+    // user does) so the lane is free for the sections this test makes.
+    let given: Vec<_> = w.app.project().sections.iter().map(|s| s.id).collect();
+    assert_eq!(
+        given.len(),
+        1,
+        "the opening song's drop is in the Sections lane"
+    );
+    for id in given {
+        w.app.exec(cantus_core::Command::Arrange(
+            cantus_core::ArrangeCommand::RemoveSection { id },
+        ));
+    }
     let id = ruler::sections::add_here(&mut w.app, Ticks(bar.0 * 4)).expect("a section");
     w.app.arrangement.sections.rename = None;
     w.frame(vec![]);

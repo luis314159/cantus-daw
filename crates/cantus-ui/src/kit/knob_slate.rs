@@ -4,7 +4,7 @@
 //!
 //! | kit size | where | D | groove | gap | cap Ø | pointer | sign |
 //! |---|---|---|---|---|---|---|---|
-//! | Mini | strips, inline rows (the sheet's S) | 20 | 2 | 2 | 12 | 1.5 | dot 4 |
+//! | Mini | strips, inline rows (the sheet's S) | 20 | 1.5 | 1 | 15 | 2 | dot 4 |
 //! | S | narrow rows | 28 | 2 | 3 | 18 | 2 | 6 |
 //! | M | panels, inspector, effects | 32 | 2 | 3 | 22 | 2 | 6 |
 //! | L | an editor's main controls | 52 | 3 | 4 | 38 | 2.5 | 8 |
@@ -66,7 +66,9 @@ pub fn geo(size: KnobSize) -> Geo {
         focus,
     };
     match size {
-        KnobSize::Mini => g(20.0, 2.0, 2.0, 1.5, 0.20, 4.0, 2.0),
+        // Round 43 (the owner, beside FL's rack: "difuminados, sin detalle"): a finer groove
+        // closer in, so the cap is the knob (15 of 20, was 12) and its pointer a clear line.
+        KnobSize::Mini => g(20.0, 1.5, 1.0, 2.0, 0.12, 4.0, 2.0),
         KnobSize::S => g(28.0, 2.0, 3.0, 2.0, 0.28, 6.0, 2.0),
         KnobSize::M => g(32.0, 2.0, 3.0, 2.0, 0.28, 6.0, 2.0),
         KnobSize::L => g(52.0, 3.0, 4.0, 2.5, 0.34, 8.0, 3.0),

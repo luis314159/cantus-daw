@@ -307,16 +307,29 @@ pub fn slate_lamp(
     let c = Pos2::new(b.snap_mid(c.x), b.snap_mid(c.y));
     let r = diameter * 0.5;
     if lit {
+        // Round 43 (the owner beside FL's: the lamp a flat ball in a haze): FL's lamp — a
+        // dark bezel, a saturated lens lit from above, one sharp highlight — and no haze.
+        use super::color::{mix, with_alpha};
+        let px = b.px();
+        // The socket's rim, a step off the panel either way (a dark bezel alone sank into
+        // a night panel), then the bezel, then the lens.
+        let rim = if s.t.dark {
+            mix(s.t.toolbar, s.t.text_dim, 0.40)
+        } else {
+            mix(s.t.toolbar, s.t.dark_shade, 0.28)
+        };
+        b.circle(c, r, Fill::Solid(rim.gamma_multiply(alpha)));
+        let bezel = mix(color, s.t.dark_shade, 0.70);
+        let br = (r - (0.9 * s.k).max(px)).max(px);
+        b.circle(c, br, Fill::Solid(bezel.gamma_multiply(alpha)));
+        let lens = (br - (1.0 * s.k).max(px)).max(px);
+        let top = mix(color, s.t.light, 0.22).gamma_multiply(alpha);
+        let foot = color.gamma_multiply(alpha);
+        b.circle(c, lens, Fill::V(top, foot));
         b.circle(
-            c,
-            r + 2.5 * s.k,
-            Fill::Solid(super::color::with_alpha(color, 0.18 * alpha)),
-        );
-        b.circle(c, r, Fill::Solid(color.gamma_multiply(alpha)));
-        b.circle(
-            c + Vec2::new(-r * 0.3, -r * 0.3),
-            (r * 0.32).max(b.px() * 0.7),
-            Fill::Solid(super::color::with_alpha(s.t.light, 0.45 * alpha)),
+            c + Vec2::new(-lens * 0.30, -lens * 0.34),
+            (lens * 0.28).max(px * 0.7),
+            Fill::Solid(with_alpha(s.t.light, 0.75 * alpha)),
         );
     } else {
         let ink = if hovered { s.t.text_dim } else { s.t.disabled };

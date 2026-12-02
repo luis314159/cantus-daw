@@ -222,6 +222,14 @@ fn holds_the_insert(before: &Project, after: &Project, at: Ticks, len: Ticks) {
 }
 
 fn sections(w: &mut W) -> [SectionId; 3] {
+    // Round 43: the song the program opens on names its drop in the lane; taken out (as a
+    // user does) so the test's own three sections are the lane's.
+    let given: Vec<_> = w.app.project().sections.iter().map(|s| s.id).collect();
+    for id in given {
+        assert!(w
+            .app
+            .exec(Command::Arrange(ArrangeCommand::RemoveSection { id })));
+    }
     let mut ids = [SectionId(0); 3];
     for (i, (s, l, n)) in [(0, 4, "Intro"), (4, 8, "Drop"), (12, 4, "Outro")]
         .into_iter()

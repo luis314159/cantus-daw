@@ -170,6 +170,28 @@ pub(super) fn headers(
                 let hover = pointer.is_some_and(|q| add.contains(q));
                 head::add_row(b, add, &words.add, "", hover, s);
             }
+            // Under it, FL's padded rows: numbered on from the last track (round 43).
+            if !project.tracks.is_empty() {
+                let pitch =
+                    head::pad_pitch(geo.rows.iter().map(|r| r.height).find(|h| *h > 0.0), s);
+                let (mut y, mut n) = (add.bottom(), project.tracks.len() + 1);
+                while y < clip.bottom() {
+                    if y + pitch > clip.top() {
+                        let row =
+                            Rect::from_min_size(pos2(clip.left(), y), vec2(clip.width(), pitch));
+                        let number = scratch.digits.fmt(n as i64);
+                        head::pad_row(
+                            b,
+                            row,
+                            number,
+                            (n - project.tracks.len()).is_multiple_of(2),
+                            s,
+                        );
+                    }
+                    y += pitch;
+                    n += 1;
+                }
+            }
             // A new song: the column says so under the add-track row.
             if project.tracks.is_empty() && project.folders.is_empty() {
                 let r = Rect::from_min_size(
