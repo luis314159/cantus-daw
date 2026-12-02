@@ -1,8 +1,11 @@
 ---
 name: decision-slate-default
-description: Owner 2026-11-09 chose design direction A "Slate" (cool grey-blue, azure accent, Barlow) as Cantus's default theme; icons' first set not approved ("más elegantes, bonitos y mejor pensados")
+description: "Owner 2026-11-09 chose design direction A \"Slate\" (cool grey-blue, azure accent, Barlow) as Cantus's default theme; icons' first set not approved (\"más elegantes, bonitos y mejor pensados\")"
 metadata:
+  node_type: memory
   type: project
+  originSessionId: 46310d93-8b9d-4995-a1a6-07dcc8fb61ce
+  modified: 2026-11-30T22:15:59.003Z
 ---
 
 Round 39, Phase A: three whole-window directions were drawn (A Slate, B Graphite and gold, C Studio ink; F:\projects\daw-r39\dir-{a,b,c}, sheet F:\projects\daw-r39\review\tres-direcciones.png).
@@ -27,3 +30,5 @@ Round 39, Phase A: three whole-window directions were drawn (A Slate, B Graphite
 - **"Slate Lapis" theme** (lapis accent + gold hairline playhead/loop) added as a NEW optional theme (owner 2026-11-09); Slate stays the default unchanged.
 
 **2026-11-18: the owner made Slate Lapis the default theme** ("Que slate lapis sea el tema default please"). Builder on r40/lapis-default: default_theme() → slate_lapis_night, light twin Slate Lapis Paper, ADR 0111 amendment; deliberate Slate choices stay. Handed to cantus-03 for beta.15.
+
+**2026-11-30 (reported by the polish session cantus-97, r43/polish):** after seeing Intenso, Calma and Gris side by side, the owner chose a very light blue as the default: "El color azul me gusta, está bien si lo pones muy ligero pues es parte de la personalidad, igual deja un tema azul fuerte como los temas opcionales". So the default dark theme becomes "Pizarra lapislázuli, Calma" (theme_slate_lapis_calm.rs). Lapis Night stays as the optional "Intenso", and "Gris" is added. This is appearance VERSION 5, with a migration. The golden images that change ship in the same commit.

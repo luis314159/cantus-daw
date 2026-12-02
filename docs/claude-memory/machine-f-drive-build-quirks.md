@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: reference
   originSessionId: d516c3e1-edb8-4b30-8d8c-1f743ad3dca2
-  modified: 2026-10-09T23:45:18.011Z
+  modified: 2026-12-02T20:24:21.488Z
 ---
 
 Seen in round 23 (2026-10-09) on the machine where the repository lives at
@@ -32,4 +32,6 @@ See [[cantus-workflow-habits]].
 - WSL's disk image (Ubuntu 24.04 ext4.vhdx on C:) grows with ~/ci-*/target and never shrinks: delete targets/old ci clones inside WSL, then `wsl --shutdown`, `wsl --manage Ubuntu-24.04 --set-sparse false`, and diskpart (admin, UAC — owner accepts) `select vdisk file=… / attach vdisk readonly / compact vdisk / detach vdisk`. A sparse image + fstrim freed only 1.5 GB; diskpart on the non-sparse one 146 → 19 GB (2026-11-13).
 - Never give two worktrees of the same workspace one target-dir: cargo's path-crate metadata hashes are relative to the workspace root, so they overwrite each other's crates and link the other branch's code (round 40: drums-gen/drums-hyb, fix-e/fix-f). One target per worktree.
 
+- **The Ubuntu-24.04 WSL image now lives on F:** (`F:\wsl\Ubuntu-24.04\ext4.vhdx`), not C:. A full `check.sh test` on top of a stale ~/cantus-ci/target (89 GB, mostly old test exes) grew it from 97 to 135 GB and took F: to 4.7 GB (2026-12-02). Before a Linux test, delete the test exes inside the image: `find ~/cantus-ci/target/debug/deps -maxdepth 1 -type f -perm -u+x ! -name '*.so' -delete; rm -rf ~/cantus-ci/target/debug/{examples,incremental}`. Freed blocks are reused, so the file does not grow. Guard on F:.
+- **A full `cargo test --workspace` fills ~85 GB of target** (2026-12-01, r43 integration on C:): deps 60 + incremental 12 + examples 12. On a reused target it took C: to 0 MB and the link failed (os error 112). Before a full suite, start from a clean target, set `CARGO_INCREMENTAL=0`, and run a df guard that kills the cargo tree under 10 GB free.
 - **Never point CARGO_TARGET_DIR of one worktree at another worktree's target** (2026-11-21): cargo kept a cantus-dsp rlib built from a master-based worktree as fresh for r41/integration, and the next suite failed to compile (`cantus_dsp::fides` not found) though the source was right. Fix: delete that target. Sharing is only safe between trees of the same code.

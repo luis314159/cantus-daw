@@ -63,9 +63,20 @@
 - [Name pronunciation](reference-name-pronunciation.md) — Chorda = KOR-da (ch = k); Cantus KAN-tus, Tympanum TIM-pa-num; for narration/TTS
 - [ElevenLabs (Starter)](reference-elevenlabs.md) — owner bought Starter 2026-11-21 for the video voice; key in Credential Manager target cantus-elevenlabs; not usable for sound packs
 - [Owner delegates: decide for excellence](decision-owner-delegates-excellence.md) — 2026-11-22: pending choices are mine by the excellence bar; ask only for his accounts/money/admin/legal; decisions taken for video + Fides
-- [Round 42: tuning + Arcus, beta.17 rc](round-42.md) — beta.17 candidate on cantus-daw branch rc/0.1.0-beta.17 (site waits); contract 3cd82f6f5; builders tuning, tuning-face, arcus; free HOLD-BUILDS after WSL
+- [Round 42: closed as beta.18](round-42.md) — beta.18 PUBLISHED 2026-11-29 (Win+Linux+macOS, 8 rehearsals, tag 5288ba64); public master 94c00f89, private 777647152; site Plug-ins live; next = round 43
 - [Decision: piano roll leads round 43](decision-round43-piano-roll-first.md) — owner 2026-11-25: adaptive piano roll first in r43, guitar r44; expressive musician only after both musicians at 100 %
 - [Decision: Arcus sections design](decision-arcus-sections.md) — owner 2026-11-25: one Arcus with Section choice, Film 14/12/10/10/6 default, shared stage in 43-B; study in research/instruments-next
 - [Decision: Tympanum stays generated](decision-tympanum-generated.md) — owner 2026-11-26: modelled drums are the flagship (made real by physics); recorded kits supported as references
 - [Cantus social channels](reference-cantus-social.md) — YouTube channel id, hola@/prensa@ routing, launch posts in cantus-work/difusion; brand vs personal posting
-- [Decision: publish round 42](decision-r42-publish-all.md) — owner 2026-11-26: "publica todo" once r42 closes: master, beta.18 (rehearsal+preflight), public repo, site with Plug-ins
+- [Decision: Tympanum quality first](decision-tympanum-quality-first.md) — owner 2026-11-27: indisputable realism before CPU; economy modes later, judged blind against the reference; plan in docs/round43/tympanum-plan.md
+- [Round 43: Tympanum model 7](round-43-tympanum.md) — r43/tympanum FINAL 44d842542 for beta.19 (2026-12-02); five struck drums, opt-in at model 3 marked experimental, tables stay the default; no golden yet — first thing r44 owes it
+- [Decision: publish round 42](decision-r42-publish-all.md) — owner 2026-11-26: "publica todo" for r42 — DONE 2026-11-30 (master, beta.18, public repo, site); authorisation was this round only
+- [Round 43: polish](round-43-polish.md) — r43/polish FINAL b42b8b288 for beta.19 (2026-12-02, suite green); rematch at 125 % won 5/5; next work on an r44 branch (list in polish.md)
+- [Configurable looks](feedback-configurable-looks.md) — owner twice: when several looks are good, make it a user setting with his pick as default
+- [Decision: Arcus in the next release](decision-arcus-in-next-release.md) — owner 2026-11-30: beta.19 ships Arcus in the picker + 2 demo songs (fiddle, classical); his ABX tunes it, no longer gates it
+- [Vestigium: the drum clone](decision-vestigium-clone.md) — the unit the owner asked for; keep the strike, model the rest (4.37 vs 0.99 dB); design in research/clone-vestigium
+- [Desk look: restraint over detail](feedback-desk-restraint.md) — owner 2026-11-30: FL wins by calm (socket, plain knob, silver cap, slate); mock up in Python and get his word before coding
+- [Plug-ins keep their personality](feedback-plugin-personality.md) — owner 2026-12-01: each unit its own skin and colours, never one uniform family; polish each skin instead
+- [Shorts machinery](reference-shorts-machinery.md) — tools/video/shorts + film.rs v-takes on r43/shorts (570d701aa); scripts + upload guide in cantus-work/difusion
+- [Round 43 integration](round-43-integration.md) — r43/integration (C:\projects\daw-r43\arcus-ship) checkpoint 2a7f4b4ba green Win+Linux; report docs/round43/integration.md; not on master
+- [Decision: struck drums ship experimental](decision-struck-drums-experimental.md) — owner 2026-12-02: model 3 opt-in and marked experimental, the recorded tables stay the default
