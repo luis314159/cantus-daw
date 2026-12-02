@@ -61,7 +61,8 @@ if __name__ == '__main__':
     # describe the drum's glow rather than the field's level. They share the `field_` prefix and
     # were being deleted with the rest, so every refit fitted the field against a drum whose
     # glow had no time constant and was then shipped with one.
-    keep = {k: p[k] for k in ('field_glow_pow', 'field_glow_tau') if k in p}
+    keep = {k: p[k] for k in ('field_glow_pow', 'field_glow_tau', 'field_direct_pow',
+                               'wfield_direct_pow') if k in p}
     for k in list(p):
         if k.startswith('field_') or k.startswith('wfield_'):
             del p[k]
@@ -151,6 +152,9 @@ if __name__ == '__main__':
             field[f'wfield_tau_{tag}'] = [0.02] * len(CS)
     field['field_glow_pow'] = gp
     field['field_glow_tau'] = float(p.get('field_glow_tau', 0.0))
+    field['field_direct_pow'] = float(p.get('field_direct_pow', 1.0))
+    if WIRES:
+        field['wfield_direct_pow'] = float(p.get('wfield_direct_pow', 1.0))
     p.update(field)
     # (a gain may be brought onto the recording by 18 dB up at most: where the force has
     # nothing in a band, no gain makes the band, and it must not run away trying)

@@ -32,6 +32,15 @@ pub(crate) struct FieldSpec {
     pub glow: [Vec<f64>; 2],
     /// The power the glow's feed is raised to (0: 1).
     pub glow_pow: f64,
+    /// **The power the click's feed is raised to** (0 or 1: the force itself). The glow has
+    /// had one since it was fitted and the click never did, which makes the click's brightness
+    /// exactly as steep as the contact force's own - and on a tight head that is not steep at
+    /// all. Measured over nine speeds in the first 20 ms, the snare's contact force reads 0.94
+    /// where its recording reads 1.81, while the kick's reads 2.60 against 2.50: the one piece
+    /// whose heads are tight is the one whose click cannot brighten. Raised to `p`, the feed's
+    /// high band grows about `p` times as fast with the stroke, and the strike it belongs to is
+    /// the first twenty milliseconds and nothing after.
+    pub direct_pow: f64,
     /// **How fast the glow forgets**, in seconds. Zero means it forgets at the tail's own rate,
     /// which is what every piece shipped with and which is wrong: the tail is the band ringing
     /// down over seconds, and the nonlinearity that feeds the glow lives only while the head is
@@ -158,6 +167,8 @@ struct Band {
 pub(crate) struct Field {
     bands: Vec<Band>,
     rng: u32,
+    /// The power the click's feed is raised to; exactly 1.0 leaves the force untouched.
+    direct_pow: f64,
     /// The greatest power the glow was fed since the field last rested.
     power_peak: f64,
 }
@@ -185,6 +196,7 @@ impl Field {
         let tail_tau = env("CANTUS_TAIL_TAU", 1.0);
         let tail_from = env("CANTUS_TAIL_FROM", 2000.0);
         let direct_scale = env("CANTUS_DIRECT_GAIN", 1.0);
+        let direct_pow = env("CANTUS_DIRECT_POW", spec.direct_pow);
         let at = |v: &Vec<f64>, i: usize| v.get(i).copied().unwrap_or(0.0);
         for (i, &hz) in spec.hz.iter().enumerate() {
             if hz <= 0.0 || hz > 0.45 * sr {
@@ -237,6 +249,7 @@ impl Field {
         }
         Field {
             bands,
+            direct_pow: if direct_pow > 0.0 { direct_pow } else { 1.0 },
             rng: 0x9E37_79B9,
             power_peak: 0.0,
         }
@@ -256,6 +269,14 @@ impl Field {
         self.rng ^= self.rng << 5;
         let white = (self.rng as f64 / 2_147_483_648.0 - 1.0) * 1.732_050_807_568_877_2;
         self.power_peak = self.power_peak.max(power);
+        // The click's feed, shaped once for every band: a contact that stiffens as it is
+        // driven makes a briefer and brighter pulse, and the force itself carries none of
+        // that on a tight head. `1.0` is the force, to the bit.
+        let force = if self.direct_pow == 1.0 {
+            force
+        } else {
+            math::powf(force.max(0.0), self.direct_pow)
+        };
         let (mut a, mut b) = (0.0, 0.0);
         for band in &mut self.bands {
             // (a force of exactly nothing would let the sections' states fall into the

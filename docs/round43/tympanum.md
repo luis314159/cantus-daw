@@ -1412,3 +1412,85 @@ every piece's fit and so needs its own round.
 **The kick's 2-12 kHz decay is three times the drum's and nothing found reaches it**: not the head's
 damping (301 -> 206 ms at every value from x1 to x12), not the glow's constant, not its field's
 refit. What is left is the beater's click through the direct path and the resonant head's own band.
+
+## The coupling that was already there, and the one thing that was missing
+
+The owner asked for mode-to-mode coupling. The first thing to find out was whether the model has
+any, and it does: each mode's stiffness is multiplied by the head's **instantaneous** tension, and
+that tension is the exact Kirchhoff measure of the stretching, `½∫|∇w|²/A`, summed over the modes
+every sample. So the coupling is there, it is physical, and it is not an envelope.
+
+**And it works - on a tom.** Raising tom 1's in-plane stiffness and nothing else, with its field
+switched off so the drum answers alone:
+
+| tom 1, the bare drum | eh x1 | x2 | x4 | x16 | x64 |
+|---|---|---|---|---|---|
+| the law, 0-20 / 20-60 / 60-150 ms | 0.96 0.94 0.98 | 1.07 1.04 1.12 | 1.18 1.21 1.31 | 1.49 1.59 1.87 | 1.79 2.01 2.67 |
+
+The drum reads 2.10 2.74 2.67, so x64 all but lands it. That kills the theory I had written down an
+hour earlier - *"a term proportional to `q_i` can sharpen a mode that is already ringing and can
+never start one at rest"* - because the strike leaves no mode at rest, and parametric pumping of an
+already-excited mode grows faster than the pump. But it is not a fix: tom 1's fitted `eh` is already
+**5.5e6 N/m** where a mylar head is about 1e6, and x64 would be 3.5e8. Two further hypotheses died
+cheaply: the mode count is **not** under-counting the stretch (the law reads 0.96 at `jmax` 70 and
+0.97 at 160, with `mmax` from 10 to 24), and the snare does not respond to the stretching at all -
+**0.84 to 0.93 at x64** - because its head is seven times tighter and a tight head barely stretches.
+
+### What was actually missing: the click had no power and the glow always had one
+
+The field's two parts were not symmetrical. The *glow* has been fed by the tension excess **raised
+to a power** since it was fitted, `γ` about 2. The *click* was fed by the contact force itself, so
+the click's brightness was exactly as steep as the force's own - and that is a measurable quantity:
+
+| over nine speeds, the first 20 ms | kick | tom 1 | tom 2 | tom 3 | snare |
+|---|---|---|---|---|---|
+| the contact force's own slope | **2.60** | 1.74 | 2.11 | 3.34 | **0.94** |
+| what the recording reads | 2.50 | 2.10 | 1.56 | 1.48 | **1.81** |
+
+The one piece whose heads are tight is the one whose click cannot brighten. So the click's feed was
+given a power of its own, one line in the field's tick and a null at 1.0 that leaves every sample
+where it was (`the_clicks_feed_is_the_force_itself_until_it_is_given_a_power`).
+
+**What refuses it is the evidence** (M35). A parameter added to improve a number improves it; the
+question is whether anything can say no. Three things did:
+
+- **the kick**, whose contact force already reads 2.60 against its own 2.50, gets monotonically
+  worse at every power the others want - **3.39 dB at 1.0, 4.77 at 1.5, 5.72 at 2.0** - and ships
+  without one;
+- **the snare's wires**, given a power on their own field: 5.02 dB at 1.0, then **6.13, 6.63,
+  7.44**. Only the head's click wanted it;
+- **tom 2**, which gains 0.05 dB of judge - noise - and doubles its decay's error, 33 % to 66 %,
+  and ships without one.
+
+The four that take it each find a minimum of their own, the field refitted at each power so the
+click's level is the recording's and not the power's:
+
+| the judge, over every cell | click^1 | ^1.5 | ^2 | ^3 |
+|---|---|---|---|---|
+| snare | 5.20 | 5.05 | **5.02** | 5.21 |
+| tom 1 | 4.66 | **4.48** | 4.53 | 5.19 |
+| tom 3 | 5.19 | **4.81** | 4.81 | - |
+| kick | **3.39** | 4.77 | 5.72 | - |
+
+### What ships, and what it bought
+
+| | the drum's law | before | after | the judge |
+|---|---|---|---|---|
+| snare, click^2 | 1.81 1.01 0.73 | 0.81 0.83 0.65 | **1.00** 0.83 0.65 | 5.20 -> **5.02** |
+| tom 1, click^1.5 | 2.10 2.74 2.67 | 1.01 0.94 0.98 | **1.37 1.39 1.50** | 4.66 -> **4.48** |
+| tom 3, click^1.5 | 1.48 1.98 3.07 | 0.95 1.01 1.18 | **1.38 1.55 1.80** | 5.19 -> **4.81** |
+| kick, click^1 | 2.38 2.34 2.26 | 2.36 2.28 2.58 | unchanged | 3.39 |
+| tom 2, click^1 | 1.56 2.08 2.69 | 1.22 1.23 1.29 | unchanged | 4.54 |
+
+**The sustain does not move by a decimal** at any power - 0.83 and 0.65 on the snare at 1, 1.5, 2
+and 3 - which is what a mechanism confined to the contact should do and is the strongest sign that
+it is the attack it is fixing. The cost is the decay row: 19 % to 23 % on the snare, 26 % to 35 % on
+tom 1, 22 % to 35 % on tom 3.
+
+**The snare is still the weakest piece of the five** and the owner is right that it needs more.
+Its first window reads 1.00 where the drum reads 1.81, and the click's power is the only one of
+four mechanisms that moved it at all without ruining something else: the stretching nonlinearity
+does nothing on a tight head (0.84 to 0.93 at sixty-four times the stiffness), the wires reach 1.56
+only pressed thirty times harder and then the sustain goes to 2.93 and 4.67 where the drum reads
+1.01 and 0.73, and a smaller contact patch buys 0.84 to 1.26 for 2.4 dB of judge, monotonically,
+with no minimum anywhere.

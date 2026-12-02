@@ -262,6 +262,16 @@ decides, and the derived law keeps its gap as a named residual. The glow x8 that
 alone had asked for is 3.4 dB wrong to the judge: it bought the slope by making the mid and hard
 strokes too bright.
 
+**M35. A new freedom is judged by what refuses it.** A parameter added to make a number better
+will make that number better: that is what fitting is. The evidence that it is a mechanism and not
+slack is that the piece which should *not* need it refuses it, measurably and in the right
+direction. The click's power was added because the snare's contact force reads **0.94** over nine
+speeds in the first 20 ms where its recording reads **1.81**; the kick, whose contact force already
+reads **2.60** against its own 2.50, gets worse at every power the others want - 3.39 dB at 1.0,
+4.77 at 1.5, 5.72 at 2.0 - and ships without it, while the four flat-contact pieces each find a
+minimum. Arrange the comparison so that a refusal is possible *before* any fitting begins; a
+parameter nothing can refuse has not been tested, only exercised.
+
 ---
 
 ## E. The gates a voice must pass before it is called done
