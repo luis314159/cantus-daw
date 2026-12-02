@@ -126,6 +126,14 @@ if __name__ == '__main__':
     if WIRES and errs['wire']:
         print(f"   ... and the wires' own force within {np.mean(errs['wire']):.1f} dB -> the wires")
         kind = 'wire'
+    # The branch the level law asks for, over the one the decay's shape picks: on some pieces
+    # the two fit the decay within a decibel of each other, and only the high-against-low law
+    # (`nonlinear.py`) can tell a feed that climbs by itself from one that follows the stick.
+    forced = os.environ.get('CANTUS_FIELD_KIND')
+    if forced:
+        print(f'   ... the branch asked for by hand: the {forced} (the shape chose the {kind})')
+        kind = forced
+
     for side, tag in SIDES:
         for k in ('glow', 'tail'):
             field[f'field_{k}_{tag}'] = [float(np.sqrt(f[k][2])) if k == kind else 0.0 for f in after[tag]]

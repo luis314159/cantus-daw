@@ -1311,10 +1311,31 @@ Nothing else moved: kick, snare, tom 2 and tom 3 read exactly what they read bef
 
 ### What this uncovered, and did not fix
 
-**Two of the five pieces ship with the nonlinear glow at exactly zero** - the snare and tom 2 - so
-no sweep of it could move them, and both drums measure strongly nonlinear (1.81 and 1.56). That is
-a fit that collapsed, not a choice, and nothing noticed because nothing measured it until
-`nonlinear.py` existed. Their glow has to be refitted from a non-zero start.
+**Withdrawn: "a fit that collapsed".** The glow is zero in the snare and in tom 2 because
+`fit_field2.py` *chose another feed*, by its own measured error, and wrote those zeros itself: its
+branch takes the glow unless the tail fits the decay more than a decibel better, and the wires over
+both whenever a snare's wires can be fitted at all. The energy did not go missing. Tom 2 carries it
+in `field_tail_b` - 5.97, 3.71, 2.96, 2.52, 1.40 from 2.5 kHz up - and the snare in
+`wire_field.direct`, up to 1 101 on the bottom microphone. Both ship exactly as the tool left them,
+and "refit the glow from a non-zero start" would have overwritten a fitted answer with a worse one
+on at least one of them.
+
+What is true is narrower, and the recording itself says which of the two is wrong, because its law
+collapses on one piece and climbs on the other:
+
+| the recorded law | 0-20 ms | 20-60 | 60-150 | 150-400 | 400-900 |
+|---|---|---|---|---|---|
+| the snare | 1.81 | 1.01 | 0.73 | 0.82 | 1.15 |
+| tom 2 | 1.56 | 2.08 | 2.69 | 1.51 | 0.09 |
+
+**The snare's sustain is not nonlinear, and the model is right to be linear there**: 0.83, 0.72,
+0.53 against the recording's 1.01, 0.73, 0.82. The wires were the right branch. Its gap is the
+first window alone - 1.81 against 0.83 - and the first window is the click, not the glow.
+
+**Tom 2's sustain climbs to 2.69 and the model's does not**: 1.43 and 1.59 where the drum reads 2.08
+and 2.69. A tail cannot climb, because a tail follows the stick and by 60 ms the stick has gone.
+That is the one piece of the five whose branch the level law contradicts.
+
 
 **The kick's top end does not come from its head's modes.** Its 2-12 kHz decay reads 301 -> 206 ms
 at every value of the damping, from x1 to x12, against the drum's 62 -> 141. Another mechanism owns
