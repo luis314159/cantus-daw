@@ -752,7 +752,15 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
         let size = if mode == WidthMode::Xl { 13.0 } else { 12.0 };
         let ctx = ui.ctx().clone();
         let fits = |sz: f32| look::width_of(&ctx, s, name, sz, weight) <= room;
-        let wraps = !c.vca && !name.is_empty() && !fits(11.0) && name.contains(' ');
+        // Round 43 (two reviews: "10 Bus de / batería" broke the row's number-over-name
+        // pattern): a name that fits its own line at 10 pt keeps the pattern, set a step
+        // smaller; only a longer one splits over two lines behind its number.
+        let size = if !fits(size) && !fits(11.0) && fits(10.0) {
+            10.0
+        } else {
+            size
+        };
+        let wraps = !c.vca && !name.is_empty() && !fits(11.0) && !fits(10.0) && name.contains(' ');
         // The track's own icon (ADR 0113 §4; the icons sheet: 14 before the name, the two
         // centred as one group). A name that would not fit beside it keeps its room and
         // the icon goes beside the number; a name on two lines takes it before its second.

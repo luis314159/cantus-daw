@@ -796,3 +796,43 @@ What both judges hold against Cantus now (the next work):
 - Owner's choices the judges named, kept as they are:
   - the empty mixer strips;
   - the Medium clip colour.
+
+### A visual review of every view and 24 units (2026-12-02)
+
+Three independent reviewers (agents) read 112 screenshots at 125 %: every main view in Night and Paper, English and Spanish, plus 24 effect editors. About 110 findings came back. The first batch fixed:
+
+- The inspector's EQ: on its second line, the gain ran into Q ("+0.0Q 0.71"). It now sits to the right and Q to the left.
+- A kit's key column: a light slab sat under its pads in Night. It is now the room's ground.
+- The value notches of a slider's bar were 3 pt deep and touched "−3.5". They are now 2 pt.
+- Menus on Paper:
+  - the hovered row's shortcut is held at 4.5:1 on its pill;
+  - a disabled row keeps little of its hue, so it reads as off rather than as a link.
+- The browser's chosen row is easier to see:
+  - a 20 % accent tint in a light theme (was 10 %);
+  - a 3-pt bar (was 2).
+- The arrangement's drop hint now sits on a plate, over the grid and the playhead, which struck its words through.
+- The About dialog now lays the kit's scrim, as every other dialog does.
+- Development wording was removed from the theme page: "Main families" and "Classic themes, redrawn". The default theme's Spanish name was shortened to fit its tile.
+- A strip's name now sets on its own line at 10 pt before splitting over two lines behind its number. Spanish "Bus de batería" keeps the row's pattern.
+
+Kept as they are, by intent:
+- The picker's counts. The sidebar counts a category's devices, while All lists each device once, under its first category.
+- The rack's "pads". The word is the instrument's own.
+
+Still open from the review, in order:
+- Units:
+  - Arca's light-theme control strip is illegible;
+  - Loquax is drawn at a smaller scale;
+  - values lack units, and labels are cryptic abbreviations, in Latitudo, Multiband and Culmen;
+  - a stray dashed strip sits under the title of Tremor, De-esser and Translatio;
+  - Delay's dotted note "1/8·";
+  - tags meet curves in Comparatio, Vetus, Shimmer, De-esser, Anulus and Multiband;
+  - empty cards remain in Tremor, Concentus, Nitor, Discrimen, Aula and Loquax;
+  - Lenis's band pill;
+  - Tonus's knob sizes.
+- The views:
+  - on Paper, segmented controls make the chosen segment the quieter one;
+  - the Audio page gives four latency figures with no labels;
+  - English is left in the Spanish UI (Shelf, Presets, Stems, Samplers);
+  - Settings ▸ General is near-empty;
+  - half-shown labels sit at the panel edges.

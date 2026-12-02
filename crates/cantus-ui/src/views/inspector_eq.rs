@@ -400,17 +400,19 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
                 ),
             ]
         } else {
+            // Round 43 (a review: "+0.0Q 0.71"): the gain, right-aligned, takes the second
+            // line's right half and the width its left — they meet in the middle no more.
             let half = col.width() * 0.5;
             [
                 Rect::from_min_size(
                     pos2(col.left(), line(1.0)),
                     Vec2::new(col.width(), s.s(16.0)),
                 ),
-                Rect::from_min_size(pos2(col.left(), line(2.0)), Vec2::new(half, s.s(16.0))),
                 Rect::from_min_size(
                     pos2(col.left() + half, line(2.0)),
                     Vec2::new(half, s.s(16.0)),
                 ),
+                Rect::from_min_size(pos2(col.left(), line(2.0)), Vec2::new(half, s.s(16.0))),
             ]
         };
         for (k, (field, v, range, nkey)) in fields.into_iter().enumerate() {

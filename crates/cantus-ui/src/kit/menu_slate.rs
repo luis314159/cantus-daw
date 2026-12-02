@@ -138,11 +138,19 @@ pub fn paint(
                 // off but still reads — 2.6:1 on the sheet in every theme (it stays so its
                 // key is learnt; at 1.3:1 nobody could) — and the shortcuts in ink 2, text at
                 // 4.5:1 (ink 3 measured 3.3-3.6:1 on the raised sheet).
-                let off = super::color::ensure_contrast(t.disabled, t.menu, DISABLED_ROW);
+                // Round 43 (a review on Paper: a disabled row "in accent blue reads as a link"):
+                // the off ink keeps little of its hue, so off reads as off, never as chosen.
+                let off = {
+                    let mut h = super::color::Hsl::of(super::color::opaque(t.disabled));
+                    h.s *= 0.3;
+                    super::color::ensure_contrast(h.rgb(), t.menu, DISABLED_ROW)
+                };
                 let ink = if enabled { t.menu_text } else { off };
-                // On the hovered row's pill, in the row's own hovered ink (ink 2 read 3.5:1 there).
+                // On the hovered row's pill, in the row's own hovered ink (ink 2 read 3.5:1
+                // there), held at 4.5:1 on the pill itself (round 43: on Paper the hovered ink
+                // went near-white on a light pill).
                 let quiet = if hot {
-                    t.menu_text_hover
+                    super::color::ensure_contrast(t.menu_text_hover, hover_fill(s), 4.5)
                 } else if enabled {
                     t.text_dim
                 } else {

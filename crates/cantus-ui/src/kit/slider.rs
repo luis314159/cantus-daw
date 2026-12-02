@@ -210,7 +210,9 @@ pub fn value_bar(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &BarLook
         // Under the figures the fill's edge alone was the value's mark, faint in a dark
         // theme (review 2 of round 40, R2-B4): a notch at the bar's top and bottom edges
         // points at it, a caret's height clear of the digits — a pointer, not a line.
-        let (half, deep) = (s.s(3.0), s.s(3.0));
+        // Round 43 (a review at 125 %: the notches' tips met "−3.5"'s minus, reading as
+        // "‡3.5"): shallower, clear of the figures' cap height.
+        let (half, deep) = (s.s(2.5), s.s(2.0));
         let x = ex + ew * 0.5;
         b.polygon(
             &[
