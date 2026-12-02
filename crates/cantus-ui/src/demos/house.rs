@@ -48,7 +48,7 @@ struct Band {
 }
 
 pub fn build() -> Project {
-    with_markers(song(true).finish())
+    with_form(song(true).finish())
 }
 
 /// The whole song without its dancer: the README's pictures (round 39, the owner: no dancer
@@ -56,18 +56,18 @@ pub fn build() -> Project {
 /// takes the desk's first free strip, which a removal would leave named after it. (Until
 /// round 39's `fix2` that strip was the drum bus: a bus fed only by strips counted as free.)
 pub fn build_without_dancer() -> Project {
-    with_markers(song(false).finish())
+    with_form(song(false).finish())
 }
 
-fn with_markers(mut p: Project) -> Project {
-    // r37:finish — the sections as markers: named once in the ruler, as a song's form is
-    // read (the clips that say the same go quiet under them).
-    for (key, at, _) in FORM {
-        let id = cantus_core::tempo::MarkerId(p.alloc_id());
-        let tick = cantus_core::Ticks::beats((at * 4.0) as i64);
-        p.markers.push(cantus_core::tempo::Marker {
+fn with_form(mut p: Project) -> Project {
+    // Round 43 (the owner's pick): the form in the Sections row, a span per part (round 37
+    // named it with markers on the ruler; the row is where a song's form is read now).
+    for (key, at, len) in FORM {
+        let id = cantus_core::arrange::SectionId(p.alloc_id());
+        p.sections.push(cantus_core::arrange::Section {
             id,
-            tick,
+            start: cantus_core::Ticks::beats((at * 4.0) as i64),
+            length: cantus_core::Ticks::beats((len * 4.0) as i64),
             name: song::section(key),
             color: None,
         });
@@ -82,6 +82,15 @@ fn with_markers(mut p: Project) -> Project {
 pub fn startup(dancer: bool) -> Project {
     let mut p = song(dancer).excerpt(40.0, 16.0);
     p.name = t("demos.song.house");
+    // Round 43 (the owner's pick): the excerpt's form in the Sections row — the drop it is.
+    let id = cantus_core::arrange::SectionId(p.alloc_id());
+    p.sections.push(cantus_core::arrange::Section {
+        id,
+        start: cantus_core::Ticks::ZERO,
+        length: cantus_core::Ticks::beats(16 * 4),
+        name: song::section("drop"),
+        color: None,
+    });
     p
 }
 

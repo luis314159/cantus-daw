@@ -187,11 +187,40 @@ pub fn grid(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, 
             b.vline(end, rect.top(), rect.bottom(), b.px(), ink.ink4);
         }
     }
-    // Below the last track: the grid veiled, and the hint from 90 px of room.
+    // Below the last track (round 43, the owner's pick of FL's padded playlist): the
+    // lanes go on at a track's pitch, empty, every other a step deeper and a foot under
+    // each, beside the numbered rows in the headers; the hint in them from 90 px of room.
     let below = geo.bottom() + s.s(super::super::head::ADD_ROW);
     if below < rect.bottom() {
         let r = Rect::from_min_max(pos2(rect.left(), below.max(rect.top())), rect.max);
-        b.rect(b.snap_rect(r), Fill::Solid(Ink::a(ink.base, 0.45)));
+        if !p.tracks.is_empty() {
+            let head = super::super::head::pad_pitch;
+            let pitch = head(geo.rows.iter().map(|r| r.height).find(|h| *h > 0.0), s);
+            let shade = super::super::head::pad_shade(s);
+            let (mut y, mut n) = (below, 1usize);
+            while y < rect.bottom() {
+                if y + pitch > rect.top() {
+                    let row = Rect::from_min_max(
+                        pos2(rect.left(), y),
+                        pos2(rect.right(), (y + pitch).min(rect.bottom())),
+                    );
+                    if n.is_multiple_of(2) {
+                        b.rect(b.snap_rect(row), Fill::Solid(shade));
+                    }
+                    b.hline(
+                        rect.left(),
+                        rect.right(),
+                        y + pitch - 0.5 * b.px(),
+                        b.px(),
+                        foot,
+                    );
+                }
+                y += pitch;
+                n += 1;
+            }
+        } else {
+            b.rect(b.snap_rect(r), Fill::Solid(Ink::a(ink.base, 0.45)));
+        }
         if r.height() >= 90.0 * k && !p.tracks.is_empty() {
             let w = &app.arrangement.words.drop;
             let _ = say(

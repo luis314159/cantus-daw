@@ -621,6 +621,48 @@ pub fn folder(
     (r, letters)
 }
 
+/// The pitch of the padded rows under the add-track row (round 43, the owner's pick of
+/// FL's padded playlist): a track's own, or the default row's before any.
+pub fn pad_pitch(first: Option<f32>, s: &Style) -> f32 {
+    first.filter(|h| *h >= 8.0).unwrap_or(s.s(super::ROW))
+}
+
+/// The shade over every other padded row, in the headers and the lanes alike.
+pub fn pad_shade(s: &Style) -> Color32 {
+    Ink::a(Ink::of(s).gutter, 0.18)
+}
+
+/// A padded header row (round 43): the add row's plate, every other a step deeper, the
+/// number the next track would take in its place (ink 3, as a track's), a foot under it.
+pub fn pad_row(b: &mut Brush, row: Rect, number: &str, odd: bool, s: &Style) {
+    let ink = Ink::of(s);
+    b.rect(
+        b.snap_rect(row),
+        Fill::Solid(Ink::to(ink.surface, ink.base, 0.55)),
+    );
+    if odd {
+        b.rect(b.snap_rect(row), Fill::Solid(pad_shade(s)));
+    }
+    let r = rects(row, 0, 1, false, s); // one key: `rects` lays out at least one
+    words(
+        b,
+        r.number,
+        number,
+        W::Regular,
+        10.0,
+        ink.ink3,
+        Align2::RIGHT_CENTER,
+        s,
+    );
+    b.hline(
+        row.left(),
+        row.right(),
+        row.bottom() - 0.5 * b.px(),
+        b.px(),
+        Ink::to(ink.base, ink.gutter, 0.55),
+    );
+}
+
 /// The add-track row: a plus and "Add track"; under the pointer a well and its key.
 pub fn add_row(b: &mut Brush, row: Rect, label: &str, key: &str, hover: bool, s: &Style) {
     let ink = Ink::of(s);
