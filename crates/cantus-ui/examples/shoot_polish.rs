@@ -1,10 +1,13 @@
 //! Round 43, `polish`: the visual audit's pictures (`docs/round43/polish-audit.md`) — the
 //! whole window on a 1920 × 1080 screen, in the default theme, on the song the program
 //! opens on (the Chords track chosen, playing in a loop), in English and Spanish, with the
-//! interface at 100 % and at 200 % (960 × 540 points: where words collide first).
+//! interface at 100 %, at 125 % (what a 1 920-px screen opens at, `screen_scale`: compare
+//! with other programs at this one — round 43's judges saw 100 % and found the words
+//! small) and at 200 % (960 × 540 points: where words collide first).
 //!
-//! `cargo run -p cantus-ui --example shoot_polish -- <dir> [--lang=en|es] [--zoom=1|2]
-//! [--paper] [case…]` writes `<case>-<lang>-<zoom>.png`; without `--lang` or `--zoom`, both.
+//! `cargo run -p cantus-ui --example shoot_polish -- <dir> [--lang=en|es] [--zoom=1|1.25|2]
+//! [--paper] [case…]` writes `<case>-<lang>-<zoom>.png`; without `--lang`, both; without
+//! `--zoom`, all three.
 //!
 //! Cases (all of [`MAIN`] when none is named): `window` (as it opens), `arrangement`
 //! (maximised), `pianoroll`, `rack`, `mixer` (Wide, the arrangement folded), `mixer-chosen` (a strip with routes chosen), `inspector`
@@ -75,7 +78,7 @@ fn main() {
     };
     let zooms: Vec<f32> = match value("--zoom=").and_then(|z| z.parse().ok()) {
         Some(z) => vec![z],
-        None => vec![1.0, 2.0],
+        None => vec![1.0, cantus_ui::screen_scale::AT_1920, 2.0],
     };
     let paper = rest.iter().any(|a| a == "--paper");
     let look = Look {

@@ -41,6 +41,12 @@ const RULER_TOKENS: &[Tok] = &[
     Tok::Readout,
     Tok::ReadoutSoft,
 ];
+/// Paper: how much of the hue a quiet and a loud note spend over the base, and the
+/// contrast their white names keep at least (round 43).
+const PAPER_SOFT: f32 = 0.58;
+const PAPER_LOUD: f32 = 0.88;
+const PAPER_NAME: f32 = 6.0;
+const PAPER_NAME_LOUD: f32 = 7.5;
 const NOTE_TOKENS: &[Tok] = &[
     Tok::Selection,
     Tok::TextDim,
@@ -51,7 +57,9 @@ const NOTE_TOKENS: &[Tok] = &[
 /// The colours of a note in the design's room (round 39, des-views): the track's hue
 /// over the base, brighter with velocity; a 1-px edge toward the gutter; a brighter
 /// attack column so repeated notes part; its name in a deep ink (Night) or white (Paper).
-/// Paper darkens the hue so a note holds on the light rows.
+/// Paper darkens the hue so a note holds on the light rows, and deep enough that its white
+/// name reads at 6:1 or more (round 43, the owner's pick: a mid-tone note left any name at
+/// 4.2–5.0:1), louder notes deeper still (7.5:1 at full velocity).
 #[derive(Copy, Clone, Debug)]
 pub(super) struct NoteInk {
     dark: bool,
@@ -61,6 +69,9 @@ pub(super) struct NoteInk {
     hue: Color32,
     /// The track's own hue, for the selection's lift in Night.
     own: Color32,
+    /// Paper's fills at velocity 0 and 1, each deep enough for the white name (Night: unused).
+    soft: Color32,
+    loud: Color32,
     /// The theme's selection tint (clear in Slate; r39:lapis2).
     tint: Color32,
     white: Color32,
@@ -82,6 +93,8 @@ impl NoteInk {
             gutter: r.gutter,
             hue,
             own: c,
+            soft: hue,
+            loud: hue,
             tint: s.t.selection_tint,
             white: r.white,
             black: r.black,
@@ -94,6 +107,11 @@ impl NoteInk {
             muted_label: r.ink3,
             outline: hue,
         };
+        if !r.dark {
+            let ensure = crate::kit::color::ensure_contrast;
+            ink.soft = ensure(mix(r.base, hue, PAPER_SOFT), ink.label, PAPER_NAME);
+            ink.loud = ensure(mix(r.base, hue, PAPER_LOUD), ink.label, PAPER_NAME_LOUD);
+        }
         ink.outline = ink.edge(ink.fill(1.0));
         ink
     }
@@ -101,23 +119,23 @@ impl NoteInk {
     /// The fill at velocity `v` (0…1).
     pub fn fill(&self, v: f32) -> Color32 {
         let v = v.clamp(0.0, 1.0);
-        let a = if self.dark {
-            0.50 + 0.22 * v
+        if self.dark {
+            mix(self.base, self.hue, 0.50 + 0.22 * v)
         } else {
-            0.58 + 0.30 * v
-        };
-        mix(self.base, self.hue, a)
+            mix(self.soft, self.loud, v)
+        }
     }
 
     /// The selection's fill: the hue lifted (Night) or whole (Paper).
     /// Through the theme's selection tint, strongly: a note is small (none in Slate).
     pub fn selected(&self) -> Color32 {
-        let c = if self.dark {
-            mix(self.own, self.white, 0.30)
+        if self.dark {
+            let c = mix(self.own, self.white, 0.30);
+            crate::kit::color::selected_fill(c, self.tint, NOTE_TINT)
         } else {
-            self.hue
-        };
-        crate::kit::color::selected_fill(c, self.tint, NOTE_TINT)
+            let c = crate::kit::color::selected_fill(self.hue, self.tint, NOTE_TINT);
+            crate::kit::color::ensure_contrast(c, self.label, PAPER_NAME_LOUD)
+        }
     }
 
     pub fn edge(&self, fill: Color32) -> Color32 {
@@ -554,7 +572,8 @@ pub(super) fn note(
             if let Some(l) = label {
                 if r.width() >= 20.0 * s.k && r.height() >= 8.0 * s.k {
                     // A note's name at 4.5:1 with a margin (4.8) on its own fill (round 43:
-                    // the dark ink read at 3.9:1 on a mid-blue note; Paper's dark at 4.46).
+                    // the dark ink read at 3.9:1 on a mid-blue note); Paper's fills are
+                    // already deep enough for its white name (6:1, `NoteInk::of`).
                     let c = if look == Look::Muted {
                         ink.muted_label
                     } else {
@@ -960,5 +979,50 @@ mod keyboard_tests {
             assert_eq!(white_rows(p).is_none(), is_black(p), "{p}");
             assert_eq!(white_rows(p + 60), white_rows(p), "every octave alike");
         }
+    }
+}
+
+#[cfg(test)]
+mod note_ink_tests {
+    use super::*;
+    use crate::kit::color::contrast;
+
+    /// Round 43 (the owner's pick, option C): in every light theme a note is deep enough
+    /// for its white name at 6:1 — at any velocity, chosen or not, in any track colour (the
+    /// palette's and the picker's extremes) — and still stands off its light row at 3:1.
+    #[test]
+    fn a_paper_note_holds_its_white_name_at_six_to_one_in_every_light_theme() {
+        let mut hues: Vec<Color32> = cantus_core::Color::PALETTE
+            .iter()
+            .map(|c| Color32::from_rgb(c.r, c.g, c.b))
+            .collect();
+        hues.extend([
+            Color32::from_rgb(0xFF, 0xFF, 0x99),
+            Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            Color32::from_rgb(0x80, 0x80, 0x80),
+            Color32::from_rgb(0x10, 0x10, 0x10),
+        ]);
+        let mut light = 0;
+        for (id, theme) in crate::theme::PRESETS {
+            let s = Style::new(theme().kit_tokens());
+            let room = crate::views::room::Room::of(&s.t);
+            if room.dark {
+                continue;
+            }
+            light += 1;
+            for &h in &hues {
+                let ink = NoteInk::of(h, &s);
+                let fills = [ink.fill(0.0), ink.fill(0.5), ink.fill(1.0), ink.selected()];
+                for (i, f) in fills.into_iter().enumerate() {
+                    let name = contrast(ink.label, f);
+                    assert!(name >= 6.0, "{id} {h:?} fill {i}: the name at {name:.2}:1");
+                    let row = contrast(f, room.base);
+                    assert!(row >= 3.0, "{id} {h:?} fill {i}: on its row at {row:.2}:1");
+                }
+                let loud = contrast(ink.label, ink.fill(1.0));
+                assert!(loud >= 7.5, "{id} {h:?}: a loud note's name at {loud:.2}:1");
+            }
+        }
+        assert!(light >= 8, "the light themes were found: {light}");
     }
 }

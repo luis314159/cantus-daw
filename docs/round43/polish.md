@@ -750,3 +750,12 @@ in view — captures only the owner can take (his FL copy).
 
 Linux: `tools/wsl/guarded.sh r43/polish clippy 15` clean on 8b50bf07 (the plug-ins without an
 editor too).
+
+### The judges' findings, answered (2026-12-01)
+
+- **Piano roll.** Note names now reach at least 4.8:1 on their own fill, and in Night they turn white. Ghost notes went from 1.6:1 to 1.35:1 on the lane, while real notes sit at 3.1:1 (db2858221).
+  - **Paper, the owner's pick (option C).** A mid-tone note left any name short of the bar: white read 4.22:1, black 4.98:1. Light themes now deepen the note until its white name reads at 6:1, or 7.5:1 when the note is loud or chosen. Measured on the screenshot: 7.06:1 (d6d8bbe3e). `note_ink_tests` holds this in every light theme and for every hue.
+- **Small text: the scale was wrong, not the size.** The judges saw Cantus at 100 %, a 1920 × 1080-point window at scale 1. On a 1920-px screen the program opens at 125 % (`screen_scale::AT_1920`, the owner's choice in round 39).
+  - At 125 %, the mixer's names and inserts are set as large as FL's. FL's strip numbers stay a little larger. See `scale-compare.png` in the session's notes.
+  - Two blunter fixes were tried and dropped. The first raised every face's Micro role by 1 pt. The second floored the desk's, inspector's and arrangement's sizes at 10 pt. Together they changed 0.02–0.6 % of each view's pixels: their text was already 10–11 pt.
+  - `shoot_polish` now shoots 125 % by default alongside 100 % and 200 %. **The rematch against FL compares at 125 %.**
