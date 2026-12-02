@@ -19,6 +19,9 @@ LEAD = 0.15  # seconds after the moment the line belongs to
 def main() -> None:
     ff, scene, voice_dir, film, out = sys.argv[1:6]
     times = json.loads(Path(scene).read_text(encoding="utf-8"))
+    # The voice padded with silence to the film's end: the sidechain ends with its key, and
+    # the music with it (the first draft lost its last 12 s so).
+    length = times["frames"] / times["fps"]
     voice_dir = Path(voice_dir)
     lines = json.loads((voice_dir / "voice.json").read_text(encoding="utf-8-sig"))["lines"]
     args = [ff, "-hide_banner", "-loglevel", "warning", "-y", "-i", film]
@@ -37,7 +40,7 @@ def main() -> None:
         sys.exit("mix: no line has a time")
     voices = "".join(f"[v{i}]" for i in range(1, used + 1))
     graph = ";".join(parts + [
-        f"{voices}amix=inputs={used}:normalize=0,volume=1.0[voice]",
+        f"{voices}amix=inputs={used}:normalize=0,volume=1.0,apad=whole_dur={length:.3f}[voice]",
         "[voice]asplit=2[vk][vo]",
         "[0]aresample=48000[music]",
         "[music][vk]sidechaincompress=threshold=0.02:ratio=6:attack=15:release=350:makeup=1[duck]",

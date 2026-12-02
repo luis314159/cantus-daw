@@ -2835,19 +2835,21 @@ fn take_shido(o: &Opts) {
     let line = |k: &str| voice.get(k).copied().unwrap_or(4.0);
     let mut d = Director::new(o, "v-shido", (0.0, 90.0));
     // The song: four tracks, each an empty clip (the drums' a bar repeated over four).
-    let bpm = 118.0;
+    let bpm = 122.0;
     let title = match o.lang {
         cantus_ui::i18n::Locale::Es => "Tema shido",
         _ => "Cool track",
     };
     let mut s = Song::new(title, bpm, 0x5_41D0);
-    let k808 = song::kit("pulsus.kit.808");
+    let k909 = song::kit("pulsus.kit.909");
     const KICK: u8 = 36;
+    const RIM: u8 = 37;
     const CLAP: u8 = 39;
     const HAT: u8 = 42;
+    const OPEN: u8 = 46;
     let drums = s.part(
         &t("demos.track.drums"),
-        song::pads(&k808, &[KICK, CLAP, HAT]),
+        song::pads(&k909, &[KICK, RIM, CLAP, HAT, OPEN]),
         colors::KICK,
         cantus_core::TrackIcon::Drums,
     );
@@ -2908,8 +2910,12 @@ fn take_shido(o: &Opts) {
             serde_json::json!([r.left(), r.top(), r.right(), r.bottom()])
         }),
     );
-    // The rack on the drums' clip.
+    // The rack on the drums' clip, zoomed in as Ctrl+wheel zooms it: steps and rows large.
     d.app.show_central(cantus_ui::app::CentralView::ChannelRack);
+    d.app.rack.fit = false;
+    d.app.rack.step_w = 30.0;
+    d.app.rack.row_h = 84.0;
+    d.app.rack.scroll_steps = 0.0;
     d.app.select_clip(ids[0].0, ids[0].1);
     for _ in 0..30 {
         d.idle(1);
@@ -2922,12 +2928,19 @@ fn take_shido(o: &Opts) {
     // 0–5 s: the hook, the empty rack.
     d.note("hook_at", 0.3.into());
     let g = d.app.rack.geometry().expect("the rack's rows");
+    let bottom = g
+        .rows
+        .iter()
+        .filter(|r| r.track == 0)
+        .map(|r| r.top + r.height)
+        .fold(g.grid_top, f32::max);
+    d.note(
+        "rack",
+        serde_json::json!([g.grid_left, g.grid_top, g.step_w, bottom]),
+    );
     let grid = Rect::from_min_max(
-        Pos2::new(g.grid_left - 260.0, g.grid_top - 40.0),
-        Pos2::new(
-            g.grid_left + g.step_w * 16.0 + 20.0,
-            g.grid_top + 3.0 * 44.0 + 120.0,
-        ),
+        Pos2::new((g.grid_left - 210.0).max(0.0), g.grid_top - 40.0),
+        Pos2::new(g.grid_left + g.step_w * 16.0 + 12.0, bottom + 40.0),
     );
     let f = d.fit(grid, 10.0, 3.0);
     d.cut_to(f);
@@ -2941,10 +2954,12 @@ fn take_shido(o: &Opts) {
             .pulsus()
             .and_then(|k| k.pads.iter().position(|p| p.pitch == pitch))
     };
-    let hits: [(u8, &[usize]); 3] = [
+    let hits: [(u8, &[usize]); 5] = [
         (KICK, &[0, 4, 8, 12]),
         (CLAP, &[4, 12]),
-        (HAT, &[2, 6, 10, 14]),
+        (OPEN, &[2, 6, 10, 14]),
+        (HAT, &[1, 3, 5, 7, 9, 11, 13, 15]),
+        (RIM, &[7, 15]),
     ];
     for (pitch, steps) in hits {
         let Some(lane) = lane_of(&d, pitch) else {
@@ -2959,7 +2974,7 @@ fn take_shido(o: &Opts) {
             };
             d.go(g.cell(row, step).center());
             d.click();
-            d.idle(d.frames_for(110.0));
+            d.idle(d.frames_for(80.0));
         }
     }
     let notes = d.app.project().tracks[0].clips[0].notes.len();
@@ -3003,50 +3018,61 @@ fn take_shido(o: &Opts) {
     // The bass: four notes, a bar each (A, F, C, G).
     let bass_at = at(&d);
     d.note("bass_at", bass_at.into());
-    roll_on(&mut d, 1, 29, 45, 3.5);
-    draw(
-        &mut d,
-        &[(0.0, 33), (4.0, 29), (8.0, 36), (12.0, 31)],
-        260.0,
-    );
+    roll_on(&mut d, 1, 29, 48, 0.4);
+    let mut line_bass = Vec::new();
+    for (bar, root) in [(0.0, 33u8), (4.0, 29), (8.0, 36), (12.0, 31)] {
+        for (k, beat) in [0.5, 1.5, 2.5, 3.5].iter().enumerate() {
+            line_bass.push((bar + beat, if k == 3 { root + 12 } else { root }));
+        }
+    }
+    draw(&mut d, &line_bass, 70.0);
     let n = d.app.project().tracks[1].clips[0].notes.len();
     d.note("bass_notes", n.into());
     d.until((bass_at + line("bass_at") as f64 + 1.4) as f32);
     // The chords on the electric piano: Am, F, C, G, a bar each.
     let chords_at = at(&d);
     d.note("chords_at", chords_at.into());
-    roll_on(&mut d, 2, 55, 67, 4.0);
+    roll_on(&mut d, 2, 52, 69, 3.75);
     let mut chord_notes = Vec::new();
     for (b, chord) in [
-        (0.0, [57, 60, 64]),
-        (4.0, [57, 60, 65]),
-        (8.0, [55, 60, 64]),
-        (12.0, [55, 59, 62]),
+        (0.0, [55u8, 59, 60, 64]),
+        (4.0, [57, 60, 64, 65]),
+        (8.0, [55, 59, 60, 64]),
+        (12.0, [55, 59, 62, 64]),
     ] {
         for p in chord {
             chord_notes.push((b, p));
         }
     }
-    draw(&mut d, &chord_notes, 140.0);
+    draw(&mut d, &chord_notes, 90.0);
     let n = d.app.project().tracks[2].clips[0].notes.len();
     d.note("chord_notes", n.into());
     d.until((chords_at + line("chords_at") as f64 + 1.6) as f32);
     // The melody on top, in A minor's pentatonic.
     let melody_at = at(&d);
     d.note("melody_at", melody_at.into());
-    roll_on(&mut d, 3, 69, 79, 1.0);
+    roll_on(&mut d, 3, 64, 81, 0.5);
     let tune = [
-        (0.0, 76),
+        (0.0, 76u8),
+        (0.75, 76),
         (1.5, 74),
-        (3.0, 72),
-        (4.0, 69),
-        (6.0, 72),
-        (8.0, 74),
-        (9.5, 76),
-        (12.0, 79),
-        (14.0, 76),
+        (2.0, 72),
+        (3.0, 69),
+        (4.5, 72),
+        (5.0, 74),
+        (6.0, 76),
+        (7.0, 79),
+        (8.0, 76),
+        (8.75, 76),
+        (9.5, 74),
+        (10.0, 72),
+        (11.0, 69),
+        (12.5, 67),
+        (13.0, 69),
+        (14.0, 72),
+        (15.0, 69),
     ];
-    draw(&mut d, &tune, 160.0);
+    draw(&mut d, &tune, 85.0);
     let n = d.app.project().tracks[3].clips[0].notes.len();
     d.note("melody_notes", n.into());
     d.until((melody_at + line("melody_at") as f64 + 1.6) as f32);
@@ -3057,7 +3083,11 @@ fn take_shido(o: &Opts) {
     d.idle(2);
     match master_head {
         Some(r) => {
-            let f = d.fit(r.expand2(Vec2::new(260.0, 300.0)), 10.0, 2.5);
+            let desk = Rect::from_min_max(
+                Pos2::new(0.0, r.top() - 40.0),
+                Pos2::new(720.0, r.top() + 860.0),
+            );
+            let f = d.fit(desk, 6.0, 2.5);
             d.frame_to(f, 400.0);
             d.go(r.center());
             d.right_click();
@@ -3180,14 +3210,19 @@ fn take_shido(o: &Opts) {
     let dance_at = at(&d);
     d.note("dance_at", dance_at.into());
     d.app.settings.stage.hidden = false;
-    let onda = d.add_onda(false, (0.5, 0.52, 1.25));
+    let onda = d.add_onda(false, (0.5, 0.56, 1.5));
     let _ = onda;
     d.app.show_central(cantus_ui::app::CentralView::ChannelRack);
     d.idle(2);
-    let full = d.screen();
-    d.frame_to(d.fit(full.shrink2(Vec2::new(380.0, 40.0)), 0.0, 1.5), 600.0);
+    let c = d.screen().center();
+    let f = d.framing(Pos2::new(c.x, c.y + 20.0), 1.2);
+    d.frame_to(f, 600.0);
     d.dump("the dance");
-    d.until((dance_at + line("dance_at") as f64 + 4.5) as f32);
+    d.until((dance_at + line("dance_at") as f64 + 0.8) as f32);
+    // The track on its own, no voice: what was made.
+    let alone_at = at(&d);
+    d.note("alone_at", alone_at.into());
+    d.until((alone_at + 8.0) as f32);
     let end_at = at(&d);
     d.note("end_at", end_at.into());
     d.until((end_at + 3.6) as f32);

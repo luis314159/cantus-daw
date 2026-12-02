@@ -71,11 +71,12 @@ const SHORTS = {
     captions: [
       { from: "hook_at", words: { en: "From <em>an empty song</em>…", es: "De <em>una canción vacía</em>…" } },
       { from: "beat_at", step: 1, words: { en: "The <em>beat</em> in the channel rack", es: "El <em>beat</em> en el rack de canales" } },
-      { from: "bass_at", step: 2, words: { en: "A <em>bass</em>: four notes", es: "Un <em>bajo</em>: cuatro notas" } },
+      { from: "bass_at", step: 2, words: { en: "A <em>bass</em> off the beat", es: "Un <em>bajo</em> a contratiempo" } },
       { from: "chords_at", step: 3, words: { en: "<em>Chords</em> on an electric piano", es: "<em>Acordes</em> con piano eléctrico" } },
-      { from: "melody_at", step: 4, words: { en: "The <em>melody</em> on top", es: "La <em>melodía</em> arriba" } },
+      { from: "melody_at", step: 4, words: { en: "The <em>melody</em>: a hook", es: "La <em>melodía</em>: un gancho" } },
       { from: "master_at", step: 5, words: { en: "<em>Master</em> with the assistant", es: "<em>Máster</em> con el asistente" } },
       { from: "dance_at", words: { en: "And now… <em>let's dance!</em>", es: "Y ahora… <em>¡a bailar!</em>" } },
+      { from: "alone_at", words: { en: "<em>Made in Cantus</em>, in a minute", es: "<em>Hecho en Cantus</em>, en un minuto" } },
     ],
     credit: {
       en: "The song: made in this video, in Cantus · Dancing: Onda, from Cantus",
@@ -93,6 +94,11 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const LAPSE_TO = [TIMES.lapse_end, TIMES.stems_at, TIMES.proposed_at].find((x) => typeof x === "number");
 const LAPSE = typeof TIMES.lapse_at === "number" && typeof LAPSE_TO === "number"
   ? { from: TIMES.lapse_at, to: LAPSE_TO, speed: Math.round(TIMES.lapse_speed || 0) } : null;
+// A caption's {name}: a number the take measured, as said (LUFS to whole decibels, a true
+// minus sign).
+const fill = (words) =>
+  words.replace("{secs}", secs).replace(/\{(\w+_lufs)\}/g, (_, k) =>
+    typeof TIMES[k] === "number" ? String(Math.round(TIMES[k])).replace("-", "−") : "?");
 const secs = TIMES.separation_seconds ? String(Math.round(TIMES.separation_seconds)) : "40";
 
 const caps = S.captions
