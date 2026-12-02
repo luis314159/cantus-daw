@@ -1,5 +1,5 @@
 //! The audio chip (round 20): always in the status bar, it says what the sound is going
-//! through — `UMC204HD · ASIO · 48 k · 128 · 6.1 ms` — with a lamp that is green while
+//! through — `UMC204HD · ASIO · 48 kHz · 128 · 6.1 ms` — with a lamp that is green while
 //! all is well, amber for a few seconds after a dropout (or while something needs
 //! attention), and red when the device is lost or nothing could be opened. One click
 //! opens the popover (`audio_popover`) to change any of it in place.

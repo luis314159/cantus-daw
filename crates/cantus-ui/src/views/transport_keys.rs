@@ -88,6 +88,13 @@ pub fn mode(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
             let chosen = (i == 0) == pattern;
             if chosen {
                 let pill = b.snap_rect(seg.shrink(2.0 * k));
+                // Round 43 (a review on Paper: the chosen white pill read quieter than the
+                // tinted word beside it): in a light theme the pill framed in the accent, as
+                // the kit's segmented control is.
+                if !s.t.dark {
+                    let frame = mix(crate::kit::color::opaque(s.t.inner_shadow), s.t.focus, 0.65);
+                    b.rrect(pill.expand(b.px()), s.r(3.0), Fill::Solid(frame));
+                }
                 b.rrect(pill, s.r(3.0), Fill::Solid(s.t.menu));
                 b.hline(
                     pill.left() + s.r(3.0),
@@ -101,8 +108,16 @@ pub fn mode(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 (Role::Control, ink1(s))
             } else if resp.hovered() {
                 (Role::Label, ink2(s))
-            } else {
+            } else if s.t.dark {
                 (Role::Label, ink3(s))
+            } else {
+                // The unchosen word neutral on Paper (a tinted ink read as the chosen one).
+                let mut h = crate::kit::color::Hsl::of(crate::kit::color::opaque(ink3(s)));
+                h.s *= 0.35;
+                (
+                    Role::Label,
+                    crate::kit::color::ensure_contrast(h.rgb(), s.t.well, 4.5),
+                )
             };
             p::words_key(b, seg, key, role, 11.0, ink, Align2::CENTER_CENTER, s);
         }
