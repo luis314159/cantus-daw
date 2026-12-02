@@ -6,7 +6,8 @@
 //! (`tools/arcus/presets.sh fit`: 0.0 LU from the role's target where the gain's range
 //! and the −1.2 dBFS phrase peak allow); their sound is the owner's to judge.
 //! r43:arcus-fix: each `gain` is over its instrument's lift (`cantus_dsp::arcus::tables::
-//! LIFT_CELLO_DB`, `LIFT_BASS_DB`: the plain cello and bass at 0 dB), and every preset sits
+//! LIFT_CELLO_DB`, `LIFT_BASS_DB`: round 42's plain cello and bass at 0 dB; the bass's +3.3
+//! the browser's bass window asks), and every preset sits
 //! inside the browser's level window (`preset_render`) and at its instrument's level in music
 //! (`arcus_level::level`, `arcus_level_e2e`).
 
@@ -102,29 +103,29 @@ pub const FACTORY_PRESETS: &[FactoryPreset] = &[
     preset!("arcus.preset.cello_mpe", CELLO,
         ["mode" => 0.0, "mpe.press" => 1.0, "mpe.slide" => 1.0, "vib.src" => 3.0, "gain" => 0.5]),
     // ---- the double bass ----
-    preset!("arcus.preset.bass", BASS, ["inst" => 1.0, "gain" => 0.0]),
+    preset!("arcus.preset.bass", BASS, ["inst" => 1.0, "gain" => 3.3]),
     preset!("arcus.preset.bass_cantabile", BASS,
         ["inst" => 1.0, "vib.depth" => 1.25, "vib.delay" => 200.0, "bow.pos" => 1.07,
-         "bow.attack" => 1.4, "gain" => 0.3]),
+         "bow.attack" => 1.4, "gain" => 3.6]),
     preset!("arcus.preset.bass_tasto", BASS,
         ["inst" => 1.0, "bow.pos" => 1.34, "bow.force" => 0.81, "bow.speed" => 0.8,
-         "vib.depth" => 0.7, "gain" => 4.3]),
+         "vib.depth" => 0.7, "gain" => 7.6]),
     preset!("arcus.preset.bass_plain", BASS,
-        ["inst" => 1.0, "vib.depth" => 0.0, "gain" => -0.5]),
+        ["inst" => 1.0, "vib.depth" => 0.0, "gain" => 2.8]),
     preset!("arcus.preset.bass_detache", BASS,
         ["inst" => 1.0, "mode" => 1.0, "bow.release" => 70.0, "bow.change" => 22.0,
-         "gain" => 0.2]),
+         "gain" => 3.5]),
     preset!("arcus.preset.bass_marcato", BASS,
         ["inst" => 1.0, "mode" => 1.0, "vel.attack" => 0.9, "bow.attack" => 0.5,
-         "bow.force" => 1.15, "gain" => 0.9]),
+         "bow.force" => 1.15, "gain" => 4.2]),
     preset!("arcus.preset.bass_portamento", BASS,
-        ["inst" => 1.0, "porta" => 200.0, "gain" => -0.1]),
+        ["inst" => 1.0, "porta" => 200.0, "gain" => 3.2]),
     preset!("arcus.preset.bass_pizz", PLUCKED,
         ["inst" => 1.0, "tech" => 1.0, "mode" => 0.0, "pizz.decay" => 1.0, "ring" => 0.5,
-         "gain" => -1.5]),
+         "gain" => 1.8]),
     preset!("arcus.preset.bass_pizz_jazz", PLUCKED,
         ["inst" => 1.0, "tech" => 1.0, "mode" => 0.0, "pizz.pos" => 0.3, "pizz.soft" => 2.2,
-         "pizz.decay" => 2.2, "ring" => 1.2, "gain" => -3.3]),
+         "pizz.decay" => 2.2, "ring" => 1.2, "gain" => 0.0]),
     preset!("arcus.preset.bass_tremolo", BASS,
-        ["inst" => 1.0, "tech" => 2.0, "trem.rate" => 12.0, "vib.depth" => 0.3, "gain" => 5.5]),
+        ["inst" => 1.0, "tech" => 2.0, "trem.rate" => 12.0, "vib.depth" => 0.3, "gain" => 8.8]),
 ];

@@ -125,16 +125,16 @@ pub struct Bowing {
 }
 
 /// r43:arcus-fix — each instrument's output lifted by its plain factory preset's `gain` as
-/// round 42 fitted it (with the browser's windows' corrections: the violin 1.1 dB under its
-/// 5.9, the bass 3.3 dB over its 8), so a new Arcus at `gain` 0 sits at the instruments'
-/// reference level (`instrument_reference`, −18.7 LUFS ± 4.5: the cello at its defaults 8.6
-/// LU under it before) and each preset's `gain` falls by its instrument's lift: the same
-/// output, a gain stage and no timbre (the cuts before it, nothing after it).
+/// round 42 fitted it in music (`arcus_level`, −21 LUFS on its phrase), so a new Arcus at
+/// `gain` 0, whichever instrument, plays at that one level — the cello at its defaults now
+/// sits at the instruments' reference (`instrument_reference`, −18.7 LUFS ± 4.5; it was 8.6
+/// LU under) — and each preset's `gain` falls by its instrument's lift: the same output, a
+/// gain stage and no timbre (the cuts before it, nothing after it).
 pub const LIFT_CELLO_DB: f32 = 8.0;
 /// … the double bass's (`LIFT_CELLO_DB`).
-pub const LIFT_BASS_DB: f32 = 11.3;
+pub const LIFT_BASS_DB: f32 = 8.0;
 /// … the violin's (`LIFT_CELLO_DB`; `upper::tables`).
-pub const LIFT_VIOLIN_DB: f32 = 4.8;
+pub const LIFT_VIOLIN_DB: f32 = 5.9;
 /// … the viola's (`LIFT_CELLO_DB`; `upper::tables`).
 pub const LIFT_VIOLA_DB: f32 = 4.4;
 
@@ -509,8 +509,7 @@ pub const BASS: InstrumentSpec = InstrumentSpec {
     vib_ct: 16.0,
     vib: BASS_VIB, // r42:arcus-p5
     // Pass 2: its own body and correction made it ~10 dB hotter than the cello: 6 dB.
-    // r43:arcus-fix: + 11.3 dB (`LIFT_BASS_DB`), the factory bass's `gain` at the browser's
-    // bass window.
+    // r43:arcus-fix: + 8 dB (`LIFT_BASS_DB`), the factory bass's `gain`.
     trim_db: 6.0 + LIFT_BASS_DB,
     corner_hz: 2000.0,
     memory: false, // r42:arcus-p6

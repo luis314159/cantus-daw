@@ -395,3 +395,58 @@ instance's to the bit; the rest and the wake are the same bits in blocks of 1, 3
 and random ones; and a renewed instance holds every field a new one holds (its state's
 `Debug`, telemetry and scratch lanes apart), a reset one too. `inst_contract` (55) with
 Arcus's twins and no pending kind.
+
+## Amendment (round 43, the `arcus-fix` builder): Arcus at the library's level
+
+<!-- r43:arcus-fix -->
+
+**Context.** Two kind-wide level checks listed Arcus as pending (r43:arcus-ship): a new Arcus
+(a legato cello at `gain` 0) sat **8.6 LU under** the instruments' reference
+(`instrument_reference`, −18.7 LUFS ± 4.5), and **19 of its 39 presets** sat outside the
+preset browser's ±2 LU windows (`preset_render`; the violins +2.3 … +3.8 LU, the bowed basses
+−4.5 … −6.5, the plucks up to +4.0, the viola's tremolo −2.4). Round 42 had levelled the
+presets in music instead (`arcus_level`: one cantabile phrase with CC1 in each instrument's
+register, every bowed preset within 1.5 LU of −21 LUFS), because the browser's audition
+phrases are velocity-only and in no instrument's register: there the violin reads 4 LU over
+the cello it equals in music, and the bass phrase's short notes catch a bowed bass before it
+speaks (5 LU under its role, which itself sits 2 LU over the lead). The owner is judging
+Arcus's timbre in a blind ABX: the fix may not touch tone, bow model or body.
+
+**Decision.** A gain stage only.
+
+- **The output's lift**: each instrument's output trim (`InstrumentSpec::trim_db`, after the
+  cuts, nothing after it) is raised by round 42's plain preset `gain` for it
+  (`arcus::tables::LIFT_*_DB`: the cello and the bass 8 dB, the violin 5.9, the viola 4.4), and
+  every factory preset's `gain` lowered by its instrument's lift. A new Arcus at `gain` 0 then
+  plays at one level in music whichever instrument, and the cello at its defaults sits at the
+  reference (−19.3 LUFS on the staging triad, −0.6 LU). `gain` keeps its default 0, its range
+  and its meaning.
+- **The presets fitted into the browser's windows**, each moved as little as puts its role's
+  audition phrase within 1.8 LU of the role's target (inside the ±2 by 0.2), on a table of
+  both measures (`arcus_level_e2e`'s `both_level_measures_table`): the violin's bowed presets
+  −0.9 … −1.6 dB, the bass's bowed +2.9 … +4.8, the plucks −0.1 … −2.3, the viola's tremolo
+  +0.6, the cello's double stops and MPE +0.2 / +0.4, the Fiddle −0.2; the other 15 unchanged.
+- **In music, each instrument's presets stay together** (`arcus_level::level`, `PARITY_LU`
+  1.5 among one instrument's presets): the windows cannot keep the four instruments at one
+  level on the phrase, and the nearest they allow is the violin 0.8 LU under the cello's
+  family, the viola with it, the bass 3.8 LU over it — the upper strings were 6–7 LU under
+  the cello before pass 5, which is what the phrase still guards. `tools/arcus/presets.sh fit`
+  fits to these levels and then into the window.
+- **The two demos keep their mixes**: each Arcus track's channel trim takes back its preset's
+  net move (*Canon in D*: both violins +1.4 dB, the double bass −3.3; *Cedar Creek*: the
+  fiddle +0.2, the bass +0.1), so the strings' bus and every insert see what they saw.
+
+**Consequences.** `DSP_VERSION` 22 (with the rest's renewal above). No schema change: Arcus
+has not shipped (beta.18's `ALL` did not hold it), so no saved song holds a `gain` fitted to
+the old trims. `instrument_reference`'s `PENDING` and `preset_render_known.txt` no longer name
+Arcus. A user's bowed bass at equal faders sits about 4 LU over a cello in a legato line —
+what the browser's bass window asks of a bow that speaks slowly on its short notes; the
+owner's ABX may move the default, which is now one constant per instrument.
+
+**What the tests hold.** `upper_tests::the_lift_is_a_gain_and_nothing_else` — each pinned
+render (the cello's and the bass's seven) is exactly the lift over itself at `gain` −lift
+(+8.0000 dB), its largest difference from that render × the lift under 1e-7 of its peak;
+`LOWER_HASHES` and `PASS6_HASHES` re-made for it. `instrument_reference` (Arcus level),
+`preset_render` (every Arcus preset inside its window, nothing listed), `arcus_level_e2e`
+(each instrument's presets within 1.5 LU of each other and of their level in music),
+`demos` (both songs at their loudness, every track heard, one concert pitch).

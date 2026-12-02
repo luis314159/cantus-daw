@@ -4,7 +4,8 @@
 //! where the bow plays, the body, the vibrato). Their levels are fitted to their roles
 //! (`tools/arcus/presets.sh <dir> fit`, the cello's tool, which writes this file's gains too); their sound is the owner's to judge.
 //! r43:arcus-fix: each `gain` is over its instrument's lift (`LIFT_VIOLIN_DB`,
-//! `LIFT_VIOLA_DB`: the plain violin and viola at 0 dB), inside the browser's level window and
+//! `LIFT_VIOLA_DB`: round 42's plain violin and viola at 0 dB; the violin's −1.1 the browser's
+//! lead window asks), inside the browser's level window and
 //! at its instrument's level in music (`arcus_level::level`).
 
 use crate::views::inst::FactoryPreset;
@@ -60,21 +61,21 @@ const PLUCKED: &[&str] = &["preset.role.pluck", "arcus.tag.pizz", "preset.style.
 // 2 Legato.
 pub const PRESETS: &[FactoryPreset] = &[
     // ---- the violin ----
-    preset!("arcus.preset.violin", VIOLIN, ["inst" => 2.0, "ring" => 1.6, "gain" => 0.0]),
+    preset!("arcus.preset.violin", VIOLIN, ["inst" => 2.0, "ring" => 1.6, "gain" => -1.1]),
     preset!("arcus.preset.violin_cantabile", VIOLIN,
         ["inst" => 2.0, "vib.depth" => 1.2, "vib.delay" => 160.0, "vib.attack" => 320.0,
          "bow.pos" => 1.09, "bow.attack" => 1.4, "dyn" => 0.65, "body.ring" => 1.15,
-         "gain" => 0.4]),
+         "gain" => -0.7]),
     preset!("arcus.preset.violin_tasto", VIOLIN,
         ["inst" => 2.0, "bow.pos" => 1.34, "bow.force" => 0.81, "bow.speed" => 0.8,
-         "vib.depth" => 0.8, "bow.attack" => 1.8, "gain" => 3.6]),
+         "vib.depth" => 0.8, "bow.attack" => 1.8, "gain" => 2.5]),
     preset!("arcus.preset.violin_plain", VIOLIN,
-        ["inst" => 2.0, "vib.depth" => 0.0, "bow.noise" => 3.0, "gain" => 0.3]),
+        ["inst" => 2.0, "vib.depth" => 0.0, "bow.noise" => 3.0, "gain" => -0.8]),
     preset!("arcus.preset.violin_detache", VIOLIN,
         ["inst" => 2.0, "mode" => 1.0, "bow.release" => 60.0, "bow.change" => 16.0,
-         "vib.delay" => 110.0, "gain" => 0.0]),
+         "vib.delay" => 110.0, "gain" => -1.1]),
     preset!("arcus.preset.violin_portamento", VIOLIN,
-        ["inst" => 2.0, "porta" => 140.0, "vib.depth" => 1.15, "gain" => -0.1]),
+        ["inst" => 2.0, "porta" => 140.0, "vib.depth" => 1.15, "gain" => -1.2]),
     // r42 arcus-expr — the fiddle (country, bluegrass; `docs/round42/arcus-expr.md` §5): the
     // bow nearer the bridge and heavier, more grit, short strokes, little vibrato and late,
     // quick fingers and changes, the open strings left ringing.
@@ -90,7 +91,7 @@ pub const PRESETS: &[FactoryPreset] = &[
         ["inst" => 2.0, "bow.pos" => 0.73, "bow.force" => 1.32,
          "bow.attack" => 0.7, "bow.release" => 70.0, "bow.change" => 14.0, "finger" => 14.0,
          "vib.depth" => 0.35, "vib.delay" => 450.0, "vib.var" => 0.35, "ring" => 1.8,
-         "body.ring" => 0.9, "gain" => -2.0, // r42 integration: −2.4 dB to the family (`arcus_level`); r43:arcus-fix: −0.2 more, the violin's lift (`LIFT_VIOLIN_DB`) taken out
+         "body.ring" => 0.9, "gain" => -3.1, // r42 integration: −2.4 dB to the family (`arcus_level`); r43:arcus-fix: −0.2 more for the browser's window, the violin's lift (`LIFT_VIOLIN_DB`) taken out
          // r42 fiddle (ADR 0164): one bow on two strings, the open strings in sympathy, the
          // grit, a steel set, double stops tuned most of the way to just.
          "bow.pair" => 1.0, "sym" => 1.0, "bow.grit" => 0.75, "steel" => 1.0,
@@ -109,10 +110,10 @@ pub const PRESETS: &[FactoryPreset] = &[
          "body.bridge" => 1.3]),
     preset!("arcus.preset.violin_pizz", PLUCKED,
         ["inst" => 2.0, "tech" => 1.0, "mode" => 0.0, "pizz.decay" => 1.0, "ring" => 0.4,
-         "gain" => -2.9]),
+         "gain" => -4.0]),
     preset!("arcus.preset.violin_tremolo", VIOLIN,
         ["inst" => 2.0, "tech" => 2.0, "trem.rate" => 15.0, "vib.depth" => 0.4,
-         "gain" => 0.9]),
+         "gain" => -0.2]),
     // ---- the viola ----
     preset!("arcus.preset.viola", VIOLA, ["inst" => 3.0, "ring" => 1.6, "gain" => 0.0]),
     preset!("arcus.preset.viola_cantabile", VIOLA,

@@ -73,18 +73,17 @@ fn lower() -> Vec<ArcusSettings> {
 /// the cello's pluck and tremolo and the bass's three the same to the bit (under −266 dB).
 ///
 /// r43:arcus-fix (`DSP_VERSION` 22): re-made for the output's lift (`tables::LIFT_*_DB`: the
-/// cello +8 dB, the bass +11.3), a gain stage alone — `the_lift_is_a_gain_and_nothing_else`
-/// measures each render +8.0000 / +11.3000 dB over itself at `gain` −lift, its largest
-/// difference from that render × the lift under 1e-7 of its peak. The rest's renewal moved
-/// none of them.
+/// cello and the bass +8 dB), a gain stage alone — `the_lift_is_a_gain_and_nothing_else`
+/// measures each render +8.0000 dB over itself at `gain` −lift, its largest difference from
+/// that render × the lift under 1e-7 of its peak. The rest's renewal moved none of them.
 const LOWER_HASHES: &[u64] = &[
     0x5eeeb7d3cdbcd28d,
     0x02b67cdbc6ff4596,
     0xda09995b8641fef1,
     0x81fe0e504dc72d80,
-    0xb33751b943607cb4,
-    0xccff3ea28f4a851a,
-    0x4aa2cb05401e959a,
+    0x5c645ede49abf1b8,
+    0x70759bdc7c59405f,
+    0x8eac0fe67354880a,
 ];
 
 /// r42 arcus-expr — the null of the player (ADR 0162): with `player` 0 the seven renders keep
@@ -101,9 +100,9 @@ const PASS6_HASHES: &[u64] = &[
     0x6e8f5ddaf273f440,
     0x3fd8921e1aad2f0d,
     0x5eb3c23693b75472,
-    0x8f57f6fd21801a41,
-    0x85b0d3d77f45c7dd,
-    0xcc037f6de503b732,
+    0x4fa0da445e78148c,
+    0xd09415b10155cda3,
+    0x2abb9dcfd85e5980,
 ];
 
 #[test]
