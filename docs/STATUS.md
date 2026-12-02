@@ -1,10 +1,49 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-11-30 (**0.1.0-beta.18 published** on 2026-11-29 for Windows, Linux and macOS (a preview), from **round 42** — tag `v0.1.0-beta.18` on cantus-daw `5288ba64` after eight rehearsals, the tag's macOS job run twice (a sandbox flake, reported in `docs/next-session.md`); private master `9a355875a`. Round 42: the project's tuning in every instrument with Scala and MTS-ESP (ADRs 0155, 0156); **Arcus**, the modelled bowed string — cello, double bass, violin, viola — with its player, its Fiddle character and Bite, the classical passes and the Paganini comparison (ADRs 0157, 0162, 0164, 0166), its musicians dressed and their hands rebuilt (ADR 0159, the finger frame), still out of the picker until the owner's ABX; recorded strings and the note's articulation in Exemplar (ADR 0158); one sound lab for every instrument (ADR 0160); editor windows that give the view back and pin (ADR 0161); Chorda's candidate 18 the default, its advanced voicing (22 controls) and 8 character presets; Tympanum's level law and model 6, the element-by-element analysis and the owner's decision that it stays generated; the drums physics survey; the updater's three fixes (Windows beta.16/17 must update once by hand); Violet Paper; the effects as plug-ins on their own and the site's Plug-ins pages (ADR 0167). Schema 89, `DSP_VERSION` 20, ADRs 0155–0162, 0164, 0166, 0167 (0163 and 0165 unused). Created by Luis Ángel Almazán — lalmazan.com) · **Tests:** on `r42/integration` Windows **8 691 pass, 0 fail, 223 ignored** (5 541 outside cantus-ui on `c442b3db8`, 3 150 in cantus-ui on `fb887ec96`), clippy `-D warnings` green; WSL Ubuntu 24.04 **8 649 pass, 2 fail** (both fixed: the soak's clamp, a real crash, and a fixed-share timing test), then the release's eight rehearsals ran the whole suite on Windows, Linux and macOS (`docs/releases/v0.1.0-beta.18.preflight.md`)
+**Updated:** 2026-12-02 (**round 43 closed on `r43/integration`**, candidate **0.1.0-beta.19**
+at `89f8064fb`: Arcus in the picker with two demo songs, the calm look, Tympanum's struck
+drums as an experimental option. **Not on master, not published**: that waits for the
+owner's word. Beta.18 (2026-11-29) is the current release.)
 
-Linux (WSL): 8 649 pass, 2 fail, 225 ignored on `f62b4da0a` (2026-11-28); both fixed (`793a62255`, `2e1c11ca4`) and the whole suite green on all three systems in rehearsal 46232330877.
+**Windows:** 8 900 pass, 0 fail, 234 ignored on `8620221ec` (2026-12-02), package by package;
+workspace clippy `-D warnings` clean.
+**Linux (WSL):** 8 858 pass, 0 fail, 234 ignored on `89f8064fb` (2026-12-02); clippy and
+`cargo fmt --all -- --check` clean.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
+
+## The next session: what round 43 left
+
+Round 43 is merged into **`r43/integration`**, in the worktree `C:\projects\daw-r43\arcus-ship`
+(the branch was born there from `r43/arcus-ship`). It is **not on master**.
+
+- **The account:** `docs/round43/integration.md`, with the merges, the checkpoints and the disk.
+- **One report per branch beside it:** `polish.md`, `tympanum.md`, `arcus-ship.md`,
+  `arcus-fix.md`.
+- **The round's section is below.**
+
+1. **Publish beta.19, with the owner's OK for each outward step** (`docs/RELEASING.md`):
+   - the candidate published as `rc/0.1.0-beta.19` on cantus-daw
+     (`PUBLISH_BRANCH=rc/0.1.0-beta.19 bash tools/public/publish.sh … --push`);
+   - a green hand-run rehearsal of `release.yml` on the three systems;
+   - `docs/releases/v0.1.0-beta.19.preflight.md` (L1–L11);
+   - the tag;
+   - then master, private and public, as a fast-forward;
+   - then the site.
+   - Beta.19 is the first release in which **Windows's in-app update can work**:
+     beta.18 → beta.19 (`docs/beta-checklist.md`, *Ronda 42 — la actualización dentro de la app*).
+2. **The owner's ear, in `docs/beta-checklist.md`:**
+   - Arcus: the blind ABX kits (C:\projects\daw-r43\listen\partes\), and "Arcus en reposo
+     y a su nivel". The bowed bass presets sit ~4 LU over a cello at equal faders.
+   - Tympanum's two listening pages.
+3. **Round 44** (`docs/next-session.md`):
+   - What round 43 did not reach: the adaptive piano roll and Arcus's sections.
+   - What Tympanum owes first: a golden for model 7, before more of it is tuned. Then the
+     struck cymbals.
+   - Polish's r44 list: the Multiband, Latitudo and Culmen cells.
+   - One lock for every test that installs a theme (the race behind
+     `a_slots_clip_is_painted_as_the_arrangements…`, worked round by a re-measure in polish's
+     3217c90f8).
 
 ## The next session: what round 42 left
 
@@ -809,6 +848,51 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 43: Arcus ships, the calm look, Tympanum's struck drums, the shorts (requested 2026-11-27)
+
+Five branches, integrated mid-round and again at the close (`docs/round43/integration.md`):
+
+- **`r43/arcus-ship` and `r43/arcus-fix`: Arcus in the picker** (`InstrumentKind::ALL`,
+  *Other instruments*, 39 presets), owner decision 2026-11-30.
+  - **Two demo songs:** *Cedar Creek* (bluegrass, the Fiddle) and *Canon in D* (Pachelbel,
+    Cantus's arrangement). The canon's continuo is brought to A = 440 Hz.
+  - **One concert pitch for every demo,** tested (`every_demo_plays_at_one_concert_pitch`).
+  - **Arcus comes to rest:** a choked legato note was never released; a rested instance is
+    renewed to fresh. Rest-then-play equals fresh at tolerance 0.
+  - **Arcus at its level:** new −8.6 → −0.6 LU, 19 → 0 presets out of the browser's windows,
+    by the output trim alone. **DSP_VERSION 22.**
+  - `docs/round43/arcus-ship.md`, `arcus-fix.md`; ADR 0157 amended.
+- **`r43/polish`: every view redrawn calmer.**
+  - Slate Lapis Calm is the dark default.
+  - The desk: one slab, head tiles, sphere knobs, seven fader caps with Studio the default.
+  - Track header tiles; smooth tool icons.
+  - 3:1 disabled inks in every theme; menus with shortcuts.
+  - Typed values on every knob; inserts copied between strips; Aequalis's Pro-Q look; the
+    units' skins polished; "1/8D".
+  - A blind rematch against FL Studio at 125 % won all five views with both judges
+    (39.5–28.5, 37–26).
+  - `docs/round43/polish.md`.
+- **`r43/tympanum`: model 7, the struck drums.**
+  - Kick, snare and three toms as two heads, the shell's air and a colliding stick or
+    beater, fitted to recordings. The judge's distance per piece: kick 3.39 dB, toms
+    4.41–4.81, snare 5.02.
+  - Selectable as *Model 7 (experimental)*; **model 1 stays the default** (the owner,
+    2026-12-02: "Opcional, marcado experimental"). The struck cymbals are not selectable.
+  - An end-to-end test reaches the struck drum through a Unit.
+  - full_kit_cost: 101.2 % of a core.
+  - **Model 7 has no golden hash yet:** its data is still moving. Schema 90, DSP_VERSION 21.
+  - `docs/MODELLING.md` (CLAUDE.md now points at it), `docs/round43/tympanum.md`; ADRs 0168
+    and 0169.
+- **`r43/shorts`: vertical how-to videos of the real program** (`tools/video/shorts/`).
+  - Shorts: stems, mastering, a cool track from scratch (narrated by ElevenLabs), sidechain
+    with one cable, voice to MIDI.
+  - `film.rs` takes `v-*`; `PianoRollView::grid_rect`.
+  - The upload guide and texts are in `F:\projects\cantus-work\difusion\guia-publicar.md` §C.
+- **`r43/abx-arcus`:** the owner's blind kits for Arcus's four instruments.
+
+**What it took:** a workspace test target is ~85 GB on Windows, and the WSL image grew from 97
+to 135 GB in one Linux test. Both drives ran out mid-round, which is now RELEASING's L11.
 
 ## Round 42: the project's tuning, Arcus the bowed string and its musicians, Chorda 18, Tympanum against real drums, the plug-ins on their own (requested 2026-11-22)
 

@@ -61,16 +61,27 @@ The kit read 101.2 % of a core with the change and without it.
   builds too. It now kills only its own process tree (`/proc/<pid>/winpid`, `taskkill /T`).
 - **The WSL image is `F:\wsl\Ubuntu-24.04\ext4.vhdx` (97 GB), not on C:.** Its guard watches F:.
 
-## Still to come in (newer than the checkpoint)
+## The close (2026-12-02)
 
-- **`r43/polish` 9272c7129:**
-  - the visual review's first batch;
-  - Arca's enamel plate;
-  - "1/8D" for dotted notes;
-  - the segmented kit pill;
-  - the start page's On/Off rows.
-  - Note for other branches: tests that search "1/8·", or that click *Show at start*'s old
-    lamp, need the new forms.
-- **`r43/tympanum` 0cc40d2e5:** its newer commits.
-- **`r43/shorts`:** the v-midi take, uncommitted while its English version waits for the
-  owner's word.
+Every branch's final SHA was merged for beta.19:
+
+| Branch | Final SHA |
+|---|---|
+| polish | b42b8b288 |
+| tympanum | de71d78b0, plus its docs-only 44d842542 |
+| arcus-fix | 6c73c5c95: Arcus at rest and at its level, DSP_VERSION 22 |
+| shorts | e09b6888a: the v-midi take |
+
+On top of the merges: the release notes in English and Spanish, and the version
+0.1.0-beta.19 (`89f8064fb`).
+
+| Run | Tree | Result |
+|---|---|---|
+| Windows, every package's tests in turn, then workspace clippy | 8620221ec | **8 900 passed, 0 failed**, 234 ignored; clippy clean |
+| Linux (WSL) `check.sh clippy` | 8620221ec | clean |
+| Linux (WSL) `check.sh test` | 89f8064fb | **8 858 passed, 0 failed**, 234 ignored |
+| `cargo fmt --all -- --check`, Linux | 89f8064fb | clean |
+
+The first Linux test was stopped by its guard when F: fell to 4.7 GB: the WSL image had grown
+from 97 to 135 GB. The old test executables inside the image (89 GB) were deleted, and the
+re-run did not grow the image (RELEASING L11).

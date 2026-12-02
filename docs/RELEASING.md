@@ -164,6 +164,31 @@ zip per system, unpacked, holds `CLAP/` and `VST3/` and loads in a host (REAPER 
 whole job fit its `timeout-minutes` with room (L2). After the release, the site's rebuild
 (`site.yml`, dispatched by publish) shows the buttons on, with each file's SHA-256.
 
+### L11 The disks hold the round's last suite, measured before it starts
+
+Round 43's integration (2026-12-01 … 12-02) ran out of disk four times, and every time it was
+build output nobody had cleared:
+
+- **A Windows workspace test target is about 85 GB:** deps 60 GB, incremental 12 GB,
+  examples 12 GB. The test executables alone are 47 GB, in 1 148 files. On a target that
+  still held a branch's earlier builds, C: reached 0 MB mid-link (os error 112).
+- **The WSL image (`F:\wsl\Ubuntu-24.04\ext4.vhdx`) never shrinks.** One `check.sh test`
+  on top of a stale `~/cantus-ci/target` (89 GB, mostly old test executables) grew it from
+  97 GB to 135 GB and took F: to 4.7 GB.
+
+Before the round's last suite:
+
+1. `df -h /c /f`.
+2. A clean target with `CARGO_INCREMENTAL=0`.
+3. If the drive cannot hold 85 GB, run the suite package by package, deleting
+   `target/debug/deps/*.exe` after each.
+4. Inside WSL, delete the old test executables before `check.sh test`:
+   `find ~/cantus-ci/target/debug/deps -maxdepth 1 -type f -perm -u+x ! -name '*.so' -delete`.
+   Freed blocks are reused, so the image does not grow.
+5. A guard that stops the run under ~10 GB free. It kills **only its own process tree**
+   (`/proc/<pid>/winpid`, `taskkill /T /PID`), never every `cargo.exe`: the first guard did,
+   and cut two other sessions' builds and renders.
+
 ## How the suite runs — the practice to keep
 
 Excellence here means two things at once: **nothing reaches users that the whole suite has
