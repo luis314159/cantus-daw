@@ -267,4 +267,4 @@ tympanum.kits.tip_get = Descarga {name} ({size}) de su fuente oficial, una vez; 
 tympanum.kits.tip_on_disk = En tu disco: haz clic en el kit para tocarlo.
 tympanum.room.chip_tip = La sala donde está el kit: haz clic para elegir la sala (lo que ves y oyes) y su suelo, paredes y alfombra (solo la imagen). Esc o un clic fuera la cierra.
 tympanum.model_7 = Modelo 7 (experimental)
-tympanum.model_7_tip = Los tambores golpeados: el bombo son dos parches, el aire del casco y una maza de fieltro que choca con ellos — su tono cae tras un golpe fuerte como el de uno real. Las demás piezas tocan el modelo 6. Aún en desarrollo.
+tympanum.model_7_tip = Los tambores golpeados, hechos por física y no grabados: el bombo, la caja y los tres toms son cada uno dos parches, el aire del casco y una baqueta o maza que choca con ellos — el tono cae tras un golpe fuerte como el de uno real, y cuanto más fuerte golpeas más brillante suena por sí solo. La caja tiene sus bordonas. Los platillos siguen tocando el modelo 6. Experimental: medido contra el kit grabado va cerca en el bombo y aún corto en la caja, así que el modelo 1 sigue siendo lo que toca un kit nuevo.

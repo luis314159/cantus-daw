@@ -267,4 +267,4 @@ tympanum.kits.tip_get = Download {name} ({size}) from its official source, once;
 tympanum.kits.tip_on_disk = On your disk: click the kit to play it.
 tympanum.room.chip_tip = The room the kit stands in: click to choose the room (what you see and hear) and its floor, walls and rug (the picture only). Esc or a click outside closes it.
 tympanum.model_7 = Model 7 (experimental)
-tympanum.model_7_tip = The struck drums: the kick is two heads, the shell's air and a felt beater that collides with them — its pitch falls after a hard stroke as a real one's does. The other pieces play model 6. Still being made.
+tympanum.model_7_tip = The struck drums, made by physics and not recorded: the kick, the snare and the three toms are each two heads, the shell's air and a stick or beater that collides with them — the pitch falls after a hard stroke as a real one's does, and the harder you hit the brighter it gets by itself. A snare has its wires. The cymbals still play model 6. Experimental: measured against the recorded kit it is close on the kick and still short on the snare, so model 1 remains what a new kit plays.

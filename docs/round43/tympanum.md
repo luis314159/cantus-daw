@@ -1553,6 +1553,11 @@ without rebuilding anything.
 | key 45, a tom (power 1.5) | 14.69 % | 14.53 % |
 | hat, crash, ride | 1.49 1.74 1.97 | 1.47 1.75 1.97 |
 
+(The kit reads 101.2 % here against the **106.8 %** recorded earlier in this round, and generation
+5 reads 6.1 % against 7.0 %: a reading taken on another day on another load is not a comparison,
+which is why both passes above were run back to back. Neither figure corrects the other; they are
+two days.)
+
 So it costs about **1 % of a piece's own cost** - 0.42 points of the snare's 38.6 - and nothing
 measurable on the kit, which reads 101.2 % either way. The reading has its own null in the same
 run twice over: generations 5 and 6, which the change cannot touch, read 6.1 and 6.2 against 6.1
