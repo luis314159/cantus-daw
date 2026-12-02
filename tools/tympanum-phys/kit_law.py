@@ -33,24 +33,29 @@ from scipy import signal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nonlinear                                                          # noqa: E402
+import piece                                                             # noqa: E402
 import rust                                                              # noqa: E402
 
 LIB = 'F:/projects/cantus-refs/tympanum/content/drskit-tympanum/Mics'
-# the piece's table in the shipped kit, and the folder of DRSKit takes it was identified from
-PIECES = dict(
-    kick=(4, 'Kdrum_front/Kdrum_with_contact'),
-    snare=(5, 'Snare_top/Snare'),
-    tom1=(6, 'Tom1/Tom1'),
-    tom2=(7, 'Tom2/Tom2'),
-    tom3=(8, 'Tom3/Tom3'),
-)
+# The piece's table in the shipped kit. Its articulation and its microphones come from `piece.py`,
+# which is where the identification's own answer to both already lives: naming them a second time
+# here is how the kick came to be judged against `Kdrum_with_contact` when it was identified from
+# `Kdrum_without_contact` - and read 1.66 against 2.50 for it.
+PIECES = dict(kick=4, snare=5, tom1=6, tom2=7, tom3=8)
+
+
+def takes(name):
+    """The recorded files of each of the piece's microphones: {side: [paths]}."""
+    P = piece.PIECES[name]
+    return {side: sorted(glob.glob(os.path.join(LIB, folder, P.art, '*.wav')))
+            for side, folder in P.mics.items()}
 VELS = '12,20,30,44,60,78,96,112,127'
 TEST = 'pulsus::struck::kit::tests::a_kit_piece_at_a_row_of_velocities'
 
 
 def dump(name, vels=VELS, seconds=1.2, env=None):
     """Render one shipped piece at a row of velocities; the folder of WAVs."""
-    table = PIECES[name][0]
+    table = PIECES[name]
     out = os.path.join(tempfile.mkdtemp(prefix='kit-%s-' % name), 'wav')
     e = dict(os.environ, CANTUS_KIT_DUMP=out, CANTUS_KIT_TABLE=str(table),
              CANTUS_KIT_VELS=vels, CANTUS_KIT_SECONDS=str(seconds))
@@ -67,6 +72,17 @@ def dump(name, vels=VELS, seconds=1.2, env=None):
 def t60(path, lo=2000.0, hi=12000.0):
     """One stroke's 2-12 kHz decay, -5 dB to -25 dB of its own peak, scaled to 60 dB."""
     x, sr = nonlinear.read(path)
+    return t60_of(x, sr, lo, hi)
+
+
+def t60_of(x, sr, lo=2000.0, hi=12000.0):
+    """The same, on samples already in hand.
+
+    Measure from the samples, never from a file written on the way: a model's microphone signal
+    is in physical units and can be far over full scale, and `soundfile.write` makes a 16-bit WAV
+    unless told otherwise - which clips the attack flat, moves the -5 dB point late and turned a
+    72 ms decay into a reading of 1 586 ms. The two render paths were identical to the decibel at
+    every instant while their files disagreed by a factor of fifteen."""
     if np.abs(x).max() <= 0:
         return None
     i = int(np.argmax(np.abs(x) > 0.03 * np.abs(x).max()))
@@ -89,10 +105,12 @@ def decays(folder, n=9):
     The row, not its two ends: a model's softest render can have so little over 2 kHz that the
     estimator reads a millisecond off noise, and its hardest can plateau on a field that outlives
     the head - both of which a single pair hides and the row shows."""
-    fs = sorted(glob.glob(os.path.join(folder, '*.wav')))
-    if len(fs) > n:
-        fs = [fs[int(round(i * (len(fs) - 1) / (n - 1)))] for i in range(n)]
-    return [t60(f) for f in fs]
+    return thin([t60(f) for f in sorted(glob.glob(os.path.join(folder, '*.wav')))], n)
+
+
+def thin(v, n=9):
+    """`n` of a row, evenly spaced, ends included."""
+    return v if len(v) <= n else [v[int(round(i * (len(v) - 1) / (n - 1)))] for i in range(n)]
 
 
 def shape(path, lo=2000.0, hi=12000.0):
@@ -129,8 +147,7 @@ def glow_tau(name, taus=(0.0, 0.004, 0.008, 0.015, 0.025, 0.05)):
     per-band taus (`field_tau_*`) median 7.7, 17.0 and 14.5 ms: they bracket the answer on all
     three and name it on two, so they are a sanity check and not the choice.
     """
-    lib = os.path.join(LIB, PIECES[name][1])
-    tgt = shape(sorted(glob.glob(os.path.join(lib, '*.wav')))[-1])
+    tgt = shape(sorted(takes(name)[piece.PIECES[name].sides[0]])[-1])
     print('the 2-12 kHz band, dB under its own 0-20 ms window, the hardest stroke')
     print('%-22s %s   %s' % ('', '  '.join('%7s' % ('%d-%d' % w) for w in nonlinear.WINS), 'error'))
     print('%-22s %s' % ('the drum', '  '.join('%7.1f' % v for v in tgt)))
@@ -167,16 +184,23 @@ def main(argv):
     print()
     print('%-26s %s' % ('', ' '.join('%11s' % ('%d-%d ms' % w) for w in nonlinear.WINS)))
     for name in names:
-        lib = os.path.join(LIB, PIECES[name][1])
-        rec = [nonlinear.read(f) for f in sorted(glob.glob(os.path.join(lib, '*.wav')))]
+        P = piece.PIECES[name]
         got = dump(name)
-        mod = [nonlinear.read(f) for f in sorted(glob.glob(os.path.join(got, '*.wav')))]
-        print('--- %s' % name)
-        for label, sets, folder in (('the drum', rec, lib), ('the shipped piece', mod, got)):
-            nonlinear.show('   %s' % label, nonlinear.law(sets))
-            d = decays(folder)
+        print('--- %s (%s)' % (name, P.art))
+        for side, fs in takes(name).items():
+            nonlinear.show('   the drum, %s' % side, nonlinear.law([nonlinear.read(f) for f in fs]))
             print('%-26s the 2-12 kHz decay, soft to hard, ms:  %s'
-                  % ('', ' '.join('--' if t is None else '%.0f' % (1000 * t) for t in d)))
+                  % ('', ' '.join('--' if t is None else '%.0f' % (1000 * t)
+                                  for t in thin([t60(f) for f in fs]))))
+        nonlinear.show('   the shipped piece', nonlinear.law(
+            [nonlinear.read(f) for f in sorted(glob.glob(os.path.join(got, '*.wav')))]))
+        print('%-26s the 2-12 kHz decay, soft to hard, ms:  %s'
+              % ('', ' '.join('--' if t is None else '%.0f' % (1000 * t) for t in decays(got))))
+        if len(P.mics) > 1:
+            print('%-26s (the piece sums both microphones and each recorded file holds only one,'
+                  % '')
+            print('%-26s  so compare its law with both of theirs and not with either:' % '')
+            print('%-26s  `permic` in docs/round43/tympanum.md is the like-for-like.)' % '')
     return 0
 
 

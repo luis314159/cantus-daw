@@ -233,6 +233,35 @@ back into the parameter file the emitter reads, and the test is that re-emitting
 ships - here to the fifth decimal on three pieces, and on the fourth only because it should have
 moved.
 
+**M32. Measure from the samples, never from a file written on the way.** A model microphone
+signal is in physical units and can be far over full scale, and `soundfile.write` makes a 16-bit
+WAV unless told otherwise. The attack clipped flat moves the -5 dB point late, so a 72 ms decay
+read **1 586 ms**. It was caught only because the two render paths - the voice built from a
+parameter file and the shipped data through `Bank` - were identical **to the decibel at every
+instant** while their files disagreed by a factor of fifteen. Three readings of the night were void
+before it was found, among them "the snare's wires ring 1.3 s and lengthen with the stroke", which
+measured properly reads 522 -> 360 ms and *falls* with the stroke as the drum does. When a file is
+unavoidable, name its subtype and assert the peak.
+
+**M33. A change to the drum invalidates its field, and a new parameter joins whatever its prefix
+is stripped with.** The field is fitted as *what the recording holds beyond the modal drum*, so a
+loss curve or a time constant that changes the drum changes what is left over: refit it, and check
+that the refit's input is the drum being shipped. Both halves bit here. `field_glow_tau` describes
+the drum's glow, not the field's level, but it shares the `field_` prefix that `fit_field2` strips
+before measuring the bare drum - so every refit of the night fitted the field against a drum whose
+glow had no constant and was then shipped with one. The tell was a refit that emitted a
+byte-identical data file and still read 0.4-0.7 dB better on the judge.
+
+**M34. Where several gates disagree, the one with a minimum chooses, and the judge outranks a
+statistic derived from it.** Tom 1's glow gain at 1, 2, 3, 5 and 8 times the fit: the judge
+(`cells.py`, third octaves per stretch at three strokes) reads 3.9, 4.7, 5.4, 6.3, 7.3 dB on the
+mid stroke - monotone; the level law reads 1.57, 1.76, 1.87, 2.00, 2.11 against the drum's 2.74 -
+monotone the other way; the decay row's error reads 48, 43, 42, 43, 48 % - flat. A flat metric
+chooses nothing and two monotone ones only trade, so the gate the model is *fitted* against
+decides, and the derived law keeps its gap as a named residual. The glow x8 that the level law
+alone had asked for is 3.4 dB wrong to the judge: it bought the slope by making the mid and hard
+strokes too bright.
+
 ---
 
 ## E. The gates a voice must pass before it is called done
