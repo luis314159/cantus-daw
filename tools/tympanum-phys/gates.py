@@ -46,6 +46,7 @@ import glob
 
 import numpy as np
 import soundfile as sf
+from scipy import signal
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import plate_field                                                      # noqa: E402
@@ -62,7 +63,8 @@ import cymbal_look                                                      # noqa: 
 # real strokes produced. G4's is wide because two strokes of a drum at neighbouring velocities
 # genuinely differ by a third in attack centroid; the fault it was added for - a displacement read
 # where a microphone hears an acceleration - was a factor of thirty-eight.
-TOL = {'G2': 1.0, 'G3': 0.15, 'G3c': 0.18, 'G4c': 0.35, 'G4x': 2.0, 'G5': 0.35, 'G6': 0.06}
+TOL = {'G2': 1.0, 'G3': 0.15, 'G3c': 0.18, 'G4c': 0.35, 'G4x': 2.0, 'G5': 0.35,
+       'G6': 0.06, 'G8': 0.17, 'G8c': 45.0}
 RATE_HI, SLOW = 20.0, 2.0
 
 
@@ -159,13 +161,57 @@ def modulation(x, sr, win):
     return rows, span
 
 
+NEAR_CT = 100.0
+
+
+def strong_partials(x, sr, lo, hi, floor_db=-30.0, most=8):
+    """The strongest partials of the ring, from 30 ms on so the contact's own noise is gone."""
+    i = plate_mod.onset(x)
+    seg = x[i + int(0.03 * sr):i + int(0.03 * sr) + int(0.6 * sr)]
+    if len(seg) < sr // 10:
+        return []
+    nfft = 1 << 20
+    S = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), nfft))
+    f = np.fft.rfftfreq(nfft, 1 / sr)
+    k = (f >= lo) & (f <= hi)
+    if not k.any() or S[k].max() <= 0:
+        return []
+    pk, _ = signal.find_peaks(S[k], prominence=S[k].max() * 0.02,
+                              distance=int(3.0 / (f[1] - f[0])))
+    if not len(pk):
+        return []
+    db = 20 * np.log10(S[k][pk] / S[k].max())
+    out = [(float(f[k][pk][j]), float(db[j])) for j in range(len(pk)) if db[j] >= floor_db]
+    out.sort(key=lambda v: -v[1])
+    return out[:most]
+
+
+def partial_set(xa, sra, xb, srb, lo, hi):
+    """G8: of the recording's six strongest partials, how many the model has within 100 cents,
+    and how far off those are. A third octave is 26 % wide, so the third-octave judge is blind
+    to a voice a whole semitone out; this is the only gate that reads the partials themselves.
+    The ceiling it can report was measured: two recorded takes of one piece share 12 of 12,
+    12 of 12, 8 of 8 and 11 of 12 of theirs, at 2 to 37 cents."""
+    a = sorted(strong_partials(xa, sra, lo, hi))[:6]
+    b = strong_partials(xb, srb, lo, hi)
+    if not a or not b:
+        return float('nan'), float('nan')
+    hit, offs = 0, []
+    for fa, _ in a:
+        c = min((1200.0 * np.log2(fb / fa) for fb, _ in b), key=abs)
+        if abs(c) <= NEAR_CT:
+            hit += 1
+            offs.append(abs(c))
+    return hit / len(a), (float(np.median(offs)) if offs else float('nan'))
+
+
 def numbers(p):
     """Every gate's raw reading for one file."""
     x, sr = read(p)
     win = window(x, sr)
     if win is None:
         return None
-    out = {'win': win, 'sr': sr, 'len': len(x) / sr, 'hits': strokes(x, sr)}
+    out = {'win': win, 'sr': sr, 'len': len(x) / sr, 'hits': strokes(x, sr), 'x': x}
     out['G2'] = plate_field.sd_of(x, sr, win, 50)
     rows, span = modulation(x, sr, win)
     out['mod'] = rows
@@ -219,6 +265,11 @@ def one_pair(rec, mod, label, verbose):
     d = {'G2': d2}
     for k in ('G3', 'G3c', 'G4c', 'G4x', 'G5', 'G6'):
         d[k] = ratio_or_diff(k, A[k], B[k])
+    # G8 is a property of the pair and not of either file, so it is read here.
+    lo, hi = (160.0, 3000.0) if A['len'] > 3.0 else (55.0, 800.0)
+    share, off = partial_set(A['x'], A['sr'], B['x'], B['sr'], lo, hi)
+    d['G8'] = share - 1.0          # the control says two real takes share them all
+    d['G8c'] = off if np.isfinite(off) else float('nan')
     print(f'{label:<22}{"*" if many else " "}{A["win"][0]:.2f}-{A["win"][1]:.2f} s  '
           f'G2 {np.median(g2a) if g2a else float("nan"):5.1f}/{np.median(g2b) if g2b else float("nan"):5.1f}'
           f'{d["G2"]:+6.1f}{flag("G2", d["G2"])} '
@@ -227,7 +278,9 @@ def one_pair(rec, mod, label, verbose):
           f'G4 {A["G4c"]:5.0f}/{B["G4c"]:5.0f}{100 * d["G4c"]:+5.0f}%{flag("G4c", d["G4c"])} '
           f'cr {A["G4x"]:4.1f}/{B["G4x"]:4.1f}{d["G4x"]:+5.1f}{flag("G4x", d["G4x"])} '
           f'G5 {A["G5"]:4.2f}/{B["G5"]:4.2f}{d["G5"]:+6.2f}{flag("G5", d["G5"])} '
-          f'G6 {A["G6"]:4.2f}/{B["G6"]:4.2f}{d["G6"]:+6.2f}{flag("G6", d["G6"])}')
+          f'G6 {A["G6"]:4.2f}/{B["G6"]:4.2f}{d["G6"]:+6.2f}{flag("G6", d["G6"])} '
+          f'G8 {100 * share:3.0f}%{d["G8c"]:5.0f}ct'
+          f'{flag("G8", d["G8"])}{flag("G8c", d["G8c"])}')
     if verbose:
         print('      band Hz   ' + ' '.join(f'{int(r[0]):6d}' for r in A['mod'][:14]))
         print('      G3 rec    ' + ' '.join(f'{r[1]:6.2f}' for r in A['mod'][:14]))
@@ -264,7 +317,11 @@ def main(argv):
             pairs += got
     else:
         for i in range(0, len(argv) - 1, 2):
-            pairs.append((argv[i], argv[i + 1], os.path.basename(argv[i])[:-4]))
+            # Named after the RENDER and its folder, not the recording: a sweep judges many
+            # renders against one take, and labelling by the take gives every row the same name.
+            mod = argv[i + 1]
+            lab = os.path.basename(os.path.dirname(mod)) + '/' + os.path.basename(mod)[:-4]
+            pairs.append((argv[i], mod, lab[-28:]))
     if not pairs:
         print(__doc__)
         return 1
@@ -273,7 +330,7 @@ def main(argv):
     print('as well as the instrument, so they are printed and then left out of the summary')
     print(f'tolerances: G2 {TOL["G2"]} dB, G3 {TOL["G3"]} dB, G3c {TOL["G3c"]}, '
           f'G4 centroid {100 * TOL["G4c"]:.0f} %, crest {TOL["G4x"]} dB, G5 {TOL["G5"]}, '
-          f'G6 {TOL["G6"]}')
+          f'G6 {TOL["G6"]}, G8 {100 * TOL["G8"]:.0f} % missing, {TOL["G8c"]:.0f} cents')
     print()
     rows = []
     for rec, mod, label in pairs:
@@ -283,7 +340,7 @@ def main(argv):
     if len(rows) > 1:
         print()
         print('how often each gate is outside its tolerance, over the %d pairs:' % len(rows))
-        for k in ('G2', 'G3', 'G3c', 'G4c', 'G4x', 'G5', 'G6'):
+        for k in ('G2', 'G3', 'G3c', 'G4c', 'G4x', 'G5', 'G6', 'G8', 'G8c'):
             bad = [lab for lab, d in rows if np.isfinite(d[k]) and abs(d[k]) > TOL[k]]
             vals = [d[k] for _, d in rows if np.isfinite(d[k])]
             if not vals:

@@ -56,6 +56,16 @@ came from a take too short for the decay being measured — DRSKit's files fade 
 22.5 %, and a soft ride take reads its own file length rather than the cymbal. The decay claim
 "40 % long above 3.4 kHz" was withdrawn for exactly this.
 
+**And against the right instrument, established by measurement and not by a path.** The reference
+library sits beside two others on this machine, and a whole afternoon's measurements of the ride
+were taken against a different kit's ride that happens to live under the same `Mics/Ride/` shape.
+It produced a confident, wrong headline - the model's attack "four times too dark and 11 dB soft" -
+and the numbers were self-consistent, because a different 20-inch cymbal is still a cymbal. What
+caught it was that they disagreed with the file the owner was actually listening to. So before a
+reference take is used: identify it. `pair.py --match` between the reference and the file the
+listening kit ships reads **0.01 dB over 140 cells** when they are the same recording, and nothing
+else does. One command, and it ends the question.
+
 **M6. Separate what the recording is from what the instrument is.** Under 160 Hz the ride
 recordings are the **stand and the floor**: two lines at 47.5 and 53.5 Hz that do not move with the
 stroke, appear on every articulation and every microphone, and survive the hi-hat being clamped

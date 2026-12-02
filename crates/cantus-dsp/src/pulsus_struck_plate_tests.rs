@@ -179,18 +179,23 @@ fn the_lattice_is_jittered_and_never_poisson() {
         worst = worst.min(gap);
     }
     assert!(
-        tightest_pair < RIDE.min_gap_hz,
-        "no pair is tighter than the repulsion floor ({tightest_pair:.3} Hz), so this test          cannot tell whether the floor is being applied to pairs"
+        tightest_pair.is_finite() && tightest_pair > 0.0,
+        "no split pair at all ({tightest_pair:.3} Hz)"
     );
+    // The floor is a numerical guard now, not a measured one, and `hz` is an `f32`: one step at
+    // 20 kHz is 0.0020 Hz, so a clamp to 0.02 can only land within a step of it. What this holds
+    // is that no two modes share a frequency - two identical poles would ring as one of twice
+    // the weight - and that the guard is applied to within one step of the top of the band.
     assert!(
-        worst >= RIDE.min_gap_hz - 1.0e-4,
-        "two modes {worst:.3} Hz apart, under the measured floor of {}",
+        worst >= RIDE.min_gap_hz - 0.0021,
+        "two modes {worst:.4} Hz apart, under the guard of {}",
         RIDE.min_gap_hz
     );
-    // The pairs' own centres are a lattice: their gaps scatter, but nothing like a Poisson
-    // draw (whose sd/mean is 1). A jitter uniform on +-0.4 of the step makes the gap between
-    // two centres `step + j1 - j2`, whose sd is sqrt(2) * 0.8 * step / sqrt(12) = 0.33 step,
-    // so that is what this holds — the value, not just a ceiling.
+    // The pairs' own centres are **K interleaved repelled families**: their gaps scatter far
+    // more than a lattice's and still nothing like a Poisson draw (whose sd/mean is 1). For
+    // K families of Wigner spacings the superposition's sd/mean is 0.53, 0.69, 0.77 and 0.81
+    // at K = 1, 2, 3, 4 (simulated at this density over this range, twelve draws each), so
+    // this holds the value the spec's own K gives and not a ceiling.
     //
     // The centres are gathered **by their pair number** and never by which modes sit next to
     // each other: level repulsion can push a third mode between a pair's two members, and
@@ -214,12 +219,30 @@ fn the_lattice_is_jittered_and_never_poisson() {
     let gaps: Vec<f64> = centres.windows(2).map(|w| w[1] - w[0]).collect();
     let mean = gaps.iter().sum::<f64>() / gaps.len() as f64;
     let sd = (gaps.iter().map(|g| (g - mean) * (g - mean)).sum::<f64>() / gaps.len() as f64).sqrt();
-    let want_sd = (2.0f64).sqrt() * 2.0 * RIDE.jitter / (12.0f64).sqrt();
+    let want_sd = match RIDE.families {
+        1 => 0.53,
+        2 => 0.69,
+        3 => 0.77,
+        _ => 0.81,
+    };
     assert!(
-        (sd / mean - want_sd).abs() < 0.05,
-        "the pairs' gaps scatter sd/mean {:.2} where a jitter of +-{:.0} % of the step gives          {want_sd:.2} (1.0 would be a Poisson draw)",
+        (sd / mean - want_sd).abs() < 0.08,
+        "the centres' gaps scatter sd/mean {:.2} where {} interleaved repelled families give          {want_sd:.2} (1.0 would be a Poisson draw, 0.33 the lattice this replaced)",
         sd / mean,
-        100.0 * RIDE.jitter
+        RIDE.families
+    );
+    // **And the gaps reach into the band a listener hears as a wobble**, which is the whole
+    // reason the lattice was replaced. A beat at r Hz needs two modes r Hz apart, so with every
+    // centre 22.9 Hz from the next to within +-40 % the only beats under 13 Hz a render could
+    // make were the doublet splits - one law, one rate - and `gates.py` read the wobble's
+    // concentration at 0.53 where the recording is 0.24. Three families put 28 % of the centre
+    // gaps under 10 Hz and 14 % under 5; the lattice put **none** under 13.7 by construction.
+    let small = gaps.iter().filter(|g| **g < 10.0).count() as f64 / gaps.len() as f64;
+    assert!(
+        small > 0.15,
+        "only {:.1} % of the centre gaps are under 10 Hz, so the wobble has nowhere to come          from but the splits ({} families)",
+        100.0 * small,
+        RIDE.families
     );
     // And the density is the plate's own: two modes a pair, so the pairs come at half of it.
     let want = 2.0 / RIDE.geometry().per_hz;
@@ -528,7 +551,21 @@ fn the_set_is_the_same_twice_and_another_salt_is_another_plate() {
         ..RIDE.clone()
     };
     let c = ladder(&other, 8000.0);
-    assert_eq!(c.len(), a.len(), "another salt changed the mode count");
+    // **The density is the plate's, the exact count below a cut is not.** With an even lattice
+    // every salt gave the same count below any frequency, because the positions were fixed and
+    // only the jitter moved. The families draw their gaps, so the number below a cut carries a
+    // real fluctuation - the same one a measured instrument has, since Weyl's count is an
+    // average and a spectrum is rigid about it rather than glued to it. What a salt may not do
+    // is change the plate: the total over the whole range is fixed before a gap is drawn, and
+    // the count below 8 kHz may differ by a part in a hundred, not by a part in ten.
+    let drift = (c.len() as f64 - a.len() as f64).abs() / a.len() as f64;
+    assert!(
+        drift < 0.02,
+        "another salt moved the mode count by {:.1} % ({} against {})",
+        100.0 * drift,
+        c.len(),
+        a.len()
+    );
     assert_ne!(
         fingerprint(&c),
         fingerprint(&a),

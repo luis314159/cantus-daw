@@ -43,6 +43,9 @@ const LET_GO: f32 = 1e-11;
 /// decision taken at a block boundary would make the render depend on how it was chunked
 /// (`pulsus_struck.rs:1186` does exactly the same, for the same reason).
 const LOOK_EVERY: u64 = 64;
+
+/// How often the wander is stepped. The same grid as the cull and the field's gather.
+const WOB_EVERY: u64 = 64;
 /// The pole's radius never reaches 1. The margin left is 8× f32's own rounding at this
 /// magnitude, so a step's arithmetic cannot out-pace the contraction.
 ///
@@ -89,9 +92,33 @@ pub(crate) struct Bank {
     /// What the pole puts in: `1/(fs ω_d)`. Together they are the step's one input weight.
     gain: Vec<f32>,
     g: Vec<f32>,
-    /// The two observation weights, main (the close microphone) and side (the room).
+    /// The two observation weights, main (the close microphone) and side (the room). `w0` and
+    /// `v0` are what was set; `w` and `v` are those times the wander, and equal to them when it
+    /// is off.
     w: Vec<f32>,
     v: Vec<f32>,
+    w0: Vec<f32>,
+    v0: Vec<f32>,
+    /// **The wander**: each mode's amplitude drifts slowly by a few decibels, which is this
+    /// model's stand-in for modes trading energy through the plate's nonlinearity (`M22`: a
+    /// stand-in carries an obligation, and the obligation here is the chain itself).
+    ///
+    /// It is the one mechanism that answers four measurements at once. On a synthetic set at
+    /// this plate's density, with its measured decay scatter (x2.6) and level scatter (16 dB),
+    /// a steady bank reads late-spectrum lumpiness 23.5 dB, modulation depth 0.11, modulation
+    /// concentration 0.48 and slow share 0.04 - which is the render this replaced, to the
+    /// second decimal. The same set with +-4 dB of wander reads 11.2, 0.20, 0.23 and 0.12,
+    /// against the recording's 9.9, 0.19, 0.24 and 0.08.
+    ///
+    /// The decay and level scatter are what concentrated the modulation, not the mode set: a
+    /// band whose partials die at different rates is ruled by its longest-lived one after a
+    /// moment, and one pair beats at one rate. A wander breaks that without touching either.
+    wob_s: Vec<f32>,
+    wob_r: Vec<u32>,
+    /// Decibels of wander (0 is off, and then the bank is bit-identical to one without it) and
+    /// the follower's coefficient.
+    wob_db: f32,
+    wob_k: f32,
     /// `|w| + |v|`: how loud a mode can be in either lane, which is what the cull reads.
     reach: Vec<f32>,
     /// Which band of the field each mode belongs to (`u8::MAX` for none), labelled once when the
@@ -173,6 +200,21 @@ impl Bank {
             g: vec![0.0; all],
             w: vec![1.0; all],
             v: vec![0.0; all],
+            w0: vec![1.0; all],
+            v0: vec![0.0; all],
+            wob_s: vec![0.0; all],
+            wob_r: (0..all)
+                .map(|i| {
+                    // One stream a mode, from the index alone, so the wander is the same on
+                    // every machine and does not depend on how many modes are still alive.
+                    let mut z = (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5DEE_CE66;
+                    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+                    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+                    ((z ^ (z >> 31)) as u32) | 1
+                })
+                .collect(),
+            wob_db: 0.0,
+            wob_k: 0.0,
             reach: vec![1.0; all],
             fband: vec![u8::MAX; all],
             ratio: 1.0,
@@ -279,6 +321,11 @@ impl Bank {
         if i < self.all {
             self.w[i] = w;
             self.v[i] = v;
+            self.w0[i] = w;
+            self.v0[i] = v;
+            // From the base and not from the wandered value: the cull's floor is 1e-11 of the
+            // peak and a few decibels of drift cannot reach it, so letting the wander move the
+            // threshold would only make the cull depend on when it was asked.
             self.reach[i] = w.abs() + v.abs();
         }
     }
@@ -289,6 +336,49 @@ impl Bank {
         if i < self.all {
             self.drive[i] = drive;
             self.g[i] = drive * self.gain[i];
+        }
+    }
+
+    /// How many decibels each mode's amplitude drifts, and how fast (the drift's corner, in
+    /// hertz). Off at zero, and then nothing in `step` changes by a bit. Off the audio thread.
+    pub(crate) fn set_wander(&mut self, db: f32, hz: f32) {
+        self.wob_db = db.max(0.0);
+        // A one-pole at `hz`, stepped once every `WOB_EVERY` samples.
+        let dt = WOB_EVERY as f64 / self.rate;
+        self.wob_k = if hz > 0.0 {
+            math::exp(-core::f64::consts::TAU * hz as f64 * dt) as f32
+        } else {
+            0.0
+        };
+        if self.wob_db <= 0.0 {
+            for i in 0..self.all {
+                self.wob_s[i] = 0.0;
+                self.w[i] = self.w0[i];
+                self.v[i] = self.v0[i];
+            }
+        }
+    }
+
+    /// One step of the wander, every [`WOB_EVERY`] samples while a plate is ringing.
+    fn wander(&mut self) {
+        // `db/6.0206` turns decibels into octaves of amplitude, which is what `exp2` wants.
+        let c = self.wob_db / 6.020_6;
+        let k = self.wob_k;
+        for i in 0..self.n {
+            // A 32-bit xorshift a mode: the same bits everywhere, no shared state.
+            let mut r = self.wob_r[i];
+            r ^= r << 13;
+            r ^= r >> 17;
+            r ^= r << 5;
+            self.wob_r[i] = r;
+            let white = (r as f32 / u32::MAX as f32) * 2.0 - 1.0;
+            // Smoothed, then scaled so the drift keeps the asked width whatever the corner is:
+            // a one-pole on white noise has variance `(1-k)/(1+k)` of its input's.
+            self.wob_s[i] = k * self.wob_s[i] + (1.0 - k) * white;
+            let norm = ((1.0 + k) / (1.0 - k).max(1.0e-6)).sqrt();
+            let gain = math::exp2(c * self.wob_s[i] * norm);
+            self.w[i] = self.w0[i] * gain;
+            self.v[i] = self.v0[i] * gain;
         }
     }
 
@@ -324,6 +414,11 @@ impl Bank {
             self.peak = loud;
         }
         self.samples = self.samples.wrapping_add(1);
+        // On the absolute grid, as the cull and the field's gather are, so a block boundary is
+        // never an event.
+        if self.wob_db > 0.0 && self.samples.is_multiple_of(WOB_EVERY) {
+            self.wander();
+        }
         // Only while nothing drives the plate, and only on the absolute grid.
         if self.cull && force == 0.0 && self.samples.is_multiple_of(LOOK_EVERY) {
             self.let_go();

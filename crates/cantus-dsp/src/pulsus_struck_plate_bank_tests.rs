@@ -731,8 +731,8 @@ fn the_poles_are_pinned() {
         "the ride at 48 kHz: {} poles, fingerprint {h:#018x}",
         b.built()
     );
-    assert_eq!(b.built(), 1_395, "the ride's mode count moved");
-    assert_eq!(h, 0xba11_1613_dea7_313d, "the ride's poles at 48 kHz moved");
+    assert_eq!(b.built(), 1_419, "the ride's mode count moved");
+    assert_eq!(h, 0x9143_a1cf_6fb1_0b1c, "the ride's poles at 48 kHz moved");
 }
 
 /// A struck plate falls silent, and the cull gets all the way there.
@@ -945,8 +945,39 @@ fn the_rides_first_sound() {
     let mass = RIDE.rho * g.h * g.s / 2.0;
     // To 20 kHz, not 16: the plate has modes up to the band's end and the recordings' loudest
     // octave is the top one.
-    let modes = ladder(&RIDE, 20_000.0);
+    // Two knobs for the sweep, and **test-only**: the mode set's family count and its split are
+    // the two numbers the modulation spectrum is fitted against, and sweeping them through a
+    // rebuild a value costs half a minute each. The spec's own values are the defaults, so a
+    // render with no environment set is the shipped voice to the bit.
+    let num = |k: &str| -> Option<f64> {
+        std::env::var_os(k)
+            .and_then(|v| v.into_string().ok())
+            .and_then(|v| v.trim().parse::<f64>().ok())
+    };
+    let mut spec = RIDE;
+    if let Some(v) = num("CANTUS_PLATE_FAMILIES") {
+        spec.families = v.max(1.0) as u32;
+    }
+    if let Some(v) = num("CANTUS_PLATE_SPLIT") {
+        spec.split_hz = v;
+    }
+    if let Some(v) = num("CANTUS_PLATE_SPLIT_SPREAD") {
+        spec.split_spread = v;
+    }
+    if let Some(v) = num("CANTUS_PLATE_SALT") {
+        // Another draw of the same plate. Without this there is no way to know what a number in
+        // the sweep is worth: if two salts of one setting differ as much as two settings do,
+        // then picking the best setting is picking noise.
+        spec.salt ^= v as u64;
+    }
+    let modes = ladder(&spec, 20_000.0);
     let mut b = Bank::new(&modes, SR);
+    // The wander: decibels of slow amplitude drift a mode, and its corner in hertz. Zero is the
+    // bank without it, to the bit.
+    b.set_wander(
+        num("CANTUS_PLATE_WANDER_DB").unwrap_or(0.0) as f32,
+        num("CANTUS_PLATE_WANDER_HZ").unwrap_or(3.0) as f32,
+    );
     // Three independent draws from the plate's own salt: the strike point, the close
     // microphone and the room. The measured 8.4 dB (gap-density) is the **net** per-mode
     // excitation scatter a recording shows, which is the strike and the microphone together, so

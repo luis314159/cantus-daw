@@ -104,3 +104,52 @@ Files: `F:\projects\cantus-work\listen\plato-ride\` — `ride-cerca.wav`, `ride-
 `ride-mezcla.wav`, `ride-un-golpe.wav` (one stroke, what the judge was given).
 `CANTUS_PLATE_DRAWN=1` renders attempt 2 instead, and `...\plato-ride-desp\` holds attempt 1.
 Written by `pulsus_struck_plate_bank_tests.rs::the_rides_first_sound`.
+
+---
+
+## The render split in three, and what each part is worth (2026-12-01)
+
+The same strike rendered three times — the whole model, `CANTUS_PLATE_NOFIELD=1` (the modes
+alone) and `CANTUS_PLATE_FIELDONLY=1` (the field alone) — and all three put through `gates.py`
+against DRSKit Ride_tip take 09, which is the file the owner's listening page calls
+`ride-grabado.wav` (confirmed, not assumed: `pair.py --match` reads **0.01 dB over 140 cells**
+between them).
+
+| | recording | whole model | modes alone | field alone | tolerance |
+|---|---|---|---|---|---|
+| G2 late-spectrum lumpiness, dB | 9.9 | 8.9 | 20.0 | 5.6 | 1.0 |
+| G3 modulation depth, dB | 0.19 | 0.09 | 0.07 | 0.33 | 0.15 |
+| G3c how concentrated in one rate | 0.24 | **0.53** | 0.55 | 0.25 | 0.18 |
+| G4 attack centroid 0–5 ms, Hz | 4 620 | 3 446 | 3 430 | 4 234 | 35 % |
+| G4 crest, dB | 18.9 | **14.6** | 14.7 | 30.2 | 2.0 |
+| G5 sustain kurtosis (decay divided out) | 2.80 | 3.01 | 3.01 | 3.10 | 0.35 |
+| G6 share of wobble under 2 Hz | 0.08 | **0.02** | 0.02 | 0.06 | 0.06 |
+
+Three things this says that no single render could:
+
+1. **The two parts are each right and the mix is not.** The modes alone read 20.0 of lumpiness
+   where a bank of resolvable pure lines must, and the field alone reads 5.6, which is the dense
+   Gaussian figure to two decimals. Together they land at 8.9 against the recording's 9.9, so the
+   field carries about a decibel more of the late spectrum than it should.
+2. **The modulation is the modes' failure and not the field's.** The field alone has the right
+   *character* — its concentration is 0.25 against the recording's 0.24 — and the modes alone
+   0.55. Adding them gives 0.53, so the modes rule every band's envelope and they are both too
+   steady (depth 0.07 where the recording is 0.19) and too single-minded about the rate.
+3. **The attack's shortfall is the crest and not the colour.** The centroid is within tolerance;
+   the crest is 4.2 dB soft, and the field alone is 11 dB *over*, which says the click exists and
+   is being swamped rather than missing.
+
+### Why the modulation piled into one rate, and what replaced the lattice
+
+A beat at *r* hertz needs two modes *r* hertz apart. The generator put a pair centre every
+22.86 Hz with ±40 % of jitter, so every gap between centres was between 13.7 and 32 Hz and the
+**only** gaps left inside the 1–20 Hz band a listener hears as a wobble were the doublet splits —
+all drawn from one law. Hence one rate. Raising the split from the measured 0.86 Hz to 2.5 Hz,
+which an earlier round did to get more movement, treated the symptom.
+
+The centres are now **K interleaved families**, each with Wigner-repelled spacings and no
+coordination between families, which is what a plate's symmetry classes are and what the
+identified lines' own spacing statistics say (`docs/MODELLING.md`, open item 1). Simulated at this
+density: the superposition's gap sd/mean is 0.53, 0.69, 0.77, 0.81 at K = 1, 2, 3, 4 against the
+lattice's 0.33, and the share of centre gaps under 10 Hz is 0.14, 0.24, 0.28, 0.29 against the
+lattice's **zero**. The split returns to the measured 0.86 Hz.
