@@ -1622,3 +1622,18 @@ round 44 by plan and is referenced by no kit and no unit.
 What the test does **not** say is whether any of it sounds good. That is still the snare at 5.02 dB
 against its recording where a table reads zero by construction, and the owner, whose last word on
 the drums is *"aun le falta mucho al snare"*.
+
+### What model 7 is *not* guarded by: a golden
+
+The measured kit's goldens hold the bits of models 5 and 6. **Model 7 has none.** What it has is
+internal consistency - a baked take is the live voice's own stroke to the bit, the same bits however
+the block is cut, a control at its default touching no sample - together with the level law against
+the measured pieces and the nulls each mechanism ships with. Nothing stores a hash of what a struck
+drum sounds like, so a refactor could change it and every test would still pass. The `for gen in
+[5, 6, 7]` loop that looks like it covers the struck kit is `full_kit_cost`, a timing test.
+
+That is defensible while model 7 is an experimental opt-in and model 1 is the default, and it is not
+defensible the day model 7 becomes anyone's default. Adding one on the eve of a release would be
+worse than not having it - it would freeze data that is still moving, and a golden is only meaningful
+with the `DSP_VERSION` story that goes with it (`docs/RELEASING.md`). So it is written here as the
+first thing round 44 owes the voice, before any more of it is tuned.
