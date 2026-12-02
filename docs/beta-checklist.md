@@ -1308,6 +1308,27 @@ sonido real todavía.
   rueda de modulación (el arco) un legato en el chelo, luego el preset *Fiddle (country,
   bluegrass)* con dobles cuerdas: ninguna nota se calla ni chasquea.
 
+### Ronda 43 — Arcus en reposo y a su nivel (ADR 0157) <!-- r43:arcus-fix -->
+
+Verificado solo por render y por tests: el nivel se midió en LUFS y las canciones se
+renderizaron enteras; nadie lo ha oído todavía en una tarjeta de sonido.
+
+- [ ] **Escucha las dos canciones otra vez**: `C:\projects\daw-r43\listen\arcus-demos-fix\`
+  (*Cedar Creek* y *Canon en re*) contra las de `arcus-demos\`: deberían sonar iguales (el
+  cambio de nivel de los presets se compensó en el trim de cada pista). Si notas una
+  diferencia, dinos cuál.
+- [ ] **Un Arcus nuevo ya suena a su nivel**: en el selector, *Arcus*; toca el chelo a la
+  ganancia de fábrica (0 dB) junto a un piano o un sintetizador nuevos: debería sonar parecido
+  de fuerte (antes, unos 8 dB por debajo). Cambia a contrabajo, violín y viola: en una línea
+  legato los cuatro a la misma altura del fader.
+- [ ] **Los presets en el navegador**: audiciona los de Arcus y los de otros instrumentos
+  seguidos; ninguno salta de volumen. Ojo con los del contrabajo con arco: para entrar en la
+  ventana del navegador quedan unos 4 dB por encima del chelo en una línea legato; si en una
+  mezcla te parecen fuertes, dinos y movemos el nivel (es una constante por instrumento).
+- [ ] **Tras un silencio**: toca una frase, espera unos segundos en silencio y vuelve a tocar:
+  la nota suena igual que la primera vez y el medidor de CPU de la pista baja a cero en el
+  silencio.
+
 ### Ronda 43 — los platillos de Tympanum: diez minutos con un platillo de verdad <!-- r43:cymbals -->
 
 Los platillos modelados (charles, ride, crash) se diseñaron midiendo las grabaciones de

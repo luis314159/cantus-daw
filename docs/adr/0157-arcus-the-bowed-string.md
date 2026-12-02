@@ -337,3 +337,117 @@ names Arcus in `REST_PENDING` (it still runs every trial, prints the failures an
 they are gone); the fix is the DSP owner's, beside the ABX's tuning. Until then the engine may
 keep processing an idle Arcus (no CPU saved at rest), and a note after a long silence is not
 bit-identical to a fresh instance's.
+
+## Amendment (round 43, the `arcus-fix` builder): Arcus rests as good as new
+
+<!-- r43:arcus-fix -->
+
+**Context.** The kind-wide contract's first run over Arcus (`inst_contract`'s `at_rest::arcus`,
+the `arcus-ship` amendment above) listed it in `REST_PENDING`: some histories never came to
+rest, and after a rest the next notes were not a new unit's to the bit. Measured on this
+branch, the two faults were not the decay of the body or the resonators (every stage already
+lets go to exact zeros on the control grid):
+
+1. **A stuck note.** In legato (a new Arcus's mode) a note held under a slur's later note is no
+   longer the voice's own: the voice moved on, the allocator keeps the older note in its
+   stack. `choke` only choked a voice's own note, so a choke of the held-under note never
+   reached the allocator; it kept the note for ever, glided back to it at the next release,
+   and the voice it handed back was never let go — a cello at its defaults bowing on through
+   30 s of silence (the contract's `default #2`).
+2. **Memory after silence.** The history leaves the controllers at 0, and Arcus's dynamic
+   follows the mod wheel or pressure *once it has moved* (`Controls::dynamic`), so a unit
+   with its wheel at the bottom is not a new unit, whose wheel never moved — the player's
+   input, not the instrument's memory. And a voice that has played keeps what its notes
+   left (the string's delays and loss, the bow's place and way, the stroke's shape, the
+   vibrato's walk, the rate it ran at): a pizzicato re-plucked after a rest differed from a
+   new instance's by parts in a million.
+
+**Decision.**
+
+- `Arcus::choke` lets a note that is not a voice's own go as its note-off would (the
+  allocator forgets it; a double stop's or a drone's second string is released).
+- **A rested Arcus is renewed before its next note** (`renew_at_rest`, at `note_on`): the
+  voices that played since the last renewal are made as new in place (`Voice::renew`,
+  `BowedString::renew`, `pair::Second::renew`, `upper::Rate::renew`,
+  `upper::Decimator::renew` — each built by the same constructor a new one is, around the
+  heap it keeps; no allocation), the allocator's slots and clock forgotten
+  (`voices::Allocator::renew`), the still stages reset, and the player's memories of the
+  last notes (the passage's speed, the shuffle, the alternation's next bow, the newest
+  voice) cleared — none of which a note after silence reads. What stays is the player's
+  input: the settings, the tuning, the controllers, the next note's own articulation.
+  `reset` renews every voice the same way (it used to `clear` them, keeping the rest).
+- The contract's twins made new or reset are **handed the controllers where the history
+  left them** (`last_controls`): a kind for which a controller at 0 is its default is
+  untouched by it.
+
+**Consequences.** `REST_PENDING` is empty: an idle Arcus is skipped by the engine once its
+last note has rung out (`at_rest`), as every other kind is. A note after a rest is a new
+instance's to the bit. Before a rest nothing moved: the renewal runs only when the instance
+is at rest, the choke only in the history that hung — no pinned Arcus render moved
+(`upper_tests::LOWER_HASHES`, `PASS6_HASHES`), no golden hash, no other kind.
+
+**What the tests hold** (`arcus_tests_rest.rs`): a default Arcus, new or come to rest, writes
+exact zeros at every block size; a note choked under a slur (and a double stop's second
+string choked) lets the instrument rest; after random histories (notes, chokes, every
+articulation, controllers, the pedal, pressure) on every instrument and technique, a fiddler's
+pair and the four instruments' defaults, the rested instance's next notes are a new
+instance's to the bit; the rest and the wake are the same bits in blocks of 1, 37, 256, 4096
+and random ones; and a renewed instance holds every field a new one holds (its state's
+`Debug`, telemetry and scratch lanes apart), a reset one too. `inst_contract` (55) with
+Arcus's twins and no pending kind.
+
+## Amendment (round 43, the `arcus-fix` builder): Arcus at the library's level
+
+<!-- r43:arcus-fix -->
+
+**Context.** Two kind-wide level checks listed Arcus as pending (r43:arcus-ship): a new Arcus
+(a legato cello at `gain` 0) sat **8.6 LU under** the instruments' reference
+(`instrument_reference`, −18.7 LUFS ± 4.5), and **19 of its 39 presets** sat outside the
+preset browser's ±2 LU windows (`preset_render`; the violins +2.3 … +3.8 LU, the bowed basses
+−4.5 … −6.5, the plucks up to +4.0, the viola's tremolo −2.4). Round 42 had levelled the
+presets in music instead (`arcus_level`: one cantabile phrase with CC1 in each instrument's
+register, every bowed preset within 1.5 LU of −21 LUFS), because the browser's audition
+phrases are velocity-only and in no instrument's register: there the violin reads 4 LU over
+the cello it equals in music, and the bass phrase's short notes catch a bowed bass before it
+speaks (5 LU under its role, which itself sits 2 LU over the lead). The owner is judging
+Arcus's timbre in a blind ABX: the fix may not touch tone, bow model or body.
+
+**Decision.** A gain stage only.
+
+- **The output's lift**: each instrument's output trim (`InstrumentSpec::trim_db`, after the
+  cuts, nothing after it) is raised by round 42's plain preset `gain` for it
+  (`arcus::tables::LIFT_*_DB`: the cello and the bass 8 dB, the violin 5.9, the viola 4.4), and
+  every factory preset's `gain` lowered by its instrument's lift. A new Arcus at `gain` 0 then
+  plays at one level in music whichever instrument, and the cello at its defaults sits at the
+  reference (−19.3 LUFS on the staging triad, −0.6 LU). `gain` keeps its default 0, its range
+  and its meaning.
+- **The presets fitted into the browser's windows**, each moved as little as puts its role's
+  audition phrase within 1.8 LU of the role's target (inside the ±2 by 0.2), on a table of
+  both measures (`arcus_level_e2e`'s `both_level_measures_table`): the violin's bowed presets
+  −1.1 … −1.4 dB, the bass's bowed +2.9 … +4.8, the plucks −0.1 … −2.3, the viola's tremolo
+  +0.6, the cello's double stops and MPE +0.2 / +0.4, the Fiddle −0.2, the violin's
+  tremolo −0.1; the other 14 unchanged.
+- **In music, each instrument's presets stay together** (`arcus_level::level`, `PARITY_LU`
+  1.5 among one instrument's presets): the windows cannot keep the four instruments at one
+  level on the phrase, and the nearest they allow is the violin 0.8 LU under the cello's
+  family, the viola with it, the bass 3.8 LU over it — the upper strings were 6–7 LU under
+  the cello before pass 5, which is what the phrase still guards. `tools/arcus/presets.sh fit`
+  fits to these levels and then into the window.
+- **The two demos keep their mixes**: each Arcus track's channel trim takes back its preset's
+  net move (*Canon in D*: both violins +1.4 dB, the double bass −3.3; *Cedar Creek*: the
+  fiddle +0.2, the bass +0.1), so the strings' bus and every insert see what they saw.
+
+**Consequences.** `DSP_VERSION` 22 (with the rest's renewal above). No schema change: Arcus
+has not shipped (beta.18's `ALL` did not hold it), so no saved song holds a `gain` fitted to
+the old trims. `instrument_reference`'s `PENDING` and `preset_render_known.txt` no longer name
+Arcus. A user's bowed bass at equal faders sits about 4 LU over a cello in a legato line —
+what the browser's bass window asks of a bow that speaks slowly on its short notes; the
+owner's ABX may move the default, which is now one constant per instrument.
+
+**What the tests hold.** `upper_tests::the_lift_is_a_gain_and_nothing_else` — each pinned
+render (the cello's and the bass's seven) is exactly the lift over itself at `gain` −lift
+(+8.0000 dB), its largest difference from that render × the lift under 1e-7 of its peak;
+`LOWER_HASHES` and `PASS6_HASHES` re-made for it. `instrument_reference` (Arcus level),
+`preset_render` (every Arcus preset inside its window, nothing listed), `arcus_level_e2e`
+(each instrument's presets within 1.5 LU of each other and of their level in music),
+`demos` (both songs at their loudness, every track heard, one concert pitch).

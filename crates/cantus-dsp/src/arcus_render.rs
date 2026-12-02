@@ -34,6 +34,10 @@ impl Arcus {
             self.peak = 0.0;
             return false;
         }
+        // r43:arcus-fix — which voices play, so a rest renews them (`renew_at_rest`).
+        for (w, v) in self.worn.iter_mut().zip(self.voices.iter()) {
+            *w |= v.active();
+        }
         let started = std::time::Instant::now();
         let mut voice_frames = 0usize;
         let mut wrote = false;

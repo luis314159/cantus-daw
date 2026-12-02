@@ -30,6 +30,7 @@ impl Arcus {
             clock: 0,
             lanes: Lanes::new(MAX_VOICES + GHOSTS, CHUNK),
             used: [false; MAX_VOICES + GHOSTS],
+            worn: [false; MAX_VOICES + GHOSTS], // r43:arcus-fix
             buf_l: vec![0.0; CHUNK],
             buf_r: vec![0.0; CHUNK],
             body,
@@ -273,6 +274,7 @@ impl Arcus {
     }
 
     pub fn note_on(&mut self, key: u8, velocity: f32, id: u64) {
+        self.renew_at_rest(); // r43:arcus-fix
         let how = match self.pending.take() {
             Some((pid, how)) if pid == id => how,
             _ => NoteHow::default(),
@@ -549,9 +551,22 @@ impl Arcus {
         let found = (0..MAX_VOICES).find(|&u| {
             self.voices[u].active() && self.voices[u].id() == id && self.voices[u].key() == key
         });
-        if let Some(u) = found {
-            self.voices[u].fade_out(self.sr);
-            let _ = self.alloc.note_off(key, id);
+        match found {
+            Some(u) => {
+                self.voices[u].fade_out(self.sr);
+                let _ = self.alloc.note_off(key, id);
+            }
+            // r43:arcus-fix — a note that is not sounding as a voice's own (one held under a
+            // slur's later note, which the voice moved on from; a double stop's or a drone's
+            // second string) is let go as its note-off would let it go. Before, only the
+            // voice's own note was choked: the allocator kept the other in its stack for
+            // ever, glided back to it, and the voice it handed back was never let go (a
+            // cello at its defaults never came to rest after such a history; the kind-wide
+            // contract's `at_rest::arcus`).
+            None => {
+                self.note_off(key, id);
+                return;
+            }
         }
         self.sym_taken(); // r42 fiddle
     }
@@ -585,25 +600,55 @@ impl Arcus {
     }
 
     pub fn reset(&mut self) {
-        for v in self.voices.iter_mut() {
-            v.clear();
+        // r43:arcus-fix — every voice as new, as a rest renews the played ones (`clear`
+        // silenced them and kept what their notes left: a reset unit's next note was not a
+        // new one's to the bit).
+        self.worn = [true; MAX_VOICES + GHOSTS];
+        self.renew();
+        self.clock = 0;
+        self.sustain = false;
+        self.ctl = Controls::default();
+        self.pending = None;
+        self.stolen = 0;
+        self.peak = 0.0;
+    }
+
+    /// r43:arcus-fix — at rest, the instance is made as new before its next note: the voices
+    /// that played since the last time renewed (`Voice::renew`: the bow's place and way, the
+    /// stroke's shape, the vibrato's walk, the pitch loop's trim, the strings' delays and
+    /// loss), the allocator's slots and clock, the stages let go (`reset`: each already still,
+    /// so no sample moves), and the player's memories of the last notes (the passage's speed,
+    /// the shuffle, the alternation's next bow, the newest voice) — none of which a note after
+    /// silence reads. What stays is the player's input: the settings, the tuning, the
+    /// controllers (the dynamic's wheel *once moved*), the next note's own articulation.
+    /// Nothing to do when nothing has played. No allocation.
+    pub(super) fn renew_at_rest(&mut self) {
+        if self.worn.iter().any(|w| *w) && self.at_rest() {
+            self.renew();
         }
-        self.alloc.clear();
+    }
+
+    /// r43:arcus-fix — [`Self::renew_at_rest`]'s work, and [`Self::reset`]'s on every voice.
+    fn renew(&mut self) {
+        for (v, w) in self.voices.iter_mut().zip(self.worn.iter_mut()) {
+            if std::mem::take(w) {
+                v.renew(self.sr);
+            }
+        }
+        self.alloc.renew();
         self.body.reset();
         self.upper_body.reset(); // r42:arcus-upper
         self.rad = [[0.0; 4]; 4];
         self.sym.reset(); // r42 fiddle
         self.eq.reset();
         self.out.reset();
-        self.clock = 0;
-        self.sustain = false;
-        self.ctl = Controls::default();
-        self.pending = None;
-        self.last_on = None; // r42 arcus-expr
-        self.shuffle = (0, 0); // r42 arcus-classical
+        self.last_on = None;
+        self.shuffle = (0, 0);
         self.next_dir = BowDir::Down;
-        self.stolen = 0;
-        self.peak = 0.0;
+        self.newest = 0;
+        self.buf_l.fill(0.0);
+        self.buf_r.fill(0.0);
+        self.sym_taken(); // (no voice holds a string now)
     }
 
     /// Exactly at rest: no voice, the body and the output still.

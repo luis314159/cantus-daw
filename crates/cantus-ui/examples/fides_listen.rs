@@ -16,6 +16,9 @@
 //! r42:arcus-p5: Arcus's bowed presets are fitted on a musical phrase with CC1 dynamics in
 //! each instrument's register (`cantus_ui::arcus_level`, `<dir>/NN-<preset>-music.wav`) to
 //! its common target, not on the role's audition phrase; its pizzicato ones as before.
+//! r43:arcus-fix: to its instrument's level there (`arcus_level::level`), then moved as little
+//! as keeps its role's audition phrase within 1.8 LU of the role's target (the browser's
+//! window, `preset_render`, is ±2).
 
 use cantus_core::{InstrumentKind, InstrumentSpec, NativeSpec, Project, Snapshot, Ticks};
 use cantus_engine::{render, RenderOptions};
@@ -144,7 +147,7 @@ fn main() {
         // r42:arcus-p5: a bowed Arcus preset is fitted on the musical phrase.
         let music = arcus && cantus_ui::arcus_level::is_bowed(&spec);
         let want = if music {
-            cantus_ui::arcus_level::TARGET
+            cantus_ui::arcus_level::level(spec.get("inst")) // r43:arcus-fix
         } else {
             target(e)
         };
@@ -172,6 +175,17 @@ fn main() {
                 let g = (spec.get("gain") + off as f32).clamp(-48.0, 12.0);
                 spec.set("gain", (g * 10.0).round() / 10.0);
                 (out, level) = tune(&spec);
+            }
+            // r43:arcus-fix: a bowed preset fitted in music still meets the browser's window
+            // on its role's phrase (inside its ±2 LU by 0.2).
+            if music {
+                let off = lufs(&phrase(&spec, role), 2, RATE as f32) - target(e);
+                let edge = 1.8;
+                if off.abs() > edge {
+                    let g = spec.get("gain") - (off - edge * off.signum()) as f32;
+                    spec.set("gain", (g.clamp(-48.0, 12.0) * 10.0).round() / 10.0);
+                    (out, level) = tune(&spec);
+                }
             }
             // The fit stops where the phrase would pass −1.2 dBFS (the render check's
             // headroom): a preset with that much crest sits under its window by its dynamics.

@@ -39,6 +39,29 @@ impl Rate {
         self.drain = 0;
     }
 
+    /// r43:arcus-fix — scratch-less, to stand in while a voice renews its own (no
+    /// allocation; never rendered).
+    pub(crate) fn hollow(sample_rate: f32) -> Self {
+        Rate {
+            os: 1,
+            base_sr: sample_rate,
+            dec: Decimator::hollow(),
+            hi_l: Vec::new(),
+            hi_r: Vec::new(),
+            drain: 0,
+        }
+    }
+
+    /// r43:arcus-fix — as [`Self::new`] made it: the base rate, the way back let go, the
+    /// scratch zeros. No allocation.
+    pub fn renew(&mut self) {
+        self.os = 1;
+        self.dec.renew();
+        self.hi_l.fill(0.0);
+        self.hi_r.fill(0.0);
+        self.drain = 0;
+    }
+
     /// The scale on a white noise's level that keeps its density in the audio band the same
     /// at every factor (`√os`; exactly 1 at `os = 1`).
     pub fn noise_scale(&self) -> f32 {

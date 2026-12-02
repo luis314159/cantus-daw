@@ -401,13 +401,32 @@ impl BowedString {
     /// rate it later runs: the lowest it plays is `rate / held`). Allocates: never on the
     /// audio thread.
     pub fn with_reach(sample_rate: f32, held: usize) -> Self {
-        let sr = sample_rate as f64;
         let held = held.max(64);
         let longest = held + LINE_SPARE;
+        Self::built(
+            sample_rate,
+            held,
+            [
+                vec![0.0; longest],
+                vec![0.0; longest / 2 + 8],
+                vec![0.0; longest / 2 + 8],
+                vec![0.0; longest / 4 + 8],
+            ],
+            ThermalLaw::new(),
+        )
+    }
+
+    /// r43:arcus-fix — a string as new around its lines (`neck`, `bridge`, the torsion's
+    /// `tor_n` and `tor_b`, exact zeros, at the lengths [`Self::with_reach`] gives a period of
+    /// `held` samples): every field but the lines written here once, for a new string and a
+    /// renewed one alike. No allocation.
+    fn built(sample_rate: f32, held: usize, lines: [Vec<f32>; 4], law: ThermalLaw) -> Self {
+        let sr = sample_rate as f64;
+        let [neck, bridge, tor_n, tor_b] = lines;
         BowedString {
             sr,
-            neck: vec![0.0; longest],
-            bridge: vec![0.0; longest / 2 + 8],
+            neck,
+            bridge,
             wn: 0,
             wb: 0,
             dn: 8.0,
@@ -427,8 +446,8 @@ impl BowedString {
             z0: 1.0,
             half_y: 0.5,
             torsion: Some(Torsion::default()),
-            tor_n: vec![0.0; longest / 2 + 8],
-            tor_b: vec![0.0; longest / 4 + 8],
+            tor_n,
+            tor_b,
             wtn: 0,
             wtb: 0,
             dtn: 2.0,
@@ -450,13 +469,36 @@ impl BowedString {
             theta2: 0.0,
             th2_keep: 0.0,
             th2_gain: 0.0,
-            law: ThermalLaw::new(),
+            law,
             quiet: 0,
             live: false,
             max_hz: sr / SHORTEST,
             min_hz: sr / held as f64, // r42 fix2-arcus: what the lines hold
         }
         .with_curve(Curve::default())
+    }
+
+    /// r43:arcus-fix — a string with no lines, to stand in while a voice renews its own (no
+    /// allocation; never rendered).
+    pub(crate) fn hollow(sample_rate: f32) -> Self {
+        Self::built(sample_rate, 64, Default::default(), ThermalLaw::new())
+    }
+
+    /// r43:arcus-fix — as [`Self::with_reach`] made it at `sample_rate`, its lines kept (let go
+    /// to exact zeros as a gate closing lets them go): everything a note leaves on a string —
+    /// its rate, its tuning's delays, its loss and blocker, the lines' places, the friction's
+    /// memory — forgotten. No allocation.
+    pub fn renew(&mut self, sample_rate: f32) {
+        self.clear();
+        let held = self.neck.len().saturating_sub(LINE_SPARE);
+        let lines = [
+            std::mem::take(&mut self.neck),
+            std::mem::take(&mut self.bridge),
+            std::mem::take(&mut self.tor_n),
+            std::mem::take(&mut self.tor_b),
+        ];
+        let law = self.law.clone(); // (arrays: no allocation)
+        *self = Self::built(sample_rate, held, lines, law);
     }
 
     /// Run at `sample_rate` from now on (the upper strings' voices at `os ×` the rate it was

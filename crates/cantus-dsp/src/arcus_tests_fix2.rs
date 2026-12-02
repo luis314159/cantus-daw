@@ -66,7 +66,16 @@ fn no_key_bend_tuning_or_rate_panics_or_leaves_a_number() {
                              not a number at {bad:?}",
                             table[0]
                         );
-                        let pk = out.iter().fold(0f32, |m, x| m.max(x.abs()));
+                        // r43:arcus-fix: measured under the output's lift (a gain stage at
+                        // the end, `tables::LIFT_*_DB`), as the bound below was set.
+                        let lift = match inst {
+                            Instrument::Cello => super::tables::LIFT_CELLO_DB,
+                            Instrument::Bass => super::tables::LIFT_BASS_DB,
+                            Instrument::Violin => super::tables::LIFT_VIOLIN_DB,
+                            Instrument::Viola => super::tables::LIFT_VIOLA_DB,
+                        };
+                        let pk = out.iter().fold(0f32, |m, x| m.max(x.abs()))
+                            / crate::math::db_to_gain(lift);
                         worst = worst.max(pk);
                     }
                 }
@@ -74,7 +83,9 @@ fn no_key_bend_tuning_or_rate_panics_or_leaves_a_number() {
         }
     }
     println!("the loudest sample anywhere: {worst}");
-    // Eight plucks at the top of the cello's range together reach 7.7 (one each, about 1).
+    // Eight plucks at the top of the cello's range together reach 7.7 (one each, about 1);
+    // 8.8 since r43:arcus-fix, under the lift (a reset renews the voices: each chord from a
+    // new instance's state).
     assert!(worst < 12.0, "{worst}");
 }
 

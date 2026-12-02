@@ -85,6 +85,9 @@ mod tests_p6;
 #[path = "arcus_tests_pitch.rs"]
 mod tests_pitch;
 #[cfg(test)]
+#[path = "arcus_tests_rest.rs"] // r43:arcus-fix
+mod tests_rest;
+#[cfg(test)]
 #[path = "arcus_tests_vib.rs"] // r42:arcus-p5
 #[allow(clippy::needless_range_loop, clippy::type_complexity)]
 mod tests_vib;
@@ -551,6 +554,9 @@ pub struct Arcus {
     clock: u64,
     lanes: Lanes,
     used: [bool; MAX_VOICES + GHOSTS],
+    /// r43:arcus-fix — the voices that have played since the instance was last renewed
+    /// ([`Arcus::renew_at_rest`]).
+    worn: [bool; MAX_VOICES + GHOSTS],
     buf_l: Vec<f32>,
     buf_r: Vec<f32>,
     body: Body,

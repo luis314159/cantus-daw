@@ -257,6 +257,12 @@ pub fn build() -> Project {
     for (part, (_, _, pan, _)) in strings.iter().zip(parts.iter()) {
         s.mix(part.strip, 0.0, *pan);
     }
+    // r43:arcus-fix — Arcus's presets moved to the browser's level windows (ADR 0157): the
+    // violins' cantabile 1.4 dB down, the bass's 3.3 dB up; the canon's balance, made against
+    // the old levels, kept by the channels' trims (the strings' bus sees what it saw).
+    s.trim(vln1, 1.4);
+    s.trim(vln2, 1.4);
+    s.trim(cb, -3.3);
     s.trim(keys, -2.0);
     s.mix(keys.strip, -6.0, 0.0);
     s.mix(bus, 0.0, 0.0);
