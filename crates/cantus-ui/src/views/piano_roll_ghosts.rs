@@ -64,10 +64,10 @@ pub(super) fn paint(
             // Context behind the notes, never their rival (round 43, two blind judges: the
             // ghosts read nearly as bright as the notes, 1.6:1 on the lane against 3.1:1).
             let c = match (same, room.dark) {
-                (true, true) => mix(room.base, hue, 0.15),
-                (true, false) => mix(room.base, hue, 0.16),
-                (false, true) => mix(room.base, room.ink3, 0.15),
-                (false, false) => mix(room.base, room.ink3, 0.14),
+                (true, true) => mix(room.base, hue, 0.11),
+                (true, false) => mix(room.base, hue, 0.12),
+                (false, true) => mix(room.base, room.ink3, 0.11),
+                (false, false) => mix(room.base, room.ink3, 0.11),
             };
             let mut shown = false;
             for other in &t.clips {

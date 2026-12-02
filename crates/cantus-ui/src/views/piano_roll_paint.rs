@@ -737,11 +737,9 @@ pub(super) fn velocity(
         }
         last_px = col;
         last_y = last_y.min(y);
-        let w = if selected {
-            2.0 * px.max(0.5 * s.k)
-        } else {
-            px.max(s.k)
-        };
+        // Round 43 (two blind judges: the stems "hair-thin, barely visible"): 2 pt, the
+        // selection's 3, each with a cap 3 pt tall.
+        let w = b.snap(if selected { 3.0 * s.k } else { 2.0 * s.k }).max(px);
         if n.muted && !selected {
             let mut yy = y;
             while yy < bottom {
@@ -752,8 +750,10 @@ pub(super) fn velocity(
             b.vline(x, y, bottom, w, fill);
         }
         if caps {
-            let cap =
-                Rect::from_center_size(Pos2::new(x, y + s.k), egui::vec2(w + 5.0 * s.k, 2.0 * s.k));
+            let cap = Rect::from_center_size(
+                Pos2::new(x, y + 1.5 * s.k),
+                egui::vec2(w + 5.0 * s.k, 3.0 * s.k),
+            );
             let cap = b.snap_rect(cap);
             if selected {
                 b.rrect(cap, s.k, Fill::Solid(room.ink1));

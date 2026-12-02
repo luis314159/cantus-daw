@@ -75,7 +75,11 @@ pub enum FaderCap {
     #[serde(rename = "Console")]
     Console,
     /// A charcoal console cap, an insert in the track's colour on its top, a white index.
-    #[serde(rename = "Studio")]
+    /// **The default** since 2026-12-02 (the owner, after the blind rematch found Metal's
+    /// caps "generic": each fader tied to its channel by colour at a glance). Files that
+    /// said `Theme` (the old default) or `Classic` read as today's default.
+    #[default]
+    #[serde(rename = "Studio", alias = "Theme", alias = "Classic")]
     Studio,
     /// Cut like a stone in the theme's blue, flecked and indexed in gold.
     #[serde(rename = "Lapis")]
@@ -84,11 +88,8 @@ pub enum FaderCap {
     #[serde(rename = "Ivory")]
     Classic,
     /// Round 37's metal cap: a drop shadow, an engraved index, the theme's specular; on the
-    /// desk a polished silver cap (round 43, the look plan). **The default** since
-    /// 2026-11-30 (the owner: "plata + calma + esfera"). Files that said `Theme` (the old
-    /// default) or, before round 37's third choice, `Classic`, read as today's default.
-    #[default]
-    #[serde(alias = "Theme", alias = "Classic")]
+    /// desk a polished silver cap (round 43, the look plan). The default from 2026-11-30
+    /// (the owner: "plata + calma + esfera") to 2026-12-02.
     Metal,
     /// Mirror chrome (round 43, the owner chose it from the drawings): a concave polished
     /// face that mirrors the room — bright at its edges, dark across its middle —, its index

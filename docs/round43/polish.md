@@ -759,3 +759,40 @@ editor too).
   - At 125 %, the mixer's names and inserts are set as large as FL's. FL's strip numbers stay a little larger. See `scale-compare.png` in the session's notes.
   - Two blunter fixes were tried and dropped. The first raised every face's Micro role by 1 pt. The second floored the desk's, inspector's and arrangement's sizes at 10 pt. Together they changed 0.02–0.6 % of each view's pixels: their text was already 10–11 pt.
   - `shoot_polish` now shoots 125 % by default alongside 100 % and 200 %. **The rematch against FL compares at 125 %.**
+
+### Blind rematch against FL at 125 % (2026-12-01)
+
+Two new blind judges saw the same five FL shots against Cantus at 125 %, the size a 1920-px screen opens at. The sides were swapped from the first judging. Cantus won all five views with both judges:
+
+| View | Judge 1 (Cantus – FL) | Judge 2 (Cantus – FL) |
+|---|---|---|
+| Mixer | 8 – 6.5 | 7 – 6 |
+| Arrangement | 7.5 – 5.5 | 7 – 5 |
+| Piano roll | 7 – 5 | 7 – 5 |
+| Channel rack | 8 – 5 | 8 – 5 |
+| Parametric EQ | 8.5 – 6.5 | 8 – 5 |
+| **Total / 50** | **39.5 – 28.5** | **37 – 26** |
+
+The first judging gave 36–24 and 36–25.
+
+Much of what FL loses is framing, not design:
+- small floating windows over empty desktop;
+- the browser's licence banner and its FL Cloud panel;
+- a piano roll scrolled to an empty octave;
+- a rack with no steps.
+
+Judge 1 puts FL's mixer and piano roll at about 7–7.5 on control craft alone. The fair rematch still needs the owner's FL captures.
+
+What both judges hold against Cantus now (the next work):
+- The cable band clipped at the mixer's foot.
+- The arrangement cut through a track where a view docks under it.
+- The inspector showing clip fields while the mixer or the rack is the view in hand.
+- The EQ:
+  - band fills stacking muddy between 2 and 10 kHz;
+  - the two scales not saying what they measure;
+  - band 6's "S" on its dot;
+  - the KEY trace as bright as the curve.
+- The piano roll: ghost blocks still busy, the velocity stems hair-thin.
+- Owner's choices the judges named, kept as they are:
+  - the empty mixer strips;
+  - the Medium clip colour.

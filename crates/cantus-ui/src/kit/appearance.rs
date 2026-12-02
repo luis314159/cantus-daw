@@ -265,7 +265,7 @@ impl Default for Appearance {
             logo: LogoChoice::default(),
             icon: IconColour::default(),
             themes: Vec::new(),
-            fader: super::fader::FaderCap::Metal,
+            fader: super::fader::FaderCap::Studio,
             knob: super::knob_slate::DeskKnob::Flat,
             compare: None,
         }
@@ -838,25 +838,25 @@ mod tests {
     #[test]
     fn the_fader_cap_is_the_themes_in_old_files_and_survives_a_round_trip() {
         use super::super::fader::FaderCap;
-        // A file from before round 37 has no `fader`: the default cap (2026-11-30: Metal).
+        // A file from before round 37 has no `fader`: the default cap (2026-12-02: Studio).
         let old = Appearance {
             mode: Mode::Light,
             ..Default::default()
         };
         let json = old.to_json().replace("\"fader\"", "\"fader_unknown\"");
         let back = Appearance::from_json(&json).unwrap();
-        assert_eq!(back.fader, FaderCap::Metal);
+        assert_eq!(back.fader, FaderCap::Studio);
         // beta.14 wrote `Classic` for the default, and up to round 43 `Theme`: both read as
-        // today's default, Metal.
+        // today's default, Studio.
         for old_default in ["Classic", "Theme"] {
             let json = old.to_json().replace(
-                "\"fader\": \"Metal\"",
+                "\"fader\": \"Studio\"",
                 &format!("\"fader\": \"{old_default}\""),
             );
             assert!(json.contains(old_default), "{json}");
             assert_eq!(
                 Appearance::from_json(&json).unwrap().fader,
-                FaderCap::Metal,
+                FaderCap::Studio,
                 "{old_default}"
             );
         }

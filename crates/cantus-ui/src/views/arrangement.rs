@@ -731,6 +731,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     // r39:el-arrange — the song map is the horizontal scroll; a thin thumb the vertical.
     songmap::show(app, ui, f.map, f.foot, f.lanes, &s);
     let content = content_height(app) + s.s(head::ADD_ROW);
+    let rows = Rect::from_min_max(pos2(f.headers.left(), f.lanes.top()), f.lanes.max);
+    songmap::edges(app, ui, rows, f.lanes.height(), content, &s);
     songmap::thumb(app, ui, f.lanes, content, &s);
     // The paint tool (B; round 26, ADR 0037), above the timeline while it is out.
     super::clip_browser::paint_tool(app, ui, f.lanes, &geo);
