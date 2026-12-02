@@ -207,21 +207,46 @@ pub(crate) struct Head {
     lam: f64,
 }
 
+/// A test-only multiplier on the loss above a frequency, so the head's top end can be fitted
+/// against `nonlinear.py` and `hidecay` without a rebuild a value. Absent from a shipped build.
+#[cfg(test)]
+fn loss_hi() -> (f64, f64) {
+    let e = |k: &str, d: f64| -> f64 {
+        std::env::var(k)
+            .ok()
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(d)
+    };
+    (e("CANTUS_LOSS_HI", 1.0), e("CANTUS_LOSS_HI_FROM", 1000.0))
+}
+
+#[cfg(not(test))]
+fn loss_hi() -> (f64, f64) {
+    (1.0, 1000.0)
+}
+
 fn interp_loss(spec: &DrumSpec, hz: f64) -> f64 {
+    let (hi, from) = loss_hi();
+    let lift = if hi != 1.0 && hz > from {
+        // ramped in over an octave, so no mode sees a step
+        1.0 + (hi - 1.0) * (math::log2(hz / from)).min(1.0)
+    } else {
+        1.0
+    };
     let (xs, ys) = (&spec.loss_hz, &spec.loss_sigma);
     if xs.is_empty() || ys.len() != xs.len() {
         return 0.0;
     }
     if hz <= xs[0] {
-        return ys[0];
+        return lift * ys[0];
     }
     for i in 1..xs.len() {
         if hz <= xs[i] {
             let t = math::ln(hz / xs[i - 1]) / math::ln(xs[i] / xs[i - 1]);
-            return ys[i - 1] + t * (ys[i] - ys[i - 1]);
+            return lift * (ys[i - 1] + t * (ys[i] - ys[i - 1]));
         }
     }
-    ys[ys.len() - 1]
+    lift * ys[ys.len() - 1]
 }
 
 impl Head {

@@ -173,6 +173,12 @@ impl Field {
         let env = |_: &str, d: f64| -> f64 { d };
         let glow_tau = env("CANTUS_GLOW_TAU", spec.glow_tau);
         let glow_scale = env("CANTUS_GLOW_GAIN", 1.0);
+        // The tail's gain and its decay, for the bands over `TAIL_FROM`: the voice's 2-12 kHz
+        // band rings 218-311 ms where twenty-six recorded takes of the same tom ring 80-122.
+        let tail_scale = env("CANTUS_TAIL_GAIN", 1.0);
+        let tail_tau = env("CANTUS_TAIL_TAU", 1.0);
+        let tail_from = env("CANTUS_TAIL_FROM", 2000.0);
+        let direct_scale = env("CANTUS_DIRECT_GAIN", 1.0);
         let at = |v: &Vec<f64>, i: usize| v.get(i).copied().unwrap_or(0.0);
         for (i, &hz) in spec.hz.iter().enumerate() {
             if hz <= 0.0 || hz > 0.45 * sr {
@@ -188,16 +194,26 @@ impl Field {
                 energy += y * y;
                 x = 0.0;
             }
+            let hot = hz >= tail_from;
             let k = |m: usize| {
-                let tau = at(&spec.tau[m], i).max(1e-4);
-                math::exp(-1.0 / (tau * sr))
+                let mut tau = at(&spec.tau[m], i).max(1e-4);
+                if hot {
+                    tau *= tail_tau;
+                }
+                math::exp(-1.0 / (tau.max(1e-4) * sr))
             };
             bands.push(Band {
                 force: Third::new(hz, sr),
                 noise: Third::new(hz, sr),
                 norm: 1.0 / energy.sqrt(),
-                direct: [at(&spec.direct[0], i), at(&spec.direct[1], i)],
-                tail: [at(&spec.tail[0], i), at(&spec.tail[1], i)],
+                direct: [
+                    if hot { direct_scale } else { 1.0 } * at(&spec.direct[0], i),
+                    if hot { direct_scale } else { 1.0 } * at(&spec.direct[1], i),
+                ],
+                tail: [
+                    if hot { tail_scale } else { 1.0 } * at(&spec.tail[0], i),
+                    if hot { tail_scale } else { 1.0 } * at(&spec.tail[1], i),
+                ],
                 glow: [
                     glow_scale * at(&spec.glow[0], i),
                     glow_scale * at(&spec.glow[1], i),

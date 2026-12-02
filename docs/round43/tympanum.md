@@ -1272,3 +1272,53 @@ So the kit needs two numbers, and they are now targets and not guesses:
    drum's.
 
 Both are measurable with the tool, through the shipped data, in minutes a setting.
+
+### The two numbers, fixed where they are determined
+
+**The top end's decay.** The loss curve is per piece and interpolated in log frequency, and on two
+pieces it **fell** between 800 Hz and 2.5 kHz, which no head does. Those two - the snare and tom 1 -
+are exactly the two whose high band rings longest. Fitted against each piece's own recorded
+2-12 kHz decay, over every velocity layer:
+
+| | the drum | as it shipped | fitted | error |
+|---|---|---|---|---|
+| tom 1 | 80 -> 122 ms | 218 -> 106 ms | **84 -> 131 ms** | 92 % -> **5 %** |
+| tom 2 | 144 -> 157 | 208 -> 139 | 178 -> 140 | 28 % -> 17 % |
+
+Tom 1's error falls 92, 47, 20, **5**, 16 % across the sweep: a real minimum and not a slope. The
+curve is written into the data as knots (the ramp's two plus every knot above it lifted), and the
+render with **no environment set** reproduces the knob's to a millisecond - 84 against 83 - which
+is the test that the translation is faithful.
+
+**The glow.** Its energy accumulated with the band's tail, seconds long, where the nonlinearity
+that feeds it lives only while the head is deflected; `glow_tau` gives it its own, 25 ms. Shortening
+the accumulator by that much costs its level the square root of the ratio, so the gain rises with
+it - and **the level law bounds that rise at x8**. `the_struck_pieces_follow_the_measured_ones_level_laws`
+holds the first 80 ms within 1.5 dB of the measured piece at every velocity, and it failed at x16,
+then at x12, and passed at x8 - checked with the gain in tom 1's data alone, because the sweep's
+environment lifts all five pieces and the piece that breaks must be the piece that pays.
+
+So the glow is not the value that most improves the slope. It is the most the level law allows, and
+the level law is fitted against the recording while the slope is a thing being improved.
+
+| tom 1, the windows the recording can carry | 0-20 ms | 20-60 | 60-150 |
+|---|---|---|---|
+| the drum | 2.10 | 2.74 | 2.67 |
+| as it shipped | 1.07 | 0.89 | 1.01 |
+| **now** | **1.82** | **2.35** | **2.60** |
+
+Nothing else moved: kick, snare, tom 2 and tom 3 read exactly what they read before.
+
+### What this uncovered, and did not fix
+
+**Two of the five pieces ship with the nonlinear glow at exactly zero** - the snare and tom 2 - so
+no sweep of it could move them, and both drums measure strongly nonlinear (1.81 and 1.56). That is
+a fit that collapsed, not a choice, and nothing noticed because nothing measured it until
+`nonlinear.py` existed. Their glow has to be refitted from a non-zero start.
+
+**The kick's top end does not come from its head's modes.** Its 2-12 kHz decay reads 301 -> 206 ms
+at every value of the damping, from x1 to x12, against the drum's 62 -> 141. Another mechanism owns
+it - most likely the beater's own click through the field's direct path.
+
+**The snare's top end is its wires.** It rings 625 -> 301 ms where a tom rings 80 -> 122, seven
+times longer, and raising a head's damping cannot reach a wire.
