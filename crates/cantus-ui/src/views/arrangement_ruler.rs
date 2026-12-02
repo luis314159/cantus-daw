@@ -139,16 +139,13 @@ pub(super) fn paint(
                 pos2(x + 5.0 * k + after, numbers.top()),
                 pos2(x + len * beat_px * every as f32 - 2.0 * k, bottom),
             );
-            let _ = say(
-                b,
-                r,
-                digits.fmt(n),
-                W::Medium,
-                11.0,
-                c,
-                Align2::LEFT_CENTER,
-                s,
-            );
+            // Round 43 (a review: "11" cut in half at the ruler's end): a number is written
+            // whole or not at all.
+            let label = digits.fmt(n);
+            let w = super::slate::width(b.ctx(), label, W::Medium, 11.0, s);
+            if r.left() + w <= rect.right() {
+                let _ = say(b, r, label, W::Medium, 11.0, c, Align2::LEFT_CENTER, s);
+            }
         }
         // Beats named "41.2" when close.
         if beats_named {

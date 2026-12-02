@@ -191,19 +191,25 @@ pub fn settings(app: &mut CantusApp, ui: &mut Ui) {
     use crate::kit::text::Src;
     ui.add_space(8.0);
     crate::views::workspace_widgets::band(ui, Src::Key("workflow.start.settings_band"));
-    let mut on = app.settings.start_page_at_start;
-    let name = t("workflow.start.at_start");
-    if crate::kit::widgets::led_button(
-        ui,
-        &mut on,
-        Src::Key("workflow.start.at_start"),
-        &name,
-        260.0,
-    )
-    .changed()
-    {
-        set_at_start(app, on);
-    }
+    // Round 43 (two reviews: a full-width lamp bar here, an On/Off pair for the verse just
+    // above): the page's one way to say yes or no — a label and the pair.
+    ui.horizontal(|ui| {
+        crate::views::workspace_widgets::row_label(
+            ui,
+            "workflow.start.at_start",
+            super::workspace_settings::LABEL_W,
+            24.0,
+        );
+        let mut sel = usize::from(!app.settings.start_page_at_start);
+        let labels = [
+            Src::Key("verse.settings.on"),
+            Src::Key("verse.settings.off"),
+        ];
+        let name = t("workflow.start.at_start");
+        if crate::kit::widgets::segmented(ui, &mut sel, &labels, &name, 160.0).changed() {
+            set_at_start(app, sel == 0);
+        }
+    });
 }
 
 type Lists<'a> = (
