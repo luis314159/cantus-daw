@@ -507,3 +507,77 @@ fn stands_in_names_exactly_the_tables_the_bank_has_a_piece_for() {
         assert_eq!(took, stands_in(table), "table {table}");
     }
 }
+
+/// **A piece of the shipped kit, struck at a row of velocities** (by hand:
+/// `CANTUS_KIT_DUMP=<folder> CANTUS_KIT_TABLE=6`).
+///
+/// The drums' other renderer goes through `render_from_a_parameter_file`, which builds a drum
+/// out of a fit's JSON - and a fit's JSON is not the voice: `tom1-all-6.json` carries no field
+/// at all, so a sweep run through it renders a drum with no glow and reads a nonlinear slope of
+/// 0.99 for a voice whose own renders read 1.25. That cost an hour and a wrong headline, so this
+/// renders the **shipped** data, through `Bank`, the way a player reaches it.
+///
+/// One file a velocity, named by it. `CANTUS_KIT_VELS` overrides the row (comma separated),
+/// `CANTUS_KIT_SECONDS` its length.
+#[test]
+#[ignore = "writes WAVs for tools/tympanum-phys: CANTUS_KIT_DUMP=<folder>"]
+fn a_kit_piece_at_a_row_of_velocities() {
+    use crate::pulsus::struck::kit::{Bank, Strike};
+    let Some(dir) = std::env::var_os("CANTUS_KIT_DUMP") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).expect("the folder");
+    let num = |k: &str, d: f64| -> f64 {
+        std::env::var(k)
+            .ok()
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(d)
+    };
+    let table = num("CANTUS_KIT_TABLE", 6.0) as u8;
+    let piece = num("CANTUS_KIT_PIECE", 0.0) as u8;
+    let seconds = num("CANTUS_KIT_SECONDS", 1.2);
+    let vels: Vec<f32> = std::env::var("CANTUS_KIT_VELS")
+        .ok()
+        .map(|v| v.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+        .unwrap_or_else(|| vec![12.0, 20.0, 30.0, 44.0, 60.0, 78.0, 96.0, 112.0, 127.0]);
+    let n = (seconds * SR as f64) as usize;
+    for vel in vels {
+        let mut bank = Bank::new(SR);
+        assert!(
+            bank.strike(&Strike {
+                table,
+                piece,
+                bus: 0,
+                vel,
+                ratio: 1.0,
+                decay: 1.0,
+                gain: 1.0
+            }),
+            "table {table} takes no hit"
+        );
+        let mut l = vec![0.0f32; n];
+        let mut r = vec![0.0f32; n];
+        let mut none = |_: u8, _: &[f32], _: &[f32]| {};
+        bank.render(&mut l, &mut r, &mut none, 1.0);
+        // 32-bit float, one channel: the left lane, which is the piece's own microphone.
+        let mut wav: Vec<u8> = Vec::with_capacity(44 + 4 * n);
+        let bytes = 4 * n as u32;
+        wav.extend_from_slice(b"RIFF");
+        wav.extend_from_slice(&(36 + bytes).to_le_bytes());
+        wav.extend_from_slice(b"WAVEfmt ");
+        wav.extend_from_slice(&16u32.to_le_bytes());
+        wav.extend_from_slice(&3u16.to_le_bytes());
+        wav.extend_from_slice(&1u16.to_le_bytes());
+        wav.extend_from_slice(&(SR as u32).to_le_bytes());
+        wav.extend_from_slice(&((SR as u32) * 4).to_le_bytes());
+        wav.extend_from_slice(&4u16.to_le_bytes());
+        wav.extend_from_slice(&32u16.to_le_bytes());
+        wav.extend_from_slice(b"data");
+        wav.extend_from_slice(&bytes.to_le_bytes());
+        for x in &l {
+            wav.extend_from_slice(&x.to_le_bytes());
+        }
+        std::fs::write(dir.join(format!("v{:03}.wav", vel as u32)), wav).expect("the file");
+    }
+}

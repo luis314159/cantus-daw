@@ -77,6 +77,7 @@ fn with_field(mut s: DrumSpec, direct: f64, tail: f64) -> DrumSpec {
         tau: [vec![0.02; 3], vec![0.05; 3]],
         glow: [Vec::new(), Vec::new()],
         glow_pow: 1.0,
+        glow_tau: 0.0,
     };
     s
 }
@@ -384,6 +385,7 @@ fn render_from_a_parameter_file() {
         tau: [list("field_tau_b"), list("field_tau_r")],
         glow: [list("field_glow_b"), list("field_glow_r")],
         glow_pow: num("field_glow_pow", 1.0),
+        glow_tau: num("field_glow_tau", 0.0),
     };
     spec.wires = wires::WireSpec {
         count: num("w_count", 0.0) as usize,
@@ -404,6 +406,7 @@ fn render_from_a_parameter_file() {
         tau: [list("wfield_tau_b"), list("wfield_tau_r")],
         glow: [Vec::new(), Vec::new()],
         glow_pow: 1.0,
+        glow_tau: 0.0,
     };
     spec.beater = BeaterSpec {
         mass: num("m_beater", 0.08),
@@ -845,6 +848,7 @@ fn the_glow_is_the_hard_strokes_own() {
             tau: [vec![0.03; 2], vec![0.03; 2]],
             glow: [vec![glow; 2], vec![glow; 2]],
             glow_pow: 2.0,
+            glow_tau: 0.0,
         };
         let mut d = Drum::new(&spec, 48_000.0);
         d.strike(v0);

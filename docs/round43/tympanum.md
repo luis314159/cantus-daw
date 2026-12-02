@@ -1182,3 +1182,46 @@ band by band (G3) and the envelope's wobble by rate (G6) - all three in the time
 because a spectrum reads magnitudes and the four complaints were all about how the sound
 moved. `CLAUDE.md`'s "Read first" now names it beside `docs/RELEASING.md`, which it is modelled
 on: a list of things already paid for once.
+
+## The plate's wander, and the two things that were not the cause
+
+The owner heard the ride's movement as wrong four times over, and the modulation map said what:
+its wobble sat in one rate where the recording spreads it, and it was half as deep. Two
+explanations were tested and measured false before the third was built.
+
+**Not the mode set.** The centres became K interleaved families with Wigner-repelled spacings,
+which is right on its own evidence - the identified lines' normalised spacings read P(s<0.3) =
+0.129 against 0.259 for a Poisson draw and 0.068 for one repelled family - but fifteen renders
+over families 1 to 6 and splits 0.4 to 1.6 Hz moved the wobble's concentration from 0.46 to 0.67,
+where **six draws of one setting** moved it from 0.49 to 0.57. The sweep cannot choose between
+settings it cannot separate from its own seed, so families stayed at 3 (the spacing statistics)
+and the split returned to 0.86 Hz (the envelope data). The attack centroid swings 25 % on the seed
+alone, which retires that column from this kind of sweep altogether.
+
+**Not the level spread inside a band.** Partials within 10 dB of their band's loudest: 8 on the
+recording, 7 on the render, 8 on its modes alone.
+
+**What it was**, reproduced on a synthetic set before a line of Rust was written: the decay and
+level scatter the model already carries. A band whose partials die at different rates is ruled by
+its longest-lived one after a moment, and one pair beats at one rate. A synthetic set with only
+those two scatters reads 23.5 / 0.11 / 0.48 / 0.04 for lumpiness, depth, concentration and slow
+share, against the render's 8.9 / 0.09 / 0.50 / 0.02. The same set with **±4 dB of slow amplitude
+wander** reads 11.2 / 0.20 / 0.23 / 0.12 against the recording's 9.9 / 0.19 / 0.24 / 0.08.
+
+So each mode's amplitude now drifts slowly by a few decibels, which is this voice's stand-in for
+modes trading energy through the plate's nonlinearity. Delivered: the crest went from 4.2 dB short
+to 0.2, the concentration and the slow share came inside tolerance for the first time, the
+third-octave judge improved from 5.78 to 5.58 dB without being aimed at, and five gates outside
+tolerance became two. The owner's word on it: *"va bien el ride ya suena mas real"*.
+
+The four numbers are `Spec` values with their sweep written beside them (`wander_db`, `wander_hz`,
+`click_db`, `floor_db`), and the noise floor is **off** on this plate - not for economy but
+because, read band by band against the recording's 9.8/10.1/10.0/10.6/9.6/9.2 dB of lumpiness, it
+takes the 6.4-12.8 kHz band to 6.4 where the wander alone leaves it at 8.2. The floor and the
+wander were standing in for the same physics and only one of them also answers the modulation.
+
+What stays open on the plate: the late spectrum is a decibel short (8.9 against 9.9, which neither
+mechanism reaches alone and both together overshoot), and **a third of the recording's strongest
+partials between 160 Hz and 3 kHz have nothing within a semitone in the model** - a gate that did
+not exist before this round and that no third-octave judge can see, since a third octave is 26 %
+wide.

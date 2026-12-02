@@ -643,6 +643,19 @@ pub(crate) struct Drum {
     peak: f64,
 }
 
+#[cfg(test)]
+fn loss_nl_scale() -> f64 {
+    std::env::var("CANTUS_LOSS_NL")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(1.0)
+}
+
+#[cfg(not(test))]
+fn loss_nl_scale() -> f64 {
+    1.0
+}
+
 impl Drum {
     /// Builds the drum (allocates; never on the audio thread).
     pub(crate) fn new(spec: &DrumSpec, sr: f32) -> Drum {
@@ -701,7 +714,9 @@ impl Drum {
             cross,
             rad: spec.rad,
             rad_net: spec.rad_net,
-            loss_nl: spec.loss_nl,
+            // A test-only multiplier, so the nonlinear loss can be swept against
+            // `nonlinear.py` without a rebuild a value. It does not exist in a shipped build.
+            loss_nl: spec.loss_nl * loss_nl_scale(),
             t_base: [spec.batter.tension, spec.resonant.tension],
             loss_scale: 1.0,
             beater: spec.beater.clone(),

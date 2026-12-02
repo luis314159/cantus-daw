@@ -32,6 +32,15 @@ pub(crate) struct FieldSpec {
     pub glow: [Vec<f64>; 2],
     /// The power the glow's feed is raised to (0: 1).
     pub glow_pow: f64,
+    /// **How fast the glow forgets**, in seconds. Zero means it forgets at the tail's own rate,
+    /// which is what every piece shipped with and which is wrong: the tail is the band ringing
+    /// down over seconds, and the nonlinearity that feeds the glow lives only while the head is
+    /// deflected. Measured through `Bank` on the shipped tom 1 over nine velocities, the slope
+    /// of the high band against the low one reads 1.16 and 1.24 in the 150-400 and 400-900 ms
+    /// windows where the drum itself reads **0.96 and 0.21** - the model is still making highs
+    /// out of lows half a second after the stick has gone. A glow with its own short time
+    /// constant stops when the deflection does.
+    pub glow_tau: f64,
 }
 
 /// A band-pass section (RBJ, peak gain 1) and its state (transposed direct form II).
@@ -134,6 +143,8 @@ struct Band {
     /// The tail's energy per microphone and its decay per sample.
     e: [f64; 2],
     k: [f64; 2],
+    /// The glow's own decay per sample: `k` when `glow_tau` is zero.
+    gk: [f64; 2],
 }
 
 /// The field, sounding.
@@ -149,6 +160,19 @@ impl Field {
     /// Builds the field (allocates); bands above 0.45 of the rate are left out.
     pub(crate) fn new(spec: &FieldSpec, sr: f64) -> Field {
         let mut bands = Vec::new();
+        // Test-only knobs, so the glow can be swept against `nonlinear.py` without a rebuild a
+        // value. They do not exist in a shipped build.
+        #[cfg(test)]
+        let env = |k: &str, d: f64| -> f64 {
+            std::env::var(k)
+                .ok()
+                .and_then(|v| v.trim().parse().ok())
+                .unwrap_or(d)
+        };
+        #[cfg(not(test))]
+        let env = |_: &str, d: f64| -> f64 { d };
+        let glow_tau = env("CANTUS_GLOW_TAU", spec.glow_tau);
+        let glow_scale = env("CANTUS_GLOW_GAIN", 1.0);
         let at = |v: &Vec<f64>, i: usize| v.get(i).copied().unwrap_or(0.0);
         for (i, &hz) in spec.hz.iter().enumerate() {
             if hz <= 0.0 || hz > 0.45 * sr {
@@ -174,10 +198,19 @@ impl Field {
                 norm: 1.0 / energy.sqrt(),
                 direct: [at(&spec.direct[0], i), at(&spec.direct[1], i)],
                 tail: [at(&spec.tail[0], i), at(&spec.tail[1], i)],
-                glow: [at(&spec.glow[0], i), at(&spec.glow[1], i)],
+                glow: [
+                    glow_scale * at(&spec.glow[0], i),
+                    glow_scale * at(&spec.glow[1], i),
+                ],
                 g: [0.0; 2],
                 e: [0.0; 2],
                 k: [k(0), k(1)],
+                gk: if glow_tau > 0.0 {
+                    let gk = math::exp(-1.0 / (glow_tau * sr));
+                    [gk, gk]
+                } else {
+                    [k(0), k(1)]
+                },
             });
         }
         Field {
@@ -211,7 +244,7 @@ impl Field {
                 band.e[m] = band.e[m] * band.k[m] + f * f;
             }
             for m in 0..2 {
-                band.g[m] = band.g[m] * band.k[m] + power;
+                band.g[m] = band.g[m] * band.gk[m] + power;
             }
             a += band.direct[0] * f
                 + n * (band.tail[0] * band.e[0].sqrt() + band.glow[0] * band.g[0].sqrt());
