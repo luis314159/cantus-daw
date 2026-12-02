@@ -1,0 +1,265 @@
+# Modelling an instrument, and proving it — the lessons every model paid for
+
+Read this before modelling an instrument or writing a measurement that will judge one, and again
+before calling a voice done. It is the companion to `docs/RELEASING.md`: the same kind of
+document, for the same reason. Every rule below cost something — a wrong law shipped, a day spent
+on a measurement that was its own artefact, or an owner listening to four renders and hearing in
+seconds what no test had caught. The receipts are named so nobody has to take any of it on faith.
+
+Rules are `M1`, `M2`… so a commit, a test or a review can cite one.
+
+---
+
+## A. The instrument that judges
+
+**M1. Pin every estimator on a signal whose answer you already know, before you believe anything
+it says — and pin it on the cases it will actually be asked about.** A block-RMS decay fit is
+accurate to 0.003 % on the frequency/T60 pairs a plate really has and cannot read a 100 Hz mode
+that died in 0.3 s; pinning it there would have failed a good estimator for a case no instrument
+presents. *(Round 43: the crossing estimator pinned to 0.00001 cents over 36 generated sinusoids;
+the decay estimator to 0.003 % over 8.)*
+
+**M2. A measurement believed too early is worse than no measurement.** Exemplar's plucked strings
+were 31 cents apart; replacing the modelled tuning with a *measured* one left them 13 cents apart,
+because the phase-drift estimator reads a real pluck — whose partials each decay at their own rate
+— **8 cents** from where it actually sounds. The model was right and the measurement was wrong. It
+took a third instrument that owed nothing to either (the spectral peak of the written file, read
+from outside the crate) to settle it.
+
+**M3. The window is part of the measurement, and it is where the mistakes live.** Named failures,
+all from one round:
+
+- a **3 ms** window is 144 samples, about 330 Hz of resolution: a regression over it fits the
+  smearing, and it reported the attack's tilt with the wrong sign;
+- a **Hann-windowed 0–20 ms** row attenuates the first millisecond almost to nothing, so it cannot
+  see a click *in either file*; calibrating a 1 ms event against it asked for twenty times the
+  energy;
+- the **maximum over a window** is the level at that window's *start*; a geometric follower
+  measured from ten time constants reads 7e−3 of the peak and says nothing about where it is going;
+- a **single Goertzel bin** of noise is chi-squared with two degrees of freedom and swings ±5 dB
+  on its own — it read 35 dB of "ripple" that was the measurement;
+- **density at a band's centre** reads the filter's spreading, not its level: a third-octave
+  band-pass at 12.8 kHz on a 48 kHz rate is 5.8 kHz wide;
+- a **±12 Hz baseband** cannot see a split of 26 Hz, and a **0.35 % clustering tolerance** merges
+  every pair tighter than itself — so neither can be used as evidence against tight pairs.
+
+Before quoting a number, write down what its window can and cannot resolve.
+
+**M4. A judge that reads magnitudes cannot see time.** A beat, a bloom, a click, a coherent attack
+and a stroke-dependent colour are all invisible to a third-octave judge. In round 43 the spectral
+judge said 4.8 dB a cell — a good figure — while the plate had a 1.4 Hz wobble on its loudest line,
+no broadband field at all and an attack 7 dB short. **Three times** it called the render fine and
+the owner said no. A model needs time-domain gates (`M20`).
+
+**M5. Judge against a reference take that can carry the question.** Three conclusions in one round
+came from a take too short for the decay being measured — DRSKit's files fade over their last
+22.5 %, and a soft ride take reads its own file length rather than the cymbal. The decay claim
+"40 % long above 3.4 kHz" was withdrawn for exactly this.
+
+**And against the right instrument, established by measurement and not by a path.** The reference
+library sits beside two others on this machine, and a whole afternoon's measurements of the ride
+were taken against a different kit's ride that happens to live under the same `Mics/Ride/` shape.
+It produced a confident, wrong headline - the model's attack "four times too dark and 11 dB soft" -
+and the numbers were self-consistent, because a different 20-inch cymbal is still a cymbal. What
+caught it was that they disagreed with the file the owner was actually listening to. So before a
+reference take is used: identify it. `pair.py --match` between the reference and the file the
+listening kit ships reads **0.01 dB over 140 cells** when they are the same recording, and nothing
+else does. One command, and it ends the question.
+
+**M6. Separate what the recording is from what the instrument is.** Under 160 Hz the ride
+recordings are the **stand and the floor**: two lines at 47.5 and 53.5 Hz that do not move with the
+stroke, appear on every articulation and every microphone, and survive the hi-hat being clamped
+shut. A plate model is **right** to be 25–37 dB short there, and counting those cells measures the
+studio's hardware. A quarter of the round's apparent error was never the model's. `pair.py --above`
+exists for this.
+
+**M7. Every number with its null, and with the selection that produced it.** An ESPRIT finds a
+band's *strongest* partials — that is why they are the identified ones — so the median of what it
+found over-states a typical mode, and the bias grows with the band's density. The same selection
+argument bounds the unmeasured modes from above (`M17`). State the selection or the number is
+decoration.
+
+**M8. When two instruments disagree, say so, say which you believed and why.** Prefer the one whose
+*other* readings have survived a falsification. Round 43's beat counter preferred a narrow split
+law; the envelope-wobble measure and the owner's ear preferred a wide one — and the beat counter's
+other population did not move when the modal density was raised 30 %, so it was not measuring what
+it was thought to. That falsification decided it, not a preference.
+
+---
+
+## B. Fitting a law to data
+
+**M9. Never fit a law to a population you selected by the very quantity you are fitting.** The
+split law was fitted to "the beats under 2.5 Hz", which truncates the distribution by construction;
+the fit could only reproduce its lower half, and every pair in the instrument then beat between
+0.4 and 2 Hz. The owner heard it as a slow vibration within seconds.
+
+**M10. A test that compares a stored number against arithmetic derived from that number tests
+nothing.** Exemplar's tuning test did exactly that and could not catch a 13-cent error.
+
+**M11. If a law needs a ceiling to stay physical, the ceiling is the warning.** The constant-0.81 %
+split needed a cap from 1.4 kHz up; needing it was the sign that the shape was wrong. A constant
+0.86 Hz never reaches its cap. When a guard starts doing work, re-derive the law.
+
+**M12. A band's behaviour is not a mode's behaviour.** On a real instrument a band is *fed*, so its
+envelope outlasts its own modes — the ride's 250 Hz band rings 10–12 s while its modes die in
+3.6–5.7. Fit per-mode quantities from per-mode measurements and per-band ones from bands, and say
+which you are doing. The design predicted this in writing and a band-fitted decay law shipped
+anyway, four times too long where the instrument is loudest.
+
+**M13. Read per line before you judge a population.** Those per-line decays looked like noise in
+aggregate — 4.4 to 45.6 s — and were steady per line across fourteen takes and three microphones;
+every wild value belonged to **one** near-floor line. Judging the population when the question is
+about each line is how that was missed for a whole round.
+
+**M14. Say what became an input rather than a prediction.** Using a measured observation curve makes
+the band levels an input, and the judge can no longer test them. Name what remains testable — the
+decay, the splits, the attack, the per-mode statistics — and name what the physics will have to
+**predict** later.
+
+---
+
+## C. The model itself
+
+**M15. Read the physically right quantity before tuning anything.** A microphone hears
+**acceleration**, not displacement: reading `Re z` straight into a lane left out `omega^2`, which is
+**84 dB across seven octaves**. The render's spectral centroid came out at 121 Hz where the
+recording's is 4 606.
+
+**M16. A mode shape takes both signs.** A log-normal weight is always positive, and with every mode
+driven from the same side of zero N modes add **coherently** at the attack and incoherently after —
+a 32 dB crest where the recording has 19, which is a click with a thin tail and not an instrument.
+
+**M17. What the analysis did not find must sit under its detection floor.** A mode no line reached
+took the local median plus 8.4 dB of scatter, so a two-sigma draw landed 17 dB over the median —
+louder than every measured line nearby — and became the loudest partial in its region, wobbling its
+band at 1.4 Hz. Cap the unmeasured by the weakest measured.
+
+**M18. Drive a derived component by the energy, not by the observed signal.** A band's observed
+signal beats at several hertz against its neighbours, but that is **interference at the microphone**
+and not an oscillation of the modes' energy — two modes beating do not trade energy. A noise floor
+followed from the observed square doubled the shimmer the modes already had.
+
+**M19. A measured level already contains the excitation that produced it.** Do not put a modelled
+excitation in front of it; that counts the contact twice, and it cost 10–20 dB above 500 Hz.
+Equally, the modes the measurement did **not** reach must carry the modelled excitation themselves.
+
+**M20. A sum of pure modes is not an instrument.** Without a broadband component between the lines,
+a plate reads **23 dB** a cell on the late-spectrum lumpiness statistic where the real one reads 10
+and a dense field reads 5.57, and it sounds synthetic however good the mode set is. Nothing in a
+modal bank closes that gap: four times the density moves it 4 dB. What closes it is a floor 20–28 dB
+under the partials.
+
+**M21. A partition must partition.** Choosing the nearest band centre and then testing its edges
+drops a frequency that lands exactly on one — a mode fell through and drove no band at all. One
+`floor` of a shifted index partitions by construction.
+
+**M22. Name every stand-in and the obligation it carries.** The plate's band field is a *parallel*
+path and not the energy-conserving chain: when the chain lands, the field's ratios must be
+**re-measured against it** and may go to zero. The test that keeps that honest measures the render,
+not the setting.
+
+---
+
+## D. The loop
+
+**M23. Render early and listen, even when it is obviously incomplete.** The first plate render was
+wrong by 84 dB and the measurement that said so took minutes. Waiting for the model to be "ready"
+would have buried that under three more deliveries.
+
+**M24. The owner's ear is an instrument, and it is the one that finds the mechanisms.** In one round
+it found: a plate read as a displacement, an all-positive weight set, a split law 27 times too fast,
+a decay law four times too long where the instrument is loudest, a missing broadband field, a shimmer
+doubled by its own follower, and a single generated mode louder than every measured one. Each time
+what he said was specific enough to locate — "muy grave", "muy vibroso", "una vibración lenta", "un
+pico alrededor de 1.1k que sube y baja" — and each time a spectral measure had already passed it.
+Give him the shortest thing that lets him say it precisely (`M25`).
+
+**M25. Build the listening tools the ear asks for; they cost an hour and they turn "algo raro" into
+a frequency and a rate.** Round 43's set: `listen_plate.py` (both files in step, both analysers live,
+a four-band EQ with solo for hunting), `plate_mod.py` (the modulation spectrum band by band — what
+rate each range goes up and down), `plate_field.py` (how much of the sound is not its modes),
+`plate_beats.py`, `plate_levels.py`, `pair.py --match --above`, `cymbal_look.py --file`. They are in
+`docs/DEVELOPING.md` §4.
+
+**M26. Withdraw a claim in its own commit, with the number that killed it.** Four claims were
+withdrawn in one round — a 6 Hz split that was the analysis window, a cascade budget that was a
+missing `omega^2`, a decay said to be 40 % long against a take too short to say, a modal density
+said to be 30 % low on an instrument that proved insensitive to it. A model's history is worth as
+much as its state, and a withdrawn claim that is only quietly deleted gets re-derived by the next
+person.
+
+**M27. A page is verified by rendering it in a browser, not by running its script.** The
+modulation page reached the owner blank twice. The data were right, the drawing code was right, and
+a node harness drew all 3 552 cells of it without complaint - because node has no `window`, and the
+page declared `const top`, which is a redeclaration of `window.top` and therefore a **parse** error
+in a browser. A parse error kills the whole script, so nothing ran at all: no axes, no labels, no
+cells. My first diagnosis - that the colour scale was too dark - was true and was not the reason.
+The check that would have caught it in ten seconds is the one `CLAUDE.md` already demands of the UI
+kit, applied to a page: render it and look.
+
+    chrome --headless=new --disable-gpu --window-size=1100,4200 --screenshot=<abs.png> file:///<abs.html>
+
+With a `window.onerror` trap injected into a copy, the same run prints the error into the title. Any
+analysis page a tool writes gets this before it is sent, and the names a browser already owns -
+`top`, `name`, `status`, `length`, `origin`, `parent`, `self`, `event`, `location`, `history`,
+`screen`, `closed`, `frames` - are never declared at a script's top level.
+
+---
+
+## E. The gates a voice must pass before it is called done
+
+The spectral judge was never enough. A voice is done when it passes **all** of these, each measured
+on a render and not asserted from its settings:
+
+| | gate | tool |
+|---|---|---|
+| G1 | the third-octave judge per stretch, with the level matched and the bands the recording does not own left out | `pair.py --plate --match --above` |
+| G2 | the **late-spectrum lumpiness**, within ~1.5 dB a band of the reference | `plate_field.py` |
+| G3 | the **modulation spectrum** band by band, no cell more than ~2 dB deeper than the reference, and no single rate owning a band that the reference spreads | `plate_mod.py` |
+| G4 | the **attack**: spectral centroid of the first 5 ms, and the crest, within ~15 % | `cymbal_look.py --file` |
+| G5 | the sustain's **statistics**: kurtosis, crest, envelope peak-to-median, KS against a normal | `cymbal_look.py --file` |
+| G6 | the **envelope wobble** by rate — the share under 2 Hz especially | `plate_mod.py`, `listen_plate.py` |
+| G7 | the owner's ear on a page that lets him filter and solo what he hears | `listen_plate.py` |
+
+G2, G3, G4 and G6 are the ones added by round 43, and each was added because it caught something
+G1 called fine.
+
+---
+
+## What this leaves open for Tympanum's plate, as of 2026-12-01
+
+1. **The mode set's spacing statistics - and a claim withdrawn.** This file said, on the day it
+   was written, that the identified lines come in frequency **families** and that the generator should
+   cluster them. A negative control (`M7`; 400 draws of 94 points from a Poisson process carrying the
+   found lines' own smoothed density) falsifies it. Observed against that null: gaps' sd/mean **0.90**
+   where the null gives 0.98-1.08; four groups of four or more where the null gives 2-3 (p = 0.14-0.33);
+   64 groups where the null gives 61-64; and **9** gaps under 6 Hz where the null gives 16-20
+   (p ~ 1.00). The lines are not clustered. They are mildly **repelled** - there are fewer close pairs
+   than chance, not more. Normalised spacings (each gap over its local mean) read P(s < 0.3) = 0.129
+   against 0.259 for Poisson and 0.068 for GOE level repulsion, and sd 0.77 against 1.00 and 0.52.
+   That is the signature of a **few independent repelled sequences interleaved** - a plate's symmetry
+   classes - which is "families" in the only sense the data support: not clusters in frequency, but
+   ladders that each repel internally and ignore each other.
+
+   Two confounds are not yet separated, and neither can be waved away (`M7`): the identification
+   **merged** poles closer than 0.35 % (1.4 Hz at 400 Hz, 10.5 at 3 kHz), which deletes small gaps and
+   so manufactures the very repulsion measured; and it found **94 of the ~255** modes Weyl predicts, a
+   37 % thinning which drives any statistic towards Poisson and so can only have hidden repulsion, not
+   made it. Simulating K interleaved GOE ladders and putting them through the same merge and the same
+   thinning reproduces the measurement at **K = 3-4**; without the merge it takes K = 2. So the answer
+   is between 2 and 4, and the merge has to be measured out before the generator is built on it - by
+   injecting pairs of known separation (3, 5, 8 Hz) into a render and running the real identification
+   over it, which is the detector's own pinning signal (`M1`).
+
+   What is already safe to build on: an even lattice of doublets is wrong, and it is wrong in the
+   **opposite** direction from clusters. The generator should draw K interleaved sequences with
+   Wigner-repelled spacings whose densities sum to Weyl's.
+
+2. **The nonlinear chain**, with four measured signatures waiting for it: a band outlasting its own
+   modes by 2–3×; the 2 kHz and 4 kHz octaves peaking at 261 and 487 ms where a linear bank peaks at
+   the strike; a hard stroke reading 5–10 dB brighter at 3–10 kHz than a soft one; and the broadband
+   floor the band field currently stands in for (`M22`).
+3. The strike through the drum's Hunt–Crossley contact, the zone shapes, the kit wiring, and the
+   end-to-end path through `CantusApp::assemble` — none of the plate is reachable from the app yet.
+4. Owner-only, and in `docs/beta-checklist.md`: his ear on the finished kit against a recording.

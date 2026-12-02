@@ -149,6 +149,9 @@ pub(crate) struct Field {
     /// a millisecond and a half, and inside the contact itself.
     armed: bool,
     rate: f64,
+    /// Energy multipliers, 1.0 unless the sweep's environment says otherwise.
+    click_gain: f64,
+    level_gain: f32,
 }
 
 /// The window the click's share was measured over: the **first millisecond**, unwindowed and
@@ -261,7 +264,23 @@ impl Field {
             on: true,
             armed: false,
             rate,
+            click_gain: 1.0,
+            level_gain: 1.0,
         }
+    }
+
+    /// The plate's own two gains: decibels on the strike's click, and decibels on the noise
+    /// floor, where `-60` or under means the floor is off and only the click is left. Both are
+    /// `Spec` values (`click_db`, `floor_db`), and both default to 0 dB so a field built and
+    /// never told is the one that was measured.
+    pub(crate) fn set_gains(&mut self, click_db: f64, floor_db: f64) {
+        // The click is calibrated as an energy, so its decibels are over ten.
+        self.click_gain = crate::math::powf(10.0f64, click_db / 10.0);
+        self.level_gain = if floor_db <= -60.0 {
+            0.0
+        } else {
+            crate::math::powf(10.0f32, floor_db as f32 / 20.0)
+        };
     }
 
     /// Off, and then it adds exactly nothing — the null the design asks for (T‑6/T‑10).
@@ -307,7 +326,7 @@ impl Field {
             // share was measured in (20 ms), and an impulse of amplitude `a` through this band
             // carries `a^2 * ir`. So the amplitude follows from the measurement and the strike,
             // with no level of its own to get wrong.
-            let want = b.share * b.want[0] * CLICK_WINDOW * rate;
+            let want = b.share * self.click_gain * b.want[0] * CLICK_WINDOW * rate;
             b.pending = (want / b.ir).sqrt();
         }
     }
@@ -323,6 +342,7 @@ impl Field {
             return (0.0, 0.0);
         }
         let mut out = [0.0f64; 2];
+        let level = self.level_gain as f64;
         for b in &mut self.bands {
             // The click rings out of its own filter, one event for both lanes.
             let c = b.click.tick(b.pending);
@@ -340,7 +360,7 @@ impl Field {
                 self.rng ^= self.rng << 5;
                 let w = (self.rng as f64 / u32::MAX as f64) * 2.0 - 1.0;
                 let n = b.noise[m].tick(w) * b.norm * 1.732_050_8;
-                *o += n * b.env[m].sqrt() * b.ratio[m] as f64;
+                *o += n * b.env[m].sqrt() * b.ratio[m] as f64 * level;
             }
         }
         (out[0] as f32, out[1] as f32)

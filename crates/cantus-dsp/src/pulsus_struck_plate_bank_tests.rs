@@ -731,8 +731,8 @@ fn the_poles_are_pinned() {
         "the ride at 48 kHz: {} poles, fingerprint {h:#018x}",
         b.built()
     );
-    assert_eq!(b.built(), 1_395, "the ride's mode count moved");
-    assert_eq!(h, 0xb1dc_bafd_6487_f2d5, "the ride's poles at 48 kHz moved");
+    assert_eq!(b.built(), 1_419, "the ride's mode count moved");
+    assert_eq!(h, 0x9143_a1cf_6fb1_0b1c, "the ride's poles at 48 kHz moved");
 }
 
 /// A struck plate falls silent, and the cull gets all the way there.
@@ -824,6 +824,46 @@ fn band_curve(pick: fn(&Line) -> f32, top: fn(&(f64, f32, f32)) -> f32) -> Vec<(
         .collect()
 }
 
+/// **The ceiling a mode no line reached may not pass**: the weakest level any line of its own
+/// half-octave was measured at, per lane. Half-octave bins, as the median curve uses, so the two
+/// are read off the same grouping.
+///
+/// This is the selection argument applied where it had been noticed and not acted on. An ESPRIT
+/// finds a band's *strongest* partials — that is why they are the identified ones — so a mode it
+/// did **not** find has to be under its detection floor in that band, and the weakest line it did
+/// find is the best estimate of that floor. Without the ceiling the median curve plus 8.4 dB of
+/// per-mode scatter lets a two-sigma draw land about 17 dB over the median, which is **above every
+/// measured line nearby**: a generated mode becomes the loudest partial in its region.
+///
+/// That is exactly what the owner heard. At 1 104.4 Hz a generated pair drew the loudest line in
+/// the whole 950–1 260 Hz region, with its partner 1.37 Hz away at −4 dB, so the band's envelope
+/// wobbled at 1.5 Hz with 1.67 dB of depth where the recording's moves at 3.75 Hz with 1.23 —
+/// the recording's band is crowded (its strong lines sit 1–3 Hz apart) and no single pair owns it.
+fn band_floor(pick: fn(&Line) -> f32) -> Vec<(f64, f64)> {
+    let mut bins: Vec<(i64, f64, Vec<f64>)> = Vec::new();
+    for l in RIDE.lines {
+        let v = pick(l);
+        if !v.is_finite() {
+            continue;
+        }
+        let b = (math::log2(l.hz / 63.0) * 2.0).floor() as i64;
+        match bins.iter_mut().find(|(k, _, _)| *k == b) {
+            Some((_, m, fs)) => {
+                *m = m.min(v as f64);
+                fs.push(math::log2(l.hz));
+            }
+            None => bins.push((b, v as f64, vec![math::log2(l.hz)])),
+        }
+    }
+    bins.sort_by_key(|(b, _, _)| *b);
+    bins.iter()
+        .map(|(_, m, fs)| {
+            let fbar = fs.iter().sum::<f64>() / fs.len() as f64;
+            (math::exp2(fbar), *m)
+        })
+        .collect()
+}
+
 /// The curve at `hz`, held **flat** outside the lines — and that flat is the honest end of what
 /// this render knows.
 ///
@@ -905,8 +945,41 @@ fn the_rides_first_sound() {
     let mass = RIDE.rho * g.h * g.s / 2.0;
     // To 20 kHz, not 16: the plate has modes up to the band's end and the recordings' loudest
     // octave is the top one.
-    let modes = ladder(&RIDE, 20_000.0);
+    // Two knobs for the sweep, and **test-only**: the mode set's family count and its split are
+    // the two numbers the modulation spectrum is fitted against, and sweeping them through a
+    // rebuild a value costs half a minute each. The spec's own values are the defaults, so a
+    // render with no environment set is the shipped voice to the bit.
+    let num = |k: &str| -> Option<f64> {
+        std::env::var_os(k)
+            .and_then(|v| v.into_string().ok())
+            .and_then(|v| v.trim().parse::<f64>().ok())
+    };
+    let mut spec = RIDE;
+    if let Some(v) = num("CANTUS_PLATE_FAMILIES") {
+        spec.families = v.max(1.0) as u32;
+    }
+    if let Some(v) = num("CANTUS_PLATE_SPLIT") {
+        spec.split_hz = v;
+    }
+    if let Some(v) = num("CANTUS_PLATE_SPLIT_SPREAD") {
+        spec.split_spread = v;
+    }
+    if let Some(v) = num("CANTUS_PLATE_SALT") {
+        // Another draw of the same plate. Without this there is no way to know what a number in
+        // the sweep is worth: if two salts of one setting differ as much as two settings do,
+        // then picking the best setting is picking noise.
+        spec.salt ^= v as u64;
+    }
+    let modes = ladder(&spec, 20_000.0);
     let mut b = Bank::new(&modes, SR);
+    // The wander: decibels of slow amplitude drift a mode, and its corner in hertz. Zero is the
+    // bank without it, to the bit.
+    // The plate's own four, with the sweep's environment allowed to override them: that is how
+    // they were chosen, and it is how the next question about them gets answered.
+    b.set_wander(
+        num("CANTUS_PLATE_WANDER_DB").unwrap_or(spec.wander_db) as f32,
+        num("CANTUS_PLATE_WANDER_HZ").unwrap_or(spec.wander_hz) as f32,
+    );
     // Three independent draws from the plate's own salt: the strike point, the close
     // microphone and the room. The measured 8.4 dB (gap-density) is the **net** per-mode
     // excitation scatter a recording shows, which is the strike and the microphone together, so
@@ -940,6 +1013,9 @@ fn the_rides_first_sound() {
     let drawn = std::env::var_os("CANTUS_PLATE_DRAWN").is_some();
     let near_c = band_curve(|l| l.near_db, |r| r.1);
     let side_c = band_curve(|l| l.side_db, |r| r.2);
+    // And the ceiling the scatter may not lift a mode past.
+    let near_f = band_floor(|l| l.near_db);
+    let side_f = band_floor(|l| l.side_db);
     assert_eq!(
         b.built(),
         modes.len(),
@@ -984,15 +1060,33 @@ fn the_rides_first_sound() {
             }
             (math::powf(10.0f64, db / 20.0) / gi * sign(salt)) as f32
         };
+        // A measured line keeps its measured level. A mode no line reached takes the local
+        // median plus the measured scatter, **capped at the weakest line of its own half
+        // octave**: it was not identified, so it cannot have been louder than the quietest thing
+        // that was. Above 2.9 kHz there are no lines and nothing to cap against, so the residual
+        // curve stands alone there.
+        let cap = |f: &[(f64, f64)], v: f64| -> f64 {
+            if f.is_empty() || hz > 2_900.0 {
+                v
+            } else {
+                v.min(read_curve(f, hz) + 2.0)
+            }
+        };
         let near_db = if m.near_db.is_finite() {
             m.near_db as f64
         } else {
-            read_curve(&near_c, hz) + 8.4 * draw(0x51A2_0000, i)
+            cap(
+                &near_f,
+                read_curve(&near_c, hz) + 8.4 * draw(0x51A2_0000, i),
+            )
         };
         let side_db = if m.side_db.is_finite() {
             m.side_db as f64
         } else {
-            read_curve(&side_c, hz) + 8.4 * draw(0x51A3_0000, i)
+            cap(
+                &side_f,
+                read_curve(&side_c, hz) + 8.4 * draw(0x51A3_0000, i),
+            )
         };
         b.set_lane(i, lane(near_db, 0x51B2_0000), lane(side_db, 0x51B3_0000));
     }
@@ -1033,6 +1127,10 @@ fn the_rides_first_sound() {
     let mut live: Vec<(f64, usize)> = Vec::new();
     let mut fld = super::super::field::Field::new(SR, RIDE.salt);
     fld.set_on(std::env::var_os("CANTUS_PLATE_NOFIELD").is_none());
+    fld.set_gains(
+        num("CANTUS_PLATE_CLICK_DB").unwrap_or(spec.click_db),
+        num("CANTUS_PLATE_FIELD_DB").unwrap_or(spec.floor_db),
+    );
     let only = std::env::var_os("CANTUS_PLATE_FIELDONLY").is_some();
     let mut fe_near = vec![0.0f32; super::super::field::BANDS];
     let mut fe_side = vec![0.0f32; super::super::field::BANDS];

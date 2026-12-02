@@ -18,7 +18,12 @@
 //!   carrying ±2.5 % in every frequency.
 //! - **The identified lines carry the low end**, where they are sparse and real, and the
 //!   lattice takes over above them.
-//! - **A jittered lattice, never a Poisson draw**: the measured gap distributions have sd/mean
+//! - **Interleaved repelled families, never a lattice and never a Poisson draw** (`families`):
+//!   within a family the spacings are Wigner's, between families nothing is coordinated. The
+//!   lattice this replaced is kept in the history because its failure is instructive - it put
+//!   every centre 22.9 Hz apart to within +-40 %, so the only beats a listener could hear were
+//!   the doublet splits and the render's wobble piled into one rate.
+//! - The old note, left for the record: the measured gap distributions have sd/mean
 //!   well under 1 and *zero* gaps under 0.5 Hz in 40 of 40 band cells (level repulsion in a
 //!   chaotic plate), where a Poisson draw at this density would put a third of the modes within
 //!   a hertz of a neighbour.
@@ -42,6 +47,15 @@
 #![allow(dead_code)]
 
 use crate::math;
+
+/// The share of the mean thickness that carries the **modal density** — an experiment's knob
+/// while round 43 settles it (see `geometry`). 0.94 is what the design assumed.
+pub(crate) const DENSITY_H: f64 = 0.94;
+
+/// The range the mode set is always drawn over, whatever top a caller asks for. Above the band,
+/// so no plate is ever cut short by it, and fixed, so a set built to one top is the low end of a
+/// set built to another.
+const LADDER_TO: f64 = 24_000.0;
 
 /// The resonator that plays a set: one exact (impulse-invariant) step a sample, f32 poles,
 /// both observation lanes.
@@ -139,13 +153,59 @@ pub(crate) struct Spec {
     pub split_hz: f64,
     pub split_spread: f64,
     pub split_cap: f64,
-    /// The lattice's jitter as a share of the mean spacing (0.4), and the smallest gap any
-    /// two modes may have (0.5 Hz, the measured floor).
-    pub jitter: f64,
+    /// How many **independent families** the pair centres are drawn as, and the smallest gap
+    /// any two modes may have.
+    ///
+    /// A plate's modes are not spread evenly and are not a Poisson sprinkle. Within one
+    /// symmetry class the eigenvalues **repel** - a chaotic shape's spacings follow Wigner's
+    /// surmise, `P(s) = (pi/2) s exp(-pi s^2/4)` - and a plate has several such classes, which
+    /// interleave and ignore each other. The identified lines measure that: their normalised
+    /// spacings read `P(s < 0.3) = 0.129` against 0.259 for a Poisson draw and 0.068 for one
+    /// repelled family, and simulating K families through the identification's own 0.35 %
+    /// merge puts K at 3-4 (2 without the merge).
+    ///
+    /// **It is also what the modulation spectrum demanded.** The lattice this replaced put a
+    /// pair every 22.9 Hz with +-40 % of jitter, so the only gaps left inside the 1-20 Hz band
+    /// a listener hears as a wobble were the doublet splits - all drawn from one law - and the
+    /// render's wobble piled into one rate: `gates.py` read its concentration at **0.53**
+    /// where the recording is **0.24**, and its share under 2 Hz at 0.02 where the recording
+    /// is 0.08. Interleaved families spread the centre gaps over roughly 1-60 Hz, which is
+    /// where the study's own envelope data put the ride's beats: a slow population at 0.86 Hz
+    /// (the pair) and a fast one at 6-9 Hz (the neighbour), with 13 % over 12 Hz.
+    pub families: u32,
     pub min_gap_hz: f64,
     /// How far a single mode's decay strays from its band's law: the factor the measured
     /// per-line p10–p90 spans (2.0–2.6).
     pub loss_scatter: f64,
+    /// **The wander**: how many decibels each mode's amplitude drifts, and the drift's corner in
+    /// hertz. Zero is a steady bank, to the bit.
+    ///
+    /// This is the plate's stand-in for its modes trading energy through the nonlinearity
+    /// (`M22`), and it is what a sweep settled rather than what anyone chose. Twelve renders
+    /// over 0 to 6 dB, with and without the noise floor, scored on every gate divided by that
+    /// gate's own measured tolerance: 3, 4 and 5 dB score 4.79, 4.84 and 4.72, where four draws
+    /// of one setting spread over 1.37. So the sum cannot choose, and the choice is made on the
+    /// worst single gate instead - 1.04 tolerances at 3 dB against 1.49 and 1.74 - and on the
+    /// late spectrum read band by band, where 3 dB is the flattest and the recording is flat.
+    pub wander_db: f64,
+    pub wander_hz: f64,
+    /// The strike's click, in decibels over the share that was measured, and the noise floor's
+    /// own level in decibels (at or under -60 it is off).
+    ///
+    /// **The floor is off on this plate, and that is a measurement.** Read band by band against
+    /// the recording's 9.8, 10.1, 10.0, 10.6, 9.6, 9.2 dB of late-spectrum lumpiness, the floor
+    /// takes the 6.4-12.8 kHz band to **6.4** - 2.8 dB under - while the wander alone leaves it
+    /// at 8.2, and with both it is 6.4 again. `plate_field.py`'s own docstring says why this was
+    /// always possible: its statistic falls as readily when lines are *broadened* as when noise
+    /// is put between them, and it cannot tell the two apart. The floor and the wander were
+    /// standing in for the same physics, and the wander is the one that also answers the
+    /// modulation. The click stays: it is a separate, separately measured mechanism.
+    ///
+    /// The click's +5.5 dB is the one number in this group the sweep settled outright - within
+    /// one salt the crest reads 16.85, 17.66, 18.49 and 19.33 dB at +3, +4, +5 and +6 against
+    /// the recording's 18.9.
+    pub click_db: f64,
+    pub floor_db: f64,
     /// This plate's own salt: every draw comes from a count and a salt, never from a running
     /// generator, so the set is the same on every machine and in any order.
     pub salt: u64,
@@ -174,7 +234,7 @@ impl Spec {
         let a = 0.0254 * self.diameter_in / 2.0;
         let s = 1.04 * std::f64::consts::PI * a * a;
         let h = (self.mass_g * 1.0e-3) / (self.rho * s);
-        let h_harm = 0.94 * h;
+        let h_harm = DENSITY_H * h;
         let e = self.e_gpa * 1.0e9;
         let d = e * h * h * h / (12.0 * (1.0 - self.nu * self.nu));
         let per_hz = s / (2.0 * h_harm) * (12.0 * self.rho * (1.0 - self.nu * self.nu) / e).sqrt();
@@ -343,18 +403,65 @@ pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
             push(l.hz, u32::MAX, l.t60, l.near_db, l.side_db, &mut count);
         }
     }
-    // And the lattice above them: a pair a step, so the pairs' own members make up the modal
-    // density and the splitting adds no modes.
+    // And the families above them: a pair a step on average, so the pairs' own members make up
+    // the modal density and the splitting adds no modes.
+    //
+    // The centres are **K interleaved repelled ladders**, not one jittered lattice. Inside a
+    // family each gap is a Wigner draw of the family's own mean spacing, `K * step`; the
+    // families never see each other, so where two of them happen to coincide the centres land
+    // close - which is the whole point, and what a lattice of any jitter cannot do. The gaps
+    // between adjacent centres then run from under a hertz to sixty, instead of 13.7 to 32.
     let step = 2.0 / g.per_hz;
-    let mut centre = spec.lows_to + 0.5 * step;
-    let mut pair = 0u32;
-    // Every centre inside the band gives **exactly two** modes, whatever the jitter did with
-    // it. Nothing is dropped: dropping would make the mode count depend on the salt and pull
-    // the density under the plate's own (measured on the first version of this: the pairs came
-    // every 24.6 Hz where the density asks for 22.8, and two salts built different kits).
-    while centre < fmax {
-        let jitter = spec.jitter * step * (2.0 * draw(spec.salt, pair as u64) - 1.0);
-        let f = centre + jitter;
+    let fams = spec.families.max(1);
+    let mut centres: Vec<f64> = Vec::with_capacity(((fmax - spec.lows_to) / step) as usize + 8);
+    // **The span is the plate's whole range and never the caller's `fmax`.** The gaps are drawn
+    // for a fixed count and scaled to fill the span, so if the span moved with `fmax` then
+    // asking for 4 kHz would not give the low end of what 20 kHz gives - and the set must be a
+    // prefix of itself, which a test holds. So the draw is always over the same range and the
+    // modes over `fmax` are simply not pushed.
+    let top = fmax.max(LADDER_TO);
+    let span = top - spec.lows_to;
+    for fam in 0..fams {
+        // Each family draws from its own stream, so the set is a function of the salt and
+        // nothing else - no running generator, no dependence on order.
+        let salt = spec.salt ^ 0x9E37_79B9 ^ ((fam as u64) << 40);
+        // **The count is fixed before a single gap is drawn**, and the gaps are then scaled to
+        // fill the span exactly. A free walk ends wherever its draws take it, which makes the
+        // mode count a function of the salt - and this file's own test caught that: two salts
+        // built kits of 689 and 681 modes, which is the plate's density moving with a random
+        // seed. Scaling conditions the gaps on their total, and with over two hundred of them
+        // in a family that costs the distribution nothing worth measuring.
+        let n = ((span / (step * fams as f64)).round() as usize).max(1);
+        let mut gaps: Vec<f64> = Vec::with_capacity(n);
+        let mut total = 0.0;
+        for i in 0..n {
+            // Wigner's surmise by its inverse law: `s = sqrt(-4 ln(1 - u) / pi)`, whose mean is
+            // 1. Capped at 3.5, where the distribution has 4 parts in 10 000 left, so one
+            // extreme draw cannot open a hole the rest would have to pay for.
+            let u = draw(salt, i as u64).min(1.0 - 1.0e-12);
+            let g = (-4.0 * math::ln(1.0 - u) / core::f64::consts::PI)
+                .sqrt()
+                .min(3.5);
+            total += g;
+            gaps.push(g);
+        }
+        let scale = if total > 0.0 { span / total } else { 0.0 };
+        let mut cum = 0.0;
+        for g in gaps {
+            cum += g;
+            let f = spec.lows_to + scale * (cum - 0.5 * g);
+            if f < fmax {
+                centres.push(f);
+            }
+        }
+    }
+    centres.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    // Every centre gives **exactly two** modes. Nothing is dropped: dropping would make the
+    // mode count depend on the salt and pull the density under the plate's own (measured on the
+    // first version of this: the pairs came every 24.6 Hz where the density asks for 22.8, and
+    // two salts built different kits).
+    for (pair, f) in centres.into_iter().enumerate() {
+        let pair = pair as u32;
         // The split: the measured hertz, with this pair's own draw from the measured spread,
         // and never more than its share of the spacing (a guard that no longer bites — 0.86 Hz
         // against a 22.9 Hz pair spacing — which is itself a sign the law is the right shape:
@@ -362,24 +469,22 @@ pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
         let sp = (spec.split_hz * spread_of(spec, pair)).min(spec.split_cap * step);
         push(f - 0.5 * sp, pair, f32::NAN, f32::NAN, f32::NAN, &mut count);
         push(f + 0.5 * sp, pair, f32::NAN, f32::NAN, f32::NAN, &mut count);
-        pair += 1;
-        centre += step;
     }
     out.sort_by(|a, b| a.hz.partial_cmp(&b.hz).unwrap_or(std::cmp::Ordering::Equal));
     let shift = anchor(spec, &mut out, fmax);
     out.sort_by(|a, b| a.hz.partial_cmp(&b.hz).unwrap_or(std::cmp::Ordering::Equal));
-    // **Level repulsion**, which is the measurement and not a tidy-up: a chaotic plate's modes
-    // keep away from each other — zero gaps under 0.5 Hz in 40 of 40 measured band cells, where
-    // a Poisson draw at this density would put a third of them within a hertz of a neighbour.
-    // So two modes that the jitter brought too close are **pushed apart**, never removed.
+    // A **numerical** floor, and no longer a physical one. This used to clamp every gap open to
+    // 0.5 Hz, on the grounds that the identified lines show no gap under 0.5 Hz in 40 of 40
+    // band cells. That is not a property of the plate: the identification clusters ESPRIT's
+    // poles at 0.35 %, which is 1.4 Hz at 400 Hz and 10.5 at 3 kHz, so it **cannot report** a
+    // gap under half a hertz anywhere. The floor was a detection limit enforced as physics -
+    // the same mistake, in the same data, as the split law that was fitted to beats under
+    // 2.5 Hz after classifying everything slower as the pair.
     //
-    // **But never the two members of one pair.** Repulsion is between modes that are free to
-    // avoid each other; a split doublet is one degenerate mode pulled apart, which is the one
-    // case where a tiny gap is what was measured — the envelope data has pairs beating at
-    // 0.42 Hz, under this floor. The 0.5 Hz floor came from the identified lines' own gap
-    // distribution, and that analysis cannot resolve a sub-hertz pair in the first place, so
-    // applying it to a pair would be a resolution limit enforced as physics. Without this
-    // clause about a fifth of the ride's pairs would be clamped open to 0.5 Hz.
+    // The clause that exempted a doublet from it said as much already, and what is left here is
+    // only a guard against two modes landing on the same frequency, where two identical poles
+    // would ring as one of twice the weight. Repulsion now comes from where it belongs: inside
+    // a family, by construction, as a Wigner draw.
     for i in 1..out.len() {
         if out[i].pair != u32::MAX && out[i].pair == out[i - 1].pair {
             continue;
@@ -406,39 +511,76 @@ pub(crate) fn ladder_with_shift(spec: &Spec, fmax: f64) -> (Vec<Mode>, f64) {
 /// Returns how far the furthest line had to reach, so a test can say whether the lattice was
 /// dense enough to carry them.
 fn anchor(spec: &Spec, out: &mut [Mode], fmax: f64) -> f64 {
+    // The lines this build can carry, ascending.
+    let mut lines: Vec<&Line> = spec
+        .lines
+        .iter()
+        .filter(|l| l.hz >= spec.lows_to && l.hz < fmax)
+        .collect();
+    lines.sort_by(|a, b| a.hz.partial_cmp(&b.hz).unwrap_or(std::cmp::Ordering::Equal));
+    // The modes a line may take - everything the families made, in frequency order, since
+    // `out` is sorted. `u32::MAX` is a mode that is already measured: a line under `lows_to`.
+    let cand: Vec<usize> = out
+        .iter()
+        .enumerate()
+        .filter(|(_, m)| m.pair != u32::MAX)
+        .map(|(i, _)| i)
+        .collect();
+    let (n, m) = (lines.len(), cand.len());
+    if n == 0 || m < n {
+        return 0.0;
+    }
+    // **A monotone assignment, and no longer each line's nearest free mode.** Nearest-free is
+    // greedy and depends on the order the lines are read in: once a crowded region's modes are
+    // taken, a later line has to reach right across the thin spot the earlier ones left. With
+    // an even lattice that cost a spacing or two and nobody noticed; with the repelled families
+    // it reached **76.6 Hz** where the modes are 22.8 Hz apart, which drags a measured line's
+    // mode out of its own neighbourhood and leaves a hole behind it.
+    //
+    // Both sets lie on one axis and the lines keep their order, so the assignment that
+    // minimises the total reach is order-preserving, and a dynamic programme finds that one
+    // exactly: `f(i, j)` is the best cost for lines `i..n` out of candidates `j..m`, either
+    // skipping candidate `j` or spending it on line `i`. Ninety-four lines by fourteen hundred
+    // modes is 130 000 steps, off the audio thread, once when a plate is built.
+    let mut take = vec![false; n * m];
+    let mut next = vec![0.0f64; m + 1];
+    let mut cur = vec![f64::INFINITY; m + 1];
+    for i in (0..n).rev() {
+        cur[m] = f64::INFINITY;
+        for j in (0..m).rev() {
+            let skip = cur[j + 1];
+            let spend = (out[cand[j]].hz as f64 - lines[i].hz).abs() + next[j + 1];
+            if spend.is_finite() && spend <= skip {
+                cur[j] = spend;
+                take[i * m + j] = true;
+            } else {
+                cur[j] = skip;
+            }
+        }
+        std::mem::swap(&mut next, &mut cur);
+    }
     let mut worst = 0.0f64;
-    for l in spec.lines {
-        if l.hz < spec.lows_to || l.hz >= fmax {
-            continue;
+    let mut j = 0usize;
+    for (i, l) in lines.iter().enumerate() {
+        while j < m && !take[i * m + j] {
+            j += 1;
         }
-        let mut best = usize::MAX;
-        let mut dist = f64::MAX;
-        for (i, m) in out.iter().enumerate() {
-            // `u32::MAX` is a mode that is already measured — a line under `lows_to`, or one an
-            // earlier line took. A line never takes another line's mode.
-            if m.pair == u32::MAX {
-                continue;
-            }
-            let d = (m.hz as f64 - l.hz).abs();
-            if d < dist {
-                dist = d;
-                best = i;
-            }
+        if j >= m {
+            break;
         }
-        if best == usize::MAX {
-            continue;
-        }
-        worst = worst.max(dist);
-        out[best].hz = l.hz as f32;
-        out[best].near_db = l.near_db;
-        out[best].side_db = l.side_db;
-        out[best].pair = u32::MAX;
+        let idx = cand[j];
+        j += 1;
+        worst = worst.max((out[idx].hz as f64 - l.hz).abs());
+        out[idx].hz = l.hz as f32;
+        out[idx].near_db = l.near_db;
+        out[idx].side_db = l.side_db;
+        out[idx].pair = u32::MAX;
         // Its measured decay comes with it, and replaces whatever the law and the draw gave the
         // mode it took. **This is the correction that answered "se escucha muy grave"**: the law
         // rings 251-362 Hz for 14.5 s where those lines die in 3.6-5.7, and that band carries
         // this ride's loudest partial.
         if l.t60.is_finite() && l.t60 > 0.0 {
-            out[best].sigma = 6.9078 / l.t60;
+            out[idx].sigma = 6.9078 / l.t60;
         }
     }
     worst
@@ -484,10 +626,14 @@ pub(crate) const RIDE: Spec = Spec {
     loss_to: 10_000.0,
     top: &[(11_200.0, 0.98)],
     split_hz: 0.86,
-    split_spread: 5.0,
+    split_spread: 3.4,
     split_cap: 0.5,
-    jitter: 0.4,
-    min_gap_hz: 0.5,
+    families: 3,
+    wander_db: 3.0,
+    wander_hz: 3.0,
+    click_db: 5.5,
+    floor_db: -60.0,
+    min_gap_hz: 0.02,
     loss_scatter: 2.2,
     salt: 0x0001_0000_0052_4944,
 };

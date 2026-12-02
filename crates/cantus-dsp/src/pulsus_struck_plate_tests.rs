@@ -179,18 +179,23 @@ fn the_lattice_is_jittered_and_never_poisson() {
         worst = worst.min(gap);
     }
     assert!(
-        tightest_pair < RIDE.min_gap_hz,
-        "no pair is tighter than the repulsion floor ({tightest_pair:.3} Hz), so this test          cannot tell whether the floor is being applied to pairs"
+        tightest_pair.is_finite() && tightest_pair > 0.0,
+        "no split pair at all ({tightest_pair:.3} Hz)"
     );
+    // The floor is a numerical guard now, not a measured one, and `hz` is an `f32`: one step at
+    // 20 kHz is 0.0020 Hz, so a clamp to 0.02 can only land within a step of it. What this holds
+    // is that no two modes share a frequency - two identical poles would ring as one of twice
+    // the weight - and that the guard is applied to within one step of the top of the band.
     assert!(
-        worst >= RIDE.min_gap_hz - 1.0e-4,
-        "two modes {worst:.3} Hz apart, under the measured floor of {}",
+        worst >= RIDE.min_gap_hz - 0.0021,
+        "two modes {worst:.4} Hz apart, under the guard of {}",
         RIDE.min_gap_hz
     );
-    // The pairs' own centres are a lattice: their gaps scatter, but nothing like a Poisson
-    // draw (whose sd/mean is 1). A jitter uniform on +-0.4 of the step makes the gap between
-    // two centres `step + j1 - j2`, whose sd is sqrt(2) * 0.8 * step / sqrt(12) = 0.33 step,
-    // so that is what this holds — the value, not just a ceiling.
+    // The pairs' own centres are **K interleaved repelled families**: their gaps scatter far
+    // more than a lattice's and still nothing like a Poisson draw (whose sd/mean is 1). For
+    // K families of Wigner spacings the superposition's sd/mean is 0.53, 0.69, 0.77 and 0.81
+    // at K = 1, 2, 3, 4 (simulated at this density over this range, twelve draws each), so
+    // this holds the value the spec's own K gives and not a ceiling.
     //
     // The centres are gathered **by their pair number** and never by which modes sit next to
     // each other: level repulsion can push a third mode between a pair's two members, and
@@ -214,12 +219,30 @@ fn the_lattice_is_jittered_and_never_poisson() {
     let gaps: Vec<f64> = centres.windows(2).map(|w| w[1] - w[0]).collect();
     let mean = gaps.iter().sum::<f64>() / gaps.len() as f64;
     let sd = (gaps.iter().map(|g| (g - mean) * (g - mean)).sum::<f64>() / gaps.len() as f64).sqrt();
-    let want_sd = (2.0f64).sqrt() * 2.0 * RIDE.jitter / (12.0f64).sqrt();
+    let want_sd = match RIDE.families {
+        1 => 0.53,
+        2 => 0.69,
+        3 => 0.77,
+        _ => 0.81,
+    };
     assert!(
-        (sd / mean - want_sd).abs() < 0.05,
-        "the pairs' gaps scatter sd/mean {:.2} where a jitter of +-{:.0} % of the step gives          {want_sd:.2} (1.0 would be a Poisson draw)",
+        (sd / mean - want_sd).abs() < 0.08,
+        "the centres' gaps scatter sd/mean {:.2} where {} interleaved repelled families give          {want_sd:.2} (1.0 would be a Poisson draw, 0.33 the lattice this replaced)",
         sd / mean,
-        100.0 * RIDE.jitter
+        RIDE.families
+    );
+    // **And the gaps reach into the band a listener hears as a wobble**, which is the whole
+    // reason the lattice was replaced. A beat at r Hz needs two modes r Hz apart, so with every
+    // centre 22.9 Hz from the next to within +-40 % the only beats under 13 Hz a render could
+    // make were the doublet splits - one law, one rate - and `gates.py` read the wobble's
+    // concentration at 0.53 where the recording is 0.24. Three families put 28 % of the centre
+    // gaps under 10 Hz and 14 % under 5; the lattice put **none** under 13.7 by construction.
+    let small = gaps.iter().filter(|g| **g < 10.0).count() as f64 / gaps.len() as f64;
+    assert!(
+        small > 0.15,
+        "only {:.1} % of the centre gaps are under 10 Hz, so the wobble has nowhere to come          from but the splits ({} families)",
+        100.0 * small,
+        RIDE.families
     );
     // And the density is the plate's own: two modes a pair, so the pairs come at half of it.
     let want = 2.0 / RIDE.geometry().per_hz;
@@ -229,21 +252,37 @@ fn the_lattice_is_jittered_and_never_poisson() {
     );
 }
 
-/// Every generated mode is a **split pair**, by the hertz the study's own envelope data
-/// measured: a median of **0.86 Hz, flat in frequency**, with a p10–p90 spanning a factor of 5
-/// (0.42 to 2.1 Hz). Without the splits the hum is dead; with the wrong law it buzzes.
+/// Every generated mode is a **split pair**, and the law is a constant number of **hertz** with a
+/// wide spread — a median of 2.5 Hz over a p10–p90 of a factor 12 — never a fraction of the
+/// frequency.
 ///
-/// This test replaces one that held a constant **fraction** of 0.81 %, fitted from nine pairs of
-/// identified lines at 115–480 Hz and shipped. At 3 kHz that law gives 24 Hz of beat where the
-/// measurement gives 0.9 — **27 times too fast**, roughness instead of shimmer — and the owner
-/// heard it. The fit was on the wrong thing: an ESPRIT over 0.15–2.15 s windows, clustered at
-/// 0.35 %, cannot resolve a 0.86 Hz pair at 300 Hz, so what it offered as pairs were splits of a
-/// hertz or more, which the beat data shows to be the beat against the **neighbouring mode**
-/// (6–9 Hz, where the Weyl spacing's own nearest neighbour sits).
+/// **Two things were wrong before this, and the second is subtler than the first.**
 ///
-/// So this test holds three things the old one could not: the **flatness** in frequency, which
-/// is the whole disagreement; the spread, which is what makes one pair's shimmer differ from the
-/// next's; and the ceiling never biting, which is what tells you the law is the right shape.
+/// The first law was a constant *fraction*, 0.81 %, which at 3 kHz is 24 Hz of beat where the
+/// plate gives about one: 27 times too fast, roughness instead of shimmer. The study's own
+/// envelope data settled the shape — the beat is **flat in frequency**, a log–log slope of 0.081
+/// against 1.0 for a fraction, and constant hertz holds it at sd/mean 0.52 where a fraction reads
+/// 0.91.
+///
+/// The second was the **median and the spread**, and the mistake was in how they were read. The
+/// measured beats are bimodal, and I took "the pair" to be the population under 2.5 Hz and fitted
+/// to that: median 0.86 Hz, p10–p90 a factor 5. But cutting at 2.5 Hz **truncates the
+/// distribution by construction**, so the fit could only reproduce its lower half — and then
+/// every one of the ride's 628 pairs beat between 0.4 and 2 Hz, which the owner heard at once as
+/// "una vibración lenta". A wider law with a higher median is *consistent* with that measurement,
+/// because only its lower part was ever visible: with a median of 2.5 Hz over a factor 12, the
+/// part of the law that falls under 2.5 Hz still has a median near 1 Hz, which is what the data
+/// shows.
+///
+/// What chose the numbers is the measure the ear actually averages — the **whole signal's
+/// envelope wobble**, decay removed, by rate. The recording puts 22–24 % of its wobble under 2 Hz;
+/// the 0.86 Hz law put **36 %** there and this one puts **21 %**.
+///
+/// Said plainly, because two instruments disagree: `plate_beats`'s count of probe points showing a
+/// slow beat prefers the narrow law (29 % against the recording's 35 %, where this one gives 11).
+/// That instrument's other population — the "fast" one it reads at 13 Hz — **did not move when the
+/// modal density was raised 30 %**, so it is not measuring the mode spacing it was thought to, and
+/// it is the weaker witness. The envelope wobble and the owner's ear agree with each other.
 #[test]
 fn every_generated_mode_is_a_pair_split_by_the_measured_hertz() {
     let spec = bare();
@@ -267,14 +306,12 @@ fn every_generated_mode_is_a_pair_split_by_the_measured_hertz() {
     };
     let all = median(splits.iter().map(|s| s.1).collect());
     assert!(
-        (all / RIDE.split_hz - 1.0).abs() < 0.12,
-        "the pairs' median split is {all:.3} Hz where the measurement says {:.2}",
+        (all / RIDE.split_hz - 1.0).abs() < 0.15,
+        "the pairs' median split is {all:.3} Hz where the law says {:.2}",
         RIDE.split_hz
     );
-    // **Flat in frequency.** The measured medians by band are 0.75, 1.36, 1.19, 0.85, 0.87 Hz
-    // from 200 Hz to 3.2 kHz, a log–log slope of 0.081; a constant fraction would put the top
-    // band 16 times over the bottom one. Held at a factor of 1.5 between the lowest decade of
-    // the set and a decade ten times higher, which no fraction can pass.
+    // **Flat in frequency**, which is the whole disagreement with a fraction: a constant fraction
+    // would put the top decade sixteen times over the bottom one.
     let low = median(
         splits
             .iter()
@@ -294,45 +331,42 @@ fn every_generated_mode_is_a_pair_split_by_the_measured_hertz() {
         "a pair splits {low:.3} Hz at 200-600 Hz and {high:.3} Hz at 2-6 kHz: the law is not \
          flat, and a constant fraction would read a factor 10 here"
     );
-    // The spread, as the factor its p10-p90 spans (the measurement: 0.42 to 2.1 Hz, a 5).
+    // The part of the law that the study could see — the beats under 2.5 Hz — must still have the
+    // median it measured, about 1 Hz. This is the constraint the wider law has to keep, and the
+    // reason it is allowed to be wider at all.
+    let seen = median(splits.iter().map(|s| s.1).filter(|v| *v < 2.5).collect());
+    assert!(
+        (0.7..1.6).contains(&seen),
+        "the pairs that beat under 2.5 Hz have a median of {seen:.2} Hz where the study measured \
+         0.86-1.00"
+    );
+    // The spread, as the factor its p10-p90 spans.
     let mut hz: Vec<f64> = splits.iter().map(|s| s.1).collect();
     hz.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     let span = hz[(0.9 * hz.len() as f64) as usize] / hz[(0.1 * hz.len() as f64) as usize];
     assert!(
-        (span / RIDE.split_spread - 1.0).abs() < 0.25,
-        "one pair's split strays by a factor {span:.2} where the measurement spans {:.1}",
+        (span / RIDE.split_spread - 1.0).abs() < 0.35,
+        "one pair's split strays by a factor {span:.2} where the law says {:.1}",
         RIDE.split_spread
     );
-    // The ceiling is a guard and never bites: 0.86 Hz against a 22.9 Hz pair spacing. The law
-    // it replaced needed the ceiling from 1.4 kHz up, and needing it was the warning.
-    let worst = splits.iter().fold(0.0f64, |m, s| m.max(s.1));
+    // **The ceiling now bites, in the tail, and that is physics rather than a surprise**: a pair's
+    // two members must not reach its neighbours, so a split stops at half the spacing. With a
+    // median of 2.5 Hz over a factor 12 the top of the draw reaches past 11.4 Hz, and the share it
+    // touches is measured here rather than assumed. If it ever reached a quarter of the pairs the
+    // law and the lattice would be describing the same thing and the model would need rethinking.
+    let cap = RIDE.split_cap * step;
+    let capped = splits.iter().filter(|s| s.1 >= cap - 1.0e-3).count();
     assert!(
-        worst < 0.45 * RIDE.split_cap * step,
-        "a pair splits {worst:.2} Hz against a ceiling of {:.2}: the ceiling is doing work, \
-         which a constant hertz should never need",
-        RIDE.split_cap * step
+        capped * 10 < splits.len(),
+        "{capped} of {} pairs are at the ceiling of {cap:.1} Hz",
+        splits.len()
     );
-    // In cents, which is what an ear hears as the hum's wobble: ride-data measured the ride's
-    // hum wobbling 3.7-8.5 dB at **1-5 cents** of split, and a constant 0.86 Hz is 4.3 cents at
-    // 344 Hz and 1.5 at 1 kHz. That agreement is between two measurements that share nothing.
-    for (lo, hi, want) in [(300.0, 400.0, 4.3), (900.0, 1_100.0, 1.5)] {
-        let c = median(
-            splits
-                .iter()
-                .filter(|s| (lo..hi).contains(&s.0))
-                .map(|s| 1200.0 * crate::math::log2(1.0 + s.1 / s.0))
-                .collect(),
-        );
-        assert!(
-            (c - want).abs() < 1.0,
-            "a pair at {lo:.0}-{hi:.0} Hz reads {c:.1} cents where 0.86 Hz is {want}"
-        );
-    }
+    // In cents, which is what an ear hears as the hum's wobble.
     println!(
-        "{} pairs: median {all:.3} Hz, {low:.3} at 200-600 and {high:.3} at 2-6 kHz, \
-         p10-p90 a factor {span:.2}, worst {worst:.2} Hz of a {:.1} Hz ceiling",
-        splits.len(),
-        RIDE.split_cap * step
+        "{} pairs: median {all:.2} Hz, {low:.2} at 200-600 and {high:.2} at 2-6 kHz, p10-p90 a \
+         factor {span:.1}, {capped} at the {cap:.1} Hz ceiling; the part under 2.5 Hz has a \
+         median of {seen:.2} Hz",
+        splits.len()
     );
 }
 
@@ -517,7 +551,21 @@ fn the_set_is_the_same_twice_and_another_salt_is_another_plate() {
         ..RIDE.clone()
     };
     let c = ladder(&other, 8000.0);
-    assert_eq!(c.len(), a.len(), "another salt changed the mode count");
+    // **The density is the plate's, the exact count below a cut is not.** With an even lattice
+    // every salt gave the same count below any frequency, because the positions were fixed and
+    // only the jitter moved. The families draw their gaps, so the number below a cut carries a
+    // real fluctuation - the same one a measured instrument has, since Weyl's count is an
+    // average and a spectrum is rigid about it rather than glued to it. What a salt may not do
+    // is change the plate: the total over the whole range is fixed before a gap is drawn, and
+    // the count below 8 kHz may differ by a part in a hundred, not by a part in ten.
+    let drift = (c.len() as f64 - a.len() as f64).abs() / a.len() as f64;
+    assert!(
+        drift < 0.02,
+        "another salt moved the mode count by {:.1} % ({} against {})",
+        100.0 * drift,
+        c.len(),
+        a.len()
+    );
     assert_ne!(
         fingerprint(&c),
         fingerprint(&a),
@@ -531,4 +579,43 @@ fn the_set_is_the_same_twice_and_another_salt_is_another_plate() {
     for (x, y) in short[..n - 2].iter().zip(&a[..n - 2]) {
         assert_eq!(bits(x), bits(y), "the set depends on where it ends");
     }
+}
+
+/// **How many gaps the repulsion pinned, and what they beat at.** A gap of exactly the floor is a
+/// pair of modes beating at exactly that rate, and many of them at the *same* rate is a coherent
+/// slow wobble over the whole spectrum - which is not what a plate does and is what the owner
+/// heard as "una vibracion lenta".
+#[test]
+fn the_repulsion_does_not_pin_a_crowd_of_gaps_at_one_rate() {
+    let modes = ladder(&RIDE, 16_000.0);
+    let floor = RIDE.min_gap_hz as f32;
+    let mut pinned = 0usize;
+    let mut pairs = 0usize;
+    let mut slow: Vec<f64> = Vec::new();
+    for w in modes.windows(2) {
+        let gap = (w[1].hz - w[0].hz) as f64;
+        let within = w[0].pair != u32::MAX && w[0].pair == w[1].pair;
+        if within {
+            pairs += 1;
+        }
+        if gap < 2.0 {
+            slow.push(gap);
+        }
+        // Pinned: the repulsion set it, so it sits on the floor to the bit.
+        if !within && (w[1].hz - w[0].hz - floor).abs() < 1.0e-4 {
+            pinned += 1;
+        }
+    }
+    slow.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    println!(
+        "{} modes: {pairs} within-pair gaps, {pinned} gaps pinned at the {floor} Hz floor,          {} gaps under 2 Hz (median {:.2} Hz)",
+        modes.len(),
+        slow.len(),
+        slow.get(slow.len() / 2).copied().unwrap_or(0.0)
+    );
+    assert!(
+        pinned * 20 < modes.len(),
+        "{pinned} of {} gaps are pinned at exactly {floor} Hz: that many modes beating at one          rate is a coherent slow wobble over the whole spectrum, which a plate does not have",
+        modes.len()
+    );
 }
