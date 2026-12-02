@@ -35,6 +35,13 @@ the cubic term showing itself: energy is still climbing into the top for a tenth
 the stick has gone, which no linear bank can do and which is the same signature the ride's octaves
 show when they peak at 261 and 487 ms.
 
+**The late windows belong to the room, not to the drum, and must not be fitted.** On tom 1 the
+softest take's 2-12 kHz band sits 16.1 dB under its own strike at 400-900 ms and does not fall any
+further, while the hardest take's sits 54.3 dB under: the soft take has reached the recording's
+noise floor and stopped decaying, so the slope the fit reads there (0.21) is the floor's and not
+the instrument's. A model has no floor and cannot reproduce it, and chasing it would mean damping
+a drum to death. Read the first three windows; print the last two and do not aim at them.
+
 What this does **not** say: which modes feed which. It measures that the top is made from the
 bottom and how fast, not the path. That needs the coupling itself.
 """

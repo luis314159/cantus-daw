@@ -32,6 +32,30 @@ pub(crate) struct FieldSpec {
     pub glow: [Vec<f64>; 2],
     /// The power the glow's feed is raised to (0: 1).
     pub glow_pow: f64,
+    /// **The power the click's feed is raised to** (0 or 1: the force itself). The glow has
+    /// had one since it was fitted and the click never did, which makes the click's brightness
+    /// exactly as steep as the contact force's own - and on a tight head that is not steep at
+    /// all. Measured over nine speeds in the first 20 ms, the snare's contact force reads 0.94
+    /// where its recording reads 1.81, while the kick's reads 2.60 against 2.50: the one piece
+    /// whose heads are tight is the one whose click cannot brighten. Raised to `p`, the feed's
+    /// high band grows about `p` times as fast with the stroke, and the strike it belongs to is
+    /// the first twenty milliseconds and nothing after.
+    pub direct_pow: f64,
+    /// **How fast the glow forgets**, in seconds. Zero means it forgets at the tail's own rate,
+    /// which is what every piece shipped with and which is wrong: the tail is the band ringing
+    /// down over seconds, and the nonlinearity that feeds the glow lives only while the head is
+    /// deflected. Measured through `Bank` on the shipped tom 1 over nine velocities, the slope
+    /// of the high band against the low one reads 1.16 and 1.24 in the 150-400 and 400-900 ms
+    /// windows where the drum itself reads **0.96 and 0.21** - the model is still making highs
+    /// out of lows half a second after the stick has gone. A glow with its own short time
+    /// constant stops when the deflection does.
+    ///
+    /// It is chosen per piece by the hardest stroke's decay shape, not by the level law: a long
+    /// one steepens the law and ruins the decay, and at the 25 ms the law alone asked for, tom 1's
+    /// hard stroke sat 17 dB too loud 60-150 ms in. Read against the shape it has a real minimum
+    /// (`tools/tympanum-phys/kit_law.py --glow-tau <piece>`): 8 ms for tom 1 and tom 3, 15 ms for
+    /// the kick, which the fitter's own per-band taus bracket on all three and name on two.
+    pub glow_tau: f64,
 }
 
 /// A band-pass section (RBJ, peak gain 1) and its state (transposed direct form II).
@@ -134,6 +158,8 @@ struct Band {
     /// The tail's energy per microphone and its decay per sample.
     e: [f64; 2],
     k: [f64; 2],
+    /// The glow's own decay per sample: `k` when `glow_tau` is zero.
+    gk: [f64; 2],
 }
 
 /// The field, sounding.
@@ -141,6 +167,8 @@ struct Band {
 pub(crate) struct Field {
     bands: Vec<Band>,
     rng: u32,
+    /// The power the click's feed is raised to; exactly 1.0 leaves the force untouched.
+    direct_pow: f64,
     /// The greatest power the glow was fed since the field last rested.
     power_peak: f64,
 }
@@ -149,6 +177,26 @@ impl Field {
     /// Builds the field (allocates); bands above 0.45 of the rate are left out.
     pub(crate) fn new(spec: &FieldSpec, sr: f64) -> Field {
         let mut bands = Vec::new();
+        // Test-only knobs, so the glow can be swept against `nonlinear.py` without a rebuild a
+        // value. They do not exist in a shipped build.
+        #[cfg(test)]
+        let env = |k: &str, d: f64| -> f64 {
+            std::env::var(k)
+                .ok()
+                .and_then(|v| v.trim().parse().ok())
+                .unwrap_or(d)
+        };
+        #[cfg(not(test))]
+        let env = |_: &str, d: f64| -> f64 { d };
+        let glow_tau = env("CANTUS_GLOW_TAU", spec.glow_tau);
+        let glow_scale = env("CANTUS_GLOW_GAIN", 1.0);
+        // The tail's gain and its decay, for the bands over `TAIL_FROM`: the voice's 2-12 kHz
+        // band rings 218-311 ms where twenty-six recorded takes of the same tom ring 80-122.
+        let tail_scale = env("CANTUS_TAIL_GAIN", 1.0);
+        let tail_tau = env("CANTUS_TAIL_TAU", 1.0);
+        let tail_from = env("CANTUS_TAIL_FROM", 2000.0);
+        let direct_scale = env("CANTUS_DIRECT_GAIN", 1.0);
+        let direct_pow = env("CANTUS_DIRECT_POW", spec.direct_pow);
         let at = |v: &Vec<f64>, i: usize| v.get(i).copied().unwrap_or(0.0);
         for (i, &hz) in spec.hz.iter().enumerate() {
             if hz <= 0.0 || hz > 0.45 * sr {
@@ -164,24 +212,44 @@ impl Field {
                 energy += y * y;
                 x = 0.0;
             }
+            let hot = hz >= tail_from;
             let k = |m: usize| {
-                let tau = at(&spec.tau[m], i).max(1e-4);
-                math::exp(-1.0 / (tau * sr))
+                let mut tau = at(&spec.tau[m], i).max(1e-4);
+                if hot {
+                    tau *= tail_tau;
+                }
+                math::exp(-1.0 / (tau.max(1e-4) * sr))
             };
             bands.push(Band {
                 force: Third::new(hz, sr),
                 noise: Third::new(hz, sr),
                 norm: 1.0 / energy.sqrt(),
-                direct: [at(&spec.direct[0], i), at(&spec.direct[1], i)],
-                tail: [at(&spec.tail[0], i), at(&spec.tail[1], i)],
-                glow: [at(&spec.glow[0], i), at(&spec.glow[1], i)],
+                direct: [
+                    if hot { direct_scale } else { 1.0 } * at(&spec.direct[0], i),
+                    if hot { direct_scale } else { 1.0 } * at(&spec.direct[1], i),
+                ],
+                tail: [
+                    if hot { tail_scale } else { 1.0 } * at(&spec.tail[0], i),
+                    if hot { tail_scale } else { 1.0 } * at(&spec.tail[1], i),
+                ],
+                glow: [
+                    glow_scale * at(&spec.glow[0], i),
+                    glow_scale * at(&spec.glow[1], i),
+                ],
                 g: [0.0; 2],
                 e: [0.0; 2],
                 k: [k(0), k(1)],
+                gk: if glow_tau > 0.0 {
+                    let gk = math::exp(-1.0 / (glow_tau * sr));
+                    [gk, gk]
+                } else {
+                    [k(0), k(1)]
+                },
             });
         }
         Field {
             bands,
+            direct_pow: if direct_pow > 0.0 { direct_pow } else { 1.0 },
             rng: 0x9E37_79B9,
             power_peak: 0.0,
         }
@@ -201,6 +269,14 @@ impl Field {
         self.rng ^= self.rng << 5;
         let white = (self.rng as f64 / 2_147_483_648.0 - 1.0) * 1.732_050_807_568_877_2;
         self.power_peak = self.power_peak.max(power);
+        // The click's feed, shaped once for every band: a contact that stiffens as it is
+        // driven makes a briefer and brighter pulse, and the force itself carries none of
+        // that on a tight head. `1.0` is the force, to the bit.
+        let force = if self.direct_pow == 1.0 {
+            force
+        } else {
+            math::powf(force.max(0.0), self.direct_pow)
+        };
         let (mut a, mut b) = (0.0, 0.0);
         for band in &mut self.bands {
             // (a force of exactly nothing would let the sections' states fall into the
@@ -211,7 +287,7 @@ impl Field {
                 band.e[m] = band.e[m] * band.k[m] + f * f;
             }
             for m in 0..2 {
-                band.g[m] = band.g[m] * band.k[m] + power;
+                band.g[m] = band.g[m] * band.gk[m] + power;
             }
             a += band.direct[0] * f
                 + n * (band.tail[0] * band.e[0].sqrt() + band.glow[0] * band.g[0].sqrt());

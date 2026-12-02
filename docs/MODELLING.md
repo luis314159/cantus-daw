@@ -205,6 +205,73 @@ analysis page a tool writes gets this before it is sent, and the names a browser
 `top`, `name`, `status`, `length`, `origin`, `parent`, `self`, `event`, `location`, `history`,
 `screen`, `closed`, `frames` - are never declared at a script's top level.
 
+**M28. Measure a law across the whole row, and print the row.** Tom 1's top-end decay was reported
+fitted "to within 5 %" on the strength of two renders - the softest and the hardest - of a row of
+nine. The row read 85, 118, 326, 422, 422, 423, 423, 424, 424 ms against a drum flat between 80 and
+147: every stroke but the first three was four times too long, and the pair that was quoted was the
+one pair that happened to straddle it. Two points cannot see a plateau, a knee or a non-monotone
+curve, and a model has all three. The cost of printing nine instead of two is nothing.
+
+**M29. A column that does not move is a mechanism, not a tolerance.** The same row read 422, 422,
+423, 423, 424, 424 - a quantity independent of the stroke, in a model where everything is supposed
+to depend on the stroke. That is a signature and it names its own cause: it was the glow's own time
+constant, whose 25 ms of energy is 345 ms of amplitude, and once the glow is the loudest thing in a
+band the band decays at *its* rate and nothing else's. Before fitting a number that is flat, find
+what is holding it flat.
+
+**M30. A constant that serves two measures is chosen against both, and the loser is named.** The
+glow's time constant steepens the level law as it lengthens and ruins the decay as it lengthens, so
+the law alone chose 25 ms and the hard stroke then sat 17 dB too loud at 60-150 ms. Read against the
+decay's whole shape it has a real minimum - 15.1, 6.7, **1.1**, 2.1, 7.3 dB at 25, 15, 8, 4 and 0 ms
+- and the shape wins because 17 dB of sustain is audible and 0.12 of slope is not. Where the two
+disagree after the choice, the residual is written down: tom 1 keeps a hard stroke 50 % long.
+
+**M31. A generated file is generated or it is not.** `pulsus_struck_*_data.rs` says *do not edit by
+hand* at the top, and two fitted curves and a new field had been written into it by hand anyway, so
+the next run of `emit_kick.py` would have silently undone a day of fitting. Anything measured goes
+back into the parameter file the emitter reads, and the test is that re-emitting reproduces what
+ships - here to the fifth decimal on three pieces, and on the fourth only because it should have
+moved.
+
+**M32. Measure from the samples, never from a file written on the way.** A model microphone
+signal is in physical units and can be far over full scale, and `soundfile.write` makes a 16-bit
+WAV unless told otherwise. The attack clipped flat moves the -5 dB point late, so a 72 ms decay
+read **1 586 ms**. It was caught only because the two render paths - the voice built from a
+parameter file and the shipped data through `Bank` - were identical **to the decibel at every
+instant** while their files disagreed by a factor of fifteen. Three readings of the night were void
+before it was found, among them "the snare's wires ring 1.3 s and lengthen with the stroke", which
+measured properly reads 522 -> 360 ms and *falls* with the stroke as the drum does. When a file is
+unavoidable, name its subtype and assert the peak.
+
+**M33. A change to the drum invalidates its field, and a new parameter joins whatever its prefix
+is stripped with.** The field is fitted as *what the recording holds beyond the modal drum*, so a
+loss curve or a time constant that changes the drum changes what is left over: refit it, and check
+that the refit's input is the drum being shipped. Both halves bit here. `field_glow_tau` describes
+the drum's glow, not the field's level, but it shares the `field_` prefix that `fit_field2` strips
+before measuring the bare drum - so every refit of the night fitted the field against a drum whose
+glow had no constant and was then shipped with one. The tell was a refit that emitted a
+byte-identical data file and still read 0.4-0.7 dB better on the judge.
+
+**M34. Where several gates disagree, the one with a minimum chooses, and the judge outranks a
+statistic derived from it.** Tom 1's glow gain at 1, 2, 3, 5 and 8 times the fit: the judge
+(`cells.py`, third octaves per stretch at three strokes) reads 3.9, 4.7, 5.4, 6.3, 7.3 dB on the
+mid stroke - monotone; the level law reads 1.57, 1.76, 1.87, 2.00, 2.11 against the drum's 2.74 -
+monotone the other way; the decay row's error reads 48, 43, 42, 43, 48 % - flat. A flat metric
+chooses nothing and two monotone ones only trade, so the gate the model is *fitted* against
+decides, and the derived law keeps its gap as a named residual. The glow x8 that the level law
+alone had asked for is 3.4 dB wrong to the judge: it bought the slope by making the mid and hard
+strokes too bright.
+
+**M35. A new freedom is judged by what refuses it.** A parameter added to make a number better
+will make that number better: that is what fitting is. The evidence that it is a mechanism and not
+slack is that the piece which should *not* need it refuses it, measurably and in the right
+direction. The click's power was added because the snare's contact force reads **0.94** over nine
+speeds in the first 20 ms where its recording reads **1.81**; the kick, whose contact force already
+reads **2.60** against its own 2.50, gets worse at every power the others want - 3.39 dB at 1.0,
+4.77 at 1.5, 5.72 at 2.0 - and ships without it, while the four flat-contact pieces each find a
+minimum. Arrange the comparison so that a refusal is possible *before* any fitting begins; a
+parameter nothing can refuse has not been tested, only exercised.
+
 ---
 
 ## E. The gates a voice must pass before it is called done

@@ -74,7 +74,7 @@ if __name__ == '__main__':
         two = lambda k: '[' + pad + '    ' + vec(P.get(k + '_b', [])) + ',' + pad + '    ' + vec(P.get(k + '_r', [])) + ',' + pad + '],'
         wire_field = ('FieldSpec {' + pad + 'hz: ' + vec(P.get('wfield_hz', [])) + ',' + pad + 'direct: ' + two('wfield_direct') + pad
                       + 'tail: ' + two('wfield_tail') + pad + 'tau: ' + two('wfield_tau') + pad
-                      + 'glow: [Vec::new(), Vec::new()],' + pad + 'glow_pow: 1.0,' + '\n        }')
+                      + 'glow: [Vec::new(), Vec::new()],' + pad + 'glow_pow: 1.0,' + pad + 'glow_tau: 0.0,' + pad + f"direct_pow: {fl(P.get('wfield_direct_pow', 1.0))}," + '\n        }')
     else:
         wires, wire_field = 'WireSpec::default()', 'FieldSpec::default()'
     f = lambda k, d=0.0: fl(P.get(k, d))
@@ -173,6 +173,8 @@ pub(crate) fn spec() -> DrumSpec {{
                 {vec(P.get('field_glow_r', []))},
             ],
             glow_pow: {f('field_glow_pow', 1.0)},
+            glow_tau: {f('field_glow_tau')},
+            direct_pow: {f('field_direct_pow', 1.0)},
         }},
         wires: {wires},
         wire_field: {wire_field},

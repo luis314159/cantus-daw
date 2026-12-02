@@ -57,9 +57,16 @@ def noise(x):
 if __name__ == '__main__':
     root, out = sys.argv[1], sys.argv[3]
     p, sp = render_kick.params([sys.argv[2]])
+    # The field's own gains go, so that the bare drum can be measured - but not the two that
+    # describe the drum's glow rather than the field's level. They share the `field_` prefix and
+    # were being deleted with the rest, so every refit fitted the field against a drum whose
+    # glow had no time constant and was then shipped with one.
+    keep = {k: p[k] for k in ('field_glow_pow', 'field_glow_tau', 'field_direct_pow',
+                               'wfield_direct_pow') if k in p}
     for k in list(p):
         if k.startswith('field_') or k.startswith('wfield_'):
             del p[k]
+    p.update(keep)
     bare = cells.render(p, sp, 0.7)
     g = cells.gains(root, bare)
     rec = {n: cells.recorded(root, t) for n, t in cells.TAKES}
@@ -126,6 +133,14 @@ if __name__ == '__main__':
     if WIRES and errs['wire']:
         print(f"   ... and the wires' own force within {np.mean(errs['wire']):.1f} dB -> the wires")
         kind = 'wire'
+    # The branch the level law asks for, over the one the decay's shape picks: on some pieces
+    # the two fit the decay within a decibel of each other, and only the high-against-low law
+    # (`nonlinear.py`) can tell a feed that climbs by itself from one that follows the stick.
+    forced = os.environ.get('CANTUS_FIELD_KIND')
+    if forced:
+        print(f'   ... the branch asked for by hand: the {forced} (the shape chose the {kind})')
+        kind = forced
+
     for side, tag in SIDES:
         for k in ('glow', 'tail'):
             field[f'field_{k}_{tag}'] = [float(np.sqrt(f[k][2])) if k == kind else 0.0 for f in after[tag]]
@@ -136,12 +151,17 @@ if __name__ == '__main__':
             field[f'wfield_tail_{tag}'] = [0.0] * len(CS)
             field[f'wfield_tau_{tag}'] = [0.02] * len(CS)
     field['field_glow_pow'] = gp
+    field['field_glow_tau'] = float(p.get('field_glow_tau', 0.0))
+    field['field_direct_pow'] = float(p.get('field_direct_pow', 1.0))
+    if WIRES:
+        field['wfield_direct_pow'] = float(p.get('wfield_direct_pow', 1.0))
     p.update(field)
     # (a gain may be brought onto the recording by 18 dB up at most: where the force has
     # nothing in a band, no gain makes the band, and it must not run away trying)
     first = {k: list(v) for k, v in p.items() if isinstance(v, list) and (k.startswith('field_') or k.startswith('wfield_'))}
     for it in range(14):
         worst = 0.0
+        pinned = 0
         model = cells.render(p, sp, 0.7)
         for side, tag in SIDES:
             Er, Nz = target[side]
@@ -158,9 +178,19 @@ if __name__ == '__main__':
                     if not r:
                         continue
                     c = float(np.clip(np.sqrt(np.median(r)), 0.5, 2.0))        # the middle stroke's, as above
-                    p[key][i] = min(p[key][i] * c, 8.0 * first[key][i])
-                    worst = max(worst, abs(20 * np.log10(c)))
-        print(f'pass {it + 1}: the greatest correction {worst:.1f} dB', flush=True)
+                    # The correction **applied**, not the one wanted: a band held at its
+                    # ceiling wants 2.0 for ever, so reading `c` here left the loop printing
+                    # 'the greatest correction 6.0 dB' for all fourteen passes without
+                    # converging and without saying that anything was pinned.
+                    new = min(p[key][i] * c, 8.0 * first[key][i])
+                    if new < p[key][i] * c * (1.0 - 1e-9):
+                        pinned += 1
+                    if p[key][i] > 0.0:
+                        worst = max(worst, abs(20 * np.log10(new / p[key][i])))
+                    p[key][i] = new
+        print(f'pass {it + 1}: the greatest correction {worst:.1f} dB'
+              + (f', {pinned} band-gains held at eight times their first fit' if pinned else ''),
+              flush=True)
         if worst < 0.5:
             break
     p.update({'v_' + k: v for k, v in sp.items()})

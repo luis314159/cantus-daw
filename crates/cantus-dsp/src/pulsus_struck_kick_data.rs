@@ -213,6 +213,8 @@ pub(crate) fn spec() -> DrumSpec {
                 ],
             ],
             glow_pow: 2.0,
+            glow_tau: 0.0,
+            direct_pow: 1.0,
         },
         wires: WireSpec::default(),
         wire_field: FieldSpec::default(),

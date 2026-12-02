@@ -57,7 +57,17 @@ because the contact was shorter; a drum struck while it rings is the same heads,
 - **The contact field** (`struck::field`): what the stroke puts in the air beyond the modes
   the drum integrates, per third octave (three band-pass sections in a row: 18 dB an octave —
   one section's skirts made a hiss over the whole spectrum) and per microphone:
-  - the *click*: the contact force through the band (the first milliseconds);
+  - the *click*: the contact force through the band (the first milliseconds), **raised to a
+    power** on the pieces whose measurement asks for one. Until round 43 the click was exactly
+    as steep as the contact force's own, and on a tight head that is not steep at all: over nine
+    speeds in the first 20 ms the snare's contact force reads **0.94** where its recording reads
+    **1.81**, while the kick's reads 2.60 against 2.50. Raised to `p` the feed's high band grows
+    about `p` times as fast with the stroke and nothing after 20 ms moves at all. Fitted piece by
+    piece against the judge, the kick **refuses** it (3.39 dB at 1.0, 4.77 at 1.5, 5.72 at 2.0)
+    and the four whose contact is flat each take it with a minimum of their own. A snare's wires
+    carry their own power, for the same reason and on their own field. It is a stand-in's
+    parameter and not a claim about contact mechanics: what it stands in for is the head's near
+    field under the tip, which radiates directly and is in no modal set.
   - the *glow*: the band's noise at the level of an energy fed by the heads' excess of
     tension, `(Σ (T/T₀ − 1)²)^γ`, `γ` about 2 — a stretched head scatters its low modes'
     energy upwards. The recording's highs after 20 ms follow it through 350 ms and across

@@ -77,6 +77,8 @@ fn with_field(mut s: DrumSpec, direct: f64, tail: f64) -> DrumSpec {
         tau: [vec![0.02; 3], vec![0.05; 3]],
         glow: [Vec::new(), Vec::new()],
         glow_pow: 1.0,
+        glow_tau: 0.0,
+        direct_pow: 1.0,
     };
     s
 }
@@ -384,6 +386,8 @@ fn render_from_a_parameter_file() {
         tau: [list("field_tau_b"), list("field_tau_r")],
         glow: [list("field_glow_b"), list("field_glow_r")],
         glow_pow: num("field_glow_pow", 1.0),
+        glow_tau: num("field_glow_tau", 0.0),
+        direct_pow: num("field_direct_pow", 1.0),
     };
     spec.wires = wires::WireSpec {
         count: num("w_count", 0.0) as usize,
@@ -404,6 +408,8 @@ fn render_from_a_parameter_file() {
         tau: [list("wfield_tau_b"), list("wfield_tau_r")],
         glow: [Vec::new(), Vec::new()],
         glow_pow: 1.0,
+        glow_tau: 0.0,
+        direct_pow: num("wfield_direct_pow", 1.0),
     };
     spec.beater = BeaterSpec {
         mass: num("m_beater", 0.08),
@@ -444,6 +450,50 @@ fn a_field_at_zero_adds_nothing_to_the_bit() {
     assert!(a.0 == b.0 && a.1 == b.1);
 }
 
+#[test]
+fn the_clicks_feed_is_the_force_itself_until_it_is_given_a_power() {
+    // The null first: `direct_pow` at 1.0, and at the 0.0 that means 1.0, must leave every
+    // sample exactly where it was - the click is the contact force through its bands and
+    // nothing else. Then a power must brighten the click with the stroke and only with it.
+    let render = |pow: f64, v: f64| {
+        let mut spec = with_field(kick(), 1.0, 0.0);
+        spec.field.direct_pow = pow;
+        let mut drum = Drum::new(&spec, 48_000.0);
+        drum.strike(v);
+        run(&mut drum, 24_000, 64).0
+    };
+    let (one, zero) = (render(1.0, 4.0), render(0.0, 4.0));
+    assert_eq!(one, zero, "0.0 must mean 1.0, to the bit");
+    // a plain drum with no field at all, to measure what the click adds
+    let bare = {
+        let mut drum = Drum::new(&kick(), 48_000.0);
+        drum.strike(4.0);
+        run(&mut drum, 24_000, 64).0
+    };
+    let added = |x: &[f32]| -> f64 {
+        let d: Vec<f64> = x.iter().zip(&bare).map(|(y, b)| (*y - *b) as f64).collect();
+        (d[..960].iter().map(|v| v * v).sum::<f64>() / 960.0).sqrt()
+    };
+    assert!(added(&one) > 0.0, "the click must be audible at all");
+    // and the power must change it: a contact force of hundreds of newtons squared is a
+    // different pulse, and the band gains are refitted against the recording when it is used
+    let two = render(2.0, 4.0);
+    assert!(
+        two != one,
+        "a power of two must change the click (it is the feed, not a gain)"
+    );
+    // it belongs to the strike: once the stick has gone the click is over either way
+    let late = |x: &[f32]| -> f64 {
+        let d: Vec<f64> = x.iter().zip(&bare).map(|(y, b)| (*y - *b) as f64).collect();
+        (d[12_000..].iter().map(|v| v * v).sum::<f64>() / 12_000.0).sqrt()
+    };
+    assert!(
+        late(&two) < 1e-3 * added(&two),
+        "the shaped click outlived the contact: {} against {}",
+        late(&two),
+        added(&two)
+    );
+}
 #[test]
 fn the_field_follows_the_force_and_dies_after_it() {
     // What the field adds: the render with it less the render without.
@@ -845,6 +895,8 @@ fn the_glow_is_the_hard_strokes_own() {
             tau: [vec![0.03; 2], vec![0.03; 2]],
             glow: [vec![glow; 2], vec![glow; 2]],
             glow_pow: 2.0,
+            glow_tau: 0.0,
+            direct_pow: 1.0,
         };
         let mut d = Drum::new(&spec, 48_000.0);
         d.strike(v0);

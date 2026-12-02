@@ -1182,3 +1182,315 @@ band by band (G3) and the envelope's wobble by rate (G6) - all three in the time
 because a spectrum reads magnitudes and the four complaints were all about how the sound
 moved. `CLAUDE.md`'s "Read first" now names it beside `docs/RELEASING.md`, which it is modelled
 on: a list of things already paid for once.
+
+## The plate's wander, and the two things that were not the cause
+
+The owner heard the ride's movement as wrong four times over, and the modulation map said what:
+its wobble sat in one rate where the recording spreads it, and it was half as deep. Two
+explanations were tested and measured false before the third was built.
+
+**Not the mode set.** The centres became K interleaved families with Wigner-repelled spacings,
+which is right on its own evidence - the identified lines' normalised spacings read P(s<0.3) =
+0.129 against 0.259 for a Poisson draw and 0.068 for one repelled family - but fifteen renders
+over families 1 to 6 and splits 0.4 to 1.6 Hz moved the wobble's concentration from 0.46 to 0.67,
+where **six draws of one setting** moved it from 0.49 to 0.57. The sweep cannot choose between
+settings it cannot separate from its own seed, so families stayed at 3 (the spacing statistics)
+and the split returned to 0.86 Hz (the envelope data). The attack centroid swings 25 % on the seed
+alone, which retires that column from this kind of sweep altogether.
+
+**Not the level spread inside a band.** Partials within 10 dB of their band's loudest: 8 on the
+recording, 7 on the render, 8 on its modes alone.
+
+**What it was**, reproduced on a synthetic set before a line of Rust was written: the decay and
+level scatter the model already carries. A band whose partials die at different rates is ruled by
+its longest-lived one after a moment, and one pair beats at one rate. A synthetic set with only
+those two scatters reads 23.5 / 0.11 / 0.48 / 0.04 for lumpiness, depth, concentration and slow
+share, against the render's 8.9 / 0.09 / 0.50 / 0.02. The same set with **±4 dB of slow amplitude
+wander** reads 11.2 / 0.20 / 0.23 / 0.12 against the recording's 9.9 / 0.19 / 0.24 / 0.08.
+
+So each mode's amplitude now drifts slowly by a few decibels, which is this voice's stand-in for
+modes trading energy through the plate's nonlinearity. Delivered: the crest went from 4.2 dB short
+to 0.2, the concentration and the slow share came inside tolerance for the first time, the
+third-octave judge improved from 5.78 to 5.58 dB without being aimed at, and five gates outside
+tolerance became two. The owner's word on it: *"va bien el ride ya suena mas real"*.
+
+The four numbers are `Spec` values with their sweep written beside them (`wander_db`, `wander_hz`,
+`click_db`, `floor_db`), and the noise floor is **off** on this plate - not for economy but
+because, read band by band against the recording's 9.8/10.1/10.0/10.6/9.6/9.2 dB of lumpiness, it
+takes the 6.4-12.8 kHz band to 6.4 where the wander alone leaves it at 8.2. The floor and the
+wander were standing in for the same physics and only one of them also answers the modulation.
+
+What stays open on the plate: the late spectrum is a decibel short (8.9 against 9.9, which neither
+mechanism reaches alone and both together overshoot), and **a third of the recording's strongest
+partials between 160 Hz and 3 kHz have nothing within a semitone in the model** - a gate that did
+not exist before this round and that no third-octave judge can see, since a third octave is 26 %
+wide.
+
+## The kit's dynamics, and the two numbers that would fix them
+
+The drums were judged against the only thing a sampled library is unambiguously good for: the same
+drum struck twenty-six times at twenty-six strengths. A linear instrument answers them all alike -
+every band grows by the same decibels, so the high band against the low band is a line of slope 1.
+`tools/tympanum-phys/nonlinear.py` reads that slope, with the window control that tells a drum
+from a studio compressor (a compressor is steep in every window; a strike nonlinearity collapses
+once the head stops being deflected).
+
+| | 0-20 ms | 20-60 | 60-150 | 150-400 | 400-900 |
+|---|---|---|---|---|---|
+| tom 1, the drum | 2.16 | 2.91 | 2.54 | 0.96 | 0.21 |
+| tom 1, the voice through `Bank` | 1.07 | 0.89 | 1.01 | 1.16 | 1.24 |
+
+**Four mechanisms were swept and none gives that shape.** The contact's skin from 0 to 4 mm moves
+the brightness law by +0.27 where +1.1 is needed (and the kick, the only piece with any skin, is
+the only piece close - the right mechanism, an order too small). The contact's exponent reaches
++0.56 at alpha 2.8 and stops behaving past it. The glow's gain and its new time constant lift the
+early windows to 1.89 / 2.24 / 2.53 - the 60-150 ms cell lands on the drum's 2.54 - but they lift
+the late ones with them, to 2.79 and 2.84 where the drum is at 0.96 and 0.21. And `loss_nl`, the
+loss that grows with the stretch, moves the late slope from 2.14 to 2.38 over a tenfold range:
+nothing.
+
+**What it actually is**, measured rather than inferred from slopes:
+
+| | T60 of the 2-12 kHz band |
+|---|---|
+| tom 1, 26 recorded takes | **80 to 122 ms** |
+| the voice | **218 to 311 ms** |
+| kick, 26 recorded takes | 62 to 141 ms |
+
+The voice's top end rings two to three times too long, on every stroke. That is the whole late
+story: by 400 ms the drum has no high band left and whatever a microphone reads there is floor,
+which is why its slope falls to 0.21, while the model still has one and it still follows the
+stroke. A hypothesis of mine died here too - the recording's high-band T60 barely moves with level
+(+0.014 octaves per dB), so hard strokes do **not** lose their highs faster. It is simpler and
+worse: every stroke has 150 ms of top end too much.
+
+So the kit needs two numbers, and they are now targets and not guesses:
+
+1. **The 2-12 kHz band must decay in about 100 ms, not 270.** The field's tails above 2 kHz and
+   the high modes' damping are where that lives.
+2. **The glow needs to be about sixteen times stronger** to bring the first three windows onto the
+   drum's.
+
+Both are measurable with the tool, through the shipped data, in minutes a setting.
+
+### The two numbers: one fixed, one withdrawn, and the row that caught them
+
+**Withdrawn: "tom 1's decay fitted to within 5 %".** That figure - 84 -> 131 ms against the
+drum's 80 -> 122 - was the softest render and the hardest, two points of a row of nine. The row
+read 85, 118, 326, 422, 422, 423, 423, 424, 424 ms against a drum flat between 80 and 147: every
+stroke above the third rang four times too long and read the *same* 422 whatever the velocity, which
+is the signature of something that does not depend on the stroke at all. It was the glow's own time
+constant - 25 ms of energy is 345 ms of amplitude, and once the glow is the loudest thing over
+2 kHz the whole band decays at *its* rate. A single number out of a row is not a measurement and a
+flat column is a mechanism: both are now `docs/MODELLING.md` M28 and M29.
+
+**The loss curve stands, and it was three pieces and not two.** It fell between 800 Hz and 2.5 kHz
+on tom 1, tom 2 and the snare, which no head does. Lifting it is right, and each piece's lift is
+chosen against its own recorded 2-12 kHz decay across every velocity layer.
+
+**The glow's own time constant is real and is worth 8 ms on the toms.** Read against the hardest
+stroke's decay shape it has a minimum where the level law alone has only a slope: 15.1, 6.7, **1.1**,
+2.1 and 7.3 dB of shape error at 25, 15, 8, 4 and 0 ms. At the 25 ms the level law alone had asked
+for, tom 1's hard stroke sat 17 dB too loud 60-150 ms in. The kick's 15 ms did not survive the
+judge and the kick ships without it (below).
+
+**The generator reproduces what ships again.** `glow_tau` and two fitted loss curves had been
+hand-written into data whose header says *do not edit by hand*, so the next emit would have undone
+them. Everything measured is back in the parameter files (`<piece>-shipped.json`), `emit_kick.py`
+writes `glow_tau`, and every piece in the kit is now emitted from its own file rather than patched.
+
+### Three traps, and the measurements they had corrupted
+
+**The measurement itself was clipping (M32).** `soundfile.write` makes a 16-bit WAV unless told
+otherwise, and a model microphone signal is in physical units - far over full scale. The attack
+clipped flat moves the -5 dB point late, so a 72 ms decay read **1 586 ms**. It was caught only
+because the voice built from a parameter file and the shipped data through `Bank` turned out to be
+identical **to the decibel at every instant** - 0.0, -20.1, -33.1, -44.9, -63.3, -95.0 dB at 5, 25,
+50, 100, 200 and 400 ms on both - while their files disagreed by a factor of fifteen. Every decay
+number that went through a file this round was void. Two claims went with them:
+
+- *"The snare's wires ring 625 -> 301 against the model's 583 -> 559 and lengthen with the stroke."*
+  Measured off the samples the model reads **522 -> 360 ms and falls** with the stroke, as the drum
+  does. The wires were never the problem; removing them makes the high band ring *longer* (2 683 ms),
+  which is their own test's point.
+- *"Tom 1's refit rings 288 -> 1 785 ms."* It reads 115 -> 75.
+
+Nothing in `tools/` had the fault - every tool there normalises or names its subtype - so it was
+mine alone, and `kit_law.t60_of` now takes samples so there is no file to get wrong.
+
+**The fitter was deleting the glow's time constant (M33).** `field_glow_tau` describes the drum's
+glow, not the field's level, but it shares the `field_` prefix that `fit_field2.py` strips before
+measuring the bare drum. So every refit of the night fitted the field against a drum whose glow had
+no constant and was then shipped with one. The tell was a refit that emitted a **byte-identical**
+data file and still read 0.4-0.7 dB better on the judge: the difference was not the field at all.
+Fixed, and the loop that brings the field onto the recording was fixed with it - it read the
+correction it *wanted* rather than the one it *applied*, so a gain held at its ceiling left it
+printing "the greatest correction 6.0 dB" for all fourteen passes without converging and without
+saying that seventeen band-gains were pinned.
+
+**My own tool was comparing a sum with one of its parts (M5 again).** `kit_law.py` named each
+piece's recording by hand, and so judged the kick's **two-microphone sum** against the single
+`Kdrum_front` file - and against `Kdrum_with_contact`, a different stroke from the
+`Kdrum_without_contact` it was identified from. That is where "the kick's first window reads 1.66
+against 2.50" came from. Measured microphone by microphone at its own articulation, the same model
+reads **2.36 against 2.38** on the batter side and **1.92 against 2.02** on the resonant one: the
+kick's first window was never wrong. `piece.py` now supplies both, since the identification's own
+answer already lived there, and `permic.py` is the like-for-like comparison.
+
+### The glow x8, withdrawn (M34)
+
+It was chosen as "the most the level law allows". The judge - `cells.py`, third octaves per stretch
+of time at three strokes, which is what the model is fitted against - says it is 3.4 dB wrong:
+
+| tom 1, the glow at | x1 (the fit) | x2 | x3 | x5 | x8 |
+|---|---|---|---|---|---|
+| the judge, mid stroke | **3.9 dB** | 4.7 | 5.4 | 6.3 | 7.3 |
+| the judge, hard stroke | **4.3 dB** | 4.8 | 5.4 | 6.2 | 7.1 |
+| the level law, 20-60 ms (the drum: 2.74) | 1.57 | 1.76 | 1.87 | 2.00 | **2.11** |
+| the decay row's error | 48 % | 43 % | **42 %** | 43 % | 48 % |
+
+One gate is monotone one way, one monotone the other, and the third is flat - so the flat one
+chooses nothing, the two monotone ones only trade, and the gate the model is fitted against decides.
+The x8 bought its slope by making the mid and hard strokes too bright, which is exactly what a
+level-law gate cannot see and a per-band one can.
+
+### What ships, piece by piece, and why
+
+Each piece was measured both ways - the 2-12 kHz decay across nine strokes against its own recorded
+layers, and the judge over every cell - as it was before this round and with its loss curve, its
+glow constant and its field refitted. The version that ships is named in bold:
+
+| | the decay's error | the judge | | the decay | the judge |
+|---|---|---|---|---|---|
+| | *before* | *before* | | *refitted* | *refitted* |
+| kick | 177 % | **3.39 dB** | | 92 % | 4.87 dB |
+| snare | 24 % | 5.55 dB | | **19 %** | **5.20 dB** |
+| tom 1 | 66 % | 4.44 dB | | **26 %** | 4.66 dB |
+| tom 2 | **33 %** | **4.54 dB** | | 48 % | 4.77 dB |
+| tom 3 | 55 % | 4.58 dB | | **22 %** | 5.19 dB |
+
+- **The snare ships refitted**: both gates improve, and its loss curve was the third of the three
+  that **fell** between 800 Hz and 2.5 kHz (19.8 to 18.0), which no head does. Lifted twice above
+  1 kHz - the value its own softest strokes choose, where the head's losses are the only mechanism
+  working - and its field refitted on the new drum.
+- **Tom 1 and tom 3 ship refitted**: the decay's error falls by two and a half times for 0.22 and
+  0.61 dB of judge. Tom 3's old row rose from 17 ms to 252 against a drum flat at 170, which is not
+  a tolerance but a shape; it is now flat at about 200.
+- **The kick and tom 2 ship as they were.** The kick's decay would halve, but 1.48 dB of judge is
+  too much to pay for a row that stays wrong either way (92 %), and its 3.39 dB is the best of the
+  five. Tom 2 is worse on both gates refitted, so nothing is taken from it.
+
+### What is left, and what it is
+
+**The level law is short on four of five pieces, and the mechanism is missing rather than mistuned.**
+The heads' only nonlinearities are a loss that grows with the stretch (`loss_nl`) and a pitch that
+glides with it; neither feeds the top of the spectrum from the bottom. The one path that does is the
+field's **glow**, a stand-in for the coupling (M22), and the `cross` modes are the shell's air and
+not head-to-head. On a tight head the stand-in cannot even be fitted: asked for the glow branch by
+hand, the snare's fit returns **zero in all thirteen bands**, because the tension excess it is fed
+from is small and the gain it would need exceeds the tool's own runaway limit.
+
+**The snare's first window has no nonlinear source at all.** Over nine speeds, in the first 20 ms:
+the contact's own force reads **0.96**, the wires' force **0.74**, the heads with the field's direct
+path silenced **1.01**. The recording reads **1.81** on the top microphone and 1.94 on the bottom.
+Pressing the wires thirty times harder does make them superlinear (2.36) and reaches 1.56 at the
+microphone - and ruins the sustain, which goes to 2.93 and 4.67 where the drum reads 1.01 and 0.73.
+A mechanism confined to the first window is what is wanted, and that is the coupling again.
+
+**On four of five pieces the contact force does brighten with the stroke**, which was worth checking
+before blaming it: 2.60 on the kick against the recording's 2.50, 1.74 on tom 1, 2.11 on tom 2,
+3.34 on tom 3 - and 0.94 on the snare, the one piece whose heads are tight. The model's contact is
+not the general fault.
+
+**Tom 2 needs a mixture, and the fitter can only choose.** Its branch was not marginal: the tail
+fits its bands within **3.1 dB** and the glow within **11.2**, and forced onto the glow the fit
+never converges. So the tail is right about tom 2's band energies and the level law is right that
+nothing in it climbs (1.43 and 1.59 against 2.08 and 2.69). The way out is both feeds at once -
+a non-negative least squares over `direct`, `tail` and `glow` together, per band - which touches
+every piece's fit and so needs its own round.
+
+**The kick's 2-12 kHz decay is three times the drum's and nothing found reaches it**: not the head's
+damping (301 -> 206 ms at every value from x1 to x12), not the glow's constant, not its field's
+refit. What is left is the beater's click through the direct path and the resonant head's own band.
+
+## The coupling that was already there, and the one thing that was missing
+
+The owner asked for mode-to-mode coupling. The first thing to find out was whether the model has
+any, and it does: each mode's stiffness is multiplied by the head's **instantaneous** tension, and
+that tension is the exact Kirchhoff measure of the stretching, `½∫|∇w|²/A`, summed over the modes
+every sample. So the coupling is there, it is physical, and it is not an envelope.
+
+**And it works - on a tom.** Raising tom 1's in-plane stiffness and nothing else, with its field
+switched off so the drum answers alone:
+
+| tom 1, the bare drum | eh x1 | x2 | x4 | x16 | x64 |
+|---|---|---|---|---|---|
+| the law, 0-20 / 20-60 / 60-150 ms | 0.96 0.94 0.98 | 1.07 1.04 1.12 | 1.18 1.21 1.31 | 1.49 1.59 1.87 | 1.79 2.01 2.67 |
+
+The drum reads 2.10 2.74 2.67, so x64 all but lands it. That kills the theory I had written down an
+hour earlier - *"a term proportional to `q_i` can sharpen a mode that is already ringing and can
+never start one at rest"* - because the strike leaves no mode at rest, and parametric pumping of an
+already-excited mode grows faster than the pump. But it is not a fix: tom 1's fitted `eh` is already
+**5.5e6 N/m** where a mylar head is about 1e6, and x64 would be 3.5e8. Two further hypotheses died
+cheaply: the mode count is **not** under-counting the stretch (the law reads 0.96 at `jmax` 70 and
+0.97 at 160, with `mmax` from 10 to 24), and the snare does not respond to the stretching at all -
+**0.84 to 0.93 at x64** - because its head is seven times tighter and a tight head barely stretches.
+
+### What was actually missing: the click had no power and the glow always had one
+
+The field's two parts were not symmetrical. The *glow* has been fed by the tension excess **raised
+to a power** since it was fitted, `γ` about 2. The *click* was fed by the contact force itself, so
+the click's brightness was exactly as steep as the force's own - and that is a measurable quantity:
+
+| over nine speeds, the first 20 ms | kick | tom 1 | tom 2 | tom 3 | snare |
+|---|---|---|---|---|---|
+| the contact force's own slope | **2.60** | 1.74 | 2.11 | 3.34 | **0.94** |
+| what the recording reads | 2.50 | 2.10 | 1.56 | 1.48 | **1.81** |
+
+The one piece whose heads are tight is the one whose click cannot brighten. So the click's feed was
+given a power of its own, one line in the field's tick and a null at 1.0 that leaves every sample
+where it was (`the_clicks_feed_is_the_force_itself_until_it_is_given_a_power`).
+
+**What refuses it is the evidence** (M35). A parameter added to improve a number improves it; the
+question is whether anything can say no. Three things did:
+
+- **the kick**, whose contact force already reads 2.60 against its own 2.50, gets monotonically
+  worse at every power the others want - **3.39 dB at 1.0, 4.77 at 1.5, 5.72 at 2.0** - and ships
+  without one;
+- **the snare's wires**, given a power on their own field: 5.02 dB at 1.0, then **6.13, 6.63,
+  7.44**. Only the head's click wanted it;
+- **tom 2**, which gains 0.05 dB of judge - noise - and doubles its decay's error, 33 % to 66 %,
+  and ships without one.
+
+The four that take it each find a minimum of their own, the field refitted at each power so the
+click's level is the recording's and not the power's:
+
+| the judge, over every cell | click^1 | ^1.5 | ^2 | ^3 |
+|---|---|---|---|---|
+| snare | 5.20 | 5.05 | **5.02** | 5.21 |
+| tom 1 | 4.66 | **4.48** | 4.53 | 5.19 |
+| tom 3 | 5.19 | **4.81** | 4.81 | - |
+| kick | **3.39** | 4.77 | 5.72 | - |
+
+### What ships, and what it bought
+
+| | the drum's law | before | after | the judge |
+|---|---|---|---|---|
+| snare, click^2 | 1.81 1.01 0.73 | 0.81 0.83 0.65 | **1.00** 0.83 0.65 | 5.20 -> **5.02** |
+| tom 1, click^1.5 | 2.10 2.74 2.67 | 1.01 0.94 0.98 | **1.37 1.39 1.50** | 4.66 -> **4.48** |
+| tom 3, click^1.5 | 1.48 1.98 3.07 | 0.95 1.01 1.18 | **1.38 1.55 1.80** | 5.19 -> **4.81** |
+| kick, click^1 | 2.38 2.34 2.26 | 2.36 2.28 2.58 | unchanged | 3.39 |
+| tom 2, click^1 | 1.56 2.08 2.69 | 1.22 1.23 1.29 | unchanged | 4.54 |
+
+**The sustain does not move by a decimal** at any power - 0.83 and 0.65 on the snare at 1, 1.5, 2
+and 3 - which is what a mechanism confined to the contact should do and is the strongest sign that
+it is the attack it is fixing. The cost is the decay row: 19 % to 23 % on the snare, 26 % to 35 % on
+tom 1, 22 % to 35 % on tom 3.
+
+**The snare is still the weakest piece of the five** and the owner is right that it needs more.
+Its first window reads 1.00 where the drum reads 1.81, and the click's power is the only one of
+four mechanisms that moved it at all without ruining something else: the stretching nonlinearity
+does nothing on a tight head (0.84 to 0.93 at sixty-four times the stiffness), the wires reach 1.56
+only pressed thirty times harder and then the sustain goes to 2.93 and 4.67 where the drum reads
+1.01 and 0.73, and a smaller contact patch buys 0.84 to 1.26 for 2.4 dB of judge, monotonically,
+with no minimum anywhere.
