@@ -193,7 +193,7 @@ fn the_faders_choice_reaches_the_desk_the_vcas_and_the_instruments_mixers_and_is
             }
         }
     }
-    // Chrome chosen (not the default, Metal since 2026-11-30), then a restart over the same
+    // Chrome chosen (not the default, Studio since 2026-12-02), then a restart over the same
     // folder: still Chrome, on the desk too.
     choose(&mut r, FaderCap::Chrome);
     r.close_window();
