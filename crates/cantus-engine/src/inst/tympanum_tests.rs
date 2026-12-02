@@ -630,3 +630,59 @@ fn dump_hit_per_mic() {
         }
     }
 }
+
+/// **The struck drum reaches a player, and only where it has a piece** (ADR 0168).
+///
+/// Every test of the struck voice so far built it inside `cantus-dsp` or called
+/// `set_measured_gen` by hand. None reached it the way a song does - through a `Unit` and the
+/// `model` key on its spec - which is exactly the failure `CLAUDE.md` names from round 36: a
+/// voice with dozens of green tests that never sounded in the application. The key is
+/// *set, never automated*: 1 plays the recorded tables, 2 their onsets through the stick's own
+/// contact, 3 the struck pieces where one stands and 2's behaviour everywhere else.
+///
+/// The control is the cymbal. Between 2 and 3 a drum must change, because a struck piece takes
+/// its place, and a cymbal must not change by a single bit, because none stands there - so a
+/// difference on both would mean something else moved and the test would prove nothing.
+#[test]
+fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
+    cache::warm_modelled("studio");
+    let render = |model: f32, key: u8| {
+        let mut u = Unit::new(48_000.0);
+        u.configure(&spec(&[("model", model)]), &[]);
+        hit(&mut u, key, 1);
+        let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
+        u.process(&mut l, &mut r);
+        l.iter()
+            .chain(&r)
+            .map(|x| x.to_bits())
+            .collect::<Vec<u32>>()
+    };
+    let loud = |x: &[u32]| x.iter().any(|b| f32::from_bits(*b).abs() > 1.0e-4);
+    // The kick (36) and the snare (38) have struck pieces; the crash (49) has none.
+    for key in [36u8, 38, 49] {
+        for model in [1.0f32, 2.0, 3.0] {
+            assert!(
+                loud(&render(model, key)),
+                "key {key} at model {model} made no sound at all"
+            );
+        }
+    }
+    for key in [36u8, 38] {
+        assert!(
+            render(2.0, key) != render(3.0, key),
+            "key {key} sounds the same at model 3 as at model 2: the struck piece never played"
+        );
+    }
+    assert_eq!(
+        render(2.0, 49),
+        render(3.0, 49),
+        "the crash changed between model 2 and 3, where no struck piece stands"
+    );
+    // And what a new instance is given: the tables, so a beta ships the recorded kit by
+    // default and the struck one is the player's choice (round 43's close).
+    assert_eq!(
+        cantus_core::InstrumentKind::AcousticDrums.stored_versions(),
+        &[("model", 1.0f32)],
+        "the default model changed: say so in docs/round43/tympanum.md and ADR 0168"
+    );
+}

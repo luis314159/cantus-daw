@@ -32,6 +32,7 @@ Q = 2.201
 CS = [float(c) for c in 1000 * 2.0 ** (np.arange(4 if piece.CUR.name.startswith('tom') else -1, 12) / 3)]
 WIRES = piece.CUR.name == 'snare'
 JOINT = os.environ.get('CANTUS_FIELD_JOINT') == '1'
+TAU_SCALE = float(os.environ.get('CANTUS_FIELD_TAU_SCALE', 1.0))
 WINS = [(0, 6), (6, 20), (20, 60), (60, 200), (200, 500)]
 NAMES = ('pp', 'mf', 'ff')
 
@@ -125,6 +126,19 @@ if __name__ == '__main__':
                         err = float(np.sqrt(np.mean((r - r.mean()) ** 2)) * 4.34)
                         if best is None or err < best[0]:
                             best = (err, tau, float(np.exp(r.mean())))
+                # **The decay's say over the time constant** (`CANTUS_FIELD_TAU_SCALE`). The
+                # scan picks it by the band energies alone, and on the kick it picks about
+                # 15 ms where the batter microphone's 2-12 kHz decay asks for a quarter of
+                # that: with the glow switched off the heads give 30 ms, with it 280, and
+                # the drum gives 90. The per-band structure the bands chose is kept and
+                # only its scale moves, with the gain fitted again at the moved constant -
+                # scaling it afterwards would break the pair the scan fitted together.
+                if best and TAU_SCALE != 1.0 and kind != 'wire':
+                    tau = max(best[1] * TAU_SCALE, 1e-4)
+                    te = {n: wins(np.sqrt(signal.lfilter([1.0], [1.0, -np.exp(-1.0 / (tau * SR))], feed[n]))) for n in NAMES}
+                    rr = np.log(np.array([T[n][w] / (te[n][w] + 1e-300) for n, w in rows]))
+                    best = (float(np.sqrt(np.mean((rr - rr.mean()) ** 2)) * 4.34), tau,
+                            float(np.exp(rr.mean())))
                 if best and kind != 'wire' and best[2] > 25.0:
                     best = None        # a feed a hundred times the click: a band with nothing to hold on to
                 fits[kind] = best if best else (0.0, 0.02, 0.0)

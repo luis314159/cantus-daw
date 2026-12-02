@@ -693,6 +693,29 @@ mod tests {
         }
     }
 
+    /// **The struck drums are offered as experimental, in every locale** (round 43: the owner
+    /// chose "opcional, marcado experimental", and model 1 stays what a new kit plays). A label
+    /// that loses the word in one language offers a different instrument to a Spanish reader
+    /// than to an English one, which is the whole reason the locales are tested at all.
+    #[test]
+    fn the_struck_model_is_offered_as_experimental_in_every_locale() {
+        for l in Locale::ALL {
+            let table = table(l);
+            for key in ["tympanum.model_6", "tympanum.model_7"] {
+                let s = &table[key];
+                assert!(
+                    s.to_lowercase().contains("experimental"),
+                    "{l:?}: {key} is {s:?}, which does not say experimental"
+                );
+            }
+            // and its tip must not still claim the kick is the only piece that is modelled
+            let tip = table["tympanum.model_7_tip"].to_lowercase();
+            assert!(
+                tip.contains("snare") || tip.contains("caja"),
+                "{l:?}: model 7's tip does not mention the snare: {tip:?}"
+            );
+        }
+    }
     #[test]
     fn placeholders_substitute() {
         set_thread_locale(Locale::En);
