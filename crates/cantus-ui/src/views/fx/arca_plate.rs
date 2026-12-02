@@ -31,9 +31,21 @@ const BADGE_W: f32 = 112.0;
 /// face's label tone is measured on its cards; on the light themes' mid-green enamel it fell
 /// to about 3.4:1 (the site's pictures, 2026-11-19).
 pub fn label_on_enamel(t: &crate::kit::Tokens) -> egui::Color32 {
-    let inset = over(with_alpha(t.dark_shade, 0.16), t.device_ground);
-    let dimple = mix(t.device_ground, t.light, 0.2);
-    ensure_contrast_all(t.label, &[inset, dimple, t.device_ground], 4.5)
+    let inset = over(plate_tone(t), t.device_ground);
+    let dimple = mix(inset, t.light, 0.2);
+    let pit = mix(inset, t.dark_shade, 0.15);
+    ensure_contrast_all(t.label, &[inset, dimple, pit], 4.5)
+}
+
+/// The plate's inset over the enamel: a shade darker in a dark theme; in a light one a
+/// paler panel of the same enamel (round 43, a review: on Paper's mid-green the plate's
+/// words measured 2.3:1 as painted — no ink reads well on a mid-tone, so the plate lifts).
+pub fn plate_tone(t: &crate::kit::Tokens) -> egui::Color32 {
+    if t.dark {
+        with_alpha(t.dark_shade, 0.16)
+    } else {
+        with_alpha(t.light, 0.55)
+    }
 }
 
 /// A cell on `key` with a label of its own, as wide as its word; its knob's ring of ticks
@@ -110,7 +122,7 @@ pub fn show(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, r: Rect, v: &Vi
     // The plate: a darker inset of the enamel under a chrome trim, screws at its ends.
     with_brush(&ui.painter_at(r.expand(2.0 * k)), |b| {
         let t = &s.t;
-        b.rrect(r, 4.0 * k, Fill::Solid(with_alpha(t.dark_shade, 0.16)));
+        b.rrect(r, 4.0 * k, Fill::Solid(plate_tone(t)));
         for (y, a) in [(r.top() + 0.5 * k, 0.55), (r.bottom() - 0.5 * k, 0.30)] {
             b.hline(
                 r.left() + 4.0 * k,
@@ -289,7 +301,7 @@ fn lamp_and_jacks(ui: &mut egui::Ui, s: &Style, r: Rect, on: bool, effort: f32) 
 #[cfg(test)]
 mod tests {
     use crate::kit::color::contrast;
-    use crate::kit::color::{mix, over, with_alpha};
+    use crate::kit::color::{mix, over};
     use crate::kit::skin::{colourways, Unit};
     use cantus_core::EffectKind;
 
@@ -304,13 +316,10 @@ mod tests {
             for cw in ways {
                 let t = cw.sheet.tokens(&make().kit_tokens());
                 let l = super::label_on_enamel(&t);
-                let inset = over(with_alpha(t.dark_shade, 0.16), t.device_ground);
-                let dimple = mix(t.device_ground, t.light, 0.2);
-                for (what, bg) in [
-                    ("ground", t.device_ground),
-                    ("inset", inset),
-                    ("dimple", dimple),
-                ] {
+                let inset = over(super::plate_tone(&t), t.device_ground);
+                let dimple = mix(inset, t.light, 0.2);
+                let pit = mix(inset, t.dark_shade, 0.15);
+                for (what, bg) in [("inset", inset), ("dimple", dimple), ("pit", pit)] {
                     let c = contrast(l, bg);
                     if c < 4.5 {
                         bad.push(format!("{key} {}: {what} {c:.2}", cw.id));

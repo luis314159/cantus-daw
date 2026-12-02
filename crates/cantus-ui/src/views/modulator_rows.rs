@@ -22,7 +22,7 @@ const PREVIEW: f32 = 40.0;
 /// The step editor's height at 100 %.
 const STEPS: f32 = 56.0;
 
-/// A division's name: 1/4, 1/8·, 1/8T (the modulation family's words).
+/// A division's name: 1/4, 1/8D, 1/8T (the modulation family's words).
 fn division(i: u8, b: &mut String) {
     b.push_str(&crate::i18n::t(&format!("modfx.div.{i}")));
 }

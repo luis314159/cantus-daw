@@ -179,7 +179,14 @@ pub(super) fn headers(
                     if y + pitch > clip.top() {
                         let row =
                             Rect::from_min_size(pos2(clip.left(), y), vec2(clip.width(), pitch));
-                        let number = scratch.digits.fmt(n as i64);
+                        // A number is written whole or not at all (round 43: a "15" cut by
+                        // the scroll bar's edge).
+                        let whole = y + s.s(22.0) <= clip.bottom();
+                        let number = if whole {
+                            scratch.digits.fmt(n as i64)
+                        } else {
+                            ""
+                        };
                         head::pad_row(
                             b,
                             row,

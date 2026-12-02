@@ -191,7 +191,12 @@ pub fn history(
             ink.danger,
             tk,
             None,
-            format_args!("\u{2212}{:.1} dB", now.limit_db.max(0.0)),
+            // Round 43 (a review: "−0.0 dB" at rest): no sign on a wall that limits nothing.
+            format_args!(
+                "{}{:.1} dB",
+                if now.limit_db >= 0.05 { "\u{2212}" } else { "" },
+                now.limit_db.max(0.0)
+            ),
         );
         let r = canvas::tag(
             b,

@@ -796,3 +796,69 @@ What both judges hold against Cantus now (the next work):
 - Owner's choices the judges named, kept as they are:
   - the empty mixer strips;
   - the Medium clip colour.
+
+### A visual review of every view and 24 units (2026-12-02)
+
+Three independent reviewers (agents) read 112 screenshots at 125 %: every main view in Night and Paper, English and Spanish, plus 24 effect editors. About 110 findings came back. The first batch fixed:
+
+- The inspector's EQ: on its second line, the gain ran into Q ("+0.0Q 0.71"). It now sits to the right and Q to the left.
+- A kit's key column: a light slab sat under its pads in Night. It is now the room's ground.
+- The value notches of a slider's bar were 3 pt deep and touched "−3.5". They are now 2 pt.
+- Menus on Paper:
+  - the hovered row's shortcut is held at 4.5:1 on its pill;
+  - a disabled row keeps little of its hue, so it reads as off rather than as a link.
+- The browser's chosen row is easier to see:
+  - a 20 % accent tint in a light theme (was 10 %);
+  - a 3-pt bar (was 2).
+- The arrangement's drop hint now sits on a plate, over the grid and the playhead, which struck its words through.
+- The About dialog now lays the kit's scrim, as every other dialog does.
+- Development wording was removed from the theme page: "Main families" and "Classic themes, redrawn". The default theme's Spanish name was shortened to fit its tile.
+- A strip's name now sets on its own line at 10 pt before splitting over two lines behind its number. Spanish "Bus de batería" keeps the row's pattern.
+
+Kept as they are, by intent:
+- The picker's counts. The sidebar counts a category's devices, while All lists each device once, under its first category.
+- The rack's "pads". The word is the instrument's own.
+
+Still open from the review, in order:
+- Units:
+  - Arca's light-theme control strip is illegible;
+  - Loquax is drawn at a smaller scale;
+  - values lack units, and labels are cryptic abbreviations, in Latitudo, Multiband and Culmen;
+  - a stray dashed strip sits under the title of Tremor, De-esser and Translatio;
+  - Delay's dotted note "1/8·";
+  - tags meet curves in Comparatio, Vetus, Shimmer, De-esser, Anulus and Multiband;
+  - empty cards remain in Tremor, Concentus, Nitor, Discrimen, Aula and Loquax;
+  - Lenis's band pill;
+  - Tonus's knob sizes.
+- The views:
+  - on Paper, segmented controls make the chosen segment the quieter one;
+  - the Audio page gives four latency figures with no labels;
+  - English is left in the Spanish UI (Shelf, Presets, Stems, Samplers);
+  - Settings ▸ General is near-empty;
+  - half-shown labels sit at the panel edges.
+
+Later batches from the same review (2026-12-02):
+
+- **Arca** (b3bd39527). In a light theme the control plate is a paler panel of the enamel. Its labels measured 2.3:1 as painted on the mid-green; they now measure 5.6:1, and its values 3.7:1 → 12.4:1.
+- **A dotted note reads "1/8D"** (4c1b0fb04), the sibling of the triplet's "1/8T". It used to be spelt three ways across Delay, Fractus, Tremor's family, Cribrum, Caelum, Vetus and Comprimo.
+- **Segmented controls on a light theme** (70c41dc49). The chosen pill is framed in the accent, and the unchosen words are neutral (they read as the chosen one).
+  - Culmen's wall shows no "−0.0".
+  - Vetus's "Sync" is now "Sincronía".
+  - The stereo unit and the De-esser show "Apagado" when off.
+- **Settings ▸ General** (9272c7129) says yes or no one way. Ruler numbers and padded-row numbers are written whole or not at all.
+- **Pat / Song on Paper** gets the segmented treatment (604e92752). A short sample rate now carries its unit ("48 kHz").
+- **Concentus's models and presets** are named for what they do, not for a maker's marks. Juno and Dimension, both Roland's, became "Classic I / II / I+II" and "Spatial 1–4" ("Clásico", "Espacial"). The same rule as Fragor's Whammy ("Pedal de tono"). Every key and preset id stays, so saved projects load unchanged.
+
+Kept as they are:
+- The skins' vent slots under the title (Tremor, De-esser, Translatio). They are ornaments of those units' personality.
+- "preset", "stem", "sampler" and "shelf" in Spanish. The glossary keeps "preset"; the other three are everyday loanwords in Spanish-speaking production.
+
+**Moved to round 44**, after the beta.19 cut-off:
+- Multiband, Latitudo and Culmen. Their small cells drop units on purpose to fit, and their labels are abbreviated. Fixing them means laying the cells out again.
+- Tags placed on curves in Multiband, De-esser, Anulus, Vetus, Comparatio and Shimmer. They already sit on plates; their placement still meets the lines.
+- Empty-looking cards in Tremor, Concentus, Nitor, Discrimen, Aula and Loquax.
+- Tall editors at 1920 px and 125 %:
+  - Loquax (900 pt plus a row in Spanish), Purus (940) and Caelum (900) all shrink to fit.
+  - The owner's v2 verdict keeps Loquax's display large, so a rule for every tall editor wants a mock-up and his word, not a quiet cut.
+- The Audio page's latency figures, which need labels.
+- A second visual review to confirm this one's fixes, and the fair rematch on the owner's FL captures.

@@ -27,11 +27,11 @@ fn the_editor_paints_its_models_voices_and_mono_check() {
     cantus_ui::views::fx::demo_feed(&mut a, EffectKind::Chorus);
     let text = paint_editors(&mut a, egui::vec2(1400.0, 900.0)).to_lowercase();
     for want in [
-        "juno i",
-        "juno ii",
-        "juno i+ii",
-        "dimension 1",
-        "dimension 4",
+        "classic i",
+        "classic ii",
+        "classic i+ii",
+        "spatial 1",
+        "spatial 4",
         "free voices",
         "each voice's delay over two cycles",
         "0.86",

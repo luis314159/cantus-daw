@@ -64,6 +64,11 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) -> Option<Link> {
     let rect = Rect::from_center_size(screen.center(), size);
     let mut open = true;
     let mut clicked = None;
+    // Round 43 (two reviews: the only dialog that left the window undimmed): the kit's
+    // scrim under it, as every other dialog lays it.
+    if s.t.system.recessed() {
+        crate::kit::dialog::scrim_layer(ctx);
+    }
     egui::Area::new(Id::new("cantus-about"))
         .order(egui::Order::Foreground)
         .fixed_pos(rect.min)

@@ -351,7 +351,9 @@ pub(super) fn keys(
         }
     };
     if geo.axis.pads() {
-        b.rect(rect, Fill::Solid(shade(t.key_white, -0.12)));
+        // Round 43 (a review: "a flat light-grey slab" under a kit's last pad, in Night):
+        // the column's ground is the room's, the pads the light keys on it.
+        b.rect(rect, Fill::Solid(crate::views::room::Room::of(t).surface));
         for lane in lo..hi {
             let y1 = geo.y(lane as f32);
             let r = Rect::from_min_max(pos2(rect.left(), y1 - geo.key_h), pos2(rect.right(), y1));

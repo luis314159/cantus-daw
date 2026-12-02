@@ -260,7 +260,10 @@ fn paint_slate(
                     f(super::color::mix(t.menu, t.text, 0.16)),
                 );
             } else {
-                b.rrect(pill, (r - inset).max(px), Fill::Solid(f(edge)));
+                // Round 43 (two reviews: on Paper the white pill read quieter than the
+                // tinted words beside it): the chosen pill framed in the accent.
+                let frame = super::color::mix(edge, t.focus, 0.65);
+                b.rrect(pill, (r - inset).max(px), Fill::Solid(f(frame)));
                 b.rrect(
                     pill.shrink(px),
                     (r - inset - px).max(px),
@@ -298,8 +301,13 @@ fn paint_slate(
             t.text
         } else if hovered == Some(i) {
             t.text_dim
-        } else {
+        } else if t.dark {
             t.placeholder
+        } else {
+            // The unchosen words neutral on Paper: a tinted ink read as the chosen one.
+            let mut h = super::color::Hsl::of(super::color::opaque(t.placeholder));
+            h.s *= 0.35;
+            super::color::ensure_contrast(h.rgb(), t.well, 4.5)
         };
         let tt = Text {
             src: *label,

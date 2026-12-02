@@ -38,7 +38,7 @@ pub fn effect_use(kind: EffectKind) -> &'static str {
         K::Delay => "Stereo delay: 1 ms to 2 s, or synced (`sync` 1, `note` 0…26 = 3 × base 1/64…4/1 + straight/dotted/triplet: 9 an eighth, 10 a dotted eighth, 12 a quarter) following the tempo; feedback, tone and ping-pong. Echoes, slapback, throws on a send.", // r40:delay
         K::Reverb => "The simple reverb (older projects); Spatium is the full one.",
         K::External => "A hosted CLAP/VST3 plug-in, chosen by the user in Cantus.",
-        K::Chorus => "Chorus (Juno-style, Dimension-style, modern): width and motion on pads, keys, guitars, a doubled voice.",
+        K::Chorus => "Chorus (classic two-voice, spatial ensemble, modern): width and motion on pads, keys, guitars, a doubled voice.",
         K::Flanger => "Through-zero flanger: jet sweeps, synced sweeps on leads and drums.",
         K::Phaser => "Phaser (Phase 90 and more): swirling motion on guitars, keys, pads.",
         K::Tremolo => "Tremolo and auto-pan, synced to the song: pulsing amplitude or a moving stereo image.",

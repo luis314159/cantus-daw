@@ -51,23 +51,8 @@ pub mod face;
 /// The note values of the synced rates, as [`cantus_dsp::modfx_clock::DIVISIONS`] holds
 /// them: the same words in every language.
 pub const DIV_NAMES: [&str; 17] = [
-    "8/1",
-    "4/1",
-    "2/1",
-    "1/1",
-    "1/2\u{b7}",
-    "1/2",
-    "1/4\u{b7}",
-    "1/2T",
-    "1/4",
-    "1/8\u{b7}",
-    "1/4T",
-    "1/8",
-    "1/16\u{b7}",
-    "1/8T",
-    "1/16",
-    "1/16T",
-    "1/32",
+    "8/1", "4/1", "2/1", "1/1", "1/2D", "1/2", "1/4D", "1/2T", "1/4", "1/8D", "1/4T", "1/8",
+    "1/16D", "1/8T", "1/16", "1/16T", "1/32",
 ];
 
 /// The shapes' names, by index (`modfx.shape.{i}`).

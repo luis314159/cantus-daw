@@ -173,10 +173,14 @@ pub fn row_with(
     if look.selected {
         b.rect(
             r,
-            Fill::Solid(crate::kit::color::mix(room.raised, room.accent, 0.10)),
+            Fill::Solid(crate::kit::color::mix(
+                room.raised,
+                room.accent,
+                if room.dark { 0.12 } else { 0.20 },
+            )),
         );
         b.rect(
-            Rect::from_min_size(r.min, vec2(2.0 * k, r.height())),
+            Rect::from_min_size(r.min, vec2(3.0 * k, r.height())),
             Fill::Solid(room.accent),
         );
     } else if look.hovered {

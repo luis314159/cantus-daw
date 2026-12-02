@@ -589,11 +589,11 @@ fn tree(app: &mut CantusApp, ui: &mut Ui, s: &Style, body: Rect) -> Vec<Row> {
                                     Fill::Solid(crate::kit::color::mix(
                                         room.raised,
                                         room.accent,
-                                        0.10,
+                                        if room.dark { 0.12 } else { 0.20 },
                                     )),
                                 );
                                 b.rect(
-                                    Rect::from_min_size(band.min, vec2(2.0 * k, band.height())),
+                                    Rect::from_min_size(band.min, vec2(3.0 * k, band.height())),
                                     Fill::Solid(room.accent),
                                 );
                             } else if resp.hovered() {

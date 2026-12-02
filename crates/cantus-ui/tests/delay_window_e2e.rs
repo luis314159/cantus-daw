@@ -155,7 +155,7 @@ fn every_control_writes_its_parameter_with_undo() {
     // The tempo (round 40): a quarter from the note value's list turns the sync on, one
     // step; undo takes both back.
     let was = spec(&r, strip, effect);
-    let field = find_in(&r, "1/8\u{b7}", below).expect("the note field");
+    let field = find_in(&r, "1/8D", below).expect("the note field");
     r.click(field.center());
     // The list opens beside its field, never over it, and scrolls where the window is
     // short of its 27 values (beta.14's dropdown rule): the wheel brings the quarter up.
@@ -215,7 +215,7 @@ fn the_sync_switch_follows_the_tempo_and_keeps_the_time() {
     r.settle();
     // The knob is the note value now: its readout names it.
     assert!(
-        find_in(&r, "1/8\u{b7}", below).is_some(),
+        find_in(&r, "1/8D", below).is_some(),
         "the knob reads the note"
     );
     // A new tempo: what is drawn and said follows (the dotted eighth at 100 BPM is 450 ms).
@@ -350,7 +350,7 @@ fn the_note_list_reads_whole_in_both_languages() {
         r.settle();
         let d = open(&mut r, strip, effect);
         let below = Rect::from_min_max(pos2(0.0, d.bottom() + 20.0), pos2(SIZE.x, SIZE.y));
-        let field = find_in(&r, "1/8\u{b7}", below).expect("the note field");
+        let field = find_in(&r, "1/8D", below).expect("the note field");
         r.click(field.center());
         r.settle();
         r.shot(&format!("delay-notes-{tag}"));
@@ -402,7 +402,7 @@ fn the_note_list_stays_inside_a_short_window() {
     r.settle();
     let d = open(&mut r, strip, effect);
     let below = Rect::from_min_max(pos2(0.0, d.bottom() + 20.0), pos2(r.size.x, r.size.y));
-    let field = find_in(&r, "1/8\u{b7}", below).expect("the note field");
+    let field = find_in(&r, "1/8D", below).expect("the note field");
     r.click(field.center());
     r.settle();
     r.shot("delay-notes-720");

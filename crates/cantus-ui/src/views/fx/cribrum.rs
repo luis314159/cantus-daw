@@ -276,25 +276,8 @@ pub fn model_index(m: cantus_dsp::va::filter::Model) -> usize {
 /// The synced lengths' names, as the table lists them (`cribrum.div.{i}`): the same in
 /// every language.
 pub const DIV_NAMES: [&str; 19] = [
-    "8/1",
-    "4/1",
-    "2/1",
-    "1/1",
-    "1/2\u{b7}",
-    "1/2",
-    "1/4\u{b7}",
-    "1/2T",
-    "1/4",
-    "1/8\u{b7}",
-    "1/4T",
-    "1/8",
-    "1/16\u{b7}",
-    "1/8T",
-    "1/16",
-    "1/16T",
-    "1/32",
-    "1/32T",
-    "1/64",
+    "8/1", "4/1", "2/1", "1/1", "1/2D", "1/2", "1/4D", "1/2T", "1/4", "1/8D", "1/4T", "1/8",
+    "1/16D", "1/8T", "1/16", "1/16T", "1/32", "1/32T", "1/64",
 ];
 
 /// A synced length's value as its name.

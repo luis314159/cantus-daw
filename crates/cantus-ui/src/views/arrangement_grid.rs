@@ -221,20 +221,35 @@ pub fn grid(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, 
         } else {
             b.rect(b.snap_rect(r), Fill::Solid(Ink::a(ink.base, 0.45)));
         }
-        if r.height() >= 90.0 * k && !p.tracks.is_empty() {
-            let w = &app.arrangement.words.drop;
-            let _ = say(
-                b,
-                r,
-                w,
-                W::Regular,
-                12.0,
-                ink.ink3,
-                Align2::CENTER_CENTER,
-                s,
-            );
-        }
     }
+}
+
+/// The hint in the room under the last track, from 90 px of room: on a plate in the
+/// lanes' ground, over the grid and the playhead (round 43, two reviews: the lines struck
+/// its words through).
+fn drop_hint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, s: &Style) {
+    let p = app.project();
+    let k = s.k;
+    let below = geo.bottom() + s.s(super::super::head::ADD_ROW);
+    let r = Rect::from_min_max(pos2(rect.left(), below.max(rect.top())), rect.max);
+    if r.height() < 90.0 * k || p.tracks.is_empty() || below >= rect.bottom() {
+        return;
+    }
+    let ink = Ink::of(s);
+    let w = &app.arrangement.words.drop;
+    let tw = super::super::slate::width(b.ctx(), w, W::Regular, 12.0, s);
+    let plate = Rect::from_center_size(r.center(), egui::vec2(tw + 24.0 * k, 26.0 * k));
+    b.rrect(b.snap_rect(plate), s.r(6.0), Fill::Solid(ink.base));
+    let _ = say(
+        b,
+        plate,
+        w,
+        W::Regular,
+        12.0,
+        ink.ink3,
+        Align2::CENTER_CENTER,
+        s,
+    );
 }
 
 /// Over the clips: the time range, the rubber band, the playhead's line.
@@ -282,4 +297,5 @@ pub fn overlay(
     if ph >= rect.left() && ph <= rect.right() {
         b.vline(ph, rect.top(), rect.bottom(), b.px(), ink.accent);
     }
+    drop_hint(b, app, geo, rect, s);
 }
