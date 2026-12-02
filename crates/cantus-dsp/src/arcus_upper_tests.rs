@@ -223,9 +223,9 @@ fn the_lift_is_a_gain_and_nothing_else() {
         };
         let (l0, r0) = render(&under, &phrase(), 60_000, &|_| 256, &Serial);
         let g = crate::math::db_to_gain(lift);
-        let energy = |x: &[f32]| x.iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
+        let energy = |x: &[f32]| x.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>();
         let (e, e0) = (energy(&l) + energy(&r), energy(&l0) + energy(&r0));
-        let db = 10.0 * (e / e0.max(1e-30)).log10();
+        let db = 10.0 * crate::math::log10(e / e0.max(1e-30));
         let mut worst = 0f64;
         for (a, b) in l.iter().zip(&l0).chain(r.iter().zip(&r0)) {
             worst = worst.max((*a as f64 - *b as f64 * g as f64).abs());

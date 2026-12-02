@@ -429,7 +429,7 @@ impl Voice {
         Self::around(
             sample_rate,
             BowedString::with_reach(sample_rate, reach(sample_rate)),
-            upper::Rate::new(sample_rate),       // r42:arcus-upper
+            upper::Rate::new(sample_rate),  // r42:arcus-upper
             pair::Second::new(sample_rate), // r42 fiddle
         )
     }
@@ -437,12 +437,7 @@ impl Voice {
     /// r43:arcus-fix — a voice as new around its string, its rate's scratch and way back,
     /// and its second string (the parts that hold memory on the heap): every other field
     /// written here once, for a new voice and a renewed one alike. No allocation.
-    fn around(
-        sample_rate: f32,
-        string: BowedString,
-        rate: upper::Rate,
-        sec: pair::Second,
-    ) -> Self {
+    fn around(sample_rate: f32, string: BowedString, rate: upper::Rate, sec: pair::Second) -> Self {
         Voice {
             active: false,
             ended: false,
@@ -524,7 +519,7 @@ impl Voice {
             trem_g: 1.0,
             peak: 0.0,
             rate, // r42:arcus-upper
-            sec, // r42 fiddle
+            sec,  // r42 fiddle
             cross: 0,
             w1: (1.0, 1.0),
             orphan: false,

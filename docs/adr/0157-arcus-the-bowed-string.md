@@ -424,8 +424,9 @@ Arcus's timbre in a blind ABX: the fix may not touch tone, bow model or body.
 - **The presets fitted into the browser's windows**, each moved as little as puts its role's
   audition phrase within 1.8 LU of the role's target (inside the ±2 by 0.2), on a table of
   both measures (`arcus_level_e2e`'s `both_level_measures_table`): the violin's bowed presets
-  −0.9 … −1.6 dB, the bass's bowed +2.9 … +4.8, the plucks −0.1 … −2.3, the viola's tremolo
-  +0.6, the cello's double stops and MPE +0.2 / +0.4, the Fiddle −0.2; the other 15 unchanged.
+  −1.1 … −1.4 dB, the bass's bowed +2.9 … +4.8, the plucks −0.1 … −2.3, the viola's tremolo
+  +0.6, the cello's double stops and MPE +0.2 / +0.4, the Fiddle −0.2, the violin's
+  tremolo −0.1; the other 14 unchanged.
 - **In music, each instrument's presets stay together** (`arcus_level::level`, `PARITY_LU`
   1.5 among one instrument's presets): the windows cannot keep the four instruments at one
   level on the phrase, and the nearest they allow is the violin 0.8 LU under the cello's

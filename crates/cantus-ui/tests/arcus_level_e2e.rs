@@ -49,14 +49,22 @@ fn every_bowed_preset_is_at_one_level_in_music() {
         .samples;
         let l = lufs(&out, 2, RATE as f32);
         let want = arcus_level::level(spec.get("inst"));
-        println!("{:40} {l:6.1} LUFS ({:+.2} LU off its instrument's)", e.id, l - want);
+        println!(
+            "{:40} {l:6.1} LUFS ({:+.2} LU off its instrument's)",
+            e.id,
+            l - want
+        );
         levels.push((l, e.id.clone(), spec.get("inst").round() as i32, want));
     }
     assert!(levels.len() >= 28, "{} bowed presets", levels.len());
     for inst in 0..4 {
         let mut mine: Vec<&(f64, String, i32, f64)> =
             levels.iter().filter(|x| x.2 == inst).collect();
-        assert!(mine.len() >= 5, "instrument {inst}: {} bowed presets", mine.len());
+        assert!(
+            mine.len() >= 5,
+            "instrument {inst}: {} bowed presets",
+            mine.len()
+        );
         mine.sort_by(|a, b| a.0.total_cmp(&b.0));
         let (lo, hi) = (mine[0], mine[mine.len() - 1]);
         println!(
@@ -141,8 +149,8 @@ fn both_level_measures_table() {
                             },
                         )
                         .expect("a render");
-                        let role = lufs(&r.samples, r.channels as usize, r.sample_rate as f32)
-                            - target(e);
+                        let role =
+                            lufs(&r.samples, r.channels as usize, r.sample_rate as f32) - target(e);
                         out.push(format!(
                             "{:36} {:8} gain {:5.1}  music {:>6}  role {:+6.2}",
                             e.id,
