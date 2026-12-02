@@ -205,6 +205,34 @@ analysis page a tool writes gets this before it is sent, and the names a browser
 `top`, `name`, `status`, `length`, `origin`, `parent`, `self`, `event`, `location`, `history`,
 `screen`, `closed`, `frames` - are never declared at a script's top level.
 
+**M28. Measure a law across the whole row, and print the row.** Tom 1's top-end decay was reported
+fitted "to within 5 %" on the strength of two renders - the softest and the hardest - of a row of
+nine. The row read 85, 118, 326, 422, 422, 423, 423, 424, 424 ms against a drum flat between 80 and
+147: every stroke but the first three was four times too long, and the pair that was quoted was the
+one pair that happened to straddle it. Two points cannot see a plateau, a knee or a non-monotone
+curve, and a model has all three. The cost of printing nine instead of two is nothing.
+
+**M29. A column that does not move is a mechanism, not a tolerance.** The same row read 422, 422,
+423, 423, 424, 424 - a quantity independent of the stroke, in a model where everything is supposed
+to depend on the stroke. That is a signature and it names its own cause: it was the glow's own time
+constant, whose 25 ms of energy is 345 ms of amplitude, and once the glow is the loudest thing in a
+band the band decays at *its* rate and nothing else's. Before fitting a number that is flat, find
+what is holding it flat.
+
+**M30. A constant that serves two measures is chosen against both, and the loser is named.** The
+glow's time constant steepens the level law as it lengthens and ruins the decay as it lengthens, so
+the law alone chose 25 ms and the hard stroke then sat 17 dB too loud at 60-150 ms. Read against the
+decay's whole shape it has a real minimum - 15.1, 6.7, **1.1**, 2.1, 7.3 dB at 25, 15, 8, 4 and 0 ms
+- and the shape wins because 17 dB of sustain is audible and 0.12 of slope is not. Where the two
+disagree after the choice, the residual is written down: tom 1 keeps a hard stroke 50 % long.
+
+**M31. A generated file is generated or it is not.** `pulsus_struck_*_data.rs` says *do not edit by
+hand* at the top, and two fitted curves and a new field had been written into it by hand anyway, so
+the next run of `emit_kick.py` would have silently undone a day of fitting. Anything measured goes
+back into the parameter file the emitter reads, and the test is that re-emitting reproduces what
+ships - here to the fifth decimal on three pieces, and on the fourth only because it should have
+moved.
+
 ---
 
 ## E. The gates a voice must pass before it is called done

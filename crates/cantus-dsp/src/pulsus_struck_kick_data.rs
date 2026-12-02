@@ -8,12 +8,12 @@ use super::super::wires::WireSpec;
 use super::super::{BeaterSpec, DrumSpec, HeadSpec};
 
 /// The two microphones' gains (batter side, resonant side) into the piece's one signal.
-pub(crate) const GAIN: [f32; 2] = [0.0001285304, 0.0003358502];
+pub(crate) const GAIN: [f32; 2] = [0.0001284823, 0.0003357247];
 
 /// The beater's speed, m/s, at each of `LAW_VELS`.
 pub(crate) const SPEED: [f64; 17] = [
-    0.27245, 0.39339, 0.59445, 0.89127, 1.33756, 1.65479, 2.08366, 2.60346, 3.28472, 3.71436,
-    4.18369, 4.72604, 5.39403, 6.09433, 6.66951, 7.19587, 7.76517,
+    0.27251, 0.39347, 0.59459, 0.89147, 1.33784, 1.65515, 2.08412, 2.60404, 3.28539, 3.71512,
+    4.18442, 4.72674, 5.39469, 6.09516, 6.67008, 7.19618, 7.76519,
 ];
 
 pub(crate) fn spec() -> DrumSpec {
@@ -213,7 +213,7 @@ pub(crate) fn spec() -> DrumSpec {
                 ],
             ],
             glow_pow: 2.0,
-            glow_tau: 0.0,
+            glow_tau: 0.015,
         },
         wires: WireSpec::default(),
         wire_field: FieldSpec::default(),

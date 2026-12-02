@@ -40,6 +40,12 @@ pub(crate) struct FieldSpec {
     /// windows where the drum itself reads **0.96 and 0.21** - the model is still making highs
     /// out of lows half a second after the stick has gone. A glow with its own short time
     /// constant stops when the deflection does.
+    ///
+    /// It is chosen per piece by the hardest stroke's decay shape, not by the level law: a long
+    /// one steepens the law and ruins the decay, and at the 25 ms the law alone asked for, tom 1's
+    /// hard stroke sat 17 dB too loud 60-150 ms in. Read against the shape it has a real minimum
+    /// (`tools/tympanum-phys/kit_law.py --glow-tau <piece>`): 8 ms for tom 1 and tom 3, 15 ms for
+    /// the kick, which the fitter's own per-band taus bracket on all three and name on two.
     pub glow_tau: f64,
 }
 
