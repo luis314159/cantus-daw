@@ -3444,6 +3444,17 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
   squeezing; Exemplar's cards wrap onto new rows. Make each of the nine reflow the same
   way, as FL's and Bitwig's device panels do, so a small laptop screen shows every control
   without scrolling sideways. `instruments_narrow_e2e` already holds every word whole.
+- **Arcus: reference material with dynamic layers, before any more timbre work (round 43/44).**
+  The dynamic law that round 43 built for the drums - how much brighter an instrument gets as it
+  is played harder, window by window across a ladder of dynamics - **cannot be measured on Arcus
+  today**. Of 657 files in , exactly **two notes have a full p/mf/f triple**
+  ( and ), and the two disagree four to one in the first window: 4.32
+  against 1.01. Three points cannot fit a curve and two notes cannot be each other’s control, so
+  no number was reported rather than a noisy one ( M5, M37). What is wanted is
+  a reference set with several dynamics a note over several notes and registers - as the two
+  grands have sixteen velocity layers a note, and DRSKit has twenty-six velocity takes a piece.
+  Until then a bow-force probe would measure the library, not the model.
+
 - **Tympanum model 7: the owner's ear is still owed, and the measurements wait on it (round 43,
   `docs/round43/tympanum.md`).** The struck drums shipped in beta.19 as an opt-in marked
   *experimental* (his words: «Opcional, marcado experimental»); the recorded tables stay what a new

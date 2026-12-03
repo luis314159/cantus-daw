@@ -280,6 +280,40 @@ first fit** and tom 2 - the one piece the joint fit suits - with none. Before gi
 unknowns, check that every stage downstream of it can still tell them apart; if the correction
 cannot separate them, the extra freedom is only reachable where the first guess was already right.
 
+**M37. Every instrument has a dynamic law, it is not the same shape twice, and it must be measured
+where it lives.** The law - the slope of the energy over a split frequency against the energy under
+it, across a dynamic ladder, window by window - is not a drum measurement. Measured on **two
+independent grands** with sixteen velocity layers a note, each the other's control:
+
+| the slope, by window | 0-20 | 20-60 | 60-150 | 150-400 | 400-900 | 900-2000 ms |
+|---|---|---|---|---|---|---|
+| bitKlavier, C2 | 2.54 | 2.88 | 3.00 | 2.99 | 2.83 | 2.84 |
+| bitKlavier, C4 | 2.51 | 2.63 | 2.67 | 2.53 | 2.41 | 1.98 |
+| bitKlavier, C7 | 1.51 | 1.47 | 1.19 | 1.10 | 0.97 | 1.19 |
+| Salamander, C2 | 3.36 | 3.25 | 3.23 | 3.22 | 3.12 | 3.53 |
+| Salamander, C4 | 3.06 | 3.12 | 3.06 | 3.05 | 2.37 | 1.75 |
+| Salamander, C7 | 1.54 | 1.65 | 1.94 | 1.26 | 1.72 | 0.87 |
+
+r is 0.96 to 1.00 almost throughout, and the two libraries agree on the shape while Salamander sits
+about half a decibel of slope above bitKlavier everywhere - an instrument and a chain, not a
+disagreement about the law. Two things follow that a drum would not have taught:
+
+- **It lives in the bass and the middle** (2.5-3.4) and fades to 1.2-1.5 by C7, where there are few
+  partials left under 12 kHz to grow into. A velocity sweep that covers only the treble - which is
+  what Chorda's `SWEEP_KEYS` does, built in round 40 for the treble's level curve - looks exactly
+  where the effect is smallest.
+- **It holds past 900 ms.** A struck drum's collapses after 150 (tom 1: 2.10, 2.74, 2.67, then 0.95
+  and 0.13) because the nonlinearity lives only while the head is deflected. A piano's does not,
+  because the energy a harder strike puts in the high partials stays in strings that go on ringing.
+  The late windows are where a crossfade between sampled layers would betray itself.
+
+And the companion finding, which is a *don't*: **the law cannot be measured without the ladder to
+measure it on.** Of 657 bowed-string reference files, two notes have a full p/mf/f triple and the
+two disagree four to one in the first window (4.32 against 1.01). Three points cannot fit a curve
+and two notes cannot be each other's control, so no number was reported for that instrument. When
+the reference will not carry the question, say so and buy the reference, rather than publishing the
+noise (M5).
+
 ---
 
 ## E. The gates a voice must pass before it is called done
