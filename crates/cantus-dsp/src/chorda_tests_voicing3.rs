@@ -254,7 +254,7 @@ const MODEL_2_BETA14: u64 = 0x663b_f285_d17a_ebdd;
 /// Model 2 as it ships since `DSP_VERSION` 23 (round 44: candidate 19 over candidate 18,
 /// a new unit's own voicing with no `set_voicing`), on its own keyboard, hashed — the same
 /// phrase as [`MODEL_2_BETA14`]'s.
-const MODEL_2_SHIPPED: u64 = 0x0102_ccc0_3388_914a;
+const MODEL_2_SHIPPED: u64 = 0x0b65_ad31_7bcb_e422;
 
 /// Model 2 at candidate 18 (`DSP_VERSION` 18–22, as the owner's blind kit 18 played it) —
 /// the hash `MODEL_2_SHIPPED` held then; since `DSP_VERSION` 23 it is named

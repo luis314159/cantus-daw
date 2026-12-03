@@ -7,30 +7,40 @@
 //! lowered the volume without softening the tone. [`SPEC`] (the voicing lab's format, applied
 //! after candidate 18's):
 //!
-//! - **the felt softer for the soft and mezzo strokes alone** (`felt_soft` 0.2 from A0 to E4,
+//! - **the felt softer for the soft and mezzo strokes alone** (`felt_soft` 0.5 from A0 to E4,
 //!   faded to none by E5; a stroke's felt is untouched from velocity 115): a longer contact, so a
 //!   darker pp, with the hardest stroke's balance unchanged to a tenth of a decibel. The knob is
 //!   round 40's and had shipped at 1.0, which is off. Carried on to C6 it made C5 — which
 //!   candidate 18 already had inside the grands' span — 4 to 6 dB too dark at −10 and −15 dB;
-//!   stopped at E4 it leaves C5 and C6 where candidate 18 had them;
-//! - **the slowest hammer twice as fast** (`vmin` 0.95 → 1.9): a softer felt makes the pp quieter
-//!   as well as darker, and the ladder had grown to +31.5 dB at C4 where a real piano's is +25;
-//!   it comes back to +24.2. Loudness without colour — the mirror image of the 10.8 dB a sampled
-//!   library's `amp_veltrack` adds;
-//! - **the top octave as it was** (`vmin_treble` 0.712 → 0.356: the treble ramp halves what `vmin`
-//!   doubled, so from C7 up the product is candidate 18's) — the owner's standing word on C7–C8.
-//!   Measured on the rendered sweep: −117 dB under candidate 18 at C7, −314 … −326 dB above.
+//!   stopped at E4 it leaves C5 and C6 where candidate 18 had them. **Half, not a fifth**: a softer
+//!   felt also quietens the hammer's own noise between the partials, and at 0.2 the bass's mf
+//!   floor fell 9–16 dB under both grands at 1–4 kHz (round 42's between-partials score 1.22 →
+//!   4.02; that floor is the constant cue's own ground);
+//! - **the slowest hammer faster** (`vmin` 0.95 → 1.4): a softer felt makes the pp quieter as
+//!   well as darker, and this keeps the ladder a piano's. It is a three-way trade, measured: at 1.9
+//!   the bass's floor held (1.35) but a pp at C4 came out 4.5 dB louder and 1.9 dB *brighter* than
+//!   candidate 18's at the same velocity — a harder pp, the opposite of the point; at 0.95 the pp
+//!   is darkest but the floor 2.65. At 1.4 a pp is darker at every note measured (C2 −2.4, C3
+//!   −3.2, C4 −1.4 dB at velocity 30) and 2 dB louder, and the bass's mf floor is **1.84 against
+//!   candidate 18's 1.22: the one regression, known and named**;
+//! - **the top octave as it was** (`vmin_treble` 0.712 → 0.712 × 0.95 / 1.4: the treble ramp
+//!   takes back what `vmin` added, so from C7 up the product is candidate 18's) — the owner's
+//!   standing word on C7–C8.
 //!
 //! What it ships, through the voicing lab at the sweep's velocities 30 … 127 (0–400 ms; the
-//! grands in brackets): the law C2 2.85 (2.78–3.25), C3 2.70 (2.44–3.39), C4 2.02 (2.62–3.08),
-//! C5 2.09 (1.90–2.34), C6 1.62 (1.57–2.67); the balance at a matched loudness, RMS dB outside
-//! the grands' span over C2–C6, **5.74 → 1.82**, no note further out than candidate 18's. C4
-//! stays short: round 42 voiced middle C's partials 3, 5 and 6 down for the owner's "nasal
-//! middle C", and that ceiling is kept. The felt's exponent (`felt_p`) was tried and refused:
-//! it makes the law worse at every note.
+//! grands in brackets): the law C2 2.51 (2.78–3.25), C3 2.43 (2.44–3.39), C4 2.00 (2.62–3.08),
+//! C5 2.00 (1.90–2.34), C6 1.60 (1.57–2.67) — candidate 18's 2.20, 2.12, 1.81, 1.95, 1.60; every
+//! note's loudness span inside the two grands' own (C2 +22.1 dB, C4 +24.7); the balance at a
+//! matched loudness, RMS dB outside the grands' span over C2–C6, **5.74 → 2.87**, no note
+//! further out than candidate 18's. Round 42's other gates hold: the top keys' mechanics to the
+//! hundredth, the tuning gate (both parts), the knock's fit. A stronger felt (0.2) reached 1.82
+//! and is the next step if the owner's ear asks for more, at the bass floor's cost above. C4 stays
+//! short either way: round 42 voiced middle C's partials 3, 5 and 6 down for the owner's "nasal
+//! middle C", and that ceiling is kept.
+//! The felt's exponent (`felt_p`) was tried and refused: it makes the law worse at every note.
 
 /// The pass's spec, over candidate 18's.
 pub const SPEC: &str = concat!(
-    "felt_soft=0.2,felt_soft.from=21,felt_soft.to=64,",
-    "vmin=1.9,vmin_treble=0.356",
+    "felt_soft=0.5,felt_soft.from=21,felt_soft.to=64,",
+    "vmin=1.4,vmin_treble=0.48314285714285715",
 );

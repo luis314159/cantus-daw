@@ -712,19 +712,33 @@ number.
    action's noises (knock, landing, blow) move the law by 0.01. Neither is touched.
 2. **`felt_soft`, round 40's and shipped at 1.0, is the mechanism.** It softens the felt for soft
    and mezzo strokes alone, fading to none by velocity 115: the hardest stroke's balance is
-   unchanged to a tenth of a decibel while the softest darkens 9–13 dB. At 0.2 from A0 to E4,
-   faded to none by E5. Carried to C6 it made C5 — inside the grands' span under candidate 18 —
-   4 to 6 dB too dark at −10 and −15 dB; the region stops where that stops.
-3. **The range given back.** A softer felt makes the pp quieter as well as darker (+31.5 dB at C4
-   against a piano's +25): `vmin` 0.95 → 1.9 gives it back (+24.2), loudness without colour.
-4. **The top octave as it was.** `vmin_treble` 0.712 → 0.356, so the treble ramp halves what
-   `vmin` doubled and from C7 up the slowest hammer is candidate 18's: the rendered sweep differs
-   by −117 dB at C7 and −314 … −326 dB above.
+   unchanged to a tenth of a decibel. From A0 to E4, faded to none by E5: carried to C6 it made
+   C5 — inside the grands' span under candidate 18 — 4 to 6 dB too dark at −10 and −15 dB,
+   and the region stops where that stops. **At 0.5, not 0.2**: a softer felt also quietens the
+   hammer's own noise between the partials, and at 0.2 the bass's mf floor fell 9–16 dB under
+   both grands at 1–4 kHz (round 42's between-partials score 1.22 → 4.02, the ground the
+   constant cue stands on). Every strength under 1 cleans the bass a little: 0.5.
+3. **The slowest hammer, a three-way trade.** A softer felt makes the pp quieter as well as
+   darker; `vmin` raises the slowest hammer, loudness without colour — but a faster hammer is also
+   more hammer noise, and brighter. Measured at felt 0.5: `vmin` 1.9 holds the bass's mf floor
+   (1.35) but a pp at C4 comes out 4.5 dB louder and 1.9 dB *brighter* than candidate 18's at the
+   same velocity, a harder pp; 0.95 gives the darkest pp and a floor of 2.65. **1.4**: a pp darker
+   at every note measured (velocity 30: C2 −2.4, C3 −3.2, C4 −1.4 dB) and 2 dB louder, every
+   note's ladder inside the two grands' own (C2 +22.1, C4 +24.7 dB), and the bass's mf floor
+   **1.84 against candidate 18's 1.22 — the one regression, known and named**. `vmin_treble`
+   0.712 × 0.95 / 1.4 takes back what `vmin` added from C7 up.
+4. **The top octave as it was**: from C7 up the slowest hammer is candidate 18's product to a
+   rounding, `felt_soft` none, and every round-42 measure of the top keys the same to the
+   hundredth.
 5. **Chosen by a score, not by eye**: the RMS of how far the matched-loudness balance lies outside
-   the grands' span (round 42's convention), C2–C6 — **5.74 → 1.82**, no note further out than
-   candidate 18's. The law: C2 2.85, C3 2.70, C4 2.02, C5 2.09, C6 1.62. C4 stays short on
-   purpose: round 42 voiced middle C's partials 3, 5 and 6 down for the owner's "nasal middle C",
-   and that ceiling is kept.
+   the grands' span (round 42's convention), C2–C6 — **5.74 → 2.87**, no note further out than
+   candidate 18's (felt 0.2 reached 1.82: the next step, if the owner's ear asks, at the cost
+   above). The law: C2 2.51, C3 2.43, C4 2.00, C5 2.00, C6 1.60 (candidate 18: 2.20, 2.12, 1.81,
+   1.95, 1.60). C4 stays short on purpose: round 42 voiced middle C's partials 3, 5 and 6 down for the
+   owner's "nasal middle C", and that ceiling is kept. Round 42's other gates hold
+   (`probes/c19/run19.sh`): the top keys' mechanics to the hundredth, the tuning gate, the knock's
+   fit; A1's "rise" doubles on paper because its first hump no longer reaches the measure's −3 dB
+   threshold — its attack is faster (`docs/round44/chorda-c19.md`).
 
 ### What the tests hold (ninth amendment)
 
@@ -732,14 +746,14 @@ number.
 |---|---|
 | The shipped voicing is candidate 19 over candidate 18; a new unit plays it | `tests_voicing3::the_shipped_voicing_is_candidate_19_over_candidate_18_and_a_new_unit_plays_it` |
 | Candidate 18 keeps its bits, named | `tests_voicing3::model_2_at_candidate_18_renders_to_the_bits_it_did` |
-| The bass and the middle open up with the stroke: C2's law ≥ 2.5 and C3's ≥ 2.3, each ≥ 0.4 over candidate 18's | `tests_law::the_bass_and_the_middle_open_up_with_the_stroke_the_way_a_piano_does` |
-| The hardest stroke is candidate 18's to the bit; the softest darker | `tests_law::the_hardest_stroke_is_candidate_18s_and_the_soft_one_darker` |
+| The bass and the middle open up with the stroke: C2's law ≥ 2.4 and C3's ≥ 2.2, each ≥ 0.25 / 0.15 over candidate 18's (the DSP's own FFT reads 2.21 → 2.51 and 2.11 → 2.39) | `tests_law::the_bass_and_the_middle_open_up_with_the_stroke_the_way_a_piano_does` |
+| The hardest stroke is candidate 18's to the bit; the softest louder and not brighter | `tests_law::the_hardest_stroke_is_candidate_18s_and_the_soft_one_louder_not_brighter` |
 | The top octave is candidate 18's (under −100 dB at C7, D♯7 … C8, three velocities) | `tests_law::the_top_octave_is_candidate_18s` |
-| Through the app: a Chorda added by the picker, C2 at six velocities through the engine's render, each stroke clear of the last's tail; its law > 2.5 | `cantus-ui` `chorda_c19_e2e` |
+| Through the app: a Chorda added by the picker, C2 at six velocities through the engine's render, each stroke clear of the last's tail; its law > 2.35 | `cantus-ui` `chorda_c19_e2e` |
 
 ### The size of the change (`DSP_VERSION` 22 → 23)
 
 | Render | max \|Δ\| | RMS of Δ | |
 |---|---|---|---|
 | Every other unit's goldens, model 1, every earlier voicing (beta.14's, candidate 16's, the technician's, the unison pass's, candidates 17 and 18) | 0 | 0 | pinned, held |
-| Model 2 at its default (the pinned 0.5 s phrase), against candidate 18 | 0.0535 | 0.01280 (−37.9 dBFS) | the phrase's RMS 0.2178 → 0.2208 (+0.12 dB); new pin `0x0102_ccc0_3388_914a`; candidate 18 named and pinned (`MODEL_2_C18`, `0xb19b_545c_67c3_0ee9`) |
+| Model 2 at its default (the pinned 0.5 s phrase), against candidate 18 | 0.0236 | 0.00579 (−44.7 dBFS) | the phrase's RMS 0.2178 → 0.2197 (+0.08 dB); new pin `0x0b65_ad31_7bcb_e422`; candidate 18 named and pinned (`MODEL_2_C18`, `0xb19b_545c_67c3_0ee9`) |
