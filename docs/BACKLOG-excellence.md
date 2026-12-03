@@ -3444,6 +3444,41 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
   squeezing; Exemplar's cards wrap onto new rows. Make each of the nine reflow the same
   way, as FL's and Bitwig's device panels do, so a small laptop screen shows every control
   without scrolling sideways. `instruments_narrow_e2e` already holds every word whole.
+- **Tympanum model 7: the owner's ear is still owed, and the measurements wait on it (round 43,
+  `docs/round43/tympanum.md`).** The struck drums shipped in beta.19 as an opt-in marked
+  *experimental* (his words: «Opcional, marcado experimental»); the recorded tables stay what a new
+  kit plays. **Four listening pages were written for him and none has been judged yet:**
+
+  | | what it asks |
+  |---|---|
+  | `F:\projects\cantus-work\listen\r43-click-ab\escuchar.html` | the click's own exponent, before against after, on the snare, tom 1 and tom 3 - **the kick is repeated identically in both model columns as the control** |
+  | `...\r43-tom2-ab\escuchar.html` | tom 2 with all three field feeds fitted together against one chosen by argmin |
+  | `...\r43-kit-after\escuchar.html` | all five pieces against their own recordings |
+  | `...\r43-click\escuchar.html` | the four that changed, against their recordings |
+
+  Each carries a blind test **between the two model versions**, not against the recording: under 6
+  of 8 on a stroke means they are the same sound to his ear and the measurement decides; above it,
+  his ear decides. Until he answers, every claim in `docs/round43/tympanum.md` is worded
+  conservatively and the measured state stands as written — the judge (`cells.py`, mean |d| over
+  every cell against the recordings) reads **kick 3.39 dB, tom 2 4.41, tom 1 4.48, tom 3 4.81,
+  snare 5.02**, where a recorded table reads zero by construction. **This is feedback owed, not
+  work owed:** nothing needs rebuilding either way, because model 1 is already the default and
+  model 3 already says experimental. A "yes" removes the reservations from the round's wording; a
+  "no" leaves them. If his ear disagrees with the numbers, that disagreement is itself a finding
+  and goes in `docs/MODELLING.md` — it happened more than once this round.
+
+  What round 44 owes the voice, in order, whatever he says:
+  1. **A golden hash.** Model 7 has none: it is held by internal-consistency tests and nulls only,
+     so a refactor could change how a drum sounds with every test green. Do it before tuning
+     anything else, with its `DSP_VERSION` bump and the measured size of the change.
+  2. **The stage that brings the field onto the recording can scale but cannot split** (M36): with
+     three feeds in a band it drives them all into their ceiling — the kick's joint fit ends with 69
+     band-gains pinned and tom 2's with none. This single limit is what blocks the snare, the kick
+     and the joint fit at once.
+  3. **The snare's first window**: 1.00 against the drum's 1.81. Five mechanisms were measured and
+     none reaches it without costing more elsewhere.
+  4. **The cymbals**, which no kit and no unit references yet.
+
 - **Tympanum, what its blind kit measured (round 42, `docs/round42/tymp-abx.md`).** The
   generated studio kit vs DRSKit, through the engine, at its default level and mix. The
   owner's ABX (`listen/ABX-Tympanum.zip`) sets the order.
