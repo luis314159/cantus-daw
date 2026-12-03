@@ -253,10 +253,11 @@ fn make(s: &Style) -> DisplayInk {
     let on_dark = s.skin.accent_in(true);
     let on_light = s.skin.accent_in(false);
     let second = s.skin.accent2_in(t.dark);
+    let ink_top = if t.dark { shade(t.ink, 0.025) } else { t.ink };
     let plain = DisplayInk {
         look: Display::Plain,
         ground: t.ink,
-        ground_top: if t.dark { shade(t.ink, 0.025) } else { t.ink },
+        ground_top: ink_top,
         grid: t.grid,
         grid_strong: if t.dark {
             shade(t.grid, 0.07)
@@ -274,8 +275,10 @@ fn make(s: &Style) -> DisplayInk {
         dark: t.dark,
         light: t.light,
         shade: t.dark_shade,
-        danger: t.danger,
-        ok: t.meter_low,
+        // Words at 4.5:1 on the ink well too, as in a look of its own (round 44's second
+        // review: Tonsor's clip readouts at 3.1:1, Gate's "GAIN" at 4.35:1 on a face's well).
+        danger: ensure_contrast_all(t.danger, &[t.ink, ink_top], 4.5),
+        ok: ensure_contrast_all(t.meter_low, &[t.ink, ink_top], 3.0),
     };
     // A look of its own: a ground, a light on it, words pushed to AA.
     let own = |ground: Color32, top: Color32, light: Color32, line: Color32, glow: f32| {
@@ -910,8 +913,8 @@ mod tests {
 
     /// The integrator's review of dynamics: danger words and the open lane, the theme's own
     /// colours, were 1.3–3.5:1 on an LCD, paper or a CRT. In every look and preset, danger
-    /// reads at 4.5:1 and ok at 3:1 on the ground (and on a label's plate over it); plain,
-    /// they are the theme's.
+    /// reads at 4.5:1 and ok at 3:1 on the ground (and on a label's plate over it) — the
+    /// plain look's too, since round 44 (Tonsor's readouts at 3.1:1 on a face's well).
     #[test]
     fn danger_and_ok_read_on_every_look_s_ground() {
         let mut bad = Vec::new();
@@ -923,10 +926,6 @@ mod tests {
             for (key, make) in crate::theme::PRESETS {
                 let base = make().kit_tokens();
                 let d = ink(&Style::new(base).skinned(skin));
-                if look == Display::Plain {
-                    assert_eq!((d.danger, d.ok), (base.danger, base.meter_low), "{key}");
-                    continue;
-                }
                 let plate = crate::kit::color::over(d.plate, d.ground);
                 for (what, c, bg, need) in [
                     ("danger", d.danger, d.ground, 4.5),

@@ -517,7 +517,20 @@ fn meter_card(
                     dynfx::stat(b, lr, word, color, &ink, k, args);
                     *y += row;
                 };
-                let hot = |v: f32| if v > 0.0 { ink.danger } else { ink.text };
+                // Words at 4.5:1 where they are printed, the face's card (round 44's second
+                // review: the clip readouts at 3.1:1).
+                let danger = crate::kit::color::ensure_contrast_all(
+                    ink.danger,
+                    &[
+                        ink.ground,
+                        s.t.deck,
+                        s.t.panel,
+                        s.t.panel_raised,
+                        s.t.deck_title,
+                    ],
+                    4.5,
+                );
+                let hot = |v: f32| if v > 0.0 { danger } else { ink.text };
                 let dash = "\u{2014}";
                 if live {
                     line(

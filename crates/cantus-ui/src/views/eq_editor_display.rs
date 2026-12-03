@@ -1538,7 +1538,10 @@ fn band_plate(
         let _ = write!(l1, "  Q {:.2}", band.q);
     }
     let (w1, w2) = l1.split_at(split);
-    let t1 = Text::new(w1, Role::Micro, band_color(i)).caps(false);
+    // The band's colour for its name, held at 4.5:1 on the plate (round 44's second review:
+    // the low cut's orange read 1.66:1 on Paper's pale plate).
+    let head = crate::kit::color::ensure_contrast(band_color(i), ink.ground, 4.5);
+    let t1 = Text::new(w1, Role::Micro, head).caps(false);
     let t2 = Text::new(w2, Role::Body, ink.text).caps(false);
     let s1 = ktext::measure(b.ctx(), &t1, tk);
     let s2 = ktext::measure(b.ctx(), &t2, tk);

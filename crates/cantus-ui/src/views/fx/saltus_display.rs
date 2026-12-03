@@ -926,12 +926,15 @@ fn paint_leap(
                 mix(ink.ground, ink.text, 0.12)
             };
             b.rrect(r, 2.0 * k, crate::kit::Fill::Solid(base));
+            // The key's face as its tints leave it, for its name's ink.
+            let mut face = base;
             if held(m) {
                 b.rrect(
                     r,
                     2.0 * k,
                     crate::kit::Fill::Solid(with_alpha(second, 0.28)),
                 );
+                face = mix(face, second, 0.28);
             }
             // A landing: lit lightly and ringed in its voice's colour (the note heard is
             // solid).
@@ -939,11 +942,13 @@ fn paint_leap(
             if let Some((c, lv)) = land {
                 let a = 0.12 + 0.2 * lv * lit.max(0.4);
                 b.rrect(r, 2.0 * k, crate::kit::Fill::Solid(with_alpha(c, a)));
+                face = mix(face, c, a);
             }
             let lit_key = m == anchor_key || poly && chord.contains(&m);
             if lit_key {
                 let a = if poly { 0.55 } else { 0.22 + 0.6 * v.heard };
                 b.rrect(r, 2.0 * k, crate::kit::Fill::Solid(with_alpha(ink.hue, a)));
+                face = mix(face, ink.hue, a);
             }
             b.rrect_stroke(
                 r,
@@ -969,8 +974,18 @@ fn paint_leap(
                     b,
                     pos2(r.center().x, r.bottom() - 5.0 * k),
                     Align2::CENTER_BOTTOM,
-                    &Text::new(&n, Role::Micro, if lit_key { ink.ground } else { ink.dim })
-                        .caps(false),
+                    // On the key as lit: its name at 4.5:1 on the light it has now (round
+                    // 44's second review: "C5" at 2.35:1 on a half-lit key).
+                    &Text::new(
+                        &n,
+                        Role::Micro,
+                        if lit_key {
+                            crate::kit::color::on_fill(face)
+                        } else {
+                            crate::kit::color::ensure_contrast(ink.dim, face, 4.5)
+                        },
+                    )
+                    .caps(false),
                     k,
                     None,
                 );

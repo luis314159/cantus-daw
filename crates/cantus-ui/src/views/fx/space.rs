@@ -942,6 +942,9 @@ fn output_meters(ui: &egui::Ui, s: &Style, rect: Rect, view: &View) {
     let tk = s.tk();
     let t = &s.t;
     let ink = Ink::of(s);
+    // The words sit on the card, not on the display (round 44's second review: the
+    // display's night inks read 1.8–2.0:1 on Paper's card).
+    let (words_dim, words) = (t.text_dim, t.text);
     let db = |x: f32| if x > 1e-6 { 20.0 * x.log10() } else { -120.0 };
     let (l, r) = (db(view.tel[tel::WET_L]), db(view.tel[tel::WET_R]));
     let rho = view.tel[tel::CORRELATION];
@@ -1001,7 +1004,7 @@ fn output_meters(ui: &egui::Ui, s: &Style, rect: Rect, view: &View) {
                 Align2::LEFT_CENTER,
                 key,
                 Role::Micro,
-                ink.dim,
+                words_dim,
                 tk,
             );
             let at = pos2(rect.right(), y);
@@ -1014,7 +1017,7 @@ fn output_meters(ui: &egui::Ui, s: &Style, rect: Rect, view: &View) {
                             at,
                             Align2::RIGHT_CENTER,
                             Role::Micro,
-                            ink.text,
+                            words,
                             tk,
                             None,
                             format_args!("{d:.1}"),
@@ -1025,7 +1028,7 @@ fn output_meters(ui: &egui::Ui, s: &Style, rect: Rect, view: &View) {
                             at,
                             Align2::RIGHT_CENTER,
                             Role::Micro,
-                            ink.text,
+                            words,
                             tk,
                             None,
                             format_args!("-\u{221e}"),
@@ -1033,11 +1036,7 @@ fn output_meters(ui: &egui::Ui, s: &Style, rect: Rect, view: &View) {
                     }
                 }
                 _ => {
-                    let c = if rho < MONO_TROUBLE {
-                        ink.danger
-                    } else {
-                        ink.text
-                    };
+                    let c = if rho < MONO_TROUBLE { t.danger } else { words };
                     canvas::putf(
                         b,
                         at,

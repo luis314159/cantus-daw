@@ -250,7 +250,12 @@ pub fn upper(s: &str) -> String {
             out.push(' ');
         }
         let core = word.trim_end_matches([',', '.', ';', ':', ')']);
-        if UNITS.contains(&core) {
+        // A number's "k" (an axis's "1k", "2.5k", "10k") is the kilo's symbol too (round
+        // 44's second review: capitals wrote "1K 10K" on four units' axes).
+        let kilo = core
+            .strip_suffix('k')
+            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit() || c == '.'));
+        if UNITS.contains(&core) || kilo {
             out.push_str(word);
         } else {
             out.push_str(&word.to_uppercase());
@@ -819,5 +824,18 @@ mod tests {
                 assert_eq!(job(s, role, 1.0, Face::ROLE).sections.len(), 1, "{s:?}");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod kilo_tests {
+    use super::upper;
+
+    #[test]
+    fn capitals_keep_a_number_s_kilo_and_the_units() {
+        assert_eq!(upper("1k 10k 2.5k"), "1k 10k 2.5k");
+        assert_eq!(upper("100 hz"), "100 HZ");
+        assert_eq!(upper("-6 dB"), "-6 dB");
+        assert_eq!(upper("pink k"), "PINK K");
     }
 }

@@ -245,7 +245,12 @@ fn source_keys(
         };
         with_brush(ui.painter(), |b| {
             controls::paint_key(b, r, s, state, Src::Str(""));
-            let ink = if lit { s.t.text } else { s.t.text_dim };
+            // The words at 4.5:1 on the key as it is filled (round 44's second review: the
+            // chosen source's "+1.6 oct" read 1.89:1, cyan on the lit key's teal).
+            let (lit_fill, unlit_fill) = controls::key_fills(s);
+            let fill = if lit { lit_fill } else { unlit_fill };
+            let fit = |c| crate::kit::color::ensure_contrast(c, fill, 4.5);
+            let ink = fit(if lit { s.t.text } else { s.t.text_dim });
             let pad = 8.0 * k;
             canvas::put(
                 b,
@@ -260,7 +265,12 @@ fn source_keys(
                 b,
                 pos2(r.right() - pad, r.top() + 6.0 * k),
                 Align2::RIGHT_TOP,
-                &Text::new(&words, Role::Value, if on { s.hue } else { s.t.text_dim }).caps(false),
+                &Text::new(
+                    &words,
+                    Role::Value,
+                    fit(if on { s.hue } else { s.t.text_dim }),
+                )
+                .caps(false),
                 k,
                 None,
             );
