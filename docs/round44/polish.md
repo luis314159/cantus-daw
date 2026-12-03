@@ -271,8 +271,36 @@ did not reach (twelve effect editors and five instruments render exactly as befo
   the skins', themes', Vetus's and the audio settings' binaries, the units' binaries and the settings, status and top-bar binaries:
   green after each part (see the commits).
 
-## Still open
+## Moved to round 45 (the owner, 2026-12-03: "cierra la ronda y pasa los pendientes a la 45")
 
-- The second visual review (task 6) and the rematch against FL (task 7: it waits for the
-  owner's own FL captures).
-- The whole suite in batches and the Linux check in WSL, before the hand-over.
+The review did not converge in this round: what is left lives inside the units' own display
+painters, unit by unit, and wants a front of its own — each unit's display redrawn against
+the same rules, then a review per family. The list (with pictures and coordinates in the
+private reports `review2-*.md` and `review3-*.md`, beside the FL study):
+
+1. **Words crossed by curves and guides** — scale labels on curves in Porta, Aequalis,
+   Spatium, Comprimo's key EQ, Phasis and Translatio; Vinculum's threshold guides through
+   its readout; Exemplar's zone border through «Pluck C6»; Arca's knob ticks on their labels.
+2. **Contrast in units' own painters** — unlit lamp words at 3.65–4.0:1 (Culmen, Libra,
+   Aula, Lapsus: the kit's lamp holds 4.5:1, these paint their own); Nitor's dial labels
+   4.0:1; Calor's graph labels 3.75:1; Gravis's hint and readout ~4.2:1; Exemplar's seam on
+   Paper 2.3:1; Unda's axis on its fill; Terminus's and Spatium's tables and scales.
+3. **The mixer and Paper's small inks** — strips past the "+" (17–35) at 1.66:1; Paper's
+   "1 soloed" chip 2.78:1, search placeholders ~3.7:1, the picker's vendor tags ~3.3:1 and
+   a cut vendor name; the piano roll's playhead over the ruler's «7».
+4. **Small SemiBold at 125 %** — the «i»'s dot and accents close onto their stems
+   («Equallzer», «Plano roll», «Orígenes», «Fase mínima», «Armonía»); the inspector's titles
+   moved to Medium; the cure is how the face is rasterised at that size.
+5. **Tympanum's stage** blank in the first shot of each theme (the next shows the kit): a
+   first-frame warm-up to check in the app.
+6. **Spanish, one word per concept** — Exemplar's abbreviated zone grid, Calor's quality
+   factors, Lamina's «El del motor», «crates»/«targets» in About, «Rack de canales»,
+   «Decaimiento»/«Caída», «Ritmo»/«Velocidad», «SIDE CHAIN»/«Sidechain», «2x»/«2×», Comprimo's
+   «liberación como está», Purus's «Seguida», Porta's «Kick»; our starter pack's folder names;
+   the inspector's Spanish strip view was never shot (the shots show the clip inspector).
+7. **Layout** — the picker's category counts (a unit counted in each of its categories at
+   the left, once under its first in the grid: one rule to choose); Translatio's long
+   Spanish title squeezing «Cambiar» off the header; empty bands in about twenty effects'
+   one-row panels and the instruments' half-empty Macros panels; the Audio page's demo
+   facts (the shot's page estimates 10.7 ms while its footer shows a live 6.9 ms).
+8. **Task 7**, the blind rematch against FL: it waits for the owner's own FL captures.
