@@ -3456,6 +3456,10 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
   | `...\r43-kit-after\escuchar.html` | all five pieces against their own recordings |
   | `...\r43-click\escuchar.html` | the four that changed, against their recordings |
 
+  **Leave the four folders where they are until he has judged them** - they are about 0.3 GB and
+  were kept through a disk squeeze on purpose, because deleting a page he is about to open costs
+  more than the space it frees.
+
   Each carries a blind test **between the two model versions**, not against the recording: under 6
   of 8 on a stroke means they are the same sound to his ear and the measurement decides; above it,
   his ear decides. Until he answers, every claim in `docs/round43/tympanum.md` is worded
