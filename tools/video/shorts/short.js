@@ -117,6 +117,20 @@ const SHORTS = {
       es: "Música: Josh Woodward, «Morning Blue» (CC BY 3.0) · joshwoodward.com",
     },
   },
+  score: {
+    kicker: { en: "Cantus · a 30-second how-to", es: "Cantus · tutorial de 30 s" },
+    title: { en: "See your melody as sheet music", es: "Ve tu melodía como partitura" },
+    end: 3.6,
+    captions: [
+      { from: 0.25, words: { en: "Notes in the <em>piano roll</em>…", es: "Notas en el <em>piano roll</em>…" } },
+      { from: "score_at", step: 1, words: { en: "One click: <em>Score</em>", es: "Un clic: <em>Partitura</em>" } },
+      { from: "edit_at", step: 2, words: { en: "Draw a note, <em>it lands on the staff</em>", es: "Dibuja una nota y <em>cae en el pentagrama</em>" } },
+    ],
+    credit: {
+      en: "Song: “Morning Light”, a Cantus demo song",
+      es: "Canción: «Morning Light», una demo de Cantus",
+    },
+  },
 };
 
 const S = SHORTS[Q.get("short") || "stems"];
