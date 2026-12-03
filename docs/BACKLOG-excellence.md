@@ -3456,10 +3456,21 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
   within 0.2 of the reference it is judged against, and that reference is the same library through
   the same path, so **an ABX between them is blind to this by construction**: every Chorda
   judgement since round 37 compared a model with a reference, and this compares the reference with
-  the world. The model has the mechanism — the felt's force law is Stulov's `F = K·u^p` with `p`
-  per key from the measured tables and `hardness` moving it, and `felt_soft` (a softer felt for soft
-  strikes, which is exactly a darker pp) ships at 1.0, which is off. Whether the law answers those
-  knobs, and how far, is a sweep. **The measuring stick needs fixing too, and that is separate:**
+  the world. **The model answers, with two knobs it already has and ships unused.** Nine renders:
+  `felt_p` (the exponent of Stulov's `F = K·u^p`, the hammer's whole nonlinearity and the obvious
+  suspect) makes the law *worse* at every note — 0.86 at C2 by +0.9 — while the loudness span
+  swells from +27 to +41 dB at C4: it is mostly a gain, and a stage that can only scale cannot fix
+  a split. The action's noises (knock, landing, blow) contribute **nothing**: at zero the law is
+  unchanged to 0.01. But `felt_soft` — a softer felt for soft and mezzo strikes alone, in the
+  voicing since round 40 and defaulting to 1.0, which is off — leaves the hardest stroke's balance
+  unchanged *to a tenth of a decibel* while the softest falls 9 to 13 dB, and at 0.2 with
+  `vmin=1.9` (which brings back the dynamic range softening widens, loudness without colour)
+  the law reads **2.87 / 2.83 / 2.21 / 2.48** at C2–C5: inside the real pianos' range at three of
+  the four notes, within 0.4 at C4, and at a matched loudness inside the three grands' spread from
+  ff down to −15 dB. **It is not a voicing** — no tuning gate, no analyses, no ABX, and both
+  knobs touch playability — so what it needs is the owner's ear: the page is
+  `CANTUS_WORK/listen/r44-pp/escuchar.html`, the same note at four dynamics with every clip at
+  one loudness. C4 stays 0.4 short and saturated, and the register shaping (`felt_bass` 3.63, `felt_treble` 0.83) is where the rest would have to come from. **The measuring stick needs fixing too, and that is separate:**
   the Salamander's own sfz asks for `amp_veltrack=73`, which Exemplar applies to spec as 10.8 dB
   of gain flat in frequency, so the reference Chorda is judged against is the piano plus ten
   decibels that carry no brightness — for *judging* it should be rendered with `amp_veltrack=0`,
