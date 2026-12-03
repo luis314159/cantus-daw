@@ -92,9 +92,9 @@ pub fn pan_text(pan: f32) -> String {
     if pan.abs() < 0.005 {
         "C".to_string()
     } else if pan < 0.0 {
-        format!("L{:.0}", -pan * 100.0)
+        format!("{}{:.0}", crate::i18n::side_left(), -pan * 100.0)
     } else {
-        format!("R{:.0}", pan * 100.0)
+        format!("{}{:.0}", crate::i18n::side_right(), pan * 100.0)
     }
 }
 

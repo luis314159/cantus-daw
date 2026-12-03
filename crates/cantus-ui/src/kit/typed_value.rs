@@ -93,7 +93,8 @@ pub fn value_for(
 }
 
 /// A pan as typed: `L30`, `30 L`, `-30` (left), `R15`, `15` (right), `C` or `0` (centre),
-/// in per cent of the way to the side; −1…1.
+/// in per cent of the way to the side; −1…1. Spanish's `I30` and `D15` too, in either
+/// language (round 44: the readouts say I/D in Spanish).
 pub fn pan(words: &str) -> Option<f32> {
     let u = words.trim().to_uppercase();
     if u.is_empty() || u == "C" {
@@ -108,9 +109,9 @@ pub fn pan(words: &str) -> Option<f32> {
         .replace('\u{2212}', "-")
         .parse()
         .ok()?;
-    let pan = if u.contains('L') {
+    let pan = if u.contains('L') || u.contains('I') {
         -n.abs()
-    } else if u.contains('R') {
+    } else if u.contains('R') || u.contains('D') {
         n.abs()
     } else {
         n
@@ -133,7 +134,7 @@ pub fn send_level(words: &str) -> Option<f32> {
 fn is_pan(readout: &str) -> bool {
     let t = readout.trim();
     t == "C"
-        || ((t.starts_with('L') || t.starts_with('R'))
+        || ((t.starts_with(['L', 'R', 'I', 'D']))
             && t[1..].chars().all(|c| c.is_ascii_digit())
             && t.len() > 1)
 }
@@ -283,5 +284,39 @@ mod tests {
     fn a_readout_that_is_no_number_takes_no_typing() {
         let word = |_: f32, b: &mut String| b.push_str("Centre");
         assert_eq!(value_for(3.0, &word, 0.0, 1.0, Taper::Linear), None);
+    }
+}
+
+#[cfg(test)]
+mod side_tests {
+    use super::*;
+    use crate::i18n::{set_thread_locale, side_left, side_right, Locale};
+
+    /// Round 44 (the owner: I/D in all the Spanish): a side's letter follows the language,
+    /// and a pan typed with either pair of letters reads the same in either language.
+    #[test]
+    fn a_pan_reads_l_r_and_i_d_and_says_the_language_s_letters() {
+        for locale in Locale::ALL {
+            set_thread_locale(locale);
+            let (l, r) = match locale {
+                Locale::Es => ("I", "D"),
+                Locale::En => ("L", "R"),
+            };
+            assert_eq!((side_left(), side_right()), (l, r));
+            for (words, want) in [
+                ("L30", -0.3),
+                ("I30", -0.3),
+                ("30 i", -0.3),
+                ("R15", 0.15),
+                ("D15", 0.15),
+                ("d 15", 0.15),
+                ("C", 0.0),
+            ] {
+                let got = pan(words).expect(words);
+                assert!((got - want).abs() < 1e-6, "{words}: {got}");
+            }
+            assert!(is_pan("I25") && is_pan("D25") && is_pan("L25") && is_pan("R25"));
+        }
+        set_thread_locale(Locale::En);
     }
 }

@@ -82,8 +82,8 @@ impl Fmt {
             Fmt::Whole(p) => write!(b, "{p}{v:.0}"),
             Fmt::Degrees => write!(b, "{v:.0}\u{b0}"),
             Fmt::Pan if v.abs() < 0.005 => write!(b, "C"),
-            Fmt::Pan if v < 0.0 => write!(b, "L{:.0}", -v * 100.0),
-            Fmt::Pan => write!(b, "R{:.0}", v * 100.0),
+            Fmt::Pan if v < 0.0 => write!(b, "{}{:.0}", crate::i18n::side_left(), -v * 100.0),
+            Fmt::Pan => write!(b, "{}{:.0}", crate::i18n::side_right(), v * 100.0),
             Fmt::Note => write!(
                 b,
                 "{}",

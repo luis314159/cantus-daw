@@ -14,6 +14,7 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | How fast a dynamics unit lets go | release | Liberación | relajación |
 | How far ahead a detector hears | lookahead | Anticipación | lookahead (in Spanish text) |
 | The bend around a threshold | knee | Transición | rodilla |
+| A stereo side's letter (a pan, a meter, a scope) | L · R | I · D | L, R (`i18n::side_left/right`) |
 
 Where *franja* names something that is not a strip, the test lists the key: a lane of
 markers (`tempo.midi.map_kept`, `tempo.midi.map_at`), a band of gain (`lim.display_tip`),

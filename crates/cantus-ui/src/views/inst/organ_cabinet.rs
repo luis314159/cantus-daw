@@ -264,7 +264,15 @@ pub fn cabinet(
             let _ = ktext::paint(
                 b,
                 lr,
-                &Text::new(if k == 0 { "L" } else { "R" }, Role::Micro, t.text_dim),
+                &Text::new(
+                    if k == 0 {
+                        crate::i18n::side_left()
+                    } else {
+                        crate::i18n::side_right()
+                    },
+                    Role::Micro,
+                    t.text_dim,
+                ),
                 s.tk(),
             );
         }

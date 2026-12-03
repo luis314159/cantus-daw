@@ -2317,7 +2317,15 @@ fn meters(
             plate,
             format_args!("{}", Db(st.max_tp)),
         );
-        for (i, name) in ["L", "R", "", "M", "S", "I"].iter().enumerate() {
+        let lanes = [
+            crate::i18n::side_left().to_string(),
+            crate::i18n::side_right().to_string(),
+            String::new(),
+            crate::i18n::t("lim.lane.momentary"),
+            crate::i18n::t("lim.lane.short"),
+            crate::i18n::t("lim.lane.integrated"),
+        ];
+        for (i, name) in lanes.iter().enumerate() {
             if name.is_empty() {
                 continue;
             }

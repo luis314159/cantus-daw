@@ -294,9 +294,9 @@ pub(super) fn write_pan(b: &mut String, pan: f32) {
     if pan.abs() < 0.005 {
         b.push('C');
     } else if pan < 0.0 {
-        let _ = write!(b, "L{:.0}", -pan * 100.0);
+        let _ = write!(b, "{}{:.0}", crate::i18n::side_left(), -pan * 100.0);
     } else {
-        let _ = write!(b, "R{:.0}", pan * 100.0);
+        let _ = write!(b, "{}{:.0}", crate::i18n::side_right(), pan * 100.0);
     }
 }
 

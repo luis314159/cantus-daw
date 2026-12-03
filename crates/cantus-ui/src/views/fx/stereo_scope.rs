@@ -153,13 +153,13 @@ pub fn show(st: &mut State, ui: &mut egui::Ui, s: &Style, tel: &[f32; 64], rect:
             b,
             pos2(c.x - d - 2.0 * k, c.y - d - 2.0 * k),
             Align2::RIGHT_BOTTOM,
-            "L",
+            crate::i18n::side_left(),
         );
         put(
             b,
             pos2(c.x + d + 2.0 * k, c.y - d - 2.0 * k),
             Align2::LEFT_BOTTOM,
-            "R",
+            crate::i18n::side_right(),
         );
         put(
             b,
@@ -355,7 +355,10 @@ fn meters_paint(
                 None,
                 format_args!("{}", Balance(v)),
             );
-            for (x, w) in [(bar.left(), "L"), (bar.right(), "R")] {
+            for (x, w) in [
+                (bar.left(), crate::i18n::side_left()),
+                (bar.right(), crate::i18n::side_right()),
+            ] {
                 let align = if x == bar.left() {
                     Align2::LEFT_CENTER
                 } else {
@@ -396,9 +399,9 @@ impl std::fmt::Display for Balance {
         if db.abs() < 0.05 {
             f.write_str(frame::tr("st.centre"))
         } else if db < 0.0 {
-            write!(f, "L {:.1} dB", -db)
+            write!(f, "{} {:.1} dB", crate::i18n::side_left(), -db)
         } else {
-            write!(f, "R {db:.1} dB")
+            write!(f, "{} {db:.1} dB", crate::i18n::side_right())
         }
     }
 }

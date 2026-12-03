@@ -489,8 +489,8 @@ fn hatch_under(
 fn placement_style(pl: Placement, ink: &Ink) -> (&'static str, Color32) {
     match pl {
         Placement::Stereo => ("", ink.hue),
-        Placement::Left => ("L", ink.text),
-        Placement::Right => ("R", band_color(4)),
+        Placement::Left => (crate::i18n::side_left(), ink.text),
+        Placement::Right => (crate::i18n::side_right(), band_color(4)),
         Placement::Mid => ("M", band_color(3)),
         Placement::Side => ("S", band_color(6)),
     }

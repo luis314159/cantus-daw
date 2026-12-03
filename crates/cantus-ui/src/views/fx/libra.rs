@@ -289,9 +289,10 @@ fn pan_pill(v: f32, out: &mut String) {
     if p == 0 {
         out.push('C');
     } else if p < 0 {
-        let _ = std::fmt::Write::write_fmt(out, format_args!("L {}", -p));
+        let _ =
+            std::fmt::Write::write_fmt(out, format_args!("{} {}", crate::i18n::side_left(), -p));
     } else {
-        let _ = std::fmt::Write::write_fmt(out, format_args!("R {p}"));
+        let _ = std::fmt::Write::write_fmt(out, format_args!("{} {p}", crate::i18n::side_right()));
     }
 }
 

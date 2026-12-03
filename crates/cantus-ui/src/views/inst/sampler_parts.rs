@@ -555,8 +555,8 @@ pub fn write_pan(v: f32, b: &mut String) {
     let _ = if v.abs() < 0.5 {
         write!(b, "C")
     } else if v < 0.0 {
-        write!(b, "L{:.0}", -v)
+        write!(b, "{}{:.0}", crate::i18n::side_left(), -v)
     } else {
-        write!(b, "R{v:.0}")
+        write!(b, "{}{v:.0}", crate::i18n::side_right())
     };
 }

@@ -98,4 +98,14 @@ ADDED = """//! **Themes new in round 39** (the owner, 2026-11-10: "add more if y
 //!   the keys, the selection and every selected fill, deep violet readouts, the logo's
 //!   gold on the playhead and the loop; automation in cobalt, so it is never taken for the
 //!   selection.
+//!
+//! New in round 44 (the owner, 2026-12-03: the two violets together, each a family in two
+//! lights):
+//!
+//! - **Violet Night** (dark, Slate's system): Violet Paper's room at night — a calm
+//!   lavender-slate, violet-grey inks, amethyst on the keys and the selection, the logo's
+//!   gold on the playhead and the loop, automation in cobalt.
+//! - **Ultraviolet Paper** (light, Slate's system): Ultraviolet by day — a cool lilac
+//!   sheet, its neon brought down to ink: magenta on the keys and the loop, its cyan
+//!   selection deepened to a teal that reads on paper, violet readouts.
 """

@@ -113,9 +113,9 @@ pub fn pan_text(v: f32, b: &mut String) {
     let _ = if p == 0.0 {
         write!(b, "{}", t("unda.pan_centre"))
     } else if p < 0.0 {
-        write!(b, "L {}", -p)
+        write!(b, "{} {}", crate::i18n::side_left(), -p)
     } else {
-        write!(b, "R {p}")
+        write!(b, "{} {p}", crate::i18n::side_right())
     };
 }
 

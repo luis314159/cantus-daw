@@ -1529,53 +1529,42 @@ fn tool_key(
     tip: impl FnOnce() -> String,
     s: &Style,
 ) -> Response {
-    // r39:el-views — dir-a's tools: a flat well (joined to its neighbours); the chosen
-    // one a lifted neutral pill with a 1-px light top, never coloured; under the pointer
-    // the well lifts and the glyph goes to ink 1.
+    // Round 44 (the owner found beta.19's tools heavy; his choice A, FL's tool bar): no
+    // well — line icons on the bar; the chosen one in the accent on a tint of it, the
+    // way the top bar lights its loop; under the hand a faint tile and ink 1.
     let resp = sensed(ui, r, id, enabled);
     let st = State::of(&resp, lit);
     let room = super::room::Room::of(&s.t);
+    let bar = s.t.toolbar;
     let behind = kit::with_brush(ui.painter(), |b| {
-        b.register(r, "toolbar_key", &[Tok::Well, Tok::Menu], &[]);
-        let r = b.snap_rect(r);
-        b.rect(r, Fill::Solid(room.edge));
-        let inner = r.shrink2(Vec2::new(0.0, b.px()));
-        let well = if st.hovered && !lit {
-            room.well_hi
-        } else {
-            room.well
-        };
-        b.rect(inner, Fill::Solid(well));
+        b.register(r, "toolbar_key", &[Tok::Toolbar, Tok::Highlight], &[]);
+        let tile = b.snap_rect(r.shrink2(Vec2::new(s.s(1.0), s.s(1.0))));
         if lit {
-            let pill = b.snap_rect(r.shrink(s.s(2.0)));
-            b.rrect(pill, s.r(2.0), Fill::Solid(room.raised));
-            b.hline(
-                pill.left() + s.s(2.0),
-                pill.right() - s.s(2.0),
-                pill.top() + b.px() * 0.5,
-                b.px(),
-                kit::color::mix(room.raised, room.white, 0.12),
-            );
-            room.raised
+            let fill = kit::color::mix(bar, room.accent, if s.t.dark { 0.24 } else { 0.18 });
+            b.rrect(tile, s.r(4.0), Fill::Solid(fill));
+            fill
+        } else if st.hovered && enabled {
+            let fill = kit::color::mix(bar, room.ink1, 0.07);
+            b.rrect(tile, s.r(4.0), Fill::Solid(fill));
+            fill
         } else {
-            well
+            bar
         }
     });
-    // r39:lo-arrange — the tools in the icon family's drawings (set 2, approved): drawn for
-    // the key's height on the device; the chosen tool in ink 1, never coloured.
+    // The tools in the icon family's line drawings, drawn for the key's height on the
+    // device; the chosen one in the accent, held 3:1 on its tint.
     let family = family_name(icon).is_some_and(|name| {
-        let ink_st = if lit {
-            State::HOVER
-        } else {
-            State { lit: false, ..st }
-        };
-        let inks = kit::icons::inks(s, ink_st, room.accent, behind);
+        let on = kit::color::ensure_contrast(room.accent, behind, 3.0);
+        let ink_st = State { lit, ..st };
+        let inks = kit::icons::inks(s, ink_st, on, behind);
         kit::with_brush(ui.painter(), |b| {
             kit::icons::paint_name(b, r, name, &inks, st.alpha())
         })
     });
     if !family {
-        let ink = if lit || st.hovered {
+        let ink = if lit {
+            kit::color::ensure_contrast(room.accent, behind, 3.0)
+        } else if st.hovered {
             room.ink1
         } else {
             room.ink2

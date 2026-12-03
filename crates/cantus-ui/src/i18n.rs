@@ -489,6 +489,23 @@ thread_local! {
     static THIS_THREAD: std::cell::Cell<Option<Locale>> = const { std::cell::Cell::new(None) };
 }
 
+/// The left side's letter in the interface's language: "L", "I" in Spanish (round 44, the
+/// owner: I/D in all the Spanish — a pan, a meter, a scope; `GLOSSARY.md`).
+pub fn side_left() -> &'static str {
+    match locale() {
+        Locale::Es => "I",
+        Locale::En => "L",
+    }
+}
+
+/// The right side's letter: "R", "D" in Spanish.
+pub fn side_right() -> &'static str {
+    match locale() {
+        Locale::Es => "D",
+        Locale::En => "R",
+    }
+}
+
 pub fn locale() -> Locale {
     THIS_THREAD
         .with(|l| l.get())

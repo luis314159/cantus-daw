@@ -195,6 +195,39 @@ spec("violet_paper", name="Violet Paper", dark=P, hue=280, gain=1.45, f=0.975, t
          track_veil=alpha(hx(0xf6f4f7), 150),
      ))
 
+# ---- new in round 44 ---------------------------------------------------------------------
+
+# The owner, 2026-12-03: the two violets "juntos" — Violet Paper's night, and a light
+# Ultraviolet, so each reads as one family in two lights.
+# Violet Night: Violet Paper's room at night — a deep lavender-slate, violet-grey inks,
+# amethyst on the keys and the selection, the logo's gold on the playhead and the loop,
+# automation in cobalt (never taken for the selection), as its paper.
+spec("violet_night", name="Violet Night", dark=N, hue=278, gain=1.2, text_hue=266,
+     text_gain=1.1, metal_gain=0.7, metal_hue=272, accent=hx(0xa98ae6), system="System::SLATE",
+     set=dict(
+         selection_tint=alpha(hx(0xa98ae6), 36), readout=hx(0xd6c6ff), readout_soft=hx(0xb0a2d4),
+         playhead=hx(0xd9b45a), loop_edge=hx(0xd9b45a), auto=hx(0x7f9cff),
+         led=hx(0x6fd08f), fx_on=hx(0x6fd08f), danger=hx(0xff6a6a), destructive=hx(0xc8443f),
+         meter_low=hx(0x62d08c), meter_mid=hx(0xb9cf6a), meter_high=hx(0xe6b84d),
+         meter_clip=hx(0xff5d50),
+     ))
+# Ultraviolet Paper: Ultraviolet by day — a cool lilac sheet, its neon brought down to
+# ink: magenta on the keys and the loop, the cyan of its selection deepened to a teal that
+# reads on paper, violet readouts.
+spec("ultraviolet_paper", name="Ultraviolet Paper", dark=P, hue=264, gain=1.6, f=0.975,
+     text_hue=258, text_gain=1.2, metal_gain=0.8, accent=hx(0xb0247f), system="System::SLATE",
+     set=dict(
+         selection=hx(0x05637a), focus=hx(0x0b7c96), selection_tint=alpha(hx(0x05637a), 22),
+         readout=hx(0x5a1fa8), readout_soft=hx(0x6a4a9a), playhead=hx(0x0b7c96),
+         loop_edge=hx(0xb0247f), brand=hx(0x8a3ad6), brand_bright=hx(0xa65ae6),
+         led=hx(0x1e9450), fx_on=hx(0x1e9450), danger=hx(0xcc2f4a), destructive=hx(0xcc2f4a),
+         meter_low=hx(0x1a8a6e), meter_mid=hx(0x7f9a1e), meter_high=hx(0xa86e06),
+         meter_clip=hx(0xd6322b), auto=hx(0x6a3ad0), modulated=hx(0xc0306e),
+         # As Violet Paper's: a near-neutral paper veil over the lanes, so the bodies keep
+         # the calm chroma (`arrangement_legibility`).
+         track_veil=alpha(hx(0xf6f5f9), 150),
+     ))
+
 if __name__ == "__main__":
     import report
 

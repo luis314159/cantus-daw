@@ -293,11 +293,13 @@ fn a_restored_theme_and_a_new_one_chosen_in_settings_paint_and_survive_a_restart
     assert_eq!(system::face(), Face::PlexInk);
 }
 
-/// Round 42's Violet Paper (the owner, 2026-11-26), the way a user meets it: Settings ▸
-/// Appearance, a click on its tile in the New group, the light mode set and shown — its
-/// lavender room, its violet inks and amethyst keys installed in Slate's face, the chosen
-/// page's row laid with its amethyst; the arrangement playing under its gold playhead with
-/// the chosen clip's body under the amethyst; kept across a restart.
+/// Round 42's Violet Paper (the owner, 2026-11-26) with its night, Violet Night (round 44,
+/// the owner: the violets together), the way a user meets them: Settings ▸ Appearance, a
+/// click on their family's tile in the New group — both lights set, the mode left to the
+/// system (dark here: Violet Night shown); then the light mode chosen and Violet Paper
+/// shown — its lavender room, its violet inks and amethyst keys installed in Slate's face,
+/// the chosen page's row laid with its amethyst; the arrangement playing under its gold
+/// playhead with the chosen clip's body under the amethyst; kept across a restart.
 #[test]
 fn violet_paper_chosen_in_settings_paints_and_survives_a_restart() {
     let _one = serial();
@@ -305,15 +307,24 @@ fn violet_paper_chosen_in_settings_paints_and_survives_a_restart() {
     let mut r = boot(dir.path());
     r.settings();
     let n = tile_of("violet_paper").expect("Violet Paper has a tile");
+    assert_eq!(tile_of("violet_night"), Some(n), "one tile for the family");
     assert_ne!(tile_of("print"), Some(n), "a tile of its own");
     let tile = r.tile(n);
     r.click(tile.center());
     assert_eq!(r.app.appearance.light.base, "preset:violet_paper");
-    assert_eq!(r.app.appearance.mode, Mode::Light);
+    assert_eq!(r.app.appearance.dark.base, "preset:violet_night");
+    assert_eq!(r.app.appearance.mode, Mode::System);
+    let night = added::violet_night_tokens();
+    let got = tokens::current();
     assert_eq!(
-        r.app.appearance.dark.base, "preset:slate_lapis_calm",
-        "the dark mode kept"
+        (got.panel, got.highlight, got.playhead),
+        (night.panel, night.highlight, night.playhead),
+        "the system's dark mode shows Violet Night"
     );
+    // The light mode, as Appearance's mode row sets it.
+    r.app.appearance.mode = Mode::Light;
+    r.app.apply_appearance();
+    r.app.store_appearance();
     let want = added::violet_paper_tokens();
     let got = tokens::current();
     assert_eq!(

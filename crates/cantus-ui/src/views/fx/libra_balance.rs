@@ -104,7 +104,11 @@ pub fn paint(
             false,
         );
     }
-    for (v, w) in [(-1.0f32, "L"), (0.0, "C"), (1.0, "R")] {
+    for (v, w) in [
+        (-1.0f32, crate::i18n::side_left()),
+        (0.0, "C"),
+        (1.0, crate::i18n::side_right()),
+    ] {
         let a = ang(v);
         let at = p + vec2(a.cos(), a.sin()) * (scale_r + 15.0 * k);
         canvas::put(

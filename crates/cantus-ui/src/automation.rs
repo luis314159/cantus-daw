@@ -462,8 +462,8 @@ pub fn write_value(project: &Project, target: &AutoTarget, v: f32, out: &mut Str
             let p = (v * 100.0).round() as i32;
             let _ = match p {
                 0 => write!(out, "C"),
-                p if p < 0 => write!(out, "L {}", -p),
-                p => write!(out, "R {p}"),
+                p if p < 0 => write!(out, "{} {}", crate::i18n::side_left(), -p),
+                p => write!(out, "{} {p}", crate::i18n::side_right()),
             };
         }
         AutoTarget::StripWidth(_)

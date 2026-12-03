@@ -526,7 +526,7 @@ pub type Preset = (&'static str, fn() -> Theme);
 /// the tests that hold the kit's machinery (the gradients, the materials, the golden
 /// sheets) draw with them, and an old `theme.json` that is exactly one of them is
 /// recognised by them ([`crate::kit::appearance::CLASSIC`]).
-pub const PRESETS: [Preset; 27] = [
+pub const PRESETS: [Preset; 29] = [
     ("theme.slate_lapis_calm", slate_lapis_calm),
     ("theme.slate_lapis_paper", slate_lapis_paper),
     ("theme.slate_lapis_grey", slate_lapis_grey),
@@ -546,11 +546,16 @@ pub const PRESETS: [Preset; 27] = [
     ("theme.ink_gold", crate::theme_redrawn::ink_and_gold),
     ("theme.parchment", crate::theme_redrawn::parchment),
     ("theme.ultraviolet", crate::theme_redrawn::ultraviolet),
+    (
+        "theme.ultraviolet_paper",
+        crate::theme_added::ultraviolet_paper,
+    ),
     ("theme.lagoon", crate::theme_redrawn::lagoon),
     ("theme.evergreen_night", crate::theme_added::evergreen_night),
     ("theme.evergreen_paper", crate::theme_added::evergreen_paper),
     ("theme.bordeaux", crate::theme_added::bordeaux),
     ("theme.print", crate::theme_added::print),
+    ("theme.violet_night", crate::theme_added::violet_night),
     ("theme.violet_paper", crate::theme_added::violet_paper),
     ("theme.contrast", high_contrast),
     ("theme.contrast_light", high_contrast_light),

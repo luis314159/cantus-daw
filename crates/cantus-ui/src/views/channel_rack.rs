@@ -1001,9 +1001,9 @@ fn write_unit(unit: Unit, v: f32, b: &mut String) {
             if v.abs() < 0.005 {
                 write!(b, "C")
             } else if v < 0.0 {
-                write!(b, "L{:.0}", -v * 100.0)
+                write!(b, "{}{:.0}", crate::i18n::side_left(), -v * 100.0)
             } else {
-                write!(b, "R{:.0}", v * 100.0)
+                write!(b, "{}{:.0}", crate::i18n::side_right(), v * 100.0)
             }
         }
     };

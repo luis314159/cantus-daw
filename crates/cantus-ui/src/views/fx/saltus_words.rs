@@ -163,9 +163,9 @@ pub fn pan_pill(v: f32, out: &mut String) {
     if p == 0 {
         out.push('C');
     } else if p < 0 {
-        let _ = write!(out, "L {}", -p);
+        let _ = write!(out, "{} {}", crate::i18n::side_left(), -p);
     } else {
-        let _ = write!(out, "R {p}");
+        let _ = write!(out, "{} {p}", crate::i18n::side_right());
     }
 }
 

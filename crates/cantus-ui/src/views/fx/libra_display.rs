@@ -426,12 +426,12 @@ fn gonio_paint(
     for (w, at, al) in [
         ("M", c - vec2(0.0, h + 3.0 * k), Align2::CENTER_BOTTOM),
         (
-            "L",
+            crate::i18n::side_left(),
             c + vec2(-h * 0.5 - 5.0 * k, -h * 0.5 - 5.0 * k),
             Align2::RIGHT_BOTTOM,
         ),
         (
-            "R",
+            crate::i18n::side_right(),
             c + vec2(h * 0.5 + 5.0 * k, -h * 0.5 - 5.0 * k),
             Align2::LEFT_BOTTOM,
         ),

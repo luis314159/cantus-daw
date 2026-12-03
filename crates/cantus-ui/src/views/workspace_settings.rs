@@ -1144,9 +1144,11 @@ const GROUPS: [(&str, &[Tile]); 4] = [
                 ("ink_gold", redrawn::ink_and_gold_tokens),
                 ("parchment", redrawn::parchment_tokens),
             ),
-            dark_only(
+            // Round 44 (the owner: the violets together): Ultraviolet with its day.
+            pair(
                 "look.family.ultraviolet",
                 ("ultraviolet", redrawn::ultraviolet_tokens),
+                ("ultraviolet_paper", added::ultraviolet_paper_tokens),
             ),
             dark_only("look.family.lagoon", ("lagoon", redrawn::lagoon_tokens)),
         ],
@@ -1161,8 +1163,10 @@ const GROUPS: [(&str, &[Tile]); 4] = [
             ),
             dark_only("look.family.bordeaux", ("bordeaux", added::bordeaux_tokens)),
             light_only("look.family.print", ("print", added::print_tokens)),
-            light_only(
+            // Round 44: Violet Paper with its night.
+            pair(
                 "look.family.violet_paper",
+                ("violet_night", added::violet_night_tokens),
                 ("violet_paper", added::violet_paper_tokens),
             ),
         ],

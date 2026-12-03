@@ -105,9 +105,9 @@ pub fn pan(v: f32, b: &mut String) {
     if v.abs() < 0.005 {
         b.push('C');
     } else if v < 0.0 {
-        let _ = write!(b, "L{:.0}", -v * 100.0);
+        let _ = write!(b, "{}{:.0}", crate::i18n::side_left(), -v * 100.0);
     } else {
-        let _ = write!(b, "R{:.0}", v * 100.0);
+        let _ = write!(b, "{}{:.0}", crate::i18n::side_right(), v * 100.0);
     }
 }
 
