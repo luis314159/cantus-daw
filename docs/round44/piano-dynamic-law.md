@@ -156,20 +156,82 @@ itself the lesson. A table that decides a finding goes in a script that is commi
 not go in a document. (`docs/MODELLING.md` M32's shape, one step further out: measure from the
 samples, with the code that did it kept.)
 
-## What follows
+## Can the model get there? The sweep, and what refused
 
-Nothing here changes a shipped sound; it is all measurement. What it hands the next step:
+Nine renders through `probes/c16/law.sh`, candidate 16 plus one or two knobs, everything else
+untouched. Fitted law at 0–400 ms:
 
-1. **Chorda's law is 0.6–1.1 flat in the bass and the middle, and the target is ≥ 2.6 at C4.** The
-   model has the mechanism: the felt's force law is Stulov's `F = K·u^p` with `p` per key from the
-   tables (2.5 at C4, the measured value, `crates/cantus-dsp/src/chorda_tables.rs:289`), and
-   `hardness` moves it — `v.felt.p = (k.hammer_p + 0.3·hardness).clamp(1.8, 4.0)`. Whether the law
-   answers that knob, and how far, is a sweep and is the next thing to run.
-2. **`felt_soft` ships at 1.0, which is off** (`chorda_voicing.rs:585`). A softer felt for soft
-   strikes is exactly a darker pp, which is what the measurement asks for. A mechanism that exists
-   and is not used is worth a measured reason either way (M29).
-3. **The measuring stick should not carry the opcode.** When Chorda is judged against the
+| | C2 | C3 | C4 | C5 | the loudness span at C4 |
+|---|---|---|---|---|---|
+| a real piano | 2.78–3.25 | 2.44–3.39 | 2.62–3.08 | 1.90–2.34 | +25.1, +25.2 (bitKlavier) |
+| **base** (candidate 16) | 2.20 | 2.01 | 1.80 | 1.97 | +27.1 |
+| `felt_p=0.3` | 2.01 | 2.38 | 1.89 | 2.14 | +31.8 |
+| `felt_p=0.6` | 1.27 | 1.49 | 1.53 | 1.55 | +36.6 |
+| `felt_p=0.9` | 0.86 | 1.25 | 1.03 | 0.89 | +41.0 |
+| `knock=0,landing=0,blow=0` | 2.20 | 2.01 | 1.79 | 1.96 | +27.1 |
+| `felt_soft=0.5` | 2.45 | 2.39 | 2.00 | 2.18 | +28.7 |
+| `felt_soft=0.2` | 2.66 | 2.72 | 2.11 | 2.38 | +31.5 |
+| `felt_soft=0.1` | 2.73 | 2.90 | 2.12 | 2.28 | +33.9 |
+| **`felt_soft=0.2, vmin=1.9`** | **2.87** | **2.83** | **2.21** | **2.48** | **+24.8** |
+
+**The felt's exponent is the wrong knob, and it says so loudly.** `felt_p` is the obvious suspect —
+it moves `p` in Stulov's `F = K·u^p`, which is the hammer's whole nonlinearity — and raising it
+makes the law *worse at every note*, down to 0.86 at C2 by +0.9, while the loudness span swells
+from +27 to +41 dB at C4 and to +55 at C5. A stiffer exponent multiplies the force a hard stroke
+makes far more than it changes the colour of a soft one: it is mostly a gain, and a stage that can
+only scale cannot fix a split (M36). Refuted, with a number.
+
+**The action's noises contribute nothing.** With the key knock, the damper landing and the blow all
+at zero the law is unchanged to 0.01 at every note. The knock's modes sit at 72 and 185 Hz and its
+noise is high-passed twice, so it has no business in the 2–12 kHz band and measurably has none. A
+suspect removed (M29: a column that does not move).
+
+**`felt_soft` is the right knob, and it ships off.** It softens the felt for soft and mezzo strikes
+alone, fading to none by velocity 115, and the measurement shows it doing exactly that: the
+balance at the hardest stroke is **unchanged to a tenth of a decibel** at every value, while the
+balance at the softest falls 9 to 13 dB. It is a surgical knob for precisely this defect, it has
+been in the voicing since round 40, and its default is 1.0. It saturates between 0.2 and 0.1 — C4
+stops moving at 2.11 while the loudness span keeps growing — so 0.2 is the practical value.
+
+**And the span it widens is recoverable.** Softening the pp makes the pp quieter, so the ladder
+grows to +31.5 dB at C4 where a real piano's is +25.2. `vmin` raises the slowest hammer, which is
+loudness without colour — the mirror image of `amp_veltrack`. At 1.9 the span comes back to
+**+24.8 dB at C4, within half a decibel of bitKlavier's own**, and the law goes up again rather
+than down, because the ladder shortened while the colour stayed.
+
+The two together bring the law **inside the real pianos' range at C2, C3 and C5** (C5 slightly
+over) and to within 0.4 at C4. In the view that a musician can check — brightness at a matched
+loudness, C4, reading down from each source's own ff:
+
+| C4 | ff | −5 | −10 | −15 | −20 dB |
+|---|---|---|---|---|---|
+| the three real pianos | −15.9…−20.2 | −22.5…−27.9 | −30.3…−39.3 | −38.1…−52.2 | −49.0…−54.5 |
+| base | −18.7 | −23.0 | −27.6 | −30.8 | −34.8 |
+| **`felt_soft=0.2, vmin=1.9`** | **−18.7** | **−27.5** | **−38.3** | **−43.4** | **−43.8** |
+
+Base is 13 to 18 dB too bright at −20 dB. The candidate is **inside the three pianos' spread at ff,
+−5, −10 and −15**, and 5 to 11 dB short only at the very softest end.
+
+**What this is not.** It is two knobs moved to see whether the model can answer, and it answers.
+It is not a voicing: nothing here has been through the lab's tuning gate, its two analyses, its
+scores or an ABX, and both knobs touch things beyond this measurement — a quieter pp is a
+playability change, and `vmin` moves the softest note a player can get. The listening page
+(`CANTUS_WORK/listen/r44-pp/escuchar.html`, written by
+[`tools/chorda-voicing/pp_page.py`](../../tools/chorda-voicing/pp_page.py)) puts the same note at
+four dynamics, every clip at one loudness, so the colour is all that is left to hear: three real
+grands, Chorda as it ships, and the two candidates. The owner's ear decides whether any of it is
+worth a round-44 item.
+
+## What is still owed
+
+1. **C4 is 0.4 short and saturated.** Neither knob reaches it. Its high band grows +51.7 dB where
+   bitKlavier's grows +61.0, and the register shaping (`felt_bass` 3.63, `felt_treble` 0.83,
+   `felt_upper` 0.42) is where that difference would have to come from.
+2. **The measuring stick should not carry the opcode.** When Chorda is judged against the
    Salamander, the reference ought to be the piano, not the piano plus 10.8 dB of flat gain —
    render the reference for *judging* with `amp_veltrack=0`, which is what our own packs already
    write, while the pack a user loads keeps honouring its own sfz. That is a change to the lab,
    not to the product.
+3. **Above C6 the fixed split has to follow the note**, and the law there has not been measured
+   with one that does. Round 40's treble work used a note-following split for its own reasons; the
+   two are not comparable and must not be put in one table.
