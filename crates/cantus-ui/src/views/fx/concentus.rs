@@ -61,6 +61,51 @@ pub struct State {
     top: (f32, String),
     /// Where the voices' display was drawn last frame.
     pub display: Option<Rect>,
+    /// The mono check's last seconds of correlation (round 44: the card's room shows how
+    /// it moved, not bare ground).
+    corr: CorrHistory,
+}
+
+/// The correlation over the last few seconds, a point every [`CorrHistory::STEP`] seconds:
+/// a ring that never grows (the UI thread's frames allocate nothing for it).
+#[derive(Debug)]
+struct CorrHistory {
+    points: [f32; CorrHistory::N],
+    at: usize,
+    len: usize,
+    clock: f32,
+}
+
+impl CorrHistory {
+    const N: usize = 120;
+    const STEP: f32 = 0.05;
+
+    fn push(&mut self, dt: f32, v: f32) {
+        self.clock += dt;
+        while self.clock >= Self::STEP {
+            self.clock -= Self::STEP;
+            self.points[self.at] = v;
+            self.at = (self.at + 1) % Self::N;
+            self.len = (self.len + 1).min(Self::N);
+        }
+    }
+
+    /// The points from the oldest to the newest.
+    fn iter(&self) -> impl Iterator<Item = f32> + '_ {
+        let start = (self.at + Self::N - self.len) % Self::N;
+        (0..self.len).map(move |i| self.points[(start + i) % Self::N])
+    }
+}
+
+impl Default for CorrHistory {
+    fn default() -> Self {
+        CorrHistory {
+            points: [0.0; Self::N],
+            at: 0,
+            len: 0,
+            clock: 0.0,
+        }
+    }
 }
 
 pub fn framed(
@@ -155,7 +200,7 @@ fn body_ui(
         &|b, r, i, ink| mode_glyph(b, r, i, ink, k),
     );
     voices_card(host, st, ui, &sm, r1[1], tel, cs);
-    mono_card(ui, &modfx::own(s, Function::Output), r1[2], tel, cs);
+    mono_card(ui, st, &modfx::own(s, Function::Output), r1[2], tel, cs);
 
     let free = cs.mode == Mode::Free;
     let w = [
@@ -306,9 +351,21 @@ fn voices_card(
 }
 
 /// The mono check: the correlation on a bar from −1 to +1, the mono sum's loss, a verdict.
-fn mono_card(ui: &mut egui::Ui, s: &Style, rect: Rect, tel: &[f32; 64], cs: &ConcentusSettings) {
+fn mono_card(
+    ui: &mut egui::Ui,
+    st: &mut State,
+    s: &Style,
+    rect: Rect,
+    tel: &[f32; 64],
+    cs: &ConcentusSettings,
+) {
     let seen = tel[cantus_dsp::modfx_clock::tel::BLOCKS] > 0.0;
     let corr = if seen { tel[T_CORR] } else { 1.0 };
+    if seen {
+        let dt = ui.input(|i| i.stable_dt).min(0.1);
+        st.corr.push(dt, corr);
+    }
+    let history = &st.corr;
     let loss = if seen { tel[T_MONO_DB] } else { 0.0 };
     let verdict = if cs.mix == 0.0 || (corr >= 0.2 && loss > -3.0) {
         "concentus.mono.safe"
@@ -371,7 +428,7 @@ fn mono_card(ui: &mut egui::Ui, s: &Style, rect: Rect, tel: &[f32; 64], cs: &Con
                     format_args!("{loss:+.1} dB"),
                 );
                 let words = Text::key(verdict, Role::Body, text).caps(false);
-                canvas::put(
+                let said = canvas::put(
                     b,
                     pos2(bar.left(), bar.bottom() + 46.0 * k),
                     Align2::LEFT_TOP,
@@ -379,6 +436,34 @@ fn mono_card(ui: &mut egui::Ui, s: &Style, rect: Rect, tel: &[f32; 64], cs: &Con
                     k,
                     None,
                 );
+                // Round 44: the rest of the card is how the correlation moved over the last
+                // six seconds, on the bar's scale (−1 … +1), growing with the room.
+                let top = said.bottom() + 14.0 * k;
+                if inner.bottom() - top > 48.0 * k {
+                    let t = Text::key("concentus.mono.history", Role::Micro, dim).caps(true);
+                    let cap = canvas::put(b, pos2(bar.left(), top), Align2::LEFT_TOP, &t, k, None);
+                    let plot = Rect::from_min_max(
+                        pos2(bar.left(), cap.bottom() + 4.0 * k),
+                        pos2(bar.right(), inner.bottom() - 6.0 * k),
+                    );
+                    b.rrect(plot, 3.0 * k, Fill::Solid(ink.ground));
+                    let zy = b.snap_mid(plot.center().y);
+                    b.hline(plot.left(), plot.right(), zy, b.px(), ink.grid_strong);
+                    let n = CorrHistory::N as f32 - 1.0;
+                    let len = history.len;
+                    let mut last: Option<egui::Pos2> = None;
+                    for (i, v) in history.iter().enumerate() {
+                        let x = plot.right() - (len - 1 - i) as f32 / n * plot.width();
+                        let y = plot.center().y - v.clamp(-1.0, 1.0) * plot.height() * 0.45;
+                        let p = pos2(x, y);
+                        if let Some(q) = last {
+                            let c = if v < 0.0 { ink.danger } else { ink.ok };
+                            b.segment(q, p, 1.4 * k, c, false);
+                        }
+                        last = Some(p);
+                    }
+                    b.rrect_stroke(plot, 3.0 * k, b.px(), ink.edge);
+                }
             });
         },
     );

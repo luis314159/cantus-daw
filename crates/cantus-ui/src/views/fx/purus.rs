@@ -285,7 +285,9 @@ fn body_ui(
         .collect();
     let rows = cells::breaks(&widths, 6.0 * k, area.width());
     st.rows = rows.len();
-    let top = (area.height() - rows.len() as f32 * (row + gap)).max(520.0 * k);
+    // Round 44 (rule B): the console gives up height before the cards shrink, down to
+    // 440 pt.
+    let top = (area.height() - rows.len() as f32 * (row + gap)).max(440.0 * k);
     let r1 = g.full(top);
     st.display = Some(r1);
     let dt = ui.input(|i| i.stable_dt).min(0.1);

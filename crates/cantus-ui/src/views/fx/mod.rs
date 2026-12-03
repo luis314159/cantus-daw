@@ -613,6 +613,25 @@ pub fn open_window(
     open_window_sized(ctx, id, pos, kind, frame::designed_size(kind), add)
 }
 
+/// How much of its designed height an editor may give up before it shrinks as a whole.
+pub const MIN_HEIGHT_SHARE: f32 = 0.70;
+
+/// Round 44, the owner's rule for an editor taller than the workspace (choice B of the
+/// mock-ups): its words and controls keep their size; the window gives up height — the
+/// display shrinks, the cards do not — down to [`MIN_HEIGHT_SHARE`] of its design. Only
+/// past that (or when it is too wide too) does [`Shell::fit_within`](crate::kit::shell)
+/// draw it smaller. `k` is the scale chosen for it; `room` the workspace, in points.
+pub fn give_height(designed: egui::Vec2, k: f32, room: egui::Vec2) -> egui::Vec2 {
+    if designed.x * k <= room.x && designed.y * k > room.y {
+        egui::vec2(
+            designed.x,
+            (room.y / k.max(0.01)).max(designed.y * MIN_HEIGHT_SHARE),
+        )
+    } else {
+        designed
+    }
+}
+
 /// [`open_window`] at a size of the editor's own at 100 % (a hosted plug-in's generic
 /// editor fits its parameters).
 pub fn open_window_sized(
@@ -647,8 +666,11 @@ pub fn open_window_sized(
     // reach. It shows at the largest scale that fits, and keeps inside the workspace.
     let shell = frame::shell_of(kind);
     let room = device::workspace_area(ctx).unwrap_or_else(|| ctx.content_rect());
+    let given = give_height(designed, shell.chosen_scale(ctx), room.size());
+    let gave = given != designed;
+    let designed = given;
     shell.fit_within(ctx, designed, room.size());
-    let fitted = shell.fitted(ctx);
+    let fitted = shell.fitted(ctx) || gave;
     let size = designed * shell.scale(ctx);
     let (at, size) = match st.maximised {
         Some(area) => (area.min, area.size()),
@@ -666,7 +688,7 @@ pub fn open_window_sized(
             }
         },
     };
-    // A window shrunk to fit sits wholly inside the workspace.
+    // A window shrunk to fit, or that gave up height, sits wholly inside the workspace.
     let at = if fitted && st.maximised.is_none() {
         egui::pos2(
             at.x.clamp(room.left(), (room.right() - size.x).max(room.left())),
@@ -1128,5 +1150,37 @@ pub fn demo_feed(app: &mut CantusApp, kind: EffectKind) {
         EffectKind::Delay => delay::demo_feed(app), // r39:delay
         EffectKind::Eq => crate::views::eq_editor::demo_feed(app),
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod give_height_tests {
+    use super::{give_height, MIN_HEIGHT_SHARE};
+    use egui::vec2;
+
+    /// Round 44, rule B: a tall editor keeps its scale and gives up height; past 70 % of
+    /// its design, or when it is too wide too, it is left to shrink as a whole.
+    #[test]
+    fn a_tall_editor_gives_up_height_before_it_shrinks() {
+        // Loquax at 125 % on a 1080p workspace: 1025 pt tall, about 800 of room.
+        let room = vec2(1500.0, 800.0);
+        let g = give_height(vec2(1340.0, 1025.0), 1.0, room);
+        assert_eq!(g, vec2(1340.0, 800.0));
+        // Fits already: untouched.
+        assert_eq!(
+            give_height(vec2(1000.0, 640.0), 1.0, room),
+            vec2(1000.0, 640.0)
+        );
+        // Never under 70 % of its design.
+        let g = give_height(vec2(1000.0, 1400.0), 1.0, room);
+        assert_eq!(g.y, 1400.0 * MIN_HEIGHT_SHARE);
+        // Too wide as well: the whole is scaled instead, nothing given.
+        assert_eq!(
+            give_height(vec2(1600.0, 1025.0), 1.0, room),
+            vec2(1600.0, 1025.0)
+        );
+        // At 200 % the room in the editor's own points is half.
+        let g = give_height(vec2(700.0, 500.0), 2.0, room);
+        assert_eq!(g, vec2(700.0, 400.0));
     }
 }

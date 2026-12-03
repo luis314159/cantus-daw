@@ -333,11 +333,87 @@ fn high_pill(v: f32, b: &mut String) {
     }
 }
 
+/// A row of the list of Cantus's own responses, at 100 %.
+const IR_ROW: f32 = 19.0;
+/// The rest of the source card at 100 % when the list shows: its two captions, the file's
+/// lines and its keys.
+const LIST_NEED: f32 = 110.0;
+
+/// Cantus's own responses as a list (round 44): each one's name and its decay (the
+/// middle band's RT60); the one playing sits in a lit well. Returns the one clicked.
+fn ir_list(ui: &mut egui::Ui, s: &Style, now: Option<usize>, inner: f32) -> Option<usize> {
+    use crate::kit::cap::{well_body, well_fill};
+    use crate::kit::text::{self as ktext, Policy, Role, Text};
+    use crate::kit::{with_brush, State};
+    let k = s.k;
+    let mut picked = None;
+    // The rows touch: the list is one piece, its rhythm the rows' own.
+    let spacing = ui.spacing().item_spacing.y;
+    ui.spacing_mut().item_spacing.y = 0.0;
+    for (i, key) in IR_KEYS.iter().enumerate() {
+        let (r, resp) =
+            ui.allocate_exact_size(egui::vec2(inner * k, IR_ROW * k), egui::Sense::click());
+        let on = now == Some(i);
+        let st = State::of(&resp, on);
+        if resp.clicked() && !on {
+            picked = Some(i);
+        }
+        let name = frame::tr(key);
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, name)
+        });
+        if !ui.is_rect_visible(r) {
+            continue;
+        }
+        let decay = cantus_dsp::aula_gen::FACTORY
+            .get(i)
+            .map_or(0.0, |f| f.rt[1]);
+        with_brush(ui.painter(), |b| {
+            let well = r.shrink2(egui::vec2(0.0, 1.0 * k));
+            let fill = well_fill(s, State { lit: false, ..st });
+            if on || st.hovered {
+                // The one playing: a well framed in the unit's own accent (the skin's).
+                well_body(b, well, s.r(3.0), s, fill, 1.0);
+                if on {
+                    b.rrect_stroke(well, s.r(3.0), 1.0 * k, s.hue);
+                }
+            }
+            // Its name in the accent, as legible as any text on the well (4.5:1).
+            let ink = if on {
+                crate::kit::color::ensure_contrast(s.hue, fill, 4.5)
+            } else {
+                s.t.text
+            };
+            let words = r.shrink2(egui::vec2(8.0 * k, 0.0));
+            let t = Text::key(key, Role::Body, ink)
+                .caps(false)
+                .align(egui::Align2::LEFT_CENTER)
+                .policy(Policy::Elide(crate::kit::text::Elide::End));
+            let _ = ktext::paint(b, words, &t, s.tk());
+            super::canvas::putf(
+                b,
+                egui::pos2(words.right(), r.center().y),
+                egui::Align2::RIGHT_CENTER,
+                Role::Value,
+                if on { ink } else { s.t.text_dim },
+                s.tk(),
+                None,
+                format_args!("{decay:.1} s"),
+            );
+        });
+    }
+    ui.spacing_mut().item_spacing.y = spacing;
+    picked
+}
+
 /// Where the response comes from: Cantus's own (a list), or a file (in Cantus: load one,
 /// see what became of it, its pack's credit, back to Cantus's own).
 fn source_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) {
     let inner = SOURCE_W - 16.0;
-    controls::card(ui, s, rect, Src::Key("aula.card.source"), None, |ui, _| {
+    controls::card(ui, s, rect, Src::Key("aula.card.source"), None, |ui, cr| {
+        // Round 44: with the room for it, Cantus's own responses are a list, each with its
+        // decay, so the card holds what it is for instead of a field over empty ground.
+        let as_list = cr.body.height() >= (LIST_NEED + IR_KEYS.len() as f32 * IR_ROW) * s.k;
         controls::column(ui, s, inner, |ui| {
             controls::caption(ui, s, Src::Key("aula.source.own"), inner);
             let now = (host.spec().get("ir").round().max(0.0) as usize).min(IR_KEYS.len() - 1);
@@ -351,19 +427,43 @@ fn source_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) 
             } else {
                 frame::tr(IR_KEYS[now])
             };
-            let field =
-                Rect::from_min_size(ui.cursor().min, egui::vec2(inner * s.k, s.d(controls::ROW)));
-            let open = controls::field_key(ui, s, host, "ir", id, value, name, inner);
-            let spoken = source_words(host.spec());
-            ui.interact(field, id.with("spoken"), egui::Sense::hover())
-                .widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Label, true, &spoken));
-            if let Some(at) = open {
-                let items: Vec<_> = IR_KEYS
-                    .iter()
-                    .enumerate()
-                    .map(|(i, key)| frame::radio(Src::Key(key), !file_on && i == now))
-                    .collect();
-                if let Some(i) = controls::list(ui, s, id, at, inner, &items) {
+            let picked = if as_list {
+                // The list says what plays as the field did: to the eye when it is a file
+                // (no row lit), and to a screen reader always.
+                if file_on {
+                    controls::line(ui, s, value, s.t.text_dim, inner);
+                }
+                let top = ui.cursor().min;
+                let picked = ir_list(ui, s, (!file_on).then_some(now), inner);
+                let spoken = source_words(host.spec());
+                let r = Rect::from_min_max(top, egui::pos2(top.x + inner * s.k, ui.cursor().min.y));
+                ui.interact(r, id.with("spoken"), egui::Sense::hover())
+                    .widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::WidgetType::Label, true, &spoken)
+                    });
+                picked
+            } else {
+                let field = Rect::from_min_size(
+                    ui.cursor().min,
+                    egui::vec2(inner * s.k, s.d(controls::ROW)),
+                );
+                let open = controls::field_key(ui, s, host, "ir", id, value, name, inner);
+                let spoken = source_words(host.spec());
+                ui.interact(field, id.with("spoken"), egui::Sense::hover())
+                    .widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::WidgetType::Label, true, &spoken)
+                    });
+                open.and_then(|at| {
+                    let items: Vec<_> = IR_KEYS
+                        .iter()
+                        .enumerate()
+                        .map(|(i, key)| frame::radio(Src::Key(key), !file_on && i == now))
+                        .collect();
+                    controls::list(ui, s, id, at, inner, &items)
+                })
+            };
+            {
+                if let Some(i) = picked {
                     host.set("ir", i as f32, None);
                     // Choosing one of Cantus's own is choosing it: a file gives way.
                     if let Some((app, strip, effect)) = host.daw() {

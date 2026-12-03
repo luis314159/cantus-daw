@@ -42,6 +42,8 @@ pub struct State {
     chips: frame::ChipText,
     /// Where the movement display was drawn last frame (tests point at it).
     pub display: Option<Rect>,
+    /// Where the mode keys were drawn last frame, in their strip (round 44).
+    pub modes: Option<[Rect; 8]>,
 }
 
 /// Tremor's editor in Cantus's own window: the host is the project.
@@ -95,9 +97,6 @@ const LFO: LfoCard = LfoCard {
     offset: true,
 };
 
-/// The modes' card width at 100 %.
-const MODE_W: f32 = 196.0;
-
 fn body_ui(
     host: &mut dyn FxHost,
     st: &mut State,
@@ -114,24 +113,24 @@ fn body_ui(
     let area = g.rest();
     let gap = s.d(4.0);
     let row2 = controls::card_height(Size::XL) * k;
-    let row1 = (area.height() - row2 - gap).max(160.0 * k);
-    let total = area.width() - gap;
-    let mode_w = MODE_W * k;
-    let r1: Vec<Rect> = g
-        .row(row1, &[mode_w / total, (total - mode_w) / total])
-        .collect();
-    modfx::mode_card(
+    // Round 44 (the owner's choice from a mock-up): the modes in a strip across the top,
+    // the display the whole width under it — no column of keys over empty ground.
+    let row0 = modfx::MODE_STRIP_H * k;
+    let row1 = (area.height() - row0 - row2 - 2.0 * gap).max(160.0 * k);
+    let strip = g.full(row0);
+    st.modes = Some(modfx::mode_strip(
         host,
         ui,
         &modfx::own(s, Function::Mod),
-        r1[0],
+        strip,
         "mode",
         "fx.tremor.mode",
         &MODE_KEYS,
         &MODE_WORDS,
         &|b, r, i, ink| mode_glyph(b, r, i, ink, k),
-    );
-    display_card(host, st, ui, s, r1[1], tel, ts);
+    ));
+    let shown = g.full(row1);
+    display_card(host, st, ui, s, shown, tel, ts);
 
     let w = [
         controls::cells_width(&[Size::XL]) + 16.0,

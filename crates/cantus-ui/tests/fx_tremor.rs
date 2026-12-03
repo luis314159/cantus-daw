@@ -83,9 +83,9 @@ fn a_click_on_a_mode_chooses_it_as_one_step() {
     let ctx = ctx();
     frame(&mut a, &ctx, vec![]);
     frame(&mut a, &ctx, vec![]);
-    let display = a.fx.tremor.display.expect("the display was drawn");
-    // The modes' column is left of the display: the second key is Auto-pan.
-    let at = egui::pos2(display.left() - 100.0, display.top() + 26.0 + 13.0 + 3.0);
+    // Round 44: the modes are a strip of keys over the display; the second is Auto-pan.
+    let keys = a.fx.tremor.modes.expect("the modes were drawn");
+    let at = keys[1].center();
     click(&mut a, &ctx, at);
     let mode = a.project().strip(s0).unwrap().effects[0].spec.get("mode");
     assert_eq!(mode, 1.0, "auto-pan chosen");

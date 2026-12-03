@@ -29,9 +29,10 @@ const KIND: EffectKind = EffectKind::Enhancer;
 pub const FACTORY_PRESETS: &[FactoryPreset] = &[];
 
 /// The designed size at 100 %: the corona over the cards, every word whole in both
-/// languages.
+/// languages. Round 44 (the owner's choice from a mock-up): wide enough for the three
+/// cards in one row, so no card is left half empty, and a row lower.
 pub fn designed_size() -> Vec2 {
-    Vec2::new(1240.0, 820.0)
+    Vec2::new(1320.0, 690.0)
 }
 
 /// The states the design sheet draws it in: a name and the settings over the demo (the

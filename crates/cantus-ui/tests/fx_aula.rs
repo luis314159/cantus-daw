@@ -69,9 +69,10 @@ fn a_file_playing_is_the_source_shown_and_spoken_and_no_room_is() {
     let (text, labels) = painted(&mut a);
     assert!(text.contains("none: a file is playing"), "{text}");
     assert!(text.contains("york minster"), "{text}");
+    // Round 44: the rooms are a list now, every name on it; none reads as the one playing.
     assert!(
-        !text.contains("concert hall"),
-        "a room reads as playing beside the file: {text}"
+        !labels.iter().any(|l| l.contains("response: concert hall")),
+        "a room reads as playing beside the file: {labels:?}"
     );
     assert!(
         labels
@@ -80,7 +81,9 @@ fn a_file_playing_is_the_source_shown_and_spoken_and_no_room_is() {
         "{labels:?}"
     );
     assert!(
-        !labels.iter().any(|l| l.contains("concert hall")),
+        !labels
+            .iter()
+            .any(|l| l == "cantus's own response: concert hall"),
         "{labels:?}"
     );
     assert_eq!(

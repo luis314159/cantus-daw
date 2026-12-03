@@ -1,0 +1,123 @@
+# Round 44, polish (part 2) — the builder's report
+
+Branch `r44/polish` (worktree `F:\projects\daw-r44\polish`), born at `31019b46b` (the private
+master and `r43/integration`, beta.19's candidate; the integrator's word). The list is round
+43's *Moved to round 44* (`docs/round43/polish.md`). Every picture is the CPU renderer's
+(`examples/shoot_polish`, 1920 × 1080 at 125 %); nothing here has been seen on a real screen.
+
+## How the owner chose
+
+Each change was first a Python mock-up on a real 125 % capture (the scripts stay in the
+session's scratchpad: they paint over a shot with the app's own fonts). A review page held
+all of them, before and after, in Night, Paper and English, with a verdict and a comment per
+proposal and a JSON of the answers; the owner returned it on 2026-12-03:
+
+| Proposal | Verdict |
+|---|---|
+| 1. Units and whole labels (Multiband, Culmen, Latitudo) | approved; Multiband and Culmen with changes: no *rodilla*, *ratio* for *proporción* |
+| 2. Tags off the curves (six units) | approved; Vetus "configurable, the proposed one by default" |
+| 3. Empty cards (Aula, Nitor, Tremor) | approved |
+| 4. Editors taller than the screen | choice **B**: the display gives up height, words and controls stay their size |
+| 5. The Audio page's figures | approved |
+
+And three answers by question: knee is **Transición**, lookahead stays **Anticipación**,
+ratio is **Ratio**; release is **Liberación** (already in thirty places).
+
+## 1. Every value with its unit, every label whole
+
+- **The kit.** `controls::param_cell` (a cell of its own width and, under a group's caption,
+  a shorter word: the help line keeps the full name), `controls::fit_width` (the width a
+  cell needs for its whole label in the language shown), `controls::group_caption` and
+  `caption_over` (small caps in the dim ink, a hairline each side, over a group of cells).
+- **Multiband.** Above / Below / Response / Key over the cells; "Threshold, Ratio, Range"
+  under Above and Below; each small cell as wide as its label; values `-34.0 dB`, `6.0 dB`
+  (a knee has no sign), `4.5 kHz`. The band card grew one caption's height (14 pt).
+- **Culmen.** The same groups on the band card; on the brickwall, Fast and Slow under
+  Stereo link, Clipper and Lookahead whole; `Estéreo` whole in its segment (the column is
+  156 pt). The window is 1240 wide (was 1180).
+- **Latitudo.** The tone cards: Low and High over Corner and Gain, `110 Hz`, `+1.5 dB`,
+  `8.0 kHz` in the face's mono; the widths Low / Mid / High; Low cross and High cross;
+  Haas's Delay and Amount; the polarity switches `L ↔ R`, `Ø L`, `Ø R` (Ø is the sign every
+  console prints for polarity). The window is 1100 wide (was 1000).
+- **Spanish words.** `GLOSSARY.md` now holds ratio, release, lookahead and knee; the test
+  `spanish_says_one_word_per_concept` refuses *rodilla*, *relajación*, *proporción* and a
+  Spanish *lookahead*. About fifty strings changed with them (`kit.param.*`, Comprimo,
+  Vinculum, Tabula, Tonsor, the saturator's shapes, Calor's envelope, the FM operators).
+
+## 2. Tags off the curves
+
+The rule: a **level** is read in its scale's gutter, a **frequency** on the axis row, a
+**curve's name** in the display's legend; nothing sits on the data.
+
+- **De-esser.** A 40-pt gutter at the right holds `0 dB` and the cut's floor; the band's
+  edges are accent plates on the frequency axis (an axis mark they would meet steps
+  aside); the last event's centre joins the CUT / RANGE legend.
+- **Vetus.** The tape's band and the noise floor are named beside LO QUE SALE, each after a
+  stroke of its own line; the floor's level is a plate on the level scale.
+- **Comparatio.** ▲ More in your mix and ▼ More in the reference join the header's legend.
+- **Multiband.** A band's live gain shows on the curve only while the band is touched (the
+  band list under the display reads all four); mid and side are a legend in the gain pane's
+  corner, drawn thick and thin as their curves are.
+- **Caelum.** Each tube's figure sits in the dark of the tube, over the set decay's dotted
+  line when they would meet.
+- **Anulus.** The input is named on the frequency axis, where its 1k mark was.
+
+**Configurable** (the owner's word for Vetus, held for all six so the setting means one
+thing): Settings ▸ Appearance ▸ *Tags on the units' displays* — *Clear of the curves*
+(default) or *On the curves*, `LookSettings::display_tags`. The old placement is kept as it
+was behind it.
+
+## 3. No empty cards
+
+The rule: a card is as big as what it holds; in a column beside the display, the last card
+shows something that grows with the room — a list, a meter — never bare ground.
+
+- **Aula.** Cantus's fifteen responses as a list, each with its decay (the middle band's
+  RT60 from `aula_gen::FACTORY`); the one playing in a well framed in the unit's gold (its
+  name held at 4.5:1 on the well in every theme). Where the card is too short for the list,
+  the field and its popup list come back.
+- **Nitor.** 1320 × 690 (was 1240 × 820): its three cards in one row.
+- **Tremor.** `modfx::mode_strip`: the modes as keys across the top, what the chosen one
+  does after them; the display the whole width.
+- **Concentus.** The mono check's card ends in the correlation's last six seconds, a
+  fixed ring of 120 points (no allocation in a frame).
+- **Discrimen.** *The parts now* ends in the transient's and the body's levels, two meters
+  that grow with the card.
+- **Loquax.** Its right column's empty foot is gone with rule B (§4).
+
+## 4. Editors taller than the screen — rule B
+
+`fx::give_height`: an editor taller than the workspace keeps the scale chosen for it; the
+window gives up height — the display, laid out from what is left, shrinks; the cards do
+not — down to 70 % of its design (`MIN_HEIGHT_SHARE`). Only past that, or when it is too
+wide too, does `Shell::fit_within` draw it smaller as before. A window that gave height sits
+wholly inside the workspace. Purus's and Comparatio's consoles had floors that would not
+give (520 and 640 pt): now 440 and 560.
+
+At 1920 × 1080 and 125 %: Loquax, Purus, Caelum, Comparatio, Tabula, Vetus, Saltus, Cribrum
+and Fragor all open with their words at full size and every card whole.
+
+## 5. The Audio page's figures
+
+- The buffer: `256 samples · 5.3 ms per buffer`.
+- The scale: `Round trip 10.7 ms` when the device reports it, `Round trip ≈ 10.7 ms` when it
+  is an estimate of a buffer not running yet.
+- The chip (top bar, the dialog's foot): `ASIO4ALL v2 · ASIO · 48 kHz · buffer 256 · round
+  trip 6.9 ms`.
+- The status line's figure was never the round trip: it is the plug-ins' delay
+  compensation, and now says so (`plug-in delay 13.8 ms`). The mock-up had called it the
+  measured round trip; the code corrected it.
+- One device name: a device left to the system says which one runs (`System default
+  (ASIO4ALL v2)`); the pictures' settings demo uses the same interface as the top bar.
+
+## Tests
+
+- `fx_multiband`: the painted words are now the whole labels, the captions and a unit.
+- The library (673), the units' binaries and the settings, status and top-bar binaries:
+  green after each part (see the commits).
+
+## Still open
+
+- The second visual review (task 6) and the rematch against FL (task 7: it waits for the
+  owner's own FL captures).
+- The whole suite in batches and the Linux check in WSL, before the hand-over.

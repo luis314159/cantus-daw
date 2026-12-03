@@ -427,6 +427,57 @@ fn now_card(
                 let text_r =
                     Rect::from_min_max(pos2(r.left(), y + 6.0 * k), pos2(r.right(), y + 20.0 * k));
                 let _ = crate::kit::text::paint(b, text_r, &t, k);
+                // Round 44: the rest of the card is the two parts' levels now, two meters
+                // that grow with the room (−60 … 0 dBFS), each in its colour on the display.
+                let top = text_r.bottom() + 12.0 * k;
+                if r.bottom() - top > 48.0 * k {
+                    let cink = Ink::of(&s);
+                    let body_c = super::dynfx::second_voice(
+                        &s,
+                        &cink,
+                        Ink::a(cink.text, if cink.dark { 0.28 } else { 0.22 }),
+                    );
+                    let half = (r.width() - 12.0 * k) / 2.0;
+                    for (i, (key, v, c)) in [
+                        ("discrimen.legend.transient", tel[tel::T_PEAK], cink.hue),
+                        ("discrimen.legend.body", tel[tel::B_PEAK], body_c),
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        let x0 = r.left() + i as f32 * (half + 12.0 * k);
+                        let cap = canvas::put(
+                            b,
+                            pos2(x0, top),
+                            Align2::LEFT_TOP,
+                            &Text::key(key, Role::Micro, ink.dim),
+                            k,
+                            None,
+                        );
+                        let well = Rect::from_min_max(
+                            pos2(x0, cap.bottom() + 4.0 * k),
+                            pos2(x0 + half, r.bottom() - 2.0 * k),
+                        );
+                        b.rrect(well, 3.0 * k, crate::kit::Fill::Solid(cink.ground));
+                        let f = if live && v > -150.0 {
+                            ((v + 60.0) / 60.0).clamp(0.0, 1.0)
+                        } else {
+                            0.0
+                        };
+                        if f > 0.0 {
+                            let lit = Rect::from_min_max(
+                                pos2(well.left() + 2.0 * k, well.bottom() - f * well.height()),
+                                pos2(well.right() - 2.0 * k, well.bottom() - 2.0 * k),
+                            );
+                            b.rrect(lit, 2.0 * k, crate::kit::Fill::Solid(c));
+                        }
+                        for db in [-12.0f32, -24.0, -36.0, -48.0] {
+                            let y = b.snap_mid(well.bottom() - (db + 60.0) / 60.0 * well.height());
+                            b.hline(well.left(), well.right(), y, b.px(), cink.grid);
+                        }
+                        b.rrect_stroke(well, 3.0 * k, b.px(), cink.edge);
+                    }
+                }
             });
         },
     );

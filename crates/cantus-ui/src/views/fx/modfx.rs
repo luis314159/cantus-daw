@@ -499,6 +499,90 @@ pub fn lfo_at(lfo: &cantus_dsp::modfx_lfo::LfoSettings, spread: f32, c: f64) -> 
 
 // ---- a mode card ----------------------------------------------------------------------
 
+/// The height at 100 % of a [`mode_strip`]: its title and one row of keys.
+pub const MODE_STRIP_H: f32 = crate::kit::band::TITLE + 8.0 + 26.0 + 8.0;
+
+/// The modes as a strip across the top (round 44, the owner's choice for Tremor): the keys
+/// side by side, each as wide as its words, then what the chosen one does — so the
+/// display below takes the whole width and no column is left half empty. Returns where each
+/// key was drawn (tests aim at them).
+#[allow(clippy::too_many_arguments)]
+pub fn mode_strip(
+    host: &mut dyn FxHost,
+    ui: &mut egui::Ui,
+    s: &Style,
+    rect: Rect,
+    key: &'static str,
+    title: &'static str,
+    names: &[&'static str],
+    words: &[&'static str],
+    glyph: &dyn Fn(&mut crate::kit::Brush, Rect, usize, egui::Color32),
+) -> [Rect; 8] {
+    let now = (host.spec().get(key).round().max(0.0) as usize).min(names.len() - 1);
+    let mut keys = [Rect::NOTHING; 8];
+    controls::card(ui, s, rect, Src::Key(title), None, |ui, cr| {
+        let inner = cr.body;
+        let k = s.k;
+        let row = s.d(26.0);
+        let gap = s.d(6.0);
+        let mut x = inner.left();
+        let y = inner.top();
+        for (i, name) in names.iter().enumerate() {
+            let label = Text::key(name, Role::Control, s.t.text).caps(false);
+            let w = ktext::measure(ui.ctx(), &label, s.tk()).x + row + 24.0 * k;
+            let w = w.max(150.0 * k);
+            let r = Rect::from_min_size(pos2(x, y), vec2(w, row));
+            x += w + gap;
+            if r.right() > inner.right() + 1.0 {
+                break;
+            }
+            if let Some(slot) = keys.get_mut(i) {
+                *slot = r;
+            }
+            let resp = ui.interact(r, ui.id().with((key, i)), Sense::click());
+            let st = crate::kit::State::of(&resp, false).lit(i == now);
+            with_brush(ui.painter(), |b| {
+                controls::paint_key(b, r, s, st, Src::Str(""));
+                let g = Rect::from_min_size(
+                    pos2(r.left() + 6.0 * k, r.top() + 4.0 * k),
+                    vec2(r.height() - 8.0 * k, r.height() - 8.0 * k),
+                );
+                let ink = if i == now { s.t.text } else { s.hue };
+                glyph(b, g, i, ink);
+                let at = Rect::from_min_max(pos2(g.right() + 7.0 * k, r.top()), r.max);
+                let t = Text::key(
+                    name,
+                    Role::Control,
+                    if i == now { s.t.text } else { s.t.label },
+                )
+                .caps(false)
+                .align(Align2::LEFT_CENTER)
+                .policy(Policy::Elide(Elide::End));
+                let _ = ktext::paint(b, at, &t, s.tk());
+            });
+            let learnt = controls::stepped_offer(ui, s, host, key, frame::tr(name), &resp);
+            if resp.clicked() && i != now && !learnt {
+                host.set(key, i as f32, None);
+            }
+            if resp.hovered() {
+                hint::set_text(ui.ctx(), frame::tr(name), frame::tr(words[i]), Caps::NONE);
+            }
+        }
+        // What the chosen one does, after the keys.
+        let text = Rect::from_min_max(pos2(x + 8.0 * k, y), pos2(inner.right(), y + row));
+        if text.width() > 40.0 * k {
+            with_brush(ui.painter(), |b| {
+                let t = Text::key(words[now], Role::Body, s.t.text_dim)
+                    .caps(false)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End));
+                let _ = ktext::paint(b, text, &t, s.tk());
+            });
+        }
+    });
+    keys
+}
+
 /// A column of modes as keys, each with a picture and its name, and what the chosen one
 /// does in two lines under them. `glyph` draws mode `i` in a box.
 #[allow(clippy::too_many_arguments)]
