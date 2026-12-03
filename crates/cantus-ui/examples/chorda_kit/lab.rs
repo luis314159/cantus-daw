@@ -22,6 +22,7 @@ pub fn parse(spec: &str) -> (Voicing, ChordaSettings, f64) {
     let (mut v, spec, tables) = match spec.split_once(',').unwrap_or((spec, "")) {
         ("base=shipped", rest) => (Voicing::shipped(), rest, false),
         ("base=unison", rest) => (Voicing::unison(), rest, false),
+        ("base=c18", rest) => (Voicing::c18(), rest, false),
         ("base=c17", rest) => (Voicing::c17(), rest, false),
         ("base=c16", rest) => (Voicing::candidate16(), rest, false),
         _ => (Voicing::beta14(), spec, true),

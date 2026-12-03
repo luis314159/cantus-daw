@@ -251,10 +251,15 @@ fn rests(mut c: Chorda) {
 /// default, and its bits are the same.
 const MODEL_2_BETA14: u64 = 0x663b_f285_d17a_ebdd;
 
-/// Model 2 as it ships since `DSP_VERSION` 18 (round 42: candidate 18 over candidate 17,
+/// Model 2 as it ships since `DSP_VERSION` 23 (round 44: candidate 19 over candidate 18,
 /// a new unit's own voicing with no `set_voicing`), on its own keyboard, hashed — the same
 /// phrase as [`MODEL_2_BETA14`]'s.
-const MODEL_2_SHIPPED: u64 = 0xb19b_545c_67c3_0ee9;
+const MODEL_2_SHIPPED: u64 = 0x0102_ccc0_3388_914a;
+
+/// Model 2 at candidate 18 (`DSP_VERSION` 18–22, as the owner's blind kit 18 played it) —
+/// the hash `MODEL_2_SHIPPED` held then; since `DSP_VERSION` 23 it is named
+/// ([`Voicing::c18`]) and its bits are the same.
+const MODEL_2_C18: u64 = 0xb19b_545c_67c3_0ee9;
 
 /// Model 2 at candidate 17 (`DSP_VERSION` 16, as the owner's blind kit 17 played it) — the
 /// hash `MODEL_2_SHIPPED` held then; since `DSP_VERSION` 18 it is named ([`Voicing::c17`])
@@ -278,7 +283,7 @@ const MODEL_2_C16: u64 = 0x717d_64b7_22b9_e71b;
 
 /// A new model-2 unit on the keyboard `v` is designed for (one per voicing, made once), `v`
 /// set on it unless it is the default (a new unit's own).
-fn piano_for(v: Voicing) -> Chorda {
+pub(super) fn piano_for(v: Voicing) -> Chorda {
     use super::design::{Keyboard, Tuning};
     use std::sync::{Arc, Mutex, OnceLock};
     type Cache = Mutex<Vec<(Tuning, Arc<Keyboard>)>>;
@@ -318,10 +323,10 @@ fn shipped_piano() -> Chorda {
 /// the board and room it names (the ones made ahead); `DSP_VERSION` 10 shipped it with the
 /// technician's pass over it (its spec, then its table on the keyboard), named since
 /// `DSP_VERSION` 11 ([`Voicing::technician`]); what ships now is that with the unison pass
-/// over it (its spec, then its table) — and a new unit plays it as `set_voicing` of it
-/// would, to the bit.
+/// over it (its spec, then its table), then candidates 17, 18 and 19 (round 44) each over
+/// the last — and a new unit plays it as `set_voicing` of it would, to the bit.
 #[test]
-fn the_shipped_voicing_is_candidate_18_over_candidate_17_and_a_new_unit_plays_it() {
+fn the_shipped_voicing_is_candidate_19_over_candidate_18_and_a_new_unit_plays_it() {
     use super::body::BodyVoicing;
     use super::room::RoomVoicing;
     let mut lab = Voicing::beta14();
@@ -353,7 +358,13 @@ fn the_shipped_voicing_is_candidate_18_over_candidate_17_and_a_new_unit_plays_it
         lab.apply(super::voicing::c18::SPEC),
         "a key of candidate 18's spec is not one"
     );
+    assert_eq!(Voicing::c18(), lab);
+    assert!(
+        lab.apply(super::voicing::c19::SPEC),
+        "a key of candidate 19's spec is not one"
+    );
     assert_eq!(Voicing::default(), lab);
+    assert_ne!(Voicing::default(), Voicing::c18());
     assert_ne!(Voicing::default(), Voicing::c17());
     assert_eq!(Voicing::default(), Voicing::shipped());
     assert_ne!(Voicing::default(), Voicing::unison());
@@ -397,11 +408,11 @@ fn the_shipped_voicing_is_candidate_18_over_candidate_17_and_a_new_unit_plays_it
 fn model_2_at_its_shipped_voicing_renders_to_the_bits_it_does() {
     let (l, r) = perform(&mut shipped_piano(), &phrase(), 24_000, 256, 1);
     let h = hash(&l, &r);
-    eprintln!("model 2 (shipped voicing: candidate 18 over candidate 17) phrase hash: {h:#018x}");
+    eprintln!("model 2 (shipped voicing: candidate 19 over candidate 18) phrase hash: {h:#018x}");
     assert!(l.iter().chain(&r).any(|x| *x != 0.0));
     if std::env::var_os("CANTUS_GOLDEN_DUMP").is_some() {
-        // The size of the change from candidate 17 (`DSP_VERSION` 16 → 18).
-        let (cl, cr) = perform(&mut piano_for(Voicing::c17()), &phrase(), 24_000, 256, 1);
+        // The size of the change from candidate 18 (`DSP_VERSION` 22 → 23).
+        let (cl, cr) = perform(&mut piano_for(Voicing::c18()), &phrase(), 24_000, 256, 1);
         let d: Vec<f64> = l
             .iter()
             .zip(&cl)
@@ -420,7 +431,7 @@ fn model_2_at_its_shipped_voicing_renders_to_the_bits_it_does() {
         };
         let (was, now) = (rms_of(&cl, &cr), rms_of(&l, &r));
         eprintln!(
-            "against candidate 17 (DSP_VERSION 16): max |Δ| {max:.4}, RMS Δ {rms:.5} ({:.1} dBFS); the phrase's RMS {was:.4} -> {now:.4} ({:+.2} dB)",
+            "against candidate 18 (DSP_VERSION 22): max |Δ| {max:.4}, RMS Δ {rms:.5} ({:.1} dBFS); the phrase's RMS {was:.4} -> {now:.4} ({:+.2} dB)",
             20.0 * crate::math::log10(rms.max(1e-12)),
             20.0 * crate::math::log10(now / was)
         );
@@ -429,6 +440,14 @@ fn model_2_at_its_shipped_voicing_renders_to_the_bits_it_does() {
         h, MODEL_2_SHIPPED,
         "model 2 at its shipped voicing moved: {h:#018x}"
     );
+}
+
+#[test]
+fn model_2_at_candidate_18_renders_to_the_bits_it_did() {
+    let (l, r) = perform(&mut piano_for(Voicing::c18()), &phrase(), 24_000, 256, 1);
+    let h = hash(&l, &r);
+    eprintln!("model 2 (candidate 18, the owner's blind kit 18) phrase hash: {h:#018x}");
+    assert_eq!(h, MODEL_2_C18, "model 2 at candidate 18 moved: {h:#018x}");
 }
 
 #[test]

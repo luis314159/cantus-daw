@@ -113,6 +113,10 @@ mod tests_hash;
 mod tests_voicing3;
 
 #[cfg(test)]
+#[path = "chorda_tests_law.rs"]
+mod tests_law;
+
+#[cfg(test)]
 #[path = "chorda_tests_voicing4.rs"]
 mod tests_voicing4;
 

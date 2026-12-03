@@ -1,0 +1,1 @@
+base=c18,felt_soft=0.2,felt_soft.from=21,felt_soft.to=64,vmin=1.9,vmin_treble=0.356

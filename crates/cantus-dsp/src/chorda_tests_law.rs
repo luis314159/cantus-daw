@@ -1,0 +1,157 @@
+//! Round 44, candidate 19 (`docs/round44/piano-dynamic-law.md`, `docs/round44/chorda-c19.md`):
+//! **a piano's dynamic law**, held where a real one's is. Two recorded grands at three microphone
+//! positions open about two decibels of top for every decibel of body across a note's
+//! velocities — the slope of the energy over 2 kHz against the energy under it reads 2.4–3.4
+//! from C2 to C4 — and candidate 18 opened about one. These hold candidate 19's answer the way
+//! the voicing lab measured it: the bass and the middle steeper, the hardest stroke untouched,
+//! the top octave candidate 18's own.
+
+use super::tests_engine::{perform, Ev};
+use super::tests_voicing3::piano_for;
+use super::voicing::Voicing;
+use crate::math;
+
+const FS: f64 = 48_000.0;
+/// The band split and the band's top (`tools/tympanum-phys/nonlinear.py`'s).
+const SPLIT: f64 = 2_000.0;
+const TOP: f64 = 12_000.0;
+/// One window from the onset: 341 ms, a power of two for the crate's FFT.
+const N: usize = 16_384;
+/// The velocities the law is read over: the lab's sweep from 30 (its first clean rung).
+const VELS: [f32; 8] = [30.0, 45.0, 60.0, 75.0, 90.0, 105.0, 120.0, 127.0];
+
+/// One stroke of `key` at MIDI velocity `vel`: its energy under the split and between the split
+/// and the top, in dB, over the window from its onset (the first sample over 3 % of the peak).
+fn bands(v: Voicing, key: u8, vel: f32) -> (f64, f64) {
+    let frames = N + 4_800;
+    let (l, r) = perform(
+        &mut piano_for(v),
+        &[(0, Ev::On(key, vel / 127.0, 1))],
+        frames,
+        256,
+        1,
+    );
+    let x: Vec<f64> = l
+        .iter()
+        .zip(&r)
+        .map(|(a, b)| 0.5 * (*a + *b) as f64)
+        .collect();
+    let peak = x.iter().fold(0.0f64, |m, s| m.max(s.abs()));
+    assert!(peak > 0.0, "key {key} at {vel} made no sound");
+    let at = x.iter().position(|s| s.abs() > 0.03 * peak).unwrap_or(0);
+    let mut re = vec![0.0f32; N];
+    let mut im = vec![0.0f32; N];
+    for (i, s) in x[at..].iter().take(N).enumerate() {
+        let w = 0.5 - 0.5 * math::cos(std::f64::consts::TAU * i as f64 / (N - 1) as f64);
+        re[i] = (s * w) as f32;
+    }
+    crate::spectrum::fft(&mut re, &mut im);
+    let (mut lo, mut hi) = (0.0f64, 0.0f64);
+    for k in 1..N / 2 {
+        let f = k as f64 * FS / N as f64;
+        let (a, b) = (re[k] as f64, im[k] as f64);
+        let e = a * a + b * b;
+        if f < SPLIT {
+            lo += e;
+        } else if f < TOP {
+            hi += e;
+        }
+    }
+    (10.0 * math::log10(lo), 10.0 * math::log10(hi))
+}
+
+/// The law: the least-squares slope of the high band on the low one across [`VELS`].
+fn law(v: Voicing, key: u8) -> f64 {
+    let pts: Vec<(f64, f64)> = VELS.iter().map(|&vel| bands(v, key, vel)).collect();
+    let n = pts.len() as f64;
+    let (mx, my) = (
+        pts.iter().map(|p| p.0).sum::<f64>() / n,
+        pts.iter().map(|p| p.1).sum::<f64>() / n,
+    );
+    let sxy: f64 = pts.iter().map(|p| (p.0 - mx) * (p.1 - my)).sum();
+    let sxx: f64 = pts.iter().map(|p| (p.0 - mx) * (p.0 - mx)).sum();
+    sxy / sxx
+}
+
+#[test]
+fn the_bass_and_the_middle_open_up_with_the_stroke_the_way_a_piano_does() {
+    // Measured by this test (and by the voicing lab through the engine, 0-400 ms: C2 2.85, C3
+    // 2.70 for candidate 19; 2.20, 2.12 for candidate 18; the grands 2.78-3.25 and 2.44-3.39).
+    for (key, at_least, gain) in [(36u8, 2.5, 0.4), (48, 2.3, 0.4)] {
+        let (now, was) = (law(Voicing::shipped(), key), law(Voicing::c18(), key));
+        eprintln!("key {key}: the law {was:.2} (candidate 18) -> {now:.2} (shipped)");
+        assert!(
+            now >= at_least,
+            "key {key}: the law {now:.2} is under {at_least}"
+        );
+        assert!(
+            now - was >= gain,
+            "key {key}: the law moved {:.2} from candidate 18's, under {gain}",
+            now - was
+        );
+    }
+}
+
+#[test]
+fn the_hardest_stroke_is_candidate_18s_and_the_soft_one_darker() {
+    // `felt_soft` fades to none by velocity 115 and `vmin` moves the slowest hammer alone, so a
+    // stroke at 127 is candidate 18's to the bit.
+    for key in [36u8, 48, 60] {
+        let (now, was) = (
+            bands(Voicing::shipped(), key, 127.0),
+            bands(Voicing::c18(), key, 127.0),
+        );
+        assert_eq!(now, was, "key {key}: the hardest stroke moved");
+    }
+    // At velocity 30 the bass and the low middle are darker even at the same velocity (measured:
+    // C2 -46.4 -> -53.3 dB, C3 -44.6 -> -49.2). At C4 they are not, and this does not claim it:
+    // there the faster slowest hammer (`vmin`) gives back the colour the softer felt takes
+    // (-43.0 -> -42.5) and the stroke is louder, so the ladder is shorter. C4 is darker *at a
+    // matched loudness* - which is what a listener compares and what the voicing was chosen by
+    // (`docs/round44/chorda-c19.md`) - not at a matched velocity. Held: not brighter by a decibel.
+    for (key, darker_by) in [(36u8, 4.0), (48, 2.5), (60, -1.0)] {
+        let (now, was) = (
+            bands(Voicing::shipped(), key, 30.0),
+            bands(Voicing::c18(), key, 30.0),
+        );
+        let (bn, bw) = (now.1 - now.0, was.1 - was.0);
+        eprintln!("key {key} at 30: the balance {bw:+.1} -> {bn:+.1} dB");
+        assert!(
+            bw - bn >= darker_by,
+            "key {key}: the soft stroke's balance {bw:+.1} -> {bn:+.1} dB, asked {darker_by} darker"
+        );
+    }
+}
+
+#[test]
+fn the_top_octave_is_candidate_18s() {
+    // The owner's standing word on C7-C8. `vmin_treble` halves what `vmin` doubled, so the slowest
+    // hammer there is candidate 18's to a rounding of its product; `felt_soft` is none there.
+    for key in [96u8, 102, 108] {
+        for vel in [0.3f32, 0.7, 1.0] {
+            let ev = [(0, Ev::On(key, vel, 1))];
+            let (nl, nr) = perform(&mut piano_for(Voicing::shipped()), &ev, 24_000, 256, 1);
+            let (wl, wr) = perform(&mut piano_for(Voicing::c18()), &ev, 24_000, 256, 1);
+            let d: f64 = nl
+                .iter()
+                .zip(&wl)
+                .chain(nr.iter().zip(&wr))
+                .map(|(a, b)| {
+                    let d = (*a - *b) as f64;
+                    d * d
+                })
+                .sum();
+            let e: f64 = wl
+                .iter()
+                .chain(&wr)
+                .map(|a| (*a as f64) * (*a as f64))
+                .sum();
+            assert!(e > 0.0, "key {key} at {vel} made no sound");
+            let db = 10.0 * math::log10(d.max(1e-300) / e);
+            assert!(
+                db < -100.0,
+                "key {key} at {vel}: {db:.1} dB from candidate 18's"
+            );
+        }
+    }
+}

@@ -688,3 +688,58 @@ Dark Felt and Cinematic Felt are set by ear against the grands' soft layers, and
 | Schema 88 keeps the voicing; every older file reads the defaults | `cantus-project` `format::tests::schema_88_keeps_chordas_voicing_by_hand` |
 | Through the app: a character preset applied, the Voicing view's knob dragged by the pointer, rendered by the engine; undone, the bits return | `cantus-ui` `chorda_presets_e2e` |
 | Every preset inside its level window | `cantus-ui` `preset_render` |
+
+## Amended by candidate 19: a pp that darkens the way a piano's does (round 44, `DSP_VERSION` 23 — awaiting the owner's ear)
+
+Measured, not heard first: `docs/round44/piano-dynamic-law.md` read a real piano's **dynamic law**
+— the slope of the energy over 2 kHz against the energy under it across a note's velocity ladder
+— on two grands at three microphone positions, their own files, every layer at the level it was
+recorded at: **2.4 to 3.4 from C2 to C4**, flattening to 1.6–2.7 by C6 (a lower bound: the soft
+layers' top end is the recordings' floor). Candidate 18 read **1.81 to 2.20** there, and at a
+matched loudness — every source aligned at its own hardest stroke — C4 twenty decibels under its
+ff was 13 to 18 dB brighter than either grand. No listening test had found it, because the
+sampled reference Chorda is judged against goes through the same path: the Salamander's sfz asks
+for `amp_veltrack=73`, which Exemplar applies to SFZ 1's formula as 10.8 dB of gain flat in
+frequency, so the reference was flattened the same way. `docs/round44/chorda-c19.md` has every
+number.
+
+### 17. The law, and the knob that was already there
+
+1. **The felt's exponent is not the cause.** `felt_p` moves `p` in Stulov's `F = K·u^p` — the
+   hammer's whole nonlinearity, and the obvious suspect — and raising it makes the law worse at
+   every note (0.86 at C2 by +0.9) while the loudness span swells (+27 → +41 dB at C4): it
+   multiplies the force a hard stroke makes far more than it changes a soft one's colour. The
+   action's noises (knock, landing, blow) move the law by 0.01. Neither is touched.
+2. **`felt_soft`, round 40's and shipped at 1.0, is the mechanism.** It softens the felt for soft
+   and mezzo strokes alone, fading to none by velocity 115: the hardest stroke's balance is
+   unchanged to a tenth of a decibel while the softest darkens 9–13 dB. At 0.2 from A0 to E4,
+   faded to none by E5. Carried to C6 it made C5 — inside the grands' span under candidate 18 —
+   4 to 6 dB too dark at −10 and −15 dB; the region stops where that stops.
+3. **The range given back.** A softer felt makes the pp quieter as well as darker (+31.5 dB at C4
+   against a piano's +25): `vmin` 0.95 → 1.9 gives it back (+24.2), loudness without colour.
+4. **The top octave as it was.** `vmin_treble` 0.712 → 0.356, so the treble ramp halves what
+   `vmin` doubled and from C7 up the slowest hammer is candidate 18's: the rendered sweep differs
+   by −117 dB at C7 and −314 … −326 dB above.
+5. **Chosen by a score, not by eye**: the RMS of how far the matched-loudness balance lies outside
+   the grands' span (round 42's convention), C2–C6 — **5.74 → 1.82**, no note further out than
+   candidate 18's. The law: C2 2.85, C3 2.70, C4 2.02, C5 2.09, C6 1.62. C4 stays short on
+   purpose: round 42 voiced middle C's partials 3, 5 and 6 down for the owner's "nasal middle C",
+   and that ceiling is kept.
+
+### What the tests hold (ninth amendment)
+
+| What | Test |
+|---|---|
+| The shipped voicing is candidate 19 over candidate 18; a new unit plays it | `tests_voicing3::the_shipped_voicing_is_candidate_19_over_candidate_18_and_a_new_unit_plays_it` |
+| Candidate 18 keeps its bits, named | `tests_voicing3::model_2_at_candidate_18_renders_to_the_bits_it_did` |
+| The bass and the middle open up with the stroke: C2's law ≥ 2.5 and C3's ≥ 2.3, each ≥ 0.4 over candidate 18's | `tests_law::the_bass_and_the_middle_open_up_with_the_stroke_the_way_a_piano_does` |
+| The hardest stroke is candidate 18's to the bit; the softest darker | `tests_law::the_hardest_stroke_is_candidate_18s_and_the_soft_one_darker` |
+| The top octave is candidate 18's (under −100 dB at C7, D♯7 … C8, three velocities) | `tests_law::the_top_octave_is_candidate_18s` |
+| Through the app: a Chorda added by the picker, C2 at six velocities through the engine's render, each stroke clear of the last's tail; its law > 2.5 | `cantus-ui` `chorda_c19_e2e` |
+
+### The size of the change (`DSP_VERSION` 22 → 23)
+
+| Render | max \|Δ\| | RMS of Δ | |
+|---|---|---|---|
+| Every other unit's goldens, model 1, every earlier voicing (beta.14's, candidate 16's, the technician's, the unison pass's, candidates 17 and 18) | 0 | 0 | pinned, held |
+| Model 2 at its default (the pinned 0.5 s phrase), against candidate 18 | 0.0535 | 0.01280 (−37.9 dBFS) | the phrase's RMS 0.2178 → 0.2208 (+0.12 dB); new pin `0x0102_ccc0_3388_914a`; candidate 18 named and pinned (`MODEL_2_C18`, `0xb19b_545c_67c3_0ee9`) |

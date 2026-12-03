@@ -203,18 +203,43 @@ def curve(srcs=None):
         if not rows:
             continue
         print()
-        print('   %s%s' % (note, ''.join('%10s' % ('-%d dB' % d) for d in DOWN)))
+        print('   %s%s%10s' % (note, ''.join('%10s' % ('-%d dB' % d) for d in DOWN), 'out'))
+        read = {}
         for name, pts in rows:
             lo = np.array([q[0] for q in pts])
             bal = np.array([q[1] - q[0] for q in pts])
             o = np.argsort(lo)
             lo, bal = lo[o], bal[o]
-            cells = []
-            for d in DOWN:
-                at = lo[-1] - d
-                cells.append('%10s' % '--' if at < lo[0]
-                             else '%+10.1f' % float(np.interp(at, lo, bal)))
-            print('   %-28s%s' % (name, ''.join(cells)))
+            read[name] = [None if lo[-1] - d < lo[0] else float(np.interp(lo[-1] - d, lo, bal))
+                          for d in DOWN]
+        grands = [read[n] for n, _ in LIBS if n in read]
+        for name, _ in rows:
+            cells = ''.join('%10s' % '--' if v is None else '%+10.1f' % v for v in read[name])
+            out = ''
+            if name not in dict(LIBS):
+                # Round 42's convention (`c18-table.txt`, mech2): the RMS of how far each step
+                # lies outside the grands' span, 0 inside it - over the steps at least two grands
+                # reach (the Salamander's own ladder is the shortest: requiring all three would
+                # drop C4's -20 dB, which is where the shipped voicing was furthest out).
+                miss = []
+                for i, v in enumerate(read[name]):
+                    span = [g[i] for g in grands if g[i] is not None]
+                    if v is None or len(span) < 2:
+                        continue
+                    miss.append(max(0.0, min(span) - v, v - max(span)))
+                if miss:
+                    out = '%10.1f' % float(np.sqrt(np.mean(np.square(miss))))
+                    SCORES.setdefault(name, []).append(float(np.sqrt(np.mean(np.square(miss)))))
+            print('   %-28s%s%s' % (name, cells, out))
+    if SCORES:
+        print()
+        print('   outside the grands\' span, RMS over the notes (0: inside everywhere):')
+        for name, v in SCORES.items():
+            print('   %-28s%10.2f   (%s)' % (name, float(np.sqrt(np.mean(np.square(v)))),
+                                          ' '.join('%.1f' % x for x in v)))
+
+
+SCORES = {}
 
 
 def strokes(x, sr, key, drop=True):
