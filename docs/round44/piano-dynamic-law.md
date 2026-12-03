@@ -44,6 +44,18 @@ also what the action allows: hammer velocities measured from about 1 m/s at *pia
 at *forte* (Askenfelt and Jansson, via Goebl), and string energy going as the square of that, come
 to roughly 25 dB over a pp-to-ff reach.
 
+**The window control does not work here, and something else has to.** On a drum the law collapses
+once the head stops being deflected, and that collapse is what tells a strike nonlinearity from a
+compressor in the recording chain (`nonlinear.py`, M37). A piano's law does not collapse — at C4
+bitKlavier reads 2.51, 2.63, 2.67, 2.53 over 0–20, 20–60, 60–150 and 150–400 ms — and it should
+not: the hammer sets each partial's amplitude at the strike and the note then decays, so the
+later windows inherit the ratio the strike made. A compressor would look exactly the same. What
+stands in for the window here is the **second instrument**: two grands, two rooms, two engineers,
+two editorial processes, agreeing to within 0.3 of a slope unit. A compression ratio would have to
+have been the same in both chains. (bitKlavier states that its layers were each gain-adjusted by
+under 2 dB to divide the range evenly, which is itself a mild hand compression of the ladder and
+would *raise* a slope; Salamander's readme claims no such step, and the two still agree.)
+
 **The law above is a lower bound, and the check says why.** Follow one soft layer's own high band
 out in time and it stops falling: bitKlavier's C4v1 reads −67, −64, −61, −59, −59 dB at 0–20,
 60–150, 400–900, 1500–2500 and 3000–4000 ms, while its C4v16 reads −4, −2, −11, −25, −38 and is
