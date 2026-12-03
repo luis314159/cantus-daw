@@ -2153,7 +2153,15 @@ pub(super) fn output(
         }
         (None, WidthMode::Compact) => {}
         (None, _) => {
-            let ink = if p.dark { p.ink4 } else { p.ink3 };
+            // The default destination stays the row's quietest word, but read: 4.5:1 on the
+            // strip, chosen or not (round 44's review: 2.05:1, and 1.52:1 on a chosen strip).
+            let quiet = if p.dark { p.ink4 } else { p.ink3 };
+            let ground = if c.selected {
+                c.hue.map_or(p.selected_plain(), |h| p.selected(h))
+            } else {
+                p.surface
+            };
+            let ink = crate::kit::color::ensure_contrast_all(quiet, &[ground, p.strip_top], 4.5);
             look::say(
                 b,
                 s,
@@ -2196,7 +2204,9 @@ pub(super) fn output(
     }
 }
 
-/// "→ name": the output glyph (12, ink 3) and the name (Regular 10, ink 2), centred.
+/// "→ name": the output glyph (12, ink 3) and the name (Regular 10, ink 2), centred. A
+/// name too long steps down to 9, then lets the glyph go before it is cut (round 44's
+/// review: "→ Bus de bat…" in Spanish) — the row says what it is in its legend.
 fn out_label(
     b: &mut Brush,
     s: &crate::kit::Style,
@@ -2206,27 +2216,40 @@ fn out_label(
     base: f32,
     ctx: &egui::Context,
 ) {
-    let room = c.w - 14.0;
-    let lw = look::width_of(ctx, s, name, 10.0, W::Regular).min(room);
-    let x0 = c.cx() - (lw + 12.0) * 0.5;
-    look::glyph(
-        b,
-        s,
-        pos2(x0 + 4.0, base - 3.6),
-        12.0,
-        MGlyph::Out,
-        Ink::Solid(p.ink3),
-        p.surface,
-    );
+    let with_glyph = c.w - 14.0;
+    let bare = c.w - 6.0;
+    let w10 = look::width_of(ctx, s, name, 10.0, W::Regular);
+    let w9 = look::width_of(ctx, s, name, 9.0, W::Regular);
+    let (size, glyph, room) = if w10 <= with_glyph {
+        (10.0, true, with_glyph)
+    } else if w9 <= with_glyph {
+        (9.0, true, with_glyph)
+    } else {
+        (9.0, false, bare)
+    };
+    let lw = look::width_of(ctx, s, name, size, W::Regular).min(room);
+    let gw = if glyph { 12.0 } else { 0.0 };
+    let x0 = c.cx() - (lw + gw) * 0.5;
+    if glyph {
+        look::glyph(
+            b,
+            s,
+            pos2(x0 + 4.0, base - 3.6),
+            12.0,
+            MGlyph::Out,
+            Ink::Solid(p.ink3),
+            p.surface,
+        );
+    }
     look::say(
         b,
         s,
         name,
-        x0 + 11.0,
+        x0 + if glyph { 11.0 } else { 0.0 },
         base,
         Align2::LEFT_BOTTOM,
         room,
-        10.0,
+        size,
         W::Regular,
         p.ink2,
     );
@@ -2300,7 +2323,9 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
     };
     let mut buf = std::mem::take(&mut v.buf);
     buf.clear();
-    buf.push_str("> ");
+    // The arrow the strip's other routes print (round 44's review: an ASCII ">" beside
+    // their arrows).
+    buf.push_str("\u{2192} ");
     match how {
         Reach::Out => buf.push_str(&v.words.tag_out),
         Reach::Key => buf.push_str(&v.words.tag_key),
@@ -2315,15 +2340,28 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
             } else {
                 let _ = write!(buf, "{:+.0}", db);
             }
+            // A level with its unit (round 44's review), where the strip has room for it.
+            buf.push_str(" dB");
         }
     }
+    let room = c.w - 12.0;
+    let ctx = b.ctx().clone();
+    let size = if look::width_of(&ctx, pass.s, &buf, 10.0, W::Regular) <= room {
+        10.0
+    } else {
+        if look::width_of(&ctx, pass.s, &buf, 9.0, W::Regular) > room {
+            if let Some(cut) = buf.strip_suffix(" dB").map(str::len) {
+                buf.truncate(cut);
+            }
+        }
+        9.0
+    };
     let r = Rect::from_min_max(pos2(c.x + 4.0, a - 1.0), pos2(c.x + c.w - 4.0, z + 1.0));
-    b.rrect(
-        b.snap_rect(r),
-        3.0,
-        Fill::Solid(mix(p.surface, p.accent, 0.18)),
-    );
+    let fill = mix(p.surface, p.accent, 0.18);
+    b.rrect(b.snap_rect(r), 3.0, Fill::Solid(fill));
     b.rrect_stroke(b.snap_rect(r), 3.0, b.px(), with_alpha(p.accent, 0.6));
+    // Words at 4.5:1 on the tag's tint (round 44's review: 3.50:1).
+    let ink = crate::kit::color::ensure_contrast(p.accent, fill, 4.5);
     look::say(
         b,
         pass.s,
@@ -2332,9 +2370,9 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
         r.center().y + 3.6,
         Align2::CENTER_BOTTOM,
         r.width() - 4.0,
-        10.0,
+        size,
         W::Regular,
-        p.accent,
+        ink,
     );
     v.buf = buf;
 }

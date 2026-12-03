@@ -201,9 +201,10 @@ pub fn band(ui: &mut Ui, title: Src<'_>) -> Rect {
         if s.t.system.recessed() {
             // r39:el-topbar — `dir-a`'s dialogs: a section is its title, 11 SemiBold in
             // ink 3, in title case at the foot of its room; no bar behind it.
+            // On a dialog's raised sheet too (`menu`, round 44's review: 3.59:1 there).
             let ink = crate::kit::color::ensure_contrast_all(
                 s.t.placeholder,
-                &[s.t.toolbar, s.t.panel],
+                &[s.t.toolbar, s.t.panel, s.t.menu],
                 4.5,
             );
             let t = match title {

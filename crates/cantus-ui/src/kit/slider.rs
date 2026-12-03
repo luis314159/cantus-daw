@@ -198,6 +198,20 @@ pub fn value_bar(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &BarLook
     };
     let hair = s.s(3.0);
     let under_number = ex + ew >= inner.right() - pad - num_w - hair && ex <= inner.right();
+    // Round 44 (the second review at 125 %: the fill's own edge still met "−3.5"'s minus):
+    // when the edge falls under the figures and there is room, the figures step left of it
+    // — the number reads whole beside its mark, the mark is a line again. With a name at
+    // the left and no room between, the notches below stay.
+    let name_w = {
+        let nt = Text::new("", Role::Label, edge_ink);
+        let nt = Text {
+            src: look.name,
+            ..nt
+        };
+        text::measure(b.ctx(), &nt, s.tk()).x
+    };
+    let beside = under_number && ex - hair - num_w >= inner.left() + pad + name_w + s.s(6.0);
+    let under_number = under_number && !beside;
     if !under_number {
         b.rect(
             Rect::from_min_max(
@@ -272,7 +286,11 @@ pub fn value_bar(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &BarLook
     // The number and its unit a size down after it, in one run (`text`'s value layout).
     let nt = Text::new(look.value, Role::Value, num_ink).align(Align2::RIGHT_CENTER);
     let nw = text::measure(b.ctx(), &nt, s.tk()).x + 1.0;
-    let right = inner.right() - pad;
+    let right = if beside {
+        ex - hair
+    } else {
+        inner.right() - pad
+    };
     let nr = Rect::from_min_max(
         Pos2::new(right - nw, inner.top()),
         Pos2::new(right, inner.bottom()),

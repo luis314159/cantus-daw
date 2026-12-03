@@ -365,8 +365,10 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
                 "inspector.eq_q",
             ),
         ];
-        // Frequency and gain on one line where both fit whole, else the gain goes under
-        // the frequency, beside the width; a narrow column writes the frequency short.
+        // The frequency on the first line; the width and the gain (with its unit) on the
+        // second, the gain right-aligned — in every band alike (round 44's review: each
+        // band chose one line or two by its own width, so a gain sat beside the next
+        // band's width). A narrow column writes the frequency short.
         let ctx = sh.ui.ctx().clone();
         let stamp = sheet::bits(b.freq_hz) ^ (sheet::bits(b.gain_db) << 32);
         let long = {
@@ -375,58 +377,39 @@ pub fn show(sh: &mut Sheet<'_>, st: &mut Chan, ms: Option<&MixerStrip>) {
             });
             look::width_of(&ctx, &s, f, 11.0, W::Regular)
         };
-        let gw = {
-            let g = sh.fmt.get(cache::key(("insp-eq-gw", sid, i)), stamp, |t| {
-                signed(b.gain_db, t)
-            });
-            look::width_of(&ctx, &s, g, 11.0, W::Regular)
-        };
         let short = long + 4.0 > col.width();
-        let one_line = long + gw + 8.0 <= col.width();
         let line = |n: f32| col.top() + s.s(16.0) * n;
-        let cells = if one_line {
-            [
-                Rect::from_min_size(
-                    pos2(col.left(), line(1.0)),
-                    Vec2::new(col.width() - gw - 8.0, s.s(16.0)),
-                ),
-                Rect::from_min_size(
-                    pos2(col.right() - gw - 4.0, line(1.0)),
-                    Vec2::new(gw + 4.0, s.s(16.0)),
-                ),
-                Rect::from_min_size(
-                    pos2(col.left(), line(2.0)),
-                    Vec2::new(col.width(), s.s(16.0)),
-                ),
-            ]
-        } else {
-            // Round 43 (a review: "+0.0Q 0.71"): the gain, right-aligned, takes the second
-            // line's right half and the width its left — they meet in the middle no more.
-            let half = col.width() * 0.5;
-            [
-                Rect::from_min_size(
-                    pos2(col.left(), line(1.0)),
-                    Vec2::new(col.width(), s.s(16.0)),
-                ),
-                Rect::from_min_size(
-                    pos2(col.left() + half, line(2.0)),
-                    Vec2::new(half, s.s(16.0)),
-                ),
-                Rect::from_min_size(pos2(col.left(), line(2.0)), Vec2::new(half, s.s(16.0))),
-            ]
-        };
+        let half = col.width() * 0.5;
+        // The gain's unit where the half column holds the widest gain with it.
+        let unit = look::width_of(&ctx, &s, "\u{2212}12.0 dB", 11.0, W::Regular) <= half;
+        let cells = [
+            Rect::from_min_size(
+                pos2(col.left(), line(1.0)),
+                Vec2::new(col.width(), s.s(16.0)),
+            ),
+            Rect::from_min_size(
+                pos2(col.left() + half, line(2.0)),
+                Vec2::new(half, s.s(16.0)),
+            ),
+            Rect::from_min_size(pos2(col.left(), line(2.0)), Vec2::new(half, s.s(16.0))),
+        ];
         for (k, (field, v, range, nkey)) in fields.into_iter().enumerate() {
             let cell = cells[k];
             let id = Id::new(("insp-eqv", sid, i, k));
             let d = sheet::drag(sh.ui, id, cell, v, &range, false);
             let shown = d.value.unwrap_or(v);
             let text = sh.fmt.get(
-                cache::key(("insp-eqt", sid, i, k, short)),
+                cache::key(("insp-eqt", sid, i, k, short, unit)),
                 sheet::bits(shown),
                 |t| match field {
                     EqField::Freq if short => short_hz(shown, t),
                     EqField::Freq => sheet::hz(shown, t),
-                    EqField::Gain => signed(shown, t),
+                    EqField::Gain => {
+                        signed(shown, t);
+                        if unit {
+                            t.push_str(" dB");
+                        }
+                    }
                     EqField::Q => {
                         t.push_str("Q ");
                         short_q(shown, t);

@@ -285,7 +285,7 @@ fn cables_are_the_selected_strips_way_out_by_default() {
         "under the kick: {text}"
     );
     assert!(
-        text.contains("> send") && text.contains("> key"),
+        text.contains("\u{2192} send") && text.contains("\u{2192} key"),
         "tagged: {text}"
     );
     let drawn = r.app.mixer.cables().to_vec();

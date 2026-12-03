@@ -1218,9 +1218,36 @@ fn card_controls(
     let cy = row.center().y;
     let key = Rect::from_min_size(pos2(row.left(), cy - 10.0 * k), vec2(26.0, 20.0) * k);
     let lp = Rect::from_min_size(pos2(key.right() + 4.0 * k, key.top()), key.size());
+    let numbers = super::samples_thumbs::thumb(path).map(|th| {
+        let len = th.seconds.max(0.0);
+        let at = match progress {
+            Some(p) => format!("{} / {}", clock(p * len), clock(len)),
+            None => clock(len),
+        };
+        format!("{at} \u{b7} {}", super::samples_detail::short_format(&th))
+    });
+    // The level's bar gives way (60 pt down to 36) before the file's numbers are cut
+    // (round 44's review: "0:01.2 · 44.1 kHz · Ste…").
+    // Measured in its longest form ("len / len", as while it plays), so the bar does not
+    // move under the hand when the sound starts.
+    let numbers_w = super::samples_thumbs::thumb(path).map_or(0.0, |th| {
+        let len = th.seconds.max(0.0);
+        let n = format!(
+            "{} / {} \u{b7} {}",
+            clock(len),
+            clock(len),
+            super::samples_detail::short_format(&th)
+        );
+        let t = crate::kit::text::Text::new(&n, Role::Label, room.ink3).caps(false);
+        crate::kit::text::measure(ui.ctx(), &t, s.tk() * 10.0 / 11.0).x
+    });
+    let vol_w = (row.right() - lp.right() - 18.0 * k - numbers_w).clamp(36.0 * k, 60.0 * k);
     let vol = Rect::from_min_max(
         pos2(lp.right() + 10.0 * k, row.top()),
-        pos2((lp.right() + 70.0 * k).min(row.right()), row.bottom()),
+        pos2(
+            (lp.right() + 10.0 * k + vol_w).min(row.right()),
+            row.bottom(),
+        ),
     );
     let resp = ui.interact(key, egui::Id::new("samples-preview-key"), Sense::click());
     let lresp = ui.interact(lp, egui::Id::new("samples-preview-loop"), Sense::click());
@@ -1236,14 +1263,6 @@ fn card_controls(
         }
     }
     let level = super::samples_thumbs::preview_volume();
-    let numbers = super::samples_thumbs::thumb(path).map(|th| {
-        let len = th.seconds.max(0.0);
-        let at = match progress {
-            Some(p) => format!("{} / {}", clock(p * len), clock(len)),
-            None => clock(len),
-        };
-        format!("{at} \u{b7} {}", super::samples_detail::short_format(&th))
-    });
     with_brush(ui.painter(), |b| {
         // Play: lit with the `play` colour while it sounds.
         let st = crate::kit::State::of(&resp, on);

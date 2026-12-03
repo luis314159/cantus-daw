@@ -692,7 +692,13 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
     v.buf.clear();
     let _ = write!(v.buf, "{}", sn.index + 1);
     let num = std::mem::take(&mut v.buf);
-    let num_ink = on_tile(if c.empty { p.ink4 } else { p.ink2 });
+    // An empty strip's number is the quietest on the desk and still read: it is where a
+    // route lands (round 44's review: 2.34:1, and 1.66:1 past the "+").
+    let num_ink = if c.empty {
+        crate::kit::color::ensure_contrast_all(p.ink4, &[p.empty, p.surface, p.base], 4.5)
+    } else {
+        on_tile(p.ink2)
+    };
     if mode == WidthMode::Compact {
         look::say(
             b,

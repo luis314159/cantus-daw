@@ -107,6 +107,12 @@ pub fn frame(app: &mut CantusApp, ctx: &egui::Context) {
 }
 
 /// A paragraph wrapped to the width, as many lines as it needs.
+/// The brand's lapis for words on the window's raised sheet, held at 4.5:1 (round 44's
+/// review: the citation and the credits' titles read 3.56:1 on the sheet).
+fn brand_words(s: &Style) -> Color32 {
+    crate::kit::color::ensure_contrast_all(s.t.brand, &[s.t.menu, s.t.panel], 4.5)
+}
+
 fn para(ui: &mut Ui, s: &str, role: Role, color: Color32) {
     let st = Style::current();
     let w = ui.available_width();
@@ -196,7 +202,7 @@ fn page(app: &mut CantusApp, ui: &mut Ui) -> Option<Link> {
     });
     let (verse, citation) = motto(app.settings.verse.spanish);
     para(ui, &verse, Role::Placeholder, s.t.text);
-    para(ui, &citation, Role::Label, s.t.brand);
+    para(ui, &citation, Role::Label, brand_words(&s));
 
     // The licence, and the documents behind it.
     w::band(ui, Src::Key("about.band.licence"));
@@ -260,7 +266,7 @@ fn credits(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
         }
     }
     // The verse at start: each translation and its licence (the RVR1960's word for word).
-    para(ui, &t("verse.about.title"), Role::Control, s.t.brand);
+    para(ui, &t("verse.about.title"), Role::Control, brand_words(s));
     for (name, licence) in super::verse::credits() {
         // The RVR1960's notice already names it, word for word.
         let line = if licence.starts_with(&name) {
@@ -277,7 +283,12 @@ fn credits(app: &mut CantusApp, ui: &mut Ui, s: &Style) {
       // CC0 asks for none).
     para(ui, &t("about.credits.figures"), Role::Label, s.t.text_dim);
     ui.add_space(4.0 * s.k);
-    para(ui, &t("about.credits.sounds"), Role::Control, s.t.brand);
+    para(
+        ui,
+        &t("about.credits.sounds"),
+        Role::Control,
+        brand_words(s),
+    );
     para(
         ui,
         &t("about.credits.sounds_intro"),

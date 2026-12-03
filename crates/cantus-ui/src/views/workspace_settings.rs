@@ -189,6 +189,10 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
                 Pos2::new(rect.right() - 12.0 * s.k, foot_r.top() - 4.0 * s.k),
             );
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
+            // A page longer than the window says so at rest: the floating bar's handle shows
+            // faint until the hand comes (round 44's review: Appearance's last row of themes
+            // ran under the footer with no sign the page went on).
+            child.spacing_mut().scroll.dormant_handle_opacity = 0.55;
             let mut area = egui::ScrollArea::vertical()
                 .id_salt(("cantus-settings-body", app.settings_page.page as u8))
                 .auto_shrink([false, false]);

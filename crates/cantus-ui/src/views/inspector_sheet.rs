@@ -523,7 +523,9 @@ impl<'a> Sheet<'a> {
             Align2::LEFT_BOTTOM,
             (right - state_w - 8.0 - x).max(8.0),
             11.0,
-            W::SemiBold,
+            // Medium, as a folded section's title (round 44's review: SemiBold 11 at 125 %
+            // closed the dot of the «i» on its stem — "Equallzer", "Sldechain").
+            W::Medium,
             p.ink3,
         );
         self.ui.add_space(self.s.d(2.0));
