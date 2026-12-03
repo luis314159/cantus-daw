@@ -3447,10 +3447,10 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
 - **Arcus: reference material with dynamic layers, before any more timbre work (round 43/44).**
   The dynamic law that round 43 built for the drums - how much brighter an instrument gets as it
   is played harder, window by window across a ladder of dynamics - **cannot be measured on Arcus
-  today**. Of 657 files in , exactly **two notes have a full p/mf/f triple**
-  ( and ), and the two disagree four to one in the first window: 4.32
+  today**. Of 657 files in `cantus-refs/arcus`, exactly **two notes have a full p/mf/f triple**
+  (`bass_arco_d2` and `cello_A2`), and the two disagree four to one in the first window: 4.32
   against 1.01. Three points cannot fit a curve and two notes cannot be each other’s control, so
-  no number was reported rather than a noisy one ( M5, M37). What is wanted is
+  no number was reported rather than a noisy one (`docs/MODELLING.md` M5, M37). What is wanted is
   a reference set with several dynamics a note over several notes and registers - as the two
   grands have sixteen velocity layers a note, and DRSKit has twenty-six velocity takes a piece.
   Until then a bow-force probe would measure the library, not the model.
