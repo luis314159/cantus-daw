@@ -75,8 +75,35 @@ releases can vanish).
 | **Geonkick** | Drum synthesis | GPL-3.0+ | VST3 (Windows) | no |
 | Six Sines, Firefly Synth 2, JC303, RipplerX | Round 20's other CLAP-first picks | GPL-3.0 / MIT | CLAP, VST3 | no |
 
-Two of these are installed here already, so the compatibility half of the work can start without
-anyone's account: scan, load, play, automate, render, save and reopen each one through Cantus.
+Two of these are installed here already, and the compatibility pass on them has been run (round
+44, `cargo test -p cantus-host --test real_instruments -- --ignored` with `CANTUS_PLUGINS` on the
+system's plug-in folders: each scanned in the separate scanner, loaded, a chord played, its state
+saved and loaded into a fresh instance and every value compared, then put on a track through the
+whole host, played, the song saved and reopened in a fresh host):
+
+| Plug-in | Format | Load | Params | Chord peak | State round trip | In Cantus | Reopened | Editor |
+|---|---|---|---|---|---|---|---|---|
+| Odin 2 | CLAP | 289 ms | 258 | +3.3 dBFS | 258/258, same bytes | −10.2 dBFS | yes | yes |
+| Odin 2 | VST3 | 202 ms | 2 339 | +3.3 dBFS | 259/259, same bytes | −10.2 dBFS | yes | yes |
+| Surge XT | CLAP | 877 ms | 775 | −3.4 dBFS | 775/775, same bytes | −16.5 dBFS | yes | yes |
+| Surge XT | VST3 | 781 ms | 2 855 | −4.9 dBFS | 775/775, same bytes | −16.5 dBFS | yes | yes |
+
+**It found a Cantus bug first, and it is fixed.** Odin 2's CLAP build crashed the host process
+(an access violation) every time a saved song with it was reopened. Narrowed step by step: not
+the loader, not two hosts at once, not the order of state and activation, not the values the host
+flushes after a state (a change that stopped resending them was made, measured not to matter, and
+withdrawn). The cause: after its state, the hosted unit compares the song's 64-bit values with the
+plug-in's own **bit for bit**, and Odin keeps its values in 32 bits, so five of them read back a
+rounding apart (0.40007898 against 0.40007895) and were sent as changes in its first audio block,
+where it fell. Two values of one parameter now count as the same within a millionth of their
+size (`cantus_host::unit::same_value`, `unit::tests::a_value_back_from_32_bits_is_not_sent_again_and_a_real_change_is`);
+a change a person can hear still goes at once. In the app's default isolation the crash would have
+taken down the plug-ins' helper on every reopen, not Cantus itself — but every song with Odin 2
+would have opened silent.
+
+Notes for the cards: Odin 2's default patch peaks at **+3.3 dBFS** on a raw chord (over full scale
+before Cantus's mixer); Surge XT's output is not repeatable from run to run nor the same at two
+block sizes, which is its own modulation and is reported, not asserted.
 
 ### 3.2 "Get it" cards — freeware, opened in the browser
 

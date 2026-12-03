@@ -28,6 +28,15 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
+/// Whether two values of one parameter are the same value (r44:catalog): equal, or apart by a
+/// millionth of their size or less. A plug-in that keeps its values in 32 bits reads back the
+/// 64-bit one it was given rounded (Odin 2: 0.40007898 for 0.40007895), and sending that
+/// difference back as a change is what its CLAP build did not survive on a reopened song.
+/// Far under any step a control or a sound can make. Arithmetic only: safe on the audio thread.
+pub(crate) fn same_value(a: f64, b: f64) -> bool {
+    a == b || (a - b).abs() <= 1e-6 * a.abs().max(b.abs()).max(1.0)
+}
+
 /// A parameter as the audio thread tracks it.
 #[derive(Copy, Clone, Debug)]
 struct Known {
@@ -68,7 +77,7 @@ impl Known {
         {
             return None;
         }
-        if self.wanted.to_bits() == self.value.to_bits() {
+        if self.wanted.to_bits() == self.value.to_bits() || same_value(self.wanted, self.value) {
             return None;
         }
         self.value = self.wanted;
@@ -622,6 +631,30 @@ mod tests {
             read_only: false,
             steps: 0,
         }
+    }
+
+    #[test]
+    fn a_value_back_from_32_bits_is_not_sent_again_and_a_real_change_is() {
+        // r44:catalog: Odin 2's CLAP build held 0.40007898 where the reopened song stored
+        // 0.40007895 (its 32-bit rounding of the 64-bit value), and the bit-for-bit compare
+        // sent that "change" in the first block after its state; it crashed there.
+        let held = 0.400_078_98_f64;
+        let stored = 0.400_078_95_f64;
+        assert_ne!(held.to_bits(), stored.to_bits());
+        let mut sync = ParamSync::new(&[info(3)], |_| Some(held), 48_000.0, Default::default());
+        sync.configure(&BTreeMap::from([(3, stored)]));
+        assert!(
+            sync.pending.is_empty(),
+            "a rounding went out: {:?}",
+            sync.pending
+        );
+        // A change a person can hear still goes, at once.
+        sync.configure(&BTreeMap::from([(3, 0.5)]));
+        assert_eq!(sync.pending.len(), 1);
+        assert_eq!(sync.pending[0].value, 0.5);
+        // The rule itself: a millionth of the value's size, and never less than a millionth.
+        assert!(same_value(1000.0, 1000.0005) && !same_value(1000.0, 1000.002));
+        assert!(same_value(0.0, 5e-7) && !same_value(0.0, 2e-6));
     }
 
     #[test]
