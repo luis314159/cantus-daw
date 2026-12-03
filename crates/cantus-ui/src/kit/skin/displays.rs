@@ -11,7 +11,7 @@
 
 use super::super::brush::{Brush, Fill};
 use super::super::cache;
-use super::super::color::{ensure_contrast, mix, shade, with_alpha, Hsl};
+use super::super::color::{ensure_contrast, ensure_contrast_all, mix, shade, with_alpha, Hsl};
 use super::super::text::{self, Role, Text};
 use super::super::{Style, Tok, Tokens};
 use super::textures::{self, Tile};
@@ -142,7 +142,8 @@ pub struct DisplayInk {
     pub edge: Color32,
     /// Words on it: AA (4.5:1) on the ground.
     pub text: Color32,
-    /// Dim words: 3:1 on the ground.
+    /// Dim words: 4.5:1 on the ground, as every word (round 44, `polish`: titles and axes
+    /// at 3:1 read at 3.2:1 in Caelum, 3.4:1 in Multiplex).
     pub dim: Color32,
     /// The main trace (the unit's accent in the plain look).
     pub trace: Color32,
@@ -279,8 +280,14 @@ fn make(s: &Style) -> DisplayInk {
     // A look of its own: a ground, a light on it, words pushed to AA.
     let own = |ground: Color32, top: Color32, light: Color32, line: Color32, glow: f32| {
         let dark = super::super::color::luminance(ground) < 0.18;
-        let text = ensure_contrast(if dark { shade(light, 0.16) } else { light }, ground, 4.5);
-        let dim = ensure_contrast(mix(text, ground, 0.42), ground, 3.0);
+        // On the ground, its lit top, and the light the look lays over them (a phosphor's
+        // glow, a VFD's mesh: Loquax's screen read #132315 where its ground is #0c180e) —
+        // round 44: a title sits at the top, in the glow.
+        let both = [ground, top, mix(top, light, 0.09)];
+        let text = ensure_contrast_all(if dark { shade(light, 0.16) } else { light }, &both, 4.5);
+        let dim = ensure_contrast_all(mix(text, ground, 0.42), &both, 4.5);
+        // A secondary line stays as faint as it was drawn (it is a line, not a word).
+        let faint_of = ensure_contrast(mix(text, ground, 0.42), ground, 3.0);
         DisplayInk {
             look: s.skin.display,
             ground,
@@ -302,7 +309,7 @@ fn make(s: &Style) -> DisplayInk {
                 .accent2_in(dark)
                 .unwrap_or_else(|| shade(light, if dark { 0.22 } else { -0.16 })),
             plate: with_alpha(ground, 0.88),
-            faint: mix(ground, dim, 0.45),
+            faint: mix(ground, faint_of, 0.45),
             glow,
             dark,
             light: t.light,
@@ -364,7 +371,8 @@ fn make(s: &Style) -> DisplayInk {
         }
         Display::Glass => {
             let g = shade(t.deck, if t.dark { -0.12 } else { -0.08 });
-            let text = ensure_contrast(t.text, g, 4.5);
+            let both = [g, shade(g, 0.03)];
+            let text = ensure_contrast_all(t.text, &both, 4.5);
             // The trace on the glass's own ground, whatever the theme's deck (round 39: a
             // paper deck a shade cooler put the limiter's red at 4.49:1).
             let trace = ensure_contrast(plain.trace, g, 4.5);
@@ -374,7 +382,7 @@ fn make(s: &Style) -> DisplayInk {
                 trace,
                 ground_top: shade(g, 0.03),
                 text,
-                dim: ensure_contrast(t.text_dim, g, 3.0),
+                dim: ensure_contrast_all(t.text_dim, &both, 4.5),
                 plate: with_alpha(g, 0.88),
                 edge: with_alpha(t.edge, 0.7),
                 ..plain
@@ -404,8 +412,9 @@ fn make(s: &Style) -> DisplayInk {
             });
             let g = SCOPE_GROUND.rgb();
             let mut d = own(g, shade(g, 0.02), beam.rgb(), SCOPE_LINE.rgb(), 0.5);
-            d.text = ensure_contrast(SCOPE_LINE.rgb(), g, 4.5);
-            d.dim = ensure_contrast(mix(d.text, g, 0.4), g, 3.0);
+            let both = [g, shade(g, 0.02)];
+            d.text = ensure_contrast_all(SCOPE_LINE.rgb(), &both, 4.5);
+            d.dim = ensure_contrast_all(mix(d.text, g, 0.4), &both, 4.5);
             d.grid = mix(g, SCOPE_LINE.rgb(), 0.10);
             d.grid_strong = mix(g, SCOPE_LINE.rgb(), 0.24);
             d
@@ -1062,7 +1071,7 @@ mod tests {
                     );
                     for (what, fg, need) in [
                         ("text", d.text, 4.5),
-                        ("dim", d.dim, 3.0),
+                        ("dim", d.dim, 4.5),
                         ("trace", d.trace, 3.0),
                         ("second voice", d.trace2, 3.0),
                     ] {

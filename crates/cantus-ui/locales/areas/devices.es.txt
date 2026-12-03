@@ -183,5 +183,5 @@ devices.chip.stalled = {name} · no responde
 devices.no_device = ningún dispositivo
 
 # Ronda 44 — cada cifra de latencia con su nombre.
-devices.scale.reported = Ida y vuelta {ms} ms
-devices.scale.estimate = Ida y vuelta ≈ {ms} ms
+devices.scale.reported = Ida y vuelta ahora: {ms} ms
+devices.scale.estimate = Con este búfer ≈ {ms} ms de ida y vuelta

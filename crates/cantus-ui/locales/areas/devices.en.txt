@@ -183,5 +183,5 @@ devices.chip.stalled = {name} · not responding
 devices.no_device = no device
 
 # Round 44 — every latency figure named.
-devices.scale.reported = Round trip {ms} ms
-devices.scale.estimate = Round trip ≈ {ms} ms
+devices.scale.reported = Round trip now: {ms} ms
+devices.scale.estimate = With this buffer ≈ {ms} ms round trip

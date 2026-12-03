@@ -290,6 +290,7 @@ fn body_ui(
         Src::Key("st.card.image"),
         None,
         |ui, _| {
+            let _row = controls::RowOf::new(Size::L);
             controls::param(ui, &space_s, host, "width", Size::L);
             controls::param(ui, &space_s, host, "mid", Size::M);
             controls::param(ui, &space_s, host, "side", Size::M);

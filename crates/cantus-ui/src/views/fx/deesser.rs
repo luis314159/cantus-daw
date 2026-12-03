@@ -2125,6 +2125,7 @@ fn cells_card(
 ) {
     let voice = dss.detection == Detection::Voice;
     let _ = controls::card(ui, s, rect, Src::Key("ds.card.cells"), None, |ui, _| {
+        let _row = controls::RowOf::new(DS_CELLS[0]);
         ds_cell(ui, s, host, "thr", DS_CELLS[0], Some(&db_pill));
         ds_cell(ui, s, host, "range", Size::M, Some(&range_pill));
         ds_cell(ui, s, host, "lo", Size::M, None);

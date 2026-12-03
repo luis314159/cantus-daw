@@ -1007,7 +1007,7 @@ fn latency_scale(ui: &mut Ui, p: &AudioSettings, f: &Facts) {
     let ms = (frames / rate * 1000.0) as f32;
     ui.horizontal(|ui| {
         w::row_label(ui, "", LABEL_W, 22.0);
-        let w_scale = (ui.available_width() - 150.0 * k).clamp(160.0 * k, 300.0 * k);
+        let w_scale = (ui.available_width() - 236.0 * k).clamp(150.0 * k, 300.0 * k);
         let (r, resp) = ui.allocate_exact_size(Vec2::new(w_scale, 22.0 * k), Sense::hover());
         let (tr, _) =
             ui.allocate_exact_size(Vec2::new(ui.available_width(), 22.0 * k), Sense::hover());

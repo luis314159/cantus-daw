@@ -148,12 +148,18 @@ pub fn with_unit_ink<R>(ink: Option<Color32>, f: impl FnOnce() -> R) -> R {
     r
 }
 
-/// The ink of a value's unit for `face` (the role's own face only: a unit's lettering on a
-/// display keeps its display's ink).
-fn unit_ink(face: Face) -> Option<Color32> {
-    (face == Face::ROLE)
-        .then(|| UNIT_INK.with(|c| c.get()))
-        .flatten()
+/// The ink of a value's unit, in every face (round 44, `polish`: the seven units whose
+/// values are set in the mono face painted "+0.0 dB" number and unit in one ink, 9.6:1
+/// both, where every other unit dims the unit; FL's "**130**.000"). `_face` is kept for
+/// the callers' sake: the face sets the unit's letters, never its ink.
+fn unit_ink(_face: Face) -> Option<Color32> {
+    UNIT_INK.with(|c| c.get())
+}
+
+/// A unit's ink over `ground`: the theme's faint placeholder (ink 3), raised to the 4.5:1
+/// every word keeps (a placeholder's own floor is 1.8:1, for "Slot 5"; a unit is read).
+pub fn unit_ink_on(t: &crate::kit::tokens::Tokens, ground: Color32) -> Color32 {
+    super::color::ensure_contrast(t.placeholder, ground, 4.5)
 }
 
 /// A value's number and its unit, split at the first space ("−3.5 dB" → ("−3.5", "dB");
@@ -778,10 +784,9 @@ mod tests {
                                 let (num, unit) = s.split_once(' ').unwrap();
                                 assert_eq!(part(&j, 0), num);
                                 assert_eq!(part(&j, 1), unit);
-                                if face == Face::ROLE {
-                                    let want = unit_ink.unwrap_or(Color32::PLACEHOLDER);
-                                    assert_eq!(j.sections[1].format.color, want, "{s:?}");
-                                }
+                                // Every face dims the unit (round 44): the mono's too.
+                                let want = unit_ink.unwrap_or(Color32::PLACEHOLDER);
+                                assert_eq!(j.sections[1].format.color, want, "{s:?} {face:?}");
                             }
                         }
                     }

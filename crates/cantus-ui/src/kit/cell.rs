@@ -80,20 +80,34 @@ pub fn rects(rect: Rect, s: &Style, look: &CellLook<'_>) -> CellRects {
     };
     let pad = s.s(6.0);
     let pill_w = (rect.width() - s.s(4.0)).min(s.s(if ph > 20.0 { 96.0 } else { 72.0 }));
+    // A cell given more height than it was designed for (`controls::RowOf`: a row with a
+    // larger knob in it, round 44) keeps its name on the row's top line and its value on
+    // the row's bottom line, the control centred between: names and values of a row share
+    // their lines whatever each knob's size, as FL's rows do.
+    let designed = s.s(6.0 + ph + 4.0 + ch + 4.0 + 14.0 + 6.0);
+    let tall = rect.height() > designed + s.s(1.0);
+    let band = if tall { ph.max(16.0) } else { ph };
     let pill = Rect::from_center_size(
-        Pos2::new(rect.center().x, rect.top() + pad + s.s(ph) * 0.5),
+        Pos2::new(rect.center().x, rect.top() + pad + s.s(band) * 0.5),
         Vec2::new(pill_w, s.s(ph)),
     );
+    let label_top = if tall {
+        rect.bottom() - pad - s.s(14.0)
+    } else {
+        pill.bottom() + s.s(4.0) + s.s(ch) + s.s(4.0)
+    };
+    let control_y = if tall {
+        (rect.top() + pad + s.s(band) + label_top) * 0.5
+    } else {
+        pill.bottom() + s.s(4.0) + s.s(ch) * 0.5
+    };
     let control = Rect::from_center_size(
-        Pos2::new(rect.center().x, pill.bottom() + s.s(4.0) + s.s(ch) * 0.5),
+        Pos2::new(rect.center().x, control_y),
         Vec2::new(rect.width() - 2.0 * pad, s.s(ch)),
     );
     let label = Rect::from_min_max(
-        Pos2::new(rect.left() + s.s(3.0), control.bottom() + s.s(4.0)),
-        Pos2::new(
-            rect.right() - s.s(3.0),
-            control.bottom() + s.s(4.0) + s.s(14.0),
-        ),
+        Pos2::new(rect.left() + s.s(3.0), label_top),
+        Pos2::new(rect.right() - s.s(3.0), label_top + s.s(14.0)),
     );
     CellRects {
         pill,
@@ -271,9 +285,63 @@ fn paint_slate(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &CellLook<
         r.label
     };
     let whole = Text::new(look.value, role, value_ink).policy(Policy::Elide(text::Elide::End));
-    let unit = (!st.disabled).then_some(t.placeholder);
+    let unit = (!st.disabled).then(|| text::unit_ink_on(t, t.deck));
     let _ = text::with_unit_ink(unit, || {
         text::paint_face(b, row, &whole, s.tk(), s.skin.lettering.value())
     });
     r
+}
+
+#[cfg(test)]
+mod row_tests {
+    use super::*;
+
+    fn look(z: KnobSize) -> CellLook<'static> {
+        CellLook {
+            control: Control::Knob(KnobLook::new(z, 0.5, 0.5)),
+            value: "+0.0 dB",
+            label: Src::Str("Mid"),
+        }
+    }
+
+    /// Round 44 (`polish`, the FL comparison's D6): in a row with a larger knob, every
+    /// cell's name shares one line and every value another — the smaller cells laid out
+    /// as tall as the larger (`controls::RowOf`), top-aligned as the card's row puts them.
+    #[test]
+    fn a_row_with_a_larger_knob_shares_its_name_and_value_lines() {
+        for k in [1.0, 1.25, 2.0] {
+            let s = Style::new(crate::theme_slate::slate_night_tokens()).scaled(k);
+            for big in [KnobSize::L, KnobSize::XL] {
+                let h = size(big).y * k;
+                let top = 100.0;
+                let at = |z: KnobSize| {
+                    let r = Rect::from_min_size(Pos2::new(0.0, top), Vec2::new(size(z).x * k, h));
+                    rects(r, &s, &look(z))
+                };
+                let b = at(big);
+                for z in [KnobSize::S, KnobSize::M] {
+                    let c = at(z);
+                    if big != KnobSize::XL {
+                        let d = (c.pill.center().y - b.pill.center().y).abs();
+                        assert!(d <= 1.0, "{z:?} beside {big:?} at {k}: names {d} apart");
+                    }
+                    let d = (c.label.center().y - b.label.center().y).abs();
+                    assert!(d <= 0.01, "{z:?} beside {big:?} at {k}: values {d} apart");
+                    assert!(
+                        c.control.top() >= c.pill.bottom() && c.control.bottom() <= c.label.top()
+                    );
+                }
+            }
+            // A cell at its own height is laid out as it always was.
+            let z = KnobSize::M;
+            let r = Rect::from_min_size(Pos2::ZERO, size(z) * k);
+            let c = rects(r, &s, &look(z));
+            let want = s.s(6.0) + s.s(16.0) + s.s(4.0) + s.s(z.diameter()) + s.s(4.0);
+            assert!(
+                (c.label.top() - want).abs() < 0.01,
+                "{} vs {want}",
+                c.label.top()
+            );
+        }
+    }
 }

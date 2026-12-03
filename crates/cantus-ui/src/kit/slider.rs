@@ -277,7 +277,7 @@ pub fn value_bar(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &BarLook
         Pos2::new(right - nw, inner.top()),
         Pos2::new(right, inner.bottom()),
     );
-    let unit = (!st.disabled).then_some(t.placeholder);
+    let unit = (!st.disabled).then(|| text::unit_ink_on(t, t.well));
     let _ = text::with_unit_ink(unit, || text::paint(b, nr, &nt, s.tk()));
     let sh = s.s(6.0);
     drive_sign::row(

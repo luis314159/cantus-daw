@@ -304,6 +304,9 @@ impl<'a> Cell<'a> {
         if let Some(w) = self.width {
             size.x = size.x.max(w * s.k);
         }
+        if let Some(h) = ROW_OF.with(|r| r.get()) {
+            size.y = size.y.max(h * s.k);
+        }
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
         let (min, max, taper) = (self.min, self.max, self.taper);
         let start = self.value.clamp(min, max);
@@ -1122,13 +1125,8 @@ pub fn paint_key(b: &mut crate::kit::Brush, rect: Rect, s: &Style, st: State, la
     b.register(rect, "action_key", KEY_TOKENS, &[s.hue_tok]);
     let t = &s.t;
     let r = s.s(t.radius) + s.r(1.0);
-    let base = if st.lit {
-        crate::kit::color::mix(t.deck_title, s.hue, 0.55)
-    } else if t.dark {
-        crate::kit::color::shade(t.deck_title, 0.05)
-    } else {
-        t.deck
-    };
+    let (lit, unlit) = key_fills(s);
+    let base = if st.lit { lit } else { unlit };
     let base = if st.active {
         crate::kit::color::shade(base, -0.03)
     } else if st.hovered {
@@ -1163,6 +1161,27 @@ pub fn paint_key(b: &mut crate::kit::Brush, rect: Rect, s: &Style, st: State, la
     if st.focused {
         focus_ring(b, rect, r, s);
     }
+}
+
+/// A key's lit and unlit fills (round 44, `polish`): lit, the deck's title mixed with the
+/// hue and held [`crate::kit::segmented::ON_STEP`]:1 off the unlit in luminance in a dark
+/// look, so "on" reads in greyscale (Vetus's Rounding sat at 1.43:1 beside Truncation). A
+/// light look keeps its mix: no lighter fill than its deck, and the hue already darkens it.
+pub fn key_fills(s: &Style) -> (egui::Color32, egui::Color32) {
+    use crate::kit::color::{ensure_contrast, mix, opaque, shade};
+    let t = &s.t;
+    let unlit = if t.dark {
+        shade(t.deck_title, 0.05)
+    } else {
+        t.deck
+    };
+    let lit = mix(t.deck_title, s.hue, 0.55);
+    let lit = if t.dark {
+        ensure_contrast(opaque(lit), opaque(unlit), crate::kit::segmented::ON_STEP)
+    } else {
+        lit
+    };
+    (lit, unlit)
 }
 
 /// The tokens an action key paints with, beside its hue.
@@ -1419,6 +1438,30 @@ fn card_full<R>(
     }
     let r = body(&mut child, &rects);
     (r, clicked, lamp)
+}
+
+thread_local! {
+    /// The height, at 100 %, every cell of the row being laid out takes ([`RowOf`]).
+    static ROW_OF: std::cell::Cell<Option<f32>> = const { std::cell::Cell::new(None) };
+}
+
+/// While alive, every cell laid out is as tall as a cell of `tallest` (round 44, `polish`:
+/// a row with a larger knob — Latitudo's Width, Sibilus's Threshold — set the larger cell's
+/// name 13 px above its neighbours' and its value 12 px below; FL's rows share both lines).
+/// Made at the top of a card's body that mixes sizes; the smaller cells keep their name on
+/// the top line and their value on the bottom one (`cell::rects`).
+pub struct RowOf(Option<f32>);
+
+impl RowOf {
+    pub fn new(tallest: KnobSize) -> RowOf {
+        RowOf(ROW_OF.with(|r| r.replace(Some(cell::size(tallest).y))))
+    }
+}
+
+impl Drop for RowOf {
+    fn drop(&mut self) {
+        ROW_OF.with(|r| r.set(self.0));
+    }
 }
 
 /// A column of switches inside a card's body: `f` adds them top to bottom.

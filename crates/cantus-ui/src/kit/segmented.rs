@@ -99,21 +99,12 @@ pub fn paint(
     let f = |c: egui::Color32| c.gamma_multiply(a);
     let r = s.s(s.t.radius) + s.r(1.0);
     let rect = b.snap_rect(rect);
-    let base = if s.t.dark {
-        s.t.well
-    } else {
-        shade(s.t.well, 0.06)
-    };
+    let (sel_fill, base) = fills(s);
     let m = light::Material::of(&s.t);
     light::recess(b, rect, r, base, &m, a, s.k);
     let px = b.px();
     let inner = rect.shrink(px);
-    let sel_fill = if s.t.dark {
-        shade(base, 0.13)
-    } else {
-        s.t.panel_raised
-    };
-    let sel_text = s.t.text;
+    let sel_text = super::color::ensure_contrast(s.t.text, sel_fill, 4.5);
     for (i, label) in labels.iter().enumerate() {
         let seg = b.snap_rect(segment(inner, n, i));
         let lamp = matches!(s.skin.switch, super::skin::SwitchShape::Lamp);
@@ -123,7 +114,7 @@ pub fn paint(
             b.rrect(
                 seg,
                 (r - px).max(0.0),
-                Fill::V(f(shade(s.hue, 0.06)), f(shade(s.hue, -0.06))),
+                Fill::V(f(shade(sel_fill, 0.06)), f(shade(sel_fill, -0.06))),
             );
             b.hline(
                 seg.left() + r,
@@ -169,7 +160,7 @@ pub fn paint(
             );
         }
         let color = if i == selected && lamp {
-            super::color::on_fill(s.hue)
+            super::color::on_fill(sel_fill)
         } else if i == selected {
             sel_text
         } else if hovered == Some(i) {
@@ -193,6 +184,42 @@ pub fn paint(
         focus_ring(b, rect, r, s);
     }
 }
+
+/// The chosen segment's fill and the well's, as `paint` lays them (round 44, `polish`: a
+/// choice must read in greyscale too, as FL lights a button whole — the chosen fill is held
+/// [`ON_STEP`]:1 off the well in luminance, whatever the skin's hue; Vetus's chosen key sat
+/// at 1.43:1 and Latitudo's pill at 1.86:1).
+pub fn fills(s: &Style) -> (egui::Color32, egui::Color32) {
+    use super::color::{ensure_contrast, opaque};
+    let t = &s.t;
+    let lamp = matches!(s.skin.switch, super::skin::SwitchShape::Lamp);
+    // A light look has no lighter fill than its white tile: there the chosen segment is
+    // said by its frame in the accent (Slate) or its underline in the hue, both kept.
+    let step = |c: egui::Color32, on: egui::Color32| {
+        if t.dark || lamp {
+            ensure_contrast(opaque(c), opaque(on), ON_STEP)
+        } else {
+            c
+        }
+    };
+    if t.system.recessed() && !lamp {
+        let pill = if t.dark { t.menu } else { t.light };
+        return (step(pill, t.well), opaque(t.well));
+    }
+    let base = if t.dark { t.well } else { shade(t.well, 0.06) };
+    let chosen = if lamp {
+        s.hue
+    } else if t.dark {
+        shade(base, 0.13)
+    } else {
+        t.panel_raised
+    };
+    (step(chosen, base), base)
+}
+
+/// How far a chosen segment or a lit key stands from its unchosen neighbours in luminance:
+/// FL's ON button reads in greyscale; 2:1 is the step two greys need to read as two states.
+pub const ON_STEP: f32 = 2.0;
 
 /// The width one segment needs for the widest of `labels` (at this style's scale): the word
 /// in the role the segments set it in, the 4-pt inset each side and 6 pt of air each side.
@@ -246,18 +273,19 @@ fn paint_slate(
     let inner = rect.shrink(px);
     let inset = s.s(2.0);
     let edge = super::color::opaque(t.inner_shadow);
+    let (chosen, _) = fills(s);
     for (i, label) in labels.iter().enumerate() {
         let seg = b.snap_rect(segment(inner, n, i));
         let pill = seg.shrink(inset - px);
         if i == selected {
             if t.dark {
-                b.rrect(pill, (r - inset).max(px), Fill::Solid(f(t.menu)));
+                b.rrect(pill, (r - inset).max(px), Fill::Solid(f(chosen)));
                 b.hline(
                     pill.left() + s.s(2.0),
                     pill.right() - s.s(2.0),
                     pill.top() + px * 0.5,
                     px,
-                    f(super::color::mix(t.menu, t.text, 0.16)),
+                    f(super::color::mix(chosen, t.text, 0.16)),
                 );
             } else {
                 // Round 43 (two reviews: on Paper the white pill read quieter than the
@@ -267,7 +295,7 @@ fn paint_slate(
                 b.rrect(
                     pill.shrink(px),
                     (r - inset - px).max(px),
-                    Fill::Solid(f(t.light)),
+                    Fill::Solid(f(chosen)),
                 );
             }
         } else if hovered == Some(i) && !st.disabled {
@@ -298,7 +326,7 @@ fn paint_slate(
         let color = if st.disabled {
             t.disabled
         } else if i == selected {
-            t.text
+            super::color::ensure_contrast(t.text, chosen, 4.5)
         } else if hovered == Some(i) {
             t.text_dim
         } else if t.dark {
@@ -321,5 +349,72 @@ fn paint_slate(
     }
     if st.focused {
         focus_ring(b, rect, r, s);
+    }
+}
+
+#[cfg(test)]
+mod on_step_tests {
+    use super::*;
+    use crate::kit::color::{contrast, opaque};
+    use crate::kit::skin::{self, Skin, Unit};
+
+    /// Every unit's face and colourway in every shipped theme, as an editor wears it.
+    fn styles() -> Vec<(String, Style)> {
+        let mut sheets: Vec<&'static Skin> = vec![&skin::PLAIN];
+        for u in Unit::all() {
+            sheets.push(skin::of(u));
+            sheets.extend(skin::colourways(u).iter().map(|c| c.sheet));
+        }
+        let mut out = Vec::new();
+        for (key, make) in crate::theme::PRESETS {
+            for sheet in &sheets {
+                let s = Style::new(make().kit_tokens()).skinned(sheet);
+                out.push((format!("{} in {key}", sheet.key), s));
+            }
+        }
+        out
+    }
+
+    #[test]
+    fn a_chosen_segment_reads_in_greyscale_in_every_dark_look() {
+        let mut bad = Vec::new();
+        for (tag, s) in styles() {
+            let (chosen, well) = fills(&s);
+            let lamp = matches!(s.skin.switch, skin::SwitchShape::Lamp);
+            if s.t.dark || lamp {
+                let got = contrast(opaque(chosen), opaque(well));
+                if got + 1e-3 < ON_STEP {
+                    bad.push(format!("{tag}: chosen segment at {got:.2}"));
+                }
+            }
+            let ink = crate::kit::color::ensure_contrast(s.t.text, chosen, 4.5);
+            let got = contrast(ink, opaque(chosen));
+            if !lamp && got + 1e-3 < 4.5 {
+                bad.push(format!("{tag}: its word at {got:.2}"));
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+    }
+
+    #[test]
+    fn a_lit_key_reads_in_greyscale_in_every_dark_look() {
+        let mut bad = Vec::new();
+        for (tag, s) in styles() {
+            let (lit, unlit) = crate::views::fx::controls::key_fills(&s);
+            if s.t.dark {
+                let got = contrast(opaque(lit), opaque(unlit));
+                if got + 1e-3 < ON_STEP {
+                    bad.push(format!("{tag}: lit key at {got:.2}"));
+                }
+            }
+            for (what, fill, word) in [("lit", lit, s.t.text), ("unlit", unlit, s.t.label)] {
+                let ink = crate::kit::color::ensure_contrast(word, fill, 4.5);
+                let got = contrast(ink, opaque(fill));
+                if got + 1e-3 < 4.5 {
+                    bad.push(format!("{tag}: the {what} key's word at {got:.2}"));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
     }
 }
