@@ -1,9 +1,10 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-02 (**round 43 closed on `r43/integration`**, candidate **0.1.0-beta.19**
-at `89f8064fb`: Arcus in the picker with two demo songs, the calm look, Tympanum's struck
-drums as an experimental option. **Not on master, not published**: that waits for the
-owner's word. Beta.18 (2026-11-29) is the current release.)
+**Updated:** 2026-12-03 (**round 43 closed and published as 0.1.0-beta.19**: Arcus in the
+picker with two demo songs, the calm look, Tympanum's struck drums as an experimental option.
+The tag `v0.1.0-beta.19` is on public `8f7559d3` (private `31019b46b`). Release run
+47033757938 was green on Windows, Linux and macOS at the first run. Public master, the
+GitHub release (143 assets) and cantusdaw.com are on beta.19.)
 
 **Windows:** 8 900 pass, 0 fail, 234 ignored on `8620221ec` (2026-12-02), package by package;
 workspace clippy `-D warnings` clean.
@@ -14,23 +15,18 @@ Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
 ## The next session: what round 43 left
 
-Round 43 is merged into **`r43/integration`**, in the worktree `C:\projects\daw-r43\arcus-ship`
-(the branch was born there from `r43/arcus-ship`). It is **not on master**.
+Round 43 was merged in **`r43/integration`** (worktree `C:\projects\daw-r43\arcus-ship`) and
+is now on master, private and public.
 
 - **The account:** `docs/round43/integration.md`, with the merges, the checkpoints and the disk.
 - **One report per branch beside it:** `polish.md`, `tympanum.md`, `arcus-ship.md`,
   `arcus-fix.md`.
 - **The round's section is below.**
 
-1. **Publish beta.19, with the owner's OK for each outward step** (`docs/RELEASING.md`):
-   - the candidate published as `rc/0.1.0-beta.19` on cantus-daw
-     (`PUBLISH_BRANCH=rc/0.1.0-beta.19 bash tools/public/publish.sh … --push`);
-   - a green hand-run rehearsal of `release.yml` on the three systems;
-   - `docs/releases/v0.1.0-beta.19.preflight.md` (L1–L11);
-   - the tag;
-   - then master, private and public, as a fast-forward;
-   - then the site.
-   - Beta.19 is the first release in which **Windows's in-app update can work**:
+1. **Beta.19 is published (2026-12-03).** The steps were rc branch, rehearsal 46986649300,
+   preflight, tag, release run 47033757938, public master and site, and every run was green
+   at the first try. The release took 4 h 30 min; its longest job was macOS at 270 min.
+   - **What is left is the owner's:** Windows's first in-app update that can work,
      beta.18 → beta.19 (`docs/beta-checklist.md`, *Ronda 42 — la actualización dentro de la app*).
 2. **The owner's ear, in `docs/beta-checklist.md`:**
    - Arcus: the blind ABX kits (C:\projects\daw-r43\listen\partes\), and "Arcus en reposo
