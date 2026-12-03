@@ -295,7 +295,14 @@ pub fn value_bar(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &BarLook
         Pos2::new(right - nw, inner.top()),
         Pos2::new(right, inner.bottom()),
     );
-    let unit = (!st.disabled).then(|| text::unit_ink_on(t, t.well));
+    // The figures beside the edge sit on the fill: their unit reads on it too (round 44's
+    // second review: "dB" fell to 3.9:1 there).
+    let under = if beside {
+        super::color::over(fill.gamma_multiply(a), t.well)
+    } else {
+        t.well
+    };
+    let unit = (!st.disabled).then(|| text::unit_ink_on(t, under));
     let _ = text::with_unit_ink(unit, || text::paint(b, nr, &nt, s.tk()));
     let sh = s.s(6.0);
     drive_sign::row(

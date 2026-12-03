@@ -228,7 +228,9 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
             }
             let sx = tr.right() + 12.0 * k;
             let side = Rect::from_min_max(Pos2::new(sx, r.top()), Pos2::new(r.right(), r.bottom()));
-            let time_r = on_baseline(side, sx, side.right(), 20.0, TIME_PX, s);
+            // Round 44 (the owner's choice): the legend on top, beside the position it names;
+            // the time below, on the position's baseline (it reads as a time by its colon).
+            let time_r = on_baseline(side, sx, side.right(), 34.0, TIME_PX, s);
             if taking {
                 // Recording: the take's time and its pulsing lamp in the time's place (the
                 // song's time is in the clock's hint).
@@ -252,7 +254,7 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
                     s,
                 );
             }
-            let cap_r = on_baseline(side, sx, side.right(), 33.0, CAPTION_PX, s);
+            let cap_r = on_baseline(side, sx, side.right(), 17.0, CAPTION_PX, s);
             let ci = if pattern { s.t.highlight } else { ink3(s) };
             p::words_key(
                 b,

@@ -99,6 +99,13 @@ pub(super) fn idle_key(room: &crate::views::room::Room, even: bool) -> [egui::Co
         face
     };
     let edge = mix(room.surface, room.gutter, edge);
+    // A light theme's unlit step: the same relief, its edge held 1.8:1 on the row so the
+    // steps can be counted (round 44's review, 1.2:1 on Paper; the owner's word).
+    let edge = if room.dark {
+        edge
+    } else {
+        crate::kit::color::ensure_contrast(edge, room.surface, 1.8)
+    };
     let top = if room.dark {
         mix(face, room.ink1, top - 0.08)
     } else {

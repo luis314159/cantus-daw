@@ -216,6 +216,54 @@ Still open from round 1 (for round 2 of the review, then a reviewer pass until n
   the left, once under its first in the grid); half-empty Macros panels in the
   instruments; empty bands in about twenty effects' one-row panels.
 
+## 8. The owner's notes on beta.19 (`e78192141`) and the review's round 2
+
+The owner, looking at beta.19 between rounds of the review:
+
+- **The arrangement's tools** were "muy feo": now line icons of one stroke, the chosen one
+  in the accent on a tint of it (his choice of three mock-ups, FL's tool bar); the scissors,
+  the eraser, the magnifier and the pencil then given an object's detail ("les falta
+  detalle" → "mucho mejor"). **The transport** polished the same way at his word. Both sets
+  come from `tools/icons/tools44.py` and `transport44.py`.
+- **The violets together**: Violet Night (Violet Paper's night) and Ultraviolet Paper
+  (Ultraviolet's day), each family one tile. The theme generator no longer reproduces the
+  committed themes (their `disabled` inks were tuned by hand after it): the two were
+  appended without regenerating the others.
+- **I/D in all the Spanish** for a stereo side (`i18n::side_left/right`, GLOSSARY), the
+  typed pan reading either pair; a dotted note "1/8P".
+- **The clock's legend** moved on top, beside the position it names; the time below on the
+  position's baseline. **The rack's unlit steps** on Paper keep their relief with an edge
+  at 1.8:1 (they read 1.2:1).
+
+Round 2 of the review (`review3-*.md`, private) on new captures: the views' fixes held
+(dialog titles, About, Master, the cut destination, the preview line); three were found
+worse and are fixed (`b2ae568c7` and after): the volume's unit on its fill, Pulsus's pitch
+fall named like two other knobs, Caelum's two pairs both called «Corte». It also measured
+contrast on a glyph's body, not its brightest pixel: several 3.9–4.4:1 readings of round
+1 are the anti-aliasing of thin text whose ink is set at 4.5:1.
+
+**Still open after round 2** — most of it inside units' own display painters, which round 1
+did not reach (twelve effect editors and five instruments render exactly as before):
+
+- scale labels drawn on curves (Porta, Aequalis, Spatium, Comprimo's key EQ, Phasis,
+  Translatio) and Vinculum's guides through its readout;
+- unlit lamp words at 3.65–4.0:1 (Culmen, Libra, Aula, Lapsus), Nitor's dial labels 4.0:1,
+  Calor's graph labels 3.75:1, Exemplar's seam on Paper 2.3:1 and its zone border through
+  «Pluck C6»;
+- the mixer's strips past the "+" (17–35) at 1.66:1; Paper's "1 soloed" chip 2.78:1, search
+  placeholders 3.7:1, the picker's vendor tags 3.3:1 and a cut vendor name;
+- small SemiBold at 125 %: the «i»'s dot and accents close onto their stems (fixed in the
+  inspector by Medium; the rest wants the face rasterised differently at that size);
+- Tympanum's stage blank in the English shots in both themes (the Spanish shots, taken
+  after, show the kit): a first-frame warm-up of the scene to look at in the app;
+- Spanish: Exemplar's abbreviated zone grid, Calor's quality factors, Lamina's «El del
+  motor», «crates»/«targets» in About, «Rack de canales», «Decaimiento»/«Caída» for one
+  concept, «Ritmo»/«Velocidad» for rate, «SIDE CHAIN»/«Sidechain», «2x»/«2×»; our starter
+  pack's folder names;
+- the picker's category counts (left: in each category; grid: under the first), Translatio's
+  long Spanish title squeezing «Cambiar» off the header, Arca's knob ticks touching their
+  labels.
+
 ## Tests
 
 - `fx_multiband`: the painted words are now the whole labels, the captions and a unit.
