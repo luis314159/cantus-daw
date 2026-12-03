@@ -100,8 +100,9 @@ and Fragor all open with their words at full size and every card whole.
 ## 5. The Audio page's figures
 
 - The buffer: `256 samples · 5.3 ms per buffer`.
-- The scale: `Round trip 10.7 ms` when the device reports it, `Round trip ≈ 10.7 ms` when it
-  is an estimate of a buffer not running yet.
+- The scale: `Round trip now: 10.7 ms` when the device reports it, `With this buffer ≈ 10.7 ms
+  round trip` when it is an estimate of a buffer not running yet (the FL comparison: two
+  "round trip" figures on one page read as a contradiction).
 - The chip (top bar, the dialog's foot): `ASIO4ALL v2 · ASIO · 48 kHz · buffer 256 · round
   trip 6.9 ms`.
 - The status line's figure was never the round trip: it is the plug-ins' delay
@@ -110,10 +111,42 @@ and Fragor all open with their words at full size and every card whole.
 - One device name: a device left to the system says which one runs (`System default
   (ASIO4ALL v2)`); the pictures' settings demo uses the same interface as the top bar.
 
+## 6. What the comparison with FL found (`ec1428a94`, `aa6918867`)
+
+An agent compared the round's pictures with the FL Studio 2026.2 study (private, outside
+the repository). Its verdict: the editors are at FL 2025-26's level; Cantus loses on the
+system's discipline, not on drawing. Fixed:
+
+- Two regressions of rule B: Comparatio's difference lane had collapsed to ~10 px with its
+  scale overprinted (a 40-pt floor, the tonal labels thinned when short, a geometry test);
+  Purus's room rings crossed the words "set by hand" (scaled to their place).
+- Comparatio's missing-file warning, 2.62:1 on its wood: held at 4.5:1 on every console.
+- The top bar's summary ("9 tracks · 16 bars") was cached without the language: a real bug,
+  the line stayed English after switching to Spanish until the song changed. Keyed by the
+  locale, with a test.
+- A display look's dim words (titles, axes) were held at 3:1: now 4.5:1 on its ground, its
+  lit top and the light the look lays over them (a phosphor's glow). Measured in the shots:
+  Caelum 3.18 → 5.05, Multiplex 3.40 → 5.12, Culmen 4.26 → 5.11, Loquax 4.39 → 5.08.
+- The seven units whose values are set in the mono face painted number and unit in one ink:
+  every face now dims the unit (`unit_ink_on`, 4.5:1 on what the value sits on).
+- A choice that reads in greyscale: in a dark look the chosen segment and a lit key stand
+  2:1 (`segmented::ON_STEP`) off their neighbours (Latitudo's pill 1.86 → 2.03); tests over
+  every face, colourway and shipped theme. The Slate segmented goldens re-blessed after the
+  row-by-row look (only that part moved; worst channel 15).
+- A row with a larger knob (Latitudo's Width, Sibilus's Threshold) set its name 13 px above
+  and its value 12 px below its neighbours: `controls::RowOf` lays the smaller cells as tall,
+  names on one line and values on another (geometry test at 100/125/200 %).
+
+Waiting for the owner (mock-ups on the round's page): a wider plane ladder for Night (two
+variants rendered with `--tok`), the knob's hover (needle in the accent; +8 % or a thin
+ring) and a magnet at the default value, and the Settings labels' alignment (right-aligned
+beside the control, or the column fitted to the longest label).
+
 ## Tests
 
 - `fx_multiband`: the painted words are now the whole labels, the captions and a unit.
-- The library (673), the units' binaries and the settings, status and top-bar binaries:
+- The library (679 with this round's new tests), the 29 `fx_*` binaries, the kit gallery,
+  the skins', themes', Vetus's and the audio settings' binaries, the units' binaries and the settings, status and top-bar binaries:
   green after each part (see the commits).
 
 ## Still open
