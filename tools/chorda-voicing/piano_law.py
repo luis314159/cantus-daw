@@ -170,6 +170,53 @@ def real():
             print()
 
 
+DOWN = [0, 5, 10, 15, 20, 25]
+
+
+def curve(srcs=None):
+    """**The brightness a player hears, at a loudness he can match.**
+
+    A slope is one number for a whole ladder and says nothing about where a gap sits. This aligns
+    every source at its own hardest stroke - the loudest note each can play, which is what a
+    listener levels by - and reads the balance (the 2-12 kHz band less the band under it) going
+    down from there, by interpolation on the loudness. A source whose balance falls faster is one
+    that darkens faster as the player eases off.
+    """
+    print('THE BALANCE (2-12 kHz less under 2 kHz, dB) AT A MATCHED LOUDNESS, each source')
+    print('aligned at its own hardest stroke, reading down from it. 0-400 ms.')
+    for note in NOTES:
+        rows = []
+        for name, rel in LIBS:
+            fs = layers(lib_dir(rel), note)
+            if len(fs) < 5:
+                continue
+            pts = [rung(*nonlinear.read(f), (0, 400)) for _, f in fs]
+            rows.append((name, [p for p in pts if p]))
+        for src in srcs or ['salamander', 'chorda2']:
+            p = sweep_path(src)
+            if not os.path.exists(p) or KEY_OF[note] not in SWEEP_KEYS:
+                continue
+            x, sr = nonlinear.read(p)
+            segs, _ = strokes(x, sr, KEY_OF[note])
+            pts = [rung(s, sr, (0, 400)) for s in segs]
+            rows.append(('%s, through the engine' % src, [q for q in pts if q]))
+        if not rows:
+            continue
+        print()
+        print('   %s%s' % (note, ''.join('%10s' % ('-%d dB' % d) for d in DOWN)))
+        for name, pts in rows:
+            lo = np.array([q[0] for q in pts])
+            bal = np.array([q[1] - q[0] for q in pts])
+            o = np.argsort(lo)
+            lo, bal = lo[o], bal[o]
+            cells = []
+            for d in DOWN:
+                at = lo[-1] - d
+                cells.append('%10s' % '--' if at < lo[0]
+                             else '%+10.1f' % float(np.interp(at, lo, bal)))
+            print('   %-28s%s' % (name, ''.join(cells)))
+
+
 def strokes(x, sr, key, drop=True):
     """One key's rungs out of the sweep, and the velocity of each."""
     i = SWEEP_KEYS.index(key)
@@ -300,13 +347,15 @@ if __name__ == '__main__':
             else:
                 srcs = val.split(',')
     what = args[0] if args else 'both'
-    if what not in ('real', 'engine', 'tails', 'floor', 'both'):
+    if what not in ('real', 'engine', 'tails', 'floor', 'curve', 'both'):
         print(__doc__)
         sys.exit(1)
     if what in ('both', 'real'):
         real()
     if what in ('both', 'engine'):
         engine(srcs)
+    if what == 'curve':
+        curve(srcs)
     if what == 'tails':
         tails()
     if what == 'floor':
