@@ -159,6 +159,63 @@ the choice to me):
   three days old: left as it is, with the two ladders' tokens kept for a blind judgement
   (`--tok`, in the private study folder).
 
+## 7. The second visual review (task 6), round 1
+
+Three independent reviewers read 288 new captures: every view and every unit, Night and
+Paper, English and Spanish, at 125 %. Their reports are private (outside the repository,
+with the FL study): `review2-vistas.md` (66 findings: 25 fix, 32 polish, 9 idea),
+`review2-efectos.md` (100: 30 fix, 59 polish, 11 idea) and `review2-instrumentos.md`
+(91: 25 fix, 62 polish, 4 idea). Each finding was checked on its picture before acting.
+
+Fixed (`a17782861`, `f57c781b6`):
+
+- Contrast: dialog section titles and the About page's lapis words on the raised sheet;
+  the mixer's default destination, an empty strip's number and the destination tag; a
+  unit's value unit on every plane of its face; an unlit lamp's word on its cap;
+  Comparatio's warning on every tone of its plate; a value bar's track at 3:1 (it was
+  1:1 in Night: a lone dot).
+- Cut or crossed: the mixer's long destinations ("→ Bus de bat…") and its send tag; the
+  browser preview's numbers; a value bar's figures under its own edge; the inspector EQ's
+  bands, each laid out its own way, now alike, with the gain's unit.
+- A control that contradicted its figure: Chorda's pedal bars.
+- Spanish: Esquina → Corte, Hold → Retención, Punch → Pegada, Ducking → Atenuación,
+  Mastering → Masterización, Anticipo → Anticipación, the limiters' links spelled out,
+  Discrimen's latency.
+- A long settings page shows its scroll handle at rest.
+
+Checked and not defects: «Presets» is the glossary's Spanish word; «Groove» and «Shelf»
+are kept as studio words (as «Ratio»); Aequalis's slope pill says "24 dB" by ADR 0109 (its
+label says slope); the mixer's 11 12 13 · 17 · 14 15 16 is FL's docking of returns at the
+right; Tympanum's empty stage in one picture was the shot taken before its kit had drawn
+(the next shot of the same state shows it).
+
+Still open from round 1 (for round 2 of the review, then a reviewer pass until nothing new):
+
+- **Small bold text at 125 %:** the «i»'s dot and an accent close onto their stem in
+  SemiBold 11 ("Equallzer", «Minima», «Melodia», «Orígenes»). Fixed in the inspector by
+  setting its titles in Medium; the cure everywhere is in how the face is rasterised at
+  that size, not in the words.
+- **The position's legend** ("bar · beat") sits under the clock's time, not under the
+  position it names: a top-bar layout change, to mock up.
+- **Contrast in units' own painters:** Tonsor's clip readouts (3.1:1), Cribrum's chosen
+  modulation card (1.9:1), Saltus's lit key (2.35:1), Spatium's outputs in Paper (1.8:1),
+  Aequalis's tooltip head in Paper (1.66:1), and a dozen at 3.5–4.46:1 (Lapsus, Fractus,
+  Caelum's tank scale, Nitor's dial, Gate's and the limiter's tags, Unda's and Calor's
+  axes on their fills, Gravis's hint, Exemplar's seam in Paper).
+- **Words crossed by a curve or a guide:** scale labels in Porta, Aequalis, Spatium,
+  Comprimo's key EQ, Phasis and Translatio; Vinculum's threshold readout; Exemplar's
+  zone border through "Pluck C6".
+- **Paper's small inks:** the track headers' subtitles (3.9:1), the piano roll's chord key
+  (3.88:1), the rack's unlit pads (1.2:1), the mixer's master scale, header numbers and
+  "1 soloed" chip, search placeholders, the picker's vendor tags.
+- **Spanish still:** L/R against I/D in meters; "1K/10K" axes; "1/8D" for a dotted note;
+  Exemplar's abbreviated zone grid; Pulsus's "VEL T" and English words; Fides's two
+  «PRES»; Vetus's «SINCRO» cut; Translatio's long title squeezing «Cambiar» off the
+  header; our own starter pack's folder names.
+- **Layout:** the picker's category counts (a unit counted in each of its categories at
+  the left, once under its first in the grid); half-empty Macros panels in the
+  instruments; empty bands in about twenty effects' one-row panels.
+
 ## Tests
 
 - `fx_multiband`: the painted words are now the whole labels, the captions and a unit.
