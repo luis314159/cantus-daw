@@ -137,10 +137,27 @@ system's discipline, not on drawing. Fixed:
   and its value 12 px below its neighbours: `controls::RowOf` lays the smaller cells as tall,
   names on one line and values on another (geometry test at 100/125/200 %).
 
-Waiting for the owner (mock-ups on the round's page): a wider plane ladder for Night (two
-variants rendered with `--tok`), the knob's hover (needle in the accent; +8 % or a thin
-ring) and a magnet at the default value, and the Settings labels' alignment (right-aligned
-beside the control, or the column fitted to the longest label).
+Group B (look changes, mocked up on real pictures; the owner, having seen group A, left
+the choice to me):
+
+- **The knob under the hand** (`knob::under_hand`): hovered or held, it is drawn 8 % larger
+  (the layout does not move) with its pointer in the section's accent, 3:1 on its body; a
+  unit's shaped knob keeps its printed scale in its ink. At rest the style is the one it
+  was given, to the bit (test). The kit gallery's knob and cell rows re-blessed after the
+  row-by-row look (only the hover and active columns moved).
+- **A magnet at the default** (`knob::drag_to`, both knob widgets): a drag passing the
+  default rests there within ±1.5 % of the travel; the gesture's raw position is kept for
+  the drag, so the knob follows the hand out of it. Alt drags straight through (on a
+  modulated parameter Alt is the depth drag, which moves no value); Shift stays fine.
+- **Settings' labels at the right of their column**, beside their control (FL's form), with
+  6 pt of air; the section headings stay at the left.
+- **Not taken: the wider plane ladder for Night.** Applied, it broke eleven tests of the
+  theme the owner approved on 2026-11-30 (Slate Lapis Calm: the deep lifted out of the
+  black, every plane that carries text at Lapis Night's luminance): danger on the panel,
+  the automated and modulated values, the knob's edge and the menu shortcuts fell below
+  their floors. Opening the ladder means re-deriving the theme's inks, against a decision
+  three days old: left as it is, with the two ladders' tokens kept for a blind judgement
+  (`--tok`, in the private study folder).
 
 ## Tests
 

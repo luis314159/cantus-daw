@@ -245,7 +245,9 @@ impl<'a, F: Fn(f32, &mut String)> Param<'a, F> {
         let mod_choice = super::automate::modulation_choice(ui, &resp, self.offer);
         if resp.dragged() && !depth_drag {
             let d = resp.drag_delta();
-            p += (d.x - d.y) * fine / TRAVEL_PX;
+            // The default holds the hand a moment (round 44's magnet; Alt drags through).
+            let home = pos_of(self.default.clamp(min, max), min, max, taper);
+            p = super::knob::drag_to(ui, &resp, p, (d.x - d.y) * fine / TRAVEL_PX, home);
         }
         if self.wheel && resp.hovered() {
             let dy = ui.input(|i| i.smooth_scroll_delta.y);

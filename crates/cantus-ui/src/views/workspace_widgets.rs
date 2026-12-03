@@ -228,11 +228,19 @@ pub fn band(ui: &mut Ui, title: Src<'_>) -> Rect {
 pub fn row_label(ui: &mut Ui, key: &str, width: f32, height: f32) {
     let s = Style::current();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width * s.k, height * s.k), Sense::hover());
-    // r39:el-topbar — `dir-a`'s dialogs: labels at the left of their column, 11 in ink 2.
+    // r39:el-topbar — `dir-a`'s dialogs: labels 11 in ink 2. Round 44 (`polish`, the FL
+    // comparison; the owner delegated it): at the right of their column, beside their
+    // control as FL sets a form — at the left, "Output device" sat 125–140 px from its list.
     let (role, align) = if s.t.system.recessed() {
-        (Role::Label, Align2::LEFT_CENTER)
+        (Role::Label, Align2::RIGHT_CENTER)
     } else {
         (Role::Body, Align2::RIGHT_CENTER)
+    };
+    // A little air before the control (the row's own gap is 4 pt).
+    let rect = if s.t.system.recessed() {
+        rect.with_max_x(rect.right() - s.s(6.0))
+    } else {
+        rect
     };
     with_brush(ui.painter(), |b| {
         let _ = text::paint(

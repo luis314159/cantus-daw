@@ -292,6 +292,69 @@ pub fn paint_live(
 /// Paint a knob centred on `c`. The part covers a square of the ring's diameter (plus
 /// 3 pt per modulation ring).
 pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>) {
+    paint_in(b, c, &under_hand(s, st), st, look)
+}
+
+/// How much larger a knob is drawn under the hand (round 44, `polish`: the FL comparison
+/// found the hover a 7 % veil nobody saw; the owner delegated the choice). The layout does
+/// not move: the cell's rect and its hit area stay; only the drawing grows.
+pub const HOVER_GROW: f32 = 1.08;
+
+/// The style a knob is drawn in while the hand is on it (hovered or held, not disabled):
+/// [`HOVER_GROW`] larger, its pointer in the section's accent (4.5:1 on the body, as a pointer
+/// is read). At rest the style as it is — a knob nobody touches is drawn as it always was.
+pub fn under_hand(s: &Style, st: State) -> Style {
+    if !(st.hovered || st.active) || st.disabled {
+        return *s;
+    }
+    let mut h = s.scaled(s.k * HOVER_GROW);
+    // 4.5:1 on the body: on a light theme's dark cap the accent is lifted, never dimmer than
+    // the white pointer it replaces reads at rest.
+    let accent = super::color::ensure_contrast(s.hue, s.t.knob_body, 4.5);
+    h.t.knob_pointer = accent;
+    // The Slate knob's pointer is in ink 1; a unit's shaped knob prints its scale in ink 1
+    // too, and its scale stays printed.
+    if matches!(s.skin.knob, KnobShape::Plain) {
+        h.t.text = accent;
+    }
+    h
+}
+
+/// The band around a knob's default, as a share of the travel, where a drag rests (round
+/// 44): passing through the default, the value holds it until the hand has moved this far
+/// past. Alt drags straight through; Shift stays the fine drag.
+pub const MAGNET: f32 = 0.015;
+
+/// A drag's raw position `raw` (0…1) held at `default` within [`MAGNET`] of it.
+pub fn magnet(raw: f32, default: f32) -> f32 {
+    if (raw - default).abs() <= MAGNET {
+        default
+    } else {
+        raw
+    }
+}
+
+/// Where a drag that moved `step` (a share of the travel) this frame puts a knob that was
+/// at `p0` with its default at `default`: the gesture's raw position is kept for the drag's
+/// length (in `ui`'s memory under `resp`'s id), so a knob held by the magnet still follows
+/// the hand out of it; with Alt held, the raw position itself.
+pub fn drag_to(ui: &egui::Ui, resp: &egui::Response, p0: f32, step: f32, default: f32) -> f32 {
+    let id = resp.id.with("knob-raw");
+    let raw = if resp.drag_started() {
+        p0
+    } else {
+        ui.data(|m| m.get_temp::<f32>(id)).unwrap_or(p0)
+    } + step;
+    let raw = raw.clamp(0.0, 1.0);
+    ui.data_mut(|m| m.insert_temp(id, raw));
+    if ui.input(|i| i.modifiers.alt) {
+        raw
+    } else {
+        magnet(raw, default)
+    }
+}
+
+fn paint_in(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>) {
     // The centre on the pixel grid, so the cached body's texels land on pixels.
     let c = Pos2::new(b.snap(c.x), b.snap(c.y));
     let size = look.size;
@@ -789,4 +852,59 @@ pub fn stepping(n: Option<u8>) {
 /// The detents of the knob being painted (and forget them).
 pub fn take_stepping() -> Option<u8> {
     STEPS.with(|c| c.take())
+}
+
+#[cfg(test)]
+mod hand_tests {
+    use super::*;
+
+    /// Round 44: a knob at rest is drawn in the style it was given, to the bit; under the
+    /// hand it grows 8 % and its pointer takes the accent, at 3:1 on its body, in every
+    /// shipped theme.
+    #[test]
+    fn under_the_hand_a_knob_grows_and_points_in_the_accent() {
+        for (key, make) in crate::theme::PRESETS {
+            let s = Style::new(make().kit_tokens());
+            assert_eq!(under_hand(&s, State::REST), s, "{key}: at rest");
+            let off = State {
+                hovered: true,
+                disabled: true,
+                ..State::REST
+            };
+            assert_eq!(under_hand(&s, off), s, "{key}: disabled");
+            for st in [
+                State {
+                    hovered: true,
+                    ..State::REST
+                },
+                State {
+                    active: true,
+                    ..State::REST
+                },
+            ] {
+                let h = under_hand(&s, st);
+                assert!((h.k - s.k * HOVER_GROW).abs() < 1e-6, "{key}");
+                let got = super::super::color::contrast(h.t.knob_pointer, s.t.knob_body);
+                assert!(got + 1e-3 >= 4.5, "{key}: pointer at {got:.2}");
+                assert_eq!(h.t.knob_pointer, h.t.text, "{key}: one pointer ink");
+                assert_eq!(h.t.text_dim, s.t.text_dim, "{key}: the words stay");
+            }
+        }
+    }
+
+    /// The magnet holds a drag at the default within 1.5 % of the travel and lets it go
+    /// past; elsewhere the raw position is the position.
+    #[test]
+    fn the_default_holds_a_drag_within_its_band() {
+        for d in [0.0, 0.25, 0.5, 1.0] {
+            assert_eq!(magnet(d, d), d);
+            assert_eq!(magnet(d + 0.01, d), d);
+            assert_eq!(magnet(d - 0.014, d), d);
+            let past = (d + 0.02).min(1.0);
+            if past != d {
+                assert_eq!(magnet(past, d), past);
+            }
+        }
+        assert_eq!(magnet(0.7, 0.5), 0.7);
+    }
 }
