@@ -77,9 +77,15 @@ pub fn build() -> Project {
         colors::HATS,
         TrackIcon::Drums,
     );
+    // The worn keys keep their wear (noise, uneven decay, a misaligned tine, a dark top, the
+    // upper modes' drift) but not its per-key detune: the preset's `spread` 6 at `age` 0.8
+    // puts each key a fixed ±10.8 cents off, its A3 −7.4 and its A4 −8.2, and every A of
+    // these F-major chords beat against the nylon's A4 in the tune — the owner heard it as the
+    // guitar out of tune (2026-12-03; the guitar measures exact, every key, zone and partial,
+    // `examples/pluck_tune.rs`). At 1, ±1.8 cents and A4 −1.4: no beat.
     let keys = s.part(
         &t("demos.track.keys"),
-        native(I::ElectricPiano, "epiano.preset.worn", &[]),
+        native(I::ElectricPiano, "epiano.preset.worn", &[("spread", 1.0)]),
         colors::KEYS,
         TrackIcon::Keys,
     );
