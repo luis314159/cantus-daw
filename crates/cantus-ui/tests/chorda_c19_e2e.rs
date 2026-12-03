@@ -31,9 +31,9 @@ const N: usize = 16_384;
 fn bands(x: &[f64], a: usize) -> (f64, f64) {
     let mut re = vec![0.0f32; N];
     let mut im = vec![0.0f32; N];
-    for i in 0..N {
+    for (i, r) in re.iter_mut().enumerate() {
         let w = 0.5 - 0.5 * (std::f64::consts::TAU * i as f64 / (N - 1) as f64).cos();
-        re[i] = (x.get(a + i).copied().unwrap_or(0.0) * w) as f32;
+        *r = (x.get(a + i).copied().unwrap_or(0.0) * w) as f32;
     }
     cantus_dsp::spectrum::fft(&mut re, &mut im);
     let (mut lo, mut hi) = (0.0f64, 0.0f64);
