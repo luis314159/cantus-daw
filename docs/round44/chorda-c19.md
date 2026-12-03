@@ -104,7 +104,7 @@ falls short, so the crossing moves to the second hump and the number doubles. Th
   with its old bits, the shipped chain, and `tests_law`: C2's and C3's law through the DSP's own FFT
   (2.21 → 2.51, 2.11 → 2.39, against the lab's 2.20 → 2.51 and 2.12 → 2.43), the hardest stroke
   candidate 18's to the bit, a pp louder and not brighter, the top octave under −100 dB.
-- `cantus-ui`: SECTION_UI
+- `cantus-ui`: **`chorda_c19_e2e`** — a Chorda added the way the picker adds one, C2 at six velocities through the engine's offline render, each stroke checked clear of the last one's tail: **the law 2.45**, the balance opening +30.5 dB from pp to ff (candidate 18 reads 2.20 in the lab); `chorda_c17_e2e`, `chorda_model2_e2e`, `chorda_presets_e2e` pass; `chorda_abx`'s nine, among them `the_kits_shipped_chorda_is_the_apps` (the kit's Chorda is the picker's, bit for bit). `preset_render` (a CPU gate) is run quiet, after.
 - The kit's page: `abx_browser_check.mjs` in Edge and online, **190 passed, 0 failed**.
 
 ## The size of the change (`DSP_VERSION` 22 → 23)

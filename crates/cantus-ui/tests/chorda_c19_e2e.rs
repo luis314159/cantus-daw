@@ -78,14 +78,14 @@ fn a_new_chorda_opens_up_with_the_stroke_the_way_a_piano_does() {
     // C2 at six velocities, soft to hard, each held a beat and released, three bars apart so a
     // stroke's dampers have stopped the last one long before it.
     const VELS: [u8; 6] = [30, 50, 70, 90, 110, 127];
-    let every = 12u32;
+    let every = 12i64;
     let mut clip = app.bus.new_clip(
         "Keys",
         Ticks::ZERO,
-        Ticks::beats(every * VELS.len() as u32 + 4),
+        Ticks::beats(every * VELS.len() as i64 + 4),
     );
     for (i, v) in VELS.iter().enumerate() {
-        let at = Ticks::beats(every * i as u32);
+        let at = Ticks::beats(every * i as i64);
         clip.notes
             .push(app.bus.new_note(at, Ticks::beats(1), 36, *v));
     }
