@@ -12,7 +12,9 @@ opens up as well. It is the measure round 43 used on the drums (`tools/tympanum-
     python -I piano_law.py floor     whether a soft rung's high band is the piano or the file
 
 `engine` takes `--lab <dir>` (the renders' folder) and `--src a,b,...` (which renders to read,
-by their tag: `probes/c16/law.sh` uses it to read a candidate's own sweep).
+by their tag: `probes/c16/law.sh` uses it to read a candidate's own sweep). Both `real` and
+`engine` take `--notes C1,C2,...` (the default is the bass and the middle, C2 to C5, where the
+law lives; the libraries hold C1 to C8 and the sweep every minor third).
 
 Why every column is printed and not a slope alone (M28, M30): a regression disagreeing with its
 own endpoints is a finding, and a span is what makes two laws comparable or not. The columns are
@@ -60,7 +62,8 @@ LIBS = [
     ('Salamander, own files', 'salamander-grand-piano/samples'),
 ]
 NOTES = ['C2', 'C3', 'C4', 'C5']
-KEY_OF = {'C2': 36, 'C3': 48, 'C4': 60, 'C5': 72}
+KEY_OF = {'C1': 24, 'C2': 36, 'C3': 48, 'C4': 60, 'C5': 72, 'C6': 84, 'C7': 96,
+          'C8': 108}
 WINS = [(0, 20), (20, 60), (60, 150), (150, 400), (0, 400)]
 SPLIT, TOP = 2000.0, 12000.0
 
@@ -201,6 +204,9 @@ def engine(srcs=None):
             continue
         x, sr = nonlinear.read(p)
         for note in NOTES:
+            if KEY_OF[note] not in SWEEP_KEYS:
+                print('   (%s: the sweep does not reach it)' % note)
+                continue
             segs, vels = strokes(x, sr, KEY_OF[note])
             rows = [(w, summarise([b for b in (rung(s, sr, w) for s in segs) if b]))
                     for w in WINS]
@@ -236,6 +242,8 @@ def tails():
         x, sr = nonlinear.read(p)
         print('--- %s' % src)
         for note in NOTES:
+            if KEY_OF[note] not in SWEEP_KEYS:
+                continue
             i = SWEEP_KEYS.index(KEY_OF[note])
             out = []
             for j, v in enumerate(SWEEP_VELS):
@@ -280,13 +288,15 @@ def floor():
 if __name__ == '__main__':
     args = list(sys.argv[1:])
     srcs = None
-    for flag in ('--lab', '--src'):
+    for flag in ('--lab', '--src', '--notes'):
         if flag in args:
             i = args.index(flag)
             val = args[i + 1]
             del args[i:i + 2]
             if flag == '--lab':
                 LAB = val
+            elif flag == '--notes':
+                NOTES = [n for n in val.split(',') if n in KEY_OF]
             else:
                 srcs = val.split(',')
     what = args[0] if args else 'both'

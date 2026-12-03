@@ -91,14 +91,40 @@ already ask for none of it — `crates/cantus-content/src/pianobuild.rs:253` wri
 
 ## What this says about Chorda, which is the part that matters
 
-| 0–400 ms | C2 | C3 | C4 | C5 |
-|---|---|---|---|---|
-| a real piano (the three readings) | 2.78–3.25 | 2.44–3.39 | 2.62–3.08 | 1.90–2.34 |
-| the Salamander through the engine | 2.39 | 2.29 | 2.14 | 1.53 |
-| **Chorda model 2** | **2.21** | **2.10** | **1.87** | **1.96** |
+| 0–400 ms | C2 | C3 | C4 | C5 | C6 |
+|---|---|---|---|---|---|
+| a real piano (the three readings) | 2.78–3.25 | 2.44–3.39 | 2.62–3.08 | 1.90–2.34 | 1.57–2.67 |
+| the Salamander through the engine | 2.39 | 2.29 | 2.14 | 1.53 | 1.97 |
+| **Chorda model 2** | **2.21** | **2.10** | **1.87** | **1.96** | **1.59** |
 
 Chorda sits within 0.2 of the reference it is judged against at every note, and both sit **0.6 to
-1.1 under a real piano** from C2 to C4. At C5 Chorda is right.
+1.2 under a real piano from C2 to C4**. At C5 and C6 Chorda is **inside** the range the three
+readings give.
+
+**And that is exactly where round 40 was looking.** The velocity sweep this is measured with ran
+**C5 to C8** until two days ago — it was built in round 40 for the treble's level curve, and
+candidate 16's dynamics were tuned against it. The instrument is right in the register the old
+sweep covered and wrong in the two and a half octaves it did not. Nothing was done carelessly;
+the measurement simply never reached the bass or the middle. (`felt_soft` is from that round and
+its default region is keys 55–79, which is the same story: the middle upward.)
+
+For the record, the whole keyboard as the two grands read it, their own files (the fixed 2 kHz
+split stops meaning anything from C7, where the fundamental is already above it — at C7 and C8
+these libraries read a *positive* balance, more energy over the split than under, which is the
+split's artefact and not a bright piano; above C6 it has to follow the note):
+
+| their own files | C1 | C2 | C3 | C4 | C5 | C6 |
+|---|---|---|---|---|---|---|
+| bitKlavier, piano bar | 2.89 | 3.01 | 2.68 | 2.63 | 1.90 | 1.70 |
+| bitKlavier, stage ORTF | 2.77 | 2.78 | 2.44 | 2.62 | 2.34 | 1.57 |
+| Salamander | 4.27 | 3.25 | 3.39 | 3.08 | 2.12 | 2.67 |
+
+A piano's law is **steepest at the bottom and flattens upward** — which is what a hammer striking
+a long, heavy, many-partialled string does against a short light one. Salamander reads steeper
+throughout: its microphones are an AB pair 12 cm over the strings, bitKlavier's a pair 2 m away
+and parallel to the lid, so Salamander hears more of the hammer. That is a difference of 0.4–0.7
+between two honest recordings of the same quantity, and it is the width any target drawn from them
+has to carry.
 
 In plain terms, at C4: over its velocity range Chorda's balance between top and body opens by
 **23.7 dB**, where the same piano's own layers open by **34.8** — and the real figure is larger
