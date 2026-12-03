@@ -3444,6 +3444,40 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
   squeezing; Exemplar's cards wrap onto new rows. Make each of the nine reflow the same
   way, as FL's and Bitwig's device panels do, so a small laptop screen shows every control
   without scrolling sideways. `instruments_narrow_e2e` already holds every word whole.
+- **The sampler's velocity curve spans 27.8 dB where its layers span 17.2, and the extra ten
+  decibels carry no brightness (round 44, `docs/round44/chorda-dynamic-law-2.md`).** Measured while
+  asking whether round 43's dynamic law could improve Chorda. It could, and the first thing it
+  said is that **Chorda matches the reference it is judged against** - within a tenth of a slope
+  unit of the engine-rendered Salamander in four windows of five, bass, middle and treble. The
+  finding is about the reference. The two grands' **own layers** read **2.51-3.36** at C2-C4 (the
+  fixed 2 kHz split); the **same Salamander through the engine** reads **1.52-2.00**. The control
+  at C4, softest stroke to hardest:
+
+  | C4, first 400 ms | low band | high band | the balance |
+  |---|---|---|---|
+  | through the engine | 25.6 -> 53.4 dB | 19.6 -> 50.0 dB | -6.0 -> -3.4 |
+  | its own files | 44.7 -> 61.9 dB | 38.7 -> 58.5 dB | -6.1 -> -3.4 |
+
+  **The layer switching is exact** - the balance shifts +2.6 dB through the engine against +2.5 in
+  the files, so nothing is lost or invented there. What differs is the loudness span: **27.8 dB
+  against 17.2**, and the same brightness spread over ten more decibels is a shallower law.
+  Two readings are possible and neither is settled by this measurement: the extra span may
+  **belong** there, because a real piano played pp to ff spans far more than the range a library's
+  layers were recorded over and the velocity curve has to supply the rest; or it may be a
+  **flattening**, because on a real piano loudness and brightness grow together, so span added
+  without brightness gives an instrument that gets louder without opening up.
+
+  **Why no listening test could have caught it:** Chorda and its sampled reference are rendered
+  through the same path, so they are diluted together, and an ABX between them is blind to it by
+  construction. Every Chorda judgement since round 37 has compared a model with a reference; this
+  compares the reference with the world.
+
+  **The next measurement**, before anyone changes anything: one real piano across its true dynamic
+  range, recorded at a single point (so no layer switching and no velocity curve stand between
+  the measurement and the instrument), against the engine's rendering of a layered library over
+  the same range - brightness per decibel, window by window, on the fixed 2 kHz split in the bass
+  and the middle. **No code change here:** Exemplar's velocity handling is a round-44 decision for
+  its owner and the owner, and this entry is the evidence for it, not a prescription.
 - **Tympanum, what its blind kit measured (round 42, `docs/round42/tymp-abx.md`).** The
   generated studio kit vs DRSKit, through the engine, at its default level and mix. The
   owner's ABX (`listen/ABX-Tympanum.zip`) sets the order.
