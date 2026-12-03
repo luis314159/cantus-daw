@@ -48,7 +48,7 @@ devices.scanning = Buscando interfaces…
 devices.busy_recording = Detén la grabación antes de cambiar el dispositivo de audio.
 devices.switched = Ahora suena por {name}.
 
-devices.chip.text = {name} · {driver} · {rate} · {buffer} · {latency}
+devices.chip.text = {name} · {driver} · {rate} · búfer {buffer} · ida y vuelta {latency}
 devices.chip.none = Sin audio — configurar
 devices.chip.lost = {name} · desconectada
 devices.chip.tip = Dispositivo de audio — clic: interfaz, controlador, frecuencia y búfer
@@ -181,3 +181,7 @@ devices.state.starting = Iniciando…
 devices.chip.stalled = {name} · no responde
 # Sin dispositivo abierto (ronda 31: la línea de estado lo decía en inglés).
 devices.no_device = ningún dispositivo
+
+# Ronda 44 — cada cifra de latencia con su nombre.
+devices.scale.reported = Ida y vuelta {ms} ms
+devices.scale.estimate = Ida y vuelta ≈ {ms} ms

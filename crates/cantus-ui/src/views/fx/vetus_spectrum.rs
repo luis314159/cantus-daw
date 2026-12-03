@@ -240,6 +240,11 @@ pub fn paint(b: &mut Brush, s: &Style, r: Rect, v: &View, set: &VetusSettings, s
     let plot = map.plot;
     let e = set.aged();
     let second = ink.voice(s.hue, true);
+    // Round 44: the tags go off the curves unless the user keeps them on (Settings ▸
+    // Appearance); then the band's and the floor's words wait for the legend.
+    let on_curves = crate::views::owner_look::tags_on_curves();
+    let mut tape_word: Option<String> = None;
+    let mut floor_word: Option<String> = None;
     // The grid: decades and every 24 dB, their numbers at the edges.
     for hz in [100.0f32, 1_000.0, 10_000.0] {
         b.vline(
@@ -329,16 +334,20 @@ pub fn paint(b: &mut Brush, s: &Style, r: Rect, v: &View, set: &VetusSettings, s
         super::super::controls::write_readout(e.lo, "Hz", &mut w);
         w.push_str(" \u{2013} ");
         super::super::controls::write_readout(e.hi, "Hz", &mut w);
-        let t = Text::new(&w, Role::Micro, second).caps(false);
-        let mid = map.x((e.lo * e.hi).sqrt());
-        canvas::put(
-            b,
-            pos2(mid, map.yr(0.0) - 9.0 * k),
-            Align2::CENTER_BOTTOM,
-            &t,
-            k,
-            Some(ink.plate),
-        );
+        if on_curves {
+            let t = Text::new(&w, Role::Micro, second).caps(false);
+            let mid = map.x((e.lo * e.hi).sqrt());
+            canvas::put(
+                b,
+                pos2(mid, map.yr(0.0) - 9.0 * k),
+                Align2::CENTER_BOTTOM,
+                &t,
+                k,
+                Some(ink.plate),
+            );
+        } else {
+            tape_word = Some(w);
+        }
     }
     // The quantiser's floor.
     if e.bits_on {
@@ -355,17 +364,33 @@ pub fn paint(b: &mut Brush, s: &Style, r: Rect, v: &View, set: &VetusSettings, s
             );
             let mut w = String::new();
             super::bits_pill(e.bits, &mut w);
-            w.push_str("  ");
-            super::super::controls::write_readout(floor_db(e.bits), "dB", &mut w);
-            let t = Text::new(&w, Role::Micro, ink.text).caps(false);
-            canvas::put(
-                b,
-                pos2(plot.right() - 4.0 * k, y - 3.0 * k),
-                Align2::RIGHT_BOTTOM,
-                &t,
-                k,
-                Some(ink.plate),
-            );
+            if on_curves {
+                w.push_str("  ");
+                super::super::controls::write_readout(floor_db(e.bits), "dB", &mut w);
+                let t = Text::new(&w, Role::Micro, ink.text).caps(false);
+                canvas::put(
+                    b,
+                    pos2(plot.right() - 4.0 * k, y - 3.0 * k),
+                    Align2::RIGHT_BOTTOM,
+                    &t,
+                    k,
+                    Some(ink.plate),
+                );
+            } else {
+                // Its level on the level scale, at the line's height; its name in the
+                // legend.
+                let lv = format!("\u{2212}{:.1}", -floor_db(e.bits));
+                let t = Text::new(&lv, Role::Micro, ink.hue).caps(false);
+                canvas::put(
+                    b,
+                    pos2(plot.left() - 3.0 * k, y),
+                    Align2::RIGHT_CENTER,
+                    &t,
+                    k,
+                    Some(ink.plate),
+                );
+                floor_word = Some(format!("{} {w}", frame::tr("vetus.spec.floor")));
+            }
         }
     }
     // The converter's Nyquist.
@@ -387,7 +412,7 @@ pub fn paint(b: &mut Brush, s: &Style, r: Rect, v: &View, set: &VetusSettings, s
         canvas::put(b, at, align, &t, k, Some(ink.plate));
     }
     let title = Text::key("vetus.spec.title", Role::Micro, ink.dim).caps(true);
-    canvas::put(
+    let tr = canvas::put(
         b,
         pos2(r.left() + 8.0 * k, r.top() + 6.0 * k),
         Align2::LEFT_TOP,
@@ -395,5 +420,27 @@ pub fn paint(b: &mut Brush, s: &Style, r: Rect, v: &View, set: &VetusSettings, s
         k,
         None,
     );
+    // Round 44: the curves' names beside the title, each after a stroke of its line.
+    let mut x = tr.right() + 16.0 * k;
+    let y = tr.center().y;
+    for (word, color, dashed) in [(tape_word, second, false), (floor_word, ink.hue, true)] {
+        let Some(word) = word else { continue };
+        if dashed {
+            canvas::dashed(
+                b,
+                pos2(x, y),
+                pos2(x + 14.0 * k, y),
+                1.0 * k,
+                color,
+                4.0 * k,
+                2.0 * k,
+            );
+        } else {
+            b.hline(x, x + 14.0 * k, y, 1.2 * k, color);
+        }
+        let t = Text::new(&word, Role::Micro, color).caps(false);
+        let wr = canvas::put(b, pos2(x + 20.0 * k, y), Align2::LEFT_CENTER, &t, k, None);
+        x = wr.right() + 16.0 * k;
+    }
     let _ = vec2(0.0, 0.0);
 }

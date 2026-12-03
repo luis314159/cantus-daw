@@ -120,3 +120,8 @@ preset.st.swap = Fix swapped channels
 preset.st.polarity = Fix a polarity flip
 preset.st.vocal = Vocal: focus the centre
 preset.st.bass_mono = Bass mono, steep
+
+# Round 44 — whole words on the polarity switches.
+st.pill.swap = L ↔ R
+st.pill.inv_l = Ø L
+st.pill.inv_r = Ø R

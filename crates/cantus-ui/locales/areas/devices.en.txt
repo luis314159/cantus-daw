@@ -48,7 +48,7 @@ devices.scanning = Looking for interfaces…
 devices.busy_recording = Stop recording before changing the audio device.
 devices.switched = Now playing through {name}.
 
-devices.chip.text = {name} · {driver} · {rate} · {buffer} · {latency}
+devices.chip.text = {name} · {driver} · {rate} · buffer {buffer} · round trip {latency}
 devices.chip.none = No audio — click to set up
 devices.chip.lost = {name} · disconnected
 devices.chip.tip = Audio device — click to change interface, driver, rate and buffer
@@ -181,3 +181,7 @@ devices.state.starting = Starting…
 devices.chip.stalled = {name} · not responding
 # An engine with no device open (round 31: the status line said it in English).
 devices.no_device = no device
+
+# Round 44 — every latency figure named.
+devices.scale.reported = Round trip {ms} ms
+devices.scale.estimate = Round trip ≈ {ms} ms

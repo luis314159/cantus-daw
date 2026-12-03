@@ -262,8 +262,9 @@ fn tonal(b: &mut Brush, s: &Style, p: &Plot, pic: &Picture, mv: Color32, rv: Col
         &Text::key("comparatio.d.diff_title", Role::Micro, ink()),
     );
     // The match EQ's legend, when there is one to show.
+    let mut legend_x = dt.right() + 22.0 * k;
     if pic.match_eq.is_some() {
-        let x = dt.right() + 22.0 * k;
+        let x = legend_x;
         b.segment(
             pos2(x, dt.center().y),
             pos2(x + 14.0 * k, dt.center().y),
@@ -271,13 +272,14 @@ fn tonal(b: &mut Brush, s: &Style, p: &Plot, pic: &Picture, mv: Color32, rv: Col
             c(pal::MATCH),
             false,
         );
-        put(
+        let r = put(
             b,
             k,
             pos2(x + 18.0 * k, dt.center().y),
             Align2::LEFT_CENTER,
             &Text::key("comparatio.d.match", Role::Micro, ink()),
         );
+        legend_x = r.right() + 22.0 * k;
     }
     for (db, w) in [(12.0f32, "+12"), (0.0, "0"), (-12.0, "-12")] {
         let y = b.snap_mid(zy - db / 12.0 * d.height() * 0.5);
@@ -350,21 +352,49 @@ fn tonal(b: &mut Brush, s: &Style, p: &Plot, pic: &Picture, mv: Color32, rv: Col
                 3.0 * k,
             );
         }
-        // Which way: the words at the ends of the zero line, each on a dark plate so no curve
-        // crosses them (measured by a first pass, then laid over the plate).
-        for (key, y, col) in [
-            ("comparatio.d.more_mix", d.top() + 7.0 * k, mv),
-            ("comparatio.d.more_ref", d.bottom() - 7.0 * k, rv),
-        ] {
-            let t = Text::key(key, Role::Micro, col).caps(false);
-            let at = pos2(d.right() - 4.0 * k, y);
-            let r = put(b, k, at, Align2::RIGHT_CENTER, &t);
-            b.rrect(
-                r.expand2(vec2(4.0 * k, 1.0 * k)),
-                2.0 * k,
-                Fill::Solid(with_alpha(c(pal::GLASS_FOOT), 0.92)),
-            );
-            put(b, k, at, Align2::RIGHT_CENTER, &t);
+        if crate::views::owner_look::tags_on_curves() {
+            // Which way: the words at the ends of the zero line, each on a dark plate so no
+            // curve crosses them (measured by a first pass, then laid over the plate).
+            for (key, y, col) in [
+                ("comparatio.d.more_mix", d.top() + 7.0 * k, mv),
+                ("comparatio.d.more_ref", d.bottom() - 7.0 * k, rv),
+            ] {
+                let t = Text::key(key, Role::Micro, col).caps(false);
+                let at = pos2(d.right() - 4.0 * k, y);
+                let r = put(b, k, at, Align2::RIGHT_CENTER, &t);
+                b.rrect(
+                    r.expand2(vec2(4.0 * k, 1.0 * k)),
+                    2.0 * k,
+                    Fill::Solid(with_alpha(c(pal::GLASS_FOOT), 0.92)),
+                );
+                put(b, k, at, Align2::RIGHT_CENTER, &t);
+            }
+        } else {
+            // Round 44: which way, in the header's legend — an arrow up for more in your
+            // mix (over the zero line), down for more in the reference — off the curves.
+            let y = dt.center().y;
+            let mut x = legend_x;
+            for (key, col, up) in [
+                ("comparatio.d.more_mix", mv, true),
+                ("comparatio.d.more_ref", rv, false),
+            ] {
+                let h = 3.5 * k;
+                let tri = if up {
+                    [pos2(x, y + h), pos2(x + 2.0 * h, y + h), pos2(x + h, y - h)]
+                } else {
+                    [pos2(x, y - h), pos2(x + 2.0 * h, y - h), pos2(x + h, y + h)]
+                };
+                b.polygon(&tri, col);
+                let t = Text::key(key, Role::Micro, col);
+                let r = put(
+                    b,
+                    k,
+                    pos2(x + 2.0 * h + 5.0 * k, y),
+                    Align2::LEFT_CENTER,
+                    &t,
+                );
+                x = r.right() + 18.0 * k;
+            }
         }
     }
 }

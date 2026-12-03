@@ -142,6 +142,9 @@ impl Geometry {
     }
 }
 
+/// The width at 100 % of the band display's level gutter: `−30 dB` beside the curves.
+const LEVEL_GUTTER: f32 = 40.0;
+
 fn point_hz(i: usize) -> f32 {
     SPEC_LO_HZ * (SPEC_HI_HZ / SPEC_LO_HZ).powf(i as f32 / (POINTS - 1) as f32)
 }
@@ -1411,11 +1414,19 @@ fn spectrum(
     ui: &mut egui::Ui,
     s: &Style,
     dss: &DeessSettings,
-    rect: Rect,
+    full: Rect,
 ) {
     let k = s.k;
     let tk = s.tk();
     let ink = Ink::of(s);
+    // Round 44: the levels keep a gutter of their own at the right, off the curves.
+    // None when the user keeps the tags on the curves.
+    let gutter = if crate::views::owner_look::tags_on_curves() {
+        0.0
+    } else {
+        LEVEL_GUTTER * k
+    };
+    let rect = Rect::from_min_max(full.min, pos2(full.right() - gutter, full.bottom()));
     let resp = ui.interact(rect, ui.id().with("ds-spectrum"), Sense::click_and_drag());
     st.geo.spectrum = rect;
     let geo = st.geo;
@@ -1441,8 +1452,8 @@ fn spectrum(
     let grab_w = 7.0 * k;
     let near_x = |x: f32| hover.is_some_and(|pt| (pt.x - x).abs() < grab_w);
     let (xl, xh) = (geo.spectrum_x(lo), geo.spectrum_x(hi));
-    with_brush(&ui.painter_at(rect), |b| {
-        canvas::ground_b(b, rect, &ink, s.hue_tok);
+    with_brush(&ui.painter_at(full), |b| {
+        canvas::ground_b(b, full, &ink, s.hue_tok);
         let bpx = b.px();
         // The band, behind everything.
         b.rect(
@@ -1544,127 +1555,266 @@ fn spectrum(
         }
 
         // ---- the words, last ----
-        let plate = Some(ink.plate);
-        let mut ruler = canvas::Ruler::new();
-        for hz in [500.0f32, 1_000.0, 2_000.0, 5_000.0, 10_000.0] {
-            let at = pos2(geo.spectrum_x(hz) + 3.0 * k, rect.bottom() - 2.0 * k);
-            if !ruler.fits(at.x, 6.0 * k) {
-                continue;
+        if crate::views::owner_look::tags_on_curves() {
+            // As before round 44, by the user's choice (Settings > Appearance).
+            let plate = Some(ink.plate);
+            let mut ruler = canvas::Ruler::new();
+            for hz in [500.0f32, 1_000.0, 2_000.0, 5_000.0, 10_000.0] {
+                let at = pos2(geo.spectrum_x(hz) + 3.0 * k, rect.bottom() - 2.0 * k);
+                if !ruler.fits(at.x, 6.0 * k) {
+                    continue;
+                }
+                let r = canvas::putf(
+                    b,
+                    at,
+                    Align2::LEFT_BOTTOM,
+                    Role::Micro,
+                    ink.dim,
+                    tk,
+                    // On a plate: the band's edges may cross it.
+                    plate,
+                    format_args!("{}", HzMark(hz)),
+                );
+                ruler.placed(r);
             }
-            let r = canvas::putf(
-                b,
-                at,
-                Align2::LEFT_BOTTOM,
-                Role::Micro,
-                ink.dim,
-                tk,
-                // On a plate: the band's edges may cross it.
-                plate,
-                format_args!("{}", HzMark(hz)),
-            );
-            ruler.placed(r);
-        }
-        // The last mark sits on the right edge: its label goes inside.
-        if ruler.fits(rect.right() - 40.0 * k, 6.0 * k) {
+            // The last mark sits on the right edge: its label goes inside.
+            if ruler.fits(rect.right() - 40.0 * k, 6.0 * k) {
+                canvas::putf(
+                    b,
+                    pos2(rect.right() - 3.0 * k, rect.bottom() - 2.0 * k),
+                    Align2::RIGHT_BOTTOM,
+                    Role::Micro,
+                    ink.dim,
+                    tk,
+                    None,
+                    format_args!("{}", HzMark(SPEC_HI_HZ)),
+                );
+            }
+            // The cut's scale, and what it is now.
+            // Lime on paper needs a darker lime to be read.
+            let ok_c = crate::kit::color::ensure_contrast(ink.ok, ink.ground, 4.5);
             canvas::putf(
                 b,
-                pos2(rect.right() - 3.0 * k, rect.bottom() - 2.0 * k),
+                pos2(rect.right() - 3.0 * k, y_cut(0.0) - 1.0 * k),
                 Align2::RIGHT_BOTTOM,
                 Role::Micro,
-                ink.dim,
+                ok_c,
                 tk,
-                None,
-                format_args!("{}", HzMark(SPEC_HI_HZ)),
+                plate,
+                format_args!("0 dB"),
             );
-        }
-        // The cut's scale, and what it is now.
-        // Lime on paper needs a darker lime to be read.
-        let ok_c = crate::kit::color::ensure_contrast(ink.ok, ink.ground, 4.5);
-        canvas::putf(
-            b,
-            pos2(rect.right() - 3.0 * k, y_cut(0.0) - 1.0 * k),
-            Align2::RIGHT_BOTTOM,
-            Role::Micro,
-            ok_c,
-            tk,
-            plate,
-            format_args!("0 dB"),
-        );
-        canvas::putf(
-            b,
-            pos2(rect.right() - 3.0 * k, y_cut(-dss.range_db) - 1.0 * k),
-            Align2::RIGHT_BOTTOM,
-            Role::Micro,
-            ok_c,
-            tk,
-            plate,
-            format_args!("\u{2212}{:.0} dB", dss.range_db),
-        );
-        let r = tagged(
-            b,
-            pos2(rect.left() + 6.0 * k, cut_top + 4.0 * k),
-            Align2::LEFT_TOP,
-            frame::tr("ds.tag.cut"),
-            ok_c,
-            tk,
-            plate,
-            f32::NEG_INFINITY,
-            format_args!("{now:.1} dB"),
-        );
-        tagged(
-            b,
-            pos2(r.left(), r.bottom() + 4.0 * k),
-            Align2::LEFT_TOP,
-            frame::tr("fx.ds.range"),
-            ok_c,
-            tk,
-            plate,
-            f32::NEG_INFINITY,
-            format_args!("{:.1} dB", dss.range_db),
-        );
-        if let Some(x) = centre {
-            tagged(
+            canvas::putf(
                 b,
-                pos2(x, ey - 9.0 * k),
-                Align2::CENTER_BOTTOM,
-                frame::tr("ds.tag.centre"),
+                pos2(rect.right() - 3.0 * k, y_cut(-dss.range_db) - 1.0 * k),
+                Align2::RIGHT_BOTTOM,
+                Role::Micro,
+                ok_c,
+                tk,
+                plate,
+                format_args!("\u{2212}{:.0} dB", dss.range_db),
+            );
+            let r = tagged(
+                b,
+                pos2(rect.left() + 6.0 * k, cut_top + 4.0 * k),
+                Align2::LEFT_TOP,
+                frame::tr("ds.tag.cut"),
                 ok_c,
                 tk,
                 plate,
                 f32::NEG_INFINITY,
-                format_args!("{}", Hz(st.events.last_hz)),
+                format_args!("{now:.1} dB"),
             );
-        }
-        // The edges' frequencies at the top, beside their grips; a second row when the
-        // band is too narrow for both.
-        let lo_r = canvas::putf(
-            b,
-            pos2(xl + grab_w, rect.top() + 3.0 * k),
-            Align2::LEFT_TOP,
-            Role::Value,
-            ink.hue,
-            tk,
-            plate,
-            format_args!("{}", Hz(lo)),
-        );
-        let hi_t = with_fmt(format_args!("{}", Hz(hi)), |v| {
-            ktext::measure(b.ctx(), &Text::new(v, Role::Value, ink.hue).caps(false), tk).x
-        });
-        let hi_y = if xh - grab_w - hi_t < lo_r.right() + 6.0 * k {
-            lo_r.bottom() + 4.0 * k
+            tagged(
+                b,
+                pos2(r.left(), r.bottom() + 4.0 * k),
+                Align2::LEFT_TOP,
+                frame::tr("fx.ds.range"),
+                ok_c,
+                tk,
+                plate,
+                f32::NEG_INFINITY,
+                format_args!("{:.1} dB", dss.range_db),
+            );
+            if let Some(x) = centre {
+                tagged(
+                    b,
+                    pos2(x, ey - 9.0 * k),
+                    Align2::CENTER_BOTTOM,
+                    frame::tr("ds.tag.centre"),
+                    ok_c,
+                    tk,
+                    plate,
+                    f32::NEG_INFINITY,
+                    format_args!("{}", Hz(st.events.last_hz)),
+                );
+            }
+            // The edges' frequencies at the top, beside their grips; a second row when the
+            // band is too narrow for both.
+            let lo_r = canvas::putf(
+                b,
+                pos2(xl + grab_w, rect.top() + 3.0 * k),
+                Align2::LEFT_TOP,
+                Role::Value,
+                ink.hue,
+                tk,
+                plate,
+                format_args!("{}", Hz(lo)),
+            );
+            let hi_t = with_fmt(format_args!("{}", Hz(hi)), |v| {
+                ktext::measure(b.ctx(), &Text::new(v, Role::Value, ink.hue).caps(false), tk).x
+            });
+            let hi_y = if xh - grab_w - hi_t < lo_r.right() + 6.0 * k {
+                lo_r.bottom() + 4.0 * k
+            } else {
+                rect.top() + 3.0 * k
+            };
+            canvas::putf(
+                b,
+                pos2(xh - grab_w, hi_y),
+                Align2::RIGHT_TOP,
+                Role::Value,
+                ink.hue,
+                tk,
+                plate,
+                format_args!("{}", Hz(hi)),
+            );
         } else {
-            rect.top() + 3.0 * k
-        };
-        canvas::putf(
-            b,
-            pos2(xh - grab_w, hi_y),
-            Align2::RIGHT_TOP,
-            Role::Value,
-            ink.hue,
-            tk,
-            plate,
-            format_args!("{}", Hz(hi)),
-        );
+            // Round 44: nothing sits on a curve. The band's edges are read on the frequency
+            // axis, the cut's levels in the gutter at the right, the last centre in the legend.
+            let plate = Some(ink.plate);
+            let axis_y = rect.bottom() - 2.0 * k;
+            let edge_w = |b: &Brush, hz: f32| {
+                with_fmt(format_args!("{}", Hz(hz)), |v| {
+                    ktext::measure(b.ctx(), &Text::new(v, Role::Value, ink.hue).caps(false), tk).x
+                }) + 8.0 * k
+            };
+            let (wl, wh) = (edge_w(b, lo), edge_w(b, hi));
+            // Centred on their edges, pushed apart when the band is narrower than both.
+            let (mut cl, mut ch) = (xl, xh);
+            let overlap = (cl + wl * 0.5 + 4.0 * k) - (ch - wh * 0.5);
+            if overlap > 0.0 {
+                cl -= overlap * 0.5;
+                ch += overlap * 0.5;
+            }
+            cl = cl.max(rect.left() + wl * 0.5);
+            ch = ch.min(rect.right() - wh * 0.5);
+            let edges = [
+                Rect::from_center_size(pos2(cl, axis_y - 8.0 * k), vec2(wl, 18.0 * k)),
+                Rect::from_center_size(pos2(ch, axis_y - 8.0 * k), vec2(wh, 18.0 * k)),
+            ];
+            let meets_edge = |r: Rect| edges.iter().any(|e| e.expand(3.0 * k).intersects(r));
+            let mut ruler = canvas::Ruler::new();
+            for hz in [500.0f32, 1_000.0, 2_000.0, 5_000.0, 10_000.0] {
+                let at = pos2(geo.spectrum_x(hz) + 3.0 * k, axis_y);
+                if !ruler.fits(at.x, 6.0 * k) {
+                    continue;
+                }
+                // A mark the edges' tags would meet steps aside.
+                let mark =
+                    Rect::from_min_max(pos2(at.x, at.y - 14.0 * k), pos2(at.x + 34.0 * k, at.y));
+                if meets_edge(mark) {
+                    continue;
+                }
+                let r = canvas::putf(
+                    b,
+                    at,
+                    Align2::LEFT_BOTTOM,
+                    Role::Micro,
+                    ink.dim,
+                    tk,
+                    plate,
+                    format_args!("{}", HzMark(hz)),
+                );
+                ruler.placed(r);
+            }
+            // The last mark sits on the right edge: its label goes inside.
+            let last = Rect::from_min_max(
+                pos2(rect.right() - 40.0 * k, axis_y - 14.0 * k),
+                pos2(rect.right(), axis_y),
+            );
+            if ruler.fits(rect.right() - 40.0 * k, 6.0 * k) && !meets_edge(last) {
+                canvas::putf(
+                    b,
+                    pos2(rect.right() - 3.0 * k, axis_y),
+                    Align2::RIGHT_BOTTOM,
+                    Role::Micro,
+                    ink.dim,
+                    tk,
+                    None,
+                    format_args!("{}", HzMark(SPEC_HI_HZ)),
+                );
+            }
+            for (e, hz) in edges.iter().zip([lo, hi]) {
+                canvas::putf(
+                    b,
+                    e.center(),
+                    Align2::CENTER_CENTER,
+                    Role::Value,
+                    ink.hue,
+                    tk,
+                    plate,
+                    format_args!("{}", Hz(hz)),
+                );
+            }
+            // The cut's scale in its gutter.
+            // Lime on paper needs a darker lime to be read.
+            let ok_c = crate::kit::color::ensure_contrast(ink.ok, ink.ground, 4.5);
+            canvas::putf(
+                b,
+                pos2(full.right() - 3.0 * k, y_cut(0.0)),
+                Align2::RIGHT_CENTER,
+                Role::Micro,
+                ok_c,
+                tk,
+                None,
+                format_args!("0 dB"),
+            );
+            canvas::putf(
+                b,
+                pos2(full.right() - 3.0 * k, y_cut(-dss.range_db)),
+                Align2::RIGHT_CENTER,
+                Role::Micro,
+                ok_c,
+                tk,
+                None,
+                format_args!("\u{2212}{:.0} dB", dss.range_db),
+            );
+            let r = tagged(
+                b,
+                pos2(rect.left() + 6.0 * k, cut_top + 4.0 * k),
+                Align2::LEFT_TOP,
+                frame::tr("ds.tag.cut"),
+                ok_c,
+                tk,
+                plate,
+                f32::NEG_INFINITY,
+                format_args!("{now:.1} dB"),
+            );
+            let r = tagged(
+                b,
+                pos2(r.left(), r.bottom() + 4.0 * k),
+                Align2::LEFT_TOP,
+                frame::tr("fx.ds.range"),
+                ok_c,
+                tk,
+                plate,
+                f32::NEG_INFINITY,
+                format_args!("{:.1} dB", dss.range_db),
+            );
+            if centre.is_some() {
+                tagged(
+                    b,
+                    pos2(r.left(), r.bottom() + 4.0 * k),
+                    Align2::LEFT_TOP,
+                    frame::tr("ds.tag.centre"),
+                    ok_c,
+                    tk,
+                    plate,
+                    f32::NEG_INFINITY,
+                    format_args!("{}", Hz(st.events.last_hz)),
+                );
+            }
+        }
         if let Some(pt) = hover {
             // The frequency under the pointer, beside the pointer.
             canvas::putf(

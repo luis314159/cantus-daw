@@ -356,7 +356,11 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
     app.sync_engine();
     app.toggle_play();
     let mut audio = vec![0f32; 800 * 2];
-    let points = vec2(SIZE.0 / zoom, SIZE.1 / zoom);
+    let h = std::env::var("CANTUS_SHOT_H")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or(SIZE.1);
+    let points = vec2(SIZE.0 / zoom, h / zoom);
     let name = format!(
         "{case}{}{}{}-{}-{}",
         if paper { "-paper" } else { "" },

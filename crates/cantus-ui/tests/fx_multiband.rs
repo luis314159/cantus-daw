@@ -251,10 +251,13 @@ fn the_editor_paints_its_display_and_band_panel() {
     for want in [
         "4 of 8 bands",
         "Band 3",
-        // The cells' labels take their short forms where they must (Slate's title case fits
-        // "Low ratio" whole; r39:el-controls); the full names are on the help line.
-        "Thresh",
-        "Low ratio",
+        // Round 44: whole labels under their groups' captions, each value with its unit;
+        // the full names ("Low ratio") are on the help line.
+        "Threshold",
+        "Above",
+        "Below",
+        "Response",
+        "-34.0 dB",
         "150 Hz",
         "2.6 kHz",
         "4.0:1",

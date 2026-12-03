@@ -432,7 +432,7 @@ fn body_ui(
     cards::output_card(host, ui, &so, out_r);
 
     // Row 3: the selected band's cells; the brickwall's.
-    let bw3 = cards::band_card_width() * k;
+    let bw3 = cards::band_card_width(ui, s, &*host, sel) * k;
     let ww = w - bw3 - gap;
     let [band_r, wall_r] = row_of(&mut g, row3, &[bw3 / (w - gap), ww / (w - gap)]);
     cards::band_card(host, ui, s, band_r, sel, ms);

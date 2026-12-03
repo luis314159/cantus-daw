@@ -25,3 +25,6 @@ owner_look.clips.theme = The theme's own
 owner_look.clips.soft = Soft
 owner_look.clips.medium = Medium
 owner_look.clips.vivid = Vivid
+owner_look.tags = Tags on the units' displays
+owner_look.tags.clear = Clear of the curves
+owner_look.tags.on = On the curves

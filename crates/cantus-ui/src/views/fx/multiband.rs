@@ -85,8 +85,10 @@ const MIN_OCT: f32 = 1.0 / 3.0;
 /// A gain dot's radius at 100 %.
 const DOT_R: f32 = 7.0;
 
-/// The band card's height at 100 %: its title, a row of switches, a row of M cells.
-const BAND_CARD: f32 = band::TITLE + 8.0 + controls::ROW + 6.0 + 86.0 + 8.0;
+/// The band card's height at 100 %: its title, a row of switches, the groups' captions and
+/// a row of cells.
+const BAND_CARD: f32 =
+    band::TITLE + 8.0 + controls::ROW + 6.0 + controls::GROUP_CAPTION + 86.0 + 8.0;
 /// The display's head, where its selectors sit, at 100 %.
 const HEAD: f32 = 30.0;
 /// The widths of the transfer and output cards at 100 %.
@@ -101,6 +103,14 @@ const CELLS: [&str; 11] = [
 const KEY_CELLS: [&str; 2] = ["key_lo", "key_hi"];
 /// Where a new group of cells starts (a divider before it).
 const GROUPS: [usize; 3] = [3, 6, 11];
+/// Each group's caption (round 44): the upper and lower sections say which side of the
+/// threshold works, so their cells say only "Threshold", "Ratio", "Range".
+const GROUP_CAPTIONS: [&str; 4] = [
+    "fx.group.above",
+    "fx.group.below",
+    "fx.group.response",
+    "fx.group.key",
+];
 
 const MODE_LABELS: [Src<'static>; 3] = [
     Src::Key("mb.mode.0"),
@@ -1938,7 +1948,12 @@ fn display_words(
             );
         }
         let dyn_db = tel[T_GAIN + bnd];
-        if band.on && dyn_db.abs() > 0.05 && x1 - x0 > 44.0 * k {
+        // Round 44: the band list under the display already reads each band's gain, so on
+        // the curve it shows only while the band is touched (unless the user keeps the
+        // tags on the curves).
+        let touched = pointer.is_some_and(|p| p.x >= x0 && p.x <= x1 && gain.contains(p));
+        let shown = crate::views::owner_look::tags_on_curves() || touched;
+        if shown && band.on && dyn_db.abs() > 0.05 && x1 - x0 > 44.0 * k {
             let y = geo.y_gain(band.gain_db + dyn_db);
             let (dy, align) = if dyn_db < 0.0 {
                 (2.0 * k, Align2::RIGHT_TOP)
@@ -1970,8 +1985,32 @@ fn display_words(
         );
     }
 
-    // ---- the mid and the side, named where they are furthest apart ----
-    if split && lay.n > 0 {
+    // ---- the mid and the side: a legend in the gain pane's corner (round 44), or named on
+    // the curves where they are furthest apart ----
+    if split && lay.n > 0 && !crate::views::owner_look::tags_on_curves() {
+        let y = gain.top() + 8.0 * k;
+        let mut x = gain.right() - 6.0 * k;
+        // The legend draws each as the display does: the mid thick, the side thin.
+        for (key, side) in [("mb.flag_side", true), ("mb.flag_mid", false)] {
+            let r = canvas::putf(
+                b,
+                pos2(x, y),
+                Align2::RIGHT_CENTER,
+                Role::Micro,
+                ink.hue,
+                tk,
+                plate,
+                format_args!("{}", frame::tr(key)),
+            );
+            let (a, z) = (pos2(r.left() - 18.0 * k, y), pos2(r.left() - 4.0 * k, y));
+            if side {
+                b.segment(a, z, 1.5 * k, Ink::a(ink.hue, 0.8), false);
+            } else {
+                b.segment(a, z, 2.5 * k, ink.hue, false);
+            }
+            x = a.x - 12.0 * k;
+        }
+    } else if split && lay.n > 0 {
         let room = gain.right() - 80.0 * k;
         let d = |i: usize| (st.side[i].y - st.curve[i].y).abs();
         // Clear of the bands' numbered dots: a word written from a point runs some 50 pt to
@@ -2552,10 +2591,14 @@ fn la_pill(v: f32, b: &mut String) {
 /// A pill's writer: the value into the text the pill shows.
 type Pill<'a> = &'a dyn Fn(f32, &mut String);
 
-/// A level in a small cell's pill: the number alone (`-34.0`, `+6.0`) — the cell's name
-/// says it is in dB, and a unit would push the number out of a 48-pt pill.
+/// A level in a small cell's pill, with its unit (round 44): `-34.0 dB`, `+6.0 dB`.
 fn db_pill_s(v: f32, b: &mut String) {
-    let _ = write!(b, "{v:+.1}");
+    let _ = write!(b, "{v:+.1} dB");
+}
+
+/// A knee's width in a small cell's pill: `6.0 dB` (a width has no sign).
+fn knee_pill_s(v: f32, b: &mut String) {
+    let _ = write!(b, "{v:.1} dB");
 }
 
 /// A time in a small cell's pill: `1.5 ms`, `70 ms`, `1.2 s`.
@@ -2569,10 +2612,11 @@ fn ms_pill_s(v: f32, b: &mut String) {
     };
 }
 
-/// A frequency in a small cell's pill: `350 Hz`, `4.5k`, `12.0k` (typed back as it reads).
+/// A frequency in a small cell's pill: `350 Hz`, `4.5 kHz`, `12.0 kHz` (typed back as it
+/// reads).
 fn hz_pill_s(v: f32, b: &mut String) {
     let _ = if v >= 1_000.0 {
-        write!(b, "{:.1}k", v / 1_000.0)
+        write!(b, "{:.1} kHz", v / 1_000.0)
     } else {
         write!(b, "{v:.0} Hz")
     };
@@ -2586,6 +2630,19 @@ fn la_pill_s(v: f32, b: &mut String) {
     }
 }
 
+/// Under its group's caption a cell says only its own word (round 44): "Threshold" under
+/// "BELOW" is the lower threshold.
+fn cell_label(field: &str) -> Option<&'static str> {
+    match field {
+        "thr_lo" => Some("fx.mb.thr"),
+        "ratio_lo" => Some("fx.mb.ratio"),
+        "range_lo" => Some("fx.mb.range"),
+        "key_lo" => Some("fx.group.from"),
+        "key_hi" => Some("fx.group.to"),
+        _ => None,
+    }
+}
+
 /// One of a band's cells: a drag is one step; hovered, the help line says what it does.
 fn band_cell(
     host: &mut dyn FxHost,
@@ -2594,19 +2651,21 @@ fn band_cell(
     band: usize,
     field: &str,
     size: Size,
+    width: Option<f32>,
 ) {
     let small = size == Size::S;
     let format: Option<Pill<'_>> = match field {
         "ratio" | "ratio_lo" => Some(&ratio_pill),
         "la" if small => Some(&la_pill_s),
         "la" => Some(&la_pill),
-        "thr" | "range" | "thr_lo" | "range_lo" | "knee" | "gain" if small => Some(&db_pill_s),
+        "knee" if small => Some(&knee_pill_s),
+        "thr" | "range" | "thr_lo" | "range_lo" | "gain" if small => Some(&db_pill_s),
         "att" | "rel" if small => Some(&ms_pill_s),
         "key_lo" | "key_hi" if small => Some(&hz_pill_s),
         _ => None,
     };
     let k = key(band, field);
-    let resp = controls::param_with(ui, s, host, k, size, format);
+    let resp = controls::param_cell(ui, s, host, k, size, format, width, cell_label(field));
     if resp.hovered() && !resp.dragged() {
         let name = host
             .spec()
@@ -2774,8 +2833,12 @@ fn band_card(
                     remove = true;
                 }
             }
-            // The cells, in their groups.
-            let cells = Rect::from_min_max(pos2(body.left(), row.bottom() + 6.0 * k), body.max);
+            // The groups' captions, then the cells under them.
+            let caps_top = row.bottom() + 6.0 * k;
+            let cells = Rect::from_min_max(
+                pos2(body.left(), caps_top + controls::GROUP_CAPTION * k),
+                body.max,
+            );
             let mut cu = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(cells)
@@ -2789,13 +2852,48 @@ fn band_card(
             };
             let groups = if band.key_free { 3 } else { 2 };
             let need = |z: Size| controls::cells_width(&[z; 13][..n]) + groups as f32 * 12.0;
-            let size = if need(Size::M) * k <= cells.width() {
-                Size::M
+            // Small cells as wide as their whole labels (round 44), when the row has room.
+            let fields: Vec<&str> = CELLS
+                .iter()
+                .chain(KEY_CELLS.iter())
+                .take(n)
+                .copied()
+                .collect();
+            let fit: Vec<f32> = fields
+                .iter()
+                .map(|f| {
+                    let label = cell_label(f).unwrap_or_else(|| {
+                        host.spec()
+                            .kind
+                            .param(key(b, f))
+                            .map_or("", |i| i.label_key)
+                    });
+                    controls::fit_width(ui, s, label, Size::S)
+                })
+                .collect();
+            let wide = fit.iter().sum::<f32>() + (n - 1) as f32 * 4.0 + groups as f32 * 12.0;
+            let (size, widths) = if need(Size::M) * k <= cells.width() {
+                (Size::M, None)
+            } else if wide * k <= cells.width() {
+                (Size::S, Some(fit))
             } else {
-                Size::S
+                (Size::S, None)
             };
+            let caption = |cu: &egui::Ui, x0: f32, x1: f32, group: usize| {
+                let r = Rect::from_min_max(
+                    pos2(x0, caps_top),
+                    pos2(x1, caps_top + controls::GROUP_CAPTION * k),
+                );
+                with_brush(cu.painter(), |bb| {
+                    controls::group_caption(bb, r, s, Src::Key(GROUP_CAPTIONS[group]))
+                });
+            };
+            let mut group_left = cells.left();
+            let mut group = 0;
             for (i, field) in CELLS.iter().chain(KEY_CELLS.iter()).take(n).enumerate() {
                 if GROUPS.contains(&i) {
+                    caption(&cu, group_left, cu.cursor().left() - 4.0 * k, group);
+                    group += 1;
                     let (r, _) =
                         cu.allocate_exact_size(vec2(8.0 * k, cells.height()), Sense::hover());
                     with_brush(cu.painter(), |bb| {
@@ -2808,8 +2906,13 @@ fn band_card(
                         )
                     });
                 }
-                band_cell(host, &mut cu, s, b, field, size);
+                if GROUPS.contains(&i) {
+                    group_left = cu.cursor().left();
+                }
+                let width = widths.as_ref().map(|w| w[i]);
+                band_cell(host, &mut cu, s, b, field, size, width);
             }
+            caption(&cu, group_left, cu.cursor().left() - 4.0 * k, group);
         },
     );
     let learnt = controls::card_lamp_offer(ui, s, host, key(b, "on"), lamp_resp.as_ref());

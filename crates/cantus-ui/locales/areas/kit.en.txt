@@ -331,3 +331,24 @@ kit.token.text.readout = Readouts (position, time, tempo, bar numbers)
 kit.token.text.readout_secondary = Readouts, second ink
 kit.token.accent.selection_tint = Tint over selected fills
 kit.token.editor.loop_edge = Loop region's edges
+
+# Round 44 — a group's caption over its cells, and the short words under it.
+fx.group.above = Above
+fx.group.below = Below
+fx.group.response = Response
+fx.group.key = Key
+fx.group.from = From
+fx.group.to = To
+fx.group.link = Stereo link
+fx.group.fast = Fast
+fx.group.slow = Slow
+fx.group.low = Low
+fx.group.high = High
+fx.group.mid = Mid
+fx.group.corner = Corner
+fx.group.gain = Gain
+fx.group.cross_lo = Low cross
+fx.group.cross_hi = High cross
+fx.group.delay = Delay
+fx.group.amount = Amount
+fx.group.width = Width

@@ -645,7 +645,18 @@ pub fn tubes(
         );
         // Its figure over its light.
         if !inf {
-            let fy = (y - 3.0 * k).max(plot.top() + 10.0 * k);
+            let fy = if crate::views::owner_look::tags_on_curves() {
+                (y - 3.0 * k).max(plot.top() + 10.0 * k)
+            } else {
+                // Round 44: in the dark of the tube, clear of the gas's cap and of the set
+                // decay's dotted line (over it when they would meet).
+                let line = y_of(spec.get("decay"));
+                let mut fy = y - 6.0 * k;
+                if line > fy - 13.0 * k && line < fy + 2.0 * k {
+                    fy = line - 4.0 * k;
+                }
+                fy.max(plot.top() + 10.0 * k)
+            };
             canvas::putf(
                 b,
                 pos2(x, fy),

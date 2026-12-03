@@ -25,3 +25,6 @@ owner_look.clips.theme = El del tema
 owner_look.clips.soft = Suave
 owner_look.clips.medium = Medio
 owner_look.clips.vivid = Vivo
+owner_look.tags = Etiquetas de las pantallas
+owner_look.tags.clear = Fuera de las curvas
+owner_look.tags.on = Sobre las curvas

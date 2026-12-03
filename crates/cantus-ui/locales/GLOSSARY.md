@@ -10,10 +10,18 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | A stored set of a unit's values | preset | preset | preajuste |
 | The first, neutral preset | Init | Inicial | — |
 | The picker's tile sizes | S · M · L | P · M · G | — |
+| How much a compressor turns down what passes its threshold | ratio | Ratio | proporción, relación, razón |
+| How fast a dynamics unit lets go | release | Liberación | relajación |
+| How far ahead a detector hears | lookahead | Anticipación | lookahead (in Spanish text) |
+| The bend around a threshold | knee | Transición | rodilla |
 
 Where *franja* names something that is not a strip, the test lists the key: a lane of
 markers (`tempo.midi.map_kept`, `tempo.midi.map_at`), a band of gain (`lim.display_tip`),
 a crossover's band (`cedo.tip.crossover`), the ruler's loop band (`arrangement.ruler_tip`). *Tira* alone is the verb (*pulsa y tira*); after
 an article it is the noun, and the test refuses it.
+
+The owner chose the four dynamics words on 2026-12-03 (round 44): *Ratio*, as a studio says it;
+*Liberación* and *Anticipación*, as they already stood across Cantus; and *Transición* for the
+knee (*rodilla* sounds wrong to him).
 
 A new word for a concept already here goes into this table first, with the test.

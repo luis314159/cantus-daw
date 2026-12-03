@@ -691,6 +691,97 @@ pub fn param_with(
     out.resp
 }
 
+/// [`param_with`] in a cell of its own (round 44): `width` at 100 % (never narrower than
+/// its knob's cell) and, under a group's caption, a shorter word for its label: "Threshold"
+/// under "BELOW" says what "Lower threshold" said. The help line keeps the full name.
+#[allow(clippy::too_many_arguments)]
+pub fn param_cell(
+    ui: &mut Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    key: &'static str,
+    size: KnobSize,
+    format: Option<Pill<'_>>,
+    width: Option<f32>,
+    label: Option<&'static str>,
+) -> Response {
+    let spec = host.spec();
+    let Some(info) = spec.param(key) else {
+        return ui.allocate_response(Vec2::ZERO, Sense::hover());
+    };
+    let mut c = Cell::param(info, spec.get(key)).size(size);
+    if let Some(f) = format {
+        c = c.format(f);
+    }
+    if let Some(w) = width {
+        c = c.width(w);
+    }
+    if let Some(l) = label {
+        c = c.label(Src::Key(l));
+    }
+    let out = c.show_in(ui, s, host, key);
+    if let Some(v) = out.changed {
+        host.set(key, v, Some(key));
+    }
+    if out.done {
+        host.end_gesture();
+    }
+    out.resp
+}
+
+/// The width at 100 % a cell of `size` needs for its whole label in the language shown
+/// (round 44: no label is cut short): never narrower than the knob's own cell.
+pub fn fit_width(ui: &Ui, s: &Style, label_key: &str, size: KnobSize) -> f32 {
+    let t = Text {
+        src: Src::Key(label_key),
+        role: Role::Label,
+        caps: !s.t.system.recessed(),
+        align: Align2::CENTER_CENTER,
+        policy: Policy::Abbreviate,
+        color: s.t.label,
+    };
+    let w = ktext::measure(ui.ctx(), &t, s.tk()).x / s.k.max(0.01);
+    cell::size(size).x.max((w + 8.0).ceil())
+}
+
+/// The height of a group's caption over its cells, at 100 %.
+pub const GROUP_CAPTION: f32 = 14.0;
+
+/// A group's caption over its cells (round 44): its name in small caps in the dim ink,
+/// centred over `rect`, and a hairline from each side of it to the group's ends.
+pub fn group_caption(b: &mut crate::kit::Brush, rect: Rect, s: &Style, label: Src<'_>) {
+    let t = Text {
+        src: label,
+        role: Role::Micro,
+        caps: true,
+        align: Align2::CENTER_CENTER,
+        policy: Policy::Abbreviate,
+        color: s.t.text_dim,
+    };
+    let Some(p) = ktext::paint(b, rect, &t, s.tk()) else {
+        return;
+    };
+    let y = b.snap_mid(rect.center().y);
+    let ink = crate::kit::color::shade(s.t.panel, if s.t.dark { 0.14 } else { -0.14 });
+    let gap = s.s(6.0);
+    if p.rect.left() - gap > rect.left() + gap {
+        b.hline(rect.left(), p.rect.left() - gap, y, b.px(), ink);
+    }
+    if rect.right() - gap > p.rect.right() + gap {
+        b.hline(p.rect.right() + gap, rect.right(), y, b.px(), ink);
+    }
+}
+
+/// A group's caption just over its cells, from the `first` cell's rect to the `last`'s.
+pub fn caption_over(ui: &Ui, s: &Style, first: Rect, last: Rect, label: Src<'_>) {
+    let k = s.k;
+    let r = Rect::from_min_max(
+        Pos2::new(first.left(), first.top() - (GROUP_CAPTION - 1.0) * k),
+        Pos2::new(last.right(), first.top() - k),
+    );
+    with_brush(ui.painter(), |b| group_caption(b, r, s, label));
+}
+
 // ---- switches ---------------------------------------------------------------------------
 
 /// The standard height of a switch row at 100 %.

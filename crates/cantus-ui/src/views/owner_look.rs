@@ -66,6 +66,18 @@ pub enum MuteOn {
     Grey,
 }
 
+/// Where a unit's display puts its tags (round 44, the owner's answer: "configurable,
+/// the proposed one by default").
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TagPlace {
+    /// Off the data: a level in its scale's gutter, a frequency on the axis row, a curve's
+    /// name in the display's legend.
+    #[default]
+    Clear,
+    /// On the curves they name, as before round 44.
+    OnCurves,
+}
+
 /// How strongly a clip's body wears its track's colour in a dark theme (round 43).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ClipColour {
@@ -114,6 +126,8 @@ pub struct LookSettings {
     pub mute_on: MuteOn,
     /// How strongly clips wear their track's colour in a dark theme.
     pub clips: ClipColour,
+    /// Where the units' displays put their tags (round 44).
+    pub display_tags: TagPlace,
 }
 
 /// The one width of the band's choices, so their right edges line up (review mid-round 40,
@@ -229,6 +243,18 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
     ) {
         next.clips = ClipColour::ALL[i];
     }
+    if let Some(i) = choice(
+        ui,
+        "owner_look.tags",
+        usize::from(look.display_tags == TagPlace::OnCurves),
+        &["owner_look.tags.clear", "owner_look.tags.on"],
+    ) {
+        next.display_tags = if i == 0 {
+            TagPlace::Clear
+        } else {
+            TagPlace::OnCurves
+        };
+    }
     if next != look {
         set(app, next);
     }
@@ -267,11 +293,33 @@ thread_local! {
         const { std::cell::Cell::new((MuteOn::Colour, ValueStyle::Bars, false)) };
     /// The clip colour the arrangement's painters read (round 43).
     static CLIPS: std::cell::Cell<ClipColour> = const { std::cell::Cell::new(ClipColour::Theme) };
+    /// Where the units' displays put their tags (round 44).
+    static TAGS: std::cell::Cell<TagPlace> = const { std::cell::Cell::new(TagPlace::Clear) };
 }
 
 fn publish(look: &LookSettings) {
     LIVE.with(|l| l.set((look.mute_on, look.inspector_values, look.topbar_typing)));
     CLIPS.with(|c| c.set(look.clips));
+    TAGS.with(|c| c.set(look.display_tags));
+}
+
+/// Where the units' displays put their tags now.
+pub fn tag_place() -> TagPlace {
+    TAGS.with(|c| c.get())
+}
+
+/// Whether the displays put their tags on their curves (the old way, by choice).
+pub fn tags_on_curves() -> bool {
+    tag_place() == TagPlace::OnCurves
+}
+
+/// Run `f` with the tags placed as `t` on this thread, then put back what was there: for
+/// the painters' tests and the pictures.
+pub fn with_tag_place<R>(t: TagPlace, f: impl FnOnce() -> R) -> R {
+    let was = TAGS.with(|l| l.replace(t));
+    let out = f();
+    TAGS.with(|l| l.set(was));
+    out
 }
 
 /// How strongly clips wear their track's colour now (the user's choice, or the theme's).
@@ -321,6 +369,7 @@ mod tests {
         assert_eq!(d.inspector_values, ValueStyle::Bars);
         assert_eq!(d.mute_on, MuteOn::Colour);
         assert_eq!(d.clips, ClipColour::Theme);
+        assert_eq!(d.display_tags, TagPlace::Clear);
         assert_eq!(ClipColour::Medium.lane_share(), Some(0.175));
         // A settings file from before round 40 has none of them: the defaults.
         let s: crate::settings::Settings = serde_json::from_str("{}").unwrap();
@@ -334,12 +383,14 @@ mod tests {
                 inspector_values: ValueStyle::Slim,
                 mute_on: MuteOn::Grey,
                 clips: ClipColour::Vivid,
+                display_tags: TagPlace::OnCurves,
             })
             .unwrap(),
         )
         .unwrap();
         assert_eq!(back.mute_on, MuteOn::Grey);
         assert_eq!(back.clips, ClipColour::Vivid);
+        assert_eq!(back.display_tags, TagPlace::OnCurves);
         assert_eq!(back.mixer_dock, DockPlace::AfterStrips);
     }
 

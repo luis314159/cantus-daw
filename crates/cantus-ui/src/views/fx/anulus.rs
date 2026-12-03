@@ -340,7 +340,13 @@ fn partials_card(ui: &mut egui::Ui, s: &Style, rect: Rect, a: &AnulusSettings) {
                     );
                     b.dot(pos2(x, y_of(amp)), 2.5 * k, ink.hue);
                 }
+                // Round 44: the input is named on the frequency axis, where its 1k mark is,
+                // off the lines (unless the user keeps the tags on the curves).
+                let on_curves = crate::views::owner_look::tags_on_curves();
                 for (word, at) in [("100", 100.0f32), ("1k", 1_000.0), ("10k", 10_000.0)] {
+                    if !on_curves && at == 1_000.0 {
+                        continue;
+                    }
                     let t = Text::new(word, Role::Micro, ink.dim).caps(false);
                     canvas::put(
                         b,
@@ -351,26 +357,41 @@ fn partials_card(ui: &mut egui::Ui, s: &Style, rect: Rect, a: &AnulusSettings) {
                         None,
                     );
                 }
-                let t = Text::key("anulus.input", Role::Micro, ink.dim).caps(true);
-                let word = canvas::put(
-                    b,
-                    pos2(x_in + 4.0 * k, plot.top()),
-                    Align2::LEFT_TOP,
-                    &t,
-                    k,
-                    Some(ink.plate),
-                );
-                // The tone's frequency under its name, in its own case (a title in capitals
-                // would print "KHZ").
-                let t = Text::new("1 kHz", Role::Micro, ink.text).caps(false);
-                canvas::put(
-                    b,
-                    pos2(word.left(), word.bottom() + 2.0 * k),
-                    Align2::LEFT_TOP,
-                    &t,
-                    k,
-                    Some(ink.plate),
-                );
+                if on_curves {
+                    let t = Text::key("anulus.input", Role::Micro, ink.dim).caps(true);
+                    let word = canvas::put(
+                        b,
+                        pos2(x_in + 4.0 * k, plot.top()),
+                        Align2::LEFT_TOP,
+                        &t,
+                        k,
+                        Some(ink.plate),
+                    );
+                    // The tone's frequency under its name, in its own case (a title in
+                    // capitals would print "KHZ").
+                    let t = Text::new("1 kHz", Role::Micro, ink.text).caps(false);
+                    canvas::put(
+                        b,
+                        pos2(word.left(), word.bottom() + 2.0 * k),
+                        Align2::LEFT_TOP,
+                        &t,
+                        k,
+                        Some(ink.plate),
+                    );
+                } else {
+                    let t = Text::key("anulus.input", Role::Micro, ink.dim).caps(true);
+                    let at = pos2(x_in, r.bottom() - 2.0 * k);
+                    let word = canvas::put(b, at, Align2::RIGHT_BOTTOM, &t, k, Some(ink.plate));
+                    let t = Text::new("1 kHz", Role::Micro, ink.text).caps(false);
+                    canvas::put(
+                        b,
+                        pos2(word.right() + 4.0 * k, at.y),
+                        Align2::LEFT_BOTTOM,
+                        &t,
+                        k,
+                        Some(ink.plate),
+                    );
+                }
                 canvas::edge_b(b, r, &ink);
             });
         },

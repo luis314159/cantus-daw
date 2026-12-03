@@ -150,8 +150,10 @@ fn scan(app: &mut CantusApp) -> Scan {
     st.scan.clone().unwrap_or_default()
 }
 
-/// The text a field shows for each list.
-fn value(list: List, p: &AudioSettings, scan: &Scan, rate: f64) -> String {
+/// The text a field shows for each list. A device left to the system says which one that
+/// is while it runs (round 44: one name everywhere — the field, the line under the
+/// buttons and the top bar).
+fn value(list: List, p: &AudioSettings, scan: &Scan, rate: f64, f: &Facts) -> String {
     let default = t("settings.default");
     match list {
         List::Driver => p.driver.clone().unwrap_or_else(|| {
@@ -160,7 +162,13 @@ fn value(list: List, p: &AudioSettings, scan: &Scan, rate: f64) -> String {
                 .find(|d| d.is_default)
                 .map_or(default.clone(), |d| format!("{} ({default})", d.name))
         }),
-        List::Device => p.device.clone().unwrap_or(default),
+        List::Device => p.device.clone().unwrap_or_else(|| {
+            if f.live && !f.device.is_empty() {
+                format!("{default} ({})", f.device)
+            } else {
+                default.clone()
+            }
+        }),
         List::Input => match p.input_device.as_deref() {
             Some("") => t("devices.input.none"),
             // ASIO drivers are listed without being loaded: their channels are unknown (0).
@@ -172,12 +180,19 @@ fn value(list: List, p: &AudioSettings, scan: &Scan, rate: f64) -> String {
                 Some(i) => format!("{name} · {}", tf("devices.channels", &[("n", &i.channels)])),
                 None => name.to_string(),
             },
-            None => default,
+            None => match (f.live, f.input.as_deref()) {
+                (true, Some(name)) if !name.is_empty() => format!("{default} ({name})"),
+                _ => default,
+            },
         },
         List::Rate => p.sample_rate.map_or(default, |r| format!("{r} Hz")),
+        // Round 44: each figure named — the samples, and the time of one buffer.
         List::Buffer => match (p.buffer_frames, p.block_latency_ms(rate)) {
-            (Some(b), Some(ms)) => format!("{b} · {ms:.1} ms"),
-            (Some(b), None) => b.to_string(),
+            (Some(b), Some(ms)) => tf(
+                "settings.buffer.value",
+                &[("frames", &b), ("ms", &format!("{ms:.1}"))],
+            ),
+            (Some(b), None) => tf("settings.buffer.frames", &[("frames", &b)]),
             (None, _) => default,
         },
         List::Workers => workers_label(p.workers),
@@ -288,7 +303,7 @@ fn device_band(app: &mut CantusApp, ui: &mut Ui, f: &Facts) {
         (List::Buffer, "settings.buffer"),
         (List::Workers, "settings.workers"),
     ] {
-        let v = value(list, &p, &scan, f.rate);
+        let v = value(list, &p, &scan, f.rate, f);
         // r39:el-topbar — `dir-a`: a few drivers as a segment, the buffer's latency a scale.
         if !(list == List::Driver && driver_segment(app, ui, &p, &scan)) {
             field_row(app, ui, list, key, &v);
@@ -844,7 +859,9 @@ fn engine_picture(ui: &mut Ui, e: crate::engines::Engine) {
 /// Fill the page with a plausible interface for the screenshot example: two drivers, an
 /// eight-input interface with signal on its first pair, latencies, a measured offset.
 pub fn demo_setup(app: &mut CantusApp) {
-    let iface = "USB Audio Interface";
+    // The interface every picture shows (the top bar's, `shots_common/studio.rs`): one
+    // name everywhere (round 44).
+    let iface = "ASIO4ALL v2";
     app.settings.audio.driver = Some("ASIO".into());
     app.settings.audio.device = Some(iface.into());
     app.settings.audio.input_device = None;
@@ -994,7 +1011,14 @@ fn latency_scale(ui: &mut Ui, p: &AudioSettings, f: &Facts) {
         let (r, resp) = ui.allocate_exact_size(Vec2::new(w_scale, 22.0 * k), Sense::hover());
         let (tr, _) =
             ui.allocate_exact_size(Vec2::new(ui.available_width(), 22.0 * k), Sense::hover());
-        let words = tf("topbar.audio.round_trip", &[("ms", &format!("{ms:.1}"))]);
+        // Round 44: the figure says what it is — the device's round trip, or an estimate
+        // (≈) of a buffer not running yet.
+        let key = if applied && f.latency.round_trip() > 0 {
+            "devices.scale.reported"
+        } else {
+            "devices.scale.estimate"
+        };
+        let words = tf(key, &[("ms", &format!("{ms:.1}"))]);
         if resp.hovered() {
             crate::kit::hint::set_text(
                 ui.ctx(),

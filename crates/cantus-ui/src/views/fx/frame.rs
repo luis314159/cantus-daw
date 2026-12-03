@@ -178,7 +178,11 @@ pub fn designed_size(kind: EffectKind) -> Vec2 {
         // Comprimo: 1120 wide, plus its needle card in its face (round 32, dynamics).
         EffectKind::Compressor => Vec2::new(crate::views::comp_editor::designed_width(), 780.0),
         // Culmen: gain over time and the loudness, the bands and the curve, two rows of cells.
-        EffectKind::Maximizer => Vec2::new(1180.0, 720.0),
+        // Round 44: 1240 wide, for its cells' whole words and units.
+        EffectKind::Maximizer => Vec2::new(1240.0, 720.0),
+        // Latitudo: the scope and the map over two rows of cards; 1100 wide since round 44
+        // for its cells' whole words and units.
+        EffectKind::Stereo => Vec2::new(1100.0, 640.0),
         // Cribrum: the display over the movement card over the filter and output cards.
         EffectKind::AutoFilter => Vec2::new(1120.0, 800.0), // fx:cribrum
         // Fragor: the sound over the pedalboard, the board's controls beside it.

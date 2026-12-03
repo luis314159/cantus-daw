@@ -142,3 +142,4 @@ preset.vetus.vhs = VHS soundtrack
 preset.vetus.old_sampler = Old sampler
 preset.vetus.time_worn = Time-worn
 preset.vetus.chiptune_bass = Chiptune bass
+vetus.spec.floor = Noise

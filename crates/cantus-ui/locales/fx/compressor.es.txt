@@ -85,7 +85,7 @@ comp.os_tip = La etapa de ganancia y el detector a 2 o 4 veces la frecuencia: la
 
 # La curva y los medidores
 comp.effective = realimentación: en realidad {ratio}
-comp.transfer_tip = Arrastra el punto para el umbral, la curva por encima para el ratio (Mayús: sin topes), los anillos para la rodilla, el suelo discontinuo para el rango. Rueda: rodilla. Doble clic: 4:1, rodilla de 6 dB.
+comp.transfer_tip = Arrastra el punto para el umbral, la curva por encima para el ratio (Mayús: sin topes), los anillos para la transición, el suelo discontinuo para el rango. Rueda: transición. Doble clic: 4:1, transición de 6 dB.
 comp.meter_in = ENT
 comp.meter_gr = RG
 comp.meter_out = SAL

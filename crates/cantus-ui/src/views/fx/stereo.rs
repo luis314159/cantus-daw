@@ -219,7 +219,8 @@ fn body_ui(
     let area = g.rest();
     let gap = s.d(4.0);
     let row_b = controls::card_height(Size::L) * k;
-    let row_c = controls::card_height(Size::S) * k;
+    // Row C's cards carry their groups' captions over the cells (round 44).
+    let row_c = (controls::card_height(Size::S) + controls::GROUP_CAPTION) * k;
     let row_a = (area.height() - row_b - row_c - 2.0 * gap).max(200.0 * k);
 
     // Row A: the vectorscope (square) and the map.
@@ -263,13 +264,23 @@ fn body_ui(
     st.geometry = Some(geo);
 
     // Row B: the image, the width by band, the output.
+    // The crossovers' cells are as wide as their whole words (round 44).
+    let xw = [
+        controls::fit_width(ui, s, "fx.group.cross_lo", Size::S),
+        controls::fit_width(ui, s, "fx.group.cross_hi", Size::S),
+    ];
+    let wide = |z: Size, w: f32| w - controls::cells_width(&[z]);
     let wb = widths(
         &[
             &[Size::L, Size::M, Size::M, Size::M, Size::M],
             &[Size::M, Size::M, Size::M, Size::S, Size::S],
             &[Size::M],
         ],
-        &[0.0, 0.0, OUTPUT_COLUMN + 4.0],
+        &[
+            0.0,
+            wide(Size::S, xw[0]) + wide(Size::S, xw[1]),
+            OUTPUT_COLUMN + 4.0,
+        ],
     );
     let rb: Vec<Rect> = g.row(row_b, &fracs(&wb)).collect();
     controls::card(
@@ -293,20 +304,53 @@ fn body_ui(
         Src::Key("st.card.bands"),
         None,
         |ui, _| {
-            for key in ["w_lo", "w_mid", "w_hi"] {
-                controls::param(ui, &space_s, host, key, Size::M);
+            // The card's title says width: each cell says only its band.
+            for (key, word) in [
+                ("w_lo", "fx.group.low"),
+                ("w_mid", "fx.group.mid"),
+                ("w_hi", "fx.group.high"),
+            ] {
+                controls::param_cell(ui, &space_s, host, key, Size::M, None, None, Some(word));
             }
-            for key in ["x_lo", "x_hi"] {
-                controls::param_with(ui, &space_s, host, key, Size::S, Some(&hz_pill));
+            for (i, (key, word)) in [("x_lo", "fx.group.cross_lo"), ("x_hi", "fx.group.cross_hi")]
+                .into_iter()
+                .enumerate()
+            {
+                controls::param_cell(
+                    ui,
+                    &space_s,
+                    host,
+                    key,
+                    Size::S,
+                    Some(&hz_pill),
+                    Some(xw[i]),
+                    Some(word),
+                );
             }
         },
     );
     output_card(host, ui, &out_s, rb[2]);
 
     // Row C: the mid's tone, the side's tone, the mono bass, Haas.
+    // The tone cells hold `+12.0 dB` and `7.5 kHz` in the face's mono lettering.
+    let tw = [
+        controls::fit_width(ui, s, "fx.group.corner", Size::S).max(TONE_CELL),
+        controls::fit_width(ui, s, "fx.group.gain", Size::S).max(TONE_CELL),
+    ];
+    let tone_extra = 2.0 * (wide(Size::S, tw[0]) + wide(Size::S, tw[1]));
+    let hw = [
+        controls::fit_width(ui, s, "fx.group.delay", Size::S),
+        controls::fit_width(ui, s, "fx.group.amount", Size::S),
+    ];
+    let mw = controls::fit_width(ui, s, "fx.st.mono", Size::S);
     let wc = widths(
         &[&[Size::S; 4], &[Size::S; 4], &[Size::S], &[Size::S; 2]],
-        &[0.0, 0.0, SLOPE_COLUMN + 4.0, HAAS_COLUMN + 4.0],
+        &[
+            tone_extra,
+            tone_extra,
+            SLOPE_COLUMN + 4.0 + wide(Size::S, mw),
+            HAAS_COLUMN + 4.0 + wide(Size::S, hw[0]) + wide(Size::S, hw[1]),
+        ],
     );
     let rc: Vec<Rect> = g.row(row_c, &fracs(&wc)).collect();
     for (r, title, keys) in [
@@ -321,16 +365,56 @@ fn body_ui(
             ["s_lo_f", "s_lo", "s_hi_f", "s_hi"],
         ),
     ] {
-        controls::card(ui, &tone_s, r, Src::Key(title), None, |ui, _| {
+        controls::card(ui, &tone_s, r, Src::Key(title), None, |ui, cr| {
+            // The cells under their captions: GRAVE over the low shelf's corner and gain,
+            // AGUDO over the high one's.
+            let mut cu = under_captions(ui, cr.body, k);
+            let mut rects = [Rect::NOTHING; 4];
             for (i, key) in keys.into_iter().enumerate() {
                 let pill: controls::Pill<'_> = if i % 2 == 0 { &hz_pill } else { &db_pill };
-                controls::param_with(ui, &tone_s, host, key, Size::S, Some(pill));
+                let word = if i % 2 == 0 {
+                    "fx.group.corner"
+                } else {
+                    "fx.group.gain"
+                };
+                rects[i] = controls::param_cell(
+                    &mut cu,
+                    &tone_s,
+                    host,
+                    key,
+                    Size::S,
+                    Some(pill),
+                    Some(tw[i % 2]),
+                    Some(word),
+                )
+                .rect;
+            }
+            for (a, label) in [(0, "fx.group.low"), (2, "fx.group.high")] {
+                controls::caption_over(&cu, &tone_s, rects[a], rects[a + 1], Src::Key(label));
             }
         });
     }
-    mono_card(host, ui, &space_s, rc[2]);
-    haas_card(host, st, ui, &space_s, rc[3], &ss);
+    mono_card(host, ui, &space_s, rc[2], mw);
+    haas_card(host, st, ui, &space_s, rc[3], &ss, hw);
 }
+
+/// A row of cells under their groups' captions, in a card's body (round 44).
+fn under_captions(ui: &mut egui::Ui, body: Rect, k: f32) -> egui::Ui {
+    let r = Rect::from_min_max(
+        body.min + egui::vec2(0.0, controls::GROUP_CAPTION * k),
+        body.max,
+    );
+    let mut cu = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(r)
+            .layout(egui::Layout::left_to_right(egui::Align::Center)),
+    );
+    cu.spacing_mut().item_spacing.x = ui.spacing().item_spacing.x;
+    cu
+}
+
+/// A tone cell's width at 100 %: its value in mono with its unit.
+const TONE_CELL: f32 = 62.0;
 
 /// The output card's column of switches, at 100 %.
 const OUTPUT_COLUMN: f32 = 196.0;
@@ -354,10 +438,11 @@ fn output_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) 
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = s.d(4.0);
                 let third = (w - 8.0) / 3.0;
+                // Whole words on the polarity switches (round 44).
                 for (key, label) in [
-                    ("swap", "fx.st.swap"),
-                    ("inv_l", "fx.st.inv_l"),
-                    ("inv_r", "fx.st.inv_r"),
+                    ("swap", "st.pill.swap"),
+                    ("inv_l", "st.pill.inv_l"),
+                    ("inv_r", "st.pill.inv_r"),
                 ] {
                     controls::led_param(ui, s, host, key, Src::Key(label), third);
                 }
@@ -367,9 +452,18 @@ fn output_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) 
 }
 
 /// Mono below a frequency, and the crossover's slope.
-fn mono_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) {
+fn mono_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, mw: f32) {
     controls::card(ui, s, rect, Src::Key("st.card.mono"), None, |ui, _| {
-        controls::param_with(ui, s, host, "mono", Size::S, Some(&mono_pill));
+        controls::param_cell(
+            ui,
+            s,
+            host,
+            "mono",
+            Size::S,
+            Some(&mono_pill),
+            Some(mw),
+            None,
+        );
         let w = SLOPE_COLUMN;
         controls::column(ui, s, w, |ui| {
             let labels = [
@@ -404,11 +498,23 @@ fn haas_card(
     s: &Style,
     rect: Rect,
     ss: &StereoSettings,
+    hw: [f32; 2],
 ) {
     controls::card(ui, s, rect, Src::Key("st.card.haas"), None, |ui, _| {
-        controls::param_with(ui, s, host, "haas", Size::S, Some(&haas_pill));
+        let delay = Some("fx.group.delay");
+        controls::param_cell(
+            ui,
+            s,
+            host,
+            "haas",
+            Size::S,
+            Some(&haas_pill),
+            Some(hw[0]),
+            delay,
+        );
         ui.add_enabled_ui(ss.haas_mode == HaasMode::MonoSafe, |ui| {
-            controls::param(ui, s, host, "haas_amt", Size::S);
+            let amount = Some("fx.group.amount");
+            controls::param_cell(ui, s, host, "haas_amt", Size::S, None, Some(hw[1]), amount);
         });
         let w = HAAS_COLUMN;
         controls::column(ui, s, w, |ui| {
@@ -460,20 +566,20 @@ fn mono_pill(v: f32, b: &mut String) {
     }
 }
 
-/// A frequency in a small cell, its unit on the label: `110`, `7.5k`.
+/// A frequency in a small cell, with its unit (round 44): `110 Hz`, `7.5 kHz`.
 fn hz_pill(v: f32, b: &mut String) {
     use std::fmt::Write as _;
     let _ = if v >= 1_000.0 {
-        write!(b, "{:.1}k", v / 1_000.0)
+        write!(b, "{:.1} kHz", v / 1_000.0)
     } else {
-        write!(b, "{v:.0}")
+        write!(b, "{v:.0} Hz")
     };
 }
 
-/// A gain in a small cell, its unit on the label: `+1.5`.
+/// A gain in a small cell, with its unit (round 44): `+1.5 dB`.
 fn db_pill(v: f32, b: &mut String) {
     use std::fmt::Write as _;
-    let _ = write!(b, "{v:+.1}");
+    let _ = write!(b, "{v:+.1} dB");
 }
 
 /// `12.0 ms`, or `off` at 0.

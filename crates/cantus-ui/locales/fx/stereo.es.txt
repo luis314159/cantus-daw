@@ -120,3 +120,8 @@ preset.st.swap = Corregir canales intercambiados
 preset.st.polarity = Corregir una polaridad invertida
 preset.st.vocal = Voz: centrar el foco
 preset.st.bass_mono = Graves en mono, abrupto
+
+# Ronda 44 — palabras enteras en los interruptores de polaridad.
+st.pill.swap = I ↔ D
+st.pill.inv_l = Ø I
+st.pill.inv_r = Ø D

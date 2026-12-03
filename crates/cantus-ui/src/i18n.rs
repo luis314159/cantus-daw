@@ -640,6 +640,11 @@ mod tests {
                 let before = i.checked_sub(1).map(|j| words[j]);
                 let bad = match *w {
                     "preajuste" | "preajustes" => Some("preset"),
+                    // Round 44, the owner's dynamics words (GLOSSARY.md).
+                    "rodilla" | "rodillas" => Some("transición"),
+                    "relajación" | "relajaciones" => Some("liberación"),
+                    "proporción" | "proporciones" => Some("ratio"),
+                    "lookahead" => Some("anticipación"),
                     "franja" | "franjas" if !FRANJA_IS_NOT_A_STRIP.contains(key) => Some("canal"),
                     // *Tira* after an article is the noun; alone it is the verb ("pulsa y tira").
                     "tira" | "tiras" if before.is_some_and(|b| ARTICLES.contains(&b)) => {
