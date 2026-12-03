@@ -75,8 +75,16 @@ fn with_summary_parts<R>(app: &CantusApp, f: impl FnOnce(&str, usize) -> R) -> R
     SUMMARY.with(|c| {
         let mut c = c.borrow_mut();
         let pr = app.project();
-        let tuning = views::tuning::words::summary_key(pr); // r42:tuning-face
-        let key = (pr.tracks.len(), pr.strips.len(), pr.content_end().0, tuning);
+        // r42:tuning-face — the tuning; round 44: the language too (switching it left the
+        // last language's words on the bar until the song changed).
+        let tuning = views::tuning::words::summary_key(pr);
+        let key = (
+            pr.tracks.len(),
+            pr.strips.len(),
+            pr.content_end().0,
+            tuning,
+            crate::i18n::locale(),
+        );
         if c.0 != Some(key) {
             c.0 = Some(key);
             let (line, base) = summary_parts(app);
@@ -955,7 +963,7 @@ fn clip_menu(app: &mut CantusApp, ui: &mut Ui) {
 
 /// What a summary line was made from: the tracks, the strips, the song's end.
 /// r42:tuning-face — and the song's tuning (`tuning::words::summary_key`): it is in the line.
-type SummaryKey = Option<(usize, usize, i64, u64)>;
+type SummaryKey = Option<(usize, usize, i64, u64, crate::i18n::Locale)>;
 
 thread_local! {
     /// The summary line and what it was made from: made again only when that changes (no
@@ -992,6 +1000,29 @@ pub fn summary_parts(app: &CantusApp) -> (String, usize) {
     match views::tuning::words::project_summary(p) {
         Some(tuning) => (format!("{line} \u{b7} {tuning}"), base),
         None => (line, base),
+    }
+}
+
+#[cfg(test)]
+mod summary_locale_tests {
+    /// Round 44: the bar's summary follows the language at once, though nothing in the
+    /// song changed (it was cached by the song's facts alone).
+    #[test]
+    fn the_summary_follows_the_language() {
+        use crate::i18n::{locale, set_locale, Locale};
+        let app = crate::app::CantusApp::from_parts(
+            Some(crate::starter_project()),
+            cantus_engine::EngineHandle::dummy(),
+            false,
+        );
+        let was = locale();
+        set_locale(Locale::En);
+        let en = super::with_summary(&app, str::to_string);
+        set_locale(Locale::Es);
+        let es = super::with_summary(&app, str::to_string);
+        set_locale(was);
+        assert!(en.contains("tracks"), "{en}");
+        assert!(es.contains("pistas"), "{es}");
     }
 }
 

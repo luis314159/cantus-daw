@@ -1361,7 +1361,13 @@ fn reference_strip(
     if !words.status.is_empty() {
         let x = l.keys.last().map_or(r.left(), |k2| k2.right() + 12.0 * k);
         let col = if words.warn {
-            art::c(pal::WRONG)
+            // Round 44: a warning reads at 4.5:1 on the faceplate, in every console (the
+            // red measured 2.6:1 on walnut).
+            crate::kit::color::ensure_contrast(
+                art::c(pal::WRONG),
+                art::c(art::console(s).face),
+                4.5,
+            )
         } else {
             art::c(art::console(s).print)
         };

@@ -911,8 +911,13 @@ fn room_emblem(
     let kept = ((keep_ms / 200.0) * n as f32)
         .round()
         .clamp(1.0, n as f32 - 1.0) as usize;
+    // Round 44: the rings stay inside the emblem's place when the module is short (an
+    // editor giving up height, rule B): they spread at most to its half height over the
+    // arcs' sine (0.68), never over the reading above.
+    let reach = (r.height() * 0.5 / 0.69).max(20.0 * k);
+    let step = ((reach - 9.0 * k) / (n - 1) as f32).clamp(1.5 * k, 7.0 * k);
     for i in 0..n {
-        let rad = (9.0 + i as f32 * 7.0) * k;
+        let rad = 9.0 * k + i as f32 * step;
         let fade = 1.0 - i as f32 / n as f32;
         if i < kept || !on {
             b.arc(
@@ -941,16 +946,13 @@ fn room_emblem(
         }
     }
     // The wall the room's sound comes back from: a fine hatched edge.
-    let wx = src.x + (9.0 + n as f32 * 7.0) * k;
-    b.vline(
-        wx,
-        r.center().y - 30.0 * k,
-        r.center().y + 30.0 * k,
-        1.2 * k,
-        ink,
-    );
+    let wx = src.x + 9.0 * k + n as f32 * step;
+    // As tall as the place allows (30 pt each way at most).
+    let half = (r.height() * 0.5).min(30.0 * k);
+    b.vline(wx, r.center().y - half, r.center().y + half, 1.2 * k, ink);
+    let hatch = (half * 2.0 - 6.0 * k) / 6.0;
     for j in 0..7 {
-        let y = r.center().y - 27.0 * k + j as f32 * 9.0 * k;
+        let y = r.center().y - half + 3.0 * k + j as f32 * hatch;
         b.segment(
             pos2(wx, y),
             pos2(wx + 6.0 * k, y + 5.0 * k),

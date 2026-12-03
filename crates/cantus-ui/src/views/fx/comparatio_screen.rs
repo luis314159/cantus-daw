@@ -22,6 +22,9 @@ use cantus_dsp::comparatio::measure::{HIST_BINS, HIST_LO};
 use cantus_engine::fx::comparatio::{R_CREST, R_PLR, R_RANGE};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 
+/// The difference lane's least height at 100 %: +12, 0 and −12 apart on their scale.
+pub const DIFF_MIN: f32 = 40.0;
+
 /// Where the screen's pictures are.
 #[derive(Copy, Clone, Debug)]
 pub struct Plot {
@@ -35,14 +38,19 @@ pub struct Plot {
 impl Plot {
     pub fn lay(glass: Rect, k: f32) -> Plot {
         let inner = glass.shrink2(vec2(14.0 * k, 10.0 * k));
-        let low_h = (inner.height() * 0.34).max(150.0 * k);
+        // The lower pictures keep a third of the glass, 130 pt at least (round 44: 150 left
+        // the tonal balance too short when the console gives up height).
+        let low_h = (inner.height() * 0.34).max(130.0 * k);
         let top = Rect::from_min_max(
             inner.min,
             pos2(inner.right(), inner.bottom() - low_h - 12.0 * k),
         );
+        // The difference's lane keeps room for its ±12 dB scale (40 pt) when the console is
+        // short (round 44, rule B): the tonal balance gives up the height, never the lane.
+        let lane = (top.height() * 0.30).max((DIFF_MIN + 24.0 + 18.0) * k);
         let tonal = Rect::from_min_max(
             pos2(top.left() + 44.0 * k, top.top() + 30.0 * k),
-            pos2(top.right(), top.bottom() - top.height() * 0.30),
+            pos2(top.right(), top.bottom() - lane),
         );
         let diff = Rect::from_min_max(
             pos2(tonal.left(), tonal.bottom() + 24.0 * k),
@@ -204,6 +212,12 @@ fn tonal(b: &mut Brush, s: &Style, p: &Plot, pic: &Picture, mv: Color32, rv: Col
     ] {
         let y = b.snap_mid(y_of(db));
         b.hline(r.left(), r.right(), y, 0.5 * k, grat());
+        // Round 44: a short graph names every other line (0, -20, -40) so no two numbers
+        // meet; the lines all stay.
+        let tight = r.height() * 0.2 < 13.0 * k;
+        if tight && (db as i32 / 10) % 2 != 0 {
+            continue;
+        }
         put(
             b,
             k,
@@ -616,6 +630,27 @@ fn stereo(b: &mut Brush, s: &Style, r: Rect, pic: &Picture, mv: Color32, rv: Col
                 Align2::RIGHT_CENTER,
                 &Text::new(&buf, Role::Micro, *col).caps(false),
             );
+        }
+    }
+}
+
+#[cfg(test)]
+mod lane_tests {
+    use super::{Plot, DIFF_MIN};
+    use egui::{pos2, Rect};
+
+    /// Round 44: a short console (an editor giving up height, rule B) keeps the difference
+    /// lane tall enough for its +12 / 0 / −12 scale; the tonal balance gives the height.
+    #[test]
+    fn a_short_console_keeps_the_difference_lane() {
+        for (h, k) in [(330.0, 1.0), (420.0, 1.0), (560.0, 1.25), (800.0, 1.0)] {
+            let p = Plot::lay(Rect::from_min_max(pos2(0.0, 0.0), pos2(900.0, h)), k);
+            assert!(
+                p.diff.height() >= DIFF_MIN * k - 0.5,
+                "{h} at {k}: {:?}",
+                p.diff
+            );
+            assert!(p.tonal.bottom() < p.diff.top(), "{h}: the lanes overlap");
         }
     }
 }
