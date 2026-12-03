@@ -11,6 +11,9 @@ opens up as well. It is the measure round 43 used on the drums (`tools/tympanum-
     python -I piano_law.py tails     whether the sweep's rungs are clean (they are not, one is)
     python -I piano_law.py floor     whether a soft rung's high band is the piano or the file
 
+`engine` takes `--lab <dir>` (the renders' folder) and `--src a,b,...` (which renders to read,
+by their tag: `probes/c16/law.sh` uses it to read a candidate's own sweep).
+
 Why every column is printed and not a slope alone (M28, M30): a regression disagreeing with its
 own endpoints is a finding, and a span is what makes two laws comparable or not. The columns are
 the ladder's own loudness span, the high band's span, the balance (high less low) at the softest
@@ -186,12 +189,12 @@ def sweep_path(src):
     return os.path.join(LAB, RUN, 'wav', src, 'vsweep.wav')
 
 
-def engine():
+def engine(srcs=None):
     print('THE SAME LIBRARY, AND CHORDA, THROUGH THE ENGINE - layer choice plus amp_veltrack')
     print('(velocity %s left out: the tail of the stroke before it, see `tails`)'
           % ', '.join(str(v) for v in DROP_VELS))
     print()
-    for src in ['salamander', 'chorda2']:
+    for src in srcs or ['salamander', 'chorda2']:
         p = sweep_path(src)
         if not os.path.exists(p):
             print('   (%s: not rendered)' % p)
@@ -275,10 +278,17 @@ def floor():
 
 
 if __name__ == '__main__':
-    args = [a for a in sys.argv[1:]]
-    if '--lab' in args:
-        LAB = args[args.index('--lab') + 1]
-        args = [a for a in args if a != LAB and a != '--lab']
+    args = list(sys.argv[1:])
+    srcs = None
+    for flag in ('--lab', '--src'):
+        if flag in args:
+            i = args.index(flag)
+            val = args[i + 1]
+            del args[i:i + 2]
+            if flag == '--lab':
+                LAB = val
+            else:
+                srcs = val.split(',')
     what = args[0] if args else 'both'
     if what not in ('real', 'engine', 'tails', 'floor', 'both'):
         print(__doc__)
@@ -286,7 +296,7 @@ if __name__ == '__main__':
     if what in ('both', 'real'):
         real()
     if what in ('both', 'engine'):
-        engine()
+        engine(srcs)
     if what == 'tails':
         tails()
     if what == 'floor':
