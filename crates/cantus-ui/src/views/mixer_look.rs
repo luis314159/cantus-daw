@@ -114,7 +114,14 @@ impl Pal {
             empty: mix(surface, base, 0.55),
             groove: mix(well, edge, 0.55),
             meter_groove: mix(well, ink4, 0.22),
-            bar_track: mix(well, ink4, 0.35),
+            // The track of a value bar: the range's shape, 3:1 on what it lies on (round 44's
+            // second review: Chorda's and Tympanum's tracks were 1.01:1 on their panels in
+            // Night — a lone dot, no track).
+            bar_track: crate::kit::color::ensure_contrast_all(
+                mix(well, ink4, 0.35),
+                &[base, surface, t.deck],
+                3.0,
+            ),
             // r40:look — lit in the accent unless the owner's setting says grey.
             mute_on: crate::views::owner_look::mute_fill(
                 if dark { t.text_dim } else { ink3 },

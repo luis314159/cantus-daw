@@ -1363,9 +1363,16 @@ fn reference_strip(
         let col = if words.warn {
             // Round 44: a warning reads at 4.5:1 on the faceplate, in every console (the
             // red measured 2.6:1 on walnut).
-            crate::kit::color::ensure_contrast(
+            // Round 44's second review: 4.10:1 where the plate is lit (its top, its grain).
+            let con = art::console(s);
+            crate::kit::color::ensure_contrast_all(
                 art::c(pal::WRONG),
-                art::c(art::console(s).face),
+                &[
+                    art::c(con.face),
+                    art::c(con.top),
+                    art::c(con.grain),
+                    art::c(con.foot),
+                ],
                 4.5,
             )
         } else {

@@ -411,11 +411,15 @@ fn now_card(
                     format_args!("{:.1} dB", tel[tel::B_GR].max(0.0)),
                 );
                 let lat = latency_for(ds, sr);
-                line(
-                    b,
-                    frame::tr("discrimen.m.latency"),
-                    format_args!("{} smp \u{b7} {:.1} ms", lat, lat as f32 / sr * 1000.0),
+                // In the interface's language (round 44's review: "smp" in Spanish).
+                let words = crate::i18n::tf(
+                    "discrimen.m.latency_value",
+                    &[
+                        ("n", &lat.to_string()),
+                        ("ms", &format!("{:.1}", lat as f32 / sr * 1000.0)),
+                    ],
                 );
+                line(b, frame::tr("discrimen.m.latency"), format_args!("{words}"));
                 // What the mode means, in two short lines' room.
                 let words = MODE_WORDS[usize::from(ds.look_ahead)];
                 let t = Text::key(words, Role::Micro, ink.dim)

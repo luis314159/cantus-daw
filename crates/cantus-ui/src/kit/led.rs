@@ -256,10 +256,13 @@ pub fn button(b: &mut Brush, rect: Rect, s: &Style, st: State, label: Src<'_>) {
         SwitchShape::Custom(paint) => paint(b, slot, s, st),
         other => switches::paint(b, slot, s, st, other, s.hue),
     }
+    // The word at 4.5:1 on the cap it is printed on (round 44's second review: an unlit
+    // lamp's label read 3.1–3.5:1 on Culmen's and Libra's caps).
+    let cap = lamp_face.unwrap_or(pressed);
     let ink = match lamp_face {
         Some(face) if st.lit => super::color::on_fill(face),
-        _ if st.lit => s.t.text,
-        _ => s.t.label,
+        _ if st.lit => super::color::ensure_contrast(s.t.text, cap, 4.5),
+        _ => super::color::ensure_contrast(s.t.label, cap, 4.5),
     }
     .gamma_multiply(st.alpha());
     let left = if lamp_face.is_some() {

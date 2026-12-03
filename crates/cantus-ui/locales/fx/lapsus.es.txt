@@ -12,7 +12,7 @@ fx.lapsus.xfade = Fundido
 fx.lapsus.smooth = Suavizado
 fx.lapsus.notes = Notas
 fx.lapsus.retrig = Reinicio con nota
-fx.lapsus.ahead = Anticipo
+fx.lapsus.ahead = Anticipación
 fx.lapsus.out = Salida
 
 # Qué hace una nota

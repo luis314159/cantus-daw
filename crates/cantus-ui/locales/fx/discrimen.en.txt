@@ -40,6 +40,7 @@ discrimen.m.comp_t = Transient comp
 discrimen.m.comp_b = Body comp
 discrimen.m.mask = Transient share
 discrimen.m.latency = Latency
+discrimen.m.latency_value = {n} smp · {ms} ms
 discrimen.words.0 = Zero latency: the first instant of a hit goes to the body.
 discrimen.words.1 = Look-ahead: each hit is in the transient part from its first sample.
 discrimen.idle = Nothing is processed: the two parts add up to the input, bit for bit

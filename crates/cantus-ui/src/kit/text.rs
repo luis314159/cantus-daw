@@ -159,7 +159,13 @@ fn unit_ink(_face: Face) -> Option<Color32> {
 /// A unit's ink over `ground`: the theme's faint placeholder (ink 3), raised to the 4.5:1
 /// every word keeps (a placeholder's own floor is 1.8:1, for "Slot 5"; a unit is read).
 pub fn unit_ink_on(t: &crate::kit::tokens::Tokens, ground: Color32) -> Color32 {
-    super::color::ensure_contrast(t.placeholder, ground, 4.5)
+    // On every plane a cell sits on in a unit's face, not only `ground` (round 44's second
+    // review: "%" and "kHz" at 3.3–4.2:1 on Organum's, Lamina's and Unda's panels).
+    super::color::ensure_contrast_all(
+        t.placeholder,
+        &[ground, t.deck, t.panel, t.panel_raised, t.deck_title],
+        4.5,
+    )
 }
 
 /// A value's number and its unit, split at the first space ("−3.5 dB" → ("−3.5", "dB");

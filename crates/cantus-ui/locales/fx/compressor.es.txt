@@ -27,7 +27,7 @@ fx.comp.sc.q = Q
 fx.comp.sc.slope = Pendiente
 
 # Estilos
-comp.style.5 = Mastering
+comp.style.5 = Masterización
 comp.style.6 = Suave
 comp.style.7 = Bombeo
 comp.style.8 = Clásico

@@ -134,6 +134,13 @@ fn slider(
 ) {
     let p = Pal::of(s);
     let v = spec.get(k).clamp(0.0, 1.0);
+    // What the row says (`value`) is where the pedal is now — the player's foot or the set
+    // position, whichever is further down; the bar shows the same, and the set position a
+    // notch (round 44's second review: "40 %" beside a handle at 0).
+    let shown = value
+        .trim_end_matches(" %")
+        .parse::<f32>()
+        .map_or(v, |p| (p / 100.0).clamp(0.0, 1.0));
     let bar = Rect::from_min_max(
         pos2(r.left(), r.bottom() - s.s(6.0)),
         pos2(r.right(), r.bottom() - s.s(3.0)),
@@ -198,9 +205,20 @@ fn slider(
             p.ink1,
         );
         b.rrect(b.snap_rect(bar), s.s(1.5), Fill::Solid(p.bar_track));
-        let fill = Rect::from_min_size(bar.min, vec2(bar.width() * v, bar.height()));
+        let fill = Rect::from_min_size(bar.min, vec2(bar.width() * shown, bar.height()));
         b.rrect(b.snap_rect(fill), s.s(1.5), Fill::Solid(p.ink2));
-        let c = pos2(bar.left() + bar.width() * v, bar.center().y);
+        if shown > v + 0.005 {
+            // The set position, under the foot that holds it further down.
+            let x = b.snap(bar.left() + bar.width() * v);
+            b.rect(
+                Rect::from_min_max(
+                    pos2(x, bar.top() - s.s(2.0)),
+                    pos2(x + s.s(1.5), bar.bottom() + s.s(2.0)),
+                ),
+                Fill::Solid(p.ink1),
+            );
+        }
+        let c = pos2(bar.left() + bar.width() * shown, bar.center().y);
         let ink = if resp.hovered() || resp.dragged() {
             p.ink1
         } else {
