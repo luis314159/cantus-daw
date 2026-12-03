@@ -32,11 +32,33 @@ windows of five.** On this measure Chorda is not the problem, in the bass and th
 in the treble. One small thing remains: C8 reads 0.74–0.95 where the piano reads 1.30–1.55 on the
 note-following split, one key at the very top.
 
-## The lead: the same library reads 2.5–3.4 from its own files and 1.5–2.0 through the engine
+## The lead: the same library reads 2.5–3.4 from its own files and flatter through the engine
 
-The two grands' **own layers**, on the same fixed split, read **2.51 to 3.36** at C2 … C4. The
-Salamander *through the engine* reads **1.52 to 2.00**. Same instrument, same split, same recordings:
-the path halves the law. The control says where it goes — the softest and hardest of C4:
+The two grands' **own layers**, on the same fixed split, read **2.51 to 3.36** at C2 … C4, and the
+Salamander *through the engine* reads flatter. That much held. Two things in this section did not,
+and the measurement the owner asked for next — a real piano across its own dynamic range — settled
+both: **[`piano-dynamic-law.md`](piano-dynamic-law.md) is the corrected account, and what follows
+here is kept only so the correction has something to point at.**
+
+- **The control table below is withdrawn.** Its numbers (a balance of −6.0 dB at the softest C4,
+  shifting +2.6 dB; spans of 27.8 against 17.2 dB) cannot be the bands this measurement defines:
+  measured properly, the engine's softest measurable rung at C4 has its high band **52 dB** under
+  its low band and the balance opens by **31 dB**. The table was computed inline and not kept, so
+  which quantity it printed cannot be recovered — which is the lesson.
+- **The slopes 1.52–2.00 included a rung that is not a note.** The sweep strikes every two seconds
+  and a piano rings far longer, so each key's first rung sits inside the previous key's hardest
+  stroke: at velocity 20 the high band is 4 to 27 dB *under* the tail before it. Without that rung
+  the engine reads 2.14–2.39 at C2–C5.
+- **The ten decibels are real, and they are the library's own.** Salamander's sfz carries
+  `amp_veltrack=73`; Exemplar applies SFZ 1's formula for it, which is 10.8 dB of gain flat in
+  frequency. Taking it back out restores the files' own law to within 0.1–0.4. The engine is
+  faithful, and our own piano packs ask for none of it (`amp_veltrack=0`).
+
+The part of the lead that survived is the part about Chorda, and it grew teeth: Chorda reads
+1.87–2.21 at C2–C5 where a real piano reads 2.4–3.4 at C2–C4, and it is within 0.2 of the
+reference it is judged against — so **an ABX between them is blind to this by construction**.
+
+*The withdrawn table, kept for the record:*
 
 | C4, first 400 ms | low band, dB | high band, dB | the balance |
 |---|---|---|---|
@@ -44,29 +66,6 @@ the path halves the law. The control says where it goes — the softest and hard
 | through the engine, hardest | 53.4 | 50.0 | −3.4 |
 | its own file, softest | 44.7 | 38.7 | −6.1 |
 | its own file, hardest | 61.9 | 58.5 | −3.4 |
-
-**The engine reproduces the layers' brightness change exactly** — the balance shifts +2.6 dB through
-the engine against +2.5 dB in the files, so nothing is lost or invented in the layer switching. What
-differs is the **loudness span**: 27.8 dB through the engine against the files' own 17.2 dB. The same
-+2.6 dB of brightness spread over ten more decibels of loudness is a shallower slope, and that is the
-whole of the difference.
-
-So the lead, stated as narrowly as the evidence allows: **about ten decibels of the rendered dynamic
-range carry no brightness with them.** Whether that is a defect depends on a question this
-measurement cannot answer — whether the extra span belongs there — and two readings of it are
-possible:
-
-- it is **right**, because a real piano played pp to ff spans far more than the 17 dB a library's
-  layers were recorded over, and the velocity curve supplies the rest; or
-- it is **a flattening**, because on a real piano loudness and brightness grow *together*, so span
-  added without brightness makes an instrument that gets louder without opening up.
-
-If the second is true it matters more than anything measured about Chorda today, and in a way no
-listening test so far could have caught: **Chorda and its sampled reference are rendered through the
-same path, so they are diluted together**, and an ABX between them is blind to it. That is the next
-measurement — the brightness-per-decibel of a real piano recorded at a single point across its true
-dynamic range, against what the engine makes of a layered library — and it belongs to whoever owns
-Exemplar's velocity handling, not to Chorda.
 
 ## What this says about the method
 
