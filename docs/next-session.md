@@ -27,25 +27,16 @@ Lee primero:
 
 Busca la excelencia (Colosenses 3:23). Escríbeme en español.
 
-## 1. Publicar el beta.19, con el OK del dueño para cada paso hacia fuera
+## 1. El beta.19 ya está publicado (2026-12-03)
 
-El candidato es `r43/integration` en `89f8064fb`, más los documentos del cierre. Pasó todo:
+Se publicaron la etiqueta `v0.1.0-beta.19` (público `8f7559d3`), el release con sus 143
+archivos, el master público y cantusdaw.com. Todas las ejecuciones salieron verdes a la primera:
 
-- Windows: 8 900 pruebas, 0 fallos;
-- Linux: 8 858 pruebas, 0 fallos;
-- clippy y el formato limpios.
+- el ensayo, 46986649300;
+- el release, 47033757938.
 
-Los pasos:
-
-1. Publicar el candidato como `rc/0.1.0-beta.19` en cantus-daw.
-2. Ensayar `release.yml` a mano en los tres sistemas. Si algo falla, leer **todos** los fallos
-   y arreglarlos en un commit (L7).
-3. Escribir `docs/releases/v0.1.0-beta.19.preflight.md`.
-4. La etiqueta.
-5. Master, privado y público, por avance rápido.
-6. El sitio.
-7. Después, probar la actualización dentro de la app beta.18 → beta.19 en Windows
-   (`docs/beta-checklist.md`).
+Falta una sola cosa y es del dueño: probar la actualización dentro de la app beta.18 → beta.19
+en Windows (`docs/beta-checklist.md`). Es la primera que puede funcionar.
 
 ## 2. Lo que espera el oído del dueño
 
