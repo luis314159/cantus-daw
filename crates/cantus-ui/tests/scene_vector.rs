@@ -90,6 +90,33 @@ fn kit_def() -> KitDef {
     }
 }
 
+/// The reference a picture is timed against (RELEASING L3: a ratio, never a fixed number of
+/// milliseconds — beta.20's integration read the kit at 2.30 s against a 2 s budget in WSL's
+/// debug build, and under it on the next quiet run): the plainest picture the scene makes, a
+/// closed upright on the same stage at the same scale, the best of `tries`, timed in the same
+/// test.
+fn reference_ms(dark: bool, ppp: f32, tries: usize) -> f64 {
+    let v = view(
+        piano(Body::Upright, Finish::Black, 0.0, false),
+        Room::Stage,
+        dark,
+    );
+    let mut best = f64::MAX;
+    for _ in 0..tries {
+        let t0 = std::time::Instant::now();
+        let img = scene::image(&v, SIZE, ppp);
+        best = best.min(t0.elapsed().as_secs_f64() * 1e3);
+        assert_eq!(img.size[0], (SIZE.x * ppp).round() as usize);
+    }
+    best
+}
+
+/// How many closed uprights' time the worst open lid may take, and the kit: measured on the
+/// owner's machine 2026-12-04 (debug) at x1.80 and x1.49 for the lid, x2.03 to x2.49 for the
+/// kit — about twice that, for a runner's other caches.
+const LID_RATIO: f64 = 4.0;
+const KIT_RATIO: f64 = 5.0;
+
 fn view(subject: Subject, room: Room, dark: bool) -> SceneView {
     SceneView {
         subject,
@@ -333,9 +360,18 @@ fn a_lid_drag_rebuilds_within_its_budget() {
             }
             worst = worst.max(best);
         }
-        println!("lid drag at {ppp}x: worst build {worst:.0} ms");
-        // Generous in CI (debug, shared runners): the measured figure is in the report.
-        assert!(worst < 2000.0, "{worst} ms at {ppp}x");
+        let base = reference_ms(true, ppp, 3);
+        let ratio = worst / base;
+        println!(
+            "lid drag at {ppp}x: worst build {worst:.0} ms, a closed upright {base:.0} ms \
+             (x{ratio:.2})"
+        );
+        // The open lid against the closed upright timed beside it (L3); the ceiling is
+        // generous, the measured ratio is in the report.
+        assert!(
+            ratio < LID_RATIO,
+            "{worst:.0} ms against {base:.0} ms at {ppp}x"
+        );
     }
 }
 
@@ -363,11 +399,17 @@ fn the_kit_builds_within_its_budget() {
                 best = best.min(t0.elapsed().as_secs_f64() * 1e3);
                 assert_eq!(img.size[0], (SIZE.x * ppp).round() as usize);
             }
+            let base = reference_ms(dark, ppp, 5);
+            let ratio = best / base;
             println!(
                 "kit on the stage (dark {dark}) at {ppp}x: build {best_build:.1} ms \
-                 ({ops} ops), picture {best:.1} ms"
+                 ({ops} ops), picture {best:.1} ms, a closed upright {base:.1} ms \
+                 (x{ratio:.2})"
             );
-            assert!(best < 2000.0, "{best} ms at {ppp}x");
+            assert!(
+                ratio < KIT_RATIO,
+                "{best:.0} ms against {base:.0} ms at {ppp}x"
+            );
         }
     }
 }

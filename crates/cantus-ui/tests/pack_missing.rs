@@ -571,6 +571,11 @@ fn finding_the_folder_repoints_the_files_it_holds() {
     );
 }
 
+/// How many plain frames' time an edit's frame may take, the plain frame floored at 0.1 ms
+/// (measured on the owner's machine 2026-12-04, debug: medians 28.3 against 27.7 µs, x1.02; a
+/// scan of 639 files on the frame would cost milliseconds).
+const EDIT_RATIO: f64 = 10.0;
+
 /// The disk is never checked on the interface's time, and edits that do not touch a sample
 /// path start no scan: a 639-file piano and sixty edits cost the frame a hash.
 #[test]
@@ -587,6 +592,7 @@ fn edits_start_no_scan_and_a_frame_stays_cheap_with_a_639_file_pack() {
     let scans = a.samples.missing.scans;
     let track = a.project().tracks[0].id;
     let mut worst = std::time::Duration::ZERO;
+    let mut edit_times = Vec::with_capacity(60);
     for i in 0..60 {
         assert!(a.exec(Command::SetTrackName {
             id: track,
@@ -594,6 +600,7 @@ fn edits_start_no_scan_and_a_frame_stays_cheap_with_a_639_file_pack() {
         }));
         let t = std::time::Instant::now();
         frame(&mut a, &ctx, vec![]);
+        edit_times.push(t.elapsed());
         worst = worst.max(t.elapsed());
     }
     assert_eq!(
@@ -601,9 +608,28 @@ fn edits_start_no_scan_and_a_frame_stays_cheap_with_a_639_file_pack() {
         "no scan for edits that touch no sample"
     );
     assert!(!a.samples.missing.busy());
+    // RELEASING L3: the edits' frames against frames without an edit, timed beside them, the
+    // medians compared (beta.20's integration: a fixed 8 ms on the worst of sixty failed under
+    // a loaded machine and passed quiet). A scan on the frame would cost the disk's time for
+    // 639 files, many times a frame's.
+    let mut plain = Vec::with_capacity(60);
+    for _ in 0..60 {
+        let t = std::time::Instant::now();
+        frame(&mut a, &ctx, vec![]);
+        plain.push(t.elapsed());
+    }
+    let median = |v: &mut Vec<std::time::Duration>| {
+        v.sort();
+        v[v.len() / 2]
+    };
+    let mut edits = edit_times;
+    let (e, p) = (median(&mut edits), median(&mut plain));
+    println!(
+        "639 pack files: an edit's frame {e:?}, a plain frame {p:?} (medians); worst {worst:?}"
+    );
     assert!(
-        worst < std::time::Duration::from_millis(8),
-        "a frame with 639 pack files costs {worst:?}"
+        e.as_secs_f64() < EDIT_RATIO * p.as_secs_f64().max(1e-4),
+        "an edit's frame {e:?} against a plain frame {p:?} with 639 pack files"
     );
     // Changing a sample path does start one, off the frame.
     let piano = a
