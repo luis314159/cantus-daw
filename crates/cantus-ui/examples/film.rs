@@ -3610,6 +3610,93 @@ fn take_vmidi(o: &Opts) {
     d.finish();
 }
 
+/// The score short: *Morning Light*'s piano part in the piano roll, playing; the score button
+/// opens the staff under it; one note drawn in the roll appears on the staff.
+fn take_vscore(o: &Opts) {
+    use cantus_ui::views::piano_roll::Tool;
+    use cantus_ui::i18n::t;
+    let mut d = Director::new(o, "v-score", (0.0, 26.0));
+    d.open_demo("ballad");
+    let piano = d.track("demos.track.melody");
+    d.app.select_track(piano);
+    // The piano's clip with the most notes in the song's first sixteen bars.
+    let limit = d.bar(24.0).0;
+    let (clip, start, low, high, count) = {
+        let tr = d.app.project().track(piano).expect("the piano track");
+        let c = tr
+            .clips
+            .iter()
+            .filter(|c| c.start.0 < limit)
+            .max_by_key(|c| c.notes.len())
+            .expect("a piano clip");
+        let low = c.notes.iter().map(|n| n.pitch).min().unwrap_or(60);
+        let high = c.notes.iter().map(|n| n.pitch).max().unwrap_or(72);
+        (c.id, c.start, low, high, c.notes.len())
+    };
+    d.note("clip_notes", count.into());
+    d.app.show_central(cantus_ui::app::CentralView::PianoRoll);
+    d.app.select_clip(piano, clip);
+    d.app.piano_roll.tool = Tool::Draw;
+    d.app.piano_roll.last_note_length = Ticks::from_beats_f64(1.0);
+    d.app.score.split_open = false;
+    d.app.score.split_h = 300.0;
+    d.app.workspace.toggle_maximise(cantus_ui::views::workspace::Pane::PianoRoll);
+    d.idle(3);
+    let g = d.app.piano_roll.grid_rect;
+    d.app.piano_roll.scroll_beats = 0.0;
+    d.app.piano_roll.px_per_beat = (g.width() - 20.0) / 8.0;
+    let rows = (high - low + 5) as f32;
+    d.app.piano_roll.key_height = (g.height() / rows).clamp(10.0, 26.0);
+    d.app.piano_roll.top_lane = high as f32 + 3.0;
+    d.idle(4);
+    let region = |d: &Director| {
+        let g = d.app.piano_roll.grid_rect;
+        Rect::from_min_max(
+            Pos2::new(g.left() - 80.0, g.top() - 90.0),
+            Pos2::new(g.left() + 700.0, d.screen().bottom() - 24.0),
+        )
+    };
+    let f = d.fit(region(&d), 8.0, 2.5);
+    d.cut_to(f);
+    d.play_from(start, 0.3);
+    d.roll();
+    d.cursor = true;
+    d.pointer = Pos2::new(d.o.size.x * 0.6, d.o.size.y * 0.4);
+    let at = |d: &Director| d.frame as f64 / d.o.fps as f64;
+    // 0–5 s: the notes in the piano roll, playing.
+    d.until(5.0);
+    // 5–13 s: the score button; the staff opens under the roll.
+    let score_at = at(&d);
+    d.note("score_at", score_at.into());
+    match d.text(&t("score.show")) {
+        Some(r) => {
+            d.go(r.center());
+            d.idle(d.frames_for(300.0));
+            d.click();
+        }
+        None => {
+            d.dump("the piano roll's toolbar");
+            d.did("no score button found by its word: opened by its call");
+            d.app.score.split_open = true;
+        }
+    }
+    d.idle(d.frames_for(500.0));
+    let f = d.fit(region(&d), 8.0, 2.5);
+    d.frame_to(f, 500.0);
+    d.until(13.0);
+    // 13–24 s: one note drawn in the roll, on the staff at once.
+    let edit_at = at(&d);
+    d.note("edit_at", edit_at.into());
+    let pr = &d.app.piano_roll;
+    let x = pr.grid_rect.left() + (3.12 - pr.scroll_beats) * pr.px_per_beat;
+    let y = pr.grid_rect.top() + (pr.top_lane - (high as f32 + 1.0) - 0.5) * pr.key_height;
+    d.go(Pos2::new(x, y));
+    d.idle(d.frames_for(300.0));
+    d.click();
+    d.until(24.0);
+    d.finish();
+}
+
 const TAKES: &[(&[&str], Take)] = &[
     (
         &["look-heart", "look-ballad", "look-funk", "look-house"],
@@ -3630,6 +3717,7 @@ const TAKES: &[(&[&str], Take)] = &[
     (&["v-shido"], take_shido),
     (&["v-sidechain"], take_vsidechain),
     (&["v-midi"], take_vmidi),
+    (&["v-score"], take_vscore),
 ];
 
 fn main() {
