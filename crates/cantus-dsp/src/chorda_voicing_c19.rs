@@ -1,4 +1,4 @@
-//! Chorda's candidate 19 (`DSP_VERSION` 23; round 44, ADR 0098's ninth amendment,
+//! Chorda's candidate 19 (`DSP_VERSION` 23, at candidate 18's level from 24; round 44, ADR 0098's ninth amendment,
 //! `docs/round44/chorda-c19.md`): what ships over candidate 18 after measuring a real piano's
 //! **dynamic law** — how its top end grows with its body across a note's velocity ladder
 //! (`docs/round44/piano-dynamic-law.md`). Two grands at three microphone positions read **2.4 to
@@ -25,7 +25,14 @@
 //!   candidate 18's 1.22: the one regression, known and named**;
 //! - **the top octave as it was** (`vmin_treble` 0.712 → 0.712 × 0.95 / 1.4: the treble ramp
 //!   takes back what `vmin` added, so from C7 up the product is candidate 18's) — the owner's
-//!   standing word on C7–C8.
+//!   standing word on C7–C8;
+//! - **its level where candidate 18's was** (`output` 0.03995 → 0.036561, −0.77 dB; `DSP_VERSION`
+//!   24): the faster slowest hammer lifts the soft and mezzo strokes, and the factory presets
+//!   came out 0.6–1.1 dB louder on the browser's phrase (`tests/preset_render.rs`, mean +0.77),
+//!   twenty-one of them over their window's +2 LU. A gain alone, after the strings: the law, the
+//!   balances and the owner's blind test (every clip at one loudness) are unchanged by it, and
+//!   against candidate 18 *at this level* the hardest stroke is still candidate 18's to the bit
+//!   and the top octave its own (`chorda_tests_law.rs`).
 //!
 //! What it ships, through the voicing lab at the sweep's velocities 30 … 127 (0–400 ms; the
 //! grands in brackets): the law C2 2.51 (2.78–3.25), C3 2.43 (2.44–3.39), C4 2.00 (2.62–3.08),
@@ -42,5 +49,6 @@
 /// The pass's spec, over candidate 18's.
 pub const SPEC: &str = concat!(
     "felt_soft=0.5,felt_soft.from=21,felt_soft.to=64,",
-    "vmin=1.4,vmin_treble=0.48314285714285715",
+    "vmin=1.4,vmin_treble=0.48314285714285715,",
+    "output=0.03656089205828695",
 );

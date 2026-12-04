@@ -1,4 +1,4 @@
-//! Chorda's candidate 19 end to end (round 44, `DSP_VERSION` 23, ADR 0098's ninth amendment,
+//! Chorda's candidate 19 end to end (round 44, `DSP_VERSION` 23–24, ADR 0098's ninth amendment,
 //! `docs/round44/chorda-c19.md`), on the boot path: a Chorda track added the way the instrument
 //! picker adds one, played at a ladder of velocities through the real engine's offline render,
 //! **opens up with the stroke the way a piano does** — the energy over 2 kHz grows about two and

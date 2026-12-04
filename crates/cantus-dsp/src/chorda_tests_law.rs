@@ -60,6 +60,14 @@ fn bands(v: Voicing, key: u8, vel: f32) -> (f64, f64) {
     (10.0 * math::log10(lo), 10.0 * math::log10(hi))
 }
 
+/// Candidate 18 at candidate 19's level (`output` trimmed 0.77 dB, `DSP_VERSION` 24): what the
+/// tests below compare with, so they hold the voicing's change and not the level's.
+fn c18_level() -> Voicing {
+    let mut v = Voicing::c18();
+    v.output = Voicing::shipped().output;
+    v
+}
+
 /// The law: the least-squares slope of the high band on the low one across [`VELS`].
 fn law(v: Voicing, key: u8) -> f64 {
     let pts: Vec<(f64, f64)> = VELS.iter().map(|&vel| bands(v, key, vel)).collect();
@@ -100,7 +108,7 @@ fn the_hardest_stroke_is_candidate_18s_and_the_soft_one_louder_not_brighter() {
     for key in [36u8, 48, 60] {
         let (now, was) = (
             bands(Voicing::shipped(), key, 127.0),
-            bands(Voicing::c18(), key, 127.0),
+            bands(c18_level(), key, 127.0),
         );
         assert_eq!(now, was, "key {key}: the hardest stroke moved");
     }
@@ -112,7 +120,7 @@ fn the_hardest_stroke_is_candidate_18s_and_the_soft_one_louder_not_brighter() {
     for key in [36u8, 48, 60] {
         let (now, was) = (
             bands(Voicing::shipped(), key, 30.0),
-            bands(Voicing::c18(), key, 30.0),
+            bands(c18_level(), key, 30.0),
         );
         let (bn, bw) = (now.1 - now.0, was.1 - was.0);
         eprintln!(
@@ -135,7 +143,7 @@ fn the_top_octave_is_candidate_18s() {
         for vel in [0.3f32, 0.7, 1.0] {
             let ev = [(0, Ev::On(key, vel, 1))];
             let (nl, nr) = perform(&mut piano_for(Voicing::shipped()), &ev, 24_000, 256, 1);
-            let (wl, wr) = perform(&mut piano_for(Voicing::c18()), &ev, 24_000, 256, 1);
+            let (wl, wr) = perform(&mut piano_for(c18_level()), &ev, 24_000, 256, 1);
             let d: f64 = nl
                 .iter()
                 .zip(&wl)
@@ -158,4 +166,14 @@ fn the_top_octave_is_candidate_18s() {
             );
         }
     }
+}
+
+#[test]
+fn the_level_is_trimmed_by_what_the_slowest_hammer_added() {
+    // The factory presets on the browser's phrase: +0.77 dB mean from candidate 18 to 19 before
+    // the trim (`docs/round44/chorda-c19.md`, *The level*). A gain and nothing else: every other
+    // number of the voicing is candidate 18's with 19's spec over it.
+    let (now, was) = (Voicing::shipped().output, Voicing::c18().output);
+    let db = 20.0 * math::log10(now / was);
+    assert!((db + 0.77).abs() < 1e-9, "the trim is {db:+.4} dB");
 }

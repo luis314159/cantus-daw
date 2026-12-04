@@ -251,10 +251,11 @@ fn rests(mut c: Chorda) {
 /// default, and its bits are the same.
 const MODEL_2_BETA14: u64 = 0x663b_f285_d17a_ebdd;
 
-/// Model 2 as it ships since `DSP_VERSION` 23 (round 44: candidate 19 over candidate 18,
-/// a new unit's own voicing with no `set_voicing`), on its own keyboard, hashed — the same
-/// phrase as [`MODEL_2_BETA14`]'s.
-const MODEL_2_SHIPPED: u64 = 0x0b65_ad31_7bcb_e422;
+/// Model 2 as it ships since `DSP_VERSION` 24 (round 44: candidate 19 over candidate 18, at
+/// candidate 18's level — 23 had it 0.77 dB louder and never shipped; a new unit's own voicing
+/// with no `set_voicing`), on its own keyboard, hashed — the same phrase as
+/// [`MODEL_2_BETA14`]'s.
+const MODEL_2_SHIPPED: u64 = 0xd10c_aa03_90f5_89d6;
 
 /// Model 2 at candidate 18 (`DSP_VERSION` 18–22, as the owner's blind kit 18 played it) —
 /// the hash `MODEL_2_SHIPPED` held then; since `DSP_VERSION` 23 it is named
@@ -411,7 +412,7 @@ fn model_2_at_its_shipped_voicing_renders_to_the_bits_it_does() {
     eprintln!("model 2 (shipped voicing: candidate 19 over candidate 18) phrase hash: {h:#018x}");
     assert!(l.iter().chain(&r).any(|x| *x != 0.0));
     if std::env::var_os("CANTUS_GOLDEN_DUMP").is_some() {
-        // The size of the change from candidate 18 (`DSP_VERSION` 22 → 23).
+        // The size of the change from candidate 18 (`DSP_VERSION` 22 → 24).
         let (cl, cr) = perform(&mut piano_for(Voicing::c18()), &phrase(), 24_000, 256, 1);
         let d: Vec<f64> = l
             .iter()

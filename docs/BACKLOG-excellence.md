@@ -3477,6 +3477,19 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
   as our own piano packs already write, while a pack a user loads keeps honouring its own file.
   Nothing here changes a shipped sound.
 
+- **Chorda's candidate 19 is the shipped voicing from beta.20 on (round 44,
+  `docs/round44/chorda-c19.md`, DSP_VERSION 23).** The law above, applied: `felt_soft` 0.5 below
+  C4, the slowest hammer at 1.4, C2's law 2.45 through the app. The owner's ABX (2026-12-04):
+  candidate 18 against 19 not told apart overall (11/16) but heard 7 of 7 in the pp phrases, the
+  only ones it changes; preferences "same" six times of six; **his word, it ships.** Still told
+  from the Salamander (15/16, which he prefers 4 to 1). **His notes, open:** (1) the reference is
+  *sweeter, more mids*, ours *more metallic and bright* — measure the 300 Hz–2 kHz balance and
+  the 3–6 kHz shelf against the two grands at a matched loudness before touching anything; (2) *a
+  wood-like squeak of the hammers' mechanism* in the top phrase's first notes — find which noise
+  (knock, landing, key return) and at which key and velocity; (3) **a "sweet" voicing mode** that
+  emulates the warmer piano, today's sound kept as the other choice (his idea; a voicing preset
+  over `UserVoicing`, judged blind against the Salamander).
+
 - **Withdrawn: the first reading of the above, which said the extra span was 27.8 dB against 17.2
   and might be Exemplar's velocity curve (round 44, `docs/round44/chorda-dynamic-law-2.md`).** Measured while
   asking whether round 43's dynamic law could improve Chorda. It could, and the first thing it

@@ -445,7 +445,7 @@ impl Voicing {
         v
     }
 
-    /// What ships (`DSP_VERSION` 23, round 44, `docs/round44/piano-dynamic-law.md`): candidate
+    /// What ships (`DSP_VERSION` 23, its level 24, round 44, `docs/round44/piano-dynamic-law.md`): candidate
     /// 18, then candidate 19 — [`c19::SPEC`] applied over it (the soft strokes' felt softer, so
     /// a pp darkens the way a piano's does; the slowest hammer faster, so the dynamic range stays
     /// a piano's; the top octave as it was).

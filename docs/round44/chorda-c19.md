@@ -104,15 +104,36 @@ falls short, so the crossing moves to the second hump and the number doubles. Th
   with its old bits, the shipped chain, and `tests_law`: C2's and C3's law through the DSP's own FFT
   (2.21 → 2.51, 2.11 → 2.39, against the lab's 2.20 → 2.51 and 2.12 → 2.43), the hardest stroke
   candidate 18's to the bit, a pp louder and not brighter, the top octave under −100 dB.
-- `cantus-ui`: **`chorda_c19_e2e`** — a Chorda added the way the picker adds one, C2 at six velocities through the engine's offline render, each stroke checked clear of the last one's tail: **the law 2.45**, the balance opening +30.5 dB from pp to ff (candidate 18 reads 2.20 in the lab); `chorda_c17_e2e`, `chorda_model2_e2e`, `chorda_presets_e2e` pass; `chorda_abx`'s nine, among them `the_kits_shipped_chorda_is_the_apps` (the kit's Chorda is the picker's, bit for bit). `preset_render`, run alone on a quiet machine: **2 passed** — every factory preset of every unit inside its level window, unclipped and under its CPU budget; Chorda's at +0.7 … +1.5 LU of their target, as under candidate 18.
+- `cantus-ui`: **`chorda_c19_e2e`** — a Chorda added the way the picker adds one, C2 at six velocities through the engine's offline render, each stroke checked clear of the last one's tail: **the law 2.45**, the balance opening +30.5 dB from pp to ff (candidate 18 reads 2.20 in the lab); `chorda_c17_e2e`, `chorda_model2_e2e`, `chorda_presets_e2e` pass; `chorda_abx`'s nine, among them `the_kits_shipped_chorda_is_the_apps` (the kit's Chorda is the picker's, bit for bit). `preset_render`: **it failed at `DSP_VERSION` 23**, and a first Windows run that said otherwise was wrong — see *The level* below; at 24, **2 passed**, Chorda's presets at +0.1 … +1.6 LU of their target (candidate 18's to a mean of 0.00 dB).
 - The kit's page: `abx_browser_check.mjs` in Edge and online, **190 passed, 0 failed**.
-- Linux (`tools/wsl/check.sh`, `-D warnings`): clippy found one index loop in `chorda_c19_e2e` (fixed, 0a42d5e21); the clippy rerun and the Linux test run were stopped by the disk guard (F: under 15 GB, from other work on the drive) and are **still owed**.
+- Linux (`tools/wsl/check.sh`, `-D warnings`): clippy found one index loop in `chorda_c19_e2e` (fixed, 0a42d5e21), then passed at 3f715db86; the test run there, **8 862 passed and one failed, `preset_render`** — which is how *The level* below was found.
 
-## The size of the change (`DSP_VERSION` 22 → 23)
+## The level (`DSP_VERSION` 24)
 
-Model 2's pinned 0.5 s phrase against candidate 18: max |Δ| 0.0236, RMS of Δ 0.00579 (−44.7 dBFS),
-its RMS 0.2178 → 0.2197 (+0.08 dB); new pin `0x0b65_ad31_7bcb_e422`. Every other unit's goldens,
-model 1 and every earlier voicing unchanged; no golden hash moved.
+Linux's `preset_render` failed at 23: **twenty-one of Chorda's factory presets at +2.0 … +2.3 LU**,
+past the browser's +2 window. Candidate 19's faster slowest hammer (`vmin` 1.4) lifts the soft and
+mezzo strokes, and the presets' phrase is mostly those: **+0.77 dB on average (0.6 … 1.1)** over
+candidate 18, the same on Linux and on Windows. A Windows run on 2026-12-03 had reported them inside
+the window — **its test binary held candidate 18**: cargo had not rebuilt it after the voicing
+changed (no `felt_soft` and no candidate-19 spec in the `.exe`; the e2e test's binary, built
+earlier, had both). Touching the voicing's sources rebuilt it, and Windows then failed as Linux
+did. The lesson: a number read from a test binary is checked against the source it claims to be
+(here, `grep` for the spec string in the binary) before it is written down.
+
+The fix is a gain: the voicing's `output` 0.03995 → 0.036561 (−0.77 dB, the measured mean), in
+candidate 19's spec. It sits after the strings, so the law, every balance and the owner's blind test
+(every clip at one loudness) are unchanged; the tests that compare with candidate 18 compare with it
+*at this level* (`c18_level()`), and the hardest stroke is still candidate 18's to the bit, the top
+octave its own. Chorda's presets on the browser's phrase are back at candidate 18's level (mean
+0.00, −0.2 … +0.4 dB), +0.1 … +1.6 LU of their target. 23 never shipped.
+
+## The size of the change (`DSP_VERSION` 22 → 23 → 24)
+
+Model 2's pinned 0.5 s phrase against candidate 18: at 23, max |Δ| 0.0236, RMS of Δ 0.00579
+(−44.7 dBFS), its RMS 0.2178 → 0.2197 (+0.08 dB), pin `0x0b65_ad31_7bcb_e422`; **at 24**, max |Δ|
+0.0794, RMS of Δ 0.0175 (−35.1 dBFS), its RMS 0.2178 → 0.2010 (−0.69 dB; against 23, −0.77 dB
+exactly), **pin `0xd10c_aa03_90f5_89d6`**. Every other unit's goldens, model 1 and every earlier
+voicing unchanged; no other golden hash moved.
 
 ## The blind test
 
@@ -123,3 +144,25 @@ lab, and the Salamander through the engine; the seven phrases at −20 LUFS. Kit
 key); the key beside it in `chorda-abx19-key\`. **The extra part is the one that decides this
 time**: candidate 18 against 19, 16 trials. Where to listen: the soft chords, the ballad and middle
 C for the darker pp; the bass for the named regression; the top and the ff chord should not move.
+
+## The owner's verdict (2026-12-04): candidate 19 ships in beta.20
+
+Results `F:\projects\cantus-work\listen\chorda-abx19-results\` (one listener, headphones),
+read with `tools/listening/abx_read.py` and the kit's key:
+
+- **The extra part, candidate 18 against 19: 11/16, p = 0.105** — not told apart at α 0.05. The
+  answers lean on one side (*b* 14 times of 16), so the count says little either way; **where he
+  did hear it is where candidate 19 changed the sound**: the soft chords 3/3, the bass 2/2,
+  middle C 2/2 (7 of 7 in the pp phrases), against the top 0/2 and the ff chord 1/2, the two
+  phrases that should not move — which is the design's own pattern.
+- **Preferences between 18 and 19: "same" in all six.** Both catch trials passed.
+- **Against the Salamander: 15/16 (p = 0.0003)** — still told apart. Preferences: the Salamander
+  4 (bass, top, ballad, fast run), candidate 19 1 (the ff chord), "same" 2.
+- **His word: the new version goes in** (relayed by the integrating session, 2026-12-04).
+
+His notes, recorded for later and not acted on in this round (BACKLOG §3e):
+
+- the Salamander is **sweeter, with more mids**; ours is **more metallic and bright**;
+- in the top phrase's first notes, **a wood-like squeak from the hammers' mechanism**;
+- an idea: **a voicing mode that emulates the sweeter piano** while keeping today's sound as the
+  other choice — "más versátil y completo".

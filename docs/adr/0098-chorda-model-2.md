@@ -689,7 +689,7 @@ Dark Felt and Cinematic Felt are set by ear against the grands' soft layers, and
 | Through the app: a character preset applied, the Voicing view's knob dragged by the pointer, rendered by the engine; undone, the bits return | `cantus-ui` `chorda_presets_e2e` |
 | Every preset inside its level window | `cantus-ui` `preset_render` |
 
-## Amended by candidate 19: a pp that darkens the way a piano's does (round 44, `DSP_VERSION` 23 — awaiting the owner's ear)
+## Amended by candidate 19: a pp that darkens the way a piano's does (round 44, `DSP_VERSION` 23–24 — the owner's ear: it ships, 2026-12-04)
 
 Measured, not heard first: `docs/round44/piano-dynamic-law.md` read a real piano's **dynamic law**
 — the slope of the energy over 2 kHz against the energy under it across a note's velocity ladder
@@ -750,8 +750,13 @@ number.
 | The hardest stroke is candidate 18's to the bit; the softest louder and not brighter | `tests_law::the_hardest_stroke_is_candidate_18s_and_the_soft_one_louder_not_brighter` |
 | The top octave is candidate 18's (under −100 dB at C7, D♯7 … C8, three velocities) | `tests_law::the_top_octave_is_candidate_18s` |
 | Through the app: a Chorda added by the picker, C2 at six velocities through the engine's render, each stroke clear of the last's tail; its law > 2.35 | `cantus-ui` `chorda_c19_e2e` |
+| Its level is candidate 18's (`DSP_VERSION` 24): the output trimmed −0.77 dB, the factory presets' mean lift at 23; the tests above compare with candidate 18 at that level | `tests_law::the_level_is_trimmed_by_what_the_slowest_hammer_added`; `cantus-ui` `preset_render` |
 
-### The size of the change (`DSP_VERSION` 22 → 23)
+### The size of the change (`DSP_VERSION` 22 → 23 → 24)
+
+At 24 (candidate 19 at candidate 18's level, `docs/round44/chorda-c19.md` *The level*): the pinned
+phrase against candidate 18, max \|Δ\| 0.0794, RMS of Δ 0.0175 (−35.1 dBFS), its RMS 0.2178 →
+0.2010 (−0.69 dB); pin `0xd10c_aa03_90f5_89d6`. At 23, never shipped:
 
 | Render | max \|Δ\| | RMS of Δ | |
 |---|---|---|---|
