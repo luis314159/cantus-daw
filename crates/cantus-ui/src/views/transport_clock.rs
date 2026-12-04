@@ -13,8 +13,9 @@ use crate::kit::hint::{self, Caps};
 use crate::kit::text::{self, Role, Text};
 use crate::kit::with_brush;
 use crate::views;
+use crate::views::owner_look::ClockFace;
 use cantus_core::{Ticks, TimeSignature};
-use egui::{Align2, Id, Pos2, Rect, Sense, Ui};
+use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Ui};
 use std::cell::RefCell;
 use std::fmt::Write as _;
 
@@ -31,7 +32,6 @@ thread_local! {
 /// The ticks' size and the time's, at 100 %.
 const TICKS_PX: f32 = 15.0;
 const TIME_PX: f32 = 12.0;
-const CAPTION_PX: f32 = 9.0;
 
 /// The digits of the beat and of the tick in `metre`: 10 beats or more take two, a beat of
 /// 1 000 ticks or more (a half note) takes four.
@@ -82,24 +82,41 @@ fn digit_widths(ctx: &egui::Context, s: &Style, metre: TimeSignature, bars: usiz
     )
 }
 
-/// The time's column: the widest of the time, its caption and a take's time.
+/// The time's column: the widest of the time, its legend and a take's time.
 fn side_w(ctx: &egui::Context, s: &Style) -> f32 {
     p::measure(ctx, "88:88.88", Role::Body, TIME_PX, s)
         .max(p::measure_key(
             ctx,
-            "topbar.clock_caption",
-            Role::Control,
-            CAPTION_PX,
+            "topbar.time_caption",
+            Role::Micro,
+            LEGEND_PX,
             s,
         ))
         .max(p::measure(ctx, "888:88.8", Role::Label, 11.0, s) + 13.0 * s.k)
 }
 
-/// The clock's widths: compact (bar.beat and ticks) and full (the time beside them).
+/// The glass's padding each side, at 100 % (round 44: the position in a glass, FL's LCD).
+const GLASS_PAD: f32 = 5.0;
+
+/// The legends' size: a superscript in the glass, under the time.
+const LEGEND_PX: f32 = 6.5;
+
+/// The glass's inner width: the position's, or its legend's where that is wider.
+fn glass_inner(ctx: &egui::Context, s: &Style, bw: f32, tw: f32) -> f32 {
+    (bw + tw + 2.0 * s.k).max(p::measure_key(
+        ctx,
+        "topbar.clock_caption",
+        Role::Micro,
+        LEGEND_PX,
+        s,
+    ))
+}
+
+/// The clock's widths: compact (the position's glass) and full (the time beside it).
 pub fn widths(ctx: &egui::Context, s: &Style, metre: TimeSignature, bars: usize) -> (f32, f32) {
     let (bw, tw) = digit_widths(ctx, s, metre, bars);
-    let compact = bw + tw + 2.0 * s.k;
-    (compact, compact + 12.0 * s.k + side_w(ctx, s) + 2.0 * s.k)
+    let compact = glass_inner(ctx, s, bw, tw) + 2.0 * GLASS_PAD * s.k;
+    (compact, compact + 6.0 * s.k + side_w(ctx, s) + 2.0 * s.k)
 }
 
 /// [`widths`]' full width (the property tests' older name).
@@ -182,55 +199,111 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
         }
         with_brush(ui.painter(), |b| {
             b.register(r, "clock", views::hint::PANEL_TOKENS, &[]);
-            // r39:lapis2 — the position and the time are readouts (the logo's gold in Slate
-            // Lapis); the ticks and the caption keep ink 3.
-            let ink = if recording {
-                s.t.danger
-            } else {
-                s.t.readout_or(ink1(s), false)
+            // Round 44 (the owner, after FL's LCD; "los 3, configurable"): the position in a
+            // sunken glass, its legend a superscript inside over the ticks; its digits in the
+            // face chosen on Appearance — the readout's gold, thin light digits, or segments.
+            let face = crate::views::owner_look::clock_face();
+            let pad = GLASS_PAD * k;
+            let inner_w = glass_inner(b.ctx(), s, bw, tw);
+            let glass_r = Rect::from_min_max(
+                Pos2::new(r.left(), r.center().y - 17.0 * k),
+                Pos2::new(r.left() + inner_w + 2.0 * pad, r.center().y + 17.0 * k),
+            );
+            let glass = crate::kit::lcd::glass(b, glass_r, s);
+            let x0 = glass_r.right() - pad - (bw + tw + 2.0 * k);
+            let fit = |c: Color32, need: f32| crate::kit::color::ensure_contrast(c, glass, need);
+            let ink = match (recording, face) {
+                (true, _) => fit(s.t.danger, 4.5),
+                (false, ClockFace::Gold) => fit(s.t.readout_or(ink1(s), false), 4.5),
+                (false, ClockFace::Fine) => fit(s.t.text, 7.0),
+                (false, ClockFace::Segments) => {
+                    fit(crate::kit::color::mix(s.t.highlight, s.t.text, 0.45), 4.5)
+                }
             };
-            let x0 = r.left();
-            // Bar.beat set right in its widest room, so the ticks never move; a position
-            // longer than the room (bar 1 000 on) steps down a size rather than be cut.
-            let br = on_baseline(r, x0, x0 + bw, 34.0, 30.0, s);
-            let fits =
-                text::measure(b.ctx(), &Text::new(big, Role::Display, ink), s.tk()).x <= bw + 0.5;
-            if fits {
-                let _ = text::paint(
-                    b,
-                    br,
-                    &Text::new(big, Role::Display, ink).align(Align2::RIGHT_BOTTOM),
-                    s.tk(),
-                );
+            let ti = if recording {
+                ink
+            } else if face == ClockFace::Segments {
+                crate::kit::color::mix(ink, glass, 0.30)
             } else {
-                let br = on_baseline(r, x0, x0 + bw, 34.0, 18.0, s);
-                let _ = text::paint(
+                fit(ink3(s), 4.5)
+            };
+            // The digits a point and a half lower than before, under the superscript.
+            let base = r.center().y - 22.0 * k + 35.5 * k;
+            if face == ClockFace::Segments {
+                // Segments: bar.beat 22 tall set right in its room, the ticks 12 after it;
+                // the unlit segments a ghost of the ink on the glass.
+                let ghost =
+                    crate::kit::color::mix(glass, s.t.text, if s.t.dark { 0.07 } else { 0.09 });
+                let (h, hs) = (22.0 * k, 12.0 * k);
+                let w = crate::kit::lcd::width(big, h);
+                let start = (x0 + bw - w).max(x0);
+                crate::kit::lcd::paint(b, start, base, h, big, ink, ghost, s);
+                crate::kit::lcd::paint(b, x0 + bw + 2.0 * k, base, hs, small, ti, ghost, s);
+            } else {
+                // Bar.beat set right in its widest room, so the ticks never move; a position
+                // longer than the room (bar 1 000 on) steps down a size rather than be cut.
+                let br = on_baseline(r, x0, x0 + bw, 35.5, 30.0, s);
+                let fits = text::measure(b.ctx(), &Text::new(big, Role::Display, ink), s.tk()).x
+                    <= bw + 0.5;
+                if fits {
+                    let _ = text::paint(
+                        b,
+                        br,
+                        &Text::new(big, Role::Display, ink).align(Align2::RIGHT_BOTTOM),
+                        s.tk(),
+                    );
+                } else {
+                    let br = on_baseline(r, x0, x0 + bw, 35.5, 18.0, s);
+                    let _ = text::paint(
+                        b,
+                        br,
+                        &Text::new(big, Role::Hero, ink).align(Align2::RIGHT_BOTTOM),
+                        s.tk(),
+                    );
+                }
+                let tr = on_baseline(r, x0 + bw, x0 + bw + tw + 2.0 * k, 35.5, TICKS_PX, s);
+                p::words(
                     b,
-                    br,
-                    &Text::new(big, Role::Hero, ink).align(Align2::RIGHT_BOTTOM),
-                    s.tk(),
+                    tr,
+                    small,
+                    Role::Hero,
+                    TICKS_PX,
+                    ti,
+                    Align2::LEFT_BOTTOM,
+                    s,
                 );
             }
-            let tr = on_baseline(r, x0 + bw, x0 + bw + tw + 2.0 * k, 34.0, TICKS_PX, s);
-            let ti = if recording { s.t.danger } else { ink3(s) };
-            p::words(
+            // The legend: a superscript in the glass's top right, over the ticks.
+            let legend_r = on_baseline(
+                glass_r,
+                glass_r.left() + pad,
+                glass_r.right() - pad * 0.75,
+                10.5,
+                LEGEND_PX,
+                s,
+            );
+            let li = if pattern {
+                fit(s.t.highlight, 4.5)
+            } else {
+                fit(ink3(s), 4.5)
+            };
+            p::words_key(
                 b,
-                tr,
-                small,
-                Role::Hero,
-                TICKS_PX,
-                ti,
-                Align2::LEFT_BOTTOM,
+                legend_r,
+                "topbar.clock_caption",
+                Role::Micro,
+                LEGEND_PX,
+                li,
+                Align2::RIGHT_BOTTOM,
                 s,
             );
             if compact {
                 return;
             }
-            let sx = tr.right() + 12.0 * k;
+            // The time beside the glass, its own legend under it.
+            let sx = glass_r.right() + 6.0 * k;
             let side = Rect::from_min_max(Pos2::new(sx, r.top()), Pos2::new(r.right(), r.bottom()));
-            // Round 44 (the owner's choice): the legend on top, beside the position it names;
-            // the time below, on the position's baseline (it reads as a time by its colon).
-            let time_r = on_baseline(side, sx, side.right(), 34.0, TIME_PX, s);
+            let time_r = on_baseline(side, sx, side.right(), 26.0, TIME_PX, s);
             if taking {
                 // Recording: the take's time and its pulsing lamp in the time's place (the
                 // song's time is in the clock's hint).
@@ -254,15 +327,14 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style, compact: bool)
                     s,
                 );
             }
-            let cap_r = on_baseline(side, sx, side.right(), 17.0, CAPTION_PX, s);
-            let ci = if pattern { s.t.highlight } else { ink3(s) };
+            let cap_r = on_baseline(side, sx, side.right(), 38.0, LEGEND_PX, s);
             p::words_key(
                 b,
                 cap_r,
-                "topbar.clock_caption",
-                Role::Control,
-                CAPTION_PX,
-                ci,
+                "topbar.time_caption",
+                Role::Micro,
+                LEGEND_PX,
+                ink3(s),
                 Align2::LEFT_BOTTOM,
                 s,
             );

@@ -23,7 +23,8 @@
 //! shipped theme. `--clips=soft|medium|vivid` shoots with the user's clip colour (Settings ▸
 //! Appearance), its word in the file's name. `--fader=graphite|console|studio|lapis|ivory|metal`
 //! shoots with that fader cap (round 43); `--knob=…` with that mixer knob; `--faces=off` with
-//! every unit in the house look.
+//! every unit in the house look. `--clock=gold|fine|segments` with that face for the top
+//! bar's numbers (round 44).
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -89,6 +90,7 @@ fn main() {
         clips: value("--clips=").unwrap_or_default(),
         fader: value("--fader=").unwrap_or_default(),
         knob: value("--knob=").unwrap_or_default(),
+        clock: value("--clock=").unwrap_or_default(),
         faces_off: value("--faces=").as_deref() == Some("off"),
     };
     let named: Vec<&str> = rest
@@ -121,6 +123,8 @@ struct Look {
     fader: String,
     /// `--knob=graphite|silver|console|lapis|flat`: the mixer's knobs (round 43).
     knob: String,
+    /// `--clock=gold|fine|segments`: the top bar's numbers (round 44).
+    clock: String,
     /// `--faces=off`: every unit in the house look, its own face off (Settings ▸ General).
     faces_off: bool,
 }
@@ -277,6 +281,16 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             "medium" => ClipColour::Medium,
             "vivid" => ClipColour::Vivid,
             _ => ClipColour::Theme,
+        };
+        cantus_ui::views::owner_look::set(&mut app, next);
+    }
+    if !look.clock.is_empty() {
+        use cantus_ui::views::owner_look::ClockFace;
+        let mut next = app.settings.look.clone();
+        next.clock_face = match look.clock.as_str() {
+            "fine" => ClockFace::Fine,
+            "segments" => ClockFace::Segments,
+            _ => ClockFace::Gold,
         };
         cantus_ui::views::owner_look::set(&mut app, next);
     }

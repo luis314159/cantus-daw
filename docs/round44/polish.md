@@ -234,6 +234,14 @@ The owner, looking at beta.19 between rounds of the review:
 - **The clock's legend** moved on top, beside the position it names; the time below on the
   position's baseline. **The rack's unlit steps** on Paper keep their relief with an edge
   at 1.8:1 (they read 1.2:1).
+- **The top bar's numbers after FL's LCD** ("checa cómo los pone FL"; then "los 3,
+  configurable, máxima calidad y detalle"): the position in a sunken glass (`kit::lcd::glass`:
+  the well's edge, a light from above, a shadow inside its top edge), its legend «bar · beat
+  · tick» a superscript inside over the ticks, the time beside with «min:sec»; the tempo in
+  the same glass. Three faces on Settings ▸ Appearance (`ClockFace`): **Gold** (the
+  readout's gold, the default), **Fine** (the clock's thin face in the light ink, as FL's)
+  and **Segments** (`kit::lcd::paint`: seven-segment digits drawn as vectors, the unlit
+  segments ghosts, a faint glow in a dark theme); `shoot_polish --clock=`.
 
 Round 2 of the review (`review3-*.md`, private) on new captures: the views' fixes held
 (dialog titles, About, Master, the cut destination, the preview line); three were found

@@ -32,12 +32,14 @@ thread_local! {
 
 /// The tempo well's width: the sheet's 78, wider where "888.888 BPM" needs it.
 fn bpm_w(ctx: &egui::Context, s: &Style) -> f32 {
-    let w = 8.0 * s.k
-        + p::measure(ctx, "888", Role::Body, 15.0, s)
-        + p::measure(ctx, ".888", Role::Label, 11.0, s)
-        + 3.0 * s.k
-        + unit_w(ctx, s)
-        + 6.0 * s.k;
+    // The widest of the three faces' figures (round 44): the theme's, the thin face a size
+    // taller, the segments.
+    let whole = p::measure(ctx, "888", Role::Body, 15.0, s)
+        .max(p::measure(ctx, "888", Role::Display, 18.0, s))
+        .max(kit::lcd::width("888", 14.0 * s.k));
+    let frac =
+        p::measure(ctx, ".888", Role::Label, 11.0, s).max(kit::lcd::width(".888", 9.0 * s.k));
+    let w = 8.0 * s.k + whole + frac + 3.0 * s.k + unit_w(ctx, s) + 6.0 * s.k;
     w.max(78.0 * s.k)
 }
 
@@ -185,7 +187,9 @@ fn tempo(app: &mut CantusApp, ui: &mut Ui, well: Rect, s: &Style) {
         let (whole, frac) = value.split_at(value.find('.').unwrap_or(value.len()));
         with_brush(ui.painter(), |b| {
             b.register(well, "tempo", kit::well::TOKENS, &[]);
-            p::well(b, well, s, None);
+            // Round 44: a glass, as the position's (FL's LCD; the owner's three faces).
+            let glass = kit::lcd::glass(b, well, s);
+            let face = crate::views::owner_look::clock_face();
             p::tint(
                 b,
                 well,
@@ -197,27 +201,53 @@ fn tempo(app: &mut CantusApp, ui: &mut Ui, well: Rect, s: &Style) {
                 s.t.highlight,
                 0.2,
             );
-            // r39:lapis2 — the tempo is a readout (the logo's gold in Slate Lapis).
-            let ink = if resp.dragged() {
-                s.t.focus
+            // r39:lapis2 — the tempo is a readout (the logo's gold in Slate Lapis); round
+            // 44, in the face chosen on Appearance, held on its glass.
+            use crate::views::owner_look::ClockFace;
+            let fit = |c, need| kit::color::ensure_contrast(c, glass, need);
+            let ink = match (resp.dragged(), face) {
+                (true, _) => fit(s.t.focus, 4.5),
+                (false, ClockFace::Gold) => fit(s.t.readout_or(ink1(s), false), 4.5),
+                (false, ClockFace::Fine) => fit(s.t.text, 7.0),
+                (false, ClockFace::Segments) => {
+                    fit(kit::color::mix(s.t.highlight, s.t.text, 0.45), 4.5)
+                }
+            };
+            let fi = if resp.dragged() {
+                ink
+            } else if face == ClockFace::Segments {
+                kit::color::mix(ink, glass, 0.30)
             } else {
-                s.t.readout_or(ink1(s), false)
+                fit(ink3(s), 4.5)
             };
             let x0 = well.left() + 8.0 * k;
-            let ww = p::measure(b.ctx(), whole, Role::Body, 15.0, s);
-            // One baseline for the whole and its thousandths: both sit on the well's
-            // lower third, the larger figure a point higher in its box.
-            let wr = Rect::from_min_max(
-                Pos2::new(x0, well.top()),
-                Pos2::new(x0 + ww + 1.0, well.bottom() - 2.0 * k),
-            );
-            p::words(b, wr, whole, Role::Body, 15.0, ink, Align2::LEFT_CENTER, s);
-            let fr = Rect::from_min_max(
-                Pos2::new(wr.right() - 1.0, well.top() + 4.0 * k),
-                Pos2::new(ur.left(), well.bottom() - 2.0 * k),
-            );
-            let fi = if resp.dragged() { ink } else { ink3(s) };
-            p::words(b, fr, frac, Role::Label, 11.0, fi, Align2::LEFT_CENTER, s);
+            if face == ClockFace::Segments {
+                // The whole 14 tall, the thousandths 9, on one baseline; ghosts unlit.
+                let ghost = kit::color::mix(glass, s.t.text, if s.t.dark { 0.07 } else { 0.09 });
+                let base = well.center().y + 7.0 * k;
+                let after = kit::lcd::paint(b, x0, base, 14.0 * k, whole, ink, ghost, s);
+                kit::lcd::paint(b, after + 1.5 * k, base, 9.0 * k, frac, fi, ghost, s);
+            } else {
+                // Gold, the theme's figures; Fine, the clock's thin face, a size taller.
+                let (role, px) = if face == ClockFace::Fine {
+                    (Role::Display, 18.0)
+                } else {
+                    (Role::Body, 15.0)
+                };
+                let ww = p::measure(b.ctx(), whole, role, px, s);
+                // One baseline for the whole and its thousandths: both sit on the well's
+                // lower third, the larger figure a point higher in its box.
+                let wr = Rect::from_min_max(
+                    Pos2::new(x0, well.top()),
+                    Pos2::new(x0 + ww + 1.0, well.bottom() - 2.0 * k),
+                );
+                p::words(b, wr, whole, role, px, ink, Align2::LEFT_CENTER, s);
+                let fr = Rect::from_min_max(
+                    Pos2::new(wr.right() - 1.0, well.top() + 4.0 * k),
+                    Pos2::new(ur.left(), well.bottom() - 2.0 * k),
+                );
+                p::words(b, fr, frac, Role::Label, 11.0, fi, Align2::LEFT_CENTER, s);
+            }
             let (unit, ui_ink) = if tapping {
                 ("topbar.tap", s.t.highlight)
             } else if tap_r.hovered() {

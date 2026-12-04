@@ -28,3 +28,7 @@ owner_look.clips.vivid = Vivid
 owner_look.tags = Tags on the units' displays
 owner_look.tags.clear = Clear of the curves
 owner_look.tags.on = On the curves
+owner_look.clock = The top bar's numbers
+owner_look.clock.gold = Gold
+owner_look.clock.fine = Fine
+owner_look.clock.segments = Segments

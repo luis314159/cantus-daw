@@ -28,3 +28,7 @@ owner_look.clips.vivid = Vivo
 owner_look.tags = Etiquetas de las pantallas
 owner_look.tags.clear = Fuera de las curvas
 owner_look.tags.on = Sobre las curvas
+owner_look.clock = Números de la barra superior
+owner_look.clock.gold = Dorado
+owner_look.clock.fine = Fino
+owner_look.clock.segments = Segmentos

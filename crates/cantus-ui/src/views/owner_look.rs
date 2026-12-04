@@ -66,6 +66,23 @@ pub enum MuteOn {
     Grey,
 }
 
+/// How the top bar's tempo and position are lettered in their glasses (round 44, the
+/// owner: "los 3, configurable, máxima calidad y detalle para verse profesional").
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ClockFace {
+    /// The theme's readout (Slate Lapis's gold), thin and tall.
+    #[default]
+    Gold,
+    /// Thin, tall digits in the light ink, as FL's LCD.
+    Fine,
+    /// Seven-segment digits, their unlit segments ghosts, a faint glow in a dark theme.
+    Segments,
+}
+
+impl ClockFace {
+    pub const ALL: [ClockFace; 3] = [ClockFace::Gold, ClockFace::Fine, ClockFace::Segments];
+}
+
 /// Where a unit's display puts its tags (round 44, the owner's answer: "configurable,
 /// the proposed one by default").
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,6 +145,8 @@ pub struct LookSettings {
     pub clips: ClipColour,
     /// Where the units' displays put their tags (round 44).
     pub display_tags: TagPlace,
+    /// How the top bar's tempo and position are lettered (round 44).
+    pub clock_face: ClockFace,
 }
 
 /// The one width of the band's choices, so their right edges line up (review mid-round 40,
@@ -255,6 +274,21 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
             TagPlace::OnCurves
         };
     }
+    if let Some(i) = choice(
+        ui,
+        "owner_look.clock",
+        ClockFace::ALL
+            .iter()
+            .position(|f| *f == look.clock_face)
+            .unwrap_or(0),
+        &[
+            "owner_look.clock.gold",
+            "owner_look.clock.fine",
+            "owner_look.clock.segments",
+        ],
+    ) {
+        next.clock_face = ClockFace::ALL[i];
+    }
     if next != look {
         set(app, next);
     }
@@ -295,12 +329,28 @@ thread_local! {
     static CLIPS: std::cell::Cell<ClipColour> = const { std::cell::Cell::new(ClipColour::Theme) };
     /// Where the units' displays put their tags (round 44).
     static TAGS: std::cell::Cell<TagPlace> = const { std::cell::Cell::new(TagPlace::Clear) };
+    /// How the top bar's numbers are lettered (round 44).
+    static CLOCK: std::cell::Cell<ClockFace> = const { std::cell::Cell::new(ClockFace::Gold) };
 }
 
 fn publish(look: &LookSettings) {
     LIVE.with(|l| l.set((look.mute_on, look.inspector_values, look.topbar_typing)));
     CLIPS.with(|c| c.set(look.clips));
     TAGS.with(|c| c.set(look.display_tags));
+    CLOCK.with(|c| c.set(look.clock_face));
+}
+
+/// How the top bar's tempo and position are lettered now.
+pub fn clock_face() -> ClockFace {
+    CLOCK.with(|c| c.get())
+}
+
+/// Run `f` with the top bar's numbers lettered as `face` on this thread (the pictures).
+pub fn with_clock_face<R>(face: ClockFace, f: impl FnOnce() -> R) -> R {
+    let was = CLOCK.with(|l| l.replace(face));
+    let out = f();
+    CLOCK.with(|l| l.set(was));
+    out
 }
 
 /// Where the units' displays put their tags now.
@@ -370,6 +420,7 @@ mod tests {
         assert_eq!(d.mute_on, MuteOn::Colour);
         assert_eq!(d.clips, ClipColour::Theme);
         assert_eq!(d.display_tags, TagPlace::Clear);
+        assert_eq!(d.clock_face, ClockFace::Gold);
         assert_eq!(ClipColour::Medium.lane_share(), Some(0.175));
         // A settings file from before round 40 has none of them: the defaults.
         let s: crate::settings::Settings = serde_json::from_str("{}").unwrap();
@@ -384,6 +435,7 @@ mod tests {
                 mute_on: MuteOn::Grey,
                 clips: ClipColour::Vivid,
                 display_tags: TagPlace::OnCurves,
+                clock_face: ClockFace::Segments,
             })
             .unwrap(),
         )
@@ -391,6 +443,7 @@ mod tests {
         assert_eq!(back.mute_on, MuteOn::Grey);
         assert_eq!(back.clips, ClipColour::Vivid);
         assert_eq!(back.display_tags, TagPlace::OnCurves);
+        assert_eq!(back.clock_face, ClockFace::Segments);
         assert_eq!(back.mixer_dock, DockPlace::AfterStrips);
     }
 

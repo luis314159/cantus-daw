@@ -125,6 +125,7 @@ pub mod fader_slate; // r39:el-controls
 pub mod glyph_rest_data; // r39:el-controls
 pub mod knob;
 pub mod knob_slate; // r39:el-controls
+pub mod lcd;
 pub mod led;
 pub mod logo;
 pub mod logo_small;
