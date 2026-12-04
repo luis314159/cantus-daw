@@ -3444,6 +3444,75 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
   squeezing; Exemplar's cards wrap onto new rows. Make each of the nine reflow the same
   way, as FL's and Bitwig's device panels do, so a small laptop screen shows every control
   without scrolling sideways. `instruments_narrow_e2e` already holds every word whole.
+- **A real piano opens two decibels of top for every decibel of body, and Chorda opens one
+  (round 44, `docs/round44/piano-dynamic-law.md`).** Measured with
+  `tools/chorda-voicing/piano_law.py` on two real grands at three microphone positions, sixteen
+  velocity layers a note, every rung at the level it was recorded at. A real piano's law is
+  **2.4 to 3.4 from C2 to C4** (and it is a *lower bound*: the soft rungs' top end is the
+  recording's floor at −59 to −62 dB, which can only flatten the reading). **Chorda model 2
+  reads 1.87 to 2.21.** At C4 its balance between top and body opens 23.7 dB across its velocity
+  range where the same piano's own layers open 34.8 — about **eleven decibels of missing contrast
+  between a pp and an ff**, a soft note too bright and a hard one that does not blaze. Chorda sits
+  within 0.2 of the reference it is judged against, and that reference is the same library through
+  the same path, so **an ABX between them is blind to this by construction**: every Chorda
+  judgement since round 37 compared a model with a reference, and this compares the reference with
+  the world. **The model answers, with two knobs it already has and ships unused.** Nine renders:
+  `felt_p` (the exponent of Stulov's `F = K·u^p`, the hammer's whole nonlinearity and the obvious
+  suspect) makes the law *worse* at every note — 0.86 at C2 by +0.9 — while the loudness span
+  swells from +27 to +41 dB at C4: it is mostly a gain, and a stage that can only scale cannot fix
+  a split. The action's noises (knock, landing, blow) contribute **nothing**: at zero the law is
+  unchanged to 0.01. But `felt_soft` — a softer felt for soft and mezzo strikes alone, in the
+  voicing since round 40 and defaulting to 1.0, which is off — leaves the hardest stroke's balance
+  unchanged *to a tenth of a decibel* while the softest falls 9 to 13 dB, and at 0.2 with
+  `vmin=1.9` (which brings back the dynamic range softening widens, loudness without colour)
+  the law reads **2.87 / 2.83 / 2.21 / 2.48** at C2–C5: inside the real pianos' range at three of
+  the four notes, within 0.4 at C4, and at a matched loudness inside the three grands' spread from
+  ff down to −15 dB. **It is not a voicing** — no tuning gate, no analyses, no ABX, and both
+  knobs touch playability — so what it needs is the owner's ear: the page is
+  `CANTUS_WORK/listen/r44-pp/escuchar.html`, the same note at four dynamics with every clip at
+  one loudness. C4 stays 0.4 short and saturated, and the register shaping (`felt_bass` 3.63, `felt_treble` 0.83) is where the rest would have to come from. **The measuring stick needs fixing too, and that is separate:**
+  the Salamander's own sfz asks for `amp_veltrack=73`, which Exemplar applies to spec as 10.8 dB
+  of gain flat in frequency, so the reference Chorda is judged against is the piano plus ten
+  decibels that carry no brightness — for *judging* it should be rendered with `amp_veltrack=0`,
+  as our own piano packs already write, while a pack a user loads keeps honouring its own file.
+  Nothing here changes a shipped sound.
+
+- **Chorda's candidate 19 is the shipped voicing from beta.20 on (round 44,
+  `docs/round44/chorda-c19.md`, DSP_VERSION 23).** The law above, applied: `felt_soft` 0.5 below
+  C4, the slowest hammer at 1.4, C2's law 2.45 through the app. The owner's ABX (2026-12-04):
+  candidate 18 against 19 not told apart overall (11/16) but heard 7 of 7 in the pp phrases, the
+  only ones it changes; preferences "same" six times of six; **his word, it ships.** Still told
+  from the Salamander (15/16, which he prefers 4 to 1). **His notes, open:** (1) the reference is
+  *sweeter, more mids*, ours *more metallic and bright* — measure the 300 Hz–2 kHz balance and
+  the 3–6 kHz shelf against the two grands at a matched loudness before touching anything; (2) *a
+  wood-like squeak of the hammers' mechanism* in the top phrase's first notes — find which noise
+  (knock, landing, key return) and at which key and velocity; (3) **a "sweet" voicing mode** that
+  emulates the warmer piano, today's sound kept as the other choice (his idea; a voicing preset
+  over `UserVoicing`, judged blind against the Salamander).
+
+- **Withdrawn: the first reading of the above, which said the extra span was 27.8 dB against 17.2
+  and might be Exemplar's velocity curve (round 44, `docs/round44/chorda-dynamic-law-2.md`).** Measured while
+  asking whether round 43's dynamic law could improve Chorda. It could, and the first thing it
+  said is that **Chorda matches the reference it is judged against** - within a tenth of a slope
+  unit of the engine-rendered Salamander in four windows of five, bass, middle and treble. The
+  finding is about the reference. The two grands' **own layers** read **2.51-3.36** at C2-C4 (the
+  fixed 2 kHz split); the **same Salamander through the engine** reads **1.52-2.00**. The control
+  at C4, softest stroke to hardest:
+
+  | C4, first 400 ms | low band | high band | the balance |
+  |---|---|---|---|
+  | through the engine | 25.6 -> 53.4 dB | 19.6 -> 50.0 dB | -6.0 -> -3.4 |
+  | its own files | 44.7 -> 61.9 dB | 38.7 -> 58.5 dB | -6.1 -> -3.4 |
+
+  **What was wrong with it.** The table's balance figures cannot be the bands the measurement
+  defines (measured properly, the engine's softest measurable rung at C4 sits 52 dB under its low
+  band, not 6, and opens 31 dB, not 2.6); it was computed inline and not kept, so which quantity
+  it printed cannot be recovered. And the 27.8 dB span and the 1.52-2.00 slopes included each
+  key's first rung, which the sweep's two-second spacing leaves sitting inside the previous key's
+  hardest stroke - at velocity 20 the high band is 4 to 27 dB *under* the tail before it. The ten
+  decibels turned out to be real and to be the library's own `amp_veltrack=73`, applied to spec.
+  Kept here because the entry above is its correction, and because a table that decides a finding
+  belongs in a committed script or in no document at all.
 - **Tympanum, what its blind kit measured (round 42, `docs/round42/tymp-abx.md`).** The
   generated studio kit vs DRSKit, through the engine, at its default level and mix. The
   owner's ABX (`listen/ABX-Tympanum.zip`) sets the order.

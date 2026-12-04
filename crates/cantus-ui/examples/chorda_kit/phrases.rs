@@ -45,13 +45,21 @@ fn every_key() -> Phrase {
     }
 }
 
-/// The keys and velocities of the treble's velocity sweep.
-pub const SWEEP_KEYS: [u8; 13] = [72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102, 105, 108];
+/// The keys and velocities of the velocity sweep. **C2 upward**, not the treble alone: the
+/// dynamic brightness law is a bass-and-middle phenomenon - two grands read 2.5-3.4 there
+/// and 1.2-1.5 by C7 (`docs/MODELLING.md` M37) - and round 40 built this for the treble's
+/// level curve, which is a different question. Extended in round 44 so the law can be
+/// measured where it exists (`docs/round44/chorda-dynamic-law.md`).
+pub const SWEEP_KEYS: [u8; 25] = [
+    36, 39, 42, 45, 48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84, 87, 90, 93, 96, 99, 102,
+    105, 108,
+];
 pub const SWEEP_VELS: [u8; 14] = [20, 30, 40, 50, 60, 70, 75, 80, 90, 100, 110, 115, 120, 127];
 
-/// The treble's velocity sweep (round 40, candidate 7): C5 … C8 every minor third, each at
-/// fourteen velocities, one strike every two seconds held 1.5 s (key by key, soft to hard;
-/// not a listening phrase) — the reference's velocity layers against Chorda's curve.
+/// The velocity sweep (round 40, candidate 7; extended down to C2 in round 44): every minor
+/// third, each key at fourteen velocities, one strike every two seconds held 1.5 s (key by
+/// key, soft to hard; not a listening phrase) — the reference's velocity layers against
+/// Chorda's curve.
 fn velocity_sweep() -> Phrase {
     let mut notes = Vec::new();
     for k in SWEEP_KEYS {

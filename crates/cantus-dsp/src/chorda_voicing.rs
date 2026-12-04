@@ -28,6 +28,8 @@ pub mod unison;
 pub mod c17;
 #[path = "chorda_voicing_c18.rs"]
 pub mod c18;
+#[path = "chorda_voicing_c19.rs"]
+pub mod c19;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Voicing {
@@ -443,10 +445,25 @@ impl Voicing {
         v
     }
 
-    /// What ships (`DSP_VERSION` 18, round 42, `docs/round42/chorda-c18.md`): candidate 17,
-    /// then candidate 18 — [`c18::SPEC`] applied over it (the top keys' click dry, the bass's
-    /// knock under its strings', middle C's fifth partial voiced).
+    /// What ships (`DSP_VERSION` 23, its level 24, round 44, `docs/round44/piano-dynamic-law.md`): candidate
+    /// 18, then candidate 19 — [`c19::SPEC`] applied over it (the soft strokes' felt softer, so
+    /// a pp darkens the way a piano's does; the slowest hammer faster, so the dynamic range stays
+    /// a piano's; the top octave as it was).
     pub fn shipped() -> Self {
+        let mut v = Voicing::c18();
+        let ok = v.apply(c19::SPEC);
+        debug_assert!(
+            ok,
+            "candidate 19's spec names a key the voicing does not have"
+        );
+        v
+    }
+
+    /// Candidate 18 (`DSP_VERSION` 18–22, round 42, `docs/round42/chorda-c18.md`; the owner's
+    /// blind kit 18): candidate 17, then [`c18::SPEC`] (the top keys' click dry, the bass's knock
+    /// under its strings', middle C's fifth partial voiced) — named, so its bits stay
+    /// reproducible.
+    pub fn c18() -> Self {
         let mut v = Voicing::c17();
         let ok = v.apply(c18::SPEC);
         debug_assert!(
