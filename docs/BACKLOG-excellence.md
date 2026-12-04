@@ -2021,6 +2021,23 @@ measurement or been decided against with the reason written down.
   of the units (no migration needed, schema 57 not taken); a kind-level calibration was
   measured and not made.
 - Demo songs by real musicians, and template projects per genre.
+- **A catalogue of free instruments and grouped sound packs with covers, inside Cantus (the
+  owner, 2026-12-03)** — research and proposal in `research/content/catalogue-2026-12.md` (over
+  round 20's `instruments.md` and `samples.md`). One view, two kinds of card: **Install**
+  for open-source plug-ins, fetched from the author's own release, checked against a SHA-256 in
+  Cantus's signed manifest, unpacked into the plug-in folder, scanned and offered in the picker,
+  uninstalled exactly (Surge XT, Odin 2, OB-Xf, Dexed, Geonkick, Six Sines, Firefly Synth 2,
+  JC303, RipplerX; the source mirrored beside Cantus's release); and **Get it** for freeware,
+  which only opens the vendor's page and says what it asks (an account, an e-mail, iLok) —
+  **BFD Player** (the "Player" the owner was told about: free 5 GB acoustic kit, VST3, needs a
+  BFD account), MT Power Drum Kit 2, sforzando, TyrellN6, Vital, BBC SO Discover, Decent Sampler
+  with Pianobook, Ample Guitar and Bass Lite. Spitfire LABS is gone (Splice INSTRUMENT). Packs
+  get **groups** (pianos, drums and percussion, orchestra, bass, world, one-shots and loops,
+  spaces) and **a cover each, drawn by Cantus** — never a vendor's mark — a manifest format
+  bump; next packs: the rest of VSCO 2 CE, VCSL instruments, Freepats' electric percussion, SM
+  Drums, the remaining Karoryfer CC0 sets. **His:** a BFD account to test BFD Player in Cantus
+  before it is recommended; round 20's source-mirroring and GPL §7 questions. Surge XT and
+  Odin 2 are installed on the build machine, so their compatibility pass needs nobody.
 - **Chorda's added and movable microphones (the owner, 2026-11-12: after Chorda 3)**: on the
   modelled piano, *Add a microphone* and each mic's pattern, distance, aim and height (as
   Tympanum's modelled kits do in round 40), drawn in the scene where it stands; round 40's
