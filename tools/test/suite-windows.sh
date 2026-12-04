@@ -8,7 +8,8 @@
 #   bash tools/test/suite-windows.sh [out-dir, default target/suite-win] [ui batch size, 20]
 #
 # SUITE_PER_PACKAGE=1 runs the rest package by package, deleting the test executables after
-# each (a small disk; beta.20's integration). CARGO_BUILD_JOBS=2 for a shared machine.
+# each (a small disk; beta.20's integration); SUITE_FROM=<package> resumes it at a package.
+# CARGO_BUILD_JOBS=2 for a shared machine.
 #
 # Run it alone: never two suites, or a suite and a CPU measurement, at once on one machine
 # (the timing tests would fail for the load). Run from the repository's root (or a worktree's).
@@ -31,6 +32,12 @@ if [ "${SUITE_PER_PACKAGE:-0}" = 1 ]; then
   mapfile -t pkgs < <(cargo metadata --no-deps --format-version 1 |
     python -c "import json,sys; [print(p['name']) for p in json.load(sys.stdin)['packages']]" |
     tr -d '\r' | grep -v '^cantus-ui$')
+  # SUITE_FROM=<package> resumes a stopped run at that package (the earlier ones passed).
+  if [ -n "${SUITE_FROM:-}" ]; then
+    for i in "${!pkgs[@]}"; do
+      [ "${pkgs[$i]}" = "$SUITE_FROM" ] && pkgs=("${pkgs[@]:$i}") && break
+    done
+  fi
   for p in "${pkgs[@]}"; do
     free=$(df -BG --output=avail "$target" | tail -1 | tr -dc 0-9)
     if [ "$free" -lt 10 ]; then
