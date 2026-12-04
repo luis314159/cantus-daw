@@ -312,3 +312,7 @@ private reports `review2-*.md` and `review3-*.md`, beside the FL study):
    one-row panels and the instruments' half-empty Macros panels; the Audio page's demo
    facts (the shot's page estimates 10.7 ms while its footer shows a live 6.9 ms).
 8. **Task 7**, the blind rematch against FL: it waits for the owner's own FL captures.
+9. **scene_vector's fixed 2 s gates** (`the_kit_builds_within_its_budget`, `a_lid_drag_rebuilds_within_its_budget`):
+   in WSL debug the kit picture took 2.30 s at afe57c51a, quiet machine, no scene code changed
+   in this branch; `pack_missing`'s 8 ms frame failed only under load. Both break RELEASING L3:
+   make them ratios against a reference timed beside them.
