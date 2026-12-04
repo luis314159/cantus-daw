@@ -7,6 +7,9 @@
 #
 #   bash tools/test/suite-windows.sh [out-dir, default target/suite-win] [ui batch size, 20]
 #
+# SUITE_PER_PACKAGE=1 runs the rest package by package, deleting the test executables after
+# each (a small disk; beta.20's integration). CARGO_BUILD_JOBS=2 for a shared machine.
+#
 # Run it alone: never two suites, or a suite and a CPU measurement, at once on one machine
 # (the timing tests would fail for the load). Run from the repository's root (or a worktree's).
 # The suite of 2026-11-20 (7b287c39) took 93 minutes: 36 for the rest, 57 for cantus-ui.
@@ -19,8 +22,30 @@ mkdir -p "$out"
 git log --oneline -1 | tee "$out/head.txt"
 df -h . | tail -1
 echo "== the workspace without cantus-ui: $(date)"
-cargo test --workspace --exclude cantus-ui --no-fail-fast > "$out/rest.log" 2>&1
-rest=$?
+if [ "${SUITE_PER_PACKAGE:-0}" = 1 ]; then
+  # Package by package (RELEASING L11: a whole test target is ~85 GB), each package's test
+  # executables deleted after it, and a stop under 10 GB free on the target's drive.
+  target="${CARGO_TARGET_DIR:-target}"
+  rest=0
+  : > "$out/rest.log"
+  mapfile -t pkgs < <(cargo metadata --no-deps --format-version 1 |
+    python -c "import json,sys; [print(p['name']) for p in json.load(sys.stdin)['packages']]" |
+    tr -d '\r' | grep -v '^cantus-ui$')
+  for p in "${pkgs[@]}"; do
+    free=$(df -BG --output=avail "$target" | tail -1 | tr -dc 0-9)
+    if [ "$free" -lt 10 ]; then
+      echo "only ${free} GB free before $p: stopping" | tee -a "$out/rest.log"
+      rest=1
+      break
+    fi
+    echo "-- $p, $(date +%T), ${free} GB free"
+    cargo test -p "$p" --no-fail-fast >> "$out/rest.log" 2>&1 || rest=1
+    rm -f "$target"/debug/deps/*.exe "$target"/debug/deps/*.pdb
+  done
+else
+  cargo test --workspace --exclude cantus-ui --no-fail-fast > "$out/rest.log" 2>&1
+  rest=$?
+fi
 echo "rest exit $rest, $(date)"
 echo "== cantus-ui in batches of $size: $(date)"
 bash tools/test/ui-batches.sh "$size" "$out/ui.txt" > "$out/ui-run.log" 2>&1
