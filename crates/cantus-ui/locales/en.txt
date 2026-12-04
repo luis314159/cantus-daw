@@ -701,6 +701,7 @@ effect.compressor = Comprimo compressor
 fx.comp.thr = Threshold
 fx.comp.ratio = Ratio
 fx.comp.knee = Knee
+fx.comp.knee.short = Knee
 fx.comp.range = Range
 fx.comp.att = Attack
 fx.comp.rel = Release

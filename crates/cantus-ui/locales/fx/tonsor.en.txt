@@ -4,6 +4,7 @@ fx.tonsor.about = Cuts peaks off cleanly, soft or hard, oversampled, under a tru
 fx.tonsor.drive = Drive
 fx.tonsor.ceil = Ceiling
 fx.tonsor.knee = Knee
+fx.tonsor.knee.short = Knee
 fx.tonsor.curve = Curve
 fx.tonsor.os = Oversampling
 fx.tonsor.tp = True peak

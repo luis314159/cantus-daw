@@ -341,12 +341,19 @@ const LIST_NEED: f32 = 110.0;
 
 /// Cantus's own responses as a list (round 44): each one's name and its decay (the
 /// middle band's RT60); the one playing sits in a lit well. Returns the one clicked.
-fn ir_list(ui: &mut egui::Ui, s: &Style, now: Option<usize>, inner: f32) -> Option<usize> {
+fn ir_list(
+    ui: &mut egui::Ui,
+    s: &Style,
+    now: Option<usize>,
+    inner: f32,
+) -> (Option<usize>, Option<egui::Response>) {
     use crate::kit::cap::{well_body, well_fill};
     use crate::kit::text::{self as ktext, Policy, Role, Text};
     use crate::kit::{with_brush, State};
     let k = s.k;
     let mut picked = None;
+    // Every row's response, joined: the list is one control (its menu, a learn).
+    let mut all: Option<egui::Response> = None;
     // The rows touch: the list is one piece, its rhythm the rows' own.
     let spacing = ui.spacing().item_spacing.y;
     ui.spacing_mut().item_spacing.y = 0.0;
@@ -355,6 +362,10 @@ fn ir_list(ui: &mut egui::Ui, s: &Style, now: Option<usize>, inner: f32) -> Opti
             ui.allocate_exact_size(egui::vec2(inner * k, IR_ROW * k), egui::Sense::click());
         let on = now == Some(i);
         let st = State::of(&resp, on);
+        all = Some(match all {
+            Some(a) => a.union(resp.clone()),
+            None => resp.clone(),
+        });
         if resp.clicked() && !on {
             picked = Some(i);
         }
@@ -403,7 +414,7 @@ fn ir_list(ui: &mut egui::Ui, s: &Style, now: Option<usize>, inner: f32) -> Opti
         });
     }
     ui.spacing_mut().item_spacing.y = spacing;
-    picked
+    (picked, all)
 }
 
 /// Where the response comes from: Cantus's own (a list), or a file (in Cantus: load one,
@@ -434,7 +445,12 @@ fn source_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) 
                     controls::line(ui, s, value, s.t.text_dim, inner);
                 }
                 let top = ui.cursor().min;
-                let picked = ir_list(ui, s, (!file_on).then_some(now), inner);
+                let (picked, rows) = ir_list(ui, s, (!file_on).then_some(now), inner);
+                // The list is the parameter's control: its offer as the field's was
+                // (automation, a controller learnt; round 44's suite, `learn_everywhere`).
+                if let Some(rows) = rows {
+                    let _ = controls::stepped_offer(ui, s, host, "ir", name, &rows);
+                }
                 let spoken = source_words(host.spec());
                 let r = Rect::from_min_max(top, egui::pos2(top.x + inner * s.k, ui.cursor().min.y));
                 ui.interact(r, id.with("spoken"), egui::Sense::hover())

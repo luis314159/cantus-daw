@@ -89,6 +89,7 @@ tabula.k.width = Width
 tabula.k.range = Range
 tabula.k.division = Division
 tabula.k.knee = Knee
+tabula.k.knee.short = Knee
 tabula.k.sustain = Sustain
 tabula.k.key = Key
 tabula.k.scale = Scale

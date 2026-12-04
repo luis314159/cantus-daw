@@ -71,6 +71,8 @@ pub const MINI_TOKENS: &[Tok] = &[
 /// the text's.
 pub const MINI_LIGHT_TOKENS: &[Tok] = &[
     Tok::Cap,
+    // Under the hand its pointer takes the accent, held on the body (round 44).
+    Tok::KnobBody,
     Tok::Text,
     Tok::Light,
     Tok::Dark,

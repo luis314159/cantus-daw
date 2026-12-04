@@ -4,6 +4,7 @@ fx.tonsor.about = Recorta los picos con limpieza, suave o duro, con sobremuestre
 fx.tonsor.drive = Empuje
 fx.tonsor.ceil = Techo
 fx.tonsor.knee = Transición
+fx.tonsor.knee.short = Trans.
 fx.tonsor.curve = Curva
 fx.tonsor.os = Sobremuestreo
 fx.tonsor.tp = Pico real

@@ -24,6 +24,7 @@ fx.max.link_t_tip = Stereo link of the fast stage. Below 100 % a one-sided peak 
 fx.max.link_r = Link release
 fx.max.link_r_tip = Stereo link of the slow stage. Keep it high so the recovery stays centred.
 fx.max.lim_knee = Knee
+fx.max.lim_knee.short = Knee
 fx.max.lim_knee_tip = The brickwall starts bending this many dB under the ceiling. The ceiling itself is never passed.
 fx.max.tp = True peak
 fx.max.tp_tip = Hold the peaks between the samples too, as a converter or an encoder sees them.

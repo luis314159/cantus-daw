@@ -1009,18 +1009,18 @@ mod summary_locale_tests {
     /// song changed (it was cached by the song's facts alone).
     #[test]
     fn the_summary_follows_the_language() {
-        use crate::i18n::{locale, set_locale, Locale};
+        use crate::i18n::{set_thread_locale, Locale};
         let app = crate::app::CantusApp::from_parts(
             Some(crate::starter_project()),
             cantus_engine::EngineHandle::dummy(),
             false,
         );
-        let was = locale();
-        set_locale(Locale::En);
+        // This thread's language only: a test never writes the process's.
+        set_thread_locale(Locale::En);
         let en = super::with_summary(&app, str::to_string);
-        set_locale(Locale::Es);
+        set_thread_locale(Locale::Es);
         let es = super::with_summary(&app, str::to_string);
-        set_locale(was);
+        set_thread_locale(Locale::En);
         assert!(en.contains("tracks"), "{en}");
         assert!(es.contains("pistas"), "{es}");
     }

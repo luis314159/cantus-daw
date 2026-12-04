@@ -89,6 +89,7 @@ tabula.k.width = Anchura
 tabula.k.range = Rango
 tabula.k.division = División
 tabula.k.knee = Transición
+tabula.k.knee.short = Trans.
 tabula.k.sustain = Sostén
 tabula.k.key = Tonalidad
 tabula.k.scale = Escala

@@ -111,7 +111,9 @@ pub fn section(
         } else {
             Align2::LEFT_CENTER
         },
-        policy: Policy::Elide(Elide::End),
+        // A title too wide for its card takes its short form where one is written (round
+        // 44's suite: Comprimo's "TRAN…" at 150 %); otherwise it is cut as before.
+        policy: Policy::Abbreviate,
         color: f(s.t.label),
     };
     let painted = text::paint_face(b, tr, &t, s.tk(), face);
@@ -364,7 +366,8 @@ pub fn card(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &CardLook<'_>
         role: Role::Section,
         caps,
         align: Align2::LEFT_CENTER,
-        policy: Policy::Elide(Elide::End),
+        // Its short form where one is written, as a section's title (round 44's suite).
+        policy: Policy::Abbreviate,
         color: f(title_color),
     };
     let painted = text::paint_face(

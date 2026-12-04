@@ -170,6 +170,7 @@ cmd.comp_reset_curve = compressor curve
 
 # The device frame (ADR 0024): card titles, words on the displays, the help line
 comp.card.transfer = Transfer
+comp.card.transfer.short = Curve
 comp.card.meters = Meters
 comp.read_in = In
 comp.read_out = Out

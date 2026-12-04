@@ -1007,10 +1007,6 @@ fn latency_scale(ui: &mut Ui, p: &AudioSettings, f: &Facts) {
     let ms = (frames / rate * 1000.0) as f32;
     ui.horizontal(|ui| {
         w::row_label(ui, "", LABEL_W, 22.0);
-        let w_scale = (ui.available_width() - 236.0 * k).clamp(150.0 * k, 300.0 * k);
-        let (r, resp) = ui.allocate_exact_size(Vec2::new(w_scale, 22.0 * k), Sense::hover());
-        let (tr, _) =
-            ui.allocate_exact_size(Vec2::new(ui.available_width(), 22.0 * k), Sense::hover());
         // Round 44: the figure says what it is — the device's round trip, or an estimate
         // (≈) of a buffer not running yet.
         let key = if applied && f.latency.round_trip() > 0 {
@@ -1019,6 +1015,13 @@ fn latency_scale(ui: &mut Ui, p: &AudioSettings, f: &Facts) {
             "devices.scale.estimate"
         };
         let words = tf(key, &[("ms", &format!("{ms:.1}"))]);
+        // The scale gives way (300 pt down to 110) before the words are cut: a narrow
+        // window wrote "Con este búfer ≈ 10.7 ms de ida y v…" (the suite, round 44).
+        let words_w = text::measure(ui.ctx(), &Text::new(&words, Role::Title, s.t.text), s.tk()).x;
+        let w_scale = (ui.available_width() - words_w - 40.0 * k).clamp(90.0 * k, 300.0 * k);
+        let (r, resp) = ui.allocate_exact_size(Vec2::new(w_scale, 22.0 * k), Sense::hover());
+        let (tr, _) =
+            ui.allocate_exact_size(Vec2::new(ui.available_width(), 22.0 * k), Sense::hover());
         if resp.hovered() {
             crate::kit::hint::set_text(
                 ui.ctx(),

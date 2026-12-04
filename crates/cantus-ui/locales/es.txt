@@ -701,6 +701,7 @@ effect.compressor = Comprimo compresor
 fx.comp.thr = Umbral
 fx.comp.ratio = Ratio
 fx.comp.knee = Transición
+fx.comp.knee.short = Trans.
 fx.comp.range = Rango
 fx.comp.att = Ataque
 fx.comp.rel = Liberación

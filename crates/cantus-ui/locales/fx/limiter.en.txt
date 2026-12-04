@@ -22,6 +22,7 @@ fx.lim.link_t_tip = Stereo link of the fast stage. Below 100 % a peak on one sid
 fx.lim.link_r = Link release
 fx.lim.link_r_tip = Stereo link of the slow stage. Keep it high so the recovery stays centred.
 fx.lim.knee = Knee
+fx.lim.knee.short = Knee
 fx.lim.knee_tip = A soft knee: the limiting starts this many dB under the ceiling and bends in gently. The ceiling itself is never passed.
 fx.lim.clip = Clipper
 fx.lim.clip_tip = A clipper before the limiter, oversampled 4x. More of each peak is clipped and less is limited as it goes up; off at 0.

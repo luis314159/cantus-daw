@@ -116,6 +116,25 @@ pub fn rects(rect: Rect, s: &Style, look: &CellLook<'_>) -> CellRects {
     }
 }
 
+/// The value as painted in `room`: whole where it fits; a number too wide with its unit
+/// gives the unit up rather than its digits (round 44: every value got its unit, and in a
+/// narrow window "−34.0 dB" was cut to "−34.0…" — the label and the hint say the unit).
+fn fitting<'a>(ctx: &egui::Context, s: &Style, value: &'a str, role: Role, room: f32) -> &'a str {
+    let whole = Text::new(value, role, s.t.text);
+    if text::measure_face(ctx, &whole, s.tk(), s.skin.lettering.value()).x <= room {
+        return value;
+    }
+    let numeric = |n: &str| {
+        n.chars().any(|c| c.is_ascii_digit())
+            && n.chars()
+                .all(|c| c.is_ascii_digit() || matches!(c, '.' | ',' | '+' | '-' | '\u{2212}'))
+    };
+    match value.split_once(' ') {
+        Some((num, unit)) if !unit.is_empty() && numeric(num) => num,
+        _ => value,
+    }
+}
+
 /// Paint a cell in `rect` (of [`size`]).
 pub fn paint(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &CellLook<'_>) -> CellRects {
     if s.t.system.recessed() {
@@ -144,7 +163,8 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &CellLook<'_
         Control::Knob(k) if k.size == KnobSize::XL => Role::Hero,
         _ => Role::Value,
     };
-    let value = Text::new(look.value, role, f(pill_text)).policy(Policy::Elide(text::Elide::End));
+    let shown = fitting(b.ctx(), s, look.value, role, rect.width() - s.s(8.0));
+    let value = Text::new(shown, role, f(pill_text)).policy(Policy::Elide(text::Elide::End));
     // A value in words wider than the pill ("Fast attack", a scale's name): the pill grows
     // into its cell — never past it — rather than cut them. Values that fit keep the pill.
     let words = text::measure_face(b.ctx(), &value, s.tk(), s.skin.lettering.value()).x;
@@ -284,7 +304,8 @@ fn paint_slate(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &CellLook<
     } else {
         r.label
     };
-    let whole = Text::new(look.value, role, value_ink).policy(Policy::Elide(text::Elide::End));
+    let shown = fitting(b.ctx(), s, look.value, role, row.width());
+    let whole = Text::new(shown, role, value_ink).policy(Policy::Elide(text::Elide::End));
     let unit = (!st.disabled).then(|| text::unit_ink_on(t, t.deck));
     let _ = text::with_unit_ink(unit, || {
         text::paint_face(b, row, &whole, s.tk(), s.skin.lettering.value())

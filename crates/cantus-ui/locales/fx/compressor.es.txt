@@ -170,6 +170,7 @@ cmd.comp_reset_curve = curva del compresor
 
 # El marco del dispositivo (ADR 0024): títulos de tarjetas, palabras de las pantallas, la línea de ayuda
 comp.card.transfer = Transferencia
+comp.card.transfer.short = Curva
 comp.card.meters = Medidores
 comp.read_in = Ent.
 comp.read_out = Sal.

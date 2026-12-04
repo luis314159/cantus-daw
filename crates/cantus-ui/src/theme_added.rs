@@ -654,7 +654,7 @@ pub const fn violet_night_tokens() -> Tokens {
         text_dim: hex(0xb4abc0),
         label: hex(0xb4abc0),
         placeholder: hex(0x907e9a),
-        text_select: hex(0x3b3051),
+        text_select: hex(0x4a3a6a),
         brand: hex(0xa98ae6),
         brand_bright: hex(0xc3adee),
         highlight: hex(0xa98ae6),

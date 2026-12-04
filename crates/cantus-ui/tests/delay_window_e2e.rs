@@ -350,7 +350,9 @@ fn the_note_list_reads_whole_in_both_languages() {
         r.settle();
         let d = open(&mut r, strip, effect);
         let below = Rect::from_min_max(pos2(0.0, d.bottom() + 20.0), pos2(SIZE.x, SIZE.y));
-        let field = find_in(&r, "1/8D", below).expect("the note field");
+        // A dotted eighth: "1/8D", in Spanish "1/8P" (puntillo; round 44, GLOSSARY).
+        let dotted = if tag == "es" { "1/8P" } else { "1/8D" };
+        let field = find_in(&r, dotted, below).expect("the note field");
         r.click(field.center());
         r.settle();
         r.shot(&format!("delay-notes-{tag}"));

@@ -5,6 +5,7 @@ fx.gate.hyst = Hysteresis
 fx.gate.ratio = Ratio
 fx.gate.range = Range
 fx.gate.knee = Knee
+fx.gate.knee.short = Knee
 fx.gate.att = Attack
 fx.gate.hold = Hold
 fx.gate.rel = Release

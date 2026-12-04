@@ -7,6 +7,7 @@ bass.engine = Motor
 bass.mode = Voz
 bass.priority = Prioridad
 bass.glide = Portamento
+bass.glide.short = Portam.
 bass.glide_trigger = Glide cuando
 bass.glide_rate = Glide por
 bass.glide_shape = Forma del glide

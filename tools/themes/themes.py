@@ -205,7 +205,7 @@ spec("violet_paper", name="Violet Paper", dark=P, hue=280, gain=1.45, f=0.975, t
 spec("violet_night", name="Violet Night", dark=N, hue=278, gain=1.2, text_hue=266,
      text_gain=1.1, metal_gain=0.7, metal_hue=272, accent=hx(0xa98ae6), system="System::SLATE",
      set=dict(
-         selection_tint=alpha(hx(0xa98ae6), 36), readout=hx(0xd6c6ff), readout_soft=hx(0xb0a2d4),
+         selection_tint=alpha(hx(0xa98ae6), 36), text_select=hx(0x4a3a6a), readout=hx(0xd6c6ff), readout_soft=hx(0xb0a2d4),
          playhead=hx(0xd9b45a), loop_edge=hx(0xd9b45a), auto=hx(0x7f9cff),
          led=hx(0x6fd08f), fx_on=hx(0x6fd08f), danger=hx(0xff6a6a), destructive=hx(0xc8443f),
          meter_low=hx(0x62d08c), meter_mid=hx(0xb9cf6a), meter_high=hx(0xe6b84d),
