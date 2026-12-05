@@ -3207,6 +3207,28 @@ roll as its reference; it should not lose those, and should close the rest:
     - **Then:** a Python mock-up of the two looks on the light themes for the owner's OK, and
       the kit's knob goldens changed on purpose.
 
+46. **Tabula: taking a pedal off, at a glance; Fragor on the guitar shelf** (the owner,
+    2026-12-05, trying beta.20).
+    - **Taking a pedal off** works today in two ways:
+      - choose the pedal and press Delete;
+      - the «Quitar» key at the foot of the *Su lugar en la pedalera* card.
+
+      The owner did not find either. Add the gestures FL and every pedalboard plug-in
+      have:
+      - a right-click menu on a pedal: remove, duplicate, bypass, move to a lane;
+      - dragging a pedal off the board removes it;
+      - a small ✕ on the pedal while the mouse is over it.
+
+      Each gesture is one `RemovePedal` command, so undo brings the pedal back.
+
+      While there: `tabula.pedal.none` says «Elija…», the *usted* form. Use the voice the
+      rest of the Spanish uses.
+    - **Fragor's five circuits** (`fragor_od`, `_op`, `_si`, `_ge`, `_mf` in
+      `picker_catalog.rs`) are filed under `C::Distortion` only. Tabula's shelf files each
+      unit under its first category, so they are missing from *Guitarra y amplificador*.
+      Give them `vec![C::Guitar, C::Distortion]`, as Arca (the amp) has. Also test that
+      `tabula::shelves()` puts them under Guitar.
+
 ## 7. AI (research done in round 20: `research/ai/`)
 
 Phase A tools foundation → B an MCP server → C the assistant panel → D local audio
