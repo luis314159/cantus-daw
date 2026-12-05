@@ -1,0 +1,2 @@
+# The adaptive piano roll: an instrument's playing profile, the technique brush and lane, the strum tool (round 45, ADR 0170)
+# Contract stub (r45:contract): the owner of this area fills it; every English key needs its Spanish.

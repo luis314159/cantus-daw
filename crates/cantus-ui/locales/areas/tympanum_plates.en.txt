@@ -1,0 +1,2 @@
+# Tympanum's struck cymbals (round 45, ADR 0174)
+# Contract stub (r45:contract): the owner of this area fills it; every English key needs its Spanish.

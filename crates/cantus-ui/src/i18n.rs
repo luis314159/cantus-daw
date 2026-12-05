@@ -191,6 +191,10 @@ impl Locale {
                 include_str!("../locales/areas/inst_mixer.en.txt"), // r40:p3
                 include_str!("../locales/areas/screens.en.txt"), // multimon (ADR 0148, proposed)
                 include_str!("../locales/areas/editor_windows.en.txt"), // r42:editor-windows
+                include_str!("../locales/areas/roll.en.txt"), // r45:contract
+                include_str!("../locales/areas/roll_views.en.txt"), // r45:contract
+                include_str!("../locales/areas/tympanum_plates.en.txt"), // r45:contract
+                include_str!("../locales/areas/input_well.en.txt"), // r45:contract
             ],
             Locale::Es => &[
                 include_str!("../locales/es.txt"),
@@ -349,6 +353,10 @@ impl Locale {
                 include_str!("../locales/areas/inst_mixer.es.txt"), // r40:p3
                 include_str!("../locales/areas/screens.es.txt"), // multimon (ADR 0148, proposed)
                 include_str!("../locales/areas/editor_windows.es.txt"), // r42:editor-windows
+                include_str!("../locales/areas/roll.es.txt"), // r45:contract
+                include_str!("../locales/areas/roll_views.es.txt"), // r45:contract
+                include_str!("../locales/areas/tympanum_plates.es.txt"), // r45:contract
+                include_str!("../locales/areas/input_well.es.txt"), // r45:contract
             ],
         }
     }
