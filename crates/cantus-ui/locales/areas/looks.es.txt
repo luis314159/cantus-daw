@@ -1,0 +1,32 @@
+# Área: looks - ronda 45 (looks, ADR 0177). Cada clave tiene su gemela en looks.en.txt
+# Ajustes ▸ Apariencia: las opciones de aspecto de la ronda 45 (views/owner_look_more.rs), cada una con lo que cambia y una vista previa.
+looks.head = Cabeceras de tira
+looks.head.equal = Mismo peso
+looks.head.band = Banda del número
+looks.head.classic = Clásica
+looks.head.what = Cómo lleva su color la cabecera de una tira del mezclador. Mismo peso da a todos los colores la misma luminosidad e intensidad, para que ninguno grite; Banda del número colorea solo la banda con el número, como FL Studio; Clásica es el color tal como lo elegiste.
+looks.icons = Iconos de tira
+looks.icons.track = El icono de la pista
+looks.icons.chosen = Solo uno elegido
+looks.icons.what = El icono en la cabecera de una tira: el de la pista que suena en ella, como lo muestra el arreglo, o solo un icono que elegiste para esa pista.
+looks.mix = Perilla de mezcla en inserciones
+looks.mix.knob = Visible
+looks.mix.hidden = Oculta
+looks.mix.what = Una perilla seco/húmedo pequeña en cada fila de inserción del inspector y del panel de inserciones. Su anillo aparece solo cuando un efecto no está al 100 %.
+looks.title = Barra de título del dispositivo
+looks.title.calm = Calma
+looks.title.full = Completa
+looks.title.what = La barra superior de la ventana de un dispositivo. Calma deja a la vista el nombre, los presets, el encendido y cerrar, y muestra A/B, deshacer, tamaño, Swap, fijar y maximizar con el puntero sobre la barra (todo está en el menú ⋯); Completa los muestra todos, siempre.
+looks.cards = Tarjetas del selector
+looks.cards.faces = La cara de la unidad
+looks.cards.drawings = Un dibujo por tipo
+looks.cards.what = Lo que muestra cada tarjeta de Añadir un efecto y Añadir un instrumento: una imagen pequeña de la propia unidad, o un dibujo para su tipo.
+looks.culmen = Perillas de Culmen
+looks.culmen.sections = Por sección
+looks.culmen.original = Original
+looks.culmen.what = La fila de perillas de Culmen: más grandes, un color por sección (por encima, por debajo, respuesta) y un anillo solo fuera del valor por defecto, o su fila original.
+looks.nitor = Perilla de Nitor
+looks.nitor.hero = Grande
+looks.nitor.original = Original
+looks.nitor.what = La única perilla de Nitor, Cantidad: grande, en un anillo de 32 luces de rosa a oro, o su dial original.
+looks.preview = Vista previa

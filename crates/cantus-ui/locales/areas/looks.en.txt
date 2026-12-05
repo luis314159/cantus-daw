@@ -1,0 +1,32 @@
+# Area: looks - round 45 (looks, ADR 0177). Every key has its twin in looks.es.txt
+# Settings ▸ Appearance: round 45's look choices (views/owner_look_more.rs), each with what it changes and a preview.
+looks.head = Strip heads
+looks.head.equal = Equal weight
+looks.head.band = Number band
+looks.head.classic = Classic
+looks.head.what = How a mixer strip's head wears its colour. Equal weight gives every colour the same lightness and strength, so none shouts; Number band colours only the band with the number, as FL Studio; Classic is the colour as you chose it.
+looks.icons = Strip icons
+looks.icons.track = The track's icon
+looks.icons.chosen = Only a chosen icon
+looks.icons.what = The icon in a strip's head: the icon of the track that plays into it, as the arrangement shows it, or only an icon you chose for that track.
+looks.mix = Mix knob on inserts
+looks.mix.knob = Shown
+looks.mix.hidden = Hidden
+looks.mix.what = A small dry/wet knob on each insert row of the inspector and the insert panel. Its ring shows only when an effect is not at 100 %.
+looks.title = Device title bar
+looks.title.calm = Calm
+looks.title.full = Full
+looks.title.what = A device window's top bar. Calm keeps the name, the presets, power and close in sight and shows A/B, undo, size, Swap, pin and maximise when the pointer is on the bar (all in the ⋯ menu); Full shows them all, always.
+looks.cards = Device picker cards
+looks.cards.faces = The unit's face
+looks.cards.drawings = A drawing per kind
+looks.cards.what = What each card in Add an effect and Add an instrument shows: a small picture of the unit itself, or one drawing for its kind.
+looks.culmen = Culmen's knobs
+looks.culmen.sections = By section
+looks.culmen.original = Original
+looks.culmen.what = Culmen's row of knobs: larger, a colour for each section (above, below, response) and a ring only away from the default, or its original row.
+looks.nitor = Nitor's knob
+looks.nitor.hero = Large
+looks.nitor.original = Original
+looks.nitor.what = Nitor's one Amount knob: large, in a ring of 32 lights from rose to gold, or its original dial.
+looks.preview = Preview

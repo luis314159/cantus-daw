@@ -1,0 +1,153 @@
+//! Settings ▸ Appearance's look rows with **what each changes and a live preview** (round
+//! 45, `looks`, ADR 0177 §7; the owner, 2026-12-05: *"faltan mostrar lo que se está
+//! cambiando y el preview, así es más fácil para el user ver qué"*).
+//!
+//! A row is its name in the labels' column, then one tile per choice side by side — a
+//! small render of the element under that choice, in the theme showing now, painted by the
+//! element's own painter where one can be called — the choice's name under it; the chosen
+//! tile outlined in the accent. Under the tiles, one line says what the setting changes. A
+//! click on a tile chooses it; the arrows move the choice while a tile has the focus.
+
+use super::workspace_settings::LABEL_W;
+use super::workspace_widgets as w;
+use crate::i18n::t;
+use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
+use crate::kit::{with_brush, Brush, Fill, State, Style};
+use egui::{pos2, vec2, Align2, Rect, Sense, Ui, Vec2};
+
+/// A preview's painter: the element under one choice, drawn into `rect` (points) in `s`.
+pub type Paint<'a> = &'a dyn Fn(&mut Brush, Rect, &Style);
+
+/// One choice of a row: its name's key and its picture.
+pub struct Choice<'a> {
+    pub key: &'static str,
+    pub paint: Paint<'a>,
+}
+
+/// A tile's picture at 100 %.
+pub const PIC: Vec2 = vec2(164.0, 60.0);
+/// The choice's name under it.
+const NAME_H: f32 = 18.0;
+/// Between two tiles.
+const GAP: f32 = 8.0;
+
+/// A row of tiles: `key` its name, `what` the line saying what it changes, `now` the
+/// chosen index. Returns the index of a tile clicked (or reached by an arrow) when it is
+/// not the chosen one.
+pub fn tiles(
+    ui: &mut Ui,
+    key: &'static str,
+    what: &'static str,
+    now: usize,
+    choices: &[Choice<'_>],
+) -> Option<usize> {
+    let s = Style::current();
+    let k = s.k;
+    let mut out = None;
+    ui.horizontal(|ui| {
+        w::row_label(ui, key, LABEL_W, 24.0);
+        ui.vertical(|ui| {
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = GAP * k;
+                for (i, c) in choices.iter().enumerate() {
+                    let size = vec2(PIC.x, PIC.y + NAME_H) * k;
+                    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+                    let resp = super::hint::said_with(resp, || {
+                        format!("{} \u{2014} {}", t(key), t(c.key))
+                    });
+                    if resp.clicked() && i != now {
+                        out = Some(i);
+                    }
+                    if resp.has_focus() {
+                        let step = ui.input(|inp| {
+                            i32::from(inp.key_pressed(egui::Key::ArrowRight))
+                                - i32::from(inp.key_pressed(egui::Key::ArrowLeft))
+                        });
+                        let to = (now as i32 + step).clamp(0, choices.len() as i32 - 1) as usize;
+                        if step != 0 && to != now {
+                            out = Some(to);
+                        }
+                    }
+                    let st = State::of(&resp, i == now);
+                    tile(ui.painter(), rect, &s, st, c);
+                }
+            });
+            super::workspace_settings::wrapped(
+                ui,
+                &t(what),
+                Role::Label,
+                s.t.text_dim,
+                ui.available_width(),
+            );
+            ui.add_space(4.0 * k);
+        });
+    });
+    out
+}
+
+/// One tile: the picture in a well of the panel's ground, its name under it.
+fn tile(painter: &egui::Painter, rect: Rect, s: &Style, st: State, c: &Choice<'_>) {
+    let k = s.k;
+    let t = &s.t;
+    let pic = Rect::from_min_size(rect.min, PIC * k);
+    let ground = if st.hovered {
+        crate::kit::color::mix(t.panel, t.text, 0.04)
+    } else {
+        t.panel
+    };
+    with_brush(painter, |b| b.rrect(b.snap_rect(pic), 4.0 * k, Fill::Solid(ground)));
+    // The element, clipped to its tile.
+    let inner = pic.shrink(3.0 * k);
+    let clipped = painter.with_clip_rect(inner.intersect(painter.clip_rect()));
+    with_brush(&clipped, |b| (c.paint)(b, inner, s));
+    with_brush(painter, |b| frame(b, rect, pic, s, st, c));
+}
+
+/// The tile's outline and its name.
+fn frame(b: &mut Brush, rect: Rect, pic: Rect, s: &Style, st: State, c: &Choice<'_>) {
+    let k = s.k;
+    let t = &s.t;
+    let (edge, w) = if st.lit {
+        (t.highlight, 2.0 * k)
+    } else if st.hovered {
+        (t.text_dim, b.px())
+    } else {
+        (t.edge, b.px())
+    };
+    b.rrect_stroke(b.snap_rect(pic).shrink(w * 0.5), 4.0 * k, w, edge);
+    if st.focused {
+        crate::kit::focus_ring(b, pic, 4.0 * k, s);
+    }
+    let name = Rect::from_min_max(pos2(rect.left(), pic.bottom()), rect.max);
+    let ink = if st.lit { t.text } else { t.text_dim };
+    let _ = text::paint(
+        b,
+        name,
+        &Text::new(&t_of(c.key), Role::Label, ink)
+            .align(Align2::CENTER_CENTER)
+            .policy(Policy::Elide(Elide::End)),
+        s.tk(),
+    );
+}
+
+fn t_of(key: &str) -> String {
+    t(key)
+}
+
+/// A row without pictures (a choice with nothing small to show): its name, a segmented
+/// choice and what it changes (`<key>.what`).
+pub fn plain_row(
+    ui: &mut Ui,
+    key: &'static str,
+    now: usize,
+    keys: &[&'static str],
+) -> Option<usize> {
+    let mut sel = now;
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        w::row_label(ui, key, LABEL_W, 24.0);
+        let labels: Vec<Src<'_>> = keys.iter().map(|k| Src::Key(k)).collect();
+        changed = crate::kit::widgets::segmented(ui, &mut sel, &labels, &t(key), 440.0).changed();
+    });
+    changed.then_some(sel)
+}
