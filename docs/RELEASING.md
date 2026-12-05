@@ -193,6 +193,33 @@ Before the round's last suite:
    Another project's session had built 52 GB on the same disk meanwhile; our own target
    held 4.6 GB. `SUITE_FROM=<package>` resumed the run where it stopped.
 
+### L12 No test is quarantined without its cause hunted the same day
+
+On 2026-11-29 `owner_look_e2e` was quarantined on macOS: twice in six of beta.18's rehearsals,
+a look choice came back at its default after a restart. The cause was not found, and the
+quarantine hid a real bug from every user for two releases. The picker's thumbnail warm-up
+wrote default settings over the user's file. Beta.20's integration found it in an hour and a
+half, once the failure was looped on Windows (8 runs in 30) and probed.
+
+When a test fails without an obvious cause, or only sometimes:
+
+1. **Loop it the same day**, on Windows and in WSL:
+   - the test alone, then its whole binary;
+   - then with `--test-threads=1`, because order alone can be the cause;
+   - 30 runs or more, counting the failures.
+2. **Probe where the state changes.** Print the caller (`#[track_caller]` and
+   `Location::caller()`), the thread and the value at every write. When the path is still
+   unclear, take a backtrace: build the one crate with line tables
+   (`--config 'profile.test.package.<crate>.debug="line-tables-only"'`) and call
+   `Backtrace::force_capture()` at the write.
+3. **A quarantine is the last step, never the first.** It may be used only after steps 1
+   and 2 found no cause, and then:
+   - dated, naming what was tried;
+   - written into the next release's preflight as an open item.
+
+   **The next release does not go out with an unexplained quarantine.** Either its cause is
+   found, or the owner accepts it in writing in that release's preflight.
+
 ## How the suite runs — the practice to keep
 
 Excellence here means two things at once: **nothing reaches users that the whole suite has

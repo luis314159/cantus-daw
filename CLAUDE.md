@@ -43,6 +43,10 @@ commercial — in features, performance, quality and stability (`docs/BACKLOG-ex
   core, and one binary's timing tests take turns; nothing depends on `read_dir`'s order
   (ext4 hashes it); a start-up clean-up leaves another live process's work alone (a lock) —
   one binary's tests share a data folder, as two Cantus windows do.
+- **No quarantine without the cause hunted the same day** (`docs/RELEASING.md` L12). Loop the
+  failing test alone, in its whole binary and with `--test-threads=1`, 30 runs or more, on
+  Windows and in WSL. Then probe every write with its caller, its thread and a backtrace.
+  Beta.18's macOS quarantine hid a real user bug for two releases.
 - **Deterministic maths:** DSP calls `cantus_dsp::math::*`, never std's transcendentals
   (clippy `disallowed-methods` enforces it).
 - **A model change is a schema bump** in `cantus-project` (`SCHEMA_VERSION`, a migration even
