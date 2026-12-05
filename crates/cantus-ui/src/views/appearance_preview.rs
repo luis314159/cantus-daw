@@ -15,8 +15,10 @@ use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{with_brush, Brush, Fill, State, Style};
 use egui::{pos2, vec2, Align2, Rect, Sense, Ui, Vec2};
 
-/// A preview's painter: the element under one choice, drawn into `rect` (points) in `s`.
-pub type Paint<'a> = &'a dyn Fn(&mut Brush, Rect, &Style);
+/// A preview's painter: the element under one choice, drawn into `rect` (points) in `s`
+/// with `painter` (clipped to the tile): through the kit's brush (`with_brush`), or the
+/// painter itself where the element is drawn so (a picture, a type icon).
+pub type Paint<'a> = &'a dyn Fn(&egui::Painter, Rect, &Style);
 
 /// One choice of a row: its name's key and its picture.
 pub struct Choice<'a> {
@@ -24,8 +26,10 @@ pub struct Choice<'a> {
     pub paint: Paint<'a>,
 }
 
-/// A tile's picture at 100 %.
+/// A tile's picture at 100 % (a row may ask for another: a title bar is wide).
 pub const PIC: Vec2 = vec2(164.0, 60.0);
+/// A wide element's picture (a title bar, a strip of heads).
+pub const WIDE: Vec2 = vec2(260.0, 60.0);
 /// The choice's name under it.
 const NAME_H: f32 = 18.0;
 /// Between two tiles.
@@ -40,6 +44,7 @@ pub fn tiles(
     what: &'static str,
     now: usize,
     choices: &[Choice<'_>],
+    pic: Vec2,
 ) -> Option<usize> {
     let s = Style::current();
     let k = s.k;
@@ -50,7 +55,7 @@ pub fn tiles(
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = GAP * k;
                 for (i, c) in choices.iter().enumerate() {
-                    let size = vec2(PIC.x, PIC.y + NAME_H) * k;
+                    let size = vec2(pic.x, pic.y + NAME_H) * k;
                     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
                     let resp = super::hint::said_with(resp, || {
                         format!("{} \u{2014} {}", t(key), t(c.key))
@@ -69,7 +74,7 @@ pub fn tiles(
                         }
                     }
                     let st = State::of(&resp, i == now);
-                    tile(ui.painter(), rect, &s, st, c);
+                    tile(ui.painter(), rect, pic, &s, st, c);
                 }
             });
             super::workspace_settings::wrapped(
@@ -86,10 +91,10 @@ pub fn tiles(
 }
 
 /// One tile: the picture in a well of the panel's ground, its name under it.
-fn tile(painter: &egui::Painter, rect: Rect, s: &Style, st: State, c: &Choice<'_>) {
+fn tile(painter: &egui::Painter, rect: Rect, size: Vec2, s: &Style, st: State, c: &Choice<'_>) {
     let k = s.k;
     let t = &s.t;
-    let pic = Rect::from_min_size(rect.min, PIC * k);
+    let pic = Rect::from_min_size(rect.min, size * k);
     let ground = if st.hovered {
         crate::kit::color::mix(t.panel, t.text, 0.04)
     } else {
@@ -99,7 +104,7 @@ fn tile(painter: &egui::Painter, rect: Rect, s: &Style, st: State, c: &Choice<'_
     // The element, clipped to its tile.
     let inner = pic.shrink(3.0 * k);
     let clipped = painter.with_clip_rect(inner.intersect(painter.clip_rect()));
-    with_brush(&clipped, |b| (c.paint)(b, inner, s));
+    (c.paint)(&clipped, inner, s);
     with_brush(painter, |b| frame(b, rect, pic, s, st, c));
 }
 

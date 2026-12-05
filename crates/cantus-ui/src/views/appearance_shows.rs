@@ -1,0 +1,608 @@
+//! The live previews of Settings ▸ Appearance's look rows (round 45, `looks`, ADR 0177 §7):
+//! each a small render of the element under one choice, in the theme showing now, painted
+//! by the element's own painter where one can be called on its own (a strip head's colour,
+//! the insert row's knob, a device's title bar, Culmen's LED ring, Nitor's hero, the
+//! clock's glass and segments, a clip's body) and otherwise drawn as the element is drawn,
+//! in small (a value bar, an M key, the mixer's dock). Each painter takes the choice, sets
+//! it for the painter on this thread while it draws (`owner_look_more::with`,
+//! `owner_look::with_*`), and puts back what was there.
+
+use super::mixer::head;
+use super::mixer::look::Pal;
+use super::owner_look_more::{self as more, MoreLooks};
+use crate::kit::color::{ensure_contrast, mix, with_alpha};
+use crate::kit::text::{self, Elide, Policy, Role, Text};
+use crate::kit::{with_brush, Brush, Fill, State, Style};
+use egui::{pos2, vec2, Align2, Color32, Painter, Pos2, Rect, Vec2};
+
+/// The demo's strips: a name and its colour (the demo song's Kick, Hats, Chords, Bass).
+const STRIPS: [(&str, [u8; 3]); 4] = [
+    ("Kick", [196, 64, 72]),
+    ("Hats", [176, 150, 70]),
+    ("Chords", [60, 140, 190]),
+    ("Bass", [120, 96, 200]),
+];
+
+fn rgb(c: [u8; 3]) -> Color32 {
+    Color32::from_rgb(c[0], c[1], c[2])
+}
+
+/// Words in `r`, `role`, aligned.
+fn say(b: &mut Brush, s: &Style, r: Rect, words: &str, role: Role, ink: Color32, align: Align2) {
+    let _ = text::paint(
+        b,
+        r,
+        &Text::new(words, role, ink)
+            .align(align)
+            .policy(Policy::Elide(Elide::End)),
+        s.tk(),
+    );
+}
+
+/// Run `f` with round 45's choices edited by `edit` on this thread.
+fn with_more<R>(edit: impl FnOnce(&mut MoreLooks), f: impl FnOnce() -> R) -> R {
+    more::with_edit(edit, f)
+}
+
+// ---- the mixer -------------------------------------------------------------------------
+
+/// Four strips' heads (number and name) under `choice`, their bodies under them.
+pub fn heads(p: &Painter, r: Rect, s: &Style, choice: more::StripHead) {
+    with_more(
+        |m| m.strip_head = choice,
+        || {
+            with_brush(p, |b| {
+                let pal = Pal::of(s);
+                let k = s.k;
+                b.rect(r, Fill::Solid(pal.base));
+                let w = r.width() / STRIPS.len() as f32;
+                for (i, (name, c)) in STRIPS.iter().enumerate() {
+                    let x = r.left() + i as f32 * w;
+                    let body = Rect::from_min_max(pos2(x, r.top()), pos2(x + w - 1.0, r.bottom()));
+                    b.rect(body, Fill::Solid(pal.surface));
+                    let selected = i == 2;
+                    let tile = head::tile_colour(&pal, rgb(*c), selected, false);
+                    let band = head::name_off_tile();
+                    let tile_h = if band { 13.0 * k } else { 30.0 * k };
+                    let tr = Rect::from_min_size(body.min, vec2(body.width(), tile_h));
+                    b.rect(tr, Fill::Solid(tile));
+                    let num = Rect::from_min_size(body.min, vec2(body.width(), 13.0 * k));
+                    say(
+                        b,
+                        s,
+                        num,
+                        &format!("{}", i + 1),
+                        Role::Micro,
+                        ensure_contrast(pal.ink2, tile, 4.5),
+                        Align2::CENTER_CENTER,
+                    );
+                    let nr = Rect::from_min_size(
+                        pos2(body.left() + 2.0 * k, body.top() + 13.0 * k),
+                        vec2(body.width() - 4.0 * k, 16.0 * k),
+                    );
+                    let ground = if band { pal.surface } else { tile };
+                    say(
+                        b,
+                        s,
+                        nr,
+                        name,
+                        Role::Label,
+                        ensure_contrast(pal.ink1, ground, 4.5),
+                        Align2::CENTER_CENTER,
+                    );
+                    // The body under the head: two insert lines and a fader's groove.
+                    for j in 0..2 {
+                        let y = body.top() + (36.0 + 6.0 * j as f32) * k;
+                        b.hline(x + 6.0 * k, x + w * 0.6, y, k, with_alpha(pal.ink3, 0.5));
+                    }
+                    b.vline(x + w * 0.5, body.top() + 48.0 * k, body.bottom(), 2.0 * k, pal.groove);
+                }
+            })
+        },
+    );
+}
+
+/// Two strips' heads with their icons under `choice`: Kick, whose track has no icon of
+/// the user's (its type's, the drums, under *The track's icon*), and Vox, whose track
+/// wears a chosen microphone.
+pub fn icons(p: &Painter, r: Rect, s: &Style, choice: more::StripIcons) {
+    let pal = Pal::of(s);
+    let k = s.k;
+    let w = r.width() / 2.0;
+    let mut kinds = Vec::new();
+    with_brush(p, |b| {
+        b.rect(r, Fill::Solid(pal.base));
+        for (i, (name, c)) in [("Kick", [196u8, 64, 72]), ("Vox", [70, 160, 110])]
+            .iter()
+            .enumerate()
+        {
+            let x = r.left() + i as f32 * w;
+            let body = Rect::from_min_max(pos2(x, r.top()), pos2(x + w - 1.0, r.bottom()));
+            b.rect(body, Fill::Solid(pal.surface));
+            let tile = with_more(|m| m.strip_head = more::StripHead::Equal, || {
+                head::tile_colour(&pal, rgb(*c), false, false)
+            });
+            let tr = Rect::from_min_size(body.min, vec2(body.width(), 34.0 * k));
+            b.rect(tr, Fill::Solid(tile));
+            let ink = ensure_contrast(pal.ink1, tile, 4.5);
+            let icon = Rect::from_center_size(
+                pos2(body.center().x - 22.0 * k, tr.top() + 22.0 * k),
+                vec2(14.0 * k, 14.0 * k),
+            );
+            say(
+                b,
+                s,
+                Rect::from_min_size(body.min, vec2(body.width(), 12.0 * k)),
+                &format!("{}", i + 1),
+                Role::Micro,
+                ensure_contrast(pal.ink2, tile, 4.5),
+                Align2::CENTER_CENTER,
+            );
+            let shown = match (i, choice) {
+                (0, more::StripIcons::Track) => {
+                    kinds.push((icon, ensure_contrast(mix(rgb(*c), pal.ink1, 0.35), tile, 3.0)));
+                    true
+                }
+                (0, more::StripIcons::Chosen) => false,
+                _ => {
+                    if let Some(g) = crate::views::track_glyphs::by_id("mic") {
+                        let main = ensure_contrast(mix(rgb(*c), pal.ink1, 0.35), tile, 3.0);
+                        let inks = crate::views::track_glyphs::inks(s, main, tile);
+                        crate::views::track_glyphs::paint_with(b, icon, g, &inks);
+                    }
+                    true
+                }
+            };
+            let nr = Rect::from_min_max(
+                pos2(if shown { icon.right() + 3.0 * k } else { body.left() }, tr.top() + 14.0 * k),
+                pos2(if shown { body.right() - 2.0 * k } else { body.right() }, tr.top() + 30.0 * k),
+            );
+            say(
+                b,
+                s,
+                nr,
+                name,
+                Role::Label,
+                ink,
+                if shown { Align2::LEFT_CENTER } else { Align2::CENTER_CENTER },
+            );
+        }
+    });
+    for (at, c) in kinds {
+        crate::icons::paint_track_icon(p, at, cantus_core::TrackIcon::Drums, c);
+    }
+}
+
+/// Two insert rows under `choice`: Comprimo at 60 % (its arc and figure), Aequalis at
+/// 100 % (a silent knob).
+pub fn insert_mix(p: &Painter, r: Rect, s: &Style, choice: more::InsertMix) {
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.panel));
+        let rows = [("Comprimo", 0.6f32), ("Aequalis", 1.0)];
+        for (i, (unit, mixv)) in rows.iter().enumerate() {
+            let row = Rect::from_min_size(
+                pos2(r.left() + 3.0 * k, r.top() + 3.0 * k + i as f32 * 26.0 * k),
+                vec2(r.width() - 6.0 * k, 24.0 * k),
+            );
+            b.rrect(row, 4.0 * k, Fill::Solid(pal.surface));
+            let cy = row.center().y;
+            say(
+                b,
+                s,
+                Rect::from_min_max(pos2(row.left() + 6.0 * k, row.top()), pos2(row.right(), row.bottom())),
+                &format!("{} {unit}", i + 1),
+                Role::Label,
+                pal.ink1,
+                Align2::LEFT_CENTER,
+            );
+            let led = pos2(row.right() - 9.0 * k, cy);
+            b.circle(led, 4.0 * k, Fill::Solid(with_alpha(pal.play, 0.18)));
+            b.circle(led, 2.2 * k, Fill::Solid(pal.play));
+            if choice == more::InsertMix::Knob {
+                let kc = pos2(row.right() - 26.0 * k, cy);
+                super::mixer::mixknob::paint(b, s, kc, k * 0.9, *mixv, State::REST, pal.accent, pal.surface);
+                let right = kc.x - 12.0 * k;
+                if super::mixer::mixknob::off_full(*mixv) {
+                    let mut v = String::new();
+                    super::mixer::mixknob::write(&mut v, *mixv);
+                    say(
+                        b,
+                        s,
+                        Rect::from_min_max(pos2(right - 40.0 * k, row.top()), pos2(right, row.bottom())),
+                        &v,
+                        Role::Micro,
+                        pal.ink2,
+                        Align2::RIGHT_CENTER,
+                    );
+                }
+            }
+        }
+    });
+}
+
+// ---- the devices ------------------------------------------------------------------------
+
+/// The right half of an effect's title bar under `choice`, drawn by the kit's own header
+/// at half size, its right end at the tile's (where Calm and Full differ).
+pub fn title(p: &Painter, r: Rect, s: &Style, choice: more::TitleBar) {
+    use crate::kit::shell::{self, Ab, Header, Hot, Preset};
+    let hs = s.scaled(s.k * 0.5);
+    let w = 760.0 * hs.k;
+    let h = shell::HEADER * hs.k;
+    let bar = Rect::from_min_max(
+        pos2(r.right() - w, r.center().y - h * 0.5),
+        pos2(r.right(), r.center().y + h * 0.5),
+    );
+    let header = Header {
+        name: "Terminus",
+        context: "",
+        hue: crate::kit::Function::Dynamics,
+        preset: Some(Preset {
+            name: "Default",
+            modified: false,
+            favourite: false,
+        }),
+        ab: Some(Ab::A),
+        undo: Some((true, false)),
+        views: None,
+        views_w: 0.0,
+        bypassed: Some(false),
+        help: false,
+        name_w: 0.0,
+        window: Some(crate::kit::window_ctl::WindowCtl {
+            swap: Some("swap.tip.effect"),
+            minimise: true,
+            maximised: Some(false),
+            close: true,
+            pin: Some(false),
+        }),
+    };
+    shell::with_quiet(choice == more::TitleBar::Calm, || {
+        with_brush(p, |b| {
+            let _ = shell::paint_header(b, bar, &hs, &header, Hot::None);
+        });
+    });
+}
+
+/// Three of Culmen's encoders (a threshold, a ratio, an attack) under `choice`: by
+/// section, a size up, each in its group's colour; or the original row in one colour.
+pub fn culmen(p: &Painter, r: Rect, s: &Style, choice: more::CulmenKnobs) {
+    use crate::kit::knob::{KnobLook, KnobSize};
+    with_brush(p, |b| {
+        let k = s.k;
+        b.rrect(r, 4.0 * k, Fill::Solid(s.t.deck));
+        let (size, sections) = match choice {
+            more::CulmenKnobs::Sections => (KnobSize::M, true),
+            more::CulmenKnobs::Original => (KnobSize::S, false),
+        };
+        // Values off their defaults (lit from the default to the value), the third at it.
+        let knobs = [(0.30f32, 0.62f32), (0.55, 0.30), (0.40, 0.40)];
+        // Culmen's own face: its LED-ring encoder (`kit::skin`), its hues.
+        let culmen = s.skinned(crate::kit::skin::of_effect(cantus_core::EffectKind::Maximizer));
+        let own = culmen.hue;
+        for (i, (v, d)) in knobs.iter().enumerate() {
+            let c = pos2(r.left() + r.width() * (0.2 + 0.3 * i as f32), r.center().y);
+            let ks = if sections {
+                culmen.with_hue(crate::views::fx::maximizer::section_hue(i, &culmen))
+            } else {
+                culmen.with_hue(own)
+            };
+            crate::kit::knob::paint(b, c, &ks, State::REST, &KnobLook::new(size, *v, *d));
+        }
+    });
+}
+
+/// Nitor's knob on its glass under `choice`, at a third of its size.
+pub fn nitor(p: &Painter, r: Rect, s: &Style, choice: more::NitorKnob) {
+    let nitor = s.skinned(crate::kit::skin::of_effect(cantus_core::EffectKind::Enhancer));
+    let s = &nitor;
+    let ss = s.scaled(s.k * 0.3);
+    let (ink, _, _) = crate::views::fx::nitor::corona::voices(&crate::views::fx::nitor::sun_style(s));
+    with_brush(p, |b| {
+        b.rrect(r, 4.0 * s.k, Fill::Solid(ink.ground));
+        let c = r.center();
+        match choice {
+            more::NitorKnob::Hero => {
+                let outer = r.height() * 0.46;
+                let cap = outer - 20.0 * ss.k;
+                crate::views::fx::nitor::hero::paint(b, &ss, c, outer, cap, 0.35, State::REST);
+            }
+            more::NitorKnob::Original => {
+                let ks = crate::views::fx::nitor::sun_style(&s.scaled(s.k * 0.45));
+                crate::kit::knob::paint(
+                    b,
+                    c,
+                    &ks,
+                    State::REST,
+                    &crate::kit::knob::KnobLook::new(crate::kit::knob::KnobSize::XL, 0.35, 0.0),
+                );
+            }
+        }
+    });
+}
+
+/// A picker card under `choice`: the unit's face (`face`, its picture in the atlas, when
+/// it is made) or its kind's drawing; the name band over its foot either way.
+pub fn card(
+    p: &Painter,
+    r: Rect,
+    s: &Style,
+    choice: more::PickerCards,
+    device: Option<&crate::picker_catalog::Device>,
+    face: Option<(egui::TextureId, Rect)>,
+) {
+    let k = s.k;
+    let pic = Rect::from_center_size(r.center(), vec2(r.height() * 1.6, r.height()));
+    match (choice, face) {
+        (more::PickerCards::Faces, Some((tex, uv))) => {
+            p.image(tex, pic, uv, Color32::WHITE);
+        }
+        _ => {
+            if let Some(d) = device {
+                with_brush(p, |b| super::picker_cover::card(b, pic, s.r(6.0), s, d));
+            }
+        }
+    }
+    if let Some(d) = device {
+        with_brush(p, |b| {
+            let foot = Rect::from_min_max(pos2(pic.left(), pic.bottom() - 16.0 * k), pic.max);
+            b.rect(foot, Fill::Solid(with_alpha(Color32::BLACK, 0.45)));
+            say(
+                b,
+                s,
+                foot.shrink2(vec2(5.0 * k, 0.0)),
+                &d.name,
+                Role::Label,
+                Color32::WHITE,
+                Align2::LEFT_CENTER,
+            );
+        });
+    }
+}
+
+// ---- round 40's and round 44's choices -----------------------------------------------------
+
+/// A muted strip's M key lit under `choice`, its S key beside it unlit.
+pub fn mute(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::MuteOn) {
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.surface));
+        let lit = match choice {
+            super::owner_look::MuteOn::Colour => pal.accent,
+            super::owner_look::MuteOn::Grey => {
+                if pal.dark {
+                    pal.ink2
+                } else {
+                    pal.ink3
+                }
+            }
+        };
+        let on_ink = if s.t.dark { s.t.ink } else { s.t.light };
+        for (i, (letter, fill)) in [("M", Some(lit)), ("S", None)].iter().enumerate() {
+            let key = Rect::from_center_size(
+                pos2(r.center().x + (i as f32 - 0.5) * 30.0 * k, r.center().y),
+                vec2(26.0 * k, 20.0 * k),
+            );
+            match fill {
+                Some(f) => b.rrect(key, 3.0 * k, Fill::Solid(*f)),
+                None => b.rrect(key, 3.0 * k, Fill::Solid(pal.well)),
+            }
+            let ink = match fill {
+                Some(f) => ensure_contrast(on_ink, *f, 4.5),
+                None => pal.ink2,
+            };
+            say(b, s, key, letter, Role::Label, ink, Align2::CENTER_CENTER);
+        }
+    });
+}
+
+/// The inspector's level row under `choice`: a value bar, or round 39's slim bar.
+pub fn values(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::ValueStyle) {
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.panel));
+        let row = Rect::from_center_size(r.center(), vec2(r.width() - 10.0 * k, 22.0 * k));
+        let v = 0.62;
+        match choice {
+            super::owner_look::ValueStyle::Bars => {
+                b.rrect(row, 3.0 * k, Fill::Solid(pal.well));
+                let fill = Rect::from_min_size(row.min, vec2(row.width() * v, row.height()));
+                b.rrect(fill, 3.0 * k, Fill::Solid(with_alpha(pal.accent, 0.35)));
+                let inner = row.shrink2(vec2(6.0 * k, 0.0));
+                say(b, s, inner, "Level", Role::Label, pal.ink1, Align2::LEFT_CENTER);
+                say(b, s, inner, "\u{2212}6.0 dB", Role::Label, pal.ink1, Align2::RIGHT_CENTER);
+            }
+            super::owner_look::ValueStyle::Slim => {
+                let label = Rect::from_min_size(row.min, vec2(44.0 * k, row.height()));
+                say(b, s, label, "Level", Role::Label, pal.ink2, Align2::LEFT_CENTER);
+                let value = Rect::from_min_max(pos2(row.right() - 48.0 * k, row.top()), row.max);
+                say(b, s, value, "\u{2212}6.0 dB", Role::Label, pal.ink1, Align2::RIGHT_CENTER);
+                let (x0, x1) = (label.right() + 4.0 * k, value.left() - 6.0 * k);
+                let y = row.center().y;
+                b.hline(x0, x1, y, 3.0 * k, pal.bar_track);
+                let xv = x0 + (x1 - x0) * v;
+                b.hline(x0, xv, y, 3.0 * k, pal.accent);
+                b.circle(pos2(xv, y), 4.0 * k, Fill::Solid(pal.ink1));
+            }
+        }
+    });
+}
+
+/// Three clips on their lane under `choice`, each a short MIDI phrase in its body.
+pub fn clips(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::ClipColour) {
+    super::owner_look::with_clip_colour(choice, || {
+        with_brush(p, |b| {
+            let k = s.k;
+            let t = &s.t;
+            let lane = t.panel;
+            b.rect(r, Fill::Solid(lane));
+            let w = (r.width() - 8.0 * k) / 3.0;
+            for (i, (_, c)) in STRIPS.iter().take(3).enumerate() {
+                let clip = Rect::from_min_size(
+                    pos2(r.left() + 2.0 * k + i as f32 * (w + 2.0 * k), r.top() + 8.0 * k),
+                    vec2(w, r.height() - 16.0 * k),
+                );
+                let large = crate::kit::color::track_mark(rgb(*c), t);
+                let body = super::clips_chrome::body(large, lane, t);
+                b.rrect(clip, 3.0 * k, Fill::Solid(body));
+                let note = super::clips_chrome::note_tone(large, body);
+                for j in 0..4 {
+                    let y = clip.bottom() - (6.0 + 7.0 * ((j * 3 + i) % 5) as f32) * k;
+                    let x = clip.left() + (4.0 + j as f32 * (w - 8.0 * k) / 4.0 / k) * k;
+                    b.hline(x, x + (w - 16.0 * k) / 5.0, y, 3.0 * k, note);
+                }
+            }
+        })
+    });
+}
+
+/// The top bar's position in its glass under `choice`: "12.3" and its ticks.
+pub fn clock(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::ClockFace) {
+    use super::owner_look::ClockFace;
+    with_brush(p, |b| {
+        let k = s.k;
+        b.rect(r, Fill::Solid(s.t.panel));
+        let glass_r = Rect::from_center_size(r.center(), vec2(r.width() - 16.0 * k, 34.0 * k));
+        let glass = crate::kit::lcd::glass(b, glass_r, s);
+        let fit = |c: Color32, need: f32| ensure_contrast(c, glass, need);
+        let base = glass_r.center().y + 11.0 * k;
+        let x = glass_r.right() - 40.0 * k;
+        match choice {
+            ClockFace::Segments => {
+                let ink = fit(mix(s.t.highlight, s.t.text, 0.45), 4.5);
+                let ghost = mix(glass, s.t.text, if s.t.dark { 0.07 } else { 0.09 });
+                let w = crate::kit::lcd::width("12.3", 22.0 * k);
+                crate::kit::lcd::paint(b, x - w, base, 22.0 * k, "12.3", ink, ghost, s);
+                crate::kit::lcd::paint(b, x + 2.0 * k, base, 12.0 * k, ".096", mix(ink, glass, 0.3), ghost, s);
+            }
+            face => {
+                let ink = match face {
+                    ClockFace::Gold => fit(s.t.readout_or(s.t.text, false), 4.5),
+                    _ => fit(s.t.text, 7.0),
+                };
+                let big = Rect::from_min_max(pos2(glass_r.left(), glass_r.top()), pos2(x, base + 2.0 * k));
+                say(b, s, big, "12.3", Role::Display, ink, Align2::RIGHT_BOTTOM);
+                let small = Rect::from_min_max(pos2(x + 2.0 * k, glass_r.top()), pos2(glass_r.right(), base));
+                say(b, s, small, ".096", Role::Label, fit(s.t.text_dim, 4.5), Align2::LEFT_BOTTOM);
+            }
+        }
+    });
+}
+
+/// A display's curve with its level under `choice`: the figure off the curve in the
+/// scale's gutter (*Clear of the curves*), or on the curve it names.
+pub fn tags(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::TagPlace) {
+    use super::owner_look::TagPlace;
+    with_brush(p, |b| {
+        let k = s.k;
+        let ink = crate::views::fx::canvas::Ink::of(s);
+        b.rrect(r, 3.0 * k, Fill::Solid(ink.ground));
+        let gutter = 40.0 * k;
+        let plot = Rect::from_min_max(r.min, pos2(r.right() - gutter, r.bottom()));
+        let pts: Vec<Pos2> = (0..=24)
+            .map(|i| {
+                let t = i as f32 / 24.0;
+                pos2(
+                    plot.left() + t * plot.width(),
+                    plot.center().y + (t * 7.0).sin() * 9.0 * k - t * 8.0 * k,
+                )
+            })
+            .collect();
+        b.polyline(&pts, 1.6 * k, ink.hue);
+        let level = plot.center().y - 10.0 * k;
+        b.hline(plot.left(), plot.right(), level, k, with_alpha(ink.danger, 0.8));
+        let at = match choice {
+            TagPlace::OnCurves => Rect::from_center_size(pos2(plot.center().x, level - 7.0 * k), vec2(60.0 * k, 12.0 * k)),
+            _ => Rect::from_min_max(pos2(plot.right() + 3.0 * k, level - 6.0 * k), pos2(r.right(), level + 6.0 * k)),
+        };
+        say(b, s, at, "\u{2212}3.2 dB", Role::Micro, ensure_contrast(ink.danger, ink.ground, 4.5), Align2::CENTER_CENTER);
+    });
+}
+
+/// The mixer with its returns docked under `choice`: at the window's edge, the room before
+/// them filled with the next empty strips, or just after the last strip.
+pub fn dock(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::DockPlace) {
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.base));
+        let w = 14.0 * k;
+        let strip = |b: &mut Brush, x: f32, fill: Color32| {
+            b.rect(Rect::from_min_size(pos2(x, r.top() + 4.0 * k), vec2(w - 2.0 * k, r.height() - 8.0 * k)), Fill::Solid(fill));
+        };
+        for i in 0..5 {
+            strip(b, r.left() + 4.0 * k + i as f32 * w, pal.surface);
+        }
+        let ret_x = match choice {
+            super::owner_look::DockPlace::Edge => {
+                for i in 5..8 {
+                    strip(b, r.left() + 4.0 * k + i as f32 * w, pal.empty);
+                }
+                r.right() - 4.0 * k - 2.0 * w
+            }
+            super::owner_look::DockPlace::AfterStrips => r.left() + 8.0 * k + 5.0 * w,
+        };
+        b.vline(ret_x - 2.0 * k, r.top() + 4.0 * k, r.bottom() - 4.0 * k, k, pal.ink3);
+        for i in 0..2 {
+            strip(b, ret_x + i as f32 * w, mix(pal.surface, pal.accent, 0.25));
+        }
+    });
+}
+
+/// A maximised area under `choice`: with the inspector beside it, or the whole workspace.
+pub fn maximise(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::MaximiseKeeps) {
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.base));
+        let inner = r.shrink(4.0 * k);
+        let area = match choice {
+            super::owner_look::MaximiseKeeps::Inspector => {
+                let insp = Rect::from_min_max(pos2(inner.right() - 40.0 * k, inner.top()), inner.max);
+                b.rect(insp, Fill::Solid(pal.panel));
+                for j in 0..4 {
+                    let y = insp.top() + (8.0 + 9.0 * j as f32) * k;
+                    b.hline(insp.left() + 4.0 * k, insp.right() - 4.0 * k, y, 2.0 * k, pal.well);
+                }
+                Rect::from_min_max(inner.min, pos2(insp.left() - 3.0 * k, inner.bottom()))
+            }
+            super::owner_look::MaximiseKeeps::Nothing => inner,
+        };
+        b.rect(area, Fill::Solid(pal.surface));
+        for j in 0..3 {
+            let y = area.top() + (10.0 + 13.0 * j as f32) * k;
+            let x = area.left() + (6.0 + 18.0 * j as f32) * k;
+            b.rrect(Rect::from_min_size(pos2(x, y), vec2(40.0 * k, 9.0 * k)), 2.0 * k, Fill::Solid(mix(pal.surface, pal.accent, 0.35)));
+        }
+    });
+}
+
+/// The top bar's inputs under `choice` (0 plain, 1 + automation, 2 + typing keyboard, 3
+/// both): the loop key, then the extras, then the metronome.
+pub fn topbar(p: &Painter, r: Rect, s: &Style, choice: usize) {
+    use crate::kit::glyph::{self, Glyph};
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(s.t.panel));
+        let mut keys = vec![Glyph::Play, Glyph::Loop];
+        if choice & 1 == 1 {
+            keys.push(Glyph::Automate);
+        }
+        if choice & 2 == 2 {
+            keys.push(Glyph::Keyboard);
+        }
+        keys.push(Glyph::Metronome);
+        let side = 20.0 * k;
+        let x0 = r.center().x - keys.len() as f32 * (side + 4.0 * k) * 0.5;
+        for (i, g) in keys.iter().enumerate() {
+            let key = Rect::from_min_size(pos2(x0 + i as f32 * (side + 4.0 * k), r.center().y - side * 0.5), vec2(side, side));
+            b.rrect(key, 3.0 * k, Fill::Solid(pal.well));
+            glyph::paint(b, key.shrink(4.0 * k), *g, pal.ink1);
+        }
+    });
+}

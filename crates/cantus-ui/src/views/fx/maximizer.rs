@@ -43,6 +43,7 @@ use std::collections::VecDeque;
 mod bands;
 #[path = "maximizer_cards.rs"]
 mod cards;
+pub use cards::section_hue; // r45:looks — Culmen's section colours (the Appearance preview)
 #[path = "maximizer_display.rs"]
 mod display;
 #[path = "maximizer_learn.rs"]
