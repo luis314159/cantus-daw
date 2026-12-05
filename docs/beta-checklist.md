@@ -1284,8 +1284,10 @@ de `release.yml` y la web contra un `release.json` de ejemplo. Lo que solo tú p
 - [ ] **macOS, la configuración tras reiniciar** (si tienes el Mac prestado): *Ajustes ▸
   Apariencia* → el dock del mixer *Después de la última pista* y la barra superior con
   *Ambos*; cierra Cantus, ábrelo: las dos elecciones siguen. Si no, copia
-  `~/Library/Application Support/Cantus/settings.json` en el issue (owner_look_e2e está en
-  cuarentena en macOS por esto).
+  `~/Library/Application Support/Cantus/settings.json` en el issue. La causa se encontró en
+  la integración del beta.20, también en Windows: las miniaturas del selector dibujaban
+  Chorda en una app oculta que guardaba sus ajustes por defecto encima de los tuyos. Desde
+  el beta.20 owner_look_e2e ya no está en cuarentena en macOS.
 - [ ] **La web tras publicar**: cantusdaw.com/plugins/ y /es/plugins/ muestran los botones
   activos (no «Llega con la próxima beta»), el sistema de tu computadora preseleccionado, y el
   SHA-256 de cada botón coincide con el de `SHA256SUMS.txt` de la versión.

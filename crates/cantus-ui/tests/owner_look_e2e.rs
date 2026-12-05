@@ -52,13 +52,13 @@ fn serial() -> std::sync::MutexGuard<'static, ()> {
     SERIAL.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// Whether a choice was found again after a restart. On Windows and Linux a miss fails. On
-/// macOS it is quarantined since 2026-11-29: twice in six rehearsals of beta.18 the macOS
-/// runner booted a look choice back at its default (the top bar's both, the mixer's dock
-/// after the strips) with the choice asserted stored before the restart; the settings are
-/// now written whole by a rename (`Settings::save`), and the cause is round 43's to confirm
-/// on a real Mac (docs/next-session.md §3, docs/beta-checklist.md). The file is printed so
-/// the next miss says what it held; the test stops there, its later steps resting on it.
+/// Whether a choice was found again after a restart; a miss fails, printing what the file
+/// held. From 2026-11-29 to beta.20 a miss was quarantined on macOS, where the runner twice
+/// booted a look choice back at its default. Beta.20's integration found the cause on
+/// Windows too, at one run in four: the picker's thumbnail warm-up draws Chorda in a
+/// scratch application, and that app's one-time notice stored its default settings over
+/// the user's file. A scratch app now never writes (`CantusApp::scratch`,
+/// `picker_snap`'s `a_thumbnails_scratch_app_never_writes_the_users_files`).
 fn kept_across_restart(dir: &Path, kept: bool, what: &str) -> bool {
     if kept {
         return true;
@@ -68,12 +68,7 @@ fn kept_across_restart(dir: &Path, kept: bool, what: &str) -> bool {
     let look: String = file.find("\"look\"").map_or("(no look)".into(), |i| {
         file[i..].chars().take(400).collect()
     });
-    if cfg!(target_os = "macos") {
-        eprintln!("QUARANTINED (macOS, 2026-11-29): {what} not kept across a restart; {look}");
-        false
-    } else {
-        panic!("{what} not kept across a restart; settings.json: {look}");
-    }
+    panic!("{what} not kept across a restart; settings.json: {look}");
 }
 
 fn boot(dir: &Path, locale: cantus_ui::i18n::Locale) -> Rig {

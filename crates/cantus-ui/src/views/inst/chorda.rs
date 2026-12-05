@@ -30,6 +30,7 @@ pub mod view;
 // r40:chorda-src — the Play view as the approved design draws it (design-p3, delivery 6).
 #[path = "chorda_play.rs"]
 mod layout;
+pub use layout::MOVED_NOTICE;
 // r42:chorda-presets — the Voicing view: the voicing by hand (ADR 0098's eighth amendment).
 #[path = "chorda_voicing.rs"]
 mod voicing_view;

@@ -108,6 +108,9 @@ pub struct Frame {
 fn stage(subject: Subject) -> CantusApp {
     let project = crate::app::starter_project();
     let mut app = CantusApp::from_parts(Some(project), cantus_engine::EngineHandle::dummy(), false);
+    // A picture's application: its settings are the defaults, and what it would store (a
+    // one-time notice seen, a layout) must never reach the user's files.
+    app.scratch = true;
     let track = app.project().tracks[0].id;
     app.selected_track = Some(track);
     match subject {
@@ -419,5 +422,46 @@ mod tests {
             assert!(d.x <= c.x && d.y <= c.y, "{kind:?}: {d:?} in {c:?}");
         }
         assert!(c.x >= 1260.0 + super::SHADOW_ROOM.x, "{c:?}");
+    }
+
+    /// Chorda's thumbnail draws its Play view, whose one-time notice stores the settings.
+    /// The scratch app's settings are the defaults. Beta.20's integration found them
+    /// written over the user's `settings.json` from the picker's warm-up worker: a look
+    /// chosen a moment before was gone after a restart (owner_look_e2e, about one run in
+    /// four). Here the capture runs, its notice is taken in memory, and no file is written.
+    #[test]
+    fn a_thumbnails_scratch_app_never_writes_the_users_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let outer = egui::Context::default();
+        let mut c = super::Capture::start(
+            &outer,
+            super::Subject::Instrument(cantus_core::InstrumentKind::Chorda),
+            1.0,
+        );
+        assert!(c.app.scratch);
+        c.app.settings_path = dir.path().join("settings.json");
+        c.app.layouts_path = dir.path().join("layouts.json");
+        c.app.keymap_path = dir.path().join("keymap.json");
+        c.app.appearance_path = dir.path().join("appearance.json");
+        while c.step().is_none() {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        let notice = crate::views::inst::chorda::MOVED_NOTICE;
+        assert!(
+            c.app.settings.notices_seen.iter().any(|k| k == notice),
+            "the Play view was drawn and its notice taken"
+        );
+        c.app.store_layouts(&outer);
+        c.app.store_keymap();
+        c.app.store_appearance();
+        let written: Vec<_> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert!(written.is_empty(), "the scratch app wrote {written:?}");
+        // The same call from an app that is not scratch writes.
+        c.app.scratch = false;
+        c.app.store_settings();
+        assert!(dir.path().join("settings.json").exists());
     }
 }

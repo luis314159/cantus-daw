@@ -208,6 +208,11 @@ pub struct CantusApp {
     pub settings: Settings,
     /// Where [`Self::store_settings`] writes. Public so tests can redirect it.
     pub settings_path: PathBuf,
+    /// A scratch application, made to draw a picture (the picker's editor thumbnails,
+    /// `views::picker_snap`): it never writes the user's files. Its settings are the
+    /// defaults. Beta.20's integration found that its Chorda window's one-time notice
+    /// stored them over the user's `settings.json` from the warm-up worker.
+    pub scratch: bool,
     pub show_settings: bool,
     /// The running plug-in scan was started by Cantus itself at start: its end says
     /// something only if it found new plug-ins (round 30).
@@ -804,6 +809,7 @@ impl CantusApp {
             theme_ctx: None,
             settings: Settings::default(),
             settings_path: settings::settings_path(&config_dir()),
+            scratch: false,
             show_settings: false,
             scan_quiet: false,
             settings_page: Default::default(),
@@ -1105,12 +1111,20 @@ impl CantusApp {
         }
     }
 
+    /// Write the layouts file, unless this is a [scratch](Self::scratch) application.
+    fn write_layouts(&self) -> Result<(), String> {
+        if self.scratch {
+            return Ok(());
+        }
+        self.layouts.save(&self.layouts_path)
+    }
+
     /// Fold the workspace's shape and the current view into the layout, then write the
     /// layouts file. Called whenever a layout changes and once on exit, so what is on disk
     /// is what the user was last looking at.
     pub fn store_layouts(&mut self, _ctx: &egui::Context) {
         self.layouts.current = self.capture_layout();
-        if let Err(e) = self.layouts.save(&self.layouts_path) {
+        if let Err(e) = self.write_layouts() {
             log::warn!("cannot write layouts file: {e}");
         }
     }
@@ -1136,7 +1150,7 @@ impl CantusApp {
         let label = self.layouts.current.display_name();
         // `store` would sync the live shape back over the one just applied, so the file is
         // written from the layout itself.
-        if let Err(e) = self.layouts.save(&self.layouts_path) {
+        if let Err(e) = self.write_layouts() {
             log::warn!("cannot write layouts file: {e}");
         }
         self.set_status(tf("layout.applied", &[("name", &label)]));
@@ -1151,7 +1165,7 @@ impl CantusApp {
         self.layouts.reset();
         let layout = self.layouts.current.clone();
         self.apply_layout_value(&layout);
-        if let Err(e) = self.layouts.save(&self.layouts_path) {
+        if let Err(e) = self.write_layouts() {
             log::warn!("cannot write layouts file: {e}");
         }
         self.set_status(t("layout.was_reset"));
@@ -1205,6 +1219,9 @@ impl CantusApp {
     /// the app picks those up while it runs), and leave the chosen logo where the next
     /// launch's splash finds it.
     pub fn store_appearance(&mut self) {
+        if self.scratch {
+            return;
+        }
         if let Err(e) = views::appearance_file::save(&self.appearance, &self.appearance_path) {
             log::warn!("cannot write appearance file: {e}");
         }
@@ -1302,6 +1319,9 @@ impl CantusApp {
     }
 
     pub fn store_settings(&mut self) {
+        if self.scratch {
+            return;
+        }
         if let Err(e) = self.settings.save(&self.settings_path) {
             log::warn!("cannot write settings file: {e}");
         }
@@ -1406,6 +1426,9 @@ impl CantusApp {
     }
 
     pub fn store_keymap(&mut self) {
+        if self.scratch {
+            return;
+        }
         if let Err(e) = self.keymap.save(&self.keymap_path) {
             log::warn!("cannot write keymap file: {e}");
         }
