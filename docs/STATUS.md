@@ -1,17 +1,53 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-03 (**round 43 closed and published as 0.1.0-beta.19**: Arcus in the
-picker with two demo songs, the calm look, Tympanum's struck drums as an experimental option.
-The tag `v0.1.0-beta.19` is on public `8f7559d3` (private `31019b46b`). Release run
-47033757938 was green on Windows, Linux and macOS at the first run. Public master, the
-GitHub release (143 assets) and cantusdaw.com are on beta.19.)
+**Updated:** 2026-12-05 (**round 44 closed and published as 0.1.0-beta.20**: the LCD
+clock and line-icon tools, the violet pair of themes, Chorda's candidate 19, and the fix for a
+user's settings written over by the picker's thumbnails since beta.18.
+- The tag `v0.1.0-beta.20` is on public `5eb4a8ed` (private `440ba5a3c`).
+- Rehearsal 47473957153 was green on the three systems at its second run (the first failed
+  Linux `fmt`).
+- Release run 47507939363 was green on Windows, Linux and macOS at the first run. Public
+  master, the GitHub release (143 assets) and cantusdaw.com are on beta.20.)
 
-**Windows:** 8 900 pass, 0 fail, 234 ignored on `8620221ec` (2026-12-02), package by package;
-workspace clippy `-D warnings` clean.
-**Linux (WSL):** 8 858 pass, 0 fail, 234 ignored on `89f8064fb` (2026-12-02); clippy and
-`cargo fmt --all -- --check` clean.
+**Windows:** 8 917 pass, 1 fail, 232 ignored on `1823dff7f` (2026-12-04), package by package
+and cantus-ui in batches. The failure was `owner_look_e2e`, a real bug, fixed in `a21144581`
+and re-run green 40 times. Workspace clippy `-D warnings` clean.
+**Linux (WSL):** 8 877 pass, 0 fail, 234 ignored on `a90685721` (2026-12-05; the code of `970ef2e0b`). Clippy and
+`cargo fmt --all -- --check` were green in the rehearsal.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
+
+## The next session: what round 44 left
+
+Round 44 was merged in **`r44/integration`** (worktree `F:\projects\daw-r44\polish`) and is
+now on master, private and public.
+
+- **The account:** `docs/round44/integration.md`: the merges, the settings bug and the disk.
+- **The builders' reports beside it:** `polish.md`, `chorda-c19.md`, and the Chorda
+  dynamic-law studies.
+- **The round's section is below.**
+
+1. **Beta.20 is published (2026-12-05):** rc branch, two rehearsals (the first failed Linux
+   `fmt`, fixed in `970ef2e0b`), preflight, tag, release run 47507939363, public master and
+   site.
+   - **What is left is the owner's** (`docs/beta-checklist.md`):
+     - Windows's in-app update, beta.18 → beta.19 and beta.19 → beta.20;
+     - on the borrowed Mac, a look choice kept across a restart.
+2. **What the integration taught (in RELEASING):**
+   - **L11.6:** before a suite, ask every session on the machine, not only Cantus's.
+     Another project's build filled F: twice during the Windows suite.
+   - **L12:** no test is quarantined without its cause hunted the same day. The macOS
+     quarantine of 2026-11-29 hid a real user bug for two releases.
+   - `tools/wsl/check.sh clippy` runs `fmt --check` first.
+3. **Round 45** (`docs/next-session.md`), in the owner's order:
+   1. the adaptive piano roll;
+   2. Tympanum's model-7 golden, then the struck cymbals;
+   3. polish's leftovers (`docs/round44/polish.md`, "Moved to round 45"), starting from the
+      owner's FL screenshots (BACKLOG §6l.G, item 44).
+   - The mixer's input well (BACKLOG §6l.F, item 43) follows if a front ends early.
+   - One lock for every test that installs a theme is still open.
+4. **Disk:** `F:\projects\video-work` (72 GB), `F:\projects\daw-r42` (36 GB) and `daw-r43` on
+   F: (5 GB) and C: (6 GB) wait for the owner's word.
 
 ## The next session: what round 43 left
 
@@ -844,6 +880,46 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 44: polish part 2, Chorda's dynamic law, the catalogue; published as 0.1.0-beta.20 (requested 2026-12-02)
+
+Five branches, merged into `r44/integration` by one session (`docs/round44/integration.md`):
+
+- **`r44/polish`: the second polish pass** (`docs/round44/polish.md`).
+  - The top bar's numbers in LCD glass, in three faces: Gold, Fine and Segments.
+  - The arrangement's tools as line icons, and a redrawn transport.
+  - Violet Night and Ultraviolet Paper, with the themes shown as dark/light pairs.
+  - Knob hover and the default-value magnet (Alt passes through).
+  - The clarity pass: 4.5:1 text, no cut figures, Settings labels aligned to their
+    controls, "→ … dB" sends, I/D pan in Spanish.
+  - What the review did not converge on moved to round 45, unit by unit.
+- **`r44/chorda-law`: Chorda's candidate 19.**
+  - A soft note darkens the way a real piano's does, at candidate 18's level.
+  - **DSP_VERSION 24.** ADR 0098 amended.
+  - The owner's ABX found no audible difference overall, so it ships; his notes are kept
+    (`docs/round44/chorda-c19.md`).
+- **`r44/catalog`:**
+  - Odin 2 (CLAP) reopens: a value back from 32 bits is the same value.
+  - *Paper Lanterns*' worn keys are in tune with the guitar.
+  - Research on free instruments and pack groups.
+- **`r44/shorts`:** the v-score take in `film.rs`.
+- **`r44/tympanum`:** backlog and listening entries only. The model-7 golden moves to round
+  45.
+
+**What the integration added:**
+
+- **The timing gates as ratios (L3):** `scene_vector` and `pack_missing`.
+- **`SUITE_PER_PACKAGE` and `SUITE_FROM`** in `tools/test/suite-windows.sh`.
+- **The fix for a real user bug, `a21144581`.**
+  - Since beta.18, the picker's thumbnail warm-up drew Chorda's Play view in a scratch
+    `CantusApp`. Its one-time notice stored that app's default settings over the user's
+    `settings.json`.
+  - `CantusApp::scratch` now stops every write from such an app.
+  - It was the miss behind `owner_look_e2e`'s macOS quarantine of 2026-11-29. The
+    quarantine is removed.
+- **RELEASING L11.6 and L12.**
+
+No schema change this round (schema 90).
 
 ## Round 43: Arcus ships, the calm look, Tympanum's struck drums, the shorts (requested 2026-11-27)
 

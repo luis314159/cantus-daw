@@ -3190,6 +3190,23 @@ roll as its reference; it should not lose those, and should close the rest:
     owner before any visual change (CLAUDE.md; memory `feedback-desk-restraint`). Each unit
     keeps its own skin (`feedback-plugin-personality`).
 
+45. **The mixer knob's ring of light looks blurred in the light themes** (the owner,
+    2026-12-05, with a screenshot of a lavender light theme's strips; fix it in passing in
+    the next session).
+    - **What he sees:** the accent arc around each pan and stereo knob reads as a smudge
+      in the light themes only. The dark themes are fine.
+    - **The likely cause:** the "soft glow" is two wide translucent strokes of the accent,
+      ×3.2 and ×2.0 the line's width at alpha 0.10 and 0.20. It is in `kit/knob_slate.rs`,
+      in the sphere's ring of light (`if sphere && steps.is_none() …`), and so is
+      Graphite's groove glow just above it. On a dark strip that reads as light; on a pale
+      one it reads as a blurred edge.
+    - **A likely cure:**
+      - in light themes, drop the glow layers, or keep one tight one;
+      - give the arc a crisp edge;
+      - keep the arc's contrast at 3:1 or more against the strip in every light theme.
+    - **Then:** a Python mock-up of the two looks on the light themes for the owner's OK, and
+      the kit's knob goldens changed on purpose.
+
 ## 7. AI (research done in round 20: `research/ai/`)
 
 Phase A tools foundation → B an MCP server → C the assistant panel → D local audio
