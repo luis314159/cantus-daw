@@ -13,7 +13,7 @@ use super::owner_look_more::{self as more, MoreLooks};
 use crate::kit::color::{ensure_contrast, mix, with_alpha};
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{with_brush, Brush, Fill, State, Style};
-use egui::{pos2, vec2, Align2, Color32, Painter, Pos2, Rect, Vec2};
+use egui::{pos2, vec2, Align2, Color32, Painter, Pos2, Rect};
 
 /// The demo's strips: a name and its colour (the demo song's Kick, Hats, Chords, Bass).
 const STRIPS: [(&str, [u8; 3]); 4] = [
