@@ -78,5 +78,16 @@
 - [Desk look: restraint over detail](feedback-desk-restraint.md) — owner 2026-11-30: FL wins by calm (socket, plain knob, silver cap, slate); mock up in Python and get his word before coding
 - [Plug-ins keep their personality](feedback-plugin-personality.md) — owner 2026-12-01: each unit its own skin and colours, never one uniform family; polish each skin instead
 - [Shorts machinery](reference-shorts-machinery.md) — tools/video/shorts + film.rs v-takes on r43/shorts (570d701aa); scripts + upload guide in cantus-work/difusion
-- [Round 43 integration](round-43-integration.md) — r43/integration (C:\projects\daw-r43\arcus-ship) checkpoint 2a7f4b4ba green Win+Linux; report docs/round43/integration.md; not on master
+- [Round 43 integration](round-43-integration.md) — beta.19 PUBLISHED 2026-12-03 (Win+Linux+macOS, first-run green); public master 8f7559d3, private 4ab2c5dec; site on beta.19; next = round 44
 - [Decision: struck drums ship experimental](decision-struck-drums-experimental.md) — owner 2026-12-02: model 3 opt-in and marked experimental, the recorded tables stay the default
+- [Round 44: polish part 2](round-44-polish.md) — CLOSED 2026-12-04, final 65f079b64 to cantus-1e; clock in LCD glass with 3 faces; WSL 3 fixed-ms timing fails (scene_vector) → r45; leftovers in polish.md "Moved to round 45"
+- [Decision: r44 polish answers](decision-r44-polish-answers.md) — 2026-12-03: Ratio/Liberación/Anticipación/Transición (no Rodilla), tall editors rule B, Vetus tags configurable, all mocks approved
+- [Chorda's dynamic law + candidate 19](chorda-dynamic-law.md) — real piano 2.4-3.4 at C2-C4; c19 APPROVED by owner ABX 2026-12-04, ships in beta.20 at c18's level (DSP 24, 228a07c5b); sweeter-piano mode for later
+- [Decision: r44 group B](decision-r44-group-b.md) — 2026-12-03 owner delegated: knob hover accent +8 % with default magnet (Alt off), Settings labels right-aligned; Night ladder left as is (breaks the 11-30 Calm theme)
+- [Free-instrument catalogue](catalogue-free-instruments.md) — owner 2026-12-03: "Player" = BFD Player (link only, needs his BFD account to test); Install cards for OSS plug-ins, Get-it cards for freeware; pack groups + own covers; research on r44/catalog
+- [Decision: r44 tool keys + violets](decision-r44-tools-violets.md) — 2026-12-03: arrangement tools as line icons, chosen in accent on a tint (A); create Violet Night + a light Ultraviolet, shown as pairs
+- [Decision: beta.20 then round 45](decision-beta20-then-r45.md) — owner 2026-12-04: cut beta.20 from integrated r44 (c19 only if his ABX approves); r45 = piano roll, Tympanum golden+cymbals, polish leftovers
+- [Gotcha: stale test binary](gotcha-stale-test-binary.md) — a Windows test exe kept the old Chorda voicing; grep the binary for the change before trusting its numbers
+- [No quarantine without the cause hunted](feedback-no-quarantine-without-cause.md) — owner 2026-12-04: loop 30+ runs and probe same day; unexplained quarantine blocks the release (RELEASING L12)
+- [Decision: I integrate + publish beta.20](decision-r44-integrate-publish.md) — owner 2026-12-04: cantus-52 merges r44 branches and publishes beta.20 (ban on master/tags lifted for this release only)
+- [Round 44 integration: beta.20 published](round-44-integration.md) — 2026-12-05, tag on public 5eb4a8ed, private master ae705a70b; settings-overwrite bug fixed; next = round 45 (docs/next-session.md)

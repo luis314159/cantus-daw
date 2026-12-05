@@ -5,7 +5,7 @@ metadata:
   node_type: memory
   type: reference
   originSessionId: d516c3e1-edb8-4b30-8d8c-1f743ad3dca2
-  modified: 2026-12-02T20:24:21.488Z
+  modified: 2026-12-03T06:12:08.538Z
 ---
 
 Seen in round 23 (2026-10-09) on the machine where the repository lives at
@@ -22,6 +22,7 @@ Seen in round 23 (2026-10-09) on the machine where the repository lives at
   (`audio_setup*`, `cantus_update`) fail with "requires elevation (os error 740)" and
   never run. Copy the exe to a neutral name (`audio_stp-…exe`) and run it from the crate
   folder to check them; they pass.
+- **Backticks inside a double-quoted `python -c "…"` (or any "…" string) run as commands in Bash**: a commit message or file text with `code` spans shipped with the spans empty (2026-12-02, r44/tympanum). Write the script to a file with the Write tool, or use a quoted heredoc (`<<'XEOF'`).
 - Python reads a Bash heredoc's *source* as UTF-8, but the console prints em dashes as
   `�` — not a file problem.
 
