@@ -130,6 +130,12 @@ impl Processor {
                 }
                 // Its note effects and the key they read (ADR 0069).
                 s.configure_notefx(&t.note_fx, snapshot.key);
+                // r45:roll — a hosted instrument's technique map (ADR 0170); a changed one
+                // sends again at the next note.
+                if !opt_arc_eq(&s.tech_map, &t.tech_map) {
+                    s.tech_map = t.tech_map.clone();
+                    s.tech_sent = crate::processor::track::TECH_UNSENT;
+                }
                 // Freezing (ADR 0064): the render it plays, if any (an `Arc` clone; the
                 // one it replaces is still the old snapshot's) — or the one it keeps at the
                 // playhead while it plays live (review 3) — and whether it rests.
@@ -1441,5 +1447,14 @@ impl Processor {
                 super::track_controls::chase(&mut s, t);
             }
         }
+    }
+}
+
+/// r45:roll — the same map (by pointer), or both none.
+fn opt_arc_eq<T>(a: &Option<std::sync::Arc<T>>, b: &Option<std::sync::Arc<T>>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),
+        (None, None) => true,
+        _ => false,
     }
 }

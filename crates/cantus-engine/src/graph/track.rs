@@ -18,6 +18,12 @@ use crate::automation::Ramp;
 use crate::profile::Node;
 use std::sync::atomic::Ordering::Relaxed;
 
+/// r45:roll — a slot's `tech_sent` before any message was sent, and for the map's default.
+pub const TECH_UNSENT: u16 = u16::MAX;
+const TECH_DEFAULT: u16 = u16::MAX - 1;
+/// r45:roll — the ids a technique map's key-switch notes take (never a clip's or a live note's).
+const TECH_KEY_IDS: u64 = 0x7EC0_0000_0000_0000;
+
 /// A track slot's state: its instruments, its place in its events, its channel, and what
 /// the control phase resolved for it (its line, whether effects hear it, its input).
 pub(crate) struct TrackSlot {
@@ -85,6 +91,10 @@ pub(crate) struct TrackSlot {
     /// Its instrument is outboard (ADR 0094): its notes go to the MIDI-out thread and the
     /// instrument here is not played. r36:external
     pub outboard: bool,
+    /// r45:roll — a hosted instrument's technique map (ADR 0170), from the snapshot, and
+    /// which of its messages it sent last ([`TECH_UNSENT`]: none yet, so the next note sends).
+    pub tech_map: Option<std::sync::Arc<cantus_core::play_profile_map::TechMap>>,
+    pub tech_sent: u16,
     /// An external effect's send (ADR 0094 §5): the interface output channel it goes out of
     /// and whether it is a pair. The track's source is written to `send_l`/`send_r` for the
     /// pass and mixed into the device's output after it ([`Processor::ext_send_mix`]); the
@@ -160,6 +170,8 @@ impl TrackSlot {
             lateness: 0,
             external: 0,               // r36:external
             outboard: false,           // r36:external
+            tech_map: None,            // r45:roll
+            tech_sent: TECH_UNSENT,    // r45:roll
             send: None,                // r36:external
             send_l: vec![0.0; frames], // r36:external
             send_r: vec![0.0; frames], // r36:external
@@ -266,6 +278,52 @@ impl TrackSlot {
         }
     }
 
+    /// r45:roll — before a clip's note-on on a hosted instrument with a technique map (ADR
+    /// 0170): the messages of the first entry the note holds (else the map's default), sent
+    /// only when they differ from the last sent — a key-switch pressed and let go, a CC, a
+    /// program change. On the audio thread: no allocation (the map is the snapshot's).
+    pub fn send_tech_map(&mut self, tech: Option<&cantus_core::play_profile::NoteTech>) {
+        use cantus_core::play_profile_map::TechOut;
+        if self.instrument != SlotInstrument::Native {
+            return;
+        }
+        let Some(map) = self.tech_map.clone() else {
+            return;
+        };
+        let which = tech
+            .and_then(|n| map.entries.iter().position(|e| n.has(e.tech)))
+            .map_or(TECH_DEFAULT, |i| i as u16);
+        if which == self.tech_sent {
+            return;
+        }
+        self.tech_sent = which;
+        let outs = match map.entries.get(which as usize) {
+            Some(e) => &e.out[..],
+            None => &map.default[..],
+        };
+        let Some(n) = self.native.as_mut() else {
+            return;
+        };
+        for o in outs {
+            match *o {
+                TechOut::Key { key, velocity } => {
+                    let id = TECH_KEY_IDS | u64::from(key);
+                    n.unit.note_on(NoteOn {
+                        key,
+                        velocity: f32::from(velocity) / 127.0,
+                        id,
+                        channel: 0,
+                    });
+                    n.unit.note_off(key, id, 0.0);
+                }
+                TechOut::Cc { cc, value } => n
+                    .unit
+                    .controller(Controller::Cc(cc), f32::from(value) / 127.0),
+                TechOut::Program { program } => n.unit.program(program),
+            }
+        }
+    }
+
     /// A clip's note-on with its ordinal on the track ([`crate::inst::InstrumentUnit::note_on_seq`]).
     pub fn note_on_seq(&mut self, pitch: u8, velocity: u8, tag: u64, ordinal: u32) {
         if self.outboard {
@@ -345,6 +403,7 @@ impl TrackSlot {
     /// Every note stops: the instrument's, and what its note effects hold or schedule
     /// (ADR 0069).
     pub fn all_notes_off(&mut self) {
+        self.tech_sent = TECH_UNSENT; // r45:roll — after a stop or a seek, the next note sends
         self.instrument_notes_off();
         if let Some(c) = self.notefx.as_mut() {
             c.reset();
@@ -368,6 +427,7 @@ impl TrackSlot {
     /// Hard reset. Both engines, not just the live one: a slot that has just changed
     /// instrument must not keep the other one's tail waiting to be heard again.
     pub fn reset(&mut self) {
+        self.tech_sent = TECH_UNSENT; // r45:roll
         self.synth.reset();
         self.drums.reset();
         if let Some(n) = self.native.as_mut() {
@@ -465,6 +525,7 @@ impl TrackSlot {
             };
             self.drums.trigger(m.pitch, m.velocity, hit);
         } else {
+            self.send_tech_map(m.tech.as_ref()); // r45:roll
             if let Some(t) = m.tech {
                 self.note_tech(m.pitch, m.tag, t); // r45:roll (r42:strings-rec)
             }

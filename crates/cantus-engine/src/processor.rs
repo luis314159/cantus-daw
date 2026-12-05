@@ -1164,6 +1164,7 @@ pub(crate) fn fire(slot: &mut TrackSlot, ev: &NoteEvent, ahead: Option<(u32, Opt
         };
         slot.drums.trigger(ev.pitch, ev.velocity, hit);
     } else if ev.is_on() {
+        slot.send_tech_map(ev.tech.as_ref()); // r45:roll (ADR 0170)
         if let Some(t) = ev.tech {
             slot.note_tech(ev.pitch, ev.note.0, t); // r45:roll (ADR 0170; r42:strings-rec)
         }
