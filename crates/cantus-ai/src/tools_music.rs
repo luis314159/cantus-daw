@@ -525,7 +525,7 @@ fn lay(
             len: n.length,
             pitch: n.pitch,
             velocity: n.velocity,
-            tech: None,
+            art: None,
         })
         .collect())
 }

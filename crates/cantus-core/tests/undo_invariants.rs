@@ -9289,6 +9289,7 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
 /// r45:roll — a hosted map (ADR 0170), sometimes one that cannot be stored (refused whole),
 /// sometimes none (removed), sometimes on a track that is not there.
 fn tech_map_command(rng: &mut Lcg, project: &Project) -> Command {
+    use cantus_core::play_profile::{TechId, TECHS};
     use cantus_core::play_profile_map::{OwnTech, TechMap, TechMapEntry, TechOut};
     let tracks: Vec<TrackId> = project.tracks.iter().map(|t| t.id).collect();
     let track = if tracks.is_empty() || rng.below(10) == 0 {
