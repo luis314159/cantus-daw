@@ -3160,6 +3160,36 @@ roll as its reference; it should not lose those, and should close the rest:
       chosen, four strips that record their own input, to the sample; and the picture
       checked with `shoot`.
 
+    **The owner asked again on 2026-12-04**, with FL's insert panel as the picture
+    (`C:\Users\luis1\Downloads\fl_fotos\mixer_externalaudio.png`). He asked whether choosing
+    a strip's interface input is as easy in Cantus. It is not yet: it takes three clicks in
+    the strip's menu, against one always-visible menu in FL. FL's panel also has three
+    things the list above does not name:
+    - **the input menu grouped by device and by width:** a band "*<driver> - stereo*" over
+      the pairs, a band "*<driver> - mono*" over each channel, and *(none)* at the foot;
+    - **the recording pickup selector** beside it: whether the strip records its input
+      before or after its effects. Cantus has no such choice today; design it with ADR 0025
+      in mind;
+    - **delay compensation** beside the input, and the **output menu** at the panel's foot,
+      on the same row, so the strip's in and out read as one unit.
+
+### G. FL's look and units, from the owner's screenshots (2026-12-04)
+
+44. **Study the owner's FL screenshots in another session.** The pictures are in
+    `C:\Users\luis1\Downloads\fl_fotos\` (outside the repository; never commit them,
+    `docs/BETA.md`). They cover:
+    - the mixer: the intro, routing and its menu, the routing icons, sidechain, external
+      audio;
+    - effects: the plug-in bank, Fruity Limiter, Maximus;
+    - automation: linking MIDI, the Peak Controller;
+    - six general views of FL Studio, and two other screenshots.
+
+    For each picture, set down what FL does better than Cantus today in look, in workflow
+    and in what a unit shows, as measured items with the file's name. Each item goes to the
+    section it belongs to (§6j look, §6l, §6h unit skins), with a Python mock-up for the
+    owner before any visual change (CLAUDE.md; memory `feedback-desk-restraint`). Each unit
+    keeps its own skin (`feedback-plugin-personality`).
+
 ## 7. AI (research done in round 20: `research/ai/`)
 
 Phase A tools foundation → B an MCP server → C the assistant panel → D local audio
