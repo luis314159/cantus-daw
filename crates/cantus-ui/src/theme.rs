@@ -576,9 +576,25 @@ pub fn default_light_theme() -> Theme {
     slate_lapis_paper()
 }
 
+#[cfg(not(test))]
 fn current() -> &'static RwLock<Palette> {
     static CURRENT: OnceLock<RwLock<Palette>> = OnceLock::new();
     CURRENT.get_or_init(|| RwLock::new(default_theme().palette()))
+}
+
+/// r45:polish — in the library's own tests, each test thread has its own installed palette
+/// (and its own kit tokens, `kit::tokens::installed`), as the app has one interface thread:
+/// a test building an app installs its theme without repainting another test's measure
+/// mid-paint (round 43, `a_slots_clip_is_painted_as_the_arrangements…`, which had worked
+/// round it by measuring again). The test binaries in `tests/` link the library as it ships
+/// and take turns instead (`tools/test/theme_turns.py`).
+#[cfg(test)]
+fn current() -> &'static RwLock<Palette> {
+    thread_local! {
+        static CURRENT: &'static RwLock<Palette> =
+            Box::leak(Box::new(RwLock::new(default_theme().palette())));
+    }
+    CURRENT.with(|c| *c)
 }
 
 /// The active palette.
@@ -1168,5 +1184,22 @@ mod tests {
         let mut t = ink_and_gold();
         t.accent = "not a colour".into();
         assert_eq!(t.palette().gold, ink_and_gold_palette().gold);
+    }
+
+    /// r45:polish — a theme another test thread installs never reaches this one's paint.
+    #[test]
+    fn a_theme_installed_on_another_test_thread_leaves_this_ones() {
+        let ctx = egui::Context::default();
+        apply(&slate_lapis_paper(), &ctx);
+        let mine = (p(), crate::kit::tokens::current());
+        std::thread::spawn(|| {
+            apply(&slate_lapis_calm(), &egui::Context::default());
+            assert!(p().dark && crate::kit::tokens::current().dark);
+        })
+        .join()
+        .unwrap();
+        assert!(!mine.0.dark);
+        assert_eq!(p(), mine.0, "the palette held");
+        assert_eq!(crate::kit::tokens::current(), mine.1, "the tokens held");
     }
 }

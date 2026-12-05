@@ -1414,23 +1414,21 @@ fn a_slots_clip_is_painted_as_the_arrangements_where_clips_are_in_colour() {
         (crate::theme_slate_lapis::slate_lapis_night(), true),
         (crate::theme_slate::slate_night(), false),
     ] {
-        // The installed tokens are the process's: another lib test that builds an app
-        // installs its own theme meanwhile (round 43: one run in three on the integrated
-        // tree). The measure is taken again until the theme held through the paint.
-        let mut tries = 0;
-        let (s, seen) = loop {
-            let ctx = egui::Context::default();
-            crate::design::install_fonts(&ctx);
-            crate::design::install_style(&ctx);
-            crate::theme::apply(&theme, &ctx);
-            let s = crate::kit::Style::new(crate::kit::tokens::current());
-            let seen = painted_colours(&mut a, &ctx);
-            tries += 1;
-            let held = crate::kit::tokens::current() == s.t && in_colour(&s.t) == coloured;
-            if held || tries >= 20 {
-                break (s, seen);
-            }
-        };
+        // (Round 45: the library's tests install a theme per thread — `theme::current` —
+        // so another test building an app no longer repaints this one mid-measure; the
+        // re-measure round 43 needed is gone.)
+        let ctx = egui::Context::default();
+        crate::design::install_fonts(&ctx);
+        crate::design::install_style(&ctx);
+        crate::theme::apply(&theme, &ctx);
+        let s = crate::kit::Style::new(crate::kit::tokens::current());
+        let seen = painted_colours(&mut a, &ctx);
+        assert_eq!(
+            crate::kit::tokens::current(),
+            s.t,
+            "{}: the theme held through the paint",
+            theme.name
+        );
         assert_eq!(in_colour(&s.t), coloured, "{}", theme.name);
         let large = Tints::default().of(colour, &s).large;
         let arrangement = body(large, s.t.row_black, &s.t);
