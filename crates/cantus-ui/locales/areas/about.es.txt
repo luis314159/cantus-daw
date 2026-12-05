@@ -5,7 +5,7 @@ about.tagline = Una estación de trabajo de audio digital libre y de código abi
 about.made_with = Hecho en Rust, con valores cristianos
 about.created = Creado por Luis Ángel Almazán —
 about.band.licence = Licencia
-about.licence = Cantus es software libre: puedes usarlo, estudiarlo, compartirlo y modificarlo bajo la Licencia Pública General de GNU, versión 3 o posterior. Los crates del motor (core, DSP, engine, project, rt) están bajo la Licencia Pública de Mozilla 2.0: quien comparta un archivo del motor modificado comparte su código. Está construido sobre el trabajo de muchas otras personas: los avisos de terceros nombran a cada una y sus licencias.
+about.licence = Cantus es software libre: puedes usarlo, estudiarlo, compartirlo y modificarlo bajo la Licencia Pública General de GNU, versión 3 o posterior. Los paquetes del motor (core, DSP, engine, project, rt) están bajo la Licencia Pública de Mozilla 2.0: quien comparta un archivo del motor modificado comparte su código. Está construido sobre el trabajo de muchas otras personas: los avisos de terceros nombran a cada una y sus licencias.
 about.open.licence = Licencia (GPL-3.0)
 about.open.notices = Avisos de terceros
 about.open.privacy = Privacidad
@@ -32,4 +32,4 @@ about.menu.bug = Reportar un error…
 about.menu.feature = Sugerir una función…
 about.menu.credits = Créditos
 # r42:arcus-upper — el origen de los músicos realistas, por cortesía (CC0).
-about.credits.figures = Los músicos realistas de Arcus están hechos con los recursos CC0 de MakeHuman (la malla base, sus targets y su esqueleto, un traje, zapatos y pieles; makehumancommunity.org). Con gratitud.
+about.credits.figures = Los músicos realistas de Arcus están hechos con los recursos CC0 de MakeHuman (la malla base, sus formas objetivo y su esqueleto, un traje, zapatos y pieles; makehumancommunity.org). Con gratitud.

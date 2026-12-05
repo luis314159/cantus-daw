@@ -8,7 +8,7 @@ cables.legend = Ruteo
 cables.legend.output = salida
 cables.legend.send = envío
 cables.legend.key = cadena lateral
-cables.legend.hint = Cables del canal seleccionado: gruesa = su salida · fina = un envío · punteada a una llave = key de un cadena lateral
+cables.legend.hint = Cables del canal seleccionado: gruesa = su salida · fina = un envío · punteada a una llave = clave de una cadena lateral
 
 # El interruptor de la fila de título: qué cables dibuja la banda.
 cables.view = Cables
@@ -43,7 +43,7 @@ cables.scope.both = En ambos sentidos
 cables.menu.kinds = Tipos
 cables.kinds.outputs = Salidas
 cables.kinds.sends = Envíos
-cables.kinds.keys = Keys de cadena lateral
+cables.kinds.keys = Claves de cadena lateral
 cables.menu.detail = Detalle
 cables.detail.levels = Niveles de envío
 cables.detail.master = Salidas al master
