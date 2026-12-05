@@ -112,8 +112,14 @@ pub fn lay_out(groups: &[Group], width: f32, tile_w: f32, k: f32) -> (Vec<Item>,
     (out, y + pad * 0.5)
 }
 
-/// The picture of a native device with an editor, if it has one.
+/// The picture of a native device with an editor, if it has one — and if the cards show
+/// the units' faces (Settings ▸ Appearance ▸ *Device picker cards*; round 45, `looks`, ADR
+/// 0177 §7: the default; *A drawing per kind* keeps round 44's cards, and makes no picture).
 pub fn subject(d: &Device) -> Option<Subject> {
+    use super::owner_look_more::{picker_cards, PickerCards};
+    if picker_cards() == PickerCards::Drawings {
+        return None; // r45:looks
+    }
     match d.choice {
         PickChoice::Instrument(k) => Some(Subject::Instrument(k)),
         PickChoice::Sound(_) => Some(Subject::Instrument(cantus_core::InstrumentKind::Sampler)),
