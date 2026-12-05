@@ -21,7 +21,6 @@ use super::workspace_widgets as w;
 use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::text::Src;
-use crate::kit::widgets::segmented;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 
@@ -152,21 +151,11 @@ pub struct LookSettings {
     pub clock_face: ClockFace,
 }
 
-/// The one width of the band's choices, so their right edges line up (review mid-round 40,
-/// C-6): the widest one's, four words side by side.
-const CHOICE_W: f32 = 440.0;
-
-/// One row: a label and a segmented choice; returns the new index when it changed.
-fn choice(ui: &mut Ui, label: &str, now: usize, keys: &[&'static str]) -> Option<usize> {
-    let width = CHOICE_W;
-    let mut sel = now;
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        w::row_label(ui, label, LABEL_W, 24.0);
-        let labels: Vec<Src<'_>> = keys.iter().map(|k| Src::Key(k)).collect();
-        changed = segmented(ui, &mut sel, &labels, &t(label), width).changed();
-    });
-    changed.then_some(sel)
+/// One row: a label and its choices — each a live preview of what it draws, what the row
+/// changes under them (round 45, `looks`, ADR 0177 §7; a row with nothing small to show,
+/// a segmented choice); returns the new index when it changed. // r45:looks
+fn choice(ui: &mut Ui, label: &'static str, now: usize, keys: &[&'static str]) -> Option<usize> {
+    super::appearance_preview::routed(ui, label, now, keys)
 }
 
 /// Settings ▸ Appearance's *Layout and controls* section: its band, a note of what it holds
@@ -292,7 +281,7 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
     ) {
         next.clock_face = ClockFace::ALL[i];
     }
-    super::owner_look_more::settings_rows(&look, &mut next, ui); // r45:looks
+    super::owner_look_more::settings_rows(app, &look, &mut next, ui); // r45:looks
     if next != look {
         set(app, next);
     }

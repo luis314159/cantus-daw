@@ -178,73 +178,149 @@ pub fn title_bar() -> TitleBar {
     now().title_bar
 }
 
-/// Settings ▸ Appearance's rows for round 45's choices, under round 40's (each with what it
-/// changes and a live preview: `appearance_preview`).
+/// Settings ▸ Appearance's rows for round 45's choices, under round 40's: each choice a
+/// live preview of what it draws (`appearance_shows`), what the row changes under them.
 pub fn settings_rows(
+    app: &mut crate::app::CantusApp,
     look: &super::owner_look::LookSettings,
     next: &mut super::owner_look::LookSettings,
     ui: &mut egui::Ui,
 ) {
+    use super::appearance_preview::{tiles, Choice, PIC, WIDE};
+    use super::appearance_shows as sh;
     let m = look.more;
-    let pick = |ui: &mut egui::Ui, key: &'static str, now: usize, keys: &[&'static str]| {
-        super::appearance_preview::plain_row(ui, key, now, keys)
-    };
-    if let Some(i) = pick(
+    // The strips' heads.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::heads(p, r, s, StripHead::Equal);
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::heads(p, r, s, StripHead::Band);
+    let c = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::heads(p, r, s, StripHead::Classic);
+    let now = StripHead::ALL.iter().position(|h| *h == m.strip_head).unwrap_or(0);
+    if let Some(i) = tiles(
         ui,
         "looks.head",
-        StripHead::ALL.iter().position(|h| *h == m.strip_head).unwrap_or(0),
-        &["looks.head.equal", "looks.head.band", "looks.head.classic"],
+        "looks.head.what",
+        now,
+        &[
+            Choice { key: "looks.head.equal", paint: &a },
+            Choice { key: "looks.head.band", paint: &b },
+            Choice { key: "looks.head.classic", paint: &c },
+        ],
+        WIDE,
     ) {
         next.more.strip_head = StripHead::ALL[i];
     }
-    if let Some(i) = pick(
+    // The strips' icons.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::icons(p, r, s, StripIcons::Track);
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::icons(p, r, s, StripIcons::Chosen);
+    if let Some(i) = tiles(
         ui,
         "looks.icons",
+        "looks.icons.what",
         usize::from(m.strip_icons == StripIcons::Chosen),
-        &["looks.icons.track", "looks.icons.chosen"],
+        &[
+            Choice { key: "looks.icons.track", paint: &a },
+            Choice { key: "looks.icons.chosen", paint: &b },
+        ],
+        PIC,
     ) {
         next.more.strip_icons = [StripIcons::Track, StripIcons::Chosen][i];
     }
-    if let Some(i) = pick(
+    // The insert row's mix knob.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::insert_mix(p, r, s, InsertMix::Knob);
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::insert_mix(p, r, s, InsertMix::Hidden);
+    if let Some(i) = tiles(
         ui,
         "looks.mix",
+        "looks.mix.what",
         usize::from(m.insert_mix == InsertMix::Hidden),
-        &["looks.mix.knob", "looks.mix.hidden"],
+        &[
+            Choice { key: "looks.mix.knob", paint: &a },
+            Choice { key: "looks.mix.hidden", paint: &b },
+        ],
+        PIC,
     ) {
         next.more.insert_mix = [InsertMix::Knob, InsertMix::Hidden][i];
     }
-    if let Some(i) = pick(
+    // The device's title bar.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::title(p, r, s, TitleBar::Calm);
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::title(p, r, s, TitleBar::Full);
+    if let Some(i) = tiles(
         ui,
         "looks.title",
+        "looks.title.what",
         usize::from(m.title_bar == TitleBar::Full),
-        &["looks.title.calm", "looks.title.full"],
+        &[
+            Choice { key: "looks.title.calm", paint: &a },
+            Choice { key: "looks.title.full", paint: &b },
+        ],
+        WIDE,
     ) {
         next.more.title_bar = [TitleBar::Calm, TitleBar::Full][i];
     }
-    if let Some(i) = pick(
+    // The picker's cards: Comprimo's, its face where its picture is made.
+    let device = app.picker_view.device("cantus:comprimo").cloned();
+    let face = super::owner_look_more::face_of(app, device.as_ref());
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::card(p, r, s, PickerCards::Faces, device.as_ref(), face)
+    };
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::card(p, r, s, PickerCards::Drawings, device.as_ref(), None)
+    };
+    if let Some(i) = tiles(
         ui,
         "looks.cards",
+        "looks.cards.what",
         usize::from(m.picker_cards == PickerCards::Drawings),
-        &["looks.cards.faces", "looks.cards.drawings"],
+        &[
+            Choice { key: "looks.cards.faces", paint: &a },
+            Choice { key: "looks.cards.drawings", paint: &b },
+        ],
+        PIC,
     ) {
         next.more.picker_cards = [PickerCards::Faces, PickerCards::Drawings][i];
     }
-    if let Some(i) = pick(
+    // Culmen's knobs.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::culmen(p, r, s, CulmenKnobs::Sections);
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::culmen(p, r, s, CulmenKnobs::Original);
+    if let Some(i) = tiles(
         ui,
         "looks.culmen",
+        "looks.culmen.what",
         usize::from(m.culmen_knobs == CulmenKnobs::Original),
-        &["looks.culmen.sections", "looks.culmen.original"],
+        &[
+            Choice { key: "looks.culmen.sections", paint: &a },
+            Choice { key: "looks.culmen.original", paint: &b },
+        ],
+        PIC,
     ) {
         next.more.culmen_knobs = [CulmenKnobs::Sections, CulmenKnobs::Original][i];
     }
-    if let Some(i) = pick(
+    // Nitor's knob.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::nitor(p, r, s, NitorKnob::Hero);
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| sh::nitor(p, r, s, NitorKnob::Original);
+    if let Some(i) = tiles(
         ui,
         "looks.nitor",
+        "looks.nitor.what",
         usize::from(m.nitor_knob == NitorKnob::Original),
-        &["looks.nitor.hero", "looks.nitor.original"],
+        &[
+            Choice { key: "looks.nitor.hero", paint: &a },
+            Choice { key: "looks.nitor.original", paint: &b },
+        ],
+        PIC,
     ) {
         next.more.nitor_knob = [NitorKnob::Hero, NitorKnob::Original][i];
     }
+}
+
+/// Comprimo's picture for the cards' preview, where the picker's atlas holds it (asked for
+/// here, so the next frame has it once the picker has made it).
+pub fn face_of(
+    app: &mut crate::app::CantusApp,
+    device: Option<&crate::picker_catalog::Device>,
+) -> Option<(egui::TextureId, egui::Rect)> {
+    let d = device?;
+    let subject = with_edit(|m| m.picker_cards = PickerCards::Faces, || super::picker_grid::subject(d))?;
+    app.picker_view.thumbs.get(subject)
 }
 
 #[cfg(test)]

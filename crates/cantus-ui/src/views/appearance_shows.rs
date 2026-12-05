@@ -606,3 +606,72 @@ pub fn topbar(p: &Painter, r: Rect, s: &Style, choice: usize) {
         }
     });
 }
+
+/// The tags row by index: 0 clear of the curves, 1 on them, 2 beside the graph (a lane
+/// above the trace for the figures, a margin at its right for the levels: ADR 0175's
+/// third choice, `polish`'s).
+pub fn tags_at(p: &Painter, r: Rect, s: &Style, i: usize) {
+    use super::owner_look::TagPlace;
+    match i {
+        0 => tags(p, r, s, TagPlace::Clear),
+        1 => tags(p, r, s, TagPlace::OnCurves),
+        _ => with_brush(p, |b| {
+            let k = s.k;
+            let ink = crate::views::fx::canvas::Ink::of(s);
+            b.rrect(r, 3.0 * k, Fill::Solid(ink.ground));
+            let lane = Rect::from_min_max(r.min, pos2(r.right() - 40.0 * k, r.top() + 14.0 * k));
+            b.rect(lane, Fill::Solid(mix(ink.ground, ink.dim, 0.08)));
+            let fig = ensure_contrast(ink.danger, ink.ground, 4.5);
+            for j in 0..3 {
+                let at = Rect::from_center_size(
+                    pos2(lane.left() + lane.width() * (0.2 + 0.3 * j as f32), lane.center().y),
+                    vec2(36.0 * k, 12.0 * k),
+                );
+                say(b, s, at, ["\u{2212}2.1", "\u{2212}3.2", "\u{2212}1.4"][j], Role::Micro, fig, Align2::CENTER_CENTER);
+            }
+            let plot = Rect::from_min_max(pos2(r.left(), lane.bottom()), pos2(r.right() - 40.0 * k, r.bottom()));
+            let pts: Vec<Pos2> = (0..=24)
+                .map(|n| {
+                    let t = n as f32 / 24.0;
+                    pos2(plot.left() + t * plot.width(), plot.center().y + (t * 7.0).sin() * 7.0 * k)
+                })
+                .collect();
+            b.polyline(&pts, 1.6 * k, ink.hue);
+            let level = plot.center().y - 6.0 * k;
+            b.hline(plot.left(), plot.right(), level, k, with_alpha(ink.danger, 0.8));
+            let margin = Rect::from_min_max(pos2(plot.right() + 3.0 * k, level - 6.0 * k), pos2(r.right(), level + 6.0 * k));
+            say(b, s, margin, "\u{2212}1.0", Role::Micro, fig, Align2::LEFT_CENTER);
+        }),
+    }
+}
+
+/// The ring of light round a lit knob on a light theme by index: 0 glow (two wide
+/// translucent strokes, as round 43 drew it), 1 crisp (one tight halo, the arc at 3:1 on
+/// its strip). Drawn on this theme's strip, as the mixer's knob wears it (`polish`'s
+/// BACKLOG item 45; a dark theme draws both alike).
+pub fn ring(p: &Painter, r: Rect, s: &Style, i: usize) {
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.surface));
+        let c = r.center();
+        let rad = 16.0 * k;
+        let (a0, a1) = (crate::kit::knob::angle(0.0), crate::kit::knob::angle(0.7));
+        b.circle(c, rad - 4.0 * k, Fill::Solid(mix(pal.surface, pal.ink1, 0.25)));
+        let arc = if i == 1 && !s.t.dark {
+            crate::kit::color::ensure_contrast_all(pal.accent, &[s.t.strip, s.t.panel], 3.0)
+        } else {
+            pal.accent
+        };
+        let w = 2.0 * k;
+        let glow: &[(f32, f32)] = if i == 1 && !s.t.dark {
+            &[(1.6, 0.14)]
+        } else {
+            &[(3.2, 0.10), (2.0, 0.20)]
+        };
+        for &(grow, al) in glow {
+            b.arc(c, rad, a0, a1, w * grow, with_alpha(arc, al), true);
+        }
+        b.arc(c, rad, a0, a1, w, arc, true);
+    });
+}

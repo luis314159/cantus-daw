@@ -44,3 +44,13 @@ looks.more.pin = Pin this window
 looks.more.unpin = Unpin this window
 looks.more.maximise = Maximise
 looks.more.restore = Restore
+# What each of round 40's and 44's look rows changes (Settings ▸ Appearance ▸ Layout and controls).
+owner_look.maximise.what = What stays beside an area you maximise: the inspector at its width, or nothing — the area takes the whole workspace.
+owner_look.topbar.what = Extra keys on the top bar after the loop key: the automation arm with its modes, the computer keyboard's key, or both.
+owner_look.dock.what = Where the mixer's returns sit: at the window's edge with the next empty strips before them, or just after the last strip.
+owner_look.values.what = How the inspector draws a value: a bar filled to it with its name and number inside, or a label, a slim bar and the number.
+owner_look.mute.what = How a muted strip's M key is lit: in the theme's accent, or in grey.
+owner_look.clips.what = How strongly a clip's body wears its track's colour in a dark theme: as the theme draws it, or soft, medium or vivid.
+owner_look.tags.what = Where a unit's display writes its figures: clear of the curves, on the curves they name, or beside the graph.
+owner_look.clock.what = How the top bar's position and tempo are lettered: the theme's gold, fine light digits, or seven segments.
+owner_look.ring.what = The ring of light round a turned knob in a light theme: a soft glow, or one crisp halo. Dark themes draw it the same either way.
