@@ -121,6 +121,8 @@ impl Exemplar {
             pending_art: None,  // r42:strings-rec
             bow_last: 0,        // r42:strings-rec
             start_skip_ms: 0.0, // r42:strings-rec
+            pending_pluck: None, // r45:roll
+            last_key: None,      // r45:roll
         }
     }
 
@@ -361,6 +363,7 @@ impl Exemplar {
     fn start_note(&mut self, key: u8, vel: f32, id: u64, ordinal: Option<u32>) {
         let key = key.min(127);
         let (art, bow) = self.take_art(id); // r42:strings-rec
+        let pluck = self.take_pluck(id); // r45:roll
         if self.in_switch_range(key) {
             self.keyswitch = key as i16;
             return;
@@ -404,8 +407,14 @@ impl Exemplar {
                     released: false,
                     reached: 0.0,
                     layers: 0,
+                    pluck, // r45:roll
                     ..Slot::default()
                 };
+                // r45:roll — a hammer-on, a pull-off or a slide ends the note it comes from:
+                // the same string (ADR 0171).
+                if pluck.connect != art::Connect::None {
+                    self.end_for_connect(voice);
+                }
                 // r42:strings-rec — its articulation and bow, and the note it slurs from.
                 let from = self.prepare_note(voice, art, bow);
                 let first = if legato { Trig::Legato } else { Trig::First };
@@ -413,6 +422,7 @@ impl Exemplar {
                 if let Some(from) = from {
                     self.slur(from, voice); // r42:strings-rec
                 }
+                self.last_key = Some(key); // r45:roll
             }
             Action::Glide {
                 voice,
@@ -528,6 +538,8 @@ impl Exemplar {
         self.keys_down = 0;
         self.pending_art = None; // r42:strings-rec
         self.bow_last = 0; // r42:strings-rec
+        self.pending_pluck = None; // r45:roll
+        self.last_key = None; // r45:roll
         self.keyswitch = -1;
         self.live_rr = [0; 128];
         self.live_lanes = [(0, 0); LIVE_LANES];
@@ -551,6 +563,7 @@ impl Exemplar {
     pub fn at_rest(&self) -> bool {
         !self.layers.iter().any(|l| l.active)
             && self.pending_art.is_none() // r42:strings-rec
+            && self.pending_pluck.is_none() // r45:roll
             && self.alloc.is_clear()
             && self.keys_down == 0
             && self.keyswitch == -1

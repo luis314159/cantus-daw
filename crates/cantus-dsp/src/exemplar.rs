@@ -382,6 +382,8 @@ struct Slot {
     bow: u8,
     kind: u8,
     legato_out: bool,
+    /// r45:roll — its plucked-string techniques (ADR 0171); none on every other note.
+    pluck: art::Pluck,
 }
 
 /// The sampler.
@@ -451,6 +453,10 @@ pub struct Exemplar {
     pending_art: Option<(u64, u8, u8)>,
     bow_last: u8,
     start_skip_ms: f32,
+    /// r45:roll — the plucked-string techniques handed for the next note (ADR 0171), and
+    /// the key the last note started on (where a slide comes from).
+    pending_pluck: Option<(u64, art::Pluck)>,
+    last_key: Option<u8>,
 }
 
 /// The longest span one fork of the parallel render covers, in frames.
