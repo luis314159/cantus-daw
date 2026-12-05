@@ -143,6 +143,8 @@ struct Band {
 pub(crate) struct Field {
     bands: Vec<Band>,
     rng: u32,
+    /// Where `rng` starts, so [`Field::renew`] can put it back.
+    rng0: u32,
     on: bool,
     /// A strike is waiting for the energy that tells the click how loud to be. It fires on the
     /// first [`Field::drive`] after the strike, which is at most [`EVERY`] samples later - under
@@ -250,16 +252,18 @@ impl Field {
                 ir: e,
             });
         }
+        // Mixed before it is used, and only then forced odd. `(salt as u32) | 1` alone maps
+        // 0x51E6 and 0x51E7 to the same state, so two plates next to each other in a kit would
+        // share a field - which this file's own test caught.
+        let rng = {
+            let mut z = salt ^ 0x9E37_79B9_7F4A_7C15;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            ((z ^ (z >> 31)) as u32) | 1
+        };
         Field {
-            // Mixed before it is used, and only then forced odd. `(salt as u32) | 1` alone maps
-            // 0x51E6 and 0x51E7 to the same state, so two plates next to each other in a kit
-            // would share a field - which this file's own test caught.
-            rng: {
-                let mut z = salt ^ 0x9E37_79B9_7F4A_7C15;
-                z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-                z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-                ((z ^ (z >> 31)) as u32) | 1
-            },
+            rng,
+            rng0: rng,
             bands,
             on: true,
             armed: false,
@@ -289,6 +293,12 @@ impl Field {
         if !on {
             self.rest();
         }
+    }
+
+    /// At rest and as new: its noise back at its first draw (a kit's reset, round 45).
+    pub(crate) fn renew(&mut self) {
+        self.rest();
+        self.rng = self.rng0;
     }
 
     pub(crate) fn rest(&mut self) {

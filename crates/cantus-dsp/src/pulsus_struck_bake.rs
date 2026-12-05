@@ -274,7 +274,9 @@ impl Baked {
 /// Whether a struck piece stands in `table`'s place, and so whether it can be baked at all —
 /// what the face asks before it offers a piece (a hi-hat under model 7 is still a table).
 pub fn can_bake(table: u8) -> bool {
-    kit::stands_in(table)
+    // r45:tympanum — a struck plate stands in its table's place too, and is baked once its
+    // takes hold both lanes.
+    kit::stands_in(table) && !kit::is_plate(table)
 }
 
 /// How many of a kit's pieces this table holds at once, each its own drum (0: none at all).
@@ -299,7 +301,7 @@ pub fn bake_with(
     sr: f32,
     on: &mut dyn FnMut(usize, usize) -> bool,
 ) -> Option<Baked> {
-    if !kit::stands_in(table) {
+    if !can_bake(table) {
         return None;
     }
     let velocities = spec.layers();

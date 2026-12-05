@@ -38,8 +38,13 @@ pub struct Measured {
     pub table: u8,
     /// The hat's foot (the pedal's articulation).
     pub foot: bool,
-    /// A ride's zone (0 the bow, 1 the bell) or a snare's (0 the head, 0.5 the rimshot,
-    /// 1 the sidestick).
+    /// A ride's zone (0 the bow, 1 the bell, −1 the edge) or a snare's (0 the head, 0.5 the
+    /// rimshot, 1 the sidestick).
+    ///
+    /// r45:tympanum — the edge is −1 so the struck ride (model 7, ADR 0174) strikes its edge;
+    /// the recorded ride (models 5 and 6) has no edge state, and its states are picked by
+    /// openness from below, so −1 is the bow there exactly as 0 was: the same bits (the unit's
+    /// golden plays key 59 at models 1 and 2).
     pub zone: f32,
     /// Semitones from the table's own cymbal, and its decay's factor.
     pub tune: f32,
@@ -77,7 +82,11 @@ pub fn piece_measured(p: &PieceDef, art: &Articulation) -> Option<Measured> {
             ..m(2)
         }),
         PieceKind::Ride => Some(Measured {
-            zone: if art.id == "bell" { 1.0 } else { 0.0 },
+            zone: match art.id.as_str() {
+                "bell" => 1.0,
+                "edge" => -1.0,
+                _ => 0.0,
+            },
             ..m(3)
         }),
         PieceKind::Kick => Some(Measured {

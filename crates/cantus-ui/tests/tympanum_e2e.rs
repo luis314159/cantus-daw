@@ -791,3 +791,52 @@ fn model_3_plays_the_struck_kick_and_only_the_kick() {
         "a hard kick falls from {h0:.1} to {h1:.1} Hz, a soft one from {s0:.1} to {s1:.1} Hz"
     );
 }
+
+// r45:tympanum — the struck ride through the app (ADR 0174).
+
+/// Model 7's ride through the app (round 45, ADR 0174): chosen — `model` 3 — a Tympanum's ride
+/// is the struck plate on all three of its zones (the bow 51, the bell 53, the edge 59), each its
+/// own stroke of one plate and none of them model 2's; broad between the kit's two sides; and
+/// the crash, which has no plate yet, plays what it played.
+#[test]
+fn model_3_plays_the_struck_ride_on_its_bow_bell_and_edge() {
+    let render_with = |model: f32, key: u8| {
+        let mut p = Project::new("Struck ride");
+        p.tempo_bpm = 60.0;
+        let mut t = p.make_track("Drums");
+        let mut spec = NativeSpec::new(InstrumentKind::AcousticDrums);
+        spec.set_text(KIT_KEY, Some("model:studio".to_string()))
+            .unwrap();
+        spec.set("model", model);
+        t.instrument = InstrumentSpec::Native(spec);
+        let mut c = p.make_clip("Hit", Ticks::ZERO, Ticks::beats(2));
+        c.notes
+            .push(p.make_note(Ticks::ZERO, Ticks(PPQ / 8), key, 100));
+        t.clips.push(c);
+        p.tracks.push(t);
+        let (mut app, _proc) = boot(p.clone());
+        offline(&mut app, &p, 48_000, 512)
+    };
+    let mut zones = Vec::new();
+    for key in [51u8, 53, 59] {
+        let (two, three) = (render_with(2.0, key), render_with(3.0, key));
+        assert!(
+            peak(&three) > 1e-3,
+            "the struck ride on key {key} is silent"
+        );
+        assert!(two != three, "key {key}: model 3's ride is model 2's");
+        // Broad: the two sides differ.
+        let (l, r): (Vec<f32>, Vec<f32>) = three.chunks(2).map(|c| (c[0], c[1])).unzip();
+        assert!(
+            l != r,
+            "key {key}: the struck ride is one point between the sides"
+        );
+        zones.push(three);
+    }
+    assert!(zones[0] != zones[1] && zones[0] != zones[2] && zones[1] != zones[2]);
+    same(
+        &render_with(3.0, 49),
+        &render_with(2.0, 49),
+        "the crash under model 3 plays model 2's",
+    );
+}

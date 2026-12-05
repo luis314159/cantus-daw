@@ -71,6 +71,50 @@ pub(crate) mod ride_data;
 
 pub(crate) use ride_data::Line;
 
+// r45:tympanum — the plate in the kit (ADR 0174).
+/// The plate as the kit plays it: the set, the bank and the field as one voice, struck by zone
+/// and velocity, choked by a hand, two lanes.
+#[path = "pulsus_struck_plate_voice.rs"]
+pub(crate) mod voice;
+/// Where a ride is struck, as a drive: each zone against the bow (generated).
+#[path = "pulsus_struck_plate_zones_data.rs"]
+pub(crate) mod zones_data;
+
+/// The scatter a mode's drive has from one place struck to another, dB: the measured 8.4 dB per
+/// mode (gap-density) is the strike and the microphone together, so a strike's own is
+/// `8.4/sqrt(2)`, and the ratio of two independent strikes' is that times `sqrt(2)` again.
+const ZONE_SCATTER_DB: f64 = 8.4;
+
+/// The ride as the kit has it (round 45): its spec and lanes as `the_rides_first_sound` heard
+/// them, the bell and the edge as the recordings' own difference from the bow, and the force at
+/// each velocity that puts its first 80 ms on the recorded ride's level law
+/// (`the_struck_ride_follows_the_recorded_ride_s_level_law` holds it; `ride_force_dump` prints
+/// it again from both renders).
+pub(crate) const RIDE_PLATE: voice::PlateDef = voice::PlateDef {
+    spec: &RIDE,
+    top: ride_data::RIDE_TOP,
+    zones: [
+        voice::ZoneShape {
+            drive_db: &[],
+            scatter_db: 0.0,
+        },
+        voice::ZoneShape {
+            drive_db: zones_data::BELL,
+            scatter_db: ZONE_SCATTER_DB,
+        },
+        voice::ZoneShape {
+            drive_db: zones_data::EDGE,
+            scatter_db: ZONE_SCATTER_DB,
+        },
+    ],
+    // `ride_force_dump`, 2026-12-05: the recorded ride's first 80 ms (model 6) less the plate's
+    // at 1 N, at each of the law's velocities (one pass is exact: the plate is linear in force).
+    force_db: [
+        -72.71, -67.60, -61.85, -56.09, -50.23, -47.04, -43.73, -41.49, -39.37, -37.75, -35.58,
+        -35.47, -34.39, -33.22, -31.85, -30.00, -29.29,
+    ],
+};
+
 /// What a plate is: the two measured numbers, the laws, and the lines that carry its low end.
 #[derive(Clone, Debug)]
 pub(crate) struct Spec {

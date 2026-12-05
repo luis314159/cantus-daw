@@ -668,8 +668,9 @@ fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
             .collect::<Vec<u32>>()
     };
     let loud = |x: &[u32]| x.iter().any(|b| f32::from_bits(*b).abs() > 1.0e-4);
-    // The kick (36) and the snare (38) have struck pieces; the crash (49) has none.
-    for key in [36u8, 38, 49] {
+    // The kick (36) and the snare (38) have struck pieces, and since round 45 the ride's bow,
+    // bell and edge (51, 53, 59: the struck plate, ADR 0174); the crash (49) has none yet.
+    for key in [36u8, 38, 49, 51, 53, 59] {
         for model in [1.0f32, 2.0, 3.0] {
             assert!(
                 loud(&render(model, key)),
@@ -677,12 +678,14 @@ fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
             );
         }
     }
-    for key in [36u8, 38] {
+    for key in [36u8, 38, 51, 53, 59] {
         assert!(
             render(2.0, key) != render(3.0, key),
             "key {key} sounds the same at model 3 as at model 2: the struck piece never played"
         );
     }
+    // The ride's three zones are three strokes of one plate, not one.
+    assert!(render(3.0, 51) != render(3.0, 53) && render(3.0, 51) != render(3.0, 59));
     assert_eq!(
         render(2.0, 49),
         render(3.0, 49),
@@ -791,3 +794,41 @@ const GOLDEN_UNIT: [u64; 3] = [
     0x3439_f0cb_21ea_4fd2,
     0x9974_d521_dad3_1d6f,
 ];
+
+/// **T-51, the mono-microphone test** (DESIGN section 7.5; ADR 0174): the struck ride is heard
+/// in its own close microphone and in the mono room — both mono, both of which the recorded
+/// tables reach through the plate's *side* alone — and broad in the overhead pair. The design
+/// found the path that would have left a struck plate silent in all three, and named this as the
+/// test nothing in the suite had.
+#[test]
+fn the_struck_ride_is_heard_in_its_mono_microphones_and_broad_in_the_pair() {
+    cache::warm_modelled("studio");
+    let solo = |mic: usize| {
+        let key = format!("o{mic}.solo");
+        let mut u = Unit::new(48_000.0);
+        u.configure(&spec(&[("model", 3.0), (key.as_str(), 1.0)]), &[]);
+        hit(&mut u, 51, 1);
+        let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
+        u.process(&mut l, &mut r);
+        (l, r)
+    };
+    let db = |x: &[f32]| {
+        let e = x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32;
+        10.0 * cantus_dsp::math::log10(e.max(1e-30))
+    };
+    // 8 the ride's own microphone, 11 the mono room: each hears the plate.
+    for (mic, name) in [(8usize, "the ride's microphone"), (11, "the mono room")] {
+        let (l, _) = solo(mic);
+        assert!(
+            db(&l) > -90.0,
+            "{name} does not hear the struck ride: {:.1} dB",
+            db(&l)
+        );
+    }
+    // 9 the overheads: a pair, and the plate broad in it.
+    let (l, r) = solo(9);
+    assert!(
+        db(&l) > -90.0 && l != r,
+        "the overheads hear the ride as one point"
+    );
+}

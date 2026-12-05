@@ -72,6 +72,7 @@ const DECAY_RANGE: (f64, f64) = (1.0e-3, 1.0e3);
 /// shrinks `n` from there, stopping at the first one that can still be heard. The per-mode
 /// decay scatter (a factor 2.2 across p10–p90) puts neighbours locally out of order; stopping
 /// at the first live mode is what makes that safe rather than wrong.
+#[derive(Clone)]
 pub(crate) struct Bank {
     rate: f64,
     /// Modes being stepped, and modes built. `n ≤ all`; a strike puts `n` back to `all`.
@@ -167,7 +168,29 @@ fn pole(hz: f64, sigma: f64, rate: f64) -> Option<(f32, f32, f32)> {
     Some((pr, pi, (1.0 / (wd * rate)) as f32))
 }
 
+/// Mode `i`'s wander stream as it starts: one stream a mode, from the index alone, so the wander
+/// is the same on every machine and does not depend on how many modes are still alive.
+fn wob_seed(i: usize) -> u32 {
+    let mut z = (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5DEE_CE66;
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    ((z ^ (z >> 31)) as u32) | 1
+}
+
 impl Bank {
+    /// At rest **and as new**: the wander back at its first draw too. What a kit's reset (a
+    /// seek, a render's start) asks of a plate, where [`Self::rest`] is a plate that has only
+    /// stopped ringing (round 45, the plate in the kit). Allocation-free.
+    pub(crate) fn renew(&mut self) {
+        self.rest();
+        for i in 0..self.all {
+            self.wob_r[i] = wob_seed(i);
+            self.wob_s[i] = 0.0;
+            self.w[i] = self.w0[i];
+            self.v[i] = self.v0[i];
+        }
+    }
+
     /// Build `modes` for `rate`. Every mode the rate can carry is kept, in the order given;
     /// the rest are left out, so a 44.1 kHz bank of a set built to 30 kHz simply holds fewer
     /// modes than a 96 kHz one and plays the ones it holds identically.
@@ -203,16 +226,7 @@ impl Bank {
             w0: vec![1.0; all],
             v0: vec![0.0; all],
             wob_s: vec![0.0; all],
-            wob_r: (0..all)
-                .map(|i| {
-                    // One stream a mode, from the index alone, so the wander is the same on
-                    // every machine and does not depend on how many modes are still alive.
-                    let mut z = (i as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5DEE_CE66;
-                    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-                    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-                    ((z ^ (z >> 31)) as u32) | 1
-                })
-                .collect(),
+            wob_r: (0..all).map(wob_seed).collect(),
             wob_db: 0.0,
             wob_k: 0.0,
             reach: vec![1.0; all],

@@ -581,3 +581,258 @@ fn a_kit_piece_at_a_row_of_velocities() {
         std::fs::write(dir.join(format!("v{:03}.wav", vel as u32)), wav).expect("the file");
     }
 }
+
+// r45:tympanum — the struck ride in the kit (ADR 0174).
+
+/// The ride's pad, struck at a zone (0 the bow, 1 the bell, −1 the edge).
+fn ride_pad(zone: f32) -> PadSettings {
+    let mut s = pad(super::RIDE_TABLE);
+    s.openness = zone;
+    s
+}
+
+/// Both sides of a kit's output, `n` frames in blocks of `chunk`.
+fn run_lr(p: &mut Pulsus, n: usize, chunk: usize) -> (Vec<f32>, Vec<f32>) {
+    let (mut l, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
+    let mut at = 0;
+    while at < n {
+        let c = (n - at).min(chunk);
+        p.process_buses(c, &mut |_, off, a, b| {
+            for (i, (x, y)) in a.iter().zip(b).enumerate() {
+                l[at + off + i] += *x;
+                r[at + off + i] += *y;
+            }
+        });
+        at += c;
+    }
+    (l, r)
+}
+
+fn ride_hit(vel: u8, gen: u8, zone: f32, n: usize) -> (Vec<f32>, Vec<f32>) {
+    let mut p = kit(gen, &ride_pad(zone));
+    p.note_on(36, vel, 1);
+    run_lr(&mut p, n, 512)
+}
+
+#[test]
+fn only_model_7_plays_the_struck_ride_and_models_5_and_6_are_what_they_were() {
+    let n = 9_600;
+    let (six, seven) = (ride_hit(100, 6, 0.0, n), ride_hit(100, 7, 0.0, n));
+    assert!(six != seven, "the ride under model 7 is model 6's");
+    assert!(seven.0.iter().any(|x| x.abs() > 1e-4));
+    // A kit whose struck pieces were built plays models 5 and 6 as it did, the ride included.
+    for gen in [5u8, 6] {
+        let mut p = kit(7, &ride_pad(0.0));
+        p.set_measured_gen(gen);
+        p.note_on(36, 100, 1);
+        assert!(
+            run_lr(&mut p, n, 512) == ride_hit(100, gen, 0.0, n),
+            "model {gen}"
+        );
+    }
+}
+
+#[test]
+fn the_struck_ride_is_broad_in_a_pair_and_whole_in_a_mono_microphone() {
+    let (l, r) = ride_hit(100, 7, 0.0, 48_000);
+    assert!(
+        l != r,
+        "left and right are one signal: the plate has no side"
+    );
+    // The main is what a mono microphone takes (`one_source`), and it is the plate.
+    let main: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect();
+    let side: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a - b)).collect();
+    let (dm, ds) = (db(&main), db(&side));
+    assert!(dm > -80.0, "the main is silent: {dm:.1} dB");
+    assert!((dm - ds).abs() < 2.0, "main {dm:.1} dB, side {ds:.1} dB");
+}
+
+#[test]
+fn the_struck_ride_renders_the_same_bits_however_the_block_is_cut() {
+    let mut whole = kit(7, &ride_pad(0.0));
+    whole.note_on(36, 96, 1);
+    let a = run_lr(&mut whole, 9_600, 9_600);
+    for chunk in [1usize, 7, 64, 480] {
+        let mut p = kit(7, &ride_pad(0.0));
+        p.note_on(36, 96, 1);
+        assert!(
+            a == run_lr(&mut p, 9_600, chunk),
+            "chunks of {chunk} differ"
+        );
+    }
+}
+
+#[test]
+fn the_struck_ride_follows_the_recorded_ride_s_level_law() {
+    // The first 80 ms at each of the law's velocities, as the drums are held (ADR 0168): within
+    // 1.5 dB of the recorded ride's (model 6, the same measure), and growing at every step.
+    let n = (0.08 * SR) as usize;
+    let mid = |x: (Vec<f32>, Vec<f32>)| -> Vec<f32> {
+        x.0.iter().zip(&x.1).map(|(a, b)| 0.5 * (a + b)).collect()
+    };
+    let mut last = f32::MIN;
+    for v in LAW_VELS {
+        let six = db(&mid(ride_hit(v as u8, 6, 0.0, n)));
+        let seven = db(&mid(ride_hit(v as u8, 7, 0.0, n)));
+        assert!(
+            (seven - six).abs() < 1.5,
+            "velocity {v}: struck {seven:.1} dB, recorded {six:.1} dB"
+        );
+        assert!(
+            seven > last,
+            "velocity {v} is no louder than the one before"
+        );
+        last = seven;
+    }
+}
+
+/// The ride's force at each of the law's velocities (`RIDE_PLATE.force_db`), printed from both
+/// renders: the recorded ride's first 80 ms less the struck plate's at 1 N. A plate is linear in
+/// its force, so one pass is exact. By hand: `cargo test -p cantus-dsp ride_force_dump -- --ignored --nocapture`.
+#[test]
+#[ignore]
+fn ride_force_dump() {
+    use super::super::plate::voice::{Plate, BOW};
+    let n = (0.08 * SR) as usize;
+    let mut out = Vec::new();
+    for v in LAW_VELS {
+        let six = {
+            let (l, r) = ride_hit(v as u8, 6, 0.0, n);
+            let m: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect();
+            db(&m)
+        };
+        let mut p = Plate::new(&super::super::plate::RIDE_PLATE, SR as f64);
+        p.strike_with(v, BOW, 1.0);
+        let (mut m, mut s) = (vec![0.0f32; n], vec![0.0f32; n]);
+        p.render(&mut m, &mut s);
+        out.push(six - db(&m));
+    }
+    println!(
+        "force_db: [{}]",
+        out.iter()
+            .map(|x| format!("{x:.2}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+}
+
+#[test]
+fn the_bell_and_the_edge_are_the_ride_struck_elsewhere() {
+    let n = 9_600;
+    let bow = ride_hit(100, 7, 0.0, n);
+    let bell = ride_hit(100, 7, 1.0, n);
+    let edge = ride_hit(100, 7, -1.0, n);
+    assert!(bow != bell && bow != edge && bell != edge);
+    for (name, x) in [("bell", &bell), ("edge", &edge)] {
+        assert!(db(&x.0) > db(&bow.0) - 20.0, "the {name} is nearly silent");
+    }
+}
+
+#[test]
+fn a_plate_beside_the_drums_leaves_their_bits_alone() {
+    // The kick alone on bus 0, then the kick with the ride struck beside it on bus 1: the kick's
+    // own bus is the same bits (a plate neither hears the drums nor is heard by them yet).
+    let n = 9_600;
+    let kick_bus = |with_ride: bool| -> Vec<f32> {
+        let mut p = Pulsus::new(SR);
+        p.enable_measured();
+        p.set_measured_gen(7);
+        p.set_kit(3, 9, 4, false);
+        p.set_pad_count(2);
+        p.set_pad(0, 36, &pad(4));
+        let mut r = ride_pad(0.0);
+        r.bus = 1;
+        r.id = 2;
+        p.set_pad(1, 51, &r);
+        p.note_on(36, 110, 1);
+        if with_ride {
+            p.note_on(51, 120, 2);
+        }
+        let mut out = vec![0.0f32; n];
+        let mut at = 0;
+        while at < n {
+            let c = (n - at).min(512);
+            p.process_buses(c, &mut |bus, off, a, _| {
+                if bus == 0 {
+                    for (i, x) in a.iter().enumerate() {
+                        out[at + off + i] += *x;
+                    }
+                }
+            });
+            at += c;
+        }
+        out
+    };
+    assert!(kick_bus(false) == kick_bus(true));
+}
+
+#[test]
+fn a_grabbed_ride_falls_silent() {
+    let mut s = ride_pad(0.0);
+    s.choke_on_off = true;
+    let mut p = kit(7, &s);
+    p.note_on(36, 110, 1);
+    let (before, _) = run_lr(&mut p, 4_800, 512);
+    p.note_off(36, 1);
+    let (after, _) = run_lr(&mut p, 24_000, 512);
+    let free = ride_hit(110, 7, 0.0, 28_800).0;
+    let (a, b) = (db(&after[14_400..]), db(&free[19_200..]));
+    assert!(db(&before) > -80.0);
+    assert!(b - a > 40.0, "grabbed {a:.1} dB against free {b:.1} dB");
+}
+
+/// A float WAV, stereo, 48 kHz — float so a model's level is never clipped on the way (`M32`).
+fn write_wav(path: &std::path::Path, l: &[f32], r: &[f32]) {
+    let n = l.len().min(r.len());
+    let bytes = (n * 8) as u32;
+    let mut out: Vec<u8> = Vec::with_capacity(58 + n * 8);
+    out.extend_from_slice(b"RIFF");
+    out.extend_from_slice(&(50 + bytes).to_le_bytes());
+    out.extend_from_slice(b"WAVEfmt ");
+    out.extend_from_slice(&18u32.to_le_bytes());
+    out.extend_from_slice(&3u16.to_le_bytes());
+    out.extend_from_slice(&2u16.to_le_bytes());
+    out.extend_from_slice(&(SR as u32).to_le_bytes());
+    out.extend_from_slice(&((SR as u32) * 8).to_le_bytes());
+    out.extend_from_slice(&8u16.to_le_bytes());
+    out.extend_from_slice(&32u16.to_le_bytes());
+    out.extend_from_slice(&0u16.to_le_bytes());
+    out.extend_from_slice(b"fact");
+    out.extend_from_slice(&4u32.to_le_bytes());
+    out.extend_from_slice(&(n as u32).to_le_bytes());
+    out.extend_from_slice(b"data");
+    out.extend_from_slice(&bytes.to_le_bytes());
+    for i in 0..n {
+        out.extend_from_slice(&l[i].to_le_bytes());
+        out.extend_from_slice(&r[i].to_le_bytes());
+    }
+    std::fs::write(path, out).expect("the WAV");
+}
+
+/// The ride for the ear and the judges (by hand: `CANTUS_RIDE_DUMP=<folder>`): each zone at three
+/// strokes, 8 s each from one stroke, under model 5 (the recorded tables — Tympanum's model 1)
+/// and model 7 (the struck plate), as `ride-<zone>-<stroke>-modelo{1,7}.wav`, float, the kit's
+/// own left and right. `tools/tympanum-phys/listen_ride.py` puts them beside the recordings.
+#[test]
+#[ignore = "writes WAVs for the owner's ear: CANTUS_RIDE_DUMP=<folder>"]
+fn ride_listen_dump() {
+    let Some(dir) = std::env::var_os("CANTUS_RIDE_DUMP") else {
+        return;
+    };
+    let dir = std::path::PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).expect("the folder");
+    let n = (8.0 * SR) as usize;
+    for (zone, z) in [("arco", 0.0f32), ("campana", 1.0), ("borde", -1.0)] {
+        for (stroke, vel) in [("suave", 40u8), ("medio", 80), ("fuerte", 120)] {
+            for (name, gen) in [("modelo1", 5u8), ("modelo7", 7)] {
+                let (l, r) = ride_hit(vel, gen, z, n);
+                write_wav(
+                    &dir.join(format!("ride-{zone}-{stroke}-{name}.wav")),
+                    &l,
+                    &r,
+                );
+            }
+        }
+    }
+    println!("written to {}", dir.display());
+}
