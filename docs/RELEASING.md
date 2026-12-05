@@ -188,6 +188,10 @@ Before the round's last suite:
 5. A guard that stops the run under ~10 GB free. It kills **only its own process tree**
    (`/proc/<pid>/winpid`, `taskkill /T /PID`), never every `cargo.exe`: the first guard did,
    and cut two other sessions' builds and renders.
+6. **Ask every session on the machine to hold its builds, not only Cantus's.** Beta.20's
+   suite (2026-12-04) started with 30 GB free on F: and stopped after cantus-engine at 7 GB.
+   Another project's session had built 52 GB on the same disk meanwhile; our own target
+   held 4.6 GB. `SUITE_FROM=<package>` resumed the run where it stopped.
 
 ## How the suite runs — the practice to keep
 
