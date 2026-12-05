@@ -129,6 +129,10 @@ thread_local! {
 /// Hand the painters the choices (from `owner_look::publish`).
 pub fn publish(m: MoreLooks) {
     LIVE.with(|l| l.set(m));
+    crate::kit::shell::CALM_TITLE.store(
+        m.title_bar == TitleBar::Calm,
+        std::sync::atomic::Ordering::Relaxed,
+    );
 }
 
 /// The choices in force on this thread.

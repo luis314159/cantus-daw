@@ -95,6 +95,8 @@ pub struct Chrome {
     /// ⋯ (or the device) menu while it is open: tests drive the menus with the pointer.
     pub more_button: Option<Rect>,
     pub menu_rows: Vec<Rect>,
+    /// r45:looks - the Calm bar's rows for the ⋯ menu (ADR 0177 section 4).
+    calm: Vec<(&'static str, Event)>,
 }
 
 impl Chrome {
@@ -692,6 +694,12 @@ pub fn show(
             .device_key()
             .map(|key| crate::views::device_chrome::ctl(&ctx, key, host.swap_tip())),
     };
+    // r45:looks - what a Calm bar keeps for its ⋯ menu.
+    chrome.calm = crate::views::device_chrome::calm_rows(
+        host.ab(),
+        header.undo.is_some(),
+        header.window.as_ref(),
+    );
     let footer = Footer {
         chips: look.chips,
         meter: look.meter,
@@ -760,8 +768,14 @@ pub fn show(
                 toggle(chrome, Popup::More, at, rects.more);
             }
             Event::SizeMenu => {
-                let at = Pos2::new(rects.size.right() - 140.0 * s.k, rects.size.bottom());
-                toggle(chrome, Popup::Size, at, rects.size);
+                // r45:looks - from a Calm bar's ⋯ menu the size key is hidden: under ⋯.
+                let opener = if rects.size.is_positive() {
+                    rects.size
+                } else {
+                    rects.more
+                };
+                let at = Pos2::new(opener.right() - 140.0 * s.k, opener.bottom());
+                toggle(chrome, Popup::Size, at, opener);
             }
             Event::Move(d) => moved += d,
             Event::Scale(_) | Event::Help | Event::View(_) => {}
@@ -835,6 +849,8 @@ enum Act {
     Save,
     Close,
     Editor(usize),
+    /// r45:looks - a Calm bar's row: its key's event, sent to the shell.
+    Calm(Event),
     None,
 }
 
@@ -876,6 +892,15 @@ fn popups(
                     items.push(*it);
                     acts.push(Act::Editor(i));
                 }
+                // r45:looks - the Calm bar's hidden keys (ADR 0177 section 4).
+                if !chrome.calm.is_empty() {
+                    items.push(Item::Separator);
+                    acts.push(Act::None);
+                    for (key, ev) in &chrome.calm {
+                        items.push(action(Src::Key(key)));
+                        acts.push(Act::Calm(*ev));
+                    }
+                }
             }
             items.push(Item::Separator);
             acts.push(Act::None);
@@ -901,6 +926,7 @@ fn popups(
                     Act::Save => chrome.saving = Some(String::new()),
                     Act::Close => chrome.close = true,
                     Act::Editor(n) => more = Some(n),
+                    Act::Calm(ev) => crate::kit::shell::queue_event(ctx, shell.id, ev), // r45:looks
                     Act::None => {}
                 }
             }

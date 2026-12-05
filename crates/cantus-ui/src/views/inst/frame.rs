@@ -480,7 +480,9 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
             }
             Event::SizeMenu => {
                 app.inst.popup = Popup::Sizes;
-                app.inst.popup_from = parts.map(|p| p.size);
+                // r45:looks - a Calm bar's size key is hidden when its ⋯ row asks: under ⋯.
+                app.inst.popup_from =
+                    parts.map(|p| if p.size.is_positive() { p.size } else { p.more });
             }
             Event::Scale(k) => shell.set_scale(ctx, k),
             Event::Favourite | Event::Help | Event::Bypass => {}
@@ -786,12 +788,29 @@ fn popups(
         .iter()
         .map(|s| format!("{:.0} %", s * 100.0))
         .collect();
+    // r45:looks - the Calm bar's hidden keys, after the window's own rows (ADR 0177 section 4).
+    let calm = crate::views::device_chrome::calm_rows(
+        Some(app.inst.on_b(track)),
+        true,
+        Some(&crate::views::device_chrome::ctl(
+            ctx,
+            editor_id(track).value(),
+            "swap.tip.instrument",
+        )),
+    );
     let items: Vec<Item<'_>> = match popup {
-        Popup::More => vec![
-            entry(Src::Key("inst.more.keyboard"), check(keyboard_shown(app))),
-            entry(Src::Key("inst.more.macros"), check(!app.inst.macros_closed)),
-            entry(Src::Key("inst.more.mods"), check(!app.inst.mods_closed)),
-        ],
+        Popup::More => {
+            let mut v = vec![
+                entry(Src::Key("inst.more.keyboard"), check(keyboard_shown(app))),
+                entry(Src::Key("inst.more.macros"), check(!app.inst.macros_closed)),
+                entry(Src::Key("inst.more.mods"), check(!app.inst.mods_closed)),
+            ];
+            if !calm.is_empty() {
+                v.push(Item::Separator); // r45:looks
+                v.extend(calm.iter().map(|(key, _)| entry(Src::Key(key), Check::None)));
+            }
+            v
+        }
         Popup::Presets => {
             let current = app.inst.preset.get(&track).cloned().unwrap_or_default();
             let mut v = vec![
@@ -863,7 +882,13 @@ fn popups(
             Popup::More => match i {
                 0 => app.inst.keyboard = Some(!keyboard_shown(app)),
                 1 => app.inst.macros_closed = !app.inst.macros_closed,
-                _ => app.inst.mods_closed = !app.inst.mods_closed,
+                2 => app.inst.mods_closed = !app.inst.mods_closed,
+                // r45:looks - a Calm row (after the separator): its key's event.
+                _ => {
+                    if let Some((_, ev)) = i.checked_sub(4).and_then(|j| calm.get(j)) {
+                        crate::kit::shell::queue_event(ctx, shell.id, *ev);
+                    }
+                }
             },
             Popup::Presets => {
                 if i == 0 {

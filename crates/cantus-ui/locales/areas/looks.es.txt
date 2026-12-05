@@ -35,3 +35,12 @@ looks.menu.key_here = Sidechain de los canales seleccionados a este
 looks.menu.key_there = Este canal a los seleccionados
 cmd.key_selection_here = sidechain de los canales seleccionados a un canal
 cmd.key_to_selection = sidechain de un canal a los seleccionados
+# El menú ⋯ de una barra de título en Calma (views/device_chrome.rs): lo que la barra muestra solo bajo el puntero.
+looks.more.to_b = Comparar: pasar a B
+looks.more.to_a = Comparar: pasar a A
+looks.more.size = Tamaño…
+looks.more.swap = Cambiar por otro…
+looks.more.pin = Fijar esta ventana
+looks.more.unpin = Soltar esta ventana
+looks.more.maximise = Maximizar
+looks.more.restore = Restaurar

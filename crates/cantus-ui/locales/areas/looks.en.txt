@@ -35,3 +35,12 @@ looks.menu.key_here = Sidechain the selected strips to this one
 looks.menu.key_there = This strip to the selected ones
 cmd.key_selection_here = sidechain the selected strips to a strip
 cmd.key_to_selection = sidechain a strip to the selected ones
+# A Calm title bar's ⋯ menu (views/device_chrome.rs): what the bar shows only under the pointer.
+looks.more.to_b = Compare: switch to B
+looks.more.to_a = Compare: switch to A
+looks.more.size = Size…
+looks.more.swap = Swap for another…
+looks.more.pin = Pin this window
+looks.more.unpin = Unpin this window
+looks.more.maximise = Maximise
+looks.more.restore = Restore
