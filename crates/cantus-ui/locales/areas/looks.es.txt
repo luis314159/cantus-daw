@@ -30,3 +30,8 @@ looks.nitor.hero = Grande
 looks.nitor.original = Original
 looks.nitor.what = La única perilla de Nitor, Cantidad: grande, en un anillo de 32 luces de rosa a oro, o su dial original.
 looks.preview = Vista previa
+# El menú de la tira (views/mixer_keys.rs): las filas de sidechain de FL, en los dos sentidos.
+looks.menu.key_here = Sidechain de los canales seleccionados a este
+looks.menu.key_there = Este canal a los seleccionados
+cmd.key_selection_here = sidechain de los canales seleccionados a un canal
+cmd.key_to_selection = sidechain de un canal a los seleccionados

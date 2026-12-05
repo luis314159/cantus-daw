@@ -30,3 +30,8 @@ looks.nitor.hero = Large
 looks.nitor.original = Original
 looks.nitor.what = Nitor's one Amount knob: large, in a ring of 32 lights from rose to gold, or its original dial.
 looks.preview = Preview
+# The strip's menu (views/mixer_keys.rs): FL's sidechain rows, both ways.
+looks.menu.key_here = Sidechain the selected strips to this one
+looks.menu.key_there = This strip to the selected ones
+cmd.key_selection_here = sidechain the selected strips to a strip
+cmd.key_to_selection = sidechain a strip to the selected ones

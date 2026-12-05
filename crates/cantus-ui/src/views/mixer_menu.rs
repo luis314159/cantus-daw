@@ -108,6 +108,10 @@ enum Act {
     Mono(StripId),
     RouteHere(StripId),
     SendHere(StripId),
+    /// r45:looks - *Sidechain the selected strips to this one* (ADR 0177 section 6).
+    KeyHere(StripId),
+    /// r45:looks - *This strip to the selected ones*.
+    KeyThere(StripId),
     Submix(StripId),
     RouteTrack(TrackId, StripId),
     Duck(StripId, StripId),
@@ -515,6 +519,14 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
             );
             e.push(
                 Entry::act(Label::Key("mixer.menu.send_here"), Act::SendHere(id)).enabled(others),
+            );
+            // r45:looks - FL's *Sidechain* rows, both ways (ADR 0177 section 6).
+            e.push(
+                Entry::act(Label::Key("looks.menu.key_here"), Act::KeyHere(id)).enabled(others),
+            );
+            e.push(
+                Entry::act(Label::Key("looks.menu.key_there"), Act::KeyThere(id))
+                    .enabled(others && !id.is_master()),
             );
             // ADR 0147: the selection (or this strip alone) to a new bus, in one step.
             e.push(
@@ -1506,6 +1518,12 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
                 .filter(|s| *s != id)
                 .collect();
             app.send_strips_to(&others, id);
+        }
+        Act::KeyHere(id) => {
+            app.key_selection_into(id); // r45:looks
+        }
+        Act::KeyThere(id) => {
+            app.key_into_selection(id); // r45:looks
         }
         Act::Submix(id) => {
             let members = targets(app, id);
