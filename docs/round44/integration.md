@@ -50,10 +50,10 @@ collided on schema, DSP_VERSION or ADR numbers.
 | Windows, cantus-ui in batches of 20 | 1823dff7f | 3 219 passed, **1 failed** (`owner_look_e2e`, below), 60 ignored |
 | **Windows, the whole workspace** | 1823dff7f | **8 917 passed, 1 failed**, 232 ignored |
 | After the fix: cantus-ui `--lib`, `owner_look_e2e` ×40, the picker's six test files; clippy `-D warnings` (cantus-ui, all targets); rustfmt | a21144581 | 685 + 6 + 41 passed, 0 failed; `owner_look_e2e` 0 fails in 30 parallel and 10 serial runs (8 in 30 before); clean |
-| Workspace clippy `-D warnings`, Linux (WSL) | | *pending* |
-| Linux in WSL, the whole workspace | | *pending* |
-| `cargo fmt --all -- --check`, Linux | | *pending* |
-| Release rehearsal on `rc/0.1.0-beta.20` (Windows, Linux, macOS) | | *pending* |
+| Linux in WSL, the whole workspace | a90685721 (970ef2e0b plus a backlog entry) | **8 877 passed, 0 failed**, 234 ignored (a first run's `frame_budget` miss came from my own publish and gitleaks running beside it: 5/5 alone, 0 in 12 whole-binary runs, and green in this rerun) |
+| Rehearsal 1, run 47470681534 | public 381e5ebe | Linux `fmt` failed on `examples/film.rs`; cancelled, fixed in 970ef2e0b, and `tools/wsl/check.sh clippy` now runs fmt first |
+| **Rehearsal 2, run 47473957153** (fmt, clippy `-D warnings`, `cargo test --workspace --no-fail-fast`) | public b93e4fbd (private 970ef2e0b) | green on Windows (tests 171 min), Linux (186 min) and macOS (174 min, no quarantine) |
+| **Release run 47507939363**, tag `v0.1.0-beta.20` | public 5eb4a8ed (private 440ba5a3c, the preflight) | green on all three systems at the first run; the release has 143 assets; public master fast-forwarded to it |
 
 ## The one failure: a user's settings written over by the picker (fixed, a21144581)
 

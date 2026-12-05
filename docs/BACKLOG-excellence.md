@@ -3160,6 +3160,53 @@ roll as its reference; it should not lose those, and should close the rest:
       chosen, four strips that record their own input, to the sample; and the picture
       checked with `shoot`.
 
+    **The owner asked again on 2026-12-04**, with FL's insert panel as the picture
+    (`C:\Users\luis1\Downloads\fl_fotos\mixer_externalaudio.png`). He asked whether choosing
+    a strip's interface input is as easy in Cantus. It is not yet: it takes three clicks in
+    the strip's menu, against one always-visible menu in FL. FL's panel also has three
+    things the list above does not name:
+    - **the input menu grouped by device and by width:** a band "*<driver> - stereo*" over
+      the pairs, a band "*<driver> - mono*" over each channel, and *(none)* at the foot;
+    - **the recording pickup selector** beside it: whether the strip records its input
+      before or after its effects. Cantus has no such choice today; design it with ADR 0025
+      in mind;
+    - **delay compensation** beside the input, and the **output menu** at the panel's foot,
+      on the same row, so the strip's in and out read as one unit.
+
+### G. FL's look and units, from the owner's screenshots (2026-12-04)
+
+44. **Study the owner's FL screenshots in another session.** The pictures are in
+    `C:\Users\luis1\Downloads\fl_fotos\` (outside the repository; never commit them,
+    `docs/BETA.md`). They cover:
+    - the mixer: the intro, routing and its menu, the routing icons, sidechain, external
+      audio;
+    - effects: the plug-in bank, Fruity Limiter, Maximus;
+    - automation: linking MIDI, the Peak Controller;
+    - six general views of FL Studio, and two other screenshots.
+
+    For each picture, set down what FL does better than Cantus today in look, in workflow
+    and in what a unit shows, as measured items with the file's name. Each item goes to the
+    section it belongs to (§6j look, §6l, §6h unit skins), with a Python mock-up for the
+    owner before any visual change (CLAUDE.md; memory `feedback-desk-restraint`). Each unit
+    keeps its own skin (`feedback-plugin-personality`).
+
+45. **The mixer knob's ring of light looks blurred in the light themes** (the owner,
+    2026-12-05, with a screenshot of a lavender light theme's strips; fix it in passing in
+    the next session).
+    - **What he sees:** the accent arc around each pan and stereo knob reads as a smudge
+      in the light themes only. The dark themes are fine.
+    - **The likely cause:** the "soft glow" is two wide translucent strokes of the accent,
+      ×3.2 and ×2.0 the line's width at alpha 0.10 and 0.20. It is in `kit/knob_slate.rs`,
+      in the sphere's ring of light (`if sphere && steps.is_none() …`), and so is
+      Graphite's groove glow just above it. On a dark strip that reads as light; on a pale
+      one it reads as a blurred edge.
+    - **A likely cure:**
+      - in light themes, drop the glow layers, or keep one tight one;
+      - give the arc a crisp edge;
+      - keep the arc's contrast at 3:1 or more against the strip in every light theme.
+    - **Then:** a Python mock-up of the two looks on the light themes for the owner's OK, and
+      the kit's knob goldens changed on purpose.
+
 ## 7. AI (research done in round 20: `research/ai/`)
 
 Phase A tools foundation → B an MCP server → C the assistant panel → D local audio
