@@ -62,10 +62,6 @@ dos cosas del dueño, las dos en `docs/beta-checklist.md`:
 - Tabula (BACKLOG §6l.G, punto 46):
   - quitar un pedal con clic derecho, arrastrándolo fuera o con una ✕;
   - los cinco circuitos de Fragor en el estante «Guitarra y amplificador».
-
-Estas notas viven en la rama `r45/owner-notes`, hecha desde master `cbfa01c1d`. Haz merge
-de ella primero.
-
 **Si un frente acaba pronto:** el pozo de entrada de cada canal del mixer (BACKLOG §6l.F,
 punto 43, con el panel de FL que mandó el dueño):
 - el menú de entradas agrupado por driver, estéreo y mono;
