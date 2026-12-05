@@ -144,6 +144,12 @@ pub struct State {
     knob: usize,
     /// Randomise's next seed.
     seed: u64,
+    /// r45:polish — a pedal's menu (a right-click on it), open where it was asked for.
+    pub menu: Option<(PedalId, egui::Pos2)>,
+    /// r45:polish — where the last frame drew the board and each pedal on it (what a test's
+    /// pointer aims at).
+    pub last_board: Option<Rect>,
+    pub last_pedals: Vec<(PedalId, Rect)>,
 }
 
 /// Tabula's editor in Cantus's own window: the host is the project.
@@ -433,7 +439,7 @@ fn peaks_of(t: &Telemetry, id: PedalId) -> Option<(f32, f32)> {
 
 /// The picker's shelves: every pedal-allowed unit of Cantus's, on its primary shelf, in the
 /// effect shelves' order.
-fn shelves() -> Vec<(crate::picker_catalog::Category, Vec<EffectKind>)> {
+pub fn shelves() -> Vec<(crate::picker_catalog::Category, Vec<EffectKind>)> {
     use crate::picker::PickChoice;
     use crate::picker_catalog::Category;
     // r41:contract — the board-only pedals too (ADR 0152).
@@ -481,6 +487,9 @@ fn board_ui(
         })
         .collect();
     let geo = tb::layout(r, k, &items, st.scroll);
+    st.last_board = Some(r);
+    st.last_pedals.clear();
+    st.last_pedals.extend(geo.pedals.iter().copied());
     // The LEDs follow each pedal's output, smoothed (a lamp, not a meter).
     for p in pedals {
         let target = if p.on {
@@ -501,6 +510,13 @@ fn board_ui(
     let selected = st.selected.or_else(|| pedals.first().map(|p| p.id));
     let mut flowing = false;
     let mut pedal_hits: Vec<(PedalId, pd::Hits)> = Vec::with_capacity(pedals.len());
+    // r45:polish — the pedal under the pointer wears a small ✕ that takes it off (BACKLOG
+    // §6l.G item 46: the owner did not find Delete nor the card's key).
+    let pointer = ui.ctx().pointer_hover_pos().filter(|p| r.contains(*p));
+    let under = pointer
+        .filter(|_| st.drag.is_none() && st.picker.is_none() && st.menu.is_none())
+        .and_then(|p| geo.pedals.iter().find(|(_, pr)| pr.contains(p)).map(|x| x.0));
+    let mut close: Option<(PedalId, Rect)> = None;
     with_brush(&ui.painter_at(r), |b| {
         pd::board(b, &sd, r, true);
         tb::nameplate(b, &sd, r);
@@ -559,6 +575,11 @@ fn board_ui(
                     let kr = h.knobs[j].width() / 2.7;
                     b.circle_stroke(c, kr + 4.0 * u, 1.6 * k, sd.t.hue_mod);
                 }
+            }
+            if under == Some(*id) {
+                let x = close_box(*rect, k);
+                paint_close(b, &sd, x, pointer.is_some_and(|p| x.contains(p)));
+                close = Some((*id, x));
             }
             pedal_hits.push((*id, h));
         }
@@ -721,7 +742,136 @@ fn board_ui(
         &geo,
         &pedal_hits,
         picker_hits.as_ref(),
+        close,
     );
+    pedal_menu(host, st, ui, s, &spec);
+}
+
+/// r45:polish — the ✕ in a pedal's top right corner (16 pt, inside its edge).
+fn close_box(pedal: Rect, k: f32) -> Rect {
+    Rect::from_center_size(
+        pos2(pedal.right() - 11.0 * k, pedal.top() + 11.0 * k),
+        vec2(16.0, 16.0) * k,
+    )
+}
+
+/// r45:polish — the ✕: a small round key on the pedal, the danger colour under the pointer
+/// (as a window's close key).
+fn paint_close(b: &mut crate::kit::Brush, s: &Style, x: Rect, hot: bool) {
+    use crate::kit::brush::Fill;
+    use crate::kit::color::{on_fill, shade};
+    let t = &s.t;
+    let fill = if hot {
+        t.danger
+    } else {
+        shade(t.panel, if t.dark { 0.12 } else { -0.08 })
+    };
+    let rad = x.width() * 0.5;
+    b.circle(x.center(), rad, Fill::Solid(fill));
+    b.circle_stroke(
+        x.center(),
+        rad,
+        b.px(),
+        shade(fill, if t.dark { 0.22 } else { -0.22 }),
+    );
+    let ink = if hot { on_fill(fill) } else { t.text };
+    crate::kit::glyph::paint(
+        b,
+        Rect::from_center_size(x.center(), x.size() * 0.56),
+        crate::kit::glyph::Glyph::Close,
+        ink,
+    );
+}
+
+/// r45:polish — what a row of a pedal's menu does.
+#[derive(Copy, Clone, Debug, PartialEq)]
+enum PedalAct {
+    Bypass,
+    Duplicate,
+    Lane(Path),
+    Remove,
+    None,
+}
+
+/// r45:polish — a pedal's menu (a right-click on it): bypass, duplicate, its lane, remove —
+/// each one step of undo (`RemovePedal`, `InsertPedal`, `SetPedalOn`, `MovePedal`).
+fn pedal_menu(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style, spec: &EffectSpec) {
+    use crate::kit::menu::Item;
+    let Some((id, at)) = st.menu else {
+        return;
+    };
+    let pedals = spec.pedals();
+    let Some(ped) = pedals.iter().find(|p| p.id == id) else {
+        st.menu = None;
+        return;
+    };
+    let name = src_text(tb::names_of(&ped.spec).0);
+    let split = cantus_core::fx::tabula::board(spec).has_split();
+    let mut items: Vec<Item<'_>> = Vec::with_capacity(10);
+    let mut acts: Vec<PedalAct> = Vec::with_capacity(10);
+    items.push(Item::Band(Src::Str(&name)));
+    acts.push(PedalAct::None);
+    items.push(frame::check(Src::Key("tabula.menu.bypass"), !ped.on));
+    acts.push(PedalAct::Bypass);
+    items.push(frame::action(Src::Key("tabula.menu.duplicate")));
+    acts.push(PedalAct::Duplicate);
+    // The lanes: before and after the split, and A and B, once the board has one.
+    if split {
+        items.push(Item::Band(Src::Key("tabula.pedal.lane")));
+        acts.push(PedalAct::None);
+        for (key, path) in [
+            ("tabula.path.pre", Path::Pre),
+            ("tabula.menu.lane_a", Path::A),
+            ("tabula.menu.lane_b", Path::B),
+            ("tabula.path.post", Path::Post),
+        ] {
+            items.push(frame::radio(Src::Key(key), ped.path == path));
+            acts.push(PedalAct::Lane(path));
+        }
+    } else {
+        items.push(frame::action(Src::Key("tabula.menu.to_a")));
+        acts.push(PedalAct::Lane(Path::A));
+    }
+    items.push(Item::Separator);
+    acts.push(PedalAct::None);
+    items.push(frame::action(Src::Key("tabula.menu.remove")));
+    acts.push(PedalAct::Remove);
+    let mut close = false;
+    let opener = Rect::from_center_size(at, vec2(2.0, 2.0));
+    let chosen = frame::popup_list(
+        ui.ctx(),
+        ui.id().with("tabula-pedal-menu"),
+        at,
+        opener,
+        s,
+        &items,
+        210.0 * s.k,
+        &mut close,
+    );
+    drop(items);
+    if let Some(i) = chosen {
+        close = true;
+        match acts.get(i).copied().unwrap_or(PedalAct::None) {
+            PedalAct::Bypass => super::tabula_edit::footswitch(host, id, !ped.on),
+            PedalAct::Duplicate => {
+                if let Some(copy) = super::tabula_edit::duplicate(host, id) {
+                    st.selected = Some(copy);
+                }
+            }
+            PedalAct::Lane(path) if path != ped.path => {
+                let index = pedals.iter().position(|p| p.id == id).unwrap_or(0);
+                super::tabula_edit::move_to(host, id, index, path);
+            }
+            PedalAct::Remove => {
+                super::tabula_edit::remove(host, id);
+                st.selected = None;
+            }
+            _ => {}
+        }
+    }
+    if close {
+        st.menu = None;
+    }
 }
 
 /// What the board does with the pointer and the keyboard: choose a pedal, turn its knobs,
@@ -737,6 +887,7 @@ fn interact(
     geo: &tb::Geo,
     hits: &[(PedalId, pd::Hits)],
     picker: Option<&tb::PickerHits>,
+    close: Option<(PedalId, Rect)>,
 ) {
     let resp = ui.interact(
         r,
@@ -754,12 +905,43 @@ fn interact(
     };
     let body_at = |p: egui::Pos2| hits.iter().find(|(_, h)| h.body.contains(p)).map(|x| x.0);
     let over_picker = |p: egui::Pos2| picker.is_some_and(|h| h.panel.contains(p));
+    // r45:polish — the ✕ on the pedal under the pointer.
+    let on_close = |p: egui::Pos2| close.filter(|(_, x)| x.contains(p)).map(|c| c.0);
     st.hot = resp
         .hover_pos()
         .filter(|p| !over_picker(*p))
         .and_then(knob_at);
-    if resp.drag_started() {
+    if resp.hover_pos().and_then(on_close).is_some() {
+        crate::kit::hint::set_text(
+            ui.ctx(),
+            frame::tr("tabula.menu.remove"),
+            frame::tr("tabula.remove.tip"),
+            crate::kit::hint::Caps::NONE,
+        );
+    }
+    // r45:polish — a pedal carried off the board says it will be taken off.
+    if st.drag.is_some() && ui.ctx().pointer_latest_pos().is_some_and(|p| !r.contains(p)) {
+        crate::kit::hint::set_text(
+            ui.ctx(),
+            frame::tr("tabula.menu.remove"),
+            frame::tr("tabula.drop_off"),
+            crate::kit::hint::Caps::NONE,
+        );
+    }
+    if resp.secondary_clicked() {
         if let Some(p) = resp.interact_pointer_pos().filter(|p| !over_picker(*p)) {
+            if let Some(id) = body_at(p) {
+                st.selected = Some(id);
+                st.menu = Some((id, p));
+                st.picker = None;
+            }
+        }
+    }
+    if resp.drag_started() {
+        if let Some(p) = resp
+            .interact_pointer_pos()
+            .filter(|p| !over_picker(*p) && on_close(*p).is_none())
+        {
             match knob_at(p) {
                 Some((id, j)) if j < 9 => {
                     let ped = pedals.iter().find(|x| x.id == id);
@@ -809,12 +991,21 @@ fn interact(
                 if !same {
                     super::tabula_edit::move_to(host, id, index, path);
                 }
+            } else {
+                // r45:polish — dropped off the board: taken off, one undo brings it back.
+                super::tabula_edit::remove(host, id);
+                st.selected = None;
             }
         }
     }
     if resp.clicked() {
         st.focused = true;
         if let Some(p) = resp.interact_pointer_pos() {
+            if let Some(id) = on_close(p).filter(|_| !over_picker(p)) {
+                super::tabula_edit::remove(host, id);
+                st.selected = None;
+                return;
+            }
             if let Some(h) = picker.filter(|h| h.panel.contains(p)) {
                 if let Some(i) = h.shelves.iter().position(|x| x.contains(p)) {
                     st.picker = Some(i);

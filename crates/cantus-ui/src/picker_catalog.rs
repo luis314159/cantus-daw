@@ -469,32 +469,33 @@ fn natives_all() -> Vec<(&'static str, PickChoice, Vec<Category>)> {
         ), // fxc:contract
         ("nitor", PickChoice::Effect(E::Enhancer), vec![C::Mastering]), // r41:contract
         // r41:contract — Fragor's five circuits: board-only (ADR 0152). In the catalogue so
-        // Tabula's shelf offers them; `EffectKind::offered` keeps them out of every insert
+        // Tabula's shelf offers them — r45:polish: on the guitar shelf first, as Arca (BACKLOG §6l.G
+        // item 46); `EffectKind::offered` keeps them out of every insert
         // menu and the main picker's effect list (the filter below).
         (
             "fragor_od",
             PickChoice::Effect(E::FragorOverdrive),
-            vec![C::Distortion],
+            vec![C::Guitar, C::Distortion], // r45:polish
         ),
         (
             "fragor_op",
             PickChoice::Effect(E::FragorOpAmp),
-            vec![C::Distortion],
+            vec![C::Guitar, C::Distortion], // r45:polish
         ),
         (
             "fragor_si",
             PickChoice::Effect(E::FragorSilicon),
-            vec![C::Distortion],
+            vec![C::Guitar, C::Distortion], // r45:polish
         ),
         (
             "fragor_ge",
             PickChoice::Effect(E::FragorFuzz),
-            vec![C::Distortion],
+            vec![C::Guitar, C::Distortion], // r45:polish
         ),
         (
             "fragor_mf",
             PickChoice::Effect(E::FragorMuff),
-            vec![C::Distortion],
+            vec![C::Guitar, C::Distortion], // r45:polish
         ),
     ];
     // A scaffold instrument stays out of the picker until it is ready (`ready_kinds`).
