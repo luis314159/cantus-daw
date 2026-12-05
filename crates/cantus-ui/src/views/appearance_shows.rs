@@ -675,3 +675,83 @@ pub fn ring(p: &Painter, r: Rect, s: &Style, i: usize) {
         b.arc(c, rad, a0, a1, w, arc, true);
     });
 }
+
+// ---- the rows above *Layout and controls* (`workspace_settings`) ---------------------------
+
+/// A unit's knobs and deck in its own face (`on`) or in the house look: Comprimo's.
+pub fn faces(p: &Painter, r: Rect, s: &Style, on: bool) {
+    use crate::kit::knob::{KnobLook, KnobSize};
+    let us = if on {
+        s.skinned(crate::kit::skin::of_effect(cantus_core::EffectKind::Compressor))
+    } else {
+        *s
+    };
+    with_brush(p, |b| {
+        let k = s.k;
+        b.rrect(r, 4.0 * k, Fill::Solid(us.t.deck));
+        for (i, v) in [0.35f32, 0.7, 0.5].iter().enumerate() {
+            let c = pos2(r.left() + r.width() * (0.2 + 0.3 * i as f32), r.center().y);
+            crate::kit::knob::paint(b, c, &us, State::REST, &KnobLook::new(KnobSize::S, *v, 0.0));
+        }
+    });
+}
+
+/// Two strips' jacks and the route between them in the cable look `style`.
+pub fn cables(p: &Painter, r: Rect, s: &Style, style: crate::settings::CableStyle) {
+    use crate::settings::CableStyle;
+    use super::mixer::wires;
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.base));
+        let a = pos2(r.left() + 24.0 * k, r.top() + 14.0 * k);
+        let z = pos2(r.right() - 24.0 * k, r.top() + 14.0 * k);
+        for j in [a, z] {
+            b.circle(j, 4.5 * k, Fill::Solid(pal.well));
+            b.circle(j, 2.0 * k, Fill::Solid(pal.ink3));
+        }
+        let mut pts = Vec::new();
+        match style {
+            CableStyle::Subway => wires::subway(&mut pts, a, z, a.y + 22.0 * k),
+            CableStyle::Jack => {
+                let sag = wires::jack_sag(z.x - a.x).min(30.0 * k);
+                let ca = wires::catenary_a(z.x - a.x, sag);
+                wires::jack_cord(&mut pts, a, z, sag, ca);
+            }
+            _ => wires::patch(&mut pts, a, z, wires::sag(z.x - a.x).min(30.0 * k)),
+        }
+        let w = 2.4 * k;
+        b.polyline(&pts, w, pal.accent);
+        if style.gleams() {
+            b.polyline(&pts, w * 0.4, mix(pal.accent, pal.ink1, 0.6));
+        }
+    });
+}
+
+/// A fader's groove and its cap in the design `cap`.
+pub fn fader(p: &Painter, r: Rect, s: &Style, cap: crate::kit::fader::FaderCap) {
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.surface));
+        let groove = Rect::from_center_size(r.center(), vec2(4.0 * k, r.height() - 8.0 * k));
+        b.rrect(groove, 2.0 * k, Fill::Solid(pal.groove));
+        let rail = Rect::from_center_size(r.center(), vec2(40.0 * k, r.height() - 8.0 * k));
+        let cr = crate::kit::fader::cap_rect(rail, s, 0.6);
+        let _ = crate::kit::fader::paint_chosen_cap(b, cr, s, State::REST, cap);
+    });
+}
+
+/// The mixer's pan knob in the design `knob`, turned a little.
+pub fn desk_knob(p: &Painter, r: Rect, s: &Style, knob: crate::kit::knob_slate::DeskKnob) {
+    use crate::kit::knob::{KnobLook, KnobSize};
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        b.rect(r, Fill::Solid(pal.surface));
+        for (i, v) in [0.5f32, 0.7].iter().enumerate() {
+            let c = pos2(r.center().x + (i as f32 - 0.5) * 44.0 * s.k, r.center().y);
+            crate::kit::knob_slate::desk_next(knob, Some(rgb(STRIPS[i].1)));
+            crate::kit::knob::paint(b, c, s, State::REST, &KnobLook::new(KnobSize::M, *v, 0.5));
+        }
+    });
+}
