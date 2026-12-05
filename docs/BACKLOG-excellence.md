@@ -3190,6 +3190,57 @@ roll as its reference; it should not lose those, and should close the rest:
     owner before any visual change (CLAUDE.md; memory `feedback-desk-restraint`). Each unit
     keeps its own skin (`feedback-plugin-personality`).
 
+    **Studied in round 45** (`docs/round45/fl-study.md`; crops, scripts and the eight mock-ups
+    in `F:\projects\cantus-work\fl-research\r45\`, each waiting for the owner's word). 16
+    distinct pictures (two are duplicates; `diagram.svg` is a carol's guitar tab, not FL).
+    Measured against the 125 % renders of 2026-12-03:
+    - **FL-1/2/3, the input on the strip** (§6l.F item 43, P1, mock m1): FL picks an input in
+      2 clicks on any insert; Cantus needs 4 actions and a track. An arm dot on every strip
+      (FL 1 click; Cantus 3 in a menu). FL's pickup (pre/post effects) and delay compensation
+      sit beside the input; Cantus has neither there.
+    - **FL-4, dry/wet on every insert row** (§6l, P2, m2): FL 1 drag; Cantus 2 clicks and a
+      drag (behind ▸). A 20-px knob, its arc only away from 100 %.
+    - **FL-5, strip headers of equal weight** (§6j, P2, m3): FL's bands share S 0.33–0.35 and
+      V 0.69–0.77; Cantus's headers range OKLCH C 0.035–0.088 (×2.5). A: one lightness and
+      chroma per hue; B: colour only on a 20-px number band.
+    - **FL-6, routing read along one row** (§6l, P3): FL's ▲ / ring / dark knob / ▼ per strip,
+      1 click to route; Cantus 2 clicks or a drag. Idea: draw FL's states in click-to-route.
+    - **FL-7, sidechain the selection** (§6l, P2): FL keys n selected strips into one in
+      3 clicks; Cantus needs n Alt-drags. Add the row, and *this strip to the selected*.
+    - **FL-8, no words on a trace** (§6h, P1, m5; round 44's item 1): FL's limiters 0;
+      Terminus's History 15. A lane for the per-bar figures, the scale in a margin.
+    - **FL-9, knobs that fill their column** (§6h, P2, m4): Fruity Limiter 78 % of the column,
+      a colour per section; Culmen 42 % (28 px in 66), one colour. 40 px and section colours.
+    - **FL-10, the one knob as hero** (§6h, P2, m7): Soundgoodizer 72 % of its face; Nitor's
+      *Amount* 6 %. 170 px with a 32-segment ring.
+    - **FL-11, the unit's face in the picker** (§6h/§6j, P2, m8): one glyph per category today
+      (six Dynamics cards share one); FL shows each plug-in's face. Sibilus is painted in EQ's
+      colour under Dynamics.
+    - **FL-12/13, section labels in a corner tab, controls in cells** (§6h, P3): for the units
+      with empty bands.
+    - **FL-14, a calmer title bar** (§6j, P3, m6): FL 4 targets, Cantus 18; a *Calm* setting
+      keeps 10.
+    - **FL-15/16, automation** (§6l): FL shows a mapping's curve and smoothing where the link
+      is made, and Peak Controller's scope of input, output and LFO; Cantus's Controllers
+      pane and Modulators section were not shot — to judge next.
+    - **Cantus is ahead** on values with units on every knob, routing that explains itself,
+      inserts named on the strips, the loudness panels, and MIDI learn (one click fewer).
+    - **The owner's questions** (one line each, in Spanish, for his answer):
+      - ¿Pozo de entrada en cada tira como en m1 (punto de grabación a la izquierda, «—» en
+        tiras de instrumento, «+ In» en tiras vacías)?
+      - ¿Perilla de mezcla en cada inserción (m2), con arco solo si no está al 100 %?
+      - Cabeceras de tira: ¿A (mismo peso), B (solo la banda del número, como FL) u hoy? ¿Como
+        ajuste, con su elección por defecto?
+      - ¿Palabras fuera de la traza en todas las gráficas (m5), como regla de ADR 0175?
+      - Culmen: ¿perillas de 40 px y un color por sección (m4)? ¿También Comprimo y Multiplex?
+      - Nitor: ¿perilla de 170 px con anillo de segmentos (m7)?
+      - Selector de efectos: ¿la cara real de cada unidad en su tarjeta (m8)?
+      - Barra de título: ¿opción «Calma» (m6)? ¿Cuál por defecto?
+      - ¿Añadimos al menú de la tira «Sidechain de las seleccionadas a esta tira» y «Esta tira
+        a las seleccionadas», como FL?
+      - ¿Elegir si una pista graba antes o después de sus efectos (como FL), o basta la
+        grabadora en su ranura (§6m item 48)?
+
 45. **The mixer knob's ring of light looks blurred in the light themes** (the owner,
     2026-12-05, with a screenshot of a lavender light theme's strips; fix it in passing in
     the next session).
@@ -3228,6 +3279,50 @@ roll as its reference; it should not lose those, and should close the rest:
       unit under its first category, so they are missing from *Guitarra y amplificador*.
       Give them `vec![C::Guitar, C::Distortion]`, as Arca (the amp) has. Also test that
       `tabula::shelves()` puts them under Guitar.
+
+## 6m. A clip from a selection, and a recorder on the strip (the owner, 2026-12-05)
+
+The owner, after asking about vocal risers: *"seleccionar un fragmento de audio o notas si es
+un instrumento y generar un clip del fragmento"* and *"un plugin en un canal que pueda grabar
+una entrada, escucharla después y exportarla al arrangement"*. He asked for a recommendation;
+this is it.
+
+47. **A clip from a selection, then what to make of it.**
+    - **The base: *Clip from selection*.** A time range of an audio clip, or the selected
+      notes of an instrument's clip, becomes a new audio clip, placed on the arrangement
+      beside the source (or on a new track) in one undo step. Notes are rendered through
+      their instrument and its strip's effects (the freeze path, ADR 0025's offline render),
+      so what you hear is what you get. It is also how a sample is cut out to reuse.
+    - **On top of it, *Make…*:** generators that keep their source and their settings, so the
+      clip stays editable (re-render on a change, the way §4c.2's rendered tracks do):
+      - **Riser:** the pitch rises over its length (semitones, a curve, formants kept or
+        not), a filter opens, reverb and delay grow, the stereo widens, a hard cut at the
+        end with an optional beat of silence; length in bars, aimed to end on the next
+        section marker or the playhead.
+      - **Reverse reverb swell** (the tail before the note), **downlifter** (the riser's
+        mirror), **stutter/gate build**, **reverse**, **tape stop**.
+      - Presets per kind; the owner's ear decides the defaults.
+    - Reachable from the clip's menu, the piano roll's selection menu and a key; one
+      e2e test per generator through `CantusApp::assemble` that renders the source, makes the
+      clip and measures it (the riser's pitch at its end within a cent of its setting).
+
+48. **A recorder on the strip — FL's Edison, and better.**
+    - **An effect that records what reaches its slot**: place it first for the dry input,
+      last for the strip's wet sound, like any insert (the slot is the pre/post choice, named
+      on its face: *"graba: entrada + 2 efectos"*). It passes the sound through untouched (a
+      null test to the bit).
+    - **Always listening (retroactive):** it keeps the last minutes (default 5, a memory cap
+      shown), so a take played without pressing record is still there — Ableton's *Capture
+      MIDI*, for audio.
+    - **In its face:** the waveform, play, loop a selection, trim, normalise, and a *Make…*
+      from item 47 (a riser from the take).
+    - **To the arrangement:** drag the take or a selection onto a track, or *Send to the
+      arrangement* (at the time it was played, on a new audio track routed back to this
+      strip's input or as a plain clip — a choice); takes saved inside the project.
+    - Real time: the buffer is allocated before the audio thread runs and written lock-free
+      (`rt_memory.rs`); writing the file happens off the audio thread.
+    - Done when an e2e test records a strip's input through `CantusApp::assemble`, sends it to
+      the arrangement, and the clip plays back to the sample against the input.
 
 ## 7. AI (research done in round 20: `research/ai/`)
 
