@@ -86,5 +86,8 @@ Si no cabe, abre la ronda 46.
   `cargo fmt --all` no corre (os error 206): usa `rustfmt --edition 2021 <archivos>`.
 - Una falla intermitente se persigue el mismo día (L12): ninguna cuarentena con la causa
   desconocida.
-- Las carpetas viejas (`F:\projects\video-work`, `F:\projects\daw-r42`, `daw-r43` en F: y
-  C:) esperan la palabra del dueño para borrarse.
+- Las carpetas viejas se limpiaron el 2026-12-05 (STATUS, «what round 44 left», punto 4).
+  Siguen sin tocarse:
+  - `F:\projects\video-work`, que es del video y los shorts;
+  - `F:\projects\daw-r42\integration`, el worktree vivo de los shorts;
+  - las carpetas `listen` y `downloads`, con material de escucha y referencias.

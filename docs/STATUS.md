@@ -46,8 +46,17 @@ now on master, private and public.
       owner's FL screenshots (BACKLOG §6l.G, item 44).
    - The mixer's input well (BACKLOG §6l.F, item 43) follows if a front ends early.
    - One lock for every test that installs a theme is still open.
-4. **Disk:** `F:\projects\video-work` (72 GB), `F:\projects\daw-r42` (36 GB) and `daw-r43` on
-   F: (5 GB) and C: (6 GB) wait for the owner's word.
+4. **Disk** (cleaned 2026-12-05 at the owner's word, after asking every Cantus session):
+   - **Deleted:**
+     - round 43's five worktrees, polish's shots and scratch;
+     - beta.18's rehearsal artifacts in `F:\projects\daw-r42\tmp` (16 GB) and the logs.
+   - **Kept:**
+     - `F:\projects\video-work`: the launch video not yet uploaded, the finished shorts,
+       the voice takes and the render tools;
+     - `F:\projects\daw-r42\integration`: the shorts session's live worktree;
+     - `daw-r42\listen`, `daw-r42\downloads` (the strings' reference recordings) and
+       `C:\projects\daw-r43\listen`: the owner's listening kits, which
+       `docs/beta-checklist.md` points to.
 
 ## The next session: what round 43 left
 
