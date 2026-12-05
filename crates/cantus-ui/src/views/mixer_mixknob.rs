@@ -35,11 +35,27 @@ pub fn off_full(mix: f32) -> bool {
 
 /// The knob's hit area round `c` (a little larger than its cap, as the lamp's is).
 pub fn interact(ui: &Ui, id: egui::Id, c: Pos2, k: f32) -> Response {
-    ui.interact(
-        Rect::from_center_size(c, Vec2::splat((SIDE + 2.0) * k)),
-        id,
-        Sense::click_and_drag(),
-    )
+    let r = Rect::from_center_size(c, Vec2::splat((SIDE + 2.0) * k));
+    DRAWN.with(|d| {
+        let mut d = d.borrow_mut();
+        d.retain(|(x, _)| *x != id);
+        d.push((id, r));
+        if d.len() > 64 {
+            d.remove(0);
+        }
+    });
+    ui.interact(r, id, Sense::click_and_drag())
+}
+
+thread_local! {
+    /// Where the knobs were laid out lately, by their ids: the tests' pointer finds them.
+    static DRAWN: std::cell::RefCell<Vec<(egui::Id, Rect)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Where the knob `id` was laid out last (the inspector's: `("insp-tile-mix", effect)`; the
+/// insert panel's: `("mixer-insert-mix", effect)`).
+pub fn drawn(id: egui::Id) -> Option<Rect> {
+    DRAWN.with(|d| d.borrow().iter().find(|(x, _)| *x == id).map(|(_, r)| *r))
 }
 
 /// The mix after this frame's gestures on `resp`, when it moved: a drag (up or right

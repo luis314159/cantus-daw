@@ -23,11 +23,11 @@ looks.cards.drawings = Un dibujo por tipo
 looks.cards.what = Lo que muestra cada tarjeta de Añadir un efecto y Añadir un instrumento: una imagen pequeña de la propia unidad, o un dibujo para su tipo.
 looks.culmen = Perillas de Culmen
 looks.culmen.sections = Por sección
-looks.culmen.original = Original
+looks.culmen.original = Fila original
 looks.culmen.what = La fila de perillas de Culmen: más grandes, un color por sección (por encima, por debajo, respuesta) y un anillo solo fuera del valor por defecto, o su fila original.
 looks.nitor = Perilla de Nitor
 looks.nitor.hero = Grande
-looks.nitor.original = Original
+looks.nitor.original = Dial original
 looks.nitor.what = La única perilla de Nitor, Cantidad: grande, en un anillo de 32 luces de rosa a oro, o su dial original.
 looks.preview = Vista previa
 # El menú de la tira (views/mixer_keys.rs): las filas de sidechain de FL, en los dos sentidos.

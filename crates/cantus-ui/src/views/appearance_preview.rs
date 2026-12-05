@@ -55,6 +55,15 @@ pub fn tiles(
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = GAP * k;
                 for (i, c) in choices.iter().enumerate() {
+                    // As wide as its name, whole, in the language shown (no choice is cut).
+                    let name_w = text::measure(
+                        ui.ctx(),
+                        &Text::new(&t(c.key), Role::Label, s.t.text),
+                        s.tk(),
+                    )
+                    .x / k
+                        + 12.0;
+                    let pic = vec2(pic.x.max(name_w), pic.y);
                     let size = vec2(pic.x, pic.y + NAME_H) * k;
                     let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
                     let resp = super::hint::said_with(resp, || {

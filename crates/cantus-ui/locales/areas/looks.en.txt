@@ -23,11 +23,11 @@ looks.cards.drawings = A drawing per kind
 looks.cards.what = What each card in Add an effect and Add an instrument shows: a small picture of the unit itself, or one drawing for its kind.
 looks.culmen = Culmen's knobs
 looks.culmen.sections = By section
-looks.culmen.original = Original
+looks.culmen.original = Original row
 looks.culmen.what = Culmen's row of knobs: larger, a colour for each section (above, below, response) and a ring only away from the default, or its original row.
 looks.nitor = Nitor's knob
 looks.nitor.hero = Large
-looks.nitor.original = Original
+looks.nitor.original = Original dial
 looks.nitor.what = Nitor's one Amount knob: large, in a ring of 32 lights from rose to gold, or its original dial.
 looks.preview = Preview
 # The strip's menu (views/mixer_keys.rs): FL's sidechain rows, both ways.
