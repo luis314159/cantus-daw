@@ -50,6 +50,10 @@ pub mod expr;
 #[path = "piano_roll_art.rs"]
 pub mod art;
 
+// r45:roll — the strum tool (ADR 0170).
+#[path = "piano_roll_strum.rs"]
+pub mod strum;
+
 const KEYS_W: f32 = 64.0;
 /// Wider when the lanes are named: "Closed hat" does not fit in the width of "F#2".
 const PAD_KEYS_W: f32 = 104.0;

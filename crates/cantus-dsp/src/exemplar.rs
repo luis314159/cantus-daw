@@ -43,6 +43,11 @@ pub mod art;
 #[path = "exemplar_art_tests.rs"]
 mod art_tests;
 
+// r45:roll — the plucked string's techniques (ADR 0171).
+#[cfg(test)]
+#[path = "exemplar_art_pluck_tests.rs"]
+mod art_pluck_tests;
+
 #[cfg(test)]
 #[path = "exemplar_tests.rs"]
 mod tests;
