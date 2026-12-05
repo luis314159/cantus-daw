@@ -93,6 +93,21 @@ pub enum TagPlace {
     Clear,
     /// On the curves they name, as before round 44.
     OnCurves,
+    /// r45:polish — beside the graph (ADR 0175 §3; the owner's answer to the FL study, item
+    /// 4): a display with a trace gives its figures a lane above it and its levels a margin
+    /// at its right, nothing on the trace. A display not yet drawn this way shows `Clear`.
+    Beside,
+}
+
+/// r45:polish — the ring of light round the mixer's knobs on a light theme (ADR 0175 §4,
+/// BACKLOG §6l.G item 45). The dark themes draw it the same under both.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum LightRing {
+    /// Two wide translucent strokes of the accent, as round 43 drew it (the default).
+    #[default]
+    Glow,
+    /// One tight halo, the arc held at 3:1 on its strip.
+    Crisp,
 }
 
 /// How strongly a clip's body wears its track's colour in a dark theme (round 43).
@@ -147,6 +162,8 @@ pub struct LookSettings {
     pub display_tags: TagPlace,
     /// How the top bar's tempo and position are lettered (round 44).
     pub clock_face: ClockFace,
+    /// The ring of light on a light theme (round 45). // r45:polish
+    pub light_ring: LightRing,
 }
 
 /// The one width of the band's choices, so their right edges line up (review mid-round 40,
@@ -262,16 +279,30 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
     ) {
         next.clips = ClipColour::ALL[i];
     }
+    let tags = [TagPlace::Clear, TagPlace::OnCurves, TagPlace::Beside]; // r45:polish
     if let Some(i) = choice(
         ui,
         "owner_look.tags",
-        usize::from(look.display_tags == TagPlace::OnCurves),
-        &["owner_look.tags.clear", "owner_look.tags.on"],
+        tags.iter().position(|x| *x == look.display_tags).unwrap_or(0),
+        &[
+            "owner_look.tags.clear",
+            "owner_look.tags.on",
+            "owner_look.tags.beside",
+        ],
     ) {
-        next.display_tags = if i == 0 {
-            TagPlace::Clear
+        next.display_tags = tags[i];
+    }
+    // r45:polish — the light themes' ring of light (BACKLOG §6l.G item 45).
+    if let Some(i) = choice(
+        ui,
+        "owner_look.ring",
+        usize::from(look.light_ring == LightRing::Crisp),
+        &["owner_look.ring.glow", "owner_look.ring.crisp"],
+    ) {
+        next.light_ring = if i == 0 {
+            LightRing::Glow
         } else {
-            TagPlace::OnCurves
+            LightRing::Crisp
         };
     }
     if let Some(i) = choice(
@@ -338,6 +369,10 @@ fn publish(look: &LookSettings) {
     CLIPS.with(|c| c.set(look.clips));
     TAGS.with(|c| c.set(look.display_tags));
     CLOCK.with(|c| c.set(look.clock_face));
+    crate::kit::knob_slate::LIGHT_RING.store(
+        u8::from(look.light_ring == LightRing::Crisp),
+        std::sync::atomic::Ordering::Relaxed,
+    ); // r45:polish
 }
 
 /// How the top bar's tempo and position are lettered now.
@@ -421,6 +456,7 @@ mod tests {
         assert_eq!(d.clips, ClipColour::Theme);
         assert_eq!(d.display_tags, TagPlace::Clear);
         assert_eq!(d.clock_face, ClockFace::Gold);
+        assert_eq!(d.light_ring, LightRing::Glow, "the original ring"); // r45:polish
         assert_eq!(ClipColour::Medium.lane_share(), Some(0.175));
         // A settings file from before round 40 has none of them: the defaults.
         let s: crate::settings::Settings = serde_json::from_str("{}").unwrap();
@@ -436,6 +472,7 @@ mod tests {
                 clips: ClipColour::Vivid,
                 display_tags: TagPlace::OnCurves,
                 clock_face: ClockFace::Segments,
+                light_ring: LightRing::Crisp,
             })
             .unwrap(),
         )
@@ -444,6 +481,7 @@ mod tests {
         assert_eq!(back.clips, ClipColour::Vivid);
         assert_eq!(back.display_tags, TagPlace::OnCurves);
         assert_eq!(back.clock_face, ClockFace::Segments);
+        assert_eq!(back.light_ring, LightRing::Crisp);
         assert_eq!(back.mixer_dock, DockPlace::AfterStrips);
     }
 

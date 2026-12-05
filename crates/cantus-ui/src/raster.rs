@@ -20,6 +20,47 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
+thread_local! {
+    /// r45:polish — the last shot's shapes, kept when [`keep_shapes`] asked for them: the
+    /// display checker's map (`tools/shots/check_displays.py`, ADR 0175) reads each word's
+    /// glyphs, ink and clip, and each stroke, from what the frame painted.
+    static SHAPES: std::cell::RefCell<Option<Vec<egui::epaint::ClippedShape>>> =
+        const { std::cell::RefCell::new(None) };
+    /// r45:polish — the same frame painted without its words: what each word sits on.
+    static GROUND: std::cell::RefCell<Option<Canvas>> = const { std::cell::RefCell::new(None) };
+}
+
+/// r45:polish — the shape with its words taken out (a [`Shape::Vec`] keeps the rest).
+fn without_text(shape: &egui::Shape) -> Option<egui::Shape> {
+    match shape {
+        egui::Shape::Text(_) => None,
+        egui::Shape::Vec(v) => Some(egui::Shape::Vec(
+            v.iter().filter_map(without_text).collect(),
+        )),
+        s => Some(s.clone()),
+    }
+}
+
+/// r45:polish — the last shot painted without its words, when [`keep_shapes`] is on.
+pub fn take_ground() -> Option<Canvas> {
+    GROUND.with(|g| g.borrow_mut().take())
+}
+
+/// r45:polish — keep the next shots' painted shapes for [`take_shapes`] (off by default).
+pub fn keep_shapes(on: bool) {
+    SHAPES.with(|s| *s.borrow_mut() = if on { Some(Vec::new()) } else { None });
+}
+
+/// r45:polish — the last shot's shapes, when [`keep_shapes`] is on (empty otherwise).
+pub fn take_shapes() -> Vec<egui::epaint::ClippedShape> {
+    SHAPES.with(|s| {
+        s.borrow_mut()
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
+    })
+}
+
 /// How many contexts' textures [`KEPT`] holds.
 const KEPT_CONTEXTS: usize = 4;
 
@@ -330,6 +371,13 @@ pub fn shoot_events(
         last = Some(out);
     }
     let out = last.expect("at least one frame");
+    let out_shapes = SHAPES.with(|s| match s.borrow_mut().as_mut() {
+        Some(kept) => {
+            *kept = out.shapes.clone();
+            kept.clone()
+        }
+        None => Vec::new(),
+    });
     let prims = ctx.tessellate(out.shapes, out.pixels_per_point);
     let bg = ctx.global_style().visuals.panel_fill;
     let mut canvas = Canvas::new(
@@ -338,6 +386,21 @@ pub fn shoot_events(
         bg,
     );
     canvas.paint(&prims, &textures, out.pixels_per_point);
+    if SHAPES.with(|s| s.borrow().is_some()) {
+        let bare: Vec<egui::epaint::ClippedShape> = out_shapes
+            .iter()
+            .filter_map(|c| {
+                without_text(&c.shape).map(|shape| egui::epaint::ClippedShape {
+                    clip_rect: c.clip_rect,
+                    shape,
+                })
+            })
+            .collect();
+        let prims = ctx.tessellate(bare, out.pixels_per_point);
+        let mut ground = Canvas::new(canvas.width, canvas.height, bg);
+        ground.paint(&prims, &textures, out.pixels_per_point);
+        GROUND.with(|g| *g.borrow_mut() = Some(ground));
+    }
     KEPT.with(|k| {
         let mut k = k.borrow_mut();
         k.push((ctx.clone(), textures));

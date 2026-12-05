@@ -55,6 +55,25 @@ pub struct Geo {
     pub focus: f32,
 }
 
+/// r45:polish — BACKLOG §6l.G item 45 (the owner, 2026-12-05: the ring of light reads as a
+/// smudge in the light themes): how the lit arc is drawn on a **light** theme. `0` as it was
+/// (two wide translucent strokes, ×3.2 and ×2.0 at 10 % and 20 %, round 43); `1` crisp (one
+/// tight halo, ×1.6 at 14 %, the arc held at 3:1 on its strip). The dark themes are drawn as
+/// before in both. The shots take `--ring=glow|crisp` for the owner's mock-up; his choice
+/// becomes the default.
+pub static LIGHT_RING: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// The lit arc's glow layers on this theme: `(width ×, alpha)`, and the arc's floor on its
+/// strip (`None`: as the theme gives it).
+fn ring_glow(t: &super::tokens::Tokens) -> (&'static [(f32, f32)], Option<f32>) {
+    let crisp = !t.dark && LIGHT_RING.load(std::sync::atomic::Ordering::Relaxed) == 1;
+    if crisp {
+        (&[(1.6, 0.14)], Some(3.0))
+    } else {
+        (&[(3.2, 0.10), (2.0, 0.20)], None)
+    }
+}
+
 pub fn geo(size: KnobSize) -> Geo {
     let g = |d, ring, gap, ptr, p0, sign, focus| Geo {
         d,
@@ -560,7 +579,13 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         && !st.disabled
         && (v - from).abs() > 0.002
     {
-        for (w, a) in [(3.2, 0.12), (2.0, 0.22)] {
+        // r45:polish — the same choice as the sphere's ring (item 45) on a light theme.
+        let glow: &[(f32, f32)] = if ring_glow(t).1.is_some() {
+            &[(1.6, 0.16)]
+        } else {
+            &[(3.2, 0.12), (2.0, 0.22)]
+        };
+        for &(w, a) in glow {
             b.arc(
                 c,
                 groove_r,
@@ -590,7 +615,12 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         }
         if (v - from).abs() > 0.002 {
             let (a, z) = (angle(from.min(v)), angle(from.max(v)));
-            for (grow, al) in [(3.2, 0.10), (2.0, 0.20)] {
+            let (glow, floor) = ring_glow(t);
+            let arc = match floor {
+                Some(f) => super::color::ensure_contrast_all(arc, &[t.strip, t.panel], f),
+                None => arc,
+            };
+            for &(grow, al) in glow {
                 b.arc(c, ring_r, a, z, w * grow, with_alpha(arc, al), true);
             }
             b.arc(c, ring_r, a, z, w, arc, true);

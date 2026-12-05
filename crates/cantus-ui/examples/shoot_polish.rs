@@ -24,7 +24,14 @@
 //! Appearance), its word in the file's name. `--fader=graphite|console|studio|lapis|ivory|metal`
 //! shoots with that fader cap (round 43); `--knob=…` with that mixer knob; `--faces=off` with
 //! every unit in the house look. `--clock=gold|fine|segments` with that face for the top
-//! bar's numbers (round 44).
+//! bar's numbers (round 44). `--ring=glow|crisp` (round 45, BACKLOG §6l.G item 45): the
+//! light themes' ring of light round the mixer's knobs as it was, or crisp; `--tags=beside`
+//! the units' words beside their graphs (ADR 0175 §3).
+//!
+//! `--map` (round 45, ADR 0175) also writes, beside each shot, its map (`<name>.map.json`:
+//! every word's glyphs, ink and clip, and the region judged — a unit's window, or the whole
+//! screen) and the shot without its words (`<name>.ground.png`), for
+//! `tools/shots/check_displays.py`.
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -38,6 +45,8 @@ use cantus_ui::views::workspace_settings::{open, SettingsPage};
 use egui::vec2;
 use std::path::{Path, PathBuf};
 
+#[path = "shots_common/map.rs"]
+mod map;
 #[path = "shots_common/studio.rs"]
 mod studio;
 
@@ -82,6 +91,8 @@ fn main() {
         None => vec![1.0, cantus_ui::screen_scale::AT_1920, 2.0],
     };
     let paper = rest.iter().any(|a| a == "--paper");
+    let mapped = rest.iter().any(|a| a == "--map");
+    raster::keep_shapes(mapped);
     let look = Look {
         paper,
         toks: value("--tok=").unwrap_or_default(),
@@ -92,6 +103,8 @@ fn main() {
         knob: value("--knob=").unwrap_or_default(),
         clock: value("--clock=").unwrap_or_default(),
         faces_off: value("--faces=").as_deref() == Some("off"),
+        ring_crisp: value("--ring=").as_deref() == Some("crisp"),
+        tags_beside: value("--tags=").as_deref() == Some("beside"),
     };
     let named: Vec<&str> = rest
         .iter()
@@ -127,6 +140,10 @@ struct Look {
     clock: String,
     /// `--faces=off`: every unit in the house look, its own face off (Settings ▸ General).
     faces_off: bool,
+    /// r45:polish — `--ring=crisp`: the light themes' crisp ring of light (item 45).
+    ring_crisp: bool,
+    /// r45:polish — `--tags=beside`: the units' words beside their graphs (ADR 0175 §3).
+    tags_beside: bool,
 }
 
 /// `rrggbb` or `rrggbbaa` as a colour.
@@ -282,6 +299,17 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             "vivid" => ClipColour::Vivid,
             _ => ClipColour::Theme,
         };
+        cantus_ui::views::owner_look::set(&mut app, next);
+    }
+    if look.ring_crisp || look.tags_beside {
+        use cantus_ui::views::owner_look::{LightRing, TagPlace};
+        let mut next = app.settings.look.clone();
+        if look.ring_crisp {
+            next.light_ring = LightRing::Crisp;
+        }
+        if look.tags_beside {
+            next.display_tags = TagPlace::Beside;
+        }
         cantus_ui::views::owner_look::set(&mut app, next);
     }
     if !look.clock.is_empty() {
@@ -477,5 +505,21 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             app.frame(root);
         },
     );
+    let shapes = raster::take_shapes();
+    if !shapes.is_empty() {
+        // A unit's editor is the topmost window; every other case is judged whole.
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, points);
+        let focus = if case.starts_with("dev-") {
+            ctx.memory(|m| {
+                m.areas()
+                    .top_layer_id(egui::Order::Middle)
+                    .and_then(|l| m.area_rect(l.id))
+            })
+            .unwrap_or(screen)
+        } else {
+            screen
+        };
+        map::write(&path, &shapes, zoom, focus.intersect(screen));
+    }
     path
 }
