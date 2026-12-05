@@ -495,7 +495,11 @@ fn insert_tile(
     let e = slot.id;
     let cy = rect.center().y;
     let led_c = pos2(rect.right() - 10.0, cy);
-    let mini_r = Rect::from_center_size(pos2(rect.right() - 30.0, cy), Vec2::splat(16.0));
+    // r45:looks — the mix knob before the lamp (ADR 0177 §1); the mini view's key before it.
+    let knob = crate::views::mixer::mixknob::shown();
+    let kw = if knob { 24.0 } else { 0.0 }; // r45:looks
+    let knob_c = pos2(rect.right() - 30.0, cy); // r45:looks
+    let mini_r = Rect::from_center_size(pos2(rect.right() - 30.0 - kw, cy), Vec2::splat(16.0));
     // The body first: the smaller parts on top of it take the pointer where they are.
     let body = sh
         .ui
@@ -519,6 +523,33 @@ fn insert_tile(
         Id::new(("insp-tile-led", e)),
         Sense::click(),
     );
+    // r45:looks — the mix knob: one drag one undo step (merged on the mini row's key).
+    let mix_knob = knob.then(|| {
+        crate::views::mixer::mixknob::interact(sh.ui, Id::new(("insp-tile-mix", e)), knob_c, 1.0)
+    });
+    if let Some(kr) = &mix_knob {
+        if let Some(mix) = crate::views::mixer::mixknob::gesture(sh.ui, kr, slot.mix) {
+            sh.acts.push(Act::Merge(
+                Command::SetEffectMix {
+                    strip: ms.id,
+                    effect: e,
+                    mix,
+                },
+                cantus_core::MergeKey::of(&("fxmix", e.0)), // r45:looks
+            ));
+            if !kr.dragged() {
+                sh.acts.push(Act::EndGesture); // r45:looks - a double-click or an arrow: its own step
+            }
+        }
+        if kr.drag_stopped() {
+            sh.acts.push(Act::EndGesture); // r45:looks - the drag was one step
+        }
+        let mt = crate::controllers::slot_learn_target(e, 1);
+        let clip = sh.ui.clip_rect();
+        if crate::controllers::learn_spot_view(app, sh.ui, kr.rect, clip, &mt) {
+            sh.acts.push(Act::Learn(mt));
+        }
+    }
     let clip = sh.ui.clip_rect();
     let target = crate::controllers::slot_learn_target(e, 0);
     if crate::controllers::learn_spot_view(app, sh.ui, lamp.rect, clip, &target) {
@@ -561,7 +592,8 @@ fn insert_tile(
     let stopped = hosted.is_some() && app.plugins.crashed(e).is_some();
     let open = st.open.contains(&e);
     let moving = st.moving.is_some_and(|(m, _)| m == e);
-    let hot = body.hovered() || menu.hovered() || lamp.hovered();
+    let knob_hot = mix_knob.as_ref().is_some_and(|r| r.hovered() || r.dragged()); // r45:looks
+    let hot = body.hovered() || menu.hovered() || lamp.hovered() || knob_hot;
     let on = !slot.bypass && ms.fx_enabled;
     let ground = if moving {
         p.raised
@@ -598,7 +630,8 @@ fn insert_tile(
     };
     let cy = rect.center().y;
     let led_c = pos2(rect.right() - 10.0, cy);
-    let mini_r = Rect::from_center_size(pos2(rect.right() - 30.0, cy), Vec2::splat(16.0));
+    let knob_c = pos2(rect.right() - 30.0, cy); // r45:looks
+    let mini_r = Rect::from_center_size(pos2(rect.right() - 30.0 - kw, cy), Vec2::splat(16.0));
     sh.b.rrect(sh.b.snap_rect(rect), 4.0, Fill::Solid(ground));
     let base = cy + 4.0;
     if hot || moving {
@@ -640,6 +673,12 @@ fn insert_tile(
         sh.b.circle_stroke(led_c, 2.5, sh.b.px(), p.ink4);
     }
     let mut right = led_c.x - 10.0;
+    // r45:looks — the mix knob, and off 100 % its value before it.
+    if let Some(kr) = &mix_knob {
+        let st = crate::kit::State::of(kr, false);
+        crate::views::mixer::mixknob::paint(sh.b, &s, knob_c, 1.0, slot.mix, st, p.accent, ground);
+        right = knob_c.x - crate::views::mixer::mixknob::SIDE * 0.5 - 4.0;
+    }
     if hot || open {
         if open || menu.hovered() {
             look::well(sh.b, mini_r, &p, menu.hovered());
@@ -661,6 +700,27 @@ fn insert_tile(
             ground,
         );
         right = mini_r.left() - 4.0;
+    }
+    if knob && crate::views::mixer::mixknob::off_full(slot.mix) {
+        // r45:looks — "60 %" before the knob (and the mini key, when it shows).
+        let text = sh.fmt.get(
+            cache::key(("insp-mix", e)),
+            sheet::bits((slot.mix * 1000.0).round()),
+            |b| crate::views::mixer::mixknob::write(b, slot.mix),
+        );
+        let w = look::say(
+            sh.b,
+            &s,
+            text,
+            right,
+            base,
+            Align2::RIGHT_BOTTOM,
+            40.0,
+            10.0,
+            W::Regular,
+            p.ink2,
+        );
+        right -= w + 6.0;
     }
     // A compressor: its live reduction (des-mixer: the value in the solo colour over a
     // short bar from the right), 0.0 in ink 3 at rest.
@@ -814,7 +874,9 @@ fn insert_tile(
         );
     }
     if hot {
-        let key = if lamp.hovered() {
+        let key = if knob_hot {
+            "effect.mix" // r45:looks
+        } else if lamp.hovered() {
             "effect.bypass"
         } else if menu.hovered() {
             "inspector.mini_tip"

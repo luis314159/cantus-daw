@@ -23,7 +23,9 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
     let k = s.k;
     let id = app.selected_strip;
     let p = app.project();
-    let (title, effects): (String, Vec<(cantus_core::EffectId, String, bool)>) = {
+    let host = id.unwrap_or(cantus_core::StripId::MASTER); // r45:looks
+    #[allow(clippy::type_complexity)]
+    let (title, effects): (String, Vec<(cantus_core::EffectId, String, bool, f32)>) = {
         let strip = id.and_then(|i| p.strip(i));
         let (name, fx) = match strip {
             Some(st) => (
@@ -44,7 +46,7 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
         (
             name,
             fx.iter()
-                .map(|e| (e.id, crate::history_text::effect_name(e), !e.bypass))
+                .map(|e| (e.id, crate::history_text::effect_name(e), !e.bypass, e.mix))
                 .collect(),
         )
     };
@@ -52,6 +54,9 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
     let list = Rect::from_min_max(pos2(rect.left(), head.bottom() + 4.0 * k), rect.max);
     let mut clicked = None;
     let mut rows = Vec::with_capacity(MAX_INSERTS);
+    let mut mixes = Vec::new(); // r45:looks
+    let mut ends = false; // r45:looks
+    let mut learn = None; // r45:looks
     for i in 0..MAX_INSERTS {
         let r = Rect::from_min_size(
             pos2(
@@ -64,17 +69,51 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
             break;
         }
         let resp = ui.interact(r, egui::Id::new(("mixer-insert-slot", i)), Sense::click());
+        // r45:looks - the mix knob before the lamp (ADR 0177 section 1): one drag, one step.
+        let knob = effects
+            .get(i)
+            .filter(|_| super::mixer::mixknob::shown())
+            .map(|fx| {
+                let c = pos2(r.right() - 28.0 * k, r.center().y);
+                let kr = super::mixer::mixknob::interact(
+                    ui,
+                    egui::Id::new(("mixer-insert-mix", fx.0)),
+                    c,
+                    k,
+                );
+                if let Some(mix) = super::mixer::mixknob::gesture(ui, &kr, fx.3) {
+                    mixes.push((fx.0, mix, kr.dragged()));
+                }
+                if kr.drag_stopped() {
+                    ends = true;
+                }
+                if kr.hovered() {
+                    let mut v = String::new();
+                    super::mixer::mixknob::write(&mut v, fx.3);
+                    crate::kit::hint::set_text(
+                        ui.ctx(),
+                        &t("effect.mix"),
+                        &v,
+                        crate::kit::hint::Caps::NONE,
+                    );
+                }
+                let target = crate::controllers::slot_learn_target(fx.0, 1);
+                if crate::controllers::learn_spot_view(app, ui, kr.rect, ui.clip_rect(), &target) {
+                    learn = Some(target);
+                }
+                (c, crate::kit::State::of(&kr, false))
+            });
         if resp.clicked() {
             clicked = Some(i);
         }
         if resp.hovered() {
             let tip = match effects.get(i) {
-                Some((_, name, _)) => name.clone(),
+                Some((_, name, _, _)) => name.clone(),
                 None => t("mixer.inserts.empty_tip"),
             };
             crate::kit::hint::set_text(ui.ctx(), &tip, "", crate::kit::hint::Caps::NONE);
         }
-        rows.push((r, resp.hovered()));
+        rows.push((r, resp.hovered(), knob));
     }
     with_brush(ui.painter(), |b| {
         b.register(
@@ -115,7 +154,7 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
             b.px(),
             shade(s.t.panel, -0.15),
         );
-        for (i, (r, hovered)) in rows.iter().enumerate() {
+        for (i, (r, hovered, knob)) in rows.iter().enumerate() {
             let filled = effects.get(i);
             let base = if filled.is_some() {
                 shade(s.t.panel_raised, if s.t.dark { 0.0 } else { -0.02 })
@@ -135,12 +174,34 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
             );
             let name_r = Rect::from_min_max(pos2(num.right() + 4.0 * k, r.top()), r.max);
             match filled {
-                Some((_, name, on)) => {
+                Some((_, name, on, mix)) => {
                     let c = pos2(r.right() - 10.0 * k, r.center().y);
                     led::paint(b, c, 8.0 * k, *on, &s, Tok::Led, Tok::Well, 1.0);
+                    // r45:looks - the mix knob, and off 100 % its value before it.
+                    let mut name_end = r.right() - 20.0 * k;
+                    if let Some((kc, st)) = knob {
+                        super::mixer::mixknob::paint(b, &s, *kc, k, *mix, *st, s.t.highlight, base);
+                        name_end = kc.x - 12.0 * k;
+                        if super::mixer::mixknob::off_full(*mix) {
+                            let mut v = String::new();
+                            super::mixer::mixknob::write(&mut v, *mix);
+                            let at = Rect::from_min_max(
+                                pos2(name_end - 34.0 * k, r.top()),
+                                pos2(name_end, r.bottom()),
+                            );
+                            let _ = text::paint(
+                                b,
+                                at,
+                                &Text::new(&v, Role::Label, s.t.text_dim)
+                                    .align(Align2::RIGHT_CENTER),
+                                s.tk(),
+                            );
+                            name_end -= 38.0 * k;
+                        }
+                    }
                     let _ = text::paint(
                         b,
-                        name_r.with_max_x(r.right() - 20.0 * k),
+                        name_r.with_max_x(name_end),
                         &Text::new(name, Role::Body, if *on { s.t.text } else { s.t.text_dim })
                             .align(Align2::LEFT_CENTER)
                             .policy(Policy::Elide(Elide::End)),
@@ -163,9 +224,29 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
             }
         }
     });
+    // r45:looks - the knobs' gestures, merged on the mini view's key: a drag is one step.
+    for (fx, mix, dragging) in mixes {
+        app.exec_merging(
+            cantus_core::Command::SetEffectMix {
+                strip: host,
+                effect: fx,
+                mix,
+            },
+            cantus_core::MergeKey::of(&("fxmix", fx.0)),
+        );
+        if !dragging {
+            app.end_gesture();
+        }
+    }
+    if ends {
+        app.end_gesture();
+    }
+    if let Some(target) = learn {
+        app.learn_target(target);
+    }
     if let Some(i) = clicked {
         match (id, effects.get(i)) {
-            (Some(strip), Some((fx, _, _))) => app.open_effect_editor(strip, *fx),
+            (Some(strip), Some((fx, _, _, _))) => app.open_effect_editor(strip, *fx),
             _ => app.show_pane(crate::views::workspace::Pane::Inspector),
         }
     }

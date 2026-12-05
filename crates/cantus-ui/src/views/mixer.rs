@@ -71,6 +71,8 @@ pub(crate) mod desk;
 mod drag;
 #[path = "mixer_head.rs"]
 pub(crate) mod head; // r45:looks — the strip head's colour under the user's choice (ADR 0177)
+#[path = "mixer_mixknob.rs"]
+pub(crate) mod mixknob; // r45:looks — the insert row's mix knob (ADR 0177 §1)
 #[path = "mixer_group.rs"]
 pub mod group; // r40:tymp-ui — an instrument's strips under its family band
 #[path = "mixer_layout.rs"]
