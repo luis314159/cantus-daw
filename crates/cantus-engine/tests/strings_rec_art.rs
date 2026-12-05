@@ -50,7 +50,7 @@ fn song(spec: NativeSpec, arts: [Option<NoteArt>; 4]) -> Project {
     let mut c = p.make_clip("line", BAR, BAR);
     for (i, a) in arts.into_iter().enumerate() {
         let mut n = p.make_note(Ticks::beats(i as i64), Ticks(800), 60 + i as u8, 100);
-        n.art = a;
+        n.set_art(a);
         c.notes.push(n);
     }
     p.tracks[0].clips.push(c);
@@ -150,13 +150,13 @@ fn a_note_without_art_or_with_one_the_instrument_lacks_changes_no_sample() {
     let before = offline(&p, Ticks::ZERO, 256);
     let (track, clip) = (p.tracks[0].id, p.tracks[0].clips[0].id);
     let ids: Vec<NoteId> = p.tracks[0].clips[0].notes.iter().map(|n| n.id).collect();
-    let inverse = Command::SetNoteArt {
+    let inverse = Command::SetNoteTech {
         track,
         clip,
-        arts: ids
+        techs: cantus_core::note_art::techs_of(ids
             .iter()
             .map(|i| (*i, art(Articulation::Pizzicato)))
-            .collect(),
+            .collect()),
     }
     .apply(&mut p)
     .unwrap();
@@ -202,11 +202,11 @@ fn a_session_clips_notes_carry_their_art_into_the_projection() {
     c.content_length = Some(BAR);
     for i in 0..4 {
         let mut n = p.make_note(Ticks::beats(i), Ticks(800), 60, 100);
-        n.art = if i % 2 == 1 {
+        n.set_art(if i % 2 == 1 {
             art(Articulation::Pizzicato)
         } else {
             None
-        };
+        });
         c.notes.push(n);
     }
     p.tracks[0].slots = vec![Slot {
@@ -230,7 +230,7 @@ fn a_session_clips_notes_carry_their_art_into_the_projection() {
     let heard: Vec<Option<NoteArt>> = q.tracks[0]
         .clips
         .iter()
-        .flat_map(|c| c.notes.iter().map(|n| n.art))
+        .flat_map(|c| c.notes.iter().map(|n| n.art()))
         .collect();
     assert!(heard.contains(&art(Articulation::Pizzicato)), "{heard:?}");
     let snap = Snapshot::compile(&q, 1);
@@ -238,7 +238,7 @@ fn a_session_clips_notes_carry_their_art_into_the_projection() {
         .events
         .iter()
         .filter(|e| e.is_on())
-        .map(|e| e.art)
+        .map(|e| e.art())
         .collect();
     assert!(ons.contains(&art(Articulation::Pizzicato)) && ons.contains(&None));
     // And the instrument hears it: the pizzicato beats are the quiet ones.

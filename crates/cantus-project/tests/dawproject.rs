@@ -911,13 +911,13 @@ fn the_tuning_and_the_notes_articulation_are_reported_not_dropped_in_silence() {
     for i in 0..3 {
         let mut n = p.make_note(Ticks::beats(i), Ticks::QUARTER, 60 + i as u8, 100);
         if i > 0 {
-            n.art = Some(NoteArt {
+            n.set_art(Some(NoteArt {
                 articulation: Articulation::Pizzicato,
                 bow: None,
                 start: None,
                 part: None,
                 string: None,
-            });
+            }));
         }
         c.notes.push(n);
     }

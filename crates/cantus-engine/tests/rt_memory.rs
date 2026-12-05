@@ -4483,7 +4483,7 @@ fn articulated_notes_never_allocate() {
             50 + i as u8,
             90,
         );
-        n.art = Some(NoteArt {
+        n.set_art(Some(NoteArt {
             articulation: if i % 4 == 3 {
                 Articulation::Pizzicato
             } else {
@@ -4493,7 +4493,7 @@ fn articulated_notes_never_allocate() {
             start: None,
             part: None,
             string: None,
-        });
+        }));
         clip.notes.push(n);
     }
     clip.lanes.push(ClipLane::new(
@@ -4573,13 +4573,13 @@ fn arcus_rig(tracks: [(&str, Vec<(&str, f32)>); 2], keys: [u8; 5], live: u8, swi
             let times = [(0i64, 3i64), (2, 2), (4, 1), (5, 2), (6, 2)];
             for ((key, (b, len)), (a, bow)) in keys.iter().zip(times).zip(arts) {
                 let mut n = p.make_note(Ticks::beats(b), Ticks::beats(len), *key, 90);
-                n.art = Some(NoteArt {
+                n.set_art(Some(NoteArt {
                     articulation: a,
                     bow,
                     start: None,
                     part: None,
                     string: None,
-                });
+                }));
                 c.notes.push(n);
             }
             t.clips.push(c);

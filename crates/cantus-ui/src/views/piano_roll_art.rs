@@ -7,7 +7,7 @@
 //! three strokes, and the down-bow's bracket or the up-bow's V above — and a hollow ring for a
 //! note that leaves it to the instrument. A click on a note's column opens its menu; so does a
 //! double-click on the note itself in the grid. A choice applies to the clicked note, or to
-//! every selected note when the clicked one is selected: one `SetNoteArt`, one undo step.
+//! every selected note when the clicked one is selected: one `SetNoteTech`, one undo step.
 
 use super::{clip_of, Geo, SelSet};
 use crate::app::CantusApp;
@@ -55,18 +55,24 @@ pub fn changed(old: Option<NoteArt>, change: Change) -> Option<NoteArt> {
 /// The command that sets `change` on `ids` (the notes of `clip` they name), or `None` when
 /// it would change nothing.
 pub fn command(clip: &Clip, track: TrackId, ids: &[NoteId], change: Change) -> Option<Command> {
-    let arts: Vec<(NoteId, Option<NoteArt>)> = ids
+    // r45:roll — the bowed view set through the note (ADR 0170): its other techniques stay.
+    let techs: Vec<(NoteId, Option<cantus_core::play_profile::NoteTech>)> = ids
         .iter()
-        .filter_map(|id| clip.note(*id).map(|n| (n.id, n.art)))
-        .filter_map(|(id, old)| {
+        .filter_map(|id| clip.note(*id))
+        .filter_map(|n| {
+            let old = n.art();
             let new = changed(old, change);
-            (new != old).then_some((id, new))
+            (new != old).then(|| {
+                let mut m = n.clone();
+                m.set_art(new);
+                (n.id, m.tech)
+            })
         })
         .collect();
-    (!arts.is_empty()).then_some(Command::SetNoteArt {
+    (!techs.is_empty()).then_some(Command::SetNoteTech {
         track,
         clip: clip.id,
-        arts,
+        techs,
     })
 }
 
@@ -223,7 +229,7 @@ pub(super) fn paint(
         } else {
             kit::color::mix(track_color, t.text, 0.55)
         };
-        match n.art {
+        match n.art() {
             None => b.circle_stroke(pos2(x, art_y), h * 0.18, b.px(), room.ink3),
             Some(a) => {
                 paint_mark(b, pos2(x, art_y), h, a.articulation, ink);
@@ -338,7 +344,7 @@ pub(super) fn grid_menu(
         .unwrap_or(resp.rect.center());
     let current = clip_of(app, track, clip)
         .and_then(|c| c.note(note))
-        .and_then(|n| n.art);
+        .and_then(|n| n.art());
     let mut picked = None;
     egui::Popup::from_response(resp)
         .id(id)

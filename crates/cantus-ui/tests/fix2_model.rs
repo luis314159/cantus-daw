@@ -240,7 +240,7 @@ fn marked() -> (CantusApp, TrackId, ClipId, NoteId) {
     let mut t = p.make_track("Strings");
     let mut c = p.make_clip("c", Ticks::ZERO, Ticks::beats(8));
     let mut n = p.make_note(Ticks::ZERO, Ticks::beats(2), 60, 100);
-    n.art = PIZZ;
+    n.set_art(PIZZ);
     n.release = 33;
     n.expr = NoteExpr {
         bend: vec![ExprPoint(0, 0), ExprPoint(1920, ExprKind::Bend.store(1.0))],
@@ -270,7 +270,7 @@ fn slicing_keeps_the_articulation_on_both_halves() {
     let ns = notes(&a, t, c);
     assert_eq!(ns.len(), 2);
     for n in &ns {
-        assert_eq!(n.art, PIZZ, "{:?}", n.start);
+        assert_eq!(n.art(), PIZZ, "{:?}", n.start);
     }
     let tail = ns.iter().find(|n| n.start == Ticks::beats(1)).unwrap();
     assert_eq!(
@@ -290,7 +290,7 @@ fn duplicating_keeps_the_articulation_the_expression_and_the_release() {
     assert_eq!(ns.len(), 2, "Ctrl+D made a copy");
     let (orig, copy) = (&ns[0], &ns[1]);
     assert_ne!(orig.id, copy.id);
-    assert_eq!(copy.art, PIZZ);
+    assert_eq!(copy.art(), PIZZ);
     assert_eq!(copy.release, 33);
     assert_eq!(copy.expr, orig.expr);
     assert!(copy.expr.is_some());
@@ -305,7 +305,7 @@ fn baking_note_effects_keeps_the_articulation() {
     assert!(baked.len() >= 3, "the chord's voices: {}", baked.len());
     for n in &baked {
         assert_eq!(
-            n.art, PIZZ,
+            n.art(), PIZZ,
             "voice {} keeps its note's articulation",
             n.pitch
         );

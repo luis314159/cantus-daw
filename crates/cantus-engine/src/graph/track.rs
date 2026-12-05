@@ -242,12 +242,15 @@ impl TrackSlot {
     /// r42:strings-rec — how the clip's note tagged `tag` that starts next is played (ADR
     /// 0158): handed to a native instrument just before its note-on (`InstrumentUnit::
     /// note_art`); a hosted plug-in, Firmus and a kit hear nothing (no standard carries it).
-    pub fn note_art(&mut self, pitch: u8, tag: u64, art: cantus_core::note_art::NoteArt) {
+    ///
+    /// r45:roll — the note's techniques (ADR 0170): `InstrumentUnit::note_tech`, whose default
+    /// hands the bowed view to `note_art` as before.
+    pub fn note_tech(&mut self, pitch: u8, tag: u64, tech: cantus_core::play_profile::NoteTech) {
         if self.outboard || self.instrument != SlotInstrument::Native {
             return;
         }
         if let Some(n) = self.native.as_mut() {
-            n.unit.note_art(native_id(pitch, tag), art);
+            n.unit.note_tech(native_id(pitch, tag), tech);
         }
     }
 
@@ -462,8 +465,8 @@ impl TrackSlot {
             };
             self.drums.trigger(m.pitch, m.velocity, hit);
         } else {
-            if let Some(a) = m.art {
-                self.note_art(m.pitch, m.tag, a); // r42:strings-rec
+            if let Some(t) = m.tech {
+                self.note_tech(m.pitch, m.tag, t); // r45:roll (r42:strings-rec)
             }
             self.note_on_seq(m.pitch, m.velocity, m.tag, m.ordinal);
         }

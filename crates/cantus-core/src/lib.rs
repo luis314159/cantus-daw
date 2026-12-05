@@ -47,6 +47,9 @@ pub mod model;
 pub mod modulator;
 pub mod notation;
 pub mod note_art; // r42:contract (ADR 0158): the note's articulation and bow
+pub mod play_profile; // r45:roll (ADR 0170): the note's techniques
+pub mod play_profile_inst; // r45:roll (ADR 0170): each instrument's playing profile
+pub mod play_profile_map; // r45:roll (ADR 0170): a hosted instrument's technique map
 pub mod notefx;
 mod notefx_cmd;
 pub mod padout; // r37:drums (ADR 0100): instruments with several outputs, split to strips

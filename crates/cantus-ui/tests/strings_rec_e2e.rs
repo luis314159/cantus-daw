@@ -225,7 +225,7 @@ fn song() -> Project {
         ),
     ] {
         let mut n = p.make_note(Ticks::beats(beat), len, key, 90);
-        n.art = art;
+        n.set_art(art);
         c.notes.push(n);
     }
     c.lanes.push(ClipLane::new(

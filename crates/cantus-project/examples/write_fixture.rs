@@ -1997,10 +1997,10 @@ fn main() {
         let track = p.tracks[0].id;
         let clip = p.tracks[0].clips[0].id;
         let notes: Vec<_> = p.tracks[0].clips[0].notes.iter().map(|n| n.id).collect();
-        Command::SetNoteArt {
+        Command::SetNoteTech {
             track,
             clip,
-            arts: vec![
+            techs: vec![
                 (
                     notes[0],
                     Some(NoteArt {
@@ -2021,7 +2021,10 @@ fn main() {
                         string: None,
                     }),
                 ),
-            ],
+            ]
+            .into_iter()
+            .map(|(n, a)| (n, a.map(cantus_core::play_profile::NoteTech::from_art))) // r45:roll
+            .collect(),
         }
         .apply(&mut p)
         .expect("two notes' articulation");
@@ -2124,18 +2127,18 @@ fn main() {
         let track = p.tracks[0].id;
         let clip = p.tracks[0].clips[0].id;
         let note = p.tracks[0].clips[0].notes[1].id;
-        Command::SetNoteArt {
+        Command::SetNoteTech {
             track,
             clip,
-            arts: vec![(
+            techs: vec![(
                 note,
-                Some(NoteArt {
+                Some(cantus_core::play_profile::NoteTech::from_art(NoteArt {
                     articulation: Articulation::Legato,
                     bow: Some(Bow::Down),
                     start: Some(BowStart::Air),
                     part: Some(BowPart::Tip),
                     string: Some(1),
-                }),
+                })), // r45:roll
             )],
         }
         .apply(&mut p)
@@ -2236,6 +2239,67 @@ fn main() {
         {
             n.set("model", 3.0);
         }
+    }
+    // r45:roll — Schema 91 (ADR 0170): the first clip's third note is a guitar's palm-muted
+    // harmonic bent a whole tone, struck down on the sixth string; its fourth a dead note.
+    if upto >= 91 {
+        use cantus_core::play_profile::{tech, NoteTech, Tech};
+        use cantus_core::note_art::Bow;
+        let track = p.tracks[0].id;
+        let clip = p.tracks[0].clips[0].id;
+        let notes: Vec<_> = p.tracks[0].clips[0].notes.iter().map(|n| n.id).collect();
+        let mut third = NoteTech::of(tech::PALM_MUTE)
+            .with(Tech::of(tech::HARMONIC))
+            .with(Tech::with(tech::BEND, 200));
+        third.dir = Some(Bow::Down);
+        third.string = Some(6);
+        Command::SetNoteTech {
+            track,
+            clip,
+            techs: vec![
+                (notes[2], Some(third)),
+                (notes[3], Some(NoteTech::of(tech::DEAD_NOTE))),
+            ],
+        }
+        .apply(&mut p)
+        .expect("a guitar's techniques");
+    }
+    // r45:roll — Schema 92 (ADR 0170): the hosted Synth's technique map — pizzicato on a
+    // key-switch, a palm mute on CC 20 with a program change, an own technique, the ordinario
+    // as the default, the key-switch zone hidden.
+    if upto >= 92 {
+        use cantus_core::play_profile::{tech, Group, TechId};
+        use cantus_core::play_profile_map::{OwnTech, TechMap, TechMapEntry, TechOut};
+        let track = p.tracks.iter().find(|t| t.name == "Synth").expect("the hosted synth").id;
+        let map = TechMap {
+            entries: vec![
+                TechMapEntry {
+                    tech: tech::PIZZICATO,
+                    out: vec![TechOut::Key { key: 25, velocity: 100 }],
+                },
+                TechMapEntry {
+                    tech: tech::PALM_MUTE,
+                    out: vec![TechOut::Cc { cc: 20, value: 127 }, TechOut::Program { program: 3 }],
+                },
+                TechMapEntry {
+                    tech: TechId::user(0),
+                    out: vec![TechOut::Key { key: 26, velocity: 1 }],
+                },
+            ],
+            default: vec![TechOut::Key { key: 24, velocity: 100 }],
+            own: vec![OwnTech {
+                n: 0,
+                name: "Flautando long".into(),
+                group: Group::Stroke as u8,
+            }],
+            hidden_keys: Some((24, 35)),
+        };
+        Command::SetTechMap {
+            track,
+            map: Some(Box::new(map)),
+        }
+        .apply(&mut p)
+        .expect("a technique map");
     }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with

@@ -1114,12 +1114,18 @@ pub enum Command {
         edit: crate::model::note_expr::ExprEdit,
         notes: Vec<(NoteId, Option<Box<crate::model::note_expr::NoteExpr>>)>,
     },
-    /// r42:contract — each named note's articulation and bow (ADR 0158; `None` lets the
-    /// instrument decide), matched by id; the inverse gives back the old ones.
-    SetNoteArt {
+    /// r45:roll — each named note's techniques (ADR 0170; before it `SetNoteArt`, ADR 0158;
+    /// `None` lets the instrument decide), matched by id; the inverse gives back the old ones.
+    SetNoteTech {
         track: TrackId,
         clip: ClipId,
-        arts: Vec<(NoteId, Option<crate::note_art::NoteArt>)>,
+        techs: Vec<(NoteId, Option<crate::play_profile::NoteTech>)>,
+    },
+    /// r45:roll — a hosted instrument's technique map (ADR 0170; `None` removes it); the
+    /// inverse gives back the old one.
+    SetTechMap {
+        track: TrackId,
+        map: Option<Box<crate::play_profile_map::TechMap>>,
     },
 
     /// An edit of the session view's grid (round 33, ADR 0076). // r33:session
@@ -1181,7 +1187,8 @@ impl Command {
             SetTrackSidechain { .. } => "cmd.set_track_sidechain", // r41:fides-input
             SetTrackTuning { .. } => "cmd.set_track_tuning",       // r42:contract
             SetProjectTuning { .. } => "cmd.set_project_tuning",   // r42:contract
-            SetNoteArt { .. } => "cmd.set_note_art",               // r42:contract
+            SetNoteTech { .. } => "cmd.set_note_tech", // r45:roll
+            SetTechMap { .. } => "cmd.set_tech_map", // r45:roll
             InsertStrip { .. } => "cmd.insert_strip",
             RemoveStrip { .. } => "cmd.remove_strip",
             SetStripName { .. } => "cmd.set_strip_name",
@@ -3966,7 +3973,8 @@ impl Command {
                 notes,
             } => crate::model::note_expr::cmd::apply(project, track, clip, edit, notes),
             // r42:contract — the notes' articulation (ADR 0158).
-            SetNoteArt { track, clip, arts } => crate::note_art::apply(project, track, clip, arts),
+            SetNoteTech { track, clip, techs } => crate::note_art::apply(project, track, clip, techs), // r45:roll
+            SetTechMap { track, map } => crate::play_profile_map::apply(project, track, map), // r45:roll
 
             Session(c) => crate::session::apply(c, project), // r33:session
             Mix(c) => crate::mix_cmd::apply(c, project),     // r36:mix

@@ -1164,8 +1164,8 @@ pub(crate) fn fire(slot: &mut TrackSlot, ev: &NoteEvent, ahead: Option<(u32, Opt
         };
         slot.drums.trigger(ev.pitch, ev.velocity, hit);
     } else if ev.is_on() {
-        if let Some(a) = ev.art {
-            slot.note_art(ev.pitch, ev.note.0, a); // r42:strings-rec (ADR 0158)
+        if let Some(t) = ev.tech {
+            slot.note_tech(ev.pitch, ev.note.0, t); // r45:roll (ADR 0170; r42:strings-rec)
         }
         if let Some((len, next)) = ahead {
             slot.note_len(ev.pitch, ev.note.0, len, next); // r42 arcus-classical (ADR 0166)

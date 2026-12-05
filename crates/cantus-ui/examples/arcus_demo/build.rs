@@ -2,7 +2,7 @@
 //! instrument picker (Arcus), each given its factory preset from the preset browser, named,
 //! coloured, panned and sent to a concert hall (Aula, from the effect picker, on a return);
 //! the tempo track with its two ritardandos, the key, the section markers; then each part's
-//! clip, its notes' articulations (`SetNoteArt`, the piano roll's lane) and its CC1 lane —
+//! clip, its notes' articulations (`SetNoteTech`, the piano roll's lane) and its CC1 lane —
 //! every change one command, as the interface sends it.
 //!
 //! r42 arcus-expr: the same build plays a [`Piece`] — the quartet, or one of the solos — in
@@ -401,10 +401,10 @@ pub fn build(app: &mut CantusApp, piece: &Piece, style: Style) -> Built {
             exec(
                 app,
                 "the articulations",
-                Command::SetNoteArt {
+                Command::SetNoteTech {
                     track,
                     clip: id,
-                    arts,
+                    techs: cantus_core::note_art::techs_of(arts), // r45:roll
                 },
             );
         }

@@ -304,7 +304,7 @@ fn articulations_and_bows_are_written_as_musicxml_names_them_and_read_back() {
     let got: Vec<_> = back.parts[0]
         .notes
         .iter()
-        .map(|n| (n.pitch, n.art))
+        .map(|n| (n.pitch, n.art()))
         .collect();
     for (id, a) in &arts {
         let pitch = 60 + 2 * (*id as u8 - 1);

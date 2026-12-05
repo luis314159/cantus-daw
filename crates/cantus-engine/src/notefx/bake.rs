@@ -21,7 +21,14 @@ pub struct BakedNote {
     /// Its note-on's articulation (`Note::art`, ADR 0158), as the chain passed it on (an
     /// arpeggio's own steps carry none): *Bake to notes* keeps it, so the baked clip plays
     /// as the chain did (r42 fix2-model, review 6).
-    pub art: Option<cantus_core::note_art::NoteArt>,
+    pub tech: Option<cantus_core::play_profile::NoteTech>, // r45:roll
+}
+
+impl BakedNote {
+    /// r45:roll — the bowed view of its techniques (ADR 0170).
+    pub fn art(&self) -> Option<cantus_core::note_art::NoteArt> {
+        self.tech.and_then(|t| t.art())
+    }
 }
 
 /// The notes `events` (sorted, as a snapshot holds them) play through `chain` in `key`:
@@ -47,12 +54,12 @@ pub fn bake_until(
         tps: 1.0,
     };
     // Open notes: (tag, pitch, start, velocity, articulation).
-    type Open = Vec<(u64, u8, f64, u8, Option<cantus_core::note_art::NoteArt>)>;
+    type Open = Vec<(u64, u8, f64, u8, Option<cantus_core::play_profile::NoteTech>)>; // r45:roll
     let mut open: Open = Vec::new();
     let mut out: Vec<BakedNote> = Vec::new();
     let mut close = |t: f64, m: &Msg, open: &mut Open| {
         if m.on {
-            open.push((m.tag, m.pitch, t, m.velocity, m.art));
+            open.push((m.tag, m.pitch, t, m.velocity, m.tech));
         } else if let Some(i) = open
             .iter()
             .position(|(tag, p, ..)| *tag == m.tag && *p == m.pitch)
@@ -67,7 +74,7 @@ pub fn bake_until(
                 pitch,
                 velocity,
                 release,
-                art,
+                tech: art,
             });
         }
     };
@@ -87,7 +94,7 @@ pub fn bake_until(
             tag: e.note.0,
             ordinal: e.ordinal,
             live: false,
-            art: e.art, // r42:strings-rec
+            tech: e.tech, // r45:roll
         };
         // What is due before this tick fires first; what is due on it, after every event on
         // it is in (the engine's order inside a sample).
@@ -137,7 +144,7 @@ pub fn bake_until(
             pitch,
             velocity,
             release: 0,
-            art,
+            tech: art,
         });
     }
     out.sort_by_key(|n| (n.start, n.pitch, n.length));

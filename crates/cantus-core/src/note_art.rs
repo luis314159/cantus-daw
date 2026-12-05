@@ -1,13 +1,16 @@
 //! The note's articulation and bow (round 42, ADR 0158): how a note is played — sustained,
 //! legato, staccato, spiccato, pizzicato, tremolo — and, for a bowed string, which way the
-//! bow moves. Held as `Note::art`; `None` (every older note) lets the instrument decide.
-//! Owned by the `strings-rec` builder; the contract declares the types and the command.
+//! bow moves.
 //!
-//! `Command::SetNoteArt` sets the articulation of the notes it names; its inverse — the same
-//! command with the old values — gives them back exactly.
+//! r45:roll — since round 45 (ADR 0170) a note holds its **techniques**
+//! (`Note::tech`, [`crate::play_profile::NoteTech`]); [`NoteArt`] is their *bowed view*
+//! (`NoteTech::art`), what the bowed and recorded-string instruments, the score and the formats
+//! read. `Command::SetNoteTech` sets the techniques of the notes it names; its inverse — the
+//! same command with the old values — gives them back exactly.
 
 use crate::command::{edit_shared, Command, CommandError};
 use crate::model::{Clip, ClipId, NoteId, Project, TrackId};
+use crate::play_profile::NoteTech;
 use serde::{Deserialize, Serialize};
 
 /// How a note is played. **Append only, never reorder** (a song stores the name).
@@ -141,13 +144,14 @@ impl NoteArt {
     }
 }
 
-/// Apply `Command::SetNoteArt`: refused whole (nothing changed) for a note that is not in the
-/// clip or a note named twice. The inverse holds the old values.
+/// Apply `Command::SetNoteTech` (r45:roll, ADR 0170): refused whole (nothing changed) for a
+/// note that is not in the clip or a note named twice. An empty set is stored as `None`. The
+/// inverse holds the old values.
 pub(crate) fn apply(
     project: &mut Project,
     track: TrackId,
     clip: ClipId,
-    arts: Vec<(NoteId, Option<NoteArt>)>,
+    arts: Vec<(NoteId, Option<NoteTech>)>,
 ) -> Result<Command, CommandError> {
     for (i, (id, _)) in arts.iter().enumerate() {
         if arts[..i].iter().any(|(o, _)| o == id) {
@@ -163,16 +167,24 @@ pub(crate) fn apply(
         let mut old = Vec::with_capacity(arts.len());
         for (id, a) in &arts {
             if let Some(n) = c.note_mut(*id) {
-                old.push((*id, std::mem::replace(&mut n.art, *a)));
+                old.push((*id, std::mem::replace(&mut n.tech, a.and_then(NoteTech::non_empty))));
             }
         }
         Ok(old)
     })?;
-    Ok(Command::SetNoteArt {
+    Ok(Command::SetNoteTech {
         track,
         clip,
-        arts: old,
+        techs: old,
     })
+}
+
+/// r45:roll — articulations of ADR 0158 as the techniques `Command::SetNoteTech` sets (ADR
+/// 0170): what a caller that writes articulations hands it.
+pub fn techs_of(arts: Vec<(NoteId, Option<NoteArt>)>) -> Vec<(NoteId, Option<NoteTech>)> {
+    arts.into_iter()
+        .map(|(n, a)| (n, a.map(NoteTech::from_art)))
+        .collect()
 }
 
 /// How far before a note marked [`Articulation::Legato`] the note it follows may end and
@@ -191,8 +203,8 @@ pub const LEGATO_TIE: crate::time::Ticks = crate::time::Ticks(crate::time::PPQ /
 /// after it (how `Snapshot::compile` pushes them), in any tick order.
 pub fn tie_legato(events: &mut [crate::snapshot::NoteEvent]) {
     let legato = |e: &crate::snapshot::NoteEvent| {
-        e.art
-            .is_some_and(|a| a.articulation == Articulation::Legato)
+        e.tech
+            .is_some_and(|t| t.has(crate::play_profile::tech::LEGATO)) // r45:roll
     };
     if events.len() < 4 || !events.iter().step_by(2).any(legato) {
         return;
@@ -246,14 +258,14 @@ mod tests {
     use crate::time::Ticks;
 
     fn pair(on: i64, off: i64, pitch: Pitch, id: u64, art: Option<NoteArt>) -> [NoteEvent; 2] {
-        let e = |tick: i64, velocity: u8, art| NoteEvent {
+        let e = |tick: i64, velocity: u8, art: Option<NoteArt>| NoteEvent {
             tick: Ticks(tick),
             pitch,
             velocity,
             note: NoteId(id),
             ordinal: 0,
             release: 0,
-            art,
+            tech: art.map(NoteTech::from_art), // r45:roll
         };
         [e(on, 100, art), e(off, 0, None)]
     }
@@ -358,7 +370,7 @@ mod tests {
                     60 + 2 * i as u8,
                     100,
                 );
-                n.art = art;
+                n.set_art(art); // r45:roll
                 c.notes.push(n);
             }
             p.tracks[0].clips.push(c);
@@ -377,11 +389,11 @@ mod tests {
                 (a.tick, a.pitch, a.velocity, a.ordinal),
                 (b.tick, b.pitch, b.velocity, b.ordinal)
             );
-            assert_eq!(a.art, None);
+            assert_eq!(a.tech, None);
             if b.is_on() && Some(b.pitch) != second {
-                assert_eq!(b.art, pizz);
+                assert_eq!(b.art(), pizz);
             } else {
-                assert_eq!(b.art, None, "offs and the plain note carry none");
+                assert_eq!(b.tech, None, "offs and the plain note carry none");
             }
         }
     }

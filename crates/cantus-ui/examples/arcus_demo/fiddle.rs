@@ -515,10 +515,10 @@ pub fn clip(
         exec(
             app,
             "the articulations",
-            Command::SetNoteArt {
+            Command::SetNoteTech {
                 track,
                 clip: id,
-                arts,
+                techs: cantus_core::note_art::techs_of(arts), // r45:roll
             },
         );
     }

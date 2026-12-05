@@ -122,6 +122,8 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         SetTrackSidechain { track, .. } => vec![TrackSource(*track)],
         // r42:contract — a track's tuning is its instrument's sound (ADR 0155).
         SetTrackTuning { track, .. } => vec![TrackSource(*track)],
+        // r45:roll — a hosted map sends its messages into the instrument (ADR 0170).
+        SetTechMap { track, .. } => vec![TrackSource(*track)],
         SetTrackRecordTap { .. } => vec![], // r40:pads — where a take is tapped, not a sound
         // ---- strips ----------------------------------------------------------------------
         InsertStrip { .. } | RemoveStrip { .. } => vec![Global],
@@ -291,7 +293,7 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         | RemoveNotes { track, clip, .. }
         | SetNotes { track, clip, .. }
         | SetNoteExpr { track, clip, .. }
-        | SetNoteArt { track, clip, .. } // r42:contract
+        | SetNoteTech { track, clip, .. } // r45:roll
         // Controller lanes play into the frozen instrument (ADR 0068).
         | SetClipLanes { track, clip, .. } => clip_touches(project, *track, *clip),
         SetClipContent {

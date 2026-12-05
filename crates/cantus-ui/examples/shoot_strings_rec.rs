@@ -84,7 +84,7 @@ pub fn project() -> Project {
             key,
             90,
         );
-        n.art = art;
+        n.set_art(art);
         c.notes.push(n);
     }
     t.clips.push(c);

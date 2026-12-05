@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub const FORMAT_ID: &str = "cantus-project";
-pub const SCHEMA_VERSION: u32 = 90; // r43: 90 Tympanum's model 3, the struck kick (Pulsus's model 7, ADR 0168, tympanum); r42: 89 a new Tympanum plays model 1 again, model 2 experimental (the integration, ADR 0124), 88 Chorda's voicing by hand (`voicing.*`, ADR 0098's eighth amendment, chorda-presets), 87 Arcus's fiddler as its own switch (`player.fiddle`, ADR 0166, arcus-classical), 86 Tympanum's model 2, the drums' onset (ADR 0124's seventh amendment, tympanum-real), 85 Arcus's one bow on two strings, sympathetic strings, grit, steel and just double stops (ADR 0164, fiddle), 84 Chorda's colour (`colour`, ADR 0098's sixth amendment, chorda-c17), 83 a bowed note's bow start, bow part and string (ADR 0162, arcus-expr), 82 Exemplar's articulations, bows, controller crossfades and scripted legato (ADR 0158, strings-rec), 81 Arcus (the bowed string) and the note's articulation (ADRs 0157, 0158), 80 the project's and the tracks' tuning, `ExternalUnit::mts` and `ExternalPlugin::tuning_by` (ADRs 0155, 0156); r41: 79 Fides's input as a sidechain from a strip (ADR 0154), 78 Fides (the resonator), Nitor (the enhancer) and Fragor's five circuits as board-only pedals (ADRs 0150–0152); fx (the effects side round, merged after round 40): 72 the side round's five kinds, 73 Tabula's board and three kinds, 74 Fractus's lanes and three kinds, 75 wave B's Cedo shape and three kinds (Vinculum, Lenis, Cedo), 76 wave C's two kinds and Comparatio's references, 77 wave D's X-Y pad and formula controller; r40: 71 Tympanum's voice (generated or hybrid, drums-hyb), 70 a strip added to an instrument's family (tymp-ui), 62 pads (a track's record tap), 63 and 64 unused (reserved for ripple and delay, which needed none), 65 cast (the default dancer: Compás), 66 an instrument's named outputs, 67 Tympanum, 68 Chorda's recorded source, 69 the scene's room look (phase 3); r36: 50 mix, 51 external, 52 editor, 53 ara; r37: 54 piano (chorda), 55 piano (sectio, to come), 56 drums, 57 drums (kit gain), 58 scene (chorda's look), 59 chars (the default character); r39: 60 conv (Aula's response from a file), 61 arrange (sections, folders, lane modes)
+pub const SCHEMA_VERSION: u32 = 92; // r45: 92 a hosted instrument's technique map (ADR 0170, roll), 91 a note's techniques (`tech`, ADR 0170, roll); r43: 90 Tympanum's model 3, the struck kick (Pulsus's model 7, ADR 0168, tympanum); r42: 89 a new Tympanum plays model 1 again, model 2 experimental (the integration, ADR 0124), 88 Chorda's voicing by hand (`voicing.*`, ADR 0098's eighth amendment, chorda-presets), 87 Arcus's fiddler as its own switch (`player.fiddle`, ADR 0166, arcus-classical), 86 Tympanum's model 2, the drums' onset (ADR 0124's seventh amendment, tympanum-real), 85 Arcus's one bow on two strings, sympathetic strings, grit, steel and just double stops (ADR 0164, fiddle), 84 Chorda's colour (`colour`, ADR 0098's sixth amendment, chorda-c17), 83 a bowed note's bow start, bow part and string (ADR 0162, arcus-expr), 82 Exemplar's articulations, bows, controller crossfades and scripted legato (ADR 0158, strings-rec), 81 Arcus (the bowed string) and the note's articulation (ADRs 0157, 0158), 80 the project's and the tracks' tuning, `ExternalUnit::mts` and `ExternalPlugin::tuning_by` (ADRs 0155, 0156); r41: 79 Fides's input as a sidechain from a strip (ADR 0154), 78 Fides (the resonator), Nitor (the enhancer) and Fragor's five circuits as board-only pedals (ADRs 0150–0152); fx (the effects side round, merged after round 40): 72 the side round's five kinds, 73 Tabula's board and three kinds, 74 Fractus's lanes and three kinds, 75 wave B's Cedo shape and three kinds (Vinculum, Lenis, Cedo), 76 wave C's two kinds and Comparatio's references, 77 wave D's X-Y pad and formula controller; r40: 71 Tympanum's voice (generated or hybrid, drums-hyb), 70 a strip added to an instrument's family (tymp-ui), 62 pads (a track's record tap), 63 and 64 unused (reserved for ripple and delay, which needed none), 65 cast (the default dancer: Compás), 66 an instrument's named outputs, 67 Tympanum, 68 Chorda's recorded source, 69 the scene's room look (phase 3); r36: 50 mix, 51 external, 52 editor, 53 ara; r37: 54 piano (chorda), 55 piano (sectio, to come), 56 drums, 57 drums (kit gain), 58 scene (chorda's look), 59 chars (the default character); r39: 60 conv (Aula's response from a file), 61 arrange (sections, folders, lane modes)
 pub const FILE_EXTENSION: &str = "cantus";
 
 #[derive(Debug, Error)]
@@ -363,6 +363,8 @@ static MIGRATIONS: &[Migration] = &[
     migrate_87_to_88, // r42:chorda-presets — Chorda's voicing by hand (ADR 0098, eighth amendment)
     migrate_88_to_89, // r42 integration — a new Tympanum plays model 1 again (ADR 0124)
     migrate_89_to_90, // r43 tympanum — Tympanum's model 3, the struck kick (ADR 0168)
+    migrate_90_to_91, // r45 roll — a note's `art` becomes its techniques, `tech` (ADR 0170)
+    migrate_91_to_92, // r45 roll — a hosted instrument's technique map (ADR 0170)
 ];
 
 /// Schema 0 never shipped; this exists so the chain is exercised by tests from day one.
@@ -1394,6 +1396,56 @@ fn migrate_89_to_90(_value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Schema 91 (round 45, ADR 0170): a note's `art` (its articulation, bow, the bow's start and
+/// part and the string — ADRs 0158, 0162) becomes its techniques, `tech`, a list of words —
+/// `{"articulation": "pizzicato", "bow": "up"}` is `["pizzicato", "dir.up"]` — read and
+/// written through the types themselves, so the words are exactly what a save writes. Every
+/// `notes` list in the song is walked (a track's clips, the session's slots). The bowed view
+/// of the techniques (`NoteTech::art`) is the `art` the note held, so it plays to the bit.
+// r45:roll
+fn migrate_90_to_91(value: &mut Value) -> Result<(), String> {
+    fn walk(v: &mut Value) -> Result<(), String> {
+        match v {
+            Value::Object(o) => {
+                for (k, child) in o.iter_mut() {
+                    if k == "notes" {
+                        if let Some(notes) = child.as_array_mut() {
+                            for n in notes.iter_mut().filter_map(Value::as_object_mut) {
+                                let Some(art) = n.remove("art") else {
+                                    continue;
+                                };
+                                if art.is_null() {
+                                    continue;
+                                }
+                                let a: cantus_core::note_art::NoteArt =
+                                    serde_json::from_value(art).map_err(|e| format!("art: {e}"))?;
+                                let t = cantus_core::play_profile::NoteTech::from_art(a);
+                                n.insert(
+                                    "tech".into(),
+                                    serde_json::to_value(t).map_err(|e| e.to_string())?,
+                                );
+                            }
+                        }
+                    }
+                    walk(child)?;
+                }
+                Ok(())
+            }
+            Value::Array(a) => a.iter_mut().try_for_each(walk),
+            _ => Ok(()),
+        }
+    }
+    walk(value.get_mut("project").ok_or("missing project")?)
+}
+
+/// Schema 92 (round 45, ADR 0170): a track's `tech_map` — what a hosted instrument's
+/// techniques send. Nothing older holds one, so nothing is written; an older build must refuse
+/// a v92 file (it would drop the map).
+// r45:roll
+fn migrate_91_to_92(_value: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
 /// Write `character` = `id` into every dancer's text that names none (schemas 59 and 65:
 /// the default character changed, an old song keeps the one it showed).
 fn write_default_character(value: &mut Value, id: &str) -> Result<(), String> {
@@ -2200,7 +2252,7 @@ mod tests {
         assert_eq!(report.migrated_from, Some(83));
         let p = report.file.project;
         let b = p.tracks[0].clips[0].notes[1]
-            .art
+            .art()
             .expect("the second note's");
         assert_eq!(
             (b.articulation, b.bow, b.start, b.part, b.string),
@@ -2219,7 +2271,7 @@ mod tests {
             .iter()
             .flat_map(|t| t.clips.iter())
             .flat_map(|c| c.notes.iter())
-            .filter_map(|n| n.art)
+            .filter_map(|n| n.art())
             .all(|a| a.start.is_none() && a.part.is_none() && a.string.is_none()));
     }
 
@@ -2299,9 +2351,9 @@ mod tests {
             .native()
             .is_some_and(|n| n.kind == InstrumentKind::BowedString)));
         let notes = &p.tracks[0].clips[0].notes;
-        let a = notes[0].art.expect("the first note's articulation");
+        let a = notes[0].art().expect("the first note's articulation");
         assert_eq!(a.articulation, Articulation::Pizzicato);
-        let b = notes[1].art.expect("the second note's");
+        let b = notes[1].art().expect("the second note's");
         assert_eq!(
             (b.articulation, b.bow),
             (Articulation::Legato, Some(Bow::Down))
@@ -2313,7 +2365,7 @@ mod tests {
             .iter()
             .flat_map(|t| t.clips.iter())
             .flat_map(|c| c.notes.iter())
-            .all(|n| n.art.is_none()));
+            .all(|n| n.art().is_none()));
     }
 
     /// r41:fides-input — Schema 79 (ADR 0154): the fixture's Fides track hears the third

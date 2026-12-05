@@ -220,7 +220,7 @@ pub fn musicxml(app: &CantusApp, scope: Scope) -> String {
                 .iter()
                 .flat_map(|t| t.clips.iter())
                 .flat_map(|c| c.notes.iter())
-                .filter_map(|n| n.art.map(|a| (n.id.0, a)))
+                .filter_map(|n| n.art().map(|a| (n.id.0, a)))
                 .collect(),
         },
     )
@@ -515,7 +515,7 @@ impl CantusApp {
                 let mut note = self
                     .bus
                     .new_note(Ticks(n.start), Ticks(n.len), n.pitch, n.velocity);
-                note.art = n.art; // r42 fix2-model (review 7): its marks read
+                note.set_art(n.art); // r45:roll — // r42 fix2-model (review 7): its marks read
                 clip.notes.push(note);
             }
             track.clips.push(clip);

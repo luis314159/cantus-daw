@@ -418,7 +418,7 @@ pub fn parts_with(project: &Project, app_version: &str, base: Option<&std::path:
             .iter()
             .filter(|c| c.lane == 0)
             .flat_map(|c| c.notes.iter())
-            .filter(|n| n.art.is_some())
+            .filter(|n| n.tech.is_some())
             .count();
         grooved += t
             .clips

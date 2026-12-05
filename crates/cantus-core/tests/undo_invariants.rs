@@ -1137,7 +1137,7 @@ fn clipboard_paste_notes(rng: &mut Lcg, project: &mut Project) -> Command {
             muted: rng.below(5) == 0,
             release: 0,
             expr: None, // r33:mpe,
-            art: None,
+            tech: None,
         })
         .collect();
     // Release velocities (ADR 0068), from what was drawn: the main stream is as it was.
@@ -9103,6 +9103,7 @@ fn takes_through_tempo_edits_keep_their_lines_and_undo_exactly() {
 /// a diapason that is not finite (refused).
 fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
     use cantus_core::note_art::{Articulation, Bow, BowPart, BowStart, NoteArt};
+    use cantus_core::play_profile::{NoteTech, Tech, TechId, TECHS}; // r45:roll
     use cantus_core::tuning::{
         KeyboardMap, ScalaScale, ScaleDegree, Temperament, TrackTuning, Tuning, TuningSystem,
     };
@@ -9233,10 +9234,39 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
                     string: (rng.below(3) == 0).then(|| 1 + rng.below(4) as u8),
                 })
             };
+            // r45:roll (ADR 0170): the bowed view as before, or techniques of every group,
+            // their values, a track's own, the direction and the string — or an empty set
+            // (stored as none).
+            let techs = |rng: &mut Lcg| -> Option<NoteTech> {
+                match rng.below(3) {
+                    0 => art(rng).map(NoteTech::from_art),
+                    1 => None,
+                    _ => {
+                        let mut n = NoteTech::EMPTY;
+                        for _ in 0..rng.below(5) {
+                            let id = if rng.below(6) == 0 {
+                                TechId::user(rng.below(4) as u16)
+                            } else {
+                                TECHS[rng.below(TECHS.len() as u64) as usize].id
+                            };
+                            let (lo, hi) = id.def().map_or((0, 0), |d| d.param.range());
+                            let value = if hi > lo {
+                                lo + rng.below((hi - lo) as u64 + 1) as i16
+                            } else {
+                                0
+                            };
+                            n = n.with(Tech::with(id, value));
+                        }
+                        n.dir = [None, Some(Bow::Down), Some(Bow::Up)][rng.below(3) as usize];
+                        n.string = (rng.below(3) == 0).then(|| 1 + rng.below(6) as u8);
+                        Some(n)
+                    }
+                }
+            };
             let mut arts = Vec::new();
             for id in &ids {
                 if rng.below(2) == 0 {
-                    arts.push((*id, art(rng)));
+                    arts.push((*id, techs(rng)));
                 }
             }
             if rng.below(8) == 0 {
@@ -9244,9 +9274,70 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
                     arts.push(first); // a note named twice: refused
                 }
             }
-            Command::SetNoteArt { track, clip, arts }
+            if rng.below(4) == 0 {
+                return tech_map_command(rng, project);
+            }
+            Command::SetNoteTech {
+                track,
+                clip,
+                techs: arts,
+            }
         }
     }
+}
+
+/// r45:roll — a hosted map (ADR 0170), sometimes one that cannot be stored (refused whole),
+/// sometimes none (removed), sometimes on a track that is not there.
+fn tech_map_command(rng: &mut Lcg, project: &Project) -> Command {
+    use cantus_core::play_profile_map::{OwnTech, TechMap, TechMapEntry, TechOut};
+    let tracks: Vec<TrackId> = project.tracks.iter().map(|t| t.id).collect();
+    let track = if tracks.is_empty() || rng.below(10) == 0 {
+        TrackId(u64::MAX)
+    } else {
+        tracks[rng.below(tracks.len() as u64) as usize]
+    };
+    let out = |rng: &mut Lcg| match rng.below(3) {
+        0 => TechOut::Key {
+            key: rng.below(130) as u8,
+            velocity: rng.below(128) as u8,
+        },
+        1 => TechOut::Cc {
+            cc: rng.below(125) as u8,
+            value: rng.below(128) as u8,
+        },
+        _ => TechOut::Program {
+            program: rng.below(129) as u8,
+        },
+    };
+    let map = (rng.below(4) != 0).then(|| {
+        let own: Vec<OwnTech> = (0..rng.below(3))
+            .map(|n| OwnTech {
+                n: n as u16,
+                name: format!("own {n}"),
+                group: rng.below(8) as u8,
+            })
+            .collect();
+        let entries = (0..rng.below(5))
+            .map(|_| TechMapEntry {
+                tech: if rng.below(5) == 0 {
+                    TechId::user(rng.below(3) as u16)
+                } else {
+                    TECHS[rng.below(TECHS.len() as u64) as usize].id
+                },
+                out: (0..rng.below(4)).map(|_| out(rng)).collect(),
+            })
+            .collect();
+        Box::new(TechMap {
+            entries,
+            default: (0..rng.below(3)).map(|_| out(rng)).collect(),
+            own,
+            hidden_keys: (rng.below(2) == 0).then(|| {
+                let lo = rng.below(128) as u8;
+                (lo, lo.saturating_add(rng.below(16) as u8))
+            }),
+        })
+    });
+    Command::SetTechMap { track, map }
 }
 
 /// r42:contract — tunings and articulations among every other command: undo all and redo all

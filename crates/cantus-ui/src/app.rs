@@ -859,6 +859,7 @@ impl CantusApp {
             unsaved_prompt: None,
             export: Default::default(),
             tuning: Default::default(),      // r42:tuning-face
+            tech_map: None, // r45:roll
             picker_warm: Default::default(), // r42:tuning-face
             auditions: Vec::new(),
             frame_times: Vec::with_capacity(120),
@@ -3115,7 +3116,7 @@ impl CantusApp {
                     muted: n.muted,
                     expr: right,        // r33:mpe
                     release: n.release, // the note's own end (r42 fix2-model, review 6)
-                    art: n.art,         // both halves keep it
+                    tech: n.tech, // both halves keep it (r45:roll)
                     ..tail
                 });
                 shortened.push(cantus_core::Note {
@@ -3298,7 +3299,7 @@ impl CantusApp {
                 // (r42 fix2-model, review 6).
                 m.release = n.release;
                 m.expr = n.expr.clone();
-                m.art = n.art;
+                m.tech = n.tech; // r45:roll
                 m
             })
             .collect();
