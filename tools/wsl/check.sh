@@ -49,9 +49,17 @@ if [ "$what" = "test" ]; then
   awk '/^test result/ { p += $4; f += $6; i += $8 } END { print "TOTAL passed", p, "failed", f, "ignored", i }' "$ci/test-results.txt"
   echo "TEST EXIT $code"
 else
+  # The format check CI runs first (release.yml's `fmt`): beta.20's first rehearsal failed
+  # on it after a green clippy here, and on Windows `cargo fmt --all` cannot run (os error 206).
+  cargo fmt --all -- --check 2>&1 | grep -E "^Diff in" | head -40
+  fmt=${PIPESTATUS[0]}
+  echo "FMT EXIT $fmt"
   cargo clippy --workspace --all-targets --keep-going 2>&1 | grep -E "^(error|warning)|-->" | head -120
-  echo "CLIPPY EXIT ${PIPESTATUS[0]}"
+  clippy=${PIPESTATUS[0]}
+  echo "CLIPPY EXIT $clippy"
   # xtask (perf, null hashes, packaging) builds the plug-ins without their editor.
   cargo clippy -p cantus-plugins --no-default-features --all-targets 2>&1 | grep -E "^(error|warning)|-->" | head -40
-  echo "PLUGINS WITHOUT EDITOR EXIT ${PIPESTATUS[0]}"
+  plugins=${PIPESTATUS[0]}
+  echo "PLUGINS WITHOUT EDITOR EXIT $plugins"
+  [ "$fmt" = 0 ] && [ "$clippy" = 0 ] && [ "$plugins" = 0 ]
 fi

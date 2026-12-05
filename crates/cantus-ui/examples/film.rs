@@ -3613,8 +3613,8 @@ fn take_vmidi(o: &Opts) {
 /// The score short: *Morning Light*'s piano part in the piano roll, playing; the score button
 /// opens the staff under it; one note drawn in the roll appears on the staff.
 fn take_vscore(o: &Opts) {
-    use cantus_ui::views::piano_roll::Tool;
     use cantus_ui::i18n::t;
+    use cantus_ui::views::piano_roll::Tool;
     let mut d = Director::new(o, "v-score", (0.0, 26.0));
     d.open_demo("ballad");
     let piano = d.track("demos.track.melody");
@@ -3640,7 +3640,9 @@ fn take_vscore(o: &Opts) {
     d.app.piano_roll.last_note_length = Ticks::from_beats_f64(1.0);
     d.app.score.split_open = false;
     d.app.score.split_h = 300.0;
-    d.app.workspace.toggle_maximise(cantus_ui::views::workspace::Pane::PianoRoll);
+    d.app
+        .workspace
+        .toggle_maximise(cantus_ui::views::workspace::Pane::PianoRoll);
     d.idle(3);
     let g = d.app.piano_roll.grid_rect;
     d.app.piano_roll.scroll_beats = 0.0;
