@@ -55,7 +55,26 @@ Calm hides and what it keeps) are in ADR 0177.
 
 ## For the owner (pictures in `docs/round45/looks/`)
 
-PENDING
+Each sheet puts the choices side by side (Night, 125 %, cut from `shoot_looks`):
+`heads.png`, `strip-icons.png`, `insert-mix.png`, `title-bar.png`, `culmen.png`, `nitor.png`,
+`picker-cards.png`, `settings-appearance.png`. All are built as settings with his pick as the
+default; the questions are only about what he sees.
+
+**Mock-ups waiting for his word before anything is built:**
+
+- `comprimo-knobs.png` — Comprimo's Dynamics, Time and Output knobs a size up, each panel's
+  arcs in its own colour (Dynamics its amber, Time sea-green, Output blue), the big Threshold
+  as it is. *¿Lo construimos así en Comprimo (configurable, con el diseño original como
+  opción), o prefieres otros colores o dejarlo como está?*
+- `multiplex-knobs.png` — Multiplex's band card like Culmen's: ABOVE coral, BELOW sea-green,
+  RESPONSE blue, KEY violet, from Multiplex's own band colours. *¿Lo construimos así en
+  Multiplex (configurable, con el original como opción)?*
+- `strip-icons.png` — the rule for the strips' icons (built, as a setting; his look decides
+  it): *¿Te gusta que cada canal muestre el icono de su pista (el que elegiste, o el de su
+  tipo, como en el arreglo), sin icono en buses y retornos, y el de la primera pista cuando
+  varias suenan en el mismo canal?*
+- `culmen.png` — *Culmen quedó con perillas de 36 pt (la talla M del kit) en sus columnas de
+  siempre, no 40: ¿así está bien, o quieres el tamaño exacto del boceto?*
 
 ## Tests
 
@@ -67,4 +86,6 @@ PENDING
 
 ## Left (owner only)
 
-PENDING
+- His word on the Comprimo and Multiplex mock-ups (then they are built, each as a setting).
+- His eye on every sheet, and on the real window: the beta-checklist's *Ronda 45 — looks*.
+- Culmen's knob size (36 pt as built, or the mock-up's 40 as a new kit size).
