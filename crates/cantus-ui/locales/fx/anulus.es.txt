@@ -10,7 +10,7 @@ fx.anulus.mix = Mezcla
 fx.anulus.out = Salida
 
 anulus.wave.0 = Seno
-anulus.wave.1 = Triáng.
+anulus.wave.1 = Triangular
 anulus.wave.2 = Cuadrada
 anulus.card.carrier = Portadora
 anulus.card.output = Salida

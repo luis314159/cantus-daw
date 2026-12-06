@@ -175,7 +175,18 @@ pub fn meter(
                 b,
                 d.at(m.at, 17.0 * k),
                 Align2::CENTER_CENTER,
-                &Text::new(word, Role::Micro, col).caps(false),
+                // r45:polish — the red zone's numbers deepened to 4.5:1 on the card (round
+                // 45's checker: 3.7–4.0:1); the marks keep the printed red.
+                &Text::new(
+                    word,
+                    Role::Micro,
+                    crate::kit::color::ensure_contrast_all(
+                        col,
+                        &[c(pal::CARD), crate::kit::color::shade(c(pal::CARD), -0.16)],
+                        4.5,
+                    ),
+                )
+                .caps(false),
                 k,
                 None,
             );

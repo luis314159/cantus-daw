@@ -265,8 +265,11 @@ fn make(s: &Style) -> DisplayInk {
             t.grid_strong
         },
         edge: with_alpha(t.edge, 0.55),
-        text: t.text,
-        dim: t.text_dim,
+        // r45:polish — the words held at 4.5:1 on the well, its lit top and a hair above it
+        // (a face's vignette): round 45's checker read a plain display's dim words at
+        // 4.2–4.4:1 in Fractus, Latitudo, Lenis, Unda and Calor.
+        text: ensure_contrast_all(t.text, &[t.ink, ink_top, shade(ink_top, 0.04)], 4.5),
+        dim: ensure_contrast_all(t.text_dim, &[t.ink, ink_top, shade(ink_top, 0.04)], 4.5),
         trace: s.hue,
         trace2: second.unwrap_or(t.hue_mod),
         plate: with_alpha(t.ink, 0.86),
@@ -286,7 +289,8 @@ fn make(s: &Style) -> DisplayInk {
         // On the ground, its lit top, and the light the look lays over them (a phosphor's
         // glow, a VFD's mesh: Loquax's screen read #132315 where its ground is #0c180e) —
         // round 44: a title sits at the top, in the glow.
-        let both = [ground, top, mix(top, light, 0.09)];
+        // (r45:polish: and a hair above the lit top, where a face's vignette lifts it.)
+        let both = [ground, top, mix(top, light, 0.09), shade(top, 0.04)];
         let text = ensure_contrast_all(if dark { shade(light, 0.16) } else { light }, &both, 4.5);
         let dim = ensure_contrast_all(mix(text, ground, 0.42), &both, 4.5);
         // A secondary line stays as faint as it was drawn (it is a line, not a word).

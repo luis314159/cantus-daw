@@ -660,7 +660,7 @@ pub fn demo_feed(app: &mut crate::app::CantusApp) {
         )));
     }
     u.reset();
-    let tempo = 120.0f64;
+    let tempo = super::modfx::demo_tempo(); // r45:polish — the song's tempo
     let slot = |key: &str| (spec.get(key).round().max(0.0) as usize).min(model::SLOTS - 1);
     let bank = spec.lapsus.as_deref();
     let beats = model::pattern_of(bank, Lane::Time, slot("tslot"))

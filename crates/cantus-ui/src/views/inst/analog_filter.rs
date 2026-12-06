@@ -152,6 +152,27 @@ fn grid(b: &mut Brush, d: Rect, geo: &Geo, s: &Style) {
         b.hline(plot.left(), plot.right(), b.snap_mid(geo.y(db)), b.px(), c);
         db -= 12.0;
     }
+}
+
+/// r45:polish — the plot's words, painted after the curve's fill (they were under it: the
+/// scale and «Bass −3.8 dB» read 3.75:1 through the orange, round 44's review), in an ink
+/// held at 4.5:1 on the display's well and on the fill over it.
+fn words_ink(s: &Style) -> egui::Color32 {
+    let fill = super::draw::fill(s);
+    let k = 1.0 - f32::from(fill.a()) / 255.0;
+    let w = s.t.ink;
+    let mix = |c: u8, g: u8| (f32::from(c) + f32::from(g) * k).round().min(255.0) as u8;
+    let under = egui::Color32::from_rgb(
+        mix(fill.r(), w.r()),
+        mix(fill.g(), w.g()),
+        mix(fill.b(), w.b()),
+    );
+    crate::kit::color::ensure_contrast_all(s.t.text_dim, &[w, under], 4.5)
+}
+
+fn grid_words(b: &mut Brush, geo: &Geo, s: &Style) {
+    let plot = geo.r;
+    let dim = words_ink(s);
     for (f, l) in [
         (50.0f32, "50"),
         (100.0, "100"),
@@ -166,7 +187,7 @@ fn grid(b: &mut Brush, d: Rect, geo: &Geo, s: &Style) {
             Pos2::new(geo.x(f), plot.bottom() + s.s(8.0)),
             Vec2::new(s.s(30.0), s.s(12.0)),
         );
-        micro(b, r, l, t.text_dim, Align2::CENTER_CENTER, s);
+        micro(b, r, l, dim, Align2::CENTER_CENTER, s);
     }
     for (db, l) in [
         (24.0f32, "+24"),
@@ -180,7 +201,7 @@ fn grid(b: &mut Brush, d: Rect, geo: &Geo, s: &Style) {
             Pos2::new(plot.left() + s.s(3.0), geo.y(db) - s.s(12.0)),
             Vec2::new(s.s(28.0), s.s(11.0)),
         );
-        micro(b, r, l, t.text_dim, Align2::LEFT_CENTER, s);
+        micro(b, r, l, dim, Align2::LEFT_CENTER, s);
     }
 }
 
@@ -214,7 +235,8 @@ pub fn display(
         let n = curve(&geo, &fs, fc, &mut pts);
         b.area(&pts[..n], plot.bottom(), super::draw::fill(s));
         b.polyline(&pts[..n], s.s(2.0), s.hue);
-        // The cutoff: a line through the plot.
+        grid_words(b, &geo, s); // r45:polish — over the fill
+                                // The cutoff: a line through the plot.
         let x = geo.x(fc);
         b.vline(
             b.snap_mid(x),
@@ -284,7 +306,7 @@ pub fn display(
                 Vec2::new(s.s(120.0), s.s(12.0)),
             );
             let text = format!("{} {loss:.1} dB", t_of("calor.bass_loss"));
-            micro(b, r, &text, s.t.text_dim, Align2::LEFT_CENTER, s);
+            micro(b, r, &text, words_ink(s), Align2::LEFT_CENTER, s);
         }
         // The level into the filter (what the mixer's levels and drive send it), dBFS.
         let m = Rect::from_min_max(

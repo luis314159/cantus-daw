@@ -103,7 +103,7 @@ fn the_editor_paints_the_curve_and_its_cards() {
     let text = paint_editors(&mut a, egui::vec2(1400.0, 900.0)).to_lowercase();
     for want in [
         "level over one cycle",
-        "128 bpm",
+        "120 bpm", // r45:polish — the demo plays at the song's tempo (120 here)
         "100%",
         "0%",
         "segment from this point",

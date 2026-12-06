@@ -334,92 +334,42 @@ fn paint_map(
             );
         }
     }
-    // Outlines, roots and names over every fill, so overlapping zones stay legible.
+    // Outlines, roots and names over every fill, so overlapping zones stay legible — every
+    // outline first, then every name on a plate of its zone (r45:polish: a later zone's
+    // border ran through «Pluck C6», round 44's review; ADR 0175 rule 1).
     let mut labelled: Vec<Rect> = Vec::new();
-    for (n, z) in zones {
-        let zr = geo.zone_rect(z).intersect(r);
-        if zr.width() <= 0.0 || zr.height() <= 0.0 {
-            continue;
-        }
-        let hot = selected == Some(*n) || lit.iter().any(|(zi, _)| zi == n);
-        let (w, c) = if hot {
-            (1.5 * k, shade(s.hue, if t.dark { 0.12 } else { -0.08 }))
-        } else {
-            (b.px(), with_alpha(s.hue, 0.85))
-        };
-        b.rrect_stroke(b.snap_rect(zr).shrink(w * 0.5), 1.0 * k, w, c);
-        let rx = geo.key_x(z.root() as f32 + 0.5);
-        if rx >= zr.left() && rx <= zr.right() {
-            let y = zr.bottom();
-            b.polygon(
-                &[
-                    pos2(rx - 3.5 * k, y),
-                    pos2(rx + 3.5 * k, y),
-                    pos2(rx, y - 5.0 * k),
-                ],
-                t.text,
-            );
-        }
-        // One name per stack of identical boxes, with the count.
-        if labelled
-            .iter()
-            .any(|l| (l.min - zr.min).length() < 0.5 && (l.max - zr.max).length() < 0.5)
-        {
-            continue;
-        }
-        labelled.push(zr);
-        let stack = zones
-            .iter()
-            .filter(|(_, o)| {
-                let or = geo.zone_rect(o).intersect(r);
-                (or.min - zr.min).length() < 0.5 && (or.max - zr.max).length() < 0.5
-            })
-            .count();
-        let box_h = 14.0 * k;
-        if zr.width() > 20.0 * k && zr.height() > box_h + 2.0 * k {
-            let mut name = zone_name(z);
-            if stack > 1 {
-                name = format!("\u{00d7}{stack} {name}");
+    for pass in 0..2 {
+        for (n, z) in zones {
+            let zr = geo.zone_rect(z).intersect(r);
+            if zr.width() <= 0.0 || zr.height() <= 0.0 {
+                continue;
             }
-            let nr = Rect::from_min_size(
-                zr.min + vec2(4.0 * k, 2.0 * k),
-                vec2(zr.width() - 8.0 * k, box_h),
-            );
-            // The label face when the name fits; the micro face when it does not; then
-            // two lines, split at a space, in a tall narrow zone; elided in the middle (as
-            // names are) only past that.
-            let mut nt = Text::new(&name, Role::Label, t.text)
-                .caps(false)
-                .align(Align2::LEFT_CENTER)
-                .policy(Policy::Elide(Elide::Middle));
-            let fits =
-                |b: &Brush, nt: &Text<'_>| ktext::measure(b.ctx(), nt, s.tk()).x <= nr.width();
-            if !fits(b, &nt) {
-                nt.role = Role::Micro;
+            if pass == 1 {
+                name_zone(b, geo, r, zones, z, zr, fill_of(*n), &mut labelled, s);
+                continue;
             }
-            let split = name
-                .char_indices()
-                .filter(|(_, c)| *c == ' ')
-                .map(|(i, _)| i)
-                .min_by_key(|i| (*i as i32 - name.len() as i32 / 2).abs());
-            match split {
-                Some(i) if !fits(b, &nt) && zr.height() > 2.0 * box_h + 4.0 * k => {
-                    let (a, z) = (&name[..i], &name[i + 1..]);
-                    let l2 = nr.translate(vec2(0.0, box_h - 2.0 * k));
-                    for (line, r) in [(a, nr), (z, l2)] {
-                        let lt = Text {
-                            src: Src::Str(line),
-                            ..nt
-                        };
-                        let _ = ktext::paint(b, r, &lt, s.tk());
-                    }
-                }
-                _ => {
-                    let _ = ktext::paint(b, nr, &nt, s.tk());
-                }
+            let hot = selected == Some(*n) || lit.iter().any(|(zi, _)| zi == n);
+            let (w, c) = if hot {
+                (1.5 * k, shade(s.hue, if t.dark { 0.12 } else { -0.08 }))
+            } else {
+                (b.px(), with_alpha(s.hue, 0.85))
+            };
+            b.rrect_stroke(b.snap_rect(zr).shrink(w * 0.5), 1.0 * k, w, c);
+            let rx = geo.key_x(z.root() as f32 + 0.5);
+            if rx >= zr.left() && rx <= zr.right() {
+                let y = zr.bottom();
+                b.polygon(
+                    &[
+                        pos2(rx - 3.5 * k, y),
+                        pos2(rx + 3.5 * k, y),
+                        pos2(rx, y - 5.0 * k),
+                    ],
+                    t.text,
+                );
             }
         }
     }
+
     // Velocity marks at the left edge, each on a small plate of the map's ink: over a zone
     // that starts at the left edge its outline and fill crossed them ("9", "6" — round 43,
     // `polish`).
@@ -469,14 +419,116 @@ fn paint_map(
             vec2((geo.key_w() * 11.0).min(28.0 * k), 12.0 * k),
         );
         let name = pitch_name(key);
-        let _ = ktext::paint(
-            b,
-            lr,
-            &Text::new(&name, Role::Micro, t.text_dim)
-                .caps(false)
-                .align(Align2::LEFT_CENTER),
-            s.tk(),
+        // r45:polish — on a plate of the map's ink, as the velocity marks: a zone's fill and
+        // border ran under them (round 45's checker: «C4» 2.1:1 on a zone, «C3» crossed).
+        let tx = Text::new(&name, Role::Micro, t.text_dim)
+            .caps(false)
+            .align(Align2::LEFT_CENTER);
+        let w = ktext::measure(b.ctx(), &tx, s.tk()).x;
+        b.rrect(
+            b.snap_rect(Rect::from_min_size(
+                lr.min - vec2(2.0 * k, -k),
+                vec2(w + 4.0 * k, lr.height() - 2.0 * k),
+            )),
+            2.0 * k,
+            Fill::Solid(t.ink),
         );
+        let tx = Text {
+            color: crate::kit::color::ensure_contrast(t.text_dim, t.ink, 4.5),
+            ..tx
+        };
+        let _ = ktext::paint(b, lr, &tx, s.tk());
+    }
+}
+
+/// r45:polish — a zone's name (one per stack of identical boxes, with the count) on a plate of
+/// its zone's colour over the map's ink: every outline is drawn first, and no other zone's
+/// border runs through a name (round 44's review: «Pluck C6»; ADR 0175 rule 1).
+#[allow(clippy::too_many_arguments)]
+fn name_zone(
+    b: &mut Brush,
+    geo: &Geo,
+    r: Rect,
+    zones: &[(usize, Zone)],
+    z: &Zone,
+    zr: Rect,
+    fill: egui::Color32,
+    labelled: &mut Vec<Rect>,
+    s: &Style,
+) {
+    let t = &s.t;
+    let k = s.k;
+    if labelled
+        .iter()
+        .any(|l| (l.min - zr.min).length() < 0.5 && (l.max - zr.max).length() < 0.5)
+    {
+        return;
+    }
+    labelled.push(zr);
+    let stack = zones
+        .iter()
+        .filter(|(_, o)| {
+            let or = geo.zone_rect(o).intersect(r);
+            (or.min - zr.min).length() < 0.5 && (or.max - zr.max).length() < 0.5
+        })
+        .count();
+    let box_h = 14.0 * k;
+    if zr.width() > 20.0 * k && zr.height() > box_h + 2.0 * k {
+        let mut name = zone_name(z);
+        if stack > 1 {
+            name = format!("\u{00d7}{stack} {name}");
+        }
+        let nr = Rect::from_min_size(
+            zr.min + vec2(4.0 * k, 2.0 * k),
+            vec2(zr.width() - 8.0 * k, box_h),
+        );
+        // The label face when the name fits; the micro face when it does not; then
+        // two lines, split at a space, in a tall narrow zone; elided in the middle (as
+        // names are) only past that.
+        // The name at 4.5:1 on its zone's colour (round 45's checker: 3.42:1).
+        let ink =
+            crate::kit::color::ensure_contrast(t.text, crate::kit::color::over(fill, t.ink), 4.5);
+        let mut nt = Text::new(&name, Role::Label, ink)
+            .caps(false)
+            .align(Align2::LEFT_CENTER)
+            .policy(Policy::Elide(Elide::Middle));
+        let fits = |b: &Brush, nt: &Text<'_>| ktext::measure(b.ctx(), nt, s.tk()).x <= nr.width();
+        if !fits(b, &nt) {
+            nt.role = Role::Micro;
+        }
+        let split = name
+            .char_indices()
+            .filter(|(_, c)| *c == ' ')
+            .map(|(i, _)| i)
+            .min_by_key(|i| (*i as i32 - name.len() as i32 / 2).abs());
+        // The plate: the map's ink with the zone's own colour over it, as wide as the name.
+        let wide = ktext::measure(b.ctx(), &nt, s.tk()).x.min(nr.width());
+        let two = split.is_some() && !fits(b, &nt) && zr.height() > 2.0 * box_h + 4.0 * k;
+        let plate = Rect::from_min_size(
+            nr.min - vec2(2.0 * k, 0.0),
+            vec2(
+                wide + 4.0 * k,
+                if two { 2.0 * box_h - 2.0 * k } else { box_h },
+            ),
+        );
+        b.rrect(b.snap_rect(plate), 2.0 * k, Fill::Solid(t.ink));
+        b.rrect(b.snap_rect(plate), 2.0 * k, Fill::Solid(fill));
+        match split {
+            Some(i) if !fits(b, &nt) && zr.height() > 2.0 * box_h + 4.0 * k => {
+                let (a, z) = (&name[..i], &name[i + 1..]);
+                let l2 = nr.translate(vec2(0.0, box_h - 2.0 * k));
+                for (line, r) in [(a, nr), (z, l2)] {
+                    let lt = Text {
+                        src: Src::Str(line),
+                        ..nt
+                    };
+                    let _ = ktext::paint(b, r, &lt, s.tk());
+                }
+            }
+            _ => {
+                let _ = ktext::paint(b, nr, &nt, s.tk());
+            }
+        }
     }
 }
 

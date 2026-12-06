@@ -57,6 +57,15 @@ tabula.pedal.on = Engaged
 tabula.pedal.lane = Place in the chain
 tabula.pedal.open = Open its full editor
 tabula.pedal.remove = Remove
+# r45:polish — a pedal's menu, its ✕ and a drag off the board (BACKLOG §6l.G item 46).
+tabula.menu.bypass = Bypass
+tabula.menu.duplicate = Duplicate
+tabula.menu.lane_a = Path A
+tabula.menu.lane_b = Path B
+tabula.menu.to_a = Split: onto path A
+tabula.menu.remove = Remove
+tabula.remove.tip = Take this pedal off the board (or drag it off)
+tabula.drop_off = Let go here to take the pedal off the board
 tabula.shape.mini = Mini
 tabula.shape.standard = Standard
 tabula.shape.wide = Wide

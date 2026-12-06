@@ -266,7 +266,9 @@ pub(super) fn title(
                 sw + 2.0,
                 11.0,
                 W::Medium,
-                p.solo,
+                // r45:polish — the solo's amber held at 4.5:1 on its chip (round 44's review:
+                // 2.78:1 on the paper themes' grey).
+                crate::kit::color::ensure_contrast(p.solo, fill, 4.5),
             );
             look::say(
                 b,
@@ -278,7 +280,7 @@ pub(super) fn title(
                 cw + 2.0,
                 11.0,
                 W::Regular,
-                p.ink2,
+                crate::kit::color::ensure_contrast(p.ink2, fill, 4.5),
             );
             if resp.hovered() {
                 hint::set_text(&ctx, &v.words.clear_tip, "", hint::Caps::NONE);
@@ -547,8 +549,10 @@ pub(super) fn ghosts(
             bw,
             10.0,
             W::Regular,
-            // Fainter than an empty strip's number (R2-B7): a place, not yet a strip.
-            with_alpha(p.ink4, 0.6),
+            // r45:polish — the empty strip's own ink: a route lands on this number too, so
+            // it reads at 4.5:1 (round 44's review: 1.66:1 past the "+"); the place shows it
+            // is not yet a strip by its bare body and groove, not by a fainter number.
+            crate::kit::color::ensure_contrast_all(p.ink4, &[p.empty, p.surface, p.base], 4.5),
         );
         if let Some((top, bot)) = travel {
             let gx = x + g.groove_x;

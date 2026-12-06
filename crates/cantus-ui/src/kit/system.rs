@@ -18,6 +18,7 @@
 //! [`super::faces`].
 
 use serde::{Deserialize, Serialize};
+#[cfg(not(test))]
 use std::sync::atomic::{AtomicU8, Ordering};
 
 /// The type family a theme sets its interface in.
@@ -192,16 +193,37 @@ impl System {
 /// installs the matching fonts. Until a theme is applied it is Plex, the face every
 /// part was drawn in before round 39 (the kit's golden images, a plug-in window); the
 /// program's start (`boot`) sets the default theme's at once.
+#[cfg(not(test))]
 static FACE: AtomicU8 = AtomicU8::new(0);
 
 /// The face text roles resolve to now.
+#[cfg(not(test))]
 pub fn face() -> Face {
     Face::from_index(FACE.load(Ordering::Relaxed))
 }
 
 /// Make `f` the face text roles resolve to. Returns whether it changed.
+#[cfg(not(test))]
 pub fn set_face(f: Face) -> bool {
     FACE.swap(f.index(), Ordering::Relaxed) != f.index()
+}
+
+// r45:polish — in the library's own tests the face is the test thread's, as its theme is
+// (`theme::current`): a test installing another theme's face no longer resizes another
+// test's words (`clips_chrome`'s fold test read them in Paper's face).
+#[cfg(test)]
+thread_local! {
+    static FACE: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+pub fn face() -> Face {
+    Face::from_index(FACE.with(|f| f.get()))
+}
+
+#[cfg(test)]
+pub fn set_face(f: Face) -> bool {
+    FACE.with(|c| c.replace(f.index())) != f.index()
 }
 
 #[cfg(test)]

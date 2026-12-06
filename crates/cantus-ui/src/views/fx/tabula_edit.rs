@@ -74,6 +74,32 @@ pub fn add(host: &mut dyn FxHost, kind: EffectKind) -> Option<PedalId> {
     Some(id)
 }
 
+/// r45:polish — a copy of `pedal` (its unit's values, footswitch, lane and shape; no macro
+/// maps) right after it in the chain: one step. `None` when the board is full.
+pub fn duplicate(host: &mut dyn FxHost, pedal: PedalId) -> Option<PedalId> {
+    let spec = host.spec().clone();
+    let b = board(&spec);
+    if b.pedals.len() >= MAX_PEDALS {
+        return None;
+    }
+    let at = b.pedals.iter().position(|p| p.id == pedal)?;
+    let id = fresh_id(host)?;
+    let mut copy = b.pedals[at].clone();
+    copy.id = id;
+    run(host, "cmd.insert_pedal", |strip, effect| {
+        vec![Command::InsertPedal {
+            strip,
+            effect,
+            index: at + 1,
+            pedal: Box::new(copy.clone()),
+            maps: Vec::new(),
+        }]
+    });
+    Some(id)
+}
+
+/// A pedal off the board (Delete, the card's key, the menu, the ✕, a drag off the board):
+/// one `RemovePedal`, so one undo brings it back with its macro maps.
 pub fn remove(host: &mut dyn FxHost, pedal: PedalId) {
     run(host, "cmd.remove_pedal", |strip, effect| {
         vec![Command::RemovePedal {

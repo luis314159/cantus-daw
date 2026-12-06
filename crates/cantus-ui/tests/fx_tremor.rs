@@ -58,7 +58,7 @@ fn the_editor_paints_its_cards_and_the_rate_in_words() {
         "auto-pan",
         "harmonic",
         "level over two cycles",
-        "128 bpm",
+        "120 bpm", // r45:polish — the demo plays at the song's tempo (120 here)
         "lfo",
         "free",
         "sync",

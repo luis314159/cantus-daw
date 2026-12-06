@@ -284,7 +284,11 @@ pub fn show(
         for i in 0..4 {
             let p = shelf(i);
             let t = Text::new(
-                if i < 2 { "M" } else { "S" },
+                if i < 2 {
+                    crate::i18n::mid_letter()
+                } else {
+                    crate::i18n::side_letter()
+                },
                 Role::Micro,
                 contrast_on(&ink, i, mid_ink, side_ink),
             );

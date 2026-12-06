@@ -833,41 +833,6 @@ pub fn tags_at(p: &Painter, r: Rect, s: &Style, i: usize) {
     }
 }
 
-/// The ring of light round a lit knob on a light theme by index: 0 glow (two wide
-/// translucent strokes, as round 43 drew it), 1 crisp (one tight halo, the arc at 3:1 on
-/// its strip). Drawn on this theme's strip, as the mixer's knob wears it (`polish`'s
-/// BACKLOG item 45; a dark theme draws both alike).
-pub fn ring(p: &Painter, r: Rect, s: &Style, i: usize) {
-    with_brush(p, |b| {
-        let pal = Pal::of(s);
-        let k = s.k;
-        b.rect(r, Fill::Solid(pal.surface));
-        let c = r.center();
-        let rad = 16.0 * k;
-        let (a0, a1) = (crate::kit::knob::angle(0.0), crate::kit::knob::angle(0.7));
-        b.circle(
-            c,
-            rad - 4.0 * k,
-            Fill::Solid(mix(pal.surface, pal.ink1, 0.25)),
-        );
-        let arc = if i == 1 && !s.t.dark {
-            crate::kit::color::ensure_contrast_all(pal.accent, &[s.t.strip, s.t.panel], 3.0)
-        } else {
-            pal.accent
-        };
-        let w = 2.0 * k;
-        let glow: &[(f32, f32)] = if i == 1 && !s.t.dark {
-            &[(1.6, 0.14)]
-        } else {
-            &[(3.2, 0.10), (2.0, 0.20)]
-        };
-        for &(grow, al) in glow {
-            b.arc(c, rad, a0, a1, w * grow, with_alpha(arc, al), true);
-        }
-        b.arc(c, rad, a0, a1, w, arc, true);
-    });
-}
-
 // ---- the rows above *Layout and controls* (`workspace_settings`) ---------------------------
 
 /// A unit's knobs and deck in its own face (`on`) or in the house look: Comprimo's.

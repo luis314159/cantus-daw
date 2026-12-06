@@ -69,7 +69,7 @@ eq.grab_hint = Pulsa en un pico y tira para crear ahí una banda
 eq.readout.eq = EQ
 eq.axis_tip = Arrastra arriba o abajo para acercar alrededor del puntero, a los lados para desplazar; la rueda acerca; doble clic para verlo todo
 eq.split_lr = Dividir I/D
-eq.split_ms = Dividir M/S
+eq.split_ms = Dividir M/L
 eq.split_tip = Convierte la banda en un par: ella en un lado y una copia en el otro, para ajustarlas por separado
 eq.type_values = Escribir valores…
 eq.type_hint = 2k · 2,5 kHz · A4 · C#2+13; ganancia en dB o como razón: 2x
@@ -113,7 +113,7 @@ eq.preset.demud = Quitar barro (dinámico)
 eq.preset.harsh = Suavizar asperezas (dinámico)
 eq.preset.air = Aire (fase lineal)
 eq.preset.telephone = Teléfono
-eq.preset.mono_bass = Graves en mono, agudos más anchos (M/S)
+eq.preset.mono_bass = Graves en mono, agudos más anchos (M/L)
 eq.preset.master = Inclinación de máster (fase lineal)
 # Ronda 18: el marco de dispositivo (ADR 0024). Lo que escriben las tarjetas y el display.
 eq.band = Banda

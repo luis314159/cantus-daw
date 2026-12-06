@@ -401,3 +401,54 @@ fn a_strip_shows_the_icon_of_the_track_routed_to_it() {
     r.frames(4);
     assert_eq!(r.app.mixer.head_icon(strip), None);
 }
+
+/// The mixer's knobs (`polish`'s settings, ADR 0175 §4) in Settings ▸ Appearance as six
+/// previews — a finish with a line — the theme kind's default marked: a click on one sets
+/// the dark themes' choice (the demo opens in a dark theme), kept across a restart.
+#[test]
+fn the_knobs_six_previews_choose_the_combination_for_this_kind_of_theme() {
+    use cantus_ui::kit::knob_slate::{KnobChoice, KnobFinish, LightLine};
+    let _one = serial();
+    let dir = data();
+    let mut r = boot(dir.path());
+    assert!(
+        cantus_ui::kit::tokens::current().dark,
+        "the demo opens dark"
+    );
+    assert_eq!(r.app.settings.look.knobs(true), KnobChoice::DARK_DEFAULT);
+    open(&mut r.app, SettingsPage::Appearance);
+    r.frames(10);
+    let glow_fine = format!(
+        "{} \u{b7} {}",
+        cantus_ui::i18n::t("owner_look.knob.glow"),
+        cantus_ui::i18n::t("owner_look.line.fine2")
+    );
+    r.click_word(&glow_fine);
+    r.frames(3);
+    let chosen = KnobChoice {
+        finish: KnobFinish::Glow,
+        line: LightLine::Fine2,
+    };
+    assert_eq!(r.app.settings.look.knobs(true), chosen);
+    assert_eq!(
+        r.app.settings.look.knobs(false),
+        KnobChoice::LIGHT_DEFAULT,
+        "the light themes keep their own"
+    );
+    let texts = r.frames(1);
+    assert!(
+        texts
+            .iter()
+            .any(|(t, _)| *t == cantus_ui::i18n::t("looks.default")),
+        "the default is marked"
+    );
+    r.app.show_settings = false;
+    r.frames(2);
+    drop(r);
+    let r = boot(dir.path());
+    assert_eq!(
+        r.app.settings.look.knobs(true),
+        chosen,
+        "kept across a restart"
+    );
+}

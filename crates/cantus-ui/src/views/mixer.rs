@@ -97,6 +97,7 @@ pub use parts::chain_hint; // r39:el-mixer
 mod routehere;
 #[path = "mixer_rows.rs"]
 mod rows; // r39:el-mixer
+pub use rows::{preview_knob, PREVIEW_PAN}; // r45:polish — Appearance's knob previews
 #[path = "mixer_strip.rs"]
 mod strip;
 #[path = "mixer_vca.rs"] // r36:mix

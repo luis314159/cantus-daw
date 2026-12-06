@@ -65,7 +65,7 @@ fn the_editor_paints_its_cards_and_its_meter() {
         "hard",
         "soft",
         "analog",
-        "16x",
+        "16×", // r45:polish — a factor's sign (GLOSSARY)
         "true peak",
         "gain match",
         "latency",

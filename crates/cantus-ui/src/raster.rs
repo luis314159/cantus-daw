@@ -20,6 +20,47 @@ thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
+thread_local! {
+    /// r45:polish — the last shot's shapes, kept when [`keep_shapes`] asked for them: the
+    /// display checker's map (`tools/shots/check_displays.py`, ADR 0175) reads each word's
+    /// glyphs, ink and clip, and each stroke, from what the frame painted.
+    static SHAPES: std::cell::RefCell<Option<Vec<egui::epaint::ClippedShape>>> =
+        const { std::cell::RefCell::new(None) };
+    /// r45:polish — the same frame painted without its words: what each word sits on.
+    static GROUND: std::cell::RefCell<Option<Canvas>> = const { std::cell::RefCell::new(None) };
+}
+
+/// r45:polish — the shape with its words taken out (a [`Shape::Vec`] keeps the rest).
+fn without_text(shape: &egui::Shape) -> Option<egui::Shape> {
+    match shape {
+        egui::Shape::Text(_) => None,
+        egui::Shape::Vec(v) => Some(egui::Shape::Vec(
+            v.iter().filter_map(without_text).collect(),
+        )),
+        s => Some(s.clone()),
+    }
+}
+
+/// r45:polish — the last shot painted without its words, when [`keep_shapes`] is on.
+pub fn take_ground() -> Option<Canvas> {
+    GROUND.with(|g| g.borrow_mut().take())
+}
+
+/// r45:polish — keep the next shots' painted shapes for [`take_shapes`] (off by default).
+pub fn keep_shapes(on: bool) {
+    SHAPES.with(|s| *s.borrow_mut() = if on { Some(Vec::new()) } else { None });
+}
+
+/// r45:polish — the last shot's shapes, when [`keep_shapes`] is on (empty otherwise).
+pub fn take_shapes() -> Vec<egui::epaint::ClippedShape> {
+    SHAPES.with(|s| {
+        s.borrow_mut()
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
+    })
+}
+
 /// How many contexts' textures [`KEPT`] holds.
 const KEPT_CONTEXTS: usize = 4;
 
@@ -330,6 +371,13 @@ pub fn shoot_events(
         last = Some(out);
     }
     let out = last.expect("at least one frame");
+    let out_shapes = SHAPES.with(|s| match s.borrow_mut().as_mut() {
+        Some(kept) => {
+            *kept = out.shapes.clone();
+            kept.clone()
+        }
+        None => Vec::new(),
+    });
     let prims = ctx.tessellate(out.shapes, out.pixels_per_point);
     let bg = ctx.global_style().visuals.panel_fill;
     let mut canvas = Canvas::new(
@@ -338,6 +386,21 @@ pub fn shoot_events(
         bg,
     );
     canvas.paint(&prims, &textures, out.pixels_per_point);
+    if SHAPES.with(|s| s.borrow().is_some()) {
+        let bare: Vec<egui::epaint::ClippedShape> = out_shapes
+            .iter()
+            .filter_map(|c| {
+                without_text(&c.shape).map(|shape| egui::epaint::ClippedShape {
+                    clip_rect: c.clip_rect,
+                    shape,
+                })
+            })
+            .collect();
+        let prims = ctx.tessellate(bare, out.pixels_per_point);
+        let mut ground = Canvas::new(canvas.width, canvas.height, bg);
+        ground.paint(&prims, &textures, out.pixels_per_point);
+        GROUND.with(|g| *g.borrow_mut() = Some(ground));
+    }
     KEPT.with(|k| {
         let mut k = k.borrow_mut();
         k.push((ctx.clone(), textures));
@@ -355,6 +418,70 @@ pub fn shoot_events(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// r45:polish (ADR 0175 §2) — a shot keeps nothing unless asked; asked, it keeps the
+    /// frame's shapes and paints the frame again without its words: the ground holds the
+    /// painted square and no trace of the word over it.
+    #[test]
+    fn a_shot_keeps_its_shapes_only_when_asked_and_its_ground_holds_no_word() {
+        let ctx = egui::Context::default();
+        crate::design::install_fonts(&ctx);
+        let paint = |root: &mut egui::Ui| {
+            let p = root.painter();
+            p.rect_filled(
+                egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(120.0, 40.0)),
+                0.0,
+                Color32::from_rgb(20, 30, 40),
+            );
+            p.text(
+                egui::pos2(10.0, 10.0),
+                egui::Align2::LEFT_TOP,
+                "Word",
+                egui::FontId::proportional(16.0),
+                Color32::WHITE,
+            );
+        };
+        keep_shapes(false);
+        let _ = shoot(&ctx, egui::vec2(120.0, 40.0), 1.0, 2, None, paint);
+        assert!(take_shapes().is_empty(), "nothing kept unasked");
+        assert!(take_ground().is_none());
+        keep_shapes(true);
+        let shot = shoot(&ctx, egui::vec2(120.0, 40.0), 1.0, 2, None, paint);
+        let shapes = take_shapes();
+        keep_shapes(false);
+        fn has_text(s: &egui::Shape) -> bool {
+            match s {
+                egui::Shape::Text(_) => true,
+                egui::Shape::Vec(v) => v.iter().any(has_text),
+                _ => false,
+            }
+        }
+        assert!(
+            shapes.iter().any(|c| has_text(&c.shape)),
+            "the word's shape kept"
+        );
+        let ground = take_ground().expect("the ground painted");
+        // Inside the square (its edges are feathered against the canvas's own ground).
+        let (w, h) = (ground.width, ground.height);
+        let inner = |c: &Canvas| -> Vec<[f32; 4]> {
+            (3..h - 3)
+                .flat_map(|y| (3..w - 3).map(move |x| (x, y)))
+                .map(|(x, y)| c.px[y * w + x])
+                .collect()
+        };
+        let first = ground.px[20 * w + 60];
+        // (Within a level of 8 bits: no word is that faint.)
+        let off = |p: &[f32; 4]| (0..4).map(|i| (p[i] - first[i]).abs()).fold(0.0, f32::max);
+        let worst = inner(&ground).iter().map(off).fold(0.0, f32::max);
+        assert!(
+            worst <= 1.5 / 255.0,
+            "the ground is the square alone (worst {worst}, {first:?})"
+        );
+        assert!(
+            shot.px.iter().any(|p| *p != first),
+            "the shot shows the word"
+        );
+    }
 
     #[test]
     fn a_painted_rectangle_lands_where_it_was_painted_in_its_colour() {

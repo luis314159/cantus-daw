@@ -159,16 +159,24 @@ pub fn paint(
                 f(shade(base, -0.12)),
             );
         }
+        // r45:polish — every word at 4.5:1 on what it lies on: a lamp's glow (opaque — its
+        // translucent fill read 1.45:1 under its number, Lenis's band «1»), the recess's
+        // base (Lenis's unchosen numbers 2.6–3.7:1; round 45's checker).
         let color = if i == selected && lamp {
-            super::color::on_fill(sel_fill)
+            let g = super::color::opaque(sel_fill);
+            super::color::ensure_contrast_all(
+                super::color::on_fill(g),
+                &[g, shade(g, 0.06), shade(g, -0.06)],
+                4.5,
+            )
         } else if i == selected {
             sel_text
         } else if hovered == Some(i) {
-            s.t.text
+            super::color::ensure_contrast(s.t.text, super::color::opaque(base), 4.5)
         } else if s.t.dark {
-            s.t.text_dim
+            super::color::ensure_contrast(s.t.text_dim, super::color::opaque(base), 4.5)
         } else {
-            s.t.label
+            super::color::ensure_contrast(s.t.label, super::color::opaque(base), 4.5)
         };
         let t = Text {
             src: *label,
@@ -330,7 +338,9 @@ fn paint_slate(
         } else if hovered == Some(i) {
             t.text_dim
         } else if t.dark {
-            t.placeholder
+            // r45:polish — a choice is read: 4.5:1 on the well (the placeholder ink is
+            // faint on purpose; round 45's checker read unchosen segments at 3.7:1).
+            super::color::ensure_contrast(t.placeholder, t.well, 4.5)
         } else {
             // The unchosen words neutral on Paper: a tinted ink read as the chosen one.
             let mut h = super::color::Hsl::of(super::color::opaque(t.placeholder));

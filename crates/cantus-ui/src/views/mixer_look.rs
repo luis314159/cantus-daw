@@ -749,6 +749,12 @@ pub(crate) fn glyph(
     let _ = mg::paint(b, c, size, g, &inks, 1.0);
 }
 
+/// r45:polish — ink 4 held at 3:1 (a mark, ADR 0175 rule 2) on the strip's planes: the
+/// «+» to add an insert, a send or a strip read 1.9–2.6:1 (round 45's review).
+pub(crate) fn mark_ink(p: &Pal) -> Color32 {
+    crate::kit::color::ensure_contrast_all(p.ink4, &[p.surface, p.panel, p.empty], 3.0)
+}
+
 /// A 5-px plus on the pixel grid, ink 4: the first empty row's "add".
 pub(crate) fn plus(b: &mut Brush, c: Pos2, ink: Color32) {
     let px = b.px();

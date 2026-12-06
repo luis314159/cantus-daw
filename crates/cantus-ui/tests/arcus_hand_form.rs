@@ -55,6 +55,7 @@ fn reach(fig: &hu::Figure, f: usize) -> (f32, f32) {
 
 #[test]
 fn the_fingers_have_a_real_hands_proportions() {
+    let _theme_turn = theme_turn();
     let mut bad = Vec::new();
     let mut report = String::new();
     for who in [Who::Woman, Who::Man] {
@@ -121,6 +122,7 @@ fn the_fingers_have_a_real_hands_proportions() {
 
 #[test]
 fn the_nails_are_a_real_nails_share_of_the_finger() {
+    let _theme_turn = theme_turn();
     let mut bad = Vec::new();
     let mut report = String::new();
     for who in [Who::Woman, Who::Man] {
@@ -353,6 +355,7 @@ const SPECK: f32 = 0.12;
 
 #[test]
 fn no_dark_specks_on_the_hands() {
+    let _theme_turn = theme_turn();
     views::inst::chorda::scene::hybrid::register();
     scene::set_blocking(true);
     scene::backend::set_default(SceneBackend::PerPixel);
@@ -401,3 +404,18 @@ fn no_dark_specks_on_the_hands() {
 /// whichever pass's B4 row (`left_hand_rows.json`: `man-violin-2-1-1`, kept pre-frame). More
 /// fails.
 const SPECKS_RATCHET: usize = 1;
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
+}

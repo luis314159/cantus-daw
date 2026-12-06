@@ -20,6 +20,7 @@ use super::workspace_settings::LABEL_W;
 use super::workspace_widgets as w;
 use crate::app::CantusApp;
 use crate::i18n::t;
+use crate::kit::knob_slate::KnobChoice; // r45:looks — the rows are one of combinations
 use crate::kit::text::Src;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
@@ -92,6 +93,10 @@ pub enum TagPlace {
     Clear,
     /// On the curves they name, as before round 44.
     OnCurves,
+    /// r45:polish — beside the graph (ADR 0175 §3; the owner's answer to the FL study, item
+    /// 4): a display with a trace gives its figures a lane above it and its levels a margin
+    /// at its right, nothing on the trace. A display not yet drawn this way shows `Clear`.
+    Beside,
 }
 
 /// How strongly a clip's body wears its track's colour in a dark theme (round 43).
@@ -129,7 +134,7 @@ impl ClipColour {
 }
 
 /// The six choices, kept in `settings.json` (`look`).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LookSettings {
     /// Round 45's choices (`owner_look_more`, ADR 0177), beside these in the one object.
@@ -149,6 +154,50 @@ pub struct LookSettings {
     pub display_tags: TagPlace,
     /// How the top bar's tempo and position are lettered (round 44).
     pub clock_face: ClockFace,
+    /// r45:polish — the mixer's sphere on the light themes and on the dark ones: its finish
+    /// and the line round its light (ADR 0175 §4; the owner's defaults: Crisp with the very
+    /// soft line on a light theme, Crisp without a line on a dark one).
+    pub knobs_light: KnobChoice,
+    pub knobs_dark: KnobChoice,
+}
+
+impl Default for LookSettings {
+    fn default() -> Self {
+        LookSettings {
+            more: Default::default(), // r45:looks
+            maximise: MaximiseKeeps::default(),
+            topbar_automation: false,
+            topbar_typing: false,
+            mixer_dock: DockPlace::default(),
+            inspector_values: ValueStyle::default(),
+            mute_on: MuteOn::default(),
+            clips: ClipColour::default(),
+            display_tags: TagPlace::default(),
+            clock_face: ClockFace::default(),
+            knobs_light: KnobChoice::LIGHT_DEFAULT,
+            knobs_dark: KnobChoice::DARK_DEFAULT,
+        }
+    }
+}
+
+impl LookSettings {
+    /// The knobs' choice for a dark or a light theme.
+    pub fn knobs(&self, dark: bool) -> KnobChoice {
+        if dark {
+            self.knobs_dark
+        } else {
+            self.knobs_light
+        }
+    }
+
+    /// Set the knobs' choice for a dark or a light theme.
+    pub fn set_knobs(&mut self, dark: bool, c: KnobChoice) {
+        if dark {
+            self.knobs_dark = c;
+        } else {
+            self.knobs_light = c;
+        }
+    }
 }
 
 /// One row: a label and its choices — each a live preview of what it draws, what the row
@@ -254,17 +303,29 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
     ) {
         next.clips = ClipColour::ALL[i];
     }
+    let tags = [TagPlace::Clear, TagPlace::OnCurves, TagPlace::Beside]; // r45:polish
     if let Some(i) = choice(
         ui,
         "owner_look.tags",
-        usize::from(look.display_tags == TagPlace::OnCurves),
-        &["owner_look.tags.clear", "owner_look.tags.on"],
+        tags.iter()
+            .position(|x| *x == look.display_tags)
+            .unwrap_or(0),
+        &[
+            "owner_look.tags.clear",
+            "owner_look.tags.on",
+            "owner_look.tags.beside",
+        ],
     ) {
-        next.display_tags = if i == 0 {
-            TagPlace::Clear
-        } else {
-            TagPlace::OnCurves
-        };
+        next.display_tags = tags[i];
+    }
+    // r45:polish — the mixer's knobs (BACKLOG §6l.G item 45): the finish and the line of
+    // the theme in use; a light theme and a dark one keep their own.
+    let dark = crate::kit::tokens::current().dark;
+    // r45:looks — the two settings together: the six combinations as previews, the theme
+    // kind's default marked, what they change under them (the owner: "importante mostrar
+    // preview al user").
+    if let Some(kc) = super::appearance_preview::knob_combos(ui, dark, look.knobs(dark)) {
+        next.set_knobs(dark, kc); // r45:looks
     }
     if let Some(i) = choice(
         ui,
@@ -332,6 +393,7 @@ fn publish(look: &LookSettings) {
     CLIPS.with(|c| c.set(look.clips));
     TAGS.with(|c| c.set(look.display_tags));
     CLOCK.with(|c| c.set(look.clock_face));
+    crate::kit::knob_slate::set_choices(look.knobs_light, look.knobs_dark); // r45:polish
 }
 
 /// How the top bar's tempo and position are lettered now.
@@ -403,6 +465,7 @@ pub fn typing_key_shown() -> bool {
 mod tests {
     use super::*;
     use crate::kit::color::contrast;
+    use crate::kit::knob_slate::{KnobFinish, LightLine}; // r45:looks
 
     #[test]
     fn the_defaults_are_the_owners_answers() {
@@ -415,6 +478,13 @@ mod tests {
         assert_eq!(d.clips, ClipColour::Theme);
         assert_eq!(d.display_tags, TagPlace::Clear);
         assert_eq!(d.clock_face, ClockFace::Gold);
+        // r45:polish — the owner's knobs (2026-12-05).
+        assert_eq!(d.knobs(false), KnobChoice::LIGHT_DEFAULT);
+        assert_eq!(d.knobs(true), KnobChoice::DARK_DEFAULT);
+        assert_eq!(d.knobs_light.finish, KnobFinish::Crisp);
+        assert_eq!(d.knobs_light.line, LightLine::Fine1);
+        assert_eq!(d.knobs_dark.finish, KnobFinish::Crisp);
+        assert_eq!(d.knobs_dark.line, LightLine::None);
         assert_eq!(ClipColour::Medium.lane_share(), Some(0.175));
         // A settings file from before round 40 has none of them: the defaults.
         let s: crate::settings::Settings = serde_json::from_str("{}").unwrap();
@@ -431,6 +501,14 @@ mod tests {
                 clips: ClipColour::Vivid,
                 display_tags: TagPlace::OnCurves,
                 clock_face: ClockFace::Segments,
+                knobs_light: KnobChoice {
+                    finish: KnobFinish::Glow,
+                    line: LightLine::Fine2,
+                },
+                knobs_dark: KnobChoice {
+                    finish: KnobFinish::Glow,
+                    line: LightLine::Fine1,
+                },
             })
             .unwrap(),
         )
@@ -439,6 +517,9 @@ mod tests {
         assert_eq!(back.clips, ClipColour::Vivid);
         assert_eq!(back.display_tags, TagPlace::OnCurves);
         assert_eq!(back.clock_face, ClockFace::Segments);
+        assert_eq!(back.knobs_light.line, LightLine::Fine2);
+        assert_eq!(back.knobs_dark.finish, KnobFinish::Glow);
+        assert_eq!(back.knobs_dark.line, LightLine::Fine1);
         assert_eq!(back.mixer_dock, DockPlace::AfterStrips);
     }
 

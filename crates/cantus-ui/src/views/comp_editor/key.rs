@@ -383,7 +383,9 @@ fn key_eq_display(
                 Role::Micro,
                 ink.dim,
                 tk,
-                None,
+                // r45:polish — on a plate: the key EQ's fill ran under the axis (round 44's
+                // review #1: «50 / 100» inside the fill; the checker: 3.9:1, crossed).
+                Some(ink.plate),
                 format_args!("{}", Hz(hz)),
             );
             ruler.placed(r);
@@ -937,7 +939,7 @@ fn response(st: &mut State, ui: &mut egui::Ui, s: &Style, cs: &CompSettings, rec
                 Role::Micro,
                 ink.dim,
                 tk,
-                None,
+                Some(ink.plate), // r45:polish — as the key EQ's axis
                 format_args!("{ms:.0}"),
             );
             ruler.placed(lr);

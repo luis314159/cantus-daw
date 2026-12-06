@@ -537,9 +537,11 @@ fn paint(
             if y > plot.bottom() - 16.0 * k {
                 continue;
             }
-            // On plates: the curves end under this scale.
+            // On plates: the curves end under this scale. (r45:polish — the post EQ's colour
+            // held at 4.5:1 as a word: the scale read 3.6:1, round 44's review #41.)
             let at = pos2(plot.right() - 3.0 * k, y - 1.0);
             let plate = Some(ink.plate);
+            let tone = ink.word(tone);
             if db == 0.0 {
                 canvas::putf(
                     b,
@@ -686,7 +688,7 @@ fn octave_table(b: &mut Brush, st: &State, s: &Style, view: &View, rect: Rect) {
     );
     let rows: [(&str, Color32); 4] = [
         ("Hz", ink.dim),
-        (frame::tr("space.table.curve"), ink.hue),
+        (frame::tr("space.table.curve"), ink.word(ink.hue)), // r45:polish
         (frame::tr("space.table.engine"), ink.text),
         (frame::tr("space.table.measured"), ink.text),
     ];

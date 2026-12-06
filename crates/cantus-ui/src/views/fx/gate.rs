@@ -862,7 +862,7 @@ fn learn_card(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Styl
                     PulsusParams::default()
                         .pads
                         .iter()
-                        .map(|p| (p.pitch, p.name.clone()))
+                        .map(|p| (p.pitch, crate::app::localized_pad_name(p))) // r45:polish — «Bombo», not «Kick»
                         .collect()
                 });
                 let pitch = st

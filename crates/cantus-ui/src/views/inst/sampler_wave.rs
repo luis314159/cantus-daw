@@ -618,9 +618,15 @@ fn paint_seam(b: &mut Brush, rect: Rect, s: &Style, z: &Zone, audio: &Audio) {
     let _ = ktext::paint(
         b,
         pill.shrink2(vec2(4.0 * k, 0.0)),
-        &Text::new(&label, Role::Label, color)
-            .caps(false)
-            .policy(Policy::Elide(Elide::End)),
+        // r45:polish — the words held at 4.5:1 on the pill's dark ink: in a light theme the
+        // highlight is a navy that read 2.3:1 there (round 44's review).
+        &Text::new(
+            &label,
+            Role::Label,
+            crate::kit::color::ensure_contrast(color, t.ink, 4.5),
+        )
+        .caps(false)
+        .policy(Policy::Elide(Elide::End)),
         s.tk(),
     );
 }

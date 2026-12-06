@@ -367,7 +367,13 @@ fn rows(
             pos2(sky.plot.left() - 6.0 * k, y),
             Align2::RIGHT_CENTER,
             Role::Micro,
-            mix(col, ink.text, 0.25),
+            // r45:polish — 4.5:1 on the sky behind it (round 44's review #87: 4.43:1; the
+            // checker: 3.4:1 low on the scale, where the sky is lit).
+            crate::kit::color::ensure_contrast_all(
+                mix(col, ink.text, 0.25),
+                &[ink.ground, ink.look.ground_top, shade_up(ink.ground)],
+                4.5,
+            ),
             k,
             plate,
             format_args!("{} st", Signed(st)),
@@ -791,4 +797,9 @@ fn ducking(
         Some(with_alpha(ink.ground, 0.85)),
         format_args!("\u{2212}{:.1} dB", now.duck_db),
     );
+}
+
+/// r45:polish — the sky a step lit (the horizon's glow under the low end of the scale).
+fn shade_up(c: egui::Color32) -> egui::Color32 {
+    crate::kit::color::shade(c, 0.10)
 }

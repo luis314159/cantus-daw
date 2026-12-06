@@ -1,0 +1,359 @@
+#!/usr/bin/env python3
+"""The units' display rules, measured on the shots (ADR 0175 §2; round 45, `polish`).
+
+    cargo run -p cantus-ui --example shoot_polish -- <dir> --map --zoom=1.25 dev-eq …
+    python tools/shots/check_displays.py <dir> [<dir>…] [--json out.json] [--crops <dir>]
+                                         [--only <substring>] [--all] [--quiet]
+
+Reads every `<name>.png` that has a `<name>.map.json` and a `<name>.ground.png` beside it
+(`shoot_polish --map`: the words the frame painted, glyph by glyph, and the same frame painted
+without its words). For each word inside the shot's region (a unit's window, or the screen):
+
+- **contrast** — each glyph's ink as painted, composited on the median of the ground under
+  its box; the word's reading is its worst glyph; text needs 4.5:1;
+- **crossed** — a sharp edge in the ground under the word's glyphs (adjacent pixels at
+  1.6:1 or more, three or more such pixels): a line, a tick or a fill's edge under or over it;
+- **cut** — a «…», or a glyph that should show (2:1 or more on its ground) but whose pixels in
+  the shot do not differ from the ground: clipped or covered;
+- **collision** — two words' glyph boxes overlapping (an engraved word's shadow, the same
+  string 1–2 px away, is one word).
+
+Exemptions: `tools/shots/display_exempt.tsv` (case substring, kind, word regex, reason) —
+each one also commented beside its painter. Exit status 1 when a finding remains.
+
+`--json` writes every finding (for before/after counts), `--crops` a picture of each with its
+box outlined (`--sheet <png>` stacks the first sixty in one picture), `--only` keeps shots whose name holds the substring, `--all` judges every word
+on the screen (not only the unit's window), `--quiet` prints only the summary.
+"""
+import io
+import json
+import os
+import re
+import sys
+
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+from statistics import median
+
+from PIL import Image, ImageDraw
+
+TEXT = 4.5
+EDGE = 1.6
+EDGE_PIXELS = 3
+HERE = os.path.dirname(os.path.abspath(__file__))
+EXEMPT = os.path.join(HERE, "display_exempt.tsv")
+
+
+def lin(v):
+    v /= 255.0
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+LUT = [lin(i) for i in range(256)]
+
+
+def lum(c):
+    return 0.2126 * LUT[c[0]] + 0.7152 * LUT[c[1]] + 0.0722 * LUT[c[2]]
+
+
+def ratio_l(la, lb):
+    hi, lo = (la, lb) if la > lb else (lb, la)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def ratio(a, b):
+    return ratio_l(lum(a), lum(b))
+
+
+def over(ink, ground):
+    """egui's premultiplied ink (gamma space) over an opaque ground."""
+    r, g, b, a = ink
+    k = 1.0 - a / 255.0
+    return tuple(min(255, int(round(c + gc * k))) for c, gc in zip((r, g, b), ground))
+
+
+def load_exempt():
+    out = []
+    if os.path.exists(EXEMPT):
+        for line in open(EXEMPT, encoding="utf-8"):
+            if not line.strip() or line.startswith("#"):
+                continue
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) >= 4:
+                out.append((parts[0], parts[1], re.compile(parts[2]), parts[3]))
+    return out
+
+
+def written_ellipses():
+    """Every locale value that ends in «…» as written: a button that opens a dialog ("Manage…"),
+    not a word the layout cut."""
+    out = set()
+    base = os.path.join(HERE, "..", "..", "crates", "cantus-ui", "locales")
+    for root, _, files in os.walk(base):
+        for f in files:
+            if f.endswith(".txt"):
+                for line in open(os.path.join(root, f), encoding="utf-8"):
+                    if " = " in line and line.rstrip().endswith("…"):
+                        v = line.split(" = ", 1)[1].strip()
+                        out.add(v)
+                        out.add(v.upper())
+    return out
+
+
+WRITTEN = written_ellipses()
+
+
+def exempt(rules, case, kind, word):
+    return any(c in case and (k == "*" or k == kind) and rx.search(word) for c, k, rx, _ in rules)
+
+
+def box_of(gs):
+    return (min(g[0] for g in gs), min(g[1] for g in gs), max(g[2] for g in gs), max(g[3] for g in gs))
+
+
+def inside(b, f):
+    cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    return f[0] <= cx <= f[2] and f[1] <= cy <= f[3]
+
+
+class Shot:
+    def __init__(self, png):
+        stem = png[:-4]
+        self.name = os.path.basename(stem)
+        self.map = json.load(open(stem + ".map.json", encoding="utf-8"))
+        self.img = Image.open(png).convert("RGB")
+        self.gnd = Image.open(stem + ".ground.png").convert("RGB")
+        self.w, self.h = self.img.size
+        self.ip = self.img.load()
+        self.gp = self.gnd.load()
+
+    def clamp(self, b):
+        return (max(0, b[0]), max(0, b[1]), min(self.w, b[2]), min(self.h, b[3]))
+
+    def ground_under(self, b):
+        x0, y0, x1, y1 = self.clamp(b)
+        px = [self.gp[x, y] for y in range(y0, y1) for x in range(x0, x1)]
+        if not px:
+            return None
+        return tuple(int(median(p[i] for p in px)) for i in range(3))
+
+    def edges(self, b):
+        """Sharp edges in the ground inside the box: adjacent pixels at EDGE:1 or more."""
+        x0, y0, x1, y1 = self.clamp(b)
+        n = 0
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                l0 = lum(self.gp[x, y])
+                if x + 1 < x1 and ratio_l(l0, lum(self.gp[x + 1, y])) >= EDGE:
+                    n += 1
+                if y + 1 < y1 and ratio_l(l0, lum(self.gp[x, y + 1])) >= EDGE:
+                    n += 1
+        return n
+
+    def shows(self, b):
+        """The largest difference, per channel, between the shot and its ground in the box."""
+        x0, y0, x1, y1 = self.clamp(b)
+        best = 0
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                a, g = self.ip[x, y], self.gp[x, y]
+                best = max(best, abs(a[0] - g[0]), abs(a[1] - g[1]), abs(a[2] - g[2]))
+        return best
+
+
+def words_of(shot, judge_all):
+    focus = shot.map["focus"] if not judge_all else [0, 0, shot.w, shot.h]
+    if not judge_all:
+        # The window's area holds its shadow too: judge inside its frame.
+        focus = [focus[0] + 10, focus[1] + 10, focus[2] - 10, focus[3] - 10]
+    texts = []
+    # Painted before the region's own frame: under the unit's window (the desk), not judged.
+    start = 0 if judge_all else shot.map.get("from", 0)
+    for i, t in enumerate(shot.map["texts"]):
+        if t.get("at", start) < start:
+            continue
+        gs = t["g"]
+        b = box_of(gs)
+        # The whole word inside the region judged (a desk word half under a unit's window is
+        # the desk's, not the unit's).
+        if not (focus[0] <= b[0] and b[2] <= focus[2] and focus[1] <= b[1] and b[3] <= focus[3]):
+            continue
+        texts.append({"i": i, "s": t["s"], "pt": t["pt"], "clip": t["clip"], "g": gs, "box": b})
+    # An engraved word: the same string drawn 1–2 px away beneath it is its shadow.
+    keep = []
+    for t in texts:
+        shadow = False
+        for u in texts:
+            if u["i"] > t["i"] and u["s"] == t["s"] and abs(u["box"][0] - t["box"][0]) <= 2 \
+                    and abs(u["box"][1] - t["box"][1]) <= 2:
+                shadow = True
+                break
+        if not shadow:
+            keep.append(t)
+    return keep
+
+
+def judge(shot, judge_all):
+    found = []
+    words = words_of(shot, judge_all)
+    judged = []
+    for t in words:
+        s = t["s"].strip()
+        if not s:
+            continue
+        worst = None
+        hidden = 0
+        visible = 0
+        clipped = 0
+        clip = t["clip"]
+        gs = []
+        for g in t["g"]:
+            b = g[:4]
+            # Wholly outside its clip: scrolled out of view, not on screen — not judged.
+            if b[2] <= clip[0] or b[0] >= clip[2] or b[3] <= clip[1] or b[1] >= clip[3]:
+                continue
+            # Partly outside: a cut glyph.
+            if b[0] < clip[0] - 1 or b[2] > clip[2] + 1 or b[1] < clip[1] - 1 or b[3] > clip[3] + 1:
+                clipped += 1
+            gs.append(g)
+        if not gs:
+            continue
+        for g in gs:
+            b = g[:4]
+            gr = shot.ground_under(b)
+            if gr is None:
+                hidden += 1
+                continue
+            ink = over(g[4:8], gr)
+            r = ratio(ink, gr)
+            if worst is None or r < worst[0]:
+                worst = (r, ink, gr)
+            if r >= 2.0:
+                visible += 1
+                if shot.shows(b) < 12:
+                    hidden += 1
+        # Half its glyphs or more covered: the word lies under another window (the desk
+        # behind a unit's editor), not in what is judged.
+        if visible and hidden * 2 >= len(gs):
+            continue
+        judged.append(t)
+        dis = shot.map.get("disabled")
+        drawn_disabled = dis and all(
+            max(abs(g[4 + i] - dis[i]) for i in range(3)) <= 8 for g in gs)
+        if worst and worst[0] < TEXT and drawn_disabled:
+            found.append(("disabled", t, f"{worst[0]:.2f}:1 in the theme's disabled ink"))
+        elif worst and worst[0] < TEXT:
+            found.append(("contrast", t, f"{worst[0]:.2f}:1 ink #{'%02x%02x%02x' % worst[1]} "
+                                         f"on #{'%02x%02x%02x' % worst[2]}"))
+        n = sum(shot.edges(g[:4]) for g in gs)
+        if n >= EDGE_PIXELS:
+            found.append(("crossed", t, f"{n} edge pixels under the word"))
+        if "…" in s and s not in WRITTEN:
+            found.append(("cut", t, "elided"))
+        elif clipped:
+            found.append(("cut", t, f"{clipped} of {len(gs)} glyphs cut by the clip"))
+        elif hidden and visible:
+            found.append(("cut", t, f"{hidden} of {len(gs)} glyphs covered by what is drawn after"))
+    # Collisions: glyph boxes of two words overlapping by 2 px or more each way.
+    for a_i, a in enumerate(judged):
+        for b in judged[a_i + 1:]:
+            ba, bb = a["box"], b["box"]
+            if ba[2] - 2 <= bb[0] or bb[2] - 2 <= ba[0] or ba[3] - 2 <= bb[1] or bb[3] - 2 <= ba[1]:
+                continue
+            hit = any(not (g[2] - 1 <= h[0] or h[2] - 1 <= g[0] or g[3] - 1 <= h[1] or h[3] - 1 <= g[1])
+                      for g in a["g"] for h in b["g"])
+            if hit:
+                found.append(("collision", a, f"with «{b['s'].strip()}»"))
+    return found
+
+
+def unit_of(name):
+    m = re.match(r"(dev-[a-z]+|[a-z-]+?)-(paper-|)", name)
+    return m.group(1) if m else name
+
+
+def main(argv):
+    dirs, opts = [], {}
+    it = iter(argv)
+    for a in it:
+        if a in ("--json", "--crops", "--only", "--sheet"):
+            opts[a] = next(it)
+        elif a.startswith("--"):
+            opts[a] = True
+        else:
+            dirs.append(a)
+    rules = load_exempt()
+    pngs = []
+    for d in dirs:
+        for f in sorted(os.listdir(d)):
+            if f.endswith(".png") and not f.endswith(".ground.png") \
+                    and os.path.exists(os.path.join(d, f[:-4] + ".map.json")):
+                if "--only" in opts and opts["--only"] not in f:
+                    continue
+                pngs.append(os.path.join(d, f))
+    allf = []
+    per = {}
+    exempted = 0
+    for p in pngs:
+        shot = Shot(p)
+        found = judge(shot, "--all" in opts)
+        kept = []
+        for kind, t, why in found:
+            if exempt(rules, shot.name, kind, t["s"]):
+                exempted += 1
+                continue
+            kept.append((kind, t, why))
+        u = unit_of(shot.name)
+        c = per.setdefault(u, {"contrast": 0, "crossed": 0, "cut": 0, "collision": 0, "disabled": 0,
+                               "shots": 0})
+        c["shots"] += 1
+        for kind, t, why in kept:
+            c[kind] += 1
+            if kind == "disabled":
+                continue
+            b = t["box"]
+            allf.append({"shot": shot.name, "kind": kind, "word": t["s"], "box": b, "why": why})
+            if "--quiet" not in opts:
+                print(f"{shot.name}: {kind:9s} «{t['s'].strip()[:40]}» {b[0]} {b[1]} {b[2]} {b[3]} · {why}")
+        if "--crops" in opts and kept:
+            os.makedirs(opts["--crops"], exist_ok=True)
+            for n, (kind, t, why) in enumerate(kept):
+                b = t["box"]
+                pad = 40
+                box = (max(0, b[0] - pad), max(0, b[1] - pad), min(shot.w, b[2] + pad), min(shot.h, b[3] + pad))
+                im = shot.img.crop(box).resize(((box[2] - box[0]) * 3, (box[3] - box[1]) * 3), Image.NEAREST)
+                d = ImageDraw.Draw(im)
+                d.rectangle(((b[0] - box[0]) * 3 - 2, (b[1] - box[1]) * 3 - 2,
+                             (b[2] - box[0]) * 3 + 2, (b[3] - box[1]) * 3 + 2), outline=(255, 0, 255))
+                im.save(os.path.join(opts["--crops"], f"{shot.name}-{n:02d}-{kind}.png"))
+    if "--sheet" in opts and "--crops" in opts and os.path.isdir(opts["--crops"]):
+        # Every crop stacked in one picture, for a look at a glance.
+        files = sorted(os.listdir(opts["--crops"]))
+        ims = [Image.open(os.path.join(opts["--crops"], f)) for f in files[:60]]
+        if ims:
+            w = max(i.width for i in ims)
+            sheet = Image.new("RGB", (w, sum(i.height + 4 for i in ims)), (0, 0, 0))
+            y = 0
+            for i in ims:
+                sheet.paste(i, (0, y))
+                y += i.height + 4
+            sheet.save(opts["--sheet"])
+    print()
+    print(f"{'case':24s} shots contrast crossed cut collision (disabled)")
+    tot = {"contrast": 0, "crossed": 0, "cut": 0, "collision": 0, "disabled": 0, "shots": 0}
+    for u in sorted(per):
+        c = per[u]
+        for k in tot:
+            tot[k] += c[k]
+        if any(c[k] for k in ("contrast", "crossed", "cut", "collision")) or "--quiet" not in opts:
+            print(f"{u:24s} {c['shots']:5d} {c['contrast']:8d} {c['crossed']:7d} {c['cut']:3d} {c['collision']:9d}"
+                  f" ({c['disabled']})")
+    print(f"{'all':24s} {tot['shots']:5d} {tot['contrast']:8d} {tot['crossed']:7d} {tot['cut']:3d} "
+          f"{tot['collision']:9d} ({tot['disabled']})   ({exempted} exempted)")
+    if "--json" in opts:
+        json.dump({"totals": tot, "per": per, "findings": allf}, open(opts["--json"], "w", encoding="utf-8"),
+                  ensure_ascii=False, indent=1)
+    return 1 if any(f["kind"] != "disabled" for f in allf) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -649,3 +649,72 @@ fn clips_wear_their_tracks_colour_as_strongly_as_the_setting_says() {
     );
     assert_eq!(clip_body(colour), vivid);
 }
+
+/// r45:polish (ADR 0175 §3–4) — the looks round 45 made settings, chosen with a click on
+/// their words, kept across a restart: *Beside the graph* for the units' tags (the original
+/// the default), and the mixer's knobs — *Knob style* and *Line round the light*, the owner's
+/// defaults Crisp with Fine 1 on a light theme and Crisp alone on a dark one; the rows set the
+/// kind of theme in use, the other kind keeps its own; the knob painter reads them.
+#[test]
+fn round_45s_looks_beside_the_graph_and_the_knobs_are_chosen_and_kept() {
+    use cantus_ui::kit::knob_slate::{self, KnobChoice, KnobFinish, LightLine};
+    use cantus_ui::views::owner_look::TagPlace;
+    let _one = serial();
+    let dir = data();
+    let mut r = boot(dir.path(), cantus_ui::i18n::Locale::En);
+    assert_eq!(r.app.settings.look.display_tags, TagPlace::Clear);
+    assert_eq!(r.app.settings.look.knobs(false), KnobChoice::LIGHT_DEFAULT);
+    assert_eq!(r.app.settings.look.knobs(true), KnobChoice::DARK_DEFAULT);
+    assert_eq!(
+        knob_slate::choice(false),
+        KnobChoice::LIGHT_DEFAULT,
+        "read at start"
+    );
+    assert_eq!(knob_slate::choice(true), KnobChoice::DARK_DEFAULT);
+    r.choose("Beside the graph");
+    assert_eq!(r.app.settings.look.display_tags, TagPlace::Beside);
+    assert_eq!(
+        cantus_ui::views::owner_look::tag_place(),
+        TagPlace::Beside,
+        "the painters read it"
+    );
+    // A dark theme: the rows set the dark themes' knobs.
+    night(&mut r);
+    r.choose("Glow");
+    r.choose("Fine 2 · soft");
+    let dark = KnobChoice {
+        finish: KnobFinish::Glow,
+        line: LightLine::Fine2,
+    };
+    assert_eq!(r.app.settings.look.knobs(true), dark);
+    assert_eq!(
+        r.app.settings.look.knobs(false),
+        KnobChoice::LIGHT_DEFAULT,
+        "the light themes keep their own"
+    );
+    assert_eq!(knob_slate::choice(true), dark, "the knob painter reads it");
+    // A light theme: its own.
+    r.app.appearance.mode = cantus_ui::kit::appearance::Mode::Light;
+    r.app.apply_appearance();
+    r.frames(3);
+    assert!(!cantus_ui::kit::tokens::current().dark);
+    r.choose("Glow");
+    let light = KnobChoice {
+        finish: KnobFinish::Glow,
+        ..KnobChoice::LIGHT_DEFAULT
+    };
+    assert_eq!(r.app.settings.look.knobs(false), light);
+    assert_eq!(
+        r.app.settings.look.knobs(true),
+        dark,
+        "the dark themes keep theirs"
+    );
+    assert_eq!(knob_slate::choice(false), light);
+    drop(r);
+    let r = boot(dir.path(), cantus_ui::i18n::Locale::En);
+    let kept = r.app.settings.look.display_tags == TagPlace::Beside
+        && r.app.settings.look.knobs(true) == dark
+        && r.app.settings.look.knobs(false) == light
+        && knob_slate::choice(true) == dark;
+    kept_across_restart(dir.path(), kept, "beside the graph and the knobs");
+}

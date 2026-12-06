@@ -1641,9 +1641,22 @@ impl Tokens {
     }
 }
 
+#[cfg(not(test))]
 fn installed() -> &'static std::sync::RwLock<Tokens> {
     static T: std::sync::OnceLock<std::sync::RwLock<Tokens>> = std::sync::OnceLock::new();
     T.get_or_init(|| std::sync::RwLock::new(Tokens::for_theme(&crate::theme::default_theme())))
+}
+
+/// r45:polish — the library's own tests: each test thread its own installed tokens (see
+/// `theme::current`), so no test repaints another's measure.
+#[cfg(test)]
+fn installed() -> &'static std::sync::RwLock<Tokens> {
+    thread_local! {
+        static T: &'static std::sync::RwLock<Tokens> = Box::leak(Box::new(
+            std::sync::RwLock::new(Tokens::for_theme(&crate::theme::default_theme())),
+        ));
+    }
+    T.with(|t| *t)
 }
 
 /// The tokens in use. Painters never read this — they take tokens through their
