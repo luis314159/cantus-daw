@@ -1,0 +1,1696 @@
+dev-arca-en-100: crossed   «ARCA AMP» 345 62 409 70 · 36 edge pixels under the word
+dev-arca-en-100: crossed   «Output» 1060 639 1089 649 · 4 edge pixels under the word
+dev-arca-en-125: crossed   «ARCA AMP» 191 77 271 87 · 48 edge pixels under the word
+dev-arca-en-125: crossed   «(Insert 3 · Strip 6 · Chords)» 278 76 444 93 · 164 edge pixels under the word
+dev-arca-en-125: crossed   «Tone stack» 542 798 601 808 · 11 edge pixels under the word
+dev-arca-es-100: crossed   «ARCA AMPLIFICADOR» 345 62 480 70 · 82 edge pixels under the word
+dev-arca-es-100: crossed   «Salida» 1063 639 1089 647 · 3 edge pixels under the word
+dev-arca-es-125: crossed   «ARCA AMPLIFICADOR» 191 77 359 87 · 101 edge pixels under the word
+dev-arca-es-125: crossed   «(Inserto 2 · Canal 1 · Bombo)» 366 76 544 91 · 189 edge pixels under the word
+dev-arca-es-125: crossed   «Ecualización» 531 798 599 808 · 9 edge pixels under the word
+dev-arca-es-125: crossed   «Etapa de potencia» 808 798 906 811 · 7 edge pixels under the word
+dev-arca-es-125: crossed   «VISTA LATERAL» 1225 727 1300 736 · 4 edge pixels under the word
+dev-aula-en-100: contrast  «Back to Cantus's own» 1325 475 1424 483 · 2.61:1 ink #73716e on #393224
+dev-aula-en-125: contrast  «Back to Cantus's own» 1417 592 1540 603 · 2.60:1 ink #74726e on #3a3325
+dev-aula-es-100: contrast  «Volver a las de Cantus» 1323 475 1425 483 · 2.64:1 ink #72706d on #373023
+dev-aula-es-125: contrast  «Volver a las de Cantus» 1414 592 1542 603 · 2.64:1 ink #73716d on #383123
+dev-caelum-en-100: contrast  «0 st» 350 473 364 480 · 4.09:1 ink #8774e8 on #26204b
+dev-caelum-en-100: contrast  «+12 st» 340 396 364 403 · 4.25:1 ink #8774e8 on #23203a
+dev-caelum-en-100: crossed   «+24 st» 340 318 364 325 · 6 edge pixels under the word
+dev-caelum-en-100: crossed   «Decay 6.5 s · Pre-delay 30 ms · Line len» 336 142 528 151 · 6 edge pixels under the word
+dev-caelum-en-100: crossed   «EIGHT SECONDS AGO» 370 547 448 554 · 9 edge pixels under the word
+dev-caelum-en-100: contrast  «4» 1520 310 1525 317 · 4.27:1 ink #291b0f on #997d43
+dev-caelum-en-100: contrast  «5» 1483 347 1488 354 · 3.39:1 ink #291b0f on #896c35
+dev-caelum-en-100: contrast  «6» 1432 360 1437 367 · 3.24:1 ink #291b0f on #866932
+dev-caelum-en-100: contrast  «7» 1382 347 1387 354 · 3.40:1 ink #291b0f on #8a6c35
+dev-caelum-en-100: contrast  «8» 1345 310 1350 317 · 4.28:1 ink #291b0f on #9a7d43
+dev-caelum-en-100: crossed   «+24» 1449 189 1463 196 · 20 edge pixels under the word
+dev-caelum-en-100: contrast  «First voice +12 st» 1401 380 1468 387 · 3.46:1 ink #6950e2 on #110f20
+dev-caelum-en-125: contrast  «0 st» 198 477 216 485 · 4.10:1 ink #8774e8 on #26204a
+dev-caelum-en-125: contrast  «+12 st» 186 406 216 414 · 4.23:1 ink #8774e8 on #24203b
+dev-caelum-en-125: crossed   «EIGHT SECONDS AGO» 223 549 320 557 · 21 edge pixels under the word
+dev-caelum-en-125: contrast  «4» 1635 323 1641 331 · 4.28:1 ink #291b0f on #9a7d43
+dev-caelum-en-125: contrast  «5» 1599 359 1605 367 · 3.40:1 ink #291b0f on #8a6c35
+dev-caelum-en-125: contrast  «6» 1551 372 1558 380 · 3.07:1 ink #291b0f on #83652e
+dev-caelum-en-125: contrast  «7» 1502 359 1508 367 · 3.39:1 ink #291b0f on #896c35
+dev-caelum-en-125: contrast  «8» 1466 323 1473 331 · 4.27:1 ink #291b0f on #997d43
+dev-caelum-en-125: crossed   «10» 1463 226 1476 235 · 9 edge pixels under the word
+dev-caelum-en-125: crossed   «11» 1499 190 1510 199 · 8 edge pixels under the word
+dev-caelum-en-125: contrast  «+24» 1571 207 1590 215 · 4.04:1 ink #291b0f on #95793e
+dev-caelum-en-125: crossed   «+24» 1571 207 1590 215 · 17 edge pixels under the word
+dev-caelum-en-125: contrast  «First voice +12 st» 1512 395 1595 403 · 3.51:1 ink #6950e2 on #0f0d1d
+dev-caelum-es-100: contrast  «0 st» 350 473 364 480 · 4.09:1 ink #8774e8 on #26204b
+dev-caelum-es-100: contrast  «+12 st» 340 396 364 403 · 4.25:1 ink #8774e8 on #23203a
+dev-caelum-es-100: crossed   «+24 st» 340 318 364 325 · 6 edge pixels under the word
+dev-caelum-es-100: crossed   «HACE OCHO SEGUNDOS» 370 547 457 554 · 9 edge pixels under the word
+dev-caelum-es-100: contrast  «4» 1520 310 1525 317 · 4.27:1 ink #291b0f on #997d43
+dev-caelum-es-100: contrast  «5» 1483 347 1488 354 · 3.39:1 ink #291b0f on #896c35
+dev-caelum-es-100: contrast  «6» 1432 360 1437 367 · 3.24:1 ink #291b0f on #866932
+dev-caelum-es-100: contrast  «7» 1382 347 1387 354 · 3.40:1 ink #291b0f on #8a6c35
+dev-caelum-es-100: contrast  «8» 1345 310 1350 317 · 4.28:1 ink #291b0f on #9a7d43
+dev-caelum-es-100: crossed   «+24» 1449 189 1463 196 · 20 edge pixels under the word
+dev-caelum-es-100: contrast  «Primera voz +12 st» 1399 380 1470 387 · 3.46:1 ink #6950e2 on #110f20
+dev-caelum-es-125: contrast  «0 st» 198 477 216 485 · 4.10:1 ink #8774e8 on #26204a
+dev-caelum-es-125: contrast  «+12 st» 186 406 216 414 · 4.23:1 ink #8774e8 on #24203b
+dev-caelum-es-125: crossed   «HACE OCHO SEGUNDOS» 223 549 331 557 · 15 edge pixels under the word
+dev-caelum-es-125: contrast  «4» 1635 323 1641 331 · 4.28:1 ink #291b0f on #9a7d43
+dev-caelum-es-125: contrast  «5» 1599 359 1605 367 · 3.40:1 ink #291b0f on #8a6c35
+dev-caelum-es-125: contrast  «6» 1551 372 1558 380 · 3.07:1 ink #291b0f on #83652e
+dev-caelum-es-125: contrast  «7» 1502 359 1508 367 · 3.39:1 ink #291b0f on #896c35
+dev-caelum-es-125: contrast  «8» 1466 323 1473 331 · 4.27:1 ink #291b0f on #997d43
+dev-caelum-es-125: crossed   «10» 1463 226 1476 235 · 9 edge pixels under the word
+dev-caelum-es-125: crossed   «11» 1499 190 1510 199 · 8 edge pixels under the word
+dev-caelum-es-125: contrast  «+24» 1571 207 1590 215 · 4.04:1 ink #291b0f on #95793e
+dev-caelum-es-125: crossed   «+24» 1571 207 1590 215 · 17 edge pixels under the word
+dev-caelum-es-125: contrast  «Primera voz +12 st» 1509 395 1598 403 · 3.51:1 ink #6950e2 on #0f0d1c
+dev-calor-en-100: contrast  «−12» 469 380 483 387 · 4.42:1 ink #8a9a9e on #3d2f23
+dev-calor-en-100: contrast  «−24» 469 410 483 417 · 4.46:1 ink #8a9a9e on #3d2e23
+dev-calor-en-100: contrast  «1» 1191 294 1195 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «2» 1281 294 1286 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «3» 1371 294 1376 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «4» 1461 294 1466 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «5» 1191 345 1196 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «6» 1281 345 1286 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «7» 1371 345 1376 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «8» 1461 345 1466 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «9» 1191 396 1196 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «10» 1276 396 1285 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «11» 1366 396 1375 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «12» 1457 396 1466 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «13» 1186 447 1195 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «14» 1276 447 1286 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «15» 1366 447 1375 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-100: contrast  «16» 1457 447 1466 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-en-125: contrast  «−12» 346 341 363 349 · 4.46:1 ink #8a9a9e on #3d2e23
+dev-calor-en-125: contrast  «−24» 346 378 364 387 · 4.46:1 ink #8a9a9e on #3d2e22
+dev-calor-en-125: contrast  «1» 1249 233 1254 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «2» 1361 233 1368 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «3» 1474 233 1480 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «4» 1586 233 1593 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «5» 1249 297 1255 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «6» 1361 297 1368 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «7» 1474 297 1480 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «8» 1586 297 1593 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «9» 1249 360 1255 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «10» 1355 360 1368 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «11» 1468 360 1480 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «12» 1580 360 1593 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «13» 1243 424 1255 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «14» 1355 424 1368 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «15» 1468 424 1481 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-en-125: contrast  «16» 1580 424 1593 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-100: contrast  «−12» 469 380 483 387 · 4.42:1 ink #8a9a9e on #3d2f23
+dev-calor-es-100: contrast  «−24» 469 410 483 417 · 4.46:1 ink #8a9a9e on #3d2e23
+dev-calor-es-100: contrast  «1» 1191 294 1195 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «2» 1281 294 1286 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «3» 1371 294 1376 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «4» 1461 294 1466 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «5» 1191 345 1196 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «6» 1281 345 1286 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «7» 1371 345 1376 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «8» 1461 345 1466 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «9» 1191 396 1196 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «10» 1276 396 1285 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «11» 1366 396 1375 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «12» 1457 396 1466 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «13» 1186 447 1195 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «14» 1276 447 1286 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «15» 1366 447 1375 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-100: contrast  «16» 1457 447 1466 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-es-125: contrast  «−12» 346 341 363 349 · 4.46:1 ink #8a9a9e on #3d2e23
+dev-calor-es-125: contrast  «−24» 346 378 364 387 · 4.46:1 ink #8a9a9e on #3d2e22
+dev-calor-es-125: contrast  «1» 1249 233 1254 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «2» 1361 233 1368 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «3» 1474 233 1480 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «4» 1586 233 1593 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «5» 1249 297 1255 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «6» 1361 297 1368 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «7» 1474 297 1480 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «8» 1586 297 1593 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «9» 1249 360 1255 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «10» 1355 360 1368 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «11» 1468 360 1480 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «12» 1580 360 1593 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «13» 1243 424 1255 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «14» 1355 424 1368 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «15» 1468 424 1481 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-es-125: contrast  «16» 1580 424 1593 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-cedo-en-100: crossed   «CEDO DUCKER» 335 62 426 70 · 51 edge pixels under the word
+dev-cedo-en-100: crossed   «DUCKING ENGINE» 409 116 474 123 · 12 edge pixels under the word
+dev-cedo-en-100: contrast  «BEAT» 1547 116 1567 123 · 4.14:1 ink #d6d6cb on #53675d
+dev-cedo-en-100: contrast  «LATENCY» 1435 116 1470 123 · 4.06:1 ink #d7d7cb on #55695e
+dev-cedo-en-100: contrast  «REDUCTION» 1318 116 1361 123 · 4.06:1 ink #d7d7cb on #55695e
+dev-cedo-en-100: contrast  «CYCLE» 1232 116 1256 123 · 4.14:1 ink #d6d6cb on #53675d
+dev-cedo-en-100: contrast  «TRIGGER» 1122 116 1155 123 · 3.99:1 ink #d7d7cb on #566a5f
+dev-cedo-en-100: crossed   «0» 660 388 665 395 · 10 edge pixels under the word
+dev-cedo-en-100: contrast  «9» 660 447 665 454 · 3.11:1 ink #d1201a on #cec5b1
+dev-cedo-en-125: crossed   «CEDO DUCKER» 179 67 292 77 · 62 edge pixels under the word
+dev-cedo-en-125: crossed   «(Insert 3 · Strip 6 · Chords)» 299 66 465 82 · 135 edge pixels under the word
+dev-cedo-en-125: crossed   «DUCKING ENGINE» 272 136 353 144 · 18 edge pixels under the word
+dev-cedo-en-125: contrast  «BEAT» 1694 136 1718 144 · 4.31:1 ink #d6d6cb on #51645b
+dev-cedo-en-125: contrast  «LATENCY» 1554 136 1598 144 · 4.14:1 ink #d6d6cb on #53675c
+dev-cedo-en-125: contrast  «REDUCTION» 1408 136 1463 144 · 4.09:1 ink #d7d6cb on #54685d
+dev-cedo-en-125: contrast  «CYCLE» 1300 136 1330 144 · 4.31:1 ink #d6d6cb on #51645b
+dev-cedo-en-125: contrast  «TRIGGER» 1163 136 1204 144 · 4.20:1 ink #d6d6cb on #52665c
+dev-cedo-en-125: crossed   «0» 558 380 564 388 · 12 edge pixels under the word
+dev-cedo-en-125: contrast  «9» 558 449 564 457 · 3.08:1 ink #d1201a on #cdc4b0
+dev-cedo-es-100: crossed   «CEDO ATENUADOR» 335 62 452 70 · 70 edge pixels under the word
+dev-cedo-es-100: crossed   «MÁQUINA ATENUADORA» 409 114 497 124 · 8 edge pixels under the word
+dev-cedo-es-100: contrast  «PULSO» 1541 116 1566 123 · 4.32:1 ink #d6d6ca on #51645a
+dev-cedo-es-100: contrast  «LATENCIA» 1426 116 1464 123 · 4.19:1 ink #d6d6cb on #53665c
+dev-cedo-es-100: contrast  «REDUCCIÓN» 1309 114 1353 123 · 4.20:1 ink #d6d6cb on #52665b
+dev-cedo-es-100: contrast  «CICLO» 1225 116 1247 123 · 4.25:1 ink #d6d6cb on #52655b
+dev-cedo-es-100: contrast  «DISPARO» 1115 116 1148 123 · 4.20:1 ink #d6d6cb on #52665b
+dev-cedo-es-100: crossed   «0» 620 301 625 308 · 15 edge pixels under the word
+dev-cedo-es-100: contrast  «9» 620 354 625 361 · 3.11:1 ink #d1201a on #cdc5b1
+dev-cedo-es-125: crossed   «CEDO ATENUADOR» 179 67 325 77 · 87 edge pixels under the word
+dev-cedo-es-125: crossed   «(Inserto 2 · Canal 1 · Bombo)» 332 66 510 81 · 112 edge pixels under the word
+dev-cedo-es-125: crossed   «MÁQUINA ATENUADORA» 272 133 382 146 · 18 edge pixels under the word
+dev-cedo-es-125: contrast  «LATENCIA» 1544 136 1591 144 · 4.38:1 ink #d6d6ca on #506359
+dev-cedo-es-125: contrast  «REDUCCIÓN» 1397 133 1451 144 · 4.40:1 ink #d6d6ca on #4f6358
+dev-cedo-es-125: contrast  «CICLO» 1292 136 1321 144 · 4.45:1 ink #d6d6ca on #4f6258
+dev-cedo-es-125: contrast  «DISPARO» 1155 136 1196 144 · 4.40:1 ink #d6d6ca on #4f6358
+dev-cedo-es-125: crossed   «0» 458 328 464 337 · 12 edge pixels under the word
+dev-cedo-es-125: contrast  «9» 458 380 464 388 · 3.08:1 ink #d1201a on #cdc4b0
+dev-chorda-en-100: contrast  «The modelled grand · today's model» 421 382 555 391 · 4.04:1 ink #a6a4a1 on #434240
+dev-chorda-en-125: contrast  «The modelled grand · today's model» 286 341 454 354 · 4.04:1 ink #a6a4a1 on #434240
+dev-chorda-es-100: contrast  «El piano de cola modelado · el modelo de» 421 382 592 391 · 4.04:1 ink #a6a4a1 on #434240
+dev-chorda-es-125: contrast  «El piano de cola modelado · el modelo de» 287 341 500 354 · 4.04:1 ink #a6a4a1 on #434240
+dev-comp-en-100: contrast  «GR 8.9 dB  ·  max 10.1 dB» 904 446 1017 454 · 4.38:1 ink #ba1513 on #d7d3c6
+dev-comp-en-100: contrast  «3» 467 449 472 456 · 4.17:1 ink #57534c on #c6bfab
+dev-comp-en-100: contrast  «4» 639 449 644 456 · 4.09:1 ink #57534c on #c5bdab
+dev-comp-en-100: contrast  «5» 811 449 816 456 · 4.27:1 ink #57534c on #c9c1ae
+dev-comp-en-100: contrast  «attack 4.9 ms · release 144 ms · 7.3 dB» 1270 683 1446 691 · 4.22:1 ink #ba1513 on #d0d0c8
+dev-comp-en-125: contrast  «GR 8.9 dB  ·  max 10.1 dB» 891 556 1032 567 · 4.43:1 ink #ba1513 on #d9d4c6
+dev-comp-en-125: contrast  «3» 345 563 351 571 · 4.26:1 ink #57534c on #c8c1ae
+dev-comp-en-125: contrast  «4» 560 563 566 571 · 4.01:1 ink #57534c on #c3bbab
+dev-comp-en-125: contrast  «5» 774 563 780 571 · 4.13:1 ink #57534c on #c6beab
+dev-comp-en-125: contrast  «-33.6» 1698 350 1729 361 · 4.21:1 ink #20693d on #d3cdbf
+dev-comp-en-125: contrast  «1.4» 1711 435 1728 446 · 4.34:1 ink #ba1513 on #d7d2c4
+dev-comp-en-125: contrast  «attack 4.9 ms · release 144 ms · 7.3 dB» 1348 853 1568 864 · 4.23:1 ink #ba1513 on #d5cfc6
+dev-comp-es-100: contrast  «RG 10.4 dB  ·  máx. 12.1 dB» 897 446 1017 454 · 4.48:1 ink #ba1513 on #dbd5c6
+dev-comp-es-100: contrast  «3» 467 449 472 456 · 4.17:1 ink #57534c on #c6bfab
+dev-comp-es-100: contrast  «4» 639 449 644 456 · 4.09:1 ink #57534c on #c5bdab
+dev-comp-es-100: contrast  «5» 811 449 816 456 · 4.27:1 ink #57534c on #c9c1ae
+dev-comp-es-100: contrast  «ataque 4.9 ms · lib. 144 ms · 7.3 dB» 1270 683 1428 693 · 4.06:1 ink #ba1513 on #c8cdc8
+dev-comp-es-125: contrast  «RG 10.4 dB  ·  máx. 12.1 dB» 881 556 1032 567 · 4.30:1 ink #ba1513 on #d7d1c1
+dev-comp-es-125: contrast  «3» 345 563 351 571 · 4.26:1 ink #57534c on #c8c1ae
+dev-comp-es-125: contrast  «4» 560 563 566 571 · 4.01:1 ink #57534c on #c3bbab
+dev-comp-es-125: contrast  «5» 774 563 780 571 · 4.13:1 ink #57534c on #c6beab
+dev-comp-es-125: contrast  «-19.7» 1698 350 1728 361 · 4.21:1 ink #20693d on #d3cdbf
+dev-comp-es-125: contrast  «2.9» 1710 435 1728 446 · 4.35:1 ink #ba1513 on #d8d2c4
+dev-comp-es-125: contrast  «12.1» 1704 453 1728 464 · 4.44:1 ink #ba1513 on #dad4c6
+dev-comp-es-125: contrast  «ataque 4.9 ms · lib. 144 ms · 7.3 dB» 1348 853 1546 867 · 4.06:1 ink #ba1513 on #c8cdc8
+dev-comparatio-en-100: contrast  «1» 340 631 344 639 · 3.59:1 ink #77abee on #464d58
+dev-comparatio-en-100: contrast  «A» 1192 641 1200 652 · 2.16:1 ink #f34987 on #6f4c53
+dev-comparatio-en-125: contrast  «1» 186 651 190 662 · 3.48:1 ink #77abee on #484f5a
+dev-comparatio-en-125: contrast  «A» 1250 666 1260 678 · 2.18:1 ink #f34987 on #6f4b53
+dev-comparatio-es-100: contrast  «1» 340 631 344 639 · 3.59:1 ink #77abee on #464d58
+dev-comparatio-es-100: contrast  «A» 1192 641 1200 652 · 2.16:1 ink #f34987 on #6f4c53
+dev-comparatio-es-125: contrast  «1» 186 651 190 662 · 3.48:1 ink #77abee on #484f5a
+dev-comparatio-es-125: contrast  «A» 1250 666 1260 678 · 2.18:1 ink #f34987 on #6f4b53
+dev-concentus-en-100: contrast  «Classic II» 507 159 548 167 · 3.29:1 ink #e3e8ed on #60829c
+dev-concentus-en-100: contrast  «Rate» 827 552 846 560 · 2.83:1 ink #76828d on #373c42
+dev-concentus-en-100: contrast  «0.80Hz» 821 611 854 619 · 3.01:1 ink #76828d on #33383e
+dev-concentus-en-100: contrast  «Voices» 957 552 985 560 · 2.83:1 ink #76828d on #373c42
+dev-concentus-en-100: contrast  «3» 968 611 973 619 · 3.01:1 ink #76828d on #33383e
+dev-concentus-en-100: contrast  «Delay» 1028 552 1051 562 · 2.83:1 ink #76828d on #373c42
+dev-concentus-en-100: contrast  «7.0ms» 1024 611 1053 619 · 2.97:1 ink #76828d on #34393f
+dev-concentus-en-100: contrast  «Depth» 1094 552 1119 562 · 2.83:1 ink #76828d on #373c42
+dev-concentus-en-100: contrast  «2.0ms» 1092 611 1121 619 · 3.01:1 ink #76828d on #33383e
+dev-concentus-en-125: contrast  «Classic II» 394 196 445 208 · 3.21:1 ink #e3e8ed on #62849e
+dev-concentus-en-125: contrast  «Rate» 796 688 819 698 · 2.83:1 ink #76828d on #373c42
+dev-concentus-en-125: contrast  «0.80Hz» 787 762 828 773 · 2.92:1 ink #76828d on #353a40
+dev-concentus-en-125: contrast  «Voices» 957 688 992 698 · 2.83:1 ink #76828d on #373c42
+dev-concentus-en-125: contrast  «3» 970 762 977 773 · 2.97:1 ink #76828d on #34393f
+dev-concentus-en-125: contrast  «Delay» 1046 688 1074 702 · 2.83:1 ink #76828d on #373c42
+dev-concentus-en-125: contrast  «7.0ms» 1041 762 1077 773 · 2.97:1 ink #76828d on #34393f
+dev-concentus-en-125: contrast  «Depth» 1129 688 1159 702 · 2.83:1 ink #76828d on #373c42
+dev-concentus-en-125: contrast  «2.0ms» 1126 762 1162 773 · 2.92:1 ink #76828d on #353a40
+dev-concentus-es-100: contrast  «Clásico II» 507 159 549 167 · 3.29:1 ink #e3e8ed on #60829c
+dev-concentus-es-100: contrast  «Velocidad» 816 552 857 560 · 2.83:1 ink #76828d on #373c42
+dev-concentus-es-100: contrast  «0.80Hz» 821 611 854 619 · 3.01:1 ink #76828d on #33383e
+dev-concentus-es-100: contrast  «Voces» 958 552 984 560 · 2.83:1 ink #76828d on #373c42
+dev-concentus-es-100: contrast  «3» 968 611 973 619 · 3.01:1 ink #76828d on #33383e
+dev-concentus-es-100: contrast  «Retardo» 1022 552 1055 560 · 2.83:1 ink #76828d on #373c42
+dev-concentus-es-100: contrast  «7.0ms» 1024 611 1053 619 · 2.97:1 ink #76828d on #34393f
+dev-concentus-es-100: contrast  «Profundidad» 1081 552 1133 560 · 2.83:1 ink #76828d on #373c42
+dev-concentus-es-100: contrast  «2.0ms» 1092 611 1121 619 · 3.01:1 ink #76828d on #33383e
+dev-concentus-es-125: contrast  «Clásico II» 394 196 447 208 · 3.21:1 ink #e3e8ed on #62849e
+dev-concentus-es-125: contrast  «Velocidad» 781 688 832 698 · 2.83:1 ink #76828d on #373c42
+dev-concentus-es-125: contrast  «0.80Hz» 787 762 828 773 · 2.92:1 ink #76828d on #353a40
+dev-concentus-es-125: contrast  «Voces» 958 688 990 698 · 2.83:1 ink #76828d on #373c42
+dev-concentus-es-125: contrast  «3» 970 762 977 773 · 2.97:1 ink #76828d on #34393f
+dev-concentus-es-125: contrast  «Retardo» 1039 688 1080 698 · 2.83:1 ink #76828d on #373c42
+dev-concentus-es-125: contrast  «7.0ms» 1041 762 1077 773 · 2.97:1 ink #76828d on #34393f
+dev-concentus-es-125: contrast  «Profundidad» 1112 688 1176 698 · 2.83:1 ink #76828d on #373c42
+dev-concentus-es-125: contrast  «2.0ms» 1126 762 1162 773 · 2.92:1 ink #76828d on #353a40
+dev-cribrum-en-100: contrast  «Follower» 424 525 460 533 · 4.39:1 ink #bbbfc8 on #5c4771
+dev-cribrum-en-100: contrast  «Curve» 424 601 449 609 · 4.39:1 ink #bbbfc8 on #5c4771
+dev-cribrum-en-100: contrast  «Edge» 1453 471 1474 481 · 4.00:1 ink #9076a6 on #291f30
+dev-cribrum-en-100: contrast  «30%» 1453 530 1475 538 · 4.19:1 ink #9076a6 on #251b2c
+dev-cribrum-en-100: contrast  «Vowel» 896 727 920 735 · 2.70:1 ink #9076a6 on #483855
+dev-cribrum-en-100: contrast  «A» 904 786 911 794 · 3.09:1 ink #9076a6 on #3f2f4c
+dev-cribrum-en-125: contrast  «Follower» 291 644 335 654 · 4.37:1 ink #bbbfc8 on #5d4772
+dev-cribrum-en-125: contrast  «Curve» 290 739 321 749 · 4.37:1 ink #bbbfc8 on #5d4772
+dev-cribrum-en-125: contrast  «Edge» 1578 575 1605 588 · 3.99:1 ink #9076a6 on #291f31
+dev-cribrum-en-125: contrast  «30%» 1577 651 1604 660 · 4.19:1 ink #9076a6 on #251b2c
+dev-cribrum-en-125: contrast  «Vowel» 880 896 910 907 · 2.74:1 ink #9076a6 on #473754
+dev-cribrum-en-125: contrast  «A» 891 972 900 981 · 3.05:1 ink #9076a6 on #40304d
+dev-cribrum-es-100: contrast  «Seguidor» 424 525 462 535 · 4.39:1 ink #bbbfc8 on #5c4771
+dev-cribrum-es-100: contrast  «Curva» 424 601 448 609 · 4.39:1 ink #bbbfc8 on #5c4771
+dev-cribrum-es-100: contrast  «Borde» 1451 471 1476 479 · 4.00:1 ink #9076a6 on #291f30
+dev-cribrum-es-100: contrast  «30%» 1453 530 1475 538 · 4.19:1 ink #9076a6 on #251b2c
+dev-cribrum-es-100: contrast  «Vocal» 897 727 920 735 · 2.70:1 ink #9076a6 on #483855
+dev-cribrum-es-100: contrast  «A» 904 786 911 794 · 3.09:1 ink #9076a6 on #3f2f4c
+dev-cribrum-es-125: contrast  «Seguidor» 290 644 338 658 · 4.37:1 ink #bbbfc8 on #5d4772
+dev-cribrum-es-125: contrast  «Curva» 290 739 321 749 · 4.37:1 ink #bbbfc8 on #5d4772
+dev-cribrum-es-125: contrast  «Borde» 1575 575 1605 585 · 3.99:1 ink #9076a6 on #291f31
+dev-cribrum-es-125: contrast  «30%» 1577 651 1604 660 · 4.19:1 ink #9076a6 on #251b2c
+dev-cribrum-es-125: contrast  «Vocal» 881 896 909 907 · 2.74:1 ink #9076a6 on #473754
+dev-cribrum-es-125: contrast  «A» 891 972 900 981 · 3.05:1 ink #9076a6 on #40304d
+dev-culmen-en-125: contrast  «100» 363 667 381 676 · 4.50:1 ink #6783a2 on #0f1a20
+dev-culmen-en-125: contrast  «1k» 598 667 610 676 · 4.42:1 ink #6783a2 on #0f1d17
+dev-culmen-en-125: contrast  «DELTA» 1454 598 1486 608 · 4.38:1 ink #e5e7ea on #536b8f
+dev-culmen-es-125: contrast  «100» 363 667 381 676 · 4.50:1 ink #6783a2 on #0f1a20
+dev-culmen-es-125: contrast  «1k» 598 667 610 676 · 4.42:1 ink #6783a2 on #0f1d17
+dev-culmen-es-125: contrast  «DELTA» 1454 598 1486 608 · 4.38:1 ink #e5e7ea on #536b8f
+dev-discrimen-es-100: contrast  «PARTE QUE ES TRANSITORIO» 970 482 1077 490 · 4.36:1 ink #718489 on #211925
+dev-discrimen-es-125: contrast  «PARTE QUE ES TRANSITORIO» 973 605 1107 615 · 4.41:1 ink #718489 on #201824
+dev-exemplar-en-100: crossed   «Loop» 622 777 645 787 · 5 edge pixels under the word
+dev-exemplar-en-125: crossed   «Loop» 538 834 566 848 · 6 edge pixels under the word
+dev-fervor-en-100: contrast  «Tape» 507 130 530 140 · 3.48:1 ink #e3e8ed on #a86c43
+dev-fervor-en-100: contrast  «30Hz» 836 611 860 619 · 4.43:1 ink #c39f92 on #4f3931
+dev-fervor-en-125: contrast  «Tape» 394 161 423 176 · 3.39:1 ink #e3e8ed on #aa6e45
+dev-fervor-es-100: contrast  «Cinta» 507 130 531 138 · 3.48:1 ink #e3e8ed on #a86c43
+dev-fervor-es-100: contrast  «30Hz» 836 611 860 619 · 4.43:1 ink #c39f92 on #4f3931
+dev-fervor-es-125: contrast  «Cinta» 394 161 424 172 · 3.39:1 ink #e3e8ed on #aa6e45
+dev-flexus-en-100: contrast  «LFO» 507 130 525 138 · 3.15:1 ink #e3e8ed on #9a73a9
+dev-flexus-en-100: contrast  «Delay» 1034 552 1057 562 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-en-100: contrast  «0.5ms» 1030 611 1059 619 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-en-100: contrast  «Attack» 1257 552 1285 560 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-en-100: contrast  «5.0ms» 1256 611 1285 619 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-en-100: contrast  «Release» 1322 552 1355 560 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-en-100: contrast  «200ms» 1323 611 1355 619 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-en-100: contrast  «Sensitivity» 1385 552 1430 562 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-en-100: contrast  «+24.0dB» 1387 611 1426 619 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-en-125: contrast  «LFO» 395 161 417 172 · 3.08:1 ink #e3e8ed on #9c75aa
+dev-flexus-en-125: contrast  «Delay» 1053 688 1081 702 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-en-125: contrast  «0.5ms» 1048 762 1084 773 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-en-125: contrast  «Attack» 1331 688 1367 698 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-en-125: contrast  «5.0ms» 1330 762 1366 773 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-en-125: contrast  «Release» 1413 688 1455 698 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-en-125: contrast  «200ms» 1413 762 1453 773 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-en-125: contrast  «Sensitivity» 1490 688 1546 702 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-en-125: contrast  «+24.0dB» 1494 762 1543 773 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-es-100: contrast  «LFO» 507 130 525 138 · 3.15:1 ink #e3e8ed on #9a73a9
+dev-flexus-es-100: contrast  «Retardo» 1028 552 1061 560 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-es-100: contrast  «0.5ms» 1030 611 1059 619 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-es-100: contrast  «Ataque» 1256 552 1286 562 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-es-100: contrast  «5.0ms» 1256 611 1285 619 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-es-100: contrast  «Liberación» 1316 552 1361 560 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-es-100: contrast  «200ms» 1323 611 1355 619 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-es-100: contrast  «Sensibilidad» 1381 552 1432 560 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-es-100: contrast  «+24.0dB» 1387 611 1426 619 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-es-125: contrast  «LFO» 395 161 417 172 · 3.08:1 ink #e3e8ed on #9c75aa
+dev-flexus-es-125: contrast  «Retardo» 1046 688 1087 698 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-es-125: contrast  «0.5ms» 1048 762 1084 773 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-es-125: contrast  «Ataque» 1329 688 1366 702 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-es-125: contrast  «5.0ms» 1330 762 1366 773 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-es-125: contrast  «Liberación» 1406 688 1461 698 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-es-125: contrast  «200ms» 1413 762 1453 773 · 3.10:1 ink #9777a5 on #44304c
+dev-flexus-es-125: contrast  «Sensibilidad» 1486 688 1551 698 · 3.06:1 ink #9777a5 on #45314d
+dev-flexus-es-125: contrast  «+24.0dB» 1494 762 1543 773 · 3.10:1 ink #9777a5 on #44304c
+dev-fractus-en-100: contrast  «2» 633 139 638 146 · 4.18:1 ink #718489 on #182125
+dev-fractus-en-100: contrast  «3» 831 139 836 146 · 4.38:1 ink #718489 on #131d21
+dev-fractus-en-100: contrast  «4» 1029 139 1034 146 · 4.38:1 ink #718489 on #131d21
+dev-fractus-en-100: contrast  «REPEAT» 343 165 373 172 · 4.46:1 ink #f04c92 on #28242c
+dev-fractus-en-100: contrast  «REVERSE» 343 202 378 209 · 4.22:1 ink #718489 on #182024
+dev-fractus-en-100: contrast  «TAPE STOP» 343 240 384 247 · 4.27:1 ink #718489 on #171f23
+dev-fractus-en-100: contrast  «SHUFFLE» 343 278 378 285 · 4.31:1 ink #718489 on #171e22
+dev-fractus-en-100: contrast  «PITCH JUMP» 343 315 389 322 · 4.36:1 ink #718489 on #161d20
+dev-fractus-en-100: contrast  «CRUSH» 343 353 368 360 · 4.40:1 ink #718489 on #151c1f
+dev-fractus-en-100: contrast  «FILTER SWEEP» 343 390 398 397 · 4.44:1 ink #718489 on #151b1e
+dev-fractus-en-100: contrast  «GATE» 343 428 363 435 · 4.49:1 ink #718489 on #141a1d
+dev-fractus-en-100: crossed   «+19» 1481 174 1495 181 · 4 edge pixels under the word
+dev-fractus-en-100: contrast  «-12» 1281 364 1294 371 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-en-100: contrast  «+0» 1285 295 1294 302 · 4.40:1 ink #718489 on #151c20
+dev-fractus-en-100: contrast  «+12» 1280 225 1294 232 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-en-125: contrast  «2» 552 175 558 184 · 4.18:1 ink #718489 on #182125
+dev-fractus-en-125: contrast  «3» 799 175 805 184 · 4.38:1 ink #718489 on #131d21
+dev-fractus-en-125: contrast  «4» 1047 175 1053 184 · 4.38:1 ink #718489 on #131d21
+dev-fractus-en-125: contrast  «REPEAT» 189 207 226 215 · 4.46:1 ink #f04c92 on #28242c
+dev-fractus-en-125: contrast  «REVERSE» 189 254 234 262 · 4.22:1 ink #718489 on #182024
+dev-fractus-en-125: contrast  «TAPE STOP» 189 301 241 309 · 4.27:1 ink #718489 on #171f23
+dev-fractus-en-125: contrast  «SHUFFLE» 189 348 232 357 · 4.31:1 ink #718489 on #171e22
+dev-fractus-en-125: contrast  «PITCH JUMP» 189 395 246 403 · 4.36:1 ink #718489 on #161d20
+dev-fractus-en-125: contrast  «CRUSH» 189 442 221 450 · 4.40:1 ink #718489 on #151c1f
+dev-fractus-en-125: contrast  «FILTER SWEEP» 189 489 258 497 · 4.44:1 ink #718489 on #151b1e
+dev-fractus-en-125: contrast  «GATE» 189 536 213 544 · 4.49:1 ink #718489 on #141a1d
+dev-fractus-en-125: crossed   «+19» 1612 219 1630 227 · 8 edge pixels under the word
+dev-fractus-en-125: contrast  «-12» 1362 456 1378 464 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-en-125: contrast  «+0» 1367 370 1378 378 · 4.40:1 ink #718489 on #151c20
+dev-fractus-en-125: contrast  «+12» 1361 283 1379 291 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-es-100: contrast  «2» 655 139 660 146 · 4.18:1 ink #718489 on #182125
+dev-fractus-es-100: contrast  «3» 846 139 851 146 · 4.38:1 ink #718489 on #131d21
+dev-fractus-es-100: contrast  «4» 1036 139 1041 146 · 4.38:1 ink #718489 on #131d21
+dev-fractus-es-100: contrast  «REPETICIÓN» 343 163 388 172 · 4.46:1 ink #f04c92 on #28242d
+dev-fractus-es-100: contrast  «REVERSO» 343 202 378 209 · 4.22:1 ink #718489 on #182024
+dev-fractus-es-100: contrast  «PARADA DE CINTA» 343 240 411 247 · 4.27:1 ink #718489 on #171f23
+dev-fractus-es-100: contrast  «BARAJADO» 343 278 384 285 · 4.31:1 ink #718489 on #171e22
+dev-fractus-es-100: contrast  «SALTO DE TONO» 343 315 402 322 · 4.36:1 ink #718489 on #161d20
+dev-fractus-es-100: contrast  «TRITURACIÓN» 343 351 394 360 · 4.40:1 ink #718489 on #151c1f
+dev-fractus-es-100: contrast  «BARRIDO DE FILTRO» 343 390 417 397 · 4.44:1 ink #718489 on #151b1e
+dev-fractus-es-100: contrast  «PUERTA» 343 428 373 435 · 4.49:1 ink #718489 on #141a1d
+dev-fractus-es-100: crossed   «+19» 1481 174 1495 181 · 4 edge pixels under the word
+dev-fractus-es-100: contrast  «-12» 1281 364 1294 371 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-es-100: contrast  «+0» 1285 295 1294 302 · 4.40:1 ink #718489 on #151c20
+dev-fractus-es-100: contrast  «+12» 1280 225 1294 232 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-es-125: contrast  «2» 579 175 585 184 · 4.18:1 ink #718489 on #182125
+dev-fractus-es-125: contrast  «3» 818 175 824 184 · 4.38:1 ink #718489 on #131d21
+dev-fractus-es-125: contrast  «4» 1056 175 1062 184 · 4.38:1 ink #718489 on #131d21
+dev-fractus-es-125: contrast  «REPETICIÓN» 189 204 246 215 · 4.46:1 ink #f04c92 on #28242d
+dev-fractus-es-125: contrast  «REVERSO» 189 254 234 262 · 4.22:1 ink #718489 on #182024
+dev-fractus-es-125: contrast  «PARADA DE CINTA» 189 301 274 309 · 4.27:1 ink #718489 on #171f23
+dev-fractus-es-125: contrast  «BARAJADO» 189 348 240 357 · 4.31:1 ink #718489 on #171e22
+dev-fractus-es-125: contrast  «SALTO DE TONO» 189 395 262 403 · 4.36:1 ink #718489 on #161d20
+dev-fractus-es-125: contrast  «TRITURACIÓN» 189 439 253 450 · 4.40:1 ink #718489 on #151c1f
+dev-fractus-es-125: contrast  «BARRIDO DE FILTRO» 189 489 281 497 · 4.44:1 ink #718489 on #151b1e
+dev-fractus-es-125: contrast  «PUERTA» 189 536 226 544 · 4.49:1 ink #718489 on #141a1d
+dev-fractus-es-125: crossed   «+19» 1612 219 1630 227 · 8 edge pixels under the word
+dev-fractus-es-125: contrast  «-12» 1362 456 1378 464 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-es-125: contrast  «+0» 1367 370 1378 378 · 4.40:1 ink #718489 on #151c20
+dev-fractus-es-125: contrast  «+12» 1361 283 1379 291 · 4.44:1 ink #718489 on #151b1f
+dev-fragor-en-100: contrast  «FRAGOR» 942 315 977 323 · 4.06:1 ink #4f3a17 on #bc9b48
+dev-fragor-en-125: contrast  «FRAGOR» 939 383 983 392 · 4.21:1 ink #4f3a17 on #bf9e4b
+dev-fragor-es-100: contrast  «FRAGOR» 942 315 977 323 · 4.06:1 ink #4f3a17 on #bc9b48
+dev-fragor-es-125: contrast  «FRAGOR» 939 383 983 392 · 4.21:1 ink #4f3a17 on #bf9e4b
+dev-gate-en-100: contrast  «GAIN» 516 293 534 300 · 4.15:1 ink #7e0f0d on #9ca585
+dev-gate-en-100: contrast  «−40dB» 538 293 568 301 · 4.21:1 ink #7e0f0d on #9aa787
+dev-gate-en-125: contrast  «GAIN» 405 368 427 377 · 4.35:1 ink #7e0f0d on #9caa8a
+dev-gate-en-125: contrast  «−40dB» 433 366 471 377 · 4.20:1 ink #7e0f0d on #99a787
+dev-gate-es-100: contrast  «GANANCIA» 516 293 556 300 · 4.15:1 ink #7e0f0d on #9ca585
+dev-gate-es-125: contrast  «GANANCIA» 405 368 454 377 · 4.10:1 ink #7e0f0d on #97a585
+dev-impetus-en-100: contrast  «Crossover» 1207 542 1250 550 · 2.78:1 ink #7d8279 on #3c3d3a
+dev-impetus-en-100: contrast  «200Hz» 1213 621 1243 629 · 3.01:1 ink #7d8279 on #363834
+dev-impetus-en-125: contrast  «Crossover» 1269 676 1322 687 · 2.84:1 ink #7d8279 on #3a3c38
+dev-impetus-en-125: contrast  «200Hz» 1276 775 1315 786 · 3.05:1 ink #7d8279 on #363734
+dev-impetus-es-100: contrast  «Cruce» 1216 542 1241 550 · 2.78:1 ink #7d8279 on #3c3d3a
+dev-impetus-es-100: contrast  «200Hz» 1213 621 1243 629 · 3.01:1 ink #7d8279 on #363834
+dev-impetus-es-125: contrast  «Cruce» 1279 676 1311 687 · 2.92:1 ink #7d8279 on #383a37
+dev-impetus-es-125: contrast  «200Hz» 1276 775 1315 786 · 3.05:1 ink #7d8279 on #363734
+dev-lapsus-en-100: contrast  «Paste» 609 700 636 708 · 2.68:1 ink #657274 on #1f3330
+dev-lapsus-en-125: contrast  «Paste» 522 874 554 885 · 2.64:1 ink #667375 on #213532
+dev-lapsus-es-100: contrast  «Pegar» 608 700 636 710 · 2.68:1 ink #657274 on #1f3330
+dev-lapsus-es-125: contrast  «Pegar» 522 874 556 888 · 2.64:1 ink #667375 on #213532
+dev-latitudo-en-100: contrast  «L» 467 359 472 366 · 4.50:1 ink #718489 on #111b17
+dev-latitudo-en-100: contrast  «R» 612 359 617 366 · 4.50:1 ink #718489 on #111b17
+dev-latitudo-en-100: contrast  «Amount» 1270 579 1303 587 · 2.88:1 ink #68877d on #2d3e38
+dev-latitudo-en-100: contrast  «50%» 1275 629 1297 637 · 3.06:1 ink #68877d on #293a34
+dev-latitudo-en-100: contrast  «Off: set a delay» 1314 595 1383 605 · 2.89:1 ink #718489 on #2c3e38
+dev-latitudo-en-125: contrast  «-12» 468 261 484 269 · 4.45:1 ink #718489 on #101c1c
+dev-latitudo-en-125: contrast  «L» 344 450 350 458 · 4.50:1 ink #718489 on #111b17
+dev-latitudo-en-125: contrast  «R» 526 450 532 458 · 4.50:1 ink #718489 on #111b17
+dev-latitudo-en-125: contrast  «Amount» 1347 723 1388 733 · 2.84:1 ink #68877d on #2e3f39
+dev-latitudo-en-125: contrast  «50%» 1356 787 1382 797 · 3.02:1 ink #68877d on #293b35
+dev-latitudo-en-125: contrast  «Off: set a delay» 1403 743 1490 757 · 2.94:1 ink #718489 on #2b3d37
+dev-latitudo-es-100: contrast  «I» 467 359 469 366 · 4.50:1 ink #718489 on #111b17
+dev-latitudo-es-100: contrast  «D» 612 359 617 366 · 4.50:1 ink #718489 on #111b17
+dev-latitudo-es-100: contrast  «Cantidad» 1273 579 1311 587 · 2.88:1 ink #68877d on #2d3e38
+dev-latitudo-es-100: contrast  «50%» 1281 629 1303 637 · 3.06:1 ink #68877d on #293a34
+dev-latitudo-es-100: contrast  «Apagado: elige un retardo» 1320 595 1439 605 · 2.89:1 ink #718489 on #2c3e38
+dev-latitudo-es-125: contrast  «-12» 468 261 484 269 · 4.45:1 ink #718489 on #101c1c
+dev-latitudo-es-125: contrast  «I» 344 450 347 458 · 4.50:1 ink #718489 on #111b17
+dev-latitudo-es-125: contrast  «D» 526 450 532 458 · 4.50:1 ink #718489 on #111b17
+dev-latitudo-es-125: contrast  «Cantidad» 1351 723 1399 733 · 2.80:1 ink #68877d on #2e403a
+dev-latitudo-es-125: contrast  «50%» 1363 787 1389 797 · 3.02:1 ink #68877d on #293b35
+dev-latitudo-es-125: contrast  «Apagado: elige un retardo» 1410 743 1559 757 · 2.94:1 ink #718489 on #2b3d37
+dev-lenis-en-100: contrast  «CUT PER FREQUENCY» 427 241 507 249 · 4.40:1 ink #718489 on #151c1f
+dev-lenis-en-100: crossed   «1» 663 605 667 612 · 14 edge pixels under the word
+dev-lenis-en-100: contrast  «BAND» 910 830 931 837 · 2.94:1 ink #7d8688 on #304039
+dev-lenis-en-100: contrast  «1» 921 853 926 861 · 1.45:1 ink #1f6a59 on #398474
+dev-lenis-en-100: contrast  «2» 945 853 951 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-en-100: contrast  «3» 970 853 976 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-en-100: contrast  «4» 995 853 1001 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-en-100: contrast  «5» 1019 853 1025 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-en-100: contrast  «6» 1044 853 1050 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-en-100: contrast  «Frequency» 1076 837 1121 847 · 3.03:1 ink #7b8586 on #2c3d35
+dev-lenis-en-100: contrast  «150Hz» 1080 896 1116 904 · 2.60:1 ink #5e7a6d on #293931
+dev-lenis-en-100: contrast  «Amount» 1152 837 1185 845 · 3.03:1 ink #7b8586 on #2c3d35
+dev-lenis-en-100: contrast  «0%» 1161 896 1176 904 · 4.20:1 ink #8f9a98 on #293931
+dev-lenis-en-100: contrast  «Width» 1238 837 1263 845 · 3.03:1 ink #7b8586 on #2c3d35
+dev-lenis-en-100: contrast  «1.00octaves» 1212 896 1289 904 · 2.60:1 ink #5e7a6d on #293931
+dev-lenis-en-125: contrast  «CUT PER FREQUENCY» 294 271 394 282 · 4.40:1 ink #718489 on #151c1f
+dev-lenis-en-125: crossed   «1» 589 637 594 645 · 16 edge pixels under the word
+dev-lenis-en-125: contrast  «BAND» 898 902 924 910 · 2.94:1 ink #7c8687 on #2f4038
+dev-lenis-en-125: contrast  «1» 912 928 917 939 · 1.45:1 ink #206a59 on #3b8474
+dev-lenis-en-125: contrast  «2» 942 928 949 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-en-125: contrast  «3» 973 928 980 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-en-125: contrast  «4» 1004 928 1011 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-en-125: contrast  «5» 1035 928 1042 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-en-125: contrast  «6» 1066 928 1073 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-en-125: contrast  «Frequency» 1106 908 1161 922 · 2.99:1 ink #7b8586 on #2d3e36
+dev-lenis-en-125: contrast  «150Hz» 1110 982 1155 993 · 2.57:1 ink #5e7a6e on #293a32
+dev-lenis-en-125: contrast  «Amount» 1199 908 1240 918 · 2.99:1 ink #7b8586 on #2d3e36
+dev-lenis-en-125: contrast  «0%» 1211 983 1229 993 · 4.20:1 ink #8f9a99 on #293932
+dev-lenis-en-125: contrast  «Width» 1308 908 1340 918 · 2.99:1 ink #7b8586 on #2d3e36
+dev-lenis-en-125: contrast  «1.00octaves» 1275 982 1371 993 · 2.57:1 ink #5e7a6e on #293a32
+dev-lenis-es-100: contrast  «ATENUACIÓN POR FRECUENCIA» 427 239 544 248 · 4.36:1 ink #718489 on #161d20
+dev-lenis-es-100: crossed   «1» 663 605 667 612 · 14 edge pixels under the word
+dev-lenis-es-100: contrast  «BANDA» 912 830 938 837 · 2.94:1 ink #7d8688 on #304039
+dev-lenis-es-100: contrast  «1» 923 853 928 861 · 1.45:1 ink #1f6a59 on #398474
+dev-lenis-es-100: contrast  «2» 947 853 953 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-es-100: contrast  «3» 972 853 978 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-es-100: contrast  «4» 997 853 1003 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-es-100: contrast  «5» 1021 853 1027 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-es-100: contrast  «6» 1046 853 1052 861 · 3.74:1 ink #70767a on #141d1a
+dev-lenis-es-100: contrast  «Frecuencia» 1078 837 1125 845 · 3.03:1 ink #7b8586 on #2c3d35
+dev-lenis-es-100: contrast  «150Hz» 1083 896 1119 904 · 2.60:1 ink #5e7a6d on #293931
+dev-lenis-es-100: contrast  «Cantidad» 1154 837 1192 845 · 3.03:1 ink #7b8586 on #2c3d35
+dev-lenis-es-100: contrast  «0%» 1166 896 1181 904 · 4.20:1 ink #8f9a98 on #293931
+dev-lenis-es-100: contrast  «Anchura» 1238 837 1273 845 · 3.03:1 ink #7b8586 on #2c3d35
+dev-lenis-es-100: contrast  «1.00octavas» 1217 896 1294 904 · 2.60:1 ink #5e7a6d on #293931
+dev-lenis-es-125: contrast  «ATENUACIÓN POR FRECUENCIA» 294 268 440 279 · 4.39:1 ink #718489 on #161c20
+dev-lenis-es-125: crossed   «1» 589 637 594 645 · 16 edge pixels under the word
+dev-lenis-es-125: contrast  «BANDA» 901 902 933 910 · 2.94:1 ink #7c8687 on #2f4038
+dev-lenis-es-125: contrast  «1» 915 928 920 939 · 1.45:1 ink #206a59 on #3b8474
+dev-lenis-es-125: contrast  «2» 945 928 952 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-es-125: contrast  «3» 976 928 983 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-es-125: contrast  «4» 1007 928 1014 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-es-125: contrast  «5» 1038 928 1045 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-es-125: contrast  «6» 1069 928 1076 939 · 3.74:1 ink #707679 on #141d19
+dev-lenis-es-125: contrast  «Frecuencia» 1109 908 1167 918 · 2.99:1 ink #7b8586 on #2d3e36
+dev-lenis-es-125: contrast  «150Hz» 1115 982 1160 993 · 2.57:1 ink #5e7a6e on #293a32
+dev-lenis-es-125: contrast  «Cantidad» 1203 908 1250 918 · 2.99:1 ink #7b8586 on #2d3e36
+dev-lenis-es-125: contrast  «0%» 1218 983 1236 993 · 4.20:1 ink #8f9a99 on #293932
+dev-lenis-es-125: contrast  «Anchura» 1308 908 1353 918 · 2.99:1 ink #7b8586 on #2d3e36
+dev-lenis-es-125: contrast  «1.00octavas» 1282 982 1378 993 · 2.57:1 ink #5e7a6e on #293a32
+dev-libra-en-100: contrast  «Stereo» 416 553 447 561 · 4.36:1 ink #12171c on #3e8b62
+dev-libra-en-125: contrast  «Stereo» 281 691 320 702 · 4.41:1 ink #12171c on #3f8c63
+dev-libra-es-100: contrast  «Estéreo» 413 553 450 561 · 4.36:1 ink #12171c on #3e8b62
+dev-libra-es-125: contrast  «Estéreo» 278 691 322 702 · 4.41:1 ink #12171c on #3f8c63
+dev-limiter-es-100: contrast  «Conformado: Plano» 1144 465 1232 473 · 4.08:1 ink #967d81 on #2c2223
+dev-limiter-es-125: contrast  «Conformado: Plano» 1190 580 1301 591 · 4.08:1 ink #967d81 on #2c2223
+dev-loquax-en-125: contrast  «-30» 1411 193 1428 201 · 4.46:1 ink #639c6b on #212c28
+dev-loquax-es-125: contrast  «-30» 1411 193 1428 201 · 4.46:1 ink #639c6b on #212c28
+dev-modulus-en-100: contrast  «A» 546 475 553 484 · 4.19:1 ink #192414 on #7a866d
+dev-modulus-en-100: contrast  «C» 740 475 747 484 · 4.19:1 ink #192414 on #7a866d
+dev-modulus-en-100: contrast  «BAKE» 1042 583 1065 591 · 2.87:1 ink #7b7676 on #3d2f29
+dev-modulus-en-125: contrast  «A» 441 456 450 469 · 4.19:1 ink #192414 on #7a866d
+dev-modulus-en-125: contrast  «C» 684 456 693 469 · 4.19:1 ink #192414 on #7a866d
+dev-modulus-en-125: contrast  «BAKE» 1064 592 1091 602 · 2.84:1 ink #7c7676 on #3e302a
+dev-modulus-es-100: contrast  «A» 546 475 553 484 · 4.19:1 ink #192414 on #7a866d
+dev-modulus-es-100: contrast  «C» 740 475 747 484 · 4.19:1 ink #192414 on #7a866d
+dev-modulus-es-100: contrast  «FIJAR» 1042 583 1067 591 · 2.87:1 ink #7b7676 on #3d2f29
+dev-modulus-es-125: contrast  «A» 441 456 450 469 · 4.19:1 ink #192414 on #7a866d
+dev-modulus-es-125: contrast  «C» 684 456 693 469 · 4.19:1 ink #192414 on #7a866d
+dev-modulus-es-125: contrast  «FIJAR» 1064 592 1094 602 · 2.84:1 ink #7c7676 on #3e302a
+dev-multiband-en-100: crossed   «4» 1348 359 1353 366 · 10 edge pixels under the word
+dev-multiband-en-100: contrast  «side» 1382 317 1398 324 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-en-100: contrast  «mid» 1338 317 1352 324 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-en-125: crossed   «3» 1274 450 1280 458 · 6 edge pixels under the word
+dev-multiband-en-125: crossed   «4» 1445 450 1451 458 · 12 edge pixels under the word
+dev-multiband-en-125: contrast  «side» 1488 397 1508 405 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-en-125: contrast  «mid» 1433 397 1451 405 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-es-100: crossed   «4» 1348 359 1353 366 · 10 edge pixels under the word
+dev-multiband-es-100: contrast  «lados» 1378 317 1398 324 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-es-100: contrast  «medio» 1325 317 1348 324 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-es-125: crossed   «3» 1274 450 1280 458 · 6 edge pixels under the word
+dev-multiband-es-125: crossed   «4» 1445 450 1451 458 · 12 edge pixels under the word
+dev-multiband-es-125: contrast  «lados» 1482 397 1508 405 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-es-125: contrast  «medio» 1415 397 1445 405 · 4.49:1 ink #a948ea on #0f0914
+dev-nitor-en-100: contrast  «LOWS» 834 376 856 383 · 3.67:1 ink #a5758c on #402522
+dev-nitor-en-100: contrast  «LOW MIDS» 876 255 914 262 · 3.92:1 ink #a5758c on #39211e
+dev-nitor-en-100: contrast  «PRESENCE» 1005 255 1045 262 · 3.92:1 ink #a5758c on #39211e
+dev-nitor-en-100: contrast  «AIR» 1069 376 1082 383 · 3.71:1 ink #a5758c on #3f2422
+dev-nitor-en-100: contrast  «Amount» 944 316 977 324 · 3.00:1 ink #a5758c on #4e3422
+dev-nitor-en-125: contrast  «LOWS» 802 471 829 479 · 3.80:1 ink #a5758c on #3c231f
+dev-nitor-en-125: contrast  «LOW MIDS» 855 321 902 329 · 3.83:1 ink #a5758c on #3c2220
+dev-nitor-en-125: contrast  «PRESENCE» 1016 321 1066 329 · 3.80:1 ink #a5758c on #3c2320
+dev-nitor-en-125: contrast  «AIR» 1096 471 1112 479 · 3.83:1 ink #a5758c on #3c221f
+dev-nitor-en-125: contrast  «Amount» 939 393 980 403 · 2.94:1 ink #a5758c on #503525
+dev-nitor-es-100: contrast  «GRAVES» 830 376 860 383 · 3.62:1 ink #a5758c on #412622
+dev-nitor-es-100: contrast  «MEDIOS GRAVES» 864 255 925 262 · 3.87:1 ink #a5758c on #3a221e
+dev-nitor-es-100: contrast  «PRESENCIA» 1004 255 1047 262 · 3.89:1 ink #a5758c on #39221e
+dev-nitor-es-100: contrast  «AIRE» 1067 376 1085 383 · 3.71:1 ink #a5758c on #3f2422
+dev-nitor-es-100: contrast  «Cantidad» 941 316 979 324 · 3.00:1 ink #a5758c on #4e3422
+dev-nitor-es-125: contrast  «GRAVES» 797 471 834 479 · 3.76:1 ink #a5758c on #3d241f
+dev-nitor-es-125: contrast  «MEDIOS GRAVES» 840 321 916 329 · 3.75:1 ink #a5758c on #3d2420
+dev-nitor-es-125: contrast  «PRESENCIA» 1015 321 1069 329 · 3.80:1 ink #a5758c on #3c2320
+dev-nitor-es-125: contrast  «AIRE» 1093 471 1115 479 · 3.80:1 ink #a5758c on #3c231f
+dev-nitor-es-125: contrast  «Cantidad» 936 393 983 403 · 2.94:1 ink #a5758c on #503524
+dev-organum-en-100: crossed   «8» 471 557 477 565 · 12 edge pixels under the word
+dev-organum-en-100: crossed   «8» 514 557 520 565 · 12 edge pixels under the word
+dev-organum-en-100: crossed   «8» 558 557 564 565 · 12 edge pixels under the word
+dev-organum-en-100: crossed   «0» 601 294 607 302 · 12 edge pixels under the word
+dev-organum-en-100: crossed   «0» 688 294 694 302 · 12 edge pixels under the word
+dev-organum-en-100: crossed   «0» 818 294 824 302 · 12 edge pixels under the word
+dev-organum-en-125: crossed   «8» 348 559 355 570 · 14 edge pixels under the word
+dev-organum-en-125: crossed   «8» 402 559 409 570 · 14 edge pixels under the word
+dev-organum-en-125: crossed   «8» 457 559 464 570 · 14 edge pixels under the word
+dev-organum-en-125: crossed   «0» 511 231 518 242 · 14 edge pixels under the word
+dev-organum-en-125: crossed   «0» 620 231 627 242 · 14 edge pixels under the word
+dev-organum-en-125: crossed   «0» 783 231 790 242 · 14 edge pixels under the word
+dev-organum-es-100: crossed   «8» 471 557 477 565 · 12 edge pixels under the word
+dev-organum-es-100: crossed   «8» 514 557 520 565 · 12 edge pixels under the word
+dev-organum-es-100: crossed   «8» 558 557 564 565 · 12 edge pixels under the word
+dev-organum-es-100: crossed   «0» 601 294 607 302 · 12 edge pixels under the word
+dev-organum-es-100: crossed   «0» 688 294 694 302 · 12 edge pixels under the word
+dev-organum-es-100: crossed   «0» 818 294 824 302 · 12 edge pixels under the word
+dev-organum-es-125: crossed   «8» 348 559 355 570 · 14 edge pixels under the word
+dev-organum-es-125: crossed   «8» 402 559 409 570 · 14 edge pixels under the word
+dev-organum-es-125: crossed   «8» 457 559 464 570 · 14 edge pixels under the word
+dev-organum-es-125: crossed   «0» 511 231 518 242 · 14 edge pixels under the word
+dev-organum-es-125: crossed   «0» 620 231 627 242 · 14 edge pixels under the word
+dev-organum-es-125: crossed   «0» 783 231 790 242 · 14 edge pixels under the word
+dev-phasis-en-100: contrast  «Edge» 1372 552 1393 562 · 2.94:1 ink #957c6a on #43372f
+dev-phasis-en-100: contrast  «30%» 1372 611 1394 619 · 3.02:1 ink #957c6a on #42352d
+dev-phasis-en-125: contrast  «Edge» 1477 688 1504 702 · 2.93:1 ink #957c6a on #44372f
+dev-phasis-en-125: contrast  «30%» 1476 763 1503 773 · 3.02:1 ink #957c6a on #42352d
+dev-phasis-es-100: contrast  «Borde» 1370 552 1395 560 · 2.94:1 ink #957c6a on #43372f
+dev-phasis-es-100: contrast  «30%» 1372 611 1394 619 · 3.02:1 ink #957c6a on #42352d
+dev-phasis-es-125: contrast  «Borde» 1474 688 1505 698 · 2.93:1 ink #957c6a on #44372f
+dev-phasis-es-125: contrast  «30%» 1476 763 1503 773 · 3.02:1 ink #957c6a on #42352d
+dev-pulsus-en-100: contrast  «Cutoff» 813 797 840 805 · 2.72:1 ink #79828a on #3b3f43
+dev-pulsus-en-100: contrast  «1.00kHz» 807 856 845 864 · 2.97:1 ink #79828a on #36393d
+dev-pulsus-en-100: contrast  «Resonance» 871 797 918 805 · 2.72:1 ink #79828a on #3b3f42
+dev-pulsus-en-100: contrast  «10%» 883 856 905 864 · 2.98:1 ink #79828a on #35393d
+dev-pulsus-en-100: contrast  «Env → cutoff» 935 797 990 805 · 2.72:1 ink #79828a on #3b3f42
+dev-pulsus-en-100: contrast  «+0.0st» 947 856 977 864 · 2.85:1 ink #79828a on #383c3f
+dev-pulsus-en-125: contrast  «Cutoff» 775 859 808 869 · 2.67:1 ink #79828a on #3c4044
+dev-pulsus-en-125: contrast  «1.00kHz» 769 933 815 944 · 2.97:1 ink #79828a on #36393d
+dev-pulsus-en-125: contrast  «Resonance» 849 859 906 869 · 2.72:1 ink #79828a on #3b3f43
+dev-pulsus-en-125: contrast  «10%» 864 933 891 944 · 2.97:1 ink #79828a on #36393d
+dev-pulsus-en-125: contrast  «Env → cutoff» 929 859 997 869 · 2.67:1 ink #79828a on #3c4044
+dev-pulsus-en-125: contrast  «+0.0st» 943 933 982 944 · 2.97:1 ink #79828a on #36393d
+dev-pulsus-es-100: contrast  «Corte» 814 797 837 805 · 2.72:1 ink #79828a on #3b3f43
+dev-pulsus-es-100: contrast  «1.00kHz» 807 856 845 864 · 2.97:1 ink #79828a on #36393d
+dev-pulsus-es-100: contrast  «Resonancia» 869 797 918 805 · 2.72:1 ink #79828a on #3b3f43
+dev-pulsus-es-100: contrast  «10%» 883 856 905 864 · 2.98:1 ink #79828a on #35393d
+dev-pulsus-es-100: contrast  «ENV→CRT» 940 797 984 805 · 2.72:1 ink #79828a on #3b3f42
+dev-pulsus-es-100: contrast  «+0.0st» 947 856 977 864 · 2.85:1 ink #79828a on #383c3f
+dev-pulsus-es-125: contrast  «Corte» 777 859 806 869 · 2.72:1 ink #79828a on #3b3f43
+dev-pulsus-es-125: contrast  «1.00kHz» 769 933 815 944 · 2.97:1 ink #79828a on #36393d
+dev-pulsus-es-125: contrast  «Resonancia» 847 859 907 869 · 2.67:1 ink #79828a on #3c4044
+dev-pulsus-es-125: contrast  «10%» 864 933 891 944 · 2.97:1 ink #79828a on #36393d
+dev-pulsus-es-125: contrast  «ENV→CRT» 936 859 989 869 · 2.72:1 ink #79828a on #3b3f43
+dev-pulsus-es-125: contrast  «+0.0st» 943 933 982 944 · 2.97:1 ink #79828a on #36393d
+dev-purus-en-100: crossed   «PURUS REPAIR» 335 62 417 70 · 44 edge pixels under the word
+dev-purus-en-125: crossed   «PURUS REPAIR» 180 67 281 77 · 62 edge pixels under the word
+dev-purus-en-125: crossed   «(Insert 3 · Strip 6 · Chords)» 288 66 454 82 · 130 edge pixels under the word
+dev-purus-en-125: contrast  «2.00Hz» 611 821 665 831 · 4.48:1 ink #afa483 on #413b2e
+dev-purus-es-125: crossed   «(Inserto 2 · Canal 1 · Bombo)» 345 66 523 81 · 156 edge pixels under the word
+dev-saltator-en-100: crossed   «Compás» 450 636 487 646 · 8 edge pixels under the word
+dev-saltator-en-100: contrast  «C#3» 518 701 536 709 · 2.84:1 ink #e3e8ed on #b27799
+dev-saltator-en-100: contrast  «Bounce» 528 721 560 729 · 2.72:1 ink #e3e8ed on #b8799d
+dev-saltator-en-125: crossed   «Compás» 322 659 369 673 · 13 edge pixels under the word
+dev-saltator-en-125: contrast  «C#3» 407 740 429 750 · 2.88:1 ink #e3e8ed on #b17699
+dev-saltator-en-125: contrast  «Bounce» 421 765 460 775 · 2.69:1 ink #e3e8ed on #b97a9e
+dev-saltator-es-100: crossed   «Compás» 450 636 487 646 · 8 edge pixels under the word
+dev-saltator-es-100: contrast  «C#3» 518 701 536 709 · 2.84:1 ink #e3e8ed on #b27799
+dev-saltator-es-100: contrast  «Rebote» 529 721 559 729 · 2.68:1 ink #e3e8ed on #ba7a9e
+dev-saltator-es-125: crossed   «Compás» 322 659 369 673 · 13 edge pixels under the word
+dev-saltator-es-125: contrast  «C#3» 407 740 429 750 · 2.88:1 ink #e3e8ed on #b17699
+dev-saltator-es-125: contrast  «Rebote» 421 765 458 775 · 2.66:1 ink #e3e8ed on #ba7b9e
+dev-space-en-100: contrast  «-6» 1029 406 1037 413 · 4.33:1 ink #9462d2 on #11112b
+dev-space-en-100: contrast  «-36» 1456 425 1469 432 · 3.38:1 ink #7b7dae on #2d2e47
+dev-space-en-100: crossed   «-36» 1456 425 1469 432 · 5 edge pixels under the word
+dev-space-en-100: contrast  «-48» 1456 463 1469 470 · 3.43:1 ink #7b7dae on #2c2d45
+dev-space-en-100: contrast  «-60» 1456 501 1469 508 · 3.48:1 ink #7b7dae on #2b2c44
+dev-space-en-125: contrast  «-6» 1046 509 1056 517 · 4.38:1 ink #9462d2 on #101028
+dev-space-en-125: contrast  «-36» 1580 533 1596 541 · 3.38:1 ink #7b7dae on #2d2e47
+dev-space-en-125: contrast  «-48» 1580 580 1596 588 · 3.49:1 ink #7b7dae on #2b2c43
+dev-space-en-125: contrast  «-60» 1580 628 1596 636 · 3.54:1 ink #7b7dae on #2a2b42
+dev-space-es-100: contrast  «-6» 1029 406 1037 413 · 4.33:1 ink #9462d2 on #11112b
+dev-space-es-100: contrast  «-36» 1456 425 1469 432 · 3.38:1 ink #7b7dae on #2d2e47
+dev-space-es-100: crossed   «-36» 1456 425 1469 432 · 5 edge pixels under the word
+dev-space-es-100: contrast  «-48» 1456 463 1469 470 · 3.43:1 ink #7b7dae on #2c2d45
+dev-space-es-100: contrast  «-60» 1456 501 1469 508 · 3.48:1 ink #7b7dae on #2b2c44
+dev-space-es-125: contrast  «-6» 1046 509 1056 517 · 4.38:1 ink #9462d2 on #101028
+dev-space-es-125: contrast  «-36» 1580 533 1596 541 · 3.38:1 ink #7b7dae on #2d2e47
+dev-space-es-125: contrast  «-48» 1580 580 1596 588 · 3.49:1 ink #7b7dae on #2b2c43
+dev-space-es-125: contrast  «-60» 1580 628 1596 636 · 3.54:1 ink #7b7dae on #2a2b42
+dev-tabula-en-100: contrast  «TABULA» 1540 700 1574 708 · 4.07:1 ink #4f3a17 on #bd9b47
+dev-tabula-en-125: contrast  «TABULA» 1685 787 1728 798 · 4.21:1 ink #4f3a17 on #bf9e4a
+dev-tabula-es-100: contrast  «TABULA» 1540 700 1574 708 · 4.07:1 ink #4f3a17 on #bd9b47
+dev-tabula-es-125: contrast  «TABULA» 1685 787 1728 798 · 4.21:1 ink #4f3a17 on #bf9e4a
+dev-tremor-en-100: contrast  «Tremolo» 507 130 546 138 · 4.36:1 ink #14191f on #3c8c72
+dev-tremor-en-100: contrast  «Swing» 963 552 988 562 · 2.87:1 ink #688a82 on #31403c
+dev-tremor-en-100: contrast  «25%» 965 611 986 619 · 3.02:1 ink #688a82 on #2d3d39
+dev-tremor-en-100: contrast  «Crossover» 1290 552 1333 560 · 2.83:1 ink #688a82 on #32413d
+dev-tremor-en-100: contrast  «700Hz» 1296 611 1326 619 · 3.01:1 ink #688a82 on #2e3d39
+dev-tremor-en-125: contrast  «Tremolo» 394 161 442 172 · 4.47:1 ink #14191f on #3d8e73
+dev-tremor-en-125: crossed   «FULL» 363 246 387 255 · 21 edge pixels under the word
+dev-tremor-en-125: contrast  «Swing» 964 688 996 702 · 2.92:1 ink #688a82 on #303f3b
+dev-tremor-en-125: contrast  «25%» 967 762 993 773 · 2.97:1 ink #688a82 on #2e3e3a
+dev-tremor-en-125: contrast  «Crossover» 1373 688 1426 698 · 2.92:1 ink #688a82 on #303f3b
+dev-tremor-en-125: contrast  «700Hz» 1380 762 1418 773 · 3.06:1 ink #688a82 on #2c3c38
+dev-tremor-es-100: contrast  «Trémolo» 507 130 546 138 · 4.36:1 ink #14191f on #3c8c72
+dev-tremor-es-100: contrast  «Swing» 963 552 988 562 · 2.87:1 ink #688a82 on #31403c
+dev-tremor-es-100: contrast  «25%» 965 611 986 619 · 3.02:1 ink #688a82 on #2d3d39
+dev-tremor-es-100: contrast  «Cruce» 1299 552 1324 560 · 2.83:1 ink #688a82 on #32413d
+dev-tremor-es-100: contrast  «700Hz» 1296 611 1326 619 · 3.01:1 ink #688a82 on #2e3d39
+dev-tremor-es-125: contrast  «Trémolo» 394 161 442 172 · 4.47:1 ink #14191f on #3d8e73
+dev-tremor-es-125: crossed   «PLENO» 363 246 394 255 · 29 edge pixels under the word
+dev-tremor-es-125: contrast  «Swing» 964 688 996 702 · 2.92:1 ink #688a82 on #303f3b
+dev-tremor-es-125: contrast  «25%» 967 762 993 773 · 2.97:1 ink #688a82 on #2e3e3a
+dev-tremor-es-125: contrast  «Cruce» 1383 688 1415 698 · 2.92:1 ink #688a82 on #303f3b
+dev-tremor-es-125: contrast  «700Hz» 1380 762 1418 773 · 3.06:1 ink #688a82 on #2c3c38
+dev-tympanum-en-100: contrast  «On disk» 529 540 564 548 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-en-100: contrast  «On disk» 529 586 564 594 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-en-100: contrast  «On disk» 529 632 564 640 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-en-100: contrast  «38» 1535 339 1545 347 · 3.99:1 ink #b1a192 on #494139
+dev-tympanum-en-125: contrast  «On disk» 420 538 463 549 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-en-125: contrast  «On disk» 420 596 463 607 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-en-125: contrast  «On disk» 420 653 463 664 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-en-125: contrast  «38» 1678 287 1692 297 · 3.99:1 ink #b1a192 on #494139
+dev-tympanum-es-100: contrast  «En disco» 523 540 563 548 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-es-100: contrast  «En disco» 523 586 563 594 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-es-100: contrast  «En disco» 523 632 563 640 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-es-100: contrast  «38» 1535 339 1545 347 · 3.99:1 ink #b1a192 on #494139
+dev-tympanum-es-100: cut       «Amortiguac…» 1376 708 1433 718 · elided
+dev-tympanum-es-125: contrast  «En disco» 413 538 463 549 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-es-125: contrast  «En disco» 413 596 463 607 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-es-125: contrast  «En disco» 413 653 463 664 · 4.44:1 ink #b1a192 on #433a32
+dev-tympanum-es-125: contrast  «38» 1678 287 1692 297 · 3.99:1 ink #b1a192 on #494139
+dev-tympanum-es-125: cut       «Amortiguac…» 1479 748 1550 762 · elided
+dev-unda-en-100: contrast  «100» 1167 389 1181 396 · 4.23:1 ink #5c95a0 on #112f35
+dev-unda-en-100: contrast  «1k» 1302 389 1311 396 · 4.17:1 ink #5c95a0 on #123036
+dev-unda-en-100: contrast  «10k» 1437 389 1451 396 · 4.28:1 ink #5c95a0 on #112e34
+dev-unda-en-100: contrast  «A» 1143 548 1148 555 · 3.61:1 ink #5c95a0 on #153b42
+dev-unda-en-125: contrast  «100» 1217 352 1235 360 · 4.33:1 ink #5c95a0 on #102d33
+dev-unda-en-125: contrast  «1k» 1386 352 1399 360 · 4.28:1 ink #5c95a0 on #112e34
+dev-unda-en-125: contrast  «10k» 1555 352 1573 360 · 4.38:1 ink #5c95a0 on #102c32
+dev-unda-en-125: contrast  «A» 1189 550 1195 558 · 3.50:1 ink #5c95a0 on #163d45
+dev-unda-es-100: contrast  «100» 1167 389 1181 396 · 4.23:1 ink #5c95a0 on #112f35
+dev-unda-es-100: contrast  «1k» 1302 389 1311 396 · 4.17:1 ink #5c95a0 on #123036
+dev-unda-es-100: contrast  «10k» 1437 389 1451 396 · 4.28:1 ink #5c95a0 on #112e34
+dev-unda-es-100: contrast  «A» 1143 548 1148 555 · 3.61:1 ink #5c95a0 on #153b42
+dev-unda-es-125: contrast  «100» 1217 352 1235 360 · 4.33:1 ink #5c95a0 on #102d33
+dev-unda-es-125: contrast  «1k» 1386 352 1399 360 · 4.28:1 ink #5c95a0 on #112e34
+dev-unda-es-125: contrast  «10k» 1555 352 1573 360 · 4.38:1 ink #5c95a0 on #102c32
+dev-unda-es-125: contrast  «A» 1189 550 1195 558 · 3.50:1 ink #5c95a0 on #163d45
+dev-vetus-en-100: contrast  «Rounding» 502 623 546 633 · 4.27:1 ink #161c22 on #9a757f
+dev-vetus-en-100: contrast  «Raw» 852 623 872 631 · 4.37:1 ink #161c22 on #9b7781
+dev-vetus-en-100: contrast  «Tape» 1088 753 1111 763 · 4.27:1 ink #161c22 on #9a757f
+dev-vetus-en-125: contrast  «Rounding» 388 766 443 780 · 4.37:1 ink #161c22 on #9b7781
+dev-vetus-en-125: contrast  «Raw» 826 766 850 777 · 4.49:1 ink #161c22 on #9d7983
+dev-vetus-en-125: contrast  «Tape» 1120 929 1149 943 · 4.27:1 ink #161c22 on #9a757f
+dev-vetus-es-100: contrast  «Redondeo» 501 623 548 631 · 4.37:1 ink #161c22 on #9b7781
+dev-vetus-es-100: contrast  «Crudo» 848 623 876 631 · 4.37:1 ink #161c22 on #9b7781
+dev-vetus-es-100: cut       «AL TE…» 1453 603 1485 611 · elided
+dev-vetus-es-100: contrast  «Cinta» 1087 753 1111 761 · 4.37:1 ink #161c22 on #9b7781
+dev-vetus-es-125: contrast  «Redondeo» 386 766 445 777 · 4.49:1 ink #161c22 on #9d7983
+dev-vetus-es-125: contrast  «Crudo» 820 766 855 777 · 4.49:1 ink #161c22 on #9d7983
+dev-vetus-es-125: cut       «AL TE…» 1576 741 1616 752 · elided
+dev-vetus-es-125: contrast  «Cinta» 1119 929 1149 940 · 4.37:1 ink #161c22 on #9b7781
+dev-vinculum-en-100: contrast  «10» 493 234 502 241 · 4.24:1 ink #a5211d on #c7c793
+dev-vinculum-en-100: contrast  «15» 437 259 446 266 · 4.42:1 ink #a5211d on #cbcb96
+dev-vinculum-en-100: crossed   «GAIN REDUCTION» 511 468 575 475 · 35 edge pixels under the word
+dev-vinculum-en-100: contrast  «3» 1471 256 1476 263 · 4.42:1 ink #a5211d on #cbcb96
+dev-vinculum-en-100: crossed   «OUTPUT» 1342 468 1373 475 · 28 edge pixels under the word
+dev-vinculum-en-100: crossed   «dBFS» 1378 468 1398 475 · 14 edge pixels under the word
+dev-vinculum-en-100: crossed   «REDUCTION» 1037 530 1080 537 · 14 edge pixels under the word
+dev-vinculum-en-100: crossed   «1.2dB» 1038 547 1071 561 · 12 edge pixels under the word
+dev-vinculum-en-125: contrast  «10» 376 267 388 275 · 4.24:1 ink #a5211d on #c7c793
+dev-vinculum-en-125: contrast  «15» 306 298 318 306 · 4.46:1 ink #a5211d on #cccc96
+dev-vinculum-en-125: crossed   «GAIN REDUCTION» 399 512 479 520 · 24 edge pixels under the word
+dev-vinculum-en-125: contrast  «3» 1600 294 1606 302 · 4.46:1 ink #a5211d on #cccc96
+dev-vinculum-en-125: crossed   «OUTPUT» 1437 512 1475 520 · 24 edge pixels under the word
+dev-vinculum-en-125: crossed   «dBFS» 1483 512 1508 520 · 8 edge pixels under the word
+dev-vinculum-en-125: crossed   «REDUCTION» 1057 585 1111 593 · 24 edge pixels under the word
+dev-vinculum-es-100: contrast  «10» 493 234 502 241 · 4.24:1 ink #a5211d on #c7c793
+dev-vinculum-es-100: contrast  «15» 437 259 446 266 · 4.42:1 ink #a5211d on #cbcb96
+dev-vinculum-es-100: crossed   «REDUCCIÓN DE GANANCIA» 494 466 592 475 · 49 edge pixels under the word
+dev-vinculum-es-100: crossed   «dB» 598 468 608 475 · 14 edge pixels under the word
+dev-vinculum-es-100: contrast  «3» 1471 256 1476 263 · 4.42:1 ink #a5211d on #cbcb96
+dev-vinculum-es-100: crossed   «SALIDA» 1343 468 1371 475 · 28 edge pixels under the word
+dev-vinculum-es-100: crossed   «dBFS» 1376 468 1396 475 · 14 edge pixels under the word
+dev-vinculum-es-100: crossed   «REDUCCIÓN» 1084 528 1128 537 · 14 edge pixels under the word
+dev-vinculum-es-125: contrast  «10» 376 267 388 275 · 4.24:1 ink #a5211d on #c7c793
+dev-vinculum-es-125: contrast  «15» 306 298 318 306 · 4.46:1 ink #a5211d on #cccc96
+dev-vinculum-es-125: crossed   «REDUCCIÓN DE GANANCIA» 378 509 500 520 · 24 edge pixels under the word
+dev-vinculum-es-125: crossed   «dB» 507 512 519 520 · 8 edge pixels under the word
+dev-vinculum-es-125: contrast  «3» 1600 294 1606 302 · 4.46:1 ink #a5211d on #cccc96
+dev-vinculum-es-125: crossed   «SALIDA» 1439 512 1473 520 · 8 edge pixels under the word
+dev-vinculum-es-125: crossed   «dBFS» 1481 512 1506 520 · 16 edge pixels under the word
+dev-vinculum-es-125: crossed   «REDUCCIÓN» 1115 582 1169 593 · 16 edge pixels under the word
+dev-vinculum-es-125: crossed   «1.2dB» 1116 603 1158 621 · 3 edge pixels under the word
+dev-arca-paper-es-125: crossed   «VISTA LATERAL» 1225 727 1300 736 · 4 edge pixels under the word
+dev-aula-paper-en-100: contrast  «Back to Cantus's own» 1325 475 1424 483 · 2.09:1 ink #939084 on #e0cfaf
+dev-aula-paper-en-125: contrast  «Back to Cantus's own» 1417 592 1540 603 · 2.10:1 ink #939185 on #e0d1b1
+dev-aula-paper-es-100: contrast  «Volver a las de Cantus» 1323 475 1425 483 · 2.09:1 ink #939084 on #e0cfaf
+dev-aula-paper-es-125: contrast  «Volver a las de Cantus» 1414 592 1542 603 · 2.10:1 ink #949186 on #e1d1b2
+dev-caelum-paper-en-100: contrast  «0 st» 350 473 364 480 · 4.09:1 ink #8774e8 on #26204b
+dev-caelum-paper-en-100: contrast  «+12 st» 340 396 364 403 · 4.25:1 ink #8774e8 on #23203a
+dev-caelum-paper-en-100: crossed   «+24 st» 340 318 364 325 · 6 edge pixels under the word
+dev-caelum-paper-en-100: crossed   «Decay 6.5 s · Pre-delay 30 ms · Line len» 336 142 528 151 · 6 edge pixels under the word
+dev-caelum-paper-en-100: crossed   «EIGHT SECONDS AGO» 370 547 448 554 · 9 edge pixels under the word
+dev-caelum-paper-en-100: contrast  «4» 1520 310 1525 317 · 4.27:1 ink #291b0f on #997d43
+dev-caelum-paper-en-100: contrast  «5» 1483 347 1488 354 · 3.39:1 ink #291b0f on #896c35
+dev-caelum-paper-en-100: contrast  «6» 1432 360 1437 367 · 3.24:1 ink #291b0f on #866932
+dev-caelum-paper-en-100: contrast  «7» 1382 347 1387 354 · 3.40:1 ink #291b0f on #8a6c35
+dev-caelum-paper-en-100: contrast  «8» 1345 310 1350 317 · 4.28:1 ink #291b0f on #9a7d43
+dev-caelum-paper-en-100: crossed   «+24» 1449 189 1463 196 · 20 edge pixels under the word
+dev-caelum-paper-en-100: contrast  «First voice +12 st» 1401 380 1468 387 · 3.46:1 ink #6950e2 on #110f20
+dev-caelum-paper-en-125: contrast  «0 st» 198 477 216 485 · 4.10:1 ink #8774e8 on #26204a
+dev-caelum-paper-en-125: contrast  «+12 st» 186 406 216 414 · 4.23:1 ink #8774e8 on #24203b
+dev-caelum-paper-en-125: crossed   «EIGHT SECONDS AGO» 223 549 320 557 · 21 edge pixels under the word
+dev-caelum-paper-en-125: contrast  «4» 1635 323 1641 331 · 4.28:1 ink #291b0f on #9a7d43
+dev-caelum-paper-en-125: contrast  «5» 1599 359 1605 367 · 3.40:1 ink #291b0f on #8a6c35
+dev-caelum-paper-en-125: contrast  «6» 1551 372 1558 380 · 3.07:1 ink #291b0f on #83652e
+dev-caelum-paper-en-125: contrast  «7» 1502 359 1508 367 · 3.39:1 ink #291b0f on #896c35
+dev-caelum-paper-en-125: contrast  «8» 1466 323 1473 331 · 4.27:1 ink #291b0f on #997d43
+dev-caelum-paper-en-125: crossed   «10» 1463 226 1476 235 · 9 edge pixels under the word
+dev-caelum-paper-en-125: crossed   «11» 1499 190 1510 199 · 8 edge pixels under the word
+dev-caelum-paper-en-125: contrast  «+24» 1571 207 1590 215 · 4.04:1 ink #291b0f on #95793e
+dev-caelum-paper-en-125: crossed   «+24» 1571 207 1590 215 · 17 edge pixels under the word
+dev-caelum-paper-en-125: contrast  «First voice +12 st» 1512 395 1595 403 · 3.51:1 ink #6950e2 on #0f0d1d
+dev-caelum-paper-es-100: contrast  «0 st» 350 473 364 480 · 4.09:1 ink #8774e8 on #26204b
+dev-caelum-paper-es-100: contrast  «+12 st» 340 396 364 403 · 4.25:1 ink #8774e8 on #23203a
+dev-caelum-paper-es-100: crossed   «+24 st» 340 318 364 325 · 6 edge pixels under the word
+dev-caelum-paper-es-100: crossed   «HACE OCHO SEGUNDOS» 370 547 457 554 · 9 edge pixels under the word
+dev-caelum-paper-es-100: contrast  «4» 1520 310 1525 317 · 4.27:1 ink #291b0f on #997d43
+dev-caelum-paper-es-100: contrast  «5» 1483 347 1488 354 · 3.39:1 ink #291b0f on #896c35
+dev-caelum-paper-es-100: contrast  «6» 1432 360 1437 367 · 3.24:1 ink #291b0f on #866932
+dev-caelum-paper-es-100: contrast  «7» 1382 347 1387 354 · 3.40:1 ink #291b0f on #8a6c35
+dev-caelum-paper-es-100: contrast  «8» 1345 310 1350 317 · 4.28:1 ink #291b0f on #9a7d43
+dev-caelum-paper-es-100: crossed   «+24» 1449 189 1463 196 · 20 edge pixels under the word
+dev-caelum-paper-es-100: contrast  «Primera voz +12 st» 1399 380 1470 387 · 3.46:1 ink #6950e2 on #110f20
+dev-caelum-paper-es-125: contrast  «0 st» 198 477 216 485 · 4.10:1 ink #8774e8 on #26204a
+dev-caelum-paper-es-125: contrast  «+12 st» 186 406 216 414 · 4.23:1 ink #8774e8 on #24203b
+dev-caelum-paper-es-125: crossed   «HACE OCHO SEGUNDOS» 223 549 331 557 · 15 edge pixels under the word
+dev-caelum-paper-es-125: contrast  «4» 1635 323 1641 331 · 4.28:1 ink #291b0f on #9a7d43
+dev-caelum-paper-es-125: contrast  «5» 1599 359 1605 367 · 3.40:1 ink #291b0f on #8a6c35
+dev-caelum-paper-es-125: contrast  «6» 1551 372 1558 380 · 3.07:1 ink #291b0f on #83652e
+dev-caelum-paper-es-125: contrast  «7» 1502 359 1508 367 · 3.39:1 ink #291b0f on #896c35
+dev-caelum-paper-es-125: contrast  «8» 1466 323 1473 331 · 4.27:1 ink #291b0f on #997d43
+dev-caelum-paper-es-125: crossed   «10» 1463 226 1476 235 · 9 edge pixels under the word
+dev-caelum-paper-es-125: crossed   «11» 1499 190 1510 199 · 8 edge pixels under the word
+dev-caelum-paper-es-125: contrast  «+24» 1571 207 1590 215 · 4.04:1 ink #291b0f on #95793e
+dev-caelum-paper-es-125: crossed   «+24» 1571 207 1590 215 · 17 edge pixels under the word
+dev-caelum-paper-es-125: contrast  «Primera voz +12 st» 1509 395 1598 403 · 3.51:1 ink #6950e2 on #0f0d1c
+dev-calor-paper-en-100: contrast  «−12» 469 380 483 387 · 4.42:1 ink #8a9a9e on #3d2f23
+dev-calor-paper-en-100: contrast  «−24» 469 410 483 417 · 4.46:1 ink #8a9a9e on #3d2e23
+dev-calor-paper-en-100: contrast  «1» 1191 294 1195 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «2» 1281 294 1286 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «3» 1371 294 1376 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «4» 1461 294 1466 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «5» 1191 345 1196 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «6» 1281 345 1286 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «7» 1371 345 1376 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «8» 1461 345 1466 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «9» 1191 396 1196 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «10» 1276 396 1285 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «11» 1366 396 1375 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «12» 1457 396 1466 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «13» 1186 447 1195 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «14» 1276 447 1286 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «15» 1366 447 1375 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-100: contrast  «16» 1457 447 1466 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-en-125: contrast  «−12» 346 341 363 349 · 4.46:1 ink #8a9a9e on #3d2e23
+dev-calor-paper-en-125: contrast  «−24» 346 378 364 387 · 4.46:1 ink #8a9a9e on #3d2e22
+dev-calor-paper-en-125: contrast  «1» 1249 233 1254 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «2» 1361 233 1368 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «3» 1474 233 1480 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «4» 1586 233 1593 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «5» 1249 297 1255 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «6» 1361 297 1368 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «7» 1474 297 1480 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «8» 1586 297 1593 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «9» 1249 360 1255 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «10» 1355 360 1368 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «11» 1468 360 1480 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «12» 1580 360 1593 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «13» 1243 424 1255 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «14» 1355 424 1368 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «15» 1468 424 1481 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-en-125: contrast  «16» 1580 424 1593 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-100: contrast  «−12» 469 380 483 387 · 4.42:1 ink #8a9a9e on #3d2f23
+dev-calor-paper-es-100: contrast  «−24» 469 410 483 417 · 4.46:1 ink #8a9a9e on #3d2e23
+dev-calor-paper-es-100: contrast  «1» 1191 294 1195 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «2» 1281 294 1286 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «3» 1371 294 1376 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «4» 1461 294 1466 301 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «5» 1191 345 1196 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «6» 1281 345 1286 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «7» 1371 345 1376 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «8» 1461 345 1466 352 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «9» 1191 396 1196 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «10» 1276 396 1285 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «11» 1366 396 1375 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «12» 1457 396 1466 403 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «13» 1186 447 1195 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «14» 1276 447 1286 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «15» 1366 447 1375 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-100: contrast  «16» 1457 447 1466 454 · 4.09:1 ink #798c90 on #1d2c32
+dev-calor-paper-es-125: contrast  «−12» 346 341 363 349 · 4.46:1 ink #8a9a9e on #3d2e23
+dev-calor-paper-es-125: contrast  «−24» 346 378 364 387 · 4.46:1 ink #8a9a9e on #3d2e22
+dev-calor-paper-es-125: contrast  «1» 1249 233 1254 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «2» 1361 233 1368 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «3» 1474 233 1480 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «4» 1586 233 1593 241 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «5» 1249 297 1255 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «6» 1361 297 1368 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «7» 1474 297 1480 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «8» 1586 297 1593 305 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «9» 1249 360 1255 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «10» 1355 360 1368 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «11» 1468 360 1480 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «12» 1580 360 1593 368 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «13» 1243 424 1255 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «14» 1355 424 1368 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «15» 1468 424 1481 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-calor-paper-es-125: contrast  «16» 1580 424 1593 432 · 4.10:1 ink #798c90 on #1d2c31
+dev-cedo-paper-en-100: crossed   «DUCKING ENGINE» 409 116 474 123 · 12 edge pixels under the word
+dev-cedo-paper-en-100: contrast  «BEAT» 1547 116 1567 123 · 4.14:1 ink #d6d6cb on #53675d
+dev-cedo-paper-en-100: contrast  «LATENCY» 1435 116 1470 123 · 4.06:1 ink #d7d7cb on #55695e
+dev-cedo-paper-en-100: contrast  «REDUCTION» 1318 116 1361 123 · 4.06:1 ink #d7d7cb on #55695e
+dev-cedo-paper-en-100: contrast  «CYCLE» 1232 116 1256 123 · 4.14:1 ink #d6d6cb on #53675d
+dev-cedo-paper-en-100: contrast  «TRIGGER» 1122 116 1155 123 · 3.99:1 ink #d7d7cb on #566a5f
+dev-cedo-paper-en-100: crossed   «0» 660 388 665 395 · 10 edge pixels under the word
+dev-cedo-paper-en-100: contrast  «9» 660 447 665 454 · 3.11:1 ink #d1201a on #cec5b1
+dev-cedo-paper-en-125: crossed   «DUCKING ENGINE» 272 136 353 144 · 18 edge pixels under the word
+dev-cedo-paper-en-125: contrast  «BEAT» 1694 136 1718 144 · 4.31:1 ink #d6d6cb on #51645b
+dev-cedo-paper-en-125: contrast  «LATENCY» 1554 136 1598 144 · 4.14:1 ink #d6d6cb on #53675c
+dev-cedo-paper-en-125: contrast  «REDUCTION» 1408 136 1463 144 · 4.09:1 ink #d7d6cb on #54685d
+dev-cedo-paper-en-125: contrast  «CYCLE» 1300 136 1330 144 · 4.31:1 ink #d6d6cb on #51645b
+dev-cedo-paper-en-125: contrast  «TRIGGER» 1163 136 1204 144 · 4.20:1 ink #d6d6cb on #52665c
+dev-cedo-paper-en-125: crossed   «0» 558 380 564 388 · 12 edge pixels under the word
+dev-cedo-paper-en-125: contrast  «9» 558 449 564 457 · 3.08:1 ink #d1201a on #cdc4b0
+dev-cedo-paper-es-100: crossed   «MÁQUINA ATENUADORA» 409 114 497 124 · 8 edge pixels under the word
+dev-cedo-paper-es-100: contrast  «PULSO» 1541 116 1566 123 · 4.32:1 ink #d6d6ca on #51645a
+dev-cedo-paper-es-100: contrast  «LATENCIA» 1426 116 1464 123 · 4.19:1 ink #d6d6cb on #53665c
+dev-cedo-paper-es-100: contrast  «REDUCCIÓN» 1309 114 1353 123 · 4.20:1 ink #d6d6cb on #52665b
+dev-cedo-paper-es-100: contrast  «CICLO» 1225 116 1247 123 · 4.25:1 ink #d6d6cb on #52655b
+dev-cedo-paper-es-100: contrast  «DISPARO» 1115 116 1148 123 · 4.20:1 ink #d6d6cb on #52665b
+dev-cedo-paper-es-100: crossed   «0» 620 301 625 308 · 15 edge pixels under the word
+dev-cedo-paper-es-100: contrast  «9» 620 354 625 361 · 3.11:1 ink #d1201a on #cdc5b1
+dev-cedo-paper-es-125: crossed   «MÁQUINA ATENUADORA» 272 133 382 146 · 18 edge pixels under the word
+dev-cedo-paper-es-125: contrast  «LATENCIA» 1544 136 1591 144 · 4.38:1 ink #d6d6ca on #506359
+dev-cedo-paper-es-125: contrast  «REDUCCIÓN» 1397 133 1451 144 · 4.40:1 ink #d6d6ca on #4f6358
+dev-cedo-paper-es-125: contrast  «CICLO» 1292 136 1321 144 · 4.45:1 ink #d6d6ca on #4f6258
+dev-cedo-paper-es-125: contrast  «DISPARO» 1155 136 1196 144 · 4.40:1 ink #d6d6ca on #4f6358
+dev-cedo-paper-es-125: crossed   «0» 458 328 464 337 · 12 edge pixels under the word
+dev-cedo-paper-es-125: contrast  «9» 458 380 464 388 · 3.08:1 ink #d1201a on #cdc4b0
+dev-comp-paper-en-100: contrast  «GR 8.9 dB  ·  max 10.1 dB» 904 446 1017 454 · 4.32:1 ink #c93434 on #ebeae1
+dev-comp-paper-en-100: contrast  «3» 467 449 472 456 · 4.23:1 ink #63605a on #d9d4c5
+dev-comp-paper-en-100: contrast  «4» 639 449 644 456 · 4.16:1 ink #63605a on #d8d2c3
+dev-comp-paper-en-100: contrast  «5» 811 449 816 456 · 4.31:1 ink #63605a on #dbd6c7
+dev-comp-paper-en-100: contrast  «-33.6» 1550 281 1574 289 · 4.50:1 ink #1a7a49 on #efebe2
+dev-comp-paper-en-100: contrast  «attack 4.9 ms · release 144 ms · 7.3 dB» 1270 683 1446 691 · 4.15:1 ink #c93434 on #e4e6e1
+dev-comp-paper-en-125: contrast  «GR 8.9 dB  ·  max 10.1 dB» 891 556 1032 567 · 4.41:1 ink #c93434 on #eeece2
+dev-comp-paper-en-125: contrast  «3» 345 563 351 571 · 4.31:1 ink #63605a on #dbd6c7
+dev-comp-paper-en-125: contrast  «4» 560 563 566 571 · 4.07:1 ink #63605a on #d5d0c3
+dev-comp-paper-en-125: contrast  «5» 774 563 780 571 · 4.23:1 ink #63605a on #d9d4c5
+dev-comp-paper-en-125: contrast  «-33.6» 1698 350 1729 361 · 4.22:1 ink #1a7a49 on #e8e4da
+dev-comp-paper-en-125: contrast  «1.4» 1711 435 1728 446 · 4.31:1 ink #c93434 on #ede9e0
+dev-comp-paper-en-125: contrast  «8.9» 1710 453 1728 464 · 4.46:1 ink #c93434 on #f1ede3
+dev-comp-paper-en-125: contrast  «attack 4.9 ms · release 144 ms · 7.3 dB» 1348 853 1568 864 · 4.20:1 ink #c93434 on #eae6e1
+dev-comp-paper-es-100: contrast  «RG 10.4 dB  ·  máx. 12.1 dB» 897 446 1017 454 · 4.42:1 ink #c93434 on #f0ece1
+dev-comp-paper-es-100: contrast  «3» 467 449 472 456 · 4.23:1 ink #63605a on #d9d4c5
+dev-comp-paper-es-100: contrast  «4» 639 449 644 456 · 4.16:1 ink #63605a on #d8d2c3
+dev-comp-paper-es-100: contrast  «5» 811 449 816 456 · 4.31:1 ink #63605a on #dbd6c7
+dev-comp-paper-es-100: contrast  «-19.7» 1550 281 1574 289 · 4.50:1 ink #1a7a49 on #efebe2
+dev-comp-paper-es-100: contrast  «ataque 4.9 ms · lib. 144 ms · 7.3 dB» 1270 683 1428 693 · 3.97:1 ink #c93434 on #dbe2e1
+dev-comp-paper-es-125: contrast  «RG 10.4 dB  ·  máx. 12.1 dB» 881 556 1032 567 · 4.26:1 ink #c93434 on #ece8dc
+dev-comp-paper-es-125: contrast  «3» 345 563 351 571 · 4.31:1 ink #63605a on #dbd6c7
+dev-comp-paper-es-125: contrast  «4» 560 563 566 571 · 4.07:1 ink #63605a on #d5d0c3
+dev-comp-paper-es-125: contrast  «5» 774 563 780 571 · 4.23:1 ink #63605a on #d9d4c5
+dev-comp-paper-es-125: contrast  «-19.7» 1698 350 1728 361 · 4.22:1 ink #1a7a49 on #e8e4da
+dev-comp-paper-es-125: contrast  «2.9» 1710 435 1728 446 · 4.31:1 ink #c93434 on #ede9e1
+dev-comp-paper-es-125: contrast  «12.1» 1704 453 1728 464 · 4.42:1 ink #c93434 on #f0ece2
+dev-comp-paper-es-125: contrast  «ataque 4.9 ms · lib. 144 ms · 7.3 dB» 1348 853 1546 867 · 3.97:1 ink #c93434 on #dbe2e1
+dev-comparatio-paper-en-100: contrast  «1» 340 631 344 639 · 3.59:1 ink #77abee on #464d58
+dev-comparatio-paper-en-100: contrast  «A» 1192 641 1200 652 · 2.16:1 ink #f34987 on #6f4c53
+dev-comparatio-paper-en-125: contrast  «1» 186 651 190 662 · 3.48:1 ink #77abee on #484f5a
+dev-comparatio-paper-en-125: contrast  «A» 1250 666 1260 678 · 2.18:1 ink #f34987 on #6f4b53
+dev-comparatio-paper-es-100: contrast  «1» 340 631 344 639 · 3.59:1 ink #77abee on #464d58
+dev-comparatio-paper-es-100: contrast  «A» 1192 641 1200 652 · 2.16:1 ink #f34987 on #6f4c53
+dev-comparatio-paper-es-125: contrast  «1» 186 651 190 662 · 3.48:1 ink #77abee on #484f5a
+dev-comparatio-paper-es-125: contrast  «A» 1250 666 1260 678 · 2.18:1 ink #f34987 on #6f4b53
+dev-concentus-paper-en-100: contrast  «Rate» 827 552 846 560 · 3.09:1 ink #6e8194 on #dfe2e7
+dev-concentus-paper-en-100: contrast  «0.80Hz» 821 611 854 619 · 3.03:1 ink #6e8194 on #dce0e5
+dev-concentus-paper-en-100: contrast  «Voices» 957 552 985 560 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-en-100: contrast  «3» 968 611 973 619 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-en-100: contrast  «Delay» 1028 552 1051 562 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-en-100: contrast  «7.0ms» 1024 611 1053 619 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-en-100: contrast  «Depth» 1094 552 1119 562 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-en-100: contrast  «2.0ms» 1092 611 1121 619 · 3.03:1 ink #6e8194 on #dce0e5
+dev-concentus-paper-en-125: contrast  «Rate» 796 688 819 698 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-en-125: contrast  «0.80Hz» 787 762 828 773 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-en-125: contrast  «Voices» 957 688 992 698 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-en-125: contrast  «3» 970 762 977 773 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-en-125: contrast  «Delay» 1046 688 1074 702 · 3.06:1 ink #6e8194 on #dee1e6
+dev-concentus-paper-en-125: contrast  «7.0ms» 1041 762 1077 773 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-en-125: contrast  «Depth» 1129 688 1159 702 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-en-125: contrast  «2.0ms» 1126 762 1162 773 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-es-100: contrast  «Velocidad» 816 552 857 560 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-es-100: contrast  «0.80Hz» 821 611 854 619 · 3.03:1 ink #6e8194 on #dce0e5
+dev-concentus-paper-es-100: contrast  «Voces» 958 552 984 560 · 3.11:1 ink #6e8194 on #dfe3e7
+dev-concentus-paper-es-100: contrast  «3» 968 611 973 619 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-es-100: contrast  «Retardo» 1022 552 1055 560 · 3.11:1 ink #6e8194 on #dfe3e7
+dev-concentus-paper-es-100: contrast  «7.0ms» 1024 611 1053 619 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-es-100: contrast  «Profundidad» 1081 552 1133 560 · 3.09:1 ink #6e8194 on #dfe2e7
+dev-concentus-paper-es-100: contrast  «2.0ms» 1092 611 1121 619 · 3.03:1 ink #6e8194 on #dce0e5
+dev-concentus-paper-es-125: contrast  «Velocidad» 781 688 832 698 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-es-125: contrast  «0.80Hz» 787 762 828 773 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-es-125: contrast  «Voces» 958 688 990 698 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-es-125: contrast  «3» 970 762 977 773 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-es-125: contrast  «Retardo» 1039 688 1080 698 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-es-125: contrast  «7.0ms» 1041 762 1077 773 · 3.06:1 ink #6e8194 on #dde1e6
+dev-concentus-paper-es-125: contrast  «Profundidad» 1112 688 1176 698 · 3.09:1 ink #6e8194 on #dee2e7
+dev-concentus-paper-es-125: contrast  «2.0ms» 1126 762 1162 773 · 3.06:1 ink #6e8194 on #dde1e6
+dev-cribrum-paper-en-100: contrast  «297Hz – 2.7 kHz» 1426 609 1496 617 · 4.40:1 ink #0d5e77 on #d4c3e2
+dev-cribrum-paper-en-100: contrast  «Edge» 1453 471 1474 481 · 2.46:1 ink #996fbe on #d8c7e5
+dev-cribrum-paper-en-100: contrast  «30%» 1453 530 1475 538 · 2.37:1 ink #996fbe on #d4c3e3
+dev-cribrum-paper-en-100: contrast  «Vowel» 896 727 920 735 · 2.87:1 ink #996fbe on #e3d9eb
+dev-cribrum-paper-en-100: contrast  «A» 904 786 911 794 · 2.68:1 ink #996fbe on #dcd2e4
+dev-cribrum-paper-en-125: contrast  «297Hz – 2.7 kHz» 1543 748 1631 759 · 4.40:1 ink #0d5e77 on #d4c3e2
+dev-cribrum-paper-en-125: contrast  «Edge» 1578 575 1605 588 · 2.48:1 ink #996fbe on #d8c8e5
+dev-cribrum-paper-en-125: contrast  «30%» 1577 651 1604 660 · 2.37:1 ink #996fbe on #d4c3e3
+dev-cribrum-paper-en-125: contrast  «Vowel» 880 896 910 907 · 2.84:1 ink #996fbe on #e3d8ea
+dev-cribrum-paper-en-125: contrast  «A» 891 972 900 981 · 2.68:1 ink #996fbe on #dcd2e4
+dev-cribrum-paper-es-100: contrast  «297Hz – 2.7 kHz» 1426 609 1496 617 · 4.40:1 ink #0d5e77 on #d4c3e2
+dev-cribrum-paper-es-100: contrast  «Borde» 1451 471 1476 479 · 2.46:1 ink #996fbe on #d8c7e5
+dev-cribrum-paper-es-100: contrast  «30%» 1453 530 1475 538 · 2.37:1 ink #996fbe on #d4c3e3
+dev-cribrum-paper-es-100: contrast  «Vocal» 897 727 920 735 · 2.87:1 ink #996fbe on #e3d9eb
+dev-cribrum-paper-es-100: contrast  «A» 904 786 911 794 · 2.68:1 ink #996fbe on #dcd2e4
+dev-cribrum-paper-es-125: contrast  «297Hz – 2.7 kHz» 1543 748 1631 759 · 4.40:1 ink #0d5e77 on #d4c3e2
+dev-cribrum-paper-es-125: contrast  «Borde» 1575 575 1605 585 · 2.48:1 ink #996fbe on #d8c8e5
+dev-cribrum-paper-es-125: contrast  «30%» 1577 651 1604 660 · 2.37:1 ink #996fbe on #d4c3e3
+dev-cribrum-paper-es-125: contrast  «Vocal» 881 896 909 907 · 2.87:1 ink #996fbe on #e3d9eb
+dev-cribrum-paper-es-125: contrast  «A» 891 972 900 981 · 2.68:1 ink #996fbe on #dcd2e4
+dev-culmen-paper-en-100: contrast  «HIGH» 354 360 372 367 · 4.36:1 ink #a54fce on #060a0c
+dev-culmen-paper-en-100: contrast  «+0.0dB» 376 360 409 368 · 4.36:1 ink #a54fce on #060a0c
+dev-culmen-paper-en-100: contrast  «HIGH» 846 425 864 432 · 4.17:1 ink #a54fce on #130e1b
+dev-culmen-paper-en-100: contrast  «FULL» 942 425 961 432 · 4.43:1 ink #d44949 on #170c0e
+dev-culmen-paper-en-100: contrast  «TRUE PEAK» 1344 504 1392 512 · 3.49:1 ink #daeafb on #437dbd
+dev-culmen-paper-en-125: contrast  «HIGH» 203 451 225 459 · 4.36:1 ink #a54fce on #060a0c
+dev-culmen-paper-en-125: contrast  «+0.0dB» 230 449 271 460 · 4.36:1 ink #a54fce on #060a0c
+dev-culmen-paper-en-125: contrast  «HIGH» 818 533 840 541 · 4.17:1 ink #a54fce on #130e1b
+dev-culmen-paper-en-125: contrast  «FULL» 938 533 963 541 · 4.41:1 ink #d44949 on #170d0e
+dev-culmen-paper-en-125: contrast  «1k» 598 667 610 676 · 4.43:1 ink #6783a2 on #0e1d16
+dev-culmen-paper-en-125: contrast  «TRUE PEAK» 1440 629 1501 639 · 3.43:1 ink #daeafb on #447ec1
+dev-culmen-paper-es-100: contrast  «AGUDA» 354 360 380 367 · 4.36:1 ink #a54fce on #060a0c
+dev-culmen-paper-es-100: contrast  «+0.0dB» 383 360 416 368 · 4.36:1 ink #a54fce on #060a0c
+dev-culmen-paper-es-100: contrast  «AGUDA» 843 425 869 432 · 4.17:1 ink #a54fce on #130e1b
+dev-culmen-paper-es-100: contrast  «COMPLETA» 932 425 973 432 · 4.43:1 ink #d44949 on #170c0e
+dev-culmen-paper-es-100: contrast  «PICO REAL» 1346 504 1391 512 · 3.49:1 ink #daeafb on #437dbd
+dev-culmen-paper-es-125: contrast  «AGUDA» 203 451 235 459 · 4.36:1 ink #a54fce on #060a0c
+dev-culmen-paper-es-125: contrast  «+0.0dB» 239 449 280 460 · 4.36:1 ink #a54fce on #060a0c
+dev-culmen-paper-es-125: contrast  «AGUDA» 813 533 845 541 · 4.19:1 ink #a54fce on #130d1b
+dev-culmen-paper-es-125: contrast  «COMPLETA» 925 533 976 541 · 4.43:1 ink #d44949 on #170c0e
+dev-culmen-paper-es-125: contrast  «1k» 598 667 610 676 · 4.43:1 ink #6783a2 on #0e1d16
+dev-culmen-paper-es-125: contrast  «PICO REAL» 1443 629 1498 639 · 3.43:1 ink #daeafb on #447ec1
+dev-discrimen-paper-es-100: contrast  «PARTE QUE ES TRANSITORIO» 970 482 1077 490 · 4.36:1 ink #718489 on #211925
+dev-discrimen-paper-es-125: contrast  «PARTE QUE ES TRANSITORIO» 973 605 1107 615 · 4.41:1 ink #718489 on #201824
+dev-exemplar-paper-en-100: crossed   «Loop» 622 777 645 787 · 5 edge pixels under the word
+dev-exemplar-paper-en-125: crossed   «Loop» 538 834 566 848 · 6 edge pixels under the word
+dev-flexus-paper-en-100: contrast  «LFO» 507 130 525 138 · 4.42:1 ink #17202a on #ab6cc1
+dev-flexus-paper-en-100: contrast  «Delay» 1034 552 1057 562 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-100: contrast  «0.5ms» 1030 611 1059 619 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-100: contrast  «Attack» 1257 552 1285 560 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-100: contrast  «5.0ms» 1256 611 1285 619 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-100: contrast  «Release» 1322 552 1355 560 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-100: contrast  «200ms» 1323 611 1355 619 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-100: contrast  «Sensitivity» 1385 552 1430 562 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-100: contrast  «+24.0dB» 1387 611 1426 619 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-125: contrast  «Delay» 1053 688 1081 702 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-125: contrast  «0.5ms» 1048 762 1084 773 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-125: contrast  «Attack» 1331 688 1367 698 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-125: contrast  «5.0ms» 1330 762 1366 773 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-125: contrast  «Release» 1413 688 1455 698 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-125: contrast  «200ms» 1413 762 1453 773 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-125: contrast  «Sensitivity» 1490 688 1546 702 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-en-125: contrast  «+24.0dB» 1494 762 1543 773 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-100: contrast  «LFO» 507 130 525 138 · 4.42:1 ink #17202a on #ab6cc1
+dev-flexus-paper-es-100: contrast  «Retardo» 1028 552 1061 560 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-100: contrast  «0.5ms» 1030 611 1059 619 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-100: contrast  «Ataque» 1256 552 1286 562 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-100: contrast  «5.0ms» 1256 611 1285 619 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-100: contrast  «Liberación» 1316 552 1361 560 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-100: contrast  «200ms» 1323 611 1355 619 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-100: contrast  «Sensibilidad» 1381 552 1432 560 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-100: contrast  «+24.0dB» 1387 611 1426 619 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-125: contrast  «Retardo» 1046 688 1087 698 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-125: contrast  «0.5ms» 1048 762 1084 773 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-125: contrast  «Ataque» 1329 688 1366 702 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-125: contrast  «5.0ms» 1330 762 1366 773 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-125: contrast  «Liberación» 1406 688 1461 698 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-125: contrast  «200ms» 1413 762 1453 773 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-125: contrast  «Sensibilidad» 1486 688 1551 698 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-flexus-paper-es-125: contrast  «+24.0dB» 1494 762 1543 773 · 3.02:1 ink #9d70b0 on #e9dfee
+dev-fractus-paper-en-100: contrast  «2» 633 139 638 146 · 4.18:1 ink #718489 on #182125
+dev-fractus-paper-en-100: contrast  «3» 831 139 836 146 · 4.38:1 ink #718489 on #131d21
+dev-fractus-paper-en-100: contrast  «4» 1029 139 1034 146 · 4.38:1 ink #718489 on #131d21
+dev-fractus-paper-en-100: contrast  «REPEAT» 343 165 373 172 · 4.46:1 ink #f04c92 on #28242c
+dev-fractus-paper-en-100: contrast  «REVERSE» 343 202 378 209 · 4.22:1 ink #718489 on #182024
+dev-fractus-paper-en-100: contrast  «TAPE STOP» 343 240 384 247 · 4.27:1 ink #718489 on #171f23
+dev-fractus-paper-en-100: contrast  «SHUFFLE» 343 278 378 285 · 4.31:1 ink #718489 on #171e22
+dev-fractus-paper-en-100: contrast  «PITCH JUMP» 343 315 389 322 · 4.36:1 ink #718489 on #161d20
+dev-fractus-paper-en-100: contrast  «CRUSH» 343 353 368 360 · 4.40:1 ink #718489 on #151c1f
+dev-fractus-paper-en-100: contrast  «FILTER SWEEP» 343 390 398 397 · 4.44:1 ink #718489 on #151b1e
+dev-fractus-paper-en-100: contrast  «GATE» 343 428 363 435 · 4.49:1 ink #718489 on #141a1d
+dev-fractus-paper-en-100: crossed   «+19» 1481 174 1495 181 · 4 edge pixels under the word
+dev-fractus-paper-en-100: contrast  «-12» 1281 364 1294 371 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-paper-en-100: contrast  «+0» 1285 295 1294 302 · 4.40:1 ink #718489 on #151c20
+dev-fractus-paper-en-100: contrast  «+12» 1280 225 1294 232 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-paper-en-125: contrast  «2» 552 175 558 184 · 4.18:1 ink #718489 on #182125
+dev-fractus-paper-en-125: contrast  «3» 799 175 805 184 · 4.38:1 ink #718489 on #131d21
+dev-fractus-paper-en-125: contrast  «4» 1047 175 1053 184 · 4.38:1 ink #718489 on #131d21
+dev-fractus-paper-en-125: contrast  «REPEAT» 189 207 226 215 · 4.46:1 ink #f04c92 on #28242c
+dev-fractus-paper-en-125: contrast  «REVERSE» 189 254 234 262 · 4.22:1 ink #718489 on #182024
+dev-fractus-paper-en-125: contrast  «TAPE STOP» 189 301 241 309 · 4.27:1 ink #718489 on #171f23
+dev-fractus-paper-en-125: contrast  «SHUFFLE» 189 348 232 357 · 4.31:1 ink #718489 on #171e22
+dev-fractus-paper-en-125: contrast  «PITCH JUMP» 189 395 246 403 · 4.36:1 ink #718489 on #161d20
+dev-fractus-paper-en-125: contrast  «CRUSH» 189 442 221 450 · 4.40:1 ink #718489 on #151c1f
+dev-fractus-paper-en-125: contrast  «FILTER SWEEP» 189 489 258 497 · 4.44:1 ink #718489 on #151b1e
+dev-fractus-paper-en-125: contrast  «GATE» 189 536 213 544 · 4.49:1 ink #718489 on #141a1d
+dev-fractus-paper-en-125: crossed   «+19» 1612 219 1630 227 · 8 edge pixels under the word
+dev-fractus-paper-en-125: contrast  «-12» 1362 456 1378 464 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-paper-en-125: contrast  «+0» 1367 370 1378 378 · 4.40:1 ink #718489 on #151c20
+dev-fractus-paper-en-125: contrast  «+12» 1361 283 1379 291 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-paper-es-100: contrast  «2» 655 139 660 146 · 4.18:1 ink #718489 on #182125
+dev-fractus-paper-es-100: contrast  «3» 846 139 851 146 · 4.38:1 ink #718489 on #131d21
+dev-fractus-paper-es-100: contrast  «4» 1036 139 1041 146 · 4.38:1 ink #718489 on #131d21
+dev-fractus-paper-es-100: contrast  «REPETICIÓN» 343 163 388 172 · 4.46:1 ink #f04c92 on #28242d
+dev-fractus-paper-es-100: contrast  «REVERSO» 343 202 378 209 · 4.22:1 ink #718489 on #182024
+dev-fractus-paper-es-100: contrast  «PARADA DE CINTA» 343 240 411 247 · 4.27:1 ink #718489 on #171f23
+dev-fractus-paper-es-100: contrast  «BARAJADO» 343 278 384 285 · 4.31:1 ink #718489 on #171e22
+dev-fractus-paper-es-100: contrast  «SALTO DE TONO» 343 315 402 322 · 4.36:1 ink #718489 on #161d20
+dev-fractus-paper-es-100: contrast  «TRITURACIÓN» 343 351 394 360 · 4.40:1 ink #718489 on #151c1f
+dev-fractus-paper-es-100: contrast  «BARRIDO DE FILTRO» 343 390 417 397 · 4.44:1 ink #718489 on #151b1e
+dev-fractus-paper-es-100: contrast  «PUERTA» 343 428 373 435 · 4.49:1 ink #718489 on #141a1d
+dev-fractus-paper-es-100: crossed   «+19» 1481 174 1495 181 · 4 edge pixels under the word
+dev-fractus-paper-es-100: contrast  «-12» 1281 364 1294 371 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-paper-es-100: contrast  «+0» 1285 295 1294 302 · 4.40:1 ink #718489 on #151c20
+dev-fractus-paper-es-100: contrast  «+12» 1280 225 1294 232 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-paper-es-125: contrast  «2» 579 175 585 184 · 4.18:1 ink #718489 on #182125
+dev-fractus-paper-es-125: contrast  «3» 818 175 824 184 · 4.38:1 ink #718489 on #131d21
+dev-fractus-paper-es-125: contrast  «4» 1056 175 1062 184 · 4.38:1 ink #718489 on #131d21
+dev-fractus-paper-es-125: contrast  «REPETICIÓN» 189 204 246 215 · 4.46:1 ink #f04c92 on #28242d
+dev-fractus-paper-es-125: contrast  «REVERSO» 189 254 234 262 · 4.22:1 ink #718489 on #182024
+dev-fractus-paper-es-125: contrast  «PARADA DE CINTA» 189 301 274 309 · 4.27:1 ink #718489 on #171f23
+dev-fractus-paper-es-125: contrast  «BARAJADO» 189 348 240 357 · 4.31:1 ink #718489 on #171e22
+dev-fractus-paper-es-125: contrast  «SALTO DE TONO» 189 395 262 403 · 4.36:1 ink #718489 on #161d20
+dev-fractus-paper-es-125: contrast  «TRITURACIÓN» 189 439 253 450 · 4.40:1 ink #718489 on #151c1f
+dev-fractus-paper-es-125: contrast  «BARRIDO DE FILTRO» 189 489 281 497 · 4.44:1 ink #718489 on #151b1e
+dev-fractus-paper-es-125: contrast  «PUERTA» 189 536 226 544 · 4.49:1 ink #718489 on #141a1d
+dev-fractus-paper-es-125: crossed   «+19» 1612 219 1630 227 · 8 edge pixels under the word
+dev-fractus-paper-es-125: contrast  «-12» 1362 456 1378 464 · 4.44:1 ink #718489 on #151b1f
+dev-fractus-paper-es-125: contrast  «+0» 1367 370 1378 378 · 4.40:1 ink #718489 on #151c20
+dev-fractus-paper-es-125: contrast  «+12» 1361 283 1379 291 · 4.44:1 ink #718489 on #151b1f
+dev-fragor-paper-en-100: contrast  «FRAGOR» 942 315 977 323 · 4.06:1 ink #4f3a17 on #bc9b48
+dev-fragor-paper-en-100: contrast  «-62dB» 1319 474 1348 482 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-en-100: contrast  «+0.0dB» 1385 474 1418 482 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-en-100: contrast  «-3.5dB» 1386 604 1418 612 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-en-125: contrast  «FRAGOR» 939 383 983 392 · 4.21:1 ink #4f3a17 on #bf9e4b
+dev-fragor-paper-en-125: contrast  «-62dB» 1410 581 1446 592 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-en-125: contrast  «+0.0dB» 1492 581 1533 592 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-en-125: contrast  «-3.5dB» 1493 744 1533 755 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-es-100: contrast  «FRAGOR» 942 315 977 323 · 4.06:1 ink #4f3a17 on #bc9b48
+dev-fragor-paper-es-100: contrast  «-62dB» 1319 474 1348 482 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-es-100: contrast  «+0.0dB» 1385 474 1418 482 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-es-100: contrast  «-3.5dB» 1386 604 1418 612 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-es-125: contrast  «FRAGOR» 939 383 983 392 · 4.21:1 ink #4f3a17 on #bf9e4b
+dev-fragor-paper-es-125: contrast  «-62dB» 1410 581 1446 592 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-es-125: contrast  «+0.0dB» 1492 581 1533 592 · 4.14:1 ink #684a28 on #c3b8ab
+dev-fragor-paper-es-125: contrast  «-3.5dB» 1493 744 1533 755 · 4.14:1 ink #684a28 on #c3b8ab
+dev-gate-paper-en-100: contrast  «GAIN» 516 293 534 300 · 4.14:1 ink #902525 on #b3b89c
+dev-gate-paper-en-100: contrast  «−40dB» 538 293 568 301 · 4.22:1 ink #902525 on #b0bb9e
+dev-gate-paper-en-125: contrast  «GAIN» 405 368 427 377 · 4.36:1 ink #902525 on #b3bea1
+dev-gate-paper-en-125: contrast  «−40dB» 433 366 471 377 · 4.18:1 ink #902525 on #b0ba9d
+dev-gate-paper-es-100: contrast  «GANANCIA» 516 293 556 300 · 4.14:1 ink #902525 on #b3b89c
+dev-gate-paper-es-125: contrast  «GANANCIA» 405 368 454 377 · 4.08:1 ink #902525 on #adb89b
+dev-impetus-paper-en-100: contrast  «Crossover» 1207 542 1250 550 · 2.93:1 ink #788270 on #daddd8
+dev-impetus-paper-en-100: contrast  «200Hz» 1213 621 1243 629 · 2.79:1 ink #788270 on #d5d8d3
+dev-impetus-paper-en-125: contrast  «Crossover» 1269 676 1322 687 · 2.86:1 ink #788270 on #d8dad6
+dev-impetus-paper-en-125: contrast  «200Hz» 1276 775 1315 786 · 2.77:1 ink #788270 on #d4d7d2
+dev-impetus-paper-es-100: contrast  «Cruce» 1216 542 1241 550 · 2.93:1 ink #788270 on #daddd8
+dev-impetus-paper-es-100: contrast  «200Hz» 1213 621 1243 629 · 2.79:1 ink #788270 on #d5d8d3
+dev-impetus-paper-es-125: contrast  «Cruce» 1279 676 1311 687 · 2.99:1 ink #788270 on #dcdfda
+dev-impetus-paper-es-125: contrast  «200Hz» 1276 775 1315 786 · 2.77:1 ink #788270 on #d4d7d2
+dev-lapsus-paper-en-100: contrast  «Paste» 609 700 636 708 · 2.10:1 ink #77979b on #addcd8
+dev-lapsus-paper-en-125: contrast  «Paste» 522 874 554 885 · 2.10:1 ink #78979b on #aedcd9
+dev-lapsus-paper-es-100: contrast  «Pegar» 608 700 636 710 · 2.10:1 ink #77979b on #addcd8
+dev-lapsus-paper-es-125: contrast  «Pegar» 522 874 556 888 · 2.10:1 ink #77979b on #addcd8
+dev-latitudo-paper-en-100: contrast  «L» 467 359 472 366 · 3.84:1 ink #718489 on #f8fefc
+dev-latitudo-paper-en-100: contrast  «R» 612 359 617 366 · 3.84:1 ink #718489 on #f8fefc
+dev-latitudo-paper-en-100: contrast  «CORR» 829 247 850 254 · 4.42:1 ink #1f8f55 on #0f171a
+dev-latitudo-paper-en-100: contrast  «+0.84» 854 247 880 255 · 3.55:1 ink #1f8f55 on #172d27
+dev-latitudo-paper-en-100: contrast  «CORR» 1133 247 1154 254 · 4.25:1 ink #1f8f55 on #101c1c
+dev-latitudo-paper-en-100: contrast  «+0.70» 1157 247 1183 255 · 4.25:1 ink #1f8f55 on #101c1c
+dev-latitudo-paper-en-100: contrast  «CORR» 1386 247 1407 254 · 4.26:1 ink #d35353 on #101c1c
+dev-latitudo-paper-en-100: contrast  «-0.09» 1410 247 1434 255 · 4.26:1 ink #d35353 on #101c1c
+dev-latitudo-paper-en-100: contrast  «Amount» 1270 579 1303 587 · 2.99:1 ink #408f75 on #c8e9de
+dev-latitudo-paper-en-100: contrast  «50%» 1275 629 1297 637 · 2.94:1 ink #408f75 on #c7e7dc
+dev-latitudo-paper-en-100: contrast  «Off: set a delay» 1314 595 1383 605 · 3.04:1 ink #718489 on #c9eadf
+dev-latitudo-paper-en-125: contrast  «-12» 468 261 484 269 · 4.45:1 ink #718489 on #101c1c
+dev-latitudo-paper-en-125: contrast  «L» 344 450 350 458 · 3.84:1 ink #718489 on #f8fefc
+dev-latitudo-paper-en-125: contrast  «R» 526 450 532 458 · 3.84:1 ink #718489 on #f8fefc
+dev-latitudo-paper-en-125: contrast  «CORR» 797 310 822 318 · 4.46:1 ink #1f8f55 on #0e1619
+dev-latitudo-paper-en-125: contrast  «+0.84» 827 308 859 319 · 3.55:1 ink #1f8f55 on #172d27
+dev-latitudo-paper-en-125: contrast  «CORR» 1176 310 1201 318 · 4.25:1 ink #1f8f55 on #101c1c
+dev-latitudo-paper-en-125: contrast  «+0.70» 1207 308 1239 319 · 4.25:1 ink #1f8f55 on #101c1c
+dev-latitudo-paper-en-125: contrast  «CORR» 1493 310 1518 318 · 4.26:1 ink #d35353 on #101c1c
+dev-latitudo-paper-en-125: contrast  «-0.09» 1523 308 1553 319 · 4.26:1 ink #d35353 on #101c1c
+dev-latitudo-paper-en-125: contrast  «Amount» 1347 723 1388 733 · 3.02:1 ink #408f75 on #caeadf
+dev-latitudo-paper-en-125: contrast  «50%» 1356 787 1382 797 · 2.96:1 ink #408f75 on #c7e8dd
+dev-latitudo-paper-en-125: contrast  «Off: set a delay» 1403 743 1490 757 · 3.04:1 ink #718489 on #c9eadf
+dev-latitudo-paper-es-100: contrast  «I» 467 359 469 366 · 3.84:1 ink #718489 on #f8fefc
+dev-latitudo-paper-es-100: contrast  «D» 612 359 617 366 · 3.84:1 ink #718489 on #f8fefc
+dev-latitudo-paper-es-100: contrast  «CORR» 829 247 850 254 · 4.42:1 ink #1f8f55 on #0f171a
+dev-latitudo-paper-es-100: contrast  «+0.84» 854 247 880 255 · 3.55:1 ink #1f8f55 on #172d27
+dev-latitudo-paper-es-100: contrast  «CORR» 1133 247 1154 254 · 4.25:1 ink #1f8f55 on #101c1c
+dev-latitudo-paper-es-100: contrast  «+0.70» 1157 247 1183 255 · 4.25:1 ink #1f8f55 on #101c1c
+dev-latitudo-paper-es-100: contrast  «CORR» 1386 247 1407 254 · 4.26:1 ink #d35353 on #101c1c
+dev-latitudo-paper-es-100: contrast  «-0.09» 1410 247 1434 255 · 4.26:1 ink #d35353 on #101c1c
+dev-latitudo-paper-es-100: contrast  «Cantidad» 1273 579 1311 587 · 2.97:1 ink #408f75 on #c8e8de
+dev-latitudo-paper-es-100: contrast  «50%» 1281 629 1303 637 · 2.94:1 ink #408f75 on #c7e7dc
+dev-latitudo-paper-es-100: contrast  «Apagado: elige un retardo» 1320 595 1439 605 · 3.02:1 ink #718489 on #c9e9df
+dev-latitudo-paper-es-125: contrast  «-12» 468 261 484 269 · 4.45:1 ink #718489 on #101c1c
+dev-latitudo-paper-es-125: contrast  «I» 344 450 347 458 · 3.84:1 ink #718489 on #f8fefc
+dev-latitudo-paper-es-125: contrast  «D» 526 450 532 458 · 3.84:1 ink #718489 on #f8fefc
+dev-latitudo-paper-es-125: contrast  «CORR» 797 310 822 318 · 4.46:1 ink #1f8f55 on #0e1619
+dev-latitudo-paper-es-125: contrast  «+0.84» 827 308 859 319 · 3.55:1 ink #1f8f55 on #172d27
+dev-latitudo-paper-es-125: contrast  «CORR» 1176 310 1201 318 · 4.25:1 ink #1f8f55 on #101c1c
+dev-latitudo-paper-es-125: contrast  «+0.70» 1207 308 1239 319 · 4.25:1 ink #1f8f55 on #101c1c
+dev-latitudo-paper-es-125: contrast  «CORR» 1493 310 1518 318 · 4.26:1 ink #d35353 on #101c1c
+dev-latitudo-paper-es-125: contrast  «-0.09» 1523 308 1553 319 · 4.26:1 ink #d35353 on #101c1c
+dev-latitudo-paper-es-125: contrast  «Cantidad» 1351 723 1399 733 · 3.02:1 ink #408f75 on #caeadf
+dev-latitudo-paper-es-125: contrast  «50%» 1363 787 1389 797 · 2.96:1 ink #408f75 on #c7e8dd
+dev-latitudo-paper-es-125: contrast  «Apagado: elige un retardo» 1410 743 1559 757 · 3.04:1 ink #718489 on #c9eadf
+dev-lenis-paper-en-100: contrast  «CUT PER FREQUENCY» 427 241 507 249 · 4.40:1 ink #718489 on #151c1f
+dev-lenis-paper-en-100: crossed   «1» 663 605 667 612 · 14 edge pixels under the word
+dev-lenis-paper-en-100: contrast  «BAND» 910 830 931 837 · 2.68:1 ink #7a8e8e on #cbeadc
+dev-lenis-paper-en-100: contrast  «1» 921 853 926 861 · 1.98:1 ink #97cbc0 on #5a9282
+dev-lenis-paper-en-100: contrast  «2» 945 853 951 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-100: contrast  «3» 970 853 976 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-100: contrast  «4» 995 853 1001 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-100: contrast  «5» 1019 853 1025 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-100: contrast  «6» 1044 853 1050 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-100: contrast  «Frequency» 1076 837 1121 847 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-en-100: contrast  «150Hz» 1080 896 1116 904 · 2.33:1 ink #6c9783 on #c2e0d3
+dev-lenis-paper-en-100: contrast  «Amount» 1152 837 1185 845 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-en-100: contrast  «0%» 1161 896 1176 904 · 3.37:1 ink #657777 on #c3e1d4
+dev-lenis-paper-en-100: contrast  «Width» 1238 837 1263 845 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-en-100: contrast  «1.00octaves» 1212 896 1289 904 · 2.33:1 ink #6c9783 on #c2e0d3
+dev-lenis-paper-en-125: contrast  «CUT PER FREQUENCY» 294 271 394 282 · 4.40:1 ink #718489 on #151c1f
+dev-lenis-paper-en-125: crossed   «1» 589 637 594 645 · 16 edge pixels under the word
+dev-lenis-paper-en-125: contrast  «BAND» 898 902 924 910 · 2.68:1 ink #7a8e8e on #cbeadc
+dev-lenis-paper-en-125: contrast  «1» 912 928 917 939 · 1.95:1 ink #97cbc1 on #5b9384
+dev-lenis-paper-en-125: contrast  «2» 942 928 949 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-125: contrast  «3» 973 928 980 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-125: contrast  «4» 1004 928 1011 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-125: contrast  «5» 1035 928 1042 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-125: contrast  «6» 1066 928 1073 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-en-125: contrast  «Frequency» 1106 908 1161 922 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-en-125: contrast  «150Hz» 1110 982 1155 993 · 2.35:1 ink #6d9784 on #c3e1d4
+dev-lenis-paper-en-125: contrast  «Amount» 1199 908 1240 918 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-en-125: contrast  «0%» 1211 983 1229 993 · 3.37:1 ink #657877 on #c4e2d5
+dev-lenis-paper-en-125: contrast  «Width» 1308 908 1340 918 · 2.69:1 ink #7a8d8e on #cbe9dc
+dev-lenis-paper-en-125: contrast  «1.00octaves» 1275 982 1371 993 · 2.35:1 ink #6d9784 on #c3e1d4
+dev-lenis-paper-es-100: contrast  «ATENUACIÓN POR FRECUENCIA» 427 239 544 248 · 4.36:1 ink #718489 on #161d20
+dev-lenis-paper-es-100: crossed   «1» 663 605 667 612 · 14 edge pixels under the word
+dev-lenis-paper-es-100: contrast  «BANDA» 912 830 938 837 · 2.68:1 ink #7a8e8e on #cbeadc
+dev-lenis-paper-es-100: contrast  «1» 923 853 928 861 · 1.98:1 ink #97cbc0 on #5a9282
+dev-lenis-paper-es-100: contrast  «2» 947 853 953 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-100: contrast  «3» 972 853 978 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-100: contrast  «4» 997 853 1003 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-100: contrast  «5» 1021 853 1027 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-100: contrast  «6» 1046 853 1052 861 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-100: contrast  «Frecuencia» 1078 837 1125 845 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-es-100: contrast  «150Hz» 1083 896 1119 904 · 2.33:1 ink #6c9783 on #c2e0d3
+dev-lenis-paper-es-100: contrast  «Cantidad» 1154 837 1192 845 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-es-100: contrast  «0%» 1166 896 1181 904 · 3.37:1 ink #657777 on #c3e1d4
+dev-lenis-paper-es-100: contrast  «Anchura» 1238 837 1273 845 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-es-100: contrast  «1.00octavas» 1217 896 1294 904 · 2.33:1 ink #6c9783 on #c2e0d3
+dev-lenis-paper-es-125: contrast  «ATENUACIÓN POR FRECUENCIA» 294 268 440 279 · 4.39:1 ink #718489 on #161c20
+dev-lenis-paper-es-125: crossed   «1» 589 637 594 645 · 16 edge pixels under the word
+dev-lenis-paper-es-125: contrast  «BANDA» 901 902 933 910 · 2.68:1 ink #7a8e8e on #cbeadc
+dev-lenis-paper-es-125: contrast  «1» 915 928 920 939 · 1.95:1 ink #97cbc1 on #5b9384
+dev-lenis-paper-es-125: contrast  «2» 945 928 952 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-125: contrast  «3» 976 928 983 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-125: contrast  «4» 1007 928 1014 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-125: contrast  «5» 1038 928 1045 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-125: contrast  «6» 1069 928 1076 939 · 2.55:1 ink #6f8886 on #b4ddc9
+dev-lenis-paper-es-125: contrast  «Frecuencia» 1109 908 1167 918 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-es-125: contrast  «150Hz» 1115 982 1160 993 · 2.35:1 ink #6d9784 on #c3e1d4
+dev-lenis-paper-es-125: contrast  «Cantidad» 1203 908 1250 918 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-es-125: contrast  «0%» 1218 983 1236 993 · 3.37:1 ink #657877 on #c4e2d5
+dev-lenis-paper-es-125: contrast  «Anchura» 1308 908 1353 918 · 2.69:1 ink #7a8d8e on #cbe9db
+dev-lenis-paper-es-125: contrast  «1.00octavas» 1282 982 1378 993 · 2.35:1 ink #6d9784 on #c3e1d4
+dev-libra-paper-en-100: contrast  «DC» 735 583 747 591 · 3.46:1 ink #cef9e0 on #488d65
+dev-libra-paper-en-125: contrast  «DC» 680 728 693 738 · 3.34:1 ink #cef9e0 on #489066
+dev-libra-paper-es-100: contrast  «FILTRO DC» 719 583 762 591 · 3.46:1 ink #cef9e0 on #488d65
+dev-libra-paper-es-125: contrast  «FILTRO DC» 660 728 713 738 · 3.34:1 ink #cef9e0 on #489066
+dev-limiter-paper-en-100: contrast  «−1.0dBTP» 964 205 1009 213 · 4.31:1 ink #a8150b on #d1bfc6
+dev-limiter-paper-en-100: contrast  «TARGET» 516 305 546 312 · 4.23:1 ink #3d5e19 on #d1bec6
+dev-limiter-paper-en-100: contrast  «−14.0LUFS» 550 305 600 313 · 4.23:1 ink #3d5e19 on #d1bec6
+dev-limiter-paper-en-125: contrast  «CEILING» 922 257 960 265 · 4.46:1 ink #a8150b on #d8c1c7
+dev-limiter-paper-en-125: contrast  «−1.0dBTP» 965 255 1020 266 · 4.31:1 ink #a8150b on #d1bfc6
+dev-limiter-paper-en-125: contrast  «TARGET» 405 383 442 392 · 4.23:1 ink #3d5e19 on #d1bec6
+dev-limiter-paper-en-125: contrast  «−14.0LUFS» 447 381 509 392 · 4.23:1 ink #3d5e19 on #d1bec6
+dev-limiter-paper-es-100: contrast  «−1.0dBTP» 964 205 1009 213 · 4.31:1 ink #a8150b on #d1bfc6
+dev-limiter-paper-es-100: contrast  «OBJETIVO» 516 305 553 312 · 4.23:1 ink #3d5e19 on #d1bec6
+dev-limiter-paper-es-100: contrast  «−14.0LUFS» 557 305 607 313 · 4.23:1 ink #3d5e19 on #d1bec6
+dev-limiter-paper-es-100: contrast  «Conformado: Plano» 1144 465 1232 473 · 2.60:1 ink #a67079 on #dfcbcf
+dev-limiter-paper-es-125: contrast  «TECHO» 928 257 959 265 · 4.46:1 ink #a8150b on #d8c1c7
+dev-limiter-paper-es-125: contrast  «−1.0dBTP» 965 255 1020 266 · 4.31:1 ink #a8150b on #d1bfc6
+dev-limiter-paper-es-125: contrast  «OBJETIVO» 405 383 452 392 · 4.23:1 ink #3d5e19 on #d1bec6
+dev-limiter-paper-es-125: contrast  «−14.0LUFS» 457 381 519 392 · 4.23:1 ink #3d5e19 on #d1bec6
+dev-limiter-paper-es-125: contrast  «Conformado: Plano» 1190 580 1301 591 · 2.60:1 ink #a67079 on #dfcbcf
+dev-loquax-paper-en-100: contrast  «0» 1418 191 1423 198 · 3.90:1 ink #d24f4f on #18211f
+dev-loquax-paper-en-100: contrast  «0» 1581 191 1586 198 · 3.94:1 ink #d24f4f on #1d1e24
+dev-loquax-paper-en-125: contrast  «-30» 1411 193 1428 201 · 4.46:1 ink #639c6b on #212c28
+dev-loquax-paper-en-125: contrast  «0» 1533 217 1540 225 · 3.86:1 ink #d24f4f on #18221f
+dev-loquax-paper-en-125: contrast  «0» 1736 217 1743 225 · 3.94:1 ink #d24f4f on #1d1e24
+dev-loquax-paper-es-100: contrast  «0» 1418 183 1423 190 · 3.90:1 ink #d24f4f on #18211f
+dev-loquax-paper-es-100: contrast  «0» 1581 183 1586 190 · 3.94:1 ink #d24f4f on #1d1e24
+dev-loquax-paper-es-125: contrast  «-30» 1411 193 1428 201 · 4.46:1 ink #639c6b on #212c28
+dev-loquax-paper-es-125: contrast  «0» 1533 217 1540 225 · 3.86:1 ink #d24f4f on #18221f
+dev-loquax-paper-es-125: contrast  «0» 1736 217 1743 225 · 3.94:1 ink #d24f4f on #1d1e24
+dev-modulus-paper-en-100: crossed   «Graph» 803 263 831 273 · 5 edge pixels under the word
+dev-modulus-paper-en-100: contrast  «BAKE» 1042 583 1065 591 · 2.07:1 ink #908c8f on #dac9c3
+dev-modulus-paper-en-100: crossed   «Poly» 1318 583 1338 593 · 6 edge pixels under the word
+dev-modulus-paper-en-125: crossed   «Graph» 763 191 797 206 · 6 edge pixels under the word
+dev-modulus-paper-en-125: contrast  «BAKE» 1064 592 1091 602 · 2.07:1 ink #908d90 on #dbcac4
+dev-modulus-paper-en-125: crossed   «Poly» 1408 592 1432 606 · 7 edge pixels under the word
+dev-modulus-paper-es-100: contrast  «FIJAR» 1042 583 1067 591 · 2.07:1 ink #908c8f on #dac9c3
+dev-modulus-paper-es-125: contrast  «FIJAR» 1064 592 1094 602 · 2.07:1 ink #908d90 on #dbcac4
+dev-multiband-paper-en-100: crossed   «4» 1348 359 1353 366 · 10 edge pixels under the word
+dev-multiband-paper-en-100: contrast  «side» 1382 317 1398 324 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-paper-en-100: contrast  «mid» 1338 317 1352 324 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-paper-en-100: contrast  «-34.0dB» 463 631 501 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-100: contrast  «+10.0dB» 567 631 606 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-100: contrast  «-60.0dB» 634 631 672 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-100: contrast  «+12.0dB» 738 631 777 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-100: contrast  «6.0dB» 808 631 836 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-100: contrast  «1.0ms» 859 631 888 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-en-100: contrast  «70ms» 913 631 940 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-en-100: contrast  «2.0ms» 967 631 996 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-en-100: contrast  «+0.0dB» 1020 631 1053 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-100: contrast  «4.5kHz» 1085 631 1117 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-en-100: contrast  «12.0kHz» 1134 631 1172 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-en-100: contrast  «+0.0dB» 1415 615 1448 623 · 4.21:1 ink #5b4483 on #beb9c6
+dev-multiband-paper-en-125: crossed   «3» 1274 450 1280 458 · 6 edge pixels under the word
+dev-multiband-paper-en-125: crossed   «4» 1445 450 1451 458 · 12 edge pixels under the word
+dev-multiband-paper-en-125: contrast  «side» 1488 397 1508 405 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-paper-en-125: contrast  «mid» 1433 397 1451 405 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-paper-en-125: contrast  «-34.0dB» 338 788 385 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-125: contrast  «+10.0dB» 470 788 518 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-125: contrast  «-60.0dB» 552 788 599 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-125: contrast  «+12.0dB» 684 788 732 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-125: contrast  «6.0dB» 771 788 805 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-125: contrast  «1.0ms» 836 788 871 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-en-125: contrast  «70ms» 902 788 935 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-en-125: contrast  «2.0ms» 969 788 1005 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-en-125: contrast  «+0.0dB» 1035 788 1076 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-en-125: contrast  «4.5kHz» 1116 788 1156 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-en-125: contrast  «12.0kHz» 1178 788 1224 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-en-125: contrast  «+0.0dB» 1529 767 1570 778 · 4.21:1 ink #5b4483 on #beb9c6
+dev-multiband-paper-es-100: crossed   «4» 1348 359 1353 366 · 10 edge pixels under the word
+dev-multiband-paper-es-100: contrast  «lados» 1378 317 1398 324 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-paper-es-100: contrast  «medio» 1325 317 1348 324 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-paper-es-100: contrast  «-34.0dB» 461 631 499 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-100: contrast  «+10.0dB» 564 631 603 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-100: contrast  «-60.0dB» 629 631 667 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-100: contrast  «+12.0dB» 732 631 771 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-100: contrast  «6.0dB» 805 631 833 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-100: contrast  «1.0ms» 858 631 887 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-es-100: contrast  «70ms» 915 631 942 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-es-100: contrast  «2.0ms» 975 631 1004 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-es-100: contrast  «+0.0dB» 1032 631 1065 639 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-100: contrast  «4.5kHz» 1097 631 1129 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-es-100: contrast  «12.0kHz» 1146 631 1184 639 · 4.07:1 ink #5b4483 on #bbb6c3
+dev-multiband-paper-es-100: contrast  «+0.0dB» 1415 615 1448 623 · 4.21:1 ink #5b4483 on #beb9c6
+dev-multiband-paper-es-125: crossed   «3» 1274 450 1280 458 · 6 edge pixels under the word
+dev-multiband-paper-es-125: crossed   «4» 1445 450 1451 458 · 12 edge pixels under the word
+dev-multiband-paper-es-125: contrast  «lados» 1482 397 1508 405 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-paper-es-125: contrast  «medio» 1415 397 1445 405 · 4.49:1 ink #a948ea on #0f0914
+dev-multiband-paper-es-125: contrast  «-34.0dB» 336 788 383 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-125: contrast  «+10.0dB» 466 788 514 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-125: contrast  «-60.0dB» 546 788 593 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-125: contrast  «+12.0dB» 676 788 724 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-125: contrast  «6.0dB» 766 788 800 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-125: contrast  «1.0ms» 834 788 869 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-es-125: contrast  «70ms» 904 788 937 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-es-125: contrast  «2.0ms» 979 788 1015 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-es-125: contrast  «+0.0dB» 1050 788 1091 799 · 4.11:1 ink #5b4483 on #bbb7c4
+dev-multiband-paper-es-125: contrast  «4.5kHz» 1131 788 1171 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-es-125: contrast  «12.0kHz» 1193 788 1239 799 · 4.08:1 ink #5b4483 on #bbb6c4
+dev-multiband-paper-es-125: contrast  «+0.0dB» 1529 767 1570 778 · 4.21:1 ink #5b4483 on #beb9c6
+dev-nitor-paper-en-100: contrast  «LOWS» 834 376 856 383 · 3.67:1 ink #a5758c on #402522
+dev-nitor-paper-en-100: contrast  «LOW MIDS» 876 255 914 262 · 3.92:1 ink #a5758c on #39211e
+dev-nitor-paper-en-100: contrast  «PRESENCE» 1005 255 1045 262 · 3.92:1 ink #a5758c on #39211e
+dev-nitor-paper-en-100: contrast  «AIR» 1069 376 1082 383 · 3.71:1 ink #a5758c on #3f2422
+dev-nitor-paper-en-100: contrast  «Amount» 944 316 977 324 · 3.00:1 ink #a5758c on #4e3422
+dev-nitor-paper-en-125: contrast  «LOWS» 802 471 829 479 · 3.80:1 ink #a5758c on #3c231f
+dev-nitor-paper-en-125: contrast  «LOW MIDS» 855 321 902 329 · 3.83:1 ink #a5758c on #3c2220
+dev-nitor-paper-en-125: contrast  «PRESENCE» 1016 321 1066 329 · 3.80:1 ink #a5758c on #3c2320
+dev-nitor-paper-en-125: contrast  «AIR» 1096 471 1112 479 · 3.83:1 ink #a5758c on #3c221f
+dev-nitor-paper-en-125: contrast  «Amount» 939 393 980 403 · 2.94:1 ink #a5758c on #503525
+dev-nitor-paper-es-100: contrast  «GRAVES» 830 376 860 383 · 3.62:1 ink #a5758c on #412622
+dev-nitor-paper-es-100: contrast  «MEDIOS GRAVES» 864 255 925 262 · 3.87:1 ink #a5758c on #3a221e
+dev-nitor-paper-es-100: contrast  «PRESENCIA» 1004 255 1047 262 · 3.89:1 ink #a5758c on #39221e
+dev-nitor-paper-es-100: contrast  «AIRE» 1067 376 1085 383 · 3.71:1 ink #a5758c on #3f2422
+dev-nitor-paper-es-100: contrast  «Cantidad» 941 316 979 324 · 3.00:1 ink #a5758c on #4e3422
+dev-nitor-paper-es-125: contrast  «GRAVES» 797 471 834 479 · 3.76:1 ink #a5758c on #3d241f
+dev-nitor-paper-es-125: contrast  «MEDIOS GRAVES» 840 321 916 329 · 3.75:1 ink #a5758c on #3d2420
+dev-nitor-paper-es-125: contrast  «PRESENCIA» 1015 321 1069 329 · 3.80:1 ink #a5758c on #3c2320
+dev-nitor-paper-es-125: contrast  «AIRE» 1093 471 1115 479 · 3.80:1 ink #a5758c on #3c231f
+dev-nitor-paper-es-125: contrast  «Cantidad» 936 393 983 403 · 2.94:1 ink #a5758c on #503524
+dev-organum-paper-en-100: crossed   «8» 471 557 477 565 · 12 edge pixels under the word
+dev-organum-paper-en-100: crossed   «8» 514 557 520 565 · 12 edge pixels under the word
+dev-organum-paper-en-100: crossed   «8» 558 557 564 565 · 12 edge pixels under the word
+dev-organum-paper-en-100: crossed   «0» 601 294 607 302 · 12 edge pixels under the word
+dev-organum-paper-en-100: crossed   «0» 645 294 651 302 · 6 edge pixels under the word
+dev-organum-paper-en-100: crossed   «0» 688 294 694 302 · 12 edge pixels under the word
+dev-organum-paper-en-100: crossed   «0» 731 294 737 302 · 6 edge pixels under the word
+dev-organum-paper-en-100: crossed   «0» 775 294 781 302 · 6 edge pixels under the word
+dev-organum-paper-en-100: crossed   «0» 818 294 824 302 · 12 edge pixels under the word
+dev-organum-paper-en-125: crossed   «8» 348 559 355 570 · 14 edge pixels under the word
+dev-organum-paper-en-125: crossed   «8» 402 559 409 570 · 14 edge pixels under the word
+dev-organum-paper-en-125: crossed   «8» 457 559 464 570 · 14 edge pixels under the word
+dev-organum-paper-en-125: crossed   «0» 511 231 518 242 · 14 edge pixels under the word
+dev-organum-paper-en-125: crossed   «0» 565 231 572 242 · 14 edge pixels under the word
+dev-organum-paper-en-125: crossed   «0» 620 231 627 242 · 14 edge pixels under the word
+dev-organum-paper-en-125: crossed   «0» 674 231 681 242 · 14 edge pixels under the word
+dev-organum-paper-en-125: crossed   «0» 728 231 735 242 · 14 edge pixels under the word
+dev-organum-paper-en-125: crossed   «0» 783 231 790 242 · 14 edge pixels under the word
+dev-organum-paper-es-100: crossed   «8» 471 557 477 565 · 12 edge pixels under the word
+dev-organum-paper-es-100: crossed   «8» 514 557 520 565 · 12 edge pixels under the word
+dev-organum-paper-es-100: crossed   «8» 558 557 564 565 · 12 edge pixels under the word
+dev-organum-paper-es-100: crossed   «0» 601 294 607 302 · 12 edge pixels under the word
+dev-organum-paper-es-100: crossed   «0» 645 294 651 302 · 6 edge pixels under the word
+dev-organum-paper-es-100: crossed   «0» 688 294 694 302 · 12 edge pixels under the word
+dev-organum-paper-es-100: crossed   «0» 731 294 737 302 · 6 edge pixels under the word
+dev-organum-paper-es-100: crossed   «0» 775 294 781 302 · 6 edge pixels under the word
+dev-organum-paper-es-100: crossed   «0» 818 294 824 302 · 12 edge pixels under the word
+dev-organum-paper-es-125: crossed   «8» 348 559 355 570 · 14 edge pixels under the word
+dev-organum-paper-es-125: crossed   «8» 402 559 409 570 · 14 edge pixels under the word
+dev-organum-paper-es-125: crossed   «8» 457 559 464 570 · 14 edge pixels under the word
+dev-organum-paper-es-125: crossed   «0» 511 231 518 242 · 14 edge pixels under the word
+dev-organum-paper-es-125: crossed   «0» 565 231 572 242 · 14 edge pixels under the word
+dev-organum-paper-es-125: crossed   «0» 620 231 627 242 · 14 edge pixels under the word
+dev-organum-paper-es-125: crossed   «0» 674 231 681 242 · 14 edge pixels under the word
+dev-organum-paper-es-125: crossed   «0» 728 231 735 242 · 14 edge pixels under the word
+dev-organum-paper-es-125: crossed   «0» 783 231 790 242 · 14 edge pixels under the word
+dev-phasis-paper-en-100: contrast  «Edge» 1372 552 1393 562 · 3.00:1 ink #a2795d on #ebe1da
+dev-phasis-paper-en-100: contrast  «30%» 1372 611 1394 619 · 3.00:1 ink #a2795d on #ebe1da
+dev-phasis-paper-en-125: contrast  «Edge» 1477 688 1504 702 · 3.00:1 ink #a2795d on #ebe1da
+dev-phasis-paper-en-125: contrast  «30%» 1476 763 1503 773 · 3.00:1 ink #a2795d on #ebe1da
+dev-phasis-paper-es-100: contrast  «Borde» 1370 552 1395 560 · 3.00:1 ink #a2795d on #ebe1da
+dev-phasis-paper-es-100: contrast  «30%» 1372 611 1394 619 · 3.00:1 ink #a2795d on #ebe1da
+dev-phasis-paper-es-125: contrast  «Borde» 1474 688 1505 698 · 3.00:1 ink #a2795d on #ebe1da
+dev-phasis-paper-es-125: contrast  «30%» 1476 763 1503 773 · 3.00:1 ink #a2795d on #ebe1da
+dev-pulsus-paper-en-100: contrast  «Cutoff» 813 797 840 805 · 2.91:1 ink #72808e on #d8dbdf
+dev-pulsus-paper-en-100: contrast  «1.00kHz» 807 856 845 864 · 2.72:1 ink #72808e on #d1d4d8
+dev-pulsus-paper-en-100: contrast  «Resonance» 871 797 918 805 · 2.92:1 ink #72808e on #d9dbdf
+dev-pulsus-paper-en-100: contrast  «10%» 883 856 905 864 · 2.77:1 ink #72808e on #d3d6d9
+dev-pulsus-paper-en-100: contrast  «Env → cutoff» 935 797 990 805 · 2.94:1 ink #72808e on #dadce0
+dev-pulsus-paper-en-100: contrast  «+0.0st» 947 856 977 864 · 2.72:1 ink #72808e on #d1d4d8
+dev-pulsus-paper-en-125: contrast  «Cutoff» 775 859 808 869 · 2.94:1 ink #72808e on #d9dce0
+dev-pulsus-paper-en-125: contrast  «1.00kHz» 769 933 815 944 · 2.70:1 ink #72808e on #d1d3d7
+dev-pulsus-paper-en-125: contrast  «Resonance» 849 859 906 869 · 2.97:1 ink #72808e on #dadde1
+dev-pulsus-paper-en-125: contrast  «10%» 864 933 891 944 · 2.77:1 ink #72808e on #d3d6d9
+dev-pulsus-paper-en-125: contrast  «Env → cutoff» 929 859 997 869 · 2.97:1 ink #72808e on #dadde1
+dev-pulsus-paper-en-125: contrast  «+0.0st» 943 933 982 944 · 2.67:1 ink #72808e on #cfd2d6
+dev-pulsus-paper-es-100: contrast  «Corte» 814 797 837 805 · 2.92:1 ink #72808e on #d9dbdf
+dev-pulsus-paper-es-100: contrast  «1.00kHz» 807 856 845 864 · 2.72:1 ink #72808e on #d1d4d8
+dev-pulsus-paper-es-100: contrast  «Resonancia» 869 797 918 805 · 2.92:1 ink #72808e on #d9dbdf
+dev-pulsus-paper-es-100: contrast  «10%» 883 856 905 864 · 2.77:1 ink #72808e on #d3d6d9
+dev-pulsus-paper-es-100: contrast  «ENV→CRT» 940 797 984 805 · 2.97:1 ink #72808e on #dadde1
+dev-pulsus-paper-es-100: contrast  «+0.0st» 947 856 977 864 · 2.72:1 ink #72808e on #d1d4d8
+dev-pulsus-paper-es-125: contrast  «Corte» 777 859 806 869 · 2.97:1 ink #72808e on #dadde1
+dev-pulsus-paper-es-125: contrast  «1.00kHz» 769 933 815 944 · 2.70:1 ink #72808e on #d1d3d7
+dev-pulsus-paper-es-125: contrast  «Resonancia» 847 859 907 869 · 2.97:1 ink #72808e on #dadde1
+dev-pulsus-paper-es-125: contrast  «10%» 864 933 891 944 · 2.77:1 ink #72808e on #d3d6d9
+dev-pulsus-paper-es-125: contrast  «ENV→CRT» 936 859 989 869 · 2.97:1 ink #72808e on #dadde1
+dev-pulsus-paper-es-125: contrast  «+0.0st» 943 933 982 944 · 2.67:1 ink #72808e on #cfd2d6
+dev-saltator-paper-en-100: contrast  «Bounce» 1021 292 1053 300 · 3.97:1 ink #9c0d54 on #d5a8ce
+dev-saltator-paper-en-100: contrast  «Compás» 450 636 487 646 · 4.46:1 ink #17202a on #9c7e7c
+dev-saltator-paper-en-100: contrast  «Bounce» 528 721 560 729 · 4.20:1 ink #17202a on #c55d93
+dev-saltator-paper-en-125: contrast  «Bounce» 1037 228 1076 238 · 3.97:1 ink #9c0d54 on #d5a8ce
+dev-saltator-paper-en-125: contrast  «Compás» 322 659 369 673 · 4.46:1 ink #17202a on #9c7e7c
+dev-saltator-paper-en-125: contrast  «Bounce» 421 765 460 775 · 4.17:1 ink #17202a on #c55c92
+dev-saltator-paper-es-100: contrast  «Rebote» 1023 292 1053 300 · 3.97:1 ink #9c0d54 on #d5a8ce
+dev-saltator-paper-es-100: contrast  «Compás» 450 636 487 646 · 4.46:1 ink #17202a on #9c7e7c
+dev-saltator-paper-es-100: contrast  «Rebote» 529 721 559 729 · 4.11:1 ink #17202a on #c45b91
+dev-saltator-paper-es-125: contrast  «Rebote» 1039 228 1075 238 · 3.97:1 ink #9c0d54 on #d5a8ce
+dev-saltator-paper-es-125: contrast  «Compás» 322 659 369 673 · 4.46:1 ink #17202a on #9c7e7c
+dev-saltator-paper-es-125: contrast  «Rebote» 421 765 458 775 · 4.11:1 ink #17202a on #c45b91
+dev-space-paper-en-100: contrast  «-6» 1029 406 1037 413 · 4.47:1 ink #9d5aeb on #11112b
+dev-space-paper-en-100: contrast  «-36» 1456 425 1469 432 · 3.38:1 ink #7b7dae on #2d2e47
+dev-space-paper-en-100: crossed   «-36» 1456 425 1469 432 · 5 edge pixels under the word
+dev-space-paper-en-100: contrast  «-48» 1456 463 1469 470 · 3.43:1 ink #7b7dae on #2c2d45
+dev-space-paper-en-100: contrast  «-60» 1456 501 1469 508 · 3.48:1 ink #7b7dae on #2b2c44
+dev-space-paper-en-125: contrast  «-36» 1580 533 1596 541 · 3.38:1 ink #7b7dae on #2d2e47
+dev-space-paper-en-125: contrast  «-48» 1580 580 1596 588 · 3.49:1 ink #7b7dae on #2b2c43
+dev-space-paper-en-125: contrast  «-60» 1580 628 1596 636 · 3.54:1 ink #7b7dae on #2a2b42
+dev-space-paper-es-100: contrast  «-6» 1029 406 1037 413 · 4.47:1 ink #9d5aeb on #11112b
+dev-space-paper-es-100: contrast  «-36» 1456 425 1469 432 · 3.38:1 ink #7b7dae on #2d2e47
+dev-space-paper-es-100: crossed   «-36» 1456 425 1469 432 · 5 edge pixels under the word
+dev-space-paper-es-100: contrast  «-48» 1456 463 1469 470 · 3.43:1 ink #7b7dae on #2c2d45
+dev-space-paper-es-100: contrast  «-60» 1456 501 1469 508 · 3.48:1 ink #7b7dae on #2b2c44
+dev-space-paper-es-125: contrast  «-36» 1580 533 1596 541 · 3.38:1 ink #7b7dae on #2d2e47
+dev-space-paper-es-125: contrast  «-48» 1580 580 1596 588 · 3.49:1 ink #7b7dae on #2b2c43
+dev-space-paper-es-125: contrast  «-60» 1580 628 1596 636 · 3.54:1 ink #7b7dae on #2a2b42
+dev-tabula-paper-en-100: contrast  «TABULA» 1540 700 1574 708 · 4.07:1 ink #4f3a17 on #bd9b47
+dev-tabula-paper-en-125: contrast  «TABULA» 1685 787 1728 798 · 4.21:1 ink #4f3a17 on #bf9e4a
+dev-tabula-paper-es-100: contrast  «TABULA» 1540 700 1574 708 · 4.07:1 ink #4f3a17 on #bd9b47
+dev-tabula-paper-es-125: contrast  «TABULA» 1685 787 1728 798 · 4.21:1 ink #4f3a17 on #bf9e4a
+dev-tonsor-paper-en-100: contrast  «6.3dB» 1408 131 1436 139 · 3.84:1 ink #cc3737 on #e4e0de
+dev-tonsor-paper-en-100: contrast  «6.1% of samples» 1362 160 1436 170 · 3.71:1 ink #cc3737 on #e1dcda
+dev-tonsor-paper-en-100: contrast  «496/s» 1408 180 1436 188 · 3.78:1 ink #cc3737 on #e3dedc
+dev-tonsor-paper-en-100: contrast  «+5.8dBTP» 1392 200 1437 208 · 3.71:1 ink #cc3737 on #e1dcda
+dev-tonsor-paper-en-125: contrast  «6.3dB» 1521 161 1556 173 · 3.89:1 ink #cc3737 on #e6e1df
+dev-tonsor-paper-en-125: contrast  «6.1% of samples» 1463 199 1556 213 · 3.71:1 ink #cc3737 on #e1dcda
+dev-tonsor-paper-en-125: contrast  «496/s» 1520 224 1555 235 · 3.81:1 ink #cc3737 on #e3dfdd
+dev-tonsor-paper-en-125: contrast  «+5.8dBTP» 1500 249 1556 260 · 3.78:1 ink #cc3737 on #e3dedc
+dev-tonsor-paper-es-100: contrast  «6.3dB» 1408 131 1436 139 · 3.84:1 ink #cc3737 on #e4e0de
+dev-tonsor-paper-es-100: contrast  «6.1% de las muestras» 1341 160 1436 168 · 3.78:1 ink #cc3737 on #e3dedc
+dev-tonsor-paper-es-100: contrast  «496/s» 1408 180 1436 188 · 3.78:1 ink #cc3737 on #e3dedc
+dev-tonsor-paper-es-100: contrast  «+5.8dBTP» 1392 200 1437 208 · 3.71:1 ink #cc3737 on #e1dcda
+dev-tonsor-paper-es-125: contrast  «6.3dB» 1521 161 1556 173 · 3.89:1 ink #cc3737 on #e6e1df
+dev-tonsor-paper-es-125: contrast  «6.1% de las muestras» 1437 199 1555 210 · 3.71:1 ink #cc3737 on #e1dcda
+dev-tonsor-paper-es-125: contrast  «496/s» 1520 224 1555 235 · 3.81:1 ink #cc3737 on #e3dfdd
+dev-tonsor-paper-es-125: contrast  «+5.8dBTP» 1500 249 1556 260 · 3.78:1 ink #cc3737 on #e3dedc
+dev-tonus-paper-en-100: contrast  «25.0ms» 739 636 774 644 · 4.12:1 ink #803369 on #c6b4c0
+dev-tonus-paper-en-125: contrast  «25.0ms» 683 794 727 805 · 4.12:1 ink #803369 on #c6b4c0
+dev-tonus-paper-es-100: contrast  «25.0ms» 739 636 774 644 · 4.12:1 ink #803369 on #c6b4c0
+dev-tonus-paper-es-125: contrast  «25.0ms» 683 794 727 805 · 4.12:1 ink #803369 on #c6b4c0
+dev-tremor-paper-en-100: contrast  «Swing» 963 552 988 562 · 2.79:1 ink #588b7e on #ceded9
+dev-tremor-paper-en-100: contrast  «25%» 965 611 986 619 · 2.79:1 ink #588b7e on #ceded9
+dev-tremor-paper-en-100: contrast  «Crossover» 1290 552 1333 560 · 2.66:1 ink #588b7e on #cad9d5
+dev-tremor-paper-en-100: contrast  «700Hz» 1296 611 1326 619 · 2.73:1 ink #588b7e on #ccdcd7
+dev-tremor-paper-en-125: crossed   «FULL» 363 246 387 255 · 21 edge pixels under the word
+dev-tremor-paper-en-125: contrast  «Swing» 964 688 996 702 · 2.84:1 ink #588b7e on #d0e0dc
+dev-tremor-paper-en-125: contrast  «25%» 967 762 993 773 · 2.78:1 ink #588b7e on #cdded9
+dev-tremor-paper-en-125: contrast  «Crossover» 1373 688 1426 698 · 2.84:1 ink #588b7e on #d0e0db
+dev-tremor-paper-en-125: contrast  «700Hz» 1380 762 1418 773 · 2.66:1 ink #588b7e on #c9d9d5
+dev-tremor-paper-es-100: contrast  «Swing» 963 552 988 562 · 2.79:1 ink #588b7e on #ceded9
+dev-tremor-paper-es-100: contrast  «25%» 965 611 986 619 · 2.79:1 ink #588b7e on #ceded9
+dev-tremor-paper-es-100: contrast  «Cruce» 1299 552 1324 560 · 2.66:1 ink #588b7e on #cad9d5
+dev-tremor-paper-es-100: contrast  «700Hz» 1296 611 1326 619 · 2.73:1 ink #588b7e on #ccdcd7
+dev-tremor-paper-es-125: crossed   «PLENO» 363 246 394 255 · 29 edge pixels under the word
+dev-tremor-paper-es-125: contrast  «Swing» 964 688 996 702 · 2.84:1 ink #588b7e on #d0e0dc
+dev-tremor-paper-es-125: contrast  «25%» 967 762 993 773 · 2.78:1 ink #588b7e on #cdded9
+dev-tremor-paper-es-125: contrast  «Cruce» 1383 688 1415 698 · 2.90:1 ink #588b7e on #d2e2dd
+dev-tremor-paper-es-125: contrast  «700Hz» 1380 762 1418 773 · 2.66:1 ink #588b7e on #c9d9d5
+dev-tympanum-paper-es-100: cut       «Amortiguac…» 1376 708 1433 718 · elided
+dev-tympanum-paper-es-125: cut       «Amortiguac…» 1479 748 1550 762 · elided
+dev-unda-paper-en-100: contrast  «0%» 624 689 640 697 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-en-100: contrast  «0%» 744 689 760 697 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-en-100: contrast  «+18ct» 858 689 886 697 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-en-100: contrast  «+0.0dB» 975 689 1008 697 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-en-100: contrast  «100» 1167 389 1181 396 · 4.23:1 ink #5c95a0 on #112f35
+dev-unda-paper-en-100: contrast  «1k» 1302 389 1311 396 · 4.17:1 ink #5c95a0 on #123036
+dev-unda-paper-en-100: contrast  «10k» 1437 389 1451 396 · 4.28:1 ink #5c95a0 on #112e34
+dev-unda-paper-en-100: contrast  «3.20kHz» 1086 478 1124 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-en-100: contrast  «20%» 1177 478 1199 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-en-100: contrast  «+0.0dB» 1255 478 1288 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-en-100: contrast  «0%» 1347 478 1363 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-en-100: contrast  «100%» 1424 478 1452 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-en-100: contrast  «A» 1143 548 1148 555 · 3.61:1 ink #5c95a0 on #153b42
+dev-unda-paper-en-100: contrast  «600ms» 1089 702 1121 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-100: contrast  «1.00s» 1175 702 1202 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-100: contrast  «80%» 1261 702 1283 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-100: contrast  «1.80s» 1342 702 1369 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-100: contrast  «50%» 1427 702 1449 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «0%» 539 724 559 735 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-en-125: contrast  «0%» 689 724 709 735 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-en-125: contrast  «+18ct» 832 724 866 735 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-en-125: contrast  «+0.0dB» 978 724 1019 735 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-en-125: contrast  «100» 1217 352 1235 360 · 4.33:1 ink #5c95a0 on #102d33
+dev-unda-paper-en-125: contrast  «1k» 1386 352 1399 360 · 4.28:1 ink #5c95a0 on #112e34
+dev-unda-paper-en-125: contrast  «10k» 1555 352 1573 360 · 4.38:1 ink #5c95a0 on #102c32
+dev-unda-paper-en-125: contrast  «3.20kHz» 1117 460 1164 471 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-en-125: contrast  «20%» 1231 460 1259 471 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «+0.0dB» 1328 460 1370 471 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «0%» 1443 460 1463 471 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «100%» 1540 460 1574 471 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «A» 1189 550 1195 558 · 3.50:1 ink #5c95a0 on #163d45
+dev-unda-paper-en-125: contrast  «600ms» 1121 740 1161 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «1.00s» 1229 740 1262 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «80%» 1335 740 1363 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «1.80s» 1437 740 1471 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-en-125: contrast  «50%» 1543 740 1571 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-100: contrast  «0%» 624 689 640 697 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-es-100: contrast  «0%» 744 689 760 697 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-es-100: contrast  «+18ct» 858 689 886 697 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-es-100: contrast  «+0.0dB» 975 689 1008 697 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-es-100: contrast  «100» 1167 389 1181 396 · 4.23:1 ink #5c95a0 on #112f35
+dev-unda-paper-es-100: contrast  «1k» 1302 389 1311 396 · 4.17:1 ink #5c95a0 on #123036
+dev-unda-paper-es-100: contrast  «10k» 1437 389 1451 396 · 4.28:1 ink #5c95a0 on #112e34
+dev-unda-paper-es-100: contrast  «3.20kHz» 1086 478 1124 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-es-100: contrast  «20%» 1177 478 1199 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-es-100: contrast  «+0.0dB» 1255 478 1288 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-es-100: contrast  «0%» 1347 478 1363 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-es-100: contrast  «100%» 1424 478 1452 486 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-es-100: contrast  «A» 1143 548 1148 555 · 3.61:1 ink #5c95a0 on #153b42
+dev-unda-paper-es-100: contrast  «600ms» 1089 702 1121 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-100: contrast  «1.00s» 1175 702 1202 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-100: contrast  «80%» 1261 702 1283 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-100: contrast  «1.80s» 1342 702 1369 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-100: contrast  «50%» 1427 702 1449 710 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «0%» 539 724 559 735 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-es-125: contrast  «0%» 689 724 709 735 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-es-125: contrast  «+18ct» 832 724 866 735 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-es-125: contrast  «+0.0dB» 978 724 1019 735 · 4.03:1 ink #3b4e83 on #b4b7c2
+dev-unda-paper-es-125: contrast  «100» 1217 352 1235 360 · 4.33:1 ink #5c95a0 on #102d33
+dev-unda-paper-es-125: contrast  «1k» 1386 352 1399 360 · 4.28:1 ink #5c95a0 on #112e34
+dev-unda-paper-es-125: contrast  «10k» 1555 352 1573 360 · 4.38:1 ink #5c95a0 on #102c32
+dev-unda-paper-es-125: contrast  «3.20kHz» 1117 460 1164 471 · 4.07:1 ink #3b4e83 on #b4b8c3
+dev-unda-paper-es-125: contrast  «20%» 1231 460 1259 471 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «+0.0dB» 1328 460 1370 471 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «0%» 1443 460 1463 471 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «100%» 1540 460 1574 471 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «A» 1189 550 1195 558 · 3.50:1 ink #5c95a0 on #163d45
+dev-unda-paper-es-125: contrast  «600ms» 1121 740 1161 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «1.00s» 1229 740 1262 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «80%» 1335 740 1363 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «1.80s» 1437 740 1471 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-unda-paper-es-125: contrast  «50%» 1543 740 1571 751 · 4.07:1 ink #3b4e83 on #b5b8c3
+dev-vetus-paper-en-100: contrast  «Rounding» 502 623 546 633 · 4.22:1 ink #151d27 on #b06b79
+dev-vetus-paper-en-100: contrast  «Raw» 852 623 872 631 · 4.32:1 ink #151d27 on #b16d7b
+dev-vetus-paper-en-100: contrast  «Tape» 1088 753 1111 763 · 4.22:1 ink #151d27 on #b06b79
+dev-vetus-paper-en-125: contrast  «Rounding» 388 766 443 780 · 4.34:1 ink #151d27 on #b26d7b
+dev-vetus-paper-en-125: contrast  «Raw» 826 766 850 777 · 4.44:1 ink #151d27 on #b36f7e
+dev-vetus-paper-en-125: contrast  «Tape» 1120 929 1149 943 · 4.21:1 ink #151d27 on #b16a79
+dev-vetus-paper-es-100: contrast  «Redondeo» 501 623 548 631 · 4.32:1 ink #151d27 on #b16d7b
+dev-vetus-paper-es-100: contrast  «Crudo» 848 623 876 631 · 4.32:1 ink #151d27 on #b16d7b
+dev-vetus-paper-es-100: cut       «AL TE…» 1453 603 1485 611 · elided
+dev-vetus-paper-es-100: contrast  «Cinta» 1087 753 1111 761 · 4.32:1 ink #151d27 on #b16d7b
+dev-vetus-paper-es-125: contrast  «Redondeo» 386 766 445 777 · 4.44:1 ink #151d27 on #b36f7e
+dev-vetus-paper-es-125: contrast  «Crudo» 820 766 855 777 · 4.44:1 ink #151d27 on #b36f7e
+dev-vetus-paper-es-125: cut       «AL TE…» 1576 741 1616 752 · elided
+dev-vetus-paper-es-125: contrast  «Cinta» 1119 929 1149 940 · 4.34:1 ink #151d27 on #b26d7b
+dev-vibrans-paper-en-100: contrast  «35ct» 514 635 551 650 · 4.05:1 ink #4b4b7d on #b7b7c0
+dev-vibrans-paper-en-100: contrast  «400ms» 606 611 643 619 · 4.19:1 ink #4b4b7d on #babac4
+dev-vibrans-paper-en-100: contrast  «5.50Hz» 950 611 994 619 · 4.19:1 ink #4b4b7d on #babac4
+dev-vibrans-paper-en-100: contrast  «+0.0dB» 1320 611 1364 619 · 4.23:1 ink #4b4b7d on #bbbbc4
+dev-vibrans-paper-en-125: contrast  «35ct» 403 794 448 812 · 4.05:1 ink #4b4b7d on #b7b7c0
+dev-vibrans-paper-en-125: contrast  «400ms» 517 763 563 773 · 4.23:1 ink #4b4b7d on #bbbbc4
+dev-vibrans-paper-en-125: contrast  «5.50Hz» 949 762 1002 773 · 4.23:1 ink #4b4b7d on #bbbbc4
+dev-vibrans-paper-en-125: contrast  «+0.0dB» 1411 762 1467 773 · 4.24:1 ink #4b4b7d on #bbbbc5
+dev-vibrans-paper-es-100: contrast  «35ct» 514 635 551 650 · 4.05:1 ink #4b4b7d on #b7b7c0
+dev-vibrans-paper-es-100: contrast  «400ms» 606 611 643 619 · 4.19:1 ink #4b4b7d on #babac4
+dev-vibrans-paper-es-100: contrast  «5.50Hz» 950 611 994 619 · 4.19:1 ink #4b4b7d on #babac4
+dev-vibrans-paper-es-100: contrast  «+0.0dB» 1320 611 1364 619 · 4.23:1 ink #4b4b7d on #bbbbc4
+dev-vibrans-paper-es-125: contrast  «35ct» 403 794 448 812 · 4.05:1 ink #4b4b7d on #b7b7c0
+dev-vibrans-paper-es-125: contrast  «400ms» 517 763 563 773 · 4.23:1 ink #4b4b7d on #bbbbc4
+dev-vibrans-paper-es-125: contrast  «5.50Hz» 949 762 1002 773 · 4.23:1 ink #4b4b7d on #bbbbc4
+dev-vibrans-paper-es-125: contrast  «+0.0dB» 1411 762 1467 773 · 4.24:1 ink #4b4b7d on #bbbbc5
+dev-vinculum-paper-en-100: contrast  «10» 493 234 502 241 · 4.24:1 ink #a5211d on #c7c793
+dev-vinculum-paper-en-100: contrast  «15» 437 259 446 266 · 4.42:1 ink #a5211d on #cbcb96
+dev-vinculum-paper-en-100: crossed   «GAIN REDUCTION» 511 468 575 475 · 35 edge pixels under the word
+dev-vinculum-paper-en-100: contrast  «3» 1471 256 1476 263 · 4.42:1 ink #a5211d on #cbcb96
+dev-vinculum-paper-en-100: crossed   «OUTPUT» 1342 468 1373 475 · 28 edge pixels under the word
+dev-vinculum-paper-en-100: crossed   «dBFS» 1378 468 1398 475 · 14 edge pixels under the word
+dev-vinculum-paper-en-100: crossed   «REDUCTION» 1037 530 1080 537 · 14 edge pixels under the word
+dev-vinculum-paper-en-100: crossed   «1.2dB» 1038 547 1071 561 · 12 edge pixels under the word
+dev-vinculum-paper-en-125: contrast  «10» 376 267 388 275 · 4.24:1 ink #a5211d on #c7c793
+dev-vinculum-paper-en-125: contrast  «15» 306 298 318 306 · 4.46:1 ink #a5211d on #cccc96
+dev-vinculum-paper-en-125: crossed   «GAIN REDUCTION» 399 512 479 520 · 24 edge pixels under the word
+dev-vinculum-paper-en-125: contrast  «3» 1600 294 1606 302 · 4.46:1 ink #a5211d on #cccc96
+dev-vinculum-paper-en-125: crossed   «OUTPUT» 1437 512 1475 520 · 24 edge pixels under the word
+dev-vinculum-paper-en-125: crossed   «dBFS» 1483 512 1508 520 · 8 edge pixels under the word
+dev-vinculum-paper-en-125: crossed   «REDUCTION» 1057 585 1111 593 · 24 edge pixels under the word
+dev-vinculum-paper-es-100: contrast  «10» 493 234 502 241 · 4.24:1 ink #a5211d on #c7c793
+dev-vinculum-paper-es-100: contrast  «15» 437 259 446 266 · 4.42:1 ink #a5211d on #cbcb96
+dev-vinculum-paper-es-100: crossed   «REDUCCIÓN DE GANANCIA» 494 466 592 475 · 49 edge pixels under the word
+dev-vinculum-paper-es-100: crossed   «dB» 598 468 608 475 · 14 edge pixels under the word
+dev-vinculum-paper-es-100: contrast  «3» 1471 256 1476 263 · 4.42:1 ink #a5211d on #cbcb96
+dev-vinculum-paper-es-100: crossed   «SALIDA» 1343 468 1371 475 · 28 edge pixels under the word
+dev-vinculum-paper-es-100: crossed   «dBFS» 1376 468 1396 475 · 14 edge pixels under the word
+dev-vinculum-paper-es-100: crossed   «REDUCCIÓN» 1084 528 1128 537 · 14 edge pixels under the word
+dev-vinculum-paper-es-125: contrast  «10» 376 267 388 275 · 4.24:1 ink #a5211d on #c7c793
+dev-vinculum-paper-es-125: contrast  «15» 306 298 318 306 · 4.46:1 ink #a5211d on #cccc96
+dev-vinculum-paper-es-125: crossed   «REDUCCIÓN DE GANANCIA» 378 509 500 520 · 24 edge pixels under the word
+dev-vinculum-paper-es-125: crossed   «dB» 507 512 519 520 · 8 edge pixels under the word
+dev-vinculum-paper-es-125: contrast  «3» 1600 294 1606 302 · 4.46:1 ink #a5211d on #cccc96
+dev-vinculum-paper-es-125: crossed   «SALIDA» 1439 512 1473 520 · 8 edge pixels under the word
+dev-vinculum-paper-es-125: crossed   «dBFS» 1481 512 1506 520 · 16 edge pixels under the word
+dev-vinculum-paper-es-125: crossed   «REDUCCIÓN» 1115 582 1169 593 · 16 edge pixels under the word
+dev-vinculum-paper-es-125: crossed   «1.2dB» 1116 603 1158 621 · 3 edge pixels under the word
+
+case                     shots contrast crossed cut collision (disabled)
+dev-anulus                   8        0       0   0         0 (0)
+dev-arca                     8        0      13   0         0 (0)
+dev-arcus                    8        0       0   0         0 (0)
+dev-aula                     8        8       0   0         0 (0)
+dev-caelum                   8       68      30   0         0 (0)
+dev-calor                    8      144       0   0         0 (0)
+dev-cedo                     8       46      22   0         0 (0)
+dev-chorda                   8        4       0   0         0 (0)
+dev-comp                     8       53       0   0         0 (0)
+dev-comparatio               8       16       0   0         0 (0)
+dev-concentus                8       68       0   0         0 (0)
+dev-cribrum                  8       44       0   0         0 (0)
+dev-culmen                   8       28       0   0         0 (0)
+dev-deesser                  8        0       0   0         0 (0)
+dev-delay                    8        0       0   0         0 (0)
+dev-discrimen                8        4       0   0         0 (0)
+dev-eq                       8        0       0   0         0 (0)
+dev-exemplar                 8        0       4   0         0 (0)
+dev-fervor                   8        6       0   0         0 (0)
+dev-fides                    8        0       0   0         0 (0)
+dev-flexus                   8       70       0   0         0 (0)
+dev-fluctus                  8        0       0   0         0 (0)
+dev-fractus                  8      112       8   0         0 (0)
+dev-fragor                   8       20       0   0         0 (0)
+dev-gate                     8       12       0   0         0 (0)
+dev-gravis                   8        0       0   0         0 (0)
+dev-impetus                  8       16       0   0         0 (0)
+dev-lamina                   8        0       0   0         0 (0)
+dev-lapsus                   8        8       0   0         0 (0)
+dev-latitudo                 8       68       0   0         0 (0)
+dev-lenis                    8      112       8   0         0 (0)
+dev-libra                    8        8       0   0         0 (0)
+dev-limiter                  8       18       0   0         0 (0)
+dev-loquax                   8       12       0   0         0 (0)
+dev-modulus                  8       16       4   0         0 (0)
+dev-multiband                8       64      12   0         0 (0)
+dev-nitor                    8       40       0   0         0 (0)
+dev-organum                  8        0      60   0         0 (0)
+dev-phasis                   8       16       0   0         0 (0)
+dev-pulsus                   8       48       0   0         0 (0)
+dev-purus                    8        1       4   0         0 (0)
+dev-rota                     8        0       0   0         0 (0)
+dev-saltator                 8       20       4   0         0 (0)
+dev-saltus                   8        0       0   0         0 (0)
+dev-space                    8       30       4   0         0 (0)
+dev-speculum                 8        0       0   0         0 (0)
+dev-tabula                   8        8       0   0         0 (0)
+dev-tonsor                   8       16       0   0         0 (0)
+dev-tonus                    8        4       0   0         0 (0)
+dev-translatio               8        0       0   0         0 (0)
+dev-tremor                   8       36       4   0         0 (0)
+dev-tympanum                 8       16       0   4         0 (0)
+dev-unda                     8       88       0   0         0 (0)
+dev-vetus                    8       24       0   4         0 (0)
+dev-vibrans                  8       16       0   0         0 (0)
+dev-vinculum                 8       24      40   0         0 (0)
+all                        448     1412     217   8         0 (0)   (420 exempted)
