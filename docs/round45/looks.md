@@ -145,6 +145,16 @@ Windows, `RUSTFLAGS=-D warnings`; clippy `-p cantus-ui --all-targets` clean.
   icons, the insert knob; the diffs' bounding boxes are the docked mixer and the inspector).
 - No new `Command` (the sidechain rows are one `Command::Batch` of existing commands; the
   undo fuzz's batch arm holds them), no schema, no `DSP_VERSION`, no other golden.
+- **After the second answers** (Comprimo, Multiplex, Note names): clippy `-p cantus-ui -p
+  cantus-ai --all-targets` clean; 35 binaries, **951 passed, 0 failed** — the lib (with
+  `note_names`' 3 tests), `cantus-ai`'s lib (its `words::note` test), `note_names_e2e`
+  (1 passed, the roll's-keys test ignored until roll's swap), `looks_e2e`,
+  `appearance_settings_e2e`, `owner_look_e2e`, `slate_window_golden`, `fx_compressor`,
+  `fx_multiband`, `fx_anulus`, `fx_lapsus`, `fx_tonus`, `fractus_e2e`, `lapsus_e2e`, `libra_e2e`,
+  `loquax_e2e`, `inst_analog`, `inst_bass`, `inst_epiano`, `inst_organ`, `inst_sampler`,
+  `controllers`, `inspector`, `kit_gallery`, `kit_parts`, `kit_lint`, `pitch_editor`,
+  `notefx_flows`, `tuning_face_e2e`, `tuning_whole`, `tuning_fixes`, `fx_frame`, `inst_frame`,
+  `fx_maximizer`, `nitor_e2e`.
 - **Not run here** (the integrator's): the whole workspace suite and the WSL check.
 
 ## Verified only in emulation
