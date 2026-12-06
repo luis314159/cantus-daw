@@ -469,10 +469,13 @@ fn again(i: &Imported) -> (String, Imported) {
     (xml, back)
 }
 
+/// A note as read: start, length, pitch, techniques.
+type Played = (i64, i64, u8, Option<NoteTech>);
+
 /// Every note: start, length, pitch, techniques (with its string). A note written twice at
 /// once on one string (71e's fourth part strikes its open A twice in one chord) is one
 /// sound: a staff shows it once, and so does Cantus.
-fn notes_of(i: &Imported) -> Vec<Vec<(i64, i64, u8, Option<NoteTech>)>> {
+fn notes_of(i: &Imported) -> Vec<Vec<Played>> {
     i.parts
         .iter()
         .map(|p| {
@@ -519,11 +522,7 @@ fn the_w3c_tab_staves_read_as_tab_alone_and_come_back_whole() {
 }
 
 /// The same notes, part by part — the first difference named.
-fn same_notes(
-    got: &[Vec<(i64, i64, u8, Option<NoteTech>)>],
-    want: &[Vec<(i64, i64, u8, Option<NoteTech>)>],
-    what: &str,
-) {
+fn same_notes(got: &[Vec<Played>], want: &[Vec<Played>], what: &str) {
     assert_eq!(got.len(), want.len(), "{what}: parts");
     for (k, (g, w)) in got.iter().zip(want).enumerate() {
         for (a, b) in g.iter().zip(w) {

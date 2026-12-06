@@ -289,6 +289,12 @@ stays on that note's string where it can (the nearest in pitch of the cluster be
 hammer-on is one string's; the lowest-position rule would otherwise move G→A from the low E's
 third fret to the open A string. A string the note names still wins.
 
+**A strum reads as one chord** (`cantus-score/src/build.rs`, `unspread`): notes with a
+stroke's direction started within a thirty-second of the first (`tab::CHORD_WINDOW`, the spread
+the strum tool gives them) are read at the first one's start, each ending where it ends — the
+e2e found the strum tool's chord written as two chords tied over on both staves; Guitar Pro
+writes one chord with its arrow.
+
 ### MusicXML: the linked tab staff
 
 - **«Pentagrama + tablatura»** writes MuseScore's and Guitar Pro's linked staves: `<staves>2`,
@@ -317,11 +323,11 @@ third fret to the open A string. A string the note names still wins.
 `cantus-core` `notation` (the default follows the instrument; the choice by name), `tab` (a
 hammer-on stays on its string); the undo fuzz (schema 96's field); `cantus-project` `format`
 (schema 96, the fixture `v96.cantus` keeps «Solo tablatura», every older one loads);
-`cantus-score` `tab_staff` (9: the guitar's strings, the lane's frets on their strings,
+`cantus-score` `tab_staff` (10: the guitar's strings, the lane's frets on their strings,
 centred under their heads with their lines cut, nothing touching; the staff's beam groups
 under the tab, flat, every stem below the numbers; the techniques in tab form, once; the
 staff alone; a bass as tab alone; the PDF's words and numbers read back by lopdf; 71e and
-MuseScore's tab exports round-tripped; Cantus's own guitar part's linked tab), the golden
+MuseScore's tab exports round-tripped; Cantus's own guitar part's linked tab; a strum's spread as one chord), the golden
 `guitar-*` display lists, and the engraving rules over the guitar passage; `cantus-ui`
 `tab_staff_e2e` (through `CantusApp::assemble` and the roll's own `show`: palm mutes and a dead
 note with the technique brush, a chord strummed down, the score engraved with «Pentagrama +

@@ -330,7 +330,7 @@ fn a_guitar_part_written_in_the_roll_engraves_with_its_tab_and_exports_both_stav
         })
         .collect();
     assert!(
-        tab_stems.len() >= 8 + 1,
+        tab_stems.len() > 8,
         "eight eighths and the chord: {tab_stems:?}"
     );
     assert!(

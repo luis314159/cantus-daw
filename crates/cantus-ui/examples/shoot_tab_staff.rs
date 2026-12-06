@@ -2,8 +2,7 @@
 //! amendment): the Score pane with a guitar part written «Pentagrama + tablatura» (its
 //! toolbar showing the choice), a bass written as its tablature alone, in Night and Paper at
 //! 100 and 125 %, in Spanish (or English); and the guitar's A4 page as the PDF lays it out,
-//! with the PDF itself written beside it (`tools/score/pdf_png.py` turns it into a picture
-//! with an independent renderer, pdfium).
+//! (the display list the PDF writes, drawn black on white) with the PDF itself beside it.
 //!
 //! ```text
 //! cargo run -p cantus-ui --example shoot_tab_staff -- <out-dir> [es|en]
