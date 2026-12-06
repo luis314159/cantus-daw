@@ -114,6 +114,7 @@ pub mod samples;
 pub mod save_job;
 /// The score: its view state, files and edits (round 32, ADR 0075).
 pub mod score;
+pub mod live_tech; // r45:roll-views (ADR 0172): techniques chosen while recording
 pub mod screen_scale;
 pub mod sectio_ui; // r37:piano (ADR 0099): Sectio in the app
 pub mod session_play; // r33:session (ADR 0076)

@@ -41,6 +41,8 @@ pub struct RollViews {
     typed: Option<(u8, f64)>,
     /// The pass the lane was last drawn in (its keys are taken only while it is shown).
     pub drawn_pass: u64,
+    /// The techniques chosen live while recording (the key-switch zone, the pedal).
+    pub live: crate::live_tech::LiveTech,
 }
 
 impl Default for RollViews {
@@ -52,6 +54,7 @@ impl Default for RollViews {
             cursor: None,
             typed: None,
             drawn_pass: 0,
+            live: Default::default(),
         }
     }
 }

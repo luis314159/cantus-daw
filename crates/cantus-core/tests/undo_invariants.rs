@@ -5176,10 +5176,65 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
         dynamics: rng.below(2) == 0,
         grid: ReadingGrid::ALL[rng.below(ReadingGrid::ALL.len() as u64) as usize],
         name: (rng.below(3) == 0).then(|| format!("Part {}", rng.below(100))),
+        ..Default::default() // r45:roll-views
     };
     match rng.below(8) {
         0 => settings.transpose = 100,
         1 => settings.name = Some("  ".into()),
+        _ => {}
+    }
+    // r45:roll-views (ADR 0172, schema 94): from a second generator, seeded by the settings
+    // drawn (the other arms' stream unchanged) — a tuning and capo, drum names, all rows, a
+    // live zone and pedal; now and then a tuning, a name or a zone that cannot be stored.
+    let mut r2 = Lcg((settings.transpose as u64)
+        .wrapping_mul(0x9E37_79B9)
+        .wrapping_add(settings.split.unwrap_or(7) as u64 * 31 + 94));
+    if r2.below(2) == 0 {
+        let strings = 4 + r2.below(4) as usize;
+        settings.tab = Some(cantus_core::tab::Tuning {
+            open: (0..strings).map(|i| 64 - 5 * i as u8).collect(),
+            capo: r2.below(8) as u8,
+        });
+    }
+    if r2.below(3) == 0 {
+        settings.drum_names = (0..r2.below(4))
+            .map(|i| cantus_core::notation::DrumName {
+                key: 35 + i as u8,
+                name: format!("Drum {i}"),
+            })
+            .collect();
+    }
+    settings.all_rows = r2.below(2) == 0;
+    if r2.below(3) == 0 {
+        use cantus_core::notation::{LiveKey, LivePedal, LiveTech};
+        settings.live = Some(LiveTech {
+            keys: (0..r2.below(4))
+                .map(|i| LiveKey {
+                    key: 24 + i as u8,
+                    tech: (i > 0).then(|| "palm_mute".to_string()),
+                })
+                .collect(),
+            pedal: (r2.below(2) == 0).then(|| LivePedal {
+                cc: 64,
+                tech: "harmonic".into(),
+            }),
+        });
+    }
+    match r2.below(10) {
+        0 => settings.tab = Some(cantus_core::tab::Tuning { open: vec![], capo: 0 }),
+        1 => settings.drum_names.push(cantus_core::notation::DrumName {
+            key: 36,
+            name: " ".into(),
+        }),
+        2 => {
+            settings.live = Some(cantus_core::notation::LiveTech {
+                keys: vec![cantus_core::notation::LiveKey {
+                    key: 30,
+                    tech: Some("no_such_technique".into()),
+                }],
+                pedal: None,
+            })
+        }
         _ => {}
     }
     Command::SetTrackScore { track, settings }

@@ -2318,6 +2318,46 @@ fn main() {
         .apply(&mut p)
         .expect("a technique map");
     }
+    // r45:roll-views — Schema 94 (ADR 0172): the first track's part written as tab for a
+    // drop-D guitar with a capo at the 2nd fret, a user's name for two keys, every row of the
+    // kit shown, and a live key-switch zone (C1 the ordinario, C#1 palm mute) with the sustain
+    // pedal holding a harmonic.
+    if upto >= 94 {
+        use cantus_core::notation::{DrumName, LiveKey, LivePedal, LiveTech};
+        let track = p.tracks[0].id;
+        let mut settings = p.tracks[0].score.clone();
+        settings.tab = Some(cantus_core::tab::Tuning {
+            open: vec![64, 59, 55, 50, 45, 38],
+            capo: 2,
+        });
+        settings.drum_names = vec![
+            DrumName {
+                key: 36,
+                name: "Kick".into(),
+            },
+            DrumName {
+                key: 38,
+                name: "Snare".into(),
+            },
+        ];
+        settings.all_rows = true;
+        settings.live = Some(LiveTech {
+            keys: vec![
+                LiveKey { key: 24, tech: None },
+                LiveKey {
+                    key: 25,
+                    tech: Some("palm_mute".into()),
+                },
+            ],
+            pedal: Some(LivePedal {
+                cc: 64,
+                tech: "harmonic".into(),
+            }),
+        });
+        Command::SetTrackScore { track, settings }
+            .apply(&mut p)
+            .expect("schema 94's settings");
+    }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with
     // the content key of what it holds — computed last, after every block above.
