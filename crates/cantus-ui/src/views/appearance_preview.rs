@@ -89,13 +89,11 @@ pub fn tiles(
                     tile(ui.painter(), rect, pic, &s, st, c);
                 }
             });
-            super::workspace_settings::wrapped(
-                ui,
-                &t(what),
-                Role::Label,
-                s.t.text_dim,
-                ui.available_width(),
-            );
+            // As wide as the page shows from here (a vertical in a row has no right edge).
+            let room = (ui.clip_rect().right() - ui.cursor().left() - 12.0 * k)
+                .min(ui.available_width())
+                .max(120.0 * k);
+            super::workspace_settings::wrapped(ui, &t(what), Role::Label, s.t.text_dim, room);
             ui.add_space(4.0 * k);
         });
     });

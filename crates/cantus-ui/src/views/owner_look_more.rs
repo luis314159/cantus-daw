@@ -305,6 +305,9 @@ pub fn settings_rows(
         next.more.title_bar = [TitleBar::Calm, TitleBar::Full][i];
     }
     // The picker's cards: Comprimo's, its face where its picture is made.
+    // The catalogue as the picker lists it (worked out once per change of what is installed).
+    let sounds = app.samples.content().instruments();
+    app.picker_view.refresh(&app.plugins.db, &sounds);
     let device = app.picker_view.device("cantus:comprimo").cloned();
     let face = super::owner_look_more::face_of(app, device.as_ref());
     let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
