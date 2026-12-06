@@ -659,8 +659,11 @@ impl InstrumentUnit for Unit {
         if let Some(a) = tech.art() {
             self.note_art(id, a);
         }
+        // r45 fix-engine (review E1): a note that names only its string (a plain tab
+        // note, a strummed one) says it too — a hammer-on then ends the note on its own
+        // string. Exemplar's plucked stage stays gated on `Pluck::any()`: no sample moves.
         let p = pluck_of(&tech);
-        if p.any() {
+        if p != cantus_dsp::exemplar::art::Pluck::default() {
             self.ex.note_pluck(id, p);
         }
     }
