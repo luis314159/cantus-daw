@@ -633,7 +633,6 @@ fn count_pill(v: f32, b: &mut String) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::fmt::Write as _;
 
     fn spec_in(mode: Mode) -> EffectSpec {
         let mut spec = EffectSpec::new(KIND);
