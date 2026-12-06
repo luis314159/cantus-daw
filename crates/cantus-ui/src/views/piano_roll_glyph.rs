@@ -23,6 +23,17 @@ pub fn ink(id: TechId, note_ink: Color32, t: &crate::kit::Tokens) -> Color32 {
     }
 }
 
+/// [`ink`], held to 3:1 on the background `bg` (ADR 0024's non-text floor): a technique colour
+/// a theme makes too faint there takes the theme's text colour.
+pub fn ink_on(id: TechId, note_ink: Color32, t: &crate::kit::Tokens, bg: Color32) -> Color32 {
+    let c = ink(id, note_ink, t);
+    if crate::kit::color::contrast(c, bg) >= 3.0 {
+        c
+    } else {
+        t.text
+    }
+}
+
 /// The mark of `g`, centred on `c`, `h` tall, in `ink`.
 pub fn mark(b: &mut Brush, c: Pos2, h: f32, g: Glyph, ink: Color32) {
     let w = (h * 0.12).max(b.px());
@@ -260,4 +271,34 @@ pub fn mark(b: &mut Brush, c: Pos2, h: f32, g: Glyph, ink: Color32) {
 /// The glyph of a technique (a track's own: a filled box).
 pub fn glyph_of(id: TechId) -> Glyph {
     id.def().map_or(Glyph::Letter, |d| d.glyph)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kit::color::{contrast, mix};
+
+    /// Every technique's mark in the lane stands 3:1 or more on the lane in every theme, for
+    /// tracks of any colour.
+    #[test]
+    fn every_mark_stands_three_to_one_on_the_lane_in_every_theme() {
+        let tracks = [
+            Color32::from_rgb(200, 120, 40),
+            Color32::from_rgb(60, 140, 220),
+            Color32::from_rgb(120, 200, 90),
+            Color32::from_rgb(230, 230, 230),
+            Color32::from_rgb(30, 30, 30),
+        ];
+        for (name, make) in crate::kit::appearance::PRESETS {
+            let t = make().kit_tokens();
+            for track in tracks {
+                let note_ink = mix(track, t.text, 0.55);
+                for d in cantus_core::play_profile::TECHS {
+                    let c = ink_on(d.id, note_ink, &t, t.panel);
+                    let r = contrast(c, t.panel);
+                    assert!(r >= 3.0, "{name}: {} at {r:.2}:1", d.name);
+                }
+            }
+        }
+    }
 }

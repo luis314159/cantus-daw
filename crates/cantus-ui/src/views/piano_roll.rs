@@ -1240,10 +1240,11 @@ fn chrome_parts(app: &CantusApp, ui: &egui::Ui, f: &Frame, hits: &Hits, s: &Styl
             let mut digits = super::clips_chrome::Digits::default();
             kit::well::readout(b, well, s, st, digits.fmt(n), true);
         }
-        if label.width() > 8.0 {
-            let t = kit::text::Text::key("pianoroll.rows", kit::text::Role::Label, room.ink3)
-                .caps(false)
-                .align(egui::Align2::RIGHT_CENTER);
+        let t = kit::text::Text::key("pianoroll.rows", kit::text::Role::Label, room.ink3)
+            .caps(false)
+            .align(egui::Align2::RIGHT_CENTER);
+        // r45:roll — the word whole or not at all: a narrow keyboard shows the number alone.
+        if label.width() >= kit::text::measure(ui.ctx(), &t, s.tk()).x {
             let _ = kit::text::paint(b, label, &t, s.tk());
         }
     });

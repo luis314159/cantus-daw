@@ -163,6 +163,7 @@ pub fn voice_strings(pitches: &[u8]) -> Vec<Option<u8>> {
 /// The chord repeated in the strip's rhythm from `from` to `to`: one stroke a `step`, the
 /// strip repeated; each stroke a strum of the chord's pitches (a chuck: every string a dead
 /// note, struck down), lasting to the next stroke. `new_id` gives the new notes their ids.
+#[allow(clippy::too_many_arguments)]
 pub fn pattern(
     chord: &[Note],
     strip: &[Stroke],
@@ -187,7 +188,7 @@ pub fn pattern(
             let mut len = step;
             let mut j = k;
             while at + len < to && strip[j % strip.len()] == Stroke::Rest {
-                len = len + step;
+                len += step;
                 j += 1;
             }
             let len = len.min(to - at);
@@ -215,7 +216,7 @@ pub fn pattern(
             };
             out.extend(strum(&notes, &Strum { dir, ..*s }, ticks_per_ms));
         }
-        at = at + step;
+        at += step;
     }
     out
 }

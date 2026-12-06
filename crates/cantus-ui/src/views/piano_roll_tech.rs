@@ -172,48 +172,6 @@ pub fn dropped_text(d: &Dropped, map: Option<&TechMap>) -> Option<String> {
     Some(tf("roll.paste.dropped", &[("list", &parts.join(", "))]))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use cantus_core::model::Project;
-    use cantus_core::note_art::Bow;
-    use cantus_core::time::Ticks;
-
-    #[test]
-    fn a_note_is_born_with_the_brush_and_the_held_key_over_it() {
-        assert_eq!(born_with(None, None), None);
-        let n = born_with(Some(tech::HARMONIC), Some(tech::PALM_MUTE)).unwrap();
-        assert!(n.has(tech::HARMONIC) && n.has(tech::PALM_MUTE));
-        let n = born_with(Some(tech::DEAD_NOTE), Some(tech::PALM_MUTE)).unwrap();
-        assert!(
-            n.has(tech::DEAD_NOTE) && n.has(tech::PALM_MUTE),
-            "two groups"
-        );
-        let n = born_with(Some(tech::PALM_MUTE), Some(tech::PALM_MUTE)).unwrap();
-        assert_eq!(n.iter().count(), 1);
-    }
-
-    #[test]
-    fn a_paste_onto_a_piano_keeps_nothing_and_says_what_it_dropped() {
-        let mut p = Project::new("p");
-        let mut notes: Vec<Note> = (0..3)
-            .map(|i| p.make_note(Ticks::beats(i), Ticks::QUARTER, 50, 100))
-            .collect();
-        let mut g = NoteTech::of(tech::PALM_MUTE);
-        g.dir = Some(Bow::Down);
-        notes[0].tech = Some(g);
-        notes[1].tech = Some(NoteTech::of(tech::DEAD_NOTE));
-        let d = keep_on_paste(&mut notes, &PlayProfile::piano());
-        assert!(notes.iter().all(|n| n.tech.is_none()));
-        assert_eq!(d.techs, vec![tech::PALM_MUTE, tech::DEAD_NOTE]);
-        assert!(d.dir);
-        let text = dropped_text(&d, None).unwrap();
-        assert!(text.contains(&t("roll.tech.palm_mute")), "{text}");
-        assert!(text.contains(&t("roll.tech.dead_note")), "{text}");
-        assert_eq!(dropped_text(&Dropped::default(), None), None);
-    }
-}
-
 /// The spreads the strum menu offers, ms.
 const SPREADS: [f32; 4] = [8.0, 12.0, 20.0, 40.0];
 /// The rhythm strips it offers: a folk pattern, quarters, eighths, with a chuck, chucks.
@@ -350,7 +308,7 @@ fn strum_menu(
 
 /// The song's ticks a millisecond at its tempo.
 fn ticks_per_ms(app: &crate::app::CantusApp) -> f64 {
-    cantus_core::time::PPQ as f64 * app.project().tempo_bpm as f64 / 60_000.0
+    cantus_core::time::PPQ as f64 * app.project().tempo_bpm / 60_000.0
 }
 
 /// The selected notes of the clip.
@@ -432,4 +390,46 @@ pub fn apply_rhythm(
         app.selected_notes = new_ids;
     }
     ok
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cantus_core::model::Project;
+    use cantus_core::note_art::Bow;
+    use cantus_core::time::Ticks;
+
+    #[test]
+    fn a_note_is_born_with_the_brush_and_the_held_key_over_it() {
+        assert_eq!(born_with(None, None), None);
+        let n = born_with(Some(tech::HARMONIC), Some(tech::PALM_MUTE)).unwrap();
+        assert!(n.has(tech::HARMONIC) && n.has(tech::PALM_MUTE));
+        let n = born_with(Some(tech::DEAD_NOTE), Some(tech::PALM_MUTE)).unwrap();
+        assert!(
+            n.has(tech::DEAD_NOTE) && n.has(tech::PALM_MUTE),
+            "two groups"
+        );
+        let n = born_with(Some(tech::PALM_MUTE), Some(tech::PALM_MUTE)).unwrap();
+        assert_eq!(n.iter().count(), 1);
+    }
+
+    #[test]
+    fn a_paste_onto_a_piano_keeps_nothing_and_says_what_it_dropped() {
+        let mut p = Project::new("p");
+        let mut notes: Vec<Note> = (0..3)
+            .map(|i| p.make_note(Ticks::beats(i), Ticks::QUARTER, 50, 100))
+            .collect();
+        let mut g = NoteTech::of(tech::PALM_MUTE);
+        g.dir = Some(Bow::Down);
+        notes[0].tech = Some(g);
+        notes[1].tech = Some(NoteTech::of(tech::DEAD_NOTE));
+        let d = keep_on_paste(&mut notes, &PlayProfile::piano());
+        assert!(notes.iter().all(|n| n.tech.is_none()));
+        assert_eq!(d.techs, vec![tech::PALM_MUTE, tech::DEAD_NOTE]);
+        assert!(d.dir);
+        let text = dropped_text(&d, None).unwrap();
+        assert!(text.contains(&t("roll.tech.palm_mute")), "{text}");
+        assert!(text.contains(&t("roll.tech.dead_note")), "{text}");
+        assert_eq!(dropped_text(&Dropped::default(), None), None);
+    }
 }
