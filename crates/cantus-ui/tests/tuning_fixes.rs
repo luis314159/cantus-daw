@@ -98,6 +98,7 @@ fn instrument_tracks(a: &CantusApp) -> Vec<TrackId> {
 /// behind the open window; Ctrl+Z and Ctrl+Y do; Ctrl+Shift+T (its own key) closes it.
 #[test]
 fn the_open_window_holds_the_keys_but_undo_redo_and_its_own() {
+    let _theme_turn = theme_turn();
     let (mut a, ctx) = app();
     let ids: Vec<TrackId> = a.project().tracks.iter().map(|t| t.id).collect();
     assert!(!ids.is_empty());
@@ -167,6 +168,7 @@ fn the_open_window_holds_the_keys_but_undo_redo_and_its_own() {
 /// track and releases its cadence — the new project's ids start again at 1.
 #[test]
 fn a_replaced_project_closes_the_window_and_its_cadence() {
+    let _theme_turn = theme_turn();
     let (mut a, _ctx) = app();
     let track = instrument_tracks(&a)[0];
     tuning::open(&mut a, Target::Track(track));
@@ -187,6 +189,7 @@ fn a_replaced_project_closes_the_window_and_its_cadence() {
 /// and is off for a scale that is not twelve to the octave.
 #[test]
 fn the_cadence_plays_what_the_window_edits_or_says_why_not() {
+    let _theme_turn = theme_turn();
     let (mut a, _ctx) = app();
     let tracks = instrument_tracks(&a);
     assert!(!tracks.is_empty());
@@ -243,6 +246,7 @@ fn the_cadence_plays_what_the_window_edits_or_says_why_not() {
 /// it (where the map row shows it), and Equal or Temperament chosen again drops it.
 #[test]
 fn equal_and_temperament_drop_a_keyboard_map() {
+    let _theme_turn = theme_turn();
     let (mut a, _ctx) = app();
     let kbm = data().join("map.kbm");
     std::fs::write(
@@ -273,6 +277,7 @@ fn equal_and_temperament_drop_a_keyboard_map() {
 /// resolves to, greyed; a key chosen in one track's card is that track's alone.
 #[test]
 fn chordas_card_shows_the_resolved_key_and_keeps_one_per_track() {
+    let _theme_turn = theme_turn();
     let (mut a, _ctx) = app();
     let tracks = instrument_tracks(&a);
     tuning::set(&mut a, Target::Project, werck(3, false));
@@ -314,6 +319,7 @@ fn chordas_card_shows_the_resolved_key_and_keeps_one_per_track() {
 /// interface's language.
 #[test]
 fn slightly_out_is_found_in_either_language() {
+    let _theme_turn = theme_turn();
     use cantus_ui::i18n::{set_thread_locale, Locale};
     let (mut a, _ctx) = app();
     let track = instrument_tracks(&a)[0];
@@ -379,6 +385,7 @@ fn click(_ctx: &egui::Context, a: &mut CantusApp, name: &str) {
 /// still be unticked from the window.
 #[test]
 fn follow_the_songs_key_can_always_be_unticked() {
+    let _theme_turn = theme_turn();
     let (mut a, ctx) = app();
     cantus_ui::design::install_fonts(&ctx);
     a.exec(Command::SetProjectKey {
@@ -447,6 +454,7 @@ fn fake_mts() -> PathBuf {
 /// 12-TET to every client), and a master can always be switched off.
 #[test]
 fn choosing_mts_esp_resigns_the_master_and_the_switch_always_turns_off() {
+    let _theme_turn = theme_turn();
     let (mut a, _ctx) = app();
     tuning::install_mts(&mut a, cantus_engine::mts::MtsLink::open(&fake_mts()));
     tuning::set(&mut a, Target::Project, werck(3, false));
@@ -465,4 +473,19 @@ fn choosing_mts_esp_resigns_the_master_and_the_switch_always_turns_off() {
     tuning::set_master(&mut a, false, false);
     assert!(!link.is_master());
     assert!(!tuning::master_switch(&a, Target::Project).0);
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

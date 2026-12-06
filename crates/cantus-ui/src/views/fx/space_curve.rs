@@ -686,7 +686,7 @@ fn octave_table(b: &mut Brush, st: &State, s: &Style, view: &View, rect: Rect) {
     );
     let rows: [(&str, Color32); 4] = [
         ("Hz", ink.dim),
-        (frame::tr("space.table.curve"), ink.hue),
+        (frame::tr("space.table.curve"), ink.word(ink.hue)), // r45:polish
         (frame::tr("space.table.engine"), ink.text),
         (frame::tr("space.table.measured"), ink.text),
     ];

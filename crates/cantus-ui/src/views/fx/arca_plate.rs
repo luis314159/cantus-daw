@@ -82,7 +82,9 @@ fn ticks(ui: &egui::Ui, s: &Style, cell: Rect, norm: f32) {
     let d = KnobSize::M.diameter();
     let h = crate::kit::cell::size(KnobSize::M).y;
     let c = pos2(cell.center().x, cell.top() + (h - 24.0 - d * 0.5) * k);
-    let (r0, r1) = (d * 0.5 * k + 3.0 * k, d * 0.5 * k + 6.5 * k);
+    // r45:polish — 2 pt nearer the knob than round 41 drew them: the top tick touched the
+    // label over the knob (round 44's review, «Bass»'s «a»; ADR 0175 rule 1).
+    let (r0, r1) = (d * 0.5 * k + 2.0 * k, d * 0.5 * k + 5.0 * k);
     with_brush(&ui.painter_at(cell.expand(4.0 * k)), |b| {
         for i in 0..=10 {
             let t = i as f32 / 10.0;
@@ -97,7 +99,7 @@ fn ticks(ui: &egui::Ui, s: &Style, cell: Rect, norm: f32) {
             let long = i % 5 == 0;
             b.segment(
                 c + dir * r0,
-                c + dir * if long { r1 + 1.5 * k } else { r1 },
+                c + dir * if long { r1 + 1.0 * k } else { r1 },
                 if long { 0.8 } else { 0.6 } * k,
                 col,
                 false,

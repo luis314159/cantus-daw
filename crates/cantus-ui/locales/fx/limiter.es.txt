@@ -71,6 +71,8 @@ lim.forget_song = Olvidar
 lim.forget_song_tip = Borra el historial de la canción.
 lim.near_clip = ataque bajo 0,1 ms: recorte
 lim.gr_lane = reducción de ganancia
+# r45:polish — the per-bar lane, words beside the graph (ADR 0175 §3).
+lim.gr_per_bar = reducción por compás
 lim.now = ahora
 lim.hover = {when}   ent {inp}  sal {out}  RG −{gr}  C {s}
 lim.empty_live = Reproduce algo: el historial se dibuja aquí

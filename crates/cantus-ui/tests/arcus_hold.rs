@@ -12,6 +12,7 @@ use cantus_ui::views::inst::arcus::hand;
 
 #[test]
 fn the_fingertip_switch_migrates_into_how_the_stop_is_shown() {
+    let _theme_turn = theme_turn();
     let read = |j: &str| serde_json::from_str::<Settings>(j).unwrap().migrated();
     assert_eq!(
         read(r#"{"arcus_finger": false}"#).arcus_stop,
@@ -48,6 +49,7 @@ fn the_fingertip_switch_migrates_into_how_the_stop_is_shown() {
 
 #[test]
 fn the_hand_keeps_its_position_and_shifts_beyond_it() {
+    let _theme_turn = theme_turn();
     // First position on the violin's A string (first finger a tone up): up to the fourth
     // finger's E, the hand stays.
     for s in [2.0, 4.0, 5.0, 7.0] {
@@ -74,6 +76,7 @@ fn the_hand_keeps_its_position_and_shifts_beyond_it() {
 
 #[test]
 fn the_figures_hand_lands_on_the_stopped_point() {
+    let _theme_turn = theme_turn();
     let size = egui::vec2(590.0, 430.0);
     for b in [Bowed::Violin, Bowed::Viola, Bowed::Cello, Bowed::Bass] {
         for hold in [Hold::Player, Hold::Mannequin, Hold::Woman, Hold::Man] {
@@ -122,6 +125,7 @@ fn the_figures_hand_lands_on_the_stopped_point() {
 
 #[test]
 fn the_arms_elbow_keeps_the_arms_lengths() {
+    let _theme_turn = theme_turn();
     use cantus_ui::scene::geo::v;
     let s = v(0.0, 100.0, 0.0);
     let w = v(30.0, 80.0, 20.0);
@@ -135,6 +139,7 @@ fn the_arms_elbow_keeps_the_arms_lengths() {
 /// selection): 3:1 at least in every theme, whatever wood or ebony is under it.
 #[test]
 fn the_stop_marker_holds_three_to_one_in_every_theme() {
+    let _theme_turn = theme_turn();
     use cantus_ui::kit::appearance::PRESETS;
     use cantus_ui::kit::color::contrast;
     for (id, make) in PRESETS {
@@ -151,6 +156,7 @@ fn the_stop_marker_holds_three_to_one_in_every_theme() {
 /// mannequin, both looks — away from the sounding string and the fingers' arches in front.
 #[test]
 fn the_left_hand_passes_behind_the_neck() {
+    let _theme_turn = theme_turn();
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     use cantus_core::inst::InstrumentKind;
     use cantus_engine::EngineHandle;
@@ -629,6 +635,7 @@ fn b_spec_open(b: Bowed, string: usize) -> u8 {
 /// `--nocapture` for the note.
 #[test]
 fn the_left_arm_keeps_the_photographs_angles() {
+    let _theme_turn = theme_turn();
     use cantus_ui::scene::geo::V3;
     let deg = |a: V3, b: V3| a.norm().dot(b.norm()).clamp(-1.0, 1.0).acos().to_degrees();
     for b in [Bowed::Violin, Bowed::Viola, Bowed::Cello, Bowed::Bass] {
@@ -750,6 +757,7 @@ static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
 /// finger check passed on it only while its bake was the wrong room.)
 #[test]
 fn a_still_hand_at_high_is_drawn_in_every_frame() {
+    let _theme_turn = theme_turn();
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     use cantus_core::inst::InstrumentKind;
     use cantus_engine::EngineHandle;
@@ -878,4 +886,19 @@ fn hand_pixels(
         .max()
         .unwrap_or(0);
     (n, skinlike, flat)
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

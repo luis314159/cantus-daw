@@ -798,6 +798,9 @@ const GR_TICKS: [f32; 3] = [3.0, 6.0, 9.0];
 #[derive(Copy, Clone, Debug)]
 struct Lanes {
     head: Rect,
+    /// r45:polish — the per-bar figures' own lane (empty unless the words go beside the
+    /// graph, ADR 0175 §3).
+    bars: Rect,
     gr: Rect,
     levels: Rect,
     axis: Rect,
@@ -806,7 +809,11 @@ struct Lanes {
 fn lanes(rect: Rect, k: f32) -> Lanes {
     let head = Rect::from_min_size(rect.min, vec2(rect.width(), 28.0 * k));
     let axis_h = 16.0 * k;
-    let top = head.bottom();
+    // r45:polish — beside the graph, a lane of its own for the per-bar figures, in both
+    // displays so their lanes still line up.
+    let bars_h = if beside() { 18.0 * k } else { 0.0 };
+    let bars = Rect::from_min_size(pos2(rect.left(), head.bottom()), vec2(rect.width(), bars_h));
+    let top = bars.bottom();
     let gr_h = ((rect.bottom() - top - axis_h) * 0.2).round();
     let gr = Rect::from_min_max(pos2(rect.left(), top), pos2(rect.right(), top + gr_h));
     let levels = Rect::from_min_max(
@@ -816,11 +823,23 @@ fn lanes(rect: Rect, k: f32) -> Lanes {
     let axis = Rect::from_min_max(pos2(rect.left(), levels.bottom()), rect.max);
     Lanes {
         head,
+        bars,
         gr,
         levels,
         axis,
     }
 }
+
+/// r45:polish — the words beside the graph (Settings ▸ Appearance ▸ Tags on the units'
+/// displays ▸ Beside the graph; ADR 0175 §3, the FL study's mock-up m5): the per-bar
+/// reductions in a lane above the trace, the scales and the ceiling's and the target's
+/// values in a margin at its right, nothing on the trace.
+fn beside() -> bool {
+    crate::views::owner_look::tag_place() == crate::views::owner_look::TagPlace::Beside
+}
+
+/// The margin at the history's right that holds its words beside the graph.
+const MARGIN_W: f32 = 64.0;
 
 /// Where the song is, for the song view: the playhead, the arrangement's time selection
 /// (Cantus only), the bar and beat, the tempo.
@@ -1283,6 +1302,11 @@ fn tagged(
     min_left: f32,
     args: std::fmt::Arguments<'_>,
 ) -> Rect {
+    // r45:polish — the pair at 4.5:1 on its plate (round 44's review, paper: «OBJETIVO
+    // −14.0 LUFS» 3.57:1).
+    let color = plate.map_or(color, |p| {
+        crate::kit::color::ensure_contrast(color, crate::kit::color::opaque(p), 4.5)
+    });
     let wt = Text::new(word, Role::Micro, color).caps(true);
     let ws = ktext::measure(b.ctx(), &wt, k);
     let gap = 4.0 * k;
@@ -1317,6 +1341,101 @@ fn tagged(
     w.union(v)
 }
 
+/// r45:polish — the history's words beside the graph (ADR 0175 §3): the lane's name in the
+/// per-bar lane, the scales in the margin at the right, the ceiling's and the target's
+/// values there at the height of their lines with their units under them. Returns the
+/// lane name's rect (the per-bar figures keep clear of it).
+#[allow(clippy::too_many_arguments)]
+fn beside_words(
+    b: &mut Brush,
+    ink: &Ink,
+    tk: f32,
+    bars: Rect,
+    (gr_r, lv): (Rect, Rect),
+    (cy, ty): (f32, f32),
+    (ls, target): (&LimSettings, f32),
+    loud_c: Color32,
+) -> Rect {
+    let k = tk;
+    let x = lv.right() + 4.0 * k;
+    let near = |y: f32| (y - cy).abs() < 10.0 * k || (y - ty).abs() < 10.0 * k;
+    for g in LEVEL_TICKS {
+        let y = y_of(g, lv);
+        if !near(y) {
+            canvas::putf(
+                b,
+                pos2(x, y),
+                Align2::LEFT_CENTER,
+                Role::Micro,
+                ink.dim,
+                tk,
+                None,
+                format_args!("\u{2212}{:.0}", -g),
+            );
+        }
+    }
+    for g in GR_TICKS {
+        canvas::putf(
+            b,
+            pos2(x, y_gr(g, gr_r)),
+            Align2::LEFT_CENTER,
+            Role::Micro,
+            ink.dim,
+            tk,
+            None,
+            format_args!("\u{2212}{g:.0}"),
+        );
+    }
+    canvas::put(
+        b,
+        pos2(x, bars.center().y),
+        Align2::LEFT_CENTER,
+        &Text::new("dB", Role::Micro, ink.dim).caps(false),
+        tk,
+        None,
+    );
+    let unit = if ls.true_peak { "dBTP" } else { "dB" };
+    for (y, colour, args, unit) in [
+        (
+            cy,
+            ink.word(ink.hue),
+            format!("{}", Db(ls.ceiling_db)),
+            unit,
+        ),
+        (
+            ty,
+            ink.word(loud_c),
+            format!("{}", Lufs(target as f64)),
+            "LUFS",
+        ),
+    ] {
+        let v = canvas::put(
+            b,
+            pos2(x, y),
+            Align2::LEFT_CENTER,
+            &Text::new(&args, Role::Value, colour).caps(false),
+            tk,
+            None,
+        );
+        canvas::put(
+            b,
+            pos2(x, v.bottom() + 1.0 * k),
+            Align2::LEFT_TOP,
+            &Text::new(unit, Role::Micro, ink.dim).caps(false),
+            tk,
+            None,
+        );
+    }
+    canvas::put(
+        b,
+        pos2(bars.left() + 6.0 * k, bars.center().y),
+        Align2::LEFT_CENTER,
+        &Text::key("lim.gr_per_bar", Role::Micro, ink.dim),
+        tk,
+        None,
+    )
+}
+
 /// The history: a head with the view's selectors, a gain-reduction lane, the levels
 /// under it with the ceiling, the target and the gain strip, and time along the bottom.
 #[allow(clippy::too_many_arguments)]
@@ -1336,7 +1455,13 @@ fn history(
     let ink = Ink::of(s);
     let loud_c = loudness_colour(s, &ink);
     let ln = lanes(rect, k);
-    let (gr_r, lv, axis) = (ln.gr, ln.levels, ln.axis);
+    let side = beside();
+    let margin = if side { MARGIN_W * k } else { 0.0 };
+    let (gr_r, lv, axis) = (
+        ln.gr.with_max_x(ln.gr.right() - margin),
+        ln.levels.with_max_x(ln.levels.right() - margin),
+        ln.axis.with_max_x(ln.axis.right() - margin),
+    );
     let plot = Rect::from_min_max(gr_r.min, rect.max);
     let resp = ui.interact(plot, ui.id().with("lim-history"), Sense::click_and_drag());
 
@@ -1657,64 +1782,78 @@ fn history(
         let micro = |b: &mut Brush, at: Pos2, align: Align2, args: std::fmt::Arguments<'_>| {
             canvas::putf(b, at, align, Role::Micro, ink.dim, tk, plate, args)
         };
-        for g in LEVEL_TICKS {
-            micro(
+        let lane;
+        if side {
+            lane = beside_words(
                 b,
-                pos2(lv.right() - 4.0 * k, y_of(g, lv)),
-                Align2::RIGHT_CENTER,
-                format_args!("\u{2212}{:.0}", -g),
+                &ink,
+                tk,
+                ln.bars,
+                (gr_r, lv),
+                (cy, ty),
+                (ls, target),
+                loud_c,
+            );
+        } else {
+            for g in LEVEL_TICKS {
+                micro(
+                    b,
+                    pos2(lv.right() - 4.0 * k, y_of(g, lv)),
+                    Align2::RIGHT_CENTER,
+                    format_args!("\u{2212}{:.0}", -g),
+                );
+            }
+            for g in GR_TICKS {
+                micro(
+                    b,
+                    pos2(gr_r.right() - 4.0 * k, y_gr(g, gr_r)),
+                    Align2::RIGHT_CENTER,
+                    format_args!("\u{2212}{g:.0}"),
+                );
+            }
+            lane = canvas::put(
+                b,
+                pos2(gr_r.right() - 26.0 * k, gr_r.top() + 3.0 * k),
+                Align2::RIGHT_TOP,
+                &Text::key("lim.gr_lane", Role::Micro, ink.dim),
+                tk,
+                plate,
+            );
+            let unit = if ls.true_peak { "dBTP" } else { "dB" };
+            // Above its line, or under it when the line is too near the lane.
+            let (cy_at, c_align) = if cy - lv.top() > 20.0 * k {
+                (cy - 3.0 * k, Align2::RIGHT_BOTTOM)
+            } else {
+                (cy + 3.0 * k, Align2::RIGHT_TOP)
+            };
+            tagged(
+                b,
+                pos2(lv.right() - 28.0 * k, cy_at),
+                c_align,
+                frame::tr("fx.lim.ceiling"),
+                ink.hue,
+                tk,
+                plate,
+                handle.right() + 4.0 * k,
+                format_args!("{} {unit}", Db(ls.ceiling_db)),
+            );
+            let (ty_at, t_align) = if lv.bottom() - ty > 20.0 * k {
+                (ty + 3.0 * k, Align2::LEFT_TOP)
+            } else {
+                (ty - 3.0 * k, Align2::LEFT_BOTTOM)
+            };
+            tagged(
+                b,
+                pos2(handle.right() + 8.0 * k, ty_at),
+                t_align,
+                frame::tr("fx.lim.target"),
+                loud_c,
+                tk,
+                plate,
+                f32::NEG_INFINITY,
+                format_args!("{} LUFS", Lufs(target as f64)),
             );
         }
-        for g in GR_TICKS {
-            micro(
-                b,
-                pos2(gr_r.right() - 4.0 * k, y_gr(g, gr_r)),
-                Align2::RIGHT_CENTER,
-                format_args!("\u{2212}{g:.0}"),
-            );
-        }
-        let lane = canvas::put(
-            b,
-            pos2(gr_r.right() - 26.0 * k, gr_r.top() + 3.0 * k),
-            Align2::RIGHT_TOP,
-            &Text::key("lim.gr_lane", Role::Micro, ink.dim),
-            tk,
-            plate,
-        );
-        let unit = if ls.true_peak { "dBTP" } else { "dB" };
-        // Above its line, or under it when the line is too near the lane.
-        let (cy_at, c_align) = if cy - lv.top() > 20.0 * k {
-            (cy - 3.0 * k, Align2::RIGHT_BOTTOM)
-        } else {
-            (cy + 3.0 * k, Align2::RIGHT_TOP)
-        };
-        tagged(
-            b,
-            pos2(lv.right() - 28.0 * k, cy_at),
-            c_align,
-            frame::tr("fx.lim.ceiling"),
-            ink.hue,
-            tk,
-            plate,
-            handle.right() + 4.0 * k,
-            format_args!("{} {unit}", Db(ls.ceiling_db)),
-        );
-        let (ty_at, t_align) = if lv.bottom() - ty > 20.0 * k {
-            (ty + 3.0 * k, Align2::LEFT_TOP)
-        } else {
-            (ty - 3.0 * k, Align2::LEFT_BOTTOM)
-        };
-        tagged(
-            b,
-            pos2(handle.right() + 8.0 * k, ty_at),
-            t_align,
-            frame::tr("fx.lim.target"),
-            loud_c,
-            tk,
-            plate,
-            f32::NEG_INFINITY,
-            format_args!("{} LUFS", Lufs(target as f64)),
-        );
         canvas::putf(
             b,
             pos2(handle.center().x, (gtop - 3.0 * k).max(lv.top() + 16.0 * k)),
@@ -1729,7 +1868,18 @@ fn history(
             pos2(handle.left() + 1.0 * k, handle.bottom() - 14.0 * k),
             pos2(handle.right() - 1.0 * k, handle.bottom() - 2.0 * k),
         );
-        let t = Text::key("fx.lim.gain", Role::Micro, ink.dim)
+        // r45:polish — the caption at 4.5:1 on the handle's fill and the gain's colour over
+        // it (round 44's review: «GAIN» 4.20:1, «GAN.» 3.60:1).
+        let hf = super::dynfx::on_display(&ink, s.t.deck_title);
+        let cap_ink = crate::kit::color::ensure_contrast_all(
+            ink.dim,
+            &[
+                crate::kit::color::opaque(hf),
+                crate::kit::color::mix(crate::kit::color::opaque(hf), ink.hue, 0.55),
+            ],
+            4.5,
+        );
+        let t = Text::key("fx.lim.gain", Role::Micro, cap_ink)
             .caps(true)
             .policy(Policy::Abbreviate);
         let _ = ktext::paint(b, caption, &t, tk);
@@ -1785,18 +1935,30 @@ fn history(
 
         // Peak labels: the largest reductions, as tags you click to go there — kept in
         // the lane, clear of its scale and its name, and of each other.
-        let lane_x1 = gr_r.right() - 26.0 * k;
+        let lane_x1 = if side {
+            gr_r.right() - 2.0 * k
+        } else {
+            gr_r.right() - 26.0 * k
+        };
         for &(i, g) in &peaks {
             let sp = strips[i];
-            with_fmt(format_args!("\u{2212}{g:.1} dB"), |text| {
-                let t = Text::new(text, Role::Value, ink.text).caps(false);
+            // r45:polish — beside the graph: the figure alone in its lane ("−4.5"; the margin
+            // says dB at the lane's height).
+            let unit = if side { "" } else { " dB" };
+            with_fmt(format_args!("\u{2212}{g:.1}{unit}"), |text| {
+                let col = if side { ink.word(ink.danger) } else { ink.text };
+                let t = Text::new(text, Role::Value, col).caps(false);
                 let size = ktext::measure(b.ctx(), &t, tk) + vec2(8.0, 4.0) * k;
                 // (r42 integration: a lane narrower than its label keeps the label at its left)
                 let lo = gr_r.left() + 4.0 * k + size.x * 0.5;
                 let x = ((sp.x0 + sp.x1) * 0.5).clamp(lo, (lane_x1 - size.x * 0.5).max(lo));
-                let y = (y_gr(g, gr_r) + 3.0 * k)
-                    .min(gr_r.bottom() - 2.0 * k - size.y)
-                    .max(gr_r.top() + 2.0 * k);
+                let y = if side {
+                    ln.bars.center().y - size.y * 0.5
+                } else {
+                    (y_gr(g, gr_r) + 3.0 * k)
+                        .min(gr_r.bottom() - 2.0 * k - size.y)
+                        .max(gr_r.top() + 2.0 * k)
+                };
                 let tag = b.snap_rect(Rect::from_min_size(pos2(x - size.x * 0.5, y), size));
                 if tag.intersects(lane.expand(2.0 * k))
                     || geo.labels.iter().any(|(r, _)| r.intersects(tag))
@@ -1811,8 +1973,12 @@ fn history(
                 } else {
                     ink.plate
                 };
-                b.rrect(tag, 3.0 * k, Fill::Solid(fill));
-                b.rrect_stroke(tag, 3.0 * k, px, ink.danger);
+                if !side || hot {
+                    b.rrect(tag, 3.0 * k, Fill::Solid(fill));
+                }
+                if !side {
+                    b.rrect_stroke(tag, 3.0 * k, px, ink.danger);
+                }
                 let _ = ktext::paint(b, tag, &t.policy(Policy::Elide(Elide::End)), tk);
                 geo.labels.push((tag, sp.col.tick));
             });

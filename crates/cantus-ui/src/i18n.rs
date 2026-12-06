@@ -191,7 +191,7 @@ impl Locale {
                 include_str!("../locales/areas/inst_mixer.en.txt"), // r40:p3
                 include_str!("../locales/areas/screens.en.txt"), // multimon (ADR 0148, proposed)
                 include_str!("../locales/areas/editor_windows.en.txt"), // r42:editor-windows
-                include_str!("../locales/areas/roll.en.txt"), // r45:contract
+                include_str!("../locales/areas/roll.en.txt"),   // r45:contract
                 include_str!("../locales/areas/roll_views.en.txt"), // r45:contract
                 include_str!("../locales/areas/tympanum_plates.en.txt"), // r45:contract
                 include_str!("../locales/areas/input_well.en.txt"), // r45:contract
@@ -353,7 +353,7 @@ impl Locale {
                 include_str!("../locales/areas/inst_mixer.es.txt"), // r40:p3
                 include_str!("../locales/areas/screens.es.txt"), // multimon (ADR 0148, proposed)
                 include_str!("../locales/areas/editor_windows.es.txt"), // r42:editor-windows
-                include_str!("../locales/areas/roll.es.txt"), // r45:contract
+                include_str!("../locales/areas/roll.es.txt"),   // r45:contract
                 include_str!("../locales/areas/roll_views.es.txt"), // r45:contract
                 include_str!("../locales/areas/tympanum_plates.es.txt"), // r45:contract
                 include_str!("../locales/areas/input_well.es.txt"), // r45:contract
@@ -503,6 +503,20 @@ pub fn side_left() -> &'static str {
     match locale() {
         Locale::Es => "I",
         Locale::En => "L",
+    }
+}
+
+/// r45:polish — the mid's letter: "M" in both languages (Medio).
+pub fn mid_letter() -> &'static str {
+    "M"
+}
+
+/// r45:polish — the side's letter: "S", "L" in Spanish (Lateral; `GLOSSARY.md`: Mid/Side is
+/// M/L, as Aequalis's «M | L» — never a lone English «S»).
+pub fn side_letter() -> &'static str {
+    match locale() {
+        Locale::Es => "L",
+        Locale::En => "S",
     }
 }
 
@@ -670,6 +684,13 @@ mod tests {
                     "relajación" | "relajaciones" => Some("liberación"),
                     "proporción" | "proporciones" => Some("ratio"),
                     "lookahead" => Some("anticipación"),
+                    // r45:polish — round 45's sweep (GLOSSARY.md): decay is «caída», short-term
+                    // loudness «C», the DC filter «Filtro DC» (CC is a MIDI controller), a
+                    // clipper «recortador», true peak «pico real», bars «compases».
+                    "decaimiento" | "decaimientos" | "decaim" => Some("caída"),
+                    "clipper" => Some("recortador"),
+                    "verdadero" if before == Some("pico") => Some("pico real"),
+                    "cc" if before == Some("filtro") => Some("filtro DC"),
                     "franja" | "franjas" if !FRANJA_IS_NOT_A_STRIP.contains(key) => Some("canal"),
                     // *Tira* after an article is the noun; alone it is the verb ("pulsa y tira").
                     "tira" | "tiras" if before.is_some_and(|b| ARTICLES.contains(&b)) => {
@@ -680,6 +701,18 @@ mod tests {
                 if let Some(want) = bad {
                     found.push(format!("{key}: {w:?} (say {want:?})"));
                 }
+            }
+            // r45:polish — the sign of a factor is ×, never a letter x ("2x", "16x"); a typed
+            // value's parser hint is the one place it stays as the user types it.
+            let factor_x = value
+                .split(|c: char| c.is_whitespace() || c == '·' || c == '/' || c == '|')
+                .any(|w| {
+                    w.len() > 1
+                        && w.ends_with('x')
+                        && w[..w.len() - 1].chars().all(|c| c.is_ascii_digit())
+                });
+            if factor_x && *key != "eq.type_hint" {
+                found.push(format!("{key}: a factor with a letter x (say ×)"));
             }
         }
         assert!(found.is_empty(), "words outside the glossary: {found:#?}");

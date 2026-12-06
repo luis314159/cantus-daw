@@ -198,6 +198,7 @@ fn measured() -> (Vec<String>, Vec<String>, String) {
 /// within an upper arm of the elbow's height (it was 1.8–2.5 under it).
 #[test]
 fn the_violinists_bow_arms_are_posed_as_the_photographs() {
+    let _theme_turn = theme_turn();
     let (bad, _, report) = measured();
     assert!(bad.is_empty(), "{}\n{report}", bad.join("\n"));
 }
@@ -205,6 +206,7 @@ fn the_violinists_bow_arms_are_posed_as_the_photographs() {
 #[test]
 #[ignore = "open (arcus-hands): the left elbow waits for the left-hand table's re-solve on the polish2 hold (the woman's viola: the upper arm 26° below level, the band 30–80°); run with --ignored --nocapture for the angles"]
 fn the_violinists_left_arms_are_posed_as_the_photographs() {
+    let _theme_turn = theme_turn();
     let (_, bad_left, report) = measured();
     assert!(bad_left.is_empty(), "{}\n{report}", bad_left.join("\n"));
 }
@@ -222,3 +224,18 @@ const UNDER_WRIST: f32 = -1.0;
 /// tail 0, its upper end 1) the elbow may lie on the screen.
 const LEFT_BELOW: (f32, f32) = (30.0, 80.0);
 const LEFT_ALONG: f32 = 1.1;
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
+}

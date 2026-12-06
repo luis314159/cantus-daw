@@ -491,8 +491,8 @@ fn placement_style(pl: Placement, ink: &Ink) -> (&'static str, Color32) {
         Placement::Stereo => ("", ink.hue),
         Placement::Left => (crate::i18n::side_left(), ink.text),
         Placement::Right => (crate::i18n::side_right(), band_color(4)),
-        Placement::Mid => ("M", band_color(3)),
-        Placement::Side => ("S", band_color(6)),
+        Placement::Mid => (crate::i18n::mid_letter(), band_color(3)),
+        Placement::Side => (crate::i18n::side_letter(), band_color(6)),
     }
 }
 

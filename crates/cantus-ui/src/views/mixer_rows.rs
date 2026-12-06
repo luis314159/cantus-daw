@@ -2349,6 +2349,16 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
     let size = if look::width_of(&ctx, pass.s, &buf, 10.0, W::Regular) <= room {
         10.0
     } else {
+        // r45:polish — short of room, the word goes before the unit: "→ −16 dB" (a level
+        // keeps its unit, ADR 0175 rule 5; the arrow and the lamp already say it is a send).
+        if look::width_of(&ctx, pass.s, &buf, 9.0, W::Regular) > room {
+            if let Reach::Send(_) = how {
+                let word = format!("{} ", v.words.tag_send);
+                if let Some(at) = buf.find(&word) {
+                    buf.replace_range(at..at + word.len(), "");
+                }
+            }
+        }
         if look::width_of(&ctx, pass.s, &buf, 9.0, W::Regular) > room {
             if let Some(cut) = buf.strip_suffix(" dB").map(str::len) {
                 buf.truncate(cut);

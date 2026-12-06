@@ -527,6 +527,9 @@ fn meter_card(
                         s.t.panel,
                         s.t.panel_raised,
                         s.t.deck_title,
+                        // r45:polish — the face's card lit a step above the panel (paper:
+                        // #E4DFDD, where the readouts read 3.8:1 in round 44's review).
+                        crate::kit::color::shade(s.t.panel_raised, 0.06),
                     ],
                     4.5,
                 );
@@ -594,7 +597,7 @@ fn meter_card(
                         b,
                         &mut y,
                         frame::tr("tonsor.m.out_tp"),
-                        if over { ink.danger } else { ink.text },
+                        if over { danger } else { ink.text }, // r45:polish
                         format_args!("{out_tp:+.1} {unit}"),
                     );
                 } else {

@@ -92,6 +92,10 @@ fn main() {
     };
     let paper = rest.iter().any(|a| a == "--paper");
     let mapped = rest.iter().any(|a| a == "--map");
+    // r45:polish — a scene (Tympanum's stage, Chorda's room) built on the painting thread: a
+    // shot cannot wait for the worker, and the first shot of a run showed the stage blank
+    // (round 44's review, items 5 of "Moved to round 45").
+    cantus_ui::scene::set_blocking(true);
     raster::keep_shapes(mapped);
     let look = Look {
         paper,
@@ -489,12 +493,18 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             if frames == 3 && case == "inspector" {
                 views::inspector::unfold(root.ctx(), "inspector.level");
                 views::inspector::unfold(root.ctx(), "inspector.sends");
-                let chosen = app
-                    .project()
-                    .strips
-                    .iter()
-                    .find(|x| x.name.to_lowercase().contains("chord"))
-                    .map(|x| x.id);
+                // r45:polish — the chosen track's strip (its name is «Acordes» in Spanish: the
+                // Spanish shots showed the clip inspector, never the strip's).
+                let chosen = picked
+                    .and_then(|(t, _)| app.project().track(t))
+                    .and_then(|t| t.strip)
+                    .or_else(|| {
+                        app.project()
+                            .strips
+                            .iter()
+                            .find(|x| x.name.to_lowercase().contains("chord"))
+                            .map(|x| x.id)
+                    });
                 if let Some(id) = chosen {
                     app.select_strip(id);
                 }

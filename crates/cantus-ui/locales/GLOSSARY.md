@@ -44,5 +44,8 @@ knee (*rodilla* sounds wrong to him).
 Round 45 (`polish`) settled the rest after two visual reviews: one word for decay, rate,
 mid/side, the DC filter, true peak and the sidechain; the × sign for every oversampling factor;
 *Chorus* and *rack* kept on purpose as studio words, as *Presets*, *Groove* and *Shelf* are.
+*Velocidad* also names a note's MIDI velocity, as every Spanish manual does: a rate always
+reads beside its Hz or its note value, a velocity beside its 0–127, so the two never stand in
+one place without their figure.
 
 A new word for a concept already here goes into this table first, with the test.

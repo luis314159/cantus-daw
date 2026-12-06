@@ -473,7 +473,8 @@ fn lanes(
         } else if here {
             ink.text
         } else {
-            ink.dim
+            // r45:polish — the lanes' names at 4.5:1 on the glass (round 44's review: 4.26:1).
+            ink.word(ink.dim)
         };
         canvas::put(
             b,

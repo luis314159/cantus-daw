@@ -41,6 +41,7 @@ fn pass(app: &mut CantusApp, ctx: &egui::Context, time: f64, events: Vec<egui::E
 
 #[test]
 fn after_the_idle_warm_up_every_picture_is_ready_and_the_rest_is_quiet() {
+    let _theme_turn = theme_turn();
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx();
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
@@ -197,6 +198,7 @@ fn after_the_idle_warm_up_every_picture_is_ready_and_the_rest_is_quiet() {
 /// quiet has been counted again from the stop.
 #[test]
 fn the_warm_up_waits_while_the_song_plays() {
+    let _theme_turn = theme_turn();
     let dir = tempfile::tempdir().unwrap();
     let ctx = ctx();
     let mut app = CantusApp::from_parts(Some(welcome_project()), EngineHandle::dummy(), false);
@@ -230,4 +232,19 @@ fn the_warm_up_waits_while_the_song_plays() {
         app.picker_view.thumbs.stats.captures > 0,
         "it begins after the stop"
     );
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

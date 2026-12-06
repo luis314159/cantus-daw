@@ -25,10 +25,13 @@ each one also commented beside its painter. Exit status 1 when a finding remains
 box outlined, `--only` keeps shots whose name holds the substring, `--all` judges every word
 on the screen (not only the unit's window), `--quiet` prints only the summary.
 """
+import io
 import json
 import os
 import re
 import sys
+
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
 from statistics import median
 
 from PIL import Image, ImageDraw
@@ -140,11 +143,16 @@ class Shot:
 
 def words_of(shot, judge_all):
     focus = shot.map["focus"] if not judge_all else [0, 0, shot.w, shot.h]
+    if not judge_all:
+        # The window's area holds its shadow too: judge inside its frame.
+        focus = [focus[0] + 10, focus[1] + 10, focus[2] - 10, focus[3] - 10]
     texts = []
     for i, t in enumerate(shot.map["texts"]):
         gs = t["g"]
         b = box_of(gs)
-        if not inside(b, focus):
+        # The whole word inside the region judged (a desk word half under a unit's window is
+        # the desk's, not the unit's).
+        if not (focus[0] <= b[0] and b[2] <= focus[2] and focus[1] <= b[1] and b[3] <= focus[3]):
             continue
         texts.append({"i": i, "s": t["s"], "pt": t["pt"], "clip": t["clip"], "g": gs, "box": b})
     # An engraved word: the same string drawn 1–2 px away beneath it is its shadow.
@@ -164,6 +172,7 @@ def words_of(shot, judge_all):
 def judge(shot, judge_all):
     found = []
     words = words_of(shot, judge_all)
+    judged = []
     for t in words:
         s = t["s"].strip()
         if not s:
@@ -171,7 +180,21 @@ def judge(shot, judge_all):
         worst = None
         hidden = 0
         visible = 0
+        clipped = 0
+        clip = t["clip"]
+        gs = []
         for g in t["g"]:
+            b = g[:4]
+            # Wholly outside its clip: scrolled out of view, not on screen — not judged.
+            if b[2] <= clip[0] or b[0] >= clip[2] or b[3] <= clip[1] or b[1] >= clip[3]:
+                continue
+            # Partly outside: a cut glyph.
+            if b[0] < clip[0] - 1 or b[2] > clip[2] + 1 or b[1] < clip[1] - 1 or b[3] > clip[3] + 1:
+                clipped += 1
+            gs.append(g)
+        if not gs:
+            continue
+        for g in gs:
             b = g[:4]
             gr = shot.ground_under(b)
             if gr is None:
@@ -185,19 +208,26 @@ def judge(shot, judge_all):
                 visible += 1
                 if shot.shows(b) < 12:
                     hidden += 1
+        # Half its glyphs or more covered: the word lies under another window (the desk
+        # behind a unit's editor), not in what is judged.
+        if visible and hidden * 2 >= len(gs):
+            continue
+        judged.append(t)
         if worst and worst[0] < TEXT:
             found.append(("contrast", t, f"{worst[0]:.2f}:1 ink #{'%02x%02x%02x' % worst[1]} "
                                          f"on #{'%02x%02x%02x' % worst[2]}"))
-        n = sum(shot.edges(g[:4]) for g in t["g"])
+        n = sum(shot.edges(g[:4]) for g in gs)
         if n >= EDGE_PIXELS:
             found.append(("crossed", t, f"{n} edge pixels under the word"))
         if "…" in s:
             found.append(("cut", t, "elided"))
+        elif clipped:
+            found.append(("cut", t, f"{clipped} of {len(gs)} glyphs cut by the clip"))
         elif hidden and visible:
-            found.append(("cut", t, f"{hidden} of {len(t['g'])} glyphs not shown (clipped or covered)"))
+            found.append(("cut", t, f"{hidden} of {len(gs)} glyphs covered by what is drawn after"))
     # Collisions: glyph boxes of two words overlapping by 2 px or more each way.
-    for a_i, a in enumerate(words):
-        for b in words[a_i + 1:]:
+    for a_i, a in enumerate(judged):
+        for b in judged[a_i + 1:]:
             ba, bb = a["box"], b["box"]
             if ba[2] - 2 <= bb[0] or bb[2] - 2 <= ba[0] or ba[3] - 2 <= bb[1] or bb[3] - 2 <= ba[1]:
                 continue

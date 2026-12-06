@@ -258,11 +258,19 @@ pub fn button(b: &mut Brush, rect: Rect, s: &Style, st: State, label: Src<'_>) {
     }
     // The word at 4.5:1 on the cap it is printed on (round 44's second review: an unlit
     // lamp's label read 3.1–3.5:1 on Culmen's and Libra's caps).
+    // r45:polish — on the cap as lit and finished, not only its flat colour: the light from
+    // above and a unit's material move it (round 44's review, round 2: Aula's «REVERSE»
+    // 3.87:1 on its bronze, Lapsus's «RESTART ON NOTE» 3.80:1, Libra's switches 3.7:1).
     let cap = lamp_face.unwrap_or(pressed);
+    let planes = [
+        cap,
+        super::color::shade(cap, 0.15),
+        super::color::shade(cap, -0.15),
+    ];
     let ink = match lamp_face {
         Some(face) if st.lit => super::color::on_fill(face),
-        _ if st.lit => super::color::ensure_contrast(s.t.text, cap, 4.5),
-        _ => super::color::ensure_contrast(s.t.label, cap, 4.5),
+        _ if st.lit => super::color::ensure_contrast_all(s.t.text, &planes, 4.5),
+        _ => super::color::ensure_contrast_all(s.t.label, &planes, 4.5),
     }
     .gamma_multiply(st.alpha());
     let left = if lamp_face.is_some() {

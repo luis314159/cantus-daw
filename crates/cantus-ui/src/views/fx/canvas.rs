@@ -98,6 +98,13 @@ impl Ink {
         with_alpha(self.hue, share * if self.dark { 0.35 } else { 0.22 })
     }
 
+    /// r45:polish — a hue set as words on this display: held at 4.5:1 on its ground and its
+    /// lit top (ADR 0175 rule 2: a trace's hue reads at 3:1, a word needs more —
+    /// Spatium's «Curve» row was 3.5:1, its decay scale 3.6:1).
+    pub fn word(&self, c: Color32) -> Color32 {
+        crate::kit::color::ensure_contrast_all(c, &[self.ground, self.look.ground_top], 4.5)
+    }
+
     /// A colour at `alpha`.
     pub fn a(c: Color32, alpha: f32) -> Color32 {
         with_alpha(c, alpha)
