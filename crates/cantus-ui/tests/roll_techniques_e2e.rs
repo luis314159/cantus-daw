@@ -406,12 +406,14 @@ fn a_hosted_instrument_s_technique_map_is_made_in_its_window_and_learnt_from_the
         "the toolbar's key: {shown}"
     );
     map::open(&mut app, track);
+    // A window's first frame sizes it unseen.
+    let _ = frame(&mut app);
     let shown = frame(&mut app);
     assert!(
         shown.contains("Technique map — Library") && shown.contains("No technique (ordinario)"),
         "the window: {shown}"
     );
-    // Add pizzicato: a row sending the first free key-switch (C0), one undo step.
+    // Add pizzicato: a row sending the first free key-switch (key 24), one undo step.
     let before = app.project().clone();
     assert!(map::add(&mut app, track, tech::PIZZICATO));
     let m = map::map_of(&app, track);
@@ -447,7 +449,8 @@ fn a_hosted_instrument_s_technique_map_is_made_in_its_window_and_learnt_from_the
             velocity: 90
         }]
     );
-    assert!(app.status.text.contains("D0"), "{}", app.status.text);
+    let d = cantus_ui::views::piano_roll::pitch_label(26);
+    assert!(app.status.text.contains(d), "{}", app.status.text);
     // Not listening any more: the next key is the keyboard's again.
     app.controller_heard(&[heard(0x90, 30, 90)]);
     assert_eq!(

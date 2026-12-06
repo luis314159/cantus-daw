@@ -45,9 +45,13 @@ comment; a build with the `tune` feature reads `CANTUS_GUIT` over them, so a tun
 values without rebuilding (`pulsus_measured_onset.rs`'s precedent) — never a distributed build.
 - **Hammer-on, pull-off, slide** — a connected note has no pick attack: its layers start 8 ms
   (hammer-on, slide) or 5 ms (pull-off) into the sample, with a short onset ramp and a softer
-  level; the note it connects from (the latest other one sounding: the same string) ends within
-  4 ms. A slide glides from the note before (or `slide` semitones away) over 30 ms + 9 ms a
-  semitone (at most 160).
+  level; the note it connects from ends within 4 ms — the note on its string when the notes say
+  their strings, else by the gesture: a hammer-on's nearest note under it (within an octave), a
+  pull-off's nearest over it, a slide's at its start; never a note starting with it (a double
+  stop hammered on) nor one on another said string (review A-M3). A slide glides from the note
+  before (or `slide` semitones away, at most two octaves) over 30 ms + 9 ms a semitone (at most
+  160). A release sample plays none of these (review A-L1); a slur on Arcus takes the new note's
+  harmonic and wood (review A-M4).
 - **Bend and released bend** — the pitch rises by the bend (default a whole tone) over 110 ms a
   whole tone (50–220 ms), or starts bent and falls.
 

@@ -58,20 +58,80 @@ frame before a mapping or a MIDI learn sees it — and the status line says what
 map yet, by group; a switch hides the key-switch keys in the roll (the zone follows the keys).
 **Every change is one undo step: the whole map through `SetTechMap`**; an empty map is no map.
 
+## Tuning against the recordings
+
+`tools/roll/listen.sh` renders each technique after the plain note it changes (Exemplar's nylon
+preset, Arcus's violin); `tools/roll/measure.py` measures ours and a recording, each against its
+own plain note, so the instruments' colours cancel: **brightness** (the first difference's
+energy share over the first 100 ms), **decay** (dB from the first 50 ms to 0.4–0.5 s) and
+**periodicity** (the normalised autocorrelation at the note's period over the first 30 ms). The
+recordings (`F:\projects\cantus-refs\roll\SOURCES.md`) are Freesound previews (MP3) and one
+Commons file; the guitar harmonic's figure is octave-corrected (the recorded 12th-fret harmonic
+sounds an octave over its open string: ÷4).
+
+| Sound | Target (recording) | T11 | T12 | Final (T13) | Tolerance |
+|---|---|---|---|---|---|
+| Palm mute, brightness | 0.30 | 0.17 | 0.21 | **0.30** | ±15 % |
+| Dead note, brightness | 1.44 | 2.45 | 1.51 | **1.51** | ±15 % |
+| Dead note, periodicity | none (open 0.98) | 0.09 | 0.10 | **0.10** | ≤ 0.2 |
+| Guitar harmonic, brightness | 1.40 | 0.43 | 1.00 | **1.37** | ±15 % |
+| Guitar harmonic, decay | −9.2 dB | +1.7 | −8.8 | **−9.1** | ±1.5 dB |
+| Violin harmonic, brightness | 1.03 | 3.92 | 3.27 | **1.03** | ±15 % |
+| Violin harmonic, periodicity | near arco's (0.82) | 0.45 | 0.10 | **0.89** | ≥ arco's − 0.1 |
+
+Judged over time too, not one window: the violin harmonic from 0.1 s on was always periodic
+(0.99) and arco-bright; **its whole fault was its attack** — Arcus computed the attack's force
+from the stopped string's bowing and applied the touch only from the first step, so the touched
+string was attacked far over its region (3.3 times as bright, periodicity 0.10, for 100 ms).
+The attack is now the touched bowing's; the T12 "light bow" (the force at 0.4 of its place) only
+hid that and went back to 1.0; the bow sits at `β·n^0.8` (a little nearer the bridge than
+`n·β`, as a harmonic is drawn). The guitar's palm mute corner went to 13 × f0; its harmonic got a
+tilt (0.85 of what lies under twice its pitch taken out) and τ 0.5 s. Spectrograms over the
+whole notes and the part (`guitar-part.wav`) were looked at: the palm mute's upper partials die
+first, the dead note is a short burst with no ringing partial, the harmonics have no pick
+transient and the violin's no vibrato. **I cannot hear**: the owner's ear is the judge
+(the listening page).
+
+The constants are `GuitK` and `HarmK`, each tied to its measurement in a comment; a build with
+`cantus-dsp`'s `tune` feature reads `CANTUS_GUIT` / `CANTUS_ARCH` over them, so a round tries
+values without rebuilding (`cargo build --release -p cantus-ui --example roll_listen --features
+cantus-dsp/tune`, then the example with the variables set; never a distributed build).
+
+## The integrated review's DSP items (round 45, `review-roll-1.md`)
+
+Each with a test that failed first: **A-M3** — a connected note ends the note on its own string
+(`Pluck::string`, from the note's), else the nearest under a hammer-on, over a pull-off, at a
+slide's start; never one starting with it (a double stop) — it used to end the latest note
+sounding (a hammer-on on string 3 after a strum killed string 1); **A-M4** — a slur on Arcus
+takes the new note's harmonic and wood and leaves the old one's (a slurred harmonic wavered
+20.1 cents, now 2.4; a plain slur is unchanged); **A-L1** — release samples run none of the
+attack's techniques; **A-L2** — slides and bends held to two octaves in the DSP (an absurd slide
+overflowed the sample reader's position). ADR 0171's junction text was corrected to what
+`Bowing::touched` does (the harmonic settles without one, measured above).
+
 ## Tests
 
-(Filled in below as they ran.)
+TESTS_HERE
 
 ## Verified only in emulation
 
-- A hosted instrument's technique map: sent to the hosted unit in the engine's tests, never to a
-  real key-switched library.
+- A hosted instrument's technique map: sent to the hosted unit in the engine's tests (a
+  key-switched Exemplar stands in for a library), never to a real key-switched library; its
+  editor's *Learn* fed with MIDI messages built in the test, through the controllers' frame a
+  real port's messages take, not from a keyboard.
 - The held keys (M, X) are read from egui's input in the view; the e2e test draws through the
   same function the view calls, not through a real mouse and keyboard.
+- The references are Freesound previews (MP3, ~180 kbps); the Strat palm-mute pair's mute type
+  is unverified (palm or fretting hand), so its decay (+12.8 dB, a clipped short file) is not a
+  target — only its brightness is used.
+- The Commons violin file (CC BY 2.5, outside ADR 0042) is used only on this machine: it is in no
+  repository file of this branch and on no published page (`SOURCES.md` says so).
 
 ## Left (the owner's)
 
-- His ear and his hands on the listening page and the checklist (*Ronda 45 — el piano roll
-  que se adapta*): whether the guitar's techniques and the strum sound as he means them, and
-  whether writing them is faster than in Cubase or Logic.
-- The design sheet `docs/round45/roll/`.
+- His ear and his hands on the listening page `F:\projects\cantus-work\listen\r45-roll\index.html`
+  and the checklist (*Ronda 45 — el piano roll que se adapta*): whether the guitar's techniques,
+  the strum and the violin's harmonic sound as he means them, and whether writing them is faster
+  than in Cubase or Logic.
+- A real key-switched library through the map's editor (checklist).
+- The design sheet `docs/round45/roll/` (now with the map's window).

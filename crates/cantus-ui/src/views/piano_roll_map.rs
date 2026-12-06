@@ -105,7 +105,8 @@ pub fn with_first(map: &TechMap, row: Row, out: Option<TechOut>) -> TechMap {
     m
 }
 
-/// The key a new key-switch takes: the lowest from C0 (24) no row sends yet.
+/// The key a new key-switch takes: the lowest from key 24 (the libraries' usual zone) no row
+/// sends yet.
 pub fn free_key(map: &TechMap) -> u8 {
     let used = |k: u8| {
         map.entries
@@ -305,7 +306,7 @@ pub fn heard(app: &mut CantusApp, h: &cantus_engine::midi::Heard) -> bool {
     true
 }
 
-/// A message in words: "Key C0 · velocity 100", "CC 32 = 5", "Program 12".
+/// A message in words: "key C1, velocity 100", "CC 32 = 5", "Program 12".
 pub fn out_text(o: &TechOut) -> String {
     match *o {
         TechOut::Key { key, velocity } => tf(
@@ -423,7 +424,7 @@ fn row(ui: &mut egui::Ui, map: &TechMap, r: Row, learning: Option<Row>) -> Optio
         .iter()
         .map(|l| crate::kit::text::Src::Str(l.as_str()))
         .collect();
-    let at = first.map_or(usize::MAX, |o| Kind::of(&o) as usize);
+    let at = first.map_or(srcs.len(), |o| Kind::of(&o) as usize); // none lit: it sends nothing
     let (_, pick) = crate::kit::widgets::Segmented::new(at, &srcs)
         .name("roll.map.kind")
         .id(id.with("kind"))

@@ -139,7 +139,7 @@ fn violin() -> Project {
 }
 
 /// A hosted library (a CLAP string library) whose technique map the user made: key-switches
-/// from C0, a controller, a program change, and the ordinario's own key-switch.
+/// from key 24, a controller, a program change, and the ordinario's own key-switch.
 fn library() -> Project {
     use cantus_core::play_profile_map::{TechMap, TechMapEntry, TechOut};
     let mut p = Project::new("Strings");
