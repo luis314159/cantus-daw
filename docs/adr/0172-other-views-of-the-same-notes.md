@@ -72,7 +72,8 @@ under its note name.
 
 Engraved as Elaine Gould, *Behind Bars* (Faber, 2011) sets them: articulations at the notehead
 on the side away from the stem (on the stem's side with two voices), staccato and tenuto in the
-next space, the accent beyond them (pp. 112–117); natural harmonics a small circle over the
+next space (louré: the dot inside the line), the accent beyond them, the marcato always over the
+staff (pp. 112–117); natural harmonics a small circle over the
 sounding pitch, an artificial harmonic's diamond head (pp. 375–377, 409–413); playing
 techniques as italic words where they begin and their cancellation where they end — *pizz.* …
 *arco*, *col legno*, *sul pont.*, *sul tasto*, *con sord.* … *senza sord.*, *ord.* (pp.
@@ -85,8 +86,8 @@ added to the generated table (`tools/score/gen_bravura.py`, Bravura 1.482's meta
 ### MusicXML's techniques (`cantus-score/src/musicxml_tech.rs`)
 
 Written and read with the W3C Music Notation CG's MusicXML 4.0 names: `<articulations>`
-(`<staccato/>`, `<staccatissimo/>`, `<spiccato/>`, `<tenuto/>`, `<accent/>` — `<strong-accent/>`
-read as it too); `<technical>` (`<up-bow/>`, `<down-bow/>`, `<harmonic>` natural or artificial,
+(`<staccato/>`, `<staccatissimo/>`, `<spiccato/>`, `<tenuto/>`, `<accent/>`, `<strong-accent/>`
+the marcato, `<detached-legato/>` the louré — a tenuto with a staccato read as it); `<technical>` (`<up-bow/>`, `<down-bow/>`, `<harmonic>` natural or artificial,
 `<snap-pizzicato/>`, `<tap/>`, `<string>` and, where tablature is written, `<fret>`,
 `<hammer-on>` and `<pull-off>` — `start` on the note before, `stop` on the note that holds the
 technique — `<bend><bend-alter>` in semitones with `<release/>` for the release, a negative
@@ -148,9 +149,11 @@ undo step.
   move); the new Bravura glyphs are appended to the generated table.
 - MusicXML export now writes every technique (it wrote only the bowed view before);
   `XmlOptions::arts` is gone — the techniques ride on the part.
-- A note holds one technique of each group (ADR 0170): of a score's accent over a staccato,
-  only the first is kept until the stress group lands (decided 2026-12-05: stress — accent,
-  marcato, strong accent — becomes its own group; `roll` changes `NoteTech`).
+- The roll-views review found MuseScore's accent over a staccato lost on import (one technique
+  per group); `roll` made stress its own group (ADR 0170: accent, marcato), and a tenuto with a
+  staccato one stroke (louré; portato its own). MusicXML writes `<accent/>`, `<strong-accent/>`,
+  `<detached-legato/>` (portato with its `<other-articulation>` word); MuseScore's
+  articulation-combination file now round-trips whole.
 - The zone's keys still sound on a native instrument while played live (the engine does not
   filter live input by the zone); recorded, they are left out.
 

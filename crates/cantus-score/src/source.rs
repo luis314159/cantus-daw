@@ -80,6 +80,19 @@ pub fn score_settings(track: &Track) -> cantus_core::notation::ScoreSettings {
             s.tab = Some(cantus_core::tab::Tuning::standard(p.strings));
         }
     }
+    // A fretted part reads on one staff, a guitar's treble clef an octave down and a bass's
+    // bass clef an octave down (Gould, *Behind Bars*, p. 375), unless its settings say.
+    use cantus_core::notation::{ClefChoice, StaffChoice};
+    if let Some(t) = &s.tab {
+        if s.staves == StaffChoice::Auto && s.clef == ClefChoice::Auto {
+            s.staves = StaffChoice::Single;
+            s.clef = if t.open.iter().min().is_some_and(|k| *k < 33) {
+                ClefChoice::Bass8vb
+            } else {
+                ClefChoice::Treble8vb
+            };
+        }
+    }
     s
 }
 

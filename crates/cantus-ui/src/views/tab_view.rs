@@ -216,7 +216,7 @@ pub fn carve(
         return full;
     };
     let s = Style::current();
-    let want = s.s(super::clips_chrome::TOOLBAR_H) + s.s(LINE) * (tuning.strings() as f32 + 2.5);
+    let want = s.s(super::clips_chrome::TOOLBAR_H) + s.s(LINE) * (tuning.strings() as f32 + MARKS_ROOM + 1.0);
     let max_h = (full.height() - s.s(160.0)).max(s.s(60.0));
     let h = s.s(app.roll_views.tab_h).max(want).clamp(s.s(60.0), max_h);
     let rect = Rect::from_min_max(pos2(full.left(), full.bottom() - h), full.max);
@@ -242,6 +242,8 @@ pub fn carve(
 
 /// The space between two strings, points at 100 %.
 pub const LINE: f32 = 15.0;
+/// The room over the first string for the marks (P.M., a bend's amount, vibrato), in lines.
+pub const MARKS_ROOM: f32 = 2.8;
 
 /// The header: the lane's name, the tuning and the capo.
 fn header(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, tuning: &Tuning) {
@@ -394,7 +396,7 @@ pub fn geo(app: &CantusApp, body: Rect, strings: u8) -> Geo {
     };
     let line = s.s(LINE);
     // Room for the marks over the first string (P.M., bends, harmonics' names).
-    let top = body.top() + s.s(LINE * 1.6);
+    let top = body.top() + s.s(LINE * MARKS_ROOM);
     Geo {
         body: Rect::from_min_max(pos2(left, body.top()), body.max),
         gutter: Rect::from_min_max(body.min, pos2(left, body.bottom())),

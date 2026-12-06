@@ -46,3 +46,20 @@ its sources are ADR 0172 (`docs/adr/0172-other-views-of-the-same-notes.md`).
 Bravura's metadata (`Bravura.json`, Steinberg, SIL OFL) and SMuFL's `glyphnames.json` were read
 from `F:\projects\daw-r45\downloads\roll-views\bravura\` to regenerate the glyph table; neither
 is kept in the repository (as before).
+
+## Verified only in emulation
+
+- Live techniques: the zone and the pedal are tested with synthetic `NoteInput`s and
+  `ControlInput`s through `ingest_note_inputs` (the recording path), never with a real MIDI
+  keyboard; the zone's keys still sound on a native instrument while played (the engine does
+  not filter live input by the zone) — the checklist's Ronda 45 item asks the owner.
+- The Expression Map import is tested with two real maps (Symphony Series); whether a real
+  library then switches as it should needs a hosted library with key-switches (checklist).
+- MusicXML: the outside files are read and Cantus's output is read back by Cantus; opening
+  Cantus's export in MuseScore or Guitar Pro is the checklist's item.
+
+## Left (owner only)
+
+- The design sheet's question (below), and his ear and eye on the checklist's Ronda 45
+  roll-views items (a real keyboard for the live zone, a real library for an Expression Map,
+  MuseScore or Guitar Pro opening Cantus's MusicXML).

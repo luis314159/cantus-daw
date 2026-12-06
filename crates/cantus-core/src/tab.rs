@@ -354,6 +354,23 @@ mod tests {
     }
 
     #[test]
+    fn a_strum_whose_strings_are_named_keeps_them() {
+        let g = Tuning::standard(6);
+        let chord: Vec<TabNote> = [40u8, 47, 52, 56, 59, 64]
+            .iter()
+            .enumerate()
+            .map(|(i, k)| TabNote {
+                string: Some(6 - i as u8),
+                ..at(i as i64 * 30, *k)
+            })
+            .collect();
+        assert_eq!(
+            places(&g, &chord),
+            vec![(6, 0), (5, 2), (4, 2), (3, 1), (2, 0), (1, 0)]
+        );
+    }
+
+    #[test]
     fn a_chord_never_puts_two_notes_on_one_string() {
         let g = Tuning::standard(6);
         // G3 and B3 alone would both want low frets; together they need two strings.
