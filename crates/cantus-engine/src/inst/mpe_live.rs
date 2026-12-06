@@ -93,9 +93,27 @@ impl MpeLive {
 impl TrackSlot {
     /// A live MPE note on: to a native unit with its id and channel; Firmus and Pulsus play
     /// it as a plain live key.
-    pub(crate) fn note_on_mpe(&mut self, key: u8, velocity: u8, id: u64, channel: u8) {
+    ///
+    /// r45 fix-engine (review A-L5) — with the live zone's choice: the track's map for it (a
+    /// track with a zone) and the technique, as a keyboard's live note.
+    pub(crate) fn note_on_mpe_tech(
+        &mut self,
+        key: u8,
+        velocity: u8,
+        id: u64,
+        channel: u8,
+        tech: Option<cantus_core::play_profile::NoteTech>,
+    ) {
         if self.unmapped(key) {
             return; // r42:tuning — a key its keyboard map leaves unmapped sounds nothing
+        }
+        if self.live_zoned {
+            self.send_tech_map(tech.as_ref());
+        }
+        if let (Some(t), SlotInstrument::Native, Some(n)) =
+            (tech, self.instrument, self.native.as_mut())
+        {
+            n.unit.note_tech(id, t);
         }
         match (self.instrument, self.native.as_mut()) {
             (SlotInstrument::Native, Some(n)) => n.unit.note_on(crate::inst::NoteOn {
@@ -205,6 +223,8 @@ impl Processor {
             return true;
         };
         match kind {
+            // r45 fix-engine (review A-L5): a key of the live zone chooses, never sounds.
+            0x90 if ev.data2 > 0 && self.live_zone_key(track, ev.data1 & 127, ev.data2) => {}
             0x90 if ev.data2 > 0 => {
                 if let Some(old) = self.mpe.chans[ch as usize].key.take() {
                     self.mpe_sound(track, ch, old, 0, 0);
@@ -315,6 +335,8 @@ impl Processor {
     /// echoes; report it while recording.
     fn mpe_sound(&mut self, track: TrackId, ch: u8, key: u8, velocity: u8, release: u8) {
         let id = mpe_id(ch, key);
+        // r45 fix-engine (review A-L5): the live zone's choice, as a keyboard's note takes it.
+        let tech = (velocity > 0).then(|| self.live_note_tech(track)).flatten();
         for t in self.live_targets(track).into_iter().flatten() {
             let Some(slot) = self.slot_for(t) else {
                 continue;
@@ -322,13 +344,15 @@ impl Processor {
             let through = self.nodes.track(slot).is_some_and(|s| s.fx_active());
             if through {
                 // Note effects remake the notes: they take the key as a plain live key.
+                self.live_tech_now = tech; // r45 fix-engine (A-L5)
                 self.sound_live(slot, key, velocity, release);
+                self.live_tech_now = None;
                 continue;
             }
             self.auto_live_note(slot, velocity > 0);
             if let Some(mut s) = self.nodes.track(slot) {
                 if velocity > 0 {
-                    s.note_on_mpe(key, velocity, id, ch);
+                    s.note_on_mpe_tech(key, velocity, id, ch, tech); // r45 fix-engine (A-L5)
                 } else {
                     s.note_off_mpe(key, id, release);
                 }

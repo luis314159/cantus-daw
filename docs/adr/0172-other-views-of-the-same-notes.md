@@ -188,3 +188,26 @@ a real client; an Expression Map onto a track.
 - **Live techniques** stay on the track whose zone or pedal chose them, and the latch chosen
   before record is what the take carries (`LiveTech::clear_take`, `LiveTech::sync` from the
   engine's `LiveChoice`).
+
+## Amendment — the first integrated review (round 45, `fix-engine`, 2026-12-06)
+
+- **The engine says the live choice (A-H2).** `EngineEvent::LiveChoice { track, latched,
+  pedal }` (`latched` `TechId::NONE` for the ordinario) is pushed at every change of a track's
+  zone latch or pedal, recording or not, and once when a track's zone first reaches the engine;
+  `EngineHandle::take_live_choices()` gives them in order and `live_choice(track)` the last.
+  The interface starts a take from it, so what is recorded is what was heard. A slot another
+  track takes starts at the ordinario (A-L6). Through note effects the live technique reaches
+  the instrument too (A-H1), and an MPE controller's notes take the zone as a keyboard's do
+  (A-L5).
+- **MusicXML.** *ord.*, *ordinario*, *normal*, *nat.* end sul ponticello, sul tasto and
+  flautando as well as a stroke's run (a mute waits for *senza sord.*) (C-1). `<arpeggiate>` is
+  written only for a fretted part's chord; a bowed chord keeps its bow mark (C-2). A wavy line
+  marks every note under it, start to stop; a trill's line (beside `<trill-mark/>`) is no
+  vibrato (C-6). `<string>` is read as written, 1–9 (C-7).
+- **Expression Maps (C-3).** `Imported::left_out` names every slot left out or kept without
+  something a map cannot send, and why (`Skip`: combined articulations, a full map, a channel
+  switch, a pressure or pitch-bend message). The roll hides only the key-switch zone: the
+  largest run of key-switches with less than an octave between neighbours, so one far
+  key-switch never hides the playing range.
+- The MuseScore files in `tests/outside/` are GPL-3.0-only (their `SPDX-License-Identifier`),
+  test data that `cantus-score` (GPL-3.0-or-later) does not link (C-8).

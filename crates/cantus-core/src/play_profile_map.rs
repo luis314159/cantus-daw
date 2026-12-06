@@ -49,6 +49,8 @@ pub struct TechMapEntry {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OwnTech {
     /// Its number: the technique is `TechId::user(n)`.
+    /// Bits 13–11 are its group, the same as [`Self::group`] (r45 fix-engine, A-M5:
+    /// `TechId::own(group, k)` makes it).
     pub n: u16,
     pub name: String,
     #[serde(default = "stroke")]
@@ -125,6 +127,10 @@ impl TechMap {
         for (i, o) in self.own.iter().enumerate() {
             if o.n >= 0x4000 || o.group as usize >= crate::play_profile::GROUPS {
                 return Err("bad own technique".into());
+            }
+            // r45 fix-engine (review A-M5): its number carries its group (`TechId::own`).
+            if TechId::user(o.n).group() as u8 != o.group {
+                return Err("an own technique whose number is of another group".into());
             }
             if self.own[..i].iter().any(|p| p.n == o.n) {
                 return Err("an own technique twice".into());

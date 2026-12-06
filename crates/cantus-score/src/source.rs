@@ -77,7 +77,7 @@ pub fn score_settings(track: &Track) -> cantus_core::notation::ScoreSettings {
             track.tech_map.as_deref(),
         );
         if p.family == cantus_core::play_profile_inst::Family::Plucked {
-            s.tab = Some(cantus_core::tab::Tuning::standard(p.strings));
+            s.tab = Some(p.default_tuning()); // r45 fix-engine (B-M2): the instrument's own
         }
     }
     // A fretted part reads on one staff, a guitar's treble clef an octave down and a bass's

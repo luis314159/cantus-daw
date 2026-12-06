@@ -153,9 +153,13 @@ pub(crate) fn apply(
     clip: ClipId,
     arts: Vec<(NoteId, Option<NoteTech>)>,
 ) -> Result<Command, CommandError> {
-    for (i, (id, _)) in arts.iter().enumerate() {
+    for (i, (id, t)) in arts.iter().enumerate() {
         if arts[..i].iter().any(|(o, _)| o == id) {
             return Err(CommandError::DuplicateId(id.0));
+        }
+        // r45 fix-engine (review A-L2/C-4): the one range check, refused whole.
+        if let Some(Err(why)) = t.as_ref().map(NoteTech::check) {
+            return Err(CommandError::InvalidValue(why));
         }
     }
     let old = edit_shared(project, track, clip, |c: &mut Clip| {

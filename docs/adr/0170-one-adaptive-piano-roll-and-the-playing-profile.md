@@ -170,3 +170,29 @@ paste report short of this decision. Decided by the integrator under the owner's
   are the menu's rows beside the spread; all three are kept in the settings.
 - **The held keys** count only while the roll is on screen for the track being edited; X is
   the roll's there as M is, and the typing keyboard does not see it.
+
+## Amendment — the first integrated review (round 45, `fix-engine`, 2026-12-06)
+
+`docs/round45/review-roll-1.md`; each item has a test that failed before its fix.
+
+- **A track's own technique carries its group (A-M5).** `OwnTech::group` was never read: every
+  own technique took the stroke slot, so an own colour replaced the note's stroke. Bits 13–11
+  of an own technique's number are now its group (`TechId::own(group, k)`, `TechId::group`
+  reads them), so a note places it with no map at hand and the stored words keep it
+  (`user:2048` is own colour 0; `user:3`, as round 45's first maps wrote, is still a stroke).
+  `TechMap::check` refuses an own technique whose number and `group` disagree; the Expression
+  Map import numbers them so.
+- **One range check (A-L2/C-4).** `NoteTech::check` — each value as its `Param` allows
+  (`Param::allows`; a partial is 0 or 2–8), a string 1 to `MAX_STRING` (9, `tab::MAX_STRINGS`) —
+  is the one rule: `from_words` (the MCP server's and the UI's parse) and `Command::SetNoteTech`
+  refuse what it refuses; a stored song's words are brought into range on load
+  (`from_stored_words`, `repaired`), never refused whole.
+- **MIDI 2.0 (C-5, C-7).** A staccato with a marcato is Martellato (`0x11/0x7`, Table 9), with an
+  accent the accented staccato (`0x11/0x3`); `0x10` subclasses 0 and 1 both read as the sustain
+  (§4.1); a variation Cantus does not name reads as its subclass's technique (§6.1's fallback);
+  the String Assignment's 7 is "other string" — sent for a seventh string and beyond, read back
+  as no string named.
+- **The profile's own tuning (B-M2).** `PlayProfile::tuning`, and `default_tuning()` (it, else the
+  standard one for the strings): Gravis's String engine is a fretted bass of its 4–6 strings in
+  the DSP's own tuning (`gravis::string::open_strings`), with the tab and the strum tool and
+  no technique or direction, since it plays none.

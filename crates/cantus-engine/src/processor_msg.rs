@@ -574,7 +574,11 @@ impl Processor {
         // Through its note effects (ADR 0069): what they sound at once is played and heard
         // now; an arpeggio's first step plays at the block's first sample, in the track's
         // pass, once every key of this block is in.
-        let tech = if velocity > 0 { self.live_tech_now } else { None }; // r45:roll-views
+        let tech = if velocity > 0 {
+            self.live_tech_now
+        } else {
+            None
+        }; // r45:roll-views
         let mut heard = [crate::fx::FxNote::AllOff; 64];
         let mut n_heard = 0usize;
         let mut through = false;
@@ -606,10 +610,7 @@ impl Processor {
                 );
                 self.stats.dropped_events += lost;
             } else if velocity > 0 {
-                if let Some(t) = tech {
-                    s.note_tech(pitch, LIVE_TAG, t); // r45:roll-views
-                }
-                s.note_on(pitch, velocity, LIVE_TAG);
+                s.live_note_on(pitch, velocity, LIVE_TAG, tech); // r45 fix-engine (A-M2)
             } else {
                 s.note_off(pitch, LIVE_TAG, release);
             }

@@ -96,3 +96,21 @@ the harmonic's upper partials down, a slide's and a bend's pitch path, a hammer-
 pick's transient). The hosted map: the messages sent once per change, nothing sent without a map,
 no allocation (`rt_memory.rs`). Arcus: a note without the techniques bit-identical; the harmonic's
 partial; col legno's short, noisy note. The end-to-end tests through `CantusApp::assemble`.
+
+## Amendment — the first integrated review (round 45, `fix-engine`, 2026-12-06)
+
+- **Only a hosted instrument plays a map (A-H4).** The snapshot compiles `Track::tech_map` only
+  for `InstrumentSpec::External`: a map left on a track swapped to a native instrument sent its
+  key-switch notes into it. A new unit for the track (a restarted plug-in) has heard nothing:
+  the next note sends again.
+- **"Only when they differ" holds across edits (A-M1).** Every compile makes a new `Arc`, so the
+  slot compared by pointer re-sent the messages after any edit (offline and live then
+  differed). The slot now compares the map by what it says (two small `Vec`s, no allocation);
+  it still takes the new snapshot's `Arc`, so the one it lets go of is always the old
+  snapshot's — never the last owner on the audio thread (A-H3: a vanished track's slot kept its
+  map, and the next track in that slot freed it there; the slot now lets go of it while the old
+  snapshot holds it, `rt_memory.rs` counts it).
+- **Live notes and the map (A-M2).** A track with a live key-switch zone (ADR 0172) sends its
+  map for the zone's choice before each live note — keyboard, MPE or through note effects —
+  once per change, as a clip's notes do. A track without a zone sends nothing for live notes,
+  so a player's own key-switches on the library are left alone.

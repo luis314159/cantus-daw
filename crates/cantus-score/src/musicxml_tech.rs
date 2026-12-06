@@ -111,15 +111,59 @@ pub fn word(s: &str) -> Option<(Option<TechId>, Group)> {
 pub struct Runs {
     pub stroke: Option<TechId>,
     pub colour: Option<TechId>,
+    /// r45 fix-engine (review C-6) — the wavy line a vibrato runs under (its `number`), and
+    /// a trill's line (not vibrato), until their `stop`.
+    pub vibrato: Option<u8>,
+    pub trill: Option<u8>,
 }
+
+/// r45 fix-engine (review C-1) — the words that send the bow back to its ordinary place:
+/// *ord.* ends sul ponticello, sul tasto and flautando as well as a stroke's run (Gould,
+/// *Behind Bars*, pp. 401–408); a mute waits for *senza sord.*, a palm mute for its dashes.
+const ORDINARY: &[&str] = &["ord", "ordinario", "normal", "nat", "naturale"];
 
 impl Runs {
     /// A `<words>` direction read.
     pub fn words(&mut self, s: &str) {
+        if ORDINARY.contains(&norm(s).as_str()) {
+            self.stroke = None;
+            let place = [tech::SUL_PONTICELLO, tech::SUL_TASTO, tech::FLAUTANDO];
+            if self.colour.is_some_and(|c| place.contains(&c)) {
+                self.colour = None;
+            }
+            return;
+        }
         match word(s) {
             Some((id, Group::Stroke)) => self.stroke = id,
             Some((id, Group::Colour)) => self.colour = id,
             _ => {}
+        }
+    }
+
+    /// r45 fix-engine (review C-6) — after a `<note>` is read: the wavy lines it starts or
+    /// stops (a vibrato's carries into the notes under it; a trill's, started beside a
+    /// `<trill-mark/>`, is no vibrato).
+    pub fn note(&mut self, note: roxmltree::Node) {
+        for orn in note
+            .children()
+            .filter(|c| c.has_tag_name("notations"))
+            .flat_map(|c| c.children())
+            .filter(|c| c.has_tag_name("ornaments"))
+        {
+            let trill = orn.children().any(|c| c.has_tag_name("trill-mark"));
+            for w in orn.children().filter(|c| c.has_tag_name("wavy-line")) {
+                let n = w
+                    .attribute("number")
+                    .and_then(|n| n.parse().ok())
+                    .unwrap_or(1);
+                match w.attribute("type") {
+                    Some("start") if trill => self.trill = Some(n),
+                    Some("start") => self.vibrato = Some(n),
+                    Some("stop") if self.trill == Some(n) => self.trill = None,
+                    Some("stop") if self.vibrato == Some(n) => self.vibrato = None,
+                    _ => {}
+                }
+            }
         }
     }
     /// The end of a palm mute's dashes.
@@ -131,7 +175,8 @@ impl Runs {
     /// A note's own techniques with the passage's in the groups it leaves empty.
     pub fn apply(&self, t: NoteTech) -> NoteTech {
         let mut t = t;
-        for id in [self.stroke, self.colour].into_iter().flatten() {
+        let vibrato = self.vibrato.map(|_| tech::VIBRATO);
+        for id in [self.stroke, self.colour, vibrato].into_iter().flatten() {
             if t.get(id.group()).is_none() {
                 t = t.with(Tech::of(id));
             }
@@ -218,8 +263,12 @@ pub fn read(note: roxmltree::Node, runs: &Runs) -> Option<NoteTech> {
                     );
                 }
                 "string" => {
+                    // r45 fix-engine (review C-7): as written, for any string a tuning
+                    // holds; a number no instrument has is left out.
                     if let Some(s) = n.text().and_then(|s| s.trim().parse::<u8>().ok()) {
-                        t.string = Some(s.clamp(1, 7));
+                        if (1..=cantus_core::play_profile::MAX_STRING).contains(&s) {
+                            t.string = Some(s);
+                        }
                     }
                 }
                 "hammer-on" if stop => set(&mut t, Tech::of(tech::HAMMER_ON)),
@@ -248,7 +297,11 @@ pub fn read(note: roxmltree::Node, runs: &Runs) -> Option<NoteTech> {
                         set(&mut t, Tech::with(id, cents));
                     }
                 }
-                "wavy-line" if n.attribute("type") == Some("start") => {
+                // r45 fix-engine (review C-6): a trill's line is no vibrato.
+                "wavy-line"
+                    if n.attribute("type") == Some("start")
+                        && !group.children().any(|c| c.has_tag_name("trill-mark")) =>
+                {
                     set(&mut t, Tech::of(tech::VIBRATO))
                 }
                 "tremolo" => {
@@ -380,6 +433,8 @@ pub fn notations(
                 }
             }
         }
+        // r45 fix-engine (review C-2): `arpeggio` only for a strummed (fretted) part; a
+        // bowed chord keeps its bow mark.
         match (t.dir, arpeggio) {
             (Some(d), true) => out.push(format!(
                 "<arpeggiate direction=\"{}\"/>",

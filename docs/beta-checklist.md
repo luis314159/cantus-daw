@@ -1463,6 +1463,13 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
 - [ ] **Un Expression Map de Cubase (necesita una librería con key-switches).** En una pista con
   un instrumento alojado, barra › *Expression Map…*: elige un `.expressionmap` tuyo. ¿Las
   articulaciones aparecen como técnicas y suenan con sus key-switches?
+- [ ] **Key-switches en vivo con una librería real (necesita teclado MIDI y una librería
+  alojada; r45 `fix-engine`).** Importa el Expression Map de la librería en su pista (crea la
+  zona en vivo). *Antes* de grabar, pulsa la tecla remota de pizzicato; graba unas notas, cambia
+  a legato con su tecla y toca más. ¿La librería cambia de articulación al tocar (Cantus le
+  envía su key-switch), y las notas grabadas llevan lo que oíste desde la primera? Si el mapa
+  avisó de ranuras *dejadas fuera* (canal, presión, pitch bend), ¿el aviso lo dice claro?
+  **Por qué**: las pruebas usan un instrumento alojado simulado que anota lo que recibe.
 
 ### Ronda 45 — la primera revisión del piano roll, lo que se ve y se toca (`fix-ui`) <!-- r45:fix-ui -->
 

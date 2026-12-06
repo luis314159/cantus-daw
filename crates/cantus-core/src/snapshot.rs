@@ -494,8 +494,17 @@ impl Snapshot {
                 record_tap: t.record_tap,                // r40:pads
                 sidechain: t.key(),                      // r41:fides-input
                 tuning: TrackTuningSnap::of(project, t), // r42:contract
-                tech_map: t.tech_map.as_deref().cloned().map(std::sync::Arc::new), // r45:roll
-                live: t.score.live.as_ref().and_then(crate::notation::LiveZone::of), // r45:roll-views
+                // r45:roll; r45 fix-engine (review A-H4): only a hosted instrument plays a
+                // map — one left on a track swapped to a native instrument would send its
+                // key-switch notes into it.
+                tech_map: matches!(t.instrument, InstrumentSpec::External(_))
+                    .then(|| t.tech_map.as_deref().cloned().map(std::sync::Arc::new))
+                    .flatten(),
+                live: t
+                    .score
+                    .live
+                    .as_ref()
+                    .and_then(crate::notation::LiveZone::of), // r45:roll-views
             })
             .collect::<Vec<_>>();
         // The kinds each track's lanes drive (ADR 0068): what a seek chases.

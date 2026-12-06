@@ -446,6 +446,17 @@ pub struct ControlInput {
     pub value: f32,
 }
 
+/// r45:fix-engine (review A-H2) — a track's live choice (ADR 0172): what its live zone has
+/// latched (`TechId::NONE`: the ordinario) and whether its pedal is down, as the engine plays
+/// its next live note. Said at every change, recording or not, and once when the track's zone
+/// first reaches the engine, so the interface's take starts from what is heard.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct LiveChoice {
+    pub track: TrackId,
+    pub latched: cantus_core::play_profile::TechId,
+    pub pedal: bool,
+}
+
 /// Engine → UI.
 #[derive(Debug)]
 // The ring buffer's slots are sized for the largest variant, so every variant stays small
@@ -465,6 +476,12 @@ pub enum EngineEvent {
         playing: bool,
     },
     NoteInput(NoteInput),
+    /// r45:fix-engine (review A-H2) — a track's live choice changed ([`LiveChoice`]).
+    LiveChoice {
+        track: TrackId,
+        latched: cantus_core::play_profile::TechId,
+        pedal: bool,
+    },
     /// A per-note value from an MPE controller while recording (ADR 0080). // r33:mpe
     ExprInput(crate::inst::mpe::ExprInput), // r33:mpe
     /// A live controller while recording (ADR 0068).
