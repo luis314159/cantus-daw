@@ -7,6 +7,7 @@
 
 pub mod collect;
 pub mod dawproject;
+pub mod expressionmap; // r45:roll-views (ADR 0172): Cubase's Expression Maps in
 pub mod format;
 pub mod midi;
 pub mod report;

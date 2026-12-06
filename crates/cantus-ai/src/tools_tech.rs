@@ -208,7 +208,10 @@ pub fn set_note_techniques(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         let name = format!("notes[{k}]");
         let id = NoteId(A(it).u64("note_id")?);
         if !clip.notes.iter().any(|n| n.id == id) {
-            return Err(ToolError::NotFound(format!("note {} in clip {}", id.0, clip.id.0)));
+            return Err(ToolError::NotFound(format!(
+                "note {} in clip {}",
+                id.0, clip.id.0
+            )));
         }
         if techs.iter().any(|(n, _)| *n == id) {
             return Err(ToolError::bad(&name, "the note is named twice"));

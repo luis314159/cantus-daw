@@ -143,7 +143,7 @@ impl Runs {
 /// passage's `runs` in the groups it leaves empty. `None` when it has none.
 pub fn read(note: roxmltree::Node, runs: &Runs) -> Option<NoteTech> {
     let mut t = NoteTech::EMPTY;
-    let mut set = |t: &mut NoteTech, x: Tech| {
+    let set = |t: &mut NoteTech, x: Tech| {
         if t.get(x.id.group()).is_none() {
             *t = t.with(x);
         }

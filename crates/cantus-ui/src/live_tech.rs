@@ -153,7 +153,10 @@ mod tests {
     fn zone() -> Settings {
         Settings {
             keys: vec![
-                LiveKey { key: 24, tech: None },
+                LiveKey {
+                    key: 24,
+                    tech: None,
+                },
                 LiveKey {
                     key: 25,
                     tech: Some("palm_mute".into()),
@@ -184,12 +187,12 @@ mod tests {
             off(200, 45),
         ];
         let out = lt.frame(&notes, &[], |_| Some(&s));
-        assert!(out.iter().all(|n| n.pitch != 24 && n.pitch != 25), "{out:?}");
-        assert_eq!(out.len(), 4);
-        assert_eq!(
-            lt.of(Ticks(20), 40),
-            Some(NoteTech::of(tech::PALM_MUTE))
+        assert!(
+            out.iter().all(|n| n.pitch != 24 && n.pitch != 25),
+            "{out:?}"
         );
+        assert_eq!(out.len(), 4);
+        assert_eq!(lt.of(Ticks(20), 40), Some(NoteTech::of(tech::PALM_MUTE)));
         // The ordinario key cleared it.
         assert_eq!(lt.of(Ticks(130), 45), None);
     }

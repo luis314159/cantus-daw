@@ -123,6 +123,13 @@ pub fn toolbar(
     let kit = is_kit(tr);
     let st = tr.score.clone();
     if hosted {
+        // Cubase's Expression Map onto the track (ADR 0172).
+        let r = bar.word(ui, id.with("emap"), &t("roll_views.emap"), 120.0, || {
+            t("roll_views.emap_tip")
+        });
+        if r.is_some_and(|r| r.clicked()) {
+            app.import_expression_map(track);
+        }
         let gm = !st.drum_names.is_empty();
         let r = bar.led(
             ui,

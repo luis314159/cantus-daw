@@ -294,7 +294,7 @@ fn words(
     out: &mut Vec<Item>,
     sky: &mut Skyline,
 ) {
-    let mut put = |s: &str, x: f32, out: &mut Vec<Item>, sky: &mut Skyline| -> f32 {
+    let put = |s: &str, x: f32, out: &mut Vec<Item>, sky: &mut Skyline| -> f32 {
         let w = text.width(s, WORDS, Face::Italic);
         let base = sky.top_in(x - 0.2, x + w + 0.2).min(-0.6) - 0.5;
         let it = Item::Text {

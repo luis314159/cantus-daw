@@ -5221,7 +5221,12 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
         });
     }
     match r2.below(10) {
-        0 => settings.tab = Some(cantus_core::tab::Tuning { open: vec![], capo: 0 }),
+        0 => {
+            settings.tab = Some(cantus_core::tab::Tuning {
+                open: vec![],
+                capo: 0,
+            })
+        }
         1 => settings.drum_names.push(cantus_core::notation::DrumName {
             key: 36,
             name: " ".into(),

@@ -81,3 +81,87 @@ for dead notes (p. 377); a chord with a direction takes the arpeggio sign with i
 a down stroke sounds from the low string, so its arrow points up (pp. 133–135) — a single note
 the bow's sign; tremolo three strokes across the stem (pp. 221–224). The Bravura glyphs are
 added to the generated table (`tools/score/gen_bravura.py`, Bravura 1.482's metadata).
+
+### MusicXML's techniques (`cantus-score/src/musicxml_tech.rs`)
+
+Written and read with the W3C Music Notation CG's MusicXML 4.0 names: `<articulations>`
+(`<staccato/>`, `<staccatissimo/>`, `<spiccato/>`, `<tenuto/>`, `<accent/>` — `<strong-accent/>`
+read as it too); `<technical>` (`<up-bow/>`, `<down-bow/>`, `<harmonic>` natural or artificial,
+`<snap-pizzicato/>`, `<tap/>`, `<string>` and, where tablature is written, `<fret>`,
+`<hammer-on>` and `<pull-off>` — `start` on the note before, `stop` on the note that holds the
+technique — `<bend><bend-alter>` in semitones with `<release/>` for the release, a negative
+amount or a `<pre-bend/>` read as a release); `<slide>` (and `<glissando>` read) start and stop;
+`<ornaments>` (`<tremolo type="single">3</tremolo>`, a vibrato's `<wavy-line>`);
+`<arpeggiate direction>` on a strummed chord of three notes or more (a down stroke sounds
+upward); the note's `pizzicato="yes"`; `<notehead>x</notehead>` for a dead note and `diamond`
+for an artificial harmonic; a fretted part's `<staff-details>` (each `<staff-tuning>`, line 1 the
+lowest string, and the `<capo>`). What MusicXML has no element for (palm mute, col legno, sul
+ponticello, con sordino, flautando, legato, the bow's start and part, the chop) is written in
+`<other-technical>` with the words players read ("palm mute", "col legno battuto") or the
+technique's stored name, and read back by both. A passage's words (`<direction>` `<words>`:
+*pizz.*, *arco*, *col legno*, *sul pont.*, *sul tast*, *con sord.*, *senza sord.*, *ord.*,
+*P.M.* with its `<dashes>`) carry into every note until cancelled — MuseScore 4.4 writes its
+playing techniques so. `<fingering>` has no place in a note's techniques and is left out.
+
+**Tested with bytes from outside** (`crates/cantus-score/tests/outside/`, `SOURCES.md`): the W3C
+CG's test suite (MIT) — `32a-Notations` (every technical element), `32d-Arpeggio`,
+`71e-TabStaves` (every `<string>`/`<fret>` it gives is the fret Cantus's tuning finds) — and
+MuseScore Studio's own exports (GPL-3.0; `cantus-score` is GPL-3.0-or-later) — hammer-ons and
+pull-offs, guitar bends, MuseScore 4.4's technique words, articulation combinations — each
+read, checked, written by Cantus and read back the same. No Guitar Pro export under a
+permissive licence was found; MuseScore's files carry the same guitar elements.
+
+### The MCP tools (`cantus-ai/src/tools_tech.rs`)
+
+`get_play_profile` (a track's family, techniques with their group and value range, direction,
+strings, tuning, key names, key-switch keys, live zone), `get_note_techniques` (each note's
+words and, on a fretted instrument, its string and fret), `set_note_techniques` (one
+`SetNoteTech`, one undo step; a word Cantus does not know or a technique the instrument does
+not offer is refused naming what it does offer). `get_clip_notes` gives each note's `tech`
+words too.
+
+### Playing it live (`cantus-ui/src/live_tech.rs`)
+
+`ScoreSettings::live`: a key-switch zone (keys each latching a technique until another is
+pressed, one the ordinario) and a pedal (a controller at half or more holds its technique on
+top) — Cubase's remote keys and Reaticulate's latching groups. While recording, the zone's keys
+are taken out of the take and every note carries what was chosen at its note-on (matched by its
+tick and pitch, so every armed track gets it).
+
+### Cubase's Expression Maps (`cantus-project/src/expressionmap.rs`)
+
+It fits: a `.expressionmap` (Steinberg publishes no schema; the layout is the files' own,
+verified on real maps under the MIT licence, `crates/cantus-project/tests/outside/`) becomes the
+track's `TechMap` — the first slot without an articulation the ordinario, each slot of one
+articulation (or none) a technique named by the symbol's text, the slot's name or the
+description (a Cantus one when the words name one not taken yet, else the track's own named
+after the slot), its output messages the key-switches, controllers and programs, the
+key-switches' keys hidden — and its remote keys the live zone. A slot that combines
+articulations is reported, not guessed. *Expression Map…* on a hosted instrument's toolbar, one
+undo step.
+
+## Consequences
+
+- Schema 94: four fields of a track's score settings, each defaulting to what an older track
+  meant; the migration writes nothing; an older build refuses the file. `fixtures/v94.cantus`.
+- The engraving of a part without techniques is unchanged (the golden display lists do not
+  move); the new Bravura glyphs are appended to the generated table.
+- MusicXML export now writes every technique (it wrote only the bowed view before);
+  `XmlOptions::arts` is gone — the techniques ride on the part.
+- A note holds one technique of each group (ADR 0170): of a score's accent over a staccato,
+  only the first is kept until the stress group lands (decided 2026-12-05: stress — accent,
+  marcato, strong accent — becomes its own group; `roll` changes `NoteTech`).
+- The zone's keys still sound on a native instrument while played live (the engine does not
+  filter live input by the zone); recorded, they are left out.
+
+## What the tests hold
+
+`cantus-core` `tab::tests` (the rule: single notes, the open E chord, no shared string, a named
+string, the capo, harmonics' nodes, off the neck, crowded clusters); `notation` (the new fields'
+checks); the undo fuzz's score-settings arm drawing them; `cantus-score` `musicxml_tech` (the
+outside files) and `musicxml_roundtrip` (every Cantus technique round-trips with strings and
+frets); `cantus-project` `expressionmap` (real maps); `cantus-ui` `live_tech` units and the e2e
+`roll_views` through `CantusApp::assemble`: a guitar part read as tab, as MusicXML and as an
+engraving with its marks; an edit in the tab the same edit in the roll in one undo step; a drum
+part's named rows; a MuseScore file in and out; a key-switched recording; the MCP tools through
+a real client; an Expression Map onto a track.

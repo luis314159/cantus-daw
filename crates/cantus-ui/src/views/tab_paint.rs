@@ -181,7 +181,7 @@ fn marks(b: &mut Brush, g: &Geo, cells: &[Cell], s: &Style) {
     let w = (b.px() * 1.2).max(s.s(1.1));
     // Palm mute: "P.M." at a run's first note, dashes to its last note's end.
     let mut run: Option<(f32, f32)> = None;
-    let mut flush = |b: &mut Brush, run: &mut Option<(f32, f32)>| {
+    let flush = |b: &mut Brush, run: &mut Option<(f32, f32)>| {
         if let Some((x0, x1)) = run.take() {
             let r = Rect::from_min_max(
                 pos2(x0, top_y - g.line * 0.45),

@@ -123,7 +123,7 @@ pub fn cells(tuning: &Tuning, clip: &Clip) -> Vec<Cell> {
             let dead = n.tech.as_ref().is_some_and(|t| t.has(tech::DEAD_NOTE));
             let harm = tab_harmonic(n);
             let (string, label) = match p {
-                Some(Place { string, fret }) if dead => (string, Label::Dead),
+                Some(Place { string, .. }) if dead => (string, Label::Dead),
                 Some(Place { string, fret }) if harm => (string, Label::Harmonic(fret)),
                 Some(Place { string, fret }) => (string, Label::Fret(fret)),
                 None => (nearest(tuning, n.pitch), Label::Off),
@@ -661,10 +661,9 @@ fn write_at_cursor(app: &mut CantusApp, fret: u8) {
     };
     let len = app.piano_roll.last_note_length.max(Ticks(1));
     let mut note = app.bus.new_note(at, len, pitch, 100);
-    note.tech = Some(NoteTech {
-        string: Some(string),
-        ..NoteTech::EMPTY
-    });
+    let mut t = NoteTech::EMPTY;
+    t.string = Some(string);
+    note.tech = Some(t);
     let id = note.id;
     if app.exec(Command::InsertNotes {
         track,
