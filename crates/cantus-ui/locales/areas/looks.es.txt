@@ -1,14 +1,14 @@
 # Área: looks - ronda 45 (looks, ADR 0177). Cada clave tiene su gemela en looks.en.txt
 # Ajustes ▸ Apariencia: las opciones de aspecto de la ronda 45 (views/owner_look_more.rs), cada una con lo que cambia y una vista previa.
-looks.head = Cabeceras de tira
+looks.head = Cabeceras de canal
 looks.head.equal = Mismo peso
 looks.head.band = Banda del número
 looks.head.classic = Clásica
-looks.head.what = Cómo lleva su color la cabecera de una tira del mezclador. Mismo peso da a todos los colores la misma luminosidad e intensidad, para que ninguno grite; Banda del número colorea solo la banda con el número, como FL Studio; Clásica es el color tal como lo elegiste.
-looks.icons = Iconos de tira
+looks.head.what = Cómo lleva su color la cabecera de un canal del mezclador. Mismo peso da a todos los colores la misma luminosidad e intensidad, para que ninguno grite; Banda del número colorea solo la banda con el número, como FL Studio; Clásica es el color tal como lo elegiste.
+looks.icons = Iconos de canal
 looks.icons.track = El icono de la pista
 looks.icons.chosen = Solo uno elegido
-looks.icons.what = El icono en la cabecera de una tira: el de la pista que suena en ella, como lo muestra el arreglo, o solo un icono que elegiste para esa pista.
+looks.icons.what = El icono en la cabecera de un canal: el de la pista que suena en ella, como lo muestra el arreglo, o solo un icono que elegiste para esa pista.
 looks.mix = Perilla de mezcla en inserciones
 looks.mix.knob = Visible
 looks.mix.hidden = Oculta
@@ -30,7 +30,7 @@ looks.nitor.hero = Grande
 looks.nitor.original = Dial original
 looks.nitor.what = La única perilla de Nitor, Cantidad: grande, en un anillo de 32 luces de rosa a oro, o su dial original.
 looks.preview = Vista previa
-# El menú de la tira (views/mixer_keys.rs): las filas de sidechain de FL, en los dos sentidos.
+# El menú del canal (views/mixer_keys.rs): las filas de sidechain de FL, en los dos sentidos.
 looks.menu.key_here = Sidechain de los canales seleccionados a este
 looks.menu.key_there = Este canal a los seleccionados
 cmd.key_selection_here = sidechain de los canales seleccionados a un canal

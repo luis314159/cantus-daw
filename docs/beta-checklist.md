@@ -1406,7 +1406,7 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
 - [ ] **Ajustes ▸ Apariencia**: cada opción de aspecto ahora es una fila de vistas previas, con
   una línea de lo que cambia. Haz clic en cada vista previa y mira que el elemento real cambie
   (las cabeceras del mezclador, la perilla de mezcla, la barra de título, Culmen, Nitor, las
-  tarjetas del selector, los iconos de las tiras). **Por qué**: las vistas previas se juzgaron en
+  tarjetas del selector, los iconos de los canales). **Por qué**: las vistas previas se juzgaron en
   capturas del renderizador por CPU, no en tu ventana.
 - [ ] **La perilla de mezcla de una inserción**: arrástrala una vez, deshaz (Ctrl+Z) y mira que
   vuelva al 100 % de un paso; escúchala a 60 % en un compresor fuerte. **Por qué**: es el `mix`
@@ -1414,6 +1414,6 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
 - [ ] **Barra de título en Calma**: abre un efecto y un instrumento, pasa el puntero por la barra
   (aparecen A/B, deshacer, tamaño, Swap, fijar, maximizar) y usa cada fila nueva del menú ⋯.
   **Por qué**: en las pruebas el puntero es simulado.
-- [ ] **Sidechain desde la selección**: selecciona tres tiras, clic derecho en una, *Sidechain
+- [ ] **Sidechain desde la selección**: selecciona tres canales, clic derecho en uno, *Sidechain
   the selected strips to this one*; luego *This strip to the selected ones*. Escucha que el
   compresor responda a la clave. **Por qué**: la prueba mira el enlace, no el sonido.
