@@ -2223,7 +2223,8 @@ mod tests {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         let read = |name: &str| {
             let r = parse(&std::fs::read_to_string(dir.join(name)).unwrap(), true).unwrap();
-            assert!(r.integrity_verified, "{name}");
+            // The newest verifies its integrity; an older one is migrated first.
+            assert_eq!(r.integrity_verified, r.migrated_from.is_none(), "{name}");
             r.file.project.tracks[0].score.tab_open
         };
         assert_eq!(read("v95.cantus"), Some(false));
@@ -2236,8 +2237,9 @@ mod tests {
     #[test]
     fn schema_94_keeps_the_tab_the_drum_names_and_the_live_zone() {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+        // r45 fix-ui — the newest is 95; it keeps them.
         let report = parse(
-            &std::fs::read_to_string(dir.join("v94.cantus")).unwrap(),
+            &std::fs::read_to_string(dir.join("v95.cantus")).unwrap(),
             true,
         )
         .unwrap();

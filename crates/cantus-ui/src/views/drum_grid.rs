@@ -62,6 +62,10 @@ pub const STANDARD: [u8; 12] = [36, 38, 42, 46, 41, 43, 45, 47, 48, 50, 49, 51];
 /// being started needs rows to draw into, not only the one it has.
 pub const FEW: usize = 4;
 
+/// A kit naming at most this many keys is a pad kit (Pulsus's pads, a small sampled kit):
+/// every pad is always a row, as FL's channel rack shows every channel.
+pub const PAD_KIT: usize = 16;
+
 /// The kit's standard pieces among its named keys; a kit that names fewer than [`FEW`] of
 /// them (Pulsus's own pads) gives every named key.
 fn standard(named: &[(u8, String)]) -> Vec<u8> {
@@ -77,9 +81,10 @@ fn standard(named: &[(u8, String)]) -> Vec<u8> {
     }
 }
 
-/// The grid's rows for a clip, lowest key first (the roll's order, bottom up). A part using
-/// fewer than [`FEW`] pieces shows the kit's standard pieces and the used ones; a part using
-/// more shows its used rows; `all` every named one; `extra` the pieces the user added as
+/// The grid's rows for a clip, lowest key first (the roll's order, bottom up). A pad kit
+/// (at most [`PAD_KIT`] named keys) shows every pad. Of a larger kit (General MIDI's 47), a
+/// part using fewer than [`FEW`] pieces shows the kit's standard pieces and the used ones; a
+/// part using more shows its used rows; `all` every named one; `extra` the pieces the user added as
 /// rows (*+ Row*) in every case. A key the part plays that nothing names keeps a row under
 /// its note name. `None` when the track is not a kit (the roll stays a keyboard).
 pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<Row>> {
@@ -91,7 +96,7 @@ pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<R
     let mut used: Vec<u8> = clip.notes.iter().map(|n| n.pitch).collect();
     used.sort_unstable();
     used.dedup();
-    let mut keys: Vec<u8> = if all {
+    let mut keys: Vec<u8> = if all || named.len() <= PAD_KIT {
         named.iter().map(|(k, _)| *k).collect()
     } else if used.len() < FEW {
         standard(&named)

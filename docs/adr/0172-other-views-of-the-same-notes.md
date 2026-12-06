@@ -174,7 +174,8 @@ a real client; an Expression Map onto a track.
 
 ## Amendment — the first review's fixes (round 45, `fix-ui`, 2026-12-06)
 
-- **The drum grid's rows:** a part using fewer than four pieces shows the kit's standard pieces
+- **The drum grid's rows:** a pad kit (at most 16 named keys: Pulsus's pads) shows every pad,
+  as before. Of a larger kit, a part using fewer than four pieces shows the kit's standard pieces
   (General MIDI's kick, snare, hi-hat closed and open, the six toms, crash, ride — those the kit
   names; a kit naming fewer than four of them, every named key) and the used ones; four or more,
   its used rows; *All rows* the whole kit; **+ Row** adds any piece as a row before a note is on
