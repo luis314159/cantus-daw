@@ -75,6 +75,8 @@ def main():
         ("palm mute", "guitar-palm-mute.wav", g / "fs56127_strat_G_note.mp3", g / "fs56128_strat_G_note_mute.mp3", 110.0),
         ("dead note", "guitar-dead-note.wav", g / "fs8403_nylon_G3_open_pluck.mp3", g / "fs8594_nylon_strum_mute_down.mp3", 110.0),
         ("harmonic", "guitar-harmonic.wav", g / "fs8394_nylon_E4_open_pluck.mp3", g / "fs8392_nylon_E1st_12th_harmonic.mp3", 329.6),
+        # The violin: one player's G4 arco and G4 harmonic, one session (Poppy Crum, CC0).
+        ("violin harmonic", "violin-harmonic.wav", refs / "violin" / "fs10659_poppy_G4_arco_pp_norm.mp3", refs / "violin" / "fs10658_poppy_G4_harmonic.mp3", 880.0),
     ]
     for name, ours, rp, rt, hz in cases:
         plain, techn, sr = split_render(renders / ours)
@@ -82,7 +84,12 @@ def main():
         xp, srp = load(rp)
         xt, srt = load(rt)
         r_p, r_t = feats(xp, srp, None), feats(xt, srt, None)
-        rows.append((name, o_t[0] - o_p[0], r_t[0] - r_p[0], o_t[1] / o_p[1], r_t[1] / r_p[1], o_t[2], o_p[2]))
+        rb = r_t[1] / r_p[1]
+        if name == "harmonic":
+            # The recorded 12th-fret harmonic sounds an octave over its open note; the first
+            # difference's energy grows with the square of the pitch, so the octave is 4x.
+            rb /= 4.0
+        rows.append((name, o_t[0] - o_p[0], r_t[0] - r_p[0], o_t[1] / o_p[1], rb, o_t[2], o_p[2]))
     lines = [
         "| technique | decay vs plain, ours (dB) | recording (dB) | brightness vs plain, ours | recording | clarity ours (technique / plain) |",
         "|---|---|---|---|---|---|",

@@ -196,7 +196,7 @@ fn a_dead_note_is_a_short_pitchless_click() {
 }
 
 #[test]
-fn a_natural_harmonic_is_pure_and_soft_edged_at_its_pitch() {
+fn a_natural_harmonic_has_no_pick_attack_and_sounds_its_pitch() {
     let open = note(64, None, 0.5, 64);
     let harm = note(
         64,
@@ -208,7 +208,8 @@ fn a_natural_harmonic_is_pure_and_soft_edged_at_its_pitch() {
         64,
     );
     let w = |x: &[f32]| x[(0.02 * FS) as usize..(0.2 * FS) as usize].to_vec();
-    assert!(brightness(&w(&harm)) < 0.6 * brightness(&w(&open)));
+    // As bright as the plucked note or a little less (a recorded harmonic keeps its partials).
+    assert!(brightness(&w(&harm)) < brightness(&w(&open)));
     let f = pitch(&w(&harm), hz(58.0), hz(70.0), FS);
     assert!((f / hz(64.0) - 1.0).abs() < 0.01, "{f}");
     // No pick transient: the first millisecond is quiet against the next ten.

@@ -291,6 +291,8 @@ pub struct Guit {
     click_mul: f32,
     rng: u32,
     hp: f32,
+    /// The scrape's low-pass (0: none) — a dead note's thump, not a hiss.
+    click_lp: f32,
     /// The pitched part's level (a dead note keeps little of it).
     body: f32,
 }
@@ -316,24 +318,33 @@ impl Guit {
         };
         if p.palm {
             // The palm at the bridge: the partials above a few of the fundamental's are damped
-            // first and the note dies within a third of a second (ADR 0171's measurement).
-            g.lp = lp_coef((hz * 4.0).clamp(260.0, 1_400.0), fs);
+            // first and the note dies within a third of a second. Measured against a recorded
+            // palm mute (`tools/roll/measure.py`): its first 100 ms 0.30 as bright as the open
+            // note; a corner at eight times the fundamental gives that.
+            g.lp = lp_coef((hz * 8.0).clamp(500.0, 2_500.0), fs);
             g.damp_mul = per(0.16);
         }
         if p.harmonic > 0 {
-            // A touched node: the string sounds its partial, pure and soft-edged.
-            g.lp = lp_coef(hz * 2.5, fs);
+            // A touched node: the string sounds its partial and the partials above it the node
+            // lets through — not a pure tone (a recorded 12th-fret harmonic keeps them) — with
+            // no pick transient (the touching finger takes it) and the highest partials gentler.
+            // Measured: as bright as a plucked note at its pitch, and 9 dB further down than
+            // the open string by half a second (the touched string loses its partials faster).
+            g.damp_mul = per(0.4);
             g.rise = 0.0;
             g.rise_step = 1.0 / (0.004 * fs);
         }
         if p.dead {
             // The string cannot ring: a thud of what the pick set going, gone within a period
             // or two, under the pick's scrape across a damped string.
+            // Measured against a recorded muted strum: a dull thump, about 1.4 times as bright
+            // as the open note — the scrape low-passed, not a hiss.
             g.lp = lp_coef(700.0, fs);
-            g.damp_mul = per(0.006);
-            g.body = 0.3;
+            g.damp_mul = per(0.008);
+            g.body = 0.4;
             g.click = 0.5;
-            g.click_mul = per(0.005);
+            g.click_mul = per(0.008);
+            g.click_lp = lp_coef(1_100.0, fs);
         }
         match p.connect {
             Connect::None => {}
@@ -374,9 +385,9 @@ impl Guit {
             self.rng ^= self.rng >> 17;
             self.rng ^= self.rng << 5;
             let n = (self.rng >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0;
-            // A first difference: the scrape's energy sits high, never at the note's pitch.
-            let x = n - self.hp;
-            self.hp = n;
+            // Low-passed noise: the scrape's energy is broadband, never at the note's pitch.
+            self.hp = n + self.click_lp * (self.hp - n);
+            let x = self.hp;
             *a += x * self.click;
             *b += x * self.click;
             self.click *= self.click_mul;

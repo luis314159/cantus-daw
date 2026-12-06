@@ -160,8 +160,10 @@ impl Bowing {
     pub fn touched(self, n: u8, z0: f64) -> Bowing {
         let beta = (self.beta * n.max(1) as f64).min(MAX_BETA);
         let (lo, hi) = limits(z0, self.speed, beta);
-        let place =
-            ((self.force - self.f_min) / (self.f_max - self.f_min).max(1e-9)).clamp(0.0, 1.0);
+        // A harmonic is drawn with a light bow (measured: at the hair's place in the new region
+        // the string left Helmholtz motion — noisy, brighter than the recorded harmonic).
+        let place = 0.4
+            * ((self.force - self.f_min) / (self.f_max - self.f_min).max(1e-9)).clamp(0.0, 1.0);
         Bowing {
             speed: self.speed,
             beta,
