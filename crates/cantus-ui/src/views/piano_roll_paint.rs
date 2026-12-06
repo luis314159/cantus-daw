@@ -585,15 +585,17 @@ pub(super) fn note(
                         .caps(false)
                         .align(Align2::LEFT_CENTER)
                         .policy(Policy::Elide(Elide::End));
-                    let _ = text::paint(
-                        b,
-                        Rect::from_min_max(
-                            pos2(r.left() + 4.0 * s.k, r.top()),
-                            pos2(r.right() - 2.0 * s.k, r.bottom()),
-                        ),
-                        &tx,
-                        s.tk(),
+                    let room = Rect::from_min_max(
+                        pos2(r.left() + 4.0 * s.k, r.top()),
+                        pos2(r.right() - 2.0 * s.k, r.bottom()),
                     );
+                    // fix-ui (ADR 0175): a note's name whole or not at all — never «Bom…».
+                    // Measured only when a generous guess says it may not fit.
+                    let fits = l.chars().count() as f32 * 7.0 * s.k <= room.width()
+                        || text::measure(b.ctx(), &tx, s.tk()).x <= room.width();
+                    if fits {
+                        let _ = text::paint(b, room, &tx, s.tk());
+                    }
                 }
             }
         }
