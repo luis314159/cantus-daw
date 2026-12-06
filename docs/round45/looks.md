@@ -53,6 +53,34 @@ Calm hides and what it keeps) are in ADR 0177.
 7. **`shoot_looks`** (new example) shoots each look under each choice; `tools/looks/mock_units.py`
    draws Comprimo's and Multiplex's mock-ups (`docs/DEVELOPING.md` §4).
 
+## Round 45's second answers (built after the owner's word, `owner-answers-2.md`)
+
+- **Comprimo by section** and **Multiplex by section**, the new look by default, the original a
+  setting (*Comprimo's knobs*, *Multiplex's knobs*), each with its preview in Appearance.
+  Comprimo's small knobs use the kit's new `KnobSize::Ml` (44 pt) in their M columns;
+  Multiplex's go from S to M in their S columns (`controls::Cell::exact_width`).
+- **Note names** (*C D E…* default, *Do Re Mi…*): `cantus_ui::note_names` (ADR 0177 §8), its
+  preview (an octave from middle C named both ways), every call site outside roll's and
+  roll-views' files swapped. The units' swaps are one commit, *note names: the units' call
+  sites* (`6e0443ed8`), every changed line marked `r45:looks`.
+
+**For `roll` and `roll-views`** (their files; they make the swap):
+
+| File (as on `r45/roll`, `r45/roll-views`) | Line | Today | Make it |
+|---|---|---|---|
+| `views/piano_roll.rs` | 25 | `use cantus_core::{pitch_name, …}` | drop `pitch_name`; `use crate::note_names::name as pitch_name;` (or call `crate::note_names::name`) |
+| `views/piano_roll.rs` | 249, 301, 306 | `pitch_name(…)` (the keys' and lanes' names) | `crate::note_names::name(…)` |
+| `views/piano_roll.rs` | 344 | `NAMES.get_or_init(… pitch_name …)` — 128 names cached once | cache per system: two tables, chosen by `crate::note_names::current()` (else the keys never change) |
+| `views/piano_roll.rs` | 1520, 1524–1525 | `crate::controllers::note_name` | nothing: it already goes through `note_names` |
+| `views/piano_roll_scale.rs` | 13, 34 | `pitch_name` (the scale's notes) | `crate::note_names::name` |
+| `views/piano_roll_scale.rs` | 174 | `notefx_ui::key_name` | nothing: already through `note_names` |
+| `views/drum_grid.rs` (roll-views) | 101 | `cantus_core::pitch_name(key)` (an unnamed pad's name) | `crate::note_names::name(key)` |
+
+Any text cached by a value (`sh.fmt.get(key, stamp, …)`) must put `note_names::solfege()` in
+its stamp, as the inspector's pitch range now does. The score and the tablature name no pitch
+(fret numbers, the staff); nothing to change there. `tests/note_names_e2e.rs`'s
+`the_piano_rolls_keys_say_do4` is `#[ignore]` until roll's swap lands: the integrator lifts it.
+
 ## For the owner (pictures in `docs/round45/looks/`)
 
 Each sheet puts the choices side by side (Night, 125 %, cut from `shoot_looks`):

@@ -83,6 +83,30 @@ pick is each default; the look before round 45 is always one of the choices.
    The picker's cards (*Device picker cards*: The unit's face | A drawing per kind) show
    Comprimo's own face in its tile once the picker has made its picture.
 
+8. **Note names** (the owner's second answers, 2026-12-05: *C D E…* by default in both
+   languages, *Do Re Mi…* a setting; "everywhere a note is named"). One function names a
+   note for the user, `cantus_ui::note_names`: `name(60)` is `C4` or `Do4` (the octave as
+   Cantus has always numbered it), sharps with `#` as before (`class`), a key or a chord's
+   root with flats where the song's key spells them (`key_class`, `class_flat`), and
+   `spelled` turns a letter-spelled name (`Eb3`, `C#m7`) into the user's. Every place that
+   showed a name goes through it: the controllers' words, the inspector, the pitch editor, the
+   EQ's note readouts, the key menus, the tuning window, the samples' keys and the units'
+   readouts (Anulus, Fractus, Lapsus, Libra, Loquax, Multiplex, Nitor, Tonus; Analog, Bass,
+   Chorda, the dancer, the electric piano, FM, the organ, the sampler, Tympanum). The piano
+   roll's and the drum grid's are `roll`'s and `roll-views'` files (their call sites are
+   listed in `docs/round45/looks.md`). What is written for programs keeps letters: a file's
+   notes, `cantus_core::pitch_name`, the MCP's structured fields; the MCP's sentences name
+   notes as the user does (`cantus_ai`'s `words::note`, published with the setting). The
+   locale keys that named notes per language (`fx.tonus.key.*`, `nitor.note.*`) are no
+   longer read: the language no longer decides it.
+9. **Comprimo and Multiplex by section** (the same answers: the mock-ups' look by default,
+   the original a setting). Comprimo's small knobs go a size up — the kit gains `KnobSize::Ml`,
+   44 pt, between M and L (marked in `kit/knob.rs`, `cell.rs`, `knob_slate.rs`) — in the M
+   columns they had; Dynamics keeps Comprimo's amber, Time is sea-green, Output blue.
+   Multiplex's band row goes from S to M knobs in the columns it had (a window wide enough
+   for M cells keeps them), ABOVE coral, BELOW sea-green, RESPONSE blue, KEY violet, from
+   Multiplex's band colours, its captions in them at 4.5:1.
+
 ## Consequences
 
 - Eight new choices, none in the project, none touching a sample; no golden moves.
