@@ -57,9 +57,23 @@ and Spanish × 125 % and 100 % = 224 shots a theme; words wholly in the unit's w
 | Sweep | Theme | Contrast | Crossed | Cut | Collision |
 |---|---|---:|---:|---:|---:|
 | first (the checker's first night 125 % run, the desk not yet told apart) | night 125 % only | 1 508 | 503 | 129 | 361 |
-| sweep 1 (after the first fixes) | night | 675 | 119 | 30 | 0 |
-| sweep 1 | paper | 853 | 109 | 23 | 0 |
-<!-- sweep 2 row below -->
+| sweep 1 (after the first fixes), as judged that day | night | 675 | 119 | 30 | 0 |
+| sweep 1, as judged that day | paper | 853 | 109 | 23 | 0 |
+| sweep 1, re-judged by the final checker (236 shots) | night | 873 | 131 | 40 | 4 |
+| sweep 1, re-judged by the final checker (236 shots) | paper | 1 190 | 115 | 31 | 4 |
+| **sweep 2 (the end of the round)** | night | **621** | **113** | **4** | **0** |
+| **sweep 2** | paper | **791** | **104** | **4** | **0** |
+
+The like-for-like comparison is sweep 1 re-judged against sweep 2: the same checker and
+exemptions. (The final checker reads more words than the one of sweep 1's day: it judges the
+plain displays' wells and the cells' pills, and it no longer skips some written words.) Of
+sweep 2's 1 412 contrast findings, 792 are near misses at 4.0–4.5:1, 354 are at 3–4:1 and
+266 are under 3:1. Most of them are in Calor's plot numbers (4.1–4.46:1), Lenis's and
+Fractus's band words, Unda's axis, the modulation units' scales and Latitudo's and Caelum's
+scales. The 217 crossed words are mostly Organum's drawbars (60, the numbers sit on the bars
+by design), Vinculum's guides (40) and Caelum's tank (30). The cut and collision counts are
+near zero. What is left goes to round 46, unit by unit: `docs/round45/polish/checker-sweep2.txt`
+lists it, and the command is in §2.
 
 ## 3. Unit by unit
 
@@ -181,14 +195,34 @@ segmented words kit-wide; Exemplar's zone grid in short forms that fit; «Amorti
 
 ## Tests
 
-<!-- filled in at the end -->
+Run on Windows at the end, `cantus-ui` only (by the brief: no whole-workspace suite, no WSL
+run; the integrator runs both):
+
+- `cargo clippy -p cantus-ui --all-targets` with `RUSTFLAGS=-D warnings`: clean.
+- The library's tests: 689 passed, 2 ignored. New this round:
+  - the raster map and ground;
+  - the theme per thread;
+  - `owner_look`'s defaults;
+  - the preview's knob choice taken by one knob, and the lines at their contrast;
+  - the crisp outline at 3:1 and pointer at 4.5:1 in all 29 themes;
+  - the i18n glossary's set-aside words and the × sign.
+- Test binaries, all green:
+  - the round's e2e: `owner_look_e2e` 7, `tabula_gestures_e2e` 4;
+  - `kit_gallery` 6 (the new `knob_desk` goldens; the lamp keys' re-blessed in `b4abc457b`);
+  - the mixer and themes: `desk_knobs_e2e`, `mixer_desk` 38, `mixer39_e2e` 4,
+    `appearance_look` 5, `appearance_settings_e2e`, `themes_e2e` 4, `theme_turns_everywhere`;
+  - the budgets: `frame_budget` 19, `slate_budget`, `night_budget`, `views_budget`;
+  - the units: `inst_analog` 9, `inst_sampler` 16, `r41_whole` 4, `fx_fluctus` 7,
+    `fx_tonsor` 8, `fx_tremor` 7, `fx_saturator` 9.
+- Not run here: the whole workspace suite and the Linux check (`tools/wsl/check.sh`). Both
+  are the integrator's.
 
 ## Verified only in emulation
 
 Every picture here is the CPU renderer's. On a real screen, still to see: Tympanum's stage the
 moment its window opens (the shots now build the scene before drawing; the app draws its
-well for the frames the scene's worker takes); the light ring's *Crisp* against *Glow* at
-the owner's own scale; the Tabula gestures with a real mouse (the e2e drives egui's events).
+well for the frames the scene's worker takes); the mixer's *Crisp* knobs and their line at
+the owner's own scale and monitor; the Tabula gestures with a real mouse (the e2e drives egui's events).
 
 ## Not done this round (said plainly)
 
