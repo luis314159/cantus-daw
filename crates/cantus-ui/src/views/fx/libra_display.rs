@@ -21,10 +21,6 @@ use cantus_dsp::pitch::PitchTracker;
 use egui::{pos2, vec2, Align2, Pos2, Rect, Sense};
 use std::collections::VecDeque;
 
-/// The note names (sharps, the font's `#`).
-const NOTES: [&str; 12] = [
-    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-];
 /// The goniometer's memory: this many blocks of points.
 const TRAIL: usize = 24;
 
@@ -282,7 +278,7 @@ fn tuner_paint(b: &mut Brush, s: &Style, ink: &Ink, r: Rect, v: &mut View, refer
     let name = if lit > 0.2 {
         format!(
             "{}{}",
-            NOTES[note.rem_euclid(12) as usize],
+            crate::note_names::class(note), // r45:looks
             note.div_euclid(12) - 1
         )
     } else {

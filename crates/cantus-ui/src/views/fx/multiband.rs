@@ -477,14 +477,11 @@ struct Note(f32);
 
 impl Display for Note {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        const NAMES: [&str; 12] = [
-            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-        ];
         let midi = 69.0 + 12.0 * (self.0.max(1.0) / 440.0).log2();
         let n = midi.round().clamp(0.0, 127.0);
         let cents = ((midi - n) * 100.0).round() as i32;
         let n = n as i32;
-        write!(f, "{}{}", NAMES[(n % 12) as usize], n / 12 - 1)?;
+        write!(f, "{}{}", crate::note_names::class(n), n / 12 - 1)?; // r45:looks
         if cents != 0 {
             write!(f, " {cents:+}")?;
         }

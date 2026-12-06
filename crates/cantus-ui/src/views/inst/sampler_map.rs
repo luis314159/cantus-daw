@@ -17,8 +17,9 @@ use crate::kit::color::{shade, with_alpha};
 use crate::kit::knob::KnobSize;
 use crate::kit::text::{self as ktext, Elide, Policy, Role, Src, Text};
 use crate::kit::{with_brush, Brush, Fill, Function, Style};
+use crate::note_names::name as pitch_name; // r45:looks
 use cantus_core::inst::sampler::{self as model, zf, Zone, ZONE_PARAMS};
-use cantus_core::{pitch_name, Command, MergeKey, NativeSpec, TrackId};
+use cantus_core::{Command, MergeKey, NativeSpec, TrackId}; // r45:looks
 use cantus_engine::inst::sampler::tel;
 use egui::{pos2, vec2, Align2, Pos2, Rect, Sense};
 use std::fmt::Write as _;

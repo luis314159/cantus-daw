@@ -75,7 +75,7 @@ pub fn note_of(hz: f32) -> String {
     let n = 69.0 + 12.0 * (hz / 440.0).log2();
     let k = n.round().clamp(0.0, 127.0);
     let cents = ((n - k) * 100.0).round();
-    let name = cantus_core::pitch_name(k as u8);
+    let name = crate::note_names::name(k as u8); // r45:looks
     if cents.abs() < 1.0 {
         name
     } else {

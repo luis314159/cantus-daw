@@ -314,7 +314,7 @@ pub fn geometry(b: &mut Brush, ls: &LaminaSettings, key: u8, d: Rect, s: &Style)
     let title = tf(
         what,
         &[
-            ("key", &cantus_core::pitch_name(key)),
+            ("key", &crate::note_names::name(key)), // r45:looks
             ("hz", &format!("{hz:.1}")),
             ("len", &format!("{len:.0}")),
         ],

@@ -409,13 +409,13 @@ fn key_and_scale(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, ss: &Tonus
             host,
             "key",
             id,
-            frame::tr(KEY_NAMES[key]),
+            crate::note_names::class(key as i32), // r45:looks
             frame::tr("tonus.key_tip"),
             kw,
         );
         if let Some(at) = at {
             let items: Vec<Item<'_>> = (0..12)
-                .map(|i| frame::radio(Src::Key(KEY_NAMES[i]), i == key))
+                .map(|i| frame::radio(Src::Str(crate::note_names::class(i as i32)), i == key)) // r45:looks
                 .collect();
             if let Some(i) = controls::list(ui, s, id, at, kw.max(96.0), &items) {
                 host.set("key", i as f32, None);
@@ -654,7 +654,7 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
         match ss.source {
             Source::Scale => {
                 let (key, scale) = (
-                    frame::tr(KEY_NAMES[ss.key as usize % 12]),
+                    crate::note_names::class(i32::from(ss.key)), // r45:looks
                     frame::tr(SCALE_NAMES[(ss.scale as usize).min(12)]),
                 );
                 canvas::line_in(

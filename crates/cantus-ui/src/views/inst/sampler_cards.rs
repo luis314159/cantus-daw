@@ -17,8 +17,9 @@ use crate::kit::knob::KnobSize;
 use crate::kit::menu::Item;
 use crate::kit::text::{Elide, Policy, Role, Src};
 use crate::kit::{with_brush, Function, Style};
+use crate::note_names::name as pitch_name; // r45:looks
 use cantus_core::inst::sampler::{self as model, gf, zf, GROUP_PARAMS};
-use cantus_core::{pitch_name, NativeSpec, TrackId};
+use cantus_core::{NativeSpec, TrackId}; // r45:looks
 use egui::{pos2, vec2, Align2, Rect, Sense};
 use std::path::Path;
 

@@ -177,14 +177,11 @@ pub fn row(
 /// A MIDI note by its name: "C3" (60 is C4), sharps written with "#".
 pub fn note_pill(v: f32, b: &mut String) {
     use std::fmt::Write as _;
-    const NAMES: [&str; 12] = [
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-    ];
     let n = v.round() as i32;
     let _ = write!(
         b,
         "{}{}",
-        NAMES[n.rem_euclid(12) as usize],
+        crate::note_names::class(n), // r45:looks
         n.div_euclid(12) - 1
     );
 }

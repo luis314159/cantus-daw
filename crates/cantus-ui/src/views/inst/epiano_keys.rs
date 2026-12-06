@@ -174,7 +174,7 @@ pub fn key_curves(
             write_value(which, values[i], &mut v);
             let tip = tf(
                 "epiano.anchor_tip",
-                &[("key", &cantus_core::pitch_name(*k)), ("v", &v)],
+                &[("key", &crate::note_names::name(*k)), ("v", &v)], // r45:looks
             );
             hint::set_text(ui.ctx(), &tip, "", Caps::PARAM);
         }
@@ -265,7 +265,7 @@ pub fn key_curves(
                 Pos2::new(x, kb.bottom() - s.s(12.0)),
                 Pos2::new(x + kw * 6.0, kb.bottom()),
             );
-            let name = cantus_core::pitch_name(k);
+            let name = crate::note_names::name(k); // r45:looks
             let _ = ktext::paint(
                 b,
                 r,

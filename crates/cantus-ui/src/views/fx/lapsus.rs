@@ -457,12 +457,9 @@ fn notes_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) {
 
 /// A note number as its name: 48 → C3.
 pub fn note_pill(v: f32, b: &mut String) {
-    const NAMES: [&str; 12] = [
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-    ];
     use std::fmt::Write as _;
     let n = v.round().clamp(0.0, 127.0) as i32;
-    let _ = write!(b, "{}{}", NAMES[(n % 12) as usize], n / 12 - 1);
+    let _ = write!(b, "{}{}", crate::note_names::class(n), n / 12 - 1); // r45:looks
 }
 
 /// The inspector's picture: the two playing patterns, small, with their names.

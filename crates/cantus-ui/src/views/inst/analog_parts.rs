@@ -87,7 +87,7 @@ impl Fmt {
             Fmt::Note => write!(
                 b,
                 "{}",
-                cantus_core::pitch_name(v.round().clamp(0.0, 127.0) as u8)
+                crate::note_names::name(v.round().clamp(0.0, 127.0) as u8) // r45:looks
             ),
             Fmt::One(u) => write!(b, "{v:.1} {u}"),
             Fmt::Int(u) => write!(b, "{v:.0} {u}"),
