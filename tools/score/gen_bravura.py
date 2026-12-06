@@ -27,6 +27,12 @@ tuplet0 tuplet1 tuplet2 tuplet3 tuplet4 tuplet5 tuplet6 tuplet7 tuplet8 tuplet9 
 dynamicPiano dynamicMezzo dynamicForte dynamicPPP dynamicPP dynamicMP dynamicMF dynamicFF dynamicFFF
 metNoteWhole metNoteHalfUp metNoteQuarterUp metNote8thUp metNote16thUp metAugmentationDot
 brace ottava ottavaAlta ottavaBassa ottavaBassaVb quindicesima quindicesimaAlta
+articAccentAbove articAccentBelow articStaccatoAbove articStaccatoBelow articTenutoAbove
+articTenutoBelow articMarcatoAbove articMarcatoBelow articStaccatissimoAbove
+articStaccatissimoBelow stringsHarmonic stringsDownBow stringsUpBow
+noteheadXBlack noteheadXHalf noteheadXWhole noteheadDiamondBlack noteheadDiamondHalf
+noteheadDiamondWhole arpeggiato arpeggiatoUp arpeggiatoDown tremolo3
+pluckedSnapPizzicatoAbove
 """.split()
 
 ANCHORS = ["stemUpSE", "stemDownNW", "stemUpNW", "stemDownSW", "cutOutNE", "cutOutNW",

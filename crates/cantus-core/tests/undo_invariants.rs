@@ -1137,7 +1137,7 @@ fn clipboard_paste_notes(rng: &mut Lcg, project: &mut Project) -> Command {
             muted: rng.below(5) == 0,
             release: 0,
             expr: None, // r33:mpe,
-            art: None,
+            tech: None,
         })
         .collect();
     // Release velocities (ADR 0068), from what was drawn: the main stream is as it was.
@@ -5176,10 +5176,70 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
         dynamics: rng.below(2) == 0,
         grid: ReadingGrid::ALL[rng.below(ReadingGrid::ALL.len() as u64) as usize],
         name: (rng.below(3) == 0).then(|| format!("Part {}", rng.below(100))),
+        ..Default::default() // r45:roll-views
     };
     match rng.below(8) {
         0 => settings.transpose = 100,
         1 => settings.name = Some("  ".into()),
+        _ => {}
+    }
+    // r45:roll-views (ADR 0172, schema 94): from a second generator, seeded by the settings
+    // drawn (the other arms' stream unchanged) — a tuning and capo, drum names, all rows, a
+    // live zone and pedal; now and then a tuning, a name or a zone that cannot be stored.
+    let mut r2 = Lcg((settings.transpose as u64)
+        .wrapping_mul(0x9E37_79B9)
+        .wrapping_add(settings.split.unwrap_or(7) as u64 * 31 + 94));
+    if r2.below(2) == 0 {
+        let strings = 4 + r2.below(4) as usize;
+        settings.tab = Some(cantus_core::tab::Tuning {
+            open: (0..strings).map(|i| 64 - 5 * i as u8).collect(),
+            capo: r2.below(8) as u8,
+        });
+    }
+    if r2.below(3) == 0 {
+        settings.drum_names = (0..r2.below(4))
+            .map(|i| cantus_core::notation::DrumName {
+                key: 35 + i as u8,
+                name: format!("Drum {i}"),
+            })
+            .collect();
+    }
+    settings.all_rows = r2.below(2) == 0;
+    if r2.below(3) == 0 {
+        use cantus_core::notation::{LiveKey, LivePedal, LiveTech};
+        settings.live = Some(LiveTech {
+            keys: (0..r2.below(4))
+                .map(|i| LiveKey {
+                    key: 24 + i as u8,
+                    tech: (i > 0).then(|| "palm_mute".to_string()),
+                })
+                .collect(),
+            pedal: (r2.below(2) == 0).then(|| LivePedal {
+                cc: 64,
+                tech: "harmonic".into(),
+            }),
+        });
+    }
+    match r2.below(10) {
+        0 => {
+            settings.tab = Some(cantus_core::tab::Tuning {
+                open: vec![],
+                capo: 0,
+            })
+        }
+        1 => settings.drum_names.push(cantus_core::notation::DrumName {
+            key: 36,
+            name: " ".into(),
+        }),
+        2 => {
+            settings.live = Some(cantus_core::notation::LiveTech {
+                keys: vec![cantus_core::notation::LiveKey {
+                    key: 30,
+                    tech: Some("no_such_technique".into()),
+                }],
+                pedal: None,
+            })
+        }
         _ => {}
     }
     Command::SetTrackScore { track, settings }
@@ -9103,6 +9163,7 @@ fn takes_through_tempo_edits_keep_their_lines_and_undo_exactly() {
 /// a diapason that is not finite (refused).
 fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
     use cantus_core::note_art::{Articulation, Bow, BowPart, BowStart, NoteArt};
+    use cantus_core::play_profile::{NoteTech, Tech, TechId, TECHS}; // r45:roll
     use cantus_core::tuning::{
         KeyboardMap, ScalaScale, ScaleDegree, Temperament, TrackTuning, Tuning, TuningSystem,
     };
@@ -9233,6 +9294,8 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
                     string: (rng.below(3) == 0).then(|| 1 + rng.below(4) as u8),
                 })
             };
+            // The draws on `rng` are the arm's before round 45, so every other arm of the fuzz
+            // sees the same stream it saw.
             let mut arts = Vec::new();
             for id in &ids {
                 if rng.below(2) == 0 {
@@ -9244,9 +9307,104 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
                     arts.push(first); // a note named twice: refused
                 }
             }
-            Command::SetNoteArt { track, clip, arts }
+            // r45:roll (ADR 0170): from a second generator, seeded by the song — techniques of
+            // every group, their values, a track's own, the direction and the string, or none;
+            // or a hosted map.
+            let mut r2 = Lcg(project
+                .next_id
+                .wrapping_mul(0x9E37_79B9)
+                .wrapping_add(ids.len() as u64 * 7 + 45));
+            if r2.below(4) == 0 {
+                return tech_map_command(&mut r2, project);
+            }
+            let techs = |r: &mut Lcg, a: Option<NoteArt>| -> Option<NoteTech> {
+                match r.below(3) {
+                    0 => a.map(NoteTech::from_art),
+                    1 => None,
+                    _ => {
+                        let mut n = NoteTech::EMPTY;
+                        for _ in 0..r.below(5) {
+                            let id = if r.below(6) == 0 {
+                                TechId::user(r.below(4) as u16)
+                            } else {
+                                TECHS[r.below(TECHS.len() as u64) as usize].id
+                            };
+                            let (lo, hi) = id.def().map_or((0, 0), |d| d.param.range());
+                            let value = if hi > lo {
+                                lo + r.below((hi - lo) as u64 + 1) as i16
+                            } else {
+                                0
+                            };
+                            n = n.with(Tech::with(id, value));
+                        }
+                        n.dir = [None, Some(Bow::Down), Some(Bow::Up)][r.below(3) as usize];
+                        n.string = (r.below(3) == 0).then(|| 1 + r.below(6) as u8);
+                        Some(n)
+                    }
+                }
+            };
+            let techs: Vec<_> = arts
+                .into_iter()
+                .map(|(id, a)| (id, techs(&mut r2, a)))
+                .collect();
+            Command::SetNoteTech { track, clip, techs }
         }
     }
+}
+
+/// r45:roll — a hosted map (ADR 0170), sometimes one that cannot be stored (refused whole),
+/// sometimes none (removed), sometimes on a track that is not there.
+fn tech_map_command(rng: &mut Lcg, project: &Project) -> Command {
+    use cantus_core::play_profile::{TechId, TECHS};
+    use cantus_core::play_profile_map::{OwnTech, TechMap, TechMapEntry, TechOut};
+    let tracks: Vec<TrackId> = project.tracks.iter().map(|t| t.id).collect();
+    let track = if tracks.is_empty() || rng.below(10) == 0 {
+        TrackId(u64::MAX)
+    } else {
+        tracks[rng.below(tracks.len() as u64) as usize]
+    };
+    let out = |rng: &mut Lcg| match rng.below(3) {
+        0 => TechOut::Key {
+            key: rng.below(130) as u8,
+            velocity: rng.below(128) as u8,
+        },
+        1 => TechOut::Cc {
+            cc: rng.below(125) as u8,
+            value: rng.below(128) as u8,
+        },
+        _ => TechOut::Program {
+            program: rng.below(129) as u8,
+        },
+    };
+    let map = (rng.below(4) != 0).then(|| {
+        let own: Vec<OwnTech> = (0..rng.below(3))
+            .map(|n| OwnTech {
+                n: n as u16,
+                name: format!("own {n}"),
+                group: rng.below(8) as u8,
+            })
+            .collect();
+        let entries = (0..rng.below(5))
+            .map(|_| TechMapEntry {
+                tech: if rng.below(5) == 0 {
+                    TechId::user(rng.below(3) as u16)
+                } else {
+                    TECHS[rng.below(TECHS.len() as u64) as usize].id
+                },
+                out: (0..rng.below(4)).map(|_| out(rng)).collect(),
+            })
+            .collect();
+        Box::new(TechMap {
+            entries,
+            default: (0..rng.below(3)).map(|_| out(rng)).collect(),
+            own,
+            hidden_keys: (rng.below(2) == 0).then(|| {
+                let lo = rng.below(128) as u8;
+                (lo, lo.saturating_add(rng.below(16) as u8))
+            }),
+        })
+    });
+    Command::SetTechMap { track, map }
 }
 
 /// r42:contract — tunings and articulations among every other command: undo all and redo all

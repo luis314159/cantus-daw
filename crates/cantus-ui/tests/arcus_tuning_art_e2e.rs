@@ -161,13 +161,13 @@ fn session(marked: bool) -> (Vec<f32>, cantus_core::tuning::TuningTable) {
                 string: None,
             })
         };
-        assert!(app.exec(Command::SetNoteArt {
+        assert!(app.exec(Command::SetNoteTech {
             track,
             clip,
-            arts: vec![
+            techs: cantus_core::note_art::techs_of(vec![
                 (ids.0, art(Articulation::Staccato)),
                 (ids.1, art(Articulation::Pizzicato)),
-            ],
+            ]),
         }));
     }
     let out = play(&mut app, &mut proc_, 6);

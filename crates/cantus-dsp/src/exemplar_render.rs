@@ -310,6 +310,9 @@ fn render_into(cx: &Ctx, l: &mut Layer, left: &mut [f32], right: &mut [f32]) -> 
                 a = l.filter.process(a, 0);
                 b = l.filter.process(b, 1);
             }
+            if l.guit.on {
+                l.guit.next(&mut a, &mut b); // r45:roll (ADR 0171)
+            }
             l.gmod += l.gstep;
             let mut g = e * l.gmod;
             if l.fade_step != 0.0 {

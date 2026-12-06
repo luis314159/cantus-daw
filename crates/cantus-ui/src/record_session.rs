@@ -583,6 +583,7 @@ impl CantusApp {
             }
         }
         self.recorder.start();
+        self.roll_views.live.clear(); // r45:roll-views
         let _ = self.engine.take_expr_inputs(); // r33:mpe — nothing of a take before (review D3)
                                                 // Every armed instrument track is heard as it is recorded into, not only the
                                                 // live one (multitrack MIDI recording).
@@ -639,6 +640,7 @@ impl CantusApp {
         let at = self.engine.position();
         let mut tail = self.recorder.stop(at); // r33:mpe
         tail.extend(self.recorder.mpe.stop(at)); // r33:mpe — the MPE notes (ADR 0080)
+        self.roll_views.live.mark(&mut tail); // r45:roll-views
         self.engine.set_recording(false);
         if !self.rec.echo.is_empty() {
             self.engine.set_live_echo(&[]);
@@ -781,6 +783,24 @@ impl CantusApp {
             .map(|(start, end)| cantus_core::LoopRegion { start, end });
         // The frame's controllers first: they read the pass the notes then move on (ADR 0068).
         let controls = self.engine.take_control_inputs();
+        // r45:roll-views — the key-switch zone and the pedal choose techniques; the zone's
+        // keys are not recorded (ADR 0172).
+        let inputs = &self.roll_views.live.frame(inputs, &controls, |t| {
+            self.bus
+                .project()
+                .track(t)
+                .and_then(|tr| tr.score.live.as_ref())
+        });
+        // r45:roll-views — the live pedal is a choice, not a lane.
+        let controls: Vec<_> = controls
+            .into_iter()
+            .filter(|c| {
+                !crate::live_tech::LiveTech::is_pedal(
+                    c,
+                    self.bus.project().track(c.track).and_then(|t| t.score.live.as_ref()),
+                )
+            })
+            .collect();
         let controls = self
             .recorder
             .ingest_controls(&controls, lp.as_ref(), wrapped);
@@ -789,6 +809,7 @@ impl CantusApp {
         self.recorder.mpe.ingest(&exprs, pass, lp.as_ref(), wrapped); // r33:mpe
         let mut done = self.recorder.ingest_pass(inputs, lp.as_ref(), wrapped); // r33:mpe
         done.extend(self.recorder.mpe.take_done()); // r33:mpe
+        self.roll_views.live.mark(&mut done); // r45:roll-views
         if let Some(l) = self.rec.pass.as_mut() {
             l.notes.extend(done);
             l.controls.extend(controls);

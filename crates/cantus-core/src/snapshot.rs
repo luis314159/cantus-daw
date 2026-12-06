@@ -35,16 +35,21 @@ pub struct NoteEvent {
     /// For a note-off, the note's release velocity (`Note::release`, ADR 0068): 0 — none
     /// given — is what every note-off carried before. 0 on a note-on.
     pub release: u8,
-    /// r42:strings-rec — a note-on's articulation and bow (`Note::art`, ADR 0158): handed to
-    /// the instrument just before the note starts (`InstrumentUnit::note_art`). `None` on a
-    /// note-off and on every note without one, which plays exactly as before. Not part of
-    /// the events' order (sorted by tick, off before on, pitch, voice tag).
-    pub art: Option<crate::note_art::NoteArt>, // r42:strings-rec
+    /// r45:roll — a note-on's techniques (`Note::tech`, ADR 0170; before it the articulation
+    /// and bow, ADR 0158): handed to the instrument just before the note starts
+    /// (`InstrumentUnit::note_tech`). `None` on a note-off and on every note without one,
+    /// which plays exactly as before. Not part of the events' order (sorted by tick, off
+    /// before on, pitch, voice tag).
+    pub tech: Option<crate::play_profile::NoteTech>, // r45:roll
 }
 
 impl NoteEvent {
     pub fn is_on(&self) -> bool {
         self.velocity > 0
+    }
+    /// r45:roll — the bowed view of its techniques (ADR 0158's articulation; ADR 0170).
+    pub fn art(&self) -> Option<crate::note_art::NoteArt> {
+        self.tech.and_then(|t| t.art())
     }
 }
 
@@ -128,6 +133,12 @@ pub struct TrackSnapshot {
     /// each key's pitch, and whether it is the MTS-ESP master's (the engine then reads the
     /// master's table each block, ADR 0156).
     pub tuning: TrackTuningSnap,
+    /// r45:roll — a hosted instrument's technique map (ADR 0170): what the engine sends
+    /// before a note's techniques. `None` sends nothing.
+    pub tech_map: Option<std::sync::Arc<crate::play_profile_map::TechMap>>,
+    /// r45:roll-views — the live key-switch zone and pedal (ADR 0172): their keys and the
+    /// pedal's controller choose techniques and never sound.
+    pub live: Option<crate::notation::LiveZone>, // r45:roll-views
 }
 
 /// r42:contract — a track's resolved tuning (ADR 0155).
@@ -483,6 +494,8 @@ impl Snapshot {
                 record_tap: t.record_tap,                // r40:pads
                 sidechain: t.key(),                      // r41:fides-input
                 tuning: TrackTuningSnap::of(project, t), // r42:contract
+                tech_map: t.tech_map.as_deref().cloned().map(std::sync::Arc::new), // r45:roll
+                live: t.score.live.as_ref().and_then(crate::notation::LiveZone::of), // r45:roll-views
             })
             .collect::<Vec<_>>();
         // The kinds each track's lanes drive (ADR 0068): what a seek chases.
@@ -938,7 +951,7 @@ fn compile_events(track: &Track, pool: &[crate::groove::Groove]) -> (Vec<NoteEve
                     note: tag,
                     ordinal: 0,
                     release: 0,
-                    art: n.art, // r42:strings-rec
+                    tech: n.tech, // r45:roll
                 });
                 events.push(NoteEvent {
                     tick: off,
@@ -947,7 +960,7 @@ fn compile_events(track: &Track, pool: &[crate::groove::Groove]) -> (Vec<NoteEve
                     note: tag,
                     ordinal: 0,
                     release: n.release,
-                    art: None, // r42:strings-rec
+                    tech: None, // r45:roll
                 });
                 if let Some(from) = from.as_mut() {
                     from.extend([clip.id.0, clip.id.0]);

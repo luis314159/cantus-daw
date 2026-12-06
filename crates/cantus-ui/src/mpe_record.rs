@@ -132,6 +132,7 @@ fn close(o: Open, off: Ticks, release: u8, loop_region: Option<&LoopRegion>) -> 
         *c = ops::thin(c, ops::default_tolerance(k));
     }
     RecordedNote {
+        tech: None, // r45:roll-views
         start: o.start,
         length: length.max(Ticks(1)),
         pitch: o.pitch,

@@ -48,7 +48,7 @@ pub struct Msg {
     pub live: bool,
     /// r42:strings-rec — a note-on's articulation (`NoteEvent::art`, ADR 0158): kept by the
     /// stages that move a note (`..m`), not by the notes an arpeggio makes.
-    pub art: Option<cantus_core::note_art::NoteArt>, // r42:strings-rec
+    pub tech: Option<cantus_core::play_profile::NoteTech>, // r45:roll (was `art`, r42:strings-rec)
 }
 
 impl Msg {
@@ -61,7 +61,7 @@ impl Msg {
             tag,
             ordinal: 0,
             live: false,
-            art: None, // r42:strings-rec
+            tech: None, // r45:roll
         }
     }
 
@@ -74,7 +74,7 @@ impl Msg {
             tag,
             ordinal: 0,
             live: false,
-            art: None, // r42:strings-rec
+            tech: None, // r45:roll
         }
     }
 }

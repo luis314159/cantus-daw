@@ -211,13 +211,13 @@ fn abx(mid: &[u8], name: &str, p: &mut Project, c: &mut Clip) -> Ticks {
     for n in &t.notes {
         let mut note = p.make_note(n.start, n.length, n.pitch, n.velocity);
         if n.start >= pizz {
-            note.art = Some(NoteArt {
+            note.set_art(Some(NoteArt {
                 articulation: Articulation::Pizzicato,
                 bow: None,
                 start: None,
                 part: None,
                 string: None,
-            });
+            }));
         }
         c.notes.push(note);
     }

@@ -53,6 +53,9 @@ pub mod padout; // r37:drums (ADR 0100): instruments with several outputs, split
 pub mod pads;
 pub mod pattern;
 pub mod pitch;
+pub mod play_profile; // r45:roll (ADR 0170): the note's techniques
+pub mod play_profile_inst; // r45:roll (ADR 0170): each instrument's playing profile
+pub mod play_profile_map; // r45:roll (ADR 0170): a hosted instrument's technique map
 pub mod rec_tap; // r40:pads (ADR 0118): Record before FX · after FX
 pub mod record_mode; // r36:record (ADR 0092): the recording mode's plan and edit lock
 pub mod ripple; // r40:ripple (ADR 0116): insert and delete time, the section drag
@@ -69,6 +72,7 @@ pub mod session; // r33:session (ADR 0076)
 pub mod snapshot;
 pub mod starting;
 pub mod starting_user; // fx3:start
+pub mod tab; // r45:roll-views (ADR 0172): tablature, the tuning and the fingering rule
 pub mod tempo;
 pub mod time;
 pub mod tuning; // r42:contract (ADR 0155): the project's tuning

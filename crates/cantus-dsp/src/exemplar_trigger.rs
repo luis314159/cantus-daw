@@ -299,6 +299,10 @@ impl Exemplar {
         if self.start_skip_ms > 0.0 {
             offset += (self.start_skip_ms * self.sources[zi].rate / 1000.0) as i64;
         }
+        // r45:roll — a connected note has no pick attack (ADR 0171).
+        if s.pluck.any() {
+            offset += (super::art::pluck_skip_ms(&s.pluck) * self.sources[zi].rate / 1000.0) as i64;
+        }
         let mut region = z.region;
         if release {
             region.looping = false;
@@ -372,6 +376,11 @@ impl Exemplar {
             &readers[quality],
             offset,
         );
+        // r45:roll — a plucked note's techniques (ADR 0171); none: the layer is as it was.
+        self.layers[li].guit = Default::default();
+        if s.pluck.any() {
+            self.start_pluck(li, &s);
+        }
         if let Some(slot) = self.slots.get_mut(voice) {
             slot.layers += 1;
         }

@@ -11,6 +11,7 @@ mod marks;
 mod notes;
 mod sky;
 mod system;
+pub mod techmarks; // r45:roll-views (ADR 0172): the techniques' marks
 
 pub use columns::{space, QUARTER_SPACE};
 

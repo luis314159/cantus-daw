@@ -1,2 +1,36 @@
 # Other views of the same notes: tablature, the drum grid, the score's techniques (round 45, ADR 0172)
-# Contract stub (r45:contract): the owner of this area fills it; every English key needs its Spanish.
+# Every key here needs its twin in roll_views.es.txt.
+roll_views.tab = Tab
+roll_views.tab_show = Tab
+roll_views.tab_show_tip = Show the part as tablature under the piano roll
+roll_views.tuning = Tuning
+roll_views.tuning_tip = The strings' tuning the tab is written for
+roll_views.tuning.custom = Custom
+roll_views.tuning.guitar = Guitar, standard
+roll_views.tuning.drop_d = Guitar, drop D
+roll_views.tuning.half_down = Guitar, half step down
+roll_views.tuning.dadgad = Guitar, DADGAD
+roll_views.tuning.open_g = Guitar, open G
+roll_views.tuning.seven = Seven-string guitar
+roll_views.tuning.bass4 = Bass, four strings
+roll_views.tuning.bass5 = Bass, five strings
+roll_views.capo = Capo
+roll_views.capo_tip = The fret the capo clamps; the tab counts frets from it
+roll_views.capo.none = None
+roll_views.gm_names = GM names
+roll_views.gm_names_tip = Name this instrument's keys as a General MIDI drum kit
+roll_views.all_rows = All rows
+roll_views.all_rows_tip = Show every drum the kit names, not only the ones the part plays
+ai.tools.set_note_techniques = set how {n} on {track} are played
+roll_views.emap = Expression Map…
+roll_views.emap_tip = Read a Cubase Expression Map: its articulations become this track's techniques, its remote keys the live key-switch zone
+roll_views.emap.cmd = Import an Expression Map
+roll_views.emap.done = Expression Map read: {n} techniques
+roll_views.emap.done_skipped = Expression Map read: {n} techniques; left out (combined articulations): {skipped}
+roll_views.emap.unreadable = The Expression Map could not be read: {why}
+roll_views.emap.refused = The Expression Map could not be stored on this track
+roll_views.live = Live
+roll_views.live_tip = Choose techniques while you play: a key-switch zone (its first key the ordinario, then each technique) and a pedal that holds one
+roll_views.live.off = Off
+roll_views.live.zone = Zone from {key}
+roll_views.live.pedal = Pedal CC {cc}: {tech}

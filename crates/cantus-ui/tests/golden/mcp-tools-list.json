@@ -1109,6 +1109,124 @@
       }
     },
     {
+      "name": "get_play_profile",
+      "title": "Read a track's playing profile",
+      "description": "What a track's instrument offers for how each note is played: its family (plain, bowed, recorded_strings, plucked, piano, drums, hosted), its techniques (name, group — a note holds one per group — and the value one takes: cents, semitones or a partial, with the range), whether a note takes a direction (dir.down / dir.up: a down stroke or bow) and how many strings; a fretted instrument's tuning and capo; a kit's key names; a hosted map's key-switch keys; the live key-switch zone and pedal. Changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "track_id": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The track whose instrument is asked."
+          }
+        },
+        "required": [
+          "track_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read a track's playing profile",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_note_techniques",
+      "title": "Read a clip's techniques",
+      "description": "Each note of a clip with its techniques as words (\"palm_mute\", \"bend=200\", \"dir.down\", \"string.2\"), and on a fretted instrument (a guitar, a bass) the string and fret its tablature shows. Changes nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The note clip."
+          }
+        },
+        "required": [
+          "clip_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read a clip's techniques",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_note_techniques",
+      "title": "Set notes' techniques",
+      "description": "Set how named notes of a clip are played: each note's techniques as words, replacing what it held (an empty list or null lets the instrument decide). A word Cantus does not know, a technique the track's instrument does not offer (get_play_profile lists them), a direction or a string it does not take, is refused with the reason. Up to 4096 notes. One undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "clip_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The note clip."
+          },
+          "notes": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 4096,
+            "description": "Each note's techniques, replacing what it held.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "note_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "tech": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Words as get_note_techniques gives them: a technique's name (get_play_profile lists the instrument's), with =value for one that takes it (\"bend=200\" cents, \"harmonic=3\" partial, \"slide=-2\" semitones); \"dir.down\" or \"dir.up\"; \"string.1\"…\"string.7\". Empty or null: the instrument decides."
+                }
+              },
+              "required": [
+                "note_id",
+                "tech"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The project's revision this call was planned against (every result says the revision). If the project changed since, nothing is done and the error gives the new revision: read again and retry."
+          },
+          "change": {
+            "type": "string",
+            "description": "A change's handle from begin_change: this call joins that change's one undo step."
+          }
+        },
+        "required": [
+          "clip_id",
+          "notes"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Set notes' techniques",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "replace_notes",
       "title": "Replace notes",
       "description": "Replace a clip's notes — all, or those starting in from…to — with new ones (an empty list only removes). The old notes go, so the user is asked. One undo step.",

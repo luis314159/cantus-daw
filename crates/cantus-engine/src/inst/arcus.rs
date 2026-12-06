@@ -137,6 +137,39 @@ pub fn how_of(art: NoteArt) -> NoteHow {
     }
 }
 
+/// r45:roll — everything a note's techniques say to Arcus (ADR 0171). A note whose techniques
+/// are the bowed view alone gives exactly [`how_of`]'s.
+pub fn how_of_tech(t: &cantus_core::play_profile::NoteTech) -> NoteHow {
+    use cantus_core::note_art::{Articulation, NoteArt};
+    use cantus_core::play_profile::tech;
+    let mut how = match t.art() {
+        Some(a) => how_of(a),
+        None => {
+            // The bow's marks without an articulation: read through a sustain's view, the
+            // articulation then left to the instrument.
+            let mut probe = *t;
+            probe = probe.with(cantus_core::play_profile::Tech::of(tech::SUSTAIN));
+            let a = probe.art().unwrap_or(NoteArt::of(Articulation::Sustain));
+            NoteHow {
+                art: None,
+                ..how_of(a)
+            }
+        }
+    };
+    how.harmonic = [tech::HARMONIC, tech::HARMONIC_ARTIFICIAL]
+        .into_iter()
+        .find_map(|h| t.value_of(h))
+        .map_or(0, |v| if v <= 1 { 2 } else { v.min(8) as u8 });
+    how.wood = if t.has(tech::COL_LEGNO) {
+        Some(cantus_dsp::arcus::Wood::Battuto)
+    } else if t.has(tech::COL_LEGNO_TRATTO) {
+        Some(cantus_dsp::arcus::Wood::Tratto)
+    } else {
+        None
+    };
+    how
+}
+
 /// The DSP's articulation and bow for a note's own (ADR 0158).
 pub fn art_of(art: NoteArt) -> (Option<Art>, Option<BowDir>) {
     let a = match art.articulation {
@@ -355,6 +388,12 @@ impl InstrumentUnit for Unit {
 
     fn note_art(&mut self, id: u64, art: NoteArt) {
         self.a.note_how(id, how_of(art)); // r42 arcus-expr
+    }
+
+    /// r45:roll — the note's techniques (ADR 0170, 0171): the bowed view as before, with the
+    /// harmonic and col legno; without the seven articulations, the bow's own marks alone.
+    fn note_tech(&mut self, id: u64, tech: cantus_core::play_profile::NoteTech) {
+        self.a.note_how(id, how_of_tech(&tech));
     }
 
     fn note_len(&mut self, id: u64, len: u32, next: Option<i32>) {

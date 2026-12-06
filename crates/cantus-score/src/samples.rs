@@ -54,6 +54,7 @@ fn part(name: &str, notes: Vec<SourceNote>, settings: ScoreSettings) -> PartSour
         name: name.into(),
         notes,
         settings,
+        techs: Default::default(), // r45:roll-views
     }
 }
 

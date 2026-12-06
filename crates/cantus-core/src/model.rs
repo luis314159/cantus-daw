@@ -78,16 +78,49 @@ pub struct Note {
     /// roll — `None` on an ordinary note, which then serialises and plays exactly as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub expr: Option<Box<note_expr::NoteExpr>>,
-    /// How the note is played (schema 81, ADR 0158): its articulation, and its bow when it is
-    /// bowed. `None` — every older note — lets the instrument decide, and is not written.
-    /// // r42:contract
+    /// How the note is played (schema 91, ADR 0170; before it `art`, ADRs 0158 and 0162):
+    /// its techniques, one per group, its direction and its string. `None` — every note
+    /// without one — lets the instrument decide, and is not written. // r45:roll
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub art: Option<crate::note_art::NoteArt>, // r42:contract
+    pub tech: Option<crate::play_profile::NoteTech>, // r45:roll
 }
 
 impl Note {
     pub fn end(&self) -> Ticks {
         self.start + self.length
+    }
+
+    /// r45:roll — the bowed view of its techniques (ADR 0158's articulation and bow; ADR
+    /// 0170): what an instrument, a score or a format that reads articulations reads.
+    pub fn art(&self) -> Option<crate::note_art::NoteArt> {
+        self.tech.and_then(|t| t.art())
+    }
+
+    /// r45:roll — set the bowed view (ADR 0170): its stroke, the bow's start and part, the
+    /// direction and the string become `a`'s (with `None`, a stroke of the seven
+    /// articulations and the rest are cleared); its other techniques (a harmonic, a colour,
+    /// col legno when `a` is `None`) stay.
+    pub fn set_art(&mut self, a: Option<crate::note_art::NoteArt>) {
+        use crate::play_profile::{Group, NoteTech};
+        let mut n = self
+            .tech
+            .unwrap_or(NoteTech::EMPTY)
+            .cleared(Group::BowStart)
+            .cleared(Group::BowPart);
+        n.dir = None;
+        n.string = None;
+        if n.art().is_some() || a.is_some() {
+            n = n.cleared(Group::Stroke);
+        }
+        if let Some(a) = a {
+            let b = NoteTech::from_art(a);
+            for t in b.iter() {
+                n = n.with(t);
+            }
+            n.dir = b.dir;
+            n.string = b.string;
+        }
+        self.tech = n.non_empty();
     }
 }
 
@@ -628,6 +661,10 @@ pub struct Track {
     /// older track — is not written. // r42:contract
     #[serde(default, skip_serializing_if = "crate::tuning::TrackTuning::is_follow")]
     pub tuning: crate::tuning::TrackTuning, // r42:contract
+    /// r45:roll — a hosted instrument's technique map (schema 92, ADR 0170): what each
+    /// technique sends before a note. `None` — every older track — sends nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tech_map: Option<Box<crate::play_profile_map::TechMap>>, // r45:roll
 }
 
 /// A delay a track keeps (`Track::lateness`): `frames` at `rate` (the engine converts it to
@@ -1821,6 +1858,7 @@ impl Project {
             record_tap: Default::default(), // r40:pads
             sidechain: None,                // r41:fides-input
             tuning: Default::default(),     // r42:contract
+            tech_map: None,                 // r45:roll
         }
     }
 
@@ -1919,7 +1957,7 @@ impl Project {
             muted: false,
             release: 0,
             expr: None,
-            art: None,
+            tech: None, // r45:roll
         }
     }
 }

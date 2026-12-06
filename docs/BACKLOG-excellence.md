@@ -3872,3 +3872,10 @@ vibrato rocks the hand. The body, the head and the face are a baked picture that
   chain is built its ratios have to be re-measured against it and may go to zero. The test that
   keeps this honest already exists and measures the render rather than the setting
   (`plate::field::tests::the_field_puts_the_late_spectrum_where_the_recording_is`).
+
+<!-- r45:roll-views -->
+**Round 45 `roll-views` left these for later (ADR 0172).**
+- An engraved TAB staff (rhythm stems under the numbers) in the Score pane and the PDF, if the owner wants it
+  beside the time-aligned tab lane (his answer to the design sheet).
+- A note's fingering (`<fingering>`, left-hand finger numbers) has no place in `NoteTech`; MusicXML's are read
+  and dropped.

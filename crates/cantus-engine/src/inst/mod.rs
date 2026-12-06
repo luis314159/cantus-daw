@@ -188,6 +188,17 @@ pub trait InstrumentUnit: Send + std::fmt::Debug {
     fn note_art(&mut self, id: u64, art: cantus_core::note_art::NoteArt) {
         let _ = (id, art);
     }
+    /// r45:roll — the techniques of the note `id` that starts next (ADR 0170): handed just
+    /// before its [`Self::note_on`], on the audio thread (`NoteTech` is `Copy`: never
+    /// allocate). A note without one gets no call. The default hands the bowed view —
+    /// the articulation and bow of ADR 0158, when the note holds one of the seven — to
+    /// [`Self::note_art`], exactly as before round 45; an instrument that plays more
+    /// techniques (Arcus, Exemplar's plucked strings — ADR 0171) reads them here.
+    fn note_tech(&mut self, id: u64, tech: cantus_core::play_profile::NoteTech) {
+        if let Some(a) = tech.art() {
+            self.note_art(id, a);
+        }
+    }
     /// r42 arcus-classical — the look-ahead a player needs (ADR 0166): the clip's note `id`
     /// that starts next is `len` frames long, and the next note on the track starts `next`
     /// frames after its end (negative: before it ends; `None`: none within

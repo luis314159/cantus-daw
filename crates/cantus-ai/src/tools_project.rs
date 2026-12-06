@@ -43,6 +43,8 @@ pub mod res;
 pub mod session;
 #[path = "tools_song.rs"]
 pub mod song;
+#[path = "tools_tech.rs"]
+pub mod tech; // r45:roll-views (ADR 0172): the techniques' tools
 #[path = "tools_tracks.rs"]
 pub mod tracks;
 #[path = "tools_tuning.rs"]
@@ -124,6 +126,13 @@ pub static TOOLS: &[ToolDef] = &[
         "An empty note clip on a track (start, length). Answers clip_id. add_notes makes clips by itself, so this is for an empty one. One undo step."),
     tool!("add_notes", "Add notes", Edit, nt::add_notes_schema, Edit(nt::add_notes),
         "Add notes to a track (song positions; pitch as a number or a name such as \"Eb3\"; velocity 1-127, default 100): into clip_id, else the note clip under the first note, else a new clip of whole bars. Answers clip_id and note_ids. Up to 4096 notes. One undo step."),
+    // r45:roll-views (ADR 0172): how each note is played.
+    tool!("get_play_profile", "Read a track's playing profile", Read, tech::get_play_profile_schema, Read(tech::get_play_profile),
+        "What a track's instrument offers for how each note is played: its family (plain, bowed, recorded_strings, plucked, piano, drums, hosted), its techniques (name, group — a note holds one per group — and the value one takes: cents, semitones or a partial, with the range), whether a note takes a direction (dir.down / dir.up: a down stroke or bow) and how many strings; a fretted instrument's tuning and capo; a kit's key names; a hosted map's key-switch keys; the live key-switch zone and pedal. Changes nothing."),
+    tool!("get_note_techniques", "Read a clip's techniques", Read, tech::get_note_techniques_schema, Read(tech::get_note_techniques),
+        "Each note of a clip with its techniques as words (\"palm_mute\", \"bend=200\", \"dir.down\", \"string.2\"), and on a fretted instrument (a guitar, a bass) the string and fret its tablature shows. Changes nothing."),
+    tool!("set_note_techniques", "Set notes' techniques", Edit, tech::set_note_techniques_schema, Edit(tech::set_note_techniques),
+        "Set how named notes of a clip are played: each note's techniques as words, replacing what it held (an empty list or null lets the instrument decide). A word Cantus does not know, a technique the track's instrument does not offer (get_play_profile lists them), a direction or a string it does not take, is refused with the reason. Up to 4096 notes. One undo step."),
     tool!("replace_notes", "Replace notes", Destructive, nt::replace_notes_schema, Edit(nt::replace_notes),
         "Replace a clip's notes — all, or those starting in from…to — with new ones (an empty list only removes). The old notes go, so the user is asked. One undo step."),
     tool!("edit_notes", "Edit notes", Edit, n2::edit_notes_schema, Edit(n2::edit_notes),

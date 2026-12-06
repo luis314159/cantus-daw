@@ -26,7 +26,7 @@ fn events(notes: &[(i64, i64, u8)]) -> Vec<NoteEvent> {
             note,
             ordinal: 0,
             release: 0,
-            art: None, // r42:strings-rec
+            tech: None, // r42:strings-rec
         });
         ev.push(NoteEvent {
             tick: Ticks(s + l),
@@ -35,7 +35,7 @@ fn events(notes: &[(i64, i64, u8)]) -> Vec<NoteEvent> {
             note,
             ordinal: 0,
             release: 0,
-            art: None, // r42:strings-rec
+            tech: None, // r42:strings-rec
         });
     }
     ev.sort_by_key(|e| (e.tick, e.is_on(), e.pitch, e.note));
@@ -49,7 +49,7 @@ fn n(start: i64, length: i64, pitch: u8) -> BakedNote {
         pitch,
         velocity: 100,
         release: 0,
-        art: None,
+        tech: None,
     }
 }
 
@@ -349,7 +349,7 @@ fn live(on: bool, pitch: u8) -> Msg {
         tag: u64::MAX,
         ordinal: 0,
         live: true,
-        art: None, // r42:strings-rec
+        tech: None, // r42:strings-rec
     }
 }
 
@@ -494,12 +494,12 @@ fn a_baked_note_keeps_its_articulation() {
     let mut ev = events(&[(0, 480, 60), (480, 480, 62)]);
     ev.sort_by_key(|e| (e.tick, e.is_on(), e.pitch, e.note));
     for e in ev.iter_mut().filter(|e| e.is_on() && e.pitch == 60) {
-        e.art = pizz;
+        e.tech = pizz.map(cantus_core::play_profile::NoteTech::from_art);
     }
     let plain = bake(&[], None, &ev, &[], Ticks(960));
     assert_eq!(plain.len(), 2);
-    assert_eq!(plain[0].art, pizz, "the marked note keeps it");
-    assert_eq!(plain[1].art, None, "the plain note has none");
+    assert_eq!(plain[0].art(), pizz, "the marked note keeps it");
+    assert_eq!(plain[1].tech, None, "the plain note has none");
     let mut off = arp(|_| {});
     off.enabled = false;
     assert_eq!(bake(&[off], None, &ev, &[], Ticks(960)), plain);

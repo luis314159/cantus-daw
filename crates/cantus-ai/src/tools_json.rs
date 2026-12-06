@@ -169,8 +169,12 @@ pub fn note_json(map: &TempoMap, clip: &Clip, n: &Note) -> Value {
     }
     // r42 fix2-model (review 9, ADR 0158): its articulation and bow, as replace_notes and
     // add_notes take them back.
-    if let Some(art) = n.art {
+    if let Some(art) = n.art() {
         v["art"] = serde_json::to_value(art).unwrap_or(Value::Null);
+    }
+    // r45:roll-views — every technique, as the words set_note_techniques takes (ADR 0172).
+    if let Some(t) = n.tech {
+        v["tech"] = serde_json::to_value(t.words()).unwrap_or(Value::Null);
     }
     v
 }

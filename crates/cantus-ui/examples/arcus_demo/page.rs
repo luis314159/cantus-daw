@@ -95,7 +95,7 @@ impl Report {
                         (
                             secs(c.start + n.start),
                             secs(c.start + n.start + n.length),
-                            n.art.map(|a| a.articulation),
+                            n.art().map(|a| a.articulation),
                         )
                     })
                 })

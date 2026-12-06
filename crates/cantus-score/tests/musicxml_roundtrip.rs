@@ -21,7 +21,6 @@ fn xml_of(p: &Passage) -> String {
         &XmlOptions {
             software: "Cantus".into(),
             date: None,
-            arts: Default::default(),
         },
     )
 }
@@ -273,6 +272,11 @@ fn articulations_and_bows_are_written_as_musicxml_names_them_and_read_back() {
         )
     })
     .collect();
+    // r45:roll-views — the marks ride on the part as techniques (ADR 0172).
+    p.parts[0].techs = arts
+        .iter()
+        .map(|(id, a)| (*id, cantus_core::play_profile::NoteTech::from_art(*a)))
+        .collect();
     let song = Song {
         title: p.title.into(),
         composer: "Cantus tests".into(),
@@ -285,7 +289,6 @@ fn articulations_and_bows_are_written_as_musicxml_names_them_and_read_back() {
         &XmlOptions {
             software: "Cantus".into(),
             date: None,
-            arts: arts.clone(),
         },
     );
     for el in [
@@ -299,16 +302,21 @@ fn articulations_and_bows_are_written_as_musicxml_names_them_and_read_back() {
     ] {
         assert_eq!(xml.matches(el).count(), 1, "{el} once in:\n{xml}");
     }
-    assert!(!xml.contains("<slur"), "legato is not a note's mark");
+    assert!(
+        !xml.contains("<slur"),
+        "legato is not a slur a note could open"
+    );
+    // r45:roll-views — legato is written in words a reader can see and read back.
+    assert!(xml.contains("<other-technical>legato</other-technical>"));
     let back = musicxml_in::read(&xml).unwrap();
     let got: Vec<_> = back.parts[0]
         .notes
         .iter()
-        .map(|n| (n.pitch, n.art))
+        .map(|n| (n.pitch, n.tech.and_then(|t| t.art())))
         .collect();
     for (id, a) in &arts {
         let pitch = 60 + 2 * (*id as u8 - 1);
-        let want = (a.articulation != A::Legato).then_some(*a);
+        let want = Some(*a);
         assert!(got.contains(&(pitch, want)), "{pitch}: {want:?} in {got:?}");
     }
     // Marks another program wrote: staccatissimo, an unmeasured tremolo, an accent (none).
@@ -320,25 +328,18 @@ fn articulations_and_bows_are_written_as_musicxml_names_them_and_read_back() {
 <note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><notations><articulations><accent/></articulations></notations></note>
 </measure></part></score-partwise>"#;
     let o = musicxml_in::read(other).unwrap();
-    let arts: Vec<_> = o.parts[0].notes.iter().map(|n| n.art).collect();
+    // r45:roll-views — each read as the technique it is: staccatissimo, tremolo with a down
+    // bow, the accent (the stress group's, ADR 0170).
+    use cantus_core::play_profile::{tech, NoteTech};
+    let techs: Vec<_> = o.parts[0].notes.iter().map(|n| n.tech).collect();
+    let mut trem = NoteTech::of(tech::TREMOLO);
+    trem.dir = Some(Bow::Down);
     assert_eq!(
-        arts,
+        techs,
         vec![
-            Some(NoteArt {
-                articulation: A::Staccato,
-                bow: None,
-                start: None,
-                part: None,
-                string: None,
-            }),
-            Some(NoteArt {
-                articulation: A::Tremolo,
-                bow: Some(Bow::Down),
-                start: None,
-                part: None,
-                string: None,
-            }),
-            None,
+            Some(NoteTech::of(tech::STACCATISSIMO)),
+            Some(trem),
+            Some(NoteTech::of(tech::ACCENT)),
         ]
     );
 }

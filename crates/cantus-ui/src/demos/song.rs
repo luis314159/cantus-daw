@@ -389,7 +389,7 @@ impl Song {
             let mut note = self
                 .p
                 .make_note(from, (to - from).max(Ticks(1)), n.key, n.vel);
-            note.art = n.art;
+            note.set_art(n.art); // r45:roll
             if !n.bend.is_empty() {
                 note.expr = NoteExpr {
                     bend: n

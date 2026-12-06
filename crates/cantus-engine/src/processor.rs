@@ -73,6 +73,8 @@ mod session_rt;
 
 #[path = "processor_msg.rs"]
 mod msg;
+#[path = "processor_livetech.rs"] // r45:roll-views
+mod livetech; // r45:roll-views (ADR 0172): the live zone's keys and pedal
 /// Snapshots, delay compensation, chains, and handing things back.
 #[path = "processor_parts.rs"]
 pub(crate) mod parts_rt;
@@ -235,6 +237,10 @@ pub struct Processor {
     live_track: Option<TrackId>,
     /// Tracks that play the live notes too (`EngineMessage::SetLiveEcho`).
     live_echo: [Option<TrackId>; crate::messages::MAX_LIVE_ECHO],
+    /// r45:roll-views — each slot's live technique (the zone's latch, the pedal), and the one
+    /// the live note being sounded carries (ADR 0172).
+    live_choice: [livetech::LiveChoice; MAX_TRACKS], // r45:roll-views
+    live_tech_now: Option<cantus_core::play_profile::NoteTech>, // r45:roll-views
     mpe: msg::mpe_live::MpeLive, // r33:mpe — live MPE (ADR 0080)
     recording: bool,
     stats: EngineStats,
@@ -449,6 +455,8 @@ impl Processor {
             next_beat_tick: 0.0,
             live_track: None,
             live_echo: [None; crate::messages::MAX_LIVE_ECHO],
+            live_choice: [Default::default(); MAX_TRACKS], // r45:roll-views
+            live_tech_now: None,                          // r45:roll-views
             mpe: Default::default(), // r33:mpe
             recording: false,
             stats: EngineStats {
@@ -1164,8 +1172,9 @@ pub(crate) fn fire(slot: &mut TrackSlot, ev: &NoteEvent, ahead: Option<(u32, Opt
         };
         slot.drums.trigger(ev.pitch, ev.velocity, hit);
     } else if ev.is_on() {
-        if let Some(a) = ev.art {
-            slot.note_art(ev.pitch, ev.note.0, a); // r42:strings-rec (ADR 0158)
+        slot.send_tech_map(ev.tech.as_ref()); // r45:roll (ADR 0170)
+        if let Some(t) = ev.tech {
+            slot.note_tech(ev.pitch, ev.note.0, t); // r45:roll (ADR 0170; r42:strings-rec)
         }
         if let Some((len, next)) = ahead {
             slot.note_len(ev.pitch, ev.note.0, len, next); // r42 arcus-classical (ADR 0166)

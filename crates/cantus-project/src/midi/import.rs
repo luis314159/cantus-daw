@@ -977,7 +977,7 @@ pub fn import_commands(
                 muted: false,
                 release: n.release,
                 expr: n.expr.clone(),
-                art: None,
+                tech: None,
             })
             .collect();
         let clip = Clip {
@@ -1045,6 +1045,7 @@ pub fn import_commands(
             record_tap: Default::default(), // r40:pads
             sidechain: None,                // r41:fides-input
             tuning: Default::default(),     // r42:contract
+            tech_map: None,                 // r45:roll
         };
         commands.push(Command::InsertTrack {
             index: base + built_tracks.len(),

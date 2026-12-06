@@ -594,7 +594,7 @@ fn new_note(n: &RecordedNote, content: Ticks, ids: Ids) -> Note {
         muted: false,
         release: n.release.min(127),
         expr: n.expr.clone(), // r33:mpe,
-        art: None,
+        tech: n.tech,         // r45:roll-views — chosen live (ADR 0172)
     }
 }
 

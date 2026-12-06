@@ -122,7 +122,7 @@ pub fn to_clip_notes(cx: &mut ToolCx<'_>, clip_origin: Ticks, notes: &[NewNote])
         .iter()
         .map(|n| {
             let mut note = bus.new_note(n.at - clip_origin, n.len, n.pitch, n.velocity);
-            note.art = n.art;
+            note.set_art(n.art); // r45:roll
             note
         })
         .collect()

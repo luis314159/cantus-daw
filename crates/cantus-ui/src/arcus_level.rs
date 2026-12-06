@@ -96,13 +96,13 @@ pub fn project(spec: &NativeSpec) -> Project {
     for (deg, len, slurred) in NOTES {
         let mut n = p.make_note(tick(at), tick(len), (root + deg) as u8, 84);
         if slurred {
-            n.art = Some(NoteArt {
+            n.set_art(Some(NoteArt {
                 articulation: Articulation::Legato,
                 bow: None,
                 start: None,
                 part: None,
                 string: None,
-            });
+            }));
         }
         clip.notes.push(n);
         at += len;

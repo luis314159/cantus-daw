@@ -81,6 +81,7 @@ pub mod external_service; // r36:external — external units and the ping (ADR 0
 pub mod graphics_options; // issue #1 — safe-graphics start (ADR 0146)
 pub mod history_text;
 pub mod inserts_clip;
+pub mod live_tech; // r45:roll-views (ADR 0172): techniques chosen while recording
 pub mod macos;
 pub mod menu_commands;
 pub mod menu_keys; // r39:ux-b — every kit menu answers the keyboard (ADR 0110) // r39:ux-b — menu rows the palette runs too (ADR 0110)
@@ -125,6 +126,7 @@ pub mod startup_probe;
 pub mod surface; // r36:external — Mackie Control and HUI surfaces (ADR 0095)
 pub mod swap;
 pub mod takes;
+pub mod tech_import; // r45:roll-views (ADR 0172): Cubase's Expression Maps onto a track
 pub mod templates;
 pub mod tempo_ui;
 pub mod theme;

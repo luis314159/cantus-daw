@@ -74,6 +74,7 @@ pub fn draw_staff(
     let mut heads: HashMap<(usize, usize, usize, i32), HeadPlace> = HashMap::new();
     let mut places: HashMap<EvKey, EventPlace> = HashMap::new();
     let mut dynamics: Vec<(f32, crate::model::Dynamic)> = Vec::new();
+    let mut techs: Vec<super::techmarks::TechEvent> = Vec::new(); // r45:roll-views
     for b in plan.first_bar..=plan.last_bar {
         let local = b - plan.first_bar;
         let bar = &score.bars[b];
@@ -137,7 +138,10 @@ pub fn draw_staff(
                 let Kind::Chord(hs) = &e.kind else { continue };
                 let owner = hs.first().map(|h| h.id);
                 for h in &sh.heads {
-                    items.push(glyph(h.glyph, ex + h.dx, y_of(h.pos), Some(h.id)));
+                    // r45:roll-views — an x head for a dead note, a diamond for an artificial
+                    // harmonic (ADR 0172).
+                    let g = super::techmarks::head_for(h.glyph, part.techs.get(&h.id));
+                    items.push(glyph(g, ex + h.dx, y_of(h.pos), Some(h.id)));
                 }
                 ledger_lines(sh, ex, &mut items);
                 for a in &sh.accidentals {
@@ -162,6 +166,23 @@ pub fn draw_staff(
                 }
                 let lo = hs.iter().map(|h| h.pos).min().unwrap_or(0);
                 let hi = hs.iter().map(|h| h.pos).max().unwrap_or(0);
+                // r45:roll-views — the chord's techniques, drawn once its stem is known.
+                let ht: Vec<_> = hs
+                    .iter()
+                    .filter(|h| !h.tied_from)
+                    .filter_map(|h| part.techs.get(&h.id).copied())
+                    .collect();
+                if !ht.is_empty() {
+                    techs.push(super::techmarks::TechEvent {
+                        key,
+                        lo,
+                        hi,
+                        voice: entry.voice,
+                        two: staff.bars[b].voices.len() > 1,
+                        techs: ht,
+                        heads: hs.len(),
+                    });
+                }
                 let mut place = EventPlace {
                     x0: ex + sh.heads.iter().map(|h| h.dx).fold(0.0, f32::min),
                     x1: ex + sh.right,
@@ -255,6 +276,7 @@ pub fn draw_staff(
     marks::tuplets(staff, plan, &places, &mut items, &mut sky);
     marks::ottavas(staff, plan, &places, &mut items, &mut sky);
     marks::dynamics(&dynamics, &mut items, &mut sky);
+    super::techmarks::draw(&techs, &places, text, &mut items, &mut sky); // r45:roll-views
     if top {
         marks::tempo(score, cols, plan, text, &mut items, &mut sky);
     }

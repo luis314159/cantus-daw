@@ -231,7 +231,7 @@ fn row_name(row: LaneRow) -> String {
         LaneRow::Release => t("automodes.lane.release"),
         LaneRow::Ctl(k) => lane_name(k),
         LaneRow::Expr(k) => t(k.key()),
-        LaneRow::Art => t("art.lane"), // r42:strings-rec
+        LaneRow::Art => t("roll.lane.tech"), // r45:roll (r42:strings-rec): the techniques
     }
 }
 
@@ -581,7 +581,7 @@ fn menu_items(v: &LanesView, have: &[LaneKind], page: Option<u8>) -> (Vec<Row>, 
             );
             // r42:strings-rec — the notes' articulation and bow (ADR 0158).
             push(
-                t("art.lane"),
+                t("roll.lane.tech"), // r45:roll
                 if v.art { Check::On } else { Check::Off },
                 false,
                 false,

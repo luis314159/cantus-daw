@@ -7,7 +7,7 @@
 //! three strokes, and the down-bow's bracket or the up-bow's V above — and a hollow ring for a
 //! note that leaves it to the instrument. A click on a note's column opens its menu; so does a
 //! double-click on the note itself in the grid. A choice applies to the clicked note, or to
-//! every selected note when the clicked one is selected: one `SetNoteArt`, one undo step.
+//! every selected note when the clicked one is selected: one `SetNoteTech`, one undo step.
 
 use super::{clip_of, Geo, SelSet};
 use crate::app::CantusApp;
@@ -55,18 +55,24 @@ pub fn changed(old: Option<NoteArt>, change: Change) -> Option<NoteArt> {
 /// The command that sets `change` on `ids` (the notes of `clip` they name), or `None` when
 /// it would change nothing.
 pub fn command(clip: &Clip, track: TrackId, ids: &[NoteId], change: Change) -> Option<Command> {
-    let arts: Vec<(NoteId, Option<NoteArt>)> = ids
+    // r45:roll — the bowed view set through the note (ADR 0170): its other techniques stay.
+    let techs: Vec<(NoteId, Option<cantus_core::play_profile::NoteTech>)> = ids
         .iter()
-        .filter_map(|id| clip.note(*id).map(|n| (n.id, n.art)))
-        .filter_map(|(id, old)| {
+        .filter_map(|id| clip.note(*id))
+        .filter_map(|n| {
+            let old = n.art();
             let new = changed(old, change);
-            (new != old).then_some((id, new))
+            (new != old).then(|| {
+                let mut m = n.clone();
+                m.set_art(new);
+                (n.id, m.tech)
+            })
         })
         .collect();
-    (!arts.is_empty()).then_some(Command::SetNoteArt {
+    (!techs.is_empty()).then_some(Command::SetNoteTech {
         track,
         clip: clip.id,
-        arts,
+        techs,
     })
 }
 
@@ -223,14 +229,52 @@ pub(super) fn paint(
         } else {
             kit::color::mix(track_color, t.text, 0.55)
         };
-        match n.art {
+        match n.art() {
+            // r45:roll — the note's other techniques (ADR 0170): their marks stacked upward.
+            None if n.tech.is_some() => {
+                // r45:roll — the pick's direction: a guitar's ㄇ and V are the bow's signs.
+                if let Some(dir) = n.tech.and_then(|q| q.dir) {
+                    if bow_y - h * 0.5 > lane.top() {
+                        paint_bow(b, pos2(x, bow_y), h * 0.9, dir, ink);
+                    }
+                }
+                let mut y = art_y;
+                for tq in n.tech.iter().flat_map(|q| q.iter()) {
+                    if y - h * 0.5 < lane.top() {
+                        break;
+                    }
+                    let col = super::glyph::ink_on(tq.id, ink, t, t.panel);
+                    super::glyph::mark(b, pos2(x, y), h * 0.9, super::glyph::glyph_of(tq.id), col);
+                    y -= h * 1.15;
+                }
+            }
             None => b.circle_stroke(pos2(x, art_y), h * 0.18, b.px(), room.ink3),
             Some(a) => {
                 paint_mark(b, pos2(x, art_y), h, a.articulation, ink);
+                let mut top = art_y;
                 if let Some(bow) = a.bow {
                     if bow_y - h * 0.5 > lane.top() {
                         paint_bow(b, pos2(x, bow_y), h * 0.9, bow, ink);
+                        top = bow_y;
                     }
+                }
+                // r45:roll — the note's other techniques (a colour, a harmonic, an accent)
+                // above its bowed marks (ADR 0170).
+                use cantus_core::play_profile::Group;
+                let others = n.tech.iter().flat_map(|q| q.iter()).filter(|tq| {
+                    !matches!(
+                        tq.id.group(),
+                        Group::Stroke | Group::BowStart | Group::BowPart
+                    )
+                });
+                for tq in others {
+                    let y = top - h * 1.15;
+                    if y - h * 0.5 < lane.top() {
+                        break;
+                    }
+                    let col = super::glyph::ink_on(tq.id, ink, t, t.panel);
+                    super::glyph::mark(b, pos2(x, y), h * 0.9, super::glyph::glyph_of(tq.id), col);
+                    top = y;
                 }
             }
         }
@@ -283,7 +327,25 @@ pub(super) fn input(
     clip: ClipId,
 ) {
     if resp.hovered() {
-        hint::set_text(ui.ctx(), &t("art.lane"), &t("art.lane_tip"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            &t("roll.lane.tech"),
+            &t("art.lane_tip"),
+            Caps::NONE,
+        ); // r45:roll
+    }
+    // r45:roll — with a technique on the brush, the lane is painted like a CC lane: every
+    // note the pointer crosses takes it, one undo step for the stroke (ADR 0170).
+    if let Some(brush) = app.piano_roll.brush {
+        if resp.drag_started() || resp.clicked() {
+            app.piano_roll.tech_stroke = app.piano_roll.tech_stroke.wrapping_add(1);
+        }
+        if resp.dragged() || resp.clicked() {
+            if let Some(p) = resp.interact_pointer_pos() {
+                paint_brush(app, geo, track, clip, p.x, brush);
+            }
+        }
+        return;
     }
     let hit = resp
         .clicked()
@@ -338,7 +400,7 @@ pub(super) fn grid_menu(
         .unwrap_or(resp.rect.center());
     let current = clip_of(app, track, clip)
         .and_then(|c| c.note(note))
-        .and_then(|n| n.art);
+        .and_then(|n| n.art());
     let mut picked = None;
     egui::Popup::from_response(resp)
         .id(id)
@@ -471,6 +533,48 @@ fn menu_items(current: Option<NoteArt>) -> (Vec<Row>, Vec<Option<Change>>) {
         );
     }
     (rows, picks)
+}
+
+/// r45:roll — the brush's technique on the note whose column `x` is in, merged into the
+/// stroke's one undo step (ADR 0170). A note already holding it is left alone.
+fn paint_brush(
+    app: &mut CantusApp,
+    geo: &Geo<'_>,
+    track: TrackId,
+    clip: ClipId,
+    x: f32,
+    brush: cantus_core::play_profile::TechId,
+) {
+    use cantus_core::play_profile::{NoteTech, Tech};
+    let Some(c) = clip_of(app, track, clip) else {
+        return;
+    };
+    let Some(id) = note_at(geo, c, x) else {
+        return;
+    };
+    // A chord's notes share the column: every note starting there takes it.
+    let Some(start) = c.note(id).map(|n| n.start) else {
+        return;
+    };
+    let techs: Vec<_> = c
+        .notes
+        .iter()
+        .filter(|n| n.start == start && !n.tech.is_some_and(|q| q.has(brush)))
+        .map(|n| {
+            (
+                n.id,
+                n.tech
+                    .unwrap_or(NoteTech::EMPTY)
+                    .with(Tech::of(brush))
+                    .non_empty(),
+            )
+        })
+        .collect();
+    if techs.is_empty() {
+        return;
+    }
+    let key = cantus_core::MergeKey::of(&("tech-lane", clip.0, app.piano_roll.tech_stroke));
+    app.exec_merging(Command::SetNoteTech { track, clip, techs }, key);
 }
 
 #[cfg(test)]

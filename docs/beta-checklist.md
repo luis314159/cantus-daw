@@ -1417,3 +1417,49 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
 - [ ] **Sidechain desde la selección**: selecciona tres canales, clic derecho en uno, *Sidechain
   the selected strips to this one*; luego *This strip to the selected ones*. Escucha que el
   compresor responda a la clave. **Por qué**: la prueba mira el enlace, no el sonido.
+
+### Ronda 45 — el piano roll que se adapta a cada instrumento (ADR 0170, 0171) <!-- r45:roll -->
+
+- [ ] **Tu guitarra, como guitarrista.** Pista con Exemplar › preset *Nylon*. En el piano
+  roll: barra › *Técnica* › *Palm mute*; dibuja cuatro corcheas en A2 (se dibujan con palm
+  mute). Elige *Ninguna*, mantén **X** y dibuja dos notas (notas muertas); mantén **M**
+  sobre la rejilla y dibuja (palm mute aunque la técnica sea otra). Selecciona un acorde de
+  seis notas: barra › *Rasgueo* › *Rasguear abajo*; luego *Ritmo* `↓·↓↑✕↑↓↑` › *Llenar el
+  tramo…*. Escucha: ¿suena como lo pensaste? ¿Más rápido que en Cubase o Logic? (tu juicio)
+- [ ] **El carril de técnicas.** Menú de carriles › *Articulación*: con una técnica elegida,
+  arrastra por el carril — cada nota que cruzas la toma (un solo paso de deshacer).
+- [ ] **M y el mezclador.** Con el puntero sobre la rejilla del piano roll y la herramienta
+  Dibujar, **M** no silencia la pista del mezclador; fuera de la rejilla, sí.
+- [ ] **Violín.** Pista con Arcus › *Violin*: técnica *Armónico* y dibuja A5; *Col legno* y
+  dibuja A4. ¿Suenan a armónico y a col legno? (escucha también la página
+  `F:\projects\cantus-work\listen\r45-roll\`).
+- [ ] **Copiar y pegar.** Copia notas con palm mute a una pista de Chorda: la barra de estado
+  dice qué técnicas no toca el piano.
+- [ ] **Una librería alojada con key-switches** (p. ej. una de Spitfire o VSL): hoy el mapa
+  de técnicas se guarda en el proyecto (esquema 92) pero no hay ventana para editarlo; la
+  verificación real con un plug-in alojado queda para cuando exista (solo probado en
+  emulación).
+
+### Ronda 45 — otras vistas de las mismas notas: tablatura, batería, partitura (ADR 0172) <!-- r45:roll-views -->
+
+- [ ] **La tablatura bajo el piano roll.** Pista con Exemplar › preset de guitarra; abre el
+  piano roll: la tablatura aparece debajo. Dibuja un acorde de Mi y unas notas: ¿están en las
+  cuerdas y trastes donde tú las tocarías? Haz clic en un número y teclea `7`, luego `1` `2`:
+  la nota sube al traste 7 y luego al 12 de su cuerda (un solo paso de deshacer). `Alt+↑/↓`
+  la cambia de cuerda. Elige *Afinación* › *Drop D* y *Cejilla* › 2: los números cambian.
+- [ ] **La partitura con técnicas.** Abre la partitura bajo el piano roll y el panel *Partitura*:
+  ¿se leen bien P.M., las x de notas muertas, el círculo del armónico, la flecha del rasgueo,
+  pizz./arco en un violín? Exporta PDF y MusicXML; abre el MusicXML en MuseScore: ¿llegan las
+  técnicas, las cuerdas y los trastes?
+- [ ] **Un archivo de MuseScore o Guitar Pro con técnicas.** Importa un MusicXML tuyo con
+  hammer-ons, bends y palm mutes: ¿llegan al piano roll y a la tablatura?
+- [ ] **La batería con nombres.** Pista con Tympanum, un ritmo de bombo, caja y charles: solo
+  esas filas, con sus nombres. *Todas las filas* las muestra todas. Con un instrumento VST de
+  batería: *Nombres GM*.
+- [ ] **Técnicas en vivo (necesita teclado MIDI).** Guitarra de Exemplar; barra del piano roll ›
+  *En vivo* › *Zona desde C1* (C1 ordinario, C#1 palm mute, D1 nota muerta…) y *Pedal CC 64:
+  Armónico*. Graba: pulsa C#1, toca unas notas, pisa el pedal, toca más, pulsa C1. ¿Las notas grabadas llevan sus técnicas y las teclas
+  C1/C#1 no suenan ni quedan grabadas? ¿Oyes el palm mute en vivo después de C#1?
+- [ ] **Un Expression Map de Cubase (necesita una librería con key-switches).** En una pista con
+  un instrumento alojado, barra › *Expression Map…*: elige un `.expressionmap` tuyo. ¿Las
+  articulaciones aparecen como técnicas y suenan con sus key-switches?

@@ -13,57 +13,11 @@ pub struct XmlOptions {
     pub software: String,
     /// `<encoding-date>` (YYYY-MM-DD); none for a file that must not change by the day.
     pub date: Option<String>,
-    /// r42 fix2-model (review 7, ADR 0158): each note's articulation and bow, by note id
-    /// (`Head::id`), written as MusicXML marks them ([`art_notations`]).
-    pub arts: std::collections::HashMap<u64, cantus_core::note_art::NoteArt>,
 }
 
-/// r42 fix2-model (review 7, ADR 0158) — a note's articulation and bow as MusicXML 4.0's
-/// `<notations>` children (element names from the W3C Music Notation CG's MusicXML 4.0
-/// reference, w3.org/2021/06/musicxml40: `<articulations>` holds `<staccato>`, `<tenuto>`,
-/// `<spiccato>`; `<technical>` holds `<up-bow>`, `<down-bow>`; `<ornaments>` holds
-/// `<tremolo>`, its text the number of marks, 0–8, its type `single` by default):
-///
-/// - staccato `<staccato/>`, spiccato `<spiccato/>`, sustain `<tenuto/>` (held its whole
-///   value) in `<articulations>`;
-/// - a down bow `<down-bow/>`, an up bow `<up-bow/>` in `<technical>`;
-/// - tremolo `<tremolo type="single">3</tremolo>` in `<ornaments>` (three strokes: how a
-///   string part writes the unmeasured tremolo);
-/// - pizzicato is not a mark there but the note's own `pizzicato="yes"` attribute ("used
-///   when just this note is sounded pizzicato" — [`is_pizzicato`]);
-/// - legato nothing: MusicXML says it with a slur between two notes, which a note's own mark
-///   cannot open (ADR 0158 says so).
-pub fn art_notations(art: &cantus_core::note_art::NoteArt) -> Vec<String> {
-    use cantus_core::note_art::{Articulation as A, Bow};
-    let mut out = Vec::new();
-    let articulation = match art.articulation {
-        A::Staccato => Some("staccato"),
-        A::Spiccato => Some("spiccato"),
-        A::Sustain => Some("tenuto"),
-        _ => None,
-    };
-    if let Some(a) = articulation {
-        out.push(format!("<articulations><{a}/></articulations>"));
-    }
-    let mut technical = String::new();
-    match art.bow {
-        Some(Bow::Down) => technical.push_str("<down-bow/>"),
-        Some(Bow::Up) => technical.push_str("<up-bow/>"),
-        None => {}
-    }
-    if !technical.is_empty() {
-        out.push(format!("<technical>{technical}</technical>"));
-    }
-    if art.articulation == A::Tremolo {
-        out.push("<ornaments><tremolo type=\"single\">3</tremolo></ornaments>".into());
-    }
-    out
-}
-
-/// Whether a note is played pizzicato: MusicXML's `<note pizzicato="yes">`.
-pub fn is_pizzicato(art: Option<&cantus_core::note_art::NoteArt>) -> bool {
-    art.is_some_and(|a| a.articulation == cantus_core::note_art::Articulation::Pizzicato)
-}
+/// r45:roll-views — a note's techniques are written by [`crate::musicxml_tech`] (ADR 0172;
+/// before it, the bowed articulations of ADR 0158).
+pub use crate::musicxml_tech::notations as tech_notations;
 
 /// Escape text for XML.
 pub fn escape(s: &str) -> String {
@@ -177,23 +131,105 @@ pub fn write(score: &Score, opts: &XmlOptions) -> String {
     x.push_str("  </part-list>\n");
     for (pi, part) in score.parts.iter().enumerate() {
         let _ = writeln!(x, "  <part id=\"P{}\">", pi + 1);
-        write_part(&mut x, score, part, div, &d, &opts.arts);
+        write_part(&mut x, score, part, div, &d);
         x.push_str("  </part>\n");
     }
     x.push_str("</score-partwise>\n");
     x
 }
 
-type Arts = std::collections::HashMap<u64, cantus_core::note_art::NoteArt>;
+/// r45:roll-views — what each note's marks need beyond its own techniques: its place on a
+/// fretted instrument, the connections it opens to the next note, whether its chord is
+/// strummed.
+struct Marks<'a> {
+    techs: &'a crate::build::Techs,
+    places: std::collections::HashMap<u64, cantus_core::tab::Place>,
+    opening: std::collections::HashMap<u64, Vec<&'static str>>,
+}
 
-fn write_part(
-    x: &mut String,
-    score: &Score,
-    part: &Part,
-    div: i64,
-    d: &dyn Fn(i64) -> i64,
-    arts: &Arts,
-) {
+impl<'a> Marks<'a> {
+    fn of(score: &Score, part: &'a Part) -> Marks<'a> {
+        use cantus_core::tab::{finger, TabNote};
+        let mut places = std::collections::HashMap::new();
+        let mut opening: std::collections::HashMap<u64, Vec<&'static str>> =
+            std::collections::HashMap::new();
+        // Each voice's chords in order, staff by staff.
+        let mut lines: Vec<Vec<(i64, Vec<&crate::model::Head>)>> = Vec::new();
+        for st in &part.staves {
+            let voices = st.bars.iter().map(|b| b.voices.len()).max().unwrap_or(0);
+            for v in 0..voices {
+                let mut line = Vec::new();
+                for (bi, b) in st.bars.iter().enumerate() {
+                    let Some(voice) = b.voices.get(v) else {
+                        continue;
+                    };
+                    // An event's start is its bar's own: the bar's start makes it the song's.
+                    let at = score.bars.get(bi).map_or(0, |b| b.start);
+                    for e in &voice.events {
+                        if let Kind::Chord(hs) = &e.kind {
+                            line.push((at + e.start, hs.iter().filter(|h| !h.tied_from).collect()));
+                        }
+                    }
+                }
+                lines.push(line);
+            }
+        }
+        if let Some(tuning) = &part.tab {
+            let heads: Vec<&crate::model::Head> = lines
+                .iter()
+                .flatten()
+                .flat_map(|(_, hs)| hs.iter().copied())
+                .collect();
+            let starts: Vec<i64> = lines
+                .iter()
+                .flatten()
+                .flat_map(|(t, hs)| hs.iter().map(move |_| *t))
+                .collect();
+            let tab: Vec<TabNote> = heads
+                .iter()
+                .zip(&starts)
+                .map(|(h, t)| TabNote::of(cantus_core::Ticks(*t), h.pitch, part.techs.get(&h.id)))
+                .collect();
+            for (h, p) in heads.iter().zip(finger(tuning, &tab)) {
+                if let Some(p) = p {
+                    places.insert(h.id, p);
+                }
+            }
+        }
+        for line in &lines {
+            for w in line.windows(2) {
+                let (prev, now) = (&w[0].1, &w[1].1);
+                for (k, h) in now.iter().enumerate() {
+                    let Some(o) = part.techs.get(&h.id).and_then(crate::musicxml_tech::opens)
+                    else {
+                        continue;
+                    };
+                    // The note before on the same string, or the same voice's note in the
+                    // same rank of its chord.
+                    let string = places
+                        .get(&h.id)
+                        .map(|p: &cantus_core::tab::Place| p.string);
+                    let from = prev
+                        .iter()
+                        .find(|p| string.is_some() && places.get(&p.id).map(|q| q.string) == string)
+                        .or_else(|| prev.get(k.min(prev.len().saturating_sub(1))));
+                    if let Some(f) = from {
+                        opening.entry(f.id).or_default().push(o);
+                    }
+                }
+            }
+        }
+        Marks {
+            techs: &part.techs,
+            places,
+            opening,
+        }
+    }
+}
+
+fn write_part(x: &mut String, score: &Score, part: &Part, div: i64, d: &dyn Fn(i64) -> i64) {
+    let marks = Marks::of(score, part); // r45:roll-views
+    let arts = &marks;
     let staves = part.staves.len();
     // Octave lines: where each starts and stops, by (staff, bar, voice, event).
     let mut ottava_start = std::collections::HashMap::new();
@@ -244,6 +280,11 @@ fn write_part(
                         );
                     }
                     x.push_str("        </clef>\n");
+                }
+                // r45:roll-views — a fretted part's tuning (before `<transpose>`, the
+                // schema's order).
+                if let Some(tu) = &part.tab {
+                    x.push_str(&crate::musicxml_tech::staff_details(tu)); // r45:roll-views
                 }
                 if part.transpose != 0 {
                     let t = -(part.transpose as i32);
@@ -372,7 +413,7 @@ fn write_event(
     si: usize,
     bar_len: i64,
     d: &dyn Fn(i64) -> i64,
-    arts: &Arts,
+    arts: &Marks<'_>,
 ) {
     let tuplet = e.tuplet.map(|t| v.tuplets[t]);
     let tuplet_mark = |idx: usize| -> Option<&'static str> {
@@ -423,7 +464,7 @@ fn write_event(
         Kind::Chord(heads) => {
             // Highest first, as MuseScore writes a chord.
             for (k, h) in heads.iter().rev().enumerate() {
-                let pizz = if is_pizzicato(arts.get(&h.id)) {
+                let pizz = if crate::musicxml_tech::pizzicato(arts.techs.get(&h.id)) {
                     " pizzicato=\"yes\""
                 } else {
                     ""
@@ -479,6 +520,10 @@ fn write_event(
                         if e.stem == Stem::Up { "up" } else { "down" }
                     );
                 }
+                // r45:roll-views — a dead note's x, an artificial harmonic's diamond.
+                if let Some(nh) = crate::musicxml_tech::notehead(arts.techs.get(&h.id)) {
+                    let _ = writeln!(x, "        <notehead>{nh}</notehead>");
+                }
                 if staves > 1 {
                     let _ = writeln!(x, "        <staff>{}</staff>", si + 1);
                 }
@@ -496,9 +541,15 @@ fn write_event(
                 }
                 let tm = if k == 0 { tuplet_mark(idx) } else { None };
                 // The articulation marks the attack: never a tie's continuation.
-                let marks = match arts.get(&h.id) {
-                    Some(a) if !h.tied_from => art_notations(a),
-                    _ => Vec::new(),
+                // r45:roll-views — every technique (ADR 0172), the place on a fretted
+                // instrument, the connections it opens.
+                let t = arts.techs.get(&h.id).filter(|_| !h.tied_from);
+                let strummed = heads.len() >= 3;
+                let opening: &[&str] = arts.opening.get(&h.id).map_or(&[], |v| v.as_slice());
+                let marks = if h.tied_from {
+                    Vec::new()
+                } else {
+                    tech_notations(t, arts.places.get(&h.id).copied(), strummed, opening)
                 };
                 if h.tie || h.tied_from || tm.is_some() || !marks.is_empty() {
                     x.push_str("        <notations>\n");

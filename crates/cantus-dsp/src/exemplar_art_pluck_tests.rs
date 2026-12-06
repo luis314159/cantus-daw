@@ -1,0 +1,278 @@
+//! r45:roll — the plucked string's techniques (ADR 0171), on Exemplar's own built-in pluck:
+//! a note without any plays to the bit as before; each technique measured.
+
+use super::art::{Connect, Pluck};
+use super::*;
+
+const FS: f32 = 48_000.0;
+
+fn guitar() -> Exemplar {
+    let pluck = builtin::get(builtin::index_of("pluck_c4").unwrap()).unwrap();
+    let mut e = Exemplar::new(FS);
+    e.set_globals(&Globals {
+        amp: [0.1, 0.1, 1_000.0, 1.0, 30.0],
+        vel_amp: 0.0,
+        ..Globals::default()
+    });
+    e.put_zone(
+        0,
+        &ZoneParams {
+            lo: 36,
+            hi: 84,
+            root: 60,
+            ..ZoneParams::default()
+        },
+        &pluck.source(),
+    );
+    e
+}
+
+/// Left channel, in blocks of `block`.
+fn render(e: &mut Exemplar, frames: usize, block: usize) -> Vec<f32> {
+    let mut out = Vec::with_capacity(frames);
+    let (mut l, mut r) = (vec![0.0; block], vec![0.0; block]);
+    while out.len() < frames {
+        let n = block.min(frames - out.len());
+        l[..n].fill(0.0);
+        r[..n].fill(0.0);
+        e.process(&mut l[..n], &mut r[..n]);
+        out.extend_from_slice(&l[..n]);
+    }
+    out
+}
+
+/// One note at `key` with these techniques (none: no call at all), `secs` long.
+fn note(key: u8, p: Option<Pluck>, secs: f32, block: usize) -> Vec<f32> {
+    let mut e = guitar();
+    if let Some(p) = p {
+        e.note_pluck(7, p);
+    }
+    e.note_on(key, 0.8, 7);
+    render(&mut e, (secs * FS) as usize, block)
+}
+
+fn rms(x: &[f32]) -> f32 {
+    (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
+}
+
+/// The share of the first `ms` milliseconds' energy at the harmonics of `hz` (1…8, each with the
+/// bins either side): near 1 for a plucked string, low for a click (Goertzel, deterministic).
+fn harmonic_share(x: &[f32], hz: f32, sr: f32) -> f32 {
+    let n = x.len();
+    let total: f64 = x.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() * n as f64;
+    let bin = sr as f64 / n as f64;
+    let mut at = 0.0f64;
+    for k in 1..=8 {
+        for d in [-1.0f64, 0.0, 1.0] {
+            let f = k as f64 * hz as f64 + d * bin;
+            let w = std::f64::consts::TAU * f / sr as f64;
+            let c = 2.0 * crate::math::cos(w);
+            let (mut s1, mut s2) = (0.0f64, 0.0f64);
+            for v in x {
+                let s0 = *v as f64 + c * s1 - s2;
+                s2 = s1;
+                s1 = s0;
+            }
+            at += 2.0 * (s1 * s1 + s2 * s2 - c * s1 * s2);
+        }
+    }
+    (at / total.max(1e-30)) as f32
+}
+
+/// The share of the signal's energy in its first difference: higher is brighter.
+fn brightness(x: &[f32]) -> f32 {
+    let d: f32 = x.windows(2).map(|w| (w[1] - w[0]) * (w[1] - w[0])).sum();
+    d / x.iter().map(|v| v * v).sum::<f32>().max(1e-20)
+}
+
+/// The pitch of a window: the lag between `lo` and `hi` Hz with the highest normalised
+/// autocorrelation, refined by a parabola (zero crossings count a plucked string's partials).
+fn pitch(x: &[f32], lo: f32, hi: f32, sr: f32) -> f32 {
+    let (min_lag, max_lag) = ((sr / hi).floor() as usize, (sr / lo).ceil() as usize);
+    let n = x.len().saturating_sub(max_lag + 1);
+    let r = |lag: usize| -> f64 {
+        let (mut xy, mut xx, mut yy) = (0.0f64, 0.0f64, 0.0f64);
+        for i in 0..n {
+            let (a, b) = (x[i] as f64, x[i + lag] as f64);
+            xy += a * b;
+            xx += a * a;
+            yy += b * b;
+        }
+        xy / (xx * yy).sqrt().max(1e-30)
+    };
+    let (mut best, mut at) = (f64::MIN, min_lag);
+    for lag in min_lag..=max_lag {
+        let v = r(lag);
+        if v > best {
+            best = v;
+            at = lag;
+        }
+    }
+    let (a, b, c) = (r(at - 1), best, r(at + 1));
+    let d = (a - c) / (2.0 * (a - 2.0 * b + c)).min(-1e-12);
+    sr / (at as f64 + d.clamp(-0.5, 0.5)) as f32
+}
+
+fn hz(key: f32) -> f32 {
+    440.0 * crate::math::exp2((key - 69.0) / 12.0)
+}
+
+#[test]
+fn a_note_without_techniques_plays_to_the_bit_as_before() {
+    for block in [64, 37, 512] {
+        let before = note(52, None, 1.0, block);
+        let empty = note(52, Some(Pluck::default()), 1.0, block);
+        assert_eq!(
+            before.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            empty.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
+            "block {block}"
+        );
+    }
+}
+
+#[test]
+fn techniques_are_the_same_at_every_block_size() {
+    let p = Pluck {
+        palm: true,
+        bend_ct: 200,
+        ..Pluck::default()
+    };
+    let a = note(52, Some(p), 0.6, 64);
+    let b = note(52, Some(p), 0.6, 37);
+    assert_eq!(a, b);
+}
+
+#[test]
+fn a_palm_mute_is_shorter_and_darker() {
+    let open = note(45, None, 1.0, 64);
+    let pm = note(
+        45,
+        Some(Pluck {
+            palm: true,
+            ..Pluck::default()
+        }),
+        1.0,
+        64,
+    );
+    let w = |x: &[f32], a: f32, b: f32| x[(a * FS) as usize..(b * FS) as usize].to_vec();
+    let (o_start, p_start) = (rms(&w(&open, 0.0, 0.05)), rms(&w(&pm, 0.0, 0.05)));
+    let (o_late, p_late) = (rms(&w(&open, 0.4, 0.5)), rms(&w(&pm, 0.4, 0.5)));
+    // Down at least 20 dB more than the open string by 0.4 s.
+    let drop = 20.0 * crate::math::log10((p_late / p_start) / (o_late / o_start));
+    assert!(drop < -20.0, "palm mute decays {drop:.1} dB more");
+    let (bo, bp) = (
+        brightness(&w(&open, 0.0, 0.1)),
+        brightness(&w(&pm, 0.0, 0.1)),
+    );
+    assert!(bp < 0.5 * bo, "darker: {bp:.4} against {bo:.4}");
+    // Still the note.
+    assert!((pitch(&w(&pm, 0.01, 0.1), hz(40.0), hz(50.0), FS) / hz(45.0) - 1.0).abs() < 0.02);
+}
+
+#[test]
+fn a_dead_note_is_a_short_pitchless_click() {
+    let open = note(45, None, 0.5, 64);
+    let dead = note(
+        45,
+        Some(Pluck {
+            dead: true,
+            ..Pluck::default()
+        }),
+        0.5,
+        64,
+    );
+    let peak = dead.iter().fold(0f32, |m, x| m.max(x.abs()));
+    assert!(peak > 0.0);
+    let tail = rms(&dead[(0.06 * FS) as usize..(0.1 * FS) as usize]);
+    assert!(
+        20.0 * crate::math::log10(tail / peak) < -40.0,
+        "gone by 60 ms"
+    );
+    let w = (0.03 * FS) as usize;
+    let h_dead = harmonic_share(&dead[..w], hz(45.0), FS);
+    let h_open = harmonic_share(&open[..w], hz(45.0), FS);
+    assert!(h_open > 0.5, "the open string's energy is at its harmonics: {h_open}");
+    assert!(h_dead < 0.5 * h_open, "the dead note's is not: {h_dead} against {h_open}");
+}
+
+#[test]
+fn a_natural_harmonic_is_pure_and_soft_edged_at_its_pitch() {
+    let open = note(64, None, 0.5, 64);
+    let harm = note(
+        64,
+        Some(Pluck {
+            harmonic: 2,
+            ..Pluck::default()
+        }),
+        0.5,
+        64,
+    );
+    let w = |x: &[f32]| x[(0.02 * FS) as usize..(0.2 * FS) as usize].to_vec();
+    assert!(brightness(&w(&harm)) < 0.6 * brightness(&w(&open)));
+    let f = pitch(&w(&harm), hz(58.0), hz(70.0), FS);
+    assert!((f / hz(64.0) - 1.0).abs() < 0.01, "{f}");
+    // No pick transient: the first millisecond is quiet against the next ten.
+    let one = rms(&harm[..48]);
+    let ten = rms(&harm[48..528]);
+    assert!(one < 0.5 * ten, "{one} against {ten}");
+}
+
+#[test]
+fn a_slide_glides_from_the_note_before_and_a_bend_rises_a_whole_tone() {
+    // A slide from 52 to 57.
+    let mut e = guitar();
+    e.note_on(52, 0.8, 1);
+    let _ = render(&mut e, (0.3 * FS) as usize, 64);
+    e.note_pluck(
+        2,
+        Pluck {
+            connect: Connect::Slide,
+            ..Pluck::default()
+        },
+    );
+    e.note_on(57, 0.8, 2);
+    let x = render(&mut e, (0.4 * FS) as usize, 64);
+    let start = pitch(&x[(0.012 * FS) as usize..(0.03 * FS) as usize], hz(48.0), hz(60.0), FS);
+    let end = pitch(&x[(0.2 * FS) as usize..(0.35 * FS) as usize], hz(52.0), hz(62.0), FS);
+    assert!(start < hz(55.0), "starts low: {start}");
+    assert!((end / hz(57.0) - 1.0).abs() < 0.01, "arrives: {end}");
+    // A bend of 200 cents.
+    let b = note(
+        57,
+        Some(Pluck {
+            bend_ct: 200,
+            ..Pluck::default()
+        }),
+        0.6,
+        64,
+    );
+    let early = pitch(&b[(0.005 * FS) as usize..(0.03 * FS) as usize], hz(54.0), hz(62.0), FS);
+    let late = pitch(&b[(0.3 * FS) as usize..(0.5 * FS) as usize], hz(54.0), hz(62.0), FS);
+    assert!(early < hz(58.0), "{early}");
+    assert!(
+        (late / hz(59.0) - 1.0).abs() < 0.01,
+        "bent a whole tone: {late}"
+    );
+}
+
+#[test]
+fn a_hammer_on_has_no_pick_attack_and_ends_the_note_before() {
+    let plucked = note(57, None, 0.2, 64);
+    let mut e = guitar();
+    e.note_on(55, 0.8, 1);
+    let _ = render(&mut e, (0.3 * FS) as usize, 64);
+    e.note_pluck(
+        2,
+        Pluck {
+            connect: Connect::Hammer,
+            ..Pluck::default()
+        },
+    );
+    e.note_on(57, 0.8, 2);
+    let x = render(&mut e, (0.2 * FS) as usize, 64);
+    let edge = |y: &[f32]| brightness(&y[..(0.005 * FS) as usize]);
+    assert!(edge(&x) < 0.7 * edge(&plucked), "no pick transient");
+    // The earlier note is gone: one voice sounds after 10 ms.
+    let f = pitch(&x[(0.02 * FS) as usize..(0.15 * FS) as usize], hz(50.0), hz(62.0), FS);
+    assert!((f / hz(57.0) - 1.0).abs() < 0.01, "{f}");
+}

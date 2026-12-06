@@ -656,6 +656,10 @@ pub(super) fn notes(
             };
             let label = (geo.key_h >= 9.0).then(|| geo.axis.name_ref(lane));
             note(b, r, &ink, look, hover == Some(n.id), label, s);
+            if let Some(tq) = n.tech {
+                let fill = ink.fill(n.velocity as f32 / 127.0);
+                tech_marks(b, r, &tq, &ink, fill, s); // r45:roll (ADR 0170)
+            }
         }
         drawn += 1;
     }
@@ -1026,5 +1030,41 @@ mod note_ink_tests {
             }
         }
         assert!(light >= 8, "the light themes were found: {light}");
+    }
+}
+
+/// r45:roll — a note's techniques on it (ADR 0170): marks at its right end in the name's ink
+/// while the note is long and tall enough for them beside its name; on a smaller note a corner
+/// in the first technique's colour, so a marked note is always told apart and nothing collides.
+fn tech_marks(
+    b: &mut Brush,
+    r: Rect,
+    tq: &cantus_core::play_profile::NoteTech,
+    ink: &NoteInk,
+    fill: egui::Color32,
+    s: &Style,
+) {
+    use super::glyph;
+    let ids: Vec<_> = tq.iter().map(|t| t.id).take(3).collect();
+    let Some(first) = ids.first().copied() else {
+        return;
+    };
+    let h = (r.height() * 0.62).min(s.s(12.0));
+    let step = h * 1.15;
+    // The name takes up to five characters' room at the left.
+    let room = r.width() - s.s(34.0);
+    if h >= s.s(6.0) && room >= step * ids.len() as f32 {
+        for (k, id) in ids.iter().rev().enumerate() {
+            let c = egui::pos2(r.right() - step * (k as f32 + 0.5) - s.s(1.0), r.center().y);
+            glyph::mark(b, c, h, glyph::glyph_of(*id), ink.label);
+        }
+    } else {
+        // A cap the note's full height at its end, in the technique's colour: seen at any zoom.
+        let w = s.s(4.0).max(r.height() * 0.8).min(r.width() * 0.4);
+        let col = glyph::ink_on(first, ink.label, &s.t, fill);
+        b.rect(
+            egui::Rect::from_min_max(egui::pos2(r.right() - w, r.top()), r.right_bottom()),
+            Fill::Solid(col),
+        );
     }
 }

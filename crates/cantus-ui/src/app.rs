@@ -331,6 +331,8 @@ pub struct CantusApp {
     pub dance_import: crate::dance_import::DanceImport, // r35:import
     /// The score (round 32, ADR 0075): the staff under the piano roll, the Score pane.
     pub score: crate::score::ScoreUi,
+    /// r45:roll-views (ADR 0172): the tab lane and the drum grid's own state.
+    pub roll_views: crate::views::tab_view::RollViews, // r45:roll-views
     pub session_view: crate::views::session::SessionView, // r33:launcher
     /// The session's conductor (ADR 0076 §7). // r33:session
     pub perform: crate::session_play::Conductor, // r33:session
@@ -873,6 +875,7 @@ impl CantusApp {
             workflow: Default::default(),
             dance_import: Default::default(), // r35:import
             score: Default::default(),
+            roll_views: Default::default(),   // r45:roll-views
             session_view: Default::default(), // r33:launcher
             perform: Default::default(),      // r33:session
             ai: Default::default(),           // r34:mcp
@@ -3115,7 +3118,7 @@ impl CantusApp {
                     muted: n.muted,
                     expr: right,        // r33:mpe
                     release: n.release, // the note's own end (r42 fix2-model, review 6)
-                    art: n.art,         // both halves keep it
+                    tech: n.tech,       // both halves keep it (r45:roll)
                     ..tail
                 });
                 shortened.push(cantus_core::Note {
@@ -3298,7 +3301,7 @@ impl CantusApp {
                 // (r42 fix2-model, review 6).
                 m.release = n.release;
                 m.expr = n.expr.clone();
-                m.art = n.art;
+                m.tech = n.tech; // r45:roll
                 m
             })
             .collect();
@@ -4135,9 +4138,10 @@ impl CantusApp {
         }
         // The score's keys while it has them (ADR 0075): before the keymap's.
         crate::score::keys(self, ctx);
-        // A focused fader moves with the arrow keys. This dispatch runs before any panel
-        // is laid out, so without the claim the same press would nudge the note selection
-        // as well (`crate::widgets`).
+        crate::views::tab_view::keys(self, ctx); // r45:roll-views (ADR 0172): the tab lane's
+                                                 // A focused fader moves with the arrow keys. This dispatch runs before any panel
+                                                 // is laid out, so without the claim the same press would nudge the note selection
+                                                 // as well (`crate::widgets`).
         let arrows_taken = crate::widgets::arrow_keys_claimed(ctx);
         // r39:ux-b — a menu in front holds the keys it walks with: the arrows, Home, End,
         // Enter, Space and Esc are its own while it is open (ADR 0110, `menu_keys`); every
@@ -4191,6 +4195,9 @@ impl CantusApp {
         for action in self.keymap.pressed(ctx, self.keyboard_piano, arrows_taken) {
             if taken(&self.keymap, action) {
                 continue;
+            }
+            if views::piano_roll::tech::takes(self, ctx, action) {
+                continue; // r45:roll — M is a palm mute while drawing over the roll (ADR 0170)
             }
             // r40:ripple — the time edits' keys are the arrangement's alone (ADR 0116 §5;
             // review mid-round 40, C-3): over an editor's window or another area, Ctrl+Del

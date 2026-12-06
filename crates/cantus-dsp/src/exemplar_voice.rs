@@ -313,6 +313,9 @@ pub struct Layer {
     pub xf_gain: bool,
     pub leg: f32,
     pub leg_step: f32,
+    /// r45:roll — the plucked-string stage of a note with techniques (ADR 0171); off on
+    /// every other layer.
+    pub guit: super::art::Guit,
 }
 
 impl Layer {

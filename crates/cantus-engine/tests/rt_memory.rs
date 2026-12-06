@@ -1408,6 +1408,75 @@ fn live_pressure_and_program_changes_never_allocate() {
     );
 }
 
+/// r45:roll-views (ADR 0172) — the live key-switch zone and pedal on the audio thread: the
+/// zone's keys latch (and never sound), the pedal holds its technique, the played notes reach
+/// Exemplar's pluck with them, while it plays and records: not one allocation.
+#[test]
+fn the_live_zone_never_allocates() {
+    use cantus_core::notation::{LiveKey, LivePedal, LiveTech};
+    let mut p = Project::new("zone");
+    let mut tr = p.make_track("Guitar");
+    let mut spec = NativeSpec::new(InstrumentKind::Sampler);
+    spec.params.insert("z0.gen".into(), 7.0);
+    tr.instrument = InstrumentSpec::Native(spec);
+    tr.score.live = Some(LiveTech {
+        keys: vec![
+            LiveKey {
+                key: 24,
+                tech: None,
+            },
+            LiveKey {
+                key: 25,
+                tech: Some("palm_mute".into()),
+            },
+            LiveKey {
+                key: 26,
+                tech: Some("dead_note".into()),
+            },
+        ],
+        pedal: Some(LivePedal {
+            cc: 64,
+            tech: "harmonic".into(),
+        }),
+    });
+    let track = tr.id;
+    p.tracks.push(tr);
+    let mut rig = Rig::new();
+    let snap = Snapshot::compile(&p, 1);
+    for unit in cantus_engine::inst::units_for(&snap, 48_000.0, |_, _| false) {
+        rig.tx.push(EngineMessage::AddInstrument(unit)).unwrap();
+    }
+    rig.snapshot(&p);
+    rig.tx
+        .push(EngineMessage::SetLiveTrack(Some(track)))
+        .unwrap();
+    rig.tx.push(EngineMessage::Play).unwrap();
+    rig.play("warm", 4);
+    rig.allocations.clear();
+    let ev = |status: u8, data1: u8, data2: u8| {
+        EngineMessage::Midi(cantus_engine::MidiEvent {
+            status,
+            data1,
+            data2,
+        })
+    };
+    for i in 0..40u8 {
+        rig.tx.push(ev(0x90, 24 + i % 3, 100)).unwrap();
+        rig.tx.push(ev(0x80, 24 + i % 3, 0)).unwrap();
+        rig.tx
+            .push(ev(0xB0, 64, if i % 2 == 0 { 127 } else { 0 }))
+            .unwrap();
+        rig.tx.push(ev(0x90, 40 + i % 12, 100)).unwrap();
+        rig.play("the live zone", 1);
+        rig.tx.push(ev(0x80, 40 + i % 12, 0)).unwrap();
+    }
+    assert!(
+        rig.allocations.iter().all(|(_, n)| *n == 0),
+        "the live zone allocated: {:?}",
+        rig.allocations
+    );
+} // r45:roll-views
+
 /// Review 1 of ADR 0062, #13: what a MIDI port's callback runs for a mapped message — the
 /// filter, the interface's ring, the wake (a flag and an unpark: never egui's lock) — and
 /// for a release it must still hand the engine: not one allocation.
@@ -4483,7 +4552,7 @@ fn articulated_notes_never_allocate() {
             50 + i as u8,
             90,
         );
-        n.art = Some(NoteArt {
+        n.set_art(Some(NoteArt {
             articulation: if i % 4 == 3 {
                 Articulation::Pizzicato
             } else {
@@ -4493,7 +4562,7 @@ fn articulated_notes_never_allocate() {
             start: None,
             part: None,
             string: None,
-        });
+        }));
         clip.notes.push(n);
     }
     clip.lanes.push(ClipLane::new(
@@ -4573,13 +4642,13 @@ fn arcus_rig(tracks: [(&str, Vec<(&str, f32)>); 2], keys: [u8; 5], live: u8, swi
             let times = [(0i64, 3i64), (2, 2), (4, 1), (5, 2), (6, 2)];
             for ((key, (b, len)), (a, bow)) in keys.iter().zip(times).zip(arts) {
                 let mut n = p.make_note(Ticks::beats(b), Ticks::beats(len), *key, 90);
-                n.art = Some(NoteArt {
+                n.set_art(Some(NoteArt {
                     articulation: a,
                     bow,
                     start: None,
                     part: None,
                     string: None,
-                });
+                }));
                 c.notes.push(n);
             }
             t.clips.push(c);

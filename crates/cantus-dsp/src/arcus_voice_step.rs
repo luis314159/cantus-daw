@@ -373,6 +373,17 @@ impl Voice {
             sr as f64 / f,
         )
         .scaled(kv as f64);
+        // r45:roll — a touched harmonic's bowing, the wood's (ADR 0171).
+        let bw = if self.harm > 1 {
+            bw.touched(self.harm, st.z0())
+        } else {
+            bw
+        };
+        let bw = if self.wood == Some(super::super::Wood::Tratto) {
+            bw.wood()
+        } else {
+            bw
+        };
         self.beta = bw.beta as f32;
         self.f_min = bw.f_min as f32;
         self.f_max = bw.f_max as f32;
@@ -428,6 +439,10 @@ impl Voice {
             // r42 fiddle: the chop's scratch while the bow presses.
             if self.tech == NoteTech::Chop && matches!(self.phase, Phase::Attack | Phase::Hold) {
                 lvl *= math::db_to_gain(CHOP_NOISE_DB);
+            }
+            // r45:roll — wood on the string scrapes: its noise over the hair's (ADR 0171).
+            if self.wood == Some(super::super::Wood::Tratto) {
+                lvl *= math::db_to_gain(10.0);
             }
             for j in 0..span {
                 let w = self.rng.bipolar();

@@ -32,7 +32,8 @@ pub fn carve(
     full: Rect,
 ) -> Rect {
     if !app.score.split_open {
-        return full;
+        // r45:roll-views — the tab lane sits between the roll and the staff (ADR 0172).
+        return super::tab_view::carve(app, ui, track, clip, full);
     }
     let s = Style::current();
     let max_h = (full.height() - s.s(160.0)).max(s.s(60.0));
@@ -55,7 +56,8 @@ pub fn carve(
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(bar));
     super::score_bar::toolbar(app, &mut child, Scope::Clip(track, clip), Place::Split);
     body(app, ui, body_r, Scope::Clip(track, clip), Place::Split);
-    Rect::from_min_max(full.min, pos2(full.right(), rect.top() - s.s(4.0)))
+    let rest = Rect::from_min_max(full.min, pos2(full.right(), rect.top() - s.s(4.0)));
+    super::tab_view::carve(app, ui, track, clip, rest) // r45:roll-views
 }
 
 /// The Score pane: the selected track's part.

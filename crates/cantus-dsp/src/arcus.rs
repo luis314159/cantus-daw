@@ -85,6 +85,9 @@ mod tests_p6;
 #[path = "arcus_tests_pitch.rs"]
 mod tests_pitch;
 #[cfg(test)]
+#[path = "arcus_tests_r45.rs"] // r45:roll — the harmonic and col legno (ADR 0171)
+mod tests_r45;
+#[cfg(test)]
 #[path = "arcus_tests_rest.rs"] // r43:arcus-fix
 mod tests_rest;
 #[cfg(test)]
@@ -159,6 +162,15 @@ pub enum Art {
     Chop,
 }
 
+/// r45:roll — the stick's wood on the string (ADR 0171).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Wood {
+    /// Struck with the stick.
+    Battuto,
+    /// Drawn with the stick.
+    Tratto,
+}
+
 /// Which way the bow is drawn: down (from the frog) is `+`, up is `−`.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub enum BowDir {
@@ -172,6 +184,10 @@ pub enum BowDir {
 /// field `None`: the instrument decides.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
 pub struct NoteHow {
+    /// r45:roll — a natural harmonic's partial (ADR 0171: a touch node at `L/n`); 0 none.
+    pub harmonic: u8,
+    /// r45:roll — col legno (ADR 0171: the stick's wood on the string); `None`: the hair.
+    pub wood: Option<Wood>,
     pub art: Option<Art>,
     pub bow: Option<BowDir>,
     pub start: Option<bow::Start>,

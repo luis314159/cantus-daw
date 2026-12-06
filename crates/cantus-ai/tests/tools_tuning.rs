@@ -86,7 +86,7 @@ fn a_notes_articulation_is_read_and_survives_a_replace() {
         .iter()
         .flat_map(|t| t.clips.iter())
         .flat_map(|c| c.notes.iter())
-        .map(|n| n.art)
+        .map(|n| n.art())
         .collect();
     assert_eq!(
         arts,

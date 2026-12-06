@@ -221,6 +221,39 @@ pub fn art_codes(art: cantus_core::note_art::NoteArt) -> (u8, u8) {
     (a, b)
 }
 
+/// r45:roll — a note's techniques as Exemplar's plucked string plays them (ADR 0171): a
+/// harmonic without a partial is the 12th fret's (2), a bend without an amount a whole tone.
+pub fn pluck_of(t: &cantus_core::play_profile::NoteTech) -> cantus_dsp::exemplar::art::Pluck {
+    use cantus_core::play_profile::tech;
+    use cantus_dsp::exemplar::art::{Connect, Pluck};
+    let connect = if t.has(tech::HAMMER_ON) {
+        Connect::Hammer
+    } else if t.has(tech::PULL_OFF) {
+        Connect::Pull
+    } else if t.has(tech::SLIDE) {
+        Connect::Slide
+    } else {
+        Connect::None
+    };
+    let harmonic = [tech::HARMONIC, tech::HARMONIC_ARTIFICIAL]
+        .into_iter()
+        .find_map(|h| t.value_of(h))
+        .map_or(0, |v| if v <= 1 { 2 } else { v.min(8) as u8 });
+    Pluck {
+        palm: t.has(tech::PALM_MUTE),
+        dead: t.has(tech::DEAD_NOTE),
+        harmonic,
+        connect,
+        slide: t.value_of(tech::SLIDE).unwrap_or(0),
+        bend_ct: t
+            .value_of(tech::BEND)
+            .map_or(0, |v| if v == 0 { 200 } else { v }),
+        release_ct: t
+            .value_of(tech::RELEASE_BEND)
+            .map_or(0, |v| if v == 0 { 200 } else { v }),
+    }
+}
+
 /// The instrument's numbers into [`Globals`].
 fn global(g: &mut Globals, key: &str, v: f32) {
     match key {
@@ -617,6 +650,18 @@ impl InstrumentUnit for Unit {
     fn note_art(&mut self, id: u64, art: cantus_core::note_art::NoteArt) {
         let (a, b) = art_codes(art);
         self.ex.note_art(id, a, b);
+    }
+
+    /// r45:roll — the note's techniques (ADR 0170, 0171): the bowed view as before, and a
+    /// plucked string's techniques when it holds any.
+    fn note_tech(&mut self, id: u64, tech: cantus_core::play_profile::NoteTech) {
+        if let Some(a) = tech.art() {
+            self.note_art(id, a);
+        }
+        let p = pluck_of(&tech);
+        if p.any() {
+            self.ex.note_pluck(id, p);
+        }
     }
 
     fn note_on_seq(&mut self, note: NoteOn, ordinal: u32) {
