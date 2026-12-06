@@ -366,6 +366,17 @@ fn words(ui: &egui::Ui, r: egui::Rect, s: &crate::kit::Style, text: &str, ink: e
     });
 }
 
+/// A column's head: the section role, in full ink.
+fn column_head(ui: &egui::Ui, r: egui::Rect, s: &crate::kit::Style, text: &str) {
+    use crate::kit::text::{self, Elide, Policy, Role, Text};
+    let tx = Text::new(text, Role::Section, s.t.text)
+        .align(egui::Align2::LEFT_CENTER)
+        .policy(Policy::Elide(Elide::End));
+    crate::kit::with_brush(ui.painter(), |b| {
+        let _ = text::paint(b, r, &tx, s.tk());
+    });
+}
+
 /// A compact button filling `r`; its response.
 fn key_at(
     ui: &egui::Ui,
@@ -595,7 +606,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
                         &lines,
                         Role::Body,
                         s.tk(),
-                        s.t.text_dim,
+                        s.t.text,
                         egui::Align2::LEFT_TOP,
                     );
                 });
@@ -613,7 +624,9 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
             .iter()
             .enumerate()
             {
-                words(ui, c[i], &s, &t(key), s.t.text_dim);
+                // Full ink (text_dim on the sheet read 4.1:1 in Night at 100 %); a section's
+                // face tells the heads from the rows.
+                column_head(ui, c[i], &s, &t(key));
             }
             egui::ScrollArea::vertical()
                 .max_height(s.s(ROW_H * 10.0))
@@ -633,7 +646,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
                             egui::vec2(s.s(w), s.s(ROW_H)),
                             egui::Sense::hover(),
                         );
-                        words(ui, r, &s, &t("roll.map.empty"), s.t.text_dim);
+                        words(ui, r, &s, &t("roll.map.empty"), s.t.text);
                     }
                 });
             ui.add_space(s.s(6.0));

@@ -111,7 +111,38 @@ overflowed the sample reader's position). ADR 0171's junction text was corrected
 
 ## Tests
 
-TESTS_HERE
+Run on Windows in this session (round 45's second `roll` session; no whole-workspace suite, no
+WSL check — the integrator's):
+
+| Where | Tests | Result |
+|---|---|---|
+| `cantus-dsp` lib, whole (Arcus's and Exemplar's nulls among them) | 1 582 | green (122 ignored, as before) |
+| — of them the techniques': `exemplar::art_pluck_tests` 12, `arcus::tests_r45` 5 | 17 | green; 6 of them written failing first (review A-M3 ×3, A-M4, A-L1, A-L2) |
+| `cantus-engine` goldens: `null_tests` 7, `inst_pulsus` 26, `send_tap` 7 | 40 | green — **no golden moved, `DSP_VERSION` unchanged** |
+| `cantus-engine`: `tech_map` 2, `rt_memory` 68 | 70 | green |
+| `cantus-ui`: `roll_techniques_e2e` (the guitar part, the violin part, the strum tool, **the map's editor through `CantusApp::assemble`**) | 4 | green |
+| `cantus-ui`: `kit_lint` 4; the lib's `i18n::` and `piano_roll` tests | 4 + 16 | green |
+| `cargo clippy -p cantus-dsp -p cantus-engine -p cantus-ui --all-targets`, `-D warnings` | — | clean; `rustfmt --check` clean on every file touched |
+
+Every note without techniques plays to the bit as before (Exemplar at block sizes 64, 37 and
+512; Arcus at 256 and 61); the techniques' tests are tied to the recordings' measures and say so.
+
+## The design sheet
+
+`docs/round45/roll/`: 40 shots by `cargo run -p cantus-ui --example shoot_roll -- docs/round45/roll`
+— the guitar and the violin parts near and far, and the hosted library's **technique map window**
+(near; a row listening), each in Night and Paper, English and Spanish, at 100 and 125 %. Looked
+at at real size: nothing crosses, cuts or collides (the map's kind column was widened for
+*Programa*; its remove key is drawn, the faces having no ✕ — the strum strip's chuck is × for the
+same reason). Measured (`tools/roll/contrast.py`, the lane's marks on their ground, the 90th
+percentile of each mark's body): guitar 4.51:1 at weakest (Night) and 4.62:1 (Paper), violin
+6.00:1 and 6.29:1 — every mark over 3:1. The map's shots: the lane under the dialog's scrim is
+dimmed on purpose (not for reading); in the window, every word's ink measured against the
+surface it sits on is at least 4.5:1 once the lead and the column heads were given full ink
+(text_dim on the dialog's sheet read 4.1:1 in Night at 100 %). The kit's own secondary key in
+Paper keeps its approved white-on-white outline (1.9:1; its word is what reads). A one-pixel speck
+inside the window in every map shot (at the same place in every theme and language) is the CPU
+rasteriser's, not the window's: nothing is drawn over the sheet there.
 
 ## Verified only in emulation
 
