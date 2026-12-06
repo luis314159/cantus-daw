@@ -79,6 +79,11 @@ pub fn rows(track: &Track, clip: &Clip, all: bool) -> Option<Vec<Row>> {
             .map(|key| Row {
                 key,
                 name: match named.iter().find(|(k, _)| *k == key) {
+                    // The playing profile's General MIDI names (Tympanum's, Exemplar's kits)
+                    // in the same locale keys the kits' rows always used (`drums.gm.*`).
+                    Some((_, raw)) if raw == cantus_core::pads::import::gm_name(key) => {
+                        crate::i18n::t(&format!("drums.gm.{key}"))
+                    }
                     Some((_, raw)) => super::drum_names::row_name(raw, key),
                     None => cantus_core::pitch_name(key),
                 },
