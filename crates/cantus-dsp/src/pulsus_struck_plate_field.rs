@@ -136,6 +136,15 @@ struct Band {
     /// firing it there would throw it away: `drive` returns nothing and `tick` is what reads the
     /// filter. That cost 1.4 dB of the click's energy until this file's own test measured it.
     pending: f64,
+    // r45:tympanum — the bell's attack (round 45, second pass).
+    /// **The glow**: a burst of this band's noise that a bell stroke sets off and that dies on
+    /// its own time constant - its energy at the strike a measured share of the band's modal
+    /// energy, as the click's is, so it holds at every velocity. Its filter, that share, its
+    /// per-sample decay and where its amplitude is now.
+    glow: Third,
+    glow_share: f64,
+    glow_k: f64,
+    glow_amp: f64,
 }
 
 /// The field, sounding.
@@ -143,6 +152,8 @@ struct Band {
 pub(crate) struct Field {
     bands: Vec<Band>,
     rng: u32,
+    /// Where `rng` starts, so [`Field::renew`] can put it back.
+    rng0: u32,
     on: bool,
     /// A strike is waiting for the energy that tells the click how loud to be. It fires on the
     /// first [`Field::drive`] after the strike, which is at most [`EVERY`] samples later - under
@@ -152,6 +163,14 @@ pub(crate) struct Field {
     /// Energy multipliers, 1.0 unless the sweep's environment says otherwise.
     click_gain: f64,
     level_gain: f32,
+    /// The glow's own noise (so a plate that never glows draws exactly what it drew before),
+    /// where it starts, whether a stroke has asked for one and whether one is sounding.
+    glow_rng: u32,
+    glow_rng0: u32,
+    glow_armed: bool,
+    glow_live: bool,
+    /// Where a glow is let go: 120 dB under the loudest band it started with.
+    glow_floor: f64,
 }
 
 /// The window the click's share was measured over: the **first millisecond**, unwindowed and
@@ -246,20 +265,32 @@ impl Field {
                 k: crate::math::exp(-1.0 / (TAU * rate)),
                 click: Third::new(hz, rate),
                 pending: 0.0,
+                glow: Third::new(hz, rate),
+                glow_share: 0.0,
+                glow_k: 0.0,
+                glow_amp: 0.0,
                 share: crate::math::powf(10.0f64, click_at(hz) / 10.0),
                 ir: e,
             });
         }
+        // Mixed before it is used, and only then forced odd. `(salt as u32) | 1` alone maps
+        // 0x51E6 and 0x51E7 to the same state, so two plates next to each other in a kit would
+        // share a field - which this file's own test caught.
+        let rng = {
+            let mut z = salt ^ 0x9E37_79B9_7F4A_7C15;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            ((z ^ (z >> 31)) as u32) | 1
+        };
+        let glow_rng = rng.rotate_left(16) ^ 0x6A09_E667 | 1;
         Field {
-            // Mixed before it is used, and only then forced odd. `(salt as u32) | 1` alone maps
-            // 0x51E6 and 0x51E7 to the same state, so two plates next to each other in a kit
-            // would share a field - which this file's own test caught.
-            rng: {
-                let mut z = salt ^ 0x9E37_79B9_7F4A_7C15;
-                z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-                z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-                ((z ^ (z >> 31)) as u32) | 1
-            },
+            glow_rng,
+            glow_rng0: glow_rng,
+            glow_armed: false,
+            glow_live: false,
+            glow_floor: 0.0,
+            rng,
+            rng0: rng,
             bands,
             on: true,
             armed: false,
@@ -291,9 +322,46 @@ impl Field {
         }
     }
 
+    /// At rest and as new: its noise back at its first draw (a kit's reset, round 45).
+    pub(crate) fn renew(&mut self) {
+        self.rest();
+        self.rng = self.rng0;
+        self.glow_rng = self.glow_rng0;
+    }
+
+    /// The glow a stroke can set off, per band: `(Hz, share dB, tau ms)` read at each band's
+    /// centre within a sixth of an octave, nothing elsewhere. Off the audio thread; an empty
+    /// table is no glow, and then nothing here differs by a bit.
+    pub(crate) fn set_glow(&mut self, table: &[(f64, f32, f32)]) {
+        let rate = self.rate;
+        for (i, b) in self.bands.iter_mut().enumerate() {
+            let hz = 200.0 * crate::math::exp2(i as f64 / 3.0);
+            let near = table
+                .iter()
+                .find(|r| crate::math::log2(r.0 / hz).abs() < 1.0 / 6.0);
+            (b.glow_share, b.glow_k) = match near {
+                Some(&(_, db, ms)) if ms > 0.0 => (
+                    crate::math::powf(10.0f64, db as f64 / 10.0),
+                    crate::math::exp(-1.0 / (ms as f64 * 1.0e-3 * rate)),
+                ),
+                _ => (0.0, 0.0),
+            };
+        }
+    }
+
+    /// A stroke that glows: the burst is set on the next [`Field::drive`], from the energy it
+    /// reads there, as the click is.
+    pub(crate) fn strike_glow(&mut self) {
+        self.glow_armed = true;
+    }
+
     pub(crate) fn rest(&mut self) {
         self.armed = false;
+        self.glow_armed = false;
+        self.glow_live = false;
         for b in &mut self.bands {
+            b.glow.reset();
+            b.glow_amp = 0.0;
             b.click.reset();
             b.pending = 0.0;
             for m in 0..2 {
@@ -329,6 +397,18 @@ impl Field {
             let want = b.share * self.click_gain * b.want[0] * CLICK_WINDOW * rate;
             b.pending = (want / b.ir).sqrt();
         }
+        if self.glow_armed {
+            self.glow_armed = false;
+            let mut top = 0.0f64;
+            for b in &mut self.bands {
+                if b.glow_share > 0.0 && b.want[0] > 0.0 {
+                    b.glow_amp = (b.glow_share * b.want[0]).sqrt();
+                    top = top.max(b.glow_amp);
+                    self.glow_live = true;
+                }
+            }
+            self.glow_floor = top * 1.0e-6;
+        }
     }
 
     pub(crate) fn bands(&self) -> usize {
@@ -362,6 +442,31 @@ impl Field {
                 let n = b.noise[m].tick(w) * b.norm * 1.732_050_8;
                 *o += n * b.env[m].sqrt() * b.ratio[m] as f64 * level;
             }
+        }
+        if self.glow_live {
+            // One event for both lanes, as the click is. It ends when every band is 120 dB under
+            // the loudest one's start.
+            let mut g = 0.0f64;
+            let mut any = false;
+            for b in &mut self.bands {
+                if b.glow_amp <= 0.0 {
+                    continue;
+                }
+                self.glow_rng ^= self.glow_rng << 13;
+                self.glow_rng ^= self.glow_rng >> 17;
+                self.glow_rng ^= self.glow_rng << 5;
+                let w = (self.glow_rng as f64 / u32::MAX as f64) * 2.0 - 1.0;
+                g += b.glow.tick(w) * b.norm * 1.732_050_8 * b.glow_amp;
+                b.glow_amp *= b.glow_k;
+                if b.glow_amp < self.glow_floor {
+                    b.glow_amp = 0.0;
+                } else {
+                    any = true;
+                }
+            }
+            self.glow_live = any;
+            out[0] += g;
+            out[1] += g;
         }
         (out[0] as f32, out[1] as f32)
     }

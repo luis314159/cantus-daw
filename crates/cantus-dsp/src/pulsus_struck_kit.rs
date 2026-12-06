@@ -30,6 +30,7 @@
 //! head drives, which this exchange does not make. Until it does, they stay silent.
 
 use super::bake::Baked;
+use super::plate::voice::{Plate, PlateDef, BELL, BOW, EDGE};
 use super::Drum;
 use crate::math;
 use crate::pulsus::measured::law::LAW_VELS;
@@ -51,14 +52,31 @@ pub(crate) mod tom3_data;
 pub(crate) const KICK_TABLE: u8 = 4;
 pub(crate) const SNARE_TABLE: u8 = 5;
 pub(crate) const TOM_TABLES: [u8; 3] = [6, 7, 8];
+// r45:tympanum — the struck plates (ADR 0174).
+/// The measured tables whose places the struck **plates** take (round 45): the ride.
+pub(crate) const RIDE_TABLE: u8 = 3;
+pub(crate) const PLATE_TABLES: [u8; 1] = [RIDE_TABLE];
+
+/// Whether the struck piece standing in `table`'s place is a plate (a cymbal) and not a drum.
+pub(crate) fn is_plate(table: u8) -> bool {
+    PLATE_TABLES.contains(&table)
+}
+
+/// The plate a plate table plays.
+fn plate_def(table: u8) -> Option<&'static PlateDef> {
+    match table {
+        RIDE_TABLE => Some(&super::plate::RIDE_PLATE),
+        _ => None,
+    }
+}
 
 /// How many of a kit's pieces this table can hold at once, each its own drum: the tom tables
-/// have [`TOM_PLACES`], the kick and the snare one. A kit asking for more than a table holds
-/// would put two of its pieces on one drum again, so the kits are held to it by a test.
+/// have [`TOM_PLACES`], the kick, the snare and the ride one. A kit asking for more than a table
+/// holds would put two of its pieces on one drum again, so the kits are held to it by a test.
 pub(crate) fn places(table: u8) -> usize {
     if TOM_TABLES.contains(&table) {
         TOM_PLACES
-    } else if table == KICK_TABLE || table == SNARE_TABLE {
+    } else if table == KICK_TABLE || table == SNARE_TABLE || is_plate(table) {
         1
     } else {
         0
@@ -67,11 +85,24 @@ pub(crate) fn places(table: u8) -> usize {
 
 /// Whether a struck piece stands in this measured table's place — asked by the kit's
 /// microphone paths, which treat a recorded table as two sides of a plate and give a mono
-/// microphone that side alone. A struck piece is ONE object: it has no other side, so a
-/// path that asked it for one would hear nothing at all (`tympanum_model::one_source`).
-/// Held to the bank's own pieces by a test, so the two cannot drift apart.
+/// microphone that side alone. A struck piece is ONE object: a mono microphone hears its main,
+/// never a side alone (`tympanum_model::one_source`); a struck plate's side lane is what a
+/// *pair* hears it broad by. Held to the bank's own pieces by a test, so the two cannot drift
+/// apart.
 pub(crate) fn stands_in(table: u8) -> bool {
-    table == KICK_TABLE || table == SNARE_TABLE || TOM_TABLES.contains(&table)
+    table == KICK_TABLE || table == SNARE_TABLE || TOM_TABLES.contains(&table) || is_plate(table)
+}
+
+/// Where on a plate a stroke lands, from the pad's `openness` (a ride's zone: 0 the bow, 1 the
+/// bell, −1 the edge — `tympanum_voicing`'s `Measured::zone`).
+pub(crate) fn zone_of(openness: f32) -> usize {
+    if openness >= 0.5 {
+        BELL
+    } else if openness <= -0.5 {
+        EDGE
+    } else {
+        BOW
+    }
 }
 
 /// Where a piece's lane goes: `(bus, left, right)`.
@@ -233,9 +264,59 @@ fn play_baked(
     any
 }
 
+/// A struck plate in the kit (round 45, ADR 0174): one cymbal, its two lanes.
+///
+/// A plate neither hears the drums nor is heard by them yet: the exchange is the drums' (a
+/// pressure on a head), and what a ride's air does to a snare's wires is unmeasured and left out
+/// rather than guessed. The drums' bits are therefore exactly what they were with a plate
+/// sounding beside them (`a_plate_beside_the_drums_leaves_their_bits_alone`).
+#[derive(Clone)]
+struct PlatePiece {
+    table: u8,
+    piece: u8,
+    bus: u8,
+    gain: f32,
+    plate: Plate,
+    main: Vec<f32>,
+    side: Vec<f32>,
+}
+
+impl PlatePiece {
+    /// Render up to [`LANE`] frames into `left`/`right` (`left` the main plus the side, `right`
+    /// the main less it, the measured bank's convention) and hand them on.
+    fn render(
+        &mut self,
+        left: &mut [f32],
+        right: &mut [f32],
+        out: &mut LaneOut<'_>,
+        gain: f32,
+    ) -> bool {
+        if !self.plate.active() {
+            return false;
+        }
+        let n = left.len().min(right.len());
+        let g = self.gain * gain;
+        let mut at = 0;
+        // In stretches of the plate's own lane (Pulsus never asks for more than one at once).
+        while at < n {
+            let c = (n - at).min(LANE);
+            self.plate.render(&mut self.main[..c], &mut self.side[..c]);
+            for i in 0..c {
+                let (m, s) = (self.main[i] * g, self.side[i] * g);
+                left[at + i] = m + s;
+                right[at + i] = m - s;
+            }
+            at += c;
+        }
+        out(self.bus, &left[..n], &right[..n]);
+        true
+    }
+}
+
 /// Every struck piece of a kit.
 pub(crate) struct Bank {
     pieces: Vec<Piece>,
+    plates: Vec<PlatePiece>,
     /// How much the pieces hear each other (1: as the air carries it; 0: not at all, and
     /// then nothing here differs from pieces rendered alone, to the bit).
     pub sympathy: f32,
@@ -333,8 +414,23 @@ impl Bank {
                 &tom3_data::spec(),
             ));
         }
+        let plates = PLATE_TABLES
+            .iter()
+            .filter_map(|&t| {
+                plate_def(t).map(|def| PlatePiece {
+                    table: t,
+                    piece: NO_PIECE,
+                    bus: 0,
+                    gain: 1.0,
+                    plate: Plate::new(def, sr as f64),
+                    main: vec![0.0; LANE],
+                    side: vec![0.0; LANE],
+                })
+            })
+            .collect();
         Bank {
             pieces,
+            plates,
             sympathy: 1.0,
             far: FAR,
             hears: HEARS,
@@ -343,11 +439,44 @@ impl Bank {
         }
     }
 
+    /// A hit on a struck plate, landing where `openness` says (a ride's zone). Allocation-free.
+    fn strike_plate(&mut self, h: &Strike, openness: f32) -> bool {
+        let Some(p) = self.plates.iter_mut().find(|p| p.table == h.table) else {
+            return false;
+        };
+        p.piece = h.piece;
+        p.bus = h.bus;
+        p.gain = h.gain;
+        p.plate.voice(h.ratio as f64, h.decay as f64);
+        p.plate.strike(h.vel, zone_of(openness));
+        true
+    }
+
+    /// Whether a bell stroke on a plate plays the bell's own family of modes (round 45).
+    pub(crate) fn set_bell_family(&mut self, on: bool) {
+        for p in &mut self.plates {
+            p.plate.set_bell_family(on);
+        }
+    }
+
+    /// A hand on a plate (a cymbal's note-off that grabs, a stop): it dies as a hand makes it.
+    pub(crate) fn grab(&mut self, table: u8, bus: u8) {
+        for p in &mut self.plates {
+            if p.table == table && p.bus == bus {
+                p.plate.choke();
+            }
+        }
+    }
+
     /// Give a piece its bake, or take it back (`None`: the live voice again). **Off the audio
     /// thread, with the kit**: an `Arc` whose last clone this drops would be freed here. Any
     /// take still ringing stops, because a bake's takes are reached by number and the new
     /// bake's number means another stroke.
     pub(crate) fn set_baked(&mut self, table: u8, piece: u8, b: Option<Arc<Baked>>) -> bool {
+        if is_plate(table) {
+            // A plate's bake is two lanes; until it holds them a plate plays live.
+            return false;
+        }
         let Some(i) = self.place(table, piece) else {
             return false;
         };
@@ -396,6 +525,14 @@ impl Bank {
 
     /// A hit; `false` when no struck piece stands in the table's place. Allocation-free.
     pub(crate) fn strike(&mut self, h: &Strike) -> bool {
+        self.strike_at(h, 0.0)
+    }
+
+    /// A hit, with where it lands on a plate (`openness`: a ride's zone; nothing to a drum).
+    pub(crate) fn strike_at(&mut self, h: &Strike, openness: f32) -> bool {
+        if is_plate(h.table) {
+            return self.strike_plate(h, openness);
+        }
         let Some(i) = self.place(h.table, h.piece) else {
             return false;
         };
@@ -459,7 +596,7 @@ impl Bank {
     }
 
     pub(crate) fn any(&self) -> bool {
-        self.pieces.iter().any(|p| p.alive())
+        self.pieces.iter().any(|p| p.alive()) || self.plates.iter().any(|p| p.plate.active())
     }
 
     pub(crate) fn silence(&mut self) {
@@ -469,6 +606,25 @@ impl Bank {
             p.strokes = 0;
             p.heads = [Head::default(); MAX_HEADS];
         }
+        for p in &mut self.plates {
+            p.plate.reset();
+        }
+    }
+
+    /// The plates after the drums, each on its own lane, `n ≤ LANE` frames at a time.
+    fn run_plates(
+        &mut self,
+        left: &mut [f32],
+        right: &mut [f32],
+        out: &mut LaneOut<'_>,
+        gain: f32,
+    ) -> bool {
+        let n = left.len().min(right.len());
+        let mut any = false;
+        for p in &mut self.plates {
+            any |= p.render(&mut left[..n], &mut right[..n], out, gain);
+        }
+        any
     }
 
     /// Render `left.len()` frames: each sounding piece into the lane (cleared first; a drum's
@@ -528,16 +684,16 @@ impl Bank {
                 out(p.bus, left, right);
                 any = true;
             }
-            return any;
+            return self.run_plates(left, right, out, gain) || any;
         }
         if !self.pieces.iter().any(|p| p.alive()) {
-            // nothing sounds: the clock still runs (it counts the samples, however they are
+            // no drum sounds: the clock still runs (it counts the samples, however they are
             // cut into calls) and the air between the pieces is still
             self.clock += n as u64;
             for p in &mut self.pieces {
                 (p.was, p.now, p.due) = ([0.0; AIR], [0.0; AIR], false);
             }
-            return false;
+            return self.run_plates(left, right, out, gain);
         }
         for p in &mut self.pieces {
             p.lane[..n].iter_mut().for_each(|x| *x = 0.0);
@@ -647,7 +803,7 @@ impl Bank {
                 any = true;
             }
         }
-        any
+        self.run_plates(left, right, out, gain) || any
     }
 }
 
@@ -683,6 +839,7 @@ impl Clone for Bank {
                     heads: p.heads,
                 })
                 .collect(),
+            plates: self.plates.clone(),
             sympathy: self.sympathy,
             far: self.far,
             hears: self.hears,

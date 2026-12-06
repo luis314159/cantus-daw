@@ -71,6 +71,99 @@ pub(crate) mod ride_data;
 
 pub(crate) use ride_data::Line;
 
+// r45:tympanum — the plate in the kit (ADR 0174).
+/// The bell's own lines, decays and weights, as its takes measured them (generated).
+#[path = "pulsus_struck_plate_bell_data.rs"]
+pub(crate) mod bell_data;
+/// The bell's attack, as a burst a band (generated).
+#[path = "pulsus_struck_plate_bell_glow_data.rs"]
+pub(crate) mod bell_glow_data;
+/// The plate as the kit plays it: the set, the bank and the field as one voice, struck by zone
+/// and velocity, choked by a hand, two lanes.
+#[path = "pulsus_struck_plate_voice.rs"]
+pub(crate) mod voice;
+/// Where a ride is struck, as a drive: each zone against the bow (generated).
+#[path = "pulsus_struck_plate_zones_data.rs"]
+pub(crate) mod zones_data;
+
+/// The scatter a mode's drive has from one place struck to another, dB: the measured 8.4 dB per
+/// mode (gap-density) is the strike and the microphone together, so a strike's own is
+/// `8.4/sqrt(2)`, and the ratio of two independent strikes' is that times `sqrt(2)` again.
+const ZONE_SCATTER_DB: f64 = 8.4;
+
+/// The ride as the kit has it (round 45): its spec and lanes as `the_rides_first_sound` heard
+/// them, the bell and the edge as the recordings' own difference from the bow, and the force at
+/// each velocity that puts its first 80 ms on the recorded ride's level law
+/// (`the_struck_ride_follows_the_recorded_ride_s_level_law` holds it; `ride_force_dump` prints
+/// it again from both renders).
+pub(crate) const RIDE_PLATE: voice::PlateDef = voice::PlateDef {
+    spec: &RIDE,
+    top: ride_data::RIDE_TOP,
+    zones: [
+        voice::ZoneShape {
+            drive_db: &[],
+            scatter_db: 0.0,
+        },
+        voice::ZoneShape {
+            drive_db: zones_data::BELL,
+            scatter_db: ZONE_SCATTER_DB,
+        },
+        voice::ZoneShape {
+            drive_db: zones_data::EDGE,
+            scatter_db: ZONE_SCATTER_DB,
+        },
+    ],
+    // `ride_force_dump`, 2026-12-05: the recorded ride's first 80 ms (model 6) less the plate's
+    // at 1 N, at each of the law's velocities (one pass is exact: the plate is linear in force).
+    force_db: [
+        -72.71, -67.60, -61.85, -56.09, -50.23, -47.04, -43.73, -41.49, -39.37, -37.75, -35.58,
+        -35.47, -34.39, -33.22, -31.85, -30.00, -29.29,
+    ],
+    bell: Some(voice::Family {
+        spec: &RIDE_BELL,
+        top: bell_data::BELL_TOP,
+        // `bell_force_dump`: the recorded ride's bell (model 6) over its first 80 ms less the
+        // family's at 1 N, at each of the law's velocities.
+        force_db: BELL_FORCE_DB,
+        // `tools/tympanum-phys/bell_glow.py`: the bell's attack, which its lines do not hold.
+        glow: bell_glow_data::BELL_GLOW,
+    }),
+};
+
+// r45:tympanum — the bell family (round 45, second pass).
+/// The bell's band decays over its lines against the bow's, the same measure on both
+/// (`tools/tympanum-phys/bell_shape.py --decay`, every take, 3.2-12.7 kHz): 0.82, 0.76, 0.80,
+/// 0.92, 0.85, 0.85, 0.91, mean 0.844. Under 3 kHz the bell's own lines carry their own decays.
+const BELL_T60_RATIO: f64 = 0.844;
+
+/// The force of a bell stroke at each of the law's velocities, when the family plays it.
+const BELL_FORCE_DB: [f32; 17] = [
+    -72.71, -67.60, -61.85, -56.09, -50.23, -47.04, -43.73, -41.49, -39.37, -37.75, -35.58, -35.47,
+    -34.39, -33.22, -31.85, -30.00, -29.29,
+];
+
+/// **The ride as a bell stroke leaves it** (round 45): the same plate - its geometry, its
+/// families, its splits, its wander and its salt, so every mode no line reached is where the
+/// bow's is - with the **bell's** identified lines anchored on it, carrying the bell's own
+/// decays and weights, and over the lines the bow's law shortened by what the bell's bands
+/// measure.
+///
+/// Why a family of its own and not another drive of the bow's modes: of the bell's 67 lines
+/// with a believed decay, 40 are the bow's lines to within 1.3 Hz (most to 0.3) and ring
+/// 1.6-4.9 times longer than the bow reads them under 410 Hz and 0.46-0.8 times as long over
+/// 850 Hz. One frequency with two decays is not something a re-weighting of one set of modes
+/// can do. What it physically is - the other member of a split pair the identification merged,
+/// excited in another proportion from another place, or the plate's nonlinearity - is not
+/// settled by these data; this family is a stand-in for it (`M22`), and named as one.
+pub(crate) const RIDE_BELL: Spec = Spec {
+    key: "ride-bell",
+    lines: bell_data::BELL_LINES,
+    decay: bell_data::BELL_DECAY,
+    loss: (0.0671 / BELL_T60_RATIO, 2.342e-7 / BELL_T60_RATIO, 1.54),
+    top: &[(11_200.0, 0.98 * BELL_T60_RATIO)],
+    ..RIDE
+};
+
 /// What a plate is: the two measured numbers, the laws, and the lines that carry its low end.
 #[derive(Clone, Debug)]
 pub(crate) struct Spec {

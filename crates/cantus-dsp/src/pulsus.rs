@@ -609,6 +609,17 @@ impl Pulsus {
         }
     }
 
+    // r45:tympanum — the bell family (round 45, second pass).
+    /// Whether the struck ride's bell plays the bell's own family of modes (round 45, second
+    /// pass) instead of the bow's modes driven as the bell zone's table says. Off until the
+    /// owner has heard both; a no-op before model 7 has built the struck pieces. Off the audio
+    /// thread, with the kit.
+    pub fn set_bell_family(&mut self, on: bool) {
+        if let Some(b) = self.struck.as_mut() {
+            b.set_bell_family(on);
+        }
+    }
+
     /// What [`Self::set_measured_gen`] was given.
     pub fn measured_gen(&self) -> u8 {
         self.measured_gen
@@ -642,23 +653,37 @@ impl Pulsus {
 
     /// A hit on a measured pad under model 7: the struck piece standing in its table's
     /// place takes it, if there is one.
-    fn strike_struck(&mut self, s: &PadSettings, velocity: u8) -> bool {
+    fn strike_struck(&mut self, s: &PadSettings, velocity: u8, openness: f32) -> bool {
         if self.measured_gen < 7 {
             return false;
         }
         let Some(k) = self.struck.as_deref_mut() else {
             return false;
         };
-        k.strike(&struck::kit::Strike {
-            table: s.measured & !MEASURED_FOOT,
-            // Which piece of the kit it is: two toms that ask for one table are two drums.
-            piece: s.bus,
-            bus: s.bus,
-            vel: velocity.clamp(1, 127) as f32,
-            ratio: math::exp2(s.tune / 12.0),
-            decay: s.decay,
-            gain: s.gain,
-        })
+        // r45:tympanum — where it lands on a plate (a ride's zone); nothing to a drum.
+        k.strike_at(
+            &struck::kit::Strike {
+                table: s.measured & !MEASURED_FOOT,
+                // Which piece of the kit it is: two toms that ask for one table are two drums.
+                piece: s.bus,
+                bus: s.bus,
+                vel: velocity.clamp(1, 127) as f32,
+                ratio: math::exp2(s.tune / 12.0),
+                decay: s.decay,
+                gain: s.gain,
+            },
+            openness,
+        )
+    }
+
+    /// A hand on the struck plate standing in this pad's table's place (model 7), if one is.
+    fn grab_struck(&mut self, s: &PadSettings) {
+        if self.measured_gen < 7 {
+            return;
+        }
+        if let Some(k) = self.struck.as_deref_mut() {
+            k.grab(s.measured & !MEASURED_FOOT, s.bus);
+        }
     }
 
     pub fn set_kit(&mut self, version: u8, seed: u32, hat_cc: u8, hat_invert: bool) {
@@ -817,7 +842,7 @@ impl Pulsus {
             },
         };
         if s.model == 5 {
-            if s.measured & MEASURED_FOOT == 0 && self.strike_struck(&s, velocity) {
+            if s.measured & MEASURED_FOOT == 0 && self.strike_struck(&s, velocity, ctx.openness) {
                 return;
             }
             // A measured piece: its object takes the hit (and chokes its own ring).
@@ -942,6 +967,7 @@ impl Pulsus {
             if let Some(m) = self.measured.as_deref_mut() {
                 m.choke_bus(s.bus, s.measured & !MEASURED_FOOT);
             }
+            self.grab_struck(&s);
             return;
         }
         for v in &mut self.voices {
@@ -1057,6 +1083,15 @@ impl Pulsus {
             for p in &self.pads[..self.pad_count] {
                 if p.model == 5 && p.choke_on_off {
                     m.choke_bus(p.bus, p.measured & !MEASURED_FOOT);
+                }
+            }
+        }
+        if self.measured_gen >= 7 {
+            if let Some(k) = self.struck.as_deref_mut() {
+                for p in &self.pads[..self.pad_count] {
+                    if p.model == 5 && p.choke_on_off {
+                        k.grab(p.measured & !MEASURED_FOOT, p.bus);
+                    }
                 }
             }
         }

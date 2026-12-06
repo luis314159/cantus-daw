@@ -34,6 +34,16 @@ const EVENTS: [(usize, u8, u8); 10] = [
 
 /// Render the groove through a fresh unit in blocks of `block`.
 fn render(s: &NativeSpec, block: usize, frames: usize) -> (Vec<f32>, Vec<f32>, Unit) {
+    render_events(s, &EVENTS, block, frames)
+}
+
+/// Render `events` through a fresh unit in blocks of `block`.
+fn render_events(
+    s: &NativeSpec,
+    events: &[(usize, u8, u8)],
+    block: usize,
+    frames: usize,
+) -> (Vec<f32>, Vec<f32>, Unit) {
     // The app warms the modelled kits with each snapshot (`cache::prepare`).
     cache::warm_modelled("studio");
     let mut u = Unit::new(48_000.0);
@@ -43,8 +53,8 @@ fn render(s: &NativeSpec, block: usize, frames: usize) -> (Vec<f32>, Vec<f32>, U
     let mut e = 0;
     let mut ord = [0u32; 128];
     while at < frames {
-        while e < EVENTS.len() && EVENTS[e].0 <= at {
-            let (_, key, v) = EVENTS[e];
+        while e < events.len() && events[e].0 <= at {
+            let (_, key, v) = events[e];
             if key == 0 {
                 u.controller(Controller::Cc(4), v as f32 / 127.0);
             } else {
@@ -62,7 +72,7 @@ fn render(s: &NativeSpec, block: usize, frames: usize) -> (Vec<f32>, Vec<f32>, U
             }
             e += 1;
         }
-        let next = EVENTS.get(e).map_or(frames, |x| x.0.min(frames));
+        let next = events.get(e).map_or(frames, |x| x.0.min(frames));
         let end = (at + block).min(next.max(at + 1)).min(frames);
         u.process(&mut l[at..end], &mut r[at..end]);
         at = end;
@@ -658,8 +668,9 @@ fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
             .collect::<Vec<u32>>()
     };
     let loud = |x: &[u32]| x.iter().any(|b| f32::from_bits(*b).abs() > 1.0e-4);
-    // The kick (36) and the snare (38) have struck pieces; the crash (49) has none.
-    for key in [36u8, 38, 49] {
+    // The kick (36) and the snare (38) have struck pieces, and since round 45 the ride's bow,
+    // bell and edge (51, 53, 59: the struck plate, ADR 0174); the crash (49) has none yet.
+    for key in [36u8, 38, 49, 51, 53, 59] {
         for model in [1.0f32, 2.0, 3.0] {
             assert!(
                 loud(&render(model, key)),
@@ -667,12 +678,14 @@ fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
             );
         }
     }
-    for key in [36u8, 38] {
+    for key in [36u8, 38, 51, 53, 59] {
         assert!(
             render(2.0, key) != render(3.0, key),
             "key {key} sounds the same at model 3 as at model 2: the struck piece never played"
         );
     }
+    // The ride's three zones are three strokes of one plate, not one.
+    assert!(render(3.0, 51) != render(3.0, 53) && render(3.0, 51) != render(3.0, 59));
     assert_eq!(
         render(2.0, 49),
         render(3.0, 49),
@@ -684,5 +697,143 @@ fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
         cantus_core::InstrumentKind::AcousticDrums.stored_versions(),
         &[("model", 1.0f32)],
         "the default model changed: say so in docs/round43/tympanum.md and ADR 0168"
+    );
+}
+
+// r45:tympanum — the golden through a `Unit` (ADR 0173).
+
+/// FNV-1a over the samples' bits, little-endian (the same on every machine).
+fn fnv(l: &[f32], r: &[f32]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for v in l.iter().chain(r) {
+        for b in v.to_bits().to_le_bytes() {
+            h ^= b as u64;
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+    h
+}
+
+/// The studio kit's groove (`EVENTS`: kick, snare, a tom, the hats with the pedal, the crash,
+/// the ride) through a `Unit` at each `model` — the microphones, the room and the pieces as a
+/// player hears them — pinned to the bit, at two block sizes that must agree first.
+///
+/// Model 3 is the struck kit (`DSP_VERSION` 25, ADR 0173): it moves on purpose as the plates
+/// are wired into it, and each move is stated with its size. Models 1 and 2 are the recorded
+/// tables and must **never** move here: model 1 is what every new Tympanum plays (ADR 0168),
+/// and the struck plates are not allowed to reach it by a single bit.
+#[test]
+fn each_model_s_groove_through_a_unit_is_pinned() {
+    let n = 48_000;
+    let mut got = Vec::new();
+    for model in [1.0f32, 2.0, 3.0] {
+        let s = spec(&[("model", model)]);
+        let (l, r, _) = render_events(&s, &GOLDEN_GROOVE, 64, n);
+        let (l2, r2, _) = render_events(&s, &GOLDEN_GROOVE, 480, n);
+        assert!(
+            l == l2 && r == r2,
+            "model {model}: blocks of 64 and 480 differ"
+        );
+        assert!(l.iter().any(|x| x.abs() > 1e-3), "model {model} is silent");
+        if let Some(dir) = std::env::var_os("CANTUS_GOLDEN_DUMP") {
+            let bytes: Vec<u8> = l
+                .iter()
+                .zip(&r)
+                .flat_map(|(a, b)| a.to_le_bytes().into_iter().chain(b.to_le_bytes()))
+                .collect();
+            std::fs::write(
+                std::path::Path::new(&dir).join(format!("unit_model{model}.f32")),
+                bytes,
+            )
+            .unwrap();
+        }
+        let h = fnv(&l, &r);
+        eprintln!("model {model} groove: {h:#018x}");
+        got.push(h);
+    }
+    assert_eq!(
+        got[..2],
+        GOLDEN_UNIT[..2],
+        "the recorded tables (models 1 and 2) moved: they must not, by a single bit"
+    );
+    assert_eq!(
+        got[2], GOLDEN_UNIT[2],
+        "model 3 (the struck kit) moved: if that was meant, say so with DSP_VERSION and the size \
+         of the change (CANTUS_GOLDEN_DUMP, tools/tympanum-phys/golden_delta.py)"
+    );
+}
+
+/// The golden's groove: every drum and every plate articulation of the studio kit — the kick,
+/// the snare, two toms, the hat closed, open, pedalled shut and by the foot, both crashes, the
+/// ride's bow, bell and edge — each piece struck at least twice, some into their own ring.
+const GOLDEN_GROOVE: [(usize, u8, u8); 18] = [
+    (0, 36, 118),
+    (0, 42, 90),
+    (3_000, 38, 112),
+    (6_000, 42, 60),
+    (6_000, 51, 70),
+    (9_100, 45, 100),
+    (12_000, 49, 120),
+    (13_500, 53, 100),
+    (15_000, 0, 120),
+    (15_050, 46, 100),
+    (18_000, 57, 90),
+    (21_000, 0, 2),
+    (24_000, 51, 96),
+    (27_000, 59, 110),
+    (30_000, 43, 90),
+    (33_000, 44, 80),
+    (36_000, 49, 60),
+    (40_000, 51, 127),
+];
+
+/// Models 1, 2 and 3 — `DSP_VERSION` 25. Recorded 2026-12-05 from the code beta.19 and beta.20
+/// shipped (no sample moved at the pinning: ADR 0173; model 3 was `0x9974_d521_dad3_1d6f`).
+///
+/// Model 3 re-blessed the same day for the struck ride (ADR 0174: the bow, the bell and the edge
+/// struck under model 7): against the pinned groove, max |Δ| 0.63, RMS of Δ −23.8 dBFS, the
+/// groove's RMS 0.1195 → 0.1274 (+0.55 dB) (`golden_delta.py`). Models 1 and 2 the same bits,
+/// key 59 at zone −1 included.
+const GOLDEN_UNIT: [u64; 3] = [
+    0xfb10_7f0c_a170_0a4e,
+    0x3439_f0cb_21ea_4fd2,
+    0x7b43_c50f_4211_de3c,
+];
+
+/// **T-51, the mono-microphone test** (DESIGN section 7.5; ADR 0174): the struck ride is heard
+/// in its own close microphone and in the mono room — both mono, both of which the recorded
+/// tables reach through the plate's *side* alone — and broad in the overhead pair. The design
+/// found the path that would have left a struck plate silent in all three, and named this as the
+/// test nothing in the suite had.
+#[test]
+fn the_struck_ride_is_heard_in_its_mono_microphones_and_broad_in_the_pair() {
+    cache::warm_modelled("studio");
+    let solo = |mic: usize| {
+        let key = format!("o{mic}.solo");
+        let mut u = Unit::new(48_000.0);
+        u.configure(&spec(&[("model", 3.0), (key.as_str(), 1.0)]), &[]);
+        hit(&mut u, 51, 1);
+        let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
+        u.process(&mut l, &mut r);
+        (l, r)
+    };
+    let db = |x: &[f32]| {
+        let e = x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32;
+        10.0 * cantus_dsp::math::log10(e.max(1e-30))
+    };
+    // 8 the ride's own microphone, 11 the mono room: each hears the plate.
+    for (mic, name) in [(8usize, "the ride's microphone"), (11, "the mono room")] {
+        let (l, _) = solo(mic);
+        assert!(
+            db(&l) > -90.0,
+            "{name} does not hear the struck ride: {:.1} dB",
+            db(&l)
+        );
+    }
+    // 9 the overheads: a pair, and the plate broad in it.
+    let (l, r) = solo(9);
+    assert!(
+        db(&l) > -90.0 && l != r,
+        "the overheads hear the ride as one point"
     );
 }

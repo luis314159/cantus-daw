@@ -3879,3 +3879,28 @@ vibrato rocks the hand. The body, the head and the face are a baked picture that
   beside the time-aligned tab lane (his answer to the design sheet).
 - A note's fingering (`<fingering>`, left-hand finger numbers) has no place in `NoteTech`; MusicXML's are read
   and dropped.
+
+<!-- r45:tympanum -->
+- **Model 7's plates after round 45** (`docs/round45/tympanum.md`, ADR 0174). The ride is struck
+  in the kit (bow, bell, edge; two lanes; the golden moved on purpose). What it left, in order:
+  1. **The bell** — done in round 45's second session, **off by default until the owner's ear**:
+     its own family of modes in the ride's bank (its lines, decays and weights) and its attack as a
+     glow a band, 4.44/3.69/4.03 dB a cell against the tables' 5.41/7.47/6.87. Left: the owner's
+     answer on the default (`listen/r45-tympanum/campana`), then a stored switch if he wants one
+     (schema 95 is reserved); a bell-family stroke steps the bow's silent modes while it rings (a
+     front cull of exactly-zero modes would halve that, bit-exact); G2 and G4's centroid still out.
+  1b. **The plate's top rings too long** on every zone (+7 to +16 dB at 3.2–6.3 kHz after a second,
+     the bow's own render): the band law over 3 kHz carries the per-mode scatter's longest modes
+     (`M12` the other way round). Re-derive the per-mode law so the band decay is the measured
+     one; it moves the bow, so a golden re-bless with its size.
+  2. **The hi-hat** (closed, open, the foot; the pedal's position continuous: the design's clutch
+     ring, §2), **the crashes** (their running transfer and the arrest ceiling, §4) and the
+     china: still model 6 under `model` 3. The crash data is in a different shape from the ride's
+     (`crash-data/partials-*.json`: no close microphone, 64 stable lines), so `emit_plate.py`
+     has to learn it first.
+  3. **A plate's bake** (ADR 0169): its takes must hold two lanes (and a zone each), and
+     `can_bake` refuses a plate until they do.
+  4. **The plates in the air exchange**: a ride heard by the snare's wires, the kick heard by the
+     ride — unmeasured, left out.
+  5. **The ride's own low-knee transfer at 500 Hz** (§3.3) and the attack's centroid on soft
+     strokes (G4: 35–43 % dark at soft and mid).

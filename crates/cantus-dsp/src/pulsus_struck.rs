@@ -46,6 +46,10 @@ pub(crate) mod wires;
 #[cfg(test)]
 #[path = "pulsus_struck_tests.rs"]
 mod tests;
+// r45:tympanum — model 7's golden (ADR 0173).
+#[cfg(test)]
+#[path = "pulsus_struck_golden_tests.rs"]
+mod golden_tests;
 
 /// Air: density (kg/m³) and the speed of sound (m/s).
 pub(crate) const RHO0: f64 = 1.2;
