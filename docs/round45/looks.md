@@ -76,9 +76,48 @@ default; the questions are only about what he sees.
 - `culmen.png` — *Culmen quedó con perillas de 36 pt (la talla M del kit) en sus columnas de
   siempre, no 40: ¿así está bien, o quieres el tamaño exacto del boceto?*
 
+## Measured
+
+- **The strips' icons on the glyph's body, every shipped theme (29), 100 % and 125 %**
+  (`tools/looks/icon_contrast.sh`: each head's icon rectangle as drawn, ground and ink through
+  `tools/polish/contrast.py`): the lowest in each theme is between **3.00:1** (Graphite, Blue
+  Hour, Daylight, Ink & Gold, Parchment, Violet) and **3.07:1** (Slate Lapis Night) — every icon
+  at the 3:1 floor or above. The type icons are held at 3:1 on what they sit on by
+  construction (`mixer_strip::head_icon`), so the floor is where they land.
+- **Equal weight**: every user colour at one OKLCH lightness and chroma in every theme
+  (`mixer_head` tests); Percussion's red and Hats' ochre, 2.5× apart in chroma before, now
+  within 1.15×.
+- The head's words keep 4.5:1 on any head (`on_tile`, as before); under *Number band* the name
+  is on the strip's ground in ink 1.
+
 ## Tests
 
-PENDING
+Windows, `RUSTFLAGS=-D warnings`; clippy `-p cantus-ui --all-targets` clean.
+
+- `cantus-ui --lib`: **696 passed**, 0 failed (new: `owner_look_more` 3, `mixer_head` 3,
+  `mixer_mixknob` 2, `mixer_keys` 2, `device_chrome::calm_tests` 1).
+- `tests/looks_e2e.rs` (new, through `CantusApp::assemble` on the demo song): **4 passed** —
+  every round-45 look chosen by a click on its preview's name and found again after a
+  restart; the inspector's mix knob dragged once sets the slot's mix to 0.6 and is one undo
+  step, undone exactly; both sidechain rows from the strip's menu (right-click on the head)
+  key what they say in one undo step each, undone exactly; a strip shows its routed track's
+  type icon, none under *Only a chosen icon*.
+- Related binaries run together (19 with the lib): 855 passed after the fixes below —
+  `owner_look_e2e`, `appearance_settings_e2e`, `appearance_look`, `mixer_icon_e2e`, `device_ux`,
+  `picker`, `picker_warm`, `fx_maximizer`, `fx_frame`, `inst_frame`, `nitor_e2e`,
+  `slate_window_golden`, `mixer_desk`, `mixer_routing`, `inspector`, `inserts_copy_e2e`,
+  `settings_scroll`, and in an earlier batch `mixer39_e2e`, `mixer_menu_sheet`, `mixer_targets`,
+  `inspector_ids_e2e`, `inst_shell`, `picker_context_e2e`, `picker_header_fits`, `slate_e2e`,
+  `slate_budget`, `frame_budget`, `boot_shell`, `device_drops_e2e`.
+- **Tests changed on purpose** (the behaviour they held changed by the owner's answers):
+  `device_ux` presses a window's keys with the pointer on the bar (Calm hides them at rest);
+  `mixer_icon_e2e` expects the type's icon before one is chosen and after the undo;
+  `appearance_settings_e2e` clicks a row's preview tiles (and wheels a row near the page's
+  foot into view); `slate_window_golden` re-blessed (the note in its header: heads, type
+  icons, the insert knob; the diffs' bounding boxes are the docked mixer and the inspector).
+- No new `Command` (the sidechain rows are one `Command::Batch` of existing commands; the
+  undo fuzz's batch arm holds them), no schema, no `DSP_VERSION`, no other golden.
+- **Not run here** (the integrator's): the whole workspace suite and the WSL check.
 
 ## Verified only in emulation
 

@@ -383,17 +383,19 @@ pub fn card(
 ) {
     let k = s.k;
     let pic = Rect::from_center_size(r.center(), vec2(r.height() * 1.6, r.height()));
-    match (choice, face) {
+    let named = match (choice, face) {
         (more::PickerCards::Faces, Some((tex, uv))) => {
             p.image(tex, pic, uv, Color32::WHITE);
+            false
         }
         _ => {
             if let Some(d) = device {
                 with_brush(p, |b| super::picker_cover::card(b, pic, s.r(6.0), s, d));
             }
+            true // the drawing names the unit itself
         }
-    }
-    if let Some(d) = device {
+    };
+    if let Some(d) = device.filter(|_| !named) {
         with_brush(p, |b| {
             let foot = Rect::from_min_max(pos2(pic.left(), pic.bottom() - 16.0 * k), pic.max);
             b.rect(foot, Fill::Solid(with_alpha(Color32::BLACK, 0.45)));

@@ -61,6 +61,7 @@
 //!   counted 24 565 / 20 794 pixels in the mixer (Night / Paper), 7 805 / 6 625 in the
 //!   arrangement (its docked mixer and the inspector) and 904 / 907 in the piano roll (the
 //!   inspector's rows); the renders were looked at, nothing else moved by design.
+//!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438
 //! pixels, all of them bar and beat lines; the fitted slot moved Night's mixer only where

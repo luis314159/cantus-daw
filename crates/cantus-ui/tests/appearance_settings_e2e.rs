@@ -142,6 +142,12 @@ fn find(r: &mut Rig, label: &str, need: usize) -> Choices {
             .find(|t| t.text.trim() == words && t.seen == t.rect && body.contains_rect(t.rect))
             .map(|t| t.rect)
         {
+            // r45:looks — a row near the page's foot is wheeled up first: its preview tiles
+            // (78 pt) would be cut there.
+            if at.bottom() > body.bottom() - 110.0 {
+                r.wheel(body.center(), -1.0, NONE);
+                continue;
+            }
             let row = Rect::from_min_max(
                 egui::pos2(at.right(), at.top() - 6.0),
                 egui::pos2(window.right(), at.bottom() + 6.0),
