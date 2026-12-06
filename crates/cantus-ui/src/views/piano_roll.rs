@@ -479,6 +479,8 @@ pub struct PianoRollView {
     /// fix-ui (review B-M4) — the strum line is armed (the next drag over the chords
     /// strums them), and the line being drawn.
     pub strum_line: bool,
+    /// The track it was armed on (`None`: armed by a tool, for whatever track is open).
+    pub strum_track: Option<TrackId>,
     strum_drag: Option<(Pos2, Pos2)>,
     /// fix-ui (review B-L1) — the pass the roll was last drawn in (its held keys count only
     /// while it is on screen).
@@ -578,6 +580,7 @@ impl Default for PianoRollView {
             last_key_h: 14.0,
             paste_report: None,
             strum_line: false,
+            strum_track: None,
             strum_drag: None,
             shown_pass: 0,
             art_lane: Rect::NOTHING,
@@ -792,7 +795,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let (key, axis) = axis;
     // r39:el-views — the keyboard's depth follows its rows (56 at 8, 72 at 12, 88 at 18).
     let keys_w = s.s(if axis.pads() {
-        PAD_KEYS_W
+        pad_keys_width(ui.ctx(), &axis, &s)
     } else if axis.is_chromatic() {
         keys::width_for(app.piano_roll.key_height)
     } else {
@@ -1093,6 +1096,24 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     }
     app.piano_roll.last_key_h = key_h;
     app.piano_roll.axis = Some((key, axis));
+}
+
+/// fix-ui (review D1) — a kit's row header as wide as its longest name needs (ADR 0175: no
+/// cut words), from [`PAD_KEYS_W`] up to a third of a laptop's roll; points at 100 %.
+pub fn pad_keys_width(ctx: &egui::Context, axis: &Axis, s: &Style) -> f32 {
+    use crate::kit::text::{measure, Role, Text};
+    let widest = (0..axis.len())
+        .map(|l| {
+            measure(
+                ctx,
+                &Text::new(axis.name_ref(l), Role::Label, s.t.text),
+                s.tk(),
+            )
+            .x / s.k
+        })
+        .fold(0.0f32, f32::max);
+    // The name sits 6 points in from each side of the key.
+    (widest + 14.0).clamp(PAD_KEYS_W, 260.0)
 }
 
 /// fix-ui (review B-H1): the axis the roll lays out for a clip — the drum grid's rows (with

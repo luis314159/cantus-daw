@@ -70,6 +70,10 @@ pub const LATE_SECS: f64 = 1.0;
 pub struct ClipboardState {
     /// What was copied last, here or (read from the system clipboard) anywhere.
     pub board: Option<Clipboard>,
+    /// fix-ui (review N2) — the technique map of the one track the last copy here came from
+    /// (`None`: several tracks, or none had one): a hosted map's own techniques are pasted by
+    /// their names into the target's map.
+    pub source_map: Option<cantus_core::play_profile_map::TechMap>,
     /// This frame's `Event::Paste` text, while the shortcuts run.
     pub paste_text: Option<String>,
     /// A paste waiting for the system clipboard.
@@ -97,6 +101,7 @@ impl Default for ClipboardState {
             anchor: None,
             session: nonce(),
             inserts: Vec::new(),
+            source_map: None,
         }
     }
 }
@@ -243,6 +248,7 @@ impl CantusApp {
 
     /// *Copy*: notes in the piano roll, clips or a time range in the arrangement.
     pub fn clipboard_copy(&mut self) {
+        self.clipboard.source_map = self.copy_source_map();
         match self.focus {
             EditFocus::PianoRoll => {
                 self.copy_notes();
@@ -254,8 +260,34 @@ impl CantusApp {
         }
     }
 
+    /// fix-ui (review N2) — the map of the one track a copy now would come from.
+    fn copy_source_map(&self) -> Option<cantus_core::play_profile_map::TechMap> {
+        let mut tracks: Vec<TrackId> = match self.focus {
+            EditFocus::PianoRoll => self.selected_track.into_iter().collect(),
+            EditFocus::Arrangement => self.clip_selection().iter().map(|(t, _)| *t).collect(),
+            EditFocus::Mixer => Vec::new(),
+        };
+        tracks.dedup();
+        match tracks[..] {
+            [t] => self.project().track(t)?.tech_map.as_deref().cloned(),
+            _ => None,
+        }
+    }
+
+    /// The map a paste's notes come from: the copy's, while the board is still the one
+    /// copied here.
+    fn paste_source_map(&self) -> Option<cantus_core::play_profile_map::TechMap> {
+        let ours = self
+            .clipboard
+            .board
+            .as_ref()
+            .is_some_and(|b| b.origin == self.clipboard_origin());
+        ours.then(|| self.clipboard.source_map.clone()).flatten()
+    }
+
     /// *Cut*: a copy, then one undo step that removes what was copied.
     pub fn clipboard_cut(&mut self) {
+        self.clipboard.source_map = self.copy_source_map();
         match self.focus {
             EditFocus::PianoRoll => {
                 if let Some((track, clip, ids)) = self.copy_notes() {
@@ -556,7 +588,13 @@ impl CantusApp {
             let prof = t.map_or_else(cantus_core::play_profile_inst::PlayProfile::plain, |t| {
                 cantus_core::play_profile_inst::profile_of(&t.instrument, map.as_ref())
             });
-            let dropped = crate::views::piano_roll::tech::keep_on_paste(&mut notes, &prof);
+            let from = self.paste_source_map();
+            let dropped = crate::views::piano_roll::tech::keep_on_paste(
+                &mut notes,
+                &prof,
+                from.as_ref(),
+                map.as_ref(),
+            );
             (notes, dropped, map)
         };
         let notes = &notes[..];
@@ -618,19 +656,26 @@ impl CantusApp {
                     cb::paste_clips(project, board, same, row, at, &plans, linked, ids)
                 });
                 // fix-ui (reviews A-L4, B-M1): each target keeps what it plays, the rest said.
+                let from = self.paste_source_map();
                 let kept = crate::views::piano_roll::tech::keep_across_tracks(
                     self.project(),
                     &mut out.commands,
+                    from.as_ref(),
                 );
-                crate::views::piano_roll::tech::report_kept(self, &kept);
                 // r40:ripple — with the ripple mode on, the paste goes in: what followed moves on.
-                if let Some(cmd) = self.rippled_paste(at, &out.commands, &out.made) {
-                    if self.exec(cmd) && !out.made.is_empty() {
+                let ok = if let Some(cmd) = self.rippled_paste(at, &out.commands, &out.made) {
+                    let ok = self.exec(cmd);
+                    if ok && !out.made.is_empty() {
                         self.set_clip_selection(out.made.clone());
                     }
                     self.validate_selection();
+                    ok
                 } else {
-                    self.exec_clip_batch("cmd.paste_clips", out.commands, out.made);
+                    self.exec_clip_batch("cmd.paste_clips", out.commands, out.made)
+                };
+                // Said only once the paste is made (review N4).
+                if ok {
+                    crate::views::piano_roll::tech::report_kept(self, &kept);
                 }
                 if out.skipped_automation > 0 {
                     let n = out.skipped_automation;
@@ -649,12 +694,15 @@ impl CantusApp {
                     clip: Box::new(clip),
                 }];
                 // fix-ui (reviews A-L4, B-M1): the target keeps what it plays, the rest said.
+                let from = self.paste_source_map();
                 let kept = crate::views::piano_roll::tech::keep_across_tracks(
                     self.project(),
                     &mut commands,
+                    from.as_ref(),
                 );
-                crate::views::piano_roll::tech::report_kept(self, &kept);
-                self.exec_clip_batch("cmd.paste_clips", commands, made);
+                if self.exec_clip_batch("cmd.paste_clips", commands, made) {
+                    crate::views::piano_roll::tech::report_kept(self, &kept);
+                }
             }
         }
         self.focus_arrangement();

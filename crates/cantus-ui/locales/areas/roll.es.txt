@@ -52,7 +52,7 @@ roll.paste.dir = la dirección del golpe
 roll.paste.string = la cuerda
 roll.paste.dropped = Este instrumento no toca: {list}. Esas marcas se dejaron fuera.
 roll.strum = Rasgueo
-roll.strum.tip = Rasguea el acorde elegido hacia abajo o hacia arriba, o repítelo en un ritmo de golpes.
+roll.strum.tip = Rasguea los acordes elegidos hacia abajo o hacia arriba, o repítelos en un ritmo de rasgueos.
 roll.strum.down = Rasguear abajo
 roll.strum.up = Rasguear arriba
 roll.strum.spread = Separación
@@ -105,3 +105,6 @@ roll.map.key_text = tecla {key}, velocidad {vel}
 roll.map.cc_text = CC {cc} = {value}
 roll.map.program_text = programa {program}
 roll.map.remove = Quitar esta fila
+roll.move.title = Movido sin algunas técnicas
+roll.move.unlinked = El clip se desenlazó: los dos instrumentos tocan cosas distintas.
+roll.strum.line_off = El trazo de rasgueo se soltó: hay otra pista abierta, o una que no rasguea.

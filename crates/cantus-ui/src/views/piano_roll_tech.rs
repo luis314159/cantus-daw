@@ -88,11 +88,33 @@ pub fn family_word(f: cantus_core::play_profile_inst::Family) -> &'static str {
     }
 }
 
-/// The brush on `track`: its family's technique when its profile offers it, else none —
-/// a track whose instrument does not play the technique is never stamped with it.
+/// The brush's key in the settings: the family, or for a hosted instrument the plug-in
+/// itself (fix-ui, review N2: one library's `user:3` is not another's).
+pub fn brush_key(
+    app: &crate::app::CantusApp,
+    track: cantus_core::TrackId,
+    prof: &PlayProfile,
+) -> String {
+    match app.project().track(track).map(|t| &t.instrument) {
+        Some(cantus_core::InstrumentSpec::External(p)) => {
+            format!("hosted:{:?}:{}", p.format, p.id)
+        }
+        _ => family_word(prof.family).to_string(),
+    }
+}
+
+/// The brush on `track`: its family's (a hosted plug-in's own) technique when its profile
+/// offers it, else none — a track whose instrument does not play the technique is never
+/// stamped with it.
 pub fn brush(app: &mut crate::app::CantusApp, track: cantus_core::TrackId) -> Option<TechId> {
     let prof = profile(app, track);
-    app.settings.roll.brush(&prof)
+    let key = brush_key(app, track, &prof);
+    app.settings
+        .roll
+        .brushes
+        .get(&key)
+        .and_then(|w| TechId::parse(w))
+        .filter(|id| prof.offers(*id))
 }
 
 /// Choose the brush for `track`'s family (`None`: no technique), kept in the settings.
@@ -102,7 +124,7 @@ pub fn set_brush(
     pick: Option<TechId>,
 ) {
     let prof = profile(app, track);
-    let key = family_word(prof.family).to_string();
+    let key = brush_key(app, track, &prof);
     match pick {
         Some(id) => app.settings.roll.brushes.insert(key, id.name()),
         None => app.settings.roll.brushes.remove(&key),
@@ -258,16 +280,54 @@ pub fn born_with(brush: Option<TechId>, held: Option<TechId>) -> Option<NoteTech
 
 /// Notes pasted on a track with this profile: each keeps what the profile offers; what it
 /// drops is gathered for the report.
-pub fn keep_on_paste(notes: &mut [Note], profile: &PlayProfile) -> Dropped {
+pub fn keep_on_paste(
+    notes: &mut [Note],
+    profile: &PlayProfile,
+    from: Option<&TechMap>,
+    to: Option<&TechMap>,
+) -> Dropped {
     let mut all = Dropped::default();
     for n in notes.iter_mut() {
         if let Some(tq) = n.tech {
+            let tq = by_name(tq, from, to, &mut all);
             let (kept, dropped) = profile.keep(&tq);
             n.tech = kept;
             all.merge(&dropped);
         }
     }
     all
+}
+
+/// fix-ui (review N2) — a hosted map's own techniques (`user:N`) carried into another map by
+/// their **names**: `user:3` is one library's articulation and another's something else. An
+/// own technique the target's map names alike takes its number there; one it does not is
+/// dropped (and said). With no source map known, the note is left as it is.
+pub fn by_name(
+    n: NoteTech,
+    from: Option<&TechMap>,
+    to: Option<&TechMap>,
+    dropped: &mut Dropped,
+) -> NoteTech {
+    let Some(from) = from else {
+        return n;
+    };
+    let mut out = n;
+    for t in n.iter().filter(|t| t.id.is_user()) {
+        let target = from.own_name(t.id).and_then(|name| {
+            to.and_then(|m| m.own.iter().find(|o| o.name == name))
+                .map(|o| TechId::user(o.n))
+        });
+        out = out.without(t.id);
+        match target {
+            Some(id) => out = out.with(Tech::with(id, t.value)),
+            None => {
+                if !dropped.techs.contains(&t.id) {
+                    dropped.techs.push(t.id);
+                }
+            }
+        }
+    }
+    out
 }
 
 /// What a paste or a move onto other tracks left out: the techniques (and direction and
@@ -278,6 +338,8 @@ pub struct Kept {
     pub map: Option<TechMap>,
     /// A linked clip had to become its own: its target plays less than its siblings.
     pub unlinked: bool,
+    /// The clips were moved (not pasted or copied): the card says so (review W1).
+    pub moved: bool,
 }
 
 /// fix-ui (reviews B-M1, A-L4) — clips pasted, copied or moved onto other tracks keep what
@@ -289,6 +351,7 @@ pub struct Kept {
 pub fn keep_across_tracks(
     project: &cantus_core::Project,
     commands: &mut Vec<cantus_core::Command>,
+    source: Option<&TechMap>,
 ) -> Kept {
     use cantus_core::Command;
     let prof_of = |track: cantus_core::TrackId| {
@@ -301,15 +364,19 @@ pub fn keep_across_tracks(
     };
     let mut out = Kept::default();
     let mut extra: Vec<(usize, Vec<Command>)> = Vec::new();
+    // The link groups a clip left, and the clip that left (review N5).
+    let mut left: Vec<(cantus_core::LinkId, cantus_core::ClipId)> = Vec::new();
     for (i, cmd) in commands.iter_mut().enumerate() {
         match cmd {
             Command::InsertClip { track, clip } => {
                 if let Some((prof, m)) = prof_of(*track) {
-                    let d = keep_on_paste(&mut clip.notes, &prof);
+                    let d = keep_on_paste(&mut clip.notes, &prof, source, m.as_ref());
                     if !d.is_empty() {
-                        out.map = out.map.take().or(m);
-                        if clip.link.take().is_some() {
+                        // What was left out is named by the map it came from.
+                        out.map = out.map.take().or(source.cloned()).or(m);
+                        if let Some(l) = clip.link.take() {
                             out.unlinked = true;
+                            left.push((l, clip.id));
                         }
                     }
                     out.dropped.merge(&d);
@@ -322,9 +389,13 @@ pub fn keep_across_tracks(
                 let Some((prof, m)) = prof_of(*to) else {
                     continue;
                 };
+                let from_map = project.track(*from).and_then(|t| t.tech_map.as_deref());
                 let mut techs = Vec::new();
                 for n in &c.notes {
                     if let Some(q) = n.tech {
+                        let mut d0 = Dropped::default();
+                        let q = by_name(q, from_map, m.as_ref(), &mut d0);
+                        out.dropped.merge(&d0);
                         let (kept, d) = prof.keep(&q);
                         if kept != n.tech {
                             techs.push((n.id, kept));
@@ -335,9 +406,11 @@ pub fn keep_across_tracks(
                 if techs.is_empty() {
                     continue;
                 }
-                out.map = out.map.take().or(m);
+                out.map = out.map.take().or(from_map.cloned()).or(m);
                 let mut after = Vec::new();
-                if c.link.is_some() {
+                out.moved = true;
+                if let Some(l) = c.link {
+                    left.push((l, c.id));
                     out.unlinked = true;
                     after.push(Command::SetClipLink {
                         track: *to,
@@ -355,7 +428,7 @@ pub fn keep_across_tracks(
             Command::Batch {
                 commands: inner, ..
             } => {
-                let k = keep_across_tracks(project, inner);
+                let k = keep_across_tracks(project, inner, source);
                 out.map = out.map.take().or(k.map);
                 out.unlinked |= k.unlinked;
                 out.dropped.merge(&k.dropped);
@@ -366,6 +439,39 @@ pub fn keep_across_tracks(
     for (at, cmds) in extra.into_iter().rev() {
         for (k, c) in cmds.into_iter().enumerate() {
             commands.insert(at + k, c);
+        }
+    }
+    // fix-ui (review N5): a group the unique clip leaves with one member is no group — that
+    // member is unlinked too (the same undo step gives both back).
+    for (l, gone) in left {
+        let mut members: Vec<(cantus_core::TrackId, cantus_core::ClipId)> = project
+            .tracks
+            .iter()
+            .flat_map(|t| t.clips.iter().map(move |c| (t.id, c)))
+            .filter(|(_, c)| c.link == Some(l) && c.id != gone)
+            .map(|(t, c)| (t, c.id))
+            .collect();
+        for c in commands.iter() {
+            match c {
+                Command::SetClipLink {
+                    track,
+                    clip,
+                    link: Some(x),
+                } if *x == l && *clip != gone => members.push((*track, *clip)),
+                Command::InsertClip { track, clip } if clip.link == Some(l) => {
+                    members.push((*track, clip.id))
+                }
+                _ => {}
+            }
+        }
+        members.sort();
+        members.dedup();
+        if let [(track, clip)] = members[..] {
+            commands.push(Command::SetClipLink {
+                track,
+                clip,
+                link: None,
+            });
         }
     }
     out
@@ -401,6 +507,7 @@ pub fn report(app: &mut crate::app::CantusApp, d: &Dropped, map: Option<&TechMap
             dropped: d.clone(),
             map: map.cloned(),
             unlinked: false,
+            moved: false,
         },
     );
 }
@@ -413,11 +520,19 @@ pub fn report_kept(app: &mut crate::app::CantusApp, k: &Kept) {
     };
     if k.unlinked {
         text.push(' ');
-        text.push_str(&t("roll.paste.unlinked"));
+        text.push_str(&t(if k.moved {
+            "roll.move.unlinked"
+        } else {
+            "roll.paste.unlinked"
+        }));
     }
     app.set_status(text.clone());
     app.piano_roll.paste_report = Some(PasteReport {
-        title: t("roll.paste.title"),
+        title: t(if k.moved {
+            "roll.move.title"
+        } else {
+            "roll.paste.title"
+        }),
         body: text,
         mark: d.techs.first().copied(),
         at: std::time::Instant::now(),
@@ -459,7 +574,7 @@ pub fn toolbar(
         .track(track)
         .and_then(|t| t.tech_map.as_deref().cloned());
     if !prof.techs.is_empty() {
-        let current = app.settings.roll.brush(&prof);
+        let current = brush(app, track);
         let value = current.map_or_else(|| t("roll.brush.none"), |b| tech_name(b, map.as_ref()));
         let caption = t("roll.brush");
         if let Some(r) = bar.field(ui, id.with("brush"), Some(&caption), &value, 96.0, || {
@@ -620,6 +735,7 @@ fn strum_pick(
         }
         StrumPick::Line => {
             v.strum_line = !v.strum_line;
+            v.strum_track = v.strum_line.then_some(track);
             return true;
         }
         StrumPick::Rhythm => {
@@ -763,6 +879,18 @@ pub(super) fn strum_line_input(
     clip: cantus_core::ClipId,
 ) -> bool {
     if !app.piano_roll.strum_line {
+        return false;
+    }
+    // fix-ui (review N8): armed on one track, it lets go on another, or on a profile with no
+    // strum — the grid is the tools' again, and the status line says so.
+    let strums = profile(app, track)
+        .tools
+        .contains(&cantus_core::play_profile_inst::Tool::Strum);
+    if !strums || app.piano_roll.strum_track.is_some_and(|t| t != track) {
+        app.piano_roll.strum_line = false;
+        app.piano_roll.strum_track = None;
+        app.piano_roll.strum_drag = None;
+        app.set_status(t("roll.strum.line_off"));
         return false;
     }
     if resp.hovered() {
@@ -945,7 +1073,7 @@ mod tests {
         g.dir = Some(Bow::Down);
         notes[0].tech = Some(g);
         notes[1].tech = Some(NoteTech::of(tech::DEAD_NOTE));
-        let d = keep_on_paste(&mut notes, &PlayProfile::piano());
+        let d = keep_on_paste(&mut notes, &PlayProfile::piano(), None, None);
         assert!(notes.iter().all(|n| n.tech.is_none()));
         assert_eq!(d.techs, vec![tech::PALM_MUTE, tech::DEAD_NOTE]);
         assert!(d.dir);

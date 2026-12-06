@@ -207,7 +207,8 @@ fn a_drum_part_shows_only_its_named_rows() {
     let track = a.project().track(t).unwrap().clone();
     let clip = track.clip(c).unwrap();
     let rows = cantus_ui::views::drum_grid::axis_rows(&track, clip, &[]).unwrap();
-    assert_eq!(rows.len(), 4, "kick, snare, closed hat, crash: {rows:?}");
+    // fix-ui (review N3): the kit's twelve standard pieces, the used ones among them.
+    assert_eq!(rows.len(), 12, "the standard pieces: {rows:?}");
     assert_eq!(rows[0].0, 36);
     // Tympanum's own names, from its kit and its editor's locale keys (ADR 0172).
     assert_eq!(rows[0].1, "Kick · Centre", "{rows:?}");

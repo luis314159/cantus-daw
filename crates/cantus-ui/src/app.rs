@@ -2745,18 +2745,19 @@ impl CantusApp {
         label: &str,
         commands: Vec<Command>,
         select: Vec<ClipRef>,
-    ) {
+    ) -> bool {
         if commands.is_empty() {
-            return;
+            return false;
         }
-        if self.exec(Command::Batch {
+        let ok = self.exec(Command::Batch {
             label_key: label.to_string(),
             commands,
-        }) && !select.is_empty()
-        {
+        });
+        if ok && !select.is_empty() {
             self.set_clip_selection(select);
         }
         self.validate_selection();
+        ok
     }
 
     /// Run `f` with the project and a source of fresh ids.
@@ -2991,8 +2992,23 @@ impl CantusApp {
         });
         // fix-ui (reviews A-L4, B-M1): a clip moved or copied onto another track keeps what
         // that track plays; the rest is said.
-        let kept = views::piano_roll::tech::keep_across_tracks(self.project(), &mut commands);
-        views::piano_roll::tech::report_kept(self, &kept);
+        // Said only once the edit is made (review N4).
+        let from = {
+            let mut ts: Vec<TrackId> = sel.iter().map(|(t, _)| *t).collect();
+            ts.dedup();
+            match ts[..] {
+                [t] => self
+                    .project()
+                    .track(t)
+                    .and_then(|t| t.tech_map.as_deref().cloned()),
+                _ => None,
+            }
+        };
+        let kept = views::piano_roll::tech::keep_across_tracks(
+            self.project(),
+            &mut commands,
+            from.as_ref(),
+        );
         let label = match result {
             ClipDragResult::Move { copy: true, .. } => "cmd.duplicate_clips",
             ClipDragResult::Move { .. } => "cmd.move_clip",
@@ -3002,13 +3018,19 @@ impl CantusApp {
         // r40:ripple — with the ripple mode on, what follows a moved or lengthened clip goes
         // with it (ADR 0116 §4).
         if let Some(cmd) = self.rippled_drag(&sel, anchor, result, &commands, label) {
-            if self.exec(cmd) && !made.is_empty() {
+            let ok = self.exec(cmd);
+            if ok {
+                views::piano_roll::tech::report_kept(self, &kept);
+            }
+            if ok && !made.is_empty() {
                 self.set_clip_selection(made);
             }
             self.validate_selection();
             return;
         }
-        self.exec_clip_batch(label, commands, made);
+        if self.exec_clip_batch(label, commands, made) {
+            views::piano_roll::tech::report_kept(self, &kept);
+        }
     }
 
     // ---- note editing (shared by tools, menus and shortcuts) ------------------------

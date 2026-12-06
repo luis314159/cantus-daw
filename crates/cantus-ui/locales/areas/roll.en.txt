@@ -52,7 +52,7 @@ roll.paste.dir = the stroke's direction
 roll.paste.string = the string
 roll.paste.dropped = This instrument does not play: {list}. Those marks were left out.
 roll.strum = Strum
-roll.strum.tip = Strum the selected chord down or up, or repeat it in a rhythm of strokes.
+roll.strum.tip = Strum the selected chords down or up, or repeat them in a rhythm of strums.
 roll.strum.down = Strum down
 roll.strum.up = Strum up
 roll.strum.spread = Spread
@@ -105,3 +105,6 @@ roll.map.key_text = key {key}, velocity {vel}
 roll.map.cc_text = CC {cc} = {value}
 roll.map.program_text = program {program}
 roll.map.remove = Remove this row
+roll.move.title = Moved without some techniques
+roll.move.unlinked = The clip was unlinked: the two instruments play different things.
+roll.strum.line_off = The strum line let go: another track is open, or one that does not strum.

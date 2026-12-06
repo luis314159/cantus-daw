@@ -285,14 +285,25 @@ pub fn arm(app: &mut CantusApp, row: Row) {
 /// message, one undo step; the status line says what was learnt. Called from the
 /// controllers' frame before anything else reads the message.
 pub fn heard(app: &mut CantusApp, h: &cantus_engine::midi::Heard) -> bool {
-    let Some((track, row)) = app
+    let Some((track, row, since)) = app
         .piano_roll
         .map_edit
         .as_ref()
-        .and_then(|e| e.learn.map(|(r, _)| (e.track, r)))
+        .and_then(|e| e.learn.map(|(r, since)| (e.track, r, since)))
     else {
         return false;
     };
+    // fix-ui (review N1): a learn lets go by itself — past its time, or once the roll (and
+    // so the map's window) is no longer drawn (the B-L1 rule: drawn this pass or the last) —
+    // and then the message is played as any other.
+    let now = app.theme_ctx.as_ref().map(crate::windows::pass_nr);
+    let hidden = now.is_some_and(|n| app.piano_roll.shown_pass + 1 < n);
+    if hidden || since.elapsed() > LEARN_TIMEOUT {
+        if let Some(e) = app.piano_roll.map_edit.as_mut() {
+            e.learn = None;
+        }
+        return false;
+    }
     let Some(out) = learnt(&h.event) else {
         // A key let go or a pressure while learning: nothing to learn, and not played on.
         return matches!(h.event.status & 0xF0, 0x80 | 0xA0 | 0xD0 | 0xE0);

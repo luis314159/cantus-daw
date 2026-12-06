@@ -201,46 +201,53 @@ fn b_h1_an_empty_kit_shows_its_standard_pieces_and_keeps_them_after_the_first_no
     r.click(p);
     let p = r.at(49, 3.05);
     r.click(p);
+    // fix-ui (review N3): no row vanishes at the fourth piece.
     let rows = r.rows();
-    assert_eq!(
-        rows,
-        vec![36, 38, 42, 49],
-        "a part of four pieces: its used rows"
-    );
+    for k in [46u8, 51, 45] {
+        assert!(
+            rows.contains(&k),
+            "a row vanished at the fourth piece: {rows:?}"
+        );
+    }
+    // + Row adds a piece past the standard ones to draw into.
     let (t, _) = r.ids();
     let missing = views::drum_grid::missing(&r.a, t);
-    let ride = missing
+    let crash2 = missing
         .iter()
-        .find(|m| m.key == 51)
-        .expect("the ride is offered");
-    views::drum_grid::add_piece(&mut r.a, t, ride.key);
+        .find(|m| m.key == 57)
+        .expect("a second crash is offered");
+    views::drum_grid::add_piece(&mut r.a, t, crash2.key);
     r.frame(vec![]);
-    assert!(r.rows().contains(&51), "{:?}", r.rows());
-    let p = r.at(51, 3.55);
+    assert!(r.rows().contains(&57), "{:?}", r.rows());
+    let p = r.at(57, 3.55);
     r.click(p);
-    assert!(r.notes().iter().any(|n| n.pitch == 51));
+    assert!(r.notes().iter().any(|n| n.pitch == 57));
 }
 
 #[test]
 fn b_h1_no_row_moves_under_the_pointer_in_a_delete_stroke() {
-    // Five pieces (their used rows), the crash on top; the tom under it has a second hit.
-    let mut r = Roll::open(kit(&[(36, 0), (38, 0), (42, 0), (45, 0), (45, 1), (49, 0)]));
-    assert_eq!(r.rows(), vec![36, 38, 42, 45, 49]);
+    // Past the standard pieces: a second crash (57) on top, a splash (55) under it with a
+    // second hit. Erasing the crash empties its row.
+    let mut r = Roll::open(kit(&[(36, 0), (55, 0), (55, 1), (57, 0)]));
+    let rows = r.rows();
+    assert_eq!(rows.last(), Some(&57), "{rows:?}");
+    assert!(rows.contains(&55));
     r.a.piano_roll.tool = Tool::Delete;
-    let from = r.at(49, 0.06);
-    let to = r.at(49, 1.06);
+    let from = r.at(57, 0.06);
+    let to = r.at(57, 1.06);
     r.drag(from, to, 8);
     let left: Vec<(u8, Ticks)> = r.notes().iter().map(|n| (n.pitch, n.start)).collect();
     assert!(
-        !left.iter().any(|(k, _)| *k == 49),
+        !left.iter().any(|(k, _)| *k == 57),
         "the crash was erased: {left:?}"
     );
     assert!(
-        left.contains(&(45, Ticks::beats(1))),
-        "a row moved under the stroke and the tom's hit was erased: {left:?}"
+        left.contains(&(55, Ticks::beats(1))),
+        "a row moved under the stroke and the splash's hit was erased: {left:?}"
     );
-    // Let go, the emptied row goes.
-    assert_eq!(r.rows(), vec![36, 38, 42, 45]);
+    // Let go, the emptied row goes; the standard pieces stay.
+    let rows = r.rows();
+    assert!(!rows.contains(&57) && rows.contains(&51), "{rows:?}");
 }
 
 #[test]
@@ -1095,4 +1102,575 @@ fn b_m2_a_note_restrung_in_the_tab_sounds_from_that_string_on_gravis() {
         1.0,
         "the A string sounds"
     );
+}
+
+// ---- review 2: N4, N5, W1 -----------------------------------------------------------------------------
+
+fn alt_copy_in_place(r: &mut Roll, beats: i64) -> ClipId {
+    use cantus_ui::views::arrangement::ClipDragResult;
+    let (g, gc) = track_clip(&r.a, 0);
+    r.a.focus_arrangement();
+    r.a.select_clip(g, gc);
+    r.a.settings.link_copies = true;
+    r.a.commit_clip_drag(
+        (g, gc),
+        ClipDragResult::Move {
+            delta: Ticks::beats(beats),
+            rows: 0,
+            copy: true,
+        },
+    );
+    let clips = &r.a.project().tracks[0].clips;
+    assert_eq!(clips.len(), 2, "a linked copy beside it");
+    clips.iter().find(|c| c.id != gc).unwrap().id
+}
+
+#[test]
+fn n5_w1_a_linked_copy_moved_to_a_piano_leaves_no_group_of_one_and_says_moved() {
+    use cantus_ui::views::arrangement::ClipDragResult;
+    let mut r = Roll::open(band());
+    put(
+        &mut r.a,
+        0,
+        &[(52, 0.0, 1.0, Some(NoteTech::of(tech::DEAD_NOTE)))],
+    );
+    let copy = alt_copy_in_place(&mut r, 16);
+    let (g, gc) = track_clip(&r.a, 0);
+    let link = r.a.project().tracks[0].clip(gc).unwrap().link;
+    assert!(link.is_some(), "linked");
+    r.a.select_clip(g, copy);
+    r.a.commit_clip_drag(
+        (g, copy),
+        ClipDragResult::Move {
+            delta: Ticks::ZERO,
+            rows: 1,
+            copy: false,
+        },
+    );
+    let moved = r.a.project().tracks[1].clip(copy).expect("on the piano");
+    assert_eq!(moved.link, None);
+    assert_eq!(moved.notes[0].tech, None);
+    assert_eq!(
+        r.a.project().tracks[0].clip(gc).unwrap().link,
+        None,
+        "the source was left in a group of one"
+    );
+    let card = r.a.piano_roll.paste_report.as_ref().expect("the card");
+    assert_eq!(card.title, "Moved without some techniques");
+    assert!(card.body.contains("unlinked"), "{}", card.body);
+    // One undo step: both linked again, the copy back on the guitar.
+    r.a.undo();
+    let p = r.a.project();
+    assert_eq!(p.tracks[0].clip(gc).unwrap().link, link);
+    assert_eq!(p.tracks[0].clip(copy).unwrap().link, link);
+}
+
+#[test]
+fn n4_a_refused_move_reports_nothing() {
+    use cantus_ui::views::arrangement::ClipDragResult;
+    let mut p = band();
+    p.tracks[1].frozen = Some(cantus_core::freeze::Frozen {
+        content: "0".repeat(64),
+    });
+    let mut r = Roll::open(p);
+    put(
+        &mut r.a,
+        0,
+        &[(52, 0.0, 1.0, Some(NoteTech::of(tech::DEAD_NOTE)))],
+    );
+    let (g, gc) = track_clip(&r.a, 0);
+    r.a.focus_arrangement();
+    r.a.select_clip(g, gc);
+    r.a.piano_roll.paste_report = None;
+    r.a.commit_clip_drag(
+        (g, gc),
+        ClipDragResult::Move {
+            delta: Ticks::ZERO,
+            rows: 1,
+            copy: false,
+        },
+    );
+    assert!(
+        r.a.project().tracks[0].clip(gc).is_some(),
+        "the frozen piano refused the clip"
+    );
+    assert!(
+        r.a.piano_roll.paste_report.is_none(),
+        "a card for a move that never happened"
+    );
+}
+
+// ---- review 2: N1, N2, N6, N7, N8, D1, D2 -------------------------------------------------------------
+
+/// A hosted library with its own named techniques (`user:N`) in its map.
+fn hosted(p: &mut Project, name: &str, id: &str, own: &[(u16, &str)]) -> TrackId {
+    use cantus_core::play_profile_map::{OwnTech, TechMap, TechMapEntry, TechOut};
+    let mut t = p.make_track(name);
+    t.instrument = InstrumentSpec::External(cantus_core::ExternalPlugin::new(
+        cantus_core::PluginFormat::Clap,
+        id,
+        name,
+    ));
+    t.tech_map = Some(Box::new(TechMap {
+        own: own
+            .iter()
+            .map(|(n, s)| OwnTech {
+                n: *n,
+                name: s.to_string(),
+                group: 0,
+            })
+            .collect(),
+        entries: own
+            .iter()
+            .enumerate()
+            .map(|(i, (n, _))| TechMapEntry {
+                tech: TechId::user(*n),
+                out: vec![TechOut::Key {
+                    key: 24 + i as u8,
+                    velocity: 100,
+                }],
+            })
+            .collect(),
+        ..Default::default()
+    }));
+    let c = p.make_clip(name, Ticks::ZERO, Ticks::beats(8));
+    t.clips.push(c);
+    let id = t.id;
+    p.tracks.push(t);
+    id
+}
+
+use cantus_core::play_profile::TechId;
+
+#[test]
+fn n2_own_techniques_move_by_name_and_the_brush_is_each_librarys() {
+    use cantus_ui::views::arrangement::ClipDragResult;
+    use views::piano_roll::tech as roll;
+    let mut p = Project::new("Libraries");
+    // Library A: 1 = Flautando, 2 = Harmonics. Library B: 1 = Harmonics, 5 = Trill.
+    let a = hosted(
+        &mut p,
+        "Lib A",
+        "org.example.a",
+        &[(1, "Flautando"), (2, "Harmonics")],
+    );
+    let b = hosted(
+        &mut p,
+        "Lib B",
+        "org.example.b",
+        &[(1, "Harmonics"), (5, "Trill")],
+    );
+    let mut r = Roll::open(p);
+    let ids = put(
+        &mut r.a,
+        0,
+        &[
+            (60, 0.0, 1.0, Some(NoteTech::of(TechId::user(2)))),
+            (62, 1.0, 1.0, Some(NoteTech::of(TechId::user(1)))),
+        ],
+    );
+    let (_, ac) = track_clip(&r.a, 0);
+    r.a.focus_arrangement();
+    r.a.select_clip(a, ac);
+    r.a.commit_clip_drag(
+        (a, ac),
+        ClipDragResult::Move {
+            delta: Ticks::ZERO,
+            rows: 1,
+            copy: false,
+        },
+    );
+    let moved =
+        r.a.project()
+            .track(b)
+            .unwrap()
+            .clip(ac)
+            .expect("moved to B");
+    let tech_of = |id| moved.note(id).unwrap().tech;
+    assert_eq!(
+        tech_of(ids[0]),
+        Some(NoteTech::of(TechId::user(1))),
+        "A's Harmonics is B's user:1"
+    );
+    assert_eq!(tech_of(ids[1]), None, "B has no Flautando: left out");
+    let card = r.a.piano_roll.paste_report.as_ref().expect("the card");
+    assert!(card.body.contains("Flautando"), "{}", card.body);
+    // The brush is each library's own.
+    roll::set_brush(&mut r.a, a, Some(TechId::user(2)));
+    assert_eq!(roll::brush(&mut r.a, b), None, "A's brush reached B");
+    assert_eq!(roll::brush(&mut r.a, a), Some(TechId::user(2)));
+}
+
+#[test]
+fn n1_a_learn_lets_go_when_the_roll_is_hidden_and_the_note_plays() {
+    use views::piano_roll::map;
+    let mut p = Project::new("Lib");
+    let t = hosted(&mut p, "Lib", "org.example.a", &[(1, "Harmonics")]);
+    let ctx = support::ctx();
+    let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+    let (engine, _proc) = EngineHandle::manual(48_000.0);
+    let mut a = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
+    let c = a.project().tracks[0].clips[0].id;
+    a.select_clip(t, c);
+    a.show_pane(views::workspace::Pane::PianoRoll);
+    a.focus_piano_roll();
+    let mut time = 0.0;
+    for _ in 0..3 {
+        window(&mut a, &ctx, &mut time, vec![]);
+    }
+    map::open(&mut a, t);
+    map::arm(&mut a, map::Row::Entry(0));
+    window(&mut a, &ctx, &mut time, vec![]);
+    let before = a.project().track(t).unwrap().tech_map.clone();
+    // The roll goes; a while later a note is played.
+    a.toggle_pane(views::workspace::Pane::PianoRoll);
+    for _ in 0..3 {
+        window(&mut a, &ctx, &mut time, vec![]);
+    }
+    let note = cantus_engine::midi::Heard {
+        port: 0,
+        event: cantus_engine::MidiEvent::note_on(60, 100),
+        at: std::time::Instant::now(),
+    };
+    assert!(
+        !map::heard(&mut a, &note),
+        "a hidden map's learn took the note"
+    );
+    assert_eq!(
+        a.project().track(t).unwrap().tech_map,
+        before,
+        "the map changed"
+    );
+    assert!(
+        a.piano_roll
+            .map_edit
+            .as_ref()
+            .is_none_or(|e| e.learn.is_none()),
+        "the learn let go"
+    );
+}
+
+#[test]
+fn n6_the_tab_lane_is_view_state_no_undo_step_and_saved_with_the_song() {
+    use views::tab_view;
+    let mut a = assembled(band());
+    let (g, _) = track_clip(&a, 0);
+    let steps = a.bus.current_step();
+    let rev = a.bus.revision();
+    tab_view::set_open(&mut a, g, false);
+    assert!(!tab_view::is_open(&a, g));
+    assert_eq!(a.bus.current_step(), steps, "an undo step for a view");
+    assert_eq!(a.bus.revision(), rev, "the song marked changed for a view");
+    let mut saved = a.project().clone();
+    tab_view::as_saved(&a, &mut saved);
+    assert_eq!(saved.tracks[0].score.tab_open, Some(false));
+}
+
+#[test]
+fn n7_a_dot_answers_clicks_only_on_the_dot() {
+    use views::tab_view;
+    let mut r = Roll::open(band());
+    let spec: Vec<_> = (0..32)
+        .map(|i| (57u8 + (i % 3) as u8, i as f32 * 0.25, 0.25, None))
+        .collect();
+    put(&mut r.a, 0, &spec);
+    r.a.piano_roll.px_per_beat = 12.0;
+    r.frame(vec![]);
+    r.frame(vec![]);
+    let s = cantus_ui::kit::Style::current();
+    let (t, c) = r.ids();
+    let tuning = tab_view::tuning_of(&r.a, t).unwrap();
+    let clip = r.a.project().track(t).unwrap().clip(c).unwrap().clone();
+    let cells = tab_view::cells(&tuning, &clip);
+    let g = tab_view::geo(&r.a, r.a.roll_views.body, tuning.strings());
+    let shown = tab_view::numbered(&g, &cells, &|_| false, &s);
+    let i = shown.iter().position(|s| !*s).expect("a dot");
+    let full = tab_view::cell_box(&g, &cells[i], &s);
+    let dot = tab_view::hit_box(&g, &cells[i], false, &s);
+    assert!(dot.area() < full.area() * 0.8, "{dot:?} vs {full:?}");
+    // A point of the full box away from the dot is not this cell.
+    let far = egui::pos2(full.right() - 1.0, full.center().y);
+    if !dot.contains(far) {
+        assert_ne!(tab_view::hit(&g, &cells, far, &|_| false, &s), Some(i));
+    }
+}
+
+#[test]
+fn n8_an_armed_strum_line_lets_go_on_a_track_that_does_not_strum() {
+    let mut r = Roll::open(band());
+    r.a.piano_roll.strum_line = true;
+    let (pt, pc) = track_clip(&r.a, 1);
+    r.a.select_clip(pt, pc);
+    r.frame(vec![]);
+    r.a.piano_roll.tool = Tool::Draw;
+    let p = r.at(60, 0.05);
+    r.click(p);
+    assert!(!r.a.piano_roll.strum_line, "still armed on a piano");
+    assert_eq!(notes_of(&r.a, 1).len(), 1, "the grid draws again");
+}
+
+#[test]
+fn d1_d2_every_drum_row_name_fits_and_says_its_stroke() {
+    let r = Roll::open(kit(&[]));
+    let s = cantus_ui::kit::Style::current();
+    let (t, c) = r.ids();
+    let track = r.a.project().track(t).unwrap().clone();
+    let axis = views::piano_roll::Axis::build_for(&track, track.clip(c).unwrap(), &[]);
+    let w = views::piano_roll::pad_keys_width(&r.ctx, &axis, &s);
+    for l in 0..axis.len() {
+        let name = axis.name(l);
+        let need = cantus_ui::kit::text::measure(
+            &r.ctx,
+            &cantus_ui::kit::text::Text::new(&name, cantus_ui::kit::text::Role::Label, s.t.text),
+            s.tk(),
+        )
+        .x / s.k;
+        assert!(need + 12.0 <= w, "«{name}» is cut: {need} in {w}");
+        if name.starts_with("Floor") || name.starts_with("Base") {
+            assert!(name.contains(" · "), "«{name}» does not say its stroke");
+        }
+    }
+}
+
+// ---- review 2: T1 — the map editor and the brush field through the whole window ---------------------
+
+/// The window, its context and its clock: `CantusApp::frame` as the real one runs it, the
+/// kit's painters registering what they drew (`kit::inspect`), and the words painted.
+struct Win {
+    a: CantusApp,
+    ctx: egui::Context,
+    time: f64,
+    last: Vec<egui::epaint::ClippedShape>,
+}
+
+impl Win {
+    fn frame(&mut self, events: Vec<Event>) {
+        self.time += 1.0 / 60.0;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                Pos2::ZERO,
+                egui::vec2(2200.0, 1200.0),
+            )),
+            events,
+            time: Some(self.time),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        let a = &mut self.a;
+        let mut out = self.ctx.run_ui(input, |ui| a.frame(ui));
+        out.textures_delta.clear();
+        self.last = out.shapes;
+    }
+
+    fn click(&mut self, at: Pos2) {
+        self.frame(vec![Event::PointerMoved(at)]);
+        for pressed in [true, false] {
+            self.frame(vec![Event::PointerButton {
+                pos: at,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            }]);
+        }
+        self.time += 1.0;
+        self.frame(vec![]);
+        self.frame(vec![]);
+    }
+
+    /// Where the words `w` were painted last frame (the last of several: a popup's on top).
+    fn words(&self, w: &str) -> Option<egui::Rect> {
+        fn walk(s: &egui::Shape, w: &str, out: &mut Option<egui::Rect>) {
+            match s {
+                egui::Shape::Text(t) if t.galley.text() == w => {
+                    *out = Some(egui::Rect::from_min_size(t.pos, t.galley.size()))
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, w, out)),
+                _ => {}
+            }
+        }
+        let mut out = None;
+        for s in &self.last {
+            walk(&s.shape, w, &mut out);
+        }
+        out
+    }
+
+    fn click_words(&mut self, w: &str) {
+        let r = self.words(w).unwrap_or_else(|| {
+            panic!(
+                "«{w}» is not on screen: {}",
+                support::painted_text(&self.last)
+            )
+        });
+        self.click(r.center());
+    }
+
+    /// The kit's parts named `part` painted last frame, top to bottom.
+    fn parts(&self, part: &str) -> Vec<egui::Rect> {
+        let mut v: Vec<egui::Rect> = cantus_ui::kit::inspect::items(&self.ctx)
+            .into_iter()
+            .filter(|i| i.part == part)
+            .map(|i| i.rect)
+            .collect();
+        v.sort_by(|a, b| {
+            a.top()
+                .total_cmp(&b.top())
+                .then(a.left().total_cmp(&b.left()))
+        });
+        v
+    }
+}
+
+#[test]
+fn t1_the_technique_map_and_the_brush_field_driven_through_the_window() {
+    use cantus_core::play_profile_map::TechOut;
+    use views::piano_roll::map;
+    let mut p = Project::new("Lib");
+    let t = hosted(
+        &mut p,
+        "Lib",
+        "org.example.lib",
+        &[(1, "Harmonics"), (2, "Trill")],
+    );
+    let ctx = support::ctx();
+    // A machine whose audio is set up: no first-run dialog over the window.
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("settings.json"),
+        r#"{"audio_setup":{"setup_done":true}}"#,
+    )
+    .unwrap();
+    let files = Files::read(dir.path(), Some(cantus_ui::i18n::Locale::En));
+    let (engine, _proc) = EngineHandle::manual(48_000.0);
+    let a = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
+    let mut w = Win {
+        a,
+        ctx,
+        time: 0.0,
+        last: Vec::new(),
+    };
+    let c = w.a.project().tracks[0].clips[0].id;
+    w.a.select_clip(t, c);
+    w.a.show_pane(views::workspace::Pane::PianoRoll);
+    w.a.focus_piano_roll();
+    cantus_ui::kit::inspect::set_enabled(&w.ctx, true);
+    for _ in 0..4 {
+        w.frame(vec![]);
+    }
+    let map_of = |w: &Win| w.a.project().track(t).unwrap().tech_map.clone().unwrap();
+    // The brush's field: its menu lists the library's own techniques; Trill chosen.
+    w.click_words("None");
+    w.click_words("Trill");
+    assert_eq!(
+        views::piano_roll::tech::brush(&mut w.a, t),
+        Some(TechId::user(2)),
+        "the brush field chose the library's Trill"
+    );
+    // The toolbar's key opens the map.
+    w.click_words("Technique map");
+    assert!(w.a.piano_roll.map_edit.is_some(), "the map's window opened");
+    // A row's Learn, then a key on the keyboard (what the controllers' frame hands the map,
+    // `map::heard`).
+    let learn = w.words("Learn").expect("a Learn key");
+    w.click(learn.center());
+    let row =
+        w.a.piano_roll
+            .map_edit
+            .as_ref()
+            .and_then(|e| e.learn)
+            .expect("Learn armed its row")
+            .0;
+    let heard = cantus_engine::midi::Heard {
+        port: 0,
+        event: cantus_engine::MidiEvent::note_on(30, 90),
+        at: std::time::Instant::now(),
+    };
+    assert!(
+        map::heard(&mut w.a, &heard),
+        "the learning row took the key"
+    );
+    w.frame(vec![]);
+    let first = |w: &Win| map::first(&map_of(w), row);
+    assert!(
+        matches!(first(&w), Some(TechOut::Key { key: 30, .. })),
+        "{:?}",
+        first(&w)
+    );
+    let on_row = |r: &egui::Rect| (r.center().y - learn.center().y).abs() < 8.0;
+    // The row's kind: CC (the middle of Key · CC · Program).
+    let seg = *w
+        .parts("segmented")
+        .iter()
+        .find(|r| on_row(r))
+        .expect("the row's kinds");
+    w.click(egui::pos2(seg.center().x, seg.center().y));
+    let cc0 = match first(&w) {
+        Some(TechOut::Cc { cc, .. }) => cc,
+        other => panic!("the kind segment did not make it a CC: {other:?}"),
+    };
+    // The number's › stepper.
+    let num = *w
+        .parts("menu_field")
+        .iter()
+        .find(|r| on_row(r))
+        .expect("the row's number field");
+    let s = cantus_ui::kit::Style::current();
+    let next = cantus_ui::kit::well::field_rects(num, &s, true)
+        .next
+        .expect("a › stepper");
+    w.click(next.center());
+    assert!(
+        matches!(first(&w), Some(TechOut::Cc { cc, .. }) if cc == cc0 + 1),
+        "{:?}",
+        first(&w)
+    );
+    // Another technique's ×: its row goes.
+    let before = map_of(&w).entries.len();
+    let removes = w.parts("remove");
+    let other = *removes
+        .iter()
+        .find(|r| !on_row(r))
+        .expect("another row's ×");
+    w.click(other.center());
+    assert_eq!(
+        map_of(&w).entries.len(),
+        before - 1,
+        "the × removed its row"
+    );
+    // Add a technique from the menu.
+    w.click_words("Add technique");
+    w.click_words("Pizzicato");
+    assert!(
+        map_of(&w).entries.iter().any(|e| e.tech == tech::PIZZICATO),
+        "Add technique added pizzicato"
+    );
+    // The hide box.
+    let hidden = map_of(&w).hidden_keys;
+    let hide = support::painted_text(&w.last)
+        .split(" | ")
+        .find(|s| s.starts_with("Hide the key-switch keys"))
+        .expect("the hide box")
+        .to_string();
+    w.click_words(&hide);
+    assert_ne!(
+        map_of(&w).hidden_keys,
+        hidden,
+        "the hide box changed nothing"
+    );
+    // A learn that hears nothing for 15 s lets go.
+    w.click_words("Learn");
+    let row = w.a.piano_roll.map_edit.as_ref().unwrap().learn.unwrap().0;
+    w.a.piano_roll.map_edit.as_mut().unwrap().learn = Some((
+        row,
+        std::time::Instant::now() - map::LEARN_TIMEOUT - std::time::Duration::from_secs(1),
+    ));
+    w.frame(vec![]);
+    assert!(w.a.piano_roll.map_edit.as_ref().unwrap().learn.is_none());
+    // Esc closes it.
+    w.frame(vec![
+        key(egui::Key::Escape, true),
+        key(egui::Key::Escape, false),
+    ]);
+    w.frame(vec![]);
+    assert!(w.a.piano_roll.map_edit.is_none(), "Esc left the map open");
 }

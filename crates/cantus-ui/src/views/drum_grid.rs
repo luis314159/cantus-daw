@@ -58,8 +58,8 @@ pub fn is_kit(track: &Track) -> bool {
 /// the six toms, crash and ride (fix-ui, review B-H1).
 pub const STANDARD: [u8; 12] = [36, 38, 42, 46, 41, 43, 45, 47, 48, 50, 49, 51];
 
-/// Fewer used pieces than this and the grid shows the kit's standard pieces too: a part
-/// being started needs rows to draw into, not only the one it has.
+/// A kit naming fewer of the standard pieces than this (Pulsus's own pads under other keys)
+/// gives every named key instead.
 pub const FEW: usize = 4;
 
 /// A kit naming at most this many keys is a pad kit (Pulsus's pads, a small sampled kit):
@@ -82,9 +82,8 @@ fn standard(named: &[(u8, String)]) -> Vec<u8> {
 }
 
 /// The grid's rows for a clip, lowest key first (the roll's order, bottom up). A pad kit
-/// (at most [`PAD_KIT`] named keys) shows every pad. Of a larger kit (General MIDI's 47), a
-/// part using fewer than [`FEW`] pieces shows the kit's standard pieces and the used ones; a
-/// part using more shows its used rows; `all` every named one; `extra` the pieces the user added as
+/// (at most [`PAD_KIT`] named keys) shows every pad. A larger kit (General MIDI's 47) shows
+/// its standard pieces and the used ones, always; `all` every named one; `extra` the pieces the user added as
 /// rows (*+ Row*) in every case. A key the part plays that nothing names keeps a row under
 /// its note name. `None` when the track is not a kit (the roll stays a keyboard).
 pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<Row>> {
@@ -96,12 +95,12 @@ pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<R
     let mut used: Vec<u8> = clip.notes.iter().map(|n| n.pitch).collect();
     used.sort_unstable();
     used.dedup();
+    // fix-ui (review N3): no threshold — the standard pieces stay however many are used,
+    // so no row vanishes when a piece is drawn.
     let mut keys: Vec<u8> = if all || named.len() <= PAD_KIT {
         named.iter().map(|(k, _)| *k).collect()
-    } else if used.len() < FEW {
-        standard(&named)
     } else {
-        Vec::new()
+        standard(&named)
     };
     keys.extend(used.iter().copied());
     keys.extend(extra.iter().copied());
@@ -139,7 +138,7 @@ pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<R
 
 /// Tympanum's own names for its keys, from its kit's definition and the locale keys its
 /// editor shows (`tympanum.piece.*`, `tympanum.art.*`): "Bombo", "Charles · Cerrado". A
-/// piece of one way of striking is its name alone. `None` for any other instrument.
+/// row is always the piece and its stroke (fix-ui, review D2). `None` for any other instrument.
 pub fn tympanum_names(track: &Track) -> Option<Vec<(u8, String)>> {
     use cantus_core::inst::tympanum::{cmd, KitRef};
     let cantus_core::InstrumentSpec::Native(n) = &track.instrument else {
@@ -163,7 +162,9 @@ pub fn tympanum_names(track: &Track) -> Option<Vec<(u8, String)>> {
             if out.iter().any(|(k, _)| *k == a.key) {
                 continue;
             }
-            let name = if p.articulations.len() > 1 {
+            // fix-ui (review D2): every row says its piece and how it is struck («Base 1 ·
+            // Centro», not «Base 1»), as the pieces of several strokes always did.
+            let name = if !a.label.is_empty() {
                 let art = if a.label.contains('.') {
                     crate::i18n::t(&a.label)
                 } else {

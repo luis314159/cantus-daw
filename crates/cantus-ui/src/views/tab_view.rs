@@ -42,6 +42,11 @@ pub struct RollViews {
     pub live: crate::live_tech::LiveTech,
     /// The lane's body last drawn (tests and films aim by it).
     pub body: Rect,
+    /// fix-ui (review N6) — each track's lane opened or closed by hand this session: view
+    /// state, no undo step and no edit of the song; written into the saved file
+    /// ([`as_saved`]), read back from it (`ScoreSettings::tab_open`). With the song's epoch
+    /// it belongs to (a song opened since starts afresh).
+    pub tab_lanes: (u64, std::collections::HashMap<TrackId, bool>),
 }
 
 impl Default for RollViews {
@@ -54,6 +59,7 @@ impl Default for RollViews {
             drawn_pass: 0,
             live: Default::default(),
             body: Rect::NOTHING,
+            tab_lanes: Default::default(),
         }
     }
 }
@@ -83,12 +89,40 @@ pub fn offered(app: &CantusApp, track: TrackId) -> bool {
 /// Whether the lane is open for this track.
 pub fn is_open(app: &CantusApp, track: TrackId) -> bool {
     // fix-ui (review B-L5): each track's own choice, kept with the song (schema 95).
-    offered(app, track)
-        && app
-            .project()
-            .track(track)
-            .and_then(|t| t.score.tab_open)
-            .unwrap_or(true)
+    offered(app, track) && open_choice(app, track).unwrap_or(true)
+}
+
+/// This track's lane choice: this session's, else the song's (`None`: follow the instrument).
+fn open_choice(app: &CantusApp, track: TrackId) -> Option<bool> {
+    let (epoch, lanes) = &app.roll_views.tab_lanes;
+    (*epoch == app.epoch)
+        .then(|| lanes.get(&track).copied())
+        .flatten()
+        .or_else(|| app.project().track(track).and_then(|t| t.score.tab_open))
+}
+
+/// Open or close `track`'s lane (view state: no undo step, the song not marked changed).
+pub fn set_open(app: &mut CantusApp, track: TrackId, open: bool) {
+    let epoch = app.epoch;
+    let lanes = &mut app.roll_views.tab_lanes;
+    if lanes.0 != epoch {
+        *lanes = (epoch, Default::default());
+    }
+    lanes.1.insert(track, open);
+}
+
+/// The song as saved: each lane choice of this session written into its track's score
+/// settings (schema 95), as `record_mode::as_saved` writes the record mode's.
+pub fn as_saved(app: &CantusApp, project: &mut cantus_core::Project) {
+    let (epoch, lanes) = &app.roll_views.tab_lanes;
+    if *epoch != app.epoch {
+        return;
+    }
+    for (t, open) in lanes {
+        if let Some(tr) = project.track_mut(*t) {
+            tr.score.tab_open = Some(*open);
+        }
+    }
 }
 
 /// What a note shows on the tab.
@@ -472,14 +506,34 @@ pub fn numbered(
     out
 }
 
-/// The cell under `p`, the last drawn winning.
-pub fn hit(g: &Geo, cells: &[Cell], p: Pos2, s: &Style) -> Option<usize> {
+/// The cell under `p`, the last drawn winning — by what is drawn: a number's box, or a
+/// crowded note's dot (fix-ui, review N7: a dot took clicks over the whole box it gave up).
+pub fn hit(
+    g: &Geo,
+    cells: &[Cell],
+    p: Pos2,
+    selected: &dyn Fn(NoteId) -> bool,
+    s: &Style,
+) -> Option<usize> {
+    let shown = numbered(g, cells, selected, s);
     cells
         .iter()
         .enumerate()
         .rev()
-        .find(|(_, c)| cell_box(g, c, s).expand(s.s(2.0)).contains(p))
+        .find(|(i, c)| hit_box(g, c, shown[*i], s).contains(p))
         .map(|(i, _)| i)
+}
+
+/// What a cell answers clicks on: its number's box, or its dot's.
+pub fn hit_box(g: &Geo, c: &Cell, numbered: bool, s: &Style) -> Rect {
+    if numbered {
+        cell_box(g, c, s).expand(s.s(2.0))
+    } else {
+        Rect::from_center_size(
+            pos2(g.x(c.start) + s.s(2.0), g.y(c.string)),
+            egui::vec2(s.s(7.0), s.s(7.0)),
+        )
+    }
 }
 
 fn lane(
@@ -526,7 +580,11 @@ fn lane(
         app.roll_views.typed = None;
         if let Some(p) = resp.interact_pointer_pos() {
             let shift = ui.input(|i| i.modifiers.shift);
-            match hit(&g, &cells, p, &s) {
+            let under = {
+                let sel = app.selected_notes.clone();
+                hit(&g, &cells, p, &|id| sel.contains(&id), &s)
+            };
+            match under {
                 Some(i) => {
                     let id = cells[i].id;
                     if shift {
@@ -785,10 +843,7 @@ pub fn toolbar(
         || crate::i18n::t("roll_views.tab_show_tip"),
     );
     if r.is_some_and(|r| r.clicked()) {
-        // One track's lane, kept with the song (one undo step, as the take lanes').
-        if let Some(mut st) = app.project().track(track).map(|t| t.score.clone()) {
-            st.tab_open = Some(!open);
-            app.set_track_score(track, st);
-        }
+        // One track's lane: view state, kept with the song when it is saved (review N6).
+        set_open(app, track, !open);
     }
 }
