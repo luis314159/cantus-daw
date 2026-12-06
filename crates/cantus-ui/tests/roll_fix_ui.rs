@@ -1000,3 +1000,99 @@ fn b_l5_each_track_keeps_its_own_tab_lane_with_the_song() {
     let back = cantus_project::format::parse(&file.to_json().unwrap(), true).unwrap();
     assert_eq!(back.file.project.tracks[0].score.tab_open, Some(false));
 }
+
+/// fix-ui (review B-M2, with `fix-engine`'s named string): a note on Gravis's String engine,
+/// moved to the next string in the tab lane (its number clicked, `Alt+↓` — the tab's own
+/// keys), sounds from that string: Gravis reports it through the real engine.
+#[test]
+fn b_m2_a_note_restrung_in_the_tab_sounds_from_that_string_on_gravis() {
+    use cantus_engine::inst::bass::tel;
+    use views::tab_view;
+    let mut p = Project::new("Bass");
+    let mut t = p.make_track("Gravis");
+    let mut n = NativeSpec::new(InstrumentKind::Bass);
+    n.params.insert("engine".into(), 2.0);
+    t.instrument = InstrumentSpec::Native(n);
+    let mut c = p.make_clip("Line", Ticks::ZERO, Ticks::beats(4));
+    // D2: Gravis's own fingering plays it on the open D string.
+    c.notes
+        .push(p.make_note(Ticks::ZERO, Ticks::beats(1), 38, 100));
+    t.clips.push(c);
+    p.tracks.push(t);
+    let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+    let (engine, mut proc_) = EngineHandle::manual(48_000.0);
+    let a = CantusApp::assemble(
+        &egui::Context::default(),
+        files,
+        Some(p),
+        engine,
+        None,
+        None,
+        None,
+        false,
+    );
+    let mut r = Roll {
+        a,
+        ctx: support::ctx(),
+        time: 0.0,
+        mods: Modifiers::NONE,
+    };
+    let (track, clip) = r.ids();
+    r.a.select_clip(track, clip);
+    r.a.focus_piano_roll();
+    r.frame(vec![]);
+    r.frame(vec![]);
+    // The note's number in the tab, clicked; then Alt+↓: the next string down (A).
+    let tuning = tab_view::tuning_of(&r.a, track).expect("the bass's tab");
+    let body = r.a.roll_views.body;
+    assert!(body.width() > 0.0, "the tab lane is open");
+    let g = tab_view::geo(&r.a, body, tuning.strings());
+    let cl =
+        r.a.project()
+            .track(track)
+            .unwrap()
+            .clip(clip)
+            .unwrap()
+            .clone();
+    let cells = tab_view::cells(&tuning, &cl);
+    let s = cantus_ui::kit::Style::current();
+    let at = tab_view::cell_box(&g, &cells[0], &s).center();
+    assert_eq!(
+        cells[0].string, 2,
+        "the D string by the lowest-position rule"
+    );
+    r.click(at);
+    r.mods = Modifiers::ALT;
+    r.frame(vec![Event::Key {
+        key: egui::Key::ArrowDown,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::ALT,
+    }]);
+    r.mods = Modifiers::NONE;
+    r.frame(vec![]);
+    let note = r.notes()[0].clone();
+    assert_eq!(note.pitch, 38, "the same pitch");
+    assert_eq!(note.tech.and_then(|q| q.string), Some(3), "on the A string");
+    // Heard: Gravis sounds it from the A string (its telemetry counts the lowest as 0).
+    r.a.sync_engine();
+    r.a.engine.set_instrument_probe(Some(track));
+    let mut buf = vec![0f32; 512 * 2];
+    for _ in 0..4 {
+        proc_.process(&mut buf, 2);
+        r.a.engine.poll();
+    }
+    r.a.seek(Ticks::ZERO);
+    r.a.toggle_play();
+    r.a.sync_engine();
+    for _ in 0..24 {
+        proc_.process(&mut buf, 2);
+        r.a.engine.poll();
+    }
+    assert_eq!(
+        r.a.engine.meters().inst[tel::STRING],
+        1.0,
+        "the A string sounds"
+    );
+}
