@@ -46,7 +46,10 @@ fn main() {
     let dir = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
     let rest: Vec<String> = args.collect();
     std::fs::create_dir_all(&dir).expect("output dir");
-    let value = |key: &str| rest.iter().find_map(|a| a.strip_prefix(key).map(str::to_string));
+    let value = |key: &str| {
+        rest.iter()
+            .find_map(|a| a.strip_prefix(key).map(str::to_string))
+    };
     let es = value("--lang=").as_deref() == Some("es");
     let zoom: f32 = value("--zoom=")
         .and_then(|z| z.parse().ok())
@@ -118,7 +121,9 @@ fn main() {
         theme: value("--theme=").unwrap_or_default(),
         more: m,
         tag,
-        scroll: value("--scroll=").and_then(|v| v.parse().ok()).unwrap_or(0.0),
+        scroll: value("--scroll=")
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0.0),
     };
     let cases: Vec<&str> = rest
         .iter()
@@ -160,7 +165,8 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
     app.appearance.mode = if look.paper { Mode::Light } else { Mode::Dark };
     if !look.theme.is_empty() {
         let mode = app.appearance.mode;
-        app.appearance.assign(mode, format!("preset:{}", look.theme));
+        app.appearance
+            .assign(mode, format!("preset:{}", look.theme));
     }
     app.attach(&ctx);
     studio::studio(&mut app, 256);
@@ -250,7 +256,10 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
                 ev.push(egui::Event::PointerMoved(egui::pos2(points.x * 0.45, 96.0)));
             }
             if scroll > 0.0 && f == 8 {
-                ev.push(egui::Event::PointerMoved(egui::pos2(points.x * 0.5, points.y * 0.5)));
+                ev.push(egui::Event::PointerMoved(egui::pos2(
+                    points.x * 0.5,
+                    points.y * 0.5,
+                )));
                 ev.push(egui::Event::MouseWheel {
                     unit: egui::MouseWheelUnit::Point,
                     delta: vec2(0.0, -scroll),

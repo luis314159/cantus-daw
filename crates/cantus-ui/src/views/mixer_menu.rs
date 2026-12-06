@@ -521,9 +521,7 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
                 Entry::act(Label::Key("mixer.menu.send_here"), Act::SendHere(id)).enabled(others),
             );
             // r45:looks - FL's *Sidechain* rows, both ways (ADR 0177 section 6).
-            e.push(
-                Entry::act(Label::Key("looks.menu.key_here"), Act::KeyHere(id)).enabled(others),
-            );
+            e.push(Entry::act(Label::Key("looks.menu.key_here"), Act::KeyHere(id)).enabled(others));
             e.push(
                 Entry::act(Label::Key("looks.menu.key_there"), Act::KeyThere(id))
                     .enabled(others && !id.is_master()),

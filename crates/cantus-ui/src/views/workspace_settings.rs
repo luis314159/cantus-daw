@@ -645,8 +645,14 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
             "skin.settings.faces.hint",
             usize::from(!app.settings.unit_faces),
             &[
-                Choice { key: "skin.settings.faces.on", paint: &on },
-                Choice { key: "skin.settings.faces.off", paint: &off },
+                Choice {
+                    key: "skin.settings.faces.on",
+                    paint: &on,
+                },
+                Choice {
+                    key: "skin.settings.faces.off",
+                    paint: &off,
+                },
             ],
             PIC,
         ) {
@@ -675,7 +681,10 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
         let choices: Vec<Choice<'_>> = keys
             .iter()
             .zip(&paints)
-            .map(|(k, p)| Choice { key: k, paint: p.as_ref() })
+            .map(|(k, p)| Choice {
+                key: k,
+                paint: p.as_ref(),
+            })
             .collect();
         let now = app.settings.cable_style.map_or(0, |c| {
             1 + CableStyle::ALL.iter().position(|x| *x == c).unwrap_or(0)
@@ -704,7 +713,10 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
         let choices: Vec<Choice<'_>> = FaderCap::ALL
             .iter()
             .zip(&paints)
-            .map(|(c, p)| Choice { key: c.name_key(), paint: p.as_ref() })
+            .map(|(c, p)| Choice {
+                key: c.name_key(),
+                paint: p.as_ref(),
+            })
             .collect();
         let now = FaderCap::ALL
             .iter()
@@ -726,14 +738,18 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
             .iter()
             .map(|c| {
                 let c = *c;
-                Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| sh::desk_knob(p, r, s, c))
-                    as Box<dyn Fn(&egui::Painter, egui::Rect, &Style)>
+                Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| {
+                    sh::desk_knob(p, r, s, c)
+                }) as Box<dyn Fn(&egui::Painter, egui::Rect, &Style)>
             })
             .collect();
         let choices: Vec<Choice<'_>> = DeskKnob::ALL
             .iter()
             .zip(&paints)
-            .map(|(c, p)| Choice { key: c.name_key(), paint: p.as_ref() })
+            .map(|(c, p)| Choice {
+                key: c.name_key(),
+                paint: p.as_ref(),
+            })
             .collect();
         let now = DeskKnob::ALL
             .iter()

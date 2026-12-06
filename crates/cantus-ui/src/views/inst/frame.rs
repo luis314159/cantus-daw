@@ -807,7 +807,10 @@ fn popups(
             ];
             if !calm.is_empty() {
                 v.push(Item::Separator); // r45:looks
-                v.extend(calm.iter().map(|(key, _)| entry(Src::Key(key), Check::None)));
+                v.extend(
+                    calm.iter()
+                        .map(|(key, _)| entry(Src::Key(key), Check::None)),
+                );
             }
             v
         }

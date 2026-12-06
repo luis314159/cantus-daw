@@ -592,7 +592,9 @@ fn insert_tile(
     let stopped = hosted.is_some() && app.plugins.crashed(e).is_some();
     let open = st.open.contains(&e);
     let moving = st.moving.is_some_and(|(m, _)| m == e);
-    let knob_hot = mix_knob.as_ref().is_some_and(|r| r.hovered() || r.dragged()); // r45:looks
+    let knob_hot = mix_knob
+        .as_ref()
+        .is_some_and(|r| r.hovered() || r.dragged()); // r45:looks
     let hot = body.hovered() || menu.hovered() || lamp.hovered() || knob_hot;
     let on = !slot.bypass && ms.fx_enabled;
     let ground = if moving {

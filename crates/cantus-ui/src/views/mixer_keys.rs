@@ -66,7 +66,9 @@ pub fn plan(
             None => {
                 let index = chain.len() + used[entry].2;
                 if index >= MAX_INSERTS
-                    || project.route_check(from, host, RouteKind::Key(None)).is_err()
+                    || project
+                        .route_check(from, host, RouteKind::Key(None))
+                        .is_err()
                 {
                     continue;
                 }
@@ -126,9 +128,16 @@ impl CantusApp {
     fn run_keys(&mut self, pairs: &[(StripId, StripId)], label: &str) -> bool {
         // The fresh inserts are made first (each takes a new id), then the plan reads the
         // project; unused ones are dropped.
-        let mut spare: Vec<EffectSlot> = (0..pairs.len()).map(|_| self.ducking_compressor()).collect();
+        let mut spare: Vec<EffectSlot> = (0..pairs.len())
+            .map(|_| self.ducking_compressor())
+            .collect();
         spare.reverse();
-        let cmd = plan(self.project(), pairs, || spare.pop().expect("one per pair"), label);
+        let cmd = plan(
+            self.project(),
+            pairs,
+            || spare.pop().expect("one per pair"),
+            label,
+        );
         cmd.is_some_and(|c| self.exec(c))
     }
 }
@@ -174,7 +183,11 @@ mod tests {
             "cmd.key_selection_here",
         )
         .expect("a batch");
-        let Command::Batch { commands, label_key } = cmd else {
+        let Command::Batch {
+            commands,
+            label_key,
+        } = cmd
+        else {
             panic!("a batch")
         };
         assert_eq!(label_key, "cmd.key_selection_here");
@@ -183,7 +196,9 @@ mod tests {
             commands[0],
             Command::SetEffectSidechain { strip, effect: EffectId(100), source: Some(s) } if strip == a && s == b
         ));
-        assert!(matches!(&commands[1], Command::InsertEffect { strip, index: 1, .. } if *strip == a));
+        assert!(
+            matches!(&commands[1], Command::InsertEffect { strip, index: 1, .. } if *strip == a)
+        );
         assert!(matches!(
             commands[2],
             Command::SetEffectSidechain { strip, effect: EffectId(501), source: Some(s) } if strip == a && s == c

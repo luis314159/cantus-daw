@@ -146,7 +146,13 @@ pub fn paint(
         crate::kit::color::ensure_contrast(t.text, t.cap_mid, 3.0)
     };
     let dir = Vec2::angled(crate::kit::knob::angle(mix));
-    b.segment(c + dir * body * 0.25, c + dir * body * 0.92, 1.5 * k, ink, true);
+    b.segment(
+        c + dir * body * 0.25,
+        c + dir * body * 0.92,
+        1.5 * k,
+        ink,
+        true,
+    );
     if st.focused {
         b.circle_stroke(c, r + 1.5 * k, 1.0 * k, t.focus);
     }

@@ -109,7 +109,9 @@ fn tile(painter: &egui::Painter, rect: Rect, size: Vec2, s: &Style, st: State, c
     } else {
         t.panel
     };
-    with_brush(painter, |b| b.rrect(b.snap_rect(pic), 4.0 * k, Fill::Solid(ground)));
+    with_brush(painter, |b| {
+        b.rrect(b.snap_rect(pic), 4.0 * k, Fill::Solid(ground))
+    });
     // The element, clipped to its tile.
     let inner = pic.shrink(3.0 * k);
     let clipped = painter.with_clip_rect(inner.intersect(painter.clip_rect()));
@@ -175,18 +177,33 @@ pub fn painter_for(key: &str) -> Option<(fn(&egui::Painter, Rect, &Style, usize)
     use super::owner_look as ol;
     let f: fn(&egui::Painter, Rect, &Style, usize) = match key {
         "owner_look.maximise" => |p, r, s, i| {
-            sh::maximise(p, r, s, [ol::MaximiseKeeps::Inspector, ol::MaximiseKeeps::Nothing][i.min(1)])
+            sh::maximise(
+                p,
+                r,
+                s,
+                [ol::MaximiseKeeps::Inspector, ol::MaximiseKeeps::Nothing][i.min(1)],
+            )
         },
         "owner_look.topbar" => |p, r, s, i| sh::topbar(p, r, s, i),
         "owner_look.dock" => |p, r, s, i| {
-            sh::dock(p, r, s, [ol::DockPlace::Edge, ol::DockPlace::AfterStrips][i.min(1)])
+            sh::dock(
+                p,
+                r,
+                s,
+                [ol::DockPlace::Edge, ol::DockPlace::AfterStrips][i.min(1)],
+            )
         },
         "owner_look.values" => |p, r, s, i| {
-            sh::values(p, r, s, [ol::ValueStyle::Bars, ol::ValueStyle::Slim][i.min(1)])
+            sh::values(
+                p,
+                r,
+                s,
+                [ol::ValueStyle::Bars, ol::ValueStyle::Slim][i.min(1)],
+            )
         },
-        "owner_look.mute" => |p, r, s, i| {
-            sh::mute(p, r, s, [ol::MuteOn::Colour, ol::MuteOn::Grey][i.min(1)])
-        },
+        "owner_look.mute" => {
+            |p, r, s, i| sh::mute(p, r, s, [ol::MuteOn::Colour, ol::MuteOn::Grey][i.min(1)])
+        }
         "owner_look.clips" => |p, r, s, i| sh::clips(p, r, s, ol::ClipColour::ALL[i.min(3)]),
         "owner_look.tags" => |p, r, s, i| sh::tags_at(p, r, s, i),
         "owner_look.clock" => |p, r, s, i| sh::clock(p, r, s, ol::ClockFace::ALL[i.min(2)]),
@@ -207,12 +224,18 @@ pub fn routed(ui: &mut Ui, key: &'static str, now: usize, keys: &[&'static str])
     match painter_for(key) {
         Some((f, size)) => {
             let paints: Vec<Box<dyn Fn(&egui::Painter, Rect, &Style)>> = (0..keys.len())
-                .map(|i| Box::new(move |p: &egui::Painter, r: Rect, s: &Style| f(p, r, s, i)) as Box<dyn Fn(&egui::Painter, Rect, &Style)>)
+                .map(|i| {
+                    Box::new(move |p: &egui::Painter, r: Rect, s: &Style| f(p, r, s, i))
+                        as Box<dyn Fn(&egui::Painter, Rect, &Style)>
+                })
                 .collect();
             let choices: Vec<Choice<'_>> = keys
                 .iter()
                 .zip(&paints)
-                .map(|(k, p)| Choice { key: k, paint: p.as_ref() })
+                .map(|(k, p)| Choice {
+                    key: k,
+                    paint: p.as_ref(),
+                })
                 .collect();
             tiles(ui, key, what, now, &choices, size)
         }

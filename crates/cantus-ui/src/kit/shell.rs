@@ -1353,7 +1353,11 @@ impl Shell {
             }
         }
         // r45:looks - the Calm bar's hidden size key is no target.
-        let size_at = if r.size.is_positive() { r.size } else { Rect::from_min_size(hr.min, Vec2::ZERO) };
+        let size_at = if r.size.is_positive() {
+            r.size
+        } else {
+            Rect::from_min_size(hr.min, Vec2::ZERO)
+        };
         let size = ui.interact(size_at, self.id.with("size"), Sense::click());
         if size.hovered() {
             hot = Hot::Size;

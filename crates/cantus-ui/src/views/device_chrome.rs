@@ -800,7 +800,11 @@ pub fn calm() -> bool {
 /// maximise — each the event its key would send. `ab` is the side shown (`Some(true)` on
 /// B) where the device compares two settings; `undo` whether it has its own undo; `ctl`
 /// its window's buttons. Empty under *Full*.
-pub fn calm_rows(ab: Option<bool>, undo: bool, ctl: Option<&WindowCtl>) -> Vec<(&'static str, Event)> {
+pub fn calm_rows(
+    ab: Option<bool>,
+    undo: bool,
+    ctl: Option<&WindowCtl>,
+) -> Vec<(&'static str, Event)> {
     use crate::kit::shell::Ab;
     let mut rows = Vec::new();
     if !calm() {

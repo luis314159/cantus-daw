@@ -261,7 +261,8 @@ fn the_mix_knob_dragged_once_sets_the_mix_and_is_one_undo_step() {
     r.app.select_strip(strip);
     r.frames(6);
     let id = egui::Id::new(("insp-tile-mix", effect));
-    let knob = cantus_ui::views::mixer::mixknob::drawn(id).expect("the inspector's insert row has its knob");
+    let knob = cantus_ui::views::mixer::mixknob::drawn(id)
+        .expect("the inspector's insert row has its knob");
     let mix = |app: &CantusApp| {
         app.project()
             .effects_of(strip)
@@ -283,7 +284,10 @@ fn the_mix_knob_dragged_once_sets_the_mix_and_is_one_undo_step() {
     r.pointer = None;
     r.frames(3);
     let after = mix(&r.app);
-    assert!((after - 0.6).abs() < 0.03, "the mix after the drag: {after}");
+    assert!(
+        (after - 0.6).abs() < 0.03,
+        "the mix after the drag: {after}"
+    );
     assert_eq!(r.app.bus.history().len(), undo_before + 1, "one undo step");
     r.app.undo();
     r.frames(2);
@@ -322,7 +326,10 @@ fn the_strip_menu_keys_the_selection_both_ways_in_one_step_each() {
     r.click_word_with(&host_name, egui::PointerButton::Secondary);
     r.click_word("Sidechain the selected strips to this one");
     r.frames(2);
-    assert!(keyed(&r.app, a, host) && keyed(&r.app, b, host), "both key the host");
+    assert!(
+        keyed(&r.app, a, host) && keyed(&r.app, b, host),
+        "both key the host"
+    );
     assert_eq!(r.app.bus.history().len(), undo_before + 1, "one undo step");
     r.app.undo();
     r.frames(2);
@@ -331,7 +338,10 @@ fn the_strip_menu_keys_the_selection_both_ways_in_one_step_each() {
     r.click_word_with(&host_name, egui::PointerButton::Secondary);
     r.click_word("This strip to the selected ones");
     r.frames(2);
-    assert!(keyed(&r.app, host, a) && keyed(&r.app, host, b), "the host keys both");
+    assert!(
+        keyed(&r.app, host, a) && keyed(&r.app, host, b),
+        "the host keys both"
+    );
     assert_eq!(r.app.bus.history().len(), undo_before + 1, "one undo step");
     r.app.undo();
     r.frames(2);
@@ -366,7 +376,11 @@ fn a_strip_shows_the_icon_of_the_track_routed_to_it() {
         cantus_core::TrackIcon::Dance => "kind:dance",
     };
     let shown = r.app.mixer.head_icon(strip).map(|(_, id)| id);
-    assert_eq!(shown, Some(want), "its type's icon, as the arrangement draws it");
+    assert_eq!(
+        shown,
+        Some(want),
+        "its type's icon, as the arrangement draws it"
+    );
     // Only a chosen icon: none on that strip.
     r.choose("Only a chosen icon");
     r.app.show_central(CentralView::Mixer);

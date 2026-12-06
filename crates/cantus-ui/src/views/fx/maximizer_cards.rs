@@ -48,7 +48,8 @@ const BAND_GROUPS: [(usize, &str); 3] = [
 /// at its default shows no arc (FL's rule). Each hue is held at 3:1 on the deck (the LEDs)
 /// and 4.5:1 for its caption.
 fn sections() -> bool {
-    crate::views::owner_look_more::culmen_knobs() == crate::views::owner_look_more::CulmenKnobs::Sections
+    crate::views::owner_look_more::culmen_knobs()
+        == crate::views::owner_look_more::CulmenKnobs::Sections
 }
 
 /// The knob size of the band card's cells under the look chosen.
@@ -82,7 +83,8 @@ fn label_of(host: &dyn FxHost, param: &str, word: Option<&'static str>) -> &'sta
 fn band_widths(ui: &egui::Ui, s: &Style, host: &dyn FxHost, b: usize) -> [f32; 10] {
     std::array::from_fn(|i| {
         let (field, word, _) = BAND_CELLS[i];
-        controls::fit_width(ui, s, label_of(host, key(b, field), word), band_size()) // r45:looks
+        controls::fit_width(ui, s, label_of(host, key(b, field), word), band_size())
+        // r45:looks
     })
 }
 
@@ -112,7 +114,10 @@ pub fn band_card(
         let by_section = sections(); // r45:looks
         for (i, (field, word, pill)) in BAND_CELLS.iter().enumerate() {
             // r45:looks - the cell in its section's colour, a size up, under *By section*.
-            let g = BAND_GROUPS.iter().rposition(|(start, _)| *start <= i).unwrap_or(0);
+            let g = BAND_GROUPS
+                .iter()
+                .rposition(|(start, _)| *start <= i)
+                .unwrap_or(0);
             let cs = if by_section {
                 s.with_hue(section_hue(g, s))
             } else {

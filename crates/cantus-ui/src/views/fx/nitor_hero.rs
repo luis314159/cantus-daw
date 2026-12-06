@@ -87,12 +87,7 @@ pub fn show(host: &mut dyn FxHost, ui: &mut Ui, s: &Style, p: &Parts) {
     }
     let st = State::of(&resp, false);
     if st.hovered {
-        crate::kit::hint::set_text(
-            ui.ctx(),
-            name,
-            &percent(v),
-            crate::kit::hint::Caps::PARAM,
-        );
+        crate::kit::hint::set_text(ui.ctx(), name, &percent(v), crate::kit::hint::Caps::PARAM);
     }
     crate::kit::with_brush(&ui.painter_at(p.glass), |b| {
         paint(b, s, c, outer, cap, (v - min) / span, st);
@@ -135,7 +130,11 @@ pub fn paint(b: &mut Brush, s: &Style, c: Pos2, outer: f32, cap: f32, pos: f32, 
     }
     // The cap: a socket shadow, a dark machined body lit from above, fine turned rings.
     let body = mix(ink.ground, ink.dim, 0.10);
-    b.circle(c + vec2(0.0, 3.0 * k), cap + 2.0 * k, Fill::Solid(with_alpha(shade(ink.ground, -0.3), 0.6)));
+    b.circle(
+        c + vec2(0.0, 3.0 * k),
+        cap + 2.0 * k,
+        Fill::Solid(with_alpha(shade(ink.ground, -0.3), 0.6)),
+    );
     b.circle(c, cap, Fill::V(shade(body, 0.10), shade(body, -0.06)));
     let mut r = cap * 0.92;
     while r > cap * 0.18 {
@@ -165,14 +164,18 @@ fn words(b: &mut Brush, s: &Style, c: Pos2, outer: f32, v: f32, name: &str) {
     let k = s.k;
     let (ink, _gold, rose) = corona::voices(&super::sun_style(s));
     let rose = crate::kit::color::ensure_contrast(rose, ink.ground, 4.5);
-    let value = Rect::from_center_size(pos2(c.x, c.y + outer + 20.0 * k), vec2(160.0 * k, 30.0 * k));
+    let value =
+        Rect::from_center_size(pos2(c.x, c.y + outer + 20.0 * k), vec2(160.0 * k, 30.0 * k));
     let _ = text::paint(
         b,
         value,
         &Text::new(&percent(v), Role::Title, rose).align(Align2::CENTER_CENTER),
         s.tk() * 1.5,
     );
-    let label = Rect::from_center_size(pos2(c.x, value.bottom() + 9.0 * k), vec2(160.0 * k, 18.0 * k));
+    let label = Rect::from_center_size(
+        pos2(c.x, value.bottom() + 9.0 * k),
+        vec2(160.0 * k, 18.0 * k),
+    );
     let _ = text::paint(
         b,
         label,
