@@ -332,3 +332,39 @@ pub fn count(n: usize, what: &str) -> Said {
     };
     Said::new(if n == 1 { one } else { many }).arg("n", n)
 }
+
+// r45:looks — a note named for the user in the tools' sentences: letters (`Eb3`, the core's
+// `harmony::pitch_name`) or, where the user names notes Do Re Mi (Settings ▸ Appearance ▸
+// *Note names*, published by the interface), solfège (`Mib3`). The structured fields keep the
+// letters: a name read back must parse whatever the user chose.
+static SOLFEGE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Name notes Do Re Mi in the tools' sentences (the interface publishes the user's choice).
+pub fn set_solfege(on: bool) {
+    SOLFEGE.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// A MIDI pitch named for the user: `Eb3`, or `Mib3` under solfège.
+pub fn note(pitch: u8) -> String {
+    let letters = cantus_core::harmony::pitch_name(pitch);
+    if !SOLFEGE.load(std::sync::atomic::Ordering::Relaxed) {
+        return letters;
+    }
+    const SOL: [&str; 7] = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
+    let mut chars = letters.chars();
+    let first = chars.next().unwrap_or('C');
+    let i = "CDEFGAB".find(first).unwrap_or(0);
+    format!("{}{}", SOL[i], chars.as_str())
+}
+
+#[cfg(test)]
+mod note_tests {
+    #[test]
+    fn a_note_is_named_in_letters_until_the_user_chooses_solfege() {
+        assert_eq!(super::note(63), "Eb4");
+        super::set_solfege(true);
+        let (a, b) = (super::note(63), super::note(67));
+        super::set_solfege(false);
+        assert_eq!((a.as_str(), b.as_str()), ("Mib4", "Sol4"));
+    }
+}

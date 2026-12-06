@@ -142,6 +142,10 @@ thread_local! {
 /// Hand the painters the choices (from `owner_look::publish`).
 pub fn publish(m: MoreLooks) {
     LIVE.with(|l| l.set(m));
+    // The MCP's sentences name notes as the user does (the structured fields keep letters).
+    cantus_ai::tools_project::words::set_solfege(
+        m.note_names == crate::note_names::NoteNames::Solfege,
+    );
     crate::kit::shell::CALM_TITLE.store(
         m.title_bar == TitleBar::Calm,
         std::sync::atomic::Ordering::Relaxed,
