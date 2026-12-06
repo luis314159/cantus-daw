@@ -243,11 +243,15 @@ pub struct Pluck {
     pub bend_ct: i16,
     /// A released bend: cents the note starts above its pitch and falls from.
     pub release_ct: i16,
+    /// The string it is played on (1 the highest; 0 not said): a connected note ends the
+    /// note on its own string.
+    pub string: u8,
 }
 
 impl Pluck {
+    /// Whether it plays anything: a string said alone changes nothing (a strummed note).
     pub fn any(&self) -> bool {
-        *self != Pluck::default()
+        Pluck { string: 0, ..*self } != Pluck::default()
     }
 }
 
@@ -536,19 +540,60 @@ impl Exemplar {
 
 impl Exemplar {
     /// r45:roll — a connected note (hammer-on, pull-off, slide) starts on the string the note
-    /// before it rings on: that note, the latest other one sounding, ends within 4 ms (ADR
-    /// 0171). Allocation-free.
+    /// before it rings on, and that note ends within 4 ms (ADR 0171; review A-M3). Which note:
+    /// one on the same string when the notes say their strings; else by the gesture — a
+    /// hammer-on comes from the nearest note under it (within an octave), a pull-off from the
+    /// nearest over it, a slide from the note at its start (`slide` semitones away, or the last
+    /// key played) or the nearest. Never a note that starts at the same instant (a double stop
+    /// hammered on ends two notes, not each other), never one already ending, never one on
+    /// another said string. Allocation-free.
     pub(super) fn end_for_connect(&mut self, voice: usize) {
-        let mut latest: Option<usize> = None;
+        let new = self.slots[voice];
+        let p = new.pluck;
+        let key = new.key as i32;
+        let live = |i: usize| {
+            self.layers
+                .iter()
+                .any(|l| l.active && l.slot == i && l.fade_step == 0.0)
+        };
+        let (target, reach) = match (p.connect, p.slide, self.last_key) {
+            (Connect::Slide, 0, Some(k)) => (k as i32, 24),
+            (Connect::Slide, d, _) => (key + d.clamp(-24, 24) as i32, 24),
+            _ => (key, 12),
+        };
+        let mut best: Option<(usize, i32)> = None;
         for (i, s) in self.slots.iter().enumerate() {
-            if i == voice || s.layers == 0 {
+            if i == voice || s.layers == 0 || s.start == new.start || !live(i) {
                 continue;
             }
-            if latest.is_none_or(|l| self.slots[l].start < s.start) {
-                latest = Some(i);
+            let (ns, cs) = (p.string, s.pluck.string);
+            if ns != 0 && cs != 0 && ns != cs {
+                continue;
+            }
+            let k = s.key as i32;
+            // The same said string is the note, whatever its pitch.
+            let d = if ns != 0 && ns == cs {
+                -1
+            } else {
+                let side = match p.connect {
+                    Connect::Hammer => k < key,
+                    Connect::Pull => k > key,
+                    _ => true,
+                };
+                if !side || (k - target).abs() > reach {
+                    continue;
+                }
+                (k - target).abs()
+            };
+            let better = match best {
+                None => true,
+                Some((b, bd)) => d < bd || (d == bd && self.slots[b].start < s.start),
+            };
+            if better {
+                best = Some((i, d));
             }
         }
-        let Some(prev) = latest else {
+        let Some((prev, _)) = best else {
             return;
         };
         let fade = (0.004 * self.fs).max(1.0);
@@ -566,25 +611,31 @@ impl Exemplar {
         let hz = 440.0 * math::exp2((s.key as f32 - 69.0) / 12.0);
         let seed = (s.id as u32) ^ ((s.id >> 32) as u32) ^ 0x9E37_79B9;
         let steps = |ms: f32| ((ms * self.fs / 1000.0) / CONTROL as f32).max(1.0) as f64;
+        // Held to the DSP's own range whatever arrives (review A-L2): a slide of two octaves
+        // at most, a bend of two.
         let from = match (p.connect, p.slide, self.last_key) {
             (Connect::Slide, 0, Some(k)) => k as f64 - s.key as f64,
-            (Connect::Slide, d, _) => d as f64,
+            (Connect::Slide, d, _) => d.clamp(-24, 24) as f64,
             _ => 0.0,
         };
+        let (bend_ct, release_ct) = (
+            p.bend_ct.clamp(-2_400, 2_400),
+            p.release_ct.clamp(-2_400, 2_400),
+        );
         let l = &mut self.layers[li];
         l.guit = Guit::of(&p, hz, self.fs, seed);
         if from != 0.0 {
             l.glide = from;
             l.glide_step = -from / steps(slide_ms(from as f32));
-        } else if p.bend_ct != 0 {
-            let b = p.bend_ct as f64 / 100.0;
+        } else if bend_ct != 0 {
+            let b = bend_ct as f64 / 100.0;
             l.semis += b;
             l.glide = -b;
-            l.glide_step = b / steps(bend_ms(p.bend_ct as f32));
-        } else if p.release_ct != 0 {
-            let r = p.release_ct as f64 / 100.0;
+            l.glide_step = b / steps(bend_ms(bend_ct as f32));
+        } else if release_ct != 0 {
+            let r = release_ct as f64 / 100.0;
             l.glide = r;
-            l.glide_step = -r / steps(bend_ms(p.release_ct as f32));
+            l.glide_step = -r / steps(bend_ms(release_ct as f32));
         }
     }
 }

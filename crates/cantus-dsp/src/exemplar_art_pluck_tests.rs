@@ -302,3 +302,187 @@ fn a_hammer_on_has_no_pick_attack_and_ends_the_note_before() {
     );
     assert!((f / hz(57.0) - 1.0).abs() < 0.01, "{f}");
 }
+
+/// Whether note `id` still sounds (a layer of it active and not fading).
+fn sounding(e: &Exemplar, id: u64) -> bool {
+    e.layers
+        .iter()
+        .any(|l| l.active && l.id == id && l.fade_step == 0.0)
+}
+
+/// A note-on with these techniques (none: no call).
+fn on(e: &mut Exemplar, key: u8, id: u64, p: Pluck) {
+    if p != Pluck::default() {
+        e.note_pluck(id, p);
+    }
+    e.note_on(key, 0.8, id);
+}
+
+fn hammer(string: u8) -> Pluck {
+    Pluck {
+        connect: Connect::Hammer,
+        string,
+        ..Pluck::default()
+    }
+}
+
+/// Review A-M3: a connected note ends the note on its own string — not the latest one.
+#[test]
+fn a_hammer_on_ends_the_note_on_its_string_not_the_latest() {
+    let mut e = guitar();
+    on(
+        &mut e,
+        55,
+        1,
+        Pluck {
+            string: 3,
+            ..Pluck::default()
+        },
+    );
+    let _ = render(&mut e, 960, 64);
+    on(
+        &mut e,
+        64,
+        2,
+        Pluck {
+            string: 1,
+            ..Pluck::default()
+        },
+    );
+    let _ = render(&mut e, 960, 64);
+    on(&mut e, 57, 3, hammer(3));
+    let _ = render(&mut e, 960, 64);
+    assert!(!sounding(&e, 1), "the string-3 note it hammers from ends");
+    assert!(sounding(&e, 2), "string 1 rings on");
+    assert!(sounding(&e, 3));
+}
+
+/// Review A-M3: with no string, a hammer-on after a strummed chord ends the chord's note just
+/// under it (the string it is fretted on), never the strum's last, highest string.
+#[test]
+fn a_hammer_on_after_a_strum_ends_the_note_just_under_it() {
+    let mut e = guitar();
+    for (i, k) in [40u8, 47, 52, 56, 59, 64].into_iter().enumerate() {
+        on(&mut e, k, 10 + i as u64, Pluck::default());
+        let _ = render(&mut e, 480, 64);
+    }
+    on(&mut e, 57, 20, hammer(0));
+    let _ = render(&mut e, 960, 64);
+    assert!(!sounding(&e, 13), "G#3 (56) is the note hammered from");
+    for id in [10u64, 11, 12, 14, 15] {
+        assert!(sounding(&e, id), "note {id} rings on");
+    }
+}
+
+/// Review A-M3: a double stop hammered on: each new note ends its own string's note, never
+/// the other new note (they start together).
+#[test]
+fn a_double_stop_hammer_on_keeps_both_notes() {
+    let mut e = guitar();
+    on(&mut e, 52, 1, Pluck::default());
+    on(&mut e, 55, 2, Pluck::default());
+    let _ = render(&mut e, 960, 64);
+    on(&mut e, 54, 3, hammer(0));
+    on(&mut e, 57, 4, hammer(0));
+    let _ = render(&mut e, 960, 64);
+    assert!(
+        sounding(&e, 3) && sounding(&e, 4),
+        "both hammered notes sound"
+    );
+    assert!(
+        !sounding(&e, 1) && !sounding(&e, 2),
+        "both notes hammered from end"
+    );
+    // A pull-off comes from above: 57 and 54 pulled off to 55 and 52.
+    on(
+        &mut e,
+        52,
+        5,
+        Pluck {
+            connect: Connect::Pull,
+            ..Pluck::default()
+        },
+    );
+    on(
+        &mut e,
+        55,
+        6,
+        Pluck {
+            connect: Connect::Pull,
+            ..Pluck::default()
+        },
+    );
+    let _ = render(&mut e, 960, 64);
+    assert!(sounding(&e, 5) && sounding(&e, 6));
+    assert!(!sounding(&e, 3) && !sounding(&e, 4));
+}
+
+/// Review A-L1: a release sample never plays the attack's techniques (a dead note's scrape
+/// again at the key's release, a slide's glide on its release sample).
+#[test]
+fn release_layers_do_not_run_the_attack_techniques() {
+    let pluck = builtin::get(builtin::index_of("pluck_c4").unwrap()).unwrap();
+    let mut e = guitar();
+    e.put_zone(
+        1,
+        &ZoneParams {
+            lo: 36,
+            hi: 84,
+            root: 60,
+            trig: Trig::Release,
+            ..ZoneParams::default()
+        },
+        &pluck.source(),
+    );
+    on(
+        &mut e,
+        45,
+        7,
+        Pluck {
+            dead: true,
+            ..Pluck::default()
+        },
+    );
+    let _ = render(&mut e, 2_400, 64);
+    e.note_off(45, 7, 0.5);
+    let _ = render(&mut e, 64, 64);
+    let rel: Vec<_> = e
+        .layers
+        .iter()
+        .filter(|l| l.active && l.zone == 1)
+        .collect();
+    assert!(!rel.is_empty(), "the release sample plays");
+    assert!(
+        rel.iter().all(|l| !l.guit.on && l.glide == 0.0),
+        "without the attack's techniques"
+    );
+}
+
+/// Review A-L2: an absurd slide or bend (out of any range the model gives) is held to the
+/// DSP's own range: the output stays finite.
+#[test]
+fn absurd_technique_values_stay_finite() {
+    for p in [
+        Pluck {
+            connect: Connect::Slide,
+            slide: 30_000,
+            ..Pluck::default()
+        },
+        Pluck {
+            connect: Connect::Slide,
+            slide: -30_000,
+            ..Pluck::default()
+        },
+        Pluck {
+            bend_ct: i16::MAX,
+            ..Pluck::default()
+        },
+        Pluck {
+            release_ct: i16::MIN,
+            ..Pluck::default()
+        },
+    ] {
+        let x = note(52, Some(p), 0.3, 64);
+        assert!(x.iter().all(|v| v.is_finite()), "{p:?}");
+    }
+}

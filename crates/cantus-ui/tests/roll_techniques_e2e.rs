@@ -381,7 +381,8 @@ fn a_hosted_instrument_s_technique_map_is_made_in_its_window_and_learnt_from_the
             )),
             ..Default::default()
         };
-        let out = ctx.run_ui(input, |ui| cantus_ui::views::piano_roll::show(app, ui));
+        let mut out = ctx.run_ui(input, |ui| cantus_ui::views::piano_roll::show(app, ui));
+        out.textures_delta.clear();
         let mut text = String::new();
         fn walk(s: &egui::Shape, out: &mut String) {
             match s {
@@ -513,6 +514,7 @@ fn a_hosted_instrument_s_technique_map_is_made_in_its_window_and_learnt_from_the
         }],
         ..Default::default()
     };
-    let _ = ctx.run_ui(esc, |ui| cantus_ui::views::piano_roll::show(&mut app, ui));
+    let mut out = ctx.run_ui(esc, |ui| cantus_ui::views::piano_roll::show(&mut app, ui));
+    out.textures_delta.clear();
     assert!(app.piano_roll.map_edit.is_none());
 }
