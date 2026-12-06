@@ -35,6 +35,7 @@ pub mod demos;
 pub mod device_chrome;
 /// A drum kit's row names in the interface's language (round 28).
 pub mod drum_names;
+pub mod drum_grid; // r45:roll-views — a stub in r45/roll; roll-views' file replaces it
 pub mod eq_editor;
 pub mod export;
 pub mod export_dialog;
@@ -51,6 +52,7 @@ pub mod modulator;
 pub mod owner_look; // r40:look
 pub mod palette;
 pub mod piano_roll;
+pub mod tab_view; // r45:roll-views — a stub in r45/roll; roll-views' file replaces it
 pub mod picker;
 pub mod picker_cover;
 pub mod picker_details;

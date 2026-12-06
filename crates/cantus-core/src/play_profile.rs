@@ -124,10 +124,13 @@ pub enum Group {
     BowStart = 5,
     /// Which part of the bow plays (ADR 0162).
     BowPart = 6,
+    /// Stress, over any duration: an accent, marcato (round 45, the roll-views review —
+    /// MuseScore's `testArticulationCombination`: accent with staccato, as a score writes it).
+    Accent = 7,
 }
 
 /// How many groups, so how many slots a [`NoteTech`] has.
-pub const GROUPS: usize = 7;
+pub const GROUPS: usize = 8;
 
 impl Group {
     pub const ALL: [Group; GROUPS] = [
@@ -138,6 +141,7 @@ impl Group {
         Group::Pitch,
         Group::BowStart,
         Group::BowPart,
+        Group::Accent,
     ];
     /// Its locale key (`areas/roll.*`).
     pub fn name_key(self) -> &'static str {
@@ -149,6 +153,7 @@ impl Group {
             Group::Pitch => "roll.group.pitch",
             Group::BowStart => "roll.group.bow_start",
             Group::BowPart => "roll.group.bow_part",
+            Group::Accent => "roll.group.accent",
         }
     }
 }
@@ -226,6 +231,8 @@ pub enum Glyph {
     Part,
     /// A track's own: its initial in a box.
     Letter,
+    /// Marcato's roof (^).
+    Marcato,
 }
 
 /// One technique's definition.
@@ -260,6 +267,14 @@ pub mod tech {
     pub const COL_LEGNO_TRATTO: TechId = TechId::m2(0x14, 0x2, 0);
     pub const TAP: TechId = TechId::m2(0x11, 0xE, 0);
     pub const DEAD_NOTE: TechId = TechId::cantus(0x003);
+    /// Long staccato, louré (mezzo staccato) and portato: what a tenuto and a staccato
+    /// together are (MIDI 2.0 Table 9: `0x11/0x8`, `0x11/0x9`).
+    pub const LOURE: TechId = TechId::m2(0x11, 0x8, 0);
+    pub const PORTATO: TechId = TechId::m2(0x11, 0x9, 0);
+    // Stress (its own group: combines with any duration).
+    /// An accent (>): MIDI 2.0 has none of its own (`0x10/0x6` is "marcato and accented",
+    /// `0x11/0x3` an accented staccato), so it is Cantus's.
+    pub const ACCENT: TechId = TechId::cantus(0x060);
     // Colour.
     pub const PALM_MUTE: TechId = TechId::cantus(0x002);
     pub const SUL_PONTICELLO: TechId = TechId::cantus(0x010);
@@ -307,7 +322,10 @@ const fn def(
 }
 
 use Glyph as G;
-use Group::{BowPart as GPart, BowStart as GStart, Colour, Connect, Harmonic, Pitch, Stroke};
+use Group::{
+    Accent as GAccent, BowPart as GPart, BowStart as GStart, Colour, Connect, Harmonic, Pitch,
+    Stroke,
+};
 use Param::{Cents, None as P0, Partial, Semitones};
 
 /// The registry: every technique Cantus names. **Append only**; a name is never changed.
@@ -373,9 +391,9 @@ pub static TECHS: &[TechDef] = &[
         tech::MARCATO,
         "marcato",
         "roll.tech.marcato",
-        Stroke,
+        GAccent,
         P0,
-        G::Accent,
+        G::Marcato,
     ),
     def(
         tech::DETACHE,
@@ -579,6 +597,24 @@ pub static TECHS: &[TechDef] = &[
         P0,
         G::Part,
     ),
+    // r45:roll — the review's additions (append only): louré, portato, the accent.
+    def(tech::LOURE, "loure", "roll.tech.loure", Stroke, P0, G::Line),
+    def(
+        tech::PORTATO,
+        "portato",
+        "roll.tech.portato",
+        Stroke,
+        P0,
+        G::Tie,
+    ),
+    def(
+        tech::ACCENT,
+        "accent",
+        "roll.tech.accent",
+        GAccent,
+        P0,
+        G::Accent,
+    ),
 ];
 
 /// One technique on a note, and its value (its [`Param`]; 0 the default).
@@ -688,7 +724,14 @@ impl NoteTech {
     /// (bits 7–6: 1 down, 2 up) and the string (bits 2–0, 1–6; 7 any other). `None` when the
     /// note holds no profile code.
     pub fn midi2(&self) -> Option<(u8, u16)> {
-        let (ty, mut data) = self.iter().find_map(|t| t.id.midi2())?;
+        // A staccato with an accent (or marcato) is the profile's accented staccato (Table 9,
+        // `0x11/0x3`), one code for the pair.
+        let accented = self.has(tech::ACCENT) || self.has(tech::MARCATO);
+        let (ty, mut data) = if self.has(tech::STACCATO) && accented {
+            (0x11, 0x3 << 12)
+        } else {
+            self.iter().find_map(|t| t.id.midi2())?
+        };
         data |= match self.dir {
             None => 0,
             Some(Bow::Down) => 1 << 6,
@@ -698,6 +741,30 @@ impl NoteTech {
             data |= u16::from(s.clamp(1, 7));
         }
         Some((ty, data))
+    }
+
+    /// A MIDI 2.0 Note On attribute read back (M2-123-UM, Figure 1): its articulation —
+    /// the accented staccato as the pair it is, a staccato and an accent — its direction and
+    /// its string. `None` for an attribute type that is not the profile's.
+    pub fn from_midi2(ty: u8, data: u16) -> Option<NoteTech> {
+        if !(0x10..=0x1F).contains(&ty) {
+            return None;
+        }
+        let mut n = if ty == 0x11 && (data >> 12) == 0x3 {
+            NoteTech::of(tech::STACCATO).with(Tech::of(tech::ACCENT))
+        } else {
+            NoteTech::of(TechId(((ty as u16) << 8) | (data >> 8)))
+        };
+        n.dir = match (data >> 6) & 3 {
+            1 => Some(Bow::Down),
+            2 => Some(Bow::Up),
+            _ => None,
+        };
+        n.string = match data & 7 {
+            0 => None,
+            s => Some(s as u8),
+        };
+        Some(n)
     }
 
     /// The words it is stored as, in a fixed order: the techniques by group, then the
@@ -895,7 +962,7 @@ mod tests {
         assert_eq!(t.iter().count(), 2, "sul ponticello with tremolo");
         assert!(t.without(tech::TREMOLO).has(tech::SUL_PONTICELLO));
         assert!(NoteTech::EMPTY.is_empty() && NoteTech::EMPTY.non_empty().is_none());
-        assert_eq!(std::mem::size_of::<NoteTech>(), 32);
+        assert_eq!(std::mem::size_of::<NoteTech>(), 36);
     }
 
     #[test]
@@ -999,5 +1066,46 @@ mod tests {
         n.tech = None;
         n.set_art(None);
         assert_eq!(n.tech, None);
+    }
+
+    /// r45:roll (the roll-views review: MuseScore's `testArticulationCombination`) — stress
+    /// is its own group, so an accent or marcato combines with any duration; a tenuto with a
+    /// staccato is one stroke of its own (louré, portato); MIDI 2.0's accented staccato is the
+    /// pair, both ways.
+    #[test]
+    fn stress_combines_with_any_duration_and_the_profile_s_combined_codes_map_to_pairs() {
+        for d in [
+            tech::STACCATO,
+            tech::STACCATISSIMO,
+            tech::SPICCATO,
+            tech::SUSTAIN,
+            tech::PORTATO,
+        ] {
+            for a in [tech::ACCENT, tech::MARCATO] {
+                let n = NoteTech::of(d).with(Tech::of(a));
+                assert!(n.has(d) && n.has(a), "{d:?} with {a:?}");
+                assert_eq!(NoteTech::from_words(&n.words()), Ok(n));
+            }
+        }
+        assert_eq!(tech::ACCENT.group(), Group::Accent);
+        assert_eq!(tech::MARCATO.group(), Group::Accent);
+        assert_eq!(tech::PORTATO.group(), Group::Stroke);
+        // The accented staccato: one code out, the pair back.
+        let mut n = NoteTech::of(tech::STACCATO).with(Tech::of(tech::ACCENT));
+        n.dir = Some(Bow::Up);
+        let (ty, data) = n.midi2().unwrap();
+        assert_eq!((ty, data >> 12), (0x11, 0x3));
+        assert_eq!(NoteTech::from_midi2(ty, data), Some(n));
+        // A marcato alone is the profile's "marcato and accented"; portato its own code.
+        assert_eq!(NoteTech::of(tech::MARCATO).midi2(), Some((0x10, 0x6000)));
+        assert_eq!(NoteTech::of(tech::PORTATO).midi2(), Some((0x11, 0x9000)));
+        assert_eq!(
+            NoteTech::from_midi2(0x11, 0x9000),
+            Some(NoteTech::of(tech::PORTATO))
+        );
+        assert_eq!(NoteTech::from_midi2(0x02, 0), None, "not the profile's");
+        // The bowed view does not see the accent; an old note reads as it did.
+        let pizz = NoteTech::of(tech::PIZZICATO).with(Tech::of(tech::ACCENT));
+        assert_eq!(pizz.art(), Some(NoteArt::of(Articulation::Pizzicato)));
     }
 }

@@ -62,3 +62,7 @@ roll.strum.rhythm = Ritmo
 roll.strum.apply_rhythm = Llenar el tramo elegido con este ritmo
 roll.strum.none = Elige primero un acorde.
 roll.lane.tech = Técnicas
+roll.group.accent = Acento
+roll.tech.loure = Louré
+roll.tech.portato = Portato
+roll.tech.accent = Acento
