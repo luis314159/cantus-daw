@@ -29,7 +29,7 @@ cmd.delay_echoes = Mover los ecos
 
 # Ronda 40 (ADR 0119): el tiempo sincronizado con el tempo. Las figuras se escriben igual en
 # los dos idiomas (como `modfx.div.*` de la familia de modulación).
-fx.delay.sync = Sincronía
+fx.delay.sync = Al tempo
 fx.delay.note = Figura
 delay.note.0 = 1/64
 delay.note.1 = 1/64P

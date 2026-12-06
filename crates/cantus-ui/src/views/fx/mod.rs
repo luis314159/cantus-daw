@@ -1105,6 +1105,7 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId, kind: E
 /// For screenshots and tests with no engine: feed the open editor what a playing engine
 /// would (pairs through [`FxEditors::feed`], telemetry through `FxEditors::injected`).
 pub fn demo_feed(app: &mut CantusApp, kind: EffectKind) {
+    modfx::set_demo_tempo(app.project().tempo_bpm); // r45:polish
     match kind {
         EffectKind::Compressor => crate::views::comp_editor::demo_feed(app),
         EffectKind::Limiter => limiter::demo_feed(app),

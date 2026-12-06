@@ -1592,7 +1592,7 @@ fn spectrum(
             }
             // The cut's scale, and what it is now.
             // Lime on paper needs a darker lime to be read.
-            let ok_c = crate::kit::color::ensure_contrast(ink.ok, ink.ground, 4.5);
+            let ok_c = ink.word(ink.ok); // r45:polish — on the ground and its lit top
             canvas::putf(
                 b,
                 pos2(rect.right() - 3.0 * k, y_cut(0.0) - 1.0 * k),
@@ -1758,7 +1758,7 @@ fn spectrum(
             }
             // The cut's scale in its gutter.
             // Lime on paper needs a darker lime to be read.
-            let ok_c = crate::kit::color::ensure_contrast(ink.ok, ink.ground, 4.5);
+            let ok_c = ink.word(ink.ok); // r45:polish — on the ground and its lit top
             canvas::putf(
                 b,
                 pos2(full.right() - 3.0 * k, y_cut(0.0)),

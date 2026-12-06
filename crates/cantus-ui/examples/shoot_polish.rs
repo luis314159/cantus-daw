@@ -24,7 +24,15 @@
 //! Appearance), its word in the file's name. `--fader=graphite|console|studio|lapis|ivory|metal`
 //! shoots with that fader cap (round 43); `--knob=…` with that mixer knob; `--faces=off` with
 //! every unit in the house look. `--clock=gold|fine|segments` with that face for the top
-//! bar's numbers (round 44).
+//! bar's numbers (round 44). `--finish=glow|crisp` and `--line=0|1|2` (round 45, BACKLOG
+//! §6l.G item 45): the mixer sphere's finish and the line round its light, in every theme
+//! (unset: the owner's defaults); `--tags=beside` the units' words beside their graphs (ADR
+//! 0175 §3).
+//!
+//! `--map` (round 45, ADR 0175) also writes, beside each shot, its map (`<name>.map.json`:
+//! every word's glyphs, ink and clip, and the region judged — a unit's window, or the whole
+//! screen) and the shot without its words (`<name>.ground.png`), for
+//! `tools/shots/check_displays.py`.
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -38,6 +46,8 @@ use cantus_ui::views::workspace_settings::{open, SettingsPage};
 use egui::vec2;
 use std::path::{Path, PathBuf};
 
+#[path = "shots_common/map.rs"]
+mod map;
 #[path = "shots_common/studio.rs"]
 mod studio;
 
@@ -82,6 +92,12 @@ fn main() {
         None => vec![1.0, cantus_ui::screen_scale::AT_1920, 2.0],
     };
     let paper = rest.iter().any(|a| a == "--paper");
+    let mapped = rest.iter().any(|a| a == "--map");
+    // r45:polish — a scene (Tympanum's stage, Chorda's room) built on the painting thread: a
+    // shot cannot wait for the worker, and the first shot of a run showed the stage blank
+    // (round 44's review, items 5 of "Moved to round 45").
+    cantus_ui::scene::set_blocking(true);
+    raster::keep_shapes(mapped);
     let look = Look {
         paper,
         toks: value("--tok=").unwrap_or_default(),
@@ -92,6 +108,9 @@ fn main() {
         knob: value("--knob=").unwrap_or_default(),
         clock: value("--clock=").unwrap_or_default(),
         faces_off: value("--faces=").as_deref() == Some("off"),
+        finish: value("--finish=").unwrap_or_default(),
+        line: value("--line=").and_then(|v| v.parse().ok()),
+        tags_beside: value("--tags=").as_deref() == Some("beside"),
     };
     let named: Vec<&str> = rest
         .iter()
@@ -127,6 +146,12 @@ struct Look {
     clock: String,
     /// `--faces=off`: every unit in the house look, its own face off (Settings ▸ General).
     faces_off: bool,
+    /// r45:polish — `--finish=glow|crisp`: the mixer sphere's finish in every theme (item 45).
+    finish: String,
+    /// `--line=0|1|2`: no line, Fine 1 or Fine 2 round the light, in every theme.
+    line: Option<usize>,
+    /// r45:polish — `--tags=beside`: the units' words beside their graphs (ADR 0175 §3).
+    tags_beside: bool,
 }
 
 /// `rrggbb` or `rrggbbaa` as a colour.
@@ -284,6 +309,27 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         };
         cantus_ui::views::owner_look::set(&mut app, next);
     }
+    if !look.finish.is_empty() || look.line.is_some() || look.tags_beside {
+        use cantus_ui::kit::knob_slate::{KnobFinish, LightLine};
+        use cantus_ui::views::owner_look::TagPlace;
+        let mut next = app.settings.look.clone();
+        for dark in [false, true] {
+            let mut kc = next.knobs(dark);
+            match look.finish.as_str() {
+                "glow" => kc.finish = KnobFinish::Glow,
+                "crisp" => kc.finish = KnobFinish::Crisp,
+                _ => {}
+            }
+            if let Some(l) = look.line {
+                kc.line = LightLine::ALL[l.min(2)];
+            }
+            next.set_knobs(dark, kc);
+        }
+        if look.tags_beside {
+            next.display_tags = TagPlace::Beside;
+        }
+        cantus_ui::views::owner_look::set(&mut app, next);
+    }
     if !look.clock.is_empty() {
         use cantus_ui::views::owner_look::ClockFace;
         let mut next = app.settings.look.clone();
@@ -374,7 +420,13 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         .ok()
         .and_then(|v| v.parse::<f32>().ok())
         .unwrap_or(SIZE.1);
-    let points = vec2(SIZE.0 / zoom, h / zoom);
+    // r45:polish — `CANTUS_SHOT_W` too: a close-up drawn at a high zoom on a canvas as
+    // large, so the layout is the real one and the vectors are drawn large, not enlarged.
+    let w = std::env::var("CANTUS_SHOT_W")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or(SIZE.0);
+    let points = vec2(w / zoom, h / zoom);
     let name = format!(
         "{case}{}{}{}-{}-{}",
         if paper { "-paper" } else { "" },
@@ -461,12 +513,18 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             if frames == 3 && case == "inspector" {
                 views::inspector::unfold(root.ctx(), "inspector.level");
                 views::inspector::unfold(root.ctx(), "inspector.sends");
-                let chosen = app
-                    .project()
-                    .strips
-                    .iter()
-                    .find(|x| x.name.to_lowercase().contains("chord"))
-                    .map(|x| x.id);
+                // r45:polish — the chosen track's strip (its name is «Acordes» in Spanish: the
+                // Spanish shots showed the clip inspector, never the strip's).
+                let chosen = picked
+                    .and_then(|(t, _)| app.project().track(t))
+                    .and_then(|t| t.strip)
+                    .or_else(|| {
+                        app.project()
+                            .strips
+                            .iter()
+                            .find(|x| x.name.to_lowercase().contains("chord"))
+                            .map(|x| x.id)
+                    });
                 if let Some(id) = chosen {
                     app.select_strip(id);
                 }
@@ -477,5 +535,21 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             app.frame(root);
         },
     );
+    let shapes = raster::take_shapes();
+    if !shapes.is_empty() {
+        // A unit's editor is the topmost window; every other case is judged whole.
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, points);
+        let focus = if case.starts_with("dev-") {
+            ctx.memory(|m| {
+                m.areas()
+                    .top_layer_id(egui::Order::Middle)
+                    .and_then(|l| m.area_rect(l.id))
+            })
+            .unwrap_or(screen)
+        } else {
+            screen
+        };
+        map::write(&path, &shapes, zoom, focus.intersect(screen));
+    }
     path
 }

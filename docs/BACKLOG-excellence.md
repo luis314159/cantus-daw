@@ -3257,6 +3257,21 @@ roll as its reference; it should not lose those, and should close the rest:
       - keep the arc's contrast at 3:1 or more against the strip in every light theme.
     - **Then:** a Python mock-up of the two looks on the light themes for the owner's OK, and
       the kit's knob goldens changed on purpose.
+    - **Round 45 (`polish`, ADR 0175 §4):** a setting, by the owner's rule that a new look is a
+      setting with the original kept — Settings ▸ Appearance ▸ *Ring of light on light themes*:
+      *Glow* (as it was, the default) or *Crisp*, drawn on his words of 2026-12-05 («hazlo más
+      nítido; pon una línea donde iría el color de marca, rodeada con una línea»): an outlined
+      body, one tight shadow, the pointer at 4.5:1. A wide channel round it was rejected
+      («no tan marcado y no tan anchote»); the third take keeps the light's track where
+      today's arc runs, the light solid in it, and only a **hairline** on its outer edge, in a
+      quiet ink under 3:1 by design (ADR 0175 §4's exception). Two strengths kept after
+      judging three at real size and drawn at 375 % (2.2:1 read as marked):
+      `docs/round45/polish/perillas-linea-fina.png`. **Done (the owner, 2026-12-05: «Modo
+      nítido y líneas a escoger, customizable»; «Nítido default en modo oscuro y muy suave
+      como default en modo light»):** two settings, *Knob style* (Crisp / Glow) and *Line
+      round the light* (none / Fine 1 / Fine 2), each kept apart for light and dark themes;
+      Crisp + Fine 1 on light themes, Crisp alone on dark ones; every dark theme checked:
+      `docs/round45/polish/perillas-oscuras.png`; previews in Appearance are `looks`'.
 
 46. **Tabula: taking a pedal off, at a glance; Fragor on the guitar shelf** (the owner,
     2026-12-05, trying beta.20).
@@ -3279,6 +3294,10 @@ roll as its reference; it should not lose those, and should close the rest:
       unit under its first category, so they are missing from *Guitarra y amplificador*.
       Give them `vec![C::Guitar, C::Distortion]`, as Arca (the amp) has. Also test that
       `tabula::shelves()` puts them under Guitar.
+    - **Done in round 45 (`polish`):** the menu (*Bypass*, *Duplicate*, the lane, *Remove*),
+      a drop off the board, the ✕ under the pointer — each one command and one undo;
+      «Elige…»; Fragor's circuits on the guitar shelf; `tests/tabula_gestures_e2e.rs` through
+      `CantusApp::assemble`.
 
 ## 6m. A clip from a selection, and a recorder on the strip (the owner, 2026-12-05)
 

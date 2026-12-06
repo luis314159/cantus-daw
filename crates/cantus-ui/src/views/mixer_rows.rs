@@ -223,7 +223,7 @@ pub(super) fn inserts(
                 look::plus(
                     b,
                     pos2(r.left() + 7.5, cy),
-                    if hovered { p.ink3 } else { p.ink4 },
+                    if hovered { p.ink3 } else { look::mark_ink(p) },
                 );
             }
         }
@@ -868,12 +868,22 @@ pub(super) fn knob_row(
 /// metal — a silver machined cap, a dark pointer, the value's arc and the bipolar notch in
 /// the accent — so the desk reads as one set of hardware.
 fn desk_knob_style(s: &crate::kit::Style, p: &look::Pal, r: f32) -> crate::kit::Style {
+    desk_knob_style_as(s, p, r, crate::kit::knob_slate::desk())
+}
+
+/// [`desk_knob_style`] in design `design`, whatever the user chose (a preview's).
+fn desk_knob_style_as(
+    s: &crate::kit::Style,
+    p: &look::Pal,
+    r: f32,
+    design: crate::kit::knob_slate::DeskKnob,
+) -> crate::kit::Style {
     use crate::kit::knob_slate::DeskKnob;
     let mut ks = s.scaled(s.k * r / 10.0);
     let [hi, mid, lo] = p.metal;
     // The cap's three stops, the pointer and the value's arc of the design the user chose
     // (Settings ▸ Appearance ▸ Mixer knobs; round 43, Graphite by default).
-    let (cap, pointer, arc) = match crate::kit::knob_slate::desk() {
+    let (cap, pointer, arc) = match design {
         DeskKnob::Graphite => (
             [
                 mix(p.edge, mid, 0.62),
@@ -917,6 +927,32 @@ fn desk_knob_style(s: &crate::kit::Style, p: &look::Pal, r: f32) -> crate::kit::
     ks.t.placeholder = arc;
     ks
 }
+
+/// r45:polish — one mixer knob for a preview tile (Settings ▸ Appearance; BACKLOG §6l.G item
+/// 45): the sphere (the desk's default design) as a strip's pan knob draws it, in the theme
+/// `s` was made from, with `choice`'s finish and line, at `pan` (−1 … 1; give it a panned
+/// value — `PREVIEW_PAN` — so the light shows), `r` its radius in points (the strips: 9
+/// compact, 13 wide, 14 extra-wide). The settings are not read and not changed.
+pub fn preview_knob(
+    b: &mut Brush,
+    c: egui::Pos2,
+    s: &crate::kit::Style,
+    r: f32,
+    pan: f32,
+    choice: crate::kit::knob_slate::KnobChoice,
+    st: State,
+) {
+    use crate::kit::knob_slate::{self, DeskKnob};
+    let pal = look::Pal::of(s);
+    let ks = desk_knob_style_as(s, &pal, r, DeskKnob::Flat);
+    knob_slate::choice_next(choice);
+    knob_slate::desk_next(DeskKnob::Flat, None);
+    let pos = (pan.clamp(-1.0, 1.0) + 1.0) * 0.5;
+    knob::paint(b, c, &ks, st, &KnobLook::new(KnobSize::Mini, pos, 0.5));
+}
+
+/// A pan for a preview knob: far enough off the centre that its light reads (as «35 L»).
+pub const PREVIEW_PAN: f32 = -0.35;
 
 /// Paint a desk knob in the design the user chose, `hue` its strip's colour.
 fn desk_knob(
@@ -2021,7 +2057,7 @@ fn send_add(
         Sense::click_and_drag(),
     );
     let hot = resp.as_ref().is_some_and(|r| r.hovered());
-    look::plus(b, at, if hot { p.ink2 } else { p.ink4 });
+    look::plus(b, at, if hot { p.ink2 } else { look::mark_ink(&p) });
     let Some(resp) = resp else {
         return;
     };
@@ -2349,6 +2385,16 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
     let size = if look::width_of(&ctx, pass.s, &buf, 10.0, W::Regular) <= room {
         10.0
     } else {
+        // r45:polish — short of room, the word goes before the unit: "→ −16 dB" (a level
+        // keeps its unit, ADR 0175 rule 5; the arrow and the lamp already say it is a send).
+        if look::width_of(&ctx, pass.s, &buf, 9.0, W::Regular) > room {
+            if let Reach::Send(_) = how {
+                let word = format!("{} ", v.words.tag_send);
+                if let Some(at) = buf.find(&word) {
+                    buf.replace_range(at..at + word.len(), "");
+                }
+            }
+        }
         if look::width_of(&ctx, pass.s, &buf, 9.0, W::Regular) > room {
             if let Some(cut) = buf.strip_suffix(" dB").map(str::len) {
                 buf.truncate(cut);
@@ -2381,4 +2427,49 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
 /// strips' inserts.
 pub(super) fn routes_out(v: &MixerView, c: &Col) -> usize {
     v.desk.routes_out.get(c.sn.index).copied().unwrap_or(0) as usize
+}
+
+#[cfg(test)]
+mod tests {
+    /// r45:polish (ADR 0175 §4) — the mixer's sphere drawn Crisp, in every theme as the desk
+    /// styles it: its outline at 3:1 on the strip and the panel, its pointer at 4.5:1 on
+    /// every tone of its cap, at rest and under the hand, the light at 3:1.
+    #[test]
+    fn the_crisp_spheres_outline_and_pointer_read_in_every_theme() {
+        use crate::kit::color::{contrast, ensure_contrast_all};
+        use crate::kit::knob_slate::{crisp_caps, crisp_edge, crisp_pointer, DeskKnob};
+        for (id, make) in crate::kit::appearance::PRESETS {
+            let s = crate::kit::Style::new(make().kit_tokens());
+            let pal = super::look::Pal::of(&s);
+            for r in [9.0, 13.0, 14.0] {
+                let ks = super::desk_knob_style_as(&s, &pal, r, DeskKnob::Flat);
+                let t = &ks.t;
+                let edge = crisp_edge(t);
+                for bg in [t.strip, t.panel] {
+                    let c = contrast(edge, bg);
+                    assert!(c >= 2.95, "{id}: the outline at {c:.2}:1");
+                }
+                for pc in [
+                    t.text,
+                    crate::kit::knob::under_hand(&ks, crate::kit::State::HOVER)
+                        .t
+                        .text,
+                ] {
+                    let p = crisp_pointer(t, pc);
+                    for cap in crisp_caps(t) {
+                        let c = contrast(p, cap);
+                        assert!(c >= 4.45, "{id}: the pointer at {c:.2}:1");
+                    }
+                }
+                let arc = ensure_contrast_all(
+                    crate::kit::color::mix(t.text_dim, t.placeholder, 0.25),
+                    &[t.strip, t.panel],
+                    3.0,
+                );
+                for bg in [t.strip, t.panel] {
+                    assert!(contrast(arc, bg) >= 2.95, "{id}: the light");
+                }
+            }
+        }
+    }
 }

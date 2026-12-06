@@ -137,3 +137,5 @@ caelum.hint.decay_inf = Infinite: the tail never decays; the decay you set decid
 # The amendment of ADR 0138 (2026-11-17): infinite's Sustain on the sill.
 caelum.l.sustain = Sustain
 caelum.tip.isus = Under Infinite, once nothing more comes in: at 100 % the wash holds for ever and keeps its tone; lower, the shimmer's climb carries it away, at 0 % within seconds
+caelum.l.high.short = High corner
+caelum.l.low.short = Low corner

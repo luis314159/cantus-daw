@@ -875,13 +875,15 @@ pub(crate) fn demo_telemetry(spec: &EffectSpec) -> ([f32; 64], view::View) {
             _ => None,
         }
     };
-    let spb = (sr * 0.5) as i64;
+    // r45:polish — at the song's tempo (a demo at 120 read "1/4 · 500 ms" under a song at 124).
+    let bpm = super::modfx::demo_tempo();
+    let spb = (sr * 60.0 / bpm as f32) as i64;
     for blk in 0..blocks {
         let at = (blk * n) as i64;
         u.set_position(&cantus_engine::fx::SongPosition {
             playing: true,
-            tempo_bpm: 120.0,
-            tempo_now: 120.0,
+            tempo_bpm: bpm,
+            tempo_now: bpm,
             samples: at,
             beats: at as f64 / spb as f64,
             time_sig_num: 4,

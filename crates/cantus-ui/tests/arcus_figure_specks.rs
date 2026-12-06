@@ -411,6 +411,7 @@ fn shot(
 
 #[test]
 fn no_stray_pixels_round_or_on_the_violinists() {
+    let _theme_turn = theme_turn();
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     views::inst::chorda::scene::hybrid::register();
     scene::set_blocking(true);
@@ -534,6 +535,7 @@ const SLEEVE_DARK: u8 = 70;
 
 #[test]
 fn no_skin_shows_through_or_under_her_bow_sleeve() {
+    let _theme_turn = theme_turn();
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     views::inst::chorda::scene::hybrid::register();
     scene::set_blocking(true);
@@ -815,4 +817,19 @@ fn no_skin_shows_through_or_under_her_bow_sleeve() {
     }
     scene::backend::set_default(SceneBackend::Vector);
     assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

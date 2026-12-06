@@ -151,7 +151,7 @@ fn the_preview_says_the_settings_in_one_line() {
     });
     assert!(text.contains("Tape"), "{text}");
     assert!(text.contains("+12.0 dB"), "{text}");
-    assert!(text.contains("4x"), "{text}");
+    assert!(text.contains("4×"), "{text}");
 }
 
 fn measured(s: &SatSettings, level: usize) -> Harmonics {

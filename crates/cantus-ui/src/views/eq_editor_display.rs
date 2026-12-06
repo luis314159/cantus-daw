@@ -491,8 +491,8 @@ fn placement_style(pl: Placement, ink: &Ink) -> (&'static str, Color32) {
         Placement::Stereo => ("", ink.hue),
         Placement::Left => (crate::i18n::side_left(), ink.text),
         Placement::Right => (crate::i18n::side_right(), band_color(4)),
-        Placement::Mid => ("M", band_color(3)),
-        Placement::Side => ("S", band_color(6)),
+        Placement::Mid => (crate::i18n::mid_letter(), band_color(3)),
+        Placement::Side => (crate::i18n::side_letter(), band_color(6)),
     }
 }
 
@@ -1761,6 +1761,17 @@ fn scale_ink(ink: &Ink) -> egui::Color32 {
     crate::kit::color::mix(ink.dim, ink.text, 0.45)
 }
 
+/// r45:polish — a scale's number on a plate of the display's ground: the spectrum and the
+/// curves pass under it rather than through it (round 44's review: «−40» under the analyser,
+/// «−6» on the curve; ADR 0175 rule 1).
+fn plate(b: &mut Brush, rr: Rect, ink: &Ink, k: f32) {
+    b.rrect(
+        b.snap_rect(rr.expand2(Vec2::new(2.0 * k, 0.5 * k))),
+        2.0 * k,
+        Fill::Solid(with_alpha(ink.ground, 0.88)),
+    );
+}
+
 fn scales(b: &mut Brush, st: &EqEditor, s: &Style, ink: &Ink, geo: &Geo, placer: &mut Placer) {
     let k = s.k;
     let tk = s.tk();
@@ -1788,6 +1799,7 @@ fn scales(b: &mut Brush, st: &EqEditor, s: &Style, ink: &Ink, geo: &Geo, placer:
         let rr = Rect::from_min_size(pos2(plot.left() + 4.0 * k, top), size);
         if placer.free(rr) {
             placer.add(rr);
+            plate(b, rr, ink, k);
             let _ = ktext::paint(b, rr.expand(1.0), &t, tk);
             // Round 43 (judges: two scales that never said what they measure): the top
             // number carries its unit.
@@ -1814,6 +1826,7 @@ fn scales(b: &mut Brush, st: &EqEditor, s: &Style, ink: &Ink, geo: &Geo, placer:
         );
         if placer.free(rr) {
             placer.add(rr);
+            plate(b, rr, ink, k);
             let _ = ktext::paint(b, rr.expand(1.0), &t, tk);
             if a > -20.5 {
                 unit(b, s, placer, rr, "dBFS", ink.dim, true);

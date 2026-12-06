@@ -221,7 +221,12 @@ fn display(
                 s,
                 &label,
                 Role::Micro,
-                s.t.text_dim,
+                // r45:polish — 4.5:1 on the display's ground (round 44's review: 4.38:1).
+                crate::kit::color::ensure_contrast_all(
+                    s.t.text_dim,
+                    &[crate::kit::skin::display_ink(s).ground, s.t.ink],
+                    4.5,
+                ),
                 Align2::LEFT_CENTER,
             );
         }

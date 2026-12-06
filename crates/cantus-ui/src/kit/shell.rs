@@ -233,9 +233,10 @@ pub fn header_rects(rect: Rect, s: &Style, h: &Header<'_>) -> HeaderRects {
     // What the name needs: its plate (measured by the frame or the shell), else about
     // 110 pt; the context is dimmed and secondary — it shows only where there is room.
     let wants = if h.name_w > 0.0 { h.name_w } else { 110.0 } * s.k;
-    // Squeezed, the header gives up, in turn: the swap cap's word, the preset well's
-    // spare width, undo and redo, then A/B — never a letter of the name (fx/final: at the
-    // narrowest window "Chorda" read "Chor…").
+    // Squeezed, the header gives up, in turn: the preset well's spare width, the swap cap's
+    // word, undo and redo, then A/B — never a letter of the name (fx/final: at the narrowest
+    // window "Chorda" read "Chor…"). (r45:polish — the well first: a key that loses its word
+    // loses its name; Translatio's Spanish title took «Cambiar» before the well gave room.)
     let mut r = header_rects_with(rect, s, h, 0);
     for level in 1..=4 {
         if r.name.width() + 0.5 >= wants {
@@ -304,10 +305,10 @@ pub fn calm_mask(r: &mut HeaderRects, c: Option<&WindowCtl>) {
     }
 }
 
-/// Lay the header out, squeezed by `level` (0: everything; 1: the swap cap compact; 2: the
-/// preset well at its least; 3: no undo and redo; 4: no A/B).
+/// Lay the header out, squeezed by `level` (0: everything; 1: the preset well at its least;
+/// 2: the swap cap compact; 3: no undo and redo; 4: no A/B).
 fn header_rects_with(rect: Rect, s: &Style, h: &Header<'_>, level: u8) -> HeaderRects {
-    let compact = level >= 1;
+    let compact = level >= 2;
     let cy = rect.center().y;
     let k = s.k;
     let icon = 22.0 * k;
@@ -386,7 +387,7 @@ fn header_rects_with(rect: Rect, s: &Style, h: &Header<'_>, level: u8) -> Header
         } else {
             150.0 * k
         };
-        let least = if level >= 2 { 80.0 } else { 120.0 };
+        let least = if level >= 1 { 80.0 } else { 120.0 };
         let w = (PRESET_W * k)
             .min(tools_left - name_left - need - 2.0 * step - 16.0 * k)
             .max(least * k);
@@ -1581,7 +1582,9 @@ mod tests {
                 r.name.width()
             );
             let well = r.preset.expect("a well");
-            assert!(well.width() >= 120.0 * k - 0.01, "{w}: {}", well.width());
+            // (r45:polish — the well now gives way to its least, 80 pt, before the swap key
+            // loses its word: a key without its word loses its name.)
+            assert!(well.width() >= 80.0 * k - 0.01, "{w}: {}", well.width());
             assert!(well.left() > r.name.right(), "{w}: they never touch");
         }
     }

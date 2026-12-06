@@ -108,7 +108,7 @@ mixer.inserts.slot = Hueco {n}
 mixer.inserts.empty_tip = Un hueco vacío: un clic abre el inspector, donde se añaden las inserciones
 
 # Ronda 39 (el-mixer): el canal y la mesa de des-mixer
-mixer.look.sends_in = {n} envíos
+mixer.look.sends_in = {n} entrantes
 mixer.look.strips = {n} canales
 mixer.look.lufs = LUFS corto plazo
 mixer.look.out_main = Sal. 1–2

@@ -182,11 +182,50 @@ fn transfer_plot(
     );
     // The threshold: a mark on the foot and a faint line up to the curve.
     let thr = spec.get("thr");
+    // r45:polish — the readouts in the corner under the curve, measured first: a guide that
+    // would run into them starts over them (round 44's review: the threshold's guides ran
+    // through «THRESHOLD −18.0 dB»; ADR 0175 rule 1).
+    let x_now = if now.seen {
+        now.in_db.max(LO)
+    } else {
+        thr + 6.0
+    };
+    let ratio = ratio_at(spec, x_now.max(thr + 0.5));
+    let readouts = [
+        ("fx.vinculum.thr", format!("{thr:.1} dB")),
+        ("vinculum.d.ratio", format!("{ratio:.1}:1")),
+    ];
+    let keep = {
+        let mut w = 0.0f32;
+        let mut h = 0.0f32;
+        for (key, value) in &readouts {
+            let v = crate::kit::text::measure(
+                b.ctx(),
+                &Text::new(value, Role::Value, ink.text).caps(false),
+                k,
+            );
+            let l = crate::kit::text::measure(b.ctx(), &Text::key(key, Role::Micro, ink.dim), k);
+            w = w.max(v.x + 8.0 * k + l.x + 6.0 * k);
+            h += v.y + 6.0 * k;
+        }
+        Rect::from_min_max(
+            pos2(plot.right() - 6.0 * k - w, plot.bottom() - 8.0 * k - h),
+            plot.max,
+        )
+    };
+    let foot = |x: f32| {
+        if keep.x_range().contains(x) {
+            keep.top() - 2.0 * k
+        } else {
+            plot.bottom()
+        }
+    };
     if (LO..=HI).contains(&thr) {
         let x = xy(thr, LO).x;
+        let fy = foot(x);
         canvas::dashed(
             b,
-            pos2(x, plot.bottom()),
+            pos2(x, fy),
             xy(thr, transfer(spec, thr)),
             0.7 * k,
             with_alpha(ink.hue, 0.45),
@@ -195,9 +234,9 @@ fn transfer_plot(
         );
         b.polygon(
             &[
-                pos2(x, plot.bottom() - 6.0 * k),
-                pos2(x - 4.0 * k, plot.bottom()),
-                pos2(x + 4.0 * k, plot.bottom()),
+                pos2(x, fy - 6.0 * k),
+                pos2(x - 4.0 * k, fy),
+                pos2(x + 4.0 * k, fy),
             ],
             ink.hue,
         );
@@ -215,7 +254,7 @@ fn transfer_plot(
         let p = xy(now.in_db.min(HI), now.out_db.clamp(LO, HI));
         canvas::dashed(
             b,
-            pos2(p.x, plot.bottom()),
+            pos2(p.x, foot(p.x).max(p.y)),
             p,
             0.6 * k,
             with_alpha(second, 0.6),
@@ -264,21 +303,12 @@ fn transfer_plot(
         None,
         format_args!("{gr:.1} dB"),
     );
-    let x_now = if now.seen {
-        now.in_db.max(LO)
-    } else {
-        thr + 6.0
-    };
-    let ratio = ratio_at(spec, x_now.max(thr + 0.5));
     let _ = big;
     // The ratio now and the threshold in the corner under the curve (it bends away from
     // there), each on a plate.
     let plate = Some(ink.plate);
     let mut y = plot.bottom() - 8.0 * k;
-    for (key, value) in [
-        ("fx.vinculum.thr", format!("{thr:.1} dB")),
-        ("vinculum.d.ratio", format!("{ratio:.1}:1")),
-    ] {
+    for (key, value) in readouts {
         let v = canvas::put(
             b,
             pos2(plot.right() - 6.0 * k, y),

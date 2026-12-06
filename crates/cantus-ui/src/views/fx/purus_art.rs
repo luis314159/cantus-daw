@@ -98,7 +98,8 @@ pub fn mat(b: &mut Brush, s: &Style, r: Rect) {
         j += 1;
     }
     // The rule printed along its top edge: a tick a millimetre, longer at five, a number
-    // each centimetre.
+    // each centimetre. (r45:polish — the mat's print, not information: exempt from ADR 0175's
+    // 4.5:1 for words, `tools/shots/display_exempt.tsv`.)
     let ink = with_alpha(c(m.print), 0.75);
     let mut i = 0;
     let mut x = r.left() + 6.0 * k;

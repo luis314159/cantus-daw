@@ -147,7 +147,7 @@ pub fn show(st: &mut State, ui: &mut egui::Ui, s: &Style, tel: &[f32; 64], rect:
             b,
             pos2(c.x, c.y - radius - 2.0 * k),
             Align2::CENTER_BOTTOM,
-            "M",
+            crate::i18n::mid_letter(),
         );
         put(
             b,
@@ -165,7 +165,7 @@ pub fn show(st: &mut State, ui: &mut egui::Ui, s: &Style, tel: &[f32; 64], rect:
             b,
             pos2(c.x - radius - 3.0 * k, c.y),
             Align2::RIGHT_CENTER,
-            "S",
+            crate::i18n::side_letter(),
         );
         for db in RINGS {
             let rr = 10f32.powf(db / 20.0) * zoom * radius;

@@ -105,7 +105,7 @@ fxd.preset.formula.random_beat.what = Enlázala a un corte o a un panorama: un v
 fxd.preset.formula.gate_beats = Puerta por tiempos
 fxd.preset.formula.gate_beats.what = Enlázala a un nivel (el fader abajo, profundidad positiva) o a un envío: se abre en cada tiempo durante el ancho b; a la velocidad, c la profundidad
 fxd.preset.formula.env_bar = Envolvente por compás
-fxd.preset.formula.env_bar.what = Enlázala a un corte o a un nivel: golpea en cada línea de compás y luego se apaga; a el ataque, b el decaimiento, c la profundidad
+fxd.preset.formula.env_bar.what = Enlázala a un corte o a un nivel: golpea en cada línea de compás y luego se apaga; a el ataque, b la caída, c la profundidad
 fxd.preset.formula.climb = Subida
 fxd.preset.formula.climb.what = Enlázala a un corte o a un envío para una subida: crece desde el inicio de la canción a lo largo de a (de 1 a 64 compases), curvada por b, hasta la altura c
 

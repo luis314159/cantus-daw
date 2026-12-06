@@ -48,6 +48,9 @@ pub enum Part {
     Cable,
     /// A unit's face (round 32, ADR 0074): a variant of a skin's shapes and materials.
     Skin(SkinPart),
+    /// r45:polish — the mixer's sphere (a strip's pan knob, the desk's default design) in the
+    /// theme's default finish and line (ADR 0175 §4), panned so its light shows.
+    DeskKnob,
 }
 
 #[path = "gallery_skin.rs"]
@@ -55,25 +58,25 @@ mod skin_sheets;
 pub use skin_sheets::SkinPart;
 
 /// Every sheet, with the name its golden image carries.
-pub const PARTS: [(&str, Part); 24 + skin_sheets::COUNT] = concat_parts();
+pub const PARTS: [(&str, Part); 25 + skin_sheets::COUNT] = concat_parts();
 
 /// The kit's parts, then the skins' (round 32).
-const fn concat_parts() -> [(&'static str, Part); 24 + skin_sheets::COUNT] {
-    let mut out = [("", Part::Cap); 24 + skin_sheets::COUNT];
+const fn concat_parts() -> [(&'static str, Part); 25 + skin_sheets::COUNT] {
+    let mut out = [("", Part::Cap); 25 + skin_sheets::COUNT];
     let mut i = 0;
-    while i < 24 {
+    while i < 25 {
         out[i] = KIT_PARTS[i];
         i += 1;
     }
-    while i < 24 + skin_sheets::COUNT {
-        out[i] = skin_sheets::PARTS[i - 24];
+    while i < 25 + skin_sheets::COUNT {
+        out[i] = skin_sheets::PARTS[i - 25];
         i += 1;
     }
     out
 }
 
 /// The kit's own parts (ADR 0024 §4).
-const KIT_PARTS: [(&str, Part); 24] = [
+const KIT_PARTS: [(&str, Part); 25] = [
     ("cap", Part::Cap),
     ("well", Part::Well),
     ("tile", Part::Tile),
@@ -98,6 +101,7 @@ const KIT_PARTS: [(&str, Part); 24] = [
     ("scrollbar", Part::Scrollbar),
     ("menu", Part::Menu),
     ("cable", Part::Cable),
+    ("knob_desk", Part::DeskKnob), // r45:polish
 ];
 
 /// The room one state of a part takes on its sheet.
@@ -108,6 +112,7 @@ pub fn slot(part: Part) -> Vec2 {
         Part::Tile => Vec2::new(180.0, 30.0),
         Part::Led => Vec2::new(28.0, 28.0),
         Part::Knob(k) => Vec2::splat(k.diameter() + 20.0),
+        Part::DeskKnob => Vec2::splat(56.0),
         Part::Fader | Part::FaderMetal => Vec2::new(40.0, 150.0),
         Part::Meter => Vec2::new(28.0, 130.0),
         Part::Cell => cell::size(KnobSize::M) + Vec2::splat(12.0),
@@ -142,7 +147,7 @@ pub fn ground_tok(part: Part) -> Tok {
         Part::Tile => Tok::PanelLight,
         Part::ToolbarKey => Tok::Toolbar,
         Part::Tab | Part::Splitter | Part::Scrollbar | Part::Menu | Part::SectionBand => Tok::Panel,
-        Part::Cable => Tok::Strip,
+        Part::Cable | Part::DeskKnob => Tok::Strip,
         Part::Card => Tok::DeviceGround,
         Part::Skin(sp) => skin_sheets::ground_tok(sp),
         Part::Cap | Part::Led => Tok::Strip,
@@ -223,6 +228,28 @@ pub fn paint_part(b: &mut Brush, rect: Rect, s: &Style, part: Part, st: State) {
             Tok::Strip,
             st.alpha(),
         ),
+        Part::DeskKnob => {
+            let pan = if st.lit {
+                0.6
+            } else {
+                crate::views::mixer::PREVIEW_PAN
+            };
+            // The sphere is the recessed family's; the gallery's Slate and Paper are classic:
+            // it is drawn in Slate Lapis Calm (dark) or Slate Lapis Paper (light), on its strip.
+            let theme = if s.t.dark {
+                crate::theme::slate_lapis_calm()
+            } else {
+                crate::theme::slate_lapis_paper()
+            };
+            let mut ds = *s;
+            ds.t = theme.kit_tokens();
+            b.rect(
+                Rect::from_center_size(c, Vec2::splat(54.0)),
+                Fill::Solid(ds.t.strip),
+            );
+            let choice = super::knob_slate::KnobChoice::default_for(ds.t.dark);
+            crate::views::mixer::preview_knob(b, c, &ds, 13.0, pan, choice, st);
+        }
         Part::Knob(size) => {
             let v = if st.lit { 0.8 } else { 0.66 };
             let rings = [(0.18, s.t.hue_mod)];

@@ -4,7 +4,7 @@
 //! loose words: a value, its control and its name cannot drift apart.
 
 use super::brush::{Brush, Fill};
-use super::color::{ensure_contrast, mix, shade};
+use super::color::{mix, shade};
 use super::fader::{self, FaderLook};
 use super::knob::{self, KnobLook, KnobSize};
 use super::text::{self, Policy, Role, Src, Text};
@@ -159,7 +159,18 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, st: State, look: &CellLook<'_
     } else {
         s.t.value_pill
     };
-    let pill_text = ensure_contrast(s.t.value_pill_text, pill_fill, 4.5);
+    // r45:polish — on the pill as lit (its ramp a shade each way), not its flat colour: a
+    // face's pale pill read 4.0–4.1:1 at its foot in Paper (round 45's checker: Unda,
+    // Multiplex, Vibrans).
+    let pill_text = super::color::ensure_contrast_all(
+        s.t.value_pill_text,
+        &[
+            pill_fill,
+            shade(pill_fill, 0.03 * s.t.depth.max(1.0)),
+            shade(pill_fill, -0.03 * s.t.depth.max(1.0)),
+        ],
+        4.5,
+    );
     let role = match look.control {
         Control::Knob(k) if k.size == KnobSize::XL => Role::Hero,
         _ => Role::Value,

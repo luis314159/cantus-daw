@@ -61,6 +61,7 @@ fn top_share(x: &[f32]) -> f64 {
 
 #[test]
 fn a_character_preset_and_a_voicing_knob_dragged_reach_the_engine_and_undo_to_the_bit() {
+    let _theme_turn = theme_turn();
     let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
@@ -212,6 +213,7 @@ fn a_character_preset_and_a_voicing_knob_dragged_reach_the_engine_and_undo_to_th
 #[test]
 #[ignore]
 fn shoot_the_voicing_view() {
+    let _theme_turn = theme_turn();
     use cantus_ui::{views, welcome_project};
     let dir =
         std::path::PathBuf::from(std::env::var("CHORDA_SHOTS").unwrap_or_else(|_| "shots".into()));
@@ -263,4 +265,19 @@ fn shoot_the_voicing_view() {
             views::inst::window_in_sized(&mut app, ui, size)
         });
     }
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

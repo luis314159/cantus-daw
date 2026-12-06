@@ -691,7 +691,7 @@ fn envelope_view(
                 Role::Micro,
                 ink.dim,
                 tk,
-                None,
+                Some(ink.plate), // r45:polish — on a plate: the tail's fill ran under (3.5:1)
                 format_args!("{}", Secs(tt)),
             );
             ruler.placed(r);
@@ -1056,7 +1056,7 @@ fn spectrum_view(
                 Role::Micro,
                 ink.dim,
                 tk,
-                None,
+                Some(ink.plate), // r45:polish — on a plate: the tail's fill ran under (3.5:1)
                 format_args!("{}", Secs(tt)),
             );
             ruler.placed(r);
