@@ -340,7 +340,9 @@ fn read_part(
                             .rev()
                             .find(|n| n.start == abs && n.pitch == pitch);
                         if let Some(n) = twin {
-                            if let Some(t) = crate::musicxml_tech::read(el, &runs) {
+                            let read = crate::musicxml_tech::read(el, &runs);
+                            runs.note(el); // r45 fix-engine (C-6)
+                            if let Some(t) = read {
                                 let mut merged = n.tech.unwrap_or_default();
                                 for x in t.iter() {
                                     if merged.get(x.id.group()).is_none() {
@@ -354,6 +356,8 @@ fn read_part(
                             continue;
                         }
                     }
+                    let tech = crate::musicxml_tech::read(el, &runs);
+                    runs.note(el); // r45 fix-engine (C-6): the wavy lines it starts or stops
                     let stop = ties.contains(&"stop");
                     let start_tie = ties.contains(&"start");
                     let joined = if stop {
@@ -376,7 +380,7 @@ fn read_part(
                                 len: dur,
                                 pitch,
                                 velocity: vel,
-                                tech: crate::musicxml_tech::read(el, &runs),
+                                tech,
                             });
                             notes.len() - 1
                         }

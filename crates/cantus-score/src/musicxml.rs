@@ -145,6 +145,8 @@ struct Marks<'a> {
     techs: &'a crate::build::Techs,
     places: std::collections::HashMap<u64, cantus_core::tab::Place>,
     opening: std::collections::HashMap<u64, Vec<&'static str>>,
+    /// r45 fix-engine (C-2) — the part is written for a fretted instrument (it has a tab).
+    fretted: bool,
 }
 
 impl<'a> Marks<'a> {
@@ -223,6 +225,7 @@ impl<'a> Marks<'a> {
             techs: &part.techs,
             places,
             opening,
+            fretted: part.tab.is_some(),
         }
     }
 }
@@ -544,7 +547,9 @@ fn write_event(
                 // r45:roll-views — every technique (ADR 0172), the place on a fretted
                 // instrument, the connections it opens.
                 let t = arts.techs.get(&h.id).filter(|_| !h.tied_from);
-                let strummed = heads.len() >= 3;
+                // r45 fix-engine (review C-2): a strum is a fretted part's; a bowed chord
+                // keeps its bow mark.
+                let strummed = heads.len() >= 3 && arts.fretted;
                 let opening: &[&str] = arts.opening.get(&h.id).map_or(&[], |v| v.as_slice());
                 let marks = if h.tied_from {
                     Vec::new()
