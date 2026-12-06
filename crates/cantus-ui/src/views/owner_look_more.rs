@@ -413,6 +413,85 @@ pub fn settings_rows(
     ) {
         next.more.nitor_knob = [NitorKnob::Hero, NitorKnob::Original][i];
     }
+    // Comprimo's knobs (the owner's second answers).
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::comprimo(p, r, s, CulmenKnobs::Sections)
+    };
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::comprimo(p, r, s, CulmenKnobs::Original)
+    };
+    if let Some(i) = tiles(
+        ui,
+        "looks.comprimo",
+        "looks.comprimo.what",
+        usize::from(m.comprimo_knobs == CulmenKnobs::Original),
+        &[
+            Choice {
+                key: "looks.comprimo.sections",
+                paint: &a,
+            },
+            Choice {
+                key: "looks.comprimo.original",
+                paint: &b,
+            },
+        ],
+        PIC,
+    ) {
+        next.more.comprimo_knobs = [CulmenKnobs::Sections, CulmenKnobs::Original][i];
+    }
+    // Multiplex's knobs.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::multiplex(p, r, s, CulmenKnobs::Sections)
+    };
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::multiplex(p, r, s, CulmenKnobs::Original)
+    };
+    if let Some(i) = tiles(
+        ui,
+        "looks.multiplex",
+        "looks.multiplex.what",
+        usize::from(m.multiplex_knobs == CulmenKnobs::Original),
+        &[
+            Choice {
+                key: "looks.multiplex.sections",
+                paint: &a,
+            },
+            Choice {
+                key: "looks.multiplex.original",
+                paint: &b,
+            },
+        ],
+        PIC,
+    ) {
+        next.more.multiplex_knobs = [CulmenKnobs::Sections, CulmenKnobs::Original][i];
+    }
+    // How notes are named.
+    use crate::note_names::NoteNames;
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::note_names(p, r, s, NoteNames::Letters)
+    };
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::note_names(p, r, s, NoteNames::Solfege)
+    };
+    if let Some(i) = tiles(
+        ui,
+        "looks.notes",
+        "looks.notes.what",
+        usize::from(m.note_names == NoteNames::Solfege),
+        &[
+            Choice {
+                key: "looks.notes.letters",
+                paint: &a,
+            },
+            Choice {
+                key: "looks.notes.solfege",
+                paint: &b,
+            },
+        ],
+        WIDE,
+    ) {
+        next.more.note_names = [NoteNames::Letters, NoteNames::Solfege][i];
+    }
 }
 
 /// Comprimo's picture for the cards' preview, where the picker's atlas holds it (asked for

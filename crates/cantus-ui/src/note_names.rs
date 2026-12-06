@@ -132,7 +132,10 @@ pub fn spelled(letters: &str) -> String {
     let Some((_, first)) = chars.next() else {
         return String::new();
     };
-    let Some(i) = "CDEFGAB".find(first.to_ascii_uppercase()).filter(|_| first.is_ascii_uppercase()) else {
+    let Some(i) = "CDEFGAB"
+        .find(first.to_ascii_uppercase())
+        .filter(|_| first.is_ascii_uppercase())
+    else {
         return letters.to_string();
     };
     let mut out = String::with_capacity(letters.len() + 2);
@@ -181,7 +184,9 @@ mod tests {
     fn a_key_in_solfege_is_its_letter_key_spelled() {
         for pc in 0..12 {
             let letters = key_class(pc);
-            with(NoteNames::Solfege, || assert_eq!(key_class(pc), spelled(letters), "{pc}"));
+            with(NoteNames::Solfege, || {
+                assert_eq!(key_class(pc), spelled(letters), "{pc}")
+            });
         }
     }
 

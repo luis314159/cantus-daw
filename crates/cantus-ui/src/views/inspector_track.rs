@@ -492,7 +492,7 @@ pub fn notes(sh: &mut Sheet<'_>, app: &CantusApp, t: TrackId, c: ClipId) {
     let hi = chosen().map(|x| x.pitch).max().unwrap_or(0);
     let range = sheet::name(sh.fmt.get(
         cache::key(("insp-notes-pitch", c)),
-        (lo as u64) << 8 | hi as u64,
+        (lo as u64) << 8 | hi as u64 | u64::from(crate::note_names::solfege()) << 16, // r45:looks
         |b| {
             note_name(lo, b);
             if hi != lo {
