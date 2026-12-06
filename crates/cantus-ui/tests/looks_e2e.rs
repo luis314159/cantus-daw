@@ -309,7 +309,7 @@ fn the_strip_menu_keys_the_selection_both_ways_in_one_step_each() {
         .map(|s| (s.id, s.name.clone()))
         .collect();
     assert!(named.len() >= 3, "the demo has named strips: {named:?}");
-    let (host, host_name) = named[0].clone();
+    let host = named[0].0;
     let (a, b) = (named[1].0, named[2].0);
     let keyed = |app: &CantusApp, from: cantus_core::StripId, to: cantus_core::StripId| {
         app.project()
@@ -323,7 +323,14 @@ fn the_strip_menu_keys_the_selection_both_ways_in_one_step_each() {
     r.frames(3);
     let before = r.app.project().clone();
     let undo_before = r.app.bus.history().len();
-    r.click_word_with(&host_name, egui::PointerButton::Secondary);
+    let head = cantus_ui::views::mixer::control_rect(
+        &r.ctx,
+        Some(host),
+        cantus_ui::views::mixer::Control::Head,
+    )
+    .expect("the host's head is on the desk")
+    .center();
+    r.click_with(head, egui::PointerButton::Secondary);
     r.click_word("Sidechain the selected strips to this one");
     r.frames(2);
     assert!(
@@ -335,7 +342,14 @@ fn the_strip_menu_keys_the_selection_both_ways_in_one_step_each() {
     r.frames(2);
     assert_eq!(r.app.project().strips, before.strips, "undone exactly");
     // The other way: the host keys A and B.
-    r.click_word_with(&host_name, egui::PointerButton::Secondary);
+    let head = cantus_ui::views::mixer::control_rect(
+        &r.ctx,
+        Some(host),
+        cantus_ui::views::mixer::Control::Head,
+    )
+    .expect("the host's head is on the desk")
+    .center();
+    r.click_with(head, egui::PointerButton::Secondary);
     r.click_word("This strip to the selected ones");
     r.frames(2);
     assert!(
