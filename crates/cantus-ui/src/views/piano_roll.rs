@@ -56,6 +56,8 @@ pub mod strum;
 // r45:roll — the technique brush, the held keys, paste between instruments (ADR 0170).
 #[path = "piano_roll_tech.rs"]
 pub mod tech;
+#[path = "piano_roll_glyph.rs"]
+pub mod glyph; // r45:roll — a technique's mark
 
 const KEYS_W: f32 = 64.0;
 /// Wider when the lanes are named: "Closed hat" does not fit in the width of "F#2".
@@ -427,6 +429,8 @@ pub struct PianoRollView {
     /// r45:roll — the technique a held key asks for this frame (M, X), and the track's
     /// playing profile, built once per edit.
     pub held: Option<cantus_core::play_profile::TechId>,
+    /// r45:roll — the technique lane's stroke counter (each stroke one undo step).
+    pub tech_stroke: u64,
     pub(crate) profile: Option<(u64, TrackId, std::sync::Arc<cantus_core::play_profile_inst::PlayProfile>)>,
 }
 
@@ -487,6 +491,7 @@ impl Default for PianoRollView {
             strum: strum::Strum::default(),    // r45:roll
             strip: "D-DU-UDU".to_string(),     // r45:roll
             held: None,                        // r45:roll
+            tech_stroke: 0,                    // r45:roll
             profile: None,                     // r45:roll
         }
     }

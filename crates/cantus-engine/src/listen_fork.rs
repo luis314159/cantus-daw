@@ -64,6 +64,8 @@ fn fork_track(s: &TrackSlot) -> Option<TrackSlot> {
         lateness: s.lateness,
         external: s.external,     // r36:external
         outboard: s.outboard,     // r36:external
+        tech_map: s.tech_map.clone(), // r45:roll
+        tech_sent: crate::processor::track::TECH_UNSENT, // r45:roll
         send: s.send,             // r36:external
         send_l: s.send_l.clone(), // r36:external
         send_r: s.send_r.clone(), // r36:external

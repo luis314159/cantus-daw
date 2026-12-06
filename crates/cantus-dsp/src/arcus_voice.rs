@@ -152,6 +152,36 @@ impl Bowing {
     }
 }
 
+impl Bowing {
+    /// r45:roll — the bowing on a string lightly touched at `L/n` (ADR 0171): the node is a
+    /// node, so the bridge-to-node segment vibrates as the string stopped there, and the bow,
+    /// where it was on the whole string, sits at `n·β` of that segment (at most [`MAX_BETA`]);
+    /// its force keeps its place in the region the new contact has.
+    pub fn touched(self, n: u8, z0: f64) -> Bowing {
+        let beta = (self.beta * n.max(1) as f64).min(MAX_BETA);
+        let (lo, hi) = limits(z0, self.speed, beta);
+        let place = ((self.force - self.f_min) / (self.f_max - self.f_min).max(1e-9)).clamp(0.0, 1.0);
+        Bowing {
+            speed: self.speed,
+            beta,
+            force: lo + place * (hi - lo),
+            f_min: lo,
+            f_max: hi,
+            schelleng: schelleng_max(z0, self.speed, beta),
+        }
+    }
+
+    /// r45:roll — the stick's wood drawn on the string (col legno tratto, ADR 0171): a few
+    /// fibres of wood, no rosin — the player can lean little on it, so the force is under half
+    /// the hair's and the string barely holds its Helmholtz motion.
+    pub fn wood(self) -> Bowing {
+        Bowing {
+            force: self.force * 0.45,
+            ..self
+        }
+    }
+}
+
 /// The region of Helmholtz motion at `beta` for a bow at `v_bow` on a string of impedance
 /// `z0`, as this model measures it (N): `(lower, upper)`.
 pub fn limits(z0: f64, v_bow: f64, beta: f64) -> (f64, f64) {
@@ -383,6 +413,9 @@ pub struct Voice {
     fbuf: [f32; SPAN],   // r42:arcus-upper
     roughs: [f32; SPAN], // r42:arcus-upper
     strike: [f32; SPAN], // r42:arcus-upper
+    /// r45:roll — the note's touched harmonic (its partial; 0 none) and col legno (ADR 0171).
+    harm: u8,
+    wood: Option<super::Wood>,
     sus: [f32; SPAN],    // r42:arcus-upper
     tmp: [f32; SPAN],    // r42:arcus-upper
     bow_on: bool,
@@ -503,6 +536,8 @@ impl Voice {
             fbuf: [0.0; SPAN],   // r42:arcus-upper
             roughs: [0.0; SPAN], // r42:arcus-upper
             strike: [0.0; SPAN], // r42:arcus-upper
+            harm: 0,             // r45:roll
+            wood: None,          // r45:roll
             sus: [0.0; SPAN],    // r42:arcus-upper
             tmp: [0.0; SPAN],    // r42:arcus-upper
             bow_on: false,

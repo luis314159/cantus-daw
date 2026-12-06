@@ -22,6 +22,8 @@
 //! Allocation-free: everything here runs on the audio thread at a note-on or a control step.
 
 use super::*;
+use crate::exemplar::voice::CONTROL; // r45:roll
+use crate::math; // r45:roll
 
 /// Articulation codes, as [`ZoneParams::art`] and [`Exemplar::note_art`] hold them
 /// (`cantus_core::note_art::Articulation::ALL`'s order + 1; append only).

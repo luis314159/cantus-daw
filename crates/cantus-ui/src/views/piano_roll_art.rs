@@ -230,6 +230,18 @@ pub(super) fn paint(
             kit::color::mix(track_color, t.text, 0.55)
         };
         match n.art() {
+            // r45:roll — the note's other techniques (ADR 0170): their marks stacked upward.
+            None if n.tech.is_some() => {
+                let mut y = art_y;
+                for tq in n.tech.iter().flat_map(|q| q.iter()) {
+                    if y - h * 0.5 < lane.top() {
+                        break;
+                    }
+                    let col = super::glyph::ink(tq.id, ink, t);
+                    super::glyph::mark(b, pos2(x, y), h * 0.9, super::glyph::glyph_of(tq.id), col);
+                    y -= h * 1.15;
+                }
+            }
             None => b.circle_stroke(pos2(x, art_y), h * 0.18, b.px(), room.ink3),
             Some(a) => {
                 paint_mark(b, pos2(x, art_y), h, a.articulation, ink);
@@ -290,6 +302,19 @@ pub(super) fn input(
 ) {
     if resp.hovered() {
         hint::set_text(ui.ctx(), &t("art.lane"), &t("art.lane_tip"), Caps::NONE);
+    }
+    // r45:roll — with a technique on the brush, the lane is painted like a CC lane: every
+    // note the pointer crosses takes it, one undo step for the stroke (ADR 0170).
+    if let Some(brush) = app.piano_roll.brush {
+        if resp.drag_started() || resp.clicked() {
+            app.piano_roll.tech_stroke = app.piano_roll.tech_stroke.wrapping_add(1);
+        }
+        if resp.dragged() || resp.clicked() {
+            if let Some(p) = resp.interact_pointer_pos() {
+                paint_brush(app, geo, track, clip, p.x, brush);
+            }
+        }
+        return;
     }
     let hit = resp
         .clicked()
@@ -542,4 +567,38 @@ mod tests {
                 + (1 + 5)
         );
     }
+}
+
+/// r45:roll — the brush's technique on the note whose column `x` is in, merged into the
+/// stroke's one undo step (ADR 0170). A note already holding it is left alone.
+fn paint_brush(
+    app: &mut CantusApp,
+    geo: &Geo<'_>,
+    track: TrackId,
+    clip: ClipId,
+    x: f32,
+    brush: cantus_core::play_profile::TechId,
+) {
+    use cantus_core::play_profile::{NoteTech, Tech};
+    let Some(c) = clip_of(app, track, clip) else {
+        return;
+    };
+    let Some(id) = note_at(geo, c, x) else {
+        return;
+    };
+    // A chord's notes share the column: every note starting there takes it.
+    let Some(start) = c.note(id).map(|n| n.start) else {
+        return;
+    };
+    let techs: Vec<_> = c
+        .notes
+        .iter()
+        .filter(|n| n.start == start && !n.tech.is_some_and(|q| q.has(brush)))
+        .map(|n| (n.id, n.tech.unwrap_or(NoteTech::EMPTY).with(Tech::of(brush)).non_empty()))
+        .collect();
+    if techs.is_empty() {
+        return;
+    }
+    let key = cantus_core::MergeKey::of(&("tech-lane", clip.0, app.piano_roll.tech_stroke));
+    app.exec_merging(Command::SetNoteTech { track, clip, techs }, key);
 }

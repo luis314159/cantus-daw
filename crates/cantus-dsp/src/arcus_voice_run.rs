@@ -169,6 +169,14 @@ impl Voice {
         if !keep || (self.open && fast) {
             self.vib_kn = self.vib_k;
         }
+        // r45:roll — the note's touched harmonic and col legno (ADR 0171): a node cannot
+        // vibrate either.
+        self.harm = how.harmonic;
+        self.wood = how.wood;
+        if self.harm > 1 {
+            self.vib_k = 0.0;
+            self.vib_kn = 0.0;
+        }
         let d_t = self.dynamic_target(sh);
         if !keep {
             self.d = d_t;
@@ -309,12 +317,25 @@ impl Voice {
             } else {
                 s.pizz_soft_ms
             };
-            let est = ExciterSettings {
-                kind: ExciterKind::Pluck,
-                contact_ms: contact,
-                noise: PLUCK_NOISE,
-                pos: s.pizz_pos,
-                ..ExciterSettings::default()
+            let est = if self.wood == Some(super::super::Wood::Battuto) {
+                // r45:roll — col legno battuto (ADR 0171): the stick's wood strikes the string
+                // where the bow plays — a hard, light contact a third of a millisecond long,
+                // and the wood's knock.
+                ExciterSettings {
+                    kind: ExciterKind::Mallet,
+                    contact_ms: 0.3,
+                    noise: PLUCK_NOISE * 3.0,
+                    pos: 0.1,
+                    ..ExciterSettings::default()
+                }
+            } else {
+                ExciterSettings {
+                    kind: ExciterKind::Pluck,
+                    contact_ms: contact,
+                    noise: PLUCK_NOISE,
+                    pos: s.pizz_pos,
+                    ..ExciterSettings::default()
+                }
             };
             let noise = NoiseSettings::default();
             let step = ExcStep {

@@ -471,7 +471,12 @@ impl Arcus {
             self.voices[voice].clear();
             self.stolen += 1;
         }
-        let tech = NoteTech::of(self.s.technique, art);
+        // r45:roll — col legno battuto rides the plucked path, struck by the wood (ADR 0171).
+        let tech = if how.wood == Some(super::Wood::Battuto) {
+            NoteTech::Pizzicato
+        } else {
+            NoteTech::of(self.s.technique, art)
+        };
         // r42 arcus-expr: the player's bow may have changed by itself (it ran out), so the
         // next re-bow on a sounding string goes the other way from where it moves now.
         // (Only for a sustained stroke: a tremolo's or a spiccato's strokes keep the
