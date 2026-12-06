@@ -1214,6 +1214,20 @@ pub fn learn_spot_view(
     clip: egui::Rect,
     target: &MappingTarget,
 ) -> bool {
+    learn_spot_view_at(app, ui, rect, clip, target, 0)
+}
+
+/// [`learn_spot_view`] for a second spot of the same target in the same view (`place`
+/// tells them apart): the insert row's mix knob beside its mini view's *Mix* row. Two spots
+/// of one id clashed, and neither learned the mix.
+pub fn learn_spot_view_at(
+    app: &CantusApp,
+    ui: &egui::Ui,
+    rect: egui::Rect,
+    clip: egui::Rect,
+    target: &MappingTarget,
+    place: u8,
+) -> bool {
     let shown = rect.intersect(clip).intersect(ui.clip_rect());
     if shown.width() <= 0.0 || shown.height() <= 0.0 || !ui.is_rect_visible(shown) {
         return false;
@@ -1228,7 +1242,11 @@ pub fn learn_spot_view(
         }
         return false;
     }
-    let id = ui.id().with(("learn-spot", target));
+    let id = if place == 0 {
+        ui.id().with(("learn-spot", target))
+    } else {
+        ui.id().with(("learn-spot", target, place))
+    };
     crate::kit::automate::learn_spot_clipped(ui, rect, shown, id, offer)
 }
 

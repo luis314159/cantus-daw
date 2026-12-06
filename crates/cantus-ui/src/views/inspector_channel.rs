@@ -546,7 +546,8 @@ fn insert_tile(
         }
         let mt = crate::controllers::slot_learn_target(e, 1);
         let clip = sh.ui.clip_rect();
-        if crate::controllers::learn_spot_view(app, sh.ui, kr.rect, clip, &mt) {
+        // Its own spot: the mini view's *Mix* row learns the same target in this view.
+        if crate::controllers::learn_spot_view_at(app, sh.ui, kr.rect, clip, &mt, 1) {
             sh.acts.push(Act::Learn(mt));
         }
     }
