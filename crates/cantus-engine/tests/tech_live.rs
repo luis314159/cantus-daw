@@ -554,3 +554,74 @@ fn an_echo_track_plays_its_own_zone_s_choice() {
         assert_eq!(ccs(&b), vec![(32, 9)], "mpe {mpe}: {b:?}");
     }
 }
+
+/// r45 fix-engine — the second review, E5: a live choice the full event ring dropped is said
+/// at the next block with room, so the interface never stays out of step.
+#[test]
+fn a_live_choice_the_full_ring_dropped_is_said_again() {
+    let (p, track) = hosted(true, false, false);
+    let (mut tx, rx_engine) = rtrb::RingBuffer::<EngineMessage>::new(256);
+    let (tx_engine, mut rx) = rtrb::RingBuffer::<EngineEvent>::new(16);
+    let mut proc_ = Processor::without_midi(SR, rx_engine, tx_engine);
+    tx.push(EngineMessage::SetSnapshot(Arc::new(Snapshot::compile(
+        &p, 1,
+    ))))
+    .unwrap();
+    tx.push(EngineMessage::SetLiveTrack(Some(track))).unwrap();
+    let mut buf = vec![0f32; 256 * 2];
+    let mut said: Vec<(TechId, bool)> = Vec::new();
+    // Read what the engine says, answering what it asks (the slots a snapshot waits for).
+    let read = |rx: &mut rtrb::Consumer<EngineEvent>,
+                tx: &mut rtrb::Producer<EngineMessage>,
+                proc_: &Processor,
+                said: &mut Vec<(TechId, bool)>| {
+        while let Ok(ev) = rx.pop() {
+            match ev {
+                EngineEvent::LiveChoice { latched, pedal, .. } => said.push((latched, pedal)),
+                EngineEvent::CellsNeed { tracks, strips } => {
+                    let (t, s) = proc_.slots_ready();
+                    let cells = cantus_engine::parts::SlotCells::new(
+                        48_000.0,
+                        tracks.saturating_sub(t),
+                        strips.saturating_sub(s),
+                    );
+                    let _ = tx.push(EngineMessage::Cells(Box::new(cells)));
+                }
+                _ => {}
+            }
+        }
+    };
+    for _ in 0..8 {
+        proc_.process(&mut buf, 2);
+        read(&mut rx, &mut tx, &proc_, &mut said);
+    }
+    assert_eq!(
+        said,
+        vec![(TechId::NONE, false)],
+        "the zone's first install"
+    );
+    // The ring filled: nobody reads.
+    let mut n = 0;
+    while rx.slots() < 16 && n < 10_000 {
+        proc_.process(&mut buf, 2);
+        n += 1;
+    }
+    assert_eq!(rx.slots(), 16, "the ring is full");
+    tx.push(EngineMessage::Midi(MidiEvent {
+        status: 0x90,
+        data1: 2,
+        data2: 100,
+    }))
+    .unwrap();
+    proc_.process(&mut buf, 2);
+    said.clear();
+    read(&mut rx, &mut tx, &proc_, &mut said);
+    assert!(said.is_empty(), "dropped: the ring had no room");
+    proc_.process(&mut buf, 2);
+    read(&mut rx, &mut tx, &proc_, &mut said);
+    assert_eq!(
+        said,
+        vec![(tech::PALM_MUTE, false)],
+        "said at the next block"
+    );
+}

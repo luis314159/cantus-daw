@@ -20,6 +20,9 @@ pub(super) struct LiveChoice {
     pedal: bool,
     /// r45 fix-engine (A-H2) — the slot's track has a zone the engine has said the choice of.
     zoned: bool,
+    /// r45 fix-engine (review E5) — its last change found the event ring full: said again at
+    /// the next block with room.
+    unsaid: bool,
 }
 
 impl Processor {
@@ -124,8 +127,24 @@ impl Processor {
             latched: c.latched,
             pedal: c.pedal,
         });
+        // r45 fix-engine (review E5): dropped, it waits for the next block with room.
+        self.live_choice[slot].unsaid = said.is_err();
         if said.is_err() {
             self.stats.dropped_events += 1;
+        }
+    }
+
+    /// r45 fix-engine (review E5) — every block: the live choices a full ring dropped, said
+    /// now (the slot's choice as it is now). Allocation-free: the slots in place.
+    pub(super) fn resay_live_choices(&mut self) {
+        for slot in 0..self.live_choice.len() {
+            if !self.live_choice[slot].unsaid {
+                continue;
+            }
+            match self.track_ids.get(slot).copied().flatten() {
+                Some(track) => self.say_live_choice(track, slot),
+                None => self.live_choice[slot].unsaid = false,
+            }
         }
     }
 

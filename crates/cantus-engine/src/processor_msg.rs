@@ -429,6 +429,7 @@ impl Processor {
     }
 
     pub(super) fn drain_midi(&mut self) {
+        self.resay_live_choices(); // r45 fix-engine (review E5)
         for _ in 0..MAX_MIDI_PER_BLOCK {
             let Ok(ev) = self.midi_rx.pop() else { break };
             self.midi(ev);
