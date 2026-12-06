@@ -456,7 +456,120 @@ pub fn voices() -> Passage {
     }
 }
 
-/// Every passage, in the order above.
+/// r45:tab-staff (ADR 0172's amendment) — a guitar part written with its tablature, every
+/// technique the tablature draws: palm-muted eighths with a dead note, a hammer-on and a
+/// pull-off, a chord strummed down then up, a full bend, a slide, a natural harmonic at the
+/// twelfth fret, sixteenths, and a note held with vibrato across a bar line (a tied
+/// continuation in parentheses).
+pub fn guitar() -> Passage {
+    use cantus_core::note_art::Bow;
+    use cantus_core::play_profile::{tech, NoteTech, Tech};
+    let mut n: Vec<(i64, i64, u8)> = Vec::new();
+    let mut t: Vec<(usize, NoteTech)> = Vec::new();
+    let mut add = |start: i64, len: i64, pitch: u8, tc: Option<NoteTech>| {
+        if let Some(tc) = tc {
+            t.push((n.len(), tc));
+        }
+        n.push((start, len, pitch));
+    };
+    let pm = NoteTech::of(tech::PALM_MUTE);
+    // Bar 1: palm-muted eighths on the low E, a dead note, then G hammered on and pulled off.
+    for k in 0..4 {
+        add(k * E, E, 40, Some(pm));
+    }
+    add(4 * E, E, 40, Some(pm.with(Tech::of(tech::DEAD_NOTE))));
+    add(5 * E, E, 43, None);
+    add(6 * E, E, 45, Some(NoteTech::of(tech::HAMMER_ON)));
+    add(7 * E, E, 43, Some(NoteTech::of(tech::PULL_OFF)));
+    // Bar 2: E minor strummed down (a half), then up (a quarter), and a rest.
+    let strum = |d: Bow| {
+        let mut x = NoteTech::EMPTY;
+        x.dir = Some(d);
+        x
+    };
+    for p in [40, 47, 52, 55, 59, 64] {
+        add(4 * Q, 2 * Q, p, Some(strum(Bow::Down)));
+    }
+    for p in [52, 55, 59, 64] {
+        add(6 * Q, Q, p, Some(strum(Bow::Up)));
+    }
+    // Bar 3: a full bend on the B string's seventh fret, a slide up the high E, the
+    // twelfth fret's harmonic.
+    let mut bend = NoteTech::of(tech::BEND).with(Tech {
+        id: tech::BEND,
+        value: 200,
+    });
+    bend.string = Some(2);
+    add(8 * Q, Q, 66, Some(bend));
+    add(9 * Q, Q, 69, None);
+    add(10 * Q, Q, 71, Some(NoteTech::of(tech::SLIDE)));
+    add(11 * Q, Q, 76, Some(NoteTech::of(tech::HARMONIC)));
+    // Bar 4: sixteenths, an eighth pair, and a note held over the bar line with vibrato.
+    for (k, p) in [59, 62, 64, 62].into_iter().enumerate() {
+        add(12 * Q + k as i64 * S, S, p, None);
+    }
+    add(13 * Q, E, 59, None);
+    add(13 * Q + E, E, 57, None);
+    add(14 * Q, 4 * Q, 67, Some(NoteTech::of(tech::VIBRATO)));
+    let notes = notes(&n, 84, 1);
+    let techs = t.into_iter().map(|(i, tc)| (notes[i].id, tc)).collect();
+    Passage {
+        name: "guitar",
+        title: "Guitar",
+        tempo: four_four(100.0),
+        key: Some(Key::new(4, ScaleKind::Minor)),
+        parts: vec![PartSource {
+            techs,
+            ..part(
+                "Guitar",
+                notes,
+                ScoreSettings {
+                    tab: Some(cantus_core::tab::Tuning::standard(6)),
+                    clef: cantus_core::notation::ClefChoice::Treble8vb,
+                    staves: cantus_core::notation::StaffChoice::Single,
+                    ..ScoreSettings::default()
+                },
+            )
+        }],
+    }
+}
+
+/// r45:tab-staff — a four-string bass written as its tablature alone: a walking line with
+/// an open string, a dotted rhythm, eighths and a rest.
+pub fn bass_tab() -> Passage {
+    let items = [
+        (Q, 28),
+        (Q, 31),
+        (Q, 33),
+        (Q, 35),
+        (Q + E, 36),
+        (E, 35),
+        (Q, 33),
+        (Q, 0),
+        (E, 28),
+        (E, 28),
+        (E, 40),
+        (E, 38),
+        (2 * Q, 35),
+    ];
+    Passage {
+        name: "bass_tab",
+        title: "Bass",
+        tempo: four_four(110.0),
+        key: Some(Key::new(4, ScaleKind::Minor)),
+        parts: vec![part(
+            "Bass",
+            notes(&line(0, &items), 90, 1),
+            ScoreSettings {
+                tab: Some(cantus_core::tab::Tuning::standard(4)),
+                tab_staff: Some(cantus_core::notation::TabStaff::TabOnly),
+                ..ScoreSettings::default()
+            },
+        )],
+    }
+}
+
+/// Every passage, in the order above (r45:tab-staff: the guitar with its tablature last).
 pub fn all() -> Vec<Passage> {
     vec![
         melody(),
@@ -467,5 +580,6 @@ pub fn all() -> Vec<Passage> {
         metre_change(),
         high(),
         voices(),
+        guitar(),
     ]
 }

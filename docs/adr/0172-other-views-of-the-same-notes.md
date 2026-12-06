@@ -211,3 +211,127 @@ a real client; an Expression Map onto a track.
   key-switch never hides the playing range.
 - The MuseScore files in `tests/outside/` are GPL-3.0-only (their `SPDX-License-Identifier`),
   test data that `cantus-score` (GPL-3.0-or-later) does not link (C-8).
+
+## Amendment — the rhythmic tablature staff in the score (round 45, `tab-staff`, 2026-12-06)
+
+**The owner's decision (2026-12-06):** the tab lane stays under the piano roll as the default
+view for guitar and bass, **and** the engraved score and its PDF get a rhythmic tablature staff,
+as Guitar Pro writes one, as a score setting. **Schema 96.**
+
+### The setting (`ScoreSettings::tab_staff`, `TabStaff`)
+
+- Three choices, in the score panel's settings row beside *Clef* and *Staves* — **Notation**:
+  *Staff* · *Staff + tablature* · *Tablature only* («Notación»: «Pentagrama» · «Pentagrama +
+  tablatura» · «Solo tablatura»). Offered only for a **fretted part** (a plucked profile, or a
+  track whose score settings name a tuning: `cantus_score::source::score_settings(..).tab`);
+  a fretted part's hands never split, so the split's field gives it its room.
+- `None` (every older track, and a new one) follows the instrument: **«Pentagrama +
+  tablatura» for a fretted part** (`TabStaff::FRETTED_DEFAULT`), the staff alone for any other
+  part — which never draws a tab whatever it stores (`ScoreSettings::tab_staff_for`). One
+  `SetTrackScore`, one undo step; kept with the song; the undo fuzz's score-settings arm draws
+  it. A part written with its tablature reads on one staff (the tab's rhythm is that staff's).
+- **Under the piano roll** the open tab lane *is* the tablature: while it is open, the staff
+  under the roll leaves a «Pentagrama + tablatura» part's tab staff out (the Score pane, the
+  PDF, printing and MusicXML keep it); «Solo tablatura» stays a tablature there.
+
+### The tab staff (`cantus-score/src/layout/tab.rs`, `tabmarks.rs`)
+
+Set by the conventions of Elaine Gould, *Behind Bars* (Faber, 2011), for tablature in its
+guitar chapter (the chapter this ADR cites above for the guitar's clef and harmonics: a line
+per string, the highest on top; the fret numbers on the lines; the rhythm shown apart from the
+numbers; the tablature joined to its staff), and as Guitar Pro 8 and MuseScore 4 draw it. The
+book was not at hand this round: the tablature section's page numbers are to be checked
+against the owner's copy (`docs/round45/tab-staff.md`, *Left*).
+
+- **N lines for N strings**, from the part's tuning (six for a guitar, four or five for a bass,
+  seven, nine…), string 1 on top, **1.5 spaces apart** (a number fits between neighbours), with
+  Bravura's **TAB clef** (`6stringTabClef` from five strings up, `4stringTabClef` below, scaled
+  to the staff), no key signature, the time signature on the staff's middle, **aligned with
+  the staff's** above it.
+- **The numbers** are the **tab lane's fingering** (`cantus_core::tab::finger` over the part's
+  own notes as played, `Part::places`; MusicXML's `<string>`/`<fret>` now use the same
+  places), each **centred on its line under its notehead**, the **line cut** round it (0.16
+  spaces each side). A dead note is `x`, a natural harmonic its node in angle brackets
+  (`<12>`), **a tied continuation its number in parentheses** (`(3)`), a note no string reaches
+  `?`. The numbers are a display item of their own (`Item::Fret`, the note's owner), so a
+  click on a number selects its note and a selected note's number takes the selection's
+  colour.
+- **The rhythm under the staff:** the staff's own values and **beam groups**, **stems down
+  from 0.9 spaces below the last line** (below every number), **flat beams** (the primary
+  lowest), flags, dots beside the stem, **a half note's stem half a quarter's**, a whole note
+  none (MuseScore's "short stems" for halves); **rests in the staff's middle** (a whole rest
+  hanging from the line above it, a half sitting on the line below), whole-bar rests centred;
+  **tuplet numbers under the beams**. With two voices the rhythm is the upper voice's
+  (MuseScore's tablature with stems below shows it so); the lower voice's numbers stand on
+  their strings.
+- **The techniques in tablature form:** *P.M.* over the staff at a palm-muted run's first
+  note, a dashed line to its last note's end and a short stroke down (a rest ends the run);
+  `x` for a dead note; `<12>` for a natural harmonic, *A.H.* over an artificial one, *T* a tap;
+  a **bend's curved arrow** from the number up over the staff with its amount at the tip
+  (`full`, `½`, `1½`), a release's arrow coming down; a **slide** a straight line between two
+  numbers of one string rising with the pitch, a short line before or after a note slid into
+  or out of; **hammer-ons and pull-offs** an arc over the two numbers with *H* or *P* over the
+  staff; **vibrato** a wavy line (`guitarVibratoStroke`) for the note's length; a **strum** an
+  arrow beside the chord across the strings it strikes, pointing the way the strings sound — a
+  down stroke from the low string, the bottom line, so **up** (the arpeggio's rule above).
+- **Written once:** with the tablature under it, the staff leaves the guitar's words (P.M.,
+  H, P, T, a bend's amount, *vib.*) to the tab; it keeps the x heads, the harmonic's circle,
+  the articulations and the arpeggio.
+- **Systems break with the staff**: the tab is one more staff of the system, stacked by
+  skylines (its own height; closer to its staff than a part to the next), **joined to its
+  staff by a bracket** (Bravura's `bracketTop`/`bracketBottom` on a 0.5-space line, SMuFL's
+  bracket; a keyboard's brace stays a grand staff's) **with the bar
+  lines through both** (Guitar Pro's and MuseScore's linked staves).
+
+**The fingering rule gains one clause** (`cantus_core::tab::finger`, so the lane and the staff
+agree): a single note hammered on, pulled off or slid from the note before (`TabNote::legato`)
+stays on that note's string where it can (the nearest in pitch of the cluster before) — a
+hammer-on is one string's; the lowest-position rule would otherwise move G→A from the low E's
+third fret to the open A string. A string the note names still wins.
+
+**A strum reads as one chord** (`cantus-score/src/build.rs`, `unspread`): notes with a
+stroke's direction started within a thirty-second of the first (`tab::CHORD_WINDOW`, the spread
+the strum tool gives them) are read at the first one's start, each ending where it ends — the
+e2e found the strum tool's chord written as two chords tied over on both staves; Guitar Pro
+writes one chord with its arrow.
+
+### MusicXML: the linked tab staff
+
+- **«Pentagrama + tablatura»** writes MuseScore's and Guitar Pro's linked staves: `<staves>2`,
+  the staff's clef and **`<clef number="2"><sign>TAB</sign><line>5</line>`**,
+  **`<staff-details number="2">`** with **`<staff-lines>`** (one per string), each
+  `<staff-tuning>` and the capo; the staff's voices **written again on staff 2** (voices 5–8)
+  with every note's `<technical>` `<string>` and `<fret>`. **«Solo tablatura»** writes one
+  staff with the TAB clef and its `<staff-details>` (lines and tuning). **«Pentagrama»** writes
+  the staff with its tuning, as before.
+- **Read:** a part with a TAB staff beside another reads as «Pentagrama + tablatura» (the tab's
+  notes lend their strings and are not read twice — **a tied continuation on the tab is its
+  twin's too**, which it was not: the round trip found it), a TAB staff alone as «Solo
+  tablatura», a staff with a tuning as «Pentagrama» (`InPart::tab_staff`); a TAB staff without
+  a tuning takes the standard one for its `<staff-lines>`. The import keeps the choice on the
+  new track.
+- **Tested with bytes from outside:** the W3C suite's `71e-TabStaves` (eight tab-alone parts,
+  each its own tuning — every part reads as «Solo tablatura», Cantus writes each again with
+  its TAB clef and lines, and reads back every note, string and technique and every tuning; the
+  file's fourth part strikes one open string twice in one chord, which a staff shows once, as
+  Cantus does) and MuseScore's exports (`testHammerPull.xml`, a staff with its linked tab:
+  `<staves>2`, the tab's clef and details, every tab note with its string and fret, read back
+  whole; `testGuitarBends_ref.xml`, a tab alone).
+
+## What the tests hold (the tab staff)
+
+`cantus-core` `notation` (the default follows the instrument; the choice by name), `tab` (a
+hammer-on stays on its string); the undo fuzz (schema 96's field); `cantus-project` `format`
+(schema 96, the fixture `v96.cantus` keeps «Solo tablatura», every older one loads);
+`cantus-score` `tab_staff` (10: the guitar's strings, the lane's frets on their strings,
+centred under their heads with their lines cut, nothing touching; the staff's beam groups
+under the tab, flat, every stem below the numbers; the techniques in tab form, once; the
+staff alone; a bass as tab alone; the PDF's words and numbers read back by lopdf; 71e and
+MuseScore's tab exports round-tripped; Cantus's own guitar part's linked tab; a strum's spread as one chord), the golden
+`guitar-*` display lists, and the engraving rules over the guitar passage; `cantus-ui`
+`tab_staff_e2e` (through `CantusApp::assemble` and the roll's own `show`: palm mutes and a dead
+note with the technique brush, a chord strummed down, the score engraved with «Pentagrama +
+tablatura» as the PDF engraves it — the strings, every fret the lane's, the staff's beam groups
+under the tab, the short half stem — the PDF exported and read by lopdf; the choice one undo
+step, kept with the song, carried by MusicXML and back through the import; the open lane
+under the roll).

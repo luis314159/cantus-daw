@@ -51,6 +51,10 @@ pub fn draw_staff(
     top: bool,
 ) -> StaffDrawn {
     let r = staves[si];
+    if r.tab {
+        // r45:tab-staff — a part's tablature (ADR 0172's amendment).
+        return super::tab::draw(score, staves, si, cols, plan, text, top);
+    }
     let part = &score.parts[r.part];
     let staff = &part.staves[r.staff];
     let mut items: Vec<Item> = Vec::new();
@@ -276,7 +280,10 @@ pub fn draw_staff(
     marks::tuplets(staff, plan, &places, &mut items, &mut sky);
     marks::ottavas(staff, plan, &places, &mut items, &mut sky);
     marks::dynamics(&dynamics, &mut items, &mut sky);
-    super::techmarks::draw(&techs, &places, text, &mut items, &mut sky); // r45:roll-views
+    // r45:roll-views; r45:tab-staff — with a tablature under it, the guitar's words (P.M.,
+    // H, P, T, a bend's amount, vib.) are the tab's, written once.
+    let guitar_words = !part.tab_staff.has_tab();
+    super::techmarks::draw(&techs, &places, text, guitar_words, &mut items, &mut sky);
     if top {
         marks::tempo(score, cols, plan, text, &mut items, &mut sky);
     }

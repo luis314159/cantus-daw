@@ -12,7 +12,7 @@ use cantus_score::build::{build, Song};
 use cantus_score::display::{Anchor, DisplayList, Item};
 use cantus_score::layout::{engrave, Format, LayoutOptions, Paper};
 use cantus_score::outline;
-use cantus_score::text::{TextFaces, TextMeasure};
+use cantus_score::text::{Face, TextFaces, TextMeasure};
 use tiny_skia::{Color, FillRule, Paint, PathBuilder, Pixmap, Transform};
 
 static REGULAR: &[u8] = include_bytes!("../../cantus-ui/assets/fonts/IBMPlexSans-Regular.ttf");
@@ -163,6 +163,20 @@ fn render(list: &DisplayList, k: f32, measure: &TextMeasure) -> Pixmap {
                     at += measure.width(&c.to_string(), *size, *face);
                 }
             }
+            // r45:tab-staff — a tab staff's number, centred in the regular face.
+            Item::Fret {
+                text, x, y, size, ..
+            } => {
+                let bytes = faces.bytes(Face::Regular);
+                let w = measure.width(text, *size, Face::Regular);
+                let mut at = x - w / 2.0;
+                for c in text.chars() {
+                    for cont in outline::char_contours(bytes, c, *size) {
+                        polys.push(cont.iter().map(|p| [at + p[0], y + p[1]]).collect());
+                    }
+                    at += measure.width(&c.to_string(), *size, Face::Regular);
+                }
+            }
             Item::Brace { x, y0, y1 } => {
                 for t in outline::brace(*x, *y0, *y1).chunks(3) {
                     polys.push(t.to_vec());
@@ -183,7 +197,11 @@ fn main() {
         .unwrap_or(12.0);
     std::fs::create_dir_all(&dir).expect("the folder");
     let measure = TextMeasure::new(Some(faces()));
-    for p in cantus_score::samples::all() {
+    // r45:tab-staff — and the bass written as its tablature alone.
+    for p in cantus_score::samples::all()
+        .into_iter()
+        .chain([cantus_score::samples::bass_tab()])
+    {
         if only.as_deref().is_some_and(|o| o != p.name) {
             continue;
         }

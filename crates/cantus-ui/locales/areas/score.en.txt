@@ -83,3 +83,9 @@ score.import.empty = The MusicXML file has no notes
 score.import.done = Imported {n} part(s) as new tracks, with the file's tempo, metres and key
 score.import.done_kept = Imported {n} part(s) as new tracks; the song keeps its tempo, metres and key
 score.entry.outside = Note input stopped: the cursor is outside the clip
+# r45:tab-staff (ADR 0172's amendment) — a fretted part's staves in the score and the PDF
+score.tab_staff = Notation
+score.tab_staff_tip = A fretted part on its staff, its staff with a tablature under it (fret numbers with the rhythm, as Guitar Pro writes it), or the tablature alone — in the score, the PDF and MusicXML
+score.tab_staff.staff = Staff
+score.tab_staff.staff_and_tab = Staff + tablature
+score.tab_staff.tab_only = Tablature only

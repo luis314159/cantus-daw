@@ -503,6 +503,18 @@ pub fn staff_details(t: &cantus_core::tab::Tuning) -> String {
     x
 }
 
+/// r45:tab-staff — `<staff-details>` for a tablature staff (staff `number` of its part, or
+/// every staff): its lines, one per string, then each string's tuning and the capo.
+pub fn tab_staff_details(t: &cantus_core::tab::Tuning, number: Option<usize>) -> String {
+    let plain = staff_details(t);
+    let open = match number {
+        Some(n) => format!("        <staff-details number=\"{n}\">\n"),
+        None => "        <staff-details>\n".to_string(),
+    };
+    let lines = format!("          <staff-lines>{}</staff-lines>\n", t.strings());
+    plain.replacen("        <staff-details>\n", &(open + &lines), 1)
+}
+
 /// A part's tuning from its `<staff-details>` (MusicXML's line 1 the lowest string).
 pub fn read_tuning(details: roxmltree::Node) -> Option<cantus_core::tab::Tuning> {
     let mut lines: Vec<(u32, u8)> = Vec::new();

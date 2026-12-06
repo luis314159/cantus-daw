@@ -106,6 +106,9 @@ tempfile = "3"
 # The README's pictures (`examples/shoot_readme.rs`), written compressed; already in the
 # tree through tiny-skia.
 png = "0.18"
+# r45:tab-staff — the exported PDF opened by an independent reader in the e2e test; already
+# in the tree through cantus-score's tests.
+lopdf = { version = "0.46", default-features = false }
 
 # Round 27 (ADR 0051): tests that minimise a plug-in's own window and check it comes back;
 # already in the tree through cantus-host.

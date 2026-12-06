@@ -78,6 +78,43 @@ impl StaffChoice {
     }
 }
 
+/// r45:tab-staff (schema 96, ADR 0172's amendment) — how a fretted part is engraved: its
+/// staff, its staff with a rhythmic tablature staff under it (Guitar Pro's and MuseScore's
+/// linked staves), or the tablature alone.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TabStaff {
+    Staff,
+    StaffAndTab,
+    TabOnly,
+}
+
+impl TabStaff {
+    pub const ALL: [TabStaff; 3] = [TabStaff::Staff, TabStaff::StaffAndTab, TabStaff::TabOnly];
+
+    /// What a fretted part is written as when its settings name nothing.
+    pub const FRETTED_DEFAULT: TabStaff = TabStaff::StaffAndTab;
+
+    /// The `score.tab_staff.*` string naming it.
+    pub fn label_key(self) -> &'static str {
+        match self {
+            TabStaff::Staff => "score.tab_staff.staff",
+            TabStaff::StaffAndTab => "score.tab_staff.staff_and_tab",
+            TabStaff::TabOnly => "score.tab_staff.tab_only",
+        }
+    }
+
+    /// Whether the staff of notes is drawn.
+    pub fn has_staff(self) -> bool {
+        self != TabStaff::TabOnly
+    }
+
+    /// Whether the tablature staff is drawn.
+    pub fn has_tab(self) -> bool {
+        self != TabStaff::Staff
+    }
+}
+
 /// The grid a part is read on: what the notes are rounded to *for reading* (the notes
 /// themselves never move).
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
@@ -164,6 +201,11 @@ pub struct ScoreSettings {
     /// its own, kept with the song as the take and pitch lanes are.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tab_open: Option<bool>, // fix-ui
+    /// r45:tab-staff (schema 96) — a fretted part's staves in the score and the PDF: `None`
+    /// is the instrument's default ([`TabStaff::FRETTED_DEFAULT`] for a fretted part, the
+    /// staff alone for any other); a part that is not fretted is always its staff.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab_staff: Option<TabStaff>, // r45:tab-staff
 }
 
 /// r45:roll-views — the longest drum name kept, and the most names a track holds.
@@ -245,6 +287,16 @@ impl ScoreSettings {
         *self == ScoreSettings::default()
     }
 
+    /// r45:tab-staff — the staves a part with these settings is engraved on, `fretted` when it
+    /// has a tablature (a tuning of its own or its instrument's).
+    pub fn tab_staff_for(&self, fretted: bool) -> TabStaff {
+        if fretted {
+            self.tab_staff.unwrap_or(TabStaff::FRETTED_DEFAULT)
+        } else {
+            TabStaff::Staff
+        }
+    }
+
     /// Whether a command may set these (a hand-edited file's are repaired on load).
     pub fn is_valid(&self) -> bool {
         self.transpose.abs() <= MAX_TRANSPOSE
@@ -291,6 +343,26 @@ mod tests {
         assert_eq!(serde_json::to_string(&s).unwrap(), "{}");
         let back: ScoreSettings = serde_json::from_str("{}").unwrap();
         assert!(back.is_default());
+    }
+
+    /// r45:tab-staff — a fretted part is written with its tablature unless it says otherwise;
+    /// any other part is its staff whatever it says; the choice reads back by name.
+    #[test]
+    fn the_tab_staff_follows_the_instrument_until_chosen() {
+        let s = ScoreSettings::default();
+        assert_eq!(s.tab_staff_for(true), TabStaff::StaffAndTab);
+        assert_eq!(s.tab_staff_for(false), TabStaff::Staff);
+        let only = ScoreSettings {
+            tab_staff: Some(TabStaff::TabOnly),
+            ..Default::default()
+        };
+        assert_eq!(only.tab_staff_for(true), TabStaff::TabOnly);
+        assert_eq!(only.tab_staff_for(false), TabStaff::Staff);
+        let json = serde_json::to_string(&only).unwrap();
+        assert_eq!(json, r#"{"tab_staff":"tab_only"}"#);
+        assert_eq!(serde_json::from_str::<ScoreSettings>(&json).unwrap(), only);
+        assert!(TabStaff::StaffAndTab.has_staff() && TabStaff::StaffAndTab.has_tab());
+        assert!(!TabStaff::TabOnly.has_staff() && !TabStaff::Staff.has_tab());
     }
 
     #[test]

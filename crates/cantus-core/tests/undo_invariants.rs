@@ -5206,6 +5206,13 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
     }
     settings.all_rows = r2.below(2) == 0;
     settings.tab_open = [None, Some(true), Some(false)][r2.below(3) as usize]; // r45 fix-ui (schema 95)
+                                                                               // r45:tab-staff (schema 96): the staves a fretted part is engraved on, or the default.
+    settings.tab_staff = [
+        None,
+        Some(cantus_core::notation::TabStaff::Staff),
+        Some(cantus_core::notation::TabStaff::StaffAndTab),
+        Some(cantus_core::notation::TabStaff::TabOnly),
+    ][r2.below(4) as usize];
     if r2.below(3) == 0 {
         use cantus_core::notation::{LiveKey, LivePedal, LiveTech};
         settings.live = Some(LiveTech {

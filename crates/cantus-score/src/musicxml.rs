@@ -176,7 +176,11 @@ impl<'a> Marks<'a> {
                 lines.push(line);
             }
         }
-        if let Some(tuning) = &part.tab {
+        // r45:tab-staff — the places the tab staff shows (the tab lane's fingering of the
+        // part's own notes); a part built without them is fingered from its heads.
+        if !part.places.is_empty() {
+            places = part.places.clone();
+        } else if let Some(tuning) = &part.tab {
             let heads: Vec<&crate::model::Head> = lines
                 .iter()
                 .flatten()
@@ -233,7 +237,15 @@ impl<'a> Marks<'a> {
 fn write_part(x: &mut String, score: &Score, part: &Part, div: i64, d: &dyn Fn(i64) -> i64) {
     let marks = Marks::of(score, part); // r45:roll-views
     let arts = &marks;
-    let staves = part.staves.len();
+    // r45:tab-staff (ADR 0172's amendment) — a fretted part's tablature: a linked staff under
+    // its staff (MuseScore's and Guitar Pro's export: the staff's notes again, each with its
+    // `<string>` and `<fret>`, on a staff with a TAB clef and its `<staff-details>`), or the
+    // part's only staff.
+    use cantus_core::notation::TabStaff;
+    let tab_copy =
+        part.tab.is_some() && part.tab_staff == TabStaff::StaffAndTab && part.staves.len() == 1;
+    let tab_only = part.tab.is_some() && part.tab_staff == TabStaff::TabOnly;
+    let staves = part.staves.len() + usize::from(tab_copy);
     // Octave lines: where each starts and stops, by (staff, bar, voice, event).
     let mut ottava_start = std::collections::HashMap::new();
     let mut ottava_stop = std::collections::HashMap::new();
@@ -269,7 +281,11 @@ fn write_part(x: &mut String, score: &Score, part: &Part, div: i64, d: &dyn Fn(i
                     let _ = writeln!(x, "        <staves>{staves}</staves>");
                 }
                 for (si, st) in part.staves.iter().enumerate() {
-                    let (sign, line, oct) = st.clef.musicxml();
+                    let (sign, line, oct) = if tab_only {
+                        ("TAB", 5, 0) // r45:tab-staff
+                    } else {
+                        st.clef.musicxml()
+                    };
                     let num = if staves > 1 {
                         format!(" number=\"{}\"", si + 1)
                     } else {
@@ -284,10 +300,25 @@ fn write_part(x: &mut String, score: &Score, part: &Part, div: i64, d: &dyn Fn(i
                     }
                     x.push_str("        </clef>\n");
                 }
+                if tab_copy {
+                    // r45:tab-staff — the linked tablature's clef.
+                    let _ = writeln!(
+                        x,
+                        "        <clef number=\"{staves}\">\n          <sign>TAB</sign>\n          <line>5</line>\n        </clef>"
+                    );
+                }
                 // r45:roll-views — a fretted part's tuning (before `<transpose>`, the
                 // schema's order).
                 if let Some(tu) = &part.tab {
-                    x.push_str(&crate::musicxml_tech::staff_details(tu)); // r45:roll-views
+                    // r45:tab-staff — a tablature staff's says its lines too.
+                    let details = if tab_copy {
+                        crate::musicxml_tech::tab_staff_details(tu, Some(staves))
+                    } else if tab_only {
+                        crate::musicxml_tech::tab_staff_details(tu, None)
+                    } else {
+                        crate::musicxml_tech::staff_details(tu) // r45:roll-views
+                    };
+                    x.push_str(&details);
                 }
                 if part.transpose != 0 {
                     let t = -(part.transpose as i32);
@@ -374,6 +405,36 @@ fn write_part(x: &mut String, score: &Score, part: &Part, div: i64, d: &dyn Fn(i
                             staff_tag(staves, si)
                         );
                     }
+                    at = e.end();
+                }
+                if at < bar.len {
+                    let _ = writeln!(
+                        x,
+                        "      <forward>\n        <duration>{}</duration>\n      </forward>",
+                        d(bar.len - at)
+                    );
+                }
+            }
+        }
+        // r45:tab-staff — the linked tablature: the staff's voices again on the last staff.
+        if tab_copy {
+            let tsi = staves - 1;
+            for (vi, v) in part.staves[0].bars[bi].voices.iter().enumerate() {
+                let _ = writeln!(
+                    x,
+                    "      <backup>\n        <duration>{}</duration>\n      </backup>",
+                    d(bar.len)
+                );
+                let mut at = 0i64;
+                for e in &v.events {
+                    if e.start > at {
+                        let _ = writeln!(
+                            x,
+                            "      <forward>\n        <duration>{}</duration>\n      </forward>",
+                            d(e.start - at)
+                        );
+                    }
+                    write_event(x, e, v, tsi * 4 + vi + 1, staves, tsi, bar.len, d, arts);
                     at = e.end();
                 }
                 if at < bar.len {

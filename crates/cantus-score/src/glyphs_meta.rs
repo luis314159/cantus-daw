@@ -149,6 +149,13 @@ pub enum Glyph {
     ArpeggiatoDown,
     Tremolo3,
     PluckedSnapPizzicatoAbove,
+    SixStringTabClef,
+    FourStringTabClef,
+    BracketTop,
+    BracketBottom,
+    GuitarVibratoStroke,
+    ArrowheadBlackUp,
+    ArrowheadBlackDown,
 }
 
 /// What the engraver reads of a glyph.
@@ -167,7 +174,7 @@ pub struct Meta {
 const N: [f32; 2] = [f32::NAN, f32::NAN];
 
 /// Every glyph's metadata, in the enum's order.
-pub const META: [Meta; 108] = [
+pub const META: [Meta; 115] = [
     Meta {
         name: "gClef",
         codepoint: '\u{E050}',
@@ -951,11 +958,60 @@ pub const META: [Meta; 108] = [
         advance: 0.8,
         anchors: [N, N, N, N, N, N, N, N],
     },
+    Meta {
+        name: "6stringTabClef",
+        codepoint: '\u{E06D}',
+        bbox: [-0.012, -2.992, 1.632, 3.056],
+        advance: 1.636,
+        anchors: [N, N, N, N, N, N, N, N],
+    },
+    Meta {
+        name: "4stringTabClef",
+        codepoint: '\u{E06E}',
+        bbox: [-0.012, -2.032, 1.088, 2.016],
+        advance: 1.084,
+        anchors: [N, N, N, N, N, N, N, N],
+    },
+    Meta {
+        name: "bracketTop",
+        codepoint: '\u{E003}',
+        bbox: [0.0, 0.0, 1.876, 1.18],
+        advance: 1.876,
+        anchors: [N, N, N, N, N, N, N, N],
+    },
+    Meta {
+        name: "bracketBottom",
+        codepoint: '\u{E004}',
+        bbox: [0.0, -1.18, 1.876, 0.0],
+        advance: 1.876,
+        anchors: [N, N, N, N, N, N, N, N],
+    },
+    Meta {
+        name: "guitarVibratoStroke",
+        codepoint: '\u{EAB2}',
+        bbox: [-0.056, 0.0, 0.668, 0.476],
+        advance: 0.608,
+        anchors: [N, N, N, N, N, N, N, N],
+    },
+    Meta {
+        name: "arrowheadBlackUp",
+        codepoint: '\u{EB78}',
+        bbox: [0.0, 0.0, 0.912, 1.196],
+        advance: 0.912,
+        anchors: [N, N, N, N, N, N, N, N],
+    },
+    Meta {
+        name: "arrowheadBlackDown",
+        codepoint: '\u{EB7C}',
+        bbox: [0.0, 0.0, 0.912, 1.196],
+        advance: 0.912,
+        anchors: [N, N, N, N, N, N, N, N],
+    },
 ];
 
 impl Glyph {
     /// Every glyph, in the table's order.
-    pub const ALL: [Glyph; 108] = [
+    pub const ALL: [Glyph; 115] = [
         Glyph::GClef,
         Glyph::FClef,
         Glyph::CClef,
@@ -1064,5 +1120,12 @@ impl Glyph {
         Glyph::ArpeggiatoDown,
         Glyph::Tremolo3,
         Glyph::PluckedSnapPizzicatoAbove,
+        Glyph::SixStringTabClef,
+        Glyph::FourStringTabClef,
+        Glyph::BracketTop,
+        Glyph::BracketBottom,
+        Glyph::GuitarVibratoStroke,
+        Glyph::ArrowheadBlackUp,
+        Glyph::ArrowheadBlackDown,
     ];
 }

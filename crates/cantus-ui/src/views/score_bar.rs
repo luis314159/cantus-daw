@@ -10,7 +10,7 @@ use crate::i18n::t;
 use crate::kit::menu::{Check, Item};
 use crate::kit::text::Src;
 use crate::score::{self, Entry, Scope};
-use cantus_core::notation::{ClefChoice, ReadingGrid, ScoreSettings, StaffChoice};
+use cantus_core::notation::{ClefChoice, ReadingGrid, ScoreSettings, StaffChoice, TabStaff};
 use cantus_core::TrackId;
 use cantus_score::layout::Paper;
 use cantus_score::model::Dur;
@@ -120,18 +120,47 @@ pub fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, scope: Scope, place: Plac
             s.staves = v
         });
     }
+    // r45:tab-staff (ADR 0172's amendment) — a fretted part's staves: its staff, with its
+    // tablature under it, or the tablature alone. Offered only for a fretted part, whose
+    // hands never split (the split's field gives it the room).
+    let fretted = app
+        .project()
+        .track(track)
+        .is_some_and(|t| cantus_score::source::score_settings(t).tab.is_some());
+    if fretted {
+        let shown = st.tab_staff_for(true);
+        let choices: Vec<(TabStaff, &'static str)> =
+            TabStaff::ALL.iter().map(|c| (*c, c.label_key())).collect();
+        if let Some(r) = bar.field(
+            ui,
+            id.with("tab_staff"),
+            Some(&t("score.tab_staff")),
+            &t(shown.label_key()),
+            96.0,
+            || t("score.tab_staff_tip"),
+        ) {
+            radio(app, &r, track, &choices, shown, |s, v| {
+                s.tab_staff = Some(v)
+            });
+        }
+    }
     let split_key = SPLITS
         .iter()
         .find(|(v, _)| *v == st.split)
         .map_or("score.split.custom", |(_, k)| k);
-    if let Some(r) = bar.field(
-        ui,
-        id.with("split"),
-        Some(&t("score.split")),
-        &t(split_key),
-        64.0,
-        || t("score.split_tip"),
-    ) {
+    let split = (!fretted) // r45:tab-staff
+        .then(|| {
+            bar.field(
+                ui,
+                id.with("split"),
+                Some(&t("score.split")),
+                &t(split_key),
+                64.0,
+                || t("score.split_tip"),
+            )
+        })
+        .flatten();
+    if let Some(r) = split {
         radio(app, &r, track, &SPLITS, st.split, |s, v| s.split = v);
     }
     let tr_key = TRANSPOSITIONS

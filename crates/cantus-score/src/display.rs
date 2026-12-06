@@ -79,7 +79,21 @@ pub enum Item {
     /// A brace before a grand staff, from `y0` to `y1`: the glyph stretched to the height
     /// and widened far less (`outline::brace`).
     Brace { x: f32, y0: f32, y1: f32 },
+    /// r45:tab-staff (ADR 0172's amendment) — a number on a tablature staff (a fret, `x`,
+    /// `<12>`, `(5)`): centred on `x`, `y` its baseline, `size` the font size in spaces, set
+    /// in the regular face; the note it shows (selected and hit like a notehead).
+    Fret {
+        text: String,
+        x: f32,
+        y: f32,
+        size: f32,
+        owner: Owner,
+    },
 }
+
+/// r45:tab-staff — the share of a number's font size its digits are high (IBM Plex Sans's
+/// figures, 0.698 em): what centres a fret number on its string.
+pub const FIGURE_HEIGHT: f32 = 0.698;
 
 impl Item {
     /// The note it draws, if any.
@@ -88,7 +102,8 @@ impl Item {
             Item::Glyph { owner, .. }
             | Item::Line { owner, .. }
             | Item::Beam { owner, .. }
-            | Item::Curve { owner, .. } => *owner,
+            | Item::Curve { owner, .. }
+            | Item::Fret { owner, .. } => *owner, // r45:tab-staff
             _ => None,
         }
     }
@@ -149,6 +164,13 @@ impl Item {
                     * crate::outline::brace_width_scale(y1 - y0),
                 *y1,
             ],
+            // r45:tab-staff — the figures' box (an estimate of the width, as for words).
+            Item::Fret {
+                text, x, y, size, ..
+            } => {
+                let w = text.chars().count() as f32 * size * 0.55;
+                [x - w / 2.0, y - size * FIGURE_HEIGHT, x + w / 2.0, *y]
+            }
         }
     }
 }
@@ -295,6 +317,21 @@ impl DisplayList {
                     anchor
                 ),
                 Item::Brace { x, y0, y1 } => writeln!(o, "brace {} {} {}", f(*x), f(*y0), f(*y1)),
+                Item::Fret {
+                    text,
+                    x,
+                    y,
+                    size,
+                    owner,
+                } => writeln!(
+                    o,
+                    "fret {:?} {} {} s{}{}",
+                    text,
+                    f(*x),
+                    f(*y),
+                    f(*size),
+                    own(owner)
+                ), // r45:tab-staff
             };
         }
         o
@@ -309,6 +346,20 @@ impl DisplayList {
     pub fn note_at(&self, x: f32, y: f32, reach: f32) -> Option<u64> {
         let mut best: Option<(f32, u64)> = None;
         for it in &self.items {
+            // r45:tab-staff — a tab staff's number is hit as its note's head.
+            if let Item::Fret {
+                owner: Some(id), ..
+            } = it
+            {
+                let b = it.bounds();
+                let cx = x.clamp(b[0], b[2]);
+                let cy = y.clamp(b[1], b[3]);
+                let d = ((cx - x).powi(2) + (cy - y).powi(2)).sqrt();
+                if d <= reach && best.is_none_or(|(bd, _)| d < bd) {
+                    best = Some((d, *id));
+                }
+                continue;
+            }
             if let Item::Glyph {
                 glyph,
                 owner: Some(id),

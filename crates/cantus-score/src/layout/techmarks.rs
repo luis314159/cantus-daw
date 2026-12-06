@@ -138,10 +138,13 @@ fn glyph(g: Glyph, x: f32, y: f32, scale: f32) -> Item {
 const WORDS: f32 = 1.6;
 
 /// Draw every event's techniques, after the notes, ties and beams (their skyline known).
+/// r45:tab-staff — `guitar_words` false leaves the guitar's words (P.M. and its line, H, P,
+/// T, a bend's amount, vib.) to the tablature under the staff.
 pub fn draw(
     evs: &[TechEvent],
     places: &HashMap<EvKey, EventPlace>,
     text: &TextMeasure,
+    guitar_words: bool, // r45:tab-staff
     out: &mut Vec<Item>,
     sky: &mut Skyline,
 ) {
@@ -151,7 +154,7 @@ pub fn draw(
         };
         close_marks(e, p, out, sky);
     }
-    words(evs, places, text, out, sky);
+    words(evs, places, text, guitar_words, out, sky);
 }
 
 /// The marks at the notehead, the arpeggio, the tremolo and the bow.
@@ -297,6 +300,7 @@ fn words(
     evs: &[TechEvent],
     places: &HashMap<EvKey, EventPlace>,
     text: &TextMeasure,
+    guitar_words: bool, // r45:tab-staff
     out: &mut Vec<Item>,
     sky: &mut Skyline,
 ) {
@@ -337,6 +341,9 @@ fn words(
             }
             current = now;
         }
+    }
+    if !guitar_words {
+        return; // r45:tab-staff — the tablature writes them
     }
     // Palm mute: "P.M." at a run's first note, a dashed line to its last note's end.
     let mut i = 0;

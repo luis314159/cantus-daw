@@ -148,7 +148,9 @@ fn a_guitar_part_reads_as_tab_and_as_a_score_with_its_techniques() {
     assert!(glyph(cantus_score::Glyph::StringsHarmonic));
     assert!(glyph(cantus_score::Glyph::ArpeggiatoUp));
     assert!(words("P.M."));
-    assert!(words("bend full"));
+    // r45:tab-staff — with its tablature under it (a guitar's default) the bend's amount is
+    // the tab's arrow's, written once.
+    assert!(words("full"));
 }
 
 #[test]
@@ -248,13 +250,16 @@ fn a_musescore_file_with_techniques_imports_and_exports_without_losing_them() {
         .filter(|n| n.tech.and_then(|t| t.string).is_some())
         .count();
     assert_eq!(strings, src.matches("<string>").count());
-    // Out again: every hammer-on and pull-off, start and stop, and every named string.
+    // Out again: every hammer-on and pull-off, start and stop, and every named string —
+    // r45:tab-staff: twice, as the file had them, on the staff and on its linked tab (the
+    // import keeps «Pentagrama + tablatura»).
     let xml = cantus_ui::score::musicxml(&a, cantus_ui::score::Scope::Track(track.id));
+    assert!(xml.contains("<staves>2</staves>"));
     for (el, n) in [
-        ("<hammer-on number=\"1\" type=\"start\"/>", 1),
-        ("<hammer-on number=\"1\" type=\"stop\"/>", 1),
-        ("<pull-off number=\"1\" type=\"start\"/>", 1),
-        ("<pull-off number=\"1\" type=\"stop\"/>", 1),
+        ("<hammer-on number=\"1\" type=\"start\"/>", 2),
+        ("<hammer-on number=\"1\" type=\"stop\"/>", 2),
+        ("<pull-off number=\"1\" type=\"start\"/>", 2),
+        ("<pull-off number=\"1\" type=\"stop\"/>", 2),
     ] {
         assert_eq!(xml.matches(el).count(), n, "{el} in:\n{xml}");
     }
