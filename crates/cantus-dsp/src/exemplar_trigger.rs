@@ -232,6 +232,12 @@ impl Exemplar {
         gain: f32,
         release: bool,
     ) {
+        // r45:roll — a release sample plays none of the attack's techniques (review A-L1: a
+        // dead note's scrape again at the release, a slide's glide on the release sample).
+        let mut s = s;
+        if release {
+            s.pluck = Default::default();
+        }
         let z = self.zones[zi];
         let grp = self.groups[z.group as usize].clone();
         if grp.poly > 0 {

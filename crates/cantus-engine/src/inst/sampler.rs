@@ -251,6 +251,7 @@ pub fn pluck_of(t: &cantus_core::play_profile::NoteTech) -> cantus_dsp::exemplar
         release_ct: t
             .value_of(tech::RELEASE_BEND)
             .map_or(0, |v| if v == 0 { 200 } else { v }),
+        string: t.string.unwrap_or(0), // r45:roll — the connected note's string (review A-M3)
     }
 }
 

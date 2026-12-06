@@ -83,7 +83,7 @@ fn a_note_without_the_new_techniques_plays_to_the_bit_as_before() {
 }
 
 #[test]
-fn a_touched_harmonic_sounds_its_pitch_without_vibrato_and_purer() {
+fn a_touched_harmonic_sounds_its_pitch_without_vibrato_as_bright_as_recorded() {
     let plain = render(81, None, 1.2, 256);
     let harm = render(
         81,
@@ -110,9 +110,66 @@ fn a_touched_harmonic_sounds_its_pitch_without_vibrato_and_purer() {
     }
     let cents = 1200.0 * crate::math::log2(hi / lo);
     assert!(cents < 4.0, "the harmonic wavers {cents:.1} cents");
+    // As bright against arco as a recorded harmonic against the same player's arco (Poppy
+    // Crum's G4, CC0: 1.03 over the first 100 ms, about 1.3 held — `tools/roll/measure.py`),
+    // within the held figure's ±25 % or at most a quarter darker than arco.
+    let held = brightness(&w(&harm)) / brightness(&w(&plain));
+    println!("harmonic held brightness against arco {held:.2}");
+    assert!((0.75..=1.63).contains(&held), "{held}");
+}
+
+/// The normalised autocorrelation at `hz`'s period over `x` (`tools/roll/measure.py`'s
+/// clarity): near 1 for a periodic tone, low for noise.
+fn clarity(x: &[f32], hz: f32) -> f32 {
+    let lag = (SR / hz).round() as usize;
+    let (u, v) = (&x[..x.len() - lag], &x[lag..]);
+    let (mut uv, mut uu, mut vv) = (0.0f64, 0.0f64, 0.0f64);
+    for (a, b) in u.iter().zip(v) {
+        let (a, b) = (*a as f64, *b as f64);
+        uv += a * b;
+        uu += a * a;
+        vv += b * b;
+    }
+    (uv / (uu * vv).sqrt().max(1e-30)) as f32
+}
+
+/// From where it reaches a twentieth of its peak.
+fn from_onset(x: &[f32]) -> &[f32] {
+    let peak = x.iter().fold(0f32, |m, v| m.max(v.abs()));
+    let at = x.iter().position(|v| v.abs() > 0.05 * peak).unwrap_or(0);
+    &x[at..]
+}
+
+#[test]
+fn a_touched_harmonic_speaks_cleanly_from_its_attack() {
+    // Bowed with the stopped string's attack force, the touched string was noise for its first
+    // 100 ms (3.3 times as bright as arco, periodicity 0.10): its attack is the touched
+    // bowing's now. The recording's first 100 ms: 1.03 as bright as arco, periodic (0.92).
+    let plain = render(81, None, 0.6, 256);
+    let harm = render(
+        81,
+        Some(NoteHow {
+            harmonic: 2,
+            ..NoteHow::default()
+        }),
+        0.6,
+        256,
+    );
+    let (p, h) = (from_onset(&plain), from_onset(&harm));
+    let first = (0.1 * SR) as usize;
+    let b = brightness(&h[..first]) / brightness(&p[..first]);
+    let (ch, cp) = (
+        clarity(&h[..(0.03 * SR) as usize + 55], 880.0),
+        clarity(&p[..(0.03 * SR) as usize + 55], 880.0),
+    );
+    println!("harmonic attack: brightness against arco {b:.2}, periodicity {ch:.2} (arco {cp:.2})");
     assert!(
-        brightness(&w(&harm)) < brightness(&w(&plain)),
-        "the bow far from the node's segment's bridge: purer"
+        b <= 1.03 * 1.25,
+        "its first 100 ms as bright as arco's: {b}"
+    );
+    assert!(
+        ch >= cp - 0.15,
+        "as periodic as arco's attack: {ch} against {cp}"
     );
 }
 
@@ -147,4 +204,63 @@ fn col_legno_battuto_is_a_short_struck_note_and_tratto_a_thin_noisy_one() {
     let w = |x: &[f32]| x[(0.4 * SR) as usize..(0.9 * SR) as usize].to_vec();
     assert!(rms(&w(&tratto)) < rms(&w(&plain)), "thinner than the hair");
     assert_ne!(bits(&tratto), bits(&plain));
+}
+
+/// The pitch's spread in cents over twelve 50 ms windows of `x` from `from` s.
+fn waver(x: &[f32], from: f32, lo: f32, hi: f32) -> f32 {
+    let (mut a, mut b) = (f32::MAX, 0.0f32);
+    for k in 0..12 {
+        let at = (from * SR) as usize + k * 2_400;
+        let g = pitch(&x[at..at + 2_400], lo, hi, SR);
+        a = a.min(g);
+        b = b.max(g);
+    }
+    1200.0 * crate::math::log2(b / a)
+}
+
+/// Two overlapping notes, the second slurred from the first (legato), each with its `how`.
+fn slurred(first: (u8, NoteHow), second: (u8, NoteHow)) -> Vec<f32> {
+    let mut a = violin();
+    let frames = (2.4 * SR) as usize;
+    let (mut l, mut r) = (vec![0.0; frames], vec![0.0; frames]);
+    a.note_how(1, first.1);
+    a.note_on(first.0, 0.6, 1);
+    let mid = (1.0 * SR) as usize;
+    a.process(&mut l[..mid], &mut r[..mid]);
+    a.note_how(2, second.1);
+    a.note_on(second.0, 0.6, 2);
+    a.note_off(first.0, 1);
+    a.process(&mut l[mid..], &mut r[mid..]);
+    l
+}
+
+/// Review A-M4: a slurred note takes its own harmonic (no vibrato, the touched bowing) — and a
+/// plain note slurred out of a harmonic leaves the touch (its vibrato comes back).
+#[test]
+fn a_slur_takes_the_new_note_s_harmonic_and_leaves_the_old_one_s() {
+    let harm = NoteHow {
+        harmonic: 2,
+        ..NoteHow::default()
+    };
+    let into = slurred((76, NoteHow::default()), (81, harm));
+    let w_into = waver(&into, 1.6, 600.0, 1300.0);
+    let out = slurred((81, harm), (76, NoteHow::default()));
+    let w_out = waver(&out, 1.6, 450.0, 900.0);
+    let plain = slurred((81, NoteHow::default()), (76, NoteHow::default()));
+    let w_plain = waver(&plain, 1.6, 450.0, 900.0);
+    println!(
+        "slurred into a harmonic {w_into:.1} cents; out of one {w_out:.1}; plain {w_plain:.1}"
+    );
+    assert!(
+        w_into < 4.0,
+        "the slurred harmonic wavers {w_into:.1} cents"
+    );
+    assert!(
+        w_plain > 8.0,
+        "a plain slurred note has its vibrato: {w_plain:.1}"
+    );
+    assert!(
+        w_out > 0.5 * w_plain,
+        "out of a harmonic, the vibrato is back: {w_out:.1}"
+    );
 }

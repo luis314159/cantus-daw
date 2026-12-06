@@ -3,7 +3,7 @@
 //! A technique is a [`TechId`] — an **open set**: the MIDI 2.0 Note-On Orchestral
 //! Articulation Profile's own codes where it has one (M2-123-UM v1.0, Tables 7–15), a Cantus
 //! range for what it lacks (the guitar's), and a track's own (a hosted map's). Techniques
-//! fall in seven exclusive [`Group`]s, so a note holds at most one of each: palm mute **with**
+//! fall in eight exclusive [`Group`]s, so a note holds at most one of each: palm mute **with**
 //! a harmonic, sul ponticello **with** tremolo. [`NoteTech`] is `Copy` and rides in the
 //! snapshot's note events to the instrument without an allocation.
 //!
@@ -118,7 +118,7 @@ impl TechId {
     }
 }
 
-/// The seven exclusive groups (ADR 0170): a note holds at most one technique of each.
+/// The eight exclusive groups (ADR 0170): a note holds at most one technique of each.
 /// **Never reorder** — a [`NoteTech`] keeps one slot per group by this index.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Group {
