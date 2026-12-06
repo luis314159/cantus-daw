@@ -569,6 +569,14 @@ impl Hub {
         })
     }
 
+    /// r45 fix-engine (RELEASING L12) — tests: hold every sweep of this process (the start
+    /// sweep [`Self::set_cache_dir`] spawns, a *Clear cache*) until the guard drops — a sweep
+    /// that comes late, as on a loaded machine, made at will. Returns once no sweep runs.
+    #[doc(hidden)]
+    pub fn hold_sweeps(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.sweeping.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     /// Sweeps started in this process.
     pub fn sweeps_started(&self) -> u64 {
         self.sweeps.load(Ordering::Relaxed)

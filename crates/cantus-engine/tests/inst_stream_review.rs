@@ -41,7 +41,27 @@ fn write_wav24(path: &Path, frames: usize, seed: u32) {
 fn cache_here(dir: &Path) {
     // The machine's disk may be nearly full: these tests' cache files are small.
     einst::stream::set_free_floor(0);
-    einst::stream::hub().set_cache_dir(dir.join("cache"));
+    // r45 fix-engine (RELEASING L12): the start sweep `set_cache_dir` spawns runs here and
+    // now, before the test writes anything, not whenever a loaded machine schedules it.
+    let hub = einst::stream::hub();
+    let before = hub.sweeps_started();
+    hub.set_cache_dir(dir.join("cache"));
+    let t = std::time::Instant::now();
+    while hub.sweeps_started() == before && t.elapsed() < std::time::Duration::from_secs(20) {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    drop(hub.hold_sweeps()); // it has finished
+}
+
+/// r45 fix-engine — the cache files in `cache`: what a sweep leaves beside them (its
+/// `.sweep.lock`, the removed packs' list) is not one.
+fn cache_files(cache: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(cache)
+        .unwrap()
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x == "cstream"))
+        .collect()
 }
 
 fn spec_of(zones: &[Zone]) -> NativeSpec {
@@ -376,11 +396,9 @@ fn a_damaged_cache_block_is_never_played_and_the_source_is_decoded_again() {
         }
     }
     drop(first);
-    let cached: Vec<PathBuf> = std::fs::read_dir(dir.path().join("cache"))
-        .unwrap()
-        .flatten()
-        .map(|e| e.path())
-        .collect();
+    // r45 fix-engine (RELEASING L12): the cache files only — a sweep's `.sweep.lock` beside
+    // them made this 2 once on a loaded machine (`a_late_start_sweep_…` below).
+    let cached = cache_files(&dir.path().join("cache"));
     assert_eq!(cached.len(), 1);
     let mut bytes = std::fs::read(&cached[0]).unwrap();
     let n = bytes.len();
@@ -416,6 +434,63 @@ fn a_damaged_cache_block_is_never_played_and_the_source_is_decoded_again() {
     }
     assert!(std::fs::read(&cached[0]).unwrap() != damaged, "rewritten");
     assert!(einst::stream::read_whole(&src).unwrap().frames == decode(&src).unwrap().frames);
+}
+
+/// r45 fix-engine (RELEASING L12) — the cause of `a_damaged_cache_block_…`'s one failure in a
+/// loaded run (`left: 2, right: 1`): `set_cache_dir` spawns the start sweep on its own
+/// thread. On time it finds no cache folder yet and leaves nothing; scheduled late — after
+/// the first cache file made the folder — it opens `.sweep.lock` there, and a test that
+/// counts every entry counts two. Held here until the cache file exists, it is late at will.
+/// The product never counts that way: every reader filters by the cache file's extension.
+#[test]
+fn a_late_start_sweep_leaves_its_lock_beside_the_cache_files() {
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    einst::stream::set_free_floor(0);
+    let hub = einst::stream::hub();
+    let before = hub.sweeps_started();
+    let held = hub.hold_sweeps();
+    hub.set_cache_dir(dir.path().join("cache"));
+    let src = PathBuf::from(file(dir.path(), "a.wav", 200_000, 21));
+    let first = einst::stream::load(&src, &decode).unwrap();
+    if let einst::stream::Loaded::Streamed(h) = &first {
+        let t = std::time::Instant::now();
+        while einst::stream::memory_backed(h) && t.elapsed() < std::time::Duration::from_secs(20) {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+    }
+    drop(first);
+    let cache = dir.path().join("cache");
+    let names = |d: &Path| -> Vec<String> {
+        let mut v: Vec<String> = std::fs::read_dir(d)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        v.sort();
+        v
+    };
+    assert_eq!(names(&cache).len(), 1, "on time: the cache file alone");
+    // The sweep now runs, late.
+    drop(held);
+    let t = std::time::Instant::now();
+    while hub.sweeps_started() == before && t.elapsed() < std::time::Duration::from_secs(20) {
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    drop(hub.hold_sweeps());
+    let all = names(&cache);
+    // The probe: what the old count saw.
+    eprintln!("the cache folder after a late start sweep: {all:?}");
+    assert_eq!(all.len(), 2, "{all:?}");
+    assert!(all.iter().any(|n| n == ".sweep.lock"), "{all:?}");
+    assert_eq!(
+        cache_files(&cache).len(),
+        1,
+        "the cache files counted alone"
+    );
+    // The product's own reading of the folder: the bytes of its cache files only.
+    let one = cache_files(&cache)[0].metadata().unwrap().len();
+    assert_eq!(hub.cache_size(), one);
 }
 
 /// A note pitched up two or three octaves that starts past its head reads a higher mip level
