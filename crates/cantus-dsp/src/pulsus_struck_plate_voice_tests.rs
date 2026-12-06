@@ -360,50 +360,64 @@ fn hann_third_db(x: &[f32], a: usize, b: usize, centre: f64) -> f64 {
     10.0 * math::log10(e.max(1e-30) / n as f64)
 }
 
-/// The bell's attack against the bow's, as the recordings read it (`bell_shape.py`, the close
-/// microphone, takes matched by drive): per third octave, how far the bell's Hann 0-20 ms stands
-/// over its own 20-100 ms beyond how far the bow's does.
-const BELL_ATTACK_EXCESS: &[(f64, f64)] = &[
-    (250.0, 8.6),
-    (315.0, 7.4),
-    (396.9, 4.4),
-    (630.0, 5.9),
-    (1259.9, 4.5),
-    (1587.4, 7.0),
-    (2519.8, 5.2),
-    (3174.8, 11.1),
-    (5039.7, 18.3),
-    (6349.6, 6.8),
+/// **The bell's own rise**: how far its Hann 0-20 ms stands over its own 20-100 ms, per third
+/// octave, on the close microphone - the mean of six takes (04-09), whose take-to-take sd is
+/// 0.3-1.5 dB except 3.3 at 5 kHz (`bell_shape.py`'s windows; the bow's own rise scatters up to
+/// 4.4 dB, which is why the bell is read against itself and not against the bow).
+const BELL_RISE: &[(f64, f64)] = &[
+    (250.0, 10.6),
+    (315.0, 5.1),
+    (396.9, 5.6),
+    (500.0, -3.2),
+    (630.0, 5.1),
+    (793.7, 5.8),
+    (1000.0, 7.3),
+    (1259.9, 8.4),
+    (1587.4, 2.9),
+    (2000.0, 0.6),
+    (2519.8, 3.8),
+    (3174.8, 8.3),
+    (4000.0, 6.1),
+    (5039.7, 13.2),
+    (6349.6, 7.6),
+    (8000.0, 5.1),
+    (10079.4, 7.3),
+    (12699.2, 8.8),
 ];
 
-/// The same reading on a render: a bow and a bell stroke at `vel`, the main lane.
-fn attack_excess(family: bool, vel: f32) -> Vec<(f64, f64, f64)> {
+/// The same reading on a render: a bell stroke at `vel`, the main lane. (Hz, recorded, render.)
+fn bell_rise(family: bool, vel: f32) -> Vec<(f64, f64, f64)> {
     let n = (0.1 * SR) as usize;
     let (a, b) = ((0.02 * SR) as usize, n);
-    let lane = |zone: usize| -> Vec<f32> {
-        let mut p = ride();
-        p.set_bell_family(family);
-        play(&mut p, &[(0, vel, zone)], n, 512).0
-    };
-    let (bow, bell) = (lane(BOW), lane(BELL));
-    BELL_ATTACK_EXCESS
+    let mut p = ride();
+    p.set_bell_family(family);
+    let bell = play(&mut p, &[(0, vel, BELL)], n, 512).0;
+    BELL_RISE
         .iter()
         .map(|&(c, want)| {
-            let rise = |x: &[f32]| hann_third_db(x, 0, a, c) - hann_third_db(x, a, b, c);
-            (c, want, rise(&bell) - rise(&bow))
+            let got = hann_third_db(&bell, 0, a, c) - hann_third_db(&bell, a, b, c);
+            (c, want, got)
         })
         .collect()
 }
 
-/// Prints the attack excess both ways (by hand: `--ignored --nocapture`).
+/// The median distance of a render's rise from the recording's, dB.
+fn rise_error(row: &[(f64, f64, f64)]) -> f64 {
+    let mut e: Vec<f64> = row.iter().map(|(_, w, g)| (g - w).abs()).collect();
+    e.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
+    e[e.len() / 2]
+}
+
+/// Prints the bell's rise both ways (by hand: `--ignored --nocapture`).
 #[test]
 #[ignore]
 fn bell_attack_dump() {
     for family in [false, true] {
         for vel in [40.0f32, 80.0, 120.0] {
-            let row = attack_excess(family, vel);
+            let row = bell_rise(family, vel);
             println!(
-                "family {family} vel {vel}: {}",
+                "family {family} vel {vel}: median |error| {:.1} dB: {}",
+                rise_error(&row),
                 row.iter()
                     .map(|(c, w, g)| format!("{c:.0}:{g:+.1}/{w:+.1}"))
                     .collect::<Vec<_>>()

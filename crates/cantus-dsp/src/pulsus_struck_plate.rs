@@ -75,6 +75,9 @@ pub(crate) use ride_data::Line;
 /// The bell's own lines, decays and weights, as its takes measured them (generated).
 #[path = "pulsus_struck_plate_bell_data.rs"]
 pub(crate) mod bell_data;
+/// The bell's attack, as a burst a band (generated).
+#[path = "pulsus_struck_plate_bell_glow_data.rs"]
+pub(crate) mod bell_glow_data;
 /// The plate as the kit plays it: the set, the bank and the field as one voice, struck by zone
 /// and velocity, choked by a hand, two lanes.
 #[path = "pulsus_struck_plate_voice.rs"]
@@ -122,6 +125,8 @@ pub(crate) const RIDE_PLATE: voice::PlateDef = voice::PlateDef {
         // `bell_force_dump`: the recorded ride's bell (model 6) over its first 80 ms less the
         // family's at 1 N, at each of the law's velocities.
         force_db: BELL_FORCE_DB,
+        // `tools/tympanum-phys/bell_glow.py`: the bell's attack, which its lines do not hold.
+        glow: bell_glow_data::BELL_GLOW,
     }),
 };
 

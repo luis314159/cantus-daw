@@ -105,6 +105,9 @@ pub(crate) struct Family {
     pub top: &'static [(f64, f32, f32)],
     /// The force at each of [`LAW_VELS`], dB re 1 N, when the family is what a stroke plays.
     pub force_db: [f32; 17],
+    /// What a stroke of this family sets off in the field besides its modes: per third octave,
+    /// (Hz, share of the band's modal energy at the strike in dB, time constant in ms).
+    pub glow: &'static [(f64, f32, f32)],
 }
 
 /// The row of [`Plate`]'s drives a bell stroke reads when the bell family is on.
@@ -423,6 +426,7 @@ impl Plate {
         drives[BELL_OWN * all + bow_end..(BELL_OWN + 1) * all].copy_from_slice(&own[bow_end..all]);
         let mut field = Field::new(rate, spec.salt);
         field.set_gains(spec.click_db, spec.floor_db);
+        field.set_glow(def.bell.map(|b| b.glow).unwrap_or(&[]));
         Plate {
             bank,
             field,
@@ -501,6 +505,9 @@ impl Plate {
         }
         self.bank.wake();
         self.field.strike();
+        if row == BELL_OWN {
+            self.field.strike_glow();
+        }
         self.pending += force;
         self.struck = true;
         self.sounding = true;
