@@ -61,6 +61,17 @@
 //!   counted 24 565 / 20 794 pixels in the mixer (Night / Paper), 7 805 / 6 625 in the
 //!   arrangement (its docked mixer and the inspector) and 904 / 907 in the piano roll (the
 //!   inspector's rows); the renders were looked at, nothing else moved by design.
+//! - round 45, re-blessed by `int-fix` on `r45/integration` (looks, polish, roll, roll-views,
+//!   tympanum, fix-engine and fix-ui merged): `polish`'s weight rule (`role::legible`, ADR 0175:
+//!   Barlow's Medium closes the «i» at 10.5–14 px, so titles and controls are Regular at 100 %)
+//!   — the menu bar, the song's name, the tabs, the view toolbars' titles, the segmented
+//!   choices (narrower, so the rows after them sit a few points left), the ruler's bar
+//!   numbers, the selected strip's name and the inspector's section titles. Measured before
+//!   the bless (pixels off by more than 4 / share / worst level): mixer 6 111 / 0.663 % / 199
+//!   (Night) and 6 407 / 0.695 % / 232 (Paper); arrangement 8 055 / 0.874 % / 199 and 8 355 /
+//!   0.907 % / 232; piano roll 6 778 / 0.735 % / 199 and 6 943 / 0.753 % / 221. Every changed
+//!   pixel was mapped (a 40-pt grid of the diff) and looked at: all lettering in those
+//!   places; no colour, control or layout moved otherwise.
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438

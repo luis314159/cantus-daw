@@ -13,6 +13,14 @@
 //! comparison fails, the rendered image is written next to the target directory as
 //! `target/kit-gallery/<name>-actual.png` for review.
 //!
+//! Round 45's integration (`int-fix`) re-blessed the six `knob_desk` sheets on purpose: the
+//! mixer's sphere is drawn in the sheet's own colours (Slate's, Paper's) with the recessed
+//! system, where `polish` had drawn it in Slate Lapis Calm's and Paper's — a whole `Theme`
+//! built each frame (kit_alloc) whose colours the eyedropper could not reach (kit_tokens).
+//! Measured before the bless: 54.43 % of each sheet's pixels (the strip square is now the
+//! sheet's ground, the value's arc the sheet's accent), the worst by 162 (Slate) and 209
+//! (Paper). The sphere's body, pointer, ring and every state's form are unchanged.
+//!
 //! Tolerance: anti-aliasing may move by float noise between machines, so a pixel counts
 //! as different only when a channel differs by more than [`CHANNEL_TOLERANCE`], and a
 //! sheet fails only when more than [`MAX_DIFFERENT`] of its pixels do (or any pixel is
