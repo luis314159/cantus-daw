@@ -95,7 +95,7 @@ pub fn lane(
     // The strings, and their names in the gutter beside "TAB".
     for st in 1..=tuning.strings() {
         let y = g.y(st);
-        b.hline(g.body.left(), g.body.right(), y, b.px(), t.grid_strong);
+        b.hline(g.body.left(), g.body.right(), y, b.px(), t.text_dim);
         let r = Rect::from_min_max(
             pos2(g.gutter.right() - s.s(30.0), y - g.line * 0.5),
             pos2(g.gutter.right() - s.s(6.0), y + g.line * 0.5),
@@ -158,7 +158,7 @@ pub fn lane(
             );
         }
         let colour = match c.label {
-            Label::Dead => t.danger,
+            Label::Dead => ink, // the tab's x, read as a number is (4.5:1)
             Label::Off => t.text_dim,
             _ => ink,
         };

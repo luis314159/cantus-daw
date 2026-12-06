@@ -38,6 +38,12 @@ pub fn names(track: &Track) -> Vec<(u8, String)> {
             out.push((k.key, k.name.clone()));
         }
     }
+    // Tympanum's own keys (its articulations past General MIDI's, on 88–106).
+    for (key, name) in tympanum_names(track).unwrap_or_default() {
+        if !out.iter().any(|(k, _)| *k == key) {
+            out.push((key, name));
+        }
+    }
     out.sort_by_key(|(k, _)| *k);
     out
 }
@@ -56,6 +62,7 @@ pub fn rows(track: &Track, clip: &Clip, all: bool) -> Option<Vec<Row>> {
         return None;
     }
     let named = names(track);
+    let tympanum = tympanum_names(track);
     let mut used: Vec<u8> = clip.notes.iter().map(|n| n.pitch).collect();
     used.sort_unstable();
     used.dedup();
@@ -78,19 +85,68 @@ pub fn rows(track: &Track, clip: &Clip, all: bool) -> Option<Vec<Row>> {
         keys.into_iter()
             .map(|key| Row {
                 key,
-                name: match named.iter().find(|(k, _)| *k == key) {
-                    // The playing profile's General MIDI names (Tympanum's, Exemplar's kits)
-                    // in the same locale keys the kits' rows always used (`drums.gm.*`).
-                    Some((_, raw)) if raw == cantus_core::pads::import::gm_name(key) => {
-                        crate::i18n::t(&format!("drums.gm.{key}"))
-                    }
-                    Some((_, raw)) => super::drum_names::row_name(raw, key),
-                    None => cantus_core::pitch_name(key),
+                name: match tympanum
+                    .as_ref()
+                    .and_then(|t| t.iter().find(|(k, _)| *k == key))
+                    .filter(|_| !track.score.drum_names.iter().any(|d| d.key == key))
+                {
+                    Some((_, own)) => own.clone(),
+                    None => match named.iter().find(|(k, _)| *k == key) {
+                        // The playing profile's General MIDI names (Tympanum's, Exemplar's kits)
+                        // in the same locale keys the kits' rows always used (`drums.gm.*`).
+                        Some((_, raw)) if raw == cantus_core::pads::import::gm_name(key) => {
+                            crate::i18n::t(&format!("drums.gm.{key}"))
+                        }
+                        Some((_, raw)) => super::drum_names::row_name(raw, key),
+                        None => cantus_core::pitch_name(key),
+                    },
                 },
                 used: used.binary_search(&key).is_ok(),
             })
             .collect(),
     )
+}
+
+/// Tympanum's own names for its keys, from its kit's definition and the locale keys its
+/// editor shows (`tympanum.piece.*`, `tympanum.art.*`): "Bombo", "Charles · Cerrado". A
+/// piece of one way of striking is its name alone. `None` for any other instrument.
+pub fn tympanum_names(track: &Track) -> Option<Vec<(u8, String)>> {
+    use cantus_core::inst::tympanum::{cmd, KitRef};
+    let cantus_core::InstrumentSpec::Native(n) = &track.instrument else {
+        return None;
+    };
+    if n.kind != cantus_core::InstrumentKind::AcousticDrums {
+        return None;
+    }
+    let def = cmd::definition(&KitRef::of(n))?;
+    let said = |label: &str, raw: &str| {
+        if label.is_empty() {
+            raw.to_string()
+        } else {
+            crate::i18n::t(label)
+        }
+    };
+    let mut out: Vec<(u8, String)> = Vec::new();
+    for p in &def.pieces {
+        let piece = said(&p.label, &p.name);
+        for a in &p.articulations {
+            if out.iter().any(|(k, _)| *k == a.key) {
+                continue;
+            }
+            let name = if p.articulations.len() > 1 {
+                let art = if a.label.contains('.') {
+                    crate::i18n::t(&a.label)
+                } else {
+                    a.label.clone()
+                };
+                format!("{piece} · {art}")
+            } else {
+                piece.clone()
+            };
+            out.push((a.key, name));
+        }
+    }
+    (!out.is_empty()).then_some(out)
 }
 
 /// The rows the roll shows for the selected clip of `track` (its settings' *All rows*).
