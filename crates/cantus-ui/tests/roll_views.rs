@@ -204,7 +204,8 @@ fn a_drum_part_shows_only_its_named_rows() {
     let rows = cantus_ui::views::drum_grid::axis_rows(&track, clip).unwrap();
     assert_eq!(rows.len(), 3, "kick, snare, closed hat: {rows:?}");
     assert_eq!(rows[0].0, 36);
-    assert!(rows[0].1.contains("Drum"), "named, not a pitch: {rows:?}");
+    // Tympanum's own names, from its kit and its editor's locale keys (ADR 0172).
+    assert_eq!(rows[0].1, "Kick · Centre", "{rows:?}");
     // All rows: every General MIDI name, as a setting (one undo step).
     let mut st = track.score.clone();
     st.all_rows = true;

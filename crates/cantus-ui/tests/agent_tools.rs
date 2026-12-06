@@ -658,7 +658,12 @@ fn every_project_tool_answers_through_the_server() {
     step(&mut app, &mut c, "get_clip_notes", json!({"clip_id": clip}));
     // r45:roll-views (ADR 0172): the techniques' tools.
     step(&mut app, &mut c, "get_play_profile", json!({"track_id": u}));
-    let held = step(&mut app, &mut c, "get_note_techniques", json!({"clip_id": clip}));
+    let held = step(
+        &mut app,
+        &mut c,
+        "get_note_techniques",
+        json!({"clip_id": clip}),
+    );
     let first = held["notes"][0]["id"].as_u64().unwrap();
     step(
         &mut app,

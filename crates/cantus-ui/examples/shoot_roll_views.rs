@@ -42,6 +42,9 @@ fn main() {
     }
 }
 
+/// A note's techniques and their values, as the parts below write them.
+type Techs = &'static [(TechId, i16)];
+
 fn with(ids: &[(TechId, i16)]) -> Option<NoteTech> {
     let mut n = NoteTech::EMPTY;
     for (id, v) in ids {
@@ -73,7 +76,7 @@ pub fn guitar() -> Project {
         PPQ as f64 * 96.0 / 60_000.0,
     ));
     let eighth = PPQ / 2;
-    let line: &[(i64, i64, u8, &[(TechId, i16)])] = &[
+    let line: &[(i64, i64, u8, Techs)] = &[
         (2, 1, 40, &[(tech::PALM_MUTE, 0)]),
         (3, 1, 40, &[(tech::PALM_MUTE, 0)]),
         (4, 1, 40, &[(tech::DEAD_NOTE, 0)]),
@@ -104,7 +107,7 @@ fn bass() -> Project {
     t.name = "Bass".into();
     t.score.tab = Some(tab::Tuning::standard(4));
     let mut c = p.make_clip("Walk", Ticks::ZERO, Ticks::beats(8));
-    let line: &[(i64, u8, &[(TechId, i16)])] = &[
+    let line: &[(i64, u8, Techs)] = &[
         (0, 28, &[]),
         (1, 28, &[(tech::PALM_MUTE, 0)]),
         (2, 31, &[]),
