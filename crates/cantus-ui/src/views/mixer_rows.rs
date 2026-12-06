@@ -223,7 +223,7 @@ pub(super) fn inserts(
                 look::plus(
                     b,
                     pos2(r.left() + 7.5, cy),
-                    if hovered { p.ink3 } else { p.ink4 },
+                    if hovered { p.ink3 } else { look::mark_ink(&p) },
                 );
             }
         }
@@ -2021,7 +2021,7 @@ fn send_add(
         Sense::click_and_drag(),
     );
     let hot = resp.as_ref().is_some_and(|r| r.hovered());
-    look::plus(b, at, if hot { p.ink2 } else { p.ink4 });
+    look::plus(b, at, if hot { p.ink2 } else { look::mark_ink(&p) });
     let Some(resp) = resp else {
         return;
     };

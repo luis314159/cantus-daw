@@ -51,6 +51,16 @@ region judged: the unit's window) — and the same frame painted without its wor
 in a theme pair, English and Spanish; exemptions, each with its reason, are in
 `tools/shots/display_exempt.tsv`.
 
+**The numbers** (the default pair, Slate Lapis Calm and Slate Lapis Paper; 56 units × English
+and Spanish × 125 % and 100 % = 224 shots a theme; words wholly in the unit's window):
+
+| Sweep | Theme | Contrast | Crossed | Cut | Collision |
+|---|---|---:|---:|---:|---:|
+| first (the checker's first night 125 % run, the desk not yet told apart) | night 125 % only | 1 508 | 503 | 129 | 361 |
+| sweep 1 (after the first fixes) | night | 675 | 119 | 30 | 0 |
+| sweep 1 | paper | 853 | 109 | 23 | 0 |
+<!-- sweep 2 row below -->
+
 ## 3. Unit by unit
 
 What round 44's reviews left (items 1–7 of *Moved to round 45*) and what the checker found,
@@ -58,7 +68,7 @@ each fixed in the unit's own painter, its skin kept:
 
 - **Kit-wide** (reach every face that uses them): a plain display's words held at 4.5:1 on its
   well, its lit top and a hair above it (`skin::displays`, `own` looks too); a lamp key's
-  word on its cap as lit and finished (±15 %: Aula «REVERSE», Lapsus «RESTART ON NOTE»,
+  word on its cap as lit and finished (±6 %: Aula «REVERSE», Lapsus «RESTART ON NOTE»,
   Libra's switches); `canvas::Ink::word` (a hue set as words, 4.5:1 on the display); the
   device header gives up the preset well's spare width before the swap key's word
   (Translatio's Spanish title no longer takes «Cambiar»).
@@ -124,7 +134,25 @@ each fixed in the unit's own painter, its skin kept:
 
 ## 5. The family reviews
 
-<!-- filled in at the end -->
+Three read-only reviewers, one per family, on the first sweep's pictures (the default pair,
+English and Spanish, 125 %), each told what the checker already listed so as to report what
+numbers cannot see. Their reports are private, beside the FL study:
+`F:/projects/cantus-work/fl-research/review4-{efectos,instrumentos,vistas}.md` (crops in
+`review4-crops\`).
+
+| Family | Lines | Fix | What they found most |
+|---|---|---|---|
+| Effects | 35 | 18 | demo tempos (128/120 BPM under a 124 song), figures that contradict their knobs, Paper contrast the night pictures did not show, Spanish double words |
+| Instruments | 27 | 16 | Exemplar's Spanish short forms cut, knobs printing 0 % and 100 % at one position, «Apagado» for amounts, Arcus's two «Resonancia» |
+| Views | 20 | 7 | the fused «i» (SemiBold at 125 %), «5 envíos» read backwards, the «+» marks at 1.9–2.6:1, «Saturación»/«Ganancia» for one Drive |
+
+Acted on: the demo runs play at the song's tempo; Paper's Terminus tag, Sibilus's readouts,
+Gravis's lines, Spatium's and Caelum's scales, Vinculum's VU figures; the cell pill and the
+segmented words kit-wide; Exemplar's zone grid in short forms that fit; «Amortiguación»,
+«Sordina», «Caída» for a ring, «Clave», «Al tempo», «Sibilancias», «{n} entrantes»,
+«Saturación» for Fragor's Drive; the mixer's «+» at 3:1. The checker learnt from them too
+(the desk behind a window, a written «…», the disabled ink). What is left is listed under
+*Not done this round*.
 
 ## Tests
 

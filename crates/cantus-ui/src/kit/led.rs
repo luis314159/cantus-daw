@@ -264,8 +264,8 @@ pub fn button(b: &mut Brush, rect: Rect, s: &Style, st: State, label: Src<'_>) {
     let cap = lamp_face.unwrap_or(pressed);
     let planes = [
         cap,
-        super::color::shade(cap, 0.15),
-        super::color::shade(cap, -0.15),
+        super::color::shade(cap, 0.06),
+        super::color::shade(cap, -0.06),
     ];
     let ink = match lamp_face {
         Some(face) if st.lit => super::color::on_fill(face),

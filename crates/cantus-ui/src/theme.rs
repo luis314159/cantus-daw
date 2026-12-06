@@ -6,7 +6,7 @@
 use egui::{Color32, CornerRadius, Stroke, Visuals};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use std::sync::{OnceLock, RwLock};
+use std::sync::RwLock;
 use std::time::{Instant, SystemTime};
 
 /// The palette in use, copied out for painting. Cheap to copy (a handful of colours).
@@ -578,7 +578,7 @@ pub fn default_light_theme() -> Theme {
 
 #[cfg(not(test))]
 fn current() -> &'static RwLock<Palette> {
-    static CURRENT: OnceLock<RwLock<Palette>> = OnceLock::new();
+    static CURRENT: std::sync::OnceLock<RwLock<Palette>> = std::sync::OnceLock::new();
     CURRENT.get_or_init(|| RwLock::new(default_theme().palette()))
 }
 
@@ -1201,5 +1201,7 @@ mod tests {
         assert!(!mine.0.dark);
         assert_eq!(p(), mine.0, "the palette held");
         assert_eq!(crate::kit::tokens::current(), mine.1, "the tokens held");
+        // The test harness may run the next test on this thread: the default look back.
+        apply(&default_theme(), &ctx);
     }
 }

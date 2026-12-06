@@ -496,7 +496,7 @@ pub(super) fn add_button(
     // r39:el-mixer — des-mixer: the header's `+` adds a strip; here a faint `+` at rest,
     // the key only under the pointer.
     if !hovered {
-        look::plus(b, pos2(r.center().x, y), look::Pal::of(s).ink4);
+        look::plus(b, pos2(r.center().x, y), look::mark_ink(&look::Pal::of(s)));
     } else {
         crate::kit::cap::row_key(
             b,

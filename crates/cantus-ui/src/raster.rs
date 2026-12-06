@@ -419,6 +419,59 @@ pub fn shoot_events(
 mod tests {
     use super::*;
 
+    /// r45:polish (ADR 0175 §2) — a shot keeps nothing unless asked; asked, it keeps the
+    /// frame's shapes and paints the frame again without its words: the ground holds the
+    /// painted square and no trace of the word over it.
+    #[test]
+    fn a_shot_keeps_its_shapes_only_when_asked_and_its_ground_holds_no_word() {
+        let ctx = egui::Context::default();
+        crate::design::install_fonts(&ctx);
+        let paint = |root: &mut egui::Ui| {
+            let p = root.painter();
+            p.rect_filled(
+                egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(120.0, 40.0)),
+                0.0,
+                Color32::from_rgb(20, 30, 40),
+            );
+            p.text(
+                egui::pos2(10.0, 10.0),
+                egui::Align2::LEFT_TOP,
+                "Word",
+                egui::FontId::proportional(16.0),
+                Color32::WHITE,
+            );
+        };
+        keep_shapes(false);
+        let _ = shoot(&ctx, egui::vec2(120.0, 40.0), 1.0, 2, None, paint);
+        assert!(take_shapes().is_empty(), "nothing kept unasked");
+        assert!(take_ground().is_none());
+        keep_shapes(true);
+        let shot = shoot(&ctx, egui::vec2(120.0, 40.0), 1.0, 2, None, paint);
+        let shapes = take_shapes();
+        keep_shapes(false);
+        fn has_text(s: &egui::Shape) -> bool {
+            match s {
+                egui::Shape::Text(_) => true,
+                egui::Shape::Vec(v) => v.iter().any(has_text),
+                _ => false,
+            }
+        }
+        assert!(
+            shapes.iter().any(|c| has_text(&c.shape)),
+            "the word's shape kept"
+        );
+        let ground = take_ground().expect("the ground painted");
+        let first = ground.px[0];
+        assert!(
+            ground.px.iter().all(|p| *p == first),
+            "the ground is the square alone"
+        );
+        assert!(
+            shot.px.iter().any(|p| *p != first),
+            "the shot shows the word"
+        );
+    }
+
     #[test]
     fn a_painted_rectangle_lands_where_it_was_painted_in_its_colour() {
         let ctx = egui::Context::default();

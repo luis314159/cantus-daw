@@ -649,3 +649,43 @@ fn clips_wear_their_tracks_colour_as_strongly_as_the_setting_says() {
     );
     assert_eq!(clip_body(colour), vivid);
 }
+
+/// r45:polish (ADR 0175 §3–4) — the two looks round 45 made settings, chosen with a click on
+/// their words, their originals the defaults, kept across a restart: *Beside the graph* for the
+/// units' tags, and *Crisp* for the light themes' ring of light (the knob painter reads it).
+#[test]
+fn round_45s_looks_beside_the_graph_and_the_crisp_ring_are_chosen_and_kept() {
+    use cantus_ui::views::owner_look::{LightRing, TagPlace};
+    let _one = serial();
+    let dir = data();
+    let mut r = boot(dir.path(), cantus_ui::i18n::Locale::En);
+    assert_eq!(r.app.settings.look.display_tags, TagPlace::Clear);
+    assert_eq!(
+        r.app.settings.look.light_ring,
+        LightRing::Glow,
+        "the original"
+    );
+    assert_eq!(
+        cantus_ui::kit::knob_slate::LIGHT_RING.load(std::sync::atomic::Ordering::Relaxed),
+        0
+    );
+    r.choose("Beside the graph");
+    assert_eq!(r.app.settings.look.display_tags, TagPlace::Beside);
+    assert_eq!(
+        cantus_ui::views::owner_look::tag_place(),
+        TagPlace::Beside,
+        "the painters read it"
+    );
+    r.choose("Crisp");
+    assert_eq!(r.app.settings.look.light_ring, LightRing::Crisp);
+    assert_eq!(
+        cantus_ui::kit::knob_slate::LIGHT_RING.load(std::sync::atomic::Ordering::Relaxed),
+        1,
+        "the knob painter reads it"
+    );
+    drop(r);
+    let r = boot(dir.path(), cantus_ui::i18n::Locale::En);
+    let kept = r.app.settings.look.display_tags == TagPlace::Beside
+        && r.app.settings.look.light_ring == LightRing::Crisp;
+    kept_across_restart(dir.path(), kept, "beside the graph and the crisp ring");
+}

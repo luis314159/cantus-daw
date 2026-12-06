@@ -137,3 +137,5 @@ caelum.hint.decay_inf = Infinito: la cola nunca cae; la caída fijada decide cu�
 # The amendment of ADR 0138 (2026-11-17): infinite's Sustain on the sill.
 caelum.l.sustain = Sostenido
 caelum.tip.isus = Con Infinito, cuando ya no entra nada: al 100 % el colchón se sostiene para siempre y conserva su timbre; más bajo, la subida del shimmer se lo lleva, al 0 % en segundos
+caelum.l.high.short = Frec. aguda
+caelum.l.low.short = Frec. grave

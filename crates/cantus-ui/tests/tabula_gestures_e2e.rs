@@ -121,7 +121,13 @@ fn click_with(app: &mut CantusApp, size: egui::Vec2, at: Pos2, b: PointerButton,
         1.0,
         4,
         None,
-        |f, _| if f == 0 { vec![Event::PointerMoved(at)] } else { Vec::new() },
+        |f, _| {
+            if f == 0 {
+                vec![Event::PointerMoved(at)]
+            } else {
+                Vec::new()
+            }
+        },
         |ui| window(app, ui),
     );
 }
@@ -156,7 +162,11 @@ fn spec(app: &CantusApp, strip: StripId, effect: EffectId) -> EffectSpec {
 }
 
 fn ids(app: &CantusApp, strip: StripId, effect: EffectId) -> Vec<PedalId> {
-    spec(app, strip, effect).pedals().iter().map(|p| p.id).collect()
+    spec(app, strip, effect)
+        .pedals()
+        .iter()
+        .map(|p| p.id)
+        .collect()
 }
 
 fn pedal_rect(app: &CantusApp, id: PedalId) -> Rect {
@@ -196,6 +206,8 @@ fn word_at(word: &str, near: Pos2) -> Pos2 {
 
 /// The pedal's menu, opened by a right-click on it, and its row `word` clicked.
 fn menu_row(app: &mut CantusApp, size: egui::Vec2, id: PedalId, word: &str) {
+    // The board drawn as it stands now (an undo since the last frame put a pedal back).
+    settle(app, size);
     let at = pedal_rect(app, id).center();
     click_with(app, size, at, PointerButton::Secondary, true);
     assert_eq!(
@@ -205,7 +217,10 @@ fn menu_row(app: &mut CantusApp, size: egui::Vec2, id: PedalId, word: &str) {
     );
     let row = word_at(word, at);
     click_with(app, size, row, PointerButton::Primary, false);
-    assert!(app.fx.tabula.menu.is_none(), "the menu closes on its choice");
+    assert!(
+        app.fx.tabula.menu.is_none(),
+        "the menu closes on its choice"
+    );
 }
 
 #[test]
@@ -222,7 +237,11 @@ fn a_pedals_cross_takes_it_off_and_one_undo_brings_it_back() {
     assert!(!ids(&app, strip, effect).contains(&id), "the ✕ took it off");
     assert_eq!(ids(&app, strip, effect).len(), 3);
     app.undo();
-    assert_eq!(spec(&app, strip, effect), before, "one undo: the board whole");
+    assert_eq!(
+        spec(&app, strip, effect),
+        before,
+        "one undo: the board whole"
+    );
 }
 
 #[test]
@@ -238,9 +257,16 @@ fn a_pedal_dragged_off_the_board_is_taken_off() {
     assert!(!board.contains(to) && to.y < size.y);
     drag(&mut app, size, from, to);
     assert_eq!(ids(&app, strip, effect).len(), 3);
-    assert!(!ids(&app, strip, effect).contains(&id), "dropped off: taken off");
+    assert!(
+        !ids(&app, strip, effect).contains(&id),
+        "dropped off: taken off"
+    );
     app.undo();
-    assert_eq!(spec(&app, strip, effect), before, "one undo: the board whole");
+    assert_eq!(
+        spec(&app, strip, effect),
+        before,
+        "one undo: the board whole"
+    );
     // A drop on the board still only moves it.
     let to = egui::pos2(board.left() + 30.0, from.y);
     drag(&mut app, size, from, to);
@@ -264,7 +290,11 @@ fn a_pedals_menu_removes_duplicates_bypasses_and_splits_each_in_one_step() {
     assert_eq!(after.pedals().len(), 5, "Duplicate");
     let copy = &after.pedals()[2];
     assert_ne!(copy.id, id);
-    assert_eq!(copy.spec, before.pedals()[1].spec, "the copy holds its values");
+    assert_eq!(
+        copy.spec,
+        before.pedals()[1].spec,
+        "the copy holds its values"
+    );
     app.undo();
     assert_eq!(spec(&app, strip, effect), before);
 
@@ -274,7 +304,11 @@ fn a_pedals_menu_removes_duplicates_bypasses_and_splits_each_in_one_step() {
     assert_eq!(spec(&app, strip, effect), before);
 
     menu_row(&mut app, size, id, "Split: onto path A");
-    assert_eq!(spec(&app, strip, effect).pedals()[1].path, Path::A, "onto a lane");
+    assert_eq!(
+        spec(&app, strip, effect).pedals()[1].path,
+        Path::A,
+        "onto a lane"
+    );
     app.undo();
     assert_eq!(spec(&app, strip, effect), before);
 }

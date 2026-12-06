@@ -1507,7 +1507,9 @@ mod tests {
                 r.name.width()
             );
             let well = r.preset.expect("a well");
-            assert!(well.width() >= 120.0 * k - 0.01, "{w}: {}", well.width());
+            // (r45:polish — the well now gives way to its least, 80 pt, before the swap key
+            // loses its word: a key without its word loses its name.)
+            assert!(well.width() >= 80.0 * k - 0.01, "{w}: {}", well.width());
             assert!(well.left() > r.name.right(), "{w}: they never touch");
         }
     }
