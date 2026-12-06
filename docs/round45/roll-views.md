@@ -35,6 +35,25 @@ its sources are ADR 0172 (`docs/adr/0172-other-views-of-the-same-notes.md`).
    placeholder for roll's 93, the fixture block, the undo fuzz's score-settings arm drawing
    the new fields from a second generator.
 
+## Tests (Windows; clippy `--all-targets -D warnings` clean on every crate touched)
+
+- `cantus-core`: `tab::tests` 10 (the rule: single notes at their lowest fret, the open E chord
+  0-2-2-1-0-0, a strum's named strings, no shared string, a named string kept, harmonics on
+  their node, the capo, off the neck, the presets, crowded clusters); `notation` 2; the undo
+  fuzz (23 tests) with the score-settings arm drawing schema 94's fields.
+- `cantus-score`: `musicxml_tech` 8 (the outside files), `musicxml_roundtrip` 6 (every Cantus
+  technique round-trips with strings and frets), the engraving and PDF goldens unchanged.
+- `cantus-project`: `expressionmap` 3 (real maps), `format` 89 (schema 94's test; the newest
+  fixture is v94), every older fixture loading.
+- `cantus-ai`: all green; `mcp-tools-list.json` regenerated on purpose (+3 tools).
+- `cantus-ui`: lib 696 (`live_tech` 5), e2e `roll_views` 7 through `CantusApp::assemble`
+  (tab and score from a guitar part, an edit in the tab = the same edit in the roll in one undo
+  step, the drum rows, a MuseScore file in and out, a key-switched recording, the MCP tools
+  through a real client, an Expression Map onto a track), `agent_tools` 14, `ai_mcp_boot`,
+  `app_flows` 74, `fix2_model` 8, `score` 14.
+- The marks' contrast measured on the PNGs (`tools/roll_views/contrast.py`): ≥ 6.8:1 for every
+  word and number, ≥ 7.7:1 for the string lines, Night and Paper at 125 %.
+
 ## Outside files
 
 | Where | File | Source | Licence |
