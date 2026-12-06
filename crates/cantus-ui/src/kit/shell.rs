@@ -854,6 +854,30 @@ pub fn layout_bands(grid: &mut Grid, s: &Style, b: &Bands) -> BandRects {
     }
 }
 
+/// The modulation card's narrowest, at 100 %: three chips a row and its margins.
+pub const MODS_LEAST: f32 = 3.0 * 58.0 + 2.0 * 6.0 + 16.0;
+
+/// The macro card as wide as its macros `need` (screen points, margins included), the
+/// modulation card beside it taking the rest — never a full-width band holding two knobs
+/// (round 45, `polish`, ADR 0175 rule 3). The modulation card asks for its `chips` on one
+/// row; when both fit and the macros `spread` (four or more, in columns), the macros take what
+/// the chips leave. The modulation card never goes under [`MODS_LEAST`]. // r45:polish
+pub fn fit_macros(br: &mut BandRects, s: &Style, need: f32, chips: usize, spread: bool) {
+    let gap = 4.0 * s.k;
+    let row = br.macros.union(br.mods);
+    let chips = chips.max(3) as f32;
+    let mods = (16.0 + chips * 58.0 + (chips - 1.0) * 6.0) * s.k;
+    let most = (row.width() - gap - MODS_LEAST * s.k).max(120.0 * s.k);
+    let want = if spread {
+        need.max(row.width() - gap - mods)
+    } else {
+        need
+    };
+    let split = row.left() + want.clamp(120.0 * s.k, most).round();
+    br.macros = Rect::from_min_max(row.min, Pos2::new(split, row.bottom()));
+    br.mods = Rect::from_min_max(Pos2::new(split + gap, row.top()), row.max);
+}
+
 /// One macro: its name, position (0…1) and readout.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Macro<'a> {
