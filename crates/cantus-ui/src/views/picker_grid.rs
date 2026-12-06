@@ -334,8 +334,14 @@ pub fn star_rect(tile: Rect, s: &Style) -> Rect {
     )
 }
 
-/// A shelf's heading: its name, its count, a hairline to the edge.
-fn heading(b: &mut Brush, r: Rect, c: Category, n: usize, s: &Style) {
+/// A shelf's heading: its name and a hairline to the edge.
+///
+/// r45:polish — the picker's one rule for its numbers: **a category's number says how many
+/// devices clicking that category shows**, and it is written once, in the left column. Under
+/// *All* each device stands once, under the first of its categories, so a heading's run is
+/// not the shelf's whole (Tabula is a guitar unit and a distortion): the heading names the
+/// shelf without a number, so no two numbers for one name disagree (round 44's review).
+fn heading(b: &mut Brush, r: Rect, c: Category, _n: usize, s: &Style) {
     let name = crate::i18n::t(c.key());
     let t = Text::new(&name, Role::Section, s.t.label).align(Align2::LEFT_CENTER);
     let w = text::measure(b.ctx(), &t, s.tk()).x;
@@ -346,11 +352,7 @@ fn heading(b: &mut Brush, r: Rect, c: Category, n: usize, s: &Style) {
     super::picker_cover::glyph(b, gr, c, s.t.hue(c.hue()), s.s(1.4));
     let tr = Rect::from_min_max(pos2(r.left() + s.s(20.0), r.top()), r.max);
     let _ = text::paint(b, tr, &t, s.tk());
-    let count = n.to_string();
-    let ct = Text::new(&count, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
-    let cr = Rect::from_min_max(pos2(tr.left() + w + s.s(8.0), r.top()), r.max);
-    let _ = text::paint(b, cr, &ct, s.tk());
-    let x0 = cr.left() + s.s(26.0);
+    let x0 = tr.left() + w + s.s(12.0);
     b.hline(
         x0,
         r.right(),

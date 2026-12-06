@@ -31,6 +31,8 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | A hum notch that follows the drifting fundamental | Followed | Automática | Seguida |
 | The chorus effect (a studio word: *coro* is the choir) | chorus | Chorus | coro (for the effect) |
 | FL's channel rack (a studio word) | channel rack | rack de canales | — |
+| How long a sound holds: an envelope's level, a pedal (MIDI controller 64, the piano's right pedal), a fuzz's or a shaper's tail | sustain | Sostenido (pedal: *Pedal de sostenido*) | Sostén, Sustain, Derecho (for the pedal) |
+| How long an envelope or a gate stays open before it lets go | hold | Retención | Sostén, Mantener (for a time) |
 
 Where *franja* names something that is not a strip, the test lists the key: a lane of
 markers (`tempo.midi.map_kept`, `tempo.midi.map_at`), a band of gain (`lim.display_tip`),
@@ -49,3 +51,5 @@ reads beside its Hz or its note value, a velocity beside its 0–127, so the two
 one place without their figure.
 
 A new word for a concept already here goes into this table first, with the test.
+
+Sustain had four Spanish words (round 45, the second `polish` session): *Sostenido*, *Sostén*, *Sustain* and *Derecho* for the pedal; it is *Sostenido* everywhere, the pedal *Pedal de sostenido* (its help line still says it is the right pedal), and a filter envelope's sustain *Sostenido del filtro* (never *F sostenido*, which reads as F sharp). *Sostén* also named Pulsus's and the 808's hold: a hold time is *Retención*, as the gate's and the kit's. What holds Arcus's picture is *Sujeto por*, not *Sostenido por*.

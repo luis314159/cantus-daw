@@ -1010,14 +1010,17 @@ fn paint_above(
         let t = (cm / 10.0).ln() / 30f32.ln();
         let rr = a.near + (a.far - a.near) * t;
         b.circle_stroke(c, rr, 0.5 * k, ink.grid);
+        // r45:polish — each ring's distance on its ring, on a plate: set outside it, «30 cm»
+        // read as the name of the next ring out, where the microphones at 60 cm stand (the
+        // effects' review, round 45, read them as standing on the 30 cm ring).
         canvas::putf(
             b,
-            c + vec2(rr * 0.71 + 3.0 * k, -rr * 0.71 - 3.0 * k),
-            Align2::LEFT_BOTTOM,
+            c + vec2(rr * 0.71, -rr * 0.71),
+            Align2::CENTER_CENTER,
             Role::Micro,
             ink.dim,
             k,
-            None,
+            Some(ink.plate),
             format_args!("{cm:.0} cm"),
         );
     }
@@ -1364,5 +1367,41 @@ fn bezel(b: &mut Brush, r: Rect, k: f32) {
             1.8 * k,
             Fill::V(pal::COPPER_LIGHT.rgb(), pal::COPPER.rgb()),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// r45:polish — the picture and the Distance knob tell one truth (the effects' review,
+    /// round 45, read the microphones at 60 cm as standing on the 30 cm ring): each
+    /// microphone stands at the knob's distance on the rings' own scale — at 60 cm between
+    /// the 30 cm and 100 cm rings — and a drag from where it stands reads the same distance.
+    #[test]
+    fn the_microphones_stand_at_the_distance_the_knob_says() {
+        let r = Rect::from_min_size(pos2(0.0, 0.0), vec2(420.0, 340.0));
+        let ring = |a: &Above, cm: f32| {
+            let t = (cm / 10.0).ln() / 30f32.ln();
+            a.near + (a.far - a.near) * t
+        };
+        for cm in [10.0f32, 30.0, 60.0, 100.0, 300.0] {
+            let rs = cantus_dsp::rota::RotaSettings {
+                distance_cm: cm,
+                ..Default::default()
+            };
+            let a = mic_spots(r, &rs, 1.0);
+            for m in a.mics {
+                let d = m.distance(a.c);
+                assert!((d - ring(&a, cm)).abs() < 0.01, "{cm} cm at {d}");
+                let t = ((d - a.near) / (a.far - a.near)).clamp(0.0, 1.0);
+                let back = (10.0 * (t * 30f32.ln()).exp()).round();
+                assert_eq!(back, cm);
+            }
+            if cm == 60.0 {
+                let d = a.mics[0].distance(a.c);
+                assert!(d > ring(&a, 30.0) + 4.0 && d < ring(&a, 100.0) - 4.0, "{d}");
+            }
+        }
     }
 }

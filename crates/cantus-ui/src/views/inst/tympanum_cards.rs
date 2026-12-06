@@ -23,6 +23,9 @@ pub const ROW: f32 = 40.0;
 /// A control's number: an instrument key, or — until the engine has that key — the value
 /// the design shows, drawn as it will be (`tymp-engine` adds the key; the integrator was
 /// asked). `scale` maps the key's value to what is shown (100 for a share as %).
+/// The factor's sign, as Arcus's Contact and Force write it (`1.00 ×`).
+pub const FACTOR: &str = "\u{d7}";
+
 #[derive(Copy, Clone, Debug)]
 pub struct Num {
     pub min: f32,
@@ -59,6 +62,14 @@ impl Num {
         self.plus_minus = true;
         self
     }
+    /// r45:polish — a factor round a nominal 1 (Ring, Wires) reads `1.00 ×`: a knob at its
+    /// middle said «100 %» beside a bipolar «±0 %» at the same pointer (the instruments'
+    /// review, round 45: one position, two truths).
+    pub const fn factor(mut self) -> Num {
+        self.unit = FACTOR;
+        self.scale = 1.0;
+        self
+    }
     pub fn value(&self, spec: &NativeSpec, key: &str) -> f32 {
         if spec.kind.param(key).is_some() {
             spec.get(key)
@@ -71,6 +82,8 @@ impl Num {
         let x = v * self.scale;
         let decimals = if self.unit == "st" || self.unit == "dB" {
             1
+        } else if self.unit == FACTOR {
+            2
         } else {
             0
         };
@@ -706,7 +719,7 @@ pub fn cards(
         (
             "ring",
             "tympanum.kit_ring",
-            Num::new(0.0, 2.0, 1.0, "%").pct(),
+            Num::new(0.0, 2.0, 1.0, "%").factor(),
         ),
         (
             "gain",
@@ -850,4 +863,23 @@ fn pedal_card(
         true,
         "tympanum.foot_chick_tip",
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Num;
+
+    /// r45:polish — one pointer position, one truth (the instruments' review, round 45):
+    /// the kit's Ring and a snare's Wires read «100 %» at the knob's middle beside the
+    /// spread's «±0 %». A factor round a nominal 1 reads `1.00 ×`; the spread keeps its ±.
+    #[test]
+    fn ring_and_wires_read_as_factors_beside_a_signed_spread() {
+        let ring = Num::new(0.0, 2.0, 1.0, "%").factor();
+        assert_eq!(ring.text(1.0), ("1.00".to_string(), "\u{d7}".to_string()));
+        assert_eq!(ring.text(2.0).0, "2.00");
+        let spread = Num::new(0.0, 1.0, 0.06, "%").pct().pm();
+        assert_eq!(spread.text(0.0), ("\u{b1}0".to_string(), "%".to_string()));
+        let tune = Num::new(-12.0, 12.0, 0.0, "st").signed();
+        assert_eq!(tune.text(-1.0).0, "\u{2212}1.0");
+    }
 }

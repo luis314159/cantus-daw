@@ -185,6 +185,8 @@ impl Brush {
         }
         self.memo = (0, Rect::NOTHING);
         self.ppp = ppp.max(0.25);
+        // r45:polish — the text roles pick a weight that keeps accents open at this density.
+        crate::design::role::set_pixels_per_point(self.ppp);
         self.tex = tex;
         self.white = white;
         if self.ctx.as_ref() != Some(ctx) {

@@ -272,7 +272,7 @@ pub fn panel(
         cells.push((
             format!("p{n}.wires"),
             "tympanum.wires",
-            Num::new(0.0, 2.0, 1.0, "%").pct(),
+            Num::new(0.0, 2.0, 1.0, "%").factor(), // r45:polish — a factor round 1
         ));
     }
     cells.push((

@@ -691,6 +691,10 @@ mod tests {
                     "clipper" => Some("recortador"),
                     "verdadero" if before == Some("pico") => Some("pico real"),
                     "cc" if before == Some("filtro") => Some("filtro DC"),
+                    // r45:polish — sustain is «sostenido» (an envelope's level, a pedal, a
+                    // tail), a hold time «retención»; «sostén» said both.
+                    "sostén" => Some("sostenido, or retención for a hold"),
+                    "sustain" => Some("sostenido"),
                     "franja" | "franjas" if !FRANJA_IS_NOT_A_STRIP.contains(key) => Some("canal"),
                     // *Tira* after an article is the noun; alone it is the verb ("pulsa y tira").
                     "tira" | "tiras" if before.is_some_and(|b| ARTICLES.contains(&b)) => {

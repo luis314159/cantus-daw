@@ -136,6 +136,46 @@ dark theme beside Glow).
 The arrangement's icons on the mixer's strips moved to the `looks` builder (the owner's answers
 of 2026-12-05) and are its ADR's.
 
+### 6. Closing the round's gaps (the second `polish` session)
+
+**A figure tells what its pointer does.** A knob's figure and the picture beside it say one
+truth. In every instrument, a share that runs below zero is bipolar and carries its sign
+(`+12 %`, `−12 %`, `±0 %`); a share whose default is a nominal 1 with room above it is a factor
+(`1.00 ×`): no knob reads «0 %» at its middle beside another reading «100 %» at the same
+pointer (`views::inst::frame::write_param`; Tympanum's Ring and Wires through its own cells).
+A control a model fixes shows the model's value in the theme's disabled ink, its help line
+saying the model fixes it (Concentus's Classic models). A display that draws what plays after
+another control moved it says so beside the figure (Vetus's Nyquist and tape band «aged by
+Character», the knob's own Nyquist a faint dashed mark); a scale's words sit on their own ring
+or line (Rota's distance rings).
+
+**Disabled is one ink.** A unit's skin no longer tints the theme's disabled ink: a control
+that cannot be used now speaks in the one ink rule 2's exemption names, in every unit (a lamp
+button too, `kit::led`).
+
+**Spare room is shared, never left as a hole** (rule 3's "the layout gives room"). A panel is
+as big as its content needs, and what it does not need goes to a neighbour that can use it: a
+display, a picture, a card of chips. When no neighbour can, the panel's own controls share the
+room — a column of keys in a one-row panel centred on the row's knob line, a stacked list in
+equal gaps, a card's cells spread in equal gaps across it. Knobs keep their size; only a tall
+list of mode keys grows a step (to 44 pt at most). An instrument's Macros panel is as wide as
+its macros need and the modulation chips take the rest (`kit::shell::fit_macros`). The
+before/after sheets: `docs/round45/polish/bandas-efectos.png`, `bandas-instrumentos.png`.
+
+**The picker's numbers.** A category's number says how many devices clicking that category
+shows, and it is written once, in the left column. Under *All* each device stands once, under
+the first of its categories, so the grid's headings name the shelf without a number.
+
+**Accents stay open.** Barlow (Slate's face) fuses the «i»'s dot and the acute onto their stems
+in SemiBold from 10.5 to 19.5 px and in Medium from 10.5 to 14 px; Sofia's 650 at 11–12.5,
+15–18.5 and 23–24 px; IBM Plex is clear from 8 px in every weight (measured on the bundled files
+through egui's rasteriser and hinting: `examples/accent_gap.rs`, `tools/fonts/accent_gap.py`).
+A **SemiBold** role at a pixel size where its face closes its accents is set in the heaviest
+weight of the face that keeps them open, Medium else Regular (`design::role::legible`, on the
+painting thread's pixel density): Slate's section titles are Regular at 100 % and 125 % and
+SemiBold again from 20 px. Medium roles are left as the face sets them; that Barlow's Medium
+fuses at 100 % (titles and controls at 12–13 px) is the owner's call, not taken here.
+
 ## Consequences
 
 - A unit's display is judged by numbers before eyes; the reviews (one per family, at most
@@ -159,3 +199,9 @@ of 2026-12-05) and are its ADR's.
 - The i18n test refuses the words the glossary sets aside (decay, clipper, true peak, the DC
   filter) and a factor written with a letter x.
 - `theme_turns_everywhere`: a test binary that applies a theme takes turns.
+- r45:polish (second session): `frame::tests::a_knob_s_figure_tells_what_its_pointer_does` (every
+  instrument's bipolar shares and factors), `tympanum_cards`' Ring and Wires, Concentus's greyed
+  knobs at each model's own values, `vetus_spectrum`'s Nyquist naming Character, `rota_display`'s
+  microphones at the knob's distance, `segmented`'s unchosen word on its recess in every theme and
+  face, `design`'s small bold stepping to a clear weight, `tests/picker.rs`'s shelf numbers, the
+  i18n test refusing «sostén» and «sustain» in Spanish text.

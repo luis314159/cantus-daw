@@ -257,6 +257,47 @@ fn shelves_group_and_count() {
     assert_eq!(r, vec!["cantus:comprimo", "cantus:spatium"]);
 }
 
+/// r45:polish — the picker's one rule for its numbers (round 44's review: a unit counted in
+/// each of its categories at the left, once under its first in the grid): a category's
+/// number is how many devices clicking it shows, for every shelf of both roles; the grid's
+/// headings carry no number (`picker_grid::heading`), since under All a device stands once.
+#[test]
+fn a_shelf_s_number_is_what_clicking_it_shows() {
+    support::ctx();
+    let list = plugins();
+    let devices = catalog::build(&list);
+    let prefs = Prefs::new();
+    let mut multi = 0;
+    for role in [Role::Instrument, Role::Effect] {
+        for shelf in query::shelves(&devices, Some(role)) {
+            let q = Query {
+                role: Some(role),
+                shelf,
+                ..Default::default()
+            };
+            assert_eq!(
+                query::count(&devices, Some(role), shelf, &prefs),
+                query::run(&devices, &q, &prefs).len(),
+                "{role:?} {shelf:?}"
+            );
+        }
+        // Some device stands in two categories: the case the rule is for.
+        multi += devices
+            .iter()
+            .filter(|d| d.role == role)
+            .filter(|d| {
+                Category::INSTRUMENTS
+                    .iter()
+                    .chain(Category::EFFECTS.iter())
+                    .filter(|c| d.in_category(**c))
+                    .count()
+                    > 1
+            })
+            .count();
+    }
+    assert!(multi > 0);
+}
+
 #[test]
 fn the_grid_lays_rows_under_headings_and_the_arrows_follow_the_screen() {
     use cantus_ui::picker_query::Group;

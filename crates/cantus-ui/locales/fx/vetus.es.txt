@@ -143,3 +143,4 @@ preset.vetus.old_sampler = Sampler antiguo
 preset.vetus.time_worn = Gastado por el tiempo
 preset.vetus.chiptune_bass = Bajo chiptune
 vetus.spec.floor = Ruido
+vetus.spec.aged = envejecido por el Carácter

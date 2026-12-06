@@ -334,6 +334,13 @@ pub fn paint(b: &mut Brush, s: &Style, r: Rect, v: &View, set: &VetusSettings, s
         super::super::controls::write_readout(e.lo, "Hz", &mut w);
         w.push_str(" \u{2013} ");
         super::super::controls::write_readout(e.hi, "Hz", &mut w);
+        // r45:polish — the band drawn is what plays: Character ages the edges past where the
+        // Low and High knobs point; the words say so (the effects' review, round 45: «Tape
+        // 105 Hz – 6.5 kHz» beside knobs at 60 Hz and 9.0 kHz).
+        if e.lo != set.lo || e.hi != set.hi {
+            w.push_str(" \u{b7} ");
+            w.push_str(frame::tr("vetus.spec.aged"));
+        }
         if on_curves {
             let t = Text::new(&w, Role::Micro, second).caps(false);
             let mid = map.x((e.lo * e.hi).sqrt());
@@ -396,11 +403,27 @@ pub fn paint(b: &mut Brush, s: &Style, r: Rect, v: &View, set: &VetusSettings, s
     // The converter's Nyquist.
     if e.rate_on {
         let x = map.x(0.5 * e.rate_hz.min(sr));
+        // r45:polish — Character ages the rate below where the Rate knob points (the
+        // effects' review, round 45: «Nyquist 3.9 kHz» beside a Rate of 11.0 kHz). The knob's
+        // own Nyquist stays as a faint dashed mark, and the word says Character moved it.
+        let aged = e.rate_hz != set.rate_hz;
+        if aged {
+            let own = map.x(0.5 * set.rate_hz.min(sr));
+            if own < plot.right() {
+                canvas::dashed(
+                    b,
+                    pos2(own, plot.top()),
+                    pos2(own, plot.bottom()),
+                    0.8 * k,
+                    with_alpha(ink.danger, 0.55),
+                    4.0 * k,
+                    3.0 * k,
+                );
+            }
+        }
         b.vline(x, plot.top(), plot.bottom(), 1.0 * k, ink.danger);
         b.dot(pos2(x, plot.top() + 6.0 * k), 2.4 * k, ink.danger);
-        let mut w = String::from(frame::tr("vetus.spec.nyquist"));
-        w.push(' ');
-        super::super::controls::write_readout(0.5 * e.rate_hz, "Hz", &mut w);
+        let w = nyquist_words(set);
         let t = Text::new(&w, Role::Micro, ink.text).caps(false);
         let left = x > plot.center().x;
         let at = pos2(x + if left { -6.0 } else { 6.0 } * k, plot.top() + 6.0 * k);
@@ -443,4 +466,42 @@ pub fn paint(b: &mut Brush, s: &Style, r: Rect, v: &View, set: &VetusSettings, s
         x = wr.right() + 16.0 * k;
     }
     let _ = vec2(0.0, 0.0);
+}
+
+/// r45:polish — the Nyquist's words: what plays (Character's aging applied), and, when
+/// Character moved it from where the Rate knob points, that it did.
+pub fn nyquist_words(set: &VetusSettings) -> String {
+    let e = set.aged();
+    let mut w = String::from(frame::tr("vetus.spec.nyquist"));
+    w.push(' ');
+    super::super::controls::write_readout(0.5 * e.rate_hz, "Hz", &mut w);
+    if e.rate_hz != set.rate_hz {
+        w.push_str(" \u{b7} ");
+        w.push_str(frame::tr("vetus.spec.aged"));
+    }
+    w
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// r45:polish — the plot and the knobs tell one truth (the effects' review, round 45):
+    /// with Character at 35 % the Nyquist drawn is below the Rate knob's own and its words
+    /// say Character moved it; at 0 % it is the knob's, said plainly.
+    #[test]
+    fn the_nyquist_says_when_character_moved_it_from_the_rate_knob() {
+        let mut set = VetusSettings {
+            rate_on: true,
+            rate_hz: 11_000.0,
+            ..VetusSettings::default()
+        };
+        let plain = nyquist_words(&set);
+        assert!(plain.ends_with("5.5 kHz"), "{plain}");
+        set.character = 0.35;
+        let aged = nyquist_words(&set);
+        assert!(set.aged().rate_hz < set.rate_hz);
+        assert!(aged.contains(frame::tr("vetus.spec.aged")), "{aged}");
+        assert!(!aged.contains("5.5 kHz"), "{aged}");
+    }
 }

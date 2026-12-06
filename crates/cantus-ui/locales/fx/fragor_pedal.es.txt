@@ -23,7 +23,7 @@ mixer.chain.fragor_ge = Fuzz
 effect.fragor_mf = Fragor muff triangular
 picker.dev.fragor_mf.name = Muff triangular
 picker.dev.fragor_mf.what = Un circuito de Fragor como pedal
-picker.dev.fragor_mf.about = El muff triangular de Fragor como un pedal propio en el tablero: dos etapas que recortan y un tono con los medios hundidos, sustain sin fin. El mismo circuito que el de Fragor, bit a bit.
+picker.dev.fragor_mf.about = El muff triangular de Fragor como un pedal propio en el tablero: dos etapas que recortan y un tono con los medios hundidos, sostenido sin fin. El mismo circuito que el de Fragor, bit a bit.
 mixer.chain.fragor_mf = Muff
 # Los presets (de cada pedal; los hechos de los de Fragor suenan como ellos, bit a bit).
 preset.fragor_od.green_push = Empuje verde
@@ -39,7 +39,7 @@ preset.fragor_si.silicon_lead = Solo de silicio
 preset.fragor_ge.vintage_fuzz = Fuzz clásico
 preset.fragor_ge.dying_battery = Batería agotada
 preset.fragor_ge.fuzz_bass = Fuzz bajo el bajo
-preset.fragor_mf.muff_sustain = Sustain sin fin
+preset.fragor_mf.muff_sustain = Sostenido sin fin
 preset.fragor_mf.doom_bass = Bajo pesado
 preset.fragor_mf.muff_wall = Muro de muff
 # El tablero de muestra con dos saturaciones (su lista de fábrica).
