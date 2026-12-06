@@ -225,7 +225,10 @@ mod tests {
         };
         assert!(s.is_valid());
         // Never past the keyboard's top.
-        assert_eq!(super::zone_from(126, &[tech::PALM_MUTE, tech::DEAD_NOTE]).len(), 2);
+        assert_eq!(
+            super::zone_from(126, &[tech::PALM_MUTE, tech::DEAD_NOTE]).len(),
+            2
+        );
     }
 
     #[test]
@@ -299,7 +302,10 @@ pub fn toolbar(
     egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
         let mut labels: Vec<String> = vec![t("roll_views.live.off")];
         labels.extend(ZONE_STARTS.iter().map(|k| {
-            crate::i18n::tf("roll_views.live.zone", &[("key", &cantus_core::pitch_name(*k))])
+            crate::i18n::tf(
+                "roll_views.live.zone",
+                &[("key", &cantus_core::pitch_name(*k))],
+            )
         }));
         let pedal = st.live.as_ref().and_then(|l| l.pedal.as_ref());
         for cc in PEDALS {

@@ -118,9 +118,15 @@ fn the_w3c_notations_file_reads_every_technique_cantus_has() {
     let i = read("32a-Notations.musicxml");
     let t = all(&i);
     let dir = |d| t.iter().filter(|x| x.dir == Some(d)).count();
-    assert!(dir(Bow::Up) >= 1 && dir(Bow::Down) >= 1, "up-bow and down-bow");
+    assert!(
+        dir(Bow::Up) >= 1 && dir(Bow::Down) >= 1,
+        "up-bow and down-bow"
+    );
     assert!(count(&i, tech::HARMONIC) >= 1, "natural harmonics");
-    assert!(count(&i, tech::HARMONIC_ARTIFICIAL) >= 1, "artificial harmonics");
+    assert!(
+        count(&i, tech::HARMONIC_ARTIFICIAL) >= 1,
+        "artificial harmonics"
+    );
     assert_eq!(count(&i, tech::BARTOK), 1, "snap-pizzicato");
     assert_eq!(count(&i, tech::HAMMER_ON), 1, "the hammer-on's stop");
     assert_eq!(count(&i, tech::PULL_OFF), 1, "the pull-off's stop");
@@ -137,6 +143,7 @@ fn the_w3c_notations_file_reads_every_technique_cantus_has() {
         tech::STACCATISSIMO,
         tech::SPICCATO,
         tech::SUSTAIN,
+        tech::ACCENT,
         tech::MARCATO,
         tech::TREMOLO,
     ] {
@@ -257,20 +264,32 @@ fn musescore_passage_words_carry_into_the_notes() {
     assert!(colour.contains(&Some(tech::SUL_TASTO)));
     assert!(colour.contains(&Some(tech::CON_SORDINO)));
     // "pizz." then "normal": the note after "normal" is no longer pizzicato.
-    let first_pizz = stroke.iter().position(|s| *s == Some(tech::PIZZICATO)).unwrap();
+    let first_pizz = stroke
+        .iter()
+        .position(|s| *s == Some(tech::PIZZICATO))
+        .unwrap();
     assert_eq!(stroke[first_pizz + 1], None, "{stroke:?}");
     let back = again(&i);
     assert_eq!(by_note(&back, true), by_note(&i, true));
 }
 
 #[test]
-fn musescore_articulations_read_and_survive_cantus() {
-    // A note holds one technique of the stroke group (ADR 0170), so of a combination —
-    // an accent over a staccato — the first written is kept (ADR 0172 says so).
+fn musescore_articulation_combinations_read_and_survive_cantus() {
+    // MuseScore's articulations alone and together: an accent or a marcato with any duration
+    // (the stress group, ADR 0170), a tenuto with a staccato as louré.
     let i = read("testArticulationCombination_ref.xml");
-    for id in [tech::STACCATO, tech::SUSTAIN, tech::MARCATO] {
-        assert!(count(&i, id) >= 1, "{}", id.name());
-    }
+    let src = outside("testArticulationCombination_ref.xml");
+    assert_eq!(count(&i, tech::ACCENT), src.matches("<accent").count());
+    assert_eq!(
+        count(&i, tech::MARCATO),
+        src.matches("<strong-accent").count()
+    );
+    let both = all(&i)
+        .iter()
+        .filter(|t| t.has(tech::STACCATO) && (t.has(tech::ACCENT) || t.has(tech::MARCATO)))
+        .count();
+    assert!(both >= 1, "a staccato with its accent kept together");
+    assert!(count(&i, tech::LOURE) >= 1, "tenuto with staccato is louré");
     let back = again(&i);
     assert_eq!(by_note(&back, true), by_note(&i, true));
 }
@@ -325,7 +344,10 @@ fn every_cantus_technique_round_trips() {
             date: None,
         },
     );
-    assert!(xml.contains("<staff-tuning line=\"1\">"), "the tuning is written");
+    assert!(
+        xml.contains("<staff-tuning line=\"1\">"),
+        "the tuning is written"
+    );
     let back = musicxml_in::read(&xml).unwrap();
     let got = &back.parts[0].notes;
     assert_eq!(got.len(), TECHS.len());

@@ -329,8 +329,8 @@ fn articulations_and_bows_are_written_as_musicxml_names_them_and_read_back() {
 </measure></part></score-partwise>"#;
     let o = musicxml_in::read(other).unwrap();
     // r45:roll-views — each read as the technique it is: staccatissimo, tremolo with a down
-    // bow, the accent (Cantus's marcato, MIDI 2.0's "Marcato and Accented").
-    use cantus_core::play_profile::{tech, NoteTech, Tech};
+    // bow, the accent (the stress group's, ADR 0170).
+    use cantus_core::play_profile::{tech, NoteTech};
     let techs: Vec<_> = o.parts[0].notes.iter().map(|n| n.tech).collect();
     let mut trem = NoteTech::of(tech::TREMOLO);
     trem.dir = Some(Bow::Down);
@@ -339,7 +339,7 @@ fn articulations_and_bows_are_written_as_musicxml_names_them_and_read_back() {
         vec![
             Some(NoteTech::of(tech::STACCATISSIMO)),
             Some(trem),
-            Some(NoteTech::EMPTY.with(Tech::of(tech::MARCATO))),
+            Some(NoteTech::of(tech::ACCENT)),
         ]
     );
 }

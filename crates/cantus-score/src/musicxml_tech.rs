@@ -4,7 +4,8 @@
 //! | Cantus | MusicXML |
 //! |---|---|
 //! | staccato, staccatissimo, spiccato, sustain (tenuto) | `<articulations>`: `<staccato/>`, `<staccatissimo/>`, `<spiccato/>`, `<tenuto/>` |
-//! | marcato (the accent, MIDI 2.0's "Marcato and Accented") | `<accent/>`; `<strong-accent/>` read as it too |
+//! | accent, marcato (the stress group: with any duration) | `<accent/>`, `<strong-accent/>` |
+//! | louré (a tenuto with a staccato), portato | `<detached-legato/>` (a `<tenuto/>` with a `<staccato/>` read as it); portato with `<other-articulation>portato</other-articulation>` |
 //! | pizzicato | the note's `pizzicato="yes"`; *pizz.* … *arco* words over a passage |
 //! | Bartók pizzicato, tap | `<technical>`: `<snap-pizzicato/>`, `<tap/>` |
 //! | natural / artificial harmonic | `<harmonic><natural/></harmonic>`, `<harmonic><artificial/></harmonic>` |
@@ -161,6 +162,8 @@ pub fn read(note: roxmltree::Node, runs: &Runs) -> Option<NoteTech> {
         .filter(|c| c.has_tag_name("notations"))
         .flat_map(|c| c.children())
         .filter(|c| c.is_element());
+    // A tenuto with a staccato is one stroke of its own (louré, ADR 0170).
+    let (mut tenuto, mut staccato) = (false, false);
     for group in marks {
         match group.tag_name().name() {
             "arpeggiate" => {
@@ -178,11 +181,19 @@ pub fn read(note: roxmltree::Node, runs: &Runs) -> Option<NoteTech> {
         for n in group.children().filter(|c| c.is_element()) {
             let stop = n.attribute("type") == Some("stop");
             match n.tag_name().name() {
-                "staccato" => set(&mut t, Tech::of(tech::STACCATO)),
+                "staccato" => {
+                    staccato = true;
+                    set(&mut t, Tech::of(tech::STACCATO))
+                }
+                "detached-legato" => set(&mut t, Tech::of(tech::LOURE)),
                 "staccatissimo" => set(&mut t, Tech::of(tech::STACCATISSIMO)),
                 "spiccato" => set(&mut t, Tech::of(tech::SPICCATO)),
-                "tenuto" => set(&mut t, Tech::of(tech::SUSTAIN)),
-                "accent" | "strong-accent" => set(&mut t, Tech::of(tech::MARCATO)),
+                "tenuto" => {
+                    tenuto = true;
+                    set(&mut t, Tech::of(tech::SUSTAIN))
+                }
+                "accent" => set(&mut t, Tech::of(tech::ACCENT)),
+                "strong-accent" => set(&mut t, Tech::of(tech::MARCATO)),
                 "snap-pizzicato" => set(&mut t, Tech::of(tech::BARTOK)),
                 "tap" => set(&mut t, Tech::of(tech::TAP)),
                 "up-bow" => t.dir = Some(Bow::Up),
@@ -246,6 +257,12 @@ pub fn read(note: roxmltree::Node, runs: &Runs) -> Option<NoteTech> {
                 }
                 _ => {}
             }
+        }
+    }
+    if tenuto && staccato {
+        let s = t.get(Group::Stroke).map(|x| x.id);
+        if s == Some(tech::STACCATO) || s == Some(tech::SUSTAIN) {
+            t = t.cleared(Group::Stroke).with(Tech::of(tech::LOURE));
         }
     }
     runs.apply(t).non_empty()
@@ -312,7 +329,11 @@ pub fn notations(
                 id if id == tech::STACCATISSIMO => articulations.push_str("<staccatissimo/>"),
                 id if id == tech::SPICCATO => articulations.push_str("<spiccato/>"),
                 id if id == tech::SUSTAIN => articulations.push_str("<tenuto/>"),
-                id if id == tech::MARCATO => articulations.push_str("<accent/>"),
+                id if id == tech::ACCENT => articulations.push_str("<accent/>"),
+                id if id == tech::MARCATO => articulations.push_str("<strong-accent/>"),
+                id if id == tech::LOURE => articulations.push_str("<detached-legato/>"),
+                id if id == tech::PORTATO => articulations
+                    .push_str("<other-articulation>portato</other-articulation><detached-legato/>"),
                 id if id == tech::BARTOK => technical.push_str("<snap-pizzicato/>"),
                 id if id == tech::TAP => technical.push_str("<tap/>"),
                 id if id == tech::HARMONIC => technical.push_str("<harmonic><natural/></harmonic>"),

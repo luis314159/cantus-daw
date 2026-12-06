@@ -1,7 +1,7 @@
 //! r45:roll-views — a note's techniques on the staff (ADR 0172), engraved as Gould's
 //! *Behind Bars* (Faber, 2011) sets them:
 //!
-//! - **Articulations** (staccato, staccatissimo, tenuto, accent, marcato) at the notehead, on
+//! - **Articulations** (staccato, staccatissimo, tenuto, louré, accent) at the notehead, on
 //!   the side away from the stem (on the stem's side when two voices share the staff), the
 //!   staccato and the tenuto nearest the head in the next space, the accent beyond them;
 //!   the marcato always above ("Articulation", pp. 112–117).
@@ -192,7 +192,9 @@ fn close_marks(e: &TechEvent, p: &EventPlace, out: &mut Vec<Item>, sky: &mut Sky
         out.push(it);
         *y += step;
     };
-    if e.has(tech::STACCATO) {
+    // Louré and portato: the staccato's dot nearest the head, the tenuto's line beyond.
+    let loure = e.has(tech::LOURE) || e.has(tech::PORTATO);
+    if e.has(tech::STACCATO) || loure {
         put(
             Glyph::ArticStaccatoAbove,
             Glyph::ArticStaccatoBelow,
@@ -208,7 +210,7 @@ fn close_marks(e: &TechEvent, p: &EventPlace, out: &mut Vec<Item>, sky: &mut Sky
             out,
         );
     }
-    if e.has(tech::SUSTAIN) || e.has(tech::DETACHE) {
+    if e.has(tech::SUSTAIN) || e.has(tech::DETACHE) || loure {
         put(
             Glyph::ArticTenutoAbove,
             Glyph::ArticTenutoBelow,
@@ -216,7 +218,7 @@ fn close_marks(e: &TechEvent, p: &EventPlace, out: &mut Vec<Item>, sky: &mut Sky
             out,
         );
     }
-    if e.has(tech::MARCATO) {
+    if e.has(tech::ACCENT) {
         // Accents sit outside the staff when they would crowd it.
         if above {
             y = y.min(-0.7);
@@ -239,6 +241,10 @@ fn close_marks(e: &TechEvent, p: &EventPlace, out: &mut Vec<Item>, sky: &mut Sky
         sky.add(it.bounds());
         out.push(it);
     };
+    // The marcato is always over the staff (Gould, p. 117).
+    if e.has(tech::MARCATO) {
+        over(Glyph::ArticMarcatoAbove, out, sky);
+    }
     if e.has(tech::HARMONIC) {
         over(Glyph::StringsHarmonic, out, sky);
     }
