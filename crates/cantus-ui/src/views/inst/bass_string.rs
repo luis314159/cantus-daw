@@ -347,12 +347,10 @@ pub fn display(
             b,
             lr,
             &t_of("bass.str.caption"),
-            // r45:polish — 4.5:1 on the display's own ground (round 44's review: 4.16:1).
-            crate::kit::color::ensure_contrast(
-                t.text_dim,
-                crate::kit::skin::display_ink(s).ground,
-                4.5,
-            ),
+            // r45:polish — in the primary ink: the dim one read 4.16:1 where the graph is lit
+            // (round 44's review; round 45's held it on the display's ground and it still
+            // read 4.16 over the body).
+            t.text,
             Align2::LEFT_CENTER,
             s,
         );
@@ -562,13 +560,8 @@ fn harmonics(
         Pos2::new(strip.left(), strip.bottom() + 16.0 * k),
         Vec2::new(strip.width(), 12.0 * k),
     );
-    // r45:polish — 4.5:1 on the display's own ground (round 44's review: 4.23:1).
-    let dim = crate::kit::color::ensure_contrast(
-        t.text_dim,
-        crate::kit::skin::display_ink(s).ground,
-        4.5,
-    );
-    micro(b, lr, &st, dim, Align2::LEFT_CENTER, s);
+    // r45:polish — in the primary ink, as the caption (round 44's review: 4.23:1).
+    micro(b, lr, &st, t.text, Align2::LEFT_CENTER, s);
 }
 
 /// A label's plate in the display's own ground (round 43, `polish`): Gravis's scope

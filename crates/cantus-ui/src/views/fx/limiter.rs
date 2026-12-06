@@ -1300,12 +1300,13 @@ fn tagged(
     k: f32,
     plate: Option<Color32>,
     min_left: f32,
+    ground: Color32,
     args: std::fmt::Arguments<'_>,
 ) -> Rect {
-    // r45:polish — the pair at 4.5:1 on its plate (round 44's review, paper: «OBJETIVO
-    // −14.0 LUFS» 3.57:1).
+    // r45:polish — the pair at 4.5:1 on its plate as it lies on the display's `ground` (round
+    // 44's review, paper: «OBJETIVO −14.0 LUFS» 3.57:1).
     let color = plate.map_or(color, |p| {
-        crate::kit::color::ensure_contrast(color, crate::kit::color::opaque(p), 4.5)
+        crate::kit::color::ensure_contrast(color, crate::kit::color::over(p, ground), 4.5)
     });
     let wt = Text::new(word, Role::Micro, color).caps(true);
     let ws = ktext::measure(b.ctx(), &wt, k);
@@ -1835,6 +1836,7 @@ fn history(
                 tk,
                 plate,
                 handle.right() + 4.0 * k,
+                ink.ground,
                 format_args!("{} {unit}", Db(ls.ceiling_db)),
             );
             let (ty_at, t_align) = if lv.bottom() - ty > 20.0 * k {
@@ -1851,6 +1853,7 @@ fn history(
                 tk,
                 plate,
                 f32::NEG_INFINITY,
+                ink.ground,
                 format_args!("{} LUFS", Lufs(target as f64)),
             );
         }
@@ -2005,6 +2008,7 @@ fn history(
                 tk,
                 plate,
                 selectors_right + 8.0 * k,
+                ink.ground,
                 format_args!("{} dB", Db(tel[T_MATCH])),
             );
             if r.is_positive() {
@@ -2471,6 +2475,7 @@ fn meters(
             tk,
             None,
             f32::NEG_INFINITY,
+            ink.ground,
             format_args!("\u{2212}{:.1}", st.max_gr),
         );
         let _ = canvas::putf(
@@ -3040,6 +3045,8 @@ fn output_card(
     };
     if st.words.fields != Some((ls.dither, shape, lang)) {
         st.words.dither = tf("lim.dither_field", &[("v", &bits(ls.dither))]);
+        // (r45:polish — drawn disabled while the clipper is off: exempt from ADR 0175's 4.5:1,
+        // `tools/shots/display_exempt.tsv`.)
         st.words.shape = tf("lim.shape_field", &[("v", &t(SHAPE_KEYS[shape]))]);
         st.words.fields = Some((ls.dither, shape, lang));
     }

@@ -3206,6 +3206,11 @@ roll as its reference; it should not lose those, and should close the rest:
       - keep the arc's contrast at 3:1 or more against the strip in every light theme.
     - **Then:** a Python mock-up of the two looks on the light themes for the owner's OK, and
       the kit's knob goldens changed on purpose.
+    - **Round 45 (`polish`, ADR 0175 §4):** a setting, by the owner's rule that a new look is a
+      setting with the original kept — Settings ▸ Appearance ▸ *Ring of light on light themes*:
+      *Glow* (as it was, the default) or *Crisp* (one halo ×1.6 at 14 %, the arc at 3:1 on its
+      strip). The thirteen light themes side by side: `docs/round45/polish/ring-of-light.png`;
+      left to the owner: whether *Crisp* becomes the default.
 
 46. **Tabula: taking a pedal off, at a glance; Fragor on the guitar shelf** (the owner,
     2026-12-05, trying beta.20).
@@ -3228,6 +3233,10 @@ roll as its reference; it should not lose those, and should close the rest:
       unit under its first category, so they are missing from *Guitarra y amplificador*.
       Give them `vec![C::Guitar, C::Distortion]`, as Arca (the amp) has. Also test that
       `tabula::shelves()` puts them under Guitar.
+    - **Done in round 45 (`polish`):** the menu (*Bypass*, *Duplicate*, the lane, *Remove*),
+      a drop off the board, the ✕ under the pointer — each one command and one undo;
+      «Elige…»; Fragor's circuits on the guitar shelf; `tests/tabula_gestures_e2e.rs` through
+      `CantusApp::assemble`.
 
 ## 7. AI (research done in round 20: `research/ai/`)
 

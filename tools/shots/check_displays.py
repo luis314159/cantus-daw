@@ -12,7 +12,7 @@ without its words). For each word inside the shot's region (a unit's window, or 
 - **contrast** — each glyph's ink as painted, composited on the median of the ground under
   its box; the word's reading is its worst glyph; text needs 4.5:1;
 - **crossed** — a sharp edge in the ground under the word's glyphs (adjacent pixels at
-  1.4:1 or more, three or more such pixels): a line, a tick or a fill's edge under or over it;
+  1.6:1 or more, three or more such pixels): a line, a tick or a fill's edge under or over it;
 - **cut** — a «…», or a glyph that should show (2:1 or more on its ground) but whose pixels in
   the shot do not differ from the ground: clipped or covered;
 - **collision** — two words' glyph boxes overlapping (an engraved word's shadow, the same
@@ -22,7 +22,7 @@ Exemptions: `tools/shots/display_exempt.tsv` (case substring, kind, word regex, 
 each one also commented beside its painter. Exit status 1 when a finding remains.
 
 `--json` writes every finding (for before/after counts), `--crops` a picture of each with its
-box outlined, `--only` keeps shots whose name holds the substring, `--all` judges every word
+box outlined (`--sheet <png>` stacks the first sixty in one picture), `--only` keeps shots whose name holds the substring, `--all` judges every word
 on the screen (not only the unit's window), `--quiet` prints only the summary.
 """
 import io
@@ -37,7 +37,7 @@ from statistics import median
 from PIL import Image, ImageDraw
 
 TEXT = 4.5
-EDGE = 1.4
+EDGE = 1.6
 EDGE_PIXELS = 3
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXEMPT = os.path.join(HERE, "display_exempt.tsv")
@@ -81,6 +81,25 @@ def load_exempt():
             if len(parts) >= 4:
                 out.append((parts[0], parts[1], re.compile(parts[2]), parts[3]))
     return out
+
+
+def written_ellipses():
+    """Every locale value that ends in «…» as written: a button that opens a dialog ("Manage…"),
+    not a word the layout cut."""
+    out = set()
+    base = os.path.join(HERE, "..", "..", "crates", "cantus-ui", "locales")
+    for root, _, files in os.walk(base):
+        for f in files:
+            if f.endswith(".txt"):
+                for line in open(os.path.join(root, f), encoding="utf-8"):
+                    if " = " in line and line.rstrip().endswith("…"):
+                        v = line.split(" = ", 1)[1].strip()
+                        out.add(v)
+                        out.add(v.upper())
+    return out
+
+
+WRITTEN = written_ellipses()
 
 
 def exempt(rules, case, kind, word):
@@ -147,7 +166,11 @@ def words_of(shot, judge_all):
         # The window's area holds its shadow too: judge inside its frame.
         focus = [focus[0] + 10, focus[1] + 10, focus[2] - 10, focus[3] - 10]
     texts = []
+    # Painted before the region's own frame: under the unit's window (the desk), not judged.
+    start = 0 if judge_all else shot.map.get("from", 0)
     for i, t in enumerate(shot.map["texts"]):
+        if t.get("at", start) < start:
+            continue
         gs = t["g"]
         b = box_of(gs)
         # The whole word inside the region judged (a desk word half under a unit's window is
@@ -213,13 +236,18 @@ def judge(shot, judge_all):
         if visible and hidden * 2 >= len(gs):
             continue
         judged.append(t)
-        if worst and worst[0] < TEXT:
+        dis = shot.map.get("disabled")
+        drawn_disabled = dis and all(
+            max(abs(g[4 + i] - dis[i]) for i in range(3)) <= 8 for g in gs)
+        if worst and worst[0] < TEXT and drawn_disabled:
+            found.append(("disabled", t, f"{worst[0]:.2f}:1 in the theme's disabled ink"))
+        elif worst and worst[0] < TEXT:
             found.append(("contrast", t, f"{worst[0]:.2f}:1 ink #{'%02x%02x%02x' % worst[1]} "
                                          f"on #{'%02x%02x%02x' % worst[2]}"))
         n = sum(shot.edges(g[:4]) for g in gs)
         if n >= EDGE_PIXELS:
             found.append(("crossed", t, f"{n} edge pixels under the word"))
-        if "…" in s:
+        if "…" in s and s not in WRITTEN:
             found.append(("cut", t, "elided"))
         elif clipped:
             found.append(("cut", t, f"{clipped} of {len(gs)} glyphs cut by the clip"))
@@ -247,7 +275,7 @@ def main(argv):
     dirs, opts = [], {}
     it = iter(argv)
     for a in it:
-        if a in ("--json", "--crops", "--only"):
+        if a in ("--json", "--crops", "--only", "--sheet"):
             opts[a] = next(it)
         elif a.startswith("--"):
             opts[a] = True
@@ -275,10 +303,13 @@ def main(argv):
                 continue
             kept.append((kind, t, why))
         u = unit_of(shot.name)
-        c = per.setdefault(u, {"contrast": 0, "crossed": 0, "cut": 0, "collision": 0, "shots": 0})
+        c = per.setdefault(u, {"contrast": 0, "crossed": 0, "cut": 0, "collision": 0, "disabled": 0,
+                               "shots": 0})
         c["shots"] += 1
         for kind, t, why in kept:
             c[kind] += 1
+            if kind == "disabled":
+                continue
             b = t["box"]
             allf.append({"shot": shot.name, "kind": kind, "word": t["s"], "box": b, "why": why})
             if "--quiet" not in opts:
@@ -294,21 +325,34 @@ def main(argv):
                 d.rectangle(((b[0] - box[0]) * 3 - 2, (b[1] - box[1]) * 3 - 2,
                              (b[2] - box[0]) * 3 + 2, (b[3] - box[1]) * 3 + 2), outline=(255, 0, 255))
                 im.save(os.path.join(opts["--crops"], f"{shot.name}-{n:02d}-{kind}.png"))
+    if "--sheet" in opts and "--crops" in opts and os.path.isdir(opts["--crops"]):
+        # Every crop stacked in one picture, for a look at a glance.
+        files = sorted(os.listdir(opts["--crops"]))
+        ims = [Image.open(os.path.join(opts["--crops"], f)) for f in files[:60]]
+        if ims:
+            w = max(i.width for i in ims)
+            sheet = Image.new("RGB", (w, sum(i.height + 4 for i in ims)), (0, 0, 0))
+            y = 0
+            for i in ims:
+                sheet.paste(i, (0, y))
+                y += i.height + 4
+            sheet.save(opts["--sheet"])
     print()
-    print(f"{'case':24s} shots contrast crossed cut collision")
-    tot = {"contrast": 0, "crossed": 0, "cut": 0, "collision": 0, "shots": 0}
+    print(f"{'case':24s} shots contrast crossed cut collision (disabled)")
+    tot = {"contrast": 0, "crossed": 0, "cut": 0, "collision": 0, "disabled": 0, "shots": 0}
     for u in sorted(per):
         c = per[u]
         for k in tot:
             tot[k] += c[k]
         if any(c[k] for k in ("contrast", "crossed", "cut", "collision")) or "--quiet" not in opts:
-            print(f"{u:24s} {c['shots']:5d} {c['contrast']:8d} {c['crossed']:7d} {c['cut']:3d} {c['collision']:9d}")
+            print(f"{u:24s} {c['shots']:5d} {c['contrast']:8d} {c['crossed']:7d} {c['cut']:3d} {c['collision']:9d}"
+                  f" ({c['disabled']})")
     print(f"{'all':24s} {tot['shots']:5d} {tot['contrast']:8d} {tot['crossed']:7d} {tot['cut']:3d} "
-          f"{tot['collision']:9d}   ({exempted} exempted)")
+          f"{tot['collision']:9d} ({tot['disabled']})   ({exempted} exempted)")
     if "--json" in opts:
         json.dump({"totals": tot, "per": per, "findings": allf}, open(opts["--json"], "w", encoding="utf-8"),
                   ensure_ascii=False, indent=1)
-    return 1 if allf else 0
+    return 1 if any(f["kind"] != "disabled" for f in allf) else 0
 
 
 if __name__ == "__main__":

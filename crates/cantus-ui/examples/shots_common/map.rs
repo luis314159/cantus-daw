@@ -34,11 +34,11 @@ fn rect_px(r: Rect, ppp: f32) -> [i32; 4] {
     ]
 }
 
-fn texts(shape: &Shape, clip: Rect, ppp: f32, out: &mut String, first: &mut bool) {
+fn texts(shape: &Shape, clip: Rect, ppp: f32, at: usize, out: &mut String, first: &mut bool) {
     match shape {
         Shape::Vec(v) => {
             for s in v {
-                texts(s, clip, ppp, out, first);
+                texts(s, clip, ppp, at, out, first);
             }
         }
         Shape::Text(t) => {
@@ -99,10 +99,11 @@ fn texts(shape: &Shape, clip: Rect, ppp: f32, out: &mut String, first: &mut bool
             let c = rect_px(clip, ppp);
             let _ = write!(
                 out,
-                "{}\n{{\"s\":\"{}\",\"pt\":{:.1},\"clip\":[{},{},{},{}],\"g\":[{}]}}",
+                "{}\n{{\"s\":\"{}\",\"pt\":{:.1},\"at\":{},\"clip\":[{},{},{},{}],\"g\":[{}]}}",
                 if *first { "" } else { "," },
                 esc(&text),
                 size,
+                at,
                 c[0],
                 c[1],
                 c[2],
@@ -119,13 +120,33 @@ fn texts(shape: &Shape, clip: Rect, ppp: f32, out: &mut String, first: &mut bool
 pub fn write(png: &Path, shapes: &[ClippedShape], ppp: f32, focus: Rect) {
     let mut words = String::new();
     let mut first = true;
-    for c in shapes {
-        texts(&c.shape, c.clip_rect, ppp, &mut words, &mut first);
+    for (i, c) in shapes.iter().enumerate() {
+        texts(&c.shape, c.clip_rect, ppp, i, &mut words, &mut first);
     }
+    // Where the region's own painting starts, in paint order: the first shape clipped inside
+    // the region and covering most of it (a window's frame). Words painted before it lie
+    // under the window — the desk behind a unit's editor — and are not judged.
+    let from = shapes
+        .iter()
+        .position(|c| {
+            let r = c.clip_rect;
+            focus.expand(1.0).contains_rect(r) && r.width() * r.height() > 0.5 * focus.area()
+        })
+        .unwrap_or(0);
     let f = rect_px(focus, ppp);
+    // The theme's disabled ink: a word in it belongs to a control that cannot be used now
+    // (faint on purpose, ADR 0175 rule 2's exemption), reported apart.
+    let d = cantus_ui::kit::tokens::current().disabled;
     let json = format!(
-        "{{\"ppp\":{ppp},\"focus\":[{},{},{},{}],\"texts\":[{words}\n]}}\n",
-        f[0], f[1], f[2], f[3]
+        "{{\"ppp\":{ppp},\"focus\":[{},{},{},{}],\"from\":{from},\"disabled\":[{},{},{},{}],\"texts\":[{words}\n]}}\n",
+        f[0],
+        f[1],
+        f[2],
+        f[3],
+        d.r(),
+        d.g(),
+        d.b(),
+        d.a()
     );
     let stem = png.with_extension("");
     let _ = std::fs::write(stem.with_extension("map.json"), json);

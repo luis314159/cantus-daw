@@ -485,11 +485,8 @@ fn name_zone(
         // two lines, split at a space, in a tall narrow zone; elided in the middle (as
         // names are) only past that.
         // The name at 4.5:1 on its zone's colour (round 45's checker: 3.42:1).
-        let ink = crate::kit::color::ensure_contrast(
-            t.text,
-            crate::kit::color::over(fill, t.ink),
-            4.5,
-        );
+        let ink =
+            crate::kit::color::ensure_contrast(t.text, crate::kit::color::over(fill, t.ink), 4.5);
         let mut nt = Text::new(&name, Role::Label, ink)
             .caps(false)
             .align(Align2::LEFT_CENTER)

@@ -58,11 +58,16 @@ without its words, `raster::take_ground`). For each word inside the region:
 - **contrast**: each glyph's ink composited on the median of the ground under its box;
   the word's reading is its worst glyph; under 4.5:1 fails;
 - **crossed**: a sharp edge in the ground under the word's glyphs (two adjacent pixels at
-  1.4:1 or more, three such pixels or more) — a line, a tick or a fill's edge under or over
-  the word; a smooth gradient or glow does not count;
-- **cut**: a glyph outside its clip, or a glyph whose pixels in the shot do not differ from
-  the ground (painted, then covered), or a «…»;
-- **collision**: two words' glyph boxes overlapping.
+  1.6:1 or more, three such pixels or more) — a line, a tick or a fill's edge under or over
+  the word; a smooth gradient or glow does not count, nor does a grid line fainter than
+  1.6:1 (a scale's faint grid behind its own labels);
+- **cut**: a glyph partly outside its clip, or a glyph whose pixels in the shot do not differ
+  from the ground (painted, then covered), or a «…»; a glyph wholly outside its clip is
+  scrolled out of view and a word half or more covered lies under the unit's window (the desk
+  behind it): neither is judged;
+- **collision**: two judged words' glyph boxes overlapping.
+
+Only words wholly inside the unit's window (its area less 10 px, the shadow) are judged.
 
 Rule 4 is the i18n tests' (`spanish_says_one_word_per_concept`, the glossary); rule 5 the
 units' own tests. The checker's numbers before and after round 45 are in

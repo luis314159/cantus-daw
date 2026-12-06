@@ -515,7 +515,12 @@ fn board_ui(
     let pointer = ui.ctx().pointer_hover_pos().filter(|p| r.contains(*p));
     let under = pointer
         .filter(|_| st.drag.is_none() && st.picker.is_none() && st.menu.is_none())
-        .and_then(|p| geo.pedals.iter().find(|(_, pr)| pr.contains(p)).map(|x| x.0));
+        .and_then(|p| {
+            geo.pedals
+                .iter()
+                .find(|(_, pr)| pr.contains(p))
+                .map(|x| x.0)
+        });
     let mut close: Option<(PedalId, Rect)> = None;
     with_brush(&ui.painter_at(r), |b| {
         pd::board(b, &sd, r, true);
@@ -795,7 +800,13 @@ enum PedalAct {
 
 /// r45:polish — a pedal's menu (a right-click on it): bypass, duplicate, its lane, remove —
 /// each one step of undo (`RemovePedal`, `InsertPedal`, `SetPedalOn`, `MovePedal`).
-fn pedal_menu(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style, spec: &EffectSpec) {
+fn pedal_menu(
+    host: &mut dyn FxHost,
+    st: &mut State,
+    ui: &mut egui::Ui,
+    s: &Style,
+    spec: &EffectSpec,
+) {
     use crate::kit::menu::Item;
     let Some((id, at)) = st.menu else {
         return;
@@ -920,7 +931,12 @@ fn interact(
         );
     }
     // r45:polish — a pedal carried off the board says it will be taken off.
-    if st.drag.is_some() && ui.ctx().pointer_latest_pos().is_some_and(|p| !r.contains(p)) {
+    if st.drag.is_some()
+        && ui
+            .ctx()
+            .pointer_latest_pos()
+            .is_some_and(|p| !r.contains(p))
+    {
         crate::kit::hint::set_text(
             ui.ctx(),
             frame::tr("tabula.menu.remove"),

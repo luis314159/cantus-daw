@@ -40,7 +40,7 @@ fx.caelum.freeze.0 = Apagado
 fx.caelum.freeze.1 = Encendido
 fx.caelum.bloom = Florecer
 fx.caelum.pre = Pre-retardo
-fx.caelum.psync = Sincronía del pre-retardo
+fx.caelum.psync = Pre-retardo al tempo
 fx.caelum.psync.0 = Libre
 fx.caelum.psync.1 = 1/32
 fx.caelum.psync.2 = 1/16
@@ -121,7 +121,7 @@ caelum.d.ago = Hace ocho segundos
 caelum.d.now = Ahora
 caelum.d.lines = Longitud de línea
 # El editor (hoja de diseño v2).
-caelum.l.sync = Sincronía
+caelum.l.sync = Al tempo
 caelum.l.lines = Tanque
 caelum.s.eight = 8 líneas
 caelum.s.sixteen = 16 líneas

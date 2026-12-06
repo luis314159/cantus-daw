@@ -550,14 +550,22 @@ pub fn mode_strip(
                 let ink = if i == now { s.t.text } else { s.hue };
                 glyph(b, g, i, ink);
                 let at = Rect::from_min_max(pos2(g.right() + 7.0 * k, r.top()), r.max);
-                let t = Text::key(
-                    name,
-                    Role::Control,
+                // r45:polish — the chosen mode's word at 4.5:1 on its lit key, a hair lit
+                // from above too (round 45's checker: «Classic II» 3.2:1, «LFO» 3.1:1).
+                let (lit, unlit) = controls::key_fills(s);
+                let on = if i == now { lit } else { unlit };
+                let word = crate::kit::color::ensure_contrast_all(
                     if i == now { s.t.text } else { s.t.label },
-                )
-                .caps(false)
-                .align(Align2::LEFT_CENTER)
-                .policy(Policy::Elide(Elide::End));
+                    &[
+                        crate::kit::color::opaque(on),
+                        crate::kit::color::shade(crate::kit::color::opaque(on), 0.06),
+                    ],
+                    4.5,
+                );
+                let t = Text::key(name, Role::Control, word)
+                    .caps(false)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End));
                 let _ = ktext::paint(b, at, &t, s.tk());
             });
             let learnt = controls::stepped_offer(ui, s, host, key, frame::tr(name), &resp);
@@ -798,8 +806,26 @@ pub fn open_spec(app: &crate::app::CantusApp) -> Option<cantus_core::EffectSpec>
         .map(|e| e.spec.clone())
 }
 
-/// Something to modulate, for screenshots: a chord of saws, 128 BPM, `seconds` long, run
-/// through `f` in blocks of 480 with the transport playing from the top.
+thread_local! {
+    /// r45:polish — the song's tempo for the pictures' demo runs (`views::fx::demo_feed`
+    /// sets it): a demo at 128 BPM printed "128 BPM" under a song at 124 (round 45's review:
+    /// Cribrum, Fluctus).
+    static DEMO_BPM: std::cell::Cell<f64> = const { std::cell::Cell::new(128.0) };
+}
+
+/// r45:polish — the tempo the next demo runs play at.
+pub fn set_demo_tempo(bpm: f64) {
+    DEMO_BPM.with(|t| t.set(bpm));
+}
+
+/// r45:polish — the song's tempo for a demo (128 BPM when none was set).
+pub fn demo_tempo() -> f64 {
+    DEMO_BPM.with(|t| t.get())
+}
+
+/// Something to modulate, for screenshots: a chord of saws at the song's tempo (128 BPM
+/// when none was set), `seconds` long, run through `f` in blocks of 480 with the transport
+/// playing from the top.
 pub fn demo_run(f: &mut DemoRun<'_>, seconds: f32) {
     let sr = 48_000.0f32;
     let n = (seconds * sr) as usize;
@@ -820,7 +846,7 @@ pub fn demo_run(f: &mut DemoRun<'_>, seconds: f32) {
             &mut r,
             cantus_dsp::modfx_clock::Transport {
                 playing: true,
-                tempo_bpm: 128.0,
+                tempo_bpm: DEMO_BPM.with(|t| t.get()),
                 samples: at as i64,
             },
         );
