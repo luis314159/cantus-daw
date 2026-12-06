@@ -69,14 +69,12 @@ pub(crate) mod cap; // r43:polish — the fader cap drawn by hand
 pub(crate) mod desk;
 #[path = "mixer_drag.rs"]
 mod drag;
-#[path = "mixer_head.rs"]
-pub(crate) mod head; // r45:looks — the strip head's colour under the user's choice (ADR 0177)
-#[path = "mixer_mixknob.rs"]
-pub mod mixknob; // r45:looks — the insert row's mix knob (ADR 0177 §1)
-#[path = "mixer_keys.rs"]
-pub(crate) mod keys; // r45:looks — sidechain from the selection (ADR 0177 §6)
 #[path = "mixer_group.rs"]
 pub mod group; // r40:tymp-ui — an instrument's strips under its family band
+#[path = "mixer_head.rs"]
+pub(crate) mod head; // r45:looks — the strip head's colour under the user's choice (ADR 0177)
+#[path = "mixer_keys.rs"]
+pub(crate) mod keys; // r45:looks — sidechain from the selection (ADR 0177 §6)
 #[path = "mixer_layout.rs"]
 pub mod layout;
 #[path = "mixer_look.rs"]
@@ -85,6 +83,8 @@ pub(crate) mod look; // r39:el-mixer
 mod menu;
 #[path = "mixer_meters.rs"]
 mod meters;
+#[path = "mixer_mixknob.rs"]
+pub mod mixknob; // r45:looks — the insert row's mix knob (ADR 0177 §1)
 #[path = "mixer_paint.rs"]
 mod paint;
 #[path = "mixer_parts.rs"]
@@ -1110,7 +1110,10 @@ impl MixerView {
             x += w;
         }
         b.flush(&ui.painter().with_clip_rect(geo.strips));
-        head::paint_kinds(&mut self.kind_icons, &ui.painter().with_clip_rect(geo.strips)); // r45:looks
+        head::paint_kinds(
+            &mut self.kind_icons,
+            &ui.painter().with_clip_rect(geo.strips),
+        ); // r45:looks
 
         // 3. The middle, clipped to itself: only the strips that show are laid out.
         let clip = geo.middle.intersect(geo.strips);
@@ -1202,7 +1205,10 @@ impl MixerView {
         cables::band(self, app, ui, &mut b, &pass, &geo);
         drag::finish(self, app, ui, &mut b, &s, &geo);
         b.flush(&ui.painter().with_clip_rect(geo.rows));
-        head::paint_kinds(&mut self.kind_icons, &ui.painter().with_clip_rect(geo.strips)); // r45:looks
+        head::paint_kinds(
+            &mut self.kind_icons,
+            &ui.painter().with_clip_rect(geo.strips),
+        ); // r45:looks
         self.brush = b;
 
         // Overlays: the name being typed, the open menu, the route menu (round 25).

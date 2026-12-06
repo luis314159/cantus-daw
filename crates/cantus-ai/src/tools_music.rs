@@ -7,8 +7,8 @@ use super::words;
 use crate::tool::{EditPlan, Said, ToolCx, ToolError};
 use cantus_core::harmony::part::{ArpDirection, BassStyle, Rhythm};
 use cantus_core::harmony::{
-    lay_part, lint, voice_chart, Chart, Issue, LintNote, LintOptions, PartSpec,
-    Pattern, Severity, VoiceSpec,
+    lay_part, lint, voice_chart, Chart, Issue, LintNote, LintOptions, PartSpec, Pattern, Severity,
+    VoiceSpec,
 };
 use cantus_core::tempo::TempoMap;
 use cantus_core::{ClipId, InstrumentKind, InstrumentSpec, Project, Ticks, TrackId, PPQ};

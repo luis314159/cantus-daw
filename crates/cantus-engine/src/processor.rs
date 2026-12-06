@@ -71,10 +71,10 @@ pub(crate) mod monitor;
 #[path = "session_rt.rs"]
 mod session_rt;
 
-#[path = "processor_msg.rs"]
-mod msg;
 #[path = "processor_livetech.rs"] // r45:roll-views
 mod livetech; // r45:roll-views (ADR 0172): the live zone's keys and pedal
+#[path = "processor_msg.rs"]
+mod msg;
 /// Snapshots, delay compensation, chains, and handing things back.
 #[path = "processor_parts.rs"]
 pub(crate) mod parts_rt;
@@ -241,7 +241,7 @@ pub struct Processor {
     /// the live note being sounded carries (ADR 0172).
     live_choice: [livetech::LiveChoice; MAX_TRACKS], // r45:roll-views
     live_tech_now: Option<cantus_core::play_profile::NoteTech>, // r45:roll-views
-    mpe: msg::mpe_live::MpeLive, // r33:mpe — live MPE (ADR 0080)
+    mpe: msg::mpe_live::MpeLive,                                // r33:mpe — live MPE (ADR 0080)
     recording: bool,
     stats: EngineStats,
     meters: Box<Meters>,
@@ -456,8 +456,8 @@ impl Processor {
             live_track: None,
             live_echo: [None; crate::messages::MAX_LIVE_ECHO],
             live_choice: [Default::default(); MAX_TRACKS], // r45:roll-views
-            live_tech_now: None,                          // r45:roll-views
-            mpe: Default::default(), // r33:mpe
+            live_tech_now: None,                           // r45:roll-views
+            mpe: Default::default(),                       // r33:mpe
             recording: false,
             stats: EngineStats {
                 sample_rate,

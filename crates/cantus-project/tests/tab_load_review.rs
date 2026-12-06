@@ -23,6 +23,9 @@ fn a_hand_edited_tuning_past_the_limits_is_dropped_on_load() {
             .or_insert_with(|| serde_json::json!({}));
         score["tab"] = serde_json::json!({ "open": open, "capo": capo });
         let r = cantus_project::parse(&serde_json::to_string(&json).unwrap(), false).unwrap();
-        assert_eq!(r.file.project.tracks[0].score.tab, None, "{open:?} capo {capo}");
+        assert_eq!(
+            r.file.project.tracks[0].score.tab, None,
+            "{open:?} capo {capo}"
+        );
     }
 }
