@@ -1113,6 +1113,19 @@ fn head_icon(
         // r45:looks — the type's icon, drawn as the arrangement draws it, over the mesh
         // once the region is flushed (`MixerView::kind_icons`).
         super::desk::HeadIcon::Kind(k) => {
+            // On the head's colour where the icon sits on it, else on the strip: 3:1.
+            let on_tile = pass.row(Row::Number).is_some_and(|(na, _)| {
+                let band = if pass.mode() == WidthMode::Compact {
+                    19.0
+                } else if super::head::name_off_tile() {
+                    super::head::BAND
+                } else {
+                    f32::INFINITY
+                };
+                at.center().y < na + band
+            });
+            let under = c.tile.filter(|_| on_tile).unwrap_or(ground);
+            let main = crate::kit::color::ensure_contrast(main, under, 3.0);
             v.kind_icons.push((at, k, main));
             v.icons_drawn.push((c.sn.id, at, super::head::kind_id(k)));
             return;
