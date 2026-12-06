@@ -301,17 +301,16 @@ fn pattern_card(
                         let p = model::pattern_of(host.spec().lapsus.as_deref(), lane, slot);
                         st.clip = Some(p.clone());
                     }
-                    let paste = ui.add_enabled_ui(st.clip.is_some(), |ui| {
-                        controls::key(
-                            ui,
-                            s,
-                            Src::Key("lapsus.edit.paste"),
-                            frame::tr("lapsus.edit.paste"),
-                            w2,
-                            false,
-                        )
-                    });
-                    if paste.inner.clicked() {
+                    let paste = super::aula::idle_key(
+                        ui,
+                        s,
+                        Src::Key("lapsus.edit.paste"),
+                        frame::tr("lapsus.edit.paste"),
+                        frame::tr("lapsus.edit.paste.idle"),
+                        w2,
+                        st.clip.is_some(),
+                    );
+                    if paste.clicked() {
                         if let Some(p) = st.clip.clone() {
                             host.set_lapsus_pattern(lane, slot as u8, Some(p), None);
                         }

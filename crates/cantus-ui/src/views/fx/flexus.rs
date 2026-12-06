@@ -183,13 +183,18 @@ fn body_ui(
         Src::Key("flexus.card.sweep"),
         None,
         |ui, _| {
-            ui.add_enabled_ui(!fs.through_zero, |ui| {
+            let r = ui.add_enabled_ui(!fs.through_zero, |ui| {
                 controls::param_with(ui, &sm, host, "delay", Size::M, Some(&modfx::ms_pill));
             });
+            let (name, why) = ("fx.flexus.delay", "flexus.greyed.delay");
+            modfx::greyed_tip(ui, &r.response, !fs.through_zero, name, why);
             controls::param_with(ui, &sm, host, "depth", Size::M, Some(&modfx::ms_pill));
-            ui.add_enabled_ui(fs.mode == Mode::Lfo, |ui| {
+            let lfo = fs.mode == Mode::Lfo;
+            let r = ui.add_enabled_ui(lfo, |ui| {
                 controls::param_with(ui, &sm, host, "spread", Size::M, Some(&modfx::deg_pill));
             });
+            let (name, why) = ("modfx.p.spread", "modfx.greyed.mode");
+            modfx::greyed_tip(ui, &r.response, lfo, name, why);
         },
     );
     let title = if fs.mode == Mode::Manual {

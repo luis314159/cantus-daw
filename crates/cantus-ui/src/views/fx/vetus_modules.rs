@@ -317,7 +317,8 @@ pub fn wobble(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, c
                 None,
                 Some(WIDE),
             );
-            let w = 66.0;
+            // r45:polish — room for the whole «AL TEMPO» (it read «AL TE…» at 100 %).
+            let w = 80.0;
             controls::column(ui, s, w, |ui| {
                 controls::led_param(ui, s, host, "wow.sync", Src::Key("vetus.l.sync"), w);
             });

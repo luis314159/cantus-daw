@@ -47,6 +47,7 @@ aula.load = Load file
 aula.load.tip = Choose a WAV, AIFF or FLAC impulse response (mono, stereo or true stereo).
 aula.own = Back to Cantus's own
 aula.own.tip = Forget the file and play the response chosen above.
+aula.own.idle = No file is loaded: Cantus's own response already plays.
 aula.drop = Drop a WAV here, or load one
 aula.format.0 = —
 aula.format.1 = Mono

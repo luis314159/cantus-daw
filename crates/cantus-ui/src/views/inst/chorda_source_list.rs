@@ -456,13 +456,18 @@ fn item(
     }
     let size = size.unwrap_or(11.0);
     let line = s.s(WRAP);
+    // r45:polish — the row's ground as painted: the line under the name is held on it (the
+    // lit row's 6 % lift took the dim ink to 4.17:1 — sweep 4).
+    let ground = if lit {
+        mix(p.surface, p.ink1, 0.06)
+    } else if resp.hovered() {
+        mix(p.surface, p.ink1, 0.03)
+    } else {
+        p.surface
+    };
+    let about_ink = crate::kit::color::ensure_contrast_all(p.ink3, &[ground, p.surface], 4.6);
     with_brush(ui.painter(), |b| {
         if lit || resp.hovered() {
-            let ground = if lit {
-                mix(p.surface, p.ink1, 0.06)
-            } else {
-                mix(p.surface, p.ink1, 0.03)
-            };
             b.rrect(
                 b.snap_rect(r.shrink2(vec2(s.s(2.0), s.s(1.0)))),
                 s.s(4.0),
@@ -526,7 +531,7 @@ fn item(
             Align2::LEFT_CENTER,
             10.0,
             W::Regular,
-            p.ink3,
+            about_ink,
         );
     });
     (resp, false)

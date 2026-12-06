@@ -233,6 +233,16 @@ fn body_ui(
     body: Rect,
     tel: &[f32; 64],
 ) {
+    // r45:polish — a value's unit (the placeholder ink) held at 4.5:1 on the cards as the
+    // face's material lights and shades them: on Paper «dB» read 4.1:1 on #C3B8AB, darker
+    // than any token the kit floors it on (ADR 0175 rule 2).
+    let mut lit = *s;
+    {
+        use crate::kit::skin::materials::{extremes, Surface};
+        let card = extremes(s.skin.material, Surface::Card, &s.t, s.t.deck);
+        lit.t.placeholder = crate::kit::color::ensure_contrast_all(s.t.placeholder, &card, 4.5);
+    }
+    let s = &lit;
     let k = s.k;
     let mut g = Grid::new(body, s);
     let area = g.rest();

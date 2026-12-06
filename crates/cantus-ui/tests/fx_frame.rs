@@ -110,6 +110,7 @@ fn header_parts(a: &cantus_ui::CantusApp, kind: EffectKind) -> cantus_ui::kit::s
             name: "",
             modified: false,
             favourite: false,
+            width: 0.0,
         }),
         ab: Some(Ab::A),
         undo: Some((false, false)),

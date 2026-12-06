@@ -180,9 +180,17 @@ pub fn meter(
                 &Text::new(
                     word,
                     Role::Micro,
+                    // Sweep 2: 4.2:1 on the lamp-warmed card's dimmer top — held on the
+                    // card as painted here, top and lit.
                     crate::kit::color::ensure_contrast_all(
                         col,
-                        &[c(pal::CARD), crate::kit::color::shade(c(pal::CARD), -0.16)],
+                        &[
+                            c(pal::CARD),
+                            crate::kit::color::shade(c(pal::CARD), -0.16),
+                            paper,
+                            dim,
+                            mix(paper, lamp, 0.25),
+                        ],
                         4.5,
                     ),
                 )
@@ -242,14 +250,13 @@ pub fn meter(
         let bulge = 1.0 - (2.0 * t - 1.0) * (2.0 * t - 1.0);
         *q = pos2(x, hood_top + card.height() * 0.05 * (1.0 - bulge));
     }
-    for i in 0..n {
-        let a = top[i];
-        let z = top[i + 1];
-        b.polygon(
-            &[a, z, pos2(z.x, card.bottom()), pos2(a.x, card.bottom())],
-            mix(c(pal::HOUSING), c(pal::HOUSING_LIGHT), 0.15),
-        );
-    }
+    // r45:polish — one convex shape: as 24 quads its seams showed the card through in fine
+    // vertical lines across the title (ADR 0175 rule 1).
+    top[n + 1] = pos2(card.right(), card.bottom());
+    let mut hood = [Pos2::ZERO; 27];
+    hood[..n + 2].copy_from_slice(&top[..n + 2]);
+    hood[n + 2] = pos2(card.left(), card.bottom());
+    b.polygon(&hood, mix(c(pal::HOUSING), c(pal::HOUSING_LIGHT), 0.15));
     b.polyline(&top[..=n], 1.0 * k, with_alpha(c(pal::HOUSING_LIGHT), 0.9));
     // The title and the unit printed on the hood in the card's pale ink, clear of the
     // needle's sweep.

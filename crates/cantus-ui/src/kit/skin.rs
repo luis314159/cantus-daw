@@ -538,7 +538,9 @@ impl Skin {
                 &mut t.row_black,
                 &mut t.step_odd,
                 &mut t.step_even,
-                &mut t.disabled,
+                // r45:polish — `disabled` is not tinted: a control that cannot be used now
+                // speaks in the theme's one disabled ink in every unit (ADR 0175 §1 rule 2's
+                // exemption is that ink; a unit's hue on it read as faint text).
                 &mut t.edge,
                 &mut t.placeholder,
             ] {

@@ -15,7 +15,6 @@ use super::engine::{self, Driver, Pose};
 use super::screen::{self, Feed};
 use super::view::{Hit, Reading, View};
 use super::{plate, Split};
-use crate::kit::color::with_alpha;
 use crate::kit::{with_brush, Style};
 use cantus_core::EffectSpec;
 use cantus_dsp::lapsus::Curve;
@@ -190,12 +189,8 @@ fn flags(
         b,
         pos2(x - 24.0 * k, mid),
         egui::Align2::RIGHT_CENTER,
-        &crate::kit::text::Text::new(
-            lamp_word,
-            crate::kit::text::Role::Micro,
-            with_alpha(super::art::c(crate::kit::skin::engines::ENAMEL), 0.85),
-        )
-        .caps(true),
+        &crate::kit::text::Text::new(lamp_word, crate::kit::text::Role::Micro, plate::bed_word(s))
+            .caps(true),
         k,
         None,
     );

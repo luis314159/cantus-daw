@@ -141,6 +141,17 @@ pub fn strip(
             })
             .chain(std::iter::once((FULL, full_r)))
             .collect();
+        // r45:polish — each column's ground as tinted by its band (these four lines): the
+        // words on it held at 4.5:1 with a margin («HIGH» 4.2:1, «FULL» 4.4:1, «1k» 4.4:1).
+        let tint = |band: usize| {
+            Ink::a(
+                band_ink(band, s),
+                if ms.bands[band].on { 0.10 } else { 0.03 },
+            )
+        };
+        let col_g = |band: usize| crate::kit::color::over(tint(band), ink.ground);
+        let mut grounds: Vec<Color32> = columns.iter().map(|(band, _)| col_g(*band)).collect();
+        grounds.push(ink.ground);
         for (band, r) in &columns {
             let color = band_ink(*band, s);
             let on = ms.bands[*band].on;
@@ -169,12 +180,17 @@ pub fn strip(
                 b.rect(bar, Fill::Solid(color));
             }
             let name = frame::tr(BAND_KEYS[*band]);
+            // r45:polish — the band's name held on its column.
+            let name_ink = crate::kit::color::ensure_contrast_all(
+                if on { color } else { ink.dim },
+                &[col_g(*band), ink.ground],
+                4.6,
+            );
             canvas::put(
                 b,
                 pos2(r.center().x, r.top() + 4.0 * k),
                 Align2::CENTER_TOP,
-                &crate::kit::text::Text::new(name, Role::Micro, if on { color } else { ink.dim })
-                    .caps(true),
+                &crate::kit::text::Text::new(name, Role::Micro, name_ink).caps(true), // r45:polish
                 tk,
                 None,
             );
@@ -226,13 +242,14 @@ pub fn strip(
                 format_args!("{}", Hz(*hz)),
             );
         }
+        let axis_ink = crate::kit::color::ensure_contrast_all(ink.dim, &grounds, 4.6); // r45:polish
         for (f, word) in [(100.0f32, "100"), (1_000.0, "1k"), (10_000.0, "10k")] {
             canvas::putf(
                 b,
                 pos2(x_of(f, spec_r) + 3.0 * k, spec_r.bottom() - 18.0 * k),
                 Align2::LEFT_BOTTOM,
                 Role::Micro,
-                ink.dim,
+                axis_ink, // r45:polish
                 tk,
                 None,
                 format_args!("{word}"),

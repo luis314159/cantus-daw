@@ -9,7 +9,7 @@ use super::super::frame;
 use super::super::host::FxHost;
 use super::super::modfx;
 use super::State;
-use crate::kit::color::with_alpha;
+use crate::kit::color::{mix, with_alpha};
 use crate::kit::hint::{self, Caps};
 use crate::kit::text::{Role, Src, Text};
 use crate::kit::{with_brush, Brush, Fill, Style};
@@ -132,6 +132,15 @@ pub fn card(
                     );
                 }
                 if let Some((label, value)) = &reach {
+                    // r45:polish — the reach in the hue, at 4.5:1 on the well as it shows (at
+                    // 45 % over the card): it read 4.4:1 on Paper's violet.
+                    let wells = [s.t.deck, s.t.panel].map(|c| mix(c, s.t.well, 0.45));
+                    let low = wells.map(|c| crate::kit::color::shade(c, -0.05));
+                    let reach_ink = crate::kit::color::ensure_contrast_all(
+                        s.hue,
+                        &[wells[0], wells[1], low[0], low[1], s.t.well],
+                        4.6,
+                    );
                     let at = pos2(g2.right() - pad, g2.top() + 4.0 * k);
                     canvas::put(
                         b,
@@ -145,7 +154,7 @@ pub fn card(
                         b,
                         pos2(at.x, g2.center().y + 4.0 * k),
                         Align2::RIGHT_CENTER,
-                        &Text::new(value, Role::Value, s.hue).caps(false),
+                        &Text::new(value, Role::Value, reach_ink).caps(false),
                         k,
                         None,
                     );
@@ -249,7 +258,11 @@ fn source_keys(
             // chosen source's "+1.6 oct" read 1.89:1, cyan on the lit key's teal).
             let (lit_fill, unlit_fill) = controls::key_fills(s);
             let fill = if lit { lit_fill } else { unlit_fill };
-            let fit = |c| crate::kit::color::ensure_contrast(c, fill, 4.5);
+            // r45:polish — across the key's relief (its top a shade up): Follower and Curve
+            // read 4.4:1 at their tops on Calm's violet.
+            let relief = crate::kit::light::Raised::at(fill, s.t.depth);
+            let grounds = [fill, relief.top, relief.bottom];
+            let fit = |c| crate::kit::color::ensure_contrast_all(c, &grounds, 4.5);
             let ink = fit(if lit { s.t.text } else { s.t.text_dim });
             let pad = 8.0 * k;
             canvas::put(
@@ -502,9 +515,12 @@ fn source_controls(
                 cs.lfo.wave,
                 Wave::Square | Wave::SawUp | Wave::SawDown | Wave::Hold
             );
-            ui.add_enabled_ui(stepped, |ui| {
-                controls::param_with(ui, s, host, "lfo.edge", Size::M, Some(&modfx::pct_pill));
+            let r = ui.add_enabled_ui(stepped, |ui| {
+                controls::param_with(ui, s, host, "lfo.edge", Size::M, Some(&modfx::pct_pill))
             });
+            if !stepped && r.inner.contains_pointer() {
+                super::idle_why(ui, "modfx.p.edge", "cribrum.edge.idle");
+            }
         }
         1 => {
             controls::param(ui, s, host, "env.att", Size::M);

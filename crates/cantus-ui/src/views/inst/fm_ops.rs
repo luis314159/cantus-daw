@@ -478,7 +478,8 @@ fn mode_switch(
     bar: Rect,
 ) {
     let labels = mode_labels();
-    let h = s.s(18.0);
+    // r45:polish — 20 tall: at 18 the lit segment's outline ran under «Poly»'s descender.
+    let h = s.s(20.0);
     let w = s.s(58.0) * labels.len() as f32;
     let r = Rect::from_min_size(
         Pos2::new(bar.right() - s.s(6.0) - w, bar.center().y - h * 0.5),

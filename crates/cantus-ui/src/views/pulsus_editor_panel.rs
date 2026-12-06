@@ -478,10 +478,24 @@ fn fields_card(
     let row = centred(cr.body, s, KnobSize::M);
     // A filter that is off keeps its cells, dimmed (ADR 0024 §7: dimmed, never hidden).
     let mut sub = ui.new_child(egui::UiBuilder::new().max_rect(cr.body));
-    if selector == Some(PadField::Filter) && pad.filter == 0 {
+    let off = selector == Some(PadField::Filter) && pad.filter == 0;
+    // r45:polish — its words in the theme's disabled ink, the one ink that says «cannot be
+    // used now» (ADR 0175 rule 2; the face's own measured 2.7:1 as if it were text), and the
+    // help line says why.
+    let mut ds = *s;
+    if off {
         sub.disable();
+        ds.t.disabled = crate::kit::tokens::current().disabled;
     }
-    cells_from(app, &mut sub, track, pad, &fields, row, row.left(), s);
+    cells_from(app, &mut sub, track, pad, &fields, row, row.left(), &ds);
+    if off && sub.rect_contains_pointer(cr.body) {
+        crate::kit::hint::set_text(
+            ui.ctx(),
+            &t(title),
+            &t("pulsus.h.filter_off"),
+            crate::kit::hint::Caps::NONE,
+        );
+    }
     cr
 }
 
@@ -1117,16 +1131,14 @@ pub(super) fn edit(
         y += h + gut;
         r
     };
-    let top = take(top_h);
+    // r37:drums — the pad's chain, right under the pads (ADR 0100 §6): in the pads' column,
+    // as wide as the pads, the hit's display beside both taking the height (round 45,
+    // `polish`, ADR 0175 rule 3: a full-width band held one *Add insert* field).
+    let ch = pad.map_or(0.0, |p| chain::chain_height(s, app, p) + gut);
+    let top = take(top_h + ch);
     let split = top.left() + (top.width() - gut) * 0.5;
-    pads_card(
-        app,
-        ui,
-        track,
-        kit,
-        Rect::from_min_max(top.min, pos2(split, top.bottom())),
-        s,
-    );
+    let pads_r = Rect::from_min_max(top.min, pos2(split, top.top() + top_h));
+    pads_card(app, ui, track, kit, pads_r, s);
     hit_card(
         app,
         ui,
@@ -1137,9 +1149,11 @@ pub(super) fn edit(
         s,
     );
     if let Some(pad) = pad {
-        // r37:drums — the pad's chain, right under the pads (ADR 0100 §6).
-        let ch = chain::chain_height(s, app, pad);
-        chain::chain_card(app, ui, track, pad, take(ch), s);
+        let chain_r = Rect::from_min_max(
+            pos2(top.left(), pads_r.bottom() + gut),
+            pos2(split, top.bottom()),
+        );
+        chain::chain_card(app, ui, track, pad, chain_r, s);
         let rs = row_rects(take(row_h), s, &[voice_need(s), character_need(s, pad)]);
         voice_card(app, ui, track, pad, rs[0], s);
         character_card(app, ui, track, pad, rs[1], s);

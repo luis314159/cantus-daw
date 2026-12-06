@@ -51,7 +51,7 @@ param.amp_decay.short = Caída
 param.filter_decay.short = Caída
 param.amp_release.short = Liber.
 param.filter_release.short = Liber.
-pad.choke.short = Corte
+pad.choke.short = Gr. corte
 kit.mixer.mute.short = Sil.
 
 # Round 39 (el-mixer): the head says what is shown

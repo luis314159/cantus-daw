@@ -77,3 +77,9 @@ modfx.p.spread.short = Estéreo
 modfx.p.offset.short = Fase
 fx.tremor.xover.short = Cruce
 modfx.p.rate.short = Vel.
+# r45:polish — la línea de ayuda de un control en gris dice por qué lo está.
+modfx.greyed = Sin uso ahora
+modfx.greyed.mode = El modo elegido no lo usa.
+modfx.greyed.edge = Solo la cuadrada, las sierras y los pasos al azar tienen un borde suave.
+modfx.greyed.swing = El swing actúa mientras el LFO sigue la canción (Al tempo).
+tremor.greyed.xover = Solo Armónico divide el sonido en un cruce.

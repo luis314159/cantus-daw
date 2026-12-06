@@ -611,7 +611,7 @@ fn side(
                 d.at(p, 13.0 * k),
                 Align2::CENTER_CENTER,
                 Role::Micro,
-                if *db > RED_DB { ink.danger } else { ink.dim },
+                art::face_word(if *db > RED_DB { ink.danger } else { ink.dim }, col),
                 k,
                 None,
                 format_args!("{db:.0}"),

@@ -47,6 +47,7 @@ aula.load = Cargar archivo
 aula.load.tip = Elige una respuesta al impulso WAV, AIFF o FLAC (mono, estéreo o estéreo real).
 aula.own = Volver a las de Cantus
 aula.own.tip = Olvida el archivo y suena la respuesta elegida arriba.
+aula.own.idle = No hay archivo cargado: ya suena la respuesta de Cantus.
 aula.drop = Suelta aquí un WAV, o carga uno
 aula.format.0 = —
 aula.format.1 = Mono

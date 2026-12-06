@@ -347,7 +347,12 @@ pub fn brass_plate(b: &mut Brush, s: &Style, r: Rect, name: Src<'_>) {
         caps: true,
         align: Align2::CENTER_CENTER,
         policy: Policy::Elide(Elide::End),
-        color: c(pal::BRASS_DARK),
+        // r45:polish — the engraving at 4.5:1 on the brass, its lit top and its foot (4.1:1).
+        color: crate::kit::color::ensure_contrast_all(
+            c(pal::BRASS_DARK),
+            &[c(pal::BRASS_LIGHT), c(pal::BRASS)],
+            4.5,
+        ),
     };
     ktext::paint(b, r.shrink2(vec2(14.0 * k, 1.0 * k)), &t, k);
 }

@@ -33,7 +33,7 @@ pub fn own(s: &Style, f: crate::kit::Function) -> Style {
 /// and a skinned style keeps the theme's modulation hue for it (ADR 0074); in the unit's
 /// own face the body paints in its accent instead (as the tokens' tone hue holds it).
 pub fn body(s: &Style) -> Style {
-    if s.skin.accent.is_some() && s.hue_tok == Some(crate::kit::Tok::HueMod) {
+    let out = if s.skin.accent.is_some() && s.hue_tok == Some(crate::kit::Tok::HueMod) {
         Style {
             hue: s.t.hue_tone,
             hue_tok: Some(crate::kit::Tok::HueTone),
@@ -41,7 +41,85 @@ pub fn body(s: &Style) -> Style {
         }
     } else {
         *s
+    };
+    faced(&out)
+}
+
+// ---- r45:polish: inks derived from what they are painted on ----------------------------
+
+/// r45:polish — a unit's face for its controls (round 45's checker): a greyed control's
+/// words in the theme's own disabled ink — the face tinted it, so neither the checker nor a
+/// reader could tell "not used now" from a faint word (Flexus's envelope, Phasis's edge,
+/// Tremor's swing at 3:1) — and the units of measure at 4.5:1 on every colour the face's
+/// material paints a card ("ct" on Vibrans's smoked glass at 4.1:1). The plain look is
+/// left as it is.
+pub fn faced(s: &Style) -> Style {
+    let mut out = *s;
+    if !s.skin.is_plain() {
+        out.t.disabled = crate::kit::tokens::current().disabled;
+        out.t.placeholder = on_card(s, s.t.placeholder);
     }
+    out
+}
+
+/// r45:polish — the colours a card of `s` is painted in: its deck, and the darkest and the
+/// lightest its material makes of it ([`crate::kit::skin::materials::extremes`]).
+pub fn card_grounds(s: &Style) -> [egui::Color32; 3] {
+    use crate::kit::skin::materials::{extremes, Surface};
+    let [d, l] = extremes(s.skin.material, Surface::Card, &s.t, s.t.deck);
+    [s.t.deck, d, l]
+}
+
+/// r45:polish — `c` as a word on a card of `s`: 4.5:1 on every colour of its material.
+pub fn on_card(s: &Style, c: egui::Color32) -> egui::Color32 {
+    crate::kit::color::ensure_contrast_all(c, &card_grounds(s), 4.5)
+}
+
+/// r45:polish — what a word on a translucent plate is held to: 4.5:1 and a margin for what
+/// shows through the plate (a scope's dots, a curve's glow — round 45's checker found «−12»
+/// and «−6» at 4.3–4.45:1 with the plate counted at 4.5).
+pub const PLATE_WORD: f32 = 4.75;
+
+/// r45:polish — `c` as a word on a display: [`PLATE_WORD`] on its ground, its lit top and
+/// its plate laid over either.
+pub fn on_plate(ink: &Ink, c: egui::Color32) -> egui::Color32 {
+    use crate::kit::color::over;
+    use crate::kit::color::shade;
+    let (g, top) = (ink.ground, ink.look.ground_top);
+    // The plate is laid over what was drawn there too (a scope's dots, a curve's fill): a
+    // step either way of the ground under it, for the margin the checker found missing.
+    let (up, down) = (shade(g, 0.08), shade(g, -0.08));
+    crate::kit::color::ensure_contrast_all(
+        c,
+        &[
+            g,
+            top,
+            over(ink.plate, g),
+            over(ink.plate, top),
+            over(ink.plate, up),
+            over(ink.plate, down),
+        ],
+        PLATE_WORD,
+    )
+}
+
+/// r45:polish — a word on an action key ([`controls::paint_key`]) in state `st`: 4.5:1 on
+/// the key's ramp as it is painted (its lit top and its foot; at rest, hovered or held).
+/// The mode keys' words read 3.1–4.4:1 on their lit keys («Classic II», «Tremolo»).
+pub fn key_word(s: &Style, lit: bool, c: egui::Color32) -> egui::Color32 {
+    use crate::kit::color::{opaque, shade};
+    let (on, off) = controls::key_fills(s);
+    let base = opaque(if lit { on } else { off });
+    let mut g = [egui::Color32::TRANSPARENT; 6];
+    for (i, b) in [base, shade(base, 0.04), shade(base, -0.03)]
+        .into_iter()
+        .enumerate()
+    {
+        let r = crate::kit::light::Raised::at(b, s.t.depth);
+        g[2 * i] = opaque(r.top);
+        g[2 * i + 1] = opaque(r.bottom);
+    }
+    crate::kit::color::ensure_contrast_all(c, &g, 4.5)
 }
 
 /// The family's characteristic displays (round 32, ADR 0074).
@@ -148,6 +226,22 @@ pub fn lfo_card_as(
     c: &LfoCard,
     whole: bool,
 ) {
+    lfo_card_with(host, ui, s, rect, c, whole, &mut |host, ui| {
+        rate_cell(host, ui, s, Size::M)
+    });
+}
+
+/// r45:polish — [`lfo_card`] with its rate cell drawn by `rate` (Concentus's models show
+/// the rate they fix, not the stored one).
+pub fn lfo_card_with(
+    host: &mut dyn FxHost,
+    ui: &mut egui::Ui,
+    s: &Style,
+    rect: Rect,
+    c: &LfoCard,
+    whole: bool,
+    rate: &mut dyn FnMut(&mut dyn FxHost, &mut egui::Ui),
+) {
     let cell =
         |host: &mut dyn FxHost, ui: &mut egui::Ui, key: &'static str, pill: controls::Pill<'_>| {
             if whole {
@@ -164,20 +258,23 @@ pub fn lfo_card_as(
                 shape_keys(host, ui, s, SWITCH_W, c.shapes);
             }
         });
-        rate_cell(host, ui, s, Size::M);
+        rate(host, ui);
         if c.edge {
             let stepped = Shape::from_index(host.spec().get("shape")).has_edge();
-            ui.add_enabled_ui(stepped || c.shapes.is_empty(), |ui| {
+            let on = stepped || c.shapes.is_empty();
+            let r = ui.add_enabled_ui(on, |ui| {
                 cell(host, ui, "edge", &pct_pill);
             });
+            greyed_tip(ui, &r.response, on, "modfx.p.edge", "modfx.greyed.edge");
         }
         if c.swing {
             let on = synced(host);
-            ui.add_enabled_ui(on, |ui| {
+            let r = ui.add_enabled_ui(on, |ui| {
                 // 0 … 100 %, as the exported plug-ins and a typed value read it: 0 straight,
                 // 100 % the second cycle of each pair half a cycle late (an MPC's 75 %).
                 cell(host, ui, "swing", &pct_pill);
             });
+            greyed_tip(ui, &r.response, on, "modfx.p.swing", "modfx.greyed.swing");
         }
         if c.spread {
             cell(host, ui, "spread", &deg_pill);
@@ -423,8 +520,11 @@ pub fn movement_with(
             // Words in capitals; a number keeps its unit as written ("6.4 ms").
             let numeric =
                 word.starts_with(|c: char| c.is_ascii_digit() || "+-\u{2212}".contains(c));
-            let t = Text::new(word, Role::Micro, ink.dim).caps(!numeric);
-            words[slot] = canvas::put(b, pos2(rect.left() + 6.0 * k, at), align, &t, k, None);
+            // r45:polish — on a plate, as the rate is: a chart's paper ruled under «FULL»
+            // crossed it (round 45's checker, Tremor).
+            let t = Text::new(word, Role::Micro, on_plate(&ink, ink.dim)).caps(!numeric);
+            let at = pos2(rect.left() + 6.0 * k, at);
+            words[slot] = canvas::put(b, at, align, &t, k, Some(ink.plate));
         }
         let tempo = tel[tel::TEMPO];
         words[2] = if let Some(hz) = extras.hz {
@@ -550,18 +650,9 @@ pub fn mode_strip(
                 let ink = if i == now { s.t.text } else { s.hue };
                 glyph(b, g, i, ink);
                 let at = Rect::from_min_max(pos2(g.right() + 7.0 * k, r.top()), r.max);
-                // r45:polish — the chosen mode's word at 4.5:1 on its lit key, a hair lit
-                // from above too (round 45's checker: «Classic II» 3.2:1, «LFO» 3.1:1).
-                let (lit, unlit) = controls::key_fills(s);
-                let on = if i == now { lit } else { unlit };
-                let word = crate::kit::color::ensure_contrast_all(
-                    if i == now { s.t.text } else { s.t.label },
-                    &[
-                        crate::kit::color::opaque(on),
-                        crate::kit::color::shade(crate::kit::color::opaque(on), 0.06),
-                    ],
-                    4.5,
-                );
+                // r45:polish — the chosen mode's word at 4.5:1 on its key's whole ramp
+                // (round 45's checker: «Classic II» 3.2:1, «LFO» 3.1:1, «Tremolo» 4.4:1).
+                let word = key_word(s, i == now, if i == now { s.t.text } else { s.t.label });
                 let t = Text::key(name, Role::Control, word)
                     .caps(false)
                     .align(Align2::LEFT_CENTER)
@@ -609,8 +700,13 @@ pub fn mode_card(
     controls::card(ui, s, rect, Src::Key(title), None, |ui, cr| {
         let inner = cr.body;
         let k = s.k;
-        let row = s.d(26.0);
-        let gap = s.d(3.0);
+        // A card taller than its keys need (a column beside the displays): the keys grow a
+        // size step, up to 44 pt (as Nitor's list), and share what is left as gaps of up to
+        // 12 pt — never a pile on top over an empty band (round 45, `polish`, ADR 0175 rule 3).
+        let n = names.len().max(1) as f32;
+        let room = inner.height() - s.d(3.0 + 3.0 + 16.0);
+        let row = (room / n - s.d(3.0)).clamp(s.d(26.0), s.d(44.0)).floor();
+        let gap = ((room - n * row) / n).clamp(s.d(3.0), s.d(12.0)).floor();
         let mut y = inner.top();
         for (i, name) in names.iter().enumerate() {
             let r = Rect::from_min_size(pos2(inner.left(), y), vec2(inner.width(), row));
@@ -622,21 +718,21 @@ pub fn mode_card(
             let st = crate::kit::State::of(&resp, false).lit(i == now);
             with_brush(ui.painter(), |b| {
                 controls::paint_key(b, r, s, st, Src::Str(""));
+                // The glyph grows less than its key, centred on it.
+                let gs = (r.height() - 8.0 * k).min(s.d(22.0));
                 let g = Rect::from_min_size(
-                    pos2(r.left() + 6.0 * k, r.top() + 4.0 * k),
-                    vec2(r.height() - 8.0 * k, r.height() - 8.0 * k),
+                    pos2(r.left() + 6.0 * k, r.center().y - gs * 0.5),
+                    vec2(gs, gs),
                 );
                 let ink = if i == now { s.t.text } else { s.hue };
                 glyph(b, g, i, ink);
                 let at = Rect::from_min_max(pos2(g.right() + 7.0 * k, r.top()), r.max);
-                let t = Text::key(
-                    name,
-                    Role::Control,
-                    if i == now { s.t.text } else { s.t.label },
-                )
-                .caps(false)
-                .align(Align2::LEFT_CENTER)
-                .policy(Policy::Elide(Elide::End));
+                // r45:polish — 4.5:1 on the key's ramp («Classic II» 3.2:1 on its lit key).
+                let word = key_word(s, i == now, if i == now { s.t.text } else { s.t.label });
+                let t = Text::key(name, Role::Control, word)
+                    .caps(false)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End));
                 let _ = ktext::paint(b, at, &t, s.tk());
             });
             let learnt = controls::stepped_offer(ui, s, host, key, frame::tr(name), &resp);
@@ -884,11 +980,42 @@ pub fn region<R>(
     enabled: bool,
     f: impl FnOnce(&mut egui::Ui) -> R,
 ) -> R {
+    region_why(ui, rect, enabled, "modfx.greyed", "modfx.greyed.mode", f)
+}
+
+/// r45:polish — [`region`] whose help line, while it is greyed, says what (`name`) and why
+/// (`why`), both keys: a disabled control answers no hover of its own, so the card says it.
+pub fn region_why<R>(
+    ui: &mut egui::Ui,
+    rect: Rect,
+    enabled: bool,
+    name: &'static str,
+    why: &'static str,
+    f: impl FnOnce(&mut egui::Ui) -> R,
+) -> R {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect.expand(4.0)));
     if !enabled {
         child.disable();
     }
-    f(&mut child)
+    let out = f(&mut child);
+    if !enabled && ui.rect_contains_pointer(rect) {
+        hint::set_text(ui.ctx(), frame::tr(name), frame::tr(why), Caps::NONE);
+    }
+    out
+}
+
+/// r45:polish — a greyed control's help line (`name`, then why it is greyed): egui gives a
+/// disabled widget no hover, so it is said here when the pointer is over it.
+pub fn greyed_tip(
+    ui: &egui::Ui,
+    resp: &egui::Response,
+    enabled: bool,
+    name: &'static str,
+    why: &'static str,
+) {
+    if !enabled && resp.contains_pointer() {
+        hint::set_text(ui.ctx(), frame::tr(name), frame::tr(why), Caps::NONE);
+    }
 }
 
 /// What [`demo_run`] hands the signal to: a block, and the transport at its start.

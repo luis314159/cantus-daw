@@ -180,7 +180,7 @@ fn body_ui(
         Src::Key("discrimen.card.detect"),
         None,
         |ui, _| {
-            controls::column(ui, &sd, 170.0, |ui| {
+            controls::column_centred(ui, &sd, 170.0, controls::column_height(false, 1), |ui| {
                 st.mode_keys = Some(Rect::from_min_size(
                     ui.cursor().min,
                     vec2(170.0 * k, sd.d(controls::ROW)),
@@ -326,7 +326,14 @@ fn history_card(ui: &mut egui::Ui, s: &Style, rect: Rect, st: &mut State, ds: &D
                         canvas::put(b, pos2(x + 14.0 * k, y), Align2::LEFT_CENTER, &t, k, None);
                     x = at.right() + 14.0 * k;
                 }
-                let t = Text::key("discrimen.legend.mask", Role::Micro, ink.dim).caps(true);
+                // r45:polish — at 4.5:1 on its plate (4.36:1).
+                let on_plate = crate::kit::color::over(ink.plate, ink.ground);
+                let mask_ink = crate::kit::color::ensure_contrast_all(
+                    ink.dim,
+                    &[on_plate, crate::kit::color::shade(on_plate, 0.04)],
+                    4.5,
+                );
+                let t = Text::key("discrimen.legend.mask", Role::Micro, mask_ink).caps(true);
                 canvas::put(
                     b,
                     pos2(strip.right() - 2.0 * k, strip.top()),

@@ -698,15 +698,18 @@ fn envelope_view(
         }
         tt += step;
     }
+    // r45:polish — the level scale on plates at 4.5:1: the measured tail and its fill ran
+    // under it (round 45's checker: «−36» crossed, 3.4:1 on the fill).
+    let scale = crate::views::fx::modfx::on_plate(&ink, ink.dim);
     for db in [-12.0f32, -24.0, -36.0, -48.0, -60.0] {
         canvas::putf(
             b,
             pos2(rect.right() - 3.0 * k, geo.y(db) - 1.0),
             Align2::RIGHT_BOTTOM,
             Role::Micro,
-            ink.dim,
+            scale,
             tk,
-            None,
+            Some(ink.plate),
             format_args!("{db:.0}"),
         );
     }

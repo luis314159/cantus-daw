@@ -628,6 +628,19 @@ impl Dial {
     }
 }
 
+/// r45:polish — a figure on a meter's face lit in `col`: `ink` held at 4.5:1 on the face,
+/// its lit top under the lamp's glow and the glass's sheen over it (ADR 0175 rule 2; the
+/// scale's «−30» read 4.46:1, the red «0» 3.9:1).
+pub fn face_word(ink: Color32, col: Color32) -> Color32 {
+    use crate::kit::color::{over, shade};
+    let glow = over(with_alpha(col, 0.13), c(pal::FACE_LIT));
+    crate::kit::color::ensure_contrast_all(
+        ink,
+        &[c(pal::FACE_LIT), c(pal::FACE), glow, shade(glow, 0.03)],
+        4.5,
+    )
+}
+
 /// A needle meter's face in `face`, lit from behind in `col`: its scale (major ticks at
 /// `major`, minor at `minor`, positions 0 … 1), the red from `red` to the end, the needle
 /// at `needle`, the pivot's cover, the glass. The display writes the numbers.

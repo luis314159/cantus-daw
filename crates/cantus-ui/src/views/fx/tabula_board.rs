@@ -1201,7 +1201,13 @@ pub fn nameplate(b: &mut Brush, s: &Style, board: Rect) {
             Src::Key("picker.dev.tabula.name"),
             Role::Label,
             true,
-            c(pal::BRASS_DARK),
+            // r45:polish — the engraving held at 4.5:1 down the plate's whole sheen (the
+            // dark brass read 4.1:1 at its top).
+            crate::kit::color::ensure_contrast_all(
+                c(pal::BRASS_DARK),
+                &[c(pal::BRASS_LIGHT), c(pal::BRASS)],
+                4.6,
+            ),
             Align2::CENTER_CENTER,
         ),
         k,

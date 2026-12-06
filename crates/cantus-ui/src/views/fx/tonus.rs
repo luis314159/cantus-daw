@@ -228,6 +228,16 @@ const FORMANT_COLUMN: f32 = 112.0;
 
 /// The device inside the frame: the display, the front row, and the folded row.
 fn body_ui(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style, body: Rect) {
+    // r45:polish — a value's unit (the placeholder ink) held at 4.5:1 on the cards as the
+    // booth's smoked glass darkens them: on Paper «ms» read 4.1:1 on #C6B4C0, darker than
+    // any token the kit floors it on (ADR 0175 rule 2).
+    let mut glass = *s;
+    {
+        use crate::kit::skin::materials::{extremes, Surface};
+        let card = extremes(s.skin.material, Surface::Card, &s.t, s.t.deck);
+        glass.t.placeholder = crate::kit::color::ensure_contrast_all(s.t.placeholder, &card, 4.5);
+    }
+    let s = &glass;
     let k = s.k;
     let ss = cantus_engine::fx::tonus::settings(host.spec());
     let pitch_s = s.function(Function::Source);

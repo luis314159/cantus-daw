@@ -25,7 +25,7 @@ impl std::fmt::Display for Ratio {
 /// the auto gain and lookahead if on.
 pub fn mini_curve(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     let s = Style::current().function(frame::hue_of(EffectKind::Compressor));
-    let ink = Ink::of(&s);
+    let ink = super::paper_ink(&s); // r45:polish
     let cs = cantus_engine::comp_settings(spec);
     let h = space::GRID * 14.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), h), Sense::click());

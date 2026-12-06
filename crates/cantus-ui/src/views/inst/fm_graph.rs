@@ -234,7 +234,8 @@ pub(super) fn card(
         Some(disp),
     );
     let bar = cr.title;
-    let h = s.s(18.0);
+    // r45:polish — 20 tall: at 18 the lit segment's outline ran under «Graph»'s descender.
+    let h = s.s(20.0);
     let y = bar.center().y - h * 0.5;
     let mut right = bar.right() - s.s(6.0);
     let mut take = |w: f32| {
@@ -611,7 +612,12 @@ pub(super) fn editor(
                 s,
                 NAMES[o],
                 Role::Title,
-                if muted { s.t.text_dim } else { s.t.text },
+                // r45:polish — 4.5:1 on the node's own fill (a carrier's, tinted: 4.2:1).
+                crate::kit::color::ensure_contrast(
+                    if muted { s.t.text_dim } else { s.t.text },
+                    crate::kit::color::opaque(fill),
+                    4.5,
+                ),
                 Align2::CENTER_CENTER,
             );
             if !spare[o] {

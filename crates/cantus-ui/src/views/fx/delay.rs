@@ -378,17 +378,26 @@ fn heard_card(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Styl
                 ("delay.heard.darker", "delay.heard.darker_tip", true),
                 ("delay.heard.first", "delay.heard.first", false),
             ];
-            for ((label, tip, numeric), value) in rows.iter().zip(words.iter()) {
-                controls::caption(ui, s, Src::Key(label), inner);
-                controls::readout(ui, s, value, *numeric, frame::tr(tip), inner);
-                ui.add_space(4.0 * s.k);
-            }
-            let words = frame::tr(if ds.ping_pong {
+            let about = frame::tr(if ds.ping_pong {
                 "delay.heard.ping_pong"
             } else {
                 "delay.heard.straight"
             });
-            paragraph(ui, s, words, inner);
+            // The card is as tall as the echoes beside it: the facts share the height they
+            // do not need as equal gaps, never a pile on top over an empty band (round 45,
+            // ADR 0175 rule 3).
+            let para = prose::wrap(ui.ctx(), about, Role::Body, s.tk(), inner * s.k).height();
+            let fact = s.d(controls::GROUP_CAPTION + controls::ROW) + 2.0 * s.d(5.0);
+            let used = rows.len() as f32 * fact + para;
+            let spare = (ui.available_height() - used) / (rows.len() + 1) as f32;
+            let pad = spare.clamp(4.0 * s.k, s.d(40.0)).floor();
+            ui.add_space(pad - 4.0 * s.k);
+            for ((label, tip, numeric), value) in rows.iter().zip(words.iter()) {
+                controls::caption(ui, s, Src::Key(label), inner);
+                controls::readout(ui, s, value, *numeric, frame::tr(tip), inner);
+                ui.add_space(pad);
+            }
+            paragraph(ui, s, about, inner);
         });
     });
 }

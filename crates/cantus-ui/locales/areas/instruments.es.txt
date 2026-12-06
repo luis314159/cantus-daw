@@ -62,8 +62,8 @@ mod.chip.bend = INFL
 mod.chip.press = PRES
 mod.chip.slide = DESL
 mod.chip.mw = RUEDA
-mod.chip.at = POST
-mod.chip.pb = INFL
+mod.chip.at = AT
+mod.chip.pb = PB
 mod.chip.expr = EXPR
 mod.chip.sus = SOST
 

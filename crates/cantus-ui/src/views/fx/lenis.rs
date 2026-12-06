@@ -345,8 +345,14 @@ fn band_card(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style
     let n = st.band.min(FOCUS_BANDS - 1);
     let on_key = band_key(n, "on");
     let on = host.spec().get(on_key) >= 0.5;
+    let full = ui.opacity();
     let (_, clicked, lamp) =
         controls::card_lamp_live(ui, s, rect, Src::Key("lenis.card.band"), on, |ui, _| {
+            // r45:polish — an off band's card at full strength (ADR 0175 rule 2: a control that
+            // looks disabled but works is text): the chooser picks which band the card shows
+            // whatever its lamp, and the knobs still set the off band, as its handle on the
+            // screen does; the title's lamp says it is off. Faded, its words read 1.5–2.7:1.
+            ui.set_opacity(full);
             controls::column(ui, s, CHOOSER_W, |ui| {
                 controls::caption(ui, s, Src::Key("lenis.l.band"), CHOOSER_W);
                 const NUMBERS: [Src<'static>; FOCUS_BANDS] = [

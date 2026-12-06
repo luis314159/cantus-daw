@@ -131,12 +131,14 @@ pub fn show(
         with_alpha(c(pal::STAR), 0.22),
     );
     art::frost(b, g, k, frozen);
-    // The scale's names over the frost (v2 note: the frost hid "+48 st"), on a plate when
-    // the glass is frosted, as the words are.
-    let plate = (frozen > 0.01).then(|| with_alpha(ink.ground, 0.85));
+    // r45:polish — the glass's sheen before the words, and every word on a plate of the
+    // night: the stars, the falling streaks, the bands' glow and the sheen's edge ran
+    // through «EIGHT SECONDS AGO», the figures' line and «+24 st» (round 45's checker).
+    art::glass(b, g, k);
+    // The scale's names over the frost (v2 note: the frost hid "+48 st").
+    let plate = Some(with_alpha(ink.ground, PLATE));
     rows(b, s, ink, &sky, spec, view, Some(plate));
     words(b, s, ink, g, &sky, now, spec);
-    art::glass(b, g, k);
     rails(b, s, fr, g, &sky, spec, view);
     ducking(b, s, ink, fr, g, now, spec);
 }
@@ -369,11 +371,7 @@ fn rows(
             Role::Micro,
             // r45:polish — 4.5:1 on the sky behind it (round 44's review #87: 4.43:1; the
             // checker: 3.4:1 low on the scale, where the sky is lit).
-            crate::kit::color::ensure_contrast_all(
-                mix(col, ink.text, 0.25),
-                &[ink.ground, ink.look.ground_top, shade_up(ink.ground)],
-                4.5,
-            ),
+            on_plate(ink, mix(col, ink.text, 0.25)),
             k,
             plate,
             format_args!("{} st", Signed(st)),
@@ -620,14 +618,14 @@ fn words(
 ) {
     let k = s.k;
     let left = g.left() + 10.0 * k;
-    // On frosted glass the words sit on a plate.
-    let frosted = spec.get("freeze") >= 0.5 || now.freeze > 0.01;
-    let plate = frosted.then(|| with_alpha(ink.ground, 0.85));
+    // r45:polish — every word on a plate of the night (the stars and the streaks crossed
+    // them), its ink at 4.5:1 there.
+    let plate = Some(with_alpha(ink.ground, PLATE));
     canvas::put(
         b,
         pos2(left, g.top() + 8.0 * k),
         Align2::LEFT_TOP,
-        &Text::key("caelum.d.sky", Role::Micro, ink.dim),
+        &Text::key("caelum.d.sky", Role::Micro, on_plate(ink, ink.dim)),
         k,
         plate,
     );
@@ -644,7 +642,7 @@ fn words(
             at,
             Align2::LEFT_TOP,
             Role::Micro,
-            ink.text,
+            on_plate(ink, ink.text),
             k,
             plate,
             format_args!(
@@ -663,7 +661,7 @@ fn words(
             at,
             Align2::LEFT_TOP,
             Role::Micro,
-            ink.text,
+            on_plate(ink, ink.text),
             k,
             plate,
             format_args!(
@@ -721,11 +719,25 @@ fn words(
             b,
             pos2(x, foot),
             align,
-            &Text::key(key, Role::Micro, ink.dim),
+            &Text::key(key, Role::Micro, on_plate(ink, ink.dim)),
             k,
             plate,
         );
     }
+}
+
+/// r45:polish — how much of the night a word's plate lays over the sky.
+const PLATE: f32 = 0.9;
+
+/// r45:polish — `c` as a word on its plate of the night, wherever in the sky it lies: on
+/// the ground, the lit top and the sky a step lit (the horizon's glow), each under the
+/// plate.
+fn on_plate(ink: &Ink, c: egui::Color32) -> egui::Color32 {
+    use crate::kit::color::over;
+    let plate = with_alpha(ink.ground, PLATE);
+    let lit = crate::kit::color::shade(ink.ground, 0.25);
+    let under = [ink.ground, ink.look.ground_top, shade_up(ink.ground), lit];
+    crate::kit::color::ensure_contrast_all(c, &under.map(|g| over(plate, g)), 4.5)
 }
 
 /// The scales engraved on the frame: a tick each second along the foot (longer at the

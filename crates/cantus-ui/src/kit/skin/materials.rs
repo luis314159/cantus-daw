@@ -188,7 +188,16 @@ pub fn finish(
         // fx3:arca — beaten paint: the vinyl's pebbles read as dimples under a metallic
         // sheen above and depth below (one tile shared: the layer atlas keeps its room).
         Material::Hammered => {
-            textures::lay_rounded(b, rect, r, Tile::Tolex, t.light, 0.20 * tex);
+            // r45:polish — the dimples quieter (0.20 before) and, on the header, a whisper:
+            // their pits and peaks crossed the unit's name and its context at 1.9:1 from
+            // pixel to pixel (Arca, Cedo, Purus; ADR 0175 rule 1), and a card's legend at
+            // 1.6:1.
+            let dimples = if surface == Surface::Header {
+                0.09
+            } else {
+                0.16
+            };
+            textures::lay_rounded(b, rect, r, Tile::Tolex, t.light, dimples * tex);
             let stops = [
                 (0.0, light(0.10)),
                 (0.30, light(0.02)),
@@ -258,7 +267,7 @@ fn peaks(m: Material, surface: Surface, dark: bool) -> (f32, f32, &'static [(Til
         Material::Wood => (0.08, 0.10, &[(Tile::Varnished, 0.30)]),
         Material::Tolex => (0.03, 0.08, &[(Tile::Tolex, 0.16)]),
         Material::FineTolex => (0.02, 0.06, &[(Tile::TolexFine, 0.10)]), // fx3:tabula
-        Material::Hammered => (0.10, 0.14, &[(Tile::Tolex, 0.20)]),      // fx3:arca
+        Material::Hammered => (0.10, 0.14, &[(Tile::Tolex, 0.16)]),      // fx3:arca
         // The reflection lies over the smoke: counting it alone is the lighter bound.
         Material::Glass => (0.05, 0.36, &[]),
         Material::Paper => (0.04, 0.04, &[(Tile::Paper, 0.16)]),

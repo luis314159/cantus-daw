@@ -283,27 +283,31 @@ fn transfer_plot(
         b.circle(p, 3.2 * k, Fill::Solid(second));
     }
     // The reduction in large figures in the plot's empty corner, the ratio where it works.
+    // r45:polish — both on one plate: the grid's lines ran through them (ADR 0175 rule 1).
     let at = pos2(plot.left() + 8.0 * k, plot.top() + 6.0 * k);
-    let t = canvas::put(
-        b,
-        at,
-        Align2::LEFT_TOP,
-        &Text::key("vinculum.d.reduction", Role::Micro, ink.dim),
-        k,
-        None,
-    );
     let gr = if now.seen { now.gr } else { 0.0 };
-    let big = canvas::putf(
+    let name = Text::key("vinculum.d.reduction", Role::Micro, ink.dim);
+    let figure = format!("{gr:.1} dB");
+    let big = Text::new(&figure, Role::Hero, second).caps(false);
+    let (nw, bw) = (
+        crate::kit::text::measure(b.ctx(), &name, k),
+        crate::kit::text::measure(b.ctx(), &big, k),
+    );
+    let card = Rect::from_min_size(at, vec2(nw.x.max(bw.x), nw.y + 2.0 * k + bw.y));
+    b.rrect(
+        b.snap_rect(card.expand2(vec2(4.0 * k, 2.0 * k))),
+        2.0 * k,
+        Fill::Solid(ink.plate),
+    );
+    let t = canvas::put(b, at, Align2::LEFT_TOP, &name, k, None);
+    canvas::put(
         b,
         pos2(at.x, t.bottom() + 2.0 * k),
         Align2::LEFT_TOP,
-        Role::Hero,
-        second,
+        &big,
         k,
         None,
-        format_args!("{gr:.1} dB"),
     );
-    let _ = big;
     // The ratio now and the threshold in the corner under the curve (it bends away from
     // there), each on a plate.
     let plate = Some(ink.plate);

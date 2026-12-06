@@ -541,7 +541,7 @@ fn paint(
             // held at 4.5:1 as a word: the scale read 3.6:1, round 44's review #41.)
             let at = pos2(plot.right() - 3.0 * k, y - 1.0);
             let plate = Some(ink.plate);
-            let tone = ink.word(tone);
+            let tone = crate::views::fx::modfx::on_plate(&ink, tone); // r45:polish — on its plate too («−6» 4.3:1)
             if db == 0.0 {
                 canvas::putf(
                     b,

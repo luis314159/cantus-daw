@@ -139,7 +139,7 @@ fn body_ui(
             controls::param_with(ui, &sm, host, "shift", Size::XL, Some(&shift_pill));
             controls::param_with(ui, &sm, host, "fb", Size::M, Some(&modfx::pct_pill));
             controls::param_with(ui, &sm, host, "lfo", Size::M, Some(&swing_pill));
-            controls::column(ui, &sm, SIDE_W, |ui| {
+            controls::column_centred(ui, &sm, SIDE_W, controls::column_height(true, 1), |ui| {
                 controls::caption(ui, &sm, Src::Key("translatio.side_caption"), SIDE_W);
                 let labels = SIDE_KEYS.map(Src::Key);
                 controls::segmented_param(ui, &sm, host, "side", &labels, SIDE_W);

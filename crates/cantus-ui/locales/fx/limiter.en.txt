@@ -37,6 +37,7 @@ fx.lim.dither = Dither
 fx.lim.dither_tip = TPDF dither for a lower word length. Only the last thing before the file should dither. Digital silence stays silent.
 fx.lim.shape = Noise shaping
 fx.lim.shape_tip = Where the dither's noise goes.
+lim.shape.idle = Shapes the dither's noise: choose a dither word length first.
 fx.lim.target = Target
 
 # Styles: name, what it is for, and the words for its engine.

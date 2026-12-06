@@ -1,3 +1,3 @@
 # case-substring	kind (contrast|crossed|cut|collision|*)	word regex	reason (ADR 0175 §2; each also commented beside its painter)
-dev-limiter	contrast	^(Shaping|Forma)	the shaping field is drawn disabled while the clipper is off (the kit's disabled ink; its help line says why)
 dev-purus	contrast	^[0-9]+$	the cutting mat's printed rule along the face's top: the material's print, not information (a mat's centimetre numbers)
+dev-exemplar	crossed	^Loop$	the Edit view scrolls under its pinned Macros band: at the shot's scroll the sample card's mode row stands at the viewport's edge and the band's top runs under its descender (scrolled content at a viewport edge, not a line through a word; sampler_wave::sample_card)

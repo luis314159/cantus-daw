@@ -167,6 +167,9 @@ pub fn show(
     }
     trails(b, k, view, now, frozen, size_ms, plot, grain_col);
     let level = spec.get("clevel");
+    // r45:polish — the grains' pitches on their own plate (a pitch's dashed degree or the
+    // position's guide passed through «+19»), at 4.5:1 behind the glass.
+    let word_col = art::glass_word(ink.ground, grain_col, None);
     let mut words: [Rect; 16] = [Rect::NOTHING; 16];
     for (n, &(p, pitch)) in now.shown().iter().enumerate() {
         let x = plot.right() - p.clamp(0.0, 1.0) * plot.width();
@@ -175,11 +178,18 @@ pub fn show(
         grain(b, k, pos2(x, y), gw, shape, grain_col, level);
         // Its pitch beside it, where no other's is.
         let txt = format!("{:+.0}", st);
-        let t = Text::new(&txt, Role::Micro, grain_col).caps(false);
+        let t = Text::new(&txt, Role::Micro, word_col).caps(false);
         let sz = crate::kit::text::measure(b.ctx(), &t, k);
         let at = Align2::CENTER_BOTTOM.anchor_size(pos2(x, y - 5.5 * k), sz);
         if plot.contains_rect(at) && words.iter().all(|w| !w.expand(1.0 * k).intersects(at)) {
-            canvas::put(b, at.center(), Align2::CENTER_CENTER, &t, k, None);
+            canvas::put(
+                b,
+                at.center(),
+                Align2::CENTER_CENTER,
+                &t,
+                k,
+                Some(with_alpha(shade(ink.ground, -0.015), 0.92)),
+            );
             if let Some(slot) = words.get_mut(n) {
                 *slot = at;
             }
@@ -339,6 +349,10 @@ fn labels(
     size_ms: f32,
     grain_col: egui::Color32,
 ) {
+    // r45:polish — the tube's words at 4.5:1 on its lit middle and the glass.
+    let dim = art::glass_word(ink.ground, ink.dim, None);
+    let text = art::glass_word(ink.ground, ink.text, None);
+    let grain_col = art::glass_word(ink.ground, grain_col, None);
     for st in [-24i32, -12, 0, 12, 24] {
         let y = plot.center().y - st as f32 / 24.0 * plot.height() * 0.5;
         canvas::putf(
@@ -346,7 +360,7 @@ fn labels(
             pos2(plot.left() - 5.0 * k, y),
             Align2::RIGHT_CENTER,
             Role::Micro,
-            ink.dim,
+            dim,
             k,
             None,
             format_args!("{st:+}{}", if st == 24 { " st" } else { "" }),
@@ -359,7 +373,7 @@ fn labels(
         Align2::LEFT_TOP,
         "fractus.d.past",
         Role::Micro,
-        ink.dim,
+        dim,
         k,
     );
     canvas::put_key(
@@ -368,7 +382,7 @@ fn labels(
         Align2::RIGHT_TOP,
         "fractus.d.now",
         Role::Micro,
-        ink.dim,
+        dim,
         k,
     );
     let count = canvas::putf(
@@ -376,14 +390,14 @@ fn labels(
         pos2(plot.left() + 4.0 * k, plot.top() - 12.0 * k),
         Align2::LEFT_BOTTOM,
         Role::Micro,
-        ink.text,
+        text,
         k,
         None,
         format_args!("{} {:.0}", tr("fractus.d.grains"), now.grains.max(0.0)),
     );
     // The position over its line, kept inside the tube and clear of the count.
     let pos_w = format!("{} {:.0} ms", tr("fractus.l.position"), pos_ms);
-    let t = Text::new(&pos_w, Role::Micro, ink.dim).caps(false);
+    let t = Text::new(&pos_w, Role::Micro, dim).caps(false);
     let sz = crate::kit::text::measure(b.ctx(), &t, k);
     let x = px.clamp(plot.left() + sz.x * 0.5, plot.right() - sz.x * 0.5);
     let at = Align2::CENTER_BOTTOM.anchor_size(pos2(x, plot.top() - 12.0 * k), sz);

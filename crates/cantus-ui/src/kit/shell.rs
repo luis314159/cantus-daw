@@ -108,6 +108,27 @@ pub struct Preset<'a> {
     pub name: &'a str,
     pub modified: bool,
     pub favourite: bool,
+    /// r45:polish — what the name takes at 100 % ([`preset_w`]; 0: not measured). A squeezed
+    /// header gives up the well's *spare* width first — down to what its name needs — then
+    /// the swap key's word, and only then the well down to its least.
+    pub width: f32,
+}
+
+/// r45:polish — the width a preset's name takes in the well at 100 %, as
+/// [`paint_header`] sets it (its gold dot too when modified).
+pub fn preset_w(ctx: &egui::Context, name: &str, modified: bool) -> f32 {
+    let s = Style::plain();
+    let role = if modified {
+        Role::Placeholder
+    } else {
+        Role::Body
+    };
+    let w = text::measure(ctx, &Text::new(name, role, s.t.text), s.t.text_scale).x;
+    if modified {
+        w + 10.0
+    } else {
+        w
+    }
 }
 
 /// What the header shows. Every optional part is left out when `None`.
@@ -233,12 +254,14 @@ pub fn header_rects(rect: Rect, s: &Style, h: &Header<'_>) -> HeaderRects {
     // What the name needs: its plate (measured by the frame or the shell), else about
     // 110 pt; the context is dimmed and secondary — it shows only where there is room.
     let wants = if h.name_w > 0.0 { h.name_w } else { 110.0 } * s.k;
-    // Squeezed, the header gives up, in turn: the preset well's spare width, the swap cap's
-    // word, undo and redo, then A/B — never a letter of the name (fx/final: at the narrowest
-    // window "Chorda" read "Chor…"). (r45:polish — the well first: a key that loses its word
-    // loses its name; Translatio's Spanish title took «Cambiar» before the well gave room.)
+    // Squeezed, the header gives up, in turn: the preset well's spare width (down to what its
+    // name needs), the swap cap's word, the well down to its least, undo and redo, then A/B —
+    // never a letter of the name (fx/final: at the narrowest window "Chorda" read "Chor…").
+    // (r45:polish — the well's spare room first: a key that loses its word loses its name,
+    // Translatio's Spanish title took «Cambiar» before the well gave room; but a preset cut to
+    // «Prede…» while the key kept its word is worse — the third session's sweep 5.)
     let mut r = header_rects_with(rect, s, h, 0);
-    for level in 1..=4 {
+    for level in 1..=5 {
         if r.name.width() + 0.5 >= wants {
             break;
         }
@@ -305,8 +328,9 @@ pub fn calm_mask(r: &mut HeaderRects, c: Option<&WindowCtl>) {
     }
 }
 
-/// Lay the header out, squeezed by `level` (0: everything; 1: the preset well at its least;
-/// 2: the swap cap compact; 3: no undo and redo; 4: no A/B).
+/// Lay the header out, squeezed by `level` (0: everything; 1: the preset well down to what its
+/// name needs; 2: the swap cap compact; 3: the well at its least; 4: no undo and redo; 5: no
+/// A/B).
 fn header_rects_with(rect: Rect, s: &Style, h: &Header<'_>, level: u8) -> HeaderRects {
     let compact = level >= 2;
     let cy = rect.center().y;
@@ -359,12 +383,12 @@ fn header_rects_with(rect: Rect, s: &Style, h: &Header<'_>, level: u8) -> Header
         let at = take(w);
         r.views = Some(Rect::from_center_size(at.center(), Vec2::new(w, 22.0 * k)));
     }
-    if h.undo.is_some() && level < 3 {
+    if h.undo.is_some() && level < 4 {
         let _ = take(6.0 * k);
         r.redo = Some(sq(take(icon).center(), icon));
         r.undo = Some(sq(take(icon).center(), icon));
     }
-    if h.ab.is_some() && level < 4 {
+    if h.ab.is_some() && level < 5 {
         let _ = take(6.0 * k);
         let at = take(52.0 * k);
         r.ab = Some(Rect::from_center_size(
@@ -387,7 +411,16 @@ fn header_rects_with(rect: Rect, s: &Style, h: &Header<'_>, level: u8) -> Header
         } else {
             150.0 * k
         };
-        let least = if level >= 1 { 80.0 } else { 120.0 };
+        // What the name needs: its text, the star and the caret (22 and 21 pt).
+        let fits = h
+            .preset
+            .filter(|p| p.width > 0.0)
+            .map_or(80.0, |p| (p.width + 43.0).clamp(80.0, 120.0));
+        let least = match level {
+            0 => 120.0,
+            1 | 2 => fits,
+            _ => 80.0,
+        };
         let w = (PRESET_W * k)
             .min(tools_left - name_left - need - 2.0 * step - 16.0 * k)
             .max(least * k);
@@ -913,6 +946,30 @@ pub fn layout_bands(grid: &mut Grid, s: &Style, b: &Bands) -> BandRects {
         mods: Rect::from_min_max(Pos2::new(split + 4.0 * s.k, row.top()), row.max),
         keyboard,
     }
+}
+
+/// The modulation card's narrowest, at 100 %: three chips a row and its margins.
+pub const MODS_LEAST: f32 = 3.0 * 58.0 + 2.0 * 6.0 + 16.0;
+
+/// The macro card as wide as its macros `need` (screen points, margins included), the
+/// modulation card beside it taking the rest — never a full-width band holding two knobs
+/// (round 45, `polish`, ADR 0175 rule 3). The modulation card asks for its `chips` on one
+/// row; when both fit and the macros `spread` (four or more, in columns), the macros take what
+/// the chips leave. The modulation card never goes under [`MODS_LEAST`]. // r45:polish
+pub fn fit_macros(br: &mut BandRects, s: &Style, need: f32, chips: usize, spread: bool) {
+    let gap = 4.0 * s.k;
+    let row = br.macros.union(br.mods);
+    let chips = chips.max(3) as f32;
+    let mods = (16.0 + chips * 58.0 + (chips - 1.0) * 6.0) * s.k;
+    let most = (row.width() - gap - MODS_LEAST * s.k).max(120.0 * s.k);
+    let want = if spread {
+        need.max(row.width() - gap - mods)
+    } else {
+        need
+    };
+    let split = row.left() + want.clamp(120.0 * s.k, most).round();
+    br.macros = Rect::from_min_max(row.min, Pos2::new(split, row.bottom()));
+    br.mods = Rect::from_min_max(Pos2::new(split + gap, row.top()), row.max);
 }
 
 /// One macro: its name, position (0…1) and readout.
@@ -1562,6 +1619,7 @@ mod tests {
                 name: "Default",
                 modified: false,
                 favourite: false,
+                width: 0.0,
             }),
             ab: Some(Ab::A),
             undo: Some((false, false)),
@@ -1589,6 +1647,57 @@ mod tests {
         }
     }
 
+    /// r45:polish (third session's sweep 5) — squeezed, the well gives up only its spare width
+    /// before the swap key's word: a preset is never cut («Prede…», Translatio in Spanish at
+    /// 100 %) while the swap key still shows its word; with less room still, the word goes
+    /// first and the name is still never cut.
+    #[test]
+    fn a_preset_is_not_cut_while_the_swap_key_keeps_its_word() {
+        let s = Style::new(super::super::Tokens::slate());
+        let h = Header {
+            name: "Translatio desplazador de frecuencia",
+            context: "(Inserto 2 · Canal 1 · Bombo)",
+            hue: Function::Mod,
+            preset: Some(Preset {
+                name: "Predeterminado",
+                modified: false,
+                favourite: false,
+                width: 76.0,
+            }),
+            ab: Some(Ab::A),
+            undo: Some((false, false)),
+            views: None,
+            views_w: 0.0,
+            bypassed: Some(false),
+            help: false,
+            name_w: 430.0,
+            window: Some(WindowCtl::ALL),
+        };
+        let mut squeezed = 0;
+        for w in (700..=1400).step_by(10) {
+            let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(w as f32, 36.0));
+            let r = header_rects(rect, &s, &h);
+            let well = r.preset.expect("a well");
+            let swap = r.window.and_then(|x| x.swap).expect("a swap key");
+            let worded = swap.width() >= window_ctl::SWAP_W - 0.01;
+            if well.width() + 0.01 < 76.0 + 43.0 {
+                squeezed += 1;
+                assert!(
+                    !worded,
+                    "{w} pt: the preset is cut while the swap key has its word"
+                );
+            }
+            if r.name.width() + 0.5 < 430.0 {
+                // Past every level: the name may only lose room once all else is gone.
+                assert!(
+                    r.ab.is_none(),
+                    "{w} pt: the name is cut with A/B still there"
+                );
+            }
+        }
+        assert!(squeezed > 0, "the range reaches a squeezed well");
+    }
+
     #[test]
     fn the_header_parts_never_overlap() {
         let s = Style::new(super::super::Tokens::slate());
@@ -1601,6 +1710,7 @@ mod tests {
                 name: "Glass Pluck",
                 modified: true,
                 favourite: false,
+                width: 0.0,
             }),
             ab: Some(Ab::A),
             undo: Some((true, false)),

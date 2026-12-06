@@ -264,7 +264,7 @@ fn body_ui(
                 .max_rect(p.knob)
                 .layout(egui::Layout::top_down(egui::Align::Center)),
         );
-        sun_knob(host, &mut child, s);
+        sun_knob(host, &mut child, s, &p); // r45:polish
     }
     if reading.seen {
         ui.ctx().request_repaint();
@@ -285,10 +285,20 @@ fn body_ui(
 /// The amount, an XL knob in the corona's middle — drawn in the style of the glass it sits
 /// on ([`sun_style`]), never in the theme's card ink (cantus-6f: dark words on the dark
 /// glass in Slate Lapis Paper).
-fn sun_knob(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style) {
+// r45:polish — `p`, for the halo under its words.
+fn sun_knob(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, p: &corona::Parts) {
     use super::controls;
     use crate::kit::text::Src;
-    let s = &sun_style(s);
+    // r45:polish — its words held on the glass as the halo lights it round the knob (Amount
+    // read 2.9:1 at 35 %), from the sun's full bloom to the glass beyond (these seven
+    // lines).
+    let amount = host.spec().get("amount");
+    let mut worn = sun_style(s);
+    let under = [0.0, 76.0, 1.0e4].map(|d| corona::halo_at(s, p, amount, d * s.k));
+    for c in [&mut worn.t.text_dim, &mut worn.t.text, &mut worn.t.label] {
+        *c = crate::kit::color::ensure_contrast_all(*c, &under, 4.6);
+    }
+    let s = &worn;
     let spec = host.spec();
     let Some(info) = spec.kind.param("amount") else {
         return;

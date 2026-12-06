@@ -49,3 +49,5 @@ preset.flexus.manual = Hand-set comb
 fx.flexus.rel.short = Rel
 fx.flexus.depth.short = Depth
 flexus.card.path = Path
+# r45:polish — why the delay is greyed.
+flexus.greyed.delay = Through zero sweeps the wet round the dry: it sets the delay itself.

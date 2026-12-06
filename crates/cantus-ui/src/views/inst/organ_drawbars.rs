@@ -274,7 +274,7 @@ fn paint_bar(
         RaisedOpts {
             k: s.k,
             depth: t.depth,
-            groove: Some(0.5),
+            groove: None,
             ..Default::default()
         },
     );
@@ -285,12 +285,26 @@ fn paint_bar(
         b.rrect_stroke(handle.expand(s.s(1.0)), s.r(4.0), s.s(1.5), s.hue);
     }
     let digit = ["0", "1", "2", "3", "4", "5", "6", "7", "8"][v.round().clamp(0.0, 8.0) as usize];
-    let _ = ktext::paint(
-        b,
-        handle,
-        &Text::new(digit, Role::Value, on_fill(base)).align(Align2::CENTER_CENTER),
-        s.tk(),
-    );
+    let text = Text::new(digit, Role::Value, on_fill(base)).align(Align2::CENTER_CENTER);
+    // r45:polish — the cap's grip groove stops 2 pt short of its figure on either side: run
+    // across the cap it went through the digit's middle (ADR 0175 rule 1, a tick stops short
+    // of its label). A Hammond's cap carries its number on a clean face; the groove keeps the
+    // cap's shape either side.
+    let face = b.snap_rect(handle).shrink(b.px());
+    let y = b.snap_mid(face.top() + face.height() * 0.5);
+    let half = ktext::measure(b.ctx(), &text, s.tk()).x * 0.5 + s.s(2.0);
+    let groove = light::Raised::at(base, t.depth).groove;
+    let cx = handle.center().x;
+    let px = b.px();
+    for (x0, x1) in [
+        (face.left() + px, cx - half),
+        (cx + half, face.right() - px),
+    ] {
+        if x1 - x0 > px {
+            b.hline(x0, x1, y, px, groove);
+        }
+    }
+    let _ = ktext::paint(b, handle, &text, s.tk());
 }
 
 /// The outline of a drawbar on a display of a look of its own: the display's rule pushed

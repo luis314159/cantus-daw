@@ -171,12 +171,8 @@ pub fn paint(
             )
         } else if i == selected {
             sel_text
-        } else if hovered == Some(i) {
-            super::color::ensure_contrast(s.t.text, super::color::opaque(base), 4.5)
-        } else if s.t.dark {
-            super::color::ensure_contrast(s.t.text_dim, super::color::opaque(base), 4.5)
         } else {
-            super::color::ensure_contrast(s.t.label, super::color::opaque(base), 4.5)
+            rest_ink(s, base, hovered == Some(i))
         };
         let t = Text {
             src: *label,
@@ -186,7 +182,15 @@ pub fn paint(
             policy: Policy::Abbreviate,
             color: f(color),
         };
-        let _ = text::paint(b, seg.shrink2(egui::vec2(s.s(4.0), 0.0)), &t, s.tk());
+        // r45:polish — over the hue's underline the word is centred on what lies above it, so
+        // a descender never reaches the line (Exemplar's «Loop»: its «p» on a dark violet);
+        // every segment of an underlined control alike, so its words keep one baseline.
+        let word_box = if !lamp {
+            Rect::from_min_max(seg.min, Pos2::new(seg.right(), seg.bottom() - s.s(4.0)))
+        } else {
+            seg
+        };
+        let _ = text::paint(b, word_box.shrink2(egui::vec2(s.s(4.0), 0.0)), &t, s.tk());
     }
     if st.focused {
         focus_ring(b, rect, r, s);
@@ -362,6 +366,28 @@ fn paint_slate(
     }
 }
 
+/// r45:polish — an unchosen segment's word, held on the recess as painted, not its flat base:
+/// its gradient runs a shade either side and its inner shadow darkens the top (Paper at
+/// 100 %: the unchosen words read 4.27–4.41:1; roll's finding). The chosen word keeps the
+/// full-strength text on its raised cap; the unchosen the dim (dark) or label (light) ink.
+fn rest_ink(s: &Style, base: egui::Color32, hovered: bool) -> egui::Color32 {
+    let o = super::color::opaque(base);
+    let well = rest_planes(o);
+    let ink = if hovered {
+        s.t.text
+    } else if s.t.dark {
+        s.t.text_dim
+    } else {
+        s.t.label
+    };
+    super::color::ensure_contrast_all(ink, &well, 4.6)
+}
+
+/// What an unchosen word lies on: the recess's base and its gradient's two ends.
+fn rest_planes(o: egui::Color32) -> [egui::Color32; 3] {
+    [o, shade(o, -0.05), shade(o, 0.03)]
+}
+
 #[cfg(test)]
 mod on_step_tests {
     use super::*;
@@ -383,6 +409,29 @@ mod on_step_tests {
             }
         }
         out
+    }
+
+    /// r45:polish — an unchosen word at 4.5:1 on its recess as painted, in every unit's
+    /// face and colourway of every shipped theme (roll's finding in Paper at 100 %), resting
+    /// and hovered; the chosen word stays apart from it.
+    #[test]
+    fn an_unchosen_word_holds_on_the_recess_in_every_theme() {
+        let mut bad = Vec::new();
+        for (name, s) in styles() {
+            let (_, base) = fills(&s);
+            let planes = rest_planes(opaque(base));
+            for hovered in [false, true] {
+                let ink = rest_ink(&s, base, hovered);
+                let worst = planes
+                    .iter()
+                    .map(|p| contrast(ink, *p))
+                    .fold(f32::MAX, f32::min);
+                if worst < 4.5 {
+                    bad.push(format!("{name} hovered={hovered}: {worst:.2}"));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
     }
 
     #[test]

@@ -49,3 +49,5 @@ preset.flexus.manual = Peine a mano
 fx.flexus.rel.short = Lib.
 fx.flexus.depth.short = Rango
 flexus.card.path = Camino
+# r45:polish — por qué el retardo está en gris.
+flexus.greyed.delay = Por cero, el húmedo barre alrededor del seco: fija el retardo él mismo.

@@ -918,6 +918,20 @@ fn body_ui(
     tel: &cantus_engine::Telemetry,
     sr: f32,
 ) {
+    // r45:polish — the cells' units held at 4.5:1 with a margin on the cards' smoked glass
+    // where it is darkest, at their foot (Paper: «dB», «ms», «kHz» 4.1:1): the finish's
+    // ramp as `skin::materials::finish` lays it on a card (these eight lines).
+    let s = &{
+        use crate::kit::color::{ensure_contrast_all, over, with_alpha};
+        let mut x = *s;
+        let d = x.t.depth.clamp(0.0, 1.5).max(0.35);
+        let foot = over(
+            with_alpha(x.t.dark_shade, (0.36 * 0.55 * d).min(1.0)),
+            x.t.deck,
+        );
+        x.t.placeholder = ensure_contrast_all(x.t.placeholder, &[x.t.deck, foot], 4.6);
+        x
+    };
     let k = s.k;
     let mut g = Grid::new(body, s);
     let area = g.rest();
@@ -1805,6 +1819,13 @@ fn display_words(
     let tk = s.tk();
     let (level, gain, lanes) = (geo.level, geo.gain, geo.lanes);
     let plate = Some(ink.plate);
+    // r45:polish — the mid and side legend's words in the hue held at 4.5:1 with a margin on
+    // their plate over the ground («mid», «side» 4.49:1).
+    let legend = crate::kit::color::ensure_contrast(
+        ink.hue,
+        crate::kit::color::over(ink.plate, ink.ground),
+        4.6,
+    );
     let micro = |b: &mut Brush, at: Pos2, align: Align2, args: fmt::Arguments<'_>| {
         canvas::putf(b, at, align, Role::Micro, ink.dim, tk, None, args)
     };
@@ -1970,6 +1991,10 @@ fn display_words(
             );
         }
         let dot = pos2(geo.x(centre_hz(lay, bnd)), geo.y_gain(band.gain_db));
+        // r45:polish — the number on its dot laid again as its plate: the curves are drawn
+        // after the dots and ran through «3» and «4» (round 45's sweep, 6–12 edge pixels).
+        let disc = if band.on { color } else { ink.ground }; // r45:polish
+        b.circle(dot, (DOT_R - 0.75) * k, Fill::Solid(disc)); // r45:polish
         canvas::putf(
             b,
             dot,
@@ -1994,7 +2019,7 @@ fn display_words(
                 pos2(x, y),
                 Align2::RIGHT_CENTER,
                 Role::Micro,
-                ink.hue,
+                legend, // r45:polish
                 tk,
                 plate,
                 format_args!("{}", frame::tr(key)),
@@ -2041,7 +2066,7 @@ fn display_words(
                 pt + vec2(4.0 * k, dy),
                 align,
                 Role::Micro,
-                ink.hue,
+                legend, // r45:polish
                 tk,
                 80.0 * k,
                 plate,

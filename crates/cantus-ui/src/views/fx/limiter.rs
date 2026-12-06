@@ -1304,10 +1304,12 @@ fn tagged(
     args: std::fmt::Arguments<'_>,
 ) -> Rect {
     // r45:polish — the pair at 4.5:1 on its plate as it lies on the display's `ground` (round
-    // 44's review, paper: «OBJETIVO −14.0 LUFS» 3.57:1).
-    let color = plate.map_or(color, |p| {
-        crate::kit::color::ensure_contrast(color, crate::kit::color::over(p, ground), 4.5)
-    });
+    // 44's review, paper: «OBJETIVO −14.0 LUFS» 3.57:1). The plate is laid whole (that
+    // colour, opaque): a see-through one let the level's fill darken it under the words
+    // (round 45's sweep: «TARGET» 4.2:1 and «−1.0 dBTP» 4.3:1 over the music).
+    let plate = plate.map(|p| crate::kit::color::over(p, ground));
+    // A margin over 4.5 for the plate's edge and the glyphs' smoothing.
+    let color = plate.map_or(color, |p| crate::kit::color::ensure_contrast(color, p, 4.6));
     let wt = Text::new(word, Role::Micro, color).caps(true);
     let ws = ktext::measure(b.ctx(), &wt, k);
     let gap = 4.0 * k;
@@ -3143,12 +3145,16 @@ fn output_card(
                     frame::tr("fx.lim.dither"),
                     frame::tr("fx.lim.dither_tip"),
                 );
-                // Its shaping, when it dithers.
-                ui.add_enabled_ui(ls.dither > 0, |ui| {
+                // Its shaping, when it dithers. Resting, it wears the theme's own disabled ink
+                // (round 45, `polish`: the face's tint of it read 2.6:1) and says why.
+                let dithers = ls.dither > 0;
+                let mut sr = *s;
+                sr.t.disabled = crate::kit::tokens::current().disabled;
+                ui.add_enabled_ui(dithers, |ui| {
                     let id = ui.id().with("lim-shape");
                     let r = ui.scope(|ui| {
                         let name = frame::tr("fx.lim.shape");
-                        controls::field_key(ui, s, host, "shape", id, &st.words.shape, name, sw)
+                        controls::field_key(ui, &sr, host, "shape", id, &st.words.shape, name, sw)
                     });
                     if let Some(at) = r.inner {
                         let items: [_; 3] = std::array::from_fn(|i| {
@@ -3162,7 +3168,11 @@ fn output_card(
                         ui,
                         r.response.contains_pointer(),
                         frame::tr("fx.lim.shape"),
-                        frame::tr(SHAPE_TIPS[shape]),
+                        frame::tr(if dithers {
+                            SHAPE_TIPS[shape]
+                        } else {
+                            "lim.shape.idle"
+                        }),
                     );
                 });
                 trigger(host, st, ui, s, tw);
@@ -3370,6 +3380,13 @@ fn delivery_card(
             let w = (cr.body.width() / k - crate::kit::cell::size(Size::L).x - 4.0).max(60.0);
             controls::column(ui, s, w, |ui| {
                 ui.spacing_mut().item_spacing.y = s.d(3.0);
+                // The field and its rule centred in the card's band, on the target knob's
+                // line, not on its top over an empty band (round 45, ADR 0175 rule 3).
+                let content = s.d(controls::ROW) + s.d(3.0) + 3.0 * LINE * k;
+                let free = ui.available_height() - content;
+                if free > 1.0 {
+                    ui.add_space((free * 0.5).floor());
+                }
                 let id = ui.id().with("lim-profile");
                 let name = profile.map_or(frame::tr("lim.profile.custom"), |i| {
                     frame::tr(PROFILES[i].key)

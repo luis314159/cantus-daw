@@ -68,6 +68,25 @@ pub fn bed(b: &mut Brush, s: &Style, r: Rect) {
     }
 }
 
+/// r45:polish — a word painted on the bed (a flag's name, the lamp's): the enamel's ivory
+/// held at 4.5:1 on the bed where it is lightest — its lit top, the sheen and a dimple's
+/// light over it — in every colourway (the workshop's green measured 4.0:1).
+pub fn bed_word(s: &Style) -> Color32 {
+    use crate::kit::color::over;
+    let f = art::finish(s);
+    let glow = with_alpha(c(f.grain), 0.2);
+    crate::kit::color::ensure_contrast_all(
+        c(pal::ENAMEL),
+        &[
+            c(f.bed.light),
+            c(f.bed.mid),
+            over(glow, c(f.bed.light)),
+            over(glow, c(f.bed.mid)),
+        ],
+        4.5,
+    )
+}
+
 /// Hammered enamel: shallow dimples, each a shadow on its upper side and a light below.
 fn hammered(b: &mut Brush, k: f32, r: Rect, f: &pal::Finish) {
     let cell = 26.0 * k;
@@ -206,9 +225,14 @@ pub fn nameplate(b: &mut Brush, s: &Style, at: Pos2, h: f32) -> Rect {
             ground.right() - rad
         };
         for i in 0..9 {
+            // r45:polish — each end's beads round its own end, outward: the right end's
+            // bowed inward through «ENGINE» (ADR 0175 rule 1).
             let a = std::f32::consts::PI
-                * (0.5 + i as f32 / 8.0)
-                * if side == 0.0 { 1.0 } else { -1.0 };
+                * if side == 0.0 {
+                    0.5 + i as f32 / 8.0
+                } else {
+                    -0.5 + i as f32 / 8.0
+                };
             let p = pos2(
                 cx + cantus_dsp::math::cos(a) * (rad - 7.0 * k),
                 ground.center().y + cantus_dsp::math::sin(a) * (rad - 7.0 * k),
@@ -270,7 +294,7 @@ pub fn flag(
 ) -> Rect {
     let k = s.k;
     let f = art::finish(s);
-    let label = Text::new(name, Role::Micro, with_alpha(c(pal::ENAMEL), 0.85)).caps(true);
+    let label = Text::new(name, Role::Micro, bed_word(s)).caps(true);
     let val = Text::new(value, Role::Value, light).caps(false);
     let lw = ktext::measure(b.ctx(), &label, k);
     let vw = ktext::measure(b.ctx(), &val, k);

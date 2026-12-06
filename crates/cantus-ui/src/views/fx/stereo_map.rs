@@ -441,6 +441,11 @@ fn words(
             } else {
                 ink.text
             };
+            // r45:polish — the band's correlation on a plate of its own, solid, its word at
+            // 4.5:1 there: through the translucent plate the width's fill, its glow and the
+            // mono zone's hatching showed (round 45's checker: «+0.84» 3.6–4.35:1).
+            let solid = crate::kit::color::over(ink.plate, ink.ground);
+            let col = crate::kit::color::ensure_contrast(col, solid, 4.5);
             canvas::tag(
                 b,
                 pos2((xa + xz) * 0.5, wr.bottom() - 4.0 * k),
@@ -448,7 +453,7 @@ fn words(
                 frame::tr("st.band_corr"),
                 col,
                 tk,
-                plate,
+                Some(solid),
                 format_args!("{c:+.2}"),
             );
         }

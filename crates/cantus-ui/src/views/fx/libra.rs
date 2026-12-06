@@ -230,7 +230,8 @@ fn chan_keys(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, width: f32) {
         let st = crate::kit::State::of(&resp, i == now);
         if ui.is_rect_visible(r) {
             with_brush(ui.painter(), |b| {
-                controls::paint_key(b, r, s, st, Src::Key(key))
+                controls::paint_key(b, r, s, st, Src::Str(""));
+                chan_word(b, r, s, st, key);
             });
         }
         let learnt = controls::stepped_offer(ui, s, host, "chan", name, &resp);
@@ -246,6 +247,34 @@ fn chan_keys(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, width: f32) {
             );
         }
     }
+}
+
+/// An operation key's word, held at 4.5:1 with a margin on its cap across the cap's relief
+/// (round 45, `polish`: the chosen «Stereo» read 4.4:1 at its lit top, held only on the
+/// flat colour by the house key).
+fn chan_word(b: &mut crate::kit::Brush, r: Rect, s: &Style, st: crate::kit::State, key: &str) {
+    use crate::kit::color::{ensure_contrast_all, shade};
+    use crate::kit::text::{self as ktext, Policy, Role, Text};
+    let (lit, unlit) = controls::key_fills(s);
+    let base = if st.lit { lit } else { unlit };
+    let base = if st.active {
+        shade(base, -0.03)
+    } else if st.hovered {
+        shade(base, 0.04)
+    } else {
+        base
+    };
+    let relief = crate::kit::light::Raised::at(base, s.t.depth);
+    let want = if st.lit { s.t.text } else { s.t.label };
+    let text = Text {
+        src: Src::Key(key),
+        role: Role::Control,
+        caps: false,
+        align: egui::Align2::CENTER_CENTER,
+        policy: Policy::Abbreviate,
+        color: ensure_contrast_all(want, &[base, relief.top, relief.bottom], 4.6),
+    };
+    let _ = ktext::paint(b, r.shrink2(vec2(s.s(5.0), 0.0)), &text, s.tk());
 }
 
 const CHAN_TIPS: [&str; 7] = [

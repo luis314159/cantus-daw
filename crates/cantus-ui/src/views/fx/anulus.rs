@@ -135,7 +135,7 @@ fn body_ui(
         |ui, _| {
             controls::param_with(ui, &sm, host, "freq", Size::XL, Some(&freq_pill));
             controls::param_with(ui, &sm, host, "lfo", Size::M, Some(&st_pill));
-            controls::column(ui, &sm, WAVE_W, |ui| {
+            controls::column_centred(ui, &sm, WAVE_W, controls::column_height(true, 1), |ui| {
                 controls::caption(ui, &sm, Src::Key("anulus.wave_caption"), WAVE_W);
                 let labels = WAVE_KEYS.map(Src::Key);
                 controls::segmented_param(ui, &sm, host, "wave", &labels, WAVE_W);

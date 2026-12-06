@@ -556,20 +556,58 @@ fn source_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) 
                         set_file(app, strip, effect, Some(p.to_string_lossy().to_string()));
                     }
                 }
-                let own = ui.add_enabled_ui(file.is_some(), |ui| {
-                    controls::key(
-                        ui,
-                        s,
-                        Src::Key("aula.own"),
-                        frame::tr("aula.own.tip"),
-                        half,
-                        false,
-                    )
-                });
-                if own.inner.clicked() {
+                let own = idle_key(
+                    ui,
+                    s,
+                    Src::Key("aula.own"),
+                    frame::tr("aula.own.tip"),
+                    frame::tr("aula.own.idle"),
+                    half,
+                    file.is_some(),
+                );
+                if own.clicked() {
                     set_file(app, strip, effect, None);
                 }
             });
         });
     });
+}
+
+/// An action key that may have nothing to do now (round 45, `polish`): when it has, the
+/// house key; when it has not (no file to forget, nothing copied), its body faded and its
+/// word whole in the theme's disabled ink — not the label faded to 45 %, which read 2.1:1 on
+/// Paper's key and is no ink the checker knows — and its hover says why it rests.
+pub(super) fn idle_key(
+    ui: &mut egui::Ui,
+    s: &Style,
+    label: Src<'_>,
+    name: &str,
+    why: &str,
+    width: f32,
+    can: bool,
+) -> egui::Response {
+    use crate::kit::text::{self as ktext, Policy, Role, Text};
+    if can {
+        return controls::key(ui, s, label, name, width, false);
+    }
+    let size = egui::vec2(width * s.k, s.d(controls::ROW));
+    let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::hover());
+    if resp.hovered() {
+        crate::kit::hint::set_text(ui.ctx(), name, why, crate::kit::hint::Caps::NONE);
+    }
+    if ui.is_rect_visible(rect) {
+        crate::kit::with_brush(ui.painter(), |b| {
+            controls::paint_key(b, rect, s, crate::kit::State::DISABLED, Src::Str(""));
+            let text = Text {
+                src: label,
+                role: Role::Control,
+                caps: false,
+                align: egui::Align2::CENTER_CENTER,
+                policy: Policy::Abbreviate,
+                color: crate::kit::tokens::current().disabled,
+            };
+            let _ = ktext::paint(b, rect.shrink2(egui::vec2(s.s(5.0), 0.0)), &text, s.tk());
+        });
+    }
+    resp
 }

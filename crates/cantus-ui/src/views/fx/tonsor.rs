@@ -209,7 +209,7 @@ fn body_ui(
         Src::Key("tonsor.card.curve"),
         None,
         |ui, _| {
-            controls::column(ui, &sd, curve_w, |ui| {
+            controls::column_centred(ui, &sd, curve_w, controls::column_height(false, 1), |ui| {
                 st.curve_keys = Some(Rect::from_min_size(
                     ui.cursor().min,
                     vec2(curve_w * k, sd.d(controls::ROW)),
@@ -228,7 +228,7 @@ fn body_ui(
         None,
         |ui, _| {
             controls::param_with(ui, &sd, host, "drive", Size::L, Some(&db_pill));
-            controls::column(ui, &sd, 112.0, |ui| {
+            controls::column_centred(ui, &sd, 112.0, controls::column_height(false, 1), |ui| {
                 let r =
                     controls::led_param(ui, &sd, host, "match", Src::Key("fx.tonsor.match"), 112.0);
                 tip(ui, &r, "fx.tonsor.match", "tonsor.match_tip");
@@ -243,7 +243,7 @@ fn body_ui(
         None,
         |ui, _| {
             controls::param_with(ui, &sd, host, "ceil", Size::L, Some(&db_pill));
-            controls::column(ui, &sd, 112.0, |ui| {
+            controls::column_centred(ui, &sd, 112.0, controls::column_height(false, 1), |ui| {
                 let r = controls::led_param(ui, &sd, host, "tp", Src::Key("fx.tonsor.tp"), 112.0);
                 tip(ui, &r, "fx.tonsor.tp", "tonsor.tp_tip");
             });
@@ -259,7 +259,7 @@ fn body_ui(
             // The keys fit the card: at the designed width the row's shares leave it a
             // little under the keys' own width (the 16× key ran over its edge).
             let seg_w = seg_w.min(cr.body.width() / sd.k - 16.0);
-            controls::column(ui, &sd, seg_w, |ui| {
+            controls::column_centred(ui, &sd, seg_w, controls::column_height(false, 1), |ui| {
                 let labels = OS_KEYS.map(Src::Key);
                 let keys =
                     Rect::from_min_size(ui.cursor().min, vec2(seg_w * k, sd.d(controls::ROW)));
@@ -519,14 +519,25 @@ fn meter_card(
                 };
                 // Words at 4.5:1 where they are printed, the face's card (round 44's second
                 // review: the clip readouts at 3.1:1).
+                // r45:polish — and on the card as its material lights it (sweep 2: 3.7:1 on
+                // paper's #E1DCDA, lighter than any token named here).
+                use crate::kit::skin::materials::{extremes, Surface};
+                let [card_dark, card_light] =
+                    extremes(s.skin.material, Surface::Card, &s.t, s.t.deck);
+                let [_, raised_light] =
+                    extremes(s.skin.material, Surface::Card, &s.t, s.t.panel_raised);
                 let danger = crate::kit::color::ensure_contrast_all(
                     ink.danger,
                     &[
-                        ink.ground,
+                        card_dark,
+                        card_light,
+                        raised_light,
+                        // Not the display's ground nor the title bar's: these readouts lie on
+                        // the card only, and a red held on a dark ground too stopped half-way
+                        // on a light card (paper: 3.9:1).
                         s.t.deck,
                         s.t.panel,
                         s.t.panel_raised,
-                        s.t.deck_title,
                         // r45:polish — the face's card lit a step above the panel (paper:
                         // #E4DFDD, where the readouts read 3.8:1 in round 44's review).
                         crate::kit::color::shade(s.t.panel_raised, 0.06),

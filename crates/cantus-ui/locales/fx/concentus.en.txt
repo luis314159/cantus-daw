@@ -51,3 +51,6 @@ preset.concentus.synced_swirl = Swirl on the bar
 preset.concentus.mono_bass = Bass, mono-safe
 fx.concentus.depth.short = Sweep
 concentus.mono.history = Correlation, last six seconds
+# r45:polish — a model's greyed knobs show the values it fixes.
+concentus.fixed = Fixed by the model
+concentus.fixed_tip = The Classic and Spatial models play their own rate, voices, delay and depth: the knobs show them. Choose Free voices to set your own.

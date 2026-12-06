@@ -306,6 +306,7 @@ fn the_shell_frames_the_body_between_header_and_footer() {
                 name: "Init",
                 modified: false,
                 favourite: false,
+                width: 0.0,
             }),
             ab: Some(shell::Ab::A),
             undo: Some((false, false)),

@@ -201,6 +201,23 @@ pub fn glass(b: &mut Brush, r: Rect, k: f32) {
     );
 }
 
+/// r45:polish — a word behind the glass (ADR 0175 rule 2): `c` held at 4.5:1 on the window's
+/// ground at its lightest — the scope's lit middle, the reflections laid over it — and, with
+/// `wash` (a lit lane's tint), on that wash too; derived from the display's ground, so it holds
+/// in every theme and colourway.
+pub fn glass_word(ground: Color32, c: Color32, wash: Option<Color32>) -> Color32 {
+    use crate::kit::color::{over, shade};
+    let base = shade(ground, 0.045);
+    let lit = with_alpha(self::c(pal::IVORY), 0.06);
+    let mut grounds = [base, over(lit, base), base, base];
+    if let Some(w) = wash {
+        let washed = over(w, base);
+        grounds[2] = washed;
+        grounds[3] = over(lit, washed);
+    }
+    crate::kit::color::ensure_contrast_all(c, &grounds, 4.5)
+}
+
 /// A step pad behind the glass in `r`: its well and rim; painted, lit from the floor up to
 /// `level` (0 … 1, the block's amount) in `col` with a hot top edge and a glow; `hot` while
 /// the playhead is on it and the lane sounds.

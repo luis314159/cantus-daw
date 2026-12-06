@@ -4788,7 +4788,9 @@ impl CantusApp {
                 if !conflicts.is_empty() {
                     ui.label(
                         egui::RichText::new(tf("keymap.conflicts", &[("n", &conflicts.len())]))
-                            .text_style(design::strong())
+                            // r45:polish — the strong text with its accents open at
+                            // this window's density (`design::strong_font`).
+                            .font(design::strong_font(ui.ctx().pixels_per_point()))
                             .color(theme::p().danger),
                     );
                 }

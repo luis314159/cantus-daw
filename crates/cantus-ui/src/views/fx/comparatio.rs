@@ -1474,7 +1474,11 @@ fn memory_key(
         4.0 * k,
         Fill::V(art::c(pal::KEY_TOP), art::c(pal::KEY_BODY)),
     );
-    let ink = if lit { voice } else { art::c(pal::KEY_INK) };
+    let ink = if lit {
+        art::lit_ink(voice, 0.20)
+    } else {
+        art::c(pal::KEY_INK)
+    };
     let t = Text::new(digits, Role::Label, ink).caps(false);
     put(b, k, cap.center(), Align2::CENTER_CENTER, &t);
     if lit {

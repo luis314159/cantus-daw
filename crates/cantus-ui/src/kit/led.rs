@@ -262,17 +262,36 @@ pub fn button(b: &mut Brush, rect: Rect, s: &Style, st: State, label: Src<'_>) {
     // above and a unit's material move it (round 44's review, round 2: Aula's «REVERSE»
     // 3.87:1 on its bronze, Lapsus's «RESTART ON NOTE» 3.80:1, Libra's switches 3.7:1).
     let cap = lamp_face.unwrap_or(pressed);
+    // r45:polish — and in the glow a lit neighbour spills on it (Culmen's DELTA beside a lit
+    // TRUE PEAK read 4.38:1).
     let planes = [
         cap,
         super::color::shade(cap, 0.06),
         super::color::shade(cap, -0.06),
+        super::color::shade(cap, 0.08),
     ];
     let ink = match lamp_face {
-        Some(face) if st.lit => super::color::on_fill(face),
+        // r45:polish — a lit lamp's word held on the lens as lit (its highlight, 18 % of the
+        // light at the middle) and a shade up, not only on the flat face (Libra's «DC»
+        // 3.34:1, Culmen's «TRUE PEAK» 3.43:1 on Paper).
+        Some(face) if st.lit => super::color::ensure_contrast_all(
+            super::color::on_fill(face),
+            // The band the word lies on: the lens lit 10–18 % at its middle (the face's
+            // own top and foot lie under no glyph). A mid-tone face where no pale ink
+            // reaches 4.5:1 takes a dark one (Culmen's TRUE PEAK: white read 4.2:1).
+            &[
+                super::color::over(super::color::with_alpha(s.t.light, 0.18), face),
+                super::color::over(super::color::with_alpha(s.t.light, 0.10), face),
+            ],
+            4.5,
+        ),
         _ if st.lit => super::color::ensure_contrast_all(s.t.text, &planes, 4.5),
         _ => super::color::ensure_contrast_all(s.t.label, &planes, 4.5),
     }
     .gamma_multiply(st.alpha());
+    // r45:polish — a button that cannot be used now says so in the theme's disabled ink, whole,
+    // as `button_slate` does (Modulus's «BAKE» read 2.07:1 at the disabled alpha).
+    let ink = if st.disabled { s.t.disabled } else { ink };
     let left = if lamp_face.is_some() {
         rect.left() + s.s(6.0)
     } else {

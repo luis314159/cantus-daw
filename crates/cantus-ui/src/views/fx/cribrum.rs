@@ -170,6 +170,15 @@ fn body_ui(
     tel: &[f32; 64],
     cs: &CribrumSettings,
 ) {
+    // Round 45, `polish`: a control the setting does not use (Edge on a smooth wave, Vowel
+    // outside Vowel mode, filter B while off) wears the theme's own disabled ink — the
+    // face's violet tint of it read 2.4–2.7:1 and is no ink a reader (or the checker) takes
+    // for "resting".
+    let s = &{
+        let mut x = *s;
+        x.t.disabled = crate::kit::tokens::current().disabled;
+        x
+    };
     let k = s.k;
     let mut g = Grid::new(body, s);
     let area = g.rest();
@@ -360,9 +369,12 @@ fn filter_card(
                 controls::param(ui, s, host, keys[4], Size::M);
                 controls::param(ui, s, host, keys[5], Size::M);
                 let vowel = effective(p.model, p.mode, p.slope24).0 == Mode::Vowel;
-                ui.add_enabled_ui(vowel, |ui| {
-                    controls::param_with(ui, s, host, keys[6], Size::M, Some(&vowel_pill));
+                let r = ui.add_enabled_ui(vowel, |ui| {
+                    controls::param_with(ui, s, host, keys[6], Size::M, Some(&vowel_pill))
                 });
+                if !vowel && r.inner.contains_pointer() {
+                    idle_why(ui, "fx.cribrum.vowel", "cribrum.vowel.idle");
+                }
                 if f == 1 {
                     controls::param(ui, s, host, "b.track", Size::M);
                 }
@@ -403,6 +415,17 @@ pub fn param_labelled(
         host.end_gesture();
     }
     out.resp
+}
+
+/// The help line of a control the setting does not use (round 45): its name, and why it
+/// rests.
+pub(super) fn idle_why(ui: &egui::Ui, name: &'static str, why: &'static str) {
+    crate::kit::hint::set_text(
+        ui.ctx(),
+        frame::tr(name),
+        frame::tr(why),
+        crate::kit::hint::Caps::NONE,
+    );
 }
 
 /// A vowel's value as its letters: "A", "A·E" between two.

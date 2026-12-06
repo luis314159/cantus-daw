@@ -388,6 +388,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
             name: &preset_name,
             modified: false,
             favourite: false,
+            width: crate::kit::shell::preset_w(ctx, &preset_name, false), // r45:polish
         }),
         ab: Some(if on_b { Ab::B } else { Ab::A }),
         undo: Some(undo),
@@ -534,9 +535,22 @@ fn shell_body(
             mods_open: !app.inst.mods_closed,
             keyboard: keyboard_shown(app),
         });
-    let br = bands
-        .as_ref()
-        .map(|bands| shell::layout_bands(&mut grid, s, bands));
+    let br = bands.as_ref().map(|bands| {
+        let mut br = shell::layout_bands(&mut grid, s, bands);
+        // r45:polish — the macro card as wide as its macros, the modulation card beside it
+        // as wide as its chips on one row (ADR 0175 rule 3: a full-width card held two knobs).
+        let names = macro_names(spec, &macros_shown(spec));
+        let need = macros_need(ui.ctx(), &s.function(Function::Mod), &names);
+        let chips = spec
+            .kind
+            .sources()
+            .iter()
+            .filter(|tag| !tag.starts_with("macro"))
+            .filter(|tag| modulation::source(tag).is_some())
+            .count();
+        shell::fit_macros(&mut br, s, need, chips, names.len() >= 4);
+        br
+    });
     let area = grid.rest();
     let mut view = ui.new_child(
         egui::UiBuilder::new()
@@ -998,29 +1012,9 @@ fn macro_band(
         Pos2::new(rect.left() + 6.0 * k, cr.title.bottom() + 2.0 * k),
         Pos2::new(rect.right() - 6.0 * k, rect.bottom() - 2.0 * k),
     );
-    // The macros that mean something — named, moved or connected — or the first four of an
-    // untouched instrument: eight L knobs with their names do not fit a card this wide.
-    let mut shown: Vec<usize> = (0..MACROS)
-        .filter(|&m| {
-            spec.text(MACRO_NAME_KEYS[m]).is_some()
-                || spec.is_stored(MACRO_KEYS[m])
-                || connections(spec).any(|c| c.src == MACRO_KEYS[m])
-        })
-        .collect();
-    if shown.is_empty() {
-        shown = (0..4).collect();
-    }
+    let shown = macros_shown(spec); // r45:polish — shared with the card's width
     let d = KnobSize::L.diameter() * k;
-    // r41:fides-all — a factory preset names its macros by locale key (Fides's
-    // `fides.macro.*`): shown in the window's language; a name typed by hand as it is.
-    let names: Vec<String> = shown
-        .iter()
-        .map(|&m| {
-            spec.text(MACRO_NAME_KEYS[m])
-                .map(macro_name)
-                .unwrap_or_else(|| tf("inst.macro_n", &[("n", &(m + 1).to_string())]))
-        })
-        .collect();
+    let names = macro_names(spec, &shown);
     let widths = macro_columns(ui.ctx(), s, body.width(), &names);
     let mut left = body.left();
     for ((&m, name), w) in shown.iter().zip(names).zip(widths) {
@@ -1087,16 +1081,69 @@ fn macro_band(
 /// shared among the others (r42 fix4-narrow: at the narrowest window "BRIGHTNESS" was cut
 /// to "BRIGHTN…" in a quarter while half the band stood empty).
 fn macro_columns(ctx: &egui::Context, s: &Style, width: f32, names: &[String]) -> Vec<f32> {
-    let k = s.k;
     let n = names.len().max(1) as f32;
     let base = width / names.len().max(4) as f32;
+    let needs = macro_needs(ctx, s, names);
+    let wide: Vec<f32> = needs.iter().map(|w| w.max(base)).collect();
+    if wide.iter().sum::<f32>() <= width {
+        return wide;
+    }
+    let sum: f32 = needs.iter().sum();
+    if sum <= width {
+        let spare = (width - sum) / n;
+        return needs.iter().map(|w| w + spare).collect();
+    }
+    needs.iter().map(|w| w * width / sum).collect()
+}
+
+/// r45:polish — the macros the card shows: those that mean something — named, moved or
+/// connected — or the first four of an untouched instrument.
+fn macros_shown(spec: &NativeSpec) -> Vec<usize> {
+    let shown: Vec<usize> = (0..MACROS)
+        .filter(|&m| {
+            spec.text(MACRO_NAME_KEYS[m]).is_some()
+                || spec.is_stored(MACRO_KEYS[m])
+                || connections(spec).any(|c| c.src == MACRO_KEYS[m])
+        })
+        .collect();
+    if shown.is_empty() {
+        (0..4).collect()
+    } else {
+        shown
+    }
+}
+
+/// r45:polish — the shown macros' names. r41:fides-all — a factory preset names its macros
+/// by locale key (Fides's `fides.macro.*`): shown in the window's language; a name typed by
+/// hand as it is.
+fn macro_names(spec: &NativeSpec, shown: &[usize]) -> Vec<String> {
+    shown
+        .iter()
+        .map(|&m| {
+            spec.text(MACRO_NAME_KEYS[m])
+                .map(macro_name)
+                .unwrap_or_else(|| tf("inst.macro_n", &[("n", &(m + 1).to_string())]))
+        })
+        .collect()
+}
+
+/// r45:polish — the macro card's width for `names`, screen points: each macro's column
+/// ([`macro_needs`]) with a gap after it, and the card's margins.
+fn macros_need(ctx: &egui::Context, s: &Style, names: &[String]) -> f32 {
+    let k = s.k;
+    macro_needs(ctx, s, names).iter().sum::<f32>() + 12.0 * k * names.len() as f32 + 12.0 * k
+}
+
+/// Each macro's column: the knob, the name beside it whole (or its value, the wider).
+fn macro_needs(ctx: &egui::Context, s: &Style, names: &[String]) -> Vec<f32> {
+    let k = s.k;
     let value = ktext::measure(
         ctx,
         &Text::new("100 %", Role::Value, egui::Color32::TRANSPARENT),
         s.tk(),
     )
     .x;
-    let needs: Vec<f32> = names
+    names
         .iter()
         .map(|name| {
             let w = ktext::measure(
@@ -1108,17 +1155,7 @@ fn macro_columns(ctx: &egui::Context, s: &Style, width: f32, names: &[String]) -
             // The knob and its margin, the gap to the words, the words, their margin.
             4.0 * k + KnobSize::L.diameter() * k + 6.0 * k + w.max(value) + 4.0 * k + 1.0
         })
-        .collect();
-    let wide: Vec<f32> = needs.iter().map(|w| w.max(base)).collect();
-    if wide.iter().sum::<f32>() <= width {
-        return wide;
-    }
-    let sum: f32 = needs.iter().sum();
-    if sum <= width {
-        let spare = (width - sum) / n;
-        return needs.iter().map(|w| w + spare).collect();
-    }
-    needs.iter().map(|w| w * width / sum).collect()
+        .collect()
 }
 
 /// Make `rect` a drag source for the modulation source `tag`.
@@ -1313,6 +1350,32 @@ pub fn write_readout(v: f32, unit: &str, b: &mut String) {
     };
 }
 
+/// r45:polish — a parameter's figure as its knob tells it (the instruments' review, round
+/// 45: Chorda's Hardness read «0 %» and its Sympathy «100 %» at one pointer position). A
+/// share that runs below zero is **bipolar** and carries its sign (`+12 %`, `−12 %`, `±0 %`,
+/// as Tympanum's cells); a share whose default is a nominal 1 with room above it is a
+/// **factor** (`1.00 ×`, as Arcus's Contact and Force). Everything else as
+/// [`write_readout`].
+pub fn write_param(min: f32, max: f32, default: f32, unit: &str, v: f32, b: &mut String) {
+    match unit {
+        "%" if min < 0.0 => {
+            let x = v * 100.0;
+            let mag = format!("{:.0}", x.abs());
+            let _ = if mag == "0" {
+                write!(b, "\u{b1}0 %")
+            } else if x < 0.0 {
+                write!(b, "\u{2212}{mag} %")
+            } else {
+                write!(b, "+{mag} %")
+            };
+        }
+        "%" if default == 1.0 && max > 1.0 => {
+            let _ = write!(b, "{v:.2} \u{d7}");
+        }
+        _ => write_readout(v, unit, b),
+    }
+}
+
 /// The modulation reaching `key`, as the kit's rings: depth and the source's hue — a
 /// modulation cue, never the face's accent. Every instrument's knobs build their rings here.
 pub(crate) fn rings_for(spec: &NativeSpec, key: &str, s: &Style) -> Vec<(f32, egui::Color32)> {
@@ -1472,6 +1535,7 @@ fn param(
     let mut rings = rings_for(spec, key, s);
     let name = t(info.label_key);
     let unit = info.unit;
+    let (lo, hi, def) = (info.min, info.max, info.default);
     // Automated (ADR 0027) and modulated (ADR 0057): the clip's value where the song is,
     // the modulators' rings after the instrument's own, the menu.
     let mut mod_rings = [(0.0, egui::Color32::TRANSPARENT); crate::views::modulator::MAX_RINGS];
@@ -1497,7 +1561,7 @@ fn param(
         p = p.cell(Src::Key(info.label_key));
     }
     let (r, choice) = p
-        .format(move |v, b| write_readout(v, unit, b))
+        .format(move |v, b| write_param(lo, hi, def, unit, v, b))
         .show_full(ui);
     wired(app, &w, choice, r.rect);
     if info.stepped {
@@ -1630,7 +1694,7 @@ pub fn param_knob_as(
             crate::kit::hint::Caps::PARAM,
             r.dragged(),
             |b| {
-                write_readout(v, info.unit, b);
+                write_param(info.min, info.max, info.default, info.unit, v, b);
                 Ok(())
             },
         );
@@ -1875,6 +1939,55 @@ mod tests {
     use cantus_core::inst::modulation::{connections, SLOTS};
     use cantus_core::*;
     use cantus_engine::EngineHandle;
+
+    /// r45:polish — one pointer position, one truth (the instruments' review, round 45):
+    /// Chorda's Hardness read «0 %» and its Sympathy «100 %» with the same pointer at 12
+    /// o'clock; Arcus's Body size read «100 %» beside Contact's «1.00 ×». In every
+    /// instrument, a bipolar share at its middle reads `±0 %` and carries its sign either
+    /// side, and a factor round a nominal 1 reads in `×` — never a bare «0 %» or «100 %» at
+    /// a knob's centre.
+    #[test]
+    fn a_knob_s_figure_tells_what_its_pointer_does() {
+        use super::write_param;
+        let fig = |i: &cantus_core::inst::InstParamInfo, v: f32| {
+            let mut b = String::new();
+            write_param(i.min, i.max, i.default, i.unit, v, &mut b);
+            b
+        };
+        let mut seen = 0;
+        for kind in InstrumentKind::ALL {
+            for i in kind.params().iter().filter(|i| i.unit == "%") {
+                if i.min < 0.0 {
+                    assert_eq!(fig(i, 0.0), "\u{b1}0 %", "{:?} {}", kind, i.key);
+                    assert!(fig(i, i.max).starts_with('+'), "{:?} {}", kind, i.key);
+                    assert!(
+                        fig(i, i.min).starts_with('\u{2212}'),
+                        "{:?} {}",
+                        kind,
+                        i.key
+                    );
+                    seen += 1;
+                } else if i.default == 1.0 && i.max > 1.0 {
+                    assert_eq!(fig(i, 1.0), "1.00 \u{d7}", "{:?} {}", kind, i.key);
+                    seen += 1;
+                } else {
+                    // A plain share: its zero is the knob's start, its 100 % never the middle
+                    // of a 0–1 knob.
+                    assert!(i.min >= 0.0, "{:?} {}", kind, i.key);
+                }
+            }
+        }
+        // Chorda's hardness, sympathy, decay…; Arcus's body size and ring; Fides's body.
+        let chorda = |k: &str| *InstrumentKind::Chorda.param(k).unwrap();
+        assert_eq!(fig(&chorda("hardness"), 0.0), "\u{b1}0 %");
+        assert_eq!(fig(&chorda("sympathy"), 1.0), "1.00 \u{d7}");
+        let arcus = InstrumentKind::BowedString.param("body.size").unwrap();
+        assert_eq!(fig(arcus, 1.0), "1.00 \u{d7}");
+        let fides = InstrumentKind::Resonator.param("body.decay").unwrap();
+        assert_eq!(fig(fides, 1.0), "1.00 \u{d7}");
+        assert!(seen > 10, "{seen}");
+        // Tympanum's cells have their own `Num`: `tympanum_cards`' test.
+    }
 
     /// Round 32, the review of the skin's delivery 2: every modulation source — envelope,
     /// LFO, macro, MPE, wheel, aftertouch, expression, velocity — is coloured as a cue in

@@ -125,3 +125,5 @@ preset.st.bass_mono = Graves en mono, abrupto
 st.pill.swap = I ↔ D
 st.pill.inv_l = Ø I
 st.pill.inv_r = Ø D
+# r45:polish — por qué la cantidad está en gris.
+st.greyed.amount = Solo el modo Seguro mezcla el medio retardado en el lateral: la cantidad es suya.

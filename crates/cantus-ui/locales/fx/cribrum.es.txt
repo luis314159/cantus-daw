@@ -178,3 +178,5 @@ cribrum.colourway.nocturne = Nocturno
 cribrum.colourway.brass = Latón
 cribrum.colourway.petrol = Petróleo
 fx.cribrum.env.range = Rango
+cribrum.vowel.idle = Solo se usa en el modo Vocal: elige Vocal arriba para dar forma a la vocal.
+cribrum.edge.idle = Solo suaviza las formas que saltan (cuadrada, las sierras, muestreo y retención): elige una de ellas.

@@ -37,6 +37,10 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | A fiddler's percussive bow stroke | Chop | Chop | Chop (golpe) |
 | No capo on the neck | No capo | Sin cejilla | Sin (alone) |
 | A pick's direction | Downstroke · Upstroke | Hacia abajo · Hacia arriba (under «Púa») | Golpe abajo (*Golpe* is the stroke group) |
+| How long a sound holds: an envelope's level, a pedal (MIDI controller 64, the piano's right pedal), a fuzz's or a shaper's tail | sustain | Sostenido (pedal: *Pedal de sostenido*) | Sostén, Sustain, Derecho (for the pedal) |
+| How long an envelope or a gate stays open before it lets go | hold | Retención | Sostén, Mantener, Mantenimiento (for a time) |
+| How far a filter or a time follows the key played | key track | Seguimiento de tecla (short *Seguimiento*) | Tecla (for the amount) |
+| The modulation chips of the channel's aftertouch and pitch bend, and of MPE's bend | AT · PB · BEND | AT · PB · INFL | POST; INFL for both bends |
 
 Where *franja* names something that is not a strip, the test lists the key: a lane of
 markers (`tempo.midi.map_kept`, `tempo.midi.map_at`), a band of gain (`lim.display_tip`),
@@ -58,3 +62,25 @@ reads beside its Hz or its note value, a velocity beside its 0–127, so the two
 one place without their figure.
 
 A new word for a concept already here goes into this table first, with the test.
+
+Sustain had four Spanish words (round 45, the second `polish` session): *Sostenido*, *Sostén*, *Sustain* and *Derecho* for the pedal; it is *Sostenido* everywhere, the pedal *Pedal de sostenido* (its help line still says it is the right pedal), and a filter envelope's sustain *Sostenido del filtro* (never *F sostenido*, which reads as F sharp). *Sostén* also named Pulsus's and the 808's hold: a hold time is *Retención*, as the gate's and the kit's. What holds Arcus's picture is *Sujeto por*, not *Sostenido por*.
+
+## Short forms
+
+A cell too narrow for its label shows the label's `<key>.short` (`kit::text::Policy::Abbreviate`,
+only when the whole label does not fit). Round 45 (`polish`, the third session) wrote Unda's and
+Pulsus's again after the family review read them as cryptic tags among title-case words
+(«TECLA» beside «Corte · Resonancia · Saturación», «ENV→CRT», «BAJADA · T. BAJADA»):
+
+- A short form is written in its label's case; the painter sets capitals where the role does.
+- It is the concept's own word from the table above when that fits (*Caída*, *Corte*,
+  *Seguimiento*, *Retardo*), else that word cut after a consonant with a full stop (*Reten.*,
+  *Liber.*, *Sost.*, *Reson.*, *Desaf.*); never another word (*Bordón* is a string, not
+  *Bordonera*: *Bord.*).
+- One concept keeps one short form in every unit, and two concepts in one unit never share one:
+  Unda's spread *Disp. tabla* and spray *Disp.*; a delay *Retardo* and a hold *Reten.*;
+  Pulsus's layer fade *Fundido* and choke fade *Fund. corte*. An arrow keeps its arrow and loses
+  its spaces (*Env.→corte*, *Vel.→caída*).
+
+`i18n::tests::unda_and_pulsus_short_forms_are_in_their_label_s_case_and_say_one_thing` holds
+both languages to it, and the modulation chips to one tag each.

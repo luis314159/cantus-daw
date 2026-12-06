@@ -133,12 +133,14 @@ pub fn show(st: &mut State, ui: &mut egui::Ui, s: &Style, tel: &[f32; 64], rect:
         // Words last.
         let tk = s.tk();
         let plate = Some(ink.plate);
+        // r45:polish — the scope's letters at 4.5:1 on their plates.
+        let dim = crate::views::fx::modfx::on_plate(&ink, ink.dim);
         let put = |b: &mut Brush, at: Pos2, align: Align2, w: &str| {
             canvas::put(
                 b,
                 at,
                 align,
-                &crate::kit::text::Text::new(w, Role::Micro, ink.dim),
+                &crate::kit::text::Text::new(w, Role::Micro, dim),
                 tk,
                 plate,
             );
@@ -177,7 +179,8 @@ pub fn show(st: &mut State, ui: &mut egui::Ui, s: &Style, tel: &[f32; 64], rect:
                     pos2(c.x + rr, c.y - 2.0 * k),
                     Align2::CENTER_BOTTOM,
                     Role::Micro,
-                    ink.dim,
+                    // r45:polish — 4.5:1 on its plate («−12» 4.45:1).
+                    crate::views::fx::modfx::on_plate(&ink, ink.dim),
                     tk,
                     plate,
                     format_args!("{db:.0}"),
@@ -365,11 +368,15 @@ fn meters_paint(
                     Align2::RIGHT_CENTER
                 };
                 let at = pos2(x + if x == bar.left() { 3.0 } else { -3.0 } * k, mid);
+                // r45:polish — on the bar's well, a theme colour (white in a light theme:
+                // the display's dim ink read 3.8:1 there).
+                let well = crate::kit::color::opaque(s.t.meter_well);
+                let dim = crate::kit::color::ensure_contrast(ink.dim, well, 4.5);
                 canvas::put(
                     b,
                     at,
                     align,
-                    &crate::kit::text::Text::new(w, Role::Micro, ink.dim),
+                    &crate::kit::text::Text::new(w, Role::Micro, dim),
                     tk,
                     None,
                 );

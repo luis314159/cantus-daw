@@ -100,10 +100,21 @@ pub fn strip(
                     6,
                 );
             }
+            // r45:polish — the pad's words at 4.5:1 on what it is painted in: its ramp and,
+            // lit, the glow in its middle (round 45's checker: «Bounce» 2.7:1, «C#3» 2.8:1).
+            let word = |c: egui::Color32| {
+                let top = mix(fill, s.t.light, 0.06);
+                let mut on = [top, fill, top, fill];
+                if lit {
+                    on[2] = crate::kit::color::over(with_alpha(s.hue, 0.35), top);
+                    on[3] = crate::kit::color::over(with_alpha(s.hue, 0.35), fill);
+                }
+                crate::kit::color::ensure_contrast_all(c, &on, 4.5)
+            };
             let pitch_text = Text::new(
                 &pitch,
                 Role::Label,
-                if lit { s.t.text } else { s.t.text_dim },
+                word(if lit { s.t.text } else { s.t.text_dim }),
             )
             .caps(false)
             .align(Align2::LEFT_CENTER)
@@ -137,7 +148,7 @@ pub fn strip(
                 &lines,
                 Role::Label,
                 s.tk(),
-                if lit { s.t.text } else { s.t.label },
+                word(if lit { s.t.text } else { s.t.label }),
                 Align2::CENTER_CENTER,
             );
         });
