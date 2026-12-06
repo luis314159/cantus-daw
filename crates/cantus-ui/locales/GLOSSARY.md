@@ -39,7 +39,7 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | A pick's direction | Downstroke · Upstroke | Hacia abajo · Hacia arriba (under «Púa») | Golpe abajo (*Golpe* is the stroke group) |
 | How long a sound holds: an envelope's level, a pedal (MIDI controller 64, the piano's right pedal), a fuzz's or a shaper's tail | sustain | Sostenido (pedal: *Pedal de sostenido*) | Sostén, Sustain, Derecho (for the pedal) |
 | How long an envelope or a gate stays open before it lets go | hold | Retención | Sostén, Mantener, Mantenimiento (for a time) |
-| How far a filter or a time follows the key played | key track | Seguimiento de tecla (short *Seguimiento*) | Tecla (for the amount) |
+| How far a filter or a time follows the key played | key track | Seguimiento de tecla (short *Seguim.*) | Tecla (for the amount) |
 | The modulation chips of the channel's aftertouch and pitch bend, and of MPE's bend | AT · PB · BEND | AT · PB · INFL | POST; INFL for both bends |
 
 Where *franja* names something that is not a strip, the test lists the key: a lane of
@@ -73,14 +73,18 @@ Pulsus's again after the family review read them as cryptic tags among title-cas
 («TECLA» beside «Corte · Resonancia · Saturación», «ENV→CRT», «BAJADA · T. BAJADA»):
 
 - A short form is written in its label's case; the painter sets capitals where the role does.
-- It is the concept's own word from the table above when that fits (*Caída*, *Corte*,
-  *Seguimiento*, *Retardo*), else that word cut after a consonant with a full stop (*Reten.*,
-  *Liber.*, *Sost.*, *Reson.*, *Desaf.*); never another word (*Bordón* is a string, not
-  *Bordonera*: *Bord.*).
+- It is the concept's own word from the table above when that fits (*Caída*, *Corte*), else
+  that word cut after a consonant with a full stop (*Reten.*, *Liber.*, *Sost.*, *Reson.*,
+  *Desaf.*); never another word (*Bordón* is a string, not *Bordonera*: *Bord.*). "Fits" is
+  measured in the cell, in capitals where the cell sets them: the round-45 integration cut
+  *Seguimiento*, *Retardo*, *Anchura*, *Estéreo* and their neighbours in Unda's 42- and 58-pt
+  cells (`instruments_narrow_e2e`), now *Seguim.* (Unda's 42-pt cell *Seg.*), *Retar.*, *Anch.*, *Estér.*, *Entr.*,
+  *Semil.*, *Apil.*, *Gan.*, *C. at.*/*C. caí.*/*C. lib.*, *Disp. tabl.*, *Fase al.*; Arcus's
+  ring *Reson.*, Fides's rates *Vel. vib.* (as Arcus's) and *Vel. trém.*
 - One concept keeps one short form in every unit, and two concepts in one unit never share one:
-  Unda's spread *Disp. tabla* and spray *Disp.*; a delay *Retardo* and a hold *Reten.*;
-  Pulsus's layer fade *Fundido* and choke fade *Fund. corte*. An arrow keeps its arrow and loses
-  its spaces (*Env.→corte*, *Vel.→caída*).
+  Unda's spread *Disp. tabl.* and spray *Disp.*; a delay *Retar.* and a hold *Reten.*;
+  Pulsus's layer fade *Fundido* and choke fade *Fund.cor.*. An arrow keeps its arrow and loses
+  its spaces (*Vel.→caída*; where the cell is short, the dot before it too: *Env→cor.*).
 
 `i18n::tests::unda_and_pulsus_short_forms_are_in_their_label_s_case_and_say_one_thing` holds
 both languages to it, and the modulation chips to one tag each.

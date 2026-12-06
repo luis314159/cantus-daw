@@ -285,10 +285,26 @@ pub fn panel(
         "tympanum.level",
         Num::new(-96.0, 12.0, 0.0, "dB"),
     ));
-    let cw = (w + s.s(12.0)) / cells.len() as f32;
-    for (i, (key, label, num)) in cells.iter().enumerate() {
-        let cr = Rect::from_min_size(pos2(x - s.s(6.0) + cw * i as f32, y), vec2(cw, s.s(78.0)));
+    // Equal cells while every name fits its share; else each cell as wide as its name and the
+    // room left shared evenly: a snare's «Amortiguación» beside «Bordonera» overlapped in four
+    // equal cells in Spanish (the names reach 7 pt past their cells, `knob_cell`).
+    let room = w + s.s(12.0);
+    let n_cells = cells.len() as f32;
+    let needs: Vec<f32> = cells
+        .iter()
+        .map(|(_, label, _)| iu::width(ui, s, &t(label), 11.0, W::Regular) + s.s(4.0))
+        .collect();
+    let spare = room - needs.iter().sum::<f32>();
+    let widths: Vec<f32> = if needs.iter().all(|n| *n <= room / n_cells) || spare < 0.0 {
+        vec![room / n_cells; cells.len()]
+    } else {
+        needs.iter().map(|n| n + spare / n_cells).collect()
+    };
+    let mut cx = x - s.s(6.0);
+    for ((key, label, num), cw) in cells.iter().zip(&widths) {
+        let cr = Rect::from_min_size(pos2(cx, y), vec2(*cw, s.s(78.0)));
         knob_cell(app, &child, track, spec, s, cr, key, &t(label), *num);
+        cx += cw;
     }
     y += s.s(84.0);
     // Heard by.
