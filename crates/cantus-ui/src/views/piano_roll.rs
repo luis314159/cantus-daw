@@ -56,11 +56,11 @@ pub mod strum;
 // r45:roll — the technique brush, the held keys, paste between instruments (ADR 0170).
 #[path = "piano_roll_glyph.rs"]
 pub mod glyph;
-#[path = "piano_roll_tech.rs"]
-pub mod tech; // r45:roll — a technique's mark
-              // r45:roll — the editor of a hosted instrument's technique map (ADR 0170).
+// r45:roll — the editor of a hosted instrument's technique map (ADR 0170).
 #[path = "piano_roll_map.rs"]
 pub mod map;
+#[path = "piano_roll_tech.rs"]
+pub mod tech; // r45:roll — a technique's mark
 
 const KEYS_W: f32 = 64.0;
 /// Wider when the lanes are named: "Closed hat" does not fit in the width of "F#2".
