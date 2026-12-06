@@ -60,9 +60,26 @@ library's key-switches live is in `docs/beta-checklist.md` (Ronda 45, `fix-engin
   articulations" for every slot left out; `Imported::left_out` gives each slot's reason
   (`Skip::Combined`, `Full`, `Channel { channel }`, `Unsendable { status }`, the last two kept in
   part) — the words are the UI's.
-- **Gravis and the named string (B-M2, for the integrator):** Gravis's String engine fingers each
-  note by its own `str.fingering` and does not read a note's named string, so a string typed in
-  the tab is shown but not played there. Making it play the named string is a DSP change in
-  `cantus_dsp::gravis` (not done here).
 - `crates/cantus-engine/src/processor.rs` on `r45/integration` is not rustfmt-clean (its `mod`
   order and one trailing comment); left alone here, since `roll` owns it.
+
+## Added at the integrator's word (2026-12-06)
+
+- **Gravis plays the string the tab names (B-M2).** `Gravis::name_string(id, string)` (the
+  unit's `note_tech` hands the note's `NoteTech::string`): the String engine plays the note on
+  that string when the string sounds it (open to the last fret), else on its own fingering's
+  choice; a string the bass does not have, or no string, changes nothing (`choose_named` is
+  `choose` to the bit). `cantus-engine/tests/gravis_named_string.rs`, through the engine:
+  D2 named on the A string sounds from string 1 (Gravis's telemetry; it reported 2, the open
+  D, before the fix), on the E string from 0, and the audio differs from the open D; a string
+  that cannot sound the note, or a fifth string on a four-string bass, renders to the bit as
+  without it; a technique without a string moves no sample; block sizes 61–1 024 to the bit.
+  Every Gravis test and the DSP's whole suite unchanged; no golden moved.
+- **The intermittent `inst_stream_review` failure (RELEASING L12), found.** `set_cache_dir`
+  spawns the start sweep on its own thread; scheduled late (a loaded machine), after the first
+  cache file made the folder, it opens `.sweep.lock` there, and the test counted every entry
+  (2). `a_late_start_sweep_leaves_its_lock_beside_the_cache_files` makes the sweep late at will
+  (`Hub::hold_sweeps`) and prints the folder: `[".sweep.lock", "<id>.cstream"]`. The test now
+  counts `.cstream` files and its `cache_here` waits for the start sweep. The product never
+  counts that way: the sweep, `size_of` (Settings' cache band) and every other reader filter
+  by extension.

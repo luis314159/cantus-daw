@@ -129,6 +129,30 @@ impl StringEngine {
         self.g[i].active
     }
 
+    /// r45 fix-engine (review B-M2) — whether string `i` sounds `note` (open to the last
+    /// fret; a fretless neck to two octaves).
+    pub fn reaches(&self, s: &StringSettings, note: f64, i: usize) -> bool {
+        let n = s.strings.clamp(4, MAX_STRINGS);
+        let max = if s.fretless { 24.0 } else { s.frets as f64 };
+        i < n && (-0.01..=max + 0.01).contains(&(note - s.open[i] as f64))
+    }
+
+    /// r45 fix-engine (review B-M2) — the string for `note` when the note names one
+    /// (`named`, lowest string 0): that string where it sounds the note, else
+    /// [`Self::choose`]'s own pick. `None` named is `choose`, to the bit.
+    pub fn choose_named(
+        &self,
+        s: &StringSettings,
+        note: f64,
+        prefer: Option<usize>,
+        named: Option<usize>,
+    ) -> usize {
+        match named.filter(|i| self.reaches(s, note, *i)) {
+            Some(i) => i,
+            None => self.choose(s, note, prefer),
+        }
+    }
+
     /// The string for `note`. `prefer`: stay on this string if it reaches (legato).
     pub fn choose(&self, s: &StringSettings, note: f64, prefer: Option<usize>) -> usize {
         let n = s.strings.clamp(4, MAX_STRINGS);
@@ -330,7 +354,8 @@ impl StringEngine {
     }
 
     /// A note in Strings mode: the fingering picks a string (a free one if it can), which
-    /// is plucked; what that string was playing stops.
+    /// is plucked; what that string was playing stops. r45 fix-engine (B-M2): a note that
+    /// names a string (`named`) is played there when that string sounds it.
     #[allow(clippy::too_many_arguments)]
     pub fn poly_on(
         &mut self,
@@ -341,10 +366,12 @@ impl StringEngine {
         vel: f32,
         seed: u64,
         a4: f64,
+        named: Option<usize>,
     ) -> usize {
         let n = s.strings.clamp(4, MAX_STRINGS);
-        let mut i = self.choose(s, note, None);
-        if self.g[i].held {
+        let named = named.filter(|i| self.reaches(s, note, *i));
+        let mut i = named.unwrap_or_else(|| self.choose(s, note, None));
+        if named.is_none() && self.g[i].held {
             let max = if s.fretless { 24.0 } else { s.frets as f64 };
             if let Some(j) = (0..n).find(|j| {
                 let f = note - s.open[*j] as f64;
