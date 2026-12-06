@@ -124,12 +124,19 @@ struct Rig {
     buf: Vec<f32>,
     heard: Arc<Mutex<Vec<Ev>>>,
     revision: u64,
+    /// r45 fix-engine (review E2) — each hosted track's own log, when they are kept apart.
+    logs: Option<Vec<(TrackId, Arc<Mutex<Vec<Ev>>>)>>,
 }
 
 impl Rig {
     /// `project` playing, every hosted track's instrument a probe sharing one log, the
     /// live track `live`.
     fn new(project: &Project, live: Option<TrackId>) -> Rig {
+        Self::with_logs(project, live, false)
+    }
+
+    /// [`Self::new`]; `apart`: each hosted track's probe writes its own log ([`Self::take_of`]).
+    fn with_logs(project: &Project, live: Option<TrackId>, apart: bool) -> Rig {
         let (engine, p) = EngineHandle::manual(SR);
         let mut rig = Rig {
             engine,
@@ -137,6 +144,7 @@ impl Rig {
             buf: vec![0.0; 256 * 2],
             heard: Arc::new(Mutex::new(Vec::new())),
             revision: 0,
+            logs: apart.then(Vec::new),
         };
         rig.install(project);
         rig.engine.set_live_track(live);
@@ -150,11 +158,15 @@ impl Rig {
             if let InstrumentSpec::External(pl) = &t.instrument {
                 let kind = UnitKind::Hosted(hosted_key(pl));
                 if !self.engine.knows_instrument(t.id, kind) {
-                    let unit = NativeUnit::hosted(
-                        t.id,
-                        hosted_key(pl),
-                        Box::new(Probe(self.heard.clone())),
-                    );
+                    let log = match self.logs.as_mut() {
+                        Some(logs) => {
+                            let l = Arc::new(Mutex::new(Vec::new()));
+                            logs.push((t.id, l.clone()));
+                            l
+                        }
+                        None => self.heard.clone(),
+                    };
+                    let unit = NativeUnit::hosted(t.id, hosted_key(pl), Box::new(Probe(log)));
                     assert!(self.engine.add_instrument(unit));
                 }
             }
@@ -179,6 +191,13 @@ impl Rig {
             data2,
         }));
         self.blocks(1);
+    }
+
+    /// What `track`'s probe heard (kept apart).
+    fn take_of(&mut self, track: TrackId) -> Vec<Ev> {
+        let logs = self.logs.as_ref().expect("logs kept apart");
+        let l = &logs.iter().find(|(t, _)| *t == track).expect("a probe").1;
+        std::mem::take(&mut *l.lock().unwrap())
     }
 
     fn take(&mut self) -> Vec<Ev> {
@@ -449,4 +468,89 @@ fn mpe_notes_take_the_live_zone() {
     );
     assert_eq!(tech_of(&heard, 60), Some(NoteTech::of(tech::PALM_MUTE)));
     assert_eq!(ccs(&heard), vec![(32, 9)], "{heard:?}");
+}
+
+/// The second track of an echo test: its own zone (key 3 palm mute, key 4 the ordinario) and
+/// the same map; returns it.
+fn add_echo(p: &mut Project) -> TrackId {
+    let mut t = p.make_track("Echo");
+    t.instrument = InstrumentSpec::External(plugin("test.echo"));
+    t.score.live = Some(LiveTech {
+        keys: vec![
+            LiveKey { key: 4, tech: None },
+            LiveKey {
+                key: 3,
+                tech: Some("palm_mute".into()),
+            },
+        ],
+        pedal: None,
+    });
+    t.tech_map = Some(Box::new(map()));
+    let id = t.id;
+    p.tracks.push(t);
+    id
+}
+
+/// r45 fix-engine — the second review, E2: an echo track plays with its **own** zone's
+/// latch (or none) and sends its own map for it — never the live track's choice, whose
+/// technique ids mean other things on another track's map. A key of its own zone chooses on
+/// it and never sounds there. The same for an MPE controller's notes.
+#[test]
+fn an_echo_track_plays_its_own_zone_s_choice() {
+    use cantus_core::model::note_expr::zones::MpeZones;
+    for mpe in [false, true] {
+        let (mut p, live) = hosted(true, true, false);
+        let echo = add_echo(&mut p);
+        let mut rig = Rig::with_logs(&p, Some(live), true);
+        rig.engine.set_live_echo(&[echo]);
+        if mpe {
+            rig.engine
+                .send(EngineMessage::SetMpe(Some(MpeZones::standard())));
+        }
+        rig.blocks(1);
+        let (on, off) = if mpe { (0x91, 0x81) } else { (0x90, 0x80) };
+        rig.midi(on, 1, 100); // the live track's pizzicato: a choice on it alone
+        rig.midi(off, 1, 0);
+        rig.midi(on + 1, 60, 100);
+        rig.midi(off + 1, 60, 0);
+        let (a, b) = (rig.take_of(live), rig.take_of(echo));
+        assert_eq!(
+            tech_of(&a, 60),
+            Some(NoteTech::of(tech::PIZZICATO)),
+            "mpe {mpe}"
+        );
+        assert_eq!(ccs(&a), vec![(32, 5)], "mpe {mpe}: {a:?}");
+        assert_eq!(
+            tech_of(&b, 60),
+            None,
+            "mpe {mpe}: the echo's own latch: none"
+        );
+        assert_eq!(
+            ccs(&b),
+            vec![(32, 0)],
+            "mpe {mpe}: its map's ordinario: {b:?}"
+        );
+        assert!(!b.iter().any(|e| matches!(e, Ev::On { key: 1, .. })));
+        // The echo's own zone key: a choice there, a note on the live track.
+        rig.midi(on, 3, 100);
+        rig.midi(off, 3, 0);
+        rig.midi(on + 1, 62, 100);
+        rig.midi(off + 1, 62, 0);
+        let (a, b) = (rig.take_of(live), rig.take_of(echo));
+        assert!(
+            a.iter().any(|e| matches!(e, Ev::On { key: 3, .. })),
+            "mpe {mpe}"
+        );
+        assert!(
+            !b.iter().any(|e| matches!(e, Ev::On { key: 3, .. })),
+            "mpe {mpe}"
+        );
+        assert_eq!(tech_of(&a, 62), Some(NoteTech::of(tech::PIZZICATO)));
+        assert_eq!(
+            tech_of(&b, 62),
+            Some(NoteTech::of(tech::PALM_MUTE)),
+            "mpe {mpe}"
+        );
+        assert_eq!(ccs(&b), vec![(32, 9)], "mpe {mpe}: {b:?}");
+    }
 }

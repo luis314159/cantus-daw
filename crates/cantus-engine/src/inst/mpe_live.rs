@@ -335,9 +335,14 @@ impl Processor {
     /// echoes; report it while recording.
     fn mpe_sound(&mut self, track: TrackId, ch: u8, key: u8, velocity: u8, release: u8) {
         let id = mpe_id(ch, key);
-        // r45 fix-engine (review A-L5): the live zone's choice, as a keyboard's note takes it.
-        let tech = (velocity > 0).then(|| self.live_note_tech(track)).flatten();
         for t in self.live_targets(track).into_iter().flatten() {
+            // r45 fix-engine (review E2): an echo's own zone key chooses there, never
+            // sounds there; each track plays its own zone's choice (A-L5: the zone's choice,
+            // as a keyboard's note takes it).
+            if t != track && self.live_echo_key(t, key, velocity) {
+                continue;
+            }
+            let tech = (velocity > 0).then(|| self.live_note_tech(t)).flatten();
             let Some(slot) = self.slot_for(t) else {
                 continue;
             };
