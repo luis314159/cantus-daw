@@ -31,9 +31,33 @@ pub struct Imported {
     pub map: TechMap,
     /// The slots' remote keys as a live zone (`None` when the map has none).
     pub live: Option<LiveTech>,
-    /// Slots left out, by name: combined articulations, a technique mapped twice, more than a
-    /// map holds.
+    /// Slots left out, by name: combined articulations, more than a map holds.
     pub skipped: Vec<String>,
+    /// r45 fix-engine (review C-3) — every slot Cantus left out or cannot send whole, and why:
+    /// what the import tells the user (never a silent drop).
+    pub left_out: Vec<LeftOut>,
+}
+
+/// r45 fix-engine (review C-3) — a slot left out, or kept without something it does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LeftOut {
+    pub slot: String,
+    pub why: Skip,
+}
+
+/// Why a slot is in [`Imported::left_out`].
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Skip {
+    /// It plays several articulations at once: no one technique (left out).
+    Combined,
+    /// The map holds no more techniques (left out).
+    Full,
+    /// It routes its notes to MIDI channel `channel` (0-based, as Cubase stores it): a technique
+    /// map sends messages, it moves no notes (kept, without the channel).
+    Channel { channel: u8 },
+    /// One of its output messages is of a kind a map does not send (poly or channel pressure,
+    /// pitch bend: `status` its high nibble), so it was kept without it.
+    Unsendable { status: u8 },
 }
 
 /// The words Expression Maps name articulations with, and Cantus's technique for them.
@@ -90,18 +114,23 @@ fn objs<'a>(n: roxmltree::Node<'a, 'a>) -> impl Iterator<Item = roxmltree::Node<
         .flat_map(|l| l.children().filter(|c| c.has_tag_name("obj")))
 }
 
-/// A slot's output messages.
-fn outs(slot: roxmltree::Node) -> Vec<TechOut> {
+/// A slot's output messages, and what of it a map cannot send (r45 fix-engine, C-3): the
+/// statuses of the messages it left out, and the MIDI channel its action routes notes to.
+fn outs(slot: roxmltree::Node) -> (Vec<TechOut>, Vec<u8>, Option<u8>) {
     let Some(action) = slot
         .children()
         .find(|c| c.has_tag_name("obj") && c.attribute("name") == Some("action"))
     else {
-        return Vec::new();
+        return (Vec::new(), Vec::new(), None);
     };
+    let channel = int(action, "channel")
+        .filter(|c| (0..16).contains(c))
+        .map(|c| c as u8);
     let Some(msgs) = member(action, "midiMessages") else {
-        return Vec::new();
+        return (Vec::new(), Vec::new(), channel);
     };
-    objs(msgs)
+    let mut unsent = Vec::new();
+    let out = objs(msgs)
         .filter_map(|e| {
             let status = int(e, "status")?;
             let d1 = int(e, "data1").unwrap_or(0).clamp(0, 127) as u8;
@@ -113,11 +142,39 @@ fn outs(slot: roxmltree::Node) -> Vec<TechOut> {
                 },
                 0xB0 => TechOut::Cc { cc: d1, value: d2 },
                 0xC0 => TechOut::Program { program: d1 },
-                _ => return None,
+                other => {
+                    unsent.push(other as u8);
+                    return None;
+                }
             })
         })
         .take(MAX_OUTS)
-        .collect()
+        .collect();
+    (out, unsent, channel)
+}
+
+/// r45 fix-engine (review C-3) — the keys the roll hides: the library's key-switch zone, the
+/// largest run of key-switches with no octave's gap between them (the lowest run on a tie). A
+/// key-switch an octave or more from the others is left visible rather than hiding the
+/// playing range between them.
+fn zone(keys: &[u8]) -> Option<(u8, u8)> {
+    let mut k: Vec<u8> = keys.to_vec();
+    k.sort_unstable();
+    k.dedup();
+    let mut best: Option<(usize, u8, u8)> = None;
+    let mut i = 0;
+    while i < k.len() {
+        let mut j = i;
+        while j + 1 < k.len() && k[j + 1] - k[j] < 12 {
+            j += 1;
+        }
+        let n = j - i + 1;
+        if best.is_none_or(|(m, _, _)| n > m) {
+            best = Some((n, k[i], k[j]));
+        }
+        i = j + 1;
+    }
+    best.map(|(_, lo, hi)| (lo, hi))
 }
 
 /// Read a `.expressionmap` file's text.
@@ -132,6 +189,7 @@ pub fn read(xml: &str) -> Result<Imported, String> {
     let mut map = TechMap::default();
     let mut keys: Vec<LiveKey> = Vec::new();
     let mut skipped = Vec::new();
+    let mut left_out: Vec<LeftOut> = Vec::new();
     let mut first = true;
     for slot in objs(slots).filter(|o| o.attribute("class") == Some("PSoundSlot")) {
         let slot_name = member(slot, "name")
@@ -147,9 +205,25 @@ pub fn read(xml: &str) -> Result<Imported, String> {
             .and_then(|r| int(r, "data1"))
             .filter(|k| (0..=127).contains(k))
             .map(|k| k as u8);
-        let out = outs(slot);
+        let (out, unsent, channel) = outs(slot);
+        // r45 fix-engine (C-3): what a map cannot send, said.
+        let said = |left_out: &mut Vec<LeftOut>| {
+            if let Some(channel) = channel {
+                left_out.push(LeftOut {
+                    slot: slot_name.clone(),
+                    why: Skip::Channel { channel },
+                });
+            }
+            for status in &unsent {
+                left_out.push(LeftOut {
+                    slot: slot_name.clone(),
+                    why: Skip::Unsendable { status: *status },
+                });
+            }
+        };
         let was_first = std::mem::replace(&mut first, false);
         if arts.is_empty() && was_first {
+            said(&mut left_out);
             map.default = out;
             if let Some(k) = remote {
                 keys.push(LiveKey { key: k, tech: None });
@@ -157,6 +231,14 @@ pub fn read(xml: &str) -> Result<Imported, String> {
             continue;
         }
         if arts.len() > 1 || map.entries.len() >= cantus_core::play_profile_map::MAX_ENTRIES {
+            left_out.push(LeftOut {
+                slot: slot_name.clone(),
+                why: if arts.len() > 1 {
+                    Skip::Combined
+                } else {
+                    Skip::Full
+                },
+            });
             skipped.push(slot_name);
             continue;
         }
@@ -176,6 +258,10 @@ pub fn read(xml: &str) -> Result<Imported, String> {
             Some(id) => id,
             None => {
                 if map.own.len() >= cantus_core::play_profile_map::MAX_OWN {
+                    left_out.push(LeftOut {
+                        slot: slot_name.clone(),
+                        why: Skip::Full,
+                    });
                     skipped.push(slot_name);
                     continue;
                 }
@@ -187,18 +273,19 @@ pub fn read(xml: &str) -> Result<Imported, String> {
                     .chars()
                     .take(40)
                     .collect::<String>();
-                let n = map.own.len() as u16;
                 let g = if group > 0 {
                     Group::Colour
                 } else {
                     Group::Stroke
                 };
+                // r45 fix-engine (review A-M5): the id carries the group.
+                let id = TechId::own(g, map.own.len() as u16);
                 map.own.push(OwnTech {
-                    n,
+                    n: id.0 & 0x3FFF,
                     name: label,
                     group: g as u8,
                 });
-                TechId::user(n)
+                id
             }
         };
         if let Some(k) = remote {
@@ -209,6 +296,7 @@ pub fn read(xml: &str) -> Result<Imported, String> {
                 });
             }
         }
+        said(&mut left_out);
         map.entries.push(TechMapEntry { tech: id, out });
     }
     // The keys the library's key-switches sit on: hidden from the roll.
@@ -222,7 +310,7 @@ pub fn read(xml: &str) -> Result<Imported, String> {
             _ => None,
         })
         .collect();
-    map.hidden_keys = ks.iter().min().zip(ks.iter().max()).map(|(a, b)| (*a, *b));
+    map.hidden_keys = zone(&ks); // r45 fix-engine (C-3)
     map.check()?;
     keys.truncate(cantus_core::notation::MAX_LIVE_KEYS);
     let live = (!keys.is_empty()).then_some(LiveTech { keys, pedal: None });
@@ -231,5 +319,6 @@ pub fn read(xml: &str) -> Result<Imported, String> {
         map,
         live,
         skipped,
+        left_out,
     })
 }
