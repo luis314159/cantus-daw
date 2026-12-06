@@ -609,7 +609,13 @@ fn run_lr(p: &mut Pulsus, n: usize, chunk: usize) -> (Vec<f32>, Vec<f32>) {
 }
 
 fn ride_hit(vel: u8, gen: u8, zone: f32, n: usize) -> (Vec<f32>, Vec<f32>) {
+    ride_hit_with(vel, gen, zone, n, false)
+}
+
+/// The same, with the bell's own family on or off (round 45, second pass).
+fn ride_hit_with(vel: u8, gen: u8, zone: f32, n: usize, family: bool) -> (Vec<f32>, Vec<f32>) {
     let mut p = kit(gen, &ride_pad(zone));
+    p.set_bell_family(family);
     p.note_on(36, vel, 1);
     run_lr(&mut p, n, 512)
 }
@@ -709,6 +715,37 @@ fn ride_force_dump() {
     }
     println!(
         "force_db: [{}]",
+        out.iter()
+            .map(|x| format!("{x:.2}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+}
+
+/// The bell family's force at each of the law's velocities (`BELL_FORCE_DB`), as
+/// `ride_force_dump` reads the bow's: the recorded ride's bell (model 6) over its first 80 ms
+/// less the family's at 1 N. By hand: `--ignored --nocapture`.
+#[test]
+#[ignore]
+fn bell_force_dump() {
+    use super::super::plate::voice::{Plate, BELL};
+    let n = (0.08 * SR) as usize;
+    let mut out = Vec::new();
+    for v in LAW_VELS {
+        let six = {
+            let (l, r) = ride_hit(v as u8, 6, 1.0, n);
+            let m: Vec<f32> = l.iter().zip(&r).map(|(a, b)| 0.5 * (a + b)).collect();
+            db(&m)
+        };
+        let mut p = Plate::new(&super::super::plate::RIDE_PLATE, SR as f64);
+        p.set_bell_family(true);
+        p.strike_with(v, BELL, 1.0);
+        let (mut m, mut s) = (vec![0.0f32; n], vec![0.0f32; n]);
+        p.render(&mut m, &mut s);
+        out.push(six - db(&m));
+    }
+    println!(
+        "bell force_db: [{}]",
         out.iter()
             .map(|x| format!("{x:.2}"))
             .collect::<Vec<_>>()
@@ -824,8 +861,15 @@ fn ride_listen_dump() {
     let n = (8.0 * SR) as usize;
     for (zone, z) in [("arco", 0.0f32), ("campana", 1.0), ("borde", -1.0)] {
         for (stroke, vel) in [("suave", 40u8), ("medio", 80), ("fuerte", 120)] {
-            for (name, gen) in [("modelo1", 5u8), ("modelo7", 7)] {
-                let (l, r) = ride_hit(vel, gen, z, n);
+            for (name, gen, family) in [
+                ("modelo1", 5u8, false),
+                ("modelo7", 7, false),
+                ("modelo7f", 7, true),
+            ] {
+                if family && zone != "campana" {
+                    continue;
+                }
+                let (l, r) = ride_hit_with(vel, gen, z, n, family);
                 write_wav(
                     &dir.join(format!("ride-{zone}-{stroke}-{name}.wav")),
                     &l,

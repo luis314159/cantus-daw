@@ -2,7 +2,10 @@
 and the struck plate (model 7) for each zone and stroke, the judges' numbers beside them, and a
 blind ABX between the recording and the plate.
 
-    python -I listen_ride.py <renders dir> <out dir> [--seed N] [--title "..."]
+    python -I listen_ride.py <renders dir> <out dir> [--seed N] [--title "..."] [--bell-family]
+
+`--bell-family` plays the bell rows from `ride-campana-*-modelo7f.wav`: the bell's own family of
+modes (round 45, second pass) in place of the bow's modes driven as the bell zone's table says.
 
 `<renders dir>` is `ride_listen_dump`'s output (`ride-<zone>-<stroke>-modelo{1,7}.wav`, float, the
 kit's own left and right; `CANTUS_RIDE_DUMP=<dir> cargo test -p cantus-dsp ride_listen_dump --
@@ -103,10 +106,12 @@ def main(argv):
         print(__doc__)
         return 2
     rdir, out = argv[0], argv[1]
-    seed, title = 45, 'El ride golpeado (modelo 7) frente a la grabación'
+    seed, title, family = 45, 'El ride golpeado (modelo 7) frente a la grabación', False
     i = 2
     while i < len(argv):
-        if argv[i] == '--seed':
+        if argv[i] == '--bell-family':
+            family = True
+        elif argv[i] == '--seed':
             i += 1
             seed = int(argv[i])
         elif argv[i] == '--title':
@@ -124,7 +129,9 @@ def main(argv):
             rec = window(rec, sr)
             clips = {'grabado': (rec, sr)}
             for model in ('modelo1', 'modelo7'):
-                m, msr = sf.read(os.path.join(rdir, f'ride-{zone}-{stroke}-{model}.wav'), always_2d=True)
+                # The bell's own family (round 45, second pass) is `modelo7f` in the renders.
+                f = model + ('f' if family and zone == 'campana' and model == 'modelo7' else '')
+                m, msr = sf.read(os.path.join(rdir, f'ride-{zone}-{stroke}-{f}.wav'), always_2d=True)
                 clips[model] = (window(m, msr), msr)
             # One loudness a row, then one peak gain for the whole row so nothing clips.
             want = rms2(*clips['grabado'])

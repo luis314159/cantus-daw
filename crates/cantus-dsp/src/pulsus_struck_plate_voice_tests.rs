@@ -274,3 +274,141 @@ fn a_plate_comes_to_rest_and_rests_as_new() {
     let (b, _) = play(&mut ride(), &[(0, 90.0, BOW)], 9_600, 480);
     assert!(a == b);
 }
+
+// r45:tympanum — the bell family (round 45, second pass).
+
+/// The ride as it was before the bell had a family of its own.
+fn without_family() -> PlateDef {
+    PlateDef {
+        bell: None,
+        ..RIDE_PLATE
+    }
+}
+
+#[test]
+fn the_bell_family_leaves_the_bow_the_edge_and_the_first_pass_bell_their_bits() {
+    // Off (the default): every stroke, the bell's included, is what the plate rendered before
+    // the family was appended to its bank.
+    let all = [
+        (0, 90.0, BOW),
+        (7_000, 60.0, EDGE),
+        (13_000, 110.0, BELL),
+        (20_000, 70.0, BOW),
+    ];
+    let n = 30_000;
+    let mut was = Plate::new(&without_family(), SR);
+    let mut now = ride();
+    assert!(play(&mut was, &all, n, 512) == play(&mut now, &all, n, 512));
+    // On: a bow and an edge stroke still never reach it.
+    let bow_edge = [(0, 90.0, BOW), (7_000, 60.0, EDGE), (20_000, 127.0, BOW)];
+    let mut was = Plate::new(&without_family(), SR);
+    let mut now = ride();
+    now.set_bell_family(true);
+    assert!(play(&mut was, &bow_edge, n, 512) == play(&mut now, &bow_edge, n, 512));
+}
+
+#[test]
+fn with_the_family_on_a_bell_stroke_plays_it_the_same_however_cut() {
+    let n = 24_000;
+    let strokes = [(0, 100.0, BELL), (9_000, 50.0, BELL)];
+    let mut off = ride();
+    let mut on = ride();
+    on.set_bell_family(true);
+    let a = play(&mut on, &strokes, n, n);
+    assert!(
+        a != play(&mut off, &strokes, n, 512),
+        "the family changed nothing"
+    );
+    assert!(
+        db(&a.0) > -120.0,
+        "the family is silent: {:.1} dB",
+        db(&a.0)
+    );
+    for block in [1usize, 37, 480] {
+        let mut p = ride();
+        p.set_bell_family(true);
+        assert!(a == play(&mut p, &strokes, n, block), "blocks of {block}");
+    }
+}
+
+/// A third octave's level over `x[a..b]` through a **Hann** window, the bins summed on a 0.73 Hz
+/// grid (`SR / 65 536`) - `plate_zones.py` and `bell_shape.py`'s own reading, so a render and a
+/// recording are read through the same window (`M3`: it cannot see the first millisecond).
+fn hann_third_db(x: &[f32], a: usize, b: usize, centre: f64) -> f64 {
+    let s = &x[a..b];
+    let n = s.len();
+    let tw = std::f64::consts::TAU / (n as f64 - 1.0);
+    let (lo, hi) = (
+        centre / math::exp2(1.0 / 6.0),
+        centre * math::exp2(1.0 / 6.0),
+    );
+    let step = SR / 65_536.0;
+    let mut e = 0.0f64;
+    let mut f = (lo / step).ceil() * step;
+    while f < hi {
+        let w = std::f64::consts::TAU * f / SR;
+        let (mut re, mut im) = (0.0f64, 0.0f64);
+        for (i, v) in s.iter().enumerate() {
+            let h = 0.5 - 0.5 * math::cos(tw * i as f64);
+            let (sn, c) = math::sin_cos(w * i as f64);
+            re += *v as f64 * h * c;
+            im += *v as f64 * h * sn;
+        }
+        e += re * re + im * im;
+        f += step;
+    }
+    10.0 * math::log10(e.max(1e-30) / n as f64)
+}
+
+/// The bell's attack against the bow's, as the recordings read it (`bell_shape.py`, the close
+/// microphone, takes matched by drive): per third octave, how far the bell's Hann 0-20 ms stands
+/// over its own 20-100 ms beyond how far the bow's does.
+const BELL_ATTACK_EXCESS: &[(f64, f64)] = &[
+    (250.0, 8.6),
+    (315.0, 7.4),
+    (396.9, 4.4),
+    (630.0, 5.9),
+    (1259.9, 4.5),
+    (1587.4, 7.0),
+    (2519.8, 5.2),
+    (3174.8, 11.1),
+    (5039.7, 18.3),
+    (6349.6, 6.8),
+];
+
+/// The same reading on a render: a bow and a bell stroke at `vel`, the main lane.
+fn attack_excess(family: bool, vel: f32) -> Vec<(f64, f64, f64)> {
+    let n = (0.1 * SR) as usize;
+    let (a, b) = ((0.02 * SR) as usize, n);
+    let lane = |zone: usize| -> Vec<f32> {
+        let mut p = ride();
+        p.set_bell_family(family);
+        play(&mut p, &[(0, vel, zone)], n, 512).0
+    };
+    let (bow, bell) = (lane(BOW), lane(BELL));
+    BELL_ATTACK_EXCESS
+        .iter()
+        .map(|&(c, want)| {
+            let rise = |x: &[f32]| hann_third_db(x, 0, a, c) - hann_third_db(x, a, b, c);
+            (c, want, rise(&bell) - rise(&bow))
+        })
+        .collect()
+}
+
+/// Prints the attack excess both ways (by hand: `--ignored --nocapture`).
+#[test]
+#[ignore]
+fn bell_attack_dump() {
+    for family in [false, true] {
+        for vel in [40.0f32, 80.0, 120.0] {
+            let row = attack_excess(family, vel);
+            println!(
+                "family {family} vel {vel}: {}",
+                row.iter()
+                    .map(|(c, w, g)| format!("{c:.0}:{g:+.1}/{w:+.1}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            );
+        }
+    }
+}

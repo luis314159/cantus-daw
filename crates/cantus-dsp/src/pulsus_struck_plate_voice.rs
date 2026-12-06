@@ -42,7 +42,7 @@
 
 use super::bank::Bank;
 use super::field::{Field, BANDS};
-use super::{ladder, Line, Spec};
+use super::{ladder, Line, Mode, Spec};
 use crate::math;
 use crate::pulsus::measured::law::LAW_VELS;
 
@@ -87,7 +87,30 @@ pub(crate) struct PlateDef {
     pub zones: [ZoneShape; ZONES],
     /// The force at each of [`LAW_VELS`], dB re 1 N.
     pub force_db: [f32; 17],
+    // r45:tympanum — the bell family (round 45, second pass).
+    /// The bell's **own family of modes** (round 45): another set in the same bank, with the
+    /// lines, decays and weights the bell's own takes measured, struck by a bell stroke when
+    /// [`Plate::set_bell_family`] is on and by nothing else. `None` for a plate without a bell.
+    pub bell: Option<Family>,
 }
+
+/// A family of modes of its own in a plate's bank: what a stroke at one zone leaves ringing when
+/// that zone's recordings say it is not the bow's modes driven another way (the ride's bell:
+/// its lines ring 2–4× longer under 650 Hz and 20–35 % shorter over 850 Hz than the same
+/// frequencies do after a bow stroke, `docs/round45/tympanum.md`).
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Family {
+    pub spec: &'static Spec,
+    /// What a mode no line reached is worth over the lines, per lane, as [`PlateDef::top`].
+    pub top: &'static [(f64, f32, f32)],
+    /// The force at each of [`LAW_VELS`], dB re 1 N, when the family is what a stroke plays.
+    pub force_db: [f32; 17],
+}
+
+/// The row of [`Plate`]'s drives a bell stroke reads when the bell family is on.
+const BELL_OWN: usize = ZONES;
+/// The family's draws are its own: a strike elsewhere and the lanes it was measured through.
+const FAMILY_SALT: u64 = 0x0B11_0000_0000_0000;
 
 /// One struck plate.
 pub(crate) struct Plate {
@@ -114,6 +137,10 @@ pub(crate) struct Plate {
     /// A hand on the rim, and the decay factor it leaves (the longest mode at [`CHOKE_T60`]).
     held: bool,
     choke: f64,
+    /// Whether a bell stroke plays the bell's own family (its row of `drives`, and its force
+    /// law) or the bow's modes driven as the bell zone's table says (round 45's first pass).
+    family: bool,
+    family_force_db: [f32; 17],
 }
 
 /// A lognormal-ish normal from a salt and a count: twelve uniforms, mean 0, sd 1.
@@ -193,122 +220,195 @@ fn contact(x: f64) -> f64 {
     1.0 / (1.0 + r * r * r * r).sqrt()
 }
 
+/// A sign from a salt and a count.
+fn sign(salt: u64, i: usize) -> f64 {
+    if normal(salt, i) > 0.0 {
+        1.0
+    } else {
+        -1.0
+    }
+}
+
+/// One set's drives and lanes: `modes` as the bank holds them over `range`, in the set's order
+/// (the bank leaves out only what the rate cannot carry, so each mode's draws stay its own
+/// whatever the rate). Each mode's frequency and its drive at the set's own reference stroke go
+/// into `hz_of` and `own`. `salt` is 0 for the plate's own set — the draws the owner heard — and
+/// another for a family, whose strike and lanes are measured elsewhere.
+#[allow(clippy::too_many_arguments)]
+fn fill(
+    bank: &mut Bank,
+    spec: &Spec,
+    top: &[(f64, f32, f32)],
+    modes: &[Mode],
+    range: std::ops::Range<usize>,
+    salt: u64,
+    hz_of: &mut [f32],
+    own: &mut [f32],
+) {
+    let g = spec.geometry();
+    // One mode's mass, from the geometry: half the plate's for a shape normalised to 1.
+    let mass = spec.rho * g.h * g.s / 2.0;
+    let curve = |pick: fn(&Line) -> f32, top_of: fn(&(f64, f32, f32)) -> f32| -> Vec<(f64, f64)> {
+        line_bins(spec.lines, pick)
+            .iter()
+            .map(|b| (b.0, b.1))
+            .chain(top.iter().filter_map(|r| {
+                let v = top_of(r);
+                v.is_finite().then_some((r.0, v as f64))
+            }))
+            .collect()
+    };
+    let floor = |pick: fn(&Line) -> f32| -> Vec<(f64, f64)> {
+        line_bins(spec.lines, pick)
+            .iter()
+            .map(|b| (b.0, b.2))
+            .collect()
+    };
+    let (near_c, side_c) = (curve(|l| l.near_db, |r| r.1), curve(|l| l.side_db, |r| r.2));
+    let (near_f, side_f) = (floor(|l| l.near_db), floor(|l| l.side_db));
+    // The strike's own share of the measured 8.4 dB per-mode scatter, and the microphone's
+    // (`the_rides_first_sound`: the net scatter is both together).
+    let sd = 8.4 / 8.685_889_638_065_035 / std::f64::consts::SQRT_2;
+    let mut j = range.start;
+    for (i, m) in modes.iter().enumerate() {
+        if j >= range.end {
+            break;
+        }
+        let (hz, _) = bank.built_at(j);
+        if hz != m.hz {
+            continue;
+        }
+        let hz = hz as f64;
+        let w0 = std::f64::consts::TAU * hz;
+        // The plate's own wavenumber, and a 2 mm tip against it.
+        let k = (spec.rho * g.h * w0 * w0 / g.d).sqrt().sqrt();
+        let aperture = math::exp(-0.5 * (k * 0.002) * (k * 0.002));
+        let phi = math::exp(sd * normal(salt ^ 0x51A1_0000, i)) * sign(salt ^ 0x51B1_0000, i);
+        let drive = (phi * aperture / mass) as f32;
+        bank.set_drive(j, drive);
+        own[j] = drive;
+        hz_of[j] = m.hz;
+        let gi = bank.g_at(j) as f64;
+        let lane = |db: f64, s: u64| -> f32 {
+            if gi == 0.0 {
+                return 0.0;
+            }
+            (math::powf(10.0f64, db / 20.0) / gi * sign(salt ^ s, i)) as f32
+        };
+        // A mode no line reached cannot have been louder than the weakest line of its own
+        // half octave (`M17`); over the lines (2.9 kHz) the residual curve stands alone.
+        let cap = |f: &[(f64, f64)], v: f64| -> f64 {
+            if f.is_empty() || hz > 2_900.0 {
+                v
+            } else {
+                v.min(read_curve(f, hz) + 2.0)
+            }
+        };
+        let near_db = if m.near_db.is_finite() {
+            m.near_db as f64
+        } else {
+            cap(
+                &near_f,
+                read_curve(&near_c, hz) + 8.4 * normal(salt ^ 0x51A2_0000, i),
+            )
+        };
+        let side_db = if m.side_db.is_finite() {
+            m.side_db as f64
+        } else {
+            cap(
+                &side_f,
+                read_curve(&side_c, hz) + 8.4 * normal(salt ^ 0x51A3_0000, i),
+            )
+        };
+        bank.set_lane(j, lane(near_db, 0x51B2_0000), lane(side_db, 0x51B3_0000));
+        j += 1;
+    }
+}
+
 impl Plate {
-    /// Build the plate for `rate`. Off the audio thread: it generates the set, poles the bank and
-    /// draws every zone's drive.
+    /// Build the plate for `rate`. Off the audio thread: it generates the set (and the bell's
+    /// family, appended after it in the same bank), poles the bank and draws every zone's drive.
     pub(crate) fn new(def: &PlateDef, rate: f64) -> Plate {
         let spec = def.spec;
         let fmax = (0.45 * rate).min(20_000.0);
         let modes = ladder(spec, fmax);
-        let mut bank = Bank::new(&modes, rate);
+        // The bell's family goes **after** the bow's modes: a mode at rest adds `w·0` and the
+        // cull lets the trailing silent ones go first, so a stroke that never drives the family
+        // renders the bits it rendered without it.
+        let fam_modes = def.bell.map(|b| ladder(b.spec, fmax)).unwrap_or_default();
+        let mut set = modes.clone();
+        set.extend_from_slice(&fam_modes);
+        let mut bank = Bank::new(&set, rate);
         bank.set_wander(spec.wander_db as f32, spec.wander_hz as f32);
         let all = bank.built();
-        let g = spec.geometry();
-        // One mode's mass, from the geometry: half the plate's for a shape normalised to 1.
-        let mass = spec.rho * g.h * g.s / 2.0;
-        let curve = |pick: fn(&Line) -> f32, top: fn(&(f64, f32, f32)) -> f32| -> Vec<(f64, f64)> {
-            line_bins(spec.lines, pick)
-                .iter()
-                .map(|b| (b.0, b.1))
-                .chain(def.top.iter().filter_map(|r| {
-                    let v = top(r);
-                    v.is_finite().then_some((r.0, v as f64))
-                }))
-                .collect()
-        };
-        let floor = |pick: fn(&Line) -> f32| -> Vec<(f64, f64)> {
-            line_bins(spec.lines, pick)
-                .iter()
-                .map(|b| (b.0, b.2))
-                .collect()
-        };
-        let (near_c, side_c) = (curve(|l| l.near_db, |r| r.1), curve(|l| l.side_db, |r| r.2));
-        let (near_f, side_f) = (floor(|l| l.near_db), floor(|l| l.side_db));
-        // The strike's own share of the measured 8.4 dB per-mode scatter, and the microphone's
-        // (`the_rides_first_sound`: the net scatter is both together).
-        let sd = 8.4 / 8.685_889_638_065_035 / std::f64::consts::SQRT_2;
-        let sign = |salt: u64, i: usize| if normal(salt, i) > 0.0 { 1.0 } else { -1.0 };
+        let bow_end = modes
+            .iter()
+            .filter(|m| super::bank::playable(m.hz, m.sigma, rate))
+            .count()
+            .min(all);
         let mut hz_of = vec![0.0f32; all];
-        let mut bow = vec![0.0f32; all];
-        // Walk the set and the bank together: the bank keeps the set's order and leaves out only
-        // what this rate cannot carry, so each mode's draws stay its own whatever the rate.
-        let mut j = 0;
-        for (i, m) in modes.iter().enumerate() {
-            if j >= all {
-                break;
-            }
-            let (hz, _) = bank.built_at(j);
-            if hz != m.hz {
-                continue;
-            }
-            let hz = hz as f64;
-            let w0 = std::f64::consts::TAU * hz;
-            // The plate's own wavenumber, and a 2 mm tip against it.
-            let k = (spec.rho * g.h * w0 * w0 / g.d).sqrt().sqrt();
-            let aperture = math::exp(-0.5 * (k * 0.002) * (k * 0.002));
-            let phi = math::exp(sd * normal(0x51A1_0000, i)) * sign(0x51B1_0000, i);
-            let drive = (phi * aperture / mass) as f32;
-            bank.set_drive(j, drive);
-            bow[j] = drive;
-            hz_of[j] = m.hz;
-            let gi = bank.g_at(j) as f64;
-            let lane = |db: f64, salt: u64| -> f32 {
-                if gi == 0.0 {
-                    return 0.0;
-                }
-                (math::powf(10.0f64, db / 20.0) / gi * sign(salt, i)) as f32
-            };
-            // A mode no line reached cannot have been louder than the weakest line of its own
-            // half octave (`M17`); over the lines (2.9 kHz) the residual curve stands alone.
-            let cap = |f: &[(f64, f64)], v: f64| -> f64 {
-                if f.is_empty() || hz > 2_900.0 {
-                    v
-                } else {
-                    v.min(read_curve(f, hz) + 2.0)
-                }
-            };
-            let near_db = if m.near_db.is_finite() {
-                m.near_db as f64
-            } else {
-                cap(
-                    &near_f,
-                    read_curve(&near_c, hz) + 8.4 * normal(0x51A2_0000, i),
-                )
-            };
-            let side_db = if m.side_db.is_finite() {
-                m.side_db as f64
-            } else {
-                cap(
-                    &side_f,
-                    read_curve(&side_c, hz) + 8.4 * normal(0x51A3_0000, i),
-                )
-            };
-            bank.set_lane(j, lane(near_db, 0x51B2_0000), lane(side_db, 0x51B3_0000));
-            j += 1;
+        let mut own = vec![0.0f32; all];
+        fill(
+            &mut bank,
+            spec,
+            def.top,
+            &modes,
+            0..bow_end,
+            0,
+            &mut hz_of,
+            &mut own,
+        );
+        if let Some(b) = def.bell {
+            fill(
+                &mut bank,
+                b.spec,
+                b.top,
+                &fam_modes,
+                bow_end..all,
+                FAMILY_SALT,
+                &mut hz_of,
+                &mut own,
+            );
         }
         // The side lane brought to the main's energy: each mode rings `(w g)^2 / (2 sigma)`.
-        let (mut em, mut es, mut longest) = (0.0f64, 0.0f64, 0.0f64);
-        for i in 0..all {
-            let (_, sig) = bank.built_at(i);
-            let (w, v) = bank.lane_at(i);
-            let gi = bank.g_at(i) as f64;
-            let s = (sig as f64).max(1.0e-6);
-            em += (w as f64 * gi) * (w as f64 * gi) / s;
-            es += (v as f64 * gi) * (v as f64 * gi) / s;
-            longest = longest.max(6.907_755 / s);
-        }
+        let energy = |bank: &Bank, r: std::ops::Range<usize>| -> (f64, f64, f64) {
+            let (mut em, mut es, mut longest) = (0.0f64, 0.0f64, 0.0f64);
+            for i in r {
+                let (_, sig) = bank.built_at(i);
+                let (w, v) = bank.lane_at(i);
+                let gi = bank.g_at(i) as f64;
+                let s = (sig as f64).max(1.0e-6);
+                em += (w as f64 * gi) * (w as f64 * gi) / s;
+                es += (v as f64 * gi) * (v as f64 * gi) / s;
+                longest = longest.max(6.907_755 / s);
+            }
+            (em, es, longest)
+        };
+        let (em, es, longest) = energy(&bank, 0..bow_end);
         let side_k = if es > 0.0 {
             (em / es).sqrt() as f32
         } else {
             0.0
         };
-        // Every zone's drive: the bow's, the zone's measured difference, and its own draw.
-        let mut drives = vec![0.0f32; ZONES * all];
+        // The family's side to its own main's energy, under the one `side_k` every mode's side
+        // is multiplied by on its way out.
+        let (fm, fs, _) = energy(&bank, bow_end..all);
+        if fs > 0.0 && side_k > 0.0 {
+            let k = ((fm / fs).sqrt() / side_k as f64) as f32;
+            for i in bow_end..all {
+                let (w, v) = bank.lane_at(i);
+                bank.set_lane(i, w, v * k);
+            }
+        }
+        // Every zone's drive of the bow's modes: the bow's, the zone's measured difference, and
+        // its own draw; the family's modes are driven by none of them. And one more row, the
+        // bell's own stroke: its family and none of the bow's modes.
+        let mut drives = vec![0.0f32; (ZONES + 1) * all];
         for (z, shape) in def.zones.iter().enumerate() {
             let curve: Vec<(f64, f64)> =
                 shape.drive_db.iter().map(|&(f, d)| (f, d as f64)).collect();
             let s = shape.scatter_db / 8.685_889_638_065_035;
-            for i in 0..all {
+            for i in 0..bow_end {
                 let lift = math::powf(10.0f64, read_curve(&curve, hz_of[i] as f64) / 20.0);
                 // A fresh draw a mode, with its power kept: `E[exp(2 s N - 2 s^2)] = 1`.
                 let draw = if s > 0.0 {
@@ -317,9 +417,10 @@ impl Plate {
                 } else {
                     1.0
                 };
-                drives[z * all + i] = (bow[i] as f64 * lift * draw) as f32;
+                drives[z * all + i] = (own[i] as f64 * lift * draw) as f32;
             }
         }
+        drives[BELL_OWN * all + bow_end..(BELL_OWN + 1) * all].copy_from_slice(&own[bow_end..all]);
         let mut field = Field::new(rate, spec.salt);
         field.set_gains(spec.click_db, spec.floor_db);
         Plate {
@@ -341,15 +442,22 @@ impl Plate {
             decay: 1.0,
             held: false,
             choke: (CHOKE_T60 / longest.max(CHOKE_T60)).max(1.0e-3),
+            family: false,
+            family_force_db: def.bell.map(|b| b.force_db).unwrap_or(def.force_db),
         }
     }
 
     /// The force a velocity asks for, newtons: the level law read between its velocities.
     pub(crate) fn force(&self, vel: f32) -> f32 {
+        Self::force_on(&self.force_db, vel)
+    }
+
+    /// The force a level law gives a velocity, read between the law's velocities.
+    fn force_on(law: &[f32; 17], vel: f32) -> f32 {
         let v = vel.clamp(LAW_VELS[0], LAW_VELS[16]);
         let j = LAW_VELS.iter().position(|x| *x >= v).unwrap_or(16).max(1);
         let x = (v - LAW_VELS[j - 1]) / (LAW_VELS[j] - LAW_VELS[j - 1]);
-        let db = self.force_db[j - 1] + x * (self.force_db[j] - self.force_db[j - 1]);
+        let db = law[j - 1] + x * (law[j] - law[j - 1]);
         math::powf(10.0f32, db / 20.0)
     }
 
@@ -375,7 +483,12 @@ impl Plate {
     pub(crate) fn strike_with(&mut self, vel: f32, zone: usize, force: f32) {
         let z = zone.min(ZONES - 1);
         let t = Self::contact_s(vel);
-        let base = z * self.all;
+        let row = if z == BELL && self.family {
+            BELL_OWN
+        } else {
+            z
+        };
+        let base = row * self.all;
         for i in 0..self.all {
             let f = self.hz[i] as f64 * self.ratio;
             let c = contact(f * t) / contact(f * T_REF);
@@ -394,8 +507,19 @@ impl Plate {
     }
 
     pub(crate) fn strike(&mut self, vel: f32, zone: usize) {
-        let f = self.force(vel);
+        let f = if zone == BELL && self.family {
+            Self::force_on(&self.family_force_db, vel)
+        } else {
+            self.force(vel)
+        };
         self.strike_with(vel, zone, f);
+    }
+
+    /// Whether a bell stroke plays the bell's own family of modes (round 45, second pass) or
+    /// the bow's modes driven as the bell zone's table says (the first pass, and the default
+    /// until the owner has heard both). Takes effect from the next stroke.
+    pub(crate) fn set_bell_family(&mut self, on: bool) {
+        self.family = on;
     }
 
     /// A hand on the rim: every mode dies as a hand makes it, until the next stroke.
@@ -509,6 +633,8 @@ impl Clone for Plate {
             decay: self.decay,
             held: self.held,
             choke: self.choke,
+            family: self.family,
+            family_force_db: self.family_force_db,
         }
     }
 }

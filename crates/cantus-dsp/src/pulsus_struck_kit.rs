@@ -452,6 +452,13 @@ impl Bank {
         true
     }
 
+    /// Whether a bell stroke on a plate plays the bell's own family of modes (round 45).
+    pub(crate) fn set_bell_family(&mut self, on: bool) {
+        for p in &mut self.plates {
+            p.plate.set_bell_family(on);
+        }
+    }
+
     /// A hand on a plate (a cymbal's note-off that grabs, a stop): it dies as a hand makes it.
     pub(crate) fn grab(&mut self, table: u8, bus: u8) {
         for p in &mut self.plates {

@@ -168,6 +168,12 @@ fn pole(hz: f64, sigma: f64, rate: f64) -> Option<(f32, f32, f32)> {
     Some((pr, pi, (1.0 / (wd * rate)) as f32))
 }
 
+/// Whether a mode at `hz` dying at `sigma` is one a bank at `rate` keeps ([`Bank::new`] leaves out
+/// the rest): what a caller walking its own set beside the bank needs to know where a set ends.
+pub(crate) fn playable(hz: f32, sigma: f32, rate: f64) -> bool {
+    pole(hz as f64, sigma as f64, rate).is_some()
+}
+
 /// Mode `i`'s wander stream as it starts: one stream a mode, from the index alone, so the wander
 /// is the same on every machine and does not depend on how many modes are still alive.
 fn wob_seed(i: usize) -> u32 {

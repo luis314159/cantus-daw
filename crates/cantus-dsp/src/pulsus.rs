@@ -609,6 +609,17 @@ impl Pulsus {
         }
     }
 
+    // r45:tympanum — the bell family (round 45, second pass).
+    /// Whether the struck ride's bell plays the bell's own family of modes (round 45, second
+    /// pass) instead of the bow's modes driven as the bell zone's table says. Off until the
+    /// owner has heard both; a no-op before model 7 has built the struck pieces. Off the audio
+    /// thread, with the kit.
+    pub fn set_bell_family(&mut self, on: bool) {
+        if let Some(b) = self.struck.as_mut() {
+            b.set_bell_family(on);
+        }
+    }
+
     /// What [`Self::set_measured_gen`] was given.
     pub fn measured_gen(&self) -> u8 {
         self.measured_gen
