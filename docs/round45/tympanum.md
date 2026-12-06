@@ -147,6 +147,26 @@ Chrome before it was sent, script run (`M27`).
   workspace suite and no WSL run (the integrator's, RELEASING L11); no `#[cfg(windows)]` code was
   written.
 
+### The cost, side by side (a loaded machine — the integrator re-measures quiet)
+
+`full_kit_cost` (best of five, one thread, cantus-dsp's optimised test profile; a busy kit over
+30 s — sixteenth hats, kick, snare, toms, a crash every two bars, the ride every fourth sixteenth
+and its bell), every generation in one run, **with all three build slots busy** (another builder's
+workspace check, a UI clippy and its tests, a screenshot run):
+
+| | full kit | kick | snare | tom | hat | crash | ride |
+|---|---|---|---|---|---|---|---|
+| generation 5 (the tables) | 9.7 % of a core | 1.29 | 1.33 | 1.17 | 2.01 | 2.59 | 3.38 % |
+| generation 6 | 14.1 % | 1.43 | 1.43 | 1.15 | 2.10 | 3.04 | 3.26 % |
+| **generation 7** | **179.9 %** | 42.07 | 66.34 | 24.36 | 3.10 | 3.99 | **19.25 %** |
+
+Round 43 measured generation 5 at 7.0 % and generation 7 at 106.8 % on a quiet machine; this run
+reads generation 5 1.4× that and generation 7 1.7×, so the absolute numbers here are the load's.
+**What the run does say, within one run**: the struck ride costs about **5.7×** the recorded ride
+(19.25 against 3.38 %), where a struck drum costs 18–50× its table — the exact one-step resonator
+doing what the design chose it for. Its ~1 400 modes are culled as they die (the top ones first),
+and the plate stops entirely at −100 dB.
+
 ## 3. What was not reached, and why
 
 The brief's order was the ride's bow first, then the bell and the edge, the hi-hat, the crashes.
