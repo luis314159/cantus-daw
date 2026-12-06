@@ -26,7 +26,7 @@ pub fn key_words(k: PitchKey) -> String {
     tf(
         "pitch.key.value",
         &[
-            ("tonic", &TONICS[k.tonic as usize % 12]),
+            ("tonic", crate::note_names::class(i32::from(k.tonic))), // r45:looks
             ("scale", &t(&format!("pitch.key.scale.{}", k.scale.min(12)))),
         ],
     )
@@ -571,9 +571,9 @@ fn clip_name(app: &CantusApp, track: TrackId, clip: ClipId) -> String {
 /// The key menu: the tonic, then the scale (Tonus's list).
 fn key_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId, e: &PitchEdit) {
     let mut items: Vec<Item<'_>> = vec![Item::Band(Src::Key("pitch.key.tonic"))];
-    for (i, k) in TONICS.iter().enumerate() {
+    for i in 0..TONICS.len() {
         items.push(Item::Action {
-            label: Src::Str(k),
+            label: Src::Str(crate::note_names::class(i as i32)), // r45:looks
             check: Check::Radio(e.key.tonic as usize == i),
             shortcut: None,
             submenu: false,

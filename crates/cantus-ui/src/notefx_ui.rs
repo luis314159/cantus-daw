@@ -59,7 +59,10 @@ pub fn key_name(key: Option<Key>) -> String {
     match key {
         Some(k) => tf(
             "notefx.key.name",
-            &[("root", &k.root_name()), ("scale", &t(k.scale.label_key()))],
+            &[
+                ("root", crate::note_names::key_class(i32::from(k.root))), // r45:looks
+                ("scale", &t(k.scale.label_key())),
+            ],
         ),
         None => t("notefx.key.none"),
     }

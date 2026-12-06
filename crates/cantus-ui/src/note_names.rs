@@ -36,6 +36,11 @@ const SOLFEGE: [&str; 12] = [
 const SOLFEGE_FLAT: [&str; 12] = [
     "Do", "Reb", "Re", "Mib", "Mi", "Fa", "Solb", "Sol", "Lab", "La", "Sib", "Si",
 ];
+/// A key's root as the song's key spells it (`cantus_core::scale::ROOT_NAMES`: sharps on
+/// C#, F#, flats on Eb, Ab, Bb), in each system.
+const KEY_SOLFEGE: [&str; 12] = [
+    "Do", "Do#", "Re", "Mib", "Mi", "Fa", "Fa#", "Sol", "Lab", "La", "Sib", "Si",
+];
 /// The seven naturals, C to B, in each system.
 const NATURAL_LETTERS: [&str; 7] = ["C", "D", "E", "F", "G", "A", "B"];
 const NATURAL_SOLFEGE: [&str; 7] = ["Do", "Re", "Mi", "Fa", "Sol", "La", "Si"];
@@ -67,6 +72,16 @@ pub fn class_flat(pc: i32) -> &'static str {
         SOLFEGE_FLAT[i]
     } else {
         LETTERS_FLAT[i]
+    }
+}
+
+/// A key's root (0 = C) as the song's key spells it: `Eb` / `Mib`, `F#` / `Fa#`.
+pub fn key_class(pc: i32) -> &'static str {
+    let i = pc.rem_euclid(12) as usize;
+    if solfege() {
+        KEY_SOLFEGE[i]
+    } else {
+        cantus_core::scale::ROOT_NAMES[i]
     }
 }
 
@@ -151,6 +166,8 @@ mod tests {
             assert_eq!(name(71), "Si4");
             assert_eq!(class_flat(10), "Sib");
             assert_eq!(natural(4), "Sol");
+            assert_eq!(key_class(3), "Mib");
+            assert_eq!(key_class(6), "Fa#");
             assert_eq!(spelled("Eb3"), "Mib3");
             assert_eq!(spelled("C#m7"), "Do#m7");
             assert_eq!(spelled("Bb major"), "Sib major");
@@ -158,6 +175,14 @@ mod tests {
             assert_eq!(spelled("as"), "as", "a lower-case word is no note");
         });
         assert_eq!(spelled("Eb3"), "Eb3");
+    }
+
+    #[test]
+    fn a_key_in_solfege_is_its_letter_key_spelled() {
+        for pc in 0..12 {
+            let letters = key_class(pc);
+            with(NoteNames::Solfege, || assert_eq!(key_class(pc), spelled(letters), "{pc}"));
+        }
     }
 
     #[test]

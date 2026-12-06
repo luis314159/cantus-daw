@@ -498,12 +498,9 @@ fn placement_style(pl: Placement, ink: &Ink) -> (&'static str, Color32) {
 
 /// `A4`, `C#2 +13`, written into `out`.
 fn note_label(hz: f32, out: &mut String) {
-    const NAMES: [&str; 12] = [
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-    ];
     let (n, cents) = parse::note_of(hz);
     let n = n.clamp(0, 127);
-    let _ = write!(out, "{}{}", NAMES[(n % 12) as usize], n / 12 - 1);
+    crate::note_names::write_i(out, n); // r45:looks
     if cents != 0 {
         let _ = write!(out, " {cents:+}");
     }

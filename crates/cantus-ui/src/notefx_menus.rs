@@ -209,9 +209,9 @@ fn key_menu(app: &mut CantusApp, ctx: &Context) {
         },
         Item::Band(Src::Key("notefx.key.root")),
     ];
-    for (i, name) in ROOT_NAMES.iter().enumerate() {
+    for i in 0..ROOT_NAMES.len() {
         left.push(Item::Action {
-            label: Src::Str(name),
+            label: Src::Str(crate::note_names::key_class(i as i32)), // r45:looks
             check: Check::Radio(key.is_some_and(|k| k.root as usize == i)),
             shortcut: None,
             submenu: false,

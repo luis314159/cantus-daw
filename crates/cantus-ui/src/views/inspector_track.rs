@@ -430,10 +430,7 @@ pub fn clip(sh: &mut Sheet<'_>, app: &CantusApp, t: TrackId, c: ClipId) {
 
 /// "C4" for 60.
 fn note_name(p: u8, b: &mut String) {
-    const NAMES: [&str; 12] = [
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-    ];
-    let _ = write!(b, "{}{}", NAMES[(p % 12) as usize], p as i32 / 12 - 1);
+    crate::note_names::write(b, p); // r45:looks
 }
 
 /// Selected notes: how many, their velocity (moved together), their pitch range.
