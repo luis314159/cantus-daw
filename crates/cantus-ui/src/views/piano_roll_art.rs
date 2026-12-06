@@ -450,11 +450,21 @@ pub(super) fn grid_menu(
     }
     let values = valued(&prof, current);
     let mut picked = None;
+    // A tall menu (a guitar's: its groups, the pick, six strings, the values) is lifted so
+    // its foot stays on screen, by the height it had last frame.
+    let screen = ui.ctx().content_rect();
+    let mut place = at + vec2(4.0, 4.0);
+    if let Some(r) = ui.ctx().memory(|m| m.area_rect(id)) {
+        let over = place.y + r.height() + 4.0 - screen.bottom();
+        if over > 0.0 {
+            place.y = (place.y - over).max(screen.top() + 4.0);
+        }
+    }
     egui::Popup::from_response(resp)
         .id(id)
         .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
         .frame(crate::views::clips_chrome::menu_frame())
-        .at_position(at + vec2(4.0, 4.0))
+        .at_position(place)
         .open_bool(&mut open)
         .show(|ui| {
             let refs: Vec<kit::menu::Item<'_>> = rows.iter().map(|i| i.item()).collect();
@@ -648,7 +658,9 @@ fn menu_items(
             push(t(key), Check::Radio(dir == d), false, Some(Pick::Dir(d)));
         }
     }
-    if prof.strings > 0 {
+    // The string: a bowed string's four (and a bass's) here; a guitar's six are chosen in its
+    // tab lane (Alt+↑/↓), which keeps this menu inside a laptop's screen at 125 %.
+    if prof.strings > 0 && prof.strings <= 4 {
         push(t("art.string.band"), Check::None, true, None);
         let string = current.and_then(|q| q.string);
         push(
@@ -808,7 +820,10 @@ mod tests {
             !picks.contains(&Some(Pick::Toggle(tech::PIZZICATO))),
             "not the bowed menu"
         );
-        assert!(picks.contains(&Some(Pick::String(Some(6)))));
+        // A guitar's strings are its tab's (Alt+↑/↓); a bowed string's four are here.
+        assert!(!picks.contains(&Some(Pick::String(Some(6)))));
+        let (_, bowed_picks) = menu_items(&PlayProfile::bowed(), None, None);
+        assert!(bowed_picks.contains(&Some(Pick::String(Some(4)))));
         assert!(picks.contains(&Some(Pick::Clear)));
         let pm = picks
             .iter()

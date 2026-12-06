@@ -112,6 +112,7 @@ tympanum.piece.china = China
 
 # Las articulaciones (`Articulation::label`).
 tympanum.art.center = Centro
+tympanum.art.center2 = Centro, más agudo
 tympanum.art.edge = Borde
 tympanum.art.rimshot = Golpe de aro
 tympanum.art.sidestick = Aro cruzado

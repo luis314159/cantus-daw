@@ -112,6 +112,7 @@ tympanum.piece.china = China
 
 # The articulations (`Articulation::label`).
 tympanum.art.center = Centre
+tympanum.art.center2 = Centre, higher
 tympanum.art.edge = Edge
 tympanum.art.rimshot = Rim shot
 tympanum.art.sidestick = Side stick
