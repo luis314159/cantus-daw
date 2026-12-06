@@ -167,6 +167,44 @@ reads generation 5 1.4× that and generation 7 1.7×, so the absolute numbers he
 doing what the design chose it for. Its ~1 400 modes are culled as they die (the top ones first),
 and the plate stops entirely at −100 dB.
 
+### The bell, a second pass: one attempt withdrawn, and what the bell really is
+
+**Withdrawn — a click of its own per zone.** The bell's first 20 ms stand further over its own
+20–100 ms than the bow's do, by +8.6/+7.5/+4.4 dB at 250/315/400 Hz, +7.0 at 1.6 kHz, +11.1 at
+3.2 kHz, +18.3 at 5 kHz (the zones' takes, drive-matched). Given to the field as extra click
+energy, derived from the share's own definition and not fitted, it left the bow's bits alone, as
+it had to. It also changed **nothing** of what it was meant to: the bell's attack excess read
+7.20 dB from the table with it and 7.20 without. Those numbers were read with a Hann window over
+0–20 ms, which attenuates the first millisecond almost to nothing (`M3`), and the field's click
+lives in that millisecond. So the excess the recording holds is content that **lasts several
+milliseconds**, not a click. Adding a 1 ms impulse would have put energy where nothing was
+measured. Reverted the same day; nothing of it shipped.
+
+**What the bell is, measured.** The bell's own identified lines (`partials-Ride_shank_bell.json`,
+67 of 82 with a believed T60, the same rules `emit_plate.py` applies to the bow) against the
+bow's:
+
+| half octave | 250 | 315 | 410 | 650 | 860 | 1.2k | 1.7k | 2.4k | 2.9k Hz |
+|---|---|---|---|---|---|---|---|---|---|
+| bow (`Ride_tip`) | 5.0 | 5.6 | 11.2 | 13.2 | 15.6 | 13.0 | 14.2 | 10.5 | 10.2 s |
+| **bell** (`Ride_shank_bell`) | 22.6 | 24.0 | 25.6 | 19.2 | 10.8 | 6.8 | 11.3 | 7.7 | 7.2 s |
+| edge (`Ride_rest`) | — | 4.0 | 16.0 | 18.4 | 14.2 | 12.7 | 13.7 | 10.7 | 11.1 s |
+
+The edge's lines decay like the bow's, as one plate struck elsewhere should. **The bell's do not.**
+Below 650 Hz they ring two to four times longer, and above 850 Hz they die 30–55 % sooner. One
+set of modes with other drives cannot do that. The bell is **other modes**: a dome with its own
+lines and losses, weakly coupled to the bow. That is the design's own reading ("99 % modal",
+lines of its own) and also why its attack excess lasts milliseconds — fast high modes of a stiff
+dome — rather than being one impulse.
+
+**The next model, for the next session:** a bell family in the same bank, its lines from the
+bell's identification with the bell's own decays and microphone weights (`emit_plate.py` taught
+the bell's file), driven by bell strokes and barely by the bow's. Appended after the bow's
+modes with zero drive from a bow stroke, it leaves every bow and edge stroke's bits untouched (a
+mode at rest adds `w·0`). Its level against the bow's is calibrated on the 20–100 ms table
+already measured. Its first test is the one this pass lacked: its attack excess read through the
+**same** Hann 0–20 ms window as the recording.
+
 ## 3. What was not reached, and why
 
 The brief's order was the ride's bow first, then the bell and the edge, the hi-hat, the crashes.
