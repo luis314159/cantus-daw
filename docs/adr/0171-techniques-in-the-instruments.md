@@ -29,15 +29,20 @@ and a pitch gesture on the layer's existing glide. A note without techniques get
 layers run the code they ran before (`guit.on` false), bit for bit.
 
 - **Palm mute** — the palm on the strings at the bridge damps the upper partials first and stops
-  the string within a third of a second: a one-pole low-pass at four times the fundamental
-  (260–1 400 Hz) and an exponential damping (τ 0.16 s).
+  the string within a third of a second: a one-pole low-pass at 13 times the fundamental
+  (500–2 500 Hz) and an exponential damping (τ 0.16 s).
 - **Dead note** — the fretting hand mutes the string: what the pick set going dies within
-  milliseconds (low-pass 700 Hz, τ 12 ms, the body at 0.55) and the pick's scrape over a damped
-  string is heard — first-differenced noise, decaying in 4 ms, with no energy at the note's
-  pitch. A pitchless click, measured (`exemplar_art_tests::pluck_*`).
-- **Natural harmonic** — the note sounds its written pitch with the timbre a touched node leaves:
-  the partials above the second strongly reduced (low-pass at 2.5× the fundamental) and the
-  attack softened (a 4 ms onset), since no pick transient survives the node.
+  milliseconds (low-pass 700 Hz, τ 8 ms, the body at 0.4) under the pick's scrape over a damped
+  string — noise low-passed at 1.1 kHz, decaying in 8 ms. A pitchless thump: its periodicity at
+  the note's period 0.10 (the open string's 0.98).
+- **Natural harmonic** — the note sounds its written pitch with no pick transient (a 4 ms onset:
+  the touching finger takes it) and the touched string's faster loss (τ 0.5 s), and a tilt takes
+  0.85 of what lies under twice its pitch out (a one-pole high-pass mixed in): a recorded
+  12th-fret harmonic is brighter than a plucked note at its pitch, not purer.
+
+The constants are one struct, `GuitK` (`exemplar_art.rs`), each tied to a measurement in its
+comment; a build with the `tune` feature reads `CANTUS_GUIT` over them, so a tuning round tries
+values without rebuilding (`pulsus_measured_onset.rs`'s precedent) — never a distributed build.
 - **Hammer-on, pull-off, slide** — a connected note has no pick attack: its layers start 8 ms
   (hammer-on, slide) or 5 ms (pull-off) into the sample, with a short onset ramp and a softer
   level; the note it connects from (the latest other one sounding: the same string) ends within
@@ -46,16 +51,22 @@ layers run the code they ran before (`guit.on` false), bit for bit.
 - **Bend and released bend** — the pitch rises by the bend (default a whole tone) over 110 ms a
   whole tone (50–220 ms), or starts bent and falls.
 
-Measured against recorded guitars (CC0/CC BY: `F:\projects\cantus-refs\roll\SOURCES.md`;
-`docs/round45/roll.md` gives the numbers).
+Measured against recorded guitars and a violin (CC0/CC BY: `F:\projects\cantus-refs\roll\SOURCES.md`),
+each technique against the same player's plain note and ours against ours, so each instrument's
+own colour cancels (`tools/roll/measure.py`; `docs/round45/roll.md` gives the numbers and the
+tolerances).
 
 ### Arcus: the harmonic and col legno
 
-- **Harmonic: a touch node on the string.** A finger touching the string lightly at `L/n` is a
-  lossy point that every mode with a node there passes and every other mode loses energy into:
-  in the waveguide, the neck loop is split at the touch point by a scattering junction with a
-  dashpot (reflection `−R/(R + 2Z₀)`, transmission `2Z₀/(R + 2Z₀)`), so the string sounds its
-  `n`-th partial and its multiples, with the decay the real touch gives.
+- **Harmonic: a touch node on the string.** A finger touching the string lightly at `L/n` leaves
+  the bridge-to-node segment vibrating as the string stopped there (`Bowing::touched`): the bow,
+  where it was on the whole string, sits at `β·n^0.8` of that segment (a little nearer the
+  bridge than `n·β`, as a player draws a harmonic), its force keeping its place in the region the
+  new contact has, and no vibrato (a node cannot be rocked). **The attack is bowed with the
+  touched bowing too**: bowed with the stopped string's attack force it was noise for its first
+  100 ms (3.3 times as bright as arco, periodicity 0.10) before settling; now 1.03 as bright as
+  arco (the recording 1.03) and periodic (0.89, arco 0.82). The constants are `HarmK`
+  (`arcus_voice.rs`; a `tune` build reads `CANTUS_ARCH`).
 - **Col legno: the stick's wood contact.** *Battuto*: the stick strikes the string — a short,
   hard velocity impulse at the bow point (the contact of wood on gut/steel, ~1 ms) and no bow
   after it: the string rings briefly, damped by the stick's rebound, with the wood's click.
@@ -91,8 +102,10 @@ library keeps its state). After a stop, a seek or a reset the next note sends ag
 ## What the tests hold
 
 Exemplar: a note without techniques bit-identical to before at every block size; each technique
-measured (the palm mute shorter and darker, the dead note's pitch clarity low and length short,
-the harmonic's upper partials down, a slide's and a bend's pitch path, a hammer-on without the
-pick's transient). The hosted map: the messages sent once per change, nothing sent without a map,
-no allocation (`rt_memory.rs`). Arcus: a note without the techniques bit-identical; the harmonic's
-partial; col legno's short, noisy note. The end-to-end tests through `CantusApp::assemble`.
+measured (the palm mute shorter and darker; the dead note short and without a period, 0.2 at
+most; the harmonic as bright against a plucked note as the recording, within 25 %; a slide's and
+a bend's pitch path; a hammer-on without the pick's transient). The hosted map: the messages
+sent once per change, nothing sent without a map, no allocation (`rt_memory.rs`); its editor's
+window, learning and undo steps end to end. Arcus: a note without the techniques bit-identical;
+the harmonic's partial, steady from its attack; col legno's short, noisy note. The end-to-end tests through
+`CantusApp::assemble`.

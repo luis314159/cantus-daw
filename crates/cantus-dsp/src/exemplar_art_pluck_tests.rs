@@ -233,8 +233,18 @@ fn a_slide_glides_from_the_note_before_and_a_bend_rises_a_whole_tone() {
     );
     e.note_on(57, 0.8, 2);
     let x = render(&mut e, (0.4 * FS) as usize, 64);
-    let start = pitch(&x[(0.012 * FS) as usize..(0.03 * FS) as usize], hz(48.0), hz(60.0), FS);
-    let end = pitch(&x[(0.2 * FS) as usize..(0.35 * FS) as usize], hz(52.0), hz(62.0), FS);
+    let start = pitch(
+        &x[(0.012 * FS) as usize..(0.03 * FS) as usize],
+        hz(48.0),
+        hz(60.0),
+        FS,
+    );
+    let end = pitch(
+        &x[(0.2 * FS) as usize..(0.35 * FS) as usize],
+        hz(52.0),
+        hz(62.0),
+        FS,
+    );
     assert!(start < hz(55.0), "starts low: {start}");
     assert!((end / hz(57.0) - 1.0).abs() < 0.01, "arrives: {end}");
     // A bend of 200 cents.
@@ -247,8 +257,18 @@ fn a_slide_glides_from_the_note_before_and_a_bend_rises_a_whole_tone() {
         0.6,
         64,
     );
-    let early = pitch(&b[(0.005 * FS) as usize..(0.03 * FS) as usize], hz(54.0), hz(62.0), FS);
-    let late = pitch(&b[(0.3 * FS) as usize..(0.5 * FS) as usize], hz(54.0), hz(62.0), FS);
+    let early = pitch(
+        &b[(0.005 * FS) as usize..(0.03 * FS) as usize],
+        hz(54.0),
+        hz(62.0),
+        FS,
+    );
+    let late = pitch(
+        &b[(0.3 * FS) as usize..(0.5 * FS) as usize],
+        hz(54.0),
+        hz(62.0),
+        FS,
+    );
     assert!(early < hz(58.0), "{early}");
     assert!(
         (late / hz(59.0) - 1.0).abs() < 0.01,
@@ -274,6 +294,11 @@ fn a_hammer_on_has_no_pick_attack_and_ends_the_note_before() {
     let edge = |y: &[f32]| brightness(&y[..(0.005 * FS) as usize]);
     assert!(edge(&x) < 0.7 * edge(&plucked), "no pick transient");
     // The earlier note is gone: one voice sounds after 10 ms.
-    let f = pitch(&x[(0.02 * FS) as usize..(0.15 * FS) as usize], hz(50.0), hz(62.0), FS);
+    let f = pitch(
+        &x[(0.02 * FS) as usize..(0.15 * FS) as usize],
+        hz(50.0),
+        hz(62.0),
+        FS,
+    );
     assert!((f / hz(57.0) - 1.0).abs() < 0.01, "{f}");
 }

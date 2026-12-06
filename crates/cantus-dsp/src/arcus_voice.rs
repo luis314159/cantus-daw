@@ -161,12 +161,20 @@ impl Bowing {
 pub struct HarmK {
     pub place: f64,
     pub beta_pow: f64,
+    /// 1: the attack is bowed with the touched bowing too (0: the stopped string's).
+    pub attack: f64,
 }
 
-/// The values the measurements gave.
+/// The values the measurements gave (round 45; A5 on the violin against its arco, first
+/// 100 ms, the recording's in brackets): as bright as arco, 1.03 (1.03), and as periodic, 0.89
+/// against arco's 0.82 — once the attack is bowed with the touched bowing too (it was bowed with
+/// the stopped string's force: 3.3 times as bright, periodicity 0.10). The force keeps its place
+/// in the region (`place` 1: the lighter bow tried first only hid that attack), and the bow sits
+/// a little nearer the bridge than `n·β` (`β·n^0.8`), as a player draws a harmonic.
 pub const HARM_K: HarmK = HarmK {
-    place: 0.4,
-    beta_pow: 1.0,
+    place: 1.0,
+    beta_pow: 0.8,
+    attack: 1.0,
 };
 
 /// The constants in force.
@@ -185,13 +193,13 @@ pub fn harm_k() -> &'static HarmK {
         if let Ok(s) = std::env::var("CANTUS_ARCH") {
             for kv in s.split(',') {
                 let mut it = kv.splitn(2, '=');
-                let (Some(n), Some(v)) = (it.next(), it.next().and_then(|v| v.parse().ok()))
-                else {
+                let (Some(n), Some(v)) = (it.next(), it.next().and_then(|v| v.parse().ok())) else {
                     continue;
                 };
                 match n.trim() {
                     "place" => k.place = v,
                     "beta_pow" => k.beta_pow = v,
+                    "attack" => k.attack = v,
                     _ => {}
                 }
             }
@@ -209,8 +217,7 @@ impl Bowing {
         let k = harm_k();
         let beta = (self.beta * math::powf(n.max(1) as f64, k.beta_pow)).min(MAX_BETA);
         let (lo, hi) = limits(z0, self.speed, beta);
-        // A harmonic is drawn with a light bow (measured: at the hair's place in the new region
-        // the string left Helmholtz motion — noisy, brighter than the recorded harmonic).
+        // The force at its place in the new region (× `place`, [`HARM_K`]).
         let place = k.place
             * ((self.force - self.f_min) / (self.f_max - self.f_min).max(1e-9)).clamp(0.0, 1.0);
         Bowing {

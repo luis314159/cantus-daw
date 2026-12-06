@@ -83,7 +83,7 @@ fn a_note_without_the_new_techniques_plays_to_the_bit_as_before() {
 }
 
 #[test]
-fn a_touched_harmonic_sounds_its_pitch_without_vibrato_and_purer() {
+fn a_touched_harmonic_sounds_its_pitch_without_vibrato_as_bright_as_recorded() {
     let plain = render(81, None, 1.2, 256);
     let harm = render(
         81,
@@ -110,9 +110,66 @@ fn a_touched_harmonic_sounds_its_pitch_without_vibrato_and_purer() {
     }
     let cents = 1200.0 * crate::math::log2(hi / lo);
     assert!(cents < 4.0, "the harmonic wavers {cents:.1} cents");
+    // As bright against arco as a recorded harmonic against the same player's arco (Poppy
+    // Crum's G4, CC0: 1.03 over the first 100 ms, about 1.3 held — `tools/roll/measure.py`),
+    // within the held figure's ±25 % or at most a quarter darker than arco.
+    let held = brightness(&w(&harm)) / brightness(&w(&plain));
+    println!("harmonic held brightness against arco {held:.2}");
+    assert!((0.75..=1.63).contains(&held), "{held}");
+}
+
+/// The normalised autocorrelation at `hz`'s period over `x` (`tools/roll/measure.py`'s
+/// clarity): near 1 for a periodic tone, low for noise.
+fn clarity(x: &[f32], hz: f32) -> f32 {
+    let lag = (SR / hz).round() as usize;
+    let (u, v) = (&x[..x.len() - lag], &x[lag..]);
+    let (mut uv, mut uu, mut vv) = (0.0f64, 0.0f64, 0.0f64);
+    for (a, b) in u.iter().zip(v) {
+        let (a, b) = (*a as f64, *b as f64);
+        uv += a * b;
+        uu += a * a;
+        vv += b * b;
+    }
+    (uv / (uu * vv).sqrt().max(1e-30)) as f32
+}
+
+/// From where it reaches a twentieth of its peak.
+fn from_onset(x: &[f32]) -> &[f32] {
+    let peak = x.iter().fold(0f32, |m, v| m.max(v.abs()));
+    let at = x.iter().position(|v| v.abs() > 0.05 * peak).unwrap_or(0);
+    &x[at..]
+}
+
+#[test]
+fn a_touched_harmonic_speaks_cleanly_from_its_attack() {
+    // Bowed with the stopped string's attack force, the touched string was noise for its first
+    // 100 ms (3.3 times as bright as arco, periodicity 0.10): its attack is the touched
+    // bowing's now. The recording's first 100 ms: 1.03 as bright as arco, periodic (0.92).
+    let plain = render(81, None, 0.6, 256);
+    let harm = render(
+        81,
+        Some(NoteHow {
+            harmonic: 2,
+            ..NoteHow::default()
+        }),
+        0.6,
+        256,
+    );
+    let (p, h) = (from_onset(&plain), from_onset(&harm));
+    let first = (0.1 * SR) as usize;
+    let b = brightness(&h[..first]) / brightness(&p[..first]);
+    let (ch, cp) = (
+        clarity(&h[..(0.03 * SR) as usize + 55], 880.0),
+        clarity(&p[..(0.03 * SR) as usize + 55], 880.0),
+    );
+    println!("harmonic attack: brightness against arco {b:.2}, periodicity {ch:.2} (arco {cp:.2})");
     assert!(
-        brightness(&w(&harm)) < brightness(&w(&plain)),
-        "the bow far from the node's segment's bridge: purer"
+        b <= 1.03 * 1.25,
+        "its first 100 ms as bright as arco's: {b}"
+    );
+    assert!(
+        ch >= cp - 0.15,
+        "as periodic as arco's attack: {ch} against {cp}"
     );
 }
 

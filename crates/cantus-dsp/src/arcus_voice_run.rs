@@ -388,6 +388,15 @@ impl Voice {
             sh.sr as f64 / f,
         )
         .scaled(kv as f64);
+        // r45:roll — a touched harmonic's attack is the touched bowing's (ADR 0171): the force
+        // the attack builds placed in the region the node leaves, as each step's is (measured:
+        // the stopped string's attack force on the touched string was the first 100 ms' noise,
+        // 3.3 times as bright as arco with no period, then settling).
+        let bw = if self.harm > 1 && super::super::voice::harm_k().attack > 0.0 {
+            bw.touched(self.harm, z0)
+        } else {
+            bw
+        };
         let (accel, mut f_attack) = attack_of(
             s,
             self.velocity,

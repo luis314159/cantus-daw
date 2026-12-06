@@ -301,16 +301,21 @@ pub struct GuitK {
     pub dead_click_hp: f32,
 }
 
-/// The values the measurements gave (round 45, T12).
+/// The values the measurements gave (round 45, the second roll session's tuning; first 100 ms
+/// against the plain note, as `tools/roll/measure.py` reads them, the recording's in brackets):
+/// the palm mute 0.30 as bright (0.30) at a corner of 13 × f0; the dead note 1.51 as bright
+/// (1.44) with a periodicity of 0.10 (the open string's 0.98); the harmonic 1.37 as bright as a
+/// plucked note at its pitch (1.40, octave-corrected) and 9.1 dB further down by half a second
+/// (9.2) — a tilt taking 0.85 of what lies under twice its pitch, and τ 0.5 s.
 pub const GUIT_K: GuitK = GuitK {
-    palm_mul: 8.0,
+    palm_mul: 13.0,
     palm_lo: 500.0,
     palm_hi: 2_500.0,
     palm_tau: 0.16,
-    harm_tau: 0.4,
+    harm_tau: 0.5,
     harm_rise_ms: 4.0,
-    harm_hp: 0.0,
-    harm_tilt: 0.0,
+    harm_hp: 2.0,
+    harm_tilt: 0.85,
     dead_lp: 700.0,
     dead_tau: 0.008,
     dead_body: 0.4,
@@ -336,8 +341,7 @@ pub fn guit_k() -> &'static GuitK {
         if let Ok(s) = std::env::var("CANTUS_GUIT") {
             for kv in s.split(',') {
                 let mut it = kv.splitn(2, '=');
-                let (Some(n), Some(v)) = (it.next(), it.next().and_then(|v| v.parse().ok()))
-                else {
+                let (Some(n), Some(v)) = (it.next(), it.next().and_then(|v| v.parse().ok())) else {
                     continue;
                 };
                 match n.trim() {
