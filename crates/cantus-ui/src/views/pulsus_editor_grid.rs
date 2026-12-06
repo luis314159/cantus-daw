@@ -12,8 +12,9 @@ use crate::kit::light::{self, RaisedOpts};
 use crate::kit::menu::Item;
 use crate::kit::text::{self as ktext, Elide, Policy, Role, Src, Text};
 use crate::kit::{with_brush, Brush, Fill, Style, Tok};
+use crate::note_names::name as pitch_name; // r45:integration — the Note names setting
 use crate::views::inst::sampler::parts;
-use cantus_core::{pitch_name, DrumPad, PadField, PadVoice, PulsusParams, TrackId};
+use cantus_core::{DrumPad, PadField, PadVoice, PulsusParams, TrackId};
 use egui::{pos2, vec2, Align2, Pos2, Rect, Sense};
 
 pub(super) const COLUMNS: usize = 4;

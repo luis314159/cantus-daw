@@ -320,7 +320,7 @@ fn describe(n: &cantus_core::pitch::PitchNote, rate: u32) -> String {
         &[
             (
                 "note",
-                &cantus_core::pitch_name(near.clamp(0.0, 127.0) as u8),
+                &crate::note_names::name(near.clamp(0.0, 127.0) as u8),
             ),
             ("cents", &format!("{cents:+}")),
             ("secs", &format!("{secs:.2}")),

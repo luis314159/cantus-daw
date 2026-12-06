@@ -8,7 +8,8 @@ use crate::i18n::{t, tf};
 use crate::kit::color::with_alpha;
 use crate::kit::text::{self as ktext, Elide, Policy, Role, Text};
 use crate::kit::{with_brush, Brush, Fill, Style, Tok};
-use cantus_core::{pitch_name, DrumPad, PadField, PadVoice, PulsusParams, TrackId};
+use crate::note_names::name as pitch_name; // r45:integration — the Note names setting
+use cantus_core::{DrumPad, PadField, PadVoice, PulsusParams, TrackId};
 use egui::{pos2, vec2, Align2, Pos2, Rect, Sense};
 
 /// A pad's hit, rendered through the real DSP on the interface thread.
