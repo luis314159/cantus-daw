@@ -87,14 +87,27 @@ a margin at its right, at the height of their lines. Round 45 draws it in Termin
 (the mock-up's subject); each other unit's display takes it as its own display is redrawn, and
 until then shows its default layout under that choice.
 
-### 4. The light themes' ring of light — a setting (BACKLOG §6l.G item 45)
+### 4. The light themes' knobs, crisp — a setting (BACKLOG §6l.G item 45)
 
-The mixer knob's ring of light is two wide translucent strokes of the accent (×3.2 and ×2.0 at
-10 % and 20 %): light on a dark strip, a smudge on a pale one. Settings ▸ Appearance ▸ *Ring of
-light on light themes*: **Glow** (as it was, the default — the owner's standing rule) or
-**Crisp** (one tight halo, ×1.6 at 14 %, the arc held at 3:1 on its strip). The dark themes are
-drawn the same under both. The mock-up of both on every light theme is in
-`docs/round45/polish/`.
+On a pale strip the mixer's sphere reads as a blur: its socket's soft dish, four halo rings,
+no edge, and its ring of light two wide translucent strokes (×3.2 and ×2.0 at 10 % and 20 %).
+Settings ▸ Appearance ▸ *Ring of light on light themes*: **Glow** (as it was, the default —
+the owner's standing rule) or **Crisp**, drawn on the owner's words (*"hazlo más nítido; pon
+una línea donde iría el color de marca, rodeada con una línea"*):
+
+- the body as the kit lights it, with a defined outline at 3:1 on the strip and the panel, one
+  tight shadow under it, no dish, no halo, no soft spot;
+- a **channel** round the body where the light runs, bounded by the body's outline inside and
+  a fine line outside, in the same quiet ink at 3:1 — visible at the default, when no light
+  shows;
+- the light filling that channel from the default to the value, solid, square-ended, no glow,
+  held at 3:1 on its strip;
+- the pointer solid at 4.5:1 on every tone of the cap.
+
+The dark themes are drawn as before under both; the mock-up shows the channel on the default
+dark theme too, as an option for the owner only (`--ring=crisp-all`). The mock-up: the mixer at
+real size and drawn at 375 % (vectors, never enlarged pixels), in three light themes and the
+dark one, `docs/round45/polish/`.
 
 ### 5. Not here: the strip's icon
 
@@ -115,4 +128,8 @@ of 2026-12-05) and are its ADR's.
 - `raster`'s tests: the ground of a frame holds no word; a shot without `keep_shapes` keeps
   nothing.
 - The settings': each new choice clicked through Settings ▸ Appearance in an app made by
-  `CantusApp::assemble`, kept over a restart, its default the original look to the bit.
+  `CantusApp::assemble`, read by its painters and kept over a restart, its default the
+  original (`owner_look_e2e`, `owner_look`'s defaults test).
+- The i18n test refuses the words the glossary sets aside (decay, clipper, true peak, the DC
+  filter) and a factor written with a letter x.
+- `theme_turns_everywhere`: a test binary that applies a theme takes turns.

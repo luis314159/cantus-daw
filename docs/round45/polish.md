@@ -125,11 +125,17 @@ each fixed in the unit's own painter, its skin kept:
   it), the *tú* the rest of the Spanish uses. Fragor's five circuits stand under
   `C::Guitar` first, beside Arca. `tests/tabula_gestures_e2e.rs` drives all of it with real
   pointer events through an app made by `CantusApp::assemble`.
-- **Item 45, the light themes' ring of light.** A setting (Settings ▸ Appearance ▸ *Ring of
-  light on light themes*: *Glow*, as it was and the default; *Crisp*: one halo ×1.6 at 14 %,
-  the arc held at 3:1 on its strip). The mock-up of both on the thirteen light themes is
-  `docs/round45/polish/ring-of-light.png`; the owner only chooses whether *Crisp* should
-  become the default.
+- **Item 45, the light themes' knobs.** A setting (Settings ▸ Appearance ▸ *Ring of light on
+  light themes*: *Glow*, as it was and the default; *Crisp*). The first *Crisp* touched only
+  the arc's halo and the owner could not tell it apart; the second, on his words (*"hazlo más
+  nítido; pon una línea donde iría el color de marca, rodeada con una línea"*): the body with
+  a defined outline and one tight shadow, no dish nor halo; a channel round it bounded by a
+  fine line in a quiet ink at 3:1, the light filling it solid and square-ended; the pointer at
+  4.5:1. The mock-up — the mixer at real size (125 %) and drawn at 375 % (vectors, never
+  enlarged pixels), Ultravioleta papel, Luz de día, Pergamino and the default dark theme as
+  control, «Hoy · Brillo» beside «Propuesta · Nítido» — is
+  `docs/round45/polish/perillas-nitidas.png`; the dark theme's channel is shown only as an
+  option (`--ring=crisp-all`), the dark themes unchanged.
 - **The arrangement's icons on the mixer's strips** went to `looks` with the owner's answers.
 
 ## 5. The family reviews
@@ -183,8 +189,9 @@ the owner's own scale; the Tabula gestures with a real mouse (the e2e drives egu
 
 ## Left (owner only)
 
-- Whether **Crisp** becomes the default ring of light on the light themes (the sheet:
-  `docs/round45/polish/ring-of-light.png`; today *Glow*, the original, is the default).
+- Item 45: whether **Nítido** becomes the default on the light themes, and whether the dark
+  themes get the channel too (`docs/round45/polish/perillas-nitidas.png`; today *Brillo*, the
+  original, is the default everywhere).
 - **Item 8**, the blind rematch against FL: the FL pictures given are manual and marketing
   images; it needs the owner's own FL captures at a known scale.
 - The Spanish note names: Do–Si or C–B across Cantus.

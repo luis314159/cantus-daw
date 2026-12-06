@@ -1,21 +1,31 @@
 #!/usr/bin/env python3
-"""The light themes' ring of light, as it was and crisp, side by side (round 45, `polish`;
-BACKLOG §6l.G item 45; ADR 0175 §4): one row per theme, a crop of the mixer's knobs from each
-look, for the owner to choose.
+"""The mixer's knobs as they are (Glow) and crisp, for the owner (round 45, `polish`; BACKLOG
+§6l.G item 45; ADR 0175 §4): each theme at **real size** (the 125 % shot, pixel for pixel) and
+in a **true close-up** (the same window drawn at 375 % on a canvas three times as large — the
+vectors drawn large, never enlarged pixels), "Hoy · Brillo" beside "Propuesta · Nítido".
 
-    for t in slate_lapis_paper violet_paper …; do
-      cargo run -p cantus-ui --example shoot_polish -- <dir>/glow  --paper --theme=$t --lang=en --zoom=1.25 mixer
-      cargo run -p cantus-ui --example shoot_polish -- <dir>/crisp --paper --theme=$t --lang=en --zoom=1.25 --ring=crisp mixer
-    done
-    python tools/shots/ring_sheet.py <dir> <out.png> --box=x0,y0,x1,y1 [--scale=2]
+    bash <scratchpad>/ring2.sh            (shoot_polish: real/<ring>/ and close/<ring>/ per theme;
+                                           CANTUS_SHOT_W=5760 CANTUS_SHOT_H=3240 --zoom=3.75)
+    python tools/shots/ring_sheet.py <dir> <out.png>
 
-Each crop is shown at `--scale` (nearest neighbour, so the pixels are the screen's).
+`<dir>` holds `real/glow`, `real/crisp`, `close/glow`, `close/crisp` (and `crisp-all` for the
+dark theme's option). Nothing is resampled.
 """
 import os
-import re
 import sys
 
 from PIL import Image, ImageDraw, ImageFont
+
+THEMES = [
+    ("ultraviolet_paper", "Ultravioleta papel", "paper"),
+    ("daylight", "Luz de día", "paper"),
+    ("parchment", "Pergamino", "paper"),
+    ("slate_lapis_calm", "Pizarra lapislázuli (oscuro, control)", "dark"),
+]
+# Strips 1–8 at 125 %: names to the knobs (x, y, w, h) in the real shot; the close-up is x3.
+REAL = (100, 125, 785, 250)
+CLOSE = (100 * 3, 312 * 3, 330 * 3, 66 * 3)
+NAMES = ["Bombo", "Palmas", "Charles", "Percusión"]
 
 
 def font(size):
@@ -25,34 +35,71 @@ def font(size):
     return ImageFont.load_default()
 
 
-def main(argv):
-    d, out = argv[0], argv[1]
-    opts = dict(a[2:].split("=", 1) for a in argv[2:] if a.startswith("--"))
-    box = tuple(int(v) for v in opts["box"].split(","))
-    scale = int(opts.get("scale", "2"))
+def shot(d, kind, ring, theme, dark):
+    name = f"mixer-{theme}-es-{'125' if kind == 'real' else '375'}.png"
+    if not dark:
+        name = f"mixer-paper-{theme}-es-{'125' if kind == 'real' else '375'}.png"
+    p = os.path.join(d, kind, ring, name)
+    return Image.open(p).convert("RGB") if os.path.exists(p) else None
+
+
+def crop(im, box):
+    x, y, w, h = box
+    return im.crop((x, y, x + w, y + h))
+
+
+def main(d, out):
+    big, mid, small = font(30), font(22), font(18)
+    pad = 24
     rows = []
-    for f in sorted(os.listdir(os.path.join(d, "glow"))):
-        m = re.match(r"mixer-paper-(.+)-en-125\.png$", f)
-        crisp = os.path.join(d, "crisp", f)
-        if m and os.path.exists(crisp):
-            rows.append((m.group(1), os.path.join(d, "glow", f), crisp))
-    cw, ch = (box[2] - box[0]) * scale, (box[3] - box[1]) * scale
-    pad, head, label = 24, 70, 220
-    sheet = Image.new("RGB", (label + 2 * cw + 3 * pad, head + len(rows) * (ch + pad) + pad), (24, 26, 30))
+    for theme, label, kind in THEMES:
+        dark = kind == "dark"
+        right = "crisp-all" if dark else "crisp"
+        pair = []
+        for ring in ("glow", right):
+            r = shot(d, "real", ring, theme, dark)
+            c = shot(d, "close", ring, theme, dark)
+            if r is None or c is None:
+                print("missing", theme, ring)
+                break
+            pair.append((crop(r, REAL), crop(c, CLOSE)))
+        if len(pair) == 2:
+            rows.append((label, dark, pair))
+    cw = max(p[1].width for _, _, pr in rows for p in pr)
+    rw = max(p[0].width for _, _, pr in rows for p in pr)
+    col = max(cw, rw)
+    w = pad * 3 + col * 2
+    h = 110 + sum(70 + pr[0][0].height + 50 + pr[0][1].height + 60 for _, _, pr in rows)
+    sheet = Image.new("RGB", (w, h), (24, 26, 30))
     dr = ImageDraw.Draw(sheet)
-    big, small = font(26), font(18)
-    dr.text((pad, 14), "Ring of light on light themes", fill=(235, 235, 235), font=big)
-    dr.text((label + pad, head - 26), "Glow (as it was, the default)", fill=(200, 200, 200), font=small)
-    dr.text((label + 2 * pad + cw, head - 26), "Crisp", fill=(200, 200, 200), font=small)
-    for i, (name, g, c) in enumerate(rows):
-        y = head + i * (ch + pad)
-        dr.text((pad, y + ch // 2 - 10), name.replace("_", " "), fill=(220, 220, 220), font=small)
-        for j, p in enumerate((g, c)):
-            im = Image.open(p).convert("RGB").crop(box).resize((cw, ch), Image.NEAREST)
-            sheet.paste(im, (label + pad + j * (cw + pad), y))
+    dr.text((pad, 20), "Perillas del mezclador en los temas claros", fill=(240, 240, 240), font=big)
+    dr.text((pad, 62), "Arriba de cada tema: tamaño real (125 %). Abajo: el mismo mezclador dibujado a "
+            "375 % (vectores, sin ampliar píxeles).", fill=(190, 190, 190), font=small)
+    y = 110
+    for label, dark, pair in rows:
+        dr.text((pad, y), label, fill=(235, 235, 235), font=mid)
+        heads = ("Hoy · Brillo", "Opción: Nítido también en oscuro" if dark else "Propuesta · Nítido")
+        for j, head in enumerate(heads):
+            dr.text((pad + j * (col + pad), y + 34), head, fill=(220, 200, 150), font=small)
+        y += 70
+        for j, (r, _) in enumerate(pair):
+            sheet.paste(r, (pad + j * (col + pad), y))
+        y += pair[0][0].height + 10
+        # The channel names over the close-up's columns (strips 1–4: 77.5 pt apart at 125 %).
+        for j, (_, c) in enumerate(pair):
+            x0 = pad + j * (col + pad)
+            for i, n in enumerate(NAMES):
+                cx = x0 + (143 + 77.5 * i) * 3 - CLOSE[0]
+                tw = dr.textlength(n, font=small)
+                dr.text((cx - tw / 2, y + 8), n, fill=(200, 200, 200), font=small)
+        y += 40
+        for j, (_, c) in enumerate(pair):
+            sheet.paste(c, (pad + j * (col + pad), y))
+        y += pair[0][1].height + 60
+    sheet = sheet.crop((0, 0, w, y))
     sheet.save(out)
-    print(out, len(rows), "themes")
+    print(out, sheet.size, len(rows), "themes")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    main(sys.argv[1], sys.argv[2])

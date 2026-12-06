@@ -63,6 +63,55 @@ pub struct Geo {
 /// becomes the default.
 pub static LIGHT_RING: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
+/// r45:polish — the light ring's *Crisp* on this theme: a light theme and the setting on.
+/// (`2`: crisp in the dark themes too — only the owner's mock-up shows it, `--ring=crisp-all`;
+/// the dark themes are not changed without his word.)
+fn crisp_on(t: &super::tokens::Tokens) -> bool {
+    match LIGHT_RING.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => !t.dark,
+        2 => true,
+        _ => false,
+    }
+}
+
+/// r45:polish — the crisp knob's outline: a defined edge at 3:1 on the strip and the panel
+/// round it (the owner, 2026-12-05: on a pale strip the whole sphere read as a blur — its
+/// soft dish, its four halo rings, no edge).
+fn crisp_edge(t: &super::tokens::Tokens) -> Color32 {
+    super::color::ensure_contrast_all(mix(t.cap_lo, t.text, 0.55), &[t.strip, t.panel], 3.0)
+}
+
+/// r45:polish — the sphere drawn crisp on a light theme: its body lit from above as the kit
+/// draws it, no soft spot, a defined outline; one tight shadow under it, no dish nor halo.
+fn crisp_body(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State) {
+    let t = &s.t;
+    let k = s.k;
+    let px = b.px();
+    let lift = |x: Color32| {
+        if st.hovered || st.active {
+            mix(x, t.light, 0.06)
+        } else {
+            x
+        }
+    };
+    b.circle(
+        c + Vec2::new(0.0, 0.9 * k),
+        r + 0.7 * k,
+        Fill::Solid(with_alpha(opaque(t.inner_shadow), 0.24)),
+    );
+    b.circle(
+        c,
+        r,
+        Fill::Stops(&[
+            (0.0, lift(t.cap_hi)),
+            (0.5, lift(t.cap_mid)),
+            (1.0, lift(t.cap_lo)),
+        ]),
+    );
+    let w = (1.0 * k).max(px);
+    b.circle_stroke(c, r - w * 0.5, w, crisp_edge(t));
+}
+
 /// The lit arc's glow layers on this theme: `(width ×, alpha)`, and the arc's floor on its
 /// strip (`None`: as the theme gives it).
 fn ring_glow(t: &super::tokens::Tokens) -> (&'static [(f32, f32)], Option<f32>) {
@@ -459,12 +508,17 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     // FL's shadow round a mixer's knob: in the cap's cached layer for a round cap (no
     // triangle more, `slate_budget`), as vectors for the two designs that draw no round cap.
     let sunk = desk.is_some() && !st.disabled;
+    // r45:polish — the sphere crisp on a light theme by the setting (item 45): vectors, no
+    // cached soft layer.
+    let crisp = matches!(desk, Some((DeskKnob::Flat, _))) && crisp_on(t);
     // The sphere's still parts in one cached layer (no triangle more, `slate_budget`).
     let rasterized = sunk
+        && !crisp
         && steps.is_none()
         && matches!(desk, Some((DeskKnob::Flat, _)))
         && sphere_layer(b, c, r_out, s, st);
-    if sunk && !rasterized && matches!(desk, Some((DeskKnob::Flat, _))) {
+    // (Crisp: its body, outline and one shadow are `crisp_body`'s.)
+    if !crisp && sunk && !rasterized && matches!(desk, Some((DeskKnob::Flat, _))) {
         // The sphere sits in a socket, as FL's: a dish a little darker than the strip,
         // deepest round the knob, its lower lip catching the light.
         let dark = opaque(t.inner_shadow);
@@ -504,6 +558,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         match desk.map(|d| d.0) {
             Some(DeskKnob::Lapis) => lapis_body(b, c, cap_r, s, st),
             _ if rasterized => {}
+            _ if crisp => crisp_body(b, c, r_out - 0.6 * k, s, st),
             _ => sphere_body(b, c, r_out - 0.6 * k, s, st),
         }
     } else if let Some(n) = steps {
@@ -601,8 +656,21 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         // The ring of light (the owner, 2026-11-30: "una rueda de luz señalando el nivel,
         // FL Studio lo tiene"): its track a dark line in the socket, the value lit in the
         // accent with a soft glow, the bipolar centre a small notch.
-        let w = (1.5 * k).max(b.px());
-        if !rasterized {
+        // r45:polish — Crisp (the owner: "una línea donde iría el color de marca, rodeada con
+        // una línea"): a channel round the body, bounded by the body's outline inside and a
+        // fine line outside, both in the quiet edge ink at 3:1; the light fills it solid.
+        let (ring_r, w) = if crisp {
+            let px = b.px();
+            let inner = r_out - 0.6 * k + 1.0 * k;
+            let outer = inner + 3.4 * k;
+            let lw = (0.9 * k).max(px);
+            b.circle_stroke(c, outer + lw * 0.5, lw, crisp_edge(t));
+            ((inner + outer) * 0.5, (outer - inner - px).max(px))
+        } else {
+            (ring_r, (1.5 * k).max(b.px()))
+        };
+        // (Crisp: the channel is drawn — the body's outline and the outer line.)
+        if !crisp && !rasterized {
             b.arc(
                 c,
                 ring_r,
@@ -615,7 +683,11 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         }
         if (v - from).abs() > 0.002 {
             let (a, z) = (angle(from.min(v)), angle(from.max(v)));
-            let (glow, floor) = ring_glow(t);
+            let (glow, floor) = if crisp {
+                (&[][..], Some(3.0))
+            } else {
+                ring_glow(t)
+            };
             let arc = match floor {
                 Some(f) => super::color::ensure_contrast_all(arc, &[t.strip, t.panel], f),
                 None => arc,
@@ -623,7 +695,8 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
             for &(grow, al) in glow {
                 b.arc(c, ring_r, a, z, w * grow, with_alpha(arc, al), true);
             }
-            b.arc(c, ring_r, a, z, w, arc, true);
+            // Crisp: square ends, so the light stops where the value does.
+            b.arc(c, ring_r, a, z, w, arc, !crisp);
         }
         if bip {
             let at = c + Vec2::angled(angle(0.5)) * ring_r;
@@ -683,14 +756,20 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         let rr = r_out - 0.6 * k;
         let (a, z) = (c + dir * (rr * 0.50), c + dir * (rr * 0.84));
         let w = (1.3 * k).max(b.px());
-        b.segment(
-            a,
-            z,
-            w + 2.0 * b.px(),
-            with_alpha(opaque(t.inner_shadow), 0.55),
-            true,
-        );
-        b.segment(a, z, w, with_alpha(pc, 0.92), true);
+        if crisp {
+            // r45:polish — the pointer solid at 4.5:1 on every tone of the cap.
+            let ink = super::color::ensure_contrast_all(pc, &[t.cap_hi, t.cap_mid, t.cap_lo], 4.5);
+            b.segment(a, z, (1.6 * k).max(b.px()), ink, true);
+        } else {
+            b.segment(
+                a,
+                z,
+                w + 2.0 * b.px(),
+                with_alpha(opaque(t.inner_shadow), 0.55),
+                true,
+            );
+            b.segment(a, z, w, with_alpha(pc, 0.92), true);
+        }
     } else {
         // Round 43, `polish`: outlined in the rim, so it reads on the lit and the shaded side.
         if !st.disabled {

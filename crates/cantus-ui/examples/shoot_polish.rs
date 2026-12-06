@@ -108,6 +108,7 @@ fn main() {
         clock: value("--clock=").unwrap_or_default(),
         faces_off: value("--faces=").as_deref() == Some("off"),
         ring_crisp: value("--ring=").as_deref() == Some("crisp"),
+        ring_all: value("--ring=").as_deref() == Some("crisp-all"),
         tags_beside: value("--tags=").as_deref() == Some("beside"),
     };
     let named: Vec<&str> = rest
@@ -146,6 +147,8 @@ struct Look {
     faces_off: bool,
     /// r45:polish — `--ring=crisp`: the light themes' crisp ring of light (item 45).
     ring_crisp: bool,
+    /// `--ring=crisp-all`: the crisp ring in the dark themes too (the owner's mock-up only).
+    ring_all: bool,
     /// r45:polish — `--tags=beside`: the units' words beside their graphs (ADR 0175 §3).
     tags_beside: bool,
 }
@@ -316,6 +319,10 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         }
         cantus_ui::views::owner_look::set(&mut app, next);
     }
+    // r45:polish — the crisp ring in the dark themes too, for the owner's mock-up only.
+    if look.ring_all {
+        cantus_ui::kit::knob_slate::LIGHT_RING.store(2, std::sync::atomic::Ordering::Relaxed);
+    }
     if !look.clock.is_empty() {
         use cantus_ui::views::owner_look::ClockFace;
         let mut next = app.settings.look.clone();
@@ -406,7 +413,13 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         .ok()
         .and_then(|v| v.parse::<f32>().ok())
         .unwrap_or(SIZE.1);
-    let points = vec2(SIZE.0 / zoom, h / zoom);
+    // r45:polish — `CANTUS_SHOT_W` too: a close-up drawn at a high zoom on a canvas as
+    // large, so the layout is the real one and the vectors are drawn large, not enlarged.
+    let w = std::env::var("CANTUS_SHOT_W")
+        .ok()
+        .and_then(|v| v.parse::<f32>().ok())
+        .unwrap_or(SIZE.0);
+    let points = vec2(w / zoom, h / zoom);
     let name = format!(
         "{case}{}{}{}-{}-{}",
         if paper { "-paper" } else { "" },
