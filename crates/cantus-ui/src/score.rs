@@ -23,7 +23,7 @@ pub enum Scope {
 
 /// An engraving kept until something it depends on changes.
 pub struct Cached {
-    key: (u64, Scope, u32, u32, String),
+    key: (u64, Scope, u32, u32, String, bool), // r45:tab-staff: the lane's
     pub score: Score,
     pub engraved: Engraved,
 }
@@ -162,15 +162,32 @@ pub fn engraved<'a>(
         Format::Wrap { width } => ((width * 4.0).round() as u32, 1),
         Format::Pages(p) => ((p.width_mm * 10.0) as u32, 2),
     };
+    // r45:tab-staff (ADR 0172's amendment) — under the roll the tab lane is the tablature:
+    // while it is open the staff there leaves out a part's tablature staff (the tablature
+    // alone stays: it is the only staff).
+    let lane = matches!(format, Format::Continuous)
+        && match scope {
+            Scope::Clip(t, _) | Scope::Track(t) => crate::views::tab_view::is_open(app, t),
+            Scope::Song => false,
+        };
     let key = (
         app.bus.revision(),
         scope,
         a,
         b,
         app.settings.export.tags.artist.clone(),
+        lane,
     );
     if cache.as_ref().is_none_or(|c| c.key != key) {
-        let score = score_of(app, scope);
+        let mut score = score_of(app, scope);
+        if lane {
+            use cantus_core::notation::TabStaff;
+            for p in score.parts.iter_mut() {
+                if p.tab_staff == TabStaff::StaffAndTab {
+                    p.tab_staff = TabStaff::Staff;
+                }
+            }
+        }
         let engraved = engrave(
             &score,
             &LayoutOptions {

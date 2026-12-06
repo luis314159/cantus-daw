@@ -1476,6 +1476,30 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
   avisó de ranuras *dejadas fuera* (canal, presión, pitch bend), ¿el aviso lo dice claro?
   **Por qué**: las pruebas usan un instrumento alojado simulado que anota lo que recibe.
 
+### Ronda 45 — la tablatura con ritmo en la partitura y el PDF (ADR 0172, enmienda) <!-- r45:tab-staff -->
+
+- [ ] **La guitarra con su tablatura.** Pista con Exemplar › preset de guitarra; escribe unas
+  notas con palm mute, una nota muerta, un hammer-on, un bend y un acorde rasgueado. Abre el
+  panel *Partitura*: debajo del pentagrama aparece la tablatura (TAB, seis líneas) unida por un
+  corchete, con los números en sus cuerdas y el ritmo debajo (plicas y barras). ¿Los números
+  están donde tú tocarías cada nota y se leen bien (centrados en su línea, sin tocarse)? ¿El
+  ritmo bajo la tablatura es el del pentagrama? ¿P.M., la flecha del bend con «full», el arco
+  con H/P y la flecha del rasgueo están donde los pondría Guitar Pro?
+- [ ] **El ajuste.** En la barra del panel, *Notación* › *Pentagrama* / *Pentagrama +
+  tablatura* / *Solo tablatura*: la partitura cambia; *Deshacer* lo devuelve. En un piano el
+  campo no aparece. Guarda, cierra y abre: se conserva. Con el bajo de Gravis (String), cuatro
+  líneas.
+- [ ] **El PDF y la impresión.** *Archivos* › *Exportar PDF (A4)*: ábrelo en tu lector de PDF:
+  ¿las dos pautas, los números y el ritmo se ven nítidos? Imprime una página: ¿se lee bien a
+  tamaño real?
+- [ ] **MuseScore y Guitar Pro.** *Exportar MusicXML* de la guitarra y ábrelo en MuseScore 4 y en
+  Guitar Pro 8: ¿aparecen el pentagrama y la tablatura enlazada con los mismos trastes? Exporta
+  desde ellos una guitarra con tablatura e impórtala en Cantus: ¿llega con *Pentagrama +
+  tablatura* y cada nota una sola vez?
+- [ ] **Gould.** Con tu ejemplar de *Behind Bars*, en el capítulo de la guitarra: ¿la
+  tablatura sigue sus reglas (líneas, números, ritmo, el corchete)? Anota las páginas para el
+  ADR 0172.
+
 ### Ronda 45 — la primera revisión del piano roll, lo que se ve y se toca (`fix-ui`) <!-- r45:fix-ui -->
 
 - [ ] **El pincel de cada familia.** En una guitarra elige *Técnica › Palm mute* y dibuja notas;

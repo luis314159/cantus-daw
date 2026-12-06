@@ -83,3 +83,9 @@ score.import.empty = El archivo MusicXML no tiene notas
 score.import.done = Importadas {n} parte(s) como pistas nuevas, con el tempo, los compases y la tonalidad del archivo
 score.import.done_kept = Importadas {n} parte(s) como pistas nuevas; la canción conserva su tempo, compases y tonalidad
 score.entry.outside = Entrada detenida: el cursor está fuera del clip
+# r45:tab-staff (ADR 0172, enmienda) — los pentagramas de una parte de trastes en la partitura y el PDF
+score.tab_staff = Notación
+score.tab_staff_tip = Una parte de trastes en su pentagrama, con la tablatura debajo (números de traste con el ritmo, como la escribe Guitar Pro) o solo la tablatura — en la partitura, el PDF y MusicXML
+score.tab_staff.staff = Pentagrama
+score.tab_staff.staff_and_tab = Pentagrama + tablatura
+score.tab_staff.tab_only = Solo tablatura
