@@ -65,3 +65,4 @@ Windows" was a stale test binary still holding c18 (cargo did not rebuild it) â€
 [[gotcha-stale-test-binary]]. Verdict recorded in docs/round44/chorda-c19.md + BACKLOG.
 
 Linux verified 2026-12-05: r44/integration a90685721 (contains 228a07c5b) passed WSL whole workspace 8 877 / 0 failed / 234 ignored, and release rehearsal 47473957153 plus the tag's run 47507939363 were green on Linux, Windows and macOS. c19 ships in beta.20 at DSP_VERSION 24.
+beta.20 PUBLISHED 2026-12-05 by cantus-52 (public tag at 5eb4a8ed, run 47507939363 green on 3 OS, site on beta.20); private master cbfa01c1d holds all of round 44 + docs/next-session.md (round 45). New branches base on it.

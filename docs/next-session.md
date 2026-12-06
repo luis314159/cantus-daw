@@ -1,11 +1,17 @@
-# Prompt para la próxima sesión (ronda 45)
+# Prompt para la próxima sesión (ronda 46)
 
-*Escrito el 2026-12-05 al cerrar la ronda 44 y publicar el beta.20. La ronda 44 trajo:*
+*Escrito el 2026-12-06 al cerrar la ronda 45 en `r45/integration`. Todavía no está en master:
+el merge y el beta.21 los decide el dueño. La ronda 45 trajo:*
 
-- *los números de la barra superior en cristal LCD, con tres caras;*
-- *las herramientas del arreglo como iconos de línea, Violet Night y Ultraviolet Paper;*
-- *el candidato 19 de Chorda (el piano suave se oscurece como uno de verdad);*
-- *la corrección de los ajustes que las miniaturas del selector pisaban desde el beta.18.*
+- *el piano roll que se adapta a cada instrumento: técnicas por nota, guitarra y violín
+  afinados contra grabaciones, tablatura, la rejilla de batería, marcas en la partitura,
+  MusicXML y el pentagrama de tablatura con ritmo;*
+- *el golden del modelo 7 de Tympanum;*
+- *las pantallas de las unidades revisadas a 0 hallazgos;*
+- *los aspectos del estudio de FL como ajustes, cada uno con su vista previa.*
+
+*Los platillos volvieron a las tablas grabadas: el dueño distinguió el ride modelado en
+todas las pruebas a ciegas.*
 
 *El dueño delega las decisiones con el criterio de la excelencia
 (`decision-owner-delegates-excellence`). Copia el bloque de abajo tal cual en una sesión nueva de
@@ -16,78 +22,94 @@ Claude Code abierta en `F:\projects\cantus`.*
 Lee primero:
 
 - `CLAUDE.md`, con sus reglas, y `docs/MODELLING.md` antes de modelar o juzgar un instrumento;
-- `docs/STATUS.md`: la cabecera, «The next session: what round 44 left» y la sección de la
-  ronda 44;
-- `docs/round44/integration.md` (los merges, la falla de los ajustes y el disco) y
-  `docs/round44/polish.md`, sobre todo «Moved to round 45»;
+- `docs/STATUS.md`: la cabecera, «The next session: what round 45 left» y la sección de la
+  ronda 45;
+- `docs/round45/integration.md` (quién hizo qué, las dos revisiones, las suites y el disco),
+  `fl-answers.md`, `owner-answers-2.md` y `owner-answers-3.md`;
 - `docs/RELEASING.md` (L1–L12) antes de cualquier release;
-- la memoria: round-44-polish, decision-beta20-then-r45, feedback-no-quarantine-without-cause,
+- la memoria: round-45, feedback-questions-as-html, feedback-configurable-looks,
+  decision-cymbals-new-plan, feedback-no-quarantine-without-cause,
   machine-f-drive-build-quirks, feedback-work-standards-r36, feedback-no-leftovers,
-  feedback-review-cost, feedback-release-lessons.
+  feedback-review-cost.
 
 Busca la excelencia (Colosenses 3:23). Escríbeme en español.
 
-## 1. El beta.20 ya está publicado
+## 1. Primero: dónde quedó la ronda 45
 
-Mira la cabecera de `docs/STATUS.md`: la etiqueta, el release y el master público. Quedan
-dos cosas del dueño, las dos en `docs/beta-checklist.md`:
+Mira si el dueño ya pidió el merge a master y el beta.21 (STATUS, «what round 45 left»,
+punto 1):
 
-- la actualización dentro de la app en Windows, beta.18 → beta.19 y beta.19 → beta.20;
-- en el Mac prestado, que la apariencia elegida siga ahí tras reiniciar. La causa ya se
-  encontró y se corrigió; falta verlo en un Mac de verdad.
+- **Si lo pidió y no está hecho:** sigue `docs/RELEASING.md` completo, con el ensayo de los tres
+  sistemas y `--no-fail-fast` antes de la etiqueta.
+- **Si no lo ha pedido:** no toques master ni publiques nada. La ronda 46 sale de
+  `r45/integration`.
 
-## 2. La ronda 45: tres frentes, en este orden (el dueño, 2026-12-04)
+Las pruebas del dueño están en `docs/beta-checklist.md`, en *Ronda 45*. Si ya mandó
+respuestas sobre el piano roll, atiéndelas antes que todo lo demás. El dueño insistió: «el
+piano roll dinámico necesita una calidad excelente».
 
-1. **El piano roll que se adapta a cada instrumento** (`decision-round43-piano-roll-first`).
-   Lleva dos rondas esperando; va primero.
-2. **Tympanum:**
-   - primero un golden del modelo 7, con su `DSP_VERSION`, antes de seguir afinándolo;
-   - luego los platillos golpeados (`research/cymbals-model7/design`), con las reglas de
-     `docs/MODELLING.md`.
-3. **El pulido que quedó** (`docs/round44/polish.md`, «Moved to round 45», puntos 1–8):
-   - unidad por unidad, cada pantalla propia contra las mismas reglas;
-   - luego una revisión por familia.
-   - El punto 8, la revancha a ciegas contra FL, ya tiene las capturas del dueño en
-     `C:\Users\luis1\Downloads\fl_fotos\`. Estúdialas primero (BACKLOG §6l.G, punto 44):
-     - nunca las metas al repositorio;
-     - maqueta en Python y pide el visto bueno del dueño antes de cambiar nada visual.
-   - El punto 9 ya se hizo en la integración (`8f86ebb60`).
+## 2. La ronda 46: tres frentes, en este orden
 
-**Deudas pequeñas, de pasada:**
+1. **El pozo de entrada del mixer** (BACKLOG §6l.F, punto 43). Las respuestas del dueño están
+   en `fl-answers.md`, puntos 1 y 10:
+   - la entrada siempre está en el inspector del canal elegido;
+   - el pozo en cada canal es un ajuste, apagado por defecto;
+   - la toma puede ser pre o post efectos, con pre por defecto.
 
-- un candado para todas las pruebas que instalan un tema (hoy una prueba lo esquiva
-  midiendo otra vez);
-- la luz alrededor de los knobs del mixer se ve borrosa solo en los temas claros (BACKLOG
-  §6l.G, punto 45). Haz una maqueta y pide el visto bueno del dueño antes.
-- Tabula (BACKLOG §6l.G, punto 46):
-  - quitar un pedal con clic derecho, arrastrándolo fuera o con una ✕;
-  - los cinco circuitos de Fragor en el estante «Guitarra y amplificador».
+   El menú agrupa las entradas por driver, en estéreo y en mono, y compensa el retardo. Usa la
+   ADR 0176 y el esquema 97, que quedaron libres. Pruébalo con un driver real en dúplex, ASIO y
+   WASAPI, y anota en `beta-checklist.md` lo que solo el dueño puede comprobar.
+2. **Programar batería mejor que Superior Drummer**, primera parte (BACKLOG §6n, puntos
+   49–51 y 55):
+   - una biblioteca de grooves propia, CC0 y gratis para siempre;
+   - guardar un groove;
+   - bloques de canción con *Variar* y *Fill cada 4/8 compases*;
+   - las articulaciones agrupadas bajo su pieza. Para esto, maqueta primero y espera el visto
+     bueno del dueño.
 
-**Si un frente acaba pronto:** el pozo de entrada de cada canal del mixer (BACKLOG §6l.F,
-punto 43, con el panel de FL que mandó el dueño):
-- el menú de entradas agrupado por driver, estéreo y mono;
-- la toma pre o post efectos;
-- la compensación del retardo.
+   Los puntos 52–54 quedan para después: las herramientas del baterista, Tap2Find y el
+   baterista que acompaña.
+3. **Un clip desde una selección** (BACKLOG §6m, punto 47), con *Make… riser*. El grabador en
+   el canal (punto 48) entra solo si un frente acaba pronto.
 
-Si no cabe, abre la ronda 46.
+**No toques en esta ronda:**
+
+- **Los platillos de Tympanum.** Siguen el plan de `research/cymbals-model7/next-plan.md`
+  (memoria `decision-cymbals-new-plan`): un juez perceptual calibrado con las respuestas del
+  dueño, análisis por síntesis y una placa de von Kármán precalculada. No los afines con el
+  método viejo y no le pidas al dueño que grabe nada.
+- **La revancha a ciegas contra FL** (pulido, punto 8). Espera las capturas del dueño a una
+  escala conocida.
+
+**Cómo trabajar con el dueño:**
+
+- Sus preguntas y preferencias van en una página HTML local con imágenes nítidas, dibujadas
+  grandes y nunca ampliadas. Cada pregunta dice «Hoy», «Se implementaría» y «Recomiendo», y la
+  página termina con un botón que copia sus respuestas.
+- No le preguntes de Tympanum en esas páginas.
+- Si varios aspectos se ven bien, cada uno es un ajuste: su elección queda por defecto y el
+  original se conserva.
 
 ## 3. El disco y la máquina
 
 - Otras sesiones comparten la máquina (fabrum, ventia):
   - antes de una suite, pregunta a **todas** (L11.6) y espera su respuesta;
-  - una suite de Windows de todo el proyecto ocupa unos 85 GB; córrela paquete por paquete
-    (`SUITE_PER_PACKAGE=1`, y `SUITE_FROM=<paquete>` para retomarla).
-- La imagen de WSL vive en `F:\wsl` y nunca encoge.
+  - corre la suite de Windows paquete por paquete (`SUITE_PER_PACKAGE=1`, y cantus-ui por
+    lotes con `tools/test/ui-batches.sh`).
+- Pon los `target/` de los constructores en C: con `target-dir` en su `.cargo/config.toml`
+  sin versionar, y bórralos al mergear. F: se llenó dos veces en la ronda 45.
+- Los scripts de los constructores llevan guardas (`find` que devuelve −1, salida limitada) y
+  se prefiere el Edit. En la ronda 45, un `python -` sin salida tomó 25 GB de memoria.
 - Antes de cada suite:
   - `df -h /c /f`;
-  - borrar los ejecutables de prueba viejos dentro de WSL;
-  - un vigilante que detenga solo su propio árbol (L11).
-- `tools/wsl/check.sh clippy` ya corre `cargo fmt --all -- --check` primero. En Windows
-  `cargo fmt --all` no corre (os error 206): usa `rustfmt --edition 2021 <archivos>`.
+  - borrar los ejecutables de prueba viejos dentro de WSL; su target llegó a 73 GB.
+- `tools/wsl/guarded.sh <rama> clippy` corre `fmt --check` primero. En la ronda 45 encontró
+  cuatro archivos que los merges dejaron sin formato. En Windows `cargo fmt --all` no corre
+  (os error 206): pasa `rustfmt --edition 2021 --check` por cada archivo que tocaste.
 - Una falla intermitente se persigue el mismo día (L12): ninguna cuarentena con la causa
   desconocida.
-- Las carpetas viejas se limpiaron el 2026-12-05 (STATUS, «what round 44 left», punto 4).
-  Siguen sin tocarse:
-  - `F:\projects\video-work`, que es del video y los shorts;
-  - `F:\projects\daw-r42\integration`, el worktree vivo de los shorts;
-  - las carpetas `listen` y `downloads`, con material de escucha y referencias.
+- No se tocan:
+  - `F:\projects\video-work`. El dueño: «No borres los videos! aun no los subo».
+  - `F:\projects\daw-r42\integration`;
+  - las carpetas `listen` y `downloads`.
+- Los worktrees de `F:\projects\daw-r45` se borran solo cuando master ya tenga la ronda.

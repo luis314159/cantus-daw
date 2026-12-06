@@ -7,7 +7,7 @@
 - **The FL study's looks:** as settings, with previews.)
 
 **Windows:** 9 160 pass, 0 fail, 236 ignored on `833987e03` (2026-12-06), package by package with cantus-ui in batches. Workspace clippy `-D warnings` is clean.
-**Linux (WSL):** see "The next session: what round 45 left", item 1.
+**Linux (WSL):** 9 118 pass, 0 fail, 238 ignored on `833987e03` (2026-12-06, `tools/wsl/guarded.sh`); clippy `-D warnings` clean, the plug-ins without the editor too. `fmt --check` found four files the merges left unformatted (tools_music.rs, processor.rs, tab_load_review.rs, mixer.rs); formatted in the next commit, and `rustfmt --check` passes on all 381 Rust files the round touched.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
@@ -18,7 +18,7 @@ Round 45 is merged in **`r45/integration`** (worktree `F:\projects\daw-r45\integ
 - The builders' reports: `docs/round45/*.md`.
 - The owner's answers: `fl-answers.md`, `owner-answers-2.md`, `owner-answers-3.md`.
 
-1. **The Linux (WSL) check** of `r45/integration` (clippy, then the tests), run by `tools/wsl/guarded.sh`. Its logs are in `C:\projects\daw-r45\`. Record the result here, then merge to master and publish **only when the owner asks** (beta.21 is his call).
+1. **Master and beta.21:** both suites are green (Windows 9 160/0, Linux 9 118/0; see the header). Merge to master and publish **only when the owner asks** (beta.21 is his call). Before tagging, follow `docs/RELEASING.md` and run a rehearsal.
 2. **The owner's checks** (`docs/beta-checklist.md`, *Ronda 45*):
    - write a strummed part with palm mutes and dead notes;
    - a real MIDI keyboard on the live zone;

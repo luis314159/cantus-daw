@@ -38,7 +38,7 @@ One session (cantus-96, later cantus-75) wrote the contract, launched the builde
 |---|---|---|
 | Windows, first | 208678ba2 | rest 5 815 passed / 0 failed; cantus-ui 3 300 passed / **25 failed** (cross-branch) |
 | Windows, after int-fix, tympanum and tab-staff | 833987e03 | **rest 5 831 passed, cantus-ui 3 329 passed, 0 failed** (236 ignored); clippy clean |
-| Linux (WSL), clippy and test | r45/integration | see STATUS |
+| Linux (WSL), clippy and test | 833987e03 | **9 118 passed, 0 failed** (238 ignored); clippy clean. `fmt --check` flagged four files the merges left unformatted; they were formatted in the next commit |
 
 ## The disk
 

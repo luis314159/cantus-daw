@@ -82,7 +82,7 @@
 - [Decision: struck drums ship experimental](decision-struck-drums-experimental.md) — owner 2026-12-02: model 3 opt-in and marked experimental, the recorded tables stay the default
 - [Round 44: polish part 2](round-44-polish.md) — CLOSED 2026-12-04, final 65f079b64 to cantus-1e; clock in LCD glass with 3 faces; WSL 3 fixed-ms timing fails (scene_vector) → r45; leftovers in polish.md "Moved to round 45"
 - [Decision: r44 polish answers](decision-r44-polish-answers.md) — 2026-12-03: Ratio/Liberación/Anticipación/Transición (no Rodilla), tall editors rule B, Vetus tags configurable, all mocks approved
-- [Chorda's dynamic law + candidate 19](chorda-dynamic-law.md) — real piano 2.4-3.4 at C2-C4; c19 APPROVED by owner ABX 2026-12-04, ships in beta.20 at c18's level (DSP 24, 228a07c5b); sweeter-piano mode for later
+- [Chorda's dynamic law + candidate 19](chorda-dynamic-law.md) — real piano 2.4-3.4 at C2-C4; c19 APPROVED by owner ABX 2026-12-04, SHIPPED in beta.20 (published 2026-12-05) at c18's level (DSP 24, 228a07c5b); sweeter-piano mode for later
 - [Decision: r44 group B](decision-r44-group-b.md) — 2026-12-03 owner delegated: knob hover accent +8 % with default magnet (Alt off), Settings labels right-aligned; Night ladder left as is (breaks the 11-30 Calm theme)
 - [Free-instrument catalogue](catalogue-free-instruments.md) — owner 2026-12-03: "Player" = BFD Player (link only, needs his BFD account to test); Install cards for OSS plug-ins, Get-it cards for freeware; pack groups + own covers; research on r44/catalog
 - [Decision: r44 tool keys + violets](decision-r44-tools-violets.md) — 2026-12-03: arrangement tools as line icons, chosen in accent on a tint (A); create Violet Night + a light Ultraviolet, shown as pairs
@@ -90,4 +90,8 @@
 - [Gotcha: stale test binary](gotcha-stale-test-binary.md) — a Windows test exe kept the old Chorda voicing; grep the binary for the change before trusting its numbers
 - [No quarantine without the cause hunted](feedback-no-quarantine-without-cause.md) — owner 2026-12-04: loop 30+ runs and probe same day; unexplained quarantine blocks the release (RELEASING L12)
 - [Decision: I integrate + publish beta.20](decision-r44-integrate-publish.md) — owner 2026-12-04: cantus-52 merges r44 branches and publishes beta.20 (ban on master/tags lifted for this release only)
-- [Round 44 integration: beta.20 published](round-44-integration.md) — 2026-12-05, tag on public 5eb4a8ed, private master ae705a70b; settings-overwrite bug fixed; next = round 45 (docs/next-session.md)
+- [Round 44 integration: beta.20 published](round-44-integration.md) — 2026-12-05, tag on public 5eb4a8ed, private master cbfa01c1d; settings-overwrite bug fixed; next = round 45 (docs/next-session.md)
+- [Round 45: piano roll, Tympanum golden, displays, looks](round-45.md) — CLOSED 2026-12-06 on r45/integration (Win 9 160/0, Linux 9 118/0), not on master; beta.21 = owner's call; next = docs/next-session.md (round 46)
+- [Round 45: polish builder](round-45-polish.md) — C:\projects\daw-r45\polish; ADR 0175 rules + display checker, Tabula gestures, theme lock, light-ring/beside-graph settings; icons/Culmen/Nitor → looks
+- [Questions as an HTML page](feedback-questions-as-html.md) — owner 2026-12-05: pending questions/preferences go in a local page with pictures, my pick, radios and a copy-answers button
+- [Decision: cymbals need a new plan](decision-cymbals-new-plan.md) — owner 2026-12-06 told the struck ride apart every trial; tuning stopped, model 7 cymbals recorded; next-plan.md: calibrated perceptual judge, analysis by synthesis, von Kármán baked

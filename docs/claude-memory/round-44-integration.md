@@ -16,7 +16,7 @@ metadata:
   - 47473957153 was green.
 - **Release run:** 47507939363 was green at the first run, with 143 assets.
 - **Public master and site:** public master was fast-forwarded to 5eb4a8ed, and cantusdaw.com shows beta.20.
-- **Private master:** ae705a70b, the merge of r44/integration with STATUS and next-session.md.
+- **Private master:** ae705a70b, the merge of r44/integration with STATUS and next-session.md. Later moved to cbfa01c1d (cantus-52, 2026-12-05): base new branches on it.
 - **Tests:**
   - Windows: 8 917 passed, 1 failed, then fixed;
   - Linux (WSL): 8 877 passed, 0 failed.

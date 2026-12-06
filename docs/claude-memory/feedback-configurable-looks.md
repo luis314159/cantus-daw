@@ -1,6 +1,6 @@
 ---
 name: feedback-configurable-looks
-description: "Owner - when several looks are good, make it a setting for the user with his pick as the default"
+description: "Owner rule (firm since 2026-12-05): every new look is a user setting with the original kept as a choice, and Settings > Appearance shows each setting with what it changes and a live preview"
 metadata:
   node_type: memory
   type: feedback
@@ -15,4 +15,4 @@ When the owner is shown several versions of a look and likes one, he tends to as
 
 **Why:** (my reading) he wants Cantus to respect users' taste the way it respects their beliefs, and a good second option is not thrown away.
 
-**How to apply:** when showing him alternatives of a look, say which I recommend and offer the setting in the same breath; build it as a choice of the machine (`settings.json`, `views::owner_look::LookSettings`), with an end-to-end test that clicks it and a restart that keeps it. Two instances only — not a rule for every visual decision. See [[ui-quality-bar]], [[round-43-polish]].
+**How to apply:** when showing him alternatives of a look, say which I recommend and offer the setting in the same breath; build it as a choice of the machine (`settings.json`, `views::owner_look::LookSettings`), with an end-to-end test that clicks it and a restart that keeps it. **Now a standing rule (2026-12-05, round 45 FL answers, docs/round45/fl-answers.md):** he wrote "configurable" on six of ten items, including "configurable para mantener los diseños originales si a alguien le gusta más" and "default original" for words-off-graphs. So every new look ships as a setting, the original stays a choice (sometimes the default), and he asked that Settings ▸ Appearance show what each setting changes with a live preview ("así es más fácil para el user ver qué"). Also: the input well on every strip is a setting OFF by default, the input always in the selected strip's inspector, as FL. See [[ui-quality-bar]], [[round-43-polish]].
