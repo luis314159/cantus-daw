@@ -80,7 +80,7 @@ fn boot(dir: &Path) -> Rig {
 }
 
 impl Rig {
-    fn frame_with(&mut self, events: Vec<Event>, modifiers: egui::Modifiers) -> Vec<(String, Rect)> {
+    fn frame(&mut self, events: Vec<Event>) -> Vec<(String, Rect)> {
         self.t += 1.0 / 60.0;
         let mut audio = vec![0f32; 800 * 2];
         self.proc.process(&mut audio, 2);
@@ -94,7 +94,6 @@ impl Rig {
             time: Some(self.t),
             predicted_dt: 1.0 / 60.0,
             events: ev,
-            modifiers,
             ..Default::default()
         };
         let app = &mut self.app;
@@ -118,10 +117,6 @@ impl Rig {
             walk(&c.shape, c.clip_rect, &mut v);
         }
         v
-    }
-
-    fn frame(&mut self, events: Vec<Event>) -> Vec<(String, Rect)> {
-        self.frame_with(events, egui::Modifiers::NONE)
     }
 
     fn frames(&mut self, n: usize) -> Vec<(String, Rect)> {
