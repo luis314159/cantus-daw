@@ -3380,6 +3380,13 @@ fn delivery_card(
             let w = (cr.body.width() / k - crate::kit::cell::size(Size::L).x - 4.0).max(60.0);
             controls::column(ui, s, w, |ui| {
                 ui.spacing_mut().item_spacing.y = s.d(3.0);
+                // The field and its rule centred in the card's band, on the target knob's
+                // line, not on its top over an empty band (round 45, ADR 0175 rule 3).
+                let content = s.d(controls::ROW) + s.d(3.0) + 3.0 * LINE * k;
+                let free = ui.available_height() - content;
+                if free > 1.0 {
+                    ui.add_space((free * 0.5).floor());
+                }
                 let id = ui.id().with("lim-profile");
                 let name = profile.map_or(frame::tr("lim.profile.custom"), |i| {
                     frame::tr(PROFILES[i].key)

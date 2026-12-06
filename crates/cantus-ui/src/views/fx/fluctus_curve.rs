@@ -409,7 +409,7 @@ pub fn point_card(
                 return;
             };
             let keys = point_keys()[n];
-            controls::column(ui, s, width, |ui| {
+            controls::column_centred(ui, s, width, controls::column_height(true, 1), |ui| {
                 controls::caption(ui, s, Src::Key("fluctus.segment"), width);
                 let labels = SHAPE_KEYS.map(Src::Key);
                 let now = host.spec().get(keys[4]).round().max(0.0) as usize;

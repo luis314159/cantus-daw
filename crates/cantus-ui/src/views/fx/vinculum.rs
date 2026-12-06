@@ -247,7 +247,7 @@ fn body_ui(
             if *title == "vinculum.card.side" {
                 side_card(host, st, ui, s, rect);
             } else {
-                cells::card(host, ui, s, rect, title, items);
+                cells::card_spread(host, ui, s, rect, title, items);
             }
         }
     }
@@ -264,7 +264,8 @@ fn side_card(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style
         Src::Key("vinculum.card.side"),
         None,
         |ui, _| {
-            controls::column(ui, s, KEY_W, |ui| {
+            controls::spread(ui, s, &[KEY_W, cells::width(ui, &HIGHPASS)]);
+            controls::column_centred(ui, s, KEY_W, controls::column_height(true, 1), |ui| {
                 controls::caption(ui, s, Src::Key("vinculum.l.key"), KEY_W);
                 st.key_field = super::dynfx::key_source(
                     host,

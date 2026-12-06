@@ -209,7 +209,7 @@ fn body_ui(
         Src::Key("tonsor.card.curve"),
         None,
         |ui, _| {
-            controls::column(ui, &sd, curve_w, |ui| {
+            controls::column_centred(ui, &sd, curve_w, controls::column_height(false, 1), |ui| {
                 st.curve_keys = Some(Rect::from_min_size(
                     ui.cursor().min,
                     vec2(curve_w * k, sd.d(controls::ROW)),
@@ -228,7 +228,7 @@ fn body_ui(
         None,
         |ui, _| {
             controls::param_with(ui, &sd, host, "drive", Size::L, Some(&db_pill));
-            controls::column(ui, &sd, 112.0, |ui| {
+            controls::column_centred(ui, &sd, 112.0, controls::column_height(false, 1), |ui| {
                 let r =
                     controls::led_param(ui, &sd, host, "match", Src::Key("fx.tonsor.match"), 112.0);
                 tip(ui, &r, "fx.tonsor.match", "tonsor.match_tip");
@@ -243,7 +243,7 @@ fn body_ui(
         None,
         |ui, _| {
             controls::param_with(ui, &sd, host, "ceil", Size::L, Some(&db_pill));
-            controls::column(ui, &sd, 112.0, |ui| {
+            controls::column_centred(ui, &sd, 112.0, controls::column_height(false, 1), |ui| {
                 let r = controls::led_param(ui, &sd, host, "tp", Src::Key("fx.tonsor.tp"), 112.0);
                 tip(ui, &r, "fx.tonsor.tp", "tonsor.tp_tip");
             });
@@ -259,7 +259,7 @@ fn body_ui(
             // The keys fit the card: at the designed width the row's shares leave it a
             // little under the keys' own width (the 16× key ran over its edge).
             let seg_w = seg_w.min(cr.body.width() / sd.k - 16.0);
-            controls::column(ui, &sd, seg_w, |ui| {
+            controls::column_centred(ui, &sd, seg_w, controls::column_height(false, 1), |ui| {
                 let labels = OS_KEYS.map(Src::Key);
                 let keys =
                     Rect::from_min_size(ui.cursor().min, vec2(seg_w * k, sd.d(controls::ROW)));

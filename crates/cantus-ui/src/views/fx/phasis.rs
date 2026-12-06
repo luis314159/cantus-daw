@@ -143,17 +143,23 @@ fn body_ui(
         "phasis.card.stages"
     };
     controls::card(ui, &st_, r2[1], Src::Key(title), None, |ui, _| {
-        controls::column(ui, &st_, CIRCUIT_W, |ui| {
-            controls::caption(ui, &st_, Src::Key("fx.phasis.style"), CIRCUIT_W);
-            let labels = [Src::Key("fx.phasis.style.0"), Src::Key("fx.phasis.style.1")];
-            controls::segmented_param(ui, &st_, host, "style", &labels, CIRCUIT_W);
-            let about = if vibe {
-                "phasis.style.1.about"
-            } else {
-                "phasis.style.0.about"
-            };
-            controls::line(ui, &st_, frame::tr(about), st_.t.text_dim, CIRCUIT_W);
-        });
+        controls::column_centred(
+            ui,
+            &st_,
+            CIRCUIT_W,
+            controls::column_height(true, 1) + 5.0 + 18.0,
+            |ui| {
+                controls::caption(ui, &st_, Src::Key("fx.phasis.style"), CIRCUIT_W);
+                let labels = [Src::Key("fx.phasis.style.0"), Src::Key("fx.phasis.style.1")];
+                controls::segmented_param(ui, &st_, host, "style", &labels, CIRCUIT_W);
+                let about = if vibe {
+                    "phasis.style.1.about"
+                } else {
+                    "phasis.style.0.about"
+                };
+                controls::line(ui, &st_, frame::tr(about), st_.t.text_dim, CIRCUIT_W);
+            },
+        );
         if vibe {
             // Its own cell, wide enough for the word in every language.
             let spec = host.spec();

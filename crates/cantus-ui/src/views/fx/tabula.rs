@@ -370,6 +370,11 @@ fn rail_ui(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Style, 
     let mut randomise = false;
     let mut toggle = false;
     controls::card(ui, s, r, Src::Key("tabula.card.macros"), None, |ui, _| {
+        // The eight knobs and the two keys share the rail's width as equal gaps, never a
+        // crowd on the left with the right third empty (round 45, ADR 0175 rule 3).
+        let mut widths = [86.0; MACROS + 1];
+        widths[MACROS] = 130.0;
+        controls::spread(ui, s, &widths);
         for (i, key) in MACRO_KEYS.iter().enumerate() {
             let Some(info) = KIND.param(key) else {
                 continue;

@@ -303,7 +303,7 @@ fn body_ui(
         let shares: Vec<f32> = widths[i..j].iter().map(|w| w / sum).collect();
         let rects: Vec<Rect> = g.row(row, &shares).collect();
         for ((title, items), rect) in cards[i..j].iter().zip(rects) {
-            cells::card(host, ui, s, rect, title, items);
+            cells::card_spread(host, ui, s, rect, title, items);
         }
     }
 }

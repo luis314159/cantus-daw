@@ -700,8 +700,13 @@ pub fn mode_card(
     controls::card(ui, s, rect, Src::Key(title), None, |ui, cr| {
         let inner = cr.body;
         let k = s.k;
-        let row = s.d(26.0);
-        let gap = s.d(3.0);
+        // A card taller than its keys need (a column beside the displays): the keys grow a
+        // size step, up to 44 pt (as Nitor's list), and share what is left as gaps of up to
+        // 12 pt — never a pile on top over an empty band (round 45, `polish`, ADR 0175 rule 3).
+        let n = names.len().max(1) as f32;
+        let room = inner.height() - s.d(3.0 + 3.0 + 16.0);
+        let row = (room / n - s.d(3.0)).clamp(s.d(26.0), s.d(44.0)).floor();
+        let gap = ((room - n * row) / n).clamp(s.d(3.0), s.d(12.0)).floor();
         let mut y = inner.top();
         for (i, name) in names.iter().enumerate() {
             let r = Rect::from_min_size(pos2(inner.left(), y), vec2(inner.width(), row));
@@ -713,9 +718,11 @@ pub fn mode_card(
             let st = crate::kit::State::of(&resp, false).lit(i == now);
             with_brush(ui.painter(), |b| {
                 controls::paint_key(b, r, s, st, Src::Str(""));
+                // The glyph grows less than its key, centred on it.
+                let gs = (r.height() - 8.0 * k).min(s.d(22.0));
                 let g = Rect::from_min_size(
-                    pos2(r.left() + 6.0 * k, r.top() + 4.0 * k),
-                    vec2(r.height() - 8.0 * k, r.height() - 8.0 * k),
+                    pos2(r.left() + 6.0 * k, r.center().y - gs * 0.5),
+                    vec2(gs, gs),
                 );
                 let ink = if i == now { s.t.text } else { s.hue };
                 glyph(b, g, i, ink);

@@ -135,7 +135,37 @@ pub fn card(
     title: &'static str,
     items: &[Item],
 ) {
+    lay(host, ui, s, rect, title, items, false);
+}
+
+/// [`card`] whose items share the card's spare width as equal gaps ([`controls::spread`]):
+/// a card wider than its items (a row of cards filling the editor's width) has no empty band
+/// on its right (round 45, `polish`, ADR 0175 rule 3).
+pub fn card_spread(
+    host: &mut dyn FxHost,
+    ui: &mut egui::Ui,
+    s: &Style,
+    rect: Rect,
+    title: &'static str,
+    items: &[Item],
+) {
+    lay(host, ui, s, rect, title, items, true);
+}
+
+fn lay(
+    host: &mut dyn FxHost,
+    ui: &mut egui::Ui,
+    s: &Style,
+    rect: Rect,
+    title: &'static str,
+    items: &[Item],
+    spread: bool,
+) {
     controls::card(ui, s, rect, Src::Key(title), None, |ui, _| {
+        if spread {
+            let w: Vec<f32> = items.iter().map(|it| width(ui, it)).collect();
+            controls::spread(ui, s, &w);
+        }
         for it in items {
             match *it {
                 Item::Knob(key, label) => knob(host, ui, s, key, label, None, None),

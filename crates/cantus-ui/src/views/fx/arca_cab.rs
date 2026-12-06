@@ -58,12 +58,19 @@ fn parts(r: Rect, k: f32) -> Parts {
         pos2(r.right(), response.top()),
     );
     let main = Rect::from_min_max(pos2(r.left(), band.bottom()), pos2(r.right(), side.top()));
-    let front = Rect::from_min_size(
-        pos2(main.left() + 14.0 * k, main.top() + 26.0 * k),
-        vec2(104.0 * k, 104.0 * k),
-    );
+    // The cabinet's front a size step larger when the screen is tall, and level with the
+    // cone beside it (its name under it), not on the top over an empty band (round 45,
+    // `polish`, ADR 0175 rule 3). The cone keeps its place: it is laid out from 104 pt.
     let rad = ((main.height() - 24.0 * k) * 0.5).min(116.0 * k);
-    let cx = (front.right() + main.right()) * 0.5 + 6.0 * k;
+    let cx = (main.left() + 118.0 * k + main.right()) * 0.5 + 6.0 * k;
+    let room = cx - rad - main.left() - 28.0 * k;
+    let fs = if main.height() > 220.0 * k && room >= 128.0 * k {
+        128.0
+    } else {
+        104.0
+    } * k;
+    let top = (main.center().y + 2.0 * k - (fs + 28.0 * k) * 0.5).max(main.top() + 26.0 * k);
+    let front = Rect::from_min_size(pos2(main.left() + 14.0 * k, top), vec2(fs, fs));
     Parts {
         band,
         front,

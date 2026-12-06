@@ -1482,6 +1482,63 @@ pub fn column<R>(ui: &mut Ui, s: &Style, width: f32, f: impl FnOnce(&mut Ui) -> 
     .inner
 }
 
+/// [`column`] whose switches, `content` points tall at 100 %, sit centred in the card's
+/// band — on the row's knob line — instead of on its top with an empty band under them
+/// (round 45, `polish`, ADR 0175 rule 3: a one-row panel gives no height away to nothing).
+pub fn column_centred<R>(
+    ui: &mut Ui,
+    s: &Style,
+    width: f32,
+    content: f32,
+    f: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    ui.allocate_ui_with_layout(
+        Vec2::new(width * s.k, ui.available_height()),
+        egui::Layout::top_down(egui::Align::Min),
+        |ui| {
+            let gap = Vec2::new(s.d(4.0), s.d(5.0));
+            if ui.spacing().item_spacing != gap {
+                ui.spacing_mut().item_spacing = gap;
+            }
+            let free = ui.available_height() - s.d(content);
+            if free > 1.0 {
+                ui.add_space((free * 0.5).floor());
+            }
+            f(ui)
+        },
+    )
+    .inner
+}
+
+/// At the top of a card's body: the items to come, `widths` points wide at 100 %, share the
+/// width the card has beyond them as equal gaps (before, between and after them) — never a
+/// crowd on the left over an empty band on the right (round 45, `polish`, ADR 0175 rule 3).
+/// Nothing grows: each item keeps its size.
+pub fn spread(ui: &mut Ui, s: &Style, widths: &[f32]) {
+    let n = widths.len();
+    if n == 0 {
+        return;
+    }
+    let gap = s.d(4.0);
+    let content = widths.iter().sum::<f32>() * s.k + gap * (n - 1) as f32;
+    let pad = ((ui.available_width() - content) / (n + 1) as f32).floor();
+    if pad < 1.0 {
+        return;
+    }
+    ui.add_space(pad);
+    ui.spacing_mut().item_spacing.x = gap + pad;
+}
+
+/// The height, at 100 %, of a column holding a caption over `rows` rows of keys (one
+/// segmented row, a LED, a field), with the column's 5-pt gaps — for [`column_centred`].
+pub fn column_height(caption: bool, rows: usize) -> f32 {
+    let mut h = rows as f32 * ROW + rows.saturating_sub(1) as f32 * 5.0;
+    if caption {
+        h += GROUP_CAPTION + 5.0;
+    }
+    h
+}
+
 /// The width a row of cells of `sizes` takes at 100 %, with the 4-pt gaps.
 pub fn cells_width(sizes: &[KnobSize]) -> f32 {
     let w: f32 = sizes.iter().map(|z| cell::size(*z).x).sum();

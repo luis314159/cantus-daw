@@ -180,7 +180,7 @@ fn body_ui(
         Src::Key("discrimen.card.detect"),
         None,
         |ui, _| {
-            controls::column(ui, &sd, 170.0, |ui| {
+            controls::column_centred(ui, &sd, 170.0, controls::column_height(false, 1), |ui| {
                 st.mode_keys = Some(Rect::from_min_size(
                     ui.cursor().min,
                     vec2(170.0 * k, sd.d(controls::ROW)),
