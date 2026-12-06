@@ -50,18 +50,22 @@ it lists; every other view (tablature, the drum grid, the score) edits the same 
   (`"pizzicato"`, `"palm_mute"`, `"bow.start.air"`), never by number; a profile code without
   a Cantus name is stored as `"m2:11b0"`, a track's own as `"user:3"`. The registry
   (`TECHS`) is **append only**.
-- **`Group` — seven exclusive groups**, the same for every instrument so a technique keeps its
+- **`Group` — eight exclusive groups**, the same for every instrument so a technique keeps its
   meaning when a part moves: *stroke* (how the note is struck or drawn: sustain, legato,
   staccato, spiccato, pizzicato, tremolo, the chop, col legno, the dead note, a tap …),
   *colour* (palm mute, sul ponticello, sul tasto, con sordino, flautando), *harmonic*,
   *connection* (hammer-on, pull-off, a slide from the note before, a slide in or out), *pitch*
-  (a bend, a pre-bend released, vibrato), and for a bow *bow start* and *bow part*. A note holds
-  at most one technique per group: palm mute **with** a harmonic, sul ponticello **with**
-  tremolo, a hammer-on **with** a bend.
+  (a bend, a pre-bend released, vibrato), for a bow *bow start* and *bow part*, and *accent*
+  (an accent, marcato: stress, which combines with any duration — the roll-views review found
+  MuseScore's accent + staccato). A note holds at most one technique per group: palm mute
+  **with** a harmonic, sul ponticello **with** tremolo, a hammer-on **with** a bend, a staccato
+  **with** an accent. A tenuto with a staccato is one stroke of its own (louré, portato), as
+  the profile has it; the profile's accented staccato (`0x11/0x3`) is the pair, both ways
+  (`NoteTech::midi2`, `NoteTech::from_midi2`).
 - **`Tech { id, value: i16 }`** — a technique and its parameter, as its definition says
   (`Param`): a bend's amount in cents (Guitar Pro's ¼ tone to 3 tones, ±1200), a slide's
   target in semitones, a harmonic's partial (2–8; the 12th fret is 2). 0 is the default.
-- **`NoteTech`** — `Copy`, 32 bytes: one `Tech` slot per group, the **direction**
+- **`NoteTech`** — `Copy`, 36 bytes: one `Tech` slot per group, the **direction**
   (`Option<Bow>`: the bow's or the pick's, MIDI 2.0's Direction field) and the **string**
   (MusicXML's numbering, 1 the highest; MIDI 2.0's String Assignment). It rides in the
   snapshot's `NoteEvent` as it is: no allocation on the way to the instrument.

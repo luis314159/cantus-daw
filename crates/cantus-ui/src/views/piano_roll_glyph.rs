@@ -244,6 +244,16 @@ pub fn mark(b: &mut Brush, c: Pos2, h: f32, g: Glyph, ink: Color32) {
             r * 0.25,
             Fill::Solid(ink),
         ),
+        // r45:roll — marcato's roof.
+        Glyph::Marcato => b.polyline(
+            &[
+                c + vec2(-r * 0.7, r * 0.6),
+                c + vec2(0.0, -r * 0.8),
+                c + vec2(r * 0.7, r * 0.6),
+            ],
+            w * 1.3,
+            ink,
+        ),
     }
 }
 

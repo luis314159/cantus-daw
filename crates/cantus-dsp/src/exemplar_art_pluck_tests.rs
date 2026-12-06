@@ -85,15 +85,32 @@ fn brightness(x: &[f32]) -> f32 {
     d / x.iter().map(|v| v * v).sum::<f32>().max(1e-20)
 }
 
-/// Mean rising zero-crossing frequency of a window.
-fn freq(x: &[f32]) -> f32 {
-    let ups: Vec<f32> = x
-        .windows(2)
-        .enumerate()
-        .filter(|(_, w)| w[0] < 0.0 && w[1] >= 0.0)
-        .map(|(i, w)| i as f32 + -w[0] / (w[1] - w[0]))
-        .collect();
-    (ups.len() - 1) as f32 / (ups[ups.len() - 1] - ups[0]) * FS
+/// The pitch of a window: the lag between `lo` and `hi` Hz with the highest normalised
+/// autocorrelation, refined by a parabola (zero crossings count a plucked string's partials).
+fn pitch(x: &[f32], lo: f32, hi: f32, sr: f32) -> f32 {
+    let (min_lag, max_lag) = ((sr / hi).floor() as usize, (sr / lo).ceil() as usize);
+    let n = x.len().saturating_sub(max_lag + 1);
+    let r = |lag: usize| -> f64 {
+        let (mut xy, mut xx, mut yy) = (0.0f64, 0.0f64, 0.0f64);
+        for i in 0..n {
+            let (a, b) = (x[i] as f64, x[i + lag] as f64);
+            xy += a * b;
+            xx += a * a;
+            yy += b * b;
+        }
+        xy / (xx * yy).sqrt().max(1e-30)
+    };
+    let (mut best, mut at) = (f64::MIN, min_lag);
+    for lag in min_lag..=max_lag {
+        let v = r(lag);
+        if v > best {
+            best = v;
+            at = lag;
+        }
+    }
+    let (a, b, c) = (r(at - 1), best, r(at + 1));
+    let d = (a - c) / (2.0 * (a - 2.0 * b + c)).min(-1e-12);
+    sr / (at as f64 + d.clamp(-0.5, 0.5)) as f32
 }
 
 fn hz(key: f32) -> f32 {
@@ -149,7 +166,7 @@ fn a_palm_mute_is_shorter_and_darker() {
     );
     assert!(bp < 0.5 * bo, "darker: {bp:.4} against {bo:.4}");
     // Still the note.
-    assert!((freq(&w(&pm, 0.01, 0.1)) / hz(45.0) - 1.0).abs() < 0.02);
+    assert!((pitch(&w(&pm, 0.01, 0.1), hz(40.0), hz(50.0), FS) / hz(45.0) - 1.0).abs() < 0.02);
 }
 
 #[test]
@@ -192,7 +209,8 @@ fn a_natural_harmonic_is_pure_and_soft_edged_at_its_pitch() {
     );
     let w = |x: &[f32]| x[(0.02 * FS) as usize..(0.2 * FS) as usize].to_vec();
     assert!(brightness(&w(&harm)) < 0.6 * brightness(&w(&open)));
-    assert!((freq(&w(&harm)) / hz(64.0) - 1.0).abs() < 0.01);
+    let f = pitch(&w(&harm), hz(58.0), hz(70.0), FS);
+    assert!((f / hz(64.0) - 1.0).abs() < 0.01, "{f}");
     // No pick transient: the first millisecond is quiet against the next ten.
     let one = rms(&harm[..48]);
     let ten = rms(&harm[48..528]);
@@ -214,8 +232,8 @@ fn a_slide_glides_from_the_note_before_and_a_bend_rises_a_whole_tone() {
     );
     e.note_on(57, 0.8, 2);
     let x = render(&mut e, (0.4 * FS) as usize, 64);
-    let start = freq(&x[(0.012 * FS) as usize..(0.03 * FS) as usize]);
-    let end = freq(&x[(0.2 * FS) as usize..(0.35 * FS) as usize]);
+    let start = pitch(&x[(0.012 * FS) as usize..(0.03 * FS) as usize], hz(48.0), hz(60.0), FS);
+    let end = pitch(&x[(0.2 * FS) as usize..(0.35 * FS) as usize], hz(52.0), hz(62.0), FS);
     assert!(start < hz(55.0), "starts low: {start}");
     assert!((end / hz(57.0) - 1.0).abs() < 0.01, "arrives: {end}");
     // A bend of 200 cents.
@@ -228,8 +246,8 @@ fn a_slide_glides_from_the_note_before_and_a_bend_rises_a_whole_tone() {
         0.6,
         64,
     );
-    let early = freq(&b[(0.005 * FS) as usize..(0.03 * FS) as usize]);
-    let late = freq(&b[(0.3 * FS) as usize..(0.5 * FS) as usize]);
+    let early = pitch(&b[(0.005 * FS) as usize..(0.03 * FS) as usize], hz(54.0), hz(62.0), FS);
+    let late = pitch(&b[(0.3 * FS) as usize..(0.5 * FS) as usize], hz(54.0), hz(62.0), FS);
     assert!(early < hz(58.0), "{early}");
     assert!(
         (late / hz(59.0) - 1.0).abs() < 0.01,
@@ -255,6 +273,6 @@ fn a_hammer_on_has_no_pick_attack_and_ends_the_note_before() {
     let edge = |y: &[f32]| brightness(&y[..(0.005 * FS) as usize]);
     assert!(edge(&x) < 0.7 * edge(&plucked), "no pick transient");
     // The earlier note is gone: one voice sounds after 10 ms.
-    let f = freq(&x[(0.02 * FS) as usize..(0.15 * FS) as usize]);
+    let f = pitch(&x[(0.02 * FS) as usize..(0.15 * FS) as usize], hz(50.0), hz(62.0), FS);
     assert!((f / hz(57.0) - 1.0).abs() < 0.01, "{f}");
 }

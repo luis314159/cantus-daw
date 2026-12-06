@@ -97,14 +97,32 @@ fn brightness(x: &[f32]) -> f32 {
     d / x.iter().map(|v| v * v).sum::<f32>().max(1e-20)
 }
 
-fn freq(x: &[f32]) -> f32 {
-    let ups: Vec<f32> = x
-        .windows(2)
-        .enumerate()
-        .filter(|(_, w)| w[0] < 0.0 && w[1] >= 0.0)
-        .map(|(i, w)| i as f32 + -w[0] / (w[1] - w[0]))
-        .collect();
-    (ups.len() - 1) as f32 / (ups[ups.len() - 1] - ups[0]) * SR
+/// The pitch of a window: the lag between `lo` and `hi` Hz with the highest normalised
+/// autocorrelation, refined by a parabola (zero crossings count a plucked string's partials).
+fn pitch(x: &[f32], lo: f32, hi: f32, sr: f32) -> f32 {
+    let (min_lag, max_lag) = ((sr / hi).floor() as usize, (sr / lo).ceil() as usize);
+    let n = x.len().saturating_sub(max_lag + 1);
+    let r = |lag: usize| -> f64 {
+        let (mut xy, mut xx, mut yy) = (0.0f64, 0.0f64, 0.0f64);
+        for i in 0..n {
+            let (a, b) = (x[i] as f64, x[i + lag] as f64);
+            xy += a * b;
+            xx += a * a;
+            yy += b * b;
+        }
+        xy / (xx * yy).sqrt().max(1e-30)
+    };
+    let (mut best, mut at) = (f64::MIN, min_lag);
+    for lag in min_lag..=max_lag {
+        let v = r(lag);
+        if v > best {
+            best = v;
+            at = lag;
+        }
+    }
+    let (a, b, c) = (r(at - 1), best, r(at + 1));
+    let d = (a - c) / (2.0 * (a - 2.0 * b + c)).min(-1e-12);
+    sr / (at as f64 + d.clamp(-0.5, 0.5)) as f32
 }
 
 fn db(x: f32) -> f32 {
@@ -296,7 +314,7 @@ fn a_violin_part_with_a_harmonic_and_col_legno_sounds_as_meant_on_arcus() {
     assert!(c.note(legno).unwrap().tech.unwrap().has(tech::COL_LEGNO));
     let out = play(&mut app, &mut proc_, 5);
     let h = window(&out, 0.6, 1.8);
-    let f = freq(h);
+    let f = pitch(h, 600.0, 1300.0, SR);
     assert!(
         (f / 880.0 - 1.0).abs() < 0.01,
         "the harmonic sounds A5: {f}"

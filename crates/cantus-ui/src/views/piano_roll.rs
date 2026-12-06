@@ -210,6 +210,20 @@ pub struct Axis {
 }
 
 impl Axis {
+    /// r45:roll-views — the roll's axis for a track: the drum grid's rows when it gives them
+    /// (ADR 0172), else the instrument's ([`Self::build`]).
+    pub fn build_for(track: &cantus_core::Track, clip: &Clip) -> Axis {
+        if let Some(rows) = crate::views::drum_grid::axis_rows(track, clip) {
+            let (pitches, names) = rows.into_iter().unzip();
+            return Axis {
+                pitches,
+                names,
+                pads: true,
+            };
+        }
+        Axis::build(&track.instrument, clip)
+    }
+
     pub fn build(instrument: &InstrumentSpec, clip: &Clip) -> Axis {
         let lanes = instrument.lanes();
         if lanes.is_chromatic() {
@@ -692,7 +706,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             let a: &CantusApp = app;
             match (a.project().track(track_id), clip_of(a, track_id, clip_id)) {
                 // r31 midi: folded to the key when asked.
-                (Some(t), Some(c)) => scale::fold(a, Axis::build(&t.instrument, c), c),
+                (Some(t), Some(c)) => scale::fold(a, Axis::build_for(t, c), c), // r45:roll-views
                 _ => Axis::default(),
             }
         }
@@ -1452,6 +1466,8 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     if score.is_some_and(|r| r.clicked()) {
         app.score.split_open = !app.score.split_open;
     }
+    super::tab_view::toolbar(app, ui, &mut bar, id, track); // r45:roll-views
+    super::drum_grid::toolbar(app, ui, &mut bar, id, track); // r45:roll-views
     let zoom = bar.key(ui, id.with("zoom"), Icon::Zoom, false, true, || {
         t("pianoroll.zoom_notes")
     });
