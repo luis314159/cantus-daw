@@ -20,10 +20,10 @@ use crate::icons::Icon;
 use crate::kit::hint::{self, Caps};
 use crate::kit::text::Src;
 use crate::kit::{self, Style};
+use crate::note_names::name as pitch_name; // r45:integration — the owner's Note names setting
 use crate::theme;
 use cantus_core::{
-    pitch_name, Clip, ClipId, Command, InstrumentSpec, MergeKey, Note, NoteId, Pitch, Ticks,
-    TrackId,
+    Clip, ClipId, Command, InstrumentSpec, MergeKey, Note, NoteId, Pitch, Ticks, TrackId,
 };
 use egui::{pos2, vec2, PointerButton, Pos2, Rect, Sense};
 
@@ -340,8 +340,19 @@ impl Axis {
 /// "C4", "F#2": every pitch's name, built once, so the keyboard and the notes can label
 /// themselves every frame without formatting a string.
 pub fn pitch_label(p: Pitch) -> &'static str {
-    static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-    &NAMES.get_or_init(|| (0..=127u8).map(pitch_name).collect())[p.min(127) as usize]
+    // r45:integration — one table per naming system (C D E / Do Re Mi), each built once.
+    static NAMES: [std::sync::OnceLock<Vec<String>>; 2] =
+        [std::sync::OnceLock::new(), std::sync::OnceLock::new()];
+    let solfege = crate::note_names::solfege();
+    let table = NAMES[usize::from(solfege)].get_or_init(|| {
+        let n = if solfege {
+            crate::note_names::NoteNames::Solfege
+        } else {
+            crate::note_names::NoteNames::Letters
+        };
+        crate::note_names::with(n, || (0..=127u8).map(pitch_name).collect())
+    });
+    &table[p.min(127) as usize]
 }
 
 /// The selected notes as a sorted set, rebuilt only when the selection changes. The

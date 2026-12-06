@@ -172,7 +172,7 @@ pub fn toolbar(
     let st = tr.score.clone();
     let start = st.live.as_ref().and_then(|l| l.keys.first()).map(|k| k.key);
     let value = match start {
-        Some(k) => cantus_core::pitch_name(k),
+        Some(k) => crate::note_names::name(k),
         None => t("roll_views.live.off"),
     };
     let Some(r) = bar.field(
@@ -190,7 +190,7 @@ pub fn toolbar(
         labels.extend(ZONE_STARTS.iter().map(|k| {
             crate::i18n::tf(
                 "roll_views.live.zone",
-                &[("key", &cantus_core::pitch_name(*k))],
+                &[("key", &crate::note_names::name(*k))],
             )
         }));
         let pedal = st.live.as_ref().and_then(|l| l.pedal.as_ref());

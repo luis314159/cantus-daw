@@ -265,10 +265,9 @@ fn note_names_are_chosen_in_appearance_seen_where_notes_are_named_and_kept() {
 }
 
 /// The piano roll's keys say «Do4» once the user names notes Do Re Mi. The roll's files are
-/// `roll`'s builder's: this passes once its key names go through `note_names` (the call
-/// sites are listed in `docs/round45/looks.md`); the integrator lifts the `ignore` then.
+/// `roll`'s builder's; the integration routed their key names through `note_names` (the call
+/// sites are listed in `docs/round45/looks.md`).
 #[test]
-#[ignore = "needs roll's piano_roll.rs to name its keys through note_names (round 45 integration)"]
 fn the_piano_rolls_keys_say_do4() {
     let _one = serial();
     let dir = data();

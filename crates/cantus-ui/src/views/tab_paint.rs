@@ -103,7 +103,17 @@ pub fn lane(
         let _ = text::paint(
             b,
             r,
-            &Text::new(tuning.label(st), Role::Label, t.text_dim).align(Align2::RIGHT_CENTER),
+            &Text::new(
+                // r45:integration — the open string's name in the owner's Note names setting
+                tuning
+                    .open
+                    .get(usize::from(st).saturating_sub(1))
+                    .map(|k| crate::note_names::class_flat(i32::from(*k)))
+                    .unwrap_or(""),
+                Role::Label,
+                t.text_dim,
+            )
+            .align(Align2::RIGHT_CENTER),
             s.tk(),
         );
     }

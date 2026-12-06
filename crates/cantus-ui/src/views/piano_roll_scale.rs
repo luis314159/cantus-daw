@@ -10,7 +10,8 @@ use crate::app::CantusApp;
 use crate::kit::color::with_alpha;
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{Brush, Fill, Style};
-use cantus_core::{pitch_name, Clip, Key, Pitch};
+use crate::note_names::name as pitch_name; // r45:integration
+use cantus_core::{Clip, Key, Pitch};
 use egui::{pos2, Align2, Rect};
 
 /// The key the piano roll follows while it is lit, folded or snapping.

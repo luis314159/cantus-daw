@@ -98,7 +98,7 @@ pub fn rows(track: &Track, clip: &Clip, all: bool) -> Option<Vec<Row>> {
                             crate::i18n::t(&format!("drums.gm.{key}"))
                         }
                         Some((_, raw)) => super::drum_names::row_name(raw, key),
-                        None => cantus_core::pitch_name(key),
+                        None => crate::note_names::name(key), // r45:integration
                     },
                 },
                 used: used.binary_search(&key).is_ok(),
