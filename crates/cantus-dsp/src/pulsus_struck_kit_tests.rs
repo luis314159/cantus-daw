@@ -665,6 +665,34 @@ fn as_shipped_model_7_plays_the_recorded_ride_to_the_bit() {
     }
 }
 
+/// **A shipped model-7 kit holds no plate** (ADR 0174, third amendment): with the plates off a
+/// bank never builds them — about 1 400 modes and their field a ride, the memory every model-7
+/// Tympanum carried for a voice it no longer plays. Built by the research switch alone, and let
+/// go again when it is turned off. (The bytes, before and after: `tests/pulsus_struck_memory.rs`.)
+#[test]
+fn a_shipped_model_7_bank_holds_no_plate() {
+    use crate::pulsus::struck::kit::Bank;
+    assert!(!Bank::new(SR).holds_plates(), "a new bank built its plates");
+    let mut p = kit(7, &ride_pad(0.0));
+    let held = |p: &Pulsus| p.struck.as_deref().expect("model 7's bank").holds_plates();
+    assert!(!held(&p), "a model-7 kit built its plates");
+    // Played — the ride struck in every zone, a reset, a copy — it still holds none.
+    for zone in [0.0f32, 1.0, -1.0] {
+        p.set_pad(0, 36, &ride_pad(zone));
+        p.note_on(36, 120, 1);
+        run_lr(&mut p, 2_048, 512);
+    }
+    p.set_bell_family(true);
+    p.reset();
+    assert!(!held(&p), "playing the ride built the plates");
+    assert!(!p.struck.as_deref().unwrap().clone().holds_plates());
+    // The research switch builds them, the bell family it was given included, and lets them go.
+    p.set_struck_plates(true);
+    assert!(held(&p));
+    p.set_struck_plates(false);
+    assert!(!held(&p), "switched off, the plates are still held");
+}
+
 #[test]
 fn only_model_7_plays_the_struck_ride_and_models_5_and_6_are_what_they_were() {
     let n = 9_600;

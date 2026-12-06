@@ -360,6 +360,9 @@ What changed (ADR 0174, third amendment):
 - The plate and the bell's family stay in the code, unused by default; research reaches them
   through `Pulsus::set_struck_plates`, compiled only under `cfg(test)` and the `tune` feature (not a
   user setting). The plate's own tests and the kit's ride tests switch it on.
+- **No plate is built unless switched on**: model 7's struck bank at 48 kHz went from 3 120 KB to
+  2 814 KB (−306 KB, the ride's plate; counted by `tests/pulsus_struck_memory.rs`). The switch's
+  setter builds it off the audio thread and lets it go when turned off.
 - Model 3's unit golden moved back to `0x9974_d521_dad3_1d6f` (the pin from before the ride was
   struck): max |Δ| 0.63, RMS of Δ −23.8 dBFS, the groove's RMS 0.1274 → 0.1195 (−0.55 dB). Models 1
   and 2 and the five drums' goldens: the same bits.

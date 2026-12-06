@@ -626,6 +626,8 @@ impl Pulsus {
     /// tables until a plate passes his ear. Research only (the plate's tests and the `tune`
     /// feature, `research/cymbals-model7/next-plan.md`), never a user setting. A no-op before
     /// model 7 has built the struck pieces; off the audio thread, with the kit, before its pads.
+    /// **Allocates** the plates when turned on (a shipped bank never builds them, ~306 KB a
+    /// ride) and frees them when turned off.
     #[cfg(any(test, feature = "tune"))]
     pub fn set_struck_plates(&mut self, on: bool) {
         if let Some(b) = self.struck.as_mut() {

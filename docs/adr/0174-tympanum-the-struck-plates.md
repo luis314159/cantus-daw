@@ -165,12 +165,17 @@ nonlinearity stood in by a slow drift) cannot be tuned into a cymbal that passes
 RMS of Δ −23.8 dBFS, the groove's RMS 0.1274 → 0.1195 (−0.55 dB) — the exact reverse of this ADR's
 first move — and its hash is again the one pinned before the ride was struck
 (`0x9974_d521_dad3_1d6f`). Models 1 and 2 and the five drums' own goldens did not move by a bit.
-`DSP_VERSION` stays 25 (it covers round 45). A kit at model 7 still allocates the plate (about
-1 400 modes and their field) beside the drums; it is never struck, so it costs memory and no
-render time.
+`DSP_VERSION` stays 25 (it covers round 45). **A bank no longer builds a plate it does not play**:
+with the plates off, `Bank::new` leaves them unbuilt, and only the research switch builds them
+(in its setter, off the audio thread) and lets them go again. Counted by the allocator
+(`tests/pulsus_struck_memory.rs`), model 7's struck bank at 48 kHz held 3 120 KB with the ride's
+plate built and holds 2 814 KB as shipped: the plate was 306 KB (9.8 %) of every model-7 Tympanum.
 
 **What the tests hold.** `pulsus::struck::kit::tests::as_shipped_model_7_plays_the_recorded_ride_to_the_bit`
 (bow, bell and edge at four velocities, model 7 against model 6, to the bit);
+`a_shipped_model_7_bank_holds_no_plate` (none after playing the ride's three zones, a reset and a
+copy; the switch builds it and lets it go); `cantus-dsp/tests/pulsus_struck_memory.rs` (the bytes,
+and with `tune` the plate's own 306 KB);
 `stands_in_names_exactly_the_tables_the_bank_has_a_piece_for` (plates off: only the drums;
 plates on: the ride too). `inst::tympanum::tests::the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums`
 (the kick and the snare differ between models 2 and 3; the crash and the ride's three keys are
