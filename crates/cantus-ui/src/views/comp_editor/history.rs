@@ -234,7 +234,7 @@ pub(super) fn show(
                     Role::Micro,
                     ink.dim,
                     tk,
-                    None,
+                    plate, // r45:polish — on a plate as the scale («4» 4.49:1)
                     format_args!("{}", bar + 1),
                 );
                 ruler.placed(r);
