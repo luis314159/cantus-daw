@@ -53,6 +53,9 @@ pub mod art;
 // r45:roll — the strum tool (ADR 0170).
 #[path = "piano_roll_strum.rs"]
 pub mod strum;
+// r45:roll — the technique brush, the held keys, paste between instruments (ADR 0170).
+#[path = "piano_roll_tech.rs"]
+pub mod tech;
 
 const KEYS_W: f32 = 64.0;
 /// Wider when the lanes are named: "Closed hat" does not fit in the width of "F#2".
@@ -416,6 +419,15 @@ pub struct PianoRollView {
     fit_pending: Option<(TrackId, ClipId)>,
     /// The event lanes' own state (ADR 0068).
     pub lanes: lanes::LanesView,
+    /// r45:roll — the technique brush: what a drawn note takes (ADR 0170); it stays chosen.
+    pub brush: Option<cantus_core::play_profile::TechId>,
+    /// r45:roll — the strum tool's settings and its rhythm strip (`D-DU-UDU`).
+    pub strum: strum::Strum,
+    pub strip: String,
+    /// r45:roll — the technique a held key asks for this frame (M, X), and the track's
+    /// playing profile, built once per edit.
+    pub held: Option<cantus_core::play_profile::TechId>,
+    pub(crate) profile: Option<(u64, TrackId, std::sync::Arc<cantus_core::play_profile_inst::PlayProfile>)>,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -471,6 +483,11 @@ impl Default for PianoRollView {
             grid_auto: false,
             fit_pending: None,
             lanes: lanes::LanesView::default(),
+            brush: None,                       // r45:roll
+            strum: strum::Strum::default(),    // r45:roll
+            strip: "D-DU-UDU".to_string(),     // r45:roll
+            held: None,                        // r45:roll
+            profile: None,                     // r45:roll
         }
     }
 }
@@ -651,6 +668,9 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         }
         Some(_) => {}
     }
+    // r45:roll — the track's playing profile and the held key (ADR 0170).
+    let prof = tech::profile(app, track_id);
+    app.piano_roll.held = tech::held(ui.ctx(), &prof);
     toolbar(app, ui, track_id, clip_id);
 
     // The vertical axis comes from the *instrument*, once per frame, before anything is
@@ -1324,6 +1344,7 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     }) {
         app.piano_roll.tool = Tool::ALL[i];
     }
+    tech::toolbar(app, ui, &mut bar, id, track, clip); // r45:roll — the brush, the strum tool
     bar.divider(ui);
     // r39:lo-arrange — the grid menu in musical order, Triplets, "Follow the zoom".
     use super::arrangement::tools as grid;
@@ -1902,7 +1923,8 @@ fn interact(
                             crate::views::bars::grid_len(app.project(), grid_ticks, to_tl + start),
                             app.piano_roll.last_note_length,
                         );
-                        let note = app.bus.new_note(start, length, pitch, 100);
+                        let mut note = app.bus.new_note(start, length, pitch, 100);
+                        note.tech = tech::born_with(app.piano_roll.brush, app.piano_roll.held); // r45:roll
                         let id = note.id;
                         if app.exec(Command::InsertNotes {
                             track,
@@ -2225,7 +2247,8 @@ fn paint_cell(
     }
     let grid_here = crate::views::bars::grid_len(app.project(), grid_ticks, to_tl + start);
     let length = drawn_note_length(geo.axis, snapping, grid_here, grid_here);
-    let note = app.bus.new_note(start, length, pitch, 100);
+    let mut note = app.bus.new_note(start, length, pitch, 100);
+    note.tech = tech::born_with(app.piano_roll.brush, app.piano_roll.held); // r45:roll
     let key = MergeKey::of(&("paint", app.piano_roll.stroke));
     app.exec_merging(
         Command::Batch {

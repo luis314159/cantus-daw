@@ -548,6 +548,18 @@ impl CantusApp {
             Some(c) => c,
             None => clip.content_start(),
         };
+        // r45:roll — the target keeps the techniques it plays and reports the rest (ADR 0170).
+        let (notes, dropped, map) = {
+            let mut notes = notes.to_vec();
+            let t = self.project().track(track);
+            let map = t.and_then(|t| t.tech_map.as_deref().cloned());
+            let prof = t.map_or_else(cantus_core::play_profile_inst::PlayProfile::plain, |t| {
+                cantus_core::play_profile_inst::profile_of(&t.instrument, map.as_ref())
+            });
+            let dropped = crate::views::piano_roll::tech::keep_on_paste(&mut notes, &prof);
+            (notes, dropped, map)
+        };
+        let notes = &notes[..];
         let (mut commands, made) =
             self.with_ids(|_, ids| cb::paste_notes(track, &clip, notes, at, ids));
         // The controllers copied with them, written where they land (ADR 0068).
@@ -563,6 +575,10 @@ impl CantusApp {
             commands,
         }) {
             self.selected_notes = made;
+            // r45:roll — what the paste left out, said (ADR 0170).
+            if let Some(text) = crate::views::piano_roll::tech::dropped_text(&dropped, map.as_ref()) {
+                self.set_status(text);
+            }
         }
     }
 

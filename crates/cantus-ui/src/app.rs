@@ -4193,6 +4193,9 @@ impl CantusApp {
             if taken(&self.keymap, action) {
                 continue;
             }
+            if views::piano_roll::tech::takes(self, ctx, action) {
+                continue; // r45:roll — M is a palm mute while drawing over the roll (ADR 0170)
+            }
             // r40:ripple — the time edits' keys are the arrangement's alone (ADR 0116 §5;
             // review mid-round 40, C-3): over an editor's window or another area, Ctrl+Del
             // and Insert are that view's, and one key does one thing.
