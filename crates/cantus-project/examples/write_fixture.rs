@@ -2343,7 +2343,10 @@ fn main() {
         settings.all_rows = true;
         settings.live = Some(LiveTech {
             keys: vec![
-                LiveKey { key: 24, tech: None },
+                LiveKey {
+                    key: 24,
+                    tech: None,
+                },
                 LiveKey {
                     key: 25,
                     tech: Some("palm_mute".into()),

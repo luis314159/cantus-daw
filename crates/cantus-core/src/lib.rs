@@ -46,7 +46,6 @@ pub mod mix_snap; // r36:mix
 pub mod model;
 pub mod modulator;
 pub mod notation;
-pub mod tab; // r45:roll-views (ADR 0172): tablature, the tuning and the fingering rule
 pub mod note_art; // r42:contract (ADR 0158): the note's articulation and bow
 pub mod notefx;
 mod notefx_cmd;
@@ -73,6 +72,7 @@ pub mod session; // r33:session (ADR 0076)
 pub mod snapshot;
 pub mod starting;
 pub mod starting_user; // fx3:start
+pub mod tab; // r45:roll-views (ADR 0172): tablature, the tuning and the fingering rule
 pub mod tempo;
 pub mod time;
 pub mod tuning; // r42:contract (ADR 0155): the project's tuning

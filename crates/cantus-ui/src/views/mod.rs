@@ -75,6 +75,7 @@ pub mod track_glyphs;
 pub mod video_export; // r35:video — the video dialog (ADR 0088)
                       // Round 29 (ADR 0064): freezing and low-latency monitoring on screen.
 pub mod clipfx_settings;
+pub mod drum_grid; // r45:roll-views (ADR 0172): a kit's named rows
 pub mod freeze_monitor;
 pub mod freeze_view;
 pub mod mixer_inserts; // r37:finish — the insert panel (ADR 0103)
@@ -99,11 +100,10 @@ pub mod samples_thumbs; // r37:finish — the browser's row details (ADR 0103)
 pub mod score_bar;
 pub mod score_paint;
 pub mod score_view;
-pub mod tab_view; // r45:roll-views (ADR 0172): the tab lane under the piano roll
-pub mod drum_grid; // r45:roll-views (ADR 0172): a kit's named rows
 pub mod screens_map; // multimon — Screens and windows (ADR 0148 §9)
 pub mod session; // r33:launcher
 pub mod settings_audio;
+pub mod tab_view; // r45:roll-views (ADR 0172): the tab lane under the piano roll
 pub mod transport;
 pub mod tuning; // r42:tuning-face — Options ▸ Tuning… (ADR 0155, 0156)
 pub mod unsaved;

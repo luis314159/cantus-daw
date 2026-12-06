@@ -875,7 +875,7 @@ impl CantusApp {
             workflow: Default::default(),
             dance_import: Default::default(), // r35:import
             score: Default::default(),
-            roll_views: Default::default(), // r45:roll-views
+            roll_views: Default::default(),   // r45:roll-views
             session_view: Default::default(), // r33:launcher
             perform: Default::default(),      // r33:session
             ai: Default::default(),           // r34:mcp
@@ -4139,9 +4139,9 @@ impl CantusApp {
         // The score's keys while it has them (ADR 0075): before the keymap's.
         crate::score::keys(self, ctx);
         crate::views::tab_view::keys(self, ctx); // r45:roll-views (ADR 0172): the tab lane's
-        // A focused fader moves with the arrow keys. This dispatch runs before any panel
-        // is laid out, so without the claim the same press would nudge the note selection
-        // as well (`crate::widgets`).
+                                                 // A focused fader moves with the arrow keys. This dispatch runs before any panel
+                                                 // is laid out, so without the claim the same press would nudge the note selection
+                                                 // as well (`crate::widgets`).
         let arrows_taken = crate::widgets::arrow_keys_claimed(ctx);
         // r39:ux-b — a menu in front holds the keys it walks with: the arrows, Home, End,
         // Enter, Space and Esc are its own while it is open (ADR 0110, `menu_keys`); every

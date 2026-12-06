@@ -43,10 +43,10 @@ pub mod res;
 pub mod session;
 #[path = "tools_song.rs"]
 pub mod song;
-#[path = "tools_tracks.rs"]
-pub mod tracks;
 #[path = "tools_tech.rs"]
 pub mod tech; // r45:roll-views (ADR 0172): the techniques' tools
+#[path = "tools_tracks.rs"]
+pub mod tracks;
 #[path = "tools_tuning.rs"]
 pub mod tuning; // r42 fix2-model (review 9)
 #[path = "tools_words.rs"]
