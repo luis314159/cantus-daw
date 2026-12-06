@@ -475,6 +475,7 @@ impl Processor {
         self.next_beat_tick = o.next_beat_tick;
         self.live_track = o.live_track;
         self.live_echo = o.live_echo;
+        self.live_choice = o.live_choice; // r45:roll-views
         self.mpe = o.mpe.clone();
         self.recording = o.recording;
         self.stats = o.stats;
@@ -660,6 +661,8 @@ fn every_field_is_accounted_for(p: &Processor) {
         next_beat_tick: _,
         live_track: _,
         live_echo: _,
+        live_choice: _,   // r45:roll-views — a fork plays no live input
+        live_tech_now: _, // r45:roll-views
         mpe: _,
         recording: _,
         stats: _,
