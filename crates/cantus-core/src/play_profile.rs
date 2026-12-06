@@ -49,7 +49,7 @@ impl TechId {
     pub fn midi2(self) -> Option<(u8, u16)> {
         (0x1000..=0x1FFF)
             .contains(&self.0)
-            .then(|| ((self.0 >> 8) as u8, (self.0 & 0xFF) << 8))
+            .then_some(((self.0 >> 8) as u8, (self.0 & 0xFF) << 8))
     }
     /// Its definition in the registry.
     pub fn def(self) -> Option<&'static TechDef> {

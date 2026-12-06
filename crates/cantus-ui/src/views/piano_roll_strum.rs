@@ -85,6 +85,8 @@ pub fn strum(chord: &[Note], s: &Strum, ticks_per_ms: f64) -> Vec<Note> {
     let mut order: Vec<&Note> = chord.iter().collect();
     order.sort_by_key(|n| (n.pitch, n.id));
     let count = order.len();
+    // The strings, by pitch from the lowest note (before an up strum reverses the order).
+    let strings = voice_strings(&order.iter().map(|n| n.pitch).collect::<Vec<_>>());
     if s.dir == Bow::Up {
         order.reverse();
     }
@@ -114,11 +116,46 @@ pub fn strum(chord: &[Note], s: &Strum, ticks_per_ms: f64) -> Vec<Note> {
                 .clamp(1.0, 127.0) as u8;
             let mut tq = n.tech.unwrap_or(NoteTech::EMPTY);
             tq.dir = Some(s.dir);
-            // Strings by pitch: the lowest of six is string 6.
             let by_pitch = if s.dir == Bow::Down { i } else { count - 1 - i };
-            tq.string = (count <= 6).then_some((6 - (count - 1 - by_pitch).min(5)) as u8);
+            tq.string = strings.get(by_pitch).copied().flatten();
             m.tech = tq.non_empty();
             m
+        })
+        .collect()
+}
+
+/// A guitar's open strings in standard tuning, the lowest first (E2 A2 D3 G3 B3 E4).
+const OPEN: [u8; 6] = [40, 45, 50, 55, 59, 64];
+
+/// The strings a chord's notes (ascending pitches) are played on, as a guitarist voices it:
+/// each note on the next string up whose open pitch is at or below it with the lowest fret,
+/// leaving a string for every note above it. MusicXML's numbering: 1 the highest string, so the
+/// lowest open string is 6. `None` for a note no string reaches, and for a chord of more than
+/// six notes.
+pub fn voice_strings(pitches: &[u8]) -> Vec<Option<u8>> {
+    let n = pitches.len();
+    if n > OPEN.len() {
+        return vec![None; n];
+    }
+    let mut next = 0usize; // the lowest string index still free (0: the low E)
+    pitches
+        .iter()
+        .enumerate()
+        .map(|(i, &p)| {
+            let last = OPEN.len() - (n - i); // leave a string for each note above
+            let pick = (next..=last)
+                .filter(|&j| OPEN[j] <= p)
+                .min_by_key(|&j| p - OPEN[j]);
+            match pick {
+                Some(j) => {
+                    next = j + 1;
+                    Some((OPEN.len() - j) as u8)
+                }
+                None => {
+                    next = (next + 1).min(OPEN.len());
+                    None
+                }
+            }
         })
         .collect()
 }
@@ -304,5 +341,37 @@ mod tests {
             || NoteId(1)
         )
         .is_empty());
+    }
+
+    /// The strings a guitarist plays a chord on (MusicXML: 1 the highest): an open E major on
+    /// all six, an open D on the top four, a power chord on the bottom three; every fret
+    /// playable.
+    #[test]
+    fn a_chord_is_voiced_on_the_strings_a_guitarist_plays_it_on() {
+        let s = |p: &[u8]| {
+            voice_strings(p)
+                .into_iter()
+                .map(|x| x.unwrap())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(s(&[40, 47, 52, 56, 59, 64]), [6, 5, 4, 3, 2, 1], "E major");
+        assert_eq!(s(&[50, 57, 62, 66]), [4, 3, 2, 1], "D major");
+        assert_eq!(s(&[40, 47, 52]), [6, 5, 4], "E5");
+        assert_eq!(s(&[45, 52, 57, 61, 64]), [5, 4, 3, 2, 1], "A major");
+        for chord in [
+            &[40u8, 47, 52, 56, 59, 64][..],
+            &[50, 57, 62, 66],
+            &[45, 52, 57, 61, 64],
+        ] {
+            for (p, st) in chord.iter().zip(voice_strings(chord)) {
+                let fret = p - OPEN[6 - st.unwrap() as usize];
+                assert!(fret <= 12, "{p} on {st:?}: fret {fret}");
+            }
+        }
+        assert!(
+            voice_strings(&[30]).iter().all(|x| x.is_none()),
+            "below the low E"
+        );
+        assert!(voice_strings(&[40; 7]).iter().all(|x| x.is_none()));
     }
 }
