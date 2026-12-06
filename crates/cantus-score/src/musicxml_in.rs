@@ -17,55 +17,16 @@ pub struct InNote {
     pub len: i64,
     pub pitch: u8,
     pub velocity: u8,
-    /// r42 fix2-model (review 7, ADR 0158): its articulation and bow, from its first
-    /// piece's `<notations>` ([`art_of`]); `None` where it has none.
-    pub art: Option<cantus_core::note_art::NoteArt>,
+    /// r45:roll-views (ADR 0172; before it the articulation and bow of ADR 0158): its
+    /// techniques, from its first piece's `<notations>` and the passage's words
+    /// ([`crate::musicxml_tech::read`]); `None` where it has none.
+    pub tech: Option<cantus_core::play_profile::NoteTech>,
 }
 
-/// r42 fix2-model (review 7, ADR 0158) — a `<note>`'s articulation and bow from its
-/// `<notations>` (MusicXML 4.0's element names, the writer's `art_notations` read back):
-/// `<staccato/>` and `<staccatissimo/>` staccato, `<spiccato/>` spiccato, `<tenuto/>`
-/// sustain, the note's `pizzicato="yes"` pizzicato, a `<tremolo>` (in `<ornaments>`) of
-/// three marks or more, or unmeasured, tremolo; `<up-bow/>` and `<down-bow/>` the bow. Marks
-/// Cantus has no articulation for (an accent, a fermata, a double-note tremolo) and a
-/// `<sound pizzicato>` that switches a passage are left out.
+/// r42 fix2-model — a `<note>`'s bowed view (ADR 0158), from its techniques as
+/// [`crate::musicxml_tech::read`] reads them with no passage words.
 pub fn art_of(note: roxmltree::Node) -> Option<cantus_core::note_art::NoteArt> {
-    use cantus_core::note_art::{Articulation as A, Bow, NoteArt};
-    let mut articulation = (note.attribute("pizzicato") == Some("yes")).then_some(A::Pizzicato);
-    let mut bow = None;
-    for n in note
-        .children()
-        .filter(|c| c.has_tag_name("notations"))
-        .flat_map(|c| c.children())
-        .flat_map(|g| g.children())
-    {
-        match n.tag_name().name() {
-            "staccato" | "staccatissimo" => articulation = articulation.or(Some(A::Staccato)),
-            "spiccato" => articulation = articulation.or(Some(A::Spiccato)),
-            "tenuto" => articulation = articulation.or(Some(A::Sustain)),
-            "tremolo" => {
-                let marks: u8 = n.text().and_then(|t| t.trim().parse().ok()).unwrap_or(3);
-                match n.attribute("type").unwrap_or("single") {
-                    "single" if marks >= 3 => articulation = Some(A::Tremolo),
-                    "unmeasured" => articulation = Some(A::Tremolo),
-                    _ => {}
-                }
-            }
-            "up-bow" => bow = Some(Bow::Up),
-            "down-bow" => bow = Some(Bow::Down),
-            _ => {}
-        }
-    }
-    match (articulation, bow) {
-        (None, None) => None,
-        (a, bow) => Some(NoteArt {
-            articulation: a.unwrap_or(A::Sustain),
-            bow,
-            start: None,
-            part: None,
-            string: None,
-        }),
-    }
+    crate::musicxml_tech::read(note, &Default::default()).and_then(|t| t.art())
 }
 
 /// A part read from MusicXML.
@@ -73,6 +34,8 @@ pub fn art_of(note: roxmltree::Node) -> Option<cantus_core::note_art::NoteArt> {
 pub struct InPart {
     pub name: String,
     pub notes: Vec<InNote>,
+    /// r45:roll-views — the tuning its `<staff-details>` give (a fretted part's).
+    pub tab: Option<cantus_core::tab::Tuning>,
 }
 
 /// A whole file read.
@@ -194,8 +157,9 @@ pub fn read(xml: &str) -> Result<Imported, ImportError> {
             .find(|(i, _)| i == id)
             .map(|(_, n)| n.clone())
             .unwrap_or_else(|| format!("Part {}", pi + 1));
-        let notes = read_part(part, pi == 0, &mut out);
-        out.parts.push(InPart { name, notes });
+        let mut tab = None; // r45:roll-views
+        let notes = read_part(part, pi == 0, &mut out, &mut tab);
+        out.parts.push(InPart { name, notes, tab });
     }
     out.tempo.sort_by_key(|t| t.0);
     out.tempo.dedup_by_key(|t| t.0);
@@ -204,13 +168,19 @@ pub fn read(xml: &str) -> Result<Imported, ImportError> {
     Ok(out)
 }
 
-fn read_part(part: roxmltree::Node, first: bool, out: &mut Imported) -> Vec<InNote> {
+fn read_part(
+    part: roxmltree::Node,
+    first: bool,
+    out: &mut Imported,
+    tab: &mut Option<cantus_core::tab::Tuning>,
+) -> Vec<InNote> {
     let mut notes: Vec<InNote> = Vec::new();
     let mut divisions: i64 = 1;
     let mut chromatic: i32 = 0;
     let mut measure_start: i64 = 0;
     let mut velocity: u8 = 80;
-    // Open ties by pitch: the note they continue.
+    let mut runs = crate::musicxml_tech::Runs::default(); // r45:roll-views
+                                                          // Open ties by pitch: the note they continue.
     let mut open: Vec<(u8, usize)> = Vec::new();
     let mut last_metre: Option<TimeSignature> = None;
     for m in part.children().filter(|c| c.has_tag_name("measure")) {
@@ -221,6 +191,12 @@ fn read_part(part: roxmltree::Node, first: bool, out: &mut Imported) -> Vec<InNo
         for el in m.children().filter(|c| c.is_element()) {
             match el.tag_name().name() {
                 "attributes" => {
+                    // r45:roll-views — a fretted part's tuning.
+                    if let Some(sd) = child(el, "staff-details") {
+                        if tab.is_none() {
+                            *tab = crate::musicxml_tech::read_tuning(sd);
+                        }
+                    }
                     if let Some(d) = num::<i64>(el, "divisions") {
                         divisions = d.max(1);
                     }
@@ -258,6 +234,16 @@ fn read_part(part: roxmltree::Node, first: bool, out: &mut Imported) -> Vec<InNo
                         }
                     }
                     for dt in el.children().filter(|c| c.has_tag_name("direction-type")) {
+                        // r45:roll-views — a passage's technique words (pizz. … arco, P.M.
+                        // and its dashes).
+                        for w in dt.children().filter(|c| c.has_tag_name("words")) {
+                            if let Some(t) = w.text() {
+                                runs.words(t);
+                            }
+                        }
+                        if child(dt, "dashes").and_then(|d| d.attribute("type")) == Some("stop") {
+                            runs.dashes_stop();
+                        }
                         if let Some(dy) = child(dt, "dynamics") {
                             if let Some(v) = dy
                                 .children()
@@ -347,7 +333,7 @@ fn read_part(part: roxmltree::Node, first: bool, out: &mut Imported) -> Vec<InNo
                                 len: dur,
                                 pitch,
                                 velocity: vel,
-                                art: art_of(el),
+                                tech: crate::musicxml_tech::read(el, &runs),
                             });
                             notes.len() - 1
                         }

@@ -99,6 +99,8 @@ pub mod samples_thumbs; // r37:finish — the browser's row details (ADR 0103)
 pub mod score_bar;
 pub mod score_paint;
 pub mod score_view;
+pub mod tab_view; // r45:roll-views (ADR 0172): the tab lane under the piano roll
+pub mod drum_grid; // r45:roll-views (ADR 0172): a kit's named rows
 pub mod screens_map; // multimon — Screens and windows (ADR 0148 §9)
 pub mod session; // r33:launcher
 pub mod settings_audio;

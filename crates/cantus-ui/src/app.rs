@@ -331,6 +331,8 @@ pub struct CantusApp {
     pub dance_import: crate::dance_import::DanceImport, // r35:import
     /// The score (round 32, ADR 0075): the staff under the piano roll, the Score pane.
     pub score: crate::score::ScoreUi,
+    /// r45:roll-views (ADR 0172): the tab lane and the drum grid's own state.
+    pub roll_views: crate::views::tab_view::RollViews, // r45:roll-views
     pub session_view: crate::views::session::SessionView, // r33:launcher
     /// The session's conductor (ADR 0076 §7). // r33:session
     pub perform: crate::session_play::Conductor, // r33:session
@@ -873,6 +875,7 @@ impl CantusApp {
             workflow: Default::default(),
             dance_import: Default::default(), // r35:import
             score: Default::default(),
+            roll_views: Default::default(), // r45:roll-views
             session_view: Default::default(), // r33:launcher
             perform: Default::default(),      // r33:session
             ai: Default::default(),           // r34:mcp
@@ -4135,6 +4138,7 @@ impl CantusApp {
         }
         // The score's keys while it has them (ADR 0075): before the keymap's.
         crate::score::keys(self, ctx);
+        crate::views::tab_view::keys(self, ctx); // r45:roll-views (ADR 0172): the tab lane's
         // A focused fader moves with the arrow keys. This dispatch runs before any panel
         // is laid out, so without the claim the same press would nudge the note selection
         // as well (`crate::widgets`).

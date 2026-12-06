@@ -26,7 +26,13 @@ pub struct PartSource {
     pub name: String,
     pub notes: Vec<SourceNote>,
     pub settings: ScoreSettings,
+    /// r45:roll-views (ADR 0172) — each note's techniques, by its id (a note without any is
+    /// not here).
+    pub techs: Techs,
 }
+
+/// r45:roll-views — the notes' techniques by id.
+pub type Techs = std::collections::HashMap<u64, cantus_core::play_profile::NoteTech>;
 
 /// The bars from `from`'s bar to the one holding `to - 1` (at least one).
 pub fn bars_between(tempo: &TempoMap, from: i64, to: i64) -> Vec<BarSpan> {
@@ -193,6 +199,8 @@ fn build_part(song: &Song, src: &PartSource, spans: &[BarSpan], start: i64, end:
         staves,
         transpose: s.transpose,
         key: written_key,
+        techs: src.techs.clone(), // r45:roll-views
+        tab: s.tab.clone(),       // r45:roll-views
     };
     if s.dynamics {
         place_dynamics(&mut part, spans);

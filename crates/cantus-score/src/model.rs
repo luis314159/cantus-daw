@@ -340,6 +340,12 @@ pub struct Part {
     pub transpose: i8,
     /// The key signature it is written in (the song's, transposed with it).
     pub key: KeySig,
+    /// r45:roll-views (ADR 0172) — its notes' techniques, by note id: the marks the staff
+    /// draws, and MusicXML's `<technical>` and `<articulations>`.
+    pub techs: crate::build::Techs,
+    /// r45:roll-views — the tuning its tablature is written for (MusicXML's `<string>` and
+    /// `<fret>`); `None` for a part that is not fretted.
+    pub tab: Option<cantus_core::tab::Tuning>,
 }
 
 /// A tempo marking.

@@ -213,15 +213,6 @@ pub fn musicxml(app: &CantusApp, scope: Scope) -> String {
         &cantus_score::musicxml::XmlOptions {
             software: format!("Cantus {}", env!("CARGO_PKG_VERSION")),
             date: None,
-            // r42 fix2-model (review 7): every note's articulation, by its id.
-            arts: app
-                .project()
-                .tracks
-                .iter()
-                .flat_map(|t| t.clips.iter())
-                .flat_map(|c| c.notes.iter())
-                .filter_map(|n| n.art().map(|a| (n.id.0, a)))
-                .collect(),
         },
     )
 }
@@ -508,6 +499,7 @@ impl CantusApp {
                 .unwrap_or(0);
             let bar = map.bar_end(Ticks(end.max(1) - 1)).0;
             let mut track = self.bus.new_track(part.name.clone());
+            track.score.tab = part.tab.clone(); // r45:roll-views — a fretted part's tuning
             let mut clip = self
                 .bus
                 .new_clip(part.name.clone(), Ticks::ZERO, Ticks(bar.max(1)));
@@ -515,7 +507,7 @@ impl CantusApp {
                 let mut note = self
                     .bus
                     .new_note(Ticks(n.start), Ticks(n.len), n.pitch, n.velocity);
-                note.set_art(n.art); // r45:roll — // r42 fix2-model (review 7): its marks read
+                note.tech = n.tech; // r45:roll-views — every technique read (ADR 0172)
                 clip.notes.push(note);
             }
             track.clips.push(clip);

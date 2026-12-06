@@ -144,6 +144,91 @@ pub struct ScoreSettings {
     /// The part's name on the score; `None` is the track's name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// r45:roll-views (schema 94, ADR 0172) — a fretted part's tablature: its tuning and
+    /// capo. `None` is the instrument's standard (`Tuning::standard`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab: Option<crate::tab::Tuning>, // r45:roll-views
+    /// r45:roll-views (schema 94) — the user's names for a kit's keys (a hosted drum
+    /// library's, or a kit renamed): they win over the instrument's.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drum_names: Vec<DrumName>, // r45:roll-views
+    /// r45:roll-views (schema 94) — the drum grid shows every row the kit names, not only
+    /// the rows the part uses.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub all_rows: bool, // r45:roll-views
+    /// r45:roll-views (schema 94) — playing techniques live: a key-switch zone and a pedal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub live: Option<LiveTech>, // r45:roll-views
+}
+
+/// r45:roll-views — the longest drum name kept, and the most names a track holds.
+pub const MAX_DRUM_NAME: usize = 40;
+pub const MAX_DRUM_NAMES: usize = 128;
+
+/// r45:roll-views — one key's name in a user's drum map.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct DrumName {
+    pub key: u8,
+    pub name: String,
+}
+
+/// r45:roll-views (ADR 0172) — choosing a technique while playing: keys of a zone (hidden
+/// from the roll and never recorded as notes) each latch one technique until another is
+/// pressed, the zone's first key the ordinario; a pedal (a CC at 64 or more) holds one more
+/// on top while it is down. Every note recorded meanwhile carries them.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct LiveTech {
+    /// The zone's keys and the technique each latches (`None`: the ordinario, clearing).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<LiveKey>,
+    /// The pedal's controller and what it holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pedal: Option<LivePedal>,
+}
+
+/// r45:roll-views — one key of the live zone.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct LiveKey {
+    pub key: u8,
+    /// The technique by name (`"palm_mute"`), or none for the ordinario.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tech: Option<String>,
+}
+
+/// r45:roll-views — the live pedal.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct LivePedal {
+    pub cc: u8,
+    pub tech: String,
+}
+
+/// r45:roll-views — the most keys a live zone holds.
+pub const MAX_LIVE_KEYS: usize = 32;
+
+impl LiveTech {
+    /// Whether a command may store it: keys and controllers in MIDI's range, each key once,
+    /// every technique a name Cantus knows.
+    pub fn is_valid(&self) -> bool {
+        let known = |n: &str| crate::play_profile::TechId::parse(n).is_some();
+        let mut seen = [false; 128];
+        self.keys.len() <= MAX_LIVE_KEYS
+            && self.keys.iter().all(|k| {
+                let ok = k.key <= 127
+                    && !seen[usize::from(k.key.min(127))]
+                    && k.tech.as_deref().is_none_or(known);
+                seen[usize::from(k.key.min(127))] = true;
+                ok
+            })
+            && self
+                .pedal
+                .as_ref()
+                .is_none_or(|p| p.cc <= 127 && known(&p.tech))
+    }
+
+    /// Whether `key` belongs to the zone (it chooses, it is not played).
+    pub fn in_zone(&self, key: u8) -> bool {
+        self.keys.iter().any(|k| k.key == key)
+    }
 }
 
 fn is_default<T: Default + PartialEq>(v: &T) -> bool {
@@ -163,6 +248,12 @@ impl ScoreSettings {
                 .name
                 .as_ref()
                 .is_none_or(|n| n.chars().count() <= MAX_NAME && !n.trim().is_empty())
+            && self.tab.as_ref().is_none_or(|t| t.is_valid()) // r45:roll-views
+            && self.drum_names.len() <= MAX_DRUM_NAMES // r45:roll-views
+            && self.drum_names.iter().all(|d| {
+                d.key <= 127 && !d.name.trim().is_empty() && d.name.chars().count() <= MAX_DRUM_NAME
+            }) // r45:roll-views
+            && self.live.as_ref().is_none_or(|l| l.is_valid()) // r45:roll-views
     }
 
     /// The nearest valid settings (a hand edit's): the transposition clamped, a split
@@ -175,6 +266,12 @@ impl ScoreSettings {
             .name
             .map(|n| n.trim().chars().take(MAX_NAME).collect::<String>())
             .filter(|n| !n.is_empty());
+        s.tab = s.tab.filter(|t| t.is_valid()); // r45:roll-views
+        s.drum_names.retain(|d| {
+            d.key <= 127 && !d.name.trim().is_empty() && d.name.chars().count() <= MAX_DRUM_NAME
+        }); // r45:roll-views
+        s.drum_names.truncate(MAX_DRUM_NAMES); // r45:roll-views
+        s.live = s.live.filter(|l| l.is_valid()); // r45:roll-views
         s
     }
 }
