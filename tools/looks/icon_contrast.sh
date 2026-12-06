@@ -17,7 +17,7 @@ for t in $themes; do
   for z in 1 1.25; do
     log=$(cargo run -q -j 3 -p cantus-ui --example shoot_looks -- "$out" --theme="$t" --zoom="$z" --icons-report mixer)
     png=$(echo "$log" | grep -v '^ICON' | tail -1)
-    specs=$(echo "$log" | awk '/^ICON/ { print "s" $2 "-" $4 ":" $3 }')
+    specs=$(echo "$log" | awk '/^ICON/ { id = $4; gsub(":", "_", id); print "s" $2 "-" id ":" $3 }')
     [ -n "$specs" ] || { echo "MIN $t $z (no icons)"; continue; }
     res=$("$py" -I tools/polish/contrast.py "$png" $specs)
     echo "$res" | sed "s/^/$t $z /"
