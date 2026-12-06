@@ -2640,6 +2640,47 @@ fn cell_label(field: &str) -> Option<&'static str> {
     }
 }
 
+// r45:looks — Multiplex by section (ADR 0177 §3; the owner's second answers, 2026-12-05:
+// the fixed mock-up's look by default, the original a setting): the band card's knobs a
+// size up in the columns they had (S cells become M knobs; a card wide enough for M keeps
+// M), each group's knobs and caption in its own colour from Multiplex's band family —
+// ABOVE coral, BELOW sea-green, RESPONSE blue, KEY violet — held at 3:1 (4.5:1 a caption).
+
+/// Whether Multiplex's knobs are by section (Settings ▸ Appearance ▸ *Multiplex's knobs*).
+fn by_section() -> bool {
+    crate::views::owner_look_more::multiplex_knobs()
+        == crate::views::owner_look_more::CulmenKnobs::Sections
+}
+
+/// Group `g`'s colour (0 above, 1 below, 2 response, 3 key) on `s`'s deck.
+fn section_hue(g: usize, s: &Style) -> egui::Color32 {
+    let c = match g {
+        0 => egui::Color32::from_rgb(236, 124, 156),
+        1 => egui::Color32::from_rgb(92, 198, 180),
+        2 => egui::Color32::from_rgb(132, 158, 246),
+        _ => egui::Color32::from_rgb(186, 134, 238),
+    };
+    crate::kit::color::ensure_contrast_all(c, &[s.t.deck, s.t.panel], 3.0)
+}
+
+/// [`section_hue`] for the Appearance preview. // r45:looks
+pub fn section_hue_of(g: usize, s: &Style) -> egui::Color32 {
+    section_hue(g, s)
+}
+
+/// The style group `g`'s cells (`caption`: its caption's) are drawn in.
+fn section_style(s: &Style, g: usize, caption: bool) -> Style {
+    if !by_section() {
+        return *s;
+    }
+    let hue = section_hue(g, s);
+    let mut out = s.with_hue(hue);
+    if caption {
+        out.t.text_dim = crate::kit::color::ensure_contrast_all(hue, &[s.t.panel, s.t.deck], 4.5);
+    }
+    out
+}
+
 /// One of a band's cells: a drag is one step; hovered, the help line says what it does.
 fn band_cell(
     host: &mut dyn FxHost,
@@ -2662,7 +2703,12 @@ fn band_cell(
         _ => None,
     };
     let k = key(band, field);
-    let resp = controls::param_cell(ui, s, host, k, size, format, width, cell_label(field));
+    // r45:looks — by section, a small cell's knob a size up in its own column.
+    let resp = if by_section() && small {
+        up_cell(ui, s, host, k, format, width, cell_label(field))
+    } else {
+        controls::param_cell(ui, s, host, k, size, format, width, cell_label(field))
+    };
     if resp.hovered() && !resp.dragged() {
         let name = host
             .spec()
@@ -2671,6 +2717,41 @@ fn band_cell(
             .map_or("", |i| frame::tr(i.label_key));
         hint::set_text(ui.ctx(), name, frame::tr(tip_of(field)), Caps::PARAM);
     }
+}
+
+/// r45:looks — a band cell under *By section*: the kit's M knob in the column the S cell
+/// had (`width`, else an S cell's), set and its gesture ended as `param_cell` does.
+fn up_cell(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    k: &'static str,
+    format: Option<Pill<'_>>,
+    width: Option<f32>,
+    label: Option<&'static str>,
+) -> egui::Response {
+    let spec = host.spec();
+    let Some(info) = spec.param(k) else {
+        return ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());
+    };
+    let w = width.unwrap_or(crate::kit::cell::size(Size::S).x);
+    let mut c = controls::Cell::param(info, spec.get(k))
+        .size(Size::M)
+        .exact_width(w);
+    if let Some(f) = format {
+        c = c.format(f);
+    }
+    if let Some(l) = label {
+        c = c.label(Src::Key(l));
+    }
+    let out = c.show_in(ui, s, host, k);
+    if let Some(v) = out.changed {
+        host.set(k, v, Some(k));
+    }
+    if out.done {
+        host.end_gesture();
+    }
+    out.resp
 }
 
 /// An LED bound to one of a band's switches, with what it does on the help line.
@@ -2881,8 +2962,10 @@ fn band_card(
                     pos2(x0, caps_top),
                     pos2(x1, caps_top + controls::GROUP_CAPTION * k),
                 );
+                let cs = section_style(s, group, true); // r45:looks
                 with_brush(cu.painter(), |bb| {
-                    controls::group_caption(bb, r, s, Src::Key(GROUP_CAPTIONS[group]))
+                    controls::group_caption(bb, r, &cs, Src::Key(GROUP_CAPTIONS[group]))
+                    // r45:looks
                 });
             };
             let mut group_left = cells.left();
@@ -2907,7 +2990,15 @@ fn band_card(
                     group_left = cu.cursor().left();
                 }
                 let width = widths.as_ref().map(|w| w[i]);
-                band_cell(host, &mut cu, s, b, field, size, width);
+                band_cell(
+                    host,
+                    &mut cu,
+                    &section_style(s, group, false),
+                    b,
+                    field,
+                    size,
+                    width,
+                ); // r45:looks
             }
             caption(&cu, group_left, cu.cursor().left() - 4.0 * k, group);
         },

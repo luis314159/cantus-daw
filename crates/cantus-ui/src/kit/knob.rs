@@ -98,16 +98,21 @@ pub enum KnobSize {
     Mini,
     S,
     M,
+    /// r45:looks — 44 pt, between M and L: a dense unit's knobs a size up in their M
+    /// columns (Comprimo by section, ADR 0177 §3).
+    Ml,
     L,
     /// One per device at most, for its primary parameter.
     XL,
 }
 
 impl KnobSize {
-    pub const ALL: [KnobSize; 5] = [
+    pub const ALL: [KnobSize; 6] = [
+        // r45:looks
         KnobSize::Mini,
         KnobSize::S,
         KnobSize::M,
+        KnobSize::Ml, // r45:looks
         KnobSize::L,
         KnobSize::XL,
     ];
@@ -118,6 +123,7 @@ impl KnobSize {
             KnobSize::Mini => 20.0,
             KnobSize::S => 28.0,
             KnobSize::M => 36.0,
+            KnobSize::Ml => 44.0, // r45:looks
             KnobSize::L => 56.0,
             KnobSize::XL => 80.0,
         }
@@ -128,6 +134,7 @@ impl KnobSize {
             KnobSize::Mini => 1.5,
             KnobSize::S => 2.5,
             KnobSize::M => 3.0,
+            KnobSize::Ml => 3.5, // r45:looks
             KnobSize::L => 4.0,
             KnobSize::XL => 5.0,
         }
@@ -136,7 +143,7 @@ impl KnobSize {
     fn gap(self) -> f32 {
         match self {
             KnobSize::Mini => 1.5,
-            KnobSize::S | KnobSize::M => 2.0,
+            KnobSize::S | KnobSize::M | KnobSize::Ml => 2.0, // r45:looks
             KnobSize::L => 3.0,
             KnobSize::XL => 4.0,
         }
@@ -145,7 +152,7 @@ impl KnobSize {
     fn pointer(self) -> f32 {
         match self {
             KnobSize::Mini | KnobSize::S => 1.5,
-            KnobSize::M => 2.0,
+            KnobSize::M | KnobSize::Ml => 2.0, // r45:looks
             KnobSize::L => 2.5,
             KnobSize::XL => 3.0,
         }

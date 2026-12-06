@@ -1504,6 +1504,78 @@ fn centre(ui: &mut egui::Ui, s: &Style, content: f32) {
 /// The height of an M cell at 100 %.
 const CELL_M: f32 = 86.0;
 
+// r45:looks — Comprimo by section (ADR 0177 §3; the owner's second answers, 2026-12-05: the
+// mock-up's look by default, the original a setting): the small knobs a size up (the kit's
+// Ml, 44 pt) in the M columns they had, each card's knobs in its own colour — Dynamics in
+// Comprimo's amber (its own hue), Time sea-green, Output blue, from Culmen's family — the
+// arc only away from the default as the kit's knobs draw it.
+
+/// Whether Comprimo's knobs are by section (Settings ▸ Appearance ▸ *Comprimo's knobs*).
+fn by_section() -> bool {
+    crate::views::owner_look_more::comprimo_knobs()
+        == crate::views::owner_look_more::CulmenKnobs::Sections
+}
+
+/// The knobs' size under the look chosen.
+fn knob_size() -> Size {
+    if by_section() {
+        Size::Ml
+    } else {
+        Size::M
+    }
+}
+
+/// The height of a row of the small knobs under the look chosen, at 100 %.
+fn cell_row() -> f32 {
+    if by_section() {
+        crate::kit::cell::size(Size::Ml).y
+    } else {
+        CELL_M
+    }
+}
+
+/// Group `g`'s style: 0 Dynamics (Comprimo's own hue), 1 Time, 2 Output.
+fn section(s: &Style, g: usize) -> Style {
+    if !by_section() || g == 0 {
+        return *s;
+    }
+    s.with_hue(crate::views::fx::maximizer::section_hue(g, s))
+}
+
+/// A small knob as `controls::param_with` draws it, a size up and in its section's colour
+/// under *By section* (in its M column: the card keeps its width).
+fn knob(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    key: &'static str,
+    g: usize,
+    pill: Option<controls::Pill<'_>>,
+) -> egui::Response {
+    if !by_section() {
+        return controls::param_with(ui, s, host, key, Size::M, pill);
+    }
+    let s = &section(s, g);
+    let spec = host.spec();
+    let Some(info) = spec.param(key) else {
+        return ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());
+    };
+    let mut c = controls::Cell::param(info, spec.get(key))
+        .size(Size::Ml)
+        .exact_width(crate::kit::cell::size(Size::M).x);
+    if let Some(f) = pill {
+        c = c.format(f);
+    }
+    let out = c.show_in(ui, s, host, key);
+    if let Some(v) = out.changed {
+        host.set(key, v, Some(key));
+    }
+    if out.done {
+        host.end_gesture();
+    }
+    out.resp
+}
+
 /// A row exactly `h` points tall (at 100 %), its items centred on it: a caption beside a
 /// switch lines up with the switch, and no row grows by egui's minimum row height.
 fn hrow<R>(ui: &mut egui::Ui, s: &Style, h: f32, f: impl FnOnce(&mut egui::Ui) -> R) -> R {
@@ -1600,10 +1672,13 @@ fn ratio_cell(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Styl
     };
     // While dragged, the knob follows the pointer and the value follows the stops.
     let shown = st.ratio_drag.unwrap_or(spec.get("ratio"));
-    let out = controls::Cell::param(info, shown)
-        .size(Size::M)
-        .format(&ratio_pill)
-        .show_in(ui, s, host, "ratio");
+    let mut cell = controls::Cell::param(info, shown)
+        .size(knob_size()) // r45:looks
+        .format(&ratio_pill);
+    if by_section() {
+        cell = cell.exact_width(crate::kit::cell::size(Size::M).x); // r45:looks
+    }
+    let out = cell.show_in(ui, s, host, "ratio");
     if let Some(v) = out.changed {
         let free = ui.input(|i| i.modifiers.shift);
         st.ratio_drag = out.resp.dragged().then_some(v);
@@ -1617,12 +1692,12 @@ fn ratio_cell(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &Styl
         return;
     }
     let look = CellLook {
-        control: Control::Knob(KnobLook::new(Size::M, 0.0, 0.0)),
+        control: Control::Knob(KnobLook::new(knob_size(), 0.0, 0.0)), // r45:looks
         value: "",
         label: Src::Str(""),
     };
     let c = cell::rects(out.resp.rect, s, &look).control.center();
-    let r = s.s(Size::M.diameter()) * 0.5;
+    let r = s.s(knob_size().diameter()) * 0.5; // r45:looks
     with_brush(ui.painter(), |b| {
         let px = b.px();
         let color = s.t.knob_track;
@@ -1654,11 +1729,12 @@ fn dynamics_card(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui, s: &S
             controls::param(ui, s, host, "thr", Size::XL);
             let w = controls::cells_width(&[Size::M; 3]);
             col(ui, s, w, false, |ui| {
-                centre(ui, s, 86.0 + 5.0 + controls::ROW);
-                hrow(ui, s, CELL_M, |ui| {
+                centre(ui, s, cell_row() + 5.0 + controls::ROW); // r45:looks
+                hrow(ui, s, cell_row(), |ui| {
+                    // r45:looks
                     ratio_cell(host, st, ui, s);
-                    controls::param_with(ui, s, host, "knee", Size::M, Some(&db1_pill));
-                    controls::param_with(ui, s, host, "range", Size::M, Some(&range_pill));
+                    knob(ui, s, host, "knee", 0, Some(&db1_pill)); // r45:looks
+                    knob(ui, s, host, "range", 0, Some(&range_pill)); // r45:looks
                 });
                 hrow(ui, s, controls::ROW, |ui| {
                     let cap = 92.0;
@@ -1726,12 +1802,13 @@ fn time_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, cs
     controls::card(ui, s, rect, Src::Key("comp.group.time"), None, |ui, cr| {
         let w = (cr.body.width() / s.k).min(controls::cells_width(&[Size::M; 4]) + 40.0);
         col(ui, s, w, false, |ui| {
-            centre(ui, s, 86.0 + 5.0 + controls::ROW);
-            hrow(ui, s, CELL_M, |ui| {
-                controls::param_with(ui, s, host, "att", Size::M, Some(&att_pill));
-                controls::param(ui, s, host, "rel", Size::M);
-                controls::param(ui, s, host, "hold", Size::M);
-                controls::param_with(ui, s, host, "look", Size::M, Some(&look_pill));
+            centre(ui, s, cell_row() + 5.0 + controls::ROW); // r45:looks
+            hrow(ui, s, cell_row(), |ui| {
+                // r45:looks
+                knob(ui, s, host, "att", 1, Some(&att_pill)); // r45:looks
+                knob(ui, s, host, "rel", 1, None); // r45:looks
+                knob(ui, s, host, "hold", 1, None); // r45:looks
+                knob(ui, s, host, "look", 1, Some(&look_pill)); // r45:looks
             });
             hrow(ui, s, controls::ROW, |ui| {
                 let half = (controls::cells_width(&[Size::M; 4]) - 4.0) * 0.5;
@@ -1756,13 +1833,14 @@ fn output_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, 
         |ui, cr| {
             let w = cr.body.width() / s.k;
             col(ui, s, w, true, |ui| {
-                centre(ui, s, 86.0 + 4.0 + 20.0 + 4.0 + controls::ROW);
-                hrow(ui, s, CELL_M, |ui| {
-                    controls::param(ui, s, host, "makeup", Size::M);
-                    controls::param_with(ui, s, host, "dry", Size::M, Some(&dry_pill));
-                    controls::param(ui, s, host, "mix", Size::M);
-                    controls::param(ui, s, host, "in_gain", Size::M);
-                    controls::param(ui, s, host, "out_gain", Size::M);
+                centre(ui, s, cell_row() + 4.0 + 20.0 + 4.0 + controls::ROW); // r45:looks
+                hrow(ui, s, cell_row(), |ui| {
+                    // r45:looks
+                    knob(ui, s, host, "makeup", 2, None); // r45:looks
+                    knob(ui, s, host, "dry", 2, Some(&dry_pill)); // r45:looks
+                    knob(ui, s, host, "mix", 2, None); // r45:looks
+                    knob(ui, s, host, "in_gain", 2, None); // r45:looks
+                    knob(ui, s, host, "out_gain", 2, None); // r45:looks
                 });
                 hrow(ui, s, 20.0, |ui| {
                     controls::led_param(
