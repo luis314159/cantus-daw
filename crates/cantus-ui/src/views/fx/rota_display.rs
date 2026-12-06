@@ -1015,7 +1015,9 @@ fn paint_above(
         // effects' review, round 45, read them as standing on the 30 cm ring).
         canvas::putf(
             b,
-            c + vec2(rr * 0.71, -rr * 0.71),
+            // At 60° above the right, clear of the lid's corner (which the 10 cm ring grazes
+            // at 45°).
+            c + vec2(rr * 0.5, -rr * 0.866),
             Align2::CENTER_CENTER,
             Role::Micro,
             ink.dim,

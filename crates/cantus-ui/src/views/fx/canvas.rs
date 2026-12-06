@@ -102,7 +102,7 @@ impl Ink {
     /// lit top (ADR 0175 rule 2: a trace's hue reads at 3:1, a word needs more —
     /// Spatium's «Curve» row was 3.5:1, its decay scale 3.6:1).
     pub fn word(&self, c: Color32) -> Color32 {
-        crate::kit::color::ensure_contrast_all(c, &[self.ground, self.look.ground_top], 4.5)
+        crate::kit::color::ensure_contrast_all(c, &[self.ground, self.look.ground_top], 4.6)
     }
 
     /// A colour at `alpha`.

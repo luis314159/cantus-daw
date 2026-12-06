@@ -1149,8 +1149,15 @@ pub fn paint_key(b: &mut crate::kit::Brush, rect: Rect, s: &Style, st: State, la
             ..Default::default()
         },
     );
-    let ink = crate::kit::color::ensure_contrast(if st.lit { t.text } else { t.label }, base, 4.5)
-        .gamma_multiply(st.alpha());
+    // r45:polish — the word held on the key as raised (its lit top and shaded foot), not its
+    // flat fill: Vetus's lit «Raw», «Tape», «Rounding» read 4.2–4.3:1 on Paper.
+    let ramp = light::Raised::at(base, t.depth);
+    let ink = crate::kit::color::ensure_contrast_all(
+        if st.lit { t.text } else { t.label },
+        &[base, ramp.top, ramp.bottom],
+        4.6,
+    )
+    .gamma_multiply(st.alpha());
     let text = Text {
         src: label,
         role: Role::Control,

@@ -156,7 +156,11 @@ pub fn knob_cell(
     let resp = iu::hint(resp, || format!("{label} \u{b7} {n} {u}"));
     let st = State::of(&resp, false);
     with_brush(ui.painter(), |b| {
-        let lr = Rect::from_min_size(r.min, vec2(r.width(), s.s(16.0)));
+        // r45:polish — the name may reach into the gaps either side of its cell (centred, its
+        // neighbours' names are shorter than their cells): «Amortiguación» read
+        // «Amortiguac…» in a snare's four cells at 100 % (ADR 0175 rule 3).
+        let lr =
+            Rect::from_min_size(r.min, vec2(r.width(), s.s(16.0))).expand2(vec2(s.s(7.0), 0.0));
         words(
             b,
             s,

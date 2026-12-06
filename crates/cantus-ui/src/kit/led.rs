@@ -276,10 +276,12 @@ pub fn button(b: &mut Brush, rect: Rect, s: &Style, st: State, label: Src<'_>) {
         // 3.34:1, Culmen's «TRUE PEAK» 3.43:1 on Paper).
         Some(face) if st.lit => super::color::ensure_contrast_all(
             super::color::on_fill(face),
+            // The band the word lies on: the lens lit 10–18 % at its middle (the face's
+            // own top and foot lie under no glyph). A mid-tone face where no pale ink
+            // reaches 4.5:1 takes a dark one (Culmen's TRUE PEAK: white read 4.2:1).
             &[
-                face,
                 super::color::over(super::color::with_alpha(s.t.light, 0.18), face),
-                super::color::shade(face, 0.06),
+                super::color::over(super::color::with_alpha(s.t.light, 0.10), face),
             ],
             4.5,
         ),

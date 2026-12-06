@@ -87,6 +87,19 @@ impl Pal {
         let raised = if dark { t.deck_title } else { t.header_cell };
         let meter_lo = t.meter_low;
         let meter_hi = t.meter_high;
+        // r45:polish — in a unit's own skin (an instrument's editor: Chorda's sources,
+        // Tympanum's kits) the dim and quiet inks are held at 4.5:1 on every ground this look
+        // paints words on: on their brown cards they read 4.0–4.4:1 («today's model»,
+        // «On disk», «38»). The mixer's plain look is the theme's, unchanged.
+        let (ink2, ink3) = if s.skin.key == crate::kit::skin::PLAIN.key {
+            (t.text_dim, ink3)
+        } else {
+            let grounds = [surface, raised, well, mix(surface, well, 0.45), base];
+            (
+                crate::kit::color::ensure_contrast_all(t.text_dim, &grounds, 4.5),
+                crate::kit::color::ensure_contrast_all(ink3, &grounds, 4.5),
+            )
+        };
         Pal {
             dark,
             base,
@@ -98,7 +111,7 @@ impl Pal {
             lip: crate::kit::color::opaque(t.lip),
             line: t.grid_bar,
             ink1,
-            ink2: t.text_dim,
+            ink2,
             ink3,
             ink4,
             accent: t.highlight,
