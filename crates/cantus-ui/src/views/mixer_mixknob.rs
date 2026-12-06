@@ -96,6 +96,7 @@ pub fn write(b: &mut String, mix: f32) {
 /// Paint the knob at `c`, `k` the view's scale: a cap in the row's metal, its pointer, and
 /// off 100 % its arc in `accent`. `ground` is the row it sits on (its socket is a step
 /// darker). Returns the cap's radius.
+#[allow(clippy::too_many_arguments)]
 pub fn paint(
     b: &mut Brush,
     s: &Style,

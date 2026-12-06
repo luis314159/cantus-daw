@@ -20,6 +20,9 @@ use egui::{pos2, vec2, Align2, Rect, Sense, Ui, Vec2};
 /// painter itself where the element is drawn so (a picture, a type icon).
 pub type Paint<'a> = &'a dyn Fn(&egui::Painter, Rect, &Style);
 
+/// A preview's painter, owned (for rows whose choices are made in a loop).
+pub type Painting = Box<dyn Fn(&egui::Painter, Rect, &Style)>;
+
 /// One choice of a row: its name's key and its picture.
 pub struct Choice<'a> {
     pub key: &'static str,
@@ -223,10 +226,9 @@ pub fn routed(ui: &mut Ui, key: &'static str, now: usize, keys: &[&'static str])
     let what: &'static str = what_key(key);
     match painter_for(key) {
         Some((f, size)) => {
-            let paints: Vec<Box<dyn Fn(&egui::Painter, Rect, &Style)>> = (0..keys.len())
+            let paints: Vec<Painting> = (0..keys.len())
                 .map(|i| {
-                    Box::new(move |p: &egui::Painter, r: Rect, s: &Style| f(p, r, s, i))
-                        as Box<dyn Fn(&egui::Painter, Rect, &Style)>
+                    Box::new(move |p: &egui::Painter, r: Rect, s: &Style| f(p, r, s, i)) as Painting
                 })
                 .collect();
             let choices: Vec<Choice<'_>> = keys

@@ -668,11 +668,11 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
         use super::appearance_shows as sh;
         use crate::settings::CableStyle;
         let theme = s.t.system.cables;
-        let paints: Vec<Box<dyn Fn(&egui::Painter, egui::Rect, &Style)>> = std::iter::once(theme)
+        let paints: Vec<super::appearance_preview::Painting> = std::iter::once(theme)
             .chain(CableStyle::ALL)
             .map(|c| {
                 Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| sh::cables(p, r, s, c))
-                    as Box<dyn Fn(&egui::Painter, egui::Rect, &Style)>
+                    as super::appearance_preview::Painting
             })
             .collect();
         let keys: Vec<&'static str> = std::iter::once("cables.style.theme")
@@ -702,12 +702,12 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
         use super::appearance_preview::{tiles, Choice, PIC};
         use super::appearance_shows as sh;
         use crate::kit::fader::FaderCap;
-        let paints: Vec<Box<dyn Fn(&egui::Painter, egui::Rect, &Style)>> = FaderCap::ALL
+        let paints: Vec<super::appearance_preview::Painting> = FaderCap::ALL
             .iter()
             .map(|c| {
                 let c = *c;
                 Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| sh::fader(p, r, s, c))
-                    as Box<dyn Fn(&egui::Painter, egui::Rect, &Style)>
+                    as super::appearance_preview::Painting
             })
             .collect();
         let choices: Vec<Choice<'_>> = FaderCap::ALL
@@ -734,13 +734,13 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
         use super::appearance_preview::{tiles, Choice, PIC};
         use super::appearance_shows as sh;
         use crate::kit::knob_slate::DeskKnob;
-        let paints: Vec<Box<dyn Fn(&egui::Painter, egui::Rect, &Style)>> = DeskKnob::ALL
+        let paints: Vec<super::appearance_preview::Painting> = DeskKnob::ALL
             .iter()
             .map(|c| {
                 let c = *c;
                 Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| {
                     sh::desk_knob(p, r, s, c)
-                }) as Box<dyn Fn(&egui::Painter, egui::Rect, &Style)>
+                }) as super::appearance_preview::Painting
             })
             .collect();
         let choices: Vec<Choice<'_>> = DeskKnob::ALL
