@@ -33,13 +33,21 @@ articStaccatissimoBelow stringsHarmonic stringsDownBow stringsUpBow
 noteheadXBlack noteheadXHalf noteheadXWhole noteheadDiamondBlack noteheadDiamondHalf
 noteheadDiamondWhole arpeggiato arpeggiatoUp arpeggiatoDown tremolo3
 pluckedSnapPizzicatoAbove
+6stringTabClef 4stringTabClef bracketTop bracketBottom guitarVibratoStroke
+arrowheadBlackUp arrowheadBlackDown
 """.split()
+# r45:tab-staff (ADR 0172's amendment): the tab staff's clef, the bracket joining it to the
+# staff, the vibrato's wave and the strum's arrowheads. A SMuFL name that starts with a digit
+# takes a Rust name here.
+RENAME = {"6stringTabClef": "SixStringTabClef", "4stringTabClef": "FourStringTabClef"}
 
 ANCHORS = ["stemUpSE", "stemDownNW", "stemUpNW", "stemDownSW", "cutOutNE", "cutOutNW",
            "cutOutSE", "cutOutSW"]
 
 
 def camel(name):
+    if name in RENAME:
+        return RENAME[name]
     out = name[0].upper() + name[1:]
     return out.replace("8th", "Eighth").replace("16th", "Sixteenth").replace(
         "32nd", "ThirtySecond").replace("64th", "SixtyFourth").replace("15ma", "Quindicesima") \

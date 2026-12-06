@@ -346,6 +346,13 @@ pub struct Part {
     /// r45:roll-views — the tuning its tablature is written for (MusicXML's `<string>` and
     /// `<fret>`); `None` for a part that is not fretted.
     pub tab: Option<cantus_core::tab::Tuning>,
+    /// r45:tab-staff (ADR 0172's amendment) — the staves it is engraved on: its staff, its
+    /// staff with a tablature staff under it, or the tablature alone (a part without a
+    /// tuning is always its staff).
+    pub tab_staff: cantus_core::notation::TabStaff,
+    /// r45:tab-staff — each note's string and fret by note id, found as the tab lane finds
+    /// them (`cantus_core::tab::finger` over the part's own notes); empty without a tuning.
+    pub places: std::collections::HashMap<u64, cantus_core::tab::Place>,
 }
 
 /// A tempo marking.

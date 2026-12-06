@@ -11,7 +11,9 @@ mod marks;
 mod notes;
 mod sky;
 mod system;
-pub mod techmarks; // r45:roll-views (ADR 0172): the techniques' marks
+pub mod tab; // r45:tab-staff (ADR 0172's amendment): the tablature staff
+mod tabmarks;
+pub mod techmarks; // r45:roll-views (ADR 0172): the techniques' marks // r45:tab-staff: the techniques in tablature form
 
 pub use columns::{space, QUARTER_SPACE};
 
@@ -88,6 +90,9 @@ pub struct SystemMap {
     pub ticks: Vec<(i64, f32)>,
     /// Each staff's top line (page y), in the score's staff order.
     pub staff_tops: Vec<f32>,
+    /// r45:tab-staff — for each staff, its strings when it is a tablature staff (its lines
+    /// `tab::GAP` apart from its top), `None` for a staff.
+    pub tab_lines: Vec<Option<u8>>,
 }
 
 impl SystemMap {

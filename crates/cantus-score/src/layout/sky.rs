@@ -10,16 +10,25 @@ pub struct Skyline {
     x0: f32,
     top: Vec<f32>,
     bottom: Vec<f32>,
+    /// r45:tab-staff — the staff's own height (a five-line staff's 4, a tab staff's more).
+    h: f32,
 }
 
 impl Skyline {
     /// A skyline over `[x0, x1]` holding the staff itself (lines 0 to 4).
     pub fn new(x0: f32, x1: f32) -> Skyline {
+        Skyline::of_height(x0, x1, 4.0)
+    }
+
+    /// r45:tab-staff — a skyline over `[x0, x1]` holding a staff `h` spaces high (a
+    /// tablature staff's lines are further apart than a staff's).
+    pub fn of_height(x0: f32, x1: f32, h: f32) -> Skyline {
         let n = (((x1 - x0) / CELL).ceil() as usize).max(1) + 2;
         Skyline {
             x0,
             top: vec![0.0; n],
-            bottom: vec![4.0; n],
+            bottom: vec![h; n],
+            h,
         }
     }
 
@@ -55,11 +64,12 @@ impl Skyline {
             .fold(f32::MIN, f32::max)
     }
 
-    /// The overall reach above line 0 and below line 4.
+    /// The overall reach above line 0 and below line 4 (r45:tab-staff: below the staff's
+    /// last line).
     pub fn extents(&self) -> (f32, f32) {
         let top = self.top.iter().copied().fold(0.0, f32::min);
-        let bottom = self.bottom.iter().copied().fold(4.0, f32::max);
-        (-top, bottom - 4.0)
+        let bottom = self.bottom.iter().copied().fold(self.h, f32::max);
+        (-top, bottom - self.h)
     }
 
     /// The least distance from this staff's top line to the next staff's top line so

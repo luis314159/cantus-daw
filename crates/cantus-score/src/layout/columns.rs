@@ -11,6 +11,9 @@ use crate::model::{Kind, Score};
 pub struct StaffRef {
     pub part: usize,
     pub staff: usize,
+    /// r45:tab-staff — the part's tablature staff (its staff `staff`'s events as fret
+    /// numbers, the rhythm under it).
+    pub tab: bool,
 }
 
 /// One event in a column.
@@ -86,7 +89,11 @@ pub fn space(dt: i64) -> f32 {
 }
 
 /// Every bar's columns.
-pub fn measure(score: &Score, staves: &[StaffRef]) -> Vec<BarCols> {
+pub fn measure(
+    score: &Score,
+    staves: &[StaffRef],
+    text: &crate::text::TextMeasure, // r45:tab-staff
+) -> Vec<BarCols> {
     let mut out = Vec::with_capacity(score.bars.len());
     for (bi, bar) in score.bars.iter().enumerate() {
         let mut cols: Vec<Column> = Vec::new();
@@ -100,7 +107,12 @@ pub fn measure(score: &Score, staves: &[StaffRef]) -> Vec<BarCols> {
                         whole_rests.push((si, vi));
                         continue;
                     }
-                    let shape = chord::shape(e, vi, two);
+                    // r45:tab-staff — a tab staff's event: its numbers and marks.
+                    let shape = if r.tab {
+                        super::tab::shape(&score.parts[r.part], e, vi, text)
+                    } else {
+                        chord::shape(e, vi, two)
+                    };
                     let entry = Entry {
                         staff: si,
                         voice: vi,
@@ -166,6 +178,9 @@ fn offset_voices(c: &mut Column, score: &Score, staves: &[StaffRef], bar: usize)
             continue;
         }
         let st = c.entries[i].staff;
+        if staves[st].tab {
+            continue; // r45:tab-staff — two voices' numbers stand on their own strings
+        }
         let Some(j) = idx
             .iter()
             .copied()

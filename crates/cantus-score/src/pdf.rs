@@ -112,6 +112,27 @@ pub fn write(
                     c.show(Str(&cid.to_be_bytes()));
                     c.end_text();
                 }
+                // r45:tab-staff — a tab staff's number: centred, the regular face.
+                Item::Fret {
+                    text,
+                    x: tx,
+                    y: ty,
+                    size,
+                    ..
+                } => {
+                    let fi = face_index(Face::Regular);
+                    let w = measure.width(text, *size, Face::Regular);
+                    let mut bytes = Vec::with_capacity(text.len() * 2);
+                    for ch in text.chars() {
+                        bytes.extend_from_slice(&fonts[fi].cid(ch).to_be_bytes());
+                    }
+                    let font_name = format!("F{fi}");
+                    c.begin_text();
+                    c.set_font(Name(font_name.as_bytes()), size * k);
+                    c.set_text_matrix([1.0, 0.0, 0.0, 1.0, x(tx - w / 2.0), y(*ty)]);
+                    c.show(Str(&bytes));
+                    c.end_text();
+                }
                 Item::Text {
                     text,
                     x: tx,
@@ -225,7 +246,7 @@ pub fn fill_polygons(list: &crate::display::DisplayList) -> Vec<Vec<[f32; 2]>> {
                     );
                 }
             }
-            Item::Glyph { .. } | Item::Text { .. } => {}
+            Item::Glyph { .. } | Item::Text { .. } | Item::Fret { .. } => {}
             other => shapes.extend(polygons(other)),
         }
     }

@@ -162,7 +162,11 @@ fn build_part(song: &Song, src: &PartSource, spans: &[BarSpan], start: i64, end:
         })
         .collect();
     let (read, windows) = read::read(&notes, spans, s.grid);
+    // r45:tab-staff — a part written with its tablature reads on one staff (the tab's
+    // rhythm is that staff's).
+    let tab_staff = s.tab_staff_for(s.tab.is_some());
     let grand = match s.staves {
+        _ if tab_staff.has_tab() => false,
         StaffChoice::Grand => true,
         StaffChoice::Single => false,
         StaffChoice::Auto => hands::wants_grand(&read),
@@ -199,13 +203,40 @@ fn build_part(song: &Song, src: &PartSource, spans: &[BarSpan], start: i64, end:
         staves,
         transpose: s.transpose,
         key: written_key,
-        techs: src.techs.clone(), // r45:roll-views
-        tab: s.tab.clone(),       // r45:roll-views
+        techs: src.techs.clone(),                           // r45:roll-views
+        tab: s.tab.clone(),                                 // r45:roll-views
+        tab_staff,                                          // r45:tab-staff
+        places: places(s.tab.as_ref(), &notes, &src.techs), // r45:tab-staff
     };
     if s.dynamics {
         place_dynamics(&mut part, spans);
     }
     part
+}
+
+/// r45:tab-staff — each note's string and fret, as the tab lane finds them: the part's own
+/// notes (their starts as played, not as read) through `cantus_core::tab::finger`. A note a
+/// looping clip repeats keeps its first place.
+fn places(
+    tuning: Option<&cantus_core::tab::Tuning>,
+    notes: &[SourceNote],
+    techs: &crate::build::Techs,
+) -> std::collections::HashMap<u64, cantus_core::tab::Place> {
+    use cantus_core::tab::{finger, TabNote};
+    let mut out = std::collections::HashMap::new();
+    let Some(tuning) = tuning else {
+        return out;
+    };
+    let tab: Vec<TabNote> = notes
+        .iter()
+        .map(|n| TabNote::of(Ticks(n.start), n.pitch, techs.get(&n.id)))
+        .collect();
+    for (n, p) in notes.iter().zip(finger(tuning, &tab)) {
+        if let Some(p) = p {
+            out.entry(n.id).or_insert(p);
+        }
+    }
+    out
 }
 
 /// Dynamics from velocity: the first attack's, then a new marking where the level moves

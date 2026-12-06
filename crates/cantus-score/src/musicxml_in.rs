@@ -36,6 +36,10 @@ pub struct InPart {
     pub notes: Vec<InNote>,
     /// r45:roll-views — the tuning its `<staff-details>` give (a fretted part's).
     pub tab: Option<cantus_core::tab::Tuning>,
+    /// r45:tab-staff (ADR 0172's amendment) — how the file writes a fretted part: a staff
+    /// and its linked tablature (a staff with a TAB clef beside one without), the tablature
+    /// alone, or a staff with a tuning; `None` for a part that is not fretted.
+    pub tab_staff: Option<cantus_core::notation::TabStaff>,
 }
 
 /// A whole file read.
@@ -158,8 +162,14 @@ pub fn read(xml: &str) -> Result<Imported, ImportError> {
             .map(|(_, n)| n.clone())
             .unwrap_or_else(|| format!("Part {}", pi + 1));
         let mut tab = None; // r45:roll-views
-        let notes = read_part(part, pi == 0, &mut out, &mut tab);
-        out.parts.push(InPart { name, notes, tab });
+        let mut tab_staff = None; // r45:tab-staff
+        let notes = read_part(part, pi == 0, &mut out, &mut tab, &mut tab_staff);
+        out.parts.push(InPart {
+            name,
+            notes,
+            tab,
+            tab_staff,
+        });
     }
     out.tempo.sort_by_key(|t| t.0);
     out.tempo.dedup_by_key(|t| t.0);
@@ -173,6 +183,7 @@ fn read_part(
     first: bool,
     out: &mut Imported,
     tab: &mut Option<cantus_core::tab::Tuning>,
+    tab_staff: &mut Option<cantus_core::notation::TabStaff>, // r45:tab-staff
 ) -> Vec<InNote> {
     let mut notes: Vec<InNote> = Vec::new();
     let mut divisions: i64 = 1;
@@ -185,7 +196,8 @@ fn read_part(
                                                           // notes, so they lend their string to the staff's and are not read twice.
     let mut tab_staves: Vec<u32> = Vec::new();
     let mut staves_n: usize = 1;
-    // Open ties by pitch: the note they continue.
+    let mut tab_lines: Option<u8> = None; // r45:tab-staff — a tablature's `<staff-lines>`
+                                          // Open ties by pitch: the note they continue.
     let mut open: Vec<(u8, usize)> = Vec::new();
     let mut last_metre: Option<TimeSignature> = None;
     for m in part.children().filter(|c| c.has_tag_name("measure")) {
@@ -200,6 +212,12 @@ fn read_part(
                     if let Some(sd) = child(el, "staff-details") {
                         if tab.is_none() {
                             *tab = crate::musicxml_tech::read_tuning(sd);
+                        }
+                    }
+                    // r45:tab-staff — the lines a tablature staff says it has.
+                    for sd in el.children().filter(|c| c.has_tag_name("staff-details")) {
+                        if let Some(l) = num::<u8>(sd, "staff-lines") {
+                            tab_lines = tab_lines.or(Some(l));
                         }
                     }
                     if let Some(d) = num::<i64>(el, "divisions") {
@@ -335,10 +353,13 @@ fn read_part(
                     // r45:roll-views — a tab staff's note that a staff already holds.
                     let staff: u32 = num(el, "staff").unwrap_or(1);
                     if tab_staves.contains(&staff) && staves_n > tab_staves.len() {
-                        let twin = notes
-                            .iter_mut()
-                            .rev()
-                            .find(|n| n.start == abs && n.pitch == pitch);
+                        // r45:tab-staff — a tied continuation's twin is the note it lengthened.
+                        let stop = ties.contains(&"stop");
+                        let twin = notes.iter_mut().rev().find(|n| {
+                            n.pitch == pitch
+                                && (n.start == abs
+                                    || (stop && n.start < abs && n.start + n.len >= abs + dur))
+                        });
                         if let Some(n) = twin {
                             let read = crate::musicxml_tech::read(el, &runs);
                             runs.note(el); // r45 fix-engine (C-6)
@@ -405,6 +426,21 @@ fn read_part(
     }
     notes.retain(|n| n.len > 0);
     notes.sort_by_key(|n| (n.start, n.pitch));
+    // r45:tab-staff — how the part is written: a TAB clef beside a staff's, alone, or none.
+    use cantus_core::notation::TabStaff;
+    *tab_staff = if !tab_staves.is_empty() {
+        if tab.is_none() {
+            let strings = tab_lines.unwrap_or(6);
+            *tab = Some(cantus_core::tab::Tuning::standard(strings));
+        }
+        Some(if staves_n > tab_staves.len() {
+            TabStaff::StaffAndTab
+        } else {
+            TabStaff::TabOnly
+        })
+    } else {
+        tab.is_some().then_some(TabStaff::Staff)
+    };
     notes
 }
 

@@ -132,6 +132,9 @@ pub struct TabNote {
     /// A natural harmonic's partial (0 the instrument's choice): the note is the sounding
     /// pitch, played at the node's fret.
     pub harmonic: Option<u8>,
+    /// r45:tab-staff — it is reached from the note before on one string (a hammer-on, a
+    /// pull-off, a slide from it): played on that note's string where it can be.
+    pub legato: bool,
 }
 
 /// The nodes of a natural harmonic: `(partial, semitones above the open string, fret)` —
@@ -149,6 +152,9 @@ impl TabNote {
             harmonic: tech
                 .and_then(|t| t.value_of(tech::HARMONIC))
                 .map(|v| v.clamp(0, 8) as u8),
+            legato: tech.is_some_and(|t| {
+                t.has(tech::HAMMER_ON) || t.has(tech::PULL_OFF) || t.has(tech::SLIDE)
+            }), // r45:tab-staff
         }
     }
 
@@ -203,6 +209,7 @@ pub fn finger(tuning: &Tuning, notes: &[TabNote]) -> Vec<Option<Place>> {
     let mut order: Vec<usize> = (0..notes.len()).collect();
     order.sort_by_key(|&i| (notes[i].start, std::cmp::Reverse(notes[i].pitch), i));
     let mut i = 0;
+    let mut before: Vec<usize> = Vec::new(); // r45:tab-staff — the cluster before
     while i < order.len() {
         let first = notes[order[i]].start;
         let mut j = i + 1;
@@ -216,6 +223,26 @@ pub fn finger(tuning: &Tuning, notes: &[TabNote]) -> Vec<Option<Place>> {
         for (k, p) in chord.iter().zip(finger_chord(tuning, notes, &chord)) {
             out[*k] = p;
         }
+        // r45:tab-staff — a single note hammered, pulled or slid from the note before stays
+        // on that note's string (the nearest in pitch of the cluster before) where it can:
+        // a hammer-on is one string's.
+        if let [k] = chord[..] {
+            let n = notes[k];
+            if n.legato && n.string.is_none() {
+                let from = before
+                    .iter()
+                    .filter_map(|b| out[*b].map(|p| (notes[*b].pitch, p.string)))
+                    .filter_map(|(pitch, s)| {
+                        n.on(tuning, s).map(|pl| (pitch.abs_diff(n.pitch), pl))
+                    })
+                    .min_by_key(|(d, pl)| (*d, pl.string))
+                    .map(|(_, pl)| pl);
+                if let Some(pl) = from {
+                    out[k] = Some(pl);
+                }
+            }
+        }
+        before = chord;
         i = j;
     }
     out
@@ -329,6 +356,7 @@ mod tests {
             pitch,
             string: None,
             harmonic: None,
+            legato: false,
         }
     }
 
@@ -404,6 +432,30 @@ mod tests {
         n.string = Some(1);
         n.pitch = 60;
         assert_eq!(finger(&g, &[n]), vec![None]);
+    }
+
+    /// r45:tab-staff — a hammer-on from G on the low E's third fret is the A on its fifth,
+    /// not the open A string (a hammer-on is one string's); without one, the open string.
+    #[test]
+    fn a_hammer_on_stays_on_the_string_it_comes_from() {
+        let g = Tuning::standard(6);
+        let legato = TabNote {
+            legato: true,
+            ..at(480, 45)
+        };
+        assert_eq!(places(&g, &[at(0, 43), legato]), vec![(6, 3), (6, 5)]);
+        assert_eq!(places(&g, &[at(0, 43), at(480, 45)]), vec![(6, 3), (5, 0)]);
+        // A string it names wins; a note the string cannot reach takes its own.
+        let named = TabNote {
+            string: Some(5),
+            ..legato
+        };
+        assert_eq!(places(&g, &[at(0, 43), named]), vec![(6, 3), (5, 0)]);
+        let far = TabNote {
+            legato: true,
+            ..at(480, 75)
+        };
+        assert_eq!(places(&g, &[at(0, 43), far]), vec![(6, 3), (1, 11)]);
     }
 
     #[test]

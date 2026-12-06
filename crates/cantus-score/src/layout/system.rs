@@ -16,6 +16,8 @@ const TITLE_SIZE: f32 = 4.2;
 const COMPOSER_SIZE: f32 = 2.2;
 const BAR_NUMBER_SIZE: f32 = 1.5;
 const BRACE_GAP: f32 = 0.35;
+/// r45:tab-staff — between a bracket and the system's opening line.
+const BRACKET_GAP: f32 = 0.45;
 /// A last system emptier than this costs the break that leaves it (two thirds full).
 const LAST_FULL: f32 = 0.65;
 /// A last system at least this full is justified like the others (Dorico's default, half
@@ -25,11 +27,53 @@ const JUSTIFY_LAST: f32 = 0.5;
 fn staves_of(score: &Score) -> Vec<StaffRef> {
     let mut v = Vec::new();
     for (p, part) in score.parts.iter().enumerate() {
-        for s in 0..part.staves.len() {
-            v.push(StaffRef { part: p, staff: s });
+        // r45:tab-staff — a fretted part's staff, its tablature under it, or the tab alone.
+        let shown = part.tab_staff;
+        let tab = shown.has_tab() && part.tab.is_some();
+        if shown.has_staff() || !tab {
+            for s in 0..part.staves.len() {
+                v.push(StaffRef {
+                    part: p,
+                    staff: s,
+                    tab: false,
+                });
+            }
+        }
+        if tab {
+            v.push(StaffRef {
+                part: p,
+                staff: 0,
+                tab: true,
+            });
         }
     }
     v
+}
+
+/// r45:tab-staff — a staff's height: a staff's four spaces, a tablature's its strings'.
+fn staff_h(score: &Score, r: &StaffRef) -> f32 {
+    if r.tab {
+        super::tab::height(super::tab::lines(&score.parts[r.part]))
+    } else {
+        4.0
+    }
+}
+
+/// r45:tab-staff — a staff's preamble (a tablature's its own: no key, its clef).
+fn preamble_of(
+    score: &Score,
+    r: &StaffRef,
+    sig: Option<cantus_core::time::TimeSignature>,
+    x0: f32,
+) -> f32 {
+    let part = &score.parts[r.part];
+    let st = &part.staves[r.staff];
+    if r.tab {
+        let align = part.tab_staff.has_staff().then_some((st.clef, part.key));
+        super::tab::preamble(super::tab::lines(part), align, sig, x0, None)
+    } else {
+        draw::preamble(st.clef, part.key, sig, x0, None)
+    }
 }
 
 /// The fixed widths of a system from bar `i` to `j - 1`: the preamble, each bar's lead
@@ -45,11 +89,7 @@ fn widths(score: &Score, staves: &[StaffRef], cols: &[BarCols]) -> Widths {
     let preamble = |sig: bool| {
         staves
             .iter()
-            .map(|r| {
-                let st = &score.parts[r.part].staves[r.staff];
-                let key = score.parts[r.part].key;
-                draw::preamble(st.clef, key, sig.then_some(score.bars[0].sig), 0.0, None)
-            })
+            .map(|r| preamble_of(score, r, sig.then_some(score.bars[0].sig), 0.0)) // r45:tab-staff
             .fold(0.0, f32::max)
     };
     let mut ideal = Vec::with_capacity(cols.len());
@@ -168,10 +208,7 @@ fn plan(
     let sig = (first || score.bars[a].show_sig).then_some(score.bars[a].sig);
     let pre_end = staves
         .iter()
-        .map(|r| {
-            let st = &score.parts[r.part].staves[r.staff];
-            draw::preamble(st.clef, score.parts[r.part].key, sig, x0, None)
-        })
+        .map(|r| preamble_of(score, r, sig, x0)) // r45:tab-staff
         .fold(x0, f32::max);
     let fixed: f32 = (pre_end - x0)
         + courtesy_w
@@ -246,6 +283,9 @@ fn plan(
 /// above and below, the staves' tops, and its map (with system y).
 struct Drawn {
     items: Vec<Item>,
+    /// r45:tab-staff — the last staff's top (system y) and height.
+    last_top: f32,
+    last_h: f32,
     above: f32,
     below: f32,
     first_sky: super::sky::Skyline,
@@ -267,13 +307,17 @@ fn draw_system(
         .map(|si| notes::draw_staff(score, staves, si, cols, p, &opts.text, si == 0))
         .collect();
     // Stack the staves: within a part (a grand staff) closer, between parts wider.
+    // r45:tab-staff — each staff its own height; a tablature closer to its staff.
+    let heights: Vec<f32> = staves.iter().map(|r| staff_h(score, r)).collect();
     let mut tops = vec![0.0f32];
     for si in 1..staves.len() {
         let same = staves[si].part == staves[si - 1].part;
-        let (pad, least) = if same {
-            (1.0, 4.0 + 5.5)
+        let (pad, least) = if same && staves[si].tab {
+            (1.2, heights[si - 1] + 3.5)
+        } else if same {
+            (1.0, heights[si - 1] + 5.5)
         } else {
-            (1.5, 4.0 + 7.0)
+            (1.5, heights[si - 1] + 7.0)
         };
         let d = drawn[si - 1]
             .sky
@@ -288,8 +332,8 @@ fn draw_system(
             items.push(shift(it, dy));
         }
     }
-    let bottom_of = |si: usize| tops[si] + 4.0;
-    // Bar lines through each part's staves; the last bar of the score ends thin–thick.
+    let bottom_of = |si: usize| tops[si] + heights[si]; // r45:tab-staff
+                                                        // Bar lines through each part's staves; the last bar of the score ends thin–thick.
     let thin = defaults::THIN_BARLINE_THICKNESS;
     let thick = defaults::THICK_BARLINE_THICKNESS;
     let last_of_score = score.bars.len() - 1;
@@ -353,6 +397,35 @@ fn draw_system(
         |h: f32| crate::glyphs::Glyph::Brace.width() * crate::outline::brace_width_scale(h);
     let mut name_x = p.x0 - 1.0;
     for &(s0, s1) in &parts {
+        // r45:tab-staff — a staff and its tablature are joined by a bracket (Gould, p. 375;
+        // Guitar Pro and MuseScore), not a keyboard's brace.
+        if s1 > s0 && staves[s0..=s1].iter().any(|r| r.tab) {
+            let (y0, y1) = (tops[s0], bottom_of(s1));
+            let th = defaults::BRACKET_THICKNESS;
+            let x = p.x0 - BRACKET_GAP - th;
+            items.push(Item::Line {
+                x0: x + th / 2.0,
+                y0,
+                x1: x + th / 2.0,
+                y1,
+                w: th,
+                owner: None,
+            });
+            for (g, y) in [
+                (crate::glyphs::Glyph::BracketTop, y0),
+                (crate::glyphs::Glyph::BracketBottom, y1),
+            ] {
+                items.push(Item::Glyph {
+                    glyph: g,
+                    x,
+                    y,
+                    scale: 1.0,
+                    owner: None,
+                });
+            }
+            name_x = name_x.min(x - 1.0);
+            continue;
+        }
         if s1 > s0 {
             let (y0, y1) = (tops[s0], bottom_of(s1));
             let w = brace_w(y1 - y0);
@@ -414,6 +487,8 @@ fn draw_system(
     ticks.dedup_by(|b, a| b.0 == a.0);
     let last = staves.len() - 1;
     Drawn {
+        last_top: tops[last],
+        last_h: heights[last],
         items,
         above: above + if number { 1.0 } else { 0.0 },
         below,
@@ -427,6 +502,10 @@ fn draw_system(
             first_bar: p.first_bar,
             last_bar: p.last_bar,
             ticks,
+            tab_lines: staves
+                .iter()
+                .map(|r| r.tab.then(|| super::tab::lines(&score.parts[r.part])))
+                .collect(), // r45:tab-staff
             staff_tops: tops,
         },
     }
@@ -446,7 +525,7 @@ fn shift(it: &Item, dy: f32) -> Item {
                 q[1] += dy;
             }
         }
-        Item::Text { y, .. } => *y += dy,
+        Item::Text { y, .. } | Item::Fret { y, .. } => *y += dy, // r45:tab-staff
         Item::Brace { y0, y1, .. } => {
             *y0 += dy;
             *y1 += dy;
@@ -473,9 +552,10 @@ pub fn engrave(score: &Score, opts: &LayoutOptions) -> Engraved {
     if staves.is_empty() || score.bars.is_empty() {
         return Engraved::default();
     }
-    let cols = columns::measure(score, &staves);
+    let cols = columns::measure(score, &staves, &opts.text); // r45:tab-staff
     let w = widths(score, &staves, &cols);
-    let grand = score.parts.iter().any(|p| p.staves.len() > 1);
+    // r45:tab-staff — a part on two staves of any kind (a grand staff, a staff and its tab).
+    let grand = (1..staves.len()).any(|i| staves[i].part == staves[i - 1].part);
     let name_w = score
         .parts
         .iter()
@@ -528,20 +608,21 @@ pub fn engrave(score: &Score, opts: &LayoutOptions) -> Engraved {
     };
     let mut y = margin + header_h;
     let mut prev: Option<(f32, usize)> = None;
-    let gap_least = 4.0 + 8.0;
     for (k, d) in drawn.iter().enumerate() {
+        // r45:tab-staff — from the last staff's top, whatever its height (a five-line
+        // staff's: the system's bottom less four, as before).
         let top = match prev {
             None => y + d.above.max(2.5),
             Some((ptop, pk)) => {
                 ptop + drawn[pk]
                     .last_sky
                     .distance_to(&d.first_sky, 2.5)
-                    .max(gap_least)
-                    + (drawn[pk].map.bottom - 4.0)
+                    .max(drawn[pk].last_h + 8.0)
+                    + drawn[pk].last_top
             }
         };
         if let Format::Pages(_) = opts.format {
-            if prev.is_some() && top + 4.0 + d.below > page_h - margin {
+            if prev.is_some() && top + d.map.bottom + d.below > page_h - margin {
                 pages.push(std::mem::take(&mut page));
                 y = margin;
                 let top = y + d.above.max(2.5);

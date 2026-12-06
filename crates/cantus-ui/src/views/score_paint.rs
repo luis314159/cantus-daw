@@ -301,6 +301,27 @@ pub fn paint(
                     shapes.push(s);
                 }
             }
+            // r45:tab-staff — a tab staff's number, in the selection's colour when its
+            // note is selected.
+            Item::Fret {
+                text,
+                x,
+                y,
+                size,
+                owner,
+            } => {
+                if let Some(s) = text_shape(
+                    painter,
+                    text,
+                    cantus_score::text::Face::Regular,
+                    size * pl.space,
+                    pl.at(*x, *y),
+                    Anchor::Centre,
+                    color_of(*owner),
+                ) {
+                    shapes.push(s);
+                }
+            }
             Item::Brace { x, y0, y1 } => {
                 // Stretched taller far more than wider: filled from its outline, the
                 // outline stroked a hair to smooth its edge.

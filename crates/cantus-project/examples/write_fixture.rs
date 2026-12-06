@@ -2370,6 +2370,16 @@ fn main() {
             .apply(&mut p)
             .expect("schema 95's settings");
     }
+    // r45:tab-staff — Schema 96 (ADR 0172's amendment): the first track's part engraved as
+    // its tablature alone.
+    if upto >= 96 {
+        let track = p.tracks[0].id;
+        let mut settings = p.tracks[0].score.clone();
+        settings.tab_staff = Some(cantus_core::notation::TabStaff::TabOnly);
+        Command::SetTrackScore { track, settings }
+            .apply(&mut p)
+            .expect("schema 96's settings");
+    }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with
     // the content key of what it holds — computed last, after every block above.

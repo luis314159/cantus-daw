@@ -102,6 +102,19 @@ fn is_head(g: Glyph) -> bool {
     )
 }
 
+/// r45:tab-staff — the heads a technique asks for (ADR 0172).
+fn is_tech_head(g: Glyph) -> bool {
+    matches!(
+        g,
+        Glyph::NoteheadXBlack
+            | Glyph::NoteheadXHalf
+            | Glyph::NoteheadXWhole
+            | Glyph::NoteheadDiamondBlack
+            | Glyph::NoteheadDiamondHalf
+            | Glyph::NoteheadDiamondWhole
+    )
+}
+
 fn is_accidental(g: Glyph) -> bool {
     matches!(
         g,
@@ -172,13 +185,27 @@ fn every_note_is_drawn_and_stems_are_long_enough() {
         let list = &e.pages[0].list;
         for n in &p.parts[0].notes {
             assert!(
-                list.items.iter().any(|i| matches!(i, Item::Glyph { glyph, owner: Some(id), .. } if is_head(*glyph) && *id == n.id)),
+                // r45:tab-staff — a technique's head (a dead note's x) counts too.
+                list.items.iter().any(|i| matches!(i, Item::Glyph { glyph, owner: Some(id), .. } if (is_head(*glyph) || is_tech_head(*glyph)) && *id == n.id)),
                 "{}: note {} has no head",
                 p.name,
                 n.id
             );
         }
         // Every stem is at least 2.5 spaces (a beamed group's shortest) and at most 9.
+        // r45:tab-staff — a tablature's rhythm is its own (a half note's stem half a
+        // quarter's): its stems are held in `tab_staff.rs`.
+        let tab_rows: Vec<(f32, f32)> = e.pages[0]
+            .systems
+            .iter()
+            .flat_map(|s| {
+                s.staff_tops
+                    .iter()
+                    .zip(&s.tab_lines)
+                    .filter_map(|(t, l)| l.map(|_| (*t, s.bottom + 8.0)))
+                    .collect::<Vec<_>>()
+            })
+            .collect();
         for it in &list.items {
             if let Item::Line {
                 x0,
@@ -186,13 +213,28 @@ fn every_note_is_drawn_and_stems_are_long_enough() {
                 x1,
                 y1,
                 w,
-                owner: Some(_),
+                owner: Some(id),
             } = it
             {
-                if (x0 - x1).abs() < 1e-4 && (*w - 0.12).abs() < 1e-4 {
+                let in_tab = tab_rows.iter().any(|(a, z)| *y0 >= *a && *y0 <= *z);
+                if (x0 - x1).abs() < 1e-4 && (*w - 0.12).abs() < 1e-4 && !in_tab {
                     let len = (y1 - y0).abs();
+                    // r45:tab-staff — a chord's stem also spans its heads (the guitar's
+                    // strummed E minor, two octaves).
+                    let start = p.parts[0]
+                        .notes
+                        .iter()
+                        .find(|n| n.id == *id)
+                        .map(|n| n.start);
+                    let chord = p.parts[0]
+                        .notes
+                        .iter()
+                        .filter(|n| Some(n.start) == start)
+                        .count()
+                        > 2;
+                    let most = if chord { 14.0 } else { 9.0 };
                     assert!(
-                        (2.5..9.0).contains(&len),
+                        (2.5..most).contains(&len),
                         "{}: a stem {len} long at {x0}",
                         p.name
                     );

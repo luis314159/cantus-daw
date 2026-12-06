@@ -94,8 +94,14 @@ pub fn time_width(sig: TimeSignature) -> f32 {
 }
 
 pub fn draw_time(sig: TimeSignature, x: f32, out: &mut Vec<Item>) {
+    draw_time_on(sig, x, 2.0, out);
+}
+
+/// r45:tab-staff — a time signature centred on `mid` (a staff's middle line, a tablature
+/// staff's middle).
+pub fn draw_time_on(sig: TimeSignature, x: f32, mid: f32, out: &mut Vec<Item>) {
     let total = time_width(sig);
-    for (n, y) in [(sig.numerator, 1.0f32), (sig.denominator, 3.0)] {
+    for (n, y) in [(sig.numerator, mid - 1.0), (sig.denominator, mid + 1.0)] {
         let digits: Vec<Glyph> = n
             .to_string()
             .chars()

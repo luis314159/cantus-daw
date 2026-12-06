@@ -500,6 +500,7 @@ impl CantusApp {
             let bar = map.bar_end(Ticks(end.max(1) - 1)).0;
             let mut track = self.bus.new_track(part.name.clone());
             track.score.tab = part.tab.clone(); // r45:roll-views — a fretted part's tuning
+            track.score.tab_staff = part.tab_staff; // r45:tab-staff — and how it is written
             let mut clip = self
                 .bus
                 .new_clip(part.name.clone(), Ticks::ZERO, Ticks(bar.max(1)));
