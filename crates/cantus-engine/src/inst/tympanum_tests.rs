@@ -788,11 +788,16 @@ const GOLDEN_GROOVE: [(usize, u8, u8); 18] = [
 ];
 
 /// Models 1, 2 and 3 — `DSP_VERSION` 25. Recorded 2026-12-05 from the code beta.19 and beta.20
-/// shipped (no sample moved at the pinning: ADR 0173).
+/// shipped (no sample moved at the pinning: ADR 0173; model 3 was `0x9974_d521_dad3_1d6f`).
+///
+/// Model 3 re-blessed the same day for the struck ride (ADR 0174: the bow, the bell and the edge
+/// struck under model 7): against the pinned groove, max |Δ| 0.63, RMS of Δ −23.8 dBFS, the
+/// groove's RMS 0.1195 → 0.1274 (+0.55 dB) (`golden_delta.py`). Models 1 and 2 the same bits,
+/// key 59 at zone −1 included.
 const GOLDEN_UNIT: [u64; 3] = [
     0xfb10_7f0c_a170_0a4e,
     0x3439_f0cb_21ea_4fd2,
-    0x9974_d521_dad3_1d6f,
+    0x7b43_c50f_4211_de3c,
 ];
 
 /// **T-51, the mono-microphone test** (DESIGN section 7.5; ADR 0174): the struck ride is heard

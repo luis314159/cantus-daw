@@ -3758,3 +3758,23 @@ vibrato rocks the hand. The body, the head and the face are a baked picture that
   chain is built its ratios have to be re-measured against it and may go to zero. The test that
   keeps this honest already exists and measures the render rather than the setting
   (`plate::field::tests::the_field_puts_the_late_spectrum_where_the_recording_is`).
+
+<!-- r45:tympanum -->
+- **Model 7's plates after round 45** (`docs/round45/tympanum.md`, ADR 0174). The ride is struck
+  in the kit (bow, bell, edge; two lanes; the golden moved on purpose). What it left, in order:
+  1. **The bell**: nearer the recording as the tables than as the plate (8.0–9.9 against
+     5.4–7.5 dB a cell). Two measured causes, neither a drive: its first 20 ms 5–22 dB short (a
+     click of its own per zone — the study's +13–18 dB at 198–300 Hz and 1.6–5 kHz) and its top
+     ringing far too long (+9 to +24 dB past 400 ms over 3 kHz: the bell's modes die faster,
+     which needs the zone to choose *which* modes it drives, by their decays or their shapes).
+  2. **The hi-hat** (closed, open, the foot; the pedal's position continuous: the design's clutch
+     ring, §2), **the crashes** (their running transfer and the arrest ceiling, §4) and the
+     china: still model 6 under `model` 3. The crash data is in a different shape from the ride's
+     (`crash-data/partials-*.json`: no close microphone, 64 stable lines), so `emit_plate.py`
+     has to learn it first.
+  3. **A plate's bake** (ADR 0169): its takes must hold two lanes (and a zone each), and
+     `can_bake` refuses a plate until they do.
+  4. **The plates in the air exchange**: a ride heard by the snare's wires, the kick heard by the
+     ride — unmeasured, left out.
+  5. **The ride's own low-knee transfer at 500 Hz** (§3.3) and the attack's centroid on soft
+     strokes (G4: 35–43 % dark at soft and mid).
