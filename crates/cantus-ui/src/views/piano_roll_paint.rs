@@ -657,7 +657,8 @@ pub(super) fn notes(
             let label = (geo.key_h >= 9.0).then(|| geo.axis.name_ref(lane));
             note(b, r, &ink, look, hover == Some(n.id), label, s);
             if let Some(tq) = n.tech {
-                tech_marks(b, r, &tq, &ink, s); // r45:roll (ADR 0170)
+                let fill = ink.fill(n.velocity as f32 / 127.0);
+                tech_marks(b, r, &tq, &ink, fill, s); // r45:roll (ADR 0170)
             }
         }
         drawn += 1;
@@ -1040,6 +1041,7 @@ fn tech_marks(
     r: Rect,
     tq: &cantus_core::play_profile::NoteTech,
     ink: &NoteInk,
+    fill: egui::Color32,
     s: &Style,
 ) {
     use super::glyph;
@@ -1057,15 +1059,12 @@ fn tech_marks(
             glyph::mark(b, c, h, glyph::glyph_of(*id), ink.label);
         }
     } else {
-        let k = (r.height().min(r.width()) * 0.5).min(s.s(7.0));
-        let col = glyph::ink(first, ink.label, &s.t);
-        b.polygon(
-            &[
-                egui::pos2(r.right() - k, r.top()),
-                egui::pos2(r.right(), r.top()),
-                egui::pos2(r.right(), r.top() + k),
-            ],
-            col,
+        // A cap the note's full height at its end, in the technique's colour: seen at any zoom.
+        let w = s.s(4.0).max(r.height() * 0.8).min(r.width() * 0.4);
+        let col = glyph::ink_on(first, ink.label, &s.t, fill);
+        b.rect(
+            egui::Rect::from_min_max(egui::pos2(r.right() - w, r.top()), r.right_bottom()),
+            Fill::Solid(col),
         );
     }
 }

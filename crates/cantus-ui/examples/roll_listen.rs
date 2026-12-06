@@ -23,6 +23,13 @@ use std::sync::Arc;
 
 const RATE: u32 = 48_000;
 
+/// A technique and its value.
+type Techs<'a> = &'a [(TechId, i16)];
+/// A guitar case: its name, its key, its techniques, the key of the note it connects from.
+type Case<'a> = (&'a str, u8, Techs<'a>, Option<u8>);
+/// A violin case: its name, its key, its techniques.
+type VCase<'a> = (&'a str, u8, Techs<'a>);
+
 fn with(ids: &[(TechId, i16)]) -> Option<NoteTech> {
     let mut n = NoteTech::EMPTY;
     for (id, v) in ids {
@@ -96,7 +103,7 @@ fn main() {
     std::fs::create_dir_all(&out).expect("out");
     // The guitar: each technique after the plain note it changes (60 BPM: a beat a second).
     let g = song(InstrumentKind::Sampler, "smp.preset.nylon", 60.0);
-    let cases: &[(&str, u8, &[(TechId, i16)], Option<u8>)] = &[
+    let cases: &[Case] = &[
         ("palm-mute", 45, &[(tech::PALM_MUTE, 0)], None),
         ("dead-note", 45, &[(tech::DEAD_NOTE, 0)], None),
         ("harmonic", 64, &[(tech::HARMONIC, 2)], None),
@@ -149,7 +156,7 @@ fn main() {
     write(&out, "guitar-strum", &rendered(p, notes, 8));
     // The violin: arco, then each technique.
     let v = song(InstrumentKind::BowedString, "arcus.preset.violin", 60.0);
-    let vcases: &[(&str, u8, &[(TechId, i16)])] = &[
+    let vcases: &[VCase] = &[
         ("harmonic", 81, &[(tech::HARMONIC, 2)]),
         ("col-legno-battuto", 69, &[(tech::COL_LEGNO, 0)]),
         ("col-legno-tratto", 69, &[(tech::COL_LEGNO_TRATTO, 0)]),

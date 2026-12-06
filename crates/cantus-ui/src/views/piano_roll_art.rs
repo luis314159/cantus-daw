@@ -232,12 +232,18 @@ pub(super) fn paint(
         match n.art() {
             // r45:roll — the note's other techniques (ADR 0170): their marks stacked upward.
             None if n.tech.is_some() => {
+                // r45:roll — the pick's direction: a guitar's ㄇ and V are the bow's signs.
+                if let Some(dir) = n.tech.and_then(|q| q.dir) {
+                    if bow_y - h * 0.5 > lane.top() {
+                        paint_bow(b, pos2(x, bow_y), h * 0.9, dir, ink);
+                    }
+                }
                 let mut y = art_y;
                 for tq in n.tech.iter().flat_map(|q| q.iter()) {
                     if y - h * 0.5 < lane.top() {
                         break;
                     }
-                    let col = super::glyph::ink(tq.id, ink, t);
+                    let col = super::glyph::ink_on(tq.id, ink, t, t.panel);
                     super::glyph::mark(b, pos2(x, y), h * 0.9, super::glyph::glyph_of(tq.id), col);
                     y -= h * 1.15;
                 }
@@ -266,7 +272,7 @@ pub(super) fn paint(
                     if y - h * 0.5 < lane.top() {
                         break;
                     }
-                    let col = super::glyph::ink(tq.id, ink, t);
+                    let col = super::glyph::ink_on(tq.id, ink, t, t.panel);
                     super::glyph::mark(b, pos2(x, y), h * 0.9, super::glyph::glyph_of(tq.id), col);
                     top = y;
                 }
@@ -529,6 +535,48 @@ fn menu_items(current: Option<NoteArt>) -> (Vec<Row>, Vec<Option<Change>>) {
     (rows, picks)
 }
 
+/// r45:roll — the brush's technique on the note whose column `x` is in, merged into the
+/// stroke's one undo step (ADR 0170). A note already holding it is left alone.
+fn paint_brush(
+    app: &mut CantusApp,
+    geo: &Geo<'_>,
+    track: TrackId,
+    clip: ClipId,
+    x: f32,
+    brush: cantus_core::play_profile::TechId,
+) {
+    use cantus_core::play_profile::{NoteTech, Tech};
+    let Some(c) = clip_of(app, track, clip) else {
+        return;
+    };
+    let Some(id) = note_at(geo, c, x) else {
+        return;
+    };
+    // A chord's notes share the column: every note starting there takes it.
+    let Some(start) = c.note(id).map(|n| n.start) else {
+        return;
+    };
+    let techs: Vec<_> = c
+        .notes
+        .iter()
+        .filter(|n| n.start == start && !n.tech.is_some_and(|q| q.has(brush)))
+        .map(|n| {
+            (
+                n.id,
+                n.tech
+                    .unwrap_or(NoteTech::EMPTY)
+                    .with(Tech::of(brush))
+                    .non_empty(),
+            )
+        })
+        .collect();
+    if techs.is_empty() {
+        return;
+    }
+    let key = cantus_core::MergeKey::of(&("tech-lane", clip.0, app.piano_roll.tech_stroke));
+    app.exec_merging(Command::SetNoteTech { track, clip, techs }, key);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -592,46 +640,4 @@ mod tests {
                 + (1 + 5)
         );
     }
-}
-
-/// r45:roll — the brush's technique on the note whose column `x` is in, merged into the
-/// stroke's one undo step (ADR 0170). A note already holding it is left alone.
-fn paint_brush(
-    app: &mut CantusApp,
-    geo: &Geo<'_>,
-    track: TrackId,
-    clip: ClipId,
-    x: f32,
-    brush: cantus_core::play_profile::TechId,
-) {
-    use cantus_core::play_profile::{NoteTech, Tech};
-    let Some(c) = clip_of(app, track, clip) else {
-        return;
-    };
-    let Some(id) = note_at(geo, c, x) else {
-        return;
-    };
-    // A chord's notes share the column: every note starting there takes it.
-    let Some(start) = c.note(id).map(|n| n.start) else {
-        return;
-    };
-    let techs: Vec<_> = c
-        .notes
-        .iter()
-        .filter(|n| n.start == start && !n.tech.is_some_and(|q| q.has(brush)))
-        .map(|n| {
-            (
-                n.id,
-                n.tech
-                    .unwrap_or(NoteTech::EMPTY)
-                    .with(Tech::of(brush))
-                    .non_empty(),
-            )
-        })
-        .collect();
-    if techs.is_empty() {
-        return;
-    }
-    let key = cantus_core::MergeKey::of(&("tech-lane", clip.0, app.piano_roll.tech_stroke));
-    app.exec_merging(Command::SetNoteTech { track, clip, techs }, key);
 }
