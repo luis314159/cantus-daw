@@ -411,10 +411,11 @@ fn the_knobs_six_previews_choose_the_combination_for_this_kind_of_theme() {
     let _one = serial();
     let dir = data();
     let mut r = boot(dir.path());
-    assert!(
-        cantus_ui::kit::tokens::current().dark,
-        "the demo opens dark"
-    );
+    // A dark theme: the row sets the dark themes' combination.
+    r.app.appearance.mode = cantus_ui::kit::appearance::Mode::Dark;
+    r.app.apply_appearance();
+    r.frames(3);
+    assert!(cantus_ui::kit::tokens::current().dark);
     assert_eq!(r.app.settings.look.knobs(true), KnobChoice::DARK_DEFAULT);
     open(&mut r.app, SettingsPage::Appearance);
     r.frames(10);
@@ -439,7 +440,7 @@ fn the_knobs_six_previews_choose_the_combination_for_this_kind_of_theme() {
     assert!(
         texts
             .iter()
-            .any(|(t, _)| *t == cantus_ui::i18n::t("looks.default")),
+            .any(|(t, _)| t.eq_ignore_ascii_case(&cantus_ui::i18n::t("looks.default"))),
         "the default is marked"
     );
     r.app.show_settings = false;

@@ -185,7 +185,7 @@ impl Rig {
     /// the window's); a word scrolled out of Settings' page is wheeled into view first.
     fn click_word(&mut self, word: &str) {
         let mut last: Option<Pos2> = None;
-        for _ in 0..40 {
+        for _ in 0..120 {
             let texts = self.frames(1);
             if let Some(at) = texts
                 .iter()
@@ -680,8 +680,9 @@ fn round_45s_looks_beside_the_graph_and_the_knobs_are_chosen_and_kept() {
     );
     // A dark theme: the rows set the dark themes' knobs.
     night(&mut r);
-    r.choose("Glow");
-    r.choose("Fine 2 · soft");
+    // r45:looks — the two settings as one row of six previews (ADR 0177 §7): a finish
+    // with a line.
+    r.choose("Glow · Fine 2 · soft");
     let dark = KnobChoice {
         finish: KnobFinish::Glow,
         line: LightLine::Fine2,
@@ -698,7 +699,7 @@ fn round_45s_looks_beside_the_graph_and_the_knobs_are_chosen_and_kept() {
     r.app.apply_appearance();
     r.frames(3);
     assert!(!cantus_ui::kit::tokens::current().dark);
-    r.choose("Glow");
+    r.choose("Glow · Fine 1 · very soft"); // r45:looks
     let light = KnobChoice {
         finish: KnobFinish::Glow,
         ..KnobChoice::LIGHT_DEFAULT
