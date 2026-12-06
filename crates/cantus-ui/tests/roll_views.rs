@@ -33,6 +33,9 @@ fn assembled(project: Option<Project>) -> CantusApp {
     CantusApp::assemble(&ctx, files, project, engine, None, None, None, false)
 }
 
+/// A note's techniques and their values, as the parts below write them.
+type Techs = &'static [(TechId, i16)];
+
 fn with(ids: &[(TechId, i16)]) -> Option<NoteTech> {
     let mut n = NoteTech::EMPTY;
     for (id, v) in ids {
@@ -57,7 +60,7 @@ fn guitar() -> Project {
         n.tech = Some(t);
         c.notes.push(n);
     }
-    let line: &[(i64, u8, &[(TechId, i16)])] = &[
+    let line: &[(i64, u8, Techs)] = &[
         (2, 40, &[(tech::PALM_MUTE, 0)]),
         (3, 40, &[(tech::PALM_MUTE, 0)]),
         (4, 40, &[(tech::DEAD_NOTE, 0)]),
