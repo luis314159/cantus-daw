@@ -630,3 +630,45 @@ fn cantus_guitar_part_writes_its_linked_tab_and_reads_back_the_same() {
         assert_eq!(back.parts[0].tab_staff, Some(shown));
     }
 }
+
+#[test]
+fn a_strum_spread_by_the_strum_tool_reads_as_one_chord() {
+    // The strum tool spreads a chord's notes over up to a thirty-second (each string a few
+    // ticks after the last): the staff and the tab still show one chord, nothing tied.
+    let mut p = samples::guitar();
+    for (k, n) in p.parts[0]
+        .notes
+        .iter_mut()
+        .filter(|n| (9..=14).contains(&n.id))
+        .enumerate()
+    {
+        let d = k as i64 * 22;
+        n.start += d;
+        n.len -= d;
+    }
+    let e = engraved(&p, format_wrap());
+    let list = &e.pages[0].list;
+    let xs: Vec<i64> = list
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Glyph {
+                glyph,
+                x,
+                owner: Some(o),
+                ..
+            } if (9..=14).contains(o) && glyph.name().starts_with("notehead") => {
+                Some((x * 100.0).round() as i64)
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(xs.len(), 6, "one head each: {xs:?}");
+    let fs = frets(list);
+    let chord: Vec<&(String, f32, f32, u64)> =
+        fs.iter().filter(|f| (9..=14).contains(&f.3)).collect();
+    assert_eq!(chord.len(), 6);
+    assert!(chord
+        .iter()
+        .all(|f| (f.1 - chord[0].1).abs() < 1e-4 && !f.0.starts_with('(')));
+}

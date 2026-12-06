@@ -82,9 +82,16 @@ fn pane(out: &Path, p: &Passage, lang: &str) {
                 p.name,
                 (zoom * 100.0) as u32
             ));
-            shoot(&ctx, egui::vec2(1240.0, 430.0), zoom, 3, Some(&path), |ui| {
-                cantus_ui::views::score_view::show(&mut app, ui);
-            });
+            shoot(
+                &ctx,
+                egui::vec2(1240.0, 430.0),
+                zoom,
+                3,
+                Some(&path),
+                |ui| {
+                    cantus_ui::views::score_view::show(&mut app, ui);
+                },
+            );
             println!("{}", path.display());
         }
     }

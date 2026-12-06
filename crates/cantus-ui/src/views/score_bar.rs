@@ -139,7 +139,9 @@ pub fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, scope: Scope, place: Plac
             96.0,
             || t("score.tab_staff_tip"),
         ) {
-            radio(app, &r, track, &choices, shown, |s, v| s.tab_staff = Some(v));
+            radio(app, &r, track, &choices, shown, |s, v| {
+                s.tab_staff = Some(v)
+            });
         }
     }
     let split_key = SPLITS

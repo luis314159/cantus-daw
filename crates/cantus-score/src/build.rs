@@ -161,6 +161,8 @@ fn build_part(song: &Song, src: &PartSource, spans: &[BarSpan], start: i64, end:
             ..*n
         })
         .collect();
+    let mut notes = notes;
+    unspread(&mut notes, &src.techs); // r45:tab-staff
     let (read, windows) = read::read(&notes, spans, s.grid);
     // r45:tab-staff — a part written with its tablature reads on one staff (the tab's
     // rhythm is that staff's).
@@ -212,6 +214,33 @@ fn build_part(song: &Song, src: &PartSource, spans: &[BarSpan], start: i64, end:
         place_dynamics(&mut part, spans);
     }
     part
+}
+
+/// r45:tab-staff — a strummed chord (notes with a stroke's direction, started within a
+/// thirty-second of the first: `cantus_core::tab::CHORD_WINDOW`, the spread the strum tool
+/// gives them) reads as one chord at its first note's start, each note ending where it ends —
+/// as Guitar Pro writes a strum: one chord, its arrow, not a run of thirty-seconds tied over.
+fn unspread(notes: &mut [SourceNote], techs: &crate::build::Techs) {
+    let strum = |n: &SourceNote| techs.get(&n.id).is_some_and(|t| t.dir.is_some());
+    notes.sort_by_key(|n| (n.start, n.pitch, n.id));
+    let mut i = 0;
+    while i < notes.len() {
+        if !strum(&notes[i]) {
+            i += 1;
+            continue;
+        }
+        let first = notes[i].start;
+        let mut j = i + 1;
+        while j < notes.len()
+            && notes[j].start - first < cantus_core::tab::CHORD_WINDOW.0
+            && strum(&notes[j])
+        {
+            notes[j].len += notes[j].start - first;
+            notes[j].start = first;
+            j += 1;
+        }
+        i = j;
+    }
 }
 
 /// r45:tab-staff — each note's string and fret, as the tab lane finds them: the part's own
