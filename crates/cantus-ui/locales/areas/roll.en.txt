@@ -92,3 +92,4 @@ roll.map.done = Done
 roll.map.key_text = key {key}, velocity {vel}
 roll.map.cc_text = CC {cc} = {value}
 roll.map.program_text = program {program}
+roll.map.remove = Remove this row

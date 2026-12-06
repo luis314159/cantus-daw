@@ -1407,7 +1407,7 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
   roll: barra › *Técnica* › *Palm mute*; dibuja cuatro corcheas en A2 (se dibujan con palm
   mute). Elige *Ninguna*, mantén **X** y dibuja dos notas (notas muertas); mantén **M**
   sobre la rejilla y dibuja (palm mute aunque la técnica sea otra). Selecciona un acorde de
-  seis notas: barra › *Rasgueo* › *Rasguear abajo*; luego *Ritmo* `↓·↓↑✕↑↓↑` › *Llenar el
+  seis notas: barra › *Rasgueo* › *Rasguear abajo*; luego *Ritmo* `↓·↓↑×↑↓↑` › *Llenar el
   tramo…*. Escucha: ¿suena como lo pensaste? ¿Más rápido que en Cubase o Logic? (tu juicio)
 - [ ] **El carril de técnicas.** Menú de carriles › *Articulación*: con una técnica elegida,
   arrastra por el carril — cada nota que cruzas la toma (un solo paso de deshacer).

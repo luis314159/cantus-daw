@@ -43,14 +43,14 @@ roll takes the mixer's bare M only while the pointer is over its grid with a dra
 instrument with a palm mute; the technique lane (the articulation lane, widened: every
 technique's mark, and with a brush a drag paints it across the notes, one undo step); each
 note's techniques as marks at its right end, or a corner in the technique's colour on a note too
-small for them (never text); the *Strum* field (down, up, the spread, a rhythm strip of ↓ ↑ ✕
+small for them (never text); the *Strum* field (down, up, the spread, a rhythm strip of ↓ ↑ ×
 and rests filling the selection's span, one undo step).
 
 **The technique map's editor** (`views/piano_roll_map.rs`). On a hosted instrument's track
 the roll's toolbar has *Technique map* (beside `roll-views`' *Import Expression Map…*); it opens
 a window drawn with the kit: a row for the note without a technique (the ordinario) and one per
 mapped technique — the technique, what it sends (*Key*, *CC*, *Program*, a segmented choice),
-its number and value (fields with ‹ ›, Shift an octave or ten), *Learn* and ✕. *Learn* arms the
+its number and value (fields with ‹ ›, Shift an octave or ten), *Learn* and a × (remove). *Learn* arms the
 row; the next key pressed (its key and velocity), controller moved (never a channel-mode
 message) or program chosen on any MIDI port becomes its message — taken in the controllers'
 frame before a mapping or a MIDI learn sees it — and the status line says what was learnt

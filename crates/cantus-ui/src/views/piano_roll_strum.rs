@@ -49,7 +49,8 @@ impl Stroke {
         match self {
             Stroke::Down => "↓",
             Stroke::Up => "↑",
-            Stroke::Chuck => "✕",
+            // × (U+00D7): the interface's faces have it; ✕ (U+2715) they draw as "?".
+            Stroke::Chuck => "×",
             Stroke::Rest => "·",
         }
     }
@@ -59,7 +60,7 @@ impl Stroke {
             .filter_map(|c| match c {
                 'D' | 'd' | '↓' => Some(Stroke::Down),
                 'U' | 'u' | '↑' => Some(Stroke::Up),
-                'X' | 'x' | '✕' => Some(Stroke::Chuck),
+                'X' | 'x' | '✕' | '×' => Some(Stroke::Chuck),
                 '-' | '.' | '·' | '_' => Some(Stroke::Rest),
                 _ => None,
             })

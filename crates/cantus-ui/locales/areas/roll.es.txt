@@ -92,3 +92,4 @@ roll.map.done = Listo
 roll.map.key_text = tecla {key}, velocidad {vel}
 roll.map.cc_text = CC {cc} = {value}
 roll.map.program_text = programa {program}
+roll.map.remove = Quitar esta fila

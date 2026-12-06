@@ -331,7 +331,7 @@ pub fn row_name(map: &TechMap, row: Row) -> String {
 }
 
 /// The table's columns at 100 %: technique, kind, number, value, learn, remove.
-const COLS: [f32; 6] = [176.0, 156.0, 96.0, 84.0, 92.0, 28.0];
+const COLS: [f32; 6] = [176.0, 192.0, 96.0, 84.0, 92.0, 28.0];
 const GAP: f32 = 6.0;
 const ROW_H: f32 = 26.0;
 
@@ -450,6 +450,12 @@ fn row(ui: &mut egui::Ui, map: &TechMap, r: Row, learning: Option<Row>) -> Optio
     };
     for (i, (v, second)) in [(&a, false), (&b, true)].into_iter().enumerate() {
         let on = first.is_some() && !(second && matches!(first, Some(TechOut::Program { .. })));
+        if !on {
+            // Nothing to set here (a program has no value; a row that sends nothing): a dash.
+            let at = c[2 + i].shrink2(egui::vec2(s.s(26.0), 0.0));
+            words(ui, at, &s, "—", s.t.text_dim);
+            continue;
+        }
         let name = if second {
             "roll.map.value"
         } else {
@@ -458,7 +464,6 @@ fn row(ui: &mut egui::Ui, map: &TechMap, r: Row, learning: Option<Row>) -> Optio
         let (_, clicks) = crate::kit::widgets::MenuField::new(v)
             .list(false)
             .steppers(true)
-            .enabled(on)
             .name(name)
             .id(id.with(("v", i)))
             .show_at(ui, c[2 + i]);
@@ -478,19 +483,45 @@ fn row(ui: &mut egui::Ui, map: &TechMap, r: Row, learning: Option<Row>) -> Optio
         ask = Some(Ask::Learn(r));
     }
     let can_remove = r != Row::Default || first.is_some();
-    if can_remove
-        && key_at(
-            ui,
-            c[5],
-            id.with("remove"),
-            "✕",
-            crate::kit::dialog::Kind::Quiet,
-        )
-        .clicked()
-    {
+    if can_remove && remove_key(ui, c[5], id.with("remove")).clicked() {
         ask = Some(Ask::Remove(r));
     }
     ask
+}
+
+/// The row's remove key: a drawn × (as the dialog's close key), a well under the hand.
+fn remove_key(ui: &egui::Ui, r: egui::Rect, id: egui::Id) -> egui::Response {
+    let s = crate::kit::Style::current();
+    let resp = ui.interact(r, id, egui::Sense::click());
+    let resp = crate::views::hint::said_with(resp, || t("roll.map.remove"));
+    let hot = resp.hovered();
+    crate::kit::with_brush(ui.painter(), |b| {
+        b.register(
+            r,
+            "remove",
+            &[crate::kit::Tok::Text, crate::kit::Tok::TextDim],
+            &[],
+        );
+        if hot {
+            b.rrect(
+                r,
+                s.s(4.0),
+                crate::kit::Fill::Solid(crate::kit::color::mix(s.t.menu, s.t.text, 0.10)),
+            );
+        }
+        let c = r.center();
+        let (a, w) = (s.s(4.0), s.s(1.5));
+        let ink = if hot { s.t.text } else { s.t.text_dim };
+        b.segment(
+            c - egui::Vec2::splat(a),
+            c + egui::Vec2::splat(a),
+            w,
+            ink,
+            true,
+        );
+        b.segment(c + egui::vec2(-a, a), c + egui::vec2(a, -a), w, ink, true);
+    });
+    resp
 }
 
 fn row_index(r: Row) -> usize {
