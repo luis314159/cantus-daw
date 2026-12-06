@@ -903,30 +903,68 @@ impl NoteTech {
         Ok(n)
     }
 
-    /// The words of a stored note read back: as [`Self::from_words`], a value out of range
-    /// brought into it and a string no tuning has dropped ([`Self::repaired`]) — a hand edit
-    /// never stops a song from loading. A word that names no technique is still an error.
+    /// The words of a stored note read back — never an error (r45 fix-engine, review E4: a
+    /// hand edit never stops a song from loading). What can be read is kept, brought into
+    /// range ([`Self::repaired`]); what cannot is dropped with a warning: a word no technique
+    /// has, a second technique of one group, a direction no bow has, a string no tuning has.
+    /// A value past any integer is its range's end on its side; a value that is no number is
+    /// the technique's default.
     pub fn from_stored_words<S: AsRef<str>>(words: &[S]) -> Result<NoteTech, String> {
-        let mut clean: Vec<String> = Vec::with_capacity(words.len());
+        let mut n = NoteTech::EMPTY;
+        let mut dropped: Vec<&str> = Vec::new();
         for w in words {
             let w = w.as_ref();
-            match w.split_once('=') {
-                Some((a, v)) if TechId::parse(a).is_some() => {
-                    let v: i16 = v
-                        .parse::<i64>()
-                        .map_err(|_| format!("bad value: {w}"))?
-                        .clamp(i64::from(i16::MIN), i64::from(i16::MAX))
-                        as i16;
-                    let t = Tech::with(TechId::parse(a).unwrap_or_default(), v);
-                    clean.push(format!("{a}={}", t.param().clamp(v)));
+            match w {
+                "dir.down" => n.dir = Some(Bow::Down),
+                "dir.up" => n.dir = Some(Bow::Up),
+                _ => {
+                    if let Some(s) = w.strip_prefix("string.") {
+                        match s.parse::<u8>() {
+                            Ok(s) if (1..=MAX_STRING).contains(&s) => n.string = Some(s),
+                            _ => dropped.push(w),
+                        }
+                        continue;
+                    }
+                    let (name, value) = match w.split_once('=') {
+                        Some((a, v)) => (a, Some(v)),
+                        None => (w, None),
+                    };
+                    let Some(id) = TechId::parse(name) else {
+                        dropped.push(w);
+                        continue;
+                    };
+                    if n.get(id.group()).is_some() {
+                        dropped.push(w);
+                        continue;
+                    }
+                    let param = Tech::of(id).param();
+                    let (lo, hi) = param.range();
+                    let v = match value.map(str::trim) {
+                        None => 0,
+                        Some(v) => match v.parse::<i64>() {
+                            Ok(x) => x.clamp(i64::from(lo), i64::from(hi)) as i16,
+                            // Digits past any integer: the range's end on their side.
+                            Err(_) if is_integer(v) => {
+                                if v.starts_with('-') {
+                                    lo
+                                } else {
+                                    hi
+                                }
+                            }
+                            Err(_) => {
+                                dropped.push(w);
+                                0
+                            }
+                        },
+                    };
+                    n = n.with(Tech::with(id, param.clamp(v)));
                 }
-                _ => match w.strip_prefix("string.").map(str::parse::<u8>) {
-                    Some(Ok(s)) if !(1..=MAX_STRING).contains(&s) => {}
-                    _ => clean.push(w.to_string()),
-                },
             }
         }
-        NoteTech::from_words(&clean)
+        if !dropped.is_empty() {
+            log::warn!("a stored note's techniques: left out what cannot be read: {dropped:?}");
+        }
+        Ok(n.repaired())
     }
 
     /// The techniques a bowed or recorded-string note held before round 45 (ADR 0158, 0162),
@@ -979,6 +1017,12 @@ impl NoteTech {
             string: self.string,
         })
     }
+}
+
+/// r45 fix-engine — digits with an optional sign (a number too long for any integer).
+fn is_integer(v: &str) -> bool {
+    let d = v.strip_prefix(['-', '+']).unwrap_or(v);
+    !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())
 }
 
 /// The technique an articulation of ADR 0158 is.

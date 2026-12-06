@@ -18,6 +18,9 @@ thiserror.workspace = true
 # what makes its sound (both MIT/Apache-2.0, already in the workspace).
 serde_json.workspace = true
 sha2.workspace = true
+# r45 fix-engine (review E4): a stored note's word that cannot be read is dropped with a
+# warning, never a failed load (the facade only: the application chooses the logger).
+log.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

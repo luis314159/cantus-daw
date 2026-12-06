@@ -159,3 +159,38 @@ fn a_tuning_past_the_limits_fingers_nothing_and_never_panics() {
         assert_eq!(t.pitch_at(1, 0), None);
     }
 }
+
+// ---- E4 (the second review): a stored note's words never fail a load ----
+
+#[test]
+fn a_stored_note_s_words_never_fail_a_load() {
+    let read = |json: &str| -> NoteTech {
+        serde_json::from_str(json).unwrap_or_else(|e| panic!("{json}: {e}"))
+    };
+    // A string no tuning has, or no number at all: dropped, the rest kept.
+    for w in [
+        r#"["string.300","palm_mute"]"#,
+        r#"["string.x","palm_mute"]"#,
+    ] {
+        let n = read(w);
+        assert_eq!(n.string, None, "{w}");
+        assert!(n.has(tech::PALM_MUTE), "{w}");
+    }
+    // Values past any integer: brought to the range's end on their side.
+    let n = read(r#"["bend=99999999999999999999999"]"#);
+    assert_eq!(n.value_of(tech::BEND), Some(1200));
+    let n = read(r#"["bend=-99999999999999999999999"]"#);
+    assert_eq!(n.value_of(tech::BEND), Some(-1200));
+    // A value that is no number: the technique at its default.
+    assert_eq!(read(r#"["bend=abc"]"#).value_of(tech::BEND), Some(0));
+    // A word no technique has, a second of one group, a direction no bow has: dropped.
+    let n = read(r#"["no_such_technique","staccato","pizzicato","dir.sideways"]"#);
+    assert!(n.has(tech::STACCATO) && !n.has(tech::PIZZICATO));
+    assert_eq!(n.dir, None);
+    // What is whole reads as written.
+    let n = read(r#"["palm_mute","bend=200","dir.up","string.2"]"#);
+    assert_eq!(
+        n.words(),
+        vec!["palm_mute", "bend=200", "dir.up", "string.2"]
+    );
+}
