@@ -160,7 +160,8 @@ impl Bowing {
     pub fn touched(self, n: u8, z0: f64) -> Bowing {
         let beta = (self.beta * n.max(1) as f64).min(MAX_BETA);
         let (lo, hi) = limits(z0, self.speed, beta);
-        let place = ((self.force - self.f_min) / (self.f_max - self.f_min).max(1e-9)).clamp(0.0, 1.0);
+        let place =
+            ((self.force - self.f_min) / (self.f_max - self.f_min).max(1e-9)).clamp(0.0, 1.0);
         Bowing {
             speed: self.speed,
             beta,
@@ -416,8 +417,8 @@ pub struct Voice {
     /// r45:roll — the note's touched harmonic (its partial; 0 none) and col legno (ADR 0171).
     harm: u8,
     wood: Option<super::Wood>,
-    sus: [f32; SPAN],    // r42:arcus-upper
-    tmp: [f32; SPAN],    // r42:arcus-upper
+    sus: [f32; SPAN], // r42:arcus-upper
+    tmp: [f32; SPAN], // r42:arcus-upper
     bow_on: bool,
     stop_lift: bool,
     /// The closed loop's trim on the table's correction, cents.

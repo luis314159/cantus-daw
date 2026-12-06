@@ -1858,7 +1858,7 @@ impl Project {
             record_tap: Default::default(), // r40:pads
             sidechain: None,                // r41:fides-input
             tuning: Default::default(),     // r42:contract
-            tech_map: None, // r45:roll
+            tech_map: None,                 // r45:roll
         }
     }
 

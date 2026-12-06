@@ -86,7 +86,11 @@ impl TechId {
             return Some(d.id);
         }
         if let Some(n) = name.strip_prefix("user:") {
-            return n.parse::<u16>().ok().filter(|n| *n < 0x4000).map(TechId::user);
+            return n
+                .parse::<u16>()
+                .ok()
+                .filter(|n| *n < 0x4000)
+                .map(TechId::user);
         }
         let hex = |s: &str| u16::from_str_radix(s, 16).ok();
         if let Some(h) = name.strip_prefix("m2:").and_then(hex) {
@@ -308,42 +312,273 @@ use Param::{Cents, None as P0, Partial, Semitones};
 
 /// The registry: every technique Cantus names. **Append only**; a name is never changed.
 pub static TECHS: &[TechDef] = &[
-    def(tech::SUSTAIN, "sustain", "roll.tech.sustain", Stroke, P0, G::Line),
-    def(tech::LEGATO, "legato", "roll.tech.legato", Stroke, P0, G::Tie),
-    def(tech::STACCATO, "staccato", "roll.tech.staccato", Stroke, P0, G::Dot),
-    def(tech::SPICCATO, "spiccato", "roll.tech.spiccato", Stroke, P0, G::Wedge),
-    def(tech::PIZZICATO, "pizzicato", "roll.tech.pizzicato", Stroke, P0, G::Plus),
-    def(tech::TREMOLO, "tremolo", "roll.tech.tremolo", Stroke, P0, G::Slashes),
+    def(
+        tech::SUSTAIN,
+        "sustain",
+        "roll.tech.sustain",
+        Stroke,
+        P0,
+        G::Line,
+    ),
+    def(
+        tech::LEGATO,
+        "legato",
+        "roll.tech.legato",
+        Stroke,
+        P0,
+        G::Tie,
+    ),
+    def(
+        tech::STACCATO,
+        "staccato",
+        "roll.tech.staccato",
+        Stroke,
+        P0,
+        G::Dot,
+    ),
+    def(
+        tech::SPICCATO,
+        "spiccato",
+        "roll.tech.spiccato",
+        Stroke,
+        P0,
+        G::Wedge,
+    ),
+    def(
+        tech::PIZZICATO,
+        "pizzicato",
+        "roll.tech.pizzicato",
+        Stroke,
+        P0,
+        G::Plus,
+    ),
+    def(
+        tech::TREMOLO,
+        "tremolo",
+        "roll.tech.tremolo",
+        Stroke,
+        P0,
+        G::Slashes,
+    ),
     def(tech::CHOP, "chop", "roll.tech.chop", Stroke, P0, G::Bar),
-    def(tech::STACCATISSIMO, "staccatissimo", "roll.tech.staccatissimo", Stroke, P0, G::Wedge),
-    def(tech::MARCATO, "marcato", "roll.tech.marcato", Stroke, P0, G::Accent),
-    def(tech::DETACHE, "detache", "roll.tech.detache", Stroke, P0, G::Line),
-    def(tech::BARTOK, "bartok_pizzicato", "roll.tech.bartok_pizzicato", Stroke, P0, G::Plus),
-    def(tech::COL_LEGNO, "col_legno", "roll.tech.col_legno", Stroke, P0, G::Stick),
-    def(tech::COL_LEGNO_TRATTO, "col_legno_tratto", "roll.tech.col_legno_tratto", Stroke, P0, G::Stick),
+    def(
+        tech::STACCATISSIMO,
+        "staccatissimo",
+        "roll.tech.staccatissimo",
+        Stroke,
+        P0,
+        G::Wedge,
+    ),
+    def(
+        tech::MARCATO,
+        "marcato",
+        "roll.tech.marcato",
+        Stroke,
+        P0,
+        G::Accent,
+    ),
+    def(
+        tech::DETACHE,
+        "detache",
+        "roll.tech.detache",
+        Stroke,
+        P0,
+        G::Line,
+    ),
+    def(
+        tech::BARTOK,
+        "bartok_pizzicato",
+        "roll.tech.bartok_pizzicato",
+        Stroke,
+        P0,
+        G::Plus,
+    ),
+    def(
+        tech::COL_LEGNO,
+        "col_legno",
+        "roll.tech.col_legno",
+        Stroke,
+        P0,
+        G::Stick,
+    ),
+    def(
+        tech::COL_LEGNO_TRATTO,
+        "col_legno_tratto",
+        "roll.tech.col_legno_tratto",
+        Stroke,
+        P0,
+        G::Stick,
+    ),
     def(tech::TAP, "tap", "roll.tech.tap", Stroke, P0, G::Ring),
-    def(tech::DEAD_NOTE, "dead_note", "roll.tech.dead_note", Stroke, P0, G::Cross),
-    def(tech::PALM_MUTE, "palm_mute", "roll.tech.palm_mute", Colour, P0, G::Bracket),
-    def(tech::SUL_PONTICELLO, "sul_ponticello", "roll.tech.sul_ponticello", Colour, P0, G::Bridge),
-    def(tech::SUL_TASTO, "sul_tasto", "roll.tech.sul_tasto", Colour, P0, G::Neck),
-    def(tech::CON_SORDINO, "con_sordino", "roll.tech.con_sordino", Colour, P0, G::Mute),
-    def(tech::FLAUTANDO, "flautando", "roll.tech.flautando", Colour, P0, G::Neck),
-    def(tech::HARMONIC, "harmonic", "roll.tech.harmonic", Harmonic, Partial, G::Diamond),
-    def(tech::HARMONIC_ARTIFICIAL, "harmonic_artificial", "roll.tech.harmonic_artificial", Harmonic, Partial, G::Diamond),
-    def(tech::HAMMER_ON, "hammer_on", "roll.tech.hammer_on", Connect, P0, G::ArcUp),
-    def(tech::PULL_OFF, "pull_off", "roll.tech.pull_off", Connect, P0, G::ArcDown),
-    def(tech::SLIDE, "slide", "roll.tech.slide", Connect, Semitones, G::Slide),
-    def(tech::SLIDE_IN, "slide_in", "roll.tech.slide_in", Connect, Semitones, G::SlideIn),
-    def(tech::SLIDE_OUT, "slide_out", "roll.tech.slide_out", Connect, Semitones, G::SlideOut),
+    def(
+        tech::DEAD_NOTE,
+        "dead_note",
+        "roll.tech.dead_note",
+        Stroke,
+        P0,
+        G::Cross,
+    ),
+    def(
+        tech::PALM_MUTE,
+        "palm_mute",
+        "roll.tech.palm_mute",
+        Colour,
+        P0,
+        G::Bracket,
+    ),
+    def(
+        tech::SUL_PONTICELLO,
+        "sul_ponticello",
+        "roll.tech.sul_ponticello",
+        Colour,
+        P0,
+        G::Bridge,
+    ),
+    def(
+        tech::SUL_TASTO,
+        "sul_tasto",
+        "roll.tech.sul_tasto",
+        Colour,
+        P0,
+        G::Neck,
+    ),
+    def(
+        tech::CON_SORDINO,
+        "con_sordino",
+        "roll.tech.con_sordino",
+        Colour,
+        P0,
+        G::Mute,
+    ),
+    def(
+        tech::FLAUTANDO,
+        "flautando",
+        "roll.tech.flautando",
+        Colour,
+        P0,
+        G::Neck,
+    ),
+    def(
+        tech::HARMONIC,
+        "harmonic",
+        "roll.tech.harmonic",
+        Harmonic,
+        Partial,
+        G::Diamond,
+    ),
+    def(
+        tech::HARMONIC_ARTIFICIAL,
+        "harmonic_artificial",
+        "roll.tech.harmonic_artificial",
+        Harmonic,
+        Partial,
+        G::Diamond,
+    ),
+    def(
+        tech::HAMMER_ON,
+        "hammer_on",
+        "roll.tech.hammer_on",
+        Connect,
+        P0,
+        G::ArcUp,
+    ),
+    def(
+        tech::PULL_OFF,
+        "pull_off",
+        "roll.tech.pull_off",
+        Connect,
+        P0,
+        G::ArcDown,
+    ),
+    def(
+        tech::SLIDE,
+        "slide",
+        "roll.tech.slide",
+        Connect,
+        Semitones,
+        G::Slide,
+    ),
+    def(
+        tech::SLIDE_IN,
+        "slide_in",
+        "roll.tech.slide_in",
+        Connect,
+        Semitones,
+        G::SlideIn,
+    ),
+    def(
+        tech::SLIDE_OUT,
+        "slide_out",
+        "roll.tech.slide_out",
+        Connect,
+        Semitones,
+        G::SlideOut,
+    ),
     def(tech::BEND, "bend", "roll.tech.bend", Pitch, Cents, G::Bend),
-    def(tech::RELEASE_BEND, "release_bend", "roll.tech.release_bend", Pitch, Cents, G::Release),
-    def(tech::VIBRATO, "vibrato", "roll.tech.vibrato", Pitch, Cents, G::Wave),
-    def(tech::BOW_START_STRING, "bow.start.string", "roll.tech.bow_start_string", GStart, P0, G::OnString),
-    def(tech::BOW_START_AIR, "bow.start.air", "roll.tech.bow_start_air", GStart, P0, G::FromAir),
-    def(tech::BOW_PART_FROG, "bow.part.frog", "roll.tech.bow_part_frog", GPart, P0, G::Part),
-    def(tech::BOW_PART_MIDDLE, "bow.part.middle", "roll.tech.bow_part_middle", GPart, P0, G::Part),
-    def(tech::BOW_PART_TIP, "bow.part.tip", "roll.tech.bow_part_tip", GPart, P0, G::Part),
-    def(tech::BOW_PART_WHOLE, "bow.part.whole", "roll.tech.bow_part_whole", GPart, P0, G::Part),
+    def(
+        tech::RELEASE_BEND,
+        "release_bend",
+        "roll.tech.release_bend",
+        Pitch,
+        Cents,
+        G::Release,
+    ),
+    def(
+        tech::VIBRATO,
+        "vibrato",
+        "roll.tech.vibrato",
+        Pitch,
+        Cents,
+        G::Wave,
+    ),
+    def(
+        tech::BOW_START_STRING,
+        "bow.start.string",
+        "roll.tech.bow_start_string",
+        GStart,
+        P0,
+        G::OnString,
+    ),
+    def(
+        tech::BOW_START_AIR,
+        "bow.start.air",
+        "roll.tech.bow_start_air",
+        GStart,
+        P0,
+        G::FromAir,
+    ),
+    def(
+        tech::BOW_PART_FROG,
+        "bow.part.frog",
+        "roll.tech.bow_part_frog",
+        GPart,
+        P0,
+        G::Part,
+    ),
+    def(
+        tech::BOW_PART_MIDDLE,
+        "bow.part.middle",
+        "roll.tech.bow_part_middle",
+        GPart,
+        P0,
+        G::Part,
+    ),
+    def(
+        tech::BOW_PART_TIP,
+        "bow.part.tip",
+        "roll.tech.bow_part_tip",
+        GPart,
+        P0,
+        G::Part,
+    ),
+    def(
+        tech::BOW_PART_WHOLE,
+        "bow.part.whole",
+        "roll.tech.bow_part_whole",
+        GPart,
+        P0,
+        G::Part,
+    ),
 ];
 
 /// One technique on a note, and its value (its [`Param`]; 0 the default).
@@ -498,10 +733,13 @@ impl NoteTech {
                         continue;
                     }
                     let (name, value) = match w.split_once('=') {
-                        Some((a, v)) => (a, v.parse::<i16>().map_err(|_| format!("bad value: {w}"))?),
+                        Some((a, v)) => {
+                            (a, v.parse::<i16>().map_err(|_| format!("bad value: {w}"))?)
+                        }
                         None => (w, 0),
                     };
-                    let id = TechId::parse(name).ok_or_else(|| format!("unknown technique: {w}"))?;
+                    let id =
+                        TechId::parse(name).ok_or_else(|| format!("unknown technique: {w}"))?;
                     if n.get(id.group()).is_some() {
                         return Err(format!("two techniques of one group: {w}"));
                     }
@@ -606,7 +844,8 @@ mod tests {
                 "{} twice",
                 d.name
             );
-            let in_range = (0x1000..=0x1FFF).contains(&d.id.0) || (0x8000..0xC000).contains(&d.id.0);
+            let in_range =
+                (0x1000..=0x1FFF).contains(&d.id.0) || (0x8000..0xC000).contains(&d.id.0);
             assert!(in_range, "{} {:04x}", d.name, d.id.0);
         }
         // Codes without a name, and a track's own, are stored by number.
@@ -628,7 +867,11 @@ mod tests {
         assert_eq!(tech::HARMONIC.midi2(), Some((0x14, 0x0000)));
         assert_eq!(tech::COL_LEGNO.midi2(), Some((0x11, 0xC000)));
         assert_eq!(TechId::m2(0x13, 0x2, 0x3).midi2(), Some((0x13, 0x2300)));
-        assert_eq!(tech::PALM_MUTE.midi2(), None, "the profile has no palm mute");
+        assert_eq!(
+            tech::PALM_MUTE.midi2(),
+            None,
+            "the profile has no palm mute"
+        );
         let mut n = NoteTech::of(tech::PIZZICATO);
         n.dir = Some(Bow::Up);
         n.string = Some(3);
@@ -663,12 +906,27 @@ mod tests {
         n.dir = Some(Bow::Down);
         n.string = Some(6);
         let w = n.words();
-        assert_eq!(w, ["dead_note", "palm_mute", "bend=-150", "dir.down", "string.6"]);
+        assert_eq!(
+            w,
+            [
+                "dead_note",
+                "palm_mute",
+                "bend=-150",
+                "dir.down",
+                "string.6"
+            ]
+        );
         assert_eq!(NoteTech::from_words(&w), Ok(n));
         let json = serde_json::to_string(&n).unwrap();
-        assert_eq!(json, r#"["dead_note","palm_mute","bend=-150","dir.down","string.6"]"#);
+        assert_eq!(
+            json,
+            r#"["dead_note","palm_mute","bend=-150","dir.down","string.6"]"#
+        );
         assert_eq!(serde_json::from_str::<NoteTech>(&json).unwrap(), n);
-        assert!(NoteTech::from_words(&["palm_mute", "sul_tasto"]).is_err(), "one group twice");
+        assert!(
+            NoteTech::from_words(&["palm_mute", "sul_tasto"]).is_err(),
+            "one group twice"
+        );
         assert!(NoteTech::from_words(&["wobble"]).is_err());
         assert!(NoteTech::from_words(&["string.0"]).is_err());
         assert!(NoteTech::from_words(&["bend=x"]).is_err());
@@ -719,7 +977,12 @@ mod tests {
     #[test]
     fn set_art_keeps_the_techniques_the_bowed_view_does_not_hold() {
         let mut p = crate::model::Project::new("t");
-        let mut n = p.make_note(crate::time::Ticks::ZERO, crate::time::Ticks::QUARTER, 60, 100);
+        let mut n = p.make_note(
+            crate::time::Ticks::ZERO,
+            crate::time::Ticks::QUARTER,
+            60,
+            100,
+        );
         n.tech = Some(NoteTech::of(tech::HARMONIC));
         n.set_art(Some(NoteArt::of(Articulation::Tremolo)));
         assert!(n.tech.unwrap().has(tech::HARMONIC));
@@ -728,7 +991,11 @@ mod tests {
         assert_eq!(n.tech, Some(NoteTech::of(tech::HARMONIC)));
         n.tech = Some(NoteTech::of(tech::COL_LEGNO));
         n.set_art(None);
-        assert_eq!(n.tech, Some(NoteTech::of(tech::COL_LEGNO)), "col legno is not the bowed view's");
+        assert_eq!(
+            n.tech,
+            Some(NoteTech::of(tech::COL_LEGNO)),
+            "col legno is not the bowed view's"
+        );
         n.tech = None;
         n.set_art(None);
         assert_eq!(n.tech, None);

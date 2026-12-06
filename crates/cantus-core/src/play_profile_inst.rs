@@ -217,7 +217,10 @@ impl PlayProfile {
 
     /// The techniques it offers in one group, in the brush's order.
     pub fn in_group(&self, group: Group) -> impl Iterator<Item = TechId> + '_ {
-        self.techs.iter().copied().filter(move |t| t.group() == group)
+        self.techs
+            .iter()
+            .copied()
+            .filter(move |t| t.group() == group)
     }
 
     /// Its name for a key, when it names keys.
@@ -353,8 +356,14 @@ mod tests {
 
     #[test]
     fn each_native_instrument_has_its_profile() {
-        assert_eq!(profile_of(&native(InstrumentKind::BowedString), None).family, Family::Bowed);
-        assert_eq!(profile_of(&native(InstrumentKind::Chorda), None).family, Family::Piano);
+        assert_eq!(
+            profile_of(&native(InstrumentKind::BowedString), None).family,
+            Family::Bowed
+        );
+        assert_eq!(
+            profile_of(&native(InstrumentKind::Chorda), None).family,
+            Family::Piano
+        );
         let t = profile_of(&native(InstrumentKind::AcousticDrums), None);
         assert_eq!(t.family, Family::Drums);
         assert_eq!(t.key_name(36), Some("Bass Drum"));
@@ -376,7 +385,13 @@ mod tests {
         assert_eq!(pulsus.family, Family::Drums);
         // Arcus offers the seven articulations, col legno and the harmonic, and a bow.
         let a = profile_of(&native(InstrumentKind::BowedString), None);
-        for t in [tech::PIZZICATO, tech::CHOP, tech::COL_LEGNO, tech::HARMONIC, tech::BOW_START_AIR] {
+        for t in [
+            tech::PIZZICATO,
+            tech::CHOP,
+            tech::COL_LEGNO,
+            tech::HARMONIC,
+            tech::BOW_START_AIR,
+        ] {
             assert!(a.offers(t), "{t:?}");
         }
         assert!(!a.offers(tech::PALM_MUTE));

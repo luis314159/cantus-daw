@@ -118,9 +118,9 @@ impl Exemplar {
             late: 0,
             cut: 0,
             wakes: 0,
-            pending_art: None,  // r42:strings-rec
-            bow_last: 0,        // r42:strings-rec
-            start_skip_ms: 0.0, // r42:strings-rec
+            pending_art: None,   // r42:strings-rec
+            bow_last: 0,         // r42:strings-rec
+            start_skip_ms: 0.0,  // r42:strings-rec
             pending_pluck: None, // r45:roll
             last_key: None,      // r45:roll
         }

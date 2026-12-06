@@ -5,8 +5,8 @@
 
 use crate::i18n::{t, tf};
 use crate::kit;
-use crate::kit::text::Src;
 use crate::kit::menu::{Check, Item};
+use crate::kit::text::Src;
 use cantus_core::model::Note;
 use cantus_core::play_profile::{tech, Group, NoteTech, Tech, TechId};
 use cantus_core::play_profile_inst::{Dropped, PlayProfile};
@@ -26,7 +26,9 @@ pub fn profile(
     let p = std::sync::Arc::new(
         app.project()
             .track(track)
-            .map(|t| cantus_core::play_profile_inst::profile_of(&t.instrument, t.tech_map.as_deref()))
+            .map(|t| {
+                cantus_core::play_profile_inst::profile_of(&t.instrument, t.tech_map.as_deref())
+            })
             .unwrap_or_else(PlayProfile::plain),
     );
     app.piano_roll.profile = Some((rev, track, p.clone()));
@@ -110,7 +112,11 @@ pub fn held(ctx: &egui::Context, profile: &PlayProfile) -> Option<TechId> {
 /// Whether the roll takes a bare key's action this frame (ADR 0170): the mixer's M (mute the
 /// selected strip) is a palm mute while the pointer is over the roll's grid with a drawing
 /// tool, on an instrument that plays one. X is bound bare to nothing.
-pub fn takes(app: &crate::app::CantusApp, ctx: &egui::Context, action: crate::keymap::Action) -> bool {
+pub fn takes(
+    app: &crate::app::CantusApp,
+    ctx: &egui::Context,
+    action: crate::keymap::Action,
+) -> bool {
     use super::Tool;
     if action != crate::keymap::Action::ToggleStripMute {
         return false;
@@ -119,8 +125,13 @@ pub fn takes(app: &crate::app::CantusApp, ctx: &egui::Context, action: crate::ke
     if !matches!(v.tool, Tool::Draw | Tool::Paint) {
         return false;
     }
-    let over = ctx.pointer_hover_pos().is_some_and(|p| v.grid_rect.contains(p));
-    over && v.profile.as_ref().is_some_and(|(_, _, p)| p.offers(tech::PALM_MUTE))
+    let over = ctx
+        .pointer_hover_pos()
+        .is_some_and(|p| v.grid_rect.contains(p));
+    over && v
+        .profile
+        .as_ref()
+        .is_some_and(|(_, _, p)| p.offers(tech::PALM_MUTE))
 }
 
 /// The techniques a note drawn now is born with: the brush's, and a held key's over it.
@@ -174,7 +185,10 @@ mod tests {
         let n = born_with(Some(tech::HARMONIC), Some(tech::PALM_MUTE)).unwrap();
         assert!(n.has(tech::HARMONIC) && n.has(tech::PALM_MUTE));
         let n = born_with(Some(tech::DEAD_NOTE), Some(tech::PALM_MUTE)).unwrap();
-        assert!(n.has(tech::DEAD_NOTE) && n.has(tech::PALM_MUTE), "two groups");
+        assert!(
+            n.has(tech::DEAD_NOTE) && n.has(tech::PALM_MUTE),
+            "two groups"
+        );
         let n = born_with(Some(tech::PALM_MUTE), Some(tech::PALM_MUTE)).unwrap();
         assert_eq!(n.iter().count(), 1);
     }
@@ -237,7 +251,10 @@ pub fn toolbar(
             });
         }
     }
-    if !prof.tools.contains(&cantus_core::play_profile_inst::Tool::Strum) {
+    if !prof
+        .tools
+        .contains(&cantus_core::play_profile_inst::Tool::Strum)
+    {
         return;
     }
     let value = app.piano_roll.strip.clone();
@@ -265,7 +282,12 @@ fn strum_menu(
     let spread_names: Vec<String> = SPREADS.iter().map(|v| format!("{v:.0} ms")).collect();
     let strip_names: Vec<String> = STRIPS
         .iter()
-        .map(|s| super::strum::Stroke::parse(s).iter().map(|k| k.glyph()).collect())
+        .map(|s| {
+            super::strum::Stroke::parse(s)
+                .iter()
+                .map(|k| k.glyph())
+                .collect()
+        })
         .collect();
     let v = &app.piano_roll;
     let mut items: Vec<Item<'_>> = Vec::new();
@@ -282,7 +304,10 @@ fn strum_menu(
     items.push(act(Src::Key("roll.strum.up"), Check::Off));
     items.push(Item::Band(Src::Key("roll.strum.spread")));
     for (i, n) in spread_names.iter().enumerate() {
-        items.push(act(Src::Str(n), Check::Radio(v.strum.spread_ms == SPREADS[i])));
+        items.push(act(
+            Src::Str(n),
+            Check::Radio(v.strum.spread_ms == SPREADS[i]),
+        ));
     }
     items.push(Item::Band(Src::Key("roll.strum.rhythm")));
     for (i, n) in strip_names.iter().enumerate() {
@@ -325,7 +350,11 @@ fn ticks_per_ms(app: &crate::app::CantusApp) -> f64 {
 }
 
 /// The selected notes of the clip.
-fn selected(app: &crate::app::CantusApp, track: cantus_core::TrackId, clip: cantus_core::ClipId) -> Vec<Note> {
+fn selected(
+    app: &crate::app::CantusApp,
+    track: cantus_core::TrackId,
+    clip: cantus_core::ClipId,
+) -> Vec<Note> {
     let Some(c) = app.project().track(track).and_then(|t| t.clip(clip)) else {
         return Vec::new();
     };
@@ -383,7 +412,9 @@ pub fn apply_rhythm(
         }
     }
     let bus = &mut app.bus;
-    let notes = super::strum::pattern(&pitches, &strip, step, from, to, &s, tpm, || bus.new_note(Ticks::ZERO, Ticks(1), 60, 1).id);
+    let notes = super::strum::pattern(&pitches, &strip, step, from, to, &s, tpm, || {
+        bus.new_note(Ticks::ZERO, Ticks(1), 60, 1).id
+    });
     let ids: Vec<_> = chord.iter().map(|n| n.id).collect();
     let new_ids: Vec<_> = notes.iter().map(|n| n.id).collect();
     let ok = app.exec(cantus_core::Command::Batch {

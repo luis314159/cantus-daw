@@ -1035,7 +1035,13 @@ mod note_ink_tests {
 /// r45:roll — a note's techniques on it (ADR 0170): marks at its right end in the name's ink
 /// while the note is long and tall enough for them beside its name; on a smaller note a corner
 /// in the first technique's colour, so a marked note is always told apart and nothing collides.
-fn tech_marks(b: &mut Brush, r: Rect, tq: &cantus_core::play_profile::NoteTech, ink: &NoteInk, s: &Style) {
+fn tech_marks(
+    b: &mut Brush,
+    r: Rect,
+    tq: &cantus_core::play_profile::NoteTech,
+    ink: &NoteInk,
+    s: &Style,
+) {
     use super::glyph;
     let ids: Vec<_> = tq.iter().map(|t| t.id).take(3).collect();
     let Some(first) = ids.first().copied() else {

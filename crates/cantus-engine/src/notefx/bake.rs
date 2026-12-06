@@ -54,7 +54,13 @@ pub fn bake_until(
         tps: 1.0,
     };
     // Open notes: (tag, pitch, start, velocity, articulation).
-    type Open = Vec<(u64, u8, f64, u8, Option<cantus_core::play_profile::NoteTech>)>; // r45:roll
+    type Open = Vec<(
+        u64,
+        u8,
+        f64,
+        u8,
+        Option<cantus_core::play_profile::NoteTech>,
+    )>; // r45:roll
     let mut open: Open = Vec::new();
     let mut out: Vec<BakedNote> = Vec::new();
     let mut close = |t: f64, m: &Msg, open: &mut Open| {

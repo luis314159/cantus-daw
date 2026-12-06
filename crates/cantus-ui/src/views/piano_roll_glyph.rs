@@ -29,10 +29,33 @@ pub fn mark(b: &mut Brush, c: Pos2, h: f32, g: Glyph, ink: Color32) {
     let r = h * 0.5;
     match g {
         Glyph::Line => b.segment(c - vec2(r, 0.0), c + vec2(r, 0.0), w, ink, true),
-        Glyph::Tie => b.arc(c + vec2(0.0, -r * 0.3), r, 0.3, std::f32::consts::PI - 0.3, w, ink, true),
+        Glyph::Tie => b.arc(
+            c + vec2(0.0, -r * 0.3),
+            r,
+            0.3,
+            std::f32::consts::PI - 0.3,
+            w,
+            ink,
+            true,
+        ),
         Glyph::Dot => b.dot(c, r * 0.32, ink),
-        Glyph::Wedge => b.polygon(&[c + vec2(-r * 0.35, -r), c + vec2(r * 0.35, -r), c + vec2(0.0, r)], ink),
-        Glyph::Accent => b.polyline(&[c + vec2(-r, -r * 0.6), c + vec2(r, 0.0), c + vec2(-r, r * 0.6)], w, ink),
+        Glyph::Wedge => b.polygon(
+            &[
+                c + vec2(-r * 0.35, -r),
+                c + vec2(r * 0.35, -r),
+                c + vec2(0.0, r),
+            ],
+            ink,
+        ),
+        Glyph::Accent => b.polyline(
+            &[
+                c + vec2(-r, -r * 0.6),
+                c + vec2(r, 0.0),
+                c + vec2(-r, r * 0.6),
+            ],
+            w,
+            ink,
+        ),
         Glyph::Plus => {
             b.segment(c - vec2(r, 0.0), c + vec2(r, 0.0), w, ink, true);
             b.segment(c - vec2(0.0, r), c + vec2(0.0, r), w, ink, true);
@@ -40,42 +63,127 @@ pub fn mark(b: &mut Brush, c: Pos2, h: f32, g: Glyph, ink: Color32) {
         Glyph::Slashes => {
             for k in [-1.0f32, 0.0, 1.0] {
                 let o = vec2(0.0, k * r * 0.55);
-                b.segment(c + o + vec2(-r * 0.8, r * 0.25), c + o + vec2(r * 0.8, -r * 0.25), w, ink, true);
+                b.segment(
+                    c + o + vec2(-r * 0.8, r * 0.25),
+                    c + o + vec2(r * 0.8, -r * 0.25),
+                    w,
+                    ink,
+                    true,
+                );
             }
         }
-        Glyph::Bar => b.rect(egui::Rect::from_center_size(c, vec2(r * 1.6, w * 2.0)), Fill::Solid(ink)),
+        Glyph::Bar => b.rect(
+            egui::Rect::from_center_size(c, vec2(r * 1.6, w * 2.0)),
+            Fill::Solid(ink),
+        ),
         Glyph::Stick => {
-            b.segment(c + vec2(-r, r * 0.4), c + vec2(r, -r * 0.4), w * 1.6, ink, true);
+            b.segment(
+                c + vec2(-r, r * 0.4),
+                c + vec2(r, -r * 0.4),
+                w * 1.6,
+                ink,
+                true,
+            );
             b.dot(c + vec2(r, -r * 0.4), w * 1.3, ink);
         }
         Glyph::Cross => {
-            b.segment(c + vec2(-r * 0.7, -r * 0.7), c + vec2(r * 0.7, r * 0.7), w * 1.3, ink, true);
-            b.segment(c + vec2(-r * 0.7, r * 0.7), c + vec2(r * 0.7, -r * 0.7), w * 1.3, ink, true);
+            b.segment(
+                c + vec2(-r * 0.7, -r * 0.7),
+                c + vec2(r * 0.7, r * 0.7),
+                w * 1.3,
+                ink,
+                true,
+            );
+            b.segment(
+                c + vec2(-r * 0.7, r * 0.7),
+                c + vec2(r * 0.7, -r * 0.7),
+                w * 1.3,
+                ink,
+                true,
+            );
         }
         Glyph::Ring => b.circle_stroke(c, r * 0.6, w, ink),
         Glyph::Bracket => {
             // P.M.'s bracket: a line with its end dropped.
-            b.polyline(&[c + vec2(-r, -r * 0.4), c + vec2(r, -r * 0.4), c + vec2(r, r * 0.5)], w * 1.2, ink);
+            b.polyline(
+                &[
+                    c + vec2(-r, -r * 0.4),
+                    c + vec2(r, -r * 0.4),
+                    c + vec2(r, r * 0.5),
+                ],
+                w * 1.2,
+                ink,
+            );
             b.dot(c + vec2(-r * 0.4, r * 0.3), w * 1.1, ink);
             b.dot(c + vec2(r * 0.15, r * 0.3), w * 1.1, ink);
         }
         Glyph::Bridge | Glyph::Neck => {
-            let x = if g == Glyph::Bridge { r * 0.5 } else { -r * 0.5 };
+            let x = if g == Glyph::Bridge {
+                r * 0.5
+            } else {
+                -r * 0.5
+            };
             b.segment(c + vec2(-r, r * 0.6), c + vec2(r, r * 0.6), w, ink, true);
-            b.segment(c + vec2(x, -r * 0.7), c + vec2(x, r * 0.6), w * 1.4, ink, true);
+            b.segment(
+                c + vec2(x, -r * 0.7),
+                c + vec2(x, r * 0.6),
+                w * 1.4,
+                ink,
+                true,
+            );
         }
         Glyph::Mute => {
             b.circle_stroke(c, r * 0.6, w, ink);
-            b.segment(c + vec2(-r * 0.8, 0.0), c + vec2(r * 0.8, 0.0), w, ink, true);
+            b.segment(
+                c + vec2(-r * 0.8, 0.0),
+                c + vec2(r * 0.8, 0.0),
+                w,
+                ink,
+                true,
+            );
         }
         Glyph::Diamond => {
-            let pts = [c + vec2(0.0, -r), c + vec2(r * 0.75, 0.0), c + vec2(0.0, r), c + vec2(-r * 0.75, 0.0), c + vec2(0.0, -r)];
+            let pts = [
+                c + vec2(0.0, -r),
+                c + vec2(r * 0.75, 0.0),
+                c + vec2(0.0, r),
+                c + vec2(-r * 0.75, 0.0),
+                c + vec2(0.0, -r),
+            ];
             b.polyline(&pts, w, ink);
         }
-        Glyph::ArcUp => b.arc(c + vec2(0.0, r * 0.4), r, std::f32::consts::PI + 0.35, 2.0 * std::f32::consts::PI - 0.35, w, ink, true),
-        Glyph::ArcDown => b.arc(c + vec2(0.0, -r * 0.4), r, 0.35, std::f32::consts::PI - 0.35, w, ink, true),
-        Glyph::Slide => b.segment(c + vec2(-r, r * 0.6), c + vec2(r, -r * 0.6), w * 1.2, ink, true),
-        Glyph::SlideIn => b.segment(c + vec2(-r, r * 0.8), c + vec2(0.0, 0.0), w * 1.2, ink, true),
+        Glyph::ArcUp => b.arc(
+            c + vec2(0.0, r * 0.4),
+            r,
+            std::f32::consts::PI + 0.35,
+            2.0 * std::f32::consts::PI - 0.35,
+            w,
+            ink,
+            true,
+        ),
+        Glyph::ArcDown => b.arc(
+            c + vec2(0.0, -r * 0.4),
+            r,
+            0.35,
+            std::f32::consts::PI - 0.35,
+            w,
+            ink,
+            true,
+        ),
+        Glyph::Slide => b.segment(
+            c + vec2(-r, r * 0.6),
+            c + vec2(r, -r * 0.6),
+            w * 1.2,
+            ink,
+            true,
+        ),
+        Glyph::SlideIn => b.segment(
+            c + vec2(-r, r * 0.8),
+            c + vec2(0.0, 0.0),
+            w * 1.2,
+            ink,
+            true,
+        ),
         Glyph::SlideOut => b.segment(c, c + vec2(r, r * 0.8), w * 1.2, ink, true),
         Glyph::Bend | Glyph::Release => {
             let up = g == Glyph::Bend;
@@ -88,12 +196,25 @@ pub fn mark(b: &mut Brush, c: Pos2, h: f32, g: Glyph, ink: Color32) {
                 .collect();
             b.polyline(&pts, w, ink);
             let tip = pts[6];
-            let back = if up { vec2(-r * 0.35, r * 0.3) } else { vec2(-r * 0.35, -r * 0.3) };
-            b.polygon(&[tip + vec2(r * 0.15, 0.0), tip + back, tip + vec2(-back.x * 0.2, back.y * 1.4)], ink);
+            let back = if up {
+                vec2(-r * 0.35, r * 0.3)
+            } else {
+                vec2(-r * 0.35, -r * 0.3)
+            };
+            b.polygon(
+                &[
+                    tip + vec2(r * 0.15, 0.0),
+                    tip + back,
+                    tip + vec2(-back.x * 0.2, back.y * 1.4),
+                ],
+                ink,
+            );
         }
         Glyph::Wave => {
             // One turn of a sine, sampled at tenths (no transcendental in a painter).
-            const WAVE: [f32; 11] = [0.0, 0.59, 0.95, 0.95, 0.59, 0.0, -0.59, -0.95, -0.95, -0.59, 0.0];
+            const WAVE: [f32; 11] = [
+                0.0, 0.59, 0.95, 0.95, 0.59, 0.0, -0.59, -0.95, -0.95, -0.59, 0.0,
+            ];
             let pts: Vec<Pos2> = WAVE
                 .iter()
                 .enumerate()
@@ -101,13 +222,28 @@ pub fn mark(b: &mut Brush, c: Pos2, h: f32, g: Glyph, ink: Color32) {
                 .collect();
             b.polyline(&pts, w, ink);
         }
-        Glyph::OnString => b.segment(c + vec2(-r, r * 0.4), c + vec2(r, r * 0.4), w * 1.4, ink, true),
+        Glyph::OnString => b.segment(
+            c + vec2(-r, r * 0.4),
+            c + vec2(r, r * 0.4),
+            w * 1.4,
+            ink,
+            true,
+        ),
         Glyph::FromAir => {
             b.segment(c + vec2(-r, r * 0.4), c + vec2(r, r * 0.4), w, ink, true);
             b.segment(c + vec2(-r * 0.4, -r), c + vec2(0.0, r * 0.2), w, ink, true);
         }
-        Glyph::Part => b.rrect_stroke(egui::Rect::from_center_size(c, vec2(r * 1.6, r * 0.9)), r * 0.2, w, ink),
-        Glyph::Letter => b.rrect(egui::Rect::from_center_size(c, vec2(r * 1.2, r * 1.2)), r * 0.25, Fill::Solid(ink)),
+        Glyph::Part => b.rrect_stroke(
+            egui::Rect::from_center_size(c, vec2(r * 1.6, r * 0.9)),
+            r * 0.2,
+            w,
+            ink,
+        ),
+        Glyph::Letter => b.rrect(
+            egui::Rect::from_center_size(c, vec2(r * 1.2, r * 1.2)),
+            r * 0.25,
+            Fill::Solid(ink),
+        ),
     }
 }
 

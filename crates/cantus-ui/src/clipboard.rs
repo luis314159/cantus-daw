@@ -576,7 +576,8 @@ impl CantusApp {
         }) {
             self.selected_notes = made;
             // r45:roll — what the paste left out, said (ADR 0170).
-            if let Some(text) = crate::views::piano_roll::tech::dropped_text(&dropped, map.as_ref()) {
+            if let Some(text) = crate::views::piano_roll::tech::dropped_text(&dropped, map.as_ref())
+            {
                 self.set_status(text);
             }
         }

@@ -167,7 +167,10 @@ pub(crate) fn apply(
         let mut old = Vec::with_capacity(arts.len());
         for (id, a) in &arts {
             if let Some(n) = c.note_mut(*id) {
-                old.push((*id, std::mem::replace(&mut n.tech, a.and_then(NoteTech::non_empty))));
+                old.push((
+                    *id,
+                    std::mem::replace(&mut n.tech, a.and_then(NoteTech::non_empty)),
+                ));
             }
         }
         Ok(old)

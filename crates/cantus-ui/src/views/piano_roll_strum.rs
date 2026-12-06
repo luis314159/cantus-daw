@@ -96,7 +96,8 @@ pub fn strum(chord: &[Note], s: &Strum, ticks_per_ms: f64) -> Vec<Note> {
         .map(|(i, n)| {
             let mut m = n.clone();
             let human = s.humanise.clamp(0.0, 1.0);
-            let t = i as f64 * s.spread_ms as f64
+            let t = i as f64
+                * s.spread_ms as f64
                 * (1.0 + 0.3 * human as f64 * jitter(seed, i as u64) as f64);
             let at = start + Ticks((t * ticks_per_ms).round().max(0.0) as i64);
             let end = n.end().max(at + Ticks(1));
@@ -108,7 +109,9 @@ pub fn strum(chord: &[Note], s: &Strum, ticks_per_ms: f64) -> Vec<Note> {
                 0.0
             };
             let wobble = 8.0 * human * jitter(seed, 1000 + i as u64);
-            m.velocity = (n.velocity as f32 - fall + wobble).round().clamp(1.0, 127.0) as u8;
+            m.velocity = (n.velocity as f32 - fall + wobble)
+                .round()
+                .clamp(1.0, 127.0) as u8;
             let mut tq = n.tech.unwrap_or(NoteTech::EMPTY);
             tq.dir = Some(s.dir);
             // Strings by pitch: the lowest of six is string 6.
@@ -159,12 +162,20 @@ pub fn pattern(
                     m.start = at;
                     m.length = len;
                     if stroke == Stroke::Chuck {
-                        m.tech = Some(m.tech.unwrap_or(NoteTech::EMPTY).with(Tech::of(tech::DEAD_NOTE)));
+                        m.tech = Some(
+                            m.tech
+                                .unwrap_or(NoteTech::EMPTY)
+                                .with(Tech::of(tech::DEAD_NOTE)),
+                        );
                     }
                     m
                 })
                 .collect();
-            let dir = if stroke == Stroke::Up { Bow::Up } else { Bow::Down };
+            let dir = if stroke == Stroke::Up {
+                Bow::Up
+            } else {
+                Bow::Down
+            };
             out.extend(strum(&notes, &Strum { dir, ..*s }, ticks_per_ms));
         }
         at = at + step;
@@ -202,11 +213,22 @@ mod tests {
             assert!(w[1].pitch > w[0].pitch);
             assert!(w[1].velocity <= w[0].velocity, "the first string accented");
         }
-        assert_eq!(out[0].start, Ticks::beats(1), "the first string on the beat");
+        assert_eq!(
+            out[0].start,
+            Ticks::beats(1),
+            "the first string on the beat"
+        );
         let last = out[5].start - out[0].start;
         assert_eq!(last.0, (5.0 * 12.0 * tpm).round() as i64);
-        assert!(out.iter().all(|n| n.end() == Ticks::beats(1) + Ticks::QUARTER), "ends kept");
-        let strings: Vec<_> = out.iter().map(|n| n.tech.unwrap().string.unwrap()).collect();
+        assert!(
+            out.iter()
+                .all(|n| n.end() == Ticks::beats(1) + Ticks::QUARTER),
+            "ends kept"
+        );
+        let strings: Vec<_> = out
+            .iter()
+            .map(|n| n.tech.unwrap().string.unwrap())
+            .collect();
         assert_eq!(strings, [6, 5, 4, 3, 2, 1]);
         assert!(out.iter().all(|n| n.tech.unwrap().dir == Some(Bow::Down)));
         // Up: from the top, the same strings.
@@ -252,13 +274,35 @@ mod tests {
         assert_eq!(out.len(), 6 * 6, "six strokes of six strings");
         // The first stroke rings through the rest after it: a quarter.
         assert_eq!(out[0].length, Ticks::QUARTER);
-        let ups = out.iter().filter(|n| n.tech.unwrap().dir == Some(Bow::Up)).count();
+        let ups = out
+            .iter()
+            .filter(|n| n.tech.unwrap().dir == Some(Bow::Up))
+            .count();
         assert_eq!(ups, 6 * 3);
-        let chucks = pattern(&c, &Stroke::parse("X"), eighth, Ticks::ZERO, eighth, &Strum::default(), 1.92, || {
-            next += 1;
-            NoteId(next)
-        });
+        let chucks = pattern(
+            &c,
+            &Stroke::parse("X"),
+            eighth,
+            Ticks::ZERO,
+            eighth,
+            &Strum::default(),
+            1.92,
+            || {
+                next += 1;
+                NoteId(next)
+            },
+        );
         assert!(chucks.iter().all(|n| n.tech.unwrap().has(tech::DEAD_NOTE)));
-        assert!(pattern(&c, &Stroke::parse("--"), eighth, Ticks::ZERO, eighth, &Strum::default(), 1.92, || NoteId(1)).is_empty());
+        assert!(pattern(
+            &c,
+            &Stroke::parse("--"),
+            eighth,
+            Ticks::ZERO,
+            eighth,
+            &Strum::default(),
+            1.92,
+            || NoteId(1)
+        )
+        .is_empty());
     }
 }

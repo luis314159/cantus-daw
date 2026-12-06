@@ -32,7 +32,8 @@ fn main() {
                             lang.code(),
                             (scale * 100.0) as u32
                         );
-                        if !filters.is_empty() && !filters.iter().any(|f| name.contains(f.as_str())) {
+                        if !filters.is_empty() && !filters.iter().any(|f| name.contains(f.as_str()))
+                        {
                             continue;
                         }
                         cantus_ui::i18n::set_locale(lang);
@@ -119,7 +120,12 @@ fn violin() -> Project {
         (6.0, 1.0, 67, &[tech::PIZZICATO]),
     ];
     for &(at, len, key, ids) in line {
-        let mut n = p.make_note(Ticks::from_beats_f64(at), Ticks::from_beats_f64(len), key, 90);
+        let mut n = p.make_note(
+            Ticks::from_beats_f64(at),
+            Ticks::from_beats_f64(len),
+            key,
+            90,
+        );
         n.tech = with(ids);
         c.notes.push(n);
     }

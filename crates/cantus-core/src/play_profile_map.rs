@@ -180,14 +180,20 @@ mod tests {
             entries: vec![
                 TechMapEntry {
                     tech: tech::PIZZICATO,
-                    out: vec![TechOut::Key { key: 25, velocity: 100 }],
+                    out: vec![TechOut::Key {
+                        key: 25,
+                        velocity: 100,
+                    }],
                 },
                 TechMapEntry {
                     tech: TechId::user(0),
                     out: vec![TechOut::Cc { cc: 32, value: 12 }],
                 },
             ],
-            default: vec![TechOut::Key { key: 24, velocity: 100 }],
+            default: vec![TechOut::Key {
+                key: 24,
+                velocity: 100,
+            }],
             own: vec![OwnTech {
                 n: 0,
                 name: "Tremolo muted".into(),
@@ -202,9 +208,18 @@ mod tests {
         let m = map();
         assert_eq!(m.check(), Ok(()));
         let pizz = NoteTech::of(tech::PIZZICATO).with(Tech::of(tech::HARMONIC));
-        assert_eq!(m.outs_for(Some(&pizz)), &[TechOut::Key { key: 25, velocity: 100 }]);
+        assert_eq!(
+            m.outs_for(Some(&pizz)),
+            &[TechOut::Key {
+                key: 25,
+                velocity: 100
+            }]
+        );
         assert_eq!(m.outs_for(None), &m.default[..]);
-        assert_eq!(m.outs_for(Some(&NoteTech::of(tech::STACCATO))), &m.default[..]);
+        assert_eq!(
+            m.outs_for(Some(&NoteTech::of(tech::STACCATO))),
+            &m.default[..]
+        );
         assert_eq!(m.own_name(TechId::user(0)), Some("Tremolo muted"));
         let p = m.profile();
         assert_eq!(p.family, Family::Hosted);
@@ -224,7 +239,10 @@ mod tests {
         m.own.clear();
         assert!(m.check().is_err(), "an own technique without a name");
         let mut m = map();
-        m.default = vec![TechOut::Key { key: 128, velocity: 1 }];
+        m.default = vec![TechOut::Key {
+            key: 128,
+            velocity: 1,
+        }];
         assert!(m.check().is_err());
         let mut m = map();
         m.entries[0].out = vec![TechOut::Program { program: 1 }; 4];

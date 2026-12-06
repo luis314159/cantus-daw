@@ -54,10 +54,10 @@ pub mod art;
 #[path = "piano_roll_strum.rs"]
 pub mod strum;
 // r45:roll — the technique brush, the held keys, paste between instruments (ADR 0170).
-#[path = "piano_roll_tech.rs"]
-pub mod tech;
 #[path = "piano_roll_glyph.rs"]
-pub mod glyph; // r45:roll — a technique's mark
+pub mod glyph;
+#[path = "piano_roll_tech.rs"]
+pub mod tech; // r45:roll — a technique's mark
 
 const KEYS_W: f32 = 64.0;
 /// Wider when the lanes are named: "Closed hat" does not fit in the width of "F#2".
@@ -431,7 +431,11 @@ pub struct PianoRollView {
     pub held: Option<cantus_core::play_profile::TechId>,
     /// r45:roll — the technique lane's stroke counter (each stroke one undo step).
     pub tech_stroke: u64,
-    pub(crate) profile: Option<(u64, TrackId, std::sync::Arc<cantus_core::play_profile_inst::PlayProfile>)>,
+    pub(crate) profile: Option<(
+        u64,
+        TrackId,
+        std::sync::Arc<cantus_core::play_profile_inst::PlayProfile>,
+    )>,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -487,12 +491,12 @@ impl Default for PianoRollView {
             grid_auto: false,
             fit_pending: None,
             lanes: lanes::LanesView::default(),
-            brush: None,                       // r45:roll
-            strum: strum::Strum::default(),    // r45:roll
-            strip: "D-DU-UDU".to_string(),     // r45:roll
-            held: None,                        // r45:roll
-            tech_stroke: 0,                    // r45:roll
-            profile: None,                     // r45:roll
+            brush: None,                    // r45:roll
+            strum: strum::Strum::default(), // r45:roll
+            strip: "D-DU-UDU".to_string(),  // r45:roll
+            held: None,                     // r45:roll
+            tech_stroke: 0,                 // r45:roll
+            profile: None,                  // r45:roll
         }
     }
 }

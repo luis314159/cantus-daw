@@ -118,14 +118,25 @@ fn techniques_are_the_same_at_every_block_size() {
 #[test]
 fn a_palm_mute_is_shorter_and_darker() {
     let open = note(45, None, 1.0, 64);
-    let pm = note(45, Some(Pluck { palm: true, ..Pluck::default() }), 1.0, 64);
+    let pm = note(
+        45,
+        Some(Pluck {
+            palm: true,
+            ..Pluck::default()
+        }),
+        1.0,
+        64,
+    );
     let w = |x: &[f32], a: f32, b: f32| x[(a * FS) as usize..(b * FS) as usize].to_vec();
     let (o_start, p_start) = (rms(&w(&open, 0.0, 0.05)), rms(&w(&pm, 0.0, 0.05)));
     let (o_late, p_late) = (rms(&w(&open, 0.4, 0.5)), rms(&w(&pm, 0.4, 0.5)));
     // Down at least 20 dB more than the open string by 0.4 s.
     let drop = 20.0 * crate::math::log10((p_late / p_start) / (o_late / o_start));
     assert!(drop < -20.0, "palm mute decays {drop:.1} dB more");
-    let (bo, bp) = (brightness(&w(&open, 0.0, 0.1)), brightness(&w(&pm, 0.0, 0.1)));
+    let (bo, bp) = (
+        brightness(&w(&open, 0.0, 0.1)),
+        brightness(&w(&pm, 0.0, 0.1)),
+    );
     assert!(bp < 0.5 * bo, "darker: {bp:.4} against {bo:.4}");
     // Still the note.
     assert!((freq(&w(&pm, 0.01, 0.1)) / hz(45.0) - 1.0).abs() < 0.02);
@@ -134,11 +145,22 @@ fn a_palm_mute_is_shorter_and_darker() {
 #[test]
 fn a_dead_note_is_a_short_pitchless_click() {
     let open = note(45, None, 0.5, 64);
-    let dead = note(45, Some(Pluck { dead: true, ..Pluck::default() }), 0.5, 64);
+    let dead = note(
+        45,
+        Some(Pluck {
+            dead: true,
+            ..Pluck::default()
+        }),
+        0.5,
+        64,
+    );
     let peak = dead.iter().fold(0f32, |m, x| m.max(x.abs()));
     assert!(peak > 0.0);
     let tail = rms(&dead[(0.06 * FS) as usize..(0.1 * FS) as usize]);
-    assert!(20.0 * crate::math::log10(tail / peak) < -40.0, "gone by 60 ms");
+    assert!(
+        20.0 * crate::math::log10(tail / peak) < -40.0,
+        "gone by 60 ms"
+    );
     let first = &dead[..(0.03 * FS) as usize];
     let c_dead = clarity(first, hz(45.0));
     let c_open = clarity(&open[..(0.03 * FS) as usize], hz(45.0));
@@ -149,7 +171,15 @@ fn a_dead_note_is_a_short_pitchless_click() {
 #[test]
 fn a_natural_harmonic_is_pure_and_soft_edged_at_its_pitch() {
     let open = note(64, None, 0.5, 64);
-    let harm = note(64, Some(Pluck { harmonic: 2, ..Pluck::default() }), 0.5, 64);
+    let harm = note(
+        64,
+        Some(Pluck {
+            harmonic: 2,
+            ..Pluck::default()
+        }),
+        0.5,
+        64,
+    );
     let w = |x: &[f32]| x[(0.02 * FS) as usize..(0.2 * FS) as usize].to_vec();
     assert!(brightness(&w(&harm)) < 0.6 * brightness(&w(&open)));
     assert!((freq(&w(&harm)) / hz(64.0) - 1.0).abs() < 0.01);
@@ -165,7 +195,13 @@ fn a_slide_glides_from_the_note_before_and_a_bend_rises_a_whole_tone() {
     let mut e = guitar();
     e.note_on(52, 0.8, 1);
     let _ = render(&mut e, (0.3 * FS) as usize, 64);
-    e.note_pluck(2, Pluck { connect: Connect::Slide, ..Pluck::default() });
+    e.note_pluck(
+        2,
+        Pluck {
+            connect: Connect::Slide,
+            ..Pluck::default()
+        },
+    );
     e.note_on(57, 0.8, 2);
     let x = render(&mut e, (0.4 * FS) as usize, 64);
     let start = freq(&x[(0.012 * FS) as usize..(0.03 * FS) as usize]);
@@ -173,11 +209,22 @@ fn a_slide_glides_from_the_note_before_and_a_bend_rises_a_whole_tone() {
     assert!(start < hz(55.0), "starts low: {start}");
     assert!((end / hz(57.0) - 1.0).abs() < 0.01, "arrives: {end}");
     // A bend of 200 cents.
-    let b = note(57, Some(Pluck { bend_ct: 200, ..Pluck::default() }), 0.6, 64);
+    let b = note(
+        57,
+        Some(Pluck {
+            bend_ct: 200,
+            ..Pluck::default()
+        }),
+        0.6,
+        64,
+    );
     let early = freq(&b[(0.005 * FS) as usize..(0.03 * FS) as usize]);
     let late = freq(&b[(0.3 * FS) as usize..(0.5 * FS) as usize]);
     assert!(early < hz(58.0), "{early}");
-    assert!((late / hz(59.0) - 1.0).abs() < 0.01, "bent a whole tone: {late}");
+    assert!(
+        (late / hz(59.0) - 1.0).abs() < 0.01,
+        "bent a whole tone: {late}"
+    );
 }
 
 #[test]
@@ -186,7 +233,13 @@ fn a_hammer_on_has_no_pick_attack_and_ends_the_note_before() {
     let mut e = guitar();
     e.note_on(55, 0.8, 1);
     let _ = render(&mut e, (0.3 * FS) as usize, 64);
-    e.note_pluck(2, Pluck { connect: Connect::Hammer, ..Pluck::default() });
+    e.note_pluck(
+        2,
+        Pluck {
+            connect: Connect::Hammer,
+            ..Pluck::default()
+        },
+    );
     e.note_on(57, 0.8, 2);
     let x = render(&mut e, (0.2 * FS) as usize, 64);
     let edge = |y: &[f32]| brightness(&y[..(0.005 * FS) as usize]);

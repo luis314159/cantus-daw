@@ -9234,39 +9234,12 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
                     string: (rng.below(3) == 0).then(|| 1 + rng.below(4) as u8),
                 })
             };
-            // r45:roll (ADR 0170): the bowed view as before, or techniques of every group,
-            // their values, a track's own, the direction and the string — or an empty set
-            // (stored as none).
-            let techs = |rng: &mut Lcg| -> Option<NoteTech> {
-                match rng.below(3) {
-                    0 => art(rng).map(NoteTech::from_art),
-                    1 => None,
-                    _ => {
-                        let mut n = NoteTech::EMPTY;
-                        for _ in 0..rng.below(5) {
-                            let id = if rng.below(6) == 0 {
-                                TechId::user(rng.below(4) as u16)
-                            } else {
-                                TECHS[rng.below(TECHS.len() as u64) as usize].id
-                            };
-                            let (lo, hi) = id.def().map_or((0, 0), |d| d.param.range());
-                            let value = if hi > lo {
-                                lo + rng.below((hi - lo) as u64 + 1) as i16
-                            } else {
-                                0
-                            };
-                            n = n.with(Tech::with(id, value));
-                        }
-                        n.dir = [None, Some(Bow::Down), Some(Bow::Up)][rng.below(3) as usize];
-                        n.string = (rng.below(3) == 0).then(|| 1 + rng.below(6) as u8);
-                        Some(n)
-                    }
-                }
-            };
+            // The draws on `rng` are the arm's before round 45, so every other arm of the fuzz
+            // sees the same stream it saw.
             let mut arts = Vec::new();
             for id in &ids {
                 if rng.below(2) == 0 {
-                    arts.push((*id, techs(rng)));
+                    arts.push((*id, art(rng)));
                 }
             }
             if rng.below(8) == 0 {
@@ -9274,14 +9247,47 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
                     arts.push(first); // a note named twice: refused
                 }
             }
-            if rng.below(4) == 0 {
-                return tech_map_command(rng, project);
+            // r45:roll (ADR 0170): from a second generator, seeded by the song — techniques of
+            // every group, their values, a track's own, the direction and the string, or none;
+            // or a hosted map.
+            let mut r2 = Lcg(project
+                .next_id
+                .wrapping_mul(0x9E37_79B9)
+                .wrapping_add(ids.len() as u64 * 7 + 45));
+            if r2.below(4) == 0 {
+                return tech_map_command(&mut r2, project);
             }
-            Command::SetNoteTech {
-                track,
-                clip,
-                techs: arts,
-            }
+            let techs = |r: &mut Lcg, a: Option<NoteArt>| -> Option<NoteTech> {
+                match r.below(3) {
+                    0 => a.map(NoteTech::from_art),
+                    1 => None,
+                    _ => {
+                        let mut n = NoteTech::EMPTY;
+                        for _ in 0..r.below(5) {
+                            let id = if r.below(6) == 0 {
+                                TechId::user(r.below(4) as u16)
+                            } else {
+                                TECHS[r.below(TECHS.len() as u64) as usize].id
+                            };
+                            let (lo, hi) = id.def().map_or((0, 0), |d| d.param.range());
+                            let value = if hi > lo {
+                                lo + r.below((hi - lo) as u64 + 1) as i16
+                            } else {
+                                0
+                            };
+                            n = n.with(Tech::with(id, value));
+                        }
+                        n.dir = [None, Some(Bow::Down), Some(Bow::Up)][r.below(3) as usize];
+                        n.string = (r.below(3) == 0).then(|| 1 + r.below(6) as u8);
+                        Some(n)
+                    }
+                }
+            };
+            let techs: Vec<_> = arts
+                .into_iter()
+                .map(|(id, a)| (id, techs(&mut r2, a)))
+                .collect();
+            Command::SetNoteTech { track, clip, techs }
         }
     }
 }

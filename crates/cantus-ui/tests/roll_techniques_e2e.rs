@@ -29,7 +29,16 @@ fn app_with_song(data: &std::path::Path) -> (CantusApp, cantus_engine::Processor
     let files = Files::read(data, Some(Locale::En));
     let ctx = egui::Context::default();
     let (engine, proc_) = EngineHandle::manual(48_000.0);
-    let app = CantusApp::assemble(&ctx, files, Some(Project::new("roll")), engine, None, None, None, false);
+    let app = CantusApp::assemble(
+        &ctx,
+        files,
+        Some(Project::new("roll")),
+        engine,
+        None,
+        None,
+        None,
+        false,
+    );
     (app, proc_)
 }
 
@@ -114,7 +123,9 @@ fn draw(
     pitch: u8,
     held: Option<cantus_core::play_profile::TechId>,
 ) -> cantus_core::NoteId {
-    let mut n = app.bus.new_note(Ticks::beats(beat), Ticks(PPQ * beats), pitch, 100);
+    let mut n = app
+        .bus
+        .new_note(Ticks::beats(beat), Ticks(PPQ * beats), pitch, 100);
     n.tech = roll::born_with(app.piano_roll.brush, held);
     let id = n.id;
     assert!(app.exec(Command::InsertNotes {
@@ -131,7 +142,11 @@ fn a_guitar_part_written_with_the_brush_held_keys_and_strum_sounds_as_meant() {
     let (mut app, mut proc_) = app_with_song(data.path());
     let track = track_with(&mut app, InstrumentKind::Sampler, "smp.preset.nylon");
     let prof = roll::profile(&mut app, track);
-    assert_eq!(prof.family, Family::Plucked, "the nylon guitar is a plucked string");
+    assert_eq!(
+        prof.family,
+        Family::Plucked,
+        "the nylon guitar is a plucked string"
+    );
     assert!(prof.offers(tech::PALM_MUTE) && prof.offers(tech::DEAD_NOTE));
     assert!(app.exec(Command::SetTempo { bpm: 60.0 }));
     let clip = app.bus.new_clip("Guitar", Ticks::ZERO, Ticks::beats(10));
@@ -154,7 +169,13 @@ fn a_guitar_part_written_with_the_brush_held_keys_and_strum_sounds_as_meant() {
         .collect();
     app.selected_notes = chord.clone();
     assert!(roll::apply_strum(&mut app, track, clip_id, Bow::Down));
-    let c = app.project().track(track).unwrap().clip(clip_id).unwrap().clone();
+    let c = app
+        .project()
+        .track(track)
+        .unwrap()
+        .clip(clip_id)
+        .unwrap()
+        .clone();
     let tq = |id| c.note(id).unwrap().tech;
     assert_eq!(tq(open), None);
     assert!(tq(pm).unwrap().has(tech::PALM_MUTE));
@@ -167,13 +188,29 @@ fn a_guitar_part_written_with_the_brush_held_keys_and_strum_sounds_as_meant() {
         .all(|id| c.note(*id).unwrap().tech.unwrap().dir == Some(Bow::Down)));
 
     let out = play(&mut app, &mut proc_, 9);
-    let (o, p, d) = (window(&out, 0.0, 1.0), window(&out, 2.0, 3.0), window(&out, 4.0, 5.0));
+    let (o, p, d) = (
+        window(&out, 0.0, 1.0),
+        window(&out, 2.0, 3.0),
+        window(&out, 4.0, 5.0),
+    );
     // The palm mute: shorter (its last half-second far quieter, relative to its start) and
     // darker (its first 100 ms).
-    let decay = |x: &[f32]| db(rms(&x[(0.5 * SR) as usize..(0.9 * SR) as usize])) - db(rms(&x[..(0.05 * SR) as usize]));
-    assert!(decay(p) < decay(o) - 15.0, "palm mute {:.1} dB, open {:.1} dB", decay(p), decay(o));
+    let decay = |x: &[f32]| {
+        db(rms(&x[(0.5 * SR) as usize..(0.9 * SR) as usize])) - db(rms(&x[..(0.05 * SR) as usize]))
+    };
+    assert!(
+        decay(p) < decay(o) - 15.0,
+        "palm mute {:.1} dB, open {:.1} dB",
+        decay(p),
+        decay(o)
+    );
     let early = |x: &[f32]| brightness(&x[..(0.1 * SR) as usize]);
-    assert!(early(p) < 0.6 * early(o), "darker: {} against {}", early(p), early(o));
+    assert!(
+        early(p) < 0.6 * early(o),
+        "darker: {} against {}",
+        early(p),
+        early(o)
+    );
     // The dead note: a click — gone within a tenth of a second, without the note's period.
     let peak = d.iter().fold(0f32, |m, x| m.max(x.abs()));
     assert!(peak > 0.0);
@@ -198,11 +235,20 @@ fn a_guitar_part_written_with_the_brush_held_keys_and_strum_sounds_as_meant() {
     app.selected_track = Some(piano);
     app.selected_clip = Some(pclip_id);
     app.paste_now();
-    let pasted = app.project().track(piano).unwrap().clip(pclip_id).unwrap().clone();
+    let pasted = app
+        .project()
+        .track(piano)
+        .unwrap()
+        .clip(pclip_id)
+        .unwrap()
+        .clone();
     assert_eq!(pasted.notes.len(), 2);
     assert!(pasted.notes.iter().all(|n| n.tech.is_none()));
     let said = app.status.text.clone();
-    assert!(said.contains("Palm mute") && said.contains("Dead note"), "{said}");
+    assert!(
+        said.contains("Palm mute") && said.contains("Dead note"),
+        "{said}"
+    );
 }
 
 #[test]
@@ -224,17 +270,29 @@ fn a_violin_part_with_a_harmonic_and_col_legno_sounds_as_meant_on_arcus() {
     let harm = draw(&mut app, track, clip_id, 0, 2, 81, None);
     app.piano_roll.brush = Some(tech::COL_LEGNO);
     let legno = draw(&mut app, track, clip_id, 3, 1, 69, None);
-    let c = app.project().track(track).unwrap().clip(clip_id).unwrap().clone();
+    let c = app
+        .project()
+        .track(track)
+        .unwrap()
+        .clip(clip_id)
+        .unwrap()
+        .clone();
     assert!(c.note(harm).unwrap().tech.unwrap().has(tech::HARMONIC));
     assert!(c.note(legno).unwrap().tech.unwrap().has(tech::COL_LEGNO));
     let out = play(&mut app, &mut proc_, 5);
     let h = window(&out, 0.6, 1.8);
     let f = freq(h);
-    assert!((f / 880.0 - 1.0).abs() < 0.01, "the harmonic sounds A5: {f}");
+    assert!(
+        (f / 880.0 - 1.0).abs() < 0.01,
+        "the harmonic sounds A5: {f}"
+    );
     let l = window(&out, 3.0, 4.0);
     let peak = l.iter().fold(0f32, |m, x| m.max(x.abs()));
     assert!(peak > 0.0);
-    assert!(db(rms(&l[(0.6 * SR) as usize..(0.95 * SR) as usize])) - db(peak) < -30.0, "struck, it dies away");
+    assert!(
+        db(rms(&l[(0.6 * SR) as usize..(0.95 * SR) as usize])) - db(peak) < -30.0,
+        "struck, it dies away"
+    );
 }
 
 /// The strum tool's logic is the view's own module: a chord of fewer than two notes is refused.

@@ -1187,8 +1187,8 @@ impl Command {
             SetTrackSidechain { .. } => "cmd.set_track_sidechain", // r41:fides-input
             SetTrackTuning { .. } => "cmd.set_track_tuning",       // r42:contract
             SetProjectTuning { .. } => "cmd.set_project_tuning",   // r42:contract
-            SetNoteTech { .. } => "cmd.set_note_tech", // r45:roll
-            SetTechMap { .. } => "cmd.set_tech_map", // r45:roll
+            SetNoteTech { .. } => "cmd.set_note_tech",             // r45:roll
+            SetTechMap { .. } => "cmd.set_tech_map",               // r45:roll
             InsertStrip { .. } => "cmd.insert_strip",
             RemoveStrip { .. } => "cmd.remove_strip",
             SetStripName { .. } => "cmd.set_strip_name",
@@ -3973,7 +3973,9 @@ impl Command {
                 notes,
             } => crate::model::note_expr::cmd::apply(project, track, clip, edit, notes),
             // r42:contract — the notes' articulation (ADR 0158).
-            SetNoteTech { track, clip, techs } => crate::note_art::apply(project, track, clip, techs), // r45:roll
+            SetNoteTech { track, clip, techs } => {
+                crate::note_art::apply(project, track, clip, techs)
+            } // r45:roll
             SetTechMap { track, map } => crate::play_profile_map::apply(project, track, map), // r45:roll
 
             Session(c) => crate::session::apply(c, project), // r33:session

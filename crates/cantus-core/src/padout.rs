@@ -96,7 +96,7 @@ pub(crate) fn append_taps(project: &Project, tracks: &mut Vec<TrackSnapshot>) {
                 record_tap: Default::default(), // r40:pads — a tap records nothing
                 sidechain: None,                // r41:fides-input — a tap hears nothing of its own
                 tuning: Default::default(),     // r42:contract — a tap plays nothing of its own
-                tech_map: None, // r45:roll
+                tech_map: None,                 // r45:roll
             };
             tracks.push(tap);
             tracks[i].buses.push(at);

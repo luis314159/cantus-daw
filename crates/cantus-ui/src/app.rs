@@ -3115,7 +3115,7 @@ impl CantusApp {
                     muted: n.muted,
                     expr: right,        // r33:mpe
                     release: n.release, // the note's own end (r42 fix2-model, review 6)
-                    tech: n.tech, // both halves keep it (r45:roll)
+                    tech: n.tech,       // both halves keep it (r45:roll)
                     ..tail
                 });
                 shortened.push(cantus_core::Note {

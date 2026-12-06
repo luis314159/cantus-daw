@@ -305,7 +305,8 @@ fn baking_note_effects_keeps_the_articulation() {
     assert!(baked.len() >= 3, "the chord's voices: {}", baked.len());
     for n in &baked {
         assert_eq!(
-            n.art(), PIZZ,
+            n.art(),
+            PIZZ,
             "voice {} keeps its note's articulation",
             n.pitch
         );

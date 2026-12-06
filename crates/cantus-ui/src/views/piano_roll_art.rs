@@ -594,7 +594,15 @@ fn paint_brush(
         .notes
         .iter()
         .filter(|n| n.start == start && !n.tech.is_some_and(|q| q.has(brush)))
-        .map(|n| (n.id, n.tech.unwrap_or(NoteTech::EMPTY).with(Tech::of(brush)).non_empty()))
+        .map(|n| {
+            (
+                n.id,
+                n.tech
+                    .unwrap_or(NoteTech::EMPTY)
+                    .with(Tech::of(brush))
+                    .non_empty(),
+            )
+        })
         .collect();
     if techs.is_empty() {
         return;

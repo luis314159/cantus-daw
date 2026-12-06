@@ -2243,8 +2243,8 @@ fn main() {
     // r45:roll — Schema 91 (ADR 0170): the first clip's third note is a guitar's palm-muted
     // harmonic bent a whole tone, struck down on the sixth string; its fourth a dead note.
     if upto >= 91 {
-        use cantus_core::play_profile::{tech, NoteTech, Tech};
         use cantus_core::note_art::Bow;
+        use cantus_core::play_profile::{tech, NoteTech, Tech};
         let track = p.tracks[0].id;
         let clip = p.tracks[0].clips[0].id;
         let notes: Vec<_> = p.tracks[0].clips[0].notes.iter().map(|n| n.id).collect();
@@ -2270,23 +2270,40 @@ fn main() {
     if upto >= 92 {
         use cantus_core::play_profile::{tech, Group, TechId};
         use cantus_core::play_profile_map::{OwnTech, TechMap, TechMapEntry, TechOut};
-        let track = p.tracks.iter().find(|t| t.name == "Synth").expect("the hosted synth").id;
+        let track = p
+            .tracks
+            .iter()
+            .find(|t| t.name == "Synth")
+            .expect("the hosted synth")
+            .id;
         let map = TechMap {
             entries: vec![
                 TechMapEntry {
                     tech: tech::PIZZICATO,
-                    out: vec![TechOut::Key { key: 25, velocity: 100 }],
+                    out: vec![TechOut::Key {
+                        key: 25,
+                        velocity: 100,
+                    }],
                 },
                 TechMapEntry {
                     tech: tech::PALM_MUTE,
-                    out: vec![TechOut::Cc { cc: 20, value: 127 }, TechOut::Program { program: 3 }],
+                    out: vec![
+                        TechOut::Cc { cc: 20, value: 127 },
+                        TechOut::Program { program: 3 },
+                    ],
                 },
                 TechMapEntry {
                     tech: TechId::user(0),
-                    out: vec![TechOut::Key { key: 26, velocity: 1 }],
+                    out: vec![TechOut::Key {
+                        key: 26,
+                        velocity: 1,
+                    }],
                 },
             ],
-            default: vec![TechOut::Key { key: 24, velocity: 100 }],
+            default: vec![TechOut::Key {
+                key: 24,
+                velocity: 100,
+            }],
             own: vec![OwnTech {
                 n: 0,
                 name: "Flautando long".into(),

@@ -153,10 +153,11 @@ fn a_note_without_art_or_with_one_the_instrument_lacks_changes_no_sample() {
     let inverse = Command::SetNoteTech {
         track,
         clip,
-        techs: cantus_core::note_art::techs_of(ids
-            .iter()
-            .map(|i| (*i, art(Articulation::Pizzicato)))
-            .collect()),
+        techs: cantus_core::note_art::techs_of(
+            ids.iter()
+                .map(|i| (*i, art(Articulation::Pizzicato)))
+                .collect(),
+        ),
     }
     .apply(&mut p)
     .unwrap();

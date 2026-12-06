@@ -49,6 +49,15 @@ and rests filling the selection's span, one undo step).
 
 (Filled in below as they ran.)
 
+## Not built this session (for the integrator)
+
+- **An editor for a hosted instrument's map.** The map is stored (schema 92), undoable
+  (`SetTechMap`), compiled into the snapshot and sent by the engine (tested), and a hosted
+  track's profile offers what it maps — but no window lets a user make one yet; today a map
+  arrives only by a command (the MCP server or an import — `roll-views`' Expression Map import
+  is the first). A small table in the Technique menu of a hosted track (technique → key-switch
+  / CC / program, learned from the next key played) closes it.
+
 ## Verified only in emulation
 
 - A hosted instrument's technique map: sent to the hosted unit in the engine's tests, never to a

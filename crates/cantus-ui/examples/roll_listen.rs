@@ -77,13 +77,22 @@ fn write(out: &Path, name: &str, x: &[f32]) {
 }
 
 fn note(p: &mut Project, beat: f64, len: f64, key: u8, techs: &[(TechId, i16)]) -> Note {
-    let mut n = p.make_note(Ticks::from_beats_f64(beat), Ticks::from_beats_f64(len), key, 100);
+    let mut n = p.make_note(
+        Ticks::from_beats_f64(beat),
+        Ticks::from_beats_f64(len),
+        key,
+        100,
+    );
     n.tech = with(techs);
     n
 }
 
 fn main() {
-    let out = PathBuf::from(std::env::args().nth(1).unwrap_or_else(|| "roll-listen".into()));
+    let out = PathBuf::from(
+        std::env::args()
+            .nth(1)
+            .unwrap_or_else(|| "roll-listen".into()),
+    );
     std::fs::create_dir_all(&out).expect("out");
     // The guitar: each technique after the plain note it changes (60 BPM: a beat a second).
     let g = song(InstrumentKind::Sampler, "smp.preset.nylon", 60.0);
@@ -147,7 +156,10 @@ fn main() {
     ];
     for (name, key, techs) in vcases {
         let mut p = v.clone();
-        let notes = vec![note(&mut p, 0.0, 1.5, *key, &[]), note(&mut p, 2.0, 1.5, *key, techs)];
+        let notes = vec![
+            note(&mut p, 0.0, 1.5, *key, &[]),
+            note(&mut p, 2.0, 1.5, *key, techs),
+        ];
         write(&out, &format!("violin-{name}"), &rendered(p, notes, 4));
     }
 }
