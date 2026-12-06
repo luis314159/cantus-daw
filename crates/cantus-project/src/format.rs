@@ -255,6 +255,14 @@ pub fn parse(text: &str, verify_integrity: bool) -> Result<LoadReport, FormatErr
             t.score = t.score.repaired();
         }
     }
+    // r45 fix-engine (review E3): a technique map from a round-45 build before A-M5, its own
+    // techniques renumbered into their groups (the notes and the live zone following).
+    for t in file.project.tracks.iter_mut() {
+        let n = cantus_core::play_profile_map::repair_own_numbers(t);
+        if n > 0 {
+            log::warn!("{n} own technique(s) of an older map renumbered into their groups");
+        }
+    }
     if dropped > 0 {
         log::warn!("{dropped} malformed controller mapping(s) dropped");
     }
