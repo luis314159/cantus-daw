@@ -1400,3 +1400,25 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
   pieza viva. **Por qué**: el golpe horneado se lleva al nivel que pide su velocidad, y el peor
   caso medido queda a 4,2 dB del vivo — un golpe sobre un parche que todavía se movía, que
   ningún archivo puede saber. Si eso se oye, la pieza se deja viva y la cara ya lo permite.
+
+### Ronda 45 — el piano roll que se adapta a cada instrumento (ADR 0170, 0171) <!-- r45:roll -->
+
+- [ ] **Tu guitarra, como guitarrista.** Pista con Exemplar › preset *Nylon*. En el piano
+  roll: barra › *Técnica* › *Palm mute*; dibuja cuatro corcheas en A2 (se dibujan con palm
+  mute). Elige *Ninguna*, mantén **X** y dibuja dos notas (notas muertas); mantén **M**
+  sobre la rejilla y dibuja (palm mute aunque la técnica sea otra). Selecciona un acorde de
+  seis notas: barra › *Rasgueo* › *Rasguear abajo*; luego *Ritmo* `↓·↓↑✕↑↓↑` › *Llenar el
+  tramo…*. Escucha: ¿suena como lo pensaste? ¿Más rápido que en Cubase o Logic? (tu juicio)
+- [ ] **El carril de técnicas.** Menú de carriles › *Articulación*: con una técnica elegida,
+  arrastra por el carril — cada nota que cruzas la toma (un solo paso de deshacer).
+- [ ] **M y el mezclador.** Con el puntero sobre la rejilla del piano roll y la herramienta
+  Dibujar, **M** no silencia la pista del mezclador; fuera de la rejilla, sí.
+- [ ] **Violín.** Pista con Arcus › *Violin*: técnica *Armónico* y dibuja A5; *Col legno* y
+  dibuja A4. ¿Suenan a armónico y a col legno? (escucha también la página
+  `F:\projects\cantus-work\listen\r45-roll\`).
+- [ ] **Copiar y pegar.** Copia notas con palm mute a una pista de Chorda: la barra de estado
+  dice qué técnicas no toca el piano.
+- [ ] **Una librería alojada con key-switches** (p. ej. una de Spitfire o VSL): hoy el mapa
+  de técnicas se guarda en el proyecto (esquema 92) pero no hay ventana para editarlo; la
+  verificación real con un plug-in alojado queda para cuando exista (solo probado en
+  emulación).
