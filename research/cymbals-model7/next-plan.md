@@ -67,6 +67,15 @@ Read `research/cymbals-model7/` (README, `design/`, `reports/`), `docs/round43/t
 - One such session outweighs any amount of analysis of DRSKit. Write the recording guide (positions, levels, a slate per take) for him when this plan starts.
 - Meanwhile look for permissively licensed multitrack cymbal libraries (CC0 or CC BY 3.0/4.0, ADR 0042) with per-strike, per-zone takes and no editorial fades.
 
+### 4b. The owner's direction on references (2026-12-06)
+*"No creo que podamos ganar con grabaciones en el mercado… veo más la oportunidad en algo modelado; eso aún nadie ha hecho algo realmente bueno y realista."*
+
+Recordings are therefore **ground truth for analysis only**. They are never shipped and never distributed. The product is the model. The owner does not need to record anything. The starting references, found 2026-12-06 (check each licence before use; measure-only files stay local, as with the CC BY 2.5 violin):
+- **University of Iowa MIS, cymbals** (theremin.music.uiowa.edu/MIScymbals.html and the 2012 set): strokes recorded in an **anechoic chamber**. The plate without a room is the best ground truth for the fit.
+- **DrumGizmo kits:** MuldjordKit (CC BY 4.0, up to 16 channels); CrocellKit and Aasimonster (licences to confirm). Several cymbals with close, overhead and room mics and many velocity layers, from the same family as DRSKit.
+- **Freesound quartertone packs:** separate bow, bell and edge strokes with velocity in the file name; licence per file.
+- **Voxengo Drum Service cymbals:** 96 kHz, 4 stroke strengths per piece; "as is", so measure only.
+
 ### 5. The gate
 - A plate ships only when the owner, blind, cannot tell it from the recording above chance.
 - Track it as "16 trials, at most 10 right" per zone and strength; a binomial p > 0.05 against guessing.
