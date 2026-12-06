@@ -255,7 +255,7 @@ fn pasted_card(app: &CantusApp) -> Option<Card> {
     Some(Card {
         id: ("pasted", 0),
         name: None,
-        title: t("roll.paste.title"),
+        title: r.title.clone(),
         body: r.body.clone(),
         tok: Tok::Focus,
         art: Art::Pasted(r.mark),

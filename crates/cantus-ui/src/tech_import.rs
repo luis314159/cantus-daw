@@ -55,17 +55,86 @@ impl CantusApp {
         });
         if ok {
             let n = got.map.entries.len().to_string();
-            if got.skipped.is_empty() {
-                self.set_status(tf("roll_views.emap.done", &[("n", &n)]));
-            } else {
-                self.set_status(tf(
-                    "roll_views.emap.done_skipped",
-                    &[("n", &n), ("skipped", &got.skipped.join(", "))],
-                ));
+            let done = tf("roll_views.emap.done", &[("n", &n)]);
+            self.set_status(done.clone());
+            // fix-ui (review C-3): what was left out or kept without something, a line per
+            // reason with its count, on a card (the status line says how many came in).
+            let lines = left_out_lines(&got.left_out);
+            if !lines.is_empty() {
+                self.piano_roll.paste_report = Some(crate::views::piano_roll::tech::PasteReport {
+                    title: done,
+                    body: lines.join("\n"),
+                    mark: None,
+                    at: std::time::Instant::now(),
+                });
             }
         } else {
             self.set_error(t("roll_views.emap.refused"));
         }
         ok
+    }
+}
+
+/// fix-ui (review C-3) — an Expression Map's slots left out or kept without something: one
+/// line per reason, its count and its slots' names (combined articulations, a full map, a
+/// channel switch, a pressure or pitch-bend message).
+pub fn left_out_lines(left: &[cantus_project::expressionmap::LeftOut]) -> Vec<String> {
+    use cantus_project::expressionmap::Skip;
+    let mut out = Vec::new();
+    let reasons: [(&str, fn(&Skip) -> bool); 4] = [
+        ("roll_views.emap.left.combined", |w| {
+            matches!(w, Skip::Combined)
+        }),
+        ("roll_views.emap.left.full", |w| matches!(w, Skip::Full)),
+        ("roll_views.emap.left.channel", |w| {
+            matches!(w, Skip::Channel { .. })
+        }),
+        ("roll_views.emap.left.unsendable", |w| {
+            matches!(w, Skip::Unsendable { .. })
+        }),
+    ];
+    for (key, is) in reasons {
+        let mut slots: Vec<&str> = left
+            .iter()
+            .filter(|l| is(&l.why))
+            .map(|l| l.slot.as_str())
+            .collect();
+        slots.dedup();
+        if slots.is_empty() {
+            continue;
+        }
+        out.push(tf(
+            key,
+            &[("n", &slots.len()), ("slots", &slots.join(", "))],
+        ));
+    }
+    out
+}
+
+#[cfg(test)]
+mod left_out_tests {
+    use super::*;
+    use cantus_project::expressionmap::{LeftOut, Skip};
+
+    #[test]
+    fn each_reason_is_a_line_with_its_count() {
+        let l = |slot: &str, why| LeftOut {
+            slot: slot.into(),
+            why,
+        };
+        let lines = left_out_lines(&[
+            l("Pizz + Stacc", Skip::Combined),
+            l("Legato + Vib", Skip::Combined),
+            l("Harmonics", Skip::Channel { channel: 2 }),
+            l("Trill", Skip::Unsendable { status: 0xE }),
+        ]);
+        assert_eq!(lines.len(), 3, "{lines:?}");
+        assert!(
+            lines[0].contains('2') && lines[0].contains("Pizz + Stacc"),
+            "{lines:?}"
+        );
+        assert!(lines[1].contains("Harmonics"), "{lines:?}");
+        assert!(lines[2].contains("Trill"), "{lines:?}");
+        assert!(left_out_lines(&[]).is_empty());
     }
 }

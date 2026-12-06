@@ -56,6 +56,42 @@ impl LiveTech {
         h.pedal = pedal;
     }
 
+    /// The techniques `track`'s live choice gives a note now (its latch, and its pedal's
+    /// technique while the pedal is down), `None` when nothing is chosen.
+    pub fn current(&self, track: TrackId, settings: Option<&Settings>) -> Option<NoteTech> {
+        let s = settings?;
+        let h = self.held.get(&track).copied().unwrap_or_default();
+        let mut t = NoteTech::EMPTY;
+        if let Some(id) = h.latched {
+            t = t.with(Tech::of(id));
+        }
+        if h.pedal {
+            if let Some(id) = s.pedal.as_ref().and_then(|p| TechId::parse(&p.tech)) {
+                t = t.with(Tech::of(id));
+            }
+        }
+        t.non_empty()
+    }
+
+    /// fix-ui (review A-H2) — MPE notes (recorded by channel, past the zone's keys) take the
+    /// live track's choice as it stands.
+    pub fn mark_mpe(
+        &self,
+        notes: &mut [crate::recording::RecordedNote],
+        track: Option<TrackId>,
+        settings: Option<&Settings>,
+    ) {
+        let Some(track) = track else {
+            return;
+        };
+        let Some(t) = self.current(track, settings) else {
+            return;
+        };
+        for n in notes.iter_mut().filter(|n| n.tech.is_none()) {
+            n.tech = Some((track, t));
+        }
+    }
+
     /// The live choice the UI holds for `track`: its latch and its pedal.
     pub fn choice(&self, track: TrackId) -> (Option<TechId>, bool) {
         let h = self.held.get(&track).copied().unwrap_or_default();

@@ -583,6 +583,7 @@ impl CantusApp {
             }
         }
         self.recorder.start();
+        self.sync_live_choices(); // fix-ui (A-H2): what the engine latched before record
         self.roll_views.live.clear_take(); // r45:roll-views; fix-ui (A-H2): latches kept
         let _ = self.engine.take_expr_inputs(); // r33:mpe — nothing of a take before (review D3)
                                                 // Every armed instrument track is heard as it is recorded into, not only the
@@ -639,7 +640,9 @@ impl CantusApp {
         };
         let at = self.engine.position();
         let mut tail = self.recorder.stop(at); // r33:mpe
-        tail.extend(self.recorder.mpe.stop(at)); // r33:mpe — the MPE notes (ADR 0080)
+        let mut mpe = self.recorder.mpe.stop(at); // r33:mpe — the MPE notes (ADR 0080)
+        self.mark_mpe_live(&mut mpe); // fix-ui (A-H2)
+        tail.extend(mpe);
         self.roll_views.live.mark(&mut tail); // r45:roll-views
         self.engine.set_recording(false);
         if !self.rec.echo.is_empty() {
@@ -811,7 +814,9 @@ impl CantusApp {
         let pass = self.recorder.pass(); // r33:mpe
         self.recorder.mpe.ingest(&exprs, pass, lp.as_ref(), wrapped); // r33:mpe
         let mut done = self.recorder.ingest_pass(inputs, lp.as_ref(), wrapped); // r33:mpe
-        done.extend(self.recorder.mpe.take_done()); // r33:mpe
+        let mut mpe = self.recorder.mpe.take_done(); // r33:mpe
+        self.mark_mpe_live(&mut mpe); // fix-ui (A-H2)
+        done.extend(mpe);
         self.roll_views.live.mark(&mut done); // r45:roll-views
         if let Some(l) = self.rec.pass.as_mut() {
             l.notes.extend(done);
@@ -819,9 +824,33 @@ impl CantusApp {
         }
     }
 
+    /// fix-ui (review A-H2) — MPE notes take the live track's choice (the selected track,
+    /// which the engine's live input plays).
+    fn mark_mpe_live(&mut self, notes: &mut [crate::recording::RecordedNote]) {
+        let track = self.selected_track;
+        let settings = track
+            .and_then(|t| self.bus.project().track(t))
+            .and_then(|t| t.score.live.as_ref());
+        self.roll_views.live.mark_mpe(notes, track, settings);
+    }
+
+    /// fix-ui (review A-H2) — the engine's live choices (`EngineEvent::LiveChoice`, sent on
+    /// every change), kept in step outside a take; inside one the zone's own keys and pedal,
+    /// reported in time order with the notes, move it (`LiveTech::frame`).
+    pub fn sync_live_choices(&mut self) {
+        let choices = self.engine.take_live_choices();
+        if self.rec.pass.is_some() {
+            return;
+        }
+        for c in choices {
+            self.roll_views.live.sync(c.track, c.latched, c.pedal);
+        }
+    }
+
     /// Once a frame: the playhead's wraps, the takes' new peaks, the notes; and the end of
     /// the pass when the transport stopped by itself.
     pub fn poll_recording(&mut self) {
+        self.sync_live_choices(); // fix-ui (review A-H2)
         let inputs = self.engine.take_note_inputs();
         let pos = self.engine.position();
         let Some(live) = self.rec.pass.as_mut() else {

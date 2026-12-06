@@ -869,7 +869,7 @@ fn b_m2_gravis_string_bass_offers_the_tab_its_808_does_not() {
     for mode in [2.0f32, 0.0] {
         let mut t = p.make_track("Gravis");
         let mut n = NativeSpec::new(InstrumentKind::Bass);
-        n.params.insert("mode".into(), mode);
+        n.params.insert("engine".into(), mode);
         t.instrument = InstrumentSpec::Native(n);
         let c = p.make_clip("Line", Ticks::ZERO, Ticks::beats(4));
         t.clips.push(c);

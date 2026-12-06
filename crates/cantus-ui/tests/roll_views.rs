@@ -499,3 +499,66 @@ fn a_key_of_the_live_zone_is_silent_and_the_next_note_carries_its_technique() {
     assert_eq!(g.tech, Some(NoteTech::of(tech::PALM_MUTE)));
     assert!(notes.len() > before);
 }
+
+/// fix-ui (review A-H2) — a zone key pressed before record, through the real engine: the
+/// engine latched it (and said so, `EngineEvent::LiveChoice`), so the take's notes carry it
+/// though no zone key is pressed while recording.
+#[test]
+fn a_latch_chosen_before_record_is_what_the_take_carries_through_the_engine() {
+    use cantus_core::notation::{LiveKey, LiveTech};
+    let mut p = guitar();
+    p.tracks[0].clips[0].notes.clear();
+    let (mut app, mut proc_) = assembled_heard(p);
+    let (t, c) = first(&app);
+    app.select_clip(t, c);
+    let mut st = app.project().track(t).unwrap().score.clone();
+    st.live = Some(LiveTech {
+        keys: vec![
+            LiveKey {
+                key: 24,
+                tech: None,
+            },
+            LiveKey {
+                key: 25,
+                tech: Some("palm_mute".into()),
+            },
+        ],
+        pedal: None,
+    });
+    app.set_track_score(t, st);
+    app.sync_engine();
+    app.engine.set_live_track(Some(t));
+    heard(&mut proc_, 8);
+    // C#1 before record: the engine latches the palm mute.
+    app.engine.note_on(t, 25, 110);
+    heard(&mut proc_, 8);
+    app.engine.note_off(t, 25);
+    heard(&mut proc_, 8);
+    app.engine.poll();
+    app.poll_recording();
+    assert_eq!(
+        app.roll_views.live.choice(t).0,
+        Some(tech::PALM_MUTE),
+        "the UI heard the engine's latch"
+    );
+    app.start_recording();
+    app.sync_engine();
+    heard(&mut proc_, 16);
+    app.engine.note_on(t, 55, 100);
+    heard(&mut proc_, 40);
+    app.engine.note_off(t, 55);
+    heard(&mut proc_, 16);
+    app.engine.poll();
+    app.poll_recording();
+    app.stop_recording();
+    let g = app
+        .project()
+        .track(t)
+        .unwrap()
+        .clips
+        .iter()
+        .flat_map(|c| c.notes.clone())
+        .find(|n| n.pitch == 55)
+        .expect("the played note recorded");
+    assert_eq!(g.tech, Some(NoteTech::of(tech::PALM_MUTE)));
+}

@@ -378,6 +378,8 @@ pub const REPORT_SECS: f64 = 8.0;
 /// card stack, beside the status line's words, until its time is up or its ✕.
 #[derive(Clone, Debug)]
 pub struct PasteReport {
+    /// The card's title (`roll.paste.title` for a paste).
+    pub title: String,
     pub body: String,
     /// The first technique left out: the card's picture.
     pub mark: Option<TechId>,
@@ -415,6 +417,7 @@ pub fn report_kept(app: &mut crate::app::CantusApp, k: &Kept) {
     }
     app.set_status(text.clone());
     app.piano_roll.paste_report = Some(PasteReport {
+        title: t("roll.paste.title"),
         body: text,
         mark: d.techs.first().copied(),
         at: std::time::Instant::now(),

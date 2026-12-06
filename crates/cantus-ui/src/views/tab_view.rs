@@ -70,20 +70,9 @@ pub fn tuning_of(app: &CantusApp, track: TrackId) -> Option<Tuning> {
         return Some(tu.clone());
     }
     let p = profile_of(&t.instrument, t.tech_map.as_deref());
-    if p.family == Family::Plucked {
-        return Some(Tuning::standard(p.strings));
-    }
-    // fix-ui (review B-M2): Gravis's String engine is a fretted bass — four strings, the
-    // standard bass tuning (its 808 and Synth engines are not fretted).
-    match &t.instrument {
-        cantus_core::InstrumentSpec::Native(n)
-            if n.kind == cantus_core::InstrumentKind::Bass
-                && n.params.get("mode").copied().unwrap_or(0.0).round() == 2.0 =>
-        {
-            Some(Tuning::standard(4))
-        }
-        _ => None,
-    }
+    // fix-ui (review B-M2): the profile's own tuning — a guitar's, or Gravis's String
+    // engine's bass of its 4–6 strings (fix-engine's `fretted_bass`).
+    (p.family == Family::Plucked).then(|| p.default_tuning())
 }
 
 /// Whether the roll offers the tab lane for this track.
