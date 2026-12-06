@@ -165,6 +165,7 @@ fn title_bar(dir: &Path, name: &str, pin: Option<bool>, hover: bool) {
                     name: "Init",
                     modified: false,
                     favourite: false,
+                    width: 0.0,
                 }),
                 ab: Some(cantus_ui::kit::shell::Ab::A),
                 undo: Some((true, false)),

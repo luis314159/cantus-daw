@@ -320,6 +320,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
             name: &kit_name,
             modified: false,
             favourite: false,
+            width: crate::kit::shell::preset_w(ctx, &kit_name, false), // r45:polish
         }),
         ab: None,
         undo: Some(undo),

@@ -34,7 +34,7 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | How long a sound holds: an envelope's level, a pedal (MIDI controller 64, the piano's right pedal), a fuzz's or a shaper's tail | sustain | Sostenido (pedal: *Pedal de sostenido*) | Sostén, Sustain, Derecho (for the pedal) |
 | How long an envelope or a gate stays open before it lets go | hold | Retención | Sostén, Mantener, Mantenimiento (for a time) |
 | How far a filter or a time follows the key played | key track | Seguimiento de tecla (short *Seguimiento*) | Tecla (for the amount) |
-| The modulation chips of the channel's aftertouch and pitch bend, and of MPE's bend | AT · PB · BEND | AT · INFL · INFL MPE | POST; INFL for both bends |
+| The modulation chips of the channel's aftertouch and pitch bend, and of MPE's bend | AT · PB · BEND | AT · PB · INFL | POST; INFL for both bends |
 
 Where *franja* names something that is not a strip, the test lists the key: a lane of
 markers (`tempo.midi.map_kept`, `tempo.midi.map_at`), a band of gain (`lim.display_tip`),

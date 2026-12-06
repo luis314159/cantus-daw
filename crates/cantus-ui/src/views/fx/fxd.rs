@@ -97,6 +97,7 @@ fn header<'a>(ui: &egui::Ui, formula: bool, look: u8, name: &'a str, c: &Chrome<
             name: p,
             modified: false,
             favourite: false,
+            width: 0.0,
         }),
         ab: None,
         undo: None,

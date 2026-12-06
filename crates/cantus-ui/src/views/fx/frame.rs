@@ -667,13 +667,17 @@ pub fn show(
         .words
         .as_ref()
         .map_or(("", ""), |w| (w.2.as_str(), w.3.as_str()));
+    let preset_name = chrome.loaded.as_ref().map_or(none, |l| l.name.as_str());
+    let preset_modified = spec_modified.unwrap_or(false);
     let preset = Preset {
-        name: chrome.loaded.as_ref().map_or(none, |l| l.name.as_str()),
-        modified: spec_modified.unwrap_or(false),
+        name: preset_name,
+        modified: preset_modified,
         favourite: chrome
             .loaded
             .as_ref()
             .is_some_and(|l| chrome.favourites.contains(&l.name)),
+        // r45:polish — the well gives up only its spare width before the swap key's word.
+        width: crate::kit::shell::preset_w(&ctx, preset_name, preset_modified),
     };
     let ab = host.ab().map(|b| if b { Ab::B } else { Ab::A });
     let header = Header {

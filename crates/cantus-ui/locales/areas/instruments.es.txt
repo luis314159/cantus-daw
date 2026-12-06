@@ -58,12 +58,12 @@ mod.src.sus = Pedal de sostenido
 mod.chip.relvel = SUELTA
 mod.chip.key = TECLA
 mod.chip.rnd = AZAR
-mod.chip.bend = INFL MPE
+mod.chip.bend = INFL
 mod.chip.press = PRES
 mod.chip.slide = DESL
 mod.chip.mw = RUEDA
 mod.chip.at = AT
-mod.chip.pb = INFL
+mod.chip.pb = PB
 mod.chip.expr = EXPR
 mod.chip.sus = SOST
 

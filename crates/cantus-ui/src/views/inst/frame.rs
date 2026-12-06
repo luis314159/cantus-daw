@@ -388,6 +388,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
             name: &preset_name,
             modified: false,
             favourite: false,
+            width: crate::kit::shell::preset_w(ctx, &preset_name, false), // r45:polish
         }),
         ab: Some(if on_b { Ab::B } else { Ab::A }),
         undo: Some(undo),
