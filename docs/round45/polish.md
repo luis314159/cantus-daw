@@ -125,8 +125,12 @@ each fixed in the unit's own painter, its skin kept:
   it), the *tú* the rest of the Spanish uses. Fragor's five circuits stand under
   `C::Guitar` first, beside Arca. `tests/tabula_gestures_e2e.rs` drives all of it with real
   pointer events through an app made by `CantusApp::assemble`.
-- **Item 45, the light themes' knobs.** A setting (Settings ▸ Appearance ▸ *Ring of light on
-  light themes*: *Glow*, as it was and the default; *Crisp*). The first *Crisp* touched only
+- **Item 45, the mixer's knobs.** Two settings in Settings ▸ Appearance, a light theme and a
+  dark one each keeping its own: *Knob style* (*Crisp*, *Glow*) and *Line round the light*
+  (none, *Fine 1 · very soft* 1.6:1, *Fine 2 · soft* 1.9:1); the owner's defaults (his word of
+  2026-12-05, *"Nítido default en modo oscuro y muy suave como default en modo light"*):
+  Crisp with Fine 1 on a light theme, Crisp alone on a dark one; Glow and every line
+  selectable in both. How it got there: the first *Crisp* touched only
   the arc's halo and the owner could not tell it apart; the second, on his words (*"hazlo más
   nítido; pon una línea donde iría el color de marca, rodeada con una línea"*), drew a wide
   channel round the body and he rejected it (*"no tan marcado y no tan anchote"*). The third:
@@ -139,8 +143,18 @@ each fixed in the unit's own painter, its skin kept:
   size (125 %) and drawn at 375 % (vectors, never enlarged pixels), Ultravioleta papel, Luz de
   día, Pergamino and the default dark theme as control, «Hoy · Brillo» beside «Fina 1 · muy
   suave (1.6:1)» and «Fina 2 · suave (1.9:1)» — is
-  `docs/round45/polish/perillas-linea-fina.png`; the dark theme's hairline is shown only as an
-  option (`--ring=crisp-all`), the dark themes unchanged.
+  `docs/round45/polish/perillas-linea-fina.png`, the sheet he chose from. Crisp on every dark
+  theme beside Glow, with the light panned: `docs/round45/polish/perillas-oscuras.png`. The
+  measured size of the dark default's change, the mixer at 125 %: 0.65–0.70 % of the frame's
+  pixels in each of the 15 dark themes that draw the sphere (worst 138–226 levels, at the
+  knobs only); the two High contrast themes draw the classic knob and are unchanged. In all
+  29 themes the crisp outline is at 3:1 on its strip and panel and the pointer at 4.5:1 on the
+  body (a test; a cap whose tones span too wide for any pointer is drawn closer to its middle).
+  The
+  crisp sphere's still parts are one cached quad on the pixel grid, as Glow's are
+  (`crisp_layer`); a preview tile draws any combination in any theme without the settings
+  (`views::mixer::preview_knob`, `PREVIEW_PAN`) — handed to `looks`, which owns the
+  Appearance previews.
 - **The arrangement's icons on the mixer's strips** went to `looks` with the owner's answers.
 
 ## 5. The family reviews
@@ -179,8 +193,12 @@ the owner's own scale; the Tabula gestures with a real mouse (the e2e drives egu
 ## Not done this round (said plainly)
 
 - **Small SemiBold at 125 % (item 4)** — the reviewers read «Armonia», «Medlos» where the
-  «í»'s dot closes on its stem; the experiment `examples/font_hinting.rs` sets the words under
-  every hinting the rasteriser offers; see §5 for what it showed and what was taken.
+  «í»'s dot closes on its stem. The experiment `examples/font_hinting.rs` sets the words in
+  Title, Label, Section and Micro under every hinting the rasteriser offers (off, smooth
+  normal — egui's —, smooth light, linear metrics off, mono) at 125 %. None of them opens the
+  accent at the small SemiBold sizes. The cure is the type's (a Medium weight, or a point more
+  for the small bold roles), and it would change every view's lettering. It is left for the
+  owner of the type (`looks`) and not taken here.
 - **Figures that contradict their controls** (the family reviews): Chorda's, Arcus's, Fides's
   and Tympanum's knobs print «0 %» and «100 %» at one pointer position (a factor or a
   bipolar value shown as a plain percentage); Concentus's greyed knobs keep values its
@@ -188,16 +206,11 @@ the owner's own scale; the Tabula gestures with a real mouse (the e2e drives egu
   the 30 cm ring at 60 cm. Each is a unit's own model of its value, not a display rule.
 - **Layout (item 7)**: the picker's category counts, the empty bands of one-row panels and
   the half-empty Macros panels — a layout rule for the owner (and the picker is `looks`').
-- **Spanish still open**: note names (Do–Si in Saltus and Tonus, C–B elsewhere: one system to
-  choose), *Sustain*'s four Spanish words and *Sostén* also meaning Hold in Pulsus, Unda's and
-  Pulsus's capitals short forms where the whole word fits.
+- **Spanish still open**: *Sustain*'s four Spanish words and *Sostén* also meaning Hold in Pulsus, Unda's and
+  Pulsus's capitals short forms where the whole word fits. (Note names became a setting, C D E…
+  or Do Re Mi…, by the owner's answer — `looks`' this round.)
 
 ## Left (owner only)
 
-- Item 45: which hairline (*Fina 1* 1.6:1 or *Fina 2* 1.9:1), whether **Nítido** becomes the
-  default on the light themes, and whether the dark themes get it too
-  (`docs/round45/polish/perillas-linea-fina.png`; today *Brillo*, the original, is the default
-  everywhere).
 - **Item 8**, the blind rematch against FL: the FL pictures given are manual and marketing
   images; it needs the owner's own FL captures at a known scale.
-- The Spanish note names: Do–Si or C–B across Cantus.

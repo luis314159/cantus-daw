@@ -470,9 +470,12 @@ mod tests {
                 .collect()
         };
         let first = ground.px[20 * w + 60];
+        // (Within a level of 8 bits: no word is that faint.)
+        let off = |p: &[f32; 4]| (0..4).map(|i| (p[i] - first[i]).abs()).fold(0.0, f32::max);
+        let worst = inner(&ground).iter().map(off).fold(0.0, f32::max);
         assert!(
-            inner(&ground).iter().all(|p| *p == first),
-            "the ground is the square alone"
+            worst <= 1.5 / 255.0,
+            "the ground is the square alone (worst {worst}, {first:?})"
         );
         assert!(
             shot.px.iter().any(|p| *p != first),

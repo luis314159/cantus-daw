@@ -426,7 +426,7 @@ fn paint_map(
         let w = ktext::measure(b.ctx(), &tx, s.tk()).x;
         b.rrect(
             b.snap_rect(Rect::from_min_size(
-                lr.min - vec2(2.0 * k, -1.0 * k),
+                lr.min - vec2(2.0 * k, -k),
                 vec2(w + 4.0 * k, lr.height() - 2.0 * k),
             )),
             2.0 * k,

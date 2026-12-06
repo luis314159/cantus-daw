@@ -87,33 +87,49 @@ a margin at its right, at the height of their lines. Round 45 draws it in Termin
 (the mock-up's subject); each other unit's display takes it as its own display is redrawn, and
 until then shows its default layout under that choice.
 
-### 4. The light themes' knobs, crisp — a setting (BACKLOG §6l.G item 45)
+### 4. The mixer's knobs: Crisp by default, Glow and the lines as settings (BACKLOG §6l.G item 45)
 
-On a pale strip the mixer's sphere reads as a blur: its socket's soft dish, four halo rings,
-no edge, and its ring of light two wide translucent strokes (×3.2 and ×2.0 at 10 % and 20 %).
-Settings ▸ Appearance ▸ *Ring of light on light themes*: **Glow** (as it was, the default —
-the owner's standing rule) or **Crisp**, drawn on the owner's words (*"hazlo más nítido; pon
-una línea donde iría el color de marca, rodeada con una línea"*):
+On a pale strip the mixer's sphere read as a blur: its socket's soft dish, four halo rings, no
+edge, and its ring of light two wide translucent strokes (×3.2 and ×2.0 at 10 % and 20 %). The
+owner chose among mock-ups on 2026-12-05 (*"Modo nítido y líneas a escoger, customizable"*;
+*"Nítido default en modo oscuro y muy suave como default en modo light"*). Two settings in
+Settings ▸ Appearance, **a light theme and a dark one each keeping its own** (the rows set the
+kind of theme in use; a note under them says which):
+
+- **Knob style** (*Estilo de perilla*): **Crisp** (*Nítido*) or **Glow** (*Resplandor*, round
+  43's sphere: the dish, the halo, the two soft strokes).
+- **Line round the light** (*Línea de la luz*): **none**, **Fine 1 · very soft** (1.6:1 on the
+  strip) or **Fine 2 · soft** (1.9:1). A third strength, 2.2:1, was drawn and judged too
+  marked.
+- **Defaults:** a light theme Crisp with Fine 1; a dark theme Crisp with no line. Every
+  combination stays selectable in both.
+
+Crisp, drawn on the owner's words (*"hazlo más nítido; pon una línea donde iría el color de
+marca, rodeada con una línea"*, then, after a wide channel he rejected, *"algo muy fino que
+rodeara a donde está la luz, no tan marcado"*):
 
 - the body as the kit lights it, with a defined outline at 3:1 on the strip and the panel, one
   tight shadow under it, no dish, no halo, no soft spot;
-- the light's track where today's arc runs, hugging the body, as wide as the arc; on its outer
-  edge a **hairline** (a physical pixel at 100 %) in a quiet ink a step off the strip — *"algo
-  muy fino que rodeara a donde está la luz, no tan marcado"* (the owner, after a wide channel
-  he rejected);
-- the light filling that track from the default to the value, solid, square-ended, no glow,
-  held at 3:1 on its strip;
-- the pointer solid at 4.5:1 on every tone of the cap.
+- the light's track where the arc always ran, hugging the body, as wide as the arc; the light
+  filling it from the default to the value, solid, square-ended, no glow, held at 3:1;
+- the pointer solid at 4.5:1 on every tone of the cap;
+- with a line, a **hairline** on the track's outer edge (a physical pixel at 100 % and 125 %)
+  in a quiet ink a step off the strip. Glow takes the line too.
 
 **An exception to rule 2:** the hairline is decorative — a guide to where the light runs, not
-information (the arc carries the value at 3:1) — so it sits under 3:1 on purpose, at 1.6, 1.9
-or 2.2:1 (`knob_slate::HAIRLINE`, 1.9 until the owner picks; the strength he picks becomes
-the setting's). The mock-up shows 1.6 and 1.9 — 2.2 was drawn and judged too marked.
+information (the arc carries the value at 3:1) — so it sits under 3:1 on purpose.
 
-The dark themes are drawn as before under both; the mock-up shows the hairline on the default
-dark theme too, as an option for the owner only (`--ring=crisp-all`). The mock-up: the mixer at
-real size and drawn at 375 % (vectors, never enlarged pixels), in three light themes and the
-dark one, `docs/round45/polish/`.
+The crisp sphere's still parts (shadow, body, outline, line) are one cached quad, as Glow's
+are (`crisp_layer`, its corner on the pixel grid and the centre's fraction drawn into the
+layer, so nothing is resampled); vectors when the atlas is full. A preview tile draws one knob
+in any style, line and theme without touching the settings: `views::mixer::preview_knob`
+(with `PREVIEW_PAN`, a panned value so the light shows), built on `knob_slate::choice_next`.
+`looks` owns the Appearance previews.
+
+The mock-ups, the mixer at real size and drawn at 375 % (vectors, never enlarged pixels):
+`docs/round45/polish/perillas-linea-fina.png` (three light themes and the dark control, the
+sheet the owner chose from) and `docs/round45/polish/perillas-oscuras.png` (Crisp on every
+dark theme beside Glow).
 
 ### 5. Not here: the strip's icon
 
@@ -136,6 +152,10 @@ of 2026-12-05) and are its ADR's.
 - The settings': each new choice clicked through Settings ▸ Appearance in an app made by
   `CantusApp::assemble`, read by its painters and kept over a restart, its default the
   original (`owner_look_e2e`, `owner_look`'s defaults test).
+- `knob_slate`'s: Crisp's outline at 3:1 on the strip and the panel and its pointer at 4.5:1 on
+  every tone of the cap, in every theme; each line's ink at its contrast; a preview's choice
+  is taken by one knob and leaves the settings' alone; `owner_look`'s defaults test holds the
+  owner's defaults.
 - The i18n test refuses the words the glossary sets aside (decay, clipper, true peak, the DC
   filter) and a factor written with a letter x.
 - `theme_turns_everywhere`: a test binary that applies a theme takes turns.

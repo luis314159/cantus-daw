@@ -3215,8 +3215,12 @@ roll as its reference; it should not lose those, and should close the rest:
       today's arc runs, the light solid in it, and only a **hairline** on its outer edge, in a
       quiet ink under 3:1 by design (ADR 0175 §4's exception). Two strengths kept after
       judging three at real size and drawn at 375 % (2.2:1 read as marked):
-      `docs/round45/polish/perillas-linea-fina.png`; left to the owner: which strength, Nítido
-      as the default on the light themes, and the hairline on the dark themes too.
+      `docs/round45/polish/perillas-linea-fina.png`. **Done (the owner, 2026-12-05: «Modo
+      nítido y líneas a escoger, customizable»; «Nítido default en modo oscuro y muy suave
+      como default en modo light»):** two settings, *Knob style* (Crisp / Glow) and *Line
+      round the light* (none / Fine 1 / Fine 2), each kept apart for light and dark themes;
+      Crisp + Fine 1 on light themes, Crisp alone on dark ones; every dark theme checked:
+      `docs/round45/polish/perillas-oscuras.png`; previews in Appearance are `looks`'.
 
 46. **Tabula: taking a pedal off, at a glance; Fragor on the guitar shelf** (the owner,
     2026-12-05, trying beta.20).

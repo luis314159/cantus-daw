@@ -569,7 +569,7 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
             ink.text,
             st.tk(),
             format_args!(
-                "{} \u{b7} {:+.1} dB \u{b7} {}x \u{b7} {} {:.0}%",
+                "{} \u{b7} {:+.1} dB \u{b7} {}\u{d7} \u{b7} {} {:.0}%",
                 frame::tr(MODEL_KEYS[ss.model.index()]),
                 ss.total_drive_db(),
                 ss.oversampling,

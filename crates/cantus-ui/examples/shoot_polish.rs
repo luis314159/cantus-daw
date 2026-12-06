@@ -24,9 +24,10 @@
 //! Appearance), its word in the file's name. `--fader=graphite|console|studio|lapis|ivory|metal`
 //! shoots with that fader cap (round 43); `--knob=…` with that mixer knob; `--faces=off` with
 //! every unit in the house look. `--clock=gold|fine|segments` with that face for the top
-//! bar's numbers (round 44). `--ring=glow|crisp` (round 45, BACKLOG §6l.G item 45): the
-//! light themes' ring of light round the mixer's knobs as it was, or crisp; `--tags=beside`
-//! the units' words beside their graphs (ADR 0175 §3).
+//! bar's numbers (round 44). `--finish=glow|crisp` and `--line=0|1|2` (round 45, BACKLOG
+//! §6l.G item 45): the mixer sphere's finish and the line round its light, in every theme
+//! (unset: the owner's defaults); `--tags=beside` the units' words beside their graphs (ADR
+//! 0175 §3).
 //!
 //! `--map` (round 45, ADR 0175) also writes, beside each shot, its map (`<name>.map.json`:
 //! every word's glyphs, ink and clip, and the region judged — a unit's window, or the whole
@@ -92,11 +93,6 @@ fn main() {
     };
     let paper = rest.iter().any(|a| a == "--paper");
     let mapped = rest.iter().any(|a| a == "--map");
-    // r45:polish — the hairline's strength for the mock-up (`--hairline=1|2|3`).
-    if let Some(h) = value("--hairline=").and_then(|v| v.parse::<u8>().ok()) {
-        cantus_ui::kit::knob_slate::HAIRLINE
-            .store(h.clamp(1, 3) - 1, std::sync::atomic::Ordering::Relaxed);
-    }
     // r45:polish — a scene (Tympanum's stage, Chorda's room) built on the painting thread: a
     // shot cannot wait for the worker, and the first shot of a run showed the stage blank
     // (round 44's review, items 5 of "Moved to round 45").
@@ -112,8 +108,8 @@ fn main() {
         knob: value("--knob=").unwrap_or_default(),
         clock: value("--clock=").unwrap_or_default(),
         faces_off: value("--faces=").as_deref() == Some("off"),
-        ring_crisp: value("--ring=").as_deref() == Some("crisp"),
-        ring_all: value("--ring=").as_deref() == Some("crisp-all"),
+        finish: value("--finish=").unwrap_or_default(),
+        line: value("--line=").and_then(|v| v.parse().ok()),
         tags_beside: value("--tags=").as_deref() == Some("beside"),
     };
     let named: Vec<&str> = rest
@@ -150,10 +146,10 @@ struct Look {
     clock: String,
     /// `--faces=off`: every unit in the house look, its own face off (Settings ▸ General).
     faces_off: bool,
-    /// r45:polish — `--ring=crisp`: the light themes' crisp ring of light (item 45).
-    ring_crisp: bool,
-    /// `--ring=crisp-all`: the crisp ring in the dark themes too (the owner's mock-up only).
-    ring_all: bool,
+    /// r45:polish — `--finish=glow|crisp`: the mixer sphere's finish in every theme (item 45).
+    finish: String,
+    /// `--line=0|1|2`: no line, Fine 1 or Fine 2 round the light, in every theme.
+    line: Option<usize>,
     /// r45:polish — `--tags=beside`: the units' words beside their graphs (ADR 0175 §3).
     tags_beside: bool,
 }
@@ -313,20 +309,26 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         };
         cantus_ui::views::owner_look::set(&mut app, next);
     }
-    if look.ring_crisp || look.tags_beside {
-        use cantus_ui::views::owner_look::{LightRing, TagPlace};
+    if !look.finish.is_empty() || look.line.is_some() || look.tags_beside {
+        use cantus_ui::kit::knob_slate::{KnobFinish, LightLine};
+        use cantus_ui::views::owner_look::TagPlace;
         let mut next = app.settings.look.clone();
-        if look.ring_crisp {
-            next.light_ring = LightRing::Crisp;
+        for dark in [false, true] {
+            let mut kc = next.knobs(dark);
+            match look.finish.as_str() {
+                "glow" => kc.finish = KnobFinish::Glow,
+                "crisp" => kc.finish = KnobFinish::Crisp,
+                _ => {}
+            }
+            if let Some(l) = look.line {
+                kc.line = LightLine::ALL[l.min(2)];
+            }
+            next.set_knobs(dark, kc);
         }
         if look.tags_beside {
             next.display_tags = TagPlace::Beside;
         }
         cantus_ui::views::owner_look::set(&mut app, next);
-    }
-    // r45:polish — the crisp ring in the dark themes too, for the owner's mock-up only.
-    if look.ring_all {
-        cantus_ui::kit::knob_slate::LIGHT_RING.store(2, std::sync::atomic::Ordering::Relaxed);
     }
     if !look.clock.is_empty() {
         use cantus_ui::views::owner_look::ClockFace;

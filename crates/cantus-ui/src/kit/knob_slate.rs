@@ -55,47 +55,196 @@ pub struct Geo {
     pub focus: f32,
 }
 
-/// r45:polish — BACKLOG §6l.G item 45 (the owner, 2026-12-05: the ring of light reads as a
-/// smudge in the light themes): how the lit arc is drawn on a **light** theme. `0` as it was
-/// (two wide translucent strokes, ×3.2 and ×2.0 at 10 % and 20 %, round 43); `1` crisp (one
-/// tight halo, ×1.6 at 14 %, the arc held at 3:1 on its strip). The dark themes are drawn as
-/// before in both. The shots take `--ring=glow|crisp` for the owner's mock-up; his choice
-/// becomes the default.
-pub static LIGHT_RING: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+/// r45:polish — the mixer sphere's finish (BACKLOG §6l.G item 45, ADR 0175 §4; the owner,
+/// 2026-12-05: «Nítido default en modo oscuro y muy suave como default en modo light»).
+#[derive(
+    Copy, Clone, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum KnobFinish {
+    /// As round 43 drew it: a soft dish, a halo, the light in two wide translucent strokes.
+    Glow,
+    /// A defined outline at 3:1 and one tight shadow, the light solid and square-ended in its
+    /// track, the pointer at 4.5:1 (the default in every theme).
+    #[default]
+    Crisp,
+}
 
-/// r45:polish — the light ring's *Crisp* on this theme: a light theme and the setting on.
-/// (`2`: crisp in the dark themes too — only the owner's mock-up shows it, `--ring=crisp-all`;
-/// the dark themes are not changed without his word.)
-fn crisp_on(t: &super::tokens::Tokens) -> bool {
-    match LIGHT_RING.load(std::sync::atomic::Ordering::Relaxed) {
-        1 => !t.dark,
-        2 => true,
-        _ => false,
+impl KnobFinish {
+    pub const ALL: [KnobFinish; 2] = [KnobFinish::Glow, KnobFinish::Crisp];
+}
+
+/// r45:polish — the hairline on the light's track's outer edge: a decorative guide in a quiet
+/// ink, under 3:1 by design (ADR 0175 §4's exception to rule 2).
+#[derive(
+    Copy, Clone, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum LightLine {
+    #[default]
+    None,
+    /// Very soft: 1.6:1 on the strip.
+    Fine1,
+    /// Soft: 1.9:1.
+    Fine2,
+}
+
+impl LightLine {
+    pub const ALL: [LightLine; 3] = [LightLine::None, LightLine::Fine1, LightLine::Fine2];
+
+    /// Its contrast on the strip (`None`: no line).
+    pub fn ratio(self) -> Option<f32> {
+        match self {
+            LightLine::None => None,
+            LightLine::Fine1 => Some(1.6),
+            LightLine::Fine2 => Some(1.9),
+        }
     }
+}
+
+/// r45:polish — how the mixer's sphere is drawn: its finish and its line. A light theme and a
+/// dark one each keep their own (Settings ▸ Appearance ▸ *Knob style*, *Line round the light*).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+pub struct KnobChoice {
+    #[serde(default)]
+    pub finish: KnobFinish,
+    #[serde(default)]
+    pub line: LightLine,
+}
+
+impl KnobChoice {
+    /// The owner's default on a light theme: Crisp with the very soft line.
+    pub const LIGHT_DEFAULT: KnobChoice = KnobChoice {
+        finish: KnobFinish::Crisp,
+        line: LightLine::Fine1,
+    };
+    /// The owner's default on a dark theme: Crisp, no line.
+    pub const DARK_DEFAULT: KnobChoice = KnobChoice {
+        finish: KnobFinish::Crisp,
+        line: LightLine::None,
+    };
+
+    /// The default for a theme, light or dark.
+    pub const fn default_for(dark: bool) -> KnobChoice {
+        if dark {
+            KnobChoice::DARK_DEFAULT
+        } else {
+            KnobChoice::LIGHT_DEFAULT
+        }
+    }
+
+    const fn code(self) -> u8 {
+        let f = match self.finish {
+            KnobFinish::Glow => 0,
+            KnobFinish::Crisp => 1,
+        };
+        let l = match self.line {
+            LightLine::None => 0,
+            LightLine::Fine1 => 1,
+            LightLine::Fine2 => 2,
+        };
+        f | (l << 1)
+    }
+
+    fn of_code(v: u8) -> KnobChoice {
+        KnobChoice {
+            finish: KnobFinish::ALL[usize::from(v & 1)],
+            line: LightLine::ALL[usize::from((v >> 1).min(2))],
+        }
+    }
+}
+
+static CHOICE_LIGHT: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(KnobChoice::LIGHT_DEFAULT.code());
+static CHOICE_DARK: std::sync::atomic::AtomicU8 =
+    std::sync::atomic::AtomicU8::new(KnobChoice::DARK_DEFAULT.code());
+
+thread_local! {
+    /// The next sphere painted on this thread wears this (a preview tile's), whatever the
+    /// settings say.
+    static NEXT_CHOICE: std::cell::Cell<Option<KnobChoice>> = const { std::cell::Cell::new(None) };
+}
+
+/// The spheres wear `light` on the light themes and `dark` on the dark ones from now on (set
+/// from the settings when they apply).
+pub fn set_choices(light: KnobChoice, dark: KnobChoice) {
+    CHOICE_LIGHT.store(light.code(), std::sync::atomic::Ordering::Relaxed);
+    CHOICE_DARK.store(dark.code(), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// What the spheres wear on a dark or a light theme now.
+pub fn choice(dark: bool) -> KnobChoice {
+    let at = if dark { &CHOICE_DARK } else { &CHOICE_LIGHT };
+    KnobChoice::of_code(at.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// The next sphere painted on this thread wears `c` (a preview's).
+pub fn choice_next(c: KnobChoice) {
+    NEXT_CHOICE.with(|n| n.set(Some(c)));
+}
+
+/// Forget a preview's choice (a knob of another family took the turn).
+pub(crate) fn forget_choice() {
+    NEXT_CHOICE.with(|n| n.set(None));
 }
 
 /// r45:polish — the crisp knob's outline: a defined edge at 3:1 on the strip and the panel
 /// round it (the owner, 2026-12-05: on a pale strip the whole sphere read as a blur — its
 /// soft dish, its four halo rings, no edge).
-fn crisp_edge(t: &super::tokens::Tokens) -> Color32 {
+pub(crate) fn crisp_edge(t: &super::tokens::Tokens) -> Color32 {
     // (A quiet ink, just reaching 3:1: the owner found a heavy ring "muy marcado".)
     super::color::ensure_contrast_all(mix(t.cap_lo, t.text, 0.2), &[t.strip, t.panel], 3.0)
 }
 
-/// r45:polish — how quiet the crisp knob's hairline is, as its contrast on the strip: 1.6,
-/// 1.9 or 2.2:1 (`0`, `1`, `2`; the owner's mock-up shows the three, `--hairline=`).
-pub static HAIRLINE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
-
 /// r45:polish — the hairline round the light's track: a quiet ink a step off the strip,
-/// towards the text (darker on a light strip), at `HAIRLINE`'s contrast.
-fn hairline_ink(t: &super::tokens::Tokens) -> Color32 {
-    let ratio =
-        [1.6, 1.9, 2.2][usize::from(HAIRLINE.load(std::sync::atomic::Ordering::Relaxed).min(2))];
+/// towards the text, at its line's contrast.
+pub(crate) fn hairline_ink(t: &super::tokens::Tokens, ratio: f32) -> Color32 {
     super::color::ensure_contrast(mix(t.strip, t.text, 0.05), t.strip, ratio)
 }
 
-/// r45:polish — the sphere drawn crisp on a light theme: its body lit from above as the kit
-/// draws it, no soft spot, a defined outline; one tight shadow under it, no dish nor halo.
+/// The least contrast of `c` on any of `caps`.
+fn least_on(c: Color32, caps: &[Color32; 3]) -> f32 {
+    caps.iter()
+        .map(|&b| super::color::contrast(c, b))
+        .fold(f32::MAX, f32::min)
+}
+
+/// The best pointer ink on `caps`: the pointer's own ensured to 4.5:1, else black or white.
+fn pointer_on(pc: Color32, caps: &[Color32; 3]) -> Color32 {
+    let ink = super::color::ensure_contrast_all(pc, caps, 4.5);
+    if least_on(ink, caps) >= 4.5 {
+        return ink;
+    }
+    [ink, Color32::BLACK, Color32::WHITE]
+        .into_iter()
+        .max_by(|a, b| least_on(*a, caps).total_cmp(&least_on(*b, caps)))
+        .unwrap_or(ink)
+}
+
+/// r45:polish — the crisp body's three tones: the cap's, drawn closer to its middle where they
+/// span too wide for any pointer to read on all of them at 4.5:1 (High contrast light's
+/// white-to-grey cap).
+pub(crate) fn crisp_caps(t: &super::tokens::Tokens) -> [Color32; 3] {
+    let mut caps = [t.cap_hi, t.cap_mid, t.cap_lo];
+    for f in [0.25, 0.5, 0.75, 1.0] {
+        if least_on(pointer_on(t.text, &caps), &caps) >= 4.5 {
+            break;
+        }
+        caps = [
+            mix(t.cap_hi, t.cap_mid, f),
+            t.cap_mid,
+            mix(t.cap_lo, t.cap_mid, f),
+        ];
+    }
+    caps
+}
+
+/// r45:polish — the crisp pointer's ink: solid, 4.5:1 on every tone of the crisp body.
+pub(crate) fn crisp_pointer(t: &super::tokens::Tokens, pc: Color32) -> Color32 {
+    pointer_on(pc, &crisp_caps(t))
+}
+
+/// r45:polish — the sphere drawn crisp: its body lit from above as the kit draws it, no soft
+/// spot, a defined outline; one tight shadow under it, no dish nor halo (vectors: the atlas
+/// full; [`crisp_layer`] draws the same in one quad).
 fn crisp_body(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State) {
     let t = &s.t;
     let k = s.k;
@@ -112,23 +261,19 @@ fn crisp_body(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State) {
         r + 0.7 * k,
         Fill::Solid(with_alpha(opaque(t.inner_shadow), 0.24)),
     );
+    let [hi, mid, lo] = crisp_caps(t);
     b.circle(
         c,
         r,
-        Fill::Stops(&[
-            (0.0, lift(t.cap_hi)),
-            (0.5, lift(t.cap_mid)),
-            (1.0, lift(t.cap_lo)),
-        ]),
+        Fill::Stops(&[(0.0, lift(hi)), (0.5, lift(mid)), (1.0, lift(lo))]),
     );
     let w = (0.8 * k).max(px);
     b.circle_stroke(c, r - w * 0.5, w, crisp_edge(t));
 }
 
-/// The lit arc's glow layers on this theme: `(width ×, alpha)`, and the arc's floor on its
-/// strip (`None`: as the theme gives it).
-fn ring_glow(t: &super::tokens::Tokens) -> (&'static [(f32, f32)], Option<f32>) {
-    let crisp = !t.dark && LIGHT_RING.load(std::sync::atomic::Ordering::Relaxed) == 1;
+/// The lit arc's glow layers: `(width ×, alpha)`, and the arc's floor on its strip (`None`:
+/// as the theme gives it). Crisp: one tight halo (Graphite's), the arc at 3:1.
+fn ring_glow(crisp: bool) -> (&'static [(f32, f32)], Option<f32>) {
     if crisp {
         (&[(1.6, 0.14)], Some(3.0))
     } else {
@@ -490,6 +635,149 @@ fn sphere_layer(b: &mut Brush, c: Pos2, r_out: f32, s: &Style, st: State) -> boo
     true
 }
 
+/// r45:polish — the crisp sphere's still parts in one quad (as [`sphere_layer`] does the glow
+/// sphere's): its shadow, its body lit from above, its outline at 3:1 and, with `line`, the
+/// hairline round the light's track at that contrast. The quad sits on the pixel grid, the
+/// centre's fraction drawn into the layer (to a quarter pixel), so nothing is resampled.
+fn crisp_layer(
+    b: &mut Brush,
+    c: Pos2,
+    r_out: f32,
+    s: &Style,
+    st: State,
+    line: Option<f32>,
+) -> bool {
+    use tiny_skia::{
+        FillRule, GradientStop, LinearGradient, Paint, PathBuilder, Point, Shader, SpreadMode,
+        Stroke, Transform,
+    };
+    let t = &s.t;
+    let k = s.k;
+    let ppp = b.ppp();
+    let hot = st.hovered || st.active;
+    let lift = |x: Color32| if hot { mix(x, t.light, 0.06) } else { x };
+    let [hi, mid, lo] = crisp_caps(t).map(lift);
+    let shadow = with_alpha(opaque(t.inner_shadow), 0.24);
+    let edge = crisp_edge(t);
+    let hair = line.map(|r| hairline_ink(t, r));
+    // In points, as the vectors draw them.
+    let rb = r_out - 0.6 * k;
+    let ring_r = r_out + 1.5 * k;
+    let px = 1.0 / ppp;
+    let w = (1.5 * k).max(px);
+    let lw = (0.8 * k).max(px);
+    let reach = (ring_r + w * 0.5 + lw + k).max(rb + 2.0 * k);
+    let side = (reach * 2.0 * ppp).ceil() as usize + 4;
+    let (cx, cy) = (c.x * ppp, c.y * ppp);
+    let half = side as f32 * 0.5;
+    let (x0, y0) = ((cx - half).floor(), (cy - half).floor());
+    let quarter = |v: f32| (v * 4.0).round() * 0.25;
+    let (ox, oy) = (quarter(cx - x0), quarter(cy - y0));
+    let key = cache::key((
+        "desk-crisp",
+        side,
+        (r_out * ppp).to_bits(),
+        (k * ppp).to_bits(),
+        (ox.to_bits(), oy.to_bits()),
+        [
+            shadow,
+            edge,
+            hi,
+            mid,
+            lo,
+            hair.unwrap_or(Color32::TRANSPARENT),
+        ]
+        .map(cache::ckey),
+    ));
+    let uv = b.layer(key, side, side, |pix| {
+        let id = Transform::identity();
+        let disc = |pix: &mut tiny_skia::Pixmap, x: f32, y: f32, rad: f32, sh: Shader| {
+            if let Some(path) = PathBuilder::from_circle(x, y, rad.max(0.5)) {
+                let p = Paint {
+                    shader: sh,
+                    anti_alias: true,
+                    ..Default::default()
+                };
+                pix.fill_path(&path, &p, FillRule::Winding, id, None);
+            }
+        };
+        let ring =
+            |pix: &mut tiny_skia::Pixmap, rr: f32, a0: f32, a1: f32, wd: f32, col: Color32| {
+                let mut pb = PathBuilder::new();
+                let n = 96;
+                for i in 0..=n {
+                    let a = a0 + (a1 - a0) * i as f32 / n as f32;
+                    let (x, y) = (ox + rr * a.cos(), oy + rr * a.sin());
+                    if i == 0 {
+                        pb.move_to(x, y);
+                    } else {
+                        pb.line_to(x, y);
+                    }
+                }
+                if a1 - a0 >= std::f32::consts::TAU - 1e-4 {
+                    pb.close();
+                }
+                if let Some(path) = pb.finish() {
+                    let mut p = Paint::default();
+                    p.set_color(ts(col));
+                    p.anti_alias = true;
+                    let stroke = Stroke {
+                        width: wd,
+                        line_cap: tiny_skia::LineCap::Butt,
+                        ..Default::default()
+                    };
+                    pix.stroke_path(&path, &p, &stroke, id, None);
+                }
+            };
+        let rbp = rb * ppp;
+        // One tight shadow, a little low.
+        disc(
+            pix,
+            ox,
+            oy + 0.9 * k * ppp,
+            (rb + 0.7 * k) * ppp,
+            Shader::SolidColor(ts(shadow)),
+        );
+        // The body, lit from above.
+        if let Some(g) = LinearGradient::new(
+            Point::from_xy(ox, oy - rbp),
+            Point::from_xy(ox, oy + rbp),
+            vec![
+                GradientStop::new(0.0, ts(hi)),
+                GradientStop::new(0.5, ts(mid)),
+                GradientStop::new(1.0, ts(lo)),
+            ],
+            SpreadMode::Pad,
+            id,
+        ) {
+            disc(pix, ox, oy, rbp, g);
+        }
+        // Its outline.
+        let wp = lw * ppp;
+        ring(pix, rbp - wp * 0.5, 0.0, std::f32::consts::TAU, wp, edge);
+        // The line round the light's track.
+        if let Some(h) = hair {
+            ring(
+                pix,
+                (ring_r + w * 0.5 + lw * 0.5) * ppp,
+                angle(0.0),
+                angle(1.0),
+                wp,
+                h,
+            );
+        }
+    });
+    let Some(uv) = uv else {
+        return false;
+    };
+    let rect = Rect::from_min_size(
+        Pos2::new(x0 / ppp, y0 / ppp),
+        Vec2::splat(side as f32 / ppp),
+    );
+    b.layer_quad(rect, uv, 1.0);
+    true
+}
+
 /// Paint a Slate knob centred on `c`, driven by `d`.
 pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, d: Drivers) {
     let t = &s.t;
@@ -513,6 +801,12 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     // theme and a state), the value's arc and pointer vectors over it.
     let steps = super::knob::take_stepping();
     let desk = take_desk();
+    // r45:polish — the sphere's finish and line: a preview's, else the settings' for this
+    // theme (item 45).
+    let ch = NEXT_CHOICE
+        .with(|n| n.take())
+        .unwrap_or_else(|| choice(t.dark));
+    let line = ch.line.ratio();
     let groove = Groove {
         r: groove_r,
         ring,
@@ -521,15 +815,17 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     // FL's shadow round a mixer's knob: in the cap's cached layer for a round cap (no
     // triangle more, `slate_budget`), as vectors for the two designs that draw no round cap.
     let sunk = desk.is_some() && !st.disabled;
-    // r45:polish — the sphere crisp on a light theme by the setting (item 45): vectors, no
-    // cached soft layer.
-    let crisp = matches!(desk, Some((DeskKnob::Flat, _))) && crisp_on(t);
-    // The sphere's still parts in one cached layer (no triangle more, `slate_budget`).
+    // r45:polish — the sphere crisp by the setting (item 45).
+    let crisp_all = ch.finish == KnobFinish::Crisp;
+    let crisp = matches!(desk, Some((DeskKnob::Flat, _))) && crisp_all;
+    // The sphere's still parts in one cached layer (no triangle more, `slate_budget`); the
+    // crisp sphere's too, its line with it.
     let rasterized = sunk
         && !crisp
         && steps.is_none()
         && matches!(desk, Some((DeskKnob::Flat, _)))
         && sphere_layer(b, c, r_out, s, st);
+    let crisp_cached = sunk && crisp && steps.is_none() && crisp_layer(b, c, r_out, s, st, line);
     // (Crisp: its body, outline and one shadow are `crisp_body`'s.)
     if !crisp && sunk && !rasterized && matches!(desk, Some((DeskKnob::Flat, _))) {
         // The sphere sits in a socket, as FL's: a dish a little darker than the strip,
@@ -570,7 +866,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         }
         match desk.map(|d| d.0) {
             Some(DeskKnob::Lapis) => lapis_body(b, c, cap_r, s, st),
-            _ if rasterized => {}
+            _ if rasterized || crisp_cached => {}
             _ if crisp => crisp_body(b, c, r_out - 0.6 * k, s, st),
             _ => sphere_body(b, c, r_out - 0.6 * k, s, st),
         }
@@ -648,7 +944,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         && (v - from).abs() > 0.002
     {
         // r45:polish — the same choice as the sphere's ring (item 45) on a light theme.
-        let glow: &[(f32, f32)] = if ring_glow(t).1.is_some() {
+        let glow: &[(f32, f32)] = if crisp_all {
             &[(1.6, 0.16)]
         } else {
             &[(3.2, 0.12), (2.0, 0.22)]
@@ -675,7 +971,8 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         // decorative, under 3:1 by design (ADR 0175 §4's exception); the light fills the
         // track solid, square-ended, at 3:1.
         let w = (1.5 * k).max(b.px());
-        if crisp {
+        // The line round the light (either finish), unless the crisp layer drew it.
+        if let Some(ratio) = line.filter(|_| !crisp_cached) {
             let lw = (0.8 * k).max(b.px());
             b.arc(
                 c,
@@ -683,7 +980,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
                 angle(0.0),
                 angle(1.0),
                 lw,
-                hairline_ink(t),
+                hairline_ink(t, ratio),
                 false,
             );
         }
@@ -703,7 +1000,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
             let (glow, floor) = if crisp {
                 (&[][..], Some(3.0))
             } else {
-                ring_glow(t)
+                ring_glow(false)
             };
             let arc = match floor {
                 Some(f) => super::color::ensure_contrast_all(arc, &[t.strip, t.panel], f),
@@ -775,8 +1072,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         let w = (1.3 * k).max(b.px());
         if crisp {
             // r45:polish — the pointer solid at 4.5:1 on every tone of the cap.
-            let ink = super::color::ensure_contrast_all(pc, &[t.cap_hi, t.cap_mid, t.cap_lo], 4.5);
-            b.segment(a, z, (1.6 * k).max(b.px()), ink, true);
+            b.segment(a, z, (1.6 * k).max(b.px()), crisp_pointer(t, pc), true);
         } else {
             b.segment(
                 a,
@@ -1312,6 +1608,76 @@ fn raster_cap(
 #[cfg(test)]
 mod tests {
     use crate::kit::color::contrast;
+
+    /// r45:polish (ADR 0175 §4) — a preview's choice is worn by the one knob painted next and
+    /// leaves the settings' alone; the choices round-trip through their code; each line's ink
+    /// sits at its contrast on the strip in every theme.
+    #[test]
+    fn a_previews_knob_choice_is_one_knobs_and_the_lines_sit_at_their_contrast() {
+        use super::*;
+        for c in [
+            KnobChoice::LIGHT_DEFAULT,
+            KnobChoice::DARK_DEFAULT,
+            KnobChoice {
+                finish: KnobFinish::Glow,
+                line: LightLine::Fine2,
+            },
+        ] {
+            assert_eq!(KnobChoice::of_code(c.code()), c);
+        }
+        assert_eq!(
+            choice(false),
+            KnobChoice::LIGHT_DEFAULT,
+            "the owner's defaults"
+        );
+        assert_eq!(choice(true), KnobChoice::DARK_DEFAULT);
+        let glow = KnobChoice {
+            finish: KnobFinish::Glow,
+            line: LightLine::None,
+        };
+        let ctx = egui::Context::default();
+        let mut taken = Vec::new();
+        let mut draw = |c: KnobChoice| {
+            crate::raster::shoot(&ctx, egui::vec2(80.0, 80.0), 1.0, 2, None, |ui| {
+                choice_next(c);
+                let s = Style::new(crate::theme::slate_lapis_calm().kit_tokens());
+                crate::kit::with_brush(ui.painter(), |b| {
+                    desk_next(DeskKnob::Flat, None);
+                    super::super::knob::paint(
+                        b,
+                        Pos2::new(40.0, 40.0),
+                        &s,
+                        State::REST,
+                        &KnobLook::new(KnobSize::Mini, 0.3, 0.5),
+                    );
+                });
+                taken.push(NEXT_CHOICE.with(|n| n.get()).is_none());
+            })
+        };
+        let a = draw(glow);
+        let z = draw(KnobChoice::DARK_DEFAULT);
+        assert!(taken.iter().all(|t| *t), "taken by the knob");
+        assert!(
+            (0..80).any(|y| (0..80).any(|x| a.pixel(x, y) != z.pixel(x, y))),
+            "Glow and Crisp drawn apart"
+        );
+        assert_eq!(
+            choice(true),
+            KnobChoice::DARK_DEFAULT,
+            "the settings' untouched"
+        );
+        for (id, make) in crate::kit::appearance::PRESETS {
+            let t = make().kit_tokens();
+            for l in [LightLine::Fine1, LightLine::Fine2] {
+                let want = l.ratio().unwrap();
+                let got = contrast(hairline_ink(&t, want), t.strip);
+                assert!(
+                    (got - want).abs() < 0.12,
+                    "{id}: {l:?} at {got:.2}:1, not {want}:1"
+                );
+            }
+        }
+    }
 
     /// The tokens `des-controls` added are Slate's as designed (Paper's driven colours moved
     /// the least to 4.5:1, its meter middle to 3:1 in its white groove), and every new

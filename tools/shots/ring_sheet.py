@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""The mixer's knobs as they are (Glow) beside the crisp variants, for the owner (round 45,
-`polish`; BACKLOG §6l.G item 45; ADR 0175 §4): each theme at **real size** (the 125 % shot,
-pixel for pixel) and in a **true close-up** (the same window drawn at 375 % on a canvas three
-times as large — the vectors drawn large, never enlarged pixels).
+"""The mixer's knobs in one look beside another, for the owner (round 45, `polish`; BACKLOG
+§6l.G item 45; ADR 0175 §4): each theme at **real size** (the 125 % shot, pixel for pixel) and
+in a **true close-up** (the same window drawn at 375 % on a canvas three times as large — the
+vectors drawn large, never enlarged pixels). The close-up shows strips 3 and 4, panned, so the
+light shows.
 
-    bash <scratchpad>/ring3.sh          (shoot_polish real/<variant>/ and close/<variant>/;
-                                         CANTUS_SHOT_W=5760 CANTUS_SHOT_H=3240 --zoom=3.75)
-    python tools/shots/ring_sheet.py <dir> <out.png> glow:"Hoy · Brillo" h1:"Fina 1" …
+    shoot_polish <dir>/real/<variant>  [--paper] --theme=<id> --lang=es --zoom=1.25 \
+        --finish=glow|crisp --line=0|1|2 mixer
+    CANTUS_SHOT_W=5760 CANTUS_SHOT_H=3240 shoot_polish <dir>/close/<variant> … --zoom=3.75 …
+    python tools/shots/ring_sheet.py [--set=light|dark] <dir> <out.png> glow:"Hoy · Resplandor" crisp:"Nítido" …
 
 Nothing is resampled.
 """
@@ -15,17 +17,38 @@ import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-THEMES = [
-    ("ultraviolet_paper", "Ultravioleta papel", False),
-    ("daylight", "Luz de día", False),
-    ("parchment", "Pergamino", False),
-    ("slate_lapis_calm", "Pizarra lapislázuli (oscuro, control; sus variantes solo como opción)", True),
-]
-# Strips 1–4 at 125 %: from the names to the knobs (x, y, w, h); the close-up: strips 1–2's
-# knobs at 375 %.
+# (id, label, dark): the light set the owner chose from, with the dark control; every dark theme.
+SETS = {
+    "light": [
+        ("ultraviolet_paper", "Ultravioleta papel", False),
+        ("daylight", "Luz de día", False),
+        ("parchment", "Pergamino", False),
+        ("slate_lapis_calm", "Pizarra lapislázuli (oscuro, control)", True),
+    ],
+    "dark": [
+        ("slate_lapis_calm", "Slate Lapis Calm (predeterminado)", True),
+        ("slate_lapis_night", "Slate Lapis Night", True),
+        ("slate_lapis_grey", "Slate Lapis Grey", True),
+        ("slate_night", "Slate Night", True),
+        ("graphite_night", "Graphite Night", True),
+        ("studio_ink_night", "Studio Ink Night", True),
+        ("cantus_night", "Cantus Night", True),
+        ("blue_hour", "Blue Hour", True),
+        ("slate", "Pewter", True),
+        ("ink_gold", "Ink & Gold", True),
+        ("ultraviolet", "Ultraviolet", True),
+        ("lagoon", "Lagoon", True),
+        ("evergreen_night", "Evergreen Night", True),
+        ("bordeaux", "Bordeaux", True),
+        ("violet_night", "Violet Night", True),
+        ("contrast", "Alto contraste", True),
+    ],
+}
+# Strips 1–4 at 125 %, from the names to the knobs (x, y, w, h); the close-up: strips 3–4's
+# knobs at 375 % (Charles and Percusión, panned).
 REAL = (100, 125, 322, 250)
-CLOSE = (305, 915, 470, 220)
-NAMES = ["Bombo", "Palmas"]
+CLOSE = (740, 915, 470, 220)
+STRIPS = [(2, "Charles"), (3, "Percusión")]
 
 
 def font(size):
@@ -47,18 +70,22 @@ def crop(im, box):
     return im.crop((x, y, x + w, y + h))
 
 
-def main(d, out, variants):
+def main(which, d, out, variants):
     big, mid, small = font(30), font(22), font(18)
     pad = 20
     col = max(REAL[2], CLOSE[2])
     w = pad + len(variants) * (col + pad)
-    sheet = Image.new("RGB", (w, 6000), (24, 26, 30))
+    sheet = Image.new("RGB", (w, 20000), (24, 26, 30))
     dr = ImageDraw.Draw(sheet)
-    dr.text((pad, 18), "Perillas del mezclador: la luz con una línea fina", fill=(240, 240, 240), font=big)
+    title = {
+        "light": "Perillas del mezclador: la luz con una línea fina",
+        "dark": "Perillas del mezclador en los temas oscuros",
+    }[which]
+    dr.text((pad, 18), title, fill=(240, 240, 240), font=big)
     dr.text((pad, 58), "En cada tema: arriba a tamaño real (125 %); abajo el mismo mezclador dibujado "
             "a 375 % (vectores, sin ampliar píxeles).", fill=(190, 190, 190), font=small)
     y = 100
-    for theme, label, dark in THEMES:
+    for theme, label, dark in SETS[which]:
         imgs = []
         for v, _ in variants:
             r, c = shot(d, "real", v, theme, dark), shot(d, "close", v, theme, dark)
@@ -78,7 +105,7 @@ def main(d, out, variants):
             sheet.paste(r, (pad + j * (col + pad), y))
         y += REAL[3] + 8
         for j in range(len(imgs)):
-            for i, n in enumerate(NAMES):
+            for i, n in STRIPS:
                 cx = pad + j * (col + pad) + (143 + 77.5 * i) * 3 - CLOSE[0]
                 tw = dr.textlength(n, font=small)
                 dr.text((cx - tw / 2, y), n, fill=(200, 200, 200), font=small)
@@ -92,4 +119,8 @@ def main(d, out, variants):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], [tuple(a.split(":", 1)) for a in sys.argv[3:]])
+    args = sys.argv[1:]
+    which = "light"
+    if args and args[0].startswith("--set="):
+        which = args.pop(0).split("=", 1)[1]
+    main(which, args[0], args[1], [tuple(a.split(":", 1)) for a in args[2:]])
