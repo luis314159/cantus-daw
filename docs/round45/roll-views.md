@@ -82,3 +82,30 @@ is kept in the repository (as before).
 - The design sheet's question (below), and his ear and eye on the checklist's Ronda 45
   roll-views items (a real keyboard for the live zone, a real library for an Expression Map,
   MuseScore or Guitar Pro opening Cantus's MusicXML).
+
+## The design sheet (waiting for the owner)
+
+`docs/round45/roll-views/` — 40 shots: the guitar part with the tab lane (`views-guitar-*`),
+the tab with the engraved staff under it (`views-guitar-staff-*`), a bass (`views-bass-*`), a
+drum part on its used rows and on all rows (`views-drums-*`, `views-drums-all-*`), Night and
+Paper, English and Spanish, 100 and 125 % (`cargo run -p cantus-ui --example shoot_roll_views`).
+
+Questions for the owner:
+
+1. «La tablatura va debajo del piano roll, alineada en el tiempo con las notas (cada número
+   justo debajo de su nota, con una barra suave para su duración), y la partitura grabada
+   debajo de ella. ¿Te gusta así como vista por defecto para guitarra y bajo, o quieres además
+   una pauta de tablatura grabada con ritmo (como Guitar Pro) dentro de la partitura y del
+   PDF?»
+2. «En la batería, ¿mostrar por defecto solo las filas que usa la parte o todas? Siempre se
+   puede cambiar con "Todas las filas".»
+
+## Notes for the integrator
+
+- `crates/cantus-ui/src/i18n.rs` (the contract's lines) fails `rustfmt --check` (two comment
+  alignments at the `roll.*.txt` includes); left untouched here.
+- Note names: `drum_grid.rs` (a row nothing names), `live_tech.rs` (the zone's start key) and
+  `tab_paint.rs` (the strings' letters) name notes; `looks`' `note_names` replaces them at the
+  integration.
+- «Charles» is Cantus's Spanish word for the hi-hat in every area (Tympanum's included); the
+  drum rows use Tympanum's own keys.
