@@ -107,9 +107,10 @@ una línea donde iría el color de marca, rodeada con una línea"*):
 
 **An exception to rule 2:** the hairline is decorative — a guide to where the light runs, not
 information (the arc carries the value at 3:1) — so it sits under 3:1 on purpose, at 1.6, 1.9
-or 2.2:1 (`knob_slate::HAIRLINE`; the strength the owner picks becomes the setting's).
+or 2.2:1 (`knob_slate::HAIRLINE`, 1.9 until the owner picks; the strength he picks becomes
+the setting's). The mock-up shows 1.6 and 1.9 — 2.2 was drawn and judged too marked.
 
-The dark themes are drawn as before under both; the mock-up shows the channel on the default
+The dark themes are drawn as before under both; the mock-up shows the hairline on the default
 dark theme too, as an option for the owner only (`--ring=crisp-all`). The mock-up: the mixer at
 real size and drawn at 375 % (vectors, never enlarged pixels), in three light themes and the
 dark one, `docs/round45/polish/`.

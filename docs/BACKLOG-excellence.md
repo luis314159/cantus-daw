@@ -3210,10 +3210,13 @@ roll as its reference; it should not lose those, and should close the rest:
       setting with the original kept — Settings ▸ Appearance ▸ *Ring of light on light themes*:
       *Glow* (as it was, the default) or *Crisp*, drawn on his words of 2026-12-05 («hazlo más
       nítido; pon una línea donde iría el color de marca, rodeada con una línea»): an outlined
-      body, one tight shadow, a channel round it bounded by a quiet line at 3:1 that the light
-      fills solid, the pointer at 4.5:1. The mock-up at real size and drawn at 375 %:
-      `docs/round45/polish/perillas-nitidas.png`; left to the owner: Nítido as the default on
-      the light themes, and the channel on the dark themes too.
+      body, one tight shadow, the pointer at 4.5:1. A wide channel round it was rejected
+      («no tan marcado y no tan anchote»); the third take keeps the light's track where
+      today's arc runs, the light solid in it, and only a **hairline** on its outer edge, in a
+      quiet ink under 3:1 by design (ADR 0175 §4's exception). Two strengths kept after
+      judging three at real size and drawn at 375 % (2.2:1 read as marked):
+      `docs/round45/polish/perillas-linea-fina.png`; left to the owner: which strength, Nítido
+      as the default on the light themes, and the hairline on the dark themes too.
 
 46. **Tabula: taking a pedal off, at a glance; Fragor on the guitar shelf** (the owner,
     2026-12-05, trying beta.20).

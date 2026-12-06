@@ -128,13 +128,18 @@ each fixed in the unit's own painter, its skin kept:
 - **Item 45, the light themes' knobs.** A setting (Settings ▸ Appearance ▸ *Ring of light on
   light themes*: *Glow*, as it was and the default; *Crisp*). The first *Crisp* touched only
   the arc's halo and the owner could not tell it apart; the second, on his words (*"hazlo más
-  nítido; pon una línea donde iría el color de marca, rodeada con una línea"*): the body with
-  a defined outline and one tight shadow, no dish nor halo; a channel round it bounded by a
-  fine line in a quiet ink at 3:1, the light filling it solid and square-ended; the pointer at
-  4.5:1. The mock-up — the mixer at real size (125 %) and drawn at 375 % (vectors, never
-  enlarged pixels), Ultravioleta papel, Luz de día, Pergamino and the default dark theme as
-  control, «Hoy · Brillo» beside «Propuesta · Nítido» — is
-  `docs/round45/polish/perillas-nitidas.png`; the dark theme's channel is shown only as an
+  nítido; pon una línea donde iría el color de marca, rodeada con una línea"*), drew a wide
+  channel round the body and he rejected it (*"no tan marcado y no tan anchote"*). The third:
+  the body with a defined outline at 3:1 and one tight shadow, no dish nor halo; the light's
+  track exactly where today's arc runs and as wide, the light solid and square-ended in it;
+  on the track's outer edge only a **hairline** (one physical pixel at 100 % and 125 %) in a
+  quiet ink a step off the strip — decorative, under 3:1 on purpose (ADR 0175 §4's
+  exception); the pointer at 4.5:1. Three strengths drawn (1.6, 1.9, 2.2:1) and judged at real
+  size and drawn at 375 %; 2.2 read as marked and was dropped. The mock-up — the mixer at real
+  size (125 %) and drawn at 375 % (vectors, never enlarged pixels), Ultravioleta papel, Luz de
+  día, Pergamino and the default dark theme as control, «Hoy · Brillo» beside «Fina 1 · muy
+  suave (1.6:1)» and «Fina 2 · suave (1.9:1)» — is
+  `docs/round45/polish/perillas-linea-fina.png`; the dark theme's hairline is shown only as an
   option (`--ring=crisp-all`), the dark themes unchanged.
 - **The arrangement's icons on the mixer's strips** went to `looks` with the owner's answers.
 
@@ -189,9 +194,10 @@ the owner's own scale; the Tabula gestures with a real mouse (the e2e drives egu
 
 ## Left (owner only)
 
-- Item 45: whether **Nítido** becomes the default on the light themes, and whether the dark
-  themes get the channel too (`docs/round45/polish/perillas-nitidas.png`; today *Brillo*, the
-  original, is the default everywhere).
+- Item 45: which hairline (*Fina 1* 1.6:1 or *Fina 2* 1.9:1), whether **Nítido** becomes the
+  default on the light themes, and whether the dark themes get it too
+  (`docs/round45/polish/perillas-linea-fina.png`; today *Brillo*, the original, is the default
+  everywhere).
 - **Item 8**, the blind rematch against FL: the FL pictures given are manual and marketing
   images; it needs the owner's own FL captures at a known scale.
 - The Spanish note names: Do–Si or C–B across Cantus.
