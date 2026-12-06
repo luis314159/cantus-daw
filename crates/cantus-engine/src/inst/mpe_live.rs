@@ -93,12 +93,9 @@ impl MpeLive {
 impl TrackSlot {
     /// A live MPE note on: to a native unit with its id and channel; Firmus and Pulsus play
     /// it as a plain live key.
-    pub(crate) fn note_on_mpe(&mut self, key: u8, velocity: u8, id: u64, channel: u8) {
-        self.note_on_mpe_tech(key, velocity, id, channel, None);
-    }
-
-    /// r45 fix-engine (review A-L5) — [`Self::note_on_mpe`] with the live zone's choice: the
-    /// track's map for it (a track with a zone) and the technique, as a keyboard's live note.
+    ///
+    /// r45 fix-engine (review A-L5) — with the live zone's choice: the track's map for it (a
+    /// track with a zone) and the technique, as a keyboard's live note.
     pub(crate) fn note_on_mpe_tech(
         &mut self,
         key: u8,
