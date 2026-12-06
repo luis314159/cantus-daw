@@ -849,7 +849,8 @@ fn write_wav(path: &std::path::Path, l: &[f32], r: &[f32]) {
 /// The ride for the ear and the judges (by hand: `CANTUS_RIDE_DUMP=<folder>`): each zone at three
 /// strokes, 8 s each from one stroke, under model 5 (the recorded tables — Tympanum's model 1)
 /// and model 7 (the struck plate), as `ride-<zone>-<stroke>-modelo{1,7}.wav`, float, the kit's
-/// own left and right. `tools/tympanum-phys/listen_ride.py` puts them beside the recordings.
+/// own left and right, and the bell's own family as `ride-campana-<stroke>-modelo7f.wav` (round 45,
+/// second pass). `tools/tympanum-phys/listen_ride.py` puts them beside the recordings.
 #[test]
 #[ignore = "writes WAVs for the owner's ear: CANTUS_RIDE_DUMP=<folder>"]
 fn ride_listen_dump() {

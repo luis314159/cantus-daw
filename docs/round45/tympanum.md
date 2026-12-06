@@ -305,6 +305,13 @@ the new one beside the recording with a blind test **between the two versions** 
 eight trials a stroke, the key in `abx/clave`). Both rendered in headless Chrome with an error trap
 before they were sent (`M27`).
 
+**Tests, the second session**: cantus-dsp `pulsus` **188 green** (the three new bell tests and
+every golden — the struck pieces alone, baked and together — to the bit), cantus-engine
+`inst::tympanum` **23 green** (the unit's golden at models 1, 2 and 3 unmoved: the family is off by
+default), clippy `-D warnings --all-targets` clean on cantus-dsp. The family is not reachable from
+the app yet (no stored switch, by design until the owner answers), so there is no new
+`CantusApp::assemble` test; the one that exists plays the default bell, which did not move.
+
 ## 3. What was not reached, and why
 
 The brief's order was the ride's bow first, then the bell and the edge, the hi-hat, the crashes.
