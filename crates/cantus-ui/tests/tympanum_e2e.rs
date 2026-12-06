@@ -792,14 +792,16 @@ fn model_3_plays_the_struck_kick_and_only_the_kick() {
     );
 }
 
-// r45:tympanum — the struck ride through the app (ADR 0174).
+// r45:tympanum — the ride through the app under model 7 (ADR 0174, third amendment).
 
-/// Model 7's ride through the app (round 45, ADR 0174): chosen — `model` 3 — a Tympanum's ride
-/// is the struck plate on all three of its zones (the bow 51, the bell 53, the edge 59), each its
-/// own stroke of one plate and none of them model 2's; broad between the kit's two sides; and
-/// the crash, which has no plate yet, plays what it played.
+/// Model 7's ride through the app, as shipped since the owner's blind test (2026-12-06, ADR
+/// 0174's third amendment): he told the struck plate from the recorded ride on every page, so
+/// under `model` 3 a Tympanum's ride — the bow 51, the bell 53, the edge 59 — plays **model 2's
+/// recorded ride to the bit**, while the kick and the snare stay struck (they differ from model
+/// 2), and the crash plays what it played. The plate stays in the code for research
+/// (`research/cymbals-model7/next-plan.md`), out of every player's reach.
 #[test]
-fn model_3_plays_the_struck_ride_on_its_bow_bell_and_edge() {
+fn model_3_plays_the_recorded_ride_on_its_bow_bell_and_edge_and_the_struck_drums() {
     let render_with = |model: f32, key: u8| {
         let mut p = Project::new("Struck ride");
         p.tempo_bpm = 60.0;
@@ -820,20 +822,28 @@ fn model_3_plays_the_struck_ride_on_its_bow_bell_and_edge() {
     let mut zones = Vec::new();
     for key in [51u8, 53, 59] {
         let (two, three) = (render_with(2.0, key), render_with(3.0, key));
-        assert!(
-            peak(&three) > 1e-3,
-            "the struck ride on key {key} is silent"
-        );
-        assert!(two != three, "key {key}: model 3's ride is model 2's");
-        // Broad: the two sides differ.
-        let (l, r): (Vec<f32>, Vec<f32>) = three.chunks(2).map(|c| (c[0], c[1])).unzip();
-        assert!(
-            l != r,
-            "key {key}: the struck ride is one point between the sides"
+        assert!(peak(&three) > 1e-3, "the ride on key {key} is silent");
+        same(
+            &three,
+            &two,
+            &format!("key {key}: model 3's ride is model 2's recorded ride"),
         );
         zones.push(three);
     }
+    // Three zones of the recorded ride, not one.
     assert!(zones[0] != zones[1] && zones[0] != zones[2] && zones[1] != zones[2]);
+    // The drums stay struck: the kick and the snare are not model 2's.
+    for key in [36u8, 38] {
+        let (two, three) = (render_with(2.0, key), render_with(3.0, key));
+        assert!(
+            peak(&three) > 1e-3,
+            "the struck drum on key {key} is silent"
+        );
+        assert!(
+            two != three,
+            "key {key}: model 3's drum is model 2's — the struck piece never played"
+        );
+    }
     same(
         &render_with(3.0, 49),
         &render_with(2.0, 49),

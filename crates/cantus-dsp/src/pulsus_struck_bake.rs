@@ -274,9 +274,9 @@ impl Baked {
 /// Whether a struck piece stands in `table`'s place, and so whether it can be baked at all —
 /// what the face asks before it offers a piece (a hi-hat under model 7 is still a table).
 pub fn can_bake(table: u8) -> bool {
-    // r45:tympanum — a struck plate stands in its table's place too, and is baked once its
-    // takes hold both lanes.
-    kit::stands_in(table) && !kit::is_plate(table)
+    // r45:tympanum — the drums only: a struck plate (research only since 2026-12-06, ADR
+    // 0174) would be baked once its takes held both lanes.
+    kit::is_drum(table)
 }
 
 /// How many of a kit's pieces this table holds at once, each its own drum (0: none at all).
