@@ -33,9 +33,17 @@ impl TechId {
     pub const fn cantus(n: u16) -> TechId {
         TechId(0x8000 | (n & 0x3FFF))
     }
-    /// A track's own technique `n`, as its map names it.
+    /// A track's own technique `n`, as its map names it. Bits 13–11 of `n` are its group
+    /// (r45 fix-engine, review A-M5: [`Self::own`]), so `user:3` is a stroke, as round 45's
+    /// first maps stored it.
     pub const fn user(n: u16) -> TechId {
         TechId(0xC000 | (n & 0x3FFF))
+    }
+    /// r45 fix-engine (review A-M5) — a track's own technique number `k` (< 2048) of `group`:
+    /// the group rides in the id, so a note places it in its group's slot with no map at
+    /// hand (an own colour combines with a stroke, as the map's `OwnTech::group` says).
+    pub const fn own(group: Group, k: u16) -> TechId {
+        TechId::user(((group as u16) << 11) | (k & 0x7FF))
     }
     pub fn is_none(self) -> bool {
         self.0 == 0
@@ -60,6 +68,9 @@ impl TechId {
     pub fn group(self) -> Group {
         if let Some(d) = self.def() {
             return d.group;
+        }
+        if self.is_user() {
+            return Group::ALL[usize::from((self.0 >> 11) & 7)]; // r45 fix-engine (A-M5)
         }
         match self.0 >> 8 {
             0x14 => Group::Colour,
@@ -129,6 +140,9 @@ pub enum Group {
     Accent = 7,
 }
 
+/// r45 fix-engine — the highest string a note may name: the most strings a tuning holds.
+pub const MAX_STRING: u8 = crate::tab::MAX_STRINGS as u8;
+
 /// How many groups, so how many slots a [`NoteTech`] has.
 pub const GROUPS: usize = 8;
 
@@ -179,6 +193,25 @@ impl Param {
             Param::Cents => (-1200, 1200),
             Param::Semitones => (-24, 24),
             Param::Partial => (0, 8),
+        }
+    }
+
+    /// r45 fix-engine (review A-L2/C-4) — whether a technique of this kind may hold `v`: within
+    /// [`Self::range`], and a partial is 0 (the instrument's choice) or 2–8 (1 is the
+    /// fundamental, no harmonic).
+    pub fn allows(self, v: i16) -> bool {
+        let (lo, hi) = self.range();
+        (lo..=hi).contains(&v) && !(self == Param::Partial && v == 1)
+    }
+
+    /// The nearest value it allows.
+    pub fn clamp(self, v: i16) -> i16 {
+        let (lo, hi) = self.range();
+        let v = v.clamp(lo, hi);
+        if self == Param::Partial && v == 1 {
+            2
+        } else {
+            v
         }
     }
 }
@@ -635,6 +668,14 @@ impl Tech {
     pub const fn with(id: TechId, value: i16) -> Tech {
         Tech { id, value }
     }
+    /// What its value means (a technique the registry does not name takes none).
+    pub fn param(self) -> Param {
+        self.id.def().map_or(Param::None, |d| d.param)
+    }
+    /// r45 fix-engine (review A-L2/C-4) — whether its value is one its [`Param`] allows.
+    pub fn in_range(self) -> bool {
+        self.param().allows(self.value)
+    }
     /// The word it is stored as: its name, and `=value` when it has one.
     pub fn word(self) -> String {
         if self.value == 0 {
@@ -714,6 +755,31 @@ impl NoteTech {
         self
     }
 
+    /// r45 fix-engine (review A-L2/C-4) — the one range check every way in shares (the
+    /// words parsed, `Command::SetNoteTech`, the MCP server): each technique's value as its
+    /// [`Param`] allows, a string the most strings a tuning holds (`tab::MAX_STRINGS`) can
+    /// name. `Err` says what is out of range.
+    pub fn check(&self) -> Result<(), String> {
+        if let Some(t) = self.iter().find(|t| !t.in_range()) {
+            let (lo, hi) = t.param().range();
+            return Err(format!("{} out of range ({lo} to {hi})", t.word()));
+        }
+        if let Some(s) = self.string.filter(|s| !(1..=MAX_STRING).contains(s)) {
+            return Err(format!("string.{s} out of range (1 to {MAX_STRING})"));
+        }
+        Ok(())
+    }
+
+    /// The nearest techniques [`Self::check`] passes: each value brought into its range, a
+    /// string no tuning has dropped — what a hand-edited file loads as.
+    pub fn repaired(mut self) -> NoteTech {
+        for t in self.slots.iter_mut().filter(|t| !t.id.is_none()) {
+            t.value = t.param().clamp(t.value);
+        }
+        self.string = self.string.filter(|s| (1..=MAX_STRING).contains(s));
+        self
+    }
+
     /// Its techniques, in group order.
     pub fn iter(&self) -> impl Iterator<Item = Tech> + '_ {
         self.slots.iter().copied().filter(|t| !t.id.is_none())
@@ -724,10 +790,12 @@ impl NoteTech {
     /// (bits 7–6: 1 down, 2 up) and the string (bits 2–0, 1–6; 7 any other). `None` when the
     /// note holds no profile code.
     pub fn midi2(&self) -> Option<(u8, u16)> {
-        // A staccato with an accent (or marcato) is the profile's accented staccato (Table 9,
-        // `0x11/0x3`), one code for the pair.
-        let accented = self.has(tech::ACCENT) || self.has(tech::MARCATO);
-        let (ty, mut data) = if self.has(tech::STACCATO) && accented {
+        // A staccato with an accent is the profile's accented staccato (Table 9, `0x11/0x3`),
+        // with a marcato its martellato (`0x11/0x7`, the short marcato — r45 fix-engine,
+        // review C-5): one code for the pair.
+        let (ty, mut data) = if self.has(tech::STACCATO) && self.has(tech::MARCATO) {
+            (0x11, 0x7 << 12)
+        } else if self.has(tech::STACCATO) && self.has(tech::ACCENT) {
             (0x11, 0x3 << 12)
         } else {
             self.iter().find_map(|t| t.id.midi2())?
@@ -737,6 +805,7 @@ impl NoteTech {
             Some(Bow::Down) => 1 << 6,
             Some(Bow::Up) => 2 << 6,
         };
+        // Table 6: 1–6 the strings, 7 any other string (a seventh, an eighth …).
         if let Some(s) = self.string {
             data |= u16::from(s.clamp(1, 7));
         }
@@ -750,18 +819,33 @@ impl NoteTech {
         if !(0x10..=0x1F).contains(&ty) {
             return None;
         }
-        let mut n = if ty == 0x11 && (data >> 12) == 0x3 {
+        let sub = data >> 12;
+        let mut n = if ty == 0x11 && sub == 0x3 {
             NoteTech::of(tech::STACCATO).with(Tech::of(tech::ACCENT))
+        } else if ty == 0x11 && sub == 0x7 {
+            // r45 fix-engine (review C-5): martellato, the short marcato.
+            NoteTech::of(tech::STACCATO).with(Tech::of(tech::MARCATO))
+        } else if ty == 0x10 && sub <= 0x1 {
+            // Core sounds span subclasses 0 and 1 (§4.1): the ordinary sustain.
+            NoteTech::of(tech::SUSTAIN)
         } else {
-            NoteTech::of(TechId(((ty as u16) << 8) | (data >> 8)))
+            // A variation Cantus does not name is its subclass's (§6.1's fallback).
+            let id = TechId(((ty as u16) << 8) | (data >> 8));
+            let base = TechId(id.0 & !0xF);
+            NoteTech::of(if id.def().is_none() && base.def().is_some() {
+                base
+            } else {
+                id
+            })
         };
         n.dir = match (data >> 6) & 3 {
             1 => Some(Bow::Down),
             2 => Some(Bow::Up),
             _ => None,
         };
+        // Table 6: 7 is "other string" — which one is not said (r45 fix-engine, C-7).
         n.string = match data & 7 {
-            0 => None,
+            0 | 7 => None,
             s => Some(s as u8),
         };
         Some(n)
@@ -796,6 +880,7 @@ impl NoteTech {
                         if s == 0 {
                             return Err(format!("bad string: {w}"));
                         }
+                        // r45 fix-engine: past MAX_STRING, `check` below says so.
                         n.string = Some(s);
                         continue;
                     }
@@ -814,7 +899,34 @@ impl NoteTech {
                 }
             }
         }
+        n.check()?; // r45 fix-engine (review A-L2/C-4)
         Ok(n)
+    }
+
+    /// The words of a stored note read back: as [`Self::from_words`], a value out of range
+    /// brought into it and a string no tuning has dropped ([`Self::repaired`]) — a hand edit
+    /// never stops a song from loading. A word that names no technique is still an error.
+    pub fn from_stored_words<S: AsRef<str>>(words: &[S]) -> Result<NoteTech, String> {
+        let mut clean: Vec<String> = Vec::with_capacity(words.len());
+        for w in words {
+            let w = w.as_ref();
+            match w.split_once('=') {
+                Some((a, v)) if TechId::parse(a).is_some() => {
+                    let v: i16 = v
+                        .parse::<i64>()
+                        .map_err(|_| format!("bad value: {w}"))?
+                        .clamp(i64::from(i16::MIN), i64::from(i16::MAX))
+                        as i16;
+                    let t = Tech::with(TechId::parse(a).unwrap_or_default(), v);
+                    clean.push(format!("{a}={}", t.param().clamp(v)));
+                }
+                _ => match w.strip_prefix("string.").map(str::parse::<u8>) {
+                    Some(Ok(s)) if !(1..=MAX_STRING).contains(&s) => {}
+                    _ => clean.push(w.to_string()),
+                },
+            }
+        }
+        NoteTech::from_words(&clean)
     }
 
     /// The techniques a bowed or recorded-string note held before round 45 (ADR 0158, 0162),
@@ -891,7 +1003,8 @@ impl Serialize for NoteTech {
 impl<'de> Deserialize<'de> for NoteTech {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let words = Vec::<String>::deserialize(d)?;
-        NoteTech::from_words(&words).map_err(serde::de::Error::custom)
+        // r45 fix-engine (review A-L2/C-4): a stored value out of range is repaired.
+        NoteTech::from_stored_words(&words).map_err(serde::de::Error::custom)
     }
 }
 

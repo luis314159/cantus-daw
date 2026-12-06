@@ -9325,7 +9325,9 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
                         let mut n = NoteTech::EMPTY;
                         for _ in 0..r.below(5) {
                             let id = if r.below(6) == 0 {
-                                TechId::user(r.below(4) as u16)
+                                // r45:fix-engine (A-M5) — an own technique of any group.
+                                let g = cantus_core::play_profile::Group::ALL[r.below(8) as usize];
+                                TechId::own(g, r.below(4) as u16)
                             } else {
                                 TECHS[r.below(TECHS.len() as u64) as usize].id
                             };
@@ -9335,6 +9337,8 @@ fn tuning_command(rng: &mut Lcg, project: &mut Project) -> Command {
                             } else {
                                 0
                             };
+                            // r45:fix-engine (A-L2) — now and then out of range: refused whole.
+                            let value = if r.below(40) == 0 { hi + 1 } else { value };
                             n = n.with(Tech::with(id, value));
                         }
                         n.dir = [None, Some(Bow::Down), Some(Bow::Up)][r.below(3) as usize];
@@ -9378,15 +9382,27 @@ fn tech_map_command(rng: &mut Lcg, project: &Project) -> Command {
     };
     let map = (rng.below(4) != 0).then(|| {
         let own: Vec<OwnTech> = (0..rng.below(3))
-            .map(|n| OwnTech {
-                n: n as u16,
-                name: format!("own {n}"),
-                group: rng.below(8) as u8,
+            .map(|n| {
+                // r45:fix-engine (A-M5) — the group rides in the number (now and then a
+                // number that disagrees: refused whole).
+                let group = rng.below(8) as u16;
+                let said = if rng.below(10) == 0 {
+                    (group + 1) % 8
+                } else {
+                    group
+                };
+                OwnTech {
+                    n: (said << 11) | n as u16,
+                    name: format!("own {n}"),
+                    group: group as u8,
+                }
             })
             .collect();
         let entries = (0..rng.below(5))
             .map(|_| TechMapEntry {
-                tech: if rng.below(5) == 0 {
+                tech: if rng.below(5) == 0 && !own.is_empty() {
+                    TechId::user(own[rng.below(own.len() as u64) as usize].n)
+                } else if rng.below(5) == 0 {
                     TechId::user(rng.below(3) as u16)
                 } else {
                     TECHS[rng.below(TECHS.len() as u64) as usize].id

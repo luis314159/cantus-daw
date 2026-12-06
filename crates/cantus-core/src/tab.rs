@@ -82,6 +82,9 @@ impl Tuning {
 
     /// The key a string sounds open (with the capo), `string` from 1.
     pub fn open_key(&self, string: u8) -> Option<u8> {
+        if !self.is_valid() {
+            return None; // r45 fix-engine (A-L3): `fret_on`/`pitch_at` count frets from the capo
+        }
         let k = *self.open.get(usize::from(string).checked_sub(1)?)?;
         Some(k.saturating_add(self.capo).min(127))
     }
@@ -169,6 +172,13 @@ impl TabNote {
 /// Each note's place (`None`: no string reaches it), in the order given. The notes may come
 /// in any order; chords are found by their starts.
 pub fn finger(tuning: &Tuning, notes: &[TabNote]) -> Vec<Option<Place>> {
+    // r45 fix-engine (review A-L3): a tuning no command would store (more strings than the
+    // search's table, a capo past the neck) places nothing rather than panicking. Every way
+    // a tuning arrives validates it (a command, a load's repair, MusicXML's reader); this
+    // keeps a caller that builds one in code safe too.
+    if !tuning.is_valid() {
+        return vec![None; notes.len()];
+    }
     // A harmonic of the instrument's choice is the 12th fret's where a string has it.
     let resolved: Vec<TabNote> = notes
         .iter()

@@ -73,6 +73,9 @@ pub struct PlayProfile {
     /// A key-switch zone the roll hides (a hosted map's keys), inclusive.
     pub hidden_keys: Option<(u8, u8)>,
     pub tools: Vec<Tool>,
+    /// r45 fix-engine (review B-M2) — the tuning the instrument itself plays (Gravis's
+    /// strings), when it has one; `None`: the standard one for its strings.
+    pub tuning: Option<crate::tab::Tuning>,
 }
 
 /// What [`PlayProfile::keep`] dropped from a note: each technique, and whether the direction
@@ -154,7 +157,31 @@ impl PlayProfile {
             key_names: Vec::new(),
             hidden_keys: None,
             tools: Vec::new(),
+            tuning: None,
         }
+    }
+
+    /// r45 fix-engine (review B-M2) — the tuning a fretted part's tablature takes when its
+    /// track names none: the instrument's own, else the standard one for its strings.
+    pub fn default_tuning(&self) -> crate::tab::Tuning {
+        self.tuning
+            .clone()
+            .unwrap_or_else(|| crate::tab::Tuning::standard(self.strings))
+    }
+
+    /// r45 fix-engine (review B-M2) — Gravis's String engine: a fretted bass of its 4–6
+    /// strings in its tuning, the tab and the strum tool. It plays no technique (no palm mute,
+    /// dead note, slide, harmonic …) and no stroke direction, so it offers none.
+    pub fn fretted_bass(strings: u8, open_low_first: &[u8]) -> PlayProfile {
+        let mut p = PlayProfile::new(Family::Plucked, &[]);
+        p.strings = strings;
+        p.expressions = vec![Expression::NoteBend, Expression::ModWheel];
+        p.tools = vec![Tool::Strum];
+        p.tuning = Some(crate::tab::Tuning {
+            open: open_low_first.iter().rev().copied().collect(),
+            capo: 0,
+        });
+        p
     }
 
     /// The plain profile: no techniques, the note's own expression.
@@ -292,6 +319,28 @@ pub fn profile_of(spec: &InstrumentSpec, map: Option<&TechMap>) -> PlayProfile {
         InstrumentSpec::Native(n) => match n.kind {
             InstrumentKind::BowedString => PlayProfile::bowed(),
             InstrumentKind::Chorda => PlayProfile::piano(),
+            // r45 fix-engine (review B-M2): Gravis's String engine is a fretted bass.
+            InstrumentKind::Bass if gravis_strings(n) => {
+                use crate::inst::bass::PARAMS;
+                let get = |k: &str| {
+                    n.params.get(k).copied().unwrap_or_else(|| {
+                        PARAMS
+                            .iter()
+                            .find(|p| p.key == k)
+                            .map_or(0.0, |p| p.default)
+                    })
+                };
+                let strings = (get("str.strings").round() as usize).clamp(4, 6);
+                let open = cantus_dsp::gravis::string::open_strings(
+                    strings,
+                    get("str.tuning").round().max(0.0) as usize,
+                );
+                let keys: Vec<u8> = open[..strings]
+                    .iter()
+                    .map(|k| k.round().clamp(0.0, 127.0) as u8)
+                    .collect();
+                PlayProfile::fretted_bass(strings as u8, &keys)
+            }
             InstrumentKind::AcousticDrums => PlayProfile::drums(gm_names()),
             InstrumentKind::Sampler => {
                 let said = n.params.get(EXEMPLAR_PROFILE_KEY).copied().unwrap_or(0.0);
@@ -306,6 +355,11 @@ pub fn profile_of(spec: &InstrumentSpec, map: Option<&TechMap>) -> PlayProfile {
             _ => PlayProfile::plain(),
         },
     }
+}
+
+/// r45 fix-engine — Gravis plays its String engine (`engine` 2).
+fn gravis_strings(n: &crate::inst::NativeSpec) -> bool {
+    n.params.get("engine").copied().unwrap_or(0.0).round() as i32 == 2
 }
 
 /// Exemplar's profile found from its zones: articulations make it recorded strings, the

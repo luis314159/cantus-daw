@@ -113,7 +113,7 @@ fn tab_tuning(p: &Project, id: TrackId) -> Option<cantus_core::tab::Tuning> {
         return Some(tu.clone());
     }
     let pr = profile(p, id);
-    (pr.family == Family::Plucked).then(|| cantus_core::tab::Tuning::standard(pr.strings))
+    (pr.family == Family::Plucked).then(|| pr.default_tuning()) // r45 fix-engine (B-M2)
 }
 
 pub fn get_note_techniques_schema() -> Value {
