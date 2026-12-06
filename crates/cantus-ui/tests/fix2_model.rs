@@ -376,6 +376,9 @@ impl Rig {
 fn a_quick_double_click_on_empty_grid_draws_a_note_and_opens_no_menu() {
     let mut p = Project::new("draw");
     let mut t = p.make_track("Strings");
+    // A bowed string: since round 45 (fix-ui, review B-H3) a note's menu is its track's
+    // playing profile's techniques, and a plain synth's has none to offer.
+    t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::BowedString));
     let c = p.make_clip("c", Ticks::ZERO, Ticks::beats(16));
     let (tid, cid) = (t.id, c.id);
     t.clips.push(c);
