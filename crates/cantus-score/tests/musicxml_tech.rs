@@ -163,11 +163,15 @@ fn the_w3c_arpeggios_read_as_strums_in_their_direction() {
 
 #[test]
 fn the_w3c_tab_staves_agree_with_cantus_frets_and_tuning() {
+    // Five parts, each with its own tuning in its <staff-details>: every <string>/<fret> the
+    // file gives is the fret Cantus's tuning finds for the pitch.
     let src = outside("71e-TabStaves.musicxml");
     let i = musicxml_in::read(&src).unwrap();
-    let tuning = i.parts[0].tab.clone().expect("the staff's tuning");
-    assert_eq!(tuning, Tuning::standard(6), "E A D G B E, line 1 the low E");
-    // Every <string>/<fret> the file gives is the fret Cantus's tuning finds for the pitch.
+    assert_eq!(
+        i.parts[0].tab.clone().expect("the staff's tuning"),
+        Tuning::standard(6),
+        "E A D G B E, line 1 the low E"
+    );
     let doc = roxmltree::Document::parse_with_options(
         &src,
         roxmltree::ParsingOptions {
@@ -177,33 +181,41 @@ fn the_w3c_tab_staves_agree_with_cantus_frets_and_tuning() {
     )
     .unwrap();
     let mut checked = 0;
-    for n in doc.descendants().filter(|n| n.has_tag_name("note")) {
-        let num = |tag: &str| {
-            n.descendants()
-                .find(|c| c.has_tag_name(tag))
-                .and_then(|c| c.text())
-                .and_then(|t| t.trim().parse::<i32>().ok())
-        };
-        let (Some(string), Some(fret)) = (num("string"), num("fret")) else {
-            continue;
-        };
-        let step = n.descendants().find(|c| c.has_tag_name("step")).unwrap();
-        let pc = match step.text().unwrap() {
-            "C" => 0,
-            "D" => 2,
-            "E" => 4,
-            "F" => 5,
-            "G" => 7,
-            "A" => 9,
-            _ => 11,
-        };
-        let pitch = (num("octave").unwrap() + 1) * 12 + pc + num("alter").unwrap_or(0);
-        assert_eq!(
-            tuning.fret_on(pitch as u8, string as u8),
-            Some(fret as u8),
-            "pitch {pitch} on string {string}"
-        );
-        checked += 1;
+    for part in doc.descendants().filter(|n| n.has_tag_name("part")) {
+        let tuning = part
+            .descendants()
+            .find(|n| n.has_tag_name("staff-details"))
+            .and_then(cantus_score::musicxml_tech::read_tuning)
+            .expect("each part's tuning");
+        for n in part.descendants().filter(|n| n.has_tag_name("note")) {
+            let num = |tag: &str| {
+                n.descendants()
+                    .find(|c| c.has_tag_name(tag))
+                    .and_then(|c| c.text())
+                    .and_then(|t| t.trim().parse::<i32>().ok())
+            };
+            let (Some(string), Some(fret)) = (num("string"), num("fret")) else {
+                continue;
+            };
+            let step = n.descendants().find(|c| c.has_tag_name("step")).unwrap();
+            let pc = match step.text().unwrap() {
+                "C" => 0,
+                "D" => 2,
+                "E" => 4,
+                "F" => 5,
+                "G" => 7,
+                "A" => 9,
+                _ => 11,
+            };
+            let pitch = (num("octave").unwrap() + 1) * 12 + pc + num("alter").unwrap_or(0);
+            assert_eq!(
+                tuning.fret_on(pitch as u8, string as u8),
+                Some(fret as u8),
+                "pitch {pitch} on string {string} in {:?}",
+                tuning.open
+            );
+            checked += 1;
+        }
     }
     assert!(checked >= 20, "{checked} notes with a string and a fret");
 }

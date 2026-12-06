@@ -176,6 +176,14 @@ pub fn read(note: roxmltree::Node, runs: &Runs) -> Option<NoteTech> {
             "slide" | "glissando" if group.attribute("type") == Some("stop") => {
                 set(&mut t, Tech::of(tech::SLIDE))
             }
+            // MuseScore writes these straight under <notations> (the schema puts them in
+            // <technical>): read both.
+            "hammer-on" if group.attribute("type") == Some("stop") => {
+                set(&mut t, Tech::of(tech::HAMMER_ON))
+            }
+            "pull-off" if group.attribute("type") == Some("stop") => {
+                set(&mut t, Tech::of(tech::PULL_OFF))
+            }
             _ => {}
         }
         for n in group.children().filter(|c| c.is_element()) {

@@ -126,7 +126,13 @@ pub fn cells(tuning: &Tuning, clip: &Clip) -> Vec<Cell> {
                 Some(Place { string, .. }) if dead => (string, Label::Dead),
                 Some(Place { string, fret }) if harm => (string, Label::Harmonic(fret)),
                 Some(Place { string, fret }) => (string, Label::Fret(fret)),
-                None => (nearest(tuning, n.pitch), Label::Off),
+                None => (
+                    n.tech
+                        .and_then(|t| t.string)
+                        .filter(|s| (1..=tuning.strings()).contains(s))
+                        .unwrap_or_else(|| nearest(tuning, n.pitch)),
+                    Label::Off,
+                ),
             };
             Cell {
                 id: n.id,
@@ -216,7 +222,8 @@ pub fn carve(
         return full;
     };
     let s = Style::current();
-    let want = s.s(super::clips_chrome::TOOLBAR_H) + s.s(LINE) * (tuning.strings() as f32 + MARKS_ROOM + 1.0);
+    let want = s.s(super::clips_chrome::TOOLBAR_H)
+        + s.s(LINE) * (tuning.strings() as f32 + MARKS_ROOM + 1.0);
     let max_h = (full.height() - s.s(160.0)).max(s.s(60.0));
     let h = s.s(app.roll_views.tab_h).max(want).clamp(s.s(60.0), max_h);
     let rect = Rect::from_min_max(pos2(full.left(), full.bottom() - h), full.max);

@@ -180,7 +180,12 @@ fn read_part(
     let mut measure_start: i64 = 0;
     let mut velocity: u8 = 80;
     let mut runs = crate::musicxml_tech::Runs::default(); // r45:roll-views
-                                                          // Open ties by pitch: the note they continue.
+                                                          // r45:roll-views — the staves written as tablature (a `TAB` clef): MuseScore and Guitar
+                                                          // Pro write a guitar's notes twice, on a staff and on its tab; the tab's are the same
+                                                          // notes, so they lend their string to the staff's and are not read twice.
+    let mut tab_staves: Vec<u32> = Vec::new();
+    let mut staves_n: usize = 1;
+    // Open ties by pitch: the note they continue.
     let mut open: Vec<(u8, usize)> = Vec::new();
     let mut last_metre: Option<TimeSignature> = None;
     for m in part.children().filter(|c| c.has_tag_name("measure")) {
@@ -199,6 +204,22 @@ fn read_part(
                     }
                     if let Some(d) = num::<i64>(el, "divisions") {
                         divisions = d.max(1);
+                    }
+                    if let Some(n) = num::<usize>(el, "staves") {
+                        staves_n = n.max(1);
+                    }
+                    for c in el.children().filter(|c| c.has_tag_name("clef")) {
+                        let n: u32 = c
+                            .attribute("number")
+                            .and_then(|n| n.parse().ok())
+                            .unwrap_or(1);
+                        if text(c, "sign") == Some("TAB") {
+                            if !tab_staves.contains(&n) {
+                                tab_staves.push(n);
+                            }
+                        } else {
+                            tab_staves.retain(|s| *s != n);
+                        }
                     }
                     if let Some(k) = child(el, "key") {
                         if first && out.key.is_none() {
@@ -311,6 +332,28 @@ fn read_part(
                         .filter_map(|c| c.attribute("type"))
                         .collect();
                     let abs = measure_start + start;
+                    // r45:roll-views — a tab staff's note that a staff already holds.
+                    let staff: u32 = num(el, "staff").unwrap_or(1);
+                    if tab_staves.contains(&staff) && staves_n > tab_staves.len() {
+                        let twin = notes
+                            .iter_mut()
+                            .rev()
+                            .find(|n| n.start == abs && n.pitch == pitch);
+                        if let Some(n) = twin {
+                            if let Some(t) = crate::musicxml_tech::read(el, &runs) {
+                                let mut merged = n.tech.unwrap_or_default();
+                                for x in t.iter() {
+                                    if merged.get(x.id.group()).is_none() {
+                                        merged = merged.with(x);
+                                    }
+                                }
+                                merged.string = merged.string.or(t.string);
+                                merged.dir = merged.dir.or(t.dir);
+                                n.tech = merged.non_empty();
+                            }
+                            continue;
+                        }
+                    }
                     let stop = ties.contains(&"stop");
                     let start_tie = ties.contains(&"start");
                     let joined = if stop {

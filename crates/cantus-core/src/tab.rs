@@ -216,17 +216,19 @@ fn finger_chord(tuning: &Tuning, notes: &[TabNote], chord: &[usize]) -> Vec<Opti
     let n = chord.len();
     let mut used = [false; MAX_STRINGS + 1];
     let mut fixed: Vec<Option<Place>> = vec![None; n];
+    // A named string is the player's: kept even when it cannot sound the pitch (the note is
+    // then left without a fret, as MuseScore marks a fret conflict).
+    let mut named = vec![false; n];
     for (k, &i) in chord.iter().enumerate() {
         if let Some(s) = notes[i].string {
-            if let Some(pl) = notes[i].on(tuning, s) {
-                if !used[usize::from(s)] {
-                    used[usize::from(s)] = true;
-                    fixed[k] = Some(pl);
-                }
+            if (1..=tuning.strings()).contains(&s) && !used[usize::from(s)] {
+                used[usize::from(s)] = true;
+                named[k] = true;
+                fixed[k] = notes[i].on(tuning, s);
             }
         }
     }
-    let free: Vec<usize> = (0..n).filter(|k| fixed[*k].is_none()).collect();
+    let free: Vec<usize> = (0..n).filter(|k| !named[*k]).collect();
     let mut best: Option<(Cost, Vec<Option<Place>>)> = None;
     let mut cur = fixed.clone();
     search(
@@ -388,10 +390,10 @@ mod tests {
         let mut n = at(0, 64);
         n.string = Some(2);
         assert_eq!(places(&g, &[n]), vec![(2, 5)]);
-        // A string that cannot sound the pitch is ignored for the lowest position.
+        // A string that cannot sound the pitch is still the player's: no fret on it.
         n.string = Some(1);
         n.pitch = 60;
-        assert_eq!(places(&g, &[n]), vec![(2, 1)]);
+        assert_eq!(finger(&g, &[n]), vec![None]);
     }
 
     #[test]

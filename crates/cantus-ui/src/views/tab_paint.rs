@@ -342,7 +342,12 @@ fn connect(
             pos2((x0 + x1) * 0.5, y - g.line * 0.45 - h - s.s(5.0)),
             vec2(s.s(12.0), s.s(10.0)),
         );
-        let _ = text::paint(b, r, &Text::new(letter, Role::Micro, ink).caps(false), s.tk());
+        let _ = text::paint(
+            b,
+            r,
+            &Text::new(letter, Role::Micro, ink).caps(false),
+            s.tk(),
+        );
     } else if k.id == tech::SLIDE {
         let rise = match (prev, super::before(cells, c)) {
             (Some(_), Some(p)) => c.pitch >= p.pitch,
