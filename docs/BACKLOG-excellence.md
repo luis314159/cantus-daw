@@ -3343,6 +3343,31 @@ this is it.
     - Done when an e2e test records a strip's input through `CantusApp::assemble`, sends it to
       the arrangement, and the clip plays back to the sample against the input.
 
+## 6n. Drum programming to beat Superior Drummer (the owner, 2026-12-06)
+
+The owner asked whether the drum grid adapted for Tympanum matches the best on the market. **Honest answer:** not yet.
+- **Ahead:** one roll for every instrument, with techniques, tab, score and MusicXML. Tympanum is physical. Rows name piece and stroke, and the standard pieces are always shown.
+- **Behind** (from memory, to verify): Superior Drummer 3 and EZdrummer 3 have:
+  - grooves (libraries of thousands, browsed by style, tempo and feel, previewed through the kit at the song's tempo, dragged in);
+  - a song track of sections;
+  - Tap2Find;
+  - articulations grouped under their piece;
+  - drummer tools.
+
+He asked about pasting preset rhythms and saving rhythms to repeat blocks. In order:
+
+49. **A groove library of our own**, free forever like every Cantus pack (`decision-packs-always-free`): styles, fills and variations, previewed through the kit at the song's tempo, dragged and dropped. It is made by us (CC0), never copied from a commercial library.
+50. **Saved grooves:** *Save as groove* on a selection, with a name and tags, into the user's library across projects. Patterns and linked clips (ADR 0037) already repeat a block that edits in one place; what is new is the library and carrying grooves between projects.
+51. **Song blocks for drums:** intro, verse, chorus and fill, each a linked groove, with *Vary* (simpler or busier) and *Fill every 4/8 bars*.
+52. **Drummer tools:**
+    - flam, drag, roll and ruff as techniques of the drum profile;
+    - note repeat;
+    - humanise and swing per row;
+    - a hi-hat openness lane (continuous; meets Tympanum's struck hi-hat when the cymbal plan delivers).
+53. **Find by tapping (Tap2Find), and a groove from audio:** audio to MIDI (round 34) turns a recording into a groove, or finds the nearest in the library.
+54. **A following drummer** (as Logic's Drummer): a complexity/loudness pad, following the bass track's rhythm.
+55. **Articulations grouped under their piece:** a parent row that folds, as Superior Drummer does. The owner may want a mock-up first.
+
 ## 7. AI (research done in round 20: `research/ai/`)
 
 Phase A tools foundation → B an MCP server → C the assistant panel → D local audio

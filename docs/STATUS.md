@@ -1,21 +1,41 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-05 (**round 44 closed and published as 0.1.0-beta.20**: the LCD
-clock and line-icon tools, the violet pair of themes, Chorda's candidate 19, and the fix for a
-user's settings written over by the picker's thumbnails since beta.18.
-- The tag `v0.1.0-beta.20` is on public `5eb4a8ed` (private `440ba5a3c`).
-- Rehearsal 47473957153 was green on the three systems at its second run (the first failed
-  Linux `fmt`).
-- Release run 47507939363 was green on Windows, Linux and macOS at the first run. Public
-  master, the GitHub release (143 assets) and cantusdaw.com are on beta.20.)
+**Updated:** 2026-12-06 (**round 45 closed on `r45/integration`, not yet on master**:
+- **The adaptive piano roll:** the playing profile, techniques per note, guitar and violin techniques tuned to recordings, the brush, the lane and the strum tool, tablature, the drum grid, score marks, MusicXML, the rhythmic tab staff, and the hosted technique map.
+- **Tympanum:** model 7's golden; its cymbals back to the recorded tables after the owner's blind test.
+- **The units' displays:** checker sweep at 0 findings.
+- **The FL study's looks:** as settings, with previews.)
 
-**Windows:** 8 917 pass, 1 fail, 232 ignored on `1823dff7f` (2026-12-04), package by package
-and cantus-ui in batches. The failure was `owner_look_e2e`, a real bug, fixed in `a21144581`
-and re-run green 40 times. Workspace clippy `-D warnings` clean.
-**Linux (WSL):** 8 877 pass, 0 fail, 234 ignored on `a90685721` (2026-12-05; the code of `970ef2e0b`). Clippy and
-`cargo fmt --all -- --check` were green in the rehearsal.
+**Windows:** 9 160 pass, 0 fail, 236 ignored on `833987e03` (2026-12-06), package by package with cantus-ui in batches. Workspace clippy `-D warnings` is clean.
+**Linux (WSL):** see "The next session: what round 45 left", item 1.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
+
+## The next session: what round 45 left
+
+Round 45 is merged in **`r45/integration`** (worktree `F:\projects\daw-r45\integration`).
+- The account: `docs/round45/integration.md`.
+- The builders' reports: `docs/round45/*.md`.
+- The owner's answers: `fl-answers.md`, `owner-answers-2.md`, `owner-answers-3.md`.
+
+1. **The Linux (WSL) check** of `r45/integration` (clippy, then the tests), run by `tools/wsl/guarded.sh`. Its logs are in `C:\projects\daw-r45\`. Record the result here, then merge to master and publish **only when the owner asks** (beta.21 is his call).
+2. **The owner's checks** (`docs/beta-checklist.md`, *Ronda 45*):
+   - write a strummed part with palm mutes and dead notes;
+   - a real MIDI keyboard on the live zone;
+   - a real key-switched library through the map editor and an Expression Map;
+   - Cantus's MusicXML and PDF in MuseScore, Guitar Pro and his reader;
+   - the listening page `F:\projects\cantus-work\listen\r45-roll\index.html`.
+3. **Not done this round, on purpose:**
+   - **The mixer's input well** (BACKLOG §6l.F 43; the owner's answers in `fl-answers.md` items 1 and 10: the input always in the selected strip's inspector, the well on every strip as a setting off by default, the pickup pre/post with pre as default). ADR 0176 and schema 97 are free for it.
+   - **Tympanum's cymbals:** the new plan in `research/cymbals-model7/next-plan.md` (memory `decision-cymbals-new-plan`). The owner thinks a more capable model may do it better; do not tune cymbals with the old method.
+   - **The FL rematch** (polish item 8): it needs the owner's own FL captures at a known scale.
+4. **New in the BACKLOG this round:**
+   - §6m: a clip from a selection (*Make… riser*), a recorder on the strip;
+   - §6n: drum programming to beat Superior Drummer (grooves, saved grooves, song blocks, drummer tools, Tap2Find, a following drummer, grouped articulations).
+5. **Disk:**
+   - Keep `F:\projectsideo-work` (the owner: *"No borres los videos"*) and `F:\projects\daw-r42\integration`.
+   - Merged worktrees' targets were deleted. Remove the r45 worktrees once master holds the round.
+   - Ask Fabrum and Ventia before a suite (they share F:).
 
 ## The next session: what round 44 left
 
@@ -889,6 +909,36 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 45: the adaptive piano roll, Tympanum's golden, the units' displays (requested 2026-12-05)
+
+Its builders were roll (×2), roll-views, tab-staff, tympanum (×3), polish (×3), looks, fl-study, fix-engine, fix-ui and int-fix. The account is `docs/round45/integration.md`.
+
+- **The piano roll that adapts to each instrument** (ADRs 0170–0172; schemas 91–96):
+  - one roll with a playing profile per instrument;
+  - techniques per note on MIDI 2.0's codes, combinable;
+  - the brush, held M/X, the technique lane, marks per note, a per-note *Técnicas* menu that can remove them;
+  - the strum tool (down/up, a drawn line, rhythm strips, accent, humanise);
+  - Exemplar's guitar and Arcus play the techniques, tuned against recordings;
+  - the tab lane (typing frets, tunings, capo, Gravis on its named string);
+  - the drum grid (standard pieces plus «+ Fila»);
+  - the score's marks and the rhythmic tab staff in the score and PDF;
+  - MusicXML techniques against outside files;
+  - three MCP tools;
+  - live techniques from a key-switch zone or a pedal;
+  - Cubase Expression Map import, and the hosted technique map with *Learn*.
+  
+  Two integrated reviews fixed about 60 findings.
+- **Tympanum:**
+  - Model 7's golden and `DSP_VERSION` 25, with the default kit pinned for the first time.
+  - The struck ride and its bell were built, then withdrawn from model 7 after the owner's blind test. The cymbals play the recorded tables, and the new plan is written.
+- **The units' displays** (ADR 0175): rules and a checker. Contrast went from 1 412 findings to 0, crossed words from 217 to 0, cut words from 8 to 0.
+  - Tabula's pedal gestures; one theme lock;
+  - the light themes' Crisp knob with a fine line (Glow, slightly softer, on dark themes);
+  - figures that agree with their knobs;
+  - the «í» legibility rule;
+  - Spanish, one word per concept (Sostenido, Retención, Hi-hat).
+- **The FL study and its looks** (ADR 0177): every approved look is a setting with a live preview, and the Note names setting (C D E by default).
 
 ## Round 44: polish part 2, Chorda's dynamic law, the catalogue; published as 0.1.0-beta.20 (requested 2026-12-02)
 
