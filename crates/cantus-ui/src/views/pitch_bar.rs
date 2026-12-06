@@ -26,7 +26,7 @@ pub fn key_words(k: PitchKey) -> String {
     tf(
         "pitch.key.value",
         &[
-            ("tonic", crate::note_names::class(i32::from(k.tonic))), // r45:looks
+            ("tonic", &crate::note_names::class(i32::from(k.tonic))), // r45:looks
             ("scale", &t(&format!("pitch.key.scale.{}", k.scale.min(12)))),
         ],
     )
