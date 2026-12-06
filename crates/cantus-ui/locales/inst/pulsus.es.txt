@@ -211,3 +211,4 @@ pulsus.kit.seed.short = SEMILLA
 pulsus.kit.hat_cc.short = CC PEDAL
 pulsus.upgrade.short = ACTUALIZAR
 pulsus.pad.fx_chip = FX{n}
+pulsus.h.filter_off = El filtro está apagado: elige su tipo arriba para usar el corte, la resonancia y la envolvente sobre él.

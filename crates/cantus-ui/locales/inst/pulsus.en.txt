@@ -211,3 +211,4 @@ pulsus.kit.seed.short = SEED
 pulsus.kit.hat_cc.short = PEDAL CC
 pulsus.upgrade.short = UPGRADE
 pulsus.pad.fx_chip = FX{n}
+pulsus.h.filter_off = The filter is off: choose its type above to use the cutoff, the resonance and the envelope on it.

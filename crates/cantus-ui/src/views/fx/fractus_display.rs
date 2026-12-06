@@ -435,7 +435,8 @@ fn lanes(
                 pos2(x + 3.0 * k, inner.top() + ruler_h * 0.5),
                 Align2::LEFT_CENTER,
                 Role::Micro,
-                if bar { ink.text } else { ink.dim },
+                // r45:polish — the beats' numbers at 4.5:1 behind the glass.
+                art::glass_word(ink.ground, if bar { ink.text } else { ink.dim }, None),
                 k,
                 None,
                 format_args!("{}", beat + 1),
@@ -468,13 +469,14 @@ fn lanes(
                 Fill::Solid(with_alpha(ink.text, 0.8)),
             );
         }
+        // r45:polish — the lanes' names at 4.5:1 behind the glass, a lit lane's on its wash
+        // (round 44's review: 4.26:1; sweep 2: 4.18:1 under the reflection).
         let col = if lit {
-            hot
+            art::glass_word(ink.ground, hot, Some(with_alpha(hot, 0.07)))
         } else if here {
-            ink.text
+            art::glass_word(ink.ground, ink.text, None)
         } else {
-            // r45:polish — the lanes' names at 4.5:1 on the glass (round 44's review: 4.26:1).
-            ink.word(ink.dim)
+            art::glass_word(ink.ground, ink.dim, None)
         };
         canvas::put(
             b,
@@ -671,7 +673,7 @@ fn foot(
         pos2(x + 2.0 * k, y + dh * 0.5),
         Align2::LEFT_BOTTOM,
         Role::Micro,
-        ink.dim,
+        art::glass_word(ink.ground, ink.dim, None),
         k,
         None,
         format_args!("/ {steps}"),

@@ -937,6 +937,11 @@ fn gauge(b: &mut Brush, s: &Style, m: &Map, f: &pal::Finish, top: f32, pose: &Po
         m.p(0.0, y_open + (y_shut - y_open) * a).y
     };
     let ink = c(pal::FIGURES);
+    // r45:polish — the scale's ticks at the card's right, under the index that comes from the
+    // bellows, and its figures at the left: the index's arm ran through the figures (at rest
+    // through «0»; ADR 0175 rule 1, a guide stops at its readout).
+    let (tick0, tick1) = (card.right() - m.d(9.0), card.right() - m.d(2.0));
+    let fig_at = |y: f32| pos2(card.left() + m.d(3.0), y);
     let shown = if inf { 36.0 } else { depth * mix };
     let step = match shown {
         d if d <= 4.0 => 1.0,
@@ -949,52 +954,32 @@ fn gauge(b: &mut Brush, s: &Style, m: &Map, f: &pal::Finish, top: f32, pose: &Po
     while d < shown - 0.4 * step {
         let y = y_of(d);
         if yb - y > m.d(8.0) {
-            b.hline(
-                card.left() + m.d(2.0),
-                card.left() + m.d(9.0),
-                y,
-                m.d(0.8),
-                ink,
-            );
-            figure(
-                b,
-                s,
-                pos2(card.right() - m.d(3.0), y),
-                ink,
-                format_args!("{d:.0}"),
-            );
+            b.hline(tick0, tick1, y, m.d(0.8), ink);
+            figure(b, s, fig_at(y), ink, format_args!("{d:.0}"));
         }
         d += step;
     }
     // The bottom of the travel: the depth (∞ for silence), in red.
     let red = c(pal::INDEX);
-    b.hline(
-        card.left() + m.d(2.0),
-        card.left() + m.d(11.0),
-        yb,
-        m.d(1.2),
-        red,
-    );
+    b.hline(tick0 - m.d(2.0), tick1, yb, m.d(1.2), red);
+    // r45:polish — the depth's figure in the index's red held at 4.5:1 on the enamel (3.1:1).
+    let red_word =
+        crate::kit::color::ensure_contrast_all(red, &[c(pal::ENAMEL), c(pal::ENAMEL_SHADE)], 4.5);
     if inf {
-        figure(
-            b,
-            s,
-            pos2(card.right() - m.d(3.0), yb),
-            red,
-            format_args!("\u{221e}"),
-        );
+        figure(b, s, fig_at(yb), red_word, format_args!("\u{221e}"));
     } else {
         figure(
             b,
             s,
-            pos2(card.right() - m.d(3.0), yb),
-            red,
+            fig_at(yb),
+            red_word,
             format_args!("{:.0}", depth * mix),
         );
     }
-    // The index: an arm from the top board's edge to the card, its tip a red point.
+    // The index: an arm from the top board's edge to the card, its tip a red point on the
+    // ticks.
     let ty = m.p(0.0, top + 5.0).y;
-    let tip = pos2(card.left() + m.d(5.0), ty);
+    let tip = pos2(tick0 - m.d(4.0), ty);
     b.segment(
         m.p(BELLOWS_X - BELLOWS_W * 0.5 - 6.0, top + 5.0),
         pos2(card.right(), ty),
@@ -1019,12 +1004,12 @@ fn gauge(b: &mut Brush, s: &Style, m: &Map, f: &pal::Finish, top: f32, pose: &Po
     );
 }
 
-/// A gauge's figure, right-aligned at `at`.
+/// A gauge's figure, left-aligned at `at`.
 fn figure(b: &mut Brush, s: &Style, at: Pos2, ink: egui::Color32, args: std::fmt::Arguments<'_>) {
     super::super::canvas::putf(
         b,
         at,
-        Align2::RIGHT_CENTER,
+        Align2::LEFT_CENTER,
         Role::Micro,
         ink,
         s.k,

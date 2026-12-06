@@ -310,6 +310,20 @@ pub fn selector(b: &mut Brush, s: &Style, p: Pos2, rad: f32, angle: f32, hot: bo
     }
 }
 
+/// r45:polish — a lit key's figure: its voice held at 4.5:1 on the cap as lit — the cap's
+/// faces under the voice's glow at `glow` (ADR 0175 rule 2; the blind test's «A» read 2.2:1,
+/// a reference's «1» 3.5:1).
+pub fn lit_ink(voice: Color32, glow: f32) -> Color32 {
+    use crate::kit::color::over;
+    let wash = with_alpha(voice, glow);
+    let faces = [
+        c(pal::KEY_TOP),
+        c(pal::KEY_BODY),
+        mix(c(pal::KEY_TOP), c(pal::GLINT), 0.06),
+    ];
+    crate::kit::color::ensure_contrast_all(voice, &faces.map(|f| over(wash, f)), 4.5)
+}
+
 /// A keycap over `r` with its engraved `letter`, lit (`lit`) by `color`, its state marked
 /// by a lamp strip under the letter (`mark`: a colour for right or wrong).
 pub fn keycap(
@@ -342,7 +356,11 @@ pub fn keycap(
         4.0 * k,
         Fill::V(mix(c(pal::KEY_TOP), c(pal::GLINT), 0.06), c(pal::KEY_TOP)),
     );
-    let ink = if lit { color } else { c(pal::KEY_INK) };
+    let ink = if lit {
+        lit_ink(color, 0.18)
+    } else {
+        c(pal::KEY_INK)
+    };
     let t = Text::new(letter, Role::Title, ink).caps(true);
     super::super::canvas::put(b, top.center(), Align2::CENTER_CENTER, &t, k * 1.1, None);
     if lit {

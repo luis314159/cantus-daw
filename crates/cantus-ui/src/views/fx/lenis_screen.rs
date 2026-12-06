@@ -258,8 +258,11 @@ pub fn paint(
     shade_outside(b, s, p, set);
     lane(b, s, ink, p, pic, &g);
     spectrum(b, s, ink, p, set, pic, &g);
-    focus(b, s, ink, p, set, sel, hot, &g);
+    focus(b, s, ink, p, set, sel, &g);
     gates(b, s, ink, p, set, hot, words, &g);
+    // r45:polish — the nodes over the gates' lines: a node at a gate's frequency had the
+    // line through its number (ADR 0175 rule 1, the handle is the number's plate).
+    nodes(b, s, ink, p, set, sel, hot, &g);
     head(b, s, ink, p, set, words, &g);
     if set.delta {
         let at = pos2(p.spec.center().x, p.spec.top() + 26.0 * k);
@@ -463,7 +466,19 @@ fn lane(b: &mut Brush, s: &Style, ink: &Ink, p: &Plot, pic: &Picture, g: &Glow) 
         b,
         pos2(p.lane.left() + 4.0 * k, p.lane.bottom() - 3.0 * k),
         Align2::LEFT_BOTTOM,
-        &Text::key("lenis.d.cut", Role::Micro, ink.dim),
+        // r45:polish — at 4.5:1 on its plate over the lane (4.40:1).
+        &Text::key(
+            "lenis.d.cut",
+            Role::Micro,
+            crate::kit::color::ensure_contrast_all(
+                ink.dim,
+                &[
+                    crate::kit::color::over(ink.plate, ink.ground),
+                    crate::kit::color::shade(crate::kit::color::over(ink.plate, ink.ground), 0.04),
+                ],
+                4.5,
+            ),
+        ),
         k,
         Some(with_alpha(ink.plate, 0.85)),
     );
@@ -544,18 +559,8 @@ fn spectrum(
     canvas::trace(b, &input, 1.5 * k, g.trace, ink);
 }
 
-/// The focus lane: the curve and its fill, the bands' nodes, the selected band's reach.
-#[allow(clippy::too_many_arguments)]
-fn focus(
-    b: &mut Brush,
-    s: &Style,
-    ink: &Ink,
-    p: &Plot,
-    set: &LenisSettings,
-    sel: usize,
-    hot: Option<Grip>,
-    g: &Glow,
-) {
+/// The focus lane: the curve and its fill, the selected band's reach (its nodes: [`nodes`]).
+fn focus(b: &mut Brush, s: &Style, ink: &Ink, p: &Plot, set: &LenisSettings, sel: usize, g: &Glow) {
     let k = s.k;
     const N: usize = 160;
     let mut pts = [Pos2::ZERO; N];
@@ -605,8 +610,22 @@ fn focus(
             with_alpha(g.focus, 0.45),
         );
     }
-    // The nodes: the bands switched on lit and numbered, the others small hollow rings
-    // waiting on the "as set" line.
+}
+
+/// The bands' nodes: the bands switched on lit and numbered, the others small hollow rings
+/// waiting on the "as set" line.
+#[allow(clippy::too_many_arguments)]
+fn nodes(
+    b: &mut Brush,
+    s: &Style,
+    ink: &Ink,
+    p: &Plot,
+    set: &LenisSettings,
+    sel: usize,
+    hot: Option<Grip>,
+    g: &Glow,
+) {
+    let k = s.k;
     for n in 0..FOCUS_BANDS {
         let band = set.bands[n];
         let at = p.node(set, n);
@@ -633,7 +652,8 @@ fn focus(
                 }),
             );
         } else {
-            b.circle(at, rad, Fill::Solid(with_alpha(ink.ground, 0.9)));
+            // r45:polish — opaque: no line shows through its number.
+            b.circle(at, rad, Fill::Solid(ink.ground));
             b.circle_stroke(
                 at,
                 rad,
@@ -647,7 +667,8 @@ fn focus(
         let num = if band.on {
             ink.ground
         } else {
-            with_alpha(g.focus, 0.85)
+            // r45:polish — at 4.5:1 on the ring's ground.
+            crate::kit::color::ensure_contrast(g.focus, ink.ground, 4.5)
         };
         canvas::putf(
             b,

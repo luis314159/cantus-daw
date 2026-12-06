@@ -519,14 +519,25 @@ fn meter_card(
                 };
                 // Words at 4.5:1 where they are printed, the face's card (round 44's second
                 // review: the clip readouts at 3.1:1).
+                // r45:polish — and on the card as its material lights it (sweep 2: 3.7:1 on
+                // paper's #E1DCDA, lighter than any token named here).
+                use crate::kit::skin::materials::{extremes, Surface};
+                let [card_dark, card_light] =
+                    extremes(s.skin.material, Surface::Card, &s.t, s.t.deck);
+                let [_, raised_light] =
+                    extremes(s.skin.material, Surface::Card, &s.t, s.t.panel_raised);
                 let danger = crate::kit::color::ensure_contrast_all(
                     ink.danger,
                     &[
-                        ink.ground,
+                        card_dark,
+                        card_light,
+                        raised_light,
+                        // Not the display's ground nor the title bar's: these readouts lie on
+                        // the card only, and a red held on a dark ground too stopped half-way
+                        // on a light card (paper: 3.9:1).
                         s.t.deck,
                         s.t.panel,
                         s.t.panel_raised,
-                        s.t.deck_title,
                         // r45:polish — the face's card lit a step above the panel (paper:
                         // #E4DFDD, where the readouts read 3.8:1 in round 44's review).
                         crate::kit::color::shade(s.t.panel_raised, 0.06),
