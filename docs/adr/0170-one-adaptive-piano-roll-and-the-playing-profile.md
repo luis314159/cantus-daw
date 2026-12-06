@@ -195,4 +195,6 @@ paste report short of this decision. Decided by the integrator under the owner's
 - **The profile's own tuning (B-M2).** `PlayProfile::tuning`, and `default_tuning()` (it, else the
   standard one for the strings): Gravis's String engine is a fretted bass of its 4–6 strings in
   the DSP's own tuning (`gravis::string::open_strings`), with the tab and the strum tool and
-  no technique or direction, since it plays none.
+  no technique or direction, since it plays none. It plays a note on the string the note
+  names (the tab's) where that string sounds it (`Gravis::name_string`), so the tab never
+  shows a string the bass does not play; a note naming none plays as before, to the bit.

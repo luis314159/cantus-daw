@@ -388,6 +388,15 @@ impl Voice {
             sh.sr as f64 / f,
         )
         .scaled(kv as f64);
+        // r45:roll — a touched harmonic's attack is the touched bowing's (ADR 0171): the force
+        // the attack builds placed in the region the node leaves, as each step's is (measured:
+        // the stopped string's attack force on the touched string was the first 100 ms' noise,
+        // 3.3 times as bright as arco with no period, then settling).
+        let bw = if self.harm > 1 && super::super::voice::harm_k().attack > 0.0 {
+            bw.touched(self.harm, z0)
+        } else {
+            bw
+        };
         let (accel, mut f_attack) = attack_of(
             s,
             self.velocity,
@@ -571,6 +580,18 @@ impl Voice {
         } else {
             spec.string_for(self.note + self.tune)
         };
+        // r45:roll — the slurred note's own touched harmonic and wood (ADR 0171; review A-M4): a
+        // harmonic slurred into is touched (no vibrato), and a note slurred out of one is not
+        // (its vibrato grows back as after a shift). A slur between plain notes is unchanged.
+        let was_harm = self.harm;
+        self.harm = how.harmonic;
+        self.wood = how.wood;
+        if self.harm > 1 {
+            self.vib_k = 0.0;
+            self.vib_kn = 0.0;
+        } else if was_harm > 1 && p == 0.0 {
+            self.vib_k = 1.0;
+        }
         // r42 arcus-classical: the slurred note's own shape, from where the last one sagged to
         // (`shape`; none for a tremolo's strokes or with the player off).
         let p_shape = super::super::shape::classical(p, super::super::shape::fiddler(s));

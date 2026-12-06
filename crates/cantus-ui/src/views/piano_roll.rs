@@ -56,6 +56,9 @@ pub mod strum;
 // r45:roll — the technique brush, the held keys, paste between instruments (ADR 0170).
 #[path = "piano_roll_glyph.rs"]
 pub mod glyph;
+// r45:roll — the editor of a hosted instrument's technique map (ADR 0170).
+#[path = "piano_roll_map.rs"]
+pub mod map;
 #[path = "piano_roll_tech.rs"]
 pub mod tech; // r45:roll — a technique's mark
 
@@ -482,6 +485,8 @@ pub struct PianoRollView {
     pub shown_pass: u64,
     /// The technique lane's body last frame (tests and films aim by it).
     pub art_lane: Rect,
+    /// r45:roll — the technique map's editor, while it is open (a hosted instrument's).
+    pub map_edit: Option<map::MapEdit>,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -576,6 +581,7 @@ impl Default for PianoRollView {
             strum_drag: None,
             shown_pass: 0,
             art_lane: Rect::NOTHING,
+            map_edit: None, // r45:roll
         }
     }
 }
@@ -729,6 +735,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let s = Style::current();
     // Before the early returns, so an empty or audio clip's piano roll claims it too.
     claim_focus(app, ui);
+    map::window(app, ui.ctx()); // r45:roll — a hosted instrument's technique map
     let Some((track_id, clip_id)) = app.selected_track.zip(app.selected_clip) else {
         empty(ui, "clip.none_selected", &s);
         return;
@@ -1569,6 +1576,7 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     }
     super::tab_view::toolbar(app, ui, &mut bar, id, track); // r45:roll-views
     super::drum_grid::toolbar(app, ui, &mut bar, id, track); // r45:roll-views
+    map::toolbar(app, ui, &mut bar, id, track); // r45:roll — the technique map's editor
     let zoom = bar.key(ui, id.with("zoom"), Icon::Zoom, false, true, || {
         t("pianoroll.zoom_notes")
     });

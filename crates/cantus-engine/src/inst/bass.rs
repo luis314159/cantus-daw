@@ -337,6 +337,12 @@ impl InstrumentUnit for Unit {
         self.g.note_on(note.key, note.id, note.velocity);
     }
 
+    /// r45 fix-engine (review B-M2) — a note's named string (the tab's): the String engine
+    /// plays the note there when that string sounds it. Gravis plays no other technique.
+    fn note_tech(&mut self, id: u64, tech: cantus_core::play_profile::NoteTech) {
+        self.g.name_string(id, tech.string);
+    }
+
     fn note_off(&mut self, key: u8, id: u64, _velocity: f32) {
         self.g.note_off(key, id);
     }

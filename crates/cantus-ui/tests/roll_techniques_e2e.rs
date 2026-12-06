@@ -334,3 +334,190 @@ fn the_strum_tool_needs_a_chord() {
     let s = strum::Strum::default();
     assert_eq!(strum::strum(&[], &s, 1.0).len(), 0);
 }
+
+/// The editor of a hosted instrument's technique map (ADR 0170), the way a user reaches it:
+/// the piano roll of a hosted track shows its toolbar key; the window opens on the track's
+/// map; a technique added, a row learnt from the next key the keyboard sends (through the
+/// controllers' frame, as a real port's message comes), its kind changed and a value stepped
+/// — each one undo step through `SetTechMap` — and the map the snapshot gives the engine is
+/// the one made. A real library answering is the checklist's (Ronda 45).
+#[test]
+fn a_hosted_instrument_s_technique_map_is_made_in_its_window_and_learnt_from_the_keyboard() {
+    use cantus_core::play_profile_map::TechOut;
+    use cantus_core::{ExternalPlugin, InstrumentSpec, PluginFormat};
+    use cantus_ui::views::piano_roll::map::{self, Kind, Row};
+    let data = tempfile::tempdir().unwrap();
+    std::env::set_var("CANTUS_DATA_DIR", data.path());
+    std::fs::write(
+        data.path().join("settings.json"),
+        r#"{"audio_setup":{"setup_done":true}}"#,
+    )
+    .unwrap();
+    let mut p = Project::new("library");
+    let mut lib = p.make_track("Library");
+    lib.instrument = InstrumentSpec::External(ExternalPlugin::new(
+        PluginFormat::Clap,
+        "org.test.strings",
+        "Strings",
+    ));
+    let track = lib.id;
+    let clip = p.make_clip("line", Ticks::ZERO, Ticks::beats(4));
+    let clip_id = clip.id;
+    lib.clips.push(clip);
+    p.tracks.push(lib);
+    let files = Files::read(data.path(), Some(Locale::En));
+    let ctx = egui::Context::default();
+    cantus_ui::design::install_fonts(&ctx);
+    cantus_ui::design::install_style(&ctx);
+    let (engine, _proc) = EngineHandle::manual(48_000.0);
+    let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
+    app.selected_track = Some(track);
+    app.selected_clip = Some(clip_id);
+    let frame = |app: &mut CantusApp| -> String {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1400.0, 800.0),
+            )),
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| cantus_ui::views::piano_roll::show(app, ui));
+        out.textures_delta.clear();
+        let mut text = String::new();
+        fn walk(s: &egui::Shape, out: &mut String) {
+            match s {
+                egui::Shape::Text(t) => {
+                    out.push_str(t.galley.text());
+                    out.push_str(" | ");
+                }
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        for s in &out.shapes {
+            walk(&s.shape, &mut text);
+        }
+        text
+    };
+    // The toolbar offers the map on a hosted track (and not on a native one: below).
+    let shown = frame(&mut app);
+    assert!(
+        shown.contains("Technique map"),
+        "the toolbar's key: {shown}"
+    );
+    map::open(&mut app, track);
+    // A window's first frame sizes it unseen.
+    let _ = frame(&mut app);
+    let shown = frame(&mut app);
+    assert!(
+        shown.contains("Technique map — Library") && shown.contains("No technique (ordinario)"),
+        "the window: {shown}"
+    );
+    // Add pizzicato: a row sending the first free key-switch (key 24), one undo step.
+    let before = app.project().clone();
+    assert!(map::add(&mut app, track, tech::PIZZICATO));
+    let m = map::map_of(&app, track);
+    assert_eq!(m.entries.len(), 1);
+    assert_eq!(
+        m.entries[0].out,
+        vec![TechOut::Key {
+            key: 24,
+            velocity: 100
+        }]
+    );
+    // Learn: the row listens; the next key the keyboard sends is its key-switch.
+    map::arm(&mut app, Row::Entry(0));
+    assert!(
+        frame(&mut app).contains("Listening"),
+        "the row says it listens"
+    );
+    let heard = |status: u8, a: u8, b: u8| cantus_engine::midi::Heard {
+        port: 0,
+        event: cantus_engine::MidiEvent {
+            status,
+            data1: a,
+            data2: b,
+        },
+        at: std::time::Instant::now(),
+    };
+    app.controller_heard(&[heard(0x90, 26, 90)]);
+    let m = map::map_of(&app, track);
+    assert_eq!(
+        m.entries[0].out,
+        vec![TechOut::Key {
+            key: 26,
+            velocity: 90
+        }]
+    );
+    let d = cantus_ui::views::piano_roll::pitch_label(26);
+    assert!(app.status.text.contains(d), "{}", app.status.text);
+    // Not listening any more: the next key is the keyboard's again.
+    app.controller_heard(&[heard(0x90, 30, 90)]);
+    assert_eq!(
+        map::first(&map::map_of(&app, track), Row::Entry(0)),
+        Some(TechOut::Key {
+            key: 26,
+            velocity: 90
+        })
+    );
+    // The ordinario learnt from a controller, then made a program change and stepped.
+    map::arm(&mut app, Row::Default);
+    app.controller_heard(&[heard(0xB0, 32, 5)]);
+    assert_eq!(
+        map::first(&map::map_of(&app, track), Row::Default),
+        Some(TechOut::Cc { cc: 32, value: 5 })
+    );
+    let m = map::map_of(&app, track);
+    let prog = map::of_kind(Kind::Program, map::first(&m, Row::Default), &m);
+    assert!(map::set_first(&mut app, track, Row::Default, Some(prog)));
+    let o = map::first(&map::map_of(&app, track), Row::Default).unwrap();
+    assert!(map::set_first(
+        &mut app,
+        track,
+        Row::Default,
+        Some(map::stepped(o, false, 2))
+    ));
+    assert_eq!(
+        map::first(&map::map_of(&app, track), Row::Default),
+        Some(TechOut::Program { program: 7 })
+    );
+    // The profile the roll offers is the map's; the snapshot the engine plays carries it.
+    let prof = roll::profile(&mut app, track);
+    assert!(prof.offers(tech::PIZZICATO));
+    let snap = cantus_core::Snapshot::compile(app.project(), 1);
+    let st = snap.tracks.iter().find(|t| t.id == track).unwrap();
+    assert_eq!(
+        st.tech_map.as_deref(),
+        app.project().track(track).unwrap().tech_map.as_deref()
+    );
+    // Five edits, five undo steps: back to no map at all.
+    for _ in 0..5 {
+        app.undo();
+    }
+    assert_eq!(
+        app.project().track(track).unwrap().tech_map,
+        before.track(track).unwrap().tech_map
+    );
+    assert!(app.project().track(track).unwrap().tech_map.is_none());
+    // Removing the last row and the ordinario leaves no map.
+    for _ in 0..5 {
+        app.redo();
+    }
+    assert!(map::remove(&mut app, track, Row::Entry(0)));
+    assert!(map::remove(&mut app, track, Row::Default));
+    assert!(app.project().track(track).unwrap().tech_map.is_none());
+    // Done: the window closes on Escape when nothing listens.
+    let esc = egui::RawInput {
+        events: vec![egui::Event::Key {
+            key: egui::Key::Escape,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        }],
+        ..Default::default()
+    };
+    let mut out = ctx.run_ui(esc, |ui| cantus_ui::views::piano_roll::show(&mut app, ui));
+    out.textures_delta.clear();
+    assert!(app.piano_roll.map_edit.is_none());
+}

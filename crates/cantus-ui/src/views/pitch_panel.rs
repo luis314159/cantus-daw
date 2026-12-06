@@ -7,10 +7,11 @@ use crate::app::CantusApp;
 use crate::kit::knob::KnobSize;
 use crate::kit::text::Src;
 use crate::kit::{Style, Tok};
+use crate::note_names::name as pitch_name; // r45:integration — the Note names setting
 use crate::views::fx::controls::{self, Cell};
 use cantus_core::pitch::edit::{self, Field};
 use cantus_core::pitch::{PitchEdit, PitchOp};
-use cantus_core::{pitch_name, ClipId, TrackId};
+use cantus_core::{ClipId, TrackId};
 use egui::{pos2, Rect};
 
 /// The fields of the note card, with their labels and units.

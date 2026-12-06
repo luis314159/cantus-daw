@@ -296,6 +296,11 @@ pub struct Gravis {
     configured: bool,
     /// Samples the output has been below −140 dB with every voice silent.
     tail_quiet: u32,
+    /// r45 fix-engine (review B-M2) — the string the next note names (its id, the string
+    /// low-first), handed just before its note-on ([`Gravis::name_string`]); and the one
+    /// the note being started plays on, while its note-on runs.
+    named: Option<(u64, usize)>,
+    named_now: Option<usize>,
 }
 
 const NO_ID: u64 = u64::MAX;
@@ -348,6 +353,8 @@ impl Gravis {
             released: [0; MAX_VOICES],
             readout: Readout::default(),
             configured: false,
+            named: None,     // r45 fix-engine
+            named_now: None, // r45 fix-engine
             tail_quiet: 0,
         };
         g.set(&GravisSettings::default());
@@ -583,7 +590,25 @@ impl Gravis {
         }
     }
 
+    /// r45 fix-engine (review B-M2) — the note `id` about to start names `string`
+    /// (MusicXML's numbering, 1 the highest; the tab's): the String engine plays it there when
+    /// that string sounds the note, else on its own fingering's string. Off the String engine,
+    /// or a string the bass does not have, nothing changes.
+    pub fn name_string(&mut self, id: u64, string: Option<u8>) {
+        let n = self.s.string.strings.clamp(4, MAX_STRINGS);
+        self.named = string
+            .filter(|s| (1..=n).contains(&usize::from(*s)))
+            .map(|s| (id, n - usize::from(s)));
+    }
+
     pub fn note_on(&mut self, key: u8, id: u64, velocity: f32) {
+        // r45 fix-engine (B-M2): the string this note names, if it is this note's.
+        self.named_now = self.named.take().filter(|(n, _)| *n == id).map(|(_, i)| i);
+        self.note_on_inner(key, id, velocity);
+        self.named_now = None;
+    }
+
+    fn note_on_inner(&mut self, key: u8, id: u64, velocity: f32) {
         let key = self.snap_key(key);
         let vel = velocity.clamp(0.0, 1.0);
         self.remember(id, vel, key);
@@ -594,9 +619,10 @@ impl Gravis {
             let note = self.note_of(key);
             let pitch = note + self.extra();
             let s = self.s.string;
+            let named = self.named_now; // r45 fix-engine (B-M2)
             let i = self
                 .strings
-                .poly_on(&s, key, id, pitch, vel, seed(id, key, 1), a4);
+                .poly_on(&s, key, id, pitch, vel, seed(id, key, 1), a4, named);
             self.string_base[i] = note;
             self.note_key = key;
             self.note_id = id;
@@ -689,7 +715,8 @@ impl Gravis {
             Engine::String => {
                 let s = self.s.string;
                 let cur = self.strings.current;
-                let i = self.strings.choose(&s, note, cur);
+                // r45 fix-engine (B-M2): the string the note names, where it sounds it.
+                let i = self.strings.choose_named(&s, note, cur, self.named_now);
                 if Some(i) == cur {
                     self.strings.resume(&s, i, a4);
                     if !glide || self.s.glide_ms < 3.0 {
@@ -774,7 +801,10 @@ impl Gravis {
             }
             Engine::String => {
                 let cur = self.strings.current;
-                let i = self.strings.choose(&s.string, note, None);
+                // r45 fix-engine (B-M2): the string the note names, where it sounds it.
+                let i = self
+                    .strings
+                    .choose_named(&s.string, note, None, self.named_now);
                 if let Some(c) = cur.filter(|c| *c != i) {
                     self.strings.release(&s.string, c, a4);
                 }
@@ -854,6 +884,7 @@ impl Gravis {
 
     /// Silence at once and forget every tail (seek, panic).
     pub fn reset(&mut self) {
+        self.named = None; // r45 fix-engine
         self.cut_voices();
         self.drive.reset();
         self.subsonic.reset();

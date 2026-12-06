@@ -7,10 +7,11 @@ use crate::app::CantusApp;
 use crate::kit::color::{mix, on_fill, shade, with_alpha, Hsl};
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{self, Brush, Fill, Style, Tok};
+use crate::note_names::name as pitch_name; // r45:integration — the Note names setting
 use crate::pitch::{ClipTime, Take};
 use cantus_core::pitch::curves::Curves;
 use cantus_core::pitch::PitchEdit;
-use cantus_core::{pitch_name, ClipId, TrackId};
+use cantus_core::{ClipId, TrackId};
 use cantus_dsp::psola::TimeMap;
 use cantus_engine::pitch::{FrameKind, TakeAnalysis};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};

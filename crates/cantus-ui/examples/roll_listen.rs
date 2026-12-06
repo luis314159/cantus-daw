@@ -154,6 +154,38 @@ fn main() {
         },
     ));
     write(&out, "guitar-strum", &rendered(p, notes, 8));
+    // The part the listening page's steps write, at 90 BPM: a bar of palm-muted eighths on
+    // A2, a bar with a dead note on each off-beat, E major strummed down and up, then the
+    // rhythm strip `D-DUXUDU` over two bars.
+    let mut p = song(InstrumentKind::Sampler, "smp.preset.nylon", 90.0);
+    let tpm = PPQ as f64 * 90.0 / 60_000.0;
+    let mut notes = Vec::new();
+    for i in 0..16 {
+        let dead = i >= 8 && i % 2 == 1;
+        let t: &[(TechId, i16)] = if dead {
+            &[(tech::DEAD_NOTE, 0)]
+        } else {
+            &[(tech::PALM_MUTE, 0)]
+        };
+        notes.push(note(&mut p, i as f64 * 0.5, 0.45, 45, t));
+    }
+    notes.extend(strum::strum(&chord(&mut p, 8.0), &s, tpm));
+    notes.extend(strum::strum(&chord(&mut p, 10.0), &up, tpm));
+    let base = chord(&mut p, 12.0);
+    notes.extend(strum::pattern(
+        &base,
+        &strum::Stroke::parse("D-DUXUDU"),
+        Ticks(PPQ / 2),
+        Ticks::beats(12),
+        Ticks::beats(20),
+        &s,
+        tpm,
+        || {
+            next += 1;
+            NoteId(next)
+        },
+    ));
+    write(&out, "guitar-part", &rendered(p, notes, 20));
     // The violin: arco, then each technique.
     let v = song(InstrumentKind::BowedString, "arcus.preset.violin", 60.0);
     let vcases: &[VCase] = &[

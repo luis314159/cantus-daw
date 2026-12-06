@@ -243,11 +243,15 @@ pub struct Pluck {
     pub bend_ct: i16,
     /// A released bend: cents the note starts above its pitch and falls from.
     pub release_ct: i16,
+    /// The string it is played on (1 the highest; 0 not said): a connected note ends the
+    /// note on its own string.
+    pub string: u8,
 }
 
 impl Pluck {
+    /// Whether it plays anything: a string said alone changes nothing (a strummed note).
     pub fn any(&self) -> bool {
-        *self != Pluck::default()
+        Pluck { string: 0, ..*self } != Pluck::default()
     }
 }
 
@@ -272,25 +276,131 @@ pub fn bend_ms(cents: f32) -> f32 {
     (cents.abs() * 0.55).clamp(50.0, 220.0)
 }
 
-/// A layer's plucked-string stage (ADR 0171): a one-pole low-pass, an exponential damping, an
-/// onset ramp and a noise click. `on` false: never run.
+/// The plucked-string stage's constants (ADR 0171), each measured against a recording beside
+/// the plain note it changes (`tools/roll/measure.py`, `docs/round45/roll.md`). A build with
+/// the `tune` feature reads `CANTUS_GUIT` (`key=value,…`) over them, so a tuning round tries
+/// values without rebuilding; never in a distributed build.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct GuitK {
+    /// Palm mute: the low-pass's corner, × the fundamental, within `palm_lo`…`palm_hi` Hz;
+    /// the damping's time constant (s).
+    pub palm_mul: f32,
+    pub palm_lo: f32,
+    pub palm_hi: f32,
+    pub palm_tau: f32,
+    /// Natural harmonic: the damping's time constant (s), the onset ramp (ms) and the
+    /// fundamental's share taken out (a one-pole high-pass at `harm_hp` × the pitch, mixed).
+    pub harm_tau: f32,
+    pub harm_rise_ms: f32,
+    pub harm_hp: f32,
+    pub harm_tilt: f32,
+    /// Dead note: the body's low-pass (Hz), its time constant (s) and level; the scrape's
+    /// level, time constant (s) and band (one-pole low-pass and high-pass corners, Hz; 0 none).
+    pub dead_lp: f32,
+    pub dead_tau: f32,
+    pub dead_body: f32,
+    pub dead_click: f32,
+    pub dead_click_tau: f32,
+    pub dead_click_lp: f32,
+    pub dead_click_hp: f32,
+}
+
+/// The values the measurements gave (round 45, the second roll session's tuning; first 100 ms
+/// against the plain note, as `tools/roll/measure.py` reads them, the recording's in brackets):
+/// the palm mute 0.30 as bright (0.30) at a corner of 13 × f0; the dead note 1.51 as bright
+/// (1.44) with a periodicity of 0.10 (the open string's 0.98); the harmonic 1.37 as bright as a
+/// plucked note at its pitch (1.40, octave-corrected) and 9.1 dB further down by half a second
+/// (9.2) — a tilt taking 0.85 of what lies under twice its pitch, and τ 0.5 s.
+pub const GUIT_K: GuitK = GuitK {
+    palm_mul: 13.0,
+    palm_lo: 500.0,
+    palm_hi: 2_500.0,
+    palm_tau: 0.16,
+    harm_tau: 0.5,
+    harm_rise_ms: 4.0,
+    harm_hp: 2.0,
+    harm_tilt: 0.85,
+    dead_lp: 700.0,
+    dead_tau: 0.008,
+    dead_body: 0.4,
+    dead_click: 0.5,
+    dead_click_tau: 0.008,
+    dead_click_lp: 1_100.0,
+    dead_click_hp: 0.0,
+};
+
+/// The constants in force: [`GUIT_K`] (a `tune` build: `CANTUS_GUIT` over it, read once).
+#[cfg(not(feature = "tune"))]
+#[inline]
+pub fn guit_k() -> &'static GuitK {
+    &GUIT_K
+}
+
+/// The constants in force: [`GUIT_K`] (a `tune` build: `CANTUS_GUIT` over it, read once).
+#[cfg(feature = "tune")]
+pub fn guit_k() -> &'static GuitK {
+    static K: std::sync::OnceLock<GuitK> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let mut k = GUIT_K;
+        if let Ok(s) = std::env::var("CANTUS_GUIT") {
+            for kv in s.split(',') {
+                let mut it = kv.splitn(2, '=');
+                let (Some(n), Some(v)) = (it.next(), it.next().and_then(|v| v.parse().ok())) else {
+                    continue;
+                };
+                match n.trim() {
+                    "palm_mul" => k.palm_mul = v,
+                    "palm_lo" => k.palm_lo = v,
+                    "palm_hi" => k.palm_hi = v,
+                    "palm_tau" => k.palm_tau = v,
+                    "harm_tau" => k.harm_tau = v,
+                    "harm_rise" => k.harm_rise_ms = v,
+                    "harm_hp" => k.harm_hp = v,
+                    "harm_tilt" => k.harm_tilt = v,
+                    "dead_lp" => k.dead_lp = v,
+                    "dead_tau" => k.dead_tau = v,
+                    "dead_body" => k.dead_body = v,
+                    "dead_click" => k.dead_click = v,
+                    "dead_click_tau" => k.dead_click_tau = v,
+                    "dead_click_lp" => k.dead_click_lp = v,
+                    "dead_click_hp" => k.dead_click_hp = v,
+                    _ => {}
+                }
+            }
+        }
+        k
+    })
+}
+
+/// A layer's plucked-string stage (ADR 0171): a one-pole low-pass, a tilt (a one-pole
+/// high-pass mixed in), an exponential damping, an onset ramp and a band of noise (the
+/// scrape). `on` false: never run.
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Guit {
     pub on: bool,
     /// The low-pass's coefficient (0: none) and state.
     lp: f32,
     z: [f32; 2],
+    /// The tilt: the high-pass's low-pass coefficient (0: none), its state, and how much of
+    /// the low part is taken out.
+    tilt_lp: f32,
+    tz: [f32; 2],
+    tilt: f32,
     /// The damping's level and its factor a sample (1: none).
     damp: f32,
     damp_mul: f32,
     /// The onset ramp (1 reached) and its step.
     rise: f32,
     rise_step: f32,
-    /// The click's level, its factor a sample, its noise state and its high-pass's state.
+    /// The scrape's level, its factor a sample, its noise state and its filters' states.
     click: f32,
     click_mul: f32,
     rng: u32,
     hp: f32,
+    nz_lo: f32,
+    /// The scrape's band: a low-pass and a high-pass coefficient (0: none).
+    click_lp: f32,
+    click_hp: f32,
     /// The pitched part's level (a dead note keeps little of it).
     body: f32,
 }
@@ -304,6 +414,7 @@ impl Guit {
     /// The stage for a note at `hz` (its key's frequency) with these techniques, at `fs`;
     /// `seed` makes a dead note's click its own.
     pub fn of(p: &Pluck, hz: f32, fs: f32, seed: u32) -> Guit {
+        let k = guit_k();
         let per = |secs: f32| math::exp(-1.0 / (secs * fs));
         let mut g = Guit {
             on: true,
@@ -316,24 +427,37 @@ impl Guit {
         };
         if p.palm {
             // The palm at the bridge: the partials above a few of the fundamental's are damped
-            // first and the note dies within a third of a second (ADR 0171's measurement).
-            g.lp = lp_coef((hz * 4.0).clamp(260.0, 1_400.0), fs);
-            g.damp_mul = per(0.16);
+            // first and the note dies within a third of a second.
+            g.lp = lp_coef((hz * k.palm_mul).clamp(k.palm_lo, k.palm_hi), fs);
+            g.damp_mul = per(k.palm_tau);
         }
         if p.harmonic > 0 {
-            // A touched node: the string sounds its partial, pure and soft-edged.
-            g.lp = lp_coef(hz * 2.5, fs);
+            // A touched node: the string sounds its partial and the partials above it the node
+            // lets through — not a pure tone (a recorded 12th-fret harmonic keeps them) — with
+            // no pick transient (the touching finger takes it); the touched string loses its
+            // partials faster than the open one.
+            g.damp_mul = per(k.harm_tau);
             g.rise = 0.0;
-            g.rise_step = 1.0 / (0.004 * fs);
+            g.rise_step = 1.0 / (k.harm_rise_ms * 0.001 * fs);
+            if k.harm_tilt > 0.0 && k.harm_hp > 0.0 {
+                g.tilt_lp = lp_coef(hz * k.harm_hp, fs);
+                g.tilt = k.harm_tilt;
+            }
         }
         if p.dead {
             // The string cannot ring: a thud of what the pick set going, gone within a period
             // or two, under the pick's scrape across a damped string.
-            g.lp = lp_coef(700.0, fs);
-            g.damp_mul = per(0.006);
-            g.body = 0.3;
-            g.click = 0.5;
-            g.click_mul = per(0.005);
+            g.lp = lp_coef(k.dead_lp, fs);
+            g.damp_mul = per(k.dead_tau);
+            g.body = k.dead_body;
+            g.click = k.dead_click;
+            g.click_mul = per(k.dead_click_tau);
+            if k.dead_click_lp > 0.0 {
+                g.click_lp = lp_coef(k.dead_click_lp, fs);
+            }
+            if k.dead_click_hp > 0.0 {
+                g.click_hp = lp_coef(k.dead_click_hp, fs);
+            }
         }
         match p.connect {
             Connect::None => {}
@@ -361,6 +485,13 @@ impl Guit {
             *a = self.z[0];
             *b = self.z[1];
         }
+        if self.tilt > 0.0 {
+            let k = self.tilt_lp;
+            self.tz[0] = *a + k * (self.tz[0] - *a);
+            self.tz[1] = *b + k * (self.tz[1] - *b);
+            *a -= self.tilt * self.tz[0];
+            *b -= self.tilt * self.tz[1];
+        }
         let mut g = self.damp * self.body;
         self.damp *= self.damp_mul;
         if self.rise < 1.0 {
@@ -374,9 +505,16 @@ impl Guit {
             self.rng ^= self.rng >> 17;
             self.rng ^= self.rng << 5;
             let n = (self.rng >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0;
-            // A first difference: the scrape's energy sits high, never at the note's pitch.
-            let x = n - self.hp;
-            self.hp = n;
+            // A band of noise: the scrape's energy is broadband, never at the note's pitch.
+            let mut x = n;
+            if self.click_lp > 0.0 {
+                self.hp = x + self.click_lp * (self.hp - x);
+                x = self.hp;
+            }
+            if self.click_hp > 0.0 {
+                self.nz_lo = x + self.click_hp * (self.nz_lo - x);
+                x -= self.nz_lo;
+            }
             *a += x * self.click;
             *b += x * self.click;
             self.click *= self.click_mul;
@@ -402,19 +540,60 @@ impl Exemplar {
 
 impl Exemplar {
     /// r45:roll — a connected note (hammer-on, pull-off, slide) starts on the string the note
-    /// before it rings on: that note, the latest other one sounding, ends within 4 ms (ADR
-    /// 0171). Allocation-free.
+    /// before it rings on, and that note ends within 4 ms (ADR 0171; review A-M3). Which note:
+    /// one on the same string when the notes say their strings; else by the gesture — a
+    /// hammer-on comes from the nearest note under it (within an octave), a pull-off from the
+    /// nearest over it, a slide from the note at its start (`slide` semitones away, or the last
+    /// key played) or the nearest. Never a note that starts at the same instant (a double stop
+    /// hammered on ends two notes, not each other), never one already ending, never one on
+    /// another said string. Allocation-free.
     pub(super) fn end_for_connect(&mut self, voice: usize) {
-        let mut latest: Option<usize> = None;
+        let new = self.slots[voice];
+        let p = new.pluck;
+        let key = new.key as i32;
+        let live = |i: usize| {
+            self.layers
+                .iter()
+                .any(|l| l.active && l.slot == i && l.fade_step == 0.0)
+        };
+        let (target, reach) = match (p.connect, p.slide, self.last_key) {
+            (Connect::Slide, 0, Some(k)) => (k as i32, 24),
+            (Connect::Slide, d, _) => (key + d.clamp(-24, 24) as i32, 24),
+            _ => (key, 12),
+        };
+        let mut best: Option<(usize, i32)> = None;
         for (i, s) in self.slots.iter().enumerate() {
-            if i == voice || s.layers == 0 {
+            if i == voice || s.layers == 0 || s.start == new.start || !live(i) {
                 continue;
             }
-            if latest.is_none_or(|l| self.slots[l].start < s.start) {
-                latest = Some(i);
+            let (ns, cs) = (p.string, s.pluck.string);
+            if ns != 0 && cs != 0 && ns != cs {
+                continue;
+            }
+            let k = s.key as i32;
+            // The same said string is the note, whatever its pitch.
+            let d = if ns != 0 && ns == cs {
+                -1
+            } else {
+                let side = match p.connect {
+                    Connect::Hammer => k < key,
+                    Connect::Pull => k > key,
+                    _ => true,
+                };
+                if !side || (k - target).abs() > reach {
+                    continue;
+                }
+                (k - target).abs()
+            };
+            let better = match best {
+                None => true,
+                Some((b, bd)) => d < bd || (d == bd && self.slots[b].start < s.start),
+            };
+            if better {
+                best = Some((i, d));
             }
         }
-        let Some(prev) = latest else {
+        let Some((prev, _)) = best else {
             return;
         };
         let fade = (0.004 * self.fs).max(1.0);
@@ -432,25 +611,31 @@ impl Exemplar {
         let hz = 440.0 * math::exp2((s.key as f32 - 69.0) / 12.0);
         let seed = (s.id as u32) ^ ((s.id >> 32) as u32) ^ 0x9E37_79B9;
         let steps = |ms: f32| ((ms * self.fs / 1000.0) / CONTROL as f32).max(1.0) as f64;
+        // Held to the DSP's own range whatever arrives (review A-L2): a slide of two octaves
+        // at most, a bend of two.
         let from = match (p.connect, p.slide, self.last_key) {
             (Connect::Slide, 0, Some(k)) => k as f64 - s.key as f64,
-            (Connect::Slide, d, _) => d as f64,
+            (Connect::Slide, d, _) => d.clamp(-24, 24) as f64,
             _ => 0.0,
         };
+        let (bend_ct, release_ct) = (
+            p.bend_ct.clamp(-2_400, 2_400),
+            p.release_ct.clamp(-2_400, 2_400),
+        );
         let l = &mut self.layers[li];
         l.guit = Guit::of(&p, hz, self.fs, seed);
         if from != 0.0 {
             l.glide = from;
             l.glide_step = -from / steps(slide_ms(from as f32));
-        } else if p.bend_ct != 0 {
-            let b = p.bend_ct as f64 / 100.0;
+        } else if bend_ct != 0 {
+            let b = bend_ct as f64 / 100.0;
             l.semis += b;
             l.glide = -b;
-            l.glide_step = b / steps(bend_ms(p.bend_ct as f32));
-        } else if p.release_ct != 0 {
-            let r = p.release_ct as f64 / 100.0;
+            l.glide_step = b / steps(bend_ms(bend_ct as f32));
+        } else if release_ct != 0 {
+            let r = release_ct as f64 / 100.0;
             l.glide = r;
-            l.glide_step = -r / steps(bend_ms(p.release_ct as f32));
+            l.glide_step = -r / steps(bend_ms(release_ct as f32));
         }
     }
 }
