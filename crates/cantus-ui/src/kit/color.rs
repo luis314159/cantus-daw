@@ -120,6 +120,21 @@ pub fn over(top: Color32, under: Color32) -> Color32 {
     Color32::from_rgb(ch(tr, ur), ch(tg, ug), ch(tb, ub))
 }
 
+/// The two ends of contrast, black and white: the inks of last resort when no theme ink
+/// reaches a ratio, and the extreme grounds a translucent plate may lie on. Painters name
+/// them here rather than spell them out (`kit_lint`, `fx_lint`).
+pub const EXTREMES: [Color32; 2] = [Color32::BLACK, Color32::WHITE];
+
+/// What a translucent `plate` shows over black, over white and over `ground`: every
+/// ground a word on it must read against, whatever lies under the plate.
+pub fn over_any(plate: Color32, ground: Color32) -> [Color32; 3] {
+    [
+        over(plate, EXTREMES[0]),
+        over(plate, EXTREMES[1]),
+        over(plate, ground),
+    ]
+}
+
 /// `c` under a veil: mixed toward the veil's colour by the veil's alpha. A clear veil
 /// leaves `c` exactly as it is.
 pub fn veiled(c: Color32, veil: Color32) -> Color32 {

@@ -235,7 +235,7 @@ fn plated(
     ink: &crate::kit::skin::DisplayInk,
     text: &Text<'_>,
 ) {
-    use crate::kit::color::{ensure_contrast_all, over};
+    use crate::kit::color::{ensure_contrast_all, over_any};
     let size = ktext::measure(b.ctx(), text, s.tk());
     let size = Vec2::new(size.x.min(rect.width()), size.y);
     let at = text.align.align_size_within_rect(size, rect);
@@ -244,8 +244,7 @@ fn plated(
         s.r(3.0),
         Fill::Solid(ink.plate),
     );
-    let under =
-        [egui::Color32::BLACK, egui::Color32::WHITE, ink.ground].map(|g| over(ink.plate, g));
+    let under = over_any(ink.plate, ink.ground);
     let color = ensure_contrast_all(text.color, &under, 4.5);
     let _ = ktext::paint(b, rect, &Text { color, ..*text }, s.tk());
 }

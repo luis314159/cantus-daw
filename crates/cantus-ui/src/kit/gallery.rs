@@ -235,14 +235,20 @@ pub fn paint_part(b: &mut Brush, rect: Rect, s: &Style, part: Part, st: State) {
                 crate::views::mixer::PREVIEW_PAN
             };
             // The sphere is the recessed family's; the gallery's Slate and Paper are classic:
-            // it is drawn in Slate Lapis Calm (dark) or Slate Lapis Paper (light), on its strip.
-            let theme = if s.t.dark {
-                crate::theme::slate_lapis_calm()
+            // it is drawn in the sheet's own colours with the recessed system of Slate Lapis
+            // Calm (dark) or Slate Lapis Paper (light), on its strip. The colours stay the
+            // sheet's, so the eyedropper's tokens are the ones it paints with (kit_tokens),
+            // and the system is built once: a `Theme` spells its colours out as hex strings,
+            // ~340 allocations a knob each frame (kit_alloc).
+            static CALM: std::sync::OnceLock<super::system::System> = std::sync::OnceLock::new();
+            static PAPER: std::sync::OnceLock<super::system::System> = std::sync::OnceLock::new();
+            let system = if s.t.dark {
+                *CALM.get_or_init(|| crate::theme::slate_lapis_calm().kit_tokens().system)
             } else {
-                crate::theme::slate_lapis_paper()
+                *PAPER.get_or_init(|| crate::theme::slate_lapis_paper().kit_tokens().system)
             };
             let mut ds = *s;
-            ds.t = theme.kit_tokens();
+            ds.t.system = system;
             b.rect(
                 Rect::from_center_size(c, Vec2::splat(54.0)),
                 Fill::Solid(ds.t.strip),

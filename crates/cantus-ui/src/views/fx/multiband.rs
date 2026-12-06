@@ -2679,13 +2679,17 @@ fn by_section() -> bool {
 
 /// Group `g`'s colour (0 above, 1 below, 2 response, 3 key) on `s`'s deck.
 fn section_hue(g: usize, s: &Style) -> egui::Color32 {
-    let c = match g {
-        0 => egui::Color32::from_rgb(236, 124, 156),
-        1 => egui::Color32::from_rgb(92, 198, 180),
-        2 => egui::Color32::from_rgb(132, 158, 246),
-        _ => egui::Color32::from_rgb(186, 134, 238),
+    use crate::kit::color::{ensure_contrast_all, Hsl};
+    // The section family as hues (as Culmen's `section_hue`), each the same sRGB colour as
+    // before: (236, 124, 156), (92, 198, 180), (132, 158, 246), (186, 134, 238).
+    let (h, sat, l) = match g {
+        0 => (342.9, 0.747, 0.706),
+        1 => (169.8, 0.482, 0.569),
+        2 => (226.3, 0.864, 0.741),
+        _ => (270.0, 0.754, 0.729),
     };
-    crate::kit::color::ensure_contrast_all(c, &[s.t.deck, s.t.panel], 3.0)
+    let c = Hsl { h, s: sat, l }.rgb();
+    ensure_contrast_all(c, &[s.t.deck, s.t.panel], 3.0)
 }
 
 /// [`section_hue`] for the Appearance preview. // r45:looks

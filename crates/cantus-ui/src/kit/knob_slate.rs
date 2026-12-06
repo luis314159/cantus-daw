@@ -40,6 +40,37 @@ pub const TOKENS: &[Tok] = &[
     Tok::Modulated,
 ];
 
+/// The tokens the mixer's sphere (the desk's `Flat` knob, the default) paints with in a
+/// dark theme, beside its section hue: the desk's palette (its panel, its accent, the
+/// metal of the fader caps the dark desk shares, the knob's body, the light from above)
+/// and the Slate knob's inks for its pointer, ring, focus and shade. Measured by
+/// `kit_tokens` on the gallery's `knob_desk`.
+pub const DESK_SPHERE_TOKENS: &[Tok] = &[
+    Tok::Panel,
+    Tok::Highlight,
+    Tok::FaderCapMid,
+    Tok::FaderCapLo,
+    Tok::KnobBody,
+    Tok::Light,
+    Tok::InnerShadow,
+    Tok::Text,
+    Tok::TextDim,
+    Tok::Disabled,
+    Tok::Focus,
+];
+/// In a light theme (the light desk's metal is not the fader caps').
+pub const DESK_SPHERE_LIGHT_TOKENS: &[Tok] = &[
+    Tok::Panel,
+    Tok::Highlight,
+    Tok::KnobBody,
+    Tok::Light,
+    Tok::InnerShadow,
+    Tok::Text,
+    Tok::TextDim,
+    Tok::Disabled,
+    Tok::Focus,
+];
+
 /// A knob's measures in points at 100 % (`des-controls`' `KNOB` table).
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Geo {
@@ -213,8 +244,8 @@ fn pointer_on(pc: Color32, caps: &[Color32; 3]) -> Color32 {
     if least_on(ink, caps) >= 4.5 {
         return ink;
     }
-    [ink, Color32::BLACK, Color32::WHITE]
-        .into_iter()
+    std::iter::once(ink)
+        .chain(super::color::EXTREMES)
         .max_by(|a, b| least_on(*a, caps).total_cmp(&least_on(*b, caps)))
         .unwrap_or(ink)
 }
@@ -789,12 +820,6 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     let groove_r = r_out - ring * 0.5;
     let cap_r = r_out - ring - g.gap * k;
     let mini = look.size == KnobSize::Mini;
-    b.register(
-        Rect::from_center_size(c, Vec2::splat(g.d * k)),
-        "knob",
-        TOKENS,
-        &[],
-    );
     let v = look.value.clamp(0.0, 1.0);
     let bip = bipolar(look);
     let from = if bip { 0.5 } else { 0.0 };
@@ -802,6 +827,20 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     // theme and a state), the value's arc and pointer vectors over it.
     let steps = super::knob::take_stepping();
     let desk = take_desk();
+    // The mixer's sphere is drawn from the desk's palette and its section hue, not the
+    // Slate knob's caps: it names what it paints with (kit_tokens, the gallery's knob_desk).
+    let area = Rect::from_center_size(c, Vec2::splat(g.d * k));
+    match desk {
+        Some((DeskKnob::Flat, _)) => {
+            let toks = if t.dark {
+                DESK_SPHERE_TOKENS
+            } else {
+                DESK_SPHERE_LIGHT_TOKENS
+            };
+            b.register(area, "knob_desk", toks, &[s.hue_tok]);
+        }
+        _ => b.register(area, "knob", TOKENS, &[]),
+    }
     // r45:polish — the sphere's finish and line: a preview's, else the settings' for this
     // theme (item 45).
     let ch = NEXT_CHOICE

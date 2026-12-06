@@ -64,6 +64,7 @@ pub fn button_tokens(shape: SwitchShape, dark: bool) -> &'static [Tok] {
             Tok::KnobBody,
             Tok::Dark,
             Tok::Focus,
+            Tok::Disabled,
         ],
         (SwitchShape::Rocker, false) => &[
             Tok::Deck,
@@ -72,10 +73,19 @@ pub fn button_tokens(shape: SwitchShape, dark: bool) -> &'static [Tok] {
             Tok::KnobBody,
             Tok::Dark,
             Tok::Focus,
+            Tok::Disabled,
         ],
         // A lamp's word is a tint of its light when lit, the label when not.
-        (SwitchShape::Lamp, true) => &[Tok::DeckTitle, Tok::Label, Tok::Light, Tok::Focus],
-        (SwitchShape::Lamp, false) => &[Tok::Deck, Tok::Label, Tok::Light, Tok::Focus],
+        (SwitchShape::Lamp, true) => &[
+            Tok::DeckTitle,
+            Tok::Label,
+            Tok::Light,
+            Tok::Focus,
+            Tok::Disabled,
+        ],
+        (SwitchShape::Lamp, false) => {
+            &[Tok::Deck, Tok::Label, Tok::Light, Tok::Focus, Tok::Disabled]
+        }
         (SwitchShape::Bat, true) => &[
             Tok::DeckTitle,
             Tok::Text,
@@ -84,6 +94,7 @@ pub fn button_tokens(shape: SwitchShape, dark: bool) -> &'static [Tok] {
             Tok::Light,
             Tok::Dark,
             Tok::Focus,
+            Tok::Disabled,
         ],
         (SwitchShape::Bat, false) => &[
             Tok::Deck,
@@ -93,6 +104,7 @@ pub fn button_tokens(shape: SwitchShape, dark: bool) -> &'static [Tok] {
             Tok::Light,
             Tok::Dark,
             Tok::Focus,
+            Tok::Disabled,
         ],
         (SwitchShape::Pill, true) => &[
             Tok::DeckTitle,
@@ -102,6 +114,7 @@ pub fn button_tokens(shape: SwitchShape, dark: bool) -> &'static [Tok] {
             Tok::KnobBody,
             Tok::Light,
             Tok::Focus,
+            Tok::Disabled,
         ],
         (SwitchShape::Pill, false) => &[
             Tok::Deck,
@@ -111,6 +124,7 @@ pub fn button_tokens(shape: SwitchShape, dark: bool) -> &'static [Tok] {
             Tok::KnobBody,
             Tok::Light,
             Tok::Focus,
+            Tok::Disabled,
         ],
         (_, true) => &[
             Tok::DeckTitle,
@@ -118,8 +132,16 @@ pub fn button_tokens(shape: SwitchShape, dark: bool) -> &'static [Tok] {
             Tok::Label,
             Tok::Light,
             Tok::Focus,
+            Tok::Disabled,
         ],
-        (_, false) => &[Tok::Deck, Tok::Text, Tok::Label, Tok::Light, Tok::Focus],
+        (_, false) => &[
+            Tok::Deck,
+            Tok::Text,
+            Tok::Label,
+            Tok::Light,
+            Tok::Focus,
+            Tok::Disabled,
+        ],
     }
 }
 

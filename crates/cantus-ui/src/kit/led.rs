@@ -24,6 +24,7 @@ pub const BUTTON_TOKENS: &[Tok] = &[
     Tok::InnerShadow,
     Tok::Lip,
     Tok::Specular,
+    Tok::Disabled, // r45: a button that cannot be used, in the disabled ink
 ];
 /// In a light theme (the button is the card's face).
 pub const BUTTON_LIGHT_TOKENS: &[Tok] = &[
@@ -38,6 +39,7 @@ pub const BUTTON_LIGHT_TOKENS: &[Tok] = &[
     Tok::InnerShadow,
     Tok::Lip,
     Tok::Specular,
+    Tok::Disabled, // r45: a button that cannot be used, in the disabled ink
 ];
 /// The tokens a lamp paints with, beside its colour and its ground: the light in its
 /// lit core, its socket's lip, its lens's edge, the specular on the glass.
