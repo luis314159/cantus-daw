@@ -121,6 +121,20 @@ fn env_display(
             with_alpha(s.hue, if s.t.dark { 0.20 } else { 0.14 }),
         );
         b.polyline(&pts, s.s(1.8), s.hue);
+        // r45:polish — the corners' names lie on the fill under the curve: 4.5:1 there
+        // (round 45's checker: «A» 3.5:1).
+        let corner = {
+            let ground = crate::kit::skin::display_ink(s).ground;
+            let fill = with_alpha(s.hue, if s.t.dark { 0.20 } else { 0.14 });
+            let deep = with_alpha(s.hue, 0.35);
+            let on = [
+                ground,
+                s.t.ink,
+                crate::kit::color::over(fill, ground),
+                crate::kit::color::over(deep, ground),
+            ];
+            crate::kit::color::ensure_contrast_all(s.t.text_dim, &on, 4.5)
+        };
         for (i, h) in handles.iter().enumerate() {
             b.circle(*h, s.s(4.5), Fill::Solid(s.hue));
             let label = ["A", "D\u{b7}S", "R"][i];
@@ -144,7 +158,7 @@ fn env_display(
                 s,
                 label,
                 Role::Micro,
-                s.t.text_dim,
+                corner,
                 if right {
                     Align2::RIGHT_CENTER
                 } else {

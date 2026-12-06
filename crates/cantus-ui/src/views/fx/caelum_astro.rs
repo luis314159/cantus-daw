@@ -140,6 +140,7 @@ pub fn show(b: &mut Brush, s: &Style, ink: &Ink, r: Rect, spec: &EffectSpec) {
     plate(b, s, &d, plate_r);
     rete(b, s, &d);
     voices(b, s, ink, &d, spec);
+    names(b, s, &d);
     // The pin through the centre, its wedge.
     b.circle(
         cx + vec2(0.0, 1.0 * k),
@@ -214,19 +215,6 @@ fn limb(b: &mut Brush, s: &Style, d: &Dial, plate_r: f32) {
         let (a, z) = (d.at(st, plate_r + 0.5 * k), d.at(st, r1));
         art::engrave(b, s, a, z, if major { 1.0 * k } else { 0.6 * k });
     }
-    for st in 0..12 {
-        let p = d.at(st as f32, d.rad * 0.92);
-        canvas::putf(
-            b,
-            p,
-            Align2::CENTER_CENTER,
-            Role::Micro,
-            ink,
-            k,
-            None,
-            format_args!("{st}"),
-        );
-    }
     // A star on the octave and the fifth, the shimmer's two classic intervals.
     for st in [0.0f32, 7.0] {
         let p = d.at(st, d.rad * 0.85);
@@ -272,7 +260,8 @@ fn plate(b: &mut Brush, s: &Style, d: &Dial, plate_r: f32) {
     }
     // The octaves along the meridian, alternately left and right of it, each name led out
     // from its dot by an engraved line: the two columns stand well apart (v2 note: the
-    // names crowded and touched), so the alidade passes between them.
+    // names crowded and touched), so the alidade passes between them. (The names are
+    // written by [`names`], over the rete.)
     for (i, st) in (-36..=36).step_by(12).enumerate() {
         let p = d.on_spiral(st as f32);
         let side = if i % 2 == 0 { -1.0 } else { 1.0 };
@@ -284,7 +273,36 @@ fn plate(b: &mut Brush, s: &Style, d: &Dial, plate_r: f32) {
             p + vec2(side * (reach - 2.0 * k), 0.0),
             0.5 * k,
         );
-        let at = p + vec2(side * reach, 0.0);
+    }
+}
+
+/// r45:polish — the dial's figures, last and each on a cartouche of lighter brass: the
+/// limb's twelve semitones and the octaves' names. Under the rete the flames and its ring
+/// ran through «10», «11» and «+24», and the brass at the foot held the engraving at
+/// 3.1–3.4:1 («5», «6», «7»); the cartouche keeps the engraved ink at 4.5:1 (its colour
+/// lifted from the brass until it does).
+fn names(b: &mut Brush, s: &Style, d: &Dial) {
+    let k = s.k;
+    let m = art::metal(s);
+    let ink = c(m.engrave);
+    let cartouche = crate::kit::color::ensure_contrast(mix(c(m.face), c(m.top), 0.3), ink, 4.6);
+    for st in 0..12 {
+        let p = d.at(st as f32, d.rad * 0.92);
+        canvas::putf(
+            b,
+            p,
+            Align2::CENTER_CENTER,
+            Role::Micro,
+            ink,
+            k,
+            Some(cartouche),
+            format_args!("{st}"),
+        );
+    }
+    for (i, st) in (-36..=36).step_by(12).enumerate() {
+        let p = d.on_spiral(st as f32);
+        let side = if i % 2 == 0 { -1.0 } else { 1.0 };
+        let at = p + vec2(side * OCTAVE_NAME_GAP * k, 0.0);
         let align = if side < 0.0 {
             Align2::RIGHT_CENTER
         } else {
@@ -297,7 +315,7 @@ fn plate(b: &mut Brush, s: &Style, d: &Dial, plate_r: f32) {
             Role::Micro,
             ink,
             k,
-            Some(mix(c(m.face), c(m.top), 0.3)),
+            Some(cartouche),
             format_args!("{}", Signed(st as f32)),
         );
     }
@@ -459,8 +477,15 @@ fn jewel(b: &mut Brush, p: Pos2, rad: f32, col: Color32, lit: f32) {
 fn legend(b: &mut Brush, s: &Style, ink: &Ink, r: Rect, d: &Dial, spec: &EffectSpec) {
     let k = s.k;
     let y = (d.c.y + d.rad + 6.0 * k).min(r.bottom() - 30.0 * k);
-    let glow = ink.voice(ink.hue, false);
-    let spark = ink.voice(ink.hue, true);
+    // r45:polish — the voices' colours as words: 4.5:1 on the ground and the light pooled
+    // behind the instrument («First voice +12 st» 3.5:1).
+    let on = [
+        ink.ground,
+        ink.look.ground_top,
+        crate::kit::color::over(with_alpha(ink.text, 0.06), ink.ground),
+    ];
+    let glow = crate::kit::color::ensure_contrast_all(ink.voice(ink.hue, false), &on, 4.5);
+    let spark = crate::kit::color::ensure_contrast_all(ink.voice(ink.hue, true), &on, 4.5);
     canvas::putf(
         b,
         pos2(r.center().x, y),

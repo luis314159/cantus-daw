@@ -222,10 +222,19 @@ fn body_ui(
         },
     );
     let smod = modfx::own(s, Function::Mod);
-    modfx::region(ui, r2[1], free, |ui| {
-        modfx::lfo_card(host, ui, &smod, r2[1], &LFO);
+    // r45:polish — a model's greyed knobs show what the model plays (its rate, voices,
+    // delay and depth), not the stored values Free voices keeps for later.
+    let (name, why) = ("concentus.fixed", "concentus.fixed_tip");
+    modfx::region_why(ui, r2[1], free, name, why, |ui| {
+        modfx::lfo_card_with(host, ui, &smod, r2[1], &LFO, false, &mut |host, ui| {
+            if free {
+                modfx::rate_cell(host, ui, &smod, Size::M);
+            } else {
+                knob(ui, &smod, host, "rate", &modfx::hz_pill);
+            }
+        });
     });
-    modfx::region(ui, r2[2], free, |ui| {
+    modfx::region_why(ui, r2[2], free, name, why, |ui| {
         controls::card(
             ui,
             &smod,
@@ -233,9 +242,9 @@ fn body_ui(
             Src::Key("concentus.card.voices"),
             None,
             |ui, _| {
-                controls::param_with(ui, &smod, host, "voices", Size::M, Some(&count_pill));
-                controls::param_with(ui, &smod, host, "delay", Size::M, Some(&modfx::ms_pill));
-                controls::param_with(ui, &smod, host, "depth", Size::M, Some(&modfx::ms_pill));
+                knob(ui, &smod, host, "voices", &count_pill);
+                knob(ui, &smod, host, "delay", &modfx::ms_pill);
+                knob(ui, &smod, host, "depth", &modfx::ms_pill);
             },
         );
     });
@@ -252,6 +261,67 @@ fn body_ui(
             controls::param_with(ui, &so, host, "out", Size::M, Some(&modfx::db_pill));
         },
     );
+}
+
+/// r45:polish — what a model fixes, as its greyed knobs show it: the rate, the voices, the
+/// centre delay and the sweep it plays ([`Mode::voicing`]).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Fixed {
+    pub rate: f32,
+    pub voices: f32,
+    pub delay: f32,
+    pub depth: f32,
+}
+
+/// r45:polish — the voices a model plays, as the Voices knob counts them: one delay line
+/// per channel, the right one at the opposite phase — what Free voices plays with one voice
+/// (`cantus_dsp::concentus::Concentus::process`; [`delays_at`] draws both alike).
+pub const MODEL_VOICES: f32 = 1.0;
+
+/// r45:polish — what `mode` fixes; `None` for Free voices, whose knobs are the user's.
+pub fn fixed(mode: Mode) -> Option<Fixed> {
+    mode.voicing().map(|v| Fixed {
+        rate: v.rate as f32,
+        voices: MODEL_VOICES,
+        delay: v.centre_ms,
+        depth: v.sweep_ms,
+    })
+}
+
+/// r45:polish — the value the cell of `key` shows: the model's when the model fixes it,
+/// the stored one otherwise. The stored value is never written: it comes back with Free.
+pub fn shown(spec: &EffectSpec, key: &str) -> f32 {
+    let f = fixed(cantus_engine::fx::concentus::settings(spec).mode);
+    match (f, key) {
+        (Some(f), "rate") => f.rate,
+        (Some(f), "voices") => f.voices,
+        (Some(f), "delay") => f.delay,
+        (Some(f), "depth") => f.depth,
+        _ => spec.get(key),
+    }
+}
+
+/// r45:polish — a cell of the voices or LFO card at the value it [`shown`]: the stored one
+/// under Free voices (and the gestures), the model's under a model, greyed by the region
+/// around it (no gesture reaches it; nothing is written back).
+fn knob(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    key: &'static str,
+    pill: controls::Pill<'_>,
+) {
+    let spec = host.spec();
+    let model = fixed(cantus_engine::fx::concentus::settings(spec).mode).is_some();
+    let (Some(info), true) = (spec.param(key), model) else {
+        controls::param_with(ui, s, host, key, Size::M, Some(pill));
+        return;
+    };
+    let v = shown(spec, key);
+    let _ = controls::Cell::param(info, v)
+        .size(Size::M)
+        .format(pill)
+        .show_in(ui, s, host, key);
 }
 
 fn tone_pill(v: f32, b: &mut String) {
@@ -558,4 +628,82 @@ pub fn demo_feed(app: &mut CantusApp) {
 
 fn count_pill(v: f32, b: &mut String) {
     let _ = write!(b, "{:.0}", v);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fmt::Write as _;
+
+    fn spec_in(mode: Mode) -> EffectSpec {
+        let mut spec = EffectSpec::new(KIND);
+        spec.set("mode", mode.index() as f32);
+        spec
+    }
+
+    /// r45:polish — under each model (the Classic and Spatial ones) the greyed knobs show
+    /// the model's own rate, voices, delay and depth — its constants in `cantus_dsp`, in
+    /// figures as the display above says them — and the stored values stay as they were,
+    /// to come back with Free voices.
+    #[test]
+    fn a_model_s_greyed_knobs_show_the_model_s_own_values() {
+        let mut models = 0;
+        for mode in Mode::ALL {
+            let spec = spec_in(mode);
+            let stored = EffectSpec::new(KIND);
+            let Some(v) = mode.voicing() else {
+                for key in ["rate", "voices", "delay", "depth"] {
+                    assert_eq!(shown(&spec, key), spec.get(key), "{mode:?} {key}");
+                }
+                continue;
+            };
+            models += 1;
+            assert_eq!(shown(&spec, "rate"), v.rate as f32, "{mode:?}");
+            assert_eq!(shown(&spec, "delay"), v.centre_ms, "{mode:?}");
+            assert_eq!(shown(&spec, "depth"), v.sweep_ms, "{mode:?}");
+            assert_eq!(shown(&spec, "voices"), MODEL_VOICES, "{mode:?}");
+            // The figures: the rate as the display's corner writes the model's.
+            let (mut knob, mut display) = (String::new(), String::new());
+            modfx::hz_pill(shown(&spec, "rate"), &mut knob);
+            let _ = write!(display, "{:.2} Hz", v.rate);
+            assert_eq!(knob, display, "{mode:?}");
+            let (mut knob, mut constant) = (String::new(), String::new());
+            modfx::ms_pill(shown(&spec, "delay"), &mut knob);
+            modfx::ms_pill(v.centre_ms, &mut constant);
+            assert_eq!(knob, constant, "{mode:?}");
+            // Nothing written back: the user's own values wait for Free voices.
+            for key in ["rate", "voices", "delay", "depth"] {
+                assert_eq!(spec.get(key), stored.get(key), "{mode:?} {key}");
+            }
+        }
+        assert_eq!(models, 7);
+        // Classic I, II and I+II, by name: the Juno's own figures.
+        assert_eq!(fixed(Mode::JunoI).map(|f| f.rate), Some(0.513));
+        assert_eq!(fixed(Mode::JunoII).map(|f| f.rate), Some(0.863));
+        assert_eq!(fixed(Mode::JunoBoth).map(|f| f.delay), Some(3.5));
+    }
+
+    /// The voices a model is shown with: Free voices set to the figures a model's knobs
+    /// show (one voice, its rate, delay and depth, the triangle) draws the model's delays.
+    #[test]
+    fn free_voices_at_a_model_s_figures_draws_the_model_s_delays() {
+        for mode in [Mode::JunoI, Mode::JunoII, Mode::JunoBoth, Mode::Dim2] {
+            let f = fixed(mode).unwrap();
+            let model = cantus_engine::fx::concentus::settings(&spec_in(mode));
+            let mut free = spec_in(Mode::Free);
+            free.set("voices", f.voices);
+            free.set("rate", f.rate);
+            free.set("delay", f.delay);
+            free.set("depth", f.depth);
+            free.set("shape", 1.0);
+            let free = cantus_engine::fx::concentus::settings(&free);
+            for i in 0..16 {
+                let c = f64::from(i) / 8.0;
+                let (a, b) = (delays_at(&model, c), delays_at(&free, c));
+                for j in 0..2 {
+                    assert!((a[j] - b[j]).abs() < 1e-3, "{mode:?} at {c}: {a:?} {b:?}");
+                }
+            }
+        }
+    }
 }

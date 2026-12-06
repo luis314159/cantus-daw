@@ -207,28 +207,6 @@ fn display(
         for hz in [100.0, 1_000.0, 10_000.0] {
             let x = b.snap_mid(x_of(plot, hz));
             b.vline(x, d.top(), d.bottom(), b.px(), s.t.grid);
-            let label = if hz >= 1_000.0 {
-                format!("{}k", hz / 1_000.0)
-            } else {
-                format!("{hz}")
-            };
-            parts::say(
-                b,
-                Rect::from_min_size(
-                    Pos2::new(x + s.s(3.0), d.bottom() - s.s(14.0)),
-                    Vec2::new(s.s(28.0), s.s(12.0)),
-                ),
-                s,
-                &label,
-                Role::Micro,
-                // r45:polish — 4.5:1 on the display's ground (round 44's review: 4.38:1).
-                crate::kit::color::ensure_contrast_all(
-                    s.t.text_dim,
-                    &[crate::kit::skin::display_ink(s).ground, s.t.ink],
-                    4.5,
-                ),
-                Align2::LEFT_CENTER,
-            );
         }
         b.hline(
             d.left(),
@@ -243,6 +221,41 @@ fn display(
             d.bottom(),
             with_alpha(line_c, if s.t.dark { 0.14 } else { 0.10 }),
         );
+        // r45:polish — the axis's figures over the fill, at 4.5:1 on it and on the
+        // modulation's band (round 45's checker: «1k» 4.2:1 under the fill).
+        let ground = crate::kit::skin::display_ink(s).ground;
+        let fill = with_alpha(line_c, if s.t.dark { 0.14 } else { 0.10 });
+        let band = crate::kit::color::over(with_alpha(line_c, 0.22), ground);
+        let axis = crate::kit::color::ensure_contrast_all(
+            s.t.text_dim,
+            &[
+                ground,
+                s.t.ink,
+                crate::kit::color::over(fill, ground),
+                crate::kit::color::over(fill, band),
+            ],
+            4.5,
+        );
+        for hz in [100.0, 1_000.0, 10_000.0] {
+            let x = b.snap_mid(x_of(plot, hz));
+            let label = if hz >= 1_000.0 {
+                format!("{}k", hz / 1_000.0)
+            } else {
+                format!("{hz}")
+            };
+            parts::say(
+                b,
+                Rect::from_min_size(
+                    Pos2::new(x + s.s(3.0), d.bottom() - s.s(14.0)),
+                    Vec2::new(s.s(28.0), s.s(12.0)),
+                ),
+                s,
+                &label,
+                Role::Micro,
+                axis,
+                Align2::LEFT_CENTER,
+            );
+        }
         b.polyline(&base, s.s(1.8), line_c);
         // The newest voice's modulated cutoff: a ghost in the "now" colour.
         if live && on {

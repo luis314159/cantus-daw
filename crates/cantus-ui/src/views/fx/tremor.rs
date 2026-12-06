@@ -158,9 +158,12 @@ fn body_ui(
         Src::Key("tremor.card.output"),
         None,
         |ui, _| {
-            ui.add_enabled_ui(ts.mode == Mode::Harmonic, |ui| {
+            let on = ts.mode == Mode::Harmonic;
+            let r = ui.add_enabled_ui(on, |ui| {
                 controls::param(ui, &so, host, "xover", Size::M);
             });
+            let (name, why) = ("fx.tremor.xover", "tremor.greyed.xover");
+            modfx::greyed_tip(ui, &r.response, on, name, why);
             controls::param_with(ui, &so, host, "out", Size::M, Some(&modfx::db_pill));
         },
     );

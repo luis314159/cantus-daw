@@ -441,6 +441,18 @@ fn words(
             } else {
                 ink.text
             };
+            // r45:polish — a word on its plate over the width's fill (and the mono zone's
+            // tint): 4.5:1 there (round 45's checker: «+0.84» 3.6:1, «−0.09» 4.3:1).
+            let col = {
+                use crate::kit::color::over;
+                let filled = over(ink.fill(0.9), ink.ground);
+                let zone = over(Ink::a(ink.dim, 0.10), filled);
+                // The curve's glow runs under the plate's foot.
+                let lit = over(Ink::a(ink.hue, 0.6), ink.ground);
+                let on = [ink.ground, filled, zone, lit].map(|g| over(ink.plate, g));
+                let need = crate::views::fx::modfx::PLATE_WORD;
+                crate::kit::color::ensure_contrast_all(col, &on, need)
+            };
             canvas::tag(
                 b,
                 pos2((xa + xz) * 0.5, wr.bottom() - 4.0 * k),

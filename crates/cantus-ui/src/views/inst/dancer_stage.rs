@@ -169,26 +169,28 @@ pub fn hud(b: &mut Brush, rect: Rect, s: &Style, d: &LiveDancer) {
     } else {
         t("dance.hud.stopped")
     };
-    let _ = ktext::paint(
+    plated(
         b,
         top,
+        s,
+        &ink,
         &Text::new(&beat, Role::Value, ink.text)
             .caps(false)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(ktext::Elide::End)),
-        s.tk(),
     );
     let mv = Rect::from_min_max(
         Pos2::new(rect.center().x, rect.top() + pad),
         Pos2::new(rect.right() - pad, rect.top() + pad + row),
     );
-    let _ = ktext::paint(
+    plated(
         b,
         mv,
+        s,
+        &ink,
         &Text::new(&t(d.pose.mv.label_key()), Role::Label, ink.trace)
             .align(Align2::RIGHT_CENTER)
             .policy(Policy::Elide(ktext::Elide::End)),
-        s.tk(),
     );
     let who = super::character_name(&d.character);
     let line = match (&d.missing, d.loading) {
@@ -203,9 +205,11 @@ pub fn hud(b: &mut Brush, rect: Rect, s: &Style, d: &LiveDancer) {
         Pos2::new(rect.left() + pad, rect.bottom() - pad - row),
         Pos2::new(rect.right() - pad, rect.bottom() - pad),
     );
-    let _ = ktext::paint(
+    plated(
         b,
         bottom,
+        s,
+        &ink,
         &Text::new(
             &line,
             Role::Body,
@@ -218,6 +222,30 @@ pub fn hud(b: &mut Brush, rect: Rect, s: &Style, d: &LiveDancer) {
         .caps(false)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(ktext::Elide::End)),
-        s.tk(),
     );
+}
+
+/// r45:polish — a word of the monitor on a plate of the display's ground, its ink at
+/// 4.5:1 there whatever the stage lights under it: the floor's lit edge and the spotlight
+/// ran through «Compás» and «Bounce» (round 45's checker: crossed; 4.0:1 in the light).
+fn plated(
+    b: &mut Brush,
+    rect: Rect,
+    s: &Style,
+    ink: &crate::kit::skin::DisplayInk,
+    text: &Text<'_>,
+) {
+    use crate::kit::color::{ensure_contrast_all, over};
+    let size = ktext::measure(b.ctx(), text, s.tk());
+    let size = Vec2::new(size.x.min(rect.width()), size.y);
+    let at = text.align.align_size_within_rect(size, rect);
+    b.rrect(
+        b.snap_rect(at.expand2(Vec2::new(s.s(4.0), s.s(1.0)))),
+        s.r(3.0),
+        Fill::Solid(ink.plate),
+    );
+    let under =
+        [egui::Color32::BLACK, egui::Color32::WHITE, ink.ground].map(|g| over(ink.plate, g));
+    let color = ensure_contrast_all(text.color, &under, 4.5);
+    let _ = ktext::paint(b, rect, &Text { color, ..*text }, s.tk());
 }

@@ -228,6 +228,9 @@ fn body_ui(
     tel: &[f32; 64],
     ss: &SatSettings,
 ) {
+    // r45:polish — greyed words in the theme's disabled ink, units of measure at 4.5:1 on
+    // the Tolex ("Hz" 4.4:1 on its grain).
+    let s = &crate::views::fx::modfx::faced(s);
     let k = s.k;
     let mut g = Grid::new(body, s);
     let area = g.rest();
@@ -281,10 +284,12 @@ fn model_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, s
                 let ink = if i == now { s.t.text } else { s.hue };
                 glyph(b, g, Model::from_index(i), ink, k);
                 let words = Rect::from_min_max(pos2(g.right() + 7.0 * k, r.top()), r.max);
+                // r45:polish — 4.5:1 on the key's ramp («Tape» 3.4:1 on its lit key).
+                let ink = if i == now { s.t.text } else { s.t.label };
                 let t = Text::key(
                     key,
                     Role::Control,
-                    if i == now { s.t.text } else { s.t.label },
+                    crate::views::fx::modfx::key_word(s, i == now, ink),
                 )
                 .caps(false)
                 .align(Align2::LEFT_CENTER)

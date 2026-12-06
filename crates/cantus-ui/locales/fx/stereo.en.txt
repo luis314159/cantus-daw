@@ -125,3 +125,5 @@ preset.st.bass_mono = Bass mono, steep
 st.pill.swap = L ↔ R
 st.pill.inv_l = Ø L
 st.pill.inv_r = Ø R
+# r45:polish — why the amount is greyed.
+st.greyed.amount = Only the Safe mode mixes delayed mid into the side: the amount is its own.

@@ -153,6 +153,9 @@ pub fn rate_s(v: f32, b: &mut String) {
 /// oscillator's table and its warps, the three oscillators, sub, noise and the filters,
 /// the envelopes and the LFOs, the voice. Taller than the window: it scrolls.
 pub fn body(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &NativeSpec, s: &Style) {
+    // r45:polish — units of measure at 4.5:1 on every colour Unda's glass paints a card
+    // ("%" and "ms" at 4.0:1 on its smoked foot in a light theme).
+    let s = &crate::views::fx::modfx::faced(s);
     let k = s.k;
     let heights = [236.0, 306.0, 206.0, 214.0, 112.0];
     let total: f32 = heights.iter().sum::<f32>() * k + 4.0 * k * (heights.len() - 1) as f32;
@@ -206,6 +209,8 @@ pub fn body(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
 /// The Play view: the selected oscillator's table, large and alive, with its position as
 /// the one XL cell; beside it the first filter and the amplifier's envelope.
 pub fn play(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &NativeSpec, s: &Style) {
+    // r45:polish — as in the Edit view (`body`).
+    let s = &crate::views::fx::modfx::faced(s);
     let area = ui.max_rect();
     let cols = parts::columns(area, s, &[0.6, 0.4]);
     let o = app.inst.wavetable.osc.min(2);

@@ -210,6 +210,9 @@ fn body_ui(
     tel: &[f32; 64],
     sr: f32,
 ) {
+    // r45:polish — greyed words in the theme's disabled ink (Haas's amount read as a faint
+    // word, 2.8:1), units of measure at 4.5:1 on the face's material.
+    let s = &crate::views::fx::modfx::faced(s);
     let k = s.k;
     let ss = cantus_engine::fx::stereo::settings(host.spec());
     let space_s = s.function(Function::Space);
@@ -513,10 +516,18 @@ fn haas_card(
             Some(hw[0]),
             delay,
         );
-        ui.add_enabled_ui(ss.haas_mode == HaasMode::MonoSafe, |ui| {
+        let safe = ss.haas_mode == HaasMode::MonoSafe;
+        let r = ui.add_enabled_ui(safe, |ui| {
             let amount = Some("fx.group.amount");
             controls::param_cell(ui, s, host, "haas_amt", Size::S, None, Some(hw[1]), amount);
         });
+        crate::views::fx::modfx::greyed_tip(
+            ui,
+            &r.response,
+            safe,
+            "fx.st.haas_amt",
+            "st.greyed.amount",
+        );
         let w = HAAS_COLUMN;
         controls::column(ui, s, w, |ui| {
             let labels = [
@@ -539,6 +550,9 @@ fn haas_card(
                 host.set("haas_mode", i as f32, None);
             }
             let ink = Ink::of(s);
+            // r45:polish — these lines lie on the card, not on a display: 4.5:1 on its
+            // material («Off: set a delay» 2.9:1 in the display's dim ink).
+            let on_card = |c| crate::views::fx::modfx::on_card(s, c);
             match ss.mono_comb_hz() {
                 Some(hz) => {
                     let lang = crate::i18n::locale();
@@ -547,12 +561,12 @@ fn haas_card(
                         st.comb = Some((q, lang, tf("st.haas.comb", &[("hz", &q)])));
                     }
                     let text = st.comb.as_ref().map_or("", |c| c.2.as_str());
-                    controls::line(ui, s, text, ink.danger, w);
+                    controls::line(ui, s, text, on_card(ink.danger), w);
                 }
                 None if ss.haas_on() => {
-                    controls::line(ui, s, frame::tr("st.haas.safe_note"), ink.ok, w)
+                    controls::line(ui, s, frame::tr("st.haas.safe_note"), on_card(ink.ok), w)
                 }
-                None => controls::line(ui, s, frame::tr("st.haas.off"), ink.dim, w),
+                None => controls::line(ui, s, frame::tr("st.haas.off"), on_card(ink.dim), w),
             }
         });
     });

@@ -77,3 +77,9 @@ modfx.p.spread.short = Stereo
 modfx.p.offset.short = Phase
 fx.tremor.xover.short = X-over
 modfx.p.rate.short = Rate
+# r45:polish — a greyed control's help line says why it is greyed.
+modfx.greyed = Not used now
+modfx.greyed.mode = The chosen mode does not use it.
+modfx.greyed.edge = Only the square, the saws and the random steps have a soft edge.
+modfx.greyed.swing = Swing works while the LFO follows the song (Sync).
+tremor.greyed.xover = Only Harmonic splits the sound at a crossover.
