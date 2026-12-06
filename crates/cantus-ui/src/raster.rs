@@ -461,9 +461,17 @@ mod tests {
             "the word's shape kept"
         );
         let ground = take_ground().expect("the ground painted");
-        let first = ground.px[0];
+        // Inside the square (its edges are feathered against the canvas's own ground).
+        let (w, h) = (ground.width, ground.height);
+        let inner = |c: &Canvas| -> Vec<[f32; 4]> {
+            (3..h - 3)
+                .flat_map(|y| (3..w - 3).map(move |x| (x, y)))
+                .map(|(x, y)| c.px[y * w + x])
+                .collect()
+        };
+        let first = ground.px[20 * w + 60];
         assert!(
-            ground.px.iter().all(|p| *p == first),
+            inner(&ground).iter().all(|p| *p == first),
             "the ground is the square alone"
         );
         assert!(

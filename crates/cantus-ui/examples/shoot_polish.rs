@@ -92,6 +92,11 @@ fn main() {
     };
     let paper = rest.iter().any(|a| a == "--paper");
     let mapped = rest.iter().any(|a| a == "--map");
+    // r45:polish — the hairline's strength for the mock-up (`--hairline=1|2|3`).
+    if let Some(h) = value("--hairline=").and_then(|v| v.parse::<u8>().ok()) {
+        cantus_ui::kit::knob_slate::HAIRLINE
+            .store(h.clamp(1, 3) - 1, std::sync::atomic::Ordering::Relaxed);
+    }
     // r45:polish — a scene (Tympanum's stage, Chorda's room) built on the painting thread: a
     // shot cannot wait for the worker, and the first shot of a run showed the stage blank
     // (round 44's review, items 5 of "Moved to round 45").

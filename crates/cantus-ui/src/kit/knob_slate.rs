@@ -78,7 +78,20 @@ fn crisp_on(t: &super::tokens::Tokens) -> bool {
 /// round it (the owner, 2026-12-05: on a pale strip the whole sphere read as a blur — its
 /// soft dish, its four halo rings, no edge).
 fn crisp_edge(t: &super::tokens::Tokens) -> Color32 {
-    super::color::ensure_contrast_all(mix(t.cap_lo, t.text, 0.55), &[t.strip, t.panel], 3.0)
+    // (A quiet ink, just reaching 3:1: the owner found a heavy ring "muy marcado".)
+    super::color::ensure_contrast_all(mix(t.cap_lo, t.text, 0.2), &[t.strip, t.panel], 3.0)
+}
+
+/// r45:polish — how quiet the crisp knob's hairline is, as its contrast on the strip: 1.6,
+/// 1.9 or 2.2:1 (`0`, `1`, `2`; the owner's mock-up shows the three, `--hairline=`).
+pub static HAIRLINE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(1);
+
+/// r45:polish — the hairline round the light's track: a quiet ink a step off the strip,
+/// towards the text (darker on a light strip), at `HAIRLINE`'s contrast.
+fn hairline_ink(t: &super::tokens::Tokens) -> Color32 {
+    let ratio =
+        [1.6, 1.9, 2.2][usize::from(HAIRLINE.load(std::sync::atomic::Ordering::Relaxed).min(2))];
+    super::color::ensure_contrast(mix(t.strip, t.text, 0.05), t.strip, ratio)
 }
 
 /// r45:polish — the sphere drawn crisp on a light theme: its body lit from above as the kit
@@ -108,7 +121,7 @@ fn crisp_body(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State) {
             (1.0, lift(t.cap_lo)),
         ]),
     );
-    let w = (1.0 * k).max(px);
+    let w = (0.8 * k).max(px);
     b.circle_stroke(c, r - w * 0.5, w, crisp_edge(t));
 }
 
@@ -656,20 +669,24 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         // The ring of light (the owner, 2026-11-30: "una rueda de luz señalando el nivel,
         // FL Studio lo tiene"): its track a dark line in the socket, the value lit in the
         // accent with a soft glow, the bipolar centre a small notch.
-        // r45:polish — Crisp (the owner: "una línea donde iría el color de marca, rodeada con
-        // una línea"): a channel round the body, bounded by the body's outline inside and a
-        // fine line outside, both in the quiet edge ink at 3:1; the light fills it solid.
-        let (ring_r, w) = if crisp {
-            let px = b.px();
-            let inner = r_out - 0.6 * k + 1.0 * k;
-            let outer = inner + 3.4 * k;
-            let lw = (0.9 * k).max(px);
-            b.circle_stroke(c, outer + lw * 0.5, lw, crisp_edge(t));
-            ((inner + outer) * 0.5, (outer - inner - px).max(px))
-        } else {
-            (ring_r, (1.5 * k).max(b.px()))
-        };
-        // (Crisp: the channel is drawn — the body's outline and the outer line.)
+        // r45:polish — Crisp (the owner: "algo muy fino que rodeara a donde está la luz, no tan
+        // marcado"): the light's track where today's arc runs, hugging the body, as wide as
+        // the arc; on its outer edge a hairline in a quiet ink a step off the strip — a guide,
+        // decorative, under 3:1 by design (ADR 0175 §4's exception); the light fills the
+        // track solid, square-ended, at 3:1.
+        let w = (1.5 * k).max(b.px());
+        if crisp {
+            let lw = (0.8 * k).max(b.px());
+            b.arc(
+                c,
+                ring_r + w * 0.5 + lw * 0.5,
+                angle(0.0),
+                angle(1.0),
+                lw,
+                hairline_ink(t),
+                false,
+            );
+        }
         if !crisp && !rasterized {
             b.arc(
                 c,

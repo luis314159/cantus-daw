@@ -97,12 +97,17 @@ una línea donde iría el color de marca, rodeada con una línea"*):
 
 - the body as the kit lights it, with a defined outline at 3:1 on the strip and the panel, one
   tight shadow under it, no dish, no halo, no soft spot;
-- a **channel** round the body where the light runs, bounded by the body's outline inside and
-  a fine line outside, in the same quiet ink at 3:1 — visible at the default, when no light
-  shows;
-- the light filling that channel from the default to the value, solid, square-ended, no glow,
+- the light's track where today's arc runs, hugging the body, as wide as the arc; on its outer
+  edge a **hairline** (a physical pixel at 100 %) in a quiet ink a step off the strip — *"algo
+  muy fino que rodeara a donde está la luz, no tan marcado"* (the owner, after a wide channel
+  he rejected);
+- the light filling that track from the default to the value, solid, square-ended, no glow,
   held at 3:1 on its strip;
 - the pointer solid at 4.5:1 on every tone of the cap.
+
+**An exception to rule 2:** the hairline is decorative — a guide to where the light runs, not
+information (the arc carries the value at 3:1) — so it sits under 3:1 on purpose, at 1.6, 1.9
+or 2.2:1 (`knob_slate::HAIRLINE`; the strength the owner picks becomes the setting's).
 
 The dark themes are drawn as before under both; the mock-up shows the channel on the default
 dark theme too, as an option for the owner only (`--ring=crisp-all`). The mock-up: the mixer at

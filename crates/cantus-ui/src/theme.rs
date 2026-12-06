@@ -1189,19 +1189,23 @@ mod tests {
     /// r45:polish — a theme another test thread installs never reaches this one's paint.
     #[test]
     fn a_theme_installed_on_another_test_thread_leaves_this_ones() {
-        let ctx = egui::Context::default();
-        apply(&slate_lapis_paper(), &ctx);
-        let mine = (p(), crate::kit::tokens::current());
+        // Both on threads of their own, so the harness's thread (which may run the next test)
+        // keeps its look.
         std::thread::spawn(|| {
-            apply(&slate_lapis_calm(), &egui::Context::default());
-            assert!(p().dark && crate::kit::tokens::current().dark);
+            let ctx = egui::Context::default();
+            apply(&slate_lapis_paper(), &ctx);
+            let mine = (p(), crate::kit::tokens::current());
+            std::thread::spawn(|| {
+                apply(&slate_lapis_calm(), &egui::Context::default());
+                assert!(p().dark && crate::kit::tokens::current().dark);
+            })
+            .join()
+            .unwrap();
+            assert!(!mine.0.dark);
+            assert_eq!(p(), mine.0, "the palette held");
+            assert_eq!(crate::kit::tokens::current(), mine.1, "the tokens held");
         })
         .join()
         .unwrap();
-        assert!(!mine.0.dark);
-        assert_eq!(p(), mine.0, "the palette held");
-        assert_eq!(crate::kit::tokens::current(), mine.1, "the tokens held");
-        // The test harness may run the next test on this thread: the default look back.
-        apply(&default_theme(), &ctx);
     }
 }
