@@ -148,7 +148,7 @@ struct Marks<'a> {
 }
 
 impl<'a> Marks<'a> {
-    fn of(part: &'a Part) -> Marks<'a> {
+    fn of(score: &Score, part: &'a Part) -> Marks<'a> {
         use cantus_core::tab::{finger, TabNote};
         let mut places = std::collections::HashMap::new();
         let mut opening: std::collections::HashMap<u64, Vec<&'static str>> =
@@ -159,13 +159,15 @@ impl<'a> Marks<'a> {
             let voices = st.bars.iter().map(|b| b.voices.len()).max().unwrap_or(0);
             for v in 0..voices {
                 let mut line = Vec::new();
-                for b in &st.bars {
+                for (bi, b) in st.bars.iter().enumerate() {
                     let Some(voice) = b.voices.get(v) else {
                         continue;
                     };
+                    // An event's start is its bar's own: the bar's start makes it the song's.
+                    let at = score.bars.get(bi).map_or(0, |b| b.start);
                     for e in &voice.events {
                         if let Kind::Chord(hs) = &e.kind {
-                            line.push((e.start, hs.iter().filter(|h| !h.tied_from).collect()));
+                            line.push((at + e.start, hs.iter().filter(|h| !h.tied_from).collect()));
                         }
                     }
                 }
@@ -226,7 +228,7 @@ impl<'a> Marks<'a> {
 }
 
 fn write_part(x: &mut String, score: &Score, part: &Part, div: i64, d: &dyn Fn(i64) -> i64) {
-    let marks = Marks::of(part); // r45:roll-views
+    let marks = Marks::of(score, part); // r45:roll-views
     let arts = &marks;
     let staves = part.staves.len();
     // Octave lines: where each starts and stops, by (staff, bar, voice, event).

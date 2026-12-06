@@ -222,9 +222,11 @@ fn the_w3c_tab_staves_agree_with_cantus_frets_and_tuning() {
 
 #[test]
 fn musescore_hammer_ons_pull_offs_and_strings_read_and_survive_cantus() {
+    // One hammer-on and one pull-off, written twice (on the staff and on its tab, MuseScore's
+    // linked staves): read once each, the tab lending its strings.
     let i = read("testHammerPull.xml");
-    assert_eq!(count(&i, tech::HAMMER_ON), 2);
-    assert_eq!(count(&i, tech::PULL_OFF), 2);
+    assert_eq!(count(&i, tech::HAMMER_ON), 1);
+    assert_eq!(count(&i, tech::PULL_OFF), 1);
     assert_eq!(
         all(&i).iter().filter(|t| t.string.is_some()).count(),
         11,

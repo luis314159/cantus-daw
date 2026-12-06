@@ -52,10 +52,9 @@ fn guitar() -> Project {
     let mut c = p.make_clip("Riff", Ticks::ZERO, Ticks::beats(8));
     for (i, k) in [40u8, 47, 52, 56, 59, 64].iter().enumerate() {
         let mut n = p.make_note(Ticks(i as i64 * 6), Ticks::QUARTER, *k, 100);
-        n.tech = Some(NoteTech {
-            dir: Some(Bow::Down),
-            ..NoteTech::EMPTY
-        });
+        let mut t = NoteTech::EMPTY;
+        t.dir = Some(Bow::Down);
+        n.tech = Some(t);
         c.notes.push(n);
     }
     let line: &[(i64, u8, &[(TechId, i16)])] = &[
@@ -234,8 +233,9 @@ fn a_musescore_file_with_techniques_imports_and_exports_without_losing_them() {
             .filter(|n| n.tech.is_some_and(|t| t.has(id)))
             .count()
     };
-    assert_eq!(count(tech::HAMMER_ON), 2);
-    assert_eq!(count(tech::PULL_OFF), 2);
+    // One of each, written on the staff and on its tab: read once.
+    assert_eq!(count(tech::HAMMER_ON), 1);
+    assert_eq!(count(tech::PULL_OFF), 1);
     let strings = notes
         .iter()
         .filter(|n| n.tech.and_then(|t| t.string).is_some())
@@ -244,10 +244,10 @@ fn a_musescore_file_with_techniques_imports_and_exports_without_losing_them() {
     // Out again: every hammer-on and pull-off, start and stop, and every named string.
     let xml = cantus_ui::score::musicxml(&a, cantus_ui::score::Scope::Track(track.id));
     for (el, n) in [
-        ("<hammer-on number=\"1\" type=\"start\"/>", 2),
-        ("<hammer-on number=\"1\" type=\"stop\"/>", 2),
-        ("<pull-off number=\"1\" type=\"start\"/>", 2),
-        ("<pull-off number=\"1\" type=\"stop\"/>", 2),
+        ("<hammer-on number=\"1\" type=\"start\"/>", 1),
+        ("<hammer-on number=\"1\" type=\"stop\"/>", 1),
+        ("<pull-off number=\"1\" type=\"start\"/>", 1),
+        ("<pull-off number=\"1\" type=\"stop\"/>", 1),
     ] {
         assert_eq!(xml.matches(el).count(), n, "{el} in:\n{xml}");
     }
@@ -288,12 +288,12 @@ fn a_key_switched_recording_keeps_its_techniques() {
     a.ingest_note_inputs(vec![
         ev(960, 25, 100),
         ev(970, 25, 0),
-        ev(1920, 40, 100),
-        ev(2400, 40, 0),
+        ev(1920, 50, 100),
+        ev(2400, 50, 0),
         ev(2880, 24, 100),
         ev(2890, 24, 0),
-        ev(3840, 45, 100),
-        ev(4320, 45, 0),
+        ev(3840, 52, 100),
+        ev(4320, 52, 0),
     ]);
     a.stop_recording();
     let notes = &a.project().track(t).unwrap().clip(c).unwrap().notes;
@@ -304,8 +304,8 @@ fn a_key_switched_recording_keeps_its_techniques() {
             .find(|n| n.pitch == k && n.start == Ticks(at))
             .unwrap()
     };
-    assert_eq!(rec(40, 1920).tech, Some(NoteTech::of(tech::PALM_MUTE)));
-    assert_eq!(rec(45, 3840).tech, None, "the ordinario key cleared it");
+    assert_eq!(rec(50, 1920).tech, Some(NoteTech::of(tech::PALM_MUTE)));
+    assert_eq!(rec(52, 3840).tech, None, "the ordinario key cleared it");
 }
 
 #[test]
