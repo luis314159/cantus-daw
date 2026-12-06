@@ -6,7 +6,7 @@
 use crate::i18n::{t, tf};
 use crate::kit;
 use crate::kit::text::Src;
-use crate::kit::widgets::{Check, Item};
+use crate::kit::menu::{Check, Item};
 use cantus_core::model::Note;
 use cantus_core::play_profile::{tech, Group, NoteTech, Tech, TechId};
 use cantus_core::play_profile_inst::{Dropped, PlayProfile};
@@ -73,7 +73,7 @@ pub fn brush_menu(
         order.push(None);
         for i in ids {
             items.push(Item::Action {
-                label: Src::Text(&names[i]),
+                label: Src::Str(&names[i]),
                 check: Check::Radio(current == Some(profile.techs[i])),
                 shortcut: match profile.techs[i] {
                     tech::PALM_MUTE => Some("M"),
@@ -269,22 +269,24 @@ fn strum_menu(
         .collect();
     let v = &app.piano_roll;
     let mut items: Vec<Item<'_>> = Vec::new();
-    let act = |label: Src<'_>, check: Check| Item::Action {
-        label,
-        check,
-        shortcut: None,
-        submenu: false,
-        enabled: true,
-    };
+    fn act(label: Src<'_>, check: Check) -> Item<'_> {
+        Item::Action {
+            label,
+            check,
+            shortcut: None,
+            submenu: false,
+            enabled: true,
+        }
+    }
     items.push(act(Src::Key("roll.strum.down"), Check::Off));
     items.push(act(Src::Key("roll.strum.up"), Check::Off));
     items.push(Item::Band(Src::Key("roll.strum.spread")));
     for (i, n) in spread_names.iter().enumerate() {
-        items.push(act(Src::Text(n), Check::Radio(v.strum.spread_ms == SPREADS[i])));
+        items.push(act(Src::Str(n), Check::Radio(v.strum.spread_ms == SPREADS[i])));
     }
     items.push(Item::Band(Src::Key("roll.strum.rhythm")));
     for (i, n) in strip_names.iter().enumerate() {
-        items.push(act(Src::Text(n), Check::Radio(v.strip == STRIPS[i])));
+        items.push(act(Src::Str(n), Check::Radio(v.strip == STRIPS[i])));
     }
     items.push(Item::Separator);
     items.push(act(Src::Key("roll.strum.apply_rhythm"), Check::Off));

@@ -859,7 +859,6 @@ impl CantusApp {
             unsaved_prompt: None,
             export: Default::default(),
             tuning: Default::default(),      // r42:tuning-face
-            tech_map: None, // r45:roll
             picker_warm: Default::default(), // r42:tuning-face
             auditions: Vec::new(),
             frame_times: Vec::with_capacity(120),

@@ -58,6 +58,9 @@ mod tests_expr;
 #[path = "arcus_tests_fiddle.rs"] // r42 fiddle
 mod tests_fiddle;
 #[cfg(test)]
+#[path = "arcus_tests_r45.rs"] // r45:roll — the harmonic and col legno (ADR 0171)
+mod tests_r45;
+#[cfg(test)]
 #[path = "arcus_tests_fix2.rs"] // r42 fix2-arcus
 mod tests_fix2;
 #[cfg(test)]
