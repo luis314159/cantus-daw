@@ -270,6 +270,9 @@ type Set = (Role, f32, Face);
 fn layout(ctx: &Context, s: &str, (role, k, face): Set) -> Arc<Galley> {
     // A name in a script no bundled font has asks for the system's faces (round 26).
     crate::font_fallback::note_text(ctx, s);
+    // The roles' weight follows the density the words are drawn at (`role::legible`): the
+    // context's own, not whichever a brush last began with on this thread.
+    crate::design::role::set_pixels_per_point(ctx.pixels_per_point());
     ctx.fonts_mut(|f| f.layout_job(job(s, role, k, face)))
 }
 
@@ -413,6 +416,10 @@ pub fn measure(ctx: &Context, text: &Text<'_>, k: f32) -> Vec2 {
 
 /// [`measure`] in a unit's lettering.
 pub fn measure_face(ctx: &Context, text: &Text<'_>, k: f32, face: Face) -> Vec2 {
+    // A measure taken before any brush began this frame (a button sizing itself to its
+    // words) sets them in the weight its paint will: the context's density, not the last
+    // brush's (`role::legible`; a Spanish button at 150 % lost its last letter).
+    crate::design::role::set_pixels_per_point(ctx.pixels_per_point());
     cache::with(ctx, |c| {
         let key = cache::key((
             text.src,
