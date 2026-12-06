@@ -226,6 +226,9 @@ the owner's own scale and monitor; the Tabula gestures with a real mouse (the e2
 
 ## Not done this round (said plainly)
 
+As the first session left it: every item below was closed in the second half (the section
+after this one).
+
 - **Small SemiBold at 125 % (item 4)** — the reviewers read «Armonia», «Medlos» where the
   «í»'s dot closes on its stem. The experiment `examples/font_hinting.rs` sets the words in
   Title, Label, Section and Micro under every hinting the rasteriser offers (off, smooth
@@ -244,7 +247,152 @@ the owner's own scale and monitor; the Tabula gestures with a real mouse (the e2
   Pulsus's capitals short forms where the whole word fits. (Note names became a setting, C D E…
   or Do Re Mi…, by the owner's answer — `looks`' this round.)
 
+## The second half (the second and third `polish` sessions, 2026-12-06)
+
+The first session handed back at sweep 2 (`5fa702b21`). The second worked the checker's
+findings down with six helpers, one family of units each, and closed the round's gaps; it
+handed back at `7f6e8bc23`, clean but not yet verified. The third verified it, ran sweep 4,
+fixed its residual, extended the font rule to Medium and settled Unda's and Pulsus's short
+forms, and ran sweep 5.
+
+### Commits
+
+| Commit | Session | What |
+|---|---|---|
+| `45604d035` | 2nd (helper) | Fractus, Lenis, Cedo, Vinculum, Arca, Organum, Comparatio, Loquax, Fragor, Tonsor, Discrimen, Tonus, Purus, Pulsus: contrast and crossed words cured in their painters |
+| `32d2d394f` | 2nd (helper) | Aula, Lapsus, Cribrum, Impetus, the limiter, the gate, Culmen, Nitor, Comprimo, Multiplex, Calor, Libra, Tabula: idle keys and resting controls on what they sit on |
+| `e8dc1e88e` | 2nd (helper) | The modulation family, Fervor, Latitudo, Spatium, Caelum, Unda, Modulus, Saltator: inks derived from what they sit on |
+| `219140504` | 2nd (helper) | Comprimo, Multiplex, Nitor, Cribrum, second pass |
+| `fb7736ae3` | 2nd (helper) | Arca, Cedo, Purus: the hammered material's dimples softened (0.20 → 0.16; six gallery goldens re-blessed, 7.8–8.2 % of pixels, worst 9 levels) |
+| `219c55fee` | 2nd (helper) | Latitudo's band tags on a solid plate, display words on translucent plates with a margin (`PLATE_WORD`), Unda's Play view |
+| `2fb7c3bf3` | 2nd (helper) | Concentus's tests: an unused import (clippy) |
+| `a614455e3` | 2nd (helper) | Fifteen effects' empty bands shared (ADR 0175 rule 3) |
+| `dc769be2e` | 2nd (helper) | The instruments' Macros card as wide as its macros (`shell::fit_macros`); the before/after sheets `bandas-efectos.png`, `bandas-instrumentos.png` |
+| `0b81167df` | 2nd | The round's gaps: figures that tell their pointer (bipolar ±, factors ×), small SemiBold steps to a weight whose accents stand clear, one disabled ink, lamps and segmented words held as painted, the picker's one number rule, *Sostenido* and *Retención*, ADR 0175 §6 |
+| `7f6e8bc23` | 2nd | Sweep 3's residual: a lit lamp's word on its lens band, action keys' words on their ramp, `Ink::word` at 4.6, the look's dim inks held in unit skins, Tympanum's cell names into the gaps, Vetus's «AL TEMPO» whole, Rota's ring names at 60°, Exemplar's scrolled «Loop» exempted |
+| `5b036626f` | 3rd | `7f6e8bc23` verified; sweep 4's residual (Chorda's model rows, Tympanum's articulation keys); segmented words on one baseline; the font rule for Medium and `design::strong_font`; Unda's and Pulsus's short forms, the glossary's *Short forms*; `kit_gallery` re-blessed |
+| `9137400e6` | 3rd | Sweep 5's residual: the header gives up the preset well's spare width (down to what its name needs, measured), then the swap key's word, then the well's least; the channel's pitch-bend chip *PB* |
+| (this commit) | 3rd | This section; the font sheets `fuentes-acentos.png`, `fuentes-titulos.png` |
+
+### The sweeps
+
+The same matrix every time: 56 units × Slate Lapis Calm (night) and Slate Lapis Paper (paper) ×
+English and Spanish × 125 % and 100 % = 448 shots; words wholly in the unit's window; the
+exemptions of `tools/shots/display_exempt.tsv` (two: Purus's printed rule, Exemplar's scrolled
+«Loop»). A control drawn in the theme's one disabled ink because it does nothing now is
+counted apart (rule 2's exemption).
+
+| Sweep | Commit | Theme | Contrast | Crossed | Cut | Collision | Disabled (apart) |
+|---|---|---|---:|---:|---:|---:|---:|
+| 2 | `5fa702b21` | night | 621 | 113 | 4 | 0 | — |
+| 2 | | paper | 791 | 104 | 4 | 0 | — |
+| 3 | `0b81167df` | night | 32 | 4 | 4 | 0 | 160 |
+| 3 | | paper | 18 | 4 | 4 | 0 | 160 |
+| 4 | `7f6e8bc23` | night | 8 | 0 | 0 | 0 | 160 |
+| 4 | | paper | 0 | 0 | 0 | 0 | 160 |
+| 5 | `5b036626f` | night | 0 | 0 | 9 | 0 | 160 |
+| 5 | | paper | 0 | 0 | 9 | 0 | 160 |
+| **6** | `9137400e6` | night | **0** | **0** | **0** | **0** | 160 |
+| **6** | | paper | **0** | **0** | **0** | **0** | 160 |
+
+Sweep 3 is as judged that day (re-judged with `7f6e8bc23`'s «Loop» exemption it reads 2
+crossed a theme). Sweep 3 → 4 is `7f6e8bc23`'s work. Sweep 4's eight were one cause in two painters: a list row
+lit by a 6 % lift of the ink, with the dim ink held on the plain card only — Chorda's model
+rows («The modelled grand · today's model», 4.17:1) and Tympanum's articulation keys («38»,
+4.13:1). Both now hold their dim inks on the row's ground as painted.
+
+Sweep 5 measured the third session's first commit (the Medium rule, the Spanish short forms).
+Its 18 cut words were two causes. Sixteen were the new chip «INFL MPE», too long for a chip:
+the channel's pitch bend is now *PB* (as its aftertouch is *AT*) and MPE's bend keeps *INFL*.
+Two were Translatio's preset «Prede…» in Spanish at 100 %. With the titles in Regular, the
+name and its context fitted at the header's first squeeze. That squeeze took the preset well
+to its least (80 pt) while the swap key kept its word. The header now gives up the well's
+*spare* width first, down to what its name needs (measured, `shell::preset_w`), then the swap
+key's word, and only then the well's least. A test walks a Translatio-like header through
+70 widths.
+
+Sweep 6 measured `9137400e6`: no finding in either theme, language or zoom
+(`docs/round45/polish/checker-sweep6.txt`; the command is in §2).
+
+### Each item's state
+
+- **Item 1, words crossed by curves and guides** — done: 0 crossed since sweep 4.
+- **Item 2, contrast in the units' own painters** — done: 0 contrast findings in both themes since sweep 5.
+- **Item 3, the mixer and Paper's small inks** — done in the first session; paper 0 since sweep 4.
+- **Item 4, small SemiBold (the fused «í»)** — done: `design::role::legible` (second session,
+  SemiBold) and, at the integrator's decision, Medium too (third session): measured with
+  `examples/accent_gap.rs` and `tools/fonts/accent_gap.py` on the bundled files through egui's
+  rasteriser — Barlow SemiBold fuses the «i» at 10.5–14, 16.5–18 and 19–19.5 px, Medium at
+  10.5–14 px, Regular only under 9 px; Sofia's 600 and 500 at 11–12.5 px. Slate's section
+  titles are Regular at 100 % and 125 %; its titles (13 pt) and controls (12 pt) are Regular at
+  100 % and Medium at 125 %; the strong text style follows the window's density
+  (`design::strong_font`). Checked on the pixels: «Piano» at 100 % keeps one clear row between
+  the «i»'s dot and its stem; «Orígenes» at 125 % one clear row, at 100 % (11 px Regular) a
+  row at 35 % of the stem's peak (clear by the measure's 45 %, close to the eye). Pictures:
+  `docs/round45/polish/fuentes-acentos.png` (the words at 4×, night and paper, 100 % and
+  125 %) and `fuentes-titulos.png` (the picker and the roll's bar at real size). Its size on
+  the units' shots, sweep 4 against sweep 5 (night, 112 shots a zoom): at 100 % 0.62 % of the
+  pixels changed (median; at most 1.22 %, Saltator in Spanish), at 125 % 0.22 % (the
+  segmented baseline, the Spanish short forms, the row inks; no title changes weight there).
+- **Item 5, Tympanum's stage** — done in the shots; the app's first frames are for a real
+  screen (below).
+- **Item 6, Spanish, one word per concept** — done: *Sostenido* (sustain, the pedal *Pedal de
+  sostenido*), *Retención* (hold; Unda's, Exemplar's and the gate's *Mantenimiento* too),
+  Unda's rate *Velocidad* (the glossary's word), Pulsus's shaper sustain *Sostenido* (was
+  *Cola*), the chips *AT* (was *POST*, against the label *Aftertouch*) and *INFL MPE* (two chips
+  said *INFL*). Unda's and Pulsus's short forms in both languages in their label's case and one
+  per concept (*ENV→CRT* is *Env.→corte*, *TECLA* is *Seguimiento*, *BAJADA · T. BAJADA* is
+  *Bajada · T. de bajada*, *BORDON* is *Bord.*, the choke group *Gr. corte* apart from the
+  filter's *Corte*); `GLOSSARY.md` has the rows and a *Short forms* section, and the i18n test
+  holds them.
+- **Item 7, layout** — done by the second session: the picker's category counts (one number,
+  in the left column), spare room shared in one-row panels, the Macros card as wide as its
+  macros (`bandas-*.png`). Unda's «Deformación 1/2» whole where they fit.
+- **The figures that contradicted their controls** (the family reviews) — done by the second
+  session: a bipolar share carries its sign, a factor its ×; Concentus's model-fixed knobs in
+  the disabled ink at the model's values; Vetus's Nyquist and band say Character aged them;
+  Rota's microphones on their ring.
+- **Item 8, the blind rematch against FL** — the owner's (below).
+
+### Tests (the third session, Windows, `cantus-ui` only)
+
+- `cargo test -p cantus-ui --lib`: at `7f6e8bc23` 697 passed, 2 ignored; at the end 700 passed, 2 ignored.
+  New: `design::tests::a_medium_steps_to_regular_where_its_accents_close`,
+  `shell::tests::a_preset_is_not_cut_while_the_swap_key_keeps_its_word`,
+  `i18n::tests::unda_and_pulsus_short_forms_are_in_their_label_s_case_and_say_one_thing`; the
+  glossary test refuses *mantenimiento*.
+- `cargo clippy -p cantus-ui --all-targets -- -D warnings`: clean at `7f6e8bc23` and at the end.
+- The golden-holding binaries, all green at the end: `kit_gallery` 6, `mixer_desk` 38,
+  `desk_knobs_e2e` 1, `picker` 15, `owner_look_e2e` 7, `appearance_settings_e2e` 1,
+  `appearance_look` 5, `themes_e2e` 4, `frame_budget` 19 (8 ignored), `theme_turns_everywhere` 1,
+  `fx_frame` 5, `kit_parts` 10 (the header's `Preset` gained its measured width).
+  (`looks_e2e` is the `looks` builder's and not on this branch.)
+- **Goldens re-blessed on purpose**: `kit_gallery`, 36 sheets — segmented 3.2–4.1 % of pixels,
+  worst 170–226 levels (every word of an underlined control 2 pt up, onto one baseline; at
+  `7f6e8bc23` the chosen word alone sat higher); `led_button` 0.26–1.21 %, worst 27–50 (the one
+  disabled ink); the skin switches 0.23–1.02 %, worst 22–48 (the disabled ink, the lamp's word
+  on its lens band). No golden moved by the Medium rule: the gallery is set in Plex.
+- No failure was intermittent; nothing quarantined.
+
+### The residual (one reason per line)
+
+- The checker: nothing (sweep 6, 448 shots).
+- Exempt: Purus's cutting-mat numbers along its face's top (the material's print, not
+  information).
+- Exempt: Exemplar's «Loop» at the Edit view's scrolled edge under the pinned Macros band
+  (scrolled content at a viewport edge, not a line through a word).
+- Not measured: the other 27 themes (the checker ran the default pair); every ink cured here is
+  derived from what it sits on, so it holds by construction, and `segmented`'s, `knob_slate`'s
+  and the lamps' tests run every theme.
+- Seen only on the CPU renderer: every picture here; the owner's own screen is the judge of the
+  titles at 100 % in Regular.
+
 ## Left (owner only)
 
 - **Item 8**, the blind rematch against FL: the FL pictures given are manual and marketing
   images; it needs the owner's own FL captures at a known scale.
+- **The titles at 100 % in Regular** (the Medium rule): whether Slate's titles and controls
+  still read as titles at 100 % on his screen (`fuentes-titulos.png`); the alternative is a
+  point more for the Medium roles at 100 %, which would change every view's layout.
+- **The short forms by eye**: Unda's and Pulsus's Spanish short forms (*Env.→corte*,
+  *T. de bajada*, *Gr. corte*, *PB*) are measured to fit; whether they read well is his call.
