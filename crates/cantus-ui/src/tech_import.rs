@@ -78,10 +78,16 @@ impl CantusApp {
 /// fix-ui (review C-3) — an Expression Map's slots left out or kept without something: one
 /// line per reason, its count and its slots' names (combined articulations, a full map, a
 /// channel switch, a pressure or pitch-bend message).
+/// A reason a slot was left out: its words' key and the test for it.
+type Reason = (
+    &'static str,
+    fn(&cantus_project::expressionmap::Skip) -> bool,
+);
+
 pub fn left_out_lines(left: &[cantus_project::expressionmap::LeftOut]) -> Vec<String> {
     use cantus_project::expressionmap::Skip;
     let mut out = Vec::new();
-    let reasons: [(&str, fn(&Skip) -> bool); 4] = [
+    let reasons: [Reason; 4] = [
         ("roll_views.emap.left.combined", |w| {
             matches!(w, Skip::Combined)
         }),
