@@ -1,0 +1,56 @@
+# Area: looks - round 45 (looks, ADR 0177). Every key has its twin in looks.es.txt
+# Settings ▸ Appearance: round 45's look choices (views/owner_look_more.rs), each with what it changes and a preview.
+looks.head = Strip heads
+looks.head.equal = Equal weight
+looks.head.band = Number band
+looks.head.classic = Classic
+looks.head.what = How a mixer strip's head wears its colour. Equal weight gives every colour the same lightness and strength, so none shouts; Number band colours only the band with the number, as FL Studio; Classic is the colour as you chose it.
+looks.icons = Strip icons
+looks.icons.track = The track's icon
+looks.icons.chosen = Only a chosen icon
+looks.icons.what = The icon in a strip's head: the icon of the track that plays into it, as the arrangement shows it, or only an icon you chose for that track.
+looks.mix = Mix knob on inserts
+looks.mix.knob = Shown
+looks.mix.hidden = Hidden
+looks.mix.what = A small dry/wet knob on each insert row of the inspector and the insert panel. Its ring shows only when an effect is not at 100 %.
+looks.title = Device title bar
+looks.title.calm = Calm
+looks.title.full = Full
+looks.title.what = A device window's top bar. Calm keeps the name, the presets, power and close in sight and shows A/B, undo, size, Swap, pin and maximise when the pointer is on the bar (all in its More menu); Full shows them all, always.
+looks.cards = Device picker cards
+looks.cards.faces = The unit's face
+looks.cards.drawings = A drawing per kind
+looks.cards.what = What each card in Add an effect and Add an instrument shows: a small picture of the unit itself, or one drawing for its kind.
+looks.culmen = Culmen's knobs
+looks.culmen.sections = By section
+looks.culmen.original = Original row
+looks.culmen.what = Culmen's row of knobs: larger, a colour for each section (above, below, response) and a ring only away from the default, or its original row.
+looks.nitor = Nitor's knob
+looks.nitor.hero = Large
+looks.nitor.original = Original dial
+looks.nitor.what = Nitor's one Amount knob: large, in a ring of 32 lights from rose to gold, or its original dial.
+looks.preview = Preview
+# The strip's menu (views/mixer_keys.rs): FL's sidechain rows, both ways.
+looks.menu.key_here = Sidechain the selected strips to this one
+looks.menu.key_there = This strip to the selected ones
+cmd.key_selection_here = sidechain the selected strips to a strip
+cmd.key_to_selection = sidechain a strip to the selected ones
+# A Calm title bar's ⋯ menu (views/device_chrome.rs): what the bar shows only under the pointer.
+looks.more.to_b = Compare: switch to B
+looks.more.to_a = Compare: switch to A
+looks.more.size = Size…
+looks.more.swap = Swap for another…
+looks.more.pin = Pin this window
+looks.more.unpin = Unpin this window
+looks.more.maximise = Maximise
+looks.more.restore = Restore
+# What each of round 40's and 44's look rows changes (Settings ▸ Appearance ▸ Layout and controls).
+owner_look.maximise.what = What stays beside an area you maximise: the inspector at its width, or nothing — the area takes the whole workspace.
+owner_look.topbar.what = Extra keys on the top bar after the loop key: the automation arm with its modes, the computer keyboard's key, or both.
+owner_look.dock.what = Where the mixer's returns sit: at the window's edge with the next empty strips before them, or just after the last strip.
+owner_look.values.what = How the inspector draws a value: a bar filled to it with its name and number inside, or a label, a slim bar and the number.
+owner_look.mute.what = How a muted strip's M key is lit: in the theme's accent, or in grey.
+owner_look.clips.what = How strongly a clip's body wears its track's colour in a dark theme: as the theme draws it, or soft, medium or vivid.
+owner_look.tags.what = Where a unit's display writes its figures: clear of the curves, on the curves they name, or beside the graph.
+owner_look.clock.what = How the top bar's position and tempo are lettered: the theme's gold, fine light digits, or seven segments.
+owner_look.ring.what = The ring of light round a turned knob in a light theme: a soft glow, or one crisp halo. Dark themes draw it the same either way.

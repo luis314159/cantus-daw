@@ -1,0 +1,56 @@
+# Área: looks - ronda 45 (looks, ADR 0177). Cada clave tiene su gemela en looks.en.txt
+# Ajustes ▸ Apariencia: las opciones de aspecto de la ronda 45 (views/owner_look_more.rs), cada una con lo que cambia y una vista previa.
+looks.head = Cabeceras de canal
+looks.head.equal = Mismo peso
+looks.head.band = Banda del número
+looks.head.classic = Clásica
+looks.head.what = Cómo lleva su color la cabecera de un canal del mezclador. Mismo peso da a todos los colores la misma luminosidad e intensidad, para que ninguno grite; Banda del número colorea solo la banda con el número, como FL Studio; Clásica es el color tal como lo elegiste.
+looks.icons = Iconos de canal
+looks.icons.track = El icono de la pista
+looks.icons.chosen = Solo uno elegido
+looks.icons.what = El icono en la cabecera de un canal: el de la pista que suena en ella, como lo muestra el arreglo, o solo un icono que elegiste para esa pista.
+looks.mix = Perilla de mezcla en inserciones
+looks.mix.knob = Visible
+looks.mix.hidden = Oculta
+looks.mix.what = Una perilla seco/húmedo pequeña en cada fila de inserción del inspector y del panel de inserciones. Su anillo aparece solo cuando un efecto no está al 100 %.
+looks.title = Barra de título del dispositivo
+looks.title.calm = Calma
+looks.title.full = Completa
+looks.title.what = La barra superior de la ventana de un dispositivo. Calma deja a la vista el nombre, los presets, el encendido y cerrar, y muestra A/B, deshacer, tamaño, Swap, fijar y maximizar con el puntero sobre la barra (todo está en su menú Más); Completa los muestra todos, siempre.
+looks.cards = Tarjetas del selector
+looks.cards.faces = La cara de la unidad
+looks.cards.drawings = Un dibujo por tipo
+looks.cards.what = Lo que muestra cada tarjeta de Añadir un efecto y Añadir un instrumento: una imagen pequeña de la propia unidad, o un dibujo para su tipo.
+looks.culmen = Perillas de Culmen
+looks.culmen.sections = Por sección
+looks.culmen.original = Fila original
+looks.culmen.what = La fila de perillas de Culmen: más grandes, un color por sección (por encima, por debajo, respuesta) y un anillo solo fuera del valor por defecto, o su fila original.
+looks.nitor = Perilla de Nitor
+looks.nitor.hero = Grande
+looks.nitor.original = Dial original
+looks.nitor.what = La única perilla de Nitor, Cantidad: grande, en un anillo de 32 luces de rosa a oro, o su dial original.
+looks.preview = Vista previa
+# El menú del canal (views/mixer_keys.rs): las filas de sidechain de FL, en los dos sentidos.
+looks.menu.key_here = Sidechain de los canales seleccionados a este
+looks.menu.key_there = Este canal a los seleccionados
+cmd.key_selection_here = sidechain de los canales seleccionados a un canal
+cmd.key_to_selection = sidechain de un canal a los seleccionados
+# El menú ⋯ de una barra de título en Calma (views/device_chrome.rs): lo que la barra muestra solo bajo el puntero.
+looks.more.to_b = Comparar: pasar a B
+looks.more.to_a = Comparar: pasar a A
+looks.more.size = Tamaño…
+looks.more.swap = Cambiar por otro…
+looks.more.pin = Fijar esta ventana
+looks.more.unpin = Soltar esta ventana
+looks.more.maximise = Maximizar
+looks.more.restore = Restaurar
+# Lo que cambia cada fila de aspecto de las rondas 40 y 44 (Ajustes ▸ Apariencia ▸ Disposición y controles).
+owner_look.maximise.what = Lo que queda junto a un área que maximizas: el inspector con su ancho, o nada: el área ocupa todo el espacio de trabajo.
+owner_look.topbar.what = Teclas extra en la barra superior tras la del bucle: el armado de automatización con sus modos, la tecla del teclado del ordenador, o las dos.
+owner_look.dock.what = Dónde se colocan los retornos del mezclador: en el borde de la ventana con los siguientes canales vacíos antes, o justo después del último canal.
+owner_look.values.what = Cómo dibuja el inspector un valor: una barra llena hasta él con su nombre y su número dentro, o una etiqueta, una barra fina y el número.
+owner_look.mute.what = Cómo se ilumina la tecla M de un canal silenciado: con el acento del tema, o en gris.
+owner_look.clips.what = Cuánto color de su pista lleva el cuerpo de un clip en un tema oscuro: como lo dibuja el tema, o suave, medio o vivo.
+owner_look.tags.what = Dónde escribe sus cifras la pantalla de una unidad: fuera de las curvas, sobre las curvas que nombran, o junto a la gráfica.
+owner_look.clock.what = Cómo se escriben la posición y el tempo de la barra superior: el oro del tema, cifras finas claras, o siete segmentos.
+owner_look.ring.what = El anillo de luz alrededor de una perilla girada en un tema claro: un brillo suave, o un halo nítido. Los temas oscuros lo dibujan igual en los dos casos.

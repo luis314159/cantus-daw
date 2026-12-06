@@ -10,6 +10,8 @@ pub mod appearance;
 pub mod appearance_file;
 pub mod appearance_look;
 pub mod appearance_panels;
+pub mod appearance_preview; // r45:looks — the look rows' previews (ADR 0177)
+pub mod appearance_shows; // r45:looks — the previews' painters (ADR 0177)
 pub mod ara_menu; // r36:ara — the clip menu's ARA section (ADR 0097)
 pub mod arrangement;
 pub mod audio_art;
@@ -49,6 +51,7 @@ pub mod link_picker;
 pub mod mixer;
 pub mod modulator;
 pub mod owner_look; // r40:look
+pub mod owner_look_more; // r45:looks — round 45's look choices (ADR 0177)
 pub mod palette;
 pub mod piano_roll;
 pub mod picker;

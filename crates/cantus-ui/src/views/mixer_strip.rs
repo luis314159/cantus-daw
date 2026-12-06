@@ -616,18 +616,15 @@ pub(super) fn head_tile(
     let (na, nz) = pass.row(Row::Number)?;
     let bottom = if pass.mode() == WidthMode::Compact {
         (na + 19.0).min(nz)
+    } else if super::head::name_off_tile() {
+        // r45:looks — Number band (ADR 0177 §2): the colour behind the number only.
+        (na + super::head::BAND).min(nz)
     } else {
         nz
     };
-    let k = if selected {
-        0.78
-    } else if dim {
-        0.30
-    } else {
-        0.55
-    };
     let r = Rect::from_min_max(pos2(x, na), pos2(x + bw - 1.0, bottom));
-    Some((r, p.hue(h, k)))
+    // r45:looks — Equal weight (the default), Number band or Classic (ADR 0177 §2).
+    Some((r, super::head::tile_colour(p, h, selected, dim)))
 }
 
 /// The tokens a strip's body paints with (its parts register their own).
@@ -667,7 +664,7 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
     }
     let mode = pass.mode();
     let name = v.desk.name(app, sn.index);
-    let glyph = v.desk.info(sn.index).and_then(|i| i.glyph);
+    let glyph = v.desk.info(sn.index).and_then(|i| i.head_icon()); // r45:looks
     let name_ink = if c.empty {
         p.ink4
     } else if c.dim {
@@ -677,7 +674,8 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
     };
     // On the colour tile the head's words keep 4.5:1 (Compact's name runs up the body).
     let on_tile = |ink: Color32| c.tile.map_or(ink, |t| ensure_contrast(ink, t, 4.5));
-    let name_ink = if mode == WidthMode::Compact {
+    // r45:looks — under Number band the name sits on the strip's ground, off the colour.
+    let name_ink = if mode == WidthMode::Compact || super::head::name_off_tile() {
         name_ink
     } else {
         on_tile(name_ink)
@@ -1093,7 +1091,7 @@ fn head_icon(
     b: &mut Brush,
     pass: &Pass,
     c: &Col,
-    g: crate::views::track_glyphs::TrackGlyph,
+    g: super::desk::HeadIcon, // r45:looks — a chosen icon or the track's type's
     at: Rect,
 ) {
     let p = pass.pal;
@@ -1109,6 +1107,29 @@ fn head_icon(
         hue
     } else {
         mix(hue, p.ink2, 0.35)
+    };
+    let g = match g {
+        super::desk::HeadIcon::Glyph(g) => g,
+        // r45:looks — the type's icon, drawn as the arrangement draws it, over the mesh
+        // once the region is flushed (`MixerView::kind_icons`).
+        super::desk::HeadIcon::Kind(k) => {
+            // On the head's colour where the icon sits on it, else on the strip: 3:1.
+            let on_tile = pass.row(Row::Number).is_some_and(|(na, _)| {
+                let band = if pass.mode() == WidthMode::Compact {
+                    19.0
+                } else if super::head::name_off_tile() {
+                    super::head::BAND
+                } else {
+                    f32::INFINITY
+                };
+                at.center().y < na + band
+            });
+            let under = c.tile.filter(|_| on_tile).unwrap_or(ground);
+            let main = crate::kit::color::ensure_contrast(main, under, 3.0);
+            v.kind_icons.push((at, k, main));
+            v.icons_drawn.push((c.sn.id, at, super::head::kind_id(k)));
+            return;
+        }
     };
     let mut inks = crate::views::track_glyphs::inks(pass.s, main, ground);
     inks.second = mix(main, ground, 0.5);

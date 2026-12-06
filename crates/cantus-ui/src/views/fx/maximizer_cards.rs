@@ -40,6 +40,62 @@ const BAND_GROUPS: [(usize, &str); 3] = [
     (6, "fx.group.response"),
 ];
 
+/// r45:looks - Culmen's knobs by section (ADR 0177 section 3; the owner's answer to the FL
+/// study, item 5, *configurable, the original kept*): the band card's knobs a size up (the
+/// kit's M, 36 pt, from 28) and each group's LEDs and caption in its own colour - ABOVE
+/// coral, BELOW sea-green, RESPONSE Culmen's sapphire - from Culmen's family of display
+/// colours. The ring of LEDs already lights only from the default to the value, so a knob
+/// at its default shows no arc (FL's rule). Each hue is held at 3:1 on the deck (the LEDs)
+/// and 4.5:1 for its caption.
+fn sections() -> bool {
+    crate::views::owner_look_more::culmen_knobs()
+        == crate::views::owner_look_more::CulmenKnobs::Sections
+}
+
+/// A band cell under *By section*: the kit's M knob in the column the S cell had (`w`),
+/// set and its gesture ended as `controls::param_cell` does.
+fn section_cell(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    field: &'static str,
+    pill: Pill,
+    w: f32,
+    word: Option<&'static str>,
+) -> egui::Response {
+    let spec = host.spec();
+    let Some(info) = spec.param(field) else {
+        return ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());
+    };
+    let mut c = controls::Cell::param(info, spec.get(field))
+        .size(Size::M)
+        .format(&pill)
+        .exact_width(w);
+    if let Some(l) = word {
+        c = c.label(Src::Key(l));
+    }
+    let out = c.show_in(ui, s, host, field);
+    if let Some(v) = out.changed {
+        host.set(field, v, Some(field));
+    }
+    if out.done {
+        host.end_gesture();
+    }
+    out.resp
+}
+
+/// Group `g`'s colour (0 above, 1 below, 2 response) on `s`'s deck.
+pub fn section_hue(g: usize, s: &Style) -> egui::Color32 {
+    use crate::kit::color::{ensure_contrast_all, Hsl};
+    let (h, sat, l) = match g {
+        0 => (10.0, 0.78, 0.66),
+        1 => (166.0, 0.55, 0.52),
+        _ => (212.0, 0.85, 0.70),
+    };
+    let c = Hsl { h, s: sat, l }.rgb();
+    ensure_contrast_all(c, &[s.t.deck, s.t.panel], 3.0)
+}
+
 /// A cell's label key: its word under the caption, or its parameter's name.
 fn label_of(host: &dyn FxHost, param: &str, word: Option<&'static str>) -> &'static str {
     word.or_else(|| host.spec().kind.param(param).map(|i| i.label_key))
@@ -77,22 +133,47 @@ pub fn band_card(
         }
         let widths = band_widths(ui, s, host, b);
         let mut rects = [Rect::NOTHING; 10];
+        let by_section = sections(); // r45:looks
         for (i, (field, word, pill)) in BAND_CELLS.iter().enumerate() {
-            let r = controls::param_cell(
-                ui,
-                s,
-                host,
-                key(b, field),
-                Size::S,
-                Some(pill),
-                Some(widths[i]),
-                *word,
-            );
+            // r45:looks - the cell in its section's colour, a size up, under *By section*.
+            let g = BAND_GROUPS
+                .iter()
+                .rposition(|(start, _)| *start <= i)
+                .unwrap_or(0);
+            let cs = if by_section {
+                s.with_hue(section_hue(g, s))
+            } else {
+                *s
+            };
+            let r = if by_section {
+                // r45:looks — a size up in the original column (the card keeps its width).
+                section_cell(ui, &cs, host, key(b, field), *pill, widths[i], *word)
+            } else {
+                controls::param_cell(
+                    ui,
+                    &cs,
+                    host,
+                    key(b, field),
+                    Size::S,
+                    Some(pill),
+                    Some(widths[i]),
+                    *word,
+                )
+            };
             rects[i] = r.rect;
         }
         for (g, (start, label)) in BAND_GROUPS.iter().enumerate() {
             let end = BAND_GROUPS.get(g + 1).map_or(BAND_CELLS.len(), |n| n.0) - 1;
-            controls::caption_over(ui, s, rects[*start], rects[end], Src::Key(label));
+            // r45:looks - the caption in its section's colour, at 4.5:1.
+            let mut cs = *s;
+            if by_section {
+                cs.t.text_dim = crate::kit::color::ensure_contrast_all(
+                    section_hue(g, s),
+                    &[s.t.panel, s.t.deck],
+                    4.5,
+                );
+            }
+            controls::caption_over(ui, &cs, rects[*start], rects[end], Src::Key(label));
         }
         controls::column(ui, s, PLACE_W, |ui| {
             controls::caption(ui, s, Src::Key("fx.max.place"), PLACE_W);

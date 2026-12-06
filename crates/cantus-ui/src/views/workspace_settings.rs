@@ -633,85 +633,134 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
         }
     });
     // Units wear their own faces (round 32, ADR 0074).
-    ui.horizontal(|ui| {
-        w::row_label(ui, "skin.settings.faces", LABEL_W, 24.0);
-        let mut sel = usize::from(!app.settings.unit_faces);
-        let labels = [
-            Src::Key("skin.settings.faces.on"),
-            Src::Key("skin.settings.faces.off"),
-        ];
-        if segmented(ui, &mut sel, &labels, &t("skin.settings.faces"), 160.0).changed() {
-            app.settings.unit_faces = sel == 0;
+    // r45:looks — each choice a live preview, what it changes under them (ADR 0177 §7).
+    {
+        use super::appearance_preview::{tiles, Choice, PIC};
+        use super::appearance_shows as sh;
+        let on = |p: &egui::Painter, r: egui::Rect, s: &Style| sh::faces(p, r, s, true);
+        let off = |p: &egui::Painter, r: egui::Rect, s: &Style| sh::faces(p, r, s, false);
+        if let Some(i) = tiles(
+            ui,
+            "skin.settings.faces",
+            "skin.settings.faces.hint",
+            usize::from(!app.settings.unit_faces),
+            &[
+                Choice {
+                    key: "skin.settings.faces.on",
+                    paint: &on,
+                },
+                Choice {
+                    key: "skin.settings.faces.off",
+                    paint: &off,
+                },
+            ],
+            PIC,
+        ) {
+            app.settings.unit_faces = i == 0;
             app.apply_unit_faces();
             app.store_settings();
         }
-    });
-    ui.horizontal(|ui| {
-        w::row_label(ui, "", LABEL_W, 18.0);
-        // r39:el-topbar — its lines one under the other (in a row they ran side by side).
-        ui.vertical(|ui| note(ui, &t("skin.settings.faces.hint"), false));
-    });
+    }
     // The mixer's routing cables: Patch, Flow (the default) or Subway (r39:el-cables).
-    ui.horizontal(|ui| {
-        w::row_label(ui, "cables.style", LABEL_W, 24.0);
+    // r45:looks — the cables' looks as previews: the theme's own first, then each look.
+    {
+        use super::appearance_preview::{tiles, Choice, PIC};
+        use super::appearance_shows as sh;
         use crate::settings::CableStyle;
-        // The theme's own first, then each look (r39:el-cables).
-        let mut sel = app.settings.cable_style.map_or(0, |c| {
+        let theme = s.t.system.cables;
+        let paints: Vec<super::appearance_preview::Painting> = std::iter::once(theme)
+            .chain(CableStyle::ALL)
+            .map(|c| {
+                Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| sh::cables(p, r, s, c))
+                    as super::appearance_preview::Painting
+            })
+            .collect();
+        let keys: Vec<&'static str> = std::iter::once("cables.style.theme")
+            .chain(CableStyle::ALL.map(|c| c.key()))
+            .collect();
+        let choices: Vec<Choice<'_>> = keys
+            .iter()
+            .zip(&paints)
+            .map(|(k, p)| Choice {
+                key: k,
+                paint: p.as_ref(),
+            })
+            .collect();
+        let now = app.settings.cable_style.map_or(0, |c| {
             1 + CableStyle::ALL.iter().position(|x| *x == c).unwrap_or(0)
         });
-        let mut labels = vec![Src::Key("cables.style.theme")];
-        labels.extend(CableStyle::ALL.map(|c| Src::Key(c.key())));
-        // Wide enough for "The theme's" whole beside the four looks (integration, round 39).
-        if segmented(ui, &mut sel, &labels, &t("cables.style"), 400.0).changed() {
-            app.settings.cable_style = sel.checked_sub(1).map(|i| CableStyle::ALL[i]);
+        if let Some(i) = tiles(ui, "cables.style", "cables.style.hint", now, &choices, PIC) {
+            app.settings.cable_style = i.checked_sub(1).map(|i| CableStyle::ALL[i]);
             app.store_settings();
         }
-    });
-    ui.horizontal(|ui| {
-        w::row_label(ui, "", LABEL_W, 18.0);
-        // Its lines one under the other (in a row they ran side by side), as the faces'.
-        ui.vertical(|ui| note(ui, &t("cables.style.hint"), false));
-    });
+    }
     // The cap every fader wears (round 37's choice, in the appearance editor until beta.14's
     // owner looked for it here): the theme's, Classic, Metal — the desk, the VCAs, the
     // instruments' mixers and the units at once.
-    ui.horizontal(|ui| {
-        w::row_label(ui, "look.fader", LABEL_W, 24.0);
+    // r45:looks — the caps as previews (ADR 0177 §7).
+    {
+        use super::appearance_preview::{tiles, Choice, PIC};
+        use super::appearance_shows as sh;
         use crate::kit::fader::FaderCap;
-        let mut sel = FaderCap::ALL
+        let paints: Vec<super::appearance_preview::Painting> = FaderCap::ALL
+            .iter()
+            .map(|c| {
+                let c = *c;
+                Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| sh::fader(p, r, s, c))
+                    as super::appearance_preview::Painting
+            })
+            .collect();
+        let choices: Vec<Choice<'_>> = FaderCap::ALL
+            .iter()
+            .zip(&paints)
+            .map(|(c, p)| Choice {
+                key: c.name_key(),
+                paint: p.as_ref(),
+            })
+            .collect();
+        let now = FaderCap::ALL
             .iter()
             .position(|c| *c == app.appearance.fader)
             .unwrap_or(0);
-        let labels = FaderCap::ALL.map(|c| Src::Key(c.name_key()));
-        if segmented(ui, &mut sel, &labels, &t("look.fader.tip"), 480.0).changed() {
-            app.appearance.fader = FaderCap::ALL[sel];
+        if let Some(i) = tiles(ui, "look.fader", "look.fader.note", now, &choices, PIC) {
+            app.appearance.fader = FaderCap::ALL[i];
             app.apply_appearance();
             app.store_appearance();
         }
-    });
-    ui.horizontal(|ui| {
-        w::row_label(ui, "", LABEL_W, 18.0);
-        ui.vertical(|ui| note(ui, &t("look.fader.note"), false));
-    });
+    }
     // The mixer's knobs (round 43, the owner: configurable, Graphite by default).
-    ui.horizontal(|ui| {
-        w::row_label(ui, "look.knob", LABEL_W, 24.0);
+    // r45:looks — the desk's knobs as previews (ADR 0177 §7).
+    {
+        use super::appearance_preview::{tiles, Choice, PIC};
+        use super::appearance_shows as sh;
         use crate::kit::knob_slate::DeskKnob;
-        let mut sel = DeskKnob::ALL
+        let paints: Vec<super::appearance_preview::Painting> = DeskKnob::ALL
+            .iter()
+            .map(|c| {
+                let c = *c;
+                Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| {
+                    sh::desk_knob(p, r, s, c)
+                }) as super::appearance_preview::Painting
+            })
+            .collect();
+        let choices: Vec<Choice<'_>> = DeskKnob::ALL
+            .iter()
+            .zip(&paints)
+            .map(|(c, p)| Choice {
+                key: c.name_key(),
+                paint: p.as_ref(),
+            })
+            .collect();
+        let now = DeskKnob::ALL
             .iter()
             .position(|c| *c == app.appearance.knob)
             .unwrap_or(0);
-        let labels = DeskKnob::ALL.map(|c| Src::Key(c.name_key()));
-        if segmented(ui, &mut sel, &labels, &t("look.knob.tip"), 480.0).changed() {
-            app.appearance.knob = DeskKnob::ALL[sel];
+        if let Some(i) = tiles(ui, "look.knob", "look.knob.note", now, &choices, PIC) {
+            app.appearance.knob = DeskKnob::ALL[i];
             app.apply_appearance();
             app.store_appearance();
         }
-    });
-    ui.horizontal(|ui| {
-        w::row_label(ui, "", LABEL_W, 18.0);
-        ui.vertical(|ui| note(ui, &t("look.knob.note"), false));
-    });
+    }
     // How the instruments' pictures are drawn: Drawn (the default) or Photographic
     // (round 40, ADR 0126). r40:scene
     ui.horizontal(|ui| {

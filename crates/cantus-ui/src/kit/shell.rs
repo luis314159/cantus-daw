@@ -243,7 +243,65 @@ pub fn header_rects(rect: Rect, s: &Style, h: &Header<'_>) -> HeaderRects {
         }
         r = header_rects_with(rect, s, h, level);
     }
+    if quiet() {
+        calm_mask(&mut r, h.window.as_ref()); // r45:looks
+    }
     r
+}
+
+// r45:looks - the Calm title bar (ADR 0177 section 4; the owner's answer to the FL study,
+// item 8). Laid out as the full bar, so nothing moves when the hidden parts come back; while
+// the pointer is off the bar, A/B, undo and redo, the size key, Swap, the pin and maximise
+// are left out (each is also in the window's menu). A pinned or maximised window keeps its
+// key, which says so.
+
+/// Whether title bars are Calm on this machine (Settings > Appearance > *Device title bar*).
+pub static CALM_TITLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true); // r45:looks
+
+thread_local! {
+    /// The bar being laid out and painted now hides its quiet parts. // r45:looks
+    static QUIET: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether the bar being laid out hides its quiet parts. // r45:looks
+pub fn quiet() -> bool {
+    QUIET.with(|q| q.get())
+}
+
+/// Run `f` with the bars laid out quiet (or not), then put back what was there. // r45:looks
+pub fn with_quiet<R>(q: bool, f: impl FnOnce() -> R) -> R {
+    let was = QUIET.with(|c| c.replace(q));
+    let out = f();
+    QUIET.with(|c| c.set(was));
+    out
+}
+
+/// Send `ev` to the shell `id` as if its key were clicked: it arrives with the shell's
+/// events next frame (a Calm bar's ⋯ rows, ADR 0177 section 4). // r45:looks
+pub fn queue_event(ctx: &egui::Context, id: egui::Id, ev: Event) {
+    ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<Vec<Event>>(id.with("r45-queued"))
+            .push(ev)
+    });
+    ctx.request_repaint();
+}
+
+/// Take the quiet parts out of a laid-out bar. // r45:looks
+pub fn calm_mask(r: &mut HeaderRects, c: Option<&WindowCtl>) {
+    r.ab = None;
+    r.undo = None;
+    r.redo = None;
+    r.size = Rect::NOTHING;
+    if let Some(w) = r.window.as_mut() {
+        w.swap = None;
+        w.divider = None;
+        if c.is_none_or(|c| c.pin != Some(true)) {
+            w.pin = None;
+        }
+        if c.is_none_or(|c| c.maximised != Some(true)) {
+            w.maximise = None;
+        }
+    }
 }
 
 /// Lay the header out, squeezed by `level` (0: everything; 1: the swap cap compact; 2: the
@@ -544,12 +602,15 @@ pub fn paint_header(b: &mut Brush, rect: Rect, s: &Style, h: &Header<'_>, hot: H
         Glyph::More,
         ink(hot == Hot::More),
     );
-    glyph::paint(
-        b,
-        r.size.shrink(5.0 * k),
-        Glyph::Resize,
-        ink(hot == Hot::Size),
-    );
+    if r.size.is_positive() {
+        // r45:looks - the Calm bar leaves it out at rest.
+        glyph::paint(
+            b,
+            r.size.shrink(5.0 * k),
+            Glyph::Resize,
+            ink(hot == Hot::Size),
+        );
+    }
     if let (Some(c), Some(w)) = (&h.window, &r.window) {
         let (wh, down) = match hot {
             Hot::Window(wh, down) => (wh, down),
@@ -1221,6 +1282,13 @@ impl Shell {
             Pos2::new(rect.right(), fr.top()),
         );
         let mut events = Vec::new();
+        // r45:looks - Calm: the quiet parts only while the pointer is on the bar.
+        let calm = CALM_TITLE.load(std::sync::atomic::Ordering::Relaxed);
+        let was_quiet = QUIET.with(|q| q.replace(calm && !ui.rect_contains_pointer(hr)));
+        // r45:looks - the rows a Calm bar's menu chose last frame, as the keys' events.
+        if let Some(q) = ctx.data_mut(|d| d.remove_temp::<Vec<Event>>(self.id.with("r45-queued"))) {
+            events.extend(q);
+        }
 
         // The header: its background moves the window; its parts are buttons.
         let bg = ui.interact(hr, self.id.with("header"), Sense::click_and_drag());
@@ -1284,7 +1352,13 @@ impl Shell {
                 events.push(ev);
             }
         }
-        let size = ui.interact(r.size, self.id.with("size"), Sense::click());
+        // r45:looks - the Calm bar's hidden size key is no target.
+        let size_at = if r.size.is_positive() {
+            r.size
+        } else {
+            Rect::from_min_size(hr.min, Vec2::ZERO)
+        };
+        let size = ui.interact(size_at, self.id.with("size"), Sense::click());
         if size.hovered() {
             hot = Hot::Size;
             super::hint::set_text(
@@ -1328,6 +1402,7 @@ impl Shell {
             paint_header(b, hr, &s, header, hot);
             paint_ground(b, br, &s);
         });
+        QUIET.with(|q| q.set(was_quiet)); // r45:looks
 
         // The body is the caller's.
         let mut child = ui.new_child(

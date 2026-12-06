@@ -174,7 +174,7 @@ const NOTES: [&str; 12] = [
 /// The colours of the corona: its glass, the sun gold, the dawn rose. Its quiet words (the
 /// bands' names, the readout's labels) are the display's dim ink held to the kit's text
 /// floor, 4.5:1 on the glass (r41:no-elision: the phosphor's dim was 3.8:1 in every theme).
-fn voices(s: &Style) -> (Ink, Color32, Color32) {
+pub(crate) fn voices(s: &Style) -> (Ink, Color32, Color32) {
     let mut ink = Ink::of(s);
     ink.dim = ensure_contrast(ink.dim, ink.ground, 4.5);
     // The sheet's second voice is the sun gold, its lead the dawn rose (`side_r41.rs`).

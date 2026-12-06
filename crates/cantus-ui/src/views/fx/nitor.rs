@@ -22,6 +22,8 @@ use egui::{Rect, Sense, Vec2};
 
 #[path = "nitor_corona.rs"]
 pub(crate) mod corona;
+#[path = "nitor_hero.rs"]
+pub(crate) mod hero; // r45:looks — the one knob as the hero (ADR 0177 §3)
 
 const KIND: EffectKind = EffectKind::Enhancer;
 
@@ -253,13 +255,17 @@ fn body_ui(
         corona::what(b, s, p.what, chosen);
         corona::horizon(b, s, &p, &st.view, &reading, &words);
     });
-    // The one knob, the sun's own.
-    let mut child = ui.new_child(
-        egui::UiBuilder::new()
-            .max_rect(p.knob)
-            .layout(egui::Layout::top_down(egui::Align::Center)),
-    );
-    sun_knob(host, &mut child, s);
+    // The one knob, the sun's own: the hero (round 45, the default) or the original dial.
+    if hero::hero() {
+        hero::show(host, ui, s, &p);
+    } else {
+        let mut child = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(p.knob)
+                .layout(egui::Layout::top_down(egui::Align::Center)),
+        );
+        sun_knob(host, &mut child, s);
+    }
     if reading.seen {
         ui.ctx().request_repaint();
     }

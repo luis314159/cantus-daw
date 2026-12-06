@@ -49,6 +49,31 @@ pub struct Info {
     /// The icon of its first track that wears one (round 39, ADR 0113 §4): drawn on the
     /// strip's head in the track's colour.
     pub glyph: Option<crate::views::track_glyphs::TrackGlyph>,
+    /// r45:looks — the icon of the first track playing into it (ADR 0177 §5): its chosen
+    /// one, else its type's. Which of the two a head draws is the user's choice
+    /// (Settings ▸ Appearance ▸ *Strip icons*), read where it is drawn.
+    pub lead: Option<HeadIcon>,
+}
+
+/// r45:looks — the icon a strip's head shows (ADR 0177 §5).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub enum HeadIcon {
+    /// An icon the user chose for the track.
+    Glyph(crate::views::track_glyphs::TrackGlyph),
+    /// The icon the track's instrument implies, as the arrangement draws it.
+    Kind(cantus_core::TrackIcon),
+}
+
+impl Info {
+    /// r45:looks — the icon the strip shows under the user's choice: the first routed
+    /// track's own (its chosen icon, else its type's), or only a chosen icon (round 44).
+    pub fn head_icon(&self) -> Option<HeadIcon> {
+        use crate::views::owner_look_more::{strip_icons, StripIcons};
+        match strip_icons() {
+            StripIcons::Track => self.lead,
+            StripIcons::Chosen => self.glyph.map(HeadIcon::Glyph),
+        }
+    }
 }
 
 /// One insert as a strip lists it: the kind's short name ("Comp"), the unit's
@@ -471,11 +496,21 @@ impl Desk {
                 .filter(|t| t.strip == Some(s.id))
                 .find_map(|t| t.glyph.as_deref())
                 .and_then(crate::views::track_glyphs::by_id);
+            // r45:looks — ADR 0177 §5: the first track playing into the strip (directly or
+            // through its instrument's own outputs, a kit's pads), in the arrangement's
+            // order, gives its icon: the one the user chose, else its type's.
+            let lead = p.tracks_on_strip(s.id).next().map(|t| {
+                t.glyph
+                    .as_deref()
+                    .and_then(crate::views::track_glyphs::by_id)
+                    .map_or(HeadIcon::Kind(t.icon()), HeadIcon::Glyph)
+            });
             self.info.push(Info {
                 label,
                 color,
                 goes: s.output.is_some() || !s.sends.is_empty(),
                 glyph,
+                lead, // r45:looks
             });
             self.most_sends = self.most_sends.max(s.sends.len());
             self.any_solo |= s.soloed;

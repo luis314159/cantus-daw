@@ -787,3 +787,89 @@ pub fn dropped(
     let p = resp.dnd_release_payload::<DevicePayload>()?;
     (over(resp) && crate::swap::available(purpose, &p.0)).then(|| p.0.clone())
 }
+
+// ---- the Calm title bar's ⋯ rows (round 45, `looks`, ADR 0177 §4) -------------------------
+
+/// Whether device title bars are Calm (Settings ▸ Appearance ▸ *Device title bar*).
+pub fn calm() -> bool {
+    super::owner_look_more::title_bar() == super::owner_look_more::TitleBar::Calm
+}
+
+/// The rows a Calm bar's ⋯ menu adds, after the window's own: what the bar keeps out of
+/// sight until the pointer is on it — A/B, undo and redo, the size, Swap, the pin and
+/// maximise — each the event its key would send. `ab` is the side shown (`Some(true)` on
+/// B) where the device compares two settings; `undo` whether it has its own undo; `ctl`
+/// its window's buttons. Empty under *Full*.
+pub fn calm_rows(
+    ab: Option<bool>,
+    undo: bool,
+    ctl: Option<&WindowCtl>,
+) -> Vec<(&'static str, Event)> {
+    use crate::kit::shell::Ab;
+    let mut rows = Vec::new();
+    if !calm() {
+        return rows;
+    }
+    match ab {
+        Some(false) => rows.push(("looks.more.to_b", Event::Ab(Ab::B))),
+        Some(true) => rows.push(("looks.more.to_a", Event::Ab(Ab::A))),
+        None => {}
+    }
+    if undo {
+        rows.push(("shell.undo", Event::Undo));
+        rows.push(("shell.redo", Event::Redo));
+    }
+    rows.push(("looks.more.size", Event::SizeMenu));
+    if let Some(c) = ctl {
+        if c.swap.is_some() {
+            rows.push(("looks.more.swap", Event::Swap));
+        }
+        match c.pin {
+            Some(true) => rows.push(("looks.more.unpin", Event::Pin)),
+            Some(false) => rows.push(("looks.more.pin", Event::Pin)),
+            None => {}
+        }
+        match c.maximised {
+            Some(true) => rows.push(("looks.more.restore", Event::Maximise)),
+            Some(false) => rows.push(("looks.more.maximise", Event::Maximise)),
+            None => {}
+        }
+    }
+    rows
+}
+
+#[cfg(test)]
+mod calm_tests {
+    use super::*;
+
+    #[test]
+    fn the_calm_menu_holds_every_key_the_bar_hides_and_full_adds_none() {
+        let ctl = WindowCtl {
+            swap: Some("swap.tip.effect"),
+            minimise: true,
+            maximised: Some(false),
+            close: true,
+            pin: Some(false),
+        };
+        let rows = calm_rows(Some(false), true, Some(&ctl));
+        let evs: Vec<Event> = rows.iter().map(|r| r.1).collect();
+        for want in [
+            Event::Ab(crate::kit::shell::Ab::B),
+            Event::Undo,
+            Event::Redo,
+            Event::SizeMenu,
+            Event::Swap,
+            Event::Pin,
+            Event::Maximise,
+        ] {
+            assert!(evs.contains(&want), "{want:?} missing from {evs:?}");
+        }
+        for (key, _) in &rows {
+            assert_ne!(crate::i18n::t(key), *key, "{key} has no words");
+        }
+        crate::views::owner_look_more::with_edit(
+            |m| m.title_bar = crate::views::owner_look_more::TitleBar::Full,
+            || assert!(calm_rows(Some(false), true, Some(&ctl)).is_empty()),
+        );
+    }
+}

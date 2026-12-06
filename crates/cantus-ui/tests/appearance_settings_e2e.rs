@@ -115,7 +115,14 @@ fn rows() -> Vec<Row> {
 
 /// Settings ▸ Appearance open, the row labelled `label` scrolled into view: its choices'
 /// rect.
-fn find(r: &mut Rig, label: &str) -> Rect {
+/// r45:looks — a row's choices: a segmented control, or (ADR 0177 §7) one preview tile per
+/// choice, in reading order.
+enum Choices {
+    Segmented(Rect),
+    Tiles(Vec<Rect>),
+}
+
+fn find(r: &mut Rig, label: &str, need: usize) -> Choices {
     workspace_settings::open(&mut r.app, SettingsPage::Appearance);
     r.settle();
     let words = cantus_ui::i18n::t(label);
@@ -135,17 +142,54 @@ fn find(r: &mut Rig, label: &str) -> Rect {
             .find(|t| t.text.trim() == words && t.seen == t.rect && body.contains_rect(t.rect))
             .map(|t| t.rect)
         {
+            // r45:looks — a row near the page's foot is wheeled up first: its preview tiles
+            // (78 pt) would be cut there.
+            if at.bottom() > body.bottom() - 110.0 {
+                r.wheel(body.center(), -1.0, NONE);
+                continue;
+            }
             let row = Rect::from_min_max(
                 egui::pos2(at.right(), at.top() - 6.0),
                 egui::pos2(window.right(), at.bottom() + 6.0),
             );
+            // r45:looks — the previews: tiles taller than a row, from the label's top down.
+            let below = Rect::from_min_max(
+                egui::pos2(at.right(), at.top() - 6.0),
+                egui::pos2(window.right(), at.top() + 260.0),
+            );
+            let mut tiles: Vec<Rect> = r
+                .widgets_in(below)
+                .into_iter()
+                .filter(|w| {
+                    w.left() > at.right()
+                        && w.height() > 50.0
+                        && w.width() > 50.0
+                        && body.contains_rect(*w)
+                })
+                .collect();
+            tiles.sort_by(|a, b| {
+                (a.top().round() as i32, a.left().round() as i32)
+                    .cmp(&(b.top().round() as i32, b.left().round() as i32))
+            });
+            // Tiles beside the label (their row starts at its top), else a segmented control.
+            if tiles
+                .first()
+                .is_some_and(|t| (t.top() - at.top()).abs() < 14.0)
+            {
+                if tiles.len() >= need {
+                    return Choices::Tiles(tiles);
+                }
+                // Some below the page's foot: a line further down.
+                r.wheel(body.center(), -1.0, NONE);
+                continue;
+            }
             if let Some(w) = r
                 .widgets_in(row)
                 .into_iter()
                 .filter(|w| w.left() > at.right() && body.contains_rect(*w))
                 .max_by(|a, b| a.width().total_cmp(&b.width()))
             {
-                return w;
+                return Choices::Segmented(w);
             }
         }
         r.wheel(body.center(), -3.0, NONE);
@@ -154,8 +198,10 @@ fn find(r: &mut Rig, label: &str) -> Rect {
 }
 
 fn click_choice(r: &mut Rig, row: &Row, i: usize) {
-    let seg = find(r, row.label);
-    let at = cantus_ui::kit::segmented::segment(seg, row.choices, i);
+    let at = match find(r, row.label, row.choices) {
+        Choices::Segmented(seg) => cantus_ui::kit::segmented::segment(seg, row.choices, i),
+        Choices::Tiles(t) => t[i],
+    };
     r.click(at.center());
     r.idle(3);
 }

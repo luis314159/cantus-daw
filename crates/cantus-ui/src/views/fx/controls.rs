@@ -101,6 +101,9 @@ pub struct Cell<'a> {
     /// A width of its own at 100 %, wider than its knob's cell (a hosted plug-in's own
     /// long names, ADR 0073).
     width: Option<f32>,
+    /// r45:looks — the cell exactly this wide at 100 %, even narrower than its knob size's
+    /// cell (Culmen's knobs a size up in their original columns, ADR 0177 §3).
+    exact: Option<f32>,
     /// A number that is no parameter (a controller's own setting, fxd): the probes pass it
     /// by, as the kit's [`Param::plain`](crate::kit::widgets::Param::plain).
     plain: bool,
@@ -139,6 +142,7 @@ impl<'a> Cell<'a> {
             rings: &[],
             offer: None,
             width: None,
+            exact: None, // r45:looks
             plain: false,
         }
     }
@@ -186,6 +190,11 @@ impl<'a> Cell<'a> {
     /// A width of its own at 100 % (never narrower than its knob's cell).
     pub fn width(mut self, w: f32) -> Self {
         self.width = Some(w);
+        self
+    }
+    /// r45:looks — exactly `w` wide at 100 % (never narrower than its knob).
+    pub fn exact_width(mut self, w: f32) -> Self {
+        self.exact = Some(w);
         self
     }
     /// The label under the knob: an i18n key, so it can abbreviate (`<key>.short`).
@@ -303,6 +312,10 @@ impl<'a> Cell<'a> {
         let mut size = cell::size(self.size) * s.k;
         if let Some(w) = self.width {
             size.x = size.x.max(w * s.k);
+        }
+        if let Some(w) = self.exact {
+            // r45:looks
+            size.x = w.max(self.size.diameter() + 8.0) * s.k;
         }
         if let Some(h) = ROW_OF.with(|r| r.get()) {
             size.y = size.y.max(h * s.k);

@@ -69,6 +69,12 @@ pub(crate) mod cap; // r43:polish — the fader cap drawn by hand
 pub(crate) mod desk;
 #[path = "mixer_drag.rs"]
 mod drag;
+#[path = "mixer_head.rs"]
+pub(crate) mod head; // r45:looks — the strip head's colour under the user's choice (ADR 0177)
+#[path = "mixer_mixknob.rs"]
+pub mod mixknob; // r45:looks — the insert row's mix knob (ADR 0177 §1)
+#[path = "mixer_keys.rs"]
+pub(crate) mod keys; // r45:looks — sidechain from the selection (ADR 0177 §6)
 #[path = "mixer_group.rs"]
 pub mod group; // r40:tymp-ui — an instrument's strips under its family band
 #[path = "mixer_layout.rs"]
@@ -566,6 +572,9 @@ pub struct MixerView {
     /// The track icons the strip heads drew this frame, and where (round 39; tests read
     /// them through [`MixerView::head_icon`]).
     pub(crate) icons_drawn: Vec<(StripId, egui::Rect, &'static str)>,
+    /// r45:looks — the type icons the heads queued this region (ADR 0177 §5), painted over
+    /// the mesh when it is flushed.
+    pub(crate) kind_icons: Vec<(egui::Rect, cantus_core::TrackIcon, egui::Color32)>,
     /// The room the workspace's tab row leaves right of its tabs, when the desk is docked
     /// under one (round 39, des-mixer: the tabs, the density and the header share one 28-pt
     /// row). Set by the workspace before every frame; `None` (floating, narrow, a test's
@@ -1100,6 +1109,7 @@ impl MixerView {
             x += w;
         }
         b.flush(&ui.painter().with_clip_rect(geo.strips));
+        head::paint_kinds(&mut self.kind_icons, &ui.painter().with_clip_rect(geo.strips)); // r45:looks
 
         // 3. The middle, clipped to itself: only the strips that show are laid out.
         let clip = geo.middle.intersect(geo.strips);
@@ -1121,6 +1131,7 @@ impl MixerView {
             parts::add_button(self, app, ui, &mut b, &pass, add);
         }
         b.flush(&ui.painter().with_clip_rect(clip));
+        head::paint_kinds(&mut self.kind_icons, &ui.painter().with_clip_rect(clip)); // r45:looks
 
         // 4. The right dock (returns), and the dock dividers.
         pass.clip = geo.strips;
@@ -1190,6 +1201,7 @@ impl MixerView {
         cables::band(self, app, ui, &mut b, &pass, &geo);
         drag::finish(self, app, ui, &mut b, &s, &geo);
         b.flush(&ui.painter().with_clip_rect(geo.rows));
+        head::paint_kinds(&mut self.kind_icons, &ui.painter().with_clip_rect(geo.strips)); // r45:looks
         self.brush = b;
 
         // Overlays: the name being typed, the open menu, the route menu (round 25).

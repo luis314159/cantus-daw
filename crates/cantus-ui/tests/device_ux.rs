@@ -118,6 +118,24 @@ impl Win {
         device::buttons(&self.ctx, key).expect("the device drew its window buttons")
     }
 
+    /// r45:looks — click one of the window's keys as a hand does: the pointer on the title
+    /// bar first, where a Calm bar (the default, ADR 0177 §4) shows the keys it keeps out of
+    /// sight at rest, then on the key.
+    fn press(&mut self, key: u64, which: fn(&WindowRects) -> Option<Rect>) {
+        let at = which(&self.buttons(key)).map_or_else(
+            || {
+                let bar = device::shown(&self.ctx, key)
+                    .expect("the device is shown")
+                    .0;
+                Pos2::new(bar.center().x, bar.top() + 12.0)
+            },
+            |r| r.center(),
+        );
+        self.hover(at);
+        let r = which(&self.buttons(key)).expect("the key, with the pointer on the bar");
+        self.click(r.center());
+    }
+
     fn spot(&self, s: Spot) -> Rect {
         chrome::spot(&self.ctx, s).unwrap_or_else(|| panic!("{s:?} was not drawn"))
     }
@@ -186,7 +204,7 @@ fn minimise_puts_the_device_in_the_tray_and_a_click_brings_it_back() {
 #[test]
 fn the_tray_cross_closes_a_minimised_device() {
     let (mut w, _, key) = calor_open();
-    w.click(w.buttons(key).minimise.unwrap().center());
+    w.press(key, |b| b.minimise);
     w.click(w.spot(Spot::TrayClose(key)).center());
     assert_eq!(w.app.inst.open, None);
 }
@@ -210,7 +228,7 @@ fn an_instrument_too_tall_for_its_leaf_floats_at_its_own_size() {
 fn maximise_fills_the_workspace_and_restore_puts_it_back() {
     let (mut w, _, key) = calor_open();
     let before = device::shown(&w.ctx, key).unwrap().0;
-    w.click(w.buttons(key).maximise.unwrap().center());
+    w.press(key, |b| b.maximise);
     w.idle(3);
     assert!(device::is_maximised(&w.ctx, key));
     let big = device::shown(&w.ctx, key).unwrap().0;
@@ -218,7 +236,7 @@ fn maximise_fills_the_workspace_and_restore_puts_it_back() {
         big.width() > before.width() && big.height() > before.height(),
         "{big:?} over {before:?}"
     );
-    w.click(w.buttons(key).maximise.unwrap().center());
+    w.press(key, |b| b.maximise);
     w.idle(3);
     assert!(!device::is_maximised(&w.ctx, key));
     let back = device::shown(&w.ctx, key).unwrap().0;
@@ -230,10 +248,10 @@ fn maximise_fills_the_workspace_and_restore_puts_it_back() {
     w.app.workspace.toggle_float(Pane::Device(key));
     w.idle(3);
     assert!(!w.app.workspace.is_floating(Pane::Device(key)));
-    w.click(w.buttons(key).maximise.unwrap().center());
+    w.press(key, |b| b.maximise);
     w.idle(3);
     assert!(w.app.workspace.is_floating(Pane::Device(key)));
-    w.click(w.buttons(key).maximise.unwrap().center());
+    w.press(key, |b| b.maximise);
     w.idle(3);
     assert!(
         !w.app.workspace.is_floating(Pane::Device(key)),
@@ -281,7 +299,7 @@ fn effect_open(kind: EffectKind) -> (Win, StripId, EffectId, u64) {
 fn an_effect_window_has_the_same_buttons_and_they_work() {
     let (mut w, strip, fx, key) = effect_open(EffectKind::Gate);
     // Minimise: still open, not drawn, a chip in the tray.
-    w.click(w.buttons(key).minimise.unwrap().center());
+    w.press(key, |b| b.minimise);
     assert!(w.app.fx.open.is_some());
     assert!(device::is_minimised(&w.ctx, key));
     let chip = w.spot(Spot::TrayChip(key));
@@ -289,17 +307,17 @@ fn an_effect_window_has_the_same_buttons_and_they_work() {
     assert!(!device::is_minimised(&w.ctx, key));
     // Maximise: over the workspace; restore: back where it was.
     let before = device::shown(&w.ctx, key).unwrap().0;
-    w.click(w.buttons(key).maximise.unwrap().center());
+    w.press(key, |b| b.maximise);
     let big = device::shown(&w.ctx, key).unwrap().0;
     assert!(big.width() > before.width(), "{big:?} over {before:?}");
-    w.click(w.buttons(key).maximise.unwrap().center());
+    w.press(key, |b| b.maximise);
     let back = device::shown(&w.ctx, key).unwrap().0;
     assert!(
         (back.min - before.min).length() < 1.0,
         "{back:?} vs {before:?}"
     );
     // Close.
-    w.click(w.buttons(key).close.unwrap().center());
+    w.press(key, |b| b.close);
     assert_eq!(w.app.fx.open, None);
     assert!(
         w.app.project().effect(strip, fx).is_some(),
@@ -310,13 +328,13 @@ fn an_effect_window_has_the_same_buttons_and_they_work() {
 #[test]
 fn the_swap_button_opens_the_picker_for_the_device_in_place() {
     let (mut w, strip, fx, key) = effect_open(EffectKind::Limiter);
-    w.click(w.buttons(key).swap.unwrap().center());
+    w.press(key, |b| b.swap);
     assert_eq!(
         w.app.picker,
         Some(PickPurpose::ReplaceEffect { strip, effect: fx })
     );
     let (mut w, track, key) = calor_open();
-    w.click(w.buttons(key).swap.unwrap().center());
+    w.press(key, |b| b.swap);
     assert_eq!(w.app.picker, Some(PickPurpose::ReplaceInstrument { track }));
 }
 

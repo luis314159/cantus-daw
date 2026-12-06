@@ -162,9 +162,14 @@ fn an_icon_chosen_in_the_picker_is_painted_on_the_strip_head() {
     let strip = w.app.project().tracks[i]
         .strip
         .expect("Bass plays into a strip");
+    // r45:looks — before one is chosen, the icon its instrument implies, as the arrangement
+    // draws it (ADR 0177 §5).
     assert!(
-        w.app.mixer.head_icon(strip).is_none(),
-        "no icon before one is chosen"
+        w.app
+            .mixer
+            .head_icon(strip)
+            .is_some_and(|(_, id)| id.starts_with("kind:")),
+        "its type's icon before one is chosen"
     );
 
     // The track's menu (a right-click on its header) ▸ Icon… opens the picker.
@@ -233,7 +238,14 @@ fn an_icon_chosen_in_the_picker_is_painted_on_the_strip_head() {
             .project()
             .strips
             .iter()
-            .filter(|s| s.id != strip && w.app.mixer.head_icon(s.id).is_some())
+            // r45:looks — the others wear their own tracks' type icons (ADR 0177 §5).
+            .filter(|s| {
+                s.id != strip
+                    && w.app
+                        .mixer
+                        .head_icon(s.id)
+                        .is_some_and(|(_, g)| g == "piano")
+            })
             .count();
         assert_eq!(others, 0, "{mode:?}: only Bass's strip");
         if mode != WidthMode::Compact {
@@ -255,7 +267,14 @@ fn an_icon_chosen_in_the_picker_is_painted_on_the_strip_head() {
     // Undone, it leaves the head as it leaves the header.
     w.app.undo();
     w.frames(3);
-    assert!(w.app.mixer.head_icon(strip).is_none(), "undone");
+    // r45:looks — back to its type's icon (ADR 0177 §5).
+    assert!(
+        w.app
+            .mixer
+            .head_icon(strip)
+            .is_some_and(|(_, g)| g.starts_with("kind:")),
+        "undone"
+    );
 }
 
 /// r39:lo-mixer — des-mixer's header shares the workspace's tab row: docked under the
