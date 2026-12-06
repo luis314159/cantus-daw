@@ -1442,7 +1442,7 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
 - [ ] **Técnicas en vivo (necesita teclado MIDI).** Guitarra de Exemplar; barra del piano roll ›
   *En vivo* › *Zona desde C1* (C1 ordinario, C#1 palm mute, D1 nota muerta…) y *Pedal CC 64:
   Armónico*. Graba: pulsa C#1, toca unas notas, pisa el pedal, toca más, pulsa C1. ¿Las notas grabadas llevan sus técnicas y las teclas
-  C1/C#1 no quedan grabadas? (En un instrumento nativo esas teclas aún suenan mientras tocas.)
+  C1/C#1 no suenan ni quedan grabadas? ¿Oyes el palm mute en vivo después de C#1?
 - [ ] **Un Expression Map de Cubase (necesita una librería con key-switches).** En una pista con
   un instrumento alojado, barra › *Expression Map…*: elige un `.expressionmap` tuyo. ¿Las
   articulaciones aparecen como técnicas y suenan con sus key-switches?

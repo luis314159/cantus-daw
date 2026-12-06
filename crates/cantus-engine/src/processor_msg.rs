@@ -441,6 +441,10 @@ impl Processor {
             return;
         }
         let Some(track) = self.live_track else { return };
+        // r45:roll-views — the live pedal chooses a technique, never reaches an instrument.
+        if ev.status & 0xF0 == 0xB0 && self.live_zone_pedal(track, ev.data1, ev.data2) {
+            return; // r45:roll-views
+        }
         match ev.status & 0xF0 {
             0x90 if ev.data2 > 0 => self.live_note(track, ev.data1, ev.data2, 0),
             // A note-off's second byte is its release velocity (ADR 0068); a note-on at 0 has none.
@@ -532,6 +536,12 @@ impl Processor {
     /// Play (velocity > 0) or release a live note and, while recording, report it.
     /// `release` is a note-off's release velocity (0 none given, ADR 0068).
     fn live_note(&mut self, track: TrackId, pitch: u8, velocity: u8, release: u8) {
+        // r45:roll-views — a key of the live zone chooses a technique and never sounds.
+        if self.live_zone_key(track, pitch, velocity) {
+            return;
+        }
+        // r45:roll-views — the technique the zone and the pedal chose (ADR 0172).
+        self.live_tech_now = (velocity > 0).then(|| self.live_note_tech(track)).flatten();
         // The echo tracks play it too (heard, not reported: the UI records the live
         // track's notes into every armed track itself).
         for e in self.live_echo {
@@ -540,9 +550,11 @@ impl Processor {
             }
         }
         let Some(slot) = self.slot_for(track) else {
+            self.live_tech_now = None; // r45:roll-views
             return;
         };
         self.sound_live(slot, pitch, velocity, release);
+        self.live_tech_now = None; // r45:roll-views
         if self.recording && self.transport.is_playing() {
             // Where the player heard it: the output lags the engine by its latency.
             let _ = self.tx.push(EngineEvent::NoteInput(NoteInput {
@@ -562,6 +574,7 @@ impl Processor {
         // Through its note effects (ADR 0069): what they sound at once is played and heard
         // now; an arpeggio's first step plays at the block's first sample, in the track's
         // pass, once every key of this block is in.
+        let tech = if velocity > 0 { self.live_tech_now } else { None }; // r45:roll-views
         let mut heard = [crate::fx::FxNote::AllOff; 64];
         let mut n_heard = 0usize;
         let mut through = false;
@@ -577,7 +590,7 @@ impl Processor {
                     tag: LIVE_TAG,
                     ordinal: 0,
                     live: true,
-                    tech: None, // r42:strings-rec (live input carries none)
+                    tech, // r45:roll-views — the live zone's choice (none without one)
                 };
                 let lost = s.fx_play(
                     now,
@@ -593,6 +606,9 @@ impl Processor {
                 );
                 self.stats.dropped_events += lost;
             } else if velocity > 0 {
+                if let Some(t) = tech {
+                    s.note_tech(pitch, LIVE_TAG, t); // r45:roll-views
+                }
                 s.note_on(pitch, velocity, LIVE_TAG);
             } else {
                 s.note_off(pitch, LIVE_TAG, release);

@@ -302,3 +302,48 @@ mod tests {
         assert_eq!(r.name, None);
     }
 }
+
+/// r45:roll-views — the live zone compiled for the audio thread (ADR 0172): fixed arrays, no
+/// names, so the engine reads it without an allocation. Built from a track's [`LiveTech`]
+/// into its snapshot.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub struct LiveZone {
+    /// The zone's keys and the technique each latches (`TechId::NONE`: the ordinario).
+    keys: [(u8, crate::play_profile::TechId); MAX_LIVE_KEYS],
+    n: usize,
+    /// The pedal's controller and what it holds.
+    pub pedal: Option<(u8, crate::play_profile::TechId)>,
+}
+
+impl LiveZone {
+    /// The zone of `live`, `None` when it chooses nothing.
+    pub fn of(live: &LiveTech) -> Option<LiveZone> {
+        use crate::play_profile::TechId;
+        let mut z = LiveZone {
+            keys: [(0, TechId::NONE); MAX_LIVE_KEYS],
+            n: 0,
+            pedal: live
+                .pedal
+                .as_ref()
+                .and_then(|p| TechId::parse(&p.tech).map(|id| (p.cc.min(127), id))),
+        };
+        for k in live.keys.iter().take(MAX_LIVE_KEYS) {
+            let id = k
+                .tech
+                .as_deref()
+                .and_then(TechId::parse)
+                .unwrap_or(TechId::NONE);
+            z.keys[z.n] = (k.key.min(127), id);
+            z.n += 1;
+        }
+        (z.n > 0 || z.pedal.is_some()).then_some(z)
+    }
+
+    /// What `key` latches when it is the zone's (`Some(TechId::NONE)`: the ordinario).
+    pub fn key(&self, key: u8) -> Option<crate::play_profile::TechId> {
+        self.keys[..self.n]
+            .iter()
+            .find(|(k, _)| *k == key)
+            .map(|(_, t)| *t)
+    }
+}

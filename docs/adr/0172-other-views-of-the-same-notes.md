@@ -154,8 +154,11 @@ undo step.
   staccato one stroke (louré; portato its own). MusicXML writes `<accent/>`, `<strong-accent/>`,
   `<detached-legato/>` (portato with its `<other-articulation>` word); MuseScore's
   articulation-combination file now round-trips whole.
-- The zone's keys still sound on a native instrument while played live (the engine does not
-  filter live input by the zone); recorded, they are left out.
+- The engine drops the zone's keys and the pedal's controller from live input
+  (`processor_livetech.rs`, the zone compiled into the snapshot as a fixed-size `LiveZone`: no
+  allocation on the audio thread); a live note reaches a native instrument with the chosen
+  technique (`note_tech`), so the player hears it; a hosted one hears neither the zone's keys
+  nor the pedal. Recorded, neither is a note or a lane.
 
 ## What the tests hold
 

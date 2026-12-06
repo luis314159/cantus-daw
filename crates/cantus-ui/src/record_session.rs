@@ -791,6 +791,16 @@ impl CantusApp {
                 .track(t)
                 .and_then(|tr| tr.score.live.as_ref())
         });
+        // r45:roll-views — the live pedal is a choice, not a lane.
+        let controls: Vec<_> = controls
+            .into_iter()
+            .filter(|c| {
+                !crate::live_tech::LiveTech::is_pedal(
+                    c,
+                    self.bus.project().track(c.track).and_then(|t| t.score.live.as_ref()),
+                )
+            })
+            .collect();
         let controls = self
             .recorder
             .ingest_controls(&controls, lp.as_ref(), wrapped);

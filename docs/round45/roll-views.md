@@ -70,8 +70,9 @@ is kept in the repository (as before).
 
 - Live techniques: the zone and the pedal are tested with synthetic `NoteInput`s and
   `ControlInput`s through `ingest_note_inputs` (the recording path), never with a real MIDI
-  keyboard; the zone's keys still sound on a native instrument while played (the engine does
-  not filter live input by the zone) — the checklist's Ronda 45 item asks the owner.
+  keyboard (the engine drops the zone's keys and the pedal's controller from live input, and
+  the live notes reach the instrument with the chosen technique — tested through the manual
+  processor) — the checklist's Ronda 45 item asks the owner.
 - The Expression Map import is tested with two real maps (Symphony Series); whether a real
   library then switches as it should needs a hosted library with key-switches (checklist).
 - MusicXML: the outside files are read and Cantus's output is read back by Cantus; opening

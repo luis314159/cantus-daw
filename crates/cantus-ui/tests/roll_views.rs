@@ -400,3 +400,100 @@ fn a_cubase_expression_map_becomes_the_tracks_techniques_and_live_zone() {
     a.undo();
     assert!(a.project().track(t).unwrap().tech_map.is_none());
 }
+
+/// The app with its manual processor, to hear what the engine plays.
+fn assembled_heard(project: Project) -> (CantusApp, cantus_engine::Processor) {
+    let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+    let ctx = egui::Context::default();
+    let (engine, proc_) = EngineHandle::manual(48_000.0);
+    let app = CantusApp::assemble(&ctx, files, Some(project), engine, None, None, None, false);
+    (app, proc_)
+}
+
+/// `blocks` blocks of 256 frames through the processor; the loudest sample.
+fn heard(proc_: &mut cantus_engine::Processor, blocks: usize) -> f32 {
+    let mut peak = 0f32;
+    for _ in 0..blocks {
+        let mut buf = vec![0f32; 512];
+        proc_.process(&mut buf, 2);
+        peak = buf.iter().fold(peak, |m, v| m.max(v.abs()));
+    }
+    peak
+}
+
+/// The live zone's keys never sound, live or recorded; the note played after one carries
+/// the technique it chose — in the take, and on its way to the instrument.
+#[test]
+fn a_key_of_the_live_zone_is_silent_and_the_next_note_carries_its_technique() {
+    use cantus_core::notation::{LiveKey, LiveTech};
+    let mut p = guitar();
+    // Only the live notes: the riff's notes would sound under the recording.
+    p.tracks[0].clips[0].notes.clear();
+    let (mut app, mut proc_) = assembled_heard(p);
+    let (t, c) = first(&app);
+    app.select_clip(t, c);
+    let mut st = app.project().track(t).unwrap().score.clone();
+    st.live = Some(LiveTech {
+        keys: vec![
+            LiveKey {
+                key: 24,
+                tech: None,
+            },
+            LiveKey {
+                key: 25,
+                tech: Some("palm_mute".into()),
+            },
+        ],
+        pedal: None,
+    });
+    app.set_track_score(t, st);
+    app.sync_engine();
+    app.engine.set_live_track(Some(t));
+    heard(&mut proc_, 8);
+    // C#1, the zone's palm mute: silence.
+    app.engine.note_on(t, 25, 110);
+    let zone = heard(&mut proc_, 40);
+    app.engine.note_off(t, 25);
+    heard(&mut proc_, 8);
+    assert!(zone < 1e-6, "the zone's key sounded: {zone}");
+    // An E3 after it sounds (with the palm mute the zone chose).
+    app.engine.note_on(t, 52, 110);
+    let played = heard(&mut proc_, 40);
+    app.engine.note_off(t, 52);
+    heard(&mut proc_, 40);
+    assert!(played > 1e-3, "the played note is heard: {played}");
+    // Recorded: the zone's key leaves no note; the note after it carries palm mute.
+    let before = app.project().track(t).unwrap().clip(c).unwrap().notes.len();
+    app.start_recording();
+    app.sync_engine();
+    heard(&mut proc_, 16);
+    app.engine.note_on(t, 25, 110);
+    heard(&mut proc_, 8);
+    app.engine.note_off(t, 25);
+    heard(&mut proc_, 8);
+    app.engine.note_on(t, 55, 100);
+    heard(&mut proc_, 40);
+    app.engine.note_off(t, 55);
+    heard(&mut proc_, 16);
+    app.engine.poll();
+    app.poll_recording();
+    app.stop_recording();
+    let notes = app
+        .project()
+        .track(t)
+        .unwrap()
+        .clips
+        .iter()
+        .flat_map(|c| c.notes.clone())
+        .collect::<Vec<_>>();
+    assert!(
+        notes.iter().all(|n| n.pitch != 25),
+        "the zone's key was recorded"
+    );
+    let g = notes
+        .iter()
+        .find(|n| n.pitch == 55)
+        .expect("the played note recorded");
+    assert_eq!(g.tech, Some(NoteTech::of(tech::PALM_MUTE)));
+    assert!(notes.len() > before);
+}

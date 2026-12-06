@@ -3761,8 +3761,6 @@ vibrato rocks the hand. The body, the head and the face are a baked picture that
 
 <!-- r45:roll-views -->
 **Round 45 `roll-views` left these for later (ADR 0172).**
-- The live key-switch zone's keys still sound on a native instrument while played (they are left out of the
-  recording): the engine's live input could drop them by the track's zone, as a hosted map's keys are hidden.
 - An engraved TAB staff (rhythm stems under the numbers) in the Score pane and the PDF, if the owner wants it
   beside the time-aligned tab lane (his answer to the design sheet).
 - A note's fingering (`<fingering>`, left-hand finger numbers) has no place in `NoteTech`; MusicXML's are read

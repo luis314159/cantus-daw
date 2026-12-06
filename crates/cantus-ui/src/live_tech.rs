@@ -103,6 +103,12 @@ impl LiveTech {
         out
     }
 
+    /// Whether a controller is a track's live pedal: a choice, never recorded as a lane.
+    pub fn is_pedal(c: &ControlInput, settings: Option<&Settings>) -> bool {
+        matches!((settings.and_then(|s| s.pedal.as_ref()), c.kind),
+            (Some(p), LaneKind::Cc(cc)) if p.cc == cc)
+    }
+
     /// The techniques a note played at `start` on `pitch` was born with.
     pub fn of(&self, start: Ticks, pitch: u8) -> Option<NoteTech> {
         self.born.get(&(start.0, pitch)).copied()
