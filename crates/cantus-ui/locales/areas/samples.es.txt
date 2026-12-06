@@ -18,7 +18,7 @@ samples.cancel = Cancelar
 
 # La oferta de un clic mientras no hay nada instalado.
 samples.starter.title = Empieza con una batería
-samples.starter.body = {pack}: bombos, cajas, charles, toms, platillos, palmas — {mb} MB
+samples.starter.body = {pack}: bombos, cajas, hi-hats, toms, platillos, palmas — {mb} MB
 samples.starter.licence = CC0: tuyo para cualquier canción, gratis, sin tener que citar
 samples.starter.licence_by = {licence}: tuyo para cualquier canción, gratis; crédito a {author}
 samples.starter.download = Descargar

@@ -137,7 +137,7 @@ pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<R
 }
 
 /// Tympanum's own names for its keys, from its kit's definition and the locale keys its
-/// editor shows (`tympanum.piece.*`, `tympanum.art.*`): "Bombo", "Charles · Cerrado". A
+/// editor shows (`tympanum.piece.*`, `tympanum.art.*`): "Bombo", "Hi-hat · Cerrado". A
 /// row is always the piece and its stroke (fix-ui, review D2). `None` for any other instrument.
 pub fn tympanum_names(track: &Track) -> Option<Vec<(u8, String)>> {
     use cantus_core::inst::tympanum::{cmd, KitRef};

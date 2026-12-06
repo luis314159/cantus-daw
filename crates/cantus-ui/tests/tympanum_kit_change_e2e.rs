@@ -618,7 +618,8 @@ fn a_modelled_kits_mics_are_named_in_spanish() {
     assert_eq!(strip_of("Floor 1"), "Base 1");
     assert_eq!(strip_of("Overheads"), "Aéreos");
     assert_eq!(strip_of("Room Near"), "Sala cerca");
-    assert_eq!(strip_of("Hi-hat"), "Charles");
+    // The owner, 2026-12-06: «Hi-hat» in Spanish too (GLOSSARY.md), never «Charles».
+    assert_eq!(strip_of("Hi-hat"), "Hi-hat");
     let def = tympanum::def::def_of(&r.app.native_of(drums).unwrap());
     let said: Vec<String> = def
         .mics

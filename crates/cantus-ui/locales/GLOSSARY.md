@@ -39,6 +39,7 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | A pick's direction | Downstroke · Upstroke | Hacia abajo · Hacia arriba (under «Púa») | Golpe abajo (*Golpe* is the stroke group) |
 | How long a sound holds: an envelope's level, a pedal (MIDI controller 64, the piano's right pedal), a fuzz's or a shaper's tail | sustain | Sostenido (pedal: *Pedal de sostenido*) | Sostén, Sustain, Derecho (for the pedal) |
 | How long an envelope or a gate stays open before it lets go | hold | Retención | Sostén, Mantener, Mantenimiento (for a time) |
+| The pair of cymbals on a stand, closed by a pedal (the owner, 2026-12-06) | hi-hat | Hi-hat (plural *hi-hats*) | Charles, Contratiempo (for the cymbal; *contratiempo* stays the off-beat) |
 | How far a filter or a time follows the key played | key track | Seguimiento de tecla (short *Seguim.*) | Tecla (for the amount) |
 | The modulation chips of the channel's aftertouch and pitch bend, and of MPE's bend | AT · PB · BEND | AT · PB · INFL | POST; INFL for both bends |
 

@@ -45,7 +45,7 @@ padout.record_live_chains = {name} sigue en vivo: sus pads suenan a través de c
 interop.report.x_pad_chains = {track}: {n} pads suenan a través de cadenas propias; DAWproject no tiene lugar para las cadenas internas de un instrumento, así que el kit se escribe sin ellas y vuelve sin ellas.
 interop.report.x_split_kit = {track}: {n} pads sonaban en canales propios; DAWproject no tiene salidas para un instrumento, así que el kit se escribe entero en su propio canal. Los canales de los pads (faders, inserciones y envíos) no van en el archivo, y el kit vuelve sin separar.
 padout.kit_too_big = {name} es demasiado grande para ser un kit (más de 512 sonidos o 4 GB): suelta la carpeta de un solo kit.
-padout.kit_not_drums = Ningún archivo de {name} tiene nombre de tambor (bombo, caja, charles…): suéltala sobre los pads de un kit para hacer un kit con ella de todos modos.
+padout.kit_not_drums = Ningún archivo de {name} tiene nombre de tambor (bombo, caja, hi-hat…): suéltala sobre los pads de un kit para hacer un kit con ella de todos modos.
 padout.chain_open_tip = Abrir el editor de {name}
 padout.chain_remove_tip = Quitar {name} de la cadena de este pad
 # r40:fix-d (R2-B3) — Merge back only undoes Split to strips; a strip the user chose is his routing.

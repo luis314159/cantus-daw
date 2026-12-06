@@ -45,10 +45,10 @@ SETS = {
     ],
 }
 # Strips 1–4 at 125 %, from the names to the knobs (x, y, w, h); the close-up: strips 3–4's
-# knobs at 375 % (Charles and Percusión, panned).
+# knobs at 375 % (Hi-hat and Percusión, panned).
 REAL = (100, 125, 322, 250)
 CLOSE = (740, 915, 470, 220)
-STRIPS = [(2, "Charles"), (3, "Percusión")]
+STRIPS = [(2, "Hi-hat"), (3, "Percusión")]
 
 
 def font(size):

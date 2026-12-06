@@ -711,6 +711,8 @@ mod tests {
                     // r45:polish (third session) — a hold time is «retención» (Unda's,
                     // Exemplar's and the gate's said «mantenimiento»).
                     "mantenimiento" => Some("retención"),
+                    // The owner, 2026-12-06: the hi-hat is «hi-hat» in Spanish too.
+                    "charles" => Some("hi-hat"),
                     "franja" | "franjas" if !FRANJA_IS_NOT_A_STRIP.contains(key) => Some("canal"),
                     // *Tira* after an article is the noun; alone it is the verb ("pulsa y tira").
                     "tira" | "tiras" if before.is_some_and(|b| ARTICLES.contains(&b)) => {

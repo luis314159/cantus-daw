@@ -70,7 +70,7 @@ ds.preset.male = Voz masculina
 ds.preset.female = Voz femenina
 ds.preset.voiceover = Locución, dividida
 ds.preset.backing = Coros, solo lados
-ds.preset.cymbals = Platillos y charles
+ds.preset.cymbals = Platillos y hi-hats
 ds.preset.bus = Bus de mezcla, limitador de agudos
 
 # El marco del kit (ronda 18)
