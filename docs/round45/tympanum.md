@@ -126,3 +126,50 @@ the edge, soft, mid and hard), each with the recording, the tables and the struc
 loudness and the judge's number under each model, then a blind ABX of the nine (the recording
 against the plate; the answers behind a button and in `respuestas.txt`). Rendered in headless
 Chrome before it was sent, script run (`M27`).
+
+### Tests
+
+- cantus-dsp `pulsus::struck`: **116 green** — the golden (pieces alone, baked, together), the plate
+  voice (nine: silence, the same bits however cut, the side's level and decorrelation, harder is
+  louder and brighter, the contact's reference and span, the hand, the zones against their null,
+  the rest and the renewal, the band estimator pinned off-bin and beside an empty band), the ride
+  in the kit (seven: only model 7 and models 5/6 unchanged, broad in a pair and whole in mono, the
+  same bits however cut, the level law at seventeen velocities, the zones, the drums' bits beside
+  a plate, the grab), and every earlier struck test unchanged.
+- cantus-engine `inst::tympanum`: **23 green** — the unit's golden (models 1 and 2 the same bits,
+  model 3 re-blessed with its size), T‑51 (the Ride microphone and the mono room hear the struck
+  ride, the overheads hear it broad), `the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums`
+  extended to the ride's three keys with the crash still the control.
+- cantus-core `tympanum`: **13 green**. cantus-ui `tympanum_e2e`: the new
+  `model_3_plays_the_struck_ride_on_its_bow_bell_and_edge` through `CantusApp::assemble` and the
+  real engine, beside the two earlier model 3 / model 2 tests — **3 green**.
+- Clippy `-D warnings --all-targets` clean on cantus-dsp, cantus-core and cantus-engine. No
+  workspace suite and no WSL run (the integrator's, RELEASING L11); no `#[cfg(windows)]` code was
+  written.
+
+## 3. What was not reached, and why
+
+The brief's order was the ride's bow first, then the bell and the edge, the hi-hat, the crashes.
+The ride is in with its three zones; **the hi-hat and the crashes are not**, nor the plates' bake.
+The round lost most of a day to the machine — commit memory exhausted by another builder's
+runaway process, rustc dying of it three times mid-build (0xC0000409), two session cuts — and the
+ride's bell is not yet better than the tables it replaces, which comes before adding pieces.
+What each needs is in `docs/BACKLOG-excellence.md` (round 45's entry under §4c.3's neighbourhood):
+the bell's own attack and decays; the hat's clutch ring with the pedal continuous; the crashes'
+transfer and ceiling, whose data has another shape; a plate's bake with two lanes and its zones;
+the plates in the air exchange.
+
+## 4. What is verified only in emulation
+
+Everything here is measured against DRSKit's recordings through our own judges; nothing was heard
+by anyone. The microphone paths are the model's own (`tympanum_model_paths`), not a room's. The
+cost below was measured on a machine with other builders running.
+
+## Left (the owner's)
+
+- His ear on `F:\projects\cantus-work\listen\r45-tympanum\ride\index.html`: which rows he can tell
+  from the recording (the ABX), and whether the struck bow and edge are better than the tables to
+  him as they are to the judge — and whether the bell, which the judge says is worse, should play
+  struck or recorded under model 7 until it is fixed.
+- `docs/beta-checklist.md`, *Ronda 45 — el ride golpeado*: the page, a groove with the ride under
+  model 7, the ride in its own microphone soloed.
