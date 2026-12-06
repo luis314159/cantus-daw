@@ -210,8 +210,11 @@ fn the_menu_chooses_the_object_and_the_colourway() {
     let (mut app, size) = open();
     assert_eq!(value(&app, "obj"), 0.0, "the gooseneck, the default");
     // The ⋯ menu's last rows: the object's band and its three, the colourways' band and its
-    // three, a separator and Close.
-    let object = |i: usize| move |r: &[egui::Rect]| r.len() - 10 + 1 + i;
+    // three, then — the Calm title bar's, the default since round 45 (`looks`, ADR 0177 §4) —
+    // a separator and the keys the bar keeps out of sight, then a separator and Close.
+    let calm = &app.fx.loquax.chrome.calm;
+    let tail = 10 + if calm.is_empty() { 0 } else { 1 + calm.len() };
+    let object = |i: usize| move |r: &[egui::Rect]| r.len() - tail + 1 + i;
     menu_pick(&mut app, size, object(2));
     assert_eq!(value(&app, "obj"), 2.0, "the desk microphone chosen");
     settle(&mut app, size);
@@ -221,7 +224,7 @@ fn the_menu_chooses_the_object_and_the_colourway() {
     assert_eq!(value(&app, "obj"), 2.0, "one choice, one undo step");
 
     settle(&mut app, size);
-    menu_pick(&mut app, size, |r| r.len() - 10 + 5 + 1);
+    menu_pick(&mut app, size, |r| r.len() - tail + 5 + 1);
     assert_eq!(
         app.settings
             .unit_colourways

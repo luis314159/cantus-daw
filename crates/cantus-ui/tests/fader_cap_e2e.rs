@@ -46,13 +46,15 @@ fn song() -> (Project, TrackId, StripId, StripId) {
     (p, track, member, vca)
 }
 
-/// Settings ▸ Appearance ▸ Faders, segment `i` clicked; Settings closed again.
+/// Settings ▸ Appearance ▸ Faders, the tile of `c` clicked; Settings closed again. Since
+/// round 45 (`looks`, ADR 0177 §7) each design is a picture named under it, its hint the row
+/// and its name, where a segmented row of names was.
 fn choose(r: &mut Rig, c: FaderCap) {
     workspace_settings::open(&mut r.app, SettingsPage::Appearance);
     r.idle(3);
-    let tip = cantus_ui::i18n::t("look.fader.tip");
     let label = cantus_ui::i18n::t("look.fader");
-    let mut seg = None;
+    let want = format!("{label} — {}", cantus_ui::i18n::t(c.name_key()));
+    let mut tile = None;
     // The row may lie below the page's fold: the wheel brings it up.
     for _ in 0..40 {
         let window = r
@@ -66,26 +68,28 @@ fn choose(r: &mut Rig, c: FaderCap) {
             .find(|t| t.text.trim() == label && t.seen == t.rect && window.contains_rect(t.rect))
             .map(|t| t.rect)
         {
+            // The row's tiles, wrapped under one another as the page's width asks.
             let row = Rect::from_min_max(
                 egui::pos2(at.right(), at.top() - 6.0),
-                egui::pos2(window.right(), at.bottom() + 6.0),
+                egui::pos2(window.right(), window.bottom()),
             );
-            seg = r
-                .widgets_in(row)
-                .into_iter()
-                .filter(|w| w.left() > at.right())
-                .max_by(|a, b| a.width().total_cmp(&b.width()));
-            if let Some(w) = seg {
-                assert_eq!(r.hint_at(w.center()).as_deref(), Some(tip.as_str()));
+            for w in r.widgets_in(row) {
+                if w.left() > at.right()
+                    && window.contains(w.center())
+                    && r.hint_at(w.center()).as_deref() == Some(want.as_str())
+                {
+                    tile = Some(w);
+                    break;
+                }
+            }
+            if tile.is_some() {
                 break;
             }
         }
         r.wheel(window.center() + egui::vec2(120.0, 0.0), -3.0, NONE);
     }
-    let seg = seg.expect("the Faders row is on Settings ▸ Appearance");
-    let i = FaderCap::ALL.iter().position(|x| *x == c).unwrap();
-    let at = cantus_ui::kit::segmented::segment(seg, FaderCap::ALL.len(), i);
-    r.click(at.center());
+    let tile = tile.expect("the Faders tiles are on Settings ▸ Appearance");
+    r.click(tile.center());
     assert_eq!(r.app.appearance.fader, c, "the click chose {c:?}");
     r.key(egui::Key::Escape, NONE);
     r.idle(3);

@@ -14,13 +14,15 @@ use cantus_ui::views::workspace_settings::{self, SettingsPage};
 use egui::Rect;
 use paths_rig::*;
 
-/// Settings ▸ Appearance ▸ Mixer knobs, the segment of `d` clicked; Settings closed again.
+/// Settings ▸ Appearance ▸ Mixer knobs, the tile of `d` clicked; Settings closed again. Since
+/// round 45 (`looks`, ADR 0177 §7) each design is a picture named under it, its hint the row
+/// and its name, where a segmented row of names was.
 fn choose(r: &mut Rig, d: DeskKnob) {
     workspace_settings::open(&mut r.app, SettingsPage::Appearance);
     r.idle(3);
-    let tip = cantus_ui::i18n::t("look.knob.tip");
     let label = cantus_ui::i18n::t("look.knob");
-    let mut seg = None;
+    let want = format!("{label} — {}", cantus_ui::i18n::t(d.name_key()));
+    let mut tile = None;
     for _ in 0..40 {
         let window = r
             .ctx
@@ -33,26 +35,28 @@ fn choose(r: &mut Rig, d: DeskKnob) {
             .find(|t| t.text.trim() == label && t.seen == t.rect && window.contains_rect(t.rect))
             .map(|t| t.rect)
         {
+            // The row's tiles, wrapped under one another as the page's width asks.
             let row = Rect::from_min_max(
                 egui::pos2(at.right(), at.top() - 6.0),
-                egui::pos2(window.right(), at.bottom() + 6.0),
+                egui::pos2(window.right(), window.bottom()),
             );
-            seg = r
-                .widgets_in(row)
-                .into_iter()
-                .filter(|w| w.left() > at.right())
-                .max_by(|a, b| a.width().total_cmp(&b.width()));
-            if let Some(w) = seg {
-                assert_eq!(r.hint_at(w.center()).as_deref(), Some(tip.as_str()));
+            for w in r.widgets_in(row) {
+                if w.left() > at.right()
+                    && window.contains(w.center())
+                    && r.hint_at(w.center()).as_deref() == Some(want.as_str())
+                {
+                    tile = Some(w);
+                    break;
+                }
+            }
+            if tile.is_some() {
                 break;
             }
         }
         r.wheel(window.center() + egui::vec2(120.0, 0.0), -3.0, NONE);
     }
-    let seg = seg.expect("the Mixer knobs row is on Settings ▸ Appearance");
-    let i = DeskKnob::ALL.iter().position(|x| *x == d).unwrap();
-    let at = cantus_ui::kit::segmented::segment(seg, DeskKnob::ALL.len(), i);
-    r.click(at.center());
+    let tile = tile.expect("the Mixer knobs tiles are on Settings ▸ Appearance");
+    r.click(tile.center());
     assert_eq!(r.app.appearance.knob, d, "the click chose {d:?}");
     assert_eq!(knob_slate::desk(), d, "applied at once");
     r.key(egui::Key::Escape, NONE);

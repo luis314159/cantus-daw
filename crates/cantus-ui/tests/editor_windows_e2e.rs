@@ -179,6 +179,16 @@ impl Rig {
         device::buttons(&self.ctx, key).expect("the device drew its window buttons")
     }
 
+    /// `key`'s pin key, found as a hand finds it. The device title bar is Calm by default
+    /// (round 45, `looks`, ADR 0177 §4): an unpinned window's pin shows only while the
+    /// pointer is on the bar, so the pointer goes onto the bar first.
+    fn pin(&mut self, key: u64) -> Option<Rect> {
+        let (_, header) = device::shown(&self.ctx, key).expect("the device was drawn");
+        self.pointer = Some(header.center());
+        self.idle(2);
+        self.buttons(key).pin
+    }
+
     /// The peak of `track`'s strip as the engine metered it last.
     fn level(&self, track: TrackId) -> f32 {
         let i = self
@@ -335,7 +345,7 @@ fn a_pinned_instrument_stays_through_an_effect_a_click_elsewhere_and_esc() {
     r.app.select_track(a);
     r.key(Key::F8);
     let ka = inst_key(a);
-    let pin = r.buttons(ka).pin.expect("every device window has its pin");
+    let pin = r.pin(ka).expect("every device window has its pin");
     r.click(pin.center());
     assert!(device::is_pinned(&r.ctx, ka), "pinned by its key");
     assert!(
@@ -416,7 +426,8 @@ fn a_pinned_instrument_stays_through_an_effect_a_click_elsewhere_and_esc() {
     assert!(r.app.instrument_window_open(a) && r.app.instrument_window_open(b));
     // Unpinned, the next one opened replaces it again (one at a time): Modulus closed and
     // opened again closes Calor.
-    r.click(r.buttons(ka).pin.unwrap().center());
+    let pin = r.pin(ka).unwrap();
+    r.click(pin.center());
     assert!(!device::is_pinned(&r.ctx, ka));
     r.app.close_instrument_window(b);
     r.idle(3);
@@ -459,7 +470,8 @@ fn two_instruments_open_play_their_own_held_notes_and_close_with_notes_off() {
     let (mut r, a, b) = two_synths(Vec2::new(2560.0, 1440.0));
     r.app.select_track(a);
     r.key(Key::F8);
-    r.click(r.buttons(inst_key(a)).pin.unwrap().center());
+    let pin = r.pin(inst_key(a)).unwrap();
+    r.click(pin.center());
     r.app.select_track(b);
     r.key(Key::F8);
     r.idle(4);
@@ -523,7 +535,8 @@ fn deleting_a_track_closes_its_pinned_editor_and_undo_brings_no_editor_back() {
     r.app.select_track(a);
     r.key(Key::F8);
     let ka = inst_key(a);
-    r.click(r.buttons(ka).pin.unwrap().center());
+    let pin = r.pin(ka).unwrap();
+    r.click(pin.center());
     r.app.select_track(b);
     r.key(Key::F8);
     r.idle(3);
@@ -563,7 +576,8 @@ fn deleting_a_track_closes_its_pinned_editor_and_undo_brings_no_editor_back() {
     r.app.close_instrument_window(b);
     r.app.select_track(a);
     r.key(Key::F8);
-    r.click(r.buttons(ka).pin.unwrap().center());
+    let pin = r.pin(ka).unwrap();
+    r.click(pin.center());
     assert_eq!(r.app.inst.open, Some(a));
     r.app.delete_track(a);
     r.idle(4);

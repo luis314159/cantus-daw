@@ -95,8 +95,9 @@ pub struct Chrome {
     /// ⋯ (or the device) menu while it is open: tests drive the menus with the pointer.
     pub more_button: Option<Rect>,
     pub menu_rows: Vec<Rect>,
-    /// r45:looks - the Calm bar's rows for the ⋯ menu (ADR 0177 section 4).
-    calm: Vec<(&'static str, Event)>,
+    /// r45:looks - the Calm bar's rows for the ⋯ menu (ADR 0177 section 4), after the
+    /// editor's own rows and before Close: the tests count the editor's rows past them.
+    pub calm: Vec<(&'static str, Event)>,
 }
 
 impl Chrome {
