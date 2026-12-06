@@ -145,6 +145,86 @@ impl TechMap {
     }
 }
 
+/// r45 fix-engine (review E3) — a map stored by a round-45 build before A-M5, whose own
+/// techniques' numbers said nothing of their group (`OwnTech { n: 0, group: colour }`),
+/// repaired as it loads: each such technique renumbered into its group (`TechId::own`, the
+/// lowest number of that group not taken from its own on), and the track's map entries, its
+/// notes and its live zone following it. Returns how many were renumbered.
+pub fn repair_own_numbers(t: &mut crate::model::Track) -> usize {
+    use crate::play_profile::{Tech, GROUPS};
+    let Some(map) = t.tech_map.as_deref_mut() else {
+        return 0;
+    };
+    // (old number, new number), each technique once.
+    let mut moved: Vec<(u16, u16)> = Vec::new();
+    for i in 0..map.own.len() {
+        let o = &map.own[i];
+        if usize::from(o.group) >= GROUPS || TechId::user(o.n).group() as u8 == o.group {
+            continue;
+        }
+        let g = Group::ALL[usize::from(o.group)];
+        let k0 = o.n & 0x7FF;
+        let free = (0..0x800u16)
+            .map(|d| TechId::own(g, (k0 + d) & 0x7FF).0 & 0x3FFF)
+            .find(|n| !map.own.iter().any(|x| x.n == *n));
+        if let Some(n) = free {
+            moved.push((map.own[i].n, n));
+            map.own[i].n = n;
+        }
+    }
+    if moved.is_empty() {
+        return 0;
+    }
+    let to = |id: TechId| -> TechId {
+        if !id.is_user() {
+            return id;
+        }
+        moved
+            .iter()
+            .find(|(old, _)| TechId::user(*old) == id)
+            .map_or(id, |(_, new)| TechId::user(*new))
+    };
+    for e in map.entries.iter_mut() {
+        e.tech = to(e.tech);
+    }
+    for c in t.clips.iter_mut() {
+        for n in c.notes.iter_mut() {
+            let Some(nt) = n.tech.as_mut() else { continue };
+            if !nt.iter().any(|x| to(x.id) != x.id) {
+                continue;
+            }
+            let olds: Vec<Tech> = nt.iter().collect();
+            let mut fresh = *nt;
+            for x in &olds {
+                fresh = fresh.without(x.id);
+            }
+            for x in &olds {
+                fresh = fresh.with(Tech::with(to(x.id), x.value));
+            }
+            *nt = fresh;
+        }
+    }
+    let rename = |name: &mut String| {
+        if let Some(id) = TechId::parse(name) {
+            let new = to(id);
+            if new != id {
+                *name = new.name();
+            }
+        }
+    };
+    if let Some(live) = t.score.live.as_mut() {
+        for k in live.keys.iter_mut() {
+            if let Some(name) = k.tech.as_mut() {
+                rename(name);
+            }
+        }
+        if let Some(p) = live.pedal.as_mut() {
+            rename(&mut p.tech);
+        }
+    }
+    moved.len()
+}
+
 /// A technique stored by its name.
 mod tech_name {
     use super::TechId;

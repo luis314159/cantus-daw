@@ -429,6 +429,7 @@ impl Processor {
     }
 
     pub(super) fn drain_midi(&mut self) {
+        self.resay_live_choices(); // r45 fix-engine (review E5)
         for _ in 0..MAX_MIDI_PER_BLOCK {
             let Ok(ev) = self.midi_rx.pop() else { break };
             self.midi(ev);
@@ -443,6 +444,10 @@ impl Processor {
         let Some(track) = self.live_track else { return };
         // r45:roll-views — the live pedal chooses a technique, never reaches an instrument.
         if ev.status & 0xF0 == 0xB0 && self.live_zone_pedal(track, ev.data1, ev.data2) {
+            // r45 fix-engine (E2): an echo whose own pedal it is holds it too.
+            for e in self.live_echo.into_iter().flatten().filter(|e| *e != track) {
+                self.live_echo_pedal(e, ev.data1, ev.data2);
+            }
             return; // r45:roll-views
         }
         match ev.status & 0xF0 {
@@ -483,6 +488,14 @@ impl Processor {
             0xB0 | 0xD0 | 0xE0 => {
                 if let Some((c, v)) = controller_of(&ev) {
                     for t in self.live_targets(track) {
+                        // r45 fix-engine (E2): an echo's own pedal chooses there.
+                        if ev.status & 0xF0 == 0xB0
+                            && t.is_some_and(|t| {
+                                t != track && self.live_echo_pedal(t, ev.data1, ev.data2)
+                            })
+                        {
+                            continue;
+                        }
                         if let Some(slot) = t.and_then(|t| self.slot_for(t)) {
                             if let Some(mut s) = self.nodes.track(slot) {
                                 s.controller(c, v);
@@ -537,18 +550,28 @@ impl Processor {
     /// `release` is a note-off's release velocity (0 none given, ADR 0068).
     fn live_note(&mut self, track: TrackId, pitch: u8, velocity: u8, release: u8) {
         // r45:roll-views — a key of the live zone chooses a technique and never sounds.
-        if self.live_zone_key(track, pitch, velocity) {
+        let chose = self.live_zone_key(track, pitch, velocity);
+        // The echo tracks play it too (heard, not reported: the UI records the live
+        // track's notes into every armed track itself). r45 fix-engine (review E2): each
+        // with its **own** zone's choice — a key of its zone chooses there and never sounds
+        // there; the live track's choice is its own (a technique id means another thing on
+        // another track's map).
+        for e in self.live_echo.into_iter().flatten().filter(|e| *e != track) {
+            if self.live_echo_key(e, pitch, velocity) || chose {
+                continue;
+            }
+            let Some(slot) = self.slot_for(e) else {
+                continue;
+            };
+            self.live_tech_now = (velocity > 0).then(|| self.live_note_tech(e)).flatten();
+            self.sound_live(slot, pitch, velocity, release);
+        }
+        if chose {
+            self.live_tech_now = None;
             return;
         }
         // r45:roll-views — the technique the zone and the pedal chose (ADR 0172).
         self.live_tech_now = (velocity > 0).then(|| self.live_note_tech(track)).flatten();
-        // The echo tracks play it too (heard, not reported: the UI records the live
-        // track's notes into every armed track itself).
-        for e in self.live_echo {
-            if let Some(slot) = e.filter(|e| *e != track).and_then(|e| self.slot_for(e)) {
-                self.sound_live(slot, pitch, velocity, release);
-            }
-        }
         let Some(slot) = self.slot_for(track) else {
             self.live_tech_now = None; // r45:roll-views
             return;

@@ -20,6 +20,9 @@ pub(super) struct LiveChoice {
     pedal: bool,
     /// r45 fix-engine (A-H2) — the slot's track has a zone the engine has said the choice of.
     zoned: bool,
+    /// r45 fix-engine (review E5) — its last change found the event ring full: said again at
+    /// the next block with room.
+    unsaid: bool,
 }
 
 impl Processor {
@@ -36,6 +39,35 @@ impl Processor {
     /// A live key of `track`'s zone: latched (a note-on), reported while recording, and
     /// `true` — it is a choice, not a note. `false` for any other key.
     pub(super) fn live_zone_key(&mut self, track: TrackId, key: u8, velocity: u8) -> bool {
+        self.zone_key(track, key, velocity, true)
+    }
+
+    /// r45 fix-engine (review E2) — an echo track's own zone: its key latches there (said to
+    /// the interface, never reported as a note: the live track's input is the take's) and
+    /// never sounds on it. `false` for any other key.
+    pub(super) fn live_echo_key(&mut self, track: TrackId, key: u8, velocity: u8) -> bool {
+        self.zone_key(track, key, velocity, false)
+    }
+
+    /// r45 fix-engine (review E2) — an echo track's own pedal: held or let go there; `true`
+    /// when `cc` is it (the controller then reaches no instrument on that track).
+    pub(super) fn live_echo_pedal(&mut self, track: TrackId, cc: u8, value: u8) -> bool {
+        let Some((pc, _)) = self.live_zone(track).and_then(|z| z.pedal) else {
+            return false;
+        };
+        if pc != cc {
+            return false;
+        }
+        if let Some(slot) = self.slot_for(track) {
+            if self.live_choice[slot].pedal != (value >= 64) {
+                self.live_choice[slot].pedal = value >= 64;
+                self.say_live_choice(track, slot);
+            }
+        }
+        true
+    }
+
+    fn zone_key(&mut self, track: TrackId, key: u8, velocity: u8, report: bool) -> bool {
         let Some(id) = self.live_zone(track).and_then(|z| z.key(key)) else {
             return false;
         };
@@ -46,7 +78,7 @@ impl Processor {
                     self.say_live_choice(track, slot); // r45 fix-engine (A-H2)
                 }
             }
-            if self.recording && self.transport.is_playing() {
+            if report && self.recording && self.transport.is_playing() {
                 let _ = self.tx.push(EngineEvent::NoteInput(NoteInput {
                     track,
                     tick: self.heard_position(),
@@ -95,8 +127,24 @@ impl Processor {
             latched: c.latched,
             pedal: c.pedal,
         });
+        // r45 fix-engine (review E5): dropped, it waits for the next block with room.
+        self.live_choice[slot].unsaid = said.is_err();
         if said.is_err() {
             self.stats.dropped_events += 1;
+        }
+    }
+
+    /// r45 fix-engine (review E5) — every block: the live choices a full ring dropped, said
+    /// now (the slot's choice as it is now). Allocation-free: the slots in place.
+    pub(super) fn resay_live_choices(&mut self) {
+        for slot in 0..self.live_choice.len() {
+            if !self.live_choice[slot].unsaid {
+                continue;
+            }
+            match self.track_ids.get(slot).copied().flatten() {
+                Some(track) => self.say_live_choice(track, slot),
+                None => self.live_choice[slot].unsaid = false,
+            }
         }
     }
 
