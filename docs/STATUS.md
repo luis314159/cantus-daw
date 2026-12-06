@@ -33,7 +33,7 @@ Round 45 is merged in **`r45/integration`** (worktree `F:\projects\daw-r45\integ
    - §6m: a clip from a selection (*Make… riser*), a recorder on the strip;
    - §6n: drum programming to beat Superior Drummer (grooves, saved grooves, song blocks, drummer tools, Tap2Find, a following drummer, grouped articulations).
 5. **Disk:**
-   - Keep `F:\projectsideo-work` (the owner: *"No borres los videos"*) and `F:\projects\daw-r42\integration`.
+   - Keep `F:\projects\video-work` (the owner: *"No borres los videos"*) and `F:\projects\daw-r42\integration`.
    - Merged worktrees' targets were deleted. Remove the r45 worktrees once master holds the round.
    - Ask Fabrum and Ventia before a suite (they share F:).
 
