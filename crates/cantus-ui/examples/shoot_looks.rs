@@ -13,7 +13,7 @@
 //! effect's editor: `dev-culmen`, `dev-nitor`, `dev-comp`…; the title bar at rest),
 //! `dev-<name>-hover` (the pointer on the title bar), `picker-fx` (Add an effect, the
 //! pictures given time to be made), `settings-appearance` (the page scrolled to `--scroll`
-//! points, default 0).
+//! points, default 0). `--icons-report` prints where each strip head drew its icon.
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -39,6 +39,9 @@ struct Look {
     more: more::MoreLooks,
     tag: String,
     scroll: f32,
+    /// Print where each strip head drew its icon, in the picture's pixels (`ICON <strip>
+    /// <x>,<y>,<w>,<h> <id>`), for `tools/looks/icon_contrast.sh`.
+    icons_report: bool,
 }
 
 fn main() {
@@ -124,6 +127,7 @@ fn main() {
         scroll: value("--scroll=")
             .and_then(|v| v.parse().ok())
             .unwrap_or(0.0),
+        icons_report: rest.iter().any(|a| a == "--icons-report"),
     };
     let cases: Vec<&str> = rest
         .iter()
@@ -280,5 +284,19 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             app.frame(root);
         },
     );
+    if look.icons_report {
+        for (i, st) in app.project().strips.iter().enumerate() {
+            if let Some((r, id)) = app.mixer.head_icon(st.id) {
+                println!(
+                    "ICON {} {},{},{},{} {id}",
+                    i + 1,
+                    (r.left() * zoom).floor() as i32 - 1,
+                    (r.top() * zoom).floor() as i32 - 1,
+                    (r.width() * zoom).ceil() as i32 + 2,
+                    (r.height() * zoom).ceil() as i32 + 2,
+                );
+            }
+        }
+    }
     path
 }

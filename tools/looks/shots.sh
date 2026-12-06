@@ -17,4 +17,4 @@ for t in calm full; do run --title=$t dev-comp dev-comp-hover; done
 for c in sections original; do run --culmen=$c dev-culmen; done
 for n in hero original; do run --nitor=$n dev-nitor; done
 for c in faces drawings; do run --cards=$c picker-fx; done
-for s in 0 900 1800 2700; do run --scroll=$s settings-appearance; mv "$out/settings-appearance-${LANG_SHOT:-en}-125.png" "$out/settings-appearance-at$s-${LANG_SHOT:-en}-125.png"; done
+for s in 0 900 1800 2700 3600 4500; do run --scroll=$s settings-appearance; mv "$out/settings-appearance-${LANG_SHOT:-en}-125.png" "$out/settings-appearance-at$s-${LANG_SHOT:-en}-125.png"; done
