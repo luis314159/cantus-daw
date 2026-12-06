@@ -1400,3 +1400,20 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
   pieza viva. **Por qué**: el golpe horneado se lleva al nivel que pide su velocidad, y el peor
   caso medido queda a 4,2 dB del vivo — un golpe sobre un parche que todavía se movía, que
   ningún archivo puede saber. Si eso se oye, la pieza se deja viva y la cara ya lo permite.
+
+### Ronda 45 — `looks`: tus respuestas al estudio de FL, cada una un ajuste <!-- r45:looks -->
+
+- [ ] **Ajustes ▸ Apariencia**: cada opción de aspecto ahora es una fila de vistas previas, con
+  una línea de lo que cambia. Haz clic en cada vista previa y mira que el elemento real cambie
+  (las cabeceras del mezclador, la perilla de mezcla, la barra de título, Culmen, Nitor, las
+  tarjetas del selector, los iconos de las tiras). **Por qué**: las vistas previas se juzgaron en
+  capturas del renderizador por CPU, no en tu ventana.
+- [ ] **La perilla de mezcla de una inserción**: arrástrala una vez, deshaz (Ctrl+Z) y mira que
+  vuelva al 100 % de un paso; escúchala a 60 % en un compresor fuerte. **Por qué**: es el `mix`
+  de la ranura que ya existía; lo nuevo es el gesto.
+- [ ] **Barra de título en Calma**: abre un efecto y un instrumento, pasa el puntero por la barra
+  (aparecen A/B, deshacer, tamaño, Swap, fijar, maximizar) y usa cada fila nueva del menú ⋯.
+  **Por qué**: en las pruebas el puntero es simulado.
+- [ ] **Sidechain desde la selección**: selecciona tres tiras, clic derecho en una, *Sidechain
+  the selected strips to this one*; luego *This strip to the selected ones*. Escucha que el
+  compresor responda a la clave. **Por qué**: la prueba mira el enlace, no el sonido.
