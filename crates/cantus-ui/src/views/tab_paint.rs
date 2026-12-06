@@ -104,7 +104,7 @@ pub fn lane(
             b,
             r,
             &Text::new(tuning.label(st), Role::Label, t.text_dim).align(Align2::RIGHT_CENTER),
-            s.k,
+            s.tk(),
         );
     }
     let clef = Rect::from_min_max(
@@ -117,7 +117,7 @@ pub fn lane(
             pos2(clef.left(), clef.top() + h * i as f32),
             vec2(clef.width(), h),
         );
-        let _ = text::paint(b, r, &Text::new(letter, Role::Section, t.text), s.k);
+        let _ = text::paint(b, r, &Text::new(letter, Role::Section, t.text), s.tk());
     }
     // The cursor, on its string.
     if let Some((at, st)) = cursor {
@@ -166,7 +166,7 @@ pub fn lane(
             b,
             bx,
             &Text::new(&label_text(c.label), Role::Value, colour),
-            s.k,
+            s.tk(),
         );
     }
     marks(b, g, cells, s);
@@ -193,7 +193,7 @@ fn marks(b: &mut Brush, g: &Geo, cells: &[Cell], s: &Style) {
                 &Text::new("P.M.", Role::Micro, mark_ink)
                     .caps(false)
                     .align(Align2::LEFT_CENTER),
-                s.k,
+                s.tk(),
             );
             let from = p.map_or(x0 + s.s(26.0), |p| p.rect.right() + s.s(3.0));
             if x1 > from + s.s(4.0) {
@@ -234,7 +234,7 @@ fn marks(b: &mut Brush, g: &Geo, cells: &[Cell], s: &Style) {
                 b,
                 r,
                 &Text::new(word, Role::Micro, mark_ink).caps(false),
-                s.k,
+                s.tk(),
             );
         };
         if n.has(tech::TAP) {
@@ -295,7 +295,7 @@ fn marks(b: &mut Brush, g: &Geo, cells: &[Cell], s: &Style) {
                     b,
                     r,
                     &Text::new(&bend_words(p.value), Role::Micro, t.text).caps(false),
-                    s.k,
+                    s.tk(),
                 );
             }
         }
@@ -342,7 +342,7 @@ fn connect(
             pos2((x0 + x1) * 0.5, y - g.line * 0.45 - h - s.s(5.0)),
             vec2(s.s(12.0), s.s(10.0)),
         );
-        let _ = text::paint(b, r, &Text::new(letter, Role::Micro, ink).caps(false), s.k);
+        let _ = text::paint(b, r, &Text::new(letter, Role::Micro, ink).caps(false), s.tk());
     } else if k.id == tech::SLIDE {
         let rise = match (prev, super::before(cells, c)) {
             (Some(_), Some(p)) => c.pitch >= p.pitch,

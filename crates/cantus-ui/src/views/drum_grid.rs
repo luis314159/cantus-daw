@@ -122,6 +122,8 @@ pub fn toolbar(
     let hosted = matches!(tr.instrument, cantus_core::InstrumentSpec::External(_));
     let kit = is_kit(tr);
     let st = tr.score.clone();
+    // Playing techniques live: the key-switch zone and the pedal (ADR 0172).
+    crate::live_tech::toolbar(app, ui, bar, id, track);
     if hosted {
         // Cubase's Expression Map onto the track (ADR 0172).
         let r = bar.word(ui, id.with("emap"), &t("roll_views.emap"), 120.0, || {

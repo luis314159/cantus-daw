@@ -214,6 +214,21 @@ mod tests {
     }
 
     #[test]
+    fn a_zone_from_a_key_is_the_ordinario_then_each_technique() {
+        let z = super::zone_from(24, &[tech::PALM_MUTE, tech::DEAD_NOTE]);
+        assert_eq!(z.len(), 3);
+        assert_eq!((z[0].key, z[0].tech.clone()), (24, None));
+        assert_eq!(z[2].tech.as_deref(), Some("dead_note"));
+        let s = Settings {
+            keys: z,
+            pedal: None,
+        };
+        assert!(s.is_valid());
+        // Never past the keyboard's top.
+        assert_eq!(super::zone_from(126, &[tech::PALM_MUTE, tech::DEAD_NOTE]).len(), 2);
+    }
+
+    #[test]
     fn a_track_without_live_settings_passes_through_untouched() {
         let mut lt = LiveTech::default();
         let notes = [on(0, 25), on(5, 40)];
@@ -221,4 +236,123 @@ mod tests {
         assert_eq!(out, notes.to_vec());
         assert_eq!(lt.of(Ticks(5), 40), None);
     }
+}
+
+/// The live zone's starting keys offered (C-1, C0, C1, C6, C7), and the pedals.
+const ZONE_STARTS: [u8; 5] = [0, 12, 24, 84, 96];
+const PEDALS: [u8; 3] = [64, 66, 67];
+
+/// The zone a track's profile gets from `start`: the ordinario, then each technique the
+/// instrument offers, one key each.
+pub fn zone_from(start: u8, techs: &[TechId]) -> Vec<cantus_core::notation::LiveKey> {
+    std::iter::once(None)
+        .chain(techs.iter().map(|t| Some(t.name())))
+        .take(cantus_core::notation::MAX_LIVE_KEYS)
+        .enumerate()
+        .filter_map(|(i, tech)| {
+            let key = start as usize + i;
+            (key <= 127).then_some(cantus_core::notation::LiveKey {
+                key: key as u8,
+                tech,
+            })
+        })
+        .collect()
+}
+
+/// The roll's toolbar field for playing techniques live (shown when the instrument offers
+/// any): where the zone starts (or none) and what the pedal holds; each a command on the
+/// track's score settings.
+pub fn toolbar(
+    app: &mut crate::app::CantusApp,
+    ui: &mut egui::Ui,
+    bar: &mut crate::views::clips_chrome::Toolbar,
+    id: egui::Id,
+    track: TrackId,
+) {
+    use crate::i18n::t;
+    use crate::kit::menu::{Check, Item};
+    use crate::kit::text::Src;
+    let Some(tr) = app.project().track(track) else {
+        return;
+    };
+    let profile =
+        cantus_core::play_profile_inst::profile_of(&tr.instrument, tr.tech_map.as_deref());
+    if profile.techs.is_empty() {
+        return;
+    }
+    let st = tr.score.clone();
+    let start = st.live.as_ref().and_then(|l| l.keys.first()).map(|k| k.key);
+    let value = match start {
+        Some(k) => cantus_core::pitch_name(k),
+        None => t("roll_views.live.off"),
+    };
+    let Some(r) = bar.field(
+        ui,
+        id.with("live"),
+        Some(&t("roll_views.live")),
+        &value,
+        64.0,
+        || t("roll_views.live_tip"),
+    ) else {
+        return;
+    };
+    egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
+        let mut labels: Vec<String> = vec![t("roll_views.live.off")];
+        labels.extend(ZONE_STARTS.iter().map(|k| {
+            crate::i18n::tf("roll_views.live.zone", &[("key", &cantus_core::pitch_name(*k))])
+        }));
+        let pedal = st.live.as_ref().and_then(|l| l.pedal.as_ref());
+        for cc in PEDALS {
+            for tid in profile.techs.iter().take(6) {
+                labels.push(crate::i18n::tf(
+                    "roll_views.live.pedal",
+                    &[("cc", &cc), ("tech", &t(tid.def().map_or("", |d| d.key)))],
+                ));
+            }
+        }
+        let mut items: Vec<Item<'_>> = Vec::new();
+        for (i, l) in labels.iter().enumerate() {
+            let checked = match i {
+                0 => start.is_none(),
+                i if i <= ZONE_STARTS.len() => start == Some(ZONE_STARTS[i - 1]),
+                i => {
+                    let k = i - 1 - ZONE_STARTS.len();
+                    let n = profile.techs.len().min(6);
+                    pedal.is_some_and(|p| {
+                        p.cc == PEDALS[k / n] && p.tech == profile.techs[k % n].name()
+                    })
+                }
+            };
+            items.push(Item::Action {
+                label: Src::Str(l),
+                check: Check::Radio(checked),
+                shortcut: None,
+                submenu: false,
+                enabled: true,
+            });
+        }
+        let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 220.0);
+        if let Some(i) = clicks.clicked {
+            let mut s2 = st.clone();
+            let mut live = s2.live.clone().unwrap_or_default();
+            match i {
+                0 => live.keys.clear(),
+                i if i <= ZONE_STARTS.len() => {
+                    live.keys = zone_from(ZONE_STARTS[i - 1], &profile.techs)
+                }
+                i => {
+                    let k = i - 1 - ZONE_STARTS.len();
+                    let n = profile.techs.len().min(6);
+                    let p = cantus_core::notation::LivePedal {
+                        cc: PEDALS[k / n],
+                        tech: profile.techs[k % n].name(),
+                    };
+                    live.pedal = if pedal == Some(&p) { None } else { Some(p) };
+                }
+            }
+            s2.live = (!live.keys.is_empty() || live.pedal.is_some()).then_some(live);
+            app.set_track_score(track, s2);
+            ui.close();
+        }
+    });
 }

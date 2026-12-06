@@ -176,7 +176,7 @@ pub struct DrumName {
 /// from the roll and never recorded as notes) each latch one technique until another is
 /// pressed, the zone's first key the ordinario; a pedal (a CC at 64 or more) holds one more
 /// on top while it is down. Every note recorded meanwhile carries them.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct LiveTech {
     /// The zone's keys and the technique each latches (`None`: the ordinario, clearing).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
