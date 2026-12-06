@@ -195,7 +195,9 @@ fn a_drum_part_shows_only_its_named_rows() {
     let mut t = p.make_track("Kit");
     t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::AcousticDrums));
     let mut c = p.make_clip("Groove", Ticks::ZERO, Ticks::beats(4));
-    for k in [36u8, 38, 42, 42, 36] {
+    // fix-ui (review B-H1): a part of four pieces or more shows its used rows; fewer, the
+    // kit's standard pieces too (roll_fix_ui.rs).
+    for k in [36u8, 38, 42, 42, 36, 49] {
         c.notes.push(p.make_note(Ticks::ZERO, Ticks(120), k, 100));
     }
     t.clips.push(c);
@@ -204,8 +206,8 @@ fn a_drum_part_shows_only_its_named_rows() {
     let (t, c) = first(&a);
     let track = a.project().track(t).unwrap().clone();
     let clip = track.clip(c).unwrap();
-    let rows = cantus_ui::views::drum_grid::axis_rows(&track, clip).unwrap();
-    assert_eq!(rows.len(), 3, "kick, snare, closed hat: {rows:?}");
+    let rows = cantus_ui::views::drum_grid::axis_rows(&track, clip, &[]).unwrap();
+    assert_eq!(rows.len(), 4, "kick, snare, closed hat, crash: {rows:?}");
     assert_eq!(rows[0].0, 36);
     // Tympanum's own names, from its kit and its editor's locale keys (ADR 0172).
     assert_eq!(rows[0].1, "Kick · Centre", "{rows:?}");
@@ -214,7 +216,7 @@ fn a_drum_part_shows_only_its_named_rows() {
     st.all_rows = true;
     a.set_track_score(t, st);
     let track = a.project().track(t).unwrap().clone();
-    let rows = cantus_ui::views::drum_grid::axis_rows(&track, track.clip(c).unwrap()).unwrap();
+    let rows = cantus_ui::views::drum_grid::axis_rows(&track, track.clip(c).unwrap(), &[]).unwrap();
     assert!(rows.len() >= 40, "every named key: {}", rows.len());
     // A keyboard stays a keyboard.
     let g = assembled(Some(Project::new("Empty")));

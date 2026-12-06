@@ -26,9 +26,9 @@ struct Held {
 #[derive(Debug, Default)]
 pub struct LiveTech {
     held: HashMap<TrackId, Held>,
-    /// (note-on tick, pitch) → the techniques chosen then (a recorded note carries no track:
-    /// every armed track records the same input).
-    born: HashMap<(i64, u8), NoteTech>,
+    /// (note-on tick, pitch) → the track whose choice it was and the techniques chosen then
+    /// (every armed track records the same input; only the chooser's take keeps them).
+    born: HashMap<(i64, u8), (TrackId, NoteTech)>,
 }
 
 /// The most notes whose techniques are remembered between frames (a long take's).
@@ -38,6 +38,28 @@ impl LiveTech {
     pub fn clear(&mut self) {
         self.held.clear();
         self.born.clear();
+    }
+
+    /// fix-ui (review A-H2) — a take starts: the notes of the last one are forgotten, each
+    /// track's latch and pedal are **kept** (what the player chose before pressing record is
+    /// what he hears, and so what the take carries).
+    pub fn clear_take(&mut self) {
+        self.born.clear();
+    }
+
+    /// fix-ui (review A-H2) — the engine's live choice for `track` (its
+    /// `EngineEvent::LiveChoice`, sent on every change, recording or not): `latched` the
+    /// zone's technique (`TechId::NONE` the ordinario), `pedal` whether the pedal is down.
+    pub fn sync(&mut self, track: TrackId, latched: TechId, pedal: bool) {
+        let h = self.held.entry(track).or_default();
+        h.latched = (!latched.is_none()).then_some(latched);
+        h.pedal = pedal;
+    }
+
+    /// The live choice the UI holds for `track`: its latch and its pedal.
+    pub fn choice(&self, track: TrackId) -> (Option<TechId>, bool) {
+        let h = self.held.get(&track).copied().unwrap_or_default();
+        (h.latched, h.pedal)
     }
 
     /// A frame of input: the zone keys and the pedal update each track's choice, in time
@@ -94,7 +116,7 @@ impl LiveTech {
                 }
                 if let Some(t) = t.non_empty() {
                     if self.born.len() < MAX_BORN {
-                        self.born.insert((n.tick.0, n.pitch), t);
+                        self.born.insert((n.tick.0, n.pitch), (n.track, t));
                     }
                 }
             }
@@ -111,7 +133,7 @@ impl LiveTech {
 
     /// The techniques a note played at `start` on `pitch` was born with.
     pub fn of(&self, start: Ticks, pitch: u8) -> Option<NoteTech> {
-        self.born.get(&(start.0, pitch)).copied()
+        self.born.get(&(start.0, pitch)).map(|(_, t)| *t)
     }
 
     /// Give each recorded note the techniques it was born with.
@@ -121,7 +143,7 @@ impl LiveTech {
         }
         for n in notes {
             if n.tech.is_none() {
-                n.tech = self.of(n.start, n.pitch);
+                n.tech = self.born.get(&(n.start.0, n.pitch)).copied();
             }
         }
     }
@@ -148,6 +170,17 @@ pub fn zone_from(start: u8, techs: &[TechId]) -> Vec<cantus_core::notation::Live
         .collect()
 }
 
+/// A pedal row's words: its controller and its technique — a hosted map's own technique by
+/// the name its map gives it (fix-ui, review B-L4: it was blank).
+pub fn pedal_label(
+    cc: u8,
+    id: TechId,
+    map: Option<&cantus_core::play_profile_map::TechMap>,
+) -> String {
+    let name = crate::views::piano_roll::tech::tech_name(id, map);
+    crate::i18n::tf("roll_views.live.pedal", &[("cc", &cc), ("tech", &name)])
+}
+
 /// The roll's toolbar field for playing techniques live (shown when the instrument offers
 /// any): where the zone starts (or none) and what the pedal holds; each a command on the
 /// track's score settings.
@@ -170,6 +203,7 @@ pub fn toolbar(
         return;
     }
     let st = tr.score.clone();
+    let map = tr.tech_map.as_deref().cloned();
     let start = st.live.as_ref().and_then(|l| l.keys.first()).map(|k| k.key);
     let value = match start {
         Some(k) => crate::note_names::name(k),
@@ -196,10 +230,7 @@ pub fn toolbar(
         let pedal = st.live.as_ref().and_then(|l| l.pedal.as_ref());
         for cc in PEDALS {
             for tid in profile.techs.iter().take(6) {
-                labels.push(crate::i18n::tf(
-                    "roll_views.live.pedal",
-                    &[("cc", &cc), ("tech", &t(tid.def().map_or("", |d| d.key)))],
-                ));
+                labels.push(pedal_label(cc, *tid, map.as_ref()));
             }
         }
         let mut items: Vec<Item<'_>> = Vec::new();
@@ -357,6 +388,38 @@ mod tests {
             super::zone_from(126, &[tech::PALM_MUTE, tech::DEAD_NOTE]).len(),
             2
         );
+    }
+
+    #[test]
+    fn a_hosted_maps_own_technique_names_its_pedal_row() {
+        use cantus_core::play_profile_map::{OwnTech, TechMap};
+        let map = TechMap {
+            own: vec![OwnTech {
+                n: 3,
+                name: "Harmonics FX".into(),
+                group: 0,
+            }],
+            ..Default::default()
+        };
+        let label = pedal_label(64, TechId::user(3), Some(&map));
+        assert!(label.contains("Harmonics FX"), "{label}");
+        assert!(
+            pedal_label(64, tech::PALM_MUTE, None).contains(&crate::i18n::t("roll.tech.palm_mute"))
+        );
+    }
+
+    #[test]
+    fn a_latch_synced_from_the_engine_survives_a_take_start() {
+        let mut lt = LiveTech::default();
+        lt.sync(TrackId(1), tech::PALM_MUTE, true);
+        lt.clear_take();
+        assert_eq!(lt.choice(TrackId(1)), (Some(tech::PALM_MUTE), true));
+        let s = zone();
+        let out = lt.frame(&[on(5, 40)], &[], |_| Some(&s));
+        assert_eq!(out.len(), 1);
+        assert!(lt.of(Ticks(5), 40).is_some_and(|q| q.has(tech::PALM_MUTE)));
+        lt.sync(TrackId(1), TechId::NONE, false);
+        assert_eq!(lt.choice(TrackId(1)), (None, false));
     }
 
     #[test]

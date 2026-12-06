@@ -305,6 +305,10 @@ pub struct Settings {
     /// stage) or Studio. A preference of this machine; a file without it reads Concert.
     #[serde(default)]
     pub figure_light: crate::scene::figure::Lighting,
+    /// fix-ui (reviews B-H2, B-L5) — the piano roll's brush per playing family and its strum
+    /// tool's settings, remembered between sessions. A file without them reads the defaults.
+    #[serde(default)]
+    pub roll: crate::views::piano_roll::tech::RollPrefs,
 }
 
 /// The touch glide on a new installation, ms (Pro Tools' default *AutoMatch* time), and its
@@ -447,6 +451,7 @@ impl Default for Settings {
             figure_quality: Default::default(),      // r42:arcus-upper
             figure_eyes: Default::default(),         // r42:arcus-hand
             figure_light: Default::default(),        // r42:arcus-polish2
+            roll: Default::default(),                // fix-ui
         }
     }
 }

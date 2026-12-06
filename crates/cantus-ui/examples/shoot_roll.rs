@@ -23,7 +23,8 @@ fn main() {
     let filters: Vec<String> = args.collect();
     std::fs::create_dir_all(&dir).expect("output dir");
     for part in ["guitar", "violin"] {
-        for zoom in ["near", "far"] {
+        // fix-ui: "menu" — the near view with a note's Techniques menu open (review B-H3).
+        for zoom in ["near", "far", "menu"] {
             for theme in ["night", "paper"] {
                 for lang in [Locale::En, Locale::Es] {
                     for scale in [1.0f32, 1.25] {
@@ -38,7 +39,7 @@ fn main() {
                         }
                         cantus_ui::i18n::set_locale(lang);
                         let path = dir.join(format!("{name}.png"));
-                        shoot(&path, part, zoom == "far", theme, scale);
+                        shoot(&path, part, zoom, theme, scale);
                         println!("wrote {}", path.display());
                     }
                 }
@@ -134,7 +135,7 @@ fn violin() -> Project {
     p
 }
 
-fn shoot(path: &std::path::Path, part: &str, far: bool, theme: &str, scale: f32) {
+fn shoot(path: &std::path::Path, part: &str, zoom: &str, theme: &str, scale: f32) {
     use cantus_ui::kit::appearance::Mode;
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
@@ -167,19 +168,30 @@ fn shoot(path: &std::path::Path, part: &str, far: bool, theme: &str, scale: f32)
     app.focus_piano_roll();
     app.piano_roll.lanes.art = true;
     app.piano_roll.vel_h = 170.0;
-    app.piano_roll.brush = Some(if part == "guitar" {
+    let brush = if part == "guitar" {
         tech::PALM_MUTE
     } else {
         tech::HARMONIC
-    });
+    };
+    cantus_ui::views::piano_roll::tech::set_brush(&mut app, t, Some(brush));
     let mut frame = 0;
     cantus_ui::raster::shoot(&ctx, vec2(1280.0, 760.0), scale, 8, Some(path), |root| {
         frame += 1;
         if frame == 2 {
             cantus_ui::views::piano_roll::fit_clip(&mut app, t, c);
-            if far {
+            if zoom == "far" {
                 app.piano_roll.px_per_beat *= 0.35;
                 app.piano_roll.key_height = 9.0;
+            }
+        }
+        if frame == 4 && zoom == "menu" {
+            // The note's menu, as a double-click on the part's last note opens it.
+            let n = app.project().tracks[0].clips[0].notes.last().cloned();
+            if let Some(n) = n {
+                let beat = n.start.as_beats_f64() as f32 + 0.05;
+                if let Some(p) = app.piano_roll.point_of(n.pitch, beat) {
+                    cantus_ui::views::piano_roll::art::open_menu_for(root.ctx(), n.id, p);
+                }
             }
         }
         egui::CentralPanel::default()

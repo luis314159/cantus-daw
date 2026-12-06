@@ -583,7 +583,7 @@ impl CantusApp {
             }
         }
         self.recorder.start();
-        self.roll_views.live.clear(); // r45:roll-views
+        self.roll_views.live.clear_take(); // r45:roll-views; fix-ui (A-H2): latches kept
         let _ = self.engine.take_expr_inputs(); // r33:mpe — nothing of a take before (review D3)
                                                 // Every armed instrument track is heard as it is recorded into, not only the
                                                 // live one (multitrack MIDI recording).
@@ -797,7 +797,10 @@ impl CantusApp {
             .filter(|c| {
                 !crate::live_tech::LiveTech::is_pedal(
                     c,
-                    self.bus.project().track(c.track).and_then(|t| t.score.live.as_ref()),
+                    self.bus
+                        .project()
+                        .track(c.track)
+                        .and_then(|t| t.score.live.as_ref()),
                 )
             })
             .collect();

@@ -141,8 +141,10 @@ pub fn lane(
         );
         b.rrect_stroke(r, s.s(2.0), b.px(), t.selection);
     }
-    // Each note: its length, then its number over a knockout of the well.
-    for c in cells {
+    // Each note: its length, then its number over a knockout of the well — or, crowded
+    // against the number before it on its string, a dot (fix-ui, review B-L6).
+    let shown = super::numbered(g, cells, selected, s);
+    for (c, shown) in cells.iter().zip(shown) {
         let sel = selected(c.id);
         let ink = if sel { t.selection } else { t.text };
         let bx = cell_box(g, c, s);
@@ -158,6 +160,10 @@ pub fn lane(
                 s.s(1.5),
                 Fill::Solid(crate::kit::color::with_alpha(ink, 0.28)),
             );
+        }
+        if !shown {
+            b.dot(pos2(g.x(c.start) + s.s(2.0), y), s.s(2.2), ink);
+            continue;
         }
         b.rrect(bx, s.s(2.0), Fill::Solid(t.well));
         if sel {

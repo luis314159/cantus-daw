@@ -171,3 +171,19 @@ frets); `cantus-project` `expressionmap` (real maps); `cantus-ui` `live_tech` un
 engraving with its marks; an edit in the tab the same edit in the roll in one undo step; a drum
 part's named rows; a MuseScore file in and out; a key-switched recording; the MCP tools through
 a real client; an Expression Map onto a track.
+
+## Amendment — the first review's fixes (round 45, `fix-ui`, 2026-12-06)
+
+- **The drum grid's rows:** a part using fewer than four pieces shows the kit's standard pieces
+  (General MIDI's kick, snare, hi-hat closed and open, the six toms, crash, ride — those the kit
+  names; a kit naming fewer than four of them, every named key) and the used ones; four or more,
+  its used rows; *All rows* the whole kit; **+ Row** adds any piece as a row before a note is on
+  it. While a pointer button is held the rows do not move (the axis catches up on release). The
+  roll's axis is one function (`piano_roll::axis_for`): the screen, the arrow keys' transpose and
+  the fit on open all ask it.
+- **The tab lane is each track's** (schema 95, `ScoreSettings::tab_open`, `None` follows the
+  instrument), kept with the song as the take and pitch lanes are; Gravis's String engine is a
+  fretted bass and offers it. Numbers that would run into each other when zoomed out are dots.
+- **Live techniques** stay on the track whose zone or pedal chose them, and the latch chosen
+  before record is what the take carries (`LiveTech::clear_take`, `LiveTech::sync` from the
+  engine's `LiveChoice`).

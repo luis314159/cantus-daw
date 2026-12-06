@@ -155,7 +155,7 @@ fn draw(
     let mut n = app
         .bus
         .new_note(Ticks::beats(beat), Ticks(PPQ * beats), pitch, 100);
-    n.tech = roll::born_with(app.piano_roll.brush, held);
+    n.tech = roll::born_with(roll::brush(app, track), held);
     let id = n.id;
     assert!(app.exec(Command::InsertNotes {
         track,
@@ -185,11 +185,11 @@ fn a_guitar_part_written_with_the_brush_held_keys_and_strum_sounds_as_meant() {
         clip: Box::new(clip)
     }));
     // A2 open, then with the brush on palm mute, then with X held: a dead note.
-    app.piano_roll.brush = None;
+    roll::set_brush(&mut app, track, None);
     let open = draw(&mut app, track, clip_id, 0, 1, 45, None);
-    app.piano_roll.brush = Some(tech::PALM_MUTE);
+    roll::set_brush(&mut app, track, Some(tech::PALM_MUTE));
     let pm = draw(&mut app, track, clip_id, 2, 1, 45, None);
-    app.piano_roll.brush = None;
+    roll::set_brush(&mut app, track, None);
     let dead = draw(&mut app, track, clip_id, 4, 1, 45, Some(tech::DEAD_NOTE));
     // An E major chord at beat 6, strummed down by the strum tool.
     let chord: Vec<_> = [40u8, 47, 52, 56, 59, 64]
@@ -299,9 +299,9 @@ fn a_violin_part_with_a_harmonic_and_col_legno_sounds_as_meant_on_arcus() {
         track,
         clip: Box::new(clip)
     }));
-    app.piano_roll.brush = Some(tech::HARMONIC);
+    roll::set_brush(&mut app, track, Some(tech::HARMONIC));
     let harm = draw(&mut app, track, clip_id, 0, 2, 81, None);
-    app.piano_roll.brush = Some(tech::COL_LEGNO);
+    roll::set_brush(&mut app, track, Some(tech::COL_LEGNO));
     let legno = draw(&mut app, track, clip_id, 3, 1, 69, None);
     let c = app
         .project()

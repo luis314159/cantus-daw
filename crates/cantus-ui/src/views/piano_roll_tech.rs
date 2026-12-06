@@ -35,6 +35,104 @@ pub fn profile(
     p
 }
 
+/// fix-ui (reviews B-H2, B-L5) — what the roll remembers between sessions, in the settings:
+/// the brush **per playing family** (a guitar's palm mute stays with plucked tracks and never
+/// reaches a piano), and the strum tool's settings.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct RollPrefs {
+    /// A family's word (`plucked`, `bowed` …) → its brush's technique, by name.
+    pub brushes: std::collections::BTreeMap<String, String>,
+    /// The strum's spread between two strings, ms; its accent and humanise, 0…1.
+    pub spread_ms: f32,
+    pub accent: f32,
+    pub humanise: f32,
+    /// The rhythm strip (`D-DU-UDU`).
+    pub strip: String,
+}
+
+impl Default for RollPrefs {
+    fn default() -> Self {
+        let s = super::strum::Strum::default();
+        RollPrefs {
+            brushes: Default::default(),
+            spread_ms: s.spread_ms,
+            accent: s.accent,
+            humanise: s.humanise,
+            strip: "D-DU-UDU".to_string(),
+        }
+    }
+}
+
+impl RollPrefs {
+    /// The brush for a profile: its family's, when the profile offers it.
+    pub fn brush(&self, prof: &PlayProfile) -> Option<TechId> {
+        self.brushes
+            .get(family_word(prof.family))
+            .and_then(|w| TechId::parse(w))
+            .filter(|id| prof.offers(*id))
+    }
+}
+
+/// A family's word in the settings.
+pub fn family_word(f: cantus_core::play_profile_inst::Family) -> &'static str {
+    use cantus_core::play_profile_inst::Family as F;
+    match f {
+        F::Plain => "plain",
+        F::Bowed => "bowed",
+        F::RecordedStrings => "recorded_strings",
+        F::Plucked => "plucked",
+        F::Piano => "piano",
+        F::Drums => "drums",
+        F::Hosted => "hosted",
+    }
+}
+
+/// The brush on `track`: its family's technique when its profile offers it, else none —
+/// a track whose instrument does not play the technique is never stamped with it.
+pub fn brush(app: &mut crate::app::CantusApp, track: cantus_core::TrackId) -> Option<TechId> {
+    let prof = profile(app, track);
+    app.settings.roll.brush(&prof)
+}
+
+/// Choose the brush for `track`'s family (`None`: no technique), kept in the settings.
+pub fn set_brush(
+    app: &mut crate::app::CantusApp,
+    track: cantus_core::TrackId,
+    pick: Option<TechId>,
+) {
+    let prof = profile(app, track);
+    let key = family_word(prof.family).to_string();
+    match pick {
+        Some(id) => app.settings.roll.brushes.insert(key, id.name()),
+        None => app.settings.roll.brushes.remove(&key),
+    };
+    app.store_settings();
+}
+
+/// The strum's settings and strip from the settings into the roll (at start).
+pub fn load_prefs(app: &mut crate::app::CantusApp) {
+    let p = app.settings.roll.clone();
+    let v = &mut app.piano_roll;
+    v.strum.spread_ms = p.spread_ms;
+    v.strum.accent = p.accent.clamp(0.0, 1.0);
+    v.strum.humanise = p.humanise.clamp(0.0, 1.0);
+    if !super::strum::Stroke::parse(&p.strip).is_empty() {
+        v.strip = p.strip;
+    }
+}
+
+/// The roll's strum settings and strip into the settings (after a change).
+pub fn store_prefs(app: &mut crate::app::CantusApp) {
+    let v = &app.piano_roll;
+    let p = &mut app.settings.roll;
+    p.spread_ms = v.strum.spread_ms;
+    p.accent = v.strum.accent;
+    p.humanise = v.strum.humanise;
+    p.strip = v.strip.clone();
+    app.store_settings();
+}
+
 /// A technique's name in the interface's language (a track's own: its map's name).
 pub fn tech_name(id: TechId, map: Option<&TechMap>) -> String {
     match id.name_key() {
@@ -109,20 +207,25 @@ pub fn held(ctx: &egui::Context, profile: &PlayProfile) -> Option<TechId> {
     })
 }
 
-/// Whether the roll takes a bare key's action this frame (ADR 0170): the mixer's M (mute the
-/// selected strip) is a palm mute while the pointer is over the roll's grid with a drawing
-/// tool, on an instrument that plays one. X is bound bare to nothing.
-pub fn takes(
-    app: &crate::app::CantusApp,
-    ctx: &egui::Context,
-    action: crate::keymap::Action,
-) -> bool {
+/// fix-ui (reviews B-M5, B-L1) — whether the roll holds a bare `key` this frame: M (a palm
+/// mute) and X (a dead note) while the pointer is over the grid with the Draw or Paint tool,
+/// on a track whose profile plays the technique — and only while the roll is on screen (it
+/// was drawn this pass or the last, for the track being edited), so a closed roll never
+/// keeps the mixer's M. Everywhere else M mutes the selected strip and X raises the typing
+/// keyboard's octave, as before.
+pub fn takes_key(app: &crate::app::CantusApp, ctx: &egui::Context, key: egui::Key) -> bool {
     use super::Tool;
-    if action != crate::keymap::Action::ToggleStripMute {
-        return false;
-    }
+    let id = match key {
+        egui::Key::M => tech::PALM_MUTE,
+        egui::Key::X => tech::DEAD_NOTE,
+        _ => return false,
+    };
     let v = &app.piano_roll;
     if !matches!(v.tool, Tool::Draw | Tool::Paint) {
+        return false;
+    }
+    let now = crate::windows::pass_nr(ctx);
+    if v.shown_pass + 1 < now || v.shown_pass == 0 {
         return false;
     }
     let over = ctx
@@ -131,7 +234,17 @@ pub fn takes(
     over && v
         .profile
         .as_ref()
-        .is_some_and(|(_, _, p)| p.offers(tech::PALM_MUTE))
+        .is_some_and(|(_, t, p)| Some(*t) == app.selected_track && p.offers(id))
+}
+
+/// Whether the roll takes a bare key's action this frame (ADR 0170): the mixer's M (mute the
+/// selected strip) is a palm mute while drawing over the roll ([`takes_key`]).
+pub fn takes(
+    app: &crate::app::CantusApp,
+    ctx: &egui::Context,
+    action: crate::keymap::Action,
+) -> bool {
+    action == crate::keymap::Action::ToggleStripMute && takes_key(app, ctx, egui::Key::M)
 }
 
 /// The techniques a note drawn now is born with: the brush's, and a held key's over it.
@@ -155,6 +268,157 @@ pub fn keep_on_paste(notes: &mut [Note], profile: &PlayProfile) -> Dropped {
         }
     }
     all
+}
+
+/// What a paste or a move onto other tracks left out: the techniques (and direction and
+/// string) the targets do not play, and whether a linked copy was made unique for it.
+#[derive(Clone, Debug, Default)]
+pub struct Kept {
+    pub dropped: Dropped,
+    pub map: Option<TechMap>,
+    /// A linked clip had to become its own: its target plays less than its siblings.
+    pub unlinked: bool,
+}
+
+/// fix-ui (reviews B-M1, A-L4) — clips pasted, copied or moved onto other tracks keep what
+/// each target's profile plays (ADR 0170's one rule, `PlayProfile::keep`): an inserted
+/// clip's notes are kept in place; a clip moved to another track gets a `SetNoteTech` after
+/// its move, in the same batch (one undo step). A **linked** clip shares its notes with its
+/// siblings, so one that would lose something becomes unique first (born unique, or *Make
+/// unique* before its techniques change) — the siblings keep theirs.
+pub fn keep_across_tracks(
+    project: &cantus_core::Project,
+    commands: &mut Vec<cantus_core::Command>,
+) -> Kept {
+    use cantus_core::Command;
+    let prof_of = |track: cantus_core::TrackId| {
+        project.track(track).map(|t| {
+            (
+                cantus_core::play_profile_inst::profile_of(&t.instrument, t.tech_map.as_deref()),
+                t.tech_map.as_deref().cloned(),
+            )
+        })
+    };
+    let mut out = Kept::default();
+    let mut extra: Vec<(usize, Vec<Command>)> = Vec::new();
+    for (i, cmd) in commands.iter_mut().enumerate() {
+        match cmd {
+            Command::InsertClip { track, clip } => {
+                if let Some((prof, m)) = prof_of(*track) {
+                    let d = keep_on_paste(&mut clip.notes, &prof);
+                    if !d.is_empty() {
+                        out.map = out.map.take().or(m);
+                        if clip.link.take().is_some() {
+                            out.unlinked = true;
+                        }
+                    }
+                    out.dropped.merge(&d);
+                }
+            }
+            Command::MoveClipToTrack { from, to, clip } if from != to => {
+                let Some(c) = project.track(*from).and_then(|t| t.clip(*clip)) else {
+                    continue;
+                };
+                let Some((prof, m)) = prof_of(*to) else {
+                    continue;
+                };
+                let mut techs = Vec::new();
+                for n in &c.notes {
+                    if let Some(q) = n.tech {
+                        let (kept, d) = prof.keep(&q);
+                        if kept != n.tech {
+                            techs.push((n.id, kept));
+                        }
+                        out.dropped.merge(&d);
+                    }
+                }
+                if techs.is_empty() {
+                    continue;
+                }
+                out.map = out.map.take().or(m);
+                let mut after = Vec::new();
+                if c.link.is_some() {
+                    out.unlinked = true;
+                    after.push(Command::SetClipLink {
+                        track: *to,
+                        clip: *clip,
+                        link: None,
+                    });
+                }
+                after.push(Command::SetNoteTech {
+                    track: *to,
+                    clip: *clip,
+                    techs,
+                });
+                extra.push((i + 1, after));
+            }
+            Command::Batch {
+                commands: inner, ..
+            } => {
+                let k = keep_across_tracks(project, inner);
+                out.map = out.map.take().or(k.map);
+                out.unlinked |= k.unlinked;
+                out.dropped.merge(&k.dropped);
+            }
+            _ => {}
+        }
+    }
+    for (at, cmds) in extra.into_iter().rev() {
+        for (k, c) in cmds.into_iter().enumerate() {
+            commands.insert(at + k, c);
+        }
+    }
+    out
+}
+
+/// How long the paste's report card stays, seconds.
+pub const REPORT_SECS: f64 = 8.0;
+
+/// The card a paste that left techniques out shows (fix-ui, review B-M1): in the window's
+/// card stack, beside the status line's words, until its time is up or its ✕.
+#[derive(Clone, Debug)]
+pub struct PasteReport {
+    pub body: String,
+    /// The first technique left out: the card's picture.
+    pub mark: Option<TechId>,
+    pub at: std::time::Instant,
+}
+
+impl PasteReport {
+    pub fn live(&self, now: std::time::Instant) -> bool {
+        now.duration_since(self.at).as_secs_f64() < REPORT_SECS
+    }
+}
+
+/// Say what a paste or a move left out: the status line and the card (nothing when it kept
+/// everything).
+pub fn report(app: &mut crate::app::CantusApp, d: &Dropped, map: Option<&TechMap>) {
+    report_kept(
+        app,
+        &Kept {
+            dropped: d.clone(),
+            map: map.cloned(),
+            unlinked: false,
+        },
+    );
+}
+
+/// [`report`], for clips: a linked copy made unique is said too.
+pub fn report_kept(app: &mut crate::app::CantusApp, k: &Kept) {
+    let d = &k.dropped;
+    let Some(mut text) = dropped_text(d, k.map.as_ref()) else {
+        return;
+    };
+    if k.unlinked {
+        text.push(' ');
+        text.push_str(&t("roll.paste.unlinked"));
+    }
+    app.set_status(text.clone());
+    app.piano_roll.paste_report = Some(PasteReport {
+        body: text,
+        mark: d.techs.first().copied(),
+        at: std::time::Instant::now(),
+    });
 }
 
 /// The toast that reports what a paste dropped (`None` when it dropped nothing).
@@ -192,18 +456,15 @@ pub fn toolbar(
         .track(track)
         .and_then(|t| t.tech_map.as_deref().cloned());
     if !prof.techs.is_empty() {
-        let value = app
-            .piano_roll
-            .brush
-            .map_or_else(|| t("roll.brush.none"), |b| tech_name(b, map.as_ref()));
+        let current = app.settings.roll.brush(&prof);
+        let value = current.map_or_else(|| t("roll.brush.none"), |b| tech_name(b, map.as_ref()));
         let caption = t("roll.brush");
         if let Some(r) = bar.field(ui, id.with("brush"), Some(&caption), &value, 96.0, || {
             t("roll.brush.tip")
         }) {
-            let current = app.piano_roll.brush;
             egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
                 if let Some(pick) = brush_menu(ui, &prof, map.as_ref(), current) {
-                    app.piano_roll.brush = pick;
+                    set_brush(app, track, pick);
                     ui.close();
                 }
             });
@@ -234,6 +495,93 @@ pub fn toolbar(
     }
 }
 
+/// The accents and humanises the strum menu offers, 0…1 (fix-ui, review B-M4).
+const ACCENTS: [f32; 4] = [0.0, 0.15, 0.3, 0.5];
+const HUMANISES: [f32; 4] = [0.0, 0.1, 0.2, 0.4];
+
+/// One row of the strum menu and what it does.
+#[derive(Copy, Clone, Debug, PartialEq)]
+enum StrumPick {
+    Down,
+    Up,
+    /// Arm the line: the next drag over the chords strums them (fix-ui, review B-M4).
+    Line,
+    Spread(f32),
+    Accent(f32),
+    Humanise(f32),
+    Strip(&'static str),
+    Rhythm,
+}
+
+/// A strum menu row: its words (a locale key or a value's words) and how it is drawn.
+enum Row {
+    Act(Option<&'static str>, String, Check),
+    Band(&'static str),
+    Sep,
+}
+
+impl Row {
+    fn item(&self) -> Item<'_> {
+        match self {
+            Row::Act(key, words, check) => Item::Action {
+                label: key.map_or(Src::Str(words), Src::Key),
+                check: *check,
+                shortcut: None,
+                submenu: false,
+                enabled: true,
+            },
+            Row::Band(k) => Item::Band(Src::Key(k)),
+            Row::Sep => Item::Separator,
+        }
+    }
+}
+
+/// The strum menu's rows: the strokes, the line, the spread, accent and humanise beside it,
+/// the rhythm strips and *fill with the rhythm*.
+fn strum_rows(v: &super::PianoRollView) -> Vec<(Option<StrumPick>, Row)> {
+    let key = |k: &'static str, c: Check| Row::Act(Some(k), String::new(), c);
+    let words = |w: String, c: Check| Row::Act(None, w, c);
+    let pct = |v: f32| format!("{:.0} %", v * 100.0);
+    let mut rows = vec![
+        (Some(StrumPick::Down), key("roll.strum.down", Check::Off)),
+        (Some(StrumPick::Up), key("roll.strum.up", Check::Off)),
+        (
+            Some(StrumPick::Line),
+            key("roll.strum.line", Check::Radio(v.strum_line)),
+        ),
+        (None, Row::Band("roll.strum.spread")),
+    ];
+    for ms in SPREADS {
+        let c = Check::Radio(v.strum.spread_ms == ms);
+        rows.push((Some(StrumPick::Spread(ms)), words(format!("{ms:.0} ms"), c)));
+    }
+    rows.push((None, Row::Band("roll.strum.accent")));
+    for x in ACCENTS {
+        let c = Check::Radio(v.strum.accent == x);
+        rows.push((Some(StrumPick::Accent(x)), words(pct(x), c)));
+    }
+    rows.push((None, Row::Band("roll.strum.humanise")));
+    for x in HUMANISES {
+        let c = Check::Radio(v.strum.humanise == x);
+        rows.push((Some(StrumPick::Humanise(x)), words(pct(x), c)));
+    }
+    rows.push((None, Row::Band("roll.strum.rhythm")));
+    for strip in STRIPS {
+        let glyphs: String = super::strum::Stroke::parse(strip)
+            .iter()
+            .map(|k| k.glyph())
+            .collect();
+        let c = Check::Radio(v.strip == strip);
+        rows.push((Some(StrumPick::Strip(strip)), words(glyphs, c)));
+    }
+    rows.push((None, Row::Sep));
+    rows.push((
+        Some(StrumPick::Rhythm),
+        key("roll.strum.apply_rhythm", Check::Off),
+    ));
+    rows
+}
+
 /// The strum menu; `Some(true)` when it did something that closes it.
 fn strum_menu(
     app: &mut crate::app::CantusApp,
@@ -241,69 +589,47 @@ fn strum_menu(
     track: cantus_core::TrackId,
     clip: cantus_core::ClipId,
 ) -> Option<bool> {
-    let spread_names: Vec<String> = SPREADS.iter().map(|v| format!("{v:.0} ms")).collect();
-    let strip_names: Vec<String> = STRIPS
-        .iter()
-        .map(|s| {
-            super::strum::Stroke::parse(s)
-                .iter()
-                .map(|k| k.glyph())
-                .collect()
-        })
-        .collect();
-    let v = &app.piano_roll;
-    let mut items: Vec<Item<'_>> = Vec::new();
-    fn act(label: Src<'_>, check: Check) -> Item<'_> {
-        Item::Action {
-            label,
-            check,
-            shortcut: None,
-            submenu: false,
-            enabled: true,
-        }
-    }
-    items.push(act(Src::Key("roll.strum.down"), Check::Off));
-    items.push(act(Src::Key("roll.strum.up"), Check::Off));
-    items.push(Item::Band(Src::Key("roll.strum.spread")));
-    for (i, n) in spread_names.iter().enumerate() {
-        items.push(act(
-            Src::Str(n),
-            Check::Radio(v.strum.spread_ms == SPREADS[i]),
-        ));
-    }
-    items.push(Item::Band(Src::Key("roll.strum.rhythm")));
-    for (i, n) in strip_names.iter().enumerate() {
-        items.push(act(Src::Str(n), Check::Radio(v.strip == STRIPS[i])));
-    }
-    items.push(Item::Separator);
-    items.push(act(Src::Key("roll.strum.apply_rhythm"), Check::Off));
+    let rows = strum_rows(&app.piano_roll);
+    let items: Vec<Item<'_>> = rows.iter().map(|(_, r)| r.item()).collect();
     let (_, clicks) = kit::widgets::menu_list(ui, &items, 220.0);
-    let i = clicks.clicked?;
-    let (n_s, n_r) = (SPREADS.len(), STRIPS.len());
-    match i {
-        0 | 1 => {
-            let dir = if i == 0 {
-                cantus_core::note_art::Bow::Down
+    let pick = rows.get(clicks.clicked?)?.0?;
+    Some(strum_pick(app, track, clip, pick))
+}
+
+/// Do what a strum menu row says; whether it closes the menu.
+fn strum_pick(
+    app: &mut crate::app::CantusApp,
+    track: cantus_core::TrackId,
+    clip: cantus_core::ClipId,
+    pick: StrumPick,
+) -> bool {
+    use cantus_core::note_art::Bow;
+    let v = &mut app.piano_roll;
+    match pick {
+        StrumPick::Down | StrumPick::Up => {
+            let dir = if pick == StrumPick::Down {
+                Bow::Down
             } else {
-                cantus_core::note_art::Bow::Up
+                Bow::Up
             };
             apply_strum(app, track, clip, dir);
-            Some(true)
+            return true;
         }
-        i if (3..3 + n_s).contains(&i) => {
-            app.piano_roll.strum.spread_ms = SPREADS[i - 3];
-            Some(false)
+        StrumPick::Line => {
+            v.strum_line = !v.strum_line;
+            return true;
         }
-        i if (4 + n_s..4 + n_s + n_r).contains(&i) => {
-            app.piano_roll.strip = STRIPS[i - 4 - n_s].to_string();
-            Some(false)
-        }
-        i if i == 5 + n_s + n_r => {
+        StrumPick::Rhythm => {
             apply_rhythm(app, track, clip);
-            Some(true)
+            return true;
         }
-        _ => None,
+        StrumPick::Spread(x) => v.strum.spread_ms = x,
+        StrumPick::Accent(x) => v.strum.accent = x,
+        StrumPick::Humanise(x) => v.strum.humanise = x,
+        StrumPick::Strip(x) => v.strip = x.to_string(),
     }
+    store_prefs(app);
+    false
 }
 
 /// The song's ticks a millisecond at its tempo.
@@ -327,24 +653,217 @@ fn selected(
         .collect()
 }
 
-/// Strum the selected chord (ADR 0170): one `SetNotes`, one undo step.
+/// fix-ui (review B-M3) — notes grouped into the chords a guitarist strikes: a chord is the
+/// notes that start while its first note still sounds and within half a beat of it (a
+/// strummed chord's spread notes are one chord again; the next chord starts a new one).
+pub fn chords(notes: &[Note]) -> Vec<Vec<Note>> {
+    let mut sorted: Vec<&Note> = notes.iter().collect();
+    sorted.sort_by_key(|n| (n.start, n.pitch, n.id));
+    let half = cantus_core::time::Ticks(cantus_core::time::PPQ / 2);
+    let mut out: Vec<Vec<Note>> = Vec::new();
+    for n in sorted {
+        match out.last_mut() {
+            Some(g) if n.start < g[0].end() && n.start - g[0].start <= half => g.push(n.clone()),
+            _ => out.push(vec![n.clone()]),
+        }
+    }
+    out
+}
+
+/// Strum `notes` chord by chord with `s`: the notes changed, every chord of two or more.
+fn strummed(notes: &[Note], s: &super::strum::Strum, tpm: f64) -> Vec<Note> {
+    chords(notes)
+        .into_iter()
+        .filter(|c| c.len() >= 2)
+        .flat_map(|c| super::strum::strum(&c, s, tpm))
+        .collect()
+}
+
+/// Strum the selected chords (ADR 0170), each on its own (fix-ui, review B-M3): one
+/// `SetNotes`, one undo step.
 pub fn apply_strum(
     app: &mut crate::app::CantusApp,
     track: cantus_core::TrackId,
     clip: cantus_core::ClipId,
     dir: cantus_core::note_art::Bow,
 ) -> bool {
-    let chord = selected(app, track, clip);
-    if chord.len() < 2 {
-        app.set_status(t("roll.strum.none"));
-        return false;
-    }
     let s = super::strum::Strum {
         dir,
         ..app.piano_roll.strum
     };
-    let notes = super::strum::strum(&chord, &s, ticks_per_ms(app));
+    let notes = strummed(&selected(app, track, clip), &s, ticks_per_ms(app));
+    if notes.is_empty() {
+        app.set_status(t("roll.strum.none"));
+        return false;
+    }
     app.exec(cantus_core::Command::SetNotes { track, clip, notes })
+}
+
+/// fix-ui (review B-M4) — a strum drawn as a line over the chords: the chords whose notes
+/// start in the line's span of time and sit on the rows it crosses are strummed; drawn up
+/// the screen (from the low strings) a down strum, down the screen an up strum; a line
+/// that leans across time sets the spread (its length over the strings), a vertical one
+/// keeps the spread chosen. One undo step. `from`/`to` are content beats and pitches.
+pub fn strum_line(
+    app: &mut crate::app::CantusApp,
+    track: cantus_core::TrackId,
+    clip: cantus_core::ClipId,
+    from: (f32, u8),
+    to: (f32, u8),
+) -> bool {
+    use cantus_core::note_art::Bow;
+    let Some(c) = app.project().track(track).and_then(|t| t.clip(clip)) else {
+        return false;
+    };
+    let (b0, b1) = (from.0.min(to.0), from.0.max(to.0));
+    let (lo, hi) = (from.1.min(to.1), from.1.max(to.1));
+    let slack = 0.125;
+    let crossed: Vec<Note> = c
+        .notes
+        .iter()
+        .filter(|n| {
+            let b = n.start.as_beats_f64() as f32;
+            b >= b0 - slack && b <= b1 + slack && n.pitch >= lo && n.pitch <= hi
+        })
+        .cloned()
+        .collect();
+    let dir = if to.1 >= from.1 { Bow::Down } else { Bow::Up };
+    let mut s = super::strum::Strum {
+        dir,
+        ..app.piano_roll.strum
+    };
+    let tpm = ticks_per_ms(app);
+    let strings = crossed
+        .iter()
+        .map(|n| n.pitch)
+        .collect::<std::collections::BTreeSet<_>>();
+    let span_ms = (b1 - b0) as f64 * cantus_core::time::PPQ as f64 / tpm;
+    if span_ms >= 4.0 && strings.len() >= 2 {
+        s.spread_ms = (span_ms / (strings.len() - 1) as f64).clamp(2.0, 120.0) as f32;
+    }
+    let notes = strummed(&crossed, &s, tpm);
+    if notes.is_empty() {
+        app.set_status(t("roll.strum.none"));
+        return false;
+    }
+    app.exec(cantus_core::Command::SetNotes { track, clip, notes })
+}
+
+/// The line's gesture in the grid while it is armed: a drag draws it, letting go strums.
+/// `true` when it took the pointer (the tools then leave it alone).
+pub(super) fn strum_line_input(
+    app: &mut crate::app::CantusApp,
+    ui: &egui::Ui,
+    geo: &super::Geo<'_>,
+    resp: &egui::Response,
+    track: cantus_core::TrackId,
+    clip: cantus_core::ClipId,
+) -> bool {
+    if !app.piano_roll.strum_line {
+        return false;
+    }
+    if resp.hovered() {
+        crate::kit::hint::set_text(
+            ui.ctx(),
+            &t("roll.strum.line"),
+            &t("roll.strum.line_tip"),
+            crate::kit::hint::Caps::NONE,
+        );
+        ui.ctx().set_cursor_icon(egui::CursorIcon::Crosshair);
+    }
+    if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+        app.piano_roll.strum_line = false;
+        app.piano_roll.strum_drag = None;
+        return true;
+    }
+    let press = ui.input(|i| i.pointer.press_origin());
+    if resp.drag_started_by(egui::PointerButton::Primary) {
+        if let Some(p) = press {
+            app.piano_roll.strum_drag = Some((p, p));
+        }
+    }
+    if resp.dragged_by(egui::PointerButton::Primary) {
+        if let (Some(d), Some(p)) = (
+            app.piano_roll.strum_drag.as_mut(),
+            resp.interact_pointer_pos(),
+        ) {
+            d.1 = p;
+        }
+    }
+    if resp.drag_stopped() {
+        if let Some((p0, p1)) = app.piano_roll.strum_drag.take() {
+            let at = |p: egui::Pos2| (geo.beats(p.x), geo.pitch_at(p.y));
+            if strum_line(app, track, clip, at(p0), at(p1)) {
+                app.piano_roll.strum_line = false;
+            }
+        }
+    }
+    true
+}
+
+/// The line while it is drawn.
+pub(super) fn paint_strum_line(
+    b: &mut crate::kit::Brush,
+    v: &super::PianoRollView,
+    s: &crate::kit::Style,
+) {
+    if let Some((p0, p1)) = v.strum_drag {
+        b.segment(p0, p1, 2.0 * s.k, s.t.highlight, true);
+        b.dot(p1, 3.0 * s.k, s.t.highlight);
+    }
+}
+
+/// fix-ui (review B-M4) — the keys a track's live zone or its hosted map's key-switches
+/// take: greyed on the roll's keyboard (they choose techniques, they play no note).
+pub fn hidden_keys(app: &crate::app::CantusApp, track: cantus_core::TrackId) -> Vec<(u8, u8)> {
+    let mut out = Vec::new();
+    if let Some((_, t, p)) = &app.piano_roll.profile {
+        if *t == track {
+            out.extend(p.hidden_keys);
+        }
+    }
+    if let Some(live) = app
+        .project()
+        .track(track)
+        .and_then(|t| t.score.live.as_ref())
+    {
+        let keys = live.keys.iter().map(|k| k.key);
+        if let (Some(lo), Some(hi)) = (keys.clone().min(), keys.max()) {
+            out.push((lo, hi));
+        }
+    }
+    out
+}
+
+/// The greyed band over those keys on the keyboard.
+pub(super) fn paint_hidden(
+    b: &mut crate::kit::Brush,
+    geo: &super::Geo<'_>,
+    keys: egui::Rect,
+    ranges: &[(u8, u8)],
+    s: &crate::kit::Style,
+) {
+    for (lo, hi) in ranges {
+        let (Some(a), Some(z)) = (geo.axis.lane_of(*lo), geo.axis.lane_of(*hi)) else {
+            continue;
+        };
+        let (a, z) = (a.min(z), a.max(z));
+        let r = egui::Rect::from_min_max(
+            egui::pos2(keys.left(), geo.y(z as f32 + 1.0)),
+            egui::pos2(keys.right(), geo.y(a as f32)),
+        );
+        let r = b.snap_rect(r.intersect(keys));
+        if r.height() <= 0.0 {
+            continue;
+        }
+        b.rect(
+            r,
+            crate::kit::Fill::Solid(crate::kit::color::with_alpha(s.t.panel, 0.78)),
+        );
+        let px = b.px();
+        b.hline(r.left(), r.right(), r.top(), px, s.t.text_dim);
+        b.hline(r.left(), r.right(), r.bottom(), px, s.t.text_dim);
+    }
 }
 
 /// Fill the selection's span with the rhythm strip, a stroke a grid step (ADR 0170): the

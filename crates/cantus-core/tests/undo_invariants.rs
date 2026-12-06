@@ -5205,6 +5205,7 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
             .collect();
     }
     settings.all_rows = r2.below(2) == 0;
+    settings.tab_open = [None, Some(true), Some(false)][r2.below(3) as usize]; // r45 fix-ui (schema 95)
     if r2.below(3) == 0 {
         use cantus_core::notation::{LiveKey, LivePedal, LiveTech};
         settings.live = Some(LiveTech {

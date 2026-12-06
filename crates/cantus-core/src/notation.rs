@@ -159,6 +159,11 @@ pub struct ScoreSettings {
     /// r45:roll-views (schema 94) — playing techniques live: a key-switch zone and a pedal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub live: Option<LiveTech>, // r45:roll-views
+    /// fix-ui (round 45, schema 95; review B-L5) — whether this track's tab lane is open
+    /// under the roll: `None` follows the instrument (open for a fretted part), each track
+    /// its own, kept with the song as the take and pitch lanes are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tab_open: Option<bool>, // fix-ui
 }
 
 /// r45:roll-views — the longest drum name kept, and the most names a track holds.

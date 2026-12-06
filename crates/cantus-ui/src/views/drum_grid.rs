@@ -54,10 +54,35 @@ pub fn is_kit(track: &Track) -> bool {
         || profile_of(&track.instrument, track.tech_map.as_deref()).family == Family::Drums
 }
 
-/// The grid's rows for a clip, lowest key first (the roll's order, bottom up): the used
-/// rows, or every named one with `all`; a key the part plays that nothing names keeps a row
-/// under its note name. `None` when the track is not a kit (the roll stays a keyboard).
-pub fn rows(track: &Track, clip: &Clip, all: bool) -> Option<Vec<Row>> {
+/// A kit's standard pieces by General MIDI's keys: kick, snare, the hi-hat closed and open,
+/// the six toms, crash and ride (fix-ui, review B-H1).
+pub const STANDARD: [u8; 12] = [36, 38, 42, 46, 41, 43, 45, 47, 48, 50, 49, 51];
+
+/// Fewer used pieces than this and the grid shows the kit's standard pieces too: a part
+/// being started needs rows to draw into, not only the one it has.
+pub const FEW: usize = 4;
+
+/// The kit's standard pieces among its named keys; a kit that names fewer than [`FEW`] of
+/// them (Pulsus's own pads) gives every named key.
+fn standard(named: &[(u8, String)]) -> Vec<u8> {
+    let std: Vec<u8> = named
+        .iter()
+        .map(|(k, _)| *k)
+        .filter(|k| STANDARD.contains(k))
+        .collect();
+    if std.len() >= FEW {
+        std
+    } else {
+        named.iter().map(|(k, _)| *k).collect()
+    }
+}
+
+/// The grid's rows for a clip, lowest key first (the roll's order, bottom up). A part using
+/// fewer than [`FEW`] pieces shows the kit's standard pieces and the used ones; a part using
+/// more shows its used rows; `all` every named one; `extra` the pieces the user added as
+/// rows (*+ Row*) in every case. A key the part plays that nothing names keeps a row under
+/// its note name. `None` when the track is not a kit (the roll stays a keyboard).
+pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<Row>> {
     if !is_kit(track) {
         return None;
     }
@@ -67,18 +92,18 @@ pub fn rows(track: &Track, clip: &Clip, all: bool) -> Option<Vec<Row>> {
     used.sort_unstable();
     used.dedup();
     let mut keys: Vec<u8> = if all {
-        named
-            .iter()
-            .map(|(k, _)| *k)
-            .chain(used.iter().copied())
-            .collect()
+        named.iter().map(|(k, _)| *k).collect()
+    } else if used.len() < FEW {
+        standard(&named)
     } else {
-        used.clone()
+        Vec::new()
     };
+    keys.extend(used.iter().copied());
+    keys.extend(extra.iter().copied());
     keys.sort_unstable();
     keys.dedup();
     if keys.is_empty() {
-        // An empty part still shows its kit to draw into.
+        // A kit that names nothing still shows a keyboard's worth to draw into.
         keys = named.iter().map(|(k, _)| *k).collect();
     }
     Some(
@@ -149,9 +174,10 @@ pub fn tympanum_names(track: &Track) -> Option<Vec<(u8, String)>> {
     (!out.is_empty()).then_some(out)
 }
 
-/// The rows the roll shows for the selected clip of `track` (its settings' *All rows*).
-pub fn axis_rows(track: &Track, clip: &Clip) -> Option<Vec<(u8, String)>> {
-    rows(track, clip, track.score.all_rows)
+/// The rows the roll shows for the selected clip of `track` (its settings' *All rows*, and
+/// the pieces the user added).
+pub fn axis_rows(track: &Track, clip: &Clip, extra: &[u8]) -> Option<Vec<(u8, String)>> {
+    rows(track, clip, track.score.all_rows, extra)
         .map(|r| r.into_iter().map(|r| (r.key, r.name)).collect())
 }
 
@@ -217,10 +243,95 @@ pub fn toolbar(
             84.0,
             || t("roll_views.all_rows_tip"),
         );
+        let all = st.all_rows;
         if r.is_some_and(|r| r.clicked()) {
             let mut s2 = st;
             s2.all_rows = !s2.all_rows;
             app.set_track_score(track, s2);
         }
+        if !all {
+            add_row(app, ui, bar, id, track);
+        }
     }
+}
+
+/// The kit's pieces the grid does not show for the selected clip: what *+ Row* offers.
+pub fn missing(app: &CantusApp, track: TrackId) -> Vec<Row> {
+    let Some(tr) = app.project().track(track) else {
+        return Vec::new();
+    };
+    let Some(clip) = app.selected_clip.and_then(|c| tr.clip(c)) else {
+        return Vec::new();
+    };
+    let extra = extra_of(app, track);
+    let shown = rows(tr, clip, false, &extra).unwrap_or_default();
+    let mut out: Vec<Row> = rows(tr, clip, true, &[])
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|r| !shown.iter().any(|s| s.key == r.key))
+        .collect();
+    // The standard pieces first (a kick, a snare, the hats …), then the rest by key.
+    out.sort_by_key(|r| (!STANDARD.contains(&r.key), r.key));
+    out
+}
+
+fn extra_of(app: &CantusApp, track: TrackId) -> Vec<u8> {
+    app.piano_roll
+        .extra_rows
+        .iter()
+        .filter(|(t, _)| *t == track)
+        .map(|(_, k)| *k)
+        .collect()
+}
+
+/// A piece added as a row (shown from now on, before a note is on it).
+pub fn add_piece(app: &mut CantusApp, track: TrackId, key: u8) {
+    if !app.piano_roll.extra_rows.contains(&(track, key)) {
+        app.piano_roll.extra_rows.push((track, key));
+    }
+    app.piano_roll.forget_axis();
+}
+
+/// fix-ui (review B-H1) — *+ Row*: a piece of the kit the grid does not show yet, added as a
+/// row to draw into (there is always a way to add one without showing all of them).
+fn add_row(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    bar: &mut super::clips_chrome::Toolbar,
+    id: egui::Id,
+    track: TrackId,
+) {
+    use crate::i18n::t;
+    use crate::kit::menu::{Check, Item};
+    use crate::kit::text::Src;
+    let missing = missing(app, track);
+    if missing.is_empty() {
+        return;
+    }
+    let Some(r) = bar.word(
+        ui,
+        id.with("add-row"),
+        &t("roll_views.add_row"),
+        64.0,
+        || t("roll_views.add_row_tip"),
+    ) else {
+        return;
+    };
+    egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
+        let items: Vec<Item<'_>> = missing
+            .iter()
+            .map(|row| Item::Action {
+                label: Src::Str(&row.name),
+                check: Check::None,
+                shortcut: None,
+                submenu: false,
+                enabled: true,
+            })
+            .collect();
+        let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 220.0);
+        if let Some(i) = clicks.clicked {
+            add_piece(app, track, missing[i].key);
+            ui.close();
+        }
+    });
 }

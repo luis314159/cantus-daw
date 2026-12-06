@@ -576,10 +576,8 @@ impl CantusApp {
         }) {
             self.selected_notes = made;
             // r45:roll — what the paste left out, said (ADR 0170).
-            if let Some(text) = crate::views::piano_roll::tech::dropped_text(&dropped, map.as_ref())
-            {
-                self.set_status(text);
-            }
+            // fix-ui (review B-M1): the status line and the card.
+            crate::views::piano_roll::tech::report(self, &dropped, map.as_ref());
         }
     }
 
@@ -615,10 +613,16 @@ impl CantusApp {
                 let same = board.origin == self.clipboard_origin();
                 let base = self.audio_base().map(Path::to_path_buf);
                 let linked = self.settings.link_copies;
-                let out = self.with_ids(|project, ids| {
+                let mut out = self.with_ids(|project, ids| {
                     let plans = plan_sources(project, board, same, base.as_deref(), ids);
                     cb::paste_clips(project, board, same, row, at, &plans, linked, ids)
                 });
+                // fix-ui (reviews A-L4, B-M1): each target keeps what it plays, the rest said.
+                let kept = crate::views::piano_roll::tech::keep_across_tracks(
+                    self.project(),
+                    &mut out.commands,
+                );
+                crate::views::piano_roll::tech::report_kept(self, &kept);
                 // r40:ripple — with the ripple mode on, the paste goes in: what followed moves on.
                 if let Some(cmd) = self.rippled_paste(at, &out.commands, &out.made) {
                     if self.exec(cmd) && !out.made.is_empty() {
@@ -640,14 +644,17 @@ impl CantusApp {
                 // The controllers copied with the notes (ADR 0068).
                 clip.lanes = cantus_core::clip_lanes::edit::paste(&[], lanes, Ticks::ZERO);
                 let made = vec![(track, clip.id)];
-                self.exec_clip_batch(
-                    "cmd.paste_clips",
-                    vec![Command::InsertClip {
-                        track,
-                        clip: Box::new(clip),
-                    }],
-                    made,
+                let mut commands = vec![Command::InsertClip {
+                    track,
+                    clip: Box::new(clip),
+                }];
+                // fix-ui (reviews A-L4, B-M1): the target keeps what it plays, the rest said.
+                let kept = crate::views::piano_roll::tech::keep_across_tracks(
+                    self.project(),
+                    &mut commands,
                 );
+                crate::views::piano_roll::tech::report_kept(self, &kept);
+                self.exec_clip_batch("cmd.paste_clips", commands, made);
             }
         }
         self.focus_arrangement();

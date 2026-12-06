@@ -20,7 +20,15 @@ fn main() {
     let dir = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
     let filters: Vec<String> = args.collect();
     std::fs::create_dir_all(&dir).expect("output dir");
-    for part in ["guitar", "guitar-staff", "bass", "drums", "drums-all"] {
+    // fix-ui: "drums-start" — a part begun (a kick and a snare): the kit's standard pieces.
+    for part in [
+        "guitar",
+        "guitar-staff",
+        "bass",
+        "drums",
+        "drums-all",
+        "drums-start",
+    ] {
         for theme in ["night", "paper"] {
             for lang in [Locale::En, Locale::Es] {
                 for scale in [1.0f32, 1.25] {
@@ -167,6 +175,12 @@ fn shoot(path: &std::path::Path, part: &str, theme: &str, scale: f32) {
     let mut song = match part {
         "bass" => bass(),
         "drums" | "drums-all" => drums(),
+        "drums-start" => {
+            let mut p = drums();
+            let c = &mut p.tracks[0].clips[0];
+            c.notes.retain(|n| n.pitch == 36 || n.pitch == 38);
+            p
+        }
         _ => guitar(),
     };
     if part == "drums-all" {

@@ -146,3 +146,27 @@ per group; `from_art`/`art()` exact for every old combination; the words' serde)
 `SetNoteTech` and `SetTechMap` arms; the schema-91 migration over every older fixture (the marks
 of v81–v90 read back the same `NoteArt`); `fixtures/v91.cantus` and `v92.cantus`; the bowed and
 recorded-strings tests of rounds 42–43 unchanged.
+
+## Amendment — the first review's fixes (round 45, `fix-ui`, 2026-12-06)
+
+The integrated review (`docs/round45/review-roll-1.md`) found the brush, the note's menu and the
+paste report short of this decision. Decided by the integrator under the owner's mandate:
+
+- **The brush is per playing family**, kept in the settings (`RollPrefs::brushes`): a technique
+  chosen on a guitar stays with plucked tracks; a track whose profile does not offer the
+  family's brush is never stamped with it, and its field shows that family's own choice.
+- **The note's menu is the profile's** (*Techniques*): each group's techniques as check rows (a
+  checked one, clicked, is taken away), the direction and the string where the profile takes
+  them, *Remove techniques*, and a value field for a technique that takes one (clamped to its
+  `Param::range`). The bowed view (`set_art`) is no longer called by the roll: a direction and a
+  string change only by their own rows.
+- **A lane stroke toggles**: one that starts on a note holding the brush's technique takes it
+  away from every note it crosses; otherwise it paints it on. One undo step a stroke.
+- **Moving or copying clips between tracks** keeps what each target plays, as pasting does
+  (`keep_across_tracks`: a `SetNoteTech` after a move, in its undo step; a linked clip is left
+  whole). The report is a card in the window's stack as well as the status line.
+- **The strum** strums each chord of a selection on its own (`chords`), and can be drawn as a
+  line (its direction from the line, its spread from the line's lean). Accent and humanise
+  are the menu's rows beside the spread; all three are kept in the settings.
+- **The held keys** count only while the roll is on screen for the track being edited; X is
+  the roll's there as M is, and the typing keyboard does not see it.

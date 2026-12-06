@@ -584,7 +584,9 @@ fn midi_passes<'n>(plan: &'n PassPlan, notes: &'n [RecordedNote]) -> Vec<MidiPas
     out
 }
 
-fn new_note(n: &RecordedNote, content: Ticks, ids: Ids) -> Note {
+/// A recorded note as a note of `tid`'s take: its live techniques only on the track whose
+/// zone chose them (fix-ui, review B-L3).
+fn new_note(n: &RecordedNote, content: Ticks, tid: TrackId, ids: Ids) -> Note {
     Note {
         id: NoteId(ids()),
         start: content,
@@ -593,8 +595,8 @@ fn new_note(n: &RecordedNote, content: Ticks, ids: Ids) -> Note {
         velocity: n.velocity.clamp(1, 127),
         muted: false,
         release: n.release.min(127),
-        expr: n.expr.clone(), // r33:mpe,
-        tech: n.tech,         // r45:roll-views — chosen live (ADR 0172)
+        expr: n.expr.clone(),                                    // r33:mpe,
+        tech: n.tech.filter(|(t, _)| *t == tid).map(|(_, q)| q), // r45:roll-views — chosen live (ADR 0172)
     }
 }
 
@@ -618,6 +620,7 @@ fn bar_window(project: &Project, plan: &PassPlan, start: Ticks, end: Ticks) -> (
 fn midi_clip(
     project: &Project,
     plan: &PassPlan,
+    tid: TrackId,
     pass: &MidiPass<'_>,
     name: String,
     ids: Ids,
@@ -628,7 +631,7 @@ fn midi_clip(
     let mut notes: Vec<Note> = pass
         .notes
         .iter()
-        .map(|n| new_note(n, n.start - origin, ids))
+        .map(|n| new_note(n, n.start - origin, tid, ids))
         .collect();
     notes.sort_by_key(|n| (n.start, n.pitch));
     Clip {
@@ -713,7 +716,7 @@ fn overdub(
                 clip: clip.id,
                 notes: all
                     .iter()
-                    .map(|n| new_note(n, clip.content_of(n.start), ids))
+                    .map(|n| new_note(n, clip.content_of(n.start), tid, ids))
                     .collect(),
             });
             // The controllers played over it, written into its lanes (ADR 0068).
@@ -738,7 +741,7 @@ fn overdub(
                 notes: all,
                 controls: all_controls,
             };
-            let clip = midi_clip(&sim.project, plan, &merged, name, ids);
+            let clip = midi_clip(&sim.project, plan, tid, &merged, name, ids);
             sim.push(vec![Command::InsertClip {
                 track: tid,
                 clip: Box::new(clip),
@@ -783,7 +786,7 @@ fn midi_takes(
             .enumerate()
             .map(|(k, p)| {
                 let name = name_for(sim, tid, k as u32);
-                midi_clip(&sim.project, plan, p, name, ids)
+                midi_clip(&sim.project, plan, tid, p, name, ids)
             })
             .collect();
         lay(sim, tid, clips, plan.mode, ids)?;

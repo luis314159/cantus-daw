@@ -2361,6 +2361,15 @@ fn main() {
             .apply(&mut p)
             .expect("schema 94's settings");
     }
+    // r45 fix-ui — Schema 95 (review B-L5): the first track's tab lane closed by hand.
+    if upto >= 95 {
+        let track = p.tracks[0].id;
+        let mut settings = p.tracks[0].score.clone();
+        settings.tab_open = Some(false);
+        Command::SetTrackScore { track, settings }
+            .apply(&mut p)
+            .expect("schema 95's settings");
+    }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with
     // the content key of what it holds — computed last, after every block above.

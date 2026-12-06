@@ -35,8 +35,10 @@ pub struct RecordedNote {
     pub release: u8,
     /// What an MPE controller played on it (ADR 0080); `None` for any other note. // r33:mpe
     pub expr: Option<Box<cantus_core::model::note_expr::NoteExpr>>, // r33:mpe
-    /// r45:roll-views — the techniques chosen live when it was played (ADR 0172).
-    pub tech: Option<cantus_core::play_profile::NoteTech>, // r45:roll-views
+    /// r45:roll-views — the techniques chosen live when it was played (ADR 0172), and the
+    /// track whose zone or pedal chose them: only that track's take carries them (fix-ui,
+    /// review B-L3 — every armed track records the same input).
+    pub tech: Option<(cantus_core::TrackId, cantus_core::play_profile::NoteTech)>, // r45:roll-views
 }
 
 /// A controller played while recording (ADR 0068): where it was heard, what it drives and

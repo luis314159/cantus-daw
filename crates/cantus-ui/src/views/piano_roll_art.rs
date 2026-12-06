@@ -16,57 +16,76 @@ use crate::kit::hint::{self, Caps};
 use crate::kit::text::Src;
 use crate::kit::{self, Brush, Fill, Style};
 use crate::views::ticks_to_beats;
-use cantus_core::note_art::{Articulation, Bow, BowPart, BowStart, NoteArt};
+use cantus_core::note_art::{Articulation, Bow};
+use cantus_core::play_profile::{Group, NoteTech, Tech, TechId};
+use cantus_core::play_profile_inst::{Family, PlayProfile};
 use cantus_core::{Clip, ClipId, Command, NoteId, TrackId};
 use egui::{pos2, vec2, Color32, Pos2, Rect};
 
-/// A choice from the note's menu.
+/// fix-ui (review B-H3) — a choice from a note's *Techniques* menu, built from the track's
+/// playing profile.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub enum Change {
-    /// The articulation (`None`: the instrument decides — the bow goes with it).
-    Art(Option<Articulation>),
-    /// The bow (`None`: the instrument turns it); a note without an articulation becomes
-    /// a sustain.
-    Bow(Option<Bow>),
-    /// r42 arcus-expr (ADR 0162): where the bow comes from, which part of it plays, the
-    /// string (1 the highest) — `None`: the instrument's player decides. A note without an
-    /// articulation becomes a sustain.
-    Start(Option<BowStart>),
-    Part(Option<BowPart>),
+pub enum Pick {
+    /// Add the technique, or take it away when the clicked note holds it (a checked row).
+    Toggle(TechId),
+    /// Take every technique away; the direction and the string keep their own rows.
+    Clear,
+    /// The bow's or the pick's direction (`None`: the instrument's).
+    Dir(Option<Bow>),
+    /// The string, 1 the highest (`None`: the player's choice).
     String(Option<u8>),
+    /// A technique's value — a bend's cents, a slide's semitones, a harmonic's partial —
+    /// clamped to its range.
+    Value(TechId, i16),
 }
 
-/// The note's art after `change`.
-pub fn changed(old: Option<NoteArt>, change: Change) -> Option<NoteArt> {
-    let base = old.unwrap_or(NoteArt::of(Articulation::Sustain));
-    match change {
-        Change::Art(None) => None,
-        Change::Art(Some(a)) => Some(NoteArt {
-            articulation: a,
-            ..base
-        }),
-        Change::Bow(b) => Some(NoteArt { bow: b, ..base }),
-        Change::Start(v) => Some(NoteArt { start: v, ..base }),
-        Change::Part(v) => Some(NoteArt { part: v, ..base }),
-        Change::String(v) => Some(NoteArt { string: v, ..base }),
+/// A note's techniques after `pick`. A toggle `adds` when the clicked note did not hold it
+/// (then every note takes it) and removes it otherwise — the menu's one rule for a selection.
+pub fn picked(old: Option<NoteTech>, pick: Pick, adds: bool) -> Option<NoteTech> {
+    let mut n = old.unwrap_or(NoteTech::EMPTY);
+    match pick {
+        Pick::Toggle(id) if adds => n = n.with(Tech::of(id)),
+        Pick::Toggle(id) => n = n.without(id),
+        Pick::Clear => {
+            let (dir, string) = (n.dir, n.string);
+            n = NoteTech::EMPTY;
+            n.dir = dir;
+            n.string = string;
+        }
+        Pick::Dir(d) => n.dir = d,
+        Pick::String(v) => n.string = v,
+        Pick::Value(id, v) => {
+            if n.has(id) {
+                let (lo, hi) = id.def().map_or((0, 0), |d| d.param.range());
+                n = n.with(Tech::with(id, v.clamp(lo, hi)));
+            }
+        }
     }
+    n.non_empty()
 }
 
-/// The command that sets `change` on `ids` (the notes of `clip` they name), or `None` when
-/// it would change nothing.
-pub fn command(clip: &Clip, track: TrackId, ids: &[NoteId], change: Change) -> Option<Command> {
-    // r45:roll — the bowed view set through the note (ADR 0170): its other techniques stay.
-    let techs: Vec<(NoteId, Option<cantus_core::play_profile::NoteTech>)> = ids
+/// The command that applies `pick` to `ids` (the notes of `clip` they name), `hit` the
+/// clicked one; `None` when it would change nothing. One `SetNoteTech`, one undo step.
+pub fn command(
+    clip: &Clip,
+    track: TrackId,
+    ids: &[NoteId],
+    hit: NoteId,
+    pick: Pick,
+) -> Option<Command> {
+    let adds = match pick {
+        Pick::Toggle(id) => !clip
+            .note(hit)
+            .and_then(|n| n.tech)
+            .is_some_and(|q| q.has(id)),
+        _ => true,
+    };
+    let techs: Vec<(NoteId, Option<NoteTech>)> = ids
         .iter()
         .filter_map(|id| clip.note(*id))
         .filter_map(|n| {
-            let old = n.art();
-            let new = changed(old, change);
-            (new != old).then(|| {
-                let mut m = n.clone();
-                m.set_art(new);
-                (n.id, m.tech)
-            })
+            let new = picked(n.tech, pick, adds);
+            (new != n.tech).then_some((n.id, new))
         })
         .collect();
     (!techs.is_empty()).then_some(Command::SetNoteTech {
@@ -76,14 +95,14 @@ pub fn command(clip: &Clip, track: TrackId, ids: &[NoteId], change: Change) -> O
     })
 }
 
-/// Apply `change` to the note `hit`, or to the selection when `hit` is in it.
-pub fn apply(app: &mut CantusApp, track: TrackId, clip: ClipId, hit: NoteId, change: Change) {
+/// Apply `pick` to the note `hit`, or to the selection when `hit` is in it.
+pub fn apply(app: &mut CantusApp, track: TrackId, clip: ClipId, hit: NoteId, pick: Pick) {
     let ids = if app.selected_notes.contains(&hit) {
         app.selected_notes.clone()
     } else {
         vec![hit]
     };
-    let cmd = clip_of(app, track, clip).and_then(|c| command(c, track, &ids, change));
+    let cmd = clip_of(app, track, clip).and_then(|c| command(c, track, &ids, hit, pick));
     if let Some(cmd) = cmd {
         app.exec(cmd);
     }
@@ -326,6 +345,7 @@ pub(super) fn input(
     track: TrackId,
     clip: ClipId,
 ) {
+    app.piano_roll.art_lane = resp.rect;
     if resp.hovered() {
         hint::set_text(
             ui.ctx(),
@@ -336,9 +356,22 @@ pub(super) fn input(
     }
     // r45:roll — with a technique on the brush, the lane is painted like a CC lane: every
     // note the pointer crosses takes it, one undo step for the stroke (ADR 0170).
-    if let Some(brush) = app.piano_roll.brush {
+    // fix-ui (review B-H3): a stroke that starts on a note holding the brush's technique
+    // takes it away from every note it crosses (a toggle, FL's paint tools' way).
+    if let Some(brush) = super::tech::brush(app, track) {
         if resp.drag_started() || resp.clicked() {
             app.piano_roll.tech_stroke = app.piano_roll.tech_stroke.wrapping_add(1);
+            let from = ui
+                .input(|i| i.pointer.press_origin())
+                .or(resp.interact_pointer_pos());
+            app.piano_roll.tech_erase = match (from, clip_of(app, track, clip)) {
+                (Some(p), Some(c)) => starts_on_holder(geo, c, p.x, brush),
+                _ => false,
+            };
+            // The note under the press is the stroke's first (the drag begins past it).
+            if let (true, Some(p)) = (resp.drag_started(), from) {
+                paint_brush(app, geo, track, clip, p.x, brush);
+            }
         }
         if resp.dragged() || resp.clicked() {
             if let Some(p) = resp.interact_pointer_pos() {
@@ -361,9 +394,13 @@ pub(super) fn input(
     }
 }
 
-/// The note's menu: opened by a double-click on a note in the grid (or a click on its mark
-/// in the lane), shown here once a frame — its articulations and bows, the current ones
-/// checked; a choice is applied to the note or its selection.
+/// The note's *Techniques* menu (fix-ui, review B-H3): opened by a double-click on a note in
+/// the grid (or a click on its mark in the lane), shown here once a frame — built from the
+/// track's playing profile: each group's techniques as checked rows (a click on a checked
+/// one takes it away), the direction and the string where the profile has them, *Remove
+/// techniques*, and a value field for each technique the note holds that takes one (a
+/// bend's cents, a slide's semitones, a harmonic's partial). A choice applies to the note or
+/// its selection, one undo step.
 pub(super) fn grid_menu(
     app: &mut CantusApp,
     ui: &egui::Ui,
@@ -400,7 +437,18 @@ pub(super) fn grid_menu(
         .unwrap_or(resp.rect.center());
     let current = clip_of(app, track, clip)
         .and_then(|c| c.note(note))
-        .and_then(|n| n.art());
+        .and_then(|n| n.tech);
+    let prof = super::tech::profile(app, track);
+    let map = app
+        .project()
+        .track(track)
+        .and_then(|t| t.tech_map.as_deref().cloned());
+    let (rows, picks) = menu_items(&prof, map.as_ref(), current);
+    if rows.is_empty() {
+        ui.data_mut(|d| d.insert_temp(id.with("open"), false));
+        return;
+    }
+    let values = valued(&prof, current);
     let mut picked = None;
     egui::Popup::from_response(resp)
         .id(id)
@@ -409,22 +457,111 @@ pub(super) fn grid_menu(
         .at_position(at + vec2(4.0, 4.0))
         .open_bool(&mut open)
         .show(|ui| {
-            let (items, changes) = menu_items(current);
-            let refs: Vec<kit::menu::Item<'_>> = items.iter().map(|i| i.item()).collect();
-            if let Some(i) = kit::widgets::menu_list(ui, &refs, 180.0).1.clicked {
-                picked = changes.get(i).copied().flatten();
+            let refs: Vec<kit::menu::Item<'_>> = rows.iter().map(|i| i.item()).collect();
+            if let Some(i) = kit::widgets::menu_list(ui, &refs, MENU_W).1.clicked {
+                picked = picks.get(i).copied().flatten();
                 if picked.is_some() {
                     ui.close();
                 }
             }
+            // The values the note's techniques take, each a field (Enter keeps it).
+            for (tid, value) in &values {
+                if let Some(v) = value_row(ui, note, *tid, *value, map.as_ref()) {
+                    picked = Some(Pick::Value(*tid, v));
+                }
+            }
         });
-    if picked.is_some() {
+    if matches!(picked, Some(p) if !matches!(p, Pick::Value(..))) {
         open = false;
     }
     ui.data_mut(|d| d.insert_temp(id.with("open"), open));
-    if let Some(change) = picked {
-        apply(app, track, clip, note, change);
+    if let Some(pick) = picked {
+        apply(app, track, clip, note, pick);
     }
+}
+
+/// The menu's width, points at 100 %.
+const MENU_W: f32 = 200.0;
+
+/// The techniques of `current` the profile offers that take a value, with their values.
+fn valued(prof: &PlayProfile, current: Option<NoteTech>) -> Vec<(TechId, i16)> {
+    current
+        .iter()
+        .flat_map(|q| q.iter())
+        .filter(|tq| prof.offers(tq.id))
+        .filter(|tq| {
+            tq.id
+                .def()
+                .is_some_and(|d| d.param != cantus_core::play_profile::Param::None)
+        })
+        .map(|tq| (tq.id, tq.value))
+        .collect()
+}
+
+/// A technique's value as its unit writes it: `+200 ct`, `-5 st`, `3` (0: the instrument's).
+pub fn value_words(id: TechId, v: i16) -> String {
+    use cantus_core::play_profile::Param;
+    match id.def().map(|d| d.param) {
+        Some(Param::Cents) => crate::i18n::tf("roll.value.cents", &[("v", &format!("{v:+}"))]),
+        Some(Param::Semitones) => {
+            crate::i18n::tf("roll.value.semitones", &[("v", &format!("{v:+}"))])
+        }
+        _ => v.to_string(),
+    }
+}
+
+/// One value row under the menu: the technique's name and a field; `Some` the value typed
+/// when Enter keeps it (a number, its unit optional).
+fn value_row(
+    ui: &mut egui::Ui,
+    note: NoteId,
+    id: TechId,
+    value: i16,
+    map: Option<&cantus_core::play_profile_map::TechMap>,
+) -> Option<i16> {
+    use crate::kit::text::{Role, Text};
+    let s = Style::current();
+    let (rect, _) = ui.allocate_exact_size(vec2(s.s(MENU_W), s.d(24.0)), egui::Sense::hover());
+    let split = rect.left() + rect.width() * 0.52;
+    let label = rect
+        .with_max_x(split - s.s(6.0))
+        .shrink2(vec2(s.s(10.0), 0.0));
+    let well = rect.with_min_x(split).shrink2(vec2(s.s(4.0), s.s(2.0)));
+    let name = super::tech::tech_name(id, map);
+    kit::with_brush(ui.painter(), |b| {
+        let _ =
+            crate::kit::text::paint(b, label, &Text::new(&name, Role::Label, s.t.text_dim), s.k);
+    });
+    let fid = egui::Id::new(("pr-tech-value", note.0, id.0));
+    let mut words = ui
+        .data(|d| d.get_temp::<String>(fid))
+        .unwrap_or_else(|| value_words(id, value));
+    let out = crate::kit::field::Field::new(fid)
+        .role(Role::Value)
+        .show(ui, well, &mut words);
+    let done = matches!(out.event, Some(crate::kit::field::Event::Commit));
+    if done || !out.focused {
+        ui.data_mut(|d| d.remove::<String>(fid));
+    } else {
+        ui.data_mut(|d| d.insert_temp(fid, words.clone()));
+    }
+    if done && out.edited {
+        return parse_value(&words);
+    }
+    None
+}
+
+/// A typed value: its number, any unit after it ignored (`200`, `+200 ct`, `-5 st`, `−3`).
+pub fn parse_value(words: &str) -> Option<i16> {
+    let w = words.trim().replace('\u{2212}', "-");
+    let end = w
+        .char_indices()
+        .find(|(i, c)| !(c.is_ascii_digit() || (*i == 0 && matches!(c, '+' | '-'))))
+        .map_or(w.len(), |(i, _)| i);
+    w[..end]
+        .parse::<i32>()
+        .ok()
+        .map(|v| v.clamp(-32_000, 32_000) as i16)
 }
 
 /// A menu row owning its words.
@@ -432,10 +569,15 @@ struct Row {
     words: String,
     check: kit::menu::Check,
     band: bool,
+    enabled: bool,
+    sep: bool,
 }
 
 impl Row {
     fn item(&self) -> kit::menu::Item<'_> {
+        if self.sep {
+            return kit::menu::Item::Separator;
+        }
         if self.band {
             return kit::menu::Item::Band(Src::Str(&self.words));
         }
@@ -444,200 +586,236 @@ impl Row {
             check: self.check,
             shortcut: None,
             submenu: false,
-            enabled: true,
+            enabled: self.enabled,
         }
     }
 }
 
-/// The menu's rows and what each picks: the articulations (the instrument's choice first),
-/// then the bows.
-fn menu_items(current: Option<NoteArt>) -> (Vec<Row>, Vec<Option<Change>>) {
+/// The menu's rows and what each picks: each group of the profile's techniques (checked
+/// when the note holds one), the direction (the bow's words for a bowed string, the pick's
+/// for the rest) and the string where the profile takes them, then *Remove techniques*.
+/// Empty when the profile offers nothing and the note holds nothing.
+fn menu_items(
+    prof: &PlayProfile,
+    map: Option<&cantus_core::play_profile_map::TechMap>,
+    current: Option<NoteTech>,
+) -> (Vec<Row>, Vec<Option<Pick>>) {
     use kit::menu::Check;
     let mut rows = Vec::new();
     let mut picks = Vec::new();
-    let mut push = |words: String, check: Check, band: bool, pick: Option<Change>| {
-        rows.push(Row { words, check, band });
+    let mut push = |words: String, check: Check, band: bool, pick: Option<Pick>| {
+        rows.push(Row {
+            words,
+            check,
+            band,
+            enabled: true,
+            sep: false,
+        });
         picks.push(pick);
     };
-    push(t("art.band"), Check::None, true, None);
-    push(
-        t("art.auto"),
-        Check::Radio(current.is_none()),
-        false,
-        Some(Change::Art(None)),
-    );
-    for a in Articulation::ALL {
+    let has = |id: TechId| current.is_some_and(|q| q.has(id));
+    for g in Group::ALL {
+        let ids: Vec<TechId> = prof.in_group(g).collect();
+        if ids.is_empty() {
+            continue;
+        }
+        push(t(g.name_key()), Check::None, true, None);
+        for id in ids {
+            let check = if has(id) { Check::On } else { Check::Off };
+            push(
+                super::tech::tech_name(id, map),
+                check,
+                false,
+                Some(Pick::Toggle(id)),
+            );
+        }
+    }
+    if prof.dir {
+        let bowed = matches!(prof.family, Family::Bowed | Family::RecordedStrings);
+        let [band, auto, down, up] = if bowed {
+            ["art.bow.band", "art.bow.auto", "art.bow.down", "art.bow.up"]
+        } else {
+            [
+                "roll.dir.band",
+                "roll.dir.auto",
+                "roll.dir.down",
+                "roll.dir.up",
+            ]
+        };
+        push(t(band), Check::None, true, None);
+        let dir = current.and_then(|q| q.dir);
+        for (key, d) in [(auto, None), (down, Some(Bow::Down)), (up, Some(Bow::Up))] {
+            push(t(key), Check::Radio(dir == d), false, Some(Pick::Dir(d)));
+        }
+    }
+    if prof.strings > 0 {
+        push(t("art.string.band"), Check::None, true, None);
+        let string = current.and_then(|q| q.string);
         push(
-            t(a.name_key()),
-            Check::Radio(current.is_some_and(|c| c.articulation == a)),
+            t("art.string.auto"),
+            Check::Radio(string.is_none()),
             false,
-            Some(Change::Art(Some(a))),
+            Some(Pick::String(None)),
         );
+        let roman = prof.strings == 4 && prof.family == Family::Bowed;
+        for n in 1..=prof.strings {
+            let words = if roman {
+                t(&format!("art.string.{n}"))
+            } else {
+                crate::i18n::tf("roll.string.n", &[("n", &n)])
+            };
+            push(
+                words,
+                Check::Radio(string == Some(n)),
+                false,
+                Some(Pick::String(Some(n))),
+            );
+        }
     }
-    push(t("art.bow.band"), Check::None, true, None);
-    let bow = current.and_then(|c| c.bow);
-    for (key, b) in [
-        ("art.bow.auto", None),
-        ("art.bow.down", Some(Bow::Down)),
-        ("art.bow.up", Some(Bow::Up)),
-    ] {
-        push(t(key), Check::Radio(bow == b), false, Some(Change::Bow(b)));
+    let any = current.is_some_and(|q| q.iter().next().is_some());
+    if rows.is_empty() && !any {
+        return (Vec::new(), Vec::new());
     }
-    // r42 arcus-expr (ADR 0162): where the bow comes from, its part, the string.
-    push(t("art.start.band"), Check::None, true, None);
-    let start = current.and_then(|c| c.start);
-    push(
-        t("art.start.auto"),
-        Check::Radio(start.is_none()),
-        false,
-        Some(Change::Start(None)),
-    );
-    for v in BowStart::ALL {
-        push(
-            t(v.name_key()),
-            Check::Radio(start == Some(v)),
-            false,
-            Some(Change::Start(Some(v))),
-        );
-    }
-    push(t("art.part.band"), Check::None, true, None);
-    let part = current.and_then(|c| c.part);
-    push(
-        t("art.part.auto"),
-        Check::Radio(part.is_none()),
-        false,
-        Some(Change::Part(None)),
-    );
-    for v in BowPart::ALL {
-        push(
-            t(v.name_key()),
-            Check::Radio(part == Some(v)),
-            false,
-            Some(Change::Part(Some(v))),
-        );
-    }
-    push(t("art.string.band"), Check::None, true, None);
-    let string = current.and_then(|c| c.string);
-    for (key, v) in [
-        ("art.string.auto", None),
-        ("art.string.1", Some(1)),
-        ("art.string.2", Some(2)),
-        ("art.string.3", Some(3)),
-        ("art.string.4", Some(4)),
-    ] {
-        push(
-            t(key),
-            Check::Radio(string == v),
-            false,
-            Some(Change::String(v)),
-        );
-    }
+    rows.push(Row {
+        words: String::new(),
+        check: Check::None,
+        band: false,
+        enabled: false,
+        sep: true,
+    });
+    picks.push(None);
+    rows.push(Row {
+        words: t("roll.tech.clear"),
+        check: Check::None,
+        band: false,
+        enabled: any,
+        sep: false,
+    });
+    picks.push(any.then_some(Pick::Clear));
     (rows, picks)
 }
 
-/// r45:roll — the brush's technique on the note whose column `x` is in, merged into the
-/// stroke's one undo step (ADR 0170). A note already holding it is left alone.
+/// r45:roll — the brush's technique on the notes whose column `x` is in, merged into the
+/// stroke's one undo step (ADR 0170). fix-ui (review B-H3): a stroke that **started** on a
+/// note holding it takes it away instead (FL's paint tools toggle so): `erase` says which.
+pub fn paint_brush_at(
+    app: &mut CantusApp,
+    clip_notes: &Clip,
+    track: TrackId,
+    column: NoteId,
+    brush: TechId,
+    erase: bool,
+) {
+    // A chord's notes share the column: every note starting there takes it.
+    let Some(start) = clip_notes.note(column).map(|n| n.start) else {
+        return;
+    };
+    let techs: Vec<_> = clip_notes
+        .notes
+        .iter()
+        .filter(|n| n.start == start && n.tech.is_some_and(|q| q.has(brush)) == erase)
+        .map(|n| {
+            let q = n.tech.unwrap_or(NoteTech::EMPTY);
+            let q = if erase {
+                q.without(brush)
+            } else {
+                q.with(Tech::of(brush))
+            };
+            (n.id, q.non_empty())
+        })
+        .collect();
+    if techs.is_empty() {
+        return;
+    }
+    let clip = clip_notes.id;
+    let key = cantus_core::MergeKey::of(&("tech-lane", clip.0, app.piano_roll.tech_stroke));
+    app.exec_merging(Command::SetNoteTech { track, clip, techs }, key);
+}
+
 fn paint_brush(
     app: &mut CantusApp,
     geo: &Geo<'_>,
     track: TrackId,
     clip: ClipId,
     x: f32,
-    brush: cantus_core::play_profile::TechId,
+    brush: TechId,
 ) {
-    use cantus_core::play_profile::{NoteTech, Tech};
-    let Some(c) = clip_of(app, track, clip) else {
+    let Some(c) = clip_of(app, track, clip).cloned() else {
         return;
     };
-    let Some(id) = note_at(geo, c, x) else {
+    let Some(id) = note_at(geo, &c, x) else {
         return;
     };
-    // A chord's notes share the column: every note starting there takes it.
-    let Some(start) = c.note(id).map(|n| n.start) else {
-        return;
-    };
-    let techs: Vec<_> = c
-        .notes
-        .iter()
-        .filter(|n| n.start == start && !n.tech.is_some_and(|q| q.has(brush)))
-        .map(|n| {
-            (
-                n.id,
-                n.tech
-                    .unwrap_or(NoteTech::EMPTY)
-                    .with(Tech::of(brush))
-                    .non_empty(),
-            )
-        })
-        .collect();
-    if techs.is_empty() {
-        return;
-    }
-    let key = cantus_core::MergeKey::of(&("tech-lane", clip.0, app.piano_roll.tech_stroke));
-    app.exec_merging(Command::SetNoteTech { track, clip, techs }, key);
+    let erase = app.piano_roll.tech_erase;
+    paint_brush_at(app, &c, track, id, brush, erase);
+}
+
+/// Whether a lane stroke starting at `x` takes the brush away: it starts on a note that
+/// holds it.
+fn starts_on_holder(geo: &Geo<'_>, clip: &Clip, x: f32, brush: TechId) -> bool {
+    note_at(geo, clip, x)
+        .and_then(|id| clip.note(id))
+        .is_some_and(|n| n.tech.is_some_and(|q| q.has(brush)))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use cantus_core::play_profile::tech;
 
     #[test]
-    fn a_change_keeps_what_it_does_not_name() {
-        let pizz_up = Some(NoteArt {
-            articulation: Articulation::Pizzicato,
-            bow: Some(Bow::Up),
-            start: None,
-            part: None,
-            string: None,
-        });
-        assert_eq!(
-            changed(pizz_up, Change::Art(Some(Articulation::Legato))),
-            Some(NoteArt {
-                articulation: Articulation::Legato,
-                bow: Some(Bow::Up),
-                start: None,
-                part: None,
-                string: None,
-            })
-        );
-        assert_eq!(changed(pizz_up, Change::Art(None)), None);
-        assert_eq!(
-            changed(None, Change::Bow(Some(Bow::Down))),
-            Some(NoteArt {
-                articulation: Articulation::Sustain,
-                bow: Some(Bow::Down),
-                start: None,
-                part: None,
-                string: None,
-            })
-        );
-        // r42 arcus-expr: the bow's start, part and string are kept by every other change.
-        let air_tip = changed(
-            changed(None, Change::Start(Some(BowStart::Air))),
-            Change::Part(Some(BowPart::Tip)),
-        );
-        let g = changed(air_tip, Change::String(Some(4)));
-        let g = changed(g, Change::Art(Some(Articulation::Legato)));
-        assert_eq!(
-            g,
-            Some(NoteArt {
-                articulation: Articulation::Legato,
-                bow: None,
-                start: Some(BowStart::Air),
-                part: Some(BowPart::Tip),
-                string: Some(4),
-            })
-        );
-        let (rows, picks) = menu_items(None);
+    fn a_pick_toggles_and_never_wipes_the_direction_or_the_string() {
+        let mut strummed = NoteTech::of(tech::PALM_MUTE);
+        strummed.dir = Some(Bow::Up);
+        strummed.string = Some(5);
+        let s = Some(strummed);
+        // A dead note added: the palm mute (another group), the pick's direction and the
+        // string stay.
+        let n = picked(s, Pick::Toggle(tech::DEAD_NOTE), true).unwrap();
+        assert!(n.has(tech::DEAD_NOTE) && n.has(tech::PALM_MUTE));
+        assert_eq!((n.dir, n.string), (Some(Bow::Up), Some(5)));
+        // Taken away again.
+        let n = picked(Some(n), Pick::Toggle(tech::DEAD_NOTE), false).unwrap();
+        assert_eq!(n, strummed);
+        // Remove techniques: the direction and the string have rows of their own.
+        let n = picked(s, Pick::Clear, true).unwrap();
+        assert!(n.iter().next().is_none());
+        assert_eq!((n.dir, n.string), (Some(Bow::Up), Some(5)));
+        assert_eq!(picked(Some(n), Pick::Dir(None), true).unwrap().dir, None);
+        // A value is clamped to its range, and only set on a note holding it.
+        let bend = NoteTech::of(tech::BEND);
+        let n = picked(Some(bend), Pick::Value(tech::BEND, 30_000), true).unwrap();
+        assert_eq!(n.value_of(tech::BEND), Some(1200));
+        assert_eq!(picked(s, Pick::Value(tech::BEND, 200), true), s);
+        assert_eq!(parse_value("+200 ct"), Some(200));
+        assert_eq!(parse_value("\u{2212}5 st"), Some(-5));
+        assert_eq!(parse_value("x"), None);
+    }
+
+    #[test]
+    fn the_menu_is_the_profiles_own() {
+        let bowed = PlayProfile::bowed();
+        let (rows, picks) = menu_items(&bowed, None, None);
         assert_eq!(rows.len(), picks.len());
-        assert_eq!(
-            rows.len(),
-            2 + 1
-                + Articulation::ALL.len()
-                + 3
-                + (2 + BowStart::ALL.len())
-                + (2 + BowPart::ALL.len())
-                + (1 + 5)
+        let words: Vec<&str> = rows.iter().map(|r| r.words.as_str()).collect();
+        assert!(words.contains(&t("art.bow.down").as_str()), "{words:?}");
+        assert!(words.contains(&t("art.string.4").as_str()), "{words:?}");
+        assert!(picks.contains(&Some(Pick::Toggle(tech::PIZZICATO))));
+        let plucked = PlayProfile::plucked();
+        let (rows, picks) = menu_items(&plucked, None, Some(NoteTech::of(tech::PALM_MUTE)));
+        assert!(picks.contains(&Some(Pick::Toggle(tech::PALM_MUTE))));
+        assert!(
+            !picks.contains(&Some(Pick::Toggle(tech::PIZZICATO))),
+            "not the bowed menu"
         );
+        assert!(picks.contains(&Some(Pick::String(Some(6)))));
+        assert!(picks.contains(&Some(Pick::Clear)));
+        let pm = picks
+            .iter()
+            .position(|p| *p == Some(Pick::Toggle(tech::PALM_MUTE)))
+            .unwrap();
+        assert_eq!(rows[pm].check, kit::menu::Check::On);
+        // A piano offers nothing: no menu for a note with nothing on it.
+        assert!(menu_items(&PlayProfile::piano(), None, None).0.is_empty());
     }
 }

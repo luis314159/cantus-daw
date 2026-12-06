@@ -1142,7 +1142,10 @@ fn common() -> Vec<(Action, Binding)> {
         (ZoomReset, Binding::cmd(Key::Num0)),
         (PickElement, Binding::cmd_shift(Key::I)),
         // M and S act on the selected strip (FL's mixer keys); they are bare letters, so
-        // the typing piano takes them while it plays.
+        // the typing piano takes them while it plays. Over the piano roll's grid with Draw
+        // or Paint on a track that plays them, M held is a palm mute and X a dead note
+        // (ADR 0170; fix-ui, review B-M5): the roll takes them there — M mutes no strip and
+        // X raises no octave (`piano_roll::tech::takes_key`).
         (ToggleStripMute, Binding::key(Key::M)),
         (ToggleStripSolo, Binding::key(Key::S)),
         (NudgeLeft, Binding::key(Key::ArrowLeft)),

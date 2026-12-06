@@ -1464,6 +1464,29 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
   un instrumento alojado, barra › *Expression Map…*: elige un `.expressionmap` tuyo. ¿Las
   articulaciones aparecen como técnicas y suenan con sus key-switches?
 
+### Ronda 45 — la primera revisión del piano roll, lo que se ve y se toca (`fix-ui`) <!-- r45:fix-ui -->
+
+- [ ] **El pincel de cada familia.** En una guitarra elige *Técnica › Palm mute* y dibuja notas;
+  pasa a un piano y dibuja: ninguna nota lleva palm mute y el campo no aparece. Vuelve a la
+  guitarra: el palm mute sigue elegido. Cierra Cantus y ábrelo: sigue elegido.
+- [ ] **Quitar una técnica.** Doble clic en una nota de guitarra con palm mute: el menú
+  *Técnicas* es el de la guitarra (golpe, color, mano izquierda…, púa, cuerda). Haz clic en *Palm mute*
+  marcado: se quita y el rasgueo (púa y cuerda) sigue. Con un *Bend*, escribe `200` en su
+  campo y Enter. En el carril de técnicas, con el pincel en palm mute, arrastra empezando
+  sobre una nota que lo tiene: se quita de todas las que cruzas (un solo deshacer).
+- [ ] **La batería al empezar.** Pista con Tympanum y un patrón vacío: se ven bombo, caja,
+  charles, toms, crash y ride. Dibuja un golpe: no desaparece ninguna fila. *+ Fila* añade
+  otra pieza. Con la herramienta Borrar, arrastra por la fila de arriba: no se borra nada de
+  la fila de abajo.
+- [ ] **El rasgueo.** Elige dos acordes seguidos y *Rasgueo › Rasguear abajo*: cada uno se
+  rasguea en su sitio. *Trazar el rasgueo* y arrastra de la nota grave a la aguda sobre un
+  acorde: rasgueo hacia abajo; al revés, hacia arriba. ¿Se oye como lo tocarías?
+- [ ] **X con el teclado del ordenador activo.** Con el teclado del ordenador tocando, encima de
+  la rejilla de una guitarra con Dibujar, mantén X y dibuja: nota muerta y la octava no cambia.
+- [ ] **Pegar en otro instrumento.** Copia un clip de guitarra con técnicas y pégalo (o
+  arrástralo) en la pista de un piano: aparece la tarjeta «Pegado sin algunas técnicas» con lo
+  que se dejó fuera.
+
 ### Ronda 45 — el ride golpeado de Tympanum (modelo 7, ADR 0174) <!-- r45:tympanum -->
 
 El modelo 7 sigue siendo experimental y se elige a mano (`model` 3); el kit por defecto (modelo 1)

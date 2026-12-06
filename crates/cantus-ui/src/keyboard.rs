@@ -54,6 +54,12 @@ impl KeyboardPiano {
     /// Translate this frame's key presses/releases into note events. Call once per frame,
     /// only when no text field wants the keyboard.
     pub fn poll(&mut self, ctx: &egui::Context) -> Vec<KeyEvent> {
+        self.poll_except(ctx, false)
+    }
+
+    /// [`Self::poll`], with X left to the piano roll when `x_taken` (it is a dead note
+    /// while drawing over a guitar's part: fix-ui, review B-M5).
+    pub fn poll_except(&mut self, ctx: &egui::Context, x_taken: bool) -> Vec<KeyEvent> {
         let mut out = Vec::new();
         ctx.input(|i| {
             if i.modifiers.any() {
@@ -64,7 +70,7 @@ impl KeyboardPiano {
             if i.key_pressed(Key::Z) {
                 self.octave = (self.octave - 1).max(-1);
             }
-            if i.key_pressed(Key::X) {
+            if i.key_pressed(Key::X) && !x_taken {
                 self.octave = (self.octave + 1).min(8);
             }
             for (key, semis) in MAP {

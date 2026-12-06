@@ -35,6 +35,8 @@ enum Act {
     Ai(u64, cantus_mcp::Answer), // r34:mcp
     /// A dancer hidden (round 40): *Show again* (`true`) or the ✕.
     Dancer(bool),
+    /// fix-ui (review B-M1): a paste's report let go.
+    Pasted,
 }
 
 /// The picture at a card's left.
@@ -49,6 +51,8 @@ enum Art {
     Agent, // r34:mcp
     /// A dancer hidden (round 40): the Stage tab's figure.
     Dancer,
+    /// fix-ui (review B-M1): a paste that left techniques out — the first one's mark.
+    Pasted(Option<cantus_core::play_profile::TechId>),
 }
 
 /// One card of the stack.
@@ -240,6 +244,29 @@ fn dancer_card(app: &CantusApp) -> Option<Card> {
     })
 }
 
+/// fix-ui (review B-M1) — a paste (or a clip moved to another track) that left techniques
+/// out: what it left, for a few seconds.
+fn pasted_card(app: &CantusApp) -> Option<Card> {
+    let r = app
+        .piano_roll
+        .paste_report
+        .as_ref()
+        .filter(|r| r.live(std::time::Instant::now()))?;
+    Some(Card {
+        id: ("pasted", 0),
+        name: None,
+        title: t("roll.paste.title"),
+        body: r.body.clone(),
+        tok: Tok::Focus,
+        art: Art::Pasted(r.mark),
+        buttons: Vec::new(),
+        close: Act::Pasted,
+        tip: None,
+        audio: None,
+        armed_in: None,
+    })
+}
+
 /// The stack: the plug-in card at the bottom (it is the one that needs an answer now),
 /// the freeze card, the audio cards above them, newest lowest; each card above the last,
 /// never over it.
@@ -249,6 +276,7 @@ fn stack(app: &CantusApp, ctx: &egui::Context, s: &Style) -> Vec<(Card, Rect)> {
     cards.extend(waiting_card(app));
     cards.extend(freeze_card(app));
     cards.extend(dancer_card(app));
+    cards.extend(pasted_card(app)); // fix-ui
     cards.extend(audio_cards(app).into_iter().rev());
     let k = s.k;
     let screen = ctx.content_rect();
@@ -310,6 +338,15 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
     if let Some(left) = crate::stage::show::prune(app, std::time::Instant::now()) {
         ctx.request_repaint_after(left);
     }
+    // fix-ui: a paste's report goes by itself too.
+    if let Some(r) = app.piano_roll.paste_report.as_ref() {
+        let left = crate::views::piano_roll::tech::REPORT_SECS - r.at.elapsed().as_secs_f64();
+        if left <= 0.0 {
+            app.piano_roll.paste_report = None;
+        } else {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+        }
+    }
     let s = Style::current();
     let cards = stack(app, ctx, &s);
     if cards.is_empty() {
@@ -335,6 +372,7 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
         Some(Act::Ai(id, a)) => crate::ai_mcp::card::pressed(app, id, a, std::time::Instant::now()), // r34:mcp
         Some(Act::Dancer(true)) => crate::stage::show::show_again(app),
         Some(Act::Dancer(false)) => app.stage.notice = None,
+        Some(Act::Pasted) => app.piano_roll.paste_report = None,
         None => {}
     }
 }
@@ -445,6 +483,13 @@ fn draw(
                             (1.25 * u).max(b.px()),
                             s.t.focus,
                         );
+                    }
+                    Art::Pasted(mark) => {
+                        // The first technique left out, as the roll marks it.
+                        use crate::views::piano_roll::glyph as roll_glyph;
+                        let g = mark
+                            .map_or(cantus_core::play_profile::Glyph::Dot, roll_glyph::glyph_of);
+                        roll_glyph::mark(b, pic.center(), 26.0 * k, g, s.t.focus);
                     }
                     Art::Agent => {
                         // r34:mcp

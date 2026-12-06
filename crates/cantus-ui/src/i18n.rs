@@ -693,6 +693,16 @@ mod tests {
                     "clipper" => Some("recortador"),
                     "verdadero" if before == Some("pico") => Some("pico real"),
                     "cc" if before == Some("filtro") => Some("filtro DC"),
+                    // fix-ui (round 45, review C-9; GLOSSARY.md): a technique's words. The
+                    // stroke group is «Golpe» (*ataque* is an envelope's attack), the hammer-on,
+                    // pull-off and slide group «Mano izquierda» (*Legato* is a technique,
+                    // *enlazar* a linked clip), a fretted
+                    // part «tablatura», the fiddle's chop «Chop».
+                    "ataque" if key.starts_with("roll.") => Some("golpe"), // fix-ui
+                    "ligado" | "ligados" if key.starts_with("roll.") => Some("mano izquierda"), // fix-ui
+                    "enlaces" if key.starts_with("roll.") => Some("mano izquierda"), // fix-ui
+                    "tab" => Some("tablatura"),                                      // fix-ui
+                    "golpe" if before == Some("chop") => Some("chop"),               // fix-ui
                     "franja" | "franjas" if !FRANJA_IS_NOT_A_STRIP.contains(key) => Some("canal"),
                     // *Tira* after an article is the noun; alone it is the verb ("pulsa y tira").
                     "tira" | "tiras" if before.is_some_and(|b| ARTICLES.contains(&b)) => {

@@ -212,8 +212,11 @@ pub struct Axis {
 impl Axis {
     /// r45:roll-views — the roll's axis for a track: the drum grid's rows when it gives them
     /// (ADR 0172), else the instrument's ([`Self::build`]).
-    pub fn build_for(track: &cantus_core::Track, clip: &Clip) -> Axis {
-        if let Some(rows) = crate::views::drum_grid::axis_rows(track, clip) {
+    ///
+    /// `extra` are pieces the user added with *+ Row* (fix-ui, review B-H1): shown even
+    /// before a note is on them.
+    pub fn build_for(track: &cantus_core::Track, clip: &Clip, extra: &[Pitch]) -> Axis {
+        if let Some(rows) = crate::views::drum_grid::axis_rows(track, clip, extra) {
             let (pitches, names) = rows.into_iter().unzip();
             return Axis {
                 pitches,
@@ -446,8 +449,10 @@ pub struct PianoRollView {
     fit_pending: Option<(TrackId, ClipId)>,
     /// The event lanes' own state (ADR 0068).
     pub lanes: lanes::LanesView,
-    /// r45:roll — the technique brush: what a drawn note takes (ADR 0170); it stays chosen.
-    pub brush: Option<cantus_core::play_profile::TechId>,
+    /// r45:roll — the technique lane's stroke takes the brush away (it started on a note
+    /// holding it; fix-ui, review B-H3). The brush itself is remembered per playing family
+    /// in the settings (`tech::brush`, review B-H2).
+    pub tech_erase: bool,
     /// r45:roll — the strum tool's settings and its rhythm strip (`D-DU-UDU`).
     pub strum: strum::Strum,
     pub strip: String,
@@ -461,6 +466,22 @@ pub struct PianoRollView {
         TrackId,
         std::sync::Arc<cantus_core::play_profile_inst::PlayProfile>,
     )>,
+    /// fix-ui (review B-H1) — the kit's pieces the user added as rows (*+ Row*) before a
+    /// note is on them, by track.
+    pub extra_rows: Vec<(TrackId, Pitch)>,
+    /// The rows' height last frame (`point_of`).
+    last_key_h: f32,
+    /// fix-ui (review B-M1) — the card a paste that left techniques out shows.
+    pub paste_report: Option<tech::PasteReport>,
+    /// fix-ui (review B-M4) — the strum line is armed (the next drag over the chords
+    /// strums them), and the line being drawn.
+    pub strum_line: bool,
+    strum_drag: Option<(Pos2, Pos2)>,
+    /// fix-ui (review B-L1) — the pass the roll was last drawn in (its held keys count only
+    /// while it is on screen).
+    pub shown_pass: u64,
+    /// The technique lane's body last frame (tests and films aim by it).
+    pub art_lane: Rect,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -485,6 +506,32 @@ impl PianoRollView {
     /// The note grid's size when it was last laid out, in points (zero before).
     pub fn grid_size(&self) -> (f32, f32) {
         self.last_grid
+    }
+
+    /// fix-ui — where a pitch's row and a beat of the clip's content were on the screen
+    /// last frame (the middle of the row), `None` before a frame or for a pitch with no
+    /// row. What the tests and the films aim their pointer by.
+    pub fn point_of(&self, pitch: Pitch, beat: f32) -> Option<Pos2> {
+        let (_, axis) = self.axis.as_ref()?;
+        let lane = axis.lane_of(pitch)? as f32;
+        let g = self.grid_rect;
+        Some(pos2(
+            g.left() + (beat - self.scroll_beats) * self.px_per_beat,
+            g.top() + (self.top_lane - lane - 0.5) * self.last_key_h,
+        ))
+    }
+
+    /// fix-ui — the rows the roll showed last frame, bottom up (empty before a frame).
+    pub fn shown_rows(&self) -> Vec<Pitch> {
+        self.axis
+            .as_ref()
+            .map(|(_, a)| (0..a.len()).map(|l| a.pitch(l)).collect())
+            .unwrap_or_default()
+    }
+
+    /// fix-ui — the axis is built again on the next frame (a row added, a setting changed).
+    pub fn forget_axis(&mut self) {
+        self.axis = None;
     }
 }
 
@@ -516,12 +563,19 @@ impl Default for PianoRollView {
             grid_auto: false,
             fit_pending: None,
             lanes: lanes::LanesView::default(),
-            brush: None,                    // r45:roll
+            tech_erase: false,              // fix-ui
             strum: strum::Strum::default(), // r45:roll
             strip: "D-DU-UDU".to_string(),  // r45:roll
             held: None,                     // r45:roll
             tech_stroke: 0,                 // r45:roll
             profile: None,                  // r45:roll
+            extra_rows: Vec::new(),
+            last_key_h: 14.0,
+            paste_report: None,
+            strum_line: false,
+            strum_drag: None,
+            shown_pass: 0,
+            art_lane: Rect::NOTHING,
         }
     }
 }
@@ -711,17 +765,24 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     // laid out: it decides how wide the key strip has to be as well as what is in it.
     // Built once per edit, not once per frame: a kit's axis names every pad.
     let key = (app.bus.revision(), track_id, clip_id, crate::i18n::locale());
+    // fix-ui (review B-H1): while a button is held (a Delete or Paint stroke, a drag) the
+    // rows stay where they were, so no row moves under the pointer when a stroke empties
+    // one; the axis catches up when the button is let go. Only while every note of the
+    // clip still has a row in it.
+    let held = ui.input(|i| i.pointer.any_down());
     let axis = match app.piano_roll.axis.take() {
-        Some((k, a)) if k == key => a,
-        _ => {
-            let a: &CantusApp = app;
-            match (a.project().track(track_id), clip_of(a, track_id, clip_id)) {
-                // r31 midi: folded to the key when asked.
-                (Some(t), Some(c)) => scale::fold(a, Axis::build_for(t, c), c), // r45:roll-views
-                _ => Axis::default(),
-            }
+        Some((k, a)) if k == key => (k, a),
+        Some((k, a))
+            if held
+                && (k.1, k.2, k.3) == (key.1, key.2, key.3)
+                && clip_of(app, track_id, clip_id)
+                    .is_some_and(|c| c.notes.iter().all(|n| a.lane_of(n.pitch).is_some())) =>
+        {
+            (k, a)
         }
+        _ => (key, axis_for(app, track_id, clip_id)),
     };
+    let (key, axis) = axis;
     // r39:el-views — the keyboard's depth follows its rows (56 at 8, 72 at 12, 88 at 18).
     let keys_w = s.s(if axis.pads() {
         PAD_KEYS_W
@@ -750,8 +811,9 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     );
     app.piano_roll.last_grid = (f.grid.width(), f.grid.height());
     app.piano_roll.grid_rect = f.grid;
-    // A clip opened from the arrangement (round 27, ADR 0051): fitted to this grid before
-    // it is drawn, so the first frame shows it.
+    app.piano_roll.shown_pass = crate::windows::pass_nr(ui.ctx()); // fix-ui (review B-L1)
+                                                                   // A clip opened from the arrangement (round 27, ADR 0051): fitted to this grid before
+                                                                   // it is drawn, so the first frame shows it.
     if app.piano_roll.fit_pending == Some((track_id, clip_id)) {
         app.piano_roll.fit_pending = None;
         fit_now(app, &axis, track_id, clip_id);
@@ -847,6 +909,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 );
                 b.rrect_stroke(r, 0.0, b.px(), s.t.selection);
             }
+            tech::paint_strum_line(b, v, &s); // fix-ui (review B-M4)
             if let Some(x) = v.slice_x {
                 b.vline(x, f.grid.top(), f.grid.bottom(), 1.5 * s.k, s.t.danger);
             }
@@ -868,6 +931,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             };
             paint::keys(b, &geo, f.keys, &light, &s);
             scale::keys(b, a, &geo, f.keys, &s); // r31 midi: the key on the keyboard
+                                                 // fix-ui (review B-M4): the live zone's keys, greyed.
+            tech::paint_hidden(b, &geo, f.keys, &tech::hidden_keys(a, track_id), &s);
         });
         kit::with_brush(&ui.painter().with_clip_rect(f.ruler), |b| {
             paint::ruler(b, a, &geo, f.ruler, clip, Some(ph_x), &s)
@@ -987,7 +1052,10 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     if keys_resp.hovered() {
         hint::set_text(ui.ctx(), chrome::word("pianoroll.keys_tip"), "", Caps::NONE);
     }
-    interact(app, ui, &geo, &resp, &ruler_resp, &hits, track_id, clip_id);
+    // fix-ui (review B-M4): an armed strum line takes the grid's drag.
+    if !tech::strum_line_input(app, ui, &geo, &resp, track_id, clip_id) {
+        interact(app, ui, &geo, &resp, &ruler_resp, &hits, track_id, clip_id);
+    }
     art::grid_menu(app, ui, &geo, &resp, track_id, clip_id); // r42:strings-rec — the note's menu
 
     // Cursor.
@@ -1016,7 +1084,28 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             Caps::NONE,
         );
     }
+    app.piano_roll.last_key_h = key_h;
     app.piano_roll.axis = Some((key, axis));
+}
+
+/// fix-ui (review B-H1): the axis the roll lays out for a clip — the drum grid's rows (with
+/// the rows the user added) or the instrument's, folded to the key when asked. The screen,
+/// the arrow keys' transpose and the fit on open all ask this one function.
+pub fn axis_for(app: &CantusApp, track: TrackId, clip: ClipId) -> Axis {
+    match (app.project().track(track), clip_of(app, track, clip)) {
+        (Some(t), Some(c)) => {
+            let extra: Vec<Pitch> = app
+                .piano_roll
+                .extra_rows
+                .iter()
+                .filter(|(tr, _)| *tr == track)
+                .map(|(_, p)| *p)
+                .collect();
+            // r31 midi: folded to the key when asked.
+            scale::fold(app, Axis::build_for(t, c, &extra), c) // r45:roll-views
+        }
+        _ => Axis::default(),
+    }
 }
 
 /// The pitches of the clip's notes under content tick `at`, as a 128-bit set.
@@ -1961,7 +2050,7 @@ fn interact(
                             app.piano_roll.last_note_length,
                         );
                         let mut note = app.bus.new_note(start, length, pitch, 100);
-                        note.tech = tech::born_with(app.piano_roll.brush, app.piano_roll.held); // r45:roll
+                        note.tech = tech::born_with(tech::brush(app, track), app.piano_roll.held); // r45:roll
                         let id = note.id;
                         if app.exec(Command::InsertNotes {
                             track,
@@ -2285,7 +2374,7 @@ fn paint_cell(
     let grid_here = crate::views::bars::grid_len(app.project(), grid_ticks, to_tl + start);
     let length = drawn_note_length(geo.axis, snapping, grid_here, grid_here);
     let mut note = app.bus.new_note(start, length, pitch, 100);
-    note.tech = tech::born_with(app.piano_roll.brush, app.piano_roll.held); // r45:roll
+    note.tech = tech::born_with(tech::brush(app, track), app.piano_roll.held); // r45:roll
     let key = MergeKey::of(&("paint", app.piano_roll.stroke));
     app.exec_merging(
         Command::Batch {

@@ -600,6 +600,7 @@ impl CantusApp {
         // fx:colourways — and each unit kind its colourway (ADR 0127 §Colourways).
         app.apply_unit_colourways();
         app.apply_unit_views(); // fx:vetus
+        views::piano_roll::tech::load_prefs(&mut app); // fix-ui (review B-L5)
         app.apply_starting_choices(); // fx3:start
 
         // The user's automatic crossfades (round 31, ADR 0070) on the bus.
@@ -2300,14 +2301,9 @@ impl CantusApp {
         let Some((t, c)) = self.selected_track.zip(self.selected_clip) else {
             return views::piano_roll::Axis::default();
         };
-        match self
-            .project()
-            .track(t)
-            .and_then(|track| track.clip(c).map(|clip| (track, clip)))
-        {
-            Some((track, clip)) => views::piano_roll::Axis::build(&track.instrument, clip),
-            None => views::piano_roll::Axis::default(),
-        }
+        // fix-ui (review B-H1): the screen's axis (the drum grid's rows, the key's fold),
+        // so an arrow key moves a note to the row drawn above it.
+        views::piano_roll::axis_for(self, t, c)
     }
 
     pub fn select_all_notes(&mut self) {
@@ -2990,9 +2986,13 @@ impl CantusApp {
         }
         let sel = self.clip_selection();
         let link = self.settings.link_copies;
-        let (commands, made) = self.with_ids(|project, ids| {
+        let (mut commands, made) = self.with_ids(|project, ids| {
             clips::drag_commands(project, &sel, anchor, result, link, ids)
         });
+        // fix-ui (reviews A-L4, B-M1): a clip moved or copied onto another track keeps what
+        // that track plays; the rest is said.
+        let kept = views::piano_roll::tech::keep_across_tracks(self.project(), &mut commands);
+        views::piano_roll::tech::report_kept(self, &kept);
         let label = match result {
             ClipDragResult::Move { copy: true, .. } => "cmd.duplicate_clips",
             ClipDragResult::Move { .. } => "cmd.move_clip",
@@ -4220,7 +4220,9 @@ impl CantusApp {
         }
         self.settle_paste(ctx);
         if self.keyboard_piano {
-            for ev in self.keyboard.poll(ctx) {
+            // fix-ui (review B-M5): X held over the roll is a dead note, not an octave.
+            let x = views::piano_roll::tech::takes_key(self, ctx, egui::Key::X);
+            for ev in self.keyboard.poll_except(ctx, x) {
                 self.apply_key_event(ev);
             }
         }

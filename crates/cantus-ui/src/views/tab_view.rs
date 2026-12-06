@@ -28,9 +28,6 @@ mod paint;
 /// The lane's own state.
 #[derive(Debug)]
 pub struct RollViews {
-    /// Whether the tab lane is open; `None` follows the instrument (open for a plucked
-    /// string, closed for the rest).
-    pub tab_open: Option<bool>,
     /// Its height in points at 100 %, the header included.
     pub tab_h: f32,
     /// The keys go to the tab (a click in it took them; a click elsewhere gives them back).
@@ -43,18 +40,20 @@ pub struct RollViews {
     pub drawn_pass: u64,
     /// The techniques chosen live while recording (the key-switch zone, the pedal).
     pub live: crate::live_tech::LiveTech,
+    /// The lane's body last drawn (tests and films aim by it).
+    pub body: Rect,
 }
 
 impl Default for RollViews {
     fn default() -> Self {
         RollViews {
-            tab_open: None,
             tab_h: 150.0,
             focused: false,
             cursor: None,
             typed: None,
             drawn_pass: 0,
             live: Default::default(),
+            body: Rect::NOTHING,
         }
     }
 }
@@ -71,7 +70,20 @@ pub fn tuning_of(app: &CantusApp, track: TrackId) -> Option<Tuning> {
         return Some(tu.clone());
     }
     let p = profile_of(&t.instrument, t.tech_map.as_deref());
-    (p.family == Family::Plucked).then(|| Tuning::standard(p.strings))
+    if p.family == Family::Plucked {
+        return Some(Tuning::standard(p.strings));
+    }
+    // fix-ui (review B-M2): Gravis's String engine is a fretted bass — four strings, the
+    // standard bass tuning (its 808 and Synth engines are not fretted).
+    match &t.instrument {
+        cantus_core::InstrumentSpec::Native(n)
+            if n.kind == cantus_core::InstrumentKind::Bass
+                && n.params.get("mode").copied().unwrap_or(0.0).round() == 2.0 =>
+        {
+            Some(Tuning::standard(4))
+        }
+        _ => None,
+    }
 }
 
 /// Whether the roll offers the tab lane for this track.
@@ -81,7 +93,13 @@ pub fn offered(app: &CantusApp, track: TrackId) -> bool {
 
 /// Whether the lane is open for this track.
 pub fn is_open(app: &CantusApp, track: TrackId) -> bool {
-    offered(app, track) && app.roll_views.tab_open.unwrap_or(true)
+    // fix-ui (review B-L5): each track's own choice, kept with the song (schema 95).
+    offered(app, track)
+        && app
+            .project()
+            .track(track)
+            .and_then(|t| t.score.tab_open)
+            .unwrap_or(true)
 }
 
 /// What a note shows on the tab.
@@ -435,6 +453,36 @@ pub fn cell_box(g: &Geo, c: &Cell, s: &Style) -> Rect {
     )
 }
 
+/// fix-ui (review B-L6) — which cells show their number: on each string, a number that would
+/// run into the one before it (zoomed out, notes close together) shows as a dot instead; a
+/// selected note always shows its number. `true` where the number is drawn.
+pub fn numbered(
+    g: &Geo,
+    cells: &[Cell],
+    selected: &dyn Fn(NoteId) -> bool,
+    s: &Style,
+) -> Vec<bool> {
+    let mut order: Vec<usize> = (0..cells.len()).collect();
+    order.sort_by_key(|i| (cells[*i].string, cells[*i].start, cells[*i].id));
+    let mut out = vec![true; cells.len()];
+    let mut last: Option<(u8, f32)> = None;
+    let gap = s.s(1.0);
+    for i in order {
+        let c = &cells[i];
+        let bx = cell_box(g, c, s);
+        let free = match last {
+            Some((st, right)) if st == c.string => bx.left() >= right + gap,
+            _ => true,
+        };
+        if free || selected(c.id) {
+            last = Some((c.string, bx.right()));
+        } else {
+            out[i] = false;
+        }
+    }
+    out
+}
+
 /// The cell under `p`, the last drawn winning.
 pub fn hit(g: &Geo, cells: &[Cell], p: Pos2, s: &Style) -> Option<usize> {
     cells
@@ -457,6 +505,7 @@ fn lane(
     let g = geo(app, body, tuning.strings());
     let resp = ui.interact(body, ui.id().with("tab-lane"), Sense::click());
     app.roll_views.drawn_pass = ui.ctx().cumulative_pass_nr();
+    app.roll_views.body = body;
     let Some(clip) = clip_of(app, track, clip_id) else {
         return;
     };
@@ -570,6 +619,12 @@ pub fn keys(app: &mut CantusApp, ctx: &egui::Context) {
     let digit = ctx.input_mut(|i| DIGITS.iter().position(|k| take(i, *k, false)));
     if let Some(d) = digit {
         type_digit(app, d as u8, now);
+    }
+    // fix-ui (review B-L2): a first digit waiting for a second asks for the frame its wait
+    // ends in, so a lone 0, 1 or 2 is written then, not at the next mouse move.
+    if let Some((_, t0)) = app.roll_views.typed {
+        let left = (TWO_DIGITS - (now - t0)).max(0.0) + 0.01;
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
     }
     for (k, step) in [(egui::Key::ArrowUp, -1i8), (egui::Key::ArrowDown, 1)] {
         if ctx.input_mut(|i| take(i, k, true)) {
@@ -737,10 +792,14 @@ pub fn toolbar(
         id.with("tab"),
         open,
         "roll_views.tab_show",
-        56.0,
+        76.0,
         || crate::i18n::t("roll_views.tab_show_tip"),
     );
     if r.is_some_and(|r| r.clicked()) {
-        app.roll_views.tab_open = Some(!open);
+        // One track's lane, kept with the song (one undo step, as the take lanes').
+        if let Some(mut st) = app.project().track(track).map(|t| t.score.clone()) {
+            st.tab_open = Some(!open);
+            app.set_track_score(track, st);
+        }
     }
 }

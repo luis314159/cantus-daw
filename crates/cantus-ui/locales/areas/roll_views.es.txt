@@ -1,7 +1,7 @@
 # Otras vistas de las mismas notas: tablatura, la rejilla de batería, las técnicas en la partitura (ronda 45, ADR 0172)
 # Cada clave de roll_views.en.txt tiene aquí su gemela.
 roll_views.tab = Tablatura
-roll_views.tab_show = Tab
+roll_views.tab_show = Tablatura
 roll_views.tab_show_tip = Mostrar la parte como tablatura bajo el piano roll
 roll_views.tuning = Afinación
 roll_views.tuning_tip = La afinación de las cuerdas para la que se escribe la tablatura
@@ -16,7 +16,7 @@ roll_views.tuning.bass4 = Bajo, cuatro cuerdas
 roll_views.tuning.bass5 = Bajo, cinco cuerdas
 roll_views.capo = Cejilla
 roll_views.capo_tip = El traste donde está la cejilla; la tablatura cuenta los trastes desde ella
-roll_views.capo.none = Sin
+roll_views.capo.none = Sin cejilla
 roll_views.gm_names = Nombres GM
 roll_views.gm_names_tip = Nombrar las teclas de este instrumento como una batería General MIDI
 roll_views.all_rows = Todas las filas
@@ -34,3 +34,5 @@ roll_views.live_tip = Elige técnicas mientras tocas: una zona de key-switch (su
 roll_views.live.off = No
 roll_views.live.zone = Zona desde {key}
 roll_views.live.pedal = Pedal CC {cc}: {tech}
+roll_views.add_row = + Fila
+roll_views.add_row_tip = Añadir una pieza de la batería como fila para dibujar en ella, sin mostrar todas las filas

@@ -31,6 +31,12 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | A hum notch that follows the drifting fundamental | Followed | Automática | Seguida |
 | The chorus effect (a studio word: *coro* is the choir) | chorus | Chorus | coro (for the effect) |
 | FL's channel rack (a studio word) | channel rack | rack de canales | — |
+| A note technique's group: how the note is struck or drawn | Stroke | Golpe | Ataque (an envelope's attack) |
+| The group of hammer-on, pull-off and slide (left-hand techniques, as Spanish guitar teaching names them) | Connection | Mano izquierda | Ligado (*Legato* is a technique of the stroke group), Enlaces (*enlazar* is a linked clip) |
+| A fretted part written as fret numbers | tablature, Tab | Tablatura | Tab (alone, in Spanish text) |
+| A fiddler's percussive bow stroke | Chop | Chop | Chop (golpe) |
+| No capo on the neck | No capo | Sin cejilla | Sin (alone) |
+| A pick's direction | Downstroke · Upstroke | Hacia abajo · Hacia arriba (under «Púa») | Golpe abajo (*Golpe* is the stroke group) |
 
 Where *franja* names something that is not a strip, the test lists the key: a lane of
 markers (`tempo.midi.map_kept`, `tempo.midi.map_at`), a band of gain (`lim.display_tip`),
@@ -44,6 +50,9 @@ knee (*rodilla* sounds wrong to him).
 Round 45 (`polish`) settled the rest after two visual reviews: one word for decay, rate,
 mid/side, the DC filter, true peak and the sidechain; the × sign for every oversampling factor;
 *Chorus* and *rack* kept on purpose as studio words, as *Presets*, *Groove* and *Shelf* are.
+Round 45 (`fix-ui`, review C-9) settled the piano roll's technique words: *Golpe* for the
+stroke group, *Mano izquierda* for the connection group, *Tablatura* always, *Chop* alone, *Sin
+cejilla*.
 *Velocidad* also names a note's MIDI velocity, as every Spanish manual does: a rate always
 reads beside its Hz or its note value, a velocity beside its 0–127, so the two never stand in
 one place without their figure.
