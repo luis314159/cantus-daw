@@ -695,6 +695,9 @@ mod tests {
                     // tail), a hold time «retención»; «sostén» said both.
                     "sostén" => Some("sostenido, or retención for a hold"),
                     "sustain" => Some("sostenido"),
+                    // r45:polish (third session) — a hold time is «retención» (Unda's,
+                    // Exemplar's and the gate's said «mantenimiento»).
+                    "mantenimiento" => Some("retención"),
                     "franja" | "franjas" if !FRANJA_IS_NOT_A_STRIP.contains(key) => Some("canal"),
                     // *Tira* after an article is the noun; alone it is the verb ("pulsa y tira").
                     "tira" | "tiras" if before.is_some_and(|b| ARTICLES.contains(&b)) => {
@@ -720,6 +723,67 @@ mod tests {
             }
         }
         assert!(found.is_empty(), "words outside the glossary: {found:#?}");
+    }
+
+    /// r45:polish (third session) — a short form is written in its label's case: the painter
+    /// sets capitals where the role does (`kit::text`), so a short form in capitals read as
+    /// a cryptic tag among title-case words (Unda's «TECLA» beside «Corte · Resonancia»,
+    /// Pulsus's «ENV→CRT»; the family review). Unda's and Pulsus's, in both languages; and
+    /// two concepts never share one short form in a unit (Unda's spread and spray, a delay
+    /// and a hold), nor two of the modulation chips one tag.
+    #[test]
+    fn unda_and_pulsus_short_forms_are_in_their_label_s_case_and_say_one_thing() {
+        let mut bad = Vec::new();
+        for loc in [Locale::En, Locale::Es] {
+            let tab = table(loc);
+            let mut per_unit: std::collections::BTreeMap<&str, Vec<(&str, String)>> =
+                Default::default();
+            for (key, value) in tab.0.iter() {
+                let unit = ["unda.", "pulsus.", "pad."]
+                    .into_iter()
+                    .find(|u| key.starts_with(u));
+                let (Some(unit), true) = (unit, key.ends_with(".short")) else {
+                    continue;
+                };
+                let letters: Vec<char> = value.chars().filter(|c| c.is_alphabetic()).collect();
+                // An acronym (HP, CC, MPE) is capitals in any case; a word is not.
+                let words_in_caps = value
+                    .split(|c: char| !c.is_alphabetic())
+                    .any(|w| w.chars().count() > 3 && w.chars().all(|c| c.is_uppercase()));
+                if letters.len() > 3 && words_in_caps {
+                    bad.push(format!("{loc:?} {key} = {value:?}: in capitals"));
+                }
+                let unit = if unit == "pad." { "pulsus." } else { unit };
+                per_unit
+                    .entry(unit)
+                    .or_default()
+                    .push((*key, value.to_lowercase()));
+            }
+            for (unit, forms) in per_unit {
+                for (i, (k, v)) in forms.iter().enumerate() {
+                    for (k2, v2) in &forms[i + 1..] {
+                        let label = |k: &str| t_in(loc, k.trim_end_matches(".short"));
+                        // One label (two keys naming one concept, e.g. two delays) may share.
+                        if v == v2 && label(k) != label(k2) {
+                            bad.push(format!("{loc:?} {unit}: {k} and {k2} both {v:?}"));
+                        }
+                    }
+                }
+            }
+            let chips: Vec<String> = tab
+                .0
+                .iter()
+                .filter(|(k, _)| k.starts_with("mod.chip."))
+                .map(|(_, v)| v.to_string())
+                .collect();
+            let mut seen = std::collections::BTreeSet::new();
+            for c in chips {
+                if !seen.insert(c.clone()) {
+                    bad.push(format!("{loc:?}: two modulation chips say {c:?}"));
+                }
+            }
+        }
+        assert!(bad.is_empty(), "{bad:#?}");
     }
 
     /// r40:memory — a value is borrowed from the bundled text unless it holds an escaped

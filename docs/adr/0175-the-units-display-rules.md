@@ -173,8 +173,15 @@ through egui's rasteriser and hinting: `examples/accent_gap.rs`, `tools/fonts/ac
 A **SemiBold** role at a pixel size where its face closes its accents is set in the heaviest
 weight of the face that keeps them open, Medium else Regular (`design::role::legible`, on the
 painting thread's pixel density): Slate's section titles are Regular at 100 % and 125 % and
-SemiBold again from 20 px. Medium roles are left as the face sets them; that Barlow's Medium
-fuses at 100 % (titles and controls at 12–13 px) is the owner's call, not taken here.
+SemiBold again from 20 px. **The same rule for Medium** (the integrator's decision, the third
+`polish` session): a Medium role where its face closes its accents is set in Regular — Slate's
+titles (13 pt) and controls (12 pt) at 100 %, where Barlow Medium fuses the «i» from 10.5 to
+14 px; at 125 % (15 and 16.25 px) they stay Medium. Sofia's 600 keeps (its 500, the lightest
+file, fuses at the same sizes); Plex never steps. The one text *style* set in the strong face
+(`design::strong`, a size for every density) has a font that follows the window's density,
+`design::strong_font(ppp)`, which its one call site (the key map's conflicts line) uses.
+A chosen segment's word sits above the hue's underline, and every segment of an underlined
+control with it, so the words keep one baseline.
 
 ## Consequences
 
@@ -203,5 +210,7 @@ fuses at 100 % (titles and controls at 12–13 px) is the owner's call, not take
   instrument's bipolar shares and factors), `tympanum_cards`' Ring and Wires, Concentus's greyed
   knobs at each model's own values, `vetus_spectrum`'s Nyquist naming Character, `rota_display`'s
   microphones at the knob's distance, `segmented`'s unchosen word on its recess in every theme and
-  face, `design`'s small bold stepping to a clear weight, `tests/picker.rs`'s shelf numbers, the
-  i18n test refusing «sostén» and «sustain» in Spanish text.
+  face, `design`'s small bold stepping to a clear weight (and, third session, a Medium to Regular where its accents close, `strong_font` at the window's density), `tests/picker.rs`'s shelf numbers, the
+  i18n test refusing «sostén», «sustain» and «mantenimiento» in Spanish text; Unda's and
+  Pulsus's short forms in their label's case with one form per concept, and one tag per
+  modulation chip (`unda_and_pulsus_short_forms_are_in_their_label_s_case_and_say_one_thing`).

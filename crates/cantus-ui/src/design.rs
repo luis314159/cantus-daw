@@ -150,6 +150,19 @@ pub fn strong() -> TextStyle {
     named("strong")
 }
 
+/// r45:polish — [`strong`] as a font at the pixel density `ppp` it is drawn at: a text
+/// style is one size for every density, so a call site that wants the strong text with
+/// its accents open (`role::legible`: Barlow's SemiBold and Medium fuse the «i» at 13 px)
+/// asks for this instead.
+pub fn strong_font(ppp: f32) -> FontId {
+    let size = 13.0;
+    let face = crate::kit::system::face();
+    FontId::new(
+        size,
+        FontFamily::Name(role::legible::family(face, "strong", size * ppp).into()),
+    )
+}
+
 /// Monospace at caption size — inline numbers inside dense strips.
 pub fn mono_small() -> TextStyle {
     named("mono-small")
@@ -365,6 +378,7 @@ pub mod role {
         // Sofia Sans Semi Condensed (Graphite's face): 650, 600 and 500 (its lightest).
         const SOFIA_650: &str = "####....####....########........###";
         const SOFIA_600: &str = "####....####.......................";
+        const SOFIA_500: &str = "####....####.......................";
 
         /// Whether the glyphs of a file's `mask` stand clear at `px` pixels.
         pub fn clear(mask: &str, px: f32) -> bool {
@@ -379,31 +393,42 @@ pub mod role {
         }
 
         /// The family a role in `family` is set in at `px` pixels in `face`: a **SemiBold**
-        /// whose accents close at that size steps down to the heaviest weight of its face
-        /// that keeps them open (Medium, else Regular); when none does, it stays. IBM Plex
-        /// is clear from 8 px in every weight and never steps. Medium and Regular are left
-        /// as the face sets them.
+        /// or **Medium** whose accents close at that size steps down to the heaviest weight
+        /// of its face that keeps them open (a SemiBold to Medium, else Regular; a Medium to
+        /// Regular); when none does, it stays. IBM Plex is clear from 8 px in every weight
+        /// and never steps; Regular is left as the face sets it.
+        ///
+        /// Barlow (Slate): its Medium fuses the «i» from 10.5 to 14 px, so Slate's titles
+        /// (13 pt) and controls (12 pt) are Regular at 100 % and Medium from 125 %. Sofia
+        /// (Graphite): its 600 and 500 fuse at the same sizes (11–12.5 px), so its 12-pt
+        /// controls keep their 600 — there is no lighter file to step to.
         pub fn family(
             face: crate::kit::system::Face,
             family: &'static str,
             px: f32,
         ) -> &'static str {
             use crate::kit::system::Face;
-            let bold = matches!(family, "cond-semibold" | "strong");
-            if !bold {
-                return family;
-            }
-            let steps: [(&str, &'static str); 3] = match face {
-                Face::Barlow => [
+            let steps: [(&str, &'static str); 3] = match (face, family) {
+                (Face::Barlow, "cond-semibold" | "strong") => [
                     (BARLOW_SEMIBOLD, family),
                     (BARLOW_MEDIUM, "cond-medium"),
                     (BARLOW_REGULAR, "cond"),
                 ],
-                // Sofia's "strong" is its 600 already; its "cond-semibold" is the 650.
-                Face::Sofia if family == "cond-semibold" => [
+                (Face::Barlow, "cond-medium") => [
+                    (BARLOW_MEDIUM, family),
+                    (BARLOW_REGULAR, "cond"),
+                    (BARLOW_REGULAR, "cond"),
+                ],
+                // Sofia's "strong" and "cond-medium" are its 600; its "cond-semibold" the 650.
+                (Face::Sofia, "cond-semibold") => [
                     (SOFIA_650, family),
                     (SOFIA_600, "cond-medium"),
-                    (SOFIA_600, "cond"),
+                    (SOFIA_500, "cond"),
+                ],
+                (Face::Sofia, "cond-medium" | "strong") => [
+                    (SOFIA_600, family),
+                    (SOFIA_500, "cond"),
+                    (SOFIA_500, "cond"),
                 ],
                 _ => return family,
             };
@@ -755,7 +780,7 @@ mod tests {
         assert_eq!(family(Face::Barlow, "cond-semibold", 13.75), "cond");
         assert_eq!(family(Face::Barlow, "cond-semibold", 17.0), "cond-medium");
         assert_eq!(family(Face::Barlow, "cond-semibold", 22.0), "cond-semibold");
-        assert_eq!(family(Face::Barlow, "cond-medium", 13.0), "cond-medium");
+        assert_eq!(family(Face::Barlow, "cond", 13.0), "cond");
         assert_eq!(family(Face::Sofia, "cond-semibold", 17.5), "cond-medium");
         assert_eq!(family(Face::Sofia, "cond-semibold", 14.0), "cond-semibold");
         for px in [8.0, 10.625, 11.0, 13.75, 16.0] {
@@ -772,6 +797,57 @@ mod tests {
         crate::kit::system::set_face(was);
         assert_eq!(f.family, FontFamily::Name("cond".into()));
         assert_eq!(g.family, FontFamily::Name("cond-semibold".into()));
+    }
+
+    /// r45:polish — the same rule for Medium (the integrator's decision of 2026-12-06):
+    /// Barlow's Medium fuses the «i» from 10.5 to 14 px (`examples/accent_gap.rs`), so
+    /// Slate's titles (13 pt) and controls (12 pt) are set in Regular at 100 % and stay
+    /// Medium at 125 % (15 and 16.25 px); Sofia's 600 has no lighter file that opens its
+    /// accents (its 500 fuses at the same sizes) and keeps; the strong text style's font
+    /// follows the window's density too.
+    #[test]
+    fn a_medium_steps_to_regular_where_its_accents_close() {
+        use crate::kit::system::Face;
+        use role::legible::family;
+        for px in [10.5, 12.0, 13.0, 14.0] {
+            assert_eq!(family(Face::Barlow, "cond-medium", px), "cond", "{px} px");
+        }
+        for px in [9.0, 14.5, 15.0, 16.25, 20.0] {
+            assert_eq!(
+                family(Face::Barlow, "cond-medium", px),
+                "cond-medium",
+                "{px} px"
+            );
+        }
+        assert_eq!(family(Face::Sofia, "cond-medium", 12.0), "cond-medium");
+        assert_eq!(family(Face::Sofia, "cond-medium", 13.0), "cond-medium");
+        for px in [12.0, 13.0, 15.0] {
+            assert_eq!(family(Face::Plex, "cond-medium", px), "cond-medium");
+            assert_eq!(family(Face::PlexInk, "cond-medium", px), "cond-medium");
+        }
+        let was = crate::kit::system::face();
+        crate::kit::system::set_face(Face::Barlow);
+        let at = |ppp: f32, r: role::Role| {
+            role::set_pixels_per_point(ppp);
+            let f = r.font(1.0).family;
+            role::set_pixels_per_point(1.0);
+            f
+        };
+        let title_100 = at(1.0, role::Role::Title);
+        let control_100 = at(1.0, role::Role::Control);
+        let title_125 = at(1.25, role::Role::Title);
+        let control_125 = at(1.25, role::Role::Control);
+        let strong_100 = strong_font(1.0).family;
+        let strong_125 = strong_font(1.25).family;
+        crate::kit::system::set_face(was);
+        let name = |n: &str| FontFamily::Name(n.into());
+        assert_eq!(title_100, name("cond"));
+        assert_eq!(control_100, name("cond"));
+        assert_eq!(title_125, name("cond-medium"));
+        assert_eq!(control_125, name("cond-medium"));
+        // 13 px: SemiBold and Medium fuse; 16.25 px: SemiBold stands clear.
+        assert_eq!(strong_100, name("cond"));
+        assert_eq!(strong_125, name("strong"));
     }
 
     #[test]

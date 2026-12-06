@@ -183,9 +183,9 @@ pub fn paint(
             color: f(color),
         };
         // r45:polish — over the hue's underline the word is centred on what lies above it, so
-        // a descender never reaches the line (Exemplar's «Loop»: its «p» on a dark violet).
-        let underlined = i == selected && !lamp;
-        let word_box = if underlined {
+        // a descender never reaches the line (Exemplar's «Loop»: its «p» on a dark violet);
+        // every segment of an underlined control alike, so its words keep one baseline.
+        let word_box = if !lamp {
             Rect::from_min_max(seg.min, Pos2::new(seg.right(), seg.bottom() - s.s(4.0)))
         } else {
             seg

@@ -158,13 +158,18 @@ pub fn panel(
         }
         let lit = lk.last_key == a.key
             || (i == 0 && pd.articulations.iter().all(|x| x.key != lk.last_key));
+        // r45:polish — the row's ground as painted: its key name and number are held on it
+        // (the lit row's 6 % lift took the dim ink to 4.13:1 — sweep 4).
+        let g = if lit {
+            mix(p.surface, p.ink1, 0.06)
+        } else if resp.hovered() {
+            mix(p.surface, p.ink1, 0.03)
+        } else {
+            p.surface
+        };
+        let on_row = |ink| crate::kit::color::ensure_contrast_all(ink, &[g, p.surface], 4.6);
         with_brush(child.painter(), |b| {
             if lit || resp.hovered() {
-                let g = if lit {
-                    mix(p.surface, p.ink1, 0.06)
-                } else {
-                    mix(p.surface, p.ink1, 0.03)
-                };
                 b.rrect(b.snap_rect(row), s.s(4.0), Fill::Solid(g));
             }
             // The play mark.
@@ -205,7 +210,7 @@ pub fn panel(
                 Align2::RIGHT_CENTER,
                 11.0,
                 W::Regular,
-                p.ink2,
+                on_row(p.ink2),
             );
             let mr = Rect::from_min_max(
                 pos2(row.right() - s.s(28.0), row.top()),
@@ -219,7 +224,7 @@ pub fn panel(
                 Align2::RIGHT_CENTER,
                 11.0,
                 W::Regular,
-                p.ink3,
+                on_row(p.ink3),
             );
         });
         y += s.s(ART_ROW);
