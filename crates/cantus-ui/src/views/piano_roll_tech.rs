@@ -257,7 +257,11 @@ pub fn toolbar(
     {
         return;
     }
-    let value = app.piano_roll.strip.clone();
+    // The strip as its strokes (↓·↓↑·↑↓↑), never as the letters it is stored in.
+    let value: String = super::strum::Stroke::parse(&app.piano_roll.strip)
+        .iter()
+        .map(|k| k.glyph())
+        .collect();
     let caption = t("roll.strum");
     if let Some(r) = bar.field(ui, id.with("strum"), Some(&caption), &value, 84.0, || {
         t("roll.strum.tip")

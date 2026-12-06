@@ -68,14 +68,14 @@ fn rms(x: &[f32]) -> f32 {
     (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
 }
 
-/// The share of the first `ms` milliseconds' energy at the harmonics of `hz` (1…8, each with the
-/// bins either side): near 1 for a plucked string, low for a click (Goertzel, deterministic).
+/// The share of a window's energy at the harmonics of `hz` (each with the bins either side): near 1 for a plucked string, low for a click (Goertzel, deterministic).
 fn harmonic_share(x: &[f32], hz: f32, sr: f32) -> f32 {
     let n = x.len();
     let total: f64 = x.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() * n as f64;
     let bin = sr as f64 / n as f64;
     let mut at = 0.0f64;
-    for k in 1..=8 {
+    // Every harmonic under 5 kHz (a nylon string's A2 has energy far past its 8th).
+    for k in 1..=((5000.0 / hz) as usize).clamp(8, 48) {
         for d in [-1.0f64, 0.0, 1.0] {
             let f = k as f64 * hz as f64 + d * bin;
             let w = std::f64::consts::TAU * f / sr as f64;
@@ -246,8 +246,8 @@ fn a_guitar_part_written_with_the_brush_held_keys_and_strum_sounds_as_meant() {
     assert!(db(rms(&d[(0.1 * SR) as usize..(0.3 * SR) as usize])) - db(peak) < -40.0);
     let a2 = 110.0;
     let (ho, hd) = (
-        harmonic_share(&o[..(0.03 * SR) as usize], a2, SR),
-        harmonic_share(&d[..(0.03 * SR) as usize], a2, SR),
+        harmonic_share(&o[..(0.1 * SR) as usize], a2, SR),
+        harmonic_share(&d[..(0.1 * SR) as usize], a2, SR),
     );
     assert!(ho > 0.5, "the open string at its harmonics: {ho}");
     assert!(hd < 0.5 * ho, "pitchless: {hd} against {ho}");

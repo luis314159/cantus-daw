@@ -245,10 +245,30 @@ pub(super) fn paint(
             None => b.circle_stroke(pos2(x, art_y), h * 0.18, b.px(), room.ink3),
             Some(a) => {
                 paint_mark(b, pos2(x, art_y), h, a.articulation, ink);
+                let mut top = art_y;
                 if let Some(bow) = a.bow {
                     if bow_y - h * 0.5 > lane.top() {
                         paint_bow(b, pos2(x, bow_y), h * 0.9, bow, ink);
+                        top = bow_y;
                     }
+                }
+                // r45:roll — the note's other techniques (a colour, a harmonic, an accent)
+                // above its bowed marks (ADR 0170).
+                use cantus_core::play_profile::Group;
+                let others = n.tech.iter().flat_map(|q| q.iter()).filter(|tq| {
+                    !matches!(
+                        tq.id.group(),
+                        Group::Stroke | Group::BowStart | Group::BowPart
+                    )
+                });
+                for tq in others {
+                    let y = top - h * 1.15;
+                    if y - h * 0.5 < lane.top() {
+                        break;
+                    }
+                    let col = super::glyph::ink(tq.id, ink, t);
+                    super::glyph::mark(b, pos2(x, y), h * 0.9, super::glyph::glyph_of(tq.id), col);
+                    top = y;
                 }
             }
         }
@@ -301,7 +321,12 @@ pub(super) fn input(
     clip: ClipId,
 ) {
     if resp.hovered() {
-        hint::set_text(ui.ctx(), &t("art.lane"), &t("art.lane_tip"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            &t("roll.lane.tech"),
+            &t("art.lane_tip"),
+            Caps::NONE,
+        ); // r45:roll
     }
     // r45:roll — with a technique on the brush, the lane is painted like a CC lane: every
     // note the pointer crosses takes it, one undo step for the stroke (ADR 0170).
