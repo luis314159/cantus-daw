@@ -160,11 +160,6 @@ fn body_ui(
     );
 }
 
-/// The note names, from C.
-const NOTES: [&str; 12] = [
-    "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-];
-
 /// A frequency as the nearest note and its cents: `A4 +0`.
 pub fn note_of(hz: f32, out: &mut String) {
     let m = 69.0 + 12.0 * cantus_dsp::math::log2(hz.max(1e-3) / 440.0);
@@ -172,7 +167,13 @@ pub fn note_of(hz: f32, out: &mut String) {
     let cents = ((m - n) * 100.0).round() as i32;
     let i = (n as i32).rem_euclid(12) as usize;
     let octave = (n as i32).div_euclid(12) - 1;
-    let _ = write!(out, "{}{} {:+}", NOTES[i], octave, cents);
+    let _ = write!(
+        out,
+        "{}{} {:+}",
+        crate::note_names::class(i as i32),
+        octave,
+        cents
+    ); // r45:looks
 }
 
 fn freq_pill(v: f32, b: &mut String) {

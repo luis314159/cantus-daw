@@ -435,10 +435,7 @@ pub fn save_global(path: &Path, map: &ControllerMap) -> std::io::Result<()> {
 
 /// A note's name, as the piano roll writes it (C4 is 60).
 pub fn note_name(n: u8) -> String {
-    const NAMES: [&str; 12] = [
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-    ];
-    format!("{}{}", NAMES[usize::from(n % 12)], i32::from(n / 12) - 1)
+    crate::note_names::name(n) // r45:looks — C4 or Do4, as the user names notes
 }
 
 /// The control in words: "CC 74", "14-bit CC 7", "Note C2", "Pitch bend"…

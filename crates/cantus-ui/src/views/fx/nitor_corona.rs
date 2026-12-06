@@ -155,22 +155,6 @@ pub fn parts(glass: Rect, k: f32) -> Parts {
     }
 }
 
-/// The note names' keys, by tonic (0 = C): short, in the interface's language.
-const NOTES: [&str; 12] = [
-    "nitor.note.0",
-    "nitor.note.1",
-    "nitor.note.2",
-    "nitor.note.3",
-    "nitor.note.4",
-    "nitor.note.5",
-    "nitor.note.6",
-    "nitor.note.7",
-    "nitor.note.8",
-    "nitor.note.9",
-    "nitor.note.10",
-    "nitor.note.11",
-];
-
 /// The colours of the corona: its glass, the sun gold, the dawn rose. Its quiet words (the
 /// bands' names, the readout's labels) are the display's dim ink held to the kit's text
 /// floor, 4.5:1 on the glass (r41:no-elision: the phosphor's dim was 3.8:1 in every theme).
@@ -339,7 +323,12 @@ pub fn horizon(b: &mut Brush, s: &Style, p: &Parts, v: &View, rd: &Reading, word
         b,
         pos2(r.left() + 14.0 * k, y),
         Align2::LEFT_TOP,
-        &Text::key(NOTES[rd.tonic as usize % 12], Role::Hero, gold).caps(false),
+        &Text::new(
+            crate::note_names::class(i32::from(rd.tonic)),
+            Role::Hero,
+            gold,
+        )
+        .caps(false), // r45:looks
         k,
         None,
     );

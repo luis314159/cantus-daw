@@ -22,7 +22,7 @@ pub const MIN_BODY: f32 = 330.0;
 pub fn tags(name: &str) -> Vec<String> {
     let mut out = Vec::new();
     if let Some(k) = samples_thumbs::key_in(name) {
-        out.push(k);
+        out.push(crate::note_names::spelled(&k)); // r45:looks
     }
     if let Some(b) = samples_thumbs::bpm_in(name) {
         out.push(format!("{b} BPM"));

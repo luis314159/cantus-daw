@@ -7,9 +7,10 @@ use crate::i18n::{t, tf};
 use cantus_core::scale::{Key, ROOT_NAMES};
 use cantus_core::tuning::{ScaleDegree, TrackTuning, Tuning, TuningSystem, A4_DEFAULT_HZ};
 
-/// A pitch class's name, as the song's key spells it ("Eb", "F#").
+/// A pitch class's name, as the song's key spells it ("Eb", "F#"), as the user names notes
+/// ("Mib", "Fa#": `crate::note_names`). // r45:looks
 pub fn key_name(pc: u8) -> &'static str {
-    ROOT_NAMES[usize::from(pc % 12)]
+    crate::note_names::key_class(i32::from(pc))
 }
 
 /// The natural notes' letters and pitch classes.
@@ -27,7 +28,8 @@ const LETTERS: [(char, u8); 7] = [
 /// of `letters` letter steps from it: a major third (4, 2) above E is G#, above Ab is C —
 /// sharps in sharp keys, flats in flat keys, `#` and `b` as the fonts have them.
 pub fn spell_above(root: u8, semitones: u8, letters: usize) -> String {
-    let name = key_name(root);
+    // The letters work the interval out; the user's names are put on at the end. // r45:looks
+    let name = ROOT_NAMES[usize::from(root % 12)];
     let first = name.chars().next().unwrap_or('C');
     let at = LETTERS.iter().position(|(l, _)| *l == first).unwrap_or(0);
     let (letter, natural) = LETTERS[(at + letters) % 7];
@@ -41,7 +43,7 @@ pub fn spell_above(root: u8, semitones: u8, letters: usize) -> String {
         2 => "##",
         _ => "",
     };
-    format!("{letter}{accidental}")
+    crate::note_names::spelled(&format!("{letter}{accidental}")) // r45:looks
 }
 
 /// The major third above `root`, spelt as a third (E–G#, Ab–C).

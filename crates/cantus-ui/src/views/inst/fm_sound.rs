@@ -9,9 +9,10 @@ use crate::i18n::{t, tf};
 use crate::kit::color::with_alpha;
 use crate::kit::text::{Role, Src};
 use crate::kit::{with_brush, Brush, Style};
+use crate::note_names::name as pitch_name; // r45:looks
 use crate::views::inst::write_readout;
 use cantus_core::inst::fm::{GUARDS, QUALITIES};
-use cantus_core::{pitch_name, NativeSpec, TrackId};
+use cantus_core::{NativeSpec, TrackId}; // r45:looks
 use cantus_dsp::modulus::{tel, Modulus};
 use cantus_dsp::spectrum::fft;
 use egui::{Align2, Pos2, Rect, Vec2};

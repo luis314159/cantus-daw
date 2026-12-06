@@ -692,10 +692,7 @@ fn side(
     // The robot's note, or the synthesiser's voices sounding.
     if robot {
         let note = spec.get("rnote").round() as i32;
-        let names = [
-            "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-        ];
-        let name = names[note.rem_euclid(12) as usize];
+        let name = crate::note_names::class(note); // r45:looks
         canvas::putf(
             b,
             pos2(x0, y),

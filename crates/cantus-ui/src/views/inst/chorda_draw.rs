@@ -59,7 +59,7 @@ pub fn grand_caption(k: &Key) -> String {
         "chorda.legend",
         k.strings as usize,
         &[
-            ("key", &cantus_core::pitch_name(k.key)),
+            ("key", &crate::note_names::name(k.key)), // r45:looks
             ("hz", &format!("{:.1}", k.f1)),
             ("n", &k.strings),
             ("cm", &format!("{:.0}", k.length * 100.0)),
@@ -463,7 +463,7 @@ pub fn felt(b: &mut Brush, d: Rect, s: &Style, key: &Key, hardness: f64) {
     let text = tf(
         "chorda.felt_line",
         &[
-            ("key", &cantus_core::pitch_name(key.key)),
+            ("key", &crate::note_names::name(key.key)), // r45:looks
             ("g", &format!("{:.1}", key.hammer_mass * 1000.0)),
             ("p", &format!("{p_now:.1}")),
         ],
@@ -503,7 +503,7 @@ pub fn ring_caption(key: &Key, decay: f64) -> String {
     tf(
         "chorda.ring_line",
         &[
-            ("key", &cantus_core::pitch_name(key.key)),
+            ("key", &crate::note_names::name(key.key)), // r45:looks
             ("s", &format!("{:.1}", key.t60(1) * decay)),
         ],
     )

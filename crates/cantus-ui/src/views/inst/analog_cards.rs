@@ -238,7 +238,7 @@ fn paint_card(b: &mut Brush, r: Rect, s: &Style, look: &Look, tr: &CardTrims) {
         s,
     );
     if look.key > 0.0 {
-        let name = cantus_core::pitch_name((look.key - 1.0) as u8);
+        let name = crate::note_names::name((look.key - 1.0) as u8); // r45:looks
         text_in(b, head, &name, Role::Label, t.text, Align2::LEFT_CENTER, s);
     }
     // Three bars: each oscillator's tuning offset, up sharp and down flat, against the

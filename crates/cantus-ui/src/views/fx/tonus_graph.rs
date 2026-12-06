@@ -4,7 +4,7 @@
 
 use super::super::canvas::{self, Ink};
 use super::super::frame;
-use super::{State, HISTORY, KEY_NAMES};
+use super::{State, HISTORY}; // r45:looks
 use crate::kit::text::Role;
 use crate::kit::{with_brush, Brush, Fill, Style};
 use cantus_dsp::tonus::{scale, Allowed, Source, TonusSettings};
@@ -142,7 +142,7 @@ pub(super) fn show(
             );
             if every > 0 && m.rem_euclid(every) == 0 {
                 let color = if target || bypass { ink.text } else { ink.dim };
-                let name = frame::tr(KEY_NAMES[pc as usize]);
+                let name = crate::note_names::class(pc as i32); // r45:looks
                 let oct = m.div_euclid(12) - 1;
                 canvas::putf(
                     b,
@@ -248,7 +248,7 @@ fn readout(b: &mut Brush, s: &Style, ink: &Ink, st: &State, r: Rect) {
         Some(p) => {
             let n = p.round() as i32;
             let dev = (p - n as f32) * 100.0;
-            let name = frame::tr(KEY_NAMES[n.rem_euclid(12) as usize]);
+            let name = crate::note_names::class(n); // r45:looks
             let oct = n.div_euclid(12) - 1;
             canvas::putf(
                 b,
@@ -286,7 +286,7 @@ fn readout(b: &mut Brush, s: &Style, ink: &Ink, st: &State, r: Rect) {
                     tk,
                 );
             } else if let Some(t) = h.target {
-                let tn = frame::tr(KEY_NAMES[t.rem_euclid(12) as usize]);
+                let tn = crate::note_names::class(t); // r45:looks
                 let to = t.div_euclid(12) - 1;
                 canvas::tag(
                     b,

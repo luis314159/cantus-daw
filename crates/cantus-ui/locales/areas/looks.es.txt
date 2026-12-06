@@ -54,3 +54,16 @@ owner_look.clips.what = Cuánto color de su pista lleva el cuerpo de un clip en 
 owner_look.tags.what = Dónde escribe sus cifras la pantalla de una unidad: fuera de las curvas, sobre las curvas que nombran, o junto a la gráfica.
 owner_look.clock.what = Cómo se escriben la posición y el tempo de la barra superior: el oro del tema, cifras finas claras, o siete segmentos.
 owner_look.ring.what = El anillo de luz alrededor de una perilla girada en un tema claro: un brillo suave, o un halo nítido. Los temas oscuros lo dibujan igual en los dos casos.
+# Las segundas respuestas de la ronda 45: las perillas de Comprimo y Multiplex, y cómo se nombran las notas.
+looks.comprimo = Perillas de Comprimo
+looks.comprimo.sections = Por sección
+looks.comprimo.original = Perillas originales
+looks.comprimo.what = Las perillas pequeñas de Comprimo: una talla más, Dinámica en su ámbar, Tiempo en verde agua y Salida en azul, con anillo solo fuera del valor por defecto; o sus perillas originales.
+looks.multiplex = Perillas de Multiplex
+looks.multiplex.sections = Por sección
+looks.multiplex.original = Fila de banda original
+looks.multiplex.what = La fila de banda de Multiplex: perillas una talla más, un color por sección (por encima, por debajo, respuesta, clave), o su fila original.
+looks.notes = Nombres de las notas
+looks.notes.letters = C D E…
+looks.notes.solfege = Do Re Mi…
+looks.notes.what = Cómo se nombran las notas en todas partes (las teclas y notas del piano roll, la partitura, los afinadores, las unidades, el inspector): C D E… o Do Re Mi…, siendo el Do central C4 o Do4.

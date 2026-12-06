@@ -74,7 +74,7 @@ pub fn engine_of(spec: &NativeSpec) -> usize {
 
 /// A MIDI note's name, `A1`.
 pub fn note_name(note: f32) -> String {
-    cantus_core::pitch_name(note.round().clamp(0.0, 127.0) as u8)
+    crate::note_names::name(note.round().clamp(0.0, 127.0) as u8) // r45:looks
 }
 
 /// A micro text in a box: the displays' rulers, readouts and captions.

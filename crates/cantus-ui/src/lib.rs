@@ -53,6 +53,7 @@ pub mod links;
 pub mod linux_desktop;
 pub mod ml_service; // r34:stems — the model store and helper client (ADR 0085)
 pub mod mpe; // r33:mpe
+pub mod note_names; // r45:looks — the one place a note is named for the user (ADR 0177 §8)
 pub mod notefx_menus;
 pub mod notefx_ui;
 pub mod padout_ui; // r37:drums — Split to strips, Merge back (ADR 0100)

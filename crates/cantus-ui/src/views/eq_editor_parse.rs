@@ -17,7 +17,7 @@ pub fn note_of(hz: f32) -> (i32, i32) {
 /// `A4`, `A4 +3`.
 pub fn note_label(hz: f32) -> String {
     let (n, cents) = note_of(hz);
-    let name = cantus_core::pitch_name(n.clamp(0, 127) as u8);
+    let name = crate::note_names::name(n.clamp(0, 127) as u8); // r45:looks
     if cents == 0 {
         name
     } else {

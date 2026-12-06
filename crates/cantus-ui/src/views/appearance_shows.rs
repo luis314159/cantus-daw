@@ -949,3 +949,117 @@ pub fn desk_knob(p: &Painter, r: Rect, s: &Style, knob: crate::kit::knob_slate::
         }
     });
 }
+
+// ---- round 45's second answers -------------------------------------------------------------
+
+/// Three knobs of a unit in its own face (`kind`'s skin): by section, `up` in size, each in
+/// `hues[i]`; or as the unit draws them, `size` in its own hue. One at its default, so the
+/// arc only away from it shows.
+fn unit_knobs(
+    p: &Painter,
+    r: Rect,
+    s: &Style,
+    kind: cantus_core::EffectKind,
+    size: crate::kit::knob::KnobSize,
+    hues: Option<[Color32; 3]>,
+) {
+    use crate::kit::knob::KnobLook;
+    let us = s.skinned(crate::kit::skin::of_effect(kind));
+    with_brush(p, |b| {
+        b.rrect(r, 4.0 * s.k, Fill::Solid(us.t.deck));
+        let knobs = [(0.30f32, 0.62f32), (0.55, 0.30), (0.40, 0.40)];
+        for (i, (v, d)) in knobs.iter().enumerate() {
+            let c = pos2(r.left() + r.width() * (0.2 + 0.3 * i as f32), r.center().y);
+            let ks = match hues {
+                Some(h) => us.with_hue(h[i]),
+                None => us,
+            };
+            crate::kit::knob::paint(b, c, &ks, State::REST, &KnobLook::new(size, *v, *d));
+        }
+    });
+}
+
+/// Comprimo's small knobs under `choice`: by section (a size up; Dynamics its amber, Time
+/// sea-green, Output blue), or its original row in its amber.
+pub fn comprimo(p: &Painter, r: Rect, s: &Style, choice: more::CulmenKnobs) {
+    use crate::kit::knob::KnobSize;
+    let kind = cantus_core::EffectKind::Compressor;
+    let us = s.skinned(crate::kit::skin::of_effect(kind));
+    match choice {
+        more::CulmenKnobs::Sections => {
+            let h = [
+                us.hue,
+                crate::views::fx::maximizer::section_hue(1, &us),
+                crate::views::fx::maximizer::section_hue(2, &us),
+            ];
+            unit_knobs(p, r, s, kind, KnobSize::Ml, Some(h));
+        }
+        more::CulmenKnobs::Original => unit_knobs(p, r, s, kind, KnobSize::M, None),
+    }
+}
+
+/// Multiplex's band knobs under `choice`: by section (a size up; above coral, below
+/// sea-green, response blue), or its original row in its own colour.
+pub fn multiplex(p: &Painter, r: Rect, s: &Style, choice: more::CulmenKnobs) {
+    use crate::kit::knob::KnobSize;
+    let kind = cantus_core::EffectKind::Multiband;
+    match choice {
+        more::CulmenKnobs::Sections => {
+            let us = s.skinned(crate::kit::skin::of_effect(kind));
+            let h = std::array::from_fn(|g| crate::views::fx::multiband::section_hue_of(g, &us));
+            unit_knobs(p, r, s, kind, KnobSize::M, Some(h));
+        }
+        more::CulmenKnobs::Original => unit_knobs(p, r, s, kind, KnobSize::S, None),
+    }
+}
+
+/// An octave of keys from middle C with their names under `choice`: C4 D4 E4… or Do4 Re4
+/// Mi4… (the octave as Cantus numbers it).
+pub fn note_names(p: &Painter, r: Rect, s: &Style, choice: crate::note_names::NoteNames) {
+    crate::note_names::with(choice, || {
+        with_brush(p, |b| {
+            let k = s.k;
+            let pal = Pal::of(s);
+            b.rect(r, Fill::Solid(pal.base));
+            let white = [0, 2, 4, 5, 7, 9, 11];
+            let w = r.width() / 7.0;
+            let keys = Rect::from_min_max(r.min, pos2(r.right(), r.bottom() - 16.0 * k));
+            let (ivory, ebony) = if s.t.dark {
+                (
+                    mix(pal.ink1, pal.surface, 0.1),
+                    mix(pal.base, Color32::BLACK, 0.4),
+                )
+            } else {
+                (Color32::WHITE, pal.ink1)
+            };
+            for (i, pc) in white.iter().enumerate() {
+                let key = Rect::from_min_max(
+                    pos2(keys.left() + i as f32 * w + 0.5, keys.top()),
+                    pos2(keys.left() + (i + 1) as f32 * w - 0.5, keys.bottom()),
+                );
+                b.rect(key, Fill::Solid(ivory));
+                let label = Rect::from_min_max(
+                    pos2(key.left(), keys.bottom()),
+                    pos2(key.right(), r.bottom()),
+                );
+                say(
+                    b,
+                    s,
+                    label,
+                    &crate::note_names::name(60 + *pc as u8),
+                    Role::Micro,
+                    pal.ink1,
+                    Align2::CENTER_CENTER,
+                );
+            }
+            for i in [0usize, 1, 3, 4, 5] {
+                let x = keys.left() + (i + 1) as f32 * w;
+                let blk = Rect::from_min_max(
+                    pos2(x - w * 0.3, keys.top()),
+                    pos2(x + w * 0.3, keys.top() + keys.height() * 0.6),
+                );
+                b.rect(blk, Fill::Solid(ebony));
+            }
+        })
+    });
+}

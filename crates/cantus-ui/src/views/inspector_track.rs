@@ -430,10 +430,7 @@ pub fn clip(sh: &mut Sheet<'_>, app: &CantusApp, t: TrackId, c: ClipId) {
 
 /// "C4" for 60.
 fn note_name(p: u8, b: &mut String) {
-    const NAMES: [&str; 12] = [
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-    ];
-    let _ = write!(b, "{}{}", NAMES[(p % 12) as usize], p as i32 / 12 - 1);
+    crate::note_names::write(b, p); // r45:looks
 }
 
 /// Selected notes: how many, their velocity (moved together), their pitch range.
@@ -495,7 +492,7 @@ pub fn notes(sh: &mut Sheet<'_>, app: &CantusApp, t: TrackId, c: ClipId) {
     let hi = chosen().map(|x| x.pitch).max().unwrap_or(0);
     let range = sheet::name(sh.fmt.get(
         cache::key(("insp-notes-pitch", c)),
-        (lo as u64) << 8 | hi as u64,
+        (lo as u64) << 8 | hi as u64 | u64::from(crate::note_names::solfege()) << 16, // r45:looks
         |b| {
             note_name(lo, b);
             if hi != lo {

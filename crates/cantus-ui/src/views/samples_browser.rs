@@ -1504,7 +1504,7 @@ pub fn row_mark(kind: RowKindMark, waveform_ready: bool) -> RowMark {
 /// // r37:finish
 pub fn sound_detail(name: &str, seconds: f32) -> paint::Details {
     paint::Details {
-        key: super::samples_thumbs::key_in(name),
+        key: super::samples_thumbs::key_in(name).map(|k| crate::note_names::spelled(&k)), // r45:looks
         bpm: super::samples_thumbs::bpm_in(name).map(|b| format!("{b} BPM")),
         len: format!("{seconds:.1} s"),
     }

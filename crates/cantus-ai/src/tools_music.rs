@@ -7,7 +7,7 @@ use super::words;
 use crate::tool::{EditPlan, Said, ToolCx, ToolError};
 use cantus_core::harmony::part::{ArpDirection, BassStyle, Rhythm};
 use cantus_core::harmony::{
-    lay_part, lint, pitch_name, voice_chart, Chart, Issue, LintNote, LintOptions, PartSpec,
+    lay_part, lint, voice_chart, Chart, Issue, LintNote, LintOptions, PartSpec,
     Pattern, Severity, VoiceSpec,
 };
 use cantus_core::tempo::TempoMap;
@@ -101,7 +101,7 @@ pub fn playable(spec: &InstrumentSpec) -> Option<(u128, String)> {
             };
             Some((
                 span(lo, hi),
-                format!("{}–{}", pitch_name(lo), pitch_name(hi)),
+                format!("{}–{}", words::note(lo), words::note(hi)), // r45:looks
             ))
         }
         _ => None,
@@ -277,7 +277,7 @@ pub fn lint_music(cx: &ToolCx<'_>, a: &Value) -> Res<Value> {
         .map(|f| {
             let (tid, clip, note) = who[f.note as usize];
             let tname = p.track(tid).map(|t| t.name.clone()).unwrap_or_default();
-            let n = pitch_name(f.pitch);
+            let n = words::note(f.pitch); // r45:looks
             let at = args::bar_beat_text(&map, f.at);
             let message = match &f.issue {
                 Issue::RingsIntoChange {

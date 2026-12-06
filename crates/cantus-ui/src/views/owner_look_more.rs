@@ -19,6 +19,10 @@
 //! - **The picker's cards** (item 7): each unit's own face, or the category's drawing.
 //! - **The device's title bar** (item 8): *Calm* (ten targets; the rest in ⋯ and on hover,
 //!   the default) or *Full* (all eighteen, as before).
+//! - **Comprimo's and Multiplex's knobs** (the owner's second answers): by section, as
+//!   Culmen's (the default), or each unit's original.
+//! - **Note names** (the same answers): *C D E…* (the default, in every language) or
+//!   *Do Re Mi…*, everywhere a note is named (`crate::note_names`).
 
 use serde::{Deserialize, Serialize};
 
@@ -109,6 +113,12 @@ pub struct MoreLooks {
     pub nitor_knob: NitorKnob,
     pub picker_cards: PickerCards,
     pub title_bar: TitleBar,
+    /// How notes are named: C D E… or Do Re Mi… (`crate::note_names`).
+    pub note_names: crate::note_names::NoteNames,
+    /// Comprimo's knobs by section (the owner's second answers, 2026-12-05) or its original.
+    pub comprimo_knobs: CulmenKnobs,
+    /// Multiplex's band card by section, as Culmen's, or its original.
+    pub multiplex_knobs: CulmenKnobs,
 }
 
 thread_local! {
@@ -122,6 +132,9 @@ thread_local! {
             nitor_knob: NitorKnob::Hero,
             picker_cards: PickerCards::Faces,
             title_bar: TitleBar::Calm,
+            note_names: crate::note_names::NoteNames::Letters,
+            comprimo_knobs: CulmenKnobs::Sections,
+            multiplex_knobs: CulmenKnobs::Sections,
         })
     };
 }
@@ -129,6 +142,10 @@ thread_local! {
 /// Hand the painters the choices (from `owner_look::publish`).
 pub fn publish(m: MoreLooks) {
     LIVE.with(|l| l.set(m));
+    // The MCP's sentences name notes as the user does (the structured fields keep letters).
+    cantus_ai::tools_project::words::set_solfege(
+        m.note_names == crate::note_names::NoteNames::Solfege,
+    );
     crate::kit::shell::CALM_TITLE.store(
         m.title_bar == TitleBar::Calm,
         std::sync::atomic::Ordering::Relaxed,
@@ -176,6 +193,15 @@ pub fn picker_cards() -> PickerCards {
 }
 pub fn title_bar() -> TitleBar {
     now().title_bar
+}
+pub fn note_names() -> crate::note_names::NoteNames {
+    now().note_names
+}
+pub fn comprimo_knobs() -> CulmenKnobs {
+    now().comprimo_knobs
+}
+pub fn multiplex_knobs() -> CulmenKnobs {
+    now().multiplex_knobs
 }
 
 /// Settings ▸ Appearance's rows for round 45's choices, under round 40's: each choice a
@@ -387,6 +413,85 @@ pub fn settings_rows(
     ) {
         next.more.nitor_knob = [NitorKnob::Hero, NitorKnob::Original][i];
     }
+    // Comprimo's knobs (the owner's second answers).
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::comprimo(p, r, s, CulmenKnobs::Sections)
+    };
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::comprimo(p, r, s, CulmenKnobs::Original)
+    };
+    if let Some(i) = tiles(
+        ui,
+        "looks.comprimo",
+        "looks.comprimo.what",
+        usize::from(m.comprimo_knobs == CulmenKnobs::Original),
+        &[
+            Choice {
+                key: "looks.comprimo.sections",
+                paint: &a,
+            },
+            Choice {
+                key: "looks.comprimo.original",
+                paint: &b,
+            },
+        ],
+        PIC,
+    ) {
+        next.more.comprimo_knobs = [CulmenKnobs::Sections, CulmenKnobs::Original][i];
+    }
+    // Multiplex's knobs.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::multiplex(p, r, s, CulmenKnobs::Sections)
+    };
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::multiplex(p, r, s, CulmenKnobs::Original)
+    };
+    if let Some(i) = tiles(
+        ui,
+        "looks.multiplex",
+        "looks.multiplex.what",
+        usize::from(m.multiplex_knobs == CulmenKnobs::Original),
+        &[
+            Choice {
+                key: "looks.multiplex.sections",
+                paint: &a,
+            },
+            Choice {
+                key: "looks.multiplex.original",
+                paint: &b,
+            },
+        ],
+        PIC,
+    ) {
+        next.more.multiplex_knobs = [CulmenKnobs::Sections, CulmenKnobs::Original][i];
+    }
+    // How notes are named.
+    use crate::note_names::NoteNames;
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::note_names(p, r, s, NoteNames::Letters)
+    };
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::note_names(p, r, s, NoteNames::Solfege)
+    };
+    if let Some(i) = tiles(
+        ui,
+        "looks.notes",
+        "looks.notes.what",
+        usize::from(m.note_names == NoteNames::Solfege),
+        &[
+            Choice {
+                key: "looks.notes.letters",
+                paint: &a,
+            },
+            Choice {
+                key: "looks.notes.solfege",
+                paint: &b,
+            },
+        ],
+        WIDE,
+    ) {
+        next.more.note_names = [NoteNames::Letters, NoteNames::Solfege][i];
+    }
 }
 
 /// Comprimo's picture for the cards' preview, where the picker's atlas holds it (asked for
@@ -417,6 +522,9 @@ mod tests {
         assert_eq!(d.nitor_knob, NitorKnob::Hero);
         assert_eq!(d.picker_cards, PickerCards::Faces);
         assert_eq!(d.title_bar, TitleBar::Calm);
+        assert_eq!(d.note_names, crate::note_names::NoteNames::Letters);
+        assert_eq!(d.comprimo_knobs, CulmenKnobs::Sections);
+        assert_eq!(d.multiplex_knobs, CulmenKnobs::Sections);
         assert_eq!(now(), d, "the thread's copy before any settings load");
     }
 

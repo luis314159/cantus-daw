@@ -12,9 +12,10 @@ use crate::kit::knob::KnobSize;
 use crate::kit::menu::Item;
 use crate::kit::text::{Role, Src};
 use crate::kit::{with_brush, Brush, Fill, Style};
+use crate::note_names::name as pitch_name; // r45:looks
 use crate::views::inst::write_readout;
 use cantus_core::inst::fm::{OpKeys, ENV_POINTS, KS_CURVES, NAMES, OP_KEYS, WAVES};
-use cantus_core::{pitch_name, NativeSpec, TrackId};
+use cantus_core::{NativeSpec, TrackId}; // r45:looks
 use cantus_dsp::modulus::env::{bend, dx_env_steps, dx_qrate, dx_speed};
 use cantus_dsp::modulus::{key_scaling_db, tel, OpSettings};
 use egui::{Align2, Pos2, Rect, Sense, Vec2};

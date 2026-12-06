@@ -61,6 +61,7 @@ pub fn size(size: KnobSize) -> Vec2 {
         KnobSize::Mini => 40.0,
         KnobSize::S => 48.0,
         KnobSize::M => 64.0,
+        KnobSize::Ml => 72.0, // r45:looks
         KnobSize::L => 80.0,
         KnobSize::XL => 112.0,
     };

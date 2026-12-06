@@ -643,7 +643,7 @@ pub fn splits(
         hot[i] = resp.hovered() || resp.dragged();
         if hot[i] {
             let name = if value > 0 {
-                cantus_core::pitch_name(value)
+                crate::note_names::name(value) // r45:looks
             } else {
                 t("organ.split_none")
             };

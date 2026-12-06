@@ -59,7 +59,7 @@ pub fn strip(
         let key = BASE_KEY + i as u8;
         let resp = ui.interact(*r, ui.id().with(("dance-pad", i)), Sense::click_and_drag());
         let name = t(m.label_key());
-        let pitch = cantus_core::model::pitch_name(key);
+        let pitch = crate::note_names::name(key); // r45:looks
         if resp.hovered() {
             hint::set_text(
                 ui.ctx(),

@@ -54,3 +54,16 @@ owner_look.clips.what = How strongly a clip's body wears its track's colour in a
 owner_look.tags.what = Where a unit's display writes its figures: clear of the curves, on the curves they name, or beside the graph.
 owner_look.clock.what = How the top bar's position and tempo are lettered: the theme's gold, fine light digits, or seven segments.
 owner_look.ring.what = The ring of light round a turned knob in a light theme: a soft glow, or one crisp halo. Dark themes draw it the same either way.
+# Round 45's second answers: Comprimo's and Multiplex's knobs, and how notes are named.
+looks.comprimo = Comprimo's knobs
+looks.comprimo.sections = By section
+looks.comprimo.original = Original knobs
+looks.comprimo.what = Comprimo's small knobs: a size larger, Dynamics in its amber, Time in sea-green and Output in blue, with a ring only away from the default; or its original knobs.
+looks.multiplex = Multiplex's knobs
+looks.multiplex.sections = By section
+looks.multiplex.original = Original band row
+looks.multiplex.what = Multiplex's band row: knobs a size larger, a colour for each section (above, below, response, key), or its original row.
+looks.notes = Note names
+looks.notes.letters = C D E…
+looks.notes.solfege = Do Re Mi…
+looks.notes.what = How notes are named everywhere they are shown (the piano roll's keys and notes, the score, the tuners, the units, the inspector): C D E… or Do Re Mi…, middle C being C4 or Do4.

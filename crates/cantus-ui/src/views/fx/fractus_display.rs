@@ -354,10 +354,7 @@ fn names_width(b: &Brush, k: f32) -> f32 {
 
 /// A MIDI note's name: "C3" (60 is C4).
 pub fn note_name(n: i32) -> (&'static str, i32) {
-    const NAMES: [&str; 12] = [
-        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B",
-    ];
-    (NAMES[n.rem_euclid(12) as usize], n.div_euclid(12) - 1)
+    (crate::note_names::class(n), n.div_euclid(12) - 1) // r45:looks
 }
 
 /// Where the lanes' window put its parts: each lane's name cell (a click opens its page),
