@@ -83,7 +83,7 @@ def recolour(im, col):
     return im
 
 
-def regrow(base, cells, captions, new_d, shift):
+def regrow(base, cells, captions, new_d, shift, words=None):
     """`cells`: (cx, cy, old_r, label_y, value_y, value, default, colour). Each knob is the
     unit's own, enlarged from `2 * old_r` to `new_d` and its lit parts recoloured in its
     section's colour; the ground behind it copied from the column beside it (gradients
@@ -93,14 +93,19 @@ def regrow(base, cells, captions, new_d, shift):
     d = ImageDraw.Draw(im)
     for cx, cy, r, ly, vy, _v, _dflt, col in cells:
         half = 32
-        lab = base.crop((cx - half, ly - 11, cx + half, ly + 11))
+        lab = base.crop((cx - half, ly - 11, cx + half, ly + 6))  # the words, not the old ticks
         val = base.crop((cx - half, vy - 11, cx + half, vy + 11))
         pad = 5
         old = base.crop((cx - r - pad, cy - r - pad, cx + r + pad, cy + r + pad))
         for y in range(ly - 11 - shift, vy + 12 + shift):
             g = base.getpixel((cx - half - 3, y))
             d.line((cx - half, y, cx + half, y), fill=g)
-        im.paste(lab, (cx - half, ly - 11 - shift))
+        if words:
+            # The label set again in the unit's ink (a copy would carry the old knob's ticks).
+            ink = max(lab.get_flattened_data(), key=lambda c: sum(c))
+            d.text((cx, ly - shift), words.pop(0), font=font(15), fill=ink, anchor="mm")
+        else:
+            im.paste(lab, (cx - half, ly - 11 - shift))
         im.paste(val, (cx - half, vy - 11 + shift))
         f = new_d / (2 * r)
         big = old.resize((round(old.width * f), round(old.height * f)), Image.LANCZOS)
@@ -175,9 +180,11 @@ def main():
     cells = [(x, 138, 18, 110, 173, v, dflt, MB_COL[sec])
              for x, sec, (v, dflt) in zip(MB_X, MB_SEC, MB_VAL)]
     caps = [(x, y, t, MB_COL[c]) for x, y, t, c in MB_CAPS]
-    prop = regrow(base, cells, caps, 45, 5)
+    words = ["Threshold", "Ratio", "Range"] * 2 + [
+        "Knee", "Attack", "Release", "Lookahead", "Gain", "From", "To"]
+    prop = regrow(base, cells, caps, 42, 10, words)  # the labels clear of the arcs and ticks
     sheet("Multiplex · perillas por sección, como Culmen (§6h)",
-          "Hoy 28 pt (35 px a 125 %), un color. Propuesta: 36 pt (45 px), ABOVE coral · BELOW verde agua · "
+          "Hoy 28 pt (35 px a 125 %), un color. Propuesta: una talla más (42 px a 125 %, en su columna, las etiquetas con aire), ABOVE coral · BELOW verde agua · "
           "RESPONSE azul · KEY violeta, de la familia de colores de Multiplex; arco solo fuera del valor por defecto.",
           [("Hoy", "Multiplex › Band 3, Night 125 %, ×2", x2(base)),
            ("Propuesta", "la piel de Multiplex intacta, ×2", x2(prop))],
