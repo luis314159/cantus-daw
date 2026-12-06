@@ -47,6 +47,8 @@ const PAPER_SOFT: f32 = 0.58;
 const PAPER_LOUD: f32 = 0.88;
 const PAPER_NAME: f32 = 6.0;
 const PAPER_NAME_LOUD: f32 = 7.5;
+/// Night: the contrast a note's (light) name keeps on its fill, with a margin over 4.5:1.
+const NIGHT_NAME: f32 = 4.8;
 const NOTE_TOKENS: &[Tok] = &[
     Tok::Selection,
     Tok::TextDim,
@@ -120,7 +122,7 @@ impl NoteInk {
     pub fn fill(&self, v: f32) -> Color32 {
         let v = v.clamp(0.0, 1.0);
         if self.dark {
-            mix(self.base, self.hue, 0.50 + 0.22 * v)
+            self.for_a_light_name(mix(self.base, self.hue, 0.50 + 0.22 * v))
         } else {
             mix(self.soft, self.loud, v)
         }
@@ -136,6 +138,28 @@ impl NoteInk {
             let c = crate::kit::color::selected_fill(self.hue, self.tint, NOTE_TINT);
             crate::kit::color::ensure_contrast(c, self.label, PAPER_NAME_LOUD)
         }
+    }
+
+    /// Night: a note's name is light, never black (the owner, 2026-12-06, on a Nylon guitar's
+    /// orange notes: «E4», «B3» in the deep ink). The deep ink stays the start of the name's
+    /// colour (`note`: held at 4.8:1 on the fill), so a fill it reached 4.8:1 on — a light
+    /// track colour — took a dark name; such a fill is deepened, its hue and saturation kept,
+    /// until the light name holds 4.8:1 and the dark one cannot. A mid or deep fill (most
+    /// track colours, where the name was light already) is untouched.
+    fn for_a_light_name(&self, f: Color32) -> Color32 {
+        use crate::kit::color::{ensure_contrast, luminance};
+        let name = ensure_contrast(self.label, f, NIGHT_NAME);
+        if luminance(name) >= luminance(f) {
+            return f;
+        }
+        ensure_contrast(f, self.white, NIGHT_NAME + 0.2)
+    }
+
+    /// The ink of a note's name and of the technique marks on it: the name's ink held at
+    /// 4.8:1 on `fill` (light in Night on every unselected fill, `for_a_light_name`; white
+    /// in Paper).
+    pub fn name_on(&self, fill: Color32) -> Color32 {
+        crate::kit::color::ensure_contrast(self.label, fill, NIGHT_NAME)
     }
 
     pub fn edge(&self, fill: Color32) -> Color32 {
@@ -579,7 +603,7 @@ pub(super) fn note(
                     let c = if look == Look::Muted {
                         ink.muted_label
                     } else {
-                        crate::kit::color::ensure_contrast(ink.label, fill, 4.8)
+                        ink.name_on(fill)
                     };
                     let tx = Text::new(l, Role::Micro, c)
                         .caps(false)
@@ -1033,6 +1057,47 @@ mod note_ink_tests {
         }
         assert!(light >= 8, "the light themes were found: {light}");
     }
+
+    /// The owner, 2026-12-06 (a Nylon guitar's orange notes named in black in Night): in
+    /// every dark theme an unselected note's name is lighter than its fill and holds 4.8:1 on
+    /// it, at any velocity and in any track colour — the fill is deepened where a light track
+    /// colour would have taken the dark ink.
+    #[test]
+    fn a_night_note_s_name_is_light_on_every_fill() {
+        use crate::kit::color::{ensure_contrast, luminance};
+        let mut hues: Vec<Color32> = cantus_core::Color::PALETTE
+            .iter()
+            .map(|c| Color32::from_rgb(c.r, c.g, c.b))
+            .collect();
+        hues.extend([
+            Color32::from_rgb(0xD0, 0x8A, 0x3C),
+            Color32::from_rgb(0xFF, 0xFF, 0x99),
+            Color32::from_rgb(0xFF, 0xFF, 0xFF),
+            Color32::from_rgb(0x80, 0x80, 0x80),
+        ]);
+        let mut dark = 0;
+        for (id, theme) in crate::theme::PRESETS {
+            let s = Style::new(theme().kit_tokens());
+            if !crate::views::room::Room::of(&s.t).dark {
+                continue;
+            }
+            dark += 1;
+            for &h in &hues {
+                let ink = NoteInk::of(h, &s);
+                for v in [0.0, 0.5, 1.0] {
+                    let f = ink.fill(v);
+                    let name = ensure_contrast(ink.label, f, NIGHT_NAME);
+                    assert!(
+                        luminance(name) > luminance(f),
+                        "{id} {h:?} at {v}: a dark name"
+                    );
+                    let c = contrast(name, f);
+                    assert!(c >= 4.5, "{id} {h:?} at {v}: the name at {c:.2}:1");
+                }
+            }
+        }
+        assert!(dark >= 8, "the dark themes were found: {dark}");
+    }
 }
 
 /// r45:roll — a note's techniques on it (ADR 0170): marks at its right end in the name's ink
@@ -1058,12 +1123,13 @@ fn tech_marks(
     if h >= s.s(6.0) && room >= step * ids.len() as f32 {
         for (k, id) in ids.iter().rev().enumerate() {
             let c = egui::pos2(r.right() - step * (k as f32 + 0.5) - s.s(1.0), r.center().y);
-            glyph::mark(b, c, h, glyph::glyph_of(*id), ink.label);
+            // In the name's ink: the deep ink on a Night note read dark beside a light name.
+            glyph::mark(b, c, h, glyph::glyph_of(*id), ink.name_on(fill));
         }
     } else {
         // A cap the note's full height at its end, in the technique's colour: seen at any zoom.
         let w = s.s(4.0).max(r.height() * 0.8).min(r.width() * 0.4);
-        let col = glyph::ink_on(first, ink.label, &s.t, fill);
+        let col = glyph::ink_on(first, ink.name_on(fill), &s.t, fill);
         b.rect(
             egui::Rect::from_min_max(egui::pos2(r.right() - w, r.top()), r.right_bottom()),
             Fill::Solid(col),
