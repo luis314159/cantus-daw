@@ -620,6 +620,27 @@ impl Pulsus {
         }
     }
 
+    // r45:tympanum — the plates back to the recordings (ADR 0174, third amendment).
+    /// Whether the struck plates take their tables' hits under model 7 — **off**: the owner told
+    /// the struck ride from the recording blind (2026-12-06), so the cymbals play their recorded
+    /// tables until a plate passes his ear. Research only (the plate's tests and the `tune`
+    /// feature, `research/cymbals-model7/next-plan.md`), never a user setting. A no-op before
+    /// model 7 has built the struck pieces; off the audio thread, with the kit, before its pads.
+    /// **Allocates** the plates when turned on (a shipped bank never builds them, ~306 KB a
+    /// ride) and frees them when turned off.
+    #[cfg(any(test, feature = "tune"))]
+    pub fn set_struck_plates(&mut self, on: bool) {
+        if let Some(b) = self.struck.as_mut() {
+            b.set_plates(on);
+        }
+    }
+
+    /// Whether a struck piece takes this measured table's hits (model 7, and a piece stands
+    /// there): what the kit's microphone paths ask before they hear a table as one object.
+    pub fn struck_stands_in(&self, table: u8) -> bool {
+        self.measured_gen >= 7 && self.struck.as_deref().is_some_and(|k| k.stands_in(table))
+    }
+
     /// What [`Self::set_measured_gen`] was given.
     pub fn measured_gen(&self) -> u8 {
         self.measured_gen

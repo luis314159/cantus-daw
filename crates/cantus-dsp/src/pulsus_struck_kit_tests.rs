@@ -489,22 +489,33 @@ fn groove_render() {
 /// `stands_in` is what the kit's microphone paths ask before they treat a piece as a
 /// recording with two sides, so it must name exactly the tables the bank really has a piece
 /// for — not a list someone kept up to date by hand. Asked of the bank itself, table by
-/// table: it takes a hit if and only if `stands_in` says it stands there.
+/// table, with the plates off (as shipped) and on (research): it takes a hit if and only if
+/// `stands_in` says it stands there — and with the plates off, only the drums do.
 #[test]
 fn stands_in_names_exactly_the_tables_the_bank_has_a_piece_for() {
-    use crate::pulsus::struck::kit::{stands_in, Bank, Strike};
-    let mut bank = Bank::new(SR);
-    for table in 0..=32u8 {
-        let took = bank.strike(&Strike {
-            table,
-            piece: 0,
-            bus: 0,
-            vel: 100.0,
-            ratio: 1.0,
-            decay: 1.0,
-            gain: 1.0,
-        });
-        assert_eq!(took, stands_in(table), "table {table}");
+    use crate::pulsus::struck::kit::{is_drum, Bank, Strike};
+    for plates in [false, true] {
+        let mut bank = Bank::new(SR);
+        bank.set_plates(plates);
+        for table in 0..=32u8 {
+            let took = bank.strike(&Strike {
+                table,
+                piece: 0,
+                bus: 0,
+                vel: 100.0,
+                ratio: 1.0,
+                decay: 1.0,
+                gain: 1.0,
+            });
+            assert_eq!(
+                took,
+                bank.stands_in(table),
+                "table {table}, plates {plates}"
+            );
+            if !plates {
+                assert_eq!(took, is_drum(table), "table {table}: only a drum stands in");
+            }
+        }
     }
 }
 
@@ -612,12 +623,74 @@ fn ride_hit(vel: u8, gen: u8, zone: f32, n: usize) -> (Vec<f32>, Vec<f32>) {
     ride_hit_with(vel, gen, zone, n, false)
 }
 
-/// The same, with the bell's own family on or off (round 45, second pass).
+/// A kit whose struck plate takes the ride's hits under model 7 — research only since the
+/// owner's blind test (2026-12-06, ADR 0174): as shipped, the recorded ride plays.
+fn plate_kit(s: &PadSettings) -> Pulsus {
+    let mut p = kit(7, s);
+    p.set_struck_plates(true);
+    p
+}
+
+/// The same, with the bell's own family on or off (round 45, second pass). Under model 7 it is
+/// the struck plate (the research switch on); models 5 and 6 are the recordings.
 fn ride_hit_with(vel: u8, gen: u8, zone: f32, n: usize, family: bool) -> (Vec<f32>, Vec<f32>) {
     let mut p = kit(gen, &ride_pad(zone));
+    p.set_struck_plates(true);
     p.set_bell_family(family);
     p.note_on(36, vel, 1);
     run_lr(&mut p, n, 512)
+}
+
+/// **As shipped, model 7's ride is the recording** (ADR 0174, third amendment): the owner told
+/// the struck plate from the recorded ride on every page of his blind test (2026-12-06), so the
+/// bow, the bell and the edge play model 6's recorded ride to the bit at every strength — the
+/// plate's switch off, and nothing of it left in the sound.
+#[test]
+fn as_shipped_model_7_plays_the_recorded_ride_to_the_bit() {
+    let n = 9_600;
+    for zone in [0.0f32, 1.0, -1.0] {
+        for vel in [1u8, 40, 100, 127] {
+            let shipped = |gen: u8| {
+                let mut p = kit(gen, &ride_pad(zone));
+                p.note_on(36, vel, 1);
+                run_lr(&mut p, n, 512)
+            };
+            let (six, seven) = (shipped(6), shipped(7));
+            assert!(six.0.iter().any(|x| x.abs() > 1e-5), "zone {zone}: silent");
+            assert!(
+                six == seven,
+                "zone {zone}, velocity {vel}: model 7 is not the recording"
+            );
+        }
+    }
+}
+
+/// **A shipped model-7 kit holds no plate** (ADR 0174, third amendment): with the plates off a
+/// bank never builds them — about 1 400 modes and their field a ride, the memory every model-7
+/// Tympanum carried for a voice it no longer plays. Built by the research switch alone, and let
+/// go again when it is turned off. (The bytes, before and after: `tests/pulsus_struck_memory.rs`.)
+#[test]
+fn a_shipped_model_7_bank_holds_no_plate() {
+    use crate::pulsus::struck::kit::Bank;
+    assert!(!Bank::new(SR).holds_plates(), "a new bank built its plates");
+    let mut p = kit(7, &ride_pad(0.0));
+    let held = |p: &Pulsus| p.struck.as_deref().expect("model 7's bank").holds_plates();
+    assert!(!held(&p), "a model-7 kit built its plates");
+    // Played — the ride struck in every zone, a reset, a copy — it still holds none.
+    for zone in [0.0f32, 1.0, -1.0] {
+        p.set_pad(0, 36, &ride_pad(zone));
+        p.note_on(36, 120, 1);
+        run_lr(&mut p, 2_048, 512);
+    }
+    p.set_bell_family(true);
+    p.reset();
+    assert!(!held(&p), "playing the ride built the plates");
+    assert!(!p.struck.as_deref().unwrap().clone().holds_plates());
+    // The research switch builds them, the bell family it was given included, and lets them go.
+    p.set_struck_plates(true);
+    assert!(held(&p));
+    p.set_struck_plates(false);
+    assert!(!held(&p), "switched off, the plates are still held");
 }
 
 #[test]
@@ -628,7 +701,7 @@ fn only_model_7_plays_the_struck_ride_and_models_5_and_6_are_what_they_were() {
     assert!(seven.0.iter().any(|x| x.abs() > 1e-4));
     // A kit whose struck pieces were built plays models 5 and 6 as it did, the ride included.
     for gen in [5u8, 6] {
-        let mut p = kit(7, &ride_pad(0.0));
+        let mut p = plate_kit(&ride_pad(0.0));
         p.set_measured_gen(gen);
         p.note_on(36, 100, 1);
         assert!(
@@ -655,11 +728,11 @@ fn the_struck_ride_is_broad_in_a_pair_and_whole_in_a_mono_microphone() {
 
 #[test]
 fn the_struck_ride_renders_the_same_bits_however_the_block_is_cut() {
-    let mut whole = kit(7, &ride_pad(0.0));
+    let mut whole = plate_kit(&ride_pad(0.0));
     whole.note_on(36, 96, 1);
     let a = run_lr(&mut whole, 9_600, 9_600);
     for chunk in [1usize, 7, 64, 480] {
-        let mut p = kit(7, &ride_pad(0.0));
+        let mut p = plate_kit(&ride_pad(0.0));
         p.note_on(36, 96, 1);
         assert!(
             a == run_lr(&mut p, 9_600, chunk),
@@ -774,6 +847,7 @@ fn a_plate_beside_the_drums_leaves_their_bits_alone() {
         let mut p = Pulsus::new(SR);
         p.enable_measured();
         p.set_measured_gen(7);
+        p.set_struck_plates(true);
         p.set_kit(3, 9, 4, false);
         p.set_pad_count(2);
         p.set_pad(0, 36, &pad(4));
@@ -807,7 +881,7 @@ fn a_plate_beside_the_drums_leaves_their_bits_alone() {
 fn a_grabbed_ride_falls_silent() {
     let mut s = ride_pad(0.0);
     s.choke_on_off = true;
-    let mut p = kit(7, &s);
+    let mut p = plate_kit(&s);
     p.note_on(36, 110, 1);
     let (before, _) = run_lr(&mut p, 4_800, 512);
     p.note_off(36, 1);

@@ -70,6 +70,25 @@ fn plate_def(table: u8) -> Option<&'static PlateDef> {
     }
 }
 
+/// Every plate a bank can hold, built: about 1 400 modes and their field a ride. Allocates —
+/// with the kit or in the research switch, never on the audio thread.
+fn build_plates(sr: f32) -> Vec<PlatePiece> {
+    PLATE_TABLES
+        .iter()
+        .filter_map(|&t| {
+            plate_def(t).map(|def| PlatePiece {
+                table: t,
+                piece: NO_PIECE,
+                bus: 0,
+                gain: 1.0,
+                plate: Plate::new(def, sr as f64),
+                main: vec![0.0; LANE],
+                side: vec![0.0; LANE],
+            })
+        })
+        .collect()
+}
+
 /// How many of a kit's pieces this table can hold at once, each its own drum: the tom tables
 /// have [`TOM_PLACES`], the kick, the snare and the ride one. A kit asking for more than a table
 /// holds would put two of its pieces on one drum again, so the kits are held to it by a test.
@@ -83,14 +102,20 @@ pub(crate) fn places(table: u8) -> usize {
     }
 }
 
-/// Whether a struck piece stands in this measured table's place — asked by the kit's
-/// microphone paths, which treat a recorded table as two sides of a plate and give a mono
-/// microphone that side alone. A struck piece is ONE object: a mono microphone hears its main,
-/// never a side alone (`tympanum_model::one_source`); a struck plate's side lane is what a
-/// *pair* hears it broad by. Held to the bank's own pieces by a test, so the two cannot drift
-/// apart.
-pub(crate) fn stands_in(table: u8) -> bool {
-    table == KICK_TABLE || table == SNARE_TABLE || TOM_TABLES.contains(&table) || is_plate(table)
+/// Whether the struck **plates** stand in their tables' places when a kit is built: **no**
+/// (ADR 0174, third amendment, 2026-12-06). The owner, blind, told the struck ride from the
+/// recording on every page of its test — the bow, the bell and the edge at three strengths —
+/// so under model 7 the cymbals play their recorded tables again while the drums stay struck,
+/// until a plate passes his ear (`research/cymbals-model7/next-plan.md`). The plate and its
+/// bell family stay in the code; research reaches them through [`Bank::set_plates`] (tests and
+/// the `tune` feature only — never a user setting). Off, a bank **does not build** its plates
+/// (about 1 400 modes and their field): a shipped model-7 kit holds none.
+pub(crate) const PLATES_STAND_IN: bool = false;
+
+/// Whether a struck **drum** stands in this measured table's place (the kick, the snare, the
+/// toms): what can be baked, and what stands there whatever the plates do.
+pub(crate) fn is_drum(table: u8) -> bool {
+    table == KICK_TABLE || table == SNARE_TABLE || TOM_TABLES.contains(&table)
 }
 
 /// Where on a plate a stroke lands, from the pad's `openness` (a ride's zone: 0 the bow, 1 the
@@ -328,6 +353,16 @@ pub(crate) struct Bank {
     /// the same).
     pub human: f32,
     clock: u64,
+    /// Whether the plates take their tables' hits ([`PLATES_STAND_IN`] until research says
+    /// otherwise, [`Bank::set_plates`]). Off, a plate table's hit is not taken here and the
+    /// recorded table plays it, as under model 6 — and [`Self::plates`] is empty: they are
+    /// built only when switched on.
+    plates_on: bool,
+    /// Whether a bell stroke plays the bell's own family: kept here so a plate built later
+    /// is given it.
+    bell_family: bool,
+    /// The rate the plates are built at.
+    sr: f32,
 }
 
 /// A stroke's speed (m/s) at a velocity: the piece's speeds on a logarithmic scale between
@@ -414,20 +449,11 @@ impl Bank {
                 &tom3_data::spec(),
             ));
         }
-        let plates = PLATE_TABLES
-            .iter()
-            .filter_map(|&t| {
-                plate_def(t).map(|def| PlatePiece {
-                    table: t,
-                    piece: NO_PIECE,
-                    bus: 0,
-                    gain: 1.0,
-                    plate: Plate::new(def, sr as f64),
-                    main: vec![0.0; LANE],
-                    side: vec![0.0; LANE],
-                })
-            })
-            .collect();
+        let plates = if PLATES_STAND_IN {
+            build_plates(sr)
+        } else {
+            Vec::new()
+        };
         Bank {
             pieces,
             plates,
@@ -436,7 +462,42 @@ impl Bank {
             hears: HEARS,
             human: 1.0,
             clock: 0,
+            plates_on: PLATES_STAND_IN,
+            bell_family: false,
+            sr,
         }
+    }
+
+    /// Whether a struck piece stands in this measured table's place in this bank — asked by
+    /// the kit's microphone paths, which treat a recorded table as two sides of a plate and
+    /// give a mono microphone that side alone. A struck piece is ONE object: a mono microphone
+    /// hears its main, never a side alone (`tympanum_model::one_source`); a struck plate's side
+    /// lane is what a *pair* hears it broad by. Held to the bank's own hits by a test, so the
+    /// two cannot drift apart.
+    pub(crate) fn stands_in(&self, table: u8) -> bool {
+        is_drum(table) || (self.plates_on && is_plate(table))
+    }
+
+    /// Let the struck plates take their tables' hits, or give them back to the recordings
+    /// (see [`PLATES_STAND_IN`]). Research only: the plan's renders and the plate's own tests.
+    /// Off the audio thread, with the kit, before its pads are set.
+    #[cfg(any(test, feature = "tune"))]
+    pub(crate) fn set_plates(&mut self, on: bool) {
+        self.plates_on = on;
+        if on && self.plates.is_empty() {
+            self.plates = build_plates(self.sr);
+            let family = self.bell_family;
+            self.set_bell_family(family);
+        } else if !on {
+            // Off again: what they held goes (here, off the audio thread).
+            self.plates = Vec::new();
+        }
+    }
+
+    /// Whether this bank holds any plate (built only when the plates are on).
+    #[cfg(test)]
+    pub(crate) fn holds_plates(&self) -> bool {
+        !self.plates.is_empty()
     }
 
     /// A hit on a struck plate, landing where `openness` says (a ride's zone). Allocation-free.
@@ -454,6 +515,7 @@ impl Bank {
 
     /// Whether a bell stroke on a plate plays the bell's own family of modes (round 45).
     pub(crate) fn set_bell_family(&mut self, on: bool) {
+        self.bell_family = on;
         for p in &mut self.plates {
             p.plate.set_bell_family(on);
         }
@@ -531,7 +593,8 @@ impl Bank {
     /// A hit, with where it lands on a plate (`openness`: a ride's zone; nothing to a drum).
     pub(crate) fn strike_at(&mut self, h: &Strike, openness: f32) -> bool {
         if is_plate(h.table) {
-            return self.strike_plate(h, openness);
+            // Plates off (the default since 2026-12-06): the recorded table takes the hit.
+            return self.plates_on && self.strike_plate(h, openness);
         }
         let Some(i) = self.place(h.table, h.piece) else {
             return false;
@@ -845,6 +908,9 @@ impl Clone for Bank {
             hears: self.hears,
             human: self.human,
             clock: self.clock,
+            plates_on: self.plates_on,
+            bell_family: self.bell_family,
+            sr: self.sr,
         }
     }
 }

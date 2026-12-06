@@ -652,7 +652,9 @@ fn dump_hit_per_mic() {
 ///
 /// The control is the cymbal. Between 2 and 3 a drum must change, because a struck piece takes
 /// its place, and a cymbal must not change by a single bit, because none stands there - so a
-/// difference on both would mean something else moved and the test would prove nothing.
+/// difference on both would mean something else moved and the test would prove nothing. Since
+/// the owner's blind test (2026-12-06, ADR 0174's third amendment) that holds for the ride too:
+/// the struck plate is research only, and model 3's ride is model 2's recording to the bit.
 #[test]
 fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
     cache::warm_modelled("studio");
@@ -668,8 +670,9 @@ fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
             .collect::<Vec<u32>>()
     };
     let loud = |x: &[u32]| x.iter().any(|b| f32::from_bits(*b).abs() > 1.0e-4);
-    // The kick (36) and the snare (38) have struck pieces, and since round 45 the ride's bow,
-    // bell and edge (51, 53, 59: the struck plate, ADR 0174); the crash (49) has none yet.
+    // The kick (36) and the snare (38) have struck pieces; the crash (49) has none, and the
+    // ride's bow, bell and edge (51, 53, 59) play their recording again (ADR 0174, third
+    // amendment: the owner told the struck plate from it, blind).
     for key in [36u8, 38, 49, 51, 53, 59] {
         for model in [1.0f32, 2.0, 3.0] {
             assert!(
@@ -678,19 +681,21 @@ fn the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums() {
             );
         }
     }
-    for key in [36u8, 38, 51, 53, 59] {
+    for key in [36u8, 38] {
         assert!(
             render(2.0, key) != render(3.0, key),
             "key {key} sounds the same at model 3 as at model 2: the struck piece never played"
         );
     }
-    // The ride's three zones are three strokes of one plate, not one.
+    // The ride's three zones are three recordings, not one.
     assert!(render(3.0, 51) != render(3.0, 53) && render(3.0, 51) != render(3.0, 59));
-    assert_eq!(
-        render(2.0, 49),
-        render(3.0, 49),
-        "the crash changed between model 2 and 3, where no struck piece stands"
-    );
+    for key in [49u8, 51, 53, 59] {
+        assert_eq!(
+            render(2.0, key),
+            render(3.0, key),
+            "key {key} changed between model 2 and 3, where no struck piece stands"
+        );
+    }
     // And what a new instance is given: the tables, so a beta ships the recorded kit by
     // default and the struck one is the player's choice (round 43's close).
     assert_eq!(
@@ -719,7 +724,7 @@ fn fnv(l: &[f32], r: &[f32]) -> u64 {
 /// player hears them — pinned to the bit, at two block sizes that must agree first.
 ///
 /// Model 3 is the struck kit (`DSP_VERSION` 25, ADR 0173): it moves on purpose as the plates
-/// are wired into it, and each move is stated with its size. Models 1 and 2 are the recorded
+/// are wired into it (or taken out again), and each move is stated with its size. Models 1 and 2 are the recorded
 /// tables and must **never** move here: model 1 is what every new Tympanum plays (ADR 0168),
 /// and the struck plates are not allowed to reach it by a single bit.
 #[test]
@@ -794,25 +799,33 @@ const GOLDEN_GROOVE: [(usize, u8, u8); 18] = [
 /// struck under model 7): against the pinned groove, max |Δ| 0.63, RMS of Δ −23.8 dBFS, the
 /// groove's RMS 0.1195 → 0.1274 (+0.55 dB) (`golden_delta.py`). Models 1 and 2 the same bits,
 /// key 59 at zone −1 included.
+///
+/// Model 3 re-blessed back on 2026-12-06 (ADR 0174, third amendment): the owner told the struck
+/// ride from the recording on every page of his blind test, so under model 7 the ride's bow, bell
+/// and edge play the recorded tables again and the drums stay struck. Against the struck-ride
+/// pin (`0x7b43_c50f_4211_de3c`): max |Δ| 0.63, RMS of Δ −23.8 dBFS, the groove's RMS
+/// 0.1274 → 0.1195 (−0.55 dB) — the exact reverse of the move above, and the hash is the one
+/// pinned before the ride was struck (`0x9974_d521_dad3_1d6f`). Models 1 and 2 the same bits.
 const GOLDEN_UNIT: [u64; 3] = [
     0xfb10_7f0c_a170_0a4e,
     0x3439_f0cb_21ea_4fd2,
-    0x7b43_c50f_4211_de3c,
+    0x9974_d521_dad3_1d6f,
 ];
 
-/// **T-51, the mono-microphone test** (DESIGN section 7.5; ADR 0174): the struck ride is heard
-/// in its own close microphone and in the mono room — both mono, both of which the recorded
-/// tables reach through the plate's *side* alone — and broad in the overhead pair. The design
-/// found the path that would have left a struck plate silent in all three, and named this as the
-/// test nothing in the suite had.
+/// **T-51, the mono-microphone test, turned round** (ADR 0174, third amendment): since the
+/// owner's blind test (2026-12-06) model 3's ride is the recording again, so each microphone —
+/// its own close microphone (8) and the mono room (11), which hear a recorded plate's *side*
+/// alone, and the overhead pair (9) — hears **model 2's ride to the bit** at the bow, the bell
+/// and the edge. A struck piece left standing in the ride's place would give the mono ones the
+/// main instead (`one_source`), and this test would catch it.
 #[test]
-fn the_struck_ride_is_heard_in_its_mono_microphones_and_broad_in_the_pair() {
+fn the_ride_under_model_3_is_the_recorded_ride_in_every_microphone() {
     cache::warm_modelled("studio");
-    let solo = |mic: usize| {
-        let key = format!("o{mic}.solo");
+    let solo = |model: f32, mic: usize, key: u8| {
+        let solo = format!("o{mic}.solo");
         let mut u = Unit::new(48_000.0);
-        u.configure(&spec(&[("model", 3.0), (key.as_str(), 1.0)]), &[]);
-        hit(&mut u, 51, 1);
+        u.configure(&spec(&[("model", model), (solo.as_str(), 1.0)]), &[]);
+        hit(&mut u, key, 1);
         let (mut l, mut r) = (vec![0.0f32; 24_000], vec![0.0f32; 24_000]);
         u.process(&mut l, &mut r);
         (l, r)
@@ -821,19 +834,18 @@ fn the_struck_ride_is_heard_in_its_mono_microphones_and_broad_in_the_pair() {
         let e = x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32;
         10.0 * cantus_dsp::math::log10(e.max(1e-30))
     };
-    // 8 the ride's own microphone, 11 the mono room: each hears the plate.
-    for (mic, name) in [(8usize, "the ride's microphone"), (11, "the mono room")] {
-        let (l, _) = solo(mic);
-        assert!(
-            db(&l) > -90.0,
-            "{name} does not hear the struck ride: {:.1} dB",
-            db(&l)
-        );
+    for (mic, name) in [
+        (8usize, "the ride's microphone"),
+        (11, "the mono room"),
+        (9, "the overheads"),
+    ] {
+        for key in [51u8, 53, 59] {
+            let (two, three) = (solo(2.0, mic, key), solo(3.0, mic, key));
+            assert!(db(&three.0) > -90.0, "{name} does not hear key {key}");
+            assert!(
+                two == three,
+                "{name}, key {key}: model 3's ride is not model 2's recording"
+            );
+        }
     }
-    // 9 the overheads: a pair, and the plate broad in it.
-    let (l, r) = solo(9);
-    assert!(
-        db(&l) > -90.0 && l != r,
-        "the overheads hear the ride as one point"
-    );
 }

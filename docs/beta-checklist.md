@@ -1505,22 +1505,32 @@ El modelo 7 sigue siendo experimental y se elige a mano (`model` 3); el kit por 
 no cambia ni un bit (lo sostiene la prueba dorada de la unidad, ADR 0173). Lo que solo el oído
 del dueño y una sala pueden confirmar:
 
-- [ ] **Escucha la página del ride** (`F:\projects\cantus-work\listen\r45-tympanum\ride\index.html`):
+**Respondido el 2026-12-06:** en la prueba ciega el dueño distinguió la grabación de la placa
+golpeada **en todas las filas**. Desde entonces, en el modelo 7 **los platillos suenan grabados**
+(las tablas, igual que en el modelo 2, bit a bit) y solo los tambores (bombo, caja, toms) suenan
+golpeados, hasta que una placa pase su prueba ciega (ADR 0174, tercera enmienda; el plan nuevo en
+`research/cymbals-model7/next-plan.md`). La placa y la familia de la campana siguen en el código,
+apagadas. Las dos páginas quedan respondidas; los dos puntos de abajo sobre el ride en el modelo 7
+ya no aplican (el ride que se oye ahí es el grabado).
+
+- [x] **Escucha la página del ride** (respondida: distinguió la grabación cada vez) (`F:\projects\cantus-work\listen\r45-tympanum\ride\index.html`):
   el arco, la campana y el borde, suave, medio y fuerte, cada uno con la grabación, las tablas
   (modelo 1) y la placa golpeada (modelo 7) al mismo volumen, y la prueba ciega ABX al final.
   **Por qué**: los jueces (tercios de octava, la textura, la modulación) ya pasaron antes de que
   existiera la página, y en la ronda 43 cuatro entregas sonaron mal con todos los jueces en verde.
   Apunta en qué filas aciertas la X y qué oyes distinto.
-- [ ] **La campana nueva contra la de antes** (`F:\projects\cantus-work\listen\r45-tympanum\campana\escuchar.html`):
+- [x] **La campana nueva contra la de antes** (respondida con la del ride: la placa se distingue
+  de la grabación, así que ninguna de las dos campanas golpeadas suena por defecto) (`F:\projects\cantus-work\listen\r45-tympanum\campana\escuchar.html`):
   la grabación, la campana de antes (los modos del arco golpeados en otro sitio) y la nueva (sus
   propias líneas, sus caídas y su ataque), y una prueba ciega de 8 intentos por golpe **entre las
   dos versiones**. **Por qué**: el juez dice que la nueva está más cerca (4.4/3.7/4.0 dB por celda
   contra 9.9/9.1/8.0 la de antes y 5.4/7.5/6.9 las tablas), pero solo tu oído decide si pasa a ser
   la campana del modelo 7; hasta entonces suena la de antes.
-- [ ] **Toca un groove con el ride en el modelo 7** (Tympanum ▸ *Model 7 (experimental)*), con el
+- [x] ~~**Toca un groove con el ride en el modelo 7**~~ (ya no aplica: el ride del modelo 7 es el grabado) (Tympanum ▸ *Model 7 (experimental)*), con el
   arco en corcheas y la campana de vez en cuando, y agárralo con la mano (nota soltada en una
   pieza que ahoga). **Por qué**: la página son golpes sueltos; un ride se oye en un groove, cada
   golpe sobre la vibración del anterior.
-- [ ] **El ride en el micrófono del ride y en la sala mono, en solo** (la ventana de micrófonos de
+- [x] ~~**El ride en el micrófono del ride y en la sala mono, en solo**~~ (ya no aplica: el ride grabado
+  llega a esos micrófonos como en el modelo 2, bit a bit — lo sostiene una prueba) (la ventana de micrófonos de
   Tympanum). **Por qué**: la prueba T‑51 comprueba que suena; si suena *bien* en un micrófono
   mono solo lo dice el oído.

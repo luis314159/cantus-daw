@@ -280,9 +280,7 @@ impl ModelEngine {
                 self.measured[bus] = true;
                 // ...unless a struck piece stands in that table's place: then the sound is
                 // one object's, not a recording's two sides (see `one_source`).
-                if self.pulsus.measured_gen() >= 7
-                    && crate::pulsus::struck::kit::stands_in(p.1.measured & !MEASURED_FOOT)
-                {
+                if self.pulsus.struck_stands_in(p.1.measured & !MEASURED_FOOT) {
                     self.one_source[bus] = true;
                 }
             }

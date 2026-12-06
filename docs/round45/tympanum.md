@@ -344,3 +344,32 @@ cost below was measured on a machine with other builders running.
   struck or recorded under model 7 until it is fixed.
 - `docs/beta-checklist.md`, *Ronda 45 — el ride golpeado*: the page, a groove with the ride under
   model 7, the ride in its own microphone soloed.
+
+## 5. Closing: the owner's blind test, and the cymbals back to their recordings (2026-12-06)
+
+On 2026-12-06 the owner took the ride's blind test and **told the recording from the struck plate
+on every page** — the bow, the bell and the edge, soft, mid and hard — also where the judges put the
+struck bow and edge closer to the recording than the tables. The integrator's decision
+(`research/cymbals-model7/next-plan.md`): cymbal tuning stops, and **under model 7 the cymbals play
+their recorded tables again while the drums stay struck**, until a plate passes his blind test.
+
+What changed (ADR 0174, third amendment):
+- `struck::kit::PLATES_STAND_IN = false`: a kit's bank has its plates off, does not take the ride's
+  hits, and `Bank::stands_in` (asked by `one_source` through `Pulsus::struck_stands_in`) names only
+  the drums. Model 3's ride — keys 51, 53 and 59 — is model 2's to the bit, in every microphone.
+- The plate and the bell's family stay in the code, unused by default; research reaches them
+  through `Pulsus::set_struck_plates`, compiled only under `cfg(test)` and the `tune` feature (not a
+  user setting). The plate's own tests and the kit's ride tests switch it on.
+- **No plate is built unless switched on**: model 7's struck bank at 48 kHz went from 3 120 KB to
+  2 814 KB (−306 KB, the ride's plate; counted by `tests/pulsus_struck_memory.rs`). The switch's
+  setter builds it off the audio thread and lets it go when turned off.
+- Model 3's unit golden moved back to `0x9974_d521_dad3_1d6f` (the pin from before the ride was
+  struck): max |Δ| 0.63, RMS of Δ −23.8 dBFS, the groove's RMS 0.1274 → 0.1195 (−0.55 dB). Models 1
+  and 2 and the five drums' goldens: the same bits.
+- Tests: `as_shipped_model_7_plays_the_recorded_ride_to_the_bit` (new); the stands-in test with the
+  plates off and on; the engine's model-key test and T‑51 turned round
+  (`the_ride_under_model_3_is_the_recorded_ride_in_every_microphone`); the e2e renamed
+  `model_3_plays_the_recorded_ride_on_its_bow_bell_and_edge_and_the_struck_drums`.
+
+The "Left (the owner's)" items above about the ride and the bell are answered; the checklist's
+*Ronda 45* entry says so. What comes next for the cymbals is the new plan, not more tuning.
