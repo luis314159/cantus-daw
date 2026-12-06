@@ -5,7 +5,8 @@
 //! `cargo run -p cantus-ui --example shoot_looks -- <dir> [--lang=en|es] [--zoom=1|1.25|2]
 //! [--paper] [--theme=<preset id>] [--head=equal|band|classic] [--icons=track|chosen]
 //! [--mix=knob|hidden] [--title=calm|full] [--cards=faces|drawings]
-//! [--culmen=sections|original] [--nitor=hero|original] [case…]` writes
+//! [--culmen=sections|original] [--nitor=hero|original] [--comprimo=sections|original]
+//! [--multiplex=sections|original] [--notes=letters|solfege] [case…]` writes
 //! `<case>-<choices>-<lang>-<zoom>.png`.
 //!
 //! Cases: `mixer` (Wide, the arrangement folded, Chords chosen), `inspector` (the mixer
@@ -118,6 +119,30 @@ fn main() {
             more::NitorKnob::Hero
         };
         note(&format!("nitor_{v}"));
+    }
+    if let Some(v) = value("--comprimo=") {
+        m.comprimo_knobs = if v == "original" {
+            more::CulmenKnobs::Original
+        } else {
+            more::CulmenKnobs::Sections
+        };
+        note(&format!("comprimo_{v}"));
+    }
+    if let Some(v) = value("--multiplex=") {
+        m.multiplex_knobs = if v == "original" {
+            more::CulmenKnobs::Original
+        } else {
+            more::CulmenKnobs::Sections
+        };
+        note(&format!("multiplex_{v}"));
+    }
+    if let Some(v) = value("--notes=") {
+        m.note_names = if v == "solfege" {
+            cantus_ui::note_names::NoteNames::Solfege
+        } else {
+            cantus_ui::note_names::NoteNames::Letters
+        };
+        note(&format!("notes_{v}"));
     }
     let look = Look {
         paper: rest.iter().any(|a| a == "--paper"),

@@ -18,3 +18,6 @@ for c in sections original; do run --culmen=$c dev-culmen; done
 for n in hero original; do run --nitor=$n dev-nitor; done
 for c in faces drawings; do run --cards=$c picker-fx; done
 for s in 0 900 1800 2700 3600 4500; do run --scroll=$s settings-appearance; mv "$out/settings-appearance-${LANG_SHOT:-en}-125.png" "$out/settings-appearance-at$s-${LANG_SHOT:-en}-125.png"; done
+# Round 45's second answers.
+for c in sections original; do run --comprimo=$c dev-comp; run --multiplex=$c dev-multiband; done
+for n in letters solfege; do run --notes=$n dev-tonus dev-anulus inspector; done
