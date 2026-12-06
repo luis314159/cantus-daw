@@ -286,6 +286,7 @@ pub fn title(p: &Painter, r: Rect, s: &Style, choice: more::TitleBar) {
             name: "Default",
             modified: false,
             favourite: false,
+            width: 0.0, // r45:integration — polish's preset-well width (0 = measured)
         }),
         ab: Some(Ab::A),
         undo: Some((true, false)),
