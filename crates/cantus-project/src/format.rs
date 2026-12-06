@@ -2020,7 +2020,9 @@ mod tests {
         assert_eq!(chorda("v89.cantus").1, 0.6);
         // r45 roll — nor 90 (92): the newest keeps the colour too.
         assert_eq!(chorda("v90.cantus").1, 0.6);
-        assert_eq!(chorda("v92.cantus"), (true, 0.6));
+        assert_eq!(chorda("v92.cantus").1, 0.6);
+        // r45:roll-views — nor 92 (94): the newest keeps the colour too.
+        assert_eq!(chorda("v94.cantus"), (true, 0.6));
         assert_eq!(chorda("v83.cantus").1, 0.0);
     }
 
@@ -2052,7 +2054,7 @@ mod tests {
         // (r42 arcus-classical, chorda-presets, the integration: the newest, 89, keeps them,
         // its integrity verified)
         // (r43 tympanum: the newest is 90; r45 roll: 92)
-        let (ok, s) = arcus("v92.cantus");
+        let (ok, s) = arcus("v94.cantus"); // r45:roll-views: the newest is 94
         assert!(ok);
         let keys = [
             "bow.pair",
@@ -2138,7 +2140,7 @@ mod tests {
         // model 1 again, its hybrid one model 2 by choice.)
         // (r43 tympanum, schema 90: the newest fixture's hybrid one model 3 by choice.)
         // (r45 roll: the newest is 92)
-        let (ok, newest) = models(&read("v92.cantus"));
+        let (ok, newest) = models(&read("v94.cantus")); // r45:roll-views: 94
         assert!(ok);
         assert_eq!(newest, vec![1.0, 3.0], "the plain and the hybrid Tympanum");
         assert_eq!(models(&read("v89.cantus")).1, vec![1.0, 2.0]);
@@ -2204,6 +2206,37 @@ mod tests {
         assert!(seen >= 20, "{seen}");
     }
 
+    /// r45:roll-views — Schema 94 (ADR 0172): the newest fixture keeps the first track's tab
+    /// tuning and capo, its drum names, all rows and its live zone and pedal; a v92 file has
+    /// none of them and reads as before.
+    #[test]
+    fn schema_94_keeps_the_tab_the_drum_names_and_the_live_zone() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+        let report = parse(
+            &std::fs::read_to_string(dir.join("v94.cantus")).unwrap(),
+            true,
+        )
+        .unwrap();
+        assert!(report.integrity_verified);
+        let s = &report.file.project.tracks[0].score;
+        let tab = s.tab.as_ref().expect("the tuning");
+        assert_eq!((tab.open[5], tab.capo), (38, 2), "drop D, capo 2");
+        assert_eq!(s.drum_names.len(), 2);
+        assert!(s.all_rows);
+        let live = s.live.as_ref().expect("the live zone");
+        assert_eq!(live.keys[1].tech.as_deref(), Some("palm_mute"));
+        assert_eq!(live.pedal.as_ref().map(|p| p.cc), Some(64));
+        let old = parse(
+            &std::fs::read_to_string(dir.join("v92.cantus")).unwrap(),
+            true,
+        )
+        .unwrap()
+        .file
+        .project;
+        let o = &old.tracks[0].score;
+        assert!(o.tab.is_none() && o.drum_names.is_empty() && !o.all_rows && o.live.is_none());
+    }
+
     /// r45:roll — Schema 92 (ADR 0170): the newest fixture keeps a guitar's techniques on its
     /// notes and the hosted Synth's technique map, its integrity verified; a v90 file has
     /// neither.
@@ -2212,7 +2245,8 @@ mod tests {
         use cantus_core::note_art::Bow;
         use cantus_core::play_profile::{tech, TechId};
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
-        let text = std::fs::read_to_string(dir.join("v92.cantus")).unwrap();
+        // r45:roll-views — the newest is 94; it keeps them.
+        let text = std::fs::read_to_string(dir.join("v94.cantus")).unwrap();
         let report = parse(&text, true).unwrap();
         assert!(report.integrity_verified);
         let p = report.file.project;
@@ -2258,7 +2292,8 @@ mod tests {
             (report.integrity_verified, m)
         };
         assert_eq!(models("v90.cantus").1, vec![1.0, 3.0]);
-        assert_eq!(models("v92.cantus"), (true, vec![1.0, 3.0])); // r45 roll: the newest
+        assert_eq!(models("v92.cantus").1, vec![1.0, 3.0]); // r45 roll
+        assert_eq!(models("v94.cantus"), (true, vec![1.0, 3.0])); // r45:roll-views: the newest
         assert_eq!(models("v89.cantus").1, vec![1.0, 2.0]);
     }
 
@@ -2320,7 +2355,7 @@ mod tests {
             (report.integrity_verified, n)
         };
         // (r43 tympanum: the newest is 90; r45 roll: 92)
-        let (verified, n) = chorda("v92.cantus");
+        let (verified, n) = chorda("v94.cantus"); // r45:roll-views: the newest is 94
         assert!(verified);
         assert_eq!(chorda("v88.cantus").1.get("voicing.felt_bass"), -0.35);
         assert_eq!(n.get("voicing.felt_bass"), -0.35);
