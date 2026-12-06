@@ -272,27 +272,127 @@ pub fn bend_ms(cents: f32) -> f32 {
     (cents.abs() * 0.55).clamp(50.0, 220.0)
 }
 
-/// A layer's plucked-string stage (ADR 0171): a one-pole low-pass, an exponential damping, an
-/// onset ramp and a noise click. `on` false: never run.
+/// The plucked-string stage's constants (ADR 0171), each measured against a recording beside
+/// the plain note it changes (`tools/roll/measure.py`, `docs/round45/roll.md`). A build with
+/// the `tune` feature reads `CANTUS_GUIT` (`key=value,…`) over them, so a tuning round tries
+/// values without rebuilding; never in a distributed build.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct GuitK {
+    /// Palm mute: the low-pass's corner, × the fundamental, within `palm_lo`…`palm_hi` Hz;
+    /// the damping's time constant (s).
+    pub palm_mul: f32,
+    pub palm_lo: f32,
+    pub palm_hi: f32,
+    pub palm_tau: f32,
+    /// Natural harmonic: the damping's time constant (s), the onset ramp (ms) and the
+    /// fundamental's share taken out (a one-pole high-pass at `harm_hp` × the pitch, mixed).
+    pub harm_tau: f32,
+    pub harm_rise_ms: f32,
+    pub harm_hp: f32,
+    pub harm_tilt: f32,
+    /// Dead note: the body's low-pass (Hz), its time constant (s) and level; the scrape's
+    /// level, time constant (s) and band (one-pole low-pass and high-pass corners, Hz; 0 none).
+    pub dead_lp: f32,
+    pub dead_tau: f32,
+    pub dead_body: f32,
+    pub dead_click: f32,
+    pub dead_click_tau: f32,
+    pub dead_click_lp: f32,
+    pub dead_click_hp: f32,
+}
+
+/// The values the measurements gave (round 45, T12).
+pub const GUIT_K: GuitK = GuitK {
+    palm_mul: 8.0,
+    palm_lo: 500.0,
+    palm_hi: 2_500.0,
+    palm_tau: 0.16,
+    harm_tau: 0.4,
+    harm_rise_ms: 4.0,
+    harm_hp: 0.0,
+    harm_tilt: 0.0,
+    dead_lp: 700.0,
+    dead_tau: 0.008,
+    dead_body: 0.4,
+    dead_click: 0.5,
+    dead_click_tau: 0.008,
+    dead_click_lp: 1_100.0,
+    dead_click_hp: 0.0,
+};
+
+/// The constants in force: [`GUIT_K`] (a `tune` build: `CANTUS_GUIT` over it, read once).
+#[cfg(not(feature = "tune"))]
+#[inline]
+pub fn guit_k() -> &'static GuitK {
+    &GUIT_K
+}
+
+/// The constants in force: [`GUIT_K`] (a `tune` build: `CANTUS_GUIT` over it, read once).
+#[cfg(feature = "tune")]
+pub fn guit_k() -> &'static GuitK {
+    static K: std::sync::OnceLock<GuitK> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let mut k = GUIT_K;
+        if let Ok(s) = std::env::var("CANTUS_GUIT") {
+            for kv in s.split(',') {
+                let mut it = kv.splitn(2, '=');
+                let (Some(n), Some(v)) = (it.next(), it.next().and_then(|v| v.parse().ok()))
+                else {
+                    continue;
+                };
+                match n.trim() {
+                    "palm_mul" => k.palm_mul = v,
+                    "palm_lo" => k.palm_lo = v,
+                    "palm_hi" => k.palm_hi = v,
+                    "palm_tau" => k.palm_tau = v,
+                    "harm_tau" => k.harm_tau = v,
+                    "harm_rise" => k.harm_rise_ms = v,
+                    "harm_hp" => k.harm_hp = v,
+                    "harm_tilt" => k.harm_tilt = v,
+                    "dead_lp" => k.dead_lp = v,
+                    "dead_tau" => k.dead_tau = v,
+                    "dead_body" => k.dead_body = v,
+                    "dead_click" => k.dead_click = v,
+                    "dead_click_tau" => k.dead_click_tau = v,
+                    "dead_click_lp" => k.dead_click_lp = v,
+                    "dead_click_hp" => k.dead_click_hp = v,
+                    _ => {}
+                }
+            }
+        }
+        k
+    })
+}
+
+/// A layer's plucked-string stage (ADR 0171): a one-pole low-pass, a tilt (a one-pole
+/// high-pass mixed in), an exponential damping, an onset ramp and a band of noise (the
+/// scrape). `on` false: never run.
 #[derive(Copy, Clone, Debug, Default, PartialEq)]
 pub struct Guit {
     pub on: bool,
     /// The low-pass's coefficient (0: none) and state.
     lp: f32,
     z: [f32; 2],
+    /// The tilt: the high-pass's low-pass coefficient (0: none), its state, and how much of
+    /// the low part is taken out.
+    tilt_lp: f32,
+    tz: [f32; 2],
+    tilt: f32,
     /// The damping's level and its factor a sample (1: none).
     damp: f32,
     damp_mul: f32,
     /// The onset ramp (1 reached) and its step.
     rise: f32,
     rise_step: f32,
-    /// The click's level, its factor a sample, its noise state and its high-pass's state.
+    /// The scrape's level, its factor a sample, its noise state and its filters' states.
     click: f32,
     click_mul: f32,
     rng: u32,
     hp: f32,
-    /// The scrape's low-pass (0: none) — a dead note's thump, not a hiss.
+    nz_lo: f32,
+    /// The scrape's band: a low-pass and a high-pass coefficient (0: none).
     click_lp: f32,
+    click_hp: f32,
     /// The pitched part's level (a dead note keeps little of it).
     body: f32,
 }
@@ -306,6 +406,7 @@ impl Guit {
     /// The stage for a note at `hz` (its key's frequency) with these techniques, at `fs`;
     /// `seed` makes a dead note's click its own.
     pub fn of(p: &Pluck, hz: f32, fs: f32, seed: u32) -> Guit {
+        let k = guit_k();
         let per = |secs: f32| math::exp(-1.0 / (secs * fs));
         let mut g = Guit {
             on: true,
@@ -318,33 +419,37 @@ impl Guit {
         };
         if p.palm {
             // The palm at the bridge: the partials above a few of the fundamental's are damped
-            // first and the note dies within a third of a second. Measured against a recorded
-            // palm mute (`tools/roll/measure.py`): its first 100 ms 0.30 as bright as the open
-            // note; a corner at eight times the fundamental gives that.
-            g.lp = lp_coef((hz * 8.0).clamp(500.0, 2_500.0), fs);
-            g.damp_mul = per(0.16);
+            // first and the note dies within a third of a second.
+            g.lp = lp_coef((hz * k.palm_mul).clamp(k.palm_lo, k.palm_hi), fs);
+            g.damp_mul = per(k.palm_tau);
         }
         if p.harmonic > 0 {
             // A touched node: the string sounds its partial and the partials above it the node
             // lets through — not a pure tone (a recorded 12th-fret harmonic keeps them) — with
-            // no pick transient (the touching finger takes it) and the highest partials gentler.
-            // Measured: as bright as a plucked note at its pitch, and 9 dB further down than
-            // the open string by half a second (the touched string loses its partials faster).
-            g.damp_mul = per(0.4);
+            // no pick transient (the touching finger takes it); the touched string loses its
+            // partials faster than the open one.
+            g.damp_mul = per(k.harm_tau);
             g.rise = 0.0;
-            g.rise_step = 1.0 / (0.004 * fs);
+            g.rise_step = 1.0 / (k.harm_rise_ms * 0.001 * fs);
+            if k.harm_tilt > 0.0 && k.harm_hp > 0.0 {
+                g.tilt_lp = lp_coef(hz * k.harm_hp, fs);
+                g.tilt = k.harm_tilt;
+            }
         }
         if p.dead {
             // The string cannot ring: a thud of what the pick set going, gone within a period
             // or two, under the pick's scrape across a damped string.
-            // Measured against a recorded muted strum: a dull thump, about 1.4 times as bright
-            // as the open note — the scrape low-passed, not a hiss.
-            g.lp = lp_coef(700.0, fs);
-            g.damp_mul = per(0.008);
-            g.body = 0.4;
-            g.click = 0.5;
-            g.click_mul = per(0.008);
-            g.click_lp = lp_coef(1_100.0, fs);
+            g.lp = lp_coef(k.dead_lp, fs);
+            g.damp_mul = per(k.dead_tau);
+            g.body = k.dead_body;
+            g.click = k.dead_click;
+            g.click_mul = per(k.dead_click_tau);
+            if k.dead_click_lp > 0.0 {
+                g.click_lp = lp_coef(k.dead_click_lp, fs);
+            }
+            if k.dead_click_hp > 0.0 {
+                g.click_hp = lp_coef(k.dead_click_hp, fs);
+            }
         }
         match p.connect {
             Connect::None => {}
@@ -372,6 +477,13 @@ impl Guit {
             *a = self.z[0];
             *b = self.z[1];
         }
+        if self.tilt > 0.0 {
+            let k = self.tilt_lp;
+            self.tz[0] = *a + k * (self.tz[0] - *a);
+            self.tz[1] = *b + k * (self.tz[1] - *b);
+            *a -= self.tilt * self.tz[0];
+            *b -= self.tilt * self.tz[1];
+        }
         let mut g = self.damp * self.body;
         self.damp *= self.damp_mul;
         if self.rise < 1.0 {
@@ -385,9 +497,16 @@ impl Guit {
             self.rng ^= self.rng >> 17;
             self.rng ^= self.rng << 5;
             let n = (self.rng >> 8) as f32 / (1u32 << 24) as f32 * 2.0 - 1.0;
-            // Low-passed noise: the scrape's energy is broadband, never at the note's pitch.
-            self.hp = n + self.click_lp * (self.hp - n);
-            let x = self.hp;
+            // A band of noise: the scrape's energy is broadband, never at the note's pitch.
+            let mut x = n;
+            if self.click_lp > 0.0 {
+                self.hp = x + self.click_lp * (self.hp - x);
+                x = self.hp;
+            }
+            if self.click_hp > 0.0 {
+                self.nz_lo = x + self.click_hp * (self.nz_lo - x);
+                x -= self.nz_lo;
+            }
             *a += x * self.click;
             *b += x * self.click;
             self.click *= self.click_mul;

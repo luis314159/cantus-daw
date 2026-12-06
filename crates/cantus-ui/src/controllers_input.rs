@@ -148,6 +148,11 @@ impl CantusApp {
                 // r36:external
                 continue; // r36:external
             } // r36:external
+              // A technique map's row learning takes the next key, controller or program
+              // (round 45, ADR 0170). // r45:roll
+            if crate::views::piano_roll::map::heard(self, h) {
+                continue; // r45:roll
+            } // r45:roll
             if self.controllers.learning.is_some() {
                 self.learn_heard(h);
             } else {

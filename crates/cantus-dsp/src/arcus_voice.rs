@@ -152,17 +152,66 @@ impl Bowing {
     }
 }
 
+/// r45:roll — the touched harmonic's bowing constants (ADR 0171), measured against a
+/// recorded violin harmonic beside the same player's arco (`tools/roll/measure.py`): the
+/// force's share of its place in the region, and the power of `n` the bow's β is scaled by. A
+/// build with the `tune` feature reads `CANTUS_ARCH` (`place=…,beta_pow=…`) over them; never
+/// in a distributed build.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct HarmK {
+    pub place: f64,
+    pub beta_pow: f64,
+}
+
+/// The values the measurements gave.
+pub const HARM_K: HarmK = HarmK {
+    place: 0.4,
+    beta_pow: 1.0,
+};
+
+/// The constants in force.
+#[cfg(not(feature = "tune"))]
+#[inline]
+pub fn harm_k() -> &'static HarmK {
+    &HARM_K
+}
+
+/// The constants in force (`CANTUS_ARCH` over [`HARM_K`], read once).
+#[cfg(feature = "tune")]
+pub fn harm_k() -> &'static HarmK {
+    static K: std::sync::OnceLock<HarmK> = std::sync::OnceLock::new();
+    K.get_or_init(|| {
+        let mut k = HARM_K;
+        if let Ok(s) = std::env::var("CANTUS_ARCH") {
+            for kv in s.split(',') {
+                let mut it = kv.splitn(2, '=');
+                let (Some(n), Some(v)) = (it.next(), it.next().and_then(|v| v.parse().ok()))
+                else {
+                    continue;
+                };
+                match n.trim() {
+                    "place" => k.place = v,
+                    "beta_pow" => k.beta_pow = v,
+                    _ => {}
+                }
+            }
+        }
+        k
+    })
+}
+
 impl Bowing {
     /// r45:roll — the bowing on a string lightly touched at `L/n` (ADR 0171): the node is a
     /// node, so the bridge-to-node segment vibrates as the string stopped there, and the bow,
     /// where it was on the whole string, sits at `n·β` of that segment (at most [`MAX_BETA`]);
     /// its force keeps its place in the region the new contact has.
     pub fn touched(self, n: u8, z0: f64) -> Bowing {
-        let beta = (self.beta * n.max(1) as f64).min(MAX_BETA);
+        let k = harm_k();
+        let beta = (self.beta * math::powf(n.max(1) as f64, k.beta_pow)).min(MAX_BETA);
         let (lo, hi) = limits(z0, self.speed, beta);
         // A harmonic is drawn with a light bow (measured: at the hair's place in the new region
         // the string left Helmholtz motion — noisy, brighter than the recorded harmonic).
-        let place = 0.4
+        let place = k.place
             * ((self.force - self.f_min) / (self.f_max - self.f_min).max(1e-9)).clamp(0.0, 1.0);
         Bowing {
             speed: self.speed,

@@ -1418,7 +1418,12 @@ reinstala Cantus. Lo que falta es el mundo de fuera.
   `F:\projects\cantus-work\listen\r45-roll\`).
 - [ ] **Copiar y pegar.** Copia notas con palm mute a una pista de Chorda: la barra de estado
   dice qué técnicas no toca el piano.
-- [ ] **Una librería alojada con key-switches** (p. ej. una de Spitfire o VSL): hoy el mapa
-  de técnicas se guarda en el proyecto (esquema 92) pero no hay ventana para editarlo; la
-  verificación real con un plug-in alojado queda para cuando exista (solo probado en
-  emulación).
+- [ ] **Una librería alojada con key-switches** (p. ej. Spitfire BBC Symphony Orchestra
+  Discover, gratis, o una de VSL): pista con el plug-in › piano roll › barra › *Mapa de
+  técnicas*. *Añadir técnica* › *Pizzicato*; pulsa *Aprender* en su fila y toca en tu teclado
+  el key-switch de pizzicato de la librería (la fila dice la tecla y la velocidad). Haz lo
+  mismo con *Sin técnica (ordinario)* y su key-switch de sustain. Cierra con *Listo*; elige
+  la técnica *Pizzicato* y dibuja notas, luego otras sin técnica. Reproduce: ¿la librería
+  cambia a pizzicato y vuelve al sustain en cada nota? Ctrl+Z deshace cada cambio del mapa
+  uno por uno. (Hasta ahora solo probado con un Exemplar con key-switches en lugar de la
+  librería, y el aprendizaje con mensajes MIDI simulados.)

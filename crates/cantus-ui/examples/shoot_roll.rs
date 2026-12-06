@@ -22,8 +22,12 @@ fn main() {
     let dir = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
     let filters: Vec<String> = args.collect();
     std::fs::create_dir_all(&dir).expect("output dir");
-    for part in ["guitar", "violin"] {
+    for part in ["guitar", "violin", "map"] {
         for zoom in ["near", "far"] {
+            // The technique map's window is shot once, over the near roll.
+            if part == "map" && zoom == "far" {
+                continue;
+            }
             for theme in ["night", "paper"] {
                 for lang in [Locale::En, Locale::Es] {
                     for scale in [1.0f32, 1.25] {
@@ -134,6 +138,60 @@ fn violin() -> Project {
     p
 }
 
+/// A hosted library (a CLAP string library) whose technique map the user made: key-switches
+/// from C0, a controller, a program change, and the ordinario's own key-switch.
+fn library() -> Project {
+    use cantus_core::play_profile_map::{TechMap, TechMapEntry, TechOut};
+    let mut p = Project::new("Strings");
+    p.tempo_bpm = 90.0;
+    let mut t = p.make_track("Strings library");
+    t.instrument = InstrumentSpec::External(ExternalPlugin::new(
+        PluginFormat::Clap,
+        "org.example.strings",
+        "Strings",
+    ));
+    let key = |key: u8| TechOut::Key { key, velocity: 100 };
+    let e = |tech: TechId, out: TechOut| TechMapEntry {
+        tech,
+        out: vec![out],
+    };
+    t.tech_map = Some(Box::new(TechMap {
+        entries: vec![
+            e(tech::STACCATO, key(25)),
+            e(tech::PIZZICATO, key(26)),
+            e(tech::TREMOLO, key(27)),
+            e(tech::SUL_PONTICELLO, TechOut::Cc { cc: 32, value: 5 }),
+            e(tech::HARMONIC, TechOut::Program { program: 12 }),
+        ],
+        default: vec![key(24)],
+        hidden_keys: Some((24, 27)),
+        ..TechMap::default()
+    }));
+    let mut c = p.make_clip("Line", Ticks::ZERO, Ticks::beats(8));
+    let line: &[(f64, f64, u8, &[TechId])] = &[
+        (0.0, 1.0, 67, &[]),
+        (1.0, 0.5, 69, &[tech::STACCATO]),
+        (1.5, 0.5, 71, &[tech::STACCATO]),
+        (2.0, 2.0, 72, &[tech::TREMOLO]),
+        (4.0, 1.0, 74, &[tech::PIZZICATO]),
+        (5.0, 1.0, 76, &[tech::PIZZICATO]),
+        (6.0, 2.0, 79, &[tech::HARMONIC]),
+    ];
+    for &(at, len, key, ids) in line {
+        let mut n = p.make_note(
+            Ticks::from_beats_f64(at),
+            Ticks::from_beats_f64(len),
+            key,
+            90,
+        );
+        n.tech = with(ids);
+        c.notes.push(n);
+    }
+    t.clips.push(c);
+    p.tracks.push(t);
+    p
+}
+
 fn shoot(path: &std::path::Path, part: &str, far: bool, theme: &str, scale: f32) {
     use cantus_ui::kit::appearance::Mode;
     let ctx = egui::Context::default();
@@ -145,7 +203,11 @@ fn shoot(path: &std::path::Path, part: &str, far: bool, theme: &str, scale: f32)
         cantus_ui::theme::default_theme()
     };
     cantus_ui::theme::apply(&th, &ctx);
-    let song = if part == "guitar" { guitar() } else { violin() };
+    let song = match part {
+        "guitar" => guitar(),
+        "violin" => violin(),
+        _ => library(),
+    };
     let mut app = CantusApp::from_parts(Some(song), EngineHandle::dummy(), false);
     let tmp = std::env::temp_dir().join("cantus-shoot-roll");
     app.settings_path = tmp.join("settings.json");
@@ -167,11 +229,16 @@ fn shoot(path: &std::path::Path, part: &str, far: bool, theme: &str, scale: f32)
     app.focus_piano_roll();
     app.piano_roll.lanes.art = true;
     app.piano_roll.vel_h = 170.0;
-    app.piano_roll.brush = Some(if part == "guitar" {
-        tech::PALM_MUTE
-    } else {
-        tech::HARMONIC
+    app.piano_roll.brush = Some(match part {
+        "guitar" => tech::PALM_MUTE,
+        "violin" => tech::HARMONIC,
+        _ => tech::PIZZICATO,
     });
+    if part == "map" {
+        use cantus_ui::views::piano_roll::map;
+        map::open(&mut app, t);
+        map::arm(&mut app, map::Row::Entry(1));
+    }
     let mut frame = 0;
     cantus_ui::raster::shoot(&ctx, vec2(1280.0, 760.0), scale, 8, Some(path), |root| {
         frame += 1;

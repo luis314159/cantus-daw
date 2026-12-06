@@ -55,30 +55,6 @@ fn rms(x: &[f32]) -> f32 {
     (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
 }
 
-/// The share of the first `ms` milliseconds' energy at the harmonics of `hz` (1…8, each with the
-/// bins either side): near 1 for a plucked string, low for a click (Goertzel, deterministic).
-fn harmonic_share(x: &[f32], hz: f32, sr: f32) -> f32 {
-    let n = x.len();
-    let total: f64 = x.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() * n as f64;
-    let bin = sr as f64 / n as f64;
-    let mut at = 0.0f64;
-    for k in 1..=8 {
-        for d in [-1.0f64, 0.0, 1.0] {
-            let f = k as f64 * hz as f64 + d * bin;
-            let w = std::f64::consts::TAU * f / sr as f64;
-            let c = 2.0 * crate::math::cos(w);
-            let (mut s1, mut s2) = (0.0f64, 0.0f64);
-            for v in x {
-                let s0 = *v as f64 + c * s1 - s2;
-                s2 = s1;
-                s1 = s0;
-            }
-            at += 2.0 * (s1 * s1 + s2 * s2 - c * s1 * s2);
-        }
-    }
-    (at / total.max(1e-30)) as f32
-}
-
 /// The share of the signal's energy in its first difference: higher is brighter.
 fn brightness(x: &[f32]) -> f32 {
     let d: f32 = x.windows(2).map(|w| (w[1] - w[0]) * (w[1] - w[0])).sum();
@@ -111,6 +87,22 @@ fn pitch(x: &[f32], lo: f32, hi: f32, sr: f32) -> f32 {
     let (a, b, c) = (r(at - 1), best, r(at + 1));
     let d = (a - c) / (2.0 * (a - 2.0 * b + c)).min(-1e-12);
     sr / (at as f64 + d.clamp(-0.5, 0.5)) as f32
+}
+
+/// The normalised autocorrelation at `hz`'s period over the first 30 ms (as
+/// `tools/roll/measure.py`'s clarity): near 1 for a pitched note, near 0 for a click.
+fn clarity(x: &[f32], hz: f32, sr: f32) -> f32 {
+    let lag = (sr / hz).round() as usize;
+    let w = &x[..(0.03 * sr) as usize + lag];
+    let (u, v) = (&w[..w.len() - lag], &w[lag..]);
+    let (mut uv, mut uu, mut vv) = (0.0f64, 0.0f64, 0.0f64);
+    for (a, b) in u.iter().zip(v) {
+        let (a, b) = (*a as f64, *b as f64);
+        uv += a * b;
+        uu += a * a;
+        vv += b * b;
+    }
+    (uv / (uu * vv).sqrt().max(1e-30)) as f32
 }
 
 fn hz(key: f32) -> f32 {
@@ -188,11 +180,15 @@ fn a_dead_note_is_a_short_pitchless_click() {
         20.0 * crate::math::log10(tail / peak) < -40.0,
         "gone by 60 ms"
     );
-    let w = (0.03 * FS) as usize;
-    let h_dead = harmonic_share(&dead[..w], hz(45.0), FS);
-    let h_open = harmonic_share(&open[..w], hz(45.0), FS);
-    assert!(h_open > 0.5, "the open string's energy is at its harmonics: {h_open}");
-    assert!(h_dead < 0.5 * h_open, "the dead note's is not: {h_dead} against {h_open}");
+    // Pitchless: its periodicity at the note's period over the first 30 ms (the normalised
+    // autocorrelation `tools/roll/measure.py` reads; a recorded nylon chuck has no period,
+    // the open string's is 0.98). A harmonic share over so short a window cannot tell: its
+    // bins either side of eight harmonics of A2 cover most of a dull thump's band.
+    let c_dead = clarity(&dead, hz(45.0), FS);
+    let c_open = clarity(&open, hz(45.0), FS);
+    println!("dead note periodicity {c_dead:.2}, open {c_open:.2}");
+    assert!(c_open > 0.9, "the open string is periodic: {c_open}");
+    assert!(c_dead <= 0.2, "the dead note is not: {c_dead}");
 }
 
 #[test]
@@ -208,8 +204,12 @@ fn a_natural_harmonic_has_no_pick_attack_and_sounds_its_pitch() {
         64,
     );
     let w = |x: &[f32]| x[(0.02 * FS) as usize..(0.2 * FS) as usize].to_vec();
-    // As bright as the plucked note or a little less (a recorded harmonic keeps its partials).
-    assert!(brightness(&w(&harm)) < brightness(&w(&open)));
+    // As bright against the plucked note at its pitch as the recording: SpeedY's nylon 12th-fret
+    // harmonic against the open string an octave down, octave-corrected, is 1.40
+    // (`tools/roll/measure.py`, `docs/round45/roll.md`); held within ±25 %.
+    let ratio = brightness(&w(&harm)) / brightness(&w(&open));
+    println!("harmonic brightness against the plucked note: {ratio:.2}");
+    assert!((1.05..=1.75).contains(&ratio), "{ratio}");
     let f = pitch(&w(&harm), hz(58.0), hz(70.0), FS);
     assert!((f / hz(64.0) - 1.0).abs() < 0.01, "{f}");
     // No pick transient: the first millisecond is quiet against the next ten.
