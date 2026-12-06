@@ -115,6 +115,24 @@ def main():
           "o un dibujo por tipo.",
           [("La cara de la unidad (por defecto)", cut(shots, "picker-fx-cards_faces-en-125.png", pick, 0.7)),
            ("Un dibujo por tipo (hoy)", cut(shots, "picker-fx-cards_drawings-en-125.png", pick, 0.7))], cols=2)
+    comp = (180, 560, 1760, 800)
+    sheet(o("comprimo.png"), "Comprimo: perillas por sección (respuestas 2, ítem 4)",
+          "Por sección (por defecto): las perillas pequeñas una talla más en sus columnas, Dinámica en su ámbar, "
+          "Tiempo verde agua, Salida azul; el arco solo fuera del valor por defecto.",
+          [("Por sección (por defecto)", cut(shots, "dev-comp-comprimo_sections-en-125.png", comp)),
+           ("Perillas originales", cut(shots, "dev-comp-comprimo_original-en-125.png", comp))])
+    mbx = (320, 600, 1500, 840)
+    sheet(o("multiplex.png"), "Multiplex: perillas por sección (respuestas 2, ítem 5)",
+          "Por sección (por defecto): perillas una talla más en sus columnas, las etiquetas libres de los arcos; "
+          "ABOVE coral, BELOW verde agua, RESPONSE azul, KEY violeta.",
+          [("Por sección (por defecto)", cut(shots, "dev-multiband-multiplex_sections-en-125.png", mbx)),
+           ("Fila original", cut(shots, "dev-multiband-multiplex_original-en-125.png", mbx))])
+    ton = (340, 110, 1580, 820)
+    sheet(o("note-names.png"), "Nombres de las notas (respuestas 2, ítem 1)",
+          "C D E… por defecto en los dos idiomas; Do Re Mi… como ajuste, en todas partes (aquí Tonus). "
+          "El Do central es C4 / Do4.",
+          [("C D E… (por defecto)", cut(shots, "dev-tonus-notes_letters-en-125.png", ton, 0.6)),
+           ("Do Re Mi…", cut(shots, "dev-tonus-notes_solfege-en-125.png", ton, 0.6))], cols=2)
     sett = (400, 60, 1520, 800)
     names = sorted(n for n in os.listdir(shots) if n.startswith("settings-appearance-at"))
     names.sort(key=lambda n: int(n.split("-at")[1].split("-")[0]))
