@@ -19,7 +19,10 @@
 //! built each frame (kit_alloc) whose colours the eyedropper could not reach (kit_tokens).
 //! Measured before the bless: 54.43 % of each sheet's pixels (the strip square is now the
 //! sheet's ground, the value's arc the sheet's accent), the worst by 162 (Slate) and 209
-//! (Paper). The sphere's body, pointer, ring and every state's form are unchanged.
+//! (Paper). The sphere's body, pointer, ring and every state's form are unchanged. Then the
+//! owner's answer of 2026-12-06 (Glow the dark default again, its halo at three quarters):
+//! the three Slate sheets, 11.35 / 11.08 / 10.92 % of their pixels at 1× / 1.5× / 2×, worst
+//! 161–186; Paper keeps Crisp and did not move.
 //!
 //! Tolerance: anti-aliasing may move by float noise between machines, so a pixel counts
 //! as different only when a channel differs by more than [`CHANNEL_TOLERANCE`], and a

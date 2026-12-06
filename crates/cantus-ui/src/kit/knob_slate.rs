@@ -41,12 +41,12 @@ pub const TOKENS: &[Tok] = &[
 ];
 
 /// The tokens the mixer's sphere (the desk's `Flat` knob, the default) paints with in a
-/// dark theme, beside its section hue: the desk's palette (its panel, its accent, the
-/// metal of the fader caps the dark desk shares, the knob's body, the light from above)
-/// and the Slate knob's inks for its pointer, ring, focus and shade. Measured by
-/// `kit_tokens` on the gallery's `knob_desk`.
+/// dark theme, beside its section hue: the desk's palette (its accent, the metal of the
+/// fader caps the dark desk shares, the knob's body, the light from above) and the Slate
+/// knob's inks for its pointer, ring, focus and shade. Measured by `kit_tokens` on the
+/// gallery's `knob_desk`, in the dark default finish (Glow: its arc is not floored on the
+/// panel as Crisp's is).
 pub const DESK_SPHERE_TOKENS: &[Tok] = &[
-    Tok::Panel,
     Tok::Highlight,
     Tok::FaderCapMid,
     Tok::FaderCapLo,
@@ -58,7 +58,8 @@ pub const DESK_SPHERE_TOKENS: &[Tok] = &[
     Tok::Disabled,
     Tok::Focus,
 ];
-/// In a light theme (the light desk's metal is not the fader caps').
+/// In a light theme, Crisp by default (the light desk's metal is not the fader caps'; the
+/// arc floored at 3:1 on the strip and the panel).
 pub const DESK_SPHERE_LIGHT_TOKENS: &[Tok] = &[
     Tok::Panel,
     Tok::Highlight,
@@ -92,10 +93,11 @@ pub struct Geo {
     Copy, Clone, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
 )]
 pub enum KnobFinish {
-    /// As round 43 drew it: a soft dish, a halo, the light in two wide translucent strokes.
+    /// As round 43 drew it: a soft dish, a halo, the light in two wide translucent strokes
+    /// (the dark themes' default, its halo a little softer there: the owner, 2026-12-06).
     Glow,
     /// A defined outline at 3:1 and one tight shadow, the light solid and square-ended in its
-    /// track, the pointer at 4.5:1 (the default in every theme).
+    /// track, the pointer at 4.5:1 (the light themes' default).
     #[default]
     Crisp,
 }
@@ -147,9 +149,10 @@ impl KnobChoice {
         finish: KnobFinish::Crisp,
         line: LightLine::Fine1,
     };
-    /// The owner's default on a dark theme: Crisp, no line.
+    /// The owner's default on a dark theme: Glow (its halo a little softer there,
+    /// `ring_glow`), no line — the owner, 2026-12-06, back from Crisp.
     pub const DARK_DEFAULT: KnobChoice = KnobChoice {
-        finish: KnobFinish::Crisp,
+        finish: KnobFinish::Glow,
         line: LightLine::None,
     };
 
@@ -303,14 +306,22 @@ fn crisp_body(b: &mut Brush, c: Pos2, r: f32, s: &Style, st: State) {
 }
 
 /// The lit arc's glow layers: `(width ×, alpha)`, and the arc's floor on its strip (`None`:
-/// as the theme gives it). Crisp: one tight halo (Graphite's), the arc at 3:1.
-fn ring_glow(crisp: bool) -> (&'static [(f32, f32)], Option<f32>) {
+/// as the theme gives it). Crisp: one tight halo (Graphite's), the arc at 3:1. Glow on a dark
+/// theme: its two strokes at three quarters of their light (the owner, 2026-12-06: «solo reduce
+/// un poquito el halo» — Glow the dark default again); a light theme keeps round 43's.
+fn ring_glow(crisp: bool, dark: bool) -> (&'static [(f32, f32)], Option<f32>) {
     if crisp {
         (&[(1.6, 0.14)], Some(3.0))
+    } else if dark {
+        (&GLOW_DARK, None)
     } else {
         (&[(3.2, 0.10), (2.0, 0.20)], None)
     }
 }
+
+/// Glow's halo on a dark theme: round 43's strokes (×3.2 at 0.10, ×2.0 at 0.20), each alpha
+/// ×0.75.
+const GLOW_DARK: [(f32, f32); 2] = [(3.2, 0.075), (2.0, 0.15)];
 
 pub fn geo(size: KnobSize) -> Geo {
     let g = |d, ring, gap, ptr, p0, sign, focus| Geo {
@@ -1040,7 +1051,7 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
             let (glow, floor) = if crisp {
                 (&[][..], Some(3.0))
             } else {
-                ring_glow(false)
+                ring_glow(false, t.dark)
             };
             let arc = match floor {
                 Some(f) => super::color::ensure_contrast_all(arc, &[t.strip, t.panel], f),
@@ -1695,7 +1706,10 @@ mod tests {
             })
         };
         let a = draw(glow);
-        let z = draw(KnobChoice::DARK_DEFAULT);
+        let z = draw(KnobChoice {
+            finish: KnobFinish::Crisp,
+            line: LightLine::None,
+        });
         assert!(taken.iter().all(|t| *t), "taken by the knob");
         assert!(
             (0..80).any(|y| (0..80).any(|x| a.pixel(x, y) != z.pixel(x, y))),

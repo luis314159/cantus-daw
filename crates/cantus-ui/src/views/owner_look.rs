@@ -156,7 +156,7 @@ pub struct LookSettings {
     pub clock_face: ClockFace,
     /// r45:polish — the mixer's sphere on the light themes and on the dark ones: its finish
     /// and the line round its light (ADR 0175 §4; the owner's defaults: Crisp with the very
-    /// soft line on a light theme, Crisp without a line on a dark one).
+    /// soft line on a light theme, Glow without a line on a dark one — 2026-12-06).
     pub knobs_light: KnobChoice,
     pub knobs_dark: KnobChoice,
 }
@@ -483,7 +483,7 @@ mod tests {
         assert_eq!(d.knobs(true), KnobChoice::DARK_DEFAULT);
         assert_eq!(d.knobs_light.finish, KnobFinish::Crisp);
         assert_eq!(d.knobs_light.line, LightLine::Fine1);
-        assert_eq!(d.knobs_dark.finish, KnobFinish::Crisp);
+        assert_eq!(d.knobs_dark.finish, KnobFinish::Glow); // the owner, 2026-12-06
         assert_eq!(d.knobs_dark.line, LightLine::None);
         assert_eq!(ClipColour::Medium.lane_share(), Some(0.175));
         // A settings file from before round 40 has none of them: the defaults.

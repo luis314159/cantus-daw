@@ -291,7 +291,7 @@ pub fn what_key(key: &str) -> &'static str {
 /// preview al user"*): the six combinations of a finish (Glow, Crisp) and a line round the
 /// light (none, Fine 1, Fine 2) side by side, each a knob turned off centre so its light
 /// shows, drawn by the mixer's own `preview_knob` in the theme showing now; the default of
-/// this kind of theme (light: Crisp with Fine 1; dark: Crisp, no line) marked. Returns the
+/// this kind of theme (light: Crisp with Fine 1; dark: Glow, no line) marked. Returns the
 /// combination clicked when it is not the one in force.
 pub fn knob_combos(
     ui: &mut Ui,

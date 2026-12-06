@@ -72,6 +72,10 @@
 //!   0.907 % / 232; piano roll 6 778 / 0.735 % / 199 and 6 943 / 0.753 % / 221. Every changed
 //!   pixel was mapped (a 40-pt grid of the diff) and looked at: all lettering in those
 //!   places; no colour, control or layout moved otherwise.
+//! - Then the owner's answer of 2026-12-06: the dark themes' mixer knobs back to Glow, its halo
+//!   at three quarters (`knob_slate::GLOW_DARK`). Slate Night only: the mixer 8 966 pixels
+//!   (0.973 %, worst 180: the pan, width and send knobs' rows), the arrangement's docked mixer
+//!   4 084 (0.443 %, worst 164: its knob row); Paper and both piano rolls did not move.
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438

@@ -653,7 +653,7 @@ fn clips_wear_their_tracks_colour_as_strongly_as_the_setting_says() {
 /// r45:polish (ADR 0175 §3–4) — the looks round 45 made settings, chosen with a click on
 /// their words, kept across a restart: *Beside the graph* for the units' tags (the original
 /// the default), and the mixer's knobs — *Knob style* and *Line round the light*, the owner's
-/// defaults Crisp with Fine 1 on a light theme and Crisp alone on a dark one; the rows set the
+/// defaults Crisp with Fine 1 on a light theme and Glow alone on a dark one; the rows set the
 /// kind of theme in use, the other kind keeps its own; the knob painter reads them.
 #[test]
 fn round_45s_looks_beside_the_graph_and_the_knobs_are_chosen_and_kept() {
