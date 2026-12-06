@@ -94,3 +94,41 @@ drums, whose two lanes are one signal.
   (T‑51); `each_model_s_groove_through_a_unit_is_pinned` (ADR 0173) re-blessed for model 3 only.
 - `tympanum_e2e::model_3_plays_the_struck_ride_on_its_bow_bell_and_edge` (cantus-ui, through
   `CantusApp::assemble` and the real engine).
+
+## Amendment, round 45 (the second session): the bell's own family
+
+**Context.** The first pass's bell — the bow's modes driven by the bell zone's 20–100 ms table — was
+the one ride zone the judge put behind the tables (9.94/9.06/8.03 dB a cell against 5.41/7.47/6.87),
+and its cells said why: its first 100 ms 5–22 dB short and its top ringing too long. Read per line,
+40 of the bell's 67 lines with a believed decay are the bow's lines to within 1.3 Hz and ring
+1.6–4.9× the bow's reading under 410 Hz and 0.46–0.8× over 850 Hz: one frequency, two decays,
+which no drive of one set of modes can give.
+
+**Decision.**
+
+1. **A family of modes of its own in the same bank** (`voice::Family`, `plate::RIDE_BELL`): the same
+   plate (geometry, families, splits, wander and salt), the bell's own 82 lines anchored on it with
+   their own decays and lane weights (`emit_plate.py --name BELL`), and over the lines the bow's law
+   times the bell's measured band-decay ratio (0.844). A stand-in for whatever makes one line decay
+   two ways (a merged split pair excited in another proportion, or the nonlinearity), named as one.
+2. **Appended after the bow's modes, driven by nothing but a bell stroke**, so every bow and edge
+   stroke — and, with the family off, the first pass's bell — renders the bits it rendered before
+   (held by a test against a plate built without it).
+3. **The bell's attack is a glow a band** in the plate's field: a burst of band noise whose energy
+   at the strike is a measured share of the band's modal energy and which dies on its own time
+   constant (`bell_glow.py`: fitted over the recording's Hann 0–20, 20–100 and 100–400 ms, τ capped
+   at 150 ms), on its own noise stream. Only a bell-family stroke sets it off.
+4. **Its level is the drums' rule**: the first 80 ms on the recorded ride's bell (model 6) at the
+   seventeen law velocities (`bell_force_dump`), glow included.
+5. **Off by default** (`Pulsus::set_bell_family`): the owner hears both before the bell's default
+   changes; until then nothing that renders by default moves.
+
+**Consequences.** A bell-family stroke steps the bow's modes too while the family rings (they are
+zero, and the cull takes only from the end), so a ringing bell costs up to twice a bow stroke's
+modes until the family's longest line dies. The glow's level is an input (`M14`); what is judged is
+the rest of the attack, the later cells and the gates, in `docs/round45/tympanum.md`.
+
+**What the tests hold.** `voice::tests::the_bell_family_leaves_the_bow_the_edge_and_the_first_pass_bell_their_bits`,
+`with_the_family_on_a_bell_stroke_plays_it_the_same_however_cut`,
+`the_bell_family_stands_over_its_own_sustain_as_the_bell_does` (the bell's rise through the
+recording's own window, against its six takes).

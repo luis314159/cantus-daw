@@ -3762,11 +3762,16 @@ vibrato rocks the hand. The body, the head and the face are a baked picture that
 <!-- r45:tympanum -->
 - **Model 7's plates after round 45** (`docs/round45/tympanum.md`, ADR 0174). The ride is struck
   in the kit (bow, bell, edge; two lanes; the golden moved on purpose). What it left, in order:
-  1. **The bell**: nearer the recording as the tables than as the plate (8.0–9.9 against
-     5.4–7.5 dB a cell). Two measured causes, neither a drive: its first 20 ms 5–22 dB short (a
-     click of its own per zone — the study's +13–18 dB at 198–300 Hz and 1.6–5 kHz) and its top
-     ringing far too long (+9 to +24 dB past 400 ms over 3 kHz: the bell's modes die faster,
-     which needs the zone to choose *which* modes it drives, by their decays or their shapes).
+  1. **The bell** — done in round 45's second session, **off by default until the owner's ear**:
+     its own family of modes in the ride's bank (its lines, decays and weights) and its attack as a
+     glow a band, 4.44/3.69/4.03 dB a cell against the tables' 5.41/7.47/6.87. Left: the owner's
+     answer on the default (`listen/r45-tympanum/campana`), then a stored switch if he wants one
+     (schema 95 is reserved); a bell-family stroke steps the bow's silent modes while it rings (a
+     front cull of exactly-zero modes would halve that, bit-exact); G2 and G4's centroid still out.
+  1b. **The plate's top rings too long** on every zone (+7 to +16 dB at 3.2–6.3 kHz after a second,
+     the bow's own render): the band law over 3 kHz carries the per-mode scatter's longest modes
+     (`M12` the other way round). Re-derive the per-mode law so the band decay is the measured
+     one; it moves the bow, so a golden re-bless with its size.
   2. **The hi-hat** (closed, open, the foot; the pedal's position continuous: the design's clutch
      ring, §2), **the crashes** (their running transfer and the arrest ceiling, §4) and the
      china: still model 6 under `model` 3. The crash data is in a different shape from the ride's

@@ -205,13 +205,116 @@ mode at rest adds `w·0`). Its level against the bow's is calibrated on the 20�
 already measured. Its first test is the one this pass lacked: its attack excess read through the
 **same** Hann 0–20 ms window as the recording.
 
+### The bell's own family (the second session)
+
+**A correction first (`M26`), with the number that made it.** The first pass above read the bell's
+decays per half octave and concluded "the bell is **other modes**: a dome with its own lines".
+Read per line (`M13`), that is not what the data say. Of the bell's 67 lines with a believed T60,
+**40 are the bow's lines to within 1.3 Hz**, most to 0.3 (763.26 against 763.26, 2 306.29 against
+2 306.29) — the same frequencies, so the same plate's modes, not a dome's. What differs is the
+decay the same line shows after each stroke: 1.6–4.9× the bow's under 410 Hz (251.26 Hz: 22.6 s
+against 5.0), 0.46–0.8× over 850 Hz. One frequency with two decays is still something no
+re-weighting of one set of modes can do, so the design stands; its reading changes. What it
+physically is — the other member of a split pair the identification merged (the ride's pairs split
+0.86 Hz, under its 0.35 % clustering at every frequency here), excited in another proportion from
+another place, or the plate's nonlinearity — these data do not settle. The family is a stand-in for
+it (`M22`) and its doc says so.
+
+**What was built** (`struck::plate::RIDE_BELL`, `voice::Family`):
+
+- **the family**: the same plate (geometry, families, splits, wander, salt — every mode no line
+  reached sits where the bow's does) with the **bell's** 82 identified lines anchored on it, their
+  own T60s (67 believed, the bow's rules) and their own lane weights (`plate_levels.py` on the bell's
+  takes 04 and 09, `emit_plate.py --name BELL`, `pulsus_struck_plate_bell_data.rs`), and over the
+  lines the bow's law shortened by what the bell's bands measure against the bow's on every take
+  (`bell_shape.py --decay`: 0.82, 0.76, 0.80, 0.92, 0.85, 0.85, 0.91 at 3.2–12.7 kHz, 0.844 taken);
+- **appended after the bow's modes in the same bank**, with zero drive from a bow or an edge stroke:
+  a mode at rest adds `w·0`, and the bank's cull lets the trailing silent modes go at its first look,
+  so `the_bell_family_leaves_the_bow_the_edge_and_the_first_pass_bell_their_bits` holds a plate with
+  the family against one built without it **to the bit** — bow, edge and the first-pass bell, the
+  family off; bow and edge, the family on;
+- **the bell's attack, a glow a band** (`bell_glow.py`, `pulsus_struck_plate_bell_glow_data.rs`):
+  the family alone left the judge's first 100 ms 10–25 dB short in almost every band, and the
+  bell's takes say why — its Hann 0–20 ms stands over its own 20–100 ms by +10.6 dB at 250 Hz,
+  +8.4 at 1.26 kHz, +13.2 at 5 kHz (six takes, sd 0.3–1.5 dB; 3.3 at 5 kHz), and by 100–400 ms its
+  250 Hz band has fallen 29 dB. Content lasting milliseconds to tens of them, gone before the lines
+  rule — not a click, which that window cannot see (the withdrawn attempt above). Fitted per third
+  octave as a burst of band noise, `A² e^(−2t/τ)` through the same three windows, `τ` capped at
+  150 ms (past it an excess is sustain, which a burst must not stand in for, `M35`), its level a
+  **share of the band's modal energy at the strike** so it holds at every velocity, as the stick's
+  click does. On its own noise, so a plate that never glows draws exactly what it drew;
+- **its level**: the drums' rule — the bell family's first 80 ms on the recorded ride's bell
+  (model 6) at all seventeen law velocities (`bell_force_dump`). The 20–100 ms zone table cannot
+  set it: it was level-matched over 1–12.7 kHz, which takes the very offset out;
+- **off by default** (`Pulsus::set_bell_family`, `Plate::set_bell_family`): until the owner has
+  heard both, a bell stroke plays the first pass's bell, and nothing the kit or the unit's golden
+  renders moves by a bit.
+
+**Its first test reads the attack through the recording's own window**
+(`the_bell_family_stands_over_its_own_sustain_as_the_bell_does`): the bell's rise, Hann 0–20 against
+20–100 ms, per third octave against the six takes' mean. The bell's own rise and not the bell less
+the bow: the bow's rise scatters up to 4.4 dB a band take to take, the bell's 0.3–1.5.
+
+| median distance from the bell's own rise | vel 40 | 80 | 120 |
+|---|---|---|---|
+| first pass (the bow's modes driven as the bell) | 7.0 | 7.0 | 7.0 dB a band |
+| **the family and its glow** | **3.5** | **3.5** | **3.5** |
+
+The glow is fitted on these stretches, so this holds the arithmetic and the window and not a
+prediction; what it did not see is the judge's later cells and the gates.
+
+**The judge** (`pair.py --plate --match --above 160`, the same takes and page as the bow's and the
+edge's; renders in `F:\projects\cantus-work\tympanum-r45\bell\r2`):
+
+| bell | soft (take 03) | mid (take 08) | hard (take 10) |
+|---|---|---|---|
+| tables (model 1) | 5.41 | 7.47 | 6.87 dB a cell |
+| struck, first pass | 9.94 | 9.06 | 8.03 |
+| the family alone (no glow) | 7.10 | 6.50 | 6.51 |
+| **the family and its glow** | **4.44** | **3.69** | **4.03** |
+
+**The bell now beats the tables at every stroke, and is the nearest of the ride's three zones to
+its recording.** The selection behind it (`M7`): the glow was fitted on takes 05–08, so the mid row
+(take 08) is in-sample; the soft and hard rows (03, 10) are not, and read 4.44 and 4.03. The first
+pass reproduces its own numbers to the hundredth with the family appended and off, which is the
+bit-identity seen from the judge's side.
+
+What is left in its cells: 250 Hz rings +16 dB long at 100–400 ms (the glow's fit there pegged
+nothing, the lines' 22.6 s decay carries it) and the 2.5 kHz band sits 7–15 dB short after 400 ms;
+3.2 kHz runs +5 to +13 dB long after a second — **as the bow's does** (+7 to +16 at 3.2–6.3 kHz after
+a second, the bow's own render): a top that rings too long on the plate's own law, shared by every
+zone and therefore the plate's to fix, not the bell's.
+
+**The gates** (`gates.py`, `F:\projects\cantus-work\tympanum-r45\gates-ride-2.txt`), first pass →
+family, soft/mid/hard:
+
+| | G2 lumpiness | G3 / G3c | G4 centroid | G4 crest | G5 | G6 | G8 strong partials found |
+|---|---|---|---|---|---|---|---|
+| first pass | −3.0/−2.0/−0.9 ! | pass | +12/+38/+55 % ! | −6.2/−5.1/−3.6 ! | pass | one out | 2, 0, 1 of 6 ! |
+| **family** | −3.7/−2.5/−1.5 ! | pass | +18/+38/+46 % ! | −3.2/−2.5/−1.8 (! twice) | pass | **pass** | **5, 5, 5 of 6** |
+
+G6 and G8 come in, the crest halves its gap, the centroid's barely moves (the render's first 5 ms is
+still bright: the stick's click, the bow's, is the bell's too), and **G2 is a little worse**: the
+render's late spectrum is 1.5–3.7 dB smoother than the recording's, as the bow's and the edge's are
+by 1–2 — the plate's field, a named residual, not the bell's.
+
+**Listening.** `F:\projects\cantus-work\listen\r45-tympanum\ride\index.html` is rebuilt with the new
+bell (`listen_ride.py --bell-family`, seed 45, so the bow's and the edge's blind answers are as they
+were), and `F:\projects\cantus-work\listen\r45-tympanum\campana\escuchar.html` puts the old bell and
+the new one beside the recording with a blind test **between the two versions** (`listen_abtest.py`,
+eight trials a stroke, the key in `abx/clave`). Both rendered in headless Chrome with an error trap
+before they were sent (`M27`).
+
 ## 3. What was not reached, and why
 
 The brief's order was the ride's bow first, then the bell and the edge, the hi-hat, the crashes.
 The ride is in with its three zones; **the hi-hat and the crashes are not**, nor the plates' bake.
 The round lost most of a day to the machine — commit memory exhausted by another builder's
 runaway process, rustc dying of it three times mid-build (0xC0000409), two session cuts — and the
-ride's bell is not yet better than the tables it replaces, which comes before adding pieces.
+ride's bell was not yet better than the tables it replaces, which came before adding pieces. The
+second session made the bell better than the tables (its own family and glow, above, off by default
+until the owner answers) and spent the rest of its context on it; the hat, the crashes, the china,
+the plates' bake and the air exchange are still not reached.
 What each needs is in `docs/BACKLOG-excellence.md` (round 45's entry under §4c.3's neighbourhood):
 the bell's own attack and decays; the hat's clutch ring with the pedal continuous; the crashes'
 transfer and ceiling, whose data has another shape; a plate's bake with two lanes and its zones;
@@ -225,6 +328,9 @@ cost below was measured on a machine with other builders running.
 
 ## Left (the owner's)
 
+- His ear on `F:\projects\cantus-work\listen\r45-tympanum\campana\escuchar.html`: the old bell
+  against the new one, blind — **should the bell's own family become the default under model 7?**
+  (`Pulsus::set_bell_family`; until he says so it is off, and nothing that renders by default moved.)
 - His ear on `F:\projects\cantus-work\listen\r45-tympanum\ride\index.html`: which rows he can tell
   from the recording (the ABX), and whether the struck bow and edge are better than the tables to
   him as they are to the judge — and whether the bell, which the judge says is worse, should play

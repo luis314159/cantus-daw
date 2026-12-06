@@ -1413,6 +1413,12 @@ del dueño y una sala pueden confirmar:
   **Por qué**: los jueces (tercios de octava, la textura, la modulación) ya pasaron antes de que
   existiera la página, y en la ronda 43 cuatro entregas sonaron mal con todos los jueces en verde.
   Apunta en qué filas aciertas la X y qué oyes distinto.
+- [ ] **La campana nueva contra la de antes** (`F:\projects\cantus-work\listen\r45-tympanum\campana\escuchar.html`):
+  la grabación, la campana de antes (los modos del arco golpeados en otro sitio) y la nueva (sus
+  propias líneas, sus caídas y su ataque), y una prueba ciega de 8 intentos por golpe **entre las
+  dos versiones**. **Por qué**: el juez dice que la nueva está más cerca (4.4/3.7/4.0 dB por celda
+  contra 9.9/9.1/8.0 la de antes y 5.4/7.5/6.9 las tablas), pero solo tu oído decide si pasa a ser
+  la campana del modelo 7; hasta entonces suena la de antes.
 - [ ] **Toca un groove con el ride en el modelo 7** (Tympanum ▸ *Model 7 (experimental)*), con el
   arco en corcheas y la campana de vez en cuando, y agárralo con la mano (nota soltada en una
   pieza que ahoga). **Por qué**: la página son golpes sueltos; un ride se oye en un groove, cada
