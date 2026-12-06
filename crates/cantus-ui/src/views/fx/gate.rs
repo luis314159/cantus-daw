@@ -1111,7 +1111,13 @@ fn history(
             prev = c.tick;
         }
         let gain = frame::tr("gate.gain");
-        let plate = Some(ink.plate);
+        // Round 45, `polish`: the tags' plates laid whole on the display's ground (a
+        // see-through one let the gain's fill darken it: «GAIN −40 dB» 4.1:1), their words
+        // held at 4.5:1 with a margin on it.
+        let plate_c = crate::kit::color::over(ink.plate, ink.ground);
+        let plate = Some(plate_c);
+        let danger = crate::kit::color::ensure_contrast(ink.danger, plate_c, 4.6);
+        let hue_w = crate::kit::color::ensure_contrast(ink.hue, plate_c, 4.6);
         let swing_at = pos2(sx + 16.0 * k, gy(swing));
         if gs.style.spec().mode == Mode::Up {
             canvas::tag(
@@ -1119,7 +1125,7 @@ fn history(
                 swing_at,
                 Align2::LEFT_CENTER,
                 gain,
-                ink.danger,
+                danger,
                 tk,
                 plate,
                 format_args!("+{:.0} dB", gs.swing_db()),
@@ -1130,7 +1136,7 @@ fn history(
                 swing_at,
                 Align2::LEFT_CENTER,
                 gain,
-                ink.danger,
+                danger,
                 tk,
                 plate,
                 format_args!("\u{2212}{}", Range(gs.range_db)),
@@ -1141,7 +1147,7 @@ fn history(
             pos2(plot.right() - 8.0 * k, ty - 3.0 * k),
             Align2::RIGHT_BOTTOM,
             frame::tr("gate.open"),
-            ink.hue,
+            hue_w,
             tk,
             plate,
             format_args!("{}", Db(gs.threshold_db)),
@@ -1151,7 +1157,7 @@ fn history(
             pos2(plot.right() - 8.0 * k, cy + 3.0 * k),
             Align2::RIGHT_TOP,
             frame::tr("gate.close"),
-            ink.hue,
+            hue_w,
             tk,
             plate,
             format_args!("{}", Db(gs.close_db())),

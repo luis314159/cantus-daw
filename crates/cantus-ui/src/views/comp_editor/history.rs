@@ -18,7 +18,7 @@ pub(super) fn show(
 ) {
     let k = s.k;
     let tk = s.tk();
-    let ink = Ink::of(s);
+    let ink = super::paper_ink(s); // r45:polish
     let head = Rect::from_min_max(rect.min, pos2(rect.right(), rect.top() + HISTORY_HEAD * k));
     let plot = Rect::from_min_max(pos2(rect.left(), head.bottom()), rect.max);
     let resp = ui.interact(plot, ui.id().with("comp-history"), Sense::click_and_drag());
@@ -399,7 +399,7 @@ fn head_controls(st: &mut State, ui: &mut egui::Ui, s: &Style, head: Rect) {
             // The caption sits on the display, not on the card: its ink is the display's
             // (round 43, `polish`: on Comprimo's paper the card's light ink vanished).
             let mut on_display = *s;
-            on_display.t.text_dim = Ink::of(s).dim;
+            on_display.t.text_dim = super::paper_ink(s).dim; // r45:polish
             controls::caption(ui, &on_display, Src::Key("comp.scale"), 44.0);
         }
         if let Some(at) = at {

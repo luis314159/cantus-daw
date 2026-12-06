@@ -178,3 +178,5 @@ cribrum.colourway.nocturne = Nocturne
 cribrum.colourway.brass = Brass
 cribrum.colourway.petrol = Petrol
 fx.cribrum.env.range = Range
+cribrum.vowel.idle = Used only in Vowel mode: choose Vowel above to shape the vowel.
+cribrum.edge.idle = Softens only the shapes that jump (square, the saws, sample and hold): choose one of them.

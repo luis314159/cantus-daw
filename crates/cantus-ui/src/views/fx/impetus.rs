@@ -232,9 +232,16 @@ fn body_ui(
                 );
             });
             let split = is.band != cantus_dsp::impetus::Band::Full;
-            ui.add_enabled_ui(split, |ui| {
-                controls::param_with(ui, &sd, host, "xover", Size::L, Some(&hz_pill));
+            // Round 45, `polish`: resting (the full signal needs no crossover), it wears the
+            // theme's own disabled ink — the face's tint of it read 2.8:1 — and says why.
+            let mut sx = sd;
+            sx.t.disabled = crate::kit::tokens::current().disabled;
+            let r = ui.add_enabled_ui(split, |ui| {
+                controls::param_with(ui, &sx, host, "xover", Size::L, Some(&hz_pill))
             });
+            if !split && r.inner.contains_pointer() {
+                super::cribrum::idle_why(ui, "fx.impetus.xover", "impetus.xover.idle");
+            }
         },
     );
     let so = s.function(Function::Output);

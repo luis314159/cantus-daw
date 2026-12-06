@@ -43,3 +43,4 @@ impetus.key_own = Su propia señal
 impetus.key_tip = Lo que oye el detector: la señal del propio Impetus o cualquier canal de la mesa —un bombo que moldea un bajo, el micro de arriba de una caja que moldea su sala— sin montar ningún envío.
 impetus.key.own = Propia
 impetus.key.sidechain = Cadena lateral
+impetus.xover.idle = Solo se usa cuando la banda es Agudos o Graves: la señal entera no necesita cruce.

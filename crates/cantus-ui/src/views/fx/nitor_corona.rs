@@ -15,7 +15,7 @@
 //! smoothed for the eye in [`View`].
 
 use super::super::canvas::{self, Ink};
-use crate::kit::color::{ensure_contrast, mix, with_alpha};
+use crate::kit::color::{ensure_contrast, ensure_contrast_all, mix, with_alpha}; // r45:polish
 use crate::kit::text::{Role, Text};
 use crate::kit::{Brush, Fill, Style};
 use cantus_engine::fx::nitor as t;
@@ -202,7 +202,31 @@ pub fn paint(b: &mut Brush, s: &Style, p: &Parts, v: &View, rd: &Reading, amount
         24,
     );
     rays(b, p, v, gold, rose, &ink, k);
-    ring(b, p, v, rd, gold, rose, &ink, k);
+    ring(b, p, v, rd, gold, rose, &ink, k, a); // r45:polish
+}
+
+// r45:polish — this function and the next, whole: a contrast fix.
+/// The glass as the halo lights it `d` points from the sun at `amount` (round 45, `polish`):
+/// the bloom's stops laid over the glass, so a word near the sun is held on what is under it
+/// — the bands' names read 3.6–3.8:1 and Amount 2.9:1 on the lit glass at 35 %.
+pub fn halo_at(s: &Style, p: &Parts, amount: f32, d: f32) -> Color32 {
+    let (ink, gold, rose) = voices(s);
+    halo(&ink, gold, rose, p.ring, amount, d)
+}
+
+/// [`halo_at`] from the corona's own voices.
+fn halo(ink: &Ink, gold: Color32, rose: Color32, ring: f32, amount: f32, d: f32) -> Color32 {
+    let a = amount.clamp(0.0, 1.0);
+    let bloom = 0.10 + 0.45 * a;
+    let t = (d / (ring * (1.9 + 0.6 * a)).max(1.0)).clamp(0.0, 1.0);
+    let (c, alpha) = if t < 0.45 {
+        let u = t / 0.45;
+        (mix(gold, mix(gold, rose, 0.5), u), bloom * (1.0 - 0.55 * u))
+    } else {
+        let u = (t - 0.45) / 0.55;
+        (mix(mix(gold, rose, 0.5), rose, u), bloom * 0.45 * (1.0 - u))
+    };
+    mix(ink.ground, c, alpha)
 }
 
 /// The exciter's fans: 3 × 15 rays from just outside the ring.
@@ -266,8 +290,16 @@ fn ring(
     rose: Color32,
     ink: &Ink,
     k: f32,
+    amount: f32, // r45:polish
 ) {
     use std::f32::consts::PI;
+    // r45:polish — the words on the glass as the halo lights it, from their side nearest
+    // the sun (these four lines).
+    let lit = |d: f32| halo(ink, gold, rose, p.ring, amount, d.max(0.0));
+    let under = [ink.ground, lit(p.ring - 90.0 * k), lit(p.ring - 14.0 * k)];
+    let name_ink = ensure_contrast_all(ink.dim, &under, 4.6);
+    let value_ink = ensure_contrast_all(ink.text, &under, 4.6);
+
     // From the lower left (135°) round through the top to the lower right (45°).
     let start = PI * 0.75;
     let span = PI * 1.5;
@@ -298,7 +330,7 @@ fn ring(
             b,
             at - vec2(0.0, 7.0 * k),
             Align2::CENTER_CENTER,
-            &Text::key(band_key, Role::Micro, ink.dim),
+            &Text::key(band_key, Role::Micro, name_ink), // r45:polish
             k,
             None,
         );
@@ -308,7 +340,7 @@ fn ring(
                 at + vec2(0.0, 7.0 * k),
                 Align2::CENTER_CENTER,
                 Role::Micro,
-                ink.text,
+                value_ink, // r45:polish
                 k,
                 None,
                 format_args!("{db:+.1} dB"),

@@ -167,7 +167,8 @@ fn words_ink(s: &Style) -> egui::Color32 {
         mix(fill.g(), w.g()),
         mix(fill.b(), w.b()),
     );
-    crate::kit::color::ensure_contrast_all(s.t.text_dim, &[w, under], 4.5)
+    // A margin over 4.5: the fill is laid as a gradient over the well (it read 4.42:1).
+    crate::kit::color::ensure_contrast_all(s.t.text_dim, &[w, under], 4.6)
 }
 
 fn grid_words(b: &mut Brush, geo: &Geo, s: &Style) {

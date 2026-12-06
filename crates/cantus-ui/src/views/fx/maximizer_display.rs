@@ -147,12 +147,19 @@ pub fn history(
                 b.polyline(&pts[..n], 1.25 * k, color);
             }
             let now = hist.back().map_or(0.0, |c| c.bands_db[band]);
+            // r45:polish — the lane's words in its band's colour held at 4.5:1 with a margin
+            // on their plate over the lane (Paper's band colours are a light theme's, the
+            // display is dark: «HIGH +0.0 dB» 4.4:1) — these five lines.
+            let lane_fill = crate::views::fx::dynfx::on_display(&ink, s.t.deck_title);
+            let lane_g = crate::kit::color::over(Ink::a(lane_fill, 0.55), ink.ground);
+            let plate_g = crate::kit::color::over(ink.plate, lane_g);
+            let word = crate::kit::color::ensure_contrast_all(color, &[plate_g, lane_g], 4.6);
             canvas::tag(
                 b,
                 pos2(lr.left() + 6.0 * k, mid),
                 Align2::LEFT_CENTER,
                 frame::tr(BAND_KEYS[band]),
-                color,
+                word, // r45:polish
                 tk,
                 Some(ink.plate),
                 format_args!("{now:+.1} dB"),

@@ -46,6 +46,7 @@ lapsus.tool.pencil = Pencil
 lapsus.edit = Edit
 lapsus.edit.copy = Copy
 lapsus.edit.paste = Paste
+lapsus.edit.paste.idle = Nothing copied yet: copy a pattern first.
 lapsus.edit.clear = Clear
 lapsus.each_note = Each note
 lapsus.beats = beats

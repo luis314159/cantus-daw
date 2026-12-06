@@ -69,6 +69,28 @@ mod transfer;
 mod vu;
 pub use vu::designed_width;
 
+// r45:polish — this function, whole: a contrast fix.
+/// Comprimo's chart paper's inks, its words held at 4.5:1 with a margin on the paper as it
+/// is printed — its mottle a shade down, the rules a figure runs over — not only on its flat
+/// colour (round 45's sweep: the bar numbers 4.0:1, «attack … · 7.3 dB» 4.0:1, the meters'
+/// figures 4.2–4.4:1).
+fn paper_ink(s: &Style) -> crate::views::fx::canvas::Ink {
+    use crate::kit::color::{ensure_contrast_all, shade};
+    let mut ink = crate::views::fx::canvas::Ink::of(s);
+    let g = ink.ground;
+    let under = [
+        g,
+        ink.look.ground_top,
+        shade(g, -0.07),
+        ink.grid,
+        ink.grid_strong,
+    ];
+    for c in [&mut ink.text, &mut ink.dim, &mut ink.danger, &mut ink.ok] {
+        *c = ensure_contrast_all(*c, &under, 4.6);
+    }
+    ink
+}
+
 pub use desk::{demo_feed, demo_setup, duck_menu, mini_curve, strip_gr_meter};
 
 /// Columns of history kept: at a frame a column, a little over a minute.

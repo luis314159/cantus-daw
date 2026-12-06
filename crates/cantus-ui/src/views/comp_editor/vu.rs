@@ -3,7 +3,7 @@
 //! taken away.
 
 use super::*;
-use crate::views::fx::canvas::{self, Ink};
+use crate::views::fx::canvas; // r45:polish — its Ink now comes from `paper_ink`
 use crate::views::workspace_ticker::{self as ticker, Reason};
 
 /// The card's width at 100 %.
@@ -80,7 +80,7 @@ impl Needle {
 /// a glance, as on the hardware, and costs no text of its own each frame.
 pub(super) fn show(st: &mut State, ui: &mut egui::Ui, s: &Style, rect: Rect) {
     let k = s.k;
-    let ink = Ink::of(s);
+    let ink = super::paper_ink(s); // r45:polish
     let target = st.live.gr.max(0.0);
     let (dt, now) = ui.input(|i| (i.stable_dt, i.time));
     // An over: the output's peak this frame at or above full scale.

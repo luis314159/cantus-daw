@@ -38,7 +38,7 @@ pub(super) fn show(
 ) {
     let k = s.k;
     let tk = s.tk();
-    let ink = Ink::of(s);
+    let ink = super::paper_ink(s); // r45:polish
     let rect = Rect::from_min_max(
         pos2(outer.left(), outer.top() + TRANSFER_HEAD * k),
         outer.max,
@@ -314,7 +314,7 @@ pub(super) fn meters(
 ) {
     let k = s.k;
     let tk = s.tk();
-    let ink = Ink::of(s);
+    let ink = super::paper_ink(s); // r45:polish
     let range = st.range_db;
     let last = st.live;
     let hold = st.hold;

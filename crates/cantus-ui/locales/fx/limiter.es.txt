@@ -34,6 +34,7 @@ fx.lim.dither = Dither
 fx.lim.dither_tip = Dither TPDF para una longitud de palabra menor. Solo lo último antes del archivo debe aplicar dither. El silencio digital sigue en silencio.
 fx.lim.shape = Conformado de ruido
 fx.lim.shape_tip = Adónde va el ruido del dither.
+lim.shape.idle = Da forma al ruido del dither: elige antes una longitud de palabra.
 fx.lim.target = Objetivo
 
 # Estilos: nombre, para qué sirve y las palabras de su motor.

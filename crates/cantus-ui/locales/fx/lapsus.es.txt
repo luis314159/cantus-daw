@@ -46,6 +46,7 @@ lapsus.tool.pencil = Lápiz
 lapsus.edit = Edición
 lapsus.edit.copy = Copiar
 lapsus.edit.paste = Pegar
+lapsus.edit.paste.idle = Aún no hay nada copiado: copia antes un patrón.
 lapsus.edit.clear = Borrar
 lapsus.each_note = Cada nota
 lapsus.beats = tiempos

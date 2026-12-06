@@ -230,7 +230,7 @@ fn key_eq_display(
 ) {
     let k = s.k;
     let tk = s.tk();
-    let ink = Ink::of(s);
+    let ink = super::paper_ink(s); // r45:polish
     let resp = ui.interact(
         rect,
         ui.id().with("comp-key-eq-display"),
@@ -841,7 +841,7 @@ pub(super) fn response_card(
 fn response(st: &mut State, ui: &mut egui::Ui, s: &Style, cs: &CompSettings, rect: Rect) {
     let k = s.k;
     let tk = s.tk();
-    let ink = Ink::of(s);
+    let ink = super::paper_ink(s); // r45:polish
     let resp = ui.interact(rect, ui.id().with("comp-response"), Sense::hover());
     if st.response.as_ref().is_none_or(|(c, _)| c != cs) {
         st.response = Some((*cs, step_response(cs, RESPONSE_SR, RESPONSE_POINTS)));

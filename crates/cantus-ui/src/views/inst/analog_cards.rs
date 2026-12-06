@@ -208,6 +208,12 @@ fn paint_card(b: &mut Brush, r: Rect, s: &Style, look: &Look, tr: &CardTrims) {
             with_alpha(s.hue, a),
         );
     }
+    // r45:polish — the card's words held on its face down the relief (its top a shade up):
+    // the numbers read 4.1:1 in text_dim on the flat colour's top.
+    let relief = light::Raised::at(base, t.depth);
+    let faces = [base, relief.top, relief.bottom];
+    let dim = crate::kit::color::ensure_contrast_all(t.text_dim, &faces, 4.6);
+    let ink = crate::kit::color::ensure_contrast_all(t.text, &faces, 4.6);
     let pad = s.s(4.0);
     let lamp = Pos2::new(r.left() + pad + s.s(5.0), r.top() + pad + s.s(5.0));
     band::lamp(
@@ -228,18 +234,10 @@ fn paint_card(b: &mut Brush, r: Rect, s: &Style, look: &Look, tr: &CardTrims) {
     );
     let mut n = String::with_capacity(3);
     let _ = std::fmt::Write::write_fmt(&mut n, format_args!("{}", look.n));
-    text_in(
-        b,
-        head,
-        &n,
-        Role::Micro,
-        t.text_dim,
-        Align2::RIGHT_CENTER,
-        s,
-    );
+    text_in(b, head, &n, Role::Micro, dim, Align2::RIGHT_CENTER, s);
     if look.key > 0.0 {
         let name = cantus_core::pitch_name((look.key - 1.0) as u8);
-        text_in(b, head, &name, Role::Label, t.text, Align2::LEFT_CENTER, s);
+        text_in(b, head, &name, Role::Label, ink, Align2::LEFT_CENTER, s);
     }
     // Three bars: each oscillator's tuning offset, up sharp and down flat, against the
     // widest the cards can stray at this Condition.
@@ -283,7 +281,7 @@ fn paint_card(b: &mut Brush, r: Rect, s: &Style, look: &Look, tr: &CardTrims) {
                 Vec2::new(r.width() - 2.0 * pad, lh),
             );
             if lr.bottom() <= r.bottom() - s.s(1.0) {
-                text_in(b, lr, l, Role::Micro, t.text_dim, Align2::LEFT_CENTER, s);
+                text_in(b, lr, l, Role::Micro, dim, Align2::LEFT_CENTER, s);
             }
         }
     }
