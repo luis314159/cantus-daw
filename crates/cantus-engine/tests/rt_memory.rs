@@ -1477,6 +1477,58 @@ fn the_live_zone_never_allocates() {
     );
 } // r45:roll-views
 
+/// r45:fix-engine — review A-H3: a hosted track's technique map, its track removed and its
+/// slot taken by another, is never freed on the audio thread (the old snapshot frees it, off
+/// this thread); nor is a map changed or removed in place.
+#[test]
+fn a_technique_map_is_never_freed_on_the_audio_thread() {
+    use cantus_core::play_profile::tech;
+    use cantus_core::play_profile_map::{TechMap, TechMapEntry, TechOut};
+    let map = |value: u8| TechMap {
+        entries: vec![TechMapEntry {
+            tech: tech::PIZZICATO,
+            out: vec![TechOut::Cc { cc: 32, value }],
+        }],
+        default: vec![TechOut::Cc { cc: 32, value: 0 }],
+        ..TechMap::default()
+    };
+    let mut p = Project::new("maps");
+    let plain = p.make_track("Plain");
+    p.tracks.push(plain);
+    let mut lib = p.make_track("Library");
+    lib.instrument =
+        InstrumentSpec::External(ExternalPlugin::new(PluginFormat::Clap, "test.lib", "Lib"));
+    lib.tech_map = Some(Box::new(map(5)));
+    let lib_id = lib.id;
+    p.tracks.push(lib);
+    let mut rig = Rig::new();
+    rig.snapshot(&p);
+    rig.play("with the map", 4);
+    // Changed in place, then removed in place.
+    p.track_mut(lib_id).unwrap().tech_map = Some(Box::new(map(7)));
+    rig.snapshot(&p);
+    rig.play("the map changed", 4);
+    p.track_mut(lib_id).unwrap().tech_map = None;
+    rig.snapshot(&p);
+    rig.play("the map removed", 4);
+    p.track_mut(lib_id).unwrap().tech_map = Some(Box::new(map(9)));
+    rig.snapshot(&p);
+    rig.play("the map again", 4);
+    // Its track removed (the slot keeps nothing), then the slot taken by another.
+    p.tracks.retain(|t| t.id != lib_id);
+    rig.snapshot(&p);
+    rig.play("the track removed", 4);
+    let next = p.make_track("Next");
+    p.tracks.push(next);
+    rig.snapshot(&p);
+    rig.play("the slot taken", 4);
+    assert!(
+        rig.allocations.iter().all(|(_, n)| *n == 0),
+        "a technique map was freed on the audio thread: {:?}",
+        rig.allocations
+    );
+} // r45:fix-engine
+
 /// Review 1 of ADR 0062, #13: what a MIDI port's callback runs for a mapped message — the
 /// filter, the interface's ring, the wake (a flag and an unpark: never egui's lock) — and
 /// for a release it must still hand the engine: not one allocation.

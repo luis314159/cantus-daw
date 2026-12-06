@@ -67,7 +67,12 @@ fn song(pizz: [bool; 4], with_map: bool) -> Project {
 }
 
 fn offline(p: &Project, block: usize) -> Vec<f32> {
-    let snap = Arc::new(Snapshot::compile(p, 1));
+    let mut snap = Snapshot::compile(p, 1);
+    // r45:fix-engine (review A-H4) — a map reaches only a hosted instrument's snapshot; the
+    // key-switched Exemplar standing in for one is handed the track's map here, as a hosted
+    // track's snapshot carries it.
+    snap.tracks[0].tech_map = p.tracks[0].tech_map.as_deref().cloned().map(Arc::new);
+    let snap = Arc::new(snap);
     let opts = RenderOptions {
         end: Some(Ticks::beats(4)),
         block_frames: block,
@@ -114,5 +119,30 @@ fn without_a_map_nothing_is_sent_and_the_marks_change_no_sample() {
     assert_eq!(
         plain.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
         marked.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+    );
+}
+
+/// r45:fix-engine — review A-H4: a map left on a track whose instrument is now a native one
+/// (a hosted library swapped for Exemplar) reaches no snapshot, so its key-switch notes never
+/// play on the native instrument: the marked notes render to the bit as without the map.
+fn offline_compiled(p: &Project) -> Vec<f32> {
+    let snap = Arc::new(Snapshot::compile(p, 1));
+    assert!(snap.tracks.iter().all(|t| t.tech_map.is_none()));
+    let opts = RenderOptions {
+        end: Some(Ticks::beats(4)),
+        block_frames: 256,
+        tail_seconds: 0.0,
+        ..Default::default()
+    };
+    render(snap, &opts).unwrap().samples
+}
+
+#[test]
+fn a_map_left_after_a_swap_to_a_native_instrument_plays_nothing() {
+    let left = offline_compiled(&song([false, true, true, false], true));
+    let none = offline_compiled(&song([false, true, true, false], false));
+    assert_eq!(
+        left.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+        none.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
     );
 }

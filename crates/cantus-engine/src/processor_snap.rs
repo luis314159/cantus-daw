@@ -91,9 +91,12 @@ impl Processor {
                         s.id = Some(t.id);
                     }
                     self.track_ids[i] = Some(t.id);
+                    // r45 fix-engine (review A-L6): another track's slot, its own choice.
+                    self.live_choice_install(i, t.id, true, t.live.is_some());
                     i
                 }
             };
+            self.live_choice_install(slot, t.id, false, t.live.is_some()); // r45 fix-engine
             self.track_to_slot.push(slot);
             self.swap_native(slot, t.id, UnitKind::of_track(&snapshot, t));
             if let Some(mut s) = nodes.track(slot) {
@@ -132,10 +135,17 @@ impl Processor {
                 s.configure_notefx(&t.note_fx, snapshot.key);
                 // r45:roll — a hosted instrument's technique map (ADR 0170); a changed one
                 // sends again at the next note.
-                if !opt_arc_eq(&s.tech_map, &t.tech_map) {
-                    s.tech_map = t.tech_map.clone();
+                // r45 fix-engine (review A-M1): changed means changed in what it says — every
+                // compile makes a new `Arc`, and an edit elsewhere must not send it again.
+                // (A-H3) The slot always takes the new snapshot's `Arc`: the one it lets go of
+                // is the old snapshot's, which still holds it — never the last owner here.
+                let same = opt_map_eq(&s.tech_map, &t.tech_map);
+                s.tech_map = t.tech_map.clone();
+                if !same {
                     s.tech_sent = crate::processor::track::TECH_UNSENT;
                 }
+                // r45 fix-engine (A-M2): a zone's live notes send the map.
+                s.live_zoned = t.live.is_some();
                 // Freezing (ADR 0064): the render it plays, if any (an `Arc` clone; the
                 // one it replaces is still the old snapshot's) — or the one it keeps at the
                 // playhead while it plays live (review 3) — and whether it rests.
@@ -185,9 +195,14 @@ impl Processor {
         for (i, in_use) in used.iter().enumerate() {
             if !in_use && self.track_ids[i].is_some() {
                 self.track_ids[i] = None;
+                self.live_choice[i] = Default::default(); // r45 fix-engine (A-L6)
                 let native = nodes.track(i).and_then(|mut s| {
                     s.all_notes_off();
                     s.id = None;
+                    // r45 fix-engine (review A-H3): its map let go while the old snapshot
+                    // still holds it; kept, the slot's next track would free it here.
+                    s.tech_map = None;
+                    s.live_zoned = false;
                     // Its render let go while the old snapshot still holds it (never the
                     // last owner on this thread).
                     if let Some(h) = s.frozen.take().or_else(|| s.parked.take()) {
@@ -1181,6 +1196,8 @@ impl Processor {
             Some(u) => s.native.replace(u),
             None => s.native.take(),
         };
+        // r45 fix-engine (review A-H4): a new unit knows no key-switch: the next note sends.
+        s.tech_sent = crate::processor::track::TECH_UNSENT;
         s.inst_quiet = 0; // fx/final: another unit, its own silence
         drop(s);
         if let Some(old) = old {
@@ -1198,6 +1215,8 @@ impl Processor {
             if let Some(mut s) = nodes.track(slot) {
                 if s.native.as_ref().is_some_and(|n| n.kind == kind) {
                     let old = s.native.replace(unit);
+                    // r45 fix-engine (A-H4): a restarted unit knows no key-switch.
+                    s.tech_sent = crate::processor::track::TECH_UNSENT;
                     s.inst_quiet = 0; // fx/final
                                       // r42 fix-engine — the new unit plays the track's tuning at once (review
                                       // correctness 5): a restarted or moved plug-in starts at 12-TET.
@@ -1450,10 +1469,12 @@ impl Processor {
     }
 }
 
-/// r45:roll — the same map (by pointer), or both none.
-fn opt_arc_eq<T>(a: &Option<std::sync::Arc<T>>, b: &Option<std::sync::Arc<T>>) -> bool {
+/// r45:roll — the same map, or both none. r45 fix-engine (review A-M1): the same by what
+/// it says, not only by pointer — every compile makes a new `Arc`. Compares two small
+/// `Vec`s in place: no allocation.
+fn opt_map_eq<T: PartialEq>(a: &Option<std::sync::Arc<T>>, b: &Option<std::sync::Arc<T>>) -> bool {
     match (a, b) {
-        (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b),
+        (Some(a), Some(b)) => std::sync::Arc::ptr_eq(a, b) || **a == **b,
         (None, None) => true,
         _ => false,
     }

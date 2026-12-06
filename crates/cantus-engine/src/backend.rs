@@ -20,6 +20,8 @@ use thiserror::Error;
 const MESSAGE_QUEUE: usize = 1024;
 const EVENT_QUEUE: usize = 4096;
 const MIDI_QUEUE: usize = 1024;
+/// r45:fix-engine (A-H2) — live choices kept for an interface that does not take them.
+pub const MAX_LIVE_CHOICES: usize = 1024;
 
 #[derive(Debug, Error)]
 pub enum EngineError {
@@ -123,6 +125,10 @@ pub struct EngineHandle {
     /// Snapshots compiled (tests: nothing is recompiled every frame while one waits).
     compiles: u64,
     note_inputs: Vec<NoteInput>,
+    /// r45:fix-engine (A-H2) — live choices said since the last take (the newest
+    /// [`MAX_LIVE_CHOICES`] kept), and each track's last.
+    live_choices: std::collections::VecDeque<crate::messages::LiveChoice>,
+    live_choice_now: std::collections::HashMap<TrackId, crate::messages::LiveChoice>,
     session_events: Vec<crate::messages::SessionEvent>, // r33:session
     session_msgs: Vec<crate::messages::SessionMsg>,     // r33:session
     // r36:external
@@ -379,9 +385,11 @@ impl EngineHandle {
             render_patience: None,
             compiles: 0,
             note_inputs: Vec::new(),
-            session_events: Vec::new(), // r33:session
-            session_msgs: Vec::new(),   // r33:session
-            stops: 0,                   // r33:session
+            live_choices: Default::default(),    // r45:fix-engine
+            live_choice_now: Default::default(), // r45:fix-engine
+            session_events: Vec::new(),          // r33:session
+            session_msgs: Vec::new(),            // r33:session
+            stops: 0,                            // r33:session
             // r36:external
             pings: Vec::new(),
             // r36:external
@@ -491,9 +499,11 @@ impl EngineHandle {
             render_patience: None,
             compiles: 0,
             note_inputs: Vec::new(),
-            session_events: Vec::new(), // r33:session
-            session_msgs: Vec::new(),   // r33:session
-            stops: 0,                   // r33:session
+            live_choices: Default::default(),    // r45:fix-engine
+            live_choice_now: Default::default(), // r45:fix-engine
+            session_events: Vec::new(),          // r33:session
+            session_msgs: Vec::new(),            // r33:session
+            stops: 0,                            // r33:session
             // r36:external
             pings: Vec::new(),
             // r36:external
@@ -1416,6 +1426,23 @@ impl EngineHandle {
                     self.playing = playing;
                 }
                 EngineEvent::NoteInput(note) => self.note_inputs.push(note),
+                // r45:fix-engine (A-H2)
+                EngineEvent::LiveChoice {
+                    track,
+                    latched,
+                    pedal,
+                } => {
+                    let c = crate::messages::LiveChoice {
+                        track,
+                        latched,
+                        pedal,
+                    };
+                    if self.live_choices.len() >= MAX_LIVE_CHOICES {
+                        self.live_choices.pop_front();
+                    }
+                    self.live_choices.push_back(c);
+                    self.live_choice_now.insert(track, c);
+                }
                 EngineEvent::Session(e) => self.session_events.push(e), // r33:session
                 EngineEvent::ControlInput(c) => self.control_inputs.push(c),
                 EngineEvent::ExprInput(e) => self.expr_inputs.push(e), // r33:mpe
@@ -1545,6 +1572,18 @@ impl EngineHandle {
     pub fn take_session_events(&mut self) -> Vec<crate::messages::SessionEvent> {
         std::mem::take(&mut self.session_events) // r33:session
     } // r33:session
+
+    /// r45:fix-engine (review A-H2) — every change of a track's live choice since the last
+    /// call, oldest first (the newest [`MAX_LIVE_CHOICES`] when nobody took them).
+    pub fn take_live_choices(&mut self) -> Vec<crate::messages::LiveChoice> {
+        self.live_choices.drain(..).collect()
+    }
+
+    /// r45:fix-engine (review A-H2) — `track`'s live choice as the engine last said it: what
+    /// its next live note is played with. `None` before its zone reached the engine.
+    pub fn live_choice(&self, track: TrackId) -> Option<crate::messages::LiveChoice> {
+        self.live_choice_now.get(&track).copied()
+    }
 
     /// Live notes recorded since the last call.
     pub fn take_note_inputs(&mut self) -> Vec<NoteInput> {

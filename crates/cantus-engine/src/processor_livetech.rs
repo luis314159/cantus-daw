@@ -18,6 +18,8 @@ use cantus_core::TrackId;
 pub(super) struct LiveChoice {
     latched: TechId,
     pedal: bool,
+    /// r45 fix-engine (A-H2) — the slot's track has a zone the engine has said the choice of.
+    zoned: bool,
 }
 
 impl Processor {
@@ -39,7 +41,10 @@ impl Processor {
         };
         if velocity > 0 {
             if let Some(slot) = self.slot_for(track) {
-                self.live_choice[slot].latched = id;
+                if self.live_choice[slot].latched != id {
+                    self.live_choice[slot].latched = id;
+                    self.say_live_choice(track, slot); // r45 fix-engine (A-H2)
+                }
             }
             if self.recording && self.transport.is_playing() {
                 let _ = self.tx.push(EngineEvent::NoteInput(NoteInput {
@@ -64,7 +69,10 @@ impl Processor {
             return false;
         }
         if let Some(slot) = self.slot_for(track) {
-            self.live_choice[slot].pedal = value >= 64;
+            if self.live_choice[slot].pedal != (value >= 64) {
+                self.live_choice[slot].pedal = value >= 64;
+                self.say_live_choice(track, slot); // r45 fix-engine (A-H2)
+            }
         }
         if self.recording && self.transport.is_playing() {
             let _ = self.tx.push(EngineEvent::ControlInput(ControlInput {
@@ -75,6 +83,42 @@ impl Processor {
             }));
         }
         true
+    }
+
+    /// r45 fix-engine (review A-H2) — tell the interface `track`'s live choice (in `slot`), so
+    /// what it records is what is heard. On the event ring: no allocation; a full ring drops
+    /// it, counted.
+    fn say_live_choice(&mut self, track: TrackId, slot: usize) {
+        let c = self.live_choice[slot];
+        let said = self.tx.push(EngineEvent::LiveChoice {
+            track,
+            latched: c.latched,
+            pedal: c.pedal,
+        });
+        if said.is_err() {
+            self.stats.dropped_events += 1;
+        }
+    }
+
+    /// r45 fix-engine (reviews A-H2, A-L6) — a snapshot's track in `slot`: a slot taken by
+    /// another track starts at the ordinario; a zone that reaches the engine is said once, so
+    /// the interface starts in step; a zone removed forgets its choice.
+    pub(super) fn live_choice_install(
+        &mut self,
+        slot: usize,
+        track: TrackId,
+        new_track: bool,
+        zoned: bool,
+    ) {
+        if new_track {
+            self.live_choice[slot] = LiveChoice::default();
+        }
+        if !zoned {
+            self.live_choice[slot] = LiveChoice::default();
+        } else if !self.live_choice[slot].zoned {
+            self.live_choice[slot].zoned = true;
+            self.say_live_choice(track, slot);
+        }
     }
 
     /// The techniques `track`'s next live note is played with, if any.

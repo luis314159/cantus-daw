@@ -95,6 +95,10 @@ pub(crate) struct TrackSlot {
     /// which of its messages it sent last ([`TECH_UNSENT`]: none yet, so the next note sends).
     pub tech_map: Option<std::sync::Arc<cantus_core::play_profile_map::TechMap>>,
     pub tech_sent: u16,
+    /// r45 fix-engine (review A-M2) — the track has a live key-switch zone (ADR 0172): its
+    /// live notes send its map for the zone's choice, as a clip's notes send theirs. Without
+    /// one, live notes leave the library's own key-switches alone.
+    pub live_zoned: bool,
     /// An external effect's send (ADR 0094 §5): the interface output channel it goes out of
     /// and whether it is a pair. The track's source is written to `send_l`/`send_r` for the
     /// pass and mixed into the device's output after it ([`Processor::ext_send_mix`]); the
@@ -172,6 +176,7 @@ impl TrackSlot {
             outboard: false,           // r36:external
             tech_map: None,            // r45:roll
             tech_sent: TECH_UNSENT,    // r45:roll
+            live_zoned: false,         // r45 fix-engine
             send: None,                // r36:external
             send_l: vec![0.0; frames], // r36:external
             send_r: vec![0.0; frames], // r36:external
@@ -322,6 +327,25 @@ impl TrackSlot {
                 TechOut::Program { program } => n.unit.program(program),
             }
         }
+    }
+
+    /// r45 fix-engine (reviews A-H1, A-M2) — a live note-on with the live zone's choice: the
+    /// track's map for it (a track with a zone), the technique (a native instrument), the
+    /// note. Every live path plays through here, with or without note effects.
+    pub fn live_note_on(
+        &mut self,
+        pitch: u8,
+        velocity: u8,
+        tag: u64,
+        tech: Option<cantus_core::play_profile::NoteTech>,
+    ) {
+        if self.live_zoned {
+            self.send_tech_map(tech.as_ref());
+        }
+        if let Some(t) = tech {
+            self.note_tech(pitch, tag, t);
+        }
+        self.note_on(pitch, velocity, tag);
     }
 
     /// A clip's note-on with its ordinal on the track ([`crate::inst::InstrumentUnit::note_on_seq`]).
@@ -515,7 +539,9 @@ impl TrackSlot {
             // r31 automation: the release velocity rides with the note (`m.release`).
             self.note_off(m.pitch, m.tag, m.release);
         } else if m.live {
-            self.note_on(m.pitch, m.velocity, m.tag);
+            // r45 fix-engine (review A-H1): a live note out of the note effects keeps the live
+            // zone's technique, as one played straight does.
+            self.live_note_on(m.pitch, m.velocity, m.tag, m.tech);
         } else if self.instrument == SlotInstrument::Pulsus {
             let hit = cantus_dsp::pulsus::Hit {
                 id: m.tag,
