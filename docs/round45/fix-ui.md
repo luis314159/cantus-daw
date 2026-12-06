@@ -82,3 +82,18 @@ Each item has a test in `tests/roll_fix_ui.rs` that fails on the tree as it was:
 | D1 | A kit's row header is as wide as its longest name (104–260 pt). | `d1_d2_*` |
 | D2 | Every Tympanum row says its piece and stroke («Base 1 · Centro»); `tympanum.art.center2` named. | `d1_d2_*` |
 | T1 | The map editor and the brush field driven through `CantusApp::frame`: the brush's field and its menu, the toolbar key, Learn, the kind's segment, the › stepper, a row's ×, Add technique, the hide box, the 15 s timeout, Esc. | `t1_*` |
+
+## ADR 0175 at narrow widths (after the second review)
+
+- The roll's toolbar cuts no word: the clip menu is as wide as its two names, a toolbar
+  word's well as wide as its word. A row too short drops a key whole, and the "⋯" menu now
+  holds a view band with every key the row drops first (Snap, Ghosts, Tablature, All rows,
+  GM names, Expression Map…, Technique map), each whole and checked as it stands
+  (`piano_roll::more_items` / `more`). «Expression Map…» keeps its own ellipsis (a command
+  that opens a dialog).
+- A note's name is drawn whole or not at all («Bom…» is gone): measured only when a
+  generous guess says it may not fit. The kit defines no short form for a piece's name, so
+  none is used.
+- Tests: `adr0175_the_rolls_toolbar_cuts_no_word_and_the_more_menu_reaches_every_key`
+  (1280, 1024, 1024 and 819 points: 1280/1024 px at 100/125 %),
+  `adr0175_a_notes_name_is_whole_or_not_drawn`.

@@ -1112,7 +1112,9 @@ impl Toolbar {
         let s = self.s;
         let need =
             text::measure(ui.ctx(), &Text::new(word, Role::Label, s.t.text), s.tk()).x / s.k + 16.0;
-        let r = self.take_left(w.min(need.max(w * 0.7)).max(need), 20.0)?;
+        // fix-ui (ADR 0175): the well is as wide as its word; a row too short drops the word
+        // whole (the view's "⋯" menu offers it), never cuts it.
+        let r = self.take_left(need.max(w.min(need)), 20.0)?;
         let resp = sensed(ui, r, id, true);
         let st = State::of(&resp, false);
         let room = super::room::Room::of(&s.t);
@@ -1160,7 +1162,8 @@ impl Toolbar {
         let cw = text::measure(ui.ctx(), &ct, s.tk()).x / s.k;
         // The stripe and its gaps, the track, `›`, the clip, ▾ and the edges.
         let need = 8.0 + 3.0 + 7.0 + tw + 14.0 + cw + 22.0;
-        let w = need.clamp(128.0, 240.0);
+        // fix-ui (ADR 0175): as wide as the two names need — no name cut («Strings l…»).
+        let w = need.max(128.0);
         let r = self.take_left(w, 20.0)?;
         let resp = sensed(ui, r, id, true);
         let st = State::of(&resp, false);
@@ -1183,8 +1186,8 @@ impl Toolbar {
             glyph::paint(b, chev, glyph::Glyph::Down, room.ink2);
             let mut left = sr.right() + s.s(7.0);
             let right = chev.left() - s.s(4.0);
-            // The track's name takes what it needs, leaving the clip's some room.
-            let most = (right - left - s.s(54.0)).max(s.s(24.0));
+            // The track's name takes what it needs; the clip's after it (the well holds both).
+            let most = (right - left - s.s(cw + 16.0)).max(s.s(24.0));
             let tr = Rect::from_min_max(
                 Pos2::new(left, r.top()),
                 Pos2::new((left + s.s(tw + 1.0)).min(left + most), r.bottom()),

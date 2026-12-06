@@ -1431,6 +1431,117 @@ fn rows_field(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
         });
 }
 
+/// One entry of the "⋯" menu's view band.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum More {
+    Snap,
+    Ghosts,
+    Tab,
+    AllRows,
+    GmNames,
+    ExpressionMap,
+    TechniqueMap,
+}
+
+/// The "⋯" menu's view band for `track`: the keys the toolbar drops first on a short row,
+/// each with its full name (and its state checked). What it offers depends on the track.
+pub fn more_items(app: &CantusApp, track: TrackId) -> Vec<(More, String, Option<bool>)> {
+    let Some(tr) = app.project().track(track) else {
+        return Vec::new();
+    };
+    let hosted = matches!(tr.instrument, InstrumentSpec::External(_));
+    let kit = super::drum_grid::is_kit(tr);
+    let mut v = vec![
+        (More::Snap, t("pianoroll.snap"), Some(app.piano_roll.snap)),
+        (
+            More::Ghosts,
+            t("pianoroll.ghosts"),
+            Some(app.piano_roll.ghosts),
+        ),
+    ];
+    if super::tab_view::offered(app, track) {
+        v.push((
+            More::Tab,
+            t("roll_views.tab_show"),
+            Some(super::tab_view::is_open(app, track)),
+        ));
+    }
+    if kit || hosted && !tr.score.drum_names.is_empty() {
+        v.push((
+            More::AllRows,
+            t("roll_views.all_rows"),
+            Some(tr.score.all_rows),
+        ));
+    }
+    if hosted {
+        v.push((
+            More::GmNames,
+            t("roll_views.gm_names"),
+            Some(!tr.score.drum_names.is_empty()),
+        ));
+        v.push((More::ExpressionMap, t("roll_views.emap"), None));
+        v.push((More::TechniqueMap, t("roll.map.open"), None));
+    }
+    v
+}
+
+/// Do an entry of the "⋯" menu's view band.
+pub fn more(app: &mut CantusApp, track: TrackId, what: More) {
+    match what {
+        More::Snap => app.piano_roll.snap = !app.piano_roll.snap,
+        More::Ghosts => app.piano_roll.ghosts = !app.piano_roll.ghosts,
+        More::Tab => {
+            let open = super::tab_view::is_open(app, track);
+            super::tab_view::set_open(app, track, !open);
+        }
+        More::AllRows | More::GmNames => {
+            if let Some(mut st) = app.project().track(track).map(|t| t.score.clone()) {
+                if what == More::AllRows {
+                    st.all_rows = !st.all_rows;
+                } else {
+                    st.drum_names = if st.drum_names.is_empty() {
+                        super::drum_grid::gm_map()
+                    } else {
+                        Vec::new()
+                    };
+                }
+                app.set_track_score(track, st);
+            }
+        }
+        More::ExpressionMap => {
+            app.import_expression_map(track);
+        }
+        More::TechniqueMap => map::open(app, track),
+    }
+}
+
+/// The band in the menu; `true` when an entry was taken.
+fn overflow_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId) -> bool {
+    use kit::menu::{Check, Item};
+    let entries = more_items(app, track);
+    let mut items: Vec<Item<'_>> = vec![Item::Separator];
+    for (_, words, on) in &entries {
+        items.push(Item::Action {
+            label: Src::Str(words),
+            check: match on {
+                Some(true) => Check::On,
+                Some(false) => Check::Off,
+                None => Check::None,
+            },
+            shortcut: None,
+            submenu: false,
+            enabled: true,
+        });
+    }
+    let (_, clicks) = kit::widgets::menu_list(ui, &items, 220.0);
+    let Some(i) = clicks.clicked.and_then(|i| i.checked_sub(1)) else {
+        return false;
+    };
+    let what = entries[i].0;
+    more(app, track, what);
+    true
+}
+
 /// A tool key's tooltip: its name and the shortcut bound right now.
 fn tool_tip(app: &CantusApp, tool: Tool) -> String {
     let keys = app.keymap.display_for(tool.action());
@@ -1460,6 +1571,11 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
                 if super::arrangement::action_item(app, ui, action, key) {
                     ui.close();
                 }
+            }
+            // fix-ui (ADR 0175): every key of the row's right half, whole, whatever the row
+            // had room for — a short row drops a key, never cuts its word.
+            if overflow_menu(app, ui, track) {
+                ui.close();
             }
         });
     }

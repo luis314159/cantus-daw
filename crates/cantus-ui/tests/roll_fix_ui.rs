@@ -1674,3 +1674,105 @@ fn t1_the_technique_map_and_the_brush_field_driven_through_the_window() {
     w.frame(vec![]);
     assert!(w.a.piano_roll.map_edit.is_none(), "Esc left the map open");
 }
+
+// ---- ADR 0175: the roll's toolbar at narrow widths, the notes' names ------------------------------------
+
+/// Every word painted in the roll's toolbar strip, `w` points wide (a window's pixels over
+/// its scale: 1280 px at 125 % is 1024 points).
+fn toolbar_words(a: &mut CantusApp, w: f32) -> Vec<(String, egui::Rect)> {
+    let ctx = support::ctx();
+    let mut out = None;
+    for i in 0..4 {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(w, 760.0))),
+            time: Some(i as f64 / 60.0),
+            ..Default::default()
+        };
+        let mut o = ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(ui, |ui| views::piano_roll::show(a, ui));
+        });
+        o.textures_delta.clear();
+        out = Some(o);
+    }
+    let bar_h = 40.0;
+    let mut v = Vec::new();
+    fn walk(s: &egui::Shape, h: f32, v: &mut Vec<(String, egui::Rect)>) {
+        match s {
+            egui::Shape::Text(t) if t.pos.y < h => v.push((
+                t.galley.text().to_string(),
+                egui::Rect::from_min_size(t.pos, t.galley.size()),
+            )),
+            egui::Shape::Vec(x) => x.iter().for_each(|s| walk(s, h, v)),
+            _ => {}
+        }
+    }
+    for s in &out.unwrap().shapes {
+        walk(&s.shape, bar_h, &mut v);
+    }
+    v
+}
+
+#[test]
+fn adr0175_the_rolls_toolbar_cuts_no_word_and_the_more_menu_reaches_every_key() {
+    let mut p = Project::new("Lib");
+    let t = hosted(
+        &mut p,
+        "Strings library",
+        "org.example.lib",
+        &[(1, "Harmonics")],
+    );
+    let mut a = assembled(p);
+    let c = a.project().tracks[0].clips[0].id;
+    a.select_clip(t, c);
+    a.focus_piano_roll();
+    // Words whose own text ends in an ellipsis (a command that opens a dialog).
+    let own: Vec<String> = [cantus_ui::i18n::t("roll_views.emap")].to_vec();
+    // 1280 and 1024 px at 100 % and 125 %: 1280, 1024, 1024 and 819 points.
+    for w in [1280.0f32, 1024.0, 819.2] {
+        let words = toolbar_words(&mut a, w);
+        assert!(!words.is_empty());
+        for (word, _) in &words {
+            assert!(
+                !word.ends_with('…') || own.contains(word),
+                "«{word}» is cut at {w} points"
+            );
+        }
+    }
+    // Every key the row may drop is in the "⋯" menu, whole.
+    let more: Vec<String> = views::piano_roll::more_items(&a, t)
+        .into_iter()
+        .map(|(_, w, _)| w)
+        .collect();
+    for key in [
+        "roll.map.open",
+        "roll_views.emap",
+        "roll_views.gm_names",
+        "pianoroll.snap",
+    ] {
+        assert!(
+            more.contains(&cantus_ui::i18n::t(key)),
+            "{key} unreachable: {more:?}"
+        );
+    }
+    views::piano_roll::more(&mut a, t, views::piano_roll::More::TechniqueMap);
+    assert!(
+        a.piano_roll.map_edit.is_some(),
+        "the menu's Technique map opens it"
+    );
+}
+
+#[test]
+fn adr0175_a_notes_name_is_whole_or_not_drawn() {
+    let mut r = Roll::open(kit(&[(36, 0), (38, 1), (36, 2), (38, 3)]));
+    for ppb in [48.0f32, 96.0, 240.0] {
+        r.a.piano_roll.px_per_beat = ppb;
+        r.frame(vec![]);
+        let out = r.frame(vec![]);
+        let words = support::painted_text(&out.shapes);
+        for w in words.split(" | ") {
+            assert!(!w.ends_with('…'), "«{w}» cut at {ppb} points a beat");
+        }
+    }
+}
