@@ -253,7 +253,7 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
             let mut ev = Vec::new();
             if hover_title && f > 10 {
                 // On the editor's title bar, over its name (the window opens at its place).
-                ev.push(egui::Event::PointerMoved(egui::pos2(points.x * 0.45, 96.0)));
+                ev.push(egui::Event::PointerMoved(egui::pos2(points.x * 0.45, 66.0)));
             }
             if scroll > 0.0 && f == 8 {
                 ev.push(egui::Event::PointerMoved(egui::pos2(

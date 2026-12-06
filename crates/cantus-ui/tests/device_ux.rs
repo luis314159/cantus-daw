@@ -124,7 +124,9 @@ impl Win {
     fn press(&mut self, key: u64, which: fn(&WindowRects) -> Option<Rect>) {
         let at = which(&self.buttons(key)).map_or_else(
             || {
-                let bar = device::shown(&self.ctx, key).expect("the device is shown").0;
+                let bar = device::shown(&self.ctx, key)
+                    .expect("the device is shown")
+                    .0;
                 Pos2::new(bar.center().x, bar.top() + 12.0)
             },
             |r| r.center(),

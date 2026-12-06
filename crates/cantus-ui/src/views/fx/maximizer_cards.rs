@@ -52,13 +52,36 @@ fn sections() -> bool {
         == crate::views::owner_look_more::CulmenKnobs::Sections
 }
 
-/// The knob size of the band card's cells under the look chosen.
-fn band_size() -> Size {
-    if sections() {
-        Size::M
-    } else {
-        Size::S
+/// A band cell under *By section*: the kit's M knob in the column the S cell had (`w`),
+/// set and its gesture ended as `controls::param_cell` does.
+fn section_cell(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    field: &'static str,
+    pill: Pill,
+    w: f32,
+    word: Option<&'static str>,
+) -> egui::Response {
+    let spec = host.spec();
+    let Some(info) = spec.param(field) else {
+        return ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());
+    };
+    let mut c = controls::Cell::param(info, spec.get(field))
+        .size(Size::M)
+        .format(&pill)
+        .exact_width(w);
+    if let Some(l) = word {
+        c = c.label(Src::Key(l));
     }
+    let out = c.show_in(ui, s, host, field);
+    if let Some(v) = out.changed {
+        host.set(field, v, Some(field));
+    }
+    if out.done {
+        host.end_gesture();
+    }
+    out.resp
 }
 
 /// Group `g`'s colour (0 above, 1 below, 2 response) on `s`'s deck.
@@ -83,8 +106,7 @@ fn label_of(host: &dyn FxHost, param: &str, word: Option<&'static str>) -> &'sta
 fn band_widths(ui: &egui::Ui, s: &Style, host: &dyn FxHost, b: usize) -> [f32; 10] {
     std::array::from_fn(|i| {
         let (field, word, _) = BAND_CELLS[i];
-        controls::fit_width(ui, s, label_of(host, key(b, field), word), band_size())
-        // r45:looks
+        controls::fit_width(ui, s, label_of(host, key(b, field), word), Size::S)
     })
 }
 
@@ -123,16 +145,21 @@ pub fn band_card(
             } else {
                 *s
             };
-            let r = controls::param_cell(
-                ui,
-                &cs,
-                host,
-                key(b, field),
-                band_size(),
-                Some(pill),
-                Some(widths[i]),
-                *word,
-            );
+            let r = if by_section {
+                // r45:looks — a size up in the original column (the card keeps its width).
+                section_cell(ui, &cs, host, key(b, field), *pill, widths[i], *word)
+            } else {
+                controls::param_cell(
+                    ui,
+                    &cs,
+                    host,
+                    key(b, field),
+                    Size::S,
+                    Some(pill),
+                    Some(widths[i]),
+                    *word,
+                )
+            };
             rects[i] = r.rect;
         }
         for (g, (start, label)) in BAND_GROUPS.iter().enumerate() {
