@@ -71,9 +71,13 @@ pub(super) struct NoteInk {
     hue: Color32,
     /// The track's own hue, for the selection's lift in Night.
     own: Color32,
-    /// Paper's fills at velocity 0 and 1, each deep enough for the white name (Night: unused).
+    /// The fills at velocity 0 and 1: Paper's, each deep enough for the white name. Night's,
+    /// when `deep`: the fill at `from` as it is (or, `from` below 0, deepened) and the loud
+    /// fill deepened, where a light track colour would have taken a dark name above `from`.
     soft: Color32,
     loud: Color32,
+    deep: bool,
+    from: f32,
     /// The theme's selection tint (clear in Slate; r39:lapis2).
     tint: Color32,
     white: Color32,
@@ -97,6 +101,8 @@ impl NoteInk {
             own: c,
             soft: hue,
             loud: hue,
+            deep: false,
+            from: 1.0,
             tint: s.t.selection_tint,
             white: r.white,
             black: r.black,
@@ -113,6 +119,37 @@ impl NoteInk {
             let ensure = crate::kit::color::ensure_contrast;
             ink.soft = ensure(mix(r.base, hue, PAPER_SOFT), ink.label, PAPER_NAME);
             ink.loud = ensure(mix(r.base, hue, PAPER_LOUD), ink.label, PAPER_NAME_LOUD);
+        } else {
+            // Night: worked out once here, per track (20 000 notes a frame,
+            // `stress_piano_roll_frame_cost`): whether the loudest fill would take a dark name,
+            // and from which velocity (a fill lightens as the velocity rises). Below it every
+            // fill is as it was, to the bit; above it the fills run to the loud one deepened.
+            let at = |v: f32| mix(r.base, hue, 0.50 + 0.22 * v);
+            let ok = |v: f32| ink.for_a_light_name(at(v)) == at(v);
+            if !ok(1.0) {
+                let from = if ok(0.0) {
+                    let (mut lo, mut hi) = (0.0f32, 1.0f32);
+                    for _ in 0..10 {
+                        let mid = 0.5 * (lo + hi);
+                        if ok(mid) {
+                            lo = mid;
+                        } else {
+                            hi = mid;
+                        }
+                    }
+                    lo
+                } else {
+                    -1.0
+                };
+                ink.soft = if from < 0.0 {
+                    ink.for_a_light_name(at(0.0))
+                } else {
+                    at(from)
+                };
+                ink.loud = ink.for_a_light_name(at(1.0));
+                ink.from = from;
+                ink.deep = true;
+            }
         }
         ink.outline = ink.edge(ink.fill(1.0));
         ink
@@ -122,7 +159,12 @@ impl NoteInk {
     pub fn fill(&self, v: f32) -> Color32 {
         let v = v.clamp(0.0, 1.0);
         if self.dark {
-            self.for_a_light_name(mix(self.base, self.hue, 0.50 + 0.22 * v))
+            if !self.deep || v <= self.from {
+                mix(self.base, self.hue, 0.50 + 0.22 * v)
+            } else {
+                let from = self.from.max(0.0);
+                mix(self.soft, self.loud, (v - from) / (1.0 - from).max(1e-3))
+            }
         } else {
             mix(self.soft, self.loud, v)
         }

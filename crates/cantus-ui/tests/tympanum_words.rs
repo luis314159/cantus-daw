@@ -137,6 +137,9 @@ fn tympanums_spanish_is_spanish_and_its_articulations_are_told_apart() {
         "tympanum.piece.crash2",
         "tympanum.piece.splash",
         "tympanum.piece.china",
+        // The owner, 2026-12-06: «Hi-hat» in Spanish too (GLOSSARY.md).
+        "tympanum.piece.hihat",
+        "tympanum.mic_name.hi_hat",
         "tympanum.mic_name.tom_1",
         "tympanum.mic_name.tom_2",
         "tympanum.mic_name.ride",
