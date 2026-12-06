@@ -1,6 +1,6 @@
 # ADR 0174 — Tympanum's struck plates: the ride in the kit
 
-**Status:** Accepted (round 45, the `tympanum` builder) · **Date:** 2026-12-05 · **Builds on:**
+**Status:** Accepted (round 45, the `tympanum` builder; amended 2026-12-06: the cymbals play their recordings again under model 7) · **Date:** 2026-12-05 · **Builds on:**
 ADR 0168 (model 7, the struck drum), ADR 0173 (model 7's golden), the design
 `research/cymbals-model7/design/DESIGN.md` · **`DSP_VERSION`:** 25 (ADR 0173's; model 7 only) ·
 **Schema:** unchanged (the edge's zone is a value the kit already carries)
@@ -132,3 +132,51 @@ the rest of the attack, the later cells and the gates, in `docs/round45/tympanum
 `with_the_family_on_a_bell_stroke_plays_it_the_same_however_cut`,
 `the_bell_family_stands_over_its_own_sustain_as_the_bell_does` (the bell's rise through the
 recording's own window, against its six takes).
+
+## Amendment, round 45 (2026-12-06): under model 7 the cymbals play their recordings again
+
+**Context.** The owner took the ride's blind test (`F:\projects\cantus-work\listen\r45-tympanum\ride\index.html`:
+the bow, the bell and the edge at three strengths, the recording against the struck plate) and
+**told the recording from the plate every time** — also where our judges (`pair.py --plate`,
+`gates.py`) put the struck bow and edge 2–3 dB a cell closer to the recording than the tables. It
+is round 43's lesson again (MODELLING.md): spectral judges in green, an ear that hears a model. The
+method of rounds 43–45 (modes identified from recordings, decays and weights fitted per band, the
+nonlinearity stood in by a slow drift) cannot be tuned into a cymbal that passes his ear.
+
+**Decision.**
+
+1. **Under model 7 (`model` 3) no cymbal is stood in by a plate.** The ride's bow, bell and edge
+   (keys 51, 53, 59) play the recorded tables, as under model 6 — **model 2's ride to the bit**, in
+   every microphone; the struck drums (kick, snare, toms) stay struck. In the code:
+   `struck::kit::PLATES_STAND_IN = false`; a `Bank` built with the kit has its plates off, does not
+   take a plate table's hit (the measured bank does), and `Bank::stands_in` — which
+   `tympanum_model::one_source` now asks through `Pulsus::struck_stands_in` — names only the drums,
+   so a mono microphone hears the recorded ride's side as it always did.
+2. **The plate and the bell's family stay in the code, unused by default.** Research reaches them
+   through `Pulsus::set_struck_plates` (`Bank::set_plates`), compiled only under `cfg(test)` and
+   `cantus-dsp`'s `tune` feature — **never a user setting**, never stored in a song. The plate's own
+   tests (`plate::voice::tests`, the bank's) and the kit's ride tests turn it on to keep testing it.
+3. **The new plan** is `research/cymbals-model7/next-plan.md`: a perceptual judge calibrated on his
+   blind answers first; analysis by synthesis (a differentiable plate fitted to the recordings);
+   the von Kármán plate simulated offline and baked; better references; and the gate — a plate
+   ships only when he, blind, cannot tell it from the recording above chance.
+
+**Consequences.** Model 3's unit golden moves back: against the struck-ride pin, max |Δ| 0.63,
+RMS of Δ −23.8 dBFS, the groove's RMS 0.1274 → 0.1195 (−0.55 dB) — the exact reverse of this ADR's
+first move — and its hash is again the one pinned before the ride was struck
+(`0x9974_d521_dad3_1d6f`). Models 1 and 2 and the five drums' own goldens did not move by a bit.
+`DSP_VERSION` stays 25 (it covers round 45). A kit at model 7 still allocates the plate (about
+1 400 modes and their field) beside the drums; it is never struck, so it costs memory and no
+render time.
+
+**What the tests hold.** `pulsus::struck::kit::tests::as_shipped_model_7_plays_the_recorded_ride_to_the_bit`
+(bow, bell and edge at four velocities, model 7 against model 6, to the bit);
+`stands_in_names_exactly_the_tables_the_bank_has_a_piece_for` (plates off: only the drums;
+plates on: the ride too). `inst::tympanum::tests::the_struck_pieces_reach_a_unit_through_the_model_key_and_only_the_drums`
+(the kick and the snare differ between models 2 and 3; the crash and the ride's three keys are
+the same bits); `the_ride_under_model_3_is_the_recorded_ride_in_every_microphone` (T‑51 turned
+round: the ride's microphone, the mono room and the overheads, each zone, model 3 = model 2 to the
+bit); `each_model_s_groove_through_a_unit_is_pinned` (model 3 re-blessed back, models 1 and 2
+unmoved). `tympanum_e2e::model_3_plays_the_recorded_ride_on_its_bow_bell_and_edge_and_the_struck_drums`
+(cantus-ui, through `CantusApp::assemble`: keys 51, 53, 59 at model 3 are model 2's render to the
+bit, the kick and the snare are not).
