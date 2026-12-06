@@ -327,13 +327,13 @@ impl Guit {
             g.rise_step = 1.0 / (0.004 * fs);
         }
         if p.dead {
-            // The string cannot ring: a thud of what the pick set going, gone in a few ms, and
-            // the pick's scrape across a damped string.
+            // The string cannot ring: a thud of what the pick set going, gone within a period
+            // or two, under the pick's scrape across a damped string.
             g.lp = lp_coef(700.0, fs);
-            g.damp_mul = per(0.012);
-            g.body = 0.55;
-            g.click = 0.35;
-            g.click_mul = per(0.004);
+            g.damp_mul = per(0.006);
+            g.body = 0.3;
+            g.click = 0.5;
+            g.click_mul = per(0.005);
         }
         match p.connect {
             Connect::None => {}

@@ -101,6 +101,21 @@ without one, and the track's own named techniques (ids `0xC000 + n`, a group eac
 when the technique differs from the last one it sent on the track (Reaticulate's and Cubase's
 behaviour), compiled into the snapshot as fixed arrays: no allocation on the audio thread.
 
+### Writing them
+
+The toolbar's *Technique* field is the brush: every note drawn or painted takes it, and it stays
+chosen until changed. **M** (palm mute) and **X** (dead note) held while drawing add theirs. X
+is bound bare to nothing; M is the mixer's *mute the selected strip*, so the roll takes the
+bare M only while the pointer is over its grid with the Draw or Paint tool, on an instrument
+whose profile has a palm mute — everywhere else M mutes as before. The technique lane (the
+articulation lane of ADR 0158, widened) shows every technique's mark, and with a brush a drag
+paints it across the notes it crosses (a chord's notes together), one undo step a stroke. Each
+note shows its techniques as marks at its right end (or, too small for them, a corner in the
+technique's colour) — drawn by hand, never text. The strum tool (a plucked profile's) turns a
+selected chord into a down or up strum — the strings spread in time, the first accented, a
+seeded humanise, the direction and the string in each note's techniques — or fills the
+selection's span with a rhythm strip of strokes (↓ ↑, a muted chuck ✕, rests), one undo step.
+
 ### Copy and paste between instruments
 
 A pasted note keeps every technique the target's profile offers, and its direction and string

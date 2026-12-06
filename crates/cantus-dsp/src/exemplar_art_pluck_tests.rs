@@ -55,24 +55,34 @@ fn rms(x: &[f32]) -> f32 {
     (x.iter().map(|v| v * v).sum::<f32>() / x.len().max(1) as f32).sqrt()
 }
 
+/// The share of the first `ms` milliseconds' energy at the harmonics of `hz` (1…8, each with the
+/// bins either side): near 1 for a plucked string, low for a click (Goertzel, deterministic).
+fn harmonic_share(x: &[f32], hz: f32, sr: f32) -> f32 {
+    let n = x.len();
+    let total: f64 = x.iter().map(|v| (*v as f64) * (*v as f64)).sum::<f64>() * n as f64;
+    let bin = sr as f64 / n as f64;
+    let mut at = 0.0f64;
+    for k in 1..=8 {
+        for d in [-1.0f64, 0.0, 1.0] {
+            let f = k as f64 * hz as f64 + d * bin;
+            let w = std::f64::consts::TAU * f / sr as f64;
+            let c = 2.0 * crate::math::cos(w);
+            let (mut s1, mut s2) = (0.0f64, 0.0f64);
+            for v in x {
+                let s0 = *v as f64 + c * s1 - s2;
+                s2 = s1;
+                s1 = s0;
+            }
+            at += 2.0 * (s1 * s1 + s2 * s2 - c * s1 * s2);
+        }
+    }
+    (at / total.max(1e-30)) as f32
+}
+
 /// The share of the signal's energy in its first difference: higher is brighter.
 fn brightness(x: &[f32]) -> f32 {
     let d: f32 = x.windows(2).map(|w| (w[1] - w[0]) * (w[1] - w[0])).sum();
     d / x.iter().map(|v| v * v).sum::<f32>().max(1e-20)
-}
-
-/// The normalised autocorrelation at the period of `hz` (1: a perfectly periodic signal).
-fn clarity(x: &[f32], hz: f32) -> f32 {
-    let lag = (FS / hz).round() as usize;
-    let n = x.len() - lag;
-    let (mut xy, mut xx, mut yy) = (0.0f64, 0.0f64, 0.0f64);
-    for i in 0..n {
-        let (a, b) = (x[i] as f64, x[i + lag] as f64);
-        xy += a * b;
-        xx += a * a;
-        yy += b * b;
-    }
-    (xy / (xx * yy).sqrt().max(1e-30)) as f32
 }
 
 /// Mean rising zero-crossing frequency of a window.
@@ -161,11 +171,11 @@ fn a_dead_note_is_a_short_pitchless_click() {
         20.0 * crate::math::log10(tail / peak) < -40.0,
         "gone by 60 ms"
     );
-    let first = &dead[..(0.03 * FS) as usize];
-    let c_dead = clarity(first, hz(45.0));
-    let c_open = clarity(&open[..(0.03 * FS) as usize], hz(45.0));
-    assert!(c_open > 0.8, "the open string is periodic: {c_open}");
-    assert!(c_dead < 0.5, "the dead note is not: {c_dead}");
+    let w = (0.03 * FS) as usize;
+    let h_dead = harmonic_share(&dead[..w], hz(45.0), FS);
+    let h_open = harmonic_share(&open[..w], hz(45.0), FS);
+    assert!(h_open > 0.5, "the open string's energy is at its harmonics: {h_open}");
+    assert!(h_dead < 0.5 * h_open, "the dead note's is not: {h_dead} against {h_open}");
 }
 
 #[test]
