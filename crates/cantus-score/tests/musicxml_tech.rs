@@ -66,8 +66,10 @@ fn again(i: &Imported) -> Imported {
                     velocity: n.velocity,
                 })
                 .collect();
-            let mut settings = cantus_core::notation::ScoreSettings::default();
-            settings.tab = p.tab.clone();
+            let settings = cantus_core::notation::ScoreSettings {
+                tab: p.tab.clone(),
+                ..Default::default()
+            };
             PartSource {
                 name: p.name.clone(),
                 techs: p
@@ -342,8 +344,10 @@ fn every_cantus_technique_round_trips() {
         t.dir = (k % 3 == 0).then_some(Bow::Down);
         techs.insert(id, t);
     }
-    let mut settings = cantus_core::notation::ScoreSettings::default();
-    settings.tab = Some(Tuning::standard(6));
+    let settings = cantus_core::notation::ScoreSettings {
+        tab: Some(Tuning::standard(6)),
+        ..Default::default()
+    };
     let parts = vec![PartSource {
         name: "Guitar".into(),
         notes,

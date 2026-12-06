@@ -121,126 +121,6 @@ impl LiveTech {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use cantus_core::notation::{LiveKey, LivePedal};
-    use cantus_core::play_profile::tech;
-
-    fn on(t: i64, p: u8) -> NoteInput {
-        NoteInput {
-            track: TrackId(1),
-            tick: Ticks(t),
-            pitch: p,
-            velocity: 100,
-            release: 0,
-        }
-    }
-    fn off(t: i64, p: u8) -> NoteInput {
-        NoteInput {
-            velocity: 0,
-            ..on(t, p)
-        }
-    }
-    fn cc(t: i64, n: u8, v: f32) -> ControlInput {
-        ControlInput {
-            track: TrackId(1),
-            tick: Ticks(t),
-            kind: LaneKind::Cc(n),
-            value: v,
-        }
-    }
-    fn zone() -> Settings {
-        Settings {
-            keys: vec![
-                LiveKey {
-                    key: 24,
-                    tech: None,
-                },
-                LiveKey {
-                    key: 25,
-                    tech: Some("palm_mute".into()),
-                },
-                LiveKey {
-                    key: 26,
-                    tech: Some("dead_note".into()),
-                },
-            ],
-            pedal: Some(LivePedal {
-                cc: 64,
-                tech: "harmonic".into(),
-            }),
-        }
-    }
-
-    #[test]
-    fn zone_keys_latch_and_are_never_recorded() {
-        let s = zone();
-        let mut lt = LiveTech::default();
-        let notes = [
-            on(0, 25),
-            off(10, 25),
-            on(20, 40),
-            off(100, 40),
-            on(120, 24),
-            on(130, 45),
-            off(200, 45),
-        ];
-        let out = lt.frame(&notes, &[], |_| Some(&s));
-        assert!(
-            out.iter().all(|n| n.pitch != 24 && n.pitch != 25),
-            "{out:?}"
-        );
-        assert_eq!(out.len(), 4);
-        assert_eq!(lt.of(Ticks(20), 40), Some(NoteTech::of(tech::PALM_MUTE)));
-        // The ordinario key cleared it.
-        assert_eq!(lt.of(Ticks(130), 45), None);
-    }
-
-    #[test]
-    fn the_pedal_adds_its_technique_while_down_in_time_order() {
-        let s = zone();
-        let mut lt = LiveTech::default();
-        let notes = [on(0, 26), on(10, 50), on(30, 52), on(60, 55)];
-        let controls = [cc(20, 64, 1.0), cc(50, 64, 0.0), cc(5, 1, 1.0)];
-        lt.frame(&notes, &controls, |_| Some(&s));
-        let dead = NoteTech::of(tech::DEAD_NOTE);
-        assert_eq!(lt.of(Ticks(10), 50), Some(dead));
-        assert_eq!(
-            lt.of(Ticks(30), 52),
-            Some(dead.with(Tech::of(tech::HARMONIC)))
-        );
-        assert_eq!(lt.of(Ticks(60), 55), Some(dead));
-    }
-
-    #[test]
-    fn a_zone_from_a_key_is_the_ordinario_then_each_technique() {
-        let z = super::zone_from(24, &[tech::PALM_MUTE, tech::DEAD_NOTE]);
-        assert_eq!(z.len(), 3);
-        assert_eq!((z[0].key, z[0].tech.clone()), (24, None));
-        assert_eq!(z[2].tech.as_deref(), Some("dead_note"));
-        let s = Settings {
-            keys: z,
-            pedal: None,
-        };
-        assert!(s.is_valid());
-        // Never past the keyboard's top.
-        assert_eq!(
-            super::zone_from(126, &[tech::PALM_MUTE, tech::DEAD_NOTE]).len(),
-            2
-        );
-    }
-
-    #[test]
-    fn a_track_without_live_settings_passes_through_untouched() {
-        let mut lt = LiveTech::default();
-        let notes = [on(0, 25), on(5, 40)];
-        let out = lt.frame(&notes, &[cc(1, 64, 1.0)], |_| None);
-        assert_eq!(out, notes.to_vec());
-        assert_eq!(lt.of(Ticks(5), 40), None);
-    }
-}
-
 /// The live zone's starting keys offered (C-1, C0, C1, C6, C7), and the pedals.
 const ZONE_STARTS: [u8; 5] = [0, 12, 24, 84, 96];
 const PEDALS: [u8; 3] = [64, 66, 67];
@@ -361,4 +241,124 @@ pub fn toolbar(
             ui.close();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cantus_core::notation::{LiveKey, LivePedal};
+    use cantus_core::play_profile::tech;
+
+    fn on(t: i64, p: u8) -> NoteInput {
+        NoteInput {
+            track: TrackId(1),
+            tick: Ticks(t),
+            pitch: p,
+            velocity: 100,
+            release: 0,
+        }
+    }
+    fn off(t: i64, p: u8) -> NoteInput {
+        NoteInput {
+            velocity: 0,
+            ..on(t, p)
+        }
+    }
+    fn cc(t: i64, n: u8, v: f32) -> ControlInput {
+        ControlInput {
+            track: TrackId(1),
+            tick: Ticks(t),
+            kind: LaneKind::Cc(n),
+            value: v,
+        }
+    }
+    fn zone() -> Settings {
+        Settings {
+            keys: vec![
+                LiveKey {
+                    key: 24,
+                    tech: None,
+                },
+                LiveKey {
+                    key: 25,
+                    tech: Some("palm_mute".into()),
+                },
+                LiveKey {
+                    key: 26,
+                    tech: Some("dead_note".into()),
+                },
+            ],
+            pedal: Some(LivePedal {
+                cc: 64,
+                tech: "harmonic".into(),
+            }),
+        }
+    }
+
+    #[test]
+    fn zone_keys_latch_and_are_never_recorded() {
+        let s = zone();
+        let mut lt = LiveTech::default();
+        let notes = [
+            on(0, 25),
+            off(10, 25),
+            on(20, 40),
+            off(100, 40),
+            on(120, 24),
+            on(130, 45),
+            off(200, 45),
+        ];
+        let out = lt.frame(&notes, &[], |_| Some(&s));
+        assert!(
+            out.iter().all(|n| n.pitch != 24 && n.pitch != 25),
+            "{out:?}"
+        );
+        assert_eq!(out.len(), 4);
+        assert_eq!(lt.of(Ticks(20), 40), Some(NoteTech::of(tech::PALM_MUTE)));
+        // The ordinario key cleared it.
+        assert_eq!(lt.of(Ticks(130), 45), None);
+    }
+
+    #[test]
+    fn the_pedal_adds_its_technique_while_down_in_time_order() {
+        let s = zone();
+        let mut lt = LiveTech::default();
+        let notes = [on(0, 26), on(10, 50), on(30, 52), on(60, 55)];
+        let controls = [cc(20, 64, 1.0), cc(50, 64, 0.0), cc(5, 1, 1.0)];
+        lt.frame(&notes, &controls, |_| Some(&s));
+        let dead = NoteTech::of(tech::DEAD_NOTE);
+        assert_eq!(lt.of(Ticks(10), 50), Some(dead));
+        assert_eq!(
+            lt.of(Ticks(30), 52),
+            Some(dead.with(Tech::of(tech::HARMONIC)))
+        );
+        assert_eq!(lt.of(Ticks(60), 55), Some(dead));
+    }
+
+    #[test]
+    fn a_zone_from_a_key_is_the_ordinario_then_each_technique() {
+        let z = super::zone_from(24, &[tech::PALM_MUTE, tech::DEAD_NOTE]);
+        assert_eq!(z.len(), 3);
+        assert_eq!((z[0].key, z[0].tech.clone()), (24, None));
+        assert_eq!(z[2].tech.as_deref(), Some("dead_note"));
+        let s = Settings {
+            keys: z,
+            pedal: None,
+        };
+        assert!(s.is_valid());
+        // Never past the keyboard's top.
+        assert_eq!(
+            super::zone_from(126, &[tech::PALM_MUTE, tech::DEAD_NOTE]).len(),
+            2
+        );
+    }
+
+    #[test]
+    fn a_track_without_live_settings_passes_through_untouched() {
+        let mut lt = LiveTech::default();
+        let notes = [on(0, 25), on(5, 40)];
+        let out = lt.frame(&notes, &[cc(1, 64, 1.0)], |_| None);
+        assert_eq!(out, notes.to_vec());
+        assert_eq!(lt.of(Ticks(5), 40), None);
+    }
 }
