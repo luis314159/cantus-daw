@@ -83,3 +83,29 @@ library's key-switches live is in `docs/beta-checklist.md` (Ronda 45, `fix-engin
   counts `.cstream` files and its `cache_here` waits for the start sweep. The product never
   counts that way: the sweep, `size_of` (Settings' cache band) and every other reader filter
   by extension.
+
+## The second review (`docs/round45/review-roll-2.md`, E1–E5)
+
+Merged `r45/integration` 183991d4e first (a fast-forward). Each item's test failed on that tree
+for the reason the review gave, then passed with its fix; no golden moved.
+
+| Id | The test (failing before) | Commit |
+|---|---|---|
+| E1 | `exemplar_named_string::a_hammer_on_ends_the_note_on_its_own_string` — through the engine, the strings heard (Goertzel): before, the A string's C3 rang on (61.5) and the D string's D3 ended (1.4) | `91f801dd4` |
+| E2 | `tech_live::an_echo_track_plays_its_own_zone_s_choice` (keyboard and MPE): before, the echo's note carried the live track's pizzicato | `012c7ddfc` |
+| E3 | `cantus-project` `tech_map_repair` (a hand-made schema-94 song): before, `own` kept `n: 0` for a colour | `21aa3f1fe` |
+| E4 | `play_profile_review::a_stored_note_s_words_never_fail_a_load`: before, "bad string: string.300" | `8ed0145f0` |
+| E5 | `tech_live::a_live_choice_the_full_ring_dropped_is_said_again` (a 16-slot event ring): before, nothing at the next block | `aba6694f4` |
+
+- **E2's rule:** each echo track plays with its own zone's choice, or none. A key of its own zone
+  latches there (a `LiveChoice` is said; no note is reported) and never sounds there; its own pedal
+  holds there; its live notes send its own map. The live track's zone keys choose on it alone and
+  sound nowhere.
+- **E4:** what cannot be read is dropped with a `log` warning (`cantus-core` takes the facade):
+  an unknown word, a second technique of one group, a direction no bow has, a string no tuning
+  has. Digits past any integer are clamped to the range's end on their side; a value that is not
+  a number becomes the technique's default.
+- **E3:** `play_profile_map::repair_own_numbers` runs in the loader after the score's repair.
+
+Suites on the fixed tree: `cantus-core` 1 030, `cantus-project` 240 and `cantus-engine` 1 564
+passed, none failed. Clippy `-D warnings --all-targets` is clean on core, engine and project.

@@ -118,6 +118,9 @@ fn zone() -> LiveTech {
     }
 }
 
+/// A probe's log, shared with the test.
+type Log = Arc<Mutex<Vec<Ev>>>;
+
 struct Rig {
     engine: EngineHandle,
     p: Processor,
@@ -125,7 +128,7 @@ struct Rig {
     heard: Arc<Mutex<Vec<Ev>>>,
     revision: u64,
     /// r45 fix-engine (review E2) — each hosted track's own log, when they are kept apart.
-    logs: Option<Vec<(TrackId, Arc<Mutex<Vec<Ev>>>)>>,
+    logs: Option<Vec<(TrackId, Log)>>,
 }
 
 impl Rig {
