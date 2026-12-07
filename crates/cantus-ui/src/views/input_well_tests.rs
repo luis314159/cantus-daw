@@ -113,7 +113,11 @@ fn an_input_on_an_empty_strip_makes_an_armed_audio_track_in_one_step() {
     assert_eq!(t.name, "In 3-4");
     assert_eq!(of(p, s3).kind, Kind::Audio);
     app.undo();
-    assert_eq!(same_ids(app.project(), &before), before, "one undo step, exact");
+    assert_eq!(
+        same_ids(app.project(), &before),
+        before,
+        "one undo step, exact"
+    );
 }
 
 /// `p` with `before`'s id counter: ids handed out are never taken back (the bus's rule).
@@ -199,7 +203,11 @@ fn add_inputs_makes_a_strip_and_an_armed_track_each_in_one_step() {
     assert!(added.iter().all(|t| t.armed && t.input.is_some()));
     assert_eq!(app.bus.undo_label_key(), Some("cmd.add_inputs"));
     app.undo();
-    assert_eq!(same_ids(app.project(), &before), before, "one undo step, exact");
+    assert_eq!(
+        same_ids(app.project(), &before),
+        before,
+        "one undo step, exact"
+    );
 }
 
 #[test]

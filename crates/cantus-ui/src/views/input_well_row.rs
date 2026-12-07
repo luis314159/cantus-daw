@@ -128,7 +128,7 @@ pub fn delay_frames(app: &CantusApp, strip: StripId) -> (u32, u32) {
 }
 
 fn ms(app: &CantusApp, frames: i64) -> f64 {
-    frames as f64 * 1000.0 / (app.engine.sample_rate as f64).max(1.0)
+    frames as f64 * 1000.0 / app.engine.sample_rate.max(1.0)
 }
 
 /// What the row asked for this frame.

@@ -386,8 +386,8 @@ pub fn add_inputs_command(app: &mut CantusApp, picks: &[TrackInput]) -> Option<C
     free.reverse();
     let mut commands = Vec::with_capacity(picks.len() * 2);
     let mut strips_len = app.project().strips.len();
-    let mut tracks_len = app.project().tracks.len();
-    for input in picks {
+    let first_track = app.project().tracks.len();
+    for (tracks_len, input) in (first_track..).zip(picks) {
         let strip = match free.pop() {
             Some(s) => s,
             None => {
@@ -408,7 +408,6 @@ pub fn add_inputs_command(app: &mut CantusApp, picks: &[TrackInput]) -> Option<C
             index: tracks_len,
             track: Box::new(track),
         });
-        tracks_len += 1;
     }
     Some(Command::Batch {
         label_key: "cmd.add_inputs".into(),

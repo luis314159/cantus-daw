@@ -10,7 +10,8 @@
 //! its level, a compressor with look-ahead so the clock shows a delay), `panel-menu` (the
 //! panel's input menu open on a free strip), `inspector` (the inspector beside the mixer, the
 //! vocal's strip chosen), `inspector-menu` (its menu open), `instrument` (the panel on an
-//! instrument's strip). `--crop` also writes the panel's or the inspector's region alone at
+//! instrument's strip), `panel-delay` / `inspector-delay` (the clock's popover open, the
+//! strip offset −2.5 ms by hand). `--crop` also writes the panel's or the inspector's region alone at
 //! the picture's own pixels (`<name>-crop.png`), never magnified.
 
 use cantus_core::audio::TrackInput;
@@ -182,6 +183,15 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, o: &Opts) -> PathBuf {
         "insert-panel"
     };
     let menu = case.ends_with("-menu");
+    // `inspector-delay`, `panel-delay`: the clock's popover open, an offset set by hand.
+    let delay = case.ends_with("-delay");
+    if delay {
+        app.exec(Command::SetStripDelay {
+            id: chosen,
+            delay_ms: -2.5,
+        });
+    }
+    let part = if delay { "delay" } else { "input" };
     app.sync_engine();
     let mut audio = vec![0f32; 800 * 2];
     let points = vec2(SIZE.0 / zoom, SIZE.1 / zoom);
@@ -203,8 +213,8 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, o: &Opts) -> PathBuf {
         Some(&path),
         |f, _| {
             let mut ev = Vec::new();
-            if menu && f == 30 {
-                if let Some(r) = views::input_well::row::drawn(salt, "input", chosen) {
+            if (menu || delay) && f == 30 {
+                if let Some(r) = views::input_well::row::drawn(salt, part, chosen) {
                     let c = r.center();
                     at = Some(c);
                     ev.push(egui::Event::PointerMoved(c));
@@ -251,7 +261,7 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, o: &Opts) -> PathBuf {
         for r in views::input_well::row::drawn_all() {
             focus = focus.union(r.expand(4.0));
         }
-        if menu {
+        if menu || delay {
             if let Some(r) = ctx.memory(|m| {
                 m.areas()
                     .top_layer_id(egui::Order::Foreground)

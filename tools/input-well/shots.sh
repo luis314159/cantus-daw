@@ -18,7 +18,7 @@ for zoom in ${ZOOMS:-1.25}; do
   for lang in en es; do
     for paper in "" --paper; do
       "$exe" "$out" --crop --map --lang=$lang --zoom=$zoom $paper \
-        panel panel-menu inspector inspector-menu instrument
+        panel panel-menu inspector inspector-menu inspector-delay panel-delay instrument
       "$exe" "$out" --crop --map --lang=$lang --zoom=$zoom $paper --well panel
     done
   done
