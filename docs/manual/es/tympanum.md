@@ -84,6 +84,37 @@ pie** del charles en 95. Un kit grabado toca las grabaciones de sus articulacion
 paquete. Todos los micrófonos de un golpe tocan la misma toma, y una toma nunca repite la
 anterior en esa tecla.
 
+## Programarlo: una fila por pieza, y una parte desde las secciones de la canción
+
+<!-- r46:drum-song (ADR 0179) -->
+En el piano roll, las notas de un kit están en **una fila por pieza**: el bombo, la caja, el
+hi-hat, los toms, los platillos, con el bombo abajo. Una pieza de varios golpes está
+**plegada**, y las notas de todos sus golpes van en su fila. Un golpe que no es el principal
+de la pieza lleva su marca corta: **Ar** un golpe de aro, **F** un flam, **Ab** un hi-hat
+abierto. Las marcas que lleva la fila aparecen en su tecla. Haz clic en la flecha de la tecla
+para **desplegar** la pieza: sus golpes quedan debajo, cada uno en una fila con su nombre
+solo. Plegar y desplegar es un paso de deshacer, y se guarda con la canción.
+
+Dibujar en una fila plegada escribe el golpe principal de la pieza. **Golpe**, en la barra,
+elige otro para toda pieza que lo tenga, como el golpe de aro de la caja o la campana del
+ride. **Por pieza**, en la barra, lo apaga: una fila por golpe, por orden de nota.
+
+**Una parte de batería desde las secciones.** Nombra las secciones de la canción (intro,
+verso, estribillo…) en el carril sobre las pistas. Después, en el menú de una pista de
+batería, elige **Parte de batería desde las secciones…**. Cada nombre de sección se vuelve un
+**bloque**: un groove de la biblioteca de Cantus puesto bajo cada sección de ese nombre como
+clips enlazados, así que dos estribillos comparten un bloque. El carril de los bloques, bajo
+la pista, muestra cada bloque. Haz clic en un bloque para elegir:
+- su groove;
+- **Variar**, de −3 (más simple: menos notas fantasma, hi-hat más ralo, bombo más recto) a +3
+  (más cargado: notas fantasma, semicorcheas de hi-hat, anticipaciones de bombo, un acento de
+  hi-hat abierto). La caja en 2 y 4 y el primer tiempo siempre se quedan;
+- **Relleno cada** 4 u 8 compases, con su largo y un **crash** en el compás siguiente.
+
+Cada cambio vuelve a poner el bloque en un paso de deshacer. Un clip que editas a mano nunca
+se sobrescribe: dice *a mano*, su bloque muestra un punto ámbar, y su menú ofrece *Volver al
+groove del bloque* o *Sacar del bloque*.
+
 ## La vista Mezclador
 
 **Mezclador**, arriba en la ventana, muestra los micrófonos del kit:

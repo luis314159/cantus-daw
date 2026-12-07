@@ -80,6 +80,36 @@ Tympanum follows the General MIDI drum map (kick on 36, snare on 38, closed hat 
 recorded kit plays its pack's own recordings of its articulations. Every microphone of a hit
 plays the same take, and a take never repeats the one before it on that key.
 
+## Programming it: a row per piece, and a part from the song's sections
+
+<!-- r46:drum-song (ADR 0179) -->
+In the piano roll a kit's notes stand on **a row per piece**: the kick, the snare, the hi-hat,
+the toms, the cymbals, kick at the bottom. A piece of several strokes is **folded**, and
+every stroke's notes are on its row. A stroke that is not the piece's main one carries its
+short mark: **RS** a rim shot, **F** a flam, **O** an open hi-hat. The marks the row holds
+are listed on its key. Click the arrow on the key to **unfold** the piece: its strokes then
+stand under it, each on a row named by the stroke alone. Folding and unfolding is one undo
+step, kept with the song.
+
+Drawing on a folded row writes the piece's main stroke. **Stroke** in the toolbar picks
+another for every piece that has it, such as the snare's rim shot or the ride's bell. **By
+piece** in the toolbar turns this off: one row per stroke, ordered by note.
+
+**A drum part from the song's sections.** Name the song's sections (intro, verse, chorus…)
+in the lane over the tracks. Then, on a drum track's menu, choose **Drum part from
+sections…**. Every section name becomes a **block**: a groove from Cantus's library laid
+under every section of that name as linked clips, so two choruses share one block. The
+blocks lane under the track shows each block. Click a block to choose:
+- its groove;
+- **Vary**, from −3 (simpler: fewer ghost notes, thinner hats, a straighter kick) to +3
+  (busier: ghost notes, hat sixteenths, kick pickups, an open-hat accent). The backbeat and
+  the downbeat always stay;
+- **Fill every** 4 or 8 bars, with the fill's length and a **crash** on the bar after it.
+
+Every change lays the block again in one undo step. A clip you edit by hand is never
+overwritten: it says *by hand*, its block shows an amber dot, and its menu offers *Back to
+the block's groove* or *Take out of the block*.
+
 ## The Mixer view
 
 **Mixer** at the top of the window shows the kit's microphones:

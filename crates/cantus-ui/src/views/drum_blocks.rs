@@ -241,8 +241,13 @@ pub fn open_block(ctx: &egui::Context) -> Option<(TrackId, String)> {
 /// Open the settings of `track`'s block `name` (`None` closes them).
 pub fn set_open_block(ctx: &egui::Context, which: Option<(TrackId, String)>) {
     ctx.data_mut(|d| match which {
-        Some(w) => d.insert_temp(open_id(), w),
-        None => d.remove::<(TrackId, String)>(open_id()),
+        Some(w) => {
+            d.insert_temp(open_id(), w);
+        }
+        None => {
+            d.remove::<(TrackId, String)>(open_id());
+            d.remove::<Rect>(egui::Id::new("drum-blocks-anchor"));
+        }
     });
 }
 

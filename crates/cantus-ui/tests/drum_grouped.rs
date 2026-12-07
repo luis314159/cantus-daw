@@ -74,11 +74,12 @@ impl Roll {
             ..Default::default()
         };
         let a = &mut self.a;
-        let _ = self.ctx.run_ui(input, |ui| {
+        let mut out = self.ctx.run_ui(input, |ui| {
             egui::CentralPanel::default()
                 .frame(egui::Frame::NONE)
                 .show(ui, |ui| views::piano_roll::show(a, ui));
         });
+        out.textures_delta.clear();
     }
 
     fn button(&mut self, at: Pos2, pressed: bool) {
@@ -102,7 +103,9 @@ impl Roll {
         self.frame(vec![Event::PointerMoved(from)]);
         self.button(from, true);
         for i in 1..=6 {
-            self.frame(vec![Event::PointerMoved(from + (to - from) * (i as f32 / 6.0))]);
+            self.frame(vec![Event::PointerMoved(
+                from + (to - from) * (i as f32 / 6.0),
+            )]);
         }
         self.button(to, false);
         self.time += 1.0;
@@ -127,7 +130,15 @@ impl Roll {
 
     fn notes(&self) -> Vec<Note> {
         let (t, c) = first(&self.a);
-        let mut n = self.a.project().track(t).unwrap().clip(c).unwrap().notes.clone();
+        let mut n = self
+            .a
+            .project()
+            .track(t)
+            .unwrap()
+            .clip(c)
+            .unwrap()
+            .notes
+            .clone();
         n.sort_by_key(|n| (n.start, n.pitch));
         n
     }
@@ -150,7 +161,8 @@ fn kit(hits: &[(u8, i64)]) -> Project {
     t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::AcousticDrums));
     let mut c = p.make_clip("Groove", Ticks::ZERO, Ticks::beats(4));
     for (k, b) in hits {
-        c.notes.push(p.make_note(Ticks::beats(*b), Ticks(PPQ / 8), *k, 100));
+        c.notes
+            .push(p.make_note(Ticks::beats(*b), Ticks(PPQ / 8), *k, 100));
     }
     t.clips.push(c);
     p.tracks.push(t);
@@ -171,7 +183,10 @@ fn a_kits_strokes_stand_on_one_folded_row_per_piece() {
         assert!(rows.contains(&k), "{k}: {rows:?}");
     }
     for k in [40u8, 46, 37, 44] {
-        assert!(!rows.contains(&k), "{k} has a row while its piece is folded: {rows:?}");
+        assert!(
+            !rows.contains(&k),
+            "{k} has a row while its piece is folded: {rows:?}"
+        );
     }
     // The rim shot's note stands on the snare's row, the open hat's on the hi-hat's.
     assert_eq!(r.at(40, 3.0).y, r.at(38, 3.0).y);
@@ -193,7 +208,10 @@ fn drawing_on_a_folded_row_writes_the_main_stroke_or_the_brushs() {
     let mut r = Roll::open(groove());
     let p = r.at(38, 2.05);
     r.click(p);
-    assert!(r.notes().iter().any(|n| n.pitch == 38 && n.start == Ticks::beats(2)));
+    assert!(r
+        .notes()
+        .iter()
+        .any(|n| n.pitch == 38 && n.start == Ticks::beats(2)));
     // The stroke brush: a rim shot on the snare's folded row.
     gg::set_stroke(&mut r.a, "rimshot");
     r.frame(vec![]);
@@ -208,7 +226,10 @@ fn drawing_on_a_folded_row_writes_the_main_stroke_or_the_brushs() {
     // A brush the piece lacks writes its main stroke: the kick has no rim shot.
     let p = r.at(36, 3.05);
     r.click(p);
-    assert!(r.notes().iter().any(|n| n.pitch == 36 && n.start == Ticks::beats(3)));
+    assert!(r
+        .notes()
+        .iter()
+        .any(|n| n.pitch == 36 && n.start == Ticks::beats(3)));
     // Moving a stroke along its folded row keeps the stroke.
     let before = r.notes().len();
     let from = r.at(40, 3.06);
@@ -243,12 +264,20 @@ fn a_pieces_fold_mark_unfolds_it_in_one_undo_step() {
     // Its head sits over its first stroke: no note is drawn on it; a click on it folds.
     let head = axis.lane_of(38).unwrap() + 1;
     assert!(axis.is_head(head));
-    let key_h = r.a.piano_roll.last_key_h;
+    let key_h = r.at(40, 2.5).y - r.at(38, 2.5).y; // the rows' pitch: the rim shot under the centre
     let on_head = pos2(r.at(38, 2.5).x, r.at(38, 2.5).y - key_h);
     let n = r.notes().len();
     r.click(on_head);
     assert_eq!(r.notes().len(), n, "a note drawn on a head");
-    assert!(r.a.project().track(t).unwrap().score.drum_folds.iter().any(|f| f.open));
+    assert!(r
+        .a
+        .project()
+        .track(t)
+        .unwrap()
+        .score
+        .drum_folds
+        .iter()
+        .any(|f| f.open));
     let p = pos2(60.0, on_head.y);
     r.click(p);
     assert!(!r.rows().contains(&40), "the head folds its piece");
@@ -298,7 +327,8 @@ fn a_hosted_general_midi_kit_groups_its_hats() {
     t.score.drum_names = views::drum_grid::gm_map();
     let mut c = p.make_clip("Groove", Ticks::ZERO, Ticks::beats(4));
     for (k, b) in [(36u8, 0i64), (38, 1), (42, 0), (46, 2), (44, 3)] {
-        c.notes.push(p.make_note(Ticks::beats(b), Ticks(PPQ / 8), k, 100));
+        c.notes
+            .push(p.make_note(Ticks::beats(b), Ticks(PPQ / 8), k, 100));
     }
     t.clips.push(c);
     p.tracks.push(t);

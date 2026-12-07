@@ -50,9 +50,16 @@ pub fn input(app: &mut CantusApp, ui: &egui::Ui, geo: &TimelineGeometry, lanes: 
     let Some((track, name)) = open_block(ui.ctx()) else {
         return;
     };
+    // Under the block clicked; else under the first section of its name in view.
     let anchor = ui
         .ctx()
         .data(|d| d.get_temp::<Rect>(Id::new("drum-blocks-anchor")))
+        .or_else(|| {
+            shown
+                .iter()
+                .find(|b| b.track == track && ds::key(&b.name) == ds::key(&name))
+                .map(|b| b.rect.intersect(lanes))
+        })
         .unwrap_or(lanes);
     settings(app, ui.ctx(), track, &name, anchor, s);
 }
