@@ -74,15 +74,44 @@ item 43; the owner's answers in `docs/round45/fl-answers.md` items 1 and 10; moc
      run on the real driver the settings name and never write the user's files. This is for the
      integrator's duplex check; I did not run it on a driver.
 
-## Tests
+## Tests (Windows, all with `RUSTFLAGS=-D warnings`)
 
-(Filled in at the end of the round: see the final section.)
+- **cantus-ui, the whole crate in batches** (`tools/test/ui-batches.sh`): 440 binaries, 3 334
+  passed. The 6 failures were `slate_window_golden`: the inspector's new input row moves every
+  section under it down one row, an intended change. They were re-blessed and looked at (the
+  test's header says so) and now pass 6/6. **The integrator re-blesses again if another branch
+  also moves these windows.**
+- `input_well_e2e`: 2 tests, both green 5 runs in a row (to the sample before the effects, to
+  the bit after them, every gesture one undo step).
+- Lib: 739 passed, including `views::input_well` (9).
+- cantus-engine:
+  - `strip_delay`: 5 new tests, green;
+  - `pdc`, `pdc_lazy`, `record_tap`, `recording`, `recording_latency`, `null_tests`,
+    `rt_memory`: green.
+- cantus-project: whole crate green.
+  - `schema97` is new.
+  - The newest-fixture tests now point at `v97.cantus`.
+- cantus-core: whole crate green, including `strip_delay_undo_and_redo_among_the_others`.
+- **Clippy** `--all-targets -D warnings` on cantus-core, cantus-engine, cantus-project and
+  cantus-ui: clean.
+- **rustfmt** `--check`: clean on every changed file.
+- **The display checker** (`tools/shots/check_displays.py`, ADR 0175) on the 48 + 8 shots: no
+  finding on this round's words. The *+ Ent* cut is gone: the well falls back to *+* and then
+  drops its chevron before a word is cut. The findings that remain are on what was there
+  before: the strips' M/S keys, the insert panel's empty *Slot n*, and the kit menus' band
+  headings at 4.1:1. In the menu and popover shots, the rows a popup covers are reported as
+  covered.
 
 ## Verified only in emulation
 
 - Every input, take and level: a fake 8-input device driven by hand. No real interface, driver
   or microphone was used, and no ASIO driver was loaded.
 - The pictures come from the CPU renderer, not a screen.
+- `tools/input-well/check.sh` (list / record on the real driver) was written and builds, but
+  I did not run it. It would open the driver the settings name, which may be ASIO.
+- Not done: no MCP tool for the input or the offset. The mixer's **+** key still adds a strip
+  directly; *Add inputs…* is in the desk's ▾ menu and in the add-track menu (the integrator's
+  OK).
 
 ## Left (owner only)
 

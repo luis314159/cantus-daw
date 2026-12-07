@@ -100,7 +100,7 @@ again and a later pick adds a new audio track beside it.
 
 ### 5. The well on every strip — a setting, off by default
 
-Settings ▸ Appearance ▸ *Strip input well*: Hidden (default) | Shown, with what it changes and a
+Settings ▸ Appearance ▸ *Strip input well*: *No well* (default) | *On every strip* (`owner_look_more::InputWell`; a new mixer row `Row::Input` under the head, never in Compact; with it the head's own arm dot gives way to the well's, one arm key), with what it changes and a
 live preview (ADR 0177 §7). Shown: under the strip's head, the arm dot and a well showing
 *In 1*, *In 1-2*, *—* on an instrument's strip, *+ In* on an empty one, and a 2-px input meter
 under it while armed (mock-up m1).
@@ -118,7 +118,41 @@ In the mixer's **+** menu and the add-track menu: tick several inputs (mono or p
 
 ## What the tests hold
 
-`views/input_well_tests.rs`: what a strip is read as; the menu's order, bands, taken rows and
-the no-device case; a pick on an empty strip and on an instrument's strip (one undo step,
-exact); a pick on an audio strip keeps its monitor and trim; the pickup flips the tap. (The
-end-to-end test through `CantusApp::assemble`, the setting's restart and the shots follow.)
+- `cantus-ui` `views/input_well_tests.rs` (9 tests):
+  - what a strip is read as;
+  - the menu's order, bands, taken rows (overlapping pairs too) and the no-device case;
+  - a pick on an empty strip and on an instrument's strip, one undo step each, undone exactly;
+  - a pick on an audio strip keeps its monitor and trim, and *(none)* follows ADR 0025's rule;
+  - the pickup flips the tap;
+  - *Add inputs…* makes one strip and one armed track per input (new strips past the free
+    ones), one undo step;
+  - the ticks come back pairs first.
+- `cantus-ui/tests/input_well_e2e.rs`, through `CantusApp::assemble` with a fake interface of
+  eight inputs (`EngineHandle::attach_fake_input`):
+  - **Four inputs on four strips:** two free strips from the insert panel's menu, a pair by
+    *Add inputs…* in the desk menu, one from the inspector on an instrument's strip. Each is
+    one undo step, undone exactly (the id counter aside) and redone.
+  - The inspector's pickup puts the new track after the effects.
+  - A pass through the app's record button:
+    - each before-the-effects take is its own input channel, frame by frame;
+    - the four takes are placed alike and the recording latency is the 5-ms look-ahead's
+      240 frames;
+    - the after-the-effects take is the strip's insert output to the bit (as the master
+      played it, 240 frames later).
+  - The offset typed in the clock's popover is one undo step.
+  - The strip well's setting is chosen in Settings ▸ Appearance, the desk draws it, and it
+    is kept across a restart.
+  - Run five times in a row: green each time.
+- `cantus-engine/tests/strip_delay.rs`:
+  - 0 ms touches no sample, offline and live, and asks no latency;
+  - a later strip is its own signal exactly 120 frames later at blocks of 64, 333, 512 and
+    1024, and makes nothing wait;
+  - an earlier lead equals a later bass, to the bit, with the latency moved by 120 frames
+    (4 800 at −100 ms);
+  - offline equals real time at irregular blocks;
+  - an earlier strip moves a take's plug-in latency by as much, and a later one does not.
+- `cantus-project/tests/schema97.rs`: every older fixture reads 0 ms; v97's offset is kept,
+  and only the strip that chose writes it.
+- `cantus-core/tests/undo_invariants.rs` `strip_delay_undo_and_redo_among_the_others` (marked
+  `r46:input-well`): in range, clamped, refused for not-finite and for a missing strip; undo
+  all and redo all exact.
