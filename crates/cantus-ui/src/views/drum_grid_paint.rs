@@ -175,6 +175,7 @@ pub fn plain_label(g: &GLane) -> bool {
 /// A note of `key` on a grouped lane: on a folded lane, a stroke past the main one reads as
 /// [`STROKE_LOOK`] says. `fill` the note's fill, `ink` its name's colour, `room` the
 /// grid's ground (for the hollow shades).
+#[allow(clippy::too_many_arguments)]
 pub fn note_mark(
     b: &mut Brush,
     r: Rect,

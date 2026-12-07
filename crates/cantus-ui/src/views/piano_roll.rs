@@ -1099,7 +1099,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             // r46:drum-song — a piece's key folds or unfolds it (a folded key's fold mark;
             // a head anywhere); elsewhere the key plays its row.
             if !crate::views::drum_grid_paint::key_click(
-                app, &geo.axis, lane, f.keys, pos, &s, track_id,
+                app, geo.axis, lane, f.keys, pos, &s, track_id,
             ) {
                 app.audition(track_id, geo.axis.pitch(lane));
             }

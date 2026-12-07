@@ -54,7 +54,7 @@ fn groove() -> Project {
     t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::AcousticDrums));
     let mut c = p.make_clip("Groove", Ticks::ZERO, Ticks::beats(8));
     let s16 = PPQ / 4;
-    let mut hit = |p: &mut Project, c: &mut Clip, k: u8, step: i64, v: u8| {
+    let hit = |p: &mut Project, c: &mut Clip, k: u8, step: i64, v: u8| {
         c.notes
             .push(p.make_note(Ticks(s16 * step), Ticks(s16), k, v));
     };

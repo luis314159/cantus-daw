@@ -8,7 +8,10 @@ use cantus_core::Track;
 
 /// General MIDI's pieces of more than one key, the main stroke first (key, stroke id). A key
 /// not here is a piece of its own. The ride's 59 is a second ride, not a stroke of the first.
-const GM_GROUPS: &[(&str, PieceKind, &[(u8, &str)])] = &[
+/// A piece's id, its kind and its strokes (key, stroke id).
+type GmGroup = (&'static str, PieceKind, &'static [(u8, &'static str)]);
+
+const GM_GROUPS: &[GmGroup] = &[
     ("kick", PieceKind::Kick, &[(36, "std"), (35, "acoustic")]),
     (
         "snare",
@@ -52,7 +55,7 @@ const GM_GROUPS: &[(&str, PieceKind, &[(u8, &str)])] = &[
 fn gm_kind(key: u8) -> PieceKind {
     match key {
         35 | 36 => PieceKind::Kick,
-        37 | 38 | 39 | 40 => PieceKind::Snare,
+        37..=40 => PieceKind::Snare,
         42 | 44 | 46 => PieceKind::HiHat,
         41 | 43 => PieceKind::FloorTom,
         45 | 47 | 48 | 50 => PieceKind::RackTom,
