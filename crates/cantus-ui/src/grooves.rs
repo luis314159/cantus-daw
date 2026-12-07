@@ -10,7 +10,7 @@ use crate::i18n::t;
 use cantus_core::drumgroove::{DrumGroove, Role, MINE};
 use cantus_core::drumgroove_kit::{place, KitMap};
 use cantus_core::drumgroove_text as text;
-use cantus_core::inst::tympanum::{cmd as tymp_cmd, KitRef, KIT_KEY};
+use cantus_core::inst::tympanum::KIT_KEY;
 use cantus_core::{
     ClipId, Command, InstrumentKind, InstrumentSpec, NativeSpec, Ticks, Track, TrackId,
 };
@@ -137,24 +137,10 @@ pub fn rename_user(dir: &Path, g: &DrumGroove, name: &str) -> std::io::Result<Dr
     Ok(saved)
 }
 
-/// The kit a track plays a groove on: Tympanum's pieces and articulations; else the
-/// track's drum names (its own, its instrument's map); else General MIDI's.
+/// The kit a track plays a groove on — one function for the panel and song blocks alike
+/// (r46:drum-song, the integrated review's finding 8): `drumgroove_kit::for_track`.
 pub fn kit_map(track: &Track) -> KitMap {
-    if let InstrumentSpec::Native(n) = &track.instrument {
-        if n.kind == InstrumentKind::AcousticDrums {
-            if let Some(def) = tymp_cmd::definition(&KitRef::of(n)) {
-                return KitMap::tympanum(&def);
-            }
-        }
-    }
-    let names = crate::views::drum_grid::names(track);
-    if !names.is_empty() {
-        let m = KitMap::from_names(&names);
-        if m.has_own(Role::Kick) || m.has_own(Role::Snare) {
-            return m;
-        }
-    }
-    KitMap::gm()
+    cantus_core::drumgroove_kit::for_track(track)
 }
 
 /// Whether a track plays drums (a kit, a drum map, drum names).

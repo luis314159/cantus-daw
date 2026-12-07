@@ -265,6 +265,52 @@ fn spread_toms(m: &mut KitMap, keys: &[u8]) {
     }
 }
 
+/// r46:drum-song (ADR 0179, the integrated review's finding 8) — **the** kit a track plays a
+/// groove on, for the Grooves panel and song blocks alike: Tympanum's pieces and
+/// articulations; else the track's drum names (its own map, then its instrument's) when they
+/// name a kick or a snare; else General MIDI's, with whatever roles the names do give on
+/// their own keys (a sampler that names only its shaker still plays its kick on 36).
+pub fn for_track(track: &crate::model::Track) -> KitMap {
+    use crate::instrument::InstrumentSpec;
+    if let InstrumentSpec::Native(n) = &track.instrument {
+        if n.kind == crate::inst::InstrumentKind::AcousticDrums {
+            let kit = crate::inst::tympanum::KitRef::of(n);
+            if let Some(def) = crate::inst::tympanum::cmd::definition(&kit) {
+                return KitMap::tympanum(&def);
+            }
+        }
+    }
+    let mut names: Vec<(u8, String)> = track
+        .score
+        .drum_names
+        .iter()
+        .map(|d| (d.key, d.name.clone()))
+        .collect();
+    let profile =
+        crate::play_profile_inst::profile_of(&track.instrument, track.tech_map.as_deref());
+    for k in &profile.key_names {
+        if !names.iter().any(|(key, _)| *key == k.key) {
+            names.push((k.key, k.name.clone()));
+        }
+    }
+    if names.is_empty() {
+        return KitMap::gm();
+    }
+    let named = KitMap::from_names(&names);
+    if named.has_own(Role::Kick) || named.has_own(Role::Snare) {
+        return named;
+    }
+    let mut gm = KitMap::gm();
+    for r in Role::ALL {
+        if named.has_own(r) {
+            if let Some(f) = named.figure(r) {
+                gm.set(r, f);
+            }
+        }
+    }
+    gm
+}
+
 /// The role a General MIDI drum key is (and Tympanum's keys past GM's, ADR 0124).
 pub fn gm_role(key: u8) -> Option<Role> {
     use Role::*;

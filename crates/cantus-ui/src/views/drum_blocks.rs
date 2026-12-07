@@ -76,11 +76,11 @@ pub fn layout(app: &CantusApp, geo: &TimelineGeometry, lanes: Rect) -> Vec<Shown
             if x1 < lanes.left() || x0 > lanes.right() {
                 continue;
             }
+            // A clip of this section edited by hand, or deleted (a hole).
             let edited = part.laid.iter().any(|l| {
-                l.block == ds::key(&block.name)
-                    && l.start >= s.start
-                    && l.start < s.end()
-                    && track.clip(l.clip).is_some_and(|c| part.edited(c))
+                l.section == s.id
+                    && l.block == ds::key(&block.name)
+                    && track.clip(l.clip).is_none_or(|c| part.edited(p, c))
             });
             out.push(Shown {
                 track: track.id,
@@ -134,7 +134,7 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lanes: Rect
             t.grid_strong,
         );
     }
-    let open = open_block(b.ctx());
+    let open = open_block(b.ctx(), app);
     for blk in layout(app, geo, lanes) {
         let Some(track) = app.project().track(blk.track) else {
             continue;
@@ -235,19 +235,24 @@ fn open_id() -> egui::Id {
     egui::Id::new("drum-blocks-open")
 }
 
-/// The block whose settings are open, if any: its track and name.
-pub fn open_block(ctx: &egui::Context) -> Option<(TrackId, String)> {
-    ctx.data(|d| d.get_temp::<(TrackId, String)>(open_id()))
+/// The block whose settings are open, if any: its track and name — only in the project
+/// they were opened in (the app's epoch: a song opened since closes them, the review's C4)
+/// and while that track still has a part with that block.
+pub fn open_block(ctx: &egui::Context, app: &CantusApp) -> Option<(TrackId, String)> {
+    let (track, name, epoch) = ctx.data(|d| d.get_temp::<(TrackId, String, u64)>(open_id()))?;
+    (epoch == app.epoch
+        && ds::part_of(app.project(), track).is_some_and(|p| p.block(&name).is_some()))
+    .then_some((track, name))
 }
 
 /// Open the settings of `track`'s block `name` (`None` closes them).
-pub fn set_open_block(ctx: &egui::Context, which: Option<(TrackId, String)>) {
+pub fn set_open_block(ctx: &egui::Context, app: &CantusApp, which: Option<(TrackId, String)>) {
     ctx.data_mut(|d| match which {
-        Some(w) => {
-            d.insert_temp(open_id(), w);
+        Some((t, n)) => {
+            d.insert_temp(open_id(), (t, n, app.epoch));
         }
         None => {
-            d.remove::<(TrackId, String)>(open_id());
+            d.remove::<(TrackId, String, u64)>(open_id());
             d.remove::<Rect>(egui::Id::new("drum-blocks-anchor"));
         }
     });
@@ -261,7 +266,7 @@ pub fn edited(project: &Project, track: TrackId, clip: ClipId) -> bool {
     ) else {
         return false;
     };
-    part.edited(c)
+    part.edited(project, c)
 }
 
 /// The room «a mano» takes at a clip's title's right, when `clip` is a block's clip edited
@@ -284,16 +289,40 @@ pub fn clip_mark(b: &mut Brush, room: Rect, s: &Style) {
 
 // ---- actions (each one undo step) ------------------------------------------------------
 
-/// Lay `part` (all its blocks, or the block `only`; `force` laid again even if edited).
+/// What laid clips are called: the grooves' names in the interface's language, as the
+/// Grooves panel names its clips (the review's C5).
+pub fn naming() -> ds::Naming {
+    ds::Naming {
+        groove: crate::grooves::clip_name,
+        crash: t("drum_song.crash"),
+    }
+}
+
+/// Lay `part` (all its blocks, or the block `only`; `force` laid again even if edited by
+/// hand). Says why when it cannot, and what it could not lay (never a silent failure, never
+/// an empty undo step).
 pub fn lay(app: &mut CantusApp, part: &DrumPart, only: Option<&str>, force: &[ClipId]) -> bool {
-    let (cmd, next, plan) = ds::lay_command(app.project(), part, only, force);
+    let (cmd, next, plan) = ds::lay_command(app.project(), part, only, force, &naming());
+    if let Some(why) = plan.refused {
+        app.set_status(t(why));
+        return false;
+    }
+    let Some(cmd) = cmd else {
+        app.set_status(t("drum_song.nothing_to_lay"));
+        return false;
+    };
     app.bus.reserve_ids(next);
-    let ok = app.exec(cmd);
-    if ok && !plan.missing.is_empty() {
+    if !app.exec(cmd) {
+        app.set_status(t("drum_song.refused.other"));
+        return false;
+    }
+    if !plan.held.is_empty() {
+        app.set_status(tf("drum_song.held", &[("n", &plan.held.len())]));
+    } else if !plan.missing.is_empty() {
         let roles: Vec<String> = plan.missing.iter().map(|r| t(&r.label_key())).collect();
         app.set_status(tf("drum_song.missing", &[("roles", &roles.join(", "))]));
     }
-    ok
+    true
 }
 
 /// *Drum part from sections*: a block for every section name (the ones the part has kept,
@@ -351,7 +380,8 @@ pub fn set_block(
     lay(app, &part, Some(&only), &[])
 }
 
-/// *Back to the block's groove*: a clip edited by hand laid again from its block.
+/// *Back to the block's groove*: a clip edited by hand laid again from the block of the
+/// section it lies in now (never another block's whole part, the review's C8).
 pub fn back_to_block(app: &mut CantusApp, track: TrackId, clip: ClipId) -> bool {
     let Some(part) = ds::part_of(app.project(), track).cloned() else {
         return false;
@@ -359,7 +389,26 @@ pub fn back_to_block(app: &mut CantusApp, track: TrackId, clip: ClipId) -> bool 
     let Some(l) = part.laid_of(clip).cloned() else {
         return false;
     };
-    lay(app, &part, Some(&l.block), &[clip])
+    let home = app
+        .project()
+        .section(l.section)
+        .map(|s| s.name.clone())
+        .filter(|n| part.block(n).is_some());
+    let Some(home) = home else {
+        app.set_status(t("drum_song.no_block_here"));
+        return false;
+    };
+    lay(app, &part, Some(&home), &[clip])
+}
+
+/// *Back to the block's groove* for a whole block: every clip of its sections edited by
+/// hand, and every one the user deleted, laid again (one undo step).
+pub fn block_back(app: &mut CantusApp, track: TrackId, name: &str) -> bool {
+    let Some(part) = ds::part_of(app.project(), track).cloned() else {
+        return false;
+    };
+    let force = ds::block_edits(app.project(), &part, name);
+    lay(app, &part, Some(name), &force)
 }
 
 /// *Take out of the block*: the clip stays as it is and the block forgets it.
@@ -374,11 +423,23 @@ pub fn take_out(app: &mut CantusApp, track: TrackId, clip: ClipId) -> bool {
     })
 }
 
-/// *Remove the drum part*: the blocks go; their clips stay as clips.
+/// *Remove the drum part*: the blocks go, and so do the clips they laid that nobody edited
+/// (one undo step); clips edited by hand stay, as the user's own (the review's finding 1).
 pub fn remove_part(app: &mut CantusApp, track: TrackId) -> bool {
-    app.exec(cantus_core::Command::SetDrumPart { track, part: None })
+    match ds::remove_command(app.project(), track) {
+        Some(cmd) => app.exec(cmd),
+        None => false,
+    }
+}
+
+/// A section renamed, its drum blocks carried with it (one undo step; the review's C8).
+pub fn rename_section(app: &mut CantusApp, id: cantus_core::SectionId, name: &str) -> bool {
+    match ds::rename_section(app.project(), id, name) {
+        Some(cmd) => app.exec(cmd),
+        None => false,
+    }
 }
 
 #[path = "drum_blocks_ui.rs"]
 mod ui_of;
-pub use ui_of::{clip_menu, input, track_menu};
+pub use ui_of::{clip_menu, input, list_room, track_menu};

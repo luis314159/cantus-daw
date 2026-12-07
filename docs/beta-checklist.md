@@ -1567,10 +1567,10 @@ ya no aplican (el ride que se oye ahí es el grabado).
   tecla *Caja*: ¿se despliega con sus golpes debajo («Centro», «Golpe de aro», «Flam»…)? Elige
   *Golpe: Golpe de aro* en la barra y dibuja en la fila plegada: ¿suena el aro? Apaga *Por
   pieza*: ¿vuelve la rejilla de antes? Cierra y abre Cantus: ¿se recuerda?
-- [ ] **Una parte desde las secciones.** Una canción con secciones Intro / Verso / Estribillo
-  / Verso / Estribillo; en el menú de la pista de batería, *Parte de batería desde las
+- [ ] **Una parte desde las secciones.** Una canción con secciones Intro / Estrofa / Estribillo
+  / Estrofa / Estribillo; en el menú de la pista de batería, *Parte de batería desde las
   secciones…*. ¿Suena como una batería que sigue la canción? En el carril bajo la pista, haz
-  clic en *Verso*: *Variar +2* y *Relleno cada 4 compases* con *Crash*. ¿Suena más cargado y
+  clic en *Estrofa*: *Variar +2* y *Relleno cada 4 compases* con *Crash*. ¿Suena más cargado y
   con un relleno al final de cada frase, sin tocar el resto? ¿Los rellenos y el crash caen
   donde un baterista los pondría? **Por qué**: las pruebas miden notas e inicios de golpe; si
   suena a baterista solo lo dice el oído.

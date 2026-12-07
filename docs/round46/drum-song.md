@@ -138,6 +138,81 @@ ADR 0179 · schema 99 · branch `r46/drum-song`. Built on `grooves`' types (merg
 - **«a mano»** is drawn in the theme's `highlight` token. The kit has no amber token;
   `highlight` is blue in Slate Lapis.
 
+## The integrated review's fixes (`r46/drum-song-2`, from `r46/integration`)
+
+Each finding now has a test that reproduces it the way a user meets it, and the rules are
+written in ADR 0179's amendment. The root cause of 1–5: `plan` saw only its own records.
+
+1. **Remove the part, make it again: drums doubled.**
+   - *Quitar la parte de batería* now takes the part's unedited clips with it, in one step
+     (`remove_command`).
+   - Any clip left on the track now holds its slot.
+   - Test: `f1_…`.
+2. **A section renamed, another block laid over its old clips.**
+   - A clip belongs to the block of the section it lies in *now*. Laying that block replaces
+     the stale clips; a section with no block keeps its clips.
+   - Tests: `f2_…`, `c8_a_section_with_no_block…`.
+3. **A split clip put back laid a full slot over the right half.**
+   - Windows are trimmed to the free spans, with the content offset kept.
+   - Test: `f3_…`.
+4. **A deleted laid clip came back.**
+   - It is a *hole*: held until *Volver al groove del bloque*, either per clip or for the
+     whole block from its settings («Volver al groove del bloque (n editados)»).
+   - The block's dot shows it.
+   - Test: `f4_…`.
+5. **Ripple marked every later clip «a mano».**
+   - Records keep their place from their section's start, so a section moved with its clips
+     needs no rewrite.
+   - Test: `f5_…`.
+8. **Two kit maps.**
+   - There is one now, `drumgroove_kit::for_track`, used by both the panel
+     (`grooves::kit_map`) and the blocks.
+   - Tests: `f8_…` (core) and the e2e `the_grooves_panel_and_the_blocks_use_one_kit_map`
+     (the same notes from both).
+9. **Parts outliving their track.**
+   - `RemoveTrack` carries the part away, and its inverse is a batch that brings both back.
+   - `SetDrumPart(None)` is accepted for a missing track.
+   - The load repair (`drumsong::repair`, called from `format.rs`) drops parts of missing
+     tracks, duplicates and invalid blocks, and sorts the parts.
+   - A one-tick groove is refused; the bounds are 1/16 … 64 bars, 20 000 records and 20 000
+     clips per lay. Nothing is quadratic.
+   - The undo fuzz checks that no part outlives its track.
+   - Tests: `f9_…`, `a_crafted_one_tick_groove…`, `a_crafted_drum_part_is_repaired_on_load`.
+10. **The v99 fixture now carries a drum part.**
+    - A General MIDI track with blocks, a fill with a crash, and records.
+    - `schema_99_keeps_a_drum_part_that_lays_again_identically`.
+    - The schema note and `migrate_98_to_99`'s docs name `drum_parts`.
+12. **Long section names.**
+    - Matching uses the same key cut to 80 characters.
+    - A refusal always puts a status line with its reason (`drum_song.refused.*`), and
+      `lay_command` never returns an empty batch.
+    - Test: `f12_…`.
+
+**The addendum:**
+- **C2**, a clip grown over a fill:
+  - The plan lays what does not collide (the fill's free half) and reports what it held.
+  - A crash gives way only to user-made or edited clips and holes.
+  - Test: `c2_…`.
+- **C4**, the settings popup:
+  - It is keyed by the app's project epoch and closes when its part or block is gone; it
+    never reattaches after File ▸ Open (no `app.rs` change was needed).
+  - Changes never run an empty batch.
+  - E2e test: `the_block_settings_close_when_their_part_or_project_goes`.
+- **C5**, names:
+  - Laid clips are named by the caller's `Naming`: `grooves::clip_name` and «Crash».
+  - E2e test: `laid_clips_are_named_in_the_interfaces_language` (en, es).
+- **C8**, renames:
+  - `rename_section` renames the section and carries every part's block in one batch: the
+    section joins an existing block of the new name, a shared block is copied, a lone block
+    is renamed.
+  - The arrangement's rename field uses it.
+  - *Volver al groove* lays the clip's section's block only.
+  - Test: `c8_a_renamed_section_carries_its_block…`.
+- **C9**, the groove list:
+  - It scrolls inside 60 % of the window.
+  - E2e test: `a_long_groove_list_scrolls_inside_the_window` (60 grooves).
+- **Terminology:** «Estrofa» in the Spanish manual and in the checklist.
+
 ## Verified only in emulation
 
 - Every test drives the app through `CantusApp::assemble`, the roll's and the

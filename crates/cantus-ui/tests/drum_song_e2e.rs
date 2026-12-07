@@ -178,7 +178,10 @@ fn a_drum_part_from_sections_varies_fills_keeps_a_hand_edit_and_undoes_to_the_bi
         .filter(|l| l.kind == ds::LaidKind::Fill)
         .collect();
     assert_eq!(fills.len(), 2);
-    let ends: Vec<Ticks> = fills.iter().map(|f| f.start + f.length).collect();
+    let ends: Vec<Ticks> = fills
+        .iter()
+        .map(|f| ds::record_start(a.project(), f).unwrap() + f.length)
+        .collect();
     assert_eq!(
         ends,
         vec![b(8), b(12)],
@@ -271,4 +274,111 @@ fn the_part_is_kept_with_the_song() {
         .file
         .project;
     assert_eq!(back.drum_parts, a.project().drum_parts);
+}
+
+/// r46:drum-song (review C4) — a block's settings close when their part goes and when another
+/// song comes in (they never reattach to another project's track of the same id).
+#[test]
+fn the_block_settings_close_when_their_part_or_project_goes() {
+    let mut a = assembled(song());
+    let t = a.project().tracks[0].id;
+    assert!(drum_blocks::make_part(&mut a, t));
+    let ctx = egui::Context::default();
+    drum_blocks::set_open_block(&ctx, &a, Some((t, "Verse".into())));
+    assert!(drum_blocks::open_block(&ctx, &a).is_some());
+    assert!(drum_blocks::remove_part(&mut a, t));
+    assert!(
+        drum_blocks::open_block(&ctx, &a).is_none(),
+        "its part is gone"
+    );
+    a.undo();
+    assert!(
+        drum_blocks::open_block(&ctx, &a).is_some(),
+        "and back with it"
+    );
+    let other = song();
+    assert!(a.exec(Command::ReplaceProject {
+        project: Box::new(other),
+    }));
+    assert!(
+        drum_blocks::open_block(&ctx, &a).is_none(),
+        "another song: closed, even if a track has the same id"
+    );
+}
+
+/// r46:drum-song (review C5) — laid clips are named in the interface's language, as the
+/// Grooves panel names its clips; a crash is «Crash» in both.
+#[test]
+fn laid_clips_are_named_in_the_interfaces_language() {
+    for lang in [cantus_ui::i18n::Locale::En, cantus_ui::i18n::Locale::Es] {
+        let mut a = assembled(song());
+        cantus_ui::i18n::set_locale(lang);
+        let t = a.project().tracks[0].id;
+        assert!(drum_blocks::make_part(&mut a, t));
+        let part = ds::part_of(a.project(), t).unwrap().clone();
+        let verse = part.block("Verse").unwrap();
+        let want = cantus_ui::grooves::clip_name(&verse.groove);
+        let names: Vec<String> = part
+            .laid
+            .iter()
+            .filter(|l| l.block == "verse")
+            .filter_map(|l| a.project().tracks[0].clip(l.clip))
+            .map(|c| c.name.clone())
+            .collect();
+        assert!(
+            !names.is_empty() && names.iter().all(|n| *n == want),
+            "{lang:?}: {names:?}"
+        );
+        cantus_ui::i18n::set_locale(cantus_ui::i18n::Locale::En);
+    }
+}
+
+/// r46:drum-song (review 8) — the Grooves panel and the song blocks lay a groove on the same
+/// keys of the same track: a sampler that names only its shaker plays the kick on 36 in both.
+#[test]
+fn the_grooves_panel_and_the_blocks_use_one_kit_map() {
+    use cantus_core::drumgroove::Role;
+    let mut p = Project::new("GM");
+    let mut t = p.make_track("Sampler");
+    t.score.drum_names = vec![cantus_core::notation::DrumName {
+        key: 82,
+        name: "Shaker".into(),
+    }];
+    let panel = cantus_ui::grooves::kit_map(&t);
+    let blocks = ds::kit_map(&t);
+    for r in Role::ALL {
+        assert_eq!(panel.key(r), blocks.key(r), "{r:?}");
+    }
+    assert_eq!(blocks.key(Role::Kick), Some(36));
+    let g = &cantus_core::drumgroove_lib::GrooveLib::builtin().all()[0];
+    let a = cantus_core::drumgroove_kit::place(g, &panel, Ticks::ZERO);
+    let b = cantus_core::drumgroove_kit::place(g, &blocks, Ticks::ZERO);
+    assert_eq!(a.notes, b.notes);
+}
+
+/// r46:drum-song (review C9) — a style with sixty grooves (saved ones added) is longer than
+/// the room its list may take: the list scrolls inside the window.
+#[test]
+fn a_long_groove_list_scrolls_inside_the_window() {
+    use cantus_ui::kit::menu::{Check, Item};
+    use cantus_ui::kit::text::Src;
+    let s = cantus_ui::kit::Style::current();
+    let names: Vec<String> = (0..60).map(|i| format!("Groove {i}")).collect();
+    let items: Vec<Item<'_>> = names
+        .iter()
+        .map(|n| Item::Action {
+            label: Src::Str(n),
+            check: Check::None,
+            shortcut: None,
+            submenu: false,
+            enabled: true,
+        })
+        .collect();
+    let screen = 900.0;
+    let room = drum_blocks::list_room(screen, &s);
+    assert!(room < screen, "the list stays inside the window");
+    assert!(
+        cantus_ui::kit::menu::height_in(&items, &s) > room,
+        "sixty grooves need the scroll"
+    );
 }

@@ -90,3 +90,18 @@ drum_song.len.beat = 1 tiempo
 drum_song.len.half = Medio compás
 drum_song.len.bar = 1 compás
 drum_song.len.2bars = 2 compases
+
+# La revisión integrada (enmienda del ADR 0179): por qué no se pudo poner una parte, qué dejó.
+cmd.drum_part_remove = Quitar la parte de batería
+drum_song.refused.track = La pista de la parte de batería ya no está.
+drum_song.refused.blocks = La parte de batería tiene demasiados bloques.
+drum_song.refused.too_many = La parte de batería pondría demasiados clips (un groove demasiado corto para la canción).
+drum_song.refused.name = Un bloque necesita un nombre, de 80 caracteres como mucho.
+drum_song.refused.same_name = Dos bloques tienen el mismo nombre: un bloque suena bajo cada sección de su nombre.
+drum_song.refused.settings = Variar o Relleno cada de un bloque está fuera de rango.
+drum_song.refused.groove = El groove o el relleno de un bloque es demasiado corto o largo para ponerlo.
+drum_song.refused.other = No se pudo poner la parte de batería (la canción rechazó un paso); no cambió nada.
+drum_song.nothing_to_lay = La parte de batería ya está puesta tal cual.
+drum_song.held = Puesta alrededor de {n} tramo(s) hechos o editados a mano: se quedan como están.
+drum_song.no_block_here = La sección de este clip ya no tiene bloque: no hay de dónde ponerlo.
+drum_song.pop.back_all = Volver al groove del bloque ({n} editados)

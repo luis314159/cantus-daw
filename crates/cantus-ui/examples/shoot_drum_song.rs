@@ -216,7 +216,7 @@ fn shoot(path: &std::path::Path, part: &str, theme: &str, scale: f32) {
             cantus_ui::views::piano_roll::fit_clip(&mut app, t, c);
         }
         if part == "blocks-open" && frame == 3 {
-            drum_blocks::set_open_block(root.ctx(), Some((t, "Chorus".into())));
+            drum_blocks::set_open_block(root.ctx(), &app, Some((t, "Chorus".into())));
         }
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)

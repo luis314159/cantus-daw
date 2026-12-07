@@ -242,6 +242,13 @@ pub fn parse(text: &str, verify_integrity: bool) -> Result<LoadReport, FormatErr
             .get(id)
             .is_some_and(|f| m.is_valid(*f) && !m.is_empty())
     }); // r36:editor
+        // r46:drum-song — drum parts a command would refuse (a hand edit, a track gone): parts of
+        // missing tracks and duplicates dropped, a block with an absurd groove dropped, so a
+        // crafted file never makes a lay hang (ADR 0179's amendment).
+    let parts_repaired = cantus_core::drumsong::repair(&mut file.project);
+    if parts_repaired > 0 {
+        log::warn!("{parts_repaired} drum part item(s) a command would refuse dropped");
+    }
     let links_repaired = cantus_core::links::repair(&mut file.project);
     // A frozen target whose key is not what it holds (a hand edit): re-keyed, its render
     // made again (ADR 0064). After the links' repair, which may change what one holds.
@@ -1522,9 +1529,11 @@ fn migrate_97_to_98(_value: &mut Value) -> Result<(), String> {
 }
 
 /// Schema 99 (round 46, `drum-song`, ADR 0179): a track's score settings gain `drum_folds` —
-/// the drum grid's pieces the user folded or unfolded. Empty is what every older track meant
-/// (each piece as the grid starts it), so nothing is written; an older build must refuse a
-/// v99 file (it would drop the choice).
+/// the drum grid's pieces the user folded or unfolded — and the project gains
+/// `drum_parts`, the drum tracks' parts from the sections (their blocks, each a groove with
+/// *Vary* and fills, and the records of the clips they laid, kept from their sections'
+/// starts). Empty is what every older project meant, so nothing is written; an older build
+/// must refuse a v99 file (it would drop both).
 // r46:drum-song
 fn migrate_98_to_99(_value: &mut Value) -> Result<(), String> {
     Ok(())
@@ -2371,6 +2380,93 @@ mod tests {
             )
         );
         assert_eq!(read("v96.cantus"), (vec![], Some(TabStaff::TabOnly)));
+    }
+
+    /// r46:drum-song — Schema 99 (ADR 0179): the newest fixture's drum part loads (its blocks,
+    /// a fill, its records), every record names a clip that is there and not edited, and
+    /// laying it again lays the same notes in the same places.
+    #[test]
+    fn schema_99_keeps_a_drum_part_that_lays_again_identically() {
+        use cantus_core::drumsong as ds;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+        let r = parse(
+            &std::fs::read_to_string(dir.join("v99.cantus")).unwrap(),
+            true,
+        )
+        .unwrap();
+        assert!(r.integrity_verified);
+        let p = r.file.project;
+        assert_eq!(p.drum_parts.len(), 1);
+        let part = &p.drum_parts[0];
+        let track = p.track(part.track).expect("the part's track");
+        assert!(part.blocks.len() >= 2);
+        assert!(part
+            .blocks
+            .iter()
+            .any(|b| b.fill.every == 4 && !b.fills.is_empty()));
+        assert!(part.laid.iter().any(|l| l.kind == ds::LaidKind::Fill));
+        for l in &part.laid {
+            let c = track.clip(l.clip).expect("a laid clip");
+            assert!(!part.edited(&p, c), "{l:?}");
+        }
+        let seen = |p: &cantus_core::Project| {
+            let t = p.track(part.track).unwrap();
+            let mut v: Vec<(i64, i64, i64, u64)> = t
+                .clips
+                .iter()
+                .map(|c| {
+                    (
+                        c.start.0,
+                        c.length.0,
+                        c.offset.0,
+                        ds::content_hash(&c.notes),
+                    )
+                })
+                .collect();
+            v.sort_unstable();
+            v
+        };
+        let (cmd, next, plan) = ds::lay_command(&p, part, None, &[], &ds::Naming::plain());
+        assert!(plan.refused.is_none() && plan.held.is_empty(), "{plan:?}");
+        let mut q = p.clone();
+        q.next_id = next;
+        cmd.expect("a lay").apply(&mut q).unwrap();
+        assert_eq!(
+            seen(&q),
+            seen(&p),
+            "laid again, the same notes in the same places"
+        );
+    }
+
+    /// r46:drum-song — a crafted file's drum parts are repaired on load, never hung on: a
+    /// part of a track that is not there and a second part of one track dropped, a block
+    /// with a one-tick groove dropped.
+    #[test]
+    fn a_crafted_drum_part_is_repaired_on_load() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+        let text = std::fs::read_to_string(dir.join("v99.cantus")).unwrap();
+        let mut v: Value = serde_json::from_str(&text).unwrap();
+        let parts = v["project"]["drum_parts"].as_array().unwrap().clone();
+        let mut bad = parts[0].clone();
+        bad["blocks"][0]["groove"]["length"] = serde_json::json!(1);
+        let mut gone = parts[0].clone();
+        gone["track"] = serde_json::json!(987_654_321u64);
+        let mut twice = parts[0].clone();
+        twice["blocks"] = serde_json::json!([]);
+        v["project"]["drum_parts"] = serde_json::json!([bad, gone, twice]);
+        v.as_object_mut().unwrap().remove("integrity");
+        let r = parse(&serde_json::to_string(&v).unwrap(), false).unwrap();
+        let p = r.file.project;
+        assert_eq!(
+            p.drum_parts.len(),
+            1,
+            "one part per track, of a track that is there"
+        );
+        assert!(p.drum_parts[0].is_valid());
+        assert!(p.drum_parts[0]
+            .blocks
+            .iter()
+            .all(|b| b.groove.length >= cantus_core::drumsong::MIN_GROOVE));
     }
 
     /// r45:roll-views — Schema 94 (ADR 0172): the newest fixture keeps the first track's tab

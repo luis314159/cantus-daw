@@ -567,9 +567,8 @@ fn rename(app: &mut CantusApp, ui: &mut egui::Ui, geo: &TimelineGeometry, lane: 
             if let Some((_, text)) = app.arrangement.sections.rename.take() {
                 let name = text.trim().to_string();
                 if !name.is_empty() && name != sec.name {
-                    app.exec(Command::Arrange(ArrangeCommand::SetSection {
-                        section: Section { name, ..sec },
-                    }));
+                    // r46:drum-song — the drum parts' blocks follow the rename (one step).
+                    crate::views::drum_blocks::rename_section(app, sec.id, &name);
                 }
             }
         }

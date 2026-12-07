@@ -2,7 +2,7 @@
   "format": "cantus-project",
   "schema_version": 99,
   "app_version": "fixture",
-  "saved_at": 1796653363,
+  "saved_at": 1796675642,
   "project": {
     "name": "Fixture",
     "tempo_bpm": 96.0,
@@ -3809,6 +3809,1977 @@
         "frozen": {
           "content": "2753c165aa3d27c1be69163156036afae8a42dea8a3fa60572e05643a1071ae9"
         }
+      },
+      {
+        "id": 155,
+        "name": "Drums",
+        "color": {
+          "r": 201,
+          "g": 111,
+          "b": 158
+        },
+        "height": 1.0,
+        "icon": null,
+        "instrument": {
+          "type": "Firmus",
+          "osc1_wave": "Saw",
+          "osc2_wave": "Saw",
+          "osc2_semitones": 0.0,
+          "osc2_detune_cents": 8.0,
+          "osc_mix": 0.5,
+          "cutoff_hz": 2200.0,
+          "resonance": 0.25,
+          "filter_env_octaves": 2.0,
+          "key_track": 0.5,
+          "amp_attack_s": 0.005,
+          "amp_decay_s": 0.15,
+          "amp_sustain": 0.8,
+          "amp_release_s": 0.25,
+          "filter_attack_s": 0.01,
+          "filter_decay_s": 0.3,
+          "filter_sustain": 0.3,
+          "filter_release_s": 0.3,
+          "gain_db": -6.0
+        },
+        "clips": [
+          {
+            "id": 179,
+            "name": "Floor-tom intro",
+            "start": 0,
+            "length": 7680,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 156,
+                "start": 0,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 101,
+                "muted": false
+              },
+              {
+                "id": 157,
+                "start": 4,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 119,
+                "muted": false
+              },
+              {
+                "id": 158,
+                "start": 483,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 159,
+                "start": 959,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 160,
+                "start": 1443,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 161,
+                "start": 1918,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 99,
+                "muted": false
+              },
+              {
+                "id": 162,
+                "start": 1921,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 101,
+                "muted": false
+              },
+              {
+                "id": 163,
+                "start": 2400,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 164,
+                "start": 2882,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 89,
+                "muted": false
+              },
+              {
+                "id": 165,
+                "start": 3364,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 59,
+                "muted": false
+              },
+              {
+                "id": 166,
+                "start": 3836,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 121,
+                "muted": false
+              },
+              {
+                "id": 167,
+                "start": 3837,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 91,
+                "muted": false
+              },
+              {
+                "id": 168,
+                "start": 4326,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 169,
+                "start": 4806,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 170,
+                "start": 5278,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 171,
+                "start": 5762,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 100,
+                "muted": false
+              },
+              {
+                "id": 172,
+                "start": 5763,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 89,
+                "muted": false
+              },
+              {
+                "id": 173,
+                "start": 6239,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 174,
+                "start": 6719,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 175,
+                "start": 6723,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 92,
+                "muted": false
+              },
+              {
+                "id": 176,
+                "start": 7204,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 177,
+                "start": 7209,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 116,
+                "muted": false
+              }
+            ],
+            "link": 178
+          },
+          {
+            "id": 180,
+            "name": "Floor-tom intro",
+            "start": 7680,
+            "length": 7680,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 156,
+                "start": 0,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 101,
+                "muted": false
+              },
+              {
+                "id": 157,
+                "start": 4,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 119,
+                "muted": false
+              },
+              {
+                "id": 158,
+                "start": 483,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 159,
+                "start": 959,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 160,
+                "start": 1443,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 161,
+                "start": 1918,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 99,
+                "muted": false
+              },
+              {
+                "id": 162,
+                "start": 1921,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 101,
+                "muted": false
+              },
+              {
+                "id": 163,
+                "start": 2400,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 164,
+                "start": 2882,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 89,
+                "muted": false
+              },
+              {
+                "id": 165,
+                "start": 3364,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 59,
+                "muted": false
+              },
+              {
+                "id": 166,
+                "start": 3836,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 121,
+                "muted": false
+              },
+              {
+                "id": 167,
+                "start": 3837,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 91,
+                "muted": false
+              },
+              {
+                "id": 168,
+                "start": 4326,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 169,
+                "start": 4806,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 170,
+                "start": 5278,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 171,
+                "start": 5762,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 100,
+                "muted": false
+              },
+              {
+                "id": 172,
+                "start": 5763,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 89,
+                "muted": false
+              },
+              {
+                "id": 173,
+                "start": 6239,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 174,
+                "start": 6719,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 175,
+                "start": 6723,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 92,
+                "muted": false
+              },
+              {
+                "id": 176,
+                "start": 7204,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 177,
+                "start": 7209,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 116,
+                "muted": false
+              }
+            ],
+            "link": 178
+          },
+          {
+            "id": 254,
+            "name": "Cross-stick verse",
+            "start": 15360,
+            "length": 7680,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 181,
+                "start": 0,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 182,
+                "start": 0,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 92,
+                "muted": false
+              },
+              {
+                "id": 183,
+                "start": 478,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 53,
+                "muted": false
+              },
+              {
+                "id": 184,
+                "start": 958,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 185,
+                "start": 958,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 186,
+                "start": 1439,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 187,
+                "start": 1680,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 82,
+                "muted": false
+              },
+              {
+                "id": 188,
+                "start": 1918,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 189,
+                "start": 1925,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 190,
+                "start": 2404,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 191,
+                "start": 2640,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 192,
+                "start": 2875,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 193,
+                "start": 2878,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 194,
+                "start": 3120,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 195,
+                "start": 3360,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 196,
+                "start": 3364,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 197,
+                "start": 3600,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 198,
+                "start": 3600,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 199,
+                "start": 3837,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 200,
+                "start": 3845,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 93,
+                "muted": false
+              },
+              {
+                "id": 201,
+                "start": 4323,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 51,
+                "muted": false
+              },
+              {
+                "id": 202,
+                "start": 4560,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 203,
+                "start": 4802,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 204,
+                "start": 4806,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 205,
+                "start": 5040,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 206,
+                "start": 5286,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 58,
+                "muted": false
+              },
+              {
+                "id": 207,
+                "start": 5520,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 82,
+                "muted": false
+              },
+              {
+                "id": 208,
+                "start": 5758,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 91,
+                "muted": false
+              },
+              {
+                "id": 209,
+                "start": 5760,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 210,
+                "start": 6241,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 211,
+                "start": 6480,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 212,
+                "start": 6481,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 213,
+                "start": 6723,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 214,
+                "start": 6725,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 215,
+                "start": 7200,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 216,
+                "start": 7200,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 53,
+                "muted": false
+              },
+              {
+                "id": 217,
+                "start": 7440,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              }
+            ],
+            "link": 218
+          },
+          {
+            "id": 255,
+            "name": "Cross-stick verse",
+            "start": 23040,
+            "length": 3840,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 181,
+                "start": 0,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 182,
+                "start": 0,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 92,
+                "muted": false
+              },
+              {
+                "id": 183,
+                "start": 478,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 53,
+                "muted": false
+              },
+              {
+                "id": 184,
+                "start": 958,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 185,
+                "start": 958,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 186,
+                "start": 1439,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 187,
+                "start": 1680,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 82,
+                "muted": false
+              },
+              {
+                "id": 188,
+                "start": 1918,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 189,
+                "start": 1925,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 190,
+                "start": 2404,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 191,
+                "start": 2640,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 192,
+                "start": 2875,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 193,
+                "start": 2878,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 194,
+                "start": 3120,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 195,
+                "start": 3360,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 196,
+                "start": 3364,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 197,
+                "start": 3600,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 198,
+                "start": 3600,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 199,
+                "start": 3837,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 200,
+                "start": 3845,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 93,
+                "muted": false
+              },
+              {
+                "id": 201,
+                "start": 4323,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 51,
+                "muted": false
+              },
+              {
+                "id": 202,
+                "start": 4560,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 203,
+                "start": 4802,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 204,
+                "start": 4806,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 205,
+                "start": 5040,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 206,
+                "start": 5286,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 58,
+                "muted": false
+              },
+              {
+                "id": 207,
+                "start": 5520,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 82,
+                "muted": false
+              },
+              {
+                "id": 208,
+                "start": 5758,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 91,
+                "muted": false
+              },
+              {
+                "id": 209,
+                "start": 5760,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 210,
+                "start": 6241,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 211,
+                "start": 6480,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 212,
+                "start": 6481,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 213,
+                "start": 6723,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 214,
+                "start": 6725,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 215,
+                "start": 7200,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 216,
+                "start": 7200,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 53,
+                "muted": false
+              },
+              {
+                "id": 217,
+                "start": 7440,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              }
+            ],
+            "link": 218
+          },
+          {
+            "id": 256,
+            "name": "Groove, then toms",
+            "start": 26880,
+            "length": 3840,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 219,
+                "start": 3,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 220,
+                "start": 5,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 221,
+                "start": 482,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 50,
+                "muted": false
+              },
+              {
+                "id": 222,
+                "start": 964,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 223,
+                "start": 970,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 115,
+                "muted": false
+              },
+              {
+                "id": 224,
+                "start": 1443,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 58,
+                "muted": false
+              },
+              {
+                "id": 225,
+                "start": 1916,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 226,
+                "start": 1918,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 121,
+                "muted": false
+              },
+              {
+                "id": 227,
+                "start": 2164,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 101,
+                "muted": false
+              },
+              {
+                "id": 228,
+                "start": 2404,
+                "length": 120,
+                "pitch": 48,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 229,
+                "start": 2641,
+                "length": 120,
+                "pitch": 43,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 230,
+                "start": 2878,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 231,
+                "start": 3117,
+                "length": 120,
+                "pitch": 43,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 232,
+                "start": 3362,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 110,
+                "muted": false
+              }
+            ]
+          },
+          {
+            "id": 257,
+            "name": "Crash",
+            "start": 30720,
+            "length": 960,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 233,
+                "start": 0,
+                "length": 240,
+                "pitch": 49,
+                "velocity": 112,
+                "muted": false
+              }
+            ]
+          },
+          {
+            "id": 258,
+            "name": "Cross-stick verse",
+            "start": 30720,
+            "length": 7680,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 181,
+                "start": 0,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 182,
+                "start": 0,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 92,
+                "muted": false
+              },
+              {
+                "id": 183,
+                "start": 478,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 53,
+                "muted": false
+              },
+              {
+                "id": 184,
+                "start": 958,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 185,
+                "start": 958,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 186,
+                "start": 1439,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 187,
+                "start": 1680,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 82,
+                "muted": false
+              },
+              {
+                "id": 188,
+                "start": 1918,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 189,
+                "start": 1925,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 190,
+                "start": 2404,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 191,
+                "start": 2640,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 192,
+                "start": 2875,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 193,
+                "start": 2878,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 194,
+                "start": 3120,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 195,
+                "start": 3360,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 196,
+                "start": 3364,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 197,
+                "start": 3600,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 198,
+                "start": 3600,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 199,
+                "start": 3837,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 200,
+                "start": 3845,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 93,
+                "muted": false
+              },
+              {
+                "id": 201,
+                "start": 4323,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 51,
+                "muted": false
+              },
+              {
+                "id": 202,
+                "start": 4560,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 203,
+                "start": 4802,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 204,
+                "start": 4806,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 205,
+                "start": 5040,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 206,
+                "start": 5286,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 58,
+                "muted": false
+              },
+              {
+                "id": 207,
+                "start": 5520,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 82,
+                "muted": false
+              },
+              {
+                "id": 208,
+                "start": 5758,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 91,
+                "muted": false
+              },
+              {
+                "id": 209,
+                "start": 5760,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 210,
+                "start": 6241,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 211,
+                "start": 6480,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 212,
+                "start": 6481,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 213,
+                "start": 6723,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 214,
+                "start": 6725,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 215,
+                "start": 7200,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 216,
+                "start": 7200,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 53,
+                "muted": false
+              },
+              {
+                "id": 217,
+                "start": 7440,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              }
+            ],
+            "link": 218
+          },
+          {
+            "id": 259,
+            "name": "Cross-stick verse",
+            "start": 38400,
+            "length": 3840,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 181,
+                "start": 0,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 182,
+                "start": 0,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 92,
+                "muted": false
+              },
+              {
+                "id": 183,
+                "start": 478,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 53,
+                "muted": false
+              },
+              {
+                "id": 184,
+                "start": 958,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 185,
+                "start": 958,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 186,
+                "start": 1439,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 187,
+                "start": 1680,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 82,
+                "muted": false
+              },
+              {
+                "id": 188,
+                "start": 1918,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 189,
+                "start": 1925,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 190,
+                "start": 2404,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 56,
+                "muted": false
+              },
+              {
+                "id": 191,
+                "start": 2640,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 192,
+                "start": 2875,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 193,
+                "start": 2878,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 194,
+                "start": 3120,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 195,
+                "start": 3360,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 196,
+                "start": 3364,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 49,
+                "muted": false
+              },
+              {
+                "id": 197,
+                "start": 3600,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 198,
+                "start": 3600,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 199,
+                "start": 3837,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 97,
+                "muted": false
+              },
+              {
+                "id": 200,
+                "start": 3845,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 93,
+                "muted": false
+              },
+              {
+                "id": 201,
+                "start": 4323,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 51,
+                "muted": false
+              },
+              {
+                "id": 202,
+                "start": 4560,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 203,
+                "start": 4802,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 204,
+                "start": 4806,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 205,
+                "start": 5040,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 206,
+                "start": 5286,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 58,
+                "muted": false
+              },
+              {
+                "id": 207,
+                "start": 5520,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 82,
+                "muted": false
+              },
+              {
+                "id": 208,
+                "start": 5758,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 91,
+                "muted": false
+              },
+              {
+                "id": 209,
+                "start": 5760,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 210,
+                "start": 6241,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 211,
+                "start": 6480,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 55,
+                "muted": false
+              },
+              {
+                "id": 212,
+                "start": 6481,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 213,
+                "start": 6723,
+                "length": 120,
+                "pitch": 37,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 214,
+                "start": 6725,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 90,
+                "muted": false
+              },
+              {
+                "id": 215,
+                "start": 7200,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              },
+              {
+                "id": 216,
+                "start": 7200,
+                "length": 120,
+                "pitch": 42,
+                "velocity": 53,
+                "muted": false
+              },
+              {
+                "id": 217,
+                "start": 7440,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 34,
+                "muted": false
+              }
+            ],
+            "link": 218
+          },
+          {
+            "id": 260,
+            "name": "Around the kit",
+            "start": 42240,
+            "length": 3840,
+            "offset": 0,
+            "content_length": null,
+            "muted": false,
+            "color": null,
+            "notes": [
+              {
+                "id": 234,
+                "start": 0,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 101,
+                "muted": false
+              },
+              {
+                "id": 235,
+                "start": 5,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 109,
+                "muted": false
+              },
+              {
+                "id": 236,
+                "start": 235,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 237,
+                "start": 476,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 101,
+                "muted": false
+              },
+              {
+                "id": 238,
+                "start": 717,
+                "length": 120,
+                "pitch": 38,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 239,
+                "start": 960,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 240,
+                "start": 964,
+                "length": 120,
+                "pitch": 48,
+                "velocity": 115,
+                "muted": false
+              },
+              {
+                "id": 241,
+                "start": 1206,
+                "length": 120,
+                "pitch": 48,
+                "velocity": 89,
+                "muted": false
+              },
+              {
+                "id": 242,
+                "start": 1440,
+                "length": 120,
+                "pitch": 48,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 243,
+                "start": 1675,
+                "length": 120,
+                "pitch": 48,
+                "velocity": 92,
+                "muted": false
+              },
+              {
+                "id": 244,
+                "start": 1924,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 91,
+                "muted": false
+              },
+              {
+                "id": 245,
+                "start": 1926,
+                "length": 120,
+                "pitch": 43,
+                "velocity": 113,
+                "muted": false
+              },
+              {
+                "id": 246,
+                "start": 2158,
+                "length": 120,
+                "pitch": 43,
+                "velocity": 98,
+                "muted": false
+              },
+              {
+                "id": 247,
+                "start": 2394,
+                "length": 120,
+                "pitch": 43,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 248,
+                "start": 2642,
+                "length": 120,
+                "pitch": 43,
+                "velocity": 96,
+                "muted": false
+              },
+              {
+                "id": 249,
+                "start": 2875,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 120,
+                "muted": false
+              },
+              {
+                "id": 250,
+                "start": 2879,
+                "length": 120,
+                "pitch": 36,
+                "velocity": 99,
+                "muted": false
+              },
+              {
+                "id": 251,
+                "start": 3116,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 94,
+                "muted": false
+              },
+              {
+                "id": 252,
+                "start": 3364,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 95,
+                "muted": false
+              },
+              {
+                "id": 253,
+                "start": 3594,
+                "length": 120,
+                "pitch": 41,
+                "velocity": 114,
+                "muted": false
+              }
+            ]
+          }
+        ],
+        "gain_db": 0.0,
+        "pan": 0.0,
+        "strip": null,
+        "muted": false,
+        "soloed": false,
+        "armed": false,
+        "takes_open": false
       }
     ],
     "strips": [
@@ -7758,6 +9729,703 @@
         "open": false
       }
     ],
+    "drum_parts": [
+      {
+        "track": 155,
+        "blocks": [
+          {
+            "name": "Intro",
+            "groove": {
+              "id": "rock/intro-a",
+              "name": "Floor-tom intro",
+              "meta": {
+                "style": "rock",
+                "meter": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "feel": {
+                  "kind": "straight"
+                },
+                "tempo": {
+                  "min": 90,
+                  "max": 160
+                },
+                "kind": "intro",
+                "intensity": 2,
+                "tags": [
+                  "floor-tom",
+                  "eighths",
+                  "build"
+                ]
+              },
+              "length": 7680,
+              "hits": [
+                {
+                  "at": 0,
+                  "shift": -4,
+                  "velocity": 101,
+                  "role": "kick"
+                },
+                {
+                  "at": 0,
+                  "shift": 4,
+                  "velocity": 119,
+                  "role": "tom4"
+                },
+                {
+                  "at": 480,
+                  "shift": 3,
+                  "velocity": 49,
+                  "role": "tom4"
+                },
+                {
+                  "at": 960,
+                  "shift": -1,
+                  "velocity": 98,
+                  "role": "tom4"
+                },
+                {
+                  "at": 1440,
+                  "shift": 3,
+                  "velocity": 49,
+                  "role": "tom4"
+                },
+                {
+                  "at": 1920,
+                  "shift": -2,
+                  "velocity": 99,
+                  "role": "tom4"
+                },
+                {
+                  "at": 1920,
+                  "shift": 1,
+                  "velocity": 101,
+                  "role": "kick"
+                },
+                {
+                  "at": 2400,
+                  "velocity": 56,
+                  "role": "tom4"
+                },
+                {
+                  "at": 2880,
+                  "shift": 2,
+                  "velocity": 89,
+                  "role": "tom4"
+                },
+                {
+                  "at": 3360,
+                  "shift": 4,
+                  "velocity": 59,
+                  "role": "tom4"
+                },
+                {
+                  "at": 3840,
+                  "shift": -4,
+                  "velocity": 121,
+                  "role": "tom4"
+                },
+                {
+                  "at": 3840,
+                  "shift": -3,
+                  "velocity": 91,
+                  "role": "kick"
+                },
+                {
+                  "at": 4320,
+                  "shift": 6,
+                  "velocity": 56,
+                  "role": "tom4"
+                },
+                {
+                  "at": 4800,
+                  "shift": 6,
+                  "velocity": 95,
+                  "role": "tom4"
+                },
+                {
+                  "at": 5280,
+                  "shift": -2,
+                  "velocity": 49,
+                  "role": "tom4"
+                },
+                {
+                  "at": 5760,
+                  "shift": 2,
+                  "velocity": 100,
+                  "role": "tom4"
+                },
+                {
+                  "at": 5760,
+                  "shift": 3,
+                  "velocity": 89,
+                  "role": "kick"
+                },
+                {
+                  "at": 6240,
+                  "shift": -1,
+                  "velocity": 49,
+                  "role": "tom4"
+                },
+                {
+                  "at": 6720,
+                  "shift": -1,
+                  "velocity": 97,
+                  "role": "snare"
+                },
+                {
+                  "at": 6720,
+                  "shift": 3,
+                  "velocity": 92,
+                  "role": "tom4"
+                },
+                {
+                  "at": 7200,
+                  "shift": 4,
+                  "velocity": 49,
+                  "role": "tom4"
+                },
+                {
+                  "at": 7200,
+                  "shift": 9,
+                  "velocity": 116,
+                  "role": "snare"
+                }
+              ]
+            },
+            "seed": 2854204308
+          },
+          {
+            "name": "Verse",
+            "groove": {
+              "id": "rock/verse-c",
+              "name": "Cross-stick verse",
+              "meta": {
+                "style": "rock",
+                "meter": {
+                  "numerator": 4,
+                  "denominator": 4
+                },
+                "feel": {
+                  "kind": "straight"
+                },
+                "tempo": {
+                  "min": 90,
+                  "max": 160
+                },
+                "kind": "verse",
+                "intensity": 1,
+                "tags": [
+                  "eighths",
+                  "cross-stick",
+                  "sparse"
+                ]
+              },
+              "length": 7680,
+              "hits": [
+                {
+                  "at": 0,
+                  "shift": -6,
+                  "velocity": 94,
+                  "role": "kick"
+                },
+                {
+                  "at": 0,
+                  "velocity": 92,
+                  "role": "hat"
+                },
+                {
+                  "at": 480,
+                  "shift": -2,
+                  "velocity": 53,
+                  "role": "hat"
+                },
+                {
+                  "at": 960,
+                  "shift": -2,
+                  "velocity": 95,
+                  "role": "snare.cross"
+                },
+                {
+                  "at": 960,
+                  "shift": -2,
+                  "velocity": 98,
+                  "role": "hat"
+                },
+                {
+                  "at": 1440,
+                  "shift": -1,
+                  "velocity": 56,
+                  "role": "hat"
+                },
+                {
+                  "at": 1920,
+                  "shift": -2,
+                  "velocity": 97,
+                  "role": "kick"
+                },
+                {
+                  "at": 1920,
+                  "shift": 5,
+                  "velocity": 98,
+                  "role": "hat"
+                },
+                {
+                  "at": 2400,
+                  "shift": 4,
+                  "velocity": 56,
+                  "role": "hat"
+                },
+                {
+                  "at": 2880,
+                  "shift": -5,
+                  "velocity": 95,
+                  "role": "snare.cross"
+                },
+                {
+                  "at": 2880,
+                  "shift": -2,
+                  "velocity": 94,
+                  "role": "hat"
+                },
+                {
+                  "at": 3360,
+                  "shift": 4,
+                  "velocity": 49,
+                  "role": "hat"
+                },
+                {
+                  "at": 3840,
+                  "shift": -3,
+                  "velocity": 97,
+                  "role": "kick"
+                },
+                {
+                  "at": 3840,
+                  "shift": 5,
+                  "velocity": 93,
+                  "role": "hat"
+                },
+                {
+                  "at": 4320,
+                  "shift": 3,
+                  "velocity": 51,
+                  "role": "hat"
+                },
+                {
+                  "at": 4800,
+                  "shift": 2,
+                  "velocity": 96,
+                  "role": "hat"
+                },
+                {
+                  "at": 4800,
+                  "shift": 6,
+                  "velocity": 98,
+                  "role": "snare.cross"
+                },
+                {
+                  "at": 5280,
+                  "shift": 6,
+                  "velocity": 58,
+                  "role": "hat"
+                },
+                {
+                  "at": 5760,
+                  "shift": -2,
+                  "velocity": 91,
+                  "role": "kick"
+                },
+                {
+                  "at": 5760,
+                  "velocity": 96,
+                  "role": "hat"
+                },
+                {
+                  "at": 6240,
+                  "shift": 1,
+                  "velocity": 55,
+                  "role": "hat"
+                },
+                {
+                  "at": 6480,
+                  "shift": 1,
+                  "velocity": 90,
+                  "role": "kick"
+                },
+                {
+                  "at": 6720,
+                  "shift": 3,
+                  "velocity": 95,
+                  "role": "snare.cross"
+                },
+                {
+                  "at": 6720,
+                  "shift": 5,
+                  "velocity": 90,
+                  "role": "hat"
+                },
+                {
+                  "at": 7200,
+                  "velocity": 53,
+                  "role": "hat"
+                }
+              ]
+            },
+            "vary": 1,
+            "seed": 916287831,
+            "fill": {
+              "every": 4,
+              "length": "bar",
+              "crash": true
+            },
+            "fills": [
+              {
+                "id": "rock/fill-bar-b",
+                "name": "Groove, then toms",
+                "meta": {
+                  "style": "rock",
+                  "meter": {
+                    "numerator": 4,
+                    "denominator": 4
+                  },
+                  "feel": {
+                    "kind": "straight"
+                  },
+                  "tempo": {
+                    "min": 90,
+                    "max": 160
+                  },
+                  "kind": "fill",
+                  "intensity": 3,
+                  "tags": [
+                    "toms",
+                    "eighths"
+                  ]
+                },
+                "length": 3840,
+                "hits": [
+                  {
+                    "at": 0,
+                    "shift": 3,
+                    "velocity": 98,
+                    "role": "kick"
+                  },
+                  {
+                    "at": 0,
+                    "shift": 5,
+                    "velocity": 90,
+                    "role": "hat"
+                  },
+                  {
+                    "at": 480,
+                    "shift": 2,
+                    "velocity": 50,
+                    "role": "hat"
+                  },
+                  {
+                    "at": 960,
+                    "shift": 4,
+                    "velocity": 96,
+                    "role": "hat"
+                  },
+                  {
+                    "at": 960,
+                    "shift": 10,
+                    "velocity": 115,
+                    "role": "snare"
+                  },
+                  {
+                    "at": 1440,
+                    "shift": 3,
+                    "velocity": 58,
+                    "role": "hat"
+                  },
+                  {
+                    "at": 1920,
+                    "shift": -4,
+                    "velocity": 90,
+                    "role": "kick"
+                  },
+                  {
+                    "at": 1920,
+                    "shift": -2,
+                    "velocity": 121,
+                    "role": "snare"
+                  },
+                  {
+                    "at": 2160,
+                    "shift": 4,
+                    "velocity": 101,
+                    "role": "snare"
+                  },
+                  {
+                    "at": 2400,
+                    "shift": 4,
+                    "velocity": 98,
+                    "role": "tom1"
+                  },
+                  {
+                    "at": 2640,
+                    "shift": 1,
+                    "velocity": 96,
+                    "role": "tom3"
+                  },
+                  {
+                    "at": 2880,
+                    "shift": -2,
+                    "velocity": 98,
+                    "role": "tom4"
+                  },
+                  {
+                    "at": 3120,
+                    "shift": -3,
+                    "velocity": 94,
+                    "role": "tom3"
+                  },
+                  {
+                    "at": 3360,
+                    "shift": 2,
+                    "velocity": 110,
+                    "role": "tom4"
+                  }
+                ]
+              },
+              {
+                "id": "rock/fill-bar-a",
+                "name": "Around the kit",
+                "meta": {
+                  "style": "rock",
+                  "meter": {
+                    "numerator": 4,
+                    "denominator": 4
+                  },
+                  "feel": {
+                    "kind": "straight"
+                  },
+                  "tempo": {
+                    "min": 90,
+                    "max": 160
+                  },
+                  "kind": "fill",
+                  "intensity": 4,
+                  "tags": [
+                    "toms",
+                    "sixteenths",
+                    "classic"
+                  ]
+                },
+                "length": 3840,
+                "hits": [
+                  {
+                    "at": 0,
+                    "shift": -3,
+                    "velocity": 101,
+                    "role": "kick"
+                  },
+                  {
+                    "at": 0,
+                    "shift": 5,
+                    "velocity": 109,
+                    "role": "snare"
+                  },
+                  {
+                    "at": 240,
+                    "shift": -5,
+                    "velocity": 96,
+                    "role": "snare"
+                  },
+                  {
+                    "at": 480,
+                    "shift": -4,
+                    "velocity": 101,
+                    "role": "snare"
+                  },
+                  {
+                    "at": 720,
+                    "shift": -3,
+                    "velocity": 96,
+                    "role": "snare"
+                  },
+                  {
+                    "at": 960,
+                    "velocity": 95,
+                    "role": "kick"
+                  },
+                  {
+                    "at": 960,
+                    "shift": 4,
+                    "velocity": 115,
+                    "role": "tom1"
+                  },
+                  {
+                    "at": 1200,
+                    "shift": 6,
+                    "velocity": 89,
+                    "role": "tom1"
+                  },
+                  {
+                    "at": 1440,
+                    "velocity": 95,
+                    "role": "tom1"
+                  },
+                  {
+                    "at": 1680,
+                    "shift": -5,
+                    "velocity": 92,
+                    "role": "tom1"
+                  },
+                  {
+                    "at": 1920,
+                    "shift": 4,
+                    "velocity": 91,
+                    "role": "kick"
+                  },
+                  {
+                    "at": 1920,
+                    "shift": 6,
+                    "velocity": 113,
+                    "role": "tom3"
+                  },
+                  {
+                    "at": 2160,
+                    "shift": -2,
+                    "velocity": 98,
+                    "role": "tom3"
+                  },
+                  {
+                    "at": 2400,
+                    "shift": -6,
+                    "velocity": 96,
+                    "role": "tom3"
+                  },
+                  {
+                    "at": 2640,
+                    "shift": 2,
+                    "velocity": 96,
+                    "role": "tom3"
+                  },
+                  {
+                    "at": 2880,
+                    "shift": -5,
+                    "velocity": 120,
+                    "role": "tom4"
+                  },
+                  {
+                    "at": 2880,
+                    "shift": -1,
+                    "velocity": 99,
+                    "role": "kick"
+                  },
+                  {
+                    "at": 3120,
+                    "shift": -4,
+                    "velocity": 94,
+                    "role": "tom4"
+                  },
+                  {
+                    "at": 3360,
+                    "shift": 4,
+                    "velocity": 95,
+                    "role": "tom4"
+                  },
+                  {
+                    "at": 3600,
+                    "shift": -6,
+                    "velocity": 114,
+                    "role": "tom4"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "laid": [
+          {
+            "clip": 179,
+            "block": "intro",
+            "kind": "groove",
+            "section": 125,
+            "offset": 0,
+            "length": 7680,
+            "hash": 10293821176354164225
+          },
+          {
+            "clip": 180,
+            "block": "intro",
+            "kind": "groove",
+            "section": 125,
+            "offset": 7680,
+            "length": 7680,
+            "hash": 10293821176354164225
+          },
+          {
+            "clip": 254,
+            "block": "verse",
+            "kind": "groove",
+            "section": 126,
+            "offset": 0,
+            "length": 7680,
+            "hash": 1103705487292688181
+          },
+          {
+            "clip": 255,
+            "block": "verse",
+            "kind": "groove",
+            "section": 126,
+            "offset": 7680,
+            "length": 3840,
+            "hash": 1103705487292688181
+          },
+          {
+            "clip": 256,
+            "block": "verse",
+            "kind": "fill",
+            "section": 126,
+            "offset": 11520,
+            "length": 3840,
+            "hash": 6224475437353727970
+          },
+          {
+            "clip": 257,
+            "block": "verse",
+            "kind": "crash",
+            "section": 126,
+            "offset": 15360,
+            "length": 960,
+            "hash": 10320670914597031548
+          },
+          {
+            "clip": 258,
+            "block": "verse",
+            "kind": "groove",
+            "section": 126,
+            "offset": 15360,
+            "length": 7680,
+            "hash": 1103705487292688181
+          },
+          {
+            "clip": 259,
+            "block": "verse",
+            "kind": "groove",
+            "section": 126,
+            "offset": 23040,
+            "length": 3840,
+            "hash": 1103705487292688181
+          },
+          {
+            "clip": 260,
+            "block": "verse",
+            "kind": "fill",
+            "section": 126,
+            "offset": 26880,
+            "length": 3840,
+            "hash": 17068905009577102364
+          }
+        ]
+      }
+    ],
     "tuning": {
       "a4_hz": 415.0,
       "system": {
@@ -7832,7 +10500,7 @@
         ]
       }
     },
-    "next_id": 155
+    "next_id": 261
   },
-  "integrity": "535eded5d1d0f89084e248554bacbe96e2809c7a1ebbe7b9c8502b9ece4d8198"
+  "integrity": "6b2a59c70216490d139ae3014d17b69767bb5c0d2819e5473fad30100c32de8a"
 }

@@ -42,12 +42,12 @@ pub fn input(app: &mut CantusApp, ui: &egui::Ui, geo: &TimelineGeometry, lanes: 
             );
         }
         if resp.clicked() {
-            set_open_block(ui.ctx(), Some((blk.track, blk.name.clone())));
+            set_open_block(ui.ctx(), app, Some((blk.track, blk.name.clone())));
             ui.ctx()
                 .data_mut(|d| d.insert_temp(Id::new("drum-blocks-anchor"), r));
         }
     }
-    let Some((track, name)) = open_block(ui.ctx()) else {
+    let Some((track, name)) = open_block(ui.ctx(), app) else {
         return;
     };
     // Under the block clicked; else under the first section of its name in view.
@@ -96,7 +96,7 @@ pub fn settings(
         .and_then(|p| p.block(name))
         .cloned()
     else {
-        set_open_block(ctx, None);
+        set_open_block(ctx, app, None);
         return;
     };
     let label_w = s.s(96.0);
@@ -186,7 +186,13 @@ pub fn settings(
                                             enabled: true,
                                         })
                                         .collect();
-                                    let (_, clicks) = kit::widgets::menu_list(ui, &items, 330.0);
+                                    // A style with many saved grooves scrolls, inside the
+                                    // window (the review's C9).
+                                    let room = list_room(ui.ctx().content_rect().height(), s);
+                                    let clicks = egui::ScrollArea::vertical()
+                                        .max_height(room)
+                                        .show(ui, |ui| kit::widgets::menu_list(ui, &items, 330.0).1)
+                                        .inner;
                                     if let Some(i) = clicks.clicked {
                                         let g = list[i].clone();
                                         set_block(app, track, &block.name, |b| b.groove = g);
@@ -307,6 +313,18 @@ pub fn settings(
                             caption(ui, &t("drum_song.pop.no_fills"), s.s(436.0), s);
                         }
                     }
+                    // Hand edits and deleted clips in this block: all laid again at once.
+                    let edits = ds::part_of(app.project(), track)
+                        .map(|p| ds::block_edits(app.project(), p, &block.name).len())
+                        .unwrap_or(0);
+                    if edits > 0 {
+                        let word = tf("drum_song.pop.back_all", &[("n", &edits)]);
+                        if super::super::workspace_widgets::button(ui, Src::Str(&word), 0.0, true)
+                            .clicked()
+                        {
+                            super::block_back(app, track, &block.name);
+                        }
+                    }
                     if super::super::workspace_widgets::button(
                         ui,
                         Src::Key("drum_song.pop.done"),
@@ -330,7 +348,7 @@ pub fn settings(
                     .is_none_or(|l| l.order == Order::Background || l.order == Order::Middle)
         });
     if close || pressed_out || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
-        set_open_block(ctx, None);
+        set_open_block(ctx, app, None);
     }
 }
 
@@ -417,4 +435,9 @@ pub fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, (track, clip): (TrackId
         }
         _ => false,
     }
+}
+
+/// The most a block's groove list may take of the window's height before it scrolls.
+pub fn list_room(screen_h: f32, s: &Style) -> f32 {
+    (screen_h * 0.6).max(s.s(120.0))
 }
