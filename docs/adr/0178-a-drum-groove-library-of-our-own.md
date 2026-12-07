@@ -1,10 +1,10 @@
 # ADR 0178 — A drum groove library of our own, and saved grooves
 
-**Status:** Draft (round 46, the `grooves` builder; the user-facing word waits for the owner) ·
+**Status:** Accepted but for §1's word, which the owner chooses (round 46, the `grooves` builder) ·
 **Date:** 2026-12-06 · **Builds on:** ADR 0069 (the timing feel called «Groove»), ADR 0037
 (linked clips), ADR 0101 (presets heard before chosen), ADR 0124 (Tympanum's pieces and keys),
 ADR 0172 (the drum grid), ADR 0030 and 0042 (content and its licences) · **Used by:** ADR 0179
-(song blocks) · **Schema:** 98 (reserved; see §8)
+(song blocks) · **Schema:** 98 reserved and not used (§8)
 
 ## Context
 
@@ -132,16 +132,33 @@ tempo range** — a search over every way to give each stroke a hand or a foot (
 left's too with `double-kick`; the hi-hat pedal the left foot's), on the groove looped twice,
 on a fill with the crash and kick it lands on.
 
-### 8. Saved grooves, the browser, MIDI, MCP (built after the owner's word on the look)
+### 8. The panel, the preview, placing, saved grooves, MIDI, MCP
 
-*Save as groove* writes a selection or a clip into `data_dir()/grooves/<name>.groove` (the
-format above, hit lines where the playing needs them), listed under *Mine* across projects.
-A `.mid` dropped in becomes a groove (keys back to roles through the track's map, then GM's);
-a groove exports as a `.mid`. Placing a groove writes notes — no new project state, so schema
-98 stays reserved unless the browser's state must be stored; the clip's name says which
-groove it came from. The browser panel, its preview through the selected drum track's kit at
-the song's tempo, its drag and drop and the MCP tools are decided here once the mock-up has
-the owner's word.
+- **The Grooves panel** (`views::grooves*`, `Pane::Grooves`, at the left like the browser):
+  the search with *My grooves* and *Import a .mid* beside it; filters by metre, feel, the
+  song's tempo, section and intensity; the styles on their shelves, an open style listed by
+  section, each groove a row with its button, name (the built-in ones named in both
+  languages, `grooves.name.<style>_<id>`), length, tempo range, intensity and a thumbnail of
+  its strokes. The owner's mock-up (`docs/round46/grooves/panel-125.png`) is what it follows.
+- **The preview** renders the groove, repeated to about 16 s, on a worker through the
+  selected drum track's own chain (its kit, its inserts; every clip taken out, solo and mute
+  cleared, a freeze thawed) at the song's tempo — on a new Tympanum when no drum track is
+  selected — and plays it through the audition voice (ADR 0101's), again and again until a
+  click stops it.
+- **Placing** writes notes, one undo step each: a clip on the drum track under a drop on the
+  arrangement (on any other row, or under the last, a new Tympanum track in the same
+  step); into the edited clip at the bar under a drop on the piano roll or the drum grid; at
+  the playhead on a double-click. No project state is added: **schema 98 is not used**.
+- **Saved grooves**: *Save as groove…* in the piano roll's menu (the selected notes, or the
+  clip's) and the clip's menu; `drumgroove_capture` reads the notes back (keys through the
+  kit, the nearest 16th or triplet, the rest kept as the hit's shift); written to
+  `data_dir()/grooves/<name>.groove` (the format above; read back by file name, never by the
+  folder's order), listed under *My grooves* in every project; edit, export, show, delete.
+- **MIDI** (`cantus_project::midi::groove`): a `.mid` becomes a groove (the drum channel's
+  notes, else every channel's; from the first note's bar); a groove becomes a type 0 file on
+  channel 10 at 960 a quarter.
+- **MCP**: `find_grooves` (read) and `place_groove` (one undo step, a new Tympanum track when
+  none is named, repeated as asked).
 
 ## Consequences
 
