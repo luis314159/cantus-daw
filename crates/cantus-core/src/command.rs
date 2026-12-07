@@ -3532,6 +3532,12 @@ impl Command {
                 if make.as_ref().is_some_and(|m| !m.is_valid()) {
                     return Err(CommandError::InvalidValue("make".into()));
                 }
+                // A linked copy bound to an ARA plug-in would take the make too (a shared
+                // edit; the binding is each clip's own): refused, as pitch edits are.
+                let bound_group = ara_bound_group(project, track, clip);
+                if make.is_some() && bound_group {
+                    return Err(CommandError::InvalidValue("bound to an ARA plug-in".into()));
+                }
                 let old = edit_shared(project, track, clip, |c| {
                     let a = c
                         .audio

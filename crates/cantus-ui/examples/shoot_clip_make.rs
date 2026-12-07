@@ -7,7 +7,8 @@
 //! The whole window in the default theme (Slate Lapis Calm at night, Slate Lapis Paper by
 //! day), English and Spanish (`CANTUS_SHOOT_LANG=es`), at 100 % (1280 × 720) and 125 %
 //! (1920 × 1080): a song with a verse and a chorus, a sung phrase on its own track, the time
-//! selection over two of its bars. Cases: `window` (the song, the mock-up's background).
+//! selection over two of its bars. Cases: `window` (the song, the mock-up's background),
+//! `panel` (*Make… riser* made of those bars, its panel open over the window).
 //! The audio is synthesised into a temporary folder; nothing is read from the machine.
 
 use cantus_core::arrange::{Section, SectionId};
@@ -100,7 +101,7 @@ fn song(dir: &Path) -> Project {
     p
 }
 
-fn shoot(dir: &Path, tmp: &Path, name: &str, dark: bool, size: (f32, f32), zoom: f32) {
+fn shoot(dir: &Path, tmp: &Path, name: &str, dark: bool, size: (f32, f32), zoom: f32, panel: bool) {
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
     cantus_ui::design::install_style(&ctx);
@@ -120,6 +121,12 @@ fn shoot(dir: &Path, tmp: &Path, name: &str, dark: bool, size: (f32, f32), zoom:
     }
     app.time_selection = Some((bar(4), bar(6)));
     app.last_selection = cantus_ui::clipboard::SelKind::Time;
+    if panel {
+        // *Make… riser* over the two bars: the riser ends on the chorus, its panel open.
+        app.make_riser();
+        app.engine.samples.set_pitch_background(false);
+        app.sync_engine();
+    }
     let (w, h) = size;
     let points = egui::vec2(w / zoom, h / zoom);
     let path = dir.join(format!("{name}.png"));
@@ -155,7 +162,18 @@ fn main() {
                 ("125", (1920.0, 1080.0), 1.25),
             ] {
                 let name = format!("window-{light}-{tag}-{zoom_tag}");
-                shoot(&dir, &tmp, &name, dark, size, zoom);
+                shoot(&dir, &tmp, &name, dark, size, zoom, false);
+            }
+        }
+    }
+    if want("panel") {
+        for (light, dark) in [("night", true), ("paper", false)] {
+            for (zoom_tag, size, zoom) in [
+                ("100", (1280.0, 760.0), 1.0),
+                ("125", (1920.0, 1080.0), 1.25),
+            ] {
+                let name = format!("panel-{light}-{tag}-{zoom_tag}");
+                shoot(&dir, &tmp, &name, dark, size, zoom, true);
             }
         }
     }
