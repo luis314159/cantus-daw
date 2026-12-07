@@ -232,4 +232,7 @@ loop or stretch · Q7 the panel as a window or in the editor's place · Q8 the k
   the original untouched, the copy muted, one undo step exact; a riser made of a plain window
   ends on the next section's downbeat at +12 st within a cent with a beat of silence zero to
   the bit; its filter opens on noise; a change compiles with the last render playing (never
-  silence); save and reload keep the settings; undo/redo exact.
+  silence); save and reload keep the settings; undo/redo exact; the downlifter falls to
+  −12 st within a cent and its filter closes.
+- The fuzz found that a make reached an ARA-bound linked copy; `SetClipMake` refuses a link
+  group with a bound clip (as pitch edits are refused).
