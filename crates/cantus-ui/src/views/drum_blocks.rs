@@ -8,7 +8,7 @@
 use super::arrangement::{TimelineGeometry, TrackRow};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
-use crate::kit::color::{mix, shade, with_alpha};
+use crate::kit::color::{mix, shade};
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{Brush, Fill, Style, Tok};
 use cantus_core::drumgroove_lib::GrooveLib;
