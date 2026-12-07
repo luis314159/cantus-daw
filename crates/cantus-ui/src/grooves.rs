@@ -503,7 +503,7 @@ impl CantusApp {
             let beat = self.project().time_signature.ticks_per_beat().0.max(1);
             let beats = (cut.0 + beat - 1) / beat;
             let words = if beats == 1 {
-                t("grooves.cut.one")
+                crate::i18n::t("grooves.cut.one")
             } else {
                 crate::i18n::tf("grooves.cut.many", &[("n", &beats)])
             };

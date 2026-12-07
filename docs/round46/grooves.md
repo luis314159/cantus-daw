@@ -117,6 +117,60 @@ the SMF 1.0 specification — and our writer read back.
 - No CPU claim is made (the panel's list is rebuilt per frame from 448 grooves; the
   integrator measures quiet).
 
+## After the mid-round integrated review (r46/grooves-2)
+
+Each finding, what it became, and the test that holds it (written before the fix):
+
+- **#6 « #» cut on reload** — the writer escapes what a person typed (name, style, tags:
+  `%`, `#`, control characters, white space at a name's ends and in a tag, as `%XX` of each
+  UTF-8 byte); the reader undoes it. `every_character_a_person_can_type_reads_back_in_names_styles_and_tags`
+  (every printable ASCII character, Unicode, tab, line breaks, «#fav»),
+  `a_saved_name_with_a_hash_reads_back_exactly`.
+- **#7 metres dropped** — the parser takes every metre `SetTimeSignature` holds (1–255 over
+  1, 2, 4, 8, 16, 32: `drumgroove_text::metre_held`); a save is read back before it is put in
+  place; a file that does not read is listed under *My grooves* with its reason
+  (`read_user_dir`, `Row::Unreadable`); a `.mid` in a metre no project holds is refused with
+  `MidiError::Metre`. `every_metre_a_project_can_hold_reads_back` (1 530 metres),
+  `a_file_that_does_not_read_is_listed_with_its_reason`,
+  `a_file_in_any_metre_a_project_holds_reads_saves_and_loads_back` (bytes written from the
+  SMF spec: 7/32, 3/1, 255/16, 5/8, 1/2; 13/64 refused).
+- **#11 overflow** — a hit line's place in checked arithmetic, a shift's range without
+  `abs()` (`i64::MIN`), hits counted as they come. `hostile_lines_are_refused_without_a_panic_or_a_hang`
+  (33 hostile lines, 4 000 seeded made-up files, 64 rows of 3 840 steps).
+- **Saving** — a name Windows reserves gets `-groove`; the temporary file is the process's
+  own (`.<stem>.<pid>-<n>.groove.tmp`); a name is taken atomically (a hard link, else
+  `create_new`), never overwritten; past 999 the save fails and says why.
+  `a_name_windows_reserves_gets_a_safe_file_name`, `a_save_never_overwrites_another_groove`,
+  `saves_of_one_name_at_once_keep_every_groove` (eight threads).
+- **A2 the preview's stops** — Stop, Esc, the panel closing, another project (which resets
+  *Heard on*). `stop_and_another_project_stop_the_preview` (e2e),
+  `esc_and_closing_the_panel_stop_the_preview` (the whole window).
+- **A3 one audition voice** — `audition_voice::Voice`: whoever starts takes the voice at the
+  click, the one that held it is told; a stop silences only its holder; the browser's level
+  only its sample. Wired in the sample browser, the preset auditions, the mastering A/B, the
+  audio editor and the groove preview. `the_audition_voice_has_one_owner_at_a_time`.
+- **A4 the tempo map** — chosen: **one constant tempo, the song's at the playhead** (shown at
+  the foot); the preview's project has no tempo track or metre changes, and a pass is the
+  render's own length. In ADR 0178 §8. `the_preview_keeps_one_tempo_and_sounds_through_a_muted_or_unsoloed_strip`.
+- **A5 mute and solo** — every strip's mute and solo cleared in the preview's project, every
+  other track muted. Same test (the drum strip muted, another soloed: heard).
+- **C1 drops on lanes** — `views::grooves::track_row_at` counts a track's takes,
+  automation, pitch and song-block lanes; a new track's ghost starts at `geo.bottom()`.
+  `a_point_on_any_lane_of_a_track_is_that_track_s` (every lane kind),
+  `a_groove_dropped_on_a_drum_track_s_lane_lands_on_that_track` (the whole window, the
+  automation lanes open).
+- **C2 growing into a neighbour** — chosen: **stop at the next clip and say how much was left
+  out** (never a note past the clip's end; replacing the neighbour was left: a drop never
+  removes a clip the user made). In ADR 0178 §8.
+  `a_clip_grows_to_hold_a_groove_but_never_into_the_next_clip`.
+- **C3 View ▸ Panels from ≡** — the ≡ key's View submenu closes on a click outside only (its
+  rows close it as they run); the page is forgotten whenever View was not drawn the pass
+  before, from every place it opens. `view_panels_works_from_the_menu_key_of_the_minimal_bar`.
+- **C6 the words** — «Estrofa», «Preestribillo», «Estribillo» for the kinds, the names
+  («Estribillo en el ride», «Subida al estribillo»…), «Medio compás» / "Half bar"; «coro» and
+  «verso» still find them in a search. GLOSSARY.md rows and a rule in
+  `spanish_says_one_word_per_concept` for `grooves.*`.
+
 ## Verified only in emulation
 
 - The preview and the drop were driven through the app's functions and the shot example's
