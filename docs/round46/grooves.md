@@ -171,12 +171,25 @@ Each finding, what it became, and the test that holds it (written before the fix
   «verso» still find them in a search. GLOSSARY.md rows and a rule in
   `spanish_says_one_word_per_concept` for `grooves.*`.
 
+Results on r46/grooves-2 (Windows, `-j 3`, the grooves-2 target): `cantus-core` drumgroove
+25/25 (the three new ones seen **red** on the old `drumgroove_text.rs` first: an overflow
+panic, «Funk #2» cut, 4/1 refused); `cantus-project` `midi_groove` 4/4 and its `midi` unit
+tests 6/6; `cantus-ui` lib 759/0 (2 ignored), `grooves_e2e` 8/8, `grooves_reach` 6/6,
+`grooves_agent`, `samples_browser` 18, `audition_cancel`, `ai_listen` 3, `editor` 32,
+`menus_in_window`, `menus_audit`, `menus_at_scale`, `topbar_menus_sizes`, `keyboard_reach` 6,
+`ux_whole_words`, `ux_help_line`, `workflow` 21 — all green. Clippy `-D warnings` on
+`cantus-core`, `cantus-project`, `cantus-ui` (`--lib --tests --examples`): clean; rustfmt on
+every file touched. No whole-workspace suite or WSL check (the integrator's).
+
 ## Verified only in emulation
 
 - The preview and the drop were driven through the app's functions and the shot example's
   synthetic pointer, not by a hand on a mouse.
 - `.mid` files from other DAWs: only `mido`'s writer and the specification's example.
 - A hosted drum plug-in's key names: only test names.
+- The one audition voice and the preview heard through a muted strip: held by the engine's
+  manual handle and offline renders, not by ear on a device (`docs/beta-checklist.md`, *Una
+  sola escucha a la vez*). The ≡ menu, Esc and the lane drops: the whole-window rig's pointer.
 
 ## Left (the owner's)
 
