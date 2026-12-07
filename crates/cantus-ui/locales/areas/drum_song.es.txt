@@ -18,3 +18,39 @@ drum_song.stroke.electric = Electrónica
 drum_song.stroke.mute = Apagado
 drum_song.stroke.long = Largo
 drum_song.stroke.short = Corto
+
+# La barra de la rejilla agrupada (ADR 0179).
+drum_song.by_piece = Por pieza
+drum_song.by_piece_tip = Los golpes agrupados bajo su pieza: una fila por pieza que se pliega (la flecha de su tecla) y, desplegada, sus golpes debajo. Apagado: una fila por golpe.
+drum_song.stroke_word = Golpe: {name}
+drum_song.stroke_main = Principal
+drum_song.stroke_tip = Lo que es una nota dibujada en la fila plegada de una pieza: su golpe principal, o el que se elige aquí cuando la pieza lo tiene.
+
+# La marca corta de un golpe en la fila plegada de una pieza (el principal no lleva).
+drum_song.mark.open = Ab
+drum_song.mark.rimshot = Ar
+drum_song.mark.sidestick = Ac
+drum_song.mark.rimclick = Cl
+drum_song.mark.rim = A
+drum_song.mark.flam = F
+drum_song.mark.drag = D
+drum_song.mark.buzz = Pr
+drum_song.mark.roll = R
+drum_song.mark.press = Ra
+drum_song.mark.ghost = Fa
+drum_song.mark.center2 = Ag
+drum_song.mark.edge = Bo
+drum_song.mark.bell = Ca
+drum_song.mark.bow = Cu
+drum_song.mark.choke = Ah
+drum_song.mark.closed = Ce
+drum_song.mark.tight = Ap
+drum_song.mark.half = Me
+drum_song.mark.pedal = Pe
+drum_song.mark.splash = Sp
+drum_song.mark.hit = G
+drum_song.mark.electric = El
+drum_song.mark.acoustic = Ac
+drum_song.mark.mute = Ag
+drum_song.mark.long = La
+drum_song.mark.short = Co

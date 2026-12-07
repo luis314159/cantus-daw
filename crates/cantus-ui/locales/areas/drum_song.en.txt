@@ -18,3 +18,39 @@ drum_song.stroke.electric = Electric
 drum_song.stroke.mute = Muted
 drum_song.stroke.long = Long
 drum_song.stroke.short = Short
+
+# The grouped grid's toolbar (ADR 0179).
+drum_song.by_piece = By piece
+drum_song.by_piece_tip = The strokes grouped under their piece: a row per piece that folds (its key's arrow), its strokes under it when unfolded. Off: one row per stroke.
+drum_song.stroke_word = Stroke: {name}
+drum_song.stroke_main = Main
+drum_song.stroke_tip = What a note drawn on a folded piece's row becomes: its main stroke, or the stroke chosen here when the piece has it.
+
+# A stroke's short mark on a folded piece's row (the main stroke has none).
+drum_song.mark.open = O
+drum_song.mark.rimshot = RS
+drum_song.mark.sidestick = SS
+drum_song.mark.rimclick = RC
+drum_song.mark.rim = Ri
+drum_song.mark.flam = F
+drum_song.mark.drag = D
+drum_song.mark.buzz = Bz
+drum_song.mark.roll = R
+drum_song.mark.press = PR
+drum_song.mark.ghost = G
+drum_song.mark.center2 = Hi
+drum_song.mark.edge = E
+drum_song.mark.bell = B
+drum_song.mark.bow = Bw
+drum_song.mark.choke = Ch
+drum_song.mark.closed = Cl
+drum_song.mark.tight = T
+drum_song.mark.half = ½
+drum_song.mark.pedal = P
+drum_song.mark.splash = FS
+drum_song.mark.hit = H
+drum_song.mark.electric = El
+drum_song.mark.acoustic = Ac
+drum_song.mark.mute = M
+drum_song.mark.long = L
+drum_song.mark.short = S

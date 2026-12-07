@@ -13,6 +13,32 @@
 use cantus_core::inst::tympanum_kit::PieceKind;
 use cantus_core::Track;
 
+// The owner's choices (the mock-up's questions, `docs/round46/drum-song/`), each one constant
+// away from the other answer.
+
+/// Whether the grid groups the strokes under their piece by default (Settings' «Filas de la
+/// batería»: «Por pieza» or «Una por golpe», round 45's grid).
+pub const BY_PIECE_DEFAULT: bool = true;
+/// Whether a piece starts folded (until the user unfolds it; kept per track).
+pub const START_FOLDED: bool = true;
+/// Whether the pieces stand in the drummer's order (kick, snare, hi-hat, toms, cymbals,
+/// bottom up) or by their main key.
+pub const DRUMMER_ORDER: bool = true;
+
+/// How a stroke reads on a folded piece's row (the mock-up's A, B and C).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum StrokeLook {
+    /// A: the main stroke plain, every other its short mark («Ar», «F», «Ab»).
+    Mark,
+    /// B: the main stroke solid, the others hollow, lighter, striped or half full.
+    Shade,
+    /// C: drum notation's sign on the note (an open hi-hat's circle, a rim shot's slash).
+    Sign,
+}
+
+/// The owner's pick (question 2): A, the mark.
+pub const STROKE_LOOK: StrokeLook = StrokeLook::Mark;
+
 /// One way of striking a piece, on its key.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Stroke {
@@ -116,7 +142,10 @@ pub fn order_of(kind: PieceKind) -> u16 {
 /// lower), then turned top down. `unfolded` says whether a piece (by its id) is open.
 pub fn layout(pieces: &[Piece], shown: &[usize], unfolded: &dyn Fn(&str) -> bool) -> Vec<GRow> {
     let mut idx: Vec<usize> = shown.to_vec();
-    idx.sort_by_key(|&i| (pieces[i].order, pieces[i].strokes[0].key, i));
+    idx.sort_by_key(|&i| {
+        let order = if DRUMMER_ORDER { pieces[i].order } else { 0 };
+        (order, pieces[i].strokes[0].key, i)
+    });
     idx.dedup();
     let mut out = Vec::new();
     for &i in idx.iter().rev() {
@@ -167,6 +196,13 @@ pub fn shown(pieces: &mut Vec<Piece>, keys: &[u8], fallback: &dyn Fn(u8) -> Stri
 #[path = "drum_grid_pieces.rs"]
 mod pieces_of;
 pub use pieces_of::{gm_pieces, pieces, split_name};
+
+#[path = "drum_grid_axis.rs"]
+mod axis_of;
+pub use axis_of::{
+    axis, is_open, kit_strokes, mark, set_by_piece, set_open, set_stroke, GLane, LaneKind,
+    LaneStroke,
+};
 
 /// Whether `track`'s kit groups at all (some piece has more than one stroke): a kit of
 /// single pads (Pulsus's) looks the same grouped or not.

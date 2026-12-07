@@ -206,11 +206,34 @@ pub struct ScoreSettings {
     /// staff alone for any other); a part that is not fretted is always its staff.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tab_staff: Option<TabStaff>, // r45:tab-staff
+    /// r46:drum-song (schema 99, ADR 0179) — the drum grid's pieces the user folded or
+    /// unfolded (a piece's stable id, whether it is open); a piece not here takes the
+    /// grid's default.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drum_folds: Vec<DrumFold>, // r46:drum-song
 }
 
 /// r45:roll-views — the longest drum name kept, and the most names a track holds.
 pub const MAX_DRUM_NAME: usize = 40;
 pub const MAX_DRUM_NAMES: usize = 128;
+
+/// r46:drum-song — the most pieces a track remembers folded or unfolded, and the longest id.
+pub const MAX_DRUM_FOLDS: usize = 128;
+pub const MAX_DRUM_PIECE_ID: usize = 64;
+
+/// r46:drum-song (ADR 0179) — one piece of the drum grid folded or unfolded by the user.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct DrumFold {
+    /// The piece's stable id (`p3` a Tympanum piece, `gm:hihat`, `u:Snare` a user's).
+    pub piece: String,
+    pub open: bool,
+}
+
+impl DrumFold {
+    fn is_valid(&self) -> bool {
+        !self.piece.is_empty() && self.piece.chars().count() <= MAX_DRUM_PIECE_ID
+    }
+}
 
 /// r45:roll-views — one key's name in a user's drum map.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -311,6 +334,8 @@ impl ScoreSettings {
                 d.key <= 127 && !d.name.trim().is_empty() && d.name.chars().count() <= MAX_DRUM_NAME
             }) // r45:roll-views
             && self.live.as_ref().is_none_or(|l| l.is_valid()) // r45:roll-views
+            && self.drum_folds.len() <= MAX_DRUM_FOLDS // r46:drum-song
+            && self.drum_folds.iter().all(DrumFold::is_valid) // r46:drum-song
     }
 
     /// The nearest valid settings (a hand edit's): the transposition clamped, a split
@@ -329,6 +354,8 @@ impl ScoreSettings {
         }); // r45:roll-views
         s.drum_names.truncate(MAX_DRUM_NAMES); // r45:roll-views
         s.live = s.live.filter(|l| l.is_valid()); // r45:roll-views
+        s.drum_folds.retain(DrumFold::is_valid); // r46:drum-song
+        s.drum_folds.truncate(MAX_DRUM_FOLDS); // r46:drum-song
         s
     }
 }

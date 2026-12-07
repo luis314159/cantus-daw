@@ -5205,6 +5205,13 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
             .collect();
     }
     settings.all_rows = r2.below(2) == 0;
+    // r46:drum-song (schema 99, ADR 0179): the drum grid's pieces folded or unfolded by hand.
+    settings.drum_folds = (0..r2.below(3)) // r46:drum-song
+        .map(|i| cantus_core::notation::DrumFold {
+            piece: ["p1", "gm:hihat", "u:Snare"][i as usize].to_string(),
+            open: r2.below(2) == 0,
+        })
+        .collect(); // r46:drum-song
     settings.tab_open = [None, Some(true), Some(false)][r2.below(3) as usize]; // r45 fix-ui (schema 95)
                                                                                // r45:tab-staff (schema 96): the staves a fretted part is engraved on, or the default.
     settings.tab_staff = [
@@ -5248,6 +5255,11 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
                 pedal: None,
             })
         }
+        // r46:drum-song: a fold with no piece is refused.
+        3 => settings.drum_folds.push(cantus_core::notation::DrumFold {
+            piece: String::new(),
+            open: true,
+        }), // r46:drum-song
         _ => {}
     }
     Command::SetTrackScore { track, settings }

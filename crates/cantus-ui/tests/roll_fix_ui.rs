@@ -48,6 +48,9 @@ impl Roll {
     /// The first track's first clip opened in the roll, one frame laid out.
     fn open(project: Project) -> Roll {
         let mut a = assembled(project);
+        // r46:drum-song — these hold round 45's grid, one row per stroke (a setting now;
+        // the grouped grid's own tests are `drum_grouped.rs`).
+        a.settings.roll.drum_by_piece = false; // r46:drum-song
         let (t, c) = first(&a);
         a.select_clip(t, c);
         a.focus_piano_roll();
