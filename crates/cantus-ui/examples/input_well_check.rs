@@ -81,10 +81,13 @@ fn main() {
             time: Some(t),
             ..Default::default()
         };
-        let _ = ctx.run_ui(input, |ui| {
+        // Headless: no painter takes the textures, so they are cleared (as the test harness does).
+        ctx.run_ui(input, |ui| {
             let mut f = eframe::Frame::_new_kittest();
             eframe::App::ui(app, ui, &mut f);
-        });
+        })
+        .textures_delta
+        .clear();
     };
     // A few frames: the engine reports its device, the channel names are looked up.
     for _ in 0..30 {
@@ -94,12 +97,29 @@ fn main() {
     let channels = app.input_channels();
     let device = well::device_name(&app);
     println!(
-        "driver: {}  output: {}  input: {}  ({channels} inputs, {} Hz)",
+        "asked: driver {}  output {}  |  opened: driver {}  input {}  ({channels} inputs, {} Hz, buffer {:?})",
         app.settings.audio.driver.as_deref().unwrap_or("(default)"),
         app.settings.audio.device.as_deref().unwrap_or("(default)"),
+        app.engine.driver_name(),
         device,
-        app.engine.sample_rate
+        app.engine.sample_rate,
+        app.engine.device_buffer()
     );
+    // A driver asked for and another opened is a failed check, never a quiet pass.
+    if let Some(asked) = app.settings.audio.driver.as_deref() {
+        if !asked.eq_ignore_ascii_case(app.engine.driver_name()) {
+            eprintln!(
+                "the {asked} driver did not open ({} instead){}",
+                app.engine.driver_name(),
+                if cantus_engine::devices::asio_built() {
+                    ""
+                } else {
+                    " — this build has no ASIO (the `asio` feature and the SDK)"
+                }
+            );
+            std::process::exit(3);
+        }
+    }
     match cmd {
         "list" => {
             for r in well::add_rows(&app, channels, &device) {
@@ -150,15 +170,37 @@ fn main() {
                 .unwrap_or(4.0);
             println!("recording {seconds} s from {} input(s)…", picks.len());
             app.start_recording();
+            println!(
+                "pass started: {}; status: {:?}",
+                app.is_recording(),
+                app.status.text
+            );
             let t0 = Instant::now();
             while t0.elapsed().as_secs_f64() < seconds {
                 frame(&mut app);
                 std::thread::sleep(Duration::from_millis(16));
             }
             app.stop_recording();
-            for _ in 0..30 {
+            // The takes are written off the audio thread: wait (bounded) until every armed
+            // track holds one.
+            let armed = |app: &CantusApp| {
+                app.project()
+                    .tracks
+                    .iter()
+                    .filter(|t| t.input.is_some())
+                    .all(|t| t.clips.iter().any(|c| c.audio.is_some() && c.lane == 0))
+            };
+            let t1 = Instant::now();
+            while !armed(&app) && t1.elapsed() < Duration::from_secs(10) {
                 frame(&mut app);
                 std::thread::sleep(Duration::from_millis(16));
+            }
+            if !armed(&app) {
+                println!(
+                    "after 10 s some takes are missing (recording: {}; status: {:?})",
+                    app.is_recording(),
+                    app.status.text
+                );
             }
             let lat = app.engine.pass_latency();
             println!(

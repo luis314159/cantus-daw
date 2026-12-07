@@ -489,6 +489,10 @@ impl CantusApp {
         if self.is_recording() {
             return;
         }
+        // r46:integration — the engine's recorder arms from the last snapshot it was sent: a
+        // track armed this frame (Add inputs…, a script, an MCP call) is sent first, or the
+        // pass finds it unarmed and records nothing (found on WASAPI; input_well_e2e).
+        self.sync_engine();
         let (audio, midi) = self.armed_tracks();
         let rs = self.project().recording.clone();
         let pos = self.engine.position();

@@ -1605,3 +1605,17 @@ ya no aplican (el ride que se oye ahí es el grabado).
 - [ ] **Para el integrador (drivers reales, en dúplex):** `bash tools/input-well/check.sh list`
   y `bash tools/input-well/check.sh record 1,2,3-4 --seconds=5` con el driver conectado
   (nunca un ASIO cuya interfaz esté desconectada); cada toma debe medir el nivel de su entrada.
+  **Hecho por el integrador (2026-12-07), sin interfaz externa conectada** (KATANA tiene driver
+  ASIO instalado pero estaba desconectado: no se cargó): **WASAPI** con el micrófono integrado
+  (Microphone Array AMD, 2 entradas, 48 kHz) y **ASIO** con FlexASIO sobre el mismo micrófono
+  (44,1 kHz, búfer 882), los dos en dúplex: las entradas 1, 2 y el par 1-2 graban; el par es la
+  entrada 1 a la izquierda y la 2 a la derecha **a la muestra** (`tools/input-well/compare_pair.py`).
+  Con **ASIO4ALL** el driver abre en dúplex pero entrega **silencio exacto**: ASIO4ALL (WDM-KS)
+  no alcanza este micrófono digital; FlexASIO sí. La prueba encontró y arregló dos fallas: grabar
+  justo al añadir entradas no grababa nada (`input_well_e2e::inputs_added_and_recorded_in_one_frame_record`)
+  y la herramienta abría WASAPI cuando se pedía ASIO (ahora se compila con `asio` y falla si no abre).
+- [ ] **Con tu interfaz y su driver ASIO de fábrica** (no ASIO4ALL): `bash tools/input-well/check.sh
+  record 1,2,1-2 --driver=ASIO --device="<tu driver>" --out=<carpeta>` y luego
+  `python -I tools/input-well/compare_pair.py <carpeta>`: cada toma con nivel y el par a la
+  muestra. **Por qué**: solo se probó con el micrófono integrado; tu interfaz tiene su latencia
+  y sus nombres de canal.

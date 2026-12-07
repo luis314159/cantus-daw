@@ -511,3 +511,40 @@ fn the_strip_well_is_a_setting_kept_across_a_restart() {
     );
     let _ = well::Kind::Empty;
 }
+
+/// r46:integration — found on the real driver (WASAPI, `tools/input-well/check.sh record`):
+/// *Add inputs…* and the record button in the same frame (a script, an MCP call, a fast
+/// hand) recorded nothing — the engine's recorder still held the snapshot from before the
+/// new tracks, so `begin_recording` found none armed ("No audio input is open"). The pass
+/// now sends the project first: the new tracks record from their first frame.
+#[test]
+fn inputs_added_and_recorded_in_one_frame_record() {
+    let _one = serial();
+    let dir = data();
+    let mut p = Project::new("Quick");
+    p.recording.count_in_bars = 0;
+    let mut r = boot(dir.path(), Some(p));
+    let picks = [audio::TrackInput::mono(0), audio::TrackInput::stereo(2)];
+    let cmd = well::add_inputs_command(&mut r.app, &picks).expect("Add inputs");
+    r.app.exec(cmd);
+    // No frame between the gesture and the pass.
+    r.app.start_recording();
+    assert!(
+        r.app.is_recording(),
+        "the pass starts at once (status: {:?})",
+        r.app.status.text
+    );
+    for _ in 0..30 {
+        r.frame_with(Vec::new(), true);
+    }
+    r.app.stop_recording();
+    r.frames(10);
+    let p = r.app.project().clone();
+    let takes = p
+        .tracks
+        .iter()
+        .filter(|t| t.input.is_some())
+        .filter(|t| t.clips.iter().any(|c| c.audio.is_some() && c.lane == 0))
+        .count();
+    assert_eq!(takes, 2, "both new tracks hold a take");
+}

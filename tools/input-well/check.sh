@@ -16,4 +16,8 @@ set -eu
 here=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$here"
 export PATH="$HOME/.cargo/bin:$PATH"
-exec bash tools/build/slot.sh cargo run -q -p cantus-ui --example input_well_check -- "$@"
+# ASIO is a feature (as the app's `cantus-app` turns it on by default): without it the engine
+# offers WASAPI only and an asked ASIO driver quietly opens WASAPI's default (r46 integration).
+features=()
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) features=(--features asio) ;; esac
+exec bash tools/build/slot.sh cargo run -q -p cantus-ui "${features[@]}" --example input_well_check -- "$@"
