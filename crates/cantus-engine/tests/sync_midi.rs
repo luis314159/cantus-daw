@@ -194,6 +194,32 @@ fn the_out_thread_sends_on_time() {
         offset_ms: 2.0,
     }]);
     std::thread::sleep(Duration::from_millis(20));
+    let due_of = move |k: usize| t0 + (k as f64 * 1_000.0 * 1e6 / 48_000.0) as i64 + 5_000 + 2_000;
+    // r46 integration (RELEASING L3): a reference timed beside it — a sibling thread waiting
+    // for the same 200 moments the way the out thread does (sleep to 500 µs before, at most
+    // 2 ms at a time, then yield to the moment), at the same time, under the same load. A
+    // machine starved by three builds (round 46: medians of 0.5–4.9 ms in clip-make's tree,
+    // 2 µs beside it in the integration's with two) holds both off alike.
+    let reference = std::thread::spawn(move || {
+        let mut lates = Vec::with_capacity(200);
+        for k in 0..200 {
+            let due = due_of(k);
+            loop {
+                let wait = due - sync::host_micros();
+                if wait > 500 {
+                    std::thread::sleep(Duration::from_micros(((wait - 500) as u64).min(2_000)));
+                    continue;
+                }
+                break;
+            }
+            while sync::host_micros() < due {
+                std::thread::yield_now();
+            }
+            lates.push(sync::host_micros() - due);
+        }
+        lates.sort_unstable();
+        (lates[100], lates[180])
+    });
     // 200 clocks at 120 BPM (one per 1 000 samples), and a time code nobody takes.
     for k in 0..200u64 {
         port.out
@@ -209,11 +235,12 @@ fn the_out_thread_sends_on_time() {
     std::thread::sleep(Duration::from_millis(4_400));
     let got = probe.0.lock().unwrap().clone();
     drop(thread);
+    let (ref_median, ref_p90) = reference.join().unwrap();
     assert_eq!(got.len(), 200, "the clocks only");
     let mut lates = Vec::new();
     for (k, (at, msg)) in got.iter().enumerate() {
         assert_eq!(msg, &vec![0xF8]);
-        let due = t0 + (k as f64 * 1_000.0 * 1e6 / 48_000.0) as i64 + 5_000 + 2_000;
+        let due = due_of(k);
         let late = at - due;
         assert!(late >= -1, "clock {k} early by {} µs", -late);
         lates.push(late);
@@ -221,6 +248,7 @@ fn the_out_thread_sends_on_time() {
     lates.sort_unstable();
     let (median, p90, worst) = (lates[100], lates[180], lates[199]);
     println!("MIDI out at the port: median lateness {median} µs, 90th {p90} µs, worst {worst} µs");
+    println!("the reference beside it: median {ref_median} µs, 90th {ref_p90} µs");
     // A busy machine (three builds at once) holds the thread off now and then: 3 ms at the
     // 90th percentile was seen while other builders compiled; idle it is ~20 µs. The
     // median is the schedule's own, held tight. In a macOS virtual machine (GitHub's runner)
@@ -229,14 +257,20 @@ fn the_out_thread_sends_on_time() {
     // medians of 6.7–9.6 ms and 90th percentiles of 17–21 ms (2026-10-30), so the bound
     // there is what a VM gives. On a Mac itself the tight bound holds, measured in
     // `docs/mac-session.md`.
-    let (median_bound, p90_bound) = if cantus_rt::thread::in_a_virtual_mac() {
+    let (median_floor, p90_floor) = if cantus_rt::thread::in_a_virtual_mac() {
         (15_000, 35_000)
     } else {
         (500, 5_000)
     };
+    // The bound is the floor on a quiet machine, or three times what the reference beside it
+    // saw (and a little), whichever is larger: the thread's own scheduling is held tight, the
+    // machine's starvation is not counted against it.
+    let median_bound = median_floor.max(3 * ref_median + 200);
+    let p90_bound = p90_floor.max(3 * ref_p90 + 2_000);
     assert!(
         median < median_bound && p90 < p90_bound,
-        "median {median} µs, 90th {p90} µs"
+        "median {median} µs, 90th {p90} µs (bounds {median_bound}, {p90_bound}; the reference \
+         {ref_median}, {ref_p90})"
     );
     assert_eq!(handle.shared.dropped.load(Ordering::Relaxed), 0);
 }

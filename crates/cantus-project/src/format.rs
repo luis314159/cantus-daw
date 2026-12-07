@@ -2390,7 +2390,7 @@ mod tests {
         use cantus_core::drumsong as ds;
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         let r = parse(
-            &std::fs::read_to_string(dir.join("v99.cantus")).unwrap(),
+            &std::fs::read_to_string(dir.join("v100.cantus")).unwrap(), // r46 integration: the newest is 100 (integrity holds only unmigrated)
             true,
         )
         .unwrap();
