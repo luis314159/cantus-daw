@@ -42,6 +42,10 @@ pub mod export;
 pub mod export_dialog;
 pub mod export_rows;
 pub mod fx;
+pub mod grooves; // r46:grooves (ADR 0178): the Grooves panel
+pub mod grooves_paint; // r46:grooves
+pub mod grooves_rows; // r46:grooves
+pub mod grooves_save; // r46:grooves
 pub mod hint;
 pub mod history;
 pub mod input_well; // r46:input-well — a strip's input row, menu and well (ADR 0176)

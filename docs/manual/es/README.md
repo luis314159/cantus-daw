@@ -39,6 +39,8 @@ Además: [Convertir audio a MIDI](audio-to-midi.md) — una melodía, acordes o 
 
 También: [Pulsus III: pads en canales propios, una cadena por pad, kits de donde sea](drum-kits.md) — separar un kit en canales, efectos en un pad, una carpeta o un SFZ como kit. <!-- r37:drums -->
 
+También: [Grooves: una biblioteca de batería propia, y tus grooves](grooves.md) — 25 estilos para oír en tu kit y arrastrar, Guardar como groove, .mid de ida y vuelta. <!-- r46:grooves -->
+
 Además: [El arreglo: tiempo, secciones y ripple](arrangement.md) — insertar y borrar tiempo en todas las pistas, arrastrar una sección para mover sus compases, el modo ripple. <!-- r40:ripple -->
 
 Además: [Chorda: pianos grabados y el mezclador del piano](chorda-pianos.md) — el piano modelado o uno grabado (el Salamander, bitKlavier, tu propio SFZ), sus micrófonos en canales, Añadir nuestra sala, el retardo de un micro. <!-- r40:chorda-src -->

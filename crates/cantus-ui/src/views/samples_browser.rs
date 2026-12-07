@@ -373,6 +373,15 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui) {
         search.bottom() + 6.0 * k,
         search.width(),
     );
+    // r46:grooves — the Grooves tab was clicked: its panel opens (beside the browser).
+    if ui
+        .ctx()
+        .data_mut(|d| d.remove_temp::<bool>(open_grooves_id()))
+        == Some(true)
+    {
+        // r46:grooves
+        app.show_pane(super::workspace::Pane::Grooves); // r46:grooves
+    } // r46:grooves
     let mut top = tabs.bottom() + 8.0 * k;
     let mut starter_actions = None;
     let starter = starter_card(
@@ -1373,8 +1382,10 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
     let k = s.k;
     let fam_id = egui::Id::new("samples-family");
     let mut fam = ui.ctx().data(|d| d.get_temp::<usize>(fam_id)).unwrap_or(0);
-    let n = FAMILIES.len();
-    let widest = FAMILIES
+    // r46:grooves — the families, then «Grooves» (a tab that opens the Grooves panel).
+    let tabs: Vec<&str> = FAMILIES.iter().copied().chain([GROOVES_TAB]).collect(); // r46:grooves
+    let n = tabs.len(); // r46:grooves
+    let widest = tabs // r46:grooves
         .iter()
         .map(|key| {
             crate::kit::text::measure(
@@ -1407,12 +1418,18 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
             .and_then(|p| crate::kit::segmented::hit(rect, count, p.x));
         if resp.clicked() {
             if let Some(i) = hovered {
-                fam = first + i;
-                ui.ctx().data_mut(|d| d.insert_temp(fam_id, fam));
+                if first + i == FAMILIES.len() {
+                    // r46:grooves — the Grooves tab: the panel opens; the family stays.
+                    ui.ctx()
+                        .data_mut(|d| d.insert_temp(open_grooves_id(), true)); // r46:grooves
+                } else {
+                    fam = first + i;
+                    ui.ctx().data_mut(|d| d.insert_temp(fam_id, fam));
+                }
             }
         }
         hovered_any |= resp.hovered();
-        let labels: Vec<Src<'_>> = FAMILIES[first..last].iter().map(|k| Src::Key(k)).collect();
+        let labels: Vec<Src<'_>> = tabs[first..last].iter().map(|k| Src::Key(k)).collect(); // r46:grooves
         let selected = if (first..last).contains(&fam) {
             fam - first
         } else {
@@ -1430,6 +1447,10 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
             )
         });
         for i in 0..count {
+            // r46:grooves — the Grooves tab is not a family: its place is kept apart.
+            if first + i == FAMILIES.len() {
+                continue;
+            }
             keys.push(crate::kit::segmented::segment(rect, count, i));
         }
     }
@@ -1446,6 +1467,13 @@ fn family_tabs(ui: &mut Ui, s: &Style, left: f32, top: f32, width: f32) -> (Rect
         vec2(width, rows as f32 * row_h + (rows - 1) as f32 * gap),
     );
     (all, keys)
+}
+
+/// r46:grooves — the browser's tab that opens the Grooves panel (ADR 0178), and the flag its
+/// click leaves for [`show`] (which holds the app).
+const GROOVES_TAB: &str = "grooves.title"; // r46:grooves
+fn open_grooves_id() -> egui::Id {
+    egui::Id::new("samples-open-grooves") // r46:grooves
 }
 
 /// A sound's row icon: its pack's cover when it is in a pack, a waveform in a folder of

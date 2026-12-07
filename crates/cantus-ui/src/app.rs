@@ -180,6 +180,8 @@ pub struct CantusApp {
     pub link_picker: views::link_picker::LinkPicker,
     /// The clip browser's filter and drag (round 26, ADR 0037).
     pub clip_browser: views::clip_browser::ClipBrowser,
+    /// The Grooves panel (round 46, ADR 0178). // r46:grooves
+    pub grooves: views::grooves::GrooveBrowser, // r46:grooves
     /// The audio chip, its popover, the first-run setup, plug-and-play (round 20).
     pub audio_setup: crate::audio_setup::AudioSetup,
     pub midi_port_names: Vec<String>,
@@ -795,6 +797,7 @@ impl CantusApp {
             presets: Default::default(), // r37:library
             link_picker: Default::default(),
             clip_browser: Default::default(),
+            grooves: Default::default(), // r46:grooves
             audio_setup: Default::default(),
             midi_port_names: Vec::new(),
             midi_inputs: None,

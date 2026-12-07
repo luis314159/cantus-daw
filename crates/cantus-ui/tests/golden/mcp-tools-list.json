@@ -7646,6 +7646,130 @@
       }
     },
     {
+      "name": "find_grooves",
+      "title": "Find drum grooves",
+      "description": "Search Cantus's drum groove library (25 styles written for Cantus, CC0: worship, worship-68, gospel, pop, rock, metal, punk, country, funk, soul, hiphop, trap, house, techno, dnb, reggae, ska, cumbia, bossa, samba, jazz, blues-shuffle, blues-128, march, waltz — each with intros, verses, choruses, bridges, endings and fills) and the user's saved grooves (ids mine/…). Filter by style, kind (intro, verse, pre-chorus, chorus, bridge, fill, ending), meter (\"6/8\"), feel (straight, swing, shuffle), a tempo it is written for, fill_length (beat, half, bar, 2bars) and words in its name or tags. Answers each groove's id, name, style, kind, meter, feel, tempo range, intensity (1–5), length in bars and tags; with no style, the styles too. Grooves are kit-independent: place_groove plays them on any drum track.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "description": "A style id (rock, worship-68, bossa …)."
+          },
+          "kind": {
+            "enum": [
+              "intro",
+              "verse",
+              "pre-chorus",
+              "chorus",
+              "bridge",
+              "fill",
+              "ending"
+            ]
+          },
+          "meter": {
+            "type": "string",
+            "description": "A metre such as 4/4, 3/4, 6/8, 12/8."
+          },
+          "feel": {
+            "enum": [
+              "straight",
+              "swing",
+              "shuffle"
+            ]
+          },
+          "tempo": {
+            "type": "number",
+            "minimum": 20,
+            "maximum": 400,
+            "description": "Only grooves written for this tempo, BPM."
+          },
+          "fill_length": {
+            "enum": [
+              "beat",
+              "half",
+              "bar",
+              "2bars"
+            ],
+            "description": "Only fills of this length (implies kind fill)."
+          },
+          "text": {
+            "type": "string",
+            "description": "Words that must each be in the name, id, style, section or tags, in English or Spanish."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "default": 40
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Find drum grooves",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "place_groove",
+      "title": "Place a drum groove",
+      "description": "Place a groove from find_grooves as a clip: on track_id (a drum track — Tympanum, Pulsus, a General MIDI kit, a track with drum names: each role on that kit's own key) or, without it, on a new Tympanum track; at `at`, repeated `repeat` times one after the other in the one clip. Answers the clip, how many notes it holds and the roles the kit had no key for (left out). One undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "groove_id": {
+            "type": "string",
+            "description": "A groove's id from find_grooves (rock/verse-a, mine/…)."
+          },
+          "track_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "A drum track; left out, a new Tympanum track"
+          },
+          "at": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Where the clip starts — a position: beats (quarter notes) from the song's start as a number, or \"bar:beat\" text with bar and beat from 1 (\"9:1\", \"9:2.5\"; the beat is the metre's)."
+          },
+          "repeat": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 64,
+            "default": 1,
+            "description": "How many times the groove is laid one after the other."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The project's revision this call was planned against (every result says the revision). If the project changed since, nothing is done and the error gives the new revision: read again and retry."
+          },
+          "change": {
+            "type": "string",
+            "description": "A change's handle from begin_change: this call joins that change's one undo step."
+          }
+        },
+        "required": [
+          "groove_id",
+          "at"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Place a drum groove",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "wait_job",
       "title": "Wait for a job",
       "description": "Wait for a long job (a render, a separation, a transcription) that a tool answered with a job handle. Answers its result when it ends, or its state and progress (0-1) when timeout_s passes first; call again to keep waiting. Jobs are kept for 10 minutes after they end.",

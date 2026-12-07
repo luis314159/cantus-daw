@@ -2666,6 +2666,11 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
         Some(_) => ui.close(),
         None => {}
     }
+    // r46:grooves — *Save as groove…* on a note clip (ADR 0178).
+    if !is_audio && super::grooves_save::menu_row(app, ui, track, clip, false) {
+        // r46:grooves
+        ui.close(); // r46:grooves
+    } // r46:grooves
     if is_audio {
         // The audio clip's own section: curves, normalise, gain, reverse, the file.
         audio::edit::clip_menu(app, ui, (track, clip));

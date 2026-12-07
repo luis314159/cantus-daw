@@ -39,9 +39,10 @@ pub fn lane_rect(row: &TrackRow, lanes: Rect) -> Option<Rect> {
     })
 }
 
-/// The library a block's groove is chosen from.
-pub fn library() -> &'static GrooveLib {
-    GrooveLib::builtin()
+/// The library a block's groove is chosen from: Cantus's grooves and the user's saved ones
+/// (r46 integration: the app's cached copy, reloaded after a save, rename or delete).
+pub fn library(app: &mut CantusApp) -> std::sync::Arc<GrooveLib> {
+    app.groove_lib()
 }
 
 /// One block as drawn: its section's span on screen.
@@ -167,7 +168,8 @@ pub fn paint(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, lanes: Rect
         if inner.width() > 12.0 * s.k {
             let top = Rect::from_min_max(inner.min, pos2(inner.right(), inner.center().y));
             let bottom = Rect::from_min_max(pos2(inner.left(), inner.center().y), inner.max);
-            let name = Text::new(&block.groove.name, Role::Label, ink)
+            let shown = crate::grooves::display_name(&block.groove); // r46 integration
+            let name = Text::new(&shown, Role::Label, ink)
                 .caps(false)
                 .align(Align2::LEFT_CENTER)
                 .policy(Policy::Elide(Elide::End));
@@ -301,7 +303,8 @@ pub fn make_part(app: &mut CantusApp, track: TrackId) -> bool {
         app.set_status(t("drum_song.no_sections"));
         return false;
     }
-    let fresh = ds::from_sections(app.project(), track, library(), ds::DEFAULT_STYLE);
+    let lib = library(app);
+    let fresh = ds::from_sections(app.project(), track, &lib, ds::DEFAULT_STYLE);
     let part = match ds::part_of(app.project(), track) {
         Some(old) => {
             let mut p = old.clone();
@@ -328,6 +331,7 @@ pub fn set_block(
         return false;
     };
     let meter = app.project().time_signature;
+    let lib = library(app);
     let Some(b) = part
         .blocks
         .iter_mut()
@@ -341,12 +345,7 @@ pub fn set_block(
     if b.fill.every == 0 {
         b.fills.clear();
     } else if b.fill != before || b.fills.is_empty() {
-        b.fills = ds::fills_for(
-            library(),
-            &b.groove.meta.style.clone(),
-            meter,
-            b.fill.length,
-        );
+        b.fills = ds::fills_for(&lib, &b.groove.meta.style.clone(), meter, b.fill.length);
     }
     let only = b.name.clone();
     lay(app, &part, Some(&only), &[])

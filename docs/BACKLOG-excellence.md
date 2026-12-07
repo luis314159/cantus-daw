@@ -3358,6 +3358,7 @@ He asked about pasting preset rhythms and saving rhythms to repeat blocks. In or
 
 49. **A groove library of our own**, free forever like every Cantus pack (`decision-packs-always-free`): styles, fills and variations, previewed through the kit at the song's tempo, dragged and dropped. It is made by us (CC0), never copied from a commercial library.
 50. **Saved grooves:** *Save as groove* on a selection, with a name and tags, into the user's library across projects. Patterns and linked clips (ADR 0037) already repeat a block that edits in one place; what is new is the library and carrying grooves between projects.
+    - *Round 46 (`grooves`, ADR 0178): items 49 and 50 built — 448 grooves in 25 styles (CC0, a four-limb validator), the Grooves panel (filters, preview through the drum track's kit at the song's tempo, drag to the arrangement and the piano roll), Save as groove, `.mid` in and out, MCP `find_grooves` / `place_groove`. Open: the owner's ear on the library, and the word for it (ADR 0178 §1).* <!-- r46:grooves -->
 51. **Song blocks for drums:** intro, verse, chorus and fill, each a linked groove, with *Vary* (simpler or busier) and *Fill every 4/8 bars*.
     - *Round 46 (`drum-song`, ADR 0179):* built — blocks over the sections as linked clips, *Vary* −3 … +3, fills every 4/8 bars with a crash after, clips edited by hand kept; the lane under the drum track. Open: a block's groove from the user's saved grooves (the library's builtin only today), a block for a section the user picks by hand.
 52. **Drummer tools:**

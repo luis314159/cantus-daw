@@ -215,7 +215,13 @@ impl KitMap {
         let mut toms = Vec::new();
         let mut crashes = Vec::new();
         for (key, name) in names {
-            match role_of_name(name) {
+            // A rim pad on General MIDI's side-stick key is the cross-stick (Pulsus's «Rim»,
+            // most sampler kits'); elsewhere a rim is a rimshot.
+            let role = match role_of_name(name) {
+                Some(Role::SnareRim) if *key == 37 => Some(Role::SnareCross),
+                r => r,
+            };
+            match role {
                 Some(Role::Tom1) => toms.push(*key),
                 Some(Role::Crash) => crashes.push(*key),
                 Some(r) if !m.has_own(r) => m.set(r, Figure::Key(*key)),
@@ -251,7 +257,10 @@ fn spread_toms(m: &mut KitMap, keys: &[u8]) {
         .into_iter()
         .enumerate()
     {
-        let k = keys[(i * keys.len()) / 4];
+        // Evenly from the highest to the lowest: 1 tom plays all four, 2 split high and
+        // low, 3 give the middle ones the middle tom.
+        let at = (i as f32 * (keys.len() - 1) as f32 / 3.0).round() as usize;
+        let k = keys[at.min(keys.len() - 1)];
         m.set(r, Figure::Key(k));
     }
 }

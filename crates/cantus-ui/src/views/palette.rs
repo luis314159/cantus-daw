@@ -142,7 +142,7 @@ fn both(key: &str) -> (String, String) {
 }
 
 /// The areas the palette shows that no action toggles (the rest are their actions).
-pub const PANES: [Pane; 1] = [Pane::Devices];
+pub const PANES: [Pane; 2] = [Pane::Devices, Pane::Grooves]; // r46:grooves — Grooves
 
 /// Whether the palette reaches `pane`: an action shows it, or it is a view of its own.
 pub fn reaches(pane: Pane) -> bool {

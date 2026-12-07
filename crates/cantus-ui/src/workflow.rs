@@ -107,6 +107,7 @@ pub fn frame(app: &mut CantusApp, ctx: &egui::Context) {
         views::start_page::frame(app, ctx);
     }
     views::template_name::frame(app, ctx);
+    views::grooves_save::frame(app, ctx); // r46:grooves
     views::palette::frame(app, ctx);
 }
 

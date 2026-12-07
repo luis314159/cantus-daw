@@ -100,6 +100,7 @@ pub fn settings(
         return;
     };
     let label_w = s.s(96.0);
+    let lib = library(app);
     let mut close = false;
     let area = egui::Area::new(Id::new("drum-block-settings"))
         .order(Order::Foreground)
@@ -124,7 +125,7 @@ pub fn settings(
                     });
                     // The groove: the style's grooves, ‹ › to step through them.
                     let style = block.groove.meta.style.clone();
-                    let mut list: Vec<cantus_core::drumgroove::DrumGroove> = library()
+                    let mut list: Vec<cantus_core::drumgroove::DrumGroove> = lib
                         .all()
                         .iter()
                         .filter(|g| g.meta.style == style && !g.is_fill())
@@ -137,11 +138,14 @@ pub fn settings(
                         .iter()
                         .position(|g| g.id == block.groove.id)
                         .unwrap_or(0);
+                    // In the interface's language (a saved groove: the name its user typed).
+                    let names: Vec<String> =
+                        list.iter().map(crate::grooves::display_name).collect();
                     ui.horizontal(|ui| {
                         caption(ui, &t("drum_song.pop.groove"), label_w, s);
                         let (resp, c) = kit::widgets::menu_field(
                             ui,
-                            &block.groove.name,
+                            &names[at],
                             true,
                             false,
                             &t("drum_song.pop.groove"),
@@ -173,8 +177,9 @@ pub fn settings(
                                 .show(|ui| {
                                     let items: Vec<Item<'_>> = list
                                         .iter()
-                                        .map(|g| Item::Action {
-                                            label: Src::Str(&g.name),
+                                        .zip(&names)
+                                        .map(|(g, name)| Item::Action {
+                                            label: Src::Str(name),
                                             check: Check::Radio(g.id == block.groove.id),
                                             shortcut: None,
                                             submenu: false,

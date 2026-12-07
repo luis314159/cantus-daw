@@ -68,6 +68,9 @@ pub enum Pane {
     Session,
     /// The Stage (round 35, ADR 0091, `crate::stage::dock`): the docked dancers. // r35:stage
     Stage, // r35:stage
+    /// The Grooves panel (round 46, ADR 0178, `views::grooves`): the drum groove library
+    /// and the user's saved grooves, at the left like the browser. // r46:grooves
+    Grooves, // r46:grooves
     /// A device editor, by the key its window registered under. Never saved: devices
     /// are opened by the project, not by the layout.
     Device(DeviceKey),
@@ -99,7 +102,8 @@ impl Pane {
             Pane::History => "workflow.history.pane",
             Pane::Score => "score.pane",
             Pane::Session => "session.pane",
-            Pane::Stage => "stage.pane", // r35:stage
+            Pane::Stage => "stage.pane",      // r35:stage
+            Pane::Grooves => "grooves.title", // r46:grooves
             Pane::Device(_) => "workspace.pane.device",
         }
     }
@@ -120,7 +124,8 @@ impl Pane {
             Pane::History => "action.view-history",
             Pane::Score => "action.view-score",
             Pane::Session => "action.toggle-session-view",
-            Pane::Stage => "stage.toggle", // r35:stage
+            Pane::Stage => "stage.toggle",     // r35:stage
+            Pane::Grooves => "grooves.toggle", // r46:grooves
             Pane::Device(_) => "workspace.pane.device",
         }
     }
@@ -140,7 +145,8 @@ impl Pane {
             Pane::History => Glyph::Undo,
             Pane::Score => Glyph::Score,
             Pane::Session => Glyph::Session,
-            Pane::Stage => Glyph::Stage, // r35:stage
+            Pane::Stage => Glyph::Stage,  // r35:stage
+            Pane::Grooves => Glyph::Rack, // r46:grooves
             Pane::Device(_) => Glyph::Device,
         }
     }
@@ -582,6 +588,7 @@ impl Workspace {
         let lower = self.main_leaf(Pane::is_lower);
         let arrangement = self.main_leaf(|p| p == Pane::Arrangement);
         let inspector = self.main_leaf(|p| p == Pane::Inspector);
+        let browser = self.main_leaf(|p| p == Pane::Browser); // r46:grooves
         let s = self.dock.main_surface_mut();
         if s.is_empty() {
             *s = egui_dock::Tree::new(vec![pane]);
@@ -638,6 +645,26 @@ impl Workspace {
                 // the left child's share, whatever its docs say).
                 let share = (BROWSER_W / width).clamp(0.12, 0.3);
                 s.split_left(NodeIndex::root(), share, vec![Pane::Browser]);
+            }
+            // r46:grooves — at the left edge too, a little wider than the browser: its rows
+            // carry a thumbnail.
+            // r46:grooves — at the left of the column the arrangement and the lower zone share
+            // (full height; the inspector keeps its width), else at the left of everything.
+            Pane::Grooves => {
+                let w = super::grooves::WIDTH;
+                match arrangement.map(|n| n.parent().unwrap_or(n)) {
+                    // A tab beside the sound browser when it is open (its «Grooves» tab
+                    // opens it there).
+                    _ if browser.is_some() => append(s, browser.expect("checked"), Pane::Grooves),
+                    Some(node) => {
+                        let share = (w / (width * inspector_share)).clamp(0.2, 0.34);
+                        s.split_left(node, share, vec![Pane::Grooves]);
+                    }
+                    None => {
+                        let share = (w / width).clamp(0.14, 0.32);
+                        s.split_left(NodeIndex::root(), share, vec![Pane::Grooves]);
+                    }
+                }
             }
             // Beside the arrangement, where FL keeps the playlist's picker panel: at the left
             // of the arrangement's area when it is open (its share of that area), else at the
