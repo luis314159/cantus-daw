@@ -577,3 +577,163 @@ fn the_filter_and_the_user_s_own() {
     );
     assert_eq!(both.styles().last().map(String::as_str), Some("my-style"));
 }
+
+/// Review r46 #6: a name, a style or a tag with « #» (or any character a person can type)
+/// is written so it reads back exactly — never cut as a comment.
+#[test]
+fn every_character_a_person_can_type_reads_back_in_names_styles_and_tags() {
+    let f = text::parse(SAMPLE, "").unwrap();
+    let base = f.grooves[0].clone();
+    let printable: String = (' '..='~').collect();
+    let names = [
+        "Funk #2".to_string(),
+        "#1 groove".to_string(),
+        "a  #  b".to_string(),
+        "100% #fav %23 %%".to_string(),
+        printable.clone(),
+        format!(" {printable} "),
+        "Ñandú — «estribillo» 6/8 ¿sí? ¡ya! € ☺ 𝄞".to_string(),
+        "tab\there".to_string(),
+        "line\nbreak\rcr".to_string(),
+        "\u{3000}wide space\u{3000}".to_string(),
+        "|x---| kick hit 1:1:0".to_string(),
+    ];
+    for name in names {
+        let mut g = base.clone();
+        g.id = "mine/x".into();
+        g.name = name.clone();
+        g.meta.style = format!("st #{name}");
+        g.meta.tags = vec!["#fav".into(), "a#b".into(), "100%".into(), name.clone()];
+        let written = text::write_saved(&g);
+        let back = text::parse(&written, "mine/")
+            .unwrap_or_else(|e| panic!("{name:?}: {e}\n{written}"))
+            .grooves;
+        assert_eq!(back.len(), 1, "{name:?}\n{written}");
+        assert_eq!(back[0].name, g.name, "{written}");
+        assert_eq!(back[0].meta.style, g.meta.style, "{written}");
+        assert_eq!(back[0].meta.tags, g.meta.tags, "{written}");
+        assert_eq!(back[0], g, "{written}");
+    }
+}
+
+/// Review r46 #7: every metre a project can hold (`SetTimeSignature`: a numerator 1 … 255,
+/// a denominator 1, 2, 4, 8, 16 or 32) is written and read back.
+#[test]
+fn every_metre_a_project_can_hold_reads_back() {
+    let f = text::parse(SAMPLE, "").unwrap();
+    for d in [1u8, 2, 4, 8, 16, 32] {
+        for n in 1u8..=255 {
+            let meter = TimeSignature::new(n, d);
+            let mut g = f.grooves[0].clone();
+            g.id = "mine/m".into();
+            g.meta.meter = meter;
+            g.length = meter.ticks_per_bar();
+            g.hits.retain(|h| h.at < g.length);
+            g.hits.push(Hit {
+                at: Ticks(0),
+                shift: 0,
+                velocity: 100,
+                role: Role::Kick,
+            });
+            g.sort();
+            let written = text::write_saved(&g);
+            let back = text::parse(&written, "mine/")
+                .unwrap_or_else(|e| panic!("{meter}: {e}\n{written}"));
+            assert_eq!(back.grooves, vec![g], "{meter}");
+        }
+    }
+    for bad in ["0/4", "4/3", "4/64", "256/4", "4/0", "x/4"] {
+        let t = SAMPLE.replace("meter 4/4", &format!("meter {bad}"));
+        assert!(text::parse(&t, "").is_err(), "{bad}");
+    }
+}
+
+/// Review r46 #11: hostile lines are refused, never a panic (overflow in debug), never a
+/// wrapped value accepted (a negative place in release), never a hang.
+#[test]
+fn hostile_lines_are_refused_without_a_panic_or_a_hang() {
+    let head = "style s\nmeter 4/4\nfeel straight\ntempo 80-120\ngroove a\nkind verse\nbars 1\n";
+    let fixed = [
+        "hit 9000000000000000000:1:0 kick x",
+        "hit 1:9000000000000000000:0 kick x",
+        "hit 1:1:9000000000000000000 kick x",
+        "hit 9223372036854775807:9223372036854775807:9223372036854775807 kick x",
+        "hit -9223372036854775808:1:0 kick x",
+        "hit 0:1:0 kick x",
+        "hit 1:0:0 kick x",
+        "hit 1:1:-1 kick x",
+        "hit :: kick x",
+        "hit 1::0 kick x",
+        "hit 1:1:0 kick",
+        "hit 1:1:0 kick x -9223372036854775808",
+        "hit 1:1:0 kick x 9223372036854775807",
+        "hit 1:1:0 kick 0",
+        "hit 1:1:0 kick 128",
+        "hit 1:1:0 kick 99999999999999999999",
+        "kick -9223372036854775808 |x---|",
+        "kick 9223372036854775807 |x---|",
+        "kick ||",
+        "kick |",
+        "kick |x|x|",
+        "human 9223372036854775807 9223372036854775807",
+        "human -1 -1",
+        "intensity 99999999999",
+        "bars 9223372036854775807",
+        "bars -1",
+        "tempo 99999999-1",
+        "tempo -",
+        "meter 9223372036854775807/4",
+        "meter /",
+        "feel swing8 99999999999",
+        "feel swing16",
+        "length forever",
+    ];
+    for line in fixed {
+        let t = format!("{head}{line}\n");
+        let r = std::panic::catch_unwind(|| text::parse(&t, ""));
+        let r = r.unwrap_or_else(|_| panic!("a panic on {line:?}"));
+        if let Ok(f) = r {
+            for g in &f.grooves {
+                for h in &g.hits {
+                    assert!(h.at.0 >= 0 && h.at < g.length, "{line:?}: {h:?}");
+                }
+            }
+        }
+    }
+    // Made-up lines from pieces a hostile file uses, seeded (the same every run).
+    let pieces = [
+        "hit", "kick", "snare", "hat", "|", "||", "x", "X", "-", ":", "::", "1", "0", "-1",
+        "9223372036854775807", "-9223372036854775808", "18446744073709551616", "255", "32",
+        "/", "#", " #", "%", "%2", "%23", "groove", "kind", "verse", "fill", "bars", "length",
+        "meter", "tempo", "feel", "swing8", "human", "tags", "name", "style", "é", "\t", "",
+    ];
+    let mut h = 0x1234_5678_9abc_def0u64;
+    let mut next = || {
+        h ^= h << 13;
+        h ^= h >> 7;
+        h ^= h << 17;
+        h
+    };
+    let start = std::time::Instant::now();
+    for _ in 0..4000 {
+        let mut t = String::from(head);
+        for _ in 0..(next() % 6 + 1) {
+            for _ in 0..(next() % 9) {
+                let p = pieces[(next() % pieces.len() as u64) as usize];
+                t.push_str(p);
+                if next() % 3 > 0 {
+                    t.push(' ');
+                }
+            }
+            t.push('\n');
+        }
+        let r = std::panic::catch_unwind(|| text::parse(&t, ""));
+        assert!(r.is_ok(), "a panic on:\n{t}");
+    }
+    // Long rows: as many steps as a bar can hold, many times over, end promptly.
+    let row = format!("kick |{}|\n", "x".repeat(3840));
+    let t = format!("{head}{}", row.repeat(64));
+    let r = text::parse(&t, "");
+    assert!(r.is_err(), "more hits than a groove may hold");
+    assert!(start.elapsed().as_secs() < 30, "no hang");
+}

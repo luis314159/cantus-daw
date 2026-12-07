@@ -31,6 +31,12 @@
 //!
 //! **A hit line** is one stroke written exactly (what a saved groove from a played part
 //! needs): its grid place, velocity (a glyph or 1–127) and shift, nothing added.
+//!
+//! **Words a person typed** — a groove's name, its style, its tags — are written with `%`,
+//! `#`, control characters (and, at a name's ends or inside a tag, white space) as `%XX`,
+//! each byte of their UTF-8, so « #» in «Funk #2» is never read as a comment and every
+//! character reads back exactly (review r46 #6). `%` followed by anything but two hex
+//! digits stays as it is.
 
 use crate::drumgroove::{
     DrumGroove, Feel, FillLength, GrooveMeta, Hit, Role, SectionKind, SwingOn, TempoRange,
@@ -165,15 +171,65 @@ fn parse_meter(s: &str, line: usize) -> Result<TimeSignature, ParseError> {
     let n: u8 = n
         .trim()
         .parse()
-        .map_err(|_| err(line, "a metre's numerator"))?;
+        .map_err(|_| err(line, format!("no metre {s:?}")))?;
     let d: u8 = d
         .trim()
         .parse()
-        .map_err(|_| err(line, "a metre's denominator"))?;
-    if !(1..=32).contains(&n) || ![2, 4, 8, 16].contains(&d) {
+        .map_err(|_| err(line, format!("no metre {s:?}")))?;
+    let meter = TimeSignature::new(n, d);
+    if !metre_held(meter) {
         return Err(err(line, format!("no metre {n}/{d}")));
     }
-    Ok(TimeSignature::new(n, d))
+    Ok(meter)
+}
+
+/// Whether a project can hold `meter` (what `SetTimeSignature` accepts: a numerator 1 …
+/// 255, a denominator 1, 2, 4, 8, 16 or 32) — every one a groove file reads (review r46 #7).
+pub fn metre_held(meter: TimeSignature) -> bool {
+    meter.numerator >= 1 && matches!(meter.denominator, 1 | 2 | 4 | 8 | 16 | 32)
+}
+
+/// Words a person typed, written so they read back exactly (see the module's doc): white
+/// space at their ends always, and every white space with `spaces` (a tag, one word of a
+/// list).
+pub fn escape(s: &str, spaces: bool) -> String {
+    let n = s.chars().count();
+    let mut out = String::with_capacity(s.len());
+    for (i, c) in s.chars().enumerate() {
+        let edge = i == 0 || i + 1 == n;
+        if c == '%' || c == '#' || c.is_control() || (c.is_whitespace() && (spaces || edge)) {
+            let mut b = [0u8; 4];
+            for byte in c.encode_utf8(&mut b).bytes() {
+                let _ = write!(out, "%{byte:02X}");
+            }
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// [`escape`] undone: each `%XX` back to its byte (anything else as it is).
+pub fn unescape(s: &str) -> String {
+    if !s.contains('%') {
+        return s.to_string();
+    }
+    let b = s.as_bytes();
+    let hex = |c: u8| (c as char).to_digit(16);
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let (Some(h), Some(l)) = (hex(b[i + 1]), hex(b[i + 2])) {
+                out.push((h * 16 + l) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8(out).unwrap_or_else(|_| s.to_string())
 }
 
 fn parse_feel(words: &[&str], line: usize) -> Result<Feel, ParseError> {
@@ -238,7 +294,7 @@ fn parse_shift(s: &str, line: usize) -> Result<i64, ParseError> {
         .trim_start_matches('+')
         .parse()
         .map_err(|_| err(line, format!("no shift {s:?}")))?;
-    if v.abs() > 480 {
+    if !(-480..=480).contains(&v) {
         return Err(err(line, "a shift is at most a half beat (480 ticks)"));
     }
     Ok(v)
@@ -289,7 +345,7 @@ pub fn parse(text: &str, prefix: &str) -> Result<GrooveFile, ParseError> {
             None => &mut defaults,
         };
         match key {
-            "style" => set.style = rest.to_string(),
+            "style" => set.style = unescape(rest),
             "meter" => set.meter = parse_meter(rest, line)?,
             "feel" => set.feel = parse_feel(&words[1..], line)?,
             "tempo" => set.tempo = Some(parse_tempo(rest, line)?),
@@ -322,7 +378,7 @@ pub fn parse(text: &str, prefix: &str) -> Result<GrooveFile, ParseError> {
                         format!("an id is letters, digits, - and _: {id:?}"),
                     ));
                 }
-                let name = content[key.len()..].trim()[id.len()..].trim().to_string();
+                let name = unescape(content[key.len()..].trim()[id.len()..].trim());
                 open = Some(Open {
                     id: id.to_string(),
                     name,
@@ -361,8 +417,8 @@ pub fn parse(text: &str, prefix: &str) -> Result<GrooveFile, ParseError> {
                                 .ok_or_else(|| err(line, "length is beat, half, bar or 2bars"))?,
                         ))
                     }
-                    "tags" => o.tags.extend(words[1..].iter().map(|w| w.to_string())),
-                    "name" => o.name = rest.to_string(),
+                    "tags" => o.tags.extend(words[1..].iter().map(|w| unescape(w))),
+                    "name" => o.name = unescape(rest),
                     "hit" => o.hits.push((line, rest.to_string())),
                     _ => {
                         let role = Role::from_id(key)
@@ -463,6 +519,9 @@ fn finish(o: Open, prefix: &str) -> Result<DrumGroove, ParseError> {
                 if at >= length.0 {
                     return Err(err(*line, "a step past the groove's end"));
                 }
+                if hits.len() >= MAX_HITS {
+                    return Err(err(*line, format!("{}: more than {MAX_HITS} hits", o.id)));
+                }
                 let h = mix(s0 ^ ((*role as u64) << 40) ^ at as u64);
                 let swung = if rate > 0 && at % (2 * rate) == rate {
                     swing
@@ -486,13 +545,29 @@ fn finish(o: Open, prefix: &str) -> Result<DrumGroove, ParseError> {
         if !(3..=4).contains(&w.len()) {
             return Err(err(*line, "hit is bar:beat:tick role velocity [shift]"));
         }
-        let pos: Vec<i64> = w[0].split(':').filter_map(|p| p.parse().ok()).collect();
-        if pos.len() != 3 || pos[0] < 1 || pos[1] < 1 || pos[2] < 0 || pos[2] >= beat {
+        let parts: Vec<&str> = w[0].split(':').collect();
+        let pos: Vec<i64> = parts.iter().filter_map(|p| p.parse().ok()).collect();
+        if parts.len() != 3
+            || pos.len() != 3
+            || pos[0] < 1
+            || pos[1] < 1
+            || pos[2] < 0
+            || pos[2] >= beat
+        {
             return Err(err(*line, format!("no position {:?}", w[0])));
         }
-        let at = (pos[0] - 1) * bar.0 + (pos[1] - 1) * beat + pos[2];
-        if pos[1] > meter.numerator as i64 || at >= length.0 {
+        if pos[1] > meter.numerator as i64 {
             return Err(err(*line, "a hit past the groove's end"));
+        }
+        // Checked: `9000000000000000000:1:0` overflows a product (review r46 #11).
+        let at = (pos[0] - 1)
+            .checked_mul(bar.0)
+            .and_then(|a| a.checked_add((pos[1] - 1).checked_mul(beat)?))
+            .and_then(|a| a.checked_add(pos[2]))
+            .filter(|a| (0..length.0).contains(a))
+            .ok_or_else(|| err(*line, "a hit past the groove's end"))?;
+        if hits.len() >= MAX_HITS {
+            return Err(err(*line, format!("{}: more than {MAX_HITS} hits", o.id)));
         }
         let role =
             Role::from_id(w[1]).ok_or_else(|| err(*line, format!("no drum role {:?}", w[1])))?;
@@ -623,7 +698,7 @@ pub fn write(grooves: &[DrumGroove], header: &[&str]) -> String {
     if let Some(first) = grooves.first() {
         if !first.meta.style.is_empty() && grooves.iter().all(|g| g.meta.style == first.meta.style)
         {
-            let _ = writeln!(s, "style {}", first.meta.style);
+            let _ = writeln!(s, "style {}", escape(&first.meta.style, false));
         }
     }
     for g in grooves {
@@ -632,7 +707,7 @@ pub fn write(grooves: &[DrumGroove], header: &[&str]) -> String {
         if g.name == short || g.name.is_empty() {
             let _ = writeln!(s, "groove {short}");
         } else {
-            let _ = writeln!(s, "groove {short} {}", g.name.replace('\n', " "));
+            let _ = writeln!(s, "groove {short} {}", escape(&g.name, false));
         }
         let _ = writeln!(s, "kind {}", g.meta.kind.id());
         let _ = writeln!(s, "meter {}", g.meta.meter);
@@ -651,7 +726,8 @@ pub fn write(grooves: &[DrumGroove], header: &[&str]) -> String {
             }
         }
         if !g.meta.tags.is_empty() {
-            let _ = writeln!(s, "tags {}", g.meta.tags.join(" "));
+            let tags: Vec<String> = g.meta.tags.iter().map(|t| escape(t, true)).collect();
+            let _ = writeln!(s, "tags {}", tags.join(" "));
         }
         let beat = g.meta.meter.ticks_per_beat().0;
         let bar = g.bar().0;

@@ -44,6 +44,9 @@ pub fn read_groove(
         })
         .collect();
     let meter = file.time_signature.unwrap_or_default();
+    if !cantus_core::drumgroove_text::metre_held(meter) {
+        return Err(MidiError::Metre(meter.numerator, meter.denominator));
+    }
     let bar = meter.ticks_per_bar().0.max(1);
     let first = played
         .iter()

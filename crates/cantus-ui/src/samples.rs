@@ -360,6 +360,8 @@ pub fn local_manifest(root: &Path) -> Manifest {
 impl crate::app::CantusApp {
     /// Play `path` through the audition voice (decoding it first if it is not recent).
     pub fn audition_sample(&mut self, path: &Path) {
+        // r46:grooves — the voice is the browser's from the click (review A3).
+        self.take_audition_voice(crate::audition_voice::Voice::Sample);
         if let Some(s) = self.samples.preview.cached(path) {
             self.start_audition(path, s);
         } else {
@@ -368,6 +370,10 @@ impl crate::app::CantusApp {
     }
 
     fn start_audition(&mut self, path: &Path, s: Arc<SampleData>) {
+        // r46:grooves — another audition took the voice since the click: not played.
+        if !self.holds_audition_voice(crate::audition_voice::Voice::Sample) {
+            return;
+        }
         let len = Duration::from_secs_f64(s.len_frames() as f64 / s.rate.max(1) as f64);
         self.samples.preview.playing = Some((path.to_path_buf(), Instant::now(), len));
         // r37:finish — the browser's preview level.
@@ -378,6 +384,10 @@ impl crate::app::CantusApp {
     /// The browser's preview level to the audition playing: ramped in by the engine, the
     /// sound going on (round 39, fixes).
     pub fn set_audition_level(&mut self) {
+        // r46:grooves — only the browser's own sound (review A3: never a groove's level).
+        if !self.holds_audition_voice(crate::audition_voice::Voice::Sample) {
+            return;
+        }
         let gain = AUDITION_GAIN * crate::views::samples_thumbs::preview_volume();
         self.engine.set_preview_gain(gain);
     }
@@ -386,7 +396,8 @@ impl crate::app::CantusApp {
     pub fn stop_audition(&mut self) {
         self.samples.preview.playing = None;
         self.samples.preview.pending = None;
-        self.engine.preview(None);
+        // r46:grooves — silenced only when the browser holds the voice (review A3).
+        self.release_audition_voice(crate::audition_voice::Voice::Sample);
     }
 
     /// Once a frame: start auditions that finished decoding, take what installs

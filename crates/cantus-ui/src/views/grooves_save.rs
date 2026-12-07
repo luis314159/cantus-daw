@@ -139,13 +139,13 @@ pub fn import_mid(app: &mut CantusApp, path: &std::path::Path) {
                 .map_err(|e| e.to_string())
         });
     app.grooves.note = Some(match read {
-        Ok(g) => match app.save_user_groove(&g.captured.groove) {
-            Some(saved) => {
+        Ok(g) => match app.save_user_groove_why(&g.captured.groove) {
+            Ok(saved) => {
                 app.grooves.open.insert("mine".into());
                 app.grooves.selected = Some(saved.id);
                 tf("grooves.imported", &[("name", &name)])
             }
-            None => t("grooves.save.failed"),
+            Err(why) => tf("grooves.save.failed_why", &[("reason", &why)]),
         },
         Err(e) => tf("grooves.import_failed", &[("name", &name), ("why", &e)]),
     });
@@ -256,6 +256,12 @@ const CHIP: f32 = 22.0;
 
 /// The panel while it asks; saves when told. Once a frame (with the preview's poll).
 pub fn frame(app: &mut CantusApp, ctx: &Context) {
+    // The panel closing (docked or floating) stops the preview with it (review r46 A2).
+    let shown = app.pane_shown(crate::views::workspace::Pane::Grooves);
+    if std::mem::replace(&mut app.grooves.shown, shown) && !shown {
+        app.stop_groove_preview();
+        app.grooves.through_open = false;
+    }
     if app.grooves.preview.playing.is_some() && app.poll_groove_preview() {
         crate::views::workspace_ticker::moving(
             ctx,
@@ -452,8 +458,8 @@ pub fn commit(app: &mut CantusApp, st: Saving) -> Option<DrumGroove> {
         g.id = old.clone();
     }
     let renamed_from = st.editing.clone();
-    match app.save_user_groove(&g) {
-        Some(saved) => {
+    match app.save_user_groove_why(&g) {
+        Ok(saved) => {
             if let Some(old) = renamed_from.filter(|o| *o != saved.id) {
                 let _ = crate::grooves::delete_user(&crate::grooves::user_dir(), &old);
                 app.reload_user_grooves();
@@ -464,8 +470,10 @@ pub fn commit(app: &mut CantusApp, st: Saving) -> Option<DrumGroove> {
             app.set_status(tf("grooves.saved", &[("name", &saved.name)]));
             Some(saved)
         }
-        None => {
-            app.set_status(t("grooves.save.failed"));
+        Err(why) => {
+            let words = tf("grooves.save.failed_why", &[("reason", &why)]);
+            app.grooves.note = Some(words.clone());
+            app.set_status(words);
             None
         }
     }

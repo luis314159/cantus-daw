@@ -30,6 +30,8 @@ Spanish string uses a word this list sets aside. (Round 43, `polish`; the second
 | A rate locked to the song's tempo | Sync | Al tempo | A tempo |
 | A hum notch that follows the drifting fundamental | Followed | Automática | Seguida |
 | The chorus effect (a studio word: *coro* is the choir) | chorus | Chorus | coro (for the effect) |
+| A song's sections (arrangement clips, song blocks, grooves; round 46) | verse · pre-chorus · chorus | Estrofa · Preestribillo · Estribillo | Verso, Pre-coro, Coro (*coro* is the choir; both still find a chorus groove in a search) |
+| A fill half a bar long (song blocks, grooves; round 46) | Half bar | Medio compás | ½ compás |
 | FL's channel rack (a studio word) | channel rack | rack de canales | — |
 | A note technique's group: how the note is struck or drawn | Stroke | Golpe | Ataque (an envelope's attack) |
 | The group of hammer-on, pull-off and slide (left-hand techniques, as Spanish guitar teaching names them) | Connection | Mano izquierda | Ligado (*Legato* is a technique of the stroke group), Enlaces (*enlazar* is a linked clip) |

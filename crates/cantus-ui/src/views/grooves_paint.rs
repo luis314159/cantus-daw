@@ -541,7 +541,8 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, s: &Style, r: Rect) {
             Caps::NONE,
         );
     }
-    let bpm = app.project().tempo_bpm;
+    // The tempo the preview plays at: the song's at the playhead (review r46 A4).
+    let bpm = app.groove_preview_bpm();
     with_brush(ui.painter(), |b| {
         b.rect(r, Fill::Solid(s.t.toolbar));
         b.hline(r.left(), r.right(), r.top(), b.px(), s.t.lip);

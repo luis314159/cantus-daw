@@ -719,6 +719,14 @@ mod tests {
                     "mantenimiento" => Some("retención"),
                     // The owner, 2026-12-06: the hi-hat is «hi-hat» in Spanish too.
                     "charles" => Some("hi-hat"),
+                    // r46:grooves (review C6) — a song's sections are the app's words
+                    // (demos, song blocks): «coro» is the choir. A search's other words
+                    // (`.words`) still find a chorus by «coro».
+                    "verso" | "versos" | "coro" | "coros" | "precoro"
+                        if key.starts_with("grooves.") && !key.ends_with(".words") =>
+                    {
+                        Some("estrofa, preestribillo, estribillo")
+                    }
                     "franja" | "franjas" if !FRANJA_IS_NOT_A_STRIP.contains(key) => Some("canal"),
                     // *Tira* after an article is the noun; alone it is the verb ("pulsa y tira").
                     "tira" | "tiras" if before.is_some_and(|b| ARTICLES.contains(&b)) => {

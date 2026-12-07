@@ -182,6 +182,8 @@ pub struct CantusApp {
     pub clip_browser: views::clip_browser::ClipBrowser,
     /// The Grooves panel (round 46, ADR 0178). // r46:grooves
     pub grooves: views::grooves::GrooveBrowser, // r46:grooves
+    /// Who holds the engine's one audition voice (review r46 A3). // r46:grooves
+    pub audition_voice: crate::audition_voice::Voice, // r46:grooves
     /// The audio chip, its popover, the first-run setup, plug-and-play (round 20).
     pub audio_setup: crate::audio_setup::AudioSetup,
     pub midi_port_names: Vec<String>,
@@ -798,6 +800,7 @@ impl CantusApp {
             link_picker: Default::default(),
             clip_browser: Default::default(),
             grooves: Default::default(), // r46:grooves
+            audition_voice: Default::default(), // r46:grooves
             audio_setup: Default::default(),
             midi_port_names: Vec::new(),
             midi_inputs: None,
@@ -3447,6 +3450,7 @@ impl CantusApp {
     }
 
     pub fn stop(&mut self) {
+        self.stop_groove_preview(); // r46:grooves — the transport's Stop stops a groove heard
         if self.is_recording() {
             self.stop_recording();
         }
@@ -3558,6 +3562,7 @@ impl CantusApp {
         self.pitch.view.selected.clear();
         self.pitch.view.quantise_to = None;
         crate::external_service::project_replaced(self);
+        self.groove_preview_project_replaced(); // r46:grooves — the preview stops, «Heard on» forgotten
         self.validate_selection();
     }
 
@@ -4442,6 +4447,11 @@ impl CantusApp {
                 let a = &self.presets.audition;
                 if !self.presets.open && (a.rendering() || a.until.is_some()) {
                     self.stop_preset_audition();
+                    return;
+                }
+                // r46:grooves — and a groove heard (review A2).
+                if self.grooves.preview.playing.is_some() {
+                    self.stop_groove_preview();
                     return;
                 }
                 // Esc closes the device window clicked last (round 20), or a floating one

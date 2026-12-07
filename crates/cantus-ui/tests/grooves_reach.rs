@@ -99,3 +99,127 @@ fn back_returns_to_the_view_menu_s_first_page_and_a_new_menu_opens_on_it() {
     r.idle(3);
     r.must_in("History", menu_rect(&r));
 }
+
+/// Review r46 C1: a groove let go of over a drum track's lanes (here its automation lanes,
+/// opened) lands on that track — not on a new one; under every lane, a new track's ghost
+/// starts below the last lane.
+#[test]
+fn a_groove_dropped_on_a_drum_track_s_lane_lands_on_that_track() {
+    use cantus_ui::views::grooves::{landing, Landing};
+    let mut p = cantus_ui::welcome_project();
+    let mut drums = p.make_track("Drums");
+    drums.instrument = cantus_ui::grooves::tympanum_spec();
+    drums.automation_open = true;
+    let id = drums.id;
+    p.tracks.push(drums);
+    let mut r = Rig::new(p);
+    if !r.app.workspace.contains(Pane::Arrangement) {
+        r.app.toggle_pane(Pane::Arrangement);
+    }
+    r.idle(3);
+    let g = r.app.groove("rock/verse-a").expect("rock/verse-a");
+    let geo = r.app.arrangement.geometry().expect("the arrangement is drawn");
+    let i = r.app.project().tracks.iter().position(|t| t.id == id).unwrap();
+    let row = geo.rows[i];
+    assert!(row.auto > 0.0, "the automation lanes are open: {row:?}");
+    let x = geo.left + 40.0;
+    for y in [
+        row.top + row.height * 0.5,
+        row.top + row.height + row.auto * 0.5,
+        row.top + row.height + row.auto - 1.0,
+    ] {
+        match landing(&r.app, egui::pos2(x, y), &g) {
+            Some(Landing::Track(t, ..)) => assert_eq!(t, id, "y {y}"),
+            other => panic!("y {y}: {other:?}"),
+        }
+    }
+    let below = geo.bottom() + 20.0;
+    match landing(&r.app, egui::pos2(x, below), &g) {
+        Some(Landing::NewTrack(_, ghost)) => {
+            assert!(ghost.top() >= geo.bottom(), "{ghost:?} under {}", geo.bottom())
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Review r46 A2: in the whole window, Esc stops a groove heard, and so does closing the
+/// panel (it never loops on with no stop in sight).
+#[test]
+fn esc_and_closing_the_panel_stop_the_preview() {
+    let mut r = rig();
+    if !r.app.workspace.contains(Pane::Grooves) {
+        r.app.toggle_pane(Pane::Grooves);
+    }
+    r.idle(3);
+    let g = r.app.groove("rock/verse-a").expect("rock/verse-a");
+    r.app.preview_groove(&g, None);
+    r.idle(2);
+    assert!(r.app.grooves.preview.playing.is_some());
+    r.key(egui::Key::Escape, egui::Modifiers::NONE);
+    r.idle(2);
+    assert!(r.app.grooves.preview.playing.is_none(), "Esc");
+    r.app.preview_groove(&g, None);
+    r.idle(2);
+    assert!(r.app.grooves.preview.playing.is_some());
+    r.app.toggle_pane(Pane::Grooves);
+    r.idle(3);
+    assert!(!r.app.workspace.contains(Pane::Grooves));
+    assert!(r.app.grooves.preview.playing.is_none(), "the panel closed");
+}
+
+/// Review r46 C3: in the minimal top bar (a narrower window), View is a submenu of the ≡
+/// key: «Panels ▸» turns the page in place there too, its Grooves row toggles the panel and
+/// closes the menu, and View opens again on its first page.
+#[test]
+fn view_panels_works_from_the_menu_key_of_the_minimal_bar() {
+    let mut r = rig();
+    r.size = egui::vec2(880.0, 900.0);
+    r.idle(4);
+    let had = r.app.workspace.contains(Pane::Grooves);
+    let key = r
+        .ctx
+        .read_response(egui::Id::new("toolbar-menus-all"))
+        .expect("the ≡ key of the minimal bar")
+        .rect;
+    for round in 0..2 {
+        r.click(key.center());
+        r.idle(3);
+        let view = r.must_in("View", menu_rect(&r));
+        r.click(view.center());
+        r.idle(3);
+        // A fresh View opens on its first page, every time.
+        r.must_in("History", menu_rect(&r));
+        let panels = r.must_in("Panels", menu_rect(&r));
+        r.click(panels.center());
+        r.idle(3);
+        let page = menu_rect(&r);
+        assert!(page != Rect::NOTHING, "round {round}: the menu stays open");
+        r.must_in("‹ Back", page);
+        let row = r.must_in("Grooves", page);
+        r.click(row.center());
+        r.idle(3);
+        assert_eq!(
+            r.app.workspace.contains(Pane::Grooves),
+            had == (round == 1),
+            "round {round}: the panel switched"
+        );
+        assert_eq!(menu_rect(&r), Rect::NOTHING, "round {round}: the menu closed");
+    }
+    // Left on its Panels page by a click outside: the next View opens on page one.
+    r.click(key.center());
+    r.idle(3);
+    let view = r.must_in("View", menu_rect(&r));
+    r.click(view.center());
+    r.idle(3);
+    let panels = r.must_in("Panels", menu_rect(&r));
+    r.click(panels.center());
+    r.idle(3);
+    r.click(egui::pos2(600.0, 700.0));
+    r.idle(3);
+    r.click(key.center());
+    r.idle(3);
+    let view = r.must_in("View", menu_rect(&r));
+    r.click(view.center());
+    r.idle(3);
+    r.must_in("History", menu_rect(&r));
+}

@@ -55,6 +55,9 @@ pub enum Row {
     Kind(SectionKind, usize),
     /// A groove, by id.
     Groove(String),
+    /// A file of the user's that does not read (its index in `unreadable`): under *Mine*,
+    /// with its reason (review r46 #7).
+    Unreadable(usize),
 }
 
 /// The panel's state.
@@ -77,6 +80,8 @@ pub struct GrooveBrowser {
     pub drag: Option<String>,
     /// The user's grooves as last read, and whether they were.
     pub user: Vec<DrumGroove>,
+    /// The user's files that do not read, each with its reason.
+    pub unreadable: Vec<crate::grooves::Unreadable>,
     pub loaded: bool,
     /// The built-in library with the user's, kept until the user's change.
     pub(crate) merged: Option<std::sync::Arc<GrooveLib>>,
@@ -101,6 +106,8 @@ pub struct GrooveBrowser {
     pub(crate) lane: Option<Rect>,
     pub(crate) scroll_to: Option<f32>,
     pub(crate) list_pass: u64,
+    /// Whether the panel was shown last frame (its closing stops the preview, review r46 A2).
+    pub(crate) shown: bool,
 }
 
 impl std::fmt::Debug for GrooveBrowser {
@@ -164,10 +171,13 @@ pub fn rows(lib: &GrooveLib, st: &GrooveBrowser, bpm: f64) -> Vec<Row> {
     let searching = !st.text.trim().is_empty();
     let mut out = Vec::new();
     let mine: Vec<&&DrumGroove> = hits.iter().filter(|g| g.is_mine()).collect();
-    if !mine.is_empty() {
+    // A file that does not read is shown on the open shelf (not while words are searched).
+    let broken = if searching { 0 } else { st.unreadable.len() };
+    if !mine.is_empty() || broken > 0 {
         out.push(Row::Mine(mine.len()));
         if st.open.contains("mine") || searching || st.mine {
             out.extend(mine.iter().map(|g| Row::Groove(g.id.clone())));
+            out.extend((0..broken).map(Row::Unreadable));
         }
     }
     if st.mine {
@@ -233,7 +243,9 @@ pub fn landing(app: &CantusApp, p: Pos2, g: &DrumGroove) -> Option<Landing> {
     let x0 = geo.x(crate::views::ticks_to_beats(at));
     let x1 = geo.x(crate::views::ticks_to_beats(at + g.length));
     let (lo, hi) = (geo.left, geo.left + geo.width);
-    let row = geo.row_at(p.y);
+    // The track whose row or any of its lanes (takes, automation, pitch, song blocks) holds
+    // the point (review r46 C1): a drop on a lane is a drop on its track.
+    let row = track_row_at(&geo.rows, p.y);
     let track = row.and_then(|r| app.project().tracks.get(r));
     match (row, track) {
         (Some(r), Some(t)) if crate::grooves::is_drum_track(t) => {
@@ -245,12 +257,9 @@ pub fn landing(app: &CantusApp, p: Pos2, g: &DrumGroove) -> Option<Landing> {
             Some(Landing::Track(t.id, at, ghost))
         }
         _ => {
-            // Any other row, or under the last: a new drum track at the bottom.
-            let top = geo
-                .rows
-                .last()
-                .map(|r| r.top + r.height)
-                .unwrap_or(geo.body_top);
+            // Any other row, or under the last: a new drum track at the bottom — under
+            // every lane and folder (review r46 C1).
+            let top = geo.bottom();
             let ghost = Rect::from_min_max(
                 pos2(x0.clamp(lo, hi), top + 1.0),
                 pos2(x1.clamp(lo, hi), top + 40.0),
@@ -258,6 +267,15 @@ pub fn landing(app: &CantusApp, p: Pos2, g: &DrumGroove) -> Option<Landing> {
             Some(Landing::NewTrack(at, ghost))
         }
     }
+}
+
+/// The track (its index) whose row, with every lane under it — takes, automation, pitch,
+/// song blocks — holds `y`.
+pub fn track_row_at(rows: &[crate::views::arrangement::TrackRow], y: f32) -> Option<usize> {
+    rows.iter().position(|r| {
+        let all = r.height + r.takes + r.auto + r.pitch + r.blocks;
+        r.height > 0.0 && y >= r.top && y < r.top + all
+    })
 }
 
 /// Place a groove where it landed: one undo step.
