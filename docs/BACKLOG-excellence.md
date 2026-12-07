@@ -3324,6 +3324,13 @@ this is it.
     - Reachable from the clip's menu, the piano roll's selection menu and a key; one
       e2e test per generator through `CantusApp::assemble` that renders the source, makes the
       clip and measures it (the riser's pitch at its end within a cent of its setting).
+    - **Round 46 (`clip-make`, ADR 0180) built** *Clip from selection* (audio ranges and
+      selected notes, nulling against bounce to the bit), the made clip (schema 100, its render
+      service and disk cache), *Make… riser* and its mirror the **downlifter**, the panel, and
+      the listening page. **Still to build, the model ready** (a `MakeKind` variant each, the
+      same render path): **reverse swell**, **reverse**, **tape stop**, **stutter/gate build**.
+      Open for the owner: ADR 0180's nine questions (provisional answers in code, one constant
+      or preset row each) and the riser's defaults by ear.
 
 48. **A recorder on the strip — FL's Edison, and better.**
     - **An effect that records what reaches its slot**: place it first for the dry input,

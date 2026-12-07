@@ -34,7 +34,12 @@ fn target(app: &CantusApp, o: &Open) -> Option<String> {
         .iter()
         .find(|s| s.start == end)
         .map(|s| s.name.clone())
-        .or_else(|| p.markers.iter().find(|m| m.tick == end).map(|m| m.name.clone()))
+        .or_else(|| {
+            p.markers
+                .iter()
+                .find(|m| m.tick == end)
+                .map(|m| m.name.clone())
+        })
 }
 
 pub fn body(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) {
@@ -44,7 +49,9 @@ pub fn body(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) {
     let bars = bars_of(app, o);
     let name = target(app, o);
     let (r, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 230.0 * k), Sense::hover());
-    with_brush(ui.painter(), |b| picture(b, r, &s, make, bars, name.as_deref()));
+    with_brush(ui.painter(), |b| {
+        picture(b, r, &s, make, bars, name.as_deref())
+    });
     source_line(app, ui, make);
     let r_s = make.kind.riser().clone();
     ui.horizontal_top(|ui| {
@@ -75,7 +82,9 @@ pub fn body(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) {
                 180.0,
             );
             o.aim = aims[i];
-            if crate::views::audio_parts::button(ui, &t("make.aim_again"), false, true, 180.0).clicked() {
+            if crate::views::audio_parts::button(ui, &t("make.aim_again"), false, true, 180.0)
+                .clicked()
+            {
                 aim_again(app, o, make, bars);
             }
         });
@@ -83,12 +92,36 @@ pub fn body(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) {
         ui.vertical(|ui| {
             section(ui, "make.band.pitch", 220.0);
             ui.horizontal(|ui| {
-                knob(app, ui, o, make, "make.semitones", r_s.semitones, -24.0..=24.0, 12.0, false, "st", |m, v| {
-                    m.kind.riser_mut().semitones = v.round();
-                });
-                knob(app, ui, o, make, "make.curve", r_s.tension * 100.0, -100.0..=100.0, 60.0, false, "%", |m, v| {
-                    m.kind.riser_mut().tension = v / 100.0;
-                });
+                knob(
+                    app,
+                    ui,
+                    o,
+                    make,
+                    "make.semitones",
+                    r_s.semitones,
+                    -24.0..=24.0,
+                    12.0,
+                    false,
+                    "st",
+                    |m, v| {
+                        m.kind.riser_mut().semitones = v.round();
+                    },
+                );
+                knob(
+                    app,
+                    ui,
+                    o,
+                    make,
+                    "make.curve",
+                    r_s.tension * 100.0,
+                    -100.0..=100.0,
+                    60.0,
+                    false,
+                    "%",
+                    |m, v| {
+                        m.kind.riser_mut().tension = v / 100.0;
+                    },
+                );
             });
             note(ui, &t("make.formants"), 220.0);
             let mut i = voice_index(r_s.voice);
@@ -102,7 +135,11 @@ pub fn body(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) {
             );
             if i != was {
                 let mut m = make.clone();
-                m.kind.riser_mut().voice = if i == 0 { MakeVoice::Tape } else { MakeVoice::Voice };
+                m.kind.riser_mut().voice = if i == 0 {
+                    MakeVoice::Tape
+                } else {
+                    MakeVoice::Voice
+                };
                 set(app, o, "voice", m);
                 app.end_gesture();
             }
@@ -111,15 +148,51 @@ pub fn body(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) {
         ui.vertical(|ui| {
             section(ui, "make.band.filter", 200.0);
             ui.horizontal(|ui| {
-                knob(app, ui, o, make, "make.filter_from", r_s.filter_from_hz, 20.0..=20_000.0, 250.0, true, "Hz", |m, v| {
-                    m.kind.riser_mut().filter_from_hz = v;
-                });
-                knob(app, ui, o, make, "make.filter_to", r_s.filter_to_hz, 20.0..=20_000.0, 20_000.0, true, "Hz", |m, v| {
-                    m.kind.riser_mut().filter_to_hz = v;
-                });
-                knob(app, ui, o, make, "make.resonance", r_s.resonance * 100.0, 0.0..=90.0, 15.0, false, "%", |m, v| {
-                    m.kind.riser_mut().resonance = v / 100.0;
-                });
+                knob(
+                    app,
+                    ui,
+                    o,
+                    make,
+                    "make.filter_from",
+                    r_s.filter_from_hz,
+                    20.0..=20_000.0,
+                    250.0,
+                    true,
+                    "Hz",
+                    |m, v| {
+                        m.kind.riser_mut().filter_from_hz = v;
+                    },
+                );
+                knob(
+                    app,
+                    ui,
+                    o,
+                    make,
+                    "make.filter_to",
+                    r_s.filter_to_hz,
+                    20.0..=20_000.0,
+                    20_000.0,
+                    true,
+                    "Hz",
+                    |m, v| {
+                        m.kind.riser_mut().filter_to_hz = v;
+                    },
+                );
+                knob(
+                    app,
+                    ui,
+                    o,
+                    make,
+                    "make.resonance",
+                    r_s.resonance * 100.0,
+                    0.0..=90.0,
+                    15.0,
+                    false,
+                    "%",
+                    |m, v| {
+                        m.kind.riser_mut().resonance = v / 100.0;
+                    },
+                );
             });
             note(ui, &t("make.filter_note"), 200.0);
         });
@@ -127,14 +200,41 @@ pub fn body(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) {
         ui.vertical(|ui| {
             section(ui, "make.band.space", 180.0);
             ui.horizontal(|ui| {
-                knob(app, ui, o, make, "make.reverb", r_s.reverb * 100.0, 0.0..=100.0, 40.0, false, "%", |m, v| {
-                    m.kind.riser_mut().reverb = v / 100.0;
-                });
-                knob(app, ui, o, make, "make.delay", r_s.delay * 100.0, 0.0..=100.0, 25.0, false, "%", |m, v| {
-                    m.kind.riser_mut().delay = v / 100.0;
-                });
+                knob(
+                    app,
+                    ui,
+                    o,
+                    make,
+                    "make.reverb",
+                    r_s.reverb * 100.0,
+                    0.0..=100.0,
+                    40.0,
+                    false,
+                    "%",
+                    |m, v| {
+                        m.kind.riser_mut().reverb = v / 100.0;
+                    },
+                );
+                knob(
+                    app,
+                    ui,
+                    o,
+                    make,
+                    "make.delay",
+                    r_s.delay * 100.0,
+                    0.0..=100.0,
+                    25.0,
+                    false,
+                    "%",
+                    |m, v| {
+                        m.kind.riser_mut().delay = v / 100.0;
+                    },
+                );
             });
-            let mut i = NOTES.iter().position(|(b, _)| (*b - r_s.delay_beats).abs() < 1e-9).unwrap_or(1);
+            let mut i = NOTES
+                .iter()
+                .position(|(b, _)| (*b - r_s.delay_beats).abs() < 1e-9)
+                .unwrap_or(1);
             let was = i;
             let labels: Vec<Src<'_>> = NOTES.iter().map(|(_, w)| Src::Str(w)).collect();
             crate::kit::widgets::segmented(ui, &mut i, &labels, &t("make.delay_note"), 180.0);
@@ -149,18 +249,45 @@ pub fn body(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, make: &Make) {
         // Width.
         ui.vertical(|ui| {
             section(ui, "make.band.width", 90.0);
-            knob(app, ui, o, make, "make.width", r_s.width * 100.0, 0.0..=200.0, 150.0, false, "%", |m, v| {
-                m.kind.riser_mut().width = v / 100.0;
-            });
+            knob(
+                app,
+                ui,
+                o,
+                make,
+                "make.width",
+                r_s.width * 100.0,
+                0.0..=200.0,
+                150.0,
+                false,
+                "%",
+                |m, v| {
+                    m.kind.riser_mut().width = v / 100.0;
+                },
+            );
         });
         // End: the starting level, the silence before the cut.
         ui.vertical(|ui| {
             section(ui, "make.band.end", 150.0);
-            knob(app, ui, o, make, "make.level_from", r_s.level_from_db, -48.0..=0.0, -12.0, false, "dB", |m, v| {
-                m.kind.riser_mut().level_from_db = v;
-            });
+            knob(
+                app,
+                ui,
+                o,
+                make,
+                "make.level_from",
+                r_s.level_from_db,
+                -48.0..=0.0,
+                -12.0,
+                false,
+                "dB",
+                |m, v| {
+                    m.kind.riser_mut().level_from_db = v;
+                },
+            );
             note(ui, &t("make.silence"), 150.0);
-            let mut i = SILENCES.iter().position(|b| (*b - r_s.silence_beats).abs() < 1e-9).unwrap_or(0);
+            let mut i = SILENCES
+                .iter()
+                .position(|b| (*b - r_s.silence_beats).abs() < 1e-9)
+                .unwrap_or(0);
             let was = i;
             crate::kit::widgets::segmented(
                 ui,

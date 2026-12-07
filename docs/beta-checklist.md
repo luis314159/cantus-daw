@@ -1558,3 +1558,21 @@ ya no aplican (el ride que se oye ahí es el grabado).
   llega a esos micrófonos como en el modelo 2, bit a bit — lo sostiene una prueba) (la ventana de micrófonos de
   Tympanum). **Por qué**: la prueba T‑51 comprueba que suena; si suena *bien* en un micrófono
   mono solo lo dice el oído.
+
+### Ronda 46 — un clip de la selección y *Hacer… riser* (ADR 0180) <!-- r46:clip-make -->
+
+- [ ] **Escucha los presets del riser** (`F:\projects\cantus-work\listen\r46-clip-make\index.html`):
+  cada preset (Clásico, Subida de voz, Antes del drop, Lavado, Seco) y el downlifter sobre un
+  pad, una voz y una batería. **Por qué**: los valores por defecto (2 compases, +12 st, curva
+  tardía, filtro desde 250 Hz, reverb 40 %, delay 25 % a 1/8, ancho 150 %, nivel inicial −12 dB,
+  sin silencio) son provisionales; tu oído los decide. Di cuál cambiarías y hacia dónde.
+- [ ] **Hazlo con tu propia voz**: graba o abre una toma, selecciona una frase con el tiempo
+  (arrastrando en la regla), clic derecho ▸ *Hacer… riser*. El riser cae en una pista nueva y
+  termina justo en la sección siguiente. Mueve *Semitonos* y *Curva* mientras suena: se rehace
+  sin silencio. Prueba *Formantes: Voz* en la voz. **Por qué**: las pruebas miden el tono, el
+  filtro y el silencio con señales sintéticas; cómo suena en una voz real solo lo dices tú.
+- [ ] **Clip de la selección (Alt+Shift+C)**: selecciona notas en el piano roll de un
+  instrumento con efectos, ⋯ ▸ *Clip de la selección*. Aparece una pista nueva con el audio,
+  silenciada; quítale el silencio, silencia la original y compara: debe sonar igual. **Por
+  qué**: la prueba lo compara con *Pasar a audio* bit a bit, pero con tus plug-ins solo lo
+  confirma tu equipo.

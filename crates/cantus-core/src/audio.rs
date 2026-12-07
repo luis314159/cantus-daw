@@ -268,7 +268,7 @@ impl AudioRegion {
             warp: None,
             cross: None,
             gain_env: None,
-            ara: None, // r36:ara
+            ara: None,  // r36:ara
             make: None, // r46:clip-make
         }
     }

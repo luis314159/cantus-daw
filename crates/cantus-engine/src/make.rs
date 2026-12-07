@@ -29,7 +29,11 @@ pub fn render_key(path: &Path, make: &Make, rate: u32) -> u64 {
             h = h.wrapping_mul(0x0100_0000_01b3);
         }
     };
-    eat(path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default().as_bytes());
+    eat(path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+        .as_bytes());
     if let Ok(m) = std::fs::metadata(path) {
         eat(&m.len().to_le_bytes());
         if let Ok(t) = m.modified().and_then(|t| {
@@ -46,7 +50,12 @@ pub fn render_key(path: &Path, make: &Make, rate: u32) -> u64 {
 }
 
 /// Render `make` over the file at `path` (whose own rate is `source_rate`) at `rate`.
-pub fn render_make(path: &Path, make: &Make, source_rate: u32, rate: u32) -> Result<SampleData, String> {
+pub fn render_make(
+    path: &Path,
+    make: &Make,
+    source_rate: u32,
+    rate: u32,
+) -> Result<SampleData, String> {
     if !make.is_valid() {
         return Err("invalid make".into());
     }
@@ -124,7 +133,8 @@ fn write_disk(dir: &Path, key: u64, d: &SampleData) {
     }
     // Written under a name of its own, renamed when whole.
     let part = disk_path(dir, key).with_extension("part");
-    if std::fs::write(&part, &bytes).is_ok() && std::fs::rename(&part, disk_path(dir, key)).is_err() {
+    if std::fs::write(&part, &bytes).is_ok() && std::fs::rename(&part, disk_path(dir, key)).is_err()
+    {
         let _ = std::fs::remove_file(&part);
     }
 }
@@ -189,7 +199,14 @@ impl MakeService {
     }
 
     /// Render now, on this thread (tests, one-off renders), through the disk cache.
-    pub fn render_now(&self, key: u64, path: &Path, make: &Make, source_rate: u32, rate: u32) -> Result<SampleData, String> {
+    pub fn render_now(
+        &self,
+        key: u64,
+        path: &Path,
+        make: &Make,
+        source_rate: u32,
+        rate: u32,
+    ) -> Result<SampleData, String> {
         let disk = self.disk();
         if let Some(d) = disk.as_deref().and_then(|dir| read_disk(dir, key)) {
             return Ok(d);
@@ -319,7 +336,10 @@ impl Renders {
                         }
                         self.pending.insert(key);
                     } else {
-                        match self.service.render_now(key, &path, &make, clip.source_rate, rate) {
+                        match self
+                            .service
+                            .render_now(key, &path, &make, clip.source_rate, rate)
+                        {
                             Ok(d) => {
                                 self.done.insert(key, Arc::new(d));
                             }
@@ -362,7 +382,12 @@ impl Renders {
             .copied()
             .chain(self.last.values().flatten().copied())
             .collect();
-        let gone: Vec<u64> = self.done.keys().filter(|k| !keep.contains(k)).copied().collect();
+        let gone: Vec<u64> = self
+            .done
+            .keys()
+            .filter(|k| !keep.contains(k))
+            .copied()
+            .collect();
         for k in gone {
             if let Some(d) = self.done.remove(&k) {
                 self.graveyard.push(d);
@@ -397,7 +422,8 @@ impl Renders {
 
     /// The file at `path` is to be tried again: its failed renders forgotten.
     pub fn forget(&mut self, path: &Path) {
-        self.failed.retain(|_, (p, _)| p != path && !p.as_os_str().is_empty());
+        self.failed
+            .retain(|_, (p, _)| p != path && !p.as_os_str().is_empty());
     }
 
     pub fn pending(&self) -> usize {

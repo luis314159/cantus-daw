@@ -110,7 +110,9 @@ pub fn commit(app: &mut CantusApp, prepared: crate::bounce::Prepared, wav: PathB
         _ => Then::Clip,
     };
     let label = match &plan.range {
-        Range::Pick(Pick::Notes(c, ..)) => orig.clip(*c).map_or(orig.name.clone(), |c| c.name.clone()),
+        Range::Pick(Pick::Notes(c, ..)) => {
+            orig.clip(*c).map_or(orig.name.clone(), |c| c.name.clone())
+        }
         _ => orig.name.clone(),
     };
     let name = tf("clip_make.track_name", &[("name", &label)]);
@@ -154,7 +156,9 @@ pub fn commit(app: &mut CantusApp, prepared: crate::bounce::Prepared, wav: PathB
             st.color = old.color;
             st.dock = old.dock;
             track.strip = Some(st.id);
-            let index = project.strip_index(old.id).map_or(project.strips.len(), |i| i + 1);
+            let index = project
+                .strip_index(old.id)
+                .map_or(project.strips.len(), |i| i + 1);
             commands.push(Command::InsertStrip {
                 index,
                 strip: Box::new(st),
@@ -185,7 +189,15 @@ pub fn commit(app: &mut CantusApp, prepared: crate::bounce::Prepared, wav: PathB
         Then::Riser => {
             let end_of_pick = prepared.start + length;
             let (frames_from, frames_to) = (0i64, frames as i64);
-            riser_clip(app, &project, source_id, (frames_from, frames_to), prepared.rate, end_of_pick, name)
+            riser_clip(
+                app,
+                &project,
+                source_id,
+                (frames_from, frames_to),
+                prepared.rate,
+                end_of_pick,
+                name,
+            )
         }
     };
     let cid = clip.id;
@@ -315,13 +327,21 @@ impl CantusApp {
 }
 
 /// A made riser over `from` of `source`, on a new track right under `track`, after `after`.
-pub(crate) fn lay_riser(app: &mut CantusApp, track: TrackId, source: AudioSourceId, from: (i64, i64), after: Ticks) {
+pub(crate) fn lay_riser(
+    app: &mut CantusApp,
+    track: TrackId,
+    source: AudioSourceId,
+    from: (i64, i64),
+    after: Ticks,
+) {
     let project = app.project().clone();
     let Some(orig) = project.track(track).cloned() else {
         return;
     };
     let name = tf("clip_make.riser_name", &[("name", &orig.name)]);
-    let rate = project.audio_source(source).map_or(48_000, |s| s.sample_rate);
+    let rate = project
+        .audio_source(source)
+        .map_or(48_000, |s| s.sample_rate);
     let clip = riser_clip(app, &project, source, from, rate, after, name.clone());
     let mut nt = app.bus.new_track(name);
     nt.color = orig.color;

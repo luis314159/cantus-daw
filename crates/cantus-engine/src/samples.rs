@@ -745,7 +745,7 @@ impl SampleCache {
         // Pitch renders finished on their worker (ADR 0054).
         any |= self.pitch.poll();
         any |= self.make.poll(); // r46:clip-make
-        // Warp renders and bridges (ADR 0061).
+                                 // Warp renders and bridges (ADR 0061).
         any |= self.warp.poll();
         // fxc:comparatio — a reference track read on its thread (ADR 0143).
         any |= crate::fx::comparatio_store::take_arrived();

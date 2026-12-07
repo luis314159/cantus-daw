@@ -122,8 +122,11 @@ impl RiserSettings {
     /// Every value in its range (a command refuses anything else).
     pub fn is_valid(&self) -> bool {
         let f = |v: f32, lo: f32, hi: f32| v.is_finite() && (lo..=hi).contains(&v);
-        f(self.semitones, -cantus_dsp::riser::MAX_SEMITONES, cantus_dsp::riser::MAX_SEMITONES)
-            && f(self.tension, -1.0, 1.0)
+        f(
+            self.semitones,
+            -cantus_dsp::riser::MAX_SEMITONES,
+            cantus_dsp::riser::MAX_SEMITONES,
+        ) && f(self.tension, -1.0, 1.0)
             && f(self.filter_from_hz, 20.0, cantus_dsp::riser::OPEN_HZ)
             && f(self.filter_to_hz, 20.0, cantus_dsp::riser::OPEN_HZ)
             && f(self.resonance, 0.0, 0.9)
@@ -199,7 +202,12 @@ pub fn aim_end(p: &crate::Project, after: Ticks, playhead: Ticks, aim: Aim) -> O
         .map(|s| s.start)
         .filter(|t| *t >= after)
         .min();
-    let marker = p.markers.iter().map(|m| m.tick).filter(|t| *t >= after).min();
+    let marker = p
+        .markers
+        .iter()
+        .map(|m| m.tick)
+        .filter(|t| *t >= after)
+        .min();
     let head = (playhead >= after).then_some(playhead);
     match aim {
         Aim::Section => section.or(marker).or(head),

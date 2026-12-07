@@ -144,7 +144,12 @@ pub fn render(window: &[&[f32]], rate: f32, riser: &Riser, len: usize, beat: f64
     let sign = if riser.fall { -1.0 } else { 1.0 };
     let st = f64::from(riser.semitones.clamp(-MAX_SEMITONES, MAX_SEMITONES)) * sign;
     let shape: Vec<f64> = (0..sound)
-        .map(|t| curve(t as f64 / sound.max(2).saturating_sub(1).max(1) as f64, riser.tension))
+        .map(|t| {
+            curve(
+                t as f64 / sound.max(2).saturating_sub(1).max(1) as f64,
+                riser.tension,
+            )
+        })
         .collect();
     // How far along the change is at `t`: a riser grows with the curve; a fall's space,
     // width and level fade as it falls.
@@ -172,7 +177,10 @@ pub fn render(window: &[&[f32]], rate: f32, riser: &Riser, len: usize, beat: f64
         (riser.filter_from_hz, riser.filter_to_hz)
     };
     if f0 < OPEN_HZ || f1 < OPEN_HZ {
-        let (a, b) = (math::ln(f64::from(f0.max(20.0))), math::ln(f64::from(f1.max(20.0))));
+        let (a, b) = (
+            math::ln(f64::from(f0.max(20.0))),
+            math::ln(f64::from(f1.max(20.0))),
+        );
         let mut fl = crate::filter::Svf::new(rate);
         let mut fr = crate::filter::Svf::new(rate);
         let res = riser.resonance.clamp(0.0, 0.9);
@@ -275,10 +283,13 @@ fn read(window: &[&[f32]], rate: f32, voice: Voice, st: f64, shape: &[f64]) -> V
             let need = s.ceil() as usize + 64;
             let looped: Vec<Vec<f32>> = window.iter().map(|w| looped(w, need, rate)).collect();
             if st == 0.0 {
-                return looped.into_iter().map(|mut c| {
-                    c.resize(len, 0.0);
-                    c
-                }).collect();
+                return looped
+                    .into_iter()
+                    .map(|mut c| {
+                        c.resize(len, 0.0);
+                        c
+                    })
+                    .collect();
             }
             let mut pts = Vec::new();
             let mut t = 0usize;

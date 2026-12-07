@@ -351,7 +351,8 @@ impl Action {
         )
     }
 
-    pub const ALL: [Action; 147] = [ // r46:clip-make: 147
+    pub const ALL: [Action; 147] = [
+        // r46:clip-make: 147
         // r35:video — 122 with ExportVideo
         Action::PlayPause,
         Action::Stop,
@@ -684,7 +685,7 @@ impl Action {
             // (round 29, ADR 0064).
             FreezeTrack | BounceInPlace | BounceSource | ToggleLowLatency => Category::Arrangement,
             ClipFromSelection => Category::Arrangement, // r46:clip-make
-            ExportVideo => Category::File, // r35:video
+            ExportVideo => Category::File,              // r35:video
             NewProject | DemoSongs | Open | Save | SaveAs | ExportWav | OpenSettings
             | NewFromTemplate | SaveAsTemplate | SaveTrackTemplate => Category::File,
             Undo | Redo | Cut | Copy | Paste | Duplicate | SelectAll | Delete | Quantize
@@ -2322,7 +2323,7 @@ play-pause = [\"Enter\"]
         assert!(map.bindings_for(Action::SessionLaunch).is_empty());
         // r42:tuning-face — version 20: the song's tuning (Ctrl+Shift+T).
         assert_eq!(FILE_VERSION, 21); // r46:clip-make
-        // Every preset gives the session's keys and none of them twice.
+                                      // Every preset gives the session's keys and none of them twice.
         for p in Preset::ALL {
             let m = p.keymap();
             let mut seen = std::collections::HashSet::new();

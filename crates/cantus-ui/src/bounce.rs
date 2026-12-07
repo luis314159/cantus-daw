@@ -91,9 +91,10 @@ pub enum Then {
 pub fn notes_span(c: &cantus_core::Clip, ids: &[cantus_core::NoteId]) -> Option<(Ticks, Ticks)> {
     let pass = c.period().unwrap_or(c.length);
     let origin = c.start - c.offset;
-    let picked = c.notes.iter().filter(|n| {
-        ids.contains(&n.id) && n.start >= c.offset && n.start < c.offset + pass
-    });
+    let picked = c
+        .notes
+        .iter()
+        .filter(|n| ids.contains(&n.id) && n.start >= c.offset && n.start < c.offset + pass);
     let a = picked.clone().map(|n| origin + n.start).min()?;
     let b = picked.map(|n| origin + n.end()).max()?;
     Some((a.max(c.start), b.min(c.end())))
@@ -356,7 +357,10 @@ fn listens(p: &Project, host: ModHost, m: &Modulator) -> Option<Listen> {
 /// (a muted clip sends none — review 2: a gate on them shut); the whole track can be.
 fn notes_refusal(p: &Project, plan: &Plan) -> Option<String> {
     // r46:clip-make — a copy leaves the original's notes heard as they were.
-    if plan.range == Range::Track || matches!(plan.range, Range::Pick(_)) || !notes_heard(p, plan.track) {
+    if plan.range == Range::Track
+        || matches!(plan.range, Range::Pick(_))
+        || !notes_heard(p, plan.track)
+    {
         return None;
     }
     let name = p.track(plan.track)?.name.clone();
@@ -481,10 +485,12 @@ fn clips_in(t: &Track, range: &Range) -> Vec<ClipId> {
             .filter(|c| ids.contains(&c.id))
             .map(|c| c.id)
             .collect(),
-        Range::Time(a, b) | Range::Pick(Pick::Time(a, b, _)) => sounding(t) // r46:clip-make
-            .filter(|c| c.start < *b && c.end() > *a)
-            .map(|c| c.id)
-            .collect(),
+        Range::Time(a, b) | Range::Pick(Pick::Time(a, b, _)) => {
+            sounding(t) // r46:clip-make
+                .filter(|c| c.start < *b && c.end() > *a)
+                .map(|c| c.id)
+                .collect()
+        }
         // r46:clip-make — the clip of the notes.
         Range::Pick(Pick::Notes(clip, _, _)) => sounding(t)
             .filter(|c| c.id == *clip)

@@ -60,7 +60,10 @@ fn cents(a: f64, b: f64) -> f64 {
 /// difference to signal rms. It rises with the spectral centroid.
 fn rms_freq(x: &[f32]) -> f64 {
     let e: f64 = x.iter().map(|v| f64::from(*v) * f64::from(*v)).sum();
-    let d: f64 = x.windows(2).map(|w| f64::from(w[1] - w[0]) * f64::from(w[1] - w[0])).sum();
+    let d: f64 = x
+        .windows(2)
+        .map(|w| f64::from(w[1] - w[0]) * f64::from(w[1] - w[0]))
+        .sum();
     let ratio = (d / e.max(1e-30)).sqrt();
     math::asin((ratio / 2.0).min(1.0)) * f64::from(SR) / std::f64::consts::PI
 }
@@ -82,7 +85,10 @@ fn the_end_frequency_estimator_is_pinned_on_known_glides() {
             last = f;
         }
         let got = end_freq(&x, 12);
-        assert!(cents(got, last).abs() < 0.1, "tension {tension}: {got} vs {last}");
+        assert!(
+            cents(got, last).abs() < 0.1,
+            "tension {tension}: {got} vs {last}"
+        );
     }
 }
 
@@ -99,7 +105,11 @@ fn the_pitch_at_the_end_is_within_a_cent_of_its_setting() {
     // Four seconds: longer than any of these reads, so no loop's wrap is measured (the
     // loop is held apart, below).
     let src = sine(440.0, 192_000);
-    for (st, tension, fall) in [(12.0f32, 0.6f32, false), (7.0, 0.0, false), (12.0, 0.3, true)] {
+    for (st, tension, fall) in [
+        (12.0f32, 0.6f32, false),
+        (7.0, 0.0, false),
+        (12.0, 0.3, true),
+    ] {
         let r = Riser {
             semitones: st,
             tension,
@@ -112,7 +122,10 @@ fn the_pitch_at_the_end_is_within_a_cent_of_its_setting() {
         let body = &l[..len - ramp - 1];
         let want = 440.0 * math::exp2(f64::from(if fall { -st } else { st }) / 12.0);
         let got = end_freq(body, 12);
-        assert!(cents(got, want).abs() < 1.0, "{st} st, fall {fall}: {got} vs {want}");
+        assert!(
+            cents(got, want).abs() < 1.0,
+            "{st} st, fall {fall}: {got} vs {want}"
+        );
     }
 }
 
@@ -133,13 +146,18 @@ fn the_silence_before_the_cut_is_zero_to_the_bit() {
     let beat = 24_000.0;
     let [l, rr] = render(&[&src], SR, &r, len, beat);
     let quiet = len - beat as usize;
-    assert!(l[quiet..].iter().chain(&rr[quiet..]).all(|v| v.to_bits() == 0));
+    assert!(l[quiet..]
+        .iter()
+        .chain(&rr[quiet..])
+        .all(|v| v.to_bits() == 0));
     assert!(l[quiet - 2_000..quiet - 100].iter().any(|v| v.abs() > 1e-3));
 }
 
 #[test]
 fn the_null_is_the_source_to_the_bit_but_for_the_cut() {
-    let src: Vec<f32> = (0..50_000).map(|i| ((i * 7919) % 2001) as f32 / 2000.0 - 0.5).collect();
+    let src: Vec<f32> = (0..50_000)
+        .map(|i| ((i * 7919) % 2001) as f32 / 2000.0 - 0.5)
+        .collect();
     let len = 40_000;
     let [l, r] = render(&[&src], SR, &Riser::null(), len, 24_000.0);
     let ramp = (CUT_RAMP_S * f64::from(SR)).round() as usize;
@@ -211,7 +229,10 @@ fn a_render_is_deterministic() {
     };
     let a = render(&[&src, &src], SR, &r, 48_000, 24_000.0);
     let b = render(&[&src, &src], SR, &r, 48_000, 24_000.0);
-    assert!(a[0].iter().zip(&b[0]).all(|(x, y)| x.to_bits() == y.to_bits()));
+    assert!(a[0]
+        .iter()
+        .zip(&b[0])
+        .all(|(x, y)| x.to_bits() == y.to_bits()));
 }
 
 #[test]
@@ -219,8 +240,14 @@ fn a_looped_window_has_no_step_at_its_wraps() {
     let src = sine(100.0, 4_800); // ten periods: the wrap is in phase
     let out = looped(&src, 20_000, SR);
     assert_eq!(out.len(), 20_000);
-    let step = out.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
-    let own = src.windows(2).map(|w| (w[1] - w[0]).abs()).fold(0.0f32, f32::max);
+    let step = out
+        .windows(2)
+        .map(|w| (w[1] - w[0]).abs())
+        .fold(0.0f32, f32::max);
+    let own = src
+        .windows(2)
+        .map(|w| (w[1] - w[0]).abs())
+        .fold(0.0f32, f32::max);
     assert!(step <= own * 1.05, "{step} vs {own}");
     // Long enough: the window itself.
     assert_eq!(looped(&src, 100, SR), src);

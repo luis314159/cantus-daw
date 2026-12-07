@@ -537,10 +537,19 @@ pub fn make_riser(app: &mut CantusApp) {
     let (track, clip, source) = (s.track, s.clip, s.source);
     let after = {
         let p = app.project();
-        match (p.track(track).and_then(|t| t.clip(clip)), p.audio_source(source)) {
+        match (
+            p.track(track).and_then(|t| t.clip(clip)),
+            p.audio_source(source),
+        ) {
             (Some(c), Some(src)) => crate::pitch::ClipTime::of(p, c, src).tick(sel.end as f64),
             _ => app.engine.position(),
         }
     };
-    crate::clip_make::lay_riser(app, track, source, (sel.start as i64, sel.end as i64), after);
+    crate::clip_make::lay_riser(
+        app,
+        track,
+        source,
+        (sel.start as i64, sel.end as i64),
+        after,
+    );
 }

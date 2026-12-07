@@ -70,7 +70,10 @@ pub(super) fn set(app: &mut CantusApp, o: &Open, field: &str, make: Make) {
         make: Some(Box::new(make)),
         merge: 0,
     };
-    app.exec_merging(cmd, MergeKey::of(&("clip-make", o.track.0, o.clip.0, field)));
+    app.exec_merging(
+        cmd,
+        MergeKey::of(&("clip-make", o.track.0, o.clip.0, field)),
+    );
 }
 
 /// The length and the place: `bars` long, ending where it ends now (or at `end`).
@@ -171,7 +174,10 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, rect: Rect, o: &Open) -> (bool, bool
     let s = Style::current();
     let k = s.k;
     let buttons = Rect::from_min_max(Pos2::new(rect.right() - 420.0 * k, rect.top()), rect.max);
-    let status = Rect::from_min_max(rect.min, Pos2::new(buttons.left() - 16.0 * k, rect.bottom()));
+    let status = Rect::from_min_max(
+        rect.min,
+        Pos2::new(buttons.left() - 16.0 * k, rect.bottom()),
+    );
     let words = if app.engine.samples.loading() {
         t("make.status.rendering")
     } else {
@@ -296,7 +302,10 @@ pub(super) fn kinds_and_presets(app: &mut CantusApp, ui: &mut Ui, o: &mut Open, 
         crate::kit::widgets::segmented(
             ui,
             &mut i,
-            &[Src::Key("make.kind.riser"), Src::Key("make.kind.downlifter")],
+            &[
+                Src::Key("make.kind.riser"),
+                Src::Key("make.kind.downlifter"),
+            ],
             &t("make.kind"),
             260.0,
         );
@@ -349,7 +358,11 @@ pub(super) fn source_line(app: &CantusApp, ui: &mut Ui, make: &Make) {
                 .tracks
                 .iter()
                 .flat_map(|t| t.clips.iter())
-                .any(|c| c.audio.as_ref().is_some_and(|a| a.source == s.id && a.make.is_some()))
+                .any(|c| {
+                    c.audio
+                        .as_ref()
+                        .is_some_and(|a| a.source == s.id && a.make.is_some())
+                })
         })
         .map_or(48_000, |s| s.sample_rate.max(1));
     let secs = (make.from.1 - make.from.0) as f64 / f64::from(rate);
@@ -391,9 +404,15 @@ pub(super) fn aim_again(app: &mut CantusApp, o: &Open, make: &Make, bars: u32) {
     }
 }
 
-
 /// The picture: the bars, the rise, the cut on the target, the silence.
-pub(super) fn picture(b: &mut crate::kit::Brush, r: Rect, s: &Style, make: &Make, bars: u32, target: Option<&str>) {
+pub(super) fn picture(
+    b: &mut crate::kit::Brush,
+    r: Rect,
+    s: &Style,
+    make: &Make,
+    bars: u32,
+    target: Option<&str>,
+) {
     crate::kit::well::paint(b, r, s, State::REST, None);
     let k = s.k;
     let inner = r.shrink(8.0 * k);
@@ -403,7 +422,13 @@ pub(super) fn picture(b: &mut crate::kit::Brush, r: Rect, s: &Style, make: &Make
     for i in 0..=beats {
         let x = x0 + (x1 - x0) * i as f32 / beats as f32;
         let bar = i % 4 == 0;
-        b.vline(x, inner.top(), inner.bottom(), if bar { 1.0 } else { 0.5 } * k, if bar { s.t.grid_bar } else { s.t.grid });
+        b.vline(
+            x,
+            inner.top(),
+            inner.bottom(),
+            if bar { 1.0 } else { 0.5 } * k,
+            if bar { s.t.grid_bar } else { s.t.grid },
+        );
     }
     let r_s = make.kind.riser();
     let fall = matches!(make.kind, MakeKind::Downlifter(_));
@@ -425,13 +450,21 @@ pub(super) fn picture(b: &mut crate::kit::Brush, r: Rect, s: &Style, make: &Make
         up.push(Pos2::new(px, mid - (mid - top) * 0.8 * g));
         down.push(Pos2::new(px, mid + (mid - top) * 0.8 * g));
     }
-    b.between(&up, &down, crate::kit::color::with_alpha(s.t.text_dim, 0.25));
+    b.between(
+        &up,
+        &down,
+        crate::kit::color::with_alpha(s.t.text_dim, 0.25),
+    );
     // The rise of the pitch along the curve.
     let pts: Vec<Pos2> = (0..=120)
         .map(|i| {
             let x = i as f64 / 120.0;
             let c = cantus_dsp::riser::curve(x, r_s.tension) as f32;
-            let y = if fall { top + (bottom - top) * c } else { bottom - (bottom - top) * c };
+            let y = if fall {
+                top + (bottom - top) * c
+            } else {
+                bottom - (bottom - top) * c
+            };
             Pos2::new(x0 + (xq - x0) * x as f32, y)
         })
         .collect();
@@ -446,14 +479,20 @@ pub(super) fn picture(b: &mut crate::kit::Brush, r: Rect, s: &Style, make: &Make
     let st = if fall { -r_s.semitones } else { r_s.semitones };
     let _ = text::paint(
         b,
-        Rect::from_min_size(Pos2::new(xq - 80.0 * k, inner.top()), Vec2::new(76.0 * k, 20.0 * k)),
+        Rect::from_min_size(
+            Pos2::new(xq - 80.0 * k, inner.top()),
+            Vec2::new(76.0 * k, 20.0 * k),
+        ),
         &Text::new(&format!("{st:+.0} st"), Role::Value, s.t.selection).align(Align2::RIGHT_CENTER),
         s.tk(),
     );
     if let Some(name) = target {
         let _ = text::paint(
             b,
-            Rect::from_min_max(Pos2::new(x1 + 8.0 * k, inner.top()), Pos2::new(inner.right(), inner.top() + 22.0 * k)),
+            Rect::from_min_max(
+                Pos2::new(x1 + 8.0 * k, inner.top()),
+                Pos2::new(inner.right(), inner.top() + 22.0 * k),
+            ),
             &Text::new(name, Role::Label, s.t.readout).align(Align2::LEFT_CENTER),
             s.tk(),
         );

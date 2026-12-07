@@ -49,7 +49,9 @@ fn write_wav(path: &Path, frames: usize, f: impl Fn(usize) -> f32) {
 }
 
 fn sine(f: f64) -> impl Fn(usize) -> f32 {
-    move |i| (0.4 * cantus_dsp::math::sin(std::f64::consts::TAU * f * i as f64 / f64::from(RATE))) as f32
+    move |i| {
+        (0.4 * cantus_dsp::math::sin(std::f64::consts::TAU * f * i as f64 / f64::from(RATE))) as f32
+    }
 }
 
 fn noise(i: usize) -> f32 {
@@ -87,7 +89,8 @@ fn song(file: &Path) -> Project {
     let mut s = p.make_track("Synth");
     let mut c = p.make_clip("Synth", Ticks::ZERO, bar(2));
     for (i, k) in [60u8, 64, 67].iter().enumerate() {
-        c.notes.push(p.make_note(Ticks::beats(2 * i as i64), Ticks::beats(2), *k, 100));
+        c.notes
+            .push(p.make_note(Ticks::beats(2 * i as i64), Ticks::beats(2), *k, 100));
     }
     s.clips.push(c);
     p.tracks.push(s);
@@ -170,7 +173,10 @@ fn an_audio_range_becomes_a_clip_that_nulls_against_its_bounce_to_the_bit() {
     settle(&mut app);
     let p = app.project().clone();
     assert_eq!(p.tracks.len(), 3, "a new track");
-    assert_eq!(p.tracks[0].clips, before.tracks[0].clips, "the original untouched");
+    assert_eq!(
+        p.tracks[0].clips, before.tracks[0].clips,
+        "the original untouched"
+    );
     let (copy, clip) = file_of(&app, 1);
     assert_eq!(clip.start, a, "where the selection plays");
     assert!(clip.muted, "muted: nothing plays twice (Q1)");
@@ -244,7 +250,8 @@ fn end_freq(x: &[f32]) -> f64 {
         }
     }
     let det = |a: [[f64; 3]; 3]| {
-        a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+        a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
+            - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
             + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
     };
     let mut m1 = m;
@@ -260,8 +267,12 @@ fn left(x: &[f32]) -> Vec<f32> {
 
 fn rms_freq(x: &[f32]) -> f64 {
     let e: f64 = x.iter().map(|v| f64::from(*v) * f64::from(*v)).sum();
-    let d: f64 = x.windows(2).map(|w| f64::from(w[1] - w[0]) * f64::from(w[1] - w[0])).sum();
-    cantus_dsp::math::asin(((d / e.max(1e-30)).sqrt() / 2.0).min(1.0)) * f64::from(RATE) / std::f64::consts::PI
+    let d: f64 = x
+        .windows(2)
+        .map(|w| f64::from(w[1] - w[0]) * f64::from(w[1] - w[0]))
+        .sum();
+    cantus_dsp::math::asin(((d / e.max(1e-30)).sqrt() / 2.0).min(1.0)) * f64::from(RATE)
+        / std::f64::consts::PI
 }
 
 /// The riser on the second track (made by `make_riser` over bars 1–2 of the line), the
@@ -283,9 +294,15 @@ fn riser_song(file: &Path, name: &str, r: RiserSettings) -> (CantusApp, Processo
         make: Some(m),
         merge: 0,
     }));
-    assert!(app.exec(Command::SetTrackMute { id: line, muted: true }));
+    assert!(app.exec(Command::SetTrackMute {
+        id: line,
+        muted: true
+    }));
     let synth = app.project().tracks[2].id;
-    assert!(app.exec(Command::SetTrackMute { id: synth, muted: true }));
+    assert!(app.exec(Command::SetTrackMute {
+        id: synth,
+        muted: true
+    }));
     cantus_ui::views::clip_make_panel::close();
     (app, p, d)
 }
@@ -315,11 +332,17 @@ fn a_riser_ends_on_the_next_section_at_its_pitch_with_silence_after_the_cut() {
     // Bars 3–4 at 120 BPM: frames 192 000 to 384 000; the beat before the end silent.
     let (start, end) = (192_000usize, 384_000usize);
     let quiet = end - 24_000;
-    assert!(l[quiet..end].iter().all(|v| v.to_bits() == 0), "silence after the cut, to the bit");
+    assert!(
+        l[quiet..end].iter().all(|v| v.to_bits() == 0),
+        "silence after the cut, to the bit"
+    );
     let ramp = (cantus_dsp::riser::CUT_RAMP_S * f64::from(RATE)).round() as usize;
     let f = end_freq(&l[start..quiet - ramp - 1]);
     let cents = 1200.0 * cantus_dsp::math::log2(f / 880.0);
-    assert!(cents.abs() < 1.0, "the pitch at the cut: {f} Hz, {cents} cents");
+    assert!(
+        cents.abs() < 1.0,
+        "the pitch at the cut: {f} Hz, {cents} cents"
+    );
 }
 
 #[test]
@@ -339,7 +362,10 @@ fn a_risers_filter_opens_and_a_change_renders_again_without_silence() {
     let (mut app, _p, d) = riser_song(&file, "filter", r.clone());
     let out = left(&mix(&mut app, bar(4)));
     let q = 48_000;
-    let (a, b) = (rms_freq(&out[192_000..192_000 + q]), rms_freq(&out[384_000 - 2 * q..384_000 - q]));
+    let (a, b) = (
+        rms_freq(&out[192_000..192_000 + q]),
+        rms_freq(&out[384_000 - 2 * q..384_000 - q]),
+    );
     assert!(b > 4.0 * a, "the filter opens: {a} → {b} Hz");
     // A change: renders on the worker; meanwhile the clip plays its last render.
     app.engine.samples.set_pitch_background(true);

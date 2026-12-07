@@ -1,6 +1,6 @@
 # ADR 0180 — A clip from a selection, and *made* clips that keep their source
 
-**Status:** proposed (round 46, `clip-make`; the open questions wait for the owner) · **Date:**
+**Status:** accepted as built with provisional defaults (round 46, `clip-make`; the open questions wait for the owner — each answer is one constant or one preset row) · **Date:**
 2026-12-06 · **Schema:** 100 · **Keymap:** `FILE_VERSION` 21 · **Builds on:** ADR 0004
 (commands), ADR 0025 (audio clips), ADR 0054 (the pitch editor: a render played in the source's
 place), ADR 0061 (warp renders), ADR 0064 (freeze and bounce in place), ADR 0083 (one render
@@ -68,8 +68,9 @@ clip, in **one undo step**.
   twice (*[Q1]*), selected, ready to be dragged.
 - **Reached from**: the arrangement's clip menu (*Clip from selection*, with the time
   selection or the clip's selected notes), the time-selection menu, the audio editor (its
-  *To new clip* becomes this same command, so the two never differ), the piano roll's
-  selection readout and overflow menu (the piano roll's right-click erases and stays so), and
+  *To new clip* already lays the selection on a new track under the clip, as this does; it
+  gains *Make… riser* beside it), the piano roll's "⋯" overflow menu with notes selected
+  (the piano roll's right-click erases and stays so), and
   a key: **Alt+Shift+C** *[Q8]* (beside bounce's Alt+Shift+B; Ctrl+Alt+C is taken) (`Action::ClipFromSelection`, `NEW_IN_V21`).
 
 ### 2. A **made** clip (schema 100, `cantus_core::make`)
@@ -78,26 +79,31 @@ clip, in **one undo step**.
 made. A made clip **plays a render of its settings over its source**, the source kept:
 
 ```text
-Make { kind: MakeKind, from: (i64, i64) /* source frames, [first, end) */, seed: u32 }
-MakeKind::Riser(Riser) | Swell(Swell) | Downlifter(Riser) | Reverse | TapeStop(TapeStop)
-        | Stutter(Stutter)            // built in this order, as time allows (§6)
+Make { kind: MakeKind, from: (i64, i64) /* source frames, [first, end) */,
+       seconds: f64 /* the render's length */, beat_s: f64 /* a beat where it was made */ }
+MakeKind::Riser(RiserSettings) | Downlifter(RiserSettings)   // built this round
+        // reserved for the next generators (§6): ReverseSwell, Reverse, TapeStop, Stutter
 ```
 
 - **Its source** is the region's own `source` and the window `from` of it: the file *Clip
   from selection* wrote, or — when the selection is a plain window of one file (no gain,
   fades, envelope, pitch, warp, reverse inside it) — that file itself, no copy written.
-- **Its length** is the clip's window: the render is exactly the clip's length in frames at
-  the engine's rate, from the tempo map over `[start, end)` (a tempo change renders again).
-  Everything a generator does in beats (the delay's note, the beat of silence) reads the
-  tempo at the clip.
+- **A made clip is audio** (as built): the render's frame 0 is its content's first frame,
+  `seconds` long, played at its natural speed as an unwarped clip plays its file — so split,
+  trim, slip, fades, loops and linked copies work on it as on any audio clip, and two halves
+  of a split read one render. `seconds` and `beat_s` are set from the tempo map where it is
+  made (and by the panel's *Length* and *Aim again*); a later tempo change does not render
+  it again, as it does not stretch an unwarped clip. (The draft had the render follow the
+  window's length: a split would have made two risers.)
 - **Where a made clip is aimed** is a gesture, not a stored link: *Make…* places the clip to
   **end on the next section's downbeat** after the selection (else the next marker, else the
   playhead if it is after, else right after the selection) *[Q3]*; the panel's *Aim* re-aims
   it (one undo step). Moving the clip later moves it; nothing re-aims in silence.
-- **Every change is a command**: `Command::SetClipMake { track, clip, make }` (the inverse
-  is the old value; a drag of one knob merges into one undo step, as `SetEffectParam` does;
-  `cmd.make.*`). Refused on a note clip, on a clip whose source is missing, and for settings
-  out of range. `AddMadeClip` is a `Batch` of the existing track/clip inserts. Fuzz arm in
+- **Every change is a command**: `Command::SetClipMake { track, clip, make, merge }` (the
+  inverse is the old value; a drag of one knob is one undo step through the bus's merge key,
+  `exec_merging`; `cmd.make.*`). Refused on a note clip, for settings out of range, and on a
+  warped, pitch-edited or ARA-bound clip. Making a riser is a `Batch` of the existing
+  track/clip inserts. Fuzz arm in
   `undo_invariants.rs` (set and cleared, the refused paths).
 - **Pitch, warp and ARA are refused on a made clip** (`SetClipPitch`, `SetClipWarp`,
   `SetClipAra`): the chain is source → make; *Make into plain audio* (§5) first.
@@ -210,4 +216,20 @@ loop or stretch · Q7 the panel as a window or in the editor's place · Q8 the k
 
 ## What the tests hold
 
-*(Filled in as they are written.)*
+- `cantus-dsp` `riser_tests.rs` (10): the end-frequency estimator pinned on three known
+  glides to 0.1 cent (a quadratic phase fit over the last 12 crossings) and the rms-frequency
+  on sines to 0.2 %; the pitch at the cut within a cent of +12 st (late curve), +7 st
+  (linear) and a −12 st fall; the silence before the cut zero to the bit with every effect
+  on; the null the source to the bit but for the cut's 0.5 ms ramp; the filter opens (rms
+  frequency ×4) and a fall closes it; space and level grow; a render deterministic; a loop's
+  wraps step no more than the source does (linear crossfade: a loop joins correlated
+  material); Voice mode rises (the mean over the window measured, within 10 cents of the
+  glide's mean there).
+- `cantus-core`: the fuzz arm `make_command` (set, changed, cleared, out of range).
+- `cantus-project`: `schema_100_keeps_a_made_clip`; every older fixture loads with no make.
+- `cantus-ui` `clip_make_e2e.rs` (through `CantusApp::assemble` and the manual engine): an
+  audio range and a note selection each null against bouncing the same range, to the bit;
+  the original untouched, the copy muted, one undo step exact; a riser made of a plain window
+  ends on the next section's downbeat at +12 st within a cent with a beat of silence zero to
+  the bit; its filter opens on noise; a change compiles with the last render playing (never
+  silence); save and reload keep the settings; undo/redo exact.

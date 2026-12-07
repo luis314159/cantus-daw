@@ -1,0 +1,177 @@
+//! r46:clip-make — the riser's listening page (ADR 0180 §4): every preset of
+//! `cantus_core::make::PRESETS` (and the downlifter) rendered on three sources made here —
+//! a pad, a sung line, a drum loop — through the very DSP a made clip plays
+//! (`cantus_dsp::riser`), at 120 BPM and 48 kHz, with an `index.html` to listen from.
+//!
+//! ```text
+//! cargo run -p cantus-engine --example riser_listen -- [out_dir]
+//! ```
+//!
+//! The default folder is `F:\projects\cantus-work\listen\r46-clip-make` (out of git). The
+//! sources are synthetic (nothing is read from the machine): the owner tries his own in the
+//! app (*Make… riser* on any clip).
+
+use cantus_core::make::{RiserSettings, PRESETS};
+use std::f64::consts::TAU;
+use std::path::{Path, PathBuf};
+
+const RATE: u32 = 48_000;
+const BEAT: f64 = 24_000.0; // 120 BPM
+
+fn sin(x: f64) -> f64 {
+    cantus_dsp::math::sin(x)
+}
+
+/// A pad: a minor chord of detuned saws through a soft low-pass, two seconds.
+fn pad() -> Vec<f32> {
+    let n = RATE as usize * 2;
+    let freqs = [220.0, 261.63, 329.63, 440.0];
+    let mut lp = 0.0f64;
+    (0..n)
+        .map(|i| {
+            let t = i as f64 / f64::from(RATE);
+            let mut v = 0.0;
+            for f in freqs {
+                for d in [-0.004, 0.004] {
+                    let ph = (f * (1.0 + d) * t).fract();
+                    v += 2.0 * ph - 1.0;
+                }
+            }
+            lp += (v * 0.06 - lp) * 0.08;
+            let env = (t * 4.0).min(1.0);
+            (lp * env) as f32
+        })
+        .collect()
+}
+
+/// A sung line: three syllables of a harmonic tone with vibrato, two seconds.
+fn vocal() -> Vec<f32> {
+    let n = RATE as usize * 2;
+    let notes = [
+        (0.05, 0.6, 220.0),
+        (0.7, 1.25, 246.94),
+        (1.35, 1.95, 261.63),
+    ];
+    (0..n)
+        .map(|i| {
+            let t = i as f64 / f64::from(RATE);
+            let Some(&(a, b, f)) = notes.iter().find(|(a, b, _)| t >= *a && t < *b) else {
+                return 0.0;
+            };
+            let u = (t - a) / (b - a);
+            let env = (u * 10.0).min(1.0) * ((1.0 - u) * 6.0).min(1.0);
+            let vib = 1.0 + 0.006 * sin(TAU * 5.5 * t);
+            let formant = [1.0, 0.8, 0.5, 0.35, 0.5, 0.25, 0.12];
+            let v: f64 = formant
+                .iter()
+                .enumerate()
+                .map(|(h, g)| g * sin(TAU * f * vib * (h + 1) as f64 * t))
+                .sum();
+            (v * env * 0.18) as f32
+        })
+        .collect()
+}
+
+/// A drum loop: kick on the beats, snare on two and four, eighth hats — one bar.
+fn drums() -> Vec<f32> {
+    let n = RATE as usize * 2;
+    let beat = RATE as usize / 2;
+    let mut seed = 7u32;
+    let mut rnd = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        f64::from(seed) / f64::from(u32::MAX) * 2.0 - 1.0
+    };
+    (0..n)
+        .map(|i| {
+            let tb = (i % beat) as f64 / f64::from(RATE);
+            let kick = sin(TAU * (50.0 + 90.0 * cantus_dsp::math::exp(-tb * 30.0)) * tb)
+                * cantus_dsp::math::exp(-tb * 9.0);
+            let snare = if (i / beat) % 2 == 1 {
+                rnd() * cantus_dsp::math::exp(-tb * 22.0) * 0.5
+            } else {
+                0.0
+            };
+            let te = (i % (beat / 2)) as f64 / f64::from(RATE);
+            let hat = rnd() * cantus_dsp::math::exp(-te * 70.0) * 0.15;
+            ((kick * 0.8 + snare + hat) * 0.6) as f32
+        })
+        .collect()
+}
+
+fn write(path: &Path, l: &[f32], r: &[f32]) {
+    let spec = hound::WavSpec {
+        channels: 2,
+        sample_rate: RATE,
+        bits_per_sample: 24,
+        sample_format: hound::SampleFormat::Int,
+    };
+    let mut w = hound::WavWriter::create(path, spec).expect("wav");
+    for (a, b) in l.iter().zip(r) {
+        for v in [a, b] {
+            w.write_sample((v.clamp(-1.0, 1.0) * 8_388_607.0) as i32)
+                .expect("sample");
+        }
+    }
+    w.finalize().expect("finalize");
+}
+
+fn main() {
+    let out = std::env::args()
+        .nth(1)
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(r"F:\projects\cantus-work\listen\r46-clip-make"));
+    std::fs::create_dir_all(&out).expect("out dir");
+    let sources: [(&str, &str, Vec<f32>); 3] = [
+        ("pad", "Pad (acorde)", pad()),
+        ("vocal", "Voz (frase cantada)", vocal()),
+        ("drums", "Batería (un compás)", drums()),
+    ];
+    let mut kinds: Vec<(String, String, u32, RiserSettings, bool)> = PRESETS
+        .iter()
+        .map(|p| {
+            let name = p.key.trim_start_matches("make.preset.").to_string();
+            (name.clone(), name, p.bars, (p.settings)(), false)
+        })
+        .collect();
+    kinds.push((
+        "downlifter".into(),
+        "downlifter".into(),
+        2,
+        RiserSettings::default(),
+        true,
+    ));
+    let mut html = String::from(
+        "<!doctype html><meta charset=utf-8><title>Ronda 46 · Hacer… riser</title>\
+         <style>body{font:15px system-ui;margin:2em;background:#151b26;color:#e9ecf1}\
+         td,th{padding:.4em .8em;text-align:left}audio{width:260px}</style>\
+         <h1>Hacer… riser — los presets</h1><p>Cada preset sobre tres fuentes sintéticas, \
+         a 120 BPM, con el DSP que toca un clip hecho. La primera columna es la fuente. \
+         Escucha si los valores por defecto (Clásico) te gustan: longitud, curva, semitonos, \
+         filtro, espacio, ancho y el corte.</p><table><tr><th>Fuente</th><th>original</th>",
+    );
+    for (name, _, bars, _, _) in &kinds {
+        html.push_str(&format!("<th>{name} ({bars} c.)</th>"));
+    }
+    html.push_str("</tr>");
+    for (tag, label, src) in &sources {
+        let file = format!("{tag}-source.wav");
+        write(&out.join(&file), src, src);
+        html.push_str(&format!(
+            "<tr><td>{label}</td><td><audio controls src=\"{file}\"></audio></td>"
+        ));
+        for (name, _, bars, settings, fall) in &kinds {
+            let len = (f64::from(*bars) * 4.0 * BEAT) as usize;
+            let dsp = cantus_core::make::RiserSettings::dsp(settings, *fall);
+            let [l, r] = cantus_dsp::riser::render(&[src.as_slice()], RATE as f32, &dsp, len, BEAT);
+            let file = format!("{tag}-{name}.wav");
+            write(&out.join(&file), &l, &r);
+            html.push_str(&format!("<td><audio controls src=\"{file}\"></audio></td>"));
+        }
+        html.push_str("</tr>");
+    }
+    html.push_str("</table>");
+    std::fs::write(out.join("index.html"), html).expect("index");
+    println!("wrote {}", out.display());
+}

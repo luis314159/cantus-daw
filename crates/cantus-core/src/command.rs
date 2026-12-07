@@ -3537,8 +3537,11 @@ impl Command {
                         .audio
                         .as_mut()
                         .ok_or_else(|| CommandError::InvalidValue("not an audio clip".into()))?;
-                    if make.is_some() && (a.warp.is_some() || a.pitch.is_some() || a.ara.is_some()) {
-                        return Err(CommandError::InvalidValue("warped, pitch-edited or bound".into()));
+                    if make.is_some() && (a.warp.is_some() || a.pitch.is_some() || a.ara.is_some())
+                    {
+                        return Err(CommandError::InvalidValue(
+                            "warped, pitch-edited or bound".into(),
+                        ));
                     }
                     Ok(std::mem::replace(&mut a.make, make.clone()))
                 })?;
