@@ -31,7 +31,7 @@ pub(super) struct Picked {
 pub(super) const PAD: f32 = 8.0;
 const FIELD: f32 = 26.0;
 const CHIP: f32 = 22.0;
-const FOOT: f32 = 82.0;
+const FOOT: f32 = 98.0;
 
 /// A chip: its words (and a value after them, with a ▾ when it opens a choice), lit `on`.
 /// Sized to its words; returns its response and rect.
@@ -302,6 +302,9 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
         if r.clicked() {
             app.grooves.kind = *kind;
         }
+        if r.hovered() {
+            hint::set_text(ui.ctx(), word, &t("grooves.filter.kind_tip"), Caps::NONE);
+        }
         x = rect.right() + 5.0 * k;
     }
     y += s.d(CHIP) + 9.0 * k;
@@ -503,9 +506,12 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, s: &Style, r: Rect) {
             &song,
             s.tk(),
         );
-        let how = Text::key("grooves.how", Role::Label, s.t.text_dim)
-            .align(Align2::LEFT_CENTER)
-            .policy(Policy::Elide(Elide::End));
-        let _ = text::paint(b, row(60.0, 18.0), &how, s.tk());
+        // How to place, one gesture a line (a narrow pane keeps every word).
+        for (i, key) in ["grooves.how", "grooves.how2"].into_iter().enumerate() {
+            let how = Text::key(key, Role::Label, s.t.text_dim)
+                .align(Align2::LEFT_CENTER)
+                .policy(Policy::Elide(Elide::End));
+            let _ = text::paint(b, row(60.0 + i as f32 * 16.0, 16.0), &how, s.tk());
+        }
     });
 }

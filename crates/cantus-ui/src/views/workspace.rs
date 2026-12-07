@@ -647,9 +647,20 @@ impl Workspace {
             }
             // r46:grooves — at the left edge too, a little wider than the browser: its rows
             // carry a thumbnail.
+            // r46:grooves — at the left of the column the arrangement and the lower zone share
+            // (full height; the inspector keeps its width), else at the left of everything.
             Pane::Grooves => {
-                let share = (super::grooves::WIDTH / width).clamp(0.14, 0.32);
-                s.split_left(NodeIndex::root(), share, vec![Pane::Grooves]);
+                let w = super::grooves::WIDTH;
+                match arrangement.map(|n| n.parent().unwrap_or(n)) {
+                    Some(node) => {
+                        let share = (w / (width * inspector_share)).clamp(0.2, 0.34);
+                        s.split_left(node, share, vec![Pane::Grooves]);
+                    }
+                    None => {
+                        let share = (w / width).clamp(0.14, 0.32);
+                        s.split_left(NodeIndex::root(), share, vec![Pane::Grooves]);
+                    }
+                }
             }
             // Beside the arrangement, where FL keeps the playlist's picker panel: at the left
             // of the arrangement's area when it is open (its share of that area), else at the

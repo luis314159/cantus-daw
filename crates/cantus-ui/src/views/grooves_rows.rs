@@ -144,8 +144,20 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
                         );
                     }
                 }
-            } else if resp.clicked() {
-                clicked_row = Some(r.clone());
+            } else {
+                if resp.clicked() {
+                    clicked_row = Some(r.clone());
+                }
+                if resp.hovered() {
+                    let name = match r {
+                        Row::Style(id, ..) => Some(crate::grooves::style_name(id)),
+                        Row::Mine(_) => Some(t("grooves.mine")),
+                        _ => None,
+                    };
+                    if let Some(n) = name {
+                        hint::set_text(ui.ctx(), &n, &t("grooves.style_tip"), Caps::NONE);
+                    }
+                }
             }
             drawn.push((r.clone(), rect));
         }
