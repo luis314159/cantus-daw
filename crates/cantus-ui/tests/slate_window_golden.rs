@@ -76,6 +76,10 @@
 //!   at three quarters (`knob_slate::GLOW_DARK`). Slate Night only: the mixer 8 966 pixels
 //!   (0.973 %, worst 180: the pan, width and send knobs' rows), the arrangement's docked mixer
 //!   4 084 (0.443 %, worst 164: its knob row); Paper and both piano rolls did not move.
+//! - round 46, re-blessed by `input-well` (ADR 0176; `r46/input-well`): the inspector's
+//!   channel sheet gains the strip's input row under its source (the pickup, *(none)* on the
+//!   Chords strip, the clock at 0.0 ms), so every section under it moves down one row (28 pt)
+//!   in all six windows; looked at, nothing else moved. // r46:input-well
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438

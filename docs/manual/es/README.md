@@ -474,6 +474,45 @@ descuenta el retardo de una inserción con latencia. Dos cosas que saber: las in
 la entrada solo mientras se escucha (*Auto* o *Sí*), y trabajan sobre todo lo que lleva el canal
 en ese momento. La elección se guarda con la canción, por pista; un paso de deshacer.
 
+### Una entrada en un canal del mezclador, y varias a la vez  <!-- r46:input-well -->
+
+*(Ronda 46, ADR 0176.)* La entrada del canal seleccionado está siempre a la vista, como en el
+panel de inserción de FL Studio: arriba del **panel de inserciones** del mezclador (menú ▾ del
+mezclador ▸ *Panel de inserciones*) y bajo la fuente del canal en el **inspector**. La fila se
+lee de izquierda a derecha:
+
+- **la toma** — una línea que atraviesa una caja (los efectos del canal) con el punto de la
+  toma antes o después: un clic alterna entre grabar la entrada tal como llega (*antes de los
+  efectos*, por defecto) y lo que sale de los efectos del canal (*después*; el monitoreo debe
+  estar activo);
+- **la entrada** — *Ent 1*, *Ent 1-2* o el nombre de tu canal; un clic abre las entradas
+  agrupadas como en FL: los pares bajo *<interfaz> · estéreo*, cada canal bajo *<interfaz> ·
+  mono*, una entrada que ya graba otro canal atenuada con el nombre de ese canal, y después
+  *(ninguna)* y *Canales y ruteo…* para nombrar los canales;
+- **la compensación de retardo** — un reloj y cuánto la retrasan los efectos del canal (Cantus
+  retiene las demás rutas lo mismo). Un clic fija a mano el **desfase** propio del canal, de
+  −100 a +100 ms (escríbelo, arrastra la barra o haz doble clic para 0): positivo lo hace sonar
+  después que la mezcla, negativo antes — para alinear un micrófono lejos de otro, o un plug-in
+  que informa mal su retardo. Su ayuda dice cuánto se adelanta una toma grabada ahora.
+
+Al pie del panel de inserciones está la **salida** del canal (el máster u otro canal).
+
+**Un canal vacío** también acepta una entrada: elige una y Cantus crea en ese canal una pista
+de audio con esa entrada, armada, con monitoreo en *Auto* y con el nombre de la entrada — un
+solo paso de deshacer. En un canal que solo tiene un instrumento, la pista de audio se añade a
+su lado (el instrumento sigue sonando y grabando notas). El menú del clic derecho del canal ▸
+*Grabación* ▸ *Entrada* tiene la misma lista.
+
+**Varias entradas a la vez** (una banda, un coro): menú ▾ del mezclador ▸ *Añadir entradas…*, o
+el **+** sobre las cabeceras de pista ▸ *Añadir entradas…*: marca las entradas (canales mono o
+pares) y haz clic en *Añadir n pistas de audio* — un canal y una pista de audio armada para
+cada una, con el nombre de su entrada, en un solo paso de deshacer.
+
+**Un pozo en cada canal** (Ajustes ▸ Apariencia ▸ *Pozo de entrada en los canales*, desactivado por
+defecto): bajo la cabecera de cada canal, su punto de armado y su entrada (*—* en el canal de un
+instrumento, *+ Ent* en uno libre), con el nivel de la entrada debajo mientras está armado. Un
+clic abre la misma lista.
+
 ### Opciones de grabación
 
 La ▾ junto a la tecla de grabar (o clic derecho sobre ella) abre las **Opciones de

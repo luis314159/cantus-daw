@@ -2,7 +2,7 @@
   "format": "cantus-project",
   "schema_version": 99,
   "app_version": "fixture",
-  "saved_at": 1796621813,
+  "saved_at": 1796653363,
   "project": {
     "name": "Fixture",
     "tempo_bpm": 96.0,
@@ -3972,8 +3972,9 @@
         ],
         "recall_safe": true,
         "frozen": {
-          "content": "58b0304e4e773d06d0af8321972ba72c6b85ed1ff3af52e178fdb24cb2fec2fc"
-        }
+          "content": "311c3d1814a737360f930d6507f41376e5c81ac807e33f1e73e16cc54a06d45a"
+        },
+        "delay_ms": 12.5
       },
       {
         "id": 2,
@@ -7833,5 +7834,5 @@
     },
     "next_id": 155
   },
-  "integrity": "e5757a9eb7b185cefdf7a6659ccfb6f06d3d17cad2dc216e0b079d8dc060f275"
+  "integrity": "535eded5d1d0f89084e248554bacbe96e2809c7a1ebbe7b9c8502b9ece4d8198"
 }

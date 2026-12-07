@@ -296,6 +296,9 @@ pub struct Processor {
     strip_post: Box<[usize; MAX_STRIPS]>,
     /// Each strip slot's input arrival, as planned (ADR 0018's `A`).
     strip_arrive: Box<[usize; MAX_STRIPS]>,
+    /// r46:input-well — each strip slot's own time offset, in frames (ADR 0176 §4):
+    /// positive later than the mix, negative earlier; planned by `compensate`.
+    strip_offset: Box<[i64; MAX_STRIPS]>, // r46:input-well
     /// A render's floor under one snapshot strip's arrival (index, frames): a bounce
     /// through its inserts enters the chain as late as it did live (review 3).
     arrive_floor: Option<(usize, usize)>,
@@ -490,6 +493,7 @@ impl Processor {
             edge_r: vec![0.0; PASS_FRAMES],
             strip_post: Box::new([0; MAX_STRIPS]),
             strip_arrive: Box::new([0; MAX_STRIPS]),
+            strip_offset: Box::new([0; MAX_STRIPS]), // r46:input-well
             arrive_floor: None,
             master_arrive: 0,
             latency_sig: 0,

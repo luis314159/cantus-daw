@@ -48,14 +48,15 @@ impl LiveEngine {
     /// The handle for the app, and the processor running at `block` frames a callback
     /// with a mono ramp coming in.
     pub fn start(block: usize) -> (EngineHandle, LiveEngine) {
-        let (handle, proc) = EngineHandle::manual(f64::from(RATE));
-        let live = LiveEngine::run(proc, block);
+        let (mut handle, mut proc) = EngineHandle::manual(f64::from(RATE));
+        // r46:input-well - a fake input the handle reports as a device (ADR 0176 §2).
+        let (ring, consumer) = rtrb::RingBuffer::<f32>::new(RATE as usize);
+        handle.attach_fake_input(&mut proc, consumer, 1, "Fake input");
+        let live = LiveEngine::run(proc, ring, block);
         (handle, live)
     }
 
-    fn run(mut proc: Processor, block: usize) -> LiveEngine {
-        let (mut ring, consumer) = rtrb::RingBuffer::<f32>::new(RATE as usize);
-        proc.attach_input(consumer, 1);
+    fn run(mut proc: Processor, mut ring: rtrb::Producer<f32>, block: usize) -> LiveEngine {
         let stats = Arc::new(CallbackStats::default());
         let stop = Arc::new(AtomicBool::new(false));
         let started = Instant::now();

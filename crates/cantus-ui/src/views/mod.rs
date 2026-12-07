@@ -44,6 +44,7 @@ pub mod export_rows;
 pub mod fx;
 pub mod hint;
 pub mod history;
+pub mod input_well; // r46:input-well — a strip's input row, menu and well (ADR 0176)
 pub mod inspector;
 pub mod inst;
 pub mod interop;

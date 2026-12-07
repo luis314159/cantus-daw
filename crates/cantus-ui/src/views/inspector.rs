@@ -159,6 +159,8 @@ pub enum Act {
     ShowLanes(TrackId),
     /// r40:pads — *Hear the key* (ADR 0118): the keyed insert whose key is heard, or none.
     HearKey(Option<EffectId>),
+    /// r46:input-well - a pick in a strip's input menu (ADR 0176).
+    InputWell(StripId, crate::views::input_well::Choice),
 }
 
 /// The inspector's own state: what it follows, its size, and what it keeps between
@@ -893,6 +895,7 @@ fn apply(app: &mut CantusApp, a: Act) {
         Act::NoteFx(a) => notefx::apply(app, a),
         Act::ShowLanes(t) => app.show_automation_in_arrangement(t),
         Act::HearKey(e) => app.engine.set_hear_key(e), // r40:pads
+        Act::InputWell(strip, c) => crate::views::input_well::apply(app, strip, &c), // r46:input-well
         Act::Flat(id) => {
             let commands = (0..3u8)
                 .map(|band| Command::SetStripEq {

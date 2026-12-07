@@ -418,6 +418,13 @@ impl Processor {
         self.ext_plan(&snapshot);
         // Before compensating: the click has a line of its own when it is on.
         self.metronome = snapshot.metronome;
+        // r46:input-well — the strips' own offsets in frames, for the plan (ADR 0176 §4).
+        *self.strip_offset = [0; MAX_STRIPS];
+        for (i, s) in snapshot.strips.iter().enumerate() {
+            if let Some(&slot) = self.strip_to_slot.get(i) {
+                self.strip_offset[slot] = strip_offset_frames(s.delay_ms, self.sample_rate);
+            }
+        }
         self.compensate();
         // The memory the effects' settings need is asked for by `auto_install`, once an
         // automated Delay's line is known too (fix-a, A-M2).
@@ -703,13 +710,18 @@ impl Processor {
             }
             let p = arrive[slot] + own[slot];
             post[slot] = p;
+            // r46:input-well — an earlier strip (a negative offset) is waited for as if it
+            // came that much later: every other path is held back (ADR 0176 §4). Its own
+            // lines take it back (below); the take's tap is still `post`.
+            let p_tap = p;
+            let p = p + early(self.strip_offset[slot]);
             // r41:fides-input — the tracks keyed from it leave after it (ADR 0154).
             for ti in 0..self.track_to_slot.len() {
                 let t = self.track_to_slot[ti];
                 if keyed[t] != Some(slot) {
                     continue;
                 }
-                leave[t] += p;
+                leave[t] += p_tap; // r46:input-well — the key as tapped
                 let latency = leave[t];
                 match feeds[t] {
                     Some(d) if deaf[d] => {}
@@ -835,10 +847,16 @@ impl Processor {
                 continue;
             };
             let pure = mon.pure[slot];
+            // r46:input-well — the offset (ADR 0176 §4): a later strip's lines are that much
+            // longer; an earlier one's that much shorter (its arrival counted it, above).
+            let (soon, late) = (
+                early(self.strip_offset[slot]),
+                later(self.strip_offset[slot]),
+            );
             let target = match st.output {
                 Some(d) if deaf[d] => None,
                 Some(d) if pure && !mon.pure[d] => Some(arrive[d]),
-                _ if pure => Some(post[slot]),
+                _ if pure => Some(post[slot] + soon),
                 Some(d) => Some(arrive[d]),
                 None => Some(master),
             };
@@ -854,15 +872,18 @@ impl Processor {
             }
             drop(st);
             if let Some(target) = target {
-                self.pdc
-                    .want(&mut kept, Edge::Out(slot), target - post[slot]);
+                self.pdc.want(
+                    &mut kept,
+                    Edge::Out(slot),
+                    (target + late) - (post[slot] + soon), // r46:input-well
+                );
             }
             for (k, (d, _)) in sends.iter().take(send_count).enumerate() {
                 if !deaf[*d] {
                     let want = if pure && mon.pure[*d] {
-                        0
+                        late // r46:input-well
                     } else {
-                        arrive[*d] - post[slot]
+                        (arrive[*d] + late) - (post[slot] + soon) // r46:input-well
                     };
                     self.pdc.want(&mut kept, Edge::Send(slot, k), want);
                 }
@@ -1411,6 +1432,37 @@ impl Processor {
 }
 
 /// Sort `v` and keep each value once at its front, in place (no allocation): how many.
+/// r46:input-well — a strip's offset of `ms` in frames at `rate`, to the nearest frame
+/// (ADR 0176 §4).
+pub(crate) fn strip_offset_frames(ms: f32, rate: f64) -> i64 {
+    if !ms.is_finite() {
+        return 0;
+    }
+    let ms = f64::from(ms.clamp(
+        -cantus_core::STRIP_DELAY_MAX_MS,
+        cantus_core::STRIP_DELAY_MAX_MS,
+    ));
+    (ms * rate / 1000.0).round() as i64
+}
+
+/// r46:input-well — how much earlier a strip with offset `f` frames plays (0 when later).
+fn early(f: i64) -> usize {
+    if f < 0 {
+        f.unsigned_abs() as usize
+    } else {
+        0
+    }
+}
+
+/// r46:input-well — how much later a strip with offset `f` frames plays (0 when earlier).
+fn later(f: i64) -> usize {
+    if f > 0 {
+        f as usize
+    } else {
+        0
+    }
+}
+
 fn distinct(v: &mut [usize]) -> usize {
     v.sort_unstable();
     let mut d = 0;

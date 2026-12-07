@@ -52,6 +52,22 @@ fn keyed<'a>(key: &'a str, shortcut: &'a str) -> Item<'a> {
 /// The add-track menu (the row under the last track, and the corner's plus).
 pub fn add_track(app: &mut CantusApp, ui: &mut egui::Ui, index: Option<usize>) {
     use crate::keymap::Action;
+    // r46:input-well - *Add inputs…* opens its tick list in the same place (ADR 0176 §6).
+    // The page lives while the menu shows: a pass number kept each frame it is drawn (a
+    // menu closed by a click elsewhere opens on its first page again).
+    let inputs_page = egui::Id::new("add-track-inputs-page");
+    let pass = ui.ctx().cumulative_pass_nr();
+    let open = ui
+        .data(|d| d.get_temp::<u64>(inputs_page))
+        .is_some_and(|p| p + 2 >= pass);
+    if open {
+        ui.data_mut(|d| d.insert_temp(inputs_page, pass));
+        if crate::views::input_well::add_inputs_list(ui, app) {
+            ui.data_mut(|d| d.remove::<u64>(inputs_page));
+            ui.close();
+        }
+        return;
+    }
     let audio_key = app.keymap.display_for(Action::AddAudioTrack);
     // r39:ux-b — the instruments chosen last, one click away (ADR 0110).
     let recent = crate::quick_devices::recent(app, crate::picker_catalog::Role::Instrument);
@@ -68,8 +84,10 @@ pub fn add_track(app: &mut CantusApp, ui: &mut egui::Ui, index: Option<usize>) {
     }
     let first_recent = 2;
     let more = items.len();
+    let inputs_at = items.len() + 1; // r46:input-well
     items.extend([
         keyed("arrange.add.audio", &audio_key),
+        act("input_well.add_inputs"), // r46:input-well
         act("arrange.add.drums"),
         act("arrange.add.folder"),
         Item::Separator,
@@ -81,6 +99,16 @@ pub fn add_track(app: &mut CantusApp, ui: &mut egui::Ui, index: Option<usize>) {
     ]);
     let purpose = crate::picker::PickPurpose::AddInstrument { index };
     let clicked = kit::widgets::menu_list(ui, &items, W).1.clicked;
+    // r46:input-well - *Add inputs…*: the tick list, the menu kept open; the rows after it
+    // numbered as before.
+    let clicked = match clicked {
+        Some(i) if i == inputs_at => {
+            ui.data_mut(|d| d.insert_temp(inputs_page, pass));
+            return;
+        }
+        Some(i) if i > inputs_at => Some(i - 1),
+        c => c,
+    };
     // The rows after the recents, numbered as without them.
     let clicked = match clicked {
         Some(0) => Some(0),

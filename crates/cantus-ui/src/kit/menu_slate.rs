@@ -146,6 +146,12 @@ pub fn paint(
                     super::color::ensure_contrast(h.rgb(), t.menu, DISABLED_ROW)
                 };
                 let ink = if enabled { t.menu_text } else { off };
+                // r46:input-well - a taken row (ADR 0176) in ink 2: it reads as in use.
+                let ink = if enabled && !hot && super::menu::taken(i) {
+                    super::color::ensure_contrast(t.placeholder, t.menu, 4.5)
+                } else {
+                    ink
+                };
                 // On the hovered row's pill, in the row's own hovered ink (ink 2 read 3.5:1
                 // there), held at 4.5:1 on the pill itself (round 43: on Paper the hovered ink
                 // went near-white on a light pill).

@@ -124,7 +124,8 @@ devices.first.measured = Measured {ms} ms round trip; takes now move by {offset}
 devices.first.skip = Skip
 devices.first.done = Done
 devices.first.record_on = Record on {name}
-devices.first.ready = Armed on input {n}: press record when ready.
+# r46:input-well — the first start points to the strip input (ADR 0176)
+devices.first.ready = Armed on input {n}: press record when ready. More inputs: each mixer strip's input menu, or Add inputs… in the mixer's menu.
 
 devices.routing.title = Channels & routing
 devices.routing.for = For {name}: remembered with this interface.

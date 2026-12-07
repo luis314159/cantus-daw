@@ -505,6 +505,7 @@ impl Processor {
         self.master_loud.clone_from(&o.master_loud);
         *self.strip_post = *o.strip_post;
         *self.strip_arrive = *o.strip_arrive;
+        *self.strip_offset = *o.strip_offset; // r46:input-well
         self.arrive_floor = o.arrive_floor;
         self.master_arrive = o.master_arrive;
         self.latency_sig = o.latency_sig;
@@ -692,6 +693,7 @@ fn every_field_is_accounted_for(p: &Processor) {
         edge_r: _,
         strip_post: _,
         strip_arrive: _,
+        strip_offset: _, // r46:input-well
         arrive_floor: _,
         master_arrive: _,
         latency_sig: _,

@@ -2380,6 +2380,13 @@ fn main() {
             .apply(&mut p)
             .expect("schema 96's settings");
     }
+    // r46:input-well — Schema 97 (ADR 0176 §4): the first strip played 12.5 ms later.
+    if upto >= 97 {
+        let id = p.strips[0].id;
+        Command::SetStripDelay { id, delay_ms: 12.5 }
+            .apply(&mut p)
+            .expect("schema 97's offset");
+    }
     // r46:drum-song — Schema 99 (ADR 0179): the first track's snare unfolded and its hi-hat
     // folded by hand.
     if upto >= 99 {

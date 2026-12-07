@@ -67,6 +67,8 @@ enum Sub {
     AddEffect(StripId),
     /// The device input of the strip's recording track (FL's mixer input; ADR 0025).
     Input(StripId),
+    /// r46:input-well - *Add inputs…*: ticks, then one strip and track each (ADR 0176 §6).
+    AddInputs,
     /// The cable view's options (the rows of the title row's options key, which gives
     /// way on a narrow desk).
     Cables,
@@ -162,6 +164,12 @@ enum Act {
     StopTake,
     /// The strip's recording track takes this input (first channel, stereo), or none.
     Input(StripId, Option<(u16, bool)>),
+    /// r46:input-well - *Channels & routing…* from the input menu.
+    InputRouting(StripId),
+    /// r46:input-well - tick or untick an input in *Add inputs…* (the list stays open).
+    TickInput(u16, bool),
+    /// r46:input-well - *Add n audio tracks*.
+    AddInputs,
     /// Arm or disarm the strip's tracks that have an input.
     Arm(StripId),
     /// Record what leaves the strip's fader (the take recorder), for a strip whose record
@@ -222,6 +230,7 @@ impl Act {
                 | Act::CableHover
                 | Act::CableShowAll
                 | Act::CableStyle(_)
+                | Act::TickInput(..) // r46:input-well
         )
     }
 }
@@ -252,6 +261,8 @@ struct Entry {
     shortcut: Option<String>,
     enabled: bool,
     then: Then,
+    /// r46:input-well - an input another strip records from: the quiet ink, still choosable.
+    taken: bool,
 }
 
 impl Entry {
@@ -263,6 +274,7 @@ impl Entry {
             shortcut: None,
             enabled: true,
             then: Then::Act(act),
+            taken: false, // r46:input-well
         }
     }
 
@@ -406,6 +418,10 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
             ));
             e.push(Entry::separator());
             e.push(Entry::act(Label::Key("mixer.add_strip"), Act::AddStrip));
+            e.push(Entry::sub(
+                Label::Key("input_well.add_inputs"),
+                Sub::AddInputs,
+            )); // r46:input-well
             e.push(Entry::act(
                 Label::Key("mix.vca.add"), // r36:mix
                 Act::Mix(snap_menu::MixAct::NewVca(None)),
@@ -441,12 +457,23 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
                 e.push(Entry::sub(Label::Key("effect.add"), Sub::AddEffect(id)));
             }
             snap_menu::strip_rows(app, id, &mut e); // r36:mix
+                                                    // r46:input-well - the input on every strip that can record (ADR 0176): an empty
+                                                    // strip's makes an audio track there.
+            let can_input =
+                crate::views::input_well::of(p, id).kind != crate::views::input_well::Kind::Never;
+            if can_input && p.tracks_on_strip(id).next().is_none() {
+                e.push(Entry::band("rec.recording"));
+                e.push(Entry::sub(Label::Key("rec.input"), Sub::Input(id)));
+            }
             if p.tracks_on_strip(id).next().is_some() {
                 // Recording (ADR 0025): the input, arm, and the mix take for a strip whose
                 // record dot now arms.
                 let (inputs, armed) = rec_state(app, id);
                 e.push(Entry::band("rec.recording"));
-                e.push(Entry::sub(Label::Key("rec.input"), Sub::Input(id)));
+                if can_input {
+                    e.push(Entry::sub(Label::Key("rec.input"), Sub::Input(id)));
+                    // r46:input-well
+                }
                 e.push(
                     Entry::act(Label::Key("rec.arm"), Act::Arm(id))
                         .check(on(armed))
@@ -938,30 +965,81 @@ fn sub_entries(v: &MixerView, app: &CantusApp, sub: Sub, e: &mut Vec<Entry>) {
                 );
             }
         }
-        Sub::Input(id) => {
-            let Some(track) = rec_track(app, id).and_then(|t| p.track(t)) else {
-                return;
-            };
-            e.push(Entry::band("rec.input"));
-            let current = track.input.as_ref().map(|i| (i.first, i.stereo));
-            e.push(
-                Entry::act(Label::Key("rec.no_input_choice"), Act::Input(id, None))
-                    .check(radio(current.is_none())),
-            );
-            let channels = app.input_channels();
-            if channels == 0 {
-                e.push(
-                    Entry::act(Label::Key("rec.no_device"), Act::Input(id, current)).enabled(false),
-                );
+        // r46:input-well - *Add inputs…* (ADR 0176 §6): the grouped inputs as ticks.
+        Sub::AddInputs => {
+            use crate::views::input_well::{self as well, AddRow};
+            let device = well::device_name(app);
+            for r in well::add_rows(app, app.input_channels(), &device) {
+                match r {
+                    AddRow::Band(b) => e.push(Entry {
+                        kind: Kind::Band,
+                        then: Then::Nothing,
+                        ..Entry::act(Label::Own(b), Act::AddStrip)
+                    }),
+                    AddRow::Separator => e.push(Entry::separator()),
+                    AddRow::NoDevice => e.push(
+                        Entry::act(Label::Key("rec.no_device"), Act::AddInputs).enabled(false),
+                    ),
+                    AddRow::Tick {
+                        input,
+                        label,
+                        taken,
+                    } => {
+                        let mut en = Entry::act(
+                            Label::Own(label),
+                            Act::TickInput(input.first, input.stereo),
+                        )
+                        .check(on(well::ticked(&input)))
+                        .shortcut(taken.clone().unwrap_or_default());
+                        en.taken = taken.is_some();
+                        e.push(en);
+                    }
+                    AddRow::Add(n) => e.push(
+                        Entry::act(
+                            Label::Own(crate::i18n::tf("input_well.add_n", &[("n", &n)])),
+                            Act::AddInputs,
+                        )
+                        .enabled(n > 0),
+                    ),
+                }
             }
-            for c in crate::record_session::input_choices(channels) {
-                let mut word = String::new();
-                crate::record_session::input_label(&c, &mut word);
-                let key = (c.first, c.stereo);
-                e.push(
-                    Entry::act(Label::Own(word), Act::Input(id, Some(key)))
-                        .check(radio(current == Some(key))),
-                );
+        }
+        // r46:input-well - the one grouped menu (ADR 0176 §2), as the panel and the
+        // inspector show it.
+        Sub::Input(id) => {
+            use crate::views::input_well::{self as well, Choice, Row};
+            let device = well::device_name(app);
+            for r in well::rows(app, id, app.input_channels(), &device) {
+                match r {
+                    Row::Band(b) => e.push(Entry {
+                        kind: Kind::Band,
+                        then: Then::Nothing,
+                        ..Entry::act(Label::Own(b), Act::AddStrip)
+                    }),
+                    Row::Separator => e.push(Entry::separator()),
+                    Row::NoDevice => e.push(
+                        Entry::act(Label::Key("rec.no_device"), Act::InputRouting(id))
+                            .enabled(false),
+                    ),
+                    Row::Pick {
+                        choice,
+                        label,
+                        taken,
+                        current,
+                    } => {
+                        let mark = if current { radio(true) } else { Check::Off };
+                        let (act, check) = match choice {
+                            Choice::Input(i) => (Act::Input(id, Some((i.first, i.stereo))), mark),
+                            Choice::None => (Act::Input(id, None), mark),
+                            Choice::Routing => (Act::InputRouting(id), Check::None),
+                        };
+                        let mut en = Entry::act(Label::Own(label), act)
+                            .check(check)
+                            .shortcut(taken.clone().unwrap_or_default());
+                        en.taken = taken.is_some();
+                        e.push(en);
+                    }
+                }
             }
         }
         Sub::Output(id) => {
@@ -1202,6 +1280,13 @@ fn list(
         })
         .collect();
     let width = width_of(ctx, &items, s);
+    // r46:input-well - the taken inputs' rows, in the quiet ink.
+    let taken: Vec<usize> = entries
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.taken)
+        .map(|(i, _)| i)
+        .collect();
     // A menu that would run off the bottom of the window moves up (a context menu opens
     // where the pointer is), and scrolls only when taller than the window.
     let screen = ctx.content_rect();
@@ -1252,7 +1337,9 @@ fn list(
                     .max_height(h)
                     .min_scrolled_height(h)
                     .show(ui, |ui| {
-                        let (resp, clicks) = crate::kit::widgets::menu_list(ui, &items, width);
+                        let (resp, clicks) = kmenu::with_taken_rows(&taken, || {
+                            crate::kit::widgets::menu_list(ui, &items, width)
+                        }); // r46:input-well
                         out.clicked = clicks.clicked;
                         out.toggled = clicks.toggled;
                         if let Some(p) = resp.hover_pos() {
@@ -1702,17 +1789,36 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
             }
         }
         Act::StopTake => app.stop_capture(),
+        // r46:input-well - through the input row's rule (ADR 0176): an empty strip's
+        // input makes its audio track.
         Act::Input(id, input) => {
-            if let Some(track) = rec_track(app, id) {
-                let input = input.map(|(first, stereo)| {
-                    if stereo {
-                        cantus_core::TrackInput::stereo(first)
-                    } else {
-                        cantus_core::TrackInput::mono(first)
-                    }
-                });
-                app.set_track_input(track, input);
+            let choice = match input {
+                Some((first, true)) => {
+                    crate::views::input_well::Choice::Input(cantus_core::TrackInput::stereo(first))
+                }
+                Some((first, false)) => {
+                    crate::views::input_well::Choice::Input(cantus_core::TrackInput::mono(first))
+                }
+                None => crate::views::input_well::Choice::None,
+            };
+            crate::views::input_well::apply(app, id, &choice);
+        }
+        Act::TickInput(first, stereo) => {
+            let input = if stereo {
+                cantus_core::TrackInput::stereo(first)
+            } else {
+                cantus_core::TrackInput::mono(first)
+            };
+            crate::views::input_well::toggle_tick(&input);
+        }
+        Act::AddInputs => {
+            let picks = crate::views::input_well::take_ticks();
+            if let Some(cmd) = crate::views::input_well::add_inputs_command(app, &picks) {
+                app.exec(cmd);
             }
+        }
+        Act::InputRouting(id) => {
+            crate::views::input_well::apply(app, id, &crate::views::input_well::Choice::Routing)
         }
         Act::Arm(id) => arm_strip(app, id),
         Act::Capture(id) => app.toggle_capture(cantus_engine::CaptureTarget::Strip(id)),
@@ -1843,14 +1949,7 @@ fn route_entries(app: &CantusApp, id: StripId, e: &mut Vec<Entry>) {
     }
 }
 
-/// The track a strip records: the first on it with an input, else the first on it.
-pub(super) fn rec_track(app: &CantusApp, id: StripId) -> Option<TrackId> {
-    let p = app.project();
-    p.tracks_on_strip(id)
-        .find(|t| t.input.is_some())
-        .or_else(|| p.tracks_on_strip(id).next())
-        .map(|t| t.id)
-}
+// r46:input-well - the track a strip records is `views::input_well::rec_track`.
 
 /// Whether any track on the strip has an input, and whether all of those are armed.
 /// Allocates nothing (the desk asks every frame).

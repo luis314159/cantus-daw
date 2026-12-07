@@ -247,6 +247,11 @@ pub struct Meters {
     /// Each strip's compressor gain reduction, dB (positive): the deepest of its working
     /// compressors in the block, 0 without one.
     pub strip_gr: [f32; MAX_STRIPS],
+    /// Each strip's delay compensation, in frames (ADR 0176): how much its own inserts
+    /// delay it (`own`), and how long what enters it is held to line up with the latest
+    /// path (`wait`, ADR 0018's arrival). What the input row's clock shows. // r46:input-well
+    pub strip_own: [u32; MAX_STRIPS], // r46:input-well
+    pub strip_wait: [u32; MAX_STRIPS], // r46:input-well
     /// The analysed EQ's dynamic gain per band, dB.
     pub eq_deltas: [f32; METERED_EQ_BANDS],
     /// The analysed compressor's last block: input peak, output peak (linear), and gain
@@ -307,6 +312,8 @@ impl Default for Meters {
             strip_count: 0,
             strips: [0.0; MAX_STRIPS],
             strip_gr: [0.0; MAX_STRIPS],
+            strip_own: [0; MAX_STRIPS],  // r46:input-well
+            strip_wait: [0; MAX_STRIPS], // r46:input-well
             eq_deltas: [0.0; METERED_EQ_BANDS],
             comp: [0.0; 3],
             fx: [0.0; crate::fx::TELEMETRY_LEN],
