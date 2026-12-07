@@ -419,18 +419,11 @@ fn four_inputs_on_four_strips_record_their_own_input_to_the_sample() {
         "heard {lat} frames later than taken (delay compensation)"
     );
     let n = take[0].len().min(heard_l.len() - at.max(first) + first) - first;
-    for i in first..first + n {
+    let pairs = take[0].iter().zip(&take[1]).enumerate().skip(first).take(n);
+    for (i, (l, r)) in pairs {
         let j = (i as i64 + shift) as usize;
-        assert_eq!(
-            take[0][i].to_bits(),
-            heard_l[j].to_bits(),
-            "left, frame {i}"
-        );
-        assert_eq!(
-            take[1][i].to_bits(),
-            heard_r[j].to_bits(),
-            "right, frame {i}"
-        );
+        assert_eq!(l.to_bits(), heard_l[j].to_bits(), "left, frame {i}");
+        assert_eq!(r.to_bits(), heard_r[j].to_bits(), "right, frame {i}");
     }
     assert!(n > 40_000, "most of the pass compared ({n})");
 
