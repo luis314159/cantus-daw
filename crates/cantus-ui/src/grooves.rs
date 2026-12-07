@@ -34,7 +34,8 @@ pub fn load_user_from(dir: &Path) -> Vec<DrumGroove> {
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().and_then(|e| e.to_str()) == Some(EXT))
         .collect();
-    paths.sort();
+    // By name ("my-beat" before "my-beat-2"), never in the folder's listing order.
+    paths.sort_by_key(|p| p.file_stem().map(|s| s.to_string_lossy().to_lowercase()));
     let mut out = Vec::new();
     for p in paths.into_iter().take(2000) {
         let Some(stem) = p.file_stem().and_then(|s| s.to_str()).map(str::to_string) else {
