@@ -251,7 +251,7 @@ pub fn land(app: &mut CantusApp, g: &DrumGroove, l: &Landing) -> bool {
 pub fn show(app: &mut CantusApp, ui: &mut Ui) {
     app.grooves.list_pass = crate::windows::pass_nr(ui.ctx());
     if app.poll_groove_preview() {
-        ui.ctx().request_repaint();
+        super::workspace_ticker::moving(ui.ctx(), super::workspace_ticker::Reason::Audition);
     }
     // A `.mid` dropped on the panel: one of the user's grooves.
     let rect = ui.available_rect_before_wrap();
@@ -261,7 +261,7 @@ pub fn show(app: &mut CantusApp, ui: &mut Ui) {
             i.raw
                 .dropped_files
                 .iter()
-                .filter_map(|f| f.path.clone())
+                .map(|f| f.path().to_path_buf())
                 .filter(|p| cantus_project::midi::is_midi_path(p))
                 .collect()
         } else {

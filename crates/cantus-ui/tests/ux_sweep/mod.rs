@@ -284,6 +284,7 @@ pub fn views() -> Vec<View> {
         Pane::History,
         Pane::Score,
         Pane::Session,
+        Pane::Grooves, // r46:grooves
     ] {
         v.push(View::Pane(p));
     }

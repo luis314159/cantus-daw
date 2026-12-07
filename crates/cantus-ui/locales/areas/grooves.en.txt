@@ -45,6 +45,7 @@ grooves.drop_new = {name} → a new drum track
 grooves.drop_clip = {name} → into this clip
 grooves.new_track = Drums
 cmd.grooves.place = Place a groove
+grooves.ai.placed = Placed {groove} on {track}
 grooves.save_as = Save as groove…
 grooves.save.title = Save as groove
 grooves.save.edit_title = Edit the groove

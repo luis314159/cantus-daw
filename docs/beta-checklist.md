@@ -1558,3 +1558,33 @@ ya no aplican (el ride que se oye ahí es el grabado).
   llega a esos micrófonos como en el modelo 2, bit a bit — lo sostiene una prueba) (la ventana de micrófonos de
   Tympanum). **Por qué**: la prueba T‑51 comprueba que suena; si suena *bien* en un micrófono
   mono solo lo dice el oído.
+
+### Ronda 46 — `grooves`: la biblioteca de grooves de batería y tus grooves (ADR 0178) <!-- r46:grooves -->
+
+La biblioteca son 448 grooves en 25 estilos, escritos para Cantus (CC0). Un validador
+comprueba que cada uno se puede tocar con cuatro extremidades, que los rellenos caen en el
+compás y que cada estilo tiene lo que pide una canción; **si suenan como un baterista lo
+decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1).
+
+- [ ] **Escucha la biblioteca** (`F:\projects\cantus-work\listen\r46-grooves\index.html`): un
+  estilo por página, cada groove en su fila con dos botones (Tympanum Studio y un kit General
+  MIDI); suena en bucle hasta otro clic. Apunta por estilo los grooves que no suenan
+  idiomáticos (el estilo equivocado, demasiado mecánicos, demasiado ocupados, un relleno que no
+  lleva al compás) y los que faltan. **Por qué**: el validador mide manos y pies, no el estilo.
+- [ ] **El panel con el ratón**: *Ver ▸ Mostrar u ocultar el panel de grooves*. Elige la pista
+  de Tympanum, abre *Rock*, pulsa el botón redondo de un verso (suena en tu kit, en bucle; otro
+  clic lo para), cambia el tempo de la canción y vuelve a pulsar (suena al nuevo tempo).
+  Arrastra el groove a la pista de batería (un clip donde lo sueltas), a otra pista (una pista
+  de Tympanum nueva) y al piano roll de un clip abierto (las notas entran en el compás bajo el
+  puntero); doble clic en otro (va al cursor). Ctrl+Z deshace cada uno en un paso.
+- [ ] **Guarda un groove tuyo**: toca o dibuja un compás en una pista de batería, clic derecho en
+  el clip ▸ *Guardar como groove…*, ponle nombre, estilo y etiquetas, *Guardar*. Cierra Cantus,
+  ábrelo con otro proyecto: el groove está en *Mis grooves* y se coloca igual (con tu
+  sensación: lo que adelantaste o atrasaste sigue ahí).
+- [ ] **Un .mid de otro programa**: exporta un patrón de batería desde otro DAW o una
+  biblioteca **tuya** (nunca una comercial dentro del repositorio) y suéltalo en el panel: se
+  vuelve un groove tuyo; dice qué teclas no reconoció. **Por qué**: las pruebas usan un archivo
+  escrito por `mido` y el ejemplo de la especificación MIDI; otro DAW puede escribir distinto.
+- [ ] **Un plug-in de batería con nombres** (por ejemplo un kit con su mapa de teclas): coloca
+  un groove en su pista y comprueba que bombo, caja y hi-hat caen en sus piezas. **Por qué**: el
+  mapa por nombres solo se probó con nombres de prueba.

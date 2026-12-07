@@ -30,6 +30,8 @@ pub mod record; // r36:record — prepare_to_record, leave_recording_mode, get_r
 pub mod stems;
 #[path = "ai_tools_transcribe.rs"]
 pub mod transcribe;
+#[path = "ai_tools_grooves.rs"] // r46:grooves
+pub mod grooves; // r46:grooves — find_grooves, place_groove (ADR 0178)
 #[path = "ai_tools_video.rs"] // r35:video
 pub mod video; // r35:video — export_video (ADR 0088) // r37:library — find_presets, audition_preset (ADR 0101)
 
@@ -50,6 +52,7 @@ pub fn registry() -> Vec<&'static ToolDef> {
         library::TOOLS,             // r37:library
         drums::TOOLS,               // r37:drums
         piano::TOOLS,               // r37:piano
+        grooves::TOOLS,             // r46:grooves (ADR 0178)
         cantus_mcp::generic::TOOLS, // r34:mcp — the server's own: jobs, changes, undo
     ]
     .into_iter()

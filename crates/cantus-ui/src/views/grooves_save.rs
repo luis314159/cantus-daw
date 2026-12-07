@@ -209,7 +209,7 @@ const CHIP: f32 = 22.0;
 /// The panel while it asks; saves when told. Once a frame (with the preview's poll).
 pub fn frame(app: &mut CantusApp, ctx: &Context) {
     if app.grooves.preview.playing.is_some() && app.poll_groove_preview() {
-        ctx.request_repaint();
+        crate::views::workspace_ticker::moving(ctx, crate::views::workspace_ticker::Reason::Audition);
     }
     let Some(mut st) = app.grooves.save.take() else {
         return;
@@ -296,6 +296,12 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
         app.grooves.save = Some(st);
         return;
     }
+    commit(app, st);
+}
+
+/// Save what the panel asked for (its *Save*): into the user's library, under *Mine*;
+/// an edited groove replaces its file. Returns the groove as saved.
+pub fn commit(app: &mut CantusApp, st: Saving) -> Option<DrumGroove> {
     let mut g = st.groove.clone();
     g.name = st.name.trim().to_string();
     g.meta.style = st.style.clone().unwrap_or_default();
@@ -318,8 +324,12 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
             app.grooves.selected = Some(saved.id.clone());
             app.grooves.note = Some(tf("grooves.saved", &[("name", &saved.name)]));
             app.set_status(tf("grooves.saved", &[("name", &saved.name)]));
+            Some(saved)
         }
-        None => app.set_status(t("grooves.save.failed")),
+        None => {
+            app.set_status(t("grooves.save.failed"));
+            None
+        }
     }
 }
 

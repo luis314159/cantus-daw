@@ -81,6 +81,7 @@ fn every_action_has_a_palette_entry_and_a_name_in_both_languages() {
         Pane::Routing,
         Pane::Controllers,
         Pane::History,
+        Pane::Grooves, // r46:grooves
     ] {
         assert!(
             cantus_ui::views::palette::reaches(p),

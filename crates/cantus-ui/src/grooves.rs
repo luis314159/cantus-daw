@@ -12,7 +12,7 @@ use cantus_core::drumgroove_kit::{place, KitMap};
 use cantus_core::drumgroove_text as text;
 use cantus_core::inst::tympanum::{cmd as tymp_cmd, KitRef, KIT_KEY};
 use cantus_core::{
-    ClipId, Command, InstrumentKind, InstrumentSpec, NativeSpec, Project, Ticks, Track, TrackId,
+    ClipId, Command, InstrumentKind, InstrumentSpec, NativeSpec, Ticks, Track, TrackId,
 };
 use std::path::{Path, PathBuf};
 

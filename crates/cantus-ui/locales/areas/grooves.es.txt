@@ -45,6 +45,7 @@ grooves.drop_new = {name} → una pista de batería nueva
 grooves.drop_clip = {name} → dentro de este clip
 grooves.new_track = Batería
 cmd.grooves.place = Colocar un groove
+grooves.ai.placed = Colocado {groove} en {track}
 grooves.save_as = Guardar como groove…
 grooves.save.title = Guardar como groove
 grooves.save.edit_title = Editar el groove

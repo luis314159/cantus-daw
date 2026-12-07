@@ -148,6 +148,7 @@ pub fn moves(pane: crate::views::workspace::Pane, reasons: u16) -> bool {
         P::Device(_) => any(&[R::Playback, R::Recording, R::Meters, R::Live]),
         P::Stage => any(&[R::Playback, R::Animation, R::Meters]),
         P::Devices | P::Browser | P::Clips | P::Routing | P::Controllers | P::History => false,
+        P::Grooves => any(&[R::Audition, R::Background]), // r46:grooves — a preview and its playhead
     }
 }
 
