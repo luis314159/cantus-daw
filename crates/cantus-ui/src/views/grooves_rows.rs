@@ -329,17 +329,28 @@ fn unreadable_row(b: &mut Brush, s: &Style, r: Rect, u: &crate::grooves::Unreada
     let c = pos2(r.left() + 20.0 * k, r.top() + 15.0 * k);
     b.circle_stroke(c, 8.0 * k, 1.2 * k, s.t.danger);
     let bang = Text::new("!", Role::Label, s.t.danger).align(Align2::CENTER_CENTER);
-    let _ = text::paint(b, Rect::from_center_size(c, vec2(16.0 * k, 16.0 * k)), &bang, s.tk());
+    let _ = text::paint(
+        b,
+        Rect::from_center_size(c, vec2(16.0 * k, 16.0 * k)),
+        &bang,
+        s.tk(),
+    );
     let name = Text::new(&u.file, Role::Body, s.t.text_dim)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(Elide::Middle));
-    let top = Rect::from_min_max(pos2(left, r.top() + 4.0 * k), pos2(right, r.top() + 22.0 * k));
+    let top = Rect::from_min_max(
+        pos2(left, r.top() + 4.0 * k),
+        pos2(right, r.top() + 22.0 * k),
+    );
     let _ = text::paint(b, top, &name, s.tk());
     let why = tf("grooves.unreadable", &[("reason", &u.reason)]);
     let why = Text::new(&why, Role::Label, s.t.danger)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(Elide::End));
-    let low = Rect::from_min_max(pos2(left, r.top() + 22.0 * k), pos2(right, r.bottom() - 3.0 * k));
+    let low = Rect::from_min_max(
+        pos2(left, r.top() + 22.0 * k),
+        pos2(right, r.bottom() - 3.0 * k),
+    );
     let _ = text::paint(b, low, &why, s.tk());
 }
 

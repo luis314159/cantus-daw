@@ -799,7 +799,7 @@ impl CantusApp {
             presets: Default::default(), // r37:library
             link_picker: Default::default(),
             clip_browser: Default::default(),
-            grooves: Default::default(), // r46:grooves
+            grooves: Default::default(),        // r46:grooves
             audition_voice: Default::default(), // r46:grooves
             audio_setup: Default::default(),
             midi_port_names: Vec::new(),

@@ -26,7 +26,7 @@ pub enum MidiError {
     /// A groove read from a file whose metre no project can hold (a 64th-note beat; review
     /// r46 #7): said, never saved as a groove that would not load.
     #[error("the file's metre {0}/{1} is not one a project can hold")]
-    Metre(u8, u8),
+    Metre(u8, u32),
     #[error("nothing to export")]
     Empty,
 }

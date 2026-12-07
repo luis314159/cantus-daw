@@ -265,8 +265,8 @@ impl CantusApp {
                     p.sample = Some(sample.clone());
                     // The pass is the render's own length (review r46 A4), whatever the
                     // tempo: the loop never cuts it short nor leaves a gap.
-                    let secs = (sample.len_frames() as f64 / f64::from(sample.rate.max(1)))
-                        .max(0.05);
+                    let secs =
+                        (sample.len_frames() as f64 / f64::from(sample.rate.max(1))).max(0.05);
                     p.pass = secs;
                     p.started = Some(Instant::now());
                     p.until = Some(Instant::now() + Duration::from_secs_f64(secs));

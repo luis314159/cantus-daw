@@ -661,8 +661,20 @@ mod tests {
     #[test]
     fn a_name_windows_reserves_gets_a_safe_file_name() {
         for name in [
-            "con", "CON", "Nul", "aux", "prn", "com1", "COM9", "lpt1", "Lpt9", "com0", "con.txt",
-            "nul.groove", " AUX ", "prn!",
+            "con",
+            "CON",
+            "Nul",
+            "aux",
+            "prn",
+            "com1",
+            "COM9",
+            "lpt1",
+            "Lpt9",
+            "com0",
+            "con.txt",
+            "nul.groove",
+            " AUX ",
+            "prn!",
         ] {
             assert!(!is_reserved(&slug(name)), "{name:?} → {:?}", slug(name));
         }
@@ -747,7 +759,11 @@ mod tests {
         assert_eq!(read.grooves.len(), 1);
         let files: Vec<&str> = read.unreadable.iter().map(|u| u.file.as_str()).collect();
         assert_eq!(files, ["broken.groove", "empty.groove"]);
-        assert!(read.unreadable[0].reason.contains("4/64"), "{:?}", read.unreadable);
+        assert!(
+            read.unreadable[0].reason.contains("4/64"),
+            "{:?}",
+            read.unreadable
+        );
         assert!(!read.unreadable[1].reason.is_empty());
         // The panel lists them on the open shelf, after the grooves that read.
         {
@@ -767,7 +783,7 @@ mod tests {
                 unreadable: read.unreadable.clone(),
                 ..Default::default()
             };
-            assert_eq!(rows(&GrooveLib::builtin(), &only, 120.0)[0], Row::Mine(0));
+            assert_eq!(rows(GrooveLib::builtin(), &only, 120.0)[0], Row::Mine(0));
         }
         for (n, d) in [(1, 1), (7, 32), (255, 16), (13, 8), (3, 2)] {
             let mut g = beat(&format!("M {n} {d}"));
@@ -836,7 +852,8 @@ mod tests {
         };
         // «estribillo», «coro» (review r46 C6: the section is «Estribillo», «coro» still
         // finds it) and "chorus" find every chorus; «estribillo» finds nothing but choruses,
-        // pre-choruses («preestribillo») and fills into one («Subida al estribillo»); «aro
+        // pre-choruses («preestribillo»), fills into one («Subida al estribillo») and an
+        // ending on one («Golpes del último estribillo»); «aro
         // cruzado» the cross-stick ones.
         use cantus_core::drumgroove::SectionKind as K;
         let choruses: Vec<&str> = lib
@@ -852,7 +869,7 @@ mod tests {
         }
         assert!(find("estribillo").iter().all(|id| matches!(
             lib.get(id).unwrap().meta.kind,
-            K::Chorus | K::PreChorus | K::Fill
+            K::Chorus | K::PreChorus | K::Fill | K::Ending
         )));
         assert!(find("estrofa")
             .iter()

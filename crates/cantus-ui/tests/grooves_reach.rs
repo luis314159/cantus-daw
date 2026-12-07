@@ -111,6 +111,13 @@ fn a_groove_dropped_on_a_drum_track_s_lane_lands_on_that_track() {
     drums.instrument = cantus_ui::grooves::tympanum_spec();
     drums.automation_open = true;
     let id = drums.id;
+    // One automation lane: the track's level.
+    let mut level = p.make_clip("Level", cantus_core::Ticks::ZERO, cantus_core::Ticks(3840));
+    level.automation = Some(cantus_core::Automation::new(
+        cantus_core::AutoTarget::TrackGain(id),
+        Vec::new(),
+    ));
+    drums.clips.push(level);
     p.tracks.push(drums);
     let mut r = Rig::new(p);
     if !r.app.workspace.contains(Pane::Arrangement) {
@@ -118,8 +125,18 @@ fn a_groove_dropped_on_a_drum_track_s_lane_lands_on_that_track() {
     }
     r.idle(3);
     let g = r.app.groove("rock/verse-a").expect("rock/verse-a");
-    let geo = r.app.arrangement.geometry().expect("the arrangement is drawn");
-    let i = r.app.project().tracks.iter().position(|t| t.id == id).unwrap();
+    let geo = r
+        .app
+        .arrangement
+        .geometry()
+        .expect("the arrangement is drawn");
+    let i = r
+        .app
+        .project()
+        .tracks
+        .iter()
+        .position(|t| t.id == id)
+        .unwrap();
     let row = geo.rows[i];
     assert!(row.auto > 0.0, "the automation lanes are open: {row:?}");
     let x = geo.left + 40.0;
@@ -136,7 +153,11 @@ fn a_groove_dropped_on_a_drum_track_s_lane_lands_on_that_track() {
     let below = geo.bottom() + 20.0;
     match landing(&r.app, egui::pos2(x, below), &g) {
         Some(Landing::NewTrack(_, ghost)) => {
-            assert!(ghost.top() >= geo.bottom(), "{ghost:?} under {}", geo.bottom())
+            assert!(
+                ghost.top() >= geo.bottom(),
+                "{ghost:?} under {}",
+                geo.bottom()
+            )
         }
         other => panic!("{other:?}"),
     }
@@ -203,7 +224,11 @@ fn view_panels_works_from_the_menu_key_of_the_minimal_bar() {
             had == (round == 1),
             "round {round}: the panel switched"
         );
-        assert_eq!(menu_rect(&r), Rect::NOTHING, "round {round}: the menu closed");
+        assert_eq!(
+            menu_rect(&r),
+            Rect::NOTHING,
+            "round {round}: the menu closed"
+        );
     }
     // Left on its Panels page by a click outside: the next View opens on page one.
     r.click(key.center());

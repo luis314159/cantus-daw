@@ -386,13 +386,20 @@ fn a_clip_grows_to_hold_a_groove_but_never_into_the_next_clip() {
     let g = find_rock_verse(&mut app);
     assert_eq!(g.length, Ticks(3840 * 2), "a two-bar groove");
     let steps = app.bus.history().len();
-    assert!(land(&mut app, &g, &Landing::Clip(tymp, first_id, Ticks::ZERO)));
+    assert!(land(
+        &mut app,
+        &g,
+        &Landing::Clip(tymp, first_id, Ticks::ZERO)
+    ));
     assert_eq!(app.bus.history().len(), steps + 1, "one undo step");
     let tr = app.project().track(tymp).unwrap();
     let c = tr.clip(first_id).unwrap();
     assert_eq!(c.length, bar, "stopped at the next clip");
     assert!(!c.notes.is_empty());
-    assert!(c.notes.iter().all(|n| n.start < bar), "nothing past its end");
+    assert!(
+        c.notes.iter().all(|n| n.start < bar),
+        "nothing past its end"
+    );
     let n = tr.clip(next_id).unwrap();
     assert_eq!((n.start, n.length), (bar, bar));
     assert!(n.notes.is_empty(), "the neighbour untouched");
@@ -406,8 +413,18 @@ fn a_clip_grows_to_hold_a_groove_but_never_into_the_next_clip() {
         clip: next_id
     }));
     assert_eq!(app.bus.history().len(), steps + 1);
-    assert!(land(&mut app, &g, &Landing::Clip(tymp, first_id, Ticks::ZERO)));
-    let c = app.project().track(tymp).unwrap().clip(first_id).unwrap().clone();
+    assert!(land(
+        &mut app,
+        &g,
+        &Landing::Clip(tymp, first_id, Ticks::ZERO)
+    ));
+    let c = app
+        .project()
+        .track(tymp)
+        .unwrap()
+        .clip(first_id)
+        .unwrap()
+        .clone();
     assert_eq!(c.length, g.length, "grew to hold it");
     assert_eq!(c.notes.len(), g.hits.len());
 }
@@ -443,7 +460,10 @@ fn the_preview_keeps_one_tempo_and_sounds_through_a_muted_or_unsoloed_strip() {
     }
     let (mut app, _proc) = boot(p);
     let g = find_rock_verse(&mut app);
-    assert!((app.groove_preview_bpm() - 100.0).abs() < 1e-9, "at the playhead");
+    assert!(
+        (app.groove_preview_bpm() - 100.0).abs() < 1e-9,
+        "at the playhead"
+    );
     let (pp, end, target) = cantus_ui::grooves::preview_project_at(
         app.project(),
         Some(tymp),
@@ -469,7 +489,10 @@ fn the_preview_keeps_one_tempo_and_sounds_through_a_muted_or_unsoloed_strip() {
     let pass = app.grooves.preview.pass_seconds().expect("heard");
     assert!((pass - secs).abs() < 1e-9, "{pass} vs {secs}");
     let at_100 = end.0 as f64 / 960.0 * 60.0 / 100.0;
-    assert!(secs >= at_100 - 1e-3, "{secs} s for {at_100} s of groove at 100 BPM");
+    assert!(
+        secs >= at_100 - 1e-3,
+        "{secs} s for {at_100} s of groove at 100 BPM"
+    );
     assert!(secs < at_100 + 2.0, "{secs} s: not the tempo track's");
     app.stop_groove_preview();
 }
@@ -497,14 +520,20 @@ fn the_audition_voice_has_one_owner_at_a_time() {
     app.audition_sample(&wav);
     assert!(app.holds_audition_voice(Voice::Sample));
     assert!(app.grooves.preview.playing.is_none());
-    assert!(!app.poll_groove_preview(), "no loop after another took the voice");
+    assert!(
+        !app.poll_groove_preview(),
+        "no loop after another took the voice"
+    );
     // The groove again: the sample's wait is dropped; the sample's stop leaves it playing.
     app.preview_groove(&g, Some(tymp));
     assert!(app.holds_audition_voice(Voice::Groove));
     assert!(app.samples.preview.pending.is_none());
     app.stop_audition();
     assert!(app.holds_audition_voice(Voice::Groove));
-    assert!(app.grooves.preview.is_on(&g.id), "a sample's stop is the sample's");
+    assert!(
+        app.grooves.preview.is_on(&g.id),
+        "a sample's stop is the sample's"
+    );
     app.set_audition_level();
     assert!(app.holds_audition_voice(Voice::Groove));
     // A preset auditioned on the preset browser would take it the same way; the groove's
