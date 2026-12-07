@@ -69,7 +69,11 @@ the SMF 1.0 specification — and our writer read back.
   undone; on a GM track exactly General MIDI's keys; a new Tympanum track in one undo step; a
   clip saved as a groove read back after a restart and placed in a second project with its
   feel (a kick 5 ticks late stays 5 ticks late); a `mido`-written `.mid` imported into *My
-  grooves*.
+  grooves*; dropped into an edited clip at its bar 3 (one undo step, the clip grown to hold
+  it).
+- `cargo test -p cantus-ui --test grooves_agent` — `find_grooves` by style and kind, metre and
+  fill length, and `place_groove` repeated on a drum track (one undo step) and on a new
+  Tympanum track, through the MCP dispatcher with the app as host; an unknown groove refused.
 - `cargo test -p cantus-ui --lib grooves` — the user library on disk (names, numbers,
   rename, delete, read back by file name), the list's rows, every name, tag, style and role
   in both languages.
