@@ -75,7 +75,8 @@ end-frequency fit to 0.1 cent on three known glides; the rms frequency to 0.2 % 
 - `cantus-core` (687 lib, undo fuzz 23/23 with the made-clip arm on a stream of its own),
   `cantus-project` (92 lib, the v100 fixture), `cantus-engine` and `cantus-dsp` whole suites:
   green (`--no-fail-fast`). Clippy `--all-targets -D warnings`: clean on cantus-dsp, -core,
-  -engine, -project and cantus-ui.
+  -engine, -project and cantus-ui. The whole cantus-ui suite in batches
+  (`tools/test/ui-batches.sh`, lib and 439 test files): **3 525 passed, 0 failed, 68 ignored**.
 - **A bug the fuzz found**: a make set on a clip linked to an ARA-bound copy reached the bound
   one (a shared edit; the binding is each clip's own), and its unbinding could then not be
   undone. `SetClipMake` now refuses a link group with a bound clip, as `SetClipPitch` does.
