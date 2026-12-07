@@ -546,7 +546,7 @@ impl FillLength {
 /// that groups three.
 pub fn pulse(meter: TimeSignature) -> Ticks {
     let beat = meter.ticks_per_beat();
-    if meter.denominator >= 8 && meter.numerator > 3 && meter.numerator % 3 == 0 {
+    if meter.denominator >= 8 && meter.numerator > 3 && meter.numerator.is_multiple_of(3) {
         Ticks(beat.0 * 3)
     } else {
         beat

@@ -218,12 +218,8 @@ impl KitMap {
             match role_of_name(name) {
                 Some(Role::Tom1) => toms.push(*key),
                 Some(Role::Crash) => crashes.push(*key),
-                Some(r) => {
-                    if !m.has_own(r) {
-                        m.set(r, Figure::Key(*key));
-                    }
-                }
-                None => {}
+                Some(r) if !m.has_own(r) => m.set(r, Figure::Key(*key)),
+                _ => {}
             }
         }
         toms.sort_unstable_by(|a, b| b.cmp(a));
