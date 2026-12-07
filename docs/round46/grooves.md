@@ -46,7 +46,10 @@ edited clip at the bar under the pointer); double-click at the playhead; each on
 name, style, section, tags; saved in `data_dir()/grooves` as text, under *My grooves* in
 every project; edit, export as `.mid`, show the file, delete. A `.mid` imported (button or
 drop) becomes one of the user's grooves. MCP: `find_grooves` and `place_groove`.
-Strings in both locales, the 448 groove names and 92 tags in Spanish
+The panel opens from the command palette (Ctrl+Shift+P, *Grooves*). Searching matches
+both languages' names, styles, sections (with their synonyms: «estribillo», "hook",
+«remate») and tags, accents aside — the panel's and `find_grooves`'. Strings in both
+locales, the 448 groove names and 92 tags in Spanish
 (`tools/grooves/locale.py` from `names_es.tsv` and `tags_es.tsv`).
 
 **MIDI** (`cantus-project/src/midi/groove.rs`): `read_groove` / `write_groove`, tested with
@@ -79,6 +82,17 @@ the SMF 1.0 specification — and our writer read back.
   in both languages.
 - `cargo test -p cantus-ui --test ai_mcp_boot` with the golden list regenerated: two tools
   added (`find_grooves`, `place_groove`), nothing else moved.
+- **The whole cantus-ui suite in batches** (`tools/test/ui-batches.sh`, once): lib **734
+  passed, 0 failed**; integration binaries **341, 2 731 passed, 3 failed** — all three mine
+  and fixed the same day, then rerun green: `menus_in_window` (the View menu had no room for
+  a Grooves row in a 900-pt window: the panel opens from the command palette instead),
+  `ux_help_line` (the section chips and shelf rows gave the help line no sentence) and
+  `ux_whole_words` (the placing hint cut in English; and the pane, docked at the root,
+  squeezed the inspector until «Del proyecto» and "Q 0.71" were cut — it now docks at the
+  left of the arrangement's column, full height). The first 100 binaries' detailed record
+  was overwritten by another builder's run writing to the same scratch file (the scratch
+  folder is shared by every builder of the session); my monitor saw no failure in them, and
+  the run was resumed from binary 100 into files of its own.
 - Clippy `-D warnings --all-targets` on `cantus-core`, `cantus-project`, `cantus-ui`: clean.
   rustfmt on every file touched: clean.
 - Shots: `docs/round46/grooves/grooves-{panel,drag,fills,save}-{en,es}-{night,paper}-{100,125}.png`
