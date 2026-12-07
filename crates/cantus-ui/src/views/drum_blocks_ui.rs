@@ -108,13 +108,14 @@ pub fn settings(
         .show(ctx, |ui| {
             egui::Frame::NONE
                 .fill(s.t.menu)
+                .stroke(egui::Stroke::new(s.s(1.0), s.t.edge))
                 .corner_radius(s.r(6.0))
                 .inner_margin(12.0 * s.k)
                 .show(ui, |ui| {
-                    ui.set_max_width(s.s(380.0));
+                    ui.set_max_width(s.s(460.0));
                     let title = tf("drum_song.pop.title", &[("name", &block.name)]);
                     let (r, _) =
-                        ui.allocate_exact_size(Vec2::new(s.s(356.0), s.s(22.0)), Sense::hover());
+                        ui.allocate_exact_size(Vec2::new(s.s(436.0), s.s(22.0)), Sense::hover());
                     let tx = Text::new(&title, Role::Section, s.t.menu_text)
                         .caps(false)
                         .align(Align2::LEFT_CENTER);
@@ -144,7 +145,7 @@ pub fn settings(
                             true,
                             false,
                             &t("drum_song.pop.groove"),
-                            250.0,
+                            330.0,
                         );
                         let step = if c.prev {
                             Some(at + list.len() - 1)
@@ -180,7 +181,7 @@ pub fn settings(
                                             enabled: true,
                                         })
                                         .collect();
-                                    let (_, clicks) = kit::widgets::menu_list(ui, &items, 250.0);
+                                    let (_, clicks) = kit::widgets::menu_list(ui, &items, 330.0);
                                     if let Some(i) = clicks.clicked {
                                         let g = list[i].clone();
                                         set_block(app, track, &block.name, |b| b.groove = g);
@@ -211,7 +212,7 @@ pub fn settings(
                             &mut sel,
                             &labels,
                             &t("drum_song.pop.vary_tip"),
-                            250.0,
+                            330.0,
                         )
                         .changed()
                         {
@@ -221,9 +222,9 @@ pub fn settings(
                     });
                     ui.horizontal(|ui| {
                         caption(ui, "", label_w, s);
-                        caption(ui, &t("drum_song.pop.simpler"), s.s(125.0), s);
+                        caption(ui, &t("drum_song.pop.simpler"), s.s(165.0), s);
                         let (r, _) = ui
-                            .allocate_exact_size(Vec2::new(s.s(125.0), s.s(16.0)), Sense::hover());
+                            .allocate_exact_size(Vec2::new(s.s(165.0), s.s(16.0)), Sense::hover());
                         let tx = Text::key("drum_song.pop.busier", Role::Label, s.t.text_dim)
                             .caps(false)
                             .align(Align2::RIGHT_CENTER);
@@ -248,7 +249,7 @@ pub fn settings(
                             &mut sel,
                             &labels,
                             &t("drum_song.pop.fill_every"),
-                            250.0,
+                            330.0,
                         )
                         .changed()
                         {
@@ -274,7 +275,7 @@ pub fn settings(
                                 &mut sel,
                                 &labels,
                                 &t("drum_song.pop.length"),
-                                250.0,
+                                330.0,
                             )
                             .changed()
                             {
@@ -290,7 +291,7 @@ pub fn settings(
                                 &mut on,
                                 Src::Key("drum_song.pop.crash"),
                                 &t("drum_song.pop.crash"),
-                                250.0,
+                                330.0,
                             )
                             .changed()
                             {
@@ -298,15 +299,14 @@ pub fn settings(
                             }
                         });
                         if block.fills.is_empty() {
-                            caption(ui, &t("drum_song.pop.no_fills"), s.s(356.0), s);
+                            caption(ui, &t("drum_song.pop.no_fills"), s.s(436.0), s);
                         }
                     }
-                    if kit::widgets::led_button(
+                    if super::super::workspace_widgets::button(
                         ui,
-                        &mut close,
                         Src::Key("drum_song.pop.done"),
-                        &t("drum_song.pop.done"),
-                        120.0,
+                        0.0,
+                        true,
                     )
                     .clicked()
                     {

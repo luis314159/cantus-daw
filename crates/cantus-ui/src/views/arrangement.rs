@@ -1422,6 +1422,9 @@ fn clips(
                 ),
                 None => 0.0,
             };
+            // r46:drum-song — room for «a mano» on a block's clip edited by hand.
+            let by_hand = super::drum_blocks::mark_room(b, app.project(), track.id, clip.id, s);
+            let reserve = reserve + by_hand;
             let look = paint::ClipLook {
                 selected: sel,
                 muted: clip.muted,
@@ -1457,14 +1460,11 @@ fn clips(
             });
             let name = paint::clip_label(scratch, &clip.name, clip.muted);
             let inner = paint::clip_chrome(b, body, lanes, name, linked, look, s);
-            // r46:drum-song — a block's clip edited by hand says so in its header (ADR 0179).
-            if inner.top() > body.top() + 4.0
-                && super::drum_blocks::edited(app.project(), track.id, clip.id)
-            {
-                let head = Rect::from_min_max(
-                    body.min,
-                    pos2(body.right().min(lanes.right()), inner.top()),
-                );
+            // r46:drum-song — a block's clip edited by hand says so at its title's right.
+            if by_hand > 0.0 && inner.top() > body.top() + 4.0 {
+                let x1 = body.right() - 3.0 * s.k - reserve + by_hand;
+                let head =
+                    Rect::from_min_max(pos2(x1 - by_hand, body.top()), pos2(x1, inner.top()));
                 super::drum_blocks::clip_mark(b, head, s);
             }
             if renaming {

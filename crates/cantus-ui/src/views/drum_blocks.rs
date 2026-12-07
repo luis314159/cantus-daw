@@ -262,24 +262,22 @@ pub fn edited(project: &Project, track: TrackId, clip: ClipId) -> bool {
     part.edited(c)
 }
 
-/// A clip's «a mano» mark in its header, over its name's end (the arrangement asks).
-pub fn clip_mark(b: &mut Brush, header: Rect, s: &Style) {
-    let tx = Text::key("drum_song.by_hand", Role::Micro, edited_ink(s))
+/// The room «a mano» takes at a clip's title's right, when `clip` is a block's clip edited
+/// by hand (0 otherwise): the arrangement keeps it free, so the name ends before it.
+pub fn mark_room(b: &Brush, project: &Project, track: TrackId, clip: ClipId, s: &Style) -> f32 {
+    if !edited(project, track, clip) {
+        return 0.0;
+    }
+    let tx = Text::key("drum_song.by_hand", Role::Label, edited_ink(s)).caps(false);
+    text::measure(b.ctx(), &tx, s.tk()).x + 8.0 * s.k
+}
+
+/// «a mano» in the room [`mark_room`] kept, in the amber of an edit by hand.
+pub fn clip_mark(b: &mut Brush, room: Rect, s: &Style) {
+    let tx = Text::key("drum_song.by_hand", Role::Label, edited_ink(s))
         .caps(false)
         .align(Align2::RIGHT_CENTER);
-    let w = text::measure(b.ctx(), &tx, s.tk()).x;
-    if header.width() > w + 24.0 * s.k {
-        let r = Rect::from_min_max(
-            pos2(header.right() - w - 6.0 * s.k, header.top()),
-            pos2(header.right() - 4.0 * s.k, header.bottom()),
-        );
-        b.rrect(
-            r.expand2(egui::vec2(3.0 * s.k, 0.0)),
-            s.r(2.0),
-            Fill::Solid(with_alpha(s.t.panel, 0.85)),
-        );
-        let _ = text::paint(b, r, &tx, s.tk());
-    }
+    let _ = text::paint(b, room, &tx, s.tk());
 }
 
 // ---- actions (each one undo step) ------------------------------------------------------
