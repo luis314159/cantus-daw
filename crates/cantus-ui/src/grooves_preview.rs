@@ -69,6 +69,14 @@ pub fn preview_project(
     (p, end, target)
 }
 
+/// A render under way: the groove's id, where its result comes, and its progress (a stop
+/// cancels it).
+type Job = (
+    String,
+    Receiver<Result<SampleData, String>>,
+    Arc<cantus_engine::RenderProgress>,
+);
+
 /// What the panel is hearing.
 #[derive(Default)]
 pub struct Preview {
@@ -86,11 +94,7 @@ pub struct Preview {
     pub renders: u32,
     /// Why the last preview could not be heard.
     pub failed: Option<String>,
-    job: Option<(
-        String,
-        Receiver<Result<SampleData, String>>,
-        Arc<cantus_engine::RenderProgress>,
-    )>,
+    job: Option<Job>,
 }
 
 impl std::fmt::Debug for Preview {

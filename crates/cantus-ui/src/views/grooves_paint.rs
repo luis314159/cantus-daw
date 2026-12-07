@@ -81,7 +81,7 @@ pub(super) fn chip(
                 pos2(lr.right() + 5.0 * k, rect.top()),
                 pos2(rect.right() - 14.0 * k, rect.bottom()),
             );
-            let _ = text::paint(b, vr, &v.clone().align(Align2::LEFT_CENTER), s.tk());
+            let _ = text::paint(b, vr, &(*v).align(Align2::LEFT_CENTER), s.tk());
             let g = Rect::from_center_size(
                 pos2(rect.right() - 9.0 * k, rect.center().y),
                 vec2(8.0 * k, 8.0 * k),

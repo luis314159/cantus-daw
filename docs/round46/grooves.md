@@ -56,7 +56,32 @@ the SMF 1.0 specification — and our writer read back.
 
 ## Tests and results
 
-(filled at the end of the round: see the final report)
+- `cargo test -p cantus-core --lib drumgroove` — **22 passed** (the model, the format and its
+  round trip on all 448 grooves, the kit maps, placement, the limb search, the validator on
+  the whole library, the lookups, capture).
+- `cargo test -p cantus-project --test midi_groove` — **3 passed** (a `mido`-written drum file,
+  the SMF 1.0 specification's example file, our writer read back).
+- `cargo test -p cantus-ui --test grooves_e2e` — **3 passed**, through `CantusApp::assemble`:
+  rock/verse-a found by style and kind; previewed (rendered through the Tympanum track, not
+  silent, a click again stops it); dropped on the Tympanum track (one undo step, every hit a
+  note) and rendered offline: each loud kick and snare (≥ 90, ≥ 60 ms apart) starts on its
+  tick at 100 BPM (energy at least doubles within 6 ms of the tick and not 4–14 ms before);
+  undone; on a GM track exactly General MIDI's keys; a new Tympanum track in one undo step; a
+  clip saved as a groove read back after a restart and placed in a second project with its
+  feel (a kick 5 ticks late stays 5 ticks late); a `mido`-written `.mid` imported into *My
+  grooves*.
+- `cargo test -p cantus-ui --lib grooves` — the user library on disk (names, numbers,
+  rename, delete, read back by file name), the list's rows, every name, tag, style and role
+  in both languages.
+- `cargo test -p cantus-ui --test ai_mcp_boot` with the golden list regenerated: two tools
+  added (`find_grooves`, `place_groove`), nothing else moved.
+- Clippy `-D warnings --all-targets` on `cantus-core`, `cantus-project`, `cantus-ui`: clean.
+  rustfmt on every file touched: clean.
+- Shots: `docs/round46/grooves/grooves-{panel,drag,fills,save}-{en,es}-{night,paper}-{100,125}.png`
+  (32), `tools/grooves/shots.sh`. Listening pages: `F:\projects\cantus-work\listen\r46-grooves\`
+  (`tools/grooves/listen.sh`), 25 styles × Tympanum Studio and a GM kit (Pulsus Studio), MP3.
+- No CPU claim is made (the panel's list is rebuilt per frame from 448 grooves; the
+  integrator measures quiet).
 
 ## Verified only in emulation
 
