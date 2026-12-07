@@ -208,8 +208,10 @@ pub fn render(window: &[&[f32]], rate: f32, riser: &Riser, len: usize, beat: f64
         let amt = riser.reverb.clamp(0.0, 1.0);
         for t in 0..sound {
             let a = amt * fade(t) as f32;
-            l[t] += wl[t] * a;
-            r[t] += wr[t] * a;
+            // The dry gives way as the space grows (half of it at a full wet), so the
+            // riser rises in space, not in clipping.
+            l[t] = l[t] * (1.0 - 0.5 * a) + wl[t] * a;
+            r[t] = r[t] * (1.0 - 0.5 * a) + wr[t] * a;
         }
     }
     if riser.delay > 0.0 {
@@ -229,8 +231,8 @@ pub fn render(window: &[&[f32]], rate: f32, riser: &Riser, len: usize, beat: f64
             bl[i] = input + tr * fb;
             br[i] = tl * fb;
             let a = amt * fade(t) as f32;
-            l[t] += tl * a;
-            r[t] += tr * a;
+            l[t] = l[t] * (1.0 - 0.3 * a) + tl * a;
+            r[t] = r[t] * (1.0 - 0.3 * a) + tr * a;
         }
     }
     // The width, by mid and side.

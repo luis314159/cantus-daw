@@ -144,7 +144,7 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
                 Pos2::new(rect.right() - 18.0 * k, foot.top() - 8.0 * k),
             );
             let mut child = ui.new_child(egui::UiBuilder::new().max_rect(body));
-            egui::ScrollArea::both()
+            egui::ScrollArea::vertical()
                 .id_salt("cantus-clip-make-body")
                 .auto_shrink([false, false])
                 .show(&mut child, |ui| {

@@ -100,13 +100,17 @@ fn drums() -> Vec<f32> {
         .collect()
 }
 
-fn write(path: &Path, l: &[f32], r: &[f32]) {
+/// Written as 24-bit WAV; a render that peaks over −1 dBFS is turned down to it (the page
+/// says which), so nothing in the page is clipped by the file format. Returns the gain.
+fn write(path: &Path, l: &[f32], r: &[f32]) -> f32 {
     let spec = hound::WavSpec {
         channels: 2,
         sample_rate: RATE,
         bits_per_sample: 24,
         sample_format: hound::SampleFormat::Int,
     };
+    let peak = l.iter().chain(r).fold(0.0f32, |m, v| m.max(v.abs()));
+    let g = if peak > 0.891 { 0.891 / peak } else { 1.0 };
     let mut w = hound::WavWriter::create(path, spec).expect("wav");
     for (a, b) in l.iter().zip(r) {
         for v in [a, b] {
@@ -115,6 +119,7 @@ fn write(path: &Path, l: &[f32], r: &[f32]) {
         }
     }
     w.finalize().expect("finalize");
+    g
 }
 
 fn main() {
@@ -157,7 +162,7 @@ fn main() {
     html.push_str("</tr>");
     for (tag, label, src) in &sources {
         let file = format!("{tag}-source.wav");
-        write(&out.join(&file), src, src);
+        let _ = write(&out.join(&file), src, src);
         html.push_str(&format!(
             "<tr><td>{label}</td><td><audio controls src=\"{file}\"></audio></td>"
         ));
@@ -166,8 +171,13 @@ fn main() {
             let dsp = cantus_core::make::RiserSettings::dsp(settings, *fall);
             let [l, r] = cantus_dsp::riser::render(&[src.as_slice()], RATE as f32, &dsp, len, BEAT);
             let file = format!("{tag}-{name}.wav");
-            write(&out.join(&file), &l, &r);
-            html.push_str(&format!("<td><audio controls src=\"{file}\"></audio></td>"));
+            let g = write(&out.join(&file), &l, &r);
+            let note = if g < 1.0 {
+                format!("<br><small>bajado {:.1} dB (pasaba de −1 dBFS)</small>", 20.0 * cantus_dsp::math::log10(g))
+            } else {
+                String::new()
+            };
+            html.push_str(&format!("<td><audio controls src=\"{file}\"></audio>{note}</td>"));
         }
         html.push_str("</tr>");
     }
