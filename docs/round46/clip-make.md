@@ -66,6 +66,23 @@ BACKLOG §6m item 47; the brief is `docs/round46/briefs.md` § `clip-make`.
 See ADR 0180 § *What the tests hold*. Every estimator was pinned first (MODELLING M1): the
 end-frequency fit to 0.1 cent on three known glides; the rms frequency to 0.2 % on sines.
 
+- `cantus-dsp` riser: 10/10. `cantus-ui` `clip_make_e2e`: 5/5 — an audio range and a note
+  selection each **null against bouncing the same range to the bit**; the riser's pitch at
+  the cut **within 1 cent** of +12 st and a beat of **silence zero to the bit**, ending on the
+  Chorus's downbeat; its filter opens (rms frequency ×4 on noise); a setting changed with the
+  worker rendering compiles with the last render playing (never silence); save/reload keeps
+  the settings; undo/redo exact; the downlifter falls to −12 st within a cent and closes.
+- `cantus-core` (687 lib, undo fuzz 23/23 with the made-clip arm on a stream of its own),
+  `cantus-project` (92 lib, the v100 fixture), `cantus-engine` and `cantus-dsp` whole suites:
+  green (`--no-fail-fast`). Clippy `--all-targets -D warnings`: clean on cantus-dsp, -core,
+  -engine, -project and cantus-ui.
+- **A bug the fuzz found**: a make set on a clip linked to an ARA-bound copy reached the bound
+  one (a shared edit; the binding is each clip's own), and its unbinding could then not be
+  undone. `SetClipMake` now refuses a link group with a bound clip, as `SetClipPitch` does.
+- The listening page peaks: every render under −1 dBFS but *Lavado* on the voice, turned down
+  and labelled in the page (the space adds on the dry; the dry now gives way, half at a full
+  reverb, 30 % at a full delay).
+
 ## Verified only in emulation
 
 Everything: the e2e tests run on the manual engine (no device). The riser's sound on a real
