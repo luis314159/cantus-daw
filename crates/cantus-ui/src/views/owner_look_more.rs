@@ -102,6 +102,18 @@ pub enum TitleBar {
     Full,
 }
 
+/// r46:input-well - whether every strip shows its input well (ADR 0176 §5; the owner's
+/// answer 1: *"por default sin"*).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum InputWell {
+    /// No well on the strips: the selected strip's input is in the insert panel and the
+    /// inspector (the default).
+    #[default]
+    Hidden,
+    /// Under each strip's head: the arm dot, the input, its level while armed (mock-up m1).
+    Shown,
+}
+
 /// Round 45's look choices (flattened into [`super::owner_look::LookSettings`]).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -119,6 +131,8 @@ pub struct MoreLooks {
     pub comprimo_knobs: CulmenKnobs,
     /// Multiplex's band card by section, as Culmen's, or its original.
     pub multiplex_knobs: CulmenKnobs,
+    /// r46:input-well - the input well on every strip (ADR 0176 §5).
+    pub input_well: InputWell, // r46:input-well
 }
 
 thread_local! {
@@ -135,6 +149,7 @@ thread_local! {
             note_names: crate::note_names::NoteNames::Letters,
             comprimo_knobs: CulmenKnobs::Sections,
             multiplex_knobs: CulmenKnobs::Sections,
+            input_well: InputWell::Hidden, // r46:input-well
         })
     };
 }
@@ -203,6 +218,10 @@ pub fn comprimo_knobs() -> CulmenKnobs {
 pub fn multiplex_knobs() -> CulmenKnobs {
     now().multiplex_knobs
 }
+// r46:input-well
+pub fn input_well() -> InputWell {
+    now().input_well
+}
 
 /// Settings ▸ Appearance's rows for round 45's choices, under round 40's: each choice a
 /// live preview of what it draws (`appearance_shows`), what the row changes under them.
@@ -215,6 +234,32 @@ pub fn settings_rows(
     use super::appearance_preview::{tiles, Choice, PIC, WIDE};
     use super::appearance_shows as sh;
     let m = look.more;
+    // r46:input-well - the input well on every strip (ADR 0176 §5), beside the heads.
+    let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::input_well(p, r, s, InputWell::Hidden)
+    };
+    let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::input_well(p, r, s, InputWell::Shown)
+    };
+    if let Some(i) = tiles(
+        ui,
+        "input_well.look",
+        "input_well.look.what",
+        usize::from(m.input_well == InputWell::Shown),
+        &[
+            Choice {
+                key: "input_well.look.hidden",
+                paint: &a,
+            },
+            Choice {
+                key: "input_well.look.shown",
+                paint: &b,
+            },
+        ],
+        WIDE,
+    ) {
+        next.more.input_well = [InputWell::Hidden, InputWell::Shown][i];
+    }
     // The strips' heads.
     let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
         sh::heads(p, r, s, StripHead::Equal)
@@ -525,6 +570,7 @@ mod tests {
         assert_eq!(d.note_names, crate::note_names::NoteNames::Letters);
         assert_eq!(d.comprimo_knobs, CulmenKnobs::Sections);
         assert_eq!(d.multiplex_knobs, CulmenKnobs::Sections);
+        assert_eq!(d.input_well, InputWell::Hidden); // r46:input-well
         assert_eq!(now(), d, "the thread's copy before any settings load");
     }
 

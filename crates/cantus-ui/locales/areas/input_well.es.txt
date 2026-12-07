@@ -1,2 +1,33 @@
 # The mixer strip's input well (round 45, built in round 46; BACKLOG 6l.F item 43, ADR 0176)
 # Contract stub (r45:contract): the owner of this area fills it; every English key needs its Spanish.
+input_well.device = Entradas
+input_well.band.stereo = {device} · estéreo
+input_well.band.mono = {device} · mono
+input_well.menu.none = (ninguna)
+input_well.menu.routing = Canales y ruteo…
+input_well.input.title = Entrada
+input_well.input.tip_audio = La entrada de la interfaz que graba esta tira. Una entrada que ya graba otra tira se ve atenuada, con el nombre de esa tira.
+input_well.input.tip_empty = Elige una entrada de la interfaz: Cantus crea en esta tira una pista de audio armada, con monitoreo en Auto y con el nombre de la entrada.
+input_well.input.tip_instrument = Elige una entrada de la interfaz: Cantus añade en esta tira una pista de audio junto a su instrumento, armada y con monitoreo en Auto.
+input_well.pickup.title = Toma de grabación
+input_well.pickup.before = Graba antes de los efectos
+input_well.pickup.after = Graba después de los efectos
+input_well.pickup.to_after = La toma es la entrada tal como llega. Clic para grabar lo que sale de los efectos de la tira.
+input_well.pickup.to_before = La toma es lo que sale de los efectos de la tira (el monitoreo debe estar activo). Clic para grabar la entrada tal como llega.
+input_well.pickup.none = Elige primero una entrada: la toma es de la pista que graba aquí.
+input_well.delay.title = Compensación de retardo
+input_well.delay.tip = Los efectos de esta tira la retrasan {own} ms; Cantus retiene las demás rutas lo mismo para que sigan a tiempo. Lo que entra en ella espera {wait} ms. Una toma grabada aquí se adelanta {take} ms (la entrada y la salida de la interfaz, los plug-ins, tu ajuste).
+input_well.output.title = Salida
+input_well.output.tip = Adónde va esta tira: al máster o a otra tira.
+input_well.add = + Ent
+input_well.instrument = —
+cmd.input_on_strip = añadir una entrada a una tira
+cmd.add_inputs = añadir entradas
+input_well.look = Pozo de entrada en las tiras
+input_well.look.hidden = Sin pozo
+input_well.look.shown = En cada tira
+input_well.look.what = Bajo la cabecera de cada tira: el punto de armado, la entrada que graba (Ent 1, Ent 1-2, — en la tira de un instrumento, + Ent en una libre) y su nivel mientras está armada. La entrada de la tira seleccionada está siempre en el panel de inserciones y en el inspector.
+input_well.legend = Entrada
+input_well.add_inputs = Añadir entradas…
+input_well.add_n = Añadir {n} pistas de audio
+input_well.add_inputs_tip = Marca varias entradas: cada una recibe una tira y una pista de audio armada con su nombre.

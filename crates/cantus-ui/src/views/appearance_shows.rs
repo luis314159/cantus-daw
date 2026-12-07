@@ -46,6 +46,91 @@ fn with_more<R>(edit: impl FnOnce(&mut MoreLooks), f: impl FnOnce() -> R) -> R {
 
 // ---- the mixer -------------------------------------------------------------------------
 
+/// r46:input-well - three strips' heads (an armed vocal on In 1, a synth, a free strip) and,
+/// under `InputWell::Shown`, the input well under each head, painted by the desk's own
+/// painter (`input_well::row::paint_well`; ADR 0176 §5).
+pub fn input_well(p: &Painter, r: Rect, s: &Style, choice: more::InputWell) {
+    use crate::views::input_well::row::{paint_well, WellFace, WELL_ROW};
+    let words = [
+        (
+            "Vox",
+            [70u8, 160, 110],
+            crate::i18n::t("rec.in") + " 1",
+            false,
+            true,
+        ),
+        (
+            "Synth",
+            [120, 96, 200],
+            crate::i18n::t("input_well.instrument"),
+            true,
+            false,
+        ),
+        (
+            "3",
+            [90, 96, 104],
+            crate::i18n::t("input_well.add"),
+            true,
+            false,
+        ),
+    ];
+    with_brush(p, |b| {
+        let pal = Pal::of(s);
+        let k = s.k;
+        b.rect(r, Fill::Solid(pal.base));
+        let w = r.width() / words.len() as f32;
+        for (i, (name, c, text, quiet, armed)) in words.iter().enumerate() {
+            let x = r.left() + i as f32 * w;
+            let body = Rect::from_min_max(pos2(x, r.top()), pos2(x + w - 1.0, r.bottom()));
+            b.rect(body, Fill::Solid(pal.surface));
+            let tile = if i == 2 {
+                pal.surface
+            } else {
+                with_more(
+                    |m| m.strip_head = more::StripHead::Equal,
+                    || head::tile_colour(&pal, rgb(*c), false, false),
+                )
+            };
+            let tr = Rect::from_min_size(body.min, vec2(body.width(), 30.0 * k));
+            b.rect(tr, Fill::Solid(tile));
+            say(
+                b,
+                s,
+                Rect::from_min_size(body.min, vec2(body.width(), 13.0 * k)),
+                &format!("{}", i + 1),
+                Role::Micro,
+                ensure_contrast(pal.ink2, tile, 4.5),
+                Align2::CENTER_CENTER,
+            );
+            if i < 2 {
+                say(
+                    b,
+                    s,
+                    Rect::from_min_max(pos2(tr.left(), tr.top() + 13.0 * k), tr.max),
+                    name,
+                    Role::Label,
+                    ensure_contrast(pal.ink1, tile, 4.5),
+                    Align2::CENTER_CENTER,
+                );
+            }
+            if choice == more::InputWell::Shown {
+                let row = Rect::from_min_size(
+                    pos2(body.left(), tr.bottom() + 2.0 * k),
+                    vec2(body.width(), WELL_ROW * k),
+                );
+                let face = WellFace {
+                    text: text.clone(),
+                    quiet: *quiet,
+                    armable: i == 0,
+                    armed: *armed,
+                    level: if *armed { 0.72 } else { 0.0 },
+                };
+                paint_well(b, s, row, &face, (false, false));
+            }
+        }
+    });
+}
+
 /// Four strips' heads (number and name) under `choice`, their bodies under them.
 pub fn heads(p: &Painter, r: Rect, s: &Style, choice: more::StripHead) {
     with_more(

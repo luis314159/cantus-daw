@@ -312,6 +312,22 @@ impl HandleRecorder {
 }
 
 impl EngineHandle {
+    /// r46:input-well — a fake input device for a processor driven by hand (tests, shots,
+    /// tools): `processor` takes `consumer` as its input ring of `channels` interleaved
+    /// channels, and this handle reports the device as a real one is reported — its name and
+    /// `input_channel_count` — so the input menus list what the engine has (ADR 0176 §2).
+    pub fn attach_fake_input(
+        &mut self,
+        processor: &mut crate::Processor,
+        consumer: rtrb::Consumer<f32>,
+        channels: usize,
+        name: &str,
+    ) {
+        processor.attach_input(consumer, channels);
+        self.rec.input_name = Some(name.to_string());
+        self.rec.input_channels = channels;
+    }
+
     /// Channels on the open input device (0 without one).
     pub fn input_channel_count(&self) -> usize {
         self.rec.input_channels

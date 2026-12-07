@@ -51,7 +51,29 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
         )
     };
     let head = Rect::from_min_size(rect.min, vec2(rect.width(), 28.0 * k));
-    let list = Rect::from_min_max(pos2(rect.left(), head.bottom() + 4.0 * k), rect.max);
+    // r46:input-well - FL's panel (ADR 0176): the strip's input row under the head, its
+    // output at the foot, so in and out read as one unit; the slots between.
+    let in_row = id.map(|_| {
+        Rect::from_min_size(
+            pos2(rect.left() + 6.0 * k, head.bottom() + 6.0 * k),
+            vec2(rect.width() - 12.0 * k, super::input_well::row::HEIGHT * k),
+        )
+    });
+    let out_row = id.map(|_| {
+        Rect::from_min_max(
+            pos2(
+                rect.left() + 6.0 * k,
+                rect.bottom() - (super::input_well::row::HEIGHT + 8.0) * k,
+            ),
+            pos2(rect.right() - 6.0 * k, rect.bottom() - 8.0 * k),
+        )
+    });
+    let list_top = in_row.map_or(head.bottom(), |r| r.bottom() + 6.0 * k); // r46:input-well
+    let list_bottom = out_row.map_or(rect.bottom(), |r| r.top() - 6.0 * k); // r46:input-well
+    let list = Rect::from_min_max(
+        pos2(rect.left(), list_top + 4.0 * k),
+        pos2(rect.right(), list_bottom),
+    );
     let mut clicked = None;
     let mut rows = Vec::with_capacity(MAX_INSERTS);
     let mut mixes = Vec::new(); // r45:looks
@@ -224,6 +246,33 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
             }
         }
     });
+    // r46:input-well - the input row and the output, over the panel's ground.
+    if let (Some(strip), Some(ir), Some(or)) = (id, in_row, out_row) {
+        let painter = ui.painter().clone();
+        let (got, out) = with_brush(&painter, |b| {
+            b.hline(
+                rect.left() + 6.0 * k,
+                rect.right() - 6.0 * k,
+                ir.bottom() + 5.0 * k,
+                b.px(),
+                shade(s.t.panel, -0.15),
+            );
+            b.hline(
+                rect.left() + 6.0 * k,
+                rect.right() - 6.0 * k,
+                or.top() - 5.0 * k,
+                b.px(),
+                shade(s.t.panel, -0.15),
+            );
+            let got = super::input_well::row::show(ui, b, &s, app, strip, ir, "insert-panel");
+            let out = super::input_well::row::output(ui, b, &s, app, strip, or, "insert-panel");
+            (got, out)
+        });
+        super::input_well::row::act(app, strip, got);
+        if let Some(cmd) = out {
+            app.exec(cmd);
+        }
+    }
     // r45:looks - the knobs' gestures, merged on the mini view's key: a drag is one step.
     for (fx, mix, dragging) in mixes {
         app.exec_merging(

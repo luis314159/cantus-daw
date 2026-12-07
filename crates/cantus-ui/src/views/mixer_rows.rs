@@ -1143,6 +1143,10 @@ pub(super) fn arm(
     if !v.desk.armable.get(c.sn.index).copied().unwrap_or(false) {
         return;
     }
+    // r46:input-well - with the input well shown, its dot is the strip's arm (one key).
+    if pass.row(Row::Input).is_some() {
+        return;
+    }
     let Some((na, _)) = pass.row(Row::Number) else {
         return;
     };
@@ -1199,6 +1203,80 @@ pub(super) fn arm(
                 commands,
             });
         }
+    }
+}
+
+/// r46:input-well - the input well under the head (ADR 0176 §5, mock-up m1): the arm dot
+/// (the strip's recording tracks, one undo step), and the well that opens the grouped input
+/// menu — on an empty strip it makes an audio track there. A setting, off by default.
+pub(super) fn input_well(app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass: &Pass, c: &Col) {
+    use crate::views::input_well::{self as well, row};
+    if c.master || c.vca {
+        return;
+    }
+    let Some((a, z)) = pass.row(Row::Input) else {
+        return;
+    };
+    let sid = c.sn.id;
+    let Some(face) = row::well_face(app, sid) else {
+        return;
+    };
+    let r = Rect::from_min_max(pos2(c.x, a), pos2(c.x + c.w, z));
+    let (dot, wr) = row::well_parts(r, pass.s);
+    let dr = sense(
+        ui,
+        pass,
+        dot.expand(3.0),
+        pid(Some(sid), Part::WellArm),
+        Sense::click(),
+    );
+    let wr_resp = sense(ui, pass, wr, pid(Some(sid), Part::Well), Sense::click());
+    let hot = (
+        dr.as_ref().is_some_and(|r| r.hovered()),
+        wr_resp.as_ref().is_some_and(|r| r.hovered()),
+    );
+    row::paint_well(b, pass.s, r, &face, hot);
+    row::remember_well(sid, wr);
+    if hot.0 && face.armable {
+        hint::set_text(
+            ui.ctx(),
+            crate::views::clips_chrome::word("rec.arm_strip_tip"),
+            "",
+            Caps::NONE,
+        );
+    }
+    if dr.is_some_and(|r| r.clicked()) && face.armable {
+        super::menu::arm_strip(app, sid);
+    }
+    let Some(resp) = wr_resp else {
+        return;
+    };
+    if hot.1 {
+        hint::set_text(
+            ui.ctx(),
+            &crate::i18n::t("input_well.input.title"),
+            &crate::i18n::t(match well::of(app.project(), sid).kind {
+                well::Kind::Audio => "input_well.input.tip_audio",
+                well::Kind::Instrument => "input_well.input.tip_instrument",
+                _ => "input_well.input.tip_empty",
+            }),
+            Caps {
+                menu: true,
+                ..Caps::NONE
+            },
+        );
+    }
+    let mut pick = None;
+    egui::Popup::menu(&resp)
+        .frame(crate::views::clips_chrome::menu_frame())
+        .show(|ui| {
+            if let Some(ch) = well::menu(ui, app, sid) {
+                pick = Some(ch);
+                ui.close();
+            }
+        });
+    if let Some(ch) = pick {
+        well::apply(app, sid, &ch);
     }
 }
 

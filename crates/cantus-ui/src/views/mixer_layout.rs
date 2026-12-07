@@ -139,10 +139,13 @@ pub enum Row {
     /// The cable band (round 25): every strip's port and the routes as cables. On while
     /// the desk's cable view is not *Off*.
     Cables,
+    /// r46:input-well - the input well under the head (ADR 0176 §5): on while Settings ▸
+    /// Appearance shows it (`owner_look_more::input_well`), never in Compact.
+    Input,
 }
 
 /// How many rows there are.
-pub const ROWS: usize = 16;
+pub const ROWS: usize = 17; // r46:input-well
 
 impl Row {
     pub const ALL: [Row; ROWS] = [
@@ -162,6 +165,7 @@ impl Row {
         Row::SendList,
         Row::Sends,
         Row::Cables,
+        Row::Input, // r46:input-well
     ];
 
     /// The families the desk's ▾ menu can switch off. The number, the meter and the
@@ -201,13 +205,14 @@ impl Row {
             Row::SendList => "mixer.legend.sends",
             Row::Sends => "mixer.legend.from_selected",
             Row::Cables => "cables.legend",
+            Row::Input => "input_well.legend", // r46:input-well
         }
     }
 
     /// The bit a [`RowSet`] keeps it in. Fixed, not the row's place, so a desk saved
     /// before a row was added reads the same: the round-25 rows took the insert slots'
     /// old bit (12, now the chain that replaced them) and the free ones after it.
-    pub(crate) fn bit(self) -> u16 {
+    pub(crate) fn bit(self) -> u32 {
         let b = match self {
             Row::Number => 0,
             Row::Name => 1,
@@ -225,6 +230,7 @@ impl Row {
             Row::Output => 13,
             Row::SendList => 14,
             Row::Cables => 15,
+            Row::Input => 16, // r46:input-well
         };
         1 << b
     }
@@ -454,7 +460,7 @@ impl CableOpts {
 
 /// Which row families are switched on (the desk's ▾ menu), as bits.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct RowSet(pub u16);
+pub struct RowSet(pub u32); // r46:input-well - u16 was full; a saved u16 reads the same
 
 impl Default for RowSet {
     /// Every row but FL's "from the selected strip" row (des-mixer: the cables and the
@@ -572,6 +578,8 @@ fn fixed(r: Row, mode: WidthMode, folded: bool, band: f32) -> f32 {
         (Row::Output, Xl) => 18.0,
         (Row::Sends, _) => TARGET + 2.0,
         (Row::Cables, _) => band,
+        // r46:input-well
+        (Row::Input, Wide | Xl) => crate::views::input_well::row::WELL_ROW,
         _ => 0.0,
     }
 }
@@ -579,8 +587,9 @@ fn fixed(r: Row, mode: WidthMode, folded: bool, band: f32) -> f32 {
 /// The rows a width mode has, top to bottom, in signal order: the sound (head, inserts,
 /// EQ, polarity · swap · width), the mix (pan, M · S · arm, the fader with its meter, the
 /// level), the route (sends, the output, FL's row when switched on, the socket).
-pub const ORDER: [Row; 12] = [
+pub const ORDER: [Row; 13] = [
     Row::Number,
+    Row::Input, // r46:input-well
     Row::Chain,
     Row::Eq,
     Row::PhaseSwap,
@@ -666,6 +675,13 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
     }
     on.set(Row::Number, true);
     on.set(Row::Fader, true);
+    // r46:input-well - the well follows its look setting, not the Rows menu.
+    on.set(
+        Row::Input,
+        mode != WidthMode::Compact
+            && crate::views::owner_look_more::input_well()
+                == crate::views::owner_look_more::InputWell::Shown,
+    );
     let gap = if mode == WidthMode::Xl {
         GAP_LARGE
     } else {
@@ -877,7 +893,7 @@ mod tests {
         let old = RowSet(!(1 << 11) & !(1 << 12) & !(1 << 9));
         assert!(!old.has(Row::Sends) && !old.has(Row::Chain) && !old.has(Row::Eq));
         assert!(old.has(Row::Output) && old.has(Row::SendList) && old.has(Row::Cables));
-        let bits: std::collections::BTreeSet<u16> = Row::ALL.iter().map(|r| r.bit()).collect();
+        let bits: std::collections::BTreeSet<u32> = Row::ALL.iter().map(|r| r.bit()).collect();
         assert_eq!(bits.len(), ROWS, "every row has its own bit");
         assert!(!Row::TOGGLES.contains(&Row::Cables));
         assert!(

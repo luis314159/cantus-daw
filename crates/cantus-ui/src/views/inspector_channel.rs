@@ -73,6 +73,7 @@ pub fn show(
         return;
     }
     input(sh, app, subject, strip);
+    super::record::input_row(sh, app, strip); // r46:input-well - the strip's input (ADR 0176)
     match strip.and_then(|id| p.strip(id)) {
         Some(ms) => {
             // r39:el-mixer — des-mixer's order: the inserts, the EQ and the sends open;

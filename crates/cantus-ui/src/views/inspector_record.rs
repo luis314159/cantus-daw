@@ -360,3 +360,34 @@ fn input_list(
     };
     (input.as_ref() != current).then_some(Command::SetTrackInput { id: tid, input })
 }
+
+/// r46:input-well — the strip's input row under its source (ADR 0176 §1, FL's insert panel):
+/// the pickup, the input and the delay compensation as one unit. Always there for a strip
+/// that can record (not the master, not a VCA), whatever plays into it.
+pub fn input_row(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>) {
+    use crate::views::input_well::{self as well, Kind};
+    let Some(id) = strip else {
+        return;
+    };
+    if well::of(app.project(), id).kind == Kind::Never {
+        return;
+    }
+    // The whole width (the input glyph says what it is): the pickup, the input and the
+    // clock need it more than a label does.
+    let row = sh.field_row();
+    let s = sh.s;
+    let m = s.s(super::sheet::MARGIN);
+    let r = egui::Rect::from_min_max(
+        egui::pos2(row.full.left() + m, row.value.top()),
+        egui::pos2(row.full.right() - m, row.value.bottom()),
+    );
+    let out = well::row::show(sh.ui, sh.b, &s, app, id, r, "inspector");
+    if let Some(c) = out.pick {
+        sh.acts.push(Act::InputWell(id, c));
+    }
+    if out.flip {
+        if let Some(cmd) = well::pickup_command(app.project(), id) {
+            sh.acts.push(Act::Exec(cmd));
+        }
+    }
+}

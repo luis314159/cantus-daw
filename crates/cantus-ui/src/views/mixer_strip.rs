@@ -117,6 +117,9 @@ pub(super) enum Part {
     SendRow(u8),
     SendAdd,
     Port,
+    /// r46:input-well - the input well's arm dot and its well (ADR 0176 §5).
+    WellArm,
+    Well,
 }
 
 /// The desk's controls, as tests and tools name them.
@@ -542,7 +545,8 @@ fn strip(
     };
     head(v, app, ui, b, pass, &c);
     rows::arm(v, app, ui, b, pass, &c);
-    // The chosen strip's outline: a hairline of the accent round its body (round 43).
+    rows::input_well(app, ui, b, pass, &c); // r46:input-well
+                                            // The chosen strip's outline: a hairline of the accent round its body (round 43).
     if chosen && !empty {
         let px = b.px();
         b.rrect_stroke(

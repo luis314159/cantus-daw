@@ -188,6 +188,11 @@ impl Processor {
             self.meters.strips[si] = f32::from_bits(nodes.strip_peak[*slot].load(Relaxed));
             // The desk's reduction lane: the deepest of the strip's working compressors.
             self.meters.strip_gr[si] = f32::from_bits(nodes.strip_gr[*slot].load(Relaxed));
+            // r46:input-well - the strip's delay compensation (ADR 0176): its inserts' own
+            // latency, and what it waits for.
+            let (post, wait) = (self.strip_post[*slot], self.strip_arrive[*slot]);
+            self.meters.strip_own[si] = post.saturating_sub(wait).min(u32::MAX as usize) as u32;
+            self.meters.strip_wait[si] = wait.min(u32::MAX as usize) as u32;
         }
     }
 

@@ -21,6 +21,30 @@ pub const TOKENS: &[Tok] = &[
 use egui::{Align2, Pos2, Rect, Vec2};
 
 pub const ROW: f32 = 22.0;
+
+// r46:input-well - rows painted in the quiet ink while still choosable (ADR 0176: an input
+// another strip already records from, named at the row's right).
+thread_local! {
+    static TAKEN: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Paint the menus drawn inside `f` with the rows `rows` in the quiet ink (an input already
+/// taken), still choosable. // r46:input-well
+pub fn with_taken_rows<R>(rows: &[usize], f: impl FnOnce() -> R) -> R {
+    TAKEN.with(|t| {
+        let mut t = t.borrow_mut();
+        t.clear();
+        t.extend_from_slice(rows);
+    });
+    let r = f();
+    TAKEN.with(|t| t.borrow_mut().clear());
+    r
+}
+
+/// Whether row `i` of the menu being painted is a taken one (`with_taken_rows`). // r46:input-well
+pub(crate) fn taken(i: usize) -> bool {
+    TAKEN.with(|t| t.borrow().contains(&i))
+}
 pub const BAND: f32 = 18.0;
 pub const SEPARATOR: f32 = 7.0;
 
@@ -235,6 +259,11 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, items: &[Item<'_>], hovered: 
                 }
                 let ink = if hot { t.menu_text_hover } else { t.menu_text };
                 let ink = if enabled { ink } else { with_alpha(ink, 0.45) };
+                let ink = if enabled && !hot && taken(i) {
+                    dim
+                } else {
+                    ink
+                }; // r46:input-well
                 let col = Rect::from_min_size(rr.min, Vec2::new(s.s(22.0), rr.height()));
                 match check {
                     Check::On => glyph::paint(b, col.shrink(s.s(5.0)), Glyph::Check, ink),
