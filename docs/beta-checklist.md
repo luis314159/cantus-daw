@@ -1651,3 +1651,30 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
 - [ ] **Un plug-in de batería con nombres** (por ejemplo un kit con su mapa de teclas): coloca
   un groove en su pista y comprueba que bombo, caja y hi-hat caen en sus piezas. **Por qué**: el
   mapa por nombres solo se probó con nombres de prueba.
+
+### Ronda 46 — un clip de la selección y *Hacer… riser* (ADR 0180) <!-- r46:clip-make -->
+
+- [ ] **Escucha los presets del riser** (`F:\projects\cantus-work\listen\r46-clip-make\index.html`):
+  cada preset (Clásico, Subida de voz, Antes del drop, Lavado, Seco) y el downlifter sobre un
+  pad, una voz y una batería. **Por qué**: los valores por defecto (2 compases, +12 st, curva
+  tardía, filtro desde 250 Hz, reverb 40 %, delay 25 % a 1/8, ancho 150 %, nivel inicial −12 dB,
+  sin silencio) son provisionales; tu oído los decide. Di cuál cambiarías y hacia dónde.
+- [ ] **Hazlo con tu propia voz**: graba o abre una toma, selecciona una frase con el tiempo
+  (arrastrando en la regla), clic derecho ▸ *Hacer… riser*. El riser cae en una pista nueva y
+  termina justo en la sección siguiente. Mueve *Semitonos* y *Curva* mientras suena: se rehace
+  sin silencio. Prueba *Formantes: Voz* en la voz. **Por qué**: las pruebas miden el tono, el
+  filtro y el silencio con señales sintéticas; cómo suena en una voz real solo lo dices tú.
+- [ ] **Clip de la selección (Alt+Shift+C)**: selecciona notas en el piano roll de un
+  instrumento con efectos, ⋯ ▸ *Clip de la selección*. Aparece una pista nueva con el audio,
+  silenciada; quítale el silencio, silencia la original y compara: debe sonar igual. **Por
+  qué**: la prueba lo compara con *Pasar a audio* bit a bit, pero con tus plug-ins solo lo
+  confirma tu equipo.
+- [ ] **Los otros cinco generadores, en tus tomas**: en el panel *Hacer…* prueba las pestañas
+  *Crecida invertida* (la cola crece hasta el ataque; la nota suena seca), *Downlifter*,
+  *Invertir*, *Parada de cinta* (al final se frena) y *Stutter* (el primer trozo cada vez más
+  rápido, hasta la sección). Escucha también sus presets en la página
+  (`F:\projects\cantus-work\listen\r46-clip-make\index.html`, una tabla por generador).
+  **Por qué**: las pruebas miden cada uno (la cola antes del ataque, la inversión al bit, la
+  caída a su profundidad a menos de un cent, las repeticiones en su rejilla), pero si suenan
+  bien en tu música solo lo dice tu oído. Prueba *Guardar…* un preset, cierra Cantus, ábrelo:
+  debe seguir en la lista.

@@ -64,6 +64,7 @@ pub mod impetus;
 pub mod lamina;
 pub mod latitudo;
 pub mod lenis; // fx-b:lenis
+pub mod makes; // r46:clip-make (ADR 0180 §6): reverse swell, reverse, tape stop, stutter
 pub mod math;
 pub mod modfx_clock;
 pub mod modfx_hilbert;
@@ -84,6 +85,7 @@ pub mod porta;
 pub mod psola;
 pub mod pulsus;
 pub mod rest;
+pub mod riser; // r46:clip-make (ADR 0180): the made clips' riser and downlifter
 pub mod reverb;
 pub mod sectio; // r37:piano (ADR 0099): the slicer's analysis
 pub mod sibilus;

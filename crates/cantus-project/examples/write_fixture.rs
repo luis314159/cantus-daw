@@ -2406,6 +2406,35 @@ fn main() {
             .apply(&mut p)
             .expect("schema 99's settings");
     }
+    // r46:clip-make — Schema 100 (ADR 0180): a made clip — a riser of the vocal take's
+    // first second, two bars at the fixture's tempo, with a beat of silence before its cut.
+    if upto >= 100 {
+        use cantus_core::make::{Make, MakeKind, RiserSettings};
+        let source = p.audio_pool[0].id;
+        let track = p
+            .tracks
+            .iter()
+            .find(|t| t.name == "Vocal")
+            .map(|t| t.id)
+            .expect("the vocal track");
+        let mut clip = p.make_audio_clip("Riser", source, Ticks::beats(24), Ticks::beats(8));
+        let beat_s = 60.0 / p.tempo_bpm;
+        clip.audio.as_mut().expect("audio").make = Some(Box::new(Make {
+            kind: MakeKind::Riser(RiserSettings {
+                silence_beats: 1.0,
+                ..RiserSettings::default()
+            }),
+            from: (4_800, 52_800),
+            seconds: 8.0 * beat_s,
+            beat_s,
+        }));
+        Command::InsertClip {
+            track,
+            clip: Box::new(clip),
+        }
+        .apply(&mut p)
+        .expect("schema 100's made clip");
+    }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with
     // the content key of what it holds — computed last, after every block above.

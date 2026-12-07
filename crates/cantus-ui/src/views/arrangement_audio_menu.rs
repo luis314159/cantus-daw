@@ -53,7 +53,8 @@ pub fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, r: ClipRef) {
     let items = [
         Item::Band(Src::Key("audioclips.menu.band")),
         // Round 28 (ADR 0054): the clip's notes in the pitch editor.
-        action("pitch.menu.edit", Check::None, !missing),
+        // r46:clip-make — a made clip plays its make: no pitch editing on it (ADR 0180).
+        action("pitch.menu.edit", Check::None, !missing && a.make.is_none()),
         action("audioclips.menu.normalize", Check::None, !missing),
         action("audioclips.menu.reset_gain", Check::None, a.gain_db != 0.0),
         action(

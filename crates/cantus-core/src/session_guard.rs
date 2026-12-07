@@ -18,6 +18,7 @@ fn names_slot_clip(cmd: &Command, project: &Project) -> Option<(TrackId, ClipId)
         | SetClipColor { track, clip, .. }
         | SetClipAudio { track, clip, .. }
         | SetClipPitch { track, clip, .. }
+        | SetClipMake { track, clip, .. } // r46:clip-make
         | SetClipWarp { track, clip, .. }
         | SetClipAutomation { track, clip, .. }
         | SetClipLanes { track, clip, .. }

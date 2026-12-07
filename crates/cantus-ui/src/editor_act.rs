@@ -36,6 +36,8 @@ pub enum Act {
     PasteFile,
     /// The selection as a clip of its own, on a new track under it.
     ToNewClip,
+    /// r46:clip-make — a riser made of the selection (ADR 0180).
+    MakeRiser,
     /// *Remove unused audio…*: the dialog.
     Cleanup,
 }
@@ -447,6 +449,7 @@ pub fn act(app: &mut CantusApp, a: Act) {
             }
         }
         Act::ToNewClip => to_new_clip(app),
+        Act::MakeRiser => make_riser(app), // r46:clip-make
         Act::Cleanup => commit::open_cleanup(app),
     }
 }
@@ -519,5 +522,37 @@ pub fn to_new_clip(app: &mut CantusApp) {
             dir,
             from: sel.start,
         },
+    );
+}
+
+/// r46:clip-make — *Make… riser* on the selection: a made riser reading the take's file
+/// itself over the selection's frames, aimed to end on the next section after it (ADR 0180).
+pub fn make_riser(app: &mut CantusApp) {
+    let Some(s) = app.editor.session.as_ref() else {
+        return;
+    };
+    let Some(sel) = s.sel.filter(|x| !x.is_empty()) else {
+        return say(app, t("editor.need_selection"), true);
+    };
+    let (track, clip, source) = (s.track, s.clip, s.source);
+    let anchor = {
+        let p = app.project();
+        match (
+            p.track(track).and_then(|t| t.clip(clip)),
+            p.audio_source(source),
+        ) {
+            (Some(c), Some(src)) => {
+                let time = crate::pitch::ClipTime::of(p, c, src);
+                (time.tick(sel.start as f64), time.tick(sel.end as f64))
+            }
+            _ => (app.engine.position(), app.engine.position()),
+        }
+    };
+    crate::clip_make::lay_riser(
+        app,
+        track,
+        source,
+        (sel.start as i64, sel.end as i64),
+        anchor,
     );
 }

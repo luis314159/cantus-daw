@@ -63,6 +63,41 @@ pub enum Range {
     Clips(Vec<ClipId>),
     /// What plays between two ticks (the clips there are cut at its edges).
     Time(Ticks, Ticks),
+    /// r46:clip-make — *Clip from selection* (ADR 0180): rendered as a bounce of the
+    /// selection, laid as a copy beside it (`crate::clip_make::commit`), the original kept.
+    Pick(Pick),
+}
+
+/// r46:clip-make — what *Clip from selection* takes (ADR 0180), and what becomes of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Pick {
+    /// What plays between two ticks, as [`Range::Time`].
+    Time(Ticks, Ticks, Then),
+    /// These notes of this clip, as they play in its first pass.
+    Notes(ClipId, Vec<cantus_core::NoteId>, Then),
+}
+
+/// r46:clip-make — what the rendered selection becomes.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Then {
+    /// A clip of its own beside the original.
+    Clip,
+    /// The source of a made riser (`crate::clip_make::riser`).
+    Riser,
+}
+
+/// r46:clip-make — where the notes `ids` of `c` sound on the timeline in its first pass:
+/// from the first's start to the last's end, inside the clip's window.
+pub fn notes_span(c: &cantus_core::Clip, ids: &[cantus_core::NoteId]) -> Option<(Ticks, Ticks)> {
+    let pass = c.period().unwrap_or(c.length);
+    let origin = c.start - c.offset;
+    let picked = c
+        .notes
+        .iter()
+        .filter(|n| ids.contains(&n.id) && n.start >= c.offset && n.start < c.offset + pass);
+    let a = picked.clone().map(|n| origin + n.start).min()?;
+    let b = picked.map(|n| origin + n.end()).max()?;
+    Some((a.max(c.start), b.min(c.end())))
 }
 
 /// A bounce asked for.
@@ -87,13 +122,13 @@ pub struct Prepared {
     replaced: Vec<ClipId>,
     /// A key of what the render depends on (`freeze::region_key` of its region): an edit
     /// of it while it renders makes it again, one elsewhere does not (review 2).
-    depends: String,
+    pub(crate) depends: String, // r46:clip-make (read by `clip_make::commit`)
     /// The latency trimmed from its file (frames at `rate`), set by the worker: the new
     /// track keeps it as a delay before its level (`Track::lateness`, review 2, 3).
-    latency: Arc<std::sync::atomic::AtomicU64>,
+    pub(crate) latency: Arc<std::sync::atomic::AtomicU64>, // r46:clip-make
     /// A warped clip's render was late at its compile: said as it lands (warp, round 29's
     /// third review).
-    late_render: bool,
+    pub(crate) late_render: bool, // r46:clip-make
 }
 
 /// What a bounce's render depends on: the region it hears (`depends`).
@@ -107,7 +142,7 @@ fn region_of(p: &Project, plan: &Plan) -> Option<freeze::Region> {
 }
 
 /// The key of what `plan` renders, as `p` holds it.
-fn depends(p: &Project, plan: &Plan) -> Option<String> {
+pub(crate) fn depends(p: &Project, plan: &Plan) -> Option<String> {
     region_of(p, plan).map(|r| freeze::region_key(p, &r))
 }
 
@@ -271,6 +306,10 @@ fn key_refusal(p: &Project, plan: &Plan) -> Option<String> {
     let Through::Inserts = plan.through else {
         return None;
     };
+    // r46:clip-make — a copy moves nothing the strip keys.
+    if matches!(plan.range, Range::Pick(_)) {
+        return None;
+    }
     let s = p.track(plan.track)?.strip?;
     if !heard_elsewhere(p, s) {
         return None;
@@ -317,7 +356,11 @@ fn listens(p: &Project, host: ModHost, m: &Modulator) -> Option<Listen> {
 /// A clips or time bounce mutes clips: refused while something hears the track's notes
 /// (a muted clip sends none — review 2: a gate on them shut); the whole track can be.
 fn notes_refusal(p: &Project, plan: &Plan) -> Option<String> {
-    if plan.range == Range::Track || !notes_heard(p, plan.track) {
+    // r46:clip-make — a copy leaves the original's notes heard as they were.
+    if plan.range == Range::Track
+        || matches!(plan.range, Range::Pick(_))
+        || !notes_heard(p, plan.track)
+    {
         return None;
     }
     let name = p.track(plan.track)?.name.clone();
@@ -402,7 +445,7 @@ fn seam_refusal(p: &Project, plan: &Plan) -> Option<String> {
 }
 
 /// Why `plan` cannot be bounced now, if it cannot.
-fn plan_refusal(app: &CantusApp, plan: &Plan) -> Option<String> {
+pub(crate) fn plan_refusal(app: &CantusApp, plan: &Plan) -> Option<String> {
     match plan.through {
         Through::Strip(s) => strip_plan(app, s).err(),
         _ => refusal(app, plan.track)
@@ -442,8 +485,15 @@ fn clips_in(t: &Track, range: &Range) -> Vec<ClipId> {
             .filter(|c| ids.contains(&c.id))
             .map(|c| c.id)
             .collect(),
-        Range::Time(a, b) => sounding(t)
-            .filter(|c| c.start < *b && c.end() > *a)
+        Range::Time(a, b) | Range::Pick(Pick::Time(a, b, _)) => {
+            sounding(t) // r46:clip-make
+                .filter(|c| c.start < *b && c.end() > *a)
+                .map(|c| c.id)
+                .collect()
+        }
+        // r46:clip-make — the clip of the notes.
+        Range::Pick(Pick::Notes(clip, _, _)) => sounding(t)
+            .filter(|c| c.id == *clip)
             .map(|c| c.id)
             .collect(),
     }
@@ -533,7 +583,15 @@ pub fn start(app: &mut CantusApp, plan: Plan) -> Result<Option<crate::freeze::Jo
         return Err(tf("bounce.nothing", &[("name", &orig.name)]));
     }
     let (start, end, edges) = match &plan.range {
-        Range::Time(a, b) => {
+        // r46:clip-make — the notes' span; only they play (below).
+        Range::Pick(Pick::Notes(clip, ids, _)) => {
+            let (a, b) = orig
+                .clip(*clip)
+                .and_then(|c| notes_span(c, ids))
+                .ok_or_else(|| tf("bounce.nothing", &[("name", &orig.name)]))?;
+            (a, b, None)
+        }
+        Range::Time(a, b) | Range::Pick(Pick::Time(a, b, _)) => {
             // Out to the notes held across its edges, and past a comp seam's crossfade
             // straddling one (review 3: the crossfade became a butt splice) — to a fixed
             // point: a seam's edge may land inside a note, and a note's inside a seam.
@@ -596,6 +654,14 @@ pub fn start(app: &mut CantusApp, plan: Plan) -> Result<Option<crate::freeze::Jo
             }
         }
         None => {}
+    }
+    // r46:clip-make — the selected notes alone, the clip ending with the last of them.
+    if let Range::Pick(Pick::Notes(clip, ids, _)) = &plan.range {
+        if let Some(c) = alone.track_mut(plan.track).and_then(|t| t.clip_mut(*clip)) {
+            c.notes.retain(|n| ids.contains(&n.id));
+            c.length = (end - c.start).max(Ticks(1));
+            c.content_length = None;
+        }
     }
     // Before its strip's other inputs are taken out of the render: how late they make
     // what enters its chain live (review 3).
@@ -1098,6 +1164,10 @@ fn rescue(app: &mut CantusApp, p: &Project, orig: TrackId, onto: TrackId) -> Vec
 /// Lay the bounce back: one undo step — when the project is still the one it was made
 /// from; made again otherwise (review 1).
 pub fn commit(app: &mut CantusApp, prepared: Prepared, wav: PathBuf) {
+    // r46:clip-make — *Clip from selection* lays a copy beside the original (ADR 0180).
+    if matches!(prepared.plan.range, Range::Pick(_)) {
+        return crate::clip_make::commit(app, prepared, wav);
+    }
     let plan = prepared.plan.clone();
     // What refused it at its start, asked again: a solo, a note listener, a key added while
     // it rendered (review 3: a solo set meanwhile silenced the song).

@@ -237,6 +237,11 @@ pub struct AudioRegion {
     /// (every clip before, and every clip never bound) plays its source. // r36:ara
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ara: Option<Box<crate::ara::AraClip>>, // r36:ara
+    /// The clip is **made** (schema 100, ADR 0180): it plays a render of a generator's
+    /// settings over a window of its source. `None` — every clip before, and every clip
+    /// not made — plays its source. // r46:clip-make
+    #[serde(default, skip_serializing_if = "Option::is_none")] // r46:clip-make
+    pub make: Option<Box<crate::make::Make>>, // r46:clip-make
 }
 
 /// The longest seam crossfade a window takes (a beat at any tempo is far more than a comp
@@ -263,7 +268,8 @@ impl AudioRegion {
             warp: None,
             cross: None,
             gain_env: None,
-            ara: None, // r36:ara
+            ara: None,  // r36:ara
+            make: None, // r46:clip-make
         }
     }
 }

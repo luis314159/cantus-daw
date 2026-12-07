@@ -860,6 +860,19 @@ pub enum Command {
         pitch: Option<Box<crate::pitch::PitchEdit>>,
         op: crate::pitch::PitchOp,
     },
+    /// Set or clear an audio clip's **make** (ADR 0180): the generator, its settings and
+    /// the window of the source it reads, whole; the inverse is the make as it was. A drag
+    /// of one setting merges into one undo step (`merge` the gesture's key, 0: never). Refused
+    /// on a clip that is not audio and for a make that is not valid. A made clip plays its
+    /// make, whatever pitch edits, warp or ARA binding the region also holds (the sample
+    /// cache attaches the make last): no combination is refused, so every inverse applies
+    /// (the undo fuzz found a restore refused). r46:clip-make
+    SetClipMake {
+        track: TrackId,
+        clip: ClipId,
+        make: Option<Box<crate::make::Make>>,
+        merge: u64,
+    },
     /// Bind an audio clip to an ARA 2 plug-in, or let it go (ADR 0097) — the plug-in and its
     /// state for the clip, whole; the inverse is the binding as it was. Binding is refused on
     /// a clip that is not audio and one with a warp or audible pitch edits (the plug-in does
@@ -1333,6 +1346,8 @@ impl Command {
             SetClipPitch { op, .. } => op.label_key(),
             SetClipWarp { op, .. } => op.label_key(),
             SetClipAra { ara: Some(_), .. } => "cmd.bind_ara", // r36:ara
+            SetClipMake { make: Some(_), .. } => "cmd.make.set", // r46:clip-make
+            SetClipMake { make: None, .. } => "cmd.make.clear", // r46:clip-make
             SetClipAra { ara: None, .. } => "cmd.unbind_ara",  // r36:ara
             SetClipAraState { .. } => "cmd.ara_edit",          // r36:ara
             SetTrackAutomationOpen { .. } => "cmd.set_track_automation_open",
@@ -1499,6 +1514,21 @@ impl Command {
                     ..
                 },
             ) => ta == tb && ca == cb && oa == ob && oa.merges(),
+            // r46:clip-make — one setting of a made clip dragged: the newest.
+            (
+                SetClipMake {
+                    track: ta,
+                    clip: ca,
+                    merge: ma,
+                    ..
+                },
+                SetClipMake {
+                    track: tb,
+                    clip: cb,
+                    merge: mb,
+                    ..
+                },
+            ) => ta == tb && ca == cb && *ma != 0 && ma == mb,
             // A warp marker or the transposition dragged (ADR 0061): the newest.
             (
                 SetClipWarp {
@@ -3513,6 +3543,30 @@ impl Command {
                     clip,
                     warp: old,
                     op,
+                })
+            }
+            // r46:clip-make — a made clip's generator and settings (ADR 0180).
+            SetClipMake {
+                track,
+                clip,
+                make,
+                merge,
+            } => {
+                if make.as_ref().is_some_and(|m| !m.is_valid()) {
+                    return Err(CommandError::InvalidValue("make".into()));
+                }
+                let old = edit_shared(project, track, clip, |c| {
+                    let a = c
+                        .audio
+                        .as_mut()
+                        .ok_or_else(|| CommandError::InvalidValue("not an audio clip".into()))?;
+                    Ok(std::mem::replace(&mut a.make, make.clone()))
+                })?;
+                Ok(SetClipMake {
+                    track,
+                    clip,
+                    make: old,
+                    merge,
                 })
             }
             // r36:ara — the plug-in's state of one clip (ADR 0097): never shared.

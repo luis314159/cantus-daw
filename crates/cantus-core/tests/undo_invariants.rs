@@ -2039,6 +2039,7 @@ fn undo_all_restores_initial_state_for_random_sequences() {
         let mut arng = Lcg(seed.wrapping_mul(0x9E37_79B1).wrapping_add(53)); // r36:ara
         let mut urng = Lcg(seed.wrapping_mul(0x2545_F491).wrapping_add(54)); // r36:external
         let mut krng = Lcg(seed.wrapping_mul(0x5851_F42D).wrapping_add(56)); // r37:drums
+        let mut mkrng = Lcg(seed.wrapping_mul(0x2F6B_3A1D).wrapping_add(146)); // r46:clip-make
         let mut trng = Lcg(seed.wrapping_mul(0x9E37_79B9).wrapping_add(63)); // fx3:tabula
         let mut drng = Lcg(seed.wrapping_mul(0x5851_F42D).wrapping_add(67)); // fxd:contract
         let mut crng = Lcg(seed.wrapping_mul(0x2545_F491).wrapping_add(66)); // fxc:comparatio
@@ -2132,6 +2133,18 @@ fn undo_all_restores_initial_state_for_random_sequences() {
                 mixed[k][usize::from(!ok)] += 1;
                 if ok {
                     mixed_applied += 1; // r36:mix - its own count; `applied` is the main stream's
+                    let mut snap = bus.project().clone();
+                    snap.next_id = 0;
+                    checkpoints.push(snap);
+                }
+            }
+            // r46:clip-make — made clips (ADR 0180), from a stream of their own (`mkrng`):
+            // the main stream's draws, and so its floor, stay as they were.
+            if mkrng.below(12) == 0 {
+                let mut scratch = bus.project().clone();
+                let cmd = make_command(&mut mkrng, &mut scratch);
+                bus.reserve_ids(scratch.next_id);
+                if side_execute(&mut bus, cmd, Origin::User, seed) {
                     let mut snap = bus.project().clone();
                     snap.next_id = 0;
                     checkpoints.push(snap);
@@ -2488,8 +2501,9 @@ fn undo_all_restores_initial_state_for_random_sequences() {
 
         // Walk back: each undo must yield the previous checkpoint.
         for i in (1..checkpoints.len()).rev() {
+            let label = bus.undo_label_key().map(str::to_owned); // r46:clip-make: named on failure
             let undone = bus.undo();
-            assert!(undone.is_some(), "seed {seed}: undo {i} failed");
+            assert!(undone.is_some(), "seed {seed}: undo {i} ({label:?}) failed");
             links::check(bus.project())
                 .unwrap_or_else(|e| panic!("seed {seed}: link invariant broken by undo: {e}"));
             let mut now = bus.project().clone();
@@ -9921,4 +9935,84 @@ fn strip_delay_undo_and_redo_among_the_others() {
         applied > 300 && refused > 60,
         "applied {applied}, refused {refused}"
     );
+}
+
+// --- r46:clip-make — made clips (ADR 0180, schema 100) -------------------------------------
+
+/// r46:clip-make — set, change or clear an audio clip's make; now and then one that is
+/// refused (out of range, on a note clip, on a warped or pitch-edited clip).
+fn make_command(rng: &mut Lcg, project: &mut Project) -> Command {
+    use cantus_core::make::{
+        Make, MakeKind, MakeVoice, RiserSettings, StutterSettings, SwellSettings, TapeStopSettings,
+    };
+    // Audio clips that can be made (a warped, pitch-edited or bound one refuses: its own
+    // tests hold that); none yet: a rename.
+    let clips: Vec<(TrackId, Clip)> = project
+        .tracks
+        .iter()
+        .flat_map(|t| t.clips.iter().map(move |c| (t.id, c.clone())))
+        .filter(|(_, c)| {
+            c.audio
+                .as_ref()
+                .is_some_and(|a| a.warp.is_none() && a.pitch.is_none() && a.ara.is_none())
+        })
+        .collect();
+    if clips.is_empty() {
+        return Command::SetProjectName {
+            name: format!("M{}", rng.below(100)),
+        };
+    }
+    let (track, clip) = clips[rng.below(clips.len() as u64) as usize].clone();
+    let mut r = RiserSettings {
+        semitones: rng.below(49) as f32 - 24.0,
+        tension: rng.below(21) as f32 / 10.0 - 1.0,
+        voice: if rng.below(2) == 0 {
+            MakeVoice::Tape
+        } else {
+            MakeVoice::Voice
+        },
+        reverb: rng.below(11) as f32 / 10.0,
+        silence_beats: rng.below(3) as f64 * 0.5,
+        ..RiserSettings::default()
+    };
+    if rng.below(20) == 0 {
+        r.width = 3.0; // out of range: refused
+    }
+    // Cleared only where there is one to clear (a no-op is no step).
+    let has = clip.audio.as_ref().is_some_and(|a| a.make.is_some());
+    let make = (!has || rng.below(4) != 0).then(|| {
+        let first = rng.below(48_000) as i64;
+        Box::new(Make {
+            // Every kind (round 46's six), now and then one out of range.
+            kind: match rng.below(6) {
+                0 => MakeKind::Downlifter(r),
+                1 => MakeKind::Swell(SwellSettings {
+                    beats: 0.25 + rng.below(16) as f64 * 0.25,
+                    with_note: rng.below(2) == 0,
+                    ..SwellSettings::default()
+                }),
+                2 => MakeKind::Reverse,
+                3 => MakeKind::TapeStop(TapeStopSettings {
+                    beats: rng.below(9) as f64 * 0.5,
+                    depth: -1.0 - rng.below(60) as f32,
+                    ..TapeStopSettings::default()
+                }),
+                4 => MakeKind::Stutter(StutterSettings {
+                    steps: rng.below(8) as u8, // 0 and 7: refused
+                    ..StutterSettings::default()
+                }),
+                _ => MakeKind::Riser(r),
+            },
+            from: (first, first + 1 + rng.below(96_000) as i64),
+            seconds: 0.5 + rng.below(16) as f64 * 0.5,
+            beat_s: 0.5,
+        })
+    });
+    Command::SetClipMake {
+        track,
+        clip: clip.id,
+        make,
+        // Never merged here: every applied command is a step the walk back undoes.
+        merge: 0,
+    }
 }

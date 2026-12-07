@@ -2394,6 +2394,9 @@ fn timeline_menu(app: &mut CantusApp, ui: &mut egui::Ui, at_pointer: bool) {
         Entry::Band("ripple.menu.band"),
         Entry::Run(Action::InsertTime, "ripple.menu.insert"),
         Entry::Run(Action::DeleteTime, "ripple.menu.delete"),
+        // r46:clip-make — the selection as a clip of its own, or a riser (ADR 0180).
+        Entry::Run(Action::ClipFromSelection, "clip_make.menu.clip"),
+        Entry::Own("clip_make.menu.riser"),
         Entry::Separator,
     ];
     let before: &[Entry<'_>] = if app.time_selection.is_some() {
@@ -2401,8 +2404,14 @@ fn timeline_menu(app: &mut CantusApp, ui: &mut egui::Ui, at_pointer: bool) {
     } else {
         &[]
     };
-    if timeline_menu_after(app, ui, at_pointer, before).is_some() {
-        ui.close();
+    match timeline_menu_after(app, ui, at_pointer, before) {
+        // r46:clip-make — *Make… riser*.
+        Some(4) if !before.is_empty() => {
+            app.make_riser();
+            ui.close();
+        }
+        Some(_) => ui.close(),
+        None => {}
     }
 }
 
@@ -2641,6 +2650,16 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
     // Bounce in place (round 29, ADR 0064): the selected clips, to audio.
     entries.push(Entry::Run(Action::BounceInPlace, "bounce.clips"));
     entries.push(Entry::Run(Action::BounceSource, "bounce.clips_source"));
+    // r46:clip-make — the clip (or the time selection over it) as a clip of its own, a
+    // riser made of it, or a made clip's settings (ADR 0180).
+    let made = crate::clip_make::made(app, track, clip).is_some();
+    entries.push(Entry::Run(Action::ClipFromSelection, "clip_make.menu.clip"));
+    entries.push(Entry::Own(if made {
+        "clip_make.menu.edit"
+    } else {
+        "clip_make.menu.riser"
+    }));
+    let make_at = entries.len() - 1;
     // An audio clip plays its file once: it has no repeat (ADR 0025).
     if !is_audio {
         entries.push(Entry::Run(
@@ -2663,6 +2682,15 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
             app.delete_clip_selection();
             ui.close();
         }
+        // r46:clip-make
+        Some(i) if i == make_at => {
+            if made {
+                crate::views::clip_make_panel::open(app, track, clip, false);
+            } else {
+                app.make_riser();
+            }
+            ui.close();
+        }
         Some(_) => ui.close(),
         None => {}
     }
@@ -2674,10 +2702,13 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
     if is_audio {
         // The audio clip's own section: curves, normalise, gain, reverse, the file.
         audio::edit::clip_menu(app, ui, (track, clip));
-        // Warping (round 29, ADR 0061): a list of its own.
-        audio::warp::clip_menu(app, ui, (track, clip));
-        // r36:ara — an ARA 2 plug-in to edit the clip (ADR 0097).
-        super::ara_menu::clip_menu(app, ui, (track, clip));
+        // r46:clip-make — a made clip plays its make: no warp, no ARA plug-in (ADR 0180).
+        if !made {
+            // Warping (round 29, ADR 0061): a list of its own.
+            audio::warp::clip_menu(app, ui, (track, clip));
+            // r36:ara — an ARA 2 plug-in to edit the clip (ADR 0097).
+            super::ara_menu::clip_menu(app, ui, (track, clip));
+        }
         let _ = menu(app, ui, &[Entry::Band("clip.color")]);
     }
     color_menu(app, ui, true);

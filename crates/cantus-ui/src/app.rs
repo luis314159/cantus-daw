@@ -582,6 +582,11 @@ impl CantusApp {
             .samples
             .warp()
             .set_disk_cache(Some(data_dir().join("cache").join("warp")));
+        // r46:clip-make — made clips' renders, kept by content (ADR 0180).
+        app.engine
+            .samples
+            .make_service()
+            .set_disk_cache(Some(data_dir().join("cache").join("make")));
         // And Tympanum's baked pieces beside those (round 43, ADR 0169 amended, BACKLOG
         // §4c.3): a bake is deterministic, so the same drum is the same file for every song
         // — a kick read back in milliseconds instead of baked again in seconds.
@@ -4315,6 +4320,11 @@ impl CantusApp {
         if views::freeze_view::action(self, action) {
             return;
         }
+        // r46:clip-make — *Clip from selection* (ADR 0180).
+        if action == crate::keymap::Action::ClipFromSelection {
+            self.clip_from_selection();
+            return;
+        }
         // Round 29 (ADR 0062): MIDI learn, *Link to controller*, the mappings pane.
         if self.controllers_action(action) {
             return;
@@ -4351,6 +4361,7 @@ impl CantusApp {
             | ToggleTempoTrack => {}
             // Handled by `freeze_view::action` above.
             FreezeTrack | BounceInPlace | BounceSource | ToggleLowLatency => {}
+            ClipFromSelection => {} // r46:clip-make: handled above
             PlayPause => self.toggle_play(),
             Stop => self.stop(),
             Record => {
@@ -5123,6 +5134,7 @@ impl CantusApp {
         views::picker_warm::frame(self, ctx); // r42:tuning-face — pictures made ahead
         crate::video_export::frame(self, ctx); // r35:video — the video dialog and its export
         crate::transcribe_ui::view::show(self, ctx); // r34:transcribe
+        crate::views::clip_make_panel::show(self, ctx); // r46:clip-make
         crate::editor::view::show(self, ctx); // r36:editor
         views::demos::frame(self, ctx);
         crate::ai_tools::listen::panel::frame(self, ctx); // r34:listen — the mastering assistant
