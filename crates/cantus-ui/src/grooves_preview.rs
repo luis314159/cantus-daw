@@ -86,7 +86,11 @@ pub struct Preview {
     pub renders: u32,
     /// Why the last preview could not be heard.
     pub failed: Option<String>,
-    job: Option<(String, Receiver<Result<SampleData, String>>, Arc<cantus_engine::RenderProgress>)>,
+    job: Option<(
+        String,
+        Receiver<Result<SampleData, String>>,
+        Arc<cantus_engine::RenderProgress>,
+    )>,
 }
 
 impl std::fmt::Debug for Preview {
@@ -182,7 +186,11 @@ impl CantusApp {
                     p.renders += 1;
                     p.playing = Some(id);
                     p.sample = Some(sample.clone());
-                    let secs = (p.period * (PREVIEW_SECONDS / p.period.max(0.05)).ceil().clamp(2.0, 64.0)).max(0.05);
+                    let secs = (p.period
+                        * (PREVIEW_SECONDS / p.period.max(0.05))
+                            .ceil()
+                            .clamp(2.0, 64.0))
+                    .max(0.05);
                     p.started = Some(Instant::now());
                     p.until = Some(Instant::now() + Duration::from_secs_f64(secs));
                     self.engine.preview(Some((sample, 1.0)));
@@ -206,7 +214,10 @@ impl CantusApp {
             (Some(u), Some(s)) if Instant::now() >= u && p.playing.is_some() => {
                 // The loop: the same render again, from the top.
                 let s = s.clone();
-                let secs = u.duration_since(p.started.unwrap_or(u)).as_secs_f64().max(0.05);
+                let secs = u
+                    .duration_since(p.started.unwrap_or(u))
+                    .as_secs_f64()
+                    .max(0.05);
                 p.started = Some(Instant::now());
                 p.until = Some(Instant::now() + Duration::from_secs_f64(secs));
                 self.engine.preview(Some((s, 1.0)));

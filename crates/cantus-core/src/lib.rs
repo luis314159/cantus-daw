@@ -25,8 +25,8 @@ pub mod comp;
 pub mod controller;
 pub mod crossfade;
 pub mod drumgroove; // r46:grooves (ADR 0178): the drum groove library's model
-pub mod drumgroove_check; // r46:grooves
 pub mod drumgroove_capture; // r46:grooves
+pub mod drumgroove_check; // r46:grooves
 pub mod drumgroove_kit; // r46:grooves
 pub mod drumgroove_lib; // r46:grooves
 pub mod drumgroove_text; // r46:grooves

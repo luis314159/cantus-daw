@@ -56,19 +56,30 @@ pub fn ask_from_clip(app: &mut CantusApp, track: TrackId, clip: ClipId, selectio
         return;
     };
     let chosen: Vec<&cantus_core::Note> = if selection && !app.selected_notes.is_empty() {
-        c.notes.iter().filter(|n| app.selected_notes.contains(&n.id)).collect()
+        c.notes
+            .iter()
+            .filter(|n| app.selected_notes.contains(&n.id))
+            .collect()
     } else {
         c.notes.iter().collect()
     };
     let played: Vec<Played> = chosen
         .iter()
         .filter(|n| !n.muted)
-        .map(|n| Played { start: n.start, key: n.pitch, velocity: n.velocity })
+        .map(|n| Played {
+            start: n.start,
+            key: n.pitch,
+            velocity: n.velocity,
+        })
         .collect();
     let meter = app.project().time_signature;
     let bar = meter.ticks_per_bar();
     let first = played.iter().map(|p| p.start).min().unwrap_or(Ticks::ZERO);
-    let origin = if selection { first.snap_floor(bar) } else { Ticks::ZERO };
+    let origin = if selection {
+        first.snap_floor(bar)
+    } else {
+        Ticks::ZERO
+    };
     let span = if selection {
         let last = played.iter().map(|p| p.start).max().unwrap_or(origin);
         Ticks((last - origin).0 + 1)
@@ -81,12 +92,19 @@ pub fn ask_from_clip(app: &mut CantusApp, track: TrackId, clip: ClipId, selectio
         style: String::new(),
         meter,
         feel: Feel::Straight,
-        tempo: TempoRange { min: lo, max: ((bpm * 1.15).round() as u16).clamp(lo + 10, 300) },
+        tempo: TempoRange {
+            min: lo,
+            max: ((bpm * 1.15).round() as u16).clamp(lo + 10, 300),
+        },
         kind: SectionKind::Verse,
         intensity: 3,
         tags: Vec::new(),
     };
-    let name = if c.name.is_empty() { t("grooves.save.default_name") } else { c.name.clone() };
+    let name = if c.name.is_empty() {
+        t("grooves.save.default_name")
+    } else {
+        c.name.clone()
+    };
     let map = crate::grooves::kit_map(tr);
     match capture(&played, &map, origin, span, meta, String::new(), name) {
         Some(cap) => ask(app, cap.groove, cap.unknown_keys, None),
@@ -104,16 +122,22 @@ pub fn ask_edit(app: &mut CantusApp, id: &str) {
 /// A `.mid` read in as one of the user's grooves (its keys through the selected drum
 /// track's kit, else General MIDI's); what happened is said under the list.
 pub fn import_mid(app: &mut CantusApp, path: &std::path::Path) {
-    let name = path.file_stem().and_then(|s| s.to_str()).unwrap_or("groove").to_string();
+    let name = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("groove")
+        .to_string();
     let map = app
         .groove_preview_track()
         .and_then(|t| app.project().track(t))
         .map(crate::grooves::kit_map)
         .unwrap_or_else(cantus_core::drumgroove_kit::KitMap::gm);
-    let read = std::fs::read(path).map_err(|e| e.to_string()).and_then(|b| {
-        cantus_project::midi::groove::read_groove(&b, &map, String::new(), name.clone())
-            .map_err(|e| e.to_string())
-    });
+    let read = std::fs::read(path)
+        .map_err(|e| e.to_string())
+        .and_then(|b| {
+            cantus_project::midi::groove::read_groove(&b, &map, String::new(), name.clone())
+                .map_err(|e| e.to_string())
+        });
     app.grooves.note = Some(match read {
         Ok(g) => match app.save_user_groove(&g.captured.groove) {
             Some(saved) => {
@@ -141,9 +165,20 @@ pub fn import_dialog(app: &mut CantusApp) {
 
 /// Write a groove as a `.mid` (General MIDI's keys, the song's tempo).
 pub fn export_mid(app: &mut CantusApp, g: &DrumGroove) {
-    let name = format!("{}.mid", crate::grooves::slug(&crate::grooves::display_name(g)));
-    if let Some(path) = rfd::FileDialog::new().set_file_name(name).add_filter("MIDI", &["mid"]).save_file() {
-        let bytes = cantus_project::midi::groove::write_groove(g, &cantus_core::drumgroove_kit::KitMap::gm(), app.project().tempo_bpm);
+    let name = format!(
+        "{}.mid",
+        crate::grooves::slug(&crate::grooves::display_name(g))
+    );
+    if let Some(path) = rfd::FileDialog::new()
+        .set_file_name(name)
+        .add_filter("MIDI", &["mid"])
+        .save_file()
+    {
+        let bytes = cantus_project::midi::groove::write_groove(
+            g,
+            &cantus_core::drumgroove_kit::KitMap::gm(),
+            app.project().tempo_bpm,
+        );
         app.grooves.note = Some(match std::fs::write(&path, bytes) {
             Ok(()) => tf("grooves.exported", &[("path", &path.display())]),
             Err(e) => e.to_string(),
@@ -166,7 +201,15 @@ pub fn row_menu(app: &mut CantusApp, ctx: &Context) {
         Item::action(Src::Key("grooves.menu.delete")),
     ];
     let anchor = Rect::from_min_size(at, vec2(1.0, 1.0));
-    let d = crate::kit::menu::dropdown(ctx, Id::new("cantus-grooves-menu"), egui::Order::Foreground, anchor, &items, 200.0, |_, _| {});
+    let d = crate::kit::menu::dropdown(
+        ctx,
+        Id::new("cantus-grooves-menu"),
+        egui::Order::Foreground,
+        anchor,
+        &items,
+        200.0,
+        |_, _| {},
+    );
     let mut close = ctx.input(|i| i.key_pressed(Key::Escape));
     if let Some(i) = d.clicks.clicked {
         close = true;
@@ -189,7 +232,12 @@ pub fn row_menu(app: &mut CantusApp, ctx: &Context) {
             _ => {}
         }
     }
-    let elsewhere = ctx.input(|i| i.pointer.any_click() && i.pointer.interact_pos().is_some_and(|p| !d.sheet.contains(p)));
+    let elsewhere = ctx.input(|i| {
+        i.pointer.any_click()
+            && i.pointer
+                .interact_pos()
+                .is_some_and(|p| !d.sheet.contains(p))
+    });
     if elsewhere && d.clicks.clicked.is_none() && ctx.input(|i| i.pointer.any_pressed()) {
         close = true;
     }
@@ -209,7 +257,10 @@ const CHIP: f32 = 22.0;
 /// The panel while it asks; saves when told. Once a frame (with the preview's poll).
 pub fn frame(app: &mut CantusApp, ctx: &Context) {
     if app.grooves.preview.playing.is_some() && app.poll_groove_preview() {
-        crate::views::workspace_ticker::moving(ctx, crate::views::workspace_ticker::Reason::Audition);
+        crate::views::workspace_ticker::moving(
+            ctx,
+            crate::views::workspace_ticker::Reason::Audition,
+        );
     }
     let Some(mut st) = app.grooves.save.take() else {
         return;
@@ -221,9 +272,32 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
         return;
     }
     let screen = ctx.content_rect();
-    let h = (TITLE + GAP + LINE + GAP + FIELD + GAP + LINE + 2.0 * CHIP + 3.0 * GAP + LINE + 2.0 * CHIP + GAP + LINE + GAP + FIELD + GAP + LINE + GAP + 30.0 + PAD) * k;
+    let h = (TITLE
+        + GAP
+        + LINE
+        + GAP
+        + FIELD
+        + GAP
+        + LINE
+        + 2.0 * CHIP
+        + 3.0 * GAP
+        + LINE
+        + 2.0 * CHIP
+        + GAP
+        + LINE
+        + GAP
+        + FIELD
+        + GAP
+        + LINE
+        + GAP
+        + 30.0
+        + PAD)
+        * k;
     let size = vec2((W * k).min(screen.width() - 16.0), h);
-    let at = pos2(screen.center().x - size.x * 0.5, screen.top() + screen.height() * 0.16);
+    let at = pos2(
+        screen.center().x - size.x * 0.5,
+        screen.top() + screen.height() * 0.16,
+    );
     let rect = Rect::from_min_size(at, size);
     let mut save = false;
     let mut close = false;
@@ -234,45 +308,104 @@ pub fn frame(app: &mut CantusApp, ctx: &Context) {
             ui.set_min_size(rect.size());
             crate::kit::dialog::sheet(ui, rect, &s);
             let title = Rect::from_min_size(rect.min, vec2(rect.width(), TITLE * k));
-            let title_key = if st.editing.is_some() { "grooves.save.edit_title" } else { "grooves.save.title" };
+            let title_key = if st.editing.is_some() {
+                "grooves.save.edit_title"
+            } else {
+                "grooves.save.title"
+            };
             if crate::kit::dialog::head(ui, title, &s, Glyph::Rack, title_key) {
                 close = true;
             }
-            let inner = Rect::from_min_max(pos2(rect.left() + PAD * k, title.bottom() + GAP * k), pos2(rect.right() - PAD * k, rect.bottom() - PAD * k));
-            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).layout(egui::Layout::top_down(egui::Align::Min)));
+            let inner = Rect::from_min_max(
+                pos2(rect.left() + PAD * k, title.bottom() + GAP * k),
+                pos2(rect.right() - PAD * k, rect.bottom() - PAD * k),
+            );
+            let mut child = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(inner)
+                    .layout(egui::Layout::top_down(egui::Align::Min)),
+            );
             child.spacing_mut().item_spacing = vec2(0.0, GAP * k);
             let label = |ui: &mut egui::Ui, key: &str| {
-                let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), LINE * k), Sense::hover());
+                let (r, _) =
+                    ui.allocate_exact_size(vec2(ui.available_width(), LINE * k), Sense::hover());
                 with_brush(ui.painter(), |b| {
-                    let tx = Text::key(key, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER).policy(Policy::Elide(Elide::End));
+                    let tx = Text::key(key, Role::Label, s.t.text_dim)
+                        .align(Align2::LEFT_CENTER)
+                        .policy(Policy::Elide(Elide::End));
                     let _ = text::paint(b, r, &tx, s.tk());
                 });
             };
             label(&mut child, "grooves.save.name");
-            let (field, _) = child.allocate_exact_size(vec2(child.available_width(), s.d(FIELD)), Sense::hover());
-            let _ = crate::views::link_picker::search_field(&mut child, &mut st.name, Id::new("cantus-grooves-save-name"), "grooves.save.name_hint", &s, field, st.fresh);
+            let (field, _) = child
+                .allocate_exact_size(vec2(child.available_width(), s.d(FIELD)), Sense::hover());
+            let _ = crate::views::link_picker::search_field(
+                &mut child,
+                &mut st.name,
+                Id::new("cantus-grooves-save-name"),
+                "grooves.save.name_hint",
+                &s,
+                field,
+                st.fresh,
+            );
             // The style: none, or one of the library's.
             label(&mut child, "grooves.save.style");
-            let mut choices: Vec<(Option<String>, String)> = vec![(None, t("grooves.save.no_style"))];
-            choices.extend(STYLES.iter().map(|d| (Some(d.id.to_string()), crate::grooves::style_name(d.id))));
-            chips(&mut child, &s, "grooves-save-style", &choices, &mut st.style, 3);
+            let mut choices: Vec<(Option<String>, String)> =
+                vec![(None, t("grooves.save.no_style"))];
+            choices.extend(
+                STYLES
+                    .iter()
+                    .map(|d| (Some(d.id.to_string()), crate::grooves::style_name(d.id))),
+            );
+            chips(
+                &mut child,
+                &s,
+                "grooves-save-style",
+                &choices,
+                &mut st.style,
+                3,
+            );
             label(&mut child, "grooves.save.kind");
-            let kinds: Vec<(Option<SectionKind>, String)> = SectionKind::ALL.iter().map(|x| (Some(*x), t(&x.label_key()))).collect();
+            let kinds: Vec<(Option<SectionKind>, String)> = SectionKind::ALL
+                .iter()
+                .map(|x| (Some(*x), t(&x.label_key())))
+                .collect();
             let mut kind = Some(st.kind);
             chips(&mut child, &s, "grooves-save-kind", &kinds, &mut kind, 2);
             st.kind = kind.unwrap_or(SectionKind::Verse);
             label(&mut child, "grooves.save.tags");
-            let (tags, _) = child.allocate_exact_size(vec2(child.available_width(), s.d(FIELD)), Sense::hover());
-            let _ = crate::views::link_picker::search_field(&mut child, &mut st.tags, Id::new("cantus-grooves-save-tags"), "grooves.save.tags_hint", &s, tags, false);
-            let (note, _) = child.allocate_exact_size(vec2(child.available_width(), LINE * k), Sense::hover());
+            let (tags, _) = child
+                .allocate_exact_size(vec2(child.available_width(), s.d(FIELD)), Sense::hover());
+            let _ = crate::views::link_picker::search_field(
+                &mut child,
+                &mut st.tags,
+                Id::new("cantus-grooves-save-tags"),
+                "grooves.save.tags_hint",
+                &s,
+                tags,
+                false,
+            );
+            let (note, _) =
+                child.allocate_exact_size(vec2(child.available_width(), LINE * k), Sense::hover());
             let words = if st.unknown.is_empty() {
-                tf("grooves.save.hits", &[("n", &st.groove.hits.len()), ("bars", &crate::views::grooves_rows::length_words(&st.groove))])
+                tf(
+                    "grooves.save.hits",
+                    &[
+                        ("n", &st.groove.hits.len()),
+                        (
+                            "bars",
+                            &crate::views::grooves_rows::length_words(&st.groove),
+                        ),
+                    ],
+                )
             } else {
                 let keys: Vec<String> = st.unknown.iter().map(|k| k.to_string()).collect();
                 tf("grooves.save.unknown", &[("keys", &keys.join(", "))])
             };
             with_brush(child.painter(), |b| {
-                let tx = Text::new(&words, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER).policy(Policy::Elide(Elide::End));
+                let tx = Text::new(&words, Role::Label, s.t.text_dim)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End));
                 let _ = text::paint(b, note, &tx, s.tk());
             });
             let empty = st.name.trim().is_empty();
@@ -306,7 +439,12 @@ pub fn commit(app: &mut CantusApp, st: Saving) -> Option<DrumGroove> {
     g.name = st.name.trim().to_string();
     g.meta.style = st.style.clone().unwrap_or_default();
     g.meta.kind = st.kind;
-    g.meta.tags = st.tags.split_whitespace().take(12).map(|w| w.to_lowercase()).collect();
+    g.meta.tags = st
+        .tags
+        .split_whitespace()
+        .take(12)
+        .map(|w| w.to_lowercase())
+        .collect();
     if g.meta.tags.is_empty() {
         g.meta.tags.push("mine".into());
     }
@@ -334,13 +472,24 @@ pub fn commit(app: &mut CantusApp, st: Saving) -> Option<DrumGroove> {
 }
 
 /// A row of chips, one chosen (wrapping onto at most `lines` lines).
-fn chips<T: Clone + PartialEq>(ui: &mut egui::Ui, s: &Style, id: &str, choices: &[(Option<T>, String)], chosen: &mut Option<T>, lines: usize) {
+fn chips<T: Clone + PartialEq>(
+    ui: &mut egui::Ui,
+    s: &Style,
+    id: &str,
+    choices: &[(Option<T>, String)],
+    chosen: &mut Option<T>,
+    lines: usize,
+) {
     let k = s.k;
     let w = ui.available_width();
-    let (area, _) = ui.allocate_exact_size(vec2(w, (CHIP * lines as f32 + 5.0 * (lines as f32 - 1.0)) * k), Sense::hover());
+    let (area, _) = ui.allocate_exact_size(
+        vec2(w, (CHIP * lines as f32 + 5.0 * (lines as f32 - 1.0)) * k),
+        Sense::hover(),
+    );
     let (mut x, mut y) = (area.left(), area.top());
     for (i, (v, word)) in choices.iter().enumerate() {
-        let tw = text::measure(ui.ctx(), &Text::new(word, Role::Control, s.t.text), s.tk()).x + 16.0 * k;
+        let tw =
+            text::measure(ui.ctx(), &Text::new(word, Role::Control, s.t.text), s.tk()).x + 16.0 * k;
         if x + tw > area.right() {
             x = area.left();
             y += (CHIP + 5.0) * k;
@@ -348,7 +497,15 @@ fn chips<T: Clone + PartialEq>(ui: &mut egui::Ui, s: &Style, id: &str, choices: 
                 break;
             }
         }
-        let (r, rect) = crate::views::grooves_paint::chip(ui, s, pos2(x, y), Id::new((id, i)), word, None, chosen == v);
+        let (r, rect) = crate::views::grooves_paint::chip(
+            ui,
+            s,
+            pos2(x, y),
+            Id::new((id, i)),
+            word,
+            None,
+            chosen == v,
+        );
         if r.clicked() {
             *chosen = v.clone();
         }
@@ -358,14 +515,25 @@ fn chips<T: Clone + PartialEq>(ui: &mut egui::Ui, s: &Style, id: &str, choices: 
 
 /// The menu row *Save as groove…* (the piano roll's menu and the clip's): true when
 /// chosen (the panel then asks).
-pub fn menu_row(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId, selection: bool) -> bool {
+pub fn menu_row(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    track: TrackId,
+    clip: ClipId,
+    selection: bool,
+) -> bool {
     use crate::kit::menu::Item;
     use crate::kit::text::Src;
-    let notes = app.project().track(track).and_then(|t| t.clip(clip)).is_some_and(|c| c.audio.is_none() && c.automation.is_none() && !c.notes.is_empty());
+    let notes = app
+        .project()
+        .track(track)
+        .and_then(|t| t.clip(clip))
+        .is_some_and(|c| c.audio.is_none() && c.automation.is_none() && !c.notes.is_empty());
     if !notes {
         return false;
     }
-    let (_, clicks) = crate::kit::widgets::menu_list(ui, &[Item::action(Src::Key("grooves.save_as"))], 220.0);
+    let (_, clicks) =
+        crate::kit::widgets::menu_list(ui, &[Item::action(Src::Key("grooves.save_as"))], 220.0);
     if clicks.clicked.is_some() {
         ask_from_clip(app, track, clip, selection);
         return true;

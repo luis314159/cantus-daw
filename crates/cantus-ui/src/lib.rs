@@ -38,8 +38,8 @@ pub mod docs;
 pub mod drive; // r39:ux-a — what drives a control, in words (ADR 0109)
 pub mod font_fallback;
 pub mod freeze;
-pub mod grooves; // r46:grooves (ADR 0178): the groove library in the app
 pub mod gestures;
+pub mod grooves; // r46:grooves (ADR 0178): the groove library in the app
 pub mod hosted_inst;
 pub mod hosted_view;
 pub mod i18n;

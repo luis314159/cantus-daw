@@ -35,7 +35,11 @@ fn song(inst: InstrumentSpec, bpm: f64, meter: TimeSignature) -> Project {
 
 /// The notes one groove's turn plays: a groove twice; a fill after a bar of `verse`,
 /// landing on a crash and a kick. In song ticks, from 0; and where the turn ends.
-fn turn(g: &DrumGroove, verse: Option<&DrumGroove>, map: &cantus_core::drumgroove_kit::KitMap) -> (Vec<(Ticks, Ticks, u8, u8)>, Ticks) {
+fn turn(
+    g: &DrumGroove,
+    verse: Option<&DrumGroove>,
+    map: &cantus_core::drumgroove_kit::KitMap,
+) -> (Vec<(Ticks, Ticks, u8, u8)>, Ticks) {
     let mut out = Vec::new();
     let mut put = |at: Ticks, x: &DrumGroove, until: Option<Ticks>| {
         for n in place(x, map, at).notes {
@@ -70,7 +74,13 @@ fn turn(g: &DrumGroove, verse: Option<&DrumGroove>, map: &cantus_core::drumgroov
     (out, land + bar)
 }
 
-fn render_turn(inst: &InstrumentSpec, bpm: f64, meter: TimeSignature, notes: &[(Ticks, Ticks, u8, u8)], end: Ticks) -> Vec<f32> {
+fn render_turn(
+    inst: &InstrumentSpec,
+    bpm: f64,
+    meter: TimeSignature,
+    notes: &[(Ticks, Ticks, u8, u8)],
+    end: Ticks,
+) -> Vec<f32> {
     let mut p = song(inst.clone(), bpm, meter);
     let mut c = p.make_clip("g", Ticks::ZERO, end);
     for &(s, l, k, v) in notes {
@@ -81,28 +91,54 @@ fn render_turn(inst: &InstrumentSpec, bpm: f64, meter: TimeSignature, notes: &[(
     p.tracks[0].clips.push(c);
     let mut snap = Snapshot::compile(&p, 1);
     let _ = SampleCache::new().attach(&mut snap);
-    render(Arc::new(snap), &RenderOptions { sample_rate: RATE, end: Some(end), tail_seconds: 0.6, ..Default::default() })
-        .unwrap()
-        .samples
+    render(
+        Arc::new(snap),
+        &RenderOptions {
+            sample_rate: RATE,
+            end: Some(end),
+            tail_seconds: 0.6,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .samples
 }
 
 fn mp3(path: &Path, x: &[f32]) {
     let peak = x.iter().fold(0f32, |m, v| m.max(v.abs())).max(1e-9);
     let g = cantus_dsp::math::powf(10f32, -1.0 / 20.0) / peak;
-    let a = cantus_export::process::Audio { rate: RATE, channels: 2, samples: x.iter().map(|v| v * g).collect() };
+    let a = cantus_export::process::Audio {
+        rate: RATE,
+        channels: 2,
+        samples: x.iter().map(|v| v * g).collect(),
+    };
     let mut f = std::io::Cursor::new(Vec::new());
-    cantus_export::encode::mp3(&mut f, &a, cantus_export::settings::Mp3Mode::Vbr(2), &Default::default(), "Cantus", &mut |_| true).unwrap();
+    cantus_export::encode::mp3(
+        &mut f,
+        &a,
+        cantus_export::settings::Mp3Mode::Vbr(2),
+        &Default::default(),
+        "Cantus",
+        &mut |_| true,
+    )
+    .unwrap();
     std::fs::write(path, f.into_inner()).unwrap();
 }
 
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
 }
 
 /// The Spanish name a groove carries in the locale file (`grooves.name.<key>`).
 fn spanish(es: &str, g: &DrumGroove) -> String {
     let key = format!("grooves.name.{} = ", g.id.replace(['/', '-'], "_"));
-    es.lines().find_map(|l| l.strip_prefix(&key)).unwrap_or(&g.name).to_string()
+    es.lines()
+        .find_map(|l| l.strip_prefix(&key))
+        .unwrap_or(&g.name)
+        .to_string()
 }
 
 fn main() {
@@ -113,14 +149,33 @@ fn main() {
     let es = include_str!("../locales/areas/grooves.es.txt");
     let lib = GrooveLib::builtin();
     let kits = [
-        ("tympanum", "Tympanum · Studio", cantus_ui::grooves::tympanum_spec()),
-        ("gm", "General MIDI (Pulsus Studio)", InstrumentSpec::Pulsus(PulsusParams::studio())),
+        (
+            "tympanum",
+            "Tympanum · Studio",
+            cantus_ui::grooves::tympanum_spec(),
+        ),
+        (
+            "gm",
+            "General MIDI (Pulsus Studio)",
+            InstrumentSpec::Pulsus(PulsusParams::studio()),
+        ),
     ];
     let mut index = String::new();
-    for def in STYLES.iter().filter(|d| only.is_empty() || only.iter().any(|o| o == d.id)) {
-        let grooves: Vec<&DrumGroove> = lib.all().iter().filter(|g| g.meta.style == def.id).collect();
-        let Some(first) = grooves.first() else { continue };
-        let bpm = (((first.meta.tempo.min as f64 + first.meta.tempo.max as f64) / 2.0) / 5.0).round() * 5.0;
+    for def in STYLES
+        .iter()
+        .filter(|d| only.is_empty() || only.iter().any(|o| o == d.id))
+    {
+        let grooves: Vec<&DrumGroove> = lib
+            .all()
+            .iter()
+            .filter(|g| g.meta.style == def.id)
+            .collect();
+        let Some(first) = grooves.first() else {
+            continue;
+        };
+        let bpm = (((first.meta.tempo.min as f64 + first.meta.tempo.max as f64) / 2.0) / 5.0)
+            .round()
+            * 5.0;
         let meter = first.meta.meter;
         let verse = lib.grooves_of(def.id, SectionKind::Verse).first().copied();
         let spb = 60.0 / bpm / PPQ as f64;
@@ -140,11 +195,21 @@ fn main() {
                 all.extend(std::iter::repeat_n(0.0, (GAP * RATE as f64) as usize * 2));
             }
             mp3(&out.join(format!("{}-{kid}.mp3", def.id)), &all);
-            println!("{} {kid}: {} grooves, {:.0} s", def.id, grooves.len(), all.len() as f64 / 2.0 / RATE as f64);
+            println!(
+                "{} {kid}: {} grooves, {:.0} s",
+                def.id,
+                grooves.len(),
+                all.len() as f64 / 2.0 / RATE as f64
+            );
         }
         let mut h = String::new();
         let title = format!("{} — {} BPM, {}", spanish_style(es, def.id), bpm, meter);
-        let _ = write!(h, "<!doctype html><meta charset=utf-8><title>{}</title><style>{CSS}</style><h1>{}</h1>", esc(&title), esc(&title));
+        let _ = write!(
+            h,
+            "<!doctype html><meta charset=utf-8><title>{}</title><style>{CSS}</style><h1>{}</h1>",
+            esc(&title),
+            esc(&title)
+        );
         let _ = write!(h, "<p class=sub>Grooves de Cantus (CC0). Cada fila suena sola; los rellenos, tras un compás del verso, caen en un crash. <a href=index.html>Todos los estilos</a></p>");
         let _ = write!(h, "<table><tr><th>Groove</th><th>Sección</th><th>Largo</th><th>Tempo</th><th>Int.</th><th>Etiquetas</th>");
         for (_, name, _) in &kits {
@@ -166,7 +231,13 @@ fn main() {
         }
         let _ = write!(h, "</table><script>{JS}</script>");
         std::fs::write(out.join(format!("{}.html", def.id)), h).unwrap();
-        let _ = write!(index, "<li><a href=\"{}.html\">{}</a> <small>({} grooves, {bpm} BPM, {meter})</small></li>", def.id, esc(&spanish_style(es, def.id)), grooves.len());
+        let _ = write!(
+            index,
+            "<li><a href=\"{}.html\">{}</a> <small>({} grooves, {bpm} BPM, {meter})</small></li>",
+            def.id,
+            esc(&spanish_style(es, def.id)),
+            grooves.len()
+        );
     }
     let page = format!("<!doctype html><meta charset=utf-8><title>Grooves de Cantus</title><style>{CSS}</style><h1>Grooves de Cantus — para escuchar</h1><p class=sub>Cada estilo en Tympanum (Studio) y en un kit General MIDI. Escritos para Cantus, CC0.</p><ul>{index}</ul>");
     std::fs::write(out.join("index.html"), page).unwrap();
@@ -175,7 +246,10 @@ fn main() {
 
 fn spanish_style(es: &str, id: &str) -> String {
     let key = format!("grooves.style.{} = ", id.replace('-', "_"));
-    es.lines().find_map(|l| l.strip_prefix(&key)).unwrap_or(id).to_string()
+    es.lines()
+        .find_map(|l| l.strip_prefix(&key))
+        .unwrap_or(id)
+        .to_string()
 }
 
 const CSS: &str = "body{font:15px system-ui,sans-serif;background:#151b26;color:#e3e8ed;margin:24px}h1{font-size:22px}a{color:#7ea2f6}.sub{color:#bbbfc8}table{border-collapse:collapse;width:100%}td,th{padding:6px 8px;border-bottom:1px solid #273141;text-align:left;vertical-align:middle}th{color:#bbbfc8;font-weight:600;position:sticky;top:0;background:#1e2736}tr.fill td{background:#181e29}small{color:#97a5bf}button{font-size:15px;width:44px;height:30px;border:0;border-radius:6px;background:#2e3847;color:#e3e8ed;cursor:pointer}button.on{background:#7ea2f6;color:#121723}";

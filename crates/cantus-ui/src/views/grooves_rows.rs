@@ -92,7 +92,11 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
     let mut drawn: Vec<(Row, Rect)> = Vec::new();
     let shown = scroll.show_viewport(&mut child, |ui, view| {
         ui.set_height(total);
-        let (top, left, w) = (ui.max_rect().top(), ui.max_rect().left(), ui.max_rect().width());
+        let (top, left, w) = (
+            ui.max_rect().top(),
+            ui.max_rect().left(),
+            ui.max_rect().width(),
+        );
         for (i, r) in list.iter().enumerate() {
             let h = height(r, selected.as_deref()) * k;
             if ys[i] + h < view.min.y || ys[i] > view.max.y {
@@ -107,8 +111,13 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
             };
             let resp = ui.interact(rect, id, sense);
             if let Row::Groove(gid) = r {
-                let button = Rect::from_center_size(pos2(rect.left() + 20.0 * k, rect.top() + 15.0 * k), vec2(20.0 * k, 20.0 * k));
-                let on_button = resp.interact_pointer_pos().is_some_and(|p| button.contains(p));
+                let button = Rect::from_center_size(
+                    pos2(rect.left() + 20.0 * k, rect.top() + 15.0 * k),
+                    vec2(20.0 * k, 20.0 * k),
+                );
+                let on_button = resp
+                    .interact_pointer_pos()
+                    .is_some_and(|p| button.contains(p));
                 // The button only hears (two quick clicks on it start and stop, never place).
                 if on_button {
                     if resp.clicked() {
@@ -127,7 +136,12 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
                 }
                 if resp.hovered() {
                     if let Some(g) = lib.get(gid) {
-                        hint::set_text(ui.ctx(), &crate::grooves::display_name(g), &t("grooves.row_tip"), Caps::NONE);
+                        hint::set_text(
+                            ui.ctx(),
+                            &crate::grooves::display_name(g),
+                            &t("grooves.row_tip"),
+                            Caps::NONE,
+                        );
                     }
                 }
             } else if resp.clicked() {
@@ -154,15 +168,30 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
                     }
                     Row::Style(id, n, m) => {
                         let open = app.grooves.open.contains(id.as_str());
-                        style_row(b, s, *rect, &crate::grooves::style_name(id), &format!("{m} · {n}"), open);
+                        style_row(
+                            b,
+                            s,
+                            *rect,
+                            &crate::grooves::style_name(id),
+                            &format!("{m} · {n}"),
+                            open,
+                        );
                     }
                     Row::Kind(kind, n) => {
                         let words = format!("{} · {n}", t(&kind.label_key()));
-                        let tx = Text::new(&words, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
-                        let wr = Rect::from_min_max(pos2(rect.left() + 22.0 * k, rect.top()), rect.max);
+                        let tx =
+                            Text::new(&words, Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
+                        let wr =
+                            Rect::from_min_max(pos2(rect.left() + 22.0 * k, rect.top()), rect.max);
                         let tw = text::measure(b.ctx(), &tx, s.tk()).x;
                         let _ = text::paint(b, wr, &tx, s.tk());
-                        b.hline(wr.left() + tw + 6.0 * k, rect.right() - PAD * k, rect.center().y, b.px(), s.t.grid_strong);
+                        b.hline(
+                            wr.left() + tw + 6.0 * k,
+                            rect.right() - PAD * k,
+                            rect.center().y,
+                            b.px(),
+                            s.t.grid_strong,
+                        );
                     }
                     Row::Groove(gid) => {
                         if let Some(g) = lib.get(gid) {
@@ -193,7 +222,15 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
     if len < 1.0 {
         app.grooves.lane = Some(lane);
         let mut start = shown.state.offset.y / content;
-        if crate::kit::widgets::scrollbar(ui, lane, Id::new("cantus-grooves-scroll"), &mut start, len).dragged() {
+        if crate::kit::widgets::scrollbar(
+            ui,
+            lane,
+            Id::new("cantus-grooves-scroll"),
+            &mut start,
+            len,
+        )
+        .dragged()
+        {
             app.grooves.scroll_to = Some(start * content);
         }
     }
@@ -210,28 +247,64 @@ fn toggle(set: &mut std::collections::BTreeSet<String>, id: &str) {
 fn style_row(b: &mut Brush, s: &Style, r: Rect, name: &str, meta: &str, open: bool) {
     let k = s.k;
     if open {
-        b.rrect(r.shrink2(vec2(4.0 * k, 0.5 * k)), s.r(3.0), Fill::Solid(s.t.deck_title));
+        b.rrect(
+            r.shrink2(vec2(4.0 * k, 0.5 * k)),
+            s.r(3.0),
+            Fill::Solid(s.t.deck_title),
+        );
     }
     let c = pos2(r.left() + 14.0 * k, r.center().y);
     let ink = if open { s.t.text } else { s.t.text_dim };
     let tri = if open {
-        [pos2(c.x - 3.5 * k, c.y - 2.0 * k), pos2(c.x + 3.5 * k, c.y - 2.0 * k), pos2(c.x, c.y + 2.5 * k)]
+        [
+            pos2(c.x - 3.5 * k, c.y - 2.0 * k),
+            pos2(c.x + 3.5 * k, c.y - 2.0 * k),
+            pos2(c.x, c.y + 2.5 * k),
+        ]
     } else {
-        [pos2(c.x - 2.0 * k, c.y - 3.5 * k), pos2(c.x - 2.0 * k, c.y + 3.5 * k), pos2(c.x + 2.5 * k, c.y)]
+        [
+            pos2(c.x - 2.0 * k, c.y - 3.5 * k),
+            pos2(c.x - 2.0 * k, c.y + 3.5 * k),
+            pos2(c.x + 2.5 * k, c.y),
+        ]
     };
     b.polygon(&tri, ink);
     let m = Text::new(meta, Role::Label, s.t.text_dim).align(Align2::RIGHT_CENTER);
     let mw = text::measure(b.ctx(), &m, s.tk()).x;
-    let _ = text::paint(b, Rect::from_min_max(pos2(r.right() - PAD * k - mw - 1.0, r.top()), pos2(r.right() - PAD * k, r.bottom())), &m, s.tk());
+    let _ = text::paint(
+        b,
+        Rect::from_min_max(
+            pos2(r.right() - PAD * k - mw - 1.0, r.top()),
+            pos2(r.right() - PAD * k, r.bottom()),
+        ),
+        &m,
+        s.tk(),
+    );
     let n = Text::new(name, Role::Body, s.t.text)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(Elide::End));
-    let _ = text::paint(b, Rect::from_min_max(pos2(r.left() + 24.0 * k, r.top()), pos2(r.right() - PAD * k - mw - 8.0 * k, r.bottom())), &n, s.tk());
+    let _ = text::paint(
+        b,
+        Rect::from_min_max(
+            pos2(r.left() + 24.0 * k, r.top()),
+            pos2(r.right() - PAD * k - mw - 8.0 * k, r.bottom()),
+        ),
+        &n,
+        s.tk(),
+    );
 }
 
 /// A groove's row: the button, the name, its length, tempo range and intensity, the
 /// thumbnail; chosen, its tags under them.
-fn groove_row(b: &mut Brush, s: &Style, r: Rect, g: &DrumGroove, sel: bool, on: bool, phase: Option<f32>) {
+fn groove_row(
+    b: &mut Brush,
+    s: &Style,
+    r: Rect,
+    g: &DrumGroove,
+    sel: bool,
+    on: bool,
+    phase: Option<f32>,
+) {
     let k = s.k;
     if sel {
         let rr = r.shrink2(vec2(4.0 * k, 1.0 * k));
@@ -241,32 +314,65 @@ fn groove_row(b: &mut Brush, s: &Style, r: Rect, g: &DrumGroove, sel: bool, on: 
     let c = pos2(r.left() + 20.0 * k, r.top() + 15.0 * k);
     if on {
         b.circle(c, 9.0 * k, Fill::Solid(s.t.selection));
-        glyph::paint(b, Rect::from_center_size(c, vec2(8.0 * k, 8.0 * k)), Glyph::Stop, s.t.primary_ink);
+        glyph::paint(
+            b,
+            Rect::from_center_size(c, vec2(8.0 * k, 8.0 * k)),
+            Glyph::Stop,
+            s.t.primary_ink,
+        );
     } else {
         b.circle_stroke(c, 9.0 * k, b.px(), s.t.edge);
-        glyph::paint(b, Rect::from_center_size(c + vec2(1.0 * k, 0.0), vec2(9.0 * k, 9.0 * k)), Glyph::Play, s.t.text_dim);
+        glyph::paint(
+            b,
+            Rect::from_center_size(c + vec2(1.0 * k, 0.0), vec2(9.0 * k, 9.0 * k)),
+            Glyph::Play,
+            s.t.text_dim,
+        );
     }
-    let thumb_r = Rect::from_min_size(pos2(r.right() - 112.0 * k, r.top() + 6.0 * k), vec2(100.0 * k, 28.0 * k));
-    let words_r = Rect::from_min_max(pos2(r.left() + 36.0 * k, r.top() + 2.0 * k), pos2(thumb_r.left() - 6.0 * k, r.top() + 22.0 * k));
+    let thumb_r = Rect::from_min_size(
+        pos2(r.right() - 112.0 * k, r.top() + 6.0 * k),
+        vec2(100.0 * k, 28.0 * k),
+    );
+    let words_r = Rect::from_min_max(
+        pos2(r.left() + 36.0 * k, r.top() + 2.0 * k),
+        pos2(thumb_r.left() - 6.0 * k, r.top() + 22.0 * k),
+    );
     let name = crate::grooves::display_name(g);
     let n = Text::new(&name, Role::Body, s.t.text)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(Elide::End));
     let _ = text::paint(b, words_r, &n, s.tk());
-    let meta = format!("{} · {}–{} BPM", length_words(g), g.meta.tempo.min, g.meta.tempo.max);
+    let meta = format!(
+        "{} · {}–{} BPM",
+        length_words(g),
+        g.meta.tempo.min,
+        g.meta.tempo.max
+    );
     let m = Text::new(&meta, Role::Label, s.t.text_dim)
         .align(Align2::LEFT_CENTER)
         .policy(Policy::Elide(Elide::End));
-    let mr = Rect::from_min_max(pos2(words_r.left(), r.top() + 22.0 * k), pos2(words_r.right() - 26.0 * k, r.top() + 38.0 * k));
+    let mr = Rect::from_min_max(
+        pos2(words_r.left(), r.top() + 22.0 * k),
+        pos2(words_r.right() - 26.0 * k, r.top() + 38.0 * k),
+    );
     let mw = text::measure(b.ctx(), &m, s.tk()).x.min(mr.width());
     let _ = text::paint(b, mr, &m, s.tk());
-    pips(b, s, pos2(mr.left() + mw + 7.0 * k, mr.center().y + 4.0 * k), g.meta.intensity);
+    pips(
+        b,
+        s,
+        pos2(mr.left() + mw + 7.0 * k, mr.center().y + 4.0 * k),
+        g.meta.intensity,
+    );
     thumbnail(b, s, thumb_r, g, sel, phase);
     if sel {
         let mut x = words_r.left();
         for tag in g.meta.tags.iter().take(4) {
-            let key = format!("grooves.tag.{}", tag.replace('-', "_"));
-            let word = if crate::i18n::has(crate::i18n::Locale::En, &key) { t(&key) } else { tag.clone() };
+            let key = format!("grooves.tag.{}", tag.replace(['-', '.'], "_"));
+            let word = if crate::i18n::has(crate::i18n::Locale::En, &key) {
+                t(&key)
+            } else {
+                tag.clone()
+            };
             let tx = Text::new(&word, Role::Label, s.t.text_dim).align(Align2::CENTER_CENTER);
             let w = text::measure(b.ctx(), &tx, s.tk()).x + 12.0 * k;
             if x + w > r.right() - PAD * k {
@@ -285,14 +391,27 @@ fn pips(b: &mut Brush, s: &Style, base: Pos2, n: u8) {
     let k = s.k;
     for i in 0..5u8 {
         let h = (3.0 + i as f32 * 1.6) * k;
-        let r = Rect::from_min_max(pos2(base.x + i as f32 * 4.5 * k, base.y - h), pos2(base.x + i as f32 * 4.5 * k + 3.0 * k, base.y));
-        b.rect(r, Fill::Solid(if i < n { s.t.selection } else { s.t.grid_bar }));
+        let r = Rect::from_min_max(
+            pos2(base.x + i as f32 * 4.5 * k, base.y - h),
+            pos2(base.x + i as f32 * 4.5 * k + 3.0 * k, base.y),
+        );
+        b.rect(
+            r,
+            Fill::Solid(if i < n { s.t.selection } else { s.t.grid_bar }),
+        );
     }
 }
 
 /// A groove's thumbnail: three lanes, a stroke a tick as tall and strong as it is loud, the
 /// bars marked, and the preview's place.
-pub fn thumbnail(b: &mut Brush, s: &Style, r: Rect, g: &DrumGroove, accent: bool, phase: Option<f32>) {
+pub fn thumbnail(
+    b: &mut Brush,
+    s: &Style,
+    r: Rect,
+    g: &DrumGroove,
+    accent: bool,
+    phase: Option<f32>,
+) {
     let k = s.k;
     b.rrect(r, s.r(3.0), Fill::Solid(s.t.ink));
     let bars = (g.length.0 as f32 / g.bar().0.max(1) as f32).max(0.25);
@@ -301,7 +420,13 @@ pub fn thumbnail(b: &mut Brush, s: &Style, r: Rect, g: &DrumGroove, accent: bool
     let mut x = 1.0;
     while x < bars {
         let px = inner.left() + inner.width() * x / bars;
-        b.vline(px, r.top() + 2.0 * k, r.bottom() - 2.0 * k, b.px(), s.t.grid_bar);
+        b.vline(
+            px,
+            r.top() + 2.0 * k,
+            r.bottom() - 2.0 * k,
+            b.px(),
+            s.t.grid_bar,
+        );
         x += 1.0;
     }
     let lane_h = inner.height() / 3.0;
@@ -316,20 +441,41 @@ pub fn thumbnail(b: &mut Brush, s: &Style, r: Rect, g: &DrumGroove, accent: bool
         let px = inner.left() + inner.width() * (h.at.0 as f32 / span).clamp(0.0, 1.0);
         let bottom = inner.top() + (lane + 1.0) * lane_h - 0.5 * k;
         let top = inner.top() + lane * lane_h + lane_h * (1.0 - v) * 0.7;
-        b.segment(pos2(px, top), pos2(px, bottom), 1.3 * k, with_alpha(ink, 0.35 + 0.65 * v), false);
+        b.segment(
+            pos2(px, top),
+            pos2(px, bottom),
+            1.3 * k,
+            with_alpha(ink, 0.35 + 0.65 * v),
+            false,
+        );
     }
     if let Some(p) = phase {
         let px = inner.left() + inner.width() * p;
-        b.vline(px, r.top() + 1.0 * k, r.bottom() - 1.0 * k, 1.2 * k, s.t.text);
+        b.vline(
+            px,
+            r.top() + 1.0 * k,
+            r.bottom() - 1.0 * k,
+            1.2 * k,
+            s.t.text,
+        );
     }
 }
 
 /// While a groove is dragged: its chip at the pointer and, where it would land on the
 /// arrangement, a ghost (dimmed where nothing would happen).
-pub fn drag_feedback(ctx: &Context, _app: &CantusApp, g: &DrumGroove, at: Pos2, landing: Option<&Landing>) {
+pub fn drag_feedback(
+    ctx: &Context,
+    _app: &CantusApp,
+    g: &DrumGroove,
+    at: Pos2,
+    landing: Option<&Landing>,
+) {
     let s = Style::current();
     let k = s.k;
-    let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Tooltip, Id::new("cantus-grooves-drag")));
+    let painter = ctx.layer_painter(egui::LayerId::new(
+        egui::Order::Tooltip,
+        Id::new("cantus-grooves-drag"),
+    ));
     let colour: Color32 = s.t.selection;
     with_brush(&painter, |b| {
         let ghost = match landing {
@@ -339,11 +485,24 @@ pub fn drag_feedback(ctx: &Context, _app: &CantusApp, g: &DrumGroove, at: Pos2, 
         if let Some(gr) = ghost {
             b.rrect(gr, s.r(3.0), Fill::Solid(with_alpha(colour, 0.30)));
             b.rrect_stroke(gr, s.r(3.0), 1.5 * k, s.t.focus);
-            thumbnail(b, &s, gr.shrink2(vec2(4.0 * k, (gr.height() * 0.2).min(8.0 * k))), g, true, None);
+            thumbnail(
+                b,
+                &s,
+                gr.shrink2(vec2(4.0 * k, (gr.height() * 0.2).min(8.0 * k))),
+                g,
+                true,
+                None,
+            );
         }
         let words = match landing {
-            Some(Landing::NewTrack(..)) => tf("grooves.drop_new", &[("name", &crate::grooves::display_name(g))]),
-            Some(Landing::Clip(..)) => tf("grooves.drop_clip", &[("name", &crate::grooves::display_name(g))]),
+            Some(Landing::NewTrack(..)) => tf(
+                "grooves.drop_new",
+                &[("name", &crate::grooves::display_name(g))],
+            ),
+            Some(Landing::Clip(..)) => tf(
+                "grooves.drop_clip",
+                &[("name", &crate::grooves::display_name(g))],
+            ),
             _ => crate::grooves::display_name(g),
         };
         let label = Text::new(&words, Role::Body, s.t.text);
@@ -353,6 +512,13 @@ pub fn drag_feedback(ctx: &Context, _app: &CantusApp, g: &DrumGroove, at: Pos2, 
         b.rrect(chip, s.r(4.0), Fill::Solid(with_alpha(s.t.menu, a)));
         b.rrect_stroke(chip, s.r(4.0), b.px(), with_alpha(colour, a));
         let tr = chip.shrink2(vec2(10.0 * k, 0.0));
-        let _ = text::paint(b, tr, &label.align(Align2::LEFT_CENTER).policy(Policy::Elide(Elide::End)), s.tk());
+        let _ = text::paint(
+            b,
+            tr,
+            &label
+                .align(Align2::LEFT_CENTER)
+                .policy(Policy::Elide(Elide::End)),
+            s.tk(),
+        );
     });
 }

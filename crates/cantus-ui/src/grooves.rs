@@ -201,7 +201,12 @@ pub fn display_name(g: &DrumGroove) -> String {
 }
 
 /// The notes a groove writes on a track's kit, from `origin` (content ticks of a clip).
-fn notes_for(app: &mut CantusApp, g: &DrumGroove, map: &KitMap, origin: Ticks) -> (Vec<cantus_core::Note>, Vec<Role>) {
+fn notes_for(
+    app: &mut CantusApp,
+    g: &DrumGroove,
+    map: &KitMap,
+    origin: Ticks,
+) -> (Vec<cantus_core::Note>, Vec<Role>) {
     let placed = place(g, map, origin);
     let notes = placed
         .notes
@@ -217,7 +222,9 @@ impl CantusApp {
     /// `self.grooves.missing` for the panel to say.
     pub fn place_groove(&mut self, g: &DrumGroove, track: TrackId, at: Ticks) -> Option<ClipRef> {
         let map = kit_map(self.project().track(track)?);
-        let mut clip = self.bus.new_clip(clip_name(g), at.max(Ticks::ZERO), g.length);
+        let mut clip = self
+            .bus
+            .new_clip(clip_name(g), at.max(Ticks::ZERO), g.length);
         let (notes, missing) = notes_for(self, g, &map, Ticks::ZERO);
         clip.notes = notes;
         let id = clip.id;
@@ -241,7 +248,9 @@ impl CantusApp {
         let track = new_drum_track(self);
         let tid = track.id;
         let map = kit_map(&track);
-        let mut clip = self.bus.new_clip(clip_name(g), at.max(Ticks::ZERO), g.length);
+        let mut clip = self
+            .bus
+            .new_clip(clip_name(g), at.max(Ticks::ZERO), g.length);
         let (notes, missing) = notes_for(self, g, &map, Ticks::ZERO);
         clip.notes = notes;
         let id = clip.id;
@@ -270,7 +279,13 @@ impl CantusApp {
 
     /// Write `g`'s notes into an existing clip from `content_at` (the clip's own ticks: a
     /// drop on the piano roll or the drum grid), in one undo step.
-    pub fn place_groove_in_clip(&mut self, g: &DrumGroove, track: TrackId, clip: ClipId, content_at: Ticks) -> bool {
+    pub fn place_groove_in_clip(
+        &mut self,
+        g: &DrumGroove,
+        track: TrackId,
+        clip: ClipId,
+        content_at: Ticks,
+    ) -> bool {
         let Some(t) = self.project().track(track) else {
             return false;
         };
@@ -322,3 +337,118 @@ impl CantusApp {
 #[path = "grooves_preview.rs"]
 mod preview;
 pub use preview::{preview_project, Preview, PREVIEW_SECONDS};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cantus_core::drumgroove_lib::GrooveLib;
+
+    #[test]
+    fn a_name_becomes_a_safe_file_name() {
+        assert_eq!(slug("Mi verso con aro"), "mi-verso-con-aro");
+        assert_eq!(slug("  Ñandú — 6/8!  "), "nandu-6-8");
+        assert_eq!(slug("///"), "groove");
+    }
+
+    #[test]
+    fn saved_grooves_are_read_back_by_file_name_and_renamed() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut g = GrooveLib::builtin().get("rock/verse-a").unwrap().clone();
+        g.name = "My beat".into();
+        g.id = String::new();
+        let a = save_user_to(dir.path(), &g).unwrap();
+        assert_eq!(a.id, "mine/my-beat");
+        // A second of the same name takes a number, never the first's file.
+        let b = save_user_to(dir.path(), &g).unwrap();
+        assert_eq!(b.id, "mine/my-beat-2");
+        let all = load_user_from(dir.path());
+        assert_eq!(
+            all.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(),
+            ["mine/my-beat", "mine/my-beat-2"]
+        );
+        assert_eq!(all[0].hits, g.hits, "the hits read back exactly");
+        // Saving the first again under its own id keeps its file.
+        assert_eq!(save_user_to(dir.path(), &a).unwrap().id, a.id);
+        let r = rename_user(dir.path(), &b, "Second").unwrap();
+        assert_eq!(r.id, "mine/second");
+        let ids: Vec<String> = load_user_from(dir.path())
+            .into_iter()
+            .map(|g| g.id)
+            .collect();
+        assert_eq!(ids, ["mine/my-beat", "mine/second"]);
+        delete_user(dir.path(), "mine/second").unwrap();
+        assert_eq!(load_user_from(dir.path()).len(), 1);
+    }
+
+    #[test]
+    fn the_list_shows_shelves_styles_and_an_open_style_s_grooves_by_kind() {
+        use crate::views::grooves::{rows, GrooveBrowser, Row};
+        let lib = GrooveLib::builtin();
+        let mut st = GrooveBrowser::default();
+        let closed = rows(lib, &st, 120.0);
+        assert!(matches!(closed[0], Row::Family(_)));
+        assert!(
+            closed.iter().all(|r| !matches!(r, Row::Groove(_))),
+            "styles closed: no grooves"
+        );
+        assert_eq!(
+            closed
+                .iter()
+                .filter(|r| matches!(r, Row::Style(..)))
+                .count(),
+            25
+        );
+        st.open.insert("rock".into());
+        let open = rows(lib, &st, 120.0);
+        let first_groove = open
+            .iter()
+            .position(|r| matches!(r, Row::Groove(_)))
+            .unwrap();
+        assert!(matches!(open[first_groove - 1], Row::Kind(..)));
+        // Words search every style.
+        st.open.clear();
+        st.text = "bossa".into();
+        assert!(rows(lib, &st, 120.0)
+            .iter()
+            .any(|r| matches!(r, Row::Groove(id) if id.starts_with("bossa/"))));
+        // Fills only.
+        st.text.clear();
+        st.kind = Some(cantus_core::drumgroove::SectionKind::Fill);
+        st.open.insert("rock".into());
+        let fills = rows(lib, &st, 120.0);
+        assert!(fills
+            .iter()
+            .filter_map(|r| match r {
+                Row::Groove(id) => lib.get(id),
+                _ => None,
+            })
+            .all(|g| g.is_fill()));
+    }
+
+    #[test]
+    fn every_built_in_groove_and_style_is_named_in_both_languages() {
+        for g in GrooveLib::builtin().all() {
+            let key = format!("grooves.name.{}", g.id.replace(['/', '-'], "_"));
+            for l in [crate::i18n::Locale::En, crate::i18n::Locale::Es] {
+                assert!(crate::i18n::has(l, &key), "{key} in {l:?}");
+                for tag in &g.meta.tags {
+                    let k = format!("grooves.tag.{}", tag.replace(['-', '.'], "_"));
+                    assert!(crate::i18n::has(l, &k), "{k} in {l:?}");
+                }
+            }
+        }
+        for s in cantus_core::drumgroove_lib::STYLES {
+            assert!(
+                crate::i18n::has(crate::i18n::Locale::Es, &s.label_key()),
+                "{}",
+                s.id
+            );
+        }
+        for r in Role::ALL {
+            assert!(
+                crate::i18n::has(crate::i18n::Locale::Es, &r.label_key()),
+                "{r}"
+            );
+        }
+    }
+}

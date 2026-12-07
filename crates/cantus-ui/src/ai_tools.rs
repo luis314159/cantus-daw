@@ -14,6 +14,8 @@ pub mod audio_editor;
 pub mod drums; // r37:drums — split_kit_outputs, set_pad_chain, make_kit_from_folder (ADR 0100)
 #[path = "ai_tools_external.rs"] // r36:external
 pub mod external; // r36:external — external units and surfaces (ADR 0094, 0095)
+#[path = "ai_tools_grooves.rs"] // r46:grooves
+pub mod grooves; // r46:grooves — find_grooves, place_groove (ADR 0178)
 #[path = "ai_tools_library.rs"] // r37:library
 pub mod library;
 #[path = "ai_tools_listen.rs"]
@@ -30,8 +32,6 @@ pub mod record; // r36:record — prepare_to_record, leave_recording_mode, get_r
 pub mod stems;
 #[path = "ai_tools_transcribe.rs"]
 pub mod transcribe;
-#[path = "ai_tools_grooves.rs"] // r46:grooves
-pub mod grooves; // r46:grooves — find_grooves, place_groove (ADR 0178)
 #[path = "ai_tools_video.rs"] // r35:video
 pub mod video; // r35:video — export_video (ADR 0088) // r37:library — find_presets, audition_preset (ADR 0101)
 

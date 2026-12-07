@@ -28,7 +28,12 @@ fn project() -> cantus_core::Project {
     let mut bass = p.make_track("Bajo");
     let mut c = p.make_clip("Bajo", Ticks::beats(32), Ticks::beats(16));
     for i in 0..8 {
-        let n = p.make_note(Ticks::beats(32 + i * 2), Ticks::beats(2), 36 + (i % 3) as u8 * 5, 100);
+        let n = p.make_note(
+            Ticks::beats(32 + i * 2),
+            Ticks::beats(2),
+            36 + (i % 3) as u8 * 5,
+            100,
+        );
         c.notes.push(n);
     }
     bass.clips.push(c);
@@ -52,8 +57,13 @@ fn app(ctx: &egui::Context, light: bool) -> CantusApp {
     a.keymap_path = tmp.join("keymap.toml");
     a.appearance_path = tmp.join("appearance.json");
     a.appearance.mode = if light { Mode::Light } else { Mode::Dark };
-    let preset = if light { "slate_lapis_paper" } else { "slate_lapis_calm" };
-    a.appearance.assign(a.appearance.mode, format!("preset:{preset}"));
+    let preset = if light {
+        "slate_lapis_paper"
+    } else {
+        "slate_lapis_calm"
+    };
+    a.appearance
+        .assign(a.appearance.mode, format!("preset:{preset}"));
     a.attach(ctx);
     // The user's library: none (a clean folder), so the shelves are Cantus's own.
     a.grooves.user.clear();
@@ -73,10 +83,19 @@ fn main() {
     let dir = PathBuf::from(args.first().cloned().unwrap_or_else(|| "shots".into()));
     let spanish = args.iter().any(|a| a == "es");
     let light = args.iter().any(|a| a == "light");
-    let zoom: f32 = args.iter().find_map(|a| a.strip_prefix('z').and_then(|z| z.parse().ok())).unwrap_or(1.0);
-    let only: Option<&str> = args.iter().find_map(|a| a.strip_prefix("kind=").map(|k| k as &str));
+    let zoom: f32 = args
+        .iter()
+        .find_map(|a| a.strip_prefix('z').and_then(|z| z.parse().ok()))
+        .unwrap_or(1.0);
+    let only: Option<&str> = args
+        .iter()
+        .find_map(|a| a.strip_prefix("kind=").map(|k| k as &str));
     std::fs::create_dir_all(&dir).expect("output dir");
-    let (locale, mut suffix) = if spanish { (cantus_ui::i18n::Locale::Es, "-es".to_string()) } else { (cantus_ui::i18n::Locale::En, "-en".to_string()) };
+    let (locale, mut suffix) = if spanish {
+        (cantus_ui::i18n::Locale::Es, "-es".to_string())
+    } else {
+        (cantus_ui::i18n::Locale::En, "-en".to_string())
+    };
     suffix.push_str(if light { "-paper" } else { "-night" });
     suffix.push_str(&format!("-{}", (zoom * 100.0).round()));
     cantus_ui::i18n::set_locale(locale);
@@ -91,7 +110,8 @@ fn main() {
                 // As it looks while the chosen groove plays (the render is not waited for).
                 a.grooves.preview.playing = Some("rock/verse-b".into());
                 a.grooves.preview.period = 2.0;
-                a.grooves.preview.started = std::time::Instant::now().checked_sub(std::time::Duration::from_millis(1240));
+                a.grooves.preview.started =
+                    std::time::Instant::now().checked_sub(std::time::Duration::from_millis(1240));
             }
             "fills" => {
                 a.grooves.kind = Some(cantus_core::drumgroove::SectionKind::Fill);
@@ -104,9 +124,17 @@ fn main() {
                 let (track, clip) = a.place_groove(&g, drums, Ticks::beats(16)).unwrap();
                 cantus_ui::views::grooves_save::ask_from_clip(&mut a, track, clip, false);
                 if let Some(st) = a.grooves.save.as_mut() {
-                    st.name = if spanish { "Mi verso con aro".into() } else { "My cross-stick verse".into() };
+                    st.name = if spanish {
+                        "Mi verso con aro".into()
+                    } else {
+                        "My cross-stick verse".into()
+                    };
                     st.style = Some("rock".into());
-                    st.tags = if spanish { "aro suave".into() } else { "rim soft".into() };
+                    st.tags = if spanish {
+                        "aro suave".into()
+                    } else {
+                        "rim soft".into()
+                    };
                 }
             }
             _ => {}
@@ -129,7 +157,12 @@ fn main() {
                         let p = from + (to - from) * ((frame - 6) as f32 / 10.0);
                         let mut ev = vec![egui::Event::PointerMoved(p)];
                         if frame == 6 {
-                            ev.push(egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE });
+                            ev.push(egui::Event::PointerButton {
+                                pos: p,
+                                button: egui::PointerButton::Primary,
+                                pressed: true,
+                                modifiers: egui::Modifiers::NONE,
+                            });
                         }
                         ev
                     }
@@ -140,7 +173,9 @@ fn main() {
                 let mut frame = eframe::Frame::_new_kittest();
                 eframe::App::ui(&mut a, root, &mut frame);
                 if row.get().is_none() {
-                    let r = a.grooves.rects.iter().find(|(r, _)| *r == cantus_ui::views::grooves::Row::Groove("rock/verse-a".into()));
+                    let r = a.grooves.rects.iter().find(|(r, _)| {
+                        *r == cantus_ui::views::grooves::Row::Groove("rock/verse-a".into())
+                    });
                     row.set(r.map(|(_, r)| egui::pos2(r.center().x - 40.0, r.center().y)));
                 }
                 if let Some(g) = a.arrangement.geometry() {

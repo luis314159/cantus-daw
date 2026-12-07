@@ -30,10 +30,6 @@ pub mod auto_modes;
 pub mod bars;
 pub mod channel_rack;
 pub mod clip_browser;
-pub mod grooves; // r46:grooves (ADR 0178): the Grooves panel
-pub mod grooves_paint; // r46:grooves
-pub mod grooves_rows; // r46:grooves
-pub mod grooves_save; // r46:grooves
 pub mod clips_chrome;
 pub mod comp_editor;
 pub mod controllers;
@@ -46,6 +42,10 @@ pub mod export;
 pub mod export_dialog;
 pub mod export_rows;
 pub mod fx;
+pub mod grooves; // r46:grooves (ADR 0178): the Grooves panel
+pub mod grooves_paint; // r46:grooves
+pub mod grooves_rows; // r46:grooves
+pub mod grooves_save; // r46:grooves
 pub mod hint;
 pub mod history;
 pub mod inspector;

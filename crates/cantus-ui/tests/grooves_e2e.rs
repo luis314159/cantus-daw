@@ -64,9 +64,16 @@ fn boot(p: Project) -> (CantusApp, Processor) {
 fn render_song(app: &mut CantusApp, end: Ticks) -> Vec<f32> {
     let p = app.project().clone();
     let snap = app.engine.compile_for_render(&p, 1);
-    render(snap, &RenderOptions { end: Some(end), tail_seconds: 0.3, ..Default::default() })
-        .unwrap()
-        .samples
+    render(
+        snap,
+        &RenderOptions {
+            end: Some(end),
+            tail_seconds: 0.3,
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .samples
 }
 
 /// The energy of the mono sum in 1 ms windows.
@@ -74,7 +81,9 @@ fn envelope(x: &[f32]) -> Vec<f32> {
     let w = 48;
     (0..x.len() / 2 / w)
         .map(|i| {
-            let s: f32 = (i * w..(i + 1) * w).map(|f| (x[f * 2] + x[f * 2 + 1]).powi(2)).sum();
+            let s: f32 = (i * w..(i + 1) * w)
+                .map(|f| (x[f * 2] + x[f * 2 + 1]).powi(2))
+                .sum();
             s / w as f32
         })
         .collect()
@@ -82,10 +91,21 @@ fn envelope(x: &[f32]) -> Vec<f32> {
 
 fn find_rock_verse(app: &mut CantusApp) -> DrumGroove {
     let lib = app.groove_lib();
-    let f = Filter { style: Some("rock".into()), kind: Some(SectionKind::Verse), ..Filter::default() };
+    let f = Filter {
+        style: Some("rock".into()),
+        kind: Some(SectionKind::Verse),
+        ..Filter::default()
+    };
     let found = lib.search(&f);
-    assert!(found.len() >= 2, "the rock verses are found by style and kind");
-    found.into_iter().find(|g| g.id == "rock/verse-a").expect("rock/verse-a").clone()
+    assert!(
+        found.len() >= 2,
+        "the rock verses are found by style and kind"
+    );
+    found
+        .into_iter()
+        .find(|g| g.id == "rock/verse-a")
+        .expect("rock/verse-a")
+        .clone()
 }
 
 #[test]
@@ -97,31 +117,57 @@ fn a_groove_found_previewed_and_dropped_on_a_tympanum_track_plays_on_its_ticks()
     // The preview: through the drum track's own chain, at the song's tempo.
     app.select_track(tymp);
     app.preview_groove(&g, None);
-    assert!(app.finish_groove_preview(Duration::from_secs(120)), "the preview renders");
+    assert!(
+        app.finish_groove_preview(Duration::from_secs(120)),
+        "the preview renders"
+    );
     assert_eq!(app.grooves.preview.renders, 1);
-    let heard = app.grooves.preview.sample.clone().expect("a render to hear");
-    assert!(heard.frames.iter().any(|x| x.abs() > 1e-3), "the preview sounds");
+    let heard = app
+        .grooves
+        .preview
+        .sample
+        .clone()
+        .expect("a render to hear");
+    assert!(
+        heard.frames.iter().any(|x| x.abs() > 1e-3),
+        "the preview sounds"
+    );
     assert!(app.grooves.preview.is_on(&g.id));
     app.preview_groove(&g, None);
-    assert!(app.grooves.preview.playing.is_none(), "a click again stops it");
+    assert!(
+        app.grooves.preview.playing.is_none(),
+        "a click again stops it"
+    );
     // The drop: one undo step.
     let steps = app.bus.history().len();
     let bar = Ticks(3840);
     let at = bar * 2;
-    assert!(land(&mut app, &g, &Landing::Track(tymp, at, egui::Rect::NOTHING)));
+    assert!(land(
+        &mut app,
+        &g,
+        &Landing::Track(tymp, at, egui::Rect::NOTHING)
+    ));
     assert_eq!(app.bus.history().len(), steps + 1, "one undo step");
     let t = app.project().track(tymp).unwrap();
     assert_eq!(t.clips.len(), 1);
     let clip = &t.clips[0];
     assert_eq!((clip.start, clip.length), (at, g.length));
-    assert_eq!(clip.notes.len(), g.hits.len(), "every hit on the studio kit");
+    assert_eq!(
+        clip.notes.len(),
+        g.hits.len(),
+        "every hit on the studio kit"
+    );
     // Rendered: each loud stroke starts where its tick is at 100 BPM.
     let x = render_song(&mut app, at + g.length);
     let env = envelope(&x);
     let ms_per_tick = 60_000.0 / (100.0 * PPQ as f64);
     let mut checked = 0;
     let mut prev = -1000.0;
-    for h in g.hits.iter().filter(|h| matches!(h.role, Role::Kick | Role::Snare)) {
+    for h in g
+        .hits
+        .iter()
+        .filter(|h| matches!(h.role, Role::Kick | Role::Snare))
+    {
         let ms = (at.0 + h.time().0.max(0)) as f64 * ms_per_tick;
         if h.velocity < 90 || ms - prev < 60.0 {
             prev = ms;
@@ -129,12 +175,27 @@ fn a_groove_found_previewed_and_dropped_on_a_tympanum_track_plays_on_its_ticks()
         }
         prev = ms;
         let i = ms.round() as usize;
-        let before = env[i.saturating_sub(8)..i.saturating_sub(2)].iter().cloned().fold(0.0, f32::max);
-        let after = env[i..(i + 6).min(env.len())].iter().cloned().fold(0.0, f32::max);
-        assert!(after > before * 2.0 && after > 1e-5, "{h:?} at {ms:.1} ms: {before} → {after}");
+        let before = env[i.saturating_sub(8)..i.saturating_sub(2)]
+            .iter()
+            .cloned()
+            .fold(0.0, f32::max);
+        let after = env[i..(i + 6).min(env.len())]
+            .iter()
+            .cloned()
+            .fold(0.0, f32::max);
+        assert!(
+            after > before * 2.0 && after > 1e-5,
+            "{h:?} at {ms:.1} ms: {before} → {after}"
+        );
         // And nothing rose a few milliseconds earlier.
-        let early = env[i.saturating_sub(14)..i.saturating_sub(4)].iter().cloned().fold(0.0, f32::max);
-        assert!(after > early * 2.0, "{h:?} sounds late or early: {early} → {after}");
+        let early = env[i.saturating_sub(14)..i.saturating_sub(4)]
+            .iter()
+            .cloned()
+            .fold(0.0, f32::max);
+        assert!(
+            after > early * 2.0,
+            "{h:?} sounds late or early: {early} → {after}"
+        );
         checked += 1;
     }
     assert!(checked >= 4, "{checked} strokes checked");
@@ -142,7 +203,11 @@ fn a_groove_found_previewed_and_dropped_on_a_tympanum_track_plays_on_its_ticks()
     app.undo();
     assert!(app.project().track(tymp).unwrap().clips.is_empty());
     // On the General MIDI track: General MIDI's keys.
-    assert!(land(&mut app, &g, &Landing::Track(gm, Ticks::ZERO, egui::Rect::NOTHING)));
+    assert!(land(
+        &mut app,
+        &g,
+        &Landing::Track(gm, Ticks::ZERO, egui::Rect::NOTHING)
+    ));
     let c = &app.project().track(gm).unwrap().clips[0];
     let mut keys: Vec<u8> = c.notes.iter().map(|n| n.pitch).collect();
     keys.sort_unstable();
@@ -154,7 +219,11 @@ fn a_groove_found_previewed_and_dropped_on_a_tympanum_track_plays_on_its_ticks()
     // A new Tympanum track: one undo step too.
     let steps = app.bus.history().len();
     let n = app.project().tracks.len();
-    assert!(land(&mut app, &g, &Landing::NewTrack(Ticks::ZERO, egui::Rect::NOTHING)));
+    assert!(land(
+        &mut app,
+        &g,
+        &Landing::NewTrack(Ticks::ZERO, egui::Rect::NOTHING)
+    ));
     assert_eq!(app.project().tracks.len(), n + 1);
     assert_eq!(app.bus.history().len(), steps + 1);
     app.undo();
@@ -166,12 +235,23 @@ fn a_clip_saved_as_a_groove_survives_a_restart_and_places_in_a_second_project() 
     let _t = turn();
     let (mut p, tymp, _) = song();
     let mut c = p.make_clip("Beat", Ticks::ZERO, Ticks(3840));
-    for (start, key, vel) in [(0, 36, 110), (960, 38, 100), (1925, 36, 90), (2880, 38, 104), (480, 42, 70)] {
+    for (start, key, vel) in [
+        (0, 36, 110),
+        (960, 38, 100),
+        (1925, 36, 90),
+        (2880, 38, 104),
+        (480, 42, 70),
+    ] {
         let n = p.make_note(Ticks(start), Ticks(120), key, vel);
         c.notes.push(n);
     }
     let cid = c.id;
-    p.tracks.iter_mut().find(|t| t.id == tymp).unwrap().clips.push(c);
+    p.tracks
+        .iter_mut()
+        .find(|t| t.id == tymp)
+        .unwrap()
+        .clips
+        .push(c);
     let (mut app, _proc) = boot(p);
     cantus_ui::views::grooves_save::ask_from_clip(&mut app, tymp, cid, false);
     let mut st = app.grooves.save.take().expect("the panel asks");
@@ -183,13 +263,21 @@ fn a_clip_saved_as_a_groove_survives_a_restart_and_places_in_a_second_project() 
     // A restart, a second project.
     let (p2, t2, _) = song();
     let (mut app2, _proc2) = boot(p2);
-    let g = app2.groove(&saved.id).expect("the saved groove is in the library after a restart");
+    let g = app2
+        .groove(&saved.id)
+        .expect("the saved groove is in the library after a restart");
     assert_eq!(g.name, "My beat");
     assert_eq!(g.hits.len(), 5);
     assert!(app2.place_groove(&g, t2, Ticks::ZERO).is_some());
     let notes = &app2.project().track(t2).unwrap().clips[0].notes;
-    let got: Vec<(i64, u8, u8)> = notes.iter().map(|n| (n.start.0, n.pitch, n.velocity)).collect();
-    assert!(got.contains(&(1925, 36, 90)), "the played feel kept: {got:?}");
+    let got: Vec<(i64, u8, u8)> = notes
+        .iter()
+        .map(|n| (n.start.0, n.pitch, n.velocity))
+        .collect();
+    assert!(
+        got.contains(&(1925, 36, 90)),
+        "the played feel kept: {got:?}"
+    );
     assert!(got.contains(&(960, 38, 100)));
     let _ = cantus_ui::grooves::delete_user(&cantus_ui::grooves::user_dir(), &saved.id);
 }
@@ -199,12 +287,19 @@ fn a_mid_written_by_another_program_imports_as_one_of_the_user_s_grooves() {
     let _t = turn();
     let (p, _, _) = song();
     let (mut app, _proc) = boot(p);
-    let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cantus-project/tests/outside/mido-drums.mid");
+    let src = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../cantus-project/tests/outside/mido-drums.mid");
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("Outside groove.mid");
     std::fs::copy(&src, &path).unwrap();
     cantus_ui::views::grooves_save::import_mid(&mut app, &path);
-    let g = app.grooves.user.iter().find(|g| g.name == "Outside groove").cloned().expect("imported");
+    let g = app
+        .grooves
+        .user
+        .iter()
+        .find(|g| g.name == "Outside groove")
+        .cloned()
+        .expect("imported");
     assert_eq!(g.hits.iter().filter(|h| h.role == Role::Kick).count(), 3);
     assert_eq!(app.grooves.selected.as_deref(), Some(g.id.as_str()));
     let _ = cantus_ui::grooves::delete_user(&cantus_ui::grooves::user_dir(), &g.id);

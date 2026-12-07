@@ -102,7 +102,7 @@ impl Pane {
             Pane::History => "workflow.history.pane",
             Pane::Score => "score.pane",
             Pane::Session => "session.pane",
-            Pane::Stage => "stage.pane", // r35:stage
+            Pane::Stage => "stage.pane",      // r35:stage
             Pane::Grooves => "grooves.title", // r46:grooves
             Pane::Device(_) => "workspace.pane.device",
         }
@@ -124,7 +124,7 @@ impl Pane {
             Pane::History => "action.view-history",
             Pane::Score => "action.view-score",
             Pane::Session => "action.toggle-session-view",
-            Pane::Stage => "stage.toggle", // r35:stage
+            Pane::Stage => "stage.toggle",     // r35:stage
             Pane::Grooves => "grooves.toggle", // r46:grooves
             Pane::Device(_) => "workspace.pane.device",
         }
@@ -145,7 +145,7 @@ impl Pane {
             Pane::History => Glyph::Undo,
             Pane::Score => Glyph::Score,
             Pane::Session => Glyph::Session,
-            Pane::Stage => Glyph::Stage, // r35:stage
+            Pane::Stage => Glyph::Stage,  // r35:stage
             Pane::Grooves => Glyph::Rack, // r46:grooves
             Pane::Device(_) => Glyph::Device,
         }

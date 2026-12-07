@@ -45,10 +45,16 @@ pub(super) fn chip(
     on: bool,
 ) -> (Response, Rect) {
     let k = s.k;
-    let l = Text::new(label, Role::Control, if on { s.t.primary_ink } else { s.t.text_dim });
+    let l = Text::new(
+        label,
+        Role::Control,
+        if on { s.t.primary_ink } else { s.t.text_dim },
+    );
     let v = value.map(|v| Text::new(v, Role::Control, s.t.text));
     let lw = text::measure(ui.ctx(), &l, s.tk()).x;
-    let vw = v.as_ref().map(|v| text::measure(ui.ctx(), v, s.tk()).x + 5.0 * k + 12.0 * k);
+    let vw = v
+        .as_ref()
+        .map(|v| text::measure(ui.ctx(), v, s.tk()).x + 5.0 * k + 12.0 * k);
     let w = lw + vw.unwrap_or(0.0) + 16.0 * k;
     let rect = Rect::from_min_size(at, vec2(w, s.d(CHIP)));
     let resp = ui.interact(rect, id, Sense::click());
@@ -58,15 +64,28 @@ pub(super) fn chip(
         if on {
             b.rrect(rect, r, Fill::Solid(s.t.selection));
         } else {
-            b.rrect(rect, r, Fill::Solid(if hot { s.t.menu_hover } else { s.t.well }));
+            b.rrect(
+                rect,
+                r,
+                Fill::Solid(if hot { s.t.menu_hover } else { s.t.well }),
+            );
             b.rrect_stroke(b.snap_rect(rect), r, b.px(), s.t.edge.gamma_multiply(0.5));
         }
-        let lr = Rect::from_min_size(pos2(rect.left() + 8.0 * k, rect.top()), vec2(lw + 1.0, rect.height()));
+        let lr = Rect::from_min_size(
+            pos2(rect.left() + 8.0 * k, rect.top()),
+            vec2(lw + 1.0, rect.height()),
+        );
         let _ = text::paint(b, lr, &l.align(Align2::LEFT_CENTER), s.tk());
         if let Some(v) = &v {
-            let vr = Rect::from_min_max(pos2(lr.right() + 5.0 * k, rect.top()), pos2(rect.right() - 14.0 * k, rect.bottom()));
+            let vr = Rect::from_min_max(
+                pos2(lr.right() + 5.0 * k, rect.top()),
+                pos2(rect.right() - 14.0 * k, rect.bottom()),
+            );
             let _ = text::paint(b, vr, &v.clone().align(Align2::LEFT_CENTER), s.tk());
-            let g = Rect::from_center_size(pos2(rect.right() - 9.0 * k, rect.center().y), vec2(8.0 * k, 8.0 * k));
+            let g = Rect::from_center_size(
+                pos2(rect.right() - 9.0 * k, rect.center().y),
+                vec2(8.0 * k, 8.0 * k),
+            );
             glyph::paint(b, g, Glyph::Down, s.t.text_dim);
         }
     });
@@ -99,16 +118,31 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
     // ---- the search, *Mine* and the import, one row (the dock's tab names the pane) -------
     let row_top = full.top() + PAD * k;
     let row_h = s.d(FIELD);
-    let imp = Rect::from_min_size(pos2(full.right() - PAD * k - 26.0 * k, row_top + (row_h - 24.0 * k) * 0.5), vec2(26.0 * k, 24.0 * k));
+    let imp = Rect::from_min_size(
+        pos2(
+            full.right() - PAD * k - 26.0 * k,
+            row_top + (row_h - 24.0 * k) * 0.5,
+        ),
+        vec2(26.0 * k, 24.0 * k),
+    );
     let ir = ui.interact(imp, Id::new("grooves-import"), Sense::click());
     with_brush(ui.painter(), |b| {
-        let fill = if ir.hovered() { s.t.menu_hover } else { s.t.well };
+        let fill = if ir.hovered() {
+            s.t.menu_hover
+        } else {
+            s.t.well
+        };
         b.rrect(imp, s.r(4.0), Fill::Solid(fill));
         let g = Rect::from_center_size(imp.center(), vec2(12.0 * k, 12.0 * k));
         glyph::paint(b, g, Glyph::Down, s.t.text);
     });
     if ir.hovered() {
-        hint::set_text(ui.ctx(), &t("grooves.import"), &t("grooves.import.tip"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            &t("grooves.import"),
+            &t("grooves.import.tip"),
+            Caps::NONE,
+        );
     }
     if ir.clicked() {
         super::grooves_save::import_dialog(app);
@@ -117,16 +151,43 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
         let l = Text::key("grooves.mine", Role::Control, s.t.text);
         text::measure(ui.ctx(), &l, s.tk()).x + 16.0 * k
     };
-    let mine_at = pos2(imp.left() - 6.0 * k - mine_w, row_top + (row_h - s.d(CHIP)) * 0.5);
-    let (mr, _) = chip(ui, &s, mine_at, Id::new("grooves-mine"), &t("grooves.mine"), None, app.grooves.mine);
+    let mine_at = pos2(
+        imp.left() - 6.0 * k - mine_w,
+        row_top + (row_h - s.d(CHIP)) * 0.5,
+    );
+    let (mr, _) = chip(
+        ui,
+        &s,
+        mine_at,
+        Id::new("grooves-mine"),
+        &t("grooves.mine"),
+        None,
+        app.grooves.mine,
+    );
     if mr.clicked() {
         app.grooves.mine = !app.grooves.mine;
     }
     if mr.hovered() {
-        hint::set_text(ui.ctx(), &t("grooves.mine"), &t("grooves.mine.tip"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            &t("grooves.mine"),
+            &t("grooves.mine.tip"),
+            Caps::NONE,
+        );
     }
-    let field = Rect::from_min_max(pos2(full.left() + PAD * k, row_top), pos2(mine_at.x - 6.0 * k, row_top + row_h));
-    let _ = super::link_picker::search_field(ui, &mut app.grooves.text, Id::new("cantus-grooves-search"), "grooves.search", &s, field, false);
+    let field = Rect::from_min_max(
+        pos2(full.left() + PAD * k, row_top),
+        pos2(mine_at.x - 6.0 * k, row_top + row_h),
+    );
+    let _ = super::link_picker::search_field(
+        ui,
+        &mut app.grooves.text,
+        Id::new("cantus-grooves-search"),
+        "grooves.search",
+        &s,
+        field,
+        false,
+    );
     // ---- the filters ---------------------------------------------------------------------
     let mut x = full.left() + PAD * k;
     let mut y = field.bottom() + 8.0 * k;
@@ -135,8 +196,19 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
         None => t("grooves.filter.all"),
         Some(f) => t(&format!("grooves.feel.{f}")),
     };
-    let meters: Vec<TimeSignature> = METERS.iter().map(|(n, d)| TimeSignature::new(*n, *d)).collect();
-    let (r, rect) = chip(ui, &s, pos2(x, y), Id::new("grooves-meter"), &t("grooves.filter.meter"), Some(&meter_text(app.grooves.meter)), false);
+    let meters: Vec<TimeSignature> = METERS
+        .iter()
+        .map(|(n, d)| TimeSignature::new(*n, *d))
+        .collect();
+    let (r, rect) = chip(
+        ui,
+        &s,
+        pos2(x, y),
+        Id::new("grooves-meter"),
+        &t("grooves.filter.meter"),
+        Some(&meter_text(app.grooves.meter)),
+        false,
+    );
     if r.clicked() {
         app.grooves.meter = cycle(app.grooves.meter, &meters);
     }
@@ -144,11 +216,24 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
         app.grooves.meter = None;
     }
     if r.hovered() {
-        hint::set_text(ui.ctx(), &t("grooves.filter.meter"), &t("grooves.filter.cycle_tip"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            &t("grooves.filter.meter"),
+            &t("grooves.filter.cycle_tip"),
+            Caps::NONE,
+        );
     }
     x = rect.right() + 6.0 * k;
     let feels = ["straight", "swing", "shuffle"];
-    let (r, rect) = chip(ui, &s, pos2(x, y), Id::new("grooves-feel"), &t("grooves.filter.feel"), Some(&feel_word(app.grooves.feel)), false);
+    let (r, rect) = chip(
+        ui,
+        &s,
+        pos2(x, y),
+        Id::new("grooves-feel"),
+        &t("grooves.filter.feel"),
+        Some(&feel_word(app.grooves.feel)),
+        false,
+    );
     if r.clicked() {
         app.grooves.feel = cycle(app.grooves.feel, &feels);
     }
@@ -156,7 +241,12 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
         app.grooves.feel = None;
     }
     if r.hovered() {
-        hint::set_text(ui.ctx(), &t("grooves.filter.feel"), &t("grooves.filter.cycle_tip"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            &t("grooves.filter.feel"),
+            &t("grooves.filter.cycle_tip"),
+            Caps::NONE,
+        );
     }
     x = rect.right() + 6.0 * k;
     let tempo_value = if app.grooves.near_tempo {
@@ -164,25 +254,51 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
     } else {
         t("grooves.filter.all")
     };
-    let (r, _) = chip(ui, &s, pos2(x, y), Id::new("grooves-tempo"), &t("grooves.filter.tempo"), Some(&tempo_value), false);
+    let (r, _) = chip(
+        ui,
+        &s,
+        pos2(x, y),
+        Id::new("grooves-tempo"),
+        &t("grooves.filter.tempo"),
+        Some(&tempo_value),
+        false,
+    );
     if r.clicked() {
         app.grooves.near_tempo = !app.grooves.near_tempo;
     }
     if r.hovered() {
-        hint::set_text(ui.ctx(), &t("grooves.filter.tempo"), &tf("grooves.filter.tempo_tip", &[("bpm", &bpm.round())]), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            &t("grooves.filter.tempo"),
+            &tf("grooves.filter.tempo_tip", &[("bpm", &bpm.round())]),
+            Caps::NONE,
+        );
     }
     // The section: all, or one kind.
     x = full.left() + PAD * k;
     y += s.d(CHIP) + 8.0 * k;
     let mut kinds: Vec<(Option<SectionKind>, String)> = vec![(None, t("grooves.filter.every"))];
-    kinds.extend(SectionKind::ALL.iter().map(|k| (Some(*k), t(&k.label_key()))));
+    kinds.extend(
+        SectionKind::ALL
+            .iter()
+            .map(|k| (Some(*k), t(&k.label_key()))),
+    );
     for (i, (kind, word)) in kinds.iter().enumerate() {
-        let w = text::measure(ui.ctx(), &Text::new(word, Role::Control, s.t.text), s.tk()).x + 16.0 * k;
+        let w =
+            text::measure(ui.ctx(), &Text::new(word, Role::Control, s.t.text), s.tk()).x + 16.0 * k;
         if x + w > full.right() - PAD * k {
             x = full.left() + PAD * k;
             y += s.d(CHIP) + 5.0 * k;
         }
-        let (r, rect) = chip(ui, &s, pos2(x, y), Id::new(("grooves-kind", i)), word, None, app.grooves.kind == *kind);
+        let (r, rect) = chip(
+            ui,
+            &s,
+            pos2(x, y),
+            Id::new(("grooves-kind", i)),
+            word,
+            None,
+            app.grooves.kind == *kind,
+        );
         if r.clicked() {
             app.grooves.kind = *kind;
         }
@@ -191,11 +307,20 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
     y += s.d(CHIP) + 9.0 * k;
     intensity(app, ui, &s, pos2(full.left() + PAD * k, y));
     y += 18.0 * k;
-    with_brush(ui.painter(), |b| b.hline(full.left(), full.right(), y, b.px(), s.t.lip));
+    with_brush(ui.painter(), |b| {
+        b.hline(full.left(), full.right(), y, b.px(), s.t.lip)
+    });
     // ---- the list and the foot -----------------------------------------------------------
     let foot = Rect::from_min_max(pos2(full.left(), full.bottom() - FOOT * k), full.max);
-    let note_h = if app.grooves.note.is_some() || !app.grooves.missing.is_empty() { 20.0 * k } else { 0.0 };
-    let area = Rect::from_min_max(pos2(full.left(), y + 4.0 * k), pos2(full.right(), foot.top() - note_h));
+    let note_h = if app.grooves.note.is_some() || !app.grooves.missing.is_empty() {
+        20.0 * k
+    } else {
+        0.0
+    };
+    let area = Rect::from_min_max(
+        pos2(full.left(), y + 4.0 * k),
+        pos2(full.right(), foot.top() - note_h),
+    );
     if area.height() > 40.0 * k {
         super::grooves_rows::list(app, ui, &s, area, &mut out);
     }
@@ -203,11 +328,19 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
         let words = match &app.grooves.note {
             Some(n) => n.clone(),
             None => {
-                let names: Vec<String> = app.grooves.missing.iter().map(|r| t(&r.label_key())).collect();
+                let names: Vec<String> = app
+                    .grooves
+                    .missing
+                    .iter()
+                    .map(|r| t(&r.label_key()))
+                    .collect();
                 tf("grooves.missing", &[("roles", &names.join(", "))])
             }
         };
-        let nr = Rect::from_min_max(pos2(full.left() + PAD * k, foot.top() - note_h), pos2(full.right() - PAD * k, foot.top()));
+        let nr = Rect::from_min_max(
+            pos2(full.left() + PAD * k, foot.top() - note_h),
+            pos2(full.right() - PAD * k, foot.top()),
+        );
         with_brush(ui.painter(), |b| {
             let tx = Text::new(&words, Role::Label, s.t.text_dim)
                 .align(Align2::LEFT_CENTER)
@@ -223,15 +356,22 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
 /// range to it, a click on the only one lit lets every intensity through.
 fn intensity(app: &mut CantusApp, ui: &mut Ui, s: &Style, at: egui::Pos2) {
     let k = s.k;
-    let label = Text::key("grooves.filter.intensity", Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
+    let label =
+        Text::key("grooves.filter.intensity", Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
     let lw = text::measure(ui.ctx(), &label, s.tk()).x;
     let (lo, hi) = app.grooves.intensity.unwrap_or((1, 5));
     let bx = at.x + lw + 10.0 * k;
     let shift = ui.input(|i| i.modifiers.shift);
     for i in 1..=5u8 {
         let hh = (5.0 + (i - 1) as f32 * 2.6) * k;
-        let r = Rect::from_min_max(pos2(bx + (i - 1) as f32 * 12.0 * k, at.y + 12.0 * k - hh), pos2(bx + (i - 1) as f32 * 12.0 * k + 8.0 * k, at.y + 12.0 * k));
-        let hit = Rect::from_min_max(pos2(r.left() - 2.0 * k, at.y), pos2(r.right() + 2.0 * k, at.y + 14.0 * k));
+        let r = Rect::from_min_max(
+            pos2(bx + (i - 1) as f32 * 12.0 * k, at.y + 12.0 * k - hh),
+            pos2(bx + (i - 1) as f32 * 12.0 * k + 8.0 * k, at.y + 12.0 * k),
+        );
+        let hit = Rect::from_min_max(
+            pos2(r.left() - 2.0 * k, at.y),
+            pos2(r.right() + 2.0 * k, at.y + 14.0 * k),
+        );
         let resp = ui.interact(hit, Id::new(("grooves-intensity", i)), Sense::click());
         if resp.clicked() {
             app.grooves.intensity = match app.grooves.intensity {
@@ -241,18 +381,41 @@ fn intensity(app: &mut CantusApp, ui: &mut Ui, s: &Style, at: egui::Pos2) {
             };
         }
         if resp.hovered() {
-            hint::set_text(ui.ctx(), &t("grooves.filter.intensity"), &t("grooves.filter.intensity_tip"), Caps::NONE);
+            hint::set_text(
+                ui.ctx(),
+                &t("grooves.filter.intensity"),
+                &t("grooves.filter.intensity_tip"),
+                Caps::NONE,
+            );
         }
         let on = app.grooves.intensity.is_some() && i >= lo && i <= hi;
         with_brush(ui.painter(), |b| {
-            b.rrect(r, s.r(1.0), Fill::Solid(if on { s.t.selection } else { s.t.grid_bar }));
+            b.rrect(
+                r,
+                s.r(1.0),
+                Fill::Solid(if on { s.t.selection } else { s.t.grid_bar }),
+            );
         });
     }
     with_brush(ui.painter(), |b| {
-        let _ = text::paint(b, Rect::from_min_size(at, vec2(lw + 1.0, 14.0 * k)), &label, s.tk());
-        let words = if app.grooves.intensity.is_some() { format!("{lo} – {hi}") } else { t("grooves.filter.all") };
+        let _ = text::paint(
+            b,
+            Rect::from_min_size(at, vec2(lw + 1.0, 14.0 * k)),
+            &label,
+            s.tk(),
+        );
+        let words = if app.grooves.intensity.is_some() {
+            format!("{lo} – {hi}")
+        } else {
+            t("grooves.filter.all")
+        };
         let v = Text::new(&words, Role::Value, s.t.text).align(Align2::LEFT_CENTER);
-        let _ = text::paint(b, Rect::from_min_size(pos2(bx + 66.0 * k, at.y), vec2(60.0 * k, 14.0 * k)), &v, s.tk());
+        let _ = text::paint(
+            b,
+            Rect::from_min_size(pos2(bx + 66.0 * k, at.y), vec2(60.0 * k, 14.0 * k)),
+            &v,
+            s.tk(),
+        );
     });
 }
 
@@ -260,24 +423,41 @@ fn intensity(app: &mut CantusApp, ui: &mut Ui, s: &Style, at: egui::Pos2) {
 fn footer(app: &mut CantusApp, ui: &mut Ui, s: &Style, r: Rect) {
     let k = s.k;
     let on = app.grooves.preview.playing.is_some();
-    let through = match app.groove_preview_track().and_then(|t| app.project().track(t)) {
+    let through = match app
+        .groove_preview_track()
+        .and_then(|t| app.project().track(t))
+    {
         Some(t) => t.name.clone(),
         None => t("grooves.through_new"),
     };
-    let stop = Rect::from_center_size(pos2(r.left() + 22.0 * k, r.top() + 44.0 * k), vec2(22.0 * k, 22.0 * k));
+    let stop = Rect::from_center_size(
+        pos2(r.left() + 22.0 * k, r.top() + 44.0 * k),
+        vec2(22.0 * k, 22.0 * k),
+    );
     let sr = ui.interact(stop, Id::new("grooves-stop"), Sense::click());
     if sr.clicked() && on {
         app.stop_groove_preview();
     }
     if sr.hovered() {
-        hint::set_text(ui.ctx(), &t("grooves.stop"), &t("grooves.stop.tip"), Caps::NONE);
+        hint::set_text(
+            ui.ctx(),
+            &t("grooves.stop"),
+            &t("grooves.stop.tip"),
+            Caps::NONE,
+        );
     }
     let bpm = app.project().tempo_bpm;
     with_brush(ui.painter(), |b| {
         b.rect(r, Fill::Solid(s.t.toolbar));
         b.hline(r.left(), r.right(), r.top(), b.px(), s.t.lip);
-        let row = |y: f32, h: f32| Rect::from_min_max(pos2(r.left() + PAD * k, r.top() + y * k), pos2(r.right() - PAD * k, r.top() + (y + h) * k));
-        let lead = Text::key("grooves.through", Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
+        let row = |y: f32, h: f32| {
+            Rect::from_min_max(
+                pos2(r.left() + PAD * k, r.top() + y * k),
+                pos2(r.right() - PAD * k, r.top() + (y + h) * k),
+            )
+        };
+        let lead =
+            Text::key("grooves.through", Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
         let lw = text::measure(b.ctx(), &lead, s.tk()).x;
         let lr = row(6.0, 20.0);
         let _ = text::paint(b, lr, &lead, s.tk());
@@ -289,19 +469,40 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, s: &Style, r: Rect) {
         let fill: Color32 = if on { s.t.selection } else { s.t.well };
         b.circle(stop.center(), stop.width() * 0.5, Fill::Solid(fill));
         let g = Rect::from_center_size(stop.center(), vec2(10.0 * k, 10.0 * k));
-        glyph::paint(b, g, Glyph::Stop, if on { s.t.primary_ink } else { s.t.text_dim });
-        let lp = Rect::from_min_size(pos2(stop.right() + 8.0 * k, stop.top()), vec2(26.0 * k, 22.0 * k));
+        glyph::paint(
+            b,
+            g,
+            Glyph::Stop,
+            if on { s.t.primary_ink } else { s.t.text_dim },
+        );
+        let lp = Rect::from_min_size(
+            pos2(stop.right() + 8.0 * k, stop.top()),
+            vec2(26.0 * k, 22.0 * k),
+        );
         b.rrect(lp, s.r(4.0), Fill::Solid(s.t.well));
-        glyph::paint(b, Rect::from_center_size(lp.center(), vec2(12.0 * k, 12.0 * k)), Glyph::Loop, s.t.text);
+        glyph::paint(
+            b,
+            Rect::from_center_size(lp.center(), vec2(12.0 * k, 12.0 * k)),
+            Glyph::Loop,
+            s.t.text,
+        );
         let bt = format!("{} BPM", bpm.round());
-        let tr = Rect::from_min_max(pos2(lp.right() + 10.0 * k, stop.top()), pos2(r.right() - PAD * k, stop.bottom()));
+        let tr = Rect::from_min_max(
+            pos2(lp.right() + 10.0 * k, stop.top()),
+            pos2(r.right() - PAD * k, stop.bottom()),
+        );
         let tv = Text::new(&bt, Role::Value, s.t.text).align(Align2::LEFT_CENTER);
         let tw = text::measure(b.ctx(), &tv, s.tk()).x;
         let _ = text::paint(b, tr, &tv, s.tk());
         let song = Text::key("grooves.song_tempo", Role::Label, s.t.text_dim)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(Elide::End));
-        let _ = text::paint(b, Rect::from_min_max(pos2(tr.left() + tw + 6.0 * k, tr.top()), tr.max), &song, s.tk());
+        let _ = text::paint(
+            b,
+            Rect::from_min_max(pos2(tr.left() + tw + 6.0 * k, tr.top()), tr.max),
+            &song,
+            s.tk(),
+        );
         let how = Text::key("grooves.how", Role::Label, s.t.text_dim)
             .align(Align2::LEFT_CENTER)
             .policy(Policy::Elide(Elide::End));

@@ -68,7 +68,10 @@ fn describe(g: &DrumGroove) -> Value {
 }
 
 fn parse_meter(s: &str) -> Res<TimeSignature> {
-    let bad = || ToolError::BadArgument { name: "meter".into(), reason: "a metre such as 4/4".into() };
+    let bad = || ToolError::BadArgument {
+        name: "meter".into(),
+        reason: "a metre such as 4/4".into(),
+    };
     let (n, d) = s.split_once('/').ok_or_else(bad)?;
     let n: u8 = n.trim().parse().map_err(|_| bad())?;
     let d: u8 = d.trim().parse().map_err(|_| bad())?;
@@ -78,10 +81,18 @@ fn parse_meter(s: &str) -> Res<TimeSignature> {
 fn find_grooves(_cx: &ToolCx<'_>, a: &Value) -> Res<Value> {
     let a = A(a);
     let lib = library();
-    let mut f = Filter { text: a.opt_str("text")?.unwrap_or("").to_string(), ..Filter::default() };
+    let mut f = Filter {
+        text: a.opt_str("text")?.unwrap_or("").to_string(),
+        ..Filter::default()
+    };
     f.style = a.opt_str("style")?.map(str::to_string);
     f.kind = match a.opt_str("kind")? {
-        Some(k) => Some(SectionKind::from_id(k).ok_or_else(|| ToolError::BadArgument { name: "kind".into(), reason: "a section kind".into() })?),
+        Some(k) => Some(
+            SectionKind::from_id(k).ok_or_else(|| ToolError::BadArgument {
+                name: "kind".into(),
+                reason: "a section kind".into(),
+            })?,
+        ),
         None => None,
     };
     f.meter = a.opt_str("meter")?.map(parse_meter).transpose()?;
@@ -89,12 +100,22 @@ fn find_grooves(_cx: &ToolCx<'_>, a: &Value) -> Res<Value> {
         Some("straight") => Some("straight"),
         Some("swing") => Some("swing"),
         Some("shuffle") => Some("shuffle"),
-        Some(_) => return Err(ToolError::BadArgument { name: "feel".into(), reason: "straight, swing or shuffle".into() }),
+        Some(_) => {
+            return Err(ToolError::BadArgument {
+                name: "feel".into(),
+                reason: "straight, swing or shuffle".into(),
+            })
+        }
         None => None,
     };
     f.tempo = a.opt_in("tempo", 20.0, 400.0)?;
     let fill = match a.opt_str("fill_length")? {
-        Some(l) => Some(FillLength::from_id(l).ok_or_else(|| ToolError::BadArgument { name: "fill_length".into(), reason: "beat, half, bar or 2bars".into() })?),
+        Some(l) => Some(
+            FillLength::from_id(l).ok_or_else(|| ToolError::BadArgument {
+                name: "fill_length".into(),
+                reason: "beat, half, bar or 2bars".into(),
+            })?,
+        ),
         None => None,
     };
     if fill.is_some() {
@@ -121,7 +142,10 @@ fn place_groove(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
     let a = A(a);
     let id = a.str("groove_id")?;
     let lib = library();
-    let g = lib.get(id).cloned().ok_or_else(|| ToolError::NotFound(format!("the groove {id}")))?;
+    let g = lib
+        .get(id)
+        .cloned()
+        .ok_or_else(|| ToolError::NotFound(format!("the groove {id}")))?;
     let map_t = cx.project().tempo_map();
     let at = args::pos(&map_t, a, "at")?;
     let repeat = a.opt_u64("repeat")?.unwrap_or(1).clamp(1, 64) as i64;
@@ -142,12 +166,17 @@ fn place_groove(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
             let map = crate::grooves::kit_map(&tr);
             let name = tr.name.clone();
             let index = cx.project().tracks.len();
-            commands.push(Command::InsertTrack { index, track: Box::new(tr) });
+            commands.push(Command::InsertTrack {
+                index,
+                track: Box::new(tr),
+            });
             (id, map, name)
         }
     };
     let length = cantus_core::Ticks(g.length.0 * repeat);
-    let mut clip = cx.bus_mut().new_clip(crate::grooves::clip_name(&g), at, length);
+    let mut clip = cx
+        .bus_mut()
+        .new_clip(crate::grooves::clip_name(&g), at, length);
     let mut missing = Vec::new();
     for r in 0..repeat {
         let placed = place(&g, &map, cantus_core::Ticks(g.length.0 * r));
@@ -157,13 +186,18 @@ fn place_groove(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
             }
         }
         for n in placed.notes {
-            let note = cx.bus_mut().new_note(n.start, n.length, n.pitch, n.velocity);
+            let note = cx
+                .bus_mut()
+                .new_note(n.start, n.length, n.pitch, n.velocity);
             clip.notes.push(note);
         }
     }
     let notes = clip.notes.len();
     let clip_id = clip.id;
-    commands.push(Command::InsertClip { track, clip: Box::new(clip) });
+    commands.push(Command::InsertClip {
+        track,
+        clip: Box::new(clip),
+    });
     let said = Said::new("grooves.ai.placed")
         .name("groove", crate::grooves::display_name(&g))
         .name("track", args::clean(&track_name));
