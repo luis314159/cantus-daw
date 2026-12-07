@@ -109,8 +109,11 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
             if let Row::Groove(gid) = r {
                 let button = Rect::from_center_size(pos2(rect.left() + 20.0 * k, rect.top() + 15.0 * k), vec2(20.0 * k, 20.0 * k));
                 let on_button = resp.interact_pointer_pos().is_some_and(|p| button.contains(p));
-                if resp.clicked() && on_button {
-                    out.preview = Some(gid.clone());
+                // The button only hears (two quick clicks on it start and stop, never place).
+                if on_button {
+                    if resp.clicked() {
+                        out.preview = Some(gid.clone());
+                    }
                 } else if resp.double_clicked() {
                     out.place = Some(gid.clone());
                 } else if resp.clicked() {
