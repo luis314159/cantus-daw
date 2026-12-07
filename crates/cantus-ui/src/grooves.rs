@@ -54,6 +54,13 @@ pub fn load_user_from(dir: &Path) -> Vec<DrumGroove> {
     out
 }
 
+/// Cantus's grooves and the user's saved ones, read from disk now — for code that has no
+/// app at hand (song blocks, agents). The app's panel keeps its own, read once:
+/// [`CantusApp::groove_lib`].
+pub fn with_user_library() -> cantus_core::drumgroove_lib::GrooveLib {
+    cantus_core::drumgroove_lib::GrooveLib::builtin().with(load_user_from(&user_dir()))
+}
+
 /// A file name for a groove's name: lower-case letters, digits and dashes.
 pub fn slug(name: &str) -> String {
     let mut s = String::new();

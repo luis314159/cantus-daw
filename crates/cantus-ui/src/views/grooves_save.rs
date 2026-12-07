@@ -513,8 +513,8 @@ fn chips<T: Clone + PartialEq>(
     }
 }
 
-/// The menu row *Save as groove…* (the piano roll's menu and the clip's): true when
-/// chosen (the panel then asks).
+/// The menu rows *Save as groove…* (a clip with notes) and *Open Grooves* (a drum track) —
+/// the piano roll's menu and the clip's: true when one is chosen.
 pub fn menu_row(
     app: &mut CantusApp,
     ui: &mut egui::Ui,
@@ -529,14 +529,33 @@ pub fn menu_row(
         .track(track)
         .and_then(|t| t.clip(clip))
         .is_some_and(|c| c.audio.is_none() && c.automation.is_none() && !c.notes.is_empty());
-    if !notes {
+    // On a drum track: *Open Grooves* too (the library, beside the browser or the arrangement).
+    let drums = app
+        .project()
+        .track(track)
+        .is_some_and(crate::grooves::is_drum_track);
+    let mut items = Vec::new();
+    if notes {
+        items.push((Item::action(Src::Key("grooves.save_as")), 0));
+    }
+    if drums {
+        items.push((Item::action(Src::Key("grooves.open")), 1));
+    }
+    if items.is_empty() {
         return false;
     }
-    let (_, clicks) =
-        crate::kit::widgets::menu_list(ui, &[Item::action(Src::Key("grooves.save_as"))], 220.0);
-    if clicks.clicked.is_some() {
-        ask_from_clip(app, track, clip, selection);
-        return true;
+    let list: Vec<Item<'_>> = items.iter().map(|(i, _)| *i).collect();
+    let (_, clicks) = crate::kit::widgets::menu_list(ui, &list, 220.0);
+    match clicks.clicked.map(|i| items[i].1) {
+        Some(0) => {
+            ask_from_clip(app, track, clip, selection);
+            true
+        }
+        Some(_) => {
+            app.select_track(track);
+            app.show_pane(crate::views::workspace::Pane::Grooves);
+            true
+        }
+        None => false,
     }
-    false
 }

@@ -47,7 +47,7 @@ fn place_schema() -> Value {
 
 /// Cantus's library and the user's saved grooves.
 fn library() -> GrooveLib {
-    GrooveLib::builtin().with(crate::grooves::load_user_from(&crate::grooves::user_dir()))
+    crate::grooves::with_user_library()
 }
 
 fn describe(g: &DrumGroove) -> Value {

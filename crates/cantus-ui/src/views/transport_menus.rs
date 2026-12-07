@@ -353,7 +353,7 @@ fn menu_body(app: &mut CantusApp, ui: &mut Ui, i: usize, room: f32, opening: boo
         0 => file_menu(app, ui),
         1 => edit_menu(app, ui),
         2 => clip_menu(app, ui),
-        3 => view_menu(app, ui),
+        3 => view_menu(app, ui, opening), // r46:grooves — a fresh menu opens on its first page
         4 => options_menu(app, ui),
         _ => help_menu(app, ui),
     });
@@ -415,6 +415,9 @@ enum Do {
     Customise,
     KeyboardPiano,
     Stats,
+    /// r46:grooves — the View menu's *Panels ▸* page, and back from it.
+    PanelsPage, // r46:grooves
+    MainPage, // r46:grooves
     Band,
     Separator,
 }
@@ -529,7 +532,7 @@ fn bar_list(app: &CantusApp, ui: &mut Ui, rows: &[Row], width: f32) -> Option<Do
                     label,
                     check: r.check,
                     shortcut: k.as_deref(),
-                    submenu: false,
+                    submenu: matches!(r.what, Do::PanelsPage), // r46:grooves
                     enabled: r.enabled,
                 },
             }
@@ -561,6 +564,7 @@ fn run_row(app: &mut CantusApp, ctx: &egui::Context, what: Do) {
         Do::Customise => super::more::open_customise(app),
         Do::KeyboardPiano => app.keyboard_piano = !app.keyboard_piano,
         Do::Stats => app.show_stats = !app.show_stats,
+        Do::PanelsPage | Do::MainPage => {} // r46:grooves — the View menu turns its page
         Do::Band | Do::Separator => {}
     }
 }
@@ -666,9 +670,82 @@ pub fn pane_of(action: crate::keymap::Action) -> Option<Pane> {
 /// The **View** menu: every area with its check and its key, the tempo track, the stage, the
 /// devices and the clip browser, the layouts in a band of their own (no submenu), the
 /// interface's zoom, and the settings.
-fn view_menu(app: &mut CantusApp, ui: &mut Ui) {
-    let rows = view_rows(app);
-    bar_menu(app, ui, &rows);
+fn view_menu(app: &mut CantusApp, ui: &mut Ui, opening: bool) {
+    // r46:grooves — two pages in one place (the kit's submenu, as the track menu's): the
+    // main one, and *Panels ▸* with the areas beyond the main ones and the browsers.
+    let page = Id::new("view-menu-panels");
+    if opening {
+        ui.ctx().data_mut(|d| d.remove_temp::<bool>(page));
+    }
+    let panels = ui.ctx().data(|d| d.get_temp::<bool>(page)).unwrap_or(false);
+    let rows = if panels {
+        panel_rows(app)
+    } else {
+        view_rows(app)
+    };
+    let Some(what) = bar_list(app, ui, &rows, 240.0) else {
+        return;
+    };
+    let ctx = ui.ctx().clone();
+    match what {
+        Do::PanelsPage => {
+            ctx.data_mut(|d| d.insert_temp(page, true));
+        }
+        Do::MainPage => {
+            ctx.data_mut(|d| d.remove_temp::<bool>(page));
+        }
+        other => {
+            ctx.data_mut(|d| d.remove_temp::<bool>(page));
+            ui.close();
+            run_row(app, &ctx, other);
+        }
+    }
+}
+
+/// r46:grooves — the View menu's *Panels ▸* page: the way back, then the areas past the main
+/// ones (each with its key) and the browsers (devices, clips, grooves).
+fn panel_rows(app: &CantusApp) -> Vec<Row> {
+    let mut rows = vec![
+        Row::new("arrange.menu.back", Do::MainPage),
+        Row::separator(),
+    ];
+    for pane in [Pane::Routing, Pane::Controllers, Pane::Score, Pane::Session] {
+        rows.push(area_row(app, pane));
+    }
+    rows.push(Row::separator());
+    // The devices panel (round 20), the clip browser (round 26), the grooves (round 46).
+    rows.push(
+        Row::new("picker.menu.view_devices", Do::Pane(Pane::Devices))
+            .checked(app.pane_shown(Pane::Devices)),
+    );
+    rows.push(
+        Row::new("action.toggle-clips", Do::Pane(Pane::Clips)).checked(app.pane_shown(Pane::Clips)),
+    );
+    rows.push(
+        Row::new("grooves.title", Do::Pane(Pane::Grooves)).checked(app.pane_shown(Pane::Grooves)),
+    );
+    rows
+}
+
+/// One area's row of the View menu: its name, its check, its key.
+fn area_row(app: &CantusApp, pane: Pane) -> Row {
+    use crate::keymap::Action;
+    let action = match pane {
+        Pane::Arrangement => Action::ViewArrangement,
+        Pane::ChannelRack => Action::ViewChannelRack,
+        Pane::PianoRoll => Action::ViewPianoRoll,
+        Pane::Mixer => Action::ViewMixer,
+        Pane::Browser => Action::ToggleBrowser,
+        Pane::Routing => Action::ViewRouting,
+        Pane::Controllers => Action::ViewControllers,
+        Pane::History => Action::ViewHistory,
+        Pane::Score => Action::ViewScore,
+        Pane::Session => Action::ToggleSessionView,
+        _ => Action::ToggleInspector,
+    };
+    Row::new(pane.title_key(), Do::Pane(pane))
+        .checked(app.pane_shown(pane))
+        .key(action)
 }
 
 /// The View menu's rows that carry a tick, by their words' key, and whether each is ticked
@@ -677,6 +754,7 @@ pub fn view_menu_ticks(app: &CantusApp) -> Vec<(&'static str, bool)> {
     use crate::kit::menu::Check;
     view_rows(app)
         .into_iter()
+        .chain(panel_rows(app)) // r46:grooves — both pages
         .filter_map(|r| match (r.words, r.check) {
             (Words::Key(k), Check::On) => Some((k, true)),
             (Words::Key(k), Check::Off) => Some((k, false)),
@@ -694,34 +772,16 @@ fn view_rows(app: &CantusApp) -> Vec<Row> {
     // tab after the mixer (round 25), the controller mappings (round 29, ADR 0062), the undo
     // history (round 31, ADR 0072), the score (round 32, ADR 0075), the session view
     // (round 33).
-    let areas = std::iter::once(Pane::Browser).chain(Pane::ZONES).chain([
-        Pane::Routing,
-        Pane::Controllers,
-        Pane::History,
-        Pane::Score,
-        Pane::Session,
-    ]);
+    // r46:grooves — the main areas and the history here; the rest on *Panels ▸* (the menu
+    // fits a 900-pt window whole: `menus_in_window`).
+    let areas = std::iter::once(Pane::Browser)
+        .chain(Pane::ZONES)
+        .chain([Pane::History]);
     for pane in areas {
-        let action = match pane {
-            Pane::Arrangement => Action::ViewArrangement,
-            Pane::ChannelRack => Action::ViewChannelRack,
-            Pane::PianoRoll => Action::ViewPianoRoll,
-            Pane::Mixer => Action::ViewMixer,
-            Pane::Browser => Action::ToggleBrowser,
-            Pane::Routing => Action::ViewRouting,
-            Pane::Controllers => Action::ViewControllers,
-            Pane::History => Action::ViewHistory,
-            Pane::Score => Action::ViewScore,
-            Pane::Session => Action::ToggleSessionView,
-            _ => Action::ToggleInspector,
-        };
-        rows.push(
-            Row::new(pane.title_key(), Do::Pane(pane))
-                .checked(app.pane_shown(pane))
-                .key(action),
-        );
+        rows.push(area_row(app, pane));
     }
-    // The arrangement's tempo track (round 29, ADR 0060).
+    rows.push(Row::new("menu.view_panels", Do::PanelsPage)); // r46:grooves
+                                                             // The arrangement's tempo track (round 29, ADR 0060).
     rows.push(
         Row::new("tempo.view_menu", Do::TempoLane)
             .checked(app.tempo_lane_shown())
@@ -738,15 +798,8 @@ fn view_rows(app: &CantusApp) -> Vec<Row> {
         Row::run(Action::ToggleCompanion, "stage.view.companion").checked(stage.companion_open),
     );
     rows.push(Row::run(Action::ToggleStreaming, "stage.view.streaming").checked(stage.streaming));
-    // The devices panel (round 20), the clip browser (round 26), the full device picker and
-    // the command palette (round 31, ADR 0072).
-    rows.push(
-        Row::new("picker.menu.view_devices", Do::Pane(Pane::Devices))
-            .checked(app.pane_shown(Pane::Devices)),
-    );
-    rows.push(
-        Row::new("action.toggle-clips", Do::Pane(Pane::Clips)).checked(app.pane_shown(Pane::Clips)),
-    );
+    // The full device picker and the command palette (round 31, ADR 0072); the devices
+    // panel and the clip browser are on *Panels ▸* (r46:grooves).
     rows.push(Row::command(M::DevicePicker));
     rows.push(Row::run(Action::CommandPalette, "action.command-palette"));
     // The layouts (round 30): the saved ones to choose, then save, delete and reset.

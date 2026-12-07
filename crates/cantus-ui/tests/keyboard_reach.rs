@@ -142,7 +142,7 @@ fn close(r: &mut Rig) {
 /// Rows that are not actions: a submenu's heading (its rows are read when it opens),
 /// headings and values of the song (numbers, single marks).
 fn is_heading(row: &str) -> bool {
-    const SUBMENUS: [&str; 1] = ["layout"];
+    const SUBMENUS: [&str; 2] = ["layout", "panels"]; // r46:grooves — View ▸ Panels ▸
     let n = name_of(row);
     SUBMENUS.contains(&n.as_str())
         || row.chars().all(|c| c.is_ascii_digit() || c.is_whitespace())

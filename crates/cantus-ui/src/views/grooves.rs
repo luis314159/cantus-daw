@@ -31,6 +31,18 @@ pub enum Landing {
     Clip(TrackId, cantus_core::ClipId, Ticks),
 }
 
+/// What the preview plays through (the foot's *Heard on* list).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub enum Through {
+    /// The selected track when it plays drums, else a new Tympanum.
+    #[default]
+    Selected,
+    /// This drum track, whichever is selected.
+    Track(TrackId),
+    /// A new Tympanum on its studio kit.
+    Fresh,
+}
+
 /// One row of the list.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Row {
@@ -72,6 +84,9 @@ pub struct GrooveBrowser {
     pub missing: Vec<Role>,
     /// What the panel is hearing.
     pub preview: crate::grooves::Preview,
+    /// What it hears it through, and whether that list is open.
+    pub through: Through,
+    pub through_open: bool,
     /// *Save as groove* asking for its name, style, kind and tags.
     pub save: Option<super::grooves_save::Saving>,
     /// A saved groove being renamed (its id, the name typed).

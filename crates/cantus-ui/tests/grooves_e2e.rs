@@ -230,7 +230,11 @@ fn a_groove_found_previewed_and_dropped_on_a_tympanum_track_plays_on_its_ticks()
     let c = &app.project().track(gm).unwrap().clips[0];
     assert_eq!(c.notes.len(), before + g.hits.len());
     assert!(c.notes.iter().any(|n| n.start >= Ticks(3840 * 2)));
-    assert_eq!(c.length, Ticks(3840 * 2) + g.length, "the clip grew to hold it");
+    assert_eq!(
+        c.length,
+        Ticks(3840 * 2) + g.length,
+        "the clip grew to hold it"
+    );
     // A new Tympanum track: one undo step too.
     let steps = app.bus.history().len();
     let n = app.project().tracks.len();
@@ -318,4 +322,48 @@ fn a_mid_written_by_another_program_imports_as_one_of_the_user_s_grooves() {
     assert_eq!(g.hits.iter().filter(|h| h.role == Role::Kick).count(), 3);
     assert_eq!(app.grooves.selected.as_deref(), Some(g.id.as_str()));
     let _ = cantus_ui::grooves::delete_user(&cantus_ui::grooves::user_dir(), &g.id);
+}
+
+#[test]
+fn the_preview_plays_through_the_drum_track_chosen_in_its_list() {
+    use cantus_ui::views::grooves::Through;
+    let _t = turn();
+    let (mut p, tymp, _) = song();
+    let mut kit = p.make_track("Pulsus kit");
+    kit.instrument = InstrumentSpec::Pulsus(cantus_core::pads::PulsusParams::studio());
+    let pulsus = kit.id;
+    p.tracks.push(kit);
+    let (mut app, _proc) = boot(p);
+    let g = find_rock_verse(&mut app);
+    // By default: the selected drum track.
+    app.select_track(tymp);
+    assert_eq!(app.groove_preview_track(), Some(tymp));
+    app.preview_groove(&g, None);
+    assert!(app.finish_groove_preview(Duration::from_secs(120)));
+    let on_tympanum = app.grooves.preview.sample.clone().unwrap();
+    // Another drum track chosen in the list while the groove plays: heard again, through it.
+    app.set_groove_preview_through(Through::Track(pulsus));
+    assert_eq!(app.groove_preview_track(), Some(pulsus));
+    assert!(app.grooves.preview.is_on(&g.id), "the groove plays on");
+    assert!(app.finish_groove_preview(Duration::from_secs(120)));
+    assert_eq!(app.grooves.preview.renders, 2);
+    let on_pulsus = app.grooves.preview.sample.clone().unwrap();
+    assert!(
+        on_pulsus.frames.iter().any(|x| x.abs() > 1e-3),
+        "Pulsus sounds"
+    );
+    assert_ne!(
+        on_tympanum.frames, on_pulsus.frames,
+        "another chain, another sound"
+    );
+    // What it rendered: the groove on the Pulsus track alone, whatever is selected.
+    let (pp, _, target) =
+        cantus_ui::grooves::preview_project(app.project(), app.groove_preview_track(), &g);
+    assert_eq!(target, pulsus);
+    assert_eq!(pp.track(pulsus).unwrap().clips.len(), 1);
+    assert!(pp.track(tymp).unwrap().clips.is_empty());
+    // A track that is not a drum track is never chosen; a new Tympanum on request.
+    app.set_groove_preview_through(Through::Fresh);
+    assert_eq!(app.groove_preview_track(), None);
+    app.stop_groove_preview();
 }

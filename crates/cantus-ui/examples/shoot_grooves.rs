@@ -2,7 +2,8 @@
 //! left of a song with a Tympanum drum track, rock opened by section and a verse groove
 //! chosen and playing (`panel`); a groove being dragged onto the drum track, its ghost where
 //! it lands (`drag`); the panel filtered to fills (`fills`); *Save as groove* asking for its
-//! name, style, section and tags (`save`).
+//! name, style, section and tags (`save`); the foot's *Heard on* list open (`through`); the
+//! View menu and its *Panels ▸* page (`viewmenu`, `viewpanels`).
 //!
 //! `cargo run -p cantus-ui --example shoot_grooves -- <out-dir> [es] [light] [z1.25|z2] [kind=…]`
 //! (Slate Lapis Calm, the default dark theme; `light`: Slate Lapis Paper).
@@ -99,7 +100,15 @@ fn main() {
     suffix.push_str(if light { "-paper" } else { "-night" });
     suffix.push_str(&format!("-{}", (zoom * 100.0).round()));
     cantus_ui::i18n::set_locale(locale);
-    for kind in ["panel", "drag", "fills", "save"] {
+    for kind in [
+        "panel",
+        "drag",
+        "fills",
+        "save",
+        "through",
+        "viewmenu",
+        "viewpanels",
+    ] {
         if only.is_some_and(|o| o != kind) {
             continue;
         }
@@ -117,6 +126,20 @@ fn main() {
                 a.grooves.kind = Some(cantus_core::drumgroove::SectionKind::Fill);
                 a.grooves.open.insert("worship".into());
                 a.grooves.selected = Some("rock/fill-bar-a".into());
+            }
+            "through" => {
+                // The foot's list open: a new Tympanum, the song's drum tracks.
+                let mut kit = a.bus.new_track("Pulsus".to_string());
+                kit.instrument =
+                    cantus_core::InstrumentSpec::Pulsus(cantus_core::pads::PulsusParams::studio());
+                let index = a.project().tracks.len();
+                a.exec(cantus_core::Command::InsertTrack {
+                    index,
+                    track: Box::new(kit),
+                });
+                let drums = a.project().tracks[0].id;
+                a.select_track(drums);
+                a.grooves.through_open = true;
             }
             "save" => {
                 let drums = a.project().tracks[0].id;
@@ -148,7 +171,15 @@ fn main() {
             zoom,
             18,
             Some(&path),
-            |frame, _| {
+            |frame, ctx| {
+                // The View menu, on its first page or on *Panels ▸*.
+                if kind.starts_with("view") {
+                    if kind == "viewpanels" {
+                        ctx.data_mut(|d| d.insert_temp(egui::Id::new("view-menu-panels"), true));
+                    }
+                    cantus_ui::views::transport::open_menu(ctx, 3);
+                    return Vec::new();
+                }
                 if kind != "drag" || !(6..=16).contains(&frame) {
                     return Vec::new();
                 }

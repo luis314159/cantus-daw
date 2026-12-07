@@ -171,10 +171,26 @@ impl CantusApp {
         }
     }
 
-    /// The drum track a preview plays through: the selected track when it is one.
+    /// The drum track a preview plays through: the one chosen in the foot's list, else the
+    /// selected track when it plays drums; `None`, a new Tympanum.
     pub fn groove_preview_track(&self) -> Option<TrackId> {
-        self.selected_track
-            .filter(|t| self.project().track(*t).is_some_and(super::is_drum_track))
+        use crate::views::grooves::Through;
+        let drums = |t: &TrackId| self.project().track(*t).is_some_and(super::is_drum_track);
+        match self.grooves.through {
+            Through::Track(t) if drums(&t) => Some(t),
+            Through::Fresh => None,
+            _ => self.selected_track.filter(drums),
+        }
+    }
+
+    /// Choose what the preview plays through; a groove being heard starts again through it.
+    pub fn set_groove_preview_through(&mut self, through: crate::views::grooves::Through) {
+        self.grooves.through = through;
+        let playing = self.grooves.preview.playing.clone();
+        if let Some(g) = playing.and_then(|id| self.groove(&id)) {
+            self.stop_groove_preview();
+            self.preview_groove(&g, None);
+        }
     }
 
     /// Once a frame: start a finished render, and play it again when a pass ends. Returns

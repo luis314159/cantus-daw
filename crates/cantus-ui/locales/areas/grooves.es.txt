@@ -1,6 +1,8 @@
 # La biblioteca de grooves de batería y los grooves guardados (ronda 46, BACKLOG 6n puntos 49-50, ADR 0178)
 # La palabra para la biblioteca espera al dueño (ADR 0178 §1); construido con «Grooves».
 grooves.title = Grooves
+# La página de paneles del menú Ver (r46:grooves, transport_menus.rs).
+menu.view_panels = Paneles
 grooves.toggle = Mostrar u ocultar el panel de grooves
 grooves.import = Importar un .mid
 grooves.import.tip = Leer archivos MIDI como grooves tuyos (también puedes soltarlos en el panel)
@@ -44,7 +46,8 @@ grooves.bars.many = {n} compases
 grooves.none = Ningún groove cumple estos filtros
 grooves.row_tip = Botón: escucharlo en la pista de batería · Arrastrar: al arreglo o al piano roll · Doble clic: en el cursor
 grooves.through = Escuchar en
-grooves.through_new = un Tympanum nuevo (elige una pista de batería para oírlo en su kit)
+grooves.through_fresh = Un Tympanum nuevo
+grooves.through_tip = La pista en la que suena la escucha — su kit y sus efectos: clic para elegir otra
 grooves.stop = Detener
 grooves.stop.tip = Detener la escucha
 grooves.song_tempo = el de la canción
@@ -56,6 +59,7 @@ grooves.drop_clip = {name} → dentro de este clip
 grooves.new_track = Batería
 cmd.grooves.place = Colocar un groove
 grooves.ai.placed = Colocado {groove} en {track}
+grooves.open = Abrir Grooves
 grooves.save_as = Guardar como groove…
 grooves.save.title = Guardar como groove
 grooves.save.edit_title = Editar el groove

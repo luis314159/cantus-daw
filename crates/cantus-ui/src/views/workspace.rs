@@ -588,6 +588,7 @@ impl Workspace {
         let lower = self.main_leaf(Pane::is_lower);
         let arrangement = self.main_leaf(|p| p == Pane::Arrangement);
         let inspector = self.main_leaf(|p| p == Pane::Inspector);
+        let browser = self.main_leaf(|p| p == Pane::Browser); // r46:grooves
         let s = self.dock.main_surface_mut();
         if s.is_empty() {
             *s = egui_dock::Tree::new(vec![pane]);
@@ -652,6 +653,9 @@ impl Workspace {
             Pane::Grooves => {
                 let w = super::grooves::WIDTH;
                 match arrangement.map(|n| n.parent().unwrap_or(n)) {
+                    // A tab beside the sound browser when it is open (its «Grooves» tab
+                    // opens it there).
+                    _ if browser.is_some() => append(s, browser.expect("checked"), Pane::Grooves),
                     Some(node) => {
                         let share = (w / (width * inspector_share)).clamp(0.2, 0.34);
                         s.split_left(node, share, vec![Pane::Grooves]);

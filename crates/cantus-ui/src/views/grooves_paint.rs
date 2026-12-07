@@ -92,6 +92,16 @@ pub(super) fn chip(
     (resp, rect)
 }
 
+/// A chip's width for its words, as [`chip`] lays it out (to wrap a row before drawing it).
+fn chip_width(ctx: &egui::Context, s: &Style, label: &str, value: Option<&str>) -> f32 {
+    let k = s.k;
+    let lw = text::measure(ctx, &Text::new(label, Role::Control, s.t.text_dim), s.tk()).x;
+    let vw = value.map(|v| {
+        text::measure(ctx, &Text::new(v, Role::Control, s.t.text), s.tk()).x + 5.0 * k + 12.0 * k
+    });
+    lw + vw.unwrap_or(0.0) + 16.0 * k
+}
+
 fn meter_text(m: Option<TimeSignature>) -> String {
     match m {
         Some(m) => m.to_string(),
@@ -225,6 +235,18 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
     }
     x = rect.right() + 6.0 * k;
     let feels = ["straight", "swing", "shuffle"];
+    // A narrow pane (a tab beside the browser) wraps the row: no chip runs off its edge.
+    let right = full.right() - PAD * k;
+    let fw = chip_width(
+        ui.ctx(),
+        &s,
+        &t("grooves.filter.feel"),
+        Some(&feel_word(app.grooves.feel)),
+    );
+    if x + fw > right {
+        x = full.left() + PAD * k;
+        y += s.d(CHIP) + 5.0 * k;
+    }
     let (r, rect) = chip(
         ui,
         &s,
@@ -254,6 +276,11 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
     } else {
         t("grooves.filter.all")
     };
+    let tw = chip_width(ui.ctx(), &s, &t("grooves.filter.tempo"), Some(&tempo_value));
+    if x + tw > right {
+        x = full.left() + PAD * k;
+        y += s.d(CHIP) + 5.0 * k;
+    }
     let (r, _) = chip(
         ui,
         &s,
@@ -422,17 +449,82 @@ fn intensity(app: &mut CantusApp, ui: &mut Ui, s: &Style, at: egui::Pos2) {
     });
 }
 
+/// The list of what the preview plays through, under (or over) its chip: a new Tympanum,
+/// then every drum track of the song; the one in use ticked. Esc or a click elsewhere
+/// closes it.
+fn through_list(app: &mut CantusApp, ctx: &egui::Context, anchor: Rect) {
+    use super::grooves::Through;
+    use crate::kit::menu::{Check, Item};
+    use crate::kit::text::Src;
+    let tracks: Vec<(cantus_core::TrackId, String)> = app
+        .project()
+        .tracks
+        .iter()
+        .filter(|t| crate::grooves::is_drum_track(t))
+        .map(|t| {
+            (
+                t.id,
+                format!(
+                    "{} · {}",
+                    t.name,
+                    crate::swap::instrument_name(&t.instrument)
+                ),
+            )
+        })
+        .collect();
+    let current = app.groove_preview_track();
+    let fresh = t("grooves.through_fresh");
+    fn row(label: Src<'_>, on: bool) -> Item<'_> {
+        Item::Action {
+            label,
+            check: Check::Radio(on),
+            shortcut: None,
+            submenu: false,
+            enabled: true,
+        }
+    }
+    let mut items = vec![row(Src::Str(&fresh), current.is_none())];
+    items.extend(
+        tracks
+            .iter()
+            .map(|(id, w)| row(Src::Str(w), current == Some(*id))),
+    );
+    let d = crate::kit::menu::dropdown(
+        ctx,
+        Id::new("cantus-grooves-through"),
+        egui::Order::Foreground,
+        anchor,
+        &items,
+        220.0,
+        |_, _| {},
+    );
+    let mut close = ctx.input(|i| i.key_pressed(egui::Key::Escape));
+    if let Some(i) = d.clicks.clicked {
+        close = true;
+        let through = match i {
+            0 => Through::Fresh,
+            i => Through::Track(tracks[i - 1].0),
+        };
+        app.set_groove_preview_through(through);
+    }
+    let elsewhere = ctx.input(|i| {
+        i.pointer.any_pressed()
+            && i.pointer
+                .interact_pos()
+                .is_some_and(|p| !d.sheet.contains(p) && !anchor.contains(p))
+    });
+    if elsewhere {
+        close = true;
+    }
+    if close {
+        app.grooves.through_open = false;
+    }
+}
+
 /// The foot: what the preview plays through, stop, the loop, the song's tempo; how to place.
 fn footer(app: &mut CantusApp, ui: &mut Ui, s: &Style, r: Rect) {
     let k = s.k;
     let on = app.grooves.preview.playing.is_some();
-    let through = match app
-        .groove_preview_track()
-        .and_then(|t| app.project().track(t))
-    {
-        Some(t) => t.name.clone(),
-        None => t("grooves.through_new"),
-    };
     let stop = Rect::from_center_size(
         pos2(r.left() + 22.0 * k, r.top() + 44.0 * k),
         vec2(22.0 * k, 22.0 * k),
@@ -459,16 +551,6 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, s: &Style, r: Rect) {
                 pos2(r.right() - PAD * k, r.top() + (y + h) * k),
             )
         };
-        let lead =
-            Text::key("grooves.through", Role::Label, s.t.text_dim).align(Align2::LEFT_CENTER);
-        let lw = text::measure(b.ctx(), &lead, s.tk()).x;
-        let lr = row(6.0, 20.0);
-        let _ = text::paint(b, lr, &lead, s.tk());
-        let name = Text::new(&through, Role::Body, s.t.text)
-            .align(Align2::LEFT_CENTER)
-            .policy(Policy::Elide(Elide::End));
-        let nr = Rect::from_min_max(pos2(lr.left() + lw + 8.0 * k, lr.top()), lr.max);
-        let _ = text::paint(b, nr, &name, s.tk());
         let fill: Color32 = if on { s.t.selection } else { s.t.well };
         b.circle(stop.center(), stop.width() * 0.5, Fill::Solid(fill));
         let g = Rect::from_center_size(stop.center(), vec2(10.0 * k, 10.0 * k));
@@ -514,4 +596,46 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, s: &Style, r: Rect) {
             let _ = text::paint(b, row(60.0 + i as f32 * 16.0, 16.0), &how, s.tk());
         }
     });
+    // *Heard on*: the track the preview plays through, as a list (the mock's «Batería
+    // Tympanum · Studio ▾»): a new Tympanum, or any drum track of the song.
+    let at = pos2(r.left() + PAD * k, r.top() + 5.0 * k);
+    let label = t("grooves.through");
+    let (full_words, short_words) = match app
+        .groove_preview_track()
+        .and_then(|t| app.project().track(t))
+    {
+        Some(tr) => (
+            format!(
+                "{} · {}",
+                tr.name,
+                crate::swap::instrument_name(&tr.instrument)
+            ),
+            tr.name.clone(),
+        ),
+        None => (t("grooves.through_fresh"), t("grooves.through_fresh")),
+    };
+    let room = r.width() - 2.0 * PAD * k;
+    let value = if chip_width(ui.ctx(), s, &label, Some(&full_words)) <= room {
+        full_words
+    } else {
+        short_words
+    };
+    let (cr, crect) = chip(
+        ui,
+        s,
+        at,
+        Id::new("grooves-through"),
+        &label,
+        Some(&value),
+        false,
+    );
+    if cr.clicked() {
+        app.grooves.through_open = !app.grooves.through_open;
+    }
+    if cr.hovered() {
+        hint::set_text(ui.ctx(), &label, &t("grooves.through_tip"), Caps::NONE);
+    }
+    if app.grooves.through_open {
+        through_list(app, ui.ctx(), crect);
+    }
 }

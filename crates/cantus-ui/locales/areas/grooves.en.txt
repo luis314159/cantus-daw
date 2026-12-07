@@ -1,6 +1,8 @@
 # The drum groove library and saved grooves (round 46, BACKLOG 6n items 49-50, ADR 0178)
 # The word for the library waits for the owner (ADR 0178 §1); built with «Grooves».
 grooves.title = Grooves
+# The View menu's page of panels (r46:grooves, transport_menus.rs).
+menu.view_panels = Panels
 grooves.toggle = Show or hide the Grooves panel
 grooves.import = Import a .mid
 grooves.import.tip = Read MIDI files in as your own grooves (drop them on the panel too)
@@ -44,7 +46,8 @@ grooves.bars.many = {n} bars
 grooves.none = No groove matches these filters
 grooves.row_tip = Button: hear it through the drum track · Drag: to the arrangement or the piano roll · Double-click: at the playhead
 grooves.through = Heard on
-grooves.through_new = a new Tympanum (select a drum track to hear it on its kit)
+grooves.through_fresh = A new Tympanum
+grooves.through_tip = The track the preview plays through — its kit and its effects: click to choose another
 grooves.stop = Stop
 grooves.stop.tip = Stop the preview
 grooves.song_tempo = the song's tempo
@@ -56,6 +59,7 @@ grooves.drop_clip = {name} → into this clip
 grooves.new_track = Drums
 cmd.grooves.place = Place a groove
 grooves.ai.placed = Placed {groove} on {track}
+grooves.open = Open Grooves
 grooves.save_as = Save as groove…
 grooves.save.title = Save as groove
 grooves.save.edit_title = Edit the groove
