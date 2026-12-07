@@ -98,18 +98,45 @@ end-frequency fit to 0.1 cent on three known glides; the rms frequency to 0.2 % 
   and labelled in the page (the space adds on the dry; the dry now gives way, half at a full
   reverb, 30 % at a full delay).
 
+### The second delivery (the integrator's points A and B)
+
+- `cantus-dsp` `makes_tests.rs` (6): the reverse to the bit; the swell's note dry to the bit
+  after a tail that rises into the onset (its last tenth ×3 over its first); the tape stop
+  the window to the bit until its stop, then an octave down within a cent at the stop,
+  ending where set; the stutter's quarter → thirty-second grid with every repeat the slice
+  to the bit and silence after its gate; each deterministic; a stop of no beats the window.
+- `cantus-ui` `clip_make_e2e.rs`: 10/10 — the five above plus one per new generator through
+  `CantusApp::assemble` (the swell's note equal to the original's mix to the bit from its
+  onset, its tail rising before; the reverse the original's mix backwards to the bit; the
+  tape stop as the original until its two beats, then 220 Hz within a cent at the stop; the
+  stutter laid on bars 4–5 ending on the chorus, its repeats the original's first frames to
+  the bit on the 24 000 / 12 000 / 6 000 / 3 000-frame grid), and a user's preset that
+  survives a restart. `clip_make_presets` unit test (replace by name, fresh names, a damaged
+  file is no presets).
+- The undo fuzz with every kind (its own stream): it found that a refusal of make with pitch,
+  warp or ARA made an inverse fail; no combination is refused now and the make plays first
+  (attached last). 23/23.
+- ADR 0175's display checker on the panel (`shoot_clip_make … check`: the riser in Night and
+  Paper, every other kind, and the window at its least size, English and Spanish — 16 shots,
+  73 words each on the riser): **0 findings** (contrast, crossed, cut, collision).
+- The comparison: `docs/round46/clip-make/compare-night-es-125.png` and `-paper-`.
+
 ## Verified only in emulation
 
 Everything: the e2e tests run on the manual engine (no device). The riser's sound on a real
 voice, the panel at the owner's screen, and *Clip from selection* with hosted plug-ins are the
 owner's (`docs/beta-checklist.md`, *Ronda 46 — un clip de la selección*).
 
-## Not built (BACKLOG §6m item 47, the model ready)
+## Not built
 
-Reverse swell, reverse, tape stop, stutter/gate build: each a `MakeKind` variant on the same
-render path.
+Nothing of BACKLOG §6m item 47: its six generators are built. Item 48 (the recorder on the
+strip) was not this builder's.
 
 ## Left (owner only)
 
 - ADR 0180's nine questions, the mock-up (`docs/round46/clip-make/`).
 - The riser's defaults by ear (the listening page).
+- The other five generators' defaults by ear (the same page, a table each).
+- A new question: a reverse, a tape stop and a swell are laid where the selection plays, on
+  their own track, and the original still plays there (as *Clip from selection*'s copy, Q1):
+  mute the original's range, start the made clip muted, or leave it as it is (today).

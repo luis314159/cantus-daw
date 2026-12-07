@@ -171,10 +171,9 @@ pub fn stutter(window: &[&[f32]], s: &Stutter, len: usize, beat: f64) -> [Vec<f3
             .min(n);
         let mut at = from;
         while at < to {
-            for k in 0..sound.min(to - at) {
-                l[at + k] = sl[k];
-                r[at + k] = sr[k];
-            }
+            let n = sound.min(to - at);
+            l[at..at + n].copy_from_slice(&sl[..n]);
+            r[at..at + n].copy_from_slice(&sr[..n]);
             at += step;
         }
     }
