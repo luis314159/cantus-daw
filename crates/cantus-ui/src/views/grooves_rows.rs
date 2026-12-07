@@ -267,7 +267,7 @@ fn groove_row(b: &mut Brush, s: &Style, r: Rect, g: &DrumGroove, sel: bool, on: 
         for tag in g.meta.tags.iter().take(4) {
             let key = format!("grooves.tag.{}", tag.replace('-', "_"));
             let word = if crate::i18n::has(crate::i18n::Locale::En, &key) { t(&key) } else { tag.clone() };
-            let tx = Text::new(&word, Role::Micro, s.t.text_dim).align(Align2::CENTER_CENTER);
+            let tx = Text::new(&word, Role::Label, s.t.text_dim).align(Align2::CENTER_CENTER);
             let w = text::measure(b.ctx(), &tx, s.tk()).x + 12.0 * k;
             if x + w > r.right() - PAD * k {
                 break;

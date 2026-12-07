@@ -144,7 +144,7 @@ fn main() {
                     row.set(r.map(|(_, r)| egui::pos2(r.center().x - 40.0, r.center().y)));
                 }
                 if let Some(g) = a.arrangement.geometry() {
-                    drop.set(Some(egui::pos2(g.x(36.5), g.row_y(0))));
+                    drop.set(Some(egui::pos2(g.x(16.5), g.row_y(0))));
                 }
             },
         );

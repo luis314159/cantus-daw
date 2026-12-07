@@ -1,6 +1,6 @@
 //! The Grooves panel drawn with the kit (ADR 0178; the owner's mock-up
-//! `docs/round46/grooves/panel-125.png`): the head (its name, *Mine*, import a `.mid`),
-//! the search, the filters (metre, feel, the song's tempo; the section; the intensity), the
+//! `docs/round46/grooves/panel-125.png`): the search with *Mine* and the import beside it,
+//! the filters (metre, feel, the song's tempo; the section; the intensity), the
 //! list ([`super::grooves_rows`]) and the foot (what the preview plays through, stop, the
 //! loop, the tempo, how to place).
 
@@ -29,7 +29,6 @@ pub(super) struct Picked {
 }
 
 pub(super) const PAD: f32 = 8.0;
-const HEAD: f32 = 34.0;
 const FIELD: f32 = 26.0;
 const CHIP: f32 = 22.0;
 const FOOT: f32 = 82.0;
@@ -97,20 +96,10 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
     ui.allocate_rect(full, Sense::hover());
     with_brush(ui.painter(), |b| b.rect(full, Fill::Solid(s.t.panel)));
     let mut out = Picked::default();
-    // ---- the head ------------------------------------------------------------------------
-    let head = Rect::from_min_size(full.min, vec2(full.width(), HEAD * k));
-    with_brush(ui.painter(), |b| {
-        b.rect(head, Fill::Solid(s.t.toolbar));
-        let g = Rect::from_center_size(pos2(head.left() + 18.0 * k, head.center().y), vec2(14.0 * k, 14.0 * k));
-        glyph::paint(b, g, Glyph::Rack, s.t.text);
-        let tr = Rect::from_min_max(pos2(g.right() + 7.0 * k, head.top()), pos2(head.right() - 140.0 * k, head.bottom()));
-        let title = Text::key("grooves.title", Role::Title, s.t.text)
-            .align(Align2::LEFT_CENTER)
-            .policy(Policy::Elide(Elide::End));
-        let _ = text::paint(b, tr, &title, s.tk());
-    });
-    // Import a .mid (a file of the user's: one of their grooves).
-    let imp = Rect::from_min_size(pos2(head.right() - 32.0 * k, head.top() + 6.0 * k), vec2(24.0 * k, 22.0 * k));
+    // ---- the search, *Mine* and the import, one row (the dock's tab names the pane) -------
+    let row_top = full.top() + PAD * k;
+    let row_h = s.d(FIELD);
+    let imp = Rect::from_min_size(pos2(full.right() - PAD * k - 26.0 * k, row_top + (row_h - 24.0 * k) * 0.5), vec2(26.0 * k, 24.0 * k));
     let ir = ui.interact(imp, Id::new("grooves-import"), Sense::click());
     with_brush(ui.painter(), |b| {
         let fill = if ir.hovered() { s.t.menu_hover } else { s.t.well };
@@ -128,15 +117,15 @@ pub(super) fn pane(app: &mut CantusApp, ui: &mut Ui) -> Picked {
         let l = Text::key("grooves.mine", Role::Control, s.t.text);
         text::measure(ui.ctx(), &l, s.tk()).x + 16.0 * k
     };
-    let (mr, _) = chip(ui, &s, pos2(imp.left() - 6.0 * k - mine_w, head.top() + 6.0 * k), Id::new("grooves-mine"), &t("grooves.mine"), None, app.grooves.mine);
+    let mine_at = pos2(imp.left() - 6.0 * k - mine_w, row_top + (row_h - s.d(CHIP)) * 0.5);
+    let (mr, _) = chip(ui, &s, mine_at, Id::new("grooves-mine"), &t("grooves.mine"), None, app.grooves.mine);
     if mr.clicked() {
         app.grooves.mine = !app.grooves.mine;
     }
     if mr.hovered() {
         hint::set_text(ui.ctx(), &t("grooves.mine"), &t("grooves.mine.tip"), Caps::NONE);
     }
-    // ---- the search ----------------------------------------------------------------------
-    let field = Rect::from_min_size(pos2(full.left() + PAD * k, head.bottom() + PAD * k), vec2(full.width() - 2.0 * PAD * k, s.d(FIELD)));
+    let field = Rect::from_min_max(pos2(full.left() + PAD * k, row_top), pos2(mine_at.x - 6.0 * k, row_top + row_h));
     let _ = super::link_picker::search_field(ui, &mut app.grooves.text, Id::new("cantus-grooves-search"), "grooves.search", &s, field, false);
     // ---- the filters ---------------------------------------------------------------------
     let mut x = full.left() + PAD * k;
