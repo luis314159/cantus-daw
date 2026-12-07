@@ -132,9 +132,17 @@ fn song(sections: &[(&str, i64)]) -> (Project, TrackId) {
 }
 
 fn lay(p: &mut Project, part: &DrumPart) -> Plan {
-    let (cmd, next, plan) = lay_command(p, part, None, &[]);
+    lay_some(p, part, None, &[])
+}
+
+/// Lay `part` (the block `only`, the clips `force` again) into `p`; the plan.
+fn lay_some(p: &mut Project, part: &DrumPart, only: Option<&str>, force: &[ClipId]) -> Plan {
+    let (cmd, next, plan) = lay_command(p, part, only, force, &Naming::plain());
+    assert!(plan.refused.is_none(), "{:?}", plan.refused);
     p.next_id = p.next_id.max(next);
-    cmd.apply(p).expect("laid");
+    if let Some(cmd) = cmd {
+        cmd.apply(p).expect("laid");
+    }
     plan
 }
 
@@ -206,7 +214,8 @@ fn fills_every_four_bars_land_at_each_phrases_end_and_end_on_the_bar() {
         assert_eq!(fills.len(), 2, "{len:?}");
         for (k, f) in fills.iter().enumerate() {
             let phrase_end = Ticks(bar.0 * 4 * (k as i64 + 1));
-            assert_eq!(f.start + f.length, phrase_end, "ends on the bar");
+            let start = record_start(&q, f).unwrap();
+            assert_eq!(start + f.length, phrase_end, "ends on the bar");
             assert_eq!(f.length, len.ticks(meter));
         }
         // The crash on the downbeat after each fill: bar 5 and the chorus's first.
@@ -214,7 +223,7 @@ fn fills_every_four_bars_land_at_each_phrases_end_and_end_on_the_bar() {
             .laid
             .iter()
             .filter(|l| l.kind == LaidKind::Crash)
-            .map(|l| l.start)
+            .filter_map(|l| record_start(&q, l))
             .collect();
         for k in [4i64, 8] {
             let at = Ticks(bar.0 * k);
@@ -250,7 +259,7 @@ fn a_clip_edited_by_hand_stays_when_the_block_is_laid_again() {
         c.notes[0].velocity = c.notes[0].velocity.saturating_sub(20).max(1);
     }
     let before = p.track(t).unwrap().clip(target).unwrap().clone();
-    assert!(laid.edited(&before));
+    assert!(laid.edited(&p, &before));
     part.blocks[0].vary = 2;
     let mut part2 = laid.clone();
     part2.blocks = part.blocks.clone();
@@ -269,9 +278,7 @@ fn a_clip_edited_by_hand_stays_when_the_block_is_laid_again() {
     }
     // *Back to the block's groove*: laid again by force.
     let now = part_of(&p, t).unwrap().clone();
-    let (cmd, next, plan) = lay_command(&p, &now, Some("Verse"), &[target]);
-    p.next_id = next;
-    cmd.apply(&mut p).unwrap();
+    let plan = lay_some(&mut p, &now, Some("Verse"), &[target]);
     assert!(plan.kept.is_empty());
     assert!(p.track(t).unwrap().clip(target).is_none());
 }
@@ -282,9 +289,9 @@ fn laying_is_one_undo_step_back_to_the_bit() {
     let mut bus = CommandBus::new(p);
     let start = bus.project().clone();
     let part = from_sections(bus.project(), t, lib(), DEFAULT_STYLE);
-    let (cmd, next, _) = lay_command(bus.project(), &part, None, &[]);
+    let (cmd, next, _) = lay_command(bus.project(), &part, None, &[], &Naming::plain());
     bus.reserve_ids(next);
-    bus.execute(cmd, Origin::User).unwrap();
+    bus.execute(cmd.unwrap(), Origin::User).unwrap();
     assert!(bus.project().track(t).unwrap().clips.len() > 3);
     bus.undo();
     let mut back = bus.project().clone();

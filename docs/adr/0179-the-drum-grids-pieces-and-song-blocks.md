@@ -215,3 +215,111 @@ offline render:
 - *Back to the block's groove* and its undo work.
 - Everything undone back to the bit.
 - The part round-trips through the file format.
+
+## Amendment — the integrated review (round 46, `drum-song-2`, 2026-12-07)
+
+The mid-round review found that laying a part saw only its own records, so it doubled drums
+over anything else on the track. The rules are now these (`drumsong_lay.rs`,
+`drumsong_records.rs`).
+
+**Laying a slot**
+- **A slot holds what is there.** Every clip on the track's playing lane that the lay does
+  not take away stays exactly where it is. That covers a clip made by hand, a pasted one, the
+  right half of a split, a block's clip edited by hand, a clip grown into its neighbour, and
+  the clips a removed part left behind.
+- New clips are laid only in the free time around those clips. Each window (groove or fill)
+  is trimmed to the free spans, and its content offset follows, so the groove stays on the
+  grid. A sliver under a sixteenth is not laid, and a crash is laid whole or not at all.
+- What could not be laid is reported (`Plan::held`), and the interface says so.
+- A crash after a fill gives way only to what the user made or edited (and to holes). It
+  still goes over the next bar's groove, by design.
+
+**Who owns a clip**
+- **A laid clip the user deleted is a hand edit.** Its record stays as a *hole*, and its span
+  is held. Only *Volver al groove del bloque* fills it again, either for the clip (its menu)
+  or for the whole block (the settings' *Volver al groove del bloque (n editados)*, which also
+  re-lays the block's clips edited by hand).
+- **A clip belongs to the block of the section it lies in now**, by the section's current
+  name. Laying that block takes away its unedited clips, even ones another block laid before
+  the section was renamed.
+- A section whose name has no block keeps its clips: nothing is taken away unless something
+  is laid in its place.
+- *Volver al groove del bloque* lays the block of the clip's section, never another block's
+  part.
+
+**Where a record lives**
+- A record keeps its place **from its section's start** (`LaidClip::section`, `offset`), not
+  as an absolute tick.
+- A section dragged, or time inserted before it (ripple, ADR 0116), moves the section and its
+  clips together, so the records follow without being rewritten.
+- Time inserted *inside* a section moves the clips after the insertion point but not the
+  section's start, so those clips read as edited by hand. That is what the edit did to them.
+
+**Commands**
+- **Renaming a section carries its blocks** (`drumsong::rename_section`): the section's
+  rename and every part's change are one batch.
+  - If the new name already has a block, the section joins it.
+  - Otherwise, if the old block still plays under other sections, a copy of it (its groove,
+    *Vary* and fills) takes the new name.
+  - Otherwise the block itself is renamed.
+  - The section's records follow it to the new block's name.
+- **Removing a part takes its unedited clips with it** (`remove_command`, one batch). Clips
+  edited by hand stay, as the user's own.
+- **Removing a track takes its part with it**: the inverse is a batch that brings both back.
+  `SetDrumPart` with no part is accepted for a track that is gone, so an older build's
+  leftover can always be removed.
+
+**Validation and naming**
+- **Validation** (`DrumPart::refusal`, `SongBlock::refusal`) says *why* a part is refused,
+  as a locale key that the interface shows; a lay is never refused silently. A groove or
+  fill must be between a sixteenth and 64 bars long. A part keeps at most 20 000 records,
+  and one lay may lay at most 20 000 clips.
+- **A file is repaired on load** (`drumsong::repair`, from `cantus-project`'s load repairs):
+  - parts of missing tracks are dropped, and so is a second part for the same track;
+  - the parts are sorted;
+  - each block a command would refuse is dropped on its own (no quadratic pass);
+  - records are capped.
+  So a crafted file never makes a lay hang.
+- `lay_command` never returns an empty batch. It returns `None`, with the reason in the plan.
+- **Names:** a block is matched to a section by the section's name trimmed, in lower case and
+  cut to 80 characters, so a longer section name still finds its block. Laid clips are named
+  by the caller (`Naming`): the interface uses the Grooves panel's localised clip names
+  («Rock · …») and «Crash».
+
+**One kit map** (`drumgroove_kit::for_track`) is used by the Grooves panel and song blocks
+alike:
+- Tympanum's kit if the track has one;
+- else the track's (or its instrument's) drum names, when they name a kick or a snare;
+- else General MIDI, with whatever roles the names do give on their own keys.
+
+**In the interface**
+- A block's settings close when their part or block is gone, and when another song comes in
+  (they are keyed by the app's project epoch).
+- The groove list scrolls inside the window.
+
+**The tests:**
+- `cantus-core` `drumsong_review_tests`, one per finding:
+  - a part removed and made again;
+  - a section renamed by a plain command;
+  - a split clip put back;
+  - a deleted clip as a hole;
+  - ripple before a section;
+  - a clip grown over a fill;
+  - a long section name;
+  - a deleted track's part and its undo;
+  - a block carried through two renames;
+  - a section with no block;
+  - the caller's names;
+  - one kit map;
+  - a one-tick groove refused and repaired.
+- The undo fuzz also lays *Remove the drum part* and checks that no part outlives its
+  track.
+- `cantus-project` `format`:
+  - the v99 fixture carries a drum part (blocks, a fill with a crash, records) that loads
+    and lays again identically;
+  - a crafted file is repaired.
+- `cantus-ui` `drum_song_e2e`:
+  - the settings close with their part and with another song;
+  - clip names in English and Spanish;
+  - the panel and the blocks share one kit map;
+  - a sixty-groove list scrolls.

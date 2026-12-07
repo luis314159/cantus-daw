@@ -90,3 +90,18 @@ drum_song.len.beat = 1 beat
 drum_song.len.half = Half bar
 drum_song.len.bar = 1 bar
 drum_song.len.2bars = 2 bars
+
+# The integrated review (ADR 0179's amendment): why a lay could not be made, what it left.
+cmd.drum_part_remove = Remove the drum part
+drum_song.refused.track = The drum part's track is gone.
+drum_song.refused.blocks = The drum part has too many blocks.
+drum_song.refused.too_many = The drum part would lay too many clips (a groove far too short for the song).
+drum_song.refused.name = A block needs a name, of 80 characters at most.
+drum_song.refused.same_name = Two blocks share one name: a block plays under every section of its name.
+drum_song.refused.settings = A block's Vary or Fill every is out of range.
+drum_song.refused.groove = A block's groove or fill is too short or too long to lay.
+drum_song.refused.other = The drum part could not be laid (the song refused a step); nothing changed.
+drum_song.nothing_to_lay = The drum part is already laid as it is.
+drum_song.held = Laid around {n} span(s) made or edited by hand — they stay as they are.
+drum_song.no_block_here = This clip's section has no block now: nothing to lay it from.
+drum_song.pop.back_all = Back to the block's groove ({n} edited)

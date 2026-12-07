@@ -1892,6 +1892,23 @@ impl Command {
                     .track_index(id)
                     .ok_or(CommandError::TrackNotFound(id))?;
                 let track = project.tracks.remove(index);
+                // r46:drum-song — the track's drum part goes with it, and comes back with it.
+                if let Some(at) = project.drum_parts.iter().position(|p| p.track == id) {
+                    let part = project.drum_parts.remove(at);
+                    return Ok(Batch {
+                        label_key: "cmd.remove_track".into(),
+                        commands: vec![
+                            InsertTrack {
+                                index,
+                                track: Box::new(track),
+                            },
+                            SetDrumPart {
+                                track: id,
+                                part: Some(Box::new(part)),
+                            },
+                        ],
+                    });
+                }
                 Ok(InsertTrack {
                     index,
                     track: Box::new(track),

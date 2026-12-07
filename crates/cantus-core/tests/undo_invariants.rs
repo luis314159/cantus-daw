@@ -9754,6 +9754,14 @@ fn drum_parts_laid_from_sections_undo_and_redo_among_the_others() {
                 cantus_core::links::check(bus.project()).is_ok(),
                 "seed {seed}: linked clips drifted"
             );
+            // r46:drum-song (review 9): a part never outlives its track.
+            assert!(
+                bus.project()
+                    .drum_parts
+                    .iter()
+                    .all(|p| bus.project().track(p.track).is_some()),
+                "seed {seed}: a drum part outlived its track"
+            );
         }
         let mut end = bus.project().clone();
         while bus.undo().is_some() {}
@@ -9829,9 +9837,13 @@ fn round46_drum_part_command(rng: &mut Lcg, project: &mut Project) -> (usize, Co
                 Vec::new()
             };
             let only = (rng.below(2) == 0).then(|| b.name.clone());
-            let (cmd, next, _) = ds::lay_command(project, &part, only.as_deref(), &[]);
+            let (cmd, next, _) =
+                ds::lay_command(project, &part, only.as_deref(), &[], &ds::Naming::plain());
             project.next_id = project.next_id.max(next);
-            (1, cmd)
+            match cmd {
+                Some(cmd) => (1, cmd),
+                None => (2, Command::SetDrumPart { track, part: None }),
+            }
         }
         7 => (2, Command::SetDrumPart { track, part: None }),
         8 if !part.blocks.is_empty() => {
@@ -9844,10 +9856,19 @@ fn round46_drum_part_command(rng: &mut Lcg, project: &mut Project) -> (usize, Co
                 },
             )
         }
+        // r46:drum-song (review): a part taken away with its unedited clips.
+        9 => match ds::remove_command(project, track) {
+            Some(cmd) => (2, cmd),
+            None => (2, Command::SetDrumPart { track, part: None }),
+        },
         _ => {
-            let (cmd, next, _) = ds::lay_command(project, &part, None, &[]);
+            let (cmd, next, _) =
+                ds::lay_command(project, &part, None, &[], &ds::Naming::plain());
             project.next_id = project.next_id.max(next);
-            (1, cmd)
+            match cmd {
+                Some(cmd) => (1, cmd),
+                None => (2, Command::SetDrumPart { track, part: None }),
+            }
         }
     }
 }

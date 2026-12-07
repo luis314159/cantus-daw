@@ -100,7 +100,7 @@ elige otro para toda pieza que lo tenga, como el golpe de aro de la caja o la ca
 ride. **Por pieza**, en la barra, lo apaga: una fila por golpe, por orden de nota.
 
 **Una parte de batería desde las secciones.** Nombra las secciones de la canción (intro,
-verso, estribillo…) en el carril sobre las pistas. Después, en el menú de una pista de
+estrofa, estribillo…) en el carril sobre las pistas. Después, en el menú de una pista de
 batería, elige **Parte de batería desde las secciones…**. Cada nombre de sección se vuelve un
 **bloque**: un groove de la biblioteca de Cantus puesto bajo cada sección de ese nombre como
 clips enlazados, así que dos estribillos comparten un bloque. El carril de los bloques, bajo

@@ -99,22 +99,30 @@ pub enum LaidKind {
     Crash,
 }
 
-/// A clip a part laid, as it was when laid.
+/// A clip a part laid, as it was when laid. Its place is kept **from its section's start**:
+/// a section moved or time inserted before it (ripple, ADR 0116) moves the section and its
+/// clips together, and the record follows without being rewritten.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct LaidClip {
     pub clip: ClipId,
     /// Its block's [`key`].
     pub block: String,
     pub kind: LaidKind,
-    pub start: Ticks,
+    /// The section it was laid in.
+    pub section: crate::arrange::SectionId,
+    /// Where it starts, from that section's start (a crash after a section's last fill
+    /// starts at its end).
+    pub offset: Ticks,
     pub length: Ticks,
     /// [`content_hash`] of its notes.
     pub hash: u64,
 }
 
-/// A section's or block's name as blocks match it: trimmed, in lower case.
+/// A section's or block's name as blocks match it: trimmed, in lower case, its first
+/// [`MAX_NAME`] characters (a block's name is kept that long, so a longer section's name
+/// still finds its block).
 pub fn key(name: &str) -> String {
-    name.trim().to_lowercase()
+    name.trim().to_lowercase().chars().take(MAX_NAME).collect()
 }
 
 /// A hash of notes as a drummer hears them (start, length, key, velocity, mute), FNV-1a:
@@ -151,27 +159,70 @@ impl DrumPart {
     }
 
     /// Whether a block's laid clip was edited by hand: its notes, place or length are not
-    /// what was laid. A clip not laid by this part is not.
-    pub fn edited(&self, clip: &Clip) -> bool {
+    /// what was laid (its place read from its section's start). A clip not laid by this part
+    /// is not; a clip whose section is gone is.
+    pub fn edited(&self, project: &Project, clip: &Clip) -> bool {
         self.laid_of(clip.id).is_some_and(|l| {
-            l.start != clip.start || l.length != clip.length || l.hash != content_hash(&clip.notes)
+            record_start(project, l) != Some(clip.start)
+                || l.length != clip.length
+                || l.hash != content_hash(&clip.notes)
         })
     }
 
-    /// Whether the part is one a command may set.
+    /// Whether the part is one a command may set ([`DrumPart::refusal`] says why not).
     pub fn is_valid(&self) -> bool {
-        self.blocks.len() <= MAX_BLOCKS
-            && self.blocks.iter().enumerate().all(|(i, b)| {
-                !b.name.trim().is_empty()
-                    && b.name.chars().count() <= MAX_NAME
-                    && b.vary.abs() <= VARY_MAX
-                    && FILL_EVERY.contains(&b.fill.every)
-                    && b.groove.length > Ticks::ZERO
-                    && !self.blocks[..i]
-                        .iter()
-                        .any(|o| key(&o.name) == key(&b.name))
-            })
+        self.refusal().is_none()
     }
+
+    /// Why a command would refuse the part: a locale key (`drum_song.refused.*`), or `None`.
+    pub fn refusal(&self) -> Option<&'static str> {
+        if self.blocks.len() > MAX_BLOCKS {
+            return Some("drum_song.refused.blocks");
+        }
+        if self.laid.len() > MAX_LAID {
+            return Some("drum_song.refused.too_many");
+        }
+        let mut seen = std::collections::BTreeSet::new();
+        for b in &self.blocks {
+            if let Some(r) = b.refusal() {
+                return Some(r);
+            }
+            if !seen.insert(key(&b.name)) {
+                return Some("drum_song.refused.same_name");
+            }
+        }
+        None
+    }
+}
+
+impl SongBlock {
+    /// Why a command would refuse this block on its own (a locale key), or `None`.
+    pub fn refusal(&self) -> Option<&'static str> {
+        if self.name.trim().is_empty() || self.name.chars().count() > MAX_NAME {
+            return Some("drum_song.refused.name");
+        }
+        if self.vary.abs() > VARY_MAX || !FILL_EVERY.contains(&self.fill.every) {
+            return Some("drum_song.refused.settings");
+        }
+        if !groove_ok(&self.groove)
+            || self.fills.len() > MAX_FILLS
+            || !self.fills.iter().all(groove_ok)
+        {
+            return Some("drum_song.refused.groove");
+        }
+        None
+    }
+}
+
+/// The shortest and the longest groove (or fill) a block may hold: a sixteenth … 64 bars of
+/// 4/4. A crafted file's one-tick groove would lay hundreds of thousands of clips.
+pub const MIN_GROOVE: Ticks = Ticks::SIXTEENTH;
+pub const MAX_GROOVE: Ticks = Ticks(crate::time::PPQ * 4 * 64);
+/// The most clips a part keeps a record of, and the most one lay may put in.
+pub const MAX_LAID: usize = 20_000;
+
+fn groove_ok(g: &DrumGroove) -> bool {
+    g.length >= MIN_GROOVE && g.length <= MAX_GROOVE && g.hits.len() <= 100_000
 }
 
 /// The sections a block plays under, in time order.
@@ -199,44 +250,25 @@ pub struct Plan {
     pub kept: Vec<ClipId>,
     /// The roles the kit has no key for: their hits are left out.
     pub missing: Vec<Role>,
+    /// Spans the plan left empty because something else is there (a clip made or edited by
+    /// hand, a laid clip the user deleted): the block shows them.
+    pub held: Vec<(Ticks, Ticks)>,
+    /// Why the lay cannot be made (a locale key), when it cannot.
+    pub refused: Option<&'static str>,
 }
 
 #[path = "drumsong_lay.rs"]
 mod lay;
-pub use lay::{crash_at, phrase_ends, plan, varied};
+pub use lay::{crash_at, free_pieces, phrase_ends, plan, varied, Naming};
 
-/// The kit map a track's drums are laid on: Tympanum's kit, else the names the track or its
-/// instrument gives its keys (a user's drum map, Pulsus's pads, Exemplar's kits), else
-/// General MIDI's.
+#[path = "drumsong_records.rs"]
+mod records;
+pub use records::{block_edits, holes, record_start, remove_command, rename_section, repair};
+
+/// The kit map a track's drums are laid on: the one the Grooves panel places on too
+/// ([`crate::drumgroove_kit::for_track`]), so a groove sounds the same from both.
 pub fn kit_map(track: &crate::model::Track) -> crate::drumgroove_kit::KitMap {
-    use crate::drumgroove_kit::KitMap;
-    use crate::instrument::InstrumentSpec;
-    if let InstrumentSpec::Native(n) = &track.instrument {
-        if n.kind == crate::inst::InstrumentKind::AcousticDrums {
-            let kit = crate::inst::tympanum::KitRef::of(n);
-            if let Some(def) = crate::inst::tympanum::cmd::definition(&kit) {
-                return KitMap::tympanum(&def);
-            }
-        }
-    }
-    let mut names: Vec<(u8, String)> = track
-        .score
-        .drum_names
-        .iter()
-        .map(|d| (d.key, d.name.clone()))
-        .collect();
-    let profile =
-        crate::play_profile_inst::profile_of(&track.instrument, track.tech_map.as_deref());
-    for k in &profile.key_names {
-        if !names.iter().any(|(key, _)| *key == k.key) {
-            names.push((k.key, k.name.clone()));
-        }
-    }
-    if names.is_empty() {
-        KitMap::gm()
-    } else {
-        KitMap::from_names(&names)
-    }
+    crate::drumgroove_kit::for_track(track)
 }
 
 /// `Command::SetDrumPart`: the part set whole (or taken away), kept sorted by track; the
@@ -247,7 +279,8 @@ pub fn set_part(
     part: Option<Box<DrumPart>>,
 ) -> Result<crate::command::Command, crate::command::CommandError> {
     use crate::command::{Command, CommandError};
-    if project.track(track).is_none() {
+    // A part may always be taken away (a track gone in an older build left one behind).
+    if part.is_some() && project.track(track).is_none() {
         return Err(CommandError::TrackNotFound(track));
     }
     if let Some(p) = &part {
@@ -274,28 +307,31 @@ pub fn part_of(project: &Project, track: TrackId) -> Option<&DrumPart> {
     project.drum_parts.iter().find(|p| p.track == track)
 }
 
-/// The one undo step that lays `part` (all its blocks, or the block `only`; the clips in
-/// `force` laid again even if edited by hand): the clips taken away and put in, and the part
-/// with its new list. Returns the command and the next free id.
+/// The one undo step that lays `part` (all its blocks, or the block `only`; the clips and
+/// holes in `force` laid again even if edited by hand), named by `naming`: the clips taken
+/// away and put in, and the part with its new records. `None` (with the plan saying why in
+/// `refused`) when there is nothing to do or it cannot be done — an empty batch is never
+/// made.
 pub fn lay_command(
     project: &Project,
     part: &DrumPart,
     only: Option<&str>,
     force: &[ClipId],
-) -> (crate::command::Command, u64, Plan) {
+    naming: &lay::Naming,
+) -> (Option<crate::command::Command>, u64, Plan) {
     use crate::command::Command;
     let Some(track) = project.track(part.track) else {
-        return (
-            Command::Batch {
-                label_key: "cmd.drum_part".into(),
-                commands: Vec::new(),
-            },
-            project.next_id,
-            Plan::default(),
-        );
+        let p = Plan {
+            refused: Some("drum_song.refused.track"),
+            ..Plan::default()
+        };
+        return (None, project.next_id, p);
     };
     let map = kit_map(track);
-    let (plan, next) = plan(project, part, only, force, &map);
+    let (plan, next) = plan(project, part, only, force, &map, naming);
+    if plan.refused.is_some() {
+        return (None, project.next_id, plan);
+    }
     let mut commands: Vec<Command> = plan
         .remove
         .iter()
@@ -310,15 +346,18 @@ pub fn lay_command(
     }));
     let mut new = part.clone();
     new.laid = plan.laid.clone();
+    if commands.is_empty() && part_of(project, part.track) == Some(&new) {
+        return (None, next, plan);
+    }
     commands.push(Command::SetDrumPart {
         track: part.track,
         part: Some(Box::new(new)),
     });
     (
-        Command::Batch {
+        Some(Command::Batch {
             label_key: "cmd.drum_part".into(),
             commands,
-        },
+        }),
         next,
         plan,
     )
@@ -431,3 +470,7 @@ pub fn from_sections(
 #[cfg(test)]
 #[path = "drumsong_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "drumsong_review_tests.rs"]
+mod review_tests;

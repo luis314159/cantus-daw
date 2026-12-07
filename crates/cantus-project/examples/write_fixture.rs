@@ -2420,6 +2420,40 @@ fn main() {
             p.track_mut(t).unwrap().frozen = Some(Frozen { content });
         }
     }
+    // r46:drum-song — Schema 99 (ADR 0179): a drum track (Tympanum) with a part from the
+    // sections: a block per section, the verse's with Vary +1 and a fill every 4 bars with a
+    // crash, laid (its records) — after the freeze above, which keys the tracks before it.
+    if upto >= 99 {
+        use cantus_core::drumsong as ds;
+        let lib = cantus_core::drumgroove_lib::GrooveLib::builtin();
+        let mut t = p.make_track("Drums");
+        t.instrument = cantus_core::InstrumentSpec::Native(cantus_core::NativeSpec::new(
+            cantus_core::InstrumentKind::AcousticDrums,
+        ));
+        let track = t.id;
+        let index = p.tracks.len();
+        Command::InsertTrack {
+            index,
+            track: Box::new(t),
+        }
+        .apply(&mut p)
+        .expect("schema 99's drum track");
+        let mut part = ds::from_sections(&p, track, lib, ds::DEFAULT_STYLE);
+        let meter = p.time_signature;
+        if let Some(b) = part.blocks.last_mut() {
+            b.vary = 1;
+            b.fill = ds::FillPlan {
+                every: 4,
+                length: cantus_core::drumgroove::FillLength::Bar,
+                crash: true,
+            };
+            b.fills = ds::fills_for(lib, &b.groove.meta.style.clone(), meter, b.fill.length);
+        }
+        let (cmd, next, plan) = ds::lay_command(&p, &part, None, &[], &ds::Naming::plain());
+        assert!(plan.refused.is_none(), "{:?}", plan.refused);
+        p.next_id = p.next_id.max(next);
+        cmd.expect("a lay").apply(&mut p).expect("schema 99's drum part");
+    }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")
