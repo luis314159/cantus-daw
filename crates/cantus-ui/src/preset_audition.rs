@@ -660,7 +660,7 @@ impl Audition {
     }
 
     /// The render under way, cancelled (it stops at its next block; its result is dropped).
-    fn cancel(&mut self) {
+    pub(crate) fn cancel(&mut self) {
         if let Some(job) = self.job.take() {
             job.progress.cancel();
         }
@@ -777,6 +777,8 @@ impl crate::app::CantusApp {
         if !entry.unit.audible() {
             return;
         }
+        // r46:grooves — the voice is the audition's from the click (review A3).
+        self.take_audition_voice(crate::audition_voice::Voice::Preset);
         let bpm = if self.presets.sync_bpm {
             self.project().tempo_bpm
         } else {
@@ -880,8 +882,11 @@ impl crate::app::CantusApp {
         a.cancel();
         a.heard = None;
         a.until = None;
+        // r46:grooves — silenced only when the audition holds the voice (review A3).
         if was {
-            self.engine.preview(None);
+            self.release_audition_voice(crate::audition_voice::Voice::Preset);
+        } else {
+            self.drop_audition_voice(crate::audition_voice::Voice::Preset);
         }
     }
 }

@@ -105,7 +105,16 @@ groove needs): grid place, velocity, shift, nothing added.
 
 The writer writes a role as a grid row when it can be one exactly (no shift, glyph
 velocities), else as hit lines, so `parse(write(g)) == g` for every groove (the test holds
-it on the whole library). Every built-in file starts with `# SPDX-License-Identifier:
+it on the whole library).
+
+**Words a person typed** — a name, a style, a tag — are written with `%`, `#`, control
+characters, white space at a name's ends and any white space in a tag as `%XX` (each UTF-8
+byte), and read back exactly: « #» in «Funk #2» is never taken for a comment (review r46
+#6; the test round-trips every printable ASCII character, Unicode, tabs and line breaks).
+**Every metre a project can hold** reads — a numerator 1–255, a denominator 1, 2, 4, 8, 16 or
+32, what `SetTimeSignature` accepts (#7). Hostile lines are refused, never a panic nor a
+wrapped number: a hit line's place is checked arithmetic, a shift's range never `abs()`, the
+hits counted as they come (#11; a seeded fuzz of 4 000 made-up files holds it). Every built-in file starts with `# SPDX-License-Identifier:
 CC0-1.0`; a saved groove's file does not — it is the user's.
 
 ### 6. The library is ours, CC0, in the repository
@@ -136,7 +145,8 @@ on a fill with the crash and kick it lands on.
 
 - **The Grooves panel** (`views::grooves*`, `Pane::Grooves`, at the left like the browser):
   reached by mouse from the sound browser's «Grooves» tab (it opens as a tab beside the
-  browser), *View ▸ Panels ▸ Grooves* (the View menu's page of panels) and *Open Grooves* in a
+  browser), *View ▸ Panels ▸ Grooves* (the View menu's page of panels — on a Mac the menu bar's
+  View has the same page as a submenu, from the one list `transport_menus::PANELS_PAGE`) and *Open Grooves* in a
   drum track's clip menu and the piano roll's; the search with *My grooves* and *Import a
   .mid* beside it; the foot's *Heard on* list (the selected drum track, any drum track, or a new
   Tympanum); filters by metre, feel, the
@@ -145,21 +155,50 @@ on a fill with the crash and kick it lands on.
   languages, `grooves.name.<style>_<id>`), length, tempo range, intensity and a thumbnail of
   its strokes. The owner's mock-up (`docs/round46/grooves/panel-125.png`) is what it follows.
 - **The preview** renders the groove, repeated to about 16 s, on a worker through the
-  selected drum track's own chain (its kit, its inserts; every clip taken out, solo and mute
-  cleared, a freeze thawed) at the song's tempo — on a new Tympanum when no drum track is
-  selected — and plays it through the audition voice (ADR 0101's), again and again until a
-  click stops it.
+  chosen drum track's own chain (its kit, its inserts; every clip taken out, every other
+  track muted, a freeze thawed, and **the mixer's mute and solo cleared on every strip** —
+  a soloed strip elsewhere or the drum track's own strip muted never silence it) — on a new
+  Tympanum when no drum track is chosen — and plays it through the audition voice (ADR
+  0101's), again and again.
+  - **One tempo** (review r46 A4): the render is at a constant tempo, **the song's at the
+    playhead** (what the foot shows); the tempo track and the metre changes are taken out of
+    the preview's project, and a pass is the render's own length in samples — the loop never
+    cuts short nor drifts, whatever the tempo map. Following the tempo map was weighed and
+    left: a groove previewed is heard as it would sound where it would be placed, not
+    stretched across a ramp.
+  - **It stops** on its button, the transport's Stop, Esc, the panel closing, another
+    project (which also forgets the track it was heard on: ids start again), and when
+    another audition takes the voice (A2).
+  - **One owner of the audition voice** (`audition_voice::Voice`, A3): the sample browser,
+    the preset auditions, the groove preview, the mastering A/B and the audio editor share
+    the engine's one voice. Whoever starts takes it at the click (not when its render is
+    ready: the newest wish wins), and the one that held it is told — its state stops, what it
+    waited for is dropped, a loop is not played again. A stop silences the voice only for its
+    holder; the browser's level is only the sample's.
 - **Placing** writes notes, one undo step each: a clip on the drum track under a drop on the
-  arrangement (on any other row, or under the last, a new Tympanum track in the same
+  arrangement — on its row **or any of its lanes** (takes, automation, pitch, song blocks;
+  review C1) — (on any other row, or under the last lane, a new Tympanum track in the same
   step); into the edited clip at the bar under a drop on the piano roll or the drum grid; at
   the playhead on a double-click. No project state is added: **schema 98 is not used**.
+  - **A clip never grows into its neighbour** (C2): a clip that does not repeat grows to hold
+    the groove only up to the next clip on its track; what does not fit is left out (never
+    written past the clip's end) and said — «the groove's last 4 beats did not fit before the
+    next clip». Offering to replace the neighbour was weighed and left: a drop must never
+    remove a clip the user made, and the drop is one undo step either way.
 - **Saved grooves**: *Save as groove…* in the piano roll's menu (the selected notes, or the
   clip's) and the clip's menu; `drumgroove_capture` reads the notes back (keys through the
   kit, the nearest 16th or triplet, the rest kept as the hit's shift); written to
   `data_dir()/grooves/<name>.groove` (the format above; read back by file name, never by the
   folder's order), listed under *My grooves* in every project; edit, export, show, delete.
+  A save is written to a temporary file of its process's own, read back to prove it loads,
+  then put in place without overwriting: a name another groove holds takes the next number
+  (two Cantus windows saving one name at once each get a file — a hard link, or a name taken
+  with `create_new`), and past 999 the save fails with its reason. A name Windows reserves
+  («con», «nul», «COM1»…) gets `-groove` added. A file in the folder that does not read is
+  **listed under *My grooves* with its reason**, never dropped without a word.
 - **MIDI** (`cantus_project::midi::groove`): a `.mid` becomes a groove (the drum channel's
-  notes, else every channel's; from the first note's bar); a groove becomes a type 0 file on
+  notes, else every channel's; from the first note's bar; in any metre a project holds — one
+  no project can hold, a 64th-note beat, is refused saying so); a groove becomes a type 0 file on
   channel 10 at 960 a quarter.
 - **MCP**: `find_grooves` (read) and `place_groove` (one undo step, a new Tympanum track when
   none is named, repeated as asked).
@@ -185,4 +224,16 @@ role; the limb search (two hands and feet at once, three hands refused, a flam's
 16th kicks with one foot and 32nds only with two, the double kick taking the hi-hat foot);
 the validator catches three hands, a fill that stops early and missing metadata; **the whole
 library passes the validator**; the lookups by style and kind and by metre and length; the
-filter and the user's own.
+filter and the user's own. After the mid-round review: every typed character in names,
+styles and tags reads back; every metre a project holds reads back (1 530 of them); hostile
+lines and a seeded fuzz never panic or hang.
+
+`cantus-ui`'s `grooves` tests: reserved names, a save never overwriting (999 taken), eight
+saves of one name at once keeping eight files, unreadable files listed with their reasons, a
+point on any lane being its track's. `grooves_e2e`: a clip stopping at its neighbour; the
+preview at one tempo through a muted strip with another soloed; one owner of the audition
+voice; Stop and another project stopping the preview. `grooves_reach` (the whole window):
+the browser tab, *View ▸ Panels ▸* from the bar and from the minimal bar's ≡ key, a drop on a
+drum track's automation lane, Esc and the panel closing stopping the preview.
+`cantus-project`'s `midi_groove`: files written byte by byte from the SMF specification in
+7/32, 3/1, 255/16, 5/8 and 1/2 import, save and read back; 13/64 is refused.

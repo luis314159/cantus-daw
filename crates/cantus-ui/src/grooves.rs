@@ -24,11 +24,35 @@ pub fn user_dir() -> PathBuf {
     crate::app::data_dir().join("grooves")
 }
 
+/// A saved groove's file that does not read, and why: listed under *Mine*, never dropped
+/// without a word (review r46 #7).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Unreadable {
+    /// Its file name.
+    pub file: String,
+    pub reason: String,
+}
+
+/// What the user's folder holds: the grooves that read and the files that do not.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct UserGrooves {
+    pub grooves: Vec<DrumGroove>,
+    pub unreadable: Vec<Unreadable>,
+}
+
 /// The user's grooves in `dir`, by file name (never in the folder's listing order). A file
-/// that does not read is left out; each groove's id is `mine/<file stem>`.
+/// that does not read is left out ([`read_user_dir`] says which and why); each groove's id
+/// is `mine/<file stem>`.
 pub fn load_user_from(dir: &Path) -> Vec<DrumGroove> {
+    read_user_dir(dir).grooves
+}
+
+/// The user's grooves in `dir` and the files that do not read, each with its reason — by
+/// file name (never in the folder's listing order); each groove's id is `mine/<file stem>`.
+pub fn read_user_dir(dir: &Path) -> UserGrooves {
+    let mut out = UserGrooves::default();
     let Ok(rd) = std::fs::read_dir(dir) else {
-        return Vec::new();
+        return out;
     };
     let mut paths: Vec<PathBuf> = rd
         .filter_map(|e| e.ok().map(|e| e.path()))
@@ -36,22 +60,73 @@ pub fn load_user_from(dir: &Path) -> Vec<DrumGroove> {
         .collect();
     // By name ("my-beat" before "my-beat-2"), never in the folder's listing order.
     paths.sort_by_key(|p| p.file_stem().map(|s| s.to_string_lossy().to_lowercase()));
-    let mut out = Vec::new();
     for p in paths.into_iter().take(2000) {
-        let Some(stem) = p.file_stem().and_then(|s| s.to_str()).map(str::to_string) else {
-            continue;
+        let file = p
+            .file_name()
+            .map(|s| s.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let reason = match p.file_stem().and_then(|s| s.to_str()) {
+            None => "its name is not Unicode".to_string(),
+            Some(stem) => match std::fs::read_to_string(&p) {
+                Err(e) => e.to_string(),
+                Ok(s) => match text::parse(&s, MINE) {
+                    Ok(f) => match f.grooves.into_iter().next() {
+                        Some(mut g) => {
+                            g.id = format!("{MINE}{stem}");
+                            out.grooves.push(g);
+                            continue;
+                        }
+                        None => "no groove in it".to_string(),
+                    },
+                    Err(e) => e.to_string(),
+                },
+            },
         };
-        let Ok(s) = std::fs::read_to_string(&p) else {
-            continue;
-        };
-        if let Ok(f) = text::parse(&s, MINE) {
-            if let Some(mut g) = f.grooves.into_iter().next() {
-                g.id = format!("{MINE}{stem}");
-                out.push(g);
-            }
-        }
+        out.unreadable.push(Unreadable { file, reason });
     }
     out
+}
+
+/// The names Windows keeps for devices, in any case and with any extension — a file
+/// `con.groove` cannot be made there.
+pub fn is_reserved(stem: &str) -> bool {
+    let s = stem.to_ascii_lowercase();
+    let s = s.split('.').next().unwrap_or("").trim_end_matches(' ');
+    matches!(s, "con" | "prn" | "aux" | "nul" | "conin$" | "conout$")
+        || ((s.starts_with("com") || s.starts_with("lpt"))
+            && s.len() == 4
+            && s.as_bytes()[3].is_ascii_digit())
+}
+
+/// A temporary file of this process's own beside `stem`'s (two Cantus windows saving one
+/// name never share one).
+fn unique_tmp(dir: &Path, stem: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static N: AtomicU64 = AtomicU64::new(0);
+    let n = N.fetch_add(1, Ordering::Relaxed);
+    dir.join(format!(".{stem}.{}-{n}.{EXT}.tmp", std::process::id()))
+}
+
+/// Put `tmp` at `path` unless a file is there already (`Ok(false)`): atomically, by a hard
+/// link; on a file system without them, by taking the name first (`create_new`).
+fn place_new(tmp: &Path, path: &Path) -> std::io::Result<bool> {
+    use std::io::ErrorKind;
+    match std::fs::hard_link(tmp, path) {
+        Ok(()) => {
+            let _ = std::fs::remove_file(tmp);
+            Ok(true)
+        }
+        Err(e) if e.kind() == ErrorKind::AlreadyExists => Ok(false),
+        Err(_) => match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(path)
+        {
+            Ok(_) => std::fs::rename(tmp, path).map(|_| true),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => Ok(false),
+            Err(e) => Err(e),
+        },
+    }
 }
 
 /// Cantus's grooves and the user's saved ones, read from disk now — for code that has no
@@ -83,32 +158,63 @@ pub fn slug(name: &str) -> String {
     let s = s.trim_end_matches('-').chars().take(60).collect::<String>();
     if s.is_empty() {
         "groove".into()
+    } else if is_reserved(&s) {
+        // «Con», «nul», «COM1»: names Windows keeps (review r46).
+        format!("{s}-groove")
     } else {
         s
     }
 }
 
 /// Save `g` in `dir` under a file of its name (a number added when another groove holds
-/// it), written whole then moved into place. Returns the groove as saved (its `mine/` id).
+/// it, up to 999), written whole to a temporary file of this process's own, read back to
+/// prove it loads, then put in place — a name another groove holds is never overwritten
+/// (two windows saving one name at once each get a file; past 999 the save fails with
+/// `AlreadyExists`). Returns the groove as saved (its `mine/` id).
 pub fn save_user_to(dir: &Path, g: &DrumGroove) -> std::io::Result<DrumGroove> {
+    use std::io::{Error, ErrorKind};
     std::fs::create_dir_all(dir)?;
     let base = slug(&g.name);
     let own = g.id.strip_prefix(MINE).map(str::to_string);
-    let mut stem = base.clone();
-    for n in 2..1000 {
-        let taken = dir.join(format!("{stem}.{EXT}")).exists();
-        if !taken || own.as_deref() == Some(stem.as_str()) {
-            break;
+    for n in 1..1000 {
+        let stem = if n == 1 {
+            base.clone()
+        } else {
+            format!("{base}-{n}")
+        };
+        let mut saved = g.clone();
+        saved.id = format!("{MINE}{stem}");
+        let written = text::write_saved(&saved);
+        // Never «saved» and then left out when the folder is read (review r46 #7).
+        match text::parse(&written, MINE) {
+            Ok(f) if f.grooves.len() == 1 => {}
+            Ok(_) => return Err(Error::new(ErrorKind::InvalidData, "no groove written")),
+            Err(e) => return Err(Error::new(ErrorKind::InvalidData, e.to_string())),
         }
-        stem = format!("{base}-{n}");
+        let path = dir.join(format!("{stem}.{EXT}"));
+        let tmp = unique_tmp(dir, &stem);
+        std::fs::write(&tmp, &written)?;
+        let placed = if own.as_deref() == Some(stem.as_str()) {
+            // Its own file: replaced, whole.
+            std::fs::rename(&tmp, &path).map(|_| true)
+        } else {
+            place_new(&tmp, &path)
+        };
+        match placed {
+            Ok(true) => return Ok(saved),
+            Ok(false) => {
+                let _ = std::fs::remove_file(&tmp);
+            }
+            Err(e) => {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(e);
+            }
+        }
     }
-    let mut saved = g.clone();
-    saved.id = format!("{MINE}{stem}");
-    let path = dir.join(format!("{stem}.{EXT}"));
-    let tmp = dir.join(format!(".{stem}.{EXT}.tmp"));
-    std::fs::write(&tmp, text::write_saved(&saved))?;
-    std::fs::rename(&tmp, &path)?;
-    Ok(saved)
+    Err(Error::new(
+        ErrorKind::AlreadyExists,
+        format!("999 grooves are called {base}"),
+    ))
 }
 
 /// The file of a saved groove.
@@ -348,13 +454,48 @@ impl CantusApp {
         }
         let map = kit_map(t);
         // A clip that does not repeat grows to hold the groove (its notes past its end would
-        // never sound): in the same undo step.
-        let grow = t.clip(clip).and_then(|c| {
-            let end = content_at.max(Ticks::ZERO) + g.length - c.offset;
-            (c.content_length.is_none() && end > c.length).then_some((c.start, end))
-        });
-        let (notes, missing) = notes_for(self, g, &map, content_at.max(Ticks::ZERO));
+        // never sound): in the same undo step — but never into the next clip on the track
+        // (a song block, a fill, a crash: hits doubled). It stops at the neighbour; what
+        // did not fit is left out and said (review r46 C2, ADR 0178 §8).
+        let c = t.clip(clip).expect("checked");
+        let from = content_at.max(Ticks::ZERO);
+        let wanted = from + g.length - c.offset;
+        let room = t
+            .clips
+            .iter()
+            .filter(|o| o.id != clip && o.start >= c.start + c.length)
+            .map(|o| o.start - c.start)
+            .min();
+        let (c_start, c_length, repeats) = (c.start, c.length, c.content_length.is_some());
+        let end = if repeats {
+            c_length
+        } else {
+            match room {
+                Some(room) => wanted.min(room).max(c_length),
+                None => wanted.max(c_length),
+            }
+        };
+        let grow = (!repeats && end > c_length).then_some((c_start, end));
+        let offset = c.offset;
+        let (mut notes, missing) = notes_for(self, g, &map, from);
         self.grooves.missing = missing;
+        // What would sound past the clip's (new) end never sounds: left out, and said.
+        let before = notes.len();
+        if !repeats {
+            notes.retain(|n| n.start - offset < end);
+        }
+        let cut = wanted - end;
+        if !repeats && notes.len() < before && cut > Ticks::ZERO {
+            let beat = self.project().time_signature.ticks_per_beat().0.max(1);
+            let beats = (cut.0 + beat - 1) / beat;
+            let words = if beats == 1 {
+                crate::i18n::t("grooves.cut.one")
+            } else {
+                crate::i18n::tf("grooves.cut.many", &[("n", &beats)])
+            };
+            self.grooves.note = Some(words.clone());
+            self.set_status(words);
+        }
         if notes.is_empty() {
             return false;
         }
@@ -391,27 +532,72 @@ impl CantusApp {
     /// The user's library, reread from disk (after a save, a rename, a delete, or when
     /// the panel opens).
     pub fn reload_user_grooves(&mut self) {
-        self.grooves.user = load_user_from(&user_dir());
+        let read = read_user_dir(&user_dir());
+        self.grooves.user = read.grooves;
+        self.grooves.unreadable = read.unreadable;
         self.grooves.loaded = true;
         self.grooves.merged = None;
     }
 
     /// Save a groove into the user's library; it is then listed under *Mine*.
     pub fn save_user_groove(&mut self, g: &DrumGroove) -> Option<DrumGroove> {
-        let saved = save_user_to(&user_dir(), g).ok()?;
+        self.save_user_groove_why(g).ok()
+    }
+
+    /// [`Self::save_user_groove`], with the reason a save failed (999 grooves of one name,
+    /// a folder that cannot be written).
+    pub fn save_user_groove_why(&mut self, g: &DrumGroove) -> Result<DrumGroove, String> {
+        let saved = save_user_to(&user_dir(), g).map_err(|e| e.to_string())?;
         self.reload_user_grooves();
-        Some(saved)
+        Ok(saved)
     }
 }
 
 #[path = "grooves_preview.rs"]
 mod preview;
-pub use preview::{preview_project, Preview, PREVIEW_SECONDS};
+pub use preview::{preview_project, preview_project_at, Preview, PREVIEW_SECONDS};
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use cantus_core::drumgroove_lib::GrooveLib;
+
+    /// Review r46 C1: a point on any of a track's lanes — takes, automation, pitch, song
+    /// blocks — is that track's.
+    #[test]
+    fn a_point_on_any_lane_of_a_track_is_that_track_s() {
+        use crate::views::arrangement::TrackRow;
+        use crate::views::grooves::track_row_at;
+        let row = |top: f32, takes: f32, auto: f32, pitch: f32, blocks: f32| TrackRow {
+            top,
+            height: 40.0,
+            takes,
+            auto,
+            pitch,
+            blocks,
+        };
+        // Track 0 with every lane kind, a closed folder's member, then a plain track.
+        let mut closed = row(330.0, 0.0, 0.0, 0.0, 0.0);
+        closed.height = 0.0;
+        let rows = [
+            row(0.0, 60.0, 80.0, 50.0, 100.0),
+            closed,
+            row(330.0, 0.0, 0.0, 0.0, 0.0),
+        ];
+        for (y, lane) in [
+            (20.0, "the row"),
+            (70.0, "a take lane"),
+            (150.0, "an automation lane"),
+            (210.0, "the pitch lane"),
+            (300.0, "the song blocks' lane"),
+            (329.9, "the last pixel of its lanes"),
+        ] {
+            assert_eq!(track_row_at(&rows, y), Some(0), "{lane}");
+        }
+        assert_eq!(track_row_at(&rows, 330.0), Some(2));
+        assert_eq!(track_row_at(&rows, 370.0), None, "under every row");
+        assert_eq!(track_row_at(&rows, -1.0), None);
+    }
 
     #[test]
     fn a_name_becomes_a_safe_file_name() {
@@ -448,6 +634,151 @@ mod tests {
         assert_eq!(ids, ["mine/my-beat", "mine/second"]);
         delete_user(dir.path(), "mine/second").unwrap();
         assert_eq!(load_user_from(dir.path()).len(), 1);
+    }
+
+    fn beat(name: &str) -> DrumGroove {
+        let mut g = GrooveLib::builtin().get("rock/verse-a").unwrap().clone();
+        g.name = name.into();
+        g.id = String::new();
+        g
+    }
+
+    /// Review r46: a name that slugs to a name Windows reserves gets a file it can open.
+    #[test]
+    fn a_name_windows_reserves_gets_a_safe_file_name() {
+        for name in [
+            "con",
+            "CON",
+            "Nul",
+            "aux",
+            "prn",
+            "com1",
+            "COM9",
+            "lpt1",
+            "Lpt9",
+            "com0",
+            "con.txt",
+            "nul.groove",
+            " AUX ",
+            "prn!",
+        ] {
+            assert!(!is_reserved(&slug(name)), "{name:?} → {:?}", slug(name));
+        }
+        assert!(is_reserved("CON.txt") && is_reserved("nul") && is_reserved("Com3"));
+        assert!(!is_reserved("console") && !is_reserved("com10") && !is_reserved("con-2"));
+        assert_eq!(slug("con"), "con-groove");
+        assert_eq!(slug("con.txt"), "con-txt", "no dot: not reserved");
+        let dir = tempfile::tempdir().unwrap();
+        let saved = save_user_to(dir.path(), &beat("Con")).unwrap();
+        assert_eq!(saved.id, "mine/con-groove");
+        assert_eq!(load_user_from(dir.path()).len(), 1);
+    }
+
+    /// Review r46 #6: a name with « #» (and the rest a person types) reads back exactly.
+    #[test]
+    fn a_saved_name_with_a_hash_reads_back_exactly() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut g = beat("Funk #2 — 100% «#fav»");
+        g.meta.tags = vec!["#fav".into(), "a#b".into()];
+        save_user_to(dir.path(), &g).unwrap();
+        let back = load_user_from(dir.path());
+        assert_eq!(back[0].name, "Funk #2 — 100% «#fav»");
+        assert_eq!(back[0].meta.tags, ["#fav", "a#b"]);
+    }
+
+    /// Review r46: past the last number a name can take, the save fails — it never
+    /// overwrites another groove, and leaves no temporary file.
+    #[test]
+    fn a_save_never_overwrites_another_groove() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("busy.groove"), "first").unwrap();
+        for n in 2..1000 {
+            std::fs::write(dir.path().join(format!("busy-{n}.groove")), format!("{n}")).unwrap();
+        }
+        let e = save_user_to(dir.path(), &beat("Busy")).unwrap_err();
+        assert_eq!(e.kind(), std::io::ErrorKind::AlreadyExists);
+        let read = |f: &str| std::fs::read_to_string(dir.path().join(f)).unwrap();
+        assert_eq!(read("busy-999.groove"), "999");
+        assert_eq!(read("busy.groove"), "first");
+        let left = std::fs::read_dir(dir.path())
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .filter(|e| e.file_name().to_string_lossy().ends_with(".tmp"))
+            .count();
+        assert_eq!(left, 0, "no temporary file left behind");
+    }
+
+    /// Review r46: two windows saving one name at once each keep their groove (a temporary
+    /// file of each one's own, the name taken atomically).
+    #[test]
+    fn saves_of_one_name_at_once_keep_every_groove() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().to_path_buf();
+        let threads: Vec<_> = (0..8)
+            .map(|_| {
+                let p = path.clone();
+                std::thread::spawn(move || save_user_to(&p, &beat("Same")).unwrap().id)
+            })
+            .collect();
+        let mut ids: Vec<String> = threads.into_iter().map(|t| t.join().unwrap()).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), 8, "eight files: {ids:?}");
+        let read = read_user_dir(&path);
+        assert_eq!(read.grooves.len(), 8);
+        assert!(read.unreadable.is_empty(), "{:?}", read.unreadable);
+        assert_ne!(unique_tmp(&path, "x"), unique_tmp(&path, "x"));
+        assert!(unique_tmp(&path, "x")
+            .to_string_lossy()
+            .contains(&std::process::id().to_string()));
+    }
+
+    /// Review r46 #7: a file that does not read is listed with its reason, never dropped;
+    /// a groove in every metre a project holds saves and loads back.
+    #[test]
+    fn a_file_that_does_not_read_is_listed_with_its_reason() {
+        let dir = tempfile::tempdir().unwrap();
+        save_user_to(dir.path(), &beat("Good")).unwrap();
+        std::fs::write(dir.path().join("broken.groove"), "groove x\nmeter 4/64\n").unwrap();
+        std::fs::write(dir.path().join("empty.groove"), "# nothing\n").unwrap();
+        let read = read_user_dir(dir.path());
+        assert_eq!(read.grooves.len(), 1);
+        let files: Vec<&str> = read.unreadable.iter().map(|u| u.file.as_str()).collect();
+        assert_eq!(files, ["broken.groove", "empty.groove"]);
+        assert!(
+            read.unreadable[0].reason.contains("4/64"),
+            "{:?}",
+            read.unreadable
+        );
+        assert!(!read.unreadable[1].reason.is_empty());
+        // The panel lists them on the open shelf, after the grooves that read.
+        {
+            use crate::views::grooves::{rows, GrooveBrowser, Row};
+            let lib = GrooveLib::builtin().with(read.grooves.clone());
+            let mut st = GrooveBrowser {
+                unreadable: read.unreadable.clone(),
+                ..Default::default()
+            };
+            st.open.insert("mine".into());
+            let list = rows(&lib, &st, 120.0);
+            assert_eq!(list[0], Row::Mine(1));
+            assert!(matches!(&list[1], Row::Groove(id) if id == "mine/good"));
+            assert_eq!(list[2..4], [Row::Unreadable(0), Row::Unreadable(1)]);
+            // A shelf of nothing but unreadable files still shows.
+            let only = GrooveBrowser {
+                unreadable: read.unreadable.clone(),
+                ..Default::default()
+            };
+            assert_eq!(rows(GrooveLib::builtin(), &only, 120.0)[0], Row::Mine(0));
+        }
+        for (n, d) in [(1, 1), (7, 32), (255, 16), (13, 8), (3, 2)] {
+            let mut g = beat(&format!("M {n} {d}"));
+            g.meta.meter = cantus_core::time::TimeSignature::new(n, d);
+            g.length = g.meta.meter.ticks_per_bar();
+            g.hits.retain(|h| h.at < g.length);
+            save_user_to(dir.path(), &g).unwrap();
+        }
+        assert_eq!(read_user_dir(dir.path()).grooves.len(), 6);
     }
 
     #[test]
@@ -505,22 +836,30 @@ mod tests {
                 .map(|g| g.id.as_str())
                 .collect()
         };
-        // «estribillo» and "chorus" find the choruses (and the pre-choruses: «preestribillo»);
-        // «aro cruzado» the cross-stick ones.
-        let es = find("estribillo");
-        assert!(
-            !es.is_empty()
-                && es.iter().all(|id| matches!(
-                    lib.get(id).unwrap().meta.kind,
-                    cantus_core::drumgroove::SectionKind::Chorus
-                        | cantus_core::drumgroove::SectionKind::PreChorus
-                ))
-        );
-        let en = find("chorus");
-        assert!(
-            es.iter().all(|id| en.contains(id)),
-            "every chorus by its English word too"
-        );
+        // «estribillo», «coro» (review r46 C6: the section is «Estribillo», «coro» still
+        // finds it) and "chorus" find every chorus; «estribillo» finds nothing but choruses,
+        // pre-choruses («preestribillo»), fills into one («Subida al estribillo») and an
+        // ending on one («Golpes del último estribillo»); «aro
+        // cruzado» the cross-stick ones.
+        use cantus_core::drumgroove::SectionKind as K;
+        let choruses: Vec<&str> = lib
+            .all()
+            .iter()
+            .filter(|g| g.meta.kind == K::Chorus)
+            .map(|g| g.id.as_str())
+            .collect();
+        assert!(!choruses.is_empty());
+        for w in ["estribillo", "coro", "chorus", "Estribillo"] {
+            let found = find(w);
+            assert!(choruses.iter().all(|id| found.contains(id)), "{w}");
+        }
+        assert!(find("estribillo").iter().all(|id| matches!(
+            lib.get(id).unwrap().meta.kind,
+            K::Chorus | K::PreChorus | K::Fill | K::Ending
+        )));
+        assert!(find("estrofa")
+            .iter()
+            .any(|id| lib.get(id).unwrap().meta.kind == K::Verse));
         assert!(find("aro cruzado").contains(&"rock/verse-c"));
         assert!(find("cross-stick").contains(&"rock/verse-c"));
         // Accents aside: «guiro» finds the güiro.

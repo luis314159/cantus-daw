@@ -36,6 +36,9 @@ pub enum Pick {
     Settings(crate::views::workspace_settings::SettingsPage),
     /// Look for new or changed plug-ins now (round 30).
     ScanPlugins,
+    /// Show or hide a panel with no action of its own (r46:grooves: the devices panel, the
+    /// grooves), as the window's View ▸ Panels ▸ does.
+    Pane(crate::views::workspace::Pane),
 }
 
 /// An AppKit key equivalent: its characters and the modifiers held with it.
@@ -55,6 +58,11 @@ pub enum Entry {
         key: Option<Equivalent>,
     },
     Separator,
+    /// A submenu (r46:grooves: View ▸ Panels ▸).
+    Submenu {
+        label: String,
+        entries: Vec<Entry>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -265,19 +273,45 @@ pub fn model(keymap: &Keymap) -> Vec<Menu> {
             act("menu.quantize", Quantize),
         ],
     );
+    // r46:grooves — View as the window's: the main areas and the history, then *Panels ▸*
+    // with the page of the window's View menu (its areas with their keys, its browsers).
+    let panels = {
+        use crate::views::transport::menus::{panel_label_key, PANELS_AREAS, PANELS_PAGE};
+        use crate::views::workspace::Pane as P;
+        let mut entries = Vec::new();
+        for (i, pane) in PANELS_PAGE.into_iter().enumerate() {
+            if i == PANELS_AREAS {
+                entries.push(Separator);
+            }
+            let action = match pane {
+                P::Routing => Some(ViewRouting),
+                P::Controllers => Some(ViewControllers),
+                P::Score => Some(ViewScore),
+                P::Session => Some(ToggleSessionView),
+                P::Clips => Some(ToggleClips),
+                _ => None,
+            };
+            entries.push(match action {
+                Some(a) => act(panel_label_key(pane), a),
+                None => pick(panel_label_key(pane), Pick::Pane(pane)),
+            });
+        }
+        Entry::Submenu {
+            label: t("menu.view_panels"),
+            entries,
+        }
+    };
     let view = menu(
         t("menu.view"),
         vec![
+            named(ToggleBrowser),
             named(ViewArrangement),
             named(ViewChannelRack),
             named(ViewPianoRoll),
             named(ViewMixer),
-            named(ViewRouting),
-            named(ToggleBrowser),
             named(ToggleInspector),
-            named(ToggleClips),
-            named(ViewControllers),
             named(ViewHistory),
+            panels, // r46:grooves
             named(CommandPalette),
             Separator,
             named(ZoomIn),
@@ -361,6 +395,7 @@ pub fn run(app: &mut CantusApp, ctx: &egui::Context, pick: Pick) {
         Pick::ImportCharacter => crate::dance_import::menu_pick(app), // r35:import
         Pick::Settings(page) => crate::views::workspace_settings::open(app, page),
         Pick::ScanPlugins => crate::views::plugins::scan_now(app),
+        Pick::Pane(pane) => app.toggle_pane(pane), // r46:grooves
     }
 }
 
@@ -413,6 +448,38 @@ fn pasteboard_text() -> Option<String> {
 /// in the returned table of picks.
 pub fn spec(menus: &[Menu]) -> (Vec<cantus_launch::macmenu::Menu>, Vec<Pick>) {
     use cantus_launch::macmenu as mm;
+    fn entries(es: &[Entry], table: &mut Vec<Pick>) -> Vec<mm::Entry> {
+        es.iter()
+            .map(|e| match e {
+                Entry::Item { label, pick, key } => {
+                    table.push(*pick);
+                    mm::Entry::Item {
+                        label: label.clone(),
+                        tag: table.len() - 1,
+                        key: key.clone(),
+                    }
+                }
+                Entry::System {
+                    label,
+                    selector,
+                    key,
+                } => mm::Entry::System {
+                    label: label.clone(),
+                    selector,
+                    key: key.clone(),
+                },
+                Entry::Separator => mm::Entry::Separator,
+                // r46:grooves — View ▸ Panels ▸.
+                Entry::Submenu {
+                    label,
+                    entries: sub,
+                } => mm::Entry::Submenu {
+                    label: label.clone(),
+                    entries: entries(sub, table),
+                },
+            })
+            .collect()
+    }
     let mut table = Vec::new();
     let out = menus
         .iter()
@@ -420,30 +487,7 @@ pub fn spec(menus: &[Menu]) -> (Vec<cantus_launch::macmenu::Menu>, Vec<Pick>) {
             title: m.title.clone(),
             windows: m.windows,
             help: m.help,
-            entries: m
-                .entries
-                .iter()
-                .map(|e| match e {
-                    Entry::Item { label, pick, key } => {
-                        table.push(*pick);
-                        mm::Entry::Item {
-                            label: label.clone(),
-                            tag: table.len() - 1,
-                            key: key.clone(),
-                        }
-                    }
-                    Entry::System {
-                        label,
-                        selector,
-                        key,
-                    } => mm::Entry::System {
-                        label: label.clone(),
-                        selector,
-                        key: key.clone(),
-                    },
-                    Entry::Separator => mm::Entry::Separator,
-                })
-                .collect(),
+            entries: entries(&m.entries, &mut table),
         })
         .collect();
     (out, table)

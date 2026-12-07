@@ -27,6 +27,32 @@ pub fn read_groove(
     id: String,
     name: String,
 ) -> Result<GrooveIn, MidiError> {
+    // The file's first metre as it is written (the song import reads one no project can
+    // hold — a 64th-note beat — as 4/4 and counts it; a groove's bars would be wrong):
+    // refused, saying so (review r46 #7).
+    if let Ok(raw) = smf::read(bytes) {
+        let first = raw
+            .tracks
+            .iter()
+            .flat_map(|t| t.iter())
+            .filter_map(|e| match e.event {
+                Event::TimeSignature {
+                    numerator,
+                    denominator_pow,
+                    ..
+                } => Some((e.tick, numerator, denominator_pow)),
+                _ => None,
+            })
+            .min_by_key(|m| m.0);
+        if let Some((_, n, pow)) = first {
+            let d = 1u32.checked_shl(u32::from(pow)).unwrap_or(0);
+            let held = u8::try_from(d)
+                .is_ok_and(|d| cantus_core::drumgroove_text::metre_held(TimeSignature::new(n, d)));
+            if !held {
+                return Err(MidiError::Metre(n, d));
+            }
+        }
+    }
     let file = import::read(bytes, &ImportOptions::default())?;
     let drums: Vec<_> = file.tracks.iter().filter(|t| t.drums).collect();
     let tracks: Vec<_> = if drums.is_empty() {
@@ -44,6 +70,12 @@ pub fn read_groove(
         })
         .collect();
     let meter = file.time_signature.unwrap_or_default();
+    if !cantus_core::drumgroove_text::metre_held(meter) {
+        return Err(MidiError::Metre(
+            meter.numerator,
+            u32::from(meter.denominator),
+        ));
+    }
     let bar = meter.ticks_per_bar().0.max(1);
     let first = played
         .iter()

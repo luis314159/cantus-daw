@@ -218,7 +218,8 @@ pub fn frame(app: &mut CantusApp, ctx: &egui::Context) {
 pub fn poll(app: &mut CantusApp, ctx: &egui::Context) {
     app.listen.sync_epoch(app.epoch);
     if std::mem::take(&mut app.listen.panel.stop_preview) {
-        app.engine.preview(None);
+        // r46:grooves — only the A/B's own sound (review A3).
+        app.release_audition_voice(crate::audition_voice::Voice::Mastering);
     }
     app.listen.frame(&mut app.plugins);
     let mut finished = None;
@@ -286,6 +287,7 @@ pub fn play_ab(app: &mut CantusApp, side: Side) {
         frames: audio[from * 2..].into(),
         stream: None,
     };
+    app.take_audition_voice(crate::audition_voice::Voice::Mastering); // r46:grooves (review A3)
     app.engine.preview(Some((Arc::new(sample), gain)));
     app.listen.panel.ab = Some((side, started));
 }
@@ -293,6 +295,6 @@ pub fn play_ab(app: &mut CantusApp, side: Side) {
 /// Stop the A/B.
 pub fn stop_ab(app: &mut CantusApp) {
     if app.listen.panel.ab.take().is_some() {
-        app.engine.preview(None);
+        app.release_audition_voice(crate::audition_voice::Voice::Mastering); // r46:grooves
     }
 }

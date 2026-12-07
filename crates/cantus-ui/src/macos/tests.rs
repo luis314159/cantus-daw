@@ -6,15 +6,104 @@ use crate::keymap::{Action, Binding, Keymap, Preset};
 use egui::Key;
 
 fn items(keymap: &Keymap) -> Vec<(String, Option<Equivalent>, Option<Pick>)> {
-    model(keymap)
-        .into_iter()
-        .flat_map(|m| m.entries)
-        .filter_map(|e| match e {
-            Entry::Item { label, pick, key } => Some((label, key, Some(pick))),
-            Entry::System { label, key, .. } => Some((label, key, None)),
-            Entry::Separator => None,
-        })
-        .collect()
+    fn flat(es: Vec<Entry>, out: &mut Vec<(String, Option<Equivalent>, Option<Pick>)>) {
+        for e in es {
+            match e {
+                Entry::Item { label, pick, key } => out.push((label, key, Some(pick))),
+                Entry::System { label, key, .. } => out.push((label, key, None)),
+                Entry::Separator => {}
+                // r46:grooves — a submenu's items, and its own label.
+                Entry::Submenu { label, entries } => {
+                    out.push((label, None, None));
+                    flat(entries, out);
+                }
+            }
+        }
+    }
+    let mut out = Vec::new();
+    flat(
+        model(keymap).into_iter().flat_map(|m| m.entries).collect(),
+        &mut out,
+    );
+    out
+}
+
+/// r46:grooves — the bar's View ▸ Panels ▸ holds every row of the window's View ▸ Panels ▸
+/// page, in its order, with its words, its separator and the keymap's keys; every item
+/// it chose runs through a pane; and the spec AppKit is given keeps it a submenu.
+#[test]
+fn the_bar_s_view_has_the_window_s_panels_page() {
+    use crate::views::transport::menus::{pane_of, panel_label_key, PANELS_AREAS, PANELS_PAGE};
+    for locale in [crate::i18n::Locale::En, crate::i18n::Locale::Es] {
+        crate::i18n::set_thread_locale(locale);
+        let map = Preset::Mac.keymap();
+        let menus = model(&map);
+        let view = menus
+            .iter()
+            .find(|m| m.title == crate::i18n::t("menu.view"))
+            .expect("View");
+        let sub = view
+            .entries
+            .iter()
+            .find_map(|e| match e {
+                Entry::Submenu { label, entries }
+                    if *label == crate::i18n::t("menu.view_panels") =>
+                {
+                    Some(entries)
+                }
+                _ => None,
+            })
+            .expect("View ▸ Panels ▸");
+        let mut panes = Vec::new();
+        for (i, e) in sub.iter().enumerate() {
+            match e {
+                Entry::Item { label, pick, key } => {
+                    let pane = match pick {
+                        Pick::Pane(p) => *p,
+                        Pick::Action(a) => pane_of(*a).expect("an action that shows a pane"),
+                        p => panic!("{p:?}"),
+                    };
+                    assert_eq!(*label, crate::i18n::t(panel_label_key(pane)), "{locale:?}");
+                    // The keymap's own key, as on View's other items.
+                    if let Pick::Action(a) = pick {
+                        let want = map.bindings_for(*a).iter().find_map(equivalent);
+                        assert_eq!(*key, want, "{a:?}");
+                    } else {
+                        assert_eq!(*key, None);
+                    }
+                    panes.push(pane);
+                }
+                Entry::Separator => assert_eq!(i, PANELS_AREAS, "after the areas"),
+                e => panic!("{e:?}"),
+            }
+        }
+        assert_eq!(panes, PANELS_PAGE.to_vec(), "{locale:?}");
+        assert!(panes.contains(&crate::views::workspace::Pane::Grooves));
+        // Nothing of the page is left loose on View, and AppKit gets a submenu.
+        let loose: Vec<Pick> = view
+            .entries
+            .iter()
+            .filter_map(|e| match e {
+                Entry::Item { pick, .. } => Some(*pick),
+                _ => None,
+            })
+            .collect();
+        for p in &loose {
+            if let Pick::Action(a) = p {
+                assert!(
+                    pane_of(*a).is_none_or(|p| !PANELS_PAGE.contains(&p)),
+                    "{a:?}"
+                );
+            }
+        }
+        let (spec, table) = super::menu::spec(&menus);
+        assert!(spec.iter().any(|m| m.entries.iter().any(|e| matches!(
+            e,
+            cantus_launch::macmenu::Entry::Submenu { entries, .. } if entries.len() == sub.len()
+        ))));
+        assert!(table.contains(&Pick::Pane(crate::views::workspace::Pane::Grooves)));
+    }
+    crate::i18n::set_thread_locale(crate::i18n::Locale::En);
 }
 
 #[test]

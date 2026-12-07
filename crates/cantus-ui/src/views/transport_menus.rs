@@ -240,6 +240,7 @@ fn name_line(app: &CantusApp, ui: &Ui, line: Rect, summary: bool, s: &Style) {
 
 /// The menu words: each opening its menu, the open one and the hovered one lifted.
 fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
+    view_page_forget_when_closed(ui.ctx()); // r46:grooves
     let k = s.k;
     let mut x = r.left() - MENU_GAP * k * 0.5;
     for (i, key) in MENUS.iter().enumerate() {
@@ -313,6 +314,7 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
 
 /// The ≡ key of the minimal form: every menu as a submenu.
 fn menu_key(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
+    view_page_forget_when_closed(ui.ctx()); // r46:grooves
     let resp = ui.interact(r, Id::new("toolbar-menus-all"), Sense::click());
     let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&resp));
     let st = State::of(&resp, false);
@@ -345,7 +347,16 @@ fn menu_key(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
             let room =
                 (ui.ctx().content_rect().height() - 2.0 * crate::kit::menu::FIT_MARGIN).max(80.0);
             for (i, key) in MENUS.iter().enumerate() {
-                ui.menu_button(t(key), |ui| menu_body(app, ui, i, room, false));
+                // r46:grooves (review C3) — View turns to its *Panels ▸* page in place here
+                // too: a click inside it does not close the tree (each row closes it as it
+                // runs), as on the bar.
+                let mut config = egui::containers::menu::MenuConfig::find(ui);
+                if i == 3 {
+                    config = config.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
+                }
+                egui::containers::menu::SubMenuButton::new(t(key))
+                    .config(config)
+                    .ui(ui, |ui| menu_body(app, ui, i, room, false));
             }
         });
     }
@@ -680,10 +691,14 @@ pub fn pane_of(action: crate::keymap::Action) -> Option<Pane> {
 fn view_menu(app: &mut CantusApp, ui: &mut Ui, opening: bool) {
     // r46:grooves — two pages in one place (the kit's submenu, as the track menu's): the
     // main one, and *Panels ▸* with the areas beyond the main ones and the browsers.
-    let page = Id::new("view-menu-panels");
+    let page = Id::new(VIEW_PAGE);
     if opening {
         ui.ctx().data_mut(|d| d.remove_temp::<bool>(page));
     }
+    // Shown this pass: the page is kept while the menu stays open (from any place).
+    let pass = ui.ctx().cumulative_pass_nr();
+    ui.ctx()
+        .data_mut(|d| d.insert_temp(Id::new(VIEW_SEEN), pass));
     let panels = ui.ctx().data(|d| d.get_temp::<bool>(page)).unwrap_or(false);
     let rows = if panels {
         panel_rows(app)
@@ -709,6 +724,25 @@ fn view_menu(app: &mut CantusApp, ui: &mut Ui, opening: bool) {
     }
 }
 
+/// r46:grooves — the temporary memory that the View menu shows its *Panels ▸* page, and the
+/// pass it was last drawn in.
+const VIEW_PAGE: &str = "view-menu-panels";
+const VIEW_SEEN: &str = "view-menu-seen";
+
+/// r46:grooves (review C3) — once a frame, wherever the top bar is drawn: a View menu not
+/// drawn last pass was closed (from the bar, the ≡ key or the keyboard), so it opens again
+/// on its first page.
+fn view_page_forget_when_closed(ctx: &egui::Context) {
+    let pass = ctx.cumulative_pass_nr();
+    let seen = ctx.data(|d| d.get_temp::<u64>(Id::new(VIEW_SEEN)));
+    if seen.is_some_and(|s| s + 1 < pass) {
+        ctx.data_mut(|d| {
+            d.remove_temp::<bool>(Id::new(VIEW_PAGE));
+            d.remove_temp::<u64>(Id::new(VIEW_SEEN));
+        });
+    }
+}
+
 /// r46:grooves — the View menu's *Panels ▸* page: the way back, then the areas past the main
 /// ones (each with its key) and the browsers (devices, clips, grooves).
 fn panel_rows(app: &CantusApp) -> Vec<Row> {
@@ -716,22 +750,46 @@ fn panel_rows(app: &CantusApp) -> Vec<Row> {
         Row::new("arrange.menu.back", Do::MainPage),
         Row::separator(),
     ];
-    for pane in [Pane::Routing, Pane::Controllers, Pane::Score, Pane::Session] {
-        rows.push(area_row(app, pane));
+    for (i, pane) in PANELS_PAGE.into_iter().enumerate() {
+        if i == PANELS_AREAS {
+            rows.push(Row::separator());
+        }
+        if i < PANELS_AREAS {
+            rows.push(area_row(app, pane));
+        } else {
+            rows.push(
+                Row::new(panel_label_key(pane), Do::Pane(pane)).checked(app.pane_shown(pane)),
+            );
+        }
     }
-    rows.push(Row::separator());
-    // The devices panel (round 20), the clip browser (round 26), the grooves (round 46).
-    rows.push(
-        Row::new("picker.menu.view_devices", Do::Pane(Pane::Devices))
-            .checked(app.pane_shown(Pane::Devices)),
-    );
-    rows.push(
-        Row::new("action.toggle-clips", Do::Pane(Pane::Clips)).checked(app.pane_shown(Pane::Clips)),
-    );
-    rows.push(
-        Row::new("grooves.title", Do::Pane(Pane::Grooves)).checked(app.pane_shown(Pane::Grooves)),
-    );
     rows
+}
+
+/// r46:grooves — the View menu's *Panels ▸* page, in its order: the areas past the main
+/// ones (each with its key), then the browsers — the devices panel (round 20), the clip
+/// browser (round 26), the grooves (round 46). The window's menu and the Mac's bar
+/// (`macos::menu`) both read it.
+pub const PANELS_PAGE: [Pane; 7] = [
+    Pane::Routing,
+    Pane::Controllers,
+    Pane::Score,
+    Pane::Session,
+    Pane::Devices,
+    Pane::Clips,
+    Pane::Grooves,
+];
+
+/// r46:grooves — how many of [`PANELS_PAGE`] are areas (a separator follows them).
+pub const PANELS_AREAS: usize = 4;
+
+/// r46:grooves — the words of a row of the *Panels ▸* page.
+pub fn panel_label_key(pane: Pane) -> &'static str {
+    match pane {
+        Pane::Devices => "picker.menu.view_devices",
+        Pane::Clips => "action.toggle-clips",
+        Pane::Grooves => "grooves.title",
+        p => p.title_key(),
+    }
 }
 
 /// One area's row of the View menu: its name, its check, its key.
@@ -913,6 +971,14 @@ fn options_menu(app: &mut CantusApp, ui: &mut Ui) {
                 enabled: true,
             },
             Entry::Separator => Item::Separator,
+            // r46:grooves — the model's submenus (the Mac's View ▸ Panels ▸); Options has none.
+            Entry::Submenu { label, .. } => Item::Action {
+                label: Src::Str(label),
+                check: Check::None,
+                shortcut: None,
+                submenu: true,
+                enabled: false,
+            },
         })
         .collect();
     let clicked = crate::kit::widgets::menu_list(ui, &items, 230.0).1.clicked;

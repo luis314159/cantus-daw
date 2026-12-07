@@ -1651,6 +1651,18 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
 - [ ] **Un plug-in de batería con nombres** (por ejemplo un kit con su mapa de teclas): coloca
   un groove en su pista y comprueba que bombo, caja y hi-hat caen en sus piezas. **Por qué**: el
   mapa por nombres solo se probó con nombres de prueba.
+- [ ] **Una sola escucha a la vez** (revisión de la ronda 46): con un groove sonando, pulsa un
+  sonido del navegador (el groove se calla y su botón deja de estar encendido), vuelve al
+  groove y mueve el volumen de escucha del navegador (el groove no cambia de volumen); pulsa
+  *Detener* del transporte y luego Esc con un groove sonando (se para); silencia el canal de
+  la batería en el mezclador y pon otro en solo: el groove se sigue oyendo por su kit. **Por
+  qué**: la voz de escucha es una; las pruebas la siguen en el código, el oído en el equipo.
+- [ ] **El menú ≡** (ventana estrecha, la barra mínima): ≡ ▸ *Ver* ▸ *Paneles* ▸ *Grooves*
+  abre el panel; al volver a ≡ ▸ *Ver*, empieza en la primera página.
+- [ ] **En un Mac, la barra de menús**: *Ver ▸ Paneles ▸ Grooves* (y los demás de esa página:
+  Enrutamiento, Controladores, Partitura, Sesión, Dispositivos, Navegador de clips) abre y
+  cierra cada panel, con sus atajos a la derecha. **Por qué**: el submenú de AppKit solo se
+  compila en un Mac; la prueba comprueba su modelo en cualquier sistema.
 
 ### Ronda 46 — un clip de la selección y *Hacer… riser* (ADR 0180) <!-- r46:clip-make -->
 

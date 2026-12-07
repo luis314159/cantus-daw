@@ -138,3 +138,69 @@ hat   |x-s-x-s-x-s-x-s-|\nsnare |----X-------X---|\nkick  |x-------x-x-----|\nhi
     assert_eq!(key(&back.captured.groove), key(&g));
     assert_eq!(back.captured.groove.length, g.length);
 }
+
+/// A type 0 file written byte by byte from the SMF 1.0 specification: a time signature
+/// meta event (`FF 58 04 nn dd cc bb`, `dd` a power of two), one kick on channel 10.
+fn one_kick_in(numerator: u8, denominator_pow: u8) -> Vec<u8> {
+    let mut b = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x00\x60".to_vec();
+    let track = [
+        0x00,
+        0xFF,
+        0x58,
+        0x04,
+        numerator,
+        denominator_pow,
+        0x18,
+        0x08, // the metre
+        0x00,
+        0x99,
+        0x24,
+        0x64, // kick on (channel 10)
+        0x30,
+        0x89,
+        0x24,
+        0x00, // 48 ticks later, off
+        0x00,
+        0xFF,
+        0x2F,
+        0x00, // end of track
+    ];
+    b.extend_from_slice(b"MTrk");
+    b.extend_from_slice(&(track.len() as u32).to_be_bytes());
+    b.extend_from_slice(&track);
+    b
+}
+
+/// Review r46 #7: a `.mid` in any metre a project holds becomes a groove that saves and
+/// reads back; one no project can hold (a 64th-note beat) is refused, saying why.
+#[test]
+fn a_file_in_any_metre_a_project_holds_reads_saves_and_loads_back() {
+    for (n, pow, d) in [
+        (7u8, 5u8, 32u8),
+        (3, 0, 1),
+        (255, 4, 16),
+        (5, 3, 8),
+        (1, 1, 2),
+    ] {
+        let g = read_groove(
+            &one_kick_in(n, pow),
+            &KitMap::gm(),
+            "mine/m".into(),
+            "M".into(),
+        )
+        .unwrap_or_else(|e| panic!("{n}/{d}: {e}"));
+        let groove = g.captured.groove;
+        assert_eq!(groove.meta.meter, TimeSignature::new(n, d));
+        let back = text::parse(&text::write_saved(&groove), "mine/")
+            .unwrap_or_else(|e| panic!("{n}/{d}: {e}"));
+        assert_eq!(back.grooves, vec![groove], "{n}/{d}");
+    }
+    let e = read_groove(
+        &one_kick_in(13, 6),
+        &KitMap::gm(),
+        "mine/m".into(),
+        "M".into(),
+    )
+    .unwrap_err();
+    assert!(e.to_string().contains("13/64"), "{e}");
+}

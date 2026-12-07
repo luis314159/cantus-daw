@@ -13,6 +13,7 @@ pub mod ara; // r36:ara — ARA 2 plug-ins on audio clips (ADR 0097)
 pub mod audio_clips;
 pub mod audio_files;
 pub mod audio_setup;
+pub mod audition_voice; // r46:grooves (review A3): who holds the one audition voice
 pub mod auto_write;
 pub mod automation;
 pub mod autosave;

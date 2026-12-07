@@ -28,7 +28,7 @@ fn height(r: &Row, selected: Option<&str>) -> f32 {
         Row::Mine(_) | Row::Style(..) => STYLE,
         Row::Kind(..) => KIND,
         Row::Groove(id) if Some(id.as_str()) == selected => GROOVE_OPEN,
-        Row::Groove(_) => GROOVE,
+        Row::Groove(_) | Row::Unreadable(_) => GROOVE,
     }
 }
 
@@ -106,7 +106,7 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
             let id = Id::new(("cantus-groove-row", i, format!("{r:?}")));
             let sense = match r {
                 Row::Groove(_) => Sense::click_and_drag(),
-                Row::Family(_) | Row::Kind(..) => Sense::hover(),
+                Row::Family(_) | Row::Kind(..) | Row::Unreadable(_) => Sense::hover(),
                 _ => Sense::click(),
             };
             let resp = ui.interact(rect, id, sense);
@@ -156,6 +156,16 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
                     };
                     if let Some(n) = name {
                         hint::set_text(ui.ctx(), &n, &t("grooves.style_tip"), Caps::NONE);
+                    }
+                    if let Row::Unreadable(i) = r {
+                        if let Some(u) = app.grooves.unreadable.get(*i) {
+                            hint::set_text(
+                                ui.ctx(),
+                                &u.file,
+                                &tf("grooves.unreadable_tip", &[("reason", &u.reason)]),
+                                Caps::NONE,
+                            );
+                        }
                     }
                 }
             }
@@ -210,6 +220,11 @@ pub(super) fn list(app: &mut CantusApp, ui: &mut Ui, s: &Style, area: Rect, out:
                             let sel = selected.as_deref() == Some(gid.as_str());
                             let on = playing.as_deref() == Some(gid.as_str());
                             groove_row(b, s, *rect, g, sel, on, if on { phase } else { None });
+                        }
+                    }
+                    Row::Unreadable(i) => {
+                        if let Some(u) = app.grooves.unreadable.get(*i) {
+                            unreadable_row(b, s, *rect, u);
                         }
                     }
                 }
@@ -304,6 +319,39 @@ fn style_row(b: &mut Brush, s: &Style, r: Rect, name: &str, meta: &str, open: bo
         &n,
         s.tk(),
     );
+}
+
+/// A saved file that does not read: its name, and why, in the warning's colour.
+fn unreadable_row(b: &mut Brush, s: &Style, r: Rect, u: &crate::grooves::Unreadable) {
+    let k = s.k;
+    let left = r.left() + 36.0 * k;
+    let right = r.right() - PAD * k;
+    let c = pos2(r.left() + 20.0 * k, r.top() + 15.0 * k);
+    b.circle_stroke(c, 8.0 * k, 1.2 * k, s.t.danger);
+    let bang = Text::new("!", Role::Label, s.t.danger).align(Align2::CENTER_CENTER);
+    let _ = text::paint(
+        b,
+        Rect::from_center_size(c, vec2(16.0 * k, 16.0 * k)),
+        &bang,
+        s.tk(),
+    );
+    let name = Text::new(&u.file, Role::Body, s.t.text_dim)
+        .align(Align2::LEFT_CENTER)
+        .policy(Policy::Elide(Elide::Middle));
+    let top = Rect::from_min_max(
+        pos2(left, r.top() + 4.0 * k),
+        pos2(right, r.top() + 22.0 * k),
+    );
+    let _ = text::paint(b, top, &name, s.tk());
+    let why = tf("grooves.unreadable", &[("reason", &u.reason)]);
+    let why = Text::new(&why, Role::Label, s.t.danger)
+        .align(Align2::LEFT_CENTER)
+        .policy(Policy::Elide(Elide::End));
+    let low = Rect::from_min_max(
+        pos2(left, r.top() + 22.0 * k),
+        pos2(right, r.bottom() - 3.0 * k),
+    );
+    let _ = text::paint(b, low, &why, s.tk());
 }
 
 /// A groove's row: the button, the name, its length, tempo range and intensity, the

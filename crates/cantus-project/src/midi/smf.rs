@@ -23,6 +23,10 @@ pub enum MidiError {
     NoTracks,
     #[error("the file's time division is zero")]
     ZeroDivision,
+    /// A groove read from a file whose metre no project can hold (a 64th-note beat; review
+    /// r46 #7): said, never saved as a groove that would not load.
+    #[error("the file's metre {0}/{1} is not one a project can hold")]
+    Metre(u8, u32),
     #[error("nothing to export")]
     Empty,
 }

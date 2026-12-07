@@ -234,6 +234,7 @@ pub fn play(app: &mut CantusApp) {
         frames: part.data.into(),
         stream: None,
     };
+    app.take_audition_voice(crate::audition_voice::Voice::Editor); // r46:grooves (review A3)
     app.engine
         .preview(Some((Arc::new(data), crate::samples::AUDITION_GAIN)));
     if let Some(s) = app.editor.session.as_mut() {
@@ -254,7 +255,7 @@ pub fn stop(app: &mut CantusApp) {
         .as_mut()
         .is_some_and(|s| s.play.take().is_some())
     {
-        app.engine.preview(None);
+        app.release_audition_voice(crate::audition_voice::Voice::Editor); // r46:grooves
     }
 }
 

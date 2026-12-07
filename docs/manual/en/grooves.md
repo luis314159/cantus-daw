@@ -29,15 +29,20 @@ roll's menu, or from the command palette (**Ctrl+Shift+P**, *Grooves*).
   section, each with its length, tempo range, intensity and a picture of its strokes
   (cymbals above, snare and toms in the middle, kick below — taller is louder).
 - **Hear it**: the round button on a row plays it through the **selected drum track** — its
-  kit and its effects — at the song's tempo, looping. Click again (or **Stop** at the foot)
-  to stop. **Heard on** at the foot chooses the track: the selected drum track, any other drum
+  kit and its effects, even with its mixer strip muted or another soloed — at the song's
+  tempo at the playhead (shown at the foot), looping. Click again, **Stop** at the foot, the
+  transport's **Stop**, **Esc**, closing the panel or opening another project stop it; so
+  does hearing a sound, a preset or the mastering A/B (one audition at a time). **Heard on** at the foot chooses the track: the selected drum track, any other drum
   track of the song, or a new Tympanum — choosing one while a groove plays hears it there.
 
 ## Placing a groove
 
-- **Drag** a groove onto the arrangement: onto a drum track, it becomes a clip there; onto
-  any other row (or under the last), on a new Tympanum track. Onto the **piano roll** or the
-  **drum grid**, its notes go into the clip you are editing, at the bar under the pointer.
+- **Drag** a groove onto the arrangement: onto a drum track (its row or any of its lanes:
+  takes, automation, pitch, song blocks), it becomes a clip there; onto any other row (or
+  under the last), on a new Tympanum track. Onto the **piano roll** or the **drum grid**,
+  its notes go into the clip you are editing, at the bar under the pointer; the clip grows
+  to hold it, but never over the next clip — what does not fit is left out, and the panel
+  says so.
 - **Double-click** a groove: it goes at the playhead, on the selected drum track (else a new
   one).
 
@@ -50,7 +55,10 @@ piece is played there (a cowbell part on the ride's bell, a clave on a cross-sti
 - **Save as groove…**: in the piano roll's menu (the selected notes, or the whole clip) and
   in a clip's right-click menu. Give it a name, a style, a section and tags; it is saved in
   your library and shows under **My grooves** in every project. What you played keeps its
-  feel: each stroke sits on its grid with its own small push or lag.
+  feel: each stroke sits on its grid with its own small push or lag. Any name will do
+  («Funk #2», «100 %»), in any metre of the song; when one of that name exists the new one
+  takes a number — another groove is never overwritten. A file in the folder that cannot be
+  read shows under **My grooves** with the reason.
 - A saved groove's right-click menu: **Rename and tag…**, **Export as .mid…**, **Show the
   file**, **Delete**.
 - **Import a .mid** (the button in the panel's head, or drop the file on the panel): its
