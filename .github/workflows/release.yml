@@ -257,8 +257,9 @@ jobs:
     runs-on: ubuntu-22.04
     # The suite (68 min at beta.12), the release build and the AppImage's two more builds
     # (x86-64-v2 and -v3) passed 120 minutes at beta.12, cut in the AppImage step; 300 at
-    # beta.15, whose suite alone ran past two hours.
-    timeout-minutes: 300
+    # beta.15, whose suite alone ran past two hours; 360 (GitHub's most for a hosted job) at
+    # beta.21, after beta.19 and beta.20 took 270 and 271 of the 300 (RELEASING L2).
+    timeout-minutes: 360
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
