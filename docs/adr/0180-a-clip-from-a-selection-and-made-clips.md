@@ -81,8 +81,8 @@ made. A made clip **plays a render of its settings over its source**, the source
 ```text
 Make { kind: MakeKind, from: (i64, i64) /* source frames, [first, end) */,
        seconds: f64 /* the render's length */, beat_s: f64 /* a beat where it was made */ }
-MakeKind::Riser(RiserSettings) | Downlifter(RiserSettings)   // built this round
-        // reserved for the next generators (§6): ReverseSwell, Reverse, TapeStop, Stutter
+MakeKind::Riser(RiserSettings) | Swell(SwellSettings) | Downlifter(RiserSettings)
+        | Reverse | TapeStop(TapeStopSettings) | Stutter(StutterSettings)   // all built (§6)
 ```
 
 - **Its source** is the region's own `source` and the window `from` of it: the file *Clip
@@ -101,12 +101,15 @@ MakeKind::Riser(RiserSettings) | Downlifter(RiserSettings)   // built this round
   it (one undo step). Moving the clip later moves it; nothing re-aims in silence.
 - **Every change is a command**: `Command::SetClipMake { track, clip, make, merge }` (the
   inverse is the old value; a drag of one knob is one undo step through the bus's merge key,
-  `exec_merging`; `cmd.make.*`). Refused on a note clip, for settings out of range, and on a
-  warped, pitch-edited or ARA-bound clip. Making a riser is a `Batch` of the existing
-  track/clip inserts. Fuzz arm in
-  `undo_invariants.rs` (set and cleared, the refused paths).
-- **Pitch, warp and ARA are refused on a made clip** (`SetClipPitch`, `SetClipWarp`,
-  `SetClipAra`): the chain is source → make; *Make into plain audio* (§5) first.
+  `exec_merging`; `cmd.make.*`). Refused on a note clip and for settings out of range.
+  Making a clip is a `Batch` of the existing track/clip inserts. Fuzz arm in
+  `undo_invariants.rs` on a stream of its own (every kind; set, changed, cleared, refused).
+- **A made clip plays its make, whatever else its region holds**: the sample cache attaches
+  the make's render last, laid from the content's origin. No command refuses a combination
+  of make with pitch edits, warp or an ARA binding (as built: the first delivery refused
+  them, and the undo fuzz found an inverse refused — a region given a warp through
+  `SetClipAudio`, then its make cleared, could not have the make back). The interface does
+  not offer pitch editing, warping or an ARA binding on a made clip (its menu leaves them out).
 - Linked copies (ADR 0037) share the make (it is audio content).
 
 ### 3. The render, played in the source's place (`cantus_engine::make`)
@@ -172,30 +175,51 @@ Over the clip's length *L*, with *x = t / L* from 0 to 1 and *c(x)* the curve
 A kit window (movable, resizable, the effect windows' frame) opened by *Make…* from the same
 places as §1 and by double-clicking a made clip *[Q7]*:
 
-- the **kinds** as tabs (Riser · Reverse swell · Downlifter · Reverse · Tape stop · Stutter;
-  those not built yet are not shown);
-- the **picture**: the result's waveform over its bars with the curves drawn on it (pitch,
-  filter, space, width), the target section's name at its end, the silence hatched;
-- the **source** (name, window, length) and *A/B*;
+- the **title** carries the source («Hacer…  de «Voz principal», 5.1 – 6.1 · 1,9 s · mono»);
+- the **kinds** as tabs, the mock-up's six in its order; a tab lays that kind for the same
+  selection (`clip_make::lay_kind`, one undo step);
+- **presets** in a list — the kind's factory presets, then the user's — and *Save…*, which
+  keeps the settings as a user preset of the kind in `data_dir()/make-presets/<kind>.json`
+  (across projects and restarts);
+- the **picture** (`views/clip_make_picture.rs`): the render's waveform (its peaks; the
+  source window's, dimmed, while the first render is on its way) in the track's colour over a
+  bar ruler; the kind's curve with its values at both ends and its middle point as a handle
+  that shapes it (one undo step a drag); the target section as a badge in its colour; the cut
+  («corte seco en el 9.1»), the silence hatched, a swell's onset or a stop marked;
+- *Hear* **Result / Source** beside the window's line, which *Listen* follows (the render or
+  the source window, through the preview voice);
 - the **settings** in sections: *Length* (bars, and *Aim*: next section, next marker,
   playhead), *Pitch* (semitones, curve, Tape/Voice), *Filter*, *Space*, *Width*, *End*
   (cut, silence, the start level);
-- **presets**, *Listen* (the render through the track's chain, looped), and *Create* (or,
-  for a made clip, the settings apply as they change, each one undo step).
+- the status line with its dot («Listo.» / «Rehaciendo… mientras, suena la versión
+  anterior.»), *Listen*, and *Cancel* (a fresh clip: its making undone) / *Create*.
 
-The inspector of a made clip shows one row (*"Subida · 4 compases · +12 st"*) and *Edit…*.
-*Make into plain audio* (clip menu) writes the render as a WAV in the project's `Audio`
-folder and turns the clip into an ordinary audio clip of it (one undo step); *Make again from
-the original* is not needed: the source is kept.
+The window is a kit dialog window over the dialogs' scrim: movable, resizable, never smaller
+than its groups (`MIN`, shot at that size and judged by ADR 0175's display checker). Every
+change applies as it is made, each one undo step. A made clip's own menu offers *Make…
+settings* (the panel). Plain audio of a made clip is *Clip from selection* over it (its render,
+as a file); the source is kept, so nothing needs making again.
 
-### 6. The other generators, in this order (the same model)
+### 6. The other generators (built, `cantus_dsp::makes`)
 
-**Reverse swell** (the source's start reversed through a long reverb, the tail before the
-note, ending on the note's onset), **downlifter** (the riser's mirror: pitch and filter fall,
-space fades out), **reverse**, **tape stop** (the speed to zero along a curve over its last
-*n* beats), **stutter / gate build** (repeats of the window's first slice, the rate doubling
-by the bar). What is not built this round stays in BACKLOG §6m item 47 with its `MakeKind`
-variant reserved.
+- **Reverse swell** («Crecida invertida»): the window backwards through a reverb, fully wet,
+  its tail past the reversed note turned forwards — it rises into the onset over `beats`
+  (default 2) — then the note itself, dry (or the tail alone). Laid so the note plays where
+  the selection plays, the tail before it.
+- **Downlifter**: the riser's mirror (pitch and filter fall, space and level fade).
+- **Reverse** («Invertir»): the window backwards, sample for sample; nothing to set. Laid
+  where the selection plays.
+- **Tape stop** («Parada de cinta»): the window as it is, then over its last `beats`
+  (default 1) the speed — and the pitch — falls along a curve to `depth` (default −36 st),
+  where the clip ends. Laid where the selection plays.
+- **Stutter / gate build**: the window's first slice repeated on a grid whose step halves
+  `steps − 1` times over the length (¼ → ⅛ → 1/16 → 1/32 by default), each repeat gated to
+  `gate` of its step (silence after it, to the bit), an optional level ramp. Measured in bars
+  and aimed like a riser (ending on the next section).
+
+Each has its presets (a row each in `make_kinds.rs`); the defaults are provisional, the
+owner's ear's. A window-long kind (reverse, tape stop, swell) is laid for the selection the
+clip was made for (`clip_make::window_at`: where a clip of the song plays its window).
 
 ## Consequences
 

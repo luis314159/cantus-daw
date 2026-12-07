@@ -372,6 +372,9 @@ impl Renders {
                     Some(d) => {
                         clip.data = Some(d);
                         clip.slip = 0.0;
+                        // Laid from the content's origin, as an unwarped clip (a warp the
+                        // region also holds does not place it).
+                        clip.zero_at = None;
                     }
                     None => {
                         if let Some((_, e)) = self.failed.get(&key) {

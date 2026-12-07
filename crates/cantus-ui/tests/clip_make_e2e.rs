@@ -662,7 +662,10 @@ fn a_stutter_repeats_the_slice_on_its_grid_gated_ending_on_the_chorus() {
 #[test]
 fn a_users_preset_survives_a_restart() {
     use cantus_core::make::{Kind, UserPreset};
+    // The test's data folder first: never the user's own.
+    let _ = data();
     let dir = cantus_ui::clip_make_presets::dir();
+    assert!(dir.starts_with(data()), "{dir:?}");
     let name = format!("e2e {}", std::process::id());
     let made = MakeKind::TapeStop(cantus_core::make::TapeStopSettings {
         beats: 3.0,

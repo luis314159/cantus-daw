@@ -866,9 +866,6 @@ impl SampleCache {
                 _ => p.to_path_buf(),
             }
         };
-        // r46:clip-make — made clips play their render (ADR 0180), or the last one, or
-        // their source while it is made.
-        errors.extend(self.make.attach(snapshot, rate, background, &resolve));
         errors.extend(self.pitch.attach(snapshot, rate, background, &resolve));
         // r36:ara — clips bound to an ARA plug-in play its render (ADR 0097); a bound clip
         // has no warp or audible pitch edit (`SetClipAra` refuses one).
@@ -895,6 +892,10 @@ impl SampleCache {
             &input,
             !self.offline,
         ));
+        // r46:clip-make — made clips play their render (ADR 0180), or the last one, or
+        // their source while it is made: attached last, so a made clip plays its make
+        // whatever else its region holds.
+        errors.extend(self.make.attach(snapshot, rate, background, &resolve));
         errors
     }
 

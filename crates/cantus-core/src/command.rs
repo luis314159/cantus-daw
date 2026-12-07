@@ -857,8 +857,10 @@ pub enum Command {
     /// Set or clear an audio clip's **make** (ADR 0180): the generator, its settings and
     /// the window of the source it reads, whole; the inverse is the make as it was. A drag
     /// of one setting merges into one undo step (`merge` the gesture's key, 0: never). Refused
-    /// on a clip that is not audio, for a make that is not valid, and on a clip with a warp,
-    /// pitch edits or an ARA binding (the chain is the source, then the make). r46:clip-make
+    /// on a clip that is not audio and for a make that is not valid. A made clip plays its
+    /// make, whatever pitch edits, warp or ARA binding the region also holds (the sample
+    /// cache attaches the make last): no combination is refused, so every inverse applies
+    /// (the undo fuzz found a restore refused). r46:clip-make
     SetClipMake {
         track: TrackId,
         clip: ClipId,
@@ -3473,10 +3475,6 @@ impl Command {
                         .audio
                         .as_mut()
                         .ok_or_else(|| CommandError::InvalidValue("not an audio clip".into()))?;
-                    // r46:clip-make — a made clip plays its render: no pitch edits on it.
-                    if pitch.is_some() && a.make.is_some() {
-                        return Err(CommandError::InvalidValue("a made clip".into()));
-                    }
                     // r36:ara: an ARA plug-in does the clip's pitch (ADR 0097).
                     if pitch.as_ref().is_some_and(|p| p.audible()) && bound_group {
                         return Err(CommandError::InvalidValue("bound to an ARA plug-in".into()));
@@ -3505,10 +3503,6 @@ impl Command {
                         .audio
                         .as_mut()
                         .ok_or_else(|| CommandError::InvalidValue("not an audio clip".into()))?;
-                    // r46:clip-make — a made clip plays its render: no warp on it.
-                    if warp.is_some() && a.make.is_some() {
-                        return Err(CommandError::InvalidValue("a made clip".into()));
-                    }
                     // r36:ara: an ARA plug-in does the clip's time (ADR 0097).
                     if warp.is_some() && bound_group {
                         return Err(CommandError::InvalidValue("bound to an ARA plug-in".into()));
@@ -3532,23 +3526,11 @@ impl Command {
                 if make.as_ref().is_some_and(|m| !m.is_valid()) {
                     return Err(CommandError::InvalidValue("make".into()));
                 }
-                // A linked copy bound to an ARA plug-in would take the make too (a shared
-                // edit; the binding is each clip's own): refused, as pitch edits are.
-                let bound_group = ara_bound_group(project, track, clip);
-                if make.is_some() && bound_group {
-                    return Err(CommandError::InvalidValue("bound to an ARA plug-in".into()));
-                }
                 let old = edit_shared(project, track, clip, |c| {
                     let a = c
                         .audio
                         .as_mut()
                         .ok_or_else(|| CommandError::InvalidValue("not an audio clip".into()))?;
-                    if make.is_some() && (a.warp.is_some() || a.pitch.is_some() || a.ara.is_some())
-                    {
-                        return Err(CommandError::InvalidValue(
-                            "warped, pitch-edited or bound".into(),
-                        ));
-                    }
                     Ok(std::mem::replace(&mut a.make, make.clone()))
                 })?;
                 Ok(SetClipMake {
@@ -3601,7 +3583,6 @@ impl Command {
                 if ara.is_some()
                     && (a.warp.is_some()
                         || a.reverse
-                        || a.make.is_some() // r46:clip-make
                         || a.pitch.as_ref().is_some_and(|p| p.audible()))
                 {
                     return Err(CommandError::InvalidValue(

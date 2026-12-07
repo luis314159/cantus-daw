@@ -3327,8 +3327,9 @@ this is it.
     - **Round 46 (`clip-make`, ADR 0180) built** *Clip from selection* (audio ranges and
       selected notes, nulling against bounce to the bit), the made clip (schema 100, its render
       service and disk cache), *Make… riser* and its mirror the **downlifter**, the panel, and
-      the listening page. **Still to build, the model ready** (a `MakeKind` variant each, the
-      same render path): **reverse swell**, **reverse**, **tape stop**, **stutter/gate build**.
+      the listening page; then, the same round, the **reverse swell**, the **reverse**, the
+      **tape stop** and the **stutter/gate build** on the same render path, each with its
+      presets, its tab and its own measured e2e — item 47's whole set.
       Open for the owner: ADR 0180's nine questions (provisional answers in code, one constant
       or preset row each) and the riser's defaults by ear.
 
