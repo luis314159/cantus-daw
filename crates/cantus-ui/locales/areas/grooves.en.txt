@@ -1,0 +1,2 @@
+# The drum groove library and saved grooves (round 46, BACKLOG 6n items 49-50, ADR 0178)
+# Contract stub (r46:contract): the owner of this area fills it; every English key needs its Spanish.
