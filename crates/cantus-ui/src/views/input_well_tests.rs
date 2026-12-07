@@ -224,3 +224,72 @@ fn the_ticks_come_back_pairs_first_and_are_cleared() {
     );
     assert_eq!(ticks(), 0);
 }
+
+/// r46:input-well (the integrator's review: strip 12's *Ent 3-4* left its well blank) — every
+/// input of a 16-input device (16 channels, 8 pairs), with no names and with long ones, in
+/// the narrowest strip that has a well (Wide), at 100 % and 125 %, in English and Spanish:
+/// the well always says something, whole.
+#[test]
+fn every_input_says_something_whole_in_the_narrowest_well() {
+    use super::row::{fit_words, numbered, well_parts, WellFace, WELL_TEXT};
+    use crate::i18n::{set_thread_locale, Locale};
+    use crate::views::mixer::look::{width_of, W};
+    let pitch = crate::views::mixer::layout::WidthMode::Wide.pitch();
+    for locale in [Locale::En, Locale::Es] {
+        set_thread_locale(locale);
+        for zoom in [1.0f32, 1.25] {
+            for named in [false, true] {
+                let names: Vec<String> = (0..16)
+                    .map(|i| {
+                        if named {
+                            format!("Overhead mic {}", i + 1)
+                        } else {
+                            String::new()
+                        }
+                    })
+                    .collect();
+                crate::audio_setup::names::set_inputs(&names);
+                let ctx = egui::Context::default();
+                crate::design::install_fonts(&ctx);
+                ctx.set_pixels_per_point(zoom);
+                let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
+                out.textures_delta.clear();
+                let s = crate::kit::Style::current();
+                let row =
+                    egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(pitch - 1.0, 24.0));
+                let (_, well) = well_parts(row, &s);
+                let x0 = well.left() + s.s(5.0);
+                let (with_chev, bare) = (
+                    (well.right() - s.s(12.0)) - x0,
+                    (well.right() - s.s(4.0)) - x0,
+                );
+                let inputs = (0..16u16)
+                    .map(TrackInput::mono)
+                    .chain((0..8u16).map(|i| TrackInput::stereo(i * 2)));
+                for input in inputs {
+                    let mut text = String::new();
+                    crate::record_session::input_label(&input, &mut text);
+                    let face = WellFace {
+                        text,
+                        short: numbered(&input),
+                        quiet: false,
+                        armable: true,
+                        armed: true,
+                        level: 0.5,
+                    };
+                    let width = |w: &str| width_of(&ctx, &s, w, WELL_TEXT, W::Regular);
+                    let (words, chevron) = fit_words(&face, with_chev, bare, width);
+                    let room = if chevron { with_chev } else { bare };
+                    let what = format!("{locale:?} {zoom} named {named}: {}", face.text);
+                    assert!(!words.trim().is_empty(), "{what}: a blank well");
+                    assert!(width(&words) <= room, "{what}: {words:?} cut");
+                    assert!(
+                        face.short.contains(words.as_str()) || face.text == words,
+                        "{what}: {words:?}"
+                    );
+                }
+            }
+        }
+    }
+    crate::audio_setup::names::set_inputs(&[]);
+}

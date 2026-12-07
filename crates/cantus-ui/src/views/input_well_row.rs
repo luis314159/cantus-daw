@@ -713,6 +713,45 @@ pub const WELL_W: f32 = 54.0;
 /// The well's row under the strip's head, at 100 %.
 pub const WELL_ROW: f32 = 24.0;
 
+/// The well's words, in points at 100 %.
+pub const WELL_TEXT: f32 = 10.5;
+
+/// What the well says in its room: the words whole and whether its chevron shows (ADR 0175:
+/// never a cut word, never a blank well). The text (*Vocal mic*, *In 3-4*); its short form
+/// (*In 3-4*, *+*); the numbers alone (*3-4*); the first number (*3*) — each with the chevron
+/// if it fits beside it, else without; for a well too narrow for any of them, the chevron alone. `width`
+/// measures words as the well sets them.
+pub fn fit_words(
+    face: &WellFace,
+    with_chev: f32,
+    bare: f32,
+    width: impl Fn(&str) -> f32,
+) -> (String, bool) {
+    let digits = |w: &str| -> Option<String> {
+        let at = w.find(|c: char| c.is_ascii_digit())?;
+        Some(w[at..].trim().to_string())
+    };
+    let first = |w: &str| -> Option<String> {
+        let d = digits(w)?;
+        Some(d.chars().take_while(|c| c.is_ascii_digit()).collect())
+    };
+    let mut tries: Vec<String> = vec![face.text.clone(), face.short.clone()];
+    tries.extend(digits(&face.short));
+    tries.extend(first(&face.short));
+    tries.retain(|t| !t.trim().is_empty());
+    tries.dedup();
+    for t in &tries {
+        let w = width(t);
+        if w <= with_chev {
+            return (t.clone(), true);
+        }
+        if w <= bare {
+            return (t.clone(), false);
+        }
+    }
+    (String::new(), true)
+}
+
 /// Where the arm dot and the well sit in a strip's well row `r`.
 pub fn well_parts(r: Rect, s: &Style) -> (Rect, Rect) {
     let dot = Rect::from_center_size(
@@ -767,16 +806,11 @@ pub fn paint_well(b: &mut Brush, s: &Style, r: Rect, face: &WellFace, hot: (bool
     let x0 = w.left() + s.s(5.0);
     let with_chev = (w.right() - s.s(12.0)) - x0;
     let bare = (w.right() - s.s(4.0)) - x0;
-    let fits = |words: &str, room: f32| look::width_of(b.ctx(), s, words, 10.5, W::Regular) <= room;
-    let (words, chevron) = if fits(&face.text, with_chev) {
-        (face.text.as_str(), true)
-    } else if fits(&face.short, with_chev) {
-        (face.short.as_str(), true)
-    } else if fits(&face.short, bare) {
-        (face.short.as_str(), false)
-    } else {
-        ("", false)
-    };
+    let ctx = b.ctx().clone();
+    let (words, chevron) = fit_words(face, with_chev, bare, |w| {
+        look::width_of(&ctx, s, w, WELL_TEXT, W::Regular)
+    });
+    let words = words.as_str();
     if chevron {
         crate::kit::well::chevron(
             b,
@@ -796,7 +830,7 @@ pub fn paint_well(b: &mut Brush, s: &Style, r: Rect, face: &WellFace, hot: (bool
         cy + s.s(4.0),
         Align2::LEFT_BOTTOM,
         if chevron { with_chev } else { bare } + 1.0,
-        10.5,
+        WELL_TEXT,
         W::Regular,
         if face.quiet { pal.ink3 } else { pal.ink1 },
     );

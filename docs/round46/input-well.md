@@ -39,7 +39,10 @@ item 43; the owner's answers in `docs/round45/fl-answers.md` items 1 and 10; moc
    - a 2-pt input meter while armed.
 
    No word is ever cut: a channel's own name falls back to *In 3*, *+ In* to *+*, and the
-   chevron gives way first. `RowSet` went from u16 to u32 because the u16 was full; old saved
+   chevron gives way first. After the integrator's review (strip 12's *Ent 3-4* was blank),
+  the fallback runs to the numbers (*3-4*), then the first number (*3*), then the chevron
+  alone. `every_input_says_something_whole_in_the_narrowest_well` walks all 16 channels and
+  8 pairs, with and without names, at the Wide strip, 100 % and 125 %, English and Spanish. `RowSet` went from u16 to u32 because the u16 was full; old saved
    values read the same.
 4. **An input picked on a strip with no audio track** (an empty strip, a bus, or a strip with
    only instruments) makes an audio track on that strip, in one `InsertTrack` (one undo step).
@@ -83,7 +86,7 @@ item 43; the owner's answers in `docs/round45/fl-answers.md` items 1 and 10; moc
   also moves these windows.**
 - `input_well_e2e`: 2 tests, both green 5 runs in a row (to the sample before the effects, to
   the bit after them, every gesture one undo step).
-- Lib: 739 passed, including `views::input_well` (9).
+- Lib: 739 passed, including `views::input_well` (10).
 - cantus-engine:
   - `strip_delay`: 5 new tests, green;
   - `pdc`, `pdc_lazy`, `record_tap`, `recording`, `recording_latency`, `null_tests`,
