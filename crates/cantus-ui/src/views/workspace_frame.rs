@@ -254,6 +254,7 @@ impl TabViewer for Viewer<'_> {
             Pane::Devices => super::picker_panel::show(app, ui),
             Pane::Browser => super::samples_browser::show(app, ui),
             Pane::Clips => super::clip_browser::show(app, ui),
+            Pane::Grooves => super::grooves::show(app, ui), // r46:grooves
             Pane::Routing => super::routing::show(app, ui),
             Pane::Controllers => super::controllers::show(app, ui),
             Pane::History => super::history::show(app, ui),

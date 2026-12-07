@@ -9,6 +9,7 @@
 
 pub mod export;
 pub mod gm;
+pub mod groove; // r46:grooves (ADR 0178): a drum groove in and out of a .mid
 pub mod import;
 pub mod mpe;
 pub mod smf;

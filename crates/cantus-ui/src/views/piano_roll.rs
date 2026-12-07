@@ -1577,6 +1577,10 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
             if overflow_menu(app, ui, track) {
                 ui.close();
             }
+            // r46:grooves — *Save as groove…*: the selected notes (every note when none is).
+            if super::grooves_save::menu_row(app, ui, track, clip, true) { // r46:grooves
+                ui.close(); // r46:grooves
+            } // r46:grooves
         });
     }
     head_readout(app, ui, &mut bar, track, clip);

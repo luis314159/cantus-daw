@@ -747,6 +747,9 @@ fn view_rows(app: &CantusApp) -> Vec<Row> {
     rows.push(
         Row::new("action.toggle-clips", Do::Pane(Pane::Clips)).checked(app.pane_shown(Pane::Clips)),
     );
+    rows.push(
+        Row::new("grooves.toggle", Do::Pane(Pane::Grooves)).checked(app.pane_shown(Pane::Grooves)), // r46:grooves
+    );
     rows.push(Row::command(M::DevicePicker));
     rows.push(Row::run(Action::CommandPalette, "action.command-palette"));
     // The layouts (round 30): the saved ones to choose, then save, delete and reset.
