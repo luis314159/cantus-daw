@@ -33,9 +33,12 @@ fn song(sections: &[(&str, i64)]) -> (Project, TrackId) {
             color: None,
         };
         at += s.length;
-        Command::Arrange(ArrangeCommand::InsertSection { index: i, section: s })
-            .apply(&mut p)
-            .unwrap();
+        Command::Arrange(ArrangeCommand::InsertSection {
+            index: i,
+            section: s,
+        })
+        .apply(&mut p)
+        .unwrap();
     }
     (p, id)
 }
@@ -93,7 +96,10 @@ fn f1_a_part_removed_and_made_again_does_not_double() {
     let (cmd, next) = (remove_command(&p, t), p.next_id);
     run(&mut p, cmd, next);
     assert!(part_of(&p, t).is_none());
-    assert!(p.track(t).unwrap().clips.is_empty(), "its unedited clips go with it");
+    assert!(
+        p.track(t).unwrap().clips.is_empty(),
+        "its unedited clips go with it"
+    );
     let again = from_sections(&p, t, lib(), DEFAULT_STYLE);
     lay(&mut p, &again, None, &[]);
     assert_eq!(p.track(t).unwrap().clips.len(), laid);
@@ -116,9 +122,15 @@ fn f2_a_renamed_section_takes_its_new_blocks_drums_without_doubling() {
     // Renamed by a plain section command (an agent, an older path): «Verse 2» → «Chorus».
     let mut s = p.sections[2].clone();
     s.name = "Chorus".into();
-    Command::Arrange(ArrangeCommand::SetSection { section: s }).apply(&mut p).unwrap();
+    Command::Arrange(ArrangeCommand::SetSection { section: s })
+        .apply(&mut p)
+        .unwrap();
     let mut q = part(&p, t);
-    q.blocks.iter_mut().find(|b| b.name == "Chorus").unwrap().vary = -1;
+    q.blocks
+        .iter_mut()
+        .find(|b| b.name == "Chorus")
+        .unwrap()
+        .vary = -1;
     lay(&mut p, &q, Some("Chorus"), &[]);
     assert_no_doubling(&p, t);
     let third = p.sections[2].id;
@@ -149,7 +161,11 @@ fn f3_a_split_clip_put_back_fills_its_half_and_leaves_the_other() {
     let fresh = part(&p, t);
     lay(&mut p, &fresh, Some("Verse"), &[c.id]);
     assert_no_doubling(&p, t);
-    assert_eq!(p.track(t).unwrap().clip(right.id), Some(&right), "the right half stays");
+    assert_eq!(
+        p.track(t).unwrap().clip(right.id),
+        Some(&right),
+        "the right half stays"
+    );
     assert!(p
         .track(t)
         .unwrap()
@@ -172,7 +188,11 @@ fn f4_a_deleted_clip_is_a_hole_until_put_back() {
     let mut q = part(&p, t);
     q.blocks[0].vary = 1;
     let plan = lay(&mut p, &q, Some("Verse"), &[]);
-    assert!(plan.held.contains(&span), "the break stays a break: {:?}", plan.held);
+    assert!(
+        plan.held.contains(&span),
+        "the break stays a break: {:?}",
+        plan.held
+    );
     assert!(!p
         .track(t)
         .unwrap()
@@ -207,7 +227,11 @@ fn f5_time_inserted_before_a_section_keeps_its_clips_the_blocks() {
     let verse = p.sections[1].id;
     for l in q.laid.iter().filter(|l| l.section == verse) {
         let c = p.track(t).unwrap().clip(l.clip).unwrap();
-        assert!(!q.edited(&p, c), "moved by ripple, not by hand: {:?}", c.start);
+        assert!(
+            !q.edited(&p, c),
+            "moved by ripple, not by hand: {:?}",
+            c.start
+        );
     }
     let plan = lay(&mut p, &q, Some("Verse"), &[]);
     assert!(plan.kept.is_empty() && plan.held.is_empty(), "{plan:?}");
@@ -224,7 +248,12 @@ fn c2_a_clip_grown_over_a_fill_leaves_the_fill_what_is_free_and_says_so() {
         length: FillLength::Bar,
         crash: false,
     };
-    q.blocks[0].fills = fills_for(lib(), &q.blocks[0].groove.meta.style.clone(), meter, FillLength::Bar);
+    q.blocks[0].fills = fills_for(
+        lib(),
+        &q.blocks[0].groove.meta.style.clone(),
+        meter,
+        FillLength::Bar,
+    );
     lay(&mut p, &q, None, &[]);
     let bar = meter.ticks_per_bar();
     // The clip before the first fill grown half a bar into it (a drop that grew it).
@@ -240,12 +269,14 @@ fn c2_a_clip_grown_over_a_fill_leaves_the_fill_what_is_free_and_says_so() {
     assert_no_doubling(&p, t);
     assert!(!plan.held.is_empty(), "what could not be laid is said");
     // The fill's free half is laid, ending on its bar.
-    assert!(p
-        .track(t)
-        .unwrap()
-        .clips
-        .iter()
-        .any(|c| c.start == Ticks(bar.0 * 3 + bar.0 / 2) && c.start + c.length == Ticks(bar.0 * 4)));
+    assert!(
+        p.track(t)
+            .unwrap()
+            .clips
+            .iter()
+            .any(|c| c.start == Ticks(bar.0 * 3 + bar.0 / 2)
+                && c.start + c.length == Ticks(bar.0 * 4))
+    );
 }
 
 #[test]
@@ -270,7 +301,8 @@ fn f9_a_deleted_track_takes_its_part_and_undo_brings_both_back() {
     bus.reserve_ids(next);
     bus.execute(cmd.unwrap(), Origin::User).unwrap();
     let with = bus.project().clone();
-    bus.execute(Command::RemoveTrack { id: t }, Origin::User).unwrap();
+    bus.execute(Command::RemoveTrack { id: t }, Origin::User)
+        .unwrap();
     assert!(bus.project().drum_parts.is_empty());
     bus.undo();
     assert_eq!(bus.project(), &with);
@@ -279,7 +311,12 @@ fn f9_a_deleted_track_takes_its_part_and_undo_brings_both_back() {
     // A part left behind by an older build can always be taken away.
     let mut orphan = with.clone();
     orphan.tracks.clear();
-    assert!(Command::SetDrumPart { track: t, part: None }.apply(&mut orphan).is_ok());
+    assert!(Command::SetDrumPart {
+        track: t,
+        part: None
+    }
+    .apply(&mut orphan)
+    .is_ok());
 }
 
 #[test]
@@ -290,13 +327,19 @@ fn c8_a_renamed_section_carries_its_block_and_its_settings() {
     lay(&mut p, &q, None, &[]);
     // The last verse renamed «Bridge»: a copy of the verse's block (Vary +2) takes the name.
     let id = p.sections[2].id;
-    rename_section(&p, id, "Bridge").unwrap().apply(&mut p).unwrap();
+    rename_section(&p, id, "Bridge")
+        .unwrap()
+        .apply(&mut p)
+        .unwrap();
     let now = part(&p, t);
     assert_eq!(now.block("Bridge").unwrap().vary, 2);
     assert!(now.block("Verse").is_some());
     // The first verse, alone now, renamed «Intro»: the block itself is renamed.
     let id = p.sections[0].id;
-    rename_section(&p, id, "Intro").unwrap().apply(&mut p).unwrap();
+    rename_section(&p, id, "Intro")
+        .unwrap()
+        .apply(&mut p)
+        .unwrap();
     let now = part(&p, t);
     assert!(now.block("Verse").is_none() && now.block("Intro").unwrap().vary == 2);
     // Every clip still belongs to a block; laying any block takes nothing it does not lay.
@@ -313,11 +356,17 @@ fn c8_a_section_with_no_block_keeps_its_clips() {
     lay(&mut p, &fresh, None, &[]);
     let mut s = p.sections[0].clone();
     s.name = "Solo".into();
-    Command::Arrange(ArrangeCommand::SetSection { section: s }).apply(&mut p).unwrap();
+    Command::Arrange(ArrangeCommand::SetSection { section: s })
+        .apply(&mut p)
+        .unwrap();
     let n = p.track(t).unwrap().clips.len();
     let fresh = part(&p, t);
     lay(&mut p, &fresh, None, &[]);
-    assert_eq!(p.track(t).unwrap().clips.len(), n, "nothing taken without a replacement");
+    assert_eq!(
+        p.track(t).unwrap().clips.len(),
+        n,
+        "nothing taken without a replacement"
+    );
 }
 
 #[test]
@@ -349,7 +398,10 @@ fn f8_one_kit_map_a_sampler_naming_only_its_shaker_plays_its_kick_on_36() {
     let map = crate::drumgroove_kit::for_track(&t);
     assert_eq!(map.key(crate::drumgroove::Role::Kick), Some(36));
     assert_eq!(map.key(crate::drumgroove::Role::Shaker), Some(82));
-    assert_eq!(kit_map(&t).key(crate::drumgroove::Role::Snare), map.key(crate::drumgroove::Role::Snare));
+    assert_eq!(
+        kit_map(&t).key(crate::drumgroove::Role::Snare),
+        map.key(crate::drumgroove::Role::Snare)
+    );
     p.tracks.push(t);
 }
 

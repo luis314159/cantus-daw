@@ -34,7 +34,11 @@ pub fn block_edits(project: &Project, part: &DrumPart, block: &str) -> Vec<ClipI
     part.laid
         .iter()
         .filter(|l| l.block == k)
-        .filter(|l| project.section(l.section).is_some_and(|s| key(&s.name) == k))
+        .filter(|l| {
+            project
+                .section(l.section)
+                .is_some_and(|s| key(&s.name) == k)
+        })
         .filter(|l| match track.clip(l.clip) {
             Some(c) => part.edited(project, c),
             None => true,
@@ -100,7 +104,11 @@ pub fn rename_section(project: &Project, id: SectionId, name: &str) -> Option<Co
             p.blocks[i] = b;
         }
         // The section's records follow it to the new block's name.
-        for l in p.laid.iter_mut().filter(|l| l.section == id && l.block == old) {
+        for l in p
+            .laid
+            .iter_mut()
+            .filter(|l| l.section == id && l.block == old)
+        {
             l.block = new.clone();
         }
         commands.push(Command::SetDrumPart {
@@ -133,7 +141,8 @@ pub fn repair(project: &mut Project) -> usize {
         let mut kept: Vec<super::SongBlock> = Vec::new();
         let mut seen = std::collections::BTreeSet::new();
         for b in std::mem::take(&mut p.blocks) {
-            if b.refusal().is_none() && kept.len() < super::MAX_BLOCKS && seen.insert(key(&b.name)) {
+            if b.refusal().is_none() && kept.len() < super::MAX_BLOCKS && seen.insert(key(&b.name))
+            {
                 kept.push(b);
             } else {
                 dropped += 1;

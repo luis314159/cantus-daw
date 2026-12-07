@@ -129,9 +129,8 @@ pub fn plan(
         return (out, next);
     }
     // A block in scope: the one asked for (or every one), and only if the part has it.
-    let in_scope = |k: &str| {
-        only.is_none_or(|o| key(o) == k) && part.blocks.iter().any(|b| key(&b.name) == k)
-    };
+    let in_scope =
+        |k: &str| only.is_none_or(|o| key(o) == k) && part.blocks.iter().any(|b| key(&b.name) == k);
     let mut holes: Vec<(Ticks, Ticks)> = Vec::new();
     for l in &part.laid {
         let Some(sec) = project.section(l.section) else {
@@ -174,9 +173,8 @@ pub fn plan(
     taken.extend(holes.iter().copied());
     // A crash goes over the next bar's groove by design: it gives way only to what the user
     // made or edited (and holes), not to a block's own unedited clips.
-    let laid_plain = |c: &crate::model::Clip| {
-        part.laid_of(c.id).is_some() && !part.edited(project, c)
-    };
+    let laid_plain =
+        |c: &crate::model::Clip| part.laid_of(c.id).is_some() && !part.edited(project, c);
     let mut taken_hard: Vec<(Ticks, Ticks)> = track
         .clips
         .iter()
@@ -220,8 +218,7 @@ pub fn plan(
             } else {
                 Vec::new()
             };
-            let fill_starts: Vec<Ticks> =
-                ends.iter().map(|e| (*e - fill_len).max(start)).collect();
+            let fill_starts: Vec<Ticks> = ends.iter().map(|e| (*e - fill_len).max(start)).collect();
             let mut t = start;
             while t < end {
                 if wants.len() + out.insert.len() > MAX_LAID {
@@ -249,12 +246,8 @@ pub fn plan(
                         if let (Some(at), Some(k)) =
                             (crash_at(project, end, fe), map.key(Role::Crash))
                         {
-                            let mut n = scratch.make_note(
-                                Ticks::ZERO,
-                                Ticks::SIXTEENTH,
-                                k,
-                                CRASH_VELOCITY,
-                            );
+                            let mut n =
+                                scratch.make_note(Ticks::ZERO, Ticks::SIXTEENTH, k, CRASH_VELOCITY);
                             n.id = NoteId(id());
                             wants.push(Want {
                                 kind: LaidKind::Crash,

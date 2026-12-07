@@ -188,7 +188,7 @@ pub fn settings(
                                         .collect();
                                     // A style with many saved grooves scrolls, inside the
                                     // window (the review's C9).
-                                    let room = list_room(ui.ctx().screen_rect().height(), s);
+                                    let room = list_room(ui.ctx().content_rect().height(), s);
                                     let clicks = egui::ScrollArea::vertical()
                                         .max_height(room)
                                         .show(ui, |ui| kit::widgets::menu_list(ui, &items, 330.0).1)

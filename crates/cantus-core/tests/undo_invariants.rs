@@ -9862,8 +9862,7 @@ fn round46_drum_part_command(rng: &mut Lcg, project: &mut Project) -> (usize, Co
             None => (2, Command::SetDrumPart { track, part: None }),
         },
         _ => {
-            let (cmd, next, _) =
-                ds::lay_command(project, &part, None, &[], &ds::Naming::plain());
+            let (cmd, next, _) = ds::lay_command(project, &part, None, &[], &ds::Naming::plain());
             project.next_id = project.next_id.max(next);
             match cmd {
                 Some(cmd) => (1, cmd),

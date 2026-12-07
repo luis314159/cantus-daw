@@ -242,9 +242,9 @@ pub fn parse(text: &str, verify_integrity: bool) -> Result<LoadReport, FormatErr
             .get(id)
             .is_some_and(|f| m.is_valid(*f) && !m.is_empty())
     }); // r36:editor
-    // r46:drum-song — drum parts a command would refuse (a hand edit, a track gone): parts of
-    // missing tracks and duplicates dropped, a block with an absurd groove dropped, so a
-    // crafted file never makes a lay hang (ADR 0179's amendment).
+        // r46:drum-song — drum parts a command would refuse (a hand edit, a track gone): parts of
+        // missing tracks and duplicates dropped, a block with an absurd groove dropped, so a
+        // crafted file never makes a lay hang (ADR 0179's amendment).
     let parts_repaired = cantus_core::drumsong::repair(&mut file.project);
     if parts_repaired > 0 {
         log::warn!("{parts_repaired} drum part item(s) a command would refuse dropped");
@@ -2336,14 +2336,21 @@ mod tests {
     fn schema_99_keeps_a_drum_part_that_lays_again_identically() {
         use cantus_core::drumsong as ds;
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
-        let r = parse(&std::fs::read_to_string(dir.join("v99.cantus")).unwrap(), true).unwrap();
+        let r = parse(
+            &std::fs::read_to_string(dir.join("v99.cantus")).unwrap(),
+            true,
+        )
+        .unwrap();
         assert!(r.integrity_verified);
         let p = r.file.project;
         assert_eq!(p.drum_parts.len(), 1);
         let part = &p.drum_parts[0];
         let track = p.track(part.track).expect("the part's track");
         assert!(part.blocks.len() >= 2);
-        assert!(part.blocks.iter().any(|b| b.fill.every == 4 && !b.fills.is_empty()));
+        assert!(part
+            .blocks
+            .iter()
+            .any(|b| b.fill.every == 4 && !b.fills.is_empty()));
         assert!(part.laid.iter().any(|l| l.kind == ds::LaidKind::Fill));
         for l in &part.laid {
             let c = track.clip(l.clip).expect("a laid clip");
@@ -2354,18 +2361,28 @@ mod tests {
             let mut v: Vec<(i64, i64, i64, u64)> = t
                 .clips
                 .iter()
-                .map(|c| (c.start.0, c.length.0, c.offset.0, ds::content_hash(&c.notes)))
+                .map(|c| {
+                    (
+                        c.start.0,
+                        c.length.0,
+                        c.offset.0,
+                        ds::content_hash(&c.notes),
+                    )
+                })
                 .collect();
             v.sort_unstable();
             v
         };
-        let (cmd, next, plan) =
-            ds::lay_command(&p, part, None, &[], &ds::Naming::plain());
+        let (cmd, next, plan) = ds::lay_command(&p, part, None, &[], &ds::Naming::plain());
         assert!(plan.refused.is_none() && plan.held.is_empty(), "{plan:?}");
         let mut q = p.clone();
         q.next_id = next;
         cmd.expect("a lay").apply(&mut q).unwrap();
-        assert_eq!(seen(&q), seen(&p), "laid again, the same notes in the same places");
+        assert_eq!(
+            seen(&q),
+            seen(&p),
+            "laid again, the same notes in the same places"
+        );
     }
 
     /// r46:drum-song — a crafted file's drum parts are repaired on load, never hung on: a
@@ -2387,7 +2404,11 @@ mod tests {
         v.as_object_mut().unwrap().remove("integrity");
         let r = parse(&serde_json::to_string(&v).unwrap(), false).unwrap();
         let p = r.file.project;
-        assert_eq!(p.drum_parts.len(), 1, "one part per track, of a track that is there");
+        assert_eq!(
+            p.drum_parts.len(),
+            1,
+            "one part per track, of a track that is there"
+        );
         assert!(p.drum_parts[0].is_valid());
         assert!(p.drum_parts[0]
             .blocks

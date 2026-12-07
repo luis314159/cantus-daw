@@ -287,9 +287,15 @@ fn the_block_settings_close_when_their_part_or_project_goes() {
     drum_blocks::set_open_block(&ctx, &a, Some((t, "Verse".into())));
     assert!(drum_blocks::open_block(&ctx, &a).is_some());
     assert!(drum_blocks::remove_part(&mut a, t));
-    assert!(drum_blocks::open_block(&ctx, &a).is_none(), "its part is gone");
+    assert!(
+        drum_blocks::open_block(&ctx, &a).is_none(),
+        "its part is gone"
+    );
     a.undo();
-    assert!(drum_blocks::open_block(&ctx, &a).is_some(), "and back with it");
+    assert!(
+        drum_blocks::open_block(&ctx, &a).is_some(),
+        "and back with it"
+    );
     let other = song();
     assert!(a.exec(Command::ReplaceProject {
         project: Box::new(other),
@@ -319,7 +325,10 @@ fn laid_clips_are_named_in_the_interfaces_language() {
             .filter_map(|l| a.project().tracks[0].clip(l.clip))
             .map(|c| c.name.clone())
             .collect();
-        assert!(!names.is_empty() && names.iter().all(|n| *n == want), "{lang:?}: {names:?}");
+        assert!(
+            !names.is_empty() && names.iter().all(|n| *n == want),
+            "{lang:?}: {names:?}"
+        );
         cantus_ui::i18n::set_locale(cantus_ui::i18n::Locale::En);
     }
 }

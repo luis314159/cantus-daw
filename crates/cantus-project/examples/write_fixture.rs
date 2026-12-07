@@ -2451,7 +2451,9 @@ fn main() {
         let (cmd, next, plan) = ds::lay_command(&p, &part, None, &[], &ds::Naming::plain());
         assert!(plan.refused.is_none(), "{:?}", plan.refused);
         p.next_id = p.next_id.max(next);
-        cmd.expect("a lay").apply(&mut p).expect("schema 99's drum part");
+        cmd.expect("a lay")
+            .apply(&mut p)
+            .expect("schema 99's drum part");
     }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
