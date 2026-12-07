@@ -187,3 +187,28 @@ fn an_earlier_strip_moves_a_take_back_by_as_much_a_later_one_does_not() {
 fn peak_of(v: &[f32]) -> f32 {
     v.iter().fold(0.0, |m, x| m.max(x.abs()))
 }
+
+/// r46 integration (review A6): a project with nothing latent asks no compensation lines —
+/// until a strip has its own offset, which delays the other paths: the lines are asked with
+/// the snapshot, not after a round trip through the UI thread (a pass started in between
+/// would place its take off by the offset).
+#[test]
+fn an_offset_alone_asks_compensation_lines() {
+    let mut p = Project::new("Audio only");
+    for name in ["Vox", "Gtr"] {
+        let t = p.make_track(name);
+        p.tracks.push(t);
+    }
+    assert!(p.strips.iter().all(|s| s.effects.is_empty()));
+    assert_eq!(
+        pdc::lines_needed(&Snapshot::compile(&p, 1)),
+        0,
+        "nothing latent, no lines"
+    );
+    let strip = p.tracks[0].strip.expect("a strip");
+    p.strip_mut(strip).unwrap().delay_ms = -20.0;
+    assert!(
+        pdc::lines_needed(&Snapshot::compile(&p, 2)) > 0,
+        "an earlier strip makes the others wait: lines asked"
+    );
+}

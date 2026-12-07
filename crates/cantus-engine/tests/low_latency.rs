@@ -594,3 +594,22 @@ fn a_heard_latency_move_moves_a_take_only_once_the_musician_hears_it() {
         .collect();
     assert_eq!(at, vec![b0 as f64, b1 as f64], "each where it was played");
 }
+
+/// r46 integration (review A7): the monitored figure counts the strip's own offset (ADR
+/// 0176 §4) as delay compensation plans it — later, earlier, through a bus alone or mixed
+/// with the backing: the figure is what is heard.
+#[test]
+fn the_monitored_wait_counts_the_strips_own_offset() {
+    for mixed in [false, true] {
+        for ms in [5.0f32, -5.0] {
+            let mut p = through_a_bus(mixed);
+            let voice = p.tracks[0].strip.unwrap();
+            p.strip_mut(voice).unwrap().delay_ms = ms;
+            let (heard, said) = heard_after(&p);
+            assert_eq!(
+                said as usize, heard,
+                "{ms} ms, mixed {mixed}: the figure is what is heard"
+            );
+        }
+    }
+}

@@ -265,13 +265,20 @@ impl Processor {
                 continue;
             };
             let pure = plan.pure[slot];
-            // Out of its chain, then its edge's line: `target - post` (as planned).
-            let out = |target: usize| enter + a.own[slot] + target.saturating_sub(a.post[slot]);
+            // r46 integration (review A7): the strip's own offset, as `compensate` plans it.
+            let (soon, late) = (
+                super::snap::early(a.offset[slot]),
+                super::snap::later(a.offset[slot]),
+            );
+            let here = a.post[slot] + soon;
+            // Out of its chain, then its edge's line: `(target + late) - (post + soon)`
+            // (as planned).
+            let out = |target: usize| enter + a.own[slot] + (target + late).saturating_sub(here);
             match st.output {
                 Some(d) if a.deaf[d] => {}
-                Some(d) if pure && plan.pure[d] => reach(&mut at[d], out(a.post[slot])),
+                Some(d) if pure && plan.pure[d] => reach(&mut at[d], out(here)),
                 Some(d) => reach(&mut at[d], out(a.arrive[d])),
-                None if pure => reach(&mut master, out(a.post[slot])),
+                None if pure => reach(&mut master, out(here)),
                 None => reach(&mut master, out(a.master)),
             }
             for (d, _) in st.sends.iter().take(st.send_count) {
@@ -279,7 +286,7 @@ impl Processor {
                     continue;
                 }
                 let target = if pure && plan.pure[*d] {
-                    a.post[slot]
+                    here
                 } else {
                     a.arrive[*d]
                 };
@@ -301,4 +308,6 @@ pub(super) struct Arrivals<'a> {
     pub deaf: &'a [bool; MAX_STRIPS],
     pub rest_s: &'a [bool; MAX_STRIPS],
     pub rest_t: &'a [bool; MAX_TRACKS],
+    /// Each strip's own offset in frames (r46:input-well, ADR 0176 §4).
+    pub offset: &'a [i64; MAX_STRIPS],
 }

@@ -42,3 +42,19 @@ fn the_v97_fixture_plays_its_first_strip_later_and_keeps_it() {
         "only the strip that chose"
     );
 }
+
+/// r46 integration (review B9): an offset past the range in a hand-edited file loads
+/// clamped, as `SetStripDelay` clamps it — what the strip shows is what the engine plays.
+#[test]
+fn a_hand_edited_offset_past_the_range_loads_clamped() {
+    let text = std::fs::read_to_string(fixture(97)).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    for (written, read) in [("5000", 100.0f32), ("-250.5", -100.0), ("-40", -40.0)] {
+        let edited = text.replace("\"delay_ms\": 12.5", &format!("\"delay_ms\": {written}"));
+        assert_ne!(edited, text, "the fixture holds the offset");
+        let path = dir.path().join("edited.cantus");
+        std::fs::write(&path, edited).unwrap();
+        let p = cantus_project::load(&path, false).unwrap().project;
+        assert_eq!(p.strips[0].delay_ms, read, "{written}");
+    }
+}

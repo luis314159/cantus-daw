@@ -491,8 +491,10 @@ impl CantusApp {
         }
         // r46:integration — the engine's recorder arms from the last snapshot it was sent: a
         // track armed this frame (Add inputs…, a script, an MCP call) is sent first, or the
-        // pass finds it unarmed and records nothing (found on WASAPI; input_well_e2e).
-        self.sync_engine();
+        // pass finds it unarmed and records nothing (found on WASAPI; input_well_e2e). Only
+        // the snapshot: `sync_engine` runs the session's conductor, which may be the caller
+        // (a slot recording at its boundary) — calling it here recursed (review A1).
+        self.send_snapshot();
         let (audio, midi) = self.armed_tracks();
         let rs = self.project().recording.clone();
         let pos = self.engine.position();

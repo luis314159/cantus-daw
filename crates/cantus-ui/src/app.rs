@@ -3972,6 +3972,15 @@ impl CantusApp {
             // r42 fix2-model (review 10): a frozen render in its tuning is made again.
             crate::freeze::master_moved(self);
         }
+        self.send_snapshot();
+        self.perform_after_sync(); // r33:session
+    }
+
+    /// The project to the engine when it changed since the last snapshot sent — and nothing
+    /// else of `sync_engine` (no session conductor): `start_recording` calls it so a track
+    /// armed this frame is armed in the recorder, without re-entering the conductor that
+    /// may itself be starting the pass (r46 integration; review A1).
+    pub(crate) fn send_snapshot(&mut self) {
         let rev = self.bus.revision();
         if rev != self.synced_revision {
             self.synced_revision = rev;
@@ -3990,7 +3999,6 @@ impl CantusApp {
             self.host_notices(notices);
             self.engine.set_snapshot(snapshot);
         }
-        self.perform_after_sync(); // r33:session
     }
 
     /// What sample loads had to say (ADR 0050, review 8): once per kind and batch, on the

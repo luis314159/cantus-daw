@@ -249,6 +249,17 @@ pub fn parse(text: &str, verify_integrity: bool) -> Result<LoadReport, FormatErr
     // Controller mappings a command would refuse (a hand edit): dropped, so every edit of
     // the map has an exact inverse (ADR 0062, review 1).
     let dropped = file.project.controllers.repair();
+    // r46 integration (review B9): a strip's offset a command would refuse or clamp (a hand
+    // edit) — not finite: 0; past the range: clamped, as `SetStripDelay` clamps (ADR 0176 §4),
+    // so what is shown is what is played.
+    for s in file.project.strips.iter_mut() {
+        let max = cantus_core::STRIP_DELAY_MAX_MS;
+        s.delay_ms = if s.delay_ms.is_finite() {
+            s.delay_ms.clamp(-max, max)
+        } else {
+            0.0
+        };
+    }
     // Score settings a command would refuse (a hand edit): the nearest valid (ADR 0075).
     for t in file.project.tracks.iter_mut() {
         if !t.score.is_valid() {

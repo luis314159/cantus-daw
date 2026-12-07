@@ -959,6 +959,8 @@ impl Processor {
                 None => {}
             }
         }
+        // A copy on the stack (2 KB, no allocation): `monitored_wait` borrows `self` mutably.
+        let offset = *self.strip_offset; // r46 integration (review A7)
         self.monitored_wait(
             &mon,
             &super::monitor::Arrivals {
@@ -971,6 +973,7 @@ impl Processor {
                 deaf: &deaf,
                 rest_s: &rest_s,
                 rest_t: &rest_t,
+                offset: &offset,
             },
         );
         // A pass recording: playing from now on follows a backing heard this much later
@@ -1446,7 +1449,7 @@ pub(crate) fn strip_offset_frames(ms: f32, rate: f64) -> i64 {
 }
 
 /// r46:input-well — how much earlier a strip with offset `f` frames plays (0 when later).
-fn early(f: i64) -> usize {
+pub(super) fn early(f: i64) -> usize {
     if f < 0 {
         f.unsigned_abs() as usize
     } else {
@@ -1455,7 +1458,7 @@ fn early(f: i64) -> usize {
 }
 
 /// r46:input-well — how much later a strip with offset `f` frames plays (0 when earlier).
-fn later(f: i64) -> usize {
+pub(super) fn later(f: i64) -> usize {
     if f > 0 {
         f as usize
     } else {

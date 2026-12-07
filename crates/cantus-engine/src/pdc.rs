@@ -76,7 +76,8 @@ pub fn lines_needed(snapshot: &cantus_core::Snapshot) -> usize {
     let latent = s
         .strips
         .iter()
-        .any(|st| !st.effects.is_empty() || st.frozen.is_some())
+        // r46 integration (review A6): a strip's own offset delays the other paths too.
+        .any(|st| !st.effects.is_empty() || st.frozen.is_some() || st.delay_ms != 0.0)
         || !s.master_effects.is_empty()
         || s.master_frozen.is_some()
         || s.tracks.iter().any(|t| {
