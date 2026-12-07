@@ -360,6 +360,25 @@ fn a_track_s_own_drum_names_are_read() {
     assert_eq!(k(Role::RideBell), Some(68));
     assert_eq!(k(Role::Clap), Some(69));
     assert_eq!(k(Role::Ride), Some(68), "no ride: its bell stands in");
+    // A «Rim» pad on key 37 (Pulsus's, GM's side-stick) is the cross-stick.
+    let pulsus = KitMap::from_names(&[
+        (36, "Kick".into()),
+        (37, "Rim".into()),
+        (38, "Snare".into()),
+        (45, "Low tom".into()),
+        (47, "Mid tom".into()),
+        (50, "High tom".into()),
+    ]);
+    assert_eq!(pulsus.key(Role::SnareCross), Some(37));
+    assert_eq!(
+        pulsus.key(Role::SnareRim),
+        Some(38),
+        "no rimshot pad: the snare"
+    );
+    assert_eq!(
+        [Role::Tom1, Role::Tom2, Role::Tom3, Role::Tom4].map(|r| pulsus.key(r).unwrap()),
+        [50, 47, 47, 45]
+    );
     assert_eq!(kit::role_of_name("Bombo"), Some(Role::Kick));
     assert_eq!(kit::role_of_name("Charles pie"), Some(Role::HatPedal));
 }
