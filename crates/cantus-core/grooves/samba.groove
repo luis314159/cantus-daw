@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Samba. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# The surdo's heartbeat in the kick (each beat with the sixteenth before it, the second
+# beat the strong one), sixteenths in the right hand with the accent on the last of each
+# beat, the cross-stick playing the tamborim's line, the hi-hat foot on the "and".
+
+style samba
+meter 4/4
+feel straight
+tempo 92-120
+human 4 6
+
+groove intro-a Surdo alone
+kind intro
+intensity 1
+bars 2
+tags surdo sparse
+tom4         |x-------X-------|x-------X-------|
+kick         |x--x---xx--x---x|x--x---xx--x---x|
+
+groove intro-b Hands and the surdo
+kind intro
+intensity 2
+bars 2
+tags sixteenths sparse
+hat          |sgsxsgsxsgsxsgsx|sgsxsgsxsgsxsgsx|
+kick         |m--x---xm--x---x|m--x---xm--x---x|
+
+groove verse-a Samba on the kit
+kind verse
+intensity 3
+bars 2
+tags sixteenths cross-stick surdo
+hat          |sgsXsgsXsgsXsgsX|sgsXsgsXsgsXsgsX|
+snare.cross  |x--x--x---x--x--|x--x--x---x--x--|
+kick         |m--x---Xm--x---X|m--x---Xm--x---X|
+hat.pedal    |--x---x---x---x-|--x---x---x---x-|
+
+groove verse-b Partido alto
+kind verse
+intensity 3
+bars 2
+tags partido-alto cross-stick
+hat          |s-sXs-sXs-sXs-sX|s-sXs-sXs-sXs-sX|
+snare.cross  |-x--x-x--x--x-x-|-x--x-x--x--x-x-|
+kick         |m--x---Xm--x---X|m--x---Xm--x---X|
+
+groove verse-c Ride samba
+kind verse
+intensity 3
+bars 2
+tags ride sixteenths
+ride         |x-xxx-xxx-xxx-xx|x-xxx-xxx-xxx-xx|
+snare        |-g-g-g-g-g-g-g-g|-g-g-g-g-g-g-g-g|
+kick         |m--x---Xm--x---X|m--x---Xm--x---X|
+
+groove pre-chorus-a Toms like a surdo de terceira
+kind pre-chorus
+intensity 3
+bars 2
+tags toms build
+hat          |sgsXsgsXsgsXsgsX|sgsXsgsXsgsXsgsX|
+tom3         |----x-------x---|----x-------x-x-|
+kick         |m--x---Xm--x---X|m--x---Xm--x---X|
+
+groove chorus-a Batucada
+kind chorus
+intensity 5
+bars 2
+tags batucada loud
+crash        |X---------------|----------------|
+snare        |xgxXxgxXxgxXxgxX|xgxXxgxXxgxXxgxX|
+kick         |m--x---Xm--x---X|m--x---Xm--x---X|
+hat.pedal    |--x---x---x---x-|--x---x---x---x-|
+
+groove chorus-b Ride bell and snare
+kind chorus
+intensity 4
+bars 2
+tags ride-bell
+ride.bell    |x-xxx-xxx-xxx-xx|x-xxx-xxx-xxx-xx|
+snare        |---X---X---X---X|---X---X---X---X|
+kick         |m--x---Xm--x---X|m--x---Xm--x---X|
+
+groove bridge-a Breakdown on the rim
+kind bridge
+intensity 2
+bars 2
+tags cross-stick sparse
+snare.cross  |x--x--x---x--x--|x--x--x---x--x--|
+kick         |m-------X-------|m-------X-------|
+
+groove bridge-b Agogô and surdo
+kind bridge
+intensity 2
+bars 2
+tags percussion agogo
+agogo.high   |x-x---x---x-x---|x-x---x---x-x---|
+agogo.low    |----x---x-----x-|----x---x-----x-|
+kick         |m--x---Xm--x---X|m--x---Xm--x---X|
+
+groove ending-a Batucada stop
+kind ending
+intensity 5
+bars 2
+tags ending hits
+snare        |xgxXxgxXxgxX!-!-|!---------------|
+crash        |------------!-!-|!---------------|
+kick         |m--x---Xm--x!-!-|!---------------|
+
+groove ending-b Soft ending
+kind ending
+intensity 2
+bars 2
+tags ending sparse
+hat          |sgsXsgsXsgsXsgsX|s---------------|
+kick         |m--x---Xm--x---X|X---------------|
+
+groove fill-beat-a Snare roll
+kind fill
+intensity 3
+length beat
+tags snare sixteenths
+snare        |xxxX|
+
+groove fill-beat-b Surdo pickup
+kind fill
+intensity 2
+length beat
+tags toms
+tom4         |x--X|
+
+groove fill-half-a Repinique call
+kind fill
+intensity 3
+length half
+tags snare call
+snare        |X--X--X-|
+kick         |x-------|
+
+groove fill-bar-a The call (chamada)
+kind fill
+intensity 4
+length bar
+tags snare call
+snare.rim    |X--X--X---X-X-X-|
+kick         |x-------x-------|
+
+groove fill-bar-b Toms
+kind fill
+intensity 3
+length bar
+tags toms sixteenths
+tom1         |xxxx------------|
+tom3         |----xxxx--------|
+tom4         |--------xxxxx-xX|
+kick         |m--x---Xm--x----|
+
+groove fill-2bars-a Call and roll
+kind fill
+intensity 5
+length 2bars
+tags snare call build
+snare.rim    |X--X--X---X-X-X-|----------------|
+snare        |----------------|xxxxxxxxxxxxXXXX|
+kick         |x-------x-------|m--x---Xm--x---X|

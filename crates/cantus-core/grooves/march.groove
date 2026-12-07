@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — March. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# In 2/4, on a drum kit: the bass drum on both beats, the cymbal (crash, or the hat
+# closed) on the off-beats, the snare with flams, drags and buzz rolls — the rudiments
+# a field drummer marches to. Eight steps a bar are sixteenths.
+
+style march
+meter 2/4
+feel straight
+tempo 96-132
+human 4 5
+
+groove intro-a Drum cadence
+kind intro
+intensity 2
+bars 2
+tags rudiments cadence
+snare.flam   |X-------|X-------|
+snare        |--x-xxx-|--x-x---|
+snare.buzz   |--------|------x-|
+kick         |x---x---|x---x---|
+
+groove intro-b Roll-off
+kind intro
+intensity 3
+bars 2
+tags rudiments roll
+snare.buzz   |x---x---|x---x---|
+snare.flam   |------X-|--------|
+snare        |--------|------X-|
+kick         |x-------|x-------|
+
+groove verse-a Street beat
+kind verse
+intensity 2
+bars 2
+tags rudiments
+snare.flam   |X-------|X-------|
+snare        |---xx-x-|---xx-x-|
+kick         |x---x---|x---x---|
+hat          |--x---x-|--x---x-|
+
+groove verse-b Bass and cymbals
+kind verse
+intensity 2
+bars 2
+tags cymbals
+crash        |--s---s-|--s---s-|
+snare        |----x---|----x-xx|
+kick         |x---x---|x---x---|
+
+groove verse-c Drags and flams
+kind verse
+intensity 3
+bars 2
+tags rudiments drags
+snare.drag   |x---x---|x-------|
+snare.flam   |--------|----X---|
+snare        |--xx--xx|--xx--x-|
+kick         |x---x---|x---x---|
+
+groove pre-chorus-a Rolls building
+kind pre-chorus
+intensity 3
+bars 2
+tags rudiments roll build
+snare.buzz   |x---x---|x-x-x-x-|
+kick         |x---x---|x---x---|
+hat          |--x---x-|--------|
+
+groove chorus-a Full band, cymbals
+kind chorus
+intensity 4
+bars 2
+tags cymbals loud
+crash        |--X---X-|--X---X-|
+snare.flam   |X-------|X-------|
+snare        |---xx-x-|---xx-xx|
+kick         |X---X---|X---X---|
+
+groove chorus-b Trio, big drum
+kind chorus
+intensity 5
+bars 2
+tags cymbals loud rudiments
+crash        |!---!---|!---!---|
+snare.flam   |------X-|------X-|
+snare        |--xx----|--xx----|
+kick         |!---!---|!---!---|
+
+groove bridge-a Snare alone, soft
+kind bridge
+intensity 1
+bars 2
+tags rudiments sparse
+snare        |s-ssg-s-|s-ssg-s-|
+kick         |x-------|x-------|
+
+groove bridge-b Bass drum and rim
+kind bridge
+intensity 2
+bars 2
+tags sparse
+snare.rim    |--x---x-|--x---x-|
+kick         |x---x---|x---x---|
+
+groove ending-a Halt
+kind ending
+intensity 4
+bars 2
+tags ending rudiments
+snare.buzz   |x---x---|--------|
+snare.flam   |--------|X-------|
+kick         |x---x---|X-------|
+
+groove ending-b Stinger
+kind ending
+intensity 3
+bars 2
+tags ending hits
+snare        |X-xxX---|--------|
+crash        |X---X---|--------|
+kick         |X---X---|X---X---|
+
+groove fill-beat-a Roll into one
+kind fill
+intensity 2
+length beat
+tags roll
+snare.buzz   |x---|
+snare        |---X|
+
+groove fill-beat-b Flam accent
+kind fill
+intensity 2
+length beat
+tags rudiments flams
+snare.flam   |X-X-|
+
+groove fill-bar-a Rudimental bar
+kind fill
+intensity 3
+length bar
+tags rudiments
+snare.flam   |X-------|
+snare.drag   |----x---|
+snare        |--xx--xX|
+kick         |x---x---|
+
+groove fill-bar-b Toms like timpani
+kind fill
+intensity 3
+length bar
+tags toms
+tom3         |x-x-----|
+tom4         |----xxxX|
+kick         |x---x---|
+
+groove fill-2bars-a Long roll
+kind fill
+intensity 4
+length 2bars
+tags roll crescendo
+snare.buzz   |x---x---|x---x---|
+snare        |--------|-------X|
+kick         |x---x---|x-------|

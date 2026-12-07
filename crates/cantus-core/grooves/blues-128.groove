@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Slow blues in 12/8. Written for Cantus by its contributors and
+# dedicated to the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Four slow pulses a bar, three eighths each: the hats (or ride) on every eighth, the
+# middle one soft, the snare heavy on two and four, the kick on one and three with a
+# pickup. Twelve steps a bar are eighths. Tempos are the song's quarter-note BPM (a dotted
+# quarter of 50 is 75).
+
+style blues-128
+meter 12/8
+feel straight
+tempo 60-100
+human 7 7
+
+groove intro-a Ride alone, the pulse
+kind intro
+intensity 1
+bars 2
+tags ride sparse
+ride         |xgsxgsxgsxgs|xgsxgsxgsxgs|
+hat.pedal    |---x-----x--|---x-----x--|
+
+groove intro-b Guitar pickup, snare answer
+kind intro
+intensity 2
+bars 2
+tags sparse
+hat          |xgsxgsxgsxgs|xgsxgsxgs---|
+snare        |------------|---------xxX|
+kick         |x-----x-----|x-----x-----|
+
+groove verse-a Slow twelve-eight
+kind verse
+intensity 2
+bars 2
+tags eighths backbeat
+hat          |xgsxgsxgsxgs|xgsxgsxgsxgs|
+snare +8     |---X-----X--|---X-----X--|
+kick         |x-----x----s|x-----x-----|
+
+groove verse-b Cross-stick, quiet verse
+kind verse
+intensity 1
+bars 2
+tags cross-stick sparse
+hat          |mgsmgsmgsmgs|mgsmgsmgsmgs|
+snare.cross +6 |---x-----x--|---x-----x--|
+kick         |x-----x-----|x-----x---s-|
+
+groove verse-c Ride and ghost notes
+kind verse
+intensity 2
+bars 2
+tags ride ghost-notes
+ride         |xgsxgsxgsxgs|xgsxgsxgsxgs|
+snare +8     |---X-g---X-g|---X-g---X--|
+kick         |x-----x-----|x-----x----s|
+
+groove pre-chorus-a Into the turnaround
+kind pre-chorus
+intensity 3
+bars 2
+tags build
+hat          |xgsxgsxgsxgs|xgsxgsxgsxgs|
+snare +8     |---X-----X--|---X--x--XxX|
+kick         |x--x--x--x--|x--x--x--x--|
+
+groove chorus-a Solo section, ride open
+kind chorus
+intensity 4
+bars 2
+tags ride loud
+ride         |XxsXxsXxsXxs|XxsXxsXxsXxs|
+snare +6     |---!-----!--|---!-----!--|
+kick         |x-----x----x|x-----x----x|
+
+groove chorus-b Crash on the pulse
+kind chorus
+intensity 5
+bars 2
+tags crash loud
+crash        |X-----------|------------|
+hat.half     |---xgsxgsxgs|xgsxgsxgsxgs|
+snare +6     |---!-----!--|---!-----!--|
+kick         |x--x--x--x--|x--x--x--x--|
+
+groove bridge-a Stop-time
+kind bridge
+intensity 2
+bars 2
+tags stop-time hits
+crash        |x-----------|x-----------|
+kick         |x-----------|x-----------|
+hat.pedal    |---x-----x--|---x-----x--|
+
+groove bridge-b Toms under the guitar
+kind bridge
+intensity 2
+bars 2
+tags toms
+tom4         |xgsxgsxgsxgs|xgsxgsxgsxgs|
+snare +6     |---X-----X--|---X-----X--|
+kick         |x-----x-----|x-----x-----|
+
+groove ending-a The last turnaround
+kind ending
+intensity 3
+bars 2
+tags ending hits
+hat          |xgsxgsxgs---|------------|
+snare +4     |---X-----xxX|------------|
+crash        |------------|X-----------|
+kick         |x-----x-----|X-----------|
+
+groove ending-b Tremolo to the end
+kind ending
+intensity 3
+bars 2
+tags ending roll
+snare.buzz   |x--x--x--x--|------------|
+ride.bell    |------------|x-----------|
+kick         |x-----x-----|x-----------|
+
+groove fill-beat-a Triplet pickup
+kind fill
+intensity 2
+length beat
+tags snare
+snare        |xxX|
+
+groove fill-beat-b Toms pickup
+kind fill
+intensity 2
+length beat
+tags toms
+tom3         |x--|
+tom4         |-xX|
+
+groove fill-half-a Down the toms
+kind fill
+intensity 3
+length half
+tags toms
+snare        |xx----|
+tom1         |--x---|
+tom3         |---x--|
+tom4         |----xX|
+
+groove fill-bar-a Sixteenths across the bar
+kind fill
+intensity 3
+length bar
+tags toms sixteenths
+snare        |xxxxxx------------------|
+tom1         |------xxxxxx------------|
+tom3         |------------xxxxxx------|
+tom4         |------------------xxxxxX|
+kick         |x-----x-----x-----x-----|
+
+groove fill-bar-b Snare crescendo
+kind fill
+intensity 3
+length bar
+tags snare build
+snare        |s-sm-mx-xXxX|
+kick         |x-----x-----|
+
+groove fill-2bars-a Long build
+kind fill
+intensity 4
+length 2bars
+tags snare toms build
+hat          |xgsxgsxgsxgs|------------|
+snare +6     |---X-----X--|xxxxxx------|
+tom1         |------------|------xx----|
+tom4         |------------|--------xxxX|
+kick         |x-----x-----|x-----x-----|

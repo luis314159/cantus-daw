@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Trap. Written for Cantus by its contributors and dedicated to the
+# public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Counted at the fast tempo, felt in half time: the clap and snare on three, a long kick
+# (tune an 808 under it), hats in eighths and sixteenths that roll in triplets and
+# thirty-seconds. A second `hat` row carries a roll on its own finer grid.
+
+style trap
+meter 4/4
+feel straight
+tempo 128-150
+human 3 6
+
+groove intro-a Hats alone
+kind intro
+intensity 1
+bars 2
+tags hat-rolls sparse half-time
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-----|
+hat          |----------------|------------------xxxxxx|
+
+groove intro-b Kick and clap, no hats
+kind intro
+intensity 2
+bars 2
+tags half-time sparse
+clap         |--------X-------|--------X-------|
+kick         |x--------x------|x-------------x-|
+
+groove verse-a Half-time with rolls
+kind verse
+intensity 3
+bars 2
+tags half-time hat-rolls
+hat          |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-----|
+hat          |----------------|------------------xxxxxx|
+clap         |--------X-------|--------X-------|
+kick         |x--------x------|x-----x---x-----|
+
+groove verse-b Sixteenths and triplets
+kind verse
+intensity 3
+bars 2
+tags half-time hat-rolls sixteenths
+hat          |x-xxx-x-x-xxx-x-|x-x-x-xxx-x-----|
+hat          |------------------------|------------------xxxxxx|
+clap         |--------X-------|--------X-------|
+kick         |x------x-x------|x--x------x-----|
+
+groove verse-c Bare verse
+kind verse
+intensity 2
+bars 2
+tags half-time sparse
+hat          |x---x---x---x---|x---x---x---x---|
+clap         |--------X-------|--------X-------|
+kick         |x--------x------|x---------x-----|
+
+groove pre-chorus-a Snare build
+kind pre-chorus
+intensity 3
+bars 2
+tags build snare
+hat          |x-x-x-x-x-x-x-x-|x-x-x-x---------|
+clap         |--------X-------|----------------|
+snare        |----------------|--------x-x-xxxx|
+kick         |x--------x------|x---------------|
+
+groove chorus-a Rolling hats, full
+kind chorus
+intensity 4
+bars 2
+tags half-time hat-rolls open-hat
+hat          |x-x-x---x-x-xxxx|x-x-x-x-x-x-----|
+hat          |----------------|--------------------------xxxxxx|
+hat.open     |------x---------|----------------|
+clap         |--------X-------|--------X-------|
+kick         |x--x-----x--x---|x--x------x---x-|
+
+groove chorus-b Thirty-second stutter
+kind chorus
+intensity 5
+bars 2
+tags half-time hat-rolls loud
+crash        |X---------------|----------------|
+hat          |--x-x-x-x-x-x-x-|x-x-x-x-x-x-x---|
+hat          |----------------------------------------------------------------|----------------------------smxX|
+clap         |--------!-------|--------!-------|
+kick         |x--x-----x------|x--x-----x-x----|
+
+groove bridge-a Hats drop out
+kind bridge
+intensity 2
+bars 2
+tags sparse half-time
+clap         |--------x-------|--------x-------|
+shaker       |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+kick         |x---------------|x---------x-----|
+
+groove bridge-b Rim and triplet hats
+kind bridge
+intensity 3
+bars 2
+tags half-time triplets cross-stick
+hat          |x-xx-xx-xx-x|x-xx-xx-xx-x|
+snare.cross  |------X-----|------X-----|
+kick         |x-----------|x--------x--|
+
+groove ending-a Cut to the kick
+kind ending
+intensity 2
+bars 2
+tags ending stop
+hat          |x-x-x-x-x-x-x-x-|----------------|
+clap         |--------X-------|----------------|
+kick         |x--------x------|x---------------|
+
+groove ending-b Rolls into silence
+kind ending
+intensity 3
+bars 2
+tags ending hat-rolls
+hat          |x-x-x-x-x-x-----|----------------|
+hat          |------------------xxxxxx|------------------------|
+clap         |--------X-------|----------------|
+crash        |----------------|X---------------|
+kick         |x--------x------|X---------------|
+
+groove fill-beat-a Hat roll
+kind fill
+intensity 2
+length beat
+tags hat-rolls
+hat          |smmxxX|
+
+groove fill-beat-b Snare roll
+kind fill
+intensity 3
+length beat
+tags snare thirty-seconds
+snare        |smmxxxXX|
+
+groove fill-half-a Triplet snare
+kind fill
+intensity 3
+length half
+tags snare triplets
+snare        |sxxXxX|
+kick         |x-----|
+
+groove fill-bar-a Snare build
+kind fill
+intensity 4
+length bar
+tags snare build
+snare        |x---x---x-x-xxxx|
+kick         |x---------------|
+
+groove fill-bar-b Toms and clap
+kind fill
+intensity 3
+length bar
+tags toms clap
+clap         |--------X-------|
+tom3         |----------x--x--|
+tom4         |-----------x--xX|
+kick         |x---------------|
+
+groove fill-2bars-a Long build
+kind fill
+intensity 5
+length 2bars
+tags snare build crescendo
+snare        |s---m---x---x---|x-x-x-x-xxxxxxxx|
+hat          |x-x-x-x-x-x-x-x-|----------------|
+kick         |x---------------|x---------------|

@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Country. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# The train beat (sixteenths on the snare, the accents on two and four, the kick on one
+# and three, brushes' cousin with sticks), the two-beat (boom-chick), a cross-stick
+# ballad, and a rocking chorus.
+
+style country
+meter 4/4
+feel straight
+tempo 96-180
+human 5 6
+
+groove intro-a Train coming
+kind intro
+intensity 2
+bars 2
+tags train-beat sixteenths
+snare        |gggggggggggggggg|ggggsgggggggsggg|
+kick         |x-------x-------|x-------x-------|
+
+groove intro-b Hat and kick, two-beat
+kind intro
+intensity 1
+bars 2
+tags two-beat sparse
+hat          |--x---x---x---x-|--x---x---x---x-|
+kick         |x-------x-------|x-------x-------|
+
+groove verse-a Train beat
+kind verse
+intensity 3
+bars 2
+tags train-beat sixteenths
+snare        |gsgsXsgsgsgsXsgs|gsgsXsgsgsgsXsgs|
+kick         |x-------x-------|x-------x-------|
+hat.pedal    |----x-------x---|----x-------x---|
+
+groove verse-b Two-beat
+kind verse
+intensity 2
+bars 2
+tags two-beat cross-stick
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare.cross  |----x-------x---|----x-------x---|
+kick         |x-------x-------|x-------x-------|
+
+groove verse-c Ballad, cross-stick
+kind verse
+intensity 1
+bars 2
+tags ballad cross-stick sparse
+hat          |m-s-m-s-m-s-m-s-|m-s-m-s-m-s-m-s-|
+snare.cross  |----x-------x---|----x-------x---|
+kick         |x-------x-----x-|x-------x-------|
+
+groove pre-chorus-a Snare on the backbeat, floor tom
+kind pre-chorus
+intensity 3
+bars 2
+tags floor-tom build
+tom4         |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare +2     |----X-------X---|----X-------X-X-|
+kick         |x-------x-------|x-------x-------|
+
+groove chorus-a Country rock
+kind chorus
+intensity 4
+bars 2
+tags eighths backbeat
+crash        |X---------------|----------------|
+hat          |--x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare +2     |----X-------X---|----X-------X---|
+kick         |x-----x-x-------|x-----x-x-------|
+
+groove chorus-b Train beat, full
+kind chorus
+intensity 5
+bars 2
+tags train-beat loud
+crash        |X---------------|----------------|
+snare        |-sgsXsgsxsgsXsgs|xsgsXsgsxsgsXsgs|
+kick         |x-------x-------|x-------x-------|
+hat.pedal    |----x-------x---|----x-------x---|
+
+groove bridge-a Ride and two-beat
+kind bridge
+intensity 2
+bars 2
+tags ride two-beat
+ride         |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare.cross  |----x-------x---|----x-------x---|
+kick         |x-------x-------|x-------x-------|
+
+groove bridge-b Half-time
+kind bridge
+intensity 2
+bars 2
+tags half-time
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare +4     |--------X-------|--------X-------|
+kick         |x-------------x-|x---------x-----|
+
+groove ending-a Stop the train
+kind ending
+intensity 4
+bars 2
+tags ending train-beat crash
+snare        |gsgsXsgsgsgsXxXx|----------------|
+crash        |----------------|X---------------|
+kick         |x-------x-------|X---------------|
+
+groove ending-b Shave and a haircut
+kind ending
+intensity 3
+bars 2
+tags ending hits
+snare        |X---x-x-X---X---|----X-------X---|
+kick         |X---x-x-X---X---|----X-------X---|
+crash        |----------------|------------X---|
+
+groove fill-beat-a Snare accent
+kind fill
+intensity 2
+length beat
+tags snare
+snare        |gsxX|
+
+groove fill-beat-b Floor tom pickup
+kind fill
+intensity 2
+length beat
+tags toms
+snare        |x-x-|
+tom4         |-x-X|
+
+groove fill-half-a Toms run
+kind fill
+intensity 3
+length half
+tags toms sixteenths
+tom1         |xx------|
+tom3         |--xx----|
+tom4         |----xxxX|
+kick         |x---x---|
+
+groove fill-bar-a Snare and floor
+kind fill
+intensity 3
+length bar
+tags toms snare
+snare        |X-x-X-x-xxxx----|
+tom4         |-x-x-x-x----xxxX|
+kick         |x-------x-------|
+
+groove fill-bar-b Train into the bar
+kind fill
+intensity 3
+length bar
+tags train-beat build
+snare        |gsgsxsgsxsxsXXXX|
+kick         |x-------x-------|
+
+groove fill-2bars-a Two-bar build
+kind fill
+intensity 4
+length 2bars
+tags snare build crescendo
+snare        |s---m---x---x---|x-x-x-x-xxxxXXXX|
+kick         |x-------x-------|x---x---x---x---|

@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Techno. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Straight, hypnotic, the kick a metronome you dance to: off-beat hats, a ride in
+# sixteenths, claps and rims that shift the weight, the groove changing by subtraction.
+
+style techno
+meter 4/4
+feel straight
+tempo 124-140
+human 1 4
+
+groove intro-a Kick and rim
+kind intro
+intensity 1
+bars 2
+tags four-on-the-floor sparse
+snare.cross  |---x------x-----|---x------x--x--|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove intro-b Kick and ride
+kind intro
+intensity 2
+bars 2
+tags four-on-the-floor ride sixteenths
+ride         |sgmgsgmgsgmgsgmg|sgmgsgmgsgmgsgmg|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove verse-a Off-beat hats
+kind verse
+intensity 3
+bars 2
+tags four-on-the-floor open-hat
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+clap         |----x-------x---|----x-------x---|
+kick         |X---X---X---X---|X---X---X---X---|
+
+groove verse-b Rolling sixteenths
+kind verse
+intensity 3
+bars 2
+tags four-on-the-floor sixteenths
+hat          |sgxgsgxgsgxgsgxg|sgxgsgxgsgxgsgxg|
+snare.cross  |------x--x------|------x--x----x-|
+kick         |X---X---X---X---|X---X---X---X---|
+
+groove verse-c Dub techno
+kind verse
+intensity 2
+bars 2
+tags four-on-the-floor sparse cross-stick
+hat          |--s---s---s---s-|--s---s---s---s-|
+snare.cross  |-------x-------x|-------x--x-----|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove pre-chorus-a Clap build
+kind pre-chorus
+intensity 4
+bars 2
+tags build clap
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+clap         |----x-------x---|x---x---x-x-xxxx|
+kick         |X---X---X---X---|X---X---X---X---|
+
+groove chorus-a Peak time
+kind chorus
+intensity 5
+bars 2
+tags four-on-the-floor ride open-hat loud
+ride         |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+clap         |----X-------X---|----X-------X---|
+kick         |X---X---X---X---|X---X---X---X---|
+hat.pedal    |--x---x---x---x-|--x---x---x---x-|
+
+groove chorus-b Driving hats and toms
+kind chorus
+intensity 4
+bars 2
+tags four-on-the-floor sixteenths toms
+hat          |x-xxx-xxx-xxx-xx|x-xxx-xxx-xxx-xx|
+tom3         |-x-----x-----x--|-x-----x--x-----|
+kick         |X---X---X---X---|X---X---X---X---|
+
+groove bridge-a Breakdown, no kick
+kind bridge
+intensity 1
+bars 2
+tags breakdown sparse
+hat.open     |--s---s---s---s-|--s---s---s---s-|
+snare.cross  |---x------x-----|---x------x-----|
+
+groove bridge-b Half-bar kicks
+kind bridge
+intensity 2
+bars 2
+tags breakdown
+ride         |s-m-s-m-s-m-s-m-|s-m-s-m-s-m-s-m-|
+kick         |x-------x-------|x-------x-------|
+
+groove ending-a Lose the layers
+kind ending
+intensity 2
+bars 2
+tags ending four-on-the-floor
+hat.open     |--x---x---------|----------------|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove ending-b Kick out
+kind ending
+intensity 1
+bars 2
+tags ending sparse
+kick         |x---x---x---x---|x---------------|
+
+groove fill-beat-a Clap triplet
+kind fill
+intensity 2
+length beat
+tags clap triplets
+clap         |xxX|
+
+groove fill-beat-b Kick stutter
+kind fill
+intensity 2
+length beat
+tags kick
+kick         |x-xx|
+
+groove fill-half-a Rim run
+kind fill
+intensity 2
+length half
+tags cross-stick sixteenths
+snare.cross  |--xx-xxx|
+kick         |x---x---|
+
+groove fill-bar-a Clap roll
+kind fill
+intensity 3
+length bar
+tags clap build
+clap         |x---x---x-x-xxxx|
+kick         |x---x---x---x---|
+
+groove fill-bar-b Silence then the one
+kind fill
+intensity 1
+length bar
+tags breakdown sparse
+hat.open     |--x---x---x-----|
+snare.cross  |-------------xxx|
+
+groove fill-2bars-a Snare riser
+kind fill
+intensity 5
+length 2bars
+tags snare build crescendo
+snare        |x---x---x---x---|x-x-x-x-xxxxXXXX|
+kick         |x---x---x---x---|x---x---x---x---|

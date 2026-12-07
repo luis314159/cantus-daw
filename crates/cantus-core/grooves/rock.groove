@@ -1,0 +1,187 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Rock. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Steps: - rest, g ghost, s soft, m medium, x normal, X accent, ! hardest (ADR 0178).
+# The snare sits a hair behind the beat; the hand is human, the same every time.
+
+style rock
+meter 4/4
+feel straight
+tempo 90-160
+human 6 6
+
+groove intro-a Floor-tom intro
+kind intro
+intensity 2
+bars 2
+tags floor-tom eighths build
+tom4         |X-s-x-s-x-s-x-s-|X-s-x-s-x-s-x-s-|
+snare +4     |----------------|------------x-X-|
+kick         |x-------x-------|x-------x-------|
+
+groove intro-b Hats and kick, then the band
+kind intro
+intensity 2
+bars 2
+tags eighths sparse
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+kick         |x-------x-x-----|x-------x-x-----|
+snare +4     |----------------|------------X---|
+
+groove verse-a Straight eighths
+kind verse
+intensity 2
+bars 2
+tags eighths backbeat
+hat          |X-s-x-s-x-s-x-s-|X-s-x-s-x-s-x-s-|
+snare +4     |----X-------X---|----X-------X---|
+kick         |x-------x-x-----|x-------x-x---x-|
+
+groove verse-b Eighths with ghost notes
+kind verse
+intensity 3
+bars 2
+tags eighths ghost-notes
+hat          |X-s-x-s-x-s-x-s-|X-s-x-s-x-s-x---|
+hat.open     |----------------|--------------s-|
+snare +4     |----X--g----X---|----X--g-g--X---|
+kick         |x------x--x-----|x-------x-x-----|
+
+groove verse-c Cross-stick verse
+kind verse
+intensity 1
+bars 2
+tags eighths cross-stick sparse
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare.cross  |----x-------x---|----x-------x---|
+kick         |x-------x-------|x-------x--x----|
+
+groove pre-chorus-a Four on the floor
+kind pre-chorus
+intensity 3
+bars 2
+tags quarters build four-on-the-floor
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare +4     |----X-------X---|----X---X---X-X-|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove chorus-a Ride chorus
+kind chorus
+intensity 4
+bars 2
+tags eighths ride driving
+crash        |X---------------|----------------|
+ride         |--x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare +4     |----X-------X---|----X-------X---|
+kick         |x-----x-x-x-----|x-----x-x-x---x-|
+
+groove chorus-b Open-hat chorus
+kind chorus
+intensity 5
+bars 2
+tags eighths half-open loud
+crash        |!---------------|----------------|
+hat.half     |--X-x-X-x-X-x-X-|X-x-X-x-X-x-X-x-|
+snare +4     |----!-------!---|----!-------!---|
+kick         |X-x---X-X-x-----|X-x---X-X-x---x-|
+
+groove bridge-a Half-time bridge
+kind bridge
+intensity 3
+bars 2
+tags half-time ride
+ride         |X-x-x-x-x-x-x-x-|X-x-x-x-x-x-x-x-|
+snare +6     |--------X-------|--------X-------|
+kick         |x--x------x-----|x--x------x-x---|
+
+groove bridge-b Tom groove
+kind bridge
+intensity 3
+bars 2
+tags toms tribal
+tom3         |x---x---x---x---|x---x---x---x---|
+tom4         |--x---x---x---x-|--x---x---x---x-|
+snare +4     |----X-------X---|----X-------X---|
+kick         |x-------x-------|x-------x-------|
+
+groove ending-a Big ending
+kind ending
+intensity 4
+bars 2
+tags ending crash
+hat          |x-s-x-s-x-s-----|----------------|
+snare +2     |----X-------XxXx|----------------|
+crash        |----------------|!---------------|
+kick         |x-------x-x-----|!---------------|
+
+groove ending-b Stop on four
+kind ending
+intensity 3
+bars 2
+tags ending stop
+hat          |X-s-x-s-x-s-x-s-|----------------|
+snare +4     |----X-------X---|----------------|
+crash        |----------------|X-----------X---|
+kick         |x-------x-x-----|X-----------X---|
+
+groove fill-beat-a Snare crescendo
+kind fill
+intensity 2
+length beat
+tags snare sixteenths
+snare        |sxxX|
+
+groove fill-beat-b Snare to floor
+kind fill
+intensity 3
+length beat
+tags toms sixteenths
+snare        |X-x-|
+tom4         |-x-X|
+
+groove fill-half-a Down the toms
+kind fill
+intensity 3
+length half
+tags toms sixteenths
+snare        |Xxxx----|
+tom1         |----xx--|
+tom4         |------xX|
+kick         |x---x---|
+
+groove fill-bar-a Around the kit
+kind fill
+intensity 4
+length bar
+tags toms sixteenths classic
+snare        |Xxxx------------|
+tom1         |----Xxxx--------|
+tom3         |--------Xxxx----|
+tom4         |------------XxxX|
+kick         |x---x---x---x---|
+
+groove fill-bar-b Groove, then toms
+kind fill
+intensity 3
+length bar
+tags toms eighths
+hat          |x-s-x-s---------|
+snare +4     |----X---Xx------|
+tom1         |----------x-----|
+tom3         |-----------x-x--|
+tom4         |------------x-X-|
+kick         |x-------x-------|
+
+groove fill-2bars-a Flams into toms
+kind fill
+intensity 5
+length 2bars
+tags toms flams build
+hat          |x-s-x-s-x-s-x-s-|----------------|
+snare +4     |----X-------X---|--xx--xx--------|
+snare.flam   |----------------|X---X-----------|
+tom1         |----------------|--------xx------|
+tom3         |----------------|----------xx----|
+tom4         |----------------|------------xxXX|
+kick         |x-------x-x-----|x---x---x---x---|

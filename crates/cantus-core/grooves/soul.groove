@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Soul and R&B. Written for Cantus by its contributors and
+# dedicated to the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Behind the beat and in the pocket: a lazy sixteenth swing, the snare late, soft ghost
+# notes, the kick leaving room for the bass. Motown's backbeat when the chorus lifts.
+
+style soul
+meter 4/4
+feel swing16 58
+tempo 68-108
+human 7 7
+
+groove intro-a Cross-stick and hats
+kind intro
+intensity 1
+bars 2
+tags cross-stick sparse
+hat          |m-s-m-s-m-s-m-s-|m-s-m-s-m-s-m-s-|
+snare.cross +8 |----x-------x---|----x-------x---|
+kick         |x---------x-----|x---------x-----|
+
+groove intro-b Hats alone, then the kick
+kind intro
+intensity 1
+bars 2
+tags sixteenths sparse
+hat          |xgsgmgsgxgsgmgsg|xgsgmgsgxgsgmgsg|
+kick         |----------------|x-------------s-|
+
+groove verse-a In the pocket
+kind verse
+intensity 2
+bars 2
+tags sixteenths ghost-notes laid-back
+hat          |xgsgmgsgxgsgmgsg|xgsgmgsgxgsgmgsg|
+snare +10    |----X--g----X---|----X--g-g--X---|
+kick         |x------x--x-----|x------x--x---x-|
+
+groove verse-b Neo-soul, kick behind
+kind verse
+intensity 2
+bars 2
+tags eighths ghost-notes laid-back
+hat          |x-s-m-s-x-s-m-s-|x-s-m-s-x-s-m-s-|
+snare +12    |----X-g-----X--g|----X-g-----X---|
+kick +6      |x--x------x-----|x--x------x--x--|
+
+groove verse-c Rim verse with ghosts
+kind verse
+intensity 1
+bars 2
+tags cross-stick ghost-notes
+hat          |m-s-m-s-m-s-m-s-|m-s-m-s-m-s-m-s-|
+snare.cross +8 |----x-------x---|----x-------x---|
+snare        |-------g-g------|-------g--g-----|
+kick         |x-------x-x-----|x-------x-----x-|
+
+groove pre-chorus-a Tambourine lift
+kind pre-chorus
+intensity 3
+bars 2
+tags tambourine build
+tambourine   |x-s-X-s-x-s-X-s-|x-s-X-s-x-s-X-s-|
+snare +8     |----X-------X---|----X-------X-X-|
+kick         |x-------x-x-----|x-------x-x-----|
+
+groove chorus-a Motown backbeat
+kind chorus
+intensity 4
+bars 2
+tags quarters backbeat
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare +6     |X---X---X---X---|X---X---X---X---|
+kick         |x-----x-x-----x-|x-----x-x-------|
+
+groove chorus-b Open hat chorus
+kind chorus
+intensity 4
+bars 2
+tags eighths open-hat
+crash        |X---------------|----------------|
+hat          |----x---x---x---|x---x---x---x---|
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+snare +8     |----X-------X---|----X-------X---|
+kick         |x-----x-x-------|x-----x-x---x---|
+
+groove bridge-a Ride and rim
+kind bridge
+intensity 2
+bars 2
+tags ride cross-stick sparse
+ride         |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare.cross +8 |--------x-------|--------x-------|
+kick         |x-----x---------|x-----x---x-----|
+
+groove bridge-b Toms under the vocal
+kind bridge
+intensity 2
+bars 2
+tags toms sparse
+tom3         |x-----x---------|x-----x---------|
+tom4         |--------x--x----|--------x--x--x-|
+hat.pedal    |----x-------x---|----x-------x---|
+kick         |x---------x-----|x---------x-----|
+
+groove ending-a Last chord, crash
+kind ending
+intensity 3
+bars 2
+tags ending crash
+hat          |x-s-x-s-x-s-----|----------------|
+snare +6     |----X-------X-x-|----------------|
+crash        |----------------|X---------------|
+kick         |x-------x-------|X---------------|
+
+groove ending-b Ritard hits
+kind ending
+intensity 2
+bars 2
+tags ending hits sparse
+crash        |X-------X-------|X---------------|
+kick         |X-------X-------|X---------------|
+snare        |X-------X-------|----------------|
+
+groove fill-beat-a Ghost pickup
+kind fill
+intensity 1
+length beat
+tags snare ghost-notes
+snare        |-gsx|
+
+groove fill-beat-b Toms pickup
+kind fill
+intensity 2
+length beat
+tags toms
+tom3         |-x--|
+tom4         |---x|
+snare        |x---|
+
+groove fill-half-a Snare and toms
+kind fill
+intensity 2
+length half
+tags toms sixteenths
+snare        |x-xx----|
+tom3         |----x---|
+tom4         |-----x-x|
+kick         |x-------|
+
+groove fill-bar-a Laid-back fill
+kind fill
+intensity 3
+length bar
+tags toms ghost-notes
+hat          |x-s-x-s---------|
+snare +6     |----X--g-gx-----|
+tom3         |------------x---|
+tom4         |-------------xxx|
+kick         |x-------x-------|
+
+groove fill-bar-b Snare triplets
+kind fill
+intensity 3
+length bar
+tags snare triplets
+snare        |------xxXxxX|
+kick         |x--x--------|
+
+groove fill-2bars-a Build to the chorus
+kind fill
+intensity 4
+length 2bars
+tags snare build
+hat          |x-s-x-s-x-s-x-s-|----------------|
+snare +6     |----X-------X---|x-x-x-x-xxxxXXXX|
+kick         |x-------x-x-----|x---x---x---x---|

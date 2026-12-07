@@ -1,0 +1,171 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Hip-hop (boom bap). Written for Cantus by its contributors and
+# dedicated to the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# A swung sixteenth that leans back, the kick on the one and its answer, a fat snare late
+# on two and four, hats that nod. Play it like a sampled break, but alive.
+
+style hiphop
+meter 4/4
+feel swing16 62
+tempo 80-100
+human 6 7
+
+groove intro-a Hats and the kick
+kind intro
+intensity 1
+bars 2
+tags eighths sparse
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+kick         |x-------------x-|x---------x-----|
+
+groove intro-b Rim count-in
+kind intro
+intensity 1
+bars 2
+tags cross-stick sparse
+snare.cross +8 |----x-------x---|----x-------x---|
+hat.pedal    |x---x---x---x---|x---x---x---x---|
+
+groove verse-a Boom bap
+kind verse
+intensity 2
+bars 2
+tags boom-bap eighths
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare +10    |----X-------X---|----X-------X---|
+kick         |x-------x-x-----|x------x--x-----|
+
+groove verse-b Ghosted break
+kind verse
+intensity 3
+bars 2
+tags boom-bap ghost-notes sixteenths
+hat          |x-s-x-sgx-s-x-s-|x-s-x-sgx-s-x-s-|
+snare +10    |----X--g-g--X---|----X--g----X--g|
+kick         |x-x-----x-x-----|x------x--x---x-|
+
+groove verse-c Dusty and sparse
+kind verse
+intensity 1
+bars 2
+tags boom-bap sparse
+hat          |m---m---m---m---|m---m---m---m---|
+snare +12    |----X-------X---|----X-------X---|
+kick         |x--------x------|x-------x--x----|
+
+groove pre-chorus-a Building to the hook
+kind pre-chorus
+intensity 3
+bars 2
+tags build
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare +8     |----X-------X---|----X-------X-X-|
+kick         |x-------x-x-----|x-------x-x-----|
+
+groove chorus-a Open hats on the hook
+kind chorus
+intensity 4
+bars 2
+tags open-hat eighths
+hat          |x---x---x---x---|x---x---x---x---|
+hat.open     |--s---s---s---s-|--s---s---s---s-|
+snare +10    |----X-------X---|----X-------X---|
+kick         |x-x-----x-x-----|x------x--x---x-|
+
+groove chorus-b Sixteenth hats, hard snare
+kind chorus
+intensity 4
+bars 2
+tags sixteenths loud
+hat          |xgsgxgsgxgsgxgsg|xgsgxgsgxgsgxgsg|
+snare +8     |----!-------!---|----!-------!---|
+kick         |x-x----x--x-----|x-x----x--x-x---|
+
+groove bridge-a Kick and rim
+kind bridge
+intensity 2
+bars 2
+tags cross-stick sparse
+snare.cross +8 |----x-------x---|----x-------x---|
+shaker       |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+kick         |x-------x-------|x-------x--x----|
+
+groove bridge-b Half-time break
+kind bridge
+intensity 3
+bars 2
+tags half-time
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare +10    |--------X-------|--------X-------|
+kick         |x--x------x-----|x--x------x-x---|
+
+groove ending-a Stop on the one
+kind ending
+intensity 2
+bars 2
+tags ending stop
+hat          |x-s-x-s-x-s-x-s-|----------------|
+snare +10    |----X-------X---|----------------|
+kick         |x-------x-x-----|x---------------|
+crash        |----------------|x---------------|
+
+groove ending-b Break down to the hats
+kind ending
+intensity 1
+bars 2
+tags ending sparse
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-m-------|
+kick         |x---------------|x---------------|
+
+groove fill-beat-a Snare drag
+kind fill
+intensity 2
+length beat
+tags snare drags
+snare.drag   |x-x-|
+
+groove fill-beat-b Kick pickup
+kind fill
+intensity 2
+length beat
+tags kick
+kick         |--xx|
+snare        |X---|
+
+groove fill-half-a Break chop
+kind fill
+intensity 3
+length half
+tags snare ghost-notes
+snare        |X--g-gX-|
+kick         |-x-----x|
+
+groove fill-bar-a Snare stutter
+kind fill
+intensity 3
+length bar
+tags snare
+hat          |x-s-x-s---------|
+snare +8     |----X-----x-XxXX|
+kick         |x-------x-------|
+
+groove fill-bar-b Toms in the break
+kind fill
+intensity 3
+length bar
+tags toms
+hat          |x-s-x-s-x-------|
+snare +8     |----X-----------|
+tom3         |----------x-x---|
+tom4         |-----------x--xX|
+kick         |x-------x-------|
+
+groove fill-2bars-a Turnaround
+kind fill
+intensity 4
+length 2bars
+tags snare build
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s---------|
+snare +8     |----X-------X---|----X---x-x-XxXX|
+kick         |x-------x-x-----|x------x--------|

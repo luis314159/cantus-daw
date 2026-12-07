@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — House. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Four on the floor, the open hat on the off-beat, a clap on two and four, a shaker in
+# sixteenths with a little swing. Drop the kick for the breakdown; bring it back with a
+# snare roll.
+
+style house
+meter 4/4
+feel swing16 54
+tempo 116-130
+human 2 5
+
+groove intro-a Kick alone
+kind intro
+intensity 1
+bars 2
+tags four-on-the-floor sparse
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove intro-b Kick and off-beat hat
+kind intro
+intensity 2
+bars 2
+tags four-on-the-floor open-hat
+hat.open     |--s---s---s---s-|--s---s---s---s-|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove verse-a The classic
+kind verse
+intensity 3
+bars 2
+tags four-on-the-floor open-hat clap
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+clap         |----X-------X---|----X-------X---|
+kick         |X---x---X---x---|X---x---X---x---|
+
+groove verse-b Shaker sixteenths
+kind verse
+intensity 3
+bars 2
+tags four-on-the-floor sixteenths shaker
+shaker       |sgxgsgxgsgxgsgxg|sgxgsgxgsgxgsgxg|
+clap         |----X-------X---|----X-------X---|
+kick         |X---x---X---x---|X---x---X---x---|
+
+groove verse-c Closed hats, rim
+kind verse
+intensity 2
+bars 2
+tags four-on-the-floor cross-stick
+hat          |--x---x---x---x-|--x---x-x-x---x-|
+snare.cross  |-------x------x-|-------x--x---x-|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove pre-chorus-a Snare roll riser
+kind pre-chorus
+intensity 4
+bars 2
+tags build snare four-on-the-floor
+snare        |x---x---x---x---|x-x-x-x-xxxxXXXX|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove chorus-a Full groove
+kind chorus
+intensity 4
+bars 2
+tags four-on-the-floor open-hat clap sixteenths
+hat          |xg-gxg-gxg-gxg-g|xg-gxg-gxg-gxg-g|
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+clap         |----X-------X---|----X-------X---|
+kick         |X---x---X---x---|X---x---X---x---|
+
+groove chorus-b Peak, ride on top
+kind chorus
+intensity 5
+bars 2
+tags four-on-the-floor ride loud
+crash        |X---------------|----------------|
+ride         |--x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+clap         |----X-------X---|----X-------X---|
+kick         |X---X---X---X---|X---X---X---X---|
+
+groove bridge-a Breakdown, no kick
+kind bridge
+intensity 1
+bars 2
+tags breakdown sparse
+hat.open     |--s---s---s---s-|--s---s---s---s-|
+clap         |----x-------x---|----x-------x---|
+
+groove bridge-b Toms and shaker
+kind bridge
+intensity 2
+bars 2
+tags toms shaker
+shaker       |s-x-s-x-s-x-s-x-|s-x-s-x-s-x-s-x-|
+tom3         |---x------x-----|---x------x--x--|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove ending-a Strip to the kick
+kind ending
+intensity 2
+bars 2
+tags ending four-on-the-floor
+hat.open     |--x---x---------|----------------|
+kick         |x---x---x---x---|x---------------|
+
+groove ending-b Crash out
+kind ending
+intensity 3
+bars 2
+tags ending crash
+hat.open     |--x---x---x---x-|----------------|
+clap         |----X-------X---|----------------|
+crash        |----------------|X---------------|
+kick         |X---x---X---x---|X---------------|
+
+groove fill-beat-a Clap pickup
+kind fill
+intensity 2
+length beat
+tags clap
+clap         |x-xX|
+kick         |x---|
+
+groove fill-beat-b Snare sixteenths
+kind fill
+intensity 3
+length beat
+tags snare sixteenths
+snare        |sxxX|
+kick         |x---|
+
+groove fill-half-a Tom stab
+kind fill
+intensity 3
+length half
+tags toms
+tom3         |--x-----|
+tom4         |------xX|
+kick         |x---x---|
+clap         |----X---|
+
+groove fill-bar-a Kick drop
+kind fill
+intensity 2
+length bar
+tags breakdown
+hat.open     |--x---x---x---x-|
+clap         |----X-------XxXX|
+
+groove fill-bar-b Snare roll
+kind fill
+intensity 4
+length bar
+tags snare build
+snare        |x-x-x-x-xxxxXXXX|
+kick         |x---x---x---x---|
+
+groove fill-2bars-a Riser into the drop
+kind fill
+intensity 5
+length 2bars
+tags snare build crescendo
+snare        |s---m---x-x-x-x-|xxxxxxxxXXXXXXXX|
+kick         |x---x---x---x---|----------------|
