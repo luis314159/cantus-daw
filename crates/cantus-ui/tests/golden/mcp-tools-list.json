@@ -7695,7 +7695,7 @@
           },
           "text": {
             "type": "string",
-            "description": "Words that must each be in the name, id or tags."
+            "description": "Words that must each be in the name, id, style, section or tags, in English or Spanish."
           },
           "limit": {
             "type": "integer",

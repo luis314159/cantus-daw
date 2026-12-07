@@ -512,12 +512,16 @@ mod tests {
                 .map(|g| g.id.as_str())
                 .collect()
         };
-        // «estribillo» and "chorus" find the choruses; «aro cruzado» the cross-stick ones.
+        // «estribillo» and "chorus" find the choruses (and the pre-choruses: «preestribillo»);
+        // «aro cruzado» the cross-stick ones.
         let es = find("estribillo");
         assert!(
             !es.is_empty()
-                && es.iter().all(|id| lib.get(id).unwrap().meta.kind
-                    == cantus_core::drumgroove::SectionKind::Chorus)
+                && es.iter().all(|id| matches!(
+                    lib.get(id).unwrap().meta.kind,
+                    cantus_core::drumgroove::SectionKind::Chorus
+                        | cantus_core::drumgroove::SectionKind::PreChorus
+                ))
         );
         let en = find("chorus");
         assert!(
