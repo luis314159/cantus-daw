@@ -47,3 +47,34 @@ pub fn fresh_name(dir: &Path, kind: Kind, stem: &str) -> String {
         .find(|n| !taken.iter().any(|p| &p.name == n))
         .unwrap_or_else(|| stem.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cantus_core::make::{MakeKind, StutterSettings};
+
+    #[test]
+    fn a_saved_preset_is_read_back_by_a_later_load_and_a_name_is_replaced() {
+        let d = tempfile::tempdir().unwrap();
+        let p = |name: &str, steps: u8| UserPreset {
+            name: name.into(),
+            bars: 2,
+            make: MakeKind::Stutter(StutterSettings {
+                steps,
+                ..StutterSettings::default()
+            }),
+        };
+        assert_eq!(fresh_name(d.path(), Kind::Stutter, "Mío"), "Mío 1");
+        save(d.path(), p("Mío 1", 3)).unwrap();
+        save(d.path(), p("Mío 2", 5)).unwrap();
+        save(d.path(), p("Mío 1", 6)).unwrap();
+        let back = load(d.path(), Kind::Stutter);
+        assert_eq!(back.len(), 2);
+        assert_eq!(back[1], p("Mío 1", 6), "a name saved again is replaced");
+        assert_eq!(fresh_name(d.path(), Kind::Stutter, "Mío"), "Mío 3");
+        // Another kind's list is its own; a damaged file is no presets.
+        assert!(load(d.path(), Kind::Riser).is_empty());
+        std::fs::write(d.path().join("riser.json"), "{not json").unwrap();
+        assert!(load(d.path(), Kind::Riser).is_empty());
+    }
+}

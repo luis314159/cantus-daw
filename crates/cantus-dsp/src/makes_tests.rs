@@ -114,7 +114,15 @@ fn the_swell_rises_into_the_onset_and_the_note_is_dry() {
     let (a, b) = (rms(&l[q..2 * q]), rms(&l[pre - q..pre]));
     assert!(b > 3.0 * a && b > 1e-3, "rises: {a} → {b}");
     // Without the note: the swell alone, the same samples.
-    let [l2, _] = swell(&[&src], SR, &Swell { with_note: false, ..s }, BEAT);
+    let [l2, _] = swell(
+        &[&src],
+        SR,
+        &Swell {
+            with_note: false,
+            ..s
+        },
+        BEAT,
+    );
     assert_eq!(l2.len(), pre);
     assert!(l2.iter().zip(&l).all(|(x, y)| x.to_bits() == y.to_bits()));
 }
@@ -175,22 +183,72 @@ fn the_stutter_repeats_the_slice_on_its_grid_gated() {
 #[test]
 fn every_generator_is_deterministic() {
     let src = sine(261.6, 30_000);
-    let a = swell(&[&src], SR, &Swell { beats: 1.0, size: 0.9, damping: 0.3, level_db: -3.0, with_note: true }, BEAT);
-    let b = swell(&[&src], SR, &Swell { beats: 1.0, size: 0.9, damping: 0.3, level_db: -3.0, with_note: true }, BEAT);
-    assert!(a[0].iter().zip(&b[0]).all(|(x, y)| x.to_bits() == y.to_bits()));
-    let t = TapeStop { beats: 1.0, depth: -36.0, tension: 0.5 };
+    let a = swell(
+        &[&src],
+        SR,
+        &Swell {
+            beats: 1.0,
+            size: 0.9,
+            damping: 0.3,
+            level_db: -3.0,
+            with_note: true,
+        },
+        BEAT,
+    );
+    let b = swell(
+        &[&src],
+        SR,
+        &Swell {
+            beats: 1.0,
+            size: 0.9,
+            damping: 0.3,
+            level_db: -3.0,
+            with_note: true,
+        },
+        BEAT,
+    );
+    assert!(a[0]
+        .iter()
+        .zip(&b[0])
+        .all(|(x, y)| x.to_bits() == y.to_bits()));
+    let t = TapeStop {
+        beats: 1.0,
+        depth: -36.0,
+        tension: 0.5,
+    };
     let a = tape_stop(&[&src], SR, &t, 60_000, BEAT);
     let b = tape_stop(&[&src], SR, &t, 60_000, BEAT);
-    assert!(a[0].iter().zip(&b[0]).all(|(x, y)| x.to_bits() == y.to_bits()));
-    let s = Stutter { start_beats: 0.5, steps: 3, gate: 0.8, level_from_db: -6.0 };
+    assert!(a[0]
+        .iter()
+        .zip(&b[0])
+        .all(|(x, y)| x.to_bits() == y.to_bits()));
+    let s = Stutter {
+        start_beats: 0.5,
+        steps: 3,
+        gate: 0.8,
+        level_from_db: -6.0,
+    };
     let a = stutter(&[&src], &s, 48_000, BEAT);
     let b = stutter(&[&src], &s, 48_000, BEAT);
-    assert!(a[0].iter().zip(&b[0]).all(|(x, y)| x.to_bits() == y.to_bits()));
+    assert!(a[0]
+        .iter()
+        .zip(&b[0])
+        .all(|(x, y)| x.to_bits() == y.to_bits()));
 }
 
 #[test]
 fn a_tape_stop_of_no_beats_is_the_window_to_the_bit() {
     let src = noise(20_000);
-    let [l, _] = tape_stop(&[&src], SR, &TapeStop { beats: 0.0, depth: -24.0, tension: 0.0 }, 20_000, BEAT);
+    let [l, _] = tape_stop(
+        &[&src],
+        SR,
+        &TapeStop {
+            beats: 0.0,
+            depth: -24.0,
+            tension: 0.0,
+        },
+        20_000,
+        BEAT,
+    );
     assert!(l.iter().zip(&src).all(|(x, y)| x.to_bits() == y.to_bits()));
 }

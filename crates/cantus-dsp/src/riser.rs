@@ -269,7 +269,13 @@ pub fn render(window: &[&[f32]], rate: f32, riser: &Riser, len: usize, beat: f64
 }
 
 /// The source read along the pitch curve, `shape.len()` frames: `st` semitones at the end.
-pub(crate) fn read(window: &[&[f32]], rate: f32, voice: Voice, st: f64, shape: &[f64]) -> Vec<Vec<f32>> {
+pub(crate) fn read(
+    window: &[&[f32]],
+    rate: f32,
+    voice: Voice,
+    st: f64,
+    shape: &[f64],
+) -> Vec<Vec<f32>> {
     let len = shape.len();
     let ratio = |c: f64| math::exp2(c * st / 12.0);
     match voice {

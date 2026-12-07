@@ -117,7 +117,13 @@ pub fn swell(window: &[&[f32]], rate: f32, s: &Swell, beat: f64) -> [Vec<f32>; 2
 
 /// The tape stop over `len` frames (the window looped where it is shorter): as it is until
 /// the last `beats`, then the fall, then the clip ends.
-pub fn tape_stop(window: &[&[f32]], rate: f32, t: &TapeStop, len: usize, beat: f64) -> [Vec<f32>; 2] {
+pub fn tape_stop(
+    window: &[&[f32]],
+    rate: f32,
+    t: &TapeStop,
+    len: usize,
+    beat: f64,
+) -> [Vec<f32>; 2] {
     let stop = ((t.beats.max(0.0) * beat).round() as usize).min(len);
     let at = len - stop;
     let shape: Vec<f64> = (0..len)
@@ -146,7 +152,8 @@ pub fn stutter_grid(s: &Stutter, len: usize, beat: f64) -> Vec<(usize, usize, us
     for k in 0..steps {
         let from = len * k / steps;
         let to = len * (k + 1) / steps;
-        let step = ((s.start_beats.max(1.0 / 64.0) * beat) / f64::from(1u32 << k.min(16))).round() as usize;
+        let step = ((s.start_beats.max(1.0 / 64.0) * beat) / f64::from(1u32 << k.min(16))).round()
+            as usize;
         out.push((from, to, step.max(1)));
     }
     out
@@ -159,7 +166,9 @@ pub fn stutter(window: &[&[f32]], s: &Stutter, len: usize, beat: f64) -> [Vec<f3
     let (mut l, mut r) = (vec![0.0f32; len], vec![0.0f32; len]);
     let gate = s.gate.clamp(0.05, 1.0);
     for (from, to, step) in stutter_grid(s, len, beat) {
-        let sound = ((step as f32 * gate).round() as usize).clamp(1, step).min(n);
+        let sound = ((step as f32 * gate).round() as usize)
+            .clamp(1, step)
+            .min(n);
         let mut at = from;
         while at < to {
             for k in 0..sound.min(to - at) {

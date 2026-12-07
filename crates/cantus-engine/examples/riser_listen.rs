@@ -1,5 +1,5 @@
-//! r46:clip-make — the riser's listening page (ADR 0180 §4): every preset of
-//! `cantus_core::make::PRESETS` (and the downlifter) rendered on three sources made here —
+//! r46:clip-make — the made clips' listening page (ADR 0180 §4, §6): every preset of every
+//! kind (riser, swell, downlifter, reverse, tape stop, stutter) rendered on three sources —
 //! a pad, a sung line, a drum loop — through the very DSP a made clip plays
 //! (`cantus_dsp::riser`), at 120 BPM and 48 kHz, with an `index.html` to listen from.
 //!
@@ -11,7 +11,7 @@
 //! sources are synthetic (nothing is read from the machine): the owner tries his own in the
 //! app (*Make… riser* on any clip).
 
-use cantus_core::make::{RiserSettings, PRESETS};
+use cantus_core::make::{Kind, Make};
 use std::f64::consts::TAU;
 use std::path::{Path, PathBuf};
 
@@ -133,60 +133,63 @@ fn main() {
         ("vocal", "Voz (frase cantada)", vocal()),
         ("drums", "Batería (un compás)", drums()),
     ];
-    let mut kinds: Vec<(String, String, u32, RiserSettings, bool)> = PRESETS
-        .iter()
-        .map(|p| {
-            let name = p.key.trim_start_matches("make.preset.").to_string();
-            (name.clone(), name, p.bars, (p.settings)(), false)
-        })
-        .collect();
-    kinds.push((
-        "downlifter".into(),
-        "downlifter".into(),
-        2,
-        RiserSettings::default(),
-        true,
-    ));
     let mut html = String::from(
-        "<!doctype html><meta charset=utf-8><title>Ronda 46 · Hacer… riser</title>\
-         <style>body{font:15px system-ui;margin:2em;background:#151b26;color:#e9ecf1}\
-         td,th{padding:.4em .8em;text-align:left}audio{width:260px}</style>\
-         <h1>Hacer… riser — los presets</h1><p>Cada preset sobre tres fuentes sintéticas, \
-         a 120 BPM, con el DSP que toca un clip hecho. La primera columna es la fuente. \
-         Escucha si los valores por defecto (Clásico) te gustan: longitud, curva, semitonos, \
-         filtro, espacio, ancho y el corte.</p><table><tr><th>Fuente</th><th>original</th>",
+        "<!doctype html><meta charset=utf-8><title>Ronda 46 · Hacer…</title>         <style>body{font:15px system-ui;margin:2em;background:#151b26;color:#e9ecf1}         td,th{padding:.4em .8em;text-align:left}audio{width:240px}h2{margin-top:2em}</style>         <h1>Hacer… — los seis generadores y sus presets</h1><p>Cada preset sobre tres fuentes          sintéticas, a 120 BPM, por el mismo camino que un clip hecho (el render del motor). La          primera columna es la fuente. Escucha si los valores por defecto (el primer preset de          cada uno) te gustan.</p>",
     );
-    for (name, _, bars, _, _) in &kinds {
-        html.push_str(&format!("<th>{name} ({bars} c.)</th>"));
+    // The sources, as files: what a made clip reads.
+    for (tag, _, src) in &sources {
+        let _ = write(&out.join(format!("{tag}-source.wav")), src, src);
     }
-    html.push_str("</tr>");
-    for (tag, label, src) in &sources {
-        let file = format!("{tag}-source.wav");
-        let _ = write(&out.join(&file), src, src);
+    for kind in Kind::ALL {
+        let title = kind.id();
         html.push_str(&format!(
-            "<tr><td>{label}</td><td><audio controls src=\"{file}\"></audio></td>"
+            "<h2>{title}</h2><table><tr><th>Fuente</th><th>original</th>"
         ));
-        for (name, _, bars, settings, fall) in &kinds {
-            let len = (f64::from(*bars) * 4.0 * BEAT) as usize;
-            let dsp = cantus_core::make::RiserSettings::dsp(settings, *fall);
-            let [l, r] = cantus_dsp::riser::render(&[src.as_slice()], RATE as f32, &dsp, len, BEAT);
-            let file = format!("{tag}-{name}.wav");
-            let g = write(&out.join(&file), &l, &r);
-            let note = if g < 1.0 {
-                format!(
-                    "<br><small>bajado {:.1} dB (pasaba de −1 dBFS)</small>",
-                    20.0 * cantus_dsp::math::log10(g)
-                )
-            } else {
-                String::new()
-            };
-            html.push_str(&format!(
-                "<td><audio controls src=\"{file}\"></audio>{note}</td>"
-            ));
+        for p in kind.presets() {
+            let name = p.key.trim_start_matches("make.preset.");
+            html.push_str(&format!("<th>{name}</th>"));
         }
         html.push_str("</tr>");
+        for (tag, label, src) in &sources {
+            let file = format!("{tag}-source.wav");
+            html.push_str(&format!(
+                "<tr><td>{label}</td><td><audio controls src=\"{file}\"></audio></td>"
+            ));
+            for p in kind.presets() {
+                let mk = (p.make)();
+                let beat_s = BEAT / f64::from(RATE);
+                let mut make = Make {
+                    kind: mk,
+                    from: (0, src.len() as i64),
+                    seconds: f64::from(p.bars) * 4.0 * beat_s,
+                    beat_s,
+                };
+                if let Some(n) = make.natural_seconds(RATE) {
+                    make.seconds = n;
+                }
+                let d = cantus_engine::make::render_make(&out.join(&file), &make, RATE, RATE)
+                    .expect("render");
+                let l: Vec<f32> = d.frames.iter().step_by(2).copied().collect();
+                let r: Vec<f32> = d.frames.iter().skip(1).step_by(2).copied().collect();
+                let name = p.key.trim_start_matches("make.preset.");
+                let out_file = format!("{tag}-{title}-{name}.wav");
+                let g = write(&out.join(&out_file), &l, &r);
+                let note = if g < 1.0 {
+                    format!(
+                        "<br><small>bajado {:.1} dB (pasaba de −1 dBFS)</small>",
+                        20.0 * cantus_dsp::math::log10(g)
+                    )
+                } else {
+                    String::new()
+                };
+                html.push_str(&format!(
+                    "<td><audio controls src=\"{out_file}\"></audio>{note}</td>"
+                ));
+            }
+            html.push_str("</tr>");
+        }
+        html.push_str("</table>");
     }
-    html.push_str("</table>");
     std::fs::write(out.join("index.html"), html).expect("index");
     println!("wrote {}", out.display());
 }

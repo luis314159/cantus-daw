@@ -535,14 +535,17 @@ pub fn make_riser(app: &mut CantusApp) {
         return say(app, t("editor.need_selection"), true);
     };
     let (track, clip, source) = (s.track, s.clip, s.source);
-    let after = {
+    let anchor = {
         let p = app.project();
         match (
             p.track(track).and_then(|t| t.clip(clip)),
             p.audio_source(source),
         ) {
-            (Some(c), Some(src)) => crate::pitch::ClipTime::of(p, c, src).tick(sel.end as f64),
-            _ => app.engine.position(),
+            (Some(c), Some(src)) => {
+                let time = crate::pitch::ClipTime::of(p, c, src);
+                (time.tick(sel.start as f64), time.tick(sel.end as f64))
+            }
+            _ => (app.engine.position(), app.engine.position()),
         }
     };
     crate::clip_make::lay_riser(
@@ -550,6 +553,6 @@ pub fn make_riser(app: &mut CantusApp) {
         track,
         source,
         (sel.start as i64, sel.end as i64),
-        after,
+        anchor,
     );
 }

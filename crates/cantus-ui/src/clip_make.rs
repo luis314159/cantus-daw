@@ -15,7 +15,7 @@
 use crate::app::CantusApp;
 use crate::bounce::{Pick, Plan, Range, Then, Through};
 use crate::i18n::{t, tf};
-use cantus_core::make::{Make, MakeKind, RiserSettings};
+use cantus_core::make::{Make, MakeKind};
 use cantus_core::{AudioSource, AudioSourceId, ClipId, Command, Ticks, TrackId};
 use std::path::PathBuf;
 
@@ -268,11 +268,21 @@ pub fn place(
 
 /// The selection a made clip was made for, read back from where it lies (the panel's tabs
 /// lay another kind for the same selection).
-pub fn anchor_of(project: &cantus_core::Project, clip: &cantus_core::Clip, make: &Make) -> (Ticks, Ticks) {
+pub fn anchor_of(
+    project: &cantus_core::Project,
+    clip: &cantus_core::Clip,
+    make: &Make,
+) -> (Ticks, Ticks) {
+    // Where its window plays, when a clip of the song plays it: the selection itself.
+    if let Some(w) = window_at(project, make) {
+        return w;
+    }
     let tm = project.tempo_map();
     match &make.kind {
         MakeKind::Swell(s) => {
-            let at = tm.tick_after_seconds(clip.start.0 as f64, s.beats * make.beat_s).round() as i64;
+            let at = tm
+                .tick_after_seconds(clip.start.0 as f64, s.beats * make.beat_s)
+                .round() as i64;
             (Ticks(at), clip.end())
         }
         MakeKind::Reverse | MakeKind::TapeStop(_) => (clip.start, clip.end()),
@@ -403,7 +413,17 @@ pub(crate) fn lay_riser(
         .audio_source(source)
         .map_or(48_000, |s| s.sample_rate);
     let bars = cantus_core::make::PRESETS[0].bars;
-    let clip = made_clip(app, &project, source, from, rate, anchor, default_riser(), bars, name.clone());
+    let clip = made_clip(
+        app,
+        &project,
+        source,
+        from,
+        rate,
+        anchor,
+        default_riser(),
+        bars,
+        name.clone(),
+    );
     let mut nt = app.bus.new_track(name);
     nt.color = orig.color;
     nt.strip = orig.strip;
@@ -427,4 +447,84 @@ pub(crate) fn lay_riser(
     app.select_clip(tid, cid);
     crate::views::clip_make_panel::open(app, tid, cid, true);
     app.set_status(tf("clip_make.riser_done", &[("name", &orig.name)]));
+}
+
+/// Lay `kind` on the made clip `clip` for the selection it was made for (its anchor),
+/// `bars` long when its kind is measured in bars, ending on `end` when given (else on
+/// `aim`'s target): its place, its length and its make, one undo step — the panel's tabs,
+/// presets, length and *Aim again*.
+pub fn lay_kind(
+    app: &mut CantusApp,
+    track: TrackId,
+    clip: ClipId,
+    aim: cantus_core::make::Aim,
+    kind: MakeKind,
+    bars: u32,
+    end: Option<Ticks>,
+) -> bool {
+    let p = app.project().clone();
+    let Some(c) = p.track(track).and_then(|t| t.clip(clip)) else {
+        return false;
+    };
+    let Some(make) = c.audio.as_ref().and_then(|a| a.make.as_deref()).cloned() else {
+        return false;
+    };
+    let rate = c
+        .audio
+        .as_ref()
+        .and_then(|a| p.audio_source(a.source))
+        .map_or(48_000, |s| s.sample_rate);
+    let mut anchor = anchor_of(&p, c, &make);
+    if let Some(e) = end {
+        anchor = (anchor.0, e);
+    }
+    let head = app.engine.position();
+    let (start, length, seconds, beat_s) =
+        place(&p, head, anchor, &kind, bars, make.window_s(rate), aim);
+    let mut m = make.clone();
+    m.kind = kind;
+    m.seconds = seconds;
+    m.beat_s = beat_s;
+    if !m.is_valid() {
+        return false;
+    }
+    app.exec(Command::Batch {
+        label_key: "cmd.make.length".into(),
+        commands: vec![
+            Command::SetClipBounds {
+                track,
+                clip,
+                start,
+                length,
+            },
+            Command::SetClipMake {
+                track,
+                clip,
+                make: Some(Box::new(m)),
+                merge: 0,
+            },
+        ],
+    })
+}
+
+/// Where the window a make reads plays in the song: through the clip (not made) that plays
+/// its source, if one does.
+pub fn window_at(p: &cantus_core::Project, make: &Make) -> Option<(Ticks, Ticks)> {
+    let made_src = p.tracks.iter().flat_map(|t| t.clips.iter()).find_map(|m| {
+        let r = m.audio.as_ref()?;
+        (r.make.as_deref() == Some(make)).then_some(r.source)
+    })?;
+    let (c, a) = p.tracks.iter().flat_map(|t| t.clips.iter()).find_map(|c| {
+        let a = c.audio.as_ref()?;
+        (a.make.is_none() && a.source == made_src).then_some((c, a))
+    })?;
+    let src = p.audio_source(a.source)?;
+    let tm = p.tempo_map();
+    let origin = tm.seconds_at((c.start - c.offset).0 as f64);
+    let rate = f64::from(src.sample_rate.max(1));
+    let tick = |f: i64| {
+        let secs = origin + (f - i64::from(a.slip_frames)) as f64 / rate;
+        Ticks(tm.tick_at_seconds(secs).round() as i64)
+    };
+    Some((tick(make.from.0), tick(make.from.1)))
 }

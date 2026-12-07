@@ -12,6 +12,7 @@
 //! The audio is synthesised into a temporary folder; nothing is read from the machine.
 
 use cantus_core::arrange::{Section, SectionId};
+use cantus_core::make::Kind;
 use cantus_core::{AudioSource, AudioSourceId, Color, Project, Ticks};
 use cantus_engine::EngineHandle;
 use cantus_ui::kit::appearance::Mode;
@@ -19,6 +20,9 @@ use cantus_ui::{raster, CantusApp};
 use std::f32::consts::TAU;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
+
+#[path = "shots_common/map.rs"]
+mod map;
 
 const RATE: u32 = 48_000;
 
@@ -101,7 +105,18 @@ fn song(dir: &Path) -> Project {
     p
 }
 
-fn shoot(dir: &Path, tmp: &Path, name: &str, dark: bool, size: (f32, f32), zoom: f32, panel: bool) {
+#[derive(Clone, Copy)]
+struct Opts {
+    panel: bool,
+    /// The kind the panel shows (the riser when `None`).
+    kind: Option<Kind>,
+    /// Also the map and the ground for the display checker (ADR 0175).
+    map: bool,
+}
+
+#[allow(clippy::too_many_arguments)]
+fn shoot(dir: &Path, tmp: &Path, name: &str, dark: bool, size: (f32, f32), zoom: f32, opts: Opts) {
+    let panel = opts.panel;
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
     cantus_ui::design::install_style(&ctx);
@@ -125,12 +140,37 @@ fn shoot(dir: &Path, tmp: &Path, name: &str, dark: bool, size: (f32, f32), zoom:
         // *Make… riser* over the two bars: the riser ends on the chorus, its panel open.
         app.make_riser();
         app.engine.samples.set_pitch_background(false);
+        if let Some(kind) = opts.kind {
+            if let Some((t, c)) = cantus_ui::views::clip_make_panel::editing() {
+                let bars = kind.presets()[0].bars;
+                cantus_ui::clip_make::lay_kind(
+                    &mut app,
+                    t,
+                    c,
+                    cantus_core::make::Aim::Section,
+                    kind.default_make(),
+                    bars,
+                    None,
+                );
+            }
+        }
         app.sync_engine();
     }
     let (w, h) = size;
     let points = egui::vec2(w / zoom, h / zoom);
     let path = dir.join(format!("{name}.png"));
+    raster::keep_shapes(opts.map);
     raster::shoot(&ctx, points, zoom, 8, Some(&path), |root| app.frame(root));
+    if opts.map {
+        let shapes = raster::take_shapes();
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, points);
+        let focus = ctx
+            .memory(|m| m.area_rect(egui::Id::new("cantus-clip-make")))
+            .unwrap_or(screen);
+        map::write(&path, &shapes, zoom, focus.intersect(screen));
+        raster::keep_shapes(false);
+    }
+    cantus_ui::views::clip_make_panel::close();
     println!("{}", path.display());
 }
 
@@ -162,7 +202,12 @@ fn main() {
                 ("125", (1920.0, 1080.0), 1.25),
             ] {
                 let name = format!("window-{light}-{tag}-{zoom_tag}");
-                shoot(&dir, &tmp, &name, dark, size, zoom, false);
+                let opts = Opts {
+                    panel: false,
+                    kind: None,
+                    map: false,
+                };
+                shoot(&dir, &tmp, &name, dark, size, zoom, opts);
             }
         }
     }
@@ -173,8 +218,78 @@ fn main() {
                 ("125", (1920.0, 1080.0), 1.25),
             ] {
                 let name = format!("panel-{light}-{tag}-{zoom_tag}");
-                shoot(&dir, &tmp, &name, dark, size, zoom, true);
+                let opts = Opts {
+                    panel: true,
+                    kind: None,
+                    map: false,
+                };
+                shoot(&dir, &tmp, &name, dark, size, zoom, opts);
             }
+        }
+    }
+    // `kinds`: the panel on each of the other five kinds (Night, 125 %).
+    if want("kinds") {
+        for kind in Kind::ALL.into_iter().skip(1) {
+            let name = format!("kind-{}-night-{tag}-125", kind.id());
+            let opts = Opts {
+                panel: true,
+                kind: Some(kind),
+                map: false,
+            };
+            shoot(&dir, &tmp, &name, true, (1920.0, 1080.0), 1.25, opts);
+        }
+    }
+    // `check`: the shots the display checker reads (each with its map and ground): the
+    // riser in both lights, every kind, and the window at its least size.
+    if want("check") {
+        let opts = Opts {
+            panel: true,
+            kind: None,
+            map: true,
+        };
+        shoot(
+            &dir,
+            &tmp,
+            &format!("check-riser-night-{tag}-125"),
+            true,
+            (1920.0, 1080.0),
+            1.25,
+            opts,
+        );
+        shoot(
+            &dir,
+            &tmp,
+            &format!("check-riser-paper-{tag}-100"),
+            false,
+            (1280.0, 760.0),
+            1.0,
+            opts,
+        );
+        let least = cantus_ui::views::clip_make_panel::MIN + egui::vec2(16.0, 16.0);
+        shoot(
+            &dir,
+            &tmp,
+            &format!("check-least-night-{tag}-100"),
+            true,
+            (least.x, least.y),
+            1.0,
+            opts,
+        );
+        for kind in Kind::ALL.into_iter().skip(1) {
+            let opts = Opts {
+                panel: true,
+                kind: Some(kind),
+                map: true,
+            };
+            shoot(
+                &dir,
+                &tmp,
+                &format!("check-{}-night-{tag}-125", kind.id()),
+                true,
+                (1920.0, 1080.0),
+                1.25,
+                opts,
+            );
         }
     }
     let _ = std::fs::remove_dir_all(&tmp);

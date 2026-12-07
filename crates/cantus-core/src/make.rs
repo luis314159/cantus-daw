@@ -95,7 +95,12 @@ pub fn aim_end(p: &crate::Project, after: Ticks, playhead: Ticks, aim: Aim) -> O
         .map(|s| s.start)
         .filter(|t| *t >= after)
         .min();
-    let marker = p.markers.iter().map(|m| m.tick).filter(|t| *t >= after).min();
+    let marker = p
+        .markers
+        .iter()
+        .map(|m| m.tick)
+        .filter(|t| *t >= after)
+        .min();
     let head = (playhead >= after).then_some(playhead);
     match aim {
         Aim::Section => section.or(marker).or(head),

@@ -9724,7 +9724,9 @@ fn round42_voicing_command(rng: &mut Lcg, project: &mut Project) -> (usize, Comm
 /// r46:clip-make — set, change or clear an audio clip's make; now and then one that is
 /// refused (out of range, on a note clip, on a warped or pitch-edited clip).
 fn make_command(rng: &mut Lcg, project: &mut Project) -> Command {
-    use cantus_core::make::{Make, MakeKind, MakeVoice, RiserSettings};
+    use cantus_core::make::{
+        Make, MakeKind, MakeVoice, RiserSettings, StutterSettings, SwellSettings, TapeStopSettings,
+    };
     // Audio clips that can be made (a warped, pitch-edited or bound one refuses: its own
     // tests hold that); none yet: a rename.
     let clips: Vec<(TrackId, Clip)> = project
@@ -9763,10 +9765,25 @@ fn make_command(rng: &mut Lcg, project: &mut Project) -> Command {
     let make = (!has || rng.below(4) != 0).then(|| {
         let first = rng.below(48_000) as i64;
         Box::new(Make {
-            kind: if rng.below(4) == 0 {
-                MakeKind::Downlifter(r)
-            } else {
-                MakeKind::Riser(r)
+            // Every kind (round 46's six), now and then one out of range.
+            kind: match rng.below(6) {
+                0 => MakeKind::Downlifter(r),
+                1 => MakeKind::Swell(SwellSettings {
+                    beats: 0.25 + rng.below(16) as f64 * 0.25,
+                    with_note: rng.below(2) == 0,
+                    ..SwellSettings::default()
+                }),
+                2 => MakeKind::Reverse,
+                3 => MakeKind::TapeStop(TapeStopSettings {
+                    beats: rng.below(9) as f64 * 0.5,
+                    depth: -1.0 - rng.below(60) as f32,
+                    ..TapeStopSettings::default()
+                }),
+                4 => MakeKind::Stutter(StutterSettings {
+                    steps: rng.below(8) as u8, // 0 and 7: refused
+                    ..StutterSettings::default()
+                }),
+                _ => MakeKind::Riser(r),
             },
             from: (first, first + 1 + rng.below(96_000) as i64),
             seconds: 0.5 + rng.below(16) as f64 * 0.5,

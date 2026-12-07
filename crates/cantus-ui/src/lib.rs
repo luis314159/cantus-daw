@@ -19,6 +19,7 @@ pub mod autosave;
 pub mod boot;
 pub mod bounce;
 pub mod clip_make; // r46:clip-make (ADR 0180)
+pub mod clip_make_presets; // r46:clip-make
 pub mod clipboard;
 pub mod clipfx;
 pub mod clips;

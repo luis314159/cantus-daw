@@ -392,7 +392,7 @@ fn a_risers_filter_opens_and_a_change_renders_again_without_silence() {
     let t = &p.tracks[1];
     let c = &t.clips[0];
     let mut m = c.audio.as_ref().unwrap().make.clone().unwrap();
-    m.kind.riser_mut().semitones = 7.0;
+    m.kind.riser_mut().expect("a riser").semitones = 7.0;
     app.exec(Command::SetClipMake {
         track: t.id,
         clip: c.id,
@@ -466,4 +466,224 @@ fn a_downlifter_falls_to_its_depth_and_its_filter_closes() {
         rms_freq(&out[384_000 - q / 2..384_000 - 100]),
     );
     assert!(a > 4.0 * b, "the filter closes: {a} → {b} Hz");
+}
+
+// --- r46:clip-make — the other generators, each made the way a user makes it (ADR 0180 §6) --
+
+/// The line's clip made into `kind` over `sel` (a plain window: the file read where it is),
+/// laid as the panel's tab lays it; the panel closed. Returns the made track's index.
+fn made_kind(app: &mut CantusApp, sel: (Ticks, Ticks), kind: MakeKind, bars: u32) -> usize {
+    let line = app.project().tracks[0].id;
+    app.select_track(line);
+    app.time_selection = Some(sel);
+    app.make_riser();
+    cantus_ui::views::clip_make_panel::close();
+    let t = app.project().tracks[1].id;
+    let c = app.project().tracks[1].clips[0].id;
+    assert!(cantus_ui::clip_make::lay_kind(
+        app,
+        t,
+        c,
+        cantus_core::make::Aim::Section,
+        kind,
+        bars,
+        None
+    ));
+    1
+}
+
+/// The mix with only track `alone` sounding (the others muted, then put back).
+fn mix_alone(app: &mut CantusApp, alone: usize, end: Ticks) -> Vec<f32> {
+    let ids: Vec<(TrackId, bool)> = app
+        .project()
+        .tracks
+        .iter()
+        .map(|t| (t.id, t.muted))
+        .collect();
+    for (i, (id, _)) in ids.iter().enumerate() {
+        app.exec(Command::SetTrackMute {
+            id: *id,
+            muted: i != alone,
+        });
+    }
+    let out = left(&mix(app, end));
+    for (id, was) in ids {
+        app.exec(Command::SetTrackMute { id, muted: was });
+    }
+    out
+}
+
+#[test]
+fn a_reverse_swell_rises_into_the_onset_and_the_note_plays_dry() {
+    let d = dir("swell-src");
+    let file = d.join("line.wav");
+    // A note on bar 2's downbeat (frame 96 000), decaying.
+    write_wav(&file, RATE as usize * 8, |i| {
+        if i < 96_000 {
+            0.0
+        } else {
+            let t = (i - 96_000) as f64 / f64::from(RATE);
+            (0.5 * cantus_dsp::math::sin(std::f64::consts::TAU * 330.0 * t)
+                * cantus_dsp::math::exp(-t * 2.0)) as f32
+        }
+    });
+    let (mut app, _p, _) = assembled(song(&file), "swell");
+    let i = made_kind(
+        &mut app,
+        (bar(1), bar(2)),
+        MakeKind::Swell(cantus_core::make::SwellSettings::default()),
+        1,
+    );
+    let c = app.project().tracks[i].clips[0].clone();
+    // Two beats of tail before the note's onset, then the note.
+    assert_eq!(
+        c.start,
+        bar(1) - Ticks::beats(2),
+        "the tail before the onset"
+    );
+    let made = mix_alone(&mut app, i, bar(3));
+    let orig = mix_alone(&mut app, 0, bar(3));
+    for f in 96_000..192_000 {
+        assert_eq!(
+            made[f].to_bits(),
+            orig[f].to_bits(),
+            "the note dry, frame {f}"
+        );
+    }
+    let rms = |x: &[f32]| {
+        (x.iter().map(|v| f64::from(*v) * f64::from(*v)).sum::<f64>() / x.len() as f64).sqrt()
+    };
+    let (early, late) = (rms(&made[48_000..52_800]), rms(&made[91_200..96_000]));
+    assert!(
+        late > 3.0 * early && late > 1e-3,
+        "the tail rises into the onset: {early} → {late}"
+    );
+}
+
+#[test]
+fn a_reverse_is_the_window_backwards_to_the_bit() {
+    let d = dir("reverse-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, noise);
+    let (mut app, _p, _) = assembled(song(&file), "reverse");
+    let i = made_kind(&mut app, (Ticks::ZERO, bar(1)), MakeKind::Reverse, 1);
+    let c = app.project().tracks[i].clips[0].clone();
+    assert_eq!(c.start, Ticks::ZERO, "where the selection plays");
+    let made = mix_alone(&mut app, i, bar(1));
+    let orig = mix_alone(&mut app, 0, bar(1));
+    for f in 0..96_000 {
+        assert_eq!(
+            made[f].to_bits(),
+            orig[96_000 - 1 - f].to_bits(),
+            "frame {f}"
+        );
+    }
+}
+
+#[test]
+fn a_tape_stop_plays_the_window_then_falls_to_its_depth_where_set() {
+    let d = dir("stop-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, sine(440.0));
+    let (mut app, _p, _) = assembled(song(&file), "stop");
+    let stop = cantus_core::make::TapeStopSettings {
+        beats: 2.0,
+        depth: -12.0,
+        tension: 0.0,
+    };
+    let i = made_kind(&mut app, (Ticks::ZERO, bar(2)), MakeKind::TapeStop(stop), 1);
+    let c = app.project().tracks[i].clips[0].clone();
+    assert_eq!(
+        (c.start, c.end().0 / Ticks::beats(1).0),
+        (Ticks::ZERO, 8),
+        "two bars, where set"
+    );
+    let made = mix_alone(&mut app, i, bar(2));
+    let orig = mix_alone(&mut app, 0, bar(2));
+    // As it is until the stop's two beats, to the bit.
+    for f in 0..144_000 {
+        assert_eq!(made[f].to_bits(), orig[f].to_bits(), "frame {f}");
+    }
+    // At the stop: an octave down, within a cent.
+    let f = end_freq(&made[..192_000]);
+    let cents = 1200.0 * cantus_dsp::math::log2(f / 220.0);
+    assert!(cents.abs() < 1.0, "at the stop: {f} Hz, {cents} cents");
+}
+
+#[test]
+fn a_stutter_repeats_the_slice_on_its_grid_gated_ending_on_the_chorus() {
+    let d = dir("stutter-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, noise);
+    let (mut app, _p, _) = assembled(song(&file), "stutter");
+    let st = cantus_core::make::StutterSettings {
+        start_beats: 1.0,
+        steps: 4,
+        gate: 0.5,
+        level_from_db: 0.0,
+    };
+    let i = made_kind(
+        &mut app,
+        (Ticks::ZERO, bar(1)),
+        MakeKind::Stutter(st.clone()),
+        1,
+    );
+    let c = app.project().tracks[i].clips[0].clone();
+    assert_eq!(
+        (c.start, c.end()),
+        (bar(3), bar(4)),
+        "one bar, ending on the Chorus"
+    );
+    let made = mix_alone(&mut app, i, bar(4));
+    let orig = mix_alone(&mut app, 0, bar(1));
+    let at0 = 288_000usize;
+    let grid = cantus_dsp::makes::stutter_grid(&st.dsp(), 96_000, 24_000.0);
+    assert_eq!(
+        grid.iter().map(|g| g.2).collect::<Vec<_>>(),
+        vec![24_000, 12_000, 6_000, 3_000]
+    );
+    for (from, to, step) in grid {
+        let mut s = from;
+        while s < to {
+            for k in 0..step.min(to - s) {
+                let want = if k < step / 2 { orig[k] } else { 0.0 };
+                assert_eq!(
+                    made[at0 + s + k].to_bits(),
+                    want.to_bits(),
+                    "frame {}",
+                    s + k
+                );
+            }
+            s += step;
+        }
+    }
+}
+
+#[test]
+fn a_users_preset_survives_a_restart() {
+    use cantus_core::make::{Kind, UserPreset};
+    let dir = cantus_ui::clip_make_presets::dir();
+    let name = format!("e2e {}", std::process::id());
+    let made = MakeKind::TapeStop(cantus_core::make::TapeStopSettings {
+        beats: 3.0,
+        ..Default::default()
+    });
+    {
+        let d = dir.clone();
+        let (_app, _p, _) = assembled(Project::new("a"), "preset-a");
+        cantus_ui::clip_make_presets::save(
+            &d,
+            UserPreset {
+                name: name.clone(),
+                bars: 1,
+                make: made.clone(),
+            },
+        )
+        .unwrap();
+    }
+    // A second session reads the same data folder.
+    let (_app, _p, _) = assembled(Project::new("b"), "preset-b");
+    let back =
+        cantus_ui::clip_make_presets::load(&cantus_ui::clip_make_presets::dir(), Kind::TapeStop);
+    assert!(back.iter().any(|p| p.name == name && p.make == made));
 }

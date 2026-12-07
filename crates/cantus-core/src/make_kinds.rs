@@ -236,7 +236,6 @@ impl RiserSettings {
     }
 }
 
-
 fn ok(v: f32, lo: f32, hi: f32) -> bool {
     v.is_finite() && (lo..=hi).contains(&v)
 }
