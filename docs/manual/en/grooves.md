@@ -17,7 +17,9 @@ Tympanum, Pulsus, a General MIDI kit, a plug-in with drum names.
 
 ## The Grooves panel
 
-The command palette (**Ctrl+Shift+P**), *Grooves*. It docks at the left, like the browser.
+Open it from the sound browser's **Grooves** tab (it opens as a tab beside the browser), from
+**View ▸ Panels ▸ Grooves**, from **Open Grooves** in a drum track's clip menu or the piano
+roll's menu, or from the command palette (**Ctrl+Shift+P**, *Grooves*).
 
 - **Search** by style, tag or name; filter by **metre**, **feel** (straight, swing, shuffle)
   and **tempo** (only what is written for the song's tempo), by **section**, and by
@@ -28,7 +30,8 @@ The command palette (**Ctrl+Shift+P**), *Grooves*. It docks at the left, like th
   (cymbals above, snare and toms in the middle, kick below — taller is louder).
 - **Hear it**: the round button on a row plays it through the **selected drum track** — its
   kit and its effects — at the song's tempo, looping. Click again (or **Stop** at the foot)
-  to stop. With no drum track selected it plays on a new Tympanum.
+  to stop. **Heard on** at the foot chooses the track: the selected drum track, any other drum
+  track of the song, or a new Tympanum — choosing one while a groove plays hears it there.
 
 ## Placing a groove
 

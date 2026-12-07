@@ -46,7 +46,13 @@ edited clip at the bar under the pointer); double-click at the playhead; each on
 name, style, section, tags; saved in `data_dir()/grooves` as text, under *My grooves* in
 every project; edit, export as `.mid`, show the file, delete. A `.mid` imported (button or
 drop) becomes one of the user's grooves. MCP: `find_grooves` and `place_groove`.
-The panel opens from the command palette (Ctrl+Shift+P, *Grooves*). Searching matches
+The panel opens by mouse from the sound browser's «Grooves» tab (beside the browser, a tab in
+its leaf), from *View ▸ Panels ▸ Grooves* (the View menu now has a *Panels ▸* page, the kit's
+way: Routing, Controllers, Score, Session, the devices panel, the clip browser and Grooves;
+the menu fits a 900-pt window whole), from «Abrir Grooves» in a drum track's clip menu and the
+piano roll's menu, and from the command palette. «Escuchar en» at the foot is a list — a new
+Tympanum or any drum track of the song; choosing one while a groove plays hears it again
+through that chain. Searching matches
 both languages' names, styles, sections (with their synonyms: «estribillo», "hook",
 «remate») and tags, accents aside — the panel's and `find_grooves`'. Strings in both
 locales, the 448 groove names and 92 tags in Spanish
@@ -74,6 +80,16 @@ the SMF 1.0 specification — and our writer read back.
   feel (a kick 5 ticks late stays 5 ticks late); a `mido`-written `.mid` imported into *My
   grooves*; dropped into an edited clip at its bar 3 (one undo step, the clip grown to hold
   it).
+- `cargo test -p cantus-ui --test grooves_reach` — by mouse in the whole window: the browser's
+  «Grooves» tab opens the panel in the browser's leaf; *View ▸ Panels ▸ Grooves* opens and
+  closes it; *‹ Back* returns to the first page and a menu opened again starts on it. With it
+  green: `menus_audit`, `menus_in_window`, `keyboard_reach`, `menus_at_scale`,
+  `menus_opaque_themes`, `themes_whole_words`, `ux_whole_words`, `ux_help_line`,
+  `dancer_show_e2e`, `samples_browser`, `app_flows`, `workflow`; lib 735/0.
+- `grooves_e2e`'s fourth test: «Escuchar en» — the selected drum track by default; another
+  chosen while the groove plays renders again through it (a Pulsus kit after a Tympanum:
+  another sound; the preview project holds the groove on the chosen track alone); a new
+  Tympanum on request.
 - `cargo test -p cantus-ui --test grooves_agent` — `find_grooves` by style and kind, metre and
   fill length, and `place_groove` repeated on a drum track (one undo step) and on a new
   Tympanum track, through the MCP dispatcher with the app as host; an unknown groove refused.
@@ -85,7 +101,7 @@ the SMF 1.0 specification — and our writer read back.
 - **The whole cantus-ui suite in batches** (`tools/test/ui-batches.sh`, once): lib **734
   passed, 0 failed**; integration binaries **341, 2 731 passed, 3 failed** — all three mine
   and fixed the same day, then rerun green: `menus_in_window` (the View menu had no room for
-  a Grooves row in a 900-pt window: the panel opens from the command palette instead),
+  a Grooves row in a 900-pt window: since restructured with its *Panels ▸* page),
   `ux_help_line` (the section chips and shelf rows gave the help line no sentence) and
   `ux_whole_words` (the placing hint cut in English; and the pane, docked at the root,
   squeezed the inspector until «Del proyecto» and "Q 0.71" were cut — it now docks at the

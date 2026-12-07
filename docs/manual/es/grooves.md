@@ -18,8 +18,9 @@ batería: Tympanum, Pulsus, un kit General MIDI, un plug-in con nombres de tambo
 
 ## El panel de grooves
 
-La paleta de comandos (**Ctrl+Mayús+P**), *Grooves*. Se acopla a la izquierda, como el
-navegador.
+Ábrelo con la pestaña **Grooves** del navegador de sonidos (se abre como pestaña junto al
+navegador), con **Ver ▸ Paneles ▸ Grooves**, con **Abrir Grooves** en el menú de un clip de
+batería o en el del piano roll, o con la paleta de comandos (**Ctrl+Mayús+P**, *Grooves*).
 
 - **Busca** por estilo, etiqueta o nombre; filtra por **compás**, **sensación** (recta,
   swing, shuffle) y **tempo** (solo lo escrito para el tempo de la canción), por
@@ -30,7 +31,8 @@ navegador.
   golpes (platillos arriba, caja y toms en medio, bombo abajo; más alto es más fuerte).
 - **Escúchalo**: el botón redondo de una fila lo toca en la **pista de batería elegida** —
   su kit y sus efectos — al tempo de la canción, en bucle. Otro clic (o **Detener** al pie)
-  lo para. Sin pista de batería elegida suena en un Tympanum nuevo.
+  lo para. **Escuchar en**, al pie, elige la pista: la de batería seleccionada, cualquier otra
+  pista de batería de la canción o un Tympanum nuevo; al elegir una mientras suena, se oye ahí.
 
 ## Colocar un groove
 

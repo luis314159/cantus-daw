@@ -135,7 +135,11 @@ on a fill with the crash and kick it lands on.
 ### 8. The panel, the preview, placing, saved grooves, MIDI, MCP
 
 - **The Grooves panel** (`views::grooves*`, `Pane::Grooves`, at the left like the browser):
-  the search with *My grooves* and *Import a .mid* beside it; filters by metre, feel, the
+  reached by mouse from the sound browser's «Grooves» tab (it opens as a tab beside the
+  browser), *View ▸ Panels ▸ Grooves* (the View menu's page of panels) and *Open Grooves* in a
+  drum track's clip menu and the piano roll's; the search with *My grooves* and *Import a
+  .mid* beside it; the foot's *Heard on* list (the selected drum track, any drum track, or a new
+  Tympanum); filters by metre, feel, the
   song's tempo, section and intensity; the styles on their shelves, an open style listed by
   section, each groove a row with its button, name (the built-in ones named in both
   languages, `grooves.name.<style>_<id>`), length, tempo range, intensity and a thumbnail of
