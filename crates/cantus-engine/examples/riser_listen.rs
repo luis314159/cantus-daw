@@ -173,11 +173,16 @@ fn main() {
             let file = format!("{tag}-{name}.wav");
             let g = write(&out.join(&file), &l, &r);
             let note = if g < 1.0 {
-                format!("<br><small>bajado {:.1} dB (pasaba de −1 dBFS)</small>", 20.0 * cantus_dsp::math::log10(g))
+                format!(
+                    "<br><small>bajado {:.1} dB (pasaba de −1 dBFS)</small>",
+                    20.0 * cantus_dsp::math::log10(g)
+                )
             } else {
                 String::new()
             };
-            html.push_str(&format!("<td><audio controls src=\"{file}\"></audio>{note}</td>"));
+            html.push_str(&format!(
+                "<td><audio controls src=\"{file}\"></audio>{note}</td>"
+            ));
         }
         html.push_str("</tr>");
     }

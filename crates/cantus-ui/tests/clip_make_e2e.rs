@@ -408,7 +408,9 @@ fn a_risers_filter_opens_and_a_change_renders_again_without_silence() {
         .find(|a| a.clip == c.id)
         .expect("the riser in the snapshot");
     assert!(piece.data.is_some(), "never silence while it renders");
-    assert!(app.engine.samples.make_pending() > 0 || piece.data.as_ref().unwrap().frames.len() > 0);
+    assert!(
+        app.engine.samples.make_pending() > 0 || !piece.data.as_ref().unwrap().frames.is_empty()
+    );
     // Save, reload: the same settings; undo: as before, exact.
     let path = d.join("song.cantus");
     cantus_project::save(&p, &path, "test").unwrap();
