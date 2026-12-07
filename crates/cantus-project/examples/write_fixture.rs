@@ -2420,16 +2420,15 @@ fn main() {
             p.track_mut(t).unwrap().frozen = Some(Frozen { content });
         }
     }
-    // r46:drum-song — Schema 99 (ADR 0179): a drum track (Tympanum) with a part from the
+    // r46:drum-song — Schema 99 (ADR 0179): a drum track (General MIDI) with a part from the
     // sections: a block per section, the verse's with Vary +1 and a fill every 4 bars with a
     // crash, laid (its records) — after the freeze above, which keys the tracks before it.
     if upto >= 99 {
         use cantus_core::drumsong as ds;
         let lib = cantus_core::drumgroove_lib::GrooveLib::builtin();
-        let mut t = p.make_track("Drums");
-        t.instrument = cantus_core::InstrumentSpec::Native(cantus_core::NativeSpec::new(
-            cantus_core::InstrumentKind::AcousticDrums,
-        ));
+        // A plain track laid on General MIDI's keys: the older schemas' tests count the
+        // fixture's Tympanums, so this one is not a Tympanum.
+        let t = p.make_track("Drums");
         let track = t.id;
         let index = p.tracks.len();
         Command::InsertTrack {
