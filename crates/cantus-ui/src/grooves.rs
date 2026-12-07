@@ -293,14 +293,30 @@ impl CantusApp {
             return false;
         }
         let map = kit_map(t);
+        // A clip that does not repeat grows to hold the groove (its notes past its end would
+        // never sound): in the same undo step.
+        let grow = t.clip(clip).and_then(|c| {
+            let end = content_at.max(Ticks::ZERO) + g.length - c.offset;
+            (c.content_length.is_none() && end > c.length).then_some((c.start, end))
+        });
         let (notes, missing) = notes_for(self, g, &map, content_at.max(Ticks::ZERO));
         self.grooves.missing = missing;
         if notes.is_empty() {
             return false;
         }
+        let mut commands = Vec::new();
+        if let Some((start, length)) = grow {
+            commands.push(Command::SetClipBounds {
+                track,
+                clip,
+                start,
+                length,
+            });
+        }
+        commands.push(Command::InsertNotes { track, clip, notes });
         self.exec(Command::Batch {
             label_key: "cmd.grooves.place".into(),
-            commands: vec![Command::InsertNotes { track, clip, notes }],
+            commands,
         })
     }
 

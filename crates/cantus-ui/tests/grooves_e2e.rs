@@ -216,6 +216,21 @@ fn a_groove_found_previewed_and_dropped_on_a_tympanum_track_plays_on_its_ticks()
     want.sort_unstable();
     want.dedup();
     assert_eq!(keys, want);
+    // Into the clip being edited (a drop on the piano roll or the drum grid), from bar 3 of
+    // its own content: every hit again, one undo step.
+    let gclip = app.project().track(gm).unwrap().clips[0].id;
+    let before = app.project().track(gm).unwrap().clips[0].notes.len();
+    let steps = app.bus.history().len();
+    assert!(land(
+        &mut app,
+        &g,
+        &Landing::Clip(gm, gclip, Ticks(3840 * 2))
+    ));
+    assert_eq!(app.bus.history().len(), steps + 1);
+    let c = &app.project().track(gm).unwrap().clips[0];
+    assert_eq!(c.notes.len(), before + g.hits.len());
+    assert!(c.notes.iter().any(|n| n.start >= Ticks(3840 * 2)));
+    assert_eq!(c.length, Ticks(3840 * 2) + g.length, "the clip grew to hold it");
     // A new Tympanum track: one undo step too.
     let steps = app.bus.history().len();
     let n = app.project().tracks.len();
