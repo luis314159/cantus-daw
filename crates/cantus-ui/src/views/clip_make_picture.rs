@@ -221,7 +221,7 @@ pub(super) fn picture(app: &mut CantusApp, ui: &mut Ui, rect: Rect, o: &Open, ma
                     );
                 }
             }
-            t = t + beat_t;
+            t += beat_t;
         }
         // The waveform: the render's columns, mirrored, in the track's colour.
         let amp = (bottom - top) / 2.0;
