@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Punk. Written for Cantus by its contributors and dedicated to the
+# public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Fast, straight, on top of the beat. The skank beat (kick and snare trading eighths), the
+# d-beat, open hats and a crash on every bar when the chorus kicks in.
+
+style punk
+meter 4/4
+feel straight
+tempo 150-200
+human 5 6
+
+groove intro-a Floor tom gallop
+kind intro
+intensity 2
+bars 2
+tags floor-tom eighths
+tom4         |X-x-x-x-X-x-x-x-|X-x-x-x-X-x-x-x-|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove intro-b Snare pickup into the band
+kind intro
+intensity 3
+bars 2
+tags snare build
+hat          |x-x-x-x-x-x-x-x-|x-x-x-x---------|
+snare        |----------------|--------x-x-XXXX|
+kick         |x---x---x---x---|x---x---x-------|
+
+groove verse-a Straight eighths, on top
+kind verse
+intensity 3
+bars 2
+tags eighths backbeat
+hat          |X-x-X-x-X-x-X-x-|X-x-X-x-X-x-X-x-|
+snare        |----X-------X---|----X-------X---|
+kick         |x---x-x-x---x-x-|x---x-x-x---x---|
+
+groove verse-b The skank beat
+kind verse
+intensity 4
+bars 2
+tags skank eighths
+hat          |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare        |--X---X---X---X-|--X---X---X---X-|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove verse-c D-beat
+kind verse
+intensity 4
+bars 2
+tags d-beat eighths
+hat          |X-x-X-x-X-x-X-x-|X-x-X-x-X-x-X-x-|
+snare        |----X-------X---|----X-------X---|
+kick         |x-x---x-x-x---x-|x-x---x-x-x---x-|
+
+groove pre-chorus-a Toms and snare build
+kind pre-chorus
+intensity 4
+bars 2
+tags toms build
+tom4         |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare        |----X-------X---|----X---X-X-X-X-|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove chorus-a Crash on the quarters
+kind chorus
+intensity 5
+bars 2
+tags quarters crash loud
+crash        |X---x---x---x---|X---x---x---x---|
+snare        |----X-------X---|----X-------X---|
+kick         |X-x-x-x-x-x-x-x-|X-x-x-x-x-x-x-x-|
+
+groove chorus-b Open-hat skank
+kind chorus
+intensity 5
+bars 2
+tags skank open-hat loud
+crash        |X---------------|----------------|
+hat.open     |--x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare        |--X---X---X---X-|--X---X---X---X-|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove bridge-a Half-time breakdown
+kind bridge
+intensity 3
+bars 2
+tags half-time crash
+crash        |X-------x-------|X-------x-------|
+snare        |--------X-------|--------X-------|
+kick         |x-x-------x-----|x-x-------x-x---|
+
+groove bridge-b Floor tom and snare
+kind bridge
+intensity 3
+bars 2
+tags floor-tom tribal
+tom4         |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare        |----X-------X---|----X-------X---|
+kick         |x-----x-x-------|x-----x-x-----x-|
+
+groove ending-a Rush and crash
+kind ending
+intensity 5
+bars 2
+tags ending crash
+snare        |XxXxXxXxXxXxXxXX|----------------|
+crash        |----------------|!---------------|
+kick         |x---x---x---x---|!---------------|
+
+groove ending-b Four crashes and out
+kind ending
+intensity 4
+bars 2
+tags ending hits
+crash        |X---X---X---X---|X---------------|
+snare        |X---X---X---X---|----------------|
+kick         |X---X---X---X---|X---------------|
+
+groove fill-beat-a Two-hand snare
+kind fill
+intensity 3
+length beat
+tags snare sixteenths
+snare        |XxXX|
+
+groove fill-beat-b Floor tom stab
+kind fill
+intensity 3
+length beat
+tags toms
+snare        |X-x-|
+tom4         |-x-X|
+kick         |x-x-|
+
+groove fill-half-a Eighths down the toms
+kind fill
+intensity 3
+length half
+tags toms eighths
+snare        |x-------|
+tom1         |--x-----|
+tom3         |----x---|
+tom4         |------X-|
+kick         |x---x---|
+
+groove fill-bar-a Sixteenths around
+kind fill
+intensity 4
+length bar
+tags toms sixteenths
+snare        |XxXx------------|
+tom1         |----XxXx--------|
+tom3         |--------XxXx----|
+tom4         |------------XxXX|
+kick         |x---x---x---x---|
+
+groove fill-bar-b Snare and crash stabs
+kind fill
+intensity 4
+length bar
+tags snare crash
+crash        |X-------X-------|
+snare        |X-------X---XxXX|
+kick         |X-------X-------|
+
+groove fill-2bars-a Snare roll build
+kind fill
+intensity 5
+length 2bars
+tags snare build crescendo
+snare        |x-x-x-x-x-x-x-x-|xxxxxxxxXXXXXXXX|
+kick         |x---x---x---x---|x---x---x---x---|

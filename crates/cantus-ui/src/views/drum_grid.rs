@@ -120,20 +120,26 @@ pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<R
                     .filter(|_| !track.score.drum_names.iter().any(|d| d.key == key))
                 {
                     Some((_, own)) => own.clone(),
-                    None => match named.iter().find(|(k, _)| *k == key) {
-                        // The playing profile's General MIDI names (Tympanum's, Exemplar's kits)
-                        // in the same locale keys the kits' rows always used (`drums.gm.*`).
-                        Some((_, raw)) if raw == cantus_core::pads::import::gm_name(key) => {
-                            crate::i18n::t(&format!("drums.gm.{key}"))
-                        }
-                        Some((_, raw)) => super::drum_names::row_name(raw, key),
-                        None => crate::note_names::name(key), // r45:integration
-                    },
+                    None => row_name(key, &named),
                 },
                 used: used.binary_search(&key).is_ok(),
             })
             .collect(),
     )
+}
+
+/// A key's row name past Tympanum's own: the name the track or the profile gives it (General
+/// MIDI's in the interface's language), else its note name. `named` is [`names`]'s.
+pub fn row_name(key: u8, named: &[(u8, String)]) -> String {
+    match named.iter().find(|(k, _)| *k == key) {
+        // The playing profile's General MIDI names (Tympanum's, Exemplar's kits)
+        // in the same locale keys the kits' rows always used (`drums.gm.*`).
+        Some((_, raw)) if raw == cantus_core::pads::import::gm_name(key) => {
+            crate::i18n::t(&format!("drums.gm.{key}"))
+        }
+        Some((_, raw)) => super::drum_names::row_name(raw, key),
+        None => crate::note_names::name(key), // r45:integration
+    }
 }
 
 /// Tympanum's own names for its keys, from its kit's definition and the locale keys its
@@ -258,7 +264,77 @@ pub fn toolbar(
         if !all {
             add_row(app, ui, bar, id, track);
         }
+        grouped_toolbar(app, ui, bar, id, track); // r46:drum-song
     }
+}
+
+/// r46:drum-song (ADR 0179) — *By piece* (the strokes grouped under their piece, a setting
+/// kept across sessions) and, grouped, the stroke brush: what a note drawn on a folded
+/// piece's row becomes.
+fn grouped_toolbar(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    bar: &mut super::clips_chrome::Toolbar,
+    id: egui::Id,
+    track: TrackId,
+) {
+    use super::drum_grid_groups as gg;
+    use crate::i18n::{t, tf};
+    use crate::kit::menu::{Check, Item};
+    use crate::kit::text::Src;
+    let Some(pieces) = app.project().track(track).and_then(gg::pieces) else {
+        return;
+    };
+    if !pieces.iter().any(|p| p.strokes.len() > 1) {
+        return;
+    }
+    let on = app.settings.roll.drum_by_piece;
+    let r = bar.led(
+        ui,
+        id.with("by-piece"),
+        on,
+        "drum_song.by_piece",
+        80.0,
+        || t("drum_song.by_piece_tip"),
+    );
+    if r.is_some_and(|r| r.clicked()) {
+        gg::set_by_piece(app, !on);
+    }
+    if !on {
+        return;
+    }
+    let strokes = gg::kit_strokes(&pieces);
+    let now = app.settings.roll.drum_stroke.clone();
+    let main = t("drum_song.stroke_main");
+    let name = strokes
+        .iter()
+        .find(|(sid, _)| *sid == now)
+        .map_or(main.clone(), |(_, n)| n.clone());
+    let word = tf("drum_song.stroke_word", &[("name", &name)]);
+    let Some(r) = bar.word(ui, id.with("stroke"), &word, 96.0, || {
+        t("drum_song.stroke_tip")
+    }) else {
+        return;
+    };
+    egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
+        let mut labels: Vec<(String, String)> = vec![(String::new(), main.clone())];
+        labels.extend(strokes.iter().cloned());
+        let items: Vec<Item<'_>> = labels
+            .iter()
+            .map(|(sid, label)| Item::Action {
+                label: Src::Str(label),
+                check: Check::Radio(*sid == now),
+                shortcut: None,
+                submenu: false,
+                enabled: true,
+            })
+            .collect();
+        let (_, clicks) = crate::kit::widgets::menu_list(ui, &items, 200.0);
+        if let Some(i) = clicks.clicked {
+            gg::set_stroke(app, &labels[i].0);
+            ui.close();
+        }
+    });
 }
 
 /// The kit's pieces the grid does not show for the selected clip: what *+ Row* offers.

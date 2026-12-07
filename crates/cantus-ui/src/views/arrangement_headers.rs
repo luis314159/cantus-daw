@@ -12,7 +12,7 @@ use egui::{pos2, vec2, Rect};
 
 /// The whole extent of a row: the track and its lanes under it.
 fn extent(r: &TrackRow) -> f32 {
-    r.height + r.takes + r.auto + r.pitch
+    r.height + r.takes + r.auto + r.pitch + r.blocks // r46:drum-song
 }
 
 /// Whether row `r` shows in `clip`.
@@ -163,6 +163,8 @@ pub(super) fn headers(
                 takes::paint_headers(b, a, track, row, clip, tint, s);
                 autolanes::paint_headers(b, a, i, track, row, clip, tint, s);
                 super::super::pitch_lane::paint_header(b, row, clip, tint.large, s);
+                // r46:drum-song — the song blocks' lane's header.
+                super::super::drum_blocks::paint_header(b, a, track, row, clip, tint.large, s);
             }
             // The add-track row under the last row.
             let add = add_rect(geo, clip, s);

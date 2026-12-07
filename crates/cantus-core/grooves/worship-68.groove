@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Worship ballad in 6/8. Written for Cantus by its contributors and
+# dedicated to the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Two big pulses a bar, six eighths that sway: the kick on one, the snare (or the
+# cross-stick) on four, the hats in eighths, toms that roll in sixteenths when the song
+# lifts. Twelve steps a bar are sixteenths; six are eighths. Tempos are the song's
+# quarter-note BPM (a dotted quarter of 60 is 90).
+
+style worship-68
+meter 6/8
+feel straight
+tempo 72-114
+human 6 6
+
+groove intro-a Floor tom swell
+kind intro
+intensity 1
+bars 2
+tags floor-tom sparse
+tom4         |x-----s-----|x-----s-----|
+kick         |x-----------|x-----------|
+
+groove intro-b Ride bell and kick
+kind intro
+intensity 1
+bars 2
+tags ride-bell sparse
+ride.bell    |s-----s-----|s-----s-----|
+kick         |x-----------|x---------s-|
+
+groove verse-a Cross-stick ballad
+kind verse
+intensity 1
+bars 2
+tags cross-stick eighths
+hat          |m-s-s-m-s-s-|m-s-s-m-s-s-|
+snare.cross  |------x-----|------x-----|
+kick         |x-----------|x---------s-|
+
+groove verse-b Toms sway
+kind verse
+intensity 2
+bars 2
+tags toms eighths
+tom3         |x-s-s-x-s-s-|x-s-s-x-s-s-|
+tom4         |------x-----|------x---x-|
+kick         |x-----------|x-----------|
+
+groove verse-c Snare ballad
+kind verse
+intensity 2
+bars 2
+tags eighths backbeat
+hat          |x-s-s-x-s-s-|x-s-s-x-s-s-|
+snare +6     |------X-----|------X-----|
+kick         |x---s-------|x---s-----s-|
+
+groove pre-chorus-a Toms in sixteenths
+kind pre-chorus
+intensity 3
+bars 2
+tags toms sixteenths build
+tom4         |xsssxsxsssxs|xsssxsxsxsxs|
+snare +4     |------X-----|------X-----|
+kick         |x-----x-----|x-----x-----|
+
+groove chorus-a Big ballad chorus
+kind chorus
+intensity 4
+bars 2
+tags ride eighths
+crash        |X-----------|------------|
+ride         |--x-x-x-x-x-|x-x-x-x-x-x-|
+snare +6     |------X-----|------X-----|
+kick         |x---x-------|x---x-----x-|
+
+groove chorus-b Open, four-on-the-floor feel
+kind chorus
+intensity 5
+bars 2
+tags half-open loud
+crash        |!-----------|------------|
+hat.half     |--X-X-X-X-X-|X-X-X-X-X-X-|
+snare +4     |------!-----|------!-----|
+kick         |X-----X-----|X-----X-----|
+
+groove bridge-a Kick on the pulses
+kind bridge
+intensity 2
+bars 2
+tags sparse ride
+ride         |x-s-s-x-s-s-|x-s-s-x-s-s-|
+kick         |x-----x-----|x-----x-----|
+
+groove bridge-b Build on the floor tom
+kind bridge
+intensity 3
+bars 2
+tags floor-tom build sixteenths
+tom4         |xsxsxsxsxsxs|xsxsxsxsxsxs|
+snare +4     |------x-----|------x---x-|
+kick         |x-----x-----|x-----x-----|
+
+groove ending-a Ring out
+kind ending
+intensity 3
+bars 2
+tags ending crash
+ride         |x-s-s-x-----|------------|
+snare +4     |------X-XxXx|------------|
+crash        |------------|X-----------|
+kick         |x-----------|X-----------|
+
+groove ending-b Last breath
+kind ending
+intensity 1
+bars 2
+tags ending sparse
+hat          |m-s-s-m-s-s-|------------|
+snare.cross  |------x-----|------------|
+ride.bell    |------------|s-----------|
+kick         |x-----------|x-----------|
+
+groove fill-beat-a Snare sixteenths
+kind fill
+intensity 2
+length beat
+tags snare sixteenths
+snare        |smmxxX|
+
+groove fill-beat-b Toms down
+kind fill
+intensity 2
+length beat
+tags toms
+tom1         |xx----|
+tom3         |--xx--|
+tom4         |----xX|
+
+groove fill-bar-a Six-eight roll around
+kind fill
+intensity 3
+length bar
+tags toms sixteenths
+snare        |xxx---------|
+tom1         |---xxx------|
+tom3         |------xxx---|
+tom4         |---------xxX|
+kick         |x-----x-----|
+
+groove fill-bar-b Snare crescendo
+kind fill
+intensity 3
+length bar
+tags snare build
+snare        |s-m-x-x-xxXX|
+kick         |x-----x-----|
+
+groove fill-2bars-a The swell
+kind fill
+intensity 4
+length 2bars
+tags snare toms build crescendo
+snare        |s-s-m-m-x-x-|x-x-xxx-----|
+tom1         |------------|-------xx---|
+tom4         |------------|---------xxX|
+kick         |x-----x-----|x-----x-----|

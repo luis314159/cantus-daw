@@ -49,6 +49,12 @@ pub struct RollPrefs {
     pub humanise: f32,
     /// The rhythm strip (`D-DU-UDU`).
     pub strip: String,
+    /// r46:drum-song (ADR 0179) — the drum grid's strokes grouped under a row per piece
+    /// («Por pieza») or one row per stroke (round 45's grid).
+    pub drum_by_piece: bool, // r46:drum-song
+    /// r46:drum-song — the stroke brush: the stroke a note drawn on a folded piece takes
+    /// (`rimshot`, `open`…), empty for each piece's main stroke.
+    pub drum_stroke: String, // r46:drum-song
 }
 
 impl Default for RollPrefs {
@@ -60,6 +66,8 @@ impl Default for RollPrefs {
             accent: s.accent,
             humanise: s.humanise,
             strip: "D-DU-UDU".to_string(),
+            drum_by_piece: crate::views::drum_grid_groups::BY_PIECE_DEFAULT, // r46:drum-song
+            drum_stroke: String::new(),                                      // r46:drum-song
         }
     }
 }

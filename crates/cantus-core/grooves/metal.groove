@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Hard rock and metal. Written for Cantus by its contributors and
+# dedicated to the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Two bass-drum pedals (the tag double-kick lets the left foot play kicks): gallops,
+# sixteenth runs under a half-time backbeat, the china on the chorus, flams in the fills.
+
+style metal
+meter 4/4
+feel straight
+tempo 100-180
+human 4 5
+
+groove intro-a Tom riff
+kind intro
+intensity 3
+bars 2
+tags toms hits
+tom3         |x--x--x-x--x--x-|x--x--x-x--x--x-|
+tom4         |--x--x----x--x--|--x--x----x--x--|
+kick         |x-------x-------|x-------x-------|
+
+groove intro-b Crash hits with the riff
+kind intro
+intensity 4
+bars 2
+tags hits crash
+crash        |X-----X-----X---|X-----X-----X---|
+snare        |X-----X-----X---|X-----X-----X---|
+kick         |X-----X-----X---|X-----X-----X---|
+
+groove verse-a Hard-rock eighths
+kind verse
+intensity 3
+bars 2
+tags eighths backbeat
+hat          |X-x-X-x-X-x-X-x-|X-x-X-x-X-x-X-x-|
+snare +2     |----X-------X---|----X-------X---|
+kick         |x-x-----x-x-x---|x-x-----x-x---x-|
+
+groove verse-b Gallop
+kind verse
+intensity 4
+bars 2
+tags gallop double-kick
+hat          |X---x---X---x---|X---x---X---x---|
+snare +2     |----X-------X---|----X-------X---|
+kick         |x-xxx-xxx-xxx-xx|x-xxx-xxx-xxx-xx|
+
+groove verse-c Half-time, sixteenth kicks
+kind verse
+intensity 4
+bars 2
+tags half-time double-kick sixteenths
+ride         |X-x-x-x-X-x-x-x-|X-x-x-x-X-x-x-x-|
+snare +2     |--------X-------|--------X-------|
+kick         |xxxxxxxxxxxxxxxx|xxxxxxxxxxxxxxxx|
+
+groove pre-chorus-a Snare on every beat
+kind pre-chorus
+intensity 4
+bars 2
+tags quarters build double-kick
+crash        |X---------------|----------------|
+hat.half     |--x---x---x---x-|x---x---x---x---|
+snare +2     |x---x---x---x---|x---x---x---x-x-|
+kick         |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+
+groove chorus-a China and double kick
+kind chorus
+intensity 5
+bars 2
+tags china double-kick loud
+crash        |!---------------|----------------|
+china        |----X-------X---|X---X-------X---|
+snare +2     |----!-------!---|----!-------!---|
+kick         |X-xxX-xxX-xxX-xx|X-xxX-xxX-xxX-xx|
+
+groove chorus-b Crash-ride eighths
+kind chorus
+intensity 5
+bars 2
+tags eighths ride loud double-kick
+ride.crash   |X-x-x-x-X-x-x-x-|X-x-x-x-X-x-x-x-|
+snare +2     |----X-------X---|----X-------X---|
+kick         |xxxxxxxxxxxxxxxx|xxxxxxxxxxxxxxxx|
+
+groove bridge-a Breakdown
+kind bridge
+intensity 4
+bars 2
+tags half-time china hits double-kick
+china        |X-------X-------|X-------X-------|
+snare +4     |--------!-------|--------!-------|
+kick         |x--x--x---xx-x--|x--x--x---xx----|
+
+groove bridge-b Ride-bell groove
+kind bridge
+intensity 3
+bars 2
+tags ride-bell eighths
+ride.bell    |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare +2     |----X-------X---|----X-------X---|
+kick         |x-x-----x-x-----|x-x-----x-x-x-x-|
+
+groove ending-a Unison hits
+kind ending
+intensity 5
+bars 2
+tags ending hits double-kick
+crash        |X-----X-----X---|!---------------|
+snare        |X-----X-----XXXX|----------------|
+kick         |X-----X-----xxxx|X---------------|
+
+groove ending-b Roll out
+kind ending
+intensity 4
+bars 2
+tags ending crash double-kick
+snare.buzz   |x---------------|----------------|
+tom4         |----x-x-x-x-x-x-|----------------|
+crash        |----------------|X---------------|
+kick         |xxxxxxxxxxxxxxxx|X---------------|
+
+groove fill-beat-a Flam pickup
+kind fill
+intensity 3
+length beat
+tags flams
+snare.flam   |X-X-|
+
+groove fill-beat-b Toms and kicks
+kind fill
+intensity 4
+length beat
+tags toms double-kick
+tom3         |x---|
+tom4         |--X-|
+kick         |xxxx|
+
+groove fill-half-a Sixteenths, toms
+kind fill
+intensity 4
+length half
+tags toms sixteenths double-kick
+tom1         |Xx------|
+tom2         |--Xx----|
+tom3         |----Xx--|
+tom4         |------XX|
+kick         |xxxxxxxx|
+
+groove fill-bar-a Sextuplets around
+kind fill
+intensity 5
+length bar
+tags toms sextuplets
+snare        |Xxxxxx------------------|
+tom1         |------Xxxxxx------------|
+tom3         |------------Xxxxxx------|
+tom4         |------------------XxxxxX|
+kick         |x-----x-----x-----x-----|
+
+groove fill-bar-b Flams and floor
+kind fill
+intensity 4
+length bar
+tags flams toms
+snare.flam   |X---X-----------|
+tom4         |--x---x-X-x-X-X-|
+snare        |--------------x-|
+kick         |x---x---x---x---|
+
+groove fill-2bars-a The big one
+kind fill
+intensity 5
+length 2bars
+tags toms double-kick build
+china        |X-------X-------|----------------|
+snare +2     |----X-------X---|XxXxXxXx--------|
+tom1         |----------------|--------Xx------|
+tom3         |----------------|----------Xx----|
+tom4         |----------------|------------XxXX|
+kick         |xxxxxxxxxxxxxxxx|xxxxxxxxxxxxxxxx|

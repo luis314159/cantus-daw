@@ -1359,6 +1359,11 @@ pub struct Project {
     /// (`Track::folder`). // r39:arrange
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub folders: Vec<crate::arrange::TrackFolder>, // r39:arrange
+    /// r46:drum-song (schema 99, ADR 0179) — the drum tracks' parts from the sections, by
+    /// track id: their blocks and the clips they laid. Empty — every older project — is
+    /// none, and is not written.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub drum_parts: Vec<crate::drumsong::DrumPart>, // r46:drum-song
     /// The project's tuning (schema 80, ADR 0155): what every pitched instrument plays in,
     /// unless its track says otherwise. 12-TET at 440 Hz — every older project — is not
     /// written. // r42:contract
@@ -1418,6 +1423,7 @@ impl Project {
             sections: Vec::new(),        // r39:arrange
             folders: Vec::new(),         // r39:arrange
             tuning: Default::default(),  // r42:contract
+            drum_parts: Vec::new(),      // r46:drum-song
             next_id: 1,
         }
     }

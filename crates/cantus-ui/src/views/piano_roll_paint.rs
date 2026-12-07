@@ -311,6 +311,10 @@ pub(super) fn grid(
             b.rect(r, Fill::Solid(with_alpha(t.selection, 0.07)));
         }
         let under = r.bottom() - 0.5 * b.px();
+        if let Some(gl) = geo.axis.group(lane as usize) {
+            // r46:drum-song — a head's lane quieter, a line between two pieces.
+            crate::views::drum_grid_paint::lane_under(b, r, gl, ink.veil, ink.bar);
+        }
         if geo.axis.pads() {
             b.hline(g.left(), g.right(), under, b.px(), ink.step);
         } else if pitch.is_multiple_of(12) {
@@ -428,6 +432,13 @@ pub(super) fn keys(
             } else {
                 t.key_white
             };
+            // r46:drum-song — a piece's key, its strokes indented under it (ADR 0179).
+            if let Some(g) = geo.axis.group(lane as usize) {
+                let name = geo.axis.name_ref(lane as usize);
+                let base = lit(base, lane as usize);
+                crate::views::drum_grid_paint::key(b, r, g, name, base, ink, t.depth, s);
+                continue;
+            }
             light::raised(
                 b,
                 r.shrink2(vec2(1.0, 0.5)),
@@ -722,8 +733,26 @@ pub(super) fn notes(
             } else {
                 Look::Plain(n.velocity as f32 / 127.0)
             };
-            let label = (geo.key_h >= 9.0).then(|| geo.axis.name_ref(lane));
+            let group = geo.axis.group(lane); // r46:drum-song
+            let label = (geo.key_h >= 9.0
+                && group.is_none_or(crate::views::drum_grid_paint::plain_label))
+            .then(|| geo.axis.name_ref(lane));
             note(b, r, &ink, look, hover == Some(n.id), label, s);
+            if let Some(gl) = group {
+                // r46:drum-song — a stroke past the main one on a folded piece's row.
+                let fill = ink.fill(n.velocity as f32 / 127.0);
+                let ground = crate::views::room::Room::of(&s.t).base;
+                crate::views::drum_grid_paint::note_mark(
+                    b,
+                    r,
+                    gl,
+                    n.pitch,
+                    fill,
+                    ink.name_on(fill),
+                    ground,
+                    s,
+                );
+            }
             if let Some(tq) = n.tech {
                 let fill = ink.fill(n.velocity as f32 / 127.0);
                 tech_marks(b, r, &tq, &ink, fill, s); // r45:roll (ADR 0170)

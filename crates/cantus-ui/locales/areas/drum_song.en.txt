@@ -1,2 +1,92 @@
 # Drum song blocks, Vary, fills, and articulations grouped under their piece (round 46, BACKLOG 6n items 51 and 55, ADR 0179)
 # Contract stub (r46:contract): the owner of this area fills it; every English key needs its Spanish.
+
+# The drum grid's pieces (General MIDI's keys grouped as a drummer groups them; Tympanum's own
+# come from its kit) and the strokes Tympanum's words do not name.
+drum_song.piece.kick = Kick
+drum_song.piece.snare = Snare
+drum_song.piece.hihat = Hi-hat
+drum_song.piece.ride = Ride
+drum_song.piece.conga_hi = High conga
+drum_song.piece.whistle = Whistle
+drum_song.piece.guiro = Guiro
+drum_song.piece.cuica = Cuica
+drum_song.piece.triangle = Triangle
+drum_song.stroke.std = Standard
+drum_song.stroke.acoustic = Acoustic
+drum_song.stroke.electric = Electric
+drum_song.stroke.mute = Muted
+drum_song.stroke.long = Long
+drum_song.stroke.short = Short
+
+# The grouped grid's toolbar (ADR 0179).
+drum_song.by_piece = By piece
+drum_song.by_piece_tip = The strokes grouped under their piece: a row per piece that folds (its key's arrow), its strokes under it when unfolded. Off: one row per stroke.
+drum_song.stroke_word = Stroke: {name}
+drum_song.stroke_main = Main
+drum_song.stroke_tip = What a note drawn on a folded piece's row becomes: its main stroke, or the stroke chosen here when the piece has it.
+
+# A stroke's short mark on a folded piece's row (the main stroke has none).
+drum_song.mark.open = O
+drum_song.mark.rimshot = RS
+drum_song.mark.sidestick = SS
+drum_song.mark.rimclick = RC
+drum_song.mark.rim = Ri
+drum_song.mark.flam = F
+drum_song.mark.drag = D
+drum_song.mark.buzz = Bz
+drum_song.mark.roll = R
+drum_song.mark.press = PR
+drum_song.mark.ghost = G
+drum_song.mark.center2 = Hi
+drum_song.mark.edge = E
+drum_song.mark.bell = B
+drum_song.mark.bow = Bw
+drum_song.mark.choke = Ch
+drum_song.mark.closed = Cl
+drum_song.mark.tight = T
+drum_song.mark.half = ½
+drum_song.mark.pedal = P
+drum_song.mark.splash = FS
+drum_song.mark.hit = H
+drum_song.mark.electric = El
+drum_song.mark.acoustic = Ac
+drum_song.mark.mute = M
+drum_song.mark.long = L
+drum_song.mark.short = S
+
+# Song blocks (ADR 0179): the lane under a drum track, a block's settings, the menus.
+cmd.drum_part = Drum part
+drum_song.lane = Drum part
+drum_song.lane_sub = from the sections · {n} blocks
+drum_song.block_tip = A block: its groove plays under every section of this name. Click for its groove, Vary and fills.
+drum_song.vary_word = Vary {n}
+drum_song.fill_word = Fill every {n}
+drum_song.no_fill = No fill
+drum_song.crash = Crash
+drum_song.by_hand = by hand
+drum_song.menu_band = Drum part
+drum_song.menu_make = Drum part from sections…
+drum_song.menu_remove = Remove the drum part
+drum_song.clip_back = Back to the block's groove
+drum_song.clip_out = Take out of the block
+drum_song.no_sections = Add sections to the song first (the lane over the tracks): the drum part follows them.
+drum_song.missing = The kit has no key for: {roles} — those strokes are left out.
+drum_song.pop.title = {name} — drum block
+drum_song.pop.groove = Groove
+drum_song.pop.vary = Vary
+drum_song.pop.vary_tip = Vary: simpler (fewer ghost notes, thinner hats, a straighter kick) or busier (ghost notes, hat sixteenths, kick pickups, open-hat accents). The backbeat and the downbeat stay.
+drum_song.pop.simpler = simpler
+drum_song.pop.busier = busier
+drum_song.pop.fill_every = Fill every
+drum_song.pop.fill_no = No
+drum_song.pop.fill_4 = 4 bars
+drum_song.pop.fill_8 = 8 bars
+drum_song.pop.length = Length
+drum_song.pop.crash = Crash on the bar after the fill
+drum_song.pop.no_fills = The library has no fill of this length for this style yet.
+drum_song.pop.done = Done
+drum_song.len.beat = 1 beat
+drum_song.len.half = Half bar
+drum_song.len.bar = 1 bar
+drum_song.len.2bars = 2 bars

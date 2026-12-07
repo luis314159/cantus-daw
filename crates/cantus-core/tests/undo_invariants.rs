@@ -5205,6 +5205,13 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
             .collect();
     }
     settings.all_rows = r2.below(2) == 0;
+    // r46:drum-song (schema 99, ADR 0179): the drum grid's pieces folded or unfolded by hand.
+    settings.drum_folds = (0..r2.below(3)) // r46:drum-song
+        .map(|i| cantus_core::notation::DrumFold {
+            piece: ["p1", "gm:hihat", "u:Snare"][i as usize].to_string(),
+            open: r2.below(2) == 0,
+        })
+        .collect(); // r46:drum-song
     settings.tab_open = [None, Some(true), Some(false)][r2.below(3) as usize]; // r45 fix-ui (schema 95)
                                                                                // r45:tab-staff (schema 96): the staves a fretted part is engraved on, or the default.
     settings.tab_staff = [
@@ -5248,6 +5255,11 @@ fn round32_score_command(rng: &mut Lcg, project: &mut Project) -> Command {
                 pedal: None,
             })
         }
+        // r46:drum-song: a fold with no piece is refused.
+        3 => settings.drum_folds.push(cantus_core::notation::DrumFold {
+            piece: String::new(),
+            open: true,
+        }), // r46:drum-song
         _ => {}
     }
     Command::SetTrackScore { track, settings }
@@ -9701,6 +9713,141 @@ fn round42_voicing_command(rng: &mut Lcg, project: &mut Project) -> (usize, Comm
                     },
                 ),
             }
+        }
+    }
+}
+
+// r46:drum-song — round 46 (ADR 0179): a drum part laid from the song's sections (its clips
+// taken away and put in, the part set, one batch), a block changed and laid again, a part
+// taken away, from a stream of their own among the general generator's commands.
+/// Drum parts laid among the others: undo all restores the start, redo all the end; the
+/// linked clips stay equal; each kind applied, the part that is not valid refused.
+#[test]
+fn drum_parts_laid_from_sections_undo_and_redo_among_the_others() {
+    let origins = [
+        Origin::User,
+        Origin::Script,
+        Origin::Ai,
+        Origin::Mcp,
+        Origin::System,
+    ];
+    let mut done = [[0usize; 2]; DRUM_PART_KINDS];
+    for seed in 1..=40u64 {
+        let mut rng = Lcg(seed.wrapping_mul(0x3C6E_F372).wrapping_add(88));
+        let mut drng = Lcg(seed.wrapping_mul(0x2F1B_7A55).wrapping_add(146));
+        let mut bus = CommandBus::default();
+        let start = bus.project().clone();
+        for _ in 0..80 {
+            let mut scratch = bus.project().clone();
+            let (k, cmd) = if drng.below(2) == 0 {
+                let (k, c) = round46_drum_part_command(&mut drng, &mut scratch);
+                (Some(k), c)
+            } else {
+                (None, random_command(&mut rng, &mut scratch))
+            };
+            bus.reserve_ids(scratch.next_id);
+            let ok = bus.execute(cmd, origins[drng.below(5) as usize]).is_ok();
+            if let Some(k) = k {
+                done[k][usize::from(!ok)] += 1;
+            }
+            assert!(
+                cantus_core::links::check(bus.project()).is_ok(),
+                "seed {seed}: linked clips drifted"
+            );
+        }
+        let mut end = bus.project().clone();
+        while bus.undo().is_some() {}
+        let mut back = bus.project().clone();
+        back.next_id = start.next_id;
+        assert_eq!(back, start, "seed {seed}: undo all");
+        while bus.redo().is_some() {}
+        let mut again = bus.project().clone();
+        again.next_id = 0;
+        end.next_id = 0;
+        assert_eq!(again, end, "seed {seed}: redo all");
+    }
+    assert!(
+        done[..DRUM_PART_KINDS - 1].iter().all(|k| k[0] > 0) && done[DRUM_PART_KINDS - 1][1] > 0,
+        "round 46's drum-part commands never applied or never refused: {done:?}"
+    );
+}
+
+/// Kinds of [`round46_drum_part_command`]: 0 a section added after the last, 1 a part laid
+/// (a new one, or a block changed — Vary, fills, crash — and laid again), 2 a part taken
+/// away, 3 a part that is not valid (refused).
+const DRUM_PART_KINDS: usize = 4;
+
+fn round46_drum_part_command(rng: &mut Lcg, project: &mut Project) -> (usize, Command) {
+    use cantus_core::arrange::{ArrangeCommand, Section, SectionId};
+    use cantus_core::drumgroove::FillLength;
+    use cantus_core::drumgroove_lib::GrooveLib;
+    use cantus_core::drumsong as ds;
+    let tracks: Vec<TrackId> = project.tracks.iter().map(|t| t.id).collect();
+    let k = rng.below(10);
+    if tracks.is_empty() || project.sections.len() < 2 || k < 2 {
+        let at = project
+            .sections
+            .iter()
+            .map(|s| s.end())
+            .max()
+            .unwrap_or(Ticks::ZERO);
+        let bar = project.time_signature.ticks_per_bar();
+        let names = ["Intro", "Verse", "Chorus", "Verse", "Bridge", "Chorus"];
+        let section = Section {
+            id: SectionId(project.alloc_id()),
+            start: at,
+            length: Ticks(bar.0 * (2 + 2 * rng.below(4) as i64)),
+            name: names[rng.below(names.len() as u64) as usize].into(),
+            color: None,
+        };
+        return (
+            0,
+            Command::Arrange(ArrangeCommand::InsertSection {
+                index: project.sections.len(),
+                section,
+            }),
+        );
+    }
+    let track = tracks[rng.below(tracks.len() as u64) as usize];
+    let lib = GrooveLib::builtin();
+    let mut part = ds::part_of(project, track)
+        .cloned()
+        .unwrap_or_else(|| ds::from_sections(project, track, lib, ds::DEFAULT_STYLE));
+    match k {
+        2..=6 if !part.blocks.is_empty() => {
+            let i = rng.below(part.blocks.len() as u64) as usize;
+            let meter = project.time_signature;
+            let b = &mut part.blocks[i];
+            b.vary = rng.below(7) as i8 - 3;
+            b.seed = rng.below(1000) as u32;
+            b.fill.every = [0u8, 4, 8][rng.below(3) as usize];
+            b.fill.length = FillLength::ALL[rng.below(3) as usize];
+            b.fill.crash = rng.below(2) == 0;
+            b.fills = if b.fill.every > 0 {
+                ds::fills_for(lib, &b.groove.meta.style.clone(), meter, b.fill.length)
+            } else {
+                Vec::new()
+            };
+            let only = (rng.below(2) == 0).then(|| b.name.clone());
+            let (cmd, next, _) = ds::lay_command(project, &part, only.as_deref(), &[]);
+            project.next_id = project.next_id.max(next);
+            (1, cmd)
+        }
+        7 => (2, Command::SetDrumPart { track, part: None }),
+        8 if !part.blocks.is_empty() => {
+            part.blocks[0].vary = 9;
+            (
+                3,
+                Command::SetDrumPart {
+                    track,
+                    part: Some(Box::new(part)),
+                },
+            )
+        }
+        _ => {
+            let (cmd, next, _) = ds::lay_command(project, &part, None, &[]);
+            project.next_id = project.next_id.max(next);
+            (1, cmd)
         }
     }
 }

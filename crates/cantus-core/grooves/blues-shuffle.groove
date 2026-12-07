@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Blues shuffle. Written for Cantus by its contributors and
+# dedicated to the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Written in triplets (twelve steps a bar): the long-short of the shuffle on the hat or
+# the ride, the backbeat on two and four, the kick walking in quarters; the Texas double
+# shuffle when it has to push.
+
+style blues-shuffle
+meter 4/4
+feel shuffle
+tempo 88-150
+human 6 6
+
+groove intro-a Shuffle on the hats
+kind intro
+intensity 1
+bars 2
+tags shuffle sparse
+hat          |x-sx-sx-sx-s|x-sx-sx-sx-s|
+kick         |x-----x-----|x-----x-----|
+
+groove intro-b Turnaround hits
+kind intro
+intensity 2
+bars 2
+tags hits shuffle
+hat          |x-sx-sx-sx-s|------------|
+crash        |------------|x--x--x-----|
+snare        |---x-----x--|x--x--x-----|
+kick         |x-----x-----|x--x--x-----|
+
+groove verse-a Hat shuffle
+kind verse
+intensity 2
+bars 2
+tags shuffle backbeat
+hat          |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare +4     |---X-----X--|---X-----X--|
+kick         |x-----x-----|x-----x---s-|
+
+groove verse-b Ride shuffle
+kind verse
+intensity 3
+bars 2
+tags shuffle ride
+ride         |x-sx-sx-sx-s|x-sx-sx-sx-s|
+hat.pedal    |---x-----x--|---x-----x--|
+snare +4     |---X-----X--|---X-----X-g|
+kick         |x--x--x--x--|x--x--x--x--|
+
+groove verse-c Ghosted shuffle
+kind verse
+intensity 2
+bars 2
+tags shuffle ghost-notes
+hat          |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare +4     |--gX-g--gX-g|--gX-g--gX--|
+kick         |x-----x-----|x-----x-----|
+
+groove pre-chorus-a Building to the change
+kind pre-chorus
+intensity 3
+bars 2
+tags shuffle build
+ride         |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare +4     |---X-----X--|---X--x--XxX|
+kick         |x--x--x--x--|x--x--x--x--|
+
+groove chorus-a Texas double shuffle
+kind chorus
+intensity 4
+bars 2
+tags double-shuffle loud
+hat          |X-xX-xX-xX-x|X-xX-xX-xX-x|
+snare        |x-xX-xx-xX-x|x-xX-xx-xX-x|
+kick         |x--x--x--x--|x--x--x--x--|
+
+groove chorus-b Crash-ride shuffle
+kind chorus
+intensity 5
+bars 2
+tags shuffle crash loud
+ride.crash   |X-xX-xX-xX-x|X-xX-xX-xX-x|
+snare +2     |---!-----!--|---!-----!--|
+kick         |x--x--x--x--|x--x--x--x--|
+
+groove bridge-a Stop-time
+kind bridge
+intensity 2
+bars 2
+tags stop-time hits
+crash        |x-----------|x-----------|
+snare        |x-----------|x-----------|
+kick         |x-----------|x-----------|
+hat.pedal    |---x-----x--|---x-----x--|
+
+groove bridge-b Shuffle on the floor tom
+kind bridge
+intensity 3
+bars 2
+tags shuffle floor-tom
+tom4         |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare +4     |---X-----X--|---X-----X--|
+kick         |x-----x-----|x-----x-----|
+
+groove ending-a The classic blues ending
+kind ending
+intensity 3
+bars 2
+tags ending hits
+hat          |x-sx-sx-s---|------------|
+snare        |---X-----xxx|------------|
+crash        |------------|X-----------|
+kick         |x-----x-----|X-----------|
+
+groove ending-b Tremolo and hit
+kind ending
+intensity 4
+bars 2
+tags ending roll
+snare.buzz   |x--x--x--x--|------------|
+crash        |------------|X-----------|
+kick         |x--x--x--x--|X-----------|
+
+groove fill-beat-a Triplet pickup
+kind fill
+intensity 2
+length beat
+tags snare triplets
+snare        |xxX|
+
+groove fill-beat-b Long-short pickup
+kind fill
+intensity 2
+length beat
+tags snare toms
+snare        |x--|
+tom4         |--X|
+
+groove fill-half-a Triplets on the toms
+kind fill
+intensity 3
+length half
+tags toms triplets
+snare        |xxx---|
+tom4         |---xxX|
+
+groove fill-bar-a Shuffle fill
+kind fill
+intensity 3
+length bar
+tags toms triplets
+snare        |x-xx-x------|
+tom1         |------xx----|
+tom4         |--------x-xX|
+kick         |x-----x-----|
+
+groove fill-bar-b Snare triplets crescendo
+kind fill
+intensity 3
+length bar
+tags snare triplets build
+snare        |s-sm-mx-xXxX|
+kick         |x--x--x--x--|
+
+groove fill-2bars-a Into the next twelve
+kind fill
+intensity 4
+length 2bars
+tags snare toms triplets
+hat          |x-sx-sx-sx-s|------------|
+snare +4     |---X-----X--|xxx-xx------|
+tom1         |------------|------xx----|
+tom3         |------------|--------xx--|
+tom4         |------------|----------xX|
+kick         |x-----x-----|x-----x-----|

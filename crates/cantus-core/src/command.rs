@@ -1133,6 +1133,13 @@ pub enum Command {
     Mix(crate::mix_cmd::MixCommand), // r36:mix
     /// Sections, folders and lane modes (round 39, ADR 0113). // r39:arrange
     Arrange(crate::arrange::ArrangeCommand), // r39:arrange
+    /// r46:drum-song (ADR 0179) — a drum track's part from the sections, whole: its blocks
+    /// and the clips it laid (`None` takes it away). Refused for a part that is not valid
+    /// or that names another track. Laying it is a batch of this and the clips' commands.
+    SetDrumPart {
+        track: TrackId,
+        part: Option<Box<crate::drumsong::DrumPart>>,
+    }, // r46:drum-song
 
     /// Several commands as one undo step.
     Batch {
@@ -1339,6 +1346,8 @@ impl Command {
             Session(c) => c.label_key(), // r33:session
             Mix(c) => c.label_key(),     // r36:mix
             Arrange(c) => c.label_key(), // r39:arrange
+            // r46:drum-song
+            SetDrumPart { .. } => "cmd.drum_part",
             Batch { label_key, .. } => label_key,
         }
     }
@@ -3981,6 +3990,7 @@ impl Command {
             Session(c) => crate::session::apply(c, project), // r33:session
             Mix(c) => crate::mix_cmd::apply(c, project),     // r36:mix
             Arrange(c) => crate::arrange::apply(c, project), // r39:arrange
+            SetDrumPart { track, part } => crate::drumsong::set_part(project, track, part), // r46:drum-song
             Batch {
                 label_key,
                 commands,

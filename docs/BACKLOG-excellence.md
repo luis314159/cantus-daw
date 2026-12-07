@@ -3359,6 +3359,7 @@ He asked about pasting preset rhythms and saving rhythms to repeat blocks. In or
 49. **A groove library of our own**, free forever like every Cantus pack (`decision-packs-always-free`): styles, fills and variations, previewed through the kit at the song's tempo, dragged and dropped. It is made by us (CC0), never copied from a commercial library.
 50. **Saved grooves:** *Save as groove* on a selection, with a name and tags, into the user's library across projects. Patterns and linked clips (ADR 0037) already repeat a block that edits in one place; what is new is the library and carrying grooves between projects.
 51. **Song blocks for drums:** intro, verse, chorus and fill, each a linked groove, with *Vary* (simpler or busier) and *Fill every 4/8 bars*.
+    - *Round 46 (`drum-song`, ADR 0179):* built — blocks over the sections as linked clips, *Vary* −3 … +3, fills every 4/8 bars with a crash after, clips edited by hand kept; the lane under the drum track. Open: a block's groove from the user's saved grooves (the library's builtin only today), a block for a section the user picks by hand.
 52. **Drummer tools:**
     - flam, drag, roll and ruff as techniques of the drum profile;
     - note repeat;
@@ -3367,6 +3368,7 @@ He asked about pasting preset rhythms and saving rhythms to repeat blocks. In or
 53. **Find by tapping (Tap2Find), and a groove from audio:** audio to MIDI (round 34) turns a recording into a groove, or finds the nearest in the library.
 54. **A following drummer** (as Logic's Drummer): a complexity/loudness pad, following the bass track's rhythm.
 55. **Articulations grouped under their piece:** a parent row that folds, as Superior Drummer does. The owner may want a mock-up first.
+    - *Round 46 (`drum-song`, ADR 0179):* built — a row per piece that folds, option A's marks, the stroke brush, a setting; the owner's answers to the mock-up pending (`docs/round46/drum-song/`).
 
 ## 7. AI (research done in round 20: `research/ai/`)
 

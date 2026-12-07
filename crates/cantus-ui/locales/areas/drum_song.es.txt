@@ -1,2 +1,92 @@
 # Drum song blocks, Vary, fills, and articulations grouped under their piece (round 46, BACKLOG 6n items 51 and 55, ADR 0179)
 # Contract stub (r46:contract): the owner of this area fills it; every English key needs its Spanish.
+
+# Las piezas de la rejilla de batería (las notas General MIDI agrupadas como las agrupa un
+# baterista; las de Tympanum vienen de su kit) y los golpes que las palabras de Tympanum no nombran.
+drum_song.piece.kick = Bombo
+drum_song.piece.snare = Caja
+drum_song.piece.hihat = Hi-hat
+drum_song.piece.ride = Ride
+drum_song.piece.conga_hi = Conga aguda
+drum_song.piece.whistle = Silbato
+drum_song.piece.guiro = Güiro
+drum_song.piece.cuica = Cuíca
+drum_song.piece.triangle = Triángulo
+drum_song.stroke.std = Estándar
+drum_song.stroke.acoustic = Acústico
+drum_song.stroke.electric = Electrónica
+drum_song.stroke.mute = Apagado
+drum_song.stroke.long = Largo
+drum_song.stroke.short = Corto
+
+# La barra de la rejilla agrupada (ADR 0179).
+drum_song.by_piece = Por pieza
+drum_song.by_piece_tip = Los golpes agrupados bajo su pieza: una fila por pieza que se pliega (la flecha de su tecla) y, desplegada, sus golpes debajo. Apagado: una fila por golpe.
+drum_song.stroke_word = Golpe: {name}
+drum_song.stroke_main = Principal
+drum_song.stroke_tip = Lo que es una nota dibujada en la fila plegada de una pieza: su golpe principal, o el que se elige aquí cuando la pieza lo tiene.
+
+# La marca corta de un golpe en la fila plegada de una pieza (el principal no lleva).
+drum_song.mark.open = Ab
+drum_song.mark.rimshot = Ar
+drum_song.mark.sidestick = Ac
+drum_song.mark.rimclick = Cl
+drum_song.mark.rim = A
+drum_song.mark.flam = F
+drum_song.mark.drag = D
+drum_song.mark.buzz = Pr
+drum_song.mark.roll = R
+drum_song.mark.press = Ra
+drum_song.mark.ghost = Fa
+drum_song.mark.center2 = Ag
+drum_song.mark.edge = Bo
+drum_song.mark.bell = Ca
+drum_song.mark.bow = Cu
+drum_song.mark.choke = Ah
+drum_song.mark.closed = Ce
+drum_song.mark.tight = Ap
+drum_song.mark.half = Me
+drum_song.mark.pedal = Pe
+drum_song.mark.splash = Sp
+drum_song.mark.hit = G
+drum_song.mark.electric = El
+drum_song.mark.acoustic = Ac
+drum_song.mark.mute = Ag
+drum_song.mark.long = La
+drum_song.mark.short = Co
+
+# Los bloques de la canción (ADR 0179): el carril bajo una pista de batería, los ajustes de un bloque, los menús.
+cmd.drum_part = Parte de batería
+drum_song.lane = Partes de batería
+drum_song.lane_sub = desde las secciones · {n} bloques
+drum_song.block_tip = Un bloque: su groove suena bajo cada sección con este nombre. Clic para su groove, Variar y rellenos.
+drum_song.vary_word = Variar {n}
+drum_song.fill_word = Relleno cada {n}
+drum_song.no_fill = Sin relleno
+drum_song.crash = Crash
+drum_song.by_hand = a mano
+drum_song.menu_band = Parte de batería
+drum_song.menu_make = Parte de batería desde las secciones…
+drum_song.menu_remove = Quitar la parte de batería
+drum_song.clip_back = Volver al groove del bloque
+drum_song.clip_out = Sacar del bloque
+drum_song.no_sections = Primero añade secciones a la canción (el carril sobre las pistas): la parte de batería las sigue.
+drum_song.missing = El kit no tiene nota para: {roles} — esos golpes se dejan fuera.
+drum_song.pop.title = {name} — bloque de batería
+drum_song.pop.groove = Groove
+drum_song.pop.vary = Variar
+drum_song.pop.vary_tip = Variar: más simple (menos notas fantasma, hi-hat más ralo, bombo más recto) o más cargado (notas fantasma, semicorcheas de hi-hat, anticipaciones de bombo, acentos de hi-hat abierto). La caja en los tiempos 2 y 4 y el primer tiempo del compás se quedan.
+drum_song.pop.simpler = más simple
+drum_song.pop.busier = más cargado
+drum_song.pop.fill_every = Relleno cada
+drum_song.pop.fill_no = No
+drum_song.pop.fill_4 = 4 compases
+drum_song.pop.fill_8 = 8 compases
+drum_song.pop.length = Largo
+drum_song.pop.crash = Crash en el compás después del relleno
+drum_song.pop.no_fills = La biblioteca aún no tiene un relleno de este largo para este estilo.
+drum_song.pop.done = Listo
+drum_song.len.beat = 1 tiempo
+drum_song.len.half = Medio compás
+drum_song.len.bar = 1 compás
+drum_song.len.2bars = 2 compases

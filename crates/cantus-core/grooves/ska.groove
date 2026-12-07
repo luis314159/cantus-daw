@@ -1,0 +1,177 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Ska. Written for Cantus by its contributors and dedicated to the
+# public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# The off-beat is king: open hats or a cross-stick on every "and", the kick walking in
+# quarters, the snare on two and four with a cracking rimshot, pickups that skip.
+
+style ska
+meter 4/4
+feel swing8 56
+tempo 110-170
+human 5 6
+
+groove intro-a Off-beat hats
+kind intro
+intensity 2
+bars 2
+tags off-beat sparse
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+kick         |x-------x-------|x-------x-------|
+
+groove intro-b Snare pickup
+kind intro
+intensity 2
+bars 2
+tags snare build
+hat          |x-x-x-x-x-x-x-x-|x-x-x-x-x-------|
+snare        |----------------|----------x-xXX-|
+kick         |x---x---x---x---|x---x---x-------|
+
+groove verse-a Two-tone
+kind verse
+intensity 3
+bars 2
+tags off-beat open-hat
+hat          |x---x---x---x---|x---x---x---x---|
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+snare.rim    |----X-------X---|----X-------X---|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove verse-b Cross-stick skank
+kind verse
+intensity 2
+bars 2
+tags off-beat cross-stick
+hat.pedal    |x---x---x---x---|x---x---x---x---|
+snare.cross  |--x---x---x---x-|--x---x---x---x-|
+kick         |x-------x-------|x-------x-----x-|
+
+groove verse-c Rocksteady
+kind verse
+intensity 2
+bars 2
+tags one-drop cross-stick
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare.cross  |--------x-------|--------x-------|
+kick         |--------x-------|--------x-------|
+
+groove pre-chorus-a Snare on the beats
+kind pre-chorus
+intensity 4
+bars 2
+tags build quarters
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+snare        |x---x---x---x---|x---x---x-x-x-x-|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove chorus-a Full skank
+kind chorus
+intensity 4
+bars 2
+tags off-beat open-hat loud
+crash        |X---------------|----------------|
+hat.open     |--X---X---X---X-|--X---X---X---X-|
+snare.rim    |----X-------X---|----X-------X---|
+kick         |X---x---X---x---|X---x---X---x---|
+
+groove chorus-b Punk ska
+kind chorus
+intensity 5
+bars 2
+tags off-beat crash loud
+crash        |X---------------|X---------------|
+ride.bell    |--X---X---X---X-|--X---X---X---X-|
+snare        |----X-------X---|----X-------X-X-|
+kick         |X-x-X-x-X-x-X-x-|X-x-X-x-X-x-X-x-|
+
+groove bridge-a Breakdown on the rim
+kind bridge
+intensity 1
+bars 2
+tags cross-stick sparse
+snare.cross  |--x---x---x---x-|--x---x---x---x-|
+kick         |x-------x-------|x---------------|
+
+groove bridge-b Half-time skank
+kind bridge
+intensity 3
+bars 2
+tags half-time off-beat
+hat.open     |--x---x---x---x-|--x---x---x---x-|
+snare.rim    |--------X-------|--------X-------|
+kick         |x-------------x-|x-------------x-|
+
+groove ending-a Big finish
+kind ending
+intensity 4
+bars 2
+tags ending crash hits
+hat.open     |--x---x---------|----------------|
+snare        |----X-------XxXx|----------------|
+crash        |----------------|X---------------|
+kick         |x---x---x---x---|X---------------|
+
+groove ending-b Cha-cha-cha
+kind ending
+intensity 3
+bars 2
+tags ending hits
+crash        |----------------|X-------X---X---|
+snare        |----X-------X---|----------------|
+hat.open     |--x---x---x---x-|----------------|
+kick         |x---x---x---x---|X-------X---X---|
+
+groove fill-beat-a Rim pickup
+kind fill
+intensity 2
+length beat
+tags snare
+snare.rim    |x-xX|
+
+groove fill-beat-b Skip on the toms
+kind fill
+intensity 2
+length beat
+tags toms
+tom1         |x---|
+tom4         |--X-|
+
+groove fill-half-a Snare and toms
+kind fill
+intensity 3
+length half
+tags toms
+snare        |x-x-----|
+tom1         |----x---|
+tom4         |------xX|
+kick         |x---x---|
+
+groove fill-bar-a Swinging eighths around
+kind fill
+intensity 3
+length bar
+tags toms eighths
+snare        |x-x-------------|
+tom1         |----x-x---------|
+tom3         |--------x-x-----|
+tom4         |------------x-X-|
+kick         |x---x---x---x---|
+
+groove fill-bar-b Snare and kick hits
+kind fill
+intensity 4
+length bar
+tags snare hits
+snare        |X-----X-----XxXx|
+kick         |X-----X---------|
+crash        |X-----X---------|
+
+groove fill-2bars-a Build to the chorus
+kind fill
+intensity 5
+length 2bars
+tags snare build
+hat.open     |--x---x---x---x-|----------------|
+snare        |----X-------X---|x-x-x-x-xxxxXXXX|
+kick         |x---x---x---x---|x---x---x---x---|

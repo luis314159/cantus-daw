@@ -2380,6 +2380,25 @@ fn main() {
             .apply(&mut p)
             .expect("schema 96's settings");
     }
+    // r46:drum-song — Schema 99 (ADR 0179): the first track's snare unfolded and its hi-hat
+    // folded by hand.
+    if upto >= 99 {
+        let track = p.tracks[0].id;
+        let mut settings = p.tracks[0].score.clone();
+        settings.drum_folds = vec![
+            cantus_core::notation::DrumFold {
+                piece: "p1".into(),
+                open: true,
+            },
+            cantus_core::notation::DrumFold {
+                piece: "gm:hihat".into(),
+                open: false,
+            },
+        ];
+        Command::SetTrackScore { track, settings }
+            .apply(&mut p)
+            .expect("schema 99's settings");
+    }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with
     // the content key of what it holds — computed last, after every block above.

@@ -1558,3 +1558,23 @@ ya no aplican (el ride que se oye ahí es el grabado).
   llega a esos micrófonos como en el modelo 2, bit a bit — lo sostiene una prueba) (la ventana de micrófonos de
   Tympanum). **Por qué**: la prueba T‑51 comprueba que suena; si suena *bien* en un micrófono
   mono solo lo dice el oído.
+
+### Ronda 46 — la batería por pieza y por secciones (ADR 0179) <!-- r46:drum-song -->
+
+- [ ] **La rejilla por pieza.** Pista con Tympanum; dibuja bombo, caja, un golpe de aro, hi-hat
+  cerrado y uno abierto. Abre el piano roll: ¿una fila por pieza, el bombo abajo, y en la fila
+  de la caja el golpe de aro con su marca «Ar» (y «Ar» en la tecla)? Haz clic en la flecha de la
+  tecla *Caja*: ¿se despliega con sus golpes debajo («Centro», «Golpe de aro», «Flam»…)? Elige
+  *Golpe: Golpe de aro* en la barra y dibuja en la fila plegada: ¿suena el aro? Apaga *Por
+  pieza*: ¿vuelve la rejilla de antes? Cierra y abre Cantus: ¿se recuerda?
+- [ ] **Una parte desde las secciones.** Una canción con secciones Intro / Verso / Estribillo
+  / Verso / Estribillo; en el menú de la pista de batería, *Parte de batería desde las
+  secciones…*. ¿Suena como una batería que sigue la canción? En el carril bajo la pista, haz
+  clic en *Verso*: *Variar +2* y *Relleno cada 4 compases* con *Crash*. ¿Suena más cargado y
+  con un relleno al final de cada frase, sin tocar el resto? ¿Los rellenos y el crash caen
+  donde un baterista los pondría? **Por qué**: las pruebas miden notas e inicios de golpe; si
+  suena a baterista solo lo dice el oído.
+- [ ] **Un clip editado a mano.** Haz único un clip del estribillo y edítalo; cambia *Variar*
+  del estribillo: ¿el clip se queda como lo dejaste, con «a mano» y un punto ámbar en su
+  bloque? Clic derecho › *Volver al groove del bloque*: ¿vuelve al del bloque?
+

@@ -716,7 +716,13 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             .iter()
             .position(|x| x.id == t)
             .and_then(|i| geo.rows.get(i))
-            .map(|r| (r.top, r.top + r.height + r.takes + r.auto + r.pitch));
+            // r46:drum-song — the song blocks' lane is part of the row.
+            .map(|r| {
+                (
+                    r.top,
+                    r.top + r.height + r.takes + r.auto + r.pitch + r.blocks,
+                )
+            });
         if let Some((top, bottom)) = row.filter(|(a, z)| z > a) {
             if top < f.lanes.top() || bottom > f.lanes.bottom() {
                 let v = &mut app.arrangement;
@@ -1100,6 +1106,9 @@ pub struct TrackRow {
     pub auto: f32,
     /// The pitch lane's height below those (round 28, ADR 0054), while shown.
     pub pitch: f32,
+    /// r46:drum-song — the song blocks' lane below those (ADR 0179), while the track has a
+    /// drum part.
+    pub blocks: f32, // r46:drum-song
 }
 
 impl TimelineGeometry {
@@ -1133,7 +1142,7 @@ impl TimelineGeometry {
         let rows = self
             .rows
             .iter()
-            .map(|r| r.top + r.height + r.takes + r.auto + r.pitch);
+            .map(|r| r.top + r.height + r.takes + r.auto + r.pitch + r.blocks); // r46:drum-song
         let folders = self.folders.iter().map(|f| f.top + f.height);
         let most = rows.chain(folders).fold(f32::NEG_INFINITY, f32::max);
         if most.is_finite() {
@@ -1413,6 +1422,9 @@ fn clips(
                 ),
                 None => 0.0,
             };
+            // r46:drum-song — room for «a mano» on a block's clip edited by hand.
+            let by_hand = super::drum_blocks::mark_room(b, app.project(), track.id, clip.id, s);
+            let reserve = reserve + by_hand;
             let look = paint::ClipLook {
                 selected: sel,
                 muted: clip.muted,
@@ -1448,6 +1460,13 @@ fn clips(
             });
             let name = paint::clip_label(scratch, &clip.name, clip.muted);
             let inner = paint::clip_chrome(b, body, lanes, name, linked, look, s);
+            // r46:drum-song — a block's clip edited by hand says so at its title's right.
+            if by_hand > 0.0 && inner.top() > body.top() + 4.0 {
+                let x1 = body.right() - 3.0 * s.k - reserve + by_hand;
+                let head =
+                    Rect::from_min_max(pos2(x1 - by_hand, body.top()), pos2(x1, inner.top()));
+                super::drum_blocks::clip_mark(b, head, s);
+            }
             if renaming {
                 out.renaming = Some(body);
             }
@@ -1704,6 +1723,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
             takes::grounds(b, a, view, f.lanes, s);
             autolanes::grounds(b, &auto_st, a.arrangement.track_height, view, f.lanes, s);
             super::pitch_lane::paint(b, a, view, f.lanes, s);
+            super::drum_blocks::paint(b, a, view, f.lanes, s); // r46:drum-song
             markers::paint_lines(b, a, view, f.lanes, s);
             clips(
                 b,
@@ -2284,6 +2304,8 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     takes::input(app, ui, view, f.lanes, s);
     autolanes::input(app, ui, f.lanes, s);
     super::pitch_lane::input(app, ui, view, f.lanes, s);
+    // r46:drum-song — the song blocks' lane (ADR 0179).
+    super::drum_blocks::input(app, ui, view, f.lanes, s);
     // r39:el-arrange — a new song's canvas says how to begin (over the timeline's response).
     if app.project().tracks.is_empty() && app.project().folders.is_empty() {
         empty::show(app, ui, f.lanes, s);
@@ -2656,6 +2678,8 @@ fn clip_menu(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipI
     color_menu(app, ui, true);
     // An automation clip's section: open it, FL's articulators (ADR 0027).
     autolanes::clip_menu(app, ui, (track, clip));
+    // r46:drum-song — a block's clip: back to the block's groove, out of the block.
+    super::drum_blocks::clip_menu(app, ui, (track, clip));
 }
 
 /// Normalise the selected audio clips (their loudest sample to −0.1 dBFS, through clip

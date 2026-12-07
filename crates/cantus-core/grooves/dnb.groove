@@ -1,0 +1,173 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Drum and bass. Written for Cantus by its contributors and
+# dedicated to the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Fast and broken: the two-step (kick on one and on the "and" of three, snare on two and
+# four), ghost notes that make it roll like a break, a ride for the liquid sections.
+# Playable by a drummer; tight as a machine.
+
+style dnb
+meter 4/4
+feel straight
+tempo 160-178
+human 3 6
+
+groove intro-a Ride and kick
+kind intro
+intensity 1
+bars 2
+tags ride sparse
+ride         |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+kick         |x---------------|x---------x-----|
+
+groove intro-b Hats, snare in
+kind intro
+intensity 2
+bars 2
+tags eighths sparse
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare        |----------------|----X-------X---|
+
+groove verse-a Two-step
+kind verse
+intensity 3
+bars 2
+tags two-step eighths
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare        |----X-------X---|----X-------X---|
+kick         |x---------x-----|x---------x-----|
+
+groove verse-b Rolling break
+kind verse
+intensity 4
+bars 2
+tags break ghost-notes sixteenths
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare        |----X--g-g--X--g|----X--g-g--X-g-|
+kick         |x-x-------x-----|x-x-------x--x--|
+
+groove verse-c Liquid on the ride
+kind verse
+intensity 3
+bars 2
+tags ride two-step ghost-notes
+ride         |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare        |----X------gX---|----X------gX---|
+kick         |x---------x-----|x-------x-x-----|
+
+groove pre-chorus-a Snare build
+kind pre-chorus
+intensity 4
+bars 2
+tags build snare
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s---------|
+snare        |----X-------X---|----X---x-x-xxxx|
+kick         |x---------x-----|x---------------|
+
+groove chorus-a The drop
+kind chorus
+intensity 5
+bars 2
+tags two-step open-hat loud
+crash        |X---------------|----------------|
+hat          |--x-x---x-x-x---|x-x-x---x-x-x---|
+hat.open     |------x-------x-|------x-------x-|
+snare        |----!-------!---|----!-------!---|
+kick         |X---------X--x--|X-x-------X-----|
+
+groove chorus-b Amen-style chop
+kind chorus
+intensity 5
+bars 2
+tags break ghost-notes loud
+ride         |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare        |----X--g-gX--g-X|-g--X--g-gX----g|
+kick         |X-x-------xx----|X-x-------x-----|
+
+groove bridge-a Half-time
+kind bridge
+intensity 3
+bars 2
+tags half-time
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare        |--------X-------|--------X-------|
+kick         |x-x-------------|x-x-------x-----|
+
+groove bridge-b Toms in the break
+kind bridge
+intensity 3
+bars 2
+tags toms
+hat          |x---x---x---x---|x---x---x---x---|
+snare        |----X-------X---|----X-------X---|
+tom3         |-------x------x-|-------x--x-----|
+kick         |x---------x-----|x---------x-----|
+
+groove ending-a Drop out
+kind ending
+intensity 3
+bars 2
+tags ending crash
+hat          |x-s-x-s-x-s-x-s-|----------------|
+snare        |----X-------X---|----------------|
+crash        |----------------|X---------------|
+kick         |x---------x-----|X---------------|
+
+groove ending-b Reese tail
+kind ending
+intensity 2
+bars 2
+tags ending sparse ride
+ride         |x-s-x-s-x-s-x-s-|x---------------|
+kick         |x---------x-----|x---------------|
+
+groove fill-beat-a Snare sixteenths
+kind fill
+intensity 3
+length beat
+tags snare sixteenths
+snare        |xxXX|
+
+groove fill-beat-b Ghost and kick
+kind fill
+intensity 2
+length beat
+tags ghost-notes
+snare        |g-gX|
+kick         |-x--|
+
+groove fill-half-a Break chop
+kind fill
+intensity 3
+length half
+tags break
+snare        |X--gX-gX|
+kick         |-x---x--|
+
+groove fill-bar-a Toms rush
+kind fill
+intensity 4
+length bar
+tags toms sixteenths
+snare        |X-xx------------|
+tom1         |----xx----------|
+tom3         |------xx-xx-----|
+tom4         |--------x--xxxXX|
+kick         |x---------------|
+
+groove fill-bar-b Snare roll up
+kind fill
+intensity 4
+length bar
+tags snare build
+snare        |x-x-x-x-xxxxXXXX|
+kick         |x---------------|
+
+groove fill-2bars-a Breakdown into the drop
+kind fill
+intensity 5
+length 2bars
+tags snare build crescendo
+snare        |----x-------x---|xxxxxxxxXXXXXXXX|
+hat          |x-s-x-s-x-s-x-s-|----------------|
+kick         |x---------x-----|x---------------|

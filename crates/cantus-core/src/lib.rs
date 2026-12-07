@@ -24,6 +24,13 @@ pub mod command_board; // fx3:contract (ADR 0131): Tabula's board commands // fx
 pub mod comp;
 pub mod controller;
 pub mod crossfade;
+pub mod drumgroove; // r46:grooves (ADR 0178): the drum groove library's model
+pub mod drumgroove_check; // r46:grooves
+pub mod drumgroove_kit; // r46:grooves
+pub mod drumgroove_lib; // r46:grooves
+pub mod drumgroove_text; // r46:grooves
+pub mod drumsong; // r46:drum-song (ADR 0179): song blocks for drums
+pub mod drumsong_vary; // r46:drum-song: Vary
 pub mod effect;
 pub mod external;
 pub mod external_emulation; // r36:external (ADR 0095): virtual MCU and HUI units

@@ -210,6 +210,37 @@ pub struct Axis {
     names: Vec<String>,
     /// The instrument named these rows, so this is a kit and not a keyboard.
     pads: bool,
+    /// r46:drum-song (ADR 0179) — a kit's strokes grouped under their piece: each lane's
+    /// piece, keys and kind, bottom up. `None`: one row per key.
+    groups: Option<std::sync::Arc<Vec<crate::views::drum_grid_groups::GLane>>>, // r46:drum-song
+}
+
+/// r46:drum-song (ADR 0179) — the grouped grid: a folded piece's lane holds every stroke's
+/// key and plays the stroke brush's; an unfolded piece's head holds none.
+impl Axis {
+    pub fn grouped(
+        pitches: Vec<Pitch>,
+        names: Vec<String>,
+        lanes: Vec<crate::views::drum_grid_groups::GLane>,
+    ) -> Axis {
+        Axis {
+            pitches,
+            names,
+            pads: true,
+            groups: Some(std::sync::Arc::new(lanes)),
+        }
+    }
+
+    /// The grouped lane `lane` is, when the strokes are grouped.
+    pub fn group(&self, lane: usize) -> Option<&crate::views::drum_grid_groups::GLane> {
+        self.groups.as_ref().and_then(|g| g.get(lane))
+    }
+
+    /// Whether `lane` is an unfolded piece's head (nothing is drawn on it).
+    pub fn is_head(&self, lane: usize) -> bool {
+        self.group(lane)
+            .is_some_and(|g| g.kind == crate::views::drum_grid_groups::LaneKind::Head)
+    }
 }
 
 impl Axis {
@@ -225,6 +256,7 @@ impl Axis {
                 pitches,
                 names,
                 pads: true,
+                groups: None, // r46:drum-song
             };
         }
         Axis::build(&track.instrument, clip)
@@ -259,6 +291,7 @@ impl Axis {
             pitches,
             names,
             pads: true,
+            groups: None, // r46:drum-song
         }
     }
 
@@ -297,6 +330,9 @@ impl Axis {
     pub fn lane_of(&self, pitch: Pitch) -> Option<usize> {
         if self.pitches.is_empty() {
             Some(pitch as usize)
+        } else if let Some(g) = &self.groups {
+            // r46:drum-song — a stroke's notes stand on its piece's folded lane or its own.
+            g.iter().position(|l| l.keys.contains(&pitch))
         } else {
             self.pitches.iter().position(|p| *p == pitch)
         }
@@ -323,6 +359,9 @@ impl Axis {
         let Some(lane) = self.lane_of(pitch) else {
             return pitch;
         };
+        if rows == 0 {
+            return pitch; // r46:drum-song — a stroke on a folded lane keeps its key
+        }
         let target = (lane as i32 + rows).clamp(0, self.len() as i32 - 1);
         self.pitch(target as usize)
     }
@@ -1056,7 +1095,14 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     lanes::cell_input(app, ui, &rows, max_scroll, f.vel_label, track_id, clip_id);
     if keys_resp.clicked() {
         if let Some(pos) = keys_resp.interact_pointer_pos() {
-            app.audition(track_id, geo.axis.pitch(key_at(&geo, f.keys, pos)));
+            let lane = key_at(&geo, f.keys, pos);
+            // r46:drum-song — a piece's key folds or unfolds it (a folded key's fold mark;
+            // a head anywhere); elsewhere the key plays its row.
+            if !crate::views::drum_grid_paint::key_click(
+                app, geo.axis, lane, f.keys, pos, &s, track_id,
+            ) {
+                app.audition(track_id, geo.axis.pitch(lane));
+            }
         }
     }
     if keys_resp.hovered() {
@@ -1110,6 +1156,7 @@ pub fn pad_keys_width(ctx: &egui::Context, axis: &Axis, s: &Style) -> f32 {
                 s.tk(),
             )
             .x / s.k
+                + crate::views::drum_grid_paint::extra_w(axis, l, s, ctx) // r46:drum-song
         })
         .fold(0.0f32, f32::max);
     // The name sits 6 points in from each side of the key.
@@ -1129,6 +1176,11 @@ pub fn axis_for(app: &CantusApp, track: TrackId, clip: ClipId) -> Axis {
                 .filter(|(tr, _)| *tr == track)
                 .map(|(_, p)| *p)
                 .collect();
+            // r46:drum-song — a kit's strokes grouped under their piece (ADR 0179).
+            if let Some(a) = crate::views::drum_grid_groups::axis(t, c, &extra, &app.settings.roll)
+            {
+                return a;
+            }
             // r31 midi: folded to the key when asked.
             scale::fold(app, Axis::build_for(t, c, &extra), c) // r45:roll-views
         }
@@ -2185,7 +2237,8 @@ fn interact(
                             app.audition(track, p);
                         }
                     }
-                    None if !ctrl => {
+                    // r46:drum-song — an unfolded piece's head takes no note.
+                    None if !ctrl && !geo.axis.is_head(geo.lane_at(pos.y)) => {
                         let start = snap_floor(geo.tick_at(pos.x)).max(Ticks::ZERO);
                         let pitch = scale::snap(app, geo.axis, geo.pitch_at(pos.y)); // r31 midi
                         let length = drawn_note_length(
@@ -2503,6 +2556,9 @@ fn paint_cell(
         raw
     }
     .max(Ticks::ZERO);
+    if geo.axis.is_head(geo.lane_at(pos.y)) {
+        return; // r46:drum-song — an unfolded piece's head takes no note
+    }
     let pitch = scale::snap(app, geo.axis, geo.pitch_at(pos.y)); // r31 midi: snap to scale
     if app.piano_roll.paint_last == Some((start, pitch)) {
         return;
