@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub const FORMAT_ID: &str = "cantus-project";
-pub const SCHEMA_VERSION: u32 = 96; // r45: 96 a fretted part engraved as its staff, its staff and tablature, or its tablature (`ScoreSettings::tab_staff`, ADR 0172's amendment, tab-staff), 95 a track's tab lane open or closed (`ScoreSettings::tab_open`, fix-ui), 94 a track's tablature tuning, drum names, all rows and live techniques (ADR 0172, roll-views), 93 reserved for roll (a placeholder in roll-views' branch), 92 a hosted instrument's technique map (ADR 0170, roll), 91 a note's techniques (`tech`, ADR 0170, roll); r43: 90 Tympanum's model 3, the struck kick (Pulsus's model 7, ADR 0168, tympanum); r42: 89 a new Tympanum plays model 1 again, model 2 experimental (the integration, ADR 0124), 88 Chorda's voicing by hand (`voicing.*`, ADR 0098's eighth amendment, chorda-presets), 87 Arcus's fiddler as its own switch (`player.fiddle`, ADR 0166, arcus-classical), 86 Tympanum's model 2, the drums' onset (ADR 0124's seventh amendment, tympanum-real), 85 Arcus's one bow on two strings, sympathetic strings, grit, steel and just double stops (ADR 0164, fiddle), 84 Chorda's colour (`colour`, ADR 0098's sixth amendment, chorda-c17), 83 a bowed note's bow start, bow part and string (ADR 0162, arcus-expr), 82 Exemplar's articulations, bows, controller crossfades and scripted legato (ADR 0158, strings-rec), 81 Arcus (the bowed string) and the note's articulation (ADRs 0157, 0158), 80 the project's and the tracks' tuning, `ExternalUnit::mts` and `ExternalPlugin::tuning_by` (ADRs 0155, 0156); r41: 79 Fides's input as a sidechain from a strip (ADR 0154), 78 Fides (the resonator), Nitor (the enhancer) and Fragor's five circuits as board-only pedals (ADRs 0150–0152); fx (the effects side round, merged after round 40): 72 the side round's five kinds, 73 Tabula's board and three kinds, 74 Fractus's lanes and three kinds, 75 wave B's Cedo shape and three kinds (Vinculum, Lenis, Cedo), 76 wave C's two kinds and Comparatio's references, 77 wave D's X-Y pad and formula controller; r40: 71 Tympanum's voice (generated or hybrid, drums-hyb), 70 a strip added to an instrument's family (tymp-ui), 62 pads (a track's record tap), 63 and 64 unused (reserved for ripple and delay, which needed none), 65 cast (the default dancer: Compás), 66 an instrument's named outputs, 67 Tympanum, 68 Chorda's recorded source, 69 the scene's room look (phase 3); r36: 50 mix, 51 external, 52 editor, 53 ara; r37: 54 piano (chorda), 55 piano (sectio, to come), 56 drums, 57 drums (kit gain), 58 scene (chorda's look), 59 chars (the default character); r39: 60 conv (Aula's response from a file), 61 arrange (sections, folders, lane modes)
+pub const SCHEMA_VERSION: u32 = 100; // r46: 100 a made clip (`AudioRegion::make`, ADR 0180, clip-make), 97–99 reserved for input-well, grooves and drum-song (placeholders here: the integrator renumbers); r45: 96 a fretted part engraved as its staff, its staff and tablature, or its tablature (`ScoreSettings::tab_staff`, ADR 0172's amendment, tab-staff), 95 a track's tab lane open or closed (`ScoreSettings::tab_open`, fix-ui), 94 a track's tablature tuning, drum names, all rows and live techniques (ADR 0172, roll-views), 93 reserved for roll (a placeholder in roll-views' branch), 92 a hosted instrument's technique map (ADR 0170, roll), 91 a note's techniques (`tech`, ADR 0170, roll); r43: 90 Tympanum's model 3, the struck kick (Pulsus's model 7, ADR 0168, tympanum); r42: 89 a new Tympanum plays model 1 again, model 2 experimental (the integration, ADR 0124), 88 Chorda's voicing by hand (`voicing.*`, ADR 0098's eighth amendment, chorda-presets), 87 Arcus's fiddler as its own switch (`player.fiddle`, ADR 0166, arcus-classical), 86 Tympanum's model 2, the drums' onset (ADR 0124's seventh amendment, tympanum-real), 85 Arcus's one bow on two strings, sympathetic strings, grit, steel and just double stops (ADR 0164, fiddle), 84 Chorda's colour (`colour`, ADR 0098's sixth amendment, chorda-c17), 83 a bowed note's bow start, bow part and string (ADR 0162, arcus-expr), 82 Exemplar's articulations, bows, controller crossfades and scripted legato (ADR 0158, strings-rec), 81 Arcus (the bowed string) and the note's articulation (ADRs 0157, 0158), 80 the project's and the tracks' tuning, `ExternalUnit::mts` and `ExternalPlugin::tuning_by` (ADRs 0155, 0156); r41: 79 Fides's input as a sidechain from a strip (ADR 0154), 78 Fides (the resonator), Nitor (the enhancer) and Fragor's five circuits as board-only pedals (ADRs 0150–0152); fx (the effects side round, merged after round 40): 72 the side round's five kinds, 73 Tabula's board and three kinds, 74 Fractus's lanes and three kinds, 75 wave B's Cedo shape and three kinds (Vinculum, Lenis, Cedo), 76 wave C's two kinds and Comparatio's references, 77 wave D's X-Y pad and formula controller; r40: 71 Tympanum's voice (generated or hybrid, drums-hyb), 70 a strip added to an instrument's family (tymp-ui), 62 pads (a track's record tap), 63 and 64 unused (reserved for ripple and delay, which needed none), 65 cast (the default dancer: Compás), 66 an instrument's named outputs, 67 Tympanum, 68 Chorda's recorded source, 69 the scene's room look (phase 3); r36: 50 mix, 51 external, 52 editor, 53 ara; r37: 54 piano (chorda), 55 piano (sectio, to come), 56 drums, 57 drums (kit gain), 58 scene (chorda's look), 59 chars (the default character); r39: 60 conv (Aula's response from a file), 61 arrange (sections, folders, lane modes)
 pub const FILE_EXTENSION: &str = "cantus";
 
 #[derive(Debug, Error)]
@@ -377,6 +377,10 @@ static MIGRATIONS: &[Migration] = &[
     migrate_93_to_94, // r45:roll-views — tablature, drum names, live techniques (ADR 0172)
     migrate_94_to_95, // r45 fix-ui — a track's tab lane open or closed (review B-L5)
     migrate_95_to_96, // r45:tab-staff — a fretted part's staves in the score (ADR 0172)
+    migrate_96_to_97, // r46:clip-make — a placeholder for input-well's 97 (the integrator renumbers)
+    migrate_97_to_98, // r46:clip-make — a placeholder for grooves' 98
+    migrate_98_to_99, // r46:clip-make — a placeholder for drum-song's 99
+    migrate_99_to_100, // r46:clip-make — a made clip (ADR 0180)
 ];
 
 /// Schema 0 never shipped; this exists so the chain is exercised by tests from day one.
@@ -1492,6 +1496,31 @@ fn migrate_95_to_96(_value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Schemas 97–99 are other builders' of round 46 (input-well, grooves, drum-song): these
+/// stand in for theirs until the integrator merges them. // r46:clip-make
+fn migrate_96_to_97(_value: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
+// r46:clip-make — a placeholder for grooves' 98.
+fn migrate_97_to_98(_value: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
+// r46:clip-make — a placeholder for drum-song's 99.
+fn migrate_98_to_99(_value: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
+/// Schema 100 (round 46, `clip-make`, ADR 0180): an audio clip may be **made** —
+/// `AudioRegion::make`, a generator and its settings over a window of its source, played
+/// from its render. `None` is what every older clip meant, so nothing is written; an older
+/// build must refuse a v100 file (it would play the source in the riser's place).
+// r46:clip-make
+fn migrate_99_to_100(_value: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
 /// Write `character` = `id` into every dancer's text that names none (schemas 59 and 65:
 /// the default character changed, an old song keeps the one it showed).
 fn write_default_character(value: &mut Value, id: &str) -> Result<(), String> {
@@ -2252,6 +2281,38 @@ mod tests {
     /// r45:tab-staff — Schema 96 (ADR 0172's amendment): the newest fixture keeps its first
     /// track's part engraved as tablature alone; a v95 file has no choice (the instrument's
     /// default) and keeps its tab lane's.
+    #[test]
+    // r46:clip-make — schema 100 (ADR 0180): a made clip's settings survive the file.
+    #[test]
+    fn schema_100_keeps_a_made_clip() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+        let load = |name: &str| {
+            parse(&std::fs::read_to_string(dir.join(name)).unwrap(), true)
+                .unwrap()
+                .file
+                .project
+        };
+        let p = load("v100.cantus");
+        let made: Vec<_> = p
+            .tracks
+            .iter()
+            .flat_map(|t| t.clips.iter())
+            .filter_map(|c| c.audio.as_ref().and_then(|a| a.make.as_ref()))
+            .collect();
+        assert_eq!(made.len(), 1);
+        let m = made[0];
+        assert!(m.is_valid());
+        assert_eq!(m.from, (4_800, 52_800));
+        assert!(matches!(m.kind, cantus_core::make::MakeKind::Riser(ref r) if r.silence_beats == 1.0));
+        // Every older fixture's clips are made of nothing.
+        let old = load("v96.cantus");
+        assert!(old
+            .tracks
+            .iter()
+            .flat_map(|t| t.clips.iter())
+            .all(|c| c.audio.as_ref().is_none_or(|a| a.make.is_none())));
+    }
+
     #[test]
     fn schema_96_keeps_each_parts_tab_staff_choice() {
         use cantus_core::notation::TabStaff;

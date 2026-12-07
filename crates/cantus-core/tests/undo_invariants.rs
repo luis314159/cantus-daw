@@ -975,6 +975,8 @@ fn random_command(rng: &mut Lcg, project: &mut Project) -> Command {
         // falls through to a project rename, so the draws of every other arm keep their
         // meaning.
         43 => round29_tempo_command(rng, project),
+        // r46:clip-make — a third of the warp arm's turns make a clip (ADR 0180).
+        44 if tracks > 0 && rng.below(3) == 0 => make_command(rng, project), // r46:clip-make
         44 if tracks > 0 => round29_warp_command(rng, project),
         45 => round29_controller_command(rng, project),
         46 => round29_hosting_command(rng, project),
@@ -9702,5 +9704,58 @@ fn round42_voicing_command(rng: &mut Lcg, project: &mut Project) -> (usize, Comm
                 ),
             }
         }
+    }
+}
+
+// --- r46:clip-make — made clips (ADR 0180, schema 100) -------------------------------------
+
+/// r46:clip-make — set, change or clear an audio clip's make; now and then one that is
+/// refused (out of range, on a note clip, on a warped or pitch-edited clip).
+fn make_command(rng: &mut Lcg, project: &mut Project) -> Command {
+    use cantus_core::make::{Make, MakeKind, MakeVoice, RiserSettings};
+    let clips: Vec<(TrackId, Clip)> = project
+        .tracks
+        .iter()
+        .flat_map(|t| t.clips.iter().map(move |c| (t.id, c.clone())))
+        .collect();
+    if clips.is_empty() {
+        return Command::SetProjectName {
+            name: format!("M{}", rng.below(100)),
+        };
+    }
+    let (track, clip) = clips[rng.below(clips.len() as u64) as usize].clone();
+    let mut r = RiserSettings {
+        semitones: rng.below(49) as f32 - 24.0,
+        tension: rng.below(21) as f32 / 10.0 - 1.0,
+        voice: if rng.below(2) == 0 {
+            MakeVoice::Tape
+        } else {
+            MakeVoice::Voice
+        },
+        reverb: rng.below(11) as f32 / 10.0,
+        silence_beats: rng.below(3) as f64 * 0.5,
+        ..RiserSettings::default()
+    };
+    if rng.below(10) == 0 {
+        r.width = 3.0; // out of range: refused
+    }
+    let make = (rng.below(5) != 0).then(|| {
+        let first = rng.below(48_000) as i64;
+        Box::new(Make {
+            kind: if rng.below(4) == 0 {
+                MakeKind::Downlifter(r)
+            } else {
+                MakeKind::Riser(r)
+            },
+            from: (first, first + 1 + rng.below(96_000) as i64),
+            seconds: 0.5 + rng.below(16) as f64 * 0.5,
+            beat_s: 0.5,
+        })
+    });
+    Command::SetClipMake {
+        track,
+        clip: clip.id,
+        make,
+        merge: rng.below(3),
     }
 }

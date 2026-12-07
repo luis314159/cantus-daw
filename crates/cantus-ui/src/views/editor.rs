@@ -239,6 +239,10 @@ fn toolbar(
                 if b(ui, "editor.to_clip", !busy && sel, false) {
                     acts.push(Act::ToNewClip);
                 }
+                // r46:clip-make — a riser made of the selection (ADR 0180).
+                if b(ui, "clip_make.menu.riser", !busy && sel, false) {
+                    acts.push(Act::MakeRiser);
+                }
                 if b(ui, "editor.open_file", true, false) {
                     acts.push(Act::OpenFile);
                 }

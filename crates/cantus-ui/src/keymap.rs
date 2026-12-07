@@ -64,6 +64,8 @@ pub enum Action {
     BounceInPlace,
     /// Bounce in place, the source only (before the track's level).
     BounceSource,
+    /// r46:clip-make — *Clip from selection* (ADR 0180): Alt+Shift+C.
+    ClipFromSelection,
     /// Low-latency monitoring on or off.
     ToggleLowLatency,
     // File
@@ -349,7 +351,7 @@ impl Action {
         )
     }
 
-    pub const ALL: [Action; 146] = [
+    pub const ALL: [Action; 147] = [ // r46:clip-make: 147
         // r35:video — 122 with ExportVideo
         Action::PlayPause,
         Action::Stop,
@@ -461,6 +463,7 @@ impl Action {
         Action::FreezeTrack,
         Action::BounceInPlace,
         Action::BounceSource,
+        Action::ClipFromSelection, // r46:clip-make
         Action::ToggleLowLatency,
         Action::MidiLearnMode,
         Action::LinkLastTweaked,
@@ -527,6 +530,7 @@ impl Action {
             Action::FreezeTrack => "freeze-track",
             Action::BounceInPlace => "bounce-in-place",
             Action::BounceSource => "bounce-source",
+            Action::ClipFromSelection => "clip-from-selection", // r46:clip-make
             Action::ToggleLowLatency => "toggle-low-latency",
             Action::Panic => "panic",
             Action::NewProject => "new-project",
@@ -679,6 +683,7 @@ impl Action {
             // Freezing and bouncing are the track's; low-latency monitoring the recording's
             // (round 29, ADR 0064).
             FreezeTrack | BounceInPlace | BounceSource | ToggleLowLatency => Category::Arrangement,
+            ClipFromSelection => Category::Arrangement, // r46:clip-make
             ExportVideo => Category::File, // r35:video
             NewProject | DemoSongs | Open | Save | SaveAs | ExportWav | OpenSettings
             | NewFromTemplate | SaveAsTemplate | SaveTrackTemplate => Category::File,
@@ -1070,6 +1075,14 @@ fn common() -> Vec<(Action, Binding)> {
             Binding {
                 command: true,
                 ..Binding::alt(Key::B)
+            },
+        ),
+        // r46:clip-make — Alt+Shift+C: *Clip from selection*, beside bounce's Alt+Shift+B.
+        (
+            ClipFromSelection,
+            Binding {
+                shift: true,
+                ..Binding::alt(Key::C)
             },
         ),
         (
@@ -1711,6 +1724,9 @@ impl Keymap {
         if file.version.unwrap_or(1) < 20 {
             map.fill_in(&NEW_IN_V20); // r42:tuning-face
         }
+        if file.version.unwrap_or(1) < 21 {
+            map.fill_in(&NEW_IN_V21); // r46:clip-make
+        }
         Ok(map)
     }
 
@@ -1794,7 +1810,10 @@ struct KeymapFile {
 /// the selection to a new bus (ADR 0147); version 19 several screens' layouts (Alt+1 …
 /// Alt+9), full screen (F11), *Move to a new window* (Shift+F11) and the screens map
 /// (Ctrl+F11) (ADR 0148); version 20 the song's tuning (Ctrl+Shift+T, round 42, ADR 0155).
-pub const FILE_VERSION: u32 = 20; // r42:tuning-face
+pub const FILE_VERSION: u32 = 21; // r46:clip-make (21: Alt+Shift+C, *Clip from selection*)
+
+/// Actions added in version 21 (round 46, ADR 0180): Alt+Shift+C, *Clip from selection*.
+const NEW_IN_V21: [Action; 1] = [Action::ClipFromSelection]; // r46:clip-make
 
 /// Actions added in version 20 (round 42): Ctrl+Shift+T opens Options ▸ Tuning….
 const NEW_IN_V20: [Action; 1] = [Action::OpenTuning]; // r42:tuning-face
@@ -1890,6 +1909,7 @@ const NEW_IN_V9: [Action; 13] = [
     Action::FreezeTrack,
     Action::BounceInPlace,
     Action::BounceSource,
+    Action::ClipFromSelection, // r46:clip-make
     Action::ToggleLowLatency,
     // The controllers builder's (ADR 0062).
     Action::MidiLearnMode,
@@ -2301,7 +2321,7 @@ play-pause = [\"Enter\"]
         );
         assert!(map.bindings_for(Action::SessionLaunch).is_empty());
         // r42:tuning-face — version 20: the song's tuning (Ctrl+Shift+T).
-        assert_eq!(FILE_VERSION, 20);
+        assert_eq!(FILE_VERSION, 21); // r46:clip-make
         // Every preset gives the session's keys and none of them twice.
         for p in Preset::ALL {
             let m = p.keymap();

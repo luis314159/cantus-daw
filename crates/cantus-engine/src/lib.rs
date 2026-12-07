@@ -35,6 +35,7 @@ pub mod notefx;
 pub mod padout; // r37:drums (ADR 0100): instruments with several outputs
 pub mod parts; // r39:memory — what a track slot holds only while its track uses it (ADR 0107)
 pub mod pdc;
+pub mod make; // r46:clip-make (ADR 0180): made clips' renders
 pub mod pitch;
 pub mod preview;
 pub mod processor;

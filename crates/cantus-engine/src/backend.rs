@@ -1017,6 +1017,9 @@ impl EngineHandle {
             .unwrap_or(std::time::Duration::from_secs(300));
         self.samples.wait_pitch(patience);
         let mut complete = self.samples.wait_pitch(std::time::Duration::ZERO);
+        // r46:clip-make — and the made clips' renders (ADR 0180): the file holds the
+        // riser as set, never its source or an older render. The compile below attaches them.
+        complete &= self.samples.wait_make(patience);
         // And the warp renders (ADR 0061), asked once the pitch renders they read are in:
         // the file holds the full renders, never a bridge. A compile may ask for renders
         // the one before did not (a loop's last piece, a render a foreign project's

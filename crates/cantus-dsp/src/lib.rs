@@ -84,6 +84,7 @@ pub mod porta;
 pub mod psola;
 pub mod pulsus;
 pub mod rest;
+pub mod riser; // r46:clip-make (ADR 0180): the made clips' riser and downlifter
 pub mod reverb;
 pub mod sectio; // r37:piano (ADR 0099): the slicer's analysis
 pub mod sibilus;

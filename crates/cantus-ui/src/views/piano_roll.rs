@@ -1441,6 +1441,9 @@ pub enum More {
     GmNames,
     ExpressionMap,
     TechniqueMap,
+    /// r46:clip-make — the selected notes as an audio clip, or a riser made of them.
+    ClipFromNotes,
+    RiserFromNotes,
 }
 
 /// The "⋯" menu's view band for `track`: the keys the toolbar drops first on a short row,
@@ -1482,6 +1485,12 @@ pub fn more_items(app: &CantusApp, track: TrackId) -> Vec<(More, String, Option<
         v.push((More::ExpressionMap, t("roll_views.emap"), None));
         v.push((More::TechniqueMap, t("roll.map.open"), None));
     }
+    // r46:clip-make — with notes selected: *Clip from selection* and *Make… riser*
+    // (ADR 0180; the piano roll's right-click erases, so they live here).
+    if !app.selected_notes.is_empty() {
+        v.push((More::ClipFromNotes, t("clip_make.menu.clip"), None));
+        v.push((More::RiserFromNotes, t("clip_make.menu.riser"), None));
+    }
     v
 }
 
@@ -1512,6 +1521,18 @@ pub fn more(app: &mut CantusApp, track: TrackId, what: More) {
             app.import_expression_map(track);
         }
         More::TechniqueMap => map::open(app, track),
+        // r46:clip-make
+        More::ClipFromNotes | More::RiserFromNotes => {
+            if let Some(clip) = app.selected_clip {
+                let then = if what == More::ClipFromNotes {
+                    crate::bounce::Then::Clip
+                } else {
+                    crate::bounce::Then::Riser
+                };
+                let notes = app.selected_notes.clone();
+                app.clip_from(track, crate::bounce::Pick::Notes(clip, notes, then));
+            }
+        }
     }
 }
 

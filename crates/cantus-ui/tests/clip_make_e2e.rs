@@ -1,0 +1,376 @@
+//! r46:clip-make — *Clip from selection* and *Make… riser* through `CantusApp::assemble` and
+//! the real engine wiring (ADR 0180): an audio range and a note selection each become a
+//! clip that nulls against bouncing the same range, to the bit; a riser made of a sung
+//! line ends on the next section's downbeat at its pitch within a cent, its filter opens,
+//! silence after the cut to the bit; a change renders again without a gap of silence;
+//! save, reload and undo exact.
+
+use cantus_core::arrange::{Section, SectionId};
+use cantus_core::make::{MakeKind, RiserSettings};
+use cantus_core::*;
+use cantus_engine::{render, EngineHandle, Processor, RenderOptions};
+use cantus_ui::app::Files;
+use cantus_ui::bounce::{Pick, Plan, Range, Then, Through};
+use cantus_ui::CantusApp;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+const RATE: u32 = 48_000;
+
+fn data() -> &'static Path {
+    static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let d = tempfile::tempdir().unwrap();
+        std::env::set_var("CANTUS_DATA_DIR", d.path());
+        d
+    })
+    .path()
+}
+
+/// A folder of this test's own (the data folder is shared by the binary's tests: L5).
+fn dir(name: &str) -> PathBuf {
+    let d = data().join(format!("{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn write_wav(path: &Path, frames: usize, f: impl Fn(usize) -> f32) {
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: RATE,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    let mut w = hound::WavWriter::create(path, spec).unwrap();
+    for i in 0..frames {
+        w.write_sample(f(i)).unwrap();
+    }
+    w.finalize().unwrap();
+}
+
+fn sine(f: f64) -> impl Fn(usize) -> f32 {
+    move |i| (0.4 * cantus_dsp::math::sin(std::f64::consts::TAU * f * i as f64 / f64::from(RATE))) as f32
+}
+
+fn noise(i: usize) -> f32 {
+    let mut x = (i as u32).wrapping_mul(2_654_435_761) ^ 0x9e37_79b9;
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    (x as f32 / u32::MAX as f32) * 0.6 - 0.3
+}
+
+fn bar(n: i64) -> Ticks {
+    Ticks(Ticks::beats(4).0 * n)
+}
+
+/// A song at 120 BPM: an audio track over `file` (eight seconds, bars 1 to 4), a synth
+/// with three notes, a *Chorus* section from bar 5 (tick of bar 4).
+fn song(file: &Path) -> Project {
+    let mut p = Project::new("clip-make");
+    p.tempo_bpm = 120.0;
+    let id = AudioSourceId(p.alloc_id());
+    p.audio_pool.push(AudioSource {
+        id,
+        name: "line".into(),
+        path: file.to_string_lossy().into_owned(),
+        sample_rate: RATE,
+        channels: 1,
+        frames: u64::from(RATE) * 8,
+        sha256: None,
+        recorded: false,
+    });
+    let mut t = p.make_track("Line");
+    let c = p.make_audio_clip("line", id, Ticks::ZERO, bar(4));
+    t.clips.push(c);
+    p.tracks.push(t);
+    let mut s = p.make_track("Synth");
+    let mut c = p.make_clip("Synth", Ticks::ZERO, bar(2));
+    for (i, k) in [60u8, 64, 67].iter().enumerate() {
+        c.notes.push(p.make_note(Ticks::beats(2 * i as i64), Ticks::beats(2), *k, 100));
+    }
+    s.clips.push(c);
+    p.tracks.push(s);
+    let sid = SectionId(p.alloc_id());
+    p.sections.push(Section {
+        id: sid,
+        start: bar(4),
+        length: bar(4),
+        name: "Chorus".into(),
+        color: None,
+    });
+    p
+}
+
+fn assembled(project: Project, name: &str) -> (CantusApp, Processor, PathBuf) {
+    let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+    let ctx = egui::Context::default();
+    let (engine, proc_) = EngineHandle::manual(f64::from(RATE));
+    let mut app = CantusApp::assemble(&ctx, files, None, engine, None, None, None, false);
+    app.replace_project(project);
+    let d = dir(name);
+    app.path = Some(d.join("song.cantus"));
+    (app, proc_, d)
+}
+
+/// Frames until no render runs.
+fn settle(app: &mut CantusApp) {
+    let ctx = egui::Context::default();
+    let t0 = Instant::now();
+    loop {
+        app.sync_engine();
+        cantus_ui::freeze::tick(app, &ctx);
+        if !app.freeze.busy() || t0.elapsed() > Duration::from_secs(120) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    cantus_ui::freeze::tick(app, &ctx);
+}
+
+/// The new track's clip's file, read whole (interleaved).
+fn file_of(app: &CantusApp, track: usize) -> (Vec<f32>, Clip) {
+    let p = app.project();
+    let c = p.tracks[track].clips[0].clone();
+    let src = p.audio_source(c.audio.as_ref().unwrap().source).unwrap();
+    let path = app.engine.samples.resolve(&src.path);
+    let mut r = hound::WavReader::open(path).unwrap();
+    (r.samples::<f32>().map(Result::unwrap).collect(), c)
+}
+
+fn mix(app: &mut CantusApp, end: Ticks) -> Vec<f32> {
+    app.sync_engine();
+    let p = app.project().clone();
+    let snap = app.engine.compile_for_render(&p, 1);
+    let opts = RenderOptions {
+        end: Some(end),
+        tail_seconds: 0.0,
+        ..Default::default()
+    };
+    render(snap, &opts).unwrap().samples
+}
+
+fn same_bits(a: &[f32], b: &[f32], what: &str) {
+    assert_eq!(a.len(), b.len(), "{what}: lengths");
+    for (i, (x, y)) in a.iter().zip(b).enumerate() {
+        assert_eq!(x.to_bits(), y.to_bits(), "{what}: sample {i}");
+    }
+}
+
+#[test]
+fn an_audio_range_becomes_a_clip_that_nulls_against_its_bounce_to_the_bit() {
+    let d = dir("audio-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, sine(330.0));
+    let (mut app, _p, _) = assembled(song(&file), "audio");
+    let before = app.project().clone();
+    let line = before.tracks[0].id;
+    let (a, b) = (Ticks::beats(3), Ticks::beats(7));
+    app.clip_from(line, Pick::Time(a, b, Then::Clip));
+    settle(&mut app);
+    let p = app.project().clone();
+    assert_eq!(p.tracks.len(), 3, "a new track");
+    assert_eq!(p.tracks[0].clips, before.tracks[0].clips, "the original untouched");
+    let (copy, clip) = file_of(&app, 1);
+    assert_eq!(clip.start, a, "where the selection plays");
+    assert!(clip.muted, "muted: nothing plays twice (Q1)");
+    // One undo step, exact.
+    app.undo();
+    assert_eq!(app.project(), &before);
+    // The same range bounced (the source only).
+    app.bounce(Plan {
+        track: line,
+        through: Through::Source,
+        range: Range::Time(a, b),
+    });
+    settle(&mut app);
+    let (bounced, _) = file_of(&app, 1);
+    same_bits(&copy, &bounced, "audio range vs its bounce");
+}
+
+#[test]
+fn a_note_selection_becomes_a_clip_that_nulls_against_its_bounce_to_the_bit() {
+    let d = dir("notes-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, sine(330.0));
+    let (mut app, _p, _) = assembled(song(&file), "notes");
+    let synth = app.project().tracks[1].id;
+    let clip = app.project().tracks[1].clips[0].clone();
+    // The first two notes; the third left out.
+    let picked: Vec<NoteId> = clip.notes[..2].iter().map(|n| n.id).collect();
+    app.clip_from(synth, Pick::Notes(clip.id, picked, Then::Clip));
+    settle(&mut app);
+    let (copy, made) = file_of(&app, 2);
+    assert_eq!(made.start, clip.start, "the first note's start");
+    // The same: the clip with only those notes, bounced through the inserts.
+    let mut alone = app.project().clone();
+    alone.tracks.remove(2);
+    alone.tracks[1].clips[0].notes.truncate(2);
+    alone.tracks[1].clips[0].length = Ticks::beats(4);
+    let (mut other, _q, _) = assembled(alone, "notes-bounce");
+    other.bounce(Plan {
+        track: synth,
+        through: Through::Inserts,
+        range: Range::Clips(vec![clip.id]),
+    });
+    settle(&mut other);
+    let (bounced, _) = file_of(&other, 2);
+    same_bits(&copy, &bounced, "note selection vs its bounce");
+}
+
+/// The instantaneous frequency at the end of `x`: its last 12 upward crossings' cycle
+/// index fitted as a quadratic in time, the slope at the last sample — pinned in
+/// `cantus_dsp::riser`'s tests to 0.1 cent on known glides.
+fn end_freq(x: &[f32]) -> f64 {
+    let mut ts = Vec::new();
+    for i in 1..x.len() {
+        if x[i - 1] < 0.0 && x[i] >= 0.0 {
+            let (a, b) = (f64::from(x[i - 1]), f64::from(x[i]));
+            ts.push((i - 1) as f64 + a / (a - b));
+        }
+    }
+    let ts = &ts[ts.len() - 12..];
+    let te = (x.len() - 1) as f64;
+    let mut m = [[0.0f64; 3]; 3];
+    let mut v = [0.0f64; 3];
+    for (k, &t) in ts.iter().enumerate() {
+        let u = (t - te) / f64::from(RATE);
+        let p = [1.0, u, u * u];
+        for r in 0..3 {
+            for c in 0..3 {
+                m[r][c] += p[r] * p[c];
+            }
+            v[r] += p[r] * k as f64;
+        }
+    }
+    let det = |a: [[f64; 3]; 3]| {
+        a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+            + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
+    };
+    let mut m1 = m;
+    for r in 0..3 {
+        m1[r][1] = v[r];
+    }
+    det(m1) / det(m)
+}
+
+fn left(x: &[f32]) -> Vec<f32> {
+    x.iter().step_by(2).copied().collect()
+}
+
+fn rms_freq(x: &[f32]) -> f64 {
+    let e: f64 = x.iter().map(|v| f64::from(*v) * f64::from(*v)).sum();
+    let d: f64 = x.windows(2).map(|w| f64::from(w[1] - w[0]) * f64::from(w[1] - w[0])).sum();
+    cantus_dsp::math::asin(((d / e.max(1e-30)).sqrt() / 2.0).min(1.0)) * f64::from(RATE) / std::f64::consts::PI
+}
+
+/// The riser on the second track (made by `make_riser` over bars 1–2 of the line), the
+/// line itself muted, its settings set to `r`.
+fn riser_song(file: &Path, name: &str, r: RiserSettings) -> (CantusApp, Processor, PathBuf) {
+    let (mut app, p, d) = assembled(song(file), name);
+    let line = app.project().tracks[0].id;
+    app.select_track(line);
+    app.time_selection = Some((Ticks::ZERO, bar(1)));
+    app.make_riser();
+    let p2 = app.project().clone();
+    let t = &p2.tracks[1];
+    let c = &t.clips[0];
+    let mut m = c.audio.as_ref().unwrap().make.clone().unwrap();
+    m.kind = MakeKind::Riser(r);
+    assert!(app.exec(Command::SetClipMake {
+        track: t.id,
+        clip: c.id,
+        make: Some(m),
+        merge: 0,
+    }));
+    assert!(app.exec(Command::SetTrackMute { id: line, muted: true }));
+    let synth = app.project().tracks[2].id;
+    assert!(app.exec(Command::SetTrackMute { id: synth, muted: true }));
+    cantus_ui::views::clip_make_panel::close();
+    (app, p, d)
+}
+
+#[test]
+fn a_riser_ends_on_the_next_section_at_its_pitch_with_silence_after_the_cut() {
+    let d = dir("riser-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, sine(440.0));
+    let r = RiserSettings {
+        semitones: 12.0,
+        tension: 0.6,
+        filter_from_hz: cantus_dsp::riser::OPEN_HZ,
+        reverb: 0.0,
+        delay: 0.0,
+        width: 1.0,
+        level_from_db: 0.0,
+        silence_beats: 1.0,
+        ..RiserSettings::default()
+    };
+    let (mut app, _p, _) = riser_song(&file, "riser", r);
+    let c = app.project().tracks[1].clips[0].clone();
+    assert_eq!(c.end(), bar(4), "it ends on the Chorus's downbeat");
+    assert_eq!(c.length, bar(2), "two bars (Q2)");
+    let out = mix(&mut app, bar(4));
+    let l = left(&out);
+    // Bars 3–4 at 120 BPM: frames 192 000 to 384 000; the beat before the end silent.
+    let (start, end) = (192_000usize, 384_000usize);
+    let quiet = end - 24_000;
+    assert!(l[quiet..end].iter().all(|v| v.to_bits() == 0), "silence after the cut, to the bit");
+    let ramp = (cantus_dsp::riser::CUT_RAMP_S * f64::from(RATE)).round() as usize;
+    let f = end_freq(&l[start..quiet - ramp - 1]);
+    let cents = 1200.0 * cantus_dsp::math::log2(f / 880.0);
+    assert!(cents.abs() < 1.0, "the pitch at the cut: {f} Hz, {cents} cents");
+}
+
+#[test]
+fn a_risers_filter_opens_and_a_change_renders_again_without_silence() {
+    let d = dir("filter-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, noise);
+    let r = RiserSettings {
+        semitones: 0.0,
+        filter_from_hz: 250.0,
+        reverb: 0.0,
+        delay: 0.0,
+        width: 1.0,
+        level_from_db: 0.0,
+        ..RiserSettings::default()
+    };
+    let (mut app, _p, d) = riser_song(&file, "filter", r.clone());
+    let out = left(&mix(&mut app, bar(4)));
+    let q = 48_000;
+    let (a, b) = (rms_freq(&out[192_000..192_000 + q]), rms_freq(&out[384_000 - 2 * q..384_000 - q]));
+    assert!(b > 4.0 * a, "the filter opens: {a} → {b} Hz");
+    // A change: renders on the worker; meanwhile the clip plays its last render.
+    app.engine.samples.set_pitch_background(true);
+    let p = app.project().clone();
+    let t = &p.tracks[1];
+    let c = &t.clips[0];
+    let mut m = c.audio.as_ref().unwrap().make.clone().unwrap();
+    m.kind.riser_mut().semitones = 7.0;
+    app.exec(Command::SetClipMake {
+        track: t.id,
+        clip: c.id,
+        make: Some(m),
+        merge: 0,
+    });
+    let p = app.project().clone();
+    let snap = app.engine.compile(&p, 2);
+    let piece = snap
+        .tracks
+        .iter()
+        .flat_map(|t| t.audio.iter())
+        .find(|a| a.clip == c.id)
+        .expect("the riser in the snapshot");
+    assert!(piece.data.is_some(), "never silence while it renders");
+    assert!(app.engine.samples.make_pending() > 0 || piece.data.as_ref().unwrap().frames.len() > 0);
+    // Save, reload: the same settings; undo: as before, exact.
+    let path = d.join("song.cantus");
+    cantus_project::save(&p, &path, "test").unwrap();
+    let back = cantus_project::load(&path, true).unwrap().project;
+    assert_eq!(back.tracks[1].clips[0].audio, p.tracks[1].clips[0].audio);
+    let before = app.project().clone();
+    app.undo();
+    app.redo();
+    assert_eq!(app.project(), &before);
+}

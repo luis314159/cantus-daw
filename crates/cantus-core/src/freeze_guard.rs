@@ -282,6 +282,7 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         | SetClipMute { track, clip, .. }
         | SetClipAudio { track, clip, .. }
         | SetClipPitch { track, clip, .. }
+        | SetClipMake { track, clip, .. } // r46:clip-make
         // A warped clip's render plays in place of its source (ADR 0061).
         | SetClipWarp { track, clip, .. }
         // r36:ara: a bound clip plays the ARA plug-in's render in place of its source.

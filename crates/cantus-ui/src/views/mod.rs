@@ -30,6 +30,8 @@ pub mod auto_modes;
 pub mod bars;
 pub mod channel_rack;
 pub mod clip_browser;
+pub mod clip_make_panel; // r46:clip-make
+mod clip_make_rows; // r46:clip-make
 pub mod clips_chrome;
 pub mod comp_editor;
 pub mod controllers;

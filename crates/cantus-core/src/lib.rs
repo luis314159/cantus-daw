@@ -40,6 +40,7 @@ pub mod inst;
 pub mod inst_out; // r40:p3 (ADR 0123): an instrument's named outputs — mics, perspectives, pads
 pub mod instrument;
 pub mod links;
+pub mod make; // r46:clip-make (ADR 0180): made clips — a riser over a source, re-rendered
 pub mod mix_cmd; // r36:mix (ADR 0093)
 pub mod mix_scene; // r36:mix
 pub mod mix_snap; // r36:mix

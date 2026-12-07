@@ -223,6 +223,9 @@ pub struct AudioClipSnapshot {
     /// The clip's pitch edits (ADR 0054): the sample cache attaches their render in
     /// place of the source.
     pub pitch: Option<std::sync::Arc<crate::pitch::PitchEdit>>,
+    /// The clip is made (ADR 0180): the sample cache attaches the render of its settings
+    /// in place of its source. // r46:clip-make
+    pub make: Option<std::sync::Arc<crate::make::Make>>, // r46:clip-make
     /// A comp seam's crossfade into this window (ADR 0058): the stretch of the timeline,
     /// `(from, to)`, over which it fades in on the equal-power curve while the window
     /// before it fades out over the very same samples.
@@ -711,6 +714,7 @@ fn compile_audio(
             },
             data: None,
             pitch: a.pitch.as_ref().map(|p| std::sync::Arc::new((**p).clone())),
+            make: a.make.as_ref().map(|m| std::sync::Arc::new((**m).clone())), // r46:clip-make
             xin: None,
             xout: None,
             xin_curve: crate::crossfade::XfadeCurve::EqualPower,
