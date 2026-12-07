@@ -39,6 +39,7 @@ pub fn rows_into(
         takes: 0.0,
         auto: 0.0,
         pitch: 0.0,
+        blocks: 0.0, // r46:drum-song
     };
     rows.clear();
     rows.resize(n, unplaced);
@@ -51,14 +52,16 @@ pub fn rows_into(
         let takes = super::takes::height(t, base);
         let auto = super::autolanes::height(t, base);
         let pitch = super::super::pitch_lane::height(t, base);
+        let blocks = super::super::drum_blocks::height(project, t, base); // r46:drum-song
         rows[i] = TrackRow {
             top: *y,
             height,
             takes,
             auto,
             pitch,
+            blocks, // r46:drum-song
         };
-        *y += height + takes + auto + pitch;
+        *y += height + takes + auto + pitch + blocks; // r46:drum-song
     };
     for i in 0..n {
         if rows[i].height >= 0.0 {
@@ -96,6 +99,7 @@ pub fn rows_into(
                     takes: 0.0,
                     auto: 0.0,
                     pitch: 0.0,
+                    blocks: 0.0, // r46:drum-song
                 };
             }
         }
@@ -264,6 +268,7 @@ pub fn content_height(project: &Project, base: f32) -> f32 {
                 + super::takes::height(t, base)
                 + super::autolanes::height(t, base)
                 + super::super::pitch_lane::height(t, base)
+                + super::super::drum_blocks::height(project, t, base) // r46:drum-song
         })
         .sum();
     tracks + project.folders.iter().map(folder_h).sum::<f32>()

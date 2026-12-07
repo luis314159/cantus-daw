@@ -37,6 +37,7 @@ pub(super) fn fold(app: &CantusApp, axis: Axis, clip: &Clip) -> Axis {
         pitches,
         names,
         pads: false,
+        groups: None, // r46:drum-song
     }
 }
 

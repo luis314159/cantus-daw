@@ -390,6 +390,8 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         Mix(c) => crate::mix_cmd::touches(c, project), // r36:mix
         // Names over bars, rows of the view and what a write pass does: nothing sounds. // r39:arrange
         Arrange(_) => vec![], // r39:arrange
+        // r46:drum-song — a part's blocks change no sample; the clips its batch lays do.
+        SetDrumPart { .. } => vec![], // r46:drum-song
         Batch { .. } => vec![],
     }
 }

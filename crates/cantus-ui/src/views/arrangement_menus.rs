@@ -382,6 +382,7 @@ fn geo_room(geo: &super::TimelineGeometry) -> f32 {
 fn more(app: &mut CantusApp, ui: &mut egui::Ui, id: TrackId) -> bool {
     super::rec::track_menu(app, ui, id)
         || super::super::pitch_lane::track_menu(app, ui, id)
+        || super::super::drum_blocks::track_menu(app, ui, id) // r46:drum-song
         || super::super::freeze_view::track_menu(app, ui, id)
         || crate::external_service::track_menu(app, ui, id)
         || crate::stems_ui::track_menu(app, ui, id)
