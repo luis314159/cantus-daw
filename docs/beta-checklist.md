@@ -1659,3 +1659,7 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   qué**: la voz de escucha es una; las pruebas la siguen en el código, el oído en el equipo.
 - [ ] **El menú ≡** (ventana estrecha, la barra mínima): ≡ ▸ *Ver* ▸ *Paneles* ▸ *Grooves*
   abre el panel; al volver a ≡ ▸ *Ver*, empieza en la primera página.
+- [ ] **En un Mac, la barra de menús**: *Ver ▸ Paneles ▸ Grooves* (y los demás de esa página:
+  Enrutamiento, Controladores, Partitura, Sesión, Dispositivos, Navegador de clips) abre y
+  cierra cada panel, con sus atajos a la derecha. **Por qué**: el submenú de AppKit solo se
+  compila en un Mac; la prueba comprueba su modelo en cualquier sistema.

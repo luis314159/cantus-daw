@@ -145,7 +145,8 @@ on a fill with the crash and kick it lands on.
 
 - **The Grooves panel** (`views::grooves*`, `Pane::Grooves`, at the left like the browser):
   reached by mouse from the sound browser's «Grooves» tab (it opens as a tab beside the
-  browser), *View ▸ Panels ▸ Grooves* (the View menu's page of panels) and *Open Grooves* in a
+  browser), *View ▸ Panels ▸ Grooves* (the View menu's page of panels — on a Mac the menu bar's
+  View has the same page as a submenu, from the one list `transport_menus::PANELS_PAGE`) and *Open Grooves* in a
   drum track's clip menu and the piano roll's; the search with *My grooves* and *Import a
   .mid* beside it; the foot's *Heard on* list (the selected drum track, any drum track, or a new
   Tympanum); filters by metre, feel, the

@@ -166,6 +166,12 @@ Each finding, what it became, and the test that holds it (written before the fix
 - **C3 View ▸ Panels from ≡** — the ≡ key's View submenu closes on a click outside only (its
   rows close it as they run); the page is forgotten whenever View was not drawn the pass
   before, from every place it opens. `view_panels_works_from_the_menu_key_of_the_minimal_bar`.
+- **The Mac's menu bar** (the integrator's leftover): its View now mirrors the window's —
+  the main areas and History, then *Panels ▸* as a submenu (`macmenu::Entry::Submenu`,
+  built recursively in `cantus-launch`) from the same `PANELS_PAGE` list, Grooves and the
+  devices panel by a `Pick::Pane`. `macos::tests::the_bar_s_view_has_the_window_s_panels_page`
+  (en and es: every row, its words, its key, its order, the separator, and the spec AppKit
+  gets). The AppKit code compiles only on a Mac: not built here (the release's macOS job).
 - **C6 the words** — «Estrofa», «Preestribillo», «Estribillo» for the kinds, the names
   («Estribillo en el ride», «Subida al estribillo»…), «Medio compás» / "Half bar"; «coro» and
   «verso» still find them in a search. GLOSSARY.md rows and a rule in

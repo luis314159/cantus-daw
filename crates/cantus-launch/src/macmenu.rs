@@ -33,6 +33,11 @@ pub enum Entry {
         key: Option<Key>,
     },
     Separator,
+    /// A submenu in the menu (r46:grooves: View ▸ Panels ▸).
+    Submenu {
+        label: String,
+        entries: Vec<Entry>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -167,6 +172,44 @@ mod imp {
         item
     }
 
+    /// A menu's entries into `menu`; a submenu's into its own (r46:grooves).
+    fn fill(mtm: MainThreadMarker, target: &Target, menu: &NSMenu, entries: &[Entry]) {
+        for e in entries {
+            match e {
+                Entry::Separator => menu.addItem(&NSMenuItem::separatorItem(mtm)),
+                Entry::Item { label, tag, key } => {
+                    let it = item(mtm, label, Some(sel!(pick:)), key.as_ref());
+                    it.setTag(*tag as isize);
+                    let to: &AnyObject = target;
+                    // SAFETY: the target is kept alive in `LIVE` as long as the bar.
+                    unsafe { it.setTarget(Some(to)) };
+                    menu.addItem(&it);
+                }
+                Entry::System {
+                    label,
+                    selector,
+                    key,
+                } => {
+                    let Ok(name) = std::ffi::CString::new(*selector) else {
+                        continue;
+                    };
+                    // No target: AppKit sends it along the responder chain (the key
+                    // window, the application), which answers these standard actions.
+                    let it = item(mtm, label, Some(Sel::register(&name)), key.as_ref());
+                    menu.addItem(&it);
+                }
+                Entry::Submenu { label, entries } => {
+                    let sub =
+                        NSMenu::initWithTitle(mtm.alloc::<NSMenu>(), &NSString::from_str(label));
+                    fill(mtm, target, &sub, entries);
+                    let it = item(mtm, label, None, None);
+                    it.setSubmenu(Some(&sub));
+                    menu.addItem(&it);
+                }
+            }
+        }
+    }
+
     pub fn install(menus: &[Menu], wake: Box<dyn Fn()>) {
         let Some(mtm) = MainThreadMarker::new() else {
             return;
@@ -177,32 +220,7 @@ mod imp {
         let app = NSApplication::sharedApplication(mtm);
         for m in menus {
             let menu = NSMenu::initWithTitle(mtm.alloc::<NSMenu>(), &NSString::from_str(&m.title));
-            for e in &m.entries {
-                match e {
-                    Entry::Separator => menu.addItem(&NSMenuItem::separatorItem(mtm)),
-                    Entry::Item { label, tag, key } => {
-                        let it = item(mtm, label, Some(sel!(pick:)), key.as_ref());
-                        it.setTag(*tag as isize);
-                        let to: &AnyObject = &target;
-                        // SAFETY: the target is kept alive in `LIVE` as long as the bar.
-                        unsafe { it.setTarget(Some(to)) };
-                        menu.addItem(&it);
-                    }
-                    Entry::System {
-                        label,
-                        selector,
-                        key,
-                    } => {
-                        let Ok(name) = std::ffi::CString::new(*selector) else {
-                            continue;
-                        };
-                        // No target: AppKit sends it along the responder chain (the key
-                        // window, the application), which answers these standard actions.
-                        let it = item(mtm, label, Some(Sel::register(&name)), key.as_ref());
-                        menu.addItem(&it);
-                    }
-                }
-            }
+            fill(mtm, &target, &menu, &m.entries);
             let top = NSMenuItem::new(mtm);
             top.setSubmenu(Some(&menu));
             bar.addItem(&top);
