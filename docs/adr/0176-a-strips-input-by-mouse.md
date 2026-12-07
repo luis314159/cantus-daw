@@ -67,7 +67,9 @@ instrument, which keeps playing and keeps recording notes; the strip sums both, 
 sums its input with what is routed to it. *Rejected:* setting the input on the instrument's own
 track (its recording would turn from notes to audio, a surprise); a new strip of its own (the
 strip the user pointed at would not get the input). A bus or a return is an empty strip for
-this rule; its well shows *—*.
+this rule; its well shows *—*. *(none)* on an audio strip clears its track's input; by ADR 0025's rule that track,
+with no input and no audio, is no longer an audio track, so the strip reads as an instrument's
+again and a later pick adds a new audio track beside it.
 
 ### 4. Delay compensation: shown, and an offset by hand (schema 97)
 

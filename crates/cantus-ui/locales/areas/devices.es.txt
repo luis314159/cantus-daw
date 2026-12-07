@@ -125,7 +125,7 @@ devices.first.skip = Omitir
 devices.first.done = Listo
 devices.first.record_on = Grabar en {name}
 # r46:input-well — the first start points to the strip input (ADR 0176)
-devices.first.ready = Armada en la entrada {n}: pulsa grabar cuando estés listo. Más entradas: el menú de entrada de cada tira del mezclador, o Añadir entradas… en el menú del mezclador.
+devices.first.ready = Armada en la entrada {n}: pulsa grabar cuando estés listo. Más entradas: el menú de entrada de cada canal del mezclador, o Añadir entradas… en el menú del mezclador.
 
 devices.routing.title = Canales y ruteo
 devices.routing.for = Para {name}: se recuerda con esta interfaz.

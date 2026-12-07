@@ -113,7 +113,14 @@ fn an_input_on_an_empty_strip_makes_an_armed_audio_track_in_one_step() {
     assert_eq!(t.name, "In 3-4");
     assert_eq!(of(p, s3).kind, Kind::Audio);
     app.undo();
-    assert_eq!(*app.project(), before, "one undo step, exact");
+    assert_eq!(same_ids(app.project(), &before), before, "one undo step, exact");
+}
+
+/// `p` with `before`'s id counter: ids handed out are never taken back (the bus's rule).
+fn same_ids(p: &Project, before: &Project) -> Project {
+    let mut p = p.clone();
+    p.next_id = before.next_id;
+    p
 }
 
 #[test]
@@ -147,8 +154,9 @@ fn an_input_on_an_audio_strip_keeps_its_monitor_and_trim() {
     );
     apply(&mut app, s2, &Choice::None);
     assert_eq!(app.project().track(id).unwrap().input, None);
-    // The strip keeps its audio track: it is still the one an input goes to.
-    assert_eq!(of(app.project(), s2).track, Some(id));
+    // ADR 0025's rule: a track with no input and no audio is no audio track, so the strip
+    // reads as its instrument's again (ADR 0176 §3).
+    assert_eq!(of(app.project(), s2).kind, Kind::Instrument);
 }
 
 #[test]
@@ -191,7 +199,7 @@ fn add_inputs_makes_a_strip_and_an_armed_track_each_in_one_step() {
     assert!(added.iter().all(|t| t.armed && t.input.is_some()));
     assert_eq!(app.bus.undo_label_key(), Some("cmd.add_inputs"));
     app.undo();
-    assert_eq!(*app.project(), before, "one undo step, exact");
+    assert_eq!(same_ids(app.project(), &before), before, "one undo step, exact");
 }
 
 #[test]

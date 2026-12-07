@@ -199,7 +199,10 @@ impl Rig {
         let after = self.app.project().clone();
         assert_ne!(after, before, "{what}: changed something");
         self.app.undo();
-        assert_eq!(*self.app.project(), before, "{what}: undone exactly");
+        // Ids handed out are never taken back (the bus's rule): the counter aside, exact.
+        let mut back = self.app.project().clone();
+        back.next_id = before.next_id;
+        assert_eq!(back, before, "{what}: undone exactly");
         self.app.redo();
         assert_eq!(*self.app.project(), after, "{what}: done again");
         after
@@ -496,10 +499,14 @@ fn the_strip_well_is_a_setting_kept_across_a_restart() {
     r.app.show_settings = false;
     // The desk shows a well on a strip.
     r.app.show_central(CentralView::Mixer);
+    cantus_ui::views::mixer::set_width_mode(
+        &mut r.app,
+        cantus_ui::views::mixer::layout::WidthMode::Wide,
+    );
     r.frames(6);
-    let strip = r.app.project().strips[0].id;
+    let ids: Vec<StripId> = r.app.project().strips.iter().map(|s| s.id).collect();
     assert!(
-        row::drawn("desk", "well", strip).is_some(),
+        ids.iter().any(|s| row::drawn("desk", "well", *s).is_some()),
         "the well is on the desk"
     );
     drop(r);
