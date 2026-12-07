@@ -1558,3 +1558,31 @@ ya no aplican (el ride que se oye ahí es el grabado).
   llega a esos micrófonos como en el modelo 2, bit a bit — lo sostiene una prueba) (la ventana de micrófonos de
   Tympanum). **Por qué**: la prueba T‑51 comprueba que suena; si suena *bien* en un micrófono
   mono solo lo dice el oído.
+
+### Ronda 46 — `input-well`: la entrada de una tira, con el ratón y a la vista (ADR 0176) <!-- r46:input-well -->
+
+- [ ] **Tu interfaz, en el menú.** Con tu interfaz conectada y su driver (ASIO y luego WASAPI):
+  mezclador ▸ menú ▾ ▸ *Panel de inserciones*; elige una tira libre y abre el menú de entrada
+  arriba del panel. ¿Están los pares bajo *«tu interfaz» · estéreo* y cada canal bajo
+  *· mono*, con los nombres que diste en *Canales y ruteo…*? **Por qué**: probado con una
+  interfaz simulada de ocho entradas; los nombres reales vienen de tu driver.
+- [ ] **Una banda en un paso.** Menú ▾ del mezclador ▸ *Añadir entradas…*: marca cuatro entradas
+  (por ejemplo voz, guitarra en par, bajo, bombo) y *Añadir 4 pistas de audio*. Graba un minuto
+  con todos tocando; escucha que cada pista tenga solo su entrada y que todas estén a tiempo con
+  la base (aplaude una vez delante de todos los micrófonos: el golpe debe caer en el mismo
+  sitio en las cuatro). Ctrl+Z quita las cuatro de un paso. **Por qué**: la prueba de punta a
+  punta lo comprueba a la muestra con una interfaz simulada, no con tu interfaz ni con varios
+  micrófonos a la vez.
+- [ ] **Antes o después de los efectos.** En una pista de voz con un compresor, haz clic en la
+  toma de grabación (a la izquierda de la entrada) para *después de los efectos*, graba unas
+  frases con monitoreo en Auto y compara con una toma *antes*. **Por qué**: igualdad al bit
+  comprobada en emulación; el oído es tuyo.
+- [ ] **El desfase a mano.** Haz clic en el reloj de una tira de batería y escribe `+5`; escucha
+  que la tira suene más tarde, luego `-5` (antes), y doble clic en la barra para 0. **Por qué**:
+  a la muestra en las pruebas; falta tu oído con una mezcla real.
+- [ ] **El pozo en cada tira.** Ajustes ▸ Apariencia ▸ *Pozo de entrada en las tiras* ▸ *En cada
+  tira*: mira el mezclador en Ancho y en Grande, a 100 % y a 125 %; ninguna palabra cortada.
+  Cierra y vuelve a abrir Cantus: el ajuste se queda.
+- [ ] **Para el integrador (drivers reales, en dúplex):** `bash tools/input-well/check.sh list`
+  y `bash tools/input-well/check.sh record 1,2,3-4 --seconds=5` con el driver conectado
+  (nunca un ASIO cuya interfaz esté desconectada); cada toma debe medir el nivel de su entrada.

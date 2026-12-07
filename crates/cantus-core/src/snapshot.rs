@@ -312,6 +312,9 @@ pub struct StripSnapshot {
     pub pan_law: Option<PanLaw>, // r37:drums
     /// A pad's chain (ADR 0100 §6): the engine rests it while it is at rest. // r37:drums
     pub chain: bool, // r37:drums
+    /// r46:input-well — the strip's own time offset, ms (ADR 0176 §4): planned by delay
+    /// compensation, 0 touching nothing.
+    pub delay_ms: f32, // r46:input-well
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -583,6 +586,7 @@ impl Snapshot {
                         rest: s.kind == crate::vca::StripKind::Vca,
                         pan_law: s.pan_law,                            // r37:drums
                         chain: s.kind == crate::vca::StripKind::Chain, // r37:drums
+                        delay_ms: s.delay_ms,                          // r46:input-well
                     })
                     .collect()
             },

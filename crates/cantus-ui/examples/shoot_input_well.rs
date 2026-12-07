@@ -4,7 +4,7 @@
 //! interface at 125 % by default, as a 1 920-px screen opens).
 //!
 //! `cargo run -p cantus-ui --example shoot_input_well -- <dir> [--lang=en|es]
-//! [--zoom=1|1.25|2] [--paper] [--well] [case…]` writes `<case>[-paper][-well]-<lang>-<zoom>.png`.
+//! [--zoom=1|1.25|2] [--paper] [--well] [--crop] [--map] [case…]` writes `<case>[-paper][-well]-<lang>-<zoom>.png`.
 //!
 //! Cases: `panel` (the mixer, the insert panel on, the lead vocal's strip chosen: armed, In 1,
 //! its level, a compressor with look-ahead so the clock shows a delay), `panel-menu` (the
@@ -25,6 +25,8 @@ use cantus_ui::views::workspace::Pane;
 use egui::{pos2, vec2};
 use std::path::{Path, PathBuf};
 
+#[path = "shots_common/map.rs"]
+mod map;
 #[path = "shots_common/studio.rs"]
 mod studio;
 
@@ -34,6 +36,9 @@ struct Opts {
     paper: bool,
     well: bool,
     crop: bool,
+    /// Write `<name>.map.json` and `<name>.ground.png` beside each shot, for
+    /// `tools/shots/check_displays.py` (ADR 0175): the words of the rows, menus and wells.
+    map: bool,
 }
 
 fn main() {
@@ -53,7 +58,9 @@ fn main() {
         paper: rest.iter().any(|a| a == "--paper"),
         well: rest.iter().any(|a| a == "--well"),
         crop: rest.iter().any(|a| a == "--crop"),
+        map: rest.iter().any(|a| a == "--map"),
     };
+    raster::keep_shapes(o.map);
     for case in rest.iter().filter(|a| !a.starts_with("--")) {
         println!("{}", window(&dir, case, es, zoom, &o).display());
     }
@@ -236,6 +243,25 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, o: &Opts) -> PathBuf {
     );
     if o.crop {
         crop(&path, &app, salt, chosen, zoom, inspector);
+    }
+    let shapes = raster::take_shapes();
+    if o.map && !shapes.is_empty() {
+        // Judged: what this round drew — the rows, the wells — and an open menu.
+        let mut focus = egui::Rect::NOTHING;
+        for r in views::input_well::row::drawn_all() {
+            focus = focus.union(r.expand(4.0));
+        }
+        if menu {
+            if let Some(r) = ctx.memory(|m| {
+                m.areas()
+                    .top_layer_id(egui::Order::Foreground)
+                    .and_then(|l| m.area_rect(l.id))
+            }) {
+                focus = focus.union(r);
+            }
+        }
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, points);
+        map::write(&path, &shapes, zoom, focus.intersect(screen));
     }
     path
 }

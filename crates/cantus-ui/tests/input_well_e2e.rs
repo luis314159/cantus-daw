@@ -430,6 +430,23 @@ fn four_inputs_on_four_strips_record_their_own_input_to_the_sample() {
         );
     }
     assert!(n > 40_000, "most of the pass compared ({n})");
+
+    // The strip's offset by hand: the clock, the value typed, Enter — one undo step.
+    r.one_step("offset", |r| {
+        r.click_part("inspector", "delay", synth_strip);
+        r.click_part("popover", "offset", synth_strip);
+        let enter = Event::Key {
+            key: egui::Key::Enter,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Default::default(),
+        };
+        r.frame_with(vec![Event::Text("-2.5".into())], false);
+        r.frame_with(vec![enter], false);
+        r.frames(2);
+    });
+    assert_eq!(r.app.project().strip(synth_strip).unwrap().delay_ms, -2.5);
 }
 
 #[test]

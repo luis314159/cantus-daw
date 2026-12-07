@@ -280,6 +280,12 @@ pub enum Command {
         id: StripId,
         pan: f32,
     },
+    /// r46:input-well — the strip's own time offset in ms (ADR 0176 §4), clamped to
+    /// ±[`crate::model::STRIP_DELAY_MAX_MS`].
+    SetStripDelay {
+        id: StripId,
+        delay_ms: f32,
+    },
     /// 0 is mono, 1 as recorded, 2 twice as wide.
     SetStripWidth {
         id: StripId,
@@ -1195,6 +1201,7 @@ impl Command {
             SetStripGain { .. } => "cmd.set_strip_gain",
             SetStripPan { .. } => "cmd.set_strip_pan",
             SetStripWidth { .. } => "cmd.set_track_width",
+            SetStripDelay { .. } => "cmd.set_strip_delay", // r46:input-well
             SetStripPhaseInvert { .. } => "cmd.set_track_phase",
             SetStripMute { .. } => "cmd.set_strip_mute",
             SetStripOutput { .. } => "cmd.set_strip_output",
@@ -1510,6 +1517,7 @@ impl Command {
             | (SetStripGain { id: a, .. }, SetStripGain { id: b, .. })
             | (SetStripPan { id: a, .. }, SetStripPan { id: b, .. })
             | (SetStripWidth { id: a, .. }, SetStripWidth { id: b, .. })
+            | (SetStripDelay { id: a, .. }, SetStripDelay { id: b, .. }) // r46:input-well
             | (SetStripPhaseInvert { id: a, .. }, SetStripPhaseInvert { id: b, .. })
             | (SetStripMute { id: a, .. }, SetStripMute { id: b, .. })
             | (SetStripOutput { id: a, .. }, SetStripOutput { id: b, .. })
@@ -2051,6 +2059,18 @@ impl Command {
                     .ok_or(CommandError::StripNotFound(id))?;
                 let old = std::mem::replace(&mut s.pan, pan.clamp(-1.0, 1.0));
                 Ok(SetStripPan { id, pan: old })
+            }
+            // r46:input-well
+            SetStripDelay { id, delay_ms } => {
+                if !delay_ms.is_finite() {
+                    return Err(CommandError::InvalidValue("delay".into()));
+                }
+                let max = crate::model::STRIP_DELAY_MAX_MS;
+                let s = project
+                    .strip_mut(id)
+                    .ok_or(CommandError::StripNotFound(id))?;
+                let old = std::mem::replace(&mut s.delay_ms, delay_ms.clamp(-max, max));
+                Ok(SetStripDelay { id, delay_ms: old })
             }
             SetStripWidth { id, width } => {
                 let width = clamp_width(width)?;

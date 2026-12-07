@@ -390,4 +390,10 @@ pub fn input_row(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>) {
             sh.acts.push(Act::Exec(cmd));
         }
     }
+    if let Some(cmd) = well::row::delay_command(app.project(), id, out.delay) {
+        sh.acts.push(Act::Merge(cmd, well::row::delay_key(id)));
+    }
+    if out.delay_end {
+        sh.acts.push(Act::EndGesture);
+    }
 }

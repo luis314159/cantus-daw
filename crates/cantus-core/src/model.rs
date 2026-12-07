@@ -1038,6 +1038,19 @@ pub struct MixerStrip {
     /// family. // r40:tymp-ui
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attached: Option<TrackId>,
+    /// r46:input-well — the strip's own time offset, in ms (schema 97, ADR 0176 §4; FL's
+    /// track delay, Cubase's and Logic's track delay): positive plays it later than the rest
+    /// of the mix, negative earlier (every other path waits, as for a plug-in's latency).
+    /// [`STRIP_DELAY_MAX_MS`] each way; 0 — every strip before — touches nothing.
+    #[serde(default, skip_serializing_if = "is_zero_ms")]
+    pub delay_ms: f32, // r46:input-well
+}
+
+/// r46:input-well — how far a strip's offset goes each way, in ms.
+pub const STRIP_DELAY_MAX_MS: f32 = 100.0;
+
+fn is_zero_ms(v: &f32) -> bool {
+    *v == 0.0
 }
 
 impl MixerStrip {
@@ -1071,6 +1084,7 @@ impl MixerStrip {
             solo_safe: false,         // r36:mix
             pan_law: None,            // r37:drums
             attached: None,           // r40:tymp-ui
+            delay_ms: 0.0,            // r46:input-well
         }
     }
 

@@ -17,9 +17,9 @@ exe="${CARGO_TARGET_DIR:-target}/debug/examples/shoot_input_well"
 for zoom in ${ZOOMS:-1.25}; do
   for lang in en es; do
     for paper in "" --paper; do
-      "$exe" "$out" --crop --lang=$lang --zoom=$zoom $paper \
+      "$exe" "$out" --crop --map --lang=$lang --zoom=$zoom $paper \
         panel panel-menu inspector inspector-menu instrument
-      "$exe" "$out" --crop --lang=$lang --zoom=$zoom $paper --well panel
+      "$exe" "$out" --crop --map --lang=$lang --zoom=$zoom $paper --well panel
     done
   done
 done

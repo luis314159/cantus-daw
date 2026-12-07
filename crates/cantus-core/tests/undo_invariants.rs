@@ -9704,3 +9704,74 @@ fn round42_voicing_command(rng: &mut Lcg, project: &mut Project) -> (usize, Comm
         }
     }
 }
+
+// --- r46:input-well — a strip's own time offset (ADR 0176 §4, schema 97) ----------------
+//
+// Its own fuzz, as round 41's sidechain: an arm drawn in the main fuzz would move every
+// later draw of its seeds.
+
+/// A strip's offset: in range, past it (clamped), not finite (refused), on a strip that is
+/// not there (refused).
+fn strip_delay_command(rng: &mut Lcg, project: &Project) -> Command {
+    let id = match project
+        .strips
+        .get(rng.below(project.strips.len() as u64 + 1) as usize)
+    {
+        Some(s) => s.id,
+        None => StripId(9_999_999),
+    };
+    let delay_ms = match rng.below(6) {
+        0 => f32::NAN,
+        1 => rng.f32(-400.0, 400.0),
+        2 => 0.0,
+        _ => rng.f32(-100.0, 100.0),
+    };
+    Command::SetStripDelay { id, delay_ms }
+}
+
+#[test]
+fn strip_delay_undo_and_redo_among_the_others() {
+    let (mut applied, mut refused) = (0usize, 0usize);
+    for seed in 1..=40u64 {
+        let mut rng = Lcg(seed.wrapping_mul(0x9E37_79B9).wrapping_add(461));
+        let mut bus = CommandBus::default();
+        let start = bus.project().clone();
+        for i in 0..80 {
+            let mut scratch = bus.project().clone();
+            let ours = i % 2 == 0;
+            let cmd = if ours {
+                strip_delay_command(&mut rng, &scratch)
+            } else {
+                random_command(&mut rng, &mut scratch)
+            };
+            bus.reserve_ids(scratch.next_id);
+            match bus.execute(cmd, Origin::User) {
+                Ok(_) if ours => applied += 1,
+                Err(_) if ours => refused += 1,
+                _ => {}
+            }
+            let max = cantus_core::STRIP_DELAY_MAX_MS;
+            assert!(
+                bus.project()
+                    .strips
+                    .iter()
+                    .all(|s| s.delay_ms.is_finite() && s.delay_ms.abs() <= max),
+                "seed {seed}: an offset out of range"
+            );
+        }
+        let mut end = bus.project().clone();
+        while bus.undo().is_some() {}
+        let mut back = bus.project().clone();
+        back.next_id = start.next_id;
+        assert_eq!(back, start, "seed {seed}: undo all");
+        while bus.redo().is_some() {}
+        let mut again = bus.project().clone();
+        again.next_id = 0;
+        end.next_id = 0;
+        assert_eq!(again, end, "seed {seed}: redo all");
+    }
+    assert!(
+        applied > 300 && refused > 60,
+        "applied {applied}, refused {refused}"
+    );
+}

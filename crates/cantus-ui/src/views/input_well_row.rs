@@ -137,6 +137,198 @@ pub struct Out {
     pub pick: Option<Choice>,
     /// The pickup was clicked: before ↔ after.
     pub flip: bool,
+    /// The strip's offset set in the clock's popover, ms (merged while dragged).
+    pub delay: Option<f32>,
+    /// The offset's gesture ended (a typed value, a double-click, a drag let go).
+    pub delay_end: bool,
+}
+
+/// The clock's read-only figures, ms.
+#[derive(Copy, Clone, Debug)]
+pub struct Figures {
+    /// What the strip's own effects delay it by (compensated: every other path waits).
+    pub own: f64,
+    /// What enters it waits, to line up with the latest path into it.
+    pub wait: f64,
+    /// How far a take recorded now is moved back (input + output + plug-ins + offset).
+    pub take: f64,
+    /// The strip's offset set by hand.
+    pub offset: f32,
+}
+
+impl Figures {
+    fn tip(&self) -> String {
+        let mut s = tf(
+            "input_well.delay.tip",
+            &[
+                ("own", &format!("{:.1}", self.own)),
+                ("wait", &format!("{:.1}", self.wait)),
+                ("take", &format!("{:.1}", self.take)),
+            ],
+        );
+        s.push(' ');
+        if self.offset != 0.0 {
+            s.push_str(&tf(
+                "input_well.delay.offset_tip",
+                &[("ms", &format!("{:+.1}", self.offset))],
+            ));
+        } else {
+            s.push_str(&t("input_well.delay.click"));
+        }
+        s
+    }
+}
+
+/// Read a typed offset: `+12.5`, `-3`, `−3 ms`, `4,5`. `None` for words that are no number.
+pub fn parse_offset(words: &str) -> Option<f32> {
+    let w = words
+        .trim()
+        .trim_end_matches("ms")
+        .trim()
+        .replace('\u{2212}', "-")
+        .replace(',', ".");
+    let v: f32 = w.trim_start_matches('+').parse().ok()?;
+    v.is_finite().then(|| {
+        let max = cantus_core::STRIP_DELAY_MAX_MS;
+        ((v * 10.0).round() / 10.0).clamp(-max, max)
+    })
+}
+
+/// The clock's popover: the figures, the offset typed (ms) and as a bipolar bar (a drag sets
+/// it, a double-click puts 0 back). What was set, and whether the gesture ended.
+fn offset_popover(ui: &mut Ui, strip: StripId, f: &Figures) -> (Option<f32>, bool) {
+    use crate::kit::text::{self, Policy, Role, Text};
+    let s = Style::current();
+    let w = s.s(260.0);
+    let pal = Pal::of(&s);
+    let max = cantus_core::STRIP_DELAY_MAX_MS;
+    // Words broken into lines at the popover's width, never cut (ADR 0175).
+    let fig1 = tf(
+        "input_well.delay.figures",
+        &[
+            ("own", &format!("{:.1}", f.own)),
+            ("wait", &format!("{:.1}", f.wait)),
+        ],
+    );
+    let fig2 = tf(
+        "input_well.delay.take",
+        &[("take", &format!("{:.1}", f.take))],
+    );
+    let hint = t("input_well.delay.hint");
+    let ctx = ui.ctx().clone();
+    let wrap = |words: &str| crate::kit::prose::wrap(&ctx, words, Role::Label, s.tk(), w);
+    let (w1, w2, wh) = (wrap(&fig1), wrap(&fig2), wrap(&hint));
+    let line = |ui: &mut Ui, h: f32| ui.allocate_exact_size(vec2(w, h), Sense::hover()).0;
+    let title = line(ui, s.s(20.0));
+    let l1 = line(ui, w1.height());
+    let l2 = line(ui, w2.height() + s.s(4.0));
+    let row = line(ui, s.s(26.0));
+    let bar = line(ui, s.s(24.0));
+    let foot = line(ui, wh.height() + s.s(4.0));
+    let field_r = Rect::from_min_max(
+        pos2(row.left() + s.s(70.0), row.top() + s.s(2.0)),
+        pos2(row.left() + s.s(150.0), row.bottom() - s.s(2.0)),
+    );
+    // The typed value: kept while the field holds the keyboard, the offset otherwise.
+    let fid = Id::new(("strip-delay-field", strip));
+    let mut words = ui
+        .data(|d| d.get_temp::<String>(fid))
+        .unwrap_or_else(|| format!("{:+.1}", f.offset));
+    remember("popover", "offset", strip, field_r);
+    let field = crate::kit::field::Field::new(fid).show(ui, field_r, &mut words);
+    let mut set = None;
+    let mut end = false;
+    if field.event == Some(crate::kit::field::Event::Commit) && field.edited {
+        if let Some(v) = parse_offset(&words) {
+            set = Some(v);
+            end = true;
+        }
+    }
+    if field.focused {
+        ui.data_mut(|d| d.insert_temp(fid, words));
+    } else {
+        ui.data_mut(|d| d.remove_temp::<String>(fid));
+    }
+    // The bar: −100 … +100 ms, from the middle.
+    let br = Rect::from_min_max(
+        pos2(bar.left(), bar.top() + s.s(2.0)),
+        pos2(bar.right(), bar.bottom() - s.s(2.0)),
+    );
+    let resp = ui.interact(
+        br,
+        Id::new(("strip-delay-bar", strip)),
+        Sense::click_and_drag(),
+    );
+    if resp.double_clicked() {
+        set = Some(0.0);
+        end = true;
+    } else if resp.dragged() || resp.clicked() {
+        if let Some(pt) = resp.interact_pointer_pos() {
+            let pos = ((pt.x - br.left()) / br.width().max(1.0)).clamp(0.0, 1.0);
+            let v = ((pos * 2.0 - 1.0) * max * 10.0).round() / 10.0;
+            set = Some(v);
+        }
+    }
+    if resp.drag_stopped() || (resp.clicked() && !resp.double_clicked()) {
+        end = true;
+    }
+    let shown = set.unwrap_or(f.offset);
+    let value = format!("{shown:+.1} ms");
+    crate::kit::with_brush(ui.painter(), |b| {
+        let say = |b: &mut Brush, r: Rect, words: &str, role: Role, ink: Color32| {
+            let _ = text::paint(
+                b,
+                r,
+                &Text::new(words, role, ink)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(crate::kit::text::Elide::End)),
+                s.tk(),
+            );
+        };
+        say(
+            b,
+            title,
+            &t("input_well.delay.title"),
+            Role::Section,
+            pal.ink2,
+        );
+        let k = s.tk();
+        let lt = Align2::LEFT_TOP;
+        let _ = crate::kit::prose::paint(b, l1, &w1, Role::Label, k, pal.ink2, lt);
+        let _ = crate::kit::prose::paint(b, l2, &w2, Role::Label, k, pal.ink2, lt);
+        say(
+            b,
+            Rect::from_min_max(row.min, pos2(field_r.left() - s.s(6.0), row.bottom())),
+            &t("input_well.delay.offset"),
+            Role::Label,
+            pal.ink3,
+        );
+        say(
+            b,
+            Rect::from_min_max(pos2(field_r.right() + s.s(6.0), row.top()), row.max),
+            "ms",
+            Role::Label,
+            pal.ink3,
+        );
+        let look = crate::kit::slider::BarLook {
+            name: crate::kit::text::Src::Str(""),
+            value: &value,
+            pos: ((shown + max) / (2.0 * max)).clamp(0.0, 1.0),
+            bipolar: true,
+            swing: None,
+        };
+        crate::kit::slider::value_bar(
+            b,
+            br,
+            &s,
+            State::of(&resp, false),
+            &look,
+            crate::kit::automate::Drivers::default(),
+        );
+        let foot = foot.translate(vec2(0.0, s.s(4.0)));
+        let _ = crate::kit::prose::paint(b, foot, &wh, Role::Label, k, pal.ink3, lt);
+    });
+    (set, end)
 }
 
 /// The row for `strip` in `rect`, sensed with ids salted by `salt` (the panel's and the
@@ -255,19 +447,33 @@ pub fn show(
             });
     }
 
-    // The delay compensation.
+    // The delay compensation: the strip's own plug-in delay (grey at 0, the automation hue
+    // when its effects delay it — FL's orange), or its offset set by hand (the accent — FL's
+    // blue). A click opens the offset (ADR 0176 §4).
     remember(salt, "delay", strip, p.clock);
-    let cr = ui.interact(p.clock, Id::new((salt, "delay", strip)), Sense::hover());
+    let cr = ui.interact(p.clock, Id::new((salt, "delay", strip)), Sense::click());
     let (own, wait) = if never {
         (0, 0)
     } else {
         delay_frames(app, strip)
     };
+    let offset = app.project().strip(strip).map_or(0.0, |x| x.delay_ms);
+    let manual = offset != 0.0 && !never;
     let own_ms = ms(app, i64::from(own));
-    let cink = if own > 0 { pal.auto } else { pal.ink3 };
+    let cink = if manual {
+        pal.accent
+    } else if own > 0 {
+        pal.auto
+    } else {
+        pal.ink3
+    };
     let cy = p.clock.center().y;
     clock_glyph(b, s, pos2(p.clock.left() + s.s(8.0), cy), s.s(5.5), cink);
-    let text = format!("{own_ms:.1} ms");
+    let text = if manual {
+        format!("{offset:+.1} ms")
+    } else {
+        format!("{own_ms:.1} ms")
+    };
     look::say(
         b,
         s,
@@ -278,25 +484,41 @@ pub fn show(
         p.clock.width() - s.s(18.0),
         11.0,
         W::Regular,
-        if own > 0 { pal.ink1 } else { pal.ink3 },
+        if manual {
+            pal.accent
+        } else if own > 0 {
+            pal.ink1
+        } else {
+            pal.ink3
+        },
     );
+    let figures = Figures {
+        own: own_ms,
+        wait: ms(app, i64::from(wait)),
+        take: ms(app, app.engine.record_latency().total()),
+        offset,
+    };
     if cr.hovered() && !never {
-        let lat = app.engine.record_latency();
-        let take = lat.total()
-            + if here.tap == RecordTap::AfterFx {
-                i64::from(own) + i64::from(wait)
-            } else {
-                0
-            };
-        let body = tf(
-            "input_well.delay.tip",
-            &[
-                ("own", &format!("{own_ms:.1}")),
-                ("wait", &format!("{:.1}", ms(app, i64::from(wait)))),
-                ("take", &format!("{:.1}", ms(app, take))),
-            ],
+        hint::set_text(
+            ui.ctx(),
+            &t("input_well.delay.title"),
+            &figures.tip(),
+            Caps::NONE,
         );
-        hint::set_text(ui.ctx(), &t("input_well.delay.title"), &body, Caps::NONE);
+    }
+    if !never {
+        egui::Popup::from_response(&cr)
+            .open_memory(cr.clicked().then_some(egui::SetOpenCommand::Toggle))
+            .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+            .frame(crate::views::record_options::frame_for(s))
+            .gap(4.0)
+            .show(|ui| {
+                let (v, end) = offset_popover(ui, strip, &figures);
+                if v.is_some() {
+                    out.delay = v;
+                }
+                out.delay_end |= end;
+            });
     }
     out
 }
@@ -354,6 +576,31 @@ pub fn act(app: &mut CantusApp, strip: StripId, out: Out) {
             app.exec(cmd);
         }
     }
+    if let Some(cmd) = delay_command(app.project(), strip, out.delay) {
+        app.exec_merging(cmd, delay_key(strip));
+    }
+    if out.delay_end {
+        app.end_gesture();
+    }
+}
+
+/// The offset set, as a command (`None` when it changes nothing).
+pub fn delay_command(
+    p: &cantus_core::Project,
+    strip: StripId,
+    v: Option<f32>,
+) -> Option<cantus_core::Command> {
+    let v = v?;
+    let now = p.strip(strip)?.delay_ms;
+    (v != now).then_some(cantus_core::Command::SetStripDelay {
+        id: strip,
+        delay_ms: v,
+    })
+}
+
+/// A drag of the offset merges into one undo step.
+pub fn delay_key(strip: StripId) -> cantus_core::MergeKey {
+    cantus_core::MergeKey::of(&("strip-delay", strip.0))
 }
 
 /// The strip's output at the insert panel's foot (FL's): where it goes, a list of the
@@ -449,6 +696,9 @@ pub struct WellFace {
     /// *In 1*, *In 1-2*, the channel's name; *—* on an instrument's strip; *+ In* on an
     /// empty one.
     pub text: String,
+    /// What it shows where `text` does not fit whole (a channel's own name → *In 3*;
+    /// *+ In* → *+*): a word is never cut (ADR 0175).
+    pub short: String,
     /// The text is a placeholder (*—*, *+ In*): the quiet ink.
     pub quiet: bool,
     /// Something on the strip can be armed (a recording track).
@@ -512,24 +762,40 @@ pub fn paint_well(b: &mut Brush, s: &Style, r: Rect, face: &WellFace, hot: (bool
         Fill::Solid(if hot.1 { pal.well_hi } else { pal.well }),
     );
     let cy = w.center().y;
-    let chev = pos2(w.right() - s.s(7.0), cy);
-    crate::kit::well::chevron(
-        b,
-        chev,
-        s.s(5.0),
-        s.s(3.0),
-        false,
-        s.s(1.0),
-        if hot.1 { pal.ink1 } else { pal.ink3 },
-    );
+    // The words whole: the text, else its short form; the chevron gives way before a
+    // word is cut (ADR 0175).
+    let x0 = w.left() + s.s(5.0);
+    let with_chev = (w.right() - s.s(12.0)) - x0;
+    let bare = (w.right() - s.s(4.0)) - x0;
+    let fits = |words: &str, room: f32| look::width_of(b.ctx(), s, words, 10.5, W::Regular) <= room;
+    let (words, chevron) = if fits(&face.text, with_chev) {
+        (face.text.as_str(), true)
+    } else if fits(&face.short, with_chev) {
+        (face.short.as_str(), true)
+    } else if fits(&face.short, bare) {
+        (face.short.as_str(), false)
+    } else {
+        ("", false)
+    };
+    if chevron {
+        crate::kit::well::chevron(
+            b,
+            pos2(w.right() - s.s(7.0), cy),
+            s.s(5.0),
+            s.s(3.0),
+            false,
+            s.s(1.0),
+            if hot.1 { pal.ink1 } else { pal.ink3 },
+        );
+    }
     look::say(
         b,
         s,
-        &face.text,
-        w.left() + s.s(5.0),
+        words,
+        x0,
         cy + s.s(4.0),
         Align2::LEFT_BOTTOM,
-        (chev.x - s.s(5.0)) - (w.left() + s.s(5.0)),
+        if chevron { with_chev } else { bare } + 1.0,
         10.5,
         W::Regular,
         if face.quiet { pal.ink3 } else { pal.ink1 },
@@ -560,6 +826,21 @@ pub fn paint_well(b: &mut Brush, s: &Style, r: Rect, face: &WellFace, hot: (bool
     }
 }
 
+/// An input by its numbers alone (*In 3*, *In 3-4*), whatever the interface calls it.
+pub fn numbered(i: &cantus_core::TrackInput) -> String {
+    let n = u32::from(i.first) + 1;
+    if i.stereo {
+        format!("{} {n}-{}", t("rec.in"), n + 1)
+    } else {
+        format!("{} {n}", t("rec.in"))
+    }
+}
+
+/// Every part of every row drawn last frame (the shots' map judges these regions).
+pub fn drawn_all() -> Vec<Rect> {
+    DRAWN.with(|d| d.borrow().iter().map(|x| x.3).collect())
+}
+
 /// The well's face for `strip` now.
 pub fn well_face(app: &CantusApp, strip: StripId) -> Option<WellFace> {
     let here = super::of(app.project(), strip);
@@ -585,8 +866,14 @@ pub fn well_face(app: &CantusApp, strip: StripId) -> Option<WellFace> {
         }
         _ => 0.0,
     };
+    let short = match (&here.input, here.kind) {
+        (Some(i), _) => numbered(i),
+        (None, Kind::Empty) if !quiet || text == t("input_well.add") => "+".to_string(),
+        _ => text.clone(),
+    };
     Some(WellFace {
         text,
+        short,
         quiet,
         armable: here.input.is_some(),
         armed: here.armed,

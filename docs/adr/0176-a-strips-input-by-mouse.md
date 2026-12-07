@@ -1,6 +1,6 @@
 # ADR 0176 — A strip's input, by mouse, at a glance
 
-**Status:** Draft (round 46, `input-well`) — §3 and §4 wait for the owner's word ·
+**Status:** Accepted (round 46, `input-well`; §3 and §4 decided by the integrator on 2026-12-06 pending the owner's look) · **Schema:** 97 ·
 **Date:** 2026-12-06 · **Extends:** ADR 0025 (recording audio), ADR 0118 (record before or
 after the effects), ADR 0018 / 0022 (delay compensation) · **Stands beside:** ADR 0024 (the
 hand-drawn kit), ADR 0177 (a new look is a setting) · **Owner:** BACKLOG §6l.F item 43, asked
@@ -57,35 +57,53 @@ already records from (the same channels, or overlapping: *In 1* is taken by a tr
 (two strips may record one input). The panel, the inspector, the strip's well and the strip's
 right-click menu all show this list (the kit's menus gained `with_taken_rows`, additive).
 
-### 3. A strip with no audio track — **owner to confirm**
+### 3. A strip with no audio track (the integrator's word for the owner, 2026-12-06)
 
-- **An empty strip** (nothing plays into it): an input picked makes, in one undo step (one
-  `InsertTrack`), an audio track on that strip with that input, armed, monitoring *Auto*,
-  named after the input, placed in the arrangement where the desk's order puts it.
-- **A strip with only instrument tracks** — *draft:* the same: an audio track is added on that
-  strip beside the instrument, which keeps playing and keeps recording notes. The strip then
-  sums both, as FL's insert sums its input with what is routed to it. *Rejected:* setting the
-  input on the instrument's track, which would turn its recording from notes to audio and
-  surprise. *Also possible:* a new strip for the input (the instrument's strip untouched).
+An input picked on a strip with no audio track makes, in one undo step (one `InsertTrack`),
+an audio track on that strip with that input, armed, monitoring *Auto*, named after the
+input, placed in the arrangement where the desk's order puts it. That holds for an **empty
+strip** and for a **strip with only instrument tracks**: the audio track goes beside the
+instrument, which keeps playing and keeps recording notes; the strip sums both, as FL's insert
+sums its input with what is routed to it. *Rejected:* setting the input on the instrument's own
+track (its recording would turn from notes to audio, a surprise); a new strip of its own (the
+strip the user pointed at would not get the input). A bus or a return is an empty strip for
+this rule; its well shows *—*.
 
-### 4. Delay compensation: shown, or also set by hand — **owner to confirm**
+### 4. Delay compensation: shown, and an offset by hand (schema 97)
 
-- *Draft (built):* the row shows the measured delay (§1) and explains it; nothing is stored.
-- *Possible:* a per-strip **manual offset** (FL's blue state), −100…+100 ms, a stored field
-  (`MixerStrip::delay_ms`, schema 97) applied by delay compensation — a positive offset a delay
-  line on the strip, a negative one reported as extra latency so every other path waits. It
-  aligns a mic placed far from another, or a plug-in that misreports its latency; Cubase,
-  Logic, Pro Tools, REAPER and Studio One have it per track. It touches the engine's delay
-  compensation (`processor_snap.rs`), not this builder's file.
+- **Shown:** the clock's figure is the strip's own plug-in delay — what its inserts delay it,
+  compensated (every other path waits): grey at 0, the automation hue above (FL's orange).
+  Its tip: that delay, what enters the strip waits, and how far a take recorded now is moved
+  back (`RecordLatency::total`). The numbers are the engine's: `Meters::strip_own` and
+  `strip_wait`, per strip, from the processor's plan.
+- **An offset by hand** (FL's blue state; Cubase's, Logic's, Pro Tools', REAPER's and Studio
+  One's track delay): `MixerStrip::delay_ms`, −100…+100 ms (`STRIP_DELAY_MAX_MS`),
+  `#[serde(default, skip_serializing_if = zero)]`, `Command::SetStripDelay` with its exact
+  inverse (merged while dragged), `migrate_96_to_97` writes nothing, `fixtures/v97.cantus`
+  plays its first strip 12.5 ms later. A click on the clock opens it: the figures, the value
+  typed (`+12.5`, `-3`, `−3 ms`), a bipolar bar (a drag; a double-click puts 0 back). The clock
+  shows the offset in the accent while one is set.
+- **How the engine plays it** (`processor_snap::compensate`, lines marked): the offset in
+  frames (`round(ms × rate / 1000)`) changes only the plan.
+  - A **later** strip (+d): its output and send lines are d longer than its target asks.
+    Nothing else waits, so the total latency does not change.
+  - An **earlier** strip (−a): it is waited for as if it left a frames later, so every other
+    path is held back by a and the total latency grows by a. Its own lines are a shorter.
+  - The strip's own tap (`strip_post`), the after-effects take and the keys it feeds are
+    unchanged.
+  - A take is moved back by the recording latency, which includes an earlier strip's a.
+  - A freeze keeps the offset (it is the output line, after the render). A stem of the
+    strip is its sound without the offset (written down as a known limit).
+- **0 touches nothing**: the lines are those planned before, to the bit.
 
-### 5. The well on every strip — a setting, off by default (to build)
+### 5. The well on every strip — a setting, off by default
 
 Settings ▸ Appearance ▸ *Strip input well*: Hidden (default) | Shown, with what it changes and a
 live preview (ADR 0177 §7). Shown: under the strip's head, the arm dot and a well showing
 *In 1*, *In 1-2*, *—* on an instrument's strip, *+ In* on an empty one, and a 2-px input meter
 under it while armed (mock-up m1).
 
-### 6. *Add inputs…* (to build)
+### 6. *Add inputs…*
 
 In the mixer's **+** menu and the add-track menu: tick several inputs (mono or pairs, grouped as
 §2), get one strip and one armed audio track per input, named after it — one undo step (a

@@ -120,6 +120,7 @@ pub fn input_well(p: &Painter, r: Rect, s: &Style, choice: more::InputWell) {
                 );
                 let face = WellFace {
                     text: text.clone(),
+                    short: if i == 2 { "+".into() } else { text.clone() },
                     quiet: *quiet,
                     armable: i == 0,
                     armed: *armed,

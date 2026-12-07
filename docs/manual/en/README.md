@@ -449,6 +449,42 @@ insert's delay is taken out. Two things to know: the inserts hear the input only
 monitored (*Auto* or *On*), and they work on everything the strip carries at that moment. The
 choice is saved with the song, per track; one undo step.
 
+### An input on a mixer strip, and several at once  <!-- r46:input-well -->
+
+*(Round 46, ADR 0176.)* The selected strip's input is always in sight, as on FL Studio's
+insert panel: at the top of the mixer's **insert panel** (the desk's ▾ menu ▸ *Insert panel*)
+and under the strip's source in the **inspector**. The row reads left to right:
+
+- **the pickup** — a line through a box (the strip's effects) with the take's dot before or
+  after it: a click switches between recording the input as it arrives (*before the effects*,
+  the default) and what leaves the strip's effects (*after*; monitoring must be on);
+- **the input** — *In 1*, *In 1-2* or your channel's name; a click opens the inputs grouped
+  as FL groups them: the pairs under *<interface> · stereo*, each channel under
+  *<interface> · mono*, an input another strip already records from dimmed with that strip's
+  name, then *(none)* and *Channels & routing…* to name the channels;
+- **the delay compensation** — a clock and how much the strip's effects delay it (Cantus holds
+  every other path back by as much). A click sets the strip's own **offset** by hand,
+  −100 to +100 ms (type it, drag the bar, double-click for 0): positive plays the strip later
+  than the mix, negative earlier — to line up a microphone placed far from another, or a
+  plug-in that misreports its delay. Its tip says how far a take recorded now is moved back.
+
+The insert panel's foot has the strip's **output** (the master or another strip).
+
+**An empty strip** takes an input too: pick one and Cantus makes an audio track on that strip
+with that input, armed, monitoring on *Auto* and named after the input — one undo step. On a
+strip that has only an instrument, the audio track is added beside it (the instrument keeps
+playing and recording notes). The strip's right-click menu ▸ *Recording* ▸ *Input* has the
+same list.
+
+**Several inputs at once** (a band, a choir): the mixer's ▾ menu ▸ *Add inputs…*, or the
+**+** above the track headers ▸ *Add inputs…*: tick the inputs (mono channels or pairs) and
+click *Add n audio tracks* — one strip and one armed audio track each, named after its input,
+in one undo step.
+
+**A well on every strip** (Settings ▸ Appearance ▸ *Strip input well*, off by default): under
+each strip's head, its arm dot and its input (*—* on an instrument's strip, *+ In* on a free
+one), with the input's level under it while armed. A click opens the same list.
+
 ### Recording options
 
 The ▾ beside the record key (or right-click it) opens **Recording options**:
