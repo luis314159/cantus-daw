@@ -159,15 +159,36 @@ fn shoot(dir: &Path, tmp: &Path, name: &str, dark: bool, size: (f32, f32), zoom:
     let (w, h) = size;
     let points = egui::vec2(w / zoom, h / zoom);
     let path = dir.join(format!("{name}.png"));
+    // The made clip's render in, so the picture draws it (not the source while it waits).
+    if panel {
+        app.sync_engine();
+        // An offline compile attaches the made clip's render (and waits for it).
+        let project = app.project().clone();
+        let _ = app.engine.compile_for_render(&project, 1);
+    }
     raster::keep_shapes(opts.map);
     raster::shoot(&ctx, points, zoom, 8, Some(&path), |root| app.frame(root));
     if opts.map {
         let shapes = raster::take_shapes();
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, points);
+        // The panel: the topmost window (the dialogs' order).
         let focus = ctx
-            .memory(|m| m.area_rect(egui::Id::new("cantus-clip-make")))
+            .memory(|m| {
+                m.areas()
+                    .top_layer_id(egui::Order::Foreground)
+                    .and_then(|l| m.area_rect(l.id))
+            })
             .unwrap_or(screen);
-        map::write(&path, &shapes, zoom, focus.intersect(screen));
+        // What lies under the dialogs' scrim (the window behind the panel, dimmed) is not
+        // the panel's: only the shapes painted after the scrim are judged.
+        let from = shapes
+            .iter()
+            .rposition(|c| match &c.shape {
+                egui::Shape::Rect(r) => r.rect.contains_rect(screen.shrink(1.0)),
+                _ => false,
+            })
+            .map_or(0, |i| i + 1);
+        map::write(&path, &shapes[from..], zoom, focus.intersect(screen));
         raster::keep_shapes(false);
     }
     cantus_ui::views::clip_make_panel::close();

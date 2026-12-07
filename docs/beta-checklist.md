@@ -1576,3 +1576,12 @@ ya no aplican (el ride que se oye ahí es el grabado).
   silenciada; quítale el silencio, silencia la original y compara: debe sonar igual. **Por
   qué**: la prueba lo compara con *Pasar a audio* bit a bit, pero con tus plug-ins solo lo
   confirma tu equipo.
+- [ ] **Los otros cinco generadores, en tus tomas**: en el panel *Hacer…* prueba las pestañas
+  *Crecida invertida* (la cola crece hasta el ataque; la nota suena seca), *Downlifter*,
+  *Invertir*, *Parada de cinta* (al final se frena) y *Stutter* (el primer trozo cada vez más
+  rápido, hasta la sección). Escucha también sus presets en la página
+  (`F:\projects\cantus-work\listen\r46-clip-make\index.html`, una tabla por generador).
+  **Por qué**: las pruebas miden cada uno (la cola antes del ataque, la inversión al bit, la
+  caída a su profundidad a menos de un cent, las repeticiones en su rejilla), pero si suenan
+  bien en tu música solo lo dice tu oído. Prueba *Guardar…* un preset, cierra Cantus, ábrelo:
+  debe seguir en la lista.

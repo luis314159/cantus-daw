@@ -37,15 +37,29 @@ BACKLOG §6m item 47; the brief is `docs/round46/briefs.md` § `clip-make`.
    is (no copy); anything else is rendered first through *Clip from selection*'s path. The
    riser lands on a new track under the source, 2 bars long, ending on the next section's
    downbeat (else marker, else playhead — `make::aim_end`), and its panel opens.
-6. **The panel** (`views/clip_make_panel.rs`, `views/clip_make_rows.rs`), per the mock-up:
-   kinds, presets (a field with ‹ ›), the picture (bars, the rise, the cut on its target, the
-   silence, the level's outline), the source line, and Length / Pitch / Filter / Space / Width /
-   End. A fresh riser's *Cancel* undoes its making; *Create the clip* keeps it; *Listen* plays
-   from its start. Look changes wait for the owner's word: the picture draws the outline, not
-   yet the render's waveform, and the presets are a stepper field rather than a list.
-7. **The listening page**: `cargo run -p cantus-engine --example riser_listen` →
-   `F:\projects\cantus-work\listen\r46-clip-make\index.html` (five presets and the downlifter
-   on a synthetic pad, sung line and drum loop).
+6. **The other generators** (`cantus_dsp::makes`, after the integrator's word: item 47 is the
+   whole set): the **reverse swell** («Crecida invertida»: the tail before the note, the note
+   dry), the **reverse** («Invertir», to the bit), the **tape stop** («Parada de cinta»: the
+   window, then the fall to its depth over its last beats) and the **stutter / gate build**
+   (the first slice on a halving grid, gated, aimed like a riser) — each with its presets
+   (`make_kinds.rs`), its tab, its DSP tests and one e2e. The six kinds' tabs are the
+   mock-up's, in its order; a tab lays its kind for the same selection
+   (`clip_make::lay_kind`, `window_at`).
+7. **The panel, rebuilt to the mock-up** (`views/clip_make_panel.rs`, `_rows.rs`, `_more.rs`,
+   `_picture.rs`; the integrator's eight points): the title carries the source; the picture
+   draws the render's waveform (the source's while the first render waits) over a bar ruler,
+   the curve with its values and a draggable middle handle (one undo step a drag), the
+   target as a badge, the cut, silence, onset or stop marked; *Oír: Resultado / Fuente*,
+   which *Escuchar* follows; the big length field with − +, *Termina en* as a list, the
+   target and the start under it; knobs with their words («Tardía», «Abierto»), the delay's
+   *Nota* list, *Final · desde 100 %*, «tiempo» under the silence; the preset list with
+   *Guardar…* (user presets per kind in `data_dir()/make-presets`, surviving a restart); the
+   status with its dot. A kit dialog window over the scrim: movable, resizable, never smaller
+   than its groups (`MIN`, shot at that size and judged by ADR 0175's checker). Comparison
+   with the mock: `docs/round46/clip-make/compare-night-es-125.png`.
+8. **The listening page**: `cargo run -p cantus-engine --example riser_listen` →
+   `F:\projects\cantus-work\listen\r46-clip-make\index.html` — every preset of all six kinds
+   (17) on a synthetic pad, sung line and drum loop, through the engine's own render.
 
 ## Provisional answers to ADR 0180's questions (one constant or preset row each)
 
