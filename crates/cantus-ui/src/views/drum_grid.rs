@@ -120,20 +120,26 @@ pub fn rows(track: &Track, clip: &Clip, all: bool, extra: &[u8]) -> Option<Vec<R
                     .filter(|_| !track.score.drum_names.iter().any(|d| d.key == key))
                 {
                     Some((_, own)) => own.clone(),
-                    None => match named.iter().find(|(k, _)| *k == key) {
-                        // The playing profile's General MIDI names (Tympanum's, Exemplar's kits)
-                        // in the same locale keys the kits' rows always used (`drums.gm.*`).
-                        Some((_, raw)) if raw == cantus_core::pads::import::gm_name(key) => {
-                            crate::i18n::t(&format!("drums.gm.{key}"))
-                        }
-                        Some((_, raw)) => super::drum_names::row_name(raw, key),
-                        None => crate::note_names::name(key), // r45:integration
-                    },
+                    None => row_name(key, &named),
                 },
                 used: used.binary_search(&key).is_ok(),
             })
             .collect(),
     )
+}
+
+/// A key's row name past Tympanum's own: the name the track or the profile gives it (General
+/// MIDI's in the interface's language), else its note name. `named` is [`names`]'s.
+pub fn row_name(key: u8, named: &[(u8, String)]) -> String {
+    match named.iter().find(|(k, _)| *k == key) {
+        // The playing profile's General MIDI names (Tympanum's, Exemplar's kits)
+        // in the same locale keys the kits' rows always used (`drums.gm.*`).
+        Some((_, raw)) if raw == cantus_core::pads::import::gm_name(key) => {
+            crate::i18n::t(&format!("drums.gm.{key}"))
+        }
+        Some((_, raw)) => super::drum_names::row_name(raw, key),
+        None => crate::note_names::name(key), // r45:integration
+    }
 }
 
 /// Tympanum's own names for its keys, from its kit's definition and the locale keys its

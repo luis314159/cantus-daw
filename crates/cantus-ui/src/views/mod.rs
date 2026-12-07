@@ -79,6 +79,7 @@ pub mod video_export; // r35:video — the video dialog (ADR 0088)
                       // Round 29 (ADR 0064): freezing and low-latency monitoring on screen.
 pub mod clipfx_settings;
 pub mod drum_grid; // r45:roll-views (ADR 0172): a kit's named rows
+pub mod drum_grid_groups; // r46:drum-song (ADR 0179): the strokes grouped under their piece
 pub mod freeze_monitor;
 pub mod freeze_view;
 pub mod mixer_inserts; // r37:finish — the insert panel (ADR 0103)

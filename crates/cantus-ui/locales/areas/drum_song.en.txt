@@ -1,2 +1,20 @@
 # Drum song blocks, Vary, fills, and articulations grouped under their piece (round 46, BACKLOG 6n items 51 and 55, ADR 0179)
 # Contract stub (r46:contract): the owner of this area fills it; every English key needs its Spanish.
+
+# The drum grid's pieces (General MIDI's keys grouped as a drummer groups them; Tympanum's own
+# come from its kit) and the strokes Tympanum's words do not name.
+drum_song.piece.kick = Kick
+drum_song.piece.snare = Snare
+drum_song.piece.hihat = Hi-hat
+drum_song.piece.ride = Ride
+drum_song.piece.conga_hi = High conga
+drum_song.piece.whistle = Whistle
+drum_song.piece.guiro = Guiro
+drum_song.piece.cuica = Cuica
+drum_song.piece.triangle = Triangle
+drum_song.stroke.std = Standard
+drum_song.stroke.acoustic = Acoustic
+drum_song.stroke.electric = Electric
+drum_song.stroke.mute = Muted
+drum_song.stroke.long = Long
+drum_song.stroke.short = Short
