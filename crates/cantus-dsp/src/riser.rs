@@ -269,7 +269,7 @@ pub fn render(window: &[&[f32]], rate: f32, riser: &Riser, len: usize, beat: f64
 }
 
 /// The source read along the pitch curve, `shape.len()` frames: `st` semitones at the end.
-fn read(window: &[&[f32]], rate: f32, voice: Voice, st: f64, shape: &[f64]) -> Vec<Vec<f32>> {
+pub(crate) fn read(window: &[&[f32]], rate: f32, voice: Voice, st: f64, shape: &[f64]) -> Vec<Vec<f32>> {
     let len = shape.len();
     let ratio = |c: f64| math::exp2(c * st / 12.0);
     match voice {
@@ -283,7 +283,21 @@ fn read(window: &[&[f32]], rate: f32, voice: Voice, st: f64, shape: &[f64]) -> V
             }
             pos.push(s);
             let need = s.ceil() as usize + 64;
-            let looped: Vec<Vec<f32>> = window.iter().map(|w| looped(w, need, rate)).collect();
+            // A read that stays inside the window takes it untouched (zeros past its end for
+            // the reader's taps); only one that passes its end loops it.
+            let reads = s.ceil() as usize;
+            let looped: Vec<Vec<f32>> = window
+                .iter()
+                .map(|w| {
+                    if reads <= w.len() {
+                        let mut v = w.to_vec();
+                        v.resize(need.max(w.len()), 0.0);
+                        v
+                    } else {
+                        looped(w, need, rate)
+                    }
+                })
+                .collect();
             if st == 0.0 {
                 return looped
                     .into_iter()

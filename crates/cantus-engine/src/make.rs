@@ -73,13 +73,20 @@ pub fn render_make(
         .map(|c| (a..b).map(|i| d.frames[i * ch + c]).collect())
         .collect();
     let refs: Vec<&[f32]> = window.iter().map(Vec::as_slice).collect();
-    let (riser, fall) = match &make.kind {
-        MakeKind::Riser(r) => (r, false),
-        MakeKind::Downlifter(r) => (r, true),
-    };
     let len = make.frames(rate);
     let beat = make.beat_s * f64::from(rate);
-    let [l, r] = cantus_dsp::riser::render(&refs, rate as f32, &riser.dsp(fall), len, beat);
+    let sr = rate as f32;
+    let [mut l, mut r] = match &make.kind {
+        MakeKind::Riser(x) => cantus_dsp::riser::render(&refs, sr, &x.dsp(false), len, beat),
+        MakeKind::Downlifter(x) => cantus_dsp::riser::render(&refs, sr, &x.dsp(true), len, beat),
+        MakeKind::Swell(x) => cantus_dsp::makes::swell(&refs, sr, &x.dsp(), beat),
+        MakeKind::Reverse => cantus_dsp::makes::reverse(&refs),
+        MakeKind::TapeStop(x) => cantus_dsp::makes::tape_stop(&refs, sr, &x.dsp(), len, beat),
+        MakeKind::Stutter(x) => cantus_dsp::makes::stutter(&refs, &x.dsp(), len, beat),
+    };
+    // Exactly the clip's length (a window-long kind's, resampled, may differ by a frame).
+    l.resize(len, 0.0);
+    r.resize(len, 0.0);
     let mut frames = Vec::with_capacity(len * 2);
     for i in 0..len {
         frames.push(l[i]);
@@ -428,5 +435,14 @@ impl Renders {
 
     pub fn pending(&self) -> usize {
         self.pending.len()
+    }
+
+    /// The newest render `clip` played (the panel draws its waveform).
+    pub fn latest(&self, clip: ClipId) -> Option<Arc<SampleData>> {
+        self.last
+            .get(&clip)?
+            .iter()
+            .find_map(|k| self.done.get(k))
+            .cloned()
     }
 }

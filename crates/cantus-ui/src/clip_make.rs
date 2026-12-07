@@ -187,15 +187,17 @@ pub fn commit(app: &mut CantusApp, prepared: crate::bounce::Prepared, wav: PathB
             clip
         }
         Then::Riser => {
-            let end_of_pick = prepared.start + length;
-            let (frames_from, frames_to) = (0i64, frames as i64);
-            riser_clip(
+            let anchor = (prepared.start, prepared.start + length);
+            let bars = cantus_core::make::PRESETS[0].bars;
+            made_clip(
                 app,
                 &project,
                 source_id,
-                (frames_from, frames_to),
+                (0, frames as i64),
                 prepared.rate,
-                end_of_pick,
+                anchor,
+                default_riser(),
+                bars,
                 name,
             )
         }
@@ -223,32 +225,90 @@ pub fn commit(app: &mut CantusApp, prepared: crate::bounce::Prepared, wav: PathB
     app.say_done(text, prepared.late_render);
 }
 
-/// A made riser over `from` (frames of the source `source`, at `rate`), ending where
-/// *Make…* aims after `after` ([`cantus_core::make::DEFAULT_AIM`]), the default bars long.
-pub fn riser_clip(
+/// Where a made clip of `kind` goes for a selection `anchor` (its first and last tick):
+/// `(start, length, seconds, beat_s)`. A kind measured in bars ends on `aim`'s target after
+/// the selection (else right after it); a window-long kind lies where the selection plays
+/// (a swell's tail before it). `window_s` is the window's length in seconds.
+pub fn place(
+    project: &cantus_core::Project,
+    playhead: Ticks,
+    anchor: (Ticks, Ticks),
+    kind: &MakeKind,
+    bars: u32,
+    window_s: f64,
+    aim: cantus_core::make::Aim,
+) -> (Ticks, Ticks, f64, f64) {
+    let tm = project.tempo_map();
+    match kind.kind().length() {
+        cantus_core::make::Length::Bars => {
+            let bar = project.time_signature.ticks_per_bar();
+            let len = Ticks(bar.0 * i64::from(bars.max(1)));
+            let end = cantus_core::make::aim_end(project, anchor.1, playhead, aim)
+                .unwrap_or(anchor.1 + len);
+            let start = (end - len).max(Ticks::ZERO);
+            let end = start + len;
+            let seconds = tm.seconds_at(end.0 as f64) - tm.seconds_at(start.0 as f64);
+            let beat_s = 60.0 / tm.bpm_at(start.0 as f64).max(1.0);
+            (start, len, seconds, beat_s)
+        }
+        cantus_core::make::Length::Window => {
+            let beat_s = 60.0 / tm.bpm_at(anchor.0 .0 as f64).max(1.0);
+            let (pre, body) = match kind {
+                MakeKind::Swell(s) => (s.beats * beat_s, if s.with_note { window_s } else { 0.0 }),
+                _ => (0.0, window_s),
+            };
+            let at = tm.seconds_at(anchor.0 .0 as f64);
+            let start = Ticks(tm.tick_at_seconds((at - pre).max(0.0)).round() as i64);
+            let seconds = pre + body;
+            let end = tm.tick_after_seconds(start.0 as f64, seconds).ceil() as i64;
+            (start, Ticks((end - start.0).max(1)), seconds, beat_s)
+        }
+    }
+}
+
+/// The selection a made clip was made for, read back from where it lies (the panel's tabs
+/// lay another kind for the same selection).
+pub fn anchor_of(project: &cantus_core::Project, clip: &cantus_core::Clip, make: &Make) -> (Ticks, Ticks) {
+    let tm = project.tempo_map();
+    match &make.kind {
+        MakeKind::Swell(s) => {
+            let at = tm.tick_after_seconds(clip.start.0 as f64, s.beats * make.beat_s).round() as i64;
+            (Ticks(at), clip.end())
+        }
+        MakeKind::Reverse | MakeKind::TapeStop(_) => (clip.start, clip.end()),
+        _ => (clip.start, clip.end()),
+    }
+}
+
+/// A made clip of `kind` over `from` (frames of `source`, whose own rate is `source_rate`),
+/// for the selection `anchor`, `bars` long when its kind is measured in bars.
+#[allow(clippy::too_many_arguments)]
+pub fn made_clip(
     app: &mut CantusApp,
     project: &cantus_core::Project,
     source: AudioSourceId,
     from: (i64, i64),
-    _rate: u32,
-    after: Ticks,
+    source_rate: u32,
+    anchor: (Ticks, Ticks),
+    kind: MakeKind,
+    bars: u32,
     name: String,
 ) -> cantus_core::Clip {
-    let preset = &cantus_core::make::PRESETS[0];
-    let bar = project.time_signature.ticks_per_bar();
-    let len = Ticks(bar.0 * i64::from(preset.bars));
+    let window_s = (from.1 - from.0) as f64 / f64::from(source_rate.max(1));
     let playhead = app.engine.position();
-    let end = cantus_core::make::aim_end(project, after, playhead, cantus_core::make::DEFAULT_AIM)
-        .unwrap_or(after + len);
-    let start = (end - len).max(Ticks::ZERO);
-    let end = start + len;
-    let tm = project.tempo_map();
-    let seconds = tm.seconds_at(end.0 as f64) - tm.seconds_at(start.0 as f64);
-    let beat_s = 60.0 / tm.bpm_at(start.0 as f64).max(1.0);
-    let mut clip = app.bus.new_clip(name, start, end - start);
+    let (start, len, seconds, beat_s) = place(
+        project,
+        playhead,
+        anchor,
+        &kind,
+        bars,
+        window_s,
+        cantus_core::make::DEFAULT_AIM,
+    );
+    let mut clip = app.bus.new_clip(name, start, len);
     let mut region = cantus_core::AudioRegion::of(source);
     region.make = Some(Box::new(Make {
-        kind: MakeKind::Riser((preset.settings)()),
+        kind,
         from,
         seconds,
         beat_s,
@@ -257,9 +317,9 @@ pub fn riser_clip(
     clip
 }
 
-/// The default riser's settings (the first preset's).
-pub fn default_riser() -> RiserSettings {
-    (cantus_core::make::PRESETS[0].settings)()
+/// The default riser (the first preset's).
+pub fn default_riser() -> MakeKind {
+    cantus_core::make::Kind::Riser.default_make()
 }
 
 /// The clip a made clip's panel edits, if it is still there and still made.
@@ -319,7 +379,7 @@ impl CantusApp {
         };
         if let Pick::Time(a, b, _) = pick {
             if let Some((source, from)) = plain_window(self, track, a, b) {
-                return lay_riser(self, track, source, from, b);
+                return lay_riser(self, track, source, from, (a, b));
             }
         }
         self.clip_from(track, pick);
@@ -332,7 +392,7 @@ pub(crate) fn lay_riser(
     track: TrackId,
     source: AudioSourceId,
     from: (i64, i64),
-    after: Ticks,
+    anchor: (Ticks, Ticks),
 ) {
     let project = app.project().clone();
     let Some(orig) = project.track(track).cloned() else {
@@ -342,7 +402,8 @@ pub(crate) fn lay_riser(
     let rate = project
         .audio_source(source)
         .map_or(48_000, |s| s.sample_rate);
-    let clip = riser_clip(app, &project, source, from, rate, after, name.clone());
+    let bars = cantus_core::make::PRESETS[0].bars;
+    let clip = made_clip(app, &project, source, from, rate, anchor, default_riser(), bars, name.clone());
     let mut nt = app.bus.new_track(name);
     nt.color = orig.color;
     nt.strip = orig.strip;

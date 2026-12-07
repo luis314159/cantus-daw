@@ -982,6 +982,11 @@ impl SampleCache {
         self.make.pending() == 0
     }
 
+    /// r46:clip-make — the newest render a made clip played (its panel's waveform).
+    pub fn make_render(&self, clip: cantus_core::ClipId) -> Option<Arc<SampleData>> {
+        self.make.latest(clip)
+    }
+
     /// r46:clip-make — made clips' renders waiting or being made.
     pub fn make_pending(&self) -> usize {
         self.make.pending()
