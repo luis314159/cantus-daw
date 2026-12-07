@@ -299,6 +299,13 @@ fn menus(app: &mut CantusApp, ui: &mut Ui, r: Rect, s: &Style) {
                 .align(egui::RectAlign::BOTTOM_START)
                 .align_alternatives(&[])
                 .gap(BAR_MENU_GAP)
+                // r46:grooves — View turns to its *Panels ▸* page in place: a click inside it
+                // does not close it (each of its rows closes it as it runs).
+                .close_behavior(if i == 3 {
+                    egui::PopupCloseBehavior::CloseOnClickOutside
+                } else {
+                    egui::PopupCloseBehavior::CloseOnClick
+                })
                 .show(|ui| menu_body(app, ui, i, room, resp.clicked()));
         }
     }
