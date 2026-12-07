@@ -201,6 +201,66 @@ pub fn display_name(g: &DrumGroove) -> String {
     g.name.clone()
 }
 
+/// What a search reads of a groove, in both languages: its name, id, style, section (and
+/// its other words: `grooves.kind.<id>.words`) and tags — the built-in ones' locale names and
+/// the words they carry; a saved groove's name as the user typed it.
+pub fn search_text(g: &DrumGroove) -> String {
+    use crate::i18n::{t_in, Locale};
+    let mut s = format!(
+        "{} {} {} {}",
+        g.name,
+        g.id,
+        g.meta.style,
+        g.meta.tags.join(" ")
+    );
+    for l in [Locale::En, Locale::Es] {
+        let mut add = |key: &str| {
+            if crate::i18n::has(l, key) {
+                s.push(' ');
+                s.push_str(&t_in(l, key));
+            }
+        };
+        if !g.is_mine() {
+            add(&format!("grooves.name.{}", g.id.replace(['/', '-'], "_")));
+        }
+        add(&cantus_core::drumgroove_lib::style_label_key(&g.meta.style));
+        let kind = g.meta.kind.label_key();
+        add(&kind);
+        add(&format!("{kind}.words"));
+        add(&format!("grooves.feel.{}", g.meta.feel.family()));
+        for tag in &g.meta.tags {
+            add(&format!("grooves.tag.{}", tag.replace(['-', '.'], "_")));
+        }
+    }
+    s.to_lowercase()
+}
+
+/// Whether every word of `text` is in a groove's [`search_text`], accents aside (no
+/// words: every groove).
+pub fn matches_words(g: &DrumGroove, text: &str) -> bool {
+    let words: Vec<String> = text.split_whitespace().map(fold).collect();
+    if words.is_empty() {
+        return true;
+    }
+    let hay = fold(&search_text(g));
+    words.iter().all(|w| hay.contains(w.as_str()))
+}
+
+/// Lower case, the Spanish accents taken off (so «tambo» finds «tambó», «guiro» «güiro»).
+fn fold(s: &str) -> String {
+    s.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'á' | 'à' | 'ä' | 'â' => 'a',
+            'é' | 'è' | 'ë' | 'ê' => 'e',
+            'í' | 'ì' | 'ï' | 'î' => 'i',
+            'ó' | 'ò' | 'ö' | 'ô' => 'o',
+            'ú' | 'ù' | 'ü' | 'û' => 'u',
+            c => c,
+        })
+        .collect()
+}
+
 /// The notes a groove writes on a track's kit, from `origin` (content ticks of a clip).
 fn notes_for(
     app: &mut CantusApp,
@@ -440,6 +500,37 @@ mod tests {
                 _ => None,
             })
             .all(|g| g.is_fill()));
+    }
+
+    #[test]
+    fn a_search_finds_grooves_in_either_language() {
+        let lib = GrooveLib::builtin();
+        let find = |w: &str| -> Vec<&str> {
+            lib.all()
+                .iter()
+                .filter(|g| matches_words(g, w))
+                .map(|g| g.id.as_str())
+                .collect()
+        };
+        // «estribillo» and "chorus" find the choruses; «aro cruzado» the cross-stick ones.
+        let es = find("estribillo");
+        assert!(
+            !es.is_empty()
+                && es.iter().all(|id| lib.get(id).unwrap().meta.kind
+                    == cantus_core::drumgroove::SectionKind::Chorus)
+        );
+        let en = find("chorus");
+        assert!(
+            es.iter().all(|id| en.contains(id)),
+            "every chorus by its English word too"
+        );
+        assert!(find("aro cruzado").contains(&"rock/verse-c"));
+        assert!(find("cross-stick").contains(&"rock/verse-c"));
+        // Accents aside: «guiro» finds the güiro.
+        assert!(find("guiro").contains(&"cumbia/intro-b"));
+        // A Spanish style name.
+        assert!(find("alabanza").iter().all(|id| id.starts_with("worship")));
+        assert!(matches_words(lib.get("rock/verse-a").unwrap(), ""));
     }
 
     #[test]

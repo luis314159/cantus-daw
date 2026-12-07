@@ -26,7 +26,7 @@ fn find_schema() -> Value {
             "feel": {"enum": ["straight", "swing", "shuffle"]},
             "tempo": {"type": "number", "minimum": 20, "maximum": 400, "description": "Only grooves written for this tempo, BPM."},
             "fill_length": {"enum": ["beat", "half", "bar", "2bars"], "description": "Only fills of this length (implies kind fill)."},
-            "text": {"type": "string", "description": "Words that must each be in the name, id or tags."},
+            "text": {"type": "string", "description": "Words that must each be in the name, id, style, section or tags, in English or Spanish."},
             "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 40}
         }),
         &[],
@@ -81,10 +81,8 @@ fn parse_meter(s: &str) -> Res<TimeSignature> {
 fn find_grooves(_cx: &ToolCx<'_>, a: &Value) -> Res<Value> {
     let a = A(a);
     let lib = library();
-    let mut f = Filter {
-        text: a.opt_str("text")?.unwrap_or("").to_string(),
-        ..Filter::default()
-    };
+    let mut f = Filter::default();
+    let words = a.opt_str("text")?.unwrap_or("").to_string();
     f.style = a.opt_str("style")?.map(str::to_string);
     f.kind = match a.opt_str("kind")? {
         Some(k) => Some(
@@ -126,6 +124,7 @@ fn find_grooves(_cx: &ToolCx<'_>, a: &Value) -> Res<Value> {
         .search(&f)
         .into_iter()
         .filter(|g| fill.is_none_or(|l| g.length == l.ticks(g.meta.meter)))
+        .filter(|g| crate::grooves::matches_words(g, &words))
         .collect();
     let total = hits.len();
     let mut out = json!({

@@ -137,8 +137,15 @@ impl CantusApp {
 /// shelf of styles with their counts; an open style (or any style while words are
 /// searched) lists its grooves by section kind, fills last.
 pub fn rows(lib: &GrooveLib, st: &GrooveBrowser, bpm: f64) -> Vec<Row> {
-    let f = st.filter(bpm);
-    let hits: Vec<&DrumGroove> = lib.search(&f);
+    // The words are matched here, in both languages (a Spanish user's «estribillo», an
+    // English user's "chorus"); the rest of the filter is the library's.
+    let mut f = st.filter(bpm);
+    let words = std::mem::take(&mut f.text);
+    let hits: Vec<&DrumGroove> = lib
+        .search(&f)
+        .into_iter()
+        .filter(|g| crate::grooves::matches_words(g, &words))
+        .collect();
     let searching = !st.text.trim().is_empty();
     let mut out = Vec::new();
     let mine: Vec<&&DrumGroove> = hits.iter().filter(|g| g.is_mine()).collect();
