@@ -72,9 +72,71 @@ ADR 0179 · schema 99 · branch `r46/drum-song`. Built on `grooves`' types (merg
   - A click opens its settings: the groove (‹ › and a list), Vary as −3 … +3, Fill every
     No/4/8, the length, the crash. Every change lays the block again in one undo step.
 
-## Tests and results
+## Tests and results (Windows; the machine shared with three builders)
 
-(Filled at the end; see the final report.)
+**New tests:**
+- `cantus-ui` lib `drum_grid_groups`: 8 tests.
+- `cantus-ui` e2e `drum_grouped`: 6 tests — folded rows and the legend; the main stroke or
+  the brush's; moving keeps the stroke; the fold mark in one undo step, a head takes no
+  note, undone to the bit; one row per stroke is round 45's grid; the setting and the
+  brush survive a restart; a hosted GM kit groups its hats.
+- `cantus-ui` e2e `drum_song_e2e`: 2 tests.
+  - The main one goes through `CantusApp::assemble` and the engine's offline render:
+    1. A part is made from intro, verse and chorus sections.
+    2. The kick and snare onsets are heard where the grooves put them.
+    3. *Vary* +2 and *Fill every 4* on the verse change only the verse: the intro's and
+       the chorus's notes are equal, and the intro's sound is equal to the bit. The
+       fills end on bars 8 and 12.
+    4. A chorus clip made unique and edited survives its block being laid again, and
+       *Back to the block's groove* undoes cleanly.
+    5. Everything undone back to the bit.
+  - The second: the part round-trips through the file format.
+- `cantus-core` `drumsong`: 8 tests — Vary on every built-in groove at every amount
+  (backbeat, downbeat, monotonic density, the seed); fills every four bars of a bar and of
+  a beat, with the crash after; same-named sections in one link group; a hand edit kept
+  and laid again by force; one undo step; invalid parts refused.
+- `cantus-core` undo fuzz: `drum_parts_laid_from_sections_undo_and_redo_among_the_others`
+  (40 seeds × 80 steps, linked clips checked after every step). The score-settings arm
+  draws `drum_folds`.
+- `cantus-project` `format`: `schema_99_keeps_the_drum_grids_folds`; the newest-fixture
+  tests now read `v99.cantus`.
+
+**Suites:**
+- The whole `cantus-ui` through `tools/test/ui-batches.sh`: 441 binaries, 3 345 passed,
+  0 failed, 60 ignored.
+- `cantus-core` and `cantus-project` whole (`--no-fail-fast`): 1 302 passed, 0 failed,
+  3 ignored.
+- `clippy --all-targets` with `RUSTFLAGS=-D warnings` on `cantus-core`, `cantus-project`
+  and `cantus-ui`: clean.
+- `rustfmt --check` on every file changed: clean.
+
+**Shots** (`docs/round46/drum-song/shots/`, 40 of them, via `cargo run -p cantus-ui
+--example shoot_drum_song`): `grid-folded`, `grid-unfolded`, `grid-strokes`, `blocks`,
+`blocks-open`, each in Night and Paper, English and Spanish, 100 and 125 %.
+
+**Listening:** `F:\projects\cantus-work\listen\r46-drum-song\index.html` and
+`drum-song-vary-fills.wav` (40 s; `tools/drums/listen.sh`).
+
+## Notes for the integrator
+
+- **Schema 99** is written with placeholder migrations for 97 (input-well) and 98
+  (grooves); renumber them at merge. Grooves' commit `ba007d0f1` (merged here) carries no
+  schema.
+- **The user's saved grooves.** `drum_blocks::library()` is `GrooveLib::builtin()` today.
+  Once grooves' later commits are merged, it should become
+  `GrooveLib::builtin().with(crate::grooves::load_user_from(&crate::grooves::user_dir()))`:
+  one function, so a block can take a saved groove. It is not done here because those
+  commits are not on this branch.
+- **Lines in files I don't own** (all marked `// r46:drum-song`):
+  - `piano_roll.rs`, `piano_roll_paint.rs`, `piano_roll_tech.rs`, `piano_roll_scale.rs`;
+  - `arrangement.rs`, `arrangement_folders.rs`, `arrangement_auto.rs`,
+    `arrangement_takes.rs`, `arrangement_headers.rs`, `arrangement_menus.rs`;
+  - `views/mod.rs`;
+  - `cantus-core` `command.rs`, `model.rs`, `lib.rs`, `notation.rs`, `freeze_guard.rs`;
+  - `tests/undo_invariants.rs`, `cantus-project` `format.rs` and `write_fixture.rs`;
+  - `tests/roll_fix_ui.rs`: its harness holds round 45's one-row-per-stroke setting.
+- **«a mano»** is drawn in the theme's `highlight` token. The kit has no amber token;
+  `highlight` is blue in Slate Lapis.
 
 ## Verified only in emulation
 
