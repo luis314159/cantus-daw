@@ -1,0 +1,167 @@
+# ADR 0178 — A drum groove library of our own, and saved grooves
+
+**Status:** Draft (round 46, the `grooves` builder; the user-facing word waits for the owner) ·
+**Date:** 2026-12-06 · **Builds on:** ADR 0069 (the timing feel called «Groove»), ADR 0037
+(linked clips), ADR 0101 (presets heard before chosen), ADR 0124 (Tympanum's pieces and keys),
+ADR 0172 (the drum grid), ADR 0030 and 0042 (content and its licences) · **Used by:** ADR 0179
+(song blocks) · **Schema:** 98 (reserved; see §8)
+
+## Context
+
+BACKLOG §6n items 49 and 50: Superior Drummer and EZdrummer ship libraries of grooves a user
+browses by style, tempo and feel, hears through the kit at the song's tempo and drags in; the
+owner asked for preset rhythms to paste and his own rhythms saved to repeat. Cantus had no
+pattern library: `write_drum_pattern` (MCP) writes a grid an agent spells out, pattern mode
+plays the channel rack's patterns, and linked clips repeat a block that edits in one place.
+
+One name was taken. `Clip::groove` / `cantus_core::groove` (ADR 0069) is a **timing feel**
+(Ableton's groove pool, the MPC's swing) and its controls already read «Groove» in both
+languages. A user must never meet two different things under one word.
+
+## Decisions
+
+### 1. The word (open — the owner chooses)
+
+| | Today | What would be built |
+|---|---|---|
+| **A (recommended)** | The timing feel reads «Groove» | The library is **Grooves** / **Grooves** (the word Superior Drummer, EZdrummer, BFD and every drummer use); the timing feel is relabelled **Swing** / **Swing** (FL's own word for it; its built-in choices are already «Swing 8» and «Swing 16»): about thirty strings in `areas/notefx.*` and the manual's page — no model, file or schema change |
+| B | same | The library is **Beats** / **Ritmos**; the timing feel keeps «Groove». No rename; but «Beat» is also the snap unit and a quarter's name in English |
+| C | same | The library is **Drum patterns** / **Patrones de batería**; the timing feel keeps «Groove». No rename; but «Pattern» is the channel rack's (FL's patterns, pattern mode) |
+
+Internally the code says **drum groove** (`cantus_core::drumgroove*`, `DrumGroove`) whatever
+the owner picks, so the two never share an identifier either.
+
+### 2. A groove is kit-independent: rows are roles
+
+A [`Hit`] names a **role** — the kick; the snare's centre, rimshot, cross-stick, flam, drag and
+buzz; the hi-hat closed, half-open, open, by the foot and the foot splash; four toms by height;
+two crashes, splash, china; the ride's bow, bell and crash; and a few hand percussions (clap,
+cowbell, tambourine, shaker, güiro, congas, bongos, timbales, agogô, claves). 37 roles, each
+with a stable text id (`snare.cross`, `hat.open`, `tom3`) written forever once shipped.
+
+Placement maps roles to keys through a `KitMap`:
+- **Tympanum**: its pieces by kind and articulations by id (ADR 0124) — the toms by size
+  (rack before floor, smaller first), the crashes in the kit's order;
+- **General MIDI** (every role has a key; GM2's shaker);
+- **a track's own drum names** (a sampler's pads, a hosted instrument's map, ADR 0172's
+  names), read in English and Spanish.
+
+A role a kit lacks takes a **drummer's stand-in** (a half-open hat → open; tom 4 → tom 3; a
+cowbell part on the ride's bell; the clave on a cross-stick; a china → the second crash), and
+a flam or drag the kit has no key for is written as graces before the stroke (24 ticks each).
+A role with no stand-in is left out and **said** (`Placed::missing`) — never silently doubled
+onto another piece.
+
+### 3. A hit keeps its grid place and its feel apart
+
+`Hit { at, shift, velocity, role }`: `at` is where it is written on its grid (a 16th, a
+triplet), `shift` how many ticks early or late the drummer plays it — the style's swing, a
+laid-back snare, a human hand. What sounds is `at + shift`. *Vary* (ADR 0179) and the
+validator read the grid; placement plays the time. A hit played before the groove's start (a
+pushed downbeat) sounds on it; nothing sounds past its end.
+
+### 4. Metadata, and the lookups song blocks need
+
+`GrooveMeta { style, meter, feel, tempo, kind, intensity, tags }`: the style's id (its name is
+`grooves.style.<id>`), the metre (`TimeSignature`), the feel (straight; swing on 8ths or 16ths,
+50–75 % by ADR 0069's MPC rule; shuffle, written in triplets), the tempo range it is written
+for, the section kind (intro, verse, pre-chorus, chorus, bridge, fill, ending), an intensity
+1–5, and free tags (`ghost-notes`, `four-on-the-floor`, `double-kick` — the limb rule reads
+that one). A groove lasts whole bars; a **fill** lasts a `FillLength` — a beat (the metre's
+pulse: a dotted quarter in 6/8 and 12/8), half a bar (in 3/4 its last two beats; in 6/8 the
+same as a beat), a bar, or two.
+
+`GrooveLib` answers:
+- `grooves_of(style, kind)` — the grooves (not fills) of a style and section kind, calmest
+  first;
+- `fills_of(style, meter, length_ticks)` — the fills of a style, metre and length;
+- `get(id)`, `styles()`, `search(&Filter)` (style, metre, feel, kind, intensity, tempo, tags,
+  words, *Mine*);
+- `GrooveLib::builtin()` — Cantus's own, parsed once; `with(saved)` joins a user's.
+
+`SectionKind::from_section_name` reads a song section's name («Coro», "Verse 2", «Puente»)
+for the song blocks' first guess.
+
+### 5. A text format a person reads and diffs
+
+A drummer's tab: file defaults (`style`, `meter`, `feel`, `tempo`, `human`), then each groove
+— `groove <id> <name>`, `kind`, `intensity`, `bars` or `length`, `tags`, and its rows:
+
+```text
+hat          |X-s-x-s-x-s-x-s-|X-s-x-s-x-s-x---|
+hat.open     |----------------|--------------s-|
+snare +4     |----X--g----X---|----X--g-g--X---|
+kick         |x------x--x-----|x-------x-x-----|
+hit 2:4:360 hat.open 77 -5
+```
+
+One segment a bar; its characters divide it evenly (16 sixteenths, 12 eighth triplets, 24,
+32…). A step is a rest (`-` `.`) or a dynamic: `g` ghost 30, `s` soft 55, `m` 75, `x` 95,
+`X` accent 115, `!` 127, `1`–`9`. A row may carry a shift (`snare +4`, laid back). `human
+<ticks> <velocity>` is a seeded hand: each hit's deviation is a SplitMix64 hash of the
+groove's id, its role and its place — the same text gives the same notes on every machine,
+and two grooves differ. A **hit line** is one stroke exactly (what a played part saved as a
+groove needs): grid place, velocity, shift, nothing added.
+
+The writer writes a role as a grid row when it can be one exactly (no shift, glyph
+velocities), else as hit lines, so `parse(write(g)) == g` for every groove (the test holds
+it on the whole library). Every built-in file starts with `# SPDX-License-Identifier:
+CC0-1.0`; a saved groove's file does not — it is the user's.
+
+### 6. The library is ours, CC0, in the repository
+
+The built-in grooves are text files under `crates/cantus-core/grooves/`, one a style, written
+for Cantus by its contributors and dedicated to the public domain — **never** copied or
+transcribed from a commercial library (Superior Drummer, EZdrummer, Groove Monkee, BFD…), not
+even to start from. They are kilobytes of text, like the presets: compiled in, not a download
+(ADR 0030's packs are for audio). Free forever (`decision-packs-always-free`).
+
+At least 20 styles, each with an intro, two verse grooves, a chorus, a bridge, an ending and
+four fills or more (a beat, half a bar, a bar, two bars), played as a drummer plays: four
+limbs, ghost notes, hi-hat dynamics, accents, a human hand within the style's feel.
+
+### 7. The validator
+
+`drumgroove_check` (the library's test, `tools/grooves/check.sh`): every file parses and
+carries its CC0 line; one metre a style; metadata complete (name, style, intensity 1–5,
+tags, a tempo range); a groove lasts whole bars and sounds inside itself; a fill is one of
+the four lengths and strikes in its last pulse, leading into the bar; nothing doubled on one
+piece; the style has the set a song needs; and **four limbs can play it at the top of its
+tempo range** — a search over every way to give each stroke a hand or a foot (hands at least
+48 ms apart, feet 80; a flam or a buzz takes both hands; the kick is the right foot's, the
+left's too with `double-kick`; the hi-hat pedal the left foot's), on the groove looped twice,
+on a fill with the crash and kick it lands on.
+
+### 8. Saved grooves, the browser, MIDI, MCP (built after the owner's word on the look)
+
+*Save as groove* writes a selection or a clip into `data_dir()/grooves/<name>.groove` (the
+format above, hit lines where the playing needs them), listed under *Mine* across projects.
+A `.mid` dropped in becomes a groove (keys back to roles through the track's map, then GM's);
+a groove exports as a `.mid`. Placing a groove writes notes — no new project state, so schema
+98 stays reserved unless the browser's state must be stored; the clip's name says which
+groove it came from. The browser panel, its preview through the selected drum track's kit at
+the song's tempo, its drag and drop and the MCP tools are decided here once the mock-up has
+the owner's word.
+
+## Consequences
+
+- A groove plays on any drum track: Tympanum, Pulsus, a GM sampler, a hosted kit with names.
+- Song blocks (ADR 0179) build on the lookups and on the roles (*Vary* thins hats and ghosts by
+  role, keeps the backbeat by role and grid place).
+- The word for the timing feel may change in the interface (option A); its model does not.
+
+## What the tests hold
+
+`drumgroove_tests.rs`: roles' ids unique and round-tripping; section kinds from English and
+Spanish names; fill lengths in 4/4, 3/4, 6/8 and 12/8; ADR 0069's swing arithmetic; the
+glyphs; the format reads grids, row shifts, swing and hit lines, and refuses each malformed
+line with its line number; the human hand is seeded, bounded and differs between grooves;
+write then read gives every built-in groove back exactly, and a saved one without a licence
+line; GM maps every role and reads keys back; Tympanum's studio kit maps its articulations,
+toms by height and stand-ins; a track's own names are read; placement writes each hit on its
+key, ends a note before its key's next stroke, writes a flam's grace and reports a missing
+role; the limb search (two hands and feet at once, three hands refused, a flam's two hands,
+16th kicks with one foot and 32nds only with two, the double kick taking the hi-hat foot);
+the validator catches three hands, a fill that stops early and missing metadata; **the whole
+library passes the validator**; the lookups by style and kind and by metre and length; the
+filter and the user's own.

@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Waltz. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Three beats, the first heavy: the kick on one, the snare or the cross-stick on two and
+# three (the "oom-pah-pah"), a jazz waltz on the ride, a ballad waltz with brushes' calm.
+# Six steps a bar are eighths, twelve are sixteenths.
+
+style waltz
+meter 3/4
+feel straight
+tempo 84-180
+human 5 6
+
+groove intro-a Oom-pah-pah on the rim
+kind intro
+intensity 1
+bars 2
+tags oom-pah-pah cross-stick sparse
+snare.cross  |--x-x-|--x-x-|
+kick         |x-----|x-----|
+
+groove intro-b Ride bell, one and three
+kind intro
+intensity 1
+bars 2
+tags ride-bell sparse
+ride.bell    |s---s-|s---s-|
+kick         |x-----|x-----|
+
+groove verse-a Oom-pah-pah
+kind verse
+intensity 2
+bars 2
+tags oom-pah-pah
+hat          |x-s-s-|x-s-s-|
+snare        |--x-x-|--x-x-|
+kick         |x-----|x-----|
+
+groove verse-b Ballad waltz
+kind verse
+intensity 1
+bars 2
+tags ballad cross-stick eighths
+hat          |m-s-s-|m-s-s-|
+snare.cross  |--x---|--x---|
+hat.pedal    |----x-|----x-|
+kick         |x-----|x---s-|
+
+groove verse-c Jazz waltz
+kind verse
+intensity 2
+bars 2
+tags ride jazz-waltz
+feel shuffle
+ride         |x--x-xx--|x--x-xx--|
+hat.pedal    |---x-----|---x-----|
+snare        |-------g-|--g-----m|
+kick         |g--------|g-----g--|
+
+groove pre-chorus-a Toms in three
+kind pre-chorus
+intensity 3
+bars 2
+tags toms build
+hat          |x-s-s-|x-s-s-|
+tom3         |--x---|--x---|
+tom4         |----x-|----xx|
+kick         |x-----|x-----|
+
+groove chorus-a Full waltz
+kind chorus
+intensity 4
+bars 2
+tags ride loud
+crash        |X-----|------|
+ride         |--x-x-|x-x-x-|
+snare +4     |--X-X-|--X-X-|
+kick         |x-----|x-----|
+
+groove chorus-b Big three
+kind chorus
+intensity 5
+bars 2
+tags crash loud
+crash        |!-----|!-----|
+hat.half     |--x-x-|--x-x-|
+snare +2     |--!-!-|--!-!-|
+kick         |X---x-|X---x-|
+
+groove bridge-a Half-bar feel
+kind bridge
+intensity 2
+bars 2
+tags sparse ride
+ride         |x-s-s-|x-s-s-|
+snare        |------|--x---|
+kick         |x-----|------|
+
+groove bridge-b Floor-tom waltz
+kind bridge
+intensity 2
+bars 2
+tags floor-tom
+tom4         |x-s-s-|x-s-s-|
+snare.cross  |--x-x-|--x-x-|
+kick         |x-----|x-----|
+
+groove ending-a Ritard and crash
+kind ending
+intensity 3
+bars 2
+tags ending crash
+hat          |x-s-s-|------|
+snare        |--x-xX|------|
+crash        |------|X-----|
+kick         |x-----|X-----|
+
+groove ending-b Soft close
+kind ending
+intensity 1
+bars 2
+tags ending sparse
+snare.cross  |--x-x-|------|
+ride.bell    |------|s-----|
+kick         |x-----|x-----|
+
+groove fill-beat-a Snare pickup
+kind fill
+intensity 2
+length beat
+tags snare sixteenths
+snare        |sxxX|
+
+groove fill-beat-b Floor pickup
+kind fill
+intensity 2
+length beat
+tags toms
+tom4         |x-X-|
+
+groove fill-half-a Toms on two and three
+kind fill
+intensity 3
+length half
+tags toms
+tom1         |xx------|
+tom3         |--xx----|
+tom4         |----xxxX|
+
+groove fill-bar-a Around in three
+kind fill
+intensity 3
+length bar
+tags toms sixteenths
+snare        |xxxx--------|
+tom1         |----xxxx----|
+tom4         |--------xxxX|
+kick         |x-----------|
+
+groove fill-bar-b Snare triplets
+kind fill
+intensity 3
+length bar
+tags snare triplets
+snare        |---xxxxxX|
+kick         |x--------|
+
+groove fill-2bars-a Two-bar crescendo
+kind fill
+intensity 4
+length 2bars
+tags snare build crescendo
+snare        |s-m-x-|x-xxXX|
+kick         |x-----|x-----|

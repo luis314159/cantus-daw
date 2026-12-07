@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Gospel. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Church grooves with a swung sixteenth: the hats talking, ghost notes everywhere, the
+# kick under the bass, a shout chorus with the crash on the quarters, linear chops in the
+# fills. Serve the choir.
+
+style gospel
+meter 4/4
+feel swing16 60
+tempo 70-132
+human 6 7
+
+groove intro-a Hats and ghost notes
+kind intro
+intensity 1
+bars 2
+tags sixteenths ghost-notes sparse
+hat          |xgsgxgsgxgsgxgsg|xgsgxgsgxgsgxgsg|
+snare        |---g---g---g---g|---g---g---g--g-|
+kick         |x---------------|x---------------|
+
+groove intro-b Organ pad, ride bell
+kind intro
+intensity 1
+bars 2
+tags ride-bell sparse
+ride.bell    |x---x---x---x---|x---x---x---x---|
+kick         |x-------x-------|x-------x-----s-|
+
+groove verse-a Swung sixteenths
+kind verse
+intensity 2
+bars 2
+tags sixteenths ghost-notes
+hat          |xgsgxgsgxgsgxgsg|xgsgxgsgxgsgxgsg|
+snare +6     |----X--g-g--X--g|-g--X--g-g--X-g-|
+kick         |x------x--x-----|x------x--x---x-|
+
+groove verse-b Rim and ghosts
+kind verse
+intensity 2
+bars 2
+tags cross-stick ghost-notes
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare.cross +6 |----x-------x---|----x-------x---|
+snare        |-g-----g-g-----g|-g-----g-g---g--|
+kick         |x--x------x-----|x--x------x---x-|
+
+groove verse-c Open-hat verse
+kind verse
+intensity 3
+bars 2
+tags eighths open-hat ghost-notes
+hat          |x-s-x---x-s-x---|x-s-x---x-s-x---|
+hat.open     |------x-------x-|------x-------x-|
+snare +6     |----X--g-g--X---|----X--g-g--X-gg|
+kick         |x-x-------x-----|x-x-------x---x-|
+
+groove pre-chorus-a Build on the floor
+kind pre-chorus
+intensity 3
+bars 2
+tags four-on-the-floor build
+hat          |x-s-x-s-x-s-x-s-|x-s-x-s-x-s-x-s-|
+snare +4     |----X--g----X--g|----X---X---XxXx|
+kick         |x---x---x---x---|x---x---x---x---|
+
+groove chorus-a Shout chorus
+kind chorus
+intensity 5
+bars 2
+tags shout crash loud
+crash        |X---x---x---x---|X---x---x---x---|
+snare +4     |X---X-g-X---X-g-|X---X-g-X---X-gg|
+kick         |x-x---x-x-x---x-|x-x---x-x-x---x-|
+
+groove chorus-b Ride chorus
+kind chorus
+intensity 4
+bars 2
+tags ride ghost-notes driving
+crash        |X---------------|----------------|
+ride         |--x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare +4     |----X--g-g--X--g|-g--X--g-g--X---|
+kick         |x-x----x--x-----|x-x----x--x---x-|
+
+groove bridge-a Vamp on the bell
+kind bridge
+intensity 3
+bars 2
+tags ride-bell vamp
+ride.bell    |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|
+snare +4     |----X--g----X---|----X--g----X--g|
+kick         |x--x--x---x-----|x--x--x---x-----|
+
+groove bridge-b Half-time praise break
+kind bridge
+intensity 4
+bars 2
+tags half-time ghost-notes
+hat          |xgsgxgsgxgsgxgsg|xgsgxgsgxgsgxgsg|
+snare +6     |-g--g--g!--g--g-|-g--g--g!--g-g--|
+kick         |x-x-------x-----|x-x-------x-x---|
+
+groove ending-a Hold the last chord
+kind ending
+intensity 3
+bars 2
+tags ending crash
+hat          |x-s-x-s-x-s-----|----------------|
+snare +4     |----X-------XxXx|----------------|
+crash        |----------------|X---------------|
+kick         |x------x--x-----|X---------------|
+
+groove ending-b Church ending hits
+kind ending
+intensity 4
+bars 2
+tags ending hits
+crash        |X-------X---X---|X---------------|
+snare        |X-------X---X---|----------------|
+kick         |X-------X---X---|X---------------|
+
+groove fill-beat-a Chop
+kind fill
+intensity 3
+length beat
+tags linear chops
+snare        |X--x|
+kick         |-x--|
+tom4         |--X-|
+
+groove fill-beat-b Ghost pickup
+kind fill
+intensity 2
+length beat
+tags snare ghost-notes
+snare        |gsxX|
+
+groove fill-half-a Linear toms
+kind fill
+intensity 3
+length half
+tags linear chops toms
+snare        |X--x----|
+tom1         |-----x--|
+tom3         |------x-|
+tom4         |-------X|
+kick         |-xx-x---|
+
+groove fill-bar-a Sextuplet chops
+kind fill
+intensity 4
+length bar
+tags chops sextuplets linear
+snare        |Xx-Xx-------------------|
+tom1         |------Xx-Xx-------------|
+tom3         |------------Xx-Xx-------|
+tom4         |------------------Xx-XX-|
+kick         |--x--x--x--x--x--x--x---|
+
+groove fill-bar-b Snare and toms down
+kind fill
+intensity 3
+length bar
+tags toms sixteenths
+snare        |XxXx--------x---|
+tom1         |----Xx----------|
+tom3         |------Xx--------|
+tom4         |--------XX---xxX|
+kick         |x---x---x---x---|
+
+groove fill-2bars-a The run into the shout
+kind fill
+intensity 5
+length 2bars
+tags chops build sextuplets
+hat          |xgsgxgsgxgsgxgsg|------------------------|
+snare +4     |----X--g-g--X--g|Xx-Xx-Xx-Xx-Xx-Xx-XxXxXX|
+kick         |x------x--x-----|--x--x--x--x--x--x------|

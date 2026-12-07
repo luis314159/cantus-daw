@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Jazz swing. Written for Cantus by its contributors and dedicated
+# to the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Written in triplets (twelve steps a bar). The ride's "ding, ding-a ding" carries it, the
+# hi-hat foot on two and four, the kick feathered so softly you feel it more than hear
+# it, the left hand comping — answering the soloist, never in the way. Trading fours
+# when it's the drums' turn.
+
+style jazz
+meter 4/4
+feel shuffle
+tempo 90-220
+human 6 6
+
+groove intro-a Ride and foot
+kind intro
+intensity 1
+bars 2
+tags ride swing sparse
+ride         |x--x-xx--x-x|x--x-xx--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+
+groove intro-b Four bars of time, kick feathered
+kind intro
+intensity 1
+bars 2
+tags ride swing feathered
+ride         |x--x-xx--x-x|x--x-xx--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+kick         |g--g--g--g--|g--g--g--g--|
+
+groove verse-a Time with comping
+kind verse
+intensity 2
+bars 2
+tags ride swing comping
+ride         |x--x-xx--x-x|x--x-xx--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+snare        |-----g------|--g--------m|
+kick         |g--g--g--g--|g--g--g--g--|
+
+groove verse-b Comping, a little more
+kind verse
+intensity 2
+bars 2
+tags ride swing comping
+ride         |x--x-xx--x-x|x--x-xx--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+snare        |--g-----m---|-----g--g--s|
+kick         |g--g--g--g-g|g--g--g--g--|
+
+groove verse-c Two feel
+kind verse
+intensity 1
+bars 2
+tags ride two-feel sparse
+ride         |x--x-xx--x-x|x--x-xx--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+kick         |s-----s-----|s-----s---g-|
+
+groove pre-chorus-a Building the comping
+kind pre-chorus
+intensity 3
+bars 2
+tags ride comping build
+ride         |x--x-xx--x-x|x--x-xx--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+snare        |--s--m--s--m|--m--x--x-xX|
+kick         |g--g--g--g--|g--g--s--x--|
+
+groove chorus-a Shout chorus
+kind chorus
+intensity 4
+bars 2
+tags ride swing comping loud
+ride         |X--x-xX--x-x|X--x-xX--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+snare        |-----x-----X|-----x--x--X|
+kick         |m--m--m--m--|m--m--X--m--|
+
+groove chorus-b Crash-ride, big band
+kind chorus
+intensity 5
+bars 2
+tags ride.crash big-band loud
+ride.crash   |X--x-xX--x-x|X--x-xX--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+snare        |--x-----x--X|--x--x-----X|
+kick         |m--m--m--X--|m--m--m--m--|
+
+groove bridge-a Hi-hat time, brush-like
+kind bridge
+intensity 1
+bars 2
+tags hi-hat swing sparse
+hat          |---x-xx--x-x|---x-xx--x-x|
+hat.pedal    |---x-----x--|---x-----x--|
+kick         |g-----g-----|g-----g-----|
+
+groove bridge-b Latin bridge on the ride
+kind bridge
+intensity 2
+bars 2
+tags ride latin cross-stick
+ride         |x-xxx-xxx-xx|x-xxx-xxx-xx|
+snare.cross  |---x--x-----|---x--x-----|
+kick         |x--x--x--x--|x--x--x--x--|
+
+groove ending-a Ride out on the cymbal
+kind ending
+intensity 2
+bars 2
+tags ending ride crash
+ride         |x--x-xx--x-x|------------|
+hat.pedal    |---x-----x--|------------|
+crash        |------------|x-----------|
+kick         |g--g--g--g--|x-----------|
+
+groove ending-b Final hits
+kind ending
+intensity 3
+bars 2
+tags ending hits
+crash        |X--------X-X|------------|
+snare        |X--------X-X|------------|
+kick         |X--------X-X|X-----------|
+ride         |------------|x-----------|
+
+groove fill-beat-a Snare pickup
+kind fill
+intensity 2
+length beat
+tags snare triplets
+snare        |-xX|
+
+groove fill-beat-b Kick and snare
+kind fill
+intensity 2
+length beat
+tags snare kick
+snare        |x-x|
+kick         |-x-|
+
+groove fill-half-a Triplets on the toms
+kind fill
+intensity 3
+length half
+tags toms triplets
+snare        |xx----|
+tom1         |--x---|
+tom4         |---xxX|
+
+groove fill-bar-a Trading — a bar
+kind fill
+intensity 3
+length bar
+tags snare toms triplets
+snare        |x-xx-x--x---|
+tom1         |---------x--|
+tom4         |----------xX|
+kick         |-x----x-----|
+
+groove fill-bar-b Comping fill
+kind fill
+intensity 2
+length bar
+tags ride comping
+ride         |x--x-xx-----|
+snare        |--------xx-X|
+hat.pedal    |---x-----x--|
+
+groove fill-2bars-a Trading twos
+kind fill
+intensity 4
+length 2bars
+tags snare toms triplets solo
+snare        |x-xx-xx-xx-x|-xx---------|
+tom1         |------------|xx-x--------|
+tom3         |------------|----xxx-----|
+tom4         |------------|-------xx-xX|
+kick         |--x--x--x---|---x---x----|
+crash        |------------|---x--------|

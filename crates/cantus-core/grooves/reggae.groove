@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: CC0-1.0
+# Cantus groove library — Reggae. Written for Cantus by its contributors and dedicated to
+# the public domain (CC0 1.0): use it for anything, no credit needed.
+#
+# Written in triplets (twelve steps a bar): the one drop (nothing on one; kick and
+# cross-stick together on three), rockers (the kick on one and three), steppers (the kick
+# on every beat), a swung hi-hat that lilts, tom flourishes that lead into the bar.
+
+style reggae
+meter 4/4
+feel shuffle
+tempo 66-92
+human 6 6
+
+groove intro-a Hats and rim, no kick
+kind intro
+intensity 1
+bars 2
+tags one-drop sparse cross-stick
+hat          |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare.cross  |------x-----|------x-----|
+
+groove intro-b Tom roll into the one drop
+kind intro
+intensity 2
+bars 2
+tags toms one-drop
+hat          |x-sx-sx-sx-s|x-sx-s------|
+snare.cross  |------x-----|------------|
+tom1         |------------|------xx----|
+tom3         |------------|--------xx--|
+tom4         |------------|----------xX|
+kick         |------x-----|------x-----|
+
+groove verse-a One drop
+kind verse
+intensity 2
+bars 2
+tags one-drop cross-stick
+hat          |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare.cross  |------X-----|------X-----|
+kick         |------X-----|------X-----|
+
+groove verse-b One drop with the hat open
+kind verse
+intensity 2
+bars 2
+tags one-drop open-hat cross-stick
+hat          |x-sx-sx-s---|x-sx-sx-s---|
+hat.open     |---------x--|---------x--|
+snare.cross  |------X-----|------X-----|
+kick         |------X-----|------X-----|
+
+groove verse-c Rockers
+kind verse
+intensity 3
+bars 2
+tags rockers cross-stick
+hat          |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare.cross  |---x-----x--|---x-----x--|
+kick         |X-----X-----|X-----X-----|
+
+groove pre-chorus-a Rockers with the snare
+kind pre-chorus
+intensity 3
+bars 2
+tags rockers build
+hat          |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare        |---X-----X--|---X-----X-x|
+kick         |X-----X-----|X-----X-----|
+
+groove chorus-a Steppers
+kind chorus
+intensity 4
+bars 2
+tags steppers four-on-the-floor
+hat          |x-sx-sx-sx-s|x-sx-sx-sx-s|
+snare        |------X-----|------X-----|
+kick         |X--X--X--X--|X--X--X--X--|
+
+groove chorus-b Steppers with the open hat
+kind chorus
+intensity 4
+bars 2
+tags steppers open-hat
+hat          |x--x--x--x--|x--x--x--x--|
+hat.open     |--s--s--s--s|--s--s--s--s|
+snare        |------X-----|------X-----|
+kick         |X--X--X--X--|X--X--X--X--|
+
+groove bridge-a Dub, the hats drop out
+kind bridge
+intensity 1
+bars 2
+tags one-drop dub sparse
+snare.cross  |------X-----|------X-----|
+kick         |------X-----|------X-----|
+hat.pedal    |---x-----x--|---x-----x--|
+
+groove bridge-b Rim triplets
+kind bridge
+intensity 2
+bars 2
+tags one-drop cross-stick triplets
+hat          |x--x--x--x--|x--x--x--x--|
+snare.cross  |------X---xx|------X-x-x-|
+kick         |------X-----|------X-----|
+
+groove ending-a Toms down, crash
+kind ending
+intensity 3
+bars 2
+tags ending toms crash
+hat          |x-sx-s------|------------|
+snare        |------X--xxx|------------|
+crash        |------------|X-----------|
+kick         |------X-----|X-----------|
+
+groove ending-b Last drop
+kind ending
+intensity 2
+bars 2
+tags ending one-drop
+hat          |x-sx-sx-sx-s|------------|
+snare.cross  |------X-----|------------|
+kick         |------X-----|------X-----|
+crash        |------------|------X-----|
+
+groove fill-beat-a Snare triplet
+kind fill
+intensity 2
+length beat
+tags snare triplets
+snare        |xxX|
+
+groove fill-beat-b Rim and floor
+kind fill
+intensity 2
+length beat
+tags toms
+snare.cross  |x--|
+tom4         |--X|
+
+groove fill-half-a Toms in triplets
+kind fill
+intensity 3
+length half
+tags toms triplets
+tom1         |xx----|
+tom3         |--xx--|
+tom4         |----xX|
+
+groove fill-bar-a The flourish
+kind fill
+intensity 3
+length bar
+tags toms triplets
+hat          |x-sx-s------|
+snare        |------x-x---|
+tom1         |-------x----|
+tom3         |---------xx-|
+tom4         |-----------X|
+kick         |------x-----|
+
+groove fill-bar-b Snare roll and drop
+kind fill
+intensity 3
+length bar
+tags snare triplets
+snare        |---xxxxxxxXX|
+kick         |------x-----|
+
+groove fill-2bars-a Build on the toms
+kind fill
+intensity 4
+length 2bars
+tags toms build triplets
+hat          |x-sx-sx-sx-s|------------|
+snare.cross  |------X-----|------------|
+snare        |------------|xxx---xxx---|
+tom1         |------------|---xxx------|
+tom4         |------------|---------xxX|
+kick         |------X-----|------X-----|
