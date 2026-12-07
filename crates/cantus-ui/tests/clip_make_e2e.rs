@@ -113,6 +113,9 @@ fn assembled(project: Project, name: &str) -> (CantusApp, Processor, PathBuf) {
     app.replace_project(project);
     let d = dir(name);
     app.path = Some(d.join("song.cantus"));
+    // A frame first, as the app runs one after opening a song: the freeze state takes the
+    // new project's epoch (a job asked before it would be dropped as the last project's).
+    settle(&mut app);
     (app, proc_, d)
 }
 
@@ -153,6 +156,13 @@ fn mix(app: &mut CantusApp, end: Ticks) -> Vec<f32> {
     render(snap, &opts).unwrap().samples
 }
 
+/// The project with its id counter set aside (ids handed out are not undone).
+fn ids_aside(p: &Project) -> Project {
+    let mut p = p.clone();
+    p.next_id = 0;
+    p
+}
+
 fn same_bits(a: &[f32], b: &[f32], what: &str) {
     assert_eq!(a.len(), b.len(), "{what}: lengths");
     for (i, (x, y)) in a.iter().zip(b).enumerate() {
@@ -172,7 +182,7 @@ fn an_audio_range_becomes_a_clip_that_nulls_against_its_bounce_to_the_bit() {
     app.clip_from(line, Pick::Time(a, b, Then::Clip));
     settle(&mut app);
     let p = app.project().clone();
-    assert_eq!(p.tracks.len(), 3, "a new track");
+    assert_eq!(p.tracks.len(), 3, "a new track ({:?})", app.status);
     assert_eq!(
         p.tracks[0].clips, before.tracks[0].clips,
         "the original untouched"
@@ -182,7 +192,7 @@ fn an_audio_range_becomes_a_clip_that_nulls_against_its_bounce_to_the_bit() {
     assert!(clip.muted, "muted: nothing plays twice (Q1)");
     // One undo step, exact.
     app.undo();
-    assert_eq!(app.project(), &before);
+    assert_eq!(ids_aside(app.project()), ids_aside(&before));
     // The same range bounced (the source only).
     app.bounce(Plan {
         track: line,
@@ -277,7 +287,12 @@ fn rms_freq(x: &[f32]) -> f64 {
 
 /// The riser on the second track (made by `make_riser` over bars 1–2 of the line), the
 /// line itself muted, its settings set to `r`.
-fn riser_song(file: &Path, name: &str, r: RiserSettings) -> (CantusApp, Processor, PathBuf) {
+fn riser_song(
+    file: &Path,
+    name: &str,
+    r: RiserSettings,
+    fall: bool,
+) -> (CantusApp, Processor, PathBuf) {
     let (mut app, p, d) = assembled(song(file), name);
     let line = app.project().tracks[0].id;
     app.select_track(line);
@@ -287,7 +302,11 @@ fn riser_song(file: &Path, name: &str, r: RiserSettings) -> (CantusApp, Processo
     let t = &p2.tracks[1];
     let c = &t.clips[0];
     let mut m = c.audio.as_ref().unwrap().make.clone().unwrap();
-    m.kind = MakeKind::Riser(r);
+    m.kind = if fall {
+        MakeKind::Downlifter(r)
+    } else {
+        MakeKind::Riser(r)
+    };
     assert!(app.exec(Command::SetClipMake {
         track: t.id,
         clip: c.id,
@@ -323,7 +342,7 @@ fn a_riser_ends_on_the_next_section_at_its_pitch_with_silence_after_the_cut() {
         silence_beats: 1.0,
         ..RiserSettings::default()
     };
-    let (mut app, _p, _) = riser_song(&file, "riser", r);
+    let (mut app, _p, _) = riser_song(&file, "riser", r, false);
     let c = app.project().tracks[1].clips[0].clone();
     assert_eq!(c.end(), bar(4), "it ends on the Chorus's downbeat");
     assert_eq!(c.length, bar(2), "two bars (Q2)");
@@ -359,7 +378,7 @@ fn a_risers_filter_opens_and_a_change_renders_again_without_silence() {
         level_from_db: 0.0,
         ..RiserSettings::default()
     };
-    let (mut app, _p, d) = riser_song(&file, "filter", r.clone());
+    let (mut app, _p, d) = riser_song(&file, "filter", r.clone(), false);
     let out = left(&mix(&mut app, bar(4)));
     let q = 48_000;
     let (a, b) = (
@@ -398,5 +417,51 @@ fn a_risers_filter_opens_and_a_change_renders_again_without_silence() {
     let before = app.project().clone();
     app.undo();
     app.redo();
-    assert_eq!(app.project(), &before);
+    assert_eq!(ids_aside(app.project()), ids_aside(&before));
+}
+
+#[test]
+fn a_downlifter_falls_to_its_depth_and_its_filter_closes() {
+    let d = dir("down-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, sine(440.0));
+    let r = RiserSettings {
+        semitones: 12.0,
+        tension: 0.3,
+        filter_from_hz: cantus_dsp::riser::OPEN_HZ,
+        reverb: 0.0,
+        delay: 0.0,
+        width: 1.0,
+        level_from_db: 0.0,
+        ..RiserSettings::default()
+    };
+    let (mut app, _p, _) = riser_song(&file, "down", r, true);
+    let l = left(&mix(&mut app, bar(4)));
+    let ramp = (cantus_dsp::riser::CUT_RAMP_S * f64::from(RATE)).round() as usize;
+    let f = end_freq(&l[192_000..384_000 - ramp - 1]);
+    let cents = 1200.0 * cantus_dsp::math::log2(f / 220.0);
+    assert!(
+        cents.abs() < 1.0,
+        "the pitch at the cut: {f} Hz, {cents} cents"
+    );
+    // On noise its filter closes (from open to 250 Hz): its last half second against its first.
+    let n = d.join("noise.wav");
+    write_wav(&n, RATE as usize * 8, noise);
+    let r = RiserSettings {
+        semitones: 0.0,
+        filter_from_hz: 250.0,
+        reverb: 0.0,
+        delay: 0.0,
+        width: 1.0,
+        level_from_db: 0.0,
+        ..RiserSettings::default()
+    };
+    let (mut app, _p, _) = riser_song(&n, "down-noise", r, true);
+    let out = left(&mix(&mut app, bar(4)));
+    let q = 48_000;
+    let (a, b) = (
+        rms_freq(&out[192_000..192_000 + q]),
+        rms_freq(&out[384_000 - q / 2..384_000 - 100]),
+    );
+    assert!(a > 4.0 * b, "the filter closes: {a} → {b} Hz");
 }

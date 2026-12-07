@@ -196,14 +196,15 @@ fn footer(app: &mut CantusApp, ui: &mut Ui, rect: Rect, o: &Open) -> (bool, bool
             .max_rect(buttons)
             .layout(egui::Layout::right_to_left(egui::Align::Center)),
     );
-    let (mut cancel, mut done) = (false, false);
-    if o.fresh {
-        done = parts::button(&mut child, &t("make.create"), true, true, 120.0).clicked();
+    let mut cancel = false;
+    let done = if o.fresh {
+        let d = parts::button(&mut child, &t("make.create"), true, true, 120.0).clicked();
         child.add_space(8.0 * k);
         cancel = parts::button(&mut child, &t("make.cancel"), false, true, 96.0).clicked();
+        d
     } else {
-        done = parts::button(&mut child, &t("make.close"), true, true, 96.0).clicked();
-    }
+        parts::button(&mut child, &t("make.close"), true, true, 96.0).clicked()
+    };
     child.add_space(8.0 * k);
     if parts::button(&mut child, &t("make.listen"), false, true, 120.0).clicked() {
         if let Some(start) = app

@@ -1910,7 +1910,6 @@ const NEW_IN_V9: [Action; 13] = [
     Action::FreezeTrack,
     Action::BounceInPlace,
     Action::BounceSource,
-    Action::ClipFromSelection, // r46:clip-make
     Action::ToggleLowLatency,
     // The controllers builder's (ADR 0062).
     Action::MidiLearnMode,
