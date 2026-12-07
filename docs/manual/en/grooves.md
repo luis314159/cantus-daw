@@ -17,8 +17,7 @@ Tympanum, Pulsus, a General MIDI kit, a plug-in with drum names.
 
 ## The Grooves panel
 
-**View ▸ Show or hide the Grooves panel** (or the command palette, *Grooves*). It docks at
-the left, like the browser.
+The command palette (**Ctrl+Shift+P**), *Grooves*. It docks at the left, like the browser.
 
 - **Search** by style, tag or name; filter by **metre**, **feel** (straight, swing, shuffle)
   and **tempo** (only what is written for the song's tempo), by **section**, and by

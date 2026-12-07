@@ -18,8 +18,8 @@ batería: Tympanum, Pulsus, un kit General MIDI, un plug-in con nombres de tambo
 
 ## El panel de grooves
 
-**Ver ▸ Mostrar u ocultar el panel de grooves** (o la paleta de comandos, *Grooves*). Se
-acopla a la izquierda, como el navegador.
+La paleta de comandos (**Ctrl+Mayús+P**), *Grooves*. Se acopla a la izquierda, como el
+navegador.
 
 - **Busca** por estilo, etiqueta o nombre; filtra por **compás**, **sensación** (recta,
   swing, shuffle) y **tempo** (solo lo escrito para el tempo de la canción), por

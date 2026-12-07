@@ -1571,7 +1571,7 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   MIDI); suena en bucle hasta otro clic. Apunta por estilo los grooves que no suenan
   idiomáticos (el estilo equivocado, demasiado mecánicos, demasiado ocupados, un relleno que no
   lleva al compás) y los que faltan. **Por qué**: el validador mide manos y pies, no el estilo.
-- [ ] **El panel con el ratón**: *Ver ▸ Mostrar u ocultar el panel de grooves*. Elige la pista
+- [ ] **El panel con el ratón**: la paleta de comandos (Ctrl+Mayús+P), *Grooves*. Elige la pista
   de Tympanum, abre *Rock*, pulsa el botón redondo de un verso (suena en tu kit, en bucle; otro
   clic lo para), cambia el tempo de la canción y vuelve a pulsar (suena al nuevo tempo).
   Arrastra el groove a la pista de batería (un clip donde lo sueltas), a otra pista (una pista
