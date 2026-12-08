@@ -191,9 +191,10 @@ fn read_part(
     let mut measure_start: i64 = 0;
     let mut velocity: u8 = 80;
     let mut runs = crate::musicxml_tech::Runs::default(); // r45:roll-views
-                                                          // r45:roll-views — the staves written as tablature (a `TAB` clef): MuseScore and Guitar
-                                                          // Pro write a guitar's notes twice, on a staff and on its tab; the tab's are the same
-                                                          // notes, so they lend their string to the staff's and are not read twice.
+    let mut graces = crate::musicxml_tech::Graces::default(); // r47:drummer
+                                                              // r45:roll-views — the staves written as tablature (a `TAB` clef): MuseScore and Guitar
+                                                              // Pro write a guitar's notes twice, on a staff and on its tab; the tab's are the same
+                                                              // notes, so they lend their string to the staff's and are not read twice.
     let mut tab_staves: Vec<u32> = Vec::new();
     let mut staves_n: usize = 1;
     let mut tab_lines: Option<u8> = None; // r45:tab-staff — a tablature's `<staff-lines>`
@@ -310,6 +311,13 @@ fn read_part(
                     longest = longest.max(cursor);
                 }
                 "note" => {
+                    // r47:drummer (ADR 0183) — a grace of the next note's pitch is its rudiment.
+                    if child(el, "grace").is_some() && child(el, "cue").is_none() {
+                        if let Some(p) = child(el, "pitch") {
+                            graces.grace(pitch_of(p, chromatic));
+                        }
+                        continue;
+                    }
                     if child(el, "grace").is_some() || child(el, "cue").is_some() {
                         continue;
                     }
@@ -361,6 +369,8 @@ fn read_part(
                                     || (stop && n.start < abs && n.start + n.len >= abs + dur))
                         });
                         if let Some(n) = twin {
+                            // r47:drummer — its graces are the staff's note's, said already.
+                            let _ = graces.note(is_chord, pitch, None);
                             let read = crate::musicxml_tech::read(el, &runs);
                             runs.note(el); // r45 fix-engine (C-6)
                             if let Some(t) = read {
@@ -378,6 +388,7 @@ fn read_part(
                         }
                     }
                     let tech = crate::musicxml_tech::read(el, &runs);
+                    let tech = graces.note(is_chord, pitch, tech); // r47:drummer
                     runs.note(el); // r45 fix-engine (C-6): the wavy lines it starts or stops
                     let stop = ties.contains(&"stop");
                     let start_tie = ties.contains(&"start");
@@ -458,4 +469,21 @@ mod tests {
         assert!(matches!(read("<html/>"), Err(ImportError::NotMusicXml)));
         assert!(matches!(read("not xml <"), Err(ImportError::Xml(_))));
     }
+}
+
+/// r47:drummer — a grace note's MIDI pitch (its `<pitch>`, as a note's is read).
+fn pitch_of(p: roxmltree::Node, chromatic: i32) -> u8 {
+    let step = text(p, "step").unwrap_or("C");
+    let alter: f64 = text(p, "alter").and_then(|a| a.parse().ok()).unwrap_or(0.0);
+    let octave: i32 = num(p, "octave").unwrap_or(4);
+    let pc = match step {
+        "D" => 2,
+        "E" => 4,
+        "F" => 5,
+        "G" => 7,
+        "A" => 9,
+        "B" => 11,
+        _ => 0,
+    };
+    ((octave + 1) * 12 + pc + alter.round() as i32 + chromatic).clamp(0, 127) as u8
 }

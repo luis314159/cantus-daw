@@ -526,6 +526,21 @@ fn write_event(
             x.push_str("      </note>\n");
         }
         Kind::Chord(heads) => {
+            // r47:drummer (ADR 0183) — a flam's, a drag's or a ruff's grace notes, before it.
+            for h in heads.iter().rev().filter(|h| !h.tied_from) {
+                let n = crate::musicxml_tech::graces(arts.techs.get(&h.id));
+                let sp = h.spelled;
+                let staff = (staves > 1).then_some(si + 1);
+                for k in 0..n {
+                    x.push_str(&crate::musicxml_tech::grace_note(
+                        n,
+                        k,
+                        (sp.letter_name(), sp.alter, sp.octave),
+                        voice_no,
+                        staff,
+                    ));
+                }
+            }
             // Highest first, as MuseScore writes a chord.
             for (k, h) in heads.iter().rev().enumerate() {
                 let pizz = if crate::musicxml_tech::pizzicato(arts.techs.get(&h.id)) {

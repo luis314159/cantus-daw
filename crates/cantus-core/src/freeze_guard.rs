@@ -395,8 +395,9 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         Arrange(_) => vec![], // r39:arrange
         // r46:drum-song — a part's blocks change no sample; the clips its batch lays do.
         SetDrumPart { .. } => vec![], // r46:drum-song
-        // r47:drummer — a row's feel and the hat's map change how the track's notes sound.
-        SetDrumFeel { track, .. } => vec![TrackSource(*track)], // r47:drummer
+        // r47:drummer — as a part: a frozen track keeps its render, and its feel is heard
+        // once it plays live again (the undo of a removed frozen track puts the feel back).
+        SetDrumFeel { .. } => vec![], // r47:drummer
         Batch { .. } => vec![],
     }
 }

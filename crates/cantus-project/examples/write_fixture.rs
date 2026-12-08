@@ -2484,6 +2484,49 @@ fn main() {
             .apply(&mut p)
             .expect("schema 99's drum part");
     }
+    // r47:drummer — Schema 103 (ADR 0183): the drum track's feel — the closed hat swung 58 %
+    // on sixteenths, the snare humanised 6 ms and 10 % with variation 3, the hat's map a
+    // Superior Drummer 3's (127 closed) — and each clip's first two snares a flam and a roll
+    // at six strokes a beat (each clip alike, so the linked copies stay equal).
+    if upto >= 103 {
+        use cantus_core::drumfeel::{DrumFeel, HatCc, RowFeel};
+        use cantus_core::play_profile::{tech, NoteTech, Tech};
+        let track = p
+            .tracks
+            .iter()
+            .rev()
+            .find(|t| t.name == "Drums")
+            .map(|t| t.id)
+            .expect("the drum track");
+        let mut hat = RowFeel::new(42);
+        hat.swing = 58;
+        let mut snare = RowFeel::new(38);
+        snare.timing_ms = 6;
+        snare.level_pct = 10;
+        snare.seed = 3;
+        let mut feel = DrumFeel::new(track).with_row(hat).with_row(snare);
+        feel.hat = Some(HatCc {
+            cc: 4,
+            closed: 127,
+            open: 0,
+        });
+        Command::SetDrumFeel {
+            track,
+            feel: Some(Box::new(feel)),
+        }
+        .apply(&mut p)
+        .expect("schema 103's feel");
+        let t = p.track_mut(track).expect("the drum track");
+        for c in &mut t.clips {
+            let mut snares = c.notes.iter_mut().filter(|n| n.pitch == 38);
+            if let Some(n) = snares.next() {
+                n.tech = Some(NoteTech::of(tech::FLAM));
+            }
+            if let Some(n) = snares.next() {
+                n.tech = Some(NoteTech::of(tech::ROLL).with(Tech::with(tech::ROLL, 6)));
+            }
+        }
+    }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")
