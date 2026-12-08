@@ -43,6 +43,7 @@ fn journal(name: &str, path: Option<PathBuf>) -> Journal {
         autosaved_at: None,
         closed: false,
         passes: Vec::new(),
+        strip_takes: Vec::new(), // r47:recorder
     }
 }
 

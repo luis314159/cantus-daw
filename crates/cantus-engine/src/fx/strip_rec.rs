@@ -240,7 +240,9 @@ mod tests {
     #[test]
     fn it_passes_the_block_untouched_and_keeps_it() {
         let (mut u, ring) = unit_with_ring(1_000);
-        let mut l: Vec<f32> = (0..300).map(|i| (i as f32 * 0.01).sin()).collect();
+        let mut l: Vec<f32> = (0..300)
+            .map(|i| cantus_dsp::math::sin(i as f32 * 0.01))
+            .collect();
         let mut r: Vec<f32> = l.iter().map(|x| -x * 0.5).collect();
         let (l0, r0) = (l.clone(), r.clone());
         u.process(&mut l, &mut r, None);
