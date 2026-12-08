@@ -2,10 +2,10 @@
 # Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.
 # Su nombre: Memoria, a elegir por el dueño en el punto de control (Memoria, Scriba, Testis).
 strip_recorder.name = Grabador Memoria
-strip_recorder.about = Un grabador en cualquier ranura de inserción: graba lo que le llega —la entrada de la tira y los efectos de antes— y deja pasar el sonido intacto, siempre escuchando los últimos minutos, así que la toma que no armaste sigue ahí. Graba, ármalo para que empiece con la señal o guarda los últimos segundos después; cada toma cae en la canción donde se tocó.
+strip_recorder.about = Un grabador en cualquier ranura de inserción: graba lo que le llega —la entrada del canal y los efectos de antes— y deja pasar el sonido intacto, siempre escuchando los últimos minutos, así que la toma que no armaste sigue ahí. Graba, ármalo para que empiece con la señal o guarda los últimos segundos después; cada toma cae en la canción donde se tocó.
 picker.dev.recorder.name = Memoria
-picker.dev.recorder.what = Grabador en la tira
-picker.dev.recorder.about = Un grabador en cualquier ranura de inserción: graba lo que le llega —la entrada de la tira y los efectos de antes— y deja pasar el sonido intacto, siempre escuchando los últimos minutos, así que la toma que no armaste sigue ahí. Graba, ármalo para que empiece con la señal o guarda los últimos segundos después; cada toma cae en la canción donde se tocó.
+picker.dev.recorder.what = Grabador en el canal
+picker.dev.recorder.about = Un grabador en cualquier ranura de inserción: graba lo que le llega —la entrada del canal y los efectos de antes— y deja pasar el sonido intacto, siempre escuchando los últimos minutos, así que la toma que no armaste sigue ahí. Graba, ármalo para que empiece con la señal o guarda los últimos segundos después; cada toma cae en la canción donde se tocó.
 mixer.chain.recorder = Grab
 # Los parámetros.
 strip_recorder.p.listen = Escucha
@@ -15,7 +15,7 @@ strip_recorder.p.send = Enviar como
 strip_recorder.onoff.0 = No
 strip_recorder.onoff.1 = Sí
 strip_recorder.send.0 = Auto
-strip_recorder.send.1 = Por la tira
+strip_recorder.send.1 = Por el canal
 strip_recorder.send.2 = Clip simple
 # Lo que oye la ranura, por su lugar en la cadena.
 strip_recorder.slot.input = Graba: entrada

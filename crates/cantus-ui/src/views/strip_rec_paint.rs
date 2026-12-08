@@ -19,7 +19,7 @@ pub enum Grip {
 }
 
 /// The display's colours: the waveform a silver ink, the takes the second voice (pale
-/// amber), recording the lead (the record lamp's red).
+/// cyan), recording the lead (the record lamp's red).
 struct Colours {
     wave: Color32,
     take: Color32,

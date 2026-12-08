@@ -5,7 +5,7 @@
 //!   from its place in the chain), its state (listening, armed, recording and the take's
 //!   counter) and the memory its minutes hold.
 //! - **The display** shows the last minutes scrolling to the *now* edge on the right, the
-//!   takes kept while the ring still holds them as pale amber bands, the take being recorded
+//!   takes kept while the ring still holds them as cyan bands, the take being recorded
 //!   in red; a drag selects part of the buffer. Chosen, a take fills it: its trim dimmed
 //!   outside two handles, its selection, its playhead.
 //! - **The takes** in a row of tabs under it, the buffer first.

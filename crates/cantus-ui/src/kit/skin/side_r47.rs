@@ -3,7 +3,7 @@
 //!
 //! **The field recorder**: a portable reel machine's brushed aluminium, a dark window where
 //! the last minutes scroll by as a waveform, the record lamp's red as its lead (the take
-//! being kept, the record key, the *now* edge) and a modulometer's pale amber as its second
+//! being kept, the record key, the *now* edge) and its counter window's cyan as its second
 //! voice (the kept takes, the selection, the playhead); dial knobs, lamp keys, an engraved
 //! plate, condensed capitals and mono readouts (a recorder's time is read as a counter). No
 //! other unit leads in red on brushed metal (`side.rs`'s tests).
@@ -26,8 +26,10 @@ pub const RECORDER: Skin = Skin {
         light: chsl(2.0, 0.72, 0.44),
     }),
     accent2: Some(Pair {
-        dark: chsl(50.0, 0.62, 0.68),
-        light: chsl(42.0, 0.70, 0.34),
+        // A field recorder's lit counter window beside its record lamp: the takes. Red
+        // beside amber, green, teal or blue is another unit's pair (the palette test).
+        dark: chsl(192.0, 0.55, 0.64),
+        light: chsl(196.0, 0.70, 0.30),
     }),
     material: Material::Brushed,
     display: Display::Glass,
