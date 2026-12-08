@@ -440,8 +440,11 @@ impl Project {
         };
         match kind {
             RouteKind::Output => {
+                // r47:inserts — a strip playing into a device output is on neither the
+                // master nor its `output` (ADR 0181 §7): routing it there is a change.
+                let direct = src.device_out.is_some();
                 if to.is_master() {
-                    return if src.output.is_none() {
+                    return if src.output.is_none() && !direct {
                         Err(AlreadyThere)
                     } else {
                         Ok(())
@@ -453,7 +456,7 @@ impl Project {
                 if to == from {
                     return Err(ToItself);
                 }
-                if src.output == Some(to) {
+                if src.output == Some(to) && !direct {
                     return Err(AlreadyThere);
                 }
                 self.no_loop(from, to)

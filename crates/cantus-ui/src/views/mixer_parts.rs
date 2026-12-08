@@ -124,7 +124,11 @@ pub(super) fn sends_row(
         return;
     }
     let (send, routes_here) = match app.project().strip(sel) {
-        Some(from) => (from.send_to(sn.id).copied(), from.output == Some(sn.id)),
+        // r47:inserts — a strip on a device output routes to no strip (ADR 0181 §7).
+        Some(from) => (
+            from.send_to(sn.id).copied(),
+            from.output == Some(sn.id) && from.device_out.is_none(),
+        ),
         None => return,
     };
     let loops = v.desk.would_cycle.get(sn.index).copied().unwrap_or(true);

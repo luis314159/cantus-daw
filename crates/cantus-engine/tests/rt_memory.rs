@@ -376,8 +376,8 @@ impl Rig {
     }
 
     /// r47:inserts — as [`Self::play`], at `channels` outputs (its buffer made here, before
-    /// the count starts), the device's callback's order: the main pair, the block, what was
-    /// kept aside for outputs 1-2.
+    /// the count starts), the device's callback's order: the block, then what was kept aside
+    /// for outputs 1-2.
     fn play_wide(&mut self, phase: &'static str, blocks: usize, channels: usize) {
         let frames = self.buf.len() / 2;
         let mut buf = vec![0f32; frames * channels];
@@ -385,7 +385,6 @@ impl Rig {
         for _ in 0..blocks {
             let p = &mut self.p;
             let ((), n) = armed(|| {
-                p.set_main_pair(2);
                 p.process(&mut buf, channels);
                 p.add_held_outs(&mut buf, channels);
             });
@@ -5022,8 +5021,8 @@ fn a_chain_growing_from_ten_to_eleven_while_playing_never_allocates() {
 
 /// r47:inserts — strips straight to the interface's outputs (ADR 0181 §7), on the pool: two
 /// into outputs 3-4, then the device's channel count changing under them (planned again,
-/// fallen back on the master), one into outputs 1-2 while the master plays on 3-4 (kept
-/// aside past the routing), and back to the master. Not one allocation.
+/// fallen back on the master), one into outputs 1-2 (kept aside past the routing), and back
+/// to the master. Not one allocation.
 #[test]
 fn strips_into_device_outputs_never_allocate() {
     let mut p = demo_project();

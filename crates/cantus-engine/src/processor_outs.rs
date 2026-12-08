@@ -8,15 +8,22 @@
 //! fader does not touch it) — several strips to one output sum, in snapshot order. Delay
 //! compensation plans its output edge to land with what the master plays — the master's
 //! arrival plus its chain's latency — and, when such a strip is the latest path, the master
-//! waits for it. A device without that output (fewer channels, an offline render, a stem)
-//! plays the strip on the master, as before, and counts it in `EngineStats::outputs_fallen`
-//! for the interface to say so. Nothing here allocates: the routes are a fixed array, read
-//! at install and whenever the device's channel count changes.
+//! waits for it. A device without that output (fewer channels) plays the strip on the
+//! master, as before, and counts it in `EngineStats::outputs_fallen` for the interface to
+//! say so. Nothing here allocates: the routes are a fixed array, read at install and
+//! whenever the device's channel count changes.
 //!
-//! The output callback moves the master from channels 1–2 to the main pair after the
-//! processor (`routing::route`). A strip into 1–2 while the master plays elsewhere is kept
-//! aside in [`Processor::prepare_device_outs`]'s buffer and added after that move
-//! ([`Processor::add_held_outs`]), so it is not carried off with the master.
+//! **Only the device's processor plays them** ([`Processor::prepare_device_outs`], called by
+//! the backend before its callback starts). Every other processor — the offline render, the
+//! export, a stem, a freeze, a range render's fork — has no interface: each strip into a
+//! device output is a strip on the master there, whatever output it names, so a mixdown
+//! is the same whichever pair or channel was chosen (ADR 0181 §7).
+//!
+//! The output callback moves the master from channels 1–2 to the main pair and copies it to
+//! the cue after the processor (`routing::route`). A strip into 1–2 is always kept aside in
+//! the device processor's buffer and added after that ([`Processor::add_held_outs`]): it is
+//! not carried off with the master, nor copied to the cue — **the cue follows the master's
+//! mix, without the strips into device outputs**, wherever the main pair is.
 
 use super::ctx::In;
 use super::*;
@@ -26,11 +33,21 @@ impl Processor {
     /// The device output strip slot `slot` plays into on this device, if it has it.
     #[inline]
     pub(super) fn direct_of(&self, slot: usize) -> Option<DeviceOut> {
+        if !self.plays_device() {
+            return None;
+        }
         self.strip_direct
             .get(slot)
             .copied()
             .flatten()
             .filter(|d| d.fits(self.out_channels))
+    }
+
+    /// Whether this is the device's processor ([`Self::prepare_device_outs`]): any other
+    /// plays every strip into a device output on the master.
+    #[inline]
+    fn plays_device(&self) -> bool {
+        !self.held_outs.is_empty()
     }
 
     /// Whether the master's gather leaves `input` out: a strip's output edge into a device
@@ -55,12 +72,15 @@ impl Processor {
 
     fn count_fallen(&mut self) {
         let channels = self.out_channels;
-        self.stats.outputs_fallen = self
-            .strip_direct
-            .iter()
-            .flatten()
-            .filter(|d| !d.fits(channels))
-            .count() as u64;
+        self.stats.outputs_fallen = if self.plays_device() {
+            self.strip_direct
+                .iter()
+                .flatten()
+                .filter(|d| !d.fits(channels))
+                .count() as u64
+        } else {
+            0
+        };
     }
 
     /// The device's channel count for this block: when it changed, the routes are planned
@@ -77,21 +97,22 @@ impl Processor {
         }
     }
 
-    /// The main pair's first channel the output callback moves the master to (0: 1–2).
-    pub fn set_main_pair(&mut self, first: usize) {
-        self.main_pair = first;
-    }
-
-    /// Room to keep a strip into outputs 1–2 aside while the master plays on another pair:
-    /// for the device's processor, off the audio thread. Allocates.
+    /// Make this the device's processor: it plays strips into device outputs on them, with
+    /// room to keep those into outputs 1–2 aside past the callback's routing. Off the audio
+    /// thread, before the callback starts. Allocates.
     pub fn prepare_device_outs(&mut self) {
         if self.held_outs.is_empty() {
             self.held_outs = vec![0.0; 2 * MAX_BLOCK_FRAMES];
+            if self.any_direct {
+                self.count_fallen();
+                self.compensate();
+                self.map_dirty = true;
+            }
         }
     }
 
-    /// Add what was kept aside for outputs 1–2 to the device's buffer, after the master
-    /// moved to its pair. Allocation-free.
+    /// Add what was kept aside for outputs 1–2 to the device's buffer, after the callback's
+    /// routing moved the master to its pair and copied it to the cue. Allocation-free.
     pub fn add_held_outs(&mut self, data: &mut [f32], channels: usize) {
         if !self.held_used {
             return;
@@ -120,7 +141,6 @@ impl Processor {
             return;
         }
         let nodes = self.nodes.clone();
-        let hold = self.main_pair != 0 && !self.held_outs.is_empty();
         for oi in 0..self.strip_play_order.len() {
             let slot = self.strip_play_order[oi];
             let Some(d) = self.direct_of(slot) else {
@@ -141,7 +161,7 @@ impl Processor {
                 let vals: &[f32] = if d.stereo { &pair } else { &mid };
                 for (c, v) in vals.iter().enumerate() {
                     let ch = first + c;
-                    if hold && ch < 2 {
+                    if ch < 2 {
                         self.held_outs[(p0 + i) * 2 + ch] += *v;
                         self.held_used = true;
                     } else if ch < channels {

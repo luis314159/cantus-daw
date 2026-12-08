@@ -12,6 +12,7 @@ pub mod appearance_look;
 pub mod appearance_panels;
 pub mod appearance_preview; // r45:looks — the look rows' previews (ADR 0177)
 pub mod appearance_shows; // r45:looks — the previews' painters (ADR 0177)
+pub mod appearance_shows_inserts; // r47:inserts — the insert panel's two looks (ADR 0181 §6)
 pub mod ara_menu; // r36:ara — the clip menu's ARA section (ADR 0097)
 pub mod arrangement;
 pub mod audio_art;

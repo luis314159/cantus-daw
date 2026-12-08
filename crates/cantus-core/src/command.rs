@@ -305,7 +305,10 @@ pub enum Command {
         id: StripId,
         out: Option<crate::audio::DeviceOut>,
     },
-    /// Where the strip's output goes. Refused if it would close a loop.
+    /// Where the strip's output goes. Refused if it would close a loop. r47:inserts — a
+    /// strip playing straight into a device output leaves it (ADR 0181 §7): whichever path
+    /// routes it — a menu, the desk's gesture, a drag, the matrix, a tool — the route chosen
+    /// is the one it plays; the inverse puts the device output back.
     SetStripOutput {
         id: StripId,
         output: Option<StripId>,
@@ -2225,7 +2228,17 @@ impl Command {
                 }
                 let s = project.strip_mut(id).expect("checked above");
                 let old = std::mem::replace(&mut s.output, output);
-                Ok(SetStripOutput { id, output: old })
+                // r47:inserts
+                Ok(match s.device_out.take() {
+                    None => SetStripOutput { id, output: old },
+                    Some(d) => Batch {
+                        label_key: "cmd.set_strip_output".into(),
+                        commands: vec![
+                            SetStripOutput { id, output: old },
+                            SetStripDeviceOut { id, out: Some(d) },
+                        ],
+                    },
+                })
             }
             SetStripColor { id, color } => {
                 let s = project

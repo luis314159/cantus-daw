@@ -2,13 +2,15 @@
 //! so changes no sample; two strips into outputs 3-4 sum there to the sample, and the master
 //! keeps the rest; delay compensation lands them with what the master plays (its chain's
 //! latency) and holds the master back for a later one; a device without those outputs
-//! plays them on the master (and says so); the mixdown (offline, two channels) is the
-//! real-time engine on a two-output device, to the bit, and the master and outputs 3-4
-//! together on an eight-output one; and outputs 1-2 stay where they are when the master
-//! moves to another pair.
+//! plays them on the master (and says so); the mixdown (offline, every processor but the
+//! device's) plays each one on the master whatever output it names, to the bit, and the
+//! master and outputs 3-4 together on an eight-output device are that mix; outputs 1-2 stay
+//! where they are when the master moves to another pair; and the cue is the master's mix
+//! without them, wherever the main pair is.
 
 mod support;
 use cantus_core::*;
+use cantus_engine::routing;
 use cantus_engine::*;
 use std::sync::Arc;
 use support::*;
@@ -28,15 +30,28 @@ fn route(p: &mut Project, s: StripId, out: Option<DeviceOut>) {
 }
 
 /// `p` played through the application's handle at `channels` outputs, `frames` long, as the
-/// device's callback plays it (without the callback's routing).
+/// device's callback plays it with the master on 1-2 and no cue.
 fn play(p: &Project, channels: usize, frames: usize) -> (Vec<f32>, EngineStats) {
+    play_routed(p, channels, frames, &routing::OutputRouting::default())
+}
+
+/// As [`play`], in the device's callback's order with `r`'s routing: the processor, the
+/// routing (the main pair, the cue), what was kept aside for outputs 1-2.
+fn play_routed(
+    p: &Project,
+    channels: usize,
+    frames: usize,
+    r: &routing::OutputRouting,
+) -> (Vec<f32>, EngineStats) {
     let (mut h, mut proc_) = EngineHandle::manual(SR);
+    proc_.prepare_device_outs();
     let mut snap = (*h.compile(p, 1)).clone();
     snap.loop_region = None;
     h.set_snapshot(Arc::new(snap));
     h.seek(Ticks::ZERO);
     h.play();
     let sizes = [128usize, 333, 512, 96, 1024, 17];
+    let mut tone = routing::Tone::default();
     let mut out = Vec::with_capacity(frames * channels);
     let mut i = 0;
     while out.len() / channels < frames {
@@ -44,6 +59,8 @@ fn play(p: &Project, channels: usize, frames: usize) -> (Vec<f32>, EngineStats) 
         i += 1;
         let mut buf = vec![0f32; n * channels];
         proc_.process(&mut buf, channels);
+        routing::route(&mut buf, channels, SR, r.read(), &mut tone);
+        proc_.add_held_outs(&mut buf, channels);
         h.poll();
         out.extend_from_slice(&buf);
     }
@@ -220,6 +237,45 @@ fn a_device_without_the_outputs_plays_the_strip_on_the_master() {
 fn the_mixdown_sums_a_device_output_into_the_master() {
     let mut p = demo_project();
     let l = lead(&p);
+    // Whatever output the strip names, the mixdown plays it on the master: the same mix as
+    // the strip on the master, to the bit (review: a render's two channels once "had"
+    // outputs 1-2, so stereo(0) and mono(0) were added after the master's fader, mono on
+    // the left only).
+    let on_master = render_of(&p);
+    for out in [
+        DeviceOut::stereo(0),
+        DeviceOut::mono(0),
+        DeviceOut::mono(1),
+        DeviceOut::stereo(2),
+        DeviceOut::mono(7),
+    ] {
+        route(&mut p, l, Some(out));
+        same_bits(
+            &render_of(&p),
+            &on_master,
+            &format!("the mixdown with {out:?}"),
+        );
+    }
+    // And with the master's own inserts and fader in the way.
+    let mut q = p.clone();
+    route(&mut q, l, None);
+    let lim = q.make_effect(EffectKind::Limiter);
+    q.master.effects.push(lim);
+    q.master.gain_db = -6.0;
+    let shaped = render_of(&q);
+    route(&mut q, l, Some(DeviceOut::stereo(0)));
+    same_bits(
+        &render_of(&q),
+        &shaped,
+        "stereo(0) through the master's chain",
+    );
+    route(&mut q, l, Some(DeviceOut::mono(0)));
+    same_bits(
+        &render_of(&q),
+        &shaped,
+        "mono(0) through the master's chain",
+    );
+
     route(&mut p, l, Some(DeviceOut::stereo(2)));
     let offline = render_of(&p);
     let n = offline.len() / 2;
@@ -264,31 +320,9 @@ fn outputs_one_and_two_stay_when_the_master_moves_to_another_pair() {
         8,
         n,
     );
-    // The callback's order: the processor (the main pair known), the routing, what was kept.
-    let (mut h, mut proc_) = EngineHandle::manual(SR);
-    proc_.prepare_device_outs();
-    let mut snap = (*h.compile(&p, 1)).clone();
-    snap.loop_region = None;
-    h.set_snapshot(Arc::new(snap));
-    h.seek(Ticks::ZERO);
-    h.play();
-    let r = cantus_engine::routing::OutputRouting::default();
+    let r = routing::OutputRouting::default();
     r.set_main(2);
-    let mut tone = cantus_engine::routing::Tone::default();
-    let sizes = [128usize, 333, 512, 96, 1024, 17];
-    let mut out = Vec::new();
-    let mut i = 0;
-    while out.len() / 8 < n {
-        let k = sizes[i % sizes.len()].min(n - out.len() / 8);
-        i += 1;
-        let mut buf = vec![0f32; k * 8];
-        proc_.set_main_pair(2);
-        proc_.process(&mut buf, 8);
-        cantus_engine::routing::route(&mut buf, 8, SR, r.read(), &mut tone);
-        proc_.add_held_outs(&mut buf, 8);
-        h.poll();
-        out.extend_from_slice(&buf);
-    }
+    let (out, _) = play_routed(&p, 8, n, &r);
     same_bits(
         &pair(&out, 8, 0),
         &pair(&lead_alone, 8, 0),
@@ -299,4 +333,49 @@ fn outputs_one_and_two_stay_when_the_master_moves_to_another_pair() {
         &pair(&master_alone, 8, 0),
         "the master on 3-4",
     );
+}
+
+#[test]
+fn the_cue_is_the_masters_mix_without_the_strips_into_device_outputs() {
+    let mut p = demo_project();
+    let l = lead(&p);
+    let n = 4096;
+    let master_alone = {
+        let mut q = p.clone();
+        q.strip_mut(l).unwrap().muted = true;
+        pair(&play(&q, 8, n).0, 8, 0)
+    };
+    let lead_alone = {
+        let mut q = p.clone();
+        let b = bass(&q);
+        q.strip_mut(b).unwrap().muted = true;
+        pair(&play(&q, 8, n).0, 8, 0)
+    };
+    // One rule wherever the main pair is: the lead on 1-2 and on 3-4, the master on 1-2 and
+    // on 3-4, a cue on 7-8 at unity.
+    for (lead_on, main) in [(0u16, 0u16), (0, 2), (2, 0), (4, 2)] {
+        route(&mut p, l, Some(DeviceOut::stereo(lead_on)));
+        let r = routing::OutputRouting::default();
+        r.set_main(main);
+        r.set_cue(Some((6, 1.0)));
+        let (out, _) = play_routed(&p, 8, n, &r);
+        let what = format!("the lead on {}, the master on {}", lead_on + 1, main + 1);
+        same_bits(
+            &pair(&out, 8, 6),
+            &master_alone,
+            &format!("{what}: the cue"),
+        );
+        if lead_on != main {
+            same_bits(
+                &pair(&out, 8, usize::from(main)),
+                &master_alone,
+                &format!("{what}: the main pair"),
+            );
+            same_bits(
+                &pair(&out, 8, usize::from(lead_on)),
+                &lead_alone,
+                &format!("{what}: the lead's pair"),
+            );
+        }
+    }
 }

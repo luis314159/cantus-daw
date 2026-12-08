@@ -65,10 +65,11 @@ const LABEL_W: f32 = 58.0;
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RowLook {
     /// One line: the pickup's drawing, the input, the clock and its figure (round 46).
-    #[default]
     Compact,
     /// Two lines: the input with its channel's name; under it the pickup with its word
-    /// (*Pre FX* / *Post FX*, FL's) and the clock with *Latency* and its figure.
+    /// (*Pre FX* / *Post FX*, FL's) and the clock with *Latency* and its figure (the
+    /// default, the recommended pick on the owner's page: B).
+    #[default]
     Lines,
     /// Three lines in label/value units: the input with its channel's name; *Take*:
     /// *Dry* | *With FX*; *Latency*: the figure, and the offset when one is set.
@@ -859,8 +860,9 @@ pub fn output(
     egui::Popup::menu(&r)
         .frame(crate::views::clips_chrome::menu_frame())
         .show(|ui| {
-            // Built while the list shows, never before (the desk's rule).
-            if let Some(to) = strip_outs::menu(ui, app, strip) {
+            // Built while the list shows, never before (the desk's rule). r47:inserts — fitted
+            // to the window, its rows scrolling: a 32-output interface lists ~50 of them.
+            if let Some(to) = crate::kit::menu::fit(ui, |ui| strip_outs::menu(ui, app, strip)) {
                 picked = strip_outs::command(app.project(), strip, to);
                 ui.close();
             }

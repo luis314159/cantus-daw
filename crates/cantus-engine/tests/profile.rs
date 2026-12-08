@@ -280,12 +280,23 @@ fn the_twentieth_of_thirty_two_inserts_is_timed_and_blamed_at_twenty() {
             "{what}: the 20th's total {}",
             at(19)
         );
-        for i in (0..32).filter(|i| *i != 19) {
+        // A majority, as `blamed` counts blocks (RELEASING L3): a runner's preemption inside
+        // one neighbour (a Windows quantum is 15.6 ms, more than a twentieth of the 20th's
+        // 270 ms) may lift it once or twice, never to half the 20th's.
+        let others: Vec<(usize, u64)> = (0..32).filter(|i| *i != 19).map(|i| (i, at(i))).collect();
+        let loud: Vec<_> = others.iter().filter(|(_, ns)| ns * 20 >= at(19)).collect();
+        assert!(
+            loud.len() <= 2,
+            "{what}: {} of 31 inserts over a twentieth of the 20th's {} ns: {loud:?}",
+            loud.len(),
+            at(19)
+        );
+        for (i, ns) in &others {
             assert!(
-                at(i) * 20 < at(19),
-                "{what}: insert {} took {} ns",
+                ns * 2 < at(19),
+                "{what}: insert {} took {ns} ns, the 20th {}",
                 i + 1,
-                at(i)
+                at(19)
             );
         }
         assert!(

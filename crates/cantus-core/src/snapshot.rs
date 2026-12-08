@@ -608,10 +608,11 @@ impl Snapshot {
                         fx_enabled: s.fx_enabled,
                         effects: crate::fx::tabula::prepared(s.effects.clone()), // fx3:tabula
                         eq: s.eq,
-                        // r47:inserts — a strip into a device output falls back on the master.
+                        // r47:inserts — a strip into a device output falls back on the master
+                        // (one rule with `device_out` below: every strip but a VCA).
                         output: s
                             .output
-                            .filter(|_| s.device_out.is_none())
+                            .filter(|_| device_out(s).is_none())
                             .and_then(|o| project.strip_index(o)),
                         sends: s
                             .sends
@@ -640,9 +641,7 @@ impl Snapshot {
                         pan_law: s.pan_law,                            // r37:drums
                         chain: s.kind == crate::vca::StripKind::Chain, // r37:drums
                         delay_ms: s.delay_ms,                          // r46:input-well
-                        device_out: s
-                            .device_out
-                            .filter(|_| s.kind == crate::vca::StripKind::Audio), // r47:inserts
+                        device_out: device_out(s),                     // r47:inserts
                     })
                     .collect()
             },
@@ -1180,6 +1179,15 @@ pub fn voice_tag(note: u64, clip: u64) -> u64 {
     (note ^ z) | (1 << 30) | (1 << 63)
 }
 
+/// r47:inserts — the device output strip `s` plays into (ADR 0181 §7): every strip that has
+/// audio — a channel, a pad's chain, a pad's or a named output's own strip — but a VCA.
+/// The snapshot's `output` and `device_out` both read it, so a strip never loses its bus
+/// without reaching the device.
+fn device_out(s: &crate::model::MixerStrip) -> Option<crate::DeviceOut> {
+    s.device_out
+        .filter(|_| s.kind != crate::vca::StripKind::Vca)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1310,6 +1318,46 @@ mod tests {
         c.audio.as_mut().unwrap().slip_frames = -12;
         let s = Snapshot::compile(&p, 0);
         assert_eq!(s.tracks[0].audio[0].slip, -12.0 / 48_000.0);
+    }
+
+    /// r47:inserts — review: a pad's own strip (a Tympanum mic) into a device output kept
+    /// neither its bus nor the device; every strip with audio keeps the route, a VCA none.
+    #[test]
+    fn every_strip_with_audio_keeps_its_device_output() {
+        use crate::vca::StripKind;
+        let mut p = Project::new("outs");
+        let (strip, bus_id) = (p.strips[0].id, p.strips[1].id);
+        for kind in [StripKind::Audio, StripKind::Pad, StripKind::Chain] {
+            let s = p.strip_mut(strip).unwrap();
+            s.kind = kind;
+            s.output = Some(bus_id);
+            s.device_out = Some(crate::DeviceOut::stereo(2));
+            let snap = Snapshot::compile(&p, 0);
+            let i = p.strip_index(strip).unwrap();
+            assert_eq!(
+                snap.strips[i].device_out,
+                Some(crate::DeviceOut::stereo(2)),
+                "{kind:?}"
+            );
+            assert_eq!(
+                snap.strips[i].output, None,
+                "{kind:?}: the master, where it falls back"
+            );
+            p.strip_mut(strip).unwrap().device_out = None;
+            let snap = Snapshot::compile(&p, 0);
+            assert_eq!(
+                snap.strips[i].output,
+                p.strip_index(bus_id),
+                "{kind:?}: its bus again"
+            );
+        }
+        // A VCA has no audio: neither route.
+        let s = p.strip_mut(strip).unwrap();
+        s.kind = StripKind::Vca;
+        s.device_out = Some(crate::DeviceOut::stereo(2));
+        let snap = Snapshot::compile(&p, 0);
+        let i = p.strip_index(strip).unwrap();
+        assert_eq!(snap.strips[i].device_out, None);
     }
 
     #[test]

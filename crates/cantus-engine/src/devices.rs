@@ -1307,17 +1307,11 @@ impl OutputDriver {
     fn fill(&mut self, data: &mut [f32]) {
         if !self.probe.run(data, self.channels) {
             let route = self.routing.read();
-            // r47:inserts — where the master goes, so a strip into outputs 1-2 is not
-            // carried off with it (ADR 0181 §7).
-            let main = if route.main < self.channels {
-                route.main
-            } else {
-                0
-            };
-            self.processor.set_main_pair(main);
             self.processor.process(data, self.channels);
             crate::routing::route(data, self.channels, self.rate, route, &mut self.tone);
-            self.processor.add_held_outs(data, self.channels); // r47:inserts
+            // r47:inserts — strips into outputs 1-2 after the routing: neither carried off
+            // with the master to its pair nor copied to the cue (ADR 0181 §7).
+            self.processor.add_held_outs(data, self.channels);
         }
     }
 

@@ -709,7 +709,6 @@ fn every_field_is_accounted_for(p: &Processor) {
         strip_direct: _, // r47:inserts
         any_direct: _,   // r47:inserts
         out_channels: _, // r47:inserts
-        main_pair: _,    // r47:inserts
         held_outs: _,    // r47:inserts
         held_used: _,    // r47:inserts
         arrive_floor: _,

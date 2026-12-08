@@ -126,6 +126,8 @@ enum Act {
     GroupSelect(GroupId),
     GroupDissolve(GroupId),
     Output(StripId, Option<StripId>),
+    /// r47:inserts — the strip straight into one of the interface's outputs (ADR 0181 §7).
+    DeviceOut(StripId, cantus_core::DeviceOut),
     ToggleSend(StripId, StripId),
     SendOnOff(StripId, StripId),
     Width(WidthMode),
@@ -669,7 +671,9 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
                         .check(on(send.enabled)),
                 );
             }
-            let here = sel.output == Some(to);
+            // r47:inserts — a strip on a device output is on neither.
+            let direct = sel.device_out.is_some();
+            let here = sel.output == Some(to) && !direct;
             e.push(
                 Entry::act(
                     Label::Key("mixer.menu.route_only"),
@@ -683,7 +687,7 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
                     Label::Key("mixer.menu.route_master"),
                     Act::Output(sel.id, None),
                 )
-                .check(radio(sel.output.is_none())),
+                .check(radio(sel.output.is_none() && !direct)),
             );
         }
         Menu::Takes => {
@@ -1042,28 +1046,48 @@ fn sub_entries(v: &MixerView, app: &CantusApp, sub: Sub, e: &mut Vec<Entry>) {
                 }
             }
         }
+        // r47:inserts — the panel foot's and the inspector's list (ADR 0181 §7): the
+        // master, the strips, then the interface's outputs by pair and by channel, the
+        // current one ticked, the taken ones dimmed with the strip that takes them.
         Sub::Output(id) => {
-            let Some(s) = p.strip(id) else {
+            use crate::views::strip_outs::{self as outs, Row, Target};
+            if p.strip(id).is_none() {
                 return;
-            };
+            }
             e.push(Entry::band("mixer.menu.output"));
-            e.push(
-                Entry::act(Label::Key("mixer.master"), Act::Output(id, None))
-                    .check(radio(s.output.is_none())),
-            );
-            for (i, other) in p.strips.iter().enumerate() {
-                if other.id == id {
-                    continue;
+            for r in outs::rows(app, id, app.engine.output_channel_count()) {
+                match r {
+                    Row::Band(b) => e.push(Entry {
+                        kind: Kind::Band,
+                        then: Then::Nothing,
+                        ..Entry::act(Label::Own(b), Act::AddStrip)
+                    }),
+                    Row::Pick {
+                        target,
+                        label,
+                        taken,
+                        current,
+                    } => {
+                        let act = match target {
+                            Target::Master => Act::Output(id, None),
+                            Target::Strip(o) => Act::Output(id, Some(o)),
+                            Target::Device(d) => Act::DeviceOut(id, d),
+                        };
+                        let label = match target {
+                            Target::Master => Label::Key("mixer.master"),
+                            Target::Strip(o) => match p.strip_index(o) {
+                                Some(i) => Label::Own(strip_label(v, app, i)),
+                                None => Label::Own(label),
+                            },
+                            Target::Device(_) => Label::Own(label),
+                        };
+                        let mut en = Entry::act(label, act)
+                            .check(radio(current))
+                            .shortcut(taken.clone().unwrap_or_default());
+                        en.taken = taken.is_some();
+                        e.push(en);
+                    }
                 }
-                let loops = p.routing_would_cycle(id, Some(other.id));
-                e.push(
-                    Entry::act(
-                        Label::Own(strip_label(v, app, i)),
-                        Act::Output(id, Some(other.id)),
-                    )
-                    .check(radio(s.output == Some(other.id)))
-                    .enabled(!loops),
-                );
             }
         }
         Sub::SendTo(id) => {
@@ -1649,9 +1673,19 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
             }
         }
         Act::GroupDissolve(g) => app.dissolve_strip_group(g),
+        // r47:inserts — through the one rule (ADR 0181 §7): leaving a device output for the
+        // master or a strip, or the other way, is one undo step.
         Act::Output(id, output) => {
-            if app.project().strip(id).map(|s| s.output) != Some(output) {
-                app.exec(Command::SetStripOutput { id, output });
+            use crate::views::strip_outs::{command, Target};
+            let to = output.map_or(Target::Master, Target::Strip);
+            if let Some(c) = command(app.project(), id, to) {
+                app.exec(c);
+            }
+        }
+        Act::DeviceOut(id, d) => {
+            use crate::views::strip_outs::{command, Target};
+            if let Some(c) = command(app.project(), id, Target::Device(d)) {
+                app.exec(c);
             }
         }
         Act::ToggleSend(id, to) => {
@@ -2082,6 +2116,10 @@ fn automate_entries(id: StripId, e: &mut Vec<Entry>) {
 
 // r37:drums — the strip menu's *Split to strips* / *Merge back* and its pan law, driven as
 // a click drives them (the review of round 37's first delivery, item 7).
+#[cfg(test)]
+#[path = "mixer_menu_outs_tests.rs"] // r47:inserts
+mod outs_tests;
+
 #[cfg(test)]
 mod padout_menu_tests {
     use super::*;

@@ -7,10 +7,12 @@
 //!
 //! `cargo run -p cantus-ui --example shoot_inserts -- <dir> [--lang=en|es] [--zoom=2]
 //! [--paper] [--n=0|2|9|14|32] [--slots=grow|ten] [--row=compact|lines|labelled]
-//! [--offset] [--size=WxH] [--crop] [--map] panel|inspector…`
+//! [--offset] [--size=WxH] [--crop] [--map] [--outs=N] panel|inspector|output-menu…`
 //! writes `<case>-<n>-<slots>-<row>[-offset][-paper]-<lang>-<zoom>.png` (and `-crop.png`:
 //! the panel's or the inspector's region at the picture's own pixels, never magnified).
 //! `--size` is the window in points (default 1100 × 640: a 1 366 × 768 laptop at 120 %, where 14 inserts scroll).
+//! `output-menu`: the panel's output list open on an interface of `--outs` outputs (default
+//! 32: ~50 rows, fitted to the window and scrolling; ADR 0181 §7), another strip on 3-4.
 
 use cantus_core::audio::TrackInput;
 use cantus_core::{Command, EffectKind, StripId};
@@ -73,6 +75,7 @@ struct Opts {
     slots: Slots,
     row: RowLook,
     size: (f32, f32),
+    outs: usize,
 }
 
 fn main() {
@@ -108,6 +111,7 @@ fn main() {
             _ => RowLook::Lines,
         },
         size,
+        outs: value("--outs=").and_then(|n| n.parse().ok()).unwrap_or(32),
     };
     raster::keep_shapes(o.map);
     for case in rest.iter().filter(|a| !a.starts_with("--")) {
@@ -270,6 +274,25 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, o: &Opts) -> PathBuf {
     } else {
         views::mixer::set_inserts_panel(&mut app, true);
     }
+    let out_menu = case == "output-menu";
+    if out_menu {
+        app.engine.set_fake_outputs(o.outs, &[]);
+        let other = app
+            .project()
+            .strips
+            .iter()
+            .find(|s| s.on_desk() && s.id != vocal)
+            .map(|s| s.id);
+        if let Some(c) = other.and_then(|x| {
+            views::strip_outs::command(
+                app.project(),
+                x,
+                views::strip_outs::Target::Device(cantus_core::DeviceOut::stereo(2)),
+            )
+        }) {
+            app.exec(c);
+        }
+    }
     app.select_strip(vocal);
     app.sync_engine();
     let mut audio = vec![0f32; 800 * 2];
@@ -300,7 +323,25 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, o: &Opts) -> PathBuf {
         zoom,
         40,
         Some(&path),
-        |_, _| Vec::new(),
+        |f, _| {
+            let mut ev = Vec::new();
+            if out_menu && f == 30 {
+                if let Some(c) = views::input_well::row::drawn("insert-panel", "output", vocal)
+                    .map(|r| r.center())
+                {
+                    ev.push(egui::Event::PointerMoved(c));
+                    for pressed in [true, false] {
+                        ev.push(egui::Event::PointerButton {
+                            pos: c,
+                            button: egui::PointerButton::Primary,
+                            pressed,
+                            modifiers: egui::Modifiers::NONE,
+                        });
+                    }
+                }
+            }
+            ev
+        },
         |root| {
             frames += 1;
             if frames == 2 {

@@ -10,3 +10,13 @@ inserts.out.pair = Out {a}-{b}
 inserts.out.fallen_short = {out} → Master
 inserts.out.fallen = {out} is not on this interface ({n} outputs): the strip plays on the master until an interface with that output is in use.
 inserts.ai.output = Send {strip} to {output}
+# r47:inserts - the insert panel's two looks in Settings ▸ Appearance (ADR 0181 §6)
+inserts.look.slots = Insert slots
+inserts.look.slots.what = How many slots the insert panel shows: the inserts and one empty slot after them, which moves on as the chain grows (FL's), or ten until they fill (before round 47).
+inserts.look.slots.grow = Grow with the chain
+inserts.look.slots.ten = Ten slots
+inserts.look.row = Input row
+inserts.look.row.what = How the selected strip's input row reads in the insert panel and the inspector: one line; two lines, with the channel's name, the pickup's word and Latency; or three lines in label/value units.
+inserts.look.row.compact = One line
+inserts.look.row.lines = Two lines
+inserts.look.row.labelled = Labelled

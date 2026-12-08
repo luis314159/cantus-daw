@@ -28,10 +28,11 @@ pub const TEN: usize = 10;
 /// r47:inserts — how many slots the panel shows (ADR 0181; Settings ▸ Appearance).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Slots {
-    /// The used slots and one empty slot after them, which moves on as it fills.
+    /// The used slots and one empty slot after them, which moves on as it fills (FL's; the
+    /// default, the recommended pick on the owner's page).
+    #[default]
     Grow,
     /// Ten slots until they fill, then one more each time (the panel before round 47).
-    #[default]
     Ten,
 }
 

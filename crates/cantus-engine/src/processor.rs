@@ -313,12 +313,12 @@ pub struct Processor {
     /// positive later than the mix, negative earlier; planned by `compensate`.
     strip_offset: Box<[i64; MAX_STRIPS]>, // r46:input-well
     /// r47:inserts — each strip slot's device output, as the snapshot asks (ADR 0181 §7);
-    /// `any_direct` when one does; the device's channel count this block; the pair the
-    /// output callback moves the master to; and outputs 1–2 kept aside while it does.
+    /// `any_direct` when one does; the device's channel count this block; and outputs 1–2
+    /// kept aside past the callback's routing (empty but on the device's processor, the
+    /// only one that plays them).
     strip_direct: Box<[Option<cantus_core::DeviceOut>; MAX_STRIPS]>, // r47:inserts
     any_direct: bool,                                                // r47:inserts
     out_channels: usize,                                             // r47:inserts
-    main_pair: usize,                                                // r47:inserts
     held_outs: Vec<f32>,                                             // r47:inserts
     held_used: bool,                                                 // r47:inserts
     /// A render's floor under one snapshot strip's arrival (index, frames): a bounce
@@ -520,7 +520,6 @@ impl Processor {
             strip_direct: Box::new([None; MAX_STRIPS]), // r47:inserts
             any_direct: false,                          // r47:inserts
             out_channels: 2,                            // r47:inserts
-            main_pair: 0,                               // r47:inserts
             held_outs: Vec::new(),                      // r47:inserts
             held_used: false,                           // r47:inserts
             arrive_floor: None,

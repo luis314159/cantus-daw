@@ -10,3 +10,13 @@ inserts.out.pair = Sal {a}-{b}
 inserts.out.fallen_short = {out} → Máster
 inserts.out.fallen = {out} no está en esta interfaz ({n} salidas): el canal suena por el máster hasta que se use una interfaz con esa salida.
 inserts.ai.output = Enviar {strip} a {output}
+# r47:inserts - los dos aspectos del panel de efectos en Ajustes ▸ Apariencia (ADR 0181 §6)
+inserts.look.slots = Huecos de efectos
+inserts.look.slots.what = Cuántos huecos muestra el panel de efectos: los efectos y un hueco vacío tras ellos, que avanza al crecer la cadena (como FL), o diez hasta llenarse (antes de la ronda 47).
+inserts.look.slots.grow = Crecen con la cadena
+inserts.look.slots.ten = Diez huecos
+inserts.look.row = Fila de entrada
+inserts.look.row.what = Cómo se lee la fila de entrada del canal elegido en el panel de efectos y en el inspector: una línea; dos líneas, con el nombre del canal, la palabra de la toma y Latencia; o tres líneas en pares etiqueta/valor.
+inserts.look.row.compact = Una línea
+inserts.look.row.lines = Dos líneas
+inserts.look.row.labelled = Con etiquetas

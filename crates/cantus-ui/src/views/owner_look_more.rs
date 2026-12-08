@@ -154,8 +154,8 @@ thread_local! {
             comprimo_knobs: CulmenKnobs::Sections,
             multiplex_knobs: CulmenKnobs::Sections,
             input_well: InputWell::Hidden, // r46:input-well
-            insert_slots: crate::views::mixer_inserts::Slots::Ten, // r47:inserts
-            input_row: crate::views::input_well::row::RowLook::Compact, // r47:inserts
+            insert_slots: crate::views::mixer_inserts::Slots::Grow, // r47:inserts
+            input_row: crate::views::input_well::row::RowLook::Lines, // r47:inserts
         })
     };
 }
@@ -273,6 +273,77 @@ pub fn settings_rows(
         WIDE,
     ) {
         next.more.input_well = [InputWell::Hidden, InputWell::Shown][i];
+    }
+    // r47:inserts - the insert panel's slots and the input row (ADR 0181 §6).
+    {
+        use super::appearance_shows_inserts as shi;
+        use crate::views::input_well::row::RowLook;
+        use crate::views::mixer_inserts::Slots;
+        let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+            shi::insert_slots(p, r, s, Slots::Grow)
+        };
+        let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+            shi::insert_slots(p, r, s, Slots::Ten)
+        };
+        let now = Slots::ALL
+            .iter()
+            .position(|x| *x == m.insert_slots)
+            .unwrap_or(0);
+        if let Some(i) = tiles(
+            ui,
+            "inserts.look.slots",
+            "inserts.look.slots.what",
+            now,
+            &[
+                Choice {
+                    key: "inserts.look.slots.grow",
+                    paint: &a,
+                },
+                Choice {
+                    key: "inserts.look.slots.ten",
+                    paint: &b,
+                },
+            ],
+            PIC,
+        ) {
+            next.more.insert_slots = Slots::ALL[i];
+        }
+        let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+            shi::input_row(p, r, s, RowLook::Compact)
+        };
+        let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+            shi::input_row(p, r, s, RowLook::Lines)
+        };
+        let c = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+            shi::input_row(p, r, s, RowLook::Labelled)
+        };
+        let now = RowLook::ALL
+            .iter()
+            .position(|x| *x == m.input_row)
+            .unwrap_or(0);
+        if let Some(i) = tiles(
+            ui,
+            "inserts.look.row",
+            "inserts.look.row.what",
+            now,
+            &[
+                Choice {
+                    key: "inserts.look.row.compact",
+                    paint: &a,
+                },
+                Choice {
+                    key: "inserts.look.row.lines",
+                    paint: &b,
+                },
+                Choice {
+                    key: "inserts.look.row.labelled",
+                    paint: &c,
+                },
+            ],
+            shi::ROW,
+        ) {
+            next.more.input_row = RowLook::ALL[i];
+        }
     }
     // The strips' heads.
     let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
@@ -585,6 +656,9 @@ mod tests {
         assert_eq!(d.comprimo_knobs, CulmenKnobs::Sections);
         assert_eq!(d.multiplex_knobs, CulmenKnobs::Sections);
         assert_eq!(d.input_well, InputWell::Hidden); // r46:input-well
+                                                     // r47:inserts - the recommended picks (Grow + B), the originals kept as choices.
+        assert_eq!(d.insert_slots, crate::views::mixer_inserts::Slots::Grow);
+        assert_eq!(d.input_row, crate::views::input_well::row::RowLook::Lines);
         assert_eq!(now(), d, "the thread's copy before any settings load");
     }
 
