@@ -2126,7 +2126,7 @@ mod tests {
         assert_eq!(chorda("v90.cantus").1, 0.6);
         assert_eq!(chorda("v92.cantus").1, 0.6);
         // r45:roll-views — nor 92 (94), nor 95 (fix-ui): the newest keeps the colour too.
-        assert_eq!(chorda("v100.cantus"), (true, 0.6)); // r46:clip-make: the newest is 100
+        assert_eq!(chorda("v102.cantus"), (true, 0.6)); // r46:clip-make: the newest is 100 // r47:recorder: the newest is 102
         assert_eq!(chorda("v83.cantus").1, 0.0);
     }
 
@@ -2158,7 +2158,7 @@ mod tests {
         // (r42 arcus-classical, chorda-presets, the integration: the newest, 89, keeps them,
         // its integrity verified)
         // (r43 tympanum: the newest is 90; r45 roll: 92)
-        let (ok, s) = arcus("v100.cantus"); // r45:tab-staff: the newest is 96 // r46:clip-make: the newest is 100
+        let (ok, s) = arcus("v102.cantus"); // r45:tab-staff: the newest is 96 // r46:clip-make: the newest is 100 // r47:recorder: the newest is 102
         assert!(ok);
         let keys = [
             "bow.pair",
@@ -2244,7 +2244,7 @@ mod tests {
         // model 1 again, its hybrid one model 2 by choice.)
         // (r43 tympanum, schema 90: the newest fixture's hybrid one model 3 by choice.)
         // (r45 roll: the newest is 92)
-        let (ok, newest) = models(&read("v100.cantus")); // r45:tab-staff: 96 // r46:clip-make: the newest is 100
+        let (ok, newest) = models(&read("v102.cantus")); // r45:tab-staff: 96 // r46:clip-make: the newest is 100 // r47:recorder: the newest is 102
         assert!(ok);
         assert_eq!(newest, vec![1.0, 3.0], "the plain and the hybrid Tympanum");
         assert_eq!(models(&read("v89.cantus")).1, vec![1.0, 2.0]);
@@ -2460,7 +2460,7 @@ mod tests {
         use cantus_core::drumsong as ds;
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         let r = parse(
-            &std::fs::read_to_string(dir.join("v100.cantus")).unwrap(), // r46 integration: the newest is 100 (integrity holds only unmigrated)
+            &std::fs::read_to_string(dir.join("v102.cantus")).unwrap(), // r46 integration: the newest is 100 (integrity holds only unmigrated) // r47:recorder: the newest is 102
             true,
         )
         .unwrap();
@@ -2547,7 +2547,7 @@ mod tests {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         // r45 fix-ui — the newest is 95; it keeps them.
         let report = parse(
-            &std::fs::read_to_string(dir.join("v100.cantus")).unwrap(), // r46:clip-make: the newest is 100
+            &std::fs::read_to_string(dir.join("v102.cantus")).unwrap(), // r46:clip-make: the newest is 100 // r47:recorder: the newest is 102
             true,
         )
         .unwrap();
@@ -2580,7 +2580,7 @@ mod tests {
         use cantus_core::play_profile::{tech, TechId};
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         // r45 fix-ui — the newest is 95; it keeps them.
-        let text = std::fs::read_to_string(dir.join("v100.cantus")).unwrap(); // r46:clip-make: the newest is 100
+        let text = std::fs::read_to_string(dir.join("v102.cantus")).unwrap(); // r46:clip-make: the newest is 100 // r47:recorder: the newest is 102
         let report = parse(&text, true).unwrap();
         assert!(report.integrity_verified);
         let p = report.file.project;
@@ -2627,7 +2627,7 @@ mod tests {
         };
         assert_eq!(models("v90.cantus").1, vec![1.0, 3.0]);
         assert_eq!(models("v92.cantus").1, vec![1.0, 3.0]); // r45 roll
-        assert_eq!(models("v100.cantus"), (true, vec![1.0, 3.0])); // r45:tab-staff: the newest // r46:clip-make: the newest is 100
+        assert_eq!(models("v102.cantus"), (true, vec![1.0, 3.0])); // r45:tab-staff: the newest // r46:clip-make: the newest is 100 // r47:recorder: the newest is 102
         assert_eq!(models("v89.cantus").1, vec![1.0, 2.0]);
     }
 
@@ -2689,7 +2689,7 @@ mod tests {
             (report.integrity_verified, n)
         };
         // (r43 tympanum: the newest is 90; r45 roll: 92)
-        let (verified, n) = chorda("v100.cantus"); // r45:tab-staff: the newest is 96 // r46:clip-make: the newest is 100
+        let (verified, n) = chorda("v102.cantus"); // r45:tab-staff: the newest is 96 // r46:clip-make: the newest is 100 // r47:recorder: the newest is 102
         assert!(verified);
         assert_eq!(chorda("v88.cantus").1.get("voicing.felt_bass"), -0.35);
         assert_eq!(n.get("voicing.felt_bass"), -0.35);
