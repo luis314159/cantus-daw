@@ -635,6 +635,10 @@ pub(crate) struct Geo<'a> {
     key_h: f32,
     top_lane: f32,
     axis: &'a Axis,
+    /// r47:drummer (ADR 0183) — points per millisecond at the song's tempo (a grace note's
+    /// place before its stroke), and how a rudiment reads (`RollPrefs::drum_tech_look`).
+    pub(crate) px_per_ms: f32, // r47:drummer
+    pub(crate) tech_look: u8, // r47:drummer
 }
 
 impl Geo<'_> {
@@ -882,6 +886,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     // the top of an empty canvas; seven pads at a sixth of the height each are a drum
     // editor. The stored `key_height` stays the keyboard's zoom, untouched.
     let max_top = axis.len() as f32;
+    let tempo_bpm = app.project().tempo_bpm; // r47:drummer
+    let tech_look = app.settings.roll.drum_tech_look; // r47:drummer
     let v = &mut app.piano_roll;
     if v.top_lane > max_top || v.top_lane < 1.0 {
         v.top_lane = max_top;
@@ -898,6 +904,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         key_h,
         top_lane: v.top_lane,
         axis: &axis,
+        px_per_ms: v.px_per_beat * (tempo_bpm / 60_000.0) as f32, // r47:drummer
+        tech_look,                                                // r47:drummer
     };
     let selected = std::mem::take(&mut app.selected_notes);
     app.piano_roll.sel.update(&selected);

@@ -146,6 +146,9 @@ const PLUCKED: &[TechId] = &[
     tech::BEND,
 ];
 
+/// r47:drummer (ADR 0183) — a kit's: the four rudiments.
+const DRUMS: &[TechId] = &[tech::FLAM, tech::DRAG, tech::RUFF, tech::ROLL];
+
 impl PlayProfile {
     fn new(family: Family, techs: &[TechId]) -> PlayProfile {
         PlayProfile {
@@ -232,7 +235,9 @@ impl PlayProfile {
     }
 
     pub fn drums(key_names: Vec<KeyName>) -> PlayProfile {
-        let mut p = PlayProfile::new(Family::Drums, &[]);
+        // r47:drummer (ADR 0183) — every kit plays the drummer's rudiments: its own
+        // articulation where it has one (Tympanum's flam and roll), else grace notes.
+        let mut p = PlayProfile::new(Family::Drums, DRUMS);
         p.key_names = key_names;
         p
     }

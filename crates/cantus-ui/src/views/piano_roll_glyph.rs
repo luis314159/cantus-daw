@@ -265,6 +265,20 @@ pub fn mark(b: &mut Brush, c: Pos2, h: f32, g: Glyph, ink: Color32) {
             w * 1.3,
             ink,
         ),
+        // r47:drummer (ADR 0183) — grace notes as a score writes them.
+        Glyph::Grace1 | Glyph::Grace2 | Glyph::Grace3 => {
+            crate::views::drum_grid_paint::grace_sign(b, c, h, grace_count(g), ink)
+        }
+    }
+}
+
+/// r47:drummer — how many grace notes a grace glyph writes (0 for every other glyph).
+pub fn grace_count(g: Glyph) -> usize {
+    match g {
+        Glyph::Grace1 => 1,
+        Glyph::Grace2 => 2,
+        Glyph::Grace3 => 3,
+        _ => 0,
     }
 }
 

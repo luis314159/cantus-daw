@@ -310,6 +310,179 @@ fn sign(b: &mut Brush, r: Rect, id: &str, ink: Color32, s: &Style) {
     }
 }
 
+/// r47:drummer (ADR 0183) — how a rudiment (a flam, a drag, a ruff, a roll) reads on a note
+/// of the drum grid: a setting (`RollPrefs::drum_tech_look`), the owner's pick the default.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum TechLook {
+    /// A: its strokes where they sound — each grace a sliver before the note at its time
+    /// (never closer than a hair apart), as tall as it is loud; a roll's strokes as ticks
+    /// through the note.
+    Heard,
+    /// B: the score's sign — the grace notes (slashed for a flam, beamed for a drag or a
+    /// ruff) just inside the note's start; a roll's three strokes across it.
+    Sign,
+}
+
+/// The look a new user sees (provisional until the owner's word: the mock-up's A).
+pub const TECH_LOOK_DEFAULT: u8 = 0;
+
+impl TechLook {
+    pub fn of(v: u8) -> TechLook {
+        if v == 1 {
+            TechLook::Sign
+        } else {
+            TechLook::Heard
+        }
+    }
+}
+
+/// `n` grace notes centred on `c`, `h` tall, as a score writes them: small heads with their
+/// stems up, a beam joining two or three, a slash through a lone one (a flam's acciaccatura).
+pub fn grace_sign(b: &mut Brush, c: Pos2, h: f32, n: usize, ink: Color32) {
+    let n = n.clamp(1, 3);
+    let w = (h * 0.1).max(b.px());
+    let head = h * 0.17;
+    let gap = h * 0.4;
+    let span = gap * (n as f32 - 1.0);
+    let y_head = c.y + h * 0.3;
+    let y_top = c.y - h * 0.48;
+    let x0 = c.x - span / 2.0 - head * 0.4;
+    let stem = |i: usize| x0 + i as f32 * gap + head * 0.85;
+    for i in 0..n {
+        let x = x0 + i as f32 * gap;
+        b.dot(pos2(x, y_head), head, ink);
+        b.segment(
+            pos2(stem(i), y_head - head * 0.3),
+            pos2(stem(i), y_top),
+            w,
+            ink,
+            false,
+        );
+    }
+    if n == 1 {
+        // The flag, and the slash through stem and flag.
+        let s0 = stem(0);
+        b.segment(
+            pos2(s0, y_top),
+            pos2(s0 + h * 0.22, y_top + h * 0.26),
+            w,
+            ink,
+            true,
+        );
+        b.segment(
+            pos2(s0 - h * 0.2, c.y + h * 0.08),
+            pos2(s0 + h * 0.24, y_top + h * 0.02),
+            w,
+            ink,
+            true,
+        );
+    } else {
+        let beam = (w * 2.0).max(b.px() * 1.5);
+        b.rect(
+            Rect::from_min_max(
+                pos2(stem(0) - w * 0.5, y_top),
+                pos2(stem(n - 1) + w * 0.5, y_top + beam),
+            ),
+            Fill::Solid(ink),
+        );
+    }
+}
+
+/// A note's rudiment on the drum grid, in the look chosen: `r` the note, `fill` its fill,
+/// `ink` its name's ink, `px_per_ms` the grid's scale in time, `px_per_beat` its scale in
+/// beats. `false` when the note carries no rudiment (the roll's marks then draw its others).
+#[allow(clippy::too_many_arguments)]
+pub fn rudiment_on_note(
+    b: &mut Brush,
+    r: Rect,
+    tq: &cantus_core::play_profile::NoteTech,
+    look: TechLook,
+    fill: Color32,
+    ink: Color32,
+    px_per_ms: f32,
+    px_per_beat: f32,
+    s: &Style,
+) -> bool {
+    use cantus_core::play_profile::tech;
+    use cantus_core::rudiment;
+    let Some((id, value)) = rudiment::of(Some(tq)) else {
+        return false;
+    };
+    let roll = id == tech::ROLL;
+    match look {
+        TechLook::Heard if !roll => {
+            let (graces, n) = rudiment::graces(id, value);
+            // A hair apart at least, so a flam is seen at any zoom.
+            let min_gap = s.s(3.0);
+            let w = s.s(2.0).max(b.px() * 2.0);
+            let mut x = r.left();
+            for k in (0..n).rev() {
+                let want = r.left() + graces[k].at * px_per_ms;
+                x = want.min(x - min_gap);
+                let h = r.height() * (0.35 + 0.65 * graces[k].level);
+                let bar = Rect::from_center_size(pos2(x, r.center().y), vec2(w, h));
+                b.rrect(
+                    bar,
+                    s.r(1.0).min(w * 0.5),
+                    Fill::Solid(mix(fill, ink, 0.25)),
+                );
+            }
+        }
+        TechLook::Heard => {
+            // A roll: a tick through the note at each stroke past the first.
+            let rate = f32::from(rudiment::roll_rate(value));
+            let step = px_per_beat / rate;
+            if step >= s.s(2.5) {
+                let mut x = r.left() + step;
+                let w = s.s(1.0).max(b.px());
+                while x < r.right() - s.s(1.0) {
+                    b.vline(
+                        b.snap_mid(x),
+                        r.top() + r.height() * 0.22,
+                        r.bottom() - r.height() * 0.22,
+                        w,
+                        with_alpha(ink, 0.7),
+                    );
+                    x += step;
+                }
+            } else {
+                let h = (r.height() * 0.62).min(s.s(12.0));
+                super::piano_roll::glyph::mark(
+                    b,
+                    r.center(),
+                    h,
+                    cantus_core::play_profile::Glyph::Slashes,
+                    ink,
+                );
+            }
+        }
+        TechLook::Sign => {
+            let h = (r.height() * 0.7).min(s.s(13.0));
+            if roll {
+                super::piano_roll::glyph::mark(
+                    b,
+                    r.center(),
+                    h,
+                    cantus_core::play_profile::Glyph::Slashes,
+                    ink,
+                );
+            } else {
+                let n = rudiment::graces_of(id);
+                let wide = h * (0.55 + 0.4 * (n as f32 - 1.0));
+                // Inside the note's start in its name's ink when it has the room, else just
+                // before it in the note's own colour (on the grid's ground).
+                let (cx, col) = if r.width() >= wide + s.s(4.0) {
+                    (r.left() + s.s(2.0) + wide * 0.5, ink)
+                } else {
+                    (r.left() - s.s(1.0) - wide * 0.5, fill)
+                };
+                grace_sign(b, pos2(cx, r.center().y), h, n, col);
+            }
+        }
+    }
+    true
+}
+
 /// A click on a grouped key: a head anywhere, or a folded key's fold mark, folds or unfolds
 /// its piece (one undo step); `false` when the click is the key's own (it plays the row).
 pub fn key_click(

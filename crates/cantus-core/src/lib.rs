@@ -74,6 +74,7 @@ mod ripple_marks; // r40:ripple
 pub mod ripple_mode; // r40:ripple
 pub mod ripple_tempo; // r40:ripple
 pub mod routing;
+pub mod rudiment; // r47:drummer (ADR 0183): flams, drags, ruffs and rolls as strokes
 pub mod scale;
 pub mod sectio; // r37:piano (ADR 0099): Exemplar's slicer
 pub mod sectio_ops; // r37:piano
