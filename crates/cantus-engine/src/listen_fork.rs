@@ -96,7 +96,7 @@ fn fork_strip(s: &StripSlot) -> Option<StripSlot> {
         id: s.id,
         effects,
         bypass: s.bypass.clone(), // r47:inserts
-        mix: s.mix.clone(), // r47:inserts
+        mix: s.mix.clone(),       // r47:inserts
         fx_enabled: s.fx_enabled,
         eq_l: s.eq_l.clone(),
         eq_r: s.eq_r.clone(),
@@ -112,11 +112,11 @@ fn fork_strip(s: &StripSlot) -> Option<StripSlot> {
         send_tap: s.send_tap,
         send_count: s.send_count,
         has_pre: s.has_pre,
-        key_id: s.key_id.clone(), // r47:inserts
-        key: s.key.clone(), // r47:inserts
+        key_id: s.key_id.clone(),         // r47:inserts
+        key: s.key.clone(),               // r47:inserts
         key_before: s.key_before.clone(), // r47:inserts
-        midi_id: s.midi_id.clone(), // r47:inserts
-        listener: s.listener.clone(), // r47:inserts
+        midi_id: s.midi_id.clone(),       // r47:inserts
+        listener: s.listener.clone(),     // r47:inserts
         is_key: s.is_key,
         rec_tap: s.rec_tap, // r40:pads
         active: s.active,

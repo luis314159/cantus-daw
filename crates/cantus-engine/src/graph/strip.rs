@@ -57,7 +57,7 @@ pub(crate) struct StripSlot {
     /// one (a key from a strip processed later is silence, as the serial engine heard it).
     pub key_id: Box<[Option<StripId>]>, // r47:inserts
     pub key: Box<[Option<usize>]>, // r47:inserts
-    pub key_before: Box<[bool]>, // r47:inserts
+    pub key_before: Box<[bool]>,   // r47:inserts
     /// Per insert: the track whose notes it hears (ADR 0022), and its place among the
     /// processor's listeners once resolved.
     pub midi_id: Box<[Option<TrackId>]>, // r47:inserts

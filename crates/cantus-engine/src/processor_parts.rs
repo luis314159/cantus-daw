@@ -425,10 +425,8 @@ impl Processor {
         if longest <= self.chain_cap {
             return;
         }
-        let mut room = crate::chain_room::ChainRoom::new(
-            crate::chain_room::room_for(longest),
-            MAX_STRIPS,
-        );
+        let mut room =
+            crate::chain_room::ChainRoom::new(crate::chain_room::room_for(longest), MAX_STRIPS);
         self.take_room(&mut room);
         drop(room);
         let fits = self.cells_wait.as_ref().is_some_and(|(s, _)| self.fits(s));

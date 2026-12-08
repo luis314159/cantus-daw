@@ -34,10 +34,10 @@ use crate::pdc::Edge;
 #[allow(clippy::vec_box)]
 pub(super) struct MasterChain {
     pub(super) effects: Vec<Box<EffectUnit>>,
-    pub(super) bypass: Box<[bool]>, // r47:inserts
-    pub(super) mix: Box<[f32]>, // r47:inserts
-    key_id: Box<[Option<StripId>]>, // r47:inserts
-    pub(super) key: Box<[Option<usize>]>, // r47:inserts
+    pub(super) bypass: Box<[bool]>,             // r47:inserts
+    pub(super) mix: Box<[f32]>,                 // r47:inserts
+    key_id: Box<[Option<StripId>]>,             // r47:inserts
+    pub(super) key: Box<[Option<usize>]>,       // r47:inserts
     pub(super) midi_id: Box<[Option<TrackId>]>, // r47:inserts
     /// Each insert's place in the processor's listeners, when it hears a track's notes.
     pub(super) listener: Box<[Option<u16>]>, // r47:inserts

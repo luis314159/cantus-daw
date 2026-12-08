@@ -46,6 +46,16 @@ pub struct Devices {
 }
 
 impl Device {
+    /// CANTUS PATCH (round 47, ADR 0181): the input channels' own names as the driver gives
+    /// them, read from the driver this device keeps loaded; empty for a device that keeps
+    /// none (a driver is never loaded to read them).
+    pub fn input_channel_names(&self) -> Vec<String> {
+        self.keep
+            .as_ref()
+            .map(|d| d.channel_names(true))
+            .unwrap_or_default()
+    }
+
     pub fn description(&self) -> Result<DeviceDescription, Error> {
         let direction = crate::device_description::direction_from_counts(
             Some(self.channels_in),

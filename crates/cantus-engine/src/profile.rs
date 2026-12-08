@@ -190,9 +190,7 @@ impl Node {
             Node::Track(s) => TRACK0 + s.min(MAX_TRACKS - 1),
             Node::Strip(s) => STRIP0 + s.min(MAX_STRIPS - 1),
             Node::Insert(s, i) => {
-                INSERT0
-                    + s.min(MAX_STRIPS - 1) * PROFILE_INSERTS
-                    + i.min(PROFILE_INSERTS - 1)
+                INSERT0 + s.min(MAX_STRIPS - 1) * PROFILE_INSERTS + i.min(PROFILE_INSERTS - 1)
             }
             Node::MasterInsert(i) => MASTER0 + i.min(PROFILE_INSERTS - 1),
         }
@@ -554,10 +552,7 @@ mod tests {
         ] {
             assert_eq!(Node::from_index(n.index()), n);
         }
-        assert_eq!(
-            Node::MasterInsert(PROFILE_INSERTS - 1).index(),
-            NODES - 1
-        );
+        assert_eq!(Node::MasterInsert(PROFILE_INSERTS - 1).index(), NODES - 1);
     }
 
     #[test]

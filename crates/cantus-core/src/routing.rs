@@ -58,7 +58,8 @@ pub enum RouteRefusal {
     /// `through` is the strip on that path that feeds the source (the hint names it:
     /// "would make a loop: 9 already feeds 4").
     Loop { through: StripId },
-    /// Sixteen sends already, or ten inserts with none left to key.
+    /// Sixteen sends already, or a chain at its sanity bound ([`MAX_INSERTS`], r47:inserts)
+    /// with none left to key.
     NoRoom,
     /// The insert takes no key (a delay, a reverb of the old kind, a plug-in without a
     /// sidechain input).

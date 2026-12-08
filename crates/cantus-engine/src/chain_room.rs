@@ -41,7 +41,8 @@ pub fn room_for(len: usize) -> usize {
     if len <= START_CHAIN {
         START_CHAIN
     } else {
-        len.next_power_of_two().min(cantus_core::MAX_INSERTS.max(len))
+        len.next_power_of_two()
+            .min(cantus_core::MAX_INSERTS.max(len))
     }
 }
 

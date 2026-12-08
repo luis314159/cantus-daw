@@ -43,10 +43,8 @@ const MAX_INPUTS: usize = MAX_TRACKS + MAX_STRIPS * (1 + MAX_SENDS_PER_STRIP);
 /// r47:inserts - the room a plan starts with, ten inserts a chain (ADR 0181); a plan for a
 /// song with more keyed or listening inserts grows when it is compiled, off the audio
 /// thread, and one compiled in place has the same routing, so the same room.
-const MAX_EDGES: usize = MAX_INPUTS
-    + (MAX_STRIPS + 1) * crate::chain_room::START_CHAIN * 2
-    + MAX_TRACKS
-    + MAX_TRACKS;
+const MAX_EDGES: usize =
+    MAX_INPUTS + (MAX_STRIPS + 1) * crate::chain_room::START_CHAIN * 2 + MAX_TRACKS + MAX_TRACKS;
 /// Not in the order.
 const NONE: u16 = u16::MAX;
 

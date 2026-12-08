@@ -318,8 +318,9 @@ impl EngineHandle {
             .map_err(EngineError::Stream)?;
         let input = plan.and_then(|plan| {
             let (name, channels) = (plan.name.clone(), plan.channels);
+            let names = plan.channel_names.clone(); // r47:inserts
             match plan.build(&telemetry, sample_rate) {
-                Ok(stream) => Some((stream, name, channels)),
+                Ok(stream) => Some((stream, name, channels, names)),
                 Err(e) => {
                     input_error = Some(e);
                     None
@@ -332,11 +333,12 @@ impl EngineHandle {
             .map_err(|e| EngineError::Stream(crate::devices::describe_error(&e)))?;
         // If the input cannot start, the processor keeps a ring nothing fills (silence)
         // and the handle reports no input.
-        let input_stream = input.and_then(|(stream, name, channels)| match stream.play() {
+        let input_stream = input.and_then(|(stream, name, channels, names)| match stream.play() {
             Ok(()) => {
                 log::info!("audio input: {name} @ {sample_rate} Hz, {channels} ch");
                 rec.input_name = Some(name);
                 rec.input_channels = channels;
+                rec.input_names = names; // r47:inserts
                 Some(stream)
             }
             Err(e) => {
@@ -1348,7 +1350,11 @@ impl EngineHandle {
         }
         let cap = crate::chain_room::room_for(inserts);
         let room = crate::chain_room::ChainRoom::new(cap, crate::messages::MAX_STRIPS);
-        if self.tx.push(EngineMessage::ChainRoom(Box::new(room))).is_ok() {
+        if self
+            .tx
+            .push(EngineMessage::ChainRoom(Box::new(room)))
+            .is_ok()
+        {
             self.chain_sent = cap;
         } else {
             self.send_failures += 1;

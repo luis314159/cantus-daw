@@ -346,56 +346,56 @@ static MIGRATIONS: &[Migration] = &[
     migrate_44_to_45,
     migrate_45_to_46,
     migrate_46_to_47,
-    migrate_47_to_48,  // r34:stems
-    migrate_48_to_49,  // r35:dancer
-    migrate_49_to_50,  // r36:mix
-    migrate_50_to_51,  // r36:external
-    migrate_51_to_52,  // r36:editor
-    migrate_52_to_53,  // r36:ara
-    migrate_53_to_54,  // r37:piano
-    migrate_54_to_55,  // r37:piano (Sectio's, to come: an empty step until then)
-    migrate_55_to_56,  // r37:drums
-    migrate_56_to_57,  // r37:drums — a kit's own gain
-    migrate_57_to_58,  // r37:scene — Chorda's look
-    migrate_58_to_59,  // r37:chars — the songbird written into dancers that named no character
-    migrate_59_to_60,  // r39:conv — Aula's response from a file
-    migrate_60_to_61,  // r39:arrange — sections, folders, lane modes (ADR 0113)
-    migrate_61_to_62,  // r40:pads — a track's record tap (ADR 0118)
-    migrate_62_to_63,  // r40 — reserved for ripple, which needed no model change
-    migrate_63_to_64,  // r40 — reserved for delay, whose new parameters live in the unit's state
-    migrate_64_to_65,  // r40:cast — Fuga written into dancers that named no character
-    migrate_65_to_66,  // r40:p3 — an instrument's named outputs (ADR 0123)
-    migrate_66_to_67,  // r40:p3 — Tympanum, the acoustic drummer (ADR 0124)
-    migrate_67_to_68,  // r40:p3 — Chorda's recorded source (ADR 0125)
-    migrate_68_to_69,  // r40:scene — the scene's room, floor, walls and rug (ADR 0126)
-    migrate_69_to_70,  // r40:tymp-ui — a strip added to an instrument's family (ADR 0123)
-    migrate_70_to_71,  // r40:drums-hyb — a modelled kit's voice, generated or hybrid (ADR 0124)
-    migrate_71_to_72,  // fx — the side round's five kinds (ADRs 0127–0130)
-    migrate_72_to_73,  // fx3 — Tabula's board and three kinds (ADRs 0131–0134)
-    migrate_73_to_74,  // fxa — Fractus's lanes and three kinds (ADRs 0136–0138)
-    migrate_74_to_75,  // fxb — Cedo's drawn shape and three kinds (ADRs 0139–0141)
-    migrate_75_to_76,  // fxc — Purus, Comparatio and its references (ADRs 0142–0143)
-    migrate_76_to_77,  // fxd — the X-Y pad and the formula controller (ADRs 0144–0145)
-    migrate_77_to_78,  // r41:contract — Fides, Nitor, Fragor's five pedals (ADRs 0150–0152)
-    migrate_78_to_79,  // r41:fides-input — an instrument's sidechain (ADR 0154)
-    migrate_79_to_80,  // r42:contract — the project's and the tracks' tuning (ADR 0155)
-    migrate_80_to_81,  // r42:contract — Arcus and the note's articulation (ADRs 0157, 0158)
-    migrate_81_to_82,  // r42:strings-rec — Exemplar's articulations and legato (ADR 0158)
-    migrate_82_to_83,  // r42 arcus-expr — a note's bow start, bow part and string (ADR 0162)
-    migrate_83_to_84,  // r42:chorda-c17 — Chorda's colour (ADR 0098, sixth amendment)
-    migrate_84_to_85,  // r42 fiddle — Arcus's strings under one bow (ADR 0164)
-    migrate_85_to_86,  // r42:tympanum-real — Tympanum's model 2 (ADR 0124, seventh amendment)
-    migrate_86_to_87,  // r42 arcus-classical — Arcus's fiddler as its own switch (ADR 0166)
-    migrate_87_to_88,  // r42:chorda-presets — Chorda's voicing by hand (ADR 0098, eighth amendment)
-    migrate_88_to_89,  // r42 integration — a new Tympanum plays model 1 again (ADR 0124)
-    migrate_89_to_90,  // r43 tympanum — Tympanum's model 3, the struck kick (ADR 0168)
-    migrate_90_to_91,  // r45 roll — a note's `art` becomes its techniques, `tech` (ADR 0170)
-    migrate_91_to_92,  // r45 roll — a hosted instrument's technique map (ADR 0170)
-    migrate_92_to_93,  // r45:roll-views — a placeholder for roll's 93 (the integrator renumbers)
-    migrate_93_to_94,  // r45:roll-views — tablature, drum names, live techniques (ADR 0172)
-    migrate_94_to_95,  // r45 fix-ui — a track's tab lane open or closed (review B-L5)
-    migrate_95_to_96,  // r45:tab-staff — a fretted part's staves in the score (ADR 0172)
-    migrate_96_to_97,  // r46:input-well — a strip's own time offset (ADR 0176)
+    migrate_47_to_48,   // r34:stems
+    migrate_48_to_49,   // r35:dancer
+    migrate_49_to_50,   // r36:mix
+    migrate_50_to_51,   // r36:external
+    migrate_51_to_52,   // r36:editor
+    migrate_52_to_53,   // r36:ara
+    migrate_53_to_54,   // r37:piano
+    migrate_54_to_55,   // r37:piano (Sectio's, to come: an empty step until then)
+    migrate_55_to_56,   // r37:drums
+    migrate_56_to_57,   // r37:drums — a kit's own gain
+    migrate_57_to_58,   // r37:scene — Chorda's look
+    migrate_58_to_59,   // r37:chars — the songbird written into dancers that named no character
+    migrate_59_to_60,   // r39:conv — Aula's response from a file
+    migrate_60_to_61,   // r39:arrange — sections, folders, lane modes (ADR 0113)
+    migrate_61_to_62,   // r40:pads — a track's record tap (ADR 0118)
+    migrate_62_to_63,   // r40 — reserved for ripple, which needed no model change
+    migrate_63_to_64,   // r40 — reserved for delay, whose new parameters live in the unit's state
+    migrate_64_to_65,   // r40:cast — Fuga written into dancers that named no character
+    migrate_65_to_66,   // r40:p3 — an instrument's named outputs (ADR 0123)
+    migrate_66_to_67,   // r40:p3 — Tympanum, the acoustic drummer (ADR 0124)
+    migrate_67_to_68,   // r40:p3 — Chorda's recorded source (ADR 0125)
+    migrate_68_to_69,   // r40:scene — the scene's room, floor, walls and rug (ADR 0126)
+    migrate_69_to_70,   // r40:tymp-ui — a strip added to an instrument's family (ADR 0123)
+    migrate_70_to_71,   // r40:drums-hyb — a modelled kit's voice, generated or hybrid (ADR 0124)
+    migrate_71_to_72,   // fx — the side round's five kinds (ADRs 0127–0130)
+    migrate_72_to_73,   // fx3 — Tabula's board and three kinds (ADRs 0131–0134)
+    migrate_73_to_74,   // fxa — Fractus's lanes and three kinds (ADRs 0136–0138)
+    migrate_74_to_75,   // fxb — Cedo's drawn shape and three kinds (ADRs 0139–0141)
+    migrate_75_to_76,   // fxc — Purus, Comparatio and its references (ADRs 0142–0143)
+    migrate_76_to_77,   // fxd — the X-Y pad and the formula controller (ADRs 0144–0145)
+    migrate_77_to_78,   // r41:contract — Fides, Nitor, Fragor's five pedals (ADRs 0150–0152)
+    migrate_78_to_79,   // r41:fides-input — an instrument's sidechain (ADR 0154)
+    migrate_79_to_80,   // r42:contract — the project's and the tracks' tuning (ADR 0155)
+    migrate_80_to_81,   // r42:contract — Arcus and the note's articulation (ADRs 0157, 0158)
+    migrate_81_to_82,   // r42:strings-rec — Exemplar's articulations and legato (ADR 0158)
+    migrate_82_to_83,   // r42 arcus-expr — a note's bow start, bow part and string (ADR 0162)
+    migrate_83_to_84,   // r42:chorda-c17 — Chorda's colour (ADR 0098, sixth amendment)
+    migrate_84_to_85,   // r42 fiddle — Arcus's strings under one bow (ADR 0164)
+    migrate_85_to_86,   // r42:tympanum-real — Tympanum's model 2 (ADR 0124, seventh amendment)
+    migrate_86_to_87,   // r42 arcus-classical — Arcus's fiddler as its own switch (ADR 0166)
+    migrate_87_to_88, // r42:chorda-presets — Chorda's voicing by hand (ADR 0098, eighth amendment)
+    migrate_88_to_89, // r42 integration — a new Tympanum plays model 1 again (ADR 0124)
+    migrate_89_to_90, // r43 tympanum — Tympanum's model 3, the struck kick (ADR 0168)
+    migrate_90_to_91, // r45 roll — a note's `art` becomes its techniques, `tech` (ADR 0170)
+    migrate_91_to_92, // r45 roll — a hosted instrument's technique map (ADR 0170)
+    migrate_92_to_93, // r45:roll-views — a placeholder for roll's 93 (the integrator renumbers)
+    migrate_93_to_94, // r45:roll-views — tablature, drum names, live techniques (ADR 0172)
+    migrate_94_to_95, // r45 fix-ui — a track's tab lane open or closed (review B-L5)
+    migrate_95_to_96, // r45:tab-staff — a fretted part's staves in the score (ADR 0172)
+    migrate_96_to_97, // r46:input-well — a strip's own time offset (ADR 0176)
     migrate_97_to_98, // r46:drum-song — 98 unused: reserved for grooves, which needed none (ADR 0178)
     migrate_98_to_99, // r46:drum-song — the drum grid's pieces folded by hand (ADR 0179)
     migrate_99_to_100, // r46:clip-make — a made clip (ADR 0180)

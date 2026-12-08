@@ -87,7 +87,10 @@ fn the_inserts_past_the_tenth_are_heard() {
     // The chain cut back to its first ten is another sound.
     let mut ten = p.clone();
     ten.effects_of_mut(lead(&p)).unwrap().truncate(10);
-    assert!(differs(&full, &render_of(&ten)) > 1e-3, "inserts 11-32 unheard");
+    assert!(
+        differs(&full, &render_of(&ten)) > 1e-3,
+        "inserts 11-32 unheard"
+    );
     // The thirty-second alone: loud, and bypassing it is the chain without it.
     let mut last = p.clone();
     let mut sat = last.make_effect(EffectKind::Saturator);
@@ -294,10 +297,9 @@ fn a_snapshot_whose_room_never_came_waits_and_asks_once() {
     assert!(peak(&buf) > 0.0, "the one before it plays on");
     assert_eq!(proc_.chain_room(), 10);
     // The room arrives: it installs, and the old room comes back to be dropped.
-    tx.push(EngineMessage::ChainRoom(Box::new(chain_room::ChainRoom::new(
-        chain_room::room_for(13),
-        MAX_STRIPS,
-    ))))
+    tx.push(EngineMessage::ChainRoom(Box::new(
+        chain_room::ChainRoom::new(chain_room::room_for(13), MAX_STRIPS),
+    )))
     .unwrap();
     let mut garbage = 0;
     for _ in 0..2 {

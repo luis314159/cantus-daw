@@ -73,7 +73,10 @@ fn a_strip_of_thirty_two_inserts_goes_out_valid_and_comes_back_whole() {
     let written = devices
         .children()
         .filter(|d| d.attribute("deviceRole") == Some("audioFX"))
-        .filter(|d| d.attribute("deviceID").is_some_and(|i| i.starts_with("cantus.")))
+        .filter(|d| {
+            d.attribute("deviceID")
+                .is_some_and(|i| i.starts_with("cantus."))
+        })
         .count();
     assert_eq!(written, 32, "every insert a device");
 
@@ -97,8 +100,16 @@ fn archive() -> Vec<u8> {
         false,
     );
     for n in 1..=10 {
-        z.add(&format!("plugins/vocal-{n:02}.vstpreset"), &[n as u8; 8], false);
-        z.add(&format!("plugins/vocal-{n:02}.clap-preset"), &[n as u8; 8], false);
+        z.add(
+            &format!("plugins/vocal-{n:02}.vstpreset"),
+            &[n as u8; 8],
+            false,
+        );
+        z.add(
+            &format!("plugins/vocal-{n:02}.clap-preset"),
+            &[n as u8; 8],
+            false,
+        );
     }
     z.finish()
 }
@@ -114,7 +125,11 @@ fn a_long_chain_from_another_application_is_read_past_the_tenth_device() {
     let r = &imported.report;
     // The vocal (an audio track with no clips: a strip only, as ADR 0021 reads one); the
     // built-in equaliser, its sixth device, is the strip's own EQ.
-    let strip = p.strips.iter().find(|s| s.name == "Vocal").expect("the vocal's strip");
+    let strip = p
+        .strips
+        .iter()
+        .find(|s| s.name == "Vocal")
+        .expect("the vocal's strip");
     assert_eq!(strip.eq.bands[0].freq_hz, 90.0);
     assert_eq!(strip.eq.bands[0].gain_db, -4.0);
     assert_eq!(strip.eq.bands[2].gain_db, 2.0);

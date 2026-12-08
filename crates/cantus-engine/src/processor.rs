@@ -433,9 +433,9 @@ impl Processor {
             pending_garbage: Vec::with_capacity(PENDING_GARBAGE),
             incoming_effects: Vec::with_capacity(MAX_PENDING_EFFECTS),
             scratch_effects: Vec::with_capacity(crate::chain_room::START_CHAIN), // r47:inserts
-            scratch_off: Vec::with_capacity(crate::chain_room::START_CHAIN), // r47:inserts
-            chain_cap: crate::chain_room::START_CHAIN, // r47:inserts
-            chain_asked: 0,                            // r47:inserts
+            scratch_off: Vec::with_capacity(crate::chain_room::START_CHAIN),     // r47:inserts
+            chain_cap: crate::chain_room::START_CHAIN,                           // r47:inserts
+            chain_asked: 0,                                                      // r47:inserts
             incoming_instruments: Vec::with_capacity(MAX_TRACKS),
             parts: parts_rt::Spares::new(),
             ready,
@@ -493,7 +493,7 @@ impl Processor {
             boards: Default::default(), // fx3:tabula
             scoped: [None; crate::fx::speculum::MAX_SCOPES],
             scoped_delay: [0; crate::fx::speculum::MAX_SCOPES],
-            master_tap: Default::default(), // r35:stage
+            master_tap: Default::default(),               // r35:stage
             lates: vec![0; MAX_LATES].into_boxed_slice(), // r47:inserts
             late_n: 0,
             follow_lates: vec![0; MAX_LATES].into_boxed_slice(), // r47:inserts

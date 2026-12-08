@@ -535,7 +535,9 @@ pub enum EngineEvent {
     /// r47:inserts - a snapshot holds a chain of `inserts` the engine has no room for: it
     /// waits, the one before it playing on, until [`EngineMessage::ChainRoom`] brings room
     /// for that many (ADR 0181).
-    ChainNeed { inserts: usize }, // r47:inserts
+    ChainNeed {
+        inserts: usize,
+    }, // r47:inserts
     /// r47:inserts - the chains' room a larger one replaced (or one no larger than the
     /// engine's, unused); the UI drops it.
     GarbageChains(Box<crate::chain_room::ChainRoom>), // r47:inserts

@@ -309,8 +309,8 @@ impl Rig {
             allocations: Vec::new(),
             known: Default::default(),
             pedals: Default::default(), // fx3:tabula
-            room_ahead: true, // r47:inserts
-            asked_room: 0,    // r47:inserts
+            room_ahead: true,           // r47:inserts
+            asked_room: 0,              // r47:inserts
         }
     }
 
@@ -352,7 +352,7 @@ impl Rig {
                 .push(EngineMessage::ChainRoom(Box::new(room)))
                 .unwrap(); // r47:inserts
         } // r47:inserts
-        // Its automation's runtime first (ADR 0027): built here, off the audio thread.
+          // Its automation's runtime first (ADR 0027): built here, off the audio thread.
         self.tx
             .push(EngineMessage::Automation(AutomationRuntime::build(&snap)))
             .unwrap();
