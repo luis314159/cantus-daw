@@ -658,6 +658,6 @@ fn a_board_of_one_is_the_unit() {
 
 #[test]
 fn every_native_kind_is_checked() {
-    // `per_kind!` lists forty-nine: a new kind must be added there. // fxb, fxc, r41:contract
-    assert_eq!(EffectKind::ALL.len(), 49); // fxc:contract: wave C's two; r41:contract: Nitor and Fragor's five
+    // `per_kind!` lists fifty: a new kind must be added there. // fxb, fxc, r41:contract, r47:recorder
+    assert_eq!(EffectKind::ALL.len(), 50); // fxc:contract: wave C's two; r41:contract: Nitor and Fragor's five; r47:recorder
 }

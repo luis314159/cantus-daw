@@ -1,7 +1,7 @@
 //! r47:recorder — the recorder on the strip through the engine (ADR 0182).
 //!
 //! - **It touches no sample**: offline (where it has no memory) and live (where it records),
-//!   first, between and last in a chain, at blocks of 17 to 4096, parallel and serial, at its
+//!   first, between and last in a chain, at blocks of 1 to 4096, parallel and serial, at its
 //!   defaults and set otherwise — to the bit. Offline equals real time.
 //! - **What it keeps is what reached its slot, to the sample, on the song's clock**: the
 //!   input before the effects, the input through them, and through a latent insert before
@@ -88,7 +88,7 @@ fn offline_it_touches_no_sample_wherever_it_is() {
         ][..],
     ] {
         let p = with_recorders(kv);
-        for block in [17usize, 64, 256, 4096] {
+        for block in [1usize, 17, 64, 256, 4096] {
             assert_null(
                 &render_with(&plain, block),
                 &render_with(&p, block),
@@ -411,9 +411,11 @@ fn a_render_never_gets_a_memory() {
         let need = u.memory_need().expect("it asks");
         let m = cantus_engine::effects::EffectMemory::build(need, 48_000.0);
         assert!(u.supply(m).is_none());
+        // Answered with none, it asks no more: a render that kept answering would never
+        // start (its settling loop answers every ask).
         assert!(
-            u.memory_need().is_some(),
-            "still none: a render records nothing"
+            u.memory_need().is_none(),
+            "answered: a render records nothing and is not asked again"
         );
     }
 }
