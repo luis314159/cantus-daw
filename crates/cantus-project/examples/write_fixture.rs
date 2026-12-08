@@ -2517,7 +2517,7 @@ fn main() {
             }
             .apply(&mut p)
             .expect("a take's file");
-            let at = (i == 0).then_some(Ticks::beats(8));
+            let at = (i == 0).then_some(Ticks::beats(8).0 as f64 + 0.5);
             list.push(RecTake::new(
                 i as u32,
                 id,

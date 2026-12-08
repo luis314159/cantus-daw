@@ -8,7 +8,7 @@ picker.dev.recorder.what = Recorder on the strip
 picker.dev.recorder.about = A recorder in any insert slot: it records what reaches it — the strip's input and the effects before it — and passes the sound untouched, always listening to the last minutes, so the take you did not arm is still there. Record, arm on signal, or keep the last seconds after the fact; each take lands on the song where it was played.
 mixer.chain.recorder = Rec
 # The parameters.
-strip_recorder.p.listen = Listen
+strip_recorder.p.listen = Always on
 strip_recorder.p.minutes = Minutes
 strip_recorder.p.thr = Arm level
 strip_recorder.p.send = Send as
@@ -49,8 +49,20 @@ strip_recorder.mem = Memory
 strip_recorder.mem_all = All recorders
 strip_recorder.take = Take
 strip_recorder.reading = Reading the take…
-strip_recorder.no_ring = Not listening: switch Listen on
+strip_recorder.no_ring = Not listening: turn on «Always on»
 strip_recorder.err.full = The recorder holds 256 takes: delete some to keep more
+strip_recorder.err.send = The take could not be placed: its file is missing or the take is empty
+strip_recorder.sent = The take is on the arrangement, where it was played
+# Settings ▸ Cache: every recorder's memory.
+strip_recorder.settings.band = Recorders on the strip
+strip_recorder.settings.cap = Memory limit
+strip_recorder.settings.cap.cell = LIMIT
+strip_recorder.settings.default = Default
+strip_recorder.settings.held = Listening now: {size} across {n} recorders · past the limit, a recorder keeps fewer minutes
 # Undo's words.
 cmd.strip_rec_takes = recorder takes
 cmd.strip_rec_keep = keep a take
+cmd.strip_rec_send = send a take to the arrangement
+cmd.strip_rec_make = create a clip from a take
+# What an agent did (MCP).
+strip_recorder.tool.send = Send a recorder's take to the arrangement

@@ -126,6 +126,8 @@ pub fn framed(
 
 /// What the face reads of the app each frame, before it draws.
 pub struct Seen {
+    pub strip: StripId,
+    pub effect: EffectId,
     pub slot: String,
     pub ring: Option<Arc<RecRing>>,
     pub takes: Takes,
@@ -138,6 +140,8 @@ pub struct Seen {
     /// Every recorder's memory and the cap (bytes).
     pub memory: (u64, Option<u64>),
     pub error: Option<String>,
+    /// What the face plays of this recorder: (take, the file's frame heard now, looped).
+    pub playing: Option<(u32, u64, bool)>,
 }
 
 fn seen(app: &mut CantusApp, strip: StripId, effect: EffectId, shown: Option<u32>) -> Seen {
@@ -159,7 +163,16 @@ fn seen(app: &mut CantusApp, strip: StripId, effect: EffectId, shown: Option<u32
         });
     let store = app.engine.strip_recs_mut();
     let memory = (store.bytes(), store.cap_bytes());
+    let playing = app
+        .strip_rec
+        .play
+        .as_ref()
+        .filter(|p| p.effect == effect)
+        .map(|p| (p.take, p.frame_now(), p.looped));
     Seen {
+        strip,
+        effect,
+        playing,
         slot: crate::strip_rec::slot_words(app, strip, effect),
         ring: crate::strip_rec::ring(app, effect),
         takes,
@@ -258,7 +271,8 @@ fn body_ui(
         .ring
         .as_ref()
         .is_some_and(|r| r.state() != RecState::Idle)
-        || seen.writing.is_some();
+        || seen.writing.is_some()
+        || seen.playing.is_some();
     if moving || spec.get("listen") >= 0.5 {
         ui.ctx()
             .request_repaint_after(std::time::Duration::from_millis(33));
@@ -338,6 +352,8 @@ fn cards(
     let recording = state == Some(RecState::Recording);
     let armed = state == Some(RecState::Armed);
     let take = st.shown.is_some();
+    let playing = seen.playing.filter(|p| Some(p.0) == st.shown);
+    let (play_lit, loop_lit) = (playing.is_some_and(|p| !p.2), playing.is_some_and(|p| p.2));
     let rects: Vec<Rect> = g.row(h, &[0.24, 0.30, 0.46]).collect();
     let mut placed = Vec::new();
     // Recording: the three keys beside the threshold.
@@ -434,8 +450,8 @@ fn cards(
                 area,
                 3,
                 &[
-                    ("strip_recorder.k.play", false, take, Act::Play),
-                    ("strip_recorder.k.loop", false, take, Act::Loop),
+                    ("strip_recorder.k.play", play_lit, take, Act::Play),
+                    ("strip_recorder.k.loop", loop_lit, take, Act::Loop),
                     ("strip_recorder.k.normalise", false, take, Act::Normalise),
                     ("strip_recorder.k.make", false, take, Act::Make),
                     ("strip_recorder.k.send", false, take, Act::Send),
@@ -487,8 +503,98 @@ fn act(app: &mut CantusApp, st: &mut State, strip: StripId, effect: EffectId, a:
             }
             st.sel = None;
         }
-        // r47:recorder — after the checkpoint: playing a take, Crear… and the arrangement.
-        Act::Play | Act::Loop | Act::Make | Act::Send => {}
+        Act::Play | Act::Loop => {
+            let Some(id) = st.shown else {
+                return;
+            };
+            let looped = a == Act::Loop;
+            let same = app
+                .strip_rec
+                .play
+                .as_ref()
+                .is_some_and(|p| p.effect == effect && p.take == id && p.looped == looped);
+            if same {
+                rec::play::stop(app);
+                return;
+            }
+            let Some(t) = rec::takes(app, strip, effect).take(id).cloned() else {
+                return;
+            };
+            if let Some(span) = rec::send::span_of(&t, st.sel) {
+                rec::play::play(app, strip, effect, id, span, looped);
+            }
+        }
+        Act::Make => {
+            if let Some(id) = st.shown {
+                rec::make_from_take(app, strip, effect, id, st.sel);
+            }
+        }
+        Act::Send => {
+            if let Some(id) = st.shown {
+                rec::send_take(app, strip, effect, id, st.sel, None);
+            }
+        }
+    }
+}
+
+/// Settings ▸ Cache: the cap on every recorder's memory together, what they hold now.
+pub fn settings_row(app: &mut CantusApp, ui: &mut egui::Ui) {
+    use crate::kit::knob::KnobSize;
+    use crate::kit::widgets::Param;
+    use crate::views::workspace_settings::{note, LABEL_W};
+    use crate::views::workspace_widgets as w;
+    const MAX_MB: f32 = 16_384.0;
+    const MIN_MB: f32 = 64.0;
+    let default_mb = (cantus_engine::fx::strip_rec_ring::DEFAULT_CAP_BYTES >> 20) as f32;
+    w::band(ui, Src::Key("strip_recorder.settings.band"));
+    let mut mb = app
+        .settings
+        .strip_rec_cap_mb
+        .filter(|m| *m > 0)
+        .map_or(default_mb, |m| m as f32)
+        .clamp(MIN_MB, MAX_MB);
+    let before = mb;
+    let mut reset = false;
+    ui.horizontal(|ui| {
+        w::row_label(ui, "strip_recorder.settings.cap", LABEL_W, 70.0);
+        let name = crate::i18n::t("strip_recorder.settings.cap");
+        Param::new(&mut mb, MIN_MB..=MAX_MB, default_mb)
+            .format(|v, b| {
+                use std::fmt::Write as _;
+                let _ = write!(b, "{} MB", v.round() as u64);
+            })
+            .log(true)
+            .size(KnobSize::S)
+            .cell(Src::Key("strip_recorder.settings.cap.cell"))
+            .name(&name)
+            .show(ui);
+        let chosen = app.settings.strip_rec_cap_mb.is_some();
+        reset = w::button(ui, Src::Key("strip_recorder.settings.default"), 0.0, chosen).clicked();
+    });
+    let held = app.engine.strip_recs().bytes();
+    note(
+        ui,
+        &crate::i18n::tf(
+            "strip_recorder.settings.held",
+            &[
+                ("size", &crate::record_mode::size_text(held)),
+                ("n", &app.engine.strip_recs().all().count()),
+            ],
+        ),
+        false,
+    );
+    let changed = if reset {
+        app.settings.strip_rec_cap_mb = None;
+        true
+    } else if (mb - before).abs() > f32::EPSILON {
+        app.settings.strip_rec_cap_mb = Some(mb.round() as u32);
+        true
+    } else {
+        false
+    };
+    if changed {
+        crate::strip_rec::apply_cap(app);
+        app.store_settings();
     }
 }
 
@@ -514,10 +620,9 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
     )
 }
 
-/// `--editor recorder`: listening two minutes (the demo's ring is short).
+/// `--editor recorder`: as inserted (listening, its default minutes).
 pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId) {
-    DawHost::new(app, strip, effect, "strip_rec")
-        .set_many(&[("listen", 1.0), ("minutes", 2.0)], "cmd.fx_preset");
+    DawHost::new(app, strip, effect, "strip_rec").set_many(&[("listen", 1.0)], "cmd.fx_preset");
 }
 
 /// What a playing engine would leave in the recorder, for screenshots with no engine: the

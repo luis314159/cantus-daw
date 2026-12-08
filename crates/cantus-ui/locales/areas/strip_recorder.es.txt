@@ -8,7 +8,7 @@ picker.dev.recorder.what = Grabador en el canal
 picker.dev.recorder.about = Un grabador en cualquier ranura de inserción: graba lo que le llega —la entrada del canal y los efectos de antes— y deja pasar el sonido intacto, siempre escuchando los últimos minutos, así que la toma que no armaste sigue ahí. Graba, ármalo para que empiece con la señal o guarda los últimos segundos después; cada toma cae en la canción donde se tocó.
 mixer.chain.recorder = Grab
 # Los parámetros.
-strip_recorder.p.listen = Escucha
+strip_recorder.p.listen = Siempre activa
 strip_recorder.p.minutes = Minutos
 strip_recorder.p.thr = Nivel de armado
 strip_recorder.p.send = Enviar como
@@ -49,8 +49,20 @@ strip_recorder.mem = Memoria
 strip_recorder.mem_all = Todos los grabadores
 strip_recorder.take = Toma
 strip_recorder.reading = Leyendo la toma…
-strip_recorder.no_ring = Sin escuchar: activa Escucha
+strip_recorder.no_ring = Sin escuchar: enciende «Siempre activa»
 strip_recorder.err.full = El grabador guarda 256 tomas: borra alguna para guardar más
+strip_recorder.err.send = No se pudo colocar la toma: falta su archivo o está vacía
+strip_recorder.sent = La toma está en el arreglo, donde se tocó
+# Ajustes ▸ Caché: la memoria de todos los grabadores.
+strip_recorder.settings.band = Grabadores en el canal
+strip_recorder.settings.cap = Memoria máxima
+strip_recorder.settings.cap.cell = LÍMITE
+strip_recorder.settings.default = Por defecto
+strip_recorder.settings.held = Escuchando ahora: {size} en {n} grabadores · pasado el límite, cada grabador guarda menos minutos
 # Las palabras de deshacer.
 cmd.strip_rec_takes = tomas del grabador
 cmd.strip_rec_keep = guardar una toma
+cmd.strip_rec_send = enviar una toma al arreglo
+cmd.strip_rec_make = crear un clip desde una toma
+# Lo que hizo un agente (MCP).
+strip_recorder.tool.send = Enviar una toma del grabador al arreglo

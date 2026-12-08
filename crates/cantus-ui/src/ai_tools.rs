@@ -28,6 +28,8 @@ pub mod piano; // r37:piano — slice_sample, dump_slices (ADR 0099)
 pub mod project_app; // r34:tools — transport, selection, the catalogue, presets, comping, export
 #[path = "ai_tools_record.rs"] // r36:record
 pub mod record; // r36:record — prepare_to_record, leave_recording_mode, get_recording_mode (ADR 0092)
+#[path = "ai_tools_recorder.rs"] // r47:recorder
+pub mod recorder; // r47:recorder — list_strip_recorders, send_take_to_arrangement (ADR 0182)
 #[path = "ai_tools_stems.rs"]
 pub mod stems;
 #[path = "ai_tools_transcribe.rs"]
@@ -53,6 +55,7 @@ pub fn registry() -> Vec<&'static ToolDef> {
         drums::TOOLS,               // r37:drums
         piano::TOOLS,               // r37:piano
         grooves::TOOLS,             // r46:grooves (ADR 0178)
+        recorder::TOOLS,            // r47:recorder (ADR 0182)
         cantus_mcp::generic::TOOLS, // r34:mcp — the server's own: jobs, changes, undo
     ]
     .into_iter()

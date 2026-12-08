@@ -155,10 +155,11 @@ pub struct RecTake {
     pub source: AudioSourceId,
     /// What the face and the arrangement call it («Toma 3»).
     pub name: String,
-    /// Where on the song its first frame was played (the song's clock, the strip's own
+    /// Where on the song the file's first frame was played, in ticks — fractional, so a
+    /// take sent to the arrangement lands to the frame (the song's clock, the strip's own
     /// lateness taken off); `None` for a take played while the song was stopped.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub at: Option<Ticks>,
+    pub at: Option<f64>,
     /// The file's length, frames.
     pub frames: u64,
     /// The trim: the frames `[first, end)` of the file are the take.
@@ -184,13 +185,7 @@ fn is_zero_f(v: &f32) -> bool {
 
 impl RecTake {
     /// A whole take of `frames` frames.
-    pub fn new(
-        id: u32,
-        source: AudioSourceId,
-        name: String,
-        at: Option<Ticks>,
-        frames: u64,
-    ) -> Self {
+    pub fn new(id: u32, source: AudioSourceId, name: String, at: Option<f64>, frames: u64) -> Self {
         RecTake {
             id,
             source,
@@ -212,15 +207,24 @@ impl RecTake {
         self.len() == 0
     }
 
-    /// Where on the song the trimmed take's first frame was played, at `rate` through the
-    /// tempo map: `at` moved later by the frames trimmed off its head.
-    pub fn trimmed_at(&self, map: &crate::TempoMap, rate: u32) -> Option<Ticks> {
+    /// Where on the song frame `frame` of the file was played (fractional ticks), at `rate`
+    /// through the tempo map: `at` moved later by `frame` frames.
+    pub fn at_frame(&self, map: &crate::TempoMap, rate: u32, frame: u64) -> Option<f64> {
         let at = self.at?;
-        if self.first == 0 {
+        if frame == 0 {
             return Some(at);
         }
-        let t = map.tick_after_seconds(at.0 as f64, self.first as f64 / f64::from(rate.max(1)));
-        Some(Ticks(t.round() as i64))
+        Some(map.tick_after_seconds(at, frame as f64 / f64::from(rate.max(1))))
+    }
+
+    /// Where on the song the trimmed take's first frame was played (fractional ticks).
+    pub fn trimmed_at(&self, map: &crate::TempoMap, rate: u32) -> Option<f64> {
+        self.at_frame(map, rate, self.first)
+    }
+
+    /// The whole tick the trimmed take begins at, if it was played on the song.
+    pub fn start_tick(&self, map: &crate::TempoMap, rate: u32) -> Option<Ticks> {
+        self.trimmed_at(map, rate).map(|t| Ticks(t.round() as i64))
     }
 }
 
@@ -262,6 +266,9 @@ impl Takes {
             }
             if !t.gain_db.is_finite() || t.gain_db.abs() > MAX_GAIN_DB {
                 return Err("a take's gain");
+            }
+            if t.at.is_some_and(|a| !a.is_finite() || a.abs() > 1e15) {
+                return Err("a take's place on the song");
             }
         }
         Ok(())

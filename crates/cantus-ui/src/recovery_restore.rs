@@ -205,7 +205,9 @@ pub fn item(orphan: Orphan) -> Option<Item> {
             })
         })
         .collect();
-    if autosave.is_none() && passes.is_empty() {
+    // r47:recorder — a strip recorder's take on disk that no file holds is offered too.
+    let strip_takes = crate::strip_rec::journal::recoverable(&j.strip_takes, &|k| held.contains(k));
+    if autosave.is_none() && passes.is_empty() && !strip_takes {
         return None;
     }
     Some(Item {

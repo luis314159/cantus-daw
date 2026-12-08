@@ -10099,7 +10099,7 @@ fn recorder_takes_command(rng: &mut Lcg, project: &mut Project) -> (bool, Comman
                     recorded: true,
                 },
             });
-            let at = (rng.below(3) != 0).then(|| Ticks(rng.below(100_000) as i64));
+            let at = (rng.below(3) != 0).then(|| rng.below(100_000) as f64 + 0.25);
             t.list.push(RecTake::new(
                 t.next,
                 sid,

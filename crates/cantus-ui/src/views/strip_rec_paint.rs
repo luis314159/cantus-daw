@@ -348,6 +348,10 @@ pub fn display(
                     );
                     b.rrect(grip, 2.0 * k, Fill::Solid(col.take));
                 }
+                // What the face plays: its playhead.
+                if let Some((_, f, _)) = seen.playing.filter(|p| p.0 == t.id) {
+                    b.vline(x_of(f), lanes_r.top(), lanes_r.bottom(), 2.0 * k, s.t.text);
+                }
                 ruler(
                     b,
                     ruler_r,
@@ -477,7 +481,24 @@ pub fn tabs(
             break;
         }
         let r = Rect::from_min_size(pos2(x, rect.top()), vec2(w, rect.height()));
-        let resp = ui.interact(r, ui.id().with(("strip_rec.tab", i)), Sense::click());
+        let resp = ui.interact(
+            r,
+            ui.id().with(("strip_rec.tab", i)),
+            Sense::click_and_drag(),
+        );
+        // A take's tab dragged out: the take (its selection, when it is shown) to a track.
+        if let (Some(take), true) = (id, resp.drag_started()) {
+            let sel = st.sel.filter(|_| st.shown == Some(*take));
+            egui::DragAndDrop::set_payload(
+                ui.ctx(),
+                crate::strip_rec::TakeDrag {
+                    strip: seen.strip,
+                    effect: seen.effect,
+                    take: *take,
+                    sel,
+                },
+            );
+        }
         let lit = st.shown == *id;
         let state = crate::kit::State::of(&resp, lit);
         with_brush(ui.painter(), |b| {

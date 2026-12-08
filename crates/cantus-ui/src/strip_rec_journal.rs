@@ -1,0 +1,174 @@
+//! r47:recorder — a recorder's takes survive a crash as a recording pass's do (ADR 0025 §8,
+//! ADR 0182).
+//!
+//! A take being written is a WAV whose header its writer updates every half second
+//! (`cantus_engine::fx::strip_rec_take`), so a crash leaves it readable to its last whole
+//! frame (`recovery::repair_wav`). The session journal (`crate::recovery::Journal`) names it
+//! from its first frame until an autosave or a save holds it: its file, its recorder and
+//! where on the song it was played. At the next start the offer brings it back — onto its
+//! recorder when the recovered project still has it, else as a recorded clip on a new
+//! track where it was played — beside the passes' takes and the autosave.
+//!
+//! A take kept is in the project: an autosave is asked for at once (the interval waits for
+//! nothing), and the journal lets it go once an autosave or a save of this revision landed.
+
+use crate::app::CantusApp;
+use cantus_core::fx::strip_rec::RecTake;
+use cantus_core::{AudioSource, AudioSourceId, Command, EffectId, StripId, Ticks};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+/// One take the journal holds until a file of the project does.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct JournalTake {
+    pub path: PathBuf,
+    pub strip: StripId,
+    pub effect: EffectId,
+    /// Where on the song its first frame was played (fractional ticks), if it was.
+    #[serde(default)]
+    pub at: Option<f64>,
+    pub sample_rate: u32,
+    /// Kept in the project (at `revision`): let go once an autosave or a save of it landed.
+    #[serde(default)]
+    pub kept: Option<u64>,
+}
+
+fn with(app: &mut CantusApp, f: impl FnOnce(&mut Vec<JournalTake>)) {
+    let Some(s) = app.session.as_mut() else {
+        return;
+    };
+    f(&mut s.journal.strip_takes);
+    if let Err(e) = s.sync() {
+        log::warn!("session journal: {e}");
+    }
+}
+
+/// A take began to be written to `path`.
+pub fn started(
+    app: &mut CantusApp,
+    path: &Path,
+    strip: StripId,
+    effect: EffectId,
+    at: Option<f64>,
+    rate: u32,
+) {
+    let t = JournalTake {
+        path: path.to_path_buf(),
+        strip,
+        effect,
+        at,
+        sample_rate: rate,
+        kept: None,
+    };
+    with(app, |l| l.push(t));
+}
+
+/// The take in `path` is in the project now: an autosave is asked for at once.
+pub fn kept(app: &mut CantusApp, path: &Path) {
+    let rev = app.bus.revision();
+    with(app, |l| {
+        for t in l.iter_mut().filter(|t| t.path == path) {
+            t.kept = Some(rev);
+        }
+    });
+    app.last_autosave = std::time::Instant::now()
+        .checked_sub(app.autosave_interval())
+        .unwrap_or(app.last_autosave);
+}
+
+/// A take that never entered the project (its file failed, or held nothing).
+pub fn dropped(app: &mut CantusApp, path: &Path) {
+    with(app, |l| l.retain(|t| t.path != path));
+}
+
+/// Once a frame: takes an autosave or a save now holds leave the journal.
+pub fn tick(app: &mut CantusApp) {
+    let Some(s) = app.session.as_ref() else {
+        return;
+    };
+    let held = |rev: u64| app.autosaved_revision >= rev || !app.bus.is_dirty();
+    if !s
+        .journal
+        .strip_takes
+        .iter()
+        .any(|t| t.kept.is_some_and(held))
+    {
+        return;
+    }
+    let (saved, clean) = (app.autosaved_revision, !app.bus.is_dirty());
+    with(app, |l| {
+        l.retain(|t| !t.kept.is_some_and(|rev| saved >= rev || clean));
+    });
+}
+
+/// A path as compared: separators and case folded (as `recovery_restore` compares).
+fn key(p: &Path) -> String {
+    p.to_string_lossy().replace('\\', "/").to_lowercase()
+}
+
+/// Whether a gone session's journal holds a take no file of the project holds (`held`
+/// says which paths one does) and whose file is still on disk.
+pub fn recoverable(list: &[JournalTake], held: &dyn Fn(&str) -> bool) -> bool {
+    list.iter()
+        .any(|t| !held(&key(&t.path)) && t.path.is_file())
+}
+
+/// Bring back the takes of a gone session that the restored project does not hold: onto
+/// their recorder (one undo step each, as a take kept), else as recorded clips on new
+/// tracks where they were played. Returns how many came back.
+pub fn restore(app: &mut CantusApp, list: &[JournalTake]) -> usize {
+    let mut n = 0;
+    for t in list {
+        let have = app
+            .project()
+            .audio_pool
+            .iter()
+            .any(|s| key(&app.audio_file(s)) == key(&t.path));
+        if have || !t.path.is_file() {
+            continue;
+        }
+        let Ok(frames) = crate::recovery::repair_wav(&t.path) else {
+            continue;
+        };
+        if frames == 0 {
+            continue;
+        }
+        if onto_recorder(app, t, frames) {
+            n += 1;
+            continue;
+        }
+        let at = Ticks(t.at.unwrap_or(0.0).round().max(0.0) as i64);
+        n += app.import_audio_as(std::slice::from_ref(&t.path), at, None, true);
+    }
+    n
+}
+
+fn onto_recorder(app: &mut CantusApp, t: &JournalTake, frames: u64) -> bool {
+    if app.project().effect(t.strip, t.effect).is_none() {
+        return false;
+    }
+    let mut list = super::takes(app, t.strip, t.effect);
+    let id = list.next;
+    let source_id = AudioSourceId(app.bus.alloc_id());
+    let name = super::take_name(app, t.strip, id);
+    let source = AudioSource {
+        id: source_id,
+        name: name.clone(),
+        path: t.path.to_string_lossy().into_owned(),
+        sample_rate: t.sample_rate.max(1),
+        channels: 2,
+        frames,
+        sha256: None,
+        recorded: true,
+    };
+    list.list
+        .push(RecTake::new(id, source_id, name, t.at, frames));
+    list.next = id + 1;
+    app.exec(Command::Batch {
+        label_key: "cmd.strip_rec_keep".into(),
+        commands: vec![
+            Command::InsertAudioSource { source },
+            super::set_takes(t.strip, t.effect, list),
+        ],
+    })
+}

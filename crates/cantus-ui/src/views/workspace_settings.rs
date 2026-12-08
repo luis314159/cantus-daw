@@ -246,7 +246,10 @@ fn page_body(app: &mut CantusApp, ui: &mut Ui) {
         SettingsPage::Editing => super::clipfx_settings::page(app, ui),
         SettingsPage::Appearance => look(app, ui),
         SettingsPage::Saving => saving(app, ui),
-        SettingsPage::Cache => sample_cache(app, ui),
+        SettingsPage::Cache => {
+            sample_cache(app, ui);
+            crate::views::strip_rec::settings_row(app, ui); // r47:recorder
+        }
         SettingsPage::Updates => super::update::settings_section(app, ui),
         SettingsPage::Plugins => {
             w::band(ui, Src::Key("host.manager.title"));

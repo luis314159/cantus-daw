@@ -613,6 +613,7 @@ impl CantusApp {
         app.apply_unit_views(); // fx:vetus
         views::piano_roll::tech::load_prefs(&mut app); // fix-ui (review B-L5)
         app.apply_starting_choices(); // fx3:start
+        crate::strip_rec::apply_cap(&mut app); // r47:recorder — the recorders' memory cap
 
         // The user's automatic crossfades (round 31, ADR 0070) on the bus.
         app.apply_editing_settings();
@@ -5071,6 +5072,7 @@ impl CantusApp {
         self.poll_export();
         self.poll_recording();
         crate::strip_rec::tick(self); // r47:recorder — takes written off the audio thread, kept
+        crate::strip_rec::drop_released(self, ctx); // r47:recorder — a take dragged onto a track
         self.poll_appearance(ctx);
         self.global_shortcuts(ctx);
         views::transport::title::sync(self, ctx);

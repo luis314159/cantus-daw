@@ -427,7 +427,7 @@ impl RecStore {
         self.cap_bytes
     }
 
-    /// Settings ▸ Recording's cap (a ring already made keeps its length until it is asked
+    /// Settings ▸ Cache's cap (a ring already made keeps its length until it is asked
     /// for again).
     pub fn set_cap_bytes(&mut self, cap: Option<u64>) {
         self.cap_bytes = cap;

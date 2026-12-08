@@ -628,6 +628,11 @@ impl EngineHandle {
         &mut self.strip_recs
     }
 
+    /// r47:recorder — every recorder's memory, read (Settings' figure).
+    pub fn strip_recs(&self) -> &crate::fx::strip_rec_ring::RecStore {
+        &self.strip_recs
+    }
+
     /// Whether the engine has (or is about to get) a unit for this effect.
     pub fn knows_effect(&self, id: EffectId) -> bool {
         self.known_effects.contains_key(&id)

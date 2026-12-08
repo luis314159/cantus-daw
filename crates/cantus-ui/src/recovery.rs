@@ -49,6 +49,8 @@ pub struct Journal {
     pub closed: bool,
     /// Recording passes whose takes are not yet in a saved or autosaved file.
     pub passes: Vec<JournalPass>,
+    /// r47:recorder — strip recorders' takes not yet in a saved or autosaved file.
+    pub strip_takes: Vec<crate::strip_rec::journal::JournalTake>,
 }
 
 /// A recording pass as the journal keeps it: enough to lay its takes out again.

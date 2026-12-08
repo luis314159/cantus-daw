@@ -2383,7 +2383,11 @@ mod tests {
         let takes = recs[0].spec.takes.as_deref().expect("its takes");
         assert!(takes.valid().is_ok());
         assert_eq!(takes.list.len(), 2);
-        assert_eq!(takes.list[0].at, Some(cantus_core::Ticks::beats(8)));
+        // Where it was played, to the frame: a fraction of a tick kept.
+        assert_eq!(
+            takes.list[0].at,
+            Some(cantus_core::Ticks::beats(8).0 as f64 + 0.5)
+        );
         assert_eq!((takes.list[1].first, takes.list[1].end), (4_800, 40_000));
         assert_eq!(takes.list[1].gain_db, 3.5);
         assert_eq!(takes.list[1].at, None);
@@ -2391,6 +2395,13 @@ mod tests {
             assert!(p.audio_source(t.source).is_some(), "its file in the pool");
         }
         assert_eq!(recs[0].spec.get("minutes"), 10.0);
+        // Saved and opened again, the takes are there as they were.
+        let text = ProjectFile::wrap(p.clone(), "test")
+            .unwrap()
+            .to_json()
+            .unwrap();
+        let back = parse(&text, true).unwrap().file.project;
+        assert_eq!(back, p, "saved and opened again");
         let old = load("v100.cantus");
         assert!(old
             .strips

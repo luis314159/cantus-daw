@@ -20,6 +20,13 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+#[path = "strip_rec_journal.rs"]
+pub mod journal;
+#[path = "strip_rec_play.rs"]
+pub mod play;
+#[path = "strip_rec_send.rs"]
+pub mod send;
+
 /// A take being written: the recorder's, from which frame of its ring, and whether it
 /// follows a take being recorded (its serial) or a fixed span.
 struct Job {
@@ -27,6 +34,7 @@ struct Job {
     effect: EffectId,
     serial: Option<u64>,
     from: u64,
+    path: PathBuf,
     job: TakeJob,
 }
 
@@ -39,6 +47,8 @@ pub struct Service {
     starts: HashMap<(EffectId, u32), u64>,
     /// The last error a take met (a file that could not be written), shown on the face.
     pub error: Option<String>,
+    /// What the face is playing.
+    pub play: Option<play::Playing>,
 }
 
 impl std::fmt::Debug for Service {
@@ -116,6 +126,8 @@ pub fn takes(app: &CantusApp, strip: StripId, effect: EffectId) -> Takes {
 /// Once a frame: a take being recorded gets its writer, a finished file enters the
 /// project, and the engine forgets the rings of recorders that are gone.
 pub fn tick(app: &mut CantusApp) {
+    play::tick(app);
+    journal::tick(app);
     let all = recorders(app);
     if all.is_empty() && app.strip_rec.jobs.is_empty() {
         return;
@@ -151,19 +163,23 @@ pub fn tick(app: &mut CantusApp) {
         match app.strip_rec.jobs[i].job.poll() {
             Some(r) => {
                 let j = app.strip_rec.jobs.swap_remove(i);
-                done.push((j.strip, j.effect, j.from, r));
+                done.push((j.strip, j.effect, j.from, j.path, r));
             }
             None => i += 1,
         }
     }
-    for (strip, effect, from, r) in done {
+    for (strip, effect, from, path, r) in done {
         match r {
-            Ok(file) => {
-                if let Some(ring) = ring(app, effect) {
-                    keep_file(app, strip, effect, &ring, from, file);
-                }
+            Ok(file) => match ring(app, effect) {
+                Some(ring) => keep_file(app, strip, effect, &ring, from, file),
+                // The recorder went while its take was written: the file stays on disk,
+                // the journal offers it after a crash only.
+                None => journal::dropped(app, &path),
+            },
+            Err(e) => {
+                journal::dropped(app, &path);
+                app.strip_rec.error = Some(e);
             }
-            Err(e) => app.strip_rec.error = Some(e),
         }
     }
     // r47:recorder — a recorder taken out leaves no ring behind (memory shown honestly).
@@ -184,14 +200,21 @@ fn start(
         Span::Fixed { from, .. } | Span::Live { from, .. } => from,
     };
     let path = take_path(app, strip);
-    match TakeJob::spawn(ring.clone(), span, path) {
-        Ok(job) => app.strip_rec.jobs.push(Job {
-            strip,
-            effect,
-            serial,
-            from,
-            job,
-        }),
+    match TakeJob::spawn(ring.clone(), span, path.clone()) {
+        Ok(job) => {
+            let at = ring
+                .song_secs_at(from)
+                .map(|secs| app.project().tempo_map().tick_at_seconds(secs));
+            journal::started(app, &path, strip, effect, at, ring.rate());
+            app.strip_rec.jobs.push(Job {
+                strip,
+                effect,
+                serial,
+                from,
+                path,
+                job,
+            })
+        }
         Err(e) => app.strip_rec.error = Some(e.to_string()),
     }
 }
@@ -257,6 +280,7 @@ fn keep_file(
     file: TakeFile,
 ) {
     if file.frames == 0 {
+        journal::dropped(app, &file.path);
         let _ = std::fs::remove_file(&file.path);
         return;
     }
@@ -264,10 +288,9 @@ fn keep_file(
     let id = list.next;
     let source_id = AudioSourceId(app.bus.alloc_id());
     let name = take_name(app, strip, id);
-    let at = ring.song_secs_at(from).map(|secs| {
-        let map = app.project().tempo_map();
-        Ticks(map.tick_at_seconds(secs).round() as i64)
-    });
+    let at = ring
+        .song_secs_at(from)
+        .map(|secs| app.project().tempo_map().tick_at_seconds(secs));
     let source = AudioSource {
         id: source_id,
         name: name.clone(),
@@ -291,6 +314,7 @@ fn keep_file(
     if app.exec(cmd) {
         app.strip_rec.starts.insert((effect, id), from);
         app.strip_rec.error = None;
+        journal::kept(app, &file.path);
     } else {
         app.strip_rec.error = Some(crate::i18n::t("strip_recorder.err.full"));
     }
@@ -439,4 +463,133 @@ pub fn keep_written(
     let before = takes(app, strip, effect).list.len();
     keep_file(app, strip, effect, &ring, from, file);
     takes(app, strip, effect).list.len() > before
+}
+
+/// *Send to the arrangement* from the face: the take (or `sel` of it) where it was played,
+/// as the recorder's *Send as* says (`how` overrides it). One undo step; the clip selected.
+pub fn send_take(
+    app: &mut CantusApp,
+    strip: StripId,
+    effect: EffectId,
+    take: u32,
+    sel: Option<(u64, u64)>,
+    how: Option<cantus_core::fx::strip_rec::SendAs>,
+) -> Option<send::Placed> {
+    let head = app.engine.position();
+    let r = send::send_commands(&mut app.bus, strip, effect, take, sel, how, head);
+    place(app, r, "cmd.strip_rec_send")
+}
+
+/// A take (or `sel` of it) dropped on `track` at `at`: one undo step.
+#[allow(clippy::too_many_arguments)]
+pub fn drop_take(
+    app: &mut CantusApp,
+    strip: StripId,
+    effect: EffectId,
+    take: u32,
+    sel: Option<(u64, u64)>,
+    track: cantus_core::TrackId,
+    at: Ticks,
+) -> Option<send::Placed> {
+    let r = send::drop_commands(&mut app.bus, strip, effect, take, sel, track, at);
+    place(app, r, "cmd.strip_rec_send")
+}
+
+/// *Create…*: a made clip over the take (or `sel` of it) on a new track; its panel opens.
+pub fn make_from_take(
+    app: &mut CantusApp,
+    strip: StripId,
+    effect: EffectId,
+    take: u32,
+    sel: Option<(u64, u64)>,
+) -> Option<send::Placed> {
+    let r = send::make_commands(app, strip, effect, take, sel);
+    let placed = place(app, r, "cmd.strip_rec_make")?;
+    crate::views::clip_make_panel::open(app, placed.track, placed.clip, true);
+    Some(placed)
+}
+
+fn place(
+    app: &mut CantusApp,
+    r: Result<(Vec<Command>, send::Placed), send::Refused>,
+    label: &str,
+) -> Option<send::Placed> {
+    let (commands, placed) = match r {
+        Ok(x) => x,
+        Err(why) => {
+            log::info!("recorder: {why}");
+            app.set_status(crate::i18n::t("strip_recorder.err.send"));
+            return None;
+        }
+    };
+    if !app.exec(Command::Batch {
+        label_key: label.into(),
+        commands,
+    }) {
+        app.set_status(crate::i18n::t("strip_recorder.err.send"));
+        return None;
+    }
+    app.select_clip(placed.track, placed.clip);
+    app.set_status(crate::i18n::t("strip_recorder.sent"));
+    Some(placed)
+}
+
+/// A take being dragged from the face (its tab): on release over the arrangement it lands
+/// on the track under the pointer, at the tick under it (snapped as the arrangement snaps).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TakeDrag {
+    pub strip: StripId,
+    pub effect: EffectId,
+    pub take: u32,
+    pub sel: Option<(u64, u64)>,
+}
+
+/// Once a frame (the update loop, `// r47:recorder` in the app's frame): a take dragged from
+/// the face and released over a track's lane lands there.
+pub fn drop_released(app: &mut CantusApp, ctx: &egui::Context) {
+    if !egui::DragAndDrop::has_payload_of_type::<TakeDrag>(ctx) {
+        return;
+    }
+    let (released, pos) = ctx.input(|i| (i.pointer.any_released(), i.pointer.latest_pos()));
+    ctx.set_cursor_icon(egui::CursorIcon::Grabbing);
+    if !released {
+        return;
+    }
+    let Some(d) = egui::DragAndDrop::take_payload::<TakeDrag>(ctx) else {
+        return;
+    };
+    let (Some(p), Some(g)) = (pos, app.arrangement.geometry()) else {
+        return;
+    };
+    // Only on the arrangement (docked or floating), never through the face or a menu.
+    use crate::views::workspace::Pane;
+    use crate::views::workspace_fold::PaneAt;
+    if app.workspace.pane_at(ctx, p) != PaneAt::Area(Pane::Arrangement) {
+        return;
+    }
+    if p.x < g.left || p.x > g.left + g.width || p.y < g.ruler_top {
+        return;
+    }
+    let Some(row) = g.row_at(p.y) else {
+        return;
+    };
+    let Some(track) = app.project().tracks.get(row).map(|t| t.id) else {
+        return;
+    };
+    let mut at = crate::views::beats_to_ticks(g.beats(p.x)).max(Ticks::ZERO);
+    if app.arrangement.snap {
+        at = crate::views::bars::snap_floor(app.project(), at, app.arrangement.grid);
+    }
+    drop_take(app, d.strip, d.effect, d.take, d.sel, track, at);
+}
+
+/// Settings ▸ Cache's cap on every recorder's memory, to the engine (at start and when it
+/// changes): `None` in the settings is the default cap.
+pub fn apply_cap(app: &mut CantusApp) {
+    let cap = match app.settings.strip_rec_cap_mb {
+        Some(0) => None,
+        Some(mb) => Some(u64::from(mb) << 20),
+        None => Some(cantus_engine::fx::strip_rec_ring::DEFAULT_CAP_BYTES),
+    };
+    app.engine.strip_recs_mut().set_cap_bytes(cap);
 }
