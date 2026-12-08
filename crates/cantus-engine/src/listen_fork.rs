@@ -511,6 +511,9 @@ impl Processor {
         *self.strip_post = *o.strip_post;
         *self.strip_arrive = *o.strip_arrive;
         *self.strip_offset = *o.strip_offset; // r46:input-well
+        *self.strip_direct = *o.strip_direct; // r47:inserts
+        self.any_direct = o.any_direct; // r47:inserts
+        self.out_channels = o.out_channels; // r47:inserts
         self.arrive_floor = o.arrive_floor;
         self.master_arrive = o.master_arrive;
         self.latency_sig = o.latency_sig;
@@ -703,6 +706,12 @@ fn every_field_is_accounted_for(p: &Processor) {
         strip_post: _,
         strip_arrive: _,
         strip_offset: _, // r46:input-well
+        strip_direct: _, // r47:inserts
+        any_direct: _,   // r47:inserts
+        out_channels: _, // r47:inserts
+        main_pair: _,    // r47:inserts
+        held_outs: _,    // r47:inserts
+        held_used: _,    // r47:inserts
         arrive_floor: _,
         master_arrive: _,
         latency_sig: _,

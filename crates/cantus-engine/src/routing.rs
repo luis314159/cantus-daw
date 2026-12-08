@@ -218,6 +218,20 @@ impl crate::backend::EngineHandle {
         self.channels
     }
 
+    /// r47:inserts — the output channels' own names as the driver gives them (ASIO's
+    /// `ASIOGetChannelInfo`; ADR 0181 §7), one per channel, empty where it names none.
+    pub fn output_channel_names(&self) -> &[String] {
+        &self.output_names
+    }
+
+    /// r47:inserts — a device of `channels` outputs named `names`, without one (tests and
+    /// shots: a manual handle's processor is played by the caller at that many channels).
+    pub fn set_fake_outputs(&mut self, channels: usize, names: &[&str]) {
+        self.channels = channels.max(1);
+        let names = names.iter().map(|n| n.to_string()).collect();
+        self.output_names = crate::devices::names_for(names, self.channels);
+    }
+
     /// Whether the device is **gone**: a stream said its device is not available
     /// (unplugged, its driver unloaded). A driver that stopped calling back or asked to be
     /// reset is not lost — see [`Self::device_state`] (round 21). The handle keeps working

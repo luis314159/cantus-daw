@@ -815,8 +815,9 @@ pub fn delay_key(strip: StripId) -> cantus_core::MergeKey {
     cantus_core::MergeKey::of(&("strip-delay", strip.0))
 }
 
-/// The strip's output at the insert panel's foot (FL's): where it goes, a list of the
-/// master and every strip it may go to. The command picked, if any (one undo step).
+/// The strip's output at the insert panel's foot (FL's): where it goes — the master, a
+/// strip, or one of the interface's outputs (r47:inserts, ADR 0181 §7) — and the list
+/// (`strip_outs`). The command picked, if any (one undo step).
 pub fn output(
     ui: &mut Ui,
     b: &mut Brush,
@@ -826,17 +827,12 @@ pub fn output(
     rect: Rect,
     salt: &'static str,
 ) -> Option<cantus_core::Command> {
-    use crate::kit::menu::{Check, Item};
-    use crate::kit::text::Src;
-    let p = app.project();
-    let current = p.strip(strip)?.output;
+    use crate::views::strip_outs;
+    app.project().strip(strip)?;
     remember(salt, "output", strip, rect);
     let r = ui.interact(rect, Id::new((salt, "output", strip)), Sense::click());
     let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&r));
-    let value = match current {
-        Some(o) => crate::views::route_menu::strip_label(app, o),
-        None => t("mixer.look.master"),
-    };
+    let (value, fallen) = strip_outs::value(app, strip);
     ilook::field(
         b,
         s,
@@ -848,10 +844,11 @@ pub fn output(
         true,
     );
     if r.hovered() {
+        let tip = fallen.unwrap_or_else(|| t("input_well.output.tip"));
         hint::set_text(
             ui.ctx(),
             &t("input_well.output.title"),
-            &t("input_well.output.tip"),
+            &tip,
             Caps {
                 menu: true,
                 ..Caps::NONE
@@ -863,39 +860,8 @@ pub fn output(
         .frame(crate::views::clips_chrome::menu_frame())
         .show(|ui| {
             // Built while the list shows, never before (the desk's rule).
-            let targets: Vec<(Option<StripId>, String)> =
-                std::iter::once((None, t("mixer.look.master")))
-                    .chain(
-                        p.strips
-                            .iter()
-                            .filter(|x| {
-                                x.id != strip
-                                    && x.on_desk()
-                                    && !p.is_vca(x.id)
-                                    && !p.routing_would_cycle(strip, Some(x.id))
-                            })
-                            .map(|x| {
-                                (Some(x.id), crate::views::route_menu::strip_label(app, x.id))
-                            }),
-                    )
-                    .collect();
-            let mut items = vec![Item::Band(Src::Key("mixer.menu.output"))];
-            items.extend(targets.iter().map(|(id, name)| Item::Action {
-                label: Src::Str(name),
-                check: Check::Radio(*id == current),
-                shortcut: None,
-                submenu: false,
-                enabled: true,
-            }));
-            if let Some(i) = crate::kit::widgets::menu_list(ui, &items, 180.0).1.clicked {
-                if let Some((to, _)) = i.checked_sub(1).and_then(|i| targets.get(i)) {
-                    if *to != current {
-                        picked = Some(cantus_core::Command::SetStripOutput {
-                            id: strip,
-                            output: *to,
-                        });
-                    }
-                }
+            if let Some(to) = strip_outs::menu(ui, app, strip) {
+                picked = strip_outs::command(app.project(), strip, to);
                 ui.close();
             }
         });

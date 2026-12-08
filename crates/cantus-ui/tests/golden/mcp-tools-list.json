@@ -8107,6 +8107,86 @@
       }
     },
     {
+      "name": "get_strip_outputs",
+      "title": "Read where a strip's output goes",
+      "description": "Where a mixer strip's output goes as its output menu (the insert panel's foot, the inspector) lists it: the master, the strips it may go to, then the interface's outputs (stereo pairs first, then each channel), each with its index, label, kind (master, strip, device), channels and the strip that already plays into it (taken_by: two strips may share an output, they sum). device_channels is the interface's output count; a strip sent to outputs it does not have plays on the master (fallen true). strip_id, or track_id for the strip that track plays through.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "strip_id": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The strip (get_mixer); \"master\" is refused: the master has no input."
+          },
+          "track_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Or: the strip this track plays through."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Read where a strip's output goes",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_strip_output",
+      "title": "Set where a strip's output goes",
+      "description": "Send a mixer strip's output to the master, another strip, or straight to one of the interface's outputs (FL's insert output selector), one undo step. output: an index from get_strip_outputs, \"master\", or a label as listed (\"Out 3-4\", a strip's name) or channels (\"3-4\", \"5\"). A strip into a device output leaves the interface there in time with the master; on an interface without that output (and in a mixdown) it plays on the master. Routing that would close a loop is refused.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "strip_id": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The strip (get_mixer); \"master\" is refused: the master has no input."
+          },
+          "track_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Or: the strip this track plays through."
+          },
+          "output": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "An index from get_strip_outputs (0 is the master), \"master\", a label as listed, or a device output's channels (\"3-4\", \"5\")."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The project's revision this call was planned against (every result says the revision). If the project changed since, nothing is done and the error gives the new revision: read again and retry."
+          },
+          "change": {
+            "type": "string",
+            "description": "A change's handle from begin_change: this call joins that change's one undo step."
+          }
+        },
+        "required": [
+          "output"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Set where a strip's output goes",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "wait_job",
       "title": "Wait for a job",
       "description": "Wait for a long job (a render, a separation, a transcription) that a tool answered with a job handle. Answers its result when it ends, or its state and progress (0-1) when timeout_s passes first; call again to keep waiting. Jobs are kept for 10 minutes after they end.",

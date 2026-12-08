@@ -8,6 +8,25 @@ use std::cell::RefCell;
 
 thread_local! {
     static INPUTS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// r47:inserts — the outputs' names, for the strips' output menus (ADR 0181 §7).
+    static OUTPUTS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// r47:inserts — replace the outputs' table, as [`set_inputs`] the inputs'.
+pub fn set_outputs(names: &[String]) {
+    OUTPUTS.with(|n| {
+        let mut n = n.borrow_mut();
+        if n.as_slice() != names {
+            n.clear();
+            n.extend(names.iter().cloned());
+        }
+    });
+}
+
+/// r47:inserts — write output channel `first` (and `first + 1`) by name, as
+/// [`write_input`] writes an input.
+pub fn write_output(first: usize, stereo: bool, b: &mut String) -> bool {
+    OUTPUTS.with(|n| write_named(&n.borrow(), first, stereo, b))
 }
 
 /// Replace the table (the interface in use, or none).
@@ -40,8 +59,11 @@ pub fn merged(user: &[String], driver: &[String]) -> Vec<String> {
 /// shows that name; two different names show both ("Mic / Guitar"). Returns whether it
 /// wrote anything.
 pub fn write_input(first: usize, stereo: bool, b: &mut String) -> bool {
-    INPUTS.with(|n| {
-        let n = n.borrow();
+    INPUTS.with(|n| write_named(&n.borrow(), first, stereo, b))
+}
+
+fn write_named(n: &[String], first: usize, stereo: bool, b: &mut String) -> bool {
+    {
         let get = |c: usize| n.get(c).map(|s| s.trim()).filter(|s| !s.is_empty());
         match (get(first), stereo.then(|| get(first + 1)).flatten()) {
             (Some(a), None) => {
@@ -74,7 +96,7 @@ pub fn write_input(first: usize, stereo: bool, b: &mut String) -> bool {
             }
             (None, None) => false,
         }
-    })
+    }
 }
 
 #[cfg(test)]

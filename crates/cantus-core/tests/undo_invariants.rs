@@ -10276,3 +10276,83 @@ fn drum_feels_set_and_taken_away_undo_and_redo_among_the_others() {
         "round 47's drum-feel commands never applied or never refused: {done:?}"
     );
 }
+
+// --- r47:inserts — a strip straight to a device output (ADR 0181 §7, schema 101) ----------
+//
+// Its own fuzz, as the offset's: an arm drawn in the main fuzz would move every later draw
+// of its seeds.
+
+/// A strip's device output: a pair, a mono channel, none again, past the bound (refused),
+/// on a strip that is not there (refused) — and a strip's output among them, so the two
+/// routes cross.
+fn strip_device_out_command(rng: &mut Lcg, project: &Project) -> Command {
+    let pick = |rng: &mut Lcg| match project
+        .strips
+        .get(rng.below(project.strips.len() as u64 + 1) as usize)
+    {
+        Some(s) => s.id,
+        None => StripId(9_999_999),
+    };
+    let id = pick(rng);
+    if rng.below(5) == 0 {
+        let to = pick(rng);
+        return Command::SetStripOutput {
+            id,
+            output: (to.0 != 9_999_999).then_some(to),
+        };
+    }
+    let out = match rng.below(6) {
+        0 => None,
+        1 => Some(DeviceOut::stereo(rng.below(8) as u16 * 2)),
+        2 => Some(DeviceOut::mono(rng.below(16) as u16)),
+        3 => Some(DeviceOut::stereo(MAX_DEVICE_OUT + 1)),
+        _ => Some(DeviceOut::stereo(2)),
+    };
+    Command::SetStripDeviceOut { id, out }
+}
+
+#[test]
+fn strip_device_out_undo_and_redo_among_the_others() {
+    let (mut applied, mut refused) = (0usize, 0usize);
+    for seed in 1..=40u64 {
+        let mut rng = Lcg(seed.wrapping_mul(0x9E37_79B9).wrapping_add(4_701));
+        let mut bus = CommandBus::default();
+        let start = bus.project().clone();
+        for i in 0..80 {
+            let mut scratch = bus.project().clone();
+            let ours = i % 2 == 0;
+            let cmd = if ours {
+                strip_device_out_command(&mut rng, &scratch)
+            } else {
+                random_command(&mut rng, &mut scratch)
+            };
+            bus.reserve_ids(scratch.next_id);
+            match bus.execute(cmd, Origin::User) {
+                Ok(_) if ours => applied += 1,
+                Err(_) if ours => refused += 1,
+                _ => {}
+            }
+            let p = bus.project();
+            assert!(
+                p.strips.iter().all(|s| s
+                    .device_out
+                    .is_none_or(|o| o.first <= MAX_DEVICE_OUT && !p.is_vca(s.id))),
+                "seed {seed}: a device output out of bounds or on a VCA"
+            );
+        }
+        let mut end = bus.project().clone();
+        while bus.undo().is_some() {}
+        let mut back = bus.project().clone();
+        back.next_id = start.next_id;
+        assert_eq!(back, start, "seed {seed}: undo all");
+        while bus.redo().is_some() {}
+        let mut again = bus.project().clone();
+        again.next_id = 0;
+        end.next_id = 0;
+        assert_eq!(again, end, "seed {seed}: redo all");
+    }
+    assert!(
+        applied > 300 && refused > 40,
+        "applied {applied}, refused {refused}"
+    );
+}

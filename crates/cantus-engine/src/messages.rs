@@ -386,6 +386,9 @@ pub struct EngineStats {
     /// A snapshot waiting for its slots to be provisioned (1) or none (0): zero wherever the
     /// cells are sent ahead (ADR 0107).
     pub cells_waiting: u64,
+    /// r47:inserts — strips routed to a device output this device has not: played on the
+    /// master instead (ADR 0181 §7), for the interface to say so.
+    pub outputs_fallen: u64,
     /// The input ring held more than its target (the input device's clock runs fast
     /// against the output's): frames thrown away to catch up (ADR 0025 §10).
     pub input_dropped: u64,

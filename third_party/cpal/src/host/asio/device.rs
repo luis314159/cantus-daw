@@ -56,6 +56,15 @@ impl Device {
             .unwrap_or_default()
     }
 
+    /// CANTUS PATCH (round 47, ADR 0181 §7): the output channels' own names, as
+    /// [`Self::input_channel_names`] reads the inputs'.
+    pub fn output_channel_names(&self) -> Vec<String> {
+        self.keep
+            .as_ref()
+            .map(|d| d.channel_names(false))
+            .unwrap_or_default()
+    }
+
     pub fn description(&self) -> Result<DeviceDescription, Error> {
         let direction = crate::device_description::direction_from_counts(
             Some(self.channels_in),

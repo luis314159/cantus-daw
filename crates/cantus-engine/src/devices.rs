@@ -1306,9 +1306,18 @@ impl OutputDriver {
 
     fn fill(&mut self, data: &mut [f32]) {
         if !self.probe.run(data, self.channels) {
-            self.processor.process(data, self.channels);
             let route = self.routing.read();
+            // r47:inserts — where the master goes, so a strip into outputs 1-2 is not
+            // carried off with it (ADR 0181 §7).
+            let main = if route.main < self.channels {
+                route.main
+            } else {
+                0
+            };
+            self.processor.set_main_pair(main);
+            self.processor.process(data, self.channels);
             crate::routing::route(data, self.channels, self.rate, route, &mut self.tone);
+            self.processor.add_held_outs(data, self.channels); // r47:inserts
         }
     }
 
@@ -1388,6 +1397,19 @@ fn input_channel_names(device: &cpal::Device, channels: usize) -> Vec<String> {
     {
         if let cpal::platform::DeviceInner::Asio(d) = device.as_inner() {
             return names_for(d.input_channel_names(), channels);
+        }
+    }
+    let _ = device;
+    names_for(Vec::new(), channels)
+}
+
+/// r47:inserts — the output channels' own names, as [`input_channel_names`] reads the
+/// inputs' (ADR 0181 §7): ASIO only, from the driver the device already holds.
+pub(crate) fn output_channel_names(device: &cpal::Device, channels: usize) -> Vec<String> {
+    #[cfg(all(windows, feature = "asio"))]
+    {
+        if let cpal::platform::DeviceInner::Asio(d) = device.as_inner() {
+            return names_for(d.output_channel_names(), channels);
         }
     }
     let _ = device;

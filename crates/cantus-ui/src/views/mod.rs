@@ -53,6 +53,7 @@ pub mod grooves_save; // r46:grooves
 pub mod hint;
 pub mod history;
 pub mod input_well; // r46:input-well — a strip's input row, menu and well (ADR 0176)
+pub mod strip_outs; // r47:inserts — a strip's output: master, strip or device output (ADR 0181 §7)
 pub mod inspector;
 pub mod inst;
 pub mod interop;

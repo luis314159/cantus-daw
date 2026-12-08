@@ -299,6 +299,12 @@ pub enum Command {
         id: StripId,
         muted: bool,
     },
+    /// r47:inserts — the device output the strip plays straight into, or `None` for its
+    /// `output` again (ADR 0181 §7). A VCA has none.
+    SetStripDeviceOut {
+        id: StripId,
+        out: Option<crate::audio::DeviceOut>,
+    },
     /// Where the strip's output goes. Refused if it would close a loop.
     SetStripOutput {
         id: StripId,
@@ -1232,6 +1238,7 @@ impl Command {
             SetStripPhaseInvert { .. } => "cmd.set_track_phase",
             SetStripMute { .. } => "cmd.set_strip_mute",
             SetStripOutput { .. } => "cmd.set_strip_output",
+            SetStripDeviceOut { .. } => "cmd.set_strip_device_out", // r47:inserts
             SetStripColor { .. } => "cmd.set_strip_color",
             SetStripSolo { .. } => "cmd.set_strip_solo",
             SetStripSwapChannels { .. } => "cmd.set_strip_swap",
@@ -1568,6 +1575,7 @@ impl Command {
             | (SetStripPhaseInvert { id: a, .. }, SetStripPhaseInvert { id: b, .. })
             | (SetStripMute { id: a, .. }, SetStripMute { id: b, .. })
             | (SetStripOutput { id: a, .. }, SetStripOutput { id: b, .. })
+            | (SetStripDeviceOut { id: a, .. }, SetStripDeviceOut { id: b, .. }) // r47:inserts
             | (SetStripColor { id: a, .. }, SetStripColor { id: b, .. })
             | (SetStripSolo { id: a, .. }, SetStripSolo { id: b, .. })
             | (SetStripSwapChannels { id: a, .. }, SetStripSwapChannels { id: b, .. })
@@ -2172,6 +2180,20 @@ impl Command {
                     .ok_or(CommandError::StripNotFound(id))?;
                 let old = std::mem::replace(&mut s.muted, muted);
                 Ok(SetStripMute { id, muted: old })
+            }
+            // r47:inserts
+            SetStripDeviceOut { id, out } => {
+                if out.is_some() && project.is_vca(id) {
+                    return Err(CommandError::InvalidValue("a VCA has no audio".into()));
+                }
+                if out.is_some_and(|o| o.first > crate::audio::MAX_DEVICE_OUT) {
+                    return Err(CommandError::InvalidValue("device output".into()));
+                }
+                let s = project
+                    .strip_mut(id)
+                    .ok_or(CommandError::StripNotFound(id))?;
+                let old = std::mem::replace(&mut s.device_out, out);
+                Ok(SetStripDeviceOut { id, out: old })
             }
             SetStripOutput { id, output } => {
                 if project.is_vca(id) || output.is_some_and(|o| project.is_vca(o)) {

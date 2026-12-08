@@ -1046,6 +1046,12 @@ pub struct MixerStrip {
     /// [`STRIP_DELAY_MAX_MS`] each way; 0 — every strip before — touches nothing.
     #[serde(default, skip_serializing_if = "is_zero_ms")]
     pub delay_ms: f32, // r46:input-well
+    /// r47:inserts — the device output the strip plays straight into (schema 101, ADR 0181
+    /// §7), instead of the master: its sum leaves the interface there, in time with the
+    /// master. `None` — every strip before — plays to [`MixerStrip::output`]. A device
+    /// without that output, and every offline render, plays it on the master.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_out: Option<crate::audio::DeviceOut>, // r47:inserts
 }
 
 /// r46:input-well — how far a strip's offset goes each way, in ms.
@@ -1087,6 +1093,7 @@ impl MixerStrip {
             pan_law: None,            // r37:drums
             attached: None,           // r40:tymp-ui
             delay_ms: 0.0,            // r46:input-well
+            device_out: None,         // r47:inserts
         }
     }
 

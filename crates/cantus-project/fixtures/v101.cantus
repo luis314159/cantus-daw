@@ -2,7 +2,7 @@
   "format": "cantus-project",
   "schema_version": 101,
   "app_version": "fixture",
-  "saved_at": 1796748344,
+  "saved_at": 1796759739,
   "project": {
     "name": "Fixture",
     "tempo_bpm": 96.0,
@@ -8346,7 +8346,11 @@
         "sends": [],
         "color": null,
         "dock": "Middle",
-        "group": null
+        "group": null,
+        "device_out": {
+          "first": 2,
+          "stereo": true
+        }
       }
     ],
     "strip_groups": [
@@ -10728,5 +10732,5 @@
     },
     "next_id": 275
   },
-  "integrity": "41cd96046cadb57ac297ad329afddae8c0c40194c4481a07b9bb01129f28b455"
+  "integrity": "bec672cf244d02cb82e58342ff4fc385641ac761b94deafe309fce01c6b61290"
 }

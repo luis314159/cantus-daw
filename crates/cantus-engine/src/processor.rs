@@ -84,6 +84,8 @@ mod pass;
 /// The pool: how many workers, their start, the schedule fuzz's hook.
 #[path = "processor_pool.rs"]
 mod pool;
+#[path = "processor_outs.rs"] // r47:inserts
+mod outs; // r47:inserts — strips straight to the interface's outputs (ADR 0181 §7)
 /// Input, monitoring, recording and audio clips (ADR 0025).
 #[path = "processor_rec.rs"]
 pub(crate) mod rec;
@@ -310,6 +312,15 @@ pub struct Processor {
     /// r46:input-well — each strip slot's own time offset, in frames (ADR 0176 §4):
     /// positive later than the mix, negative earlier; planned by `compensate`.
     strip_offset: Box<[i64; MAX_STRIPS]>, // r46:input-well
+    /// r47:inserts — each strip slot's device output, as the snapshot asks (ADR 0181 §7);
+    /// `any_direct` when one does; the device's channel count this block; the pair the
+    /// output callback moves the master to; and outputs 1–2 kept aside while it does.
+    strip_direct: Box<[Option<cantus_core::DeviceOut>; MAX_STRIPS]>, // r47:inserts
+    any_direct: bool,                                                // r47:inserts
+    out_channels: usize,                                             // r47:inserts
+    main_pair: usize,                                                // r47:inserts
+    held_outs: Vec<f32>,                                             // r47:inserts
+    held_used: bool,                                                 // r47:inserts
     /// A render's floor under one snapshot strip's arrival (index, frames): a bounce
     /// through its inserts enters the chain as late as it did live (review 3).
     arrive_floor: Option<(usize, usize)>,
@@ -506,6 +517,12 @@ impl Processor {
             strip_post: Box::new([0; MAX_STRIPS]),
             strip_arrive: Box::new([0; MAX_STRIPS]),
             strip_offset: Box::new([0; MAX_STRIPS]), // r46:input-well
+            strip_direct: Box::new([None; MAX_STRIPS]), // r47:inserts
+            any_direct: false,                          // r47:inserts
+            out_channels: 2,                            // r47:inserts
+            main_pair: 0,                               // r47:inserts
+            held_outs: Vec::new(),                      // r47:inserts
+            held_used: false,                           // r47:inserts
             arrive_floor: None,
             master_arrive: 0,
             latency_sig: 0,
@@ -931,6 +948,7 @@ impl Processor {
         let started = Instant::now();
         self.prof.begin(started);
         let channels = channels.max(1);
+        self.note_out_channels(channels); // r47:inserts
         let frames = (output.len() / channels).min(MAX_BLOCK_FRAMES);
         // The first block after a stream start raises the callback's own thread (R1): one
         // system call per stream start, counted as the amended ADR 0005 rule 3 asks.

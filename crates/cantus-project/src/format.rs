@@ -1555,6 +1555,8 @@ fn migrate_99_to_100(_value: &mut Value) -> Result<(), String> {
 /// than ten inserts (`MAX_INSERTS` is only a sanity bound, 256). Every older chain is a
 /// valid one, so nothing is written; an older build must refuse a v101 file — it would play
 /// only a long chain's first ten inserts, silently, and its channel sheet indexes ten tiles.
+/// The same schema carries a strip's device output (`MixerStrip::device_out`, ADR 0181 §7):
+/// absent in every older file, which an older build would ignore and play on the master.
 // r47:inserts
 fn migrate_100_to_101(_value: &mut Value) -> Result<(), String> {
     Ok(())

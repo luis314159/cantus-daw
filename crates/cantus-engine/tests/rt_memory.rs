@@ -372,6 +372,26 @@ impl Rig {
         self.allocations.push((phase, total));
     }
 
+    /// r47:inserts — as [`Self::play`], at `channels` outputs (its buffer made here, before
+    /// the count starts), the device's callback's order: the main pair, the block, what was
+    /// kept aside for outputs 1-2.
+    fn play_wide(&mut self, phase: &'static str, blocks: usize, channels: usize) {
+        let frames = self.buf.len() / 2;
+        let mut buf = vec![0f32; frames * channels];
+        let mut total = 0;
+        for _ in 0..blocks {
+            let p = &mut self.p;
+            let ((), n) = armed(|| {
+                p.set_main_pair(2);
+                p.process(&mut buf, channels);
+                p.add_held_outs(&mut buf, channels);
+            });
+            total += n;
+            self.answer();
+        }
+        self.allocations.push((phase, total));
+    }
+
     fn answer(&mut self) {
         while let Ok(ev) = self.rx.pop() {
             match ev {
@@ -4983,6 +5003,43 @@ fn a_chain_growing_from_ten_to_eleven_while_playing_never_allocates() {
     p.effects_of_mut(lead).unwrap().truncate(3);
     rig.snapshot(&p);
     rig.play("back to three", 10);
+    assert!(
+        rig.allocations.iter().all(|(_, n)| *n == 0),
+        "the audio thread allocated or freed: {:?} (the first of the last phase: {} B)",
+        rig.allocations,
+        FIRST.with(|f| f.get())
+    );
+}
+
+/// r47:inserts — strips straight to the interface's outputs (ADR 0181 §7), on the pool: two
+/// into outputs 3-4, then the device's channel count changing under them (planned again,
+/// fallen back on the master), one into outputs 1-2 while the master plays on 3-4 (kept
+/// aside past the routing), and back to the master. Not one allocation.
+#[test]
+fn strips_into_device_outputs_never_allocate() {
+    let mut p = demo_project();
+    let lead = p.tracks[0].strip.unwrap();
+    let bass = p.tracks[1].strip.unwrap();
+    let mut rig = Rig::with(Some(Workers::parallel(2)));
+    rig.p.prepare_device_outs();
+    rig.snapshot(&p);
+    rig.tx.push(EngineMessage::Play).unwrap();
+    rig.play_wide("before", 10, 8);
+    p.strip_mut(lead).unwrap().device_out = Some(DeviceOut::stereo(2));
+    p.strip_mut(bass).unwrap().device_out = Some(DeviceOut::stereo(2));
+    rig.snapshot(&p);
+    rig.play_wide("two strips on 3-4", 20, 8);
+    assert_eq!(rig.p.stats().outputs_fallen, 0);
+    rig.play_wide("a two-output device", 10, 2);
+    assert_eq!(rig.p.stats().outputs_fallen, 2);
+    rig.play_wide("eight outputs again", 10, 8);
+    p.strip_mut(lead).unwrap().device_out = Some(DeviceOut::stereo(0));
+    rig.snapshot(&p);
+    rig.play_wide("one on 1-2, the master on 3-4", 20, 8);
+    p.strip_mut(lead).unwrap().device_out = None;
+    p.strip_mut(bass).unwrap().device_out = None;
+    rig.snapshot(&p);
+    rig.play_wide("back on the master", 10, 8);
     assert!(
         rig.allocations.iter().all(|(_, n)| *n == 0),
         "the audio thread allocated or freed: {:?} (the first of the last phase: {} B)",
