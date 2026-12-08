@@ -94,7 +94,10 @@ jobs:
     # (beta.16): its third rehearsal's test step ran past 175 on a slower runner (139 the day
     # before), over two thirds of 240 (docs/RELEASING.md L2); two thirds of 330 is 220.
     # 360 (beta.21, GitHub's most for a hosted job): its first rehearsal's test step took 238
-    # (beta.20's 171), over two thirds of 330. Splitting the suite is BACKLOG §8.
+    # (beta.20's 171), over two thirds of 330. beta.22's first rehearsal (48071690735) took
+    # 255 of the 360, and 360 is the most there is: the suite is split in two jobs that run
+    # at once (RELEASING L2, "How the suite runs" 2), this one the workspace without
+    # cantus-ui (1 h 48 on the owner's PC at round 46) and `test-ui` cantus-ui (1 h 31).
     timeout-minutes: 360
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
@@ -115,10 +118,29 @@ jobs:
       - run: cargo clippy --workspace --all-targets
         env:
           RUSTFLAGS: -D warnings
-      - run: cargo test --workspace --no-fail-fast
+      - run: cargo test --workspace --no-fail-fast --exclude cantus-ui
+
+  test-ui:
+    # The other half of the Windows suite (see `test`): cantus-ui's tests, with ASIO as it
+    # ships. Clippy runs once, in `test`.
+    if: github.repository == 'luis314159/cantus-daw'
+    needs: preflight
+    name: test (cantus-ui)
+    runs-on: windows-latest
+    timeout-minutes: 360
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo run -p xtask -- asio-sdk
+      - run: cargo test -p cantus-ui --no-fail-fast
 
   package:
-    needs: test
+    needs: [test, test-ui]
     runs-on: windows-latest
     # No CANTUS_PUBLISHER here: `${{ vars.CANTUS_PUBLISHER }}` is an empty string when the
     # variable does not exist, `option_env!` reads that as Some(""), and 0.1.0-beta.16 and
@@ -291,6 +313,14 @@ jobs:
         env:
           RUSTFLAGS: -D warnings
       - run: cargo test --workspace --no-fail-fast
+      # beta.22's first rehearsal (48071690735) passed every step and failed after them: the
+      # runner's disk was full when the Rust cache was saved. The suite's test programs are
+      # most of target/ and nothing after this step runs them (RELEASING L11, step 4).
+      - name: Free the disk the suite's test programs take
+        run: |
+          df -h .
+          find target/debug/deps -maxdepth 1 -type f -perm -u+x ! -name '*.so' -delete
+          df -h .
       - name: Build (the app, the plug-in scanner, the sandbox, the MCP bridge, the ML helper)
         run: cargo build --release -p cantus -p cantus-host -p cantus-sandbox -p cantus-mcp -p cantus-ml --features cantus/video-asm # r34:mcp r34:stems r35:video
       - name: The AppImage

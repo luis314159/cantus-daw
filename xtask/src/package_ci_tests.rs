@@ -654,7 +654,7 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
         pre.contains("actions: read"),
         "the rehearsal is read through the API"
     );
-    for name in ["test", "linux", "macos"] {
+    for name in ["test", "test-ui", "linux", "macos"] {
         assert!(
             job(name).contains("needs: preflight"),
             "release.yml's {name} starts before the preflight"
@@ -666,5 +666,23 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
         wf.matches("cargo test --workspace --no-fail-fast").count(),
         suites,
         "every release suite runs whole (RELEASING.md L2)"
+    );
+    // Windows's suite runs in two jobs at once (beta.22: one took 255 of the 360 minutes
+    // GitHub allows): between them they run the whole workspace, and packaging waits for both.
+    assert!(
+        job("test").contains("run: cargo test --workspace --no-fail-fast --exclude cantus-ui\n"),
+        "Windows's first half leaves out cantus-ui alone"
+    );
+    assert!(
+        job("test-ui").contains("run: cargo test -p cantus-ui --no-fail-fast\n"),
+        "Windows's second half runs cantus-ui whole"
+    );
+    assert!(
+        job("test-ui").contains("cargo run -p xtask -- asio-sdk"),
+        "cantus-ui is tested with ASIO, as it ships"
+    );
+    assert!(
+        job("package").contains("needs: [test, test-ui]"),
+        "packaging waits for both halves of Windows's suite"
     );
 }
