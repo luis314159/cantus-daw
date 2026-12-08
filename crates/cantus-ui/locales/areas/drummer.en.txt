@@ -57,3 +57,4 @@ drummer.hat.open = Open
 drummer.hat.closed = Closed
 drummer.hat.half = Half
 drummer.hat.where = Tympanum: its hats' recorded openness · a hosted kit: CC 4 as its map says
+cmd.drum_feel = Drum feel

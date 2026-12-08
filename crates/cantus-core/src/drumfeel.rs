@@ -1,0 +1,391 @@
+//! r47:drummer — a kit track's feel, row by row (ADR 0183, BACKLOG §6n item 52): each key's
+//! own swing and humanise (Cubase's Pattern Editor lanes, Maschine's swing per sound, FPC's
+//! pads), and how the kit hears the hi-hat's openness. Stored per **track** and key, not per
+//! clip: a drummer's hats lean the same way in every bar of the song, and a part laid by the
+//! drum song (ADR 0179) or a pattern copied to a new clip keeps the feel without carrying it.
+//! It is heard the same way in a render and live (`snapshot::compile_events`).
+//!
+//! Note repeat ([`repeat`]) writes real notes: the strokes stay editable afterwards (the
+//! owner's word, 2026-12-08); a roll stays one note with its technique.
+//!
+//! A track with none of it is not stored, and a row at its defaults moves no tick and no
+//! velocity, to the bit.
+
+use crate::model::{NoteId, Project, TrackId};
+use crate::time::{Ticks, PPQ};
+use serde::{Deserialize, Serialize};
+
+/// Swing's straight value (%): the off-beat halfway, nothing moved.
+pub const STRAIGHT: u8 = 50;
+/// The most swing a row takes (%): past a triplet's 66.7, short of a dotted note's 75.
+pub const MAX_SWING: u8 = 75;
+/// The most timing a row's humanise moves a note, either way (ms).
+pub const MAX_TIMING_MS: u8 = 40;
+/// The most a row's humanise moves a velocity, either way (% of it).
+pub const MAX_LEVEL_PCT: u8 = 50;
+/// The most rows one track's feel holds (one per key).
+pub const MAX_ROWS: usize = 128;
+
+/// The off-beats a row's swing moves: the eighths' or the sixteenths'.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SwingGrid {
+    Eighths,
+    #[default]
+    Sixteenths,
+}
+
+impl SwingGrid {
+    /// The grid's step in ticks (an off-beat stands one step after its beat).
+    pub fn step(self) -> i64 {
+        match self {
+            SwingGrid::Eighths => PPQ / 2,
+            SwingGrid::Sixteenths => PPQ / 4,
+        }
+    }
+}
+
+/// One key's feel.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct RowFeel {
+    pub key: u8,
+    /// Where the off-beat falls in its pair, % (50 straight … 75).
+    #[serde(default = "straight", skip_serializing_if = "is_straight")]
+    pub swing: u8,
+    #[serde(default, skip_serializing_if = "is_sixteenths")]
+    pub grid: SwingGrid,
+    /// Humanise: how far a note may move, ms either way, and its velocity, % either way.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub timing_ms: u8,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub level_pct: u8,
+    /// The variation: each number a different humanise, the same every time it is heard.
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub seed: u32,
+}
+
+fn straight() -> u8 {
+    STRAIGHT
+}
+fn is_straight(v: &u8) -> bool {
+    *v == STRAIGHT
+}
+fn is_sixteenths(g: &SwingGrid) -> bool {
+    *g == SwingGrid::Sixteenths
+}
+fn is_zero(v: &u8) -> bool {
+    *v == 0
+}
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
+}
+
+impl RowFeel {
+    /// A key's feel at its defaults: straight, not humanised.
+    pub fn new(key: u8) -> RowFeel {
+        RowFeel {
+            key,
+            swing: STRAIGHT,
+            grid: SwingGrid::Sixteenths,
+            timing_ms: 0,
+            level_pct: 0,
+            seed: 0,
+        }
+    }
+
+    /// Whether it moves nothing (a row a command may drop).
+    pub fn is_default(&self) -> bool {
+        self.swing == STRAIGHT && self.timing_ms == 0 && self.level_pct == 0
+    }
+
+    pub fn is_valid(&self) -> bool {
+        self.key <= 127
+            && (STRAIGHT..=MAX_SWING).contains(&self.swing)
+            && self.timing_ms <= MAX_TIMING_MS
+            && self.level_pct <= MAX_LEVEL_PCT
+    }
+}
+
+/// How a hosted kit hears the openness lane: its controller and the values it calls closed
+/// and open. Kits disagree (Superior Drummer 3: 127 closed; Addictive Drums 2: 0 closed; a
+/// Roland TD-02: 0–90, open to closed — `docs/round47/drummer/references.md`).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct HatCc {
+    pub cc: u8,
+    pub closed: u8,
+    pub open: u8,
+}
+
+impl HatCc {
+    /// What a kit with no map of its own is sent: CC 4, 0 closed … 127 open (Tympanum's own
+    /// way, Addictive Drums', and what the lane stores).
+    pub const PLAIN: HatCc = HatCc {
+        cc: OPENNESS_CC,
+        closed: 0,
+        open: 127,
+    };
+
+    pub fn is_valid(&self) -> bool {
+        self.cc <= crate::clip_lanes::MAX_CC && self.closed <= 127 && self.open <= 127
+    }
+
+    /// The controller's value (0…1) for an openness (0 closed … 1 open).
+    pub fn value(&self, openness: f32) -> f32 {
+        let (c, o) = (f32::from(self.closed), f32::from(self.open));
+        ((c + (o - c) * openness.clamp(0.0, 1.0)) / 127.0).clamp(0.0, 1.0)
+    }
+}
+
+/// The lane the drum grid calls the hi-hat's openness: CC 4's, stored as openness (0
+/// closed … 1 open) whatever the kit calls it.
+pub const OPENNESS_CC: u8 = 4;
+
+/// A kit track's feel: its rows (sorted by key, none at its defaults) and its hi-hat map.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct DrumFeel {
+    pub track: TrackId,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rows: Vec<RowFeel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hat: Option<HatCc>,
+}
+
+impl DrumFeel {
+    pub fn new(track: TrackId) -> DrumFeel {
+        DrumFeel {
+            track,
+            rows: Vec::new(),
+            hat: None,
+        }
+    }
+
+    /// Whether it says nothing (not stored).
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty() && self.hat.is_none()
+    }
+
+    /// Whether a command may set it: rows valid, sorted by key, one per key, none at its
+    /// defaults; its map valid.
+    pub fn is_valid(&self) -> bool {
+        self.rows.len() <= MAX_ROWS
+            && self.rows.iter().all(|r| r.is_valid() && !r.is_default())
+            && self.rows.windows(2).all(|w| w[0].key < w[1].key)
+            && self.hat.is_none_or(|h| h.is_valid())
+    }
+
+    /// A key's feel, if it has one of its own.
+    pub fn row(&self, key: u8) -> Option<&RowFeel> {
+        self.rows
+            .binary_search_by_key(&key, |r| r.key)
+            .ok()
+            .map(|i| &self.rows[i])
+    }
+
+    /// This feel with `row` set (dropped where it is at its defaults).
+    pub fn with_row(mut self, row: RowFeel) -> DrumFeel {
+        match self.rows.binary_search_by_key(&row.key, |r| r.key) {
+            Ok(i) if row.is_default() => {
+                self.rows.remove(i);
+            }
+            Ok(i) => self.rows[i] = row,
+            Err(_) if row.is_default() => {}
+            Err(i) => self.rows.insert(i, row),
+        }
+        self
+    }
+}
+
+/// A track's feel, if it has one.
+pub fn feel_of(project: &Project, track: TrackId) -> Option<&DrumFeel> {
+    project.drum_feel.iter().find(|f| f.track == track)
+}
+
+/// `Command::SetDrumFeel`: the feel set whole (`None`, or an empty one, takes it away), kept
+/// sorted by track; the inverse holds the old one.
+pub fn set_feel(
+    project: &mut Project,
+    track: TrackId,
+    feel: Option<Box<DrumFeel>>,
+) -> Result<crate::command::Command, crate::command::CommandError> {
+    use crate::command::{Command, CommandError};
+    let feel = feel.filter(|f| !f.is_empty());
+    if feel.is_some() && project.track(track).is_none() {
+        return Err(CommandError::TrackNotFound(track));
+    }
+    if let Some(f) = &feel {
+        if f.track != track || !f.is_valid() {
+            return Err(CommandError::InvalidValue("drum feel".into()));
+        }
+    }
+    let at = project.drum_feel.iter().position(|f| f.track == track);
+    let old = match (at, feel) {
+        (Some(i), Some(f)) => Some(Box::new(std::mem::replace(&mut project.drum_feel[i], *f))),
+        (Some(i), None) => Some(Box::new(project.drum_feel.remove(i))),
+        (None, Some(f)) => {
+            let i = project.drum_feel.partition_point(|q| q.track < track);
+            project.drum_feel.insert(i, *f);
+            None
+        }
+        (None, None) => None,
+    };
+    Ok(Command::SetDrumFeel { track, feel: old })
+}
+
+/// Where a note heard at `tick` lands under `swing` % on `grid`: each pair of steps from the
+/// beat is bent so its middle falls at `swing` % of the pair — the beat itself never moves,
+/// and 50 % moves nothing.
+pub fn swung(tick: Ticks, swing: u8, grid: SwingGrid) -> Ticks {
+    if swing == STRAIGHT {
+        return tick;
+    }
+    let step = grid.step();
+    let pair = 2 * step;
+    let base = tick.0.div_euclid(pair) * pair;
+    let r = tick.0 - base;
+    let split = pair * i64::from(swing) / 100;
+    let moved = if r < step {
+        r * split / step
+    } else {
+        split + (r - step) * (pair - split) / (pair - step)
+    };
+    Ticks(base + moved)
+}
+
+/// A row's humanise for one note heard at `tick`: how far it moves (ms, either way) and its
+/// velocity's factor. A pure function of the seed, the note and where it is heard, so a
+/// looped bar varies bar by bar and every render hears the same.
+pub fn humanise(row: &RowFeel, note: NoteId, tick: Ticks) -> (f32, f32) {
+    if row.timing_ms == 0 && row.level_pct == 0 {
+        return (0.0, 1.0);
+    }
+    let h = mix(u64::from(row.seed) ^ mix(note.0 ^ mix(tick.0 as u64)));
+    // Two draws in −1…1, each the sum of two uniforms (a triangle: small moves likelier).
+    let u = |shift: u32| ((h >> shift) & 0xFFFF) as f32 / 65_535.0;
+    let t = u(0) + u(16) - 1.0;
+    let l = u(32) + u(48) - 1.0;
+    (
+        f32::from(row.timing_ms) * t,
+        1.0 + f32::from(row.level_pct) / 100.0 * l,
+    )
+}
+
+/// A note as its row plays it: where it lands and how hard, from where the groove put it
+/// (`on`, `velocity`). Its row's swing bends `on`, its humanise moves it by milliseconds
+/// through the tempo map and scales the velocity; a key with no row of its own — and every
+/// track with no feel — is handed back as it came.
+pub fn felt(
+    feel: Option<&DrumFeel>,
+    tempo: &crate::tempo::TempoMap,
+    note: &crate::model::Note,
+    heard_at: Ticks,
+    on: Ticks,
+    velocity: u8,
+) -> (Ticks, u8) {
+    let Some(row) = feel.and_then(|f| f.row(note.pitch)) else {
+        return (on, velocity);
+    };
+    let mut on = swung(on, row.swing, row.grid);
+    let (ms, gain) = humanise(row, note.id, heard_at);
+    if ms != 0.0 {
+        let s = tempo.seconds_at(on.0 as f64) + f64::from(ms) / 1000.0;
+        on = Ticks(tempo.tick_at_seconds(s).round() as i64);
+    }
+    let velocity = if gain == 1.0 {
+        velocity
+    } else {
+        (f32::from(velocity) * gain).round().clamp(1.0, 127.0) as u8
+    };
+    (on, velocity)
+}
+
+/// The openness lane ([`OPENNESS_CC`]) as `track`'s kit hears it: Tympanum on its own
+/// openness controller (`hat.cc`, 0 closed … 127 open, the lane's own way), a hosted kit
+/// through its map ([`HatCc`]); any other track, and a kit with no map, as drawn.
+pub fn hear_hat(
+    track: &crate::model::Track,
+    feel: Option<&DrumFeel>,
+    controls: &mut [crate::clip_lanes::CtlEvent],
+) {
+    use crate::clip_lanes::LaneKind;
+    let map = match track.instrument.native() {
+        Some(n) if n.kind == crate::InstrumentKind::AcousticDrums => HatCc {
+            cc: (n
+                .get("hat.cc")
+                .round()
+                .clamp(0.0, f32::from(crate::clip_lanes::MAX_CC))) as u8,
+            ..HatCc::PLAIN
+        },
+        _ => match feel.and_then(|f| f.hat) {
+            Some(h) => h,
+            None => return,
+        },
+    };
+    if map == HatCc::PLAIN {
+        return;
+    }
+    for e in controls.iter_mut() {
+        if e.kind == LaneKind::Cc(OPENNESS_CC) {
+            e.kind = LaneKind::Cc(map.cc);
+            e.value = map.value(e.value);
+        }
+    }
+}
+
+/// SplitMix64's finaliser.
+fn mix(z: u64) -> u64 {
+    let mut z = z.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^ (z >> 31)
+}
+
+/// How note repeat sets its velocities.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RepeatVelocity {
+    /// Every stroke at one velocity.
+    Flat(u8),
+    /// From the first stroke's to the last's, in a straight line.
+    Ramp { from: u8, to: u8 },
+}
+
+/// The rates note repeat offers, in strokes per beat (1/4 … 1/32 and their triplets).
+pub const REPEAT_RATES: [u8; 9] = [1, 2, 3, 4, 6, 8, 12, 16, 24];
+
+/// Note repeat from `start` to `end` at `per_beat` strokes a beat, each `gate` % of its step
+/// long: the strokes' starts, lengths and velocities. The steps are whole ticks (960 a
+/// beat divides by every rate offered), so each stroke stands on the grid to the tick.
+pub fn repeat(
+    start: Ticks,
+    end: Ticks,
+    per_beat: u8,
+    gate: u8,
+    velocity: RepeatVelocity,
+) -> Vec<(Ticks, Ticks, u8)> {
+    let step = PPQ / i64::from(per_beat.clamp(1, 32));
+    if end <= start {
+        return Vec::new();
+    }
+    let n = ((end.0 - start.0) + step - 1) / step;
+    let len = (step * i64::from(gate.clamp(1, 100)) / 100).max(1);
+    (0..n)
+        .map(|k| {
+            let v = match velocity {
+                RepeatVelocity::Flat(v) => v,
+                RepeatVelocity::Ramp { from, to } => {
+                    let f = if n > 1 {
+                        k as f32 / (n - 1) as f32
+                    } else {
+                        0.0
+                    };
+                    (f32::from(from) + (f32::from(to) - f32::from(from)) * f).round() as u8
+                }
+            };
+            (Ticks(start.0 + k * step), Ticks(len), v.clamp(1, 127))
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[path = "drumfeel_tests.rs"]
+mod tests;

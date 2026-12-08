@@ -24,6 +24,7 @@ pub mod command_board; // fx3:contract (ADR 0131): Tabula's board commands // fx
 pub mod comp;
 pub mod controller;
 pub mod crossfade;
+pub mod drumfeel; // r47:drummer (ADR 0183): each row's swing and humanise, the hat's map
 pub mod drumgroove; // r46:grooves (ADR 0178): the drum groove library's model
 pub mod drumgroove_capture; // r46:grooves
 pub mod drumgroove_check; // r46:grooves

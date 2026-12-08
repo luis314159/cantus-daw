@@ -57,3 +57,4 @@ drummer.hat.open = Abierto
 drummer.hat.closed = Cerrado
 drummer.hat.half = Medio
 drummer.hat.where = Tympanum: la apertura grabada de sus platos · un kit externo: CC 4 como dice su mapa
+cmd.drum_feel = Sensación de la batería

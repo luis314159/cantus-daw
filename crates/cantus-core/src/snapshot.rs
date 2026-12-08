@@ -427,6 +427,7 @@ impl Snapshot {
                 && q.tempo_points == project.tempo_points
                 && q.metre_changes == project.metre_changes
                 && q.time_signature == project.time_signature
+                && q.drum_feel == project.drum_feel // r47:drummer
         });
         // A track as `prev` compiled it, when it is unchanged.
         let kept = |t: &Track| -> Option<&TrackSnapshot> {
@@ -438,12 +439,18 @@ impl Snapshot {
                 .filter(|x| x.id == t.id)
         };
         // Each track's events with its clips' grooves, and which pass its note effects (ADR 0069).
+        let tempo = project.tempo_map(); // r47:drummer — a grace's milliseconds
         let notes: Vec<_> = project
             .tracks
             .iter()
             .map(|t| match kept(t) {
                 Some(k) => (k.events.clone(), k.direct.clone()),
-                None => compile_events(t, &project.grooves),
+                None => compile_events(
+                    t,
+                    &project.grooves,
+                    &tempo,                                  // r47:drummer
+                    crate::drumfeel::feel_of(project, t.id), // r47:drummer
+                ),
             })
             .collect();
         let tracks = project
@@ -462,7 +469,16 @@ impl Snapshot {
                 instrument: crate::inst::chorda_source::snapshot_spec(&t.instrument),
                 events,
                 controls: kept(t).map_or_else(
-                    || crate::clip_lanes::compile_track(t),
+                    || {
+                        let mut c = crate::clip_lanes::compile_track(t);
+                        // r47:drummer — the openness lane as the kit hears it.
+                        crate::drumfeel::hear_hat(
+                            t,
+                            crate::drumfeel::feel_of(project, t.id),
+                            &mut c,
+                        );
+                        c
+                    },
                     |k| k.controls.clone(),
                 ),
                 control_kinds: Vec::new(),
@@ -900,8 +916,24 @@ pub(crate) fn audio_room(project: &Project, c: &Clip) -> (Ticks, Ticks) {
 
 /// A track's events, and — when some clip plays past the note effects (ADR 0069) — which
 /// of them do, aligned with the events (empty when none does).
-fn compile_events(track: &Track, pool: &[crate::groove::Groove]) -> (Vec<NoteEvent>, Vec<bool>) {
+fn compile_events(
+    track: &Track,
+    pool: &[crate::groove::Groove],
+    tempo: &crate::tempo::TempoMap,           // r47:drummer
+    feel: Option<&crate::drumfeel::DrumFeel>, // r47:drummer
+) -> (Vec<NoteEvent>, Vec<bool>) {
     let mut events = Vec::new();
+    // r47:drummer (ADR 0183) — how the track plays a rudiment, asked only where one is written.
+    let player = track
+        .clips
+        .iter()
+        .any(|c| {
+            c.notes
+                .iter()
+                .any(|n| crate::rudiment::of(n.tech.as_ref()).is_some())
+        })
+        .then(|| crate::rudiment::play::Player::of(track))
+        .unwrap_or_default();
     // Reused across every note so compiling a project of 20 000 notes allocates once.
     let mut at = Vec::new();
     // A muted *pad* is resolved here, exactly as a muted track is: the audio thread is
@@ -951,40 +983,65 @@ fn compile_events(track: &Track, pool: &[crate::groove::Groove]) -> (Vec<NoteEve
             for heard_at in at.iter().copied() {
                 let (on, velocity, length) =
                     crate::groove::heard(groove, clip, heard_at, n.velocity, n.length);
-                let mut off = on + length;
+                // r47:drummer — the row's own swing and humanise (none: nothing moves).
+                let (on, velocity) = crate::drumfeel::felt(feel, tempo, n, heard_at, on, velocity);
                 // A note never sounds past the clip, nor past the start of the next
                 // repetition — otherwise a looped clip would stack its own tails.
-                off = off.min(clip.end());
+                let mut limit = clip.end();
                 if let Some(period) = clip.period() {
-                    off = off.min(heard_at + period);
+                    limit = limit.min(heard_at + period);
                 }
-                if off <= on {
+                if (on + length).min(limit) <= on {
                     continue;
                 }
-                events.push(NoteEvent {
-                    tick: on,
-                    pitch: n.pitch,
-                    velocity: velocity.max(1),
-                    note: tag,
-                    ordinal: 0,
-                    release: 0,
-                    tech: n.tech, // r45:roll
-                });
-                events.push(NoteEvent {
-                    tick: off,
-                    pitch: n.pitch,
-                    velocity: 0,
-                    note: tag,
-                    ordinal: 0,
-                    release: n.release,
-                    tech: None, // r45:roll
-                });
-                if let Some(from) = from.as_mut() {
-                    from.extend([clip.id.0, clip.id.0]);
-                }
-                if let Some(direct) = direct.as_mut() {
-                    direct.extend([clip.skip_note_fx; 2]);
-                }
+                // r47:drummer — a rudiment's strokes (any other note: itself, untouched).
+                let mut stroke =
+                    |at: Ticks,
+                     pitch: crate::model::Pitch,
+                     velocity: u8,
+                     tag: NoteId,
+                     len: Ticks,
+                     tech: Option<crate::play_profile::NoteTech>| {
+                        let off = (at + len).min(limit);
+                        if off <= at {
+                            return;
+                        }
+                        events.push(NoteEvent {
+                            tick: at,
+                            pitch,
+                            velocity: velocity.max(1),
+                            note: tag,
+                            ordinal: 0,
+                            release: 0,
+                            tech, // r45:roll
+                        });
+                        events.push(NoteEvent {
+                            tick: off,
+                            pitch,
+                            velocity: 0,
+                            note: tag,
+                            ordinal: 0,
+                            release: n.release,
+                            tech: None, // r45:roll
+                        });
+                        if let Some(from) = from.as_mut() {
+                            from.extend([clip.id.0, clip.id.0]);
+                        }
+                        if let Some(direct) = direct.as_mut() {
+                            direct.extend([clip.skip_note_fx; 2]);
+                        }
+                    };
+                crate::rudiment::play::play(
+                    &player,
+                    tempo,
+                    on,
+                    n.pitch,
+                    velocity,
+                    length,
+                    tag,
+                    n.tech,
+                    &mut stroke,
+                );
             }
         }
     }

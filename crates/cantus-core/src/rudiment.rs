@@ -16,6 +16,10 @@
 
 use crate::play_profile::{tech, NoteTech, TechId};
 
+// What a track's player does with a rudiment as its notes are compiled.
+#[path = "rudiment_play.rs"]
+pub mod play;
+
 /// One stroke a rudiment plays: when, against the main stroke (negative: before it), in
 /// milliseconds for a grace or in beats for a roll's stroke, and its level as a share of the
 /// note's velocity.
