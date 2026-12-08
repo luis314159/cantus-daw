@@ -489,7 +489,76 @@ fn made_kind(app: &mut CantusApp, sel: (Ticks, Ticks), kind: MakeKind, bars: u32
         bars,
         None
     ));
+    // Heard as the user hears it: a kind laid where the selection plays starts muted (the
+    // owner's C10), and a click on its M unmutes it.
+    if app.project().tracks[1].clips[0].muted {
+        app.exec(Command::SetClipMute {
+            track: t,
+            clip: c,
+            muted: false,
+        });
+    }
     1
+}
+
+/// The owner's C10 (2026-12-07): a reverse, a tape stop or a reverse swell is laid where the
+/// selection plays, so it starts muted and nothing plays twice; a riser, a downlifter or a
+/// stutter goes before the next section and sounds at once. Back to a riser, it sounds again.
+#[test]
+fn a_kind_laid_where_the_selection_plays_starts_muted() {
+    let d = dir("muted-src");
+    let file = d.join("line.wav");
+    write_wav(&file, RATE as usize * 8, noise);
+    let (mut app, _p, _) = assembled(song(&file), "muted");
+    let line = app.project().tracks[0].id;
+    app.select_track(line);
+    app.time_selection = Some((Ticks::ZERO, bar(1)));
+    app.make_riser();
+    cantus_ui::views::clip_make_panel::close();
+    let t = app.project().tracks[1].id;
+    let c = app.project().tracks[1].clips[0].id;
+    let muted = |app: &CantusApp| app.project().tracks[1].clips[0].muted;
+    assert!(!muted(&app), "a riser sounds at once");
+    let lay = |app: &mut CantusApp, kind: MakeKind| {
+        assert!(cantus_ui::clip_make::lay_kind(
+            app,
+            t,
+            c,
+            cantus_core::make::Aim::Section,
+            kind,
+            1,
+            None
+        ));
+    };
+    for (kind, word) in [
+        (MakeKind::Reverse, "a reverse"),
+        (MakeKind::TapeStop(Default::default()), "a tape stop"),
+        (
+            MakeKind::Swell(cantus_core::make::SwellSettings::default()),
+            "a reverse swell",
+        ),
+    ] {
+        lay(&mut app, cantus_ui::clip_make::default_riser());
+        assert!(!muted(&app), "back to a riser, before {word}");
+        lay(&mut app, kind);
+        assert!(muted(&app), "{word} starts muted");
+        // One undo step: the place, the make and the mute together.
+        app.undo();
+        assert!(
+            !muted(&app),
+            "{word}: one undo gives the riser back, sounding"
+        );
+        app.redo();
+        assert!(muted(&app));
+        // Unmuted by the user, another window-long kind keeps it as the user left it.
+        app.exec(Command::SetClipMute {
+            track: t,
+            clip: c,
+            muted: false,
+        });
+        lay(&mut app, MakeKind::Reverse);
+        assert!(!muted(&app), "{word} → a reverse: the user's unmute kept");
+    }
 }
 
 /// The mix with only track `alone` sounding (the others muted, then put back).

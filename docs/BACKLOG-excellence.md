@@ -3298,6 +3298,19 @@ roll as its reference; it should not lose those, and should close the rest:
       a drop off the board, the ✕ under the pointer — each one command and one undo;
       «Elige…»; Fragor's circuits on the guitar shelf; `tests/tabula_gestures_e2e.rs` through
       `CantusApp::assemble`.
+56. **As many inserts as a strip needs, and an input row with room** (the owner, 2026-12-07,
+    answering I0 of round 46's page: *"cuantas inserciones se pueden poner en un canal? fl
+    studio 26 admite ilimitados, despues de un punto agregas slots nuevos uno por uno"*, and
+    *"crees que esto busca la excelencia?"*).
+    - **Today:** ten slots, fixed (`cantus_core::MAX_INSERTS`). The panel and the inspector
+      show all ten, eight of them empty on a typical vocal strip.
+    - **To build:** the used slots plus one empty slot that grows as the last one fills; no
+      fixed limit in the model, the engine's chain built off the audio thread as now.
+      DAWproject, CLAP/VST3 export, the MCP tools and the undo fuzz go past ten.
+    - **The input row with the room this frees:** the interface's own channel name beside
+      «Ent 1», a word on the pickup (before or after the effects), a label on the clock.
+    - **Tests:** a strip with 32 inserts renders as serial = parallel, offline = real time;
+      an old project with ten still loads; the e2e through `CantusApp::assemble`.
 
 ## 6m. A clip from a selection, and a recorder on the strip (the owner, 2026-12-05)
 

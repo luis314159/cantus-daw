@@ -9,8 +9,8 @@
 //! loops work on it as on any audio clip. A tempo change does not render it again; *Aim
 //! again* (the panel) makes it for the tempo where it lies now.
 //!
-//! The provisional defaults (the owner's answers to ADR 0180's questions may change them)
-//! are each one constant or one row of a kind's presets.
+//! The defaults (the owner kept ADR 0180's answers on 2026-12-07; his ear on the listening page
+//! may still move them) are each one constant or one row of a kind's presets.
 
 use crate::time::Ticks;
 use serde::{Deserialize, Serialize};
@@ -23,9 +23,9 @@ pub use kinds::*;
 /// another version is made again.
 pub const MAKE_VERSION: u32 = 2;
 
-/// A new riser's length, bars (ADR 0180 Q2: provisional).
+/// A new riser's length, bars (ADR 0180 Q2: the owner's C2, 2026-12-07).
 pub const DEFAULT_BARS: u32 = 2;
-/// Where *Make…* aims a new riser (Q3: provisional).
+/// Where *Make…* aims a new riser (Q3: the owner's C3, 2026-12-07).
 pub const DEFAULT_AIM: Aim = Aim::Section;
 /// The longest made clip, seconds.
 pub const MAX_SECONDS: f64 = 120.0;

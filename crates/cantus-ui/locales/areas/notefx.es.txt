@@ -4,12 +4,12 @@
 cmd.notefx.chain = Editar efectos de nota
 cmd.notefx.param = Ajustar parámetro de efecto de nota
 cmd.notefx.key = Ajustar tonalidad
-cmd.notefx.groove = Ajustar groove del clip
+cmd.notefx.groove = Ajustar swing del clip
 cmd.notefx.skip = Tocar sin efectos de nota
-cmd.notefx.add_groove = Añadir groove
-cmd.notefx.remove_groove = Quitar groove
-cmd.notefx.set_groove = Editar groove
-cmd.notefx.commit = Aplicar groove
+cmd.notefx.add_groove = Añadir swing
+cmd.notefx.remove_groove = Quitar swing
+cmd.notefx.set_groove = Editar swing
+cmd.notefx.commit = Aplicar swing
 cmd.notefx.bake = Convertir en notas
 
 # Los tipos.
@@ -103,50 +103,50 @@ notefx.snap = En tono
 notefx.snap.tip = Mantener en la tonalidad las notas dibujadas, movidas y transportadas
 
 # Grooves.
-notefx.groove.band = Groove
-notefx.groove = Groove
+notefx.groove.band = Swing
+notefx.groove = Swing
 notefx.groove.none = Ninguno
 notefx.groove.band8 = Swing, corcheas
 notefx.groove.band16 = Swing, semicorcheas
-notefx.groove.pool = Los grooves del proyecto
+notefx.groove.pool = Los swings del proyecto
 notefx.groove.swing8 = Swing 8 · {pct} %
 notefx.groove.swing16 = Swing 16 · {pct} %
 notefx.groove.timing = Tiempo
 notefx.groove.velocity = Acentos
 notefx.groove.length = Duraciones
 notefx.groove.commit = Aplicar
-notefx.groove.commit.tip = Escribir el groove en las notas y quitarlo del clip
-notefx.groove.extract = Extraer groove
-notefx.groove.extract.tip = Llevar el swing de este clip a los grooves del proyecto, un compás en rejilla de semicorcheas
-notefx.groove.extract_audio = Extraer groove
-notefx.groove.extract_audio.tip = Llevar el swing de los transitorios de este clip a los grooves del proyecto
+notefx.groove.commit.tip = Escribir el swing en las notas y quitarlo del clip
+notefx.groove.extract = Extraer swing
+notefx.groove.extract.tip = Llevar el swing de este clip a los swings del proyecto, un compás en rejilla de semicorcheas
+notefx.groove.extract_audio = Extraer swing
+notefx.groove.extract_audio.tip = Llevar el swing de los transitorios de este clip a los swings del proyecto
 notefx.groove.from_audio = {name} (audio)
 notefx.groove.analysing = Aún se buscan los transitorios del clip: vuelve a intentarlo en un momento
-notefx.groove.nothing = Este clip no tiene de dónde sacar un groove
+notefx.groove.nothing = Este clip no tiene de dónde sacar un swing
 notefx.bake = Convertir en notas
 notefx.bake.tip = Sustituir el clip por las notas que tocan a partir de él los efectos de nota de su pista
 notefx.baked_name = {name} (convertido)
 notefx.skip = Efectos de nota
 notefx.skip.key = Saltar
-notefx.groove.rack_tip = El groove de todos los clips de este patrón
+notefx.groove.rack_tip = El swing de todos los clips de este patrón
 
 # Exportar MIDI: qué notas guarda el archivo.
 notefx.midi.band = Notas
 notefx.midi.played = Como suenan
 notefx.midi.written = Como están escritas
-notefx.midi.played_hint = Con el groove de cada clip y los efectos de nota de cada pista escritos nota a nota: el archivo toca lo que se oye.
-notefx.midi.written_hint = Las notas tal como las guardan los clips: sin groove, sin arpegio, acordes ni escala.
-notefx.groove.pool_empty = Aún ninguno: Extraer groove toma uno de un clip
-notefx.groove.commit_loop = Este clip se repite en un tramo que no es un número entero de veces el largo del groove: cada pasada suena distinta, así que no cabe en un solo juego de notas. Convertir en notas escribe cada pasada.
+notefx.midi.played_hint = Con el swing de cada clip y los efectos de nota de cada pista escritos nota a nota: el archivo toca lo que se oye.
+notefx.midi.written_hint = Las notas tal como las guardan los clips: sin swing, sin arpegio, acordes ni escala.
+notefx.groove.pool_empty = Aún ninguno: Extraer swing toma uno de un clip
+notefx.groove.commit_loop = Este clip se repite en un tramo que no es un número entero de veces el largo del swing: cada pasada suena distinta, así que no cabe en un solo juego de notas. Convertir en notas escribe cada pasada.
 notefx.groove.remove_band = Quitar del proyecto (sin uso)
-notefx.groove.name = Nombre del groove
+notefx.groove.name = Nombre del swing
 
 # Exportar DAWproject: lo que el formato no guarda de efectos de nota, grooves y tonalidad.
 interop.report.x_note_fx = Los efectos de nota de {track} (DAWproject no los tiene): sus clips se escriben con sus notas, sin arpegio, acordes ni escala; usa antes Convertir en notas para conservarlos
-interop.report.x_grooves = Los grooves de {n} clips (DAWproject no los tiene): sus notas se escriben rectas; usa antes Aplicar para conservarlos
-interop.report.x_grooves_one = El groove de un clip (DAWproject no lo tiene): sus notas se escriben rectas; usa antes Aplicar para conservarlo
+interop.report.x_grooves = Los swings de {n} clips (DAWproject no los tiene): sus notas se escriben rectas; usa antes Aplicar para conservarlos
+interop.report.x_grooves_one = El swing de un clip (DAWproject no lo tiene): sus notas se escriben rectas; usa antes Aplicar para conservarlo
 interop.report.x_key = La tonalidad de la canción (en {root}) no cabe en DAWproject: vuelve a elegirla donde se abra el proyecto
-notefx.glue_differs = No se pegan: los clips suenan distinto (uno convertido sin pasar por los efectos de nota, u otro groove). Conviértelos o aplica el groove antes para que coincidan.
+notefx.glue_differs = No se pegan: los clips suenan distinto (uno convertido sin pasar por los efectos de nota, u otro swing). Conviértelos o aplica el groove antes para que coincidan.
 
 # La paleta de comandos.
 notefx.palette.kind = Efecto de nota

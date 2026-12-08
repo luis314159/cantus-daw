@@ -1664,7 +1664,7 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   cierra cada panel, con sus atajos a la derecha. **Por qué**: el submenú de AppKit solo se
   compila en un Mac; la prueba comprueba su modelo en cualquier sistema.
 
-### Ronda 46 — un clip de la selección y *Hacer… riser* (ADR 0180) <!-- r46:clip-make -->
+### Ronda 46 — un clip de la selección y *Crear… riser* (ADR 0180) <!-- r46:clip-make -->
 
 - [ ] **Escucha los presets del riser** (`F:\projects\cantus-work\listen\r46-clip-make\index.html`):
   cada preset (Clásico, Subida de voz, Antes del drop, Lavado, Seco) y el downlifter sobre un
@@ -1672,7 +1672,7 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   tardía, filtro desde 250 Hz, reverb 40 %, delay 25 % a 1/8, ancho 150 %, nivel inicial −12 dB,
   sin silencio) son provisionales; tu oído los decide. Di cuál cambiarías y hacia dónde.
 - [ ] **Hazlo con tu propia voz**: graba o abre una toma, selecciona una frase con el tiempo
-  (arrastrando en la regla), clic derecho ▸ *Hacer… riser*. El riser cae en una pista nueva y
+  (arrastrando en la regla), clic derecho ▸ *Crear… riser*. El riser cae en una pista nueva y
   termina justo en la sección siguiente. Mueve *Semitonos* y *Curva* mientras suena: se rehace
   sin silencio. Prueba *Formantes: Voz* en la voz. **Por qué**: las pruebas miden el tono, el
   filtro y el silencio con señales sintéticas; cómo suena en una voz real solo lo dices tú.
@@ -1681,7 +1681,7 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   silenciada; quítale el silencio, silencia la original y compara: debe sonar igual. **Por
   qué**: la prueba lo compara con *Pasar a audio* bit a bit, pero con tus plug-ins solo lo
   confirma tu equipo.
-- [ ] **Los otros cinco generadores, en tus tomas**: en el panel *Hacer…* prueba las pestañas
+- [ ] **Los otros cinco generadores, en tus tomas**: en el panel *Crear…* prueba las pestañas
   *Crecida invertida* (la cola crece hasta el ataque; la nota suena seca), *Downlifter*,
   *Invertir*, *Parada de cinta* (al final se frena) y *Stutter* (el primer trozo cada vez más
   rápido, hasta la sección). Escucha también sus presets en la página

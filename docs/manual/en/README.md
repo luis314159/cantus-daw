@@ -1548,28 +1548,28 @@ key*. It is saved with the song.
   a drawn note lands on the key's nearest note, a dragged one on the next note of the key the
   way it moved, `Up`/`Down` move one degree of the key (`Shift`: an octave).
 
-### Grooves
+### Swing
 
-A **groove** gives a clip a feel — notes late or early, accented, longer or shorter — without
-touching its notes. In a MIDI clip's inspector, *Groove* opens the list: the built-in swings
-(**8ths** and **16ths**, MPC-style, 50–75 %) and the project's own grooves.
+A **swing** gives a clip a feel — notes late or early, accented, longer or shorter — without
+touching its notes. In a MIDI clip's inspector, *Swing* opens the list: the built-in swings
+(**8ths** and **16ths**, MPC-style, 50–75 %) and the project's own swings.
 
-![A clip's groove](../img/notefx-groove.png)
+![A clip's swing](../img/notefx-groove.png)
 
 - **Amounts**: *Timing* (0–150 %: past 100 % it exaggerates), *Accents* (how much of the
-  groove's velocities) and *Lengths*. The notes stay as you wrote them; playback, export and
-  everything else hear them grooved.
-- **Commit** writes the groove into the notes and takes it off the clip (one undo step).
-- **Extract groove** puts a clip's feel into the project's grooves — a bar, on a 16th grid:
+  swing's velocities) and *Lengths*. The notes stay as you wrote them; playback, export and
+  everything else hear them swung.
+- **Commit** writes the swing into the notes and takes it off the clip (one undo step).
+- **Extract swing** puts a clip's feel into the project's swings — a bar, on a 16th grid:
   each step's average lateness, accent and length. On an **audio clip** it reads the clip's
-  transients (the ones *Warp* finds). The new groove then appears in every clip's list.
-- **Patterns**: the channel rack's toolbar has a *Groove* field: the choice goes to every
+  transients (the ones *Warp* finds). The new swing then appears in every clip's list.
+- **Patterns**: the channel rack's toolbar has a *Swing* field: the choice goes to every
   clip of the current pattern at once.
-- **Linked clips** share their groove, as they share their notes.
+- **Linked clips** share their swing, as they share their notes.
 
-A **MIDI file export** asks which notes to write: **As played** (each clip's groove applied
+A **MIDI file export** asks which notes to write: **As played** (each clip's swing applied
 and each track's note effects written out note by note — the file plays what you hear), or
-**As written** (the clips' notes, no groove, no note effects).
+**As written** (the clips' notes, no swing, no note effects).
 
 ### The score: notation, MusicXML, PDF and printing
 

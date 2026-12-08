@@ -1,8 +1,7 @@
 # ADR 0179 — The drum grid's strokes under their piece, and song blocks for drums
 
-**Status:** Accepted with provisional defaults (round 46, the `drum-song` builder). The owner's
-answers to the mock-up's seven questions are pending (`docs/round46/drum-song/`). Every
-answer is one constant away from the other choice. · **Date:** 2026-12-07 · **Builds on:**
+**Status:** Accepted (round 46, the `drum-song` builder). The owner answered the mock-up's
+seven questions on 2026-12-07, each as built (`docs/round46/owner-answers.md`). · **Date:** 2026-12-07 · **Builds on:**
 ADR 0172 (the drum grid), ADR 0170 (the playing profile), ADR 0113 (sections), ADR 0037
 (linked clips), ADR 0178 (the drum groove library) · **Schema:** 99
 
@@ -323,3 +322,9 @@ alike:
   - clip names in English and Spanish;
   - the panel and the blocks share one kit map;
   - a sixty-groove list scrolls.
+
+## The owner's answers (2026-12-07)
+
+D1 «Por pieza» by default, round 45's grid kept as the other choice · D2 A, the short mark ·
+D3 folded on opening · D4 the drummer's order · D5 A2, the lane under the track · D6 kept and
+marked «a mano» · D7 sections of one name share a block. All as built.

@@ -1,6 +1,6 @@
 # ADR 0180 — A clip from a selection, and *made* clips that keep their source
 
-**Status:** accepted as built with provisional defaults (round 46, `clip-make`; the open questions wait for the owner — each answer is one constant or one preset row) · **Date:**
+**Status:** accepted (round 46, `clip-make`; the owner answered on 2026-12-07 — below) · **Date:**
 2026-12-06 · **Schema:** 100 · **Keymap:** `FILE_VERSION` 21 · **Builds on:** ADR 0004
 (commands), ADR 0025 (audio clips), ADR 0054 (the pitch editor: a render played in the source's
 place), ADR 0061 (warp renders), ADR 0064 (freeze and bounce in place), ADR 0083 (one render
@@ -260,3 +260,13 @@ loop or stretch · Q7 the panel as a window or in the editor's place · Q8 the k
   −12 st within a cent and its filter closes.
 - The fuzz found that a make reached an ARA-bound linked copy; `SetClipMake` refuses a link
   group with a bound clip (as pitch edits are refused).
+
+## The owner's answers (2026-12-07)
+
+C0 the panel as built, titled **«Crear…»** in Spanish (*Make…* in English) · C1 (Q1) **A**:
+a new track under the source, muted · **C10 A**: a reverse, a tape stop or a reverse swell,
+laid where its selection plays, starts muted; moved back before the next section (a riser, a
+downlifter, a stutter) it sounds again; within one place the user's own mute stays
+(`clip_make::lay_kind`, one undo step; `clip_make_e2e::a_kind_laid_where_the_selection_plays_starts_muted`)
+· C2–C6 (Q2–Q6) as built, his ear on the listening page may still move the defaults · C7–C9
+(Q7, Q8 and the tabs' names) as built.

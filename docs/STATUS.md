@@ -18,11 +18,15 @@ with their pictures in the folders beside them.
    `docs/RELEASING.md` (rehearsal, preflight, tag). The macOS menu bar's *View ▸ Panels ▸*
    submenu (AppKit, `cantus-launch`) compiles only on a Mac: the first macOS rehearsal is
    its first build.
-2. **The owner's answers:** they are pending on `F:\projects\cantus-work\r46\preguntas.html`.
-   It holds the library's word (G1: «Grooves», with the feel relabelled «Swing»), the
-   looks, ADR 0180's questions, the new C10 (what the original does under a reverse, a tape
-   stop or a swell) and the drum blocks' D5/D6. Every look he likes beside the default
-   becomes a setting, with his pick as the default.
+2. **The owner's answers** came on 2026-12-07 and are applied (`docs/round46/owner-answers.md`,
+   and a section at the end of each of ADRs 0176, 0178, 0179 and 0180):
+   - the library is «Grooves» and the clip's timing feel «Swing» (strings and manual);
+   - the riser's panel is titled «Crear…»;
+   - a reverse, a tape stop or a reverse swell starts muted (C10);
+   - everything else as built.
+
+   He also asked how many inserts a strip takes (ten, fixed) and whether the input row is
+   excellent (not yet). That is BACKLOG §6l item 56, round 47's first front.
 3. **The owner's checks** (`docs/beta-checklist.md`, the four *Ronda 46* sections):
    - his interface in the input menu, on ASIO and on WASAPI, and a band recording several
      inputs at once;
@@ -32,6 +36,7 @@ with their pictures in the folders beside them.
    - the listening pages in `F:\projects\cantus-work\listen\`: `r46-grooves`,
      `r46-drum-song` and `r46-clip-make`.
 4. **Not done this round:**
+   - **Inserts that grow past ten**, and the input row's room (BACKLOG §6l item 56).
    - **The recorder on the strip** (BACKLOG §6m item 48).
    - **§6n's items 52–54:** the drummer tools (flam, drag, roll, note repeat, the hi-hat
      lane), Tap2Find and a groove from audio, and a following drummer.

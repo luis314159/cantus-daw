@@ -1,6 +1,6 @@
 # ADR 0176 — A strip's input, by mouse, at a glance
 
-**Status:** Accepted (round 46, `input-well`; §3 and §4 decided by the integrator on 2026-12-06 pending the owner's look) · **Schema:** 97 ·
+**Status:** Accepted (round 46, `input-well`; the owner approved the look, §3 (A) and §4 (the offset) on 2026-12-07) · **Schema:** 97 ·
 **Date:** 2026-12-06 · **Extends:** ADR 0025 (recording audio), ADR 0118 (record before or
 after the effects), ADR 0018 / 0022 (delay compensation) · **Stands beside:** ADR 0024 (the
 hand-drawn kit), ADR 0177 (a new look is a setting) · **Owner:** BACKLOG §6l.F item 43, asked
@@ -156,3 +156,10 @@ In the mixer's **+** menu and the add-track menu: tick several inputs (mono or p
 - `cantus-core/tests/undo_invariants.rs` `strip_delay_undo_and_redo_among_the_others` (marked
   `r46:input-well`): in range, clamped, refused for not-finite and for a missing strip; undo
   all and redo all exact.
+
+## The owner's answers (2026-12-07)
+
+I0 and I1 as built; I2 A (an audio track beside the instrument); I3 the manual per-strip
+offset, built. He asked whether the input row is excellent and how many inserts a strip takes:
+ten today, fixed. The answer and what follows are in `docs/round46/owner-answers.md` and
+BACKLOG §6l item 56 (inserts that grow, and an input row with room).

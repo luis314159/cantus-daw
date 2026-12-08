@@ -1,6 +1,6 @@
 # ADR 0178 — A drum groove library of our own, and saved grooves
 
-**Status:** Accepted but for §1's word, which the owner chooses (round 46, the `grooves` builder) ·
+**Status:** Accepted; the owner chose §1's word on 2026-12-07 (round 46, the `grooves` builder) ·
 **Date:** 2026-12-06 · **Builds on:** ADR 0069 (the timing feel called «Groove»), ADR 0037
 (linked clips), ADR 0101 (presets heard before chosen), ADR 0124 (Tympanum's pieces and keys),
 ADR 0172 (the drum grid), ADR 0030 and 0042 (content and its licences) · **Used by:** ADR 0179
@@ -237,3 +237,9 @@ the browser tab, *View ▸ Panels ▸* from the bar and from the minimal bar's �
 drum track's automation lane, Esc and the panel closing stopping the preview.
 `cantus-project`'s `midi_groove`: files written byte by byte from the SMF specification in
 7/32, 3/1, 255/16, 5/8 and 1/2 import, save and read back; 13/64 is refused.
+
+## The owner's answers (2026-12-07)
+
+§1: **A**. The library is «Grooves». ADR 0069's timing feel is now called «Swing» in both
+languages, in the interface (`locales/areas/notefx.*`) and in the manual's section (*Swing*).
+No project changes: only words. G2: the panel as built.

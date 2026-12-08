@@ -233,7 +233,7 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
     }
 }
 
-/// «Hacer…  de «Voz principal», 5.1 – 6.1 · 1,9 s · mono» and the close key; whether it was
+/// «Crear…  de «Voz principal», 5.1 – 6.1 · 1,9 s · mono» and the close key; whether it was
 /// clicked.
 fn title(app: &CantusApp, ui: &mut Ui, make: &Make) -> bool {
     let s = Style::current();

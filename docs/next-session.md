@@ -35,22 +35,28 @@ Busca la excelencia (Colosenses 3:23). Escríbeme en español.
 
 ## 1. Primero: las respuestas del dueño y master
 
-- **Sus respuestas** a `F:\projects\cantus-work\r46\preguntas.html`: si ya las mandó,
-  aplícalas antes que todo lo demás, en `r46/integration` (la palabra de la biblioteca, G1;
-  los aspectos; las preguntas de la ADR 0180; C10; D5 y D6). Cada aspecto que le guste además
-  del de hoy es un ajuste, con su elección por defecto y el original conservado.
+- **Sus respuestas** a la página de la ronda 46 llegaron el 2026-12-07 y ya están aplicadas en
+  `r46/integration` (`docs/round46/owner-answers.md`): «Grooves» para la biblioteca y
+  «Swing» para el feel, el título «Crear…», y los clips hechos donde suena la selección
+  empiezan silenciados. Lo demás quedó como estaba construido.
 - **Master y el beta.22:** solo cuando el dueño lo pida. Entonces mergea `r46/integration` a
   master y sigue `docs/RELEASING.md` (ensayo, preflight, etiqueta). El submenú *Ver ▸
   Paneles ▸* de la barra de macOS (AppKit, `cantus-launch`) solo compila en un Mac: el primer
   ensayo de macOS es su primera compilación.
 - Sus pruebas están en `docs/beta-checklist.md`, en las cuatro secciones *Ronda 46*.
 
-## 2. La ronda 47: dos frentes, en este orden
+## 2. La ronda 47: tres frentes, en este orden
 
-1. **El grabador en el canal** (BACKLOG §6m, punto 48): un efecto que graba lo que llega a su
+1. **Tantas inserciones como necesite un canal** (BACKLOG §6l, punto 56). El dueño preguntó
+   cuántas admite un canal: hoy son 10 fijas (`MAX_INSERTS`), y FL añade huecos según se
+   llenan. Muestra los huecos usados más uno vacío que crece, sin límite fijo en el modelo.
+   Usa el espacio que se libera en la fila de entrada: el nombre del canal de la interfaz, una
+   palabra en la toma (antes o después de los efectos) y una etiqueta en el reloj. El dueño
+   preguntó si esa fila «busca la excelencia»: todavía no, por esas cuatro cosas.
+2. **El grabador en el canal** (BACKLOG §6m, punto 48): un efecto que graba lo que llega a su
    ranura y deja pasar el sonido intacto (prueba nula al bit), siempre escuchando los últimos
    minutos, con su forma de onda, recorte, normalizar y un *Hacer…* del punto 47.
-2. **Las herramientas del baterista** (BACKLOG §6n, punto 52): flam, drag, roll y ruff como
+3. **Las herramientas del baterista** (BACKLOG §6n, punto 52): flam, drag, roll y ruff como
    técnicas del perfil de batería, repetición de nota, humanizar y swing por fila, y un carril
    de apertura del hi-hat. Maqueta primero lo que se vea y espera el visto bueno del dueño.
 

@@ -150,7 +150,8 @@ pub enum MakeVoice {
     Voice,
 }
 
-/// A riser's (or a downlifter's) settings. Defaults: ADR 0180 Q2, provisional.
+/// A riser's (or a downlifter's) settings. Defaults: ADR 0180 Q2, kept by the owner
+/// (2026-12-07) until his ear says otherwise.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct RiserSettings {

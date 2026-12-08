@@ -1666,7 +1666,7 @@ los clips y sobre lo que tocas en vivo, con la canción en marcha y con ella par
   acorde, no en cada paso del arpegio. Al grabar se guarda lo que tocaste (las teclas), no el
   arpegio.
 - **Convertir en notas**: en el inspector de un clip MIDI, *Convertir en notas* sustituye el
-  clip por otro con las notas que la cadena toca a partir de él (con su groove) — un solo
+  clip por otro con las notas que la cadena toca a partir de él (con su swing) — un solo
   paso de deshacer. El clip nuevo suena **sin pasar por los efectos de nota** (su luz
   *Efectos de nota ▸ Saltar* está encendida), para que no actúen dos veces; apágala para
   volver a pasar un clip por ellos.
@@ -1690,30 +1690,30 @@ cromática) — o *Sin tonalidad*. Se guarda con la canción.
   arrastrada en la siguiente en el sentido del movimiento, `Arriba`/`Abajo` mueven un grado
   de la tonalidad (`Mayús`: una octava).
 
-### Grooves
+### Swing
 
-Un **groove** da a un clip una sensación — notas tarde o adelantadas, acentuadas, más
-largas o más cortas — sin tocar sus notas. En el inspector de un clip MIDI, *Groove* abre la
+Un **swing** da a un clip una sensación — notas tarde o adelantadas, acentuadas, más
+largas o más cortas — sin tocar sus notas. En el inspector de un clip MIDI, *Swing* abre la
 lista: los swings incluidos (**corcheas** y **semicorcheas**, al estilo MPC, 50–75 %) y los
-grooves del propio proyecto.
+swings del propio proyecto.
 
-![El groove de un clip](../img/notefx-groove.png)
+![El swing de un clip](../img/notefx-groove.png)
 
 - **Cantidades**: *Tiempo* (0–150 %: pasado el 100 % exagera), *Acentos* (cuánto de las
-  velocidades del groove) y *Duraciones*. Las notas se quedan como las escribiste; la
-  reproducción, la exportación y todo lo demás las oyen con el groove.
-- **Aplicar** escribe el groove en las notas y lo quita del clip (un solo paso de deshacer).
-- **Extraer groove** lleva la sensación de un clip a los grooves del proyecto — un compás,
+  velocidades del swing) y *Duraciones*. Las notas se quedan como las escribiste; la
+  reproducción, la exportación y todo lo demás las oyen con el swing.
+- **Aplicar** escribe el swing en las notas y lo quita del clip (un solo paso de deshacer).
+- **Extraer swing** lleva la sensación de un clip a los swings del proyecto — un compás,
   en rejilla de semicorcheas: lo tarde, el acento y la duración medios de cada paso. En un
-  **clip de audio** lee los transitorios del clip (los que encuentra *Warp*). El groove nuevo
+  **clip de audio** lee los transitorios del clip (los que encuentra *Warp*). El swing nuevo
   aparece entonces en la lista de todos los clips.
-- **Patrones**: la barra del rack de canales tiene un campo *Groove*: lo que elijas va a
+- **Patrones**: la barra del rack de canales tiene un campo *Swing*: lo que elijas va a
   todos los clips del patrón actual a la vez.
-- Los **clips enlazados** comparten su groove, como comparten sus notas.
+- Los **clips enlazados** comparten su swing, como comparten sus notas.
 
 Al **exportar un archivo MIDI** se pregunta qué notas escribir: **Como suenan** (con el
-groove de cada clip y los efectos de nota de cada pista escritos nota a nota: el archivo
-toca lo que se oye) o **Como están escritas** (las notas de los clips, sin groove ni
+swing de cada clip y los efectos de nota de cada pista escritos nota a nota: el archivo
+toca lo que se oye) o **Como están escritas** (las notas de los clips, sin swing ni
 efectos de nota).
 
 ### La partitura: notación, MusicXML, PDF e impresión

@@ -9,8 +9,8 @@
 //!
 //! *Make… riser* (`riser` below) lays a **made** clip (`cantus_core::make`): a riser over a
 //! window of a source, aimed to end on the next section; the panel
-//! (`views::clip_make_panel`) edits it. Every provisional choice of the ADR's open questions
-//! is one constant here or in `cantus_core::make`.
+//! (`views::clip_make_panel`) edits it. Every choice of the ADR's questions (the owner's
+//! answers, 2026-12-07) is one constant here or in `cantus_core::make`.
 
 use crate::app::CantusApp;
 use crate::bounce::{Pick, Plan, Range, Then, Through};
@@ -19,9 +19,13 @@ use cantus_core::make::{Make, MakeKind};
 use cantus_core::{AudioSource, AudioSourceId, ClipId, Command, Ticks, TrackId};
 use std::path::PathBuf;
 
-/// Q1 (provisional): the copy starts muted, so nothing plays twice.
+/// Q1 (the owner's C1, 2026-12-07: A): the copy starts muted, so nothing plays twice.
 pub const NEW_CLIP_MUTED: bool = true;
-/// Q4 (provisional): audio is taken before its track's effects (bounce's `Source`).
+/// The owner's C10 (2026-12-07: A): a made clip laid where its selection plays (a reverse, a
+/// tape stop, a reverse swell) starts muted ([`lay_kind`]).
+pub const WHERE_IT_PLAYS_MUTED: bool = true;
+/// Q4 (the owner's C4, 2026-12-07): audio is taken before its track's effects (bounce's
+/// `Source`).
 pub const AUDIO_THROUGH_EFFECTS: bool = false;
 
 /// What the selection is, as the app holds it now: the piano roll's selected notes (when
@@ -488,22 +492,38 @@ pub fn lay_kind(
     if !m.is_valid() {
         return false;
     }
+    // The owner's C10 (2026-12-07): a kind laid where the selection plays (a reverse, a tape
+    // stop, a reverse swell) starts muted, as *Clip from selection*'s copy does — nothing
+    // plays twice; one laid before the next section (a riser, a downlifter, a stutter)
+    // sounds. Only a change between the two places mutes or unmutes: within one, the
+    // user's own choice stays.
+    let lies_on = |k: &MakeKind| k.kind().length() == cantus_core::make::Length::Window;
+    let muted = match (lies_on(&make.kind), lies_on(&m.kind)) {
+        (false, true) => Some(WHERE_IT_PLAYS_MUTED),
+        (true, false) => Some(false),
+        _ => None,
+    }
+    .filter(|&want| want != c.muted);
+    let mut commands = vec![
+        Command::SetClipBounds {
+            track,
+            clip,
+            start,
+            length,
+        },
+        Command::SetClipMake {
+            track,
+            clip,
+            make: Some(Box::new(m)),
+            merge: 0,
+        },
+    ];
+    if let Some(muted) = muted {
+        commands.push(Command::SetClipMute { track, clip, muted });
+    }
     app.exec(Command::Batch {
         label_key: "cmd.make.length".into(),
-        commands: vec![
-            Command::SetClipBounds {
-                track,
-                clip,
-                start,
-                length,
-            },
-            Command::SetClipMake {
-                track,
-                clip,
-                make: Some(Box::new(m)),
-                merge: 0,
-            },
-        ],
+        commands,
     })
 }
 
