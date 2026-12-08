@@ -97,3 +97,4 @@
 - [Questions as an HTML page](feedback-questions-as-html.md) — owner 2026-12-05: pending questions/preferences go in a local page with pictures, my pick, radios and a copy-answers button
 - [Decision: cymbals need a new plan](decision-cymbals-new-plan.md) — owner 2026-12-06 told the struck ride apart every trial; tuning stopped, model 7 cymbals recorded; next-plan.md: calibrated perceptual judge, analysis by synthesis, von Kármán baked
 - [Round 46: input well, grooves, clip from selection](round-46.md) — CLOSED 2026-12-07 on r46/integration (Win 9 313/0, Linux 9 271/0), not on master; owner page r46/preguntas.html pending; next = docs/next-session.md (round 47)
+- [Decision: publish beta.22](decision-r46-publish-beta22.md) — owner 2026-12-08: round 46 to master + publish beta.22 (this release only), then the round-47 prompt
