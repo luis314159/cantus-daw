@@ -1,6 +1,6 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-06 (**round 45 closed on `r45/integration`, not yet on master**:
+**Updated:** 2026-12-07 (**round 45 is published as 0.1.0-beta.21**: tag `v0.1.0-beta.21` on the public repo (`db534193`), release run 47887070510 green on Windows, Linux and macOS, 143 assets; rehearsal 47798960067; preflight `docs/releases/v0.1.0-beta.21.preflight.md`. Round 45 brought:
 - **The adaptive piano roll:** the playing profile, techniques per note, guitar and violin techniques tuned to recordings, the brush, the lane and the strum tool, tablature, the drum grid, score marks, MusicXML, the rhythmic tab staff, and the hosted technique map.
 - **Tympanum:** model 7's golden; its cymbals back to the recorded tables after the owner's blind test.
 - **The units' displays:** checker sweep at 0 findings.
@@ -18,7 +18,7 @@ Round 45 is merged in **`r45/integration`** (worktree `F:\projects\daw-r45\integ
 - The builders' reports: `docs/round45/*.md`.
 - The owner's answers: `fl-answers.md`, `owner-answers-2.md`, `owner-answers-3.md`.
 
-1. **Master and beta.21:** both suites are green (Windows 9 160/0, Linux 9 118/0; see the header). Merge to master and publish **only when the owner asks** (beta.21 is his call). Before tagging, follow `docs/RELEASING.md` and run a rehearsal.
+1. **Master and beta.21:** PUBLISHED 2026-12-07 (the owner's authorisation covered this release only). The owner's in-app update test beta.20 → beta.21 is in `docs/beta-checklist.md`. Later releases wait for his word and follow `docs/RELEASING.md`.
 2. **The owner's checks** (`docs/beta-checklist.md`, *Ronda 45*):
    - write a strummed part with palm mutes and dead notes;
    - a real MIDI keyboard on the live zone;
