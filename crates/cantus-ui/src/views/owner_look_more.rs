@@ -133,6 +133,10 @@ pub struct MoreLooks {
     pub multiplex_knobs: CulmenKnobs,
     /// r46:input-well - the input well on every strip (ADR 0176 §5).
     pub input_well: InputWell, // r46:input-well
+    /// r47:inserts - how many insert slots the panel shows (ADR 0181).
+    pub insert_slots: crate::views::mixer_inserts::Slots, // r47:inserts
+    /// r47:inserts - how the selected strip's input row is laid out (ADR 0181).
+    pub input_row: crate::views::input_well::row::RowLook, // r47:inserts
 }
 
 thread_local! {
@@ -150,6 +154,8 @@ thread_local! {
             comprimo_knobs: CulmenKnobs::Sections,
             multiplex_knobs: CulmenKnobs::Sections,
             input_well: InputWell::Hidden, // r46:input-well
+            insert_slots: crate::views::mixer_inserts::Slots::Ten, // r47:inserts
+            input_row: crate::views::input_well::row::RowLook::Compact, // r47:inserts
         })
     };
 }
@@ -221,6 +227,14 @@ pub fn multiplex_knobs() -> CulmenKnobs {
 // r46:input-well
 pub fn input_well() -> InputWell {
     now().input_well
+}
+// r47:inserts
+pub fn insert_slots() -> crate::views::mixer_inserts::Slots {
+    now().insert_slots
+}
+// r47:inserts
+pub fn input_row() -> crate::views::input_well::row::RowLook {
+    now().input_row
 }
 
 /// Settings ▸ Appearance's rows for round 45's choices, under round 40's: each choice a

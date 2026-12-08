@@ -1,21 +1,79 @@
 //! The mixer's insert panel (round 37, finish; ADR 0103 §48): FL's panel at the desk's
-//! right — the selected strip's ten insert slots, each its number, its on lamp and the
+//! right — the selected strip's insert slots, each its number, its on lamp and the
 //! effect's whole name, the empty ones named as places. A click on an insert opens its
-//! editor; on an empty slot it opens the inspector, where inserts are added. On from the
+//! editor; on an empty slot it opens the device picker on the effects. On from the
 //! desk's ▾ menu (*Insert panel*). // r37:finish
+//!
+//! r47:inserts — no fixed number of slots (ADR 0181): the used slots and always one empty
+//! slot after them, so the chain grows one slot at a time as FL's does; past the panel's
+//! height the list scrolls (the wheel, a scrollbar), and a slot just filled scrolls the
+//! next empty one into sight. How many empty slots show is a look choice ([`Slots`]): the
+//! used ones and one (*Grow*), or ten until they fill (the panel before round 47).
 
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::kit::color::{shade, with_alpha};
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{led, light, with_brush, Fill, Style, Tok};
-use cantus_core::MAX_INSERTS;
 use egui::{pos2, vec2, Align2, Rect, Sense, Ui};
+use serde::{Deserialize, Serialize};
 
 /// The panel's width at 100 %.
 pub const WIDTH: f32 = 196.0;
 /// A slot's row.
 const ROW: f32 = 22.0;
+/// The slots the panel showed before round 47, kept as a look ([`Slots::Ten`]).
+pub const TEN: usize = 10;
+
+/// r47:inserts — how many slots the panel shows (ADR 0181; Settings ▸ Appearance).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Slots {
+    /// The used slots and one empty slot after them, which moves on as it fills.
+    Grow,
+    /// Ten slots until they fill, then one more each time (the panel before round 47).
+    #[default]
+    Ten,
+}
+
+impl Slots {
+    pub const ALL: [Slots; 2] = [Slots::Grow, Slots::Ten];
+
+    /// The slots shown for a chain of `n` inserts: always one empty slot to fill.
+    pub fn shown(self, n: usize) -> usize {
+        match self {
+            Slots::Grow => n + 1,
+            Slots::Ten => (n + 1).max(TEN),
+        }
+    }
+}
+
+thread_local! {
+    /// Where each slot was drawn last frame (index, rect, clipped to the list): the
+    /// end-to-end tests and the pictures click them as a user does.
+    static DRAWN: std::cell::RefCell<Vec<(usize, Rect)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Where slot `i` (0-based) was drawn last frame, as much of it as the list showed.
+pub fn slot_rect(i: usize) -> Option<Rect> {
+    DRAWN.with(|d| d.borrow().iter().find(|x| x.0 == i).map(|x| x.1))
+}
+
+/// The list's scroll, in points from its top, and the chain's length it was last drawn
+/// for (a slot filled scrolls the next empty one into sight).
+#[derive(Copy, Clone, Debug, Default)]
+struct Scroll {
+    off: f32,
+    n: usize,
+}
+
+/// One row of the list as laid out this frame.
+struct Row {
+    i: usize,
+    r: Rect,
+    hovered: bool,
+    knob: Option<(egui::Pos2, crate::kit::State)>,
+}
 
 /// The panel in `rect`: the selected strip's inserts (the master's when none is).
 pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
@@ -53,10 +111,14 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
     let head = Rect::from_min_size(rect.min, vec2(rect.width(), 28.0 * k));
     // r46:input-well - FL's panel (ADR 0176): the strip's input row under the head, its
     // output at the foot, so in and out read as one unit; the slots between.
+    let row_look = super::owner_look_more::input_row(); // r47:inserts
     let in_row = id.map(|_| {
         Rect::from_min_size(
             pos2(rect.left() + 6.0 * k, head.bottom() + 6.0 * k),
-            vec2(rect.width() - 12.0 * k, super::input_well::row::HEIGHT * k),
+            vec2(
+                rect.width() - 12.0 * k,
+                super::input_well::row::height(row_look) * k,
+            ),
         )
     });
     let out_row = id.map(|_| {
@@ -74,27 +136,69 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
         pos2(rect.left(), list_top + 4.0 * k),
         pos2(rect.right(), list_bottom),
     );
+    // r47:inserts - as many slots as the chain needs, and one empty one; the list scrolls.
+    let n = effects.len();
+    let count = super::owner_look_more::insert_slots().shown(n);
+    let pitch = (ROW + 2.0) * k;
+    let content = count as f32 * pitch;
+    let over = content > list.height() + 0.5;
+    let max_off = (content - list.height()).max(0.0);
+    let sid = egui::Id::new(("mixer-insert-scroll", host.0));
+    // A strip first seen opens at its first slot.
+    let mut sc: Scroll = ui
+        .data(|d| d.get_temp(sid))
+        .unwrap_or(Scroll { off: 0.0, n });
+    if n > sc.n {
+        // A slot was filled: the next empty one comes into sight.
+        let last = (n + 1) as f32 * pitch - list.height();
+        sc.off = sc.off.max(last);
+    }
+    sc.n = n;
+    if over && ui.rect_contains_pointer(list) {
+        let d = ui.input(|i| i.smooth_scroll_delta.y);
+        sc.off -= d;
+    }
+    sc.off = sc.off.clamp(0.0, max_off);
+    let bar = over.then(|| {
+        Rect::from_min_max(
+            pos2(list.right() - 9.0 * k, list.top()),
+            pos2(list.right() - 3.0 * k, list.bottom()),
+        )
+    });
+    let row_right = if over {
+        list.right() - 11.0 * k
+    } else {
+        list.right() - 6.0 * k
+    };
     let mut clicked = None;
-    let mut rows = Vec::with_capacity(MAX_INSERTS);
+    let mut rows: Vec<Row> = Vec::with_capacity(count.min(64));
     let mut mixes = Vec::new(); // r45:looks
     let mut ends = false; // r45:looks
     let mut learn = None; // r45:looks
-    for i in 0..MAX_INSERTS {
-        let r = Rect::from_min_size(
+    let mut drawn = Vec::with_capacity(count.min(64));
+    for i in 0..count {
+        let r = Rect::from_min_max(
             pos2(
                 list.left() + 6.0 * k,
-                list.top() + i as f32 * (ROW + 2.0) * k,
+                list.top() + i as f32 * pitch - sc.off,
             ),
-            vec2(list.width() - 12.0 * k, ROW * k),
+            pos2(row_right, list.top() + i as f32 * pitch - sc.off + ROW * k),
         );
-        if r.bottom() > list.bottom() {
-            break;
+        if r.bottom() <= list.top() || r.top() >= list.bottom() {
+            continue;
         }
-        let resp = ui.interact(r, egui::Id::new(("mixer-insert-slot", i)), Sense::click());
+        let seen = r.intersect(list);
+        drawn.push((i, seen));
+        let resp = ui.interact(
+            seen,
+            egui::Id::new(("mixer-insert-slot", i)),
+            Sense::click(),
+        );
         // r45:looks - the mix knob before the lamp (ADR 0177 section 1): one drag, one step.
         let knob = effects
             .get(i)
             .filter(|_| super::mixer::mixknob::shown())
+            .filter(|_| list.contains(pos2(r.right() - 28.0 * k, r.center().y)))
             .map(|fx| {
                 let c = pos2(r.right() - 28.0 * k, r.center().y);
                 let kr = super::mixer::mixknob::interact(
@@ -131,13 +235,21 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
         if resp.hovered() {
             let tip = match effects.get(i) {
                 Some((_, name, _, _)) => name.clone(),
-                None => t("mixer.inserts.empty_tip"),
+                None => t("inserts.empty_tip"),
             };
             crate::kit::hint::set_text(ui.ctx(), &tip, "", crate::kit::hint::Caps::NONE);
         }
-        rows.push((r, resp.hovered(), knob));
+        rows.push(Row {
+            i,
+            r,
+            hovered: resp.hovered(),
+            knob,
+        });
     }
-    with_brush(ui.painter(), |b| {
+    DRAWN.with(|d| *d.borrow_mut() = drawn);
+    let grow = super::owner_look_more::insert_slots() == Slots::Grow;
+    let painter = ui.painter().clone();
+    with_brush(&painter, |b| {
         b.register(
             rect,
             "mixer_inserts",
@@ -176,15 +288,22 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
             b.px(),
             shade(s.t.panel, -0.15),
         );
-        for (i, (r, hovered, knob)) in rows.iter().enumerate() {
+    });
+    // r47:inserts - the slots, clipped to the list so a scrolled one never covers the rows
+    // above or below it.
+    let clipped = painter.with_clip_rect(list.intersect(painter.clip_rect()));
+    with_brush(&clipped, |b| {
+        let m = light::Material::of(&s.t);
+        for row in &rows {
+            let (i, r) = (row.i, row.r);
             let filled = effects.get(i);
             let base = if filled.is_some() {
                 shade(s.t.panel_raised, if s.t.dark { 0.0 } else { -0.02 })
             } else {
                 shade(s.t.panel, -0.015)
             };
-            if filled.is_some() || *hovered {
-                light::chip(b, *r, s.r(3.0), base, &m, *hovered);
+            if filled.is_some() || row.hovered {
+                light::chip(b, r, s.r(3.0), base, &m, row.hovered);
             }
             let num = Rect::from_min_size(r.min, vec2(20.0 * k, r.height()));
             let _ = text::paint(
@@ -201,8 +320,8 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
                     led::paint(b, c, 8.0 * k, *on, &s, Tok::Led, Tok::Well, 1.0);
                     // r45:looks - the mix knob, and off 100 % its value before it.
                     let mut name_end = r.right() - 20.0 * k;
-                    if let Some((kc, st)) = knob {
-                        super::mixer::mixknob::paint(b, &s, *kc, k, *mix, *st, s.t.highlight, base);
+                    if let Some((kc, st)) = row.knob {
+                        super::mixer::mixknob::paint(b, &s, kc, k, *mix, st, s.t.highlight, base);
                         name_end = kc.x - 12.0 * k;
                         if super::mixer::mixknob::off_full(*mix) {
                             let mut v = String::new();
@@ -230,6 +349,27 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
                         s.tk(),
                     );
                 }
+                // r47:inserts - the one slot to fill next: a plus and its words (Grow); in the
+                // ten-slot look every empty slot is a place named by its number, as before.
+                None if grow => {
+                    let ink = if row.hovered {
+                        s.t.text
+                    } else {
+                        with_alpha(s.t.text_dim, 0.85)
+                    };
+                    let g = pos2(name_r.left() + 5.0 * k, r.center().y);
+                    let arm = 3.5 * k;
+                    b.hline(g.x - arm, g.x + arm, g.y, 1.2 * k, ink);
+                    b.vline(g.x, g.y - arm, g.y + arm, 1.2 * k, ink);
+                    let _ = text::paint(
+                        b,
+                        name_r.with_min_x(name_r.left() + 14.0 * k),
+                        &Text::key("inserts.add", Role::Placeholder, ink)
+                            .align(Align2::LEFT_CENTER)
+                            .policy(Policy::Elide(Elide::End)),
+                        s.tk(),
+                    );
+                }
                 None => {
                     let _ = text::paint(
                         b,
@@ -246,9 +386,22 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
             }
         }
     });
+    // r47:inserts - the scrollbar over the slots (a drag moves the list next frame).
+    if let Some(br) = bar {
+        let mut start = sc.off / content.max(1.0);
+        let len = list.height() / content.max(1.0);
+        let _ = crate::kit::widgets::scrollbar(
+            ui,
+            br,
+            egui::Id::new(("mixer-insert-bar", host.0)),
+            &mut start,
+            len,
+        );
+        sc.off = (start * content).clamp(0.0, max_off);
+    }
+    ui.data_mut(|d| d.insert_temp(sid, sc));
     // r46:input-well - the input row and the output, over the panel's ground.
     if let (Some(strip), Some(ir), Some(or)) = (id, in_row, out_row) {
-        let painter = ui.painter().clone();
         let (got, out) = with_brush(&painter, |b| {
             b.hline(
                 rect.left() + 6.0 * k,
@@ -293,10 +446,12 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
     if let Some(target) = learn {
         app.learn_target(target);
     }
+    // r47:inserts - an insert opens its editor; an empty slot opens the device picker on
+    // the effects, and what is picked lands at the chain's end (the empty slot).
     if let Some(i) = clicked {
-        match (id, effects.get(i)) {
-            (Some(strip), Some((fx, _, _, _))) => app.open_effect_editor(strip, *fx),
-            _ => app.show_pane(crate::views::workspace::Pane::Inspector),
+        match effects.get(i) {
+            Some((fx, _, _, _)) => app.open_effect_editor(host, *fx),
+            None => app.open_picker(crate::picker::PickPurpose::AddEffect { strip: host }),
         }
     }
 }

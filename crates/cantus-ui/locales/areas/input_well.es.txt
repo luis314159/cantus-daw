@@ -38,3 +38,12 @@ input_well.delay.take = Una toma grabada ahora se adelanta {take} ms.
 input_well.delay.offset = Desfase
 input_well.delay.hint = Después (+) o antes (−) que el resto de la mezcla, hasta 100 ms en cada sentido. Escribe un valor, arrastra la barra o haz doble clic para 0.
 cmd.set_strip_delay = ajustar el desfase de un canal
+# r47:inserts - la fila de entrada con sitio (ADR 0181)
+input_well.input.named = {input} · {name}
+input_well.pickup.pre = Pre FX
+input_well.pickup.post = Post FX
+input_well.take = Toma
+input_well.take.dry = Seca
+input_well.take.wet = Con FX
+input_well.latency = Latencia
+input_well.offset_word = Desfase
