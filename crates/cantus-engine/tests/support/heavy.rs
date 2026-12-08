@@ -584,6 +584,8 @@ pub fn heavy(kind: EffectKind) -> EffectSpec {
                 ],
             );
         } // r41:pedals
+        // r47:recorder — listening the longest, its ring asked for (a pass-through still).
+        EffectKind::Recorder => set(&mut s, &[("listen", 1.0), ("minutes", 30.0)]),
     }
     s
 }

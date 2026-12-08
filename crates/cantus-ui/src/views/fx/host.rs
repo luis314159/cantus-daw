@@ -512,6 +512,7 @@ impl Drop for DawHost<'_> {
                 fractus: None, // fxa:contract (Fractus's lanes: phase B)
                 cedo: None,    // fxb:contract (Cedo's shape: phase B)
                 refs: None,    // fxc:comparatio
+                takes: None,   // r47:recorder (a recorder's takes stay in the project)
             };
             let spec = std::mem::replace(&mut self.spec, empty);
             self.app.fx.spec_cache = Some((rev, self.effect, spec));

@@ -548,7 +548,7 @@ pub fn unused_sources(p: &Project) -> Vec<AudioSourceId> {
                 t.all_clips()
                     .chain(t.comps.iter().flat_map(|c| c.windows.iter()))
                     .any(|c| c.audio.as_ref().is_some_and(|a| a.source == *id))
-            })
+            }) && !cantus_core::fx::strip_rec::takes_use(p, *id) // r47:recorder — a kept take
         })
         .collect()
 }

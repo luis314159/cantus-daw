@@ -237,6 +237,8 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
             .external_unit(*id)
             .map_or_else(Vec::new, |u| vec![TrackSource(u.track)]),
         SetExternalLatency { .. } => vec![],
+        // r47:recorder — a recorder's takes are kept beside its sound, never in it.
+        SetRecTakes { .. } => vec![],
         // Where a plug-in runs never changes its sound (ADR 0063).
         SetPluginIsolation { .. } | SetInstrumentIsolation { .. } => vec![],
         // ---- inserts ---------------------------------------------------------------------

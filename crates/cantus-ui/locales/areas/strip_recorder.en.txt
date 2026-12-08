@@ -1,2 +1,68 @@
 # The recorder on the strip (round 47, BACKLOG 6m item 48, ADR 0182)
 # Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.
+# Its name: Memoria, the owner's to choose at the checkpoint (Memoria, Scriba, Testis).
+strip_recorder.name = Memoria recorder
+strip_recorder.about = A recorder in any insert slot: it records what reaches it — the strip's input and the effects before it — and passes the sound untouched, always listening to the last minutes, so the take you did not arm is still there. Record, arm on signal, or keep the last seconds after the fact; each take lands on the song where it was played.
+picker.dev.recorder.name = Memoria
+picker.dev.recorder.what = Recorder on the strip
+picker.dev.recorder.about = A recorder in any insert slot: it records what reaches it — the strip's input and the effects before it — and passes the sound untouched, always listening to the last minutes, so the take you did not arm is still there. Record, arm on signal, or keep the last seconds after the fact; each take lands on the song where it was played.
+mixer.chain.recorder = Rec
+# The parameters.
+strip_recorder.p.listen = Always on
+strip_recorder.p.minutes = Minutes
+strip_recorder.p.thr = Arm level
+strip_recorder.p.send = Send as
+strip_recorder.onoff.0 = Off
+strip_recorder.onoff.1 = On
+strip_recorder.send.0 = Auto
+strip_recorder.send.1 = Through strip
+strip_recorder.send.2 = Plain clip
+# What the slot hears, from its place in the chain.
+strip_recorder.slot.input = Records: input
+strip_recorder.slot.one = Records: input + 1 effect
+strip_recorder.slot.many = Records: input + {n} effects
+# The state line.
+strip_recorder.state.rec = Recording
+strip_recorder.state.armed = Armed
+strip_recorder.state.listen = Listening
+strip_recorder.state.off = Off
+strip_recorder.listening = Listening
+strip_recorder.off = Off
+# The cards and their keys.
+strip_recorder.card.rec = Record
+strip_recorder.card.listen = Listening
+strip_recorder.card.take = Take
+strip_recorder.k.record = Record
+strip_recorder.k.arm = Arm
+strip_recorder.k.stop = Stop
+strip_recorder.k.keep_last = Keep last 30 s
+strip_recorder.k.keep_sel = Keep selection
+strip_recorder.k.play = Play
+strip_recorder.k.loop = Loop
+strip_recorder.k.normalise = Normalise
+strip_recorder.k.make = Create…
+strip_recorder.k.send = To arrangement
+strip_recorder.k.delete = Delete
+# The display and the tabs.
+strip_recorder.buffer = Buffer
+strip_recorder.mem = Memory
+strip_recorder.mem_all = All recorders
+strip_recorder.take = Take
+strip_recorder.reading = Reading the take…
+strip_recorder.no_ring = Not listening: turn on «Always on»
+strip_recorder.err.full = The recorder holds 256 takes: delete some to keep more
+strip_recorder.err.send = The take could not be placed: its file is missing or the take is empty
+strip_recorder.sent = The take is on the arrangement, where it was played
+# Settings ▸ Cache: every recorder's memory.
+strip_recorder.settings.band = Recorders on the strip
+strip_recorder.settings.cap = Memory limit
+strip_recorder.settings.cap.cell = LIMIT
+strip_recorder.settings.default = Default
+strip_recorder.settings.held = Listening now: {size} across {n} recorders · past the limit, a recorder keeps fewer minutes
+# Undo's words.
+cmd.strip_rec_takes = recorder takes
+cmd.strip_rec_keep = keep a take
+cmd.strip_rec_send = send a take to the arrangement
+cmd.strip_rec_make = create a clip from a take
+# What an agent did (MCP).
+strip_recorder.tool.send = Send a recorder's take to the arrangement

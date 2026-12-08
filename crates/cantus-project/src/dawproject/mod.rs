@@ -492,6 +492,7 @@ pub fn effect_device_name(kind: EffectKind) -> String {
         EffectKind::FragorSilicon => "Fragor silicon distortion".into(), // r41:contract
         EffectKind::FragorFuzz => "Fragor germanium fuzz".into(), // r41:contract
         EffectKind::FragorMuff => "Fragor triangle muff".into(), // r41:contract
+        EffectKind::Recorder => "Recorder".into(),      // r47:recorder
         EffectKind::Delay => "Delay".into(),
         EffectKind::Reverb => "Reverb".into(),
         #[allow(unreachable_patterns)]

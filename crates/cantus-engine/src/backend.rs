@@ -94,6 +94,8 @@ pub struct EngineHandle {
     known_effects: HashMap<EffectId, (Option<cantus_core::StripId>, cantus_core::EffectKind)>,
     /// fx3:tabula — the pedals of the boards the engine runs (ADR 0131).
     known_pedals: crate::fx::tabula::KnownPedals,
+    /// r47:recorder — the recorders' memories (ADR 0182): only the live engine has them.
+    strip_recs: crate::fx::strip_rec_ring::RecStore, // r47:recorder
     /// For each track hosting a native or hosted instrument, the kind and serial of the
     /// unit the engine holds (or has been sent) for it.
     known_instruments: HashMap<TrackId, (UnitKind, u64)>,
@@ -381,6 +383,7 @@ impl EngineHandle {
             send_failures: 0,
             known_effects: HashMap::new(),
             known_pedals: Default::default(), // fx3:tabula
+            strip_recs: Default::default(),   // r47:recorder
             known_instruments: HashMap::new(),
             parts_sent: Default::default(),
             cells_sent: (crate::parts::START_TRACKS, crate::parts::START_STRIPS),
@@ -496,6 +499,7 @@ impl EngineHandle {
             send_failures: 0,
             known_effects: HashMap::new(),
             known_pedals: Default::default(), // fx3:tabula
+            strip_recs: Default::default(),   // r47:recorder
             known_instruments: HashMap::new(),
             parts_sent: Default::default(),
             cells_sent: (crate::parts::START_TRACKS, crate::parts::START_STRIPS),
@@ -607,6 +611,7 @@ impl EngineHandle {
     pub fn forget_project(&mut self) {
         self.known_effects.clear();
         self.known_pedals = Default::default();
+        self.strip_recs.forget(); // r47:recorder
         self.known_instruments.clear();
         self.dance_feeds.retain(|_, _| false);
         self.pending = None;
@@ -623,6 +628,22 @@ impl EngineHandle {
             self.send(EngineMessage::WatchScopes(self.scope_ids));
         }
         self.panic();
+    }
+
+    /// r47:recorder — a recorder's memory, once the live engine has given it one (ADR 0182).
+    pub fn strip_rec(&self, id: EffectId) -> Option<Arc<crate::fx::strip_rec_ring::RecRing>> {
+        self.strip_recs.get(id)
+    }
+
+    /// r47:recorder — every recorder's memory: what they take together, the cap, and the
+    /// rings of recorders no longer in the project let go.
+    pub fn strip_recs_mut(&mut self) -> &mut crate::fx::strip_rec_ring::RecStore {
+        &mut self.strip_recs
+    }
+
+    /// r47:recorder — every recorder's memory, read (Settings' figure).
+    pub fn strip_recs(&self) -> &crate::fx::strip_rec_ring::RecStore {
+        &self.strip_recs
     }
 
     /// Whether the engine has (or is about to get) a unit for this effect.
@@ -1548,10 +1569,19 @@ impl EngineHandle {
                     need,
                 } => {
                     // fxc:comparatio — the live answer: a Comparatio's reference too.
-                    let memory = crate::effects::EffectMemory::build_live(
-                        need.need(),
-                        self.sample_rate as f32,
-                    );
+                    let memory = match need.need() {
+                        // r47:recorder — a recorder's ring, from the live engine's store.
+                        crate::effects::MemoryNeed::StripRec(n) => {
+                            crate::effects::EffectMemory::StripRec(Some(self.strip_recs.ring(
+                                n.effect,
+                                n.frames,
+                                self.sample_rate.round() as u32,
+                            )))
+                        } // r47:recorder
+                        other => {
+                            crate::effects::EffectMemory::build_live(other, self.sample_rate as f32)
+                        }
+                    };
                     self.send(EngineMessage::EffectMemory {
                         effect,
                         pedal,

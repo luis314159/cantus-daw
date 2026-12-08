@@ -172,6 +172,10 @@ pub struct Settings {
     /// GB, or `None` — automatic: the smaller of 16 GB, a tenth of the disk and what leaves
     /// 5 GB free (second review #10). The least recently used go first.
     pub sample_cache_gb: Option<f32>,
+    /// r47:recorder — the most memory every strip recorder's buffer may take together, MB
+    /// (`None`: the default, 2 GiB; `Some(0)`: no cap). ADR 0182.
+    #[serde(default)]
+    pub strip_rec_cap_mb: Option<u32>,
     /// The top bar's groups: their order, which are hidden, and what the master meter
     /// shows (round 28, ADR 0052).
     pub topbar: TopBarSettings,
@@ -412,6 +416,7 @@ impl Default for Settings {
             link_copies: true,
             editors_open: Default::default(), // r42:editor-windows
             sample_cache_gb: None,
+            strip_rec_cap_mb: None, // r47:recorder
             topbar: TopBarSettings::default(),
             plugin_isolation: DEFAULT_PLUGIN_ISOLATION,
             low_latency: false,

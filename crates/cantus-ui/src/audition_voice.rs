@@ -27,6 +27,8 @@ pub enum Voice {
     Mastering,
     /// The audio editor's selection.
     Editor,
+    /// A strip recorder's take (r47:recorder).
+    Recorder,
 }
 
 impl CantusApp {
@@ -84,6 +86,7 @@ impl CantusApp {
                     s.play = None;
                 }
             }
+            Voice::Recorder => self.strip_rec.play = None, // r47:recorder
         }
     }
 }

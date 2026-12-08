@@ -571,6 +571,7 @@ pub fn effect_names(kind: EffectKind) -> (&'static str, &'static str) {
         K::FragorSilicon => ("fragor_si", "Fragor silicon distortion"),
         K::FragorFuzz => ("fragor_ge", "Fragor germanium fuzz"),
         K::FragorMuff => ("fragor_mf", "Fragor triangle muff"),
+        K::Recorder => ("recorder", "Recorder"), // r47:recorder (the face's name: the owner's pick)
     }
 }
 

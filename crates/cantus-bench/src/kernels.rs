@@ -595,6 +595,8 @@ pub fn heavy(kind: EffectKind) -> EffectSpec {
                 ],
             );
         } // r41:pedals
+        // r47:recorder — listening the longest, its ring asked for (a pass-through still).
+        EffectKind::Recorder => set(&mut s, &[("listen", 1.0), ("minutes", 30.0)]),
     }
     s
 }
@@ -746,6 +748,7 @@ pub fn kind_id(kind: EffectKind) -> &'static str {
         EffectKind::FragorSilicon => "fragor_si",   // r41:contract
         EffectKind::FragorFuzz => "fragor_ge",      // r41:contract
         EffectKind::FragorMuff => "fragor_mf",      // r41:contract
+        EffectKind::Recorder => "recorder",         // r47:recorder
     }
 }
 

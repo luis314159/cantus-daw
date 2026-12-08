@@ -1709,3 +1709,31 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   de solo dos salidas, el campo debe decir «Sal 3-4 → Máster» y el canal debe oírse por el
   máster. **Por qué**: probado con un dispositivo simulado de ocho salidas; el tiempo real con
   tus salidas solo lo confirma tu interfaz.
+### Ronda 47 — el grabador en el canal, Memoria (ADR 0182) <!-- r47:recorder -->
+
+- [ ] **Con tu interfaz.** Con tu interfaz conectada (ASIO y luego WASAPI, en dúplex): una pista
+  de audio con tu micrófono (monitoreo *Siempre*), y en su canal ▸ inserción 1 ▸ *Memoria*.
+  Canta o toca dos minutos **sin pulsar grabar**; abre la ventana y mira el búfer: ¿está lo que
+  tocaste, con su regla en segundos? *Guardar últimos 30 s* debe dejar una toma con tu última
+  frase. **Por qué**: probado con una interfaz simulada (cada muestra comprobada); la latencia y
+  el nivel de tu interfaz solo se ven con ella.
+- [ ] **Donde se tocó.** Con la canción sonando, *Grabar*, una frase, *Parar*; elige la toma y
+  *Al arreglo* con *Enviar como: Clip simple*. Silencia la pista de entrada y reproduce: la frase debe
+  sonar **exactamente** donde la tocaste (aplaude sobre un tiempo de la base: el golpe cae en el
+  mismo tiempo). Ctrl+Z la quita de un paso. **Por qué**: a la muestra en la prueba de punta a
+  punta con la interfaz simulada; con un micrófono real falta tu oído.
+- [ ] **Por el canal.** Pon un compresor después de Memoria, graba una toma y envíala con
+  *Enviar como: Por el canal*: la pista nueva debe ir a ese canal (míralo en el mezclador) y la toma
+  oírse comprimida. Con Memoria **después** del compresor, *Auto* debe elegir *Clip simple*.
+- [ ] **Armar con la señal.** *Nivel de armado* en −30 dB, *Armar*, y empieza a tocar tras unos
+  segundos de silencio: la toma debe empezar en tu primera nota, sin el silencio delante.
+- [ ] **Arrastrar y Crear….** Arrastra la pestaña de una toma a una pista del arreglo: debe caer
+  bajo el puntero. Elige una toma, *Crear…*: se abre el panel del riser sobre ella.
+- [ ] **La memoria.** Ajustes ▸ Caché ▸ *Grabadores en el canal*: baja la *Memoria máxima* a
+  256 MB con tres Memorias escuchando 30 minutos cada una; la línea de memoria de cada ventana
+  debe mostrar menos minutos y el total no pasar del límite. *Por defecto* lo devuelve.
+- [ ] **Un apagón.** Graba una toma de un minuto en un proyecto sin guardar y, mientras graba,
+  cierra Cantus desde el Administrador de tareas. Ábrelo: la oferta de recuperación debe traer la
+  toma a su Memoria (o, si no está, a una pista nueva donde se tocó). **Por qué**: la
+  recuperación se prueba con archivos; un cierre de verdad en tu máquina no.
+- [ ] **El nombre.** ¿Memoria, Scriba o Testis? (la página del integrador lo pregunta).

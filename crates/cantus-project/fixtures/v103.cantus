@@ -2,7 +2,7 @@
   "format": "cantus-project",
   "schema_version": 103,
   "app_version": "fixture",
-  "saved_at": 1796765358,
+  "saved_at": 1796766478,
   "project": {
     "name": "Fixture",
     "tempo_bpm": 96.0,
@@ -9405,6 +9405,43 @@
           },
           "mix": 1.0,
           "sidechain": null
+        },
+        {
+          "id": 275,
+          "bypass": false,
+          "spec": {
+            "kind": "Recorder",
+            "params": {
+              "listen": 1.0,
+              "minutes": 10.0,
+              "send": 0.0,
+              "thr": -40.0
+            },
+            "takes": {
+              "list": [
+                {
+                  "id": 0,
+                  "source": 276,
+                  "name": "Toma 1",
+                  "at": 7680.5,
+                  "frames": 96000,
+                  "end": 96000
+                },
+                {
+                  "id": 1,
+                  "source": 277,
+                  "name": "Toma 2",
+                  "frames": 48000,
+                  "first": 4800,
+                  "end": 40000,
+                  "gain_db": 3.5
+                }
+              ],
+              "next": 2
+            }
+          },
+          "mix": 1.0,
+          "sidechain": null
         }
       ],
       "fx_enabled": true,
@@ -9522,6 +9559,24 @@
         "sample_rate": 48000,
         "channels": 2,
         "frames": 384000,
+        "recorded": true
+      },
+      {
+        "id": 276,
+        "name": "Toma 1",
+        "path": "Audio/Toma 1.wav",
+        "sample_rate": 48000,
+        "channels": 2,
+        "frames": 96000,
+        "recorded": true
+      },
+      {
+        "id": 277,
+        "name": "Toma 2",
+        "path": "Audio/Toma 2.wav",
+        "sample_rate": 48000,
+        "channels": 2,
+        "frames": 48000,
         "recorded": true
       }
     ],
@@ -10800,7 +10855,7 @@
         ]
       }
     },
-    "next_id": 275
+    "next_id": 278
   },
-  "integrity": "1ff61a2d2cc1599621937ca259c73190786fd166468e28277231f3f0791b1ca1"
+  "integrity": "0bd77428b48800f2cdac10c65f31b219f6046f579e8d08cf7d00365673a6f1ef"
 }

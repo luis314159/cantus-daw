@@ -60,6 +60,9 @@ pub mod fragor_pedal; // r41:contract (ADR 0152)
 pub mod nitor;
 pub mod purus; // fxc:contract // r41:contract (ADR 0151)
 
+// r47:recorder (ADR 0182): the recorder on the strip and its takes.
+pub mod strip_rec;
+
 /// How any parameter's value is printed and read back (shared by the DAW's knobs and the
 /// exported plug-ins, ADR 0020).
 pub mod readout;

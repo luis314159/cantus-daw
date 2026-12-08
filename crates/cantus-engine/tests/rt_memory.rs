@@ -282,6 +282,8 @@ struct Rig {
     /// does), or only when asked; and how many times it was asked.
     room_ahead: bool,
     asked_room: usize,
+    /// r47:recorder — the recorders' memories, as the live backend keeps them.
+    recs: cantus_engine::fx::strip_rec_ring::RecStore,
 }
 
 impl Rig {
@@ -311,6 +313,7 @@ impl Rig {
             pedals: Default::default(), // fx3:tabula
             room_ahead: true,           // r47:inserts
             asked_room: 0,              // r47:inserts
+            recs: Default::default(),   // r47:recorder
         }
     }
 
@@ -426,7 +429,13 @@ impl Rig {
                     need,
                 } => {
                     // fxc:comparatio — as the live backend answers (a reference too).
-                    let memory = EffectMemory::build_live(need.need(), 48_000.0);
+                    let memory = match need.need() {
+                        // r47:recorder — a recorder's ring, from the store, as the backend.
+                        cantus_engine::effects::MemoryNeed::StripRec(n) => {
+                            EffectMemory::StripRec(Some(self.recs.ring(n.effect, n.frames, 48_000)))
+                        }
+                        other => EffectMemory::build_live(other, 48_000.0),
+                    };
                     self.tx
                         .push(EngineMessage::EffectMemory {
                             effect,
@@ -5040,6 +5049,57 @@ fn strips_into_device_outputs_never_allocate() {
     p.strip_mut(bass).unwrap().device_out = None;
     rig.snapshot(&p);
     rig.play_wide("back on the master", 10, 8);
+    assert!(
+        rig.allocations.iter().all(|(_, n)| *n == 0),
+        "the audio thread allocated or freed: {:?} (the first of the last phase: {} B)",
+        rig.allocations,
+        FIRST.with(|f| f.get())
+    );
+}
+
+/// r47:recorder — the recorder on the strip (ADR 0182): first on one strip, after an EQ on
+/// another, on the master; its ring asked for and supplied, written block after block, a
+/// take recorded, stopped and armed, the length changed (a new ring supplied, the old one
+/// handed back), a strip at rest (its silence written by `skip`), a seek and a stop. Not one
+/// allocation or free on the audio thread.
+#[test]
+fn a_recorder_on_the_strip_never_allocates() {
+    let mut p = demo_project();
+    p.tempo_bpm = 120.0;
+    let s0 = p.tracks[0].strip.unwrap();
+    let s1 = p.tracks[1].strip.unwrap();
+    let a = p.make_effect(EffectKind::Recorder);
+    let a_id = a.id;
+    p.strip_mut(s0).unwrap().effects.push(a);
+    let eq = p.make_effect(EffectKind::Eq);
+    p.strip_mut(s1).unwrap().effects.push(eq);
+    let mut b = p.make_effect(EffectKind::Recorder);
+    b.spec.set("minutes", 1.0).unwrap();
+    p.strip_mut(s1).unwrap().effects.push(b);
+    let m = p.make_effect(EffectKind::Recorder);
+    p.master.effects.push(m);
+    let mut rig = Rig::new();
+    rig.snapshot(&p);
+    rig.tx.push(EngineMessage::Play).unwrap();
+    rig.play("start", 20);
+    let ring = rig.recs.get(a_id).expect("supplied");
+    assert!(ring.written() > 0, "it records");
+    ring.record();
+    rig.play("recording", 20);
+    ring.stop();
+    rig.play("stopped", 5);
+    ring.arm();
+    rig.play("armed", 20);
+    // Another length: a new ring built off the audio thread, the old handed back.
+    let e = p.strip_mut(s0).unwrap().effect_mut(a_id).unwrap();
+    e.spec.set("minutes", 2.0).unwrap();
+    rig.snapshot(&p);
+    rig.play("resized", 20);
+    assert_eq!(rig.recs.get(a_id).unwrap().asked(), 2 * 60 * 48_000);
+    rig.tx.push(EngineMessage::Seek(Ticks::beats(1))).unwrap();
+    rig.play("seek", 10);
+    rig.tx.push(EngineMessage::Stop).unwrap();
+    rig.play("stop (strips at rest)", 40);
     assert!(
         rig.allocations.iter().all(|(_, n)| *n == 0),
         "the audio thread allocated or freed: {:?} (the first of the last phase: {} B)",

@@ -167,6 +167,8 @@ pub enum MemoryNeed {
     Fractus,
     /// Comparatio's reference track, by its path's key (ADR 0143). // fxc:comparatio
     Comparatio(crate::fx::comparatio::ComparatioNeed),
+    /// The recorder's ring, by its id (ADR 0182). // r47:recorder
+    StripRec(crate::fx::strip_rec::StripRecNeed),
 }
 
 /// What travels in [`crate::messages::EngineEvent::EffectNeed`]: a [`MemoryNeed`] small
@@ -184,6 +186,7 @@ pub enum NeedTicket {
     Arca(crate::fx::arca::ArcaNeed),                   // fx3:arca
     Fractus,                                           // fxa:fractus
     Comparatio(crate::fx::comparatio::ComparatioNeed), // fxc:comparatio
+    StripRec(crate::fx::strip_rec::StripRecNeed),      // r47:recorder
 }
 
 impl NeedTicket {
@@ -198,6 +201,7 @@ impl NeedTicket {
             NeedTicket::Arca(n) => MemoryNeed::Arca(*n),           // fx3:arca
             NeedTicket::Fractus => MemoryNeed::Fractus,            // fxa:fractus
             NeedTicket::Comparatio(n) => MemoryNeed::Comparatio(*n), // fxc:comparatio
+            NeedTicket::StripRec(n) => MemoryNeed::StripRec(*n),   // r47:recorder
         }
     }
 }
@@ -222,6 +226,8 @@ pub enum EffectMemory {
     /// Comparatio's reference, or none (not in the store: a render's compile took it away,
     /// or it was let go). // fxc:comparatio
     Comparatio(Option<std::sync::Arc<crate::fx::comparatio_store::RefTrack>>),
+    /// The recorder's ring, or none (a render's answer: it records nothing). // r47:recorder
+    StripRec(Option<std::sync::Arc<crate::fx::strip_rec_ring::RecRing>>),
 }
 
 /// The mailbox a unit of `kind` asks with, when its requests are too large for the event.
@@ -268,6 +274,9 @@ impl EffectMemory {
             // fxc:comparatio — never here: a render (and every unit built with `new`) hears
             // the mix. Only the live engine answers with the reference ([`Self::build_live`]).
             MemoryNeed::Comparatio(_) => EffectMemory::Comparatio(None),
+            // r47:recorder — never here either: only the live engine's store gives a
+            // recorder its ring (`EngineHandle`); a render records nothing.
+            MemoryNeed::StripRec(_) => EffectMemory::StripRec(None),
         }
     }
 }
@@ -337,6 +346,11 @@ impl EffectUnit {
                 &slot.spec,
                 sample_rate,
             ))),
+            // r47:recorder — the recorder knows its id: its ring is asked for by it.
+            EffectKind::Recorder => Dsp::Fx(Box::new(crate::fx::strip_rec::Unit::new(
+                slot.id,
+                sample_rate,
+            ))), // r47:recorder
             other => Dsp::Fx(
                 crate::fx::make(other, sample_rate).expect("every other kind is a plug-in unit"),
             ),
@@ -357,7 +371,7 @@ impl EffectUnit {
         // unit's request (`build_live`), a render answers it with none.
         if let Some(need) = unit
             .memory_need()
-            .filter(|n| !matches!(n, MemoryNeed::Comparatio(_)))
+            .filter(|n| !matches!(n, MemoryNeed::Comparatio(_) | MemoryNeed::StripRec(_)))
         {
             drop(unit.supply(EffectMemory::build(need, sample_rate)));
         }
@@ -402,6 +416,7 @@ impl EffectUnit {
             MemoryNeed::Arca(n) => NeedTicket::Arca(n),     // fx3:arca
             MemoryNeed::Fractus => NeedTicket::Fractus,     // fxa:fractus
             MemoryNeed::Comparatio(n) => NeedTicket::Comparatio(n), // fxc:comparatio
+            MemoryNeed::StripRec(n) => NeedTicket::StripRec(n), // r47:recorder
         };
         self.asked = need;
         Some(ticket)

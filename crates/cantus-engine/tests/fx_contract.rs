@@ -475,6 +475,7 @@ fn must_rest(kind: EffectKind) -> (bool, bool) {
         | EffectKind::FragorSilicon
         | EffectKind::FragorFuzz
         | EffectKind::FragorMuff => (true, true), // r41:pedals
+        EffectKind::Recorder => (true, true), // r47:recorder — a pass-through, always at rest
         _ => (false, false),
     }
 }
@@ -591,6 +592,7 @@ per_kind! {
     fragor_si => EffectKind::FragorSilicon, // r41:contract
     fragor_ge => EffectKind::FragorFuzz, // r41:contract
     fragor_mf => EffectKind::FragorMuff, // r41:contract
+    recorder => EffectKind::Recorder, // r47:recorder
 }
 
 // fx3:tabula — Tabula (ADR 0131): a board of one pedal is that unit inserted alone, to
@@ -656,6 +658,6 @@ fn a_board_of_one_is_the_unit() {
 
 #[test]
 fn every_native_kind_is_checked() {
-    // `per_kind!` lists forty-nine: a new kind must be added there. // fxb, fxc, r41:contract
-    assert_eq!(EffectKind::ALL.len(), 49); // fxc:contract: wave C's two; r41:contract: Nitor and Fragor's five
+    // `per_kind!` lists fifty: a new kind must be added there. // fxb, fxc, r41:contract, r47:recorder
+    assert_eq!(EffectKind::ALL.len(), 50); // fxc:contract: wave C's two; r41:contract: Nitor and Fragor's five; r47:recorder
 }

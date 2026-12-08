@@ -226,6 +226,9 @@ pub fn pedal_allowed(kind: EffectKind) -> bool {
             // Comparatio never is: a reference is the master's monitoring, not a pedal's
             // sound.
             | EffectKind::Reference
+            // r47:recorder — nor a recorder: it records an insert's slot on a strip, and its
+            // takes belong to that slot (a board has no slot of its own to record).
+            | EffectKind::Recorder
     )
 }
 
@@ -602,6 +605,8 @@ mod tests {
                     | EffectKind::Glitch
                     // fxc:contract (Purus is a pedal since its phase B)
                     | EffectKind::Reference
+                    // r47:recorder — a recorder is a strip's, never a pedal's.
+                    | EffectKind::Recorder
             ) {
                 assert!(pedal_allowed(k), "{k:?}");
             }

@@ -82,6 +82,7 @@ pub mod preset_browser; // r37:library
 pub mod preset_browser_keys; // r37:library
 pub mod preset_browser_rows; // r37:library
 pub mod start_page;
+pub mod strip_rec; // r47:recorder — the recorder on the strip's face (ADR 0182)
 pub mod template_name;
 /// r39:el-arrange — a track's own icon: the library and its picker (ADR 0113).
 pub mod track_glyphs;

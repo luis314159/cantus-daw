@@ -39,6 +39,11 @@ pub use fxb::*;
 mod r41;
 pub use r41::*;
 
+// r47:recorder — the recorder on the strip's own face (ADR 0182).
+#[path = "side_r47.rs"]
+mod r47;
+pub use r47::*;
+
 // fx:cribrum — Cribrum's own face (ADR 0127), in three colourways the user
 // chooses among (ADR 0127 §Colourways); the first, Nocturne, is its face. Every display is
 // a lit screen, dark in both themes (the owner's choice for the round's displays).
@@ -767,6 +772,7 @@ pub fn of(kind: EffectKind) -> Option<&'static Skin> {
         EffectKind::Repair => Some(&PURUS),      // fxc:purus
         EffectKind::Reference => Some(&COMPARATIO), // fxc:comparatio
         EffectKind::Enhancer => Some(&NITOR),    // r41:contract (a placeholder)
+        EffectKind::Recorder => Some(&RECORDER), // r47:recorder
         _ => None,
     }
 }
@@ -841,8 +847,8 @@ mod tests {
     use super::super::{colourways, of, Skin, Unit};
     use super::{
         ARCA, CAELUM, CEDO, COMPARATIO, CRIBRUM, FORMULA, FRACTUS, FRAGOR, LAPSUS, LENIS, LIBRA,
-        LOQUAX, PURUS, ROTA, SALTUS, VETUS, VINCULUM, XY,
-    }; // fx3:saltus, fx3:arca, fx3:rota, fxa, fxb, fxc, fxd
+        LOQUAX, PURUS, RECORDER, ROTA, SALTUS, VETUS, VINCULUM, XY,
+    }; // fx3:saltus, fx3:arca, fx3:rota, fxa, fxb, fxc, fxd, r47:recorder
 
     fn hue_gap(a: f32, b: f32) -> f32 {
         let d = (a - b).rem_euclid(360.0);
@@ -873,6 +879,7 @@ mod tests {
             &CEDO,
             &PURUS,
             &COMPARATIO,
+            &RECORDER, // r47:recorder
         ] // fx3:saltus, fx3:rota, fx3:arca, fxb, fxc, fxd
         .into_iter()
         .filter(|s| !is_placeholder(s))

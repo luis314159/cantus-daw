@@ -232,6 +232,8 @@ pub fn start_of(kind: EffectKind) -> Start {
         // fxc:comparatio — it measures until a reference is loaded and pressed: the mix heard,
         // the integrated match ready.
         K::Reference => Start::Neutral(Measures), // fxc:comparatio
+        // r47:recorder — it records and passes the sound untouched: nothing to start with.
+        K::Recorder => Start::Neutral(Measures), // r47:recorder
         // r41:nitor — Nitor sounds on insert at a gentle amount: a third of the Clear
         // character, level-matched (its default), so what changes is the colour.
         K::Enhancer => preset("preset.nitor.gentle", &[("amount", 0.35)]), // r41:nitor

@@ -704,6 +704,16 @@ pub enum Command {
         refs: Option<Box<crate::fx::comparatio::References>>,
         selected: Option<Box<crate::fx::aula::IrFile>>,
     },
+    /// r47:recorder — the recorder's takes ([`crate::EffectSpec::takes`], ADR 0182): the
+    /// list replaced (keep a take, delete one, trim, normalise, rename — each one step); the
+    /// inverse is the list it replaced. An empty list is written as `None`. Refused for any
+    /// other kind, a list [`crate::fx::strip_rec::Takes::valid`] refuses, and a take whose
+    /// source is not in the project's pool.
+    SetRecTakes {
+        strip: StripId,
+        effect: EffectId,
+        takes: Option<Box<crate::fx::strip_rec::Takes>>,
+    },
     // fx3:contract — Tabula's board (ADR 0131; `crate::command_board`). Each is refused on
     // a slot that is not a board; each returns its exact inverse.
     /// A pedal into a board at `index` of its signal order, with the macro maps it brings
@@ -1282,6 +1292,7 @@ impl Command {
             SetFractusLane { .. } => "cmd.fractus_lane", // fxa:contract
             SetCedoShape { .. } => "cmd.cedo_shape",   // fxb:contract
             SetReferences { .. } => "cmd.comparatio_refs", // fxc:comparatio
+            SetRecTakes { .. } => "cmd.strip_rec_takes", // r47:recorder
             InsertPedal { .. } => "cmd.insert_pedal",  // fx3:contract
             RemovePedal { .. } => "cmd.remove_pedal",  // fx3:contract
             MovePedal { .. } => "cmd.move_pedal",      // fx3:contract
@@ -3086,6 +3097,38 @@ impl Command {
                 }
                 set_references(e, strip, effect, refs, selected)
             }
+            // r47:recorder
+            SetRecTakes {
+                strip,
+                effect,
+                takes,
+            } => {
+                let takes = takes.filter(|t| !(t.is_empty() && t.next == 0));
+                if let Some(t) = &takes {
+                    t.valid()
+                        .map_err(|why| CommandError::InvalidValue(why.into()))?;
+                    if let Some(x) = t
+                        .list
+                        .iter()
+                        .find(|x| project.audio_source(x.source).is_none())
+                    {
+                        return Err(CommandError::InvalidValue(format!(
+                            "take source {}",
+                            x.source
+                        )));
+                    }
+                }
+                let e = slot_mut(project, strip, effect)?;
+                if e.spec.kind != crate::EffectKind::Recorder {
+                    return Err(CommandError::InvalidValue("recorder takes".into()));
+                }
+                let old = std::mem::replace(&mut e.spec.takes, takes);
+                Ok(SetRecTakes {
+                    strip,
+                    effect,
+                    takes: old,
+                })
+            }
             // fx3:contract — Tabula's board (`crate::command_board`, the tabula builder's).
             InsertPedal {
                 strip,
@@ -3450,7 +3493,7 @@ impl Command {
                     t.all_clips() // r33:session (its session clips play it too)
                         .chain(t.comps.iter().flat_map(|c| c.windows.iter()))
                         .any(|c| c.audio.as_ref().is_some_and(|a| a.source == id))
-                });
+                }) || crate::fx::strip_rec::takes_use(project, id); // r47:recorder — a take plays it
                 if used {
                     return Err(CommandError::AudioSourceInUse(id));
                 }

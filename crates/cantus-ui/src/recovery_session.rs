@@ -379,6 +379,8 @@ impl CantusApp {
                 n += self.import_audio_as(&paths, pass.journal.record_start, None, true);
             }
         }
+        // r47:recorder — and the strip recorders' takes, onto their recorders.
+        n += crate::strip_rec::journal::restore(self, &item.orphan.journal.strip_takes);
         n
     }
 
