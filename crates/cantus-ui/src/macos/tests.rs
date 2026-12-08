@@ -53,7 +53,7 @@ fn the_bar_s_view_has_the_window_s_panels_page() {
                 }
                 _ => None,
             })
-            .expect("View ▸ Panels ▸");
+            .expect("View > Panels >");
         let mut panes = Vec::new();
         for (i, e) in sub.iter().enumerate() {
             match e {

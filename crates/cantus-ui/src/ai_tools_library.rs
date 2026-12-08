@@ -204,6 +204,9 @@ fn audition_preset(cx: &mut ToolCx<'_>, a: &Value) -> Res<Job> {
     // Played: the browser's audition takes it from here (what played before stops).
     let to_play = play.then(|| {
         app.stop_preset_audition();
+        // r46 integration: the agent's audition holds the one audition voice as the
+        // browser's does (review A3) — without it Stop never silenced what it played.
+        app.take_audition_voice(crate::audition_voice::Voice::Preset);
         app.presets
             .audition
             .begin_elsewhere(&entry.id, progress.clone())

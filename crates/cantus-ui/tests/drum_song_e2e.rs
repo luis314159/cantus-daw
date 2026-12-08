@@ -312,7 +312,7 @@ fn the_block_settings_close_when_their_part_or_project_goes() {
 fn laid_clips_are_named_in_the_interfaces_language() {
     for lang in [cantus_ui::i18n::Locale::En, cantus_ui::i18n::Locale::Es] {
         let mut a = assembled(song());
-        cantus_ui::i18n::set_locale(lang);
+        cantus_ui::i18n::set_thread_locale(lang);
         let t = a.project().tracks[0].id;
         assert!(drum_blocks::make_part(&mut a, t));
         let part = ds::part_of(a.project(), t).unwrap().clone();
@@ -329,7 +329,7 @@ fn laid_clips_are_named_in_the_interfaces_language() {
             !names.is_empty() && names.iter().all(|n| *n == want),
             "{lang:?}: {names:?}"
         );
-        cantus_ui::i18n::set_locale(cantus_ui::i18n::Locale::En);
+        cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
     }
 }
 
