@@ -129,9 +129,14 @@ pub(crate) const LIVE_TAG: u64 = u64::MAX;
 const PENDING_GARBAGE: usize = 8;
 /// MIDI events drained per block at most.
 const MAX_MIDI_PER_BLOCK: usize = 512;
-/// Inserts that may hear a track's notes at once (ADR 0022): every insert of every strip
-/// and of the master.
-pub(crate) const MAX_LISTENERS: usize = (MAX_STRIPS + 1) * MAX_EFFECTS_PER_TRACK;
+/// Inserts that may hear a track's notes at once (ADR 0022): ten for every strip and the
+/// master — a project-wide pool, not a chain's length (r47:inserts, ADR 0181: a chain is
+/// as long as it needs; a song with more than 2 570 inserts listening to notes is not one
+/// anybody makes, and the rest would hear none, counted in `dropped_events`).
+pub(crate) const MAX_LISTENERS: usize = (MAX_STRIPS + 1) * crate::chain_room::START_CHAIN;
+/// r47:inserts - distinct insert latenesses kept for a loop's wrap (`scope_delays`): the
+/// same pool's size; only distinct values are kept.
+pub(crate) const MAX_LATES: usize = (MAX_STRIPS + 1) * crate::chain_room::START_CHAIN;
 
 /// Which of the slot's instruments is the live one.
 ///
@@ -168,6 +173,12 @@ pub struct Processor {
     incoming_effects: Vec<Box<EffectUnit>>,
     /// Scratch space while re-ordering a track's chain (never grows past one chain).
     scratch_effects: Vec<Box<EffectUnit>>,
+    /// r47:inserts - a chain's hard bypasses while it is re-ordered, as long as the room.
+    scratch_off: Vec<(EffectId, bool)>,
+    /// r47:inserts - the inserts every chain has room for (ADR 0181), and the room last
+    /// asked for (`EngineEvent::ChainNeed`).
+    chain_cap: usize,
+    chain_asked: usize,
     /// Native instrument units received but not yet claimed by a snapshot.
     incoming_instruments: Vec<Box<NativeUnit>>,
     /// The parts a slot holds only while its track uses them — Pulsus kits, note-effect
@@ -421,7 +432,10 @@ impl Processor {
             deferred: None,
             pending_garbage: Vec::with_capacity(PENDING_GARBAGE),
             incoming_effects: Vec::with_capacity(MAX_PENDING_EFFECTS),
-            scratch_effects: Vec::with_capacity(MAX_EFFECTS_PER_TRACK),
+            scratch_effects: Vec::with_capacity(crate::chain_room::START_CHAIN), // r47:inserts
+            scratch_off: Vec::with_capacity(crate::chain_room::START_CHAIN), // r47:inserts
+            chain_cap: crate::chain_room::START_CHAIN, // r47:inserts
+            chain_asked: 0,                            // r47:inserts
             incoming_instruments: Vec::with_capacity(MAX_TRACKS),
             parts: parts_rt::Spares::new(),
             ready,
@@ -480,11 +494,9 @@ impl Processor {
             scoped: [None; crate::fx::speculum::MAX_SCOPES],
             scoped_delay: [0; crate::fx::speculum::MAX_SCOPES],
             master_tap: Default::default(), // r35:stage
-            lates: vec![0; (MAX_STRIPS + 1) * crate::messages::MAX_EFFECTS_PER_TRACK]
-                .into_boxed_slice(),
+            lates: vec![0; MAX_LATES].into_boxed_slice(), // r47:inserts
             late_n: 0,
-            follow_lates: vec![0; (MAX_STRIPS + 1) * crate::messages::MAX_EFFECTS_PER_TRACK]
-                .into_boxed_slice(),
+            follow_lates: vec![0; MAX_LATES].into_boxed_slice(), // r47:inserts
             follow_n: 0,
             fx_busy: false,
             pdc,

@@ -25,8 +25,8 @@ pub const MAX_BLOCK_FRAMES: usize = 8192;
 /// Most tracks that play the live notes besides the live track (multitrack MIDI
 /// recording: every armed instrument track sounds).
 pub const MAX_LIVE_ECHO: usize = 8;
-/// Insert effects per track.
-pub const MAX_EFFECTS_PER_TRACK: usize = cantus_core::MAX_INSERTS;
+// r47:inserts - no fixed number of inserts per strip any more (ADR 0181): a chain's room is
+// `crate::chain_room`, made off the audio thread as songs need it.
 /// Sends per strip, preallocated on the audio thread like everything else.
 pub const MAX_SENDS_PER_STRIP: usize = cantus_core::MAX_SENDS;
 /// Effect units the engine can hold before a snapshot claims them.
@@ -139,6 +139,12 @@ pub enum EngineMessage {
     /// [`EngineEvent::CellsNeed`]: swapped into the next bare slots, the bare ones handed
     /// back as [`EngineEvent::GarbageCells`].
     Cells(Box<crate::parts::SlotCells>),
+    /// r47:inserts - room for longer chains on every strip slot and the master (ADR 0181),
+    /// sent before a snapshot whose longest chain the engine has no room for, or in answer
+    /// to [`EngineEvent::ChainNeed`]: swapped in between passes, the old room handed back
+    /// as [`EngineEvent::GarbageChains`]. A room no larger than the engine's comes back
+    /// untouched.
+    ChainRoom(Box<crate::chain_room::ChainRoom>), // r47:inserts
     /// Report this track's instrument telemetry in `Meters::inst` (its editor is open).
     SetInstrumentProbe(Option<TrackId>),
     Play,
@@ -526,6 +532,13 @@ pub enum EngineEvent {
     },
     /// The bare slots' memory a provision swapped out; the UI drops it.
     GarbageCells(Box<crate::parts::SlotCells>),
+    /// r47:inserts - a snapshot holds a chain of `inserts` the engine has no room for: it
+    /// waits, the one before it playing on, until [`EngineMessage::ChainRoom`] brings room
+    /// for that many (ADR 0181).
+    ChainNeed { inserts: usize }, // r47:inserts
+    /// r47:inserts - the chains' room a larger one replaced (or one no larger than the
+    /// engine's, unused); the UI drops it.
+    GarbageChains(Box<crate::chain_room::ChainRoom>), // r47:inserts
     /// Delay lines swapped out of the pool; the UI drops them.
     GarbageLines(Vec<crate::pdc::DelayLine>),
     /// A unit's own editor moved a parameter (a hosted plug-in's window): the host turns

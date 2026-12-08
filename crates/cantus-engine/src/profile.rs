@@ -18,7 +18,12 @@
 //! The profiler only reads the clock and adds integers: it cannot change a sample, so the
 //! null tests hold with it on or off (`tests/profile.rs` proves it).
 
-use crate::messages::{MAX_EFFECTS_PER_TRACK, MAX_STRIPS, MAX_TRACKS};
+use crate::messages::{MAX_STRIPS, MAX_TRACKS};
+
+/// r47:inserts - the inserts of a chain timed one by one (ADR 0181): FL's ten; the tenth
+/// place holds the tenth insert and every one after it, so a longer chain's cost is all
+/// counted, its tail together.
+pub const PROFILE_INSERTS: usize = crate::chain_room::START_CHAIN;
 use cantus_core::{EffectId, StripId, TrackId};
 use std::time::Instant;
 
@@ -174,9 +179,9 @@ pub enum Node {
 const TRACK0: usize = 1;
 const STRIP0: usize = TRACK0 + MAX_TRACKS;
 const INSERT0: usize = STRIP0 + MAX_STRIPS;
-const MASTER0: usize = INSERT0 + MAX_STRIPS * MAX_EFFECTS_PER_TRACK;
+const MASTER0: usize = INSERT0 + MAX_STRIPS * PROFILE_INSERTS;
 /// Every node there can be.
-pub const NODES: usize = MASTER0 + MAX_EFFECTS_PER_TRACK;
+pub const NODES: usize = MASTER0 + PROFILE_INSERTS;
 
 impl Node {
     fn index(self) -> usize {
@@ -186,10 +191,10 @@ impl Node {
             Node::Strip(s) => STRIP0 + s.min(MAX_STRIPS - 1),
             Node::Insert(s, i) => {
                 INSERT0
-                    + s.min(MAX_STRIPS - 1) * MAX_EFFECTS_PER_TRACK
-                    + i.min(MAX_EFFECTS_PER_TRACK - 1)
+                    + s.min(MAX_STRIPS - 1) * PROFILE_INSERTS
+                    + i.min(PROFILE_INSERTS - 1)
             }
-            Node::MasterInsert(i) => MASTER0 + i.min(MAX_EFFECTS_PER_TRACK - 1),
+            Node::MasterInsert(i) => MASTER0 + i.min(PROFILE_INSERTS - 1),
         }
     }
 
@@ -202,7 +207,7 @@ impl Node {
             Node::Strip(i - STRIP0)
         } else if i < MASTER0 {
             let k = i - INSERT0;
-            Node::Insert(k / MAX_EFFECTS_PER_TRACK, k % MAX_EFFECTS_PER_TRACK)
+            Node::Insert(k / PROFILE_INSERTS, k % PROFILE_INSERTS)
         } else {
             Node::MasterInsert(i - MASTER0)
         }
@@ -544,13 +549,13 @@ mod tests {
             Node::Track(MAX_TRACKS - 1),
             Node::Strip(3),
             Node::Insert(0, 0),
-            Node::Insert(MAX_STRIPS - 1, MAX_EFFECTS_PER_TRACK - 1),
+            Node::Insert(MAX_STRIPS - 1, PROFILE_INSERTS - 1),
             Node::MasterInsert(2),
         ] {
             assert_eq!(Node::from_index(n.index()), n);
         }
         assert_eq!(
-            Node::MasterInsert(MAX_EFFECTS_PER_TRACK - 1).index(),
+            Node::MasterInsert(PROFILE_INSERTS - 1).index(),
             NODES - 1
         );
     }

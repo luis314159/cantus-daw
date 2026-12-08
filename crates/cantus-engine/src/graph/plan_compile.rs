@@ -226,7 +226,7 @@ impl GraphPlan {
                 NodeRef::Strip(s) => &snap.strips[s as usize].effects,
                 NodeRef::Master => &snap.master_effects,
             };
-            for e in effects.iter().take(MAX_EFFECTS_PER_TRACK) {
+            for e in effects.iter() {
                 // A key from a strip processed later is silence, not a dependency; nor is
                 // one from a resting strip (it makes none).
                 if let Some(k) = e.sidechain.and_then(|id| sc.strip_ids.get(id.0)) {

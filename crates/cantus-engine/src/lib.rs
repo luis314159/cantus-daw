@@ -10,6 +10,7 @@
 
 pub mod automation;
 pub mod backend;
+pub mod chain_room; // r47:inserts — room for chains of any length (ADR 0181)
 mod clip_env;
 pub mod dance; // r35 contract — what a dancer tells the screen (ADR 0087)
 pub mod devices;
@@ -67,8 +68,7 @@ pub use loopback::{LoopbackError, LoopbackResult};
 pub use messages::{
     CaptureTarget, ControlInput, EngineEvent, EngineMessage, EngineStats, LiveChoice,
     MasterLoudness, Meters, MidiEvent, NoteInput, ANALYSER_SAMPLES, CAPTURE_SAMPLES,
-    MAX_BLOCK_FRAMES, MAX_EFFECTS_PER_TRACK, MAX_LIVE_ECHO, MAX_SENDS_PER_STRIP, MAX_STRIPS,
-    MAX_TRACKS,
+    MAX_BLOCK_FRAMES, MAX_LIVE_ECHO, MAX_SENDS_PER_STRIP, MAX_STRIPS, MAX_TRACKS,
 };
 pub use midi::{list_ports, Heard, MidiInputs, MidiOutputs, MidiSender, MidiTap};
 pub use processor::monitor::LowLatency;

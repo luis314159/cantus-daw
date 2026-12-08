@@ -481,19 +481,27 @@ impl Processor {
             if self.strip_ids[slot].is_none() {
                 continue;
             }
-            let mut keys = [None; MAX_EFFECTS_PER_TRACK];
-            if let Some(s) = nodes.strip(slot) {
-                for (i, k) in keys.iter_mut().enumerate().take(s.effects.len()) {
-                    *k = s.key_id[i]
-                        .and_then(|id| self.strip_slot_for(id))
-                        .filter(|k| *k != slot);
+            // r47:inserts - resolved into the strip's own room (as long as its chain needs),
+            // then each key strip marked, one borrow at a time.
+            let n = match nodes.strip(slot) {
+                Some(mut s) => {
+                    let n = s.effects.len().min(s.key.len());
+                    for i in 0..s.key.len() {
+                        s.key[i] = if i < n {
+                            s.key_id[i]
+                                .and_then(|id| self.strip_slot_for(id))
+                                .filter(|k| *k != slot)
+                        } else {
+                            None
+                        };
+                    }
+                    n
                 }
-            }
-            if let Some(mut s) = nodes.strip(slot) {
-                s.key = keys;
-            }
-            for k in keys.iter().flatten() {
-                if let Some(mut s) = nodes.strip(*k) {
+                None => 0,
+            };
+            for i in 0..n {
+                let k = nodes.strip(slot).and_then(|s| s.key[i]);
+                if let Some(mut s) = k.and_then(|k| nodes.strip(k)) {
                     s.is_key = true;
                 }
             }
@@ -518,7 +526,8 @@ impl Processor {
         }
         for (p, &slot) in self.strip_play_order.iter().enumerate() {
             if let Some(mut s) = nodes.strip(slot) {
-                for i in 0..MAX_EFFECTS_PER_TRACK {
+                for i in 0..s.key_before.len() {
+                    // r47:inserts
                     s.key_before[i] =
                         s.key[i].is_some_and(|k| place[k] != NOWHERE && (place[k] as usize) < p);
                 }
@@ -527,8 +536,8 @@ impl Processor {
     }
 
     /// Re-order a strip slot's effect chain to match `wanted`, pulling new units from the
-    /// incoming pool and returning dropped ones. No allocation: every Vec involved was
-    /// sized at construction and `wanted` is capped at MAX_EFFECTS_PER_TRACK.
+    /// incoming pool and returning dropped ones. No allocation: every Vec involved has the
+    /// chains' room, and a snapshot whose chain is longer waits for room (r47:inserts).
     // r41:contract — `key`, the song's (ADR 0153), handed to every unit after its spec.
     fn rebuild_chain(
         &mut self,
@@ -544,14 +553,19 @@ impl Processor {
         self.scratch_effects.clear();
         // The hard bypass of low-latency monitoring goes with its unit, not its place
         // (review 2: a chain edit made another insert "come back" and reset its tail).
-        let mut was_off = [(EffectId(u64::MAX), false); MAX_EFFECTS_PER_TRACK];
-        for (i, e) in s.effects.iter().enumerate().take(MAX_EFFECTS_PER_TRACK) {
-            was_off[i] = (e.id, s.ll_off[i]);
+        // r47:inserts - kept in the processor's scratch, as long as the chains' room.
+        let mut was_off = std::mem::take(&mut self.scratch_off);
+        was_off.clear();
+        for (i, e) in s.effects.iter().enumerate() {
+            if was_off.len() < was_off.capacity() {
+                was_off.push((e.id, s.ll_off[i]));
+            }
         }
         while let Some(e) = s.effects.pop() {
             self.scratch_effects.push(e);
         }
-        for want in wanted.iter().take(MAX_EFFECTS_PER_TRACK) {
+        let room = s.bypass.len(); // r47:inserts
+        for want in wanted.iter().take(room) {
             let found = self.take_effect(want);
             match found {
                 Some(mut unit) => {
@@ -571,6 +585,7 @@ impl Processor {
             }
         }
         drop(s);
+        self.scratch_off = was_off; // r47:inserts
         while let Some(e) = self.scratch_effects.pop() {
             self.dispose_effect(e);
         }
@@ -780,27 +795,28 @@ impl Processor {
         for slot in 0..MAX_STRIPS {
             if self.strip_ids[slot].is_some() {
                 if let Some(mut st) = nodes.strip(slot) {
-                    st.listener = [None; MAX_EFFECTS_PER_TRACK];
+                    st.listener.fill(None); // r47:inserts
                 }
             }
         }
         for oi in 0..self.strip_play_order.len() {
             let slot = self.strip_play_order[oi];
             let mut ahead = arrive[slot] as u64;
-            let mut inserts = [(EffectId(0), 0usize, None); MAX_EFFECTS_PER_TRACK];
+            // r47:inserts - one insert at a time, each read under its own borrow.
             let count = match nodes.strip(slot) {
                 // A resting strip's inserts do not run: they hear no notes.
                 Some(st) if st.rest => 0,
-                Some(st) => {
-                    for (i, e) in st.effects.iter().enumerate() {
-                        let latency = if st.ll_off[i] { 0 } else { e.latency() };
-                        inserts[i] = (e.id, latency, st.midi_id[i]);
-                    }
-                    st.effects.len()
-                }
+                Some(st) => st.effects.len(),
                 None => 0,
             };
-            for (i, &(effect, latency, midi)) in inserts.iter().enumerate().take(count) {
+            for i in 0..count {
+                let Some((effect, latency, midi)) = nodes.strip(slot).and_then(|st| {
+                    let e = st.effects.get(i)?;
+                    let latency = if st.ll_off[i] { 0 } else { e.latency() };
+                    Some((e.id, latency, st.midi_id[i]))
+                }) else {
+                    break;
+                };
                 if let Some(track) = midi.and_then(|id| self.slot_for(id)) {
                     let l = self.listen(track, effect, ahead);
                     if let Some(mut st) = nodes.strip(slot) {
@@ -865,11 +881,8 @@ impl Processor {
             // Every latent insert has a dry line of its latency, always running, so its
             // slot mix, its bypass and the chain switch all meet a dry signal already in
             // step with the effect — switching them re-plans nothing and nothing jumps.
-            let mut dry = [0usize; MAX_EFFECTS_PER_TRACK];
-            for (i, e) in st.effects.iter().enumerate() {
-                // Bypassed hard for monitoring: no dry line (ADR 0064 §4).
-                dry[i] = if st.ll_off[i] { 0 } else { e.latency() };
-            }
+            // r47:inserts - the dry lines are asked for below, one insert at a time.
+            let inserts = st.effects.len();
             drop(st);
             if let Some(target) = target {
                 self.pdc.want(
@@ -888,8 +901,14 @@ impl Processor {
                     self.pdc.want(&mut kept, Edge::Send(slot, k), want);
                 }
             }
-            for (i, delay) in dry.iter().enumerate() {
-                self.pdc.want(&mut kept, Edge::Dry(slot, i), *delay);
+            for i in 0..inserts {
+                // Bypassed hard for monitoring: no dry line (ADR 0064 §4).
+                let delay = nodes.strip(slot).map_or(0, |st| match st.effects.get(i) {
+                    Some(_) if st.ll_off[i] => 0,
+                    Some(e) => e.latency(),
+                    None => 0,
+                });
+                self.pdc.want(&mut kept, Edge::Dry(slot, i), delay);
             }
             if self.capture_slot == Some(slot) {
                 self.pdc
@@ -919,13 +938,13 @@ impl Processor {
                 if let Some(mut s) = nodes.strip(slot) {
                     s.out_line = None;
                     s.send_line = [None; MAX_SENDS_PER_STRIP];
-                    s.dry_line = [None; MAX_EFFECTS_PER_TRACK];
+                    s.dry_line.fill(None); // r47:inserts
                 }
             }
         }
         self.click_line = None;
         self.capture_line = None;
-        self.master.dry_line = [None; MAX_EFFECTS_PER_TRACK];
+        self.master.dry_line.fill(None); // r47:inserts
         for i in 0..crate::pdc::POOL {
             match self.pdc.edge_of(i) {
                 Some(Edge::Track(s)) => {
@@ -1045,12 +1064,13 @@ impl Processor {
         let (mut n, mut f) = (0usize, 0usize);
         // Every insert's lateness (its own wrap after a loop's), and the ones that follow
         // the song apart (their tempo steps, review 2).
+        // r47:inserts - only distinct values are kept (ADR 0181): a chain of any length fits.
         let mut keep = |l: usize, follows: bool| {
-            if l > 0 && n < lates.len() {
+            if l > 0 && n < lates.len() && !lates[..n].contains(&l) {
                 lates[n] = l;
                 n += 1;
             }
-            if l > 0 && follows && f < follow.len() {
+            if l > 0 && follows && f < follow.len() && !follow[..f].contains(&l) {
                 follow[f] = l;
                 f += 1;
             }
@@ -1087,8 +1107,13 @@ impl Processor {
             }
         }
         let mut ahead = self.pdc.total.saturating_sub(self.master.latency());
-        let master_off = self.master.ll_off;
-        for (i, e) in self.master.effects.iter_mut().enumerate() {
+        // r47:inserts - borrowed apart, never copied (it is as long as the room).
+        let master::MasterChain {
+            effects: master_fx,
+            ll_off: master_off,
+            ..
+        } = &mut self.master;
+        for (i, e) in master_fx.iter_mut().enumerate() {
             e.late = ahead;
             keep(ahead, e.follows_song() || at(e.id).is_some());
             if let Some(k) = at(e.id) {

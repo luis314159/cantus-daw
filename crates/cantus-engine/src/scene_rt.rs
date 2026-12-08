@@ -57,7 +57,7 @@ impl Processor {
             s.phase_invert = st.phase_invert;
             s.swap = st.swap;
             s.fx_enabled = st.fx_enabled;
-            let n = s.effects.len().min(MAX_EFFECTS_PER_TRACK);
+            let n = s.effects.len().min(s.bypass.len()); // r47:inserts
             for (k, by) in st.bypass.iter().enumerate().take(n) {
                 s.bypass[k] = *by;
             }

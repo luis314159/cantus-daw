@@ -95,8 +95,8 @@ fn fork_strip(s: &StripSlot) -> Option<StripSlot> {
     Some(StripSlot {
         id: s.id,
         effects,
-        bypass: s.bypass,
-        mix: s.mix,
+        bypass: s.bypass.clone(), // r47:inserts
+        mix: s.mix.clone(), // r47:inserts
         fx_enabled: s.fx_enabled,
         eq_l: s.eq_l.clone(),
         eq_r: s.eq_r.clone(),
@@ -112,11 +112,11 @@ fn fork_strip(s: &StripSlot) -> Option<StripSlot> {
         send_tap: s.send_tap,
         send_count: s.send_count,
         has_pre: s.has_pre,
-        key_id: s.key_id,
-        key: s.key,
-        key_before: s.key_before,
-        midi_id: s.midi_id,
-        listener: s.listener,
+        key_id: s.key_id.clone(), // r47:inserts
+        key: s.key.clone(), // r47:inserts
+        key_before: s.key_before.clone(), // r47:inserts
+        midi_id: s.midi_id.clone(), // r47:inserts
+        listener: s.listener.clone(), // r47:inserts
         is_key: s.is_key,
         rec_tap: s.rec_tap, // r40:pads
         active: s.active,
@@ -124,7 +124,7 @@ fn fork_strip(s: &StripSlot) -> Option<StripSlot> {
         peak_block: s.peak_block,
         out_line: s.out_line,
         send_line: s.send_line,
-        dry_line: s.dry_line,
+        dry_line: s.dry_line.clone(), // r47:inserts
         gain_ramp: s.gain_ramp,
         pan_ramp: s.pan_ramp,
         scene_env: s.scene_env, // r36:mix
@@ -136,7 +136,7 @@ fn fork_strip(s: &StripSlot) -> Option<StripSlot> {
         parked: None,
         frozen_place: s.frozen_place,
         rest: s.rest,
-        ll_off: s.ll_off,
+        ll_off: s.ll_off.clone(), // r47:inserts
     })
 }
 
@@ -449,6 +449,11 @@ impl Processor {
         self.incoming_instruments = incoming_instruments;
         // The spare parts copied, room kept for one of each per slot (ADR 0107).
         self.parts = o.parts.fork();
+        // r47:inserts - the chains' room as the original's (ADR 0181): its strips and master
+        // are copied with their room, and its scratch is as long.
+        self.chain_cap = o.chain_cap;
+        self.scratch_effects = Vec::with_capacity(o.scratch_effects.capacity());
+        self.scratch_off = Vec::with_capacity(o.scratch_off.capacity());
         self.probed = o.probed;
         self.transport = o.transport.clone();
         *self.track_ids = *o.track_ids;
@@ -627,6 +632,9 @@ fn every_field_is_accounted_for(p: &Processor) {
         pending_garbage: _,
         incoming_effects: _,
         scratch_effects: _,
+        scratch_off: _, // r47:inserts
+        chain_cap: _,   // r47:inserts
+        chain_asked: _, // r47:inserts
         incoming_instruments: _,
         parts: _,
         ready: _,

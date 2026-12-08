@@ -34,16 +34,16 @@ use crate::pdc::Edge;
 #[allow(clippy::vec_box)]
 pub(super) struct MasterChain {
     pub(super) effects: Vec<Box<EffectUnit>>,
-    pub(super) bypass: [bool; MAX_EFFECTS_PER_TRACK],
-    pub(super) mix: [f32; MAX_EFFECTS_PER_TRACK],
-    key_id: [Option<StripId>; MAX_EFFECTS_PER_TRACK],
-    pub(super) key: [Option<usize>; MAX_EFFECTS_PER_TRACK],
-    pub(super) midi_id: [Option<TrackId>; MAX_EFFECTS_PER_TRACK],
+    pub(super) bypass: Box<[bool]>, // r47:inserts
+    pub(super) mix: Box<[f32]>, // r47:inserts
+    key_id: Box<[Option<StripId>]>, // r47:inserts
+    pub(super) key: Box<[Option<usize>]>, // r47:inserts
+    pub(super) midi_id: Box<[Option<TrackId>]>, // r47:inserts
     /// Each insert's place in the processor's listeners, when it hears a track's notes.
-    pub(super) listener: [Option<u16>; MAX_EFFECTS_PER_TRACK],
+    pub(super) listener: Box<[Option<u16>]>, // r47:inserts
     pub(super) fx_enabled: bool,
     /// Each insert's dry line (`Edge::MasterDry`), resolved once per plan.
-    pub(super) dry_line: [Option<usize>; MAX_EFFECTS_PER_TRACK],
+    pub(super) dry_line: Box<[Option<usize>]>, // r47:inserts
     pub(super) buf_l: Vec<f32>,
     pub(super) buf_r: Vec<f32>,
     pub(super) dry_l: Vec<f32>,
@@ -51,7 +51,7 @@ pub(super) struct MasterChain {
     /// The deepest reduction of the chain's dynamics over the last block, dB.
     pub(super) gr: f32,
     /// Per insert: bypassed hard for low-latency monitoring (ADR 0064 §4).
-    pub(super) ll_off: [bool; MAX_EFFECTS_PER_TRACK],
+    pub(super) ll_off: Box<[bool]>, // r47:inserts
 }
 
 impl MasterChain {
@@ -64,41 +64,57 @@ impl MasterChain {
         }
         Some(MasterChain {
             effects,
-            bypass: self.bypass,
-            mix: self.mix,
-            key_id: self.key_id,
-            key: self.key,
-            midi_id: self.midi_id,
-            listener: self.listener,
+            bypass: self.bypass.clone(), // r47:inserts - boxed, as long as the room
+            mix: self.mix.clone(),
+            key_id: self.key_id.clone(),
+            key: self.key.clone(),
+            midi_id: self.midi_id.clone(),
+            listener: self.listener.clone(),
             fx_enabled: self.fx_enabled,
-            dry_line: self.dry_line,
+            dry_line: self.dry_line.clone(),
             buf_l: self.buf_l.clone(),
             buf_r: self.buf_r.clone(),
             dry_l: self.dry_l.clone(),
             dry_r: self.dry_r.clone(),
             gr: self.gr,
-            ll_off: self.ll_off,
+            ll_off: self.ll_off.clone(),
         })
     }
 
     pub(super) fn new() -> Self {
         MasterChain {
-            effects: Vec::with_capacity(MAX_EFFECTS_PER_TRACK),
-            bypass: [false; MAX_EFFECTS_PER_TRACK],
-            mix: [1.0; MAX_EFFECTS_PER_TRACK],
-            key_id: [None; MAX_EFFECTS_PER_TRACK],
-            key: [None; MAX_EFFECTS_PER_TRACK],
-            midi_id: [None; MAX_EFFECTS_PER_TRACK],
-            listener: [None; MAX_EFFECTS_PER_TRACK],
+            effects: Vec::with_capacity(crate::chain_room::START_CHAIN), // r47:inserts
+            bypass: crate::chain_room::per_insert(false, crate::chain_room::START_CHAIN), // r47:inserts
+            mix: crate::chain_room::per_insert(1.0, crate::chain_room::START_CHAIN), // r47:inserts
+            key_id: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
+            key: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
+            midi_id: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
+            listener: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
             fx_enabled: true,
-            dry_line: [None; MAX_EFFECTS_PER_TRACK],
+            dry_line: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
             buf_l: vec![0.0; PASS_FRAMES],
             buf_r: vec![0.0; PASS_FRAMES],
             dry_l: vec![0.0; PASS_FRAMES],
             dry_r: vec![0.0; PASS_FRAMES],
             gr: 0.0,
-            ll_off: [false; MAX_EFFECTS_PER_TRACK],
+            ll_off: crate::chain_room::per_insert(false, crate::chain_room::START_CHAIN), // r47:inserts
         }
+    }
+
+    /// r47:inserts - take `room`'s longer per-insert state (ADR 0181), carrying what the
+    /// chain holds; `room` ends holding the old state, to be handed back. Allocation-free.
+    pub(crate) fn adopt(&mut self, room: &mut crate::chain_room::SlotRoom) {
+        use crate::chain_room::{carry, carry_units};
+        let n = self.effects.len();
+        carry(&mut self.bypass, &mut room.bypass, n);
+        carry(&mut self.mix, &mut room.mix, n);
+        carry(&mut self.key_id, &mut room.key_id, n);
+        carry(&mut self.key, &mut room.key, n);
+        carry(&mut self.midi_id, &mut room.midi_id, n);
+        carry(&mut self.listener, &mut room.listener, n);
+        carry(&mut self.dry_line, &mut room.dry_line, n);
+        carry(&mut self.ll_off, &mut room.ll_off, n);
+        carry_units(&mut self.effects, &mut room.effects);
     }
 
     /// The chain's latency: every insert's, bypassed or not (soft bypass keeps it).
@@ -139,20 +155,20 @@ impl Processor {
     pub(super) fn install_master(&mut self, snapshot: &Snapshot) {
         self.scratch_effects.clear();
         // The hard bypass goes with its unit (review 2), as on a strip.
-        let mut was_off = [(cantus_core::EffectId(u64::MAX), false); MAX_EFFECTS_PER_TRACK];
-        for (i, e) in self
-            .master
-            .effects
-            .iter()
-            .enumerate()
-            .take(MAX_EFFECTS_PER_TRACK)
-        {
-            was_off[i] = (e.id, self.master.ll_off[i]);
+        // r47:inserts - kept in the processor's scratch, as long as the chain room.
+        let mut was_off = std::mem::take(&mut self.scratch_off);
+        was_off.clear();
+        for (i, e) in self.master.effects.iter().enumerate() {
+            if was_off.len() < was_off.capacity() {
+                was_off.push((e.id, self.master.ll_off[i]));
+            }
         }
         while let Some(e) = self.master.effects.pop() {
             self.scratch_effects.push(e);
         }
-        for want in snapshot.master_effects.iter().take(MAX_EFFECTS_PER_TRACK) {
+        // r47:inserts - as many as the room holds (the snapshot waited for room until then).
+        let room = self.master.bypass.len();
+        for want in snapshot.master_effects.iter().take(room) {
             let found = self.take_effect(want);
             match found {
                 Some(mut unit) => {
@@ -172,11 +188,12 @@ impl Processor {
                 None => self.stats.dropped_events += 1,
             }
         }
+        self.scratch_off = was_off; // r47:inserts
         while let Some(e) = self.scratch_effects.pop() {
             self.dispose_effect(e);
         }
         self.master.fx_enabled = snapshot.master_fx_enabled;
-        for i in 0..MAX_EFFECTS_PER_TRACK {
+        for i in 0..self.master.key.len() {
             let k = if i < self.master.effects.len() {
                 self.master.key_id[i].and_then(|id| self.strip_slot_for(id))
             } else {
@@ -201,7 +218,7 @@ impl Processor {
         master: usize,
     ) -> usize {
         let mut ahead = master as u64;
-        self.master.listener = [None; MAX_EFFECTS_PER_TRACK];
+        self.master.listener.fill(None); // r47:inserts
         for i in 0..self.master.effects.len() {
             let (effect, latency) = {
                 let e = &self.master.effects[i];

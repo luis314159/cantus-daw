@@ -26,7 +26,7 @@
 //! file could hold) is lost too, because the serial engine added it after the strip had
 //! already been mixed.
 
-use crate::messages::{MAX_EFFECTS_PER_TRACK, MAX_SENDS_PER_STRIP, MAX_STRIPS, MAX_TRACKS};
+use crate::messages::{MAX_SENDS_PER_STRIP, MAX_STRIPS, MAX_TRACKS};
 use cantus_core::Snapshot;
 
 #[path = "plan_compile.rs"]
@@ -40,8 +40,13 @@ const MAX_INPUTS: usize = MAX_TRACKS + MAX_STRIPS * (1 + MAX_SENDS_PER_STRIP);
 /// Dependencies: the audio inputs, plus a key and a note source per insert, plus a tap's
 /// wait for its source (ADR 0100, r37:drums).
 /// r41:fides-input — and a track's wait for the strip its instrument hears (ADR 0154).
-const MAX_EDGES: usize =
-    MAX_INPUTS + (MAX_STRIPS + 1) * MAX_EFFECTS_PER_TRACK * 2 + MAX_TRACKS + MAX_TRACKS;
+/// r47:inserts - the room a plan starts with, ten inserts a chain (ADR 0181); a plan for a
+/// song with more keyed or listening inserts grows when it is compiled, off the audio
+/// thread, and one compiled in place has the same routing, so the same room.
+const MAX_EDGES: usize = MAX_INPUTS
+    + (MAX_STRIPS + 1) * crate::chain_room::START_CHAIN * 2
+    + MAX_TRACKS
+    + MAX_TRACKS;
 /// Not in the order.
 const NONE: u16 = u16::MAX;
 

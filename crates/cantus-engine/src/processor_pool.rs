@@ -355,7 +355,7 @@ impl Processor {
                     Job::Strip { slot } => {
                         let s = slot as usize;
                         let mut ns = self.prof.block_ns(Node::Strip(s));
-                        for i in 0..MAX_EFFECTS_PER_TRACK {
+                        for i in 0..crate::profile::PROFILE_INSERTS {
                             ns += self.prof.block_ns(Node::Insert(s, i));
                         }
                         ema(&mut self.strip_cost[s], ns as f32);
