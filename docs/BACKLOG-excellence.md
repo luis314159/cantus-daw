@@ -3392,6 +3392,52 @@ He asked about pasting preset rhythms and saving rhythms to repeat blocks. In or
 55. **Articulations grouped under their piece:** a parent row that folds, as Superior Drummer does. The owner may want a mock-up first.
     - *Round 46 (`drum-song`, ADR 0179):* built — a row per piece that folds, option A's marks, the stroke brush, a setting; the owner's answers to the mock-up pending (`docs/round46/drum-song/`).
 
+## 6o. Design first, then code (the owner, 2026-12-08)
+
+The owner, looking at round 47's mock-ups of the drum grid's *Repeat notes* card and the
+insert panel: *"hacer esta pantalla (notas de la batería y plugins) mejor, rediseñarla bien…
+quisiera que diseñemos con alguna herramienta y luego ese diseño copiarlo al código y no
+directamente en código, así se sesgará menos y quedará más profesional, cómo se diseña en
+equipos profesionales"*; the same for the transport's buttons and the arrangement's; a better
+mixer proposed; *"no importa si es mucho trabajo, podemos hacer elementos a mano (como hace FL
+Studio), pero el chiste es que se vea excelente, con una calidad inigualable en el mercado"*.
+
+**Why:** every screen so far was designed *in code* (the kit's painters, `shoot` renders). What
+is easy to draw with the painters biases the design. Professional teams design first in a
+visual tool, review and iterate there, then build to the approved design and check the build
+against it.
+
+57. **The process** (how professional product teams work), set up before the screens below:
+    - **A design tool** where screens are drawn freely at their real size, not in code: Figma
+      (the industry standard; Dev Mode gives exact measures and exports) or Penpot (open
+      source, SVG-native, self-hostable). Files and exports stay out of git until the
+      repository's public rules are checked (`docs/BETA.md`); the approved PNG/SVG of each
+      screen is kept with the round's docs.
+    - **A design system first:** tokens (every theme's colours, type sizes, spacing, radii,
+      strokes, shadows) taken from `kit/` and the themes, and the components drawn once with
+      their variants and states (rest, hover, pressed, on, disabled, focused): buttons, toggles,
+      segmented choices, knobs, faders, fields, menus, cards, tabs, slots.
+    - **Screens from those components**, several directions side by side, compared with FL
+      Studio, Ableton, Bitwig, Logic and Studio One at the same scale; the owner chooses.
+    - **Hand-off:** each approved screen with its measures, states and assets (icons as SVG,
+      hand-drawn elements as vector paths); then built in the kit to that spec.
+    - **Visual QA:** a tool renders the built screen (`shoot`) at the design's size and overlays
+      or diffs it against the approved design; a screen is done when they match (to a stated
+      tolerance) and the owner accepts it.
+58. **The drum grid and its cards** (round 47's *Repeat notes*, row feel and technique menus;
+    the grid, its rows and lanes): redesigned in the tool, then built.
+59. **The insert panel and the strip's input row** (round 47's panel, ADR 0181 §6): redesigned
+    in the tool, then built.
+60. **The transport's buttons** — play, stop, record, loop and every control in that section
+    (metronome, count-in, tempo, the clock, the modes) — designed as one family, each in all its
+    states, then built.
+61. **The arrangement's buttons** (its toolbar, tools, snap, zoom and lane controls), the same
+    way.
+62. **The mixer, redesigned:** a proposal in the tool — the strip, its meters and fader, the
+    insert and send areas, the master — measured against FL's mixer (the owner's reference,
+    feature by feature) and the best of the others; elements drawn by hand where that gives the
+    quality (as FL does).
+
 ## 7. AI (research done in round 20: `research/ai/`)
 
 Phase A tools foundation → B an MCP server → C the assistant panel → D local audio
