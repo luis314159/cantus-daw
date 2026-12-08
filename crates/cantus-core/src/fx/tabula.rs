@@ -605,6 +605,8 @@ mod tests {
                     | EffectKind::Glitch
                     // fxc:contract (Purus is a pedal since its phase B)
                     | EffectKind::Reference
+                    // r47:recorder — a recorder is a strip's, never a pedal's.
+                    | EffectKind::Recorder
             ) {
                 assert!(pedal_allowed(k), "{k:?}");
             }
