@@ -377,3 +377,37 @@ fn stem_names_are_numbered_and_safe_on_every_file_system() {
     assert_eq!(stem_file_name(0, "Master"), "00 Master.wav");
     assert_eq!(stem_file_name(7, "Pads..."), "07 Pads.wav");
 }
+
+/// r47:inserts — a strip sent straight to the interface's outputs (ADR 0181 §7) is, in a
+/// mixdown, summed into the master as if it went there; its own stem is that strip's file,
+/// and the stems still add up to the master exactly.
+#[test]
+fn a_strip_on_a_device_output_is_its_own_stem_and_in_the_master() {
+    let mut p = routed_project();
+    let lead = p.tracks[0].strip.unwrap();
+    let on_master = render_stems(
+        Arc::new(Snapshot::compile(&p, 1)),
+        &opts(512),
+        &every_stem(&p),
+    )
+    .unwrap();
+    p.strip_mut(lead).unwrap().device_out = Some(DeviceOut::stereo(2));
+    let on_device = render_stems(
+        Arc::new(Snapshot::compile(&p, 1)),
+        &opts(512),
+        &every_stem(&p),
+    )
+    .unwrap();
+    for (a, b) in on_master.iter().zip(&on_device) {
+        assert_eq!(a.samples, b.samples, "{}", a.spec.file_name);
+    }
+    let i = p.strip_index(lead).unwrap();
+    let own = on_device
+        .iter()
+        .find(|s| s.spec.source == StemSource::Strip(i))
+        .unwrap();
+    assert!(!own.silent, "its own stem");
+    let (sum, master) = sum_to_master(&p, &on_device);
+    assert_eq!(sum, master, "and the stems add up to the master");
+    assert_eq!(master, render_of(&p), "the master stem is the mixdown");
+}

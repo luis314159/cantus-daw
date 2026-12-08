@@ -1700,3 +1700,12 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   *Canales y ruteo…*: el tuyo gana y los demás siguen siendo los del driver. Con WASAPI no hay
   nombres por canal: debe decir solo «Ent 1». **Por qué**: probado con un dispositivo simulado
   que da nombres como los da `ASIOGetChannelInfo`; los nombres reales solo los da tu driver.
+- [ ] **Un canal directo a una salida de tu interfaz.** Con tu interfaz conectada (su driver
+  ASIO de fábrica; nunca uno cuya interfaz esté desconectada) y al menos cuatro salidas: en el
+  pie del panel de inserciones de un canal con sonido, abre *Salida* y elige el par 3-4 (con
+  el nombre que le da tu interfaz, si lo da). ¿Suena ese canal solo por las salidas 3-4 y el
+  resto de la mezcla por las principales, sin retraso audible entre ambas (pon un limitador en
+  el máster y compara con un clic)? Elige luego *Máster*: vuelve a la mezcla. Con una interfaz
+  de solo dos salidas, el campo debe decir «Sal 3-4 → Máster» y el canal debe oírse por el
+  máster. **Por qué**: probado con un dispositivo simulado de ocho salidas; el tiempo real con
+  tus salidas solo lo confirma tu interfaz.

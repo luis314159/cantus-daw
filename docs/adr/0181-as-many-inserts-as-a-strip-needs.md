@@ -129,6 +129,50 @@ Mock-ups in `docs/round47/inserts/`: the panel growing slot by slot (*Grow*, wit
 Labelled (A) input rows) and the original ten-slot panel. Both are settings
 (`MoreLooks::insert_slots`, `MoreLooks::input_row`); his pick becomes the default.
 
+### 7. A strip straight to the interface's outputs (the owner, 2026-12-08: «Añádelo»)
+
+FL's insert output selector sends a strip to the master, another strip, or one of the
+interface's outputs; Cantus's strip could only reach the master or a strip (only the master
+picked a hardware pair, *Channels & routing ▸ main / cue*). Now:
+
+- **The model:** `MixerStrip::device_out: Option<DeviceOut>` — a stereo pair or a mono
+  channel (`first`, `stereo`; at most the 256th output) — beside `output`, in **schema 101**
+  (this round's slot; the migration writes nothing, an older file has none). With one, the
+  strip plays there and `output` is ignored (the snapshot carries the master as its output:
+  where it falls back). `SetStripDeviceOut` has its exact inverse and its own undo-fuzz arm
+  crossing `SetStripOutput`; the menu's pick is one undo step that clears the other route.
+  A VCA has none; cycles cannot arise (an output is a sink).
+- **The engine** (`processor_outs.rs`): the strip stays the master's input in the plan, so
+  the graph and the pool are untouched. On a device that has the output, the master's gather
+  leaves it out and the master's pass adds its sum there **after** the master strip and the
+  click (neither the master fader nor the mix recorder touches it); several strips to one
+  output sum in processing order; a mono output takes `(L + R) / 2`. Delay compensation plans
+  its output edge to the master's arrival **plus the master chain's latency**, so it leaves
+  with what the master plays; when it is the latest path the master waits for it. The output
+  callback moves the master off 1–2 afterwards (`routing::route`): a strip into 1–2 while the
+  master plays on another pair is kept aside in a buffer the device's processor gets before
+  it starts (`prepare_device_outs`, 64 KB) and added after that move. Nothing allocates on the
+  audio thread (`rt_memory::strips_into_device_outputs_never_allocate`).
+- **A device without the output** (fewer channels; the processor learns its count each
+  block and re-plans when it changes): the strip plays on the master, never silence, counted
+  in `EngineStats::outputs_fallen`; the menus show *Out 9-10 → Master* with a tip that says
+  why.
+- **Names:** the user's own output names from *Channels & routing…*, else the driver's
+  (ASIO's `ASIOGetChannelInfo` for outputs, the same CANTUS PATCH as the inputs', never
+  loading a driver), else *Out n*.
+- **Mixdown and stems:** an offline render plays two channels, so a strip on a device output
+  is **summed into the master** as if it went there (`device_outs::the_mixdown_…`: to the bit
+  against the engine on a two-output device). Its own file is the existing *Export ▸ Stems*
+  strip stem (`stems::a_strip_on_a_device_output_is_its_own_stem_and_in_the_master`), so no
+  new export option is needed.
+- **The menu** at the foot of the insert panel and in the inspector (`views/strip_outs.rs`):
+  *Master*, the strips, then *‹interface› · stereo* over the pairs and *‹interface› · mono*
+  over each channel, a taken output dimmed with the strip that takes it (sharing allowed, it
+  sums). In today's kit: the panel's look is paused for its redesign.
+- **Agents:** `get_strip_outputs` (the same list, with kind, channels, `taken_by` and whether
+  the strip has fallen back) and `set_strip_output` (an index, `"master"`, a label or the
+  channels), one undo step.
+
 ## Consequences
 
 - A chain is as long as the user needs it; the engine's cost grows only with the longest chain
@@ -136,6 +180,8 @@ Labelled (A) input rows) and the original ten-slot panel. Both are settings
 - Projects with long chains do not open in beta.22 or earlier (they would have mis-played).
 - The profiler times and blames every insert in its own place, at any length; its memory grows
   with the chains' room (≈ 1.7 MB at 32 places, ≈ 14 MB at the 256 bound).
+- A strip may leave the interface on its own outputs (§7), in time with the master; in a
+  mixdown it is part of the master and its own stem.
 - CoreAudio's per-element names (`kAudioObjectPropertyElementName`) and JACK's port aliases are
   not read: cpal does not expose them and this machine cannot build or test macOS. They are
   the next step when a Mac is at hand.
@@ -152,7 +198,13 @@ Labelled (A) input rows) and the original ten-slot panel. Both are settings
 - `cantus-engine/tests/profile.rs::the_twentieth_of_thirty_two_inserts_is_timed_and_blamed_at_twenty`
   (serial with the room sent as the app sends it; on the pool with it held here).
 - `cantus-engine/tests/input_names.rs`; `audio_setup::names` unit test (the user's name wins).
-- `cantus-project/tests/dawproject_long_chain.rs`, `long_chain_file.rs`.
+- `cantus-project/tests/dawproject_long_chain.rs`, `long_chain_file.rs` (the v101 fixture's
+  strip on outputs 3-4).
+- `cantus-engine/tests/device_outs.rs`: nothing routed changes no sample; two strips on 3-4 sum
+  to the sample; compensation with the master's latency and the master waiting; the fallback;
+  the mixdown; outputs 1-2 past the routing. `stems.rs`, `rt_memory.rs`, the device-out undo
+  fuzz, and `cantus-ui/tests/inserts_outputs_e2e.rs` (through `CantusApp::assemble` on a fake
+  eight-output interface: the menu, the command, the engine, the fallback, the MCP tools).
 - `cantus-ui/tests/inserts_long_e2e.rs` (paste and duplicate past ten by the mixer's menus),
   `inserts_agent_inputs.rs` (the MCP tools through `CantusApp::assemble`, `set_track`'s input
   and offset in one undo step with its gain).

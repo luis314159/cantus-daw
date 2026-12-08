@@ -2,3 +2,11 @@
 # Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.
 inserts.add = Add an effect
 inserts.empty_tip = An empty slot: click to choose an effect; it goes at the end of the chain, and a new empty slot follows it.
+# r47:inserts - a strip straight to the interface's outputs (ADR 0181 §7)
+cmd.set_strip_device_out = send a strip to an interface output
+inserts.out.device = Interface
+inserts.out.mono = Out {n}
+inserts.out.pair = Out {a}-{b}
+inserts.out.fallen_short = {out} → Master
+inserts.out.fallen = {out} is not on this interface ({n} outputs): the strip plays on the master until an interface with that output is in use.
+inserts.ai.output = Send {strip} to {output}

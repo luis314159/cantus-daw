@@ -51,7 +51,7 @@ pub enum MenuId {
 enum Choice {
     Instrument(Box<InstrumentSpec>),
     Route(Option<StripId>),
-    Output(Option<StripId>),
+    Output(crate::views::strip_outs::Target), // r47:inserts — a device output too
     AddEffect(EffectKind),
     Open,
     Up,
@@ -276,23 +276,36 @@ fn build(id: MenuId, app: &CantusApp) -> Vec<Entry> {
                 ));
             }
         }
+        // r47:inserts — the master, the strips, then the interface's outputs grouped as the
+        // input menu groups its inputs (ADR 0181 §7); a taken one names its strip.
         MenuId::Output(me) => {
-            let cur = p.strip(me).and_then(|s| s.output);
-            out.push(act(
-                Label::Key("mixer.master"),
-                radio(cur.is_none()),
-                Choice::Output(None),
-            ));
-            for s in p
-                .strips
-                .iter()
-                .filter(|s| s.id != me && !p.routing_would_cycle(me, Some(s.id)))
-            {
-                out.push(act(
-                    Label::Text(strip_entry(app, s.id)),
-                    radio(cur == Some(s.id)),
-                    Choice::Output(Some(s.id)),
-                ));
+            use crate::views::strip_outs::{self, Row, Target};
+            for row in strip_outs::rows(app, me, app.engine.output_channel_count()) {
+                match row {
+                    Row::Band(text) => out.push(Entry {
+                        label: Label::Text(text),
+                        check: Check::None,
+                        enabled: false,
+                        band: true,
+                        choice: None,
+                        key: None,
+                    }),
+                    Row::Pick {
+                        target,
+                        label,
+                        taken,
+                        current,
+                    } => {
+                        let label = match target {
+                            Target::Master => Label::Key("mixer.master"),
+                            Target::Strip(s) => Label::Text(strip_entry(app, s)),
+                            Target::Device(_) => Label::Text(label),
+                        };
+                        let mut e = act(label, radio(current), Choice::Output(target));
+                        e.key = taken;
+                        out.push(e);
+                    }
+                }
             }
         }
         MenuId::AddInsert(_) => {
@@ -730,8 +743,10 @@ fn choose(st: &mut Inspector, app: &mut CantusApp, id: MenuId, c: Choice) {
                 app.route_track(t, strip);
             }
         }
-        (MenuId::Output(me), Choice::Output(output)) => {
-            app.exec(Command::SetStripOutput { id: me, output });
+        (MenuId::Output(me), Choice::Output(to)) => {
+            if let Some(c) = crate::views::strip_outs::command(app.project(), me, to) {
+                app.exec(c);
+            }
         }
         (MenuId::AddInsert(strip), Choice::AddEffect(kind)) => app.add_effect(strip, kind),
         (MenuId::AddInsert(strip), Choice::Browse) => {

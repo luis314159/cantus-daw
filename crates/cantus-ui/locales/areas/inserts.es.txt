@@ -2,3 +2,11 @@
 # Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.
 inserts.add = Añadir un efecto
 inserts.empty_tip = Un hueco vacío: un clic elige un efecto; va al final de la cadena y le sigue un hueco nuevo.
+# r47:inserts - un canal directo a las salidas de la interfaz (ADR 0181 §7)
+cmd.set_strip_device_out = enviar un canal a una salida de la interfaz
+inserts.out.device = Interfaz
+inserts.out.mono = Sal {n}
+inserts.out.pair = Sal {a}-{b}
+inserts.out.fallen_short = {out} → Máster
+inserts.out.fallen = {out} no está en esta interfaz ({n} salidas): el canal suena por el máster hasta que se use una interfaz con esa salida.
+inserts.ai.output = Enviar {strip} a {output}

@@ -395,14 +395,18 @@ pub fn routing(
     sh.band("kit.inspector.routing", Function::Output, None, false, None);
     let out = ms.and_then(|m| m.output);
     let master = inserts.is_some_and(|c| c.id.is_master());
+    // r47:inserts — a device output, and whether this interface has it (ADR 0181 §7).
+    let device = ms.and_then(|m| m.device_out.map(|_| m.id));
+    let channels = app.engine.output_channel_count();
     let text = sh.fmt.get(
-        cache::key(("insp-output", ms.map(|m| m.id), master)),
+        cache::key(("insp-output", ms.map(|m| m.id), master, channels)),
         app.bus.revision() ^ ((crate::i18n::locale() as u64) << 60),
-        |b| match out {
-            Some(o) => super::strip_label(app, o, b),
+        |b| match (device, out) {
+            (Some(id), _) => b.push_str(&crate::views::strip_outs::value(app, id).0),
+            (None, Some(o)) => super::strip_label(app, o, b),
             // The master goes to the audio device.
-            None if master => b.push_str(&crate::i18n::t("master.output")),
-            None => b.push_str(&crate::i18n::t("mixer.master")),
+            (None, None) if master => b.push_str(&crate::i18n::t("master.output")),
+            (None, None) => b.push_str(&crate::i18n::t("mixer.master")),
         },
     );
     let text = sheet::name(text);
