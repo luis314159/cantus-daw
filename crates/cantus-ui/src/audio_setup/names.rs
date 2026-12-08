@@ -21,6 +21,20 @@ pub fn set_inputs(names: &[String]) {
     });
 }
 
+/// r47:inserts — the names the menus read (ADR 0181): the user's own from *Channels &
+/// routing…* where set, else the interface's own as its driver gives them (ASIO's channel
+/// names), else none — never an invented one ("In n" is the menus' own word).
+pub fn merged(user: &[String], driver: &[String]) -> Vec<String> {
+    let n = user.len().max(driver.len());
+    (0..n)
+        .map(|i| {
+            let own = user.get(i).map(|s| s.trim()).filter(|s| !s.is_empty());
+            let drv = driver.get(i).map(|s| s.trim()).filter(|s| !s.is_empty());
+            own.or(drv).unwrap_or_default().to_string()
+        })
+        .collect()
+}
+
 /// Write input channel `first` (and `first + 1` for a pair) by name into `b`, when named.
 /// A pair whose two channels are named alike ("Keys L", "Keys R") or only one is named
 /// shows that name; two different names show both ("Mic / Guitar"). Returns whether it
@@ -61,4 +75,23 @@ pub fn write_input(first: usize, stereo: bool, b: &mut String) -> bool {
             (None, None) => false,
         }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// r47:inserts — the user's own name wins, the driver's fills the rest, none is invented.
+    #[test]
+    fn the_users_name_wins_and_the_drivers_fills_the_rest() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let user = s(&["Vocal", "", "  "]);
+        let driver = s(&["Analog In 1", "Analog In 2", "", "Hi-Z 4"]);
+        assert_eq!(
+            merged(&user, &driver),
+            s(&["Vocal", "Analog In 2", "", "Hi-Z 4"])
+        );
+        assert_eq!(merged(&[], &[]), Vec::<String>::new());
+        assert_eq!(merged(&user, &[]), s(&["Vocal", "", ""]));
+    }
 }

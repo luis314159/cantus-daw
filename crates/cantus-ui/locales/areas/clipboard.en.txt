@@ -23,5 +23,5 @@ inserts.menu.copy_chain = Copy chain
 inserts.menu.paste = Paste inserts
 inserts.copied_one = Insert copied
 inserts.copied_chain = {n} inserts copied
-inserts.full = A chain holds 10 inserts: what did not fit was left out
+inserts.full = A chain holds at most 256 inserts: what did not fit was left out
 cmd.paste_inserts = paste inserts

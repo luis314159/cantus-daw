@@ -31,7 +31,7 @@ routing.refusal.from_master = El máster va al dispositivo de audio, no a un can
 routing.refusal.send_to_master = Todo canal ya llega al máster por su salida
 routing.refusal.itself = Un canal no puede enrutarse a sí mismo
 routing.refusal.loop = Haría un bucle: {through} ya alimenta a {from}
-routing.refusal.no_room = Sin espacio: 16 envíos, o 10 efectos y ninguno que enlazar
+routing.refusal.no_room = Sin espacio: 16 envíos, o una cadena de 256 efectos y ninguno que enlazar
 routing.refusal.not_keyable = Este efecto no admite cadena lateral
 routing.refusal.already_there = Esa ruta ya existe
 # The route menu (views/route_menu.rs): one menu for a route wherever it shows.

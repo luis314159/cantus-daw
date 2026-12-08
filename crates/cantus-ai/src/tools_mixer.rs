@@ -364,7 +364,7 @@ pub fn add_effect_schema() -> Value {
             "strip_id": args::s_strip("The strip to put it on"),
             "track_id": s_id("Or: the strip this track plays through."),
             "kind": kind_schema(),
-            "index": {"type": "integer", "minimum": 0, "maximum": MAX_INSERTS - 1, "description": "Its place in the chain (0 first); left out, the end."},
+            "index": {"type": "integer", "minimum": 0, "maximum": MAX_INSERTS - 1, "description": "Its place in the chain (0 first); left out, the end. A chain has no fixed length (r47:inserts): past the last, the end."},
             "neutral": {"type": "boolean", "default": false, "description": "Start at its neutral defaults instead of its starting preset (effects load a musical starting preset on insert, as in the app)."},
             "params": params_schema(),
             "mix": {"type": "number", "minimum": 0, "maximum": 1, "description": "The slot's dry/wet, 0 dry … 1 all effect (default 1)."},
@@ -387,8 +387,9 @@ pub fn add_effect(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
     })?;
     let chain = p.effects_of(host).map_or(0, |c| c.len());
     if chain >= MAX_INSERTS {
+        // r47:inserts — only the sanity bound (ADR 0181): a chain grows as it is needed.
         return Err(ToolError::Refused(format!(
-            "the strip already has {MAX_INSERTS} inserts, the most it can hold"
+            "the strip already has {MAX_INSERTS} inserts, the sanity bound of a chain"
         )));
     }
     let index = a

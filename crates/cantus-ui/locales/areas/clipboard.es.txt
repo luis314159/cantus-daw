@@ -23,5 +23,5 @@ inserts.menu.copy_chain = Copiar cadena
 inserts.menu.paste = Pegar insertos
 inserts.copied_one = Inserto copiado
 inserts.copied_chain = {n} insertos copiados
-inserts.full = Una cadena tiene 10 insertos: lo que no cabía se quedó fuera
+inserts.full = Una cadena admite hasta 256 insertos: lo que no cabía se quedó fuera
 cmd.paste_inserts = pegar insertos
