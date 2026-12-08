@@ -603,3 +603,128 @@ fn a_captured_hi_hat_pedal_reaches_a_hosted_kit_as_the_drummer_played_it() {
         .iter()
         .all(|&t| held_at(t).is_some_and(|v| (v - 1.0).abs() < 1e-5)));
 }
+
+/// `p`'s first track played live by a stand-in for its kit (a Tympanum track: `hat_map`
+/// reads its spec): `msgs` (CC number, value) sent one a block, what the kit was sent.
+fn live(p: &Project, msgs: &[(u8, u8)]) -> Vec<(Controller, f32)> {
+    let log = Arc::new(Mutex::new(Log::default()));
+    let (mut tx, rx_engine) = rtrb::RingBuffer::<EngineMessage>::new(64);
+    let (tx_engine, mut rx) = rtrb::RingBuffer::<EngineEvent>::new(4096);
+    let (mut midi_tx, midi_rx) = rtrb::RingBuffer::<MidiEvent>::new(256);
+    let mut proc = Processor::new(SR, rx_engine, tx_engine, midi_rx);
+    let track = p.tracks[0].id;
+    tx.push(EngineMessage::AddInstrument(Box::new(NativeUnit {
+        track,
+        kind: UnitKind::Native(InstrumentKind::AcousticDrums),
+        serial: 1,
+        unit: Box::new(Kit {
+            log: log.clone(),
+            at: 0,
+        }),
+        automation: Default::default(),
+    })))
+    .unwrap();
+    tx.push(EngineMessage::SetSnapshot(Arc::new(Snapshot::compile(
+        p, 1,
+    ))))
+    .unwrap();
+    tx.push(EngineMessage::SetLiveTrack(Some(track))).unwrap();
+    let mut buf = vec![0f32; 256];
+    proc.process(&mut buf, 2);
+    for &(cc, v) in msgs {
+        midi_tx
+            .push(MidiEvent {
+                status: 0xB9,
+                data1: cc,
+                data2: v,
+            })
+            .unwrap();
+        proc.process(&mut buf, 2);
+        while rx.pop().is_ok() {}
+    }
+    let out = log
+        .lock()
+        .unwrap()
+        .controls
+        .iter()
+        .map(|c| (c.1, c.2))
+        .collect();
+    out
+}
+
+#[test]
+fn a_pedal_played_live_reaches_tympanum_as_the_same_pedal_recorded() {
+    // A TD-style pedal (CC 4: 90 closed, 0 open) into Tympanum, the feel naming its scale.
+    let td = HatCc {
+        cc: 4,
+        closed: 90,
+        open: 0,
+    };
+    let stream = [(4u8, 90u8), (4, 45), (4, 0), (4, 18), (4, 90)];
+    let mut p = groove(tympanum(), None);
+    p.tracks[0].clips.clear();
+    let track = p.tracks[0].id;
+    let mut feel = DrumFeel::new(track);
+    feel.hat = Some(td);
+    set_feel(&mut p, feel.clone());
+    let heard = live(&p, &stream);
+    let openness: Vec<f32> = heard
+        .iter()
+        .filter(|c| c.0 == Controller::Cc(4))
+        .map(|c| c.1)
+        .collect();
+    assert_eq!(openness.len(), stream.len(), "{heard:?}");
+    // The same stream recorded (as the take stores it: `hat_in`) and played back.
+    let recorded: Vec<(Ticks, LaneKind, f32)> = stream
+        .iter()
+        .enumerate()
+        .map(|(i, &(cc, v))| {
+            let (k, x) = cantus_core::drumfeel::hat_in(
+                &p.tracks[0],
+                Some(&feel),
+                LaneKind::Cc(cc),
+                f32::from(v) / 127.0,
+            );
+            (Ticks(i as i64 * 240), k, x)
+        })
+        .collect();
+    let mut c = p.make_clip("Take", Ticks::ZERO, Ticks::beats(4));
+    c.lanes = cantus_core::clip_lanes::edit::lanes_from_messages(&recorded);
+    p.tracks[0].clips.push(c);
+    let s = Snapshot::compile(&p, 1);
+    let played: Vec<f32> = s.tracks[0]
+        .controls
+        .iter()
+        .filter(|c| c.kind == LaneKind::Cc(4))
+        .map(|c| c.value)
+        .collect();
+    for (k, o) in openness.iter().enumerate() {
+        let at = Ticks(k as i64 * 240);
+        let back = s.tracks[0]
+            .controls
+            .iter()
+            .filter(|c| c.kind == LaneKind::Cc(4) && c.tick <= at)
+            .last()
+            .unwrap()
+            .value;
+        assert!(
+            (o - back).abs() < 1e-6,
+            "live {o} recorded {back} ({played:?})"
+        );
+    }
+    // Closed is closed, open open, on Tympanum's own scale (0 closed … 1 open).
+    assert!(openness[0].abs() < 1e-6 && (openness[2] - 1.0).abs() < 1e-6);
+    assert!((openness[1] - 0.5).abs() < 1e-6 && (openness[3] - 0.8).abs() < 1e-6);
+    // A hosted kit on the same map hears its pedal as it came: nothing converted.
+    let mut h = groove(sampler(), None);
+    h.tracks[0].clips.clear();
+    let ht = h.tracks[0].id;
+    let mut hf = DrumFeel::new(ht);
+    hf.hat = Some(td);
+    set_feel(&mut h, hf);
+    assert!(Snapshot::compile(&h, 1).tracks[0].live_hat.is_none());
+    assert_eq!(
+        Snapshot::compile(&p, 1).tracks[0].live_controller(7, 0.5),
+        None
+    );
+}

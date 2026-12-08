@@ -496,6 +496,8 @@ impl Processor {
                         {
                             continue;
                         }
+                        // r47:drummer (ADR 0183) — a kit's hi-hat pedal as it hears it.
+                        let (c, v) = self.live_hat(t, &ev).unwrap_or((c, v));
                         if let Some(slot) = t.and_then(|t| self.slot_for(t)) {
                             if let Some(mut s) = self.nodes.track(slot) {
                                 s.controller(c, v);
@@ -517,6 +519,30 @@ impl Processor {
             }
             _ => {}
         }
+    }
+
+    /// r47:drummer (ADR 0183) — a CC played live into `track`, when it is its kit's hi-hat
+    /// pedal on another scale: the controller and value the kit hears (live = recorded,
+    /// `TrackSnapshot::live_controller`). Read in place: no allocation.
+    fn live_hat(
+        &self,
+        track: Option<TrackId>,
+        ev: &MidiEvent,
+    ) -> Option<(crate::inst::Controller, f32)> {
+        if ev.status & 0xF0 != 0xB0 {
+            return None;
+        }
+        let t = self
+            .snapshot
+            .as_ref()?
+            .tracks
+            .iter()
+            .find(|s| Some(s.id) == track)?;
+        let (cc, v) = t.live_controller(ev.data1, f32::from(ev.data2 & 0x7F) / 127.0)?;
+        Some(super::track_controls::controller_of(
+            cantus_core::LaneKind::Cc(cc),
+            v,
+        ))
     }
 
     /// The live track and the tracks echoing it (each once), as a fixed array.

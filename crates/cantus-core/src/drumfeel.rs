@@ -348,9 +348,19 @@ pub fn hear_hat(
     }
 }
 
+/// The scale a pedal played into `track` speaks: the feel's map when it has one (a hosted
+/// kit's own scale, or — on Tympanum — the e-kit's that plays it), else Tympanum's own
+/// controller; `None` (as it came) for any other track and a plain map.
+pub fn hat_input(track: &crate::model::Track, feel: Option<&DrumFeel>) -> Option<HatCc> {
+    match feel.and_then(|f| f.hat) {
+        Some(m) => (m != HatCc::PLAIN).then_some(m),
+        None => hat_map(track, feel),
+    }
+}
+
 /// A controller message played into `track` (a take's, an imported file's) as its lanes
-/// store it: the kit's pedal — the map's controller — as the openness lane, through the
-/// map's inverse; anything else as it came.
+/// store it: the pedal — the input map's controller ([`hat_input`]) — as the openness lane,
+/// through the map's inverse; anything else as it came.
 pub fn hat_in(
     track: &crate::model::Track,
     feel: Option<&DrumFeel>,
@@ -358,10 +368,19 @@ pub fn hat_in(
     value: f32,
 ) -> (crate::clip_lanes::LaneKind, f32) {
     use crate::clip_lanes::LaneKind;
-    match hat_map(track, feel) {
+    match hat_input(track, feel) {
         Some(m) if kind == LaneKind::Cc(m.cc) => (LaneKind::Cc(OPENNESS_CC), m.openness(value)),
         _ => (kind, value),
     }
+}
+
+/// How a pedal played live reaches `track`'s kit, as a recorded one would (live = recorded):
+/// read on the input map ([`hat_input`]), sent on the kit's ([`hat_map`], or CC 4 as drawn).
+/// `None` when the two are one map — a hosted kit hears its own pedal as it came.
+pub fn live_hat(track: &crate::model::Track, feel: Option<&DrumFeel>) -> Option<(HatCc, HatCc)> {
+    let input = hat_input(track, feel)?;
+    let output = hat_map(track, feel).unwrap_or(HatCc::PLAIN);
+    (input != output).then_some((input, output))
 }
 
 /// Where the mapped controller rests — a closed hi-hat, on the kit's own scale — when the

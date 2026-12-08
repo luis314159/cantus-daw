@@ -78,6 +78,9 @@ pub struct TrackSnapshot {
     ///
     /// [`LaneKind::rest`]: crate::clip_lanes::LaneKind::rest
     pub control_rest: Option<(crate::clip_lanes::LaneKind, f32)>,
+    /// r47:drummer — a hi-hat pedal played live, read on its input map and sent on the kit's
+    /// (`drumfeel::live_hat`): what [`TrackSnapshot::live_controller`] converts.
+    pub live_hat: Option<(crate::drumfeel::HatCc, crate::drumfeel::HatCc)>,
     /// Per-note expression (ADR 0080), sorted by tick; empty when no note has any. // r33:mpe
     pub expr: Vec<crate::model::note_expr::compile::ExprEvent>, // r33:mpe
     /// How many lanes the instrument offers. Carried so the meter and the stats can say
@@ -195,6 +198,14 @@ impl TrackSnapshot {
             Some((k, v)) if k == kind => v,
             _ => kind.rest(),
         }
+    }
+
+    /// r47:drummer — a live controller (`cc`, `value` 0…1) as this track's kit hears it: the
+    /// hi-hat pedal moved from the e-kit's scale to the kit's, as a recorded pedal is; `None`
+    /// — send it as it came — for anything else.
+    pub fn live_controller(&self, cc: u8, value: f32) -> Option<(u8, f32)> {
+        let (input, output) = self.live_hat?;
+        (cc == input.cc).then(|| (output.cc, output.value(input.openness(value))))
     }
 
     /// Index of the first event at or after `tick` (binary search).
@@ -497,6 +508,7 @@ impl Snapshot {
                 ),
                 control_kinds: Vec::new(),
                 control_rest: crate::drumfeel::hat_rest(t, crate::drumfeel::feel_of(project, t.id)), // r47:drummer
+                live_hat: crate::drumfeel::live_hat(t, crate::drumfeel::feel_of(project, t.id)), // r47:drummer
                 expr: crate::model::note_expr::compile::compile_track(t, &project.grooves), // r33:mpe
                 lane_count: t.instrument.lanes().count(),
                 samples: Vec::new(),

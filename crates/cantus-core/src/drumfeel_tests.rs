@@ -164,3 +164,29 @@ fn a_pedal_played_in_is_stored_as_openness_through_the_tracks_map() {
     assert_eq!(k, LaneKind::Cc(2));
     assert!((v - 90.0 / 127.0).abs() < 1e-6, "rests closed");
 }
+
+#[test]
+fn on_tympanum_the_feels_map_is_the_e_kits_scale_and_tympanum_keeps_its_own() {
+    use crate::clip_lanes::LaneKind;
+    let mut p = crate::Project::new("kit");
+    let mut track = p.make_track("Drums");
+    track.instrument =
+        crate::InstrumentSpec::Native(crate::NativeSpec::new(crate::InstrumentKind::AcousticDrums));
+    // No map: Tympanum's own controller, its own scale — nothing to convert live.
+    assert_eq!(live_hat(&track, None), None);
+    let mut feel = DrumFeel::new(track.id);
+    feel.hat = Some(HatCc {
+        cc: 4,
+        closed: 90,
+        open: 0,
+    });
+    // A TD pedal: 90 is closed, stored as openness 0; sent to Tympanum at 0.
+    assert_eq!(
+        hat_in(&track, Some(&feel), LaneKind::Cc(4), 90.0 / 127.0),
+        (LaneKind::Cc(4), 0.0)
+    );
+    let (input, output) = live_hat(&track, Some(&feel)).unwrap();
+    assert_eq!((input.closed, output), (90, HatCc::PLAIN));
+    // The kit's own output stays Tympanum's: the feel's map is not sent to it.
+    assert_eq!(hat_map(&track, Some(&feel)), None);
+}
