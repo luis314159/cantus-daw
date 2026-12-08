@@ -233,8 +233,7 @@ pub fn toolbar(
     let Some(tr) = app.project().track(track) else {
         return;
     };
-    let profile =
-        cantus_core::play_profile_inst::profile_of(&tr.instrument, tr.tech_map.as_deref());
+    let profile = cantus_core::play_profile_inst::track_profile(tr); // r47:drummer
     if profile.techs.is_empty() {
         return;
     }

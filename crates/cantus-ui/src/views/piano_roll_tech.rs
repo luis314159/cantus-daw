@@ -26,9 +26,7 @@ pub fn profile(
     let p = std::sync::Arc::new(
         app.project()
             .track(track)
-            .map(|t| {
-                cantus_core::play_profile_inst::profile_of(&t.instrument, t.tech_map.as_deref())
-            })
+            .map(cantus_core::play_profile_inst::track_profile)
             .unwrap_or_else(PlayProfile::plain),
     );
     app.piano_roll.profile = Some((rev, track, p.clone()));
@@ -393,7 +391,7 @@ pub fn keep_across_tracks(
     let prof_of = |track: cantus_core::TrackId| {
         project.track(track).map(|t| {
             (
-                cantus_core::play_profile_inst::profile_of(&t.instrument, t.tech_map.as_deref()),
+                cantus_core::play_profile_inst::track_profile(t), // r47:drummer
                 t.tech_map.as_deref().cloned(),
             )
         })

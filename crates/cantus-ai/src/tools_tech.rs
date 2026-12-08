@@ -12,7 +12,7 @@ use super::args::{self, plan, Res, A};
 use super::words;
 use crate::tool::{EditPlan, Said, ToolCx, ToolError};
 use cantus_core::play_profile::{NoteTech, Param, TechId, TECHS};
-use cantus_core::play_profile_inst::{profile_of, Family, PlayProfile};
+use cantus_core::play_profile_inst::{Family, PlayProfile};
 use cantus_core::{Command, NoteId, Project, TrackId};
 use serde_json::{json, Value};
 
@@ -32,8 +32,8 @@ fn family(f: Family) -> &'static str {
 }
 
 fn profile(p: &Project, id: TrackId) -> PlayProfile {
-    let t = p.track(id).expect("checked");
-    profile_of(&t.instrument, t.tech_map.as_deref())
+    // r47:drummer — a track the user plays as a kit offers the rudiments (ADR 0183).
+    cantus_core::play_profile_inst::track_profile(p.track(id).expect("checked"))
 }
 
 /// A technique as the tools describe it.
@@ -96,6 +96,13 @@ pub fn get_play_profile(cx: &ToolCx<'_>, a: &Value) -> Res<Value> {
     }
     if !names.is_empty() {
         v["key_names"] = Value::Array(names);
+    }
+    // r47:drummer (ADR 0183) — a kit's feel: its rows, its hi-hat map, the limits.
+    if pr.family == Family::Drums
+        || pr.offers(cantus_core::play_profile::tech::FLAM)
+        || cantus_core::drumfeel::feel_of(p, id).is_some()
+    {
+        v["drum_feel"] = super::drummer::feel_json(p, id);
     }
     if let Some((lo, hi)) = pr.hidden_keys {
         v["key_switch_keys"] = json!([lo, hi]);

@@ -73,6 +73,11 @@ pub struct TrackSnapshot {
     pub controls: Vec<crate::clip_lanes::CtlEvent>,
     /// Every kind `controls` drives, once: what a seek chases and a stop puts to rest.
     pub control_kinds: Vec<crate::clip_lanes::LaneKind>,
+    /// r47:drummer — a kind whose rest is not [`LaneKind::rest`]: the hi-hat's openness heard
+    /// through a kit's map rests closed on the kit's scale (`drumfeel::hat_rest`).
+    ///
+    /// [`LaneKind::rest`]: crate::clip_lanes::LaneKind::rest
+    pub control_rest: Option<(crate::clip_lanes::LaneKind, f32)>,
     /// Per-note expression (ADR 0080), sorted by tick; empty when no note has any. // r33:mpe
     pub expr: Vec<crate::model::note_expr::compile::ExprEvent>, // r33:mpe
     /// How many lanes the instrument offers. Carried so the meter and the stats can say
@@ -183,6 +188,15 @@ impl TrackTuningSnap {
 }
 
 impl TrackSnapshot {
+    /// r47:drummer — where a controller lane of `kind` rests on this track: its own rest,
+    /// or the kit's closed hi-hat for the openness lane heard through a map.
+    pub fn rest_of(&self, kind: crate::clip_lanes::LaneKind) -> f32 {
+        match self.control_rest {
+            Some((k, v)) if k == kind => v,
+            _ => kind.rest(),
+        }
+    }
+
     /// Index of the first event at or after `tick` (binary search).
     pub fn first_event_at_or_after(&self, tick: Ticks) -> usize {
         self.events.partition_point(|e| e.tick < tick)
@@ -482,6 +496,7 @@ impl Snapshot {
                     |k| k.controls.clone(),
                 ),
                 control_kinds: Vec::new(),
+                control_rest: crate::drumfeel::hat_rest(t, crate::drumfeel::feel_of(project, t.id)), // r47:drummer
                 expr: crate::model::note_expr::compile::compile_track(t, &project.grooves), // r33:mpe
                 lane_count: t.instrument.lanes().count(),
                 samples: Vec::new(),

@@ -101,7 +101,7 @@ pub(crate) fn chase(slot: &mut TrackSlot, track: &TrackSnapshot) {
     }
     for &kind in kinds {
         if !seen[index(kind)] {
-            let (c, v) = controller_of(kind, kind.rest());
+            let (c, v) = controller_of(kind, track.rest_of(kind)); // r47:drummer
             slot.controller(c, v);
         }
     }
@@ -113,7 +113,7 @@ pub(crate) fn rest(slot: &mut TrackSlot, track: &TrackSnapshot) {
         return;
     }
     for &kind in &track.control_kinds {
-        let (c, v) = controller_of(kind, kind.rest());
+        let (c, v) = controller_of(kind, track.rest_of(kind)); // r47:drummer
         slot.controller(c, v);
     }
 }

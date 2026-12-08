@@ -113,4 +113,54 @@ fn the_hat_map_turns_openness_into_each_kits_value() {
         open: 0,
     };
     assert!((td.value(0.0) - 90.0 / 127.0).abs() < 1e-6);
+    // Read back: every value the kit can send is the openness it was sent for.
+    for map in [HatCc::PLAIN, sd3, td] {
+        for k in 0..=20 {
+            let o = k as f32 / 20.0;
+            assert!((map.openness(map.value(o)) - o).abs() < 1e-5, "{map:?} {o}");
+        }
+    }
+    // Past the map's range (a TD-02 sending 100): still closed.
+    assert_eq!(td.openness(100.0 / 127.0), 0.0);
+    let flat = HatCc {
+        cc: 4,
+        closed: 64,
+        open: 64,
+    };
+    assert_eq!(flat.openness(0.3), 0.0);
+}
+
+#[test]
+fn a_pedal_played_in_is_stored_as_openness_through_the_tracks_map() {
+    use crate::clip_lanes::LaneKind;
+    let mut p = crate::Project::new("kit");
+    let mut track = p.make_track("Drums");
+    track.instrument =
+        crate::InstrumentSpec::Native(crate::NativeSpec::new(crate::InstrumentKind::Sampler));
+    let t = track.id;
+    // No map: as it came.
+    assert_eq!(
+        hat_in(&track, None, LaneKind::Cc(4), 0.7),
+        (LaneKind::Cc(4), 0.7)
+    );
+    assert_eq!(hat_rest(&track, None), None);
+    // A Roland module's pedal on CC 2, 90 closed: CC 2 becomes the openness lane.
+    let mut feel = DrumFeel::new(t);
+    feel.hat = Some(HatCc {
+        cc: 2,
+        closed: 90,
+        open: 0,
+    });
+    let (k, v) = hat_in(&track, Some(&feel), LaneKind::Cc(2), 90.0 / 127.0);
+    assert_eq!((k, v), (LaneKind::Cc(4), 0.0));
+    let (_, v) = hat_in(&track, Some(&feel), LaneKind::Cc(2), 0.0);
+    assert_eq!(v, 1.0);
+    assert_eq!(
+        hat_in(&track, Some(&feel), LaneKind::Cc(4), 0.5),
+        (LaneKind::Cc(4), 0.5),
+        "CC 4 is not this kit's pedal"
+    );
+    let (k, v) = hat_rest(&track, Some(&feel)).unwrap();
+    assert_eq!(k, LaneKind::Cc(2));
+    assert!((v - 90.0 / 127.0).abs() < 1e-6, "rests closed");
 }

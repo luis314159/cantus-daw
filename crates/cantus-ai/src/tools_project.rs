@@ -21,6 +21,8 @@ use crate::tool::{ToolClass, ToolDef, ToolRun};
 pub mod args;
 #[path = "tools_aula.rs"]
 pub mod aula; // r39:conv
+#[path = "tools_drummer.rs"]
+pub mod drummer; // r47:drummer (ADR 0183)
 #[path = "tools_json.rs"]
 pub mod json;
 #[path = "tools_mixer.rs"]
@@ -128,7 +130,7 @@ pub static TOOLS: &[ToolDef] = &[
         "Add notes to a track (song positions; pitch as a number or a name such as \"Eb3\"; velocity 1-127, default 100): into clip_id, else the note clip under the first note, else a new clip of whole bars. Answers clip_id and note_ids. Up to 4096 notes. One undo step."),
     // r45:roll-views (ADR 0172): how each note is played.
     tool!("get_play_profile", "Read a track's playing profile", Read, tech::get_play_profile_schema, Read(tech::get_play_profile),
-        "What a track's instrument offers for how each note is played: its family (plain, bowed, recorded_strings, plucked, piano, drums, hosted), its techniques (name, group — a note holds one per group — and the value one takes: cents, semitones or a partial, with the range), whether a note takes a direction (dir.down / dir.up: a down stroke or bow) and how many strings; a fretted instrument's tuning and capo; a kit's key names; a hosted map's key-switch keys; the live key-switch zone and pedal. Changes nothing."),
+        "What a track's instrument offers for how each note is played: its family (plain, bowed, recorded_strings, plucked, piano, drums, hosted), its techniques (name, group — a note holds one per group — and the value one takes: cents, semitones or a partial, with the range), whether a note takes a direction (dir.down / dir.up: a down stroke or bow) and how many strings; a fretted instrument's tuning and capo; a kit's key names and its feel (drum_feel: each row's swing and humanising, the hi-hat map, the limits); a hosted map's key-switch keys; the live key-switch zone and pedal. Changes nothing."),
     tool!("get_note_techniques", "Read a clip's techniques", Read, tech::get_note_techniques_schema, Read(tech::get_note_techniques),
         "Each note of a clip with its techniques as words (\"palm_mute\", \"bend=200\", \"dir.down\", \"string.2\"), and on a fretted instrument (a guitar, a bass) the string and fret its tablature shows. Changes nothing."),
     tool!("set_note_techniques", "Set notes' techniques", Edit, tech::set_note_techniques_schema, Edit(tech::set_note_techniques),
@@ -143,6 +145,12 @@ pub static TOOLS: &[ToolDef] = &[
         "Copies of a clip one after another (from right after it, or `at`), on its track or another. Answers the copies' clip_ids. Up to 64. One undo step."),
     tool!("write_drum_pattern", "Write a drum pattern", Edit, n2::drums_schema, Edit(n2::write_drum_pattern),
         "Drum hits from step rows (\"x...x...\" per pad: x hit, X accent, o ghost, . rest) over some bars, with swing; pads by note, by the kit's pad names or General MIDI names (kick, snare, closed_hat, open_hat, clap, crash, ride, toms, shaker…). Written into a new clip of its own — refused where the track already has a clip, unless clip_id names one to write into. One undo step."),
+    // r47:drummer (ADR 0183): a kit's feel per row, its hi-hat map (read by get_play_profile's
+    // drum_feel), note repeat.
+    tool!("set_drum_feel", "Set a kit's feel", Edit, drummer::set_drum_feel_schema, Edit(drummer::set_drum_feel),
+        "Change a kit track's feel: rows by key (a note, the kit's name for it or a General MIDI name) — swing, its grid, humanised timing_ms and level_pct, the seed; fields not given keep their values, a row back at its defaults goes — and the hi-hat map a hosted kit hears the openness lane through (null takes it away). Values out of range are refused with the range. One undo step."),
+    tool!("repeat_notes", "Repeat a drum", Edit, drummer::repeat_notes_schema, Edit(drummer::repeat_notes),
+        "Note repeat: one pad struck rate times a beat from a position to another (2 eighths, 3 triplets, 4 sixteenths, 8 32nds…), each stroke gate_pct of its step, at one velocity or a ramp (a build), written as real notes (each editable afterwards) into clip_id, the note clip under the first stroke, or a new clip. Answers clip_id and note_ids. A roll on one note is set_note_techniques' \"roll\". One undo step."),
     // --- the session ------------------------------------------------------------------------
     tool!("set_session", "Set the session", Edit, session::session_schema, Edit(session::set_session),
         "The session view's grid: add a scene (name, launch tempo and metre), change a scene (name, tempo, metre, follow actions), fill a slot (copy an arrangement clip, or a new looping clip with notes) and set how it launches (mode trigger/gate/toggle/repeat, quantize, legato, velocity) and follows (actions, chance, after bars or its own length, count). Answers new scene_id and clip_id. Removing is remove_items. One undo step."),

@@ -58,3 +58,10 @@ drummer.hat.closed = Closed
 drummer.hat.half = Half
 drummer.hat.where = Tympanum: its hats' recorded openness · a hosted kit: CC 4 as its map says
 cmd.drum_feel = Drum feel
+
+# The drummer's MCP tools (ADR 0183).
+ai.tools.set_drum_feel = set the feel of {n} on {track}
+ai.tools.repeat_notes = repeat {n} on {track} from {at}
+cmd.ai.repeat_notes = note repeat
+ai.phrase.count.rows.one = 1 row
+ai.phrase.count.rows.many = {n} rows

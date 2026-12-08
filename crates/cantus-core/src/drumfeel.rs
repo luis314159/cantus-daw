@@ -134,6 +134,19 @@ impl HatCc {
         let (c, o) = (f32::from(self.closed), f32::from(self.open));
         ((c + (o - c) * openness.clamp(0.0, 1.0)) / 127.0).clamp(0.0, 1.0)
     }
+
+    /// The openness (0 closed … 1 open) a value the kit sends (0…1) stands for: [`value`]'s
+    /// inverse, what a played or imported pedal is stored as. A map whose closed and open
+    /// are one value reads every value as closed.
+    ///
+    /// [`value`]: HatCc::value
+    pub fn openness(&self, value: f32) -> f32 {
+        let (c, o) = (f32::from(self.closed), f32::from(self.open));
+        if c == o {
+            return 0.0;
+        }
+        ((value.clamp(0.0, 1.0) * 127.0 - c) / (o - c)).clamp(0.0, 1.0)
+    }
 }
 
 /// The lane the drum grid calls the hi-hat's openness: CC 4's, stored as openness (0
@@ -298,15 +311,11 @@ pub fn felt(
     (on, velocity)
 }
 
-/// The openness lane ([`OPENNESS_CC`]) as `track`'s kit hears it: Tympanum on its own
-/// openness controller (`hat.cc`, 0 closed … 127 open, the lane's own way), a hosted kit
-/// through its map ([`HatCc`]); any other track, and a kit with no map, as drawn.
-pub fn hear_hat(
-    track: &crate::model::Track,
-    feel: Option<&DrumFeel>,
-    controls: &mut [crate::clip_lanes::CtlEvent],
-) {
-    use crate::clip_lanes::LaneKind;
+/// The map the openness lane ([`OPENNESS_CC`]) is heard through on `track`'s kit: Tympanum
+/// on its own openness controller (`hat.cc`, 0 closed … 127 open, the lane's own way), a
+/// hosted kit through its [`HatCc`]; `None` — the lane as drawn — for any other track, a kit
+/// with no map, and a map that is the plain one.
+pub fn hat_map(track: &crate::model::Track, feel: Option<&DrumFeel>) -> Option<HatCc> {
     let map = match track.instrument.native() {
         Some(n) if n.kind == crate::InstrumentKind::AcousticDrums => HatCc {
             cc: (n
@@ -315,20 +324,54 @@ pub fn hear_hat(
                 .clamp(0.0, f32::from(crate::clip_lanes::MAX_CC))) as u8,
             ..HatCc::PLAIN
         },
-        _ => match feel.and_then(|f| f.hat) {
-            Some(h) => h,
-            None => return,
-        },
+        _ => feel.and_then(|f| f.hat)?,
     };
-    if map == HatCc::PLAIN {
+    (map != HatCc::PLAIN).then_some(map)
+}
+
+/// The openness lane as `track`'s kit hears it (see [`hat_map`]): each of its events on
+/// the map's controller, at the map's value.
+pub fn hear_hat(
+    track: &crate::model::Track,
+    feel: Option<&DrumFeel>,
+    controls: &mut [crate::clip_lanes::CtlEvent],
+) {
+    use crate::clip_lanes::LaneKind;
+    let Some(map) = hat_map(track, feel) else {
         return;
-    }
+    };
     for e in controls.iter_mut() {
         if e.kind == LaneKind::Cc(OPENNESS_CC) {
             e.kind = LaneKind::Cc(map.cc);
             e.value = map.value(e.value);
         }
     }
+}
+
+/// A controller message played into `track` (a take's, an imported file's) as its lanes
+/// store it: the kit's pedal — the map's controller — as the openness lane, through the
+/// map's inverse; anything else as it came.
+pub fn hat_in(
+    track: &crate::model::Track,
+    feel: Option<&DrumFeel>,
+    kind: crate::clip_lanes::LaneKind,
+    value: f32,
+) -> (crate::clip_lanes::LaneKind, f32) {
+    use crate::clip_lanes::LaneKind;
+    match hat_map(track, feel) {
+        Some(m) if kind == LaneKind::Cc(m.cc) => (LaneKind::Cc(OPENNESS_CC), m.openness(value)),
+        _ => (kind, value),
+    }
+}
+
+/// Where the mapped controller rests — a closed hi-hat, on the kit's own scale — when the
+/// lane is heard through a map: what a seek before the lane, a stop, and a lane taken away
+/// send (a plain controller would rest at 0, which on Superior Drummer's scale is open).
+pub fn hat_rest(
+    track: &crate::model::Track,
+    feel: Option<&DrumFeel>,
+) -> Option<(crate::clip_lanes::LaneKind, f32)> {
+    hat_map(track, feel).map(|m| (crate::clip_lanes::LaneKind::Cc(m.cc), m.value(0.0)))
 }
 
 /// SplitMix64's finaliser.

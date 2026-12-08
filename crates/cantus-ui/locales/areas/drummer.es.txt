@@ -58,3 +58,10 @@ drummer.hat.closed = Cerrado
 drummer.hat.half = Medio
 drummer.hat.where = Tympanum: la apertura grabada de sus platos · un kit externo: CC 4 como dice su mapa
 cmd.drum_feel = Sensación de la batería
+
+# The drummer's MCP tools (ADR 0183).
+ai.tools.set_drum_feel = fijar la sensación de {n} en {track}
+ai.tools.repeat_notes = repetir {n} en {track} desde {at}
+cmd.ai.repeat_notes = repetición de notas
+ai.phrase.count.rows.one = 1 fila
+ai.phrase.count.rows.many = {n} filas
