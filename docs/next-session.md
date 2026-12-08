@@ -1,7 +1,8 @@
 # Prompt para la próxima sesión (ronda 46)
 
-*Escrito el 2026-12-06 al cerrar la ronda 45 en `r45/integration`. Todavía no está en master:
-el merge y el beta.21 los decide el dueño. La ronda 45 trajo:*
+*Escrito el 2026-12-06 al cerrar la ronda 45. A petición del dueño («Publica el beta.21 y
+luego sigue con la ronda 46»), la ronda está en master y sale como **0.1.0-beta.21**. La ronda
+45 trajo:*
 
 - *el piano roll que se adapta a cada instrumento: técnicas por nota, guitarra y violín
   afinados contra grabaciones, tablatura, la rejilla de batería, marcas en la partitura,
@@ -34,15 +35,16 @@ Lee primero:
 
 Busca la excelencia (Colosenses 3:23). Escríbeme en español.
 
-## 1. Primero: dónde quedó la ronda 45
+## 1. Primero: el beta.21
 
-Mira si el dueño ya pidió el merge a master y el beta.21 (STATUS, «what round 45 left»,
-punto 1):
+Mira la cabecera de `docs/STATUS.md`: la etiqueta, el release y el master público.
 
-- **Si lo pidió y no está hecho:** sigue `docs/RELEASING.md` completo, con el ensayo de los tres
-  sistemas y `--no-fail-fast` antes de la etiqueta.
-- **Si no lo ha pedido:** no toques master ni publiques nada. La ronda 46 sale de
-  `r45/integration`.
+- **Si el release quedó a medias** (un ensayo o la corrida de la etiqueta en rojo): sigue
+  `docs/RELEASING.md` (L7: lee todas las fallas, una sola corrección, otro ensayo) y termínalo
+  antes de empezar la ronda. La autorización del dueño cubre este beta.21, no los siguientes
+  (memoria `decision-r45-publish-beta21`).
+- **Si ya salió:** la ronda 46 parte del master privado. No toques master, etiquetas ni el
+  repositorio público sin que el dueño lo pida.
 
 Las pruebas del dueño están en `docs/beta-checklist.md`, en *Ronda 45*. Si ya mandó
 respuestas sobre el piano roll, atiéndelas antes que todo lo demás. El dueño insistió: «el

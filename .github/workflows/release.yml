@@ -93,7 +93,9 @@ jobs:
     # side round's effects and round 40's Chorda, ran past 120 and was cut mid-run. 330
     # (beta.16): its third rehearsal's test step ran past 175 on a slower runner (139 the day
     # before), over two thirds of 240 (docs/RELEASING.md L2); two thirds of 330 is 220.
-    timeout-minutes: 330
+    # 360 (beta.21, GitHub's most for a hosted job): its first rehearsal's test step took 238
+    # (beta.20's 171), over two thirds of 330. Splitting the suite is BACKLOG §8.
+    timeout-minutes: 360
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
