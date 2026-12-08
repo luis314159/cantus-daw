@@ -786,9 +786,10 @@ impl Send {
 /// thread, so it is a limit rather than a taste.
 pub const MAX_SENDS: usize = 16;
 
-/// How many inserts a strip can carry. FL's ten; the audio thread has that many units'
-/// worth of bookkeeping per strip preallocated.
-pub const MAX_INSERTS: usize = 10;
+/// r47:inserts — a sanity bound on a chain, never a taste (ADR 0181): a strip or the master
+/// takes inserts as they are needed (FL's 2026 mixer stops at 25), and the engine makes
+/// room for a longer chain off the audio thread. Only a chain this long refuses one more.
+pub const MAX_INSERTS: usize = 256;
 
 /// One band of the strip's own equaliser.
 #[derive(Copy, Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -980,7 +981,8 @@ pub struct MixerStrip {
     /// "disable all FX" lamp.
     #[serde(default = "default_true")]
     pub fx_enabled: bool,
-    /// Insert effects, in processing order. At most [`MAX_INSERTS`].
+    /// Insert effects, in processing order. As many as are needed, up to the sanity bound
+    /// [`MAX_INSERTS`] (r47:inserts).
     #[serde(default)]
     pub effects: Vec<EffectSlot>,
     /// The strip's own three-band EQ, after the inserts.

@@ -278,6 +278,10 @@ struct Rig {
     known: std::collections::HashSet<EffectId>,
     /// fx3:tabula — the boards' pedals sent, as the backend keeps them.
     pedals: cantus_engine::fx::tabula::KnownPedals,
+    /// r47:inserts — the chains' room sent ahead of a longer snapshot (as the backend
+    /// does), or only when asked; and how many times it was asked.
+    room_ahead: bool,
+    asked_room: usize,
 }
 
 impl Rig {
@@ -305,6 +309,8 @@ impl Rig {
             allocations: Vec::new(),
             known: Default::default(),
             pedals: Default::default(), // fx3:tabula
+            room_ahead: true, // r47:inserts
+            asked_room: 0,    // r47:inserts
         }
     }
 
@@ -333,6 +339,19 @@ impl Rig {
                 .unwrap();
         }
         let snap = Arc::new(snap);
+        // r47:inserts — room for a longer chain ahead of it, as the backend sends it (ADR
+        // 0181); `room_ahead` off, the engine asks (`ChainNeed`, answered below).
+        let longest = cantus_engine::chain_room::longest(&snap); // r47:inserts
+        if self.room_ahead && longest > self.p.chain_room() {
+            // r47:inserts
+            let room = cantus_engine::chain_room::ChainRoom::new(
+                cantus_engine::chain_room::room_for(longest),
+                cantus_engine::MAX_STRIPS,
+            ); // r47:inserts
+            self.tx
+                .push(EngineMessage::ChainRoom(Box::new(room)))
+                .unwrap(); // r47:inserts
+        } // r47:inserts
         // Its automation's runtime first (ADR 0027): built here, off the audio thread.
         self.tx
             .push(EngineMessage::Automation(AutomationRuntime::build(&snap)))
@@ -396,6 +415,17 @@ impl Rig {
                         })
                         .unwrap();
                 }
+                // r47:inserts — ADR 0181: the chains' room a snapshot waits for.
+                EngineEvent::ChainNeed { inserts } => {
+                    let room = cantus_engine::chain_room::ChainRoom::new(
+                        cantus_engine::chain_room::room_for(inserts),
+                        cantus_engine::MAX_STRIPS,
+                    ); // r47:inserts
+                    self.tx
+                        .push(EngineMessage::ChainRoom(Box::new(room)))
+                        .unwrap(); // r47:inserts
+                    self.asked_room += 1; // r47:inserts
+                } // r47:inserts
                 _ => {}
             }
         }
@@ -4841,5 +4871,115 @@ fn an_arcus_fiddle_never_allocates() {
         [69, 76, 81, 74, 79],
         62,
         0.0,
+    );
+}
+
+// ---- r47:inserts — chains past ten (ADR 0181) ----------------------------------------------
+
+/// r47:inserts — `n` inserts on `host`: saturators, every fifth a limiter (latent), every
+/// seventh an EQ with a band in use, so compensation, the slot mix and a keyed compressor
+/// all run past the tenth place.
+fn long_chain(p: &mut Project, host: StripId, n: usize, key: Option<StripId>) -> Vec<EffectId> {
+    (0..n)
+        .map(|i| {
+            let mut slot = match i % 7 {
+                3 => p.make_effect(EffectKind::Limiter),
+                5 => {
+                    let mut c = p.make_effect(EffectKind::Compressor);
+                    c.sidechain = key;
+                    c
+                }
+                6 => eq_slot(p, &[("b0.used", 1.0), ("b0.gain", 2.0)]),
+                _ => {
+                    let mut s = p.make_effect(EffectKind::Saturator);
+                    s.spec.set("drive", 1.0);
+                    s
+                }
+            };
+            slot.mix = if i % 4 == 1 { 0.6 } else { 1.0 };
+            let id = slot.id;
+            p.effects_of_mut(host).unwrap().push(slot);
+            id
+        })
+        .collect()
+}
+
+/// r47:inserts — 32 inserts on a strip and 16 on the master, played on the pool: edited
+/// past the tenth place (a bypass, the slot mix, a move from the 30th to the 2nd, one taken
+/// out), the chain switched off and on, sought and stopped. Not one allocation.
+#[test]
+fn thirty_two_inserts_never_allocate() {
+    let mut p = demo_project();
+    let lead = p.tracks[0].strip.unwrap();
+    let key = p.tracks[1].strip;
+    let ids = long_chain(&mut p, lead, 32, key);
+    long_chain(&mut p, StripId::MASTER, 16, None);
+    let mut rig = Rig::with(Some(Workers::parallel(2)));
+    rig.snapshot(&p);
+    rig.tx.push(EngineMessage::Play).unwrap();
+    rig.play("32 inserts start", 20);
+    assert_eq!(rig.p.chain_room(), 32);
+    assert_eq!(rig.p.stats().cells_waiting, 0, "installed");
+    p.effect_mut(lead, ids[20]).unwrap().bypass = true;
+    p.effect_mut(lead, ids[25]).unwrap().mix = 0.3;
+    rig.snapshot(&p);
+    rig.play("bypass and mix past ten", 10);
+    let chain = p.effects_of_mut(lead).unwrap();
+    let moved = chain.remove(29);
+    chain.insert(1, moved);
+    chain.remove(15);
+    rig.snapshot(&p);
+    rig.play("moved and taken out past ten", 10);
+    p.strip_mut(lead).unwrap().fx_enabled = false;
+    rig.snapshot(&p);
+    rig.play("chain off", 6);
+    p.strip_mut(lead).unwrap().fx_enabled = true;
+    rig.snapshot(&p);
+    rig.play("chain on", 6);
+    rig.tx.push(EngineMessage::Seek(Ticks::beats(1))).unwrap();
+    rig.play("seek", 6);
+    rig.tx.push(EngineMessage::Stop).unwrap();
+    rig.play("stop", 4);
+    assert!(
+        rig.allocations.iter().all(|(_, n)| *n == 0),
+        "the audio thread allocated or freed: {:?} (the first of the last phase: {} B)",
+        rig.allocations,
+        FIRST.with(|f| f.get())
+    );
+}
+
+/// r47:inserts — a chain of ten grown to eleven while it plays (its room sent ahead, as the
+/// backend does), then to seventeen with the room only sent when the engine asks: the room
+/// swapped in between passes, the old one handed back. Not one allocation.
+#[test]
+fn a_chain_growing_from_ten_to_eleven_while_playing_never_allocates() {
+    let mut p = demo_project();
+    let lead = p.tracks[0].strip.unwrap();
+    long_chain(&mut p, lead, 10, None);
+    let mut rig = Rig::with(Some(Workers::parallel(2)));
+    rig.snapshot(&p);
+    rig.tx.push(EngineMessage::Play).unwrap();
+    rig.play("ten inserts", 20);
+    assert_eq!(rig.p.chain_room(), 10);
+    long_chain(&mut p, lead, 1, None);
+    rig.snapshot(&p);
+    rig.play("grown to eleven, its room sent ahead", 20);
+    assert_eq!(rig.p.chain_room(), 16);
+    assert_eq!(rig.p.stats().cells_waiting, 0, "eleven installed");
+    rig.room_ahead = false;
+    long_chain(&mut p, StripId::MASTER, 17, None);
+    rig.snapshot(&p);
+    rig.play("seventeen on the master, its room asked for", 20);
+    assert_eq!(rig.asked_room, 1, "asked once");
+    assert_eq!(rig.p.chain_room(), 32);
+    assert_eq!(rig.p.stats().cells_waiting, 0, "seventeen installed");
+    p.effects_of_mut(lead).unwrap().truncate(3);
+    rig.snapshot(&p);
+    rig.play("back to three", 10);
+    assert!(
+        rig.allocations.iter().all(|(_, n)| *n == 0),
+        "the audio thread allocated or freed: {:?} (the first of the last phase: {} B)",
+        rig.allocations,
+        FIRST.with(|f| f.get())
     );
 }
