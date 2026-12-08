@@ -1690,3 +1690,13 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   caída a su profundidad a menos de un cent, las repeticiones en su rejilla), pero si suenan
   bien en tu música solo lo dice tu oído. Prueba *Guardar…* un preset, cierra Cantus, ábrelo:
   debe seguir en la lista.
+
+### Ronda 47 — `inserts`: tantas inserciones como pida un canal, y la fila de entrada con sitio (ADR 0181) <!-- r47:inserts -->
+
+- [ ] **Los nombres de tu interfaz, del driver.** Con tu interfaz conectada y su driver ASIO de
+  fábrica (nunca uno cuya interfaz esté desconectada), sin nombres tuyos en *Canales y ruteo…*:
+  abre el menú de entrada de un canal. ¿Dice cada entrada el nombre que le da tu interfaz
+  («Ent 1 · Mic/Line 1», «Hi-Z 3»…)? Escribe luego un nombre tuyo para la entrada 1 en
+  *Canales y ruteo…*: el tuyo gana y los demás siguen siendo los del driver. Con WASAPI no hay
+  nombres por canal: debe decir solo «Ent 1». **Por qué**: probado con un dispositivo simulado
+  que da nombres como los da `ASIOGetChannelInfo`; los nombres reales solo los da tu driver.
