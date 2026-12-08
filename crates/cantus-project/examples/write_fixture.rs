@@ -2435,6 +2435,37 @@ fn main() {
         .apply(&mut p)
         .expect("schema 100's made clip");
     }
+    // r47:inserts — Schema 101 (ADR 0181): a strip of its own with a chain past ten, twelve
+    // inserts of four kinds, the eleventh bypassed and the twelfth at half mix.
+    if upto >= 101 {
+        let strip = p.make_strip("Long chain");
+        let id = strip.id;
+        let index = p.strips.len();
+        Command::InsertStrip {
+            index,
+            strip: Box::new(strip),
+        }
+        .apply(&mut p)
+        .expect("schema 101's strip");
+        let kinds = [
+            EffectKind::Eq,
+            EffectKind::Compressor,
+            EffectKind::Saturator,
+            EffectKind::Delay,
+        ];
+        for i in 0..12 {
+            let mut slot = p.make_effect(kinds[i % kinds.len()]);
+            slot.bypass = i == 10;
+            slot.mix = if i == 11 { 0.5 } else { 1.0 };
+            Command::InsertEffect {
+                strip: id,
+                index: i,
+                slot: Box::new(slot),
+            }
+            .apply(&mut p)
+            .expect("schema 101's inserts");
+        }
+    }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with
     // the content key of what it holds — computed last, after every block above.
