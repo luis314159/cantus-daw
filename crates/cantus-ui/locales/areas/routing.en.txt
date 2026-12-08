@@ -32,7 +32,7 @@ routing.refusal.from_master = The master goes to the audio device, not to a stri
 routing.refusal.send_to_master = Every strip already reaches the master by its output
 routing.refusal.itself = A strip cannot route into itself
 routing.refusal.loop = Would make a loop: {through} already feeds {from}
-routing.refusal.no_room = No room: 16 sends, or 10 inserts with none to key
+routing.refusal.no_room = No room: 16 sends, or a chain of 256 inserts with none to key
 routing.refusal.not_keyable = This insert takes no sidechain key
 routing.refusal.already_there = That route is already there
 # The route menu (views/route_menu.rs): one menu for a route wherever it shows.

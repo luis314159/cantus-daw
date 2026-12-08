@@ -1,0 +1,158 @@
+# ADR 0181 — As many inserts as a strip needs, and an input row with room
+
+**Status:** Proposed (round 47, `inserts`; §1–§5 built, §6 — the panel's and the input row's
+look — waits for the owner's pick among the mock-ups in `docs/round47/inserts/`) ·
+**Schema:** 101 · **Date:** 2026-12-08 · **Extends:** ADR 0005 (the audio thread), ADR 0107
+(slots provisioned off the audio thread), ADR 0021 (DAWproject), ADR 0176 (a strip's input) ·
+**Stands beside:** ADR 0177 (a new look is a setting) · **Owner:** BACKLOG §6l item 56; his
+question I0 (`docs/round46/owner-answers.md`): *"cuantas inserciones se pueden poner en un
+canal? fl studio 26 admite ilimitados, despues de un punto agregas slots nuevos uno por uno"*.
+
+## Context
+
+A chain held ten inserts. `cantus_core::model::MAX_INSERTS = 10` capped the add command, the
+key routing, DAWproject's reader, the MCP tools and every menu; the engine held fixed arrays of
+ten per chain (`MAX_EFFECTS_PER_TRACK`) in the strip and master states, the plan, the profiler
+and the scene's ramps. FL Studio's 2026 mixer adds slots as they are needed (its manual: "up
+to 25 per track"); Bitwig, Studio One, Logic and REAPER have no small limit. The owner asked
+for FL's behaviour and found the input row unworthy (eight empty slots, «Ent 1» unnamed, the
+pickup an icon without a word, the clock a bare «5.0 ms»).
+
+Two things the round found:
+
+- **The ten were already passed.** The schema-72 fixture (the effects side round) holds a strip
+  with twenty inserts, written straight into the model; nothing on load enforced ten.
+- **An older build mishandles a long chain.** beta.22's engine plays a chain's first ten and
+  drops the rest without a word (`take(MAX_EFFECTS_PER_TRACK)`), and its channel sheet indexes
+  `[Rect; 10]` by insert — an index out of bounds on the eleventh.
+
+## Decision
+
+### 1. No fixed length in the model; a sanity bound only
+
+`MAX_INSERTS` is **256**, a sanity bound, never a taste: the add command refuses the 257th
+(`TooManyInserts`), the same check every door already makes, so the menus, the clipboard, the
+keys, the agent's units and the MCP schemas follow without a change of their own. Why a bound
+at all: a chain's room is held by every strip slot (§2), so 256 bounds the worst case at
+≈ 5.6 MB of per-insert state, and no real chain comes near it (FL stops at 25). Every string
+that said "ten" now says the bound (`inserts.full`, `routing.refusal.no_room`, `effect.full`,
+`get_project`'s description).
+
+### 2. The engine's room for chains, made off the audio thread
+
+Every per-insert array of a strip or the master (bypass, mix, key, key-before, the note source,
+the listener, the dry line, the low-latency switch, and the vector its units sit in) is a
+boxed slice sized when it is built (`chain_room.rs`). Every strip slot (256) and the master
+start with **ten places** (`START_CHAIN`) — a song of chains of ten or fewer costs exactly what
+it did. When a snapshot holds a longer chain than the engine has room for:
+
+- the application's handle sends `EngineMessage::ChainRoom` **ahead of the snapshot**: room for
+  every slot, sized `room_for(longest)` (the next power of two, so a chain grown one insert at a
+  time asks a few times, not each time);
+- the processor swaps it in **between passes**, moving what each chain holds into the new boxes
+  (copies and swaps, allocation-free), and hands the old room back
+  (`EngineEvent::GarbageChains`), dropped on the UI thread;
+- a snapshot that arrives without its room (a full queue) **waits, the one before it playing
+  on**, and the engine asks once (`EngineEvent::ChainNeed`) — as a snapshot waits for its slots
+  (ADR 0107). Offline renders, freezes, stems and listening forks provision it in
+  `hold_parts_for`.
+
+One room for every slot, not per strip: strips move between slots as songs change, so each
+slot holds the longest chain the song has; one 32-insert chain costs every slot 32 places,
+≈ 0.7 MB in all. The room never shrinks while the engine lives (a chain may grow again).
+
+What stays fixed, independent of a chain's length: the project-wide listener and late-insert
+pools (257 × 10), the plan's starting room (compiled off the thread when the topology
+changes) and the compensation pool (192 lines, an existing global limit).
+
+**The profiler has a place for every insert** (the CPU per insert the panel and the dropout
+line show must not lie past ten). Its node table is as long as the chains' room —
+`profile::nodes_for(cap)`, every strip slot's and the master's `cap` inserts each a node — and
+the room message carries it: `ChainRoom` holds a `Profiler` and one `SlotProfile` per pool slot
+(the callback's and the fourteen workers'), built at the room's size off the audio thread.
+`take_room` has each adopt its longer room between passes, carrying this block's charges and
+the totals to their new places (allocation-free), and the old ones go back in the box; a slot
+the pool has not made yet is made at the chains' room when it is (`set_workers`), and a
+listening fork sizes its own when it copies the room. ≈ 1.7 MB more at 32 places.
+
+### 3. Schema 101: an older Cantus refuses a long chain instead of mis-playing it
+
+The file's shape does not change (a chain was always a list), but an older build would play
+ten and crash its inspector on the eleventh (Context). The schema is 101 with a migration that
+writes nothing, so beta.22 and earlier say *"saved by a newer Cantus"* and stop.
+`fixtures/v101.cantus` holds a strip of twelve inserts.
+
+### 4. Every door past ten
+
+- **Commands and undo:** insert, move, bypass, mix and remove at any place of a long chain,
+  each exact under undo (`cantus-core/tests/long_chains.rs`; the undo fuzz grows one chain past
+  thirty among the general generator's commands).
+- **DAWproject:** a Cantus chain of 32 goes out valid against the official schema and comes back
+  whole, in order. A file from another application (the format's own README example, Bitwig
+  Studio 5.0, with fourteen devices on a channel and eleven on the master) is read device by
+  device past the tenth: the built-in equaliser becomes the strip's EQ and every other device
+  is named in the report — as before this round, DAWproject's plug-in and built-in devices are
+  not hosted on import (ADR 0021), so no outside file makes a chain; none is cut by a count.
+- **The exported CLAP/VST3 builds** (ADR 0020) carry one effect each (Tabula's board has its
+  own pedals): no strip chain, nothing to change.
+
+### 5. A strip's input and offset for agents
+
+`set_track` lives in `cantus-ai`, which knows no audio device; a strip's inputs are the
+device's. So the input well has two tools of its own in `cantus-ui` (`ai_tools_inserts.rs`),
+and `set_track` reaches the same plan through the host (`ToolHost::strip_input`, which only
+the application answers): its `input`, `share` and `offset_ms` set the input and offset of the
+strip the track plays through, in the call's one undo step (not together with `strip_id`:
+route first):
+
+- `get_strip_inputs` — the device and its channel count, the strip's input, the pickup, its
+  offset, and every input in **the input well's menu order** (stereo pairs first, then each
+  channel; ADR 0176 §2), each with its index, label and the strip that already records it;
+- `set_strip_input` — the input by index or by name (its label, "1", "1-2", "In 1-2", or
+  "none") and/or `offset_ms` (±100), one undo step. An input the device does not have is
+  refused with what it has; one another strip records is refused unless `share=true` (the menu
+  lets two strips record one input — ADR 0176 — an agent is asked to mean it); on a strip with
+  no audio track an input makes one there, as the menu does.
+
+### 5b. The interface's own channel names
+
+The input menus read the user's own names from *Channels & routing…* where set, else the
+**driver's**: ASIO's `ASIOGetChannelInfo` names, read when the input opens from the driver the
+device already holds (a CANTUS PATCH in asio-sys and cpal; never loading a driver to read
+them), carried by the handle as data (`EngineHandle::input_channel_names`). WASAPI names no
+single channel; cpal's CoreAudio, ALSA, JACK and PipeWire hosts give none either — there the
+menus say «Ent n», never an invented name.
+
+### 6. The look (pending the owner)
+
+Mock-ups in `docs/round47/inserts/`: the panel growing slot by slot (*Grow*, with Lines (B) or
+Labelled (A) input rows) and the original ten-slot panel. Both are settings
+(`MoreLooks::insert_slots`, `MoreLooks::input_row`); his pick becomes the default.
+
+## Consequences
+
+- A chain is as long as the user needs it; the engine's cost grows only with the longest chain
+  the song has, and only off the audio thread.
+- Projects with long chains do not open in beta.22 or earlier (they would have mis-played).
+- The profiler times and blames every insert in its own place, at any length; its memory grows
+  with the chains' room (≈ 1.7 MB at 32 places, ≈ 14 MB at the 256 bound).
+- CoreAudio's per-element names (`kAudioObjectPropertyElementName`) and JACK's port aliases are
+  not read: cpal does not expose them and this machine cannot build or test macOS. They are
+  the next step when a Mac is at hand.
+
+## What the tests hold
+
+- `cantus-core/tests/long_chains.rs`, `undo_invariants.rs::chains_past_ten_undo_and_redo_among_the_others`.
+- `cantus-engine/tests/long_chains.rs`: 32 inserts (latent past the tenth) at every block size
+  to the bit; real time through the handle = offline; pool = serial; the tail heard; grown
+  past ten while playing; a lost room asked once.
+- `cantus-engine/tests/rt_memory.rs`: `thirty_two_inserts_never_allocate`,
+  `a_chain_growing_from_ten_to_eleven_while_playing_never_allocates` (10 → 11 sent ahead,
+  then 17 on the master only when asked), the profiler's room swapped in with the chains'.
+- `cantus-engine/tests/profile.rs::the_twentieth_of_thirty_two_inserts_is_timed_and_blamed_at_twenty`
+  (serial with the room sent as the app sends it; on the pool with it held here).
+- `cantus-engine/tests/input_names.rs`; `audio_setup::names` unit test (the user's name wins).
+- `cantus-project/tests/dawproject_long_chain.rs`, `long_chain_file.rs`.
+- `cantus-ui/tests/inserts_long_e2e.rs` (paste and duplicate past ten by the mixer's menus),
+  `inserts_agent_inputs.rs` (the MCP tools through `CantusApp::assemble`, `set_track`'s input
+  and offset in one undo step with its gain).

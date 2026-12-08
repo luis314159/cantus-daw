@@ -109,6 +109,34 @@ pub trait ToolHost {
     }
     fn as_any(&self) -> &dyn Any;
     fn as_any_mut(&mut self) -> &mut dyn Any;
+    /// r47:inserts — `strip`'s input and/or own offset as `set_strip_input` plans them (ADR
+    /// 0181 §5), from `a`'s `input`, `share` and `offset_ms`, so `set_track` sets the input
+    /// of a track's strip in the same undo step. Only the application knows the input
+    /// device: any other host refuses.
+    fn strip_input(
+        &mut self,
+        strip: cantus_core::StripId,
+        a: &Value,
+    ) -> Result<StripInput, ToolError> {
+        let _ = (strip, a);
+        Err(ToolError::Failed(
+            "a strip's input needs the Cantus window (it knows the input device)".into(),
+        ))
+    }
+}
+
+/// r47:inserts — a strip's input and offset, planned ([`ToolHost::strip_input`]).
+#[derive(Debug, Default)]
+pub struct StripInput {
+    /// What to execute (none when the strip already is so).
+    pub commands: Vec<Command>,
+    /// The input's label as the input well shows it, `"none"` when cleared; `None` when the
+    /// call gave no input.
+    pub label: Option<String>,
+    /// The offset given, in ms.
+    pub offset_ms: Option<f64>,
+    /// The audio track an input makes on a strip that had none (as the input well does).
+    pub made: Option<cantus_core::TrackId>,
 }
 
 /// The path a file tool must open for `path`, when it lies inside one of the host's

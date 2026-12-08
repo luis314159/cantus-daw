@@ -10036,3 +10036,105 @@ fn make_command(rng: &mut Lcg, project: &mut Project) -> Command {
         merge: 0,
     }
 }
+
+// --- r47:inserts — chains past ten (ADR 0181) -----------------------------------------------
+//
+// Its own fuzz, as round 46's offset: one strip (or the master) is grown well past FL's ten
+// while the general generator's commands run among it, and every insert command meets the
+// long chain at places past the tenth.
+
+/// An insert command on `host`'s chain: in at any place (most often), moved, bypassed,
+/// mixed, taken out.
+fn long_chain_command(rng: &mut Lcg, project: &Project, host: StripId) -> Option<Command> {
+    let chain = project.effects_of(host)?;
+    let len = chain.len();
+    let pick = |rng: &mut Lcg| chain[rng.below(len as u64) as usize].id;
+    Some(match rng.below(8) {
+        _ if len == 0 => return None,
+        0 => Command::MoveEffect {
+            strip: host,
+            effect: pick(rng),
+            index: rng.below(len as u64) as usize,
+        },
+        1 => Command::SetEffectBypass {
+            strip: host,
+            effect: pick(rng),
+            bypass: rng.below(2) == 0,
+        },
+        2 => Command::SetEffectMix {
+            strip: host,
+            effect: pick(rng),
+            mix: rng.f32(0.0, 1.0),
+        },
+        3 if len > 12 => Command::RemoveEffect {
+            strip: host,
+            effect: pick(rng),
+        },
+        _ => return None,
+    })
+}
+
+#[test]
+fn chains_past_ten_undo_and_redo_among_the_others() {
+    let mut longest = 0usize;
+    let (mut past_ten, mut others) = (0usize, 0usize);
+    for seed in 1..=30u64 {
+        let mut rng = Lcg(seed.wrapping_mul(0x51ED_27A3).wrapping_add(471));
+        let mut bus = CommandBus::default();
+        let start = bus.project().clone();
+        for i in 0..120 {
+            let mut scratch = bus.project().clone();
+            let host = if seed % 3 == 0 {
+                StripId::MASTER
+            } else {
+                scratch.strips[(seed as usize) % scratch.strips.len()].id
+            };
+            let cmd = if i % 3 == 2 {
+                random_command(&mut rng, &mut scratch)
+            } else {
+                let ours = long_chain_command(&mut rng, &scratch, host);
+                match ours {
+                    Some(c) => c,
+                    None => {
+                        let len = scratch.effects_of(host).map_or(0, Vec::len);
+                        let slot = scratch.make_effect(fuzz_kind(&mut rng, &scratch));
+                        Command::InsertEffect {
+                            strip: host,
+                            index: rng.below(len as u64 + 1) as usize,
+                            slot: Box::new(slot),
+                        }
+                    }
+                }
+            };
+            let deep = match &cmd {
+                Command::InsertEffect { index, .. } | Command::MoveEffect { index, .. } => {
+                    *index >= 10
+                }
+                _ => false,
+            };
+            bus.reserve_ids(scratch.next_id);
+            match bus.execute(cmd, Origin::User) {
+                Ok(_) if deep => past_ten += 1,
+                Ok(_) => others += 1,
+                Err(_) => {}
+            }
+            if let Some(c) = bus.project().effects_of(host) {
+                longest = longest.max(c.len());
+            }
+        }
+        let mut end = bus.project().clone();
+        while bus.undo().is_some() {}
+        let mut back = bus.project().clone();
+        back.next_id = start.next_id;
+        assert_eq!(back, start, "seed {seed}: undo all");
+        while bus.redo().is_some() {}
+        let mut again = bus.project().clone();
+        again.next_id = 0;
+        end.next_id = 0;
+        assert_eq!(again, end, "seed {seed}: redo all");
+    }
+    assert!(
+        longest >= 30 && past_ten > 300 && others > 300,
+        "longest {longest}, past ten {past_ten}, others {others}"
+    );
+}

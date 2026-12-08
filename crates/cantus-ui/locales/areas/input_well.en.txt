@@ -38,3 +38,19 @@ input_well.delay.take = A take recorded now moves back {take} ms.
 input_well.delay.offset = Offset
 input_well.delay.hint = Later (+) or earlier (−) than the rest of the mix, up to 100 ms each way. Type a value, drag the bar, or double-click it for 0.
 cmd.set_strip_delay = set a strip's offset
+# r47:inserts - the input row with room (ADR 0181)
+input_well.input.named = {input} · {name}
+input_well.pickup.pre = Pre FX
+input_well.pickup.post = Post FX
+input_well.take = Take
+input_well.take.dry = Dry
+input_well.take.wet = With FX
+input_well.latency = Latency
+input_well.offset_word = Offset
+# r47:inserts - an agent's input and offset (ADR 0181 §5)
+cmd.input_well.set = set a strip's input and offset
+input_well.ai.input = Set the input of {strip} to {input}
+input_well.ai.offset = Set the offset of {strip} to {ms} ms
+input_well.ai.both = Set the input of {strip} to {input} and its offset to {ms} ms
+input_well.ai.field.input = input
+input_well.ai.field.offset = offset

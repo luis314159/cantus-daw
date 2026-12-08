@@ -197,7 +197,8 @@ pub fn apply_routing(app: &mut CantusApp) {
     app.engine.set_main_output(p.main);
     app.engine.set_cue_output(p.cue.map(|c| (c, p.cue_gain())));
     app.engine.set_test_tone(app.audio_setup.tone);
-    names::set_inputs(&p.inputs);
+    // r47:inserts — the user's own names first, the driver's where the user gave none.
+    names::set_inputs(&names::merged(&p.inputs, app.engine.input_channel_names()));
 }
 
 /// Play the test tone on a pair (`None` stops it).
@@ -331,7 +332,8 @@ pub fn sync_names(app: &mut CantusApp) {
                 .map(|p| p.inputs.clone())
         })
         .unwrap_or_default();
-    names::set_inputs(&names);
+    // r47:inserts — the user's own names first, the driver's where the user gave none.
+    names::set_inputs(&names::merged(&names, app.engine.input_channel_names()));
 }
 
 /// Finish the first-run setup. When an input moved, add an audio track recording from it

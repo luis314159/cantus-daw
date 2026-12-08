@@ -102,6 +102,8 @@ pub struct EngineHandle {
     parts_sent: crate::parts::Needed,
     /// Track and strip slots the engine has provisioned (ADR 0107), with what was sent.
     cells_sent: (usize, usize),
+    /// r47:inserts - the chains' room the engine has (or been sent), ADR 0181.
+    chain_sent: usize,
     /// Start-up compensation lines sent ahead of snapshots (ADR 0107): the engine holds at
     /// least this many lines, for good.
     pdc_lines: usize,
@@ -316,8 +318,9 @@ impl EngineHandle {
             .map_err(EngineError::Stream)?;
         let input = plan.and_then(|plan| {
             let (name, channels) = (plan.name.clone(), plan.channels);
+            let names = plan.channel_names.clone(); // r47:inserts
             match plan.build(&telemetry, sample_rate) {
-                Ok(stream) => Some((stream, name, channels)),
+                Ok(stream) => Some((stream, name, channels, names)),
                 Err(e) => {
                     input_error = Some(e);
                     None
@@ -330,11 +333,12 @@ impl EngineHandle {
             .map_err(|e| EngineError::Stream(crate::devices::describe_error(&e)))?;
         // If the input cannot start, the processor keeps a ring nothing fills (silence)
         // and the handle reports no input.
-        let input_stream = input.and_then(|(stream, name, channels)| match stream.play() {
+        let input_stream = input.and_then(|(stream, name, channels, names)| match stream.play() {
             Ok(()) => {
                 log::info!("audio input: {name} @ {sample_rate} Hz, {channels} ch");
                 rec.input_name = Some(name);
                 rec.input_channels = channels;
+                rec.input_names = names; // r47:inserts
                 Some(stream)
             }
             Err(e) => {
@@ -374,6 +378,7 @@ impl EngineHandle {
             known_instruments: HashMap::new(),
             parts_sent: Default::default(),
             cells_sent: (crate::parts::START_TRACKS, crate::parts::START_STRIPS),
+            chain_sent: crate::chain_room::START_CHAIN, // r47:inserts
             pdc_lines: 0, // r40:pads — its processor starts with none (ADR 0120 §7)
             dance_feeds: Default::default(), // r35:dancer
             samples: SampleCache::new(),
@@ -488,6 +493,7 @@ impl EngineHandle {
             known_instruments: HashMap::new(),
             parts_sent: Default::default(),
             cells_sent: (crate::parts::START_TRACKS, crate::parts::START_STRIPS),
+            chain_sent: crate::chain_room::START_CHAIN, // r47:inserts
             pdc_lines: crate::pdc::START_LINES,
             dance_feeds: Default::default(), // r35:dancer
             samples: SampleCache::new(),
@@ -1253,6 +1259,8 @@ impl EngineHandle {
         self.send_parts(crate::parts::needed(&snapshot));
         // Its slots' pass buffers (ADR 0107): the engine provisions slots as songs grow.
         self.send_cells(crate::parts::cells_needed(&snapshot));
+        // r47:inserts - and room for its longest chain, before it lands (ADR 0181).
+        self.send_chain_room(crate::chain_room::longest(&snapshot));
         // Compensation lines (ADR 0107): the engine's pool starts empty and is held to as
         // many lines as this snapshot can need, before it lands — none for a song nothing
         // in which can have latency.
@@ -1331,6 +1339,31 @@ impl EngineHandle {
         } else {
             self.send_failures += 1;
         }
+    }
+
+    /// r47:inserts - room for chains of `inserts` on every strip slot and the master (ADR
+    /// 0181), when the engine has less. A send the queue had no room for is not counted:
+    /// the engine asks for it (`EngineEvent::ChainNeed`).
+    fn send_chain_room(&mut self, inserts: usize) {
+        if inserts <= self.chain_sent {
+            return;
+        }
+        let cap = crate::chain_room::room_for(inserts);
+        let room = crate::chain_room::ChainRoom::new(cap, crate::messages::MAX_STRIPS);
+        if self
+            .tx
+            .push(EngineMessage::ChainRoom(Box::new(room)))
+            .is_ok()
+        {
+            self.chain_sent = cap;
+        } else {
+            self.send_failures += 1;
+        }
+    }
+
+    /// r47:inserts - the chains' room the engine has (or been sent).
+    pub fn chain_room_sent(&self) -> usize {
+        self.chain_sent
     }
 
     /// The track and strip slots the engine has provisioned (or been sent).
@@ -1494,6 +1527,13 @@ impl EngineHandle {
                 EngineEvent::GarbagePart(part) => drop(part),
                 EngineEvent::CellsNeed { tracks, strips } => self.send_cells((tracks, strips)),
                 EngineEvent::GarbageCells(cells) => drop(cells),
+                // r47:inserts - ADR 0181.
+                EngineEvent::ChainNeed { inserts } => {
+                    // Asked: what was sent did not arrive (a full queue) — send it again.
+                    self.chain_sent = self.chain_sent.min(inserts.saturating_sub(1));
+                    self.send_chain_room(inserts);
+                }
+                EngineEvent::GarbageChains(room) => drop(room),
                 EngineEvent::PingDone(job) => self.pings.push(job), // r36:external
                 EngineEvent::EffectNeed {
                     effect,

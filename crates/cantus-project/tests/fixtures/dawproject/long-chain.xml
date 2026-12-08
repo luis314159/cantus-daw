@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- r47:inserts - a test fixture for Cantus's DAWproject import past ten inserts (ADR 0181):
+     the format's own README example (Bitwig Studio 5.0) with a vocal channel carrying
+     fourteen devices (the four built-in kinds the schema names and ten plug-ins, as a
+     mixing engineer's chain would be) and a master carrying eleven. -->
+<Project version="1.0">
+  <Application name="Bitwig Studio" version="5.0"/>
+  <Transport>
+    <Tempo max="666.000000" min="20.000000" unit="bpm" value="96.000000" id="id0" name="Tempo"/>
+    <TimeSignature denominator="4" numerator="4" id="id1"/>
+  </Transport>
+  <Structure>
+    <Track contentType="audio" loaded="true" id="id2" name="Vocal" color="#d9a441">
+      <Channel audioChannels="2" destination="id15" role="regular" solo="false" id="id3">
+        <Devices>
+          <NoiseGate deviceName="Gate" deviceRole="audioFX" id="id40"/>
+          <Vst3Plugin deviceID="5653544656535470726f2d7120330000" deviceName="Pro-Q 3" deviceRole="audioFX" deviceVendor="FabFilter" loaded="true" id="id41" name="Pro-Q 3">
+            <Enabled value="true" id="id42" name="On/Off"/>
+            <State path="plugins/vocal-01.vstpreset"/>
+          </Vst3Plugin>
+          <Vst3Plugin deviceID="565354444553536572202d6465732000" deviceName="DeEsser" deviceRole="audioFX" deviceVendor="Example Audio" loaded="true" id="id43" name="DeEsser">
+            <Enabled value="true" id="id44" name="On/Off"/>
+            <State path="plugins/vocal-02.vstpreset"/>
+          </Vst3Plugin>
+          <Compressor deviceName="Compressor" deviceRole="audioFX" id="id45"/>
+          <ClapPlugin deviceID="com.airwindows.Console7Channel" deviceName="Console7Channel" deviceRole="audioFX" loaded="true" id="id46" name="Console7Channel">
+            <Enabled value="true" id="id47" name="On/Off"/>
+            <State path="plugins/vocal-03.clap-preset"/>
+          </ClapPlugin>
+          <Equalizer deviceName="EQ+" deviceRole="audioFX" id="id48">
+            <Band type="lowShelf"><Freq unit="hertz" value="90"/><Gain unit="decibel" value="-4"/><Q unit="linear" value="0.7"/></Band>
+            <Band type="highShelf"><Freq unit="hertz" value="9000"/><Gain unit="decibel" value="2"/><Q unit="linear" value="0.7"/></Band>
+          </Equalizer>
+          <ClapPlugin deviceID="org.surge-synth-team.surge-xt-fx" deviceName="Surge XT Effects" deviceRole="audioFX" loaded="true" id="id49" name="Surge XT Effects">
+            <Enabled value="false" id="id50" name="On/Off"/>
+            <State path="plugins/vocal-04.clap-preset"/>
+          </ClapPlugin>
+          <Vst3Plugin deviceID="56535444726167646672616720726576" deviceName="Dragonfly Plate Reverb" deviceRole="audioFX" deviceVendor="Michael Willis" loaded="true" id="id51" name="Dragonfly Plate Reverb">
+            <Enabled value="true" id="id52" name="On/Off"/>
+            <State path="plugins/vocal-05.vstpreset"/>
+          </Vst3Plugin>
+          <Vst3Plugin deviceID="5653544456616c68616c6c6120446c79" deviceName="Supermassive" deviceRole="audioFX" deviceVendor="Valhalla DSP" loaded="true" id="id53" name="Supermassive">
+            <Enabled value="true" id="id54" name="On/Off"/>
+            <State path="plugins/vocal-06.vstpreset"/>
+          </Vst3Plugin>
+          <ClapPlugin deviceID="com.airwindows.Density" deviceName="Density" deviceRole="audioFX" loaded="true" id="id55" name="Density">
+            <Enabled value="true" id="id56" name="On/Off"/>
+            <State path="plugins/vocal-07.clap-preset"/>
+          </ClapPlugin>
+          <Vst3Plugin deviceID="56535453747265657374657265726f00" deviceName="Stereo Tool" deviceRole="audioFX" deviceVendor="Example Audio" loaded="true" id="id57" name="Stereo Tool">
+            <Enabled value="true" id="id58" name="On/Off"/>
+            <State path="plugins/vocal-08.vstpreset"/>
+          </Vst3Plugin>
+          <ClapPlugin deviceID="com.airwindows.Tube2" deviceName="Tube2" deviceRole="audioFX" loaded="true" id="id59" name="Tube2">
+            <Enabled value="true" id="id60" name="On/Off"/>
+            <State path="plugins/vocal-09.clap-preset"/>
+          </ClapPlugin>
+          <Limiter deviceName="Peak Limiter" deviceRole="audioFX" id="id61"/>
+          <Vst3Plugin deviceID="5653544c6f75646e6573734d65746572" deviceName="Loudness Meter" deviceRole="analyzer" deviceVendor="Example Audio" loaded="true" id="id62" name="Loudness Meter">
+            <Enabled value="true" id="id63" name="On/Off"/>
+            <State path="plugins/vocal-10.vstpreset"/>
+          </Vst3Plugin>
+        </Devices>
+        <Mute value="false" id="id6" name="Mute"/>
+        <Pan max="1.000000" min="0.000000" unit="normalized" value="0.500000" id="id5" name="Pan"/>
+        <Volume max="2.000000" min="0.000000" unit="linear" value="0.707946" id="id4" name="Volume"/>
+      </Channel>
+    </Track>
+    <Track contentType="audio notes" loaded="true" id="id14" name="Master">
+      <Channel audioChannels="2" role="master" solo="false" id="id15">
+        <Devices>
+          <Equalizer deviceName="EQ+" deviceRole="audioFX" id="id70"/>
+          <Compressor deviceName="Bus Compressor" deviceRole="audioFX" id="id71"/>
+          <ClapPlugin deviceID="com.airwindows.Console7Buss" deviceName="Console7Buss" deviceRole="audioFX" loaded="true" id="id72" name="Console7Buss"><State path="plugins/master-01.clap-preset"/></ClapPlugin>
+          <ClapPlugin deviceID="com.airwindows.Tape" deviceName="Tape" deviceRole="audioFX" loaded="true" id="id73" name="Tape"><State path="plugins/master-02.clap-preset"/></ClapPlugin>
+          <ClapPlugin deviceID="com.airwindows.Ditherbox" deviceName="Ditherbox" deviceRole="audioFX" loaded="true" id="id74" name="Ditherbox"><State path="plugins/master-03.clap-preset"/></ClapPlugin>
+          <Vst3Plugin deviceID="5653544d6173746572696e6745712000" deviceName="Mastering EQ" deviceRole="audioFX" loaded="true" id="id75" name="Mastering EQ"><State path="plugins/master-04.vstpreset"/></Vst3Plugin>
+          <Vst3Plugin deviceID="5653544d756c746962616e6420436d70" deviceName="Multiband" deviceRole="audioFX" loaded="true" id="id76" name="Multiband"><State path="plugins/master-05.vstpreset"/></Vst3Plugin>
+          <Vst3Plugin deviceID="56535457696474682053746572656f00" deviceName="Width" deviceRole="audioFX" loaded="true" id="id77" name="Width"><State path="plugins/master-06.vstpreset"/></Vst3Plugin>
+          <Vst3Plugin deviceID="5653545361747572617469726e672000" deviceName="Saturation" deviceRole="audioFX" loaded="true" id="id78" name="Saturation"><State path="plugins/master-07.vstpreset"/></Vst3Plugin>
+          <NoiseGate deviceName="Gate" deviceRole="audioFX" id="id79"/>
+          <Limiter deviceName="Peak Limiter" deviceRole="audioFX" id="id80"/>
+        </Devices>
+        <Mute value="false" id="id18" name="Mute"/>
+        <Pan max="1.000000" min="0.000000" unit="normalized" value="0.500000" id="id17" name="Pan"/>
+        <Volume max="2.000000" min="0.000000" unit="linear" value="1.000000" id="id16" name="Volume"/>
+      </Channel>
+    </Track>
+  </Structure>
+  <Arrangement id="id19">
+    <Lanes timeUnit="beats" id="id20"/>
+  </Arrangement>
+</Project>

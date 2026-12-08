@@ -65,6 +65,7 @@ impl Processor {
                 EngineMessage::ReplaceInstrument(unit) => self.replace_instrument(unit),
                 EngineMessage::AddPart(part) => self.part_arrived(part),
                 EngineMessage::Cells(cells) => self.cells_arrived(cells),
+                EngineMessage::ChainRoom(room) => self.chain_arrived(room), // r47:inserts
                 // ADR 0107: a ring made the first time its scope is watched. The cell had
                 // none (each index is sent once), so nothing is freed here.
                 EngineMessage::ScopeRing { index, ring } => {

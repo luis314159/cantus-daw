@@ -377,9 +377,18 @@ pub fn input_row(sh: &mut Sheet<'_>, app: &CantusApp, strip: Option<StripId>) {
     let row = sh.field_row();
     let s = sh.s;
     let m = s.s(super::sheet::MARGIN);
+    // r47:inserts - a look with room takes its extra lines under the first (ADR 0181).
+    let look = crate::views::owner_look_more::input_row();
+    let extra = s.s(well::row::height(look) - well::row::HEIGHT);
+    if extra > 0.0 {
+        let w = sh.width();
+        let _ = sh
+            .ui
+            .allocate_exact_size(egui::vec2(w, extra), egui::Sense::hover());
+    }
     let r = egui::Rect::from_min_max(
         egui::pos2(row.full.left() + m, row.value.top()),
-        egui::pos2(row.full.right() - m, row.value.bottom()),
+        egui::pos2(row.full.right() - m, row.value.bottom() + extra),
     );
     let out = well::row::show(sh.ui, sh.b, &s, app, id, r, "inspector");
     if let Some(c) = out.pick {

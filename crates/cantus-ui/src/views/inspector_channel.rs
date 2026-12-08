@@ -11,7 +11,7 @@ use crate::app::CantusApp;
 use crate::kit::hint::{self, Caps};
 use crate::kit::text::Src;
 use crate::kit::{cache, Fill, Function, State, Tok};
-use cantus_core::{Command, EffectId, EffectSlot, StripId, MAX_INSERTS};
+use cantus_core::{Command, EffectId, EffectSlot, StripId};
 use egui::{pos2, Align2, Id, Rect, Sense, Vec2};
 use std::fmt::Write as _;
 
@@ -137,9 +137,8 @@ pub fn show(
                 false,
                 None,
             );
-            for i in 0..MAX_INSERTS {
-                let _ = empty_tile(sh, i, true, None);
-            }
+            // r47:inserts - one dimmed *Add an effect*, as a strip shows it (ADR 0181).
+            let _ = empty_tile(sh, 0, true, None);
             eq::show(sh, st, None);
             sends::sends(sh, app, None);
             super::receives::receives(sh, app, None);
@@ -365,7 +364,8 @@ fn inserts(sh: &mut Sheet<'_>, st: &mut Chan, app: &CantusApp, ms: Chain<'_>) {
         key: cache::key(("insp-fxcount", id)),
         stamp: n as u64,
         write: &|b: &mut String| {
-            let _ = write!(b, "{n} / {MAX_INSERTS}");
+            // r47:inserts - no fixed number of slots: the count alone (ADR 0181).
+            let _ = write!(b, "{n}");
         },
     };
     let fx = ms.fx_enabled;
@@ -392,7 +392,7 @@ fn inserts(sh: &mut Sheet<'_>, st: &mut Chan, app: &CantusApp, ms: Chain<'_>) {
             sh.acts.push(Act::Learn(target));
         }
     }
-    let mut rects = [Rect::NOTHING; MAX_INSERTS];
+    let mut rects = vec![Rect::NOTHING; n]; // r47:inserts - as long as the chain
     for (i, slot) in ms.effects.iter().enumerate() {
         rects[i] = insert_tile(sh, st, app, ms, i, slot);
         if st.open.contains(&slot.id) {
@@ -402,7 +402,8 @@ fn inserts(sh: &mut Sheet<'_>, st: &mut Chan, app: &CantusApp, ms: Chain<'_>) {
     // Round 20: a click on an empty slot opens the device picker on the effects; a
     // right-click, the quick list.
     // r39:el-mixer — one "Add an effect" row, never ten empty slots (des-mixer).
-    for i in n..(n + 1).min(MAX_INSERTS) {
+    {
+        let i = n; // r47:inserts - always one slot to fill, never a last one
         match empty_tile(
             sh,
             i,

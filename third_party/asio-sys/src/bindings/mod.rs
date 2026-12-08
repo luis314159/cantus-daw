@@ -550,6 +550,31 @@ impl Driver {
         Ok(Channels { ins, outs })
     }
 
+    /// CANTUS PATCH (round 47, ADR 0181): each input (`true`) or output channel's own name as
+    /// the driver gives it (`ASIOGetChannelInfo`'s `name`: "Analog In 1", "Mic/Line 2"),
+    /// one per channel, empty where the driver names none. Reads the loaded driver only.
+    pub fn channel_names(&self, is_input: bool) -> Vec<String> {
+        let Ok(c) = self.channels() else {
+            return Vec::new();
+        };
+        let n = if is_input { c.ins } else { c.outs };
+        let _guard = self.inner.lock_state();
+        (0..n.max(0))
+            .map(|i| match asio_channel_info(i, is_input) {
+                Ok(info) => {
+                    let bytes: Vec<u8> = info
+                        .name
+                        .iter()
+                        .take_while(|c| **c != 0)
+                        .map(|c| *c as u8)
+                        .collect();
+                    String::from_utf8_lossy(&bytes).trim().to_string()
+                }
+                Err(_) => String::new(),
+            })
+            .collect()
+    }
+
     /// Get the input and output hardware latency in frames.
     pub fn latencies(&self) -> Result<Latencies, AsioError> {
         let _guard = self.inner.lock_state();

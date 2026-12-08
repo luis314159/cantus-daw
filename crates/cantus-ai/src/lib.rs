@@ -24,6 +24,6 @@ pub use provider::{
 pub use tool::{
     fill, is_blank, is_invisible, may_touch, open_touch, quote_name, resolve_touch,
     strip_invisible, EditPlan, Job, JobCx, JobDone, JobWork, PromptArg, PromptDef, PromptMessage,
-    ResourceBody, ResourceDef, ResourceTemplateDef, Said, SaidArg, TemplateVars, ThenPlan,
-    ToolClass, ToolCx, ToolDef, ToolError, ToolHost, ToolRun, Touch, Wording,
+    ResourceBody, ResourceDef, ResourceTemplateDef, Said, SaidArg, StripInput, TemplateVars,
+    ThenPlan, ToolClass, ToolCx, ToolDef, ToolError, ToolHost, ToolRun, Touch, Wording,
 };

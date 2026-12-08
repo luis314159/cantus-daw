@@ -16,6 +16,8 @@ pub mod drums; // r37:drums — split_kit_outputs, set_pad_chain, make_kit_from_
 pub mod external; // r36:external — external units and surfaces (ADR 0094, 0095)
 #[path = "ai_tools_grooves.rs"] // r46:grooves
 pub mod grooves; // r46:grooves — find_grooves, place_groove (ADR 0178)
+#[path = "ai_tools_inserts.rs"] // r47:inserts
+pub mod inserts; // r47:inserts — get_strip_inputs, set_strip_input (ADR 0181)
 #[path = "ai_tools_library.rs"] // r37:library
 pub mod library;
 #[path = "ai_tools_listen.rs"]
@@ -53,6 +55,7 @@ pub fn registry() -> Vec<&'static ToolDef> {
         drums::TOOLS,               // r37:drums
         piano::TOOLS,               // r37:piano
         grooves::TOOLS,             // r46:grooves (ADR 0178)
+        inserts::TOOLS,             // r47:inserts (ADR 0181)
         cantus_mcp::generic::TOOLS, // r34:mcp — the server's own: jobs, changes, undo
     ]
     .into_iter()

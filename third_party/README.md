@@ -108,6 +108,11 @@ Round 19 and the owner's tests in round 20 found Cantus's ASIO path failing:
   `ASIOOutputReady`, every `asioMessage`, and the first buffer switches step by step (the
   thread, entering, the callbacks done, `ASIOOutputReady` done) — how a driver that stops
   calling back is told from a host that blocks it.
+- **Round 47 (ADR 0181) — the channels' own names**: asio-sys's
+  `Driver::channel_names(is_input)` (each channel's `ASIOGetChannelInfo` name, under the
+  driver's lock) and cpal's `asio::Device::input_channel_names()`, read from the driver the
+  device keeps loaded (`device_by_id`) — never loading one. The engine reads them when the
+  input opens, so the input menus say «Ent 1 · Analog In 1» as the interface names it.
 
 ## Evidence (this machine, Windows 11, 2026-10-06)
 

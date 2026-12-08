@@ -14,6 +14,7 @@ use crate::views::mixer::look::{self, Pal, W};
 use cantus_core::rec_tap::RecordTap;
 use cantus_core::StripId;
 use egui::{pos2, vec2, Align2, Color32, Id, Pos2, Rect, Sense, Ui};
+use serde::{Deserialize, Serialize};
 
 thread_local! {
     /// Where each row's parts were drawn last frame, by (salt, part, strip): the shots and
@@ -49,10 +50,43 @@ pub fn drawn(salt: &str, part: &str, strip: StripId) -> Option<Rect> {
     })
 }
 
-/// The row's height at 100 %.
+/// The row's height at 100 % (one line: the compact look, and the output field).
 pub const HEIGHT: f32 = 24.0;
 /// The clock's part: the glyph and *00.0 ms*.
 const CLOCK_W: f32 = 58.0;
+/// r47:inserts - a second or third line's height, and the gap above it.
+const LINE: f32 = 22.0;
+const LINE_GAP: f32 = 4.0;
+/// r47:inserts - the words' column of the labelled look (*Take*, *Latency*).
+const LABEL_W: f32 = 58.0;
+
+/// r47:inserts - how the input row is laid out (ADR 0181; Settings ▸ Appearance). The
+/// room the insert panel's empty slots gave back goes to words.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RowLook {
+    /// One line: the pickup's drawing, the input, the clock and its figure (round 46).
+    #[default]
+    Compact,
+    /// Two lines: the input with its channel's name; under it the pickup with its word
+    /// (*Pre FX* / *Post FX*, FL's) and the clock with *Latency* and its figure.
+    Lines,
+    /// Three lines in label/value units: the input with its channel's name; *Take*:
+    /// *Dry* | *With FX*; *Latency*: the figure, and the offset when one is set.
+    Labelled,
+}
+
+impl RowLook {
+    pub const ALL: [RowLook; 3] = [RowLook::Compact, RowLook::Lines, RowLook::Labelled];
+}
+
+/// r47:inserts - the row's height at 100 % in `look`.
+pub fn height(look: RowLook) -> f32 {
+    match look {
+        RowLook::Compact => HEIGHT,
+        RowLook::Lines => HEIGHT + LINE_GAP + LINE,
+        RowLook::Labelled => HEIGHT + 2.0 * (LINE_GAP + LINE),
+    }
+}
 
 /// Where the row's three parts are.
 #[derive(Copy, Clone, Debug)]
@@ -60,22 +94,66 @@ pub struct Parts {
     pub pickup: Rect,
     pub field: Rect,
     pub clock: Rect,
+    /// r47:inserts - the labelled look's words before the pickup and the clock.
+    pub take_label: Option<Rect>,
+    pub clock_label: Option<Rect>,
 }
 
 /// Lay the row out in `r`: the pickup a square at its left, the clock at its right, the
 /// input menu between.
 pub fn parts(r: Rect, s: &Style) -> Parts {
+    parts_in(r, s, RowLook::Compact)
+}
+
+/// r47:inserts - lay the row out in `r` for `look`.
+pub fn parts_in(r: Rect, s: &Style, look: RowLook) -> Parts {
     let gap = s.s(4.0);
-    let pickup = Rect::from_min_size(r.min, vec2(r.height() + s.s(4.0), r.height()));
-    let clock = Rect::from_min_max(pos2(r.right() - s.s(CLOCK_W), r.top()), r.max);
-    let field = Rect::from_min_max(
-        pos2(pickup.right() + gap, r.top()),
-        pos2(clock.left() - gap, r.bottom()),
-    );
-    Parts {
-        pickup,
-        field,
-        clock,
+    let line = |n: f32| {
+        let top = r.top() + s.s(HEIGHT) + n * s.s(LINE_GAP + LINE) - s.s(LINE);
+        Rect::from_min_max(pos2(r.left(), top), pos2(r.right(), top + s.s(LINE)))
+    };
+    match look {
+        RowLook::Compact => {
+            let pickup = Rect::from_min_size(r.min, vec2(r.height() + s.s(4.0), r.height()));
+            let clock = Rect::from_min_max(pos2(r.right() - s.s(CLOCK_W), r.top()), r.max);
+            let field = Rect::from_min_max(
+                pos2(pickup.right() + gap, r.top()),
+                pos2(clock.left() - gap, r.bottom()),
+            );
+            Parts {
+                pickup,
+                field,
+                clock,
+                take_label: None,
+                clock_label: None,
+            }
+        }
+        RowLook::Lines => {
+            let field = Rect::from_min_size(r.min, vec2(r.width(), s.s(HEIGHT)));
+            let l2 = line(1.0);
+            // The pickup's word is short (*Post FX*); the clock takes the rest.
+            let split = l2.left() + (l2.width() * 0.40).max(s.s(70.0));
+            Parts {
+                pickup: l2.with_max_x(split - gap * 0.5),
+                field,
+                clock: l2.with_min_x(split + gap * 0.5),
+                take_label: None,
+                clock_label: None,
+            }
+        }
+        RowLook::Labelled => {
+            let field = Rect::from_min_size(r.min, vec2(r.width(), s.s(HEIGHT)));
+            let (l2, l3) = (line(1.0), line(2.0));
+            let col = |l: Rect| l.with_max_x(l.left() + s.s(LABEL_W));
+            let val = |l: Rect| l.with_min_x(l.left() + s.s(LABEL_W) + gap);
+            Parts {
+                pickup: val(l2),
+                field,
+                clock: val(l3),
+                take_label: Some(col(l2)),
+                clock_label: Some(col(l3)),
+            }
+        }
     }
 }
 
@@ -345,7 +423,8 @@ pub fn show(
 ) -> Out {
     let here = super::of(app.project(), strip);
     let pal = Pal::of(s);
-    let p = parts(rect, s);
+    let look = crate::views::owner_look_more::input_row(); // r47:inserts
+    let p = parts_in(rect, s, look);
     let mut out = Out::default();
     let never = here.kind == Kind::Never;
 
@@ -357,8 +436,14 @@ pub fn show(
         disabled: !has,
         ..State::of(&pr, false)
     };
-    ilook::field(b, s, p.pickup, st, Lead::None, "", "", false);
     let after = here.tap == RecordTap::AfterFx;
+    // r47:inserts - the labelled look's choice: which half the pointer is over.
+    let half = pr
+        .hover_pos()
+        .and_then(|q| crate::kit::segmented::hit(p.pickup, 2, q.x));
+    if look != RowLook::Labelled {
+        ilook::field(b, s, p.pickup, st, Lead::None, "", "", false);
+    }
     let ink = if !has {
         pal.ink4
     } else if pr.hovered() {
@@ -373,7 +458,53 @@ pub fn show(
     } else {
         pal.ink4
     };
-    pickup_glyph(b, s, p.pickup.shrink(s.s(3.0)), after, ink, dot);
+    match look {
+        RowLook::Compact => pickup_glyph(b, s, p.pickup.shrink(s.s(3.0)), after, ink, dot),
+        // r47:inserts - the drawing and its word: *Pre FX* / *Post FX* (FL's own).
+        RowLook::Lines => {
+            let g = Rect::from_min_size(
+                p.pickup.min,
+                vec2(p.pickup.height() * 1.3, p.pickup.height()),
+            );
+            pickup_glyph(b, s, g.shrink(s.s(3.0)), after, ink, dot);
+            let word = t(if after {
+                "input_well.pickup.post"
+            } else {
+                "input_well.pickup.pre"
+            });
+            look::say(
+                b,
+                s,
+                &word,
+                g.right(),
+                p.pickup.center().y + 4.0,
+                Align2::LEFT_BOTTOM,
+                (p.pickup.right() - g.right() - s.s(6.0)).max(4.0),
+                11.0,
+                W::Medium,
+                if has { pal.ink1 } else { pal.ink3 },
+            );
+        }
+        // r47:inserts - *Take*: *Dry* | *With FX*, the one in force lit.
+        RowLook::Labelled => {
+            if let Some(l) = p.take_label {
+                label(b, s, l, &t("input_well.take"), &pal);
+            }
+            let words = [
+                crate::kit::text::Src::Key("input_well.take.dry"),
+                crate::kit::text::Src::Key("input_well.take.wet"),
+            ];
+            crate::kit::segmented::paint(
+                b,
+                p.pickup,
+                s,
+                st,
+                &words,
+                usize::from(after),
+                half.filter(|_| has),
+            );
+        }
+    }
     if pr.hovered() && !never {
         let (a, bb) = if !has {
             (t("input_well.pickup.title"), t("input_well.pickup.none"))
@@ -391,7 +522,8 @@ pub fn show(
         hint::set_text(ui.ctx(), &a, &bb, Caps::NONE);
     }
     if pr.clicked() && has {
-        out.flip = true;
+        // r47:inserts - the labelled look flips only when the other half is clicked.
+        out.flip = look != RowLook::Labelled || half.is_some_and(|h| h != usize::from(after));
     }
 
     // The input.
@@ -400,6 +532,14 @@ pub fn show(
     let open = egui::Popup::is_id_open(ui.ctx(), egui::Popup::default_response_id(&fr));
     let mut value = String::new();
     let detail = match (&here.input, here.kind) {
+        // r47:inserts - with room: the input's number, then the interface's (or the
+        // user's) name for the channel, as the inspector's source reads *Audio  Lead vocal*.
+        (Some(i), _) if look != RowLook::Compact => {
+            number(i, &mut value);
+            let mut name = String::new();
+            crate::audio_setup::names::write_input(i.first as usize, i.stereo, &mut name);
+            name
+        }
         (Some(i), _) => {
             crate::record_session::input_label(i, &mut value);
             String::new()
@@ -426,9 +566,18 @@ pub fn show(
         level(b, &pal, app, i, p.field);
     }
     if fr.hovered() && !never {
+        // r47:inserts - the whole name in the tip, however narrow the field.
+        let title = if look != RowLook::Compact && !detail.is_empty() && here.input.is_some() {
+            tf(
+                "input_well.input.named",
+                &[("input", &value), ("name", &detail)],
+            )
+        } else {
+            t("input_well.input.title")
+        };
         hint::set_text(
             ui.ctx(),
-            &t("input_well.input.title"),
+            &title,
             &input_tip(&here),
             Caps {
                 menu: true,
@@ -468,17 +617,53 @@ pub fn show(
         pal.ink3
     };
     let cy = p.clock.center().y;
-    clock_glyph(b, s, pos2(p.clock.left() + s.s(8.0), cy), s.s(5.5), cink);
+    // r47:inserts - with room the clock sits in a well with its word: *Latency* (what the
+    // strip's effects delay it), or *Offset* while one is set by hand.
+    let word = t(if manual {
+        "input_well.offset_word"
+    } else {
+        "input_well.latency"
+    });
+    let inset = if look == RowLook::Compact {
+        0.0
+    } else {
+        let st = if never {
+            State::DISABLED
+        } else {
+            State::of(&cr, false)
+        };
+        ilook::field(b, s, p.clock, st, Lead::None, "", "", false);
+        if let Some(l) = p.clock_label {
+            label(b, s, l, &word, &pal);
+        }
+        s.s(4.0)
+    };
+    let gx = p.clock.left() + s.s(8.0) + inset;
+    clock_glyph(b, s, pos2(gx, cy), s.s(5.5), cink);
     let text = if manual {
         format!("{offset:+.1} ms")
     } else {
         format!("{own_ms:.1} ms")
     };
+    if look == RowLook::Lines {
+        look::say(
+            b,
+            s,
+            &word,
+            gx + s.s(9.0),
+            cy + 4.0,
+            Align2::LEFT_BOTTOM,
+            (p.clock.width() - s.s(60.0)).max(4.0),
+            11.0,
+            W::Regular,
+            pal.ink2,
+        );
+    }
     look::say(
         b,
         s,
         &text,
-        p.clock.right(),
+        p.clock.right() - inset * 2.0,
         cy + 4.0,
         Align2::RIGHT_BOTTOM,
         p.clock.width() - s.s(18.0),
@@ -521,6 +706,33 @@ pub fn show(
             });
     }
     out
+}
+
+/// r47:inserts - a line's word in the labelled look's column (ink 3, Regular 11).
+fn label(b: &mut Brush, s: &Style, r: Rect, word: &str, pal: &Pal) {
+    look::say(
+        b,
+        s,
+        word,
+        r.left() + s.s(4.0),
+        r.center().y + 4.0,
+        Align2::LEFT_BOTTOM,
+        r.width() - s.s(4.0),
+        11.0,
+        W::Regular,
+        pal.ink3,
+    );
+}
+
+/// r47:inserts - the input's number alone (*In 1*, *In 1-2*), whatever its name.
+pub fn number(input: &cantus_core::TrackInput, b: &mut String) {
+    use std::fmt::Write as _;
+    let n = input.first as u32 + 1;
+    if input.stereo {
+        let _ = write!(b, "{} {n}-{}", t("rec.in"), n + 1);
+    } else {
+        let _ = write!(b, "{} {n}", t("rec.in"));
+    }
 }
 
 /// The tip under the input: what a pick does here.

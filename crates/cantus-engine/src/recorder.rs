@@ -225,6 +225,8 @@ pub struct HandleRecorder {
     pub(crate) input_peaks: Vec<f32>,
     pub(crate) input_name: Option<String>,
     pub(crate) input_channels: usize,
+    /// r47:inserts — the driver's name for each input channel (ADR 0181), empty when none.
+    pub(crate) input_names: Vec<String>,
     /// The last snapshot sent: which tracks are armed, with which inputs, at what tempo.
     pub(crate) snapshot: Option<Arc<Snapshot>>,
     /// Input peaks since `input_peaks` was last called.
@@ -326,6 +328,20 @@ impl EngineHandle {
         processor.attach_input(consumer, channels);
         self.rec.input_name = Some(name.to_string());
         self.rec.input_channels = channels;
+        self.rec.input_names = crate::devices::names_for(Vec::new(), channels); // r47:inserts
+    }
+
+    /// r47:inserts — a fake device's own channel names, as a driver that names its channels
+    /// reports them (tests, shots): what `input_channel_names` answers (ADR 0181).
+    pub fn set_fake_input_names(&mut self, names: &[&str]) {
+        let names = names.iter().map(|n| n.to_string()).collect();
+        self.rec.input_names = crate::devices::names_for(names, self.rec.input_channels);
+    }
+
+    /// r47:inserts — the open input device's own name for each channel, as its driver gives
+    /// them (ASIO's channel info), empty where it names none; `[]` without a device.
+    pub fn input_channel_names(&self) -> &[String] {
+        &self.rec.input_names
     }
 
     /// Channels on the open input device (0 without one).

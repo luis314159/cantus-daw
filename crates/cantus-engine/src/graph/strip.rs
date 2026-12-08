@@ -27,9 +27,9 @@ pub(crate) struct StripSlot {
     pub id: Option<StripId>,
     /// Insert chain in processing order; capacity fixed at construction.
     pub effects: Vec<Box<EffectUnit>>,
-    pub bypass: [bool; MAX_EFFECTS_PER_TRACK],
+    pub bypass: Box<[bool]>, // r47:inserts
     /// Each slot's dry/wet; 1.0 is skipped entirely.
-    pub mix: [f32; MAX_EFFECTS_PER_TRACK],
+    pub mix: Box<[f32]>, // r47:inserts
     /// The whole chain in or out.
     pub fx_enabled: bool,
     /// The strip's own EQ, one per channel. `eq_flat` says whether it runs at all.
@@ -55,13 +55,13 @@ pub(crate) struct StripSlot {
     /// Per insert (aligned with `effects`): the strip it is keyed from, by id as the
     /// snapshot says and by slot once resolved — and whether that strip runs before this
     /// one (a key from a strip processed later is silence, as the serial engine heard it).
-    pub key_id: [Option<StripId>; MAX_EFFECTS_PER_TRACK],
-    pub key: [Option<usize>; MAX_EFFECTS_PER_TRACK],
-    pub key_before: [bool; MAX_EFFECTS_PER_TRACK],
+    pub key_id: Box<[Option<StripId>]>, // r47:inserts
+    pub key: Box<[Option<usize>]>, // r47:inserts
+    pub key_before: Box<[bool]>,   // r47:inserts
     /// Per insert: the track whose notes it hears (ADR 0022), and its place among the
     /// processor's listeners once resolved.
-    pub midi_id: [Option<TrackId>; MAX_EFFECTS_PER_TRACK],
-    pub listener: [Option<u16>; MAX_EFFECTS_PER_TRACK],
+    pub midi_id: Box<[Option<TrackId>]>, // r47:inserts
+    pub listener: Box<[Option<u16>]>, // r47:inserts
     /// Something's detector listens to this strip, so its post-fader output is kept.
     pub is_key: bool,
     /// r40:pads — the recorder's tap this strip writes after its inserts while recording
@@ -75,7 +75,7 @@ pub(crate) struct StripSlot {
     /// Its compensation lines: the output edge, each send, each latent insert's dry path.
     pub out_line: Option<usize>,
     pub send_line: [Option<usize>; MAX_SENDS_PER_STRIP],
-    pub dry_line: [Option<usize>; MAX_EFFECTS_PER_TRACK],
+    pub dry_line: Box<[Option<usize>]>, // r47:inserts
     /// Automated fader and pan ramping (ADR 0027).
     pub gain_ramp: Option<Ramp>,
     pub pan_ramp: Option<Ramp>,
@@ -103,16 +103,16 @@ pub(crate) struct StripSlot {
     pub rest: bool,
     /// Per insert: bypassed hard for low-latency monitoring (ADR 0064 §4) — not run, no
     /// latency, no dry line.
-    pub ll_off: [bool; MAX_EFFECTS_PER_TRACK],
+    pub ll_off: Box<[bool]>, // r47:inserts
 }
 
 impl StripSlot {
     pub fn new() -> Self {
         StripSlot {
             id: None,
-            effects: Vec::with_capacity(MAX_EFFECTS_PER_TRACK),
-            bypass: [false; MAX_EFFECTS_PER_TRACK],
-            mix: [1.0; MAX_EFFECTS_PER_TRACK],
+            effects: Vec::with_capacity(crate::chain_room::START_CHAIN), // r47:inserts
+            bypass: crate::chain_room::per_insert(false, crate::chain_room::START_CHAIN), // r47:inserts
+            mix: crate::chain_room::per_insert(1.0, crate::chain_room::START_CHAIN), // r47:inserts
             fx_enabled: true,
             eq_l: ChannelEq::default(),
             eq_r: ChannelEq::default(),
@@ -128,11 +128,11 @@ impl StripSlot {
             send_tap: [SendTap::Post; MAX_SENDS_PER_STRIP],
             send_count: 0,
             has_pre: false,
-            key_id: [None; MAX_EFFECTS_PER_TRACK],
-            key: [None; MAX_EFFECTS_PER_TRACK],
-            key_before: [false; MAX_EFFECTS_PER_TRACK],
-            midi_id: [None; MAX_EFFECTS_PER_TRACK],
-            listener: [None; MAX_EFFECTS_PER_TRACK],
+            key_id: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
+            key: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
+            key_before: crate::chain_room::per_insert(false, crate::chain_room::START_CHAIN), // r47:inserts
+            midi_id: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
+            listener: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
             is_key: false,
             rec_tap: None, // r40:pads
             active: false,
@@ -140,7 +140,7 @@ impl StripSlot {
             peak_block: 0,
             out_line: None,
             send_line: [None; MAX_SENDS_PER_STRIP],
-            dry_line: [None; MAX_EFFECTS_PER_TRACK],
+            dry_line: crate::chain_room::per_insert(None, crate::chain_room::START_CHAIN), // r47:inserts
             gain_ramp: None,
             pan_ramp: None,
             scene_env: None, // r36:mix
@@ -152,8 +152,25 @@ impl StripSlot {
             parked: None,
             frozen_place: crate::freeze::ReadPlace::default(),
             rest: false,
-            ll_off: [false; MAX_EFFECTS_PER_TRACK],
+            ll_off: crate::chain_room::per_insert(false, crate::chain_room::START_CHAIN), // r47:inserts
         }
+    }
+
+    /// r47:inserts - take `room`'s longer per-insert state (ADR 0181), carrying what the
+    /// chain holds; `room` ends holding the old state, to be handed back. Allocation-free.
+    pub(crate) fn adopt(&mut self, room: &mut crate::chain_room::SlotRoom) {
+        use crate::chain_room::{carry, carry_units};
+        let n = self.effects.len();
+        carry(&mut self.bypass, &mut room.bypass, n);
+        carry(&mut self.mix, &mut room.mix, n);
+        carry(&mut self.key_id, &mut room.key_id, n);
+        carry(&mut self.key, &mut room.key, n);
+        carry(&mut self.key_before, &mut room.key_before, n);
+        carry(&mut self.midi_id, &mut room.midi_id, n);
+        carry(&mut self.listener, &mut room.listener, n);
+        carry(&mut self.dry_line, &mut room.dry_line, n);
+        carry(&mut self.ll_off, &mut room.ll_off, n);
+        carry_units(&mut self.effects, &mut room.effects);
     }
 
     /// The deepest reduction of the strip's working compressors, for the desk's lane.
@@ -368,9 +385,9 @@ fn lines_ringing(nodes: &Nodes, st: &StripSlot) -> bool {
 /// Whether insert `i` is a wire this pass — bypassed (or the chain off) with no latency, or
 /// bypassed hard for low-latency monitoring — so it does not run (`strip_run`'s rule).
 pub(crate) fn wire(
-    bypass: &[bool; MAX_EFFECTS_PER_TRACK],
+    bypass: &[bool],
     fx_enabled: bool,
-    ll_off: &[bool; MAX_EFFECTS_PER_TRACK],
+    ll_off: &[bool],
     i: usize,
     e: &EffectUnit,
 ) -> bool {

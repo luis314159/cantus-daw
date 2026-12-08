@@ -198,6 +198,7 @@ impl Processor {
     /// engine is sent its parts instead (`EngineMessage::AddPart`).
     pub fn hold_parts_for(&mut self, snapshot: &Snapshot) {
         // Its slots first (ADR 0107): a snapshot waiting for them installs here.
+        self.hold_chain_for(snapshot); // r47:inserts - and its chains' room (ADR 0181)
         self.hold_cells_for(snapshot);
         let want = crate::parts::needed(snapshot);
         let held = self.parts_held();
@@ -244,7 +245,10 @@ impl Processor {
     /// needs `n` slots whatever the last one held.
     pub(super) fn fits(&self, snapshot: &Snapshot) -> bool {
         let (t, s) = crate::parts::cells_needed(snapshot);
-        t <= self.ready.0 && s <= self.ready.1
+        // r47:inserts - and its longest chain fits the chains' room (ADR 0181).
+        t <= self.ready.0
+            && s <= self.ready.1
+            && crate::chain_room::longest(snapshot) <= self.chain_cap
     }
 
     /// `snapshot` needs more slots than are provisioned: it waits — the one before it plays
@@ -258,6 +262,7 @@ impl Processor {
             }
         }
         let need = crate::parts::cells_needed(&snapshot);
+        let chain = crate::chain_room::longest(&snapshot); // r47:inserts
         self.cells_wait = Some((snapshot, plan));
         self.stats.cells_waiting = 1;
         if need != self.cells_asked
@@ -270,6 +275,16 @@ impl Processor {
                 .is_ok()
         {
             self.cells_asked = need;
+        }
+        // r47:inserts - and the room its longest chain needs, asked for once (ADR 0181).
+        if chain > self.chain_cap
+            && chain != self.chain_asked
+            && self
+                .tx
+                .push(EngineEvent::ChainNeed { inserts: chain })
+                .is_ok()
+        {
+            self.chain_asked = chain;
         }
     }
 
@@ -351,6 +366,106 @@ impl Processor {
                 }
             }
         }
+    }
+
+    /// r47:inserts - room for longer chains (ADR 0181): every strip slot and the master
+    /// take it, carrying what they hold — between passes, allocation-free — and the old room
+    /// goes back in the box. A room no larger than the engine's comes back untouched. A
+    /// snapshot that waited for it is installed.
+    pub(super) fn chain_arrived(&mut self, mut room: Box<crate::chain_room::ChainRoom>) {
+        self.take_room(&mut room);
+        if self.tx.push(EngineEvent::GarbageChains(room)).is_err() {
+            self.stats.dropped_events += 1;
+        }
+        let fits = self.cells_wait.as_ref().is_some_and(|(s, _)| self.fits(s));
+        if fits {
+            if let Some((snapshot, plan)) = self.cells_wait.take() {
+                self.stats.cells_waiting = 0;
+                self.cells_asked = (0, 0);
+                self.chain_asked = 0;
+                if self.defer_install() {
+                    self.deferred = Some((snapshot, plan));
+                } else {
+                    self.install_snapshot(snapshot, plan);
+                }
+            }
+        }
+    }
+
+    /// r47:inserts - swap `room` in where it is larger than the engine's, the old room left
+    /// in it. Allocation-free: every vector it moves into has the room.
+    fn take_room(&mut self, room: &mut crate::chain_room::ChainRoom) {
+        if room.cap <= self.chain_cap || room.strips.len() < MAX_STRIPS {
+            return;
+        }
+        let nodes = self.nodes.clone();
+        for (slot, r) in room.strips.iter_mut().enumerate().take(MAX_STRIPS) {
+            match nodes.strips.get(slot).map(|c| c.state.try_borrow_mut()) {
+                Some(Some(mut s)) => s.adopt(r),
+                _ => {
+                    // A strip being processed cannot be here (between passes): never.
+                    nodes.conflict();
+                    return;
+                }
+            }
+        }
+        self.master.adopt(&mut room.master);
+        crate::chain_room::carry_units(&mut self.scratch_effects, &mut room.scratch);
+        std::mem::swap(&mut self.scratch_off, &mut room.scratch_off);
+        self.scratch_off.clear();
+        // Every insert timed in its own place (ADR 0181 §2): the profiler and each slot's
+        // made so far take their longer room; a slot the pool has not made yet is made at
+        // the chains' room when it is (`set_workers`).
+        self.prof.adopt(&mut room.prof);
+        for (k, fresh) in room.slot_prof.iter_mut().enumerate() {
+            if let Some(mut sc) = nodes.scratch.get(k).and_then(|c| c.try_borrow_mut()) {
+                sc.prof.adopt(fresh);
+            }
+        }
+        std::mem::swap(&mut self.chain_cap, &mut room.cap);
+    }
+
+    /// r47:inserts - the profiler and every made slot's sized to the chains' room, here,
+    /// off any audio thread (a copy of a processor, ADR 0181 §2). Allocates.
+    pub(super) fn size_profiles(&mut self) {
+        let cap = self.chain_cap;
+        if self.prof.cap() < cap {
+            let mut fresh = crate::profile::Profiler::with_cap(cap);
+            self.prof.adopt(&mut fresh);
+        }
+        for c in self.nodes.scratch.iter() {
+            if let Some(mut sc) = c.try_borrow_mut() {
+                if !sc.prof.is_bare() && sc.prof.cap() < cap {
+                    let mut fresh = crate::profile::SlotProfile::with_cap(cap);
+                    sc.prof.adopt(&mut fresh);
+                }
+            }
+        }
+    }
+
+    /// r47:inserts - room for `snapshot`'s longest chain here, off any audio thread (ADR
+    /// 0181): for [`Self::hold_parts_for`]. Allocates.
+    pub(super) fn hold_chain_for(&mut self, snapshot: &Snapshot) {
+        let longest = crate::chain_room::longest(snapshot);
+        if longest <= self.chain_cap {
+            return;
+        }
+        let mut room =
+            crate::chain_room::ChainRoom::new(crate::chain_room::room_for(longest), MAX_STRIPS);
+        self.take_room(&mut room);
+        drop(room);
+        let fits = self.cells_wait.as_ref().is_some_and(|(s, _)| self.fits(s));
+        if fits {
+            if let Some((snapshot, plan)) = self.cells_wait.take() {
+                self.stats.cells_waiting = 0;
+                self.install_snapshot(snapshot, plan);
+            }
+        }
+    }
+
+    /// r47:inserts - the inserts every chain has room for.
+    pub fn chain_room(&self) -> usize {
+        self.chain_cap
     }
 
     /// Provision slots for `snapshot` here (ADR 0107), off any audio thread: for

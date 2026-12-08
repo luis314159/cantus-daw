@@ -831,6 +831,9 @@ pub(crate) struct InputPlan {
     buffer: cpal::BufferSize,
     pub name: String,
     pub channels: usize,
+    /// r47:inserts — the interface's own name for each input channel, read when the plan is
+    /// made (off the audio thread), empty where the driver names none (ADR 0181).
+    pub channel_names: Vec<String>,
     ring: rtrb::Producer<f32>,
     probe: rtrb::Producer<f32>,
 }
@@ -1073,6 +1076,7 @@ pub(crate) fn plan_input(
     let (probe_tx, probe_rx) = rtrb::RingBuffer::<f32>::new(frames * channels);
     Ok(Some((
         InputPlan {
+            channel_names: input_channel_names(&device, channels), // r47:inserts
             device,
             supported,
             buffer,
@@ -1373,4 +1377,31 @@ pub(crate) fn build_output(
         }
     };
     stream.map_err(|e| describe_error(&e))
+}
+
+/// r47:inserts — the input channels' own names as the driver gives them (ADR 0181): ASIO's
+/// `ASIOGetChannelInfo`, read from the driver the device already holds (never loading one).
+/// WASAPI, CoreAudio as cpal opens it, ALSA, JACK and PipeWire through cpal name no single
+/// channel: nothing, and the input menus say «In n» (or the user's own names).
+fn input_channel_names(device: &cpal::Device, channels: usize) -> Vec<String> {
+    #[cfg(all(windows, feature = "asio"))]
+    {
+        if let cpal::platform::DeviceInner::Asio(d) = device.as_inner() {
+            return names_for(d.input_channel_names(), channels);
+        }
+    }
+    let _ = device;
+    names_for(Vec::new(), channels)
+}
+
+/// r47:inserts — `driver`'s names fitted to the `channels` the stream opened: one per
+/// channel, trimmed, empty where the driver gave none or fewer.
+pub fn names_for(driver: Vec<String>, channels: usize) -> Vec<String> {
+    let mut v: Vec<String> = driver
+        .into_iter()
+        .take(channels)
+        .map(|n| n.trim().to_string())
+        .collect();
+    v.resize(channels, String::new());
+    v
 }
