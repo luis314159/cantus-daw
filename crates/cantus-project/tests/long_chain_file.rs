@@ -72,8 +72,7 @@ fn a_device_output_saves_and_opens_and_older_files_have_none() {
     }
     .apply(&mut p)
     .unwrap();
-    let text = cantus_project::to_string(&p).unwrap();
-    let back = cantus_project::parse(&text, true).unwrap().file.project;
+    let back = round_trip(&p);
     assert_eq!(
         back.strip(strip).unwrap().device_out,
         Some(cantus_core::DeviceOut::mono(5))
