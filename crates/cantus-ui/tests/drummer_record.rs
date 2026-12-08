@@ -102,13 +102,7 @@ fn a_pedal_played_on_a_mapped_kit_is_stored_as_openness_and_sent_back_as_played(
     let p = record(p, t, TakeMode::Stack);
     assert!(lane(&p, t, LaneKind::Cc(2)).is_empty(), "no CC 2 lane");
     let open = lane(&p, t, LaneKind::Cc(4));
-    let at = |tick: i64| {
-        open.iter()
-            .filter(|q| q.0 <= tick)
-            .last()
-            .map(|q| q.1)
-            .unwrap()
-    };
+    let at = |tick: i64| open.iter().rfind(|q| q.0 <= tick).map(|q| q.1).unwrap();
     assert_eq!((at(0), at(480), at(960)), (0.0, 1.0, 0.0), "{open:?}");
     // Played back: CC 2 on the module's scale, as the pedal sent it.
     let s = Snapshot::compile(&p, 1);
@@ -118,7 +112,7 @@ fn a_pedal_played_on_a_mapped_kit_is_stored_as_openness_and_sent_back_as_played(
         .filter(|c| c.kind == LaneKind::Cc(2))
         .map(|c| (c.tick.0, c.value))
         .collect();
-    let back = |tick: i64| sent.iter().filter(|c| c.0 <= tick).last().unwrap().1;
+    let back = |tick: i64| sent.iter().rfind(|c| c.0 <= tick).unwrap().1;
     assert!((back(0) - 90.0 / 127.0).abs() < 1e-6);
     assert!(back(480).abs() < 1e-6);
     assert!((back(960) - 90.0 / 127.0).abs() < 1e-6);
@@ -136,7 +130,7 @@ fn an_overdub_on_a_mapped_kit_stores_the_pedal_once_through_the_map() {
     let p = record(p, t, TakeMode::Overdub);
     assert_eq!(p.track(t).unwrap().clips.len(), 1, "into the groove");
     let open = lane(&p, t, LaneKind::Cc(4));
-    let at = |tick: i64| open.iter().filter(|q| q.0 <= tick).last().unwrap().1;
+    let at = |tick: i64| open.iter().rfind(|q| q.0 <= tick).unwrap().1;
     assert_eq!((at(0), at(480), at(960)), (0.0, 1.0, 0.0), "{open:?}");
 }
 

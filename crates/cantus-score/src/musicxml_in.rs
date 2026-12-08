@@ -455,22 +455,6 @@ fn read_part(
     notes
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn refuses_what_it_cannot_read() {
-        assert_eq!(read("PK\u{3}\u{4}"), Err(ImportError::Compressed));
-        assert_eq!(
-            read("<score-timewise version=\"4.0\"/>").unwrap_err(),
-            ImportError::Timewise
-        );
-        assert!(matches!(read("<html/>"), Err(ImportError::NotMusicXml)));
-        assert!(matches!(read("not xml <"), Err(ImportError::Xml(_))));
-    }
-}
-
 /// r47:drummer — a grace note's MIDI pitch (its `<pitch>`, as a note's is read).
 fn pitch_of(p: roxmltree::Node, chromatic: i32) -> u8 {
     let step = text(p, "step").unwrap_or("C");
@@ -486,4 +470,20 @@ fn pitch_of(p: roxmltree::Node, chromatic: i32) -> u8 {
         _ => 0,
     };
     ((octave + 1) * 12 + pc + alter.round() as i32 + chromatic).clamp(0, 127) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refuses_what_it_cannot_read() {
+        assert_eq!(read("PK\u{3}\u{4}"), Err(ImportError::Compressed));
+        assert_eq!(
+            read("<score-timewise version=\"4.0\"/>").unwrap_err(),
+            ImportError::Timewise
+        );
+        assert!(matches!(read("<html/>"), Err(ImportError::NotMusicXml)));
+        assert!(matches!(read("not xml <"), Err(ImportError::Xml(_))));
+    }
 }

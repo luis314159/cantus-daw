@@ -513,8 +513,7 @@ fn held(log: &Log, key: u8, cc: u8) -> Vec<f32> {
         .filter_map(|o| {
             log.controls
                 .iter()
-                .filter(|c| c.1 == Controller::Cc(cc) && c.0 <= o.0 && c.0 > 0)
-                .last()
+                .rfind(|c| c.1 == Controller::Cc(cc) && c.0 <= o.0 && c.0 > 0)
                 .map(|c| c.2)
         })
         .collect()
@@ -584,8 +583,7 @@ fn a_captured_hi_hat_pedal_reaches_a_hosted_kit_as_the_drummer_played_it() {
     let ctl = &s.tracks[0].controls;
     let held_at = |tick: Ticks| {
         ctl.iter()
-            .filter(|c| c.kind == LaneKind::Cc(4) && c.tick <= tick)
-            .last()
+            .rfind(|c| c.kind == LaneKind::Cc(4) && c.tick <= tick)
             .map(|c| c.value)
     };
     let starts = |key: u8| -> Vec<Ticks> {
@@ -703,8 +701,7 @@ fn a_pedal_played_live_reaches_tympanum_as_the_same_pedal_recorded() {
         let back = s.tracks[0]
             .controls
             .iter()
-            .filter(|c| c.kind == LaneKind::Cc(4) && c.tick <= at)
-            .last()
+            .rfind(|c| c.kind == LaneKind::Cc(4) && c.tick <= at)
             .unwrap()
             .value;
         assert!(

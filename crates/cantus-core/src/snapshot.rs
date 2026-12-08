@@ -951,16 +951,16 @@ fn compile_events(
 ) -> (Vec<NoteEvent>, Vec<bool>) {
     let mut events = Vec::new();
     // r47:drummer (ADR 0183) — how the track plays a rudiment, asked only where one is written.
-    let player = track
-        .clips
-        .iter()
-        .any(|c| {
-            c.notes
-                .iter()
-                .any(|n| crate::rudiment::of(n.tech.as_ref()).is_some())
-        })
-        .then(|| crate::rudiment::play::Player::of(track))
-        .unwrap_or_default();
+    let rudiments = track.clips.iter().any(|c| {
+        c.notes
+            .iter()
+            .any(|n| crate::rudiment::of(n.tech.as_ref()).is_some())
+    });
+    let player = if rudiments {
+        crate::rudiment::play::Player::of(track)
+    } else {
+        crate::rudiment::play::Player::default()
+    };
     // Reused across every note so compiling a project of 20 000 notes allocates once.
     let mut at = Vec::new();
     // A muted *pad* is resolved here, exactly as a muted track is: the audio thread is
