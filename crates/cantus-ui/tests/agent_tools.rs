@@ -159,6 +159,7 @@ fn every_sentence_is_in_both_languages() {
         include_str!("../../cantus-ai/src/tools_remove.rs"),
         include_str!("../../cantus-ai/src/tools_res.rs"),
         include_str!("../../cantus-ai/src/tools_words.rs"),
+        include_str!("../../cantus-ai/src/tools_drummer.rs"), // r47:drummer
         include_str!("../src/agent_tools.rs"),
         include_str!("../src/agent_export.rs"),
     ];
@@ -696,6 +697,19 @@ fn every_project_tool_answers_through_the_server() {
         &mut c,
         "write_drum_pattern",
         json!({"track_id": d, "at": 0, "rows": [{"pad": "kick", "steps": "x..."}]}),
+    );
+    // r47:drummer (ADR 0183): a row's feel and the hi-hat map, note repeat.
+    step(
+        &mut app,
+        &mut c,
+        "set_drum_feel",
+        json!({"track_id": d, "rows": [{"key": "closed_hat", "swing": 60}], "hat": {"cc": 4, "closed": 127, "open": 0}}),
+    );
+    step(
+        &mut app,
+        &mut c,
+        "repeat_notes",
+        json!({"track_id": d, "pad": "snare", "from": 8, "to": 9, "rate": 4}),
     );
     step(
         &mut app,

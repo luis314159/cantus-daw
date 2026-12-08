@@ -649,7 +649,14 @@ fn midi_clip(
         automation: None,
         link: None,
         comp: false,
-        lanes: recorded_lanes(&[], &pass.controls, origin, end - origin),
+        lanes: recorded_lanes(
+            &[],
+            &heard_in(project, tid, &pass.controls)
+                .iter()
+                .collect::<Vec<_>>(), // r47:drummer
+            origin,
+            end - origin,
+        ),
         groove: None,
         skip_note_fx: false,
     }
@@ -722,10 +729,12 @@ fn overdub(
             // The controllers played over it, written into its lanes (ADR 0068).
             if !all_controls.is_empty() {
                 let origin = clip.start - clip.offset;
+                let heard = heard_in(&sim.project, tid, &all_controls); // r47:drummer
+                let heard: Vec<&RecordedControl> = heard.iter().collect(); // r47:drummer
                 cmds.push(Command::SetClipLanes {
                     track: tid,
                     clip: clip.id,
-                    lanes: recorded_lanes(&clip.lanes, &all_controls, origin, end - origin),
+                    lanes: recorded_lanes(&clip.lanes, &heard, origin, end - origin),
                 });
             }
             // The copies of a linked clip that showed what it showed grow with it, so the
@@ -792,6 +801,27 @@ fn midi_takes(
         lay(sim, tid, clips, plan.mode, ids)?;
     }
     Ok(())
+}
+
+/// r47:drummer (ADR 0183) — a take's controllers as `tid`'s lanes store them: a kit's
+/// hi-hat pedal, played on its own scale, becomes the openness lane through the track's map
+/// (`drumfeel::hat_in`); everything else as played.
+fn heard_in(
+    project: &Project,
+    tid: TrackId,
+    controls: &[&RecordedControl],
+) -> Vec<RecordedControl> {
+    let Some(track) = project.track(tid) else {
+        return controls.iter().map(|c| **c).collect();
+    };
+    let feel = cantus_core::drumfeel::feel_of(project, tid);
+    controls
+        .iter()
+        .map(|c| {
+            let (kind, value) = cantus_core::drumfeel::hat_in(track, feel, c.kind, c.value);
+            RecordedControl { kind, value, ..**c }
+        })
+        .collect()
 }
 
 /// The lanes a take's controllers make (ADR 0068) in a clip whose content tick 0 is at `origin`

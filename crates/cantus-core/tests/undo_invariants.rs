@@ -10138,3 +10138,141 @@ fn chains_past_ten_undo_and_redo_among_the_others() {
         "longest {longest}, past ten {past_ten}, others {others}"
     );
 }
+
+// r47:drummer — round 47 (ADR 0183): a kit track's feel (each row's swing and humanise, the
+// hi-hat's map) set, changed and taken away, from a stream of its own among the general
+// generator's commands (an arm drawn in the main fuzz would move every later draw).
+/// Kinds of [`round47_drum_feel_command`]: 0 a row's feel set, 1 the hat's map set, 2 the
+/// feel taken away, 3 a feel that is not valid (refused).
+const DRUM_FEEL_KINDS: usize = 4;
+
+fn round47_drum_feel_command(rng: &mut Lcg, project: &Project) -> (usize, Command) {
+    use cantus_core::drumfeel::{feel_of, DrumFeel, HatCc, RowFeel, SwingGrid};
+    let tracks: Vec<TrackId> = project.tracks.iter().map(|t| t.id).collect();
+    let track = match tracks.get(rng.below(tracks.len() as u64 + 1) as usize) {
+        Some(t) => *t,
+        None => TrackId(9_999_999),
+    };
+    let feel = feel_of(project, track)
+        .cloned()
+        .unwrap_or_else(|| DrumFeel::new(track));
+    match rng.below(8) {
+        0..=3 => {
+            let mut row = RowFeel::new([36u8, 38, 42, 46][rng.below(4) as usize]);
+            row.swing = 50 + rng.below(26) as u8;
+            row.grid = if rng.below(2) == 0 {
+                SwingGrid::Eighths
+            } else {
+                SwingGrid::Sixteenths
+            };
+            row.timing_ms = rng.below(41) as u8;
+            row.level_pct = rng.below(51) as u8;
+            row.seed = rng.below(100) as u32;
+            let feel = feel.with_row(row);
+            (
+                0,
+                Command::SetDrumFeel {
+                    track,
+                    feel: Some(Box::new(feel)),
+                },
+            )
+        }
+        4 => {
+            let mut feel = feel;
+            feel.hat = Some(HatCc {
+                cc: [4u8, 2, 16][rng.below(3) as usize],
+                closed: 127,
+                open: rng.below(91) as u8,
+            });
+            (
+                1,
+                Command::SetDrumFeel {
+                    track,
+                    feel: Some(Box::new(feel)),
+                },
+            )
+        }
+        5 => (2, Command::SetDrumFeel { track, feel: None }),
+        _ => {
+            // Past the swing's reach, or another track's feel.
+            let mut bad = feel;
+            if rng.below(2) == 0 {
+                let mut row = RowFeel::new(38);
+                row.swing = 76 + rng.below(20) as u8;
+                bad.rows = vec![row];
+            } else {
+                bad.track = TrackId(track.0 ^ 1);
+                bad.rows = vec![RowFeel {
+                    timing_ms: 5,
+                    ..RowFeel::new(42)
+                }];
+            }
+            (
+                3,
+                Command::SetDrumFeel {
+                    track,
+                    feel: Some(Box::new(bad)),
+                },
+            )
+        }
+    }
+}
+
+/// Drum feels among the others: undo all restores the start, redo all the end; a feel never
+/// outlives its track; each kind applied, the feel that is not valid refused.
+#[test]
+fn drum_feels_set_and_taken_away_undo_and_redo_among_the_others() {
+    let origins = [
+        Origin::User,
+        Origin::Script,
+        Origin::Ai,
+        Origin::Mcp,
+        Origin::System,
+    ];
+    let mut done = [[0usize; 2]; DRUM_FEEL_KINDS];
+    for seed in 1..=40u64 {
+        let mut rng = Lcg(seed.wrapping_mul(0x5D2B_9A31).wrapping_add(47));
+        let mut frng = Lcg(seed.wrapping_mul(0x1F83_D9AB).wrapping_add(183));
+        let mut bus = CommandBus::default();
+        let start = bus.project().clone();
+        for _ in 0..80 {
+            let mut scratch = bus.project().clone();
+            let (k, cmd) = if frng.below(2) == 0 {
+                let (k, c) = round47_drum_feel_command(&mut frng, &scratch);
+                (Some(k), c)
+            } else {
+                (None, random_command(&mut rng, &mut scratch))
+            };
+            bus.reserve_ids(scratch.next_id);
+            let ok = bus.execute(cmd, origins[frng.below(5) as usize]).is_ok();
+            if let Some(k) = k {
+                done[k][usize::from(!ok)] += 1;
+            }
+            let p = bus.project();
+            assert!(
+                p.drum_feel.iter().all(|f| p.track(f.track).is_some()),
+                "seed {seed}: a drum feel outlived its track"
+            );
+            assert!(
+                p.drum_feel.windows(2).all(|w| w[0].track < w[1].track),
+                "seed {seed}: the feels are kept sorted"
+            );
+        }
+        let mut end = bus.project().clone();
+        while bus.undo().is_some() {}
+        let mut back = bus.project().clone();
+        back.next_id = start.next_id;
+        assert_eq!(back, start, "seed {seed}: undo all");
+        while bus.redo().is_some() {}
+        let mut again = bus.project().clone();
+        again.next_id = 0;
+        end.next_id = 0;
+        assert_eq!(again, end, "seed {seed}: redo all");
+    }
+    assert!(
+        done[..DRUM_FEEL_KINDS - 1].iter().all(|k| k[0] > 0)
+            && done[DRUM_FEEL_KINDS - 1][0] == 0
+            && done[DRUM_FEEL_KINDS - 1][1] > 0,
+        "round 47's drum-feel commands never applied or never refused: {done:?}"
+    );
+}

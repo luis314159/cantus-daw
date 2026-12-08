@@ -1,2 +1,67 @@
 # The drummer's tools (round 47, BACKLOG 6n item 52, ADR 0183)
-# Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.
+
+# The rudiments: a technique of the drum profile (MIDI 2.0's same-note repeats).
+drummer.tech.flam = Flam
+drummer.tech.drag = Drag
+drummer.tech.ruff = Ruff
+drummer.tech.roll = Roll
+drummer.band.rudiments = Rudiments
+drummer.value.grace = {v} ms before
+drummer.value.rate = {v} a beat
+
+# The mock-up's words (checkpoint 1): how each tool reads.
+drummer.mock.look_a = A · the strokes where they sound
+drummer.mock.look_b = B · the score's sign
+drummer.mock.rows_a = A · numbers beside the keys
+drummer.mock.rows_b = B · knobs beside the keys
+drummer.mock.lane_a = A · a lane under the grid
+drummer.mock.lane_b = B · shaded in the hi-hat's row
+
+# Note repeat.
+drummer.repeat = Repeat
+drummer.repeat.off = Repeat off
+drummer.repeat.value = Repeat {rate}
+drummer.repeat.tip = Note repeat: drag along a row with the Repeat tool and it writes notes at this rate; while recording, a pad or key held repeats at it (Shift latches it).
+drummer.repeat.title = Note repeat
+drummer.repeat.rate = Rate
+drummer.repeat.triplet = Triplet
+drummer.repeat.gate = Gate
+drummer.repeat.velocity = Velocity
+drummer.repeat.vel_flat = As played
+drummer.repeat.vel_up = Rising
+drummer.repeat.vel_down = Falling
+drummer.repeat.vel_press = Pressure
+drummer.repeat.range = From {from} to {to}
+drummer.repeat.swing = Follows the row's swing
+drummer.repeat.how = Draw: drag along a row · Live: hold a pad or a key while recording (Shift latches)
+
+# Humanise and swing per row.
+drummer.row.header = Row feel
+drummer.row.swing = Swing
+drummer.row.humanise = Humanise
+drummer.row.none = —
+drummer.row.menu = Row feel…
+drummer.row.title = {row} · feel
+drummer.row.swing_grid = Swing on
+drummer.row.eighths = 8ths
+drummer.row.sixteenths = 16ths
+drummer.row.timing = Timing
+drummer.row.level = Level
+drummer.row.seed = Variation
+drummer.row.seed_tip = Each number a different, repeatable humanise: the same number plays the same every time.
+drummer.row.reset = Reset the row
+
+# The hi-hat's openness lane.
+drummer.hat.lane = Hi-hat openness
+drummer.hat.open = Open
+drummer.hat.closed = Closed
+drummer.hat.half = Half
+drummer.hat.where = Tympanum: its hats' recorded openness · a hosted kit: CC 4 as its map says
+cmd.drum_feel = Drum feel
+
+# The drummer's MCP tools (ADR 0183).
+ai.tools.set_drum_feel = set the feel of {n} on {track}
+ai.tools.repeat_notes = repeat {n} on {track} from {at}
+cmd.ai.repeat_notes = note repeat
+ai.phrase.count.rows.one = 1 row
+ai.phrase.count.rows.many = {n} rows

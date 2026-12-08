@@ -755,7 +755,29 @@ pub(super) fn notes(
             }
             if let Some(tq) = n.tech {
                 let fill = ink.fill(n.velocity as f32 / 127.0);
-                tech_marks(b, r, &tq, &ink, fill, s); // r45:roll (ADR 0170)
+                // r47:drummer (ADR 0183) — a rudiment reads in the drum grid's own look; the
+                // note's other techniques keep their marks.
+                let rest = match cantus_core::rudiment::of(Some(&tq)) {
+                    Some((id, _))
+                        if crate::views::drum_grid_paint::rudiment_on_note(
+                            b,
+                            r,
+                            &tq,
+                            crate::views::drum_grid_paint::TechLook::of(geo.tech_look),
+                            fill,
+                            ink.name_on(fill),
+                            geo.px_per_ms,
+                            geo.px_per_beat,
+                            s,
+                        ) =>
+                    {
+                        tq.without(id)
+                    }
+                    _ => tq,
+                };
+                if rest.iter().next().is_some() {
+                    tech_marks(b, r, &rest, &ink, fill, s); // r45:roll (ADR 0170)
+                }
             }
         }
         drawn += 1;

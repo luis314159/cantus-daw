@@ -1,2 +1,67 @@
 # The drummer's tools (round 47, BACKLOG 6n item 52, ADR 0183)
-# Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.
+
+# Los rudimentos: una técnica del perfil de batería (las repeticiones de una nota de MIDI 2.0).
+drummer.tech.flam = Flam
+drummer.tech.drag = Drag
+drummer.tech.ruff = Ruff
+drummer.tech.roll = Redoble
+drummer.band.rudiments = Rudimentos
+drummer.value.grace = {v} ms antes
+drummer.value.rate = {v} por tiempo
+
+# Las palabras de la maqueta (punto de control 1): cómo se lee cada herramienta.
+drummer.mock.look_a = A · los golpes donde suenan
+drummer.mock.look_b = B · el signo de la partitura
+drummer.mock.rows_a = A · números junto a las teclas
+drummer.mock.rows_b = B · perillas junto a las teclas
+drummer.mock.lane_a = A · un carril bajo la rejilla
+drummer.mock.lane_b = B · sombreado en la fila del hi-hat
+
+# Repetir notas.
+drummer.repeat = Repetir
+drummer.repeat.off = Sin repetir
+drummer.repeat.value = Repetir {rate}
+drummer.repeat.tip = Repetir notas: arrastra por una fila con la herramienta Repetir y escribe notas a este ritmo; al grabar, un pad o una tecla mantenidos se repiten a él (Mayús lo fija).
+drummer.repeat.title = Repetir notas
+drummer.repeat.rate = Ritmo
+drummer.repeat.triplet = Tresillo
+drummer.repeat.gate = Duración
+drummer.repeat.velocity = Velocidad
+drummer.repeat.vel_flat = Como se toca
+drummer.repeat.vel_up = Crece
+drummer.repeat.vel_down = Decrece
+drummer.repeat.vel_press = Presión
+drummer.repeat.range = De {from} a {to}
+drummer.repeat.swing = Sigue el swing de la fila
+drummer.repeat.how = Dibujar: arrastra por una fila · En vivo: mantén un pad o una tecla al grabar (Mayús lo fija)
+
+# Humanizar y swing por fila.
+drummer.row.header = Sensación por fila
+drummer.row.swing = Swing
+drummer.row.humanise = Humanizar
+drummer.row.none = —
+drummer.row.menu = Sensación de la fila…
+drummer.row.title = {row} · sensación
+drummer.row.swing_grid = Swing en
+drummer.row.eighths = Corcheas
+drummer.row.sixteenths = Semicorcheas
+drummer.row.timing = Tiempo
+drummer.row.level = Nivel
+drummer.row.seed = Variación
+drummer.row.seed_tip = Cada número es un humanizado distinto y repetible: el mismo número suena igual cada vez.
+drummer.row.reset = Restablecer la fila
+
+# El carril de apertura del hi-hat.
+drummer.hat.lane = Apertura del hi-hat
+drummer.hat.open = Abierto
+drummer.hat.closed = Cerrado
+drummer.hat.half = Medio
+drummer.hat.where = Tympanum: la apertura grabada de sus platos · un kit externo: CC 4 como dice su mapa
+cmd.drum_feel = Sensación de la batería
+
+# The drummer's MCP tools (ADR 0183).
+ai.tools.set_drum_feel = fijar la sensación de {n} en {track}
+ai.tools.repeat_notes = repetir {n} en {track} desde {at}
+cmd.ai.repeat_notes = repetición de notas
+ai.phrase.count.rows.one = 1 fila
+ai.phrase.count.rows.many = {n} filas

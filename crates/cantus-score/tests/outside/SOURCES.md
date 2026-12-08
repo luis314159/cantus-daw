@@ -9,6 +9,7 @@ kept byte for byte as downloaded on 2026-12-05.
 | `32a-Notations.musicxml` | W3C Music Notation CG, MusicXML test suite (the LilyPond suite, Reinhold Kainhofer; Michael Scott Asato Cuthbert's fork): <https://github.com/w3c-cg/musicxmlTestSuite/blob/main/xmlFiles/32a-Notations.musicxml> | MIT (© 2016–2026 Michael Scott Asato Cuthbert; the repository's `LICENSE`) |
 | `32d-Arpeggio.musicxml` | same suite, `xmlFiles/32d-Arpeggio.musicxml` | MIT |
 | `71e-TabStaves.musicxml` | same suite, `xmlFiles/71e-TabStaves.musicxml` | MIT |
+| `24a-GraceNotes.musicxml` | same suite, `xmlFiles/24a-GraceNotes.musicxml` (round 47, `drummer`, ADR 0183: downloaded 2026-12-08) | MIT |
 | `testHammerPull.xml` | MuseScore Studio's MusicXML tests: <https://github.com/musescore/MuseScore/blob/main/src/importexport/musicxml/tests/data/testHammerPull.xml> | GPL-3.0-only (MuseScore Studio's `SPDX-License-Identifier`; test data only — `cantus-score`, GPL-3.0-or-later, links none of it, and GPL-3.0 is among the licences "or later" allows) |
 | `testGuitarBends_ref.xml` | same, `testGuitarBends_ref.xml` (MuseScore's export of its `testGuitarBends.mscx`) | GPL-3.0-only |
 | `testInferredTechnique.xml` | same, `testInferredTechnique.xml` (`<software>MuseScore 4.4.0</software>`) | GPL-3.0-only |

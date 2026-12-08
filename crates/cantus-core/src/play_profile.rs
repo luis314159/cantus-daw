@@ -183,6 +183,13 @@ pub enum Param {
     Semitones,
     /// A harmonic's partial, 2–8 (0 is the instrument's choice: the 12th fret's, 2).
     Partial,
+    /// r47:drummer (ADR 0183) — a grace note's lead in milliseconds: how far before the
+    /// main stroke a flam's grace, and a drag's or ruff's first, is played (0 the
+    /// rudiment's default; else 8–80).
+    GraceMs,
+    /// r47:drummer (ADR 0183) — a roll's strokes per beat (0 the default, 32nds: 8; else
+    /// 2–16; 6 and 12 are triplets).
+    Rate,
 }
 
 impl Param {
@@ -193,25 +200,37 @@ impl Param {
             Param::Cents => (-1200, 1200),
             Param::Semitones => (-24, 24),
             Param::Partial => (0, 8),
+            Param::GraceMs => (0, 80), // r47:drummer
+            Param::Rate => (0, 16),    // r47:drummer
+        }
+    }
+
+    /// r47:drummer — the least value past 0 (the default) a kind allows: a partial's 2, a
+    /// grace's 8 ms, a roll's 2 strokes a beat; `None` when every value of the range is one.
+    fn floor(self) -> Option<i16> {
+        match self {
+            Param::Partial => Some(2),
+            Param::GraceMs => Some(8),
+            Param::Rate => Some(2),
+            _ => None,
         }
     }
 
     /// r45 fix-engine (review A-L2/C-4) — whether a technique of this kind may hold `v`: within
     /// [`Self::range`], and a partial is 0 (the instrument's choice) or 2–8 (1 is the
-    /// fundamental, no harmonic).
+    /// fundamental, no harmonic). r47:drummer — a grace 0 or 8–80 ms, a rate 0 or 2–16.
     pub fn allows(self, v: i16) -> bool {
         let (lo, hi) = self.range();
-        (lo..=hi).contains(&v) && !(self == Param::Partial && v == 1)
+        (lo..=hi).contains(&v) && self.floor().is_none_or(|f| v == 0 || v >= f)
     }
 
     /// The nearest value it allows.
     pub fn clamp(self, v: i16) -> i16 {
         let (lo, hi) = self.range();
         let v = v.clamp(lo, hi);
-        if self == Param::Partial && v == 1 {
-            2
-        } else {
-            v
+        match self.floor() {
+            Some(f) if v > 0 && v < f => f,
+            _ => v,
         }
     }
 }
@@ -266,6 +285,11 @@ pub enum Glyph {
     Letter,
     /// Marcato's roof (^).
     Marcato,
+    /// r47:drummer (ADR 0183) — grace notes before the note, as a score writes them: one
+    /// slashed (a flam), two beamed (a drag), three beamed (a ruff).
+    Grace1,
+    Grace2,
+    Grace3,
 }
 
 /// One technique's definition.
@@ -334,6 +358,14 @@ pub mod tech {
     pub const BOW_PART_MIDDLE: TechId = TechId::cantus(0x051);
     pub const BOW_PART_TIP: TechId = TechId::cantus(0x052);
     pub const BOW_PART_WHOLE: TechId = TechId::cantus(0x053);
+    // r47:drummer (ADR 0183) — the drummer's rudiments: MIDI 2.0's same-note repeats (Table
+    // 10, classification 0x12): "2 Repeats (percussion: grace/flam)", "3 Repeats (drags,
+    // ruffs)", "4 Repeats" (the four-stroke ruff), and a roll as the tremolo's variation 1
+    // ("percussion single-note rolls"; a receiver without it falls back to the tremolo, §6.1).
+    pub const FLAM: TechId = TechId::m2(0x12, 0x4, 0);
+    pub const DRAG: TechId = TechId::m2(0x12, 0x5, 0);
+    pub const RUFF: TechId = TechId::m2(0x12, 0x6, 0);
+    pub const ROLL: TechId = TechId::m2(0x12, 0x0, 1);
 }
 
 const fn def(
@@ -647,6 +679,39 @@ pub static TECHS: &[TechDef] = &[
         GAccent,
         P0,
         G::Accent,
+    ),
+    // r47:drummer (ADR 0183) — the rudiments (append only).
+    def(
+        tech::FLAM,
+        "flam",
+        "drummer.tech.flam",
+        Stroke,
+        Param::GraceMs,
+        G::Grace1,
+    ),
+    def(
+        tech::DRAG,
+        "drag",
+        "drummer.tech.drag",
+        Stroke,
+        Param::GraceMs,
+        G::Grace2,
+    ),
+    def(
+        tech::RUFF,
+        "ruff",
+        "drummer.tech.ruff",
+        Stroke,
+        Param::GraceMs,
+        G::Grace3,
+    ),
+    def(
+        tech::ROLL,
+        "roll",
+        "drummer.tech.roll",
+        Stroke,
+        Param::Rate,
+        G::Slashes,
     ),
 ];
 
@@ -1062,7 +1127,9 @@ mod tests {
             assert_eq!(TechId::parse(d.name), Some(d.id), "{}", d.name);
             assert_eq!(d.id.name(), d.name);
             assert_eq!(d.id.group(), d.group);
-            assert!(d.key.starts_with("roll.tech."), "{}", d.key);
+            // r47:drummer — the rudiments' names live in the drummer's own locale area.
+            let area = d.key.starts_with("roll.tech.") || d.key.starts_with("drummer.tech.");
+            assert!(area, "{}", d.key);
             assert!(
                 TECHS[..i].iter().all(|o| o.id != d.id && o.name != d.name),
                 "{} twice",

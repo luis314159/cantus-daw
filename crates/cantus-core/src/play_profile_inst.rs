@@ -146,6 +146,9 @@ const PLUCKED: &[TechId] = &[
     tech::BEND,
 ];
 
+/// r47:drummer (ADR 0183) — a kit's: the four rudiments.
+const DRUMS: &[TechId] = &[tech::FLAM, tech::DRAG, tech::RUFF, tech::ROLL];
+
 impl PlayProfile {
     fn new(family: Family, techs: &[TechId]) -> PlayProfile {
         PlayProfile {
@@ -232,7 +235,9 @@ impl PlayProfile {
     }
 
     pub fn drums(key_names: Vec<KeyName>) -> PlayProfile {
-        let mut p = PlayProfile::new(Family::Drums, &[]);
+        // r47:drummer (ADR 0183) — every kit plays the drummer's rudiments: its own
+        // articulation where it has one (Tympanum's flam and roll), else grace notes.
+        let mut p = PlayProfile::new(Family::Drums, DRUMS);
         p.key_names = key_names;
         p
     }
@@ -286,6 +291,30 @@ impl PlayProfile {
         }
         (kept.non_empty(), dropped)
     }
+}
+
+/// r47:drummer (ADR 0183) — a track's playing profile: its instrument's ([`profile_of`]),
+/// and for a track the user plays as a kit (its keys named in the drum grid) on an
+/// instrument that is not one — a hosted kit, a General MIDI module — the drummer's
+/// rudiments too (played as grace notes, or as the hosted map has them) and those names.
+pub fn track_profile(track: &crate::model::Track) -> PlayProfile {
+    let mut p = profile_of(&track.instrument, track.tech_map.as_deref());
+    if p.family != Family::Drums && !track.score.drum_names.is_empty() {
+        for &t in DRUMS {
+            if !p.offers(t) {
+                p.techs.push(t);
+            }
+        }
+        for d in &track.score.drum_names {
+            if p.key_name(d.key).is_none() {
+                p.key_names.push(KeyName {
+                    key: d.key,
+                    name: d.name.clone(),
+                });
+            }
+        }
+    }
+    p
 }
 
 /// Exemplar's `profile` value (schema 93): 0 finds it from the zones, else the family.
@@ -505,5 +534,30 @@ mod tests {
         all.merge(&PlayProfile::piano().keep(&guitar).1);
         all.merge(&PlayProfile::piano().keep(&guitar).1);
         assert_eq!(all.techs.len(), 3, "each technique reported once");
+    }
+
+    /// r47:drummer — a hosted kit whose keys the user named plays the rudiments; a hosted
+    /// synth with no names does not; a native kit keeps its own names first.
+    #[test]
+    fn a_track_named_as_a_kit_offers_the_rudiments() {
+        let mut p = crate::Project::new("t");
+        let mut t = p.make_track("Kit");
+        t.instrument = native(InstrumentKind::Sampler);
+        assert!(track_profile(&t).techs.is_empty());
+        t.score.drum_names.push(crate::notation::DrumName {
+            key: 38,
+            name: "Snare".into(),
+        });
+        let k = track_profile(&t);
+        assert_eq!(k.family, Family::Plain);
+        assert!(DRUMS.iter().all(|d| k.offers(*d)));
+        assert_eq!(k.key_name(38), Some("Snare"));
+        t.instrument = native(InstrumentKind::AcousticDrums);
+        let own = track_profile(&t);
+        assert_eq!(own.techs, DRUMS);
+        assert_eq!(
+            own.key_name(38),
+            profile_of(&t.instrument, None).key_name(38)
+        );
     }
 }

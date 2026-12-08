@@ -1159,6 +1159,13 @@ pub enum Command {
         track: TrackId,
         part: Option<Box<crate::drumsong::DrumPart>>,
     }, // r46:drum-song
+    /// r47:drummer (ADR 0183) — a kit track's feel, whole: each row's swing and humanise and
+    /// the hi-hat's map (`None` takes it away). Refused for one that is not valid or that
+    /// names another track.
+    SetDrumFeel {
+        track: TrackId,
+        feel: Option<Box<crate::drumfeel::DrumFeel>>,
+    }, // r47:drummer
 
     /// Several commands as one undo step.
     Batch {
@@ -1370,6 +1377,7 @@ impl Command {
             Arrange(c) => c.label_key(), // r39:arrange
             // r46:drum-song
             SetDrumPart { .. } => "cmd.drum_part",
+            SetDrumFeel { .. } => "cmd.drum_feel", // r47:drummer
             Batch { label_key, .. } => label_key,
         }
     }
@@ -1922,26 +1930,41 @@ impl Command {
                     .track_index(id)
                     .ok_or(CommandError::TrackNotFound(id))?;
                 let track = project.tracks.remove(index);
-                // r46:drum-song — the track's drum part goes with it, and comes back with it.
-                if let Some(at) = project.drum_parts.iter().position(|p| p.track == id) {
-                    let part = project.drum_parts.remove(at);
-                    return Ok(Batch {
-                        label_key: "cmd.remove_track".into(),
-                        commands: vec![
-                            InsertTrack {
-                                index,
-                                track: Box::new(track),
-                            },
-                            SetDrumPart {
-                                track: id,
-                                part: Some(Box::new(part)),
-                            },
-                        ],
-                    });
-                }
-                Ok(InsertTrack {
+                // r46:drum-song — the track's drum part goes with it, and comes back with it;
+                // r47:drummer — and so does its feel.
+                let part = project
+                    .drum_parts
+                    .iter()
+                    .position(|p| p.track == id)
+                    .map(|at| project.drum_parts.remove(at));
+                let feel = project
+                    .drum_feel
+                    .iter()
+                    .position(|f| f.track == id)
+                    .map(|at| project.drum_feel.remove(at)); // r47:drummer
+                let insert = InsertTrack {
                     index,
                     track: Box::new(track),
+                };
+                if part.is_none() && feel.is_none() {
+                    return Ok(insert);
+                }
+                let mut commands = vec![insert];
+                if let Some(part) = part {
+                    commands.push(SetDrumPart {
+                        track: id,
+                        part: Some(Box::new(part)),
+                    });
+                }
+                if let Some(feel) = feel {
+                    commands.push(SetDrumFeel {
+                        track: id,
+                        feel: Some(Box::new(feel)),
+                    }); // r47:drummer
+                }
+                Ok(Batch {
+                    label_key: "cmd.remove_track".into(),
+                    commands,
                 })
             }
             MoveTrack { id, index } => {
@@ -4082,6 +4105,7 @@ impl Command {
             Mix(c) => crate::mix_cmd::apply(c, project),     // r36:mix
             Arrange(c) => crate::arrange::apply(c, project), // r39:arrange
             SetDrumPart { track, part } => crate::drumsong::set_part(project, track, part), // r46:drum-song
+            SetDrumFeel { track, feel } => crate::drumfeel::set_feel(project, track, feel), // r47:drummer
             Batch {
                 label_key,
                 commands,

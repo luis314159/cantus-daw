@@ -15,6 +15,8 @@
 //! | bend, its release | `<bend><bend-alter>` semitones `</bend-alter>` (`<release/>` for the release) |
 //! | vibrato | `<ornaments><wavy-line>` start and stop |
 //! | tremolo | `<ornaments><tremolo type="single">3</tremolo>` |
+//! | flam, drag, ruff (r47:drummer, ADR 0183) | one, two, three `<grace/>` notes of the note's pitch before it: a flam's `slash="yes"`, a drag's and a ruff's beamed; read back from graces of the note's pitch |
+//! | roll (r47:drummer) | the drummer's three strokes `<tremolo type="single">3</tremolo>` with `<other-technical>roll</other-technical>` |
 //! | the direction | `<up-bow/>`, `<down-bow/>`; on a chord of three notes or more `<arpeggiate direction>` (a down stroke sounds upward) |
 //! | the dead note | `<notehead>x</notehead>` |
 //! | palm mute, col legno, sul ponticello … (no element) | `<other-technical>` with the words players read ("palm mute", "col legno battuto"); every other Cantus technique by its stored name |
@@ -415,6 +417,13 @@ pub fn notations(
                 id if id == tech::TREMOLO => {
                     ornaments.push_str("<tremolo type=\"single\">3</tremolo>")
                 }
+                // r47:drummer — a roll's strokes as the score writes them, named so it reads
+                // back as a roll; a flam's, a drag's and a ruff's graces are notes of their own.
+                id if id == tech::ROLL => {
+                    ornaments.push_str("<tremolo type=\"single\">3</tremolo>");
+                    other.push_str("<other-technical>roll</other-technical>");
+                }
+                id if cantus_core::rudiment::graces_of(id) > 0 => {}
                 id if id == tech::HAMMER_ON => {
                     technical.push_str("<hammer-on number=\"1\" type=\"stop\"/>")
                 }
@@ -561,4 +570,129 @@ pub fn read_tuning(details: roxmltree::Node) -> Option<cantus_core::tab::Tuning>
         capo,
     };
     t.is_valid().then_some(t)
+}
+
+/// r47:drummer (ADR 0183) — how many grace notes a note's rudiment writes before it: a
+/// flam's one, a drag's two, a ruff's three.
+pub fn graces(t: Option<&NoteTech>) -> usize {
+    cantus_core::rudiment::of(t).map_or(0, |(id, _)| cantus_core::rudiment::graces_of(id))
+}
+
+/// r47:drummer — grace `k` of `n` before a note written `step`/`alter`/`octave`: a flam's an
+/// eighth with its slash, a drag's and a ruff's beamed sixteenths, stems up (Weinberg's
+/// *Guide to Standardized Drumset Notation*, PAS).
+pub fn grace_note(
+    n: usize,
+    k: usize,
+    pitch: (char, i8, i8),
+    voice: usize,
+    staff: Option<usize>,
+) -> String {
+    let (step, alter, octave) = pitch;
+    let mut x = String::from(
+        "      <note>
+",
+    );
+    x.push_str(if n == 1 {
+        "        <grace slash=\"yes\"/>
+"
+    } else {
+        "        <grace/>
+"
+    });
+    x.push_str(&format!(
+        "        <pitch>
+          <step>{step}</step>
+"
+    ));
+    if alter != 0 {
+        x.push_str(&format!(
+            "          <alter>{alter}</alter>
+"
+        ));
+    }
+    x.push_str(&format!(
+        "          <octave>{octave}</octave>
+        </pitch>
+        <voice>{voice}</voice>
+"
+    ));
+    x.push_str(if n == 1 {
+        "        <type>eighth</type>
+"
+    } else {
+        "        <type>16th</type>
+"
+    });
+    x.push_str(
+        "        <stem>up</stem>
+",
+    );
+    if let Some(s) = staff {
+        x.push_str(&format!(
+            "        <staff>{s}</staff>
+"
+        ));
+    }
+    if n > 1 {
+        let b = match k {
+            0 => "begin",
+            k if k + 1 == n => "end",
+            _ => "continue",
+        };
+        x.push_str(&format!(
+            "        <beam number=\"1\">{b}</beam>
+        <beam number=\"2\">{b}</beam>
+"
+        ));
+    }
+    x.push_str(
+        "      </note>
+",
+    );
+    x
+}
+
+/// r47:drummer — reading graces: the grace notes before a note of their pitch are its
+/// rudiment (one a flam, two a drag, three or more a ruff); graces of another pitch — a
+/// melody's ornaments — are left out, as before.
+#[derive(Clone, Debug, Default)]
+pub struct Graces {
+    pending: Vec<u8>,
+    offered: bool,
+}
+
+impl Graces {
+    /// A grace note of `pitch` read.
+    pub fn grace(&mut self, pitch: u8) {
+        if self.offered {
+            self.pending.clear();
+            self.offered = false;
+        }
+        self.pending.push(pitch);
+    }
+
+    /// A note read (`chord`: it sounds with the note before): its techniques with the
+    /// rudiment its graces make, where its stroke has none.
+    pub fn note(&mut self, chord: bool, pitch: u8, t: Option<NoteTech>) -> Option<NoteTech> {
+        if !chord && self.offered {
+            self.pending.clear();
+        }
+        self.offered = true;
+        let n = self.pending.iter().filter(|p| **p == pitch).count();
+        if n == 0 {
+            return t;
+        }
+        self.pending.retain(|p| *p != pitch);
+        let id = match n {
+            1 => tech::FLAM,
+            2 => tech::DRAG,
+            _ => tech::RUFF,
+        };
+        let mut x = t.unwrap_or_default();
+        if x.get(Group::Stroke).is_none() {
+            x = x.with(Tech::of(id));
+        }
+        x.non_empty()
+    }
 }

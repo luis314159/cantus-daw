@@ -77,6 +77,8 @@ pub(crate) fn append_taps(project: &Project, tracks: &mut Vec<TrackSnapshot>) {
                 events: Vec::new(),
                 controls: Vec::new(),
                 control_kinds: Vec::new(),
+                control_rest: None, // r47:drummer
+                live_hat: None,     // r47:drummer
                 expr: Vec::new(),
                 lane_count: 0,
                 samples: Vec::new(),

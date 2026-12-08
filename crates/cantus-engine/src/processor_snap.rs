@@ -1522,7 +1522,7 @@ impl Processor {
                 if now.is_some_and(|n| n.control_kinds.contains(&kind)) {
                     continue;
                 }
-                let (c, v) = super::track_controls::controller_of(kind, kind.rest());
+                let (c, v) = super::track_controls::controller_of(kind, t.rest_of(kind)); // r47:drummer
                 s.controller(c, v);
             }
         }

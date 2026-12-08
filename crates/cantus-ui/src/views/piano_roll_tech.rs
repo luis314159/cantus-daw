@@ -26,9 +26,7 @@ pub fn profile(
     let p = std::sync::Arc::new(
         app.project()
             .track(track)
-            .map(|t| {
-                cantus_core::play_profile_inst::profile_of(&t.instrument, t.tech_map.as_deref())
-            })
+            .map(cantus_core::play_profile_inst::track_profile)
             .unwrap_or_else(PlayProfile::plain),
     );
     app.piano_roll.profile = Some((rev, track, p.clone()));
@@ -55,6 +53,24 @@ pub struct RollPrefs {
     /// r46:drum-song — the stroke brush: the stroke a note drawn on a folded piece takes
     /// (`rimshot`, `open`…), empty for each piece's main stroke.
     pub drum_stroke: String, // r46:drum-song
+    /// r47:drummer (ADR 0183) — how a rudiment reads on the drum grid
+    /// (`drum_grid_paint::TechLook`: 0 its strokes where they sound, 1 the score's sign).
+    pub drum_tech_look: u8, // r47:drummer
+    /// r47:drummer — note repeat's rate, notes per beat (4: sixteenths; 6, 12 triplets).
+    pub drum_repeat: u8, // r47:drummer
+}
+
+/// r47:drummer — where the toolbar's *Repeat* field was last drawn (its card opens under it;
+/// the shots and the tests aim by it), in the context's temporary memory.
+pub const REPEAT_FIELD: &str = "drummer-repeat-field";
+
+/// r47:drummer — a repeat rate's words: `1/16`, `1/8T`.
+pub fn rate_words(per_beat: u8) -> String {
+    let (n, trip) = match per_beat {
+        3 | 6 | 12 | 24 => (u32::from(per_beat) * 4 / 3, true),
+        n => (u32::from(n.max(1)) * 4, false),
+    };
+    format!("1/{n}{}", if trip { "T" } else { "" })
 }
 
 impl Default for RollPrefs {
@@ -68,6 +84,8 @@ impl Default for RollPrefs {
             strip: "D-DU-UDU".to_string(),
             drum_by_piece: crate::views::drum_grid_groups::BY_PIECE_DEFAULT, // r46:drum-song
             drum_stroke: String::new(),                                      // r46:drum-song
+            drum_tech_look: crate::views::drum_grid_paint::TECH_LOOK_DEFAULT, // r47:drummer
+            drum_repeat: 4,                                                  // r47:drummer
         }
     }
 }
@@ -199,7 +217,15 @@ pub fn brush_menu(
         if ids.is_empty() {
             continue;
         }
-        items.push(Item::Band(Src::Key(g.name_key())));
+        // r47:drummer — a kit's strokes are the drummer's rudiments.
+        let band = if profile.family == cantus_core::play_profile_inst::Family::Drums
+            && g == Group::Stroke
+        {
+            "drummer.band.rudiments"
+        } else {
+            g.name_key()
+        };
+        items.push(Item::Band(Src::Key(band)));
         order.push(None);
         for i in ids {
             items.push(Item::Action {
@@ -365,7 +391,7 @@ pub fn keep_across_tracks(
     let prof_of = |track: cantus_core::TrackId| {
         project.track(track).map(|t| {
             (
-                cantus_core::play_profile_inst::profile_of(&t.instrument, t.tech_map.as_deref()),
+                cantus_core::play_profile_inst::track_profile(t), // r47:drummer
                 t.tech_map.as_deref().cloned(),
             )
         })
@@ -594,6 +620,23 @@ pub fn toolbar(
                     ui.close();
                 }
             });
+        }
+    }
+    // r47:drummer (ADR 0183) — note repeat on a kit: its rate, and its card.
+    if prof.family == cantus_core::play_profile_inst::Family::Drums {
+        // The word rides in the value, not the caption: a folded bar drops captions, and a
+        // bare «1/16» beside the grid's would read as a second grid.
+        let rate = app.settings.roll.drum_repeat;
+        let value = if rate == 0 {
+            t("drummer.repeat.off")
+        } else {
+            crate::i18n::tf("drummer.repeat.value", &[("rate", &rate_words(rate))])
+        };
+        if let Some(r) = bar.field(ui, id.with("repeat"), None, &value, 96.0, || {
+            t("drummer.repeat.tip")
+        }) {
+            ui.ctx()
+                .data_mut(|d| d.insert_temp(egui::Id::new(REPEAT_FIELD), r.rect));
         }
     }
     if !prof

@@ -585,9 +585,10 @@ impl CantusApp {
             let mut notes = notes.to_vec();
             let t = self.project().track(track);
             let map = t.and_then(|t| t.tech_map.as_deref().cloned());
-            let prof = t.map_or_else(cantus_core::play_profile_inst::PlayProfile::plain, |t| {
-                cantus_core::play_profile_inst::profile_of(&t.instrument, map.as_ref())
-            });
+            let prof = t.map_or_else(
+                cantus_core::play_profile_inst::PlayProfile::plain,
+                cantus_core::play_profile_inst::track_profile, // r47:drummer
+            );
             let from = self.paste_source_map();
             let dropped = crate::views::piano_roll::tech::keep_on_paste(
                 &mut notes,

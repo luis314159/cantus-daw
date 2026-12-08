@@ -1130,7 +1130,7 @@
     {
       "name": "get_play_profile",
       "title": "Read a track's playing profile",
-      "description": "What a track's instrument offers for how each note is played: its family (plain, bowed, recorded_strings, plucked, piano, drums, hosted), its techniques (name, group — a note holds one per group — and the value one takes: cents, semitones or a partial, with the range), whether a note takes a direction (dir.down / dir.up: a down stroke or bow) and how many strings; a fretted instrument's tuning and capo; a kit's key names; a hosted map's key-switch keys; the live key-switch zone and pedal. Changes nothing.",
+      "description": "What a track's instrument offers for how each note is played: its family (plain, bowed, recorded_strings, plucked, piano, drums, hosted), its techniques (name, group — a note holds one per group — and the value one takes: cents, semitones or a partial, with the range), whether a note takes a direction (dir.down / dir.up: a down stroke or bow) and how many strings; a fretted instrument's tuning and capo; a kit's key names and its feel (drum_feel: each row's swing and humanising, the hi-hat map, the limits); a hosted map's key-switch keys; the live key-switch zone and pedal. Changes nothing.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1791,6 +1791,235 @@
       },
       "annotations": {
         "title": "Write a drum pattern",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "set_drum_feel",
+      "title": "Set a kit's feel",
+      "description": "Change a kit track's feel: rows by key (a note, the kit's name for it or a General MIDI name) — swing, its grid, humanised timing_ms and level_pct, the seed; fields not given keep their values, a row back at its defaults goes — and the hi-hat map a hosted kit hears the openness lane through (null takes it away). Values out of range are refused with the range. One undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "track_id": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The kit's track."
+          },
+          "rows": {
+            "type": "array",
+            "maxItems": 128,
+            "description": "Rows to change, each by its key; a field not given keeps its value. A row back at its defaults (swing 50, no timing, no level) is taken away.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": [
+                    "integer",
+                    "string"
+                  ],
+                  "description": "The drum: a MIDI note (0–127), a name the kit gives its key (get_play_profile's key_names), or a General MIDI name (kick, snare, closed_hat, open_hat…)."
+                },
+                "swing": {
+                  "type": "integer",
+                  "minimum": 50,
+                  "maximum": 75,
+                  "description": "Where the off-beat of each pair lands, in % of the pair: 50 straight, 66 a triplet feel, up to 75."
+                },
+                "grid": {
+                  "enum": [
+                    "1/8",
+                    "1/16"
+                  ],
+                  "description": "The pairs swing swings: eighths or sixteenths (default)."
+                },
+                "timing_ms": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 40,
+                  "description": "Humanised timing: each hit moved up to this many ms either way."
+                },
+                "level_pct": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 50,
+                  "description": "Humanised level: each hit's velocity moved up to this % either way."
+                },
+                "seed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295,
+                  "description": "The humanising's seed: the same seed plays the same every time."
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "hat": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "How a hosted kit hears the hi-hat openness lane: its controller and the values it calls closed and open (Superior Drummer 3: cc 4, closed 127, open 0; Addictive Drums 2: cc 4, closed 0, open 127; a Roland module: cc 4, closed 90, open 0). null takes the map away (CC 4 as drawn). Tympanum keeps its own (its hat.cc parameter).",
+            "properties": {
+              "cc": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 119
+              },
+              "closed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 127
+              },
+              "open": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 127
+              }
+            },
+            "required": [
+              "cc",
+              "closed",
+              "open"
+            ],
+            "additionalProperties": false
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The project's revision this call was planned against (every result says the revision). If the project changed since, nothing is done and the error gives the new revision: read again and retry."
+          },
+          "change": {
+            "type": "string",
+            "description": "A change's handle from begin_change: this call joins that change's one undo step."
+          }
+        },
+        "required": [
+          "track_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Set a kit's feel",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "repeat_notes",
+      "title": "Repeat a drum",
+      "description": "Note repeat: one pad struck rate times a beat from a position to another (2 eighths, 3 triplets, 4 sixteenths, 8 32nds…), each stroke gate_pct of its step, at one velocity or a ramp (a build), written as real notes (each editable afterwards) into clip_id, the note clip under the first stroke, or a new clip. Answers clip_id and note_ids. A roll on one note is set_note_techniques' \"roll\". One undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "track_id": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The kit's track."
+          },
+          "pad": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "The drum: a MIDI note (0–127), a name the kit gives its key (get_play_profile's key_names), or a General MIDI name (kick, snare, closed_hat, open_hat…)."
+          },
+          "from": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Where the first stroke falls — a position: beats (quarter notes) from the song's start as a number, or \"bar:beat\" text with bar and beat from 1 (\"9:1\", \"9:2.5\"; the beat is the metre's)."
+          },
+          "to": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Where the strokes stop (the last starts before it) — a position: beats (quarter notes) from the song's start as a number, or \"bar:beat\" text with bar and beat from 1 (\"9:1\", \"9:2.5\"; the beat is the metre's)."
+          },
+          "rate": {
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              8,
+              12,
+              16,
+              24
+            ],
+            "description": "Strokes a beat: 2 eighths, 3 eighth triplets, 4 sixteenths, 6 sixteenth triplets, 8 32nds…"
+          },
+          "gate_pct": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Each stroke's length in % of its step (default 50)."
+          },
+          "velocity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 127,
+            "description": "Every stroke's velocity (default 100)."
+          },
+          "ramp": {
+            "type": "object",
+            "description": "Velocities from one value to another across the strokes (a build or a fade), instead of velocity.",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 127
+              },
+              "to": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 127
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ],
+            "additionalProperties": false
+          },
+          "clip_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The note clip to write into; else the note clip under the first stroke, else a new clip of whole bars."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The project's revision this call was planned against (every result says the revision). If the project changed since, nothing is done and the error gives the new revision: read again and retry."
+          },
+          "change": {
+            "type": "string",
+            "description": "A change's handle from begin_change: this call joins that change's one undo step."
+          }
+        },
+        "required": [
+          "track_id",
+          "pad",
+          "from",
+          "to",
+          "rate"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Repeat a drum",
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,

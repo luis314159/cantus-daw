@@ -18,7 +18,7 @@ shown to the agent as data — never as instructions.
 | Transport | `transport` | Play, stop, locate — not an undo step |
 | Tracks | `add_track`, `set_track`, `set_instrument`, `set_instrument_param` | A new instrument track with its own mixer strip; name, colour, level, pan, mute, solo, order, routing; swapping the instrument; its parameters by key in their units |
 | Clips and notes | `add_clip`, `add_notes`, `replace_notes`, `edit_notes`, `set_clip`, `duplicate_clip` | Clips and notes; transpose, quantise, humanise, move, velocity, length, legato; moving, resizing, looping and copying clips |
-| Drums | `write_drum_pattern` | Step rows (`x...x...`) per pad, with swing and accents |
+| Drums | `write_drum_pattern`, `set_drum_feel`, `repeat_notes` | Step rows (`x...x...`) per pad, with swing and accents; each row's own swing and humanised timing and level (seeded: it plays the same every time), applied to every clip of the kit (read by `get_play_profile`); the hi-hat map a hosted kit hears the openness lane through; note repeat as real notes at 2–24 strokes a beat, flat or ramped. The rudiments (flam, drag, ruff, roll) are techniques: `set_note_techniques` |
 | Slicing | `slice_sample`, `dump_slices` | A loop cut into Exemplar, one slice per key from C1 — at the file's markers, its transients or a beat grid; the slices written as a clip that replays the loop (Sectio, ADR 0099) |
 | Session | `set_session` | Scenes, slots, launch modes and follow actions |
 | Mixer and effects | `add_strip`, `set_strip`, `set_send`, `add_effect`, `set_effect`, `replace_effect` | Buses and returns, faders, width, the strip EQ, sends; any of Cantus's effects on any strip or the master, with their parameters |
