@@ -68,6 +68,12 @@ pub struct TrackSnapshot {
     pub instrument: InstrumentSpec,
     /// Sorted by `(tick, off-before-on)`.
     pub events: Vec<NoteEvent>,
+    /// r47:drummer — the note-ons of `events` that sound before where they were written, as
+    /// `(index, written tick)` in index order: a flam on Tympanum's own figure (it starts by
+    /// its lead), a stroke a drum row's humanise pulls early. A play that starts where one
+    /// was written still sounds it ([`TrackSnapshot::first_event_due_from`]). Empty for
+    /// every track with no feel and no rudiment.
+    pub pulled: Vec<(u32, Ticks)>,
     /// The clips' controller lanes as events on the timeline (ADR 0068), sorted by tick;
     /// empty — nothing split, nothing sent — when no clip of the track has a lane.
     pub controls: Vec<crate::clip_lanes::CtlEvent>,
@@ -211,6 +217,30 @@ impl TrackSnapshot {
     /// Index of the first event at or after `tick` (binary search).
     pub fn first_event_at_or_after(&self, tick: Ticks) -> usize {
         self.events.partition_point(|e| e.tick < tick)
+    }
+
+    /// r47:drummer — where a play that starts at `tick` (a start, a seek, a loop's wrap)
+    /// takes up the events: [`Self::first_event_at_or_after`], moved back over the note-ons
+    /// just before it that were written at or after `tick` ([`Self::pulled`]) — they sound
+    /// at once, at the start, instead of never. It stops at the first note-on written before
+    /// `tick` (a grace before a stroke played from the stroke is not heard); the note-offs
+    /// it passes end notes the start has already let go. No allocation.
+    pub fn first_event_due_from(&self, tick: Ticks) -> usize {
+        let start = self.first_event_at_or_after(tick);
+        if self.pulled.is_empty() {
+            return start;
+        }
+        let mut from = start;
+        for k in (0..start).rev() {
+            if !self.events[k].is_on() {
+                continue;
+            }
+            match self.pulled.binary_search_by_key(&(k as u32), |p| p.0) {
+                Ok(j) if self.pulled[j].1 >= tick => from = k,
+                _ => break,
+            }
+        }
+        from
     }
 
     /// Index of the first controller event at or after `tick` (binary search).
@@ -472,7 +502,7 @@ impl Snapshot {
             .tracks
             .iter()
             .map(|t| match kept(t) {
-                Some(k) => (k.events.clone(), k.direct.clone()),
+                Some(k) => (k.events.clone(), k.direct.clone(), k.pulled.clone()),
                 None => compile_events(
                     t,
                     &project.grooves,
@@ -485,7 +515,7 @@ impl Snapshot {
             .tracks
             .iter()
             .zip(notes)
-            .map(|(t, (events, direct))| TrackSnapshot {
+            .map(|(t, (events, direct, pulled))| TrackSnapshot {
                 id: t.id,
                 name: t.name.clone(),
                 gain: db_to_linear(t.gain_db),
@@ -496,6 +526,7 @@ impl Snapshot {
                 // (ADR 0125 §2); every other instrument as it is.
                 instrument: crate::inst::chorda_source::snapshot_spec(&t.instrument),
                 events,
+                pulled, // r47:drummer
                 controls: kept(t).map_or_else(
                     || {
                         let mut c = crate::clip_lanes::compile_track(t);
@@ -958,7 +989,7 @@ fn compile_events(
     pool: &[crate::groove::Groove],
     tempo: &crate::tempo::TempoMap,           // r47:drummer
     feel: Option<&crate::drumfeel::DrumFeel>, // r47:drummer
-) -> (Vec<NoteEvent>, Vec<bool>) {
+) -> (Vec<NoteEvent>, Vec<bool>, Vec<(u32, Ticks)>) {
     let mut events = Vec::new();
     // r47:drummer (ADR 0183) — how the track plays a rudiment, asked only where one is written.
     let rudiments = track.clips.iter().any(|c| {
@@ -996,6 +1027,9 @@ fn compile_events(
         .filter(heard)
         .any(|c| c.skip_note_fx)
         .then(Vec::new);
+    // r47:drummer — where each event was written, kept only where a feel or a rudiment can
+    // pull a stroke early (`TrackSnapshot::pulled`).
+    let mut written: Option<Vec<Ticks>> = (feel.is_some() || rudiments).then(Vec::new);
     for clip in track.clips.iter().filter(heard) {
         // Its groove, played as it is heard (ADR 0069): resolved once per clip.
         let groove = clip
@@ -1020,8 +1054,11 @@ fn compile_events(
             for heard_at in at.iter().copied() {
                 let (on, velocity, length) =
                     crate::groove::heard(groove, clip, heard_at, n.velocity, n.length);
-                // r47:drummer — the row's own swing and humanise (none: nothing moves).
+                // r47:drummer — the row's own swing and humanise (none: nothing moves), and
+                // how far they pulled the note early (a stroke keeps where it was written).
+                let nominal = on;
                 let (on, velocity) = crate::drumfeel::felt(feel, tempo, n, heard_at, on, velocity);
+                let pull = nominal - on;
                 // A note never sounds past the clip, nor past the start of the next
                 // repetition — otherwise a looped clip would stack its own tails.
                 let mut limit = clip.end();
@@ -1032,42 +1069,45 @@ fn compile_events(
                     continue;
                 }
                 // r47:drummer — a rudiment's strokes (any other note: itself, untouched).
-                let mut stroke =
-                    |at: Ticks,
-                     pitch: crate::model::Pitch,
-                     velocity: u8,
-                     tag: NoteId,
-                     len: Ticks,
-                     tech: Option<crate::play_profile::NoteTech>| {
-                        let off = (at + len).min(limit);
-                        if off <= at {
-                            return;
-                        }
-                        events.push(NoteEvent {
-                            tick: at,
-                            pitch,
-                            velocity: velocity.max(1),
-                            note: tag,
-                            ordinal: 0,
-                            release: 0,
-                            tech, // r45:roll
-                        });
-                        events.push(NoteEvent {
-                            tick: off,
-                            pitch,
-                            velocity: 0,
-                            note: tag,
-                            ordinal: 0,
-                            release: n.release,
-                            tech: None, // r45:roll
-                        });
-                        if let Some(from) = from.as_mut() {
-                            from.extend([clip.id.0, clip.id.0]);
-                        }
-                        if let Some(direct) = direct.as_mut() {
-                            direct.extend([clip.skip_note_fx; 2]);
-                        }
-                    };
+                let mut stroke = |at: Ticks,
+                                  pitch: crate::model::Pitch,
+                                  velocity: u8,
+                                  tag: NoteId,
+                                  len: Ticks,
+                                  tech: Option<crate::play_profile::NoteTech>,
+                                  at_written: Ticks| {
+                    let off = (at + len).min(limit);
+                    if off <= at {
+                        return;
+                    }
+                    events.push(NoteEvent {
+                        tick: at,
+                        pitch,
+                        velocity: velocity.max(1),
+                        note: tag,
+                        ordinal: 0,
+                        release: 0,
+                        tech, // r45:roll
+                    });
+                    events.push(NoteEvent {
+                        tick: off,
+                        pitch,
+                        velocity: 0,
+                        note: tag,
+                        ordinal: 0,
+                        release: n.release,
+                        tech: None, // r45:roll
+                    });
+                    if let Some(from) = from.as_mut() {
+                        from.extend([clip.id.0, clip.id.0]);
+                    }
+                    if let Some(direct) = direct.as_mut() {
+                        direct.extend([clip.skip_note_fx; 2]);
+                    }
+                    if let Some(w) = written.as_mut() {
+                        w.extend([at_written + pull; 2]); // r47:drummer
+                    }
+                };
                 crate::rudiment::play::play(
                     &player,
                     tempo,
@@ -1087,19 +1127,31 @@ fn compile_events(
     }
     crate::note_art::tie_legato(&mut events); // r42:strings-rec (ADR 0158): look-ahead
                                               // Offs before ons at the same tick so a retriggered pitch restarts cleanly.
-    let direct = match direct {
-        None => {
-            events.sort_by_key(|e| (e.tick, e.is_on(), e.pitch, e.note));
-            Vec::new()
-        }
-        // The same stable sort, each flag carried with its event.
-        Some(direct) => {
-            let mut both: Vec<(NoteEvent, bool)> = events.drain(..).zip(direct).collect();
-            both.sort_by_key(|(e, _)| (e.tick, e.is_on(), e.pitch, e.note));
-            let (e, d): (Vec<NoteEvent>, Vec<bool>) = both.into_iter().unzip();
-            events = e;
-            d
-        }
+    let key = |e: &NoteEvent| (e.tick, e.is_on(), e.pitch, e.note);
+    let (direct, pulled) = if direct.is_none() && written.is_none() {
+        events.sort_by_key(key);
+        (Vec::new(), Vec::new())
+    } else {
+        // The same stable sort, each flag and each written tick carried with its event.
+        let mut order: Vec<usize> = (0..events.len()).collect();
+        order.sort_by_key(|&i| key(&events[i]));
+        let sorted: Vec<NoteEvent> = order.iter().map(|&i| events[i]).collect();
+        let d = direct
+            .map(|d| order.iter().map(|&i| d[i]).collect())
+            .unwrap_or_default();
+        // r47:drummer — the note-ons that sound before where they were written.
+        let p = written
+            .map(|w| {
+                order
+                    .iter()
+                    .enumerate()
+                    .filter(|&(k, &i)| sorted[k].is_on() && w[i] > sorted[k].tick)
+                    .map(|(k, &i)| (k as u32, w[i]))
+                    .collect()
+            })
+            .unwrap_or_default();
+        events = sorted;
+        (d, p)
     };
     // An Exemplar playing its round robins in order counts turns per lane (the notes
     // reaching the same samples), everything else per pitch.
@@ -1130,7 +1182,7 @@ fn compile_events(
             }
         }
     }
-    (events, direct)
+    (events, direct, pulled)
 }
 
 /// Tell apart the notes of clips that share note ids on one track (ADR 0037).

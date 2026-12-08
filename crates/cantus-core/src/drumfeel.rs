@@ -284,8 +284,10 @@ pub fn humanise(row: &RowFeel, note: NoteId, tick: Ticks) -> (f32, f32) {
 
 /// A note as its row plays it: where it lands and how hard, from where the groove put it
 /// (`on`, `velocity`). Its row's swing bends `on`, its humanise moves it by milliseconds
-/// through the tempo map and scales the velocity; a key with no row of its own — and every
-/// track with no feel — is handed back as it came.
+/// through the tempo map (never before tick 0) and scales the velocity; a key with no row of
+/// its own — and every track with no feel — is handed back as it came. A note pulled early
+/// keeps where it was written: a play that starts there still sounds it
+/// (`TrackSnapshot::first_event_due_from`).
 pub fn felt(
     feel: Option<&DrumFeel>,
     tempo: &crate::tempo::TempoMap,
@@ -301,7 +303,8 @@ pub fn felt(
     let (ms, gain) = humanise(row, note.id, heard_at);
     if ms != 0.0 {
         let s = tempo.seconds_at(on.0 as f64) + f64::from(ms) / 1000.0;
-        on = Ticks(tempo.tick_at_seconds(s).round() as i64);
+        // Never before the song's start: a kick on its first tick pulled early sounds there.
+        on = Ticks((tempo.tick_at_seconds(s).round() as i64).max(0));
     }
     let velocity = if gain == 1.0 {
         velocity

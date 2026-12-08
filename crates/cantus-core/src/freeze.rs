@@ -770,8 +770,21 @@ const STRIP_COSMETIC: &[&str] = &[
 /// root with a law of its own keys otherwise (and is re-keyed on load, `repair`). Seed 378
 /// of the main undo fuzz: the law set on a frozen root moved its key without a refusal.
 /// // r41:fuzz-two
+///
+/// r47:drummer — its output's delay (`delay_ms`, round 46: the strip's output line, after
+/// any render) and the device output it also feeds (`device_out`, round 47), which the guard
+/// keeps live as `StripMix`: round 47's integrated review — set on a frozen root they moved
+/// its key, and every later check refused.
 const STRIP_LIVE: &[&str] = &[
-    "gain_db", "pan", "width", "muted", "sends", "output", "pan_law",
+    "gain_db",
+    "pan",
+    "width",
+    "muted",
+    "sends",
+    "output",
+    "pan_law",
+    "delay_ms",   // r47:drummer
+    "device_out", // r47:drummer
 ];
 const TRACK_COSMETIC: &[&str] = &[
     "name",
@@ -798,10 +811,24 @@ const TRACK_COSMETIC: &[&str] = &[
 /// A frozen track's own live controls (and where it goes).
 const TRACK_LIVE: &[&str] = &["gain_db", "pan", "muted", "strip"];
 
+/// r47:drummer — a strip's (or the master's) part without its recorders' kept takes
+/// (`EffectSpec::takes`, ADR 0182): a take named, trimmed or dropped changes no sample of
+/// what the strip plays (`SetRecTakes` touches nothing). Nothing else is removed.
+fn scrub_takes(mut v: serde_json::Value) -> serde_json::Value {
+    if let Some(serde_json::Value::Array(fx)) = v.get_mut("effects") {
+        for e in fx {
+            if let Some(serde_json::Value::Object(spec)) = e.get_mut("spec") {
+                spec.remove("takes");
+            }
+        }
+    }
+    v
+}
+
 /// A frozen strip's part: its own live controls left out — but those something in its
 /// region hears (a modulator following it, or the whole mix).
 fn strip_part(s: &MixerStrip, r: &Region) -> serde_json::Value {
-    let v = scrub(value(s), STRIP_COSMETIC);
+    let v = scrub_takes(scrub(value(s), STRIP_COSMETIC)); // r47:drummer
     if r.whole {
         v
     } else if r.hears_root {
@@ -1001,8 +1028,9 @@ fn subject_with(
         .filter(|s| r.strips.contains(&s.id) && Some(s.id) != root_strip)
         .map(|s| {
             let part = crate::vca::with_vcas(project, s.id, scrub(value(s), STRIP_COSMETIC)); // r36:mix
-                                                                                              // Into the region by a pre-fader send only: its fader and pan are nothing it
-                                                                                              // hears (round 36, ADR 0092). Every other subject is as it was. // r36:record
+            let part = scrub_takes(part); // r47:drummer
+                                          // Into the region by a pre-fader send only: its fader and pan are nothing it
+                                          // hears (round 36, ADR 0092). Every other subject is as it was. // r36:record
             if pre.contains(&s.id) {
                 scrub(part, &["gain_db", "pan"])
             } else {
@@ -1039,6 +1067,13 @@ fn subject_with(
             if !plays.is_default() {
                 if let Value::Object(m) = &mut part {
                     m.insert("plays_in".into(), value(&plays));
+                }
+            }
+            // r47:drummer — its drum rows' swing, humanise and hi-hat map (ADR 0183): they
+            // move what it plays. Written only where it has a feel.
+            if let Some(f) = crate::drumfeel::feel_of(project, t.id) {
+                if let Value::Object(m) = &mut part {
+                    m.insert("drum_feel".into(), scrub(value(f), &["track"]));
                 }
             }
             part
@@ -1182,7 +1217,7 @@ fn subject_with(
     if r.whole {
         o.insert(
             "master".into(),
-            scrub(value(&project.master), &["modulators", "auto_mode"]),
+            scrub_takes(scrub(value(&project.master), &["modulators", "auto_mode"])), // r47:drummer
         );
         o.insert(
             "desk".into(),
