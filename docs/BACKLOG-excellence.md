@@ -3311,6 +3311,14 @@ roll as its reference; it should not lose those, and should close the rest:
       «Ent 1», a word on the pickup (before or after the effects), a label on the clock.
     - **Tests:** a strip with 32 inserts renders as serial = parallel, offline = real time;
       an old project with ten still loads; the e2e through `CantusApp::assemble`.
+    - **A strip's output to the interface's outputs** (the owner, 2026-12-08, *"¿Tenemos el out
+      channel de la interfaz en la mixer?"* … *"Añádelo"*): today a strip goes only to the
+      master or another strip, and only the master picks a hardware pair (*Channels &
+      routing…*). FL's insert panel offers the interface's outputs. To build in round 47
+      (`inserts`): pairs and mono outputs in the strip's output menu, grouped as the input menu,
+      with their names; summed when shared; planned by delay compensation; a fallback to the
+      master when the device lacks them; what a mixdown does with them (ADR 0181); MCP; the e2e
+      with a fake 8-output device; the owner's real interface on the checklist.
 
 ## 6m. A clip from a selection, and a recorder on the strip (the owner, 2026-12-05)
 
@@ -3437,6 +3445,18 @@ against it.
     insert and send areas, the master — measured against FL's mixer (the owner's reference,
     feature by feature) and the best of the others; elements drawn by hand where that gives the
     quality (as FL does).
+63. **Every instrument's and plug-in's face, with a personality of its own** (the owner,
+    2026-12-08: *"checar los diseños de todo y hacer que todo luzca mejor, en especial
+    instrumentos y plugins con más personalidad propia como FL Studio tiene los suyos"*): each
+    unit redesigned through the same process — its own art direction, colours and hand-drawn
+    elements (memory `feedback-plugin-personality`), judged beside FL's own plug-ins (Sytrus,
+    Harmor, Flex, Fruity Limiter, Gross Beat…) at the same scale.
+64. **The tools** (the owner's choice, 2026-12-08): Penpot installed locally (Docker in WSL,
+    its official MCP server) as the vector design tool; ChatGPT/Codex and Google's Antigravity
+    installed for the owner to sign in — other models to widen the exploration (their image
+    models make concept art Claude cannot) and to judge blind, so no one model grades its own
+    taste. The research behind the process: `research/design-process/` (from
+    `cantus-work/r47/design-research.md`).
 
 ## 7. AI (research done in round 20: `research/ai/`)
 
