@@ -45,6 +45,8 @@ strip_recorder.k.send = To arrangement
 strip_recorder.k.delete = Delete
 # The display and the tabs.
 strip_recorder.buffer = Buffer
+strip_recorder.mem = Memory
+strip_recorder.mem_all = All recorders
 strip_recorder.take = Take
 strip_recorder.reading = Reading the take…
 strip_recorder.no_ring = Not listening: switch Listen on

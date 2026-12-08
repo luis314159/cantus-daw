@@ -97,25 +97,35 @@ pub fn line(b: &mut Brush, s: &Style, rect: Rect, seen: &Seen, spec: &EffectSpec
             None,
         );
     }
-    // The memory: what this recorder's minutes hold, and every recorder's against the cap.
+    // The memory, label and value, from the right: every recorder's against the cap, then
+    // what this one's minutes hold.
     let mb = |bytes: u64| bytes as f64 / (1u64 << 20) as f64;
     let own = ring.map(|r| r.bytes()).unwrap_or(0);
-    buf.clear();
     let mins = spec.get("minutes");
     use std::fmt::Write as _;
-    let _ = write!(buf, "{mins:.0} min \u{b7} {:.0} MB", mb(own));
+    let mut x = rect.right() - 4.0 * k;
+    let pair = |b: &mut Brush, x: &mut f32, label: &'static str, value: &str| {
+        let v = Text::new(value, Role::Value, t.text).caps(false);
+        let r = canvas::put(b, pos2(*x, c.y), Align2::RIGHT_CENTER, &v, k, None);
+        let l = Text::key(label, Role::Micro, t.text_dim).caps(true);
+        let r = canvas::put(
+            b,
+            pos2(r.left() - 6.0 * k, c.y),
+            Align2::RIGHT_CENTER,
+            &l,
+            k,
+            None,
+        );
+        *x = r.left() - 16.0 * k;
+    };
     if let Some(cap) = seen.memory.1 {
-        let _ = write!(buf, " \u{b7} {:.0} / {:.0} MB", mb(seen.memory.0), mb(cap));
+        buf.clear();
+        let _ = write!(buf, "{:.0} / {:.0} MB", mb(seen.memory.0), mb(cap));
+        pair(b, &mut x, "strip_recorder.mem_all", &buf);
     }
-    let m = Text::new(&buf, Role::Value, t.text_dim).caps(false);
-    canvas::put(
-        b,
-        pos2(rect.right() - 4.0 * k, c.y),
-        Align2::RIGHT_CENTER,
-        &m,
-        k,
-        None,
-    );
+    buf.clear();
+    let _ = write!(buf, "{mins:.0} min \u{b7} {:.0} MB", mb(own));
+    pair(b, &mut x, "strip_recorder.mem", &buf);
 }
 
 /// The time ruler under the lanes: `from`..`to` seconds, labelled as `label` says.

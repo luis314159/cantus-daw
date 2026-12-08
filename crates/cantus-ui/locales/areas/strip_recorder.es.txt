@@ -45,6 +45,8 @@ strip_recorder.k.send = Al arreglo
 strip_recorder.k.delete = Borrar
 # La pantalla y las pestañas.
 strip_recorder.buffer = Búfer
+strip_recorder.mem = Memoria
+strip_recorder.mem_all = Todos los grabadores
 strip_recorder.take = Toma
 strip_recorder.reading = Leyendo la toma…
 strip_recorder.no_ring = Sin escuchar: activa Escucha

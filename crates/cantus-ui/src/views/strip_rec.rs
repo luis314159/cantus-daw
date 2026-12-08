@@ -63,6 +63,22 @@ pub struct State {
     pub tabs: Vec<(Option<u32>, Rect)>,
 }
 
+impl State {
+    /// Show `take` of recorder `effect` (`None`: its buffer), as a click on its tab does.
+    pub fn show(&mut self, effect: EffectId, take: Option<u32>) {
+        if self.effect != Some(effect) {
+            *self = State {
+                effect: Some(effect),
+                ..State::default()
+            };
+        }
+        self.shown = take;
+        self.sel = None;
+        self.trim = None;
+        self.drag = None;
+    }
+}
+
 /// What a key asked for this frame, done once the drawing is over.
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum Act {
@@ -322,7 +338,7 @@ fn cards(
     let recording = state == Some(RecState::Recording);
     let armed = state == Some(RecState::Armed);
     let take = st.shown.is_some();
-    let rects: Vec<Rect> = g.row(h, &[0.30, 0.30, 0.40]).collect();
+    let rects: Vec<Rect> = g.row(h, &[0.24, 0.30, 0.46]).collect();
     let mut placed = Vec::new();
     // Recording: the three keys beside the threshold.
     let (pressed, _) = controls::card(
@@ -347,7 +363,8 @@ fn cards(
                     (
                         "strip_recorder.k.record",
                         recording,
-                        has_ring && !recording,
+                        // Lit while it records, never greyed: pressed again it goes on.
+                        has_ring,
                         Act::Record,
                     ),
                     (

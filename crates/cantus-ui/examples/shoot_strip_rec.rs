@@ -55,7 +55,7 @@ fn app_with(what: What) -> CantusApp {
         let t = takes.list.first().expect("a demo take").clone();
         let rate = 48_000;
         cantus_ui::strip_rec::trim(&mut app, strip, effect, t.id, rate / 4, t.frames - rate / 2);
-        app.fx.strip_rec.shown = Some(t.id);
+        app.fx.strip_rec.show(effect, Some(t.id));
         app.fx.strip_rec.sel = Some((3 * rate, 7 * rate));
     }
     app.fx.pos = Some(egui::pos2(0.0, 0.0));
@@ -89,7 +89,8 @@ fn take(dir: &Path, what: What, dark: bool, lang: Locale) {
     let ctx = context(dark);
     let mut app = app_with(what);
     views::fx::frame::shell_of(KIND).set_scale(&ctx, 1.0);
-    let size = views::fx::frame::designed_size(KIND);
+    // The window's own margin around its designed size, so its hint line shows whole.
+    let size = views::fx::frame::designed_size(KIND) + egui::vec2(16.0, 16.0);
     let path = dir.join(name(what, dark, lang));
     probe::start_clipped();
     shoot(&ctx, size, 2.0, 6, Some(&path), |root| {
