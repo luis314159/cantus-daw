@@ -56,7 +56,37 @@ integrator decides whether to change the shared one.
 
 ## Tests (Windows)
 
-(filled at the end of the round's runs: see below)
+- `cantus-engine --test strip_rec` 7/0: the null test offline at blocks of 1, 17, 64, 256
+  and 4096; live, serial and parallel, offline = real time; what reached the slot on the
+  song's clock to the sample (first, after an EQ and a compressor, and after a 5-ms
+  look-ahead: 240 frames later, its place too); a take written equal to its input to the bit;
+  always listening keeps exactly the last minutes; a render never gets memory and never
+  asks again; another length keeps what the ring held. `fx_contract` counts fifty kinds.
+- `cantus-core` 1 172/0 across its binaries (`SetRecTakes` in the undo fuzz; the take's
+  fractional place validated).
+- `cantus-project` 253/0: schema 102 keeps the recorder and its takes (one at a fractional
+  tick), saved and opened again equal; older fixtures hold none; the newest-fixture checks
+  read v102.
+- `cantus-ui --test strip_rec_e2e` 3/0, through `CantusApp::assemble` and the fake input,
+  **looped 30/30 serial and 10/10 parallel**: a take recorded on the face while the song
+  plays is the input to the sample; *To arrangement* (plain) is one undo step and, played
+  back, every frame of the take is heard, each equal to the bit to what was heard live at
+  the same song frame; the agent lists the take and sends it through the strip (its strip
+  into the recorder's) or onto Vox at beat 4, one undo step each; a take's tab dragged onto
+  Vox's lane lands at the tick under the pointer, one undo step.
+- `cantus-ui` lib, the recorder's: the journal's way back (onto its recorder in one step,
+  once; onto a new track where it was played when the recorder is gone), the face's.
+  `ai_mcp_boot` with the new golden.
+- The face's pictures: twelve, no word cut (the example's `CUT` check).
+- `cargo clippy -p cantus-core -p cantus-engine -p cantus-project -p cantus-ui --all-targets`
+  with `RUSTFLAGS=-D warnings`: clean. `rustfmt --edition 2021 --check` on every file
+  changed.
+- `tools/test/ui-batches.sh 15` (the whole cantus-ui suite, the library and 446 integration binaries in batches of 15): 447 binaries, **3 408 passed, 0 failed**, 60 ignored, at 39ffec06e.
+
+Found and fixed on the way: a render answered with no memory asked again forever (the
+settling loop of `render()` hung); a take sent back lost up to a dozen frames at each edge
+(the pass's whole-tick rounding: its window now takes the span in); `Inserto` checked
+(above).
 
 ## Verified only in emulation
 
