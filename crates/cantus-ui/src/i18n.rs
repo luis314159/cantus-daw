@@ -199,6 +199,9 @@ impl Locale {
                 include_str!("../locales/areas/grooves.en.txt"), // r46:contract
                 include_str!("../locales/areas/drum_song.en.txt"), // r46:contract
                 include_str!("../locales/areas/clip_make.en.txt"), // r46:contract
+                include_str!("../locales/areas/inserts.en.txt"), // r47:contract
+                include_str!("../locales/areas/strip_recorder.en.txt"), // r47:contract
+                include_str!("../locales/areas/drummer.en.txt"), // r47:contract
             ],
             Locale::Es => &[
                 include_str!("../locales/es.txt"),
@@ -365,6 +368,9 @@ impl Locale {
                 include_str!("../locales/areas/grooves.es.txt"), // r46:contract
                 include_str!("../locales/areas/drum_song.es.txt"), // r46:contract
                 include_str!("../locales/areas/clip_make.es.txt"), // r46:contract
+                include_str!("../locales/areas/inserts.es.txt"), // r47:contract
+                include_str!("../locales/areas/strip_recorder.es.txt"), // r47:contract
+                include_str!("../locales/areas/drummer.es.txt"), // r47:contract
             ],
         }
     }

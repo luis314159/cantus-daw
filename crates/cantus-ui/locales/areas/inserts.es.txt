@@ -1,0 +1,2 @@
+# Inserts that grow as a strip fills (round 47, BACKLOG 6l item 56, ADR 0181)
+# Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.

@@ -1,0 +1,2 @@
+# The drummer's tools (round 47, BACKLOG 6n item 52, ADR 0183)
+# Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.

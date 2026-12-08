@@ -1,0 +1,2 @@
+# The recorder on the strip (round 47, BACKLOG 6m item 48, ADR 0182)
+# Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.
