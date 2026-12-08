@@ -172,3 +172,92 @@ fn onto_recorder(app: &mut CantusApp, t: &JournalTake, frames: u64) -> bool {
         ],
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cantus_core::{EffectKind, Project};
+
+    fn wav(path: &Path, frames: usize) {
+        let spec = hound::WavSpec {
+            channels: 2,
+            sample_rate: 48_000,
+            bits_per_sample: 32,
+            sample_format: hound::SampleFormat::Float,
+        };
+        let mut w = hound::WavWriter::create(path, spec).unwrap();
+        for i in 0..frames {
+            let x = (i % 97) as f32 / 97.0 - 0.5;
+            w.write_sample(x).unwrap();
+            w.write_sample(-x).unwrap();
+        }
+        w.finalize().unwrap();
+    }
+
+    fn app_with_recorder() -> (CantusApp, StripId, EffectId) {
+        let mut p = Project::new("journal");
+        let t = p.make_track("Vox");
+        let strip = t.strip.unwrap();
+        p.tracks.push(t);
+        let mut app = CantusApp::from_parts(Some(p), cantus_engine::EngineHandle::dummy(), false);
+        let rec = app.bus.new_effect(EffectKind::Recorder);
+        let effect = rec.id;
+        app.exec(Command::InsertEffect {
+            strip,
+            index: 0,
+            slot: Box::new(rec),
+        });
+        (app, strip, effect)
+    }
+
+    #[test]
+    fn a_gone_sessions_take_comes_back_onto_its_recorder_in_one_step() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("take.wav");
+        wav(&path, 4_800);
+        let (mut app, strip, effect) = app_with_recorder();
+        let t = JournalTake {
+            path: path.clone(),
+            strip,
+            effect,
+            at: Some(1_920.5),
+            sample_rate: 48_000,
+            kept: None,
+        };
+        let list = vec![t.clone()];
+        assert!(recoverable(&list, &|_| false), "its file is there");
+        assert!(!recoverable(&list, &|k| k == key(&path)), "a file holds it");
+        let depth = app.bus.history().len();
+        assert_eq!(restore(&mut app, &list), 1);
+        assert_eq!(app.bus.history().len(), depth + 1, "one undo step");
+        let takes = super::super::takes(&app, strip, effect);
+        assert_eq!(takes.list.len(), 1);
+        assert_eq!(
+            (takes.list[0].frames, takes.list[0].at),
+            (4_800, Some(1_920.5))
+        );
+        // Brought back once: a second offer finds it in the pool.
+        assert_eq!(restore(&mut app, &list), 0);
+    }
+
+    #[test]
+    fn a_take_whose_recorder_is_gone_comes_back_on_a_track_of_its_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("orphan.wav");
+        wav(&path, 2_400);
+        let (mut app, strip, _) = app_with_recorder();
+        let tracks = app.project().tracks.len();
+        let t = JournalTake {
+            path,
+            strip,
+            effect: EffectId(9_999_999),
+            at: Some(960.0),
+            sample_rate: 48_000,
+            kept: None,
+        };
+        assert_eq!(restore(&mut app, &[t]), 1);
+        assert_eq!(app.project().tracks.len(), tracks + 1, "a new track");
+        let clip = &app.project().tracks.last().unwrap().clips[0];
+        assert_eq!(clip.start, Ticks(960), "where it was played");
+    }
+}

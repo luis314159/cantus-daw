@@ -86,13 +86,30 @@ fn ask(bus: &CommandBus, strip: StripId, effect: EffectId, take: u32) -> Result<
 
 /// The clip that plays frames `[a, b)` of the take's file with its frame 0 at `origin`
 /// (fractional ticks), to the frame.
+///
+/// Its window takes in every frame of the span: the start tick at or before frame `a`, the
+/// end at or after frame `b` (a recording pass rounds both, and may lose a few frames at
+/// either edge; a take sent back plays whole). The content's whole-tick origin is the tick
+/// at or before the file's frame 0, and the fine offset moves the file to the frame.
 fn clip_for(bus: &mut CommandBus, q: &Ask, (a, b): (u64, u64), origin: f64) -> Option<Clip> {
     let map = bus.project().tempo_map();
     let rate = f64::from(q.rate);
     let start = map.tick_after_seconds(origin, a as f64 / rate);
     let end = map.tick_after_seconds(origin, b as f64 / rate);
     let w = crate::record_pass::Window { start, end, origin };
-    let (s, len, off) = w.ticks_in(&map)?;
+    // A hair of slack: a tick a sum lands a rounding error short of is that tick.
+    const HAIR: f64 = 1e-6;
+    let whole = (origin + HAIR).floor();
+    let first = (start + HAIR).floor().max(whole);
+    let last = (end - HAIR).ceil();
+    if !(first.is_finite() && last.is_finite()) || last <= first {
+        return None;
+    }
+    let (s, len, off) = (
+        Ticks(first as i64),
+        Ticks((last - first) as i64),
+        Ticks((first - whole) as i64),
+    );
     let mut region = AudioRegion::of(q.source);
     region.gain_db = q.take.gain_db;
     region.slip_frames = w.slip_frames_in(s, off, &map, q.rate);

@@ -18,6 +18,8 @@ use cantus_engine::{EngineHandle, Processor};
 use cantus_mcp::client::TestClient;
 use cantus_mcp::Answer;
 use cantus_ui::app::Files;
+use cantus_ui::views::workspace::Pane;
+use cantus_ui::views::workspace_fold::PaneAt;
 use cantus_ui::CantusApp;
 use egui::{vec2, Event, Pos2, Rect};
 use serde_json::{json, Value};
@@ -473,7 +475,12 @@ fn a_take_dragged_from_its_tab_lands_on_the_track_under_the_pointer() {
             .geometry()
             .expect("the arrangement is drawn");
         let row = &g.rows[0];
-        let to = Pos2::new(g.left + g.width * 0.5, row.top + row.height * 0.5);
+        let y = row.top + row.height * 0.5;
+        // A point of Vox's lane in sight: not under the recorder's window.
+        let to = (1..20)
+            .map(|i| Pos2::new(g.left + g.width * i as f32 / 20.0, y))
+            .find(|p| r.app.workspace.pane_at(&r.ctx, *p) == PaneAt::Area(Pane::Arrangement))
+            .expect("a part of the lane in sight");
         (to, cantus_ui::views::beats_to_ticks(g.beats(to.x)))
     };
     let from = r.tab(id).center();
