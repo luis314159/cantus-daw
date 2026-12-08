@@ -199,7 +199,10 @@ pub fn apply_routing(app: &mut CantusApp) {
     app.engine.set_test_tone(app.audio_setup.tone);
     // r47:inserts — the user's own names first, the driver's where the user gave none.
     names::set_inputs(&names::merged(&p.inputs, app.engine.input_channel_names()));
-    names::set_outputs(&names::merged(&p.outputs, app.engine.output_channel_names()));
+    names::set_outputs(&names::merged(
+        &p.outputs,
+        app.engine.output_channel_names(),
+    ));
 }
 
 /// Play the test tone on a pair (`None` stops it).
