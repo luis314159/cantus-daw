@@ -8189,6 +8189,94 @@
       }
     },
     {
+      "name": "list_strip_recorders",
+      "title": "List the recorders on the strips",
+      "description": "Every recorder insert (Memoria) on the mixer's strips and the master, or on one strip (strip_id): its effect id, the strip, where it sits in the chain (what it records: the strip's input and the effects before it), whether it is always listening and how many minutes it keeps, how a take is sent (auto, through, plain) and its kept takes (take_id, name, seconds after the trim, gain in dB, and the beat it was played at, when it was played on the song's clock).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "strip_id": {
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "Only the recorders on this strip: a strip id (get_mixer), or \"master\"."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "List the recorders on the strips",
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "send_take_to_arrangement",
+      "title": "Send a recorder's take to the arrangement",
+      "description": "Put a recorder's take (effect_id, take_id from list_strip_recorders) on the arrangement where it was played (a take with no time on the song's clock goes at the playhead), on a new track under the recorder's track. as: \"through\" (the new track plays into the recorder's own strip, heard through the same effects: right for a take of the dry input), \"plain\" (a track of its own: right for a take that already holds the effects), or \"auto\" (the recorder's own choice; the default). With track_id and at, the take is laid on that track at that position instead, as a drag from the face does. One undo step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "effect_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The recorder (list_strip_recorders)."
+          },
+          "take_id": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The take (list_strip_recorders)."
+          },
+          "as": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "through",
+              "plain"
+            ],
+            "description": "How the take is sent (default auto: the recorder's own choice)."
+          },
+          "track_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Lay the take on this track instead (with at)."
+          },
+          "at": {
+            "type": [
+              "number",
+              "string"
+            ],
+            "description": "Where it starts on track_id — a position: beats (quarter notes) from the song's start as a number, or \"bar:beat\" text with bar and beat from 1 (\"9:1\", \"9:2.5\"; the beat is the metre's)."
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The project's revision this call was planned against (every result says the revision). If the project changed since, nothing is done and the error gives the new revision: read again and retry."
+          },
+          "change": {
+            "type": "string",
+            "description": "A change's handle from begin_change: this call joins that change's one undo step."
+          }
+        },
+        "required": [
+          "effect_id",
+          "take_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Send a recorder's take to the arrangement",
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "wait_job",
       "title": "Wait for a job",
       "description": "Wait for a long job (a render, a separation, a transcription) that a tool answered with a job handle. Answers its result when it ends, or its state and progress (0-1) when timeout_s passes first; call again to keep waiting. Jobs are kept for 10 minutes after they end.",
