@@ -45,7 +45,11 @@ efecto», «entrada + {n} efectos» — read from the chain's index each frame.
 - The ring (`RecRing`) is `f32` bits in `AtomicU32`s, stereo, written by the audio thread
   with relaxed stores and published (`written`, release) at least every `GUARD` = 64 frames;
   readers (the face, the take writer) never block it and drop what a later write may have
-  reached. It is built **off the audio thread** through the memory path
+  reached. Each publish is followed by a release fence (a seqlock's writer side), so a
+  reader that copies frames and then loads `written` again (after an acquire fence) sees
+  every overwrite made before the publish it reads — on ARM too; between publishes at most
+  `GUARD` frames are written, and those the reader's guard drops. It is built **off the
+  audio thread** through the memory path
   (`MemoryNeed::StripRec` → `EngineHandle`'s `RecStore`), so the audio thread allocates
   nothing (`rt_memory.rs`).
 - **Only the live engine answers** the memory need. A render, a freeze, a stem or an
@@ -63,14 +67,42 @@ efecto», «entrada + {n} efectos» — read from the chain's index each frame.
   ring), and its face and Settings show what each holds and the total.
 - *Record*, *Stop* and *Arm* (start at the first sample past `thr`) are asked by the
   interface and answered at the next block's start.
+- **A frozen strip records nothing**: its render plays in place of its chain (ADR 0064), so
+  the recorder hears nothing. Its face says so in the slot line («Congelado: no graba»),
+  *Record*, *Arm* and *Keep* are not offered, and `record`/`arm` do nothing; unfreezing
+  brings it back. (Recording the render was not chosen: it is the frozen audio already.)
+- **Each take's file is reserved at once**, on the caller's thread, with `create_new`
+  (`TakeJob::spawn_unique`): a name taken — by another recorder begun in the same frame, or
+  by another window whose unsaved project writes the same data folder's `recordings` —
+  moves to `name (2).wav` and on. A take owns its file alone, so a cancelled one deletes
+  only its own.
 
 ### 3. Takes kept in the project (schema 102)
 
-`EffectSpec::takes: Option<Box<Takes>>` — a list of `RecTake` (id unique in its recorder and
-never reused, name, its file as an `AudioSource` in the pool, `at`, frames, trim
-`first..end`, `gain_db` set by *Normalise*). `Command::SetRecTakes` replaces the list with
-the exact inverse, so keeping, deleting, trimming, normalising and renaming a take are each
-one undo step (undo fuzz arm). Files are written by a writer thread (`TakeJob`) from the
+`EffectSpec::takes: Option<Box<Takes>>` — a list of `RecTake` (id unique in its recorder,
+name, its file as an `AudioSource` in the pool, `at`, frames, trim `first..end`, `gain_db`
+set by *Normalise*). `Command::SetRecTakes` replaces the list with the exact inverse, so
+keeping, deleting, trimming, normalising and renaming a take are each one undo step (undo
+fuzz arm).
+
+- **Ids**: a delete never gives an id back (`Takes::next` stays), so a selection or an MCP
+  reference never names another take after one. An *undo* of a keep puts `next` back with
+  the list — the exact inverse (ADR 0004) wins over "never reused": once undone nothing in
+  the project names the id, and the redo that did is dropped by the next keep, so the id
+  given again names only the new take. Ids are unique among the takes the project holds.
+- **Takes stay in their project**: only a recorder holds takes, and an insert or a swap
+  (`InsertEffect`, `ReplaceEffect`) whose takes are invalid or name a file not in the pool
+  is refused (`slot_takes_fit`). A recorder copied, duplicated or pasted (also into
+  another project: the clipboard outlives an open) starts with no takes — its settings
+  travel, its recordings stay.
+- **A take's file is in use**: `RemoveAudioSource` refuses it, and every "unused audio"
+  sweep (the editor's commit, comping's flatten) skips it, so a batch of removals is never
+  refused part way.
+- **Load repair** (`strip_rec::repair_project`, called from `cantus-project`'s parse):
+  takes on a unit that is not a recorder go; a recorder keeps the takes a command would
+  accept — its file in the pool, the trim inside its file, a finite gain and place, an id
+  once — and `next` moves past every id kept. The count is logged as the earlier repairs
+  are. Files are written by a writer thread (`TakeJob`) from the
 ring, as WAV float, the header updated every half second; saving brings them into the
 project's `Audio` folder like any recording. Migration 101 → 102 writes nothing (a new kind
 nothing older holds); an older build refuses the file (unknown kind), as it must.
@@ -99,6 +131,11 @@ new track where it was played.
   - *Plain clip*: a track and strip of its own, to the master — right for a take that
     already holds the effects;
   - *Auto* chooses *Through* when nothing comes before the recorder, *Plain* otherwise.
+  - **On the master** a take always goes *Plain* (auto and through alike): nothing plays
+    into the master, and the master's take already holds the mix. A placement that cannot
+    be made says why (the strip, the recorder or the take gone, its file not in the
+    project, an empty trim or selection, a track gone) — never "the file is missing" for
+    another cause.
 - **The drag**: a take's tab dragged onto a track's lane in the arrangement lands there, at
   the tick under the pointer (snapped as the arrangement snaps); the selection goes when the
   dragged take is the one shown.
@@ -143,4 +180,15 @@ two voices within 15°). Night and Paper, both locales, in `docs/round47/recorde
   arrangement* as a plain clip is one undo step and plays back, frame for frame, what was
   heard live at the same song frame; the agent tools list it and send it through the strip
   or onto a track at a position; a take's tab dragged onto a lane lands at the tick under
-  the pointer.
+  the pointer; a take recorded on the master goes plain from the face (one undo step, no
+  error) and through MCP as auto and as through; two recorders begun in one frame, and two
+  windows sharing one data folder, write two whole files.
+- `cantus-engine` `strip_rec_take`: eight takes begun together get eight files; one
+  cancelled leaves the others whole; a take never writes onto a file that exists.
+- `cantus-ui` lib (`strip_rec_journal` tests): a recorder pasted into another project, or
+  duplicated, starts empty; an insert or swap whose takes name another project's files is
+  refused; a take's file is never counted unused; a recorder on a frozen strip says so and
+  does not record.
+- `cantus-project/tests/schema_r47_repair.rs`: each repair from a hand-edited newest
+  fixture (takes on a non-recorder, a take whose file is not in the pool, a bad trim, an id
+  twice, `next` behind).

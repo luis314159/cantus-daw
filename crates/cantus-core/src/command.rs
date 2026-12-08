@@ -2790,6 +2790,8 @@ impl Command {
                     return Err(CommandError::InvalidValue("a VCA has no audio".into()));
                     // r36:mix
                 } // r36:mix
+                crate::fx::strip_rec::slot_takes_fit(project, &slot.spec) // r47:recorder
+                    .map_err(|why| CommandError::InvalidValue(why.into()))?; // r47:recorder
                 let t = chain_mut(project, strip)?;
                 let len = t.len();
                 if index > len {
@@ -2846,6 +2848,8 @@ impl Command {
                 slot,
             } => {
                 check_effect_routes(project, strip, &slot)?;
+                crate::fx::strip_rec::slot_takes_fit(project, &slot.spec) // r47:recorder
+                    .map_err(|why| CommandError::InvalidValue(why.into()))?; // r47:recorder
                 let t = chain_mut(project, strip)?;
                 let index = t
                     .iter()

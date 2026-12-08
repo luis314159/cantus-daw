@@ -103,11 +103,23 @@ pub fn before(app: &CantusApp, strip: StripId, effect: EffectId) -> Option<usize
 /// The slot's words: what the recorder hears, by its place in the chain («graba: entrada +
 /// 2 efectos»). Read from the chain's index, never a fixed number of slots.
 pub fn slot_words(app: &CantusApp, strip: StripId, effect: EffectId) -> String {
+    if frozen(app, strip) {
+        return crate::i18n::t("strip_recorder.slot.frozen");
+    }
     match before(app, strip, effect) {
         Some(0) | None => crate::i18n::t("strip_recorder.slot.input"),
         Some(1) => crate::i18n::t("strip_recorder.slot.one"),
         Some(n) => crate::i18n::t("strip_recorder.slot.many").replace("{n}", &n.to_string()),
     }
+}
+
+/// Whether the recorder's strip is frozen (ADR 0064): its render plays in place of its
+/// chain, so the recorder hears nothing and records nothing until the strip is live again
+/// (ADR 0182 §2). The face says so and offers no *Record* or *Arm*.
+pub fn frozen(app: &CantusApp, strip: StripId) -> bool {
+    app.project()
+        .frozen(cantus_core::freeze::FreezeTarget::Strip(strip))
+        .is_some()
 }
 
 /// The ring of a recorder, if the engine has given it one.
@@ -199,9 +211,10 @@ fn start(
     let from = match span {
         Span::Fixed { from, .. } | Span::Live { from, .. } => from,
     };
-    let path = take_path(app, strip);
-    match TakeJob::spawn(ring.clone(), span, path.clone()) {
+    let (dir, base) = take_name_in(app, strip);
+    match TakeJob::spawn_unique(ring.clone(), span, &dir, &base) {
         Ok(job) => {
+            let path = job.path.clone();
             let at = ring
                 .song_secs_at(from)
                 .map(|secs| app.project().tempo_map().tick_at_seconds(secs));
@@ -219,20 +232,14 @@ fn start(
     }
 }
 
-/// A new take's file: in the project's recordings folder, named after the strip and the
-/// moment (unique, as a recording pass's are).
-fn take_path(app: &CantusApp, strip: StripId) -> PathBuf {
+/// Where a new take's file goes and the name it would like: the project's recordings
+/// folder, the strip and the moment. The writer takes the first free name from it, made
+/// on the spot (`TakeJob::spawn_unique`), so two takes begun together never share one.
+fn take_name_in(app: &CantusApp, strip: StripId) -> (PathBuf, String) {
     let dir = app.recordings_dir();
     let label = app.capture_label(cantus_engine::CaptureTarget::Strip(strip));
     let stamp = crate::takes::stamp_now();
-    let base = crate::takes::take_file_name(&label, &stamp);
-    let mut path = dir.join(&base);
-    let mut n = 2;
-    while path.exists() {
-        path = dir.join(base.replace(".wav", &format!(" ({n}).wav")));
-        n += 1;
-    }
-    path
+    (dir, crate::takes::take_file_name(&label, &stamp))
 }
 
 /// Keep the last `seconds` the recorder heard, after the fact (Edison's *keep the buffer*):
@@ -420,18 +427,27 @@ pub fn normalise(app: &mut CantusApp, strip: StripId, effect: EffectId, take: u3
 }
 
 /// The recorder's three keys: record, arm on signal, stop (answered by the engine at its
-/// next block).
+/// next block). On a frozen strip neither records ([`frozen`]): the chain does not run.
 pub fn record(app: &CantusApp, effect: EffectId) {
-    if let Some(r) = ring(app, effect) {
+    if let Some(r) = live_ring(app, effect) {
         r.record();
     }
 }
 
 /// Arm: the take starts at the first sample over the recorder's threshold.
 pub fn arm(app: &CantusApp, effect: EffectId) {
-    if let Some(r) = ring(app, effect) {
+    if let Some(r) = live_ring(app, effect) {
         r.arm();
     }
+}
+
+/// The ring of a recorder whose strip plays its chain (not frozen).
+fn live_ring(app: &CantusApp, effect: EffectId) -> Option<Arc<RecRing>> {
+    let (strip, _) = recorders(app).into_iter().find(|(_, e)| *e == effect)?;
+    if frozen(app, strip) {
+        return None;
+    }
+    ring(app, effect)
 }
 
 /// Stop recording (or disarm).
@@ -517,16 +533,16 @@ fn place(
     let (commands, placed) = match r {
         Ok(x) => x,
         Err(why) => {
-            log::info!("recorder: {why}");
-            app.set_status(crate::i18n::t("strip_recorder.err.send"));
+            log::info!("recorder: {}", why.text());
+            app.set_error(crate::i18n::t(why.key()));
             return None;
         }
     };
+    // Refused by the project: `exec` has said why (its error, never a guess here).
     if !app.exec(Command::Batch {
         label_key: label.into(),
         commands,
     }) {
-        app.set_status(crate::i18n::t("strip_recorder.err.send"));
         return None;
     }
     app.select_clip(placed.track, placed.clip);

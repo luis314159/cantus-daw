@@ -21,6 +21,7 @@ strip_recorder.send.2 = Clip simple
 strip_recorder.slot.input = Graba: entrada
 strip_recorder.slot.one = Graba: entrada + 1 efecto
 strip_recorder.slot.many = Graba: entrada + {n} efectos
+strip_recorder.slot.frozen = Congelado: no graba
 # La línea de estado.
 strip_recorder.state.rec = Grabando
 strip_recorder.state.armed = Armado
@@ -51,7 +52,12 @@ strip_recorder.take = Toma
 strip_recorder.reading = Leyendo la toma…
 strip_recorder.no_ring = Sin escuchar: enciende «Siempre activa»
 strip_recorder.err.full = El grabador guarda 256 tomas: borra alguna para guardar más
-strip_recorder.err.send = No se pudo colocar la toma: falta su archivo o está vacía
+strip_recorder.err.no_strip = No se pudo colocar la toma: el canal del grabador ya no está
+strip_recorder.err.no_recorder = No se pudo colocar la toma: el grabador ya no está
+strip_recorder.err.no_take = No se pudo colocar la toma: el grabador ya no la guarda
+strip_recorder.err.file_gone = No se pudo colocar la toma: su archivo ya no está en el proyecto
+strip_recorder.err.empty = Nada que colocar: el recorte de la toma o la selección están vacíos
+strip_recorder.err.no_track = No se pudo colocar la toma: esa pista ya no está
 strip_recorder.sent = La toma está en el arreglo, donde se tocó
 # Ajustes ▸ Caché: la memoria de todos los grabadores.
 strip_recorder.settings.band = Grabadores en el canal
