@@ -425,6 +425,7 @@ impl Processor {
                 self.strip_offset[slot] = strip_offset_frames(s.delay_ms, self.sample_rate);
             }
         }
+        self.install_device_outs(&snapshot); // r47:inserts (ADR 0181 §7)
         self.compensate();
         // The memory the effects' settings need is asked for by `auto_install`, once an
         // automated Delay's line is known too (fix-a, A-M2).
@@ -769,6 +770,11 @@ impl Processor {
             match st.output {
                 Some(d) if deaf[d] => {}
                 Some(d) => arrive[d] = arrive[d].max(p),
+                // r47:inserts — into a device output: it must leave with what the master
+                // plays, so the master waits for it when it comes later (ADR 0181 §7).
+                None if self.direct_of(slot).is_some() => {
+                    master = master.max(p.saturating_sub(self.master.latency()))
+                }
                 None => master = master.max(p),
             }
             for (d, _) in st.sends.iter().take(st.send_count) {
@@ -874,6 +880,8 @@ impl Processor {
                 Some(d) if pure && !mon.pure[d] => Some(arrive[d]),
                 _ if pure => Some(post[slot] + soon),
                 Some(d) => Some(arrive[d]),
+                // r47:inserts — with what the master plays: its arrival and its chain.
+                None if self.direct_of(slot).is_some() => Some(master + self.master.latency()),
                 None => Some(master),
             };
             let sends = st.sends;

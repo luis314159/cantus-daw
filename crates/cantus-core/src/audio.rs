@@ -287,6 +287,49 @@ pub enum MonitorMode {
     On,
 }
 
+/// r47:inserts — one of the audio device's outputs a strip plays straight into, besides the
+/// master or another strip (ADR 0181 §7; FL's insert output selector). Channels count from
+/// zero on the output device; a stereo output is `first` and `first + 1`, a mono one takes
+/// the strip's middle, `(L + R) / 2`.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct DeviceOut {
+    pub first: u16,
+    pub stereo: bool,
+}
+
+impl DeviceOut {
+    pub fn mono(channel: u16) -> Self {
+        DeviceOut {
+            first: channel,
+            stereo: false,
+        }
+    }
+
+    pub fn stereo(first: u16) -> Self {
+        DeviceOut {
+            first,
+            stereo: true,
+        }
+    }
+
+    /// Its channels: 1 or 2.
+    pub fn width(&self) -> u16 {
+        if self.stereo {
+            2
+        } else {
+            1
+        }
+    }
+
+    /// Whether a device of `channels` outputs has it (else it plays on the master).
+    pub fn fits(&self, channels: usize) -> bool {
+        usize::from(self.first) + usize::from(self.width()) <= channels
+    }
+}
+
+/// The highest channel a device out may start at: an interface's 256th output.
+pub const MAX_DEVICE_OUT: u16 = 255;
+
 /// Which of the audio device's inputs a track records and monitors. Channels count from
 /// zero on the input device; a stereo input is `first` and `first + 1`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

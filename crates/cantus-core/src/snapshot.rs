@@ -318,6 +318,9 @@ pub struct StripSnapshot {
     /// r46:input-well — the strip's own time offset, ms (ADR 0176 §4): planned by delay
     /// compensation, 0 touching nothing.
     pub delay_ms: f32, // r46:input-well
+    /// r47:inserts — the device output it plays into instead of the master (ADR 0181 §7);
+    /// with one, `output` is the master (where it falls back on a device without it).
+    pub device_out: Option<crate::audio::DeviceOut>, // r47:inserts
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -562,7 +565,11 @@ impl Snapshot {
                         fx_enabled: s.fx_enabled,
                         effects: crate::fx::tabula::prepared(s.effects.clone()), // fx3:tabula
                         eq: s.eq,
-                        output: s.output.and_then(|o| project.strip_index(o)),
+                        // r47:inserts — a strip into a device output falls back on the master.
+                        output: s
+                            .output
+                            .filter(|_| s.device_out.is_none())
+                            .and_then(|o| project.strip_index(o)),
                         sends: s
                             .sends
                             .iter()
@@ -590,6 +597,9 @@ impl Snapshot {
                         pan_law: s.pan_law,                            // r37:drums
                         chain: s.kind == crate::vca::StripKind::Chain, // r37:drums
                         delay_ms: s.delay_ms,                          // r46:input-well
+                        device_out: s
+                            .device_out
+                            .filter(|_| s.kind == crate::vca::StripKind::Audio), // r47:inserts
                     })
                     .collect()
             },

@@ -168,6 +168,9 @@ pub struct EngineHandle {
     inst_params: Vec<(TrackId, crate::fx::FxParamEvent)>,
     /// Recording's state on this side (`crate::recorder`).
     pub(crate) rec: crate::recorder::HandleRecorder,
+    /// r47:inserts — the output channels' own names as the driver gives them (ADR 0181 §7),
+    /// one per channel, empty where it names none.
+    pub(crate) output_names: Vec<String>,
     /// The devices' side: the driver, the input stream, latencies, the loopback probe.
     pub(crate) dev: crate::devices::HandleDevices,
     sync: Option<crate::transport::sync::SyncHandle>, // r33:sync
@@ -291,6 +294,7 @@ impl EngineHandle {
         let (probe_tx, probe_rx) = RingBuffer::new(2);
         let (done_tx, done_rx) = RingBuffer::new(2);
         let routing = Arc::new(crate::routing::OutputRouting::default());
+        processor.prepare_device_outs(); // r47:inserts — outputs 1-2 kept aside (ADR 0181 §7)
         let driver = crate::devices::OutputDriver {
             processor,
             channels,
@@ -356,7 +360,9 @@ impl EngineHandle {
             config.buffer_frames
         );
 
+        let output_names = crate::devices::output_channel_names(&device, channels); // r47:inserts
         let mut handle = EngineHandle {
+            output_names, // r47:inserts
             tx,
             rx,
             reports,
@@ -528,6 +534,7 @@ impl EngineHandle {
             fx_params: Vec::new(),
             inst_params: Vec::new(),
             rec: Default::default(),
+            output_names: crate::devices::names_for(Vec::new(), 2), // r47:inserts
             dev: Default::default(),
             sync: None,                                    // r33:sync
             external_tuning: crate::tuning::no_external(), // r42:tuning

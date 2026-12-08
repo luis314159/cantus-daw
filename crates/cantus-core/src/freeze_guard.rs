@@ -160,6 +160,7 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         }
         // r46:input-well — the offset is the strip's output line, after any render.
         SetStripDelay { id, .. } => vec![StripMix(*id)],
+        SetStripDeviceOut { id, .. } => vec![StripMix(*id)], // r47:inserts
         MoveStrip { id, .. } => vec![StripMix(*id), Global],
         SetStripPhaseInvert { id, .. }
         | SetStripSwapChannels { id, .. }

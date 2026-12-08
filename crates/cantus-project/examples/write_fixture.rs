@@ -2465,6 +2465,13 @@ fn main() {
             .apply(&mut p)
             .expect("schema 101's inserts");
         }
+        // And straight to the interface's outputs 3-4 (ADR 0181 §7).
+        Command::SetStripDeviceOut {
+            id,
+            out: Some(cantus_core::DeviceOut::stereo(2)),
+        }
+        .apply(&mut p)
+        .expect("schema 101's device output");
     }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with

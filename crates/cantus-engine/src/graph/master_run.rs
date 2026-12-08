@@ -30,6 +30,10 @@ impl Processor {
             let master = self.plan.master();
             if let Some(frame) = nodes.read(&nodes.frame) {
                 for i in frame.map.inputs(master) {
+                    // r47:inserts — a strip into a device output is not the master's.
+                    if self.gathered_elsewhere(*i) {
+                        continue;
+                    }
                     strip::with_input(nodes, *i, n, &mut |c| add_interleaved(out, channels, c));
                 }
             }
@@ -130,6 +134,9 @@ impl Processor {
             }
         }
         self.run_click(snap, out, channels, n);
+        // r47:inserts — the strips into device outputs, after the master strip and the click
+        // (neither the fader nor the recorder touches them; ADR 0181 §7).
+        self.add_device_outs(out, channels, p0, n);
     }
 
     /// The click, after the master strip: it is for the player, so the master fader does
