@@ -725,7 +725,7 @@
     {
       "name": "set_track",
       "title": "Set a track",
-      "description": "Any of a track's name, colour, own gain_db (-96…+12) and pan, mute, solo, place in the list, and the strip it plays through. The strip's fader is set_strip. One undo step.",
+      "description": "Any of a track's name, colour, own gain_db (-96…+12) and pan, mute, solo, place in the list, and the strip it plays through; that strip's audio input and own offset (input, offset_ms) as set_strip_input sets them. The strip's fader is set_strip. One undo step.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -789,6 +789,25 @@
             ],
             "minimum": 1,
             "description": "The strip whose sound (after its fader) the track's instrument hears as its input, a sidechain: Fides's input exciter plays it (exc.type input). Only an instrument that takes an input (fides); never a VCA, the master, the strip the track plays into or one that reaches it (a loop). null: none (the input exciter is silent)."
+          },
+          "input": {
+            "type": [
+              "integer",
+              "string",
+              "null"
+            ],
+            "description": "The audio input of the strip the track plays through, as set_strip_input sets it (the same undo step as the rest): an index from get_strip_inputs, a name as listed (\"Mic/Line 1\", \"In 1-2\", \"1-2\"), or \"none\". A strip with no audio track gets one there (armed), as the input well does. Not with strip_id (route first)."
+          },
+          "share": {
+            "type": "boolean",
+            "default": false,
+            "description": "With input: take an input another strip already records too."
+          },
+          "offset_ms": {
+            "type": "number",
+            "minimum": -100,
+            "maximum": 100,
+            "description": "The own time offset of the strip the track plays through, -100 to +100 ms, as set_strip_input sets it; 0 clears it."
           },
           "expected_revision": {
             "type": "integer",

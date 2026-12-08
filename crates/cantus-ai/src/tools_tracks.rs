@@ -142,7 +142,10 @@ pub fn set_track_schema() -> Value {
             "index": {"type": "integer", "minimum": 0, "description": "Move the track to this place in the list (0 is the top)."},
             "strip_id": args::s_strip("Route the track into this strip (\"master\": straight to the master, with no inserts)"),
             "icon": {"type": ["string", "null"], "pattern": "^[a-z0-9-]{1,48}$", "description": "The icon of the user's choice before the track's name, by its id in the track icon library (\"kick\", \"mic\", \"eguitar\", \"treble-clef\"…), or null for none."},
-            "sidechain_strip_id": {"type": ["integer", "null"], "minimum": 1, "description": "The strip whose sound (after its fader) the track's instrument hears as its input, a sidechain: Fides's input exciter plays it (exc.type input). Only an instrument that takes an input (fides); never a VCA, the master, the strip the track plays into or one that reaches it (a loop). null: none (the input exciter is silent)."}
+            "sidechain_strip_id": {"type": ["integer", "null"], "minimum": 1, "description": "The strip whose sound (after its fader) the track's instrument hears as its input, a sidechain: Fides's input exciter plays it (exc.type input). Only an instrument that takes an input (fides); never a VCA, the master, the strip the track plays into or one that reaches it (a loop). null: none (the input exciter is silent)."},
+            "input": {"type": ["integer", "string", "null"], "description": "The audio input of the strip the track plays through, as set_strip_input sets it (the same undo step as the rest): an index from get_strip_inputs, a name as listed (\"Mic/Line 1\", \"In 1-2\", \"1-2\"), or \"none\". A strip with no audio track gets one there (armed), as the input well does. Not with strip_id (route first)."},
+            "share": {"type": "boolean", "default": false, "description": "With input: take an input another strip already records too."},
+            "offset_ms": {"type": "number", "minimum": -100, "maximum": 100, "description": "The own time offset of the strip the track plays through, -100 to +100 ms, as set_strip_input sets it; 0 clears it."}
         }),
         &["track_id"],
     )
@@ -224,10 +227,47 @@ pub fn set_track(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         done.insert("sidechain_strip_id".into(), json!(source.map(|s| s.0)));
         cmds.push(Command::SetTrackSidechain { track: id, source });
     }
+    // r47:inserts — the input and offset of the track's strip, planned by the host as
+    // set_strip_input plans them (ADR 0181 §5), in this call's undo step.
+    let name = args::clean(&t.name);
+    let mut made = None;
+    if a.0.get("input").is_some() || a.0.get("offset_ms").is_some() {
+        let k = if a.0.get("input").is_some() {
+            "input"
+        } else {
+            "offset_ms"
+        };
+        if a.has("strip_id") {
+            return Err(ToolError::bad(
+                k,
+                "route the track first (strip_id), then set its strip's input in another call",
+            ));
+        }
+        let strip = t.strip.ok_or_else(|| {
+            ToolError::bad(
+                k,
+                "the track goes straight to the master: no strip, no input",
+            )
+        })?;
+        let got = cx.host.strip_input(strip, a.0)?;
+        if let Some(label) = got.label {
+            done.insert("input".into(), json!(label));
+        }
+        if let Some(ms) = got.offset_ms {
+            done.insert("offset_ms".into(), json!(ms));
+        }
+        made = got.made;
+        cmds.extend(got.commands);
+    } else if a.0.get("share").is_some() {
+        return Err(ToolError::bad("share", "share goes with input"));
+    }
     let said = Said::new("ai.tools.set_track")
-        .name("name", args::clean(&t.name))
+        .name("name", name)
         .nested("what", words::fields(done.keys()));
     done.insert("track_id".into(), json!(id.0));
+    if let Some(m) = made {
+        done.insert("input_track_id".into(), json!(m.0));
+    }
     Ok(plan(
         args::one(cmds, "cmd.ai.set_track")?,
         said,

@@ -28,9 +28,11 @@ fn round_trip(p: &Project) -> Project {
     cantus_project::parse(&text, true).unwrap().file.project
 }
 
+// The schema that carries long chains (ADR 0181 §3), held at compile time.
+const _: () = assert!(cantus_project::SCHEMA_VERSION >= 101);
+
 #[test]
 fn the_v101_fixture_opens_with_its_twelve_inserts() {
-    assert!(cantus_project::SCHEMA_VERSION >= 101);
     let p = open("v101.cantus");
     let s = p
         .strips

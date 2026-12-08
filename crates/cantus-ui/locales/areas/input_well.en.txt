@@ -52,3 +52,5 @@ cmd.input_well.set = set a strip's input and offset
 input_well.ai.input = Set the input of {strip} to {input}
 input_well.ai.offset = Set the offset of {strip} to {ms} ms
 input_well.ai.both = Set the input of {strip} to {input} and its offset to {ms} ms
+input_well.ai.field.input = input
+input_well.ai.field.offset = offset

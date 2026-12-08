@@ -195,23 +195,33 @@ fn wanted(a: A<'_>, list: &[Pick], device: &str) -> Res<Option<Option<usize>>> {
     }
 }
 
-fn set_strip_input(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
-    let a = A(a);
-    let (strip, list, device, share) = {
-        let app = app_of(cx)?;
-        let strip = strip_of(app, a)?;
-        let share = a.opt_bool("share")?.unwrap_or(false);
-        (strip, picks(app, strip), well::device_name(app), share)
-    };
+/// What a call asks of `strip`'s input and own offset (`input`, `share`, `offset_ms`),
+/// planned as the input well plans it: the commands (none when the strip already is so),
+/// the input's label, the offset and the audio track an input makes. Shared by
+/// `set_strip_input` and `set_track` (through [`cantus_ai::ToolHost::strip_input`]).
+pub(crate) fn plan_input(
+    app: &mut CantusApp,
+    strip: StripId,
+    a: A<'_>,
+) -> Res<cantus_ai::StripInput> {
+    if app.project().strip(strip).is_none() {
+        return Err(ToolError::NotFound(format!("strip {}", strip.0)));
+    }
+    if well::of(app.project(), strip).kind == Kind::Never {
+        return Err(ToolError::Refused(format!(
+            "strip {} has no input (a VCA carries no audio)",
+            strip.0
+        )));
+    }
+    let share = a.opt_bool("share")?.unwrap_or(false);
+    let list = picks(app, strip);
+    let device = well::device_name(app);
     let pick = wanted(a, &list, &device)?;
     let offset = a.opt_in(
         "offset_ms",
         -f64::from(STRIP_DELAY_MAX_MS),
         f64::from(STRIP_DELAY_MAX_MS),
     )?;
-    if pick.is_none() && offset.is_none() {
-        return Err(ToolError::bad("arguments", "give input, offset_ms or both"));
-    }
     if let Some(Some(i)) = pick {
         if let (Some(on), false, false) = (&list[i].taken, share, list[i].current) {
             return Err(ToolError::Refused(format!(
@@ -220,11 +230,6 @@ fn set_strip_input(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
             )));
         }
     }
-    let app = cx
-        .host
-        .as_any_mut()
-        .downcast_mut::<CantusApp>()
-        .ok_or_else(|| ToolError::Failed("this tool needs the Cantus window".into()))?;
     let mut commands = Vec::new();
     let mut made = None;
     if let Some(p) = pick {
@@ -239,23 +244,48 @@ fn set_strip_input(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
             commands.push(c);
         }
     }
-    let p = app.project();
     if let Some(ms) = offset {
         let ms = ms as f32;
-        if p.strip(strip).is_some_and(|s| s.delay_ms != ms) {
+        if app.project().strip(strip).is_some_and(|s| s.delay_ms != ms) {
             commands.push(Command::SetStripDelay {
                 id: strip,
                 delay_ms: ms,
             });
         }
     }
+    let label = pick.map(|p| p.map_or_else(|| "none".to_string(), |i| list[i].label.clone()));
+    Ok(cantus_ai::StripInput {
+        commands,
+        label,
+        offset_ms: offset,
+        made,
+    })
+}
+
+fn set_strip_input(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
+    let a = A(a);
+    let strip = strip_of(app_of(cx)?, a)?;
+    if a.0.get("input").is_none() && a.0.get("offset_ms").is_none() {
+        return Err(ToolError::bad("arguments", "give input, offset_ms or both"));
+    }
+    let app = cx
+        .host
+        .as_any_mut()
+        .downcast_mut::<CantusApp>()
+        .ok_or_else(|| ToolError::Failed("this tool needs the Cantus window".into()))?;
+    let cantus_ai::StripInput {
+        commands,
+        label,
+        offset_ms: offset,
+        made,
+    } = plan_input(app, strip, a)?;
     if commands.is_empty() {
         return Err(ToolError::Refused(
             "the strip already has that input and offset: nothing to change".into(),
         ));
     }
+    let p = app.project();
     let name = p.strip(strip).map(|s| s.name.clone()).unwrap_or_default();
-    let label = pick.map(|p| p.map_or_else(|| "none".to_string(), |i| list[i].label.clone()));
     let said = match (&label, offset) {
         (Some(l), Some(ms)) => Said::new("input_well.ai.both")
             .arg("input", l)
@@ -275,7 +305,7 @@ fn set_strip_input(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
             "input": label,
             "track_id": made.or(here.track).map(|t| t.0),
             "track_created": made.is_some(),
-            "offset_ms": offset.map_or_else(|| p.strip(strip).map_or(0.0, |s| f64::from(s.delay_ms)), |ms| ms),
+            "offset_ms": offset.unwrap_or_else(|| p.strip(strip).map_or(0.0, |s| f64::from(s.delay_ms))),
         }),
     ))
 }

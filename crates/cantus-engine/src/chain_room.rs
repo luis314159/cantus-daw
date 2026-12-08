@@ -15,7 +15,8 @@
 //! One room for every slot, not per strip: strips move between slots as songs change, so
 //! every slot can hold the longest chain the song has. A song of chains of ten or fewer
 //! costs exactly what it did before; one 32-insert chain costs every slot 32 places
-//! (≈ 0.7 MB in all).
+//! (≈ 0.7 MB in all), and the profiler a place per insert in the processor's and each of
+//! the pool's fifteen slots' (≈ 1.7 MB at 32 places).
 
 use crate::effects::EffectUnit;
 use cantus_core::{Snapshot, StripId, TrackId};
@@ -100,6 +101,10 @@ pub struct ChainRoom {
     /// bypasses.
     pub(crate) scratch: Vec<Box<EffectUnit>>,
     pub(crate) scratch_off: Vec<(cantus_core::EffectId, bool)>,
+    /// The profiler's room (ADR 0181 §2: every insert timed in its own place), the
+    /// callback's and one per pool slot's; a slot the pool has not made keeps none.
+    pub(crate) prof: crate::profile::Profiler,
+    pub(crate) slot_prof: Vec<crate::profile::SlotProfile>,
 }
 
 impl std::fmt::Debug for ChainRoom {
@@ -121,6 +126,10 @@ impl ChainRoom {
             master: SlotRoom::new(cap),
             scratch: Vec::with_capacity(cap),
             scratch_off: Vec::with_capacity(cap),
+            prof: crate::profile::Profiler::with_cap(cap),
+            slot_prof: (0..=crate::processor::MAX_WORKERS)
+                .map(|_| crate::profile::SlotProfile::with_cap(cap))
+                .collect(),
         }
     }
 
@@ -143,6 +152,6 @@ pub(crate) fn carry<T: Copy>(old: &mut Box<[T]>, new: &mut Box<[T]>, len: usize)
 #[allow(clippy::vec_box)]
 pub(crate) fn carry_units(old: &mut Vec<Box<EffectUnit>>, new: &mut Vec<Box<EffectUnit>>) {
     new.clear();
-    new.extend(old.drain(..));
+    new.append(old);
     std::mem::swap(old, new);
 }

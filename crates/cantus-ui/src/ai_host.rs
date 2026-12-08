@@ -42,6 +42,16 @@ impl ToolHost for CantusApp {
     fn as_any_mut(&mut self) -> &mut dyn Any {
         self
     }
+
+    /// r47:inserts — the input well's plan for `strip` (ADR 0181 §5): `set_track` reaches
+    /// a track's strip input through it, as `set_strip_input` does.
+    fn strip_input(
+        &mut self,
+        strip: cantus_core::StripId,
+        a: &serde_json::Value,
+    ) -> Result<cantus_ai::StripInput, cantus_ai::ToolError> {
+        crate::ai_tools::inserts::plan_input(self, strip, cantus_ai::tools_project::args::A(a))
+    }
 }
 
 impl AgentHost for CantusApp {

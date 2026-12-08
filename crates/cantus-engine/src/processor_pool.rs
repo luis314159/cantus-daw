@@ -194,6 +194,10 @@ impl Processor {
             {
                 if s.is_bare() {
                     let mut fresh = exec::Scratch::new();
+                    // r47:inserts - its profile as long as the chains' room (ADR 0181 §2).
+                    if fresh.prof.cap() < self.chain_cap {
+                        fresh.prof = crate::profile::SlotProfile::with_cap(self.chain_cap);
+                    }
                     fresh.prefault();
                     *s = fresh;
                 }
@@ -355,7 +359,9 @@ impl Processor {
                     Job::Strip { slot } => {
                         let s = slot as usize;
                         let mut ns = self.prof.block_ns(Node::Strip(s));
-                        for i in 0..crate::profile::PROFILE_INSERTS {
+                        // r47:inserts - every insert of its chain (ADR 0181 §2).
+                        let len = nodes.strip(s).map_or(0, |st| st.effects.len());
+                        for i in 0..len {
                             ns += self.prof.block_ns(Node::Insert(s, i));
                         }
                         ema(&mut self.strip_cost[s], ns as f32);

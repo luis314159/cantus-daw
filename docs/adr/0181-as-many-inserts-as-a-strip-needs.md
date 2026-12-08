@@ -63,8 +63,17 @@ slot holds the longest chain the song has; one 32-insert chain costs every slot 
 
 What stays fixed, independent of a chain's length: the project-wide listener and late-insert
 pools (257 × 10), the plan's starting room (compiled off the thread when the topology
-changes), the compensation pool (192 lines, an existing global limit), and the profiler's ten
-places per chain — inserts past the tenth are measured together in the tenth.
+changes) and the compensation pool (192 lines, an existing global limit).
+
+**The profiler has a place for every insert** (the CPU per insert the panel and the dropout
+line show must not lie past ten). Its node table is as long as the chains' room —
+`profile::nodes_for(cap)`, every strip slot's and the master's `cap` inserts each a node — and
+the room message carries it: `ChainRoom` holds a `Profiler` and one `SlotProfile` per pool slot
+(the callback's and the fourteen workers'), built at the room's size off the audio thread.
+`take_room` has each adopt its longer room between passes, carrying this block's charges and
+the totals to their new places (allocation-free), and the old ones go back in the box; a slot
+the pool has not made yet is made at the chains' room when it is (`set_workers`), and a
+listening fork sizes its own when it copies the room. ≈ 1.7 MB more at 32 places.
 
 ### 3. Schema 101: an older Cantus refuses a long chain instead of mis-playing it
 
@@ -90,7 +99,11 @@ writes nothing, so beta.22 and earlier say *"saved by a newer Cantus"* and stop.
 ### 5. A strip's input and offset for agents
 
 `set_track` lives in `cantus-ai`, which knows no audio device; a strip's inputs are the
-device's. So the input well has two tools of its own in `cantus-ui` (`ai_tools_inserts.rs`):
+device's. So the input well has two tools of its own in `cantus-ui` (`ai_tools_inserts.rs`),
+and `set_track` reaches the same plan through the host (`ToolHost::strip_input`, which only
+the application answers): its `input`, `share` and `offset_ms` set the input and offset of the
+strip the track plays through, in the call's one undo step (not together with `strip_id`:
+route first):
 
 - `get_strip_inputs` — the device and its channel count, the strip's input, the pickup, its
   offset, and every input in **the input well's menu order** (stereo pairs first, then each
@@ -121,7 +134,8 @@ Labelled (A) input rows) and the original ten-slot panel. Both are settings
 - A chain is as long as the user needs it; the engine's cost grows only with the longest chain
   the song has, and only off the audio thread.
 - Projects with long chains do not open in beta.22 or earlier (they would have mis-played).
-- The profiler blames inserts past the tenth as one.
+- The profiler times and blames every insert in its own place, at any length; its memory grows
+  with the chains' room (≈ 1.7 MB at 32 places, ≈ 14 MB at the 256 bound).
 - CoreAudio's per-element names (`kAudioObjectPropertyElementName`) and JACK's port aliases are
   not read: cpal does not expose them and this machine cannot build or test macOS. They are
   the next step when a Mac is at hand.
@@ -134,8 +148,11 @@ Labelled (A) input rows) and the original ten-slot panel. Both are settings
   past ten while playing; a lost room asked once.
 - `cantus-engine/tests/rt_memory.rs`: `thirty_two_inserts_never_allocate`,
   `a_chain_growing_from_ten_to_eleven_while_playing_never_allocates` (10 → 11 sent ahead,
-  then 17 on the master only when asked).
+  then 17 on the master only when asked), the profiler's room swapped in with the chains'.
+- `cantus-engine/tests/profile.rs::the_twentieth_of_thirty_two_inserts_is_timed_and_blamed_at_twenty`
+  (serial with the room sent as the app sends it; on the pool with it held here).
 - `cantus-engine/tests/input_names.rs`; `audio_setup::names` unit test (the user's name wins).
 - `cantus-project/tests/dawproject_long_chain.rs`, `long_chain_file.rs`.
 - `cantus-ui/tests/inserts_long_e2e.rs` (paste and duplicate past ten by the mixer's menus),
-  `inserts_agent_inputs.rs` (the MCP tools through `CantusApp::assemble`).
+  `inserts_agent_inputs.rs` (the MCP tools through `CantusApp::assemble`, `set_track`'s input
+  and offset in one undo step with its gain).

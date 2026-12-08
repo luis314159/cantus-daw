@@ -3,7 +3,8 @@
 //! window's own frame. `get_strip_inputs` lists the input well's grouped menu with the
 //! interface's channel names; `set_strip_input` picks by index and by name (one undo step),
 //! makes an audio track on an instrument's strip, refuses an input the device does not have
-//! and one another strip records unless shared, and sets the ±100 ms offset. Its own test
+//! and one another strip records unless shared, and sets the ±100 ms offset; `set_track`
+//! reaches the same input and offset of a track's strip in its own undo step. Its own test
 //! binary, one test: it points `CANTUS_DATA_DIR` at a temporary folder.
 
 use cantus_core::*;
@@ -181,4 +182,48 @@ fn an_agent_reads_and_sets_a_strips_input_and_offset() {
     r.app.undo();
     assert!(r.app.project().tracks[0].input.is_some());
     assert_eq!(r.app.project().strip(a).unwrap().delay_ms, 0.0);
+
+    // set_track reaches them too (the owner: «set_track no cambia la entrada de un canal ni
+    // su desfase»): the track's strip, by the same plan, in the same undo step as its gain.
+    let vox = r.app.project().tracks[0].id;
+    let got = r.ok(
+        "set_track",
+        json!({"track_id": vox.0, "gain_db": -3, "input": "Hi-Z 3", "offset_ms": 1.5}),
+    );
+    assert_eq!(got["input"], "Hi-Z 3");
+    assert_eq!(got["offset_ms"], 1.5);
+    let t = r.app.project().track(vox).unwrap();
+    assert_eq!(t.gain_db, -3.0);
+    assert_eq!(
+        t.input.as_ref().map(|i| (i.first, i.stereo)),
+        Some((2, false))
+    );
+    assert_eq!(r.app.project().strip(a).unwrap().delay_ms, 1.5);
+    r.app.undo();
+    let t = r.app.project().track(vox).unwrap();
+    assert_eq!(t.gain_db, 0.0, "one undo step takes all three back");
+    assert_eq!(t.input.as_ref().map(|i| i.first), Some(0));
+    assert_eq!(r.app.project().strip(a).unwrap().delay_ms, 0.0);
+    // The same refusals as set_strip_input's, and none of set_track's own guesses.
+    let why = r.refused("set_track", json!({"track_id": vox.0, "input": 9}));
+    assert!(why.contains("no input") && why.contains("Hi-Z 4"), "{why}");
+    let keys = r.app.project().tracks[1].id;
+    let why = r.refused(
+        "set_track",
+        json!({"track_id": keys.0, "input": "Mic/Line 1"}),
+    );
+    assert!(why.contains("share=true"), "{why}");
+    let why = r.refused(
+        "set_track",
+        json!({"track_id": vox.0, "strip_id": b.0, "offset_ms": 2}),
+    );
+    assert!(why.contains("route the track first"), "{why}");
+    let why = r.refused("set_track", json!({"track_id": vox.0, "share": true}));
+    assert!(why.contains("share goes with input"), "{why}");
+    // On the keys' strip, shared: an audio track made there, its id answered.
+    let got = r.ok(
+        "set_track",
+        json!({"track_id": keys.0, "input": "mic/line 1", "share": true}),
+    );
+    assert!(got["input_track_id"].is_u64(), "{got}");
 }

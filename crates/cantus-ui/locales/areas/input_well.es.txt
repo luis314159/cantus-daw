@@ -52,3 +52,5 @@ cmd.input_well.set = ajustar la entrada y el desfase de un canal
 input_well.ai.input = Entrada de {strip}: {input}
 input_well.ai.offset = Desfase de {strip}: {ms} ms
 input_well.ai.both = Entrada de {strip}: {input}, y su desfase: {ms} ms
+input_well.ai.field.input = entrada
+input_well.ai.field.offset = desfase

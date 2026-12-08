@@ -413,9 +413,34 @@ impl Processor {
         crate::chain_room::carry_units(&mut self.scratch_effects, &mut room.scratch);
         std::mem::swap(&mut self.scratch_off, &mut room.scratch_off);
         self.scratch_off.clear();
-        let old = self.chain_cap;
-        self.chain_cap = room.cap;
-        room.cap = old;
+        // Every insert timed in its own place (ADR 0181 §2): the profiler and each slot's
+        // made so far take their longer room; a slot the pool has not made yet is made at
+        // the chains' room when it is (`set_workers`).
+        self.prof.adopt(&mut room.prof);
+        for (k, fresh) in room.slot_prof.iter_mut().enumerate() {
+            if let Some(mut sc) = nodes.scratch.get(k).and_then(|c| c.try_borrow_mut()) {
+                sc.prof.adopt(fresh);
+            }
+        }
+        std::mem::swap(&mut self.chain_cap, &mut room.cap);
+    }
+
+    /// r47:inserts - the profiler and every made slot's sized to the chains' room, here,
+    /// off any audio thread (a copy of a processor, ADR 0181 §2). Allocates.
+    pub(super) fn size_profiles(&mut self) {
+        let cap = self.chain_cap;
+        if self.prof.cap() < cap {
+            let mut fresh = crate::profile::Profiler::with_cap(cap);
+            self.prof.adopt(&mut fresh);
+        }
+        for c in self.nodes.scratch.iter() {
+            if let Some(mut sc) = c.try_borrow_mut() {
+                if !sc.prof.is_bare() && sc.prof.cap() < cap {
+                    let mut fresh = crate::profile::SlotProfile::with_cap(cap);
+                    sc.prof.adopt(&mut fresh);
+                }
+            }
+        }
     }
 
     /// r47:inserts - room for `snapshot`'s longest chain here, off any audio thread (ADR

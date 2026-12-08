@@ -530,6 +530,7 @@ impl Processor {
         self.master = master;
         self.auto = o.auto.clone();
         self.prof.set_on(o.prof.is_on());
+        self.size_profiles(); // r47:inserts - a place per insert, as the original's
         Some(())
     }
 

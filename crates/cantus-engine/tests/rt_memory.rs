@@ -4919,6 +4919,11 @@ fn thirty_two_inserts_never_allocate() {
     rig.tx.push(EngineMessage::Play).unwrap();
     rig.play("32 inserts start", 20);
     assert_eq!(rig.p.chain_room(), 32);
+    // The profiler's room came with it: every insert timed in its own place (ADR 0181 §2).
+    assert_eq!(rig.p.profiler().cap(), 32);
+    assert!(rig.p.profiler().totals().any(
+        |(n, ns)| matches!(n, cantus_engine::profile::Node::Insert(_, i) if i >= 20) && ns > 0
+    ));
     assert_eq!(rig.p.stats().cells_waiting, 0, "installed");
     p.effect_mut(lead, ids[20]).unwrap().bypass = true;
     p.effect_mut(lead, ids[25]).unwrap().mix = 0.3;
@@ -4965,6 +4970,7 @@ fn a_chain_growing_from_ten_to_eleven_while_playing_never_allocates() {
     rig.snapshot(&p);
     rig.play("grown to eleven, its room sent ahead", 20);
     assert_eq!(rig.p.chain_room(), 16);
+    assert_eq!(rig.p.profiler().cap(), 16, "the profiler's room with it");
     assert_eq!(rig.p.stats().cells_waiting, 0, "eleven installed");
     rig.room_ahead = false;
     long_chain(&mut p, StripId::MASTER, 17, None);
@@ -4972,6 +4978,7 @@ fn a_chain_growing_from_ten_to_eleven_while_playing_never_allocates() {
     rig.play("seventeen on the master, its room asked for", 20);
     assert_eq!(rig.asked_room, 1, "asked once");
     assert_eq!(rig.p.chain_room(), 32);
+    assert_eq!(rig.p.profiler().cap(), 32);
     assert_eq!(rig.p.stats().cells_waiting, 0, "seventeen installed");
     p.effects_of_mut(lead).unwrap().truncate(3);
     rig.snapshot(&p);
