@@ -127,6 +127,7 @@ pub use inst_out::{OutputFamily, OutputId, OutputSlot}; // r40:p3
 pub use instrument::{
     FirmusParam, FirmusParams, InstrumentParam, InstrumentSpec, ParamInfo, Waveform,
 };
+pub use model::STRIP_DELAY_MAX_MS; // r46:input-well
 pub use model::{
     apply_width, balance_gains, db_to_linear, linear_to_db, pan_gains, pitch_name, pitch_to_hz,
     AudioSourceId, Clip, ClipId, ClipWindow, Color, Dock, EffectId, EqBand, EqField, GroupId,
@@ -136,7 +137,6 @@ pub use model::{
     MAX_GAIN_DB, MAX_INSERTS, MAX_SENDS, MAX_TRACK_HEIGHT, MAX_WIDTH, MIN_GAIN_DB,
     MIN_TRACK_HEIGHT,
 };
-pub use model::STRIP_DELAY_MAX_MS; // r46:input-well
 pub use modulator::{ModHost, ModKind, ModRoute, ModSource, Modulator};
 pub use notation::{ClefChoice, ReadingGrid, ScoreSettings, StaffChoice};
 pub use notefx::{NoteEffect, NoteFxId, NoteFxKind, NoteFxType};

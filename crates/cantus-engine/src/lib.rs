@@ -25,6 +25,7 @@ pub mod hotplug;
 pub mod inst;
 pub mod listen; // r34:listen — range renders, analysis taps, checkpoints (ADR 0083)
 pub mod loopback;
+pub mod make; // r46:clip-make (ADR 0180): made clips' renders
 pub mod master_tap; // r35:stage — the master for the stage's visualiser (ADR 0091)
 pub mod messages;
 pub mod midi;
@@ -35,7 +36,6 @@ pub mod notefx;
 pub mod padout; // r37:drums (ADR 0100): instruments with several outputs
 pub mod parts; // r39:memory — what a track slot holds only while its track uses it (ADR 0107)
 pub mod pdc;
-pub mod make; // r46:clip-make (ADR 0180): made clips' renders
 pub mod pitch;
 pub mod preview;
 pub mod processor;
