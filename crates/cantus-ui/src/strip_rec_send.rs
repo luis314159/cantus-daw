@@ -69,7 +69,9 @@ impl Refused {
             Refused::NoRecorder => "no such recorder on that strip",
             Refused::NoTake => "the recorder holds no such take",
             Refused::FileGone => "the take's file is not in the project's audio pool",
-            Refused::Empty => "nothing of the take is left to place (its trim or the selection is empty)",
+            Refused::Empty => {
+                "nothing of the take is left to place (its trim or the selection is empty)"
+            }
             Refused::NoTrack => "no such track",
         }
     }

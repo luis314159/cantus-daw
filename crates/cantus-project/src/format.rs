@@ -368,9 +368,9 @@ fn repair_device_outs(project: &mut cantus_core::Project) -> usize {
         .collect();
     let mut dropped = 0;
     for s in project.strips.iter_mut() {
-        let bad = s.device_out.is_some_and(|o| {
-            o.first > cantus_core::MAX_DEVICE_OUT || vcas.contains(&s.id)
-        });
+        let bad = s
+            .device_out
+            .is_some_and(|o| o.first > cantus_core::MAX_DEVICE_OUT || vcas.contains(&s.id));
         if bad {
             s.device_out = None;
             dropped += 1;

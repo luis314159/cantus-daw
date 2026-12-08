@@ -91,14 +91,20 @@ fn an_invalid_take_list_keeps_only_what_a_command_would() {
     list["list"].as_array_mut().unwrap().push(twice);
     list["next"] = json!(0);
     let t = takes_of(&load(&v));
-    assert_eq!(t.list.len(), 2, "the bad trim and the second of an id dropped");
+    assert_eq!(
+        t.list.len(),
+        2,
+        "the bad trim and the second of an id dropped"
+    );
     assert!(t.valid().is_ok(), "next past every id: {}", t.next);
 }
 
 #[test]
 fn a_drum_feel_is_repaired_as_set_drum_feel_would_take_it() {
     let mut v = read();
-    let feels = v["project"]["drum_feel"].as_array_mut().expect("the fixture's feel");
+    let feels = v["project"]["drum_feel"]
+        .as_array_mut()
+        .expect("the fixture's feel");
     let track = feels[0]["track"].clone();
     // Its rows out of order, a key twice, a swing past 75 %, a timing past 40 ms.
     feels[0]["rows"] = json!([
@@ -128,7 +134,10 @@ fn a_drum_feel_is_repaired_as_set_drum_feel_would_take_it() {
     let at: Vec<i64> = (0..=4 * grid.step())
         .map(|t| swung(cantus_core::Ticks(t), swing, grid).0)
         .collect();
-    assert!(at.windows(2).all(|w| w[0] <= w[1]), "monotonic at {swing} %");
+    assert!(
+        at.windows(2).all(|w| w[0] <= w[1]),
+        "monotonic at {swing} %"
+    );
 }
 
 #[test]
@@ -153,7 +162,17 @@ fn a_device_output_past_the_range_or_on_a_vca_is_dropped() {
     strips[other]["device_out"] = json!({"first": 4000, "stereo": false});
     let p = load(&v);
     let id = |j: &Value| cantus_core::StripId(j.as_u64().unwrap());
-    assert!(p.strips.iter().filter(|s| p.is_vca(s.id)).all(|s| s.device_out.is_none()));
-    assert!(p.strip(id(&past)).unwrap().device_out.is_none(), "past the range");
-    assert!(p.strip(id(&keep)).unwrap().device_out.is_some(), "a good one stays");
+    assert!(p
+        .strips
+        .iter()
+        .filter(|s| p.is_vca(s.id))
+        .all(|s| s.device_out.is_none()));
+    assert!(
+        p.strip(id(&past)).unwrap().device_out.is_none(),
+        "past the range"
+    );
+    assert!(
+        p.strip(id(&keep)).unwrap().device_out.is_some(),
+        "a good one stays"
+    );
 }

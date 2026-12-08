@@ -303,7 +303,10 @@ mod tests {
         assert_eq!(app.paste_inserts(to), 1);
         let pasted = app.project().effects_of(to).unwrap().last().unwrap();
         assert_eq!(pasted.spec.kind, EffectKind::Recorder);
-        assert!(pasted.spec.takes.is_none(), "the takes stay in their project");
+        assert!(
+            pasted.spec.takes.is_none(),
+            "the takes stay in their project"
+        );
     }
 
     #[test]
@@ -357,7 +360,10 @@ mod tests {
             !app.exec(Command::RemoveAudioSource { id: source }),
             "what it would have stopped at"
         );
-        assert!(app.project().audio_source(source).is_some(), "the take's file stays");
+        assert!(
+            app.project().audio_source(source).is_some(),
+            "the take's file stays"
+        );
         assert!(app.project().audio_source(spare_id).is_none());
     }
 
@@ -375,6 +381,9 @@ mod tests {
             super::super::slot_words(&app, strip, effect),
             crate::i18n::t("strip_recorder.slot.frozen")
         );
-        assert!(super::super::live_ring(&app, effect).is_none(), "record and arm do nothing");
+        assert!(
+            super::super::live_ring(&app, effect).is_none(),
+            "record and arm do nothing"
+        );
     }
 }

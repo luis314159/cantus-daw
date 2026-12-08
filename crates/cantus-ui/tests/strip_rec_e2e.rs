@@ -553,13 +553,21 @@ fn a_take_recorded_on_the_master_goes_to_the_arrangement_plain() {
     assert!(!r.app.status.error, "no error: {}", r.app.status.text);
     let t = new_track(&before, &after);
     let own = t.strip.expect("a strip of its own");
-    assert_eq!(after.strip(own).unwrap().output, None, "plain: to the master");
+    assert_eq!(
+        after.strip(own).unwrap().output,
+        None,
+        "plain: to the master"
+    );
     r.app.undo();
 
     // The agent, as auto and as through: plain too, and its answer says so.
     let mut c = agent(&mut r);
     let listed = call(&mut r.app, &mut c, "list_strip_recorders", json!({}));
-    assert_eq!(listed["recorders"][0]["send_now"], json!("plain"), "{listed}");
+    assert_eq!(
+        listed["recorders"][0]["send_now"],
+        json!("plain"),
+        "{listed}"
+    );
     for how in ["auto", "through"] {
         let depth = r.app.bus.history().len();
         let sent = call(
@@ -617,7 +625,11 @@ fn two_recorders_begun_in_one_frame_write_two_files() {
     assert_eq!(got.len(), 2);
     assert_ne!(got[0].0, got[1].0, "two files");
     for (path, left) in &got {
-        assert!(left.len() > 30_000, "{path}: most of 80 frames ({})", left.len());
+        assert!(
+            left.len() > 30_000,
+            "{path}: most of 80 frames ({})",
+            left.len()
+        );
         assert!(is_input(left), "{path}: whole, the input to the sample");
     }
 }

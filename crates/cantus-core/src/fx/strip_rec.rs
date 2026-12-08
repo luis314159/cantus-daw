@@ -291,7 +291,10 @@ impl Takes {
 /// Whether a slot's takes may enter `project` (an insert, a swap): only a recorder holds
 /// takes, valid as [`Takes::valid`], each one's file in the project's pool — so a recorder
 /// copied from another project never brings takes that name that project's files.
-pub fn slot_takes_fit(project: &crate::Project, spec: &crate::EffectSpec) -> Result<(), &'static str> {
+pub fn slot_takes_fit(
+    project: &crate::Project,
+    spec: &crate::EffectSpec,
+) -> Result<(), &'static str> {
     let Some(t) = spec.takes.as_deref() else {
         return Ok(());
     };
@@ -299,7 +302,10 @@ pub fn slot_takes_fit(project: &crate::Project, spec: &crate::EffectSpec) -> Res
         return Err("takes on a unit that is not a recorder");
     }
     t.valid()?;
-    if t.list.iter().any(|t| project.audio_source(t.source).is_none()) {
+    if t.list
+        .iter()
+        .any(|t| project.audio_source(t.source).is_none())
+    {
         return Err("a take whose file is not in the project");
     }
     Ok(())

@@ -290,7 +290,11 @@ mod tests {
         }
     }
     fn filled(frames: u64, k: f32) -> Arc<RecRing> {
-        let ring = Arc::new(RecRing::new(frames as usize + 1_000, 48_000, frames as usize + 1_000));
+        let ring = Arc::new(RecRing::new(
+            frames as usize + 1_000,
+            48_000,
+            frames as usize + 1_000,
+        ));
         for f in 0..frames {
             ring.put(f, k + f as f32 * 1e-6, -k);
         }
@@ -336,7 +340,10 @@ mod tests {
             }
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
-        assert!(paths.iter().filter(|p| **p != gone_path).all(|p| p.is_file()));
+        assert!(paths
+            .iter()
+            .filter(|p| **p != gone_path)
+            .all(|p| p.is_file()));
         // A name already taken is refused, never written over.
         let taken = dir.path().join("taken.wav");
         std::fs::write(&taken, b"theirs").unwrap();
