@@ -127,7 +127,10 @@ menus say «Ent n», never an invented name.
 
 Mock-ups in `docs/round47/inserts/`: the panel growing slot by slot (*Grow*, with Lines (B) or
 Labelled (A) input rows) and the original ten-slot panel. Both are settings
-(`MoreLooks::insert_slots`, `MoreLooks::input_row`); his pick becomes the default.
+(`MoreLooks::insert_slots`, `MoreLooks::input_row`) with rows in Settings ▸ Appearance, each
+choice a live preview drawn with the panel's own pieces (`appearance_shows_inserts.rs`). The
+default is the recommended pick, **Grow + Lines (B)**, until his word; the originals (*Ten
+slots*, *One line*) and *Labelled* stay choices.
 
 ### 7. A strip straight to the interface's outputs (the owner, 2026-12-08: «Añádelo»)
 
@@ -141,18 +144,30 @@ picked a hardware pair, *Channels & routing ▸ main / cue*). Now:
   strip plays there and `output` is ignored (the snapshot carries the master as its output:
   where it falls back). `SetStripDeviceOut` has its exact inverse and its own undo-fuzz arm
   crossing `SetStripOutput`; the menu's pick is one undo step that clears the other route.
-  A VCA has none; cycles cannot arise (an output is a sink).
+  **`SetStripOutput` leaves a device output** (its inverse a batch that puts it back), so
+  every older way of routing a strip — the mixer's *Output* submenu, the desk's Ctrl gesture
+  (`route_check` no longer says *already there* to a strip on a device output), a cable's
+  drag, the matrix, the recorder's send, MCP `set_strip` — routes it where it says, in one
+  undo step. Every strip with audio may have one — a channel, a pad's chain, a pad's or a
+  named output's own strip (a Tympanum mic) — and the snapshot's `output` and `device_out`
+  read the one rule (`snapshot::device_out`); a VCA has none; cycles cannot arise (an output
+  is a sink).
 - **The engine** (`processor_outs.rs`): the strip stays the master's input in the plan, so
   the graph and the pool are untouched. On a device that has the output, the master's gather
   leaves it out and the master's pass adds its sum there **after** the master strip and the
   click (neither the master fader nor the mix recorder touches it); several strips to one
   output sum in processing order; a mono output takes `(L + R) / 2`. Delay compensation plans
   its output edge to the master's arrival **plus the master chain's latency**, so it leaves
-  with what the master plays; when it is the latest path the master waits for it. The output
-  callback moves the master off 1–2 afterwards (`routing::route`): a strip into 1–2 while the
-  master plays on another pair is kept aside in a buffer the device's processor gets before
-  it starts (`prepare_device_outs`, 64 KB) and added after that move. Nothing allocates on the
-  audio thread (`rt_memory::strips_into_device_outputs_never_allocate`).
+  with what the master plays; when it is the latest path the master waits for it. **Only the
+  device's processor plays device outputs**: the backend makes it so before its callback
+  starts (`prepare_device_outs`, a 64 KB buffer); every other processor — the offline
+  render, the export, a stem, a freeze, a range render's fork — plays such a strip on the
+  master. The output callback moves the master off 1–2 and copies it to the cue afterwards
+  (`routing::route`): a strip into 1–2 is always kept aside in that buffer and added after
+  the routing, so it is neither carried off with the master nor copied to the cue — **the
+  cue is the master's mix without the strips on device outputs**, wherever the main pair is.
+  Nothing allocates on the audio thread
+  (`rt_memory::strips_into_device_outputs_never_allocate`).
 - **A device without the output** (fewer channels; the processor learns its count each
   block and re-plans when it changes): the strip plays on the master, never silence, counted
   in `EngineStats::outputs_fallen`; the menus show *Out 9-10 → Master* with a tip that says
@@ -160,9 +175,11 @@ picked a hardware pair, *Channels & routing ▸ main / cue*). Now:
 - **Names:** the user's own output names from *Channels & routing…*, else the driver's
   (ASIO's `ASIOGetChannelInfo` for outputs, the same CANTUS PATCH as the inputs', never
   loading a driver), else *Out n*.
-- **Mixdown and stems:** an offline render plays two channels, so a strip on a device output
-  is **summed into the master** as if it went there (`device_outs::the_mixdown_…`: to the bit
-  against the engine on a two-output device). Its own file is the existing *Export ▸ Stems*
+- **Mixdown and stems:** an offline render has no interface, so a strip on a device output
+  is **summed into the master** as if it went there, through the master's inserts and fader,
+  whatever pair or channel it names — *Out 1-2* and *Out 1* included, which a render's two
+  channels would otherwise "have" (`device_outs::the_mixdown_…`: to the bit against the strip
+  on the master for stereo 1-2, mono 1, mono 2, 3-4 and 8). Its own file is the existing *Export ▸ Stems*
   strip stem (`stems::a_strip_on_a_device_output_is_its_own_stem_and_in_the_master`), so no
   new export option is needed.
 - **The menu** at the foot of the insert panel and in the inspector (`views/strip_outs.rs`):
@@ -202,8 +219,13 @@ picked a hardware pair, *Channels & routing ▸ main / cue*). Now:
   strip on outputs 3-4).
 - `cantus-engine/tests/device_outs.rs`: nothing routed changes no sample; two strips on 3-4 sum
   to the sample; compensation with the master's latency and the master waiting; the fallback;
-  the mixdown; outputs 1-2 past the routing. `stems.rs`, `rt_memory.rs`, the device-out undo
-  fuzz, and `cantus-ui/tests/inserts_outputs_e2e.rs` (through `CantusApp::assemble` on a fake
+  the mixdown (every pair and channel, through the master's chain, to the bit); outputs 1-2
+  past the routing; the cue without them wherever the main pair is. `stems.rs`, `rt_memory.rs`,
+  the device-out undo fuzz, `cantus-core/tests/device_out_routes.rs` (`SetStripOutput` and
+  the plans leave the device, the inverse puts it back), `snapshot::tests::every_strip_with_audio_keeps_its_device_output`,
+  `cantus-ai/tests/tools_device_out.rs` (`set_strip`'s `output`), `views/mixer_menu_outs_tests.rs`
+  (the *Output* submenu's rows and ticks, every menu route, the desk's gesture), and
+  `cantus-ui/tests/inserts_outputs_e2e.rs` (through `CantusApp::assemble` on a fake
   eight-output interface: the menu, the command, the engine, the fallback, the MCP tools).
 - `cantus-ui/tests/inserts_long_e2e.rs` (paste and duplicate past ten by the mixer's menus),
   `inserts_agent_inputs.rs` (the MCP tools through `CantusApp::assemble`, `set_track`'s input

@@ -590,7 +590,8 @@ pub fn show(
         egui::Popup::menu(&fr)
             .frame(crate::views::clips_chrome::menu_frame())
             .show(|ui| {
-                if let Some(c) = super::menu(ui, app, strip) {
+                // r47:inserts — fitted to the window, its rows scrolling (a 32-input interface).
+                if let Some(c) = crate::kit::menu::fit(ui, |ui| super::menu(ui, app, strip)) {
                     out.pick = Some(c);
                     ui.close();
                 }
