@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub const FORMAT_ID: &str = "cantus-project";
-pub const SCHEMA_VERSION: u32 = 100; // r46: 100 a made clip (`AudioRegion::make`, ADR 0180, clip-make), 99 the drum grid's pieces folded or unfolded by hand (`ScoreSettings::drum_folds`, ADR 0179, drum-song), 98 unused (reserved for grooves, which needed none: placing a groove adds no project state, ADR 0178), 97 a strip's own time offset (`MixerStrip::delay_ms`, ADR 0176, input-well); r45: 96 a fretted part engraved as its staff, its staff and tablature, or its tablature (`ScoreSettings::tab_staff`, ADR 0172's amendment, tab-staff), 95 a track's tab lane open or closed (`ScoreSettings::tab_open`, fix-ui), 94 a track's tablature tuning, drum names, all rows and live techniques (ADR 0172, roll-views), 93 reserved for roll (a placeholder in roll-views' branch), 92 a hosted instrument's technique map (ADR 0170, roll), 91 a note's techniques (`tech`, ADR 0170, roll); r43: 90 Tympanum's model 3, the struck kick (Pulsus's model 7, ADR 0168, tympanum); r42: 89 a new Tympanum plays model 1 again, model 2 experimental (the integration, ADR 0124), 88 Chorda's voicing by hand (`voicing.*`, ADR 0098's eighth amendment, chorda-presets), 87 Arcus's fiddler as its own switch (`player.fiddle`, ADR 0166, arcus-classical), 86 Tympanum's model 2, the drums' onset (ADR 0124's seventh amendment, tympanum-real), 85 Arcus's one bow on two strings, sympathetic strings, grit, steel and just double stops (ADR 0164, fiddle), 84 Chorda's colour (`colour`, ADR 0098's sixth amendment, chorda-c17), 83 a bowed note's bow start, bow part and string (ADR 0162, arcus-expr), 82 Exemplar's articulations, bows, controller crossfades and scripted legato (ADR 0158, strings-rec), 81 Arcus (the bowed string) and the note's articulation (ADRs 0157, 0158), 80 the project's and the tracks' tuning, `ExternalUnit::mts` and `ExternalPlugin::tuning_by` (ADRs 0155, 0156); r41: 79 Fides's input as a sidechain from a strip (ADR 0154), 78 Fides (the resonator), Nitor (the enhancer) and Fragor's five circuits as board-only pedals (ADRs 0150–0152); fx (the effects side round, merged after round 40): 72 the side round's five kinds, 73 Tabula's board and three kinds, 74 Fractus's lanes and three kinds, 75 wave B's Cedo shape and three kinds (Vinculum, Lenis, Cedo), 76 wave C's two kinds and Comparatio's references, 77 wave D's X-Y pad and formula controller; r40: 71 Tympanum's voice (generated or hybrid, drums-hyb), 70 a strip added to an instrument's family (tymp-ui), 62 pads (a track's record tap), 63 and 64 unused (reserved for ripple and delay, which needed none), 65 cast (the default dancer: Compás), 66 an instrument's named outputs, 67 Tympanum, 68 Chorda's recorded source, 69 the scene's room look (phase 3); r36: 50 mix, 51 external, 52 editor, 53 ara; r37: 54 piano (chorda), 55 piano (sectio, to come), 56 drums, 57 drums (kit gain), 58 scene (chorda's look), 59 chars (the default character); r39: 60 conv (Aula's response from a file), 61 arrange (sections, folders, lane modes)
+pub const SCHEMA_VERSION: u32 = 102; // r47: 102 a recorder's takes on the strip (`EffectSpec::takes`, ADR 0182, recorder), 101 reserved for inserts (ADR 0181); r46: 100 a made clip (`AudioRegion::make`, ADR 0180, clip-make), 99 the drum grid's pieces folded or unfolded by hand (`ScoreSettings::drum_folds`, ADR 0179, drum-song), 98 unused (reserved for grooves, which needed none: placing a groove adds no project state, ADR 0178), 97 a strip's own time offset (`MixerStrip::delay_ms`, ADR 0176, input-well); r45: 96 a fretted part engraved as its staff, its staff and tablature, or its tablature (`ScoreSettings::tab_staff`, ADR 0172's amendment, tab-staff), 95 a track's tab lane open or closed (`ScoreSettings::tab_open`, fix-ui), 94 a track's tablature tuning, drum names, all rows and live techniques (ADR 0172, roll-views), 93 reserved for roll (a placeholder in roll-views' branch), 92 a hosted instrument's technique map (ADR 0170, roll), 91 a note's techniques (`tech`, ADR 0170, roll); r43: 90 Tympanum's model 3, the struck kick (Pulsus's model 7, ADR 0168, tympanum); r42: 89 a new Tympanum plays model 1 again, model 2 experimental (the integration, ADR 0124), 88 Chorda's voicing by hand (`voicing.*`, ADR 0098's eighth amendment, chorda-presets), 87 Arcus's fiddler as its own switch (`player.fiddle`, ADR 0166, arcus-classical), 86 Tympanum's model 2, the drums' onset (ADR 0124's seventh amendment, tympanum-real), 85 Arcus's one bow on two strings, sympathetic strings, grit, steel and just double stops (ADR 0164, fiddle), 84 Chorda's colour (`colour`, ADR 0098's sixth amendment, chorda-c17), 83 a bowed note's bow start, bow part and string (ADR 0162, arcus-expr), 82 Exemplar's articulations, bows, controller crossfades and scripted legato (ADR 0158, strings-rec), 81 Arcus (the bowed string) and the note's articulation (ADRs 0157, 0158), 80 the project's and the tracks' tuning, `ExternalUnit::mts` and `ExternalPlugin::tuning_by` (ADRs 0155, 0156); r41: 79 Fides's input as a sidechain from a strip (ADR 0154), 78 Fides (the resonator), Nitor (the enhancer) and Fragor's five circuits as board-only pedals (ADRs 0150–0152); fx (the effects side round, merged after round 40): 72 the side round's five kinds, 73 Tabula's board and three kinds, 74 Fractus's lanes and three kinds, 75 wave B's Cedo shape and three kinds (Vinculum, Lenis, Cedo), 76 wave C's two kinds and Comparatio's references, 77 wave D's X-Y pad and formula controller; r40: 71 Tympanum's voice (generated or hybrid, drums-hyb), 70 a strip added to an instrument's family (tymp-ui), 62 pads (a track's record tap), 63 and 64 unused (reserved for ripple and delay, which needed none), 65 cast (the default dancer: Compás), 66 an instrument's named outputs, 67 Tympanum, 68 Chorda's recorded source, 69 the scene's room look (phase 3); r36: 50 mix, 51 external, 52 editor, 53 ara; r37: 54 piano (chorda), 55 piano (sectio, to come), 56 drums, 57 drums (kit gain), 58 scene (chorda's look), 59 chars (the default character); r39: 60 conv (Aula's response from a file), 61 arrange (sections, folders, lane modes)
 pub const FILE_EXTENSION: &str = "cantus";
 
 #[derive(Debug, Error)]
@@ -399,6 +399,9 @@ static MIGRATIONS: &[Migration] = &[
     migrate_97_to_98, // r46:drum-song — 98 unused: reserved for grooves, which needed none (ADR 0178)
     migrate_98_to_99, // r46:drum-song — the drum grid's pieces folded by hand (ADR 0179)
     migrate_99_to_100, // r46:clip-make — a made clip (ADR 0180)
+    // r47:recorder — 101 is inserts' (ADR 0181), 102 a recorder's takes (ADR 0182).
+    migrate_100_to_101,
+    migrate_101_to_102,
 ];
 
 /// Schema 0 never shipped; this exists so the chain is exercised by tests from day one.
@@ -1548,6 +1551,21 @@ fn migrate_99_to_100(_value: &mut Value) -> Result<(), String> {
     Ok(())
 }
 
+/// Schema 101 (round 47): reserved for `inserts` (ADR 0181); on the recorder's branch it
+/// writes nothing. // r47:recorder
+fn migrate_100_to_101(_value: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
+/// Schema 102 (round 47, `recorder`, ADR 0182): a new effect kind, the recorder on the
+/// strip (`EffectKind::Recorder`), and its kept takes (`EffectSpec::takes`: each a file of
+/// the audio pool, where on the song it was played, its trim and gain). No older project
+/// holds either, so nothing is written; an older build must refuse a v102 file (it knows
+/// no such kind). // r47:recorder
+fn migrate_101_to_102(_value: &mut Value) -> Result<(), String> {
+    Ok(())
+}
+
 /// Write `character` = `id` into every dancer's text that names none (schemas 59 and 65:
 /// the default character changed, an old song keeps the one it showed).
 fn write_default_character(value: &mut Value, id: &str) -> Result<(), String> {
@@ -1994,7 +2012,9 @@ mod tests {
             K::FragorFuzz,
             K::FragorMuff,
         ];
-        assert_eq!(&K::ALL[K::ALL.len() - 6..], new_kinds);
+        // r47:recorder — no longer the last six (the recorder follows them).
+        let at = K::ALL.iter().position(|k| *k == K::Enhancer).unwrap();
+        assert_eq!(&K::ALL[at..at + 6], new_kinds);
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
         let text = std::fs::read_to_string(dir.join("v78.cantus")).unwrap();
         let report = parse(&text, true).unwrap();
@@ -2339,6 +2359,45 @@ mod tests {
             .iter()
             .flat_map(|t| t.clips.iter())
             .all(|c| c.audio.as_ref().is_none_or(|a| a.make.is_none())));
+    }
+
+    /// r47:recorder — schema 102 (ADR 0182): the fixture's recorder and its two takes, the
+    /// files in the pool; every older fixture holds no recorder.
+    #[test]
+    fn schema_102_keeps_a_recorders_takes() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures");
+        let load = |name: &str| {
+            parse(&std::fs::read_to_string(dir.join(name)).unwrap(), true)
+                .unwrap()
+                .file
+                .project
+        };
+        let p = load("v102.cantus");
+        let recs: Vec<_> = p
+            .master
+            .effects
+            .iter()
+            .filter(|e| e.spec.kind == cantus_core::EffectKind::Recorder)
+            .collect();
+        assert_eq!(recs.len(), 1);
+        let takes = recs[0].spec.takes.as_deref().expect("its takes");
+        assert!(takes.valid().is_ok());
+        assert_eq!(takes.list.len(), 2);
+        assert_eq!(takes.list[0].at, Some(cantus_core::Ticks::beats(8)));
+        assert_eq!((takes.list[1].first, takes.list[1].end), (4_800, 40_000));
+        assert_eq!(takes.list[1].gain_db, 3.5);
+        assert_eq!(takes.list[1].at, None);
+        for t in &takes.list {
+            assert!(p.audio_source(t.source).is_some(), "its file in the pool");
+        }
+        assert_eq!(recs[0].spec.get("minutes"), 10.0);
+        let old = load("v100.cantus");
+        assert!(old
+            .strips
+            .iter()
+            .flat_map(|s| s.effects.iter())
+            .chain(old.master.effects.iter())
+            .all(|e| e.spec.kind != cantus_core::EffectKind::Recorder && e.spec.takes.is_none()));
     }
 
     #[test]

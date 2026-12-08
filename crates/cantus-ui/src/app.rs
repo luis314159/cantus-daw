@@ -184,6 +184,8 @@ pub struct CantusApp {
     pub grooves: views::grooves::GrooveBrowser, // r46:grooves
     /// Who holds the engine's one audition voice (review r46 A3). // r46:grooves
     pub audition_voice: crate::audition_voice::Voice, // r46:grooves
+    /// r47:recorder — the recorders' takes being written and kept (ADR 0182).
+    pub strip_rec: crate::strip_rec::Service, // r47:recorder
     /// The audio chip, its popover, the first-run setup, plug-and-play (round 20).
     pub audio_setup: crate::audio_setup::AudioSetup,
     pub midi_port_names: Vec<String>,
@@ -806,6 +808,7 @@ impl CantusApp {
             clip_browser: Default::default(),
             grooves: Default::default(),        // r46:grooves
             audition_voice: Default::default(), // r46:grooves
+            strip_rec: Default::default(),      // r47:recorder
             audio_setup: Default::default(),
             midi_port_names: Vec::new(),
             midi_inputs: None,
@@ -1984,6 +1987,7 @@ impl CantusApp {
             "purus" | "repair" => EffectKind::Repair,   // fxc:contract
             "comparatio" | "reference" => EffectKind::Reference, // fxc:contract
             "nitor" | "enhancer" => EffectKind::Enhancer, // r41:contract
+            "recorder" | "strip_rec" => EffectKind::Recorder, // r47:recorder
             "delay" | "echo" => EffectKind::Delay,      // r39:delay
             // r41:pedals — Fragor's circuits as pedals of their own (board-only).
             k if cantus_core::fx::fragor_pedal::STEMS.contains(&k) => {
@@ -5066,6 +5070,7 @@ impl CantusApp {
         self.pump_analyser();
         self.poll_export();
         self.poll_recording();
+        crate::strip_rec::tick(self); // r47:recorder — takes written off the audio thread, kept
         self.poll_appearance(ctx);
         self.global_shortcuts(ctx);
         views::transport::title::sync(self, ctx);
@@ -5219,7 +5224,8 @@ impl CantusApp {
         // Work in the background is collected ten times a second, not drawn at 60 (round 38:
         // the start-up plug-in scan of a fresh install drew the whole window 60 times a
         // second for as long as it ran — 36 % of a core).
-        if self.export_in_progress() || self.plugins.scanning() {
+        // r47:recorder — a recorder's take being written is collected as an export is.
+        if self.export_in_progress() || self.plugins.scanning() || self.strip_rec.busy() {
             ticker::wake_after(ctx, Duration::from_millis(100));
         }
         // A hosted plug-in expects its requests served soon (CLAP `request_callback`): the

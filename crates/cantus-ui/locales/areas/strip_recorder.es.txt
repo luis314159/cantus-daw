@@ -1,2 +1,54 @@
 # The recorder on the strip (round 47, BACKLOG 6m item 48, ADR 0182)
 # Contract stub (r47:contract): the owner of this area fills it; every English key needs its Spanish.
+# Su nombre: Memoria, a elegir por el dueño en el punto de control (Memoria, Scriba, Testis).
+strip_recorder.name = Grabador Memoria
+strip_recorder.about = Un grabador en cualquier ranura de inserción: graba lo que le llega —la entrada de la tira y los efectos de antes— y deja pasar el sonido intacto, siempre escuchando los últimos minutos, así que la toma que no armaste sigue ahí. Graba, ármalo para que empiece con la señal o guarda los últimos segundos después; cada toma cae en la canción donde se tocó.
+picker.dev.recorder.name = Memoria
+picker.dev.recorder.what = Grabador en la tira
+picker.dev.recorder.about = Un grabador en cualquier ranura de inserción: graba lo que le llega —la entrada de la tira y los efectos de antes— y deja pasar el sonido intacto, siempre escuchando los últimos minutos, así que la toma que no armaste sigue ahí. Graba, ármalo para que empiece con la señal o guarda los últimos segundos después; cada toma cae en la canción donde se tocó.
+mixer.chain.recorder = Grab
+# Los parámetros.
+strip_recorder.p.listen = Escucha
+strip_recorder.p.minutes = Minutos
+strip_recorder.p.thr = Nivel de armado
+strip_recorder.p.send = Enviar como
+strip_recorder.onoff.0 = No
+strip_recorder.onoff.1 = Sí
+strip_recorder.send.0 = Auto
+strip_recorder.send.1 = Por la tira
+strip_recorder.send.2 = Clip simple
+# Lo que oye la ranura, por su lugar en la cadena.
+strip_recorder.slot.input = Graba: entrada
+strip_recorder.slot.one = Graba: entrada + 1 efecto
+strip_recorder.slot.many = Graba: entrada + {n} efectos
+# La línea de estado.
+strip_recorder.state.rec = Grabando
+strip_recorder.state.armed = Armado
+strip_recorder.state.listen = Escuchando
+strip_recorder.state.off = Apagado
+strip_recorder.listening = Escuchando
+strip_recorder.off = Apagado
+# Las tarjetas y sus teclas.
+strip_recorder.card.rec = Grabar
+strip_recorder.card.listen = Escucha
+strip_recorder.card.take = Toma
+strip_recorder.k.record = Grabar
+strip_recorder.k.arm = Armar
+strip_recorder.k.stop = Parar
+strip_recorder.k.keep_last = Guardar últimos 30 s
+strip_recorder.k.keep_sel = Guardar selección
+strip_recorder.k.play = Reproducir
+strip_recorder.k.loop = Bucle
+strip_recorder.k.normalise = Normalizar
+strip_recorder.k.make = Crear…
+strip_recorder.k.send = Al arreglo
+strip_recorder.k.delete = Borrar
+# La pantalla y las pestañas.
+strip_recorder.buffer = Búfer
+strip_recorder.take = Toma
+strip_recorder.reading = Leyendo la toma…
+strip_recorder.no_ring = Sin escuchar: activa Escucha
+strip_recorder.err.full = El grabador guarda 256 tomas: borra alguna para guardar más
+# Las palabras de deshacer.
+cmd.strip_rec_takes = tomas del grabador
+cmd.strip_rec_keep = guardar una toma

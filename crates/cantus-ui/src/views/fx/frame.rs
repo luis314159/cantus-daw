@@ -166,6 +166,7 @@ pub fn hue_of(kind: EffectKind) -> Function {
         | EffectKind::FragorSilicon
         | EffectKind::FragorFuzz
         | EffectKind::FragorMuff => Function::Tone, // r41:contract (pedals)
+        EffectKind::Recorder => Function::Output,   // r47:recorder
     }
 }
 
@@ -219,6 +220,7 @@ pub fn designed_size(kind: EffectKind) -> Vec2 {
         EffectKind::Repair => super::purus::designed_size(), // fxc:purus
         EffectKind::Reference => super::comparatio::designed_size(), // fxc:comparatio
         EffectKind::Enhancer => super::nitor::designed_size(), // r41:contract
+        EffectKind::Recorder => crate::views::strip_rec::designed_size(), // r47:recorder
         _ => Vec2::new(1000.0, 640.0),
     }
 }

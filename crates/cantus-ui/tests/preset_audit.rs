@@ -38,6 +38,8 @@ fn floor(unit: Unit) -> usize {
             | EffectKind::FragorFuzz
             | EffectKind::FragorMuff,
         ) => 3, // r41:pedals
+        // r47:recorder — nothing to preset: it records what reaches it (ADR 0182).
+        Unit::Effect(EffectKind::Recorder) => 0,
         Unit::Effect(_) => 12,
     }
 }

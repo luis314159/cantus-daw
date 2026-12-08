@@ -640,6 +640,7 @@ pub fn short_name(e: &EffectSlot) -> String {
         K::FragorSilicon => "mixer.chain.fragor_si",   // r41:contract
         K::FragorFuzz => "mixer.chain.fragor_ge",      // r41:contract
         K::FragorMuff => "mixer.chain.fragor_mf",      // r41:contract
+        K::Recorder => "mixer.chain.recorder",         // r47:recorder
     };
     crate::i18n::t(key)
 }

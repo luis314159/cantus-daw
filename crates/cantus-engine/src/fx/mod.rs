@@ -58,6 +58,11 @@ pub mod purus; // fxc:contract
 pub mod fragor_pedal; // r41:contract
 pub mod nitor; // r41:contract
 
+// r47:recorder — the recorder on the strip (ADR 0182).
+pub mod strip_rec; // r47:recorder
+pub mod strip_rec_ring; // r47:recorder
+pub mod strip_rec_take; // r47:recorder
+
 use crate::effects::EffectUnit;
 use cantus_core::fx::tabula::PedalId;
 
@@ -716,6 +721,11 @@ pub fn make(kind: EffectKind, sample_rate: f32) -> Option<Box<dyn FxUnit>> {
             sample_rate,
         )), // r41:contract
         EffectKind::External => Box::new(Wire),
+        // r47:recorder — from its kind alone, a recorder with no id (`EffectUnit::new` gives
+        // it its own): it asks for no ring of anyone's.
+        EffectKind::Recorder => {
+            Box::new(strip_rec::Unit::new(cantus_core::EffectId(0), sample_rate))
+        } // r47:recorder
         _ => return None,
     })
 }

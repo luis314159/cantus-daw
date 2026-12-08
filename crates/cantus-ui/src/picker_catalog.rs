@@ -468,6 +468,11 @@ fn natives_all() -> Vec<(&'static str, PickChoice, Vec<Category>)> {
             vec![C::Mastering, C::Utility],
         ), // fxc:contract
         ("nitor", PickChoice::Effect(E::Enhancer), vec![C::Mastering]), // r41:contract
+        (
+            "recorder",
+            PickChoice::Effect(E::Recorder),
+            vec![C::Utility],
+        ), // r47:recorder
         // r41:contract — Fragor's five circuits: board-only (ADR 0152). In the catalogue so
         // Tabula's shelf offers them — r45:polish: on the guitar shelf first, as Arca (BACKLOG §6l.G
         // item 46); `EffectKind::offered` keeps them out of every insert

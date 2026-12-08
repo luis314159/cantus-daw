@@ -182,6 +182,7 @@ pub fn save_spec_with(
         fractus: None, // fxa:fractus (`extras`)
         cedo: None,    // fxb:cedo (`extras`)
         refs: None,    // fxc:comparatio
+        takes: None,   // r47:recorder (a recorder's takes stay in the project)
     };
     extras(&mut spec);
     let mut obj = match serde_json::to_value(&spec) {

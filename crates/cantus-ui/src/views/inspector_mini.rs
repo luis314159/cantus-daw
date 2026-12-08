@@ -77,6 +77,7 @@ pub fn function_of(kind: EffectKind) -> Function {
         | EffectKind::FragorSilicon
         | EffectKind::FragorFuzz
         | EffectKind::FragorMuff => Function::Tone, // r41:contract (pedals)
+        EffectKind::Recorder => Function::Output,   // r47:recorder
     }
 }
 

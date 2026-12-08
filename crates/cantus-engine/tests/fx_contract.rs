@@ -475,6 +475,7 @@ fn must_rest(kind: EffectKind) -> (bool, bool) {
         | EffectKind::FragorSilicon
         | EffectKind::FragorFuzz
         | EffectKind::FragorMuff => (true, true), // r41:pedals
+        EffectKind::Recorder => (true, true), // r47:recorder — a pass-through, always at rest
         _ => (false, false),
     }
 }
@@ -591,6 +592,7 @@ per_kind! {
     fragor_si => EffectKind::FragorSilicon, // r41:contract
     fragor_ge => EffectKind::FragorFuzz, // r41:contract
     fragor_mf => EffectKind::FragorMuff, // r41:contract
+    recorder => EffectKind::Recorder, // r47:recorder
 }
 
 // fx3:tabula — Tabula (ADR 0131): a board of one pedal is that unit inserted alone, to

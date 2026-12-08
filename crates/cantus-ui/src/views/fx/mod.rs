@@ -201,6 +201,8 @@ pub struct FxEditors {
     pub nitor: nitor::State,           // r41:contract
     pub comparatio: comparatio::State, // fxc:contract
     pub delay: delay::State,           // r39:delay
+    /// r47:recorder — the recorder on the strip's face (ADR 0182).
+    pub strip_rec: crate::views::strip_rec::State,
     /// The X-Y pad's and the formula controller's window (fxd step 3).
     pub fxd: fxd_window::State, // fxd
     /// Hosted plug-ins' editors and menus (`views::plugins`).
@@ -925,6 +927,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
         | EffectKind::Reference // fxc:contract
         | EffectKind::Enhancer // r41:contract
         | EffectKind::Delay // r39:delay
+        | EffectKind::Recorder // r47:recorder
         | EffectKind::External => {
             let mut pos = app.fx.pos;
             let mut designed = frame::designed_size(kind);
@@ -985,6 +988,7 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
                     EffectKind::Enhancer => nitor::framed(app, ui, strip, effect), // r41:contract
                     EffectKind::Reference => comparatio::framed(app, ui, strip, effect), // fxc:contract
                     EffectKind::Delay => delay::framed(app, ui, strip, effect), // r39:delay
+                    EffectKind::Recorder => crate::views::strip_rec::framed(app, ui, strip, effect), // r47:recorder
                     _ => crate::views::plugins::framed(app, ui, strip, effect),
                 },
             );
@@ -1044,6 +1048,7 @@ pub fn preview(ui: &mut egui::Ui, spec: &EffectSpec) -> egui::Response {
         EffectKind::Enhancer => nitor::preview(ui, spec), // r41:contract
         EffectKind::Reference => comparatio::preview(ui, spec), // fxc:contract
         EffectKind::Delay => delay::preview(ui, spec), // r39:delay
+        EffectKind::Recorder => crate::views::strip_rec::preview(ui, spec), // r47:recorder
         _ => {
             let s = crate::kit::Style::current();
             let name = frame::tr(spec.kind.name_key());
@@ -1097,6 +1102,7 @@ pub fn demo_setup(app: &mut CantusApp, strip: StripId, effect: EffectId, kind: E
         EffectKind::Enhancer => nitor::demo_setup(app, strip, effect), // r41:contract
         EffectKind::Reference => comparatio::demo_setup(app, strip, effect), // fxc:contract
         EffectKind::Delay => delay::demo_setup(app, strip, effect), // r39:delay
+        EffectKind::Recorder => crate::views::strip_rec::demo_setup(app, strip, effect), // r47:recorder
         EffectKind::Eq => crate::views::eq_editor::demo_setup(app, strip, effect),
         _ => {}
     }
@@ -1149,6 +1155,7 @@ pub fn demo_feed(app: &mut CantusApp, kind: EffectKind) {
         EffectKind::Enhancer => nitor::demo_feed(app), // r41:contract
         EffectKind::Reference => comparatio::demo_feed(app), // fxc:contract
         EffectKind::Delay => delay::demo_feed(app), // r39:delay
+        EffectKind::Recorder => crate::views::strip_rec::demo_feed(app), // r47:recorder
         EffectKind::Eq => crate::views::eq_editor::demo_feed(app),
         _ => {}
     }

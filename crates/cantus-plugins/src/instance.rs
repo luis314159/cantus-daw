@@ -701,6 +701,7 @@ fn spec_of(table: &Table, values: &[f32]) -> EffectSpec {
         fractus: None, // fxa:contract (Fractus's lanes: phase B)
         cedo: None,    // fxb:contract (Cedo's shape: phase B)
         refs: None,    // fxc:comparatio (its references: posted beside, `comparatio_post`)
+        takes: None,   // r47:recorder (a recorder's takes stay in the project)
     }
 }
 

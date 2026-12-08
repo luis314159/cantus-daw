@@ -10036,3 +10036,184 @@ fn make_command(rng: &mut Lcg, project: &mut Project) -> Command {
         merge: 0,
     }
 }
+
+// --- r47:recorder — the recorder's takes (ADR 0182, schema 102) ----------------------------
+//
+// Its own fuzz (an arm drawn in the main fuzz would move every later draw of its seeds).
+
+/// r47:recorder — a recorder put on a strip or the master now and then; otherwise its takes
+/// set: one kept (a source put in the pool first, in the same step's batch), one deleted,
+/// trimmed, normalised or renamed; now and then one refused (a trim outside its file, a
+/// source not in the pool, an id past the next, a gain not finite, another kind's slot).
+fn recorder_takes_command(rng: &mut Lcg, project: &mut Project) -> (bool, Command) {
+    use cantus_core::fx::strip_rec::{RecTake, Takes};
+    let mut slots: Vec<(StripId, EffectId, EffectKind, Option<Takes>)> = Vec::new();
+    for s in std::iter::once(StripId::MASTER).chain(project.strips.iter().map(|s| s.id)) {
+        for e in project.effects_of(s).into_iter().flatten() {
+            slots.push((s, e.id, e.spec.kind, e.spec.takes.as_deref().cloned()));
+        }
+    }
+    let ours: Vec<_> = slots
+        .iter()
+        .filter(|(_, _, k, _)| *k == EffectKind::Recorder)
+        .cloned()
+        .collect();
+    if ours.is_empty() || rng.below(12) == 0 {
+        let strip = if rng.below(3) == 0 || project.strips.is_empty() {
+            StripId::MASTER
+        } else {
+            project.strips[rng.below(project.strips.len() as u64) as usize].id
+        };
+        let slot = project.make_effect(EffectKind::Recorder);
+        let len = project.effects_of(strip).map_or(0, |c| c.len());
+        return (
+            false,
+            Command::InsertEffect {
+                strip,
+                index: rng.below(len as u64 + 1) as usize,
+                slot: Box::new(slot),
+            },
+        );
+    }
+    let (strip, effect, _, takes) = if rng.below(15) == 0 && !slots.is_empty() {
+        slots[rng.below(slots.len() as u64) as usize].clone()
+    } else {
+        ours[rng.below(ours.len() as u64) as usize].clone()
+    };
+    let mut t = takes.unwrap_or_default();
+    let mut pre = Vec::new();
+    match rng.below(7) {
+        // Keep one: its file put in the pool in the same step.
+        0 | 1 => {
+            let sid = AudioSourceId(project.alloc_id());
+            let frames = 1_000 + rng.below(100_000);
+            pre.push(Command::InsertAudioSource {
+                source: AudioSource {
+                    id: sid,
+                    name: format!("take {}", t.next),
+                    path: format!("C:/rec/take {sid}.wav"),
+                    sample_rate: 48_000,
+                    channels: 2,
+                    frames,
+                    sha256: None,
+                    recorded: true,
+                },
+            });
+            let at = (rng.below(3) != 0).then(|| Ticks(rng.below(100_000) as i64));
+            t.list.push(RecTake::new(
+                t.next,
+                sid,
+                format!("Toma {}", t.next + 1),
+                at,
+                frames,
+            ));
+            t.next += 1;
+        }
+        2 if !t.list.is_empty() => {
+            let i = rng.below(t.list.len() as u64) as usize;
+            t.list.remove(i);
+        }
+        3 if !t.list.is_empty() => {
+            let i = rng.below(t.list.len() as u64) as usize;
+            let x = &mut t.list[i];
+            let first = rng.below(x.frames);
+            x.first = first;
+            x.end = first + 1 + rng.below(x.frames - first);
+            if rng.below(12) == 0 {
+                x.end = x.frames + 5; // refused
+            }
+        }
+        4 if !t.list.is_empty() => {
+            let i = rng.below(t.list.len() as u64) as usize;
+            t.list[i].gain_db = match rng.below(12) {
+                0 => f32::NAN, // refused
+                1 => 60.0,     // refused
+                _ => rng.f32(-24.0, 24.0),
+            };
+        }
+        5 if !t.list.is_empty() => {
+            let i = rng.below(t.list.len() as u64) as usize;
+            t.list[i].name = format!("N{}", rng.below(50));
+        }
+        _ => {
+            // Refused: a take whose file is not in the pool, or an id past the next.
+            let id = if rng.below(2) == 0 {
+                t.next + 3
+            } else {
+                t.next
+            };
+            t.list.push(RecTake::new(
+                id,
+                AudioSourceId(9_999_999),
+                "x".into(),
+                None,
+                10,
+            ));
+            t.next += 1;
+        }
+    }
+    let set = Command::SetRecTakes {
+        strip,
+        effect,
+        takes: Some(Box::new(t)),
+    };
+    if pre.is_empty() {
+        return (true, set);
+    }
+    pre.push(set);
+    (
+        true,
+        Command::Batch {
+            label_key: "cmd.strip_rec_takes".into(),
+            commands: pre,
+        },
+    )
+}
+
+#[test]
+fn recorder_takes_undo_and_redo_among_the_others() {
+    let (mut applied, mut refused) = (0usize, 0usize);
+    for seed in fuzz_seeds(1..=40) {
+        let mut rng = Lcg(seed.wrapping_mul(0x9E37_79B9).wrapping_add(4747));
+        let mut bus = CommandBus::default();
+        let start = bus.project().clone();
+        for i in 0..80 {
+            let mut scratch = bus.project().clone();
+            let (ours, cmd) = if i % 2 == 0 {
+                recorder_takes_command(&mut rng, &mut scratch)
+            } else {
+                (false, random_command(&mut rng, &mut scratch))
+            };
+            bus.reserve_ids(scratch.next_id);
+            match bus.execute(cmd, Origin::User) {
+                Ok(_) if ours => applied += 1,
+                Err(_) if ours => refused += 1,
+                _ => {}
+            }
+            // Every recorder's takes are a list a command may set, their files in the pool.
+            let p = bus.project();
+            for s in std::iter::once(StripId::MASTER).chain(p.strips.iter().map(|s| s.id)) {
+                for e in p.effects_of(s).into_iter().flatten() {
+                    if let Some(t) = e.spec.takes.as_deref() {
+                        assert_eq!(e.spec.kind, EffectKind::Recorder, "seed {seed}");
+                        assert!(t.valid().is_ok(), "seed {seed}: {:?}", t.valid());
+                    }
+                }
+            }
+        }
+        let mut end = bus.project().clone();
+        while bus.undo().is_some() {}
+        let mut back = bus.project().clone();
+        back.next_id = start.next_id;
+        assert_eq!(back, start, "seed {seed}: undo all");
+        while bus.redo().is_some() {}
+        let mut again = bus.project().clone();
+        again.next_id = 0;
+        end.next_id = 0;
+        assert_eq!(again, end, "seed {seed}: redo all");
+    }
+    assert!(
+        applied > 300 && refused > 40,
+        "applied {applied}, refused {refused}"
+    );
+}

@@ -121,6 +121,9 @@ pub enum EffectKind {
     FragorFuzz, // r41:contract
     /// Fragor's the triangle muff (Big Muff) as a board-only pedal of its own (`fx::fragor_pedal`). // r41:contract
     FragorMuff, // r41:contract
+    /// The recorder on the strip: records what reaches its slot, always listening, and
+    /// passes the sound untouched (`fx::strip_rec`, ADR 0182). // r47:recorder
+    Recorder, // r47:recorder
 }
 
 pub use fx::compressor::COMPRESSOR_PARAMS;
@@ -243,7 +246,8 @@ pub const REVERB_PARAMS: &[EffectParamInfo] = &[
 ];
 
 impl EffectKind {
-    pub const ALL: [EffectKind; 49] = [
+    pub const ALL: [EffectKind; 50] = [
+        // r47:recorder: 50 with the recorder
         // r41:contract: 49 with Nitor and Fragor's five pedals
         // fxb:contract: 41 with wave B's three; fxc:contract: 43 with wave C's two
         // fxa:contract: 38 with wave A's three
@@ -299,6 +303,7 @@ impl EffectKind {
         EffectKind::FragorSilicon,       // r41:contract
         EffectKind::FragorFuzz,          // r41:contract
         EffectKind::FragorMuff,          // r41:contract
+        EffectKind::Recorder,            // r47:recorder
     ];
 
     /// Whether the menus and the picker offer it for a new insert: the older Reverb is kept
@@ -373,6 +378,7 @@ impl EffectKind {
             EffectKind::FragorSilicon => fx::fragor_pedal::NAME_KEYS[2], // r41:contract
             EffectKind::FragorFuzz => fx::fragor_pedal::NAME_KEYS[3], // r41:contract
             EffectKind::FragorMuff => fx::fragor_pedal::NAME_KEYS[4], // r41:contract
+            EffectKind::Recorder => fx::strip_rec::NAME_KEY, // r47:recorder
         }
     }
 
@@ -429,6 +435,7 @@ impl EffectKind {
             EffectKind::FragorSilicon => fx::fragor_pedal::params(2), // r41:contract
             EffectKind::FragorFuzz => fx::fragor_pedal::params(3), // r41:contract
             EffectKind::FragorMuff => fx::fragor_pedal::params(4), // r41:contract
+            EffectKind::Recorder => fx::strip_rec::params(), // r47:recorder
         }
     }
 
@@ -485,6 +492,7 @@ impl EffectKind {
             EffectKind::FragorSilicon => fx::fragor_pedal::SPARSE, // r41:contract
             EffectKind::FragorFuzz => fx::fragor_pedal::SPARSE, // r41:contract
             EffectKind::FragorMuff => fx::fragor_pedal::SPARSE, // r41:contract
+            EffectKind::Recorder => fx::strip_rec::SPARSE, // r47:recorder
         }
     }
 
@@ -562,6 +570,7 @@ impl EffectKind {
             EffectKind::FragorSilicon => fx::fragor_pedal::TAKES_SIDECHAIN, // r41:contract
             EffectKind::FragorFuzz => fx::fragor_pedal::TAKES_SIDECHAIN, // r41:contract
             EffectKind::FragorMuff => fx::fragor_pedal::TAKES_SIDECHAIN, // r41:contract
+            EffectKind::Recorder => fx::strip_rec::TAKES_SIDECHAIN, // r47:recorder
         }
     }
 
@@ -618,6 +627,7 @@ impl EffectKind {
             EffectKind::FragorSilicon => fx::fragor_pedal::TAKES_NOTES, // r41:contract
             EffectKind::FragorFuzz => fx::fragor_pedal::TAKES_NOTES, // r41:contract
             EffectKind::FragorMuff => fx::fragor_pedal::TAKES_NOTES, // r41:contract
+            EffectKind::Recorder => fx::strip_rec::TAKES_NOTES, // r47:recorder
             _ => false,
         }
     }
@@ -666,6 +676,7 @@ impl EffectKind {
             EffectKind::FragorSilicon => fx::fragor_pedal::CHOICES, // r41:contract
             EffectKind::FragorFuzz => fx::fragor_pedal::CHOICES, // r41:contract
             EffectKind::FragorMuff => fx::fragor_pedal::CHOICES, // r41:contract
+            EffectKind::Recorder => fx::strip_rec::CHOICES, // r47:recorder
             _ => &[],
         }
     }
@@ -712,6 +723,10 @@ pub struct EffectSpec {
     /// kind and for an empty list, and then not written. // fxc:comparatio
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refs: Option<Box<fx::comparatio::References>>,
+    /// The recorder's kept takes (ADR 0182; schema 102); `None` for every other kind and
+    /// for a recorder with none, and then not written. // r47:recorder
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub takes: Option<Box<fx::strip_rec::Takes>>,
 }
 
 impl EffectSpec {
@@ -734,6 +749,7 @@ impl EffectSpec {
             fractus: None, // fxa:contract
             cedo: None,    // fxb:contract
             refs: None,    // fxc:comparatio
+            takes: None,   // r47:recorder
         }
     }
 
@@ -749,6 +765,7 @@ impl EffectSpec {
             fractus: None, // fxa:contract
             cedo: None,    // fxb:contract
             refs: None,    // fxc:comparatio
+            takes: None,   // r47:recorder
         }
     }
 

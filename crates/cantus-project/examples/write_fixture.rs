@@ -2484,6 +2484,59 @@ fn main() {
             .apply(&mut p)
             .expect("schema 99's drum part");
     }
+    // r47:recorder — Schema 102 (ADR 0182): a recorder on the master (after the freeze
+    // above, which keys the strips), ten minutes of memory, with two kept takes — one played
+    // at bar 3, one played while the song was stopped, trimmed and raised 3.5 dB.
+    if upto >= 102 {
+        use cantus_core::fx::strip_rec::{RecTake, Takes};
+        let mut rec = p.make_effect(EffectKind::Recorder);
+        rec.spec.set("minutes", 10.0).expect("minutes");
+        let effect = rec.id;
+        let index = p.master.effects.len();
+        Command::InsertEffect {
+            strip: StripId::MASTER,
+            index,
+            slot: Box::new(rec),
+        }
+        .apply(&mut p)
+        .expect("schema 102's recorder");
+        let mut list = Vec::new();
+        for (i, frames) in [96_000u64, 48_000].into_iter().enumerate() {
+            let id = AudioSourceId(p.alloc_id());
+            Command::InsertAudioSource {
+                source: cantus_core::audio::AudioSource {
+                    id,
+                    name: format!("Toma {}", i + 1),
+                    path: format!("Audio/Toma {}.wav", i + 1),
+                    sample_rate: 48_000,
+                    channels: 2,
+                    frames,
+                    sha256: None,
+                    recorded: true,
+                },
+            }
+            .apply(&mut p)
+            .expect("a take's file");
+            let at = (i == 0).then_some(Ticks::beats(8));
+            list.push(RecTake::new(
+                i as u32,
+                id,
+                format!("Toma {}", i + 1),
+                at,
+                frames,
+            ));
+        }
+        list[1].first = 4_800;
+        list[1].end = 40_000;
+        list[1].gain_db = 3.5;
+        Command::SetRecTakes {
+            strip: StripId::MASTER,
+            effect,
+            takes: Some(Box::new(Takes { list, next: 2 })),
+        }
+        .apply(&mut p)
+        .expect("schema 102's takes");
+    }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")
