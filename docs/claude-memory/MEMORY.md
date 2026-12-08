@@ -91,7 +91,9 @@
 - [No quarantine without the cause hunted](feedback-no-quarantine-without-cause.md) — owner 2026-12-04: loop 30+ runs and probe same day; unexplained quarantine blocks the release (RELEASING L12)
 - [Decision: I integrate + publish beta.20](decision-r44-integrate-publish.md) — owner 2026-12-04: cantus-52 merges r44 branches and publishes beta.20 (ban on master/tags lifted for this release only)
 - [Round 44 integration: beta.20 published](round-44-integration.md) — 2026-12-05, tag on public 5eb4a8ed, private master cbfa01c1d; settings-overwrite bug fixed; next = round 45 (docs/next-session.md)
-- [Round 45: piano roll, Tympanum golden, displays, looks](round-45.md) — CLOSED 2026-12-06 on r45/integration (Win 9 160/0, Linux 9 118/0), not on master; beta.21 = owner's call; next = docs/next-session.md (round 46)
+- [Decision: publish beta.21](decision-r45-publish-beta21.md) — owner 2026-12-06: merge r45 to master + publish beta.21 (this release only), then round 46 in a new session
+- [Round 45: piano roll, Tympanum golden, displays, looks](round-45.md) — beta.21 PUBLISHED 2026-12-07 (tag db534193, public master fa077724, private 36749f58a); next = docs/next-session.md (round 46)
 - [Round 45: polish builder](round-45-polish.md) — C:\projects\daw-r45\polish; ADR 0175 rules + display checker, Tabula gestures, theme lock, light-ring/beside-graph settings; icons/Culmen/Nitor → looks
 - [Questions as an HTML page](feedback-questions-as-html.md) — owner 2026-12-05: pending questions/preferences go in a local page with pictures, my pick, radios and a copy-answers button
 - [Decision: cymbals need a new plan](decision-cymbals-new-plan.md) — owner 2026-12-06 told the struck ride apart every trial; tuning stopped, model 7 cymbals recorded; next-plan.md: calibrated perceptual judge, analysis by synthesis, von Kármán baked
+- [Round 46: input well, grooves, clip from selection](round-46.md) — CLOSED 2026-12-07 on r46/integration (Win 9 313/0, Linux 9 271/0), not on master; owner page r46/preguntas.html pending; next = docs/next-session.md (round 47)

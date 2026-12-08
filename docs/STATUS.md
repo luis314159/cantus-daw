@@ -1,15 +1,50 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-07 (**round 45 is published as 0.1.0-beta.21**: tag `v0.1.0-beta.21` on the public repo (`db534193`), release run 47887070510 green on Windows, Linux and macOS, 143 assets; rehearsal 47798960067; preflight `docs/releases/v0.1.0-beta.21.preflight.md`. Round 45 brought:
-- **The adaptive piano roll:** the playing profile, techniques per note, guitar and violin techniques tuned to recordings, the brush, the lane and the strum tool, tablature, the drum grid, score marks, MusicXML, the rhythmic tab staff, and the hosted technique map.
-- **Tympanum:** model 7's golden; its cymbals back to the recorded tables after the owner's blind test.
-- **The units' displays:** checker sweep at 0 findings.
-- **The FL study's looks:** as settings, with previews.)
+**Updated:** 2026-12-07 (**round 46 is integrated in `r46/integration`, not on master**: the mixer's input well, the drum-groove library and song blocks, *Clip from selection* with *Make… riser*. Round 45 is published as **0.1.0-beta.21**: tag `v0.1.0-beta.21` on the public repo (`db534193`), release run 47887070510 green on Windows, Linux and macOS; private master `36749f58a`, merged into `r46/integration`.)
 
-**Windows:** 9 160 pass, 0 fail, 236 ignored on `833987e03` (2026-12-06), package by package with cantus-ui in batches. Workspace clippy `-D warnings` is clean.
-**Linux (WSL):** 9 118 pass, 0 fail, 238 ignored on `833987e03` (2026-12-06, `tools/wsl/guarded.sh`); clippy `-D warnings` clean, the plug-ins without the editor too. `fmt --check` found four files the merges left unformatted (tools_music.rs, processor.rs, tab_load_review.rs, mixer.rs); formatted in the next commit, and `rustfmt --check` passes on all 381 Rust files the round touched.
+**Windows:** 9 313 pass, 0 fail, 236 ignored on `r46/integration` (2026-12-07), package by package with cantus-ui in batches: 9 310 and 3 failures on `98225c77d`, the three (cross-branch, one a user bug) fixed in the next commit and their binaries green. Built with `-D warnings`; clippy is the Linux check's.
+**Linux (WSL):** 9 271 pass, 0 fail, 238 ignored on `9e5d10ea7` (2026-12-07, `tools/wsl/guarded.sh`); clippy `-D warnings` clean, the plug-ins without the editor too. `fmt --check` found three `lib.rs` files the merges left unsorted; formatted in `9e5d10ea7`, and `rustfmt --check` passes on all 144 Rust files the round added or changed.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
+
+## The next session: what round 46 left
+
+Round 46 is merged in **`r46/integration`** (worktree `F:\projects\daw-r46\integration`).
+The account is `docs/round46/integration.md`; the builders' reports are `docs/round46/*.md`,
+with their pictures in the folders beside them.
+
+1. **Master and a release wait for the owner's word.** Beta.21's authorisation covered that
+   release only. When he asks: merge `r46/integration` to master, then follow
+   `docs/RELEASING.md` (rehearsal, preflight, tag). The macOS menu bar's *View ▸ Panels ▸*
+   submenu (AppKit, `cantus-launch`) compiles only on a Mac: the first macOS rehearsal is
+   its first build.
+2. **The owner's answers:** they are pending on `F:\projects\cantus-work\r46\preguntas.html`.
+   It holds the library's word (G1: «Grooves», with the feel relabelled «Swing»), the
+   looks, ADR 0180's questions, the new C10 (what the original does under a reverse, a tape
+   stop or a swell) and the drum blocks' D5/D6. Every look he likes beside the default
+   becomes a setting, with his pick as the default.
+3. **The owner's checks** (`docs/beta-checklist.md`, the four *Ronda 46* sections):
+   - his interface in the input menu, on ASIO and on WASAPI, and a band recording several
+     inputs at once;
+   - the Grooves panel by mouse, a saved groove across a restart, a `.mid` from another DAW;
+   - the drum blocks by ear;
+   - the riser and the five other generators on a real voice;
+   - the listening pages in `F:\projects\cantus-work\listen\`: `r46-grooves`,
+     `r46-drum-song` and `r46-clip-make`.
+4. **Not done this round:**
+   - **The recorder on the strip** (BACKLOG §6m item 48).
+   - **§6n's items 52–54:** the drummer tools (flam, drag, roll, note repeat, the hi-hat
+     lane), Tap2Find and a groove from audio, and a following drummer.
+   - **The input and the offset through MCP.** `set_track` sets gain, pan, mute and solo,
+     but not a strip's input or its ±100 ms offset. An agent cannot pick either today.
+   - **Not to be touched without the owner:** Tympanum's cymbals (the new plan,
+     `research/cymbals-model7/next-plan.md`) and the FL rematch.
+5. **Disk:**
+   - The r46 builders' worktrees (`F:\projects\daw-r46\{input-well,grooves,drum-song,clip-make}`)
+     and their targets go once master holds the round. The same holds for the r45
+     worktrees.
+   - Keep `F:\projects\video-work` and `F:\projects\daw-r42\integration`.
+   - Before a suite, ask every session on the machine (L11.6).
 
 ## The next session: what round 45 left
 
@@ -909,6 +944,41 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 46: the input well, drum grooves and song blocks, a clip from the selection (requested 2026-12-07)
+
+Its builders were input-well, grooves (×2), drum-song (×2) and clip-make; one session
+integrated them, merged each first delivery early and ran the integrated review mid-round.
+The account is `docs/round46/integration.md`.
+
+- **The mixer's input well** (ADR 0176, schema 97):
+  - the selected strip's input in its inspector and insert panel;
+  - one grouped input menu (stereo pairs, mono channels, taken inputs dimmed);
+  - the well on every strip as a setting, off by default;
+  - *Add inputs…* in one undo step;
+  - pickup before or after the effects;
+  - a per-strip offset of ±100 ms, planned by delay compensation.
+  
+  The integrator checked it on real drivers in duplex: WASAPI, and ASIO through FlexASIO
+  (`tools/input-well/`). That pass found and fixed a stale snapshot when recording began,
+  and an offset delay compensation did not count.
+- **The drum-groove library** (ADR 0178): 448 grooves of our own in 25 styles, CC0, with
+  names in both languages:
+  - the Grooves panel, with a looping preview through a drum track's chain;
+  - drag and drop to the arrangement and the piano roll;
+  - saved grooves;
+  - MIDI in and out, tested with outside bytes;
+  - MCP `find_grooves` and `place_groove`;
+  - one owner of the audition voice at a time.
+- **Drum programming by piece and by section** (ADR 0179, schema 99):
+  - strokes grouped under their piece;
+  - song blocks laid from the sections as linked clips, with *Vary* and *Fill every 4/8*;
+  - clips edited by hand are kept;
+  - one kit map shared with the panel.
+- ***Clip from selection* and *Make… riser*** (ADR 0180, schema 100, keymap 21): made clips
+  keep their source and settings and are re-rendered off the audio thread.
+  - Six generators: riser, reverse swell, downlifter, reverse, tape stop and stutter.
+  - 17 presets, plus the user's own.
 
 ## Round 45: the adaptive piano roll, Tympanum's golden, the units' displays (requested 2026-12-05)
 
