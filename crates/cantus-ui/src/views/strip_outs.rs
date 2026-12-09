@@ -44,13 +44,17 @@ pub fn current(p: &Project, strip: StripId) -> Target {
     }
 }
 
-/// The interface's name for its outputs' bands.
+/// The interface's name for its outputs' bands: the pictures' demo interface, else the
+/// open device's; a handle without a stream (it names itself `none`) says *Interface*.
 pub fn device_name(app: &CantusApp) -> String {
-    let n = app.engine.device_name.trim();
-    if n.is_empty() {
+    let named = match &app.audio_setup.demo {
+        Some(d) => d.device.trim().to_string(),
+        None => app.engine.device_name.trim().to_string(),
+    };
+    if named.is_empty() || named == "none" {
         t("inserts.out.device")
     } else {
-        n.to_string()
+        named
     }
 }
 

@@ -52,7 +52,7 @@ into a stereo pair or a mono channel of the interface besides the master or anot
   submenu: *Master*, the strips, then the interface's pairs and channels by name, the one
   played ticked, a taken one dimmed with the strip that takes it (sharing sums). The panel's
   list is fitted to the window and scrolls (a 32-output interface: ~50 rows), as the input
-  row's input list now is.
+  row's input list now is — `docs/round47/inserts/output-menu-32-{en,es}{,-paper}-200.png`.
 
 **The look** (§6, pending the owner's word): the mock-ups in `docs/round47/inserts/` — the
 panel growing slot by slot (*Grow*) with two-line (B) or labelled (A) input rows, and the

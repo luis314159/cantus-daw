@@ -52,6 +52,15 @@ fn the_output_submenu_lists_the_interfaces_outputs_and_ticks_the_one_played() {
         })
         .collect();
     assert_eq!(devices.len(), 4 + 8, "four pairs and eight channels");
+    // A handle without a stream names itself «none»: the bands say *Interface*.
+    let bands: Vec<&str> = e
+        .iter()
+        .filter_map(|x| match (&x.kind, &x.label) {
+            (Kind::Band, Label::Own(b)) => Some(b.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(bands, ["Interface · stereo", "Interface · mono"]);
     to_device(&mut app, s[0], DeviceOut::stereo(2));
     let e = entries_of(&v, &app, s[0]);
     assert_eq!(
