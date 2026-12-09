@@ -1755,9 +1755,23 @@ fn the_insert_panel_shows_the_selected_strips_inserts_and_opens_them() {
         at.left() > after.right(),
         "the panel is right of the strips"
     );
+    // Round 47 (ADR 0181 §6, the owner's N1 A): the slots grow, one empty slot after the
+    // chain, so a strip with one insert shows slot 2 as «Add an effect»; the ten fixed
+    // slots, named as places, are a look (inserts_looks_e2e).
     assert!(
-        texts.iter().any(|(t, _)| t == "Slot 10"),
-        "the empty slots named as places"
+        texts.iter().any(|(t, _)| t == "Add an effect") && texts.iter().any(|(t, _)| t == "2"),
+        "the growing empty slot: {texts:?}"
+    );
+    let panel = |t: &str| {
+        texts
+            .iter()
+            .filter(|(s, a)| s == t && a.left() > after.right())
+            .count()
+    };
+    assert_eq!(
+        (panel("Add an effect"), panel("3")),
+        (1, 0),
+        "one empty slot in the panel, not ten: {texts:?}"
     );
     r.click(at.center(), Modifiers::NONE);
     assert!(
