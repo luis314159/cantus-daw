@@ -96,5 +96,7 @@
 - [Round 45: polish builder](round-45-polish.md) — C:\projects\daw-r45\polish; ADR 0175 rules + display checker, Tabula gestures, theme lock, light-ring/beside-graph settings; icons/Culmen/Nitor → looks
 - [Questions as an HTML page](feedback-questions-as-html.md) — owner 2026-12-05: pending questions/preferences go in a local page with pictures, my pick, radios and a copy-answers button
 - [Decision: cymbals need a new plan](decision-cymbals-new-plan.md) — owner 2026-12-06 told the struck ride apart every trial; tuning stopped, model 7 cymbals recorded; next-plan.md: calibrated perceptual judge, analysis by synthesis, von Kármán baked
-- [Round 46: input well, grooves, clip from selection](round-46.md) — CLOSED 2026-12-07 on r46/integration (Win 9 313/0, Linux 9 271/0), not on master; owner page r46/preguntas.html pending; next = docs/next-session.md (round 47)
-- [Decision: publish beta.22](decision-r46-publish-beta22.md) — owner 2026-12-08: round 46 to master + publish beta.22 (this release only), then the round-47 prompt
+- [Design first, then code](feedback-design-first.md) — owner 2026-12-08: screens designed in a design tool, approved, then built and diffed; BACKLOG §6o 57–62 (drum grid, inserts, transport, arrangement buttons, mixer)
+- [Round 47: inserts, recorder, drummer](round-47.md) — started 2026-12-08 (cantus-33); contract d9d78f4ee; builders in C:\projects\daw-r47; beta.22 by cantus-49 meanwhile
+- [Round 46: input well, grooves, clip from selection](round-46.md) — beta.22 PUBLISHED 2026-12-09 (tag on public 098bb730, run 48218089084); Windows release suite split in test/test-ui; round 47 in session cantus-33
+- [Decision: publish beta.22](decision-r46-publish-beta22.md) — owner 2026-12-08: round 46 to master + publish beta.22 — DONE 2026-12-09; authorisation was this release only

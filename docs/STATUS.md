@@ -1,6 +1,6 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-07 (**round 46 is integrated in `r46/integration`, not on master**: the mixer's input well, the drum-groove library and song blocks, *Clip from selection* with *Make… riser*. Round 45 is published as **0.1.0-beta.21**: tag `v0.1.0-beta.21` on the public repo (`db534193`), release run 47887070510 green on Windows, Linux and macOS; private master `36749f58a`, merged into `r46/integration`.)
+**Updated:** 2026-12-09 (**round 46 is published as 0.1.0-beta.22**, with the owner's answers: the mixer's input row and well, the drum-groove library and song blocks, *Clip from selection* and *Make…*. Tag `v0.1.0-beta.22` on the public repo (`098bb730`), release run 48218089084 green on Windows, Linux and macOS, 143 files; private master `6c8c930ec` and this commit. The release's Windows suite now runs in two jobs at once (`test`, `test-ui`). Round 47 is under way in another session, cantus-33, on `r47/integration`.)
 
 **Windows:** 9 313 pass, 0 fail, 236 ignored on `r46/integration` (2026-12-07), package by package with cantus-ui in batches: 9 310 and 3 failures on `98225c77d`, the three (cross-branch, one a user bug) fixed in the next commit and their binaries green. Built with `-D warnings`; clippy is the Linux check's.
 **Linux (WSL):** 9 271 pass, 0 fail, 238 ignored on `9e5d10ea7` (2026-12-07, `tools/wsl/guarded.sh`); clippy `-D warnings` clean, the plug-ins without the editor too. `fmt --check` found three `lib.rs` files the merges left unsorted; formatted in `9e5d10ea7`, and `rustfmt --check` passes on all 144 Rust files the round added or changed.
@@ -9,15 +9,21 @@ Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
 ## The next session: what round 46 left
 
-Round 46 is merged in **`r46/integration`** (worktree `F:\projects\daw-r46\integration`).
+Round 46 is on master and published as 0.1.0-beta.22. It was integrated in **`r46/integration`** (worktree `F:\projects\daw-r46\integration`).
 The account is `docs/round46/integration.md`; the builders' reports are `docs/round46/*.md`,
 with their pictures in the folders beside them.
 
-1. **Master and a release wait for the owner's word.** Beta.21's authorisation covered that
-   release only. When he asks: merge `r46/integration` to master, then follow
-   `docs/RELEASING.md` (rehearsal, preflight, tag). The macOS menu bar's *View ▸ Panels ▸*
-   submenu (AppKit, `cantus-launch`) compiles only on a Mac: the first macOS rehearsal is
-   its first build.
+1. **Beta.22 is out** (2026-12-09; `docs/releases/v0.1.0-beta.22.preflight.md`):
+   - two rehearsals. The first (48071690735) passed every test and failed in the workflow:
+     Linux's runner ran out of disk saving the Rust cache, and Windows's test step took 255
+     of the 360 minutes GitHub allows. `4fdba1f42` split the Windows suite in two jobs and
+     frees Linux's test programs after its suite. The second (48149837555) was green.
+   - **Open for the next release:** macOS's whole job took 327 of 360 minutes and Linux's
+     280. Split their suites as well, or reuse the rehearsal's result in the tagged run
+     (RELEASING, "How the suite runs" 1 and 2; BACKLOG §8).
+   - The publishing authorisation covered beta.22 only.
+   - The macOS bar's *View ▸ Panels ▸* submenu compiled for the first time in the
+     rehearsals; nobody has opened it on a real Mac.
 2. **The owner's answers** came on 2026-12-07 and are applied (`docs/round46/owner-answers.md`,
    and a section at the end of each of ADRs 0176, 0178, 0179 and 0180):
    - the library is «Grooves» and the clip's timing feel «Swing» (strings and manual);
@@ -45,10 +51,11 @@ with their pictures in the folders beside them.
    - **Not to be touched without the owner:** Tympanum's cymbals (the new plan,
      `research/cymbals-model7/next-plan.md`) and the FL rematch.
 5. **Disk:**
-   - The r46 builders' worktrees (`F:\projects\daw-r46\{input-well,grooves,drum-song,clip-make}`)
-     and their targets go once master holds the round. The same holds for the r45
-     worktrees.
-   - Keep `F:\projects\video-work` and `F:\projects\daw-r42\integration`.
+   - The r46 builders' worktrees are gone. What is left of the integration
+     (`F:\projects\daw-r46\integration`, `F:\projects\daw-r46\targets`,
+     `C:\projects\daw-r46\targets`) goes once round 47 has its own integration worktree.
+   - Keep `F:\projects\video-work` and `F:\projects\daw-r42\integration`, and the
+     `downloads` folders.
    - Before a suite, ask every session on the machine (L11.6).
 
 ## The next session: what round 45 left

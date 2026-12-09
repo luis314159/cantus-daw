@@ -1,8 +1,9 @@
 # Prompt para la próxima sesión (ronda 47)
 
-*Escrito el 2026-12-07 al cerrar la integración de la ronda 46. La ronda está en la rama
-`r46/integration` (worktree `F:\projects\daw-r46\integration`), **no en master**: master y un
-release esperan la palabra del dueño. La ronda 46 trajo:*
+*Escrito el 2026-12-09, al publicar el beta.22. La ronda 46 está en master y salió como
+**0.1.0-beta.22** (etiqueta `v0.1.0-beta.22` en cantus-daw, `098bb730`), con las respuestas del
+dueño aplicadas. La ronda 47 ya empezó en la sesión cantus-33 (`r47/integration`): este prompt
+es para quien la retome. La ronda 46 trajo:*
 
 - *el pozo de entrada del mixer: la entrada en el inspector, un menú agrupado, el pozo en cada
   canal como ajuste, la toma antes o después de los efectos y un desfase de ±100 ms por canal,
@@ -10,7 +11,7 @@ release esperan la palabra del dueño. La ronda 46 trajo:*
 - *una biblioteca propia de 448 grooves de batería en 25 estilos (CC0), el panel Grooves y los
   grooves guardados;*
 - *la batería por pieza y por secciones: bloques de canción con Variar y Fill cada 4/8;*
-- *Clip de la selección y Hacer… riser, con seis generadores que recuerdan su fuente.*
+- *Clip de la selección y Crear… riser, con seis generadores que recuerdan su fuente.*
 
 *El dueño delega las decisiones con el criterio de la excelencia
 (`decision-owner-delegates-excellence`). Copia el bloque de abajo tal cual en una sesión nueva de
@@ -33,17 +34,21 @@ Lee primero:
 
 Busca la excelencia (Colosenses 3:23). Escríbeme en español.
 
-## 1. Primero: las respuestas del dueño y master
+## 1. Primero: lo que dejó el beta.22
 
-- **Sus respuestas** a la página de la ronda 46 llegaron el 2026-12-07 y ya están aplicadas en
-  `r46/integration` (`docs/round46/owner-answers.md`): «Grooves» para la biblioteca y
-  «Swing» para el feel, el título «Crear…», y los clips hechos donde suena la selección
-  empiezan silenciados. Lo demás quedó como estaba construido.
-- **Master y el beta.22:** solo cuando el dueño lo pida. Entonces mergea `r46/integration` a
-  master y sigue `docs/RELEASING.md` (ensayo, preflight, etiqueta). El submenú *Ver ▸
-  Paneles ▸* de la barra de macOS (AppKit, `cantus-launch`) solo compila en un Mac: el primer
-  ensayo de macOS es su primera compilación.
-- Sus pruebas están en `docs/beta-checklist.md`, en las cuatro secciones *Ronda 46*.
+- **Las respuestas del dueño** a la página de la ronda 46 ya están en master
+  (`docs/round46/owner-answers.md`): «Grooves» para la biblioteca y «Swing» para el feel, el
+  título «Crear…», y los clips creados donde suena la selección empiezan silenciados.
+- **Sus pruebas** están en `docs/beta-checklist.md`: las cuatro secciones *Ronda 46* y la
+  actualización dentro de la app de beta.21 a beta.22 (L9). Son suyas; no las marques tú.
+- **La autorización para publicar** cubrió el beta.22, no los siguientes. No toques master,
+  etiquetas ni el repositorio público sin que el dueño lo pida.
+- El submenú *Ver ▸ Paneles ▸* de la barra de macOS compiló por primera vez en el ensayo del
+  beta.22; nadie lo ha abierto en una Mac real.
+- **Para el próximo release:** en el beta.22, el trabajo de macOS tardó 327 de los 360 minutos
+  que permite GitHub, y el de Linux 280. Parte también sus suites, como ya se partió la de
+  Windows (`test` y `test-ui`), o reutiliza el resultado del ensayo en la corrida etiquetada
+  (`docs/RELEASING.md`, «How the suite runs» 1 y 2).
 
 ## 2. La ronda 47: tres frentes, en este orden
 
@@ -55,7 +60,7 @@ Busca la excelencia (Colosenses 3:23). Escríbeme en español.
    preguntó si esa fila «busca la excelencia»: todavía no, por esas cuatro cosas.
 2. **El grabador en el canal** (BACKLOG §6m, punto 48): un efecto que graba lo que llega a su
    ranura y deja pasar el sonido intacto (prueba nula al bit), siempre escuchando los últimos
-   minutos, con su forma de onda, recorte, normalizar y un *Hacer…* del punto 47.
+   minutos, con su forma de onda, recorte, normalizar y un *Crear…* del punto 47.
 3. **Las herramientas del baterista** (BACKLOG §6n, punto 52): flam, drag, roll y ruff como
    técnicas del perfil de batería, repetición de nota, humanizar y swing por fila, y un carril
    de apertura del hi-hat. Maqueta primero lo que se vea y espera el visto bueno del dueño.
@@ -104,5 +109,8 @@ Los puntos 53 y 54 (Tap2Find, el baterista que acompaña) quedan para después.
   - `F:\projects\video-work`. El dueño: «No borres los videos! aun no los subo».
   - `F:\projects\daw-r42\integration`;
   - las carpetas `listen` y `downloads`.
-- Los worktrees de `F:\projects\daw-r45` y de `F:\projects\daw-r46` (los constructores) se
-  borran solo cuando master ya tenga la ronda 46.
+- La ronda 46 ya está en master: sus constructores no tienen worktree. Del integrador quedan
+  `F:\projects\daw-r46\integration` y su `targets/`; bórralos cuando la ronda 47 tenga su
+  propio worktree de integración. Las carpetas `downloads` se conservan.
+- Empieza la ronda 47 desde master (`git worktree add -b r47/contract ../daw-r47/integration
+  master`), no desde `r46/integration`.
