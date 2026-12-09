@@ -454,7 +454,8 @@ fn icon_menu(app: &mut CantusApp, ui: &mut egui::Ui, id: TrackId) -> bool {
     }
 }
 
-/// A copy of a track under it: its clips with fresh ids, its lanes' targets its own.
+/// A copy of a track under it: its clips with fresh ids, its lanes' targets its own, its
+/// drum feel (r47:drummer).
 pub fn duplicate(app: &mut CantusApp, id: TrackId) {
     let Some(src) = app.project().track(id).cloned() else {
         return;
@@ -488,10 +489,31 @@ pub fn duplicate(app: &mut CantusApp, id: TrackId) {
             n
         })
         .collect();
-    if app.exec(Command::InsertTrack {
+    let insert = Command::InsertTrack {
         index,
         track: Box::new(tr),
-    }) {
+    };
+    // r47:drummer — its drum rows' feel goes with it, in the same undo step (ADR 0183): the
+    // copy plays as the original does.
+    let feel = cantus_core::drumfeel::feel_of(app.project(), id).map(|f| {
+        let mut f = f.clone();
+        f.track = new_id;
+        f
+    });
+    let cmd = match feel {
+        Some(f) => Command::Batch {
+            label_key: "cmd.insert_track".into(),
+            commands: vec![
+                insert,
+                Command::SetDrumFeel {
+                    track: new_id,
+                    feel: Some(Box::new(f)),
+                },
+            ],
+        },
+        None => insert,
+    };
+    if app.exec(cmd) {
         app.select_track(new_id);
     }
 }

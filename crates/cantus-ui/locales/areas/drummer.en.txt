@@ -9,14 +9,6 @@ drummer.band.rudiments = Rudiments
 drummer.value.grace = {v} ms before
 drummer.value.rate = {v} a beat
 
-# The mock-up's words (checkpoint 1): how each tool reads.
-drummer.mock.look_a = A · the strokes where they sound
-drummer.mock.look_b = B · the score's sign
-drummer.mock.rows_a = A · numbers beside the keys
-drummer.mock.rows_b = B · knobs beside the keys
-drummer.mock.lane_a = A · a lane under the grid
-drummer.mock.lane_b = B · shaded in the hi-hat's row
-
 # Note repeat.
 drummer.repeat = Repeat
 drummer.repeat.off = Repeat off

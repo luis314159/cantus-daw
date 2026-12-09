@@ -725,3 +725,196 @@ fn a_pedal_played_live_reaches_tympanum_as_the_same_pedal_recorded() {
         None
     );
 }
+
+/// `p` played from `from` by a stand-in registered as `kind` (a Tympanum track plays its
+/// figures: the compile reads the spec), in blocks of `block` for `total` samples; `swap_at`
+/// sends the same snapshot again at that sample, as an edit under a playing transport does.
+fn logged(
+    p: &Project,
+    kind: InstrumentKind,
+    from: Ticks,
+    block: usize,
+    total: usize,
+    swap_at: Option<usize>,
+) -> Log {
+    let log = Arc::new(Mutex::new(Log::default()));
+    let (mut tx, rx_engine) = rtrb::RingBuffer::<EngineMessage>::new(64);
+    let (tx_engine, mut rx) = rtrb::RingBuffer::<EngineEvent>::new(4096);
+    let mut proc = Processor::without_midi(SR, rx_engine, tx_engine);
+    let mut s = Snapshot::compile(p, 1);
+    s.metronome = false;
+    let s = Arc::new(s);
+    tx.push(EngineMessage::AddInstrument(Box::new(NativeUnit {
+        track: p.tracks[0].id,
+        kind: UnitKind::Native(kind),
+        serial: 1,
+        unit: Box::new(Kit {
+            log: log.clone(),
+            at: 0,
+        }),
+        automation: Default::default(),
+    })))
+    .unwrap();
+    tx.push(EngineMessage::SetSnapshot(s.clone())).unwrap();
+    tx.push(EngineMessage::Seek(from)).unwrap();
+    tx.push(EngineMessage::Play).unwrap();
+    let mut done = 0;
+    while done < total {
+        let mut n = block.min(total - done);
+        if let Some(at) = swap_at.filter(|&a| a > done) {
+            n = n.min(at - done);
+        }
+        if swap_at == Some(done) {
+            tx.push(EngineMessage::SetSnapshot(s.clone())).unwrap();
+        }
+        let mut buf = vec![0f32; n * 2];
+        proc.process(&mut buf, 2);
+        done += n;
+        while rx.pop().is_ok() {}
+    }
+    let out = std::mem::take(&mut *log.lock().unwrap());
+    out
+}
+
+/// The samples where `key` was struck.
+fn struck(log: &Log, key: u8) -> Vec<u64> {
+    log.ons.iter().filter(|o| o.1 == key).map(|o| o.0).collect()
+}
+
+#[test]
+fn a_tympanum_flam_sounds_when_play_starts_on_it_and_on_every_pass_of_a_loop() {
+    // The studio kit's flam (its figure on key 91) on beat 1 at 120 BPM.
+    let beat = 24_000u64;
+    let lead = (f64::from(rudiment::play::TYMPANUM_FLAM_LEAD_MS) / 1000.0 * SR).round() as u64;
+    let p = groove(tympanum(), Some(NoteTech::of(tech::FLAM)));
+    let kind = InstrumentKind::AcousticDrums;
+    // From the top: the figure starts its lead before the beat.
+    let top = struck(&logged(&p, kind, Ticks::ZERO, 256, 2 * 24_000, None), 91);
+    assert_eq!(top.len(), 1, "{top:?}");
+    // To the tick the figure's start rounds to (a tick is 25 samples at 120 BPM).
+    assert!(top[0].abs_diff(beat - lead) <= 25, "{top:?}");
+    // Play started on the note: the figure sounds at once (it was skipped).
+    for block in [256, 37] {
+        let on = struck(&logged(&p, kind, Ticks::beats(1), block, 24_000, None), 91);
+        assert_eq!(on, [0], "block {block}");
+    }
+    // A loop of beats 1–2 entered from the top: once early on the way in, then at the start
+    // of every pass after the wrap.
+    let mut l = p.clone();
+    l.loop_enabled = true;
+    l.loop_region = Some(LoopRegion {
+        start: Ticks::beats(1),
+        end: Ticks::beats(3),
+    });
+    let passes = |block| {
+        struck(
+            &logged(&l, kind, Ticks::ZERO, block, 5 * 24_000 + 100, None),
+            91,
+        )
+    };
+    let got = passes(256);
+    assert_eq!(got.len(), 3, "{got:?}");
+    assert!(got[0].abs_diff(beat - lead) <= 25, "{got:?}");
+    assert_eq!(&got[1..], [3 * beat, 5 * beat], "every pass after the wrap");
+    assert_eq!(got, passes(37), "block-size independent");
+    // An edit while it plays (the snapshot sent again just after the figure sounded, before
+    // its beat) takes nothing up twice.
+    let swapped = struck(
+        &logged(
+            &p,
+            kind,
+            Ticks::ZERO,
+            256,
+            2 * 24_000,
+            Some((beat - lead / 2) as usize),
+        ),
+        91,
+    );
+    assert_eq!(swapped, top, "an edit does not strike it again");
+}
+
+#[test]
+fn a_hit_pulled_early_sounds_from_its_beat_and_a_kick_on_tick_zero_at_every_seed() {
+    let beat = 24_000u64;
+    let kind = InstrumentKind::Sampler;
+    for seed in 0..24 {
+        let mut p = groove(sampler(), Some(NoteTech::of(tech::FLAM)));
+        let mut kick = RowFeel::new(36);
+        kick.timing_ms = drumfeel::MAX_TIMING_MS;
+        kick.seed = seed;
+        let mut snare = RowFeel::new(38);
+        snare.timing_ms = drumfeel::MAX_TIMING_MS;
+        snare.seed = seed;
+        let feel = DrumFeel::new(p.tracks[0].id).with_row(kick).with_row(snare);
+        set_feel(&mut p, feel);
+        // From the top (as an export renders): the kick on tick 0 sounds, every seed.
+        let top = logged(&p, kind, Ticks::ZERO, 256, 2 * 24_000, None);
+        let k = struck(&top, 36);
+        let late = (f64::from(drumfeel::MAX_TIMING_MS) / 1000.0 * SR) as u64;
+        assert!(
+            k.len() == 1 && k[0] <= late,
+            "seed {seed}: the kick at the start {k:?}"
+        );
+        let snares: Vec<(u64, u8)> = top
+            .ons
+            .iter()
+            .filter(|o| o.1 == 38)
+            .map(|o| (o.0, o.2))
+            .collect();
+        assert_eq!(snares.len(), 2, "seed {seed}: {snares:?}");
+        // From the snare's beat: its stroke sounds — at once if it was pulled early — and
+        // its grace only if it falls after the start.
+        let from = logged(&p, kind, Ticks::beats(1), 256, 24_000, None);
+        let got: Vec<(u64, u8)> = from
+            .ons
+            .iter()
+            .filter(|o| o.1 == 38)
+            .map(|o| (o.0, o.2))
+            .collect();
+        let main = snares[1];
+        let want_main = main.0.saturating_sub(beat);
+        assert!(
+            got.iter()
+                .any(|g| g.1 == main.1 && g.0.abs_diff(want_main) <= 1),
+            "seed {seed}: the stroke from its beat {got:?} (top {snares:?})"
+        );
+        let grace_after = snares[0].0 >= beat;
+        assert_eq!(
+            got.len(),
+            1 + usize::from(grace_after),
+            "seed {seed}: {got:?}"
+        );
+    }
+}
+
+#[test]
+fn cantus_graces_before_a_start_are_not_heard_and_its_stroke_is() {
+    // A flam on a plain kit: grace 30 ms early, stroke on the beat. From the beat, and on
+    // every pass of a loop starting there, the stroke alone.
+    let beat = 24_000u64;
+    let p = groove(sampler(), Some(NoteTech::of(tech::FLAM)));
+    let kind = InstrumentKind::Sampler;
+    let from = logged(&p, kind, Ticks::beats(1), 256, 24_000, None);
+    assert_eq!(struck(&from, 38), [0]);
+    let mut l = p.clone();
+    l.loop_enabled = true;
+    l.loop_region = Some(LoopRegion {
+        start: Ticks::beats(1),
+        end: Ticks::beats(3),
+    });
+    let got = struck(
+        &logged(&l, kind, Ticks::ZERO, 256, 5 * 24_000 + 100, None),
+        38,
+    );
+    let lead = (0.030 * SR) as u64;
+    assert_eq!(got.len(), 4, "{got:?}");
+    assert!(
+        got[0].abs_diff(beat - lead) <= 25,
+        "the grace on the way in {got:?}"
+    );
+    assert_eq!(
+        &got[1..],
+        [beat, 3 * beat, 5 * beat],
+        "then the stroke alone"
+    );
+}

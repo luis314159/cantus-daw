@@ -190,3 +190,121 @@ fn on_tympanum_the_feels_map_is_the_e_kits_scale_and_tympanum_keeps_its_own() {
     // The kit's own output stays Tympanum's: the feel's map is not sent to it.
     assert_eq!(hat_map(&track, Some(&feel)), None);
 }
+
+/// A one-track project at 120 BPM: `notes` (start, key, technique) of a sixteenth each.
+fn kit_song(
+    inst: crate::instrument::InstrumentSpec,
+    notes: &[(Ticks, u8, Option<crate::play_profile::NoteTech>)],
+) -> crate::model::Project {
+    let mut p = crate::model::Project::new("kit");
+    p.tempo_bpm = 120.0;
+    let mut t = p.make_track("Drums");
+    t.instrument = inst;
+    let mut c = p.make_clip("Groove", Ticks::ZERO, Ticks::beats(4));
+    for &(at, key, tq) in notes {
+        let mut n = p.make_note(at, Ticks(crate::time::PPQ / 4), key, 100);
+        n.tech = tq;
+        c.notes.push(n);
+    }
+    t.clips.push(c);
+    p.tracks.push(t);
+    p
+}
+
+fn tympanum() -> crate::instrument::InstrumentSpec {
+    let mut s = crate::inst::NativeSpec::new(crate::InstrumentKind::AcousticDrums);
+    s.set_text(crate::inst::tympanum::KIT_KEY, Some("model:studio".into()))
+        .unwrap();
+    crate::instrument::InstrumentSpec::Native(s)
+}
+
+#[test]
+fn a_stroke_written_at_a_start_that_sounds_before_it_is_taken_up_there() {
+    use crate::play_profile::{tech, NoteTech};
+    let beat = Ticks::beats(1);
+    // Tympanum's flam: one event, its figure, 23 ms before the note it carries.
+    let p = kit_song(tympanum(), &[(beat, 38, Some(NoteTech::of(tech::FLAM)))]);
+    let s = crate::snapshot::Snapshot::compile(&p, 1);
+    let t = &s.tracks[0];
+    let on = t.events.iter().position(|e| e.is_on()).unwrap();
+    assert!(t.events[on].tick < beat, "the figure starts early");
+    assert_eq!(t.pulled, [(on as u32, beat)], "written on the note");
+    assert_eq!(
+        t.first_event_at_or_after(beat),
+        on + 1,
+        "the old lookup missed it"
+    );
+    assert_eq!(
+        t.first_event_due_from(beat),
+        on,
+        "a start on the note takes it up"
+    );
+    assert_eq!(
+        t.first_event_due_from(beat + Ticks(1)),
+        on + 1,
+        "after it: not again"
+    );
+    assert_eq!(t.first_event_due_from(Ticks::ZERO), 0);
+    // Cantus's own flam on a plain kit: the grace is written before the stroke, so a start
+    // on the stroke plays the stroke alone — and no list is kept (nothing sounds early).
+    let sampler = crate::instrument::InstrumentSpec::Native(crate::inst::NativeSpec::new(
+        crate::InstrumentKind::Sampler,
+    ));
+    let p = kit_song(
+        sampler.clone(),
+        &[(beat, 38, Some(NoteTech::of(tech::FLAM)))],
+    );
+    let s = crate::snapshot::Snapshot::compile(&p, 1);
+    let t = &s.tracks[0];
+    assert!(t.pulled.is_empty());
+    let from = t.first_event_due_from(beat);
+    assert_eq!(t.events[from].tick, beat, "the stroke, not its grace");
+    // A grace that would fall before the song's start is not played; its stroke is.
+    let p = kit_song(
+        sampler.clone(),
+        &[(Ticks::ZERO, 38, Some(NoteTech::of(tech::DRAG)))],
+    );
+    let s = crate::snapshot::Snapshot::compile(&p, 1);
+    let ons: Vec<_> = s.tracks[0].events.iter().filter(|e| e.is_on()).collect();
+    assert_eq!(ons.len(), 1, "{ons:?}");
+    assert_eq!(ons[0].tick, Ticks::ZERO);
+    // A humanised kick on tick 0 never goes before it, at any seed; one pulled early
+    // elsewhere is taken up by a start where it was written, a grace before it is not.
+    for seed in 0..64 {
+        let mut p = kit_song(
+            sampler.clone(),
+            &[
+                (Ticks::ZERO, 36, None),
+                (beat, 38, Some(NoteTech::of(tech::FLAM))),
+            ],
+        );
+        let mut kick = RowFeel::new(36);
+        kick.timing_ms = MAX_TIMING_MS;
+        kick.seed = seed;
+        let mut snare = RowFeel::new(38);
+        snare.timing_ms = MAX_TIMING_MS;
+        snare.seed = seed;
+        let feel = DrumFeel::new(p.tracks[0].id).with_row(kick).with_row(snare);
+        p.drum_feel.push(feel);
+        let s = crate::snapshot::Snapshot::compile(&p, 1);
+        let t = &s.tracks[0];
+        assert!(
+            t.events.iter().all(|e| e.tick >= Ticks::ZERO),
+            "seed {seed}"
+        );
+        let from = t.first_event_due_from(beat);
+        let at = |v: u8| {
+            t.events
+                .iter()
+                .position(|e| e.is_on() && e.pitch == 38 && e.velocity == v)
+                .unwrap()
+        };
+        let (main, grace) = (at(100), at(45));
+        assert!(main >= from, "seed {seed}: the stroke plays from its beat");
+        assert_eq!(
+            grace >= from,
+            t.events[grace].tick >= beat,
+            "seed {seed}: its grace only when it falls after the start"
+        );
+    }
+}

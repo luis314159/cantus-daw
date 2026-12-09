@@ -83,7 +83,7 @@ impl Processor {
                 }
                 EngineMessage::Play => {
                     if !self.transport.is_playing() {
-                        self.reseek_events();
+                        self.reseek_events_to_play(); // r47:drummer
                         self.auto_jumped(); // fx/final: a start snaps what lanes drive
                         self.snap_idle_synths(); // fx/final: and an idle Firmus's glides
                         self.transport.play();
@@ -99,7 +99,7 @@ impl Processor {
                 EngineMessage::Seek(tick) => {
                     self.release_all();
                     self.transport.seek(tick);
-                    self.reseek_events();
+                    self.reseek_events_to_play(); // r47:drummer
                     self.auto_jumped(); // fx/final
                     self.played = 0;
                 }
@@ -107,7 +107,7 @@ impl Processor {
                 EngineMessage::SeekFrac(tick) => {
                     self.release_all();
                     self.transport.seek_f64(tick);
-                    self.reseek_events();
+                    self.reseek_events_to_play(); // r47:drummer
                     self.auto_jumped(); // fx/final
                     self.played = 0;
                 }

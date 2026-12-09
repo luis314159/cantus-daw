@@ -26,7 +26,7 @@ fn strokes(t: &Track, tempo: &TempoMap, pitch: u8, techs: Option<NoteTech>) -> V
         Ticks(960),
         NoteId(7),
         techs,
-        &mut |at, p, v, tag, len, tq| got.push((at.0, p, v, tag.0, len.0, tq)),
+        &mut |at, p, v, tag, len, tq, _| got.push((at.0, p, v, tag.0, len.0, tq)),
     );
     got
 }
