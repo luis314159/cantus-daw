@@ -8,7 +8,8 @@
 //! slot after them, so the chain grows one slot at a time as FL's does; past the panel's
 //! height the list scrolls (the wheel, a scrollbar), and a slot just filled scrolls the
 //! next empty one into sight. How many empty slots show is a look choice ([`Slots`]): the
-//! used ones and one (*Grow*), or ten until they fill (the panel before round 47).
+//! used ones and one (*Grow*), or ten until they fill (the panel before round 47) — or none:
+//! the chain only in the inspector, and in the panel one row that says so and shows it.
 
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
@@ -34,16 +35,22 @@ pub enum Slots {
     Grow,
     /// Ten slots until they fill, then one more each time (the panel before round 47).
     Ten,
+    /// No slots in the panel: the chain is listed only in the inspector, and the panel says
+    /// so in one row that shows the inspector (the owner's third option, 2026-12-08).
+    Inspector,
 }
 
 impl Slots {
-    pub const ALL: [Slots; 2] = [Slots::Grow, Slots::Ten];
+    /// In the owner's order: A, B, and the third option.
+    pub const ALL: [Slots; 3] = [Slots::Grow, Slots::Ten, Slots::Inspector];
 
-    /// The slots shown for a chain of `n` inserts: always one empty slot to fill.
+    /// The slots shown for a chain of `n` inserts: always one empty slot to fill (none when
+    /// the chain is the inspector's only).
     pub fn shown(self, n: usize) -> usize {
         match self {
             Slots::Grow => n + 1,
             Slots::Ten => (n + 1).max(TEN),
+            Slots::Inspector => 0,
         }
     }
 }
@@ -58,6 +65,16 @@ thread_local! {
 /// Where slot `i` (0-based) was drawn last frame, as much of it as the list showed.
 pub fn slot_rect(i: usize) -> Option<Rect> {
     DRAWN.with(|d| d.borrow().iter().find(|x| x.0 == i).map(|x| x.1))
+}
+
+thread_local! {
+    /// Where the *Inspector* look's row was drawn last frame.
+    static NOTE: std::cell::Cell<Option<Rect>> = const { std::cell::Cell::new(None) };
+}
+
+/// Where the *Inspector* look's row («3 inserts, in the inspector») was drawn last frame.
+pub fn note_rect() -> Option<Rect> {
+    NOTE.with(|n| n.get())
 }
 
 /// The list's scroll, in points from its top, and the chain's length it was last drawn
@@ -139,7 +156,8 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
     );
     // r47:inserts - as many slots as the chain needs, and one empty one; the list scrolls.
     let n = effects.len();
-    let count = super::owner_look_more::insert_slots().shown(n);
+    let look = super::owner_look_more::insert_slots();
+    let count = look.shown(n);
     let pitch = (ROW + 2.0) * k;
     let content = count as f32 * pitch;
     let over = content > list.height() + 0.5;
@@ -248,7 +266,26 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
         });
     }
     DRAWN.with(|d| *d.borrow_mut() = drawn);
-    let grow = super::owner_look_more::insert_slots() == Slots::Grow;
+    let grow = look == Slots::Grow;
+    // The *Inspector* look: one row where the slots begin, saying how many inserts there are
+    // and where; a click shows the inspector.
+    let note = (look == Slots::Inspector).then(|| {
+        let r = Rect::from_min_max(
+            pos2(list.left() + 6.0 * k, list.top()),
+            pos2(list.right() - 6.0 * k, list.top() + ROW * k),
+        );
+        let resp = ui.interact(r, egui::Id::new("mixer-insert-inspector"), Sense::click());
+        if resp.hovered() {
+            crate::kit::hint::set_text(
+                ui.ctx(),
+                &t("inserts.in_inspector.tip"),
+                "",
+                crate::kit::hint::Caps::NONE,
+            );
+        }
+        (r, resp.hovered(), resp.clicked())
+    });
+    NOTE.with(|c| c.set(note.map(|x| x.0)));
     let painter = ui.painter().clone();
     with_brush(&painter, |b| {
         b.register(
@@ -387,6 +424,42 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
             }
         }
     });
+    if let Some((r, hovered, _)) = note {
+        let words = match n {
+            0 => t("inserts.in_inspector.none"),
+            1 => t("inserts.in_inspector.one"),
+            _ => tf("inserts.in_inspector.many", &[("n", &format!("{n}"))]),
+        };
+        with_brush(&painter, |b| {
+            let m = light::Material::of(&s.t);
+            let base = shade(s.t.panel, -0.015);
+            light::chip(b, r, s.r(3.0), base, &m, hovered);
+            let ink = if hovered { s.t.text } else { s.t.text_dim };
+            let _ = text::paint(
+                b,
+                r.shrink2(vec2(8.0 * k, 0.0)),
+                &Text::new(&words, Role::Body, ink).align(Align2::LEFT_CENTER),
+                s.tk(),
+            );
+            // The way there: a chevron at the row's end.
+            let c = pos2(r.right() - 9.0 * k, r.center().y);
+            let a = 3.0 * k;
+            b.segment(
+                pos2(c.x - a * 0.5, c.y - a),
+                pos2(c.x + a * 0.5, c.y),
+                1.2 * k,
+                ink,
+                false,
+            );
+            b.segment(
+                pos2(c.x + a * 0.5, c.y),
+                pos2(c.x - a * 0.5, c.y + a),
+                1.2 * k,
+                ink,
+                false,
+            );
+        });
+    }
     // r47:inserts - the scrollbar over the slots (a drag moves the list next frame).
     if let Some(br) = bar {
         let mut start = sc.off / content.max(1.0);
@@ -449,6 +522,9 @@ pub fn panel(app: &mut CantusApp, ui: &mut Ui, rect: Rect) {
     }
     // r47:inserts - an insert opens its editor; an empty slot opens the device picker on
     // the effects, and what is picked lands at the chain's end (the empty slot).
+    if note.is_some_and(|x| x.2) {
+        app.show_pane(super::workspace::Pane::Inspector);
+    }
     if let Some(i) = clicked {
         match effects.get(i) {
             Some((fx, _, _, _)) => app.open_effect_editor(host, *fx),

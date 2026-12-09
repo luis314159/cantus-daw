@@ -285,6 +285,9 @@ pub fn settings_rows(
         let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
             shi::insert_slots(p, r, s, Slots::Ten)
         };
+        let c = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+            shi::insert_slots(p, r, s, Slots::Inspector)
+        };
         let now = Slots::ALL
             .iter()
             .position(|x| *x == m.insert_slots)
@@ -303,24 +306,27 @@ pub fn settings_rows(
                     key: "inserts.look.slots.ten",
                     paint: &b,
                 },
+                Choice {
+                    key: "inserts.look.slots.inspector",
+                    paint: &c,
+                },
             ],
-            PIC,
+            shi::SLOTS,
         ) {
             next.more.insert_slots = Slots::ALL[i];
         }
+        // In the owner's order (2026-12-08): A two lines, B labelled, C one line.
+        const ROWS: [RowLook; 3] = [RowLook::Lines, RowLook::Labelled, RowLook::Compact];
         let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
-            shi::input_row(p, r, s, RowLook::Compact)
+            shi::input_row(p, r, s, ROWS[0])
         };
         let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
-            shi::input_row(p, r, s, RowLook::Lines)
+            shi::input_row(p, r, s, ROWS[1])
         };
         let c = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
-            shi::input_row(p, r, s, RowLook::Labelled)
+            shi::input_row(p, r, s, ROWS[2])
         };
-        let now = RowLook::ALL
-            .iter()
-            .position(|x| *x == m.input_row)
-            .unwrap_or(0);
+        let now = ROWS.iter().position(|x| *x == m.input_row).unwrap_or(0);
         if let Some(i) = tiles(
             ui,
             "inserts.look.row",
@@ -328,21 +334,21 @@ pub fn settings_rows(
             now,
             &[
                 Choice {
-                    key: "inserts.look.row.compact",
+                    key: "inserts.look.row.lines",
                     paint: &a,
                 },
                 Choice {
-                    key: "inserts.look.row.lines",
+                    key: "inserts.look.row.labelled",
                     paint: &b,
                 },
                 Choice {
-                    key: "inserts.look.row.labelled",
+                    key: "inserts.look.row.compact",
                     paint: &c,
                 },
             ],
             shi::ROW,
         ) {
-            next.more.input_row = RowLook::ALL[i];
+            next.more.input_row = ROWS[i];
         }
     }
     // The strips' heads.

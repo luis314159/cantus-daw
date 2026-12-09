@@ -1,7 +1,7 @@
 # ADR 0181 — As many inserts as a strip needs, and an input row with room
 
-**Status:** Proposed (round 47, `inserts`; §1–§5 built, §6 — the panel's and the input row's
-look — waits for the owner's pick among the mock-ups in `docs/round47/inserts/`) ·
+**Status:** Accepted (round 47, `inserts`; §1–§7 built; §6's looks as the owner chose them on
+2026-12-08, provisional for the design-first redesign, BACKLOG §6o item 59) ·
 **Schema:** 101 · **Date:** 2026-12-08 · **Extends:** ADR 0005 (the audio thread), ADR 0107
 (slots provisioned off the audio thread), ADR 0021 (DAWproject), ADR 0176 (a strip's input) ·
 **Stands beside:** ADR 0177 (a new look is a setting) · **Owner:** BACKLOG §6l item 56; his
@@ -123,14 +123,26 @@ them), carried by the handle as data (`EngineHandle::input_channel_names`). WASA
 single channel; cpal's CoreAudio, ALSA, JACK and PipeWire hosts give none either — there the
 menus say «Ent n», never an invented name.
 
-### 6. The look (pending the owner)
+### 6. The look (the owner's answers, 2026-12-08)
 
-Mock-ups in `docs/round47/inserts/`: the panel growing slot by slot (*Grow*, with Lines (B) or
-Labelled (A) input rows) and the original ten-slot panel. Both are settings
-(`MoreLooks::insert_slots`, `MoreLooks::input_row`) with rows in Settings ▸ Appearance, each
-choice a live preview drawn with the panel's own pieces (`appearance_shows_inserts.rs`). The
-default is the recommended pick, **Grow + Lines (B)**, until his word; the originals (*Ten
-slots*, *One line*) and *Labelled* stay choices.
+Mock-ups in `docs/round47/inserts/`, his page in `cantus-work/r47/preguntas.html`, his
+answers in `docs/round47/owner-answers.md`. Each look is a setting (`MoreLooks::insert_slots`,
+`MoreLooks::input_row`) with a row in Settings ▸ Appearance, each choice a live preview drawn
+with the panel's own pieces (`appearance_shows_inserts.rs`), the tiles in his order:
+
+- **N1, the slots**: **A, *Grow with the chain*** by default (the inserts and one empty slot
+  that moves on as the chain fills); **B, *Ten slots*** (the panel before round 47) as a
+  setting; and his third option, ***Inspector only*** (`Slots::Inspector`): the panel shows
+  no slots — the head, the input row and the output stay — and where the slots began, one
+  row says how many inserts the strip has and where («3 inserts, in the inspector»), with a
+  chevron. A click on it shows the inspector, whose list is always there.
+- **N2, the input row**: **A, two lines** (`RowLook::Lines`) by default; **B, labelled** and
+  **C, one line** (round 46's) as settings.
+- **N3, the words**: as recommended — «Pre FX / Post FX» in A, «Seca / Con FX» («Dry /
+  With FX») in B, and «Latencia» / «Desfase» in both.
+
+The looks stay provisional for the design-first redesign (BACKLOG §6o item 59): polished, not
+reinvented.
 
 ### 7. A strip straight to the interface's outputs (the owner, 2026-12-08: «Añádelo»)
 
@@ -230,3 +242,8 @@ picked a hardware pair, *Channels & routing ▸ main / cue*). Now:
 - `cantus-ui/tests/inserts_long_e2e.rs` (paste and duplicate past ten by the mixer's menus),
   `inserts_agent_inputs.rs` (the MCP tools through `CantusApp::assemble`, `set_track`'s input
   and offset in one undo step with its gain).
+- `cantus-ui/tests/inserts_looks_e2e.rs` (§6 through `CantusApp::assemble`: each look chosen by a
+  click on its preview in Settings ▸ Appearance; *Grow* shows one empty slot, *Ten* ten,
+  *Inspector only* no slots and its row, whose click shows the inspector; the input row's
+  three looks; kept across a restart); `owner_look_more`'s defaults test (Grow + Lines);
+  `ux_whole_words` (every view in both languages, themes and scales, `EffectAt` past ten).

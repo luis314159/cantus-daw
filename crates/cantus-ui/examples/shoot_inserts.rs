@@ -6,7 +6,7 @@
 //! named as a driver names them («Mic/Line 1» …).
 //!
 //! `cargo run -p cantus-ui --example shoot_inserts -- <dir> [--lang=en|es] [--zoom=2]
-//! [--paper] [--n=0|2|9|14|32] [--slots=grow|ten] [--row=compact|lines|labelled]
+//! [--paper] [--n=0|2|9|14|32] [--slots=grow|ten|inspector] [--row=compact|lines|labelled]
 //! [--offset] [--size=WxH] [--crop] [--map] [--outs=N] panel|inspector|output-menu…`
 //! writes `<case>-<n>-<slots>-<row>[-offset][-paper]-<lang>-<zoom>.png` (and `-crop.png`:
 //! the panel's or the inspector's region at the picture's own pixels, never magnified).
@@ -103,6 +103,7 @@ fn main() {
         n: value("--n=").and_then(|n| n.parse().ok()).unwrap_or(2),
         slots: match value("--slots=").as_deref() {
             Some("ten") => Slots::Ten,
+            Some("inspector") => Slots::Inspector,
             _ => Slots::Grow,
         },
         row: match value("--row=").as_deref() {
@@ -303,6 +304,7 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, o: &Opts) -> PathBuf {
         match o.slots {
             Slots::Grow => "grow",
             Slots::Ten => "ten",
+            Slots::Inspector => "inspector",
         },
         match o.row {
             RowLook::Compact => "compact",

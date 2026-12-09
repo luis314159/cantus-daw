@@ -15,6 +15,8 @@ use egui::{pos2, vec2, Align2, Painter, Rect};
 
 /// The input row's tiles: as wide as the panel's row, tall enough for its three lines.
 pub const ROW: egui::Vec2 = egui::vec2(240.0, 84.0);
+/// The slots' tiles: the usual width, tall enough for five rows of words that never touch.
+pub const SLOTS: egui::Vec2 = egui::vec2(164.0, 96.0);
 
 /// The demo chain's inserts.
 const CHAIN: [&str; 3] = ["EQ", "Compressor", "De-esser"];
@@ -35,12 +37,44 @@ fn say(
 }
 
 /// The panel's slots under `choice`: three inserts, then the empty slots it shows — one
-/// (*Grow*), or up to ten (*Ten*) — each a row as the panel draws it, in small.
+/// (*Grow*), or up to ten (*Ten*) — each a row as the panel draws it, in small; or, the chain
+/// only in the inspector, the panel's one row saying so (*Inspector*).
 pub fn insert_slots(p: &Painter, r: Rect, s: &Style, choice: Slots) {
     with_brush(p, |b| {
         let pal = Pal::of(s);
         let k = s.k;
         b.rect(r, Fill::Solid(pal.base));
+        if choice == Slots::Inspector {
+            let pad = 4.0 * k;
+            let rh = (r.height() - pad * 2.0) / 5.0;
+            let row = b.snap_rect(Rect::from_min_size(
+                pos2(r.left() + pad, r.top() + pad),
+                vec2(r.width() - pad * 2.0, rh - 2.0 * k),
+            ));
+            b.rrect(row, 2.0 * k, Fill::Solid(pal.well));
+            let words = crate::i18n::tf("inserts.in_inspector.many", &[("n", &3)]);
+            say(
+                b,
+                s,
+                &words,
+                row.left() + 6.0 * k,
+                row.center().y + 4.0 * k,
+                Align2::LEFT_BOTTOM,
+                row.width() - 18.0 * k,
+                pal.ink2,
+            );
+            say(
+                b,
+                s,
+                "›",
+                row.right() - 4.0 * k,
+                row.center().y + 4.0 * k,
+                Align2::RIGHT_BOTTOM,
+                10.0 * k,
+                pal.ink2,
+            );
+            return;
+        }
         let shown = choice.shown(CHAIN.len());
         // Two columns of five: the whole of *Ten* fits the tile; *Grow* fills the first.
         let (cols, per) = (2usize, 5usize);

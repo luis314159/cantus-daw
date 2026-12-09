@@ -103,15 +103,64 @@ original ten slots. Both are settings in Settings ▸ Appearance with live previ
 `routing.rs`, `messages.rs`; `tests/stems.rs`, `tests/rt_memory.rs`. `third_party/cpal`'s
 ASIO `device.rs` and `asio-sys` (CANTUS PATCH). `cantus-ui`: `views/input_well_row.rs`,
 `views/mixer_parts.rs`, `views/inspector_sends.rs`, `views/owner_look_more.rs`,
-`audio_setup/{names,apply}.rs`, `examples/shoot_inserts.rs`.
+`audio_setup/{names,apply}.rs`, `examples/shoot_inserts.rs`. The whole-words pass (below):
+`kit/shell.rs`, `views/fx/{saturator,discrimen,frame}.rs`, `tests/ux_sweep/mod.rs`.
+
+## The whole-words sweep (the integrator's third ask)
+
+`ux_whole_words` failed with 40 cuts in Spanish on Fervor, Translatio and Discrimen. The
+cause was the sweep, then the faces: `Rig::reset` never reset the project, and every effect
+view added its unit to Bombo. Under the old cap of ten, every view after the strip filled
+opened the tenth insert, so these three faces were never looked at. Now each effect view
+opens its face on the first track's chain as the demo opens it (`Rig::home_chain`), and
+`EffectAt("translatio", 12)` keeps a face past ten as its own case. The faces keep their
+looks; only the room changed:
+
+- **Fervor**: the tone, crush and output cells are as wide as their whole words
+  (`controls::fit_width`), and the output column is as wide as the channel switch's three
+  words (`segmented::label_need`). The window is 1100 wide (`frame::designed_size`).
+- **Discrimen**: the parts' cells are as wide as «COMPRESIÓN» and «INCLINACIÓN». The
+  detection card gives them its spare room, so the window keeps its size.
+- **Translatio**: the window is 1100 wide. The shell's dimmed context now gives way to a whole
+  preset name where the name, its context and the preset don't fit together
+  (`kit::shell::give_way`). Before this, insert 12 read «Predetermin…».
+
+The before and after pictures (Spanish, Night, 100 %) are `inserts/face-*.png`.
+
+## The look, as the owner chose it (2026-12-08)
+
+His answers are in `owner-answers.md`, and ADR 0181 §6 has the full account:
+
+- **N1, the slots**: *Grow with the chain* (A) is the default and *Ten slots* (B) is a setting.
+  His third option, *Inspector only*, is also a setting. With it the panel keeps its head, its
+  input row and its output, and where the slots began, one row says «3 inserts, in the
+  inspector». A click on that row shows the inspector.
+- **N2, the input row**: two lines (A) is the default; labelled (B) and one line (C) are
+  settings, and the Appearance tiles follow his order.
+- **N3, the words**: as recommended, and already built.
+
+The pictures are in `inserts/looks/`: every look in both languages, both themes, at 100 and
+150 %. The panel is `panel-3-<slots>-<row>…`; the inspector with each row look is
+`inspector-3-inspector-<row>…`. The Settings rows are `inserts/settings-*`. Two new
+end-to-end tests cover this:
+
+- `inserts_looks_e2e.rs`: each look is chosen by its preview, reads as it says, and is kept
+  across a restart.
+- `inserts_mouse_e2e.rs`: an 11th and a 12th insert are added with the panel's empty slot and
+  the picker. The real engine plays through both (muting either one silences the strip), and
+  Ctrl+Z takes each one back in one step. It passed 10 of 10 loops.
 
 ## Left
 
-- **The owner's word on the look** (§6): Grow + Lines is the default until he picks; then the
-  e2e that adds an 11th and a 12th insert by mouse, hears them and undoes them, the look built
-  to his pick, `tools/test/ui-batches.sh`, and `slate_window_golden` re-blessed if the
-  inspector's «n / 10» → «n» moves it.
-- **His interface** (owner-only): the *Ronda 47* checklist items — never ticked here.
+- **`slate_window_golden` needs blessing on the integrated tree.** The owner's A, two lines,
+  makes the inspector's input row one line taller in all six windows (3.2 % of pixels at
+  night, 5.7 % on paper). It isn't blessed here, as the integrator asked.
+- **`tools/test/ui-batches.sh`** is the integrator's to run on the integrated tree.
+- **His interface** (owner-only): the *Ronda 47* checklist items, never ticked here.
 - `get_strip` reports a strip on a device output as going to the master (its `output`); the
   device output is in `get_strip_outputs`.
 - CoreAudio's per-element names and JACK's aliases are not read (cpal does not expose them).
+- The Appearance page's widest rows (three tiles, such as the top bar's numbers and the new
+  slots row) run past the page's right edge at 125 % on a 1920-wide screen. The tiles' words
+  are whole, but the third tile's right edge is clipped. This was already true of the earlier
+  rows.
