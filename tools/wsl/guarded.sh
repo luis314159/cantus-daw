@@ -13,7 +13,7 @@ drives=${CANTUS_WSL_DRIVES:-c f}
 # main tree's), and the test mode package by package (CANTUS_PER_PACKAGE=1, check.sh) with
 # CARGO_BUILD_JOBS passed into WSL.
 check=${CANTUS_CHECK:-/mnt/f/projects/cantus/tools/wsl/check.sh}
-env="CANTUS_PER_PACKAGE=${CANTUS_PER_PACKAGE:-0} CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4}"
+env="CANTUS_PER_PACKAGE=${CANTUS_PER_PACKAGE:-0} CANTUS_FROM=${CANTUS_FROM:-} CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4}"
 free_gb() { df -BG "/$1" | tail -1 | awk '{gsub("G","",$4); print $4}'; }
 report() { for d in $drives; do printf '%s: %s GB free  ' "${d^^}" "$(free_gb "$d")"; done; echo; }
 echo "at start: $(report)"

@@ -45,14 +45,22 @@ if [ "$what" = "test" ] && [ "${CANTUS_PER_PACKAGE:-0}" = 1 ]; then
   # Package by package, each package's test programs deleted after it (round 47: the whole
   # workspace's 572 test programs, 39.5 GB, grew the WSL disk image on F: until F: was full
   # and WSL could not start). Run it under tools/wsl/guarded.sh all the same.
-  : > "$ci/test-results.txt"
+  # CANTUS_FROM=<package> resumes a stopped run at that package, keeping the earlier results.
+  from=${CANTUS_FROM:-}
+  [ -n "$from" ] || : > "$ci/test-results.txt"
   code=0
   for p in $(cargo metadata --no-deps --format-version 1 |
     python3 -c "import json,sys; [print(p['name']) for p in json.load(sys.stdin)['packages']]"); do
+    if [ -n "$from" ]; then
+      [ "$p" = "$from" ] || { echo "-- $p skipped (CANTUS_FROM=$from)"; continue; }
+      from=
+    fi
     echo "-- $p $(date +%T)"
     cargo test -p "$p" --no-fail-fast 2>&1 | grep -E "^test result|panicked|^error|FAILED" >> "$ci/test-results.txt"
     [ "${PIPESTATUS[0]}" = 0 ] || code=1
     find target/debug/deps -maxdepth 1 -type f -executable -delete
+    # cantus-ui's examples, built by its tests, came to 49 GB: they go too.
+    rm -rf target/debug/examples
   done
   tail -60 "$ci/test-results.txt"
   awk '/^test result/ { p += $4; f += $6; i += $8 } END { print "TOTAL passed", p, "failed", f, "ignored", i }' "$ci/test-results.txt"

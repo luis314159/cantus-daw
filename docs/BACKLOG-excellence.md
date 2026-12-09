@@ -936,6 +936,23 @@ built as Chorda, Tympanum and Arcus were:
    articulations, tuning, render and recorded voice (Exemplar on CC0 libraries). Its first
    patent check is Audio Modeling's SWAM and Yamaha's VL family; several of VL's have
    expired. The modelled-voice design is in the strings-and-winds item above.
+   - **The order to the orchestra (the owner, 2026-12-09: *"vamos como sugieras para hacer
+     las cosas excelentes"*):**
+     1. Arcus's sections (`research/instruments-next/strings-sections-design.md`, approved
+        2026-11-25). They build the player identity, divisi and the stage that every family
+        will plug into.
+     2. The winds' design study, written while the sections are built. It reads and writes
+        only: `research/instruments-next/winds-design.md`.
+     3. The winds' engine: the saxophone family first (the owner, 2026-11-25), then the other
+        woodwinds, then brass, the hardest. Each family gets its sections through Arcus's
+        mechanism.
+     4. Last, the orchestra instrument, a layer over the sections: the project's shared stage
+        and auto-orchestration.
+     - **The judge comes before the model.** Round 45's cymbals passed every spectral test
+       and the owner told them apart every time (`research/cymbals-model7/next-plan.md`).
+       Spectral gates are necessary but not enough. Each wind starts with a perceptual judge
+       calibrated on the owner's blind answers, and analysis by synthesis against the
+       references. Only his ear decides what ships (`docs/MODELLING.md`).
    - **The saxophone family (the owner, 2026-11-25): "different kinds of sax."** It is the
      winds' first instrument to bring to the bar, because it carries so many styles
      (jazz, funk, pop, smooth, soul, norteño-sax, banda, cumbia, worship and classical).
