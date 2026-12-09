@@ -10549,6 +10549,11 @@ fn recorder_takes_undo_and_redo_among_the_others() {
                     if let Some(t) = e.spec.takes.as_deref() {
                         assert_eq!(e.spec.kind, EffectKind::Recorder, "seed {seed}");
                         assert!(t.valid().is_ok(), "seed {seed}: {:?}", t.valid());
+                        // r47 integration — the recorder's ask: every take's file in the pool.
+                        assert!(
+                            t.list.iter().all(|k| p.audio_source(k.source).is_some()),
+                            "seed {seed}: a take whose file is not in the pool"
+                        );
                     }
                 }
             }
