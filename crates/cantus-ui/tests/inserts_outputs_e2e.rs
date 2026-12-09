@@ -95,8 +95,11 @@ fn rig() -> (Rig, StripId, StripId) {
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
     cantus_ui::design::install_style(&ctx);
-    let (mut engine, proc_) = cantus_engine::EngineHandle::manual(48_000.0);
+    let (mut engine, mut proc_) = cantus_engine::EngineHandle::manual(48_000.0);
     engine.set_fake_outputs(8, &NAMES);
+    // The device's processor, as the backend makes it before its callback starts: the only
+    // one that plays device outputs (a render plays them on the master; ADR 0181 §7).
+    proc_.prepare_device_outs();
     let mut app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
     cantus_ui::audio_setup::apply_routing(&mut app);
     let client = TestClient::legacy(app.ai.server().unwrap().clone(), "2025-11-25");
