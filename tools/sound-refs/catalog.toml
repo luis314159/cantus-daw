@@ -1558,3 +1558,86 @@ room = "UNKNOWN (not anechoic)"
 mics = "a stereo pair of Sontronics STC-1S (SMC 2024 paper); 44.1 kHz / 24-bit"
 articulations = "long tones vibrato and non-vibrato, quarter-tones, growl, subtone, slap, flutter, bisbigliando, multiphonics"
 dynamics = "VerySoft, Soft, Medium, Loud, VeryLoud"
+
+[[set]]
+id = "winds-chorale-bricks"
+dir = "winds/chorale-bricks"
+title = "ChoraleBricks (AudioLabs Erlangen): legato chorale lines played alone, alto and baritone saxophone, flute, oboe, clarinet, trumpet, with note and f0 annotations"
+urls = ["https://zenodo.org/records/20849469", "https://audiolabs-erlangen.de/resources/MIR/2025-ChoraleBricks"]
+doi = "10.5281/zenodo.20849469 (v1.1.0); paper 10.5334/tismir.252"
+version = "1.1.0 (2026-06-25)"
+licence = "CC-BY-4.0"
+terms = "Zenodo 'cc-by-4.0'; the site: 'licensed under a Creative Commons Attribution 4.0 International License'. Credit: ChoraleBricks, Stefan Balke, Axel Berndt, Meinard Mueller (TISMIR 8(1), 2025)"
+use = "ship-credit"
+tools = ["tools/soundlab (the wind subject: slur analysis on real legato lines)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.zenodo]
+kind = "zip"
+url = "https://zenodo.org/records/20849469/files/01_AudioAndAnnotations.zip"
+size = 1157617569
+match = ["01_AudioAndAnnotations/*"]
+[[set.instruments]]
+name = "ChoraleBricks alto saxophone, performer_10"
+kind = "sax-alto"
+licence = "CC-BY-4.0"
+credit = "ChoraleBricks, Balke, Berndt, Mueller (AudioLabs Erlangen)"
+horn = "UNKNOWN"
+room = "HdG Bödexen (metadata_tracks.csv)"
+mics = "Neumann KM184 (metadata_tracks.csv); 44.1 kHz / 16-bit mono"
+articulations = "legato chorale lines (soprano and alto parts), 18 tracks"
+dynamics = "as played (MIDI velocity in the notes files)"
+[[set.instruments]]
+name = "ChoraleBricks baritone saxophone, performer_04 (who also plays 2 alto tracks on a second horn)"
+kind = "sax-baritone"
+licence = "CC-BY-4.0"
+credit = "ChoraleBricks, Balke, Berndt, Mueller (AudioLabs Erlangen)"
+horn = "UNKNOWN"
+room = "AudioLabs Studio (metadata_tracks.csv)"
+mics = "Schoeps MK4 (metadata_tracks.csv); 44.1 kHz / 16-bit mono"
+articulations = "legato chorale lines (tenor and bass parts on baritone, 18 tracks; 2 alto tracks)"
+dynamics = "as played"
+
+[[set]]
+id = "winds-freesound"
+dir = "winds/freesound"
+title = "Freesound CC0 and CC BY saxophones: clruwe's alto, tenor and baritone (sustains, bends, falls, growl, smears, trills, multiphonics), rockwehrmann's alto techniques (subtone), uauaua's soprano multiphonics and fragments, dry phrases by many players"
+urls = ["https://freesound.org/people/clruwe/packs/", "https://freesound.org/people/rockwehrmann/", "https://freesound.org/people/uauaua/packs/700/", "https://freesound.org/s/607303/"]
+version = "as served 2026-12-09"
+licence = "custom (per sound: CC0-1.0, CC-BY-4.0 or CC-BY-3.0, read from each sound's own page)"
+terms = "each sound's licence and author in manifest.json; only CC0 and CC BY kept (simondsouza's NC packs and PhonosUPF's processed clips left out)"
+use = "measure (the HQ previews are 128 kb/s MP3; the originals, behind a Freesound login, may ship with their credit)"
+tools = ["tools/soundlab (the wind subject: techniques)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv", "manifest.json"]
+[set.origins.preview]
+kind = "url"
+base = "https://cdn.freesound.org/previews/"
+match = ["previews/*"]
+strip = "previews/"
+
+[[set]]
+id = "winds-pd-commons"
+dir = "winds/pd-commons"
+title = "Public-domain saxophone 78s with piano (Rudy Wiedoeft 1923-24, Clyde Doerr 1922; Library of Congress National Jukebox on archive.org) and Wikimedia Commons' baritone growl"
+urls = ["https://archive.org/details/loc-jukebox-67993-saxarella", "https://archive.org/details/loc-jukebox-672874-saxema", "https://archive.org/details/loc-jukebox-63817-saxanola", "https://commons.wikimedia.org/wiki/File:Sax_growl.ogg"]
+version = "as served 2026-12-09"
+licence = "custom (US public domain, PD Mark 1.0; CC-BY-3.0 for the growl)"
+terms = "'Public domain. Sound recording first published 1923; statutory protection ended per Music Modernization Act, 17 U.S.C. sec. 1401'; Sax_growl.ogg CC BY 3.0, thanvannispen"
+use = "measure (the 78s: acoustic-era band, lossy copies; legally ship); ship-credit (the growl)"
+tools = ["listening (phrasing, vibrato, slap)"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.archive]
+kind = "url"
+base = "https://archive.org/download/"
+match = ["pd78/*"]
+strip = "pd78/"
+[set.origins.commons]
+kind = "url"
+base = "https://upload.wikimedia.org/wikipedia/commons/"
+match = ["commons/*"]
+strip = "commons/"

@@ -227,16 +227,10 @@ CB_PART = {"01": "soprano part", "02": "alto part", "03": "tenor part", "04": "b
 def chorale_bricks():
     d = REFS / "chorale-bricks"
     base = d / "01_AudioAndAnnotations"
-    players = {}
-    mt = base / "metadata_tracks.csv"
-    if mt.exists():
-        with open(mt, encoding="utf-8") as fh:
-            sample = fh.read(2048)
-            fh.seek(0)
-            rd = csv.DictReader(fh, delimiter=";" if sample.count(";") > sample.count(",") else ",")
-            for r in rd:
-                key = (r.get("song") or r.get("song_id") or "", r.get("track") or r.get("filename") or r.get("track_id") or "")
-                players[key] = r
+    tracks = {}
+    with open(base / "metadata_tracks.csv", encoding="utf-8") as fh:
+        for r in csv.DictReader(fh, delimiter=";"):
+            tracks[(r["song_id"], r["path_audio"])] = r
     rows = []
     for p in audio(d):
         rel = p.relative_to(d).as_posix()
@@ -244,12 +238,14 @@ def chorale_bricks():
         if not m or "/tracks/" not in rel:
             continue
         song = rel.split("/")[1]
-        r = next((v for (s, t), v in players.items() if s and s in song and t and p.stem in t), {})
-        player = r.get("performer") or r.get("performer_id") or r.get("player") or ""
-        rows.append({"path": rel, "kind": CB_KIND.get(m.group(2), m.group(2)),
-                     "instrument": f"ChoraleBricks {CB_KIND.get(m.group(2), m.group(2))}" + (f" ({player})" if player else ""),
-                     "player": player, "articulation": f"legato chorale line, {CB_PART.get(m.group(1), '')} of {song}",
-                     "note": "see annotations/*_notes.csv", "dynamic": "", "licence": "CC-BY-4.0",
+        r = tracks.get((song, p.name), {})
+        player = re.sub(r"^performer_(\d)$", r"performer_0\1", r.get("performer") or "")
+        kind = CB_KIND.get(m.group(2), m.group(2))
+        where = "; ".join(x for x in (r.get("room", ""), r.get("microphone", ""), r.get("comments", "")) if x)
+        rows.append({"path": rel, "kind": kind, "instrument": f"ChoraleBricks {kind} ({player})",
+                     "player": player,
+                     "articulation": f"legato chorale line, {CB_PART.get(m.group(1), '')} of {song}" + (f" ({where})" if where else ""),
+                     "note": f"annotations/{p.stem}_notes.csv", "dynamic": "", "licence": "CC-BY-4.0",
                      "credit": "ChoraleBricks, Balke, Berndt, Mueller (AudioLabs Erlangen)"})
     write("chorale-bricks", rows)
 

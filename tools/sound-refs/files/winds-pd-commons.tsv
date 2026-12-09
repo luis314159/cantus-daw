@@ -1,0 +1,8 @@
+# winds-pd-commons: the files under $CANTUS_REFS/winds/pd-commons/ — written by `fetch.py record winds-pd-commons`; origins in catalog.toml
+# path	size	sha256	origin	member
+SOURCE.md	1736	28a82a5d5906552bc07c4c956f762257f1603a82bef495a246e23385b90fe545	source	
+commons/6/6a/Sax_growl.ogg	125498	ae2217b93bb053b1fecd019f772b96a627b24cb6fe4d9e8993cf2c2a199c9cbf	commons	6/6a/Sax_growl.ogg
+notes.tsv	1100	815b2156978acf19419a95f7111ea35dae1bf25e876b04d9fadf7d949f6d680c	source	
+pd78/loc-jukebox-63817-saxanola/jukebox-63817_saxanola.mp3	2659726	d76b6dc668ea88e8810db9a8efa373691d4c5098cf46416e246cbe5125c636a5	archive	loc-jukebox-63817-saxanola/jukebox-63817_saxanola.mp3
+pd78/loc-jukebox-672874-saxema/jukebox-672874_saxema.mp3	5410816	9276caf3f23678e18d5fdf67eb4139089876da668d08fdc7fc3d70f4d68a19f2	archive	loc-jukebox-672874-saxema/jukebox-672874_saxema.mp3
+pd78/loc-jukebox-67993-saxarella/jukebox-67993_saxarella.mp3	2841120	59b3e86ef2aa0241224a498a6589ab90cee0567c2106fc15ffc0c82f0a636703	archive	loc-jukebox-67993-saxarella/jukebox-67993_saxarella.mp3
