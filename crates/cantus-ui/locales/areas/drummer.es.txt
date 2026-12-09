@@ -8,24 +8,28 @@ drummer.tech.roll = Redoble
 drummer.band.rudiments = Rudimentos
 drummer.value.grace = {v} ms antes
 drummer.value.rate = {v} por tiempo
+drummer.look = Rudimentos
+drummer.look.heard = Donde suenan
+drummer.look.sign = Signo de partitura
+drummer.look.hint = Cómo se ve un flam, un drag, un ruff o un redoble en las notas de una batería: sus golpes donde suenan, o el signo que escribe una partitura.
 
 # Repetir notas.
 drummer.repeat = Repetir
 drummer.repeat.off = Sin repetir
 drummer.repeat.value = Repetir {rate}
-drummer.repeat.tip = Repetir notas: arrastra por una fila con la herramienta Repetir y escribe notas a este ritmo; al grabar, un pad o una tecla mantenidos se repiten a él (Mayús lo fija).
+drummer.repeat.tip = Repetir notas: en una batería, el trazo de la herramienta Pintar a lo largo de una fila escribe una nota en cada paso de este ritmo. Haz clic para elegirlo.
 drummer.repeat.title = Repetir notas
 drummer.repeat.rate = Ritmo
+drummer.repeat.rate_off = No
 drummer.repeat.triplet = Tresillo
 drummer.repeat.gate = Duración
 drummer.repeat.velocity = Velocidad
 drummer.repeat.vel_flat = Como se toca
 drummer.repeat.vel_up = Crece
 drummer.repeat.vel_down = Decrece
-drummer.repeat.vel_press = Presión
 drummer.repeat.range = De {from} a {to}
-drummer.repeat.swing = Sigue el swing de la fila
-drummer.repeat.how = Dibujar: arrastra por una fila · En vivo: mantén un pad o una tecla al grabar (Mayús lo fija)
+drummer.repeat.at = Todas a {v}
+drummer.repeat.how = Con la herramienta Pintar, arrastra por una fila de la batería: una nota en cada paso, cada una editable después. El swing y el humanizado de la fila las tocan como a todas sus notas.
 
 # Humanizar y swing por fila.
 drummer.row.header = Sensación por fila
@@ -33,6 +37,7 @@ drummer.row.swing = Swing
 drummer.row.humanise = Humanizar
 drummer.row.none = —
 drummer.row.menu = Sensación de la fila…
+drummer.row.tip = El swing y el humanizado de cada fila: haz clic para ajustarlos.
 drummer.row.title = {row} · sensación
 drummer.row.swing_grid = Swing en
 drummer.row.eighths = Corcheas

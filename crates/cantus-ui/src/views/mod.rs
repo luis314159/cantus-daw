@@ -92,8 +92,10 @@ pub mod video_export; // r35:video — the video dialog (ADR 0088)
 pub mod clipfx_settings;
 pub mod drum_blocks; // r46:drum-song (ADR 0179): the song blocks' lane
 pub mod drum_grid; // r45:roll-views (ADR 0172): a kit's named rows
+pub mod drum_grid_feel; // r47:drummer (ADR 0183): each row's swing and humanise
 pub mod drum_grid_groups; // r46:drum-song (ADR 0179): the strokes grouped under their piece
 pub mod drum_grid_paint; // r46:drum-song (ADR 0179): the grouped grid drawn
+pub mod drum_grid_repeat; // r47:drummer (ADR 0183): note repeat's card and its strokes
 pub mod freeze_monitor;
 pub mod freeze_view;
 pub mod mixer_inserts; // r37:finish — the insert panel (ADR 0103)

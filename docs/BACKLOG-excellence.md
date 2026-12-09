@@ -3893,6 +3893,36 @@ SFZ reader does not honour yet — reading region-level controller ranges would 
   - **Orientation.** The modelled kits face the audience (hats right) and the recorded kits
     the drummer (hats left), so switching kits moves the hats across. Decide one convention,
     or a switch, in ADR 0124.
+- **Tympanum's closed hi-hat sounds like a tambourine (the owner's ear on round 47's
+  drummer page, 2026-12-08: «los hi-hats suenan a pandero»).** Not the page: its hats carry
+  no openness lane (a hat note plays its pad's own closed openness; Tympanum's map is
+  0 closed, not inverted), a note's length changes nothing (1/32, a beat and a bar measure the
+  same to the decibel, so no short note chokes it), and humanise's level is symmetric (mean
+  factor 1.0). Measured on the studio kit's closed hat (key 42) struck alone at the page's
+  velocities, offline at 48 kHz (`cargo run -p cantus-ui --example drummer_listen --
+  --measure`): it rings **−20 dB at 150–175 ms and −40 dB at 500–575 ms**, with **44–50 % of
+  its first 43 ms above 8 kHz** (centroid 7.4–8.0 kHz) — a closed hat that rings like a loose
+  one, its sizzle sustained like jingles. It also grows **darker as it is struck harder**
+  (centroid 7.65 kHz at velocity 58, 7.03 kHz at 127; above-8 kHz share 44 % → 33 %), where a
+  stick on a closed hat brightens with force. The General MIDI stand-in (Pulsus Studio) is
+  −20 dB at 20 ms and −40 dB at 35 ms. To measure against DRSKit's closed hats at the same
+  velocities before anything is changed — this is the cymbal model's ground: round 47 did not
+  tune it (the owner's rule), and the cymbal plan (`decision-cymbals-new-plan`) owns it.
+- **Tympanum's snare lacks punch and strength (same page, same day: «a la caja le falta
+  pegada y fuerza»).** Not the page's balance: kick and snare are played at the same
+  velocities (100–104), the page normalises each take as a whole (one gain for every piece;
+  the Tympanum takes peak at +1.0 and −1.4 dBFS before it), so their balance is the kit's.
+  The page's velocities cost some body (struck at 127 the snare's first 50 ms is 2.8 dB
+  louder than at 100), not the punch. Measured, studio kit, struck alone: **its peak is
+  14 dB over its first 50 ms' RMS** (−3.9 against −17.9 dBFS at velocity 100) where the kick's
+  is 8.6 dB — a spike with little body behind it; the body equals the kick's (−17.9 against
+  −18.1 dBFS) while the spike is 5.6 dB over the kick's; it is mostly low (centroid 505 Hz at
+  velocity 100, 0.6 % above 8 kHz: little wire); its **peak falls as it is struck harder**
+  (−3.9 dBFS at 100, −3.0 at 104, −5.0 at 127) while its body grows only 2.8 dB. Round 42's
+  blind-kit note (above) already found its crest 3–7 dB over DRSKit's; model 7's snare is the
+  piece its judge reads worst (5.02 dB) and its first window is item 3 of the list above. To
+  compare against DRSKit's snare at the same velocities (peak, 50 ms RMS, wire share, the
+  peak's law) before any change, in the drum plan, not in a drummer round.
 - **Arcus, after round 42 (ADR 0157; `docs/round42/arcus-match.md`, passes 1–4).** The gaps
   that the reference study measures (`research/instruments-next/bowed-refdb/`, judged by
   `tools/arcus/study_compare.py` on held-out notes):

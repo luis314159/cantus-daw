@@ -507,3 +507,69 @@ pub fn key_click(
     set_open(app, track, &piece, open);
     true
 }
+
+/// r47:drummer (ADR 0183 §7) — Settings ▸ Appearance's row for how a rudiment reads (the
+/// owner's word, 2026-12-08: A by default, B a setting), with a snare's flam, drag, ruff
+/// and roll drawn live in the look chosen beside it.
+pub fn look_setting(app: &mut CantusApp, ui: &mut egui::Ui, label_w: f32) {
+    use crate::kit::text::Src;
+    ui.horizontal(|ui| {
+        crate::views::workspace_widgets::row_label(ui, "drummer.look", label_w, 24.0);
+        let mut sel = usize::from(app.settings.roll.drum_tech_look == 1);
+        let labels = [
+            Src::Key("drummer.look.heard"),
+            Src::Key("drummer.look.sign"),
+        ];
+        let name = crate::i18n::t("drummer.look");
+        if crate::kit::widgets::segmented(ui, &mut sel, &labels, &name, 300.0).changed() {
+            app.settings.roll.drum_tech_look = sel as u8;
+            app.store_settings();
+        }
+        ui.add_space(Style::current().s(10.0));
+        look_preview(ui, TechLook::of(app.settings.roll.drum_tech_look));
+    });
+    ui.horizontal(|ui| {
+        crate::views::workspace_widgets::row_label(ui, "", label_w, 18.0);
+        ui.vertical(|ui| {
+            crate::views::workspace_settings::note(ui, &crate::i18n::t("drummer.look.hint"), false)
+        });
+    });
+}
+
+/// A snare's row with a flam, a drag, a ruff and a roll on it, in `look`.
+fn look_preview(ui: &mut egui::Ui, look: TechLook) {
+    use cantus_core::play_profile::{tech, NoteTech, Tech};
+    let s = Style::current();
+    let (rect, _) = ui.allocate_exact_size(vec2(s.s(280.0), s.s(30.0)), egui::Sense::hover());
+    let beat = s.s(64.0);
+    // At 120 BPM: a millisecond is a beat's 1/500th.
+    let px_per_ms = beat / 500.0;
+    crate::kit::with_brush(ui.painter(), |b| {
+        b.register(rect, "drummer_look_preview", &[crate::kit::Tok::Panel], &[]);
+        b.rrect(rect, s.r(3.0), Fill::Solid(s.t.well));
+        let x0 = rect.left() + s.s(12.0);
+        for k in 0..=4 {
+            let x = x0 + k as f32 * beat;
+            if x < rect.right() - s.s(2.0) {
+                b.vline(b.snap_mid(x), rect.top(), rect.bottom(), b.px(), s.t.grid);
+            }
+        }
+        let fill = s.t.highlight;
+        let ink = s.t.highlight_glyph;
+        let notes = [
+            (0.3f32, 0.5f32, tech::FLAM),
+            (1.3, 0.5, tech::DRAG),
+            (2.3, 0.5, tech::RUFF),
+            (3.2, 0.7, tech::ROLL),
+        ];
+        for (at, len, id) in notes {
+            let r = Rect::from_min_size(
+                pos2(x0 + at * beat, rect.top() + s.s(6.0)),
+                vec2(len * beat, rect.height() - s.s(12.0)),
+            );
+            b.rrect(r, s.r(2.0), Fill::Solid(fill));
+            let tq = NoteTech::EMPTY.with(Tech::with(id, 0));
+            let _ = rudiment_on_note(b, r, &tq, look, fill, ink, px_per_ms, beat, &s);
+        }
+    });
+}

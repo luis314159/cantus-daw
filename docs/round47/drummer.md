@@ -53,6 +53,26 @@ Paper, English and Spanish): `docs/round47/drummer/*.png`, by `examples/shoot_dr
    has neither.
 6. **The mock-up's captions** left the product's locale files for the example's own text.
 
+### Step 3: the grid's controls (the owner's picks, 2026-12-08)
+
+- **B3, each row's feel — numbers** (`views/drum_grid_feel.rs`): a column of 176 points
+  between a kit's keys and the grid, each row's swing and humanise («58 %», «6 ms · 10 %»,
+  «—»), headed in the corner; a click opens the row's card (swing grid, swing 50–75 %,
+  timing 0–30 ms, level 0–50 %, Variation with steppers, *Reset the row*), each change one
+  `SetDrumFeel`. A folded piece's row sets every stroke it holds.
+- **B2, note repeat — real notes** (`views/drum_grid_repeat.rs`): the toolbar's *Repeat*
+  field opens its card (rate off/1/4/1/8/1/16/1/32 and *Triplet*, gate 25–100 %, velocities
+  as played/rising/falling with the range said); on a kit the Paint tool's stroke writes a
+  note at each step of the rate, the ramp laid across the run when the stroke ends, one undo
+  step. The strings no longer claim a live repeat while recording (not built). The triplet
+  rates' words were wrong («1/4T» for eighth triplets) and are mended.
+- **B4, the hi-hat's openness — a lane**: on a kit CC 4's lane is *Hi-hat openness*, first
+  in the + menu, *Open* / *Half* / *Closed* on its body.
+- **B1, the rudiments' look — A by default, B a setting**: Settings ▸ Appearance ▸
+  *Rudiments*, with a flam, a drag, a ruff and a roll drawn live in the look chosen.
+- Shots: `docs/round47/drummer/built/` (`examples/shoot_drummer.rs`, its maps and grounds for
+  the display checker).
+
 ## Tests (Windows)
 
 | Binary | Tests | What |
@@ -64,6 +84,7 @@ Paper, English and Spanish): `docs/round47/drummer/*.png`, by `examples/shoot_dr
 | `cantus-engine/tests/drummer.rs` | 13 | Tympanum and hosted kits, real time = offline, block-size independence, the TD-11 capture, live = recorded, starts and loops |
 | `cantus-ui/tests/drummer_e2e.rs` | 3 | painted flam and roll measured on the render (GM kit, Tympanum); duplicate track |
 | `cantus-ui/tests/drummer_record.rs` | 3 | a pedal into a take, new and overdub |
+| `cantus-ui/tests/drummer_grid_ui.rs` | 4 | step 3 through the roll's own `show`: a row's card and its undo steps; the *Repeat* card and a Paint run (sixteenths, 75 %, rising 60 → 112, one undo); the hi-hat openness lane; Settings ▸ Appearance's rudiments row |
 | `cantus-ai/tests/tools_drummer.rs` | 5 | the two tools and the profile's feel |
 | `cantus-project/tests/drummer_file.rs` | 2 | v103 and every older fixture |
 | `cantus-score/tests/musicxml_rudiments.rs` | 3 | rudiments out and back, the W3C 24a graces |
@@ -103,8 +124,7 @@ owned this pass), `views/piano_roll*.rs` (the glyphs and the fields), `tests/age
 
 ## Left (owner only)
 
-- **The look** (step 3): A or B for the rudiments on the grid, the rows' feel, the hi-hat lane
-  (the mock-ups); the controls on the grid and the *Repeat* tool are built on his choice.
+- **The look in use**: the grid's controls as built (the shots, the checklist item).
 - **His ear**: the listening page; whether a figure taken up at a loop's start (its stroke its
   lead late, ADR 0183 §5) bothers.
 - **His e-kit and his plug-in kits**: `docs/beta-checklist.md`, *Ronda 47 — las herramientas
