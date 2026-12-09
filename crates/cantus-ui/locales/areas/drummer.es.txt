@@ -9,14 +9,6 @@ drummer.band.rudiments = Rudimentos
 drummer.value.grace = {v} ms antes
 drummer.value.rate = {v} por tiempo
 
-# Las palabras de la maqueta (punto de control 1): cómo se lee cada herramienta.
-drummer.mock.look_a = A · los golpes donde suenan
-drummer.mock.look_b = B · el signo de la partitura
-drummer.mock.rows_a = A · números junto a las teclas
-drummer.mock.rows_b = B · perillas junto a las teclas
-drummer.mock.lane_a = A · un carril bajo la rejilla
-drummer.mock.lane_b = B · sombreado en la fila del hi-hat
-
 # Repetir notas.
 drummer.repeat = Repetir
 drummer.repeat.off = Sin repetir

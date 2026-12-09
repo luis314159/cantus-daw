@@ -219,26 +219,26 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str) {
             "tech-a" | "tech-b" => {
                 tech_menu(&ctx, &app, track);
                 let k = if scene == "tech-a" {
-                    "drummer.mock.look_a"
+                    "look_a"
                 } else {
-                    "drummer.mock.look_b"
+                    "look_b"
                 };
-                caption(&ctx, &app, &t(k));
+                caption(&ctx, &app, mock(k));
             }
             "repeat" => repeat_card(&ctx, &app),
             "rows-a" | "rows-b" => {
                 rows(&ctx, &app, scene == "rows-b");
                 let k = if scene == "rows-a" {
-                    "drummer.mock.rows_a"
+                    "rows_a"
                 } else {
-                    "drummer.mock.rows_b"
+                    "rows_b"
                 };
-                caption(&ctx, &app, &t(k));
+                caption(&ctx, &app, mock(k));
             }
-            "hat-lane" => caption(&ctx, &app, &t("drummer.mock.lane_a")),
+            "hat-lane" => caption(&ctx, &app, mock("lane_a")),
             "hat-row" => {
                 hat_row(&ctx, &app);
-                caption(&ctx, &app, &t("drummer.mock.lane_b"));
+                caption(&ctx, &app, mock("lane_b"));
             }
             _ => {}
         }
@@ -265,6 +265,27 @@ fn label(b: &mut Brush, r: Rect, words: &str, role: text::Role, ink: Color32, al
 }
 
 /// The scene's name, in a chip at the grid's lower right: which design the picture shows.
+/// The mock-up's own captions (which look each picture shows), in the interface's
+/// language: words of this example only, never the product's (the integrated review).
+fn mock(key: &str) -> &'static str {
+    let es = cantus_ui::i18n::locale() == Locale::Es;
+    match (key, es) {
+        ("look_a", false) => "A · the strokes where they sound",
+        ("look_a", true) => "A · los golpes donde suenan",
+        ("look_b", false) => "B · the score's sign",
+        ("look_b", true) => "B · el signo de la partitura",
+        ("rows_a", false) => "A · numbers beside the keys",
+        ("rows_a", true) => "A · números junto a las teclas",
+        ("rows_b", false) => "B · knobs beside the keys",
+        ("rows_b", true) => "B · perillas junto a las teclas",
+        ("lane_a", false) => "A · a lane under the grid",
+        ("lane_a", true) => "A · un carril bajo la rejilla",
+        ("lane_b", false) => "B · shaded in the hi-hat's row",
+        ("lane_b", true) => "B · sombreado en la fila del hi-hat",
+        _ => "",
+    }
+}
+
 fn caption(ctx: &egui::Context, app: &CantusApp, words: &str) {
     let s = Style::current();
     let g = app.piano_roll.grid_rect;

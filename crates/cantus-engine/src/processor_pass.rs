@@ -453,9 +453,10 @@ impl Processor {
             }
         }
         self.release_all();
+        // r47:drummer — a wrap starts the loop's pass: what is written on its start plays.
         match from {
-            Some(start) => self.reseek_events_from(start),
-            None => self.reseek_events(),
+            Some(start) => self.reseek_events_from(start, true),
+            None => self.reseek_events_to_play(),
         }
         self.auto_jumped(); // fx/final: a loop's wrap snaps what lanes drive
         self.record_wrapped();

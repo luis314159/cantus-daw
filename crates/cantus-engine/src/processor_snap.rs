@@ -1344,15 +1344,26 @@ impl Processor {
     }
 
     /// Position each track's event cursor at the current playhead and reset the metronome.
+    /// For a new snapshot under a playing transport: what already sounded stays behind.
     pub(super) fn reseek_events(&mut self) {
         let pos = self.transport.position_f64();
-        self.reseek_events_from(pos);
+        self.reseek_events_from(pos, false);
+    }
+
+    /// r47:drummer — [`Self::reseek_events`] where a play starts (a start, a seek): a stroke
+    /// written here that sounds a little before it — a flam's figure, a pulled hit — sounds at
+    /// once (`TrackSnapshot::first_event_due_from`, ADR 0183).
+    pub(super) fn reseek_events_to_play(&mut self) {
+        let pos = self.transport.position_f64();
+        self.reseek_events_from(pos, true);
     }
 
     /// [`Self::reseek_events`] from `pos` (ticks): after a loop's wrap, the loop's start —
     /// the playhead sits a fraction of a sample past it (the overshoot carried), and what
     /// lies exactly on the start is due now, on every pass (round 29: it was skipped).
-    pub(super) fn reseek_events_from(&mut self, pos: f64) {
+    /// `starts` — a play starts here (a start, a seek, a wrap) — takes up the strokes written
+    /// here that sound before it (r47:drummer).
+    pub(super) fn reseek_events_from(&mut self, pos: f64, starts: bool) {
         let tick = cantus_core::Ticks(pos.ceil() as i64);
         if let Some(snap) = &self.snapshot {
             for (ti, t) in snap
@@ -1363,7 +1374,12 @@ impl Processor {
             {
                 let slot = self.track_to_slot[ti];
                 if let Some(mut s) = self.nodes.track(slot) {
-                    s.next_event = t.first_event_at_or_after(tick);
+                    // r47:drummer — a start takes up what was written here and sounds early.
+                    s.next_event = if starts {
+                        t.first_event_due_from(tick)
+                    } else {
+                        t.first_event_at_or_after(tick)
+                    };
                     // The controller lanes chase to where the playhead landed (ADR 0068).
                     s.next_control = t.first_control_at_or_after(tick);
                     // r33:mpe — per-note expression from here (ADR 0080)

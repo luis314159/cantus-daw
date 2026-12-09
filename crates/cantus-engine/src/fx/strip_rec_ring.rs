@@ -8,6 +8,13 @@
 //!   copies, and keeps only the frames no later write can have reached (`valid_from`, read
 //!   again after the copy). A reader never blocks the writer, and a frame is either the one
 //!   written or reported lost.
+//! - **Why the second read of `written` can be trusted** (a seqlock's pairing, which
+//!   matters on ARM — x86 orders these anyway): the writer puts a release fence after each
+//!   publish, before the samples that follow it. A reader that copied a sample written
+//!   after such a fence and then passes its own acquire fence sees, at its second load of
+//!   `written`, at least the frames published before that fence; the writer publishes at
+//!   least every [`GUARD`] frames, so an overwritten sample is always among the frames the
+//!   reader then drops (`valid_from`). The clock marks pair the same way.
 //! - **The song's clock**: a mark each time the time the audio was played on the song stops
 //!   following the frames (a start, a stop, a seek, a loop's wrap) — the ring's frame, the
 //!   song's seconds there and whether it played (`MarkCell`). A frame's song time is its
@@ -305,6 +312,9 @@ impl RecRing {
         c.secs.store(secs.to_bits(), Ordering::Relaxed);
         c.playing.store(u32::from(playing), Ordering::Relaxed);
         self.marks_n.store(n + 1, Ordering::Release);
+        // The marks' seqlock pairing (`publish`'s): a cell rewritten later is seen with
+        // this count or a newer one, so `marks` drops it.
+        fence(Ordering::Release);
     }
 
     /// Store frame `f`'s samples (not yet published).
@@ -316,9 +326,15 @@ impl RecRing {
     }
 
     /// Publish every frame before `w`.
+    ///
+    /// The release fence after the store orders it before every sample written from here
+    /// on: a reader that copies one of those later samples and passes its acquire fence
+    /// (`read`) sees this `written` or a newer one, so it drops what was overwritten
+    /// (module doc). A fence is no allocation, no lock, no wait (`rt_memory.rs`).
     #[inline]
     pub(crate) fn publish(&self, w: u64) {
         self.written.store(w, Ordering::Release);
+        fence(Ordering::Release);
     }
 
     pub(crate) fn raise_peak(&self, l: f32, r: f32) {

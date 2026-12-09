@@ -8086,6 +8086,24 @@ fn side_execute(bus: &mut CommandBus, cmd: Command, origin: Origin, seed: u64) -
     ok
 }
 
+/// r47:drummer — the side fuzzes' freezes (round 47's integrated review: none of them met a
+/// frozen sound, so a key their commands moved went unseen): now and then a track or a strip
+/// frozen, or one let go, drawn from a generator of its own and executed through
+/// [`side_execute`]. Whether something is frozen after it.
+fn side_freeze_step(zrng: &mut Lcg, bus: &mut CommandBus, seed: u64) -> bool {
+    let mut scratch = bus.project().clone();
+    if !scratch.tracks.is_empty() && zrng.below(5) == 0 {
+        let cmd = if scratch.frozen_targets().is_empty() || zrng.below(3) != 0 {
+            round29_freeze_pick(zrng, &mut scratch)
+        } else {
+            round29_freeze_command(zrng, &mut scratch)
+        };
+        bus.reserve_ids(scratch.next_id);
+        side_execute(bus, cmd, Origin::User, seed);
+    }
+    !bus.project().frozen_targets().is_empty()
+}
+
 fn fxd_step(
     drng: &mut Lcg,
     bus: &mut CommandBus,
@@ -9912,12 +9930,14 @@ fn strip_delay_command(rng: &mut Lcg, project: &Project) -> Command {
 
 #[test]
 fn strip_delay_undo_and_redo_among_the_others() {
-    let (mut applied, mut refused) = (0usize, 0usize);
+    let (mut applied, mut refused, mut frozen) = (0usize, 0usize, 0usize);
     for seed in 1..=40u64 {
         let mut rng = Lcg(seed.wrapping_mul(0x9E37_79B9).wrapping_add(461));
+        let mut zrng = Lcg(seed.wrapping_mul(0x2545_F491).wrapping_add(4_611)); // r47:drummer
         let mut bus = CommandBus::default();
         let start = bus.project().clone();
         for i in 0..80 {
+            frozen += usize::from(side_freeze_step(&mut zrng, &mut bus, seed)); // r47:drummer
             let mut scratch = bus.project().clone();
             let ours = i % 2 == 0;
             let cmd = if ours {
@@ -9926,9 +9946,10 @@ fn strip_delay_undo_and_redo_among_the_others() {
                 random_command(&mut rng, &mut scratch)
             };
             bus.reserve_ids(scratch.next_id);
-            match bus.execute(cmd, Origin::User) {
-                Ok(_) if ours => applied += 1,
-                Err(_) if ours => refused += 1,
+            // r47:drummer — applied or refused, no frozen sound moves (`side_execute`).
+            match side_execute(&mut bus, cmd, Origin::User, seed) {
+                true if ours => applied += 1,
+                false if ours => refused += 1,
                 _ => {}
             }
             let max = cantus_core::STRIP_DELAY_MAX_MS;
@@ -9952,8 +9973,8 @@ fn strip_delay_undo_and_redo_among_the_others() {
         assert_eq!(again, end, "seed {seed}: redo all");
     }
     assert!(
-        applied > 300 && refused > 60,
-        "applied {applied}, refused {refused}"
+        applied > 300 && refused > 60 && frozen > 200,
+        "applied {applied}, refused {refused}, steps with a frozen sound {frozen}"
     );
 }
 
@@ -10230,12 +10251,15 @@ fn drum_feels_set_and_taken_away_undo_and_redo_among_the_others() {
         Origin::System,
     ];
     let mut done = [[0usize; 2]; DRUM_FEEL_KINDS];
+    let mut frozen = 0usize;
     for seed in 1..=40u64 {
         let mut rng = Lcg(seed.wrapping_mul(0x5D2B_9A31).wrapping_add(47));
         let mut frng = Lcg(seed.wrapping_mul(0x1F83_D9AB).wrapping_add(183));
+        let mut zrng = Lcg(seed.wrapping_mul(0x2545_F491).wrapping_add(183));
         let mut bus = CommandBus::default();
         let start = bus.project().clone();
         for _ in 0..80 {
+            frozen += usize::from(side_freeze_step(&mut zrng, &mut bus, seed));
             let mut scratch = bus.project().clone();
             let (k, cmd) = if frng.below(2) == 0 {
                 let (k, c) = round47_drum_feel_command(&mut frng, &scratch);
@@ -10244,7 +10268,7 @@ fn drum_feels_set_and_taken_away_undo_and_redo_among_the_others() {
                 (None, random_command(&mut rng, &mut scratch))
             };
             bus.reserve_ids(scratch.next_id);
-            let ok = bus.execute(cmd, origins[frng.below(5) as usize]).is_ok();
+            let ok = side_execute(&mut bus, cmd, origins[frng.below(5) as usize], seed);
             if let Some(k) = k {
                 done[k][usize::from(!ok)] += 1;
             }
@@ -10260,9 +10284,10 @@ fn drum_feels_set_and_taken_away_undo_and_redo_among_the_others() {
         }
         let mut end = bus.project().clone();
         while bus.undo().is_some() {}
+        let stuck = bus.undo_label_key().map(str::to_owned);
         let mut back = bus.project().clone();
         back.next_id = start.next_id;
-        assert_eq!(back, start, "seed {seed}: undo all");
+        assert_eq!(back, start, "seed {seed}: undo all (stuck at {stuck:?})");
         while bus.redo().is_some() {}
         let mut again = bus.project().clone();
         again.next_id = 0;
@@ -10275,6 +10300,7 @@ fn drum_feels_set_and_taken_away_undo_and_redo_among_the_others() {
             && done[DRUM_FEEL_KINDS - 1][1] > 0,
         "round 47's drum-feel commands never applied or never refused: {done:?}"
     );
+    assert!(frozen > 200, "steps with a frozen sound: {frozen}");
 }
 
 // --- r47:inserts — a strip straight to a device output (ADR 0181 §7, schema 101) ----------
@@ -10313,12 +10339,14 @@ fn strip_device_out_command(rng: &mut Lcg, project: &Project) -> Command {
 
 #[test]
 fn strip_device_out_undo_and_redo_among_the_others() {
-    let (mut applied, mut refused) = (0usize, 0usize);
+    let (mut applied, mut refused, mut frozen) = (0usize, 0usize, 0usize);
     for seed in 1..=40u64 {
         let mut rng = Lcg(seed.wrapping_mul(0x9E37_79B9).wrapping_add(4_701));
+        let mut zrng = Lcg(seed.wrapping_mul(0x2545_F491).wrapping_add(4_701)); // r47:drummer
         let mut bus = CommandBus::default();
         let start = bus.project().clone();
         for i in 0..80 {
+            frozen += usize::from(side_freeze_step(&mut zrng, &mut bus, seed)); // r47:drummer
             let mut scratch = bus.project().clone();
             let ours = i % 2 == 0;
             let cmd = if ours {
@@ -10327,9 +10355,10 @@ fn strip_device_out_undo_and_redo_among_the_others() {
                 random_command(&mut rng, &mut scratch)
             };
             bus.reserve_ids(scratch.next_id);
-            match bus.execute(cmd, Origin::User) {
-                Ok(_) if ours => applied += 1,
-                Err(_) if ours => refused += 1,
+            // r47:drummer — applied or refused, no frozen sound moves (`side_execute`).
+            match side_execute(&mut bus, cmd, Origin::User, seed) {
+                true if ours => applied += 1,
+                false if ours => refused += 1,
                 _ => {}
             }
             let p = bus.project();
@@ -10352,8 +10381,8 @@ fn strip_device_out_undo_and_redo_among_the_others() {
         assert_eq!(again, end, "seed {seed}: redo all");
     }
     assert!(
-        applied > 300 && refused > 40,
-        "applied {applied}, refused {refused}"
+        applied > 300 && refused > 40 && frozen > 200,
+        "applied {applied}, refused {refused}, steps with a frozen sound {frozen}"
     );
 }
 
@@ -10492,12 +10521,14 @@ fn recorder_takes_command(rng: &mut Lcg, project: &mut Project) -> (bool, Comman
 
 #[test]
 fn recorder_takes_undo_and_redo_among_the_others() {
-    let (mut applied, mut refused) = (0usize, 0usize);
+    let (mut applied, mut refused, mut frozen) = (0usize, 0usize, 0usize);
     for seed in fuzz_seeds(1..=40) {
         let mut rng = Lcg(seed.wrapping_mul(0x9E37_79B9).wrapping_add(4747));
+        let mut zrng = Lcg(seed.wrapping_mul(0x2545_F491).wrapping_add(4747)); // r47:drummer
         let mut bus = CommandBus::default();
         let start = bus.project().clone();
         for i in 0..80 {
+            frozen += usize::from(side_freeze_step(&mut zrng, &mut bus, seed)); // r47:drummer
             let mut scratch = bus.project().clone();
             let (ours, cmd) = if i % 2 == 0 {
                 recorder_takes_command(&mut rng, &mut scratch)
@@ -10505,9 +10536,10 @@ fn recorder_takes_undo_and_redo_among_the_others() {
                 (false, random_command(&mut rng, &mut scratch))
             };
             bus.reserve_ids(scratch.next_id);
-            match bus.execute(cmd, Origin::User) {
-                Ok(_) if ours => applied += 1,
-                Err(_) if ours => refused += 1,
+            // r47:drummer — applied or refused, no frozen sound moves (`side_execute`).
+            match side_execute(&mut bus, cmd, Origin::User, seed) {
+                true if ours => applied += 1,
+                false if ours => refused += 1,
                 _ => {}
             }
             // Every recorder's takes are a list a command may set, their files in the pool.
@@ -10517,6 +10549,11 @@ fn recorder_takes_undo_and_redo_among_the_others() {
                     if let Some(t) = e.spec.takes.as_deref() {
                         assert_eq!(e.spec.kind, EffectKind::Recorder, "seed {seed}");
                         assert!(t.valid().is_ok(), "seed {seed}: {:?}", t.valid());
+                        // r47 integration — the recorder's ask: every take's file in the pool.
+                        assert!(
+                            t.list.iter().all(|k| p.audio_source(k.source).is_some()),
+                            "seed {seed}: a take whose file is not in the pool"
+                        );
                     }
                 }
             }
@@ -10533,7 +10570,7 @@ fn recorder_takes_undo_and_redo_among_the_others() {
         assert_eq!(again, end, "seed {seed}: redo all");
     }
     assert!(
-        applied > 300 && refused > 40,
-        "applied {applied}, refused {refused}"
+        applied > 300 && refused > 40 && frozen > 200,
+        "applied {applied}, refused {refused}, steps with a frozen sound {frozen}"
     );
 }

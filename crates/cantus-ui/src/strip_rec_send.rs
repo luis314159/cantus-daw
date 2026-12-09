@@ -16,6 +16,9 @@
 //! - *Plain clip* ([`SendAs::Plain`]): a track of its own, to the master as every new track
 //!   — right for a take that already holds the strip's effects.
 //!
+//! A recorder on the master sends *Plain* whatever it is set to: the master has no strip
+//! a track can play into ([`SendAs::on`]).
+//!
 //! A take played while the song was stopped has no place on the song: it lands at the
 //! playhead. A drag lands where it is dropped, on the track under the pointer.
 
@@ -36,8 +39,43 @@ pub struct Placed {
     pub through: bool,
 }
 
-/// Why a placement could not be made.
-pub type Refused = &'static str;
+/// Why a placement could not be made: what the status line says (`key`) and an agent is
+/// told (`text`).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Refused {
+    NoStrip,
+    NoRecorder,
+    NoTake,
+    FileGone,
+    Empty,
+    NoTrack,
+}
+
+impl Refused {
+    pub fn key(self) -> &'static str {
+        match self {
+            Refused::NoStrip => "strip_recorder.err.no_strip",
+            Refused::NoRecorder => "strip_recorder.err.no_recorder",
+            Refused::NoTake => "strip_recorder.err.no_take",
+            Refused::FileGone => "strip_recorder.err.file_gone",
+            Refused::Empty => "strip_recorder.err.empty",
+            Refused::NoTrack => "strip_recorder.err.no_track",
+        }
+    }
+
+    pub fn text(self) -> &'static str {
+        match self {
+            Refused::NoStrip => "the recorder's strip is gone",
+            Refused::NoRecorder => "no such recorder on that strip",
+            Refused::NoTake => "the recorder holds no such take",
+            Refused::FileGone => "the take's file is not in the project's audio pool",
+            Refused::Empty => {
+                "nothing of the take is left to place (its trim or the selection is empty)"
+            }
+            Refused::NoTrack => "no such track",
+        }
+    }
+}
 
 /// The frames `[a, b)` of the take's file a placement carries: `sel` (frames of the file)
 /// within the trim, or the whole trim.
@@ -61,11 +99,11 @@ struct Ask {
 
 fn ask(bus: &CommandBus, strip: StripId, effect: EffectId, take: u32) -> Result<Ask, Refused> {
     let p = bus.project();
-    let chain = p.effects_of(strip).ok_or("no such strip")?;
+    let chain = p.effects_of(strip).ok_or(Refused::NoStrip)?;
     let before = chain
         .iter()
         .position(|e| e.id == effect)
-        .ok_or("no such recorder")?;
+        .ok_or(Refused::NoRecorder)?;
     let slot = &chain[before];
     let t = slot
         .spec
@@ -73,8 +111,8 @@ fn ask(bus: &CommandBus, strip: StripId, effect: EffectId, take: u32) -> Result<
         .as_deref()
         .and_then(|l| l.take(take))
         .cloned()
-        .ok_or("no such take")?;
-    let src = p.audio_source(t.source).ok_or("the take's file is gone")?;
+        .ok_or(Refused::NoTake)?;
+    let src = p.audio_source(t.source).ok_or(Refused::FileGone)?;
     Ok(Ask {
         rate: src.sample_rate.max(1),
         source: t.source,
@@ -139,12 +177,16 @@ pub fn send_commands(
     playhead: Ticks,
 ) -> Result<(Vec<Command>, Placed), Refused> {
     let q = ask(bus, strip, effect, take)?;
-    let span = span_of(&q.take, sel).ok_or("nothing to send")?;
+    let span = span_of(&q.take, sel).ok_or(Refused::Empty)?;
     let origin = match q.take.at {
         Some(at) => at,
         None => origin_for(bus, &q, span.0, playhead),
     };
-    let how = how.unwrap_or_else(|| SendAs::of(q.send, q.before));
+    // On the master *Through* is *Plain*, asked or chosen (it has no strip to play into).
+    let how = match how.unwrap_or_else(|| SendAs::of(q.send, q.before)) {
+        SendAs::Through if strip.is_master() => SendAs::Plain,
+        how => how,
+    };
     let mut commands = Vec::new();
     let mut track = bus.new_track(q.take.name.clone());
     let through = how == SendAs::Through;
@@ -183,7 +225,7 @@ pub fn send_commands(
         .position(|t| t.strip == Some(strip))
         .map_or(p.tracks.len(), |i| i + 1);
     let tid = track.id;
-    let clip = clip_for(bus, &q, span, origin).ok_or("nothing to send")?;
+    let clip = clip_for(bus, &q, span, origin).ok_or(Refused::Empty)?;
     let cid = clip.id;
     // The track first: its strip's route needs no track, but its clip does.
     commands.insert(
@@ -220,11 +262,11 @@ pub fn drop_commands(
 ) -> Result<(Vec<Command>, Placed), Refused> {
     let q = ask(bus, strip, effect, take)?;
     if bus.project().track(track).is_none() {
-        return Err("no such track");
+        return Err(Refused::NoTrack);
     }
-    let span = span_of(&q.take, sel).ok_or("nothing to drop")?;
+    let span = span_of(&q.take, sel).ok_or(Refused::Empty)?;
     let origin = origin_for(bus, &q, span.0, at.max(Ticks::ZERO));
-    let clip = clip_for(bus, &q, span, origin).ok_or("nothing to drop")?;
+    let clip = clip_for(bus, &q, span, origin).ok_or(Refused::Empty)?;
     let cid = clip.id;
     Ok((
         vec![Command::InsertClip {
@@ -251,7 +293,7 @@ pub fn make_commands(
     sel: Option<(u64, u64)>,
 ) -> Result<(Vec<Command>, Placed), Refused> {
     let q = ask(&app.bus, strip, effect, take)?;
-    let span = span_of(&q.take, sel).ok_or("nothing to make from")?;
+    let span = span_of(&q.take, sel).ok_or(Refused::Empty)?;
     let playhead = app.engine.position();
     let origin = match q.take.at {
         Some(at) => at,

@@ -1737,3 +1737,40 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   toma a su Memoria (o, si no está, a una pista nueva donde se tocó). **Por qué**: la
   recuperación se prueba con archivos; un cierre de verdad en tu máquina no.
 - [ ] **El nombre.** ¿Memoria, Scriba o Testis? (la página del integrador lo pregunta).
+
+### Ronda 47 — las herramientas del batería: rudimentos, el feel de cada fila, repetir notas, el hi-hat (ADR 0183) <!-- r47:drummer -->
+
+- [ ] **Un flam y un redoble al oído.** En una pista de Tympanum (kit de estudio) dibuja una caja
+  con *Flam* en el campo de técnica y otra con *Redoble*; reprodúcelas a 84 y a 132 BPM. ¿Suena
+  el flam como lo tocaría un batería (la nota de gracia apenas antes, el golpe en el tiempo) y
+  el redoble parejo, sin metralleta? Repite en una pista con un kit General MIDI y con tu kit de
+  plug-in (Superior Drummer, Addictive Drums o EZdrummer). La página de escucha
+  `F:\projects\cantus-work\listen\r47-drummer\index.html` trae cada uno ya renderizado.
+  **Por qué**: los tiempos se miden en la prueba (30 ms la gracia, golpes a 75 ms); si suena
+  bien solo lo dice tu oído.
+- [ ] **Desde el tiempo y en bucle.** Un flam de Tympanum en el primer tiempo de un bucle de un
+  compás: pon el cursor sobre ese tiempo y reproduce, y deja dar cuatro vueltas al bucle. El
+  flam debe sonar al empezar y en **cada** vuelta (antes callaba). Escucha si su golpe, en las
+  vueltas, se oye tarde (llega 23 ms después de su sitio): dinos si molesta.
+- [ ] **El swing y el humanizado de una fila.** Pide a tu asistente por MCP (Claude u otro cliente)
+  «pon el swing del hi-hat en 58 % y humaniza la caja 10 ms y 10 %» — los controles en la
+  rejilla llegan con el aspecto que elijas (último punto): ¿se siente más suelto sin que el
+  bombo se mueva?
+  Congela la pista, cambia el swing (debe negarse: está congelada), descongela, cambia, vuelve a
+  congelar y escucha: debe sonar el swing nuevo.
+- [ ] **Repetir notas.** Pide al asistente «repite la caja en semicorcheas el último compás, con
+  una rampa de 30 a 120»: ¿caen las notas en la rejilla (notas que puedes editar) y suena la
+  rampa como un redoble que crece? (La herramienta *Repetir* de la rejilla llega con el
+  aspecto.)
+- [ ] **Tu batería electrónica.** Con tu e-kit (Roland TD u otro) conectado: pide al asistente el
+  mapa de hi-hat de la pista (CC 4, 90 cerrado, 0 abierto en un TD) y toca abriendo y
+  cerrando el pedal, primero en vivo y luego grabando y reproduciendo. En Tympanum y en tu kit
+  de plug-in, el hi-hat debe abrirse y cerrarse igual en vivo que al reproducir lo grabado, y
+  al parar debe quedar cerrado. **Por qué**: probado con un pedal TD-11 capturado (Groove MIDI
+  Dataset) y una unidad simulada; tu módulo y tu pedal reales solo los confirma tu equipo.
+- [ ] **Un kit de plug-in con su propio flam.** En un kit de plug-in cuyo mapa de técnicas nombre
+  un flam (una articulación propia del kit), el flam debe sonar con esa articulación y no con
+  notas de gracia de Cantus. **Por qué**: probado con un kit simulado; los mapas de cada
+  producto solo se ven con él instalado.
+- [ ] **El aspecto de los rudimentos en la rejilla.** Elige entre las maquetas A y B de
+  `docs/round47/drummer/` (cómo se ven el flam y el redoble, las filas, el carril del hi-hat).

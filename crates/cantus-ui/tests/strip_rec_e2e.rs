@@ -226,11 +226,12 @@ fn new_track(before: &Project, after: &Project) -> Track {
         .expect("a new track")
 }
 
-/// A song at 120 BPM with an audio track "Vox" hearing input 1 (monitored always), a
-/// recorder first on its strip and its window open; then a take recorded on the face while
-/// the song plays. Gives the rig, the strip, the recorder, the take, and the frame of
-/// `heard` where the song's frame 0 was played.
-fn recorded(dir: &Path) -> (Rig, StripId, EffectId, u32, usize) {
+/// A song at 120 BPM with an audio track "Vox" hearing input 1 (monitored always), `n`
+/// recorders first on Vox's strip (on the master when `master`), the first one's window
+/// open, and the song playing from its start with the input fed from the same block. Gives
+/// the rig, the recorders' strip, the recorders, and the frame of `heard` where the song's
+/// frame 0 was played.
+fn rigged(dir: &Path, master: bool, n: usize) -> (Rig, StripId, Vec<EffectId>, usize) {
     let mut p = Project::new("Rec");
     p.tempo_bpm = 120.0;
     p.recording.count_in_bars = 0;
@@ -241,25 +242,32 @@ fn recorded(dir: &Path) -> (Rig, StripId, EffectId, u32, usize) {
     let strip = t.strip.expect("a strip");
     p.tracks.push(t);
     let mut r = boot(dir, Some(p));
-    let rec = r.app.bus.new_effect(EffectKind::Recorder);
-    let effect = rec.id;
-    r.app.exec(Command::InsertEffect {
-        strip,
-        index: 0,
-        slot: Box::new(rec),
-    });
+    let host = if master { StripId::MASTER } else { strip };
+    let effects: Vec<EffectId> = (0..n)
+        .map(|k| {
+            let rec = r.app.bus.new_effect(EffectKind::Recorder);
+            let effect = rec.id;
+            assert!(r.app.exec(Command::InsertEffect {
+                strip: host,
+                index: k,
+                slot: Box::new(rec),
+            }));
+            effect
+        })
+        .collect();
     // The 0 dB law: a centred mono input reaches the master unscaled.
     r.app.exec(Command::SetStripPanLaw {
         id: strip,
         law: Some(PanLaw::ZeroDb),
     });
     r.app.sync_engine();
-    r.app.open_effect_editor(strip, effect);
-    r.until("the recorder's memory", |r| {
-        cantus_ui::strip_rec::ring(&r.app, effect).is_some()
+    r.app.open_effect_editor(host, effects[0]);
+    r.until("the recorders' memory", |r| {
+        effects
+            .iter()
+            .all(|e| cantus_ui::strip_rec::ring(&r.app, *e).is_some())
     });
     r.frames(4);
-    // The song plays from its start, the input fed from the same block.
     r.app.seek(Ticks::ZERO);
     r.frames(2);
     r.app.toggle_play();
@@ -267,24 +275,42 @@ fn recorded(dir: &Path) -> (Rig, StripId, EffectId, u32, usize) {
     let o0 = r.heard.len() / 2;
     r.frames(40);
     assert!(r.app.engine.is_playing(), "the song plays");
+    (r, host, effects, o0)
+}
+
+/// The song stopped, then frames until every recorder of `effects` holds `n` takes.
+fn kept(r: &mut Rig, host: StripId, effects: &[EffectId], n: usize) {
+    r.app.toggle_play();
+    r.frames(2);
+    r.feeding = false;
+    r.until("the takes kept", |r| {
+        effects
+            .iter()
+            .all(|e| cantus_ui::strip_rec::takes(&r.app, host, *e).list.len() == n)
+            && !r.app.strip_rec.busy()
+    });
+}
+
+/// [`rigged`] with one recorder, then a take recorded on the face while the song plays.
+/// Gives the rig, the strip, the recorder, the take, and the frame of `heard` where the
+/// song's frame 0 was played.
+fn recorded_on(dir: &Path, master: bool) -> (Rig, StripId, EffectId, u32, usize) {
+    let (mut r, strip, effects, o0) = rigged(dir, master, 1);
+    let effect = effects[0];
     r.key("strip_recorder.k.record");
     r.frames(80);
     r.key("strip_recorder.k.stop");
     r.frames(20);
-    r.app.toggle_play();
-    r.frames(2);
-    r.feeding = false;
-    r.until("the take kept", |r| {
-        !cantus_ui::strip_rec::takes(&r.app, strip, effect)
-            .list
-            .is_empty()
-            && !r.app.strip_rec.busy()
-    });
+    kept(&mut r, strip, &effects, 1);
     let takes = cantus_ui::strip_rec::takes(&r.app, strip, effect);
     assert_eq!(takes.list.len(), 1, "one take");
     let take = takes.list[0].clone();
     assert!(take.at.is_some(), "played on the song's clock");
     (r, strip, effect, take.id, o0)
+}
+
+fn recorded(dir: &Path) -> (Rig, StripId, EffectId, u32, usize) {
+    recorded_on(dir, false)
 }
 
 #[test]
@@ -506,4 +532,135 @@ fn a_take_dragged_from_its_tab_lands_on_the_track_under_the_pointer() {
         .cloned()
         .expect("the take on Vox");
     assert_eq!(clip.start, want, "at the tick under the pointer");
+}
+
+// --- r47 fix pass -----------------------------------------------------------------------
+
+#[test]
+fn a_take_recorded_on_the_master_goes_to_the_arrangement_plain() {
+    let _one = serial();
+    let dir = data();
+    let (mut r, master, effect, id, _) = recorded_on(dir.path(), true);
+    assert!(master.is_master());
+    // Auto with the recorder first sends through its strip anywhere else; nothing plays
+    // into the master, so there the take goes plain — and the batch is not refused.
+    let tab = r.tab(id);
+    r.click(tab.center());
+    let before = r.app.project().clone();
+    let after = r.one_step("To arrangement from the master", |r| {
+        r.key("strip_recorder.k.send")
+    });
+    assert!(!r.app.status.error, "no error: {}", r.app.status.text);
+    let t = new_track(&before, &after);
+    let own = t.strip.expect("a strip of its own");
+    assert_eq!(
+        after.strip(own).unwrap().output,
+        None,
+        "plain: to the master"
+    );
+    r.app.undo();
+
+    // The agent, as auto and as through: plain too, and its answer says so.
+    let mut c = agent(&mut r);
+    let listed = call(&mut r.app, &mut c, "list_strip_recorders", json!({}));
+    assert_eq!(
+        listed["recorders"][0]["send_now"],
+        json!("plain"),
+        "{listed}"
+    );
+    for how in ["auto", "through"] {
+        let depth = r.app.bus.history().len();
+        let sent = call(
+            &mut r.app,
+            &mut c,
+            "send_take_to_arrangement",
+            json!({"effect_id": effect.0, "take_id": id, "as": how}),
+        );
+        assert_eq!(sent["through_strip"], json!(false), "{how}");
+        assert_eq!(r.app.bus.history().len(), depth + 1, "{how}: one undo step");
+        r.app.undo();
+    }
+}
+
+/// Every take's file: its path, and its left channel.
+fn files(r: &Rig, host: StripId, effects: &[EffectId]) -> Vec<(String, Vec<f32>)> {
+    let p = r.app.project();
+    effects
+        .iter()
+        .flat_map(|e| cantus_ui::strip_rec::takes(&r.app, host, *e).list)
+        .map(|t| {
+            let src = p.audio_source(t.source).expect("in the pool");
+            let mut wav = hound::WavReader::open(&src.path).expect("the take's file");
+            let n = wav.spec().channels as usize;
+            let all: Vec<f32> = wav.samples::<f32>().map(|s| s.unwrap()).collect();
+            (src.path.clone(), all.iter().step_by(n).copied().collect())
+        })
+        .collect()
+}
+
+/// The input's frames in order, from the first one held.
+fn is_input(left: &[f32]) -> bool {
+    let f0 = (f64::from(left[0]) * 16_777_216.0).round() as u64 - 1;
+    left.iter()
+        .enumerate()
+        .all(|(i, v)| v.to_bits() == val(f0 + i as u64).to_bits())
+}
+
+#[test]
+fn two_recorders_begun_in_one_frame_write_two_files() {
+    let _one = serial();
+    let dir = data();
+    let (mut r, host, effects, _) = rigged(dir.path(), false, 2);
+    // Both pressed in the same frame: the same strip, the same second, the same name asked.
+    for e in &effects {
+        cantus_ui::strip_rec::record(&r.app, *e);
+    }
+    r.frames(80);
+    for e in &effects {
+        cantus_ui::strip_rec::stop(&r.app, *e);
+    }
+    r.frames(20);
+    kept(&mut r, host, &effects, 1);
+    let got = files(&r, host, &effects);
+    assert_eq!(got.len(), 2);
+    assert_ne!(got[0].0, got[1].0, "two files");
+    for (path, left) in &got {
+        assert!(
+            left.len() > 30_000,
+            "{path}: most of 80 frames ({})",
+            left.len()
+        );
+        assert!(is_input(left), "{path}: whole, the input to the sample");
+    }
+}
+
+#[test]
+fn two_windows_sharing_the_recordings_folder_never_share_a_take() {
+    let _one = serial();
+    // Two unsaved projects in two windows: both write to the data folder's recordings.
+    // Two rigs on one data folder, each recording at the same moment (same strip label).
+    let dir = data();
+    let (mut a, host_a, ea, _) = rigged(dir.path(), false, 1);
+    let (mut b, host_b, eb, _) = rigged(dir.path(), false, 1);
+    cantus_ui::strip_rec::record(&a.app, ea[0]);
+    cantus_ui::strip_rec::record(&b.app, eb[0]);
+    for _ in 0..80 {
+        a.frames(1);
+        b.frames(1);
+    }
+    cantus_ui::strip_rec::stop(&a.app, ea[0]);
+    cantus_ui::strip_rec::stop(&b.app, eb[0]);
+    a.frames(20);
+    b.frames(20);
+    kept(&mut a, host_a, &ea, 1);
+    kept(&mut b, host_b, &eb, 1);
+    let fa = files(&a, host_a, &ea);
+    let fb = files(&b, host_b, &eb);
+    assert_eq!(
+        std::path::Path::new(&fa[0].0).parent(),
+        std::path::Path::new(&fb[0].0).parent(),
+        "one folder"
+    );
+    assert_ne!(fa[0].0, fb[0].0, "two files");
+    assert!(is_input(&fa[0].1) && is_input(&fb[0].1), "both whole");
 }

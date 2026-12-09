@@ -93,8 +93,13 @@ fn grace_tag(note: NoteId, k: usize) -> NoteId {
     NoteId(crate::snapshot::voice_tag(note.0, 0x6EAC_E000 + k as u64))
 }
 
-/// One note as its player plays it: `out(tick, pitch, velocity, tag, length, techniques)`
-/// once per stroke, in time order. A note without a rudiment is handed on untouched.
+/// One note as its player plays it: `out(tick, pitch, velocity, tag, length, techniques,
+/// written)` once per stroke, in time order. `written` is where the stroke stands in the
+/// note's own time: the main stroke's and a roll's strokes on their grid, a figure's on the
+/// note it carries (its sound starts early by its lead), a grace's on itself — what a play
+/// that starts there must still sound (`TrackSnapshot::first_event_due_from`). A grace that
+/// would fall before the song's start is not played (the stroke it leads into is); a figure
+/// starts there at the latest. A note without a rudiment is handed on untouched.
 #[allow(clippy::too_many_arguments)]
 pub fn play(
     player: &Player,
@@ -105,15 +110,15 @@ pub fn play(
     length: Ticks,
     tag: NoteId,
     techs: Option<NoteTech>,
-    out: &mut impl FnMut(Ticks, Pitch, u8, NoteId, Ticks, Option<NoteTech>),
+    out: &mut impl FnMut(Ticks, Pitch, u8, NoteId, Ticks, Option<NoteTech>, Ticks),
 ) {
     let Some((id, value)) = super::of(techs.as_ref()) else {
-        out(on, pitch, velocity, tag, length, techs);
+        out(on, pitch, velocity, tag, length, techs, on);
         return;
     };
     // The map sends it: the note goes as written, its technique with it.
     if player.mapped.contains(&id) {
-        out(on, pitch, velocity, tag, length, techs);
+        out(on, pitch, velocity, tag, length, techs, on);
         return;
     }
     let rest = techs
@@ -124,7 +129,8 @@ pub fn play(
         if let Some(f) = player.figure(pitch, id) {
             let at = before(map, on, f.lead_ms).max(Ticks(0));
             let end = on + length;
-            out(at, f.key, velocity, tag, Ticks((end.0 - at.0).max(1)), rest);
+            let len = Ticks((end.0 - at.0).max(1));
+            out(at, f.key, velocity, tag, len, rest, on);
             return;
         }
     }
@@ -147,6 +153,7 @@ pub fn play(
                 t,
                 len,
                 rest,
+                at,
             );
         }
         return;
@@ -154,15 +161,18 @@ pub fn play(
     let (graces, n) = super::graces(id, value);
     let mut ticks = [Ticks(0); super::MAX_GRACES];
     for (k, g) in graces.iter().take(n).enumerate() {
-        ticks[k] = before(map, on, -g.at).max(Ticks(0));
+        ticks[k] = before(map, on, -g.at);
     }
     for k in 0..n {
+        if ticks[k] < Ticks(0) {
+            continue;
+        }
         let next = if k + 1 < n { ticks[k + 1] } else { on };
         let len = Ticks((next.0 - ticks[k].0).max(1));
         let v = level(velocity, graces[k].level);
-        out(ticks[k], pitch, v, grace_tag(tag, k), len, None);
+        out(ticks[k], pitch, v, grace_tag(tag, k), len, None, ticks[k]);
     }
-    out(on, pitch, velocity, tag, length, rest);
+    out(on, pitch, velocity, tag, length, rest, on);
 }
 
 #[cfg(test)]

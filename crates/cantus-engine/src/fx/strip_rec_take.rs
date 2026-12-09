@@ -8,8 +8,16 @@
 //! until the recorder marks its end. The header is written again every
 //! [`FLUSH_EVERY`], so a crash loses at most that much of a take being written (the
 //! file is repaired as a recording's is, `recovery::repair_wav`).
+//!
+//! **A take's file is its own from the moment it is asked for**: created here with
+//! `create_new` before the writer starts (on the caller's thread, never the audio
+//! thread), so two takes begun in the same frame — two recorders on one strip, two Cantus
+//! windows with unsaved projects sharing a recordings folder — can never get one name:
+//! the second finds the first's file and takes the next name ([`TakeJob::spawn_unique`]).
 
 use super::strip_rec_ring::RecRing;
+use std::fs::File;
+use std::io::{self, BufWriter};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
@@ -55,17 +63,64 @@ pub struct TakeJob {
 }
 
 impl TakeJob {
-    /// Start writing `span` of `ring` into `path`.
-    pub fn spawn(ring: Arc<RecRing>, span: Span, path: PathBuf) -> std::io::Result<TakeJob> {
+    /// Start writing `span` of `ring` into `path`, a new file: refused (`AlreadyExists`)
+    /// when something is there already.
+    pub fn spawn(ring: Arc<RecRing>, span: Span, path: PathBuf) -> io::Result<TakeJob> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
+        let file = reserve(&path)?;
+        TakeJob::start(ring, span, path, file)
+    }
+
+    /// Start writing `span` of `ring` into the first free name in `dir`: `base`, else
+    /// `base (2)`, `base (3)`… — each tried by creating it, so the name is taken the
+    /// moment it is found free.
+    pub fn spawn_unique(
+        ring: Arc<RecRing>,
+        span: Span,
+        dir: &Path,
+        base: &str,
+    ) -> io::Result<TakeJob> {
+        std::fs::create_dir_all(dir)?;
+        let (stem, ext) = match base.rsplit_once('.') {
+            Some((s, e)) => (s, format!(".{e}")),
+            None => (base, String::new()),
+        };
+        for n in 1..=10_000u32 {
+            let name = if n == 1 {
+                base.to_string()
+            } else {
+                format!("{stem} ({n}){ext}")
+            };
+            let path = dir.join(name);
+            match reserve(&path) {
+                Ok(file) => return TakeJob::start(ring, span, path, file),
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(e),
+            }
+        }
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            "no free name for the take",
+        ))
+    }
+
+    fn start(ring: Arc<RecRing>, span: Span, path: PathBuf, file: File) -> io::Result<TakeJob> {
         let cancel = Arc::new(AtomicBool::new(false));
         let done_frames = Arc::new(AtomicU64::new(0));
         let (c, d, p) = (cancel.clone(), done_frames.clone(), path.clone());
         let thread = std::thread::Builder::new()
             .name("cantus-strip-rec".into())
-            .spawn(move || write(&ring, span, &p, &c, &d))?;
+            .spawn(move || write(&ring, span, file, &p, &c, &d));
+        let thread = match thread {
+            Ok(t) => t,
+            Err(e) => {
+                // The name was reserved for a writer that never started: give it back.
+                let _ = std::fs::remove_file(&path);
+                return Err(e);
+            }
+        };
         Ok(TakeJob {
             path,
             span,
@@ -121,14 +176,32 @@ fn spec(rate: u32) -> hound::WavSpec {
     }
 }
 
+/// A new file at `path`, created now (`create_new`: refused when anything is there, an
+/// atomic test across threads and processes).
+fn reserve(path: &Path) -> io::Result<File> {
+    std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create_new(true)
+        .open(path)
+}
+
 fn write(
     ring: &RecRing,
     span: Span,
+    file: File,
     path: &Path,
     cancel: &AtomicBool,
     done: &AtomicU64,
 ) -> Result<TakeFile, String> {
-    let mut w = hound::WavWriter::create(path, spec(ring.rate())).map_err(|e| e.to_string())?;
+    let w = hound::WavWriter::new(BufWriter::new(file), spec(ring.rate()));
+    let mut w = match w {
+        Ok(w) => w,
+        Err(e) => {
+            let _ = std::fs::remove_file(path);
+            return Err(e.to_string());
+        }
+    };
     let (from, fixed_to) = match span {
         Span::Fixed { from, to } => (from, Some(to.max(from))),
         Span::Live { from, .. } => (from, None),
@@ -215,5 +288,67 @@ mod tests {
             assert_eq!(s[2 * k].to_bits(), (f * 1e-4).to_bits());
             assert_eq!(s[2 * k + 1].to_bits(), (-f * 1e-4).to_bits());
         }
+    }
+    fn filled(frames: u64, k: f32) -> Arc<RecRing> {
+        let ring = Arc::new(RecRing::new(
+            frames as usize + 1_000,
+            48_000,
+            frames as usize + 1_000,
+        ));
+        for f in 0..frames {
+            ring.put(f, k + f as f32 * 1e-6, -k);
+        }
+        ring.publish(frames);
+        ring
+    }
+
+    /// Two takes begun together — two recorders on one strip in one frame, two Cantus
+    /// windows sharing a recordings folder (threads here: `create_new` is the one test
+    /// either way) — never share a file, and one given up leaves the others whole.
+    #[test]
+    fn takes_begun_together_never_share_a_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = "2026-12-08 10-00-00 Strip 1.wav";
+        let jobs: Vec<TakeJob> = std::thread::scope(|s| {
+            let hs: Vec<_> = (0..8)
+                .map(|i| {
+                    let d = dir.path();
+                    s.spawn(move || {
+                        let span = Span::Fixed { from: 0, to: 2_000 };
+                        TakeJob::spawn_unique(filled(2_000, i as f32), span, d, base).unwrap()
+                    })
+                })
+                .collect();
+            hs.into_iter().map(|h| h.join().unwrap()).collect()
+        });
+        let mut paths: Vec<_> = jobs.iter().map(|j| j.path.clone()).collect();
+        paths.sort();
+        paths.dedup();
+        assert_eq!(paths.len(), 8, "eight names: {paths:?}");
+        let mut jobs = jobs.into_iter();
+        let gone = jobs.next().unwrap();
+        let gone_path = gone.path.clone();
+        gone.cancel();
+        for j in jobs {
+            let done = j.wait().unwrap();
+            let mut r = hound::WavReader::open(&done.path).unwrap();
+            let s: Vec<f32> = r.samples::<f32>().map(|x| x.unwrap()).collect();
+            assert_eq!(s.len(), 4_000, "{:?} whole", done.path);
+            let k = s[1].abs();
+            for f in 0..2_000usize {
+                assert_eq!(s[2 * f].to_bits(), (k + f as f32 * 1e-6).to_bits());
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        assert!(paths
+            .iter()
+            .filter(|p| **p != gone_path)
+            .all(|p| p.is_file()));
+        // A name already taken is refused, never written over.
+        let taken = dir.path().join("taken.wav");
+        std::fs::write(&taken, b"theirs").unwrap();
+        let span = Span::Fixed { from: 0, to: 10 };
+        assert!(TakeJob::spawn(filled(10, 0.5), span, taken.clone()).is_err());
+        assert_eq!(std::fs::read(&taken).unwrap(), b"theirs");
     }
 }

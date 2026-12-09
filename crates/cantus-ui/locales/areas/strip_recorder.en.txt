@@ -21,6 +21,7 @@ strip_recorder.send.2 = Plain clip
 strip_recorder.slot.input = Records: input
 strip_recorder.slot.one = Records: input + 1 effect
 strip_recorder.slot.many = Records: input + {n} effects
+strip_recorder.slot.frozen = Frozen: not recording
 # The state line.
 strip_recorder.state.rec = Recording
 strip_recorder.state.armed = Armed
@@ -51,7 +52,12 @@ strip_recorder.take = Take
 strip_recorder.reading = Reading the take…
 strip_recorder.no_ring = Not listening: turn on «Always on»
 strip_recorder.err.full = The recorder holds 256 takes: delete some to keep more
-strip_recorder.err.send = The take could not be placed: its file is missing or the take is empty
+strip_recorder.err.no_strip = The take could not be placed: the recorder's strip is gone
+strip_recorder.err.no_recorder = The take could not be placed: the recorder is gone
+strip_recorder.err.no_take = The take could not be placed: the recorder no longer holds it
+strip_recorder.err.file_gone = The take could not be placed: its file is no longer in the project
+strip_recorder.err.empty = Nothing to place: the take's trim or the selection is empty
+strip_recorder.err.no_track = The take could not be placed: that track is gone
 strip_recorder.sent = The take is on the arrangement, where it was played
 # Settings ▸ Cache: every recorder's memory.
 strip_recorder.settings.band = Recorders on the strip

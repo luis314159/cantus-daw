@@ -833,19 +833,20 @@ pub fn flatten(project: &Project, tid: TrackId) -> Vec<Command> {
     sim.commands
 }
 
-/// Sources `before` had in its pool that nothing in `after` plays or keeps any more.
-fn unused_sources(after: &Project, before: &Project) -> Vec<cantus_core::AudioSourceId> {
+/// Sources `before` had in its pool that nothing in `after` plays or keeps any more — as
+/// `RemoveAudioSource` judges it (a session clip, a comp window, a recorder's take keep a
+/// file), so the batch that removes them is never refused part way (r47:recorder).
+pub(crate) fn unused_sources(after: &Project, before: &Project) -> Vec<cantus_core::AudioSourceId> {
     before
         .audio_pool
         .iter()
         .map(|s| s.id)
         .filter(|id| {
             !after.tracks.iter().any(|t| {
-                t.clips
-                    .iter()
+                t.all_clips()
                     .chain(t.comps.iter().flat_map(|c| c.windows.iter()))
                     .any(|c| c.audio.as_ref().is_some_and(|a| a.source == *id))
-            })
+            }) && !cantus_core::fx::strip_rec::takes_use(after, *id)
         })
         .collect()
 }

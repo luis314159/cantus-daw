@@ -176,7 +176,7 @@ fn onto_recorder(app: &mut CantusApp, t: &JournalTake, frames: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cantus_core::{EffectKind, Project};
+    use cantus_core::{AudioSourceId, EffectKind, EffectSlot, Project};
 
     fn wav(path: &Path, frames: usize) {
         let spec = hound::WavSpec {
@@ -259,5 +259,131 @@ mod tests {
         assert_eq!(app.project().tracks.len(), tracks + 1, "a new track");
         let clip = &app.project().tracks.last().unwrap().clips[0];
         assert_eq!(clip.start, Ticks(960), "where it was played");
+    }
+
+    // --- r47 fix pass: the takes a recorder keeps stay in their own project ------------
+
+    /// A recorder holding one take (brought back from a file), and the take's source.
+    fn app_with_take(dir: &Path) -> (CantusApp, StripId, EffectId, AudioSourceId) {
+        let path = dir.join("take.wav");
+        wav(&path, 4_800);
+        let (mut app, strip, effect) = app_with_recorder();
+        let t = JournalTake {
+            path,
+            strip,
+            effect,
+            at: Some(0.0),
+            sample_rate: 48_000,
+            kept: None,
+        };
+        assert_eq!(restore(&mut app, &[t]), 1);
+        let source = super::super::takes(&app, strip, effect).list[0].source;
+        (app, strip, effect, source)
+    }
+
+    /// Another project opened in the same window (the clipboard outlives it).
+    fn open_other(app: &mut CantusApp) -> StripId {
+        let mut other = Project::new("other");
+        let t = other.make_track("Gtr");
+        let to = t.strip.unwrap();
+        other.tracks.push(t);
+        app.replace_project(other);
+        to
+    }
+
+    #[test]
+    fn a_recorder_pasted_into_another_project_starts_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut app, strip, effect, _) = app_with_take(dir.path());
+        app.copy_insert(strip, effect);
+        app.duplicate_insert(strip, effect);
+        let copy = app.project().effects_of(strip).unwrap().last().unwrap();
+        assert!(copy.spec.takes.is_none(), "a duplicate starts empty too");
+        let to = open_other(&mut app);
+        assert_eq!(app.paste_inserts(to), 1);
+        let pasted = app.project().effects_of(to).unwrap().last().unwrap();
+        assert_eq!(pasted.spec.kind, EffectKind::Recorder);
+        assert!(
+            pasted.spec.takes.is_none(),
+            "the takes stay in their project"
+        );
+    }
+
+    #[test]
+    fn an_insert_whose_takes_name_another_projects_files_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut app, strip, effect, _) = app_with_take(dir.path());
+        let mut slot = app.project().effect(strip, effect).unwrap().clone();
+        let to = open_other(&mut app);
+        slot.id = app.bus.new_effect(EffectKind::Recorder).id;
+        let depth = app.bus.history().len();
+        let insert = |slot: &EffectSlot| Command::InsertEffect {
+            strip: to,
+            index: 0,
+            slot: Box::new(slot.clone()),
+        };
+        assert!(!app.exec(insert(&slot)), "its file is not in this pool");
+        assert_eq!(app.bus.history().len(), depth);
+        // Swapped in for another insert: the same.
+        let plain = app.bus.new_effect(EffectKind::Recorder);
+        let plain_id = plain.id;
+        assert!(app.exec(insert(&plain)));
+        assert!(!app.exec(Command::ReplaceEffect {
+            strip: to,
+            effect: plain_id,
+            slot: Box::new(slot.clone()),
+        }));
+        // Takes on a unit that is not a recorder: refused whatever they name.
+        let mut eq = app.bus.new_effect(EffectKind::Eq);
+        eq.spec.takes = Some(Box::default());
+        assert!(!app.exec(insert(&eq)));
+        // Its settings without the takes go in.
+        slot.spec.takes = None;
+        assert!(app.exec(insert(&slot)));
+    }
+
+    #[test]
+    fn a_takes_file_is_never_counted_unused() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut app, _, _, source) = app_with_take(dir.path());
+        // A file nothing plays, after the take's in the pool.
+        let mut p = app.project().clone();
+        let mut spare = p.audio_source(source).unwrap().clone();
+        spare.id = AudioSourceId(p.alloc_id());
+        spare.name = "spare".into();
+        let spare_id = spare.id;
+        p.audio_pool.push(spare);
+        assert_eq!(crate::comping::unused_sources(&p, &p), vec![spare_id]);
+        app.replace_project(p);
+        assert!(app.exec(Command::RemoveAudioSource { id: spare_id }));
+        assert!(
+            !app.exec(Command::RemoveAudioSource { id: source }),
+            "what it would have stopped at"
+        );
+        assert!(
+            app.project().audio_source(source).is_some(),
+            "the take's file stays"
+        );
+        assert!(app.project().audio_source(spare_id).is_none());
+    }
+
+    #[test]
+    fn a_recorder_on_a_frozen_strip_says_it_records_nothing() {
+        let (mut app, strip, effect) = app_with_recorder();
+        assert!(!super::super::frozen(&app, strip));
+        let mut p = app.project().clone();
+        p.strip_mut(strip).unwrap().frozen = Some(cantus_core::freeze::Frozen {
+            content: "a".repeat(64),
+        });
+        app.replace_project(p);
+        assert!(super::super::frozen(&app, strip));
+        assert_eq!(
+            super::super::slot_words(&app, strip, effect),
+            crate::i18n::t("strip_recorder.slot.frozen")
+        );
+        assert!(
+            super::super::live_ring(&app, effect).is_none(),
+            "record and arm do nothing"
+        );
     }
 }

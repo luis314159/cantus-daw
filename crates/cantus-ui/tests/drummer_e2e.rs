@@ -212,3 +212,71 @@ fn a_flam_painted_on_tympanum_plays_its_own_stroke_before_the_beat() {
         late(&plain)
     );
 }
+
+/// The integrated review: *Duplicate track* (the track menu's item) copied clips and note
+/// effects but not the drum feel — the copy played straight. Now the feel goes with it, in
+/// the same undo step, and the copy's strokes land where the original's do.
+#[test]
+fn a_duplicated_track_keeps_its_drum_feel_in_one_undo_step() {
+    use cantus_core::drumfeel::{DrumFeel, RowFeel};
+    let _t = turn();
+    let (mut app, _proc, track) = boot(InstrumentSpec::Pulsus(PulsusParams::studio()));
+    let clip = app.bus.new_clip("Hats", Ticks::ZERO, Ticks::beats(2));
+    let clip_id = clip.id;
+    assert!(app.exec(Command::InsertClip {
+        track,
+        clip: Box::new(clip)
+    }));
+    let hats = (0..4)
+        .map(|k| app.bus.new_note(Ticks(k * PPQ / 2), Ticks(PPQ / 4), 42, 90))
+        .collect();
+    assert!(app.exec(Command::InsertNotes {
+        track,
+        clip: clip_id,
+        notes: hats,
+    }));
+    let mut row = RowFeel::new(42);
+    row.swing = 66;
+    row.grid = cantus_core::drumfeel::SwingGrid::Eighths;
+    // (No humanise: it draws from each note's id, and the copy's notes have their own.)
+    assert!(app.exec(Command::SetDrumFeel {
+        track,
+        feel: Some(Box::new(DrumFeel::new(track).with_row(row))),
+    }));
+    let before = app.project().clone();
+    cantus_ui::views::arrangement::menus::duplicate(&mut app, track);
+    let p = app.project();
+    assert_eq!(p.tracks.len(), 2);
+    let copy = p.tracks[1].id;
+    let feel = cantus_core::drumfeel::feel_of(p, copy).expect("the copy keeps the feel");
+    assert_eq!(
+        feel.rows,
+        cantus_core::drumfeel::feel_of(p, track).unwrap().rows
+    );
+    // It plays as the original: the same strokes at the same ticks.
+    let s = cantus_core::Snapshot::compile(p, 1);
+    let ticks = |i: usize| {
+        s.tracks[i]
+            .events
+            .iter()
+            .map(|e| e.tick)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(ticks(0), ticks(1));
+    let second = s.tracks[1]
+        .events
+        .iter()
+        .filter(|e| e.is_on())
+        .nth(1)
+        .unwrap();
+    assert!(
+        second.tick > Ticks(PPQ / 2 + 100),
+        "the second hat swung late, not straight: {:?}",
+        second.tick
+    );
+    // One undo takes the copy and its feel away together.
+    app.undo();
+    let mut back = app.project().clone();
+    back.next_id = before.next_id; // ids handed out are never handed back
+    assert_eq!(back, before);
+}
