@@ -521,12 +521,45 @@ pub fn look_setting(app: &mut CantusApp, ui: &mut egui::Ui, label_w: f32) {
             Src::Key("drummer.look.sign"),
         ];
         let name = crate::i18n::t("drummer.look");
-        if crate::kit::widgets::segmented(ui, &mut sel, &labels, &name, 300.0).changed() {
-            app.settings.roll.drum_tech_look = sel as u8;
-            app.store_settings();
+        // r47:inserts — the choice and its preview side by side where the page holds them,
+        // the preview under the choice where it does not (and in a sideways scroll where not
+        // even the preview fits): at 150 % on a 1 366-px screen it ran past the page, cut.
+        let st = Style::current();
+        let seg_w = st
+            .s(300.0)
+            .max(crate::kit::segmented::label_need(ui.ctx(), &labels, &st) * labels.len() as f32);
+        let side =
+            seg_w + st.s(10.0) + st.s(PREVIEW_W) <= crate::views::appearance_preview::room(ui);
+        // The choice, and the look in force after it.
+        let mut choose = |ui: &mut egui::Ui| {
+            let r = crate::views::appearance_preview::segmented_fit(
+                ui, &mut sel, &labels, &name, 300.0,
+            );
+            if r.changed() {
+                app.settings.roll.drum_tech_look = sel as u8;
+                app.store_settings();
+            }
+            TechLook::of(app.settings.roll.drum_tech_look)
+        };
+        if side {
+            let look = choose(ui);
+            ui.add_space(st.s(10.0));
+            look_preview(ui, look);
+        } else {
+            ui.vertical(|ui| {
+                let look = choose(ui);
+                let room = crate::views::appearance_preview::room(ui);
+                if st.s(PREVIEW_W) <= room {
+                    look_preview(ui, look);
+                } else {
+                    egui::ScrollArea::horizontal()
+                        .id_salt("drummer-look-preview")
+                        .max_width(room)
+                        .auto_shrink([false, true])
+                        .show(ui, |ui| look_preview(ui, look));
+                }
+            });
         }
-        ui.add_space(Style::current().s(10.0));
-        look_preview(ui, TechLook::of(app.settings.roll.drum_tech_look));
     });
     ui.horizontal(|ui| {
         crate::views::workspace_widgets::row_label(ui, "", label_w, 18.0);
@@ -536,11 +569,14 @@ pub fn look_setting(app: &mut CantusApp, ui: &mut egui::Ui, label_w: f32) {
     });
 }
 
+/// The rudiments' preview's width (points at 100 %).
+const PREVIEW_W: f32 = 280.0;
+
 /// A snare's row with a flam, a drag, a ruff and a roll on it, in `look`.
 fn look_preview(ui: &mut egui::Ui, look: TechLook) {
     use cantus_core::play_profile::{tech, NoteTech, Tech};
     let s = Style::current();
-    let (rect, _) = ui.allocate_exact_size(vec2(s.s(280.0), s.s(30.0)), egui::Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(s.s(PREVIEW_W), s.s(30.0)), egui::Sense::hover());
     let beat = s.s(64.0);
     // At 120 BPM: a millisecond is a beat's 1/500th.
     let px_per_ms = beat / 500.0;

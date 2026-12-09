@@ -85,7 +85,8 @@ def load_exempt():
 
 def written_ellipses():
     """Every locale value that ends in «…» as written: a button that opens a dialog ("Manage…"),
-    not a word the layout cut."""
+    not a word the layout cut. (`WRITTEN_IN` keeps the values with a «…» inside: a line of a
+    wrapped note that holds one, "C D E… o Do Re", is the note's own words — round 47.)"""
     out = set()
     base = os.path.join(HERE, "..", "..", "crates", "cantus-ui", "locales")
     for root, _, files in os.walk(base):
@@ -96,10 +97,19 @@ def written_ellipses():
                         v = line.split(" = ", 1)[1].strip()
                         out.add(v)
                         out.add(v.upper())
+                    if " = " in line and "…" in line.split(" = ", 1)[1]:
+                        WRITTEN_IN.append(line.split(" = ", 1)[1].strip())
     return out
 
 
+WRITTEN_IN = []
 WRITTEN = written_ellipses()
+
+
+def written(s):
+    """«…» as the words were written: a whole value, or a piece of one that holds it (a
+    wrapped line: the layout's cut would put a «…» where the value has none)."""
+    return s in WRITTEN or (len(s) > 8 and any(s in v for v in WRITTEN_IN))
 
 
 def exempt(rules, case, kind, word):
@@ -247,7 +257,7 @@ def judge(shot, judge_all):
         n = sum(shot.edges(g[:4]) for g in gs)
         if n >= EDGE_PIXELS:
             found.append(("crossed", t, f"{n} edge pixels under the word"))
-        if "…" in s and s not in WRITTEN:
+        if "…" in s and not written(s):
             found.append(("cut", t, "elided"))
         elif clipped:
             found.append(("cut", t, f"{clipped} of {len(gs)} glyphs cut by the clip"))

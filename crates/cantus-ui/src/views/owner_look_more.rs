@@ -493,7 +493,7 @@ pub fn settings_rows(
                 paint: &b,
             },
         ],
-        PIC,
+        super::appearance_preview::CARD,
     ) {
         next.more.picker_cards = [PickerCards::Faces, PickerCards::Drawings][i];
     }

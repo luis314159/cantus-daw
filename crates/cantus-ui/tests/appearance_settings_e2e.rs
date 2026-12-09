@@ -152,10 +152,12 @@ fn find(r: &mut Rig, label: &str, need: usize) -> Choices {
                 egui::pos2(at.right(), at.top() - 6.0),
                 egui::pos2(window.right(), at.bottom() + 6.0),
             );
-            // r45:looks — the previews: tiles taller than a row, from the label's top down.
+            // r45:looks — the previews: tiles taller than a row, from the label's top down
+            // (r47:inserts — on as many lines as the page's width holds: four wide tiles go
+            // one to a line).
             let below = Rect::from_min_max(
                 egui::pos2(at.right(), at.top() - 6.0),
-                egui::pos2(window.right(), at.top() + 260.0),
+                egui::pos2(window.right(), at.top() + 520.0),
             );
             let mut tiles: Vec<Rect> = r
                 .widgets_in(below)

@@ -145,10 +145,11 @@ impl Rig {
     }
 
     /// Click the painted words `word` where they are seen (the topmost); a word scrolled out
-    /// of the page is wheeled into view first.
+    /// of the page is wheeled into view first (r47:inserts — up to 200 turns: with the look
+    /// rows' tiles on as many lines as the page holds, the page is longer than 60 reached).
     fn click_word_with(&mut self, word: &str, button: egui::PointerButton) {
         let mut last: Option<Pos2> = None;
-        for _ in 0..60 {
+        for _ in 0..200 {
             let texts = self.frames(1);
             if let Some(at) = texts
                 .iter()

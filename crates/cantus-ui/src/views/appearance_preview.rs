@@ -33,14 +33,183 @@ pub struct Choice<'a> {
 pub const PIC: Vec2 = vec2(164.0, 60.0);
 /// A wide element's picture (a title bar, a strip of heads).
 pub const WIDE: Vec2 = vec2(260.0, 60.0);
+/// A picker card's picture: at the card's own proportions, tall enough that the unit's name
+/// on it reads whole (r47:inserts; at [`PIC`]'s height «Comprimo» was cut).
+pub const CARD: Vec2 = vec2(164.0, 96.0);
 /// The choice's name under it.
 const NAME_H: f32 = 18.0;
 /// Between two tiles.
 const GAP: f32 = 8.0;
 
+/// A tile as it was laid out (for the tests: `record`, `take_placed`).
+#[derive(Clone, Copy, Debug)]
+pub struct Placed {
+    /// The row's name key.
+    pub key: &'static str,
+    /// The choice's index in its row.
+    pub index: usize,
+    /// The tile (points, on the screen).
+    pub rect: Rect,
+    /// The page's clip where the row starts (what the page shows).
+    pub page: Rect,
+    /// The clip the tile is painted in (inside a scrolling row, that row's view).
+    pub clip: Rect,
+    /// Whether the row scrolls sideways (a tile wider than the room the page has).
+    pub scrolls: bool,
+}
+
+thread_local! {
+    static PLACED: std::cell::RefCell<Option<Vec<Placed>>> = const { std::cell::RefCell::new(None) };
+    static PAGE: std::cell::Cell<Option<Rect>> = const { std::cell::Cell::new(None) };
+    static SPILL: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
+}
+
+/// Lay `body` in `ui` with `ui`'s width as the page its rows must stay in (the Settings
+/// page's width: its clip reaches past it, over the scroll bar's lane). While [`record`] is
+/// on, how far anything laid ran past the page's right edge is kept ([`take_spill`]).
+pub fn within_page<R>(ui: &mut Ui, body: impl FnOnce(&mut Ui) -> R) -> R {
+    let page = ui.max_rect();
+    let was = PAGE.with(|p| p.replace(Some(page)));
+    let out = body(ui);
+    PAGE.with(|p| p.set(was));
+    if PLACED.with(|p| p.borrow().is_some()) {
+        let spill = ui.min_rect().right() - page.right();
+        SPILL.with(|s| s.set(s.get().max(spill)));
+    }
+    out
+}
+
+/// How far (points) the widest thing laid in a page ran past its right edge since the last
+/// call (0 unless [`record`] is on; at most 0 when nothing did).
+pub fn take_spill() -> f32 {
+    SPILL.with(|s| s.replace(0.0))
+}
+
+/// Start (or stop) keeping every tile laid out on this thread (a test reads them with
+/// [`take_placed`]); off by default, so the program keeps nothing.
+pub fn record(on: bool) {
+    PLACED.with(|p| *p.borrow_mut() = on.then(Vec::new));
+}
+
+/// The tiles laid out since the last call (empty unless [`record`] is on).
+pub fn take_placed() -> Vec<Placed> {
+    PLACED.with(|p| {
+        p.borrow_mut()
+            .as_mut()
+            .map(std::mem::take)
+            .unwrap_or_default()
+    })
+}
+
+/// The page the rows' words and tiles stay in, from `ui`'s clip: the Settings page's own width
+/// where [`within_page`] says so (egui widens a column's room for every row after one that
+/// ran past it, so a column's own width cannot be trusted), the clip less a margin otherwise.
+fn page_of(ui: &Ui) -> Rect {
+    let clip = ui.clip_rect();
+    match PAGE.with(std::cell::Cell::get) {
+        Some(p) => clip.intersect(p),
+        None => Rect::from_min_max(
+            clip.min,
+            pos2(clip.right() - 12.0 * Style::current().k, clip.bottom()),
+        ),
+    }
+}
+
+/// How wide a row can be from `ui`'s cursor to the page's right edge (points).
+pub fn room(ui: &Ui) -> f32 {
+    (page_of(ui).right() - ui.cursor().left())
+        .min(ui.available_width())
+        .max(1.0)
+}
+
+/// Whether a page's width is set ([`within_page`]): its rows keep inside it.
+pub fn in_page() -> bool {
+    PAGE.with(std::cell::Cell::get).is_some()
+}
+
+/// A segmented choice `want` points wide (at 100 %) that keeps inside the page: narrower
+/// where the page is, never narrower than its words need; on two lines or more when the page
+/// cannot hold them all on one (the choice keeps one index: a line without it shows none
+/// chosen); in a sideways scroll only when not even one word fits (r47:inserts; the owner's
+/// rule: nothing cut, what does not fit wraps, and what still does not, scrolls).
+pub fn segmented_fit(
+    ui: &mut Ui,
+    sel: &mut usize,
+    labels: &[Src<'_>],
+    name: &str,
+    want: f32,
+) -> egui::Response {
+    let s = Style::current();
+    let k = s.k.max(0.01);
+    let room = room(ui);
+    let natural = crate::kit::segmented::label_need(ui.ctx(), labels, &s) * labels.len() as f32;
+    let per = crate::kit::segmented::label_need(ui.ctx(), labels, &s);
+    let fit = (room / per.max(1.0)).floor() as usize;
+    if natural <= room {
+        let w = (want * k).min(room).max(natural);
+        crate::kit::widgets::segmented(ui, sel, labels, name, w / k)
+    } else if fit >= 2 {
+        // As few lines as hold them, as even as they can be (6 in room for 4: 3 and 3).
+        let lines = labels.len().div_ceil(fit);
+        let each = labels.len().div_ceil(lines);
+        let mut out: Option<egui::Response> = None;
+        ui.vertical(|ui| {
+            for (n, chunk) in labels.chunks(each).enumerate() {
+                let from = n * each;
+                let mine = (from..from + chunk.len()).contains(sel);
+                let mut at = if mine { *sel - from } else { chunk.len() };
+                let w = per * each as f32;
+                let r = crate::kit::widgets::segmented(ui, &mut at, chunk, name, w / k);
+                if r.changed() && at < chunk.len() {
+                    *sel = from + at;
+                }
+                out = Some(match out.take() {
+                    Some(o) => o | r,
+                    None => r,
+                });
+            }
+        });
+        out.expect("a choice has words")
+    } else {
+        egui::ScrollArea::horizontal()
+            .id_salt(("look-segments", name))
+            .max_width(room)
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                crate::kit::widgets::segmented(ui, sel, labels, name, natural / k)
+            })
+            .inner
+    }
+}
+
+/// Lay `widths` (points) in rows no wider than `room`, in order: a tile goes on the row
+/// above while it fits, else it starts the next. Every row holds at least one tile.
+pub fn rows(widths: &[f32], gap: f32, room: f32) -> Vec<std::ops::Range<usize>> {
+    let mut out = Vec::new();
+    let mut from = 0;
+    let mut x = 0.0;
+    for (i, &w) in widths.iter().enumerate() {
+        if i > from && x + gap + w > room {
+            out.push(from..i);
+            from = i;
+            x = 0.0;
+        }
+        x += if i > from { gap + w } else { w };
+    }
+    if from < widths.len() {
+        out.push(from..widths.len());
+    }
+    out
+}
+
 /// A row of tiles: `key` its name, `what` the line saying what it changes, `now` the
 /// chosen index. Returns the index of a tile clicked (or reached by an arrow) when it is
 /// not the chosen one.
+///
+/// r47:inserts — the tiles go on as many lines as the page's width needs (round 47: at
+/// 125 % on a 1 920-px screen the third tile of a row ran past the page, cut; egui's
+/// wrapping layout in a column inside a row has no right edge to wrap at). A tile wider than
+/// all the room the page has puts its row in a sideways scroll, never cut.
 pub fn tiles(
     ui: &mut Ui,
     key: &'static str,
@@ -52,52 +221,111 @@ pub fn tiles(
     let s = Style::current();
     let k = s.k;
     let mut out = None;
+    // Each tile as wide as its name, whole, in the language shown (no choice is cut).
+    let pics: Vec<Vec2> = choices
+        .iter()
+        .map(|c| {
+            let name_w = text::measure(
+                ui.ctx(),
+                &Text::new(&t(c.key), Role::Label, s.t.text),
+                s.tk(),
+            )
+            .x / k
+                + 12.0;
+            vec2(pic.x.max(name_w), pic.y)
+        })
+        .collect();
     ui.horizontal(|ui| {
         w::row_label(ui, key, LABEL_W, 24.0);
         ui.vertical(|ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = GAP * k;
-                for (i, c) in choices.iter().enumerate() {
-                    // As wide as its name, whole, in the language shown (no choice is cut).
-                    let name_w = text::measure(
-                        ui.ctx(),
-                        &Text::new(&t(c.key), Role::Label, s.t.text),
-                        s.tk(),
-                    )
-                    .x / k
-                        + 12.0;
-                    let pic = vec2(pic.x.max(name_w), pic.y);
-                    let size = vec2(pic.x, pic.y + NAME_H) * k;
-                    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
-                    let resp = super::hint::said_with(resp, || {
-                        format!("{} \u{2014} {}", t(key), t(c.key))
-                    });
-                    if resp.clicked() && i != now {
-                        out = Some(i);
-                    }
-                    if resp.has_focus() {
-                        let step = ui.input(|inp| {
-                            i32::from(inp.key_pressed(egui::Key::ArrowRight))
-                                - i32::from(inp.key_pressed(egui::Key::ArrowLeft))
-                        });
-                        let to = (now as i32 + step).clamp(0, choices.len() as i32 - 1) as usize;
-                        if step != 0 && to != now {
-                            out = Some(to);
-                        }
-                    }
-                    let st = State::of(&resp, i == now);
-                    tile(ui.painter(), rect, pic, &s, st, c.paint, &t(c.key), false);
+            let room = laid(ui, key, &pics, &mut |ui, i, rect, resp| {
+                let c = &choices[i];
+                let resp =
+                    super::hint::said_with(resp, || format!("{} \u{2014} {}", t(key), t(c.key)));
+                if resp.clicked() && i != now {
+                    out = Some(i);
                 }
+                if resp.has_focus() {
+                    let step = ui.input(|inp| {
+                        i32::from(inp.key_pressed(egui::Key::ArrowRight))
+                            - i32::from(inp.key_pressed(egui::Key::ArrowLeft))
+                    });
+                    let to = (now as i32 + step).clamp(0, choices.len() as i32 - 1) as usize;
+                    if step != 0 && to != now {
+                        out = Some(to);
+                    }
+                }
+                let st = State::of(&resp, i == now);
+                tile(
+                    ui.painter(),
+                    rect,
+                    pics[i],
+                    &s,
+                    st,
+                    c.paint,
+                    &t(c.key),
+                    false,
+                );
             });
-            // As wide as the page shows from here (a vertical in a row has no right edge).
-            let room = (ui.clip_rect().right() - ui.cursor().left() - 12.0 * k)
-                .min(ui.available_width())
-                .max(120.0 * k);
             super::workspace_settings::wrapped(ui, &t(what), Role::Label, s.t.text_dim, room);
             ui.add_space(4.0 * k);
         });
     });
     out
+}
+
+/// Lay a row's tiles (`pics`, their pictures at 100 %) in the column it is given: on as many
+/// lines as the page's width needs, in a sideways scroll when one tile is wider than all the
+/// room there is. `each` allocates nothing: it answers and paints the tile laid at `rect`.
+/// Returns the room the page shows from the column's left (what the line under the tiles
+/// wraps at).
+fn laid(
+    ui: &mut Ui,
+    key: &'static str,
+    pics: &[Vec2],
+    each: &mut dyn FnMut(&mut Ui, usize, Rect, egui::Response),
+) -> f32 {
+    let k = Style::current().k;
+    // As wide as the page shows from here (a vertical in a row has no right edge).
+    let page = page_of(ui);
+    let room = room(ui);
+    let widths: Vec<f32> = pics.iter().map(|p| p.x * k).collect();
+    let lines = rows(&widths, GAP * k, room);
+    let scrolls = widths.iter().any(|w| *w > room);
+    let mut lay = |ui: &mut Ui| {
+        for line in lines.iter().cloned() {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = GAP * k;
+                for i in line {
+                    let size = vec2(pics[i].x, pics[i].y + NAME_H) * k;
+                    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
+                    PLACED.with(|p| {
+                        if let Some(v) = p.borrow_mut().as_mut() {
+                            v.push(Placed {
+                                key,
+                                index: i,
+                                rect,
+                                page,
+                                clip: ui.clip_rect(),
+                                scrolls,
+                            });
+                        }
+                    });
+                    each(ui, i, rect, resp);
+                }
+            });
+        }
+    };
+    if scrolls {
+        egui::ScrollArea::horizontal()
+            .id_salt(("look-tiles", key))
+            .max_width(room)
+            .auto_shrink([false, true])
+            .show(ui, |ui| lay(ui));
+    } else {
+        lay(ui);
+    }
+    room.max(120.0 * k)
 }
 
 /// One tile: the picture in a well of the panel's ground, its name under it.
@@ -194,7 +422,7 @@ pub fn plain_row(
     ui.horizontal(|ui| {
         w::row_label(ui, key, LABEL_W, 24.0);
         let labels: Vec<Src<'_>> = keys.iter().map(|k| Src::Key(k)).collect();
-        changed = crate::kit::widgets::segmented(ui, &mut sel, &labels, &t(key), 440.0).changed();
+        changed = segmented_fit(ui, &mut sel, &labels, &t(key), 440.0).changed();
     });
     changed.then_some(sel)
 }
@@ -324,63 +552,63 @@ pub fn knob_combos(
     ui.horizontal(|ui| {
         w::row_label(ui, "owner_look.knob", LABEL_W, 24.0);
         ui.vertical(|ui| {
-            ui.horizontal_wrapped(|ui| {
-                ui.spacing_mut().item_spacing.x = GAP * k;
-                for c in &combos {
-                    let name = match c.line {
-                        LightLine::None => t(finish_key(c.finish)),
-                        l => format!("{} \u{b7} {}", t(finish_key(c.finish)), t(line_key(l))),
-                    };
+            let names: Vec<String> = combos
+                .iter()
+                .map(|c| match c.line {
+                    LightLine::None => t(finish_key(c.finish)),
+                    l => format!("{} \u{b7} {}", t(finish_key(c.finish)), t(line_key(l))),
+                })
+                .collect();
+            let pics: Vec<Vec2> = names
+                .iter()
+                .map(|name| {
                     let name_w =
-                        text::measure(ui.ctx(), &Text::new(&name, Role::Label, s.t.text), s.tk()).x
+                        text::measure(ui.ctx(), &Text::new(name, Role::Label, s.t.text), s.tk()).x
                             / k
                             + 12.0;
-                    let pic = vec2(PIC.x.max(name_w), PIC.y);
-                    let (rect, resp) =
-                        ui.allocate_exact_size(vec2(pic.x, pic.y + NAME_H) * k, Sense::click());
-                    let resp = super::hint::said_with(resp, || {
-                        format!("{} \u{2014} {name}", t("owner_look.knob"))
-                    });
-                    if resp.clicked() && *c != now {
-                        out = Some(*c);
-                    }
-                    let choice = *c;
-                    let paint = move |p: &egui::Painter, r: Rect, s: &Style| {
-                        with_brush(p, |b| {
-                            let pal = super::mixer::look::Pal::of(s);
-                            b.rect(r, Fill::Solid(pal.surface));
-                            super::mixer::preview_knob(
-                                b,
-                                r.center(),
-                                s,
-                                16.0,
-                                super::mixer::PREVIEW_PAN,
-                                choice,
-                                State::REST,
-                            );
-                        })
-                    };
-                    let st = State::of(&resp, *c == now);
-                    tile(
-                        ui.painter(),
-                        rect,
-                        pic,
-                        &s,
-                        st,
-                        &paint,
-                        &name,
-                        *c == default,
-                    );
+                    vec2(PIC.x.max(name_w), PIC.y)
+                })
+                .collect();
+            let room = laid(ui, "owner_look.knob", &pics, &mut |ui, i, rect, resp| {
+                let (c, name) = (combos[i], &names[i]);
+                let resp = super::hint::said_with(resp, || {
+                    format!("{} \u{2014} {name}", t("owner_look.knob"))
+                });
+                if resp.clicked() && c != now {
+                    out = Some(c);
                 }
+                let paint = move |p: &egui::Painter, r: Rect, s: &Style| {
+                    with_brush(p, |b| {
+                        let pal = super::mixer::look::Pal::of(s);
+                        b.rect(r, Fill::Solid(pal.surface));
+                        super::mixer::preview_knob(
+                            b,
+                            r.center(),
+                            s,
+                            16.0,
+                            super::mixer::PREVIEW_PAN,
+                            c,
+                            State::REST,
+                        );
+                    })
+                };
+                let st = State::of(&resp, c == now);
+                tile(
+                    ui.painter(),
+                    rect,
+                    pics[i],
+                    &s,
+                    st,
+                    &paint,
+                    name,
+                    c == default,
+                );
             });
             let note = if dark {
                 "owner_look.knob.note_dark"
             } else {
                 "owner_look.knob.note_light"
             };
-            let room = (ui.clip_rect().right() - ui.cursor().left() - 12.0 * k)
-                .min(ui.available_width())
-                .max(120.0 * k);
             super::workspace_settings::wrapped(ui, &t(note), Role::Label, s.t.text_dim, room);
             ui.add_space(4.0 * k);
         });

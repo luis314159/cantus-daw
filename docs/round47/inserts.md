@@ -150,6 +150,53 @@ end-to-end tests cover this:
   the picker. The real engine plays through both (muting either one silences the strip), and
   Ctrl+Z takes each one back in one step. It passed 10 of 10 loops.
 
+## The Appearance page fits (the integrator's fourth ask)
+
+At 125 % on a 1920-wide screen the third tile of a look row (the top bar's numbers, the input
+row, the insert slots…) ran past the page's right edge, cut; on a 1366-wide screen more did.
+The cause was egui's, and it cascaded: a wrapping row inside a column inside a row has no
+right edge to wrap at, and once one row ran past the page, egui widened the room it gives
+every row after it, so the notes under them were laid wider than the page too.
+
+- **Tiles wrap** (`appearance_preview::laid`, shared by `tiles` and the knob combinations):
+  the tiles go on as many lines as the page's width holds. A tile wider than all the room
+  there is (a wide title-bar tile at 200 % on a 1366 screen) puts its row in a sideways
+  scroll.
+- **The page's width is the page's**: Settings lays each page `within_page` of its own
+  width. Tiles, notes (`wrapped`) and segmented choices measure their room from it, not from
+  the room egui has widened.
+- **Segmented choices fit** (`segmented_fit`, used by every segmented choice of the Settings
+  pages): narrower where the page is, never narrower than their words. When the words can't
+  all fit on one line, they go on two or more lines, as even as they can be, with one
+  choice across them (Arcus's *Held by*: six words, cut at every size before). They scroll
+  only when not even one word fits.
+- The picker-cards row's tiles are taller (`CARD`, 164 × 96), so «Comprimo» on the card
+  reads whole.
+- `shoot_polish --tall` drags the Settings window to the screen's foot. With
+  `CANTUS_SHOT_H`, the whole page is judged at a user's width, with no scroll edge cutting a
+  word. A Settings case is judged in its own window. The checker now reads a «…» written
+  inside a note ("C D E… o Do Re") as the note's own words.
+- Test `appearance_tiles_fit`: it failed on the old one-line layout, with tiles of most rows
+  past the page. Through `CantusApp::assemble`, at 1366 and 1920 × 100/125/150 % in English
+  and Spanish, every tile lies inside the page, and nothing laid on the page runs past its
+  right edge (`take_spill`). Some row wraps, and at 1366 × 200 % a row scrolls inside the
+  page.
+- Two rows that weren't tiles also ran past the page at 1366 × 150 %, and were shapes the
+  checker can't see. The rudiments row now puts its preview under the choice, and the
+  taskbar icon's colours go as many to a line as the page holds.
+- Two older tests assumed one line per row, so the page is longer now.
+  `appearance_settings_e2e` looks 520 pt below a row's name for its tiles (it was 260; four
+  wide tiles go one to a line). `looks_e2e` gives a word up to 200 wheel turns to come into
+  view (it was 60).
+- The display checker ran on 24 whole-page shots of Settings ▸ Appearance: 1920 and 1366 wide
+  × 100/125/150 %, en/es, night/paper. It found 0 cuts and 0 collisions. With the tiles fixed
+  but nothing else, it still found 28 to 30 cuts per width: Arcus's *Held by* and the
+  picker card's «Comprimo». What remains is in the previews' own pictures: 66 contrast findings (the card's
+  «CANTUS» vendor, a curve's red numbers, the «Default» tag) and 12 crossed findings
+  («−3.2 dB» on its curve). They were already there, and none is a cut. Pictures:
+  `docs/round47/inserts/appearance-fit-{1920-es-125,1366-paper-es-150,1366-en-100}.png`
+  (the window, at half size).
+
 ## Left
 
 - **`slate_window_golden` needs blessing on the integrated tree.** The owner's A, two lines,
@@ -160,7 +207,3 @@ end-to-end tests cover this:
 - `get_strip` reports a strip on a device output as going to the master (its `output`); the
   device output is in `get_strip_outputs`.
 - CoreAudio's per-element names and JACK's aliases are not read (cpal does not expose them).
-- The Appearance page's widest rows (three tiles, such as the top bar's numbers and the new
-  slots row) run past the page's right edge at 125 % on a 1920-wide screen. The tiles' words
-  are whole, but the third tile's right edge is clipped. This was already true of the earlier
-  rows.

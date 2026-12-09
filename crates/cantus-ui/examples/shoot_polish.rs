@@ -33,6 +33,11 @@
 //! every word's glyphs, ink and clip, and the region judged — a unit's window, or the whole
 //! screen) and the shot without its words (`<name>.ground.png`), for
 //! `tools/shots/check_displays.py`.
+//!
+//! `--tall` (round 47, `inserts`): a Settings case with its window dragged by its bottom edge
+//! to the screen's foot (`-tall` in the name) — with `CANTUS_SHOT_H` a tall screen of the same
+//! width, the whole page shows at the width a user's window has, every word judged without a
+//! scroll's edge cutting one.
 
 use cantus_engine::EngineHandle;
 use cantus_ui::app::{CantusApp, CentralView};
@@ -111,6 +116,7 @@ fn main() {
         finish: value("--finish=").unwrap_or_default(),
         line: value("--line=").and_then(|v| v.parse().ok()),
         tags_beside: value("--tags=").as_deref() == Some("beside"),
+        tall: rest.iter().any(|a| a == "--tall"),
     };
     let named: Vec<&str> = rest
         .iter()
@@ -152,6 +158,8 @@ struct Look {
     line: Option<usize>,
     /// r45:polish — `--tags=beside`: the units' words beside their graphs (ADR 0175 §3).
     tags_beside: bool,
+    /// `--tall`: the Settings window as tall as the screen.
+    tall: bool,
 }
 
 /// `rrggbb` or `rrggbbaa` as a colour.
@@ -428,7 +436,8 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         .unwrap_or(SIZE.0);
     let points = vec2(w / zoom, h / zoom);
     let name = format!(
-        "{case}{}{}{}-{}-{}",
+        "{case}{}{}{}{}-{}-{}",
+        if look.tall { "-tall" } else { "" },
         if paper { "-paper" } else { "" },
         if look.theme.is_empty() {
             String::new()
@@ -463,8 +472,35 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
         zoom,
         30,
         Some(&path),
-        |f, _| {
+        |f, c| {
             let mut ev = Vec::new();
+            if look.tall && (6..=9).contains(&f) {
+                // The Settings window's bottom edge, dragged to the screen's foot.
+                if let Some(r) = c.memory(|m| m.area_rect(egui::Id::new("cantus-settings"))) {
+                    let edge = egui::pos2(r.center().x, r.bottom() - 1.0);
+                    let foot = egui::pos2(r.center().x, points.y - 24.0);
+                    match f {
+                        6 => ev.push(egui::Event::PointerMoved(edge)),
+                        7 => ev.push(egui::Event::PointerButton {
+                            pos: edge,
+                            button: egui::PointerButton::Primary,
+                            pressed: true,
+                            modifiers: egui::Modifiers::NONE,
+                        }),
+                        8 => ev.push(egui::Event::PointerMoved(foot)),
+                        _ => {
+                            ev.push(egui::Event::PointerButton {
+                                pos: foot,
+                                button: egui::PointerButton::Primary,
+                                pressed: false,
+                                modifiers: egui::Modifiers::NONE,
+                            });
+                            // Off the page: no tile hovered in the shot.
+                            ev.push(egui::Event::PointerMoved(egui::pos2(4.0, points.y - 4.0)));
+                        }
+                    }
+                }
+            }
             if menu && (12..=14).contains(&f) {
                 // A click on the bar's *Edit* (the same place in points at every size).
                 let at = egui::pos2(85.0, 14.0);
@@ -537,7 +573,8 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
     );
     let shapes = raster::take_shapes();
     if !shapes.is_empty() {
-        // A unit's editor is the topmost window; every other case is judged whole.
+        // A unit's editor is the topmost window, a Settings page its window; every other
+        // case is judged whole.
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, points);
         let focus = if case.starts_with("dev-") {
             ctx.memory(|m| {
@@ -546,6 +583,11 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
                     .and_then(|l| m.area_rect(l.id))
             })
             .unwrap_or(screen)
+        } else if case.starts_with("settings-") {
+            // r47:inserts — a Settings page is judged in its window (the desk behind the
+            // scrim is the other cases').
+            ctx.memory(|m| m.area_rect(egui::Id::new("cantus-settings")))
+                .unwrap_or(screen)
         } else {
             screen
         };

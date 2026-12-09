@@ -13,7 +13,9 @@ use crate::kit::appearance::Mode;
 use crate::kit::glyph::Glyph;
 use crate::kit::knob::KnobSize;
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
-use crate::kit::widgets::{segmented, Param};
+// r47:inserts — every segmented choice of the pages keeps inside the page (wraps, or scrolls).
+use super::appearance_preview::segmented_fit as segmented;
+use crate::kit::widgets::Param;
 use crate::kit::{with_brush, Fill, Style};
 use crate::settings::{AudioSettings, MAX_AUTOSAVE_SECONDS, MIN_AUTOSAVE_SECONDS, UI_SCALES};
 use egui::{Align2, Context, Id, Pos2, Rect, Sense, Ui, Vec2};
@@ -202,7 +204,9 @@ pub fn window(app: &mut CantusApp, ctx: &Context) {
             area.show(&mut child, |ui| {
                 ui.set_width(body.width() - 14.0 * s.k);
                 ui.spacing_mut().item_spacing = Vec2::new(8.0 * s.k, 6.0 * s.k);
-                page_body(app, ui);
+                // r47:inserts — the look rows' tiles wrap at the page's width (not its clip's,
+                // which reaches over the scroll bar's lane).
+                super::appearance_preview::within_page(ui, |ui| page_body(app, ui));
             });
         });
     if opening {
@@ -536,6 +540,13 @@ pub(super) fn note(ui: &mut Ui, s: &str, warn: bool) {
 /// warning in Settings ▸ Plug-ins was cut with "…"). A single word wider than the row is
 /// the only thing still elided.
 pub fn wrapped(ui: &mut Ui, s: &str, role: Role, color: egui::Color32, width: f32) {
+    // r47:inserts — never past a page's edge (a row above that ran past it widens the room
+    // egui gives every row after it).
+    let width = if super::appearance_preview::in_page() {
+        width.min(super::appearance_preview::room(ui))
+    } else {
+        width
+    };
     let st = Style::current();
     let tk = st.tk();
     let fits = |t: &str| text::measure(ui.ctx(), &Text::new(t, role, color), tk).x <= width;
@@ -1497,18 +1508,43 @@ fn look_icon(app: &mut CantusApp, ui: &mut Ui) {
             IconPreset::Silver.name_key(),
         ),
     ];
-    let (row, _) =
-        ui.allocate_exact_size(Vec2::new(ui.available_width(), 30.0 * k), Sense::hover());
-    let cw = (row.width() / choices.len() as f32).max(80.0 * k);
+    // The colour's name without its note ("Silver (for a dark taskbar)"): the note is the
+    // hint's.
+    let short = |key: &str| {
+        let words = t(key);
+        words.split(" (").next().unwrap_or(&words).to_string()
+    };
+    // r47:inserts — as many to a line as the page holds, each as wide as its name needs (at
+    // 150 % on a 1 366-px screen the fifth ran past the page).
+    let need = choices
+        .iter()
+        .map(|(_, key)| {
+            text::measure(
+                ui.ctx(),
+                &Text::new(&short(key), Role::Label, s.t.text),
+                s.tk(),
+            )
+            .x + 38.0 * k
+        })
+        .fold(80.0 * k, f32::max);
+    let room = super::appearance_preview::room(ui);
+    let cols = ((room / need).floor() as usize).clamp(1, choices.len());
+    let lines = choices.len().div_ceil(cols);
+    let (row, _) = ui.allocate_exact_size(
+        Vec2::new(room, lines as f32 * 34.0 * k - 4.0 * k),
+        Sense::hover(),
+    );
+    let cw = row.width() / cols as f32;
     for (i, (c, key)) in choices.into_iter().enumerate() {
         let r = Rect::from_min_size(
-            Pos2::new(row.left() + i as f32 * cw, row.top()),
+            Pos2::new(
+                row.left() + (i % cols) as f32 * cw,
+                row.top() + (i / cols) as f32 * 34.0 * k,
+            ),
             Vec2::new(cw - 6.0 * k, 30.0 * k),
         );
-        // The colour's name without its note ("Silver (for a dark taskbar)"): the note is
-        // the hint's.
-        let words = t(key);
-        let short = words.split(" (").next().unwrap_or(&words);
+        let short = short(key);
+        let short = short.as_str();
         let resp = ui.interact(r, Id::new(("look-icon", i)), Sense::click());
         let resp = super::hint::said_with(resp, || t(key));
         let on = app.appearance.icon == c;

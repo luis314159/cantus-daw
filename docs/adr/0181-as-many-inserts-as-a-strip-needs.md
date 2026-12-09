@@ -144,6 +144,13 @@ with the panel's own pieces (`appearance_shows_inserts.rs`), the tiles in his or
 The looks stay provisional for the design-first redesign (BACKLOG §6o item 59): polished, not
 reinvented.
 
+The Appearance page holds these rows at every width (the owner's rule: nothing cut; what
+doesn't fit scrolls). A row's tiles go on as many lines as the page's width holds, and scroll
+sideways only when one tile is wider than all the room there is. Settings lays each page
+within its own width, which egui would otherwise widen for every row below one that ran past
+it. Its segmented choices go on two lines or more before they would cut a word
+(`appearance_preview::{laid, within_page, segmented_fit}`).
+
 ### 7. A strip straight to the interface's outputs (the owner, 2026-12-08: «Añádelo»)
 
 FL's insert output selector sends a strip to the master, another strip, or one of the
@@ -247,3 +254,8 @@ picked a hardware pair, *Channels & routing ▸ main / cue*). Now:
   *Inspector only* no slots and its row, whose click shows the inspector; the input row's
   three looks; kept across a restart); `owner_look_more`'s defaults test (Grow + Lines);
   `ux_whole_words` (every view in both languages, themes and scales, `EffectAt` past ten).
+- `cantus-ui/tests/appearance_tiles_fit.rs`: through `CantusApp::assemble`, every look tile of
+  Settings ▸ Appearance lies inside the page, and nothing laid there runs past its right
+  edge, at 1366 and 1920 × 100/125/150 % in both languages. Some row wraps, and at
+  1366 × 200 % a row scrolls inside the page. The test failed on the old layout. The display checker on `shoot_polish --tall settings-appearance`,
+  at 1920 and 1366 × 100/125/150 % in en/es and night/paper, finds no cut.
