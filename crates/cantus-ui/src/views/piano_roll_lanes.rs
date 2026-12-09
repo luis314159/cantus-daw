@@ -111,6 +111,9 @@ pub struct LanesView {
     /// r42:strings-rec — the articulation lane is shown (a view of the notes, as the
     /// release's).
     pub art: bool,
+    /// r47:drummer (ADR 0183 §7) — the clip is a kit's: CC 4's lane is the hi-hat's
+    /// openness, named so and offered first.
+    pub kit: bool,
 }
 
 impl Default for LanesView {
@@ -128,6 +131,7 @@ impl Default for LanesView {
             on_notes: [true; 3],
             expr_drag: None,
             art: false, // r42:strings-rec
+            kit: false, // r47:drummer
         }
     }
 }
@@ -225,8 +229,9 @@ pub fn lane_name(kind: LaneKind) -> String {
     }
 }
 
-fn row_name(row: LaneRow) -> String {
+fn row_name(row: LaneRow, kit: bool) -> String {
     match row {
+        LaneRow::Ctl(k) if kit && is_hat(k) => t("drummer.hat.lane"), // r47:drummer
         LaneRow::Velocity => t("pianoroll.velocity"),
         LaneRow::Release => t("automodes.lane.release"),
         LaneRow::Ctl(k) => lane_name(k),
@@ -355,8 +360,11 @@ pub fn cell_input(
         if name.hovered() {
             hint::set_text(
                 ui.ctx(),
-                &row_name(rr.row),
-                &t(row_hint(rr.row)),
+                &row_name(rr.row, app.piano_roll.lanes.kit), // r47:drummer
+                &t(match rr.row {
+                    LaneRow::Ctl(k) if app.piano_roll.lanes.kit && is_hat(k) => "drummer.hat.where", // r47:drummer
+                    _ => row_hint(rr.row),
+                }),
                 Caps::NONE,
             );
         }
@@ -609,10 +617,22 @@ fn menu_items(v: &LanesView, have: &[LaneKind], page: Option<u8>) -> (Vec<Row>, 
                 );
             }
             push(t("automodes.lane.band_ctl"), Check::None, true, false, None);
+            // r47:drummer — on a kit, the hi-hat's openness first, by its name (and not
+            // again below as CC 4's plain name).
+            let hat = LaneKind::Cc(cantus_core::drumfeel::OPENNESS_CC);
+            if v.kit && !have.contains(&hat) {
+                push(
+                    t("drummer.hat.lane"),
+                    Check::None,
+                    false,
+                    false,
+                    Some(Pick::Lane(hat)),
+                );
+            }
             for kind in [LaneKind::PitchBend, LaneKind::Pressure]
                 .into_iter()
                 .chain(NAMED.iter().map(|n| LaneKind::Cc(*n)))
-                .filter(|k| !have.contains(k))
+                .filter(|k| !have.contains(k) && !(v.kit && is_hat(*k)))
             {
                 push(
                     lane_name(kind),
@@ -665,11 +685,16 @@ fn menu_items(v: &LanesView, have: &[LaneKind], page: Option<u8>) -> (Vec<Row>, 
     (rows, picks)
 }
 
+/// r47:drummer — whether a lane is the one a kit calls the hi-hat's openness (CC 4).
+pub fn is_hat(kind: LaneKind) -> bool {
+    kind == LaneKind::Cc(cantus_core::drumfeel::OPENNESS_CC)
+}
+
 /// A row's name, whole, at its body's top left on a wash of the ground (the cells beside
 /// are the keys' width: too narrow for "Release velocity").
-pub fn paint_name(b: &mut Brush, row: LaneRow, body: Rect, s: &Style) {
+pub fn paint_name(b: &mut Brush, row: LaneRow, body: Rect, kit: bool, s: &Style) {
     let t = &s.t;
-    let words = row_name(row);
+    let words = row_name(row, kit); // r47:drummer: a kit's hi-hat openness
     let tx = Text::new(&words, Role::Micro, t.text).align(Align2::LEFT_CENTER);
     let h = s.s(15.0);
     if body.height() < h + s.s(4.0) {

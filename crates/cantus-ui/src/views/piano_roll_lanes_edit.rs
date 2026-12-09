@@ -162,6 +162,27 @@ pub fn paint_ctl(
         let col = if lit { t.selection } else { ink };
         curve::point(b, c, r, col, ground, lit);
     }
+    // r47:drummer (ADR 0183 §7) — a kit's hi-hat openness reads open at the top, half in
+    // the middle (when the lane has the room), closed at the foot.
+    if super::is_hat(lane.kind) && app.piano_roll.lanes.kit && body.height() >= 30.0 * s.k {
+        let line = 13.0 * s.k;
+        let mut marks = vec![
+            ("drummer.hat.open", body.top() + 2.0 * s.k),
+            ("drummer.hat.closed", body.bottom() - 2.0 * s.k - line),
+        ];
+        if body.height() >= 64.0 * s.k {
+            marks.push(("drummer.hat.half", body.center().y - line * 0.5));
+        }
+        for (key, top) in marks {
+            let tx = kit::text::Text::key(key, kit::text::Role::Micro, t.text_dim)
+                .align(egui::Align2::RIGHT_CENTER);
+            let r = Rect::from_min_max(
+                pos2(body.right() - 200.0 * s.k, top),
+                pos2(body.right() - 6.0 * s.k, top + line),
+            );
+            let _ = kit::text::paint(b, r, &tx, s.tk());
+        }
+    }
     if lane.kind == LaneKind::PitchBend && body.height() >= 30.0 * s.k {
         let words = match bend_range(app, track) {
             Some(rg) => (format!("+{rg:.0} st"), format!("\u{2212}{rg:.0} st")),

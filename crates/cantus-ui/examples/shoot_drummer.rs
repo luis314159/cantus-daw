@@ -1,38 +1,41 @@
-//! r47:drummer — checkpoint 1's mock-up of the drummer's tools (ADR 0183, BACKLOG §6n item
-//! 52), drawn with the real kit over the real drum grid: a Tympanum groove whose snare and
-//! toms carry a flam, a drag, a ruff and a roll; how a rudiment reads (A where its strokes
-//! sound, B the score's sign) and how it is chosen (the technique brush's menu); note repeat
-//! (its card, and a run it wrote with a rising velocity); humanise and swing per row (A
-//! numbers, B knobs, beside the keys); the hi-hat's openness (A a lane under the grid, B
-//! shaded in its row). Night and Paper, English and Spanish, at 200 % (sharp, never a small
-//! shot magnified):
+//! r47:drummer — the drummer's grid controls as built (ADR 0183 §7, the owner's picks of
+//! 2026-12-08), on a Tympanum groove whose snare and toms carry a flam, a drag, a ruff and a
+//! roll: each row's swing and humanise beside the keys (`grid`), the hi-hat row's card
+//! opened by a click on its numbers (`row-card`), note repeat's card opened from the
+//! toolbar over a rising run it wrote (`repeat`), the hi-hat openness lane under the grid
+//! (in every roll scene), the rudiments in the score's sign (`look-b`, the setting's other
+//! choice), and Settings ▸ Appearance's row with its live preview (`setting`, both looks).
+//! Night and Paper, English and Spanish, at 100 % and 150 %; each shot with its map and
+//! ground for `tools/shots/check_displays.py`:
 //!
 //! `cargo run -p cantus-ui --example shoot_drummer -- <dir> [filter…]`.
-//!
-//! The rudiments' looks are the real code (`drum_grid_paint::TechLook`, a setting); the cards,
-//! the row column and the lane are drawn here with the kit's own painters until the owner
-//! chooses.
 
+use cantus_core::clip_lanes::{ClipLane, LaneKind};
+use cantus_core::drumfeel::{DrumFeel, RowFeel, SwingGrid, OPENNESS_CC};
 use cantus_core::play_profile::{tech, NoteTech, Tech};
 use cantus_core::*;
 use cantus_engine::EngineHandle;
-use cantus_ui::i18n::{t, tf, Locale};
-use cantus_ui::kit::{self, text, Brush, Fill, Style};
+use cantus_ui::i18n::Locale;
 use cantus_ui::CantusApp;
-use egui::{pos2, vec2, Align2, Color32, Id, Order, Pos2, Rect};
+use egui::{pos2, vec2, Event, Modifiers, PointerButton, Pos2};
+use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 #[path = "shots_common/studio.rs"]
 mod studio;
 
-const SCENES: [&str; 7] = [
-    "tech-a", "tech-b", "repeat", "rows-a", "rows-b", "hat-lane", "hat-row",
-];
+#[path = "shots_common/map.rs"]
+mod map;
 
-/// The row column's width (rows-a, rows-b), points.
-const COL_W: f32 = 176.0;
-/// The mock lane's height (hat-lane), points.
-const LANE_H: f32 = 156.0;
+const SCENES: [&str; 6] = [
+    "grid",
+    "row-card",
+    "repeat",
+    "look-b",
+    "setting-a",
+    "setting-b",
+];
 
 fn main() {
     let mut args = std::env::args().skip(1);
@@ -42,14 +45,16 @@ fn main() {
     for scene in SCENES {
         for theme in ["night", "paper"] {
             for lang in [Locale::En, Locale::Es] {
-                let name = format!("{scene}-{theme}-{}-200", lang.code());
-                if !filters.is_empty() && !filters.iter().any(|f| name.contains(f.as_str())) {
-                    continue;
+                for zoom in [100u32, 150] {
+                    let name = format!("{scene}-{theme}-{}-{zoom}", lang.code());
+                    if !filters.is_empty() && !filters.iter().any(|f| name.contains(f.as_str())) {
+                        continue;
+                    }
+                    cantus_ui::i18n::set_locale(lang);
+                    let path = dir.join(format!("{name}.png"));
+                    shoot(&path, scene, theme, zoom as f32 / 100.0);
+                    println!("wrote {}", path.display());
                 }
-                cantus_ui::i18n::set_locale(lang);
-                let path = dir.join(format!("{name}.png"));
-                shoot(&path, scene, theme);
-                println!("wrote {}", path.display());
             }
         }
     }
@@ -114,8 +119,7 @@ fn groove(scene: &str) -> Project {
     p
 }
 
-/// The hi-hat's openness over the two bars (0 closed … 1 open), as points (beat, value): the
-/// foot easing it open into the open hat on beat 4, closing, and a half-open wash in bar 2.
+/// The hi-hat's openness over the two bars (0 closed … 1 open), as points (beat, value).
 const OPENNESS: [(f32, f32); 10] = [
     (0.0, 0.08),
     (2.5, 0.12),
@@ -129,22 +133,30 @@ const OPENNESS: [(f32, f32); 10] = [
     (7.0, 0.0),
 ];
 
-fn openness_at(beat: f32) -> f32 {
-    let mut prev = OPENNESS[0];
-    for p in OPENNESS {
-        if p.0 >= beat {
-            if p.0 == prev.0 {
-                return p.1;
-            }
-            let u = (beat - prev.0) / (p.0 - prev.0);
-            return prev.1 + (p.1 - prev.1) * u;
-        }
-        prev = p;
-    }
-    prev.1
+/// The groove's feel: the hats swung on the sixteenths, the snare and the kick humanised.
+fn feel(track: TrackId) -> DrumFeel {
+    let row = |key: u8, f: &dyn Fn(&mut RowFeel)| {
+        let mut r = RowFeel::new(key);
+        f(&mut r);
+        r
+    };
+    DrumFeel::new(track)
+        .with_row(row(42, &|r| {
+            r.swing = 58;
+            r.grid = SwingGrid::Sixteenths;
+        }))
+        .with_row(row(38, &|r| {
+            r.timing_ms = 6;
+            r.level_pct = 10;
+            r.seed = 2;
+        }))
+        .with_row(row(36, &|r| {
+            r.timing_ms = 3;
+            r.level_pct = 5;
+        }))
 }
 
-fn shoot(path: &std::path::Path, scene: &str, theme: &str) {
+fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     use cantus_ui::kit::appearance::Mode;
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
@@ -155,7 +167,16 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str) {
         cantus_ui::theme::default_theme()
     };
     cantus_ui::theme::apply(&th, &ctx);
-    let mut app = CantusApp::from_parts(Some(groove(scene)), EngineHandle::dummy(), false);
+    let mut p = groove(scene);
+    let track = p.tracks[0].id;
+    p.tracks[0].clips[0].lanes = vec![ClipLane::new(
+        LaneKind::Cc(OPENNESS_CC),
+        OPENNESS
+            .iter()
+            .map(|(b, v)| AutoPoint::new(Ticks((b * PPQ as f32) as i64), *v))
+            .collect(),
+    )];
+    let mut app = CantusApp::from_parts(Some(p), EngineHandle::dummy(), false);
     let tmp = std::env::temp_dir().join("cantus-shoot-drummer");
     app.settings_path = tmp.join("settings.json");
     app.layouts_path = tmp.join("layouts.json");
@@ -172,601 +193,102 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str) {
     studio::studio(&mut app, 256);
     app.settings.roll.drum_by_piece = true;
     app.settings.roll.drum_stroke.clear();
-    app.settings.roll.drum_tech_look = u8::from(scene == "tech-b");
-    let track = app.project().tracks[0].id;
+    app.settings.roll.drum_tech_look = u8::from(scene.ends_with("-b"));
+    app.settings.roll.drum_repeat = 4;
+    app.settings.roll.drum_repeat_gate = 75;
+    app.settings.roll.drum_repeat_vel = 1;
+    assert!(app.exec(Command::SetDrumFeel {
+        track,
+        feel: Some(Box::new(feel(track))),
+    }));
     let c = app.project().tracks[0].clips[0].id;
-    if scene.starts_with("tech") {
-        cantus_ui::views::piano_roll::tech::set_brush(&mut app, track, Some(tech::FLAM));
-    }
     app.select_clip(track, c);
-    if scene == "repeat" {
-        // The run the repeat just wrote, selected.
-        app.selected_notes = app.project().tracks[0].clips[0]
-            .notes
-            .iter()
-            .filter(|n| n.pitch == 42 && n.start.0 >= 22 * S16)
-            .map(|n| n.id)
-            .collect();
-    }
     app.focus_piano_roll();
+    app.piano_roll.vel_h = 150.0;
+    let size = if scene.starts_with("setting") {
+        vec2(1100.0, 110.0)
+    } else {
+        vec2(1280.0, 820.0)
+    };
+    // Where this scene clicks (read off the frame before): the hi-hat row's numbers, the
+    // toolbar's *Repeat* field.
+    let target: Rc<Cell<Option<Pos2>>> = Rc::new(Cell::new(None));
+    let aim = target.clone();
+    let click = |frame: usize, _: &egui::Context| -> Vec<Event> {
+        let Some(at) = aim.get() else {
+            return Vec::new();
+        };
+        match frame {
+            5 => vec![Event::PointerMoved(at)],
+            6 | 7 => vec![Event::PointerButton {
+                pos: at,
+                button: PointerButton::Primary,
+                pressed: frame == 6,
+                modifiers: Modifiers::NONE,
+            }],
+            8 => vec![Event::PointerMoved(pos2(4.0, size.y - 4.0))],
+            _ => Vec::new(),
+        }
+    };
+    cantus_ui::raster::keep_shapes(true);
     let mut frame = 0;
-    cantus_ui::raster::shoot(&ctx, vec2(1280.0, 820.0), 2.0, 8, Some(path), |root| {
+    cantus_ui::raster::shoot_events(&ctx, size, zoom, 12, Some(path), click, |root| {
         frame += 1;
-        if frame == 2 {
+        if frame == 2 && !scene.starts_with("setting") {
             cantus_ui::views::piano_roll::fit_clip(&mut app, track, c);
-        }
-        if scene.starts_with("rows") && frame == 4 {
-            app.piano_roll.scroll_beats = -(COL_W + 4.0) / app.piano_roll.px_per_beat;
-        }
-        if scene == "hat-lane" {
-            egui::Panel::bottom("mock-lane")
-                .exact_size(LANE_H)
-                .frame(egui::Frame::NONE)
-                .show(root, |ui| {
-                    if frame >= 3 {
-                        hat_lane(ui, &app);
-                    }
-                });
         }
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
-            .show(root, |ui| cantus_ui::views::piano_roll::show(&mut app, ui));
-        if frame < 3 {
-            return;
-        }
-        let ctx = root.ctx().clone();
-        match scene {
-            "tech-a" | "tech-b" => {
-                tech_menu(&ctx, &app, track);
-                let k = if scene == "tech-a" {
-                    "look_a"
+            .show(root, |ui| {
+                if scene.starts_with("setting") {
+                    let s = cantus_ui::kit::Style::current();
+                    ui.painter().rect_filled(ui.max_rect(), 0.0, s.t.panel);
+                    ui.add_space(30.0);
+                    cantus_ui::views::drum_grid_paint::look_setting(&mut app, ui, 150.0);
                 } else {
-                    "look_b"
-                };
-                caption(&ctx, &app, mock(k));
-            }
-            "repeat" => repeat_card(&ctx, &app),
-            "rows-a" | "rows-b" => {
-                rows(&ctx, &app, scene == "rows-b");
-                let k = if scene == "rows-a" {
-                    "rows_a"
-                } else {
-                    "rows_b"
-                };
-                caption(&ctx, &app, mock(k));
-            }
-            "hat-lane" => caption(&ctx, &app, mock("lane_a")),
-            "hat-row" => {
-                hat_row(&ctx, &app);
-                caption(&ctx, &app, mock("lane_b"));
-            }
-            _ => {}
-        }
-    });
-}
-
-/// Where the toolbar's *Technique* field and the place a *Repeat* field would take stand
-/// (points; read off the first render).
-const BRUSH_AT: Pos2 = pos2(MENU_X, MENU_Y);
-const MENU_X: f32 = 206.0;
-const MENU_Y: f32 = 26.0;
-
-fn painter(ctx: &egui::Context, name: &str) -> egui::Painter {
-    ctx.layer_painter(egui::LayerId::new(Order::Foreground, Id::new(name)))
-}
-
-fn label(b: &mut Brush, r: Rect, words: &str, role: text::Role, ink: Color32, align: Align2) {
-    let s = Style::current();
-    let tx = text::Text::new(words, role, ink)
-        .caps(false)
-        .align(align)
-        .policy(text::Policy::Elide(text::Elide::End));
-    let _ = text::paint(b, r, &tx, s.tk());
-}
-
-/// The scene's name, in a chip at the grid's lower right: which design the picture shows.
-/// The mock-up's own captions (which look each picture shows), in the interface's
-/// language: words of this example only, never the product's (the integrated review).
-fn mock(key: &str) -> &'static str {
-    let es = cantus_ui::i18n::locale() == Locale::Es;
-    match (key, es) {
-        ("look_a", false) => "A · the strokes where they sound",
-        ("look_a", true) => "A · los golpes donde suenan",
-        ("look_b", false) => "B · the score's sign",
-        ("look_b", true) => "B · el signo de la partitura",
-        ("rows_a", false) => "A · numbers beside the keys",
-        ("rows_a", true) => "A · números junto a las teclas",
-        ("rows_b", false) => "B · knobs beside the keys",
-        ("rows_b", true) => "B · perillas junto a las teclas",
-        ("lane_a", false) => "A · a lane under the grid",
-        ("lane_a", true) => "A · un carril bajo la rejilla",
-        ("lane_b", false) => "B · shaded in the hi-hat's row",
-        ("lane_b", true) => "B · sombreado en la fila del hi-hat",
-        _ => "",
-    }
-}
-
-fn caption(ctx: &egui::Context, app: &CantusApp, words: &str) {
-    let s = Style::current();
-    let g = app.piano_roll.grid_rect;
-    let w = 300.0;
-    let r = Rect::from_min_size(pos2(g.right() - w - 12.0, g.bottom() - 34.0), vec2(w, 24.0));
-    kit::with_brush(&painter(ctx, "mock-caption"), |b| {
-        b.rrect(r, s.r(4.0), Fill::Solid(s.t.highlight));
-        label(
-            b,
-            r.shrink2(vec2(10.0, 0.0)),
-            words,
-            text::Role::Control,
-            s.t.highlight_glyph,
-            Align2::CENTER_CENTER,
-        );
-    });
-}
-
-/// The technique brush's menu as the toolbar's field opens it (the real menu).
-fn tech_menu(ctx: &egui::Context, app: &CantusApp, track: TrackId) {
-    let prof = cantus_core::play_profile_inst::profile_of(
-        &app.project().track(track).unwrap().instrument,
-        None,
-    );
-    egui::Area::new(Id::new("mock-brush-menu"))
-        .order(Order::Foreground)
-        .fixed_pos(BRUSH_AT)
-        .show(ctx, |ui| {
-            let _ =
-                cantus_ui::views::piano_roll::tech::brush_menu(ui, &prof, None, Some(tech::FLAM));
-        });
-}
-
-fn card<R>(ctx: &egui::Context, id: &str, at: Pos2, f: impl FnOnce(&mut egui::Ui) -> R) {
-    let s = Style::current();
-    egui::Area::new(Id::new(id))
-        .order(Order::Foreground)
-        .fixed_pos(at)
-        .show(ctx, |ui| {
-            egui::Frame::NONE
-                .fill(s.t.menu)
-                .stroke(egui::Stroke::new(1.0, s.t.edge))
-                .corner_radius(s.r(6.0))
-                .inner_margin(12.0)
-                .show(ui, |ui| {
-                    f(ui);
-                });
-        });
-}
-
-fn row_caption(ui: &mut egui::Ui, words: &str, w: f32) {
-    let s = Style::current();
-    let (r, _) = ui.allocate_exact_size(vec2(w, 24.0), egui::Sense::hover());
-    kit::with_brush(ui.painter(), |b| {
-        label(
-            b,
-            r,
-            words,
-            text::Role::Label,
-            s.t.text_dim,
-            Align2::LEFT_CENTER,
-        )
-    });
-}
-
-fn title(ui: &mut egui::Ui, words: &str, w: f32) {
-    let s = Style::current();
-    let (r, _) = ui.allocate_exact_size(vec2(w, 24.0), egui::Sense::hover());
-    kit::with_brush(ui.painter(), |b| {
-        label(
-            b,
-            r,
-            words,
-            text::Role::Section,
-            s.t.menu_text,
-            Align2::LEFT_CENTER,
-        )
-    });
-}
-
-/// A card's closing words, a line for each part the words' « · » or « : » parts them into.
-fn note_line(ui: &mut egui::Ui, words: &str, w: f32) {
-    let s = Style::current();
-    let parts: Vec<&str> = words.split(" · ").collect();
-    for p in parts {
-        let (r, _) = ui.allocate_exact_size(vec2(w, 18.0), egui::Sense::hover());
-        kit::with_brush(ui.painter(), |b| {
-            label(
-                b,
-                r,
-                p,
-                text::Role::Label,
-                s.t.text_dim,
-                Align2::LEFT_CENTER,
-            )
-        });
-    }
-}
-
-/// Note repeat's card, as its toolbar field (*Repeat: 1/16*) opens it.
-fn repeat_card(ctx: &egui::Context, app: &CantusApp) {
-    use cantus_ui::kit::text::Src;
-    let g = app.piano_roll.grid_rect;
-    let field =
-        ctx.data(|d| d.get_temp::<Rect>(Id::new(cantus_ui::views::piano_roll::tech::REPEAT_FIELD)));
-    let at = field.map_or(pos2(g.right() - 470.0, g.top() + 10.0), |r| {
-        pos2(r.left(), r.bottom() + 4.0)
-    });
-    card(ctx, "mock-repeat", at, |ui| {
-        let lw = 92.0;
-        let w = 336.0;
-        title(ui, &t("drummer.repeat.title"), lw + w);
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.repeat.rate"), lw);
-            let mut sel = 2usize;
-            let labels = [
-                Src::Str("1/4"),
-                Src::Str("1/8"),
-                Src::Str("1/16"),
-                Src::Str("1/32"),
-            ];
-            kit::widgets::segmented(ui, &mut sel, &labels, "rate", 220.0);
-            let mut on = false;
-            kit::widgets::led_button(ui, &mut on, Src::Key("drummer.repeat.triplet"), "t", 110.0);
-        });
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.repeat.gate"), lw);
-            let mut sel = 2usize;
-            let labels = [
-                Src::Str("25 %"),
-                Src::Str("50 %"),
-                Src::Str("75 %"),
-                Src::Str("100 %"),
-            ];
-            kit::widgets::segmented(ui, &mut sel, &labels, "gate", w);
-        });
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.repeat.velocity"), lw);
-            let mut sel = 1usize;
-            let labels = [
-                Src::Key("drummer.repeat.vel_flat"),
-                Src::Key("drummer.repeat.vel_up"),
-                Src::Key("drummer.repeat.vel_down"),
-                Src::Key("drummer.repeat.vel_press"),
-            ];
-            kit::widgets::segmented(ui, &mut sel, &labels, "vel", w);
-        });
-        ui.horizontal(|ui| {
-            row_caption(ui, "", lw);
-            let words = tf("drummer.repeat.range", &[("from", &58), ("to", &112)]);
-            kit::widgets::readout(ui, &words, false, "range", 150.0);
-        });
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.row.swing"), lw);
-            let mut on = true;
-            kit::widgets::led_button(ui, &mut on, Src::Key("drummer.repeat.swing"), "sw", w);
-        });
-        note_line(ui, &t("drummer.repeat.how"), lw + w);
-    });
-}
-
-/// Each row's feel in the mock-up: (key, swing %, humanise words).
-fn feel_of(key: u8) -> (Option<u8>, Option<(u8, u8)>) {
-    match key {
-        42 | 44 | 46 => (Some(58), None),
-        38 | 40 => (None, Some((6, 10))),
-        36 | 35 => (None, Some((3, 6))),
-        _ => (None, None),
-    }
-}
-
-/// The row column beside the keys: each row's swing and humanise, as numbers (A) or knobs
-/// (B); in A, the hi-hat row's card open.
-fn rows(ctx: &egui::Context, app: &CantusApp, knobs: bool) {
-    use cantus_ui::kit::knob;
-    let s = Style::current();
-    let g = app.piano_roll.grid_rect;
-    let rows = app.piano_roll.shown_rows();
-    let ys: Vec<f32> = rows
-        .iter()
-        .filter_map(|p| app.piano_roll.point_of(*p, 0.0).map(|q| q.y))
-        .collect();
-    if ys.len() < 2 || ys.len() != rows.len() {
-        return;
-    }
-    let row_h = (ys[0] - ys[1]).abs();
-    let col = Rect::from_min_max(
-        pos2(g.left(), g.top() - 26.0),
-        pos2(g.left() + COL_W, g.bottom()),
-    );
-    // The swing's cell, then the humanise's (its two numbers).
-    let cols = [(0.0f32, 66.0f32), (66.0, COL_W - 66.0)];
-    kit::with_brush(&painter(ctx, "mock-rows"), |b| {
-        b.rect(col, Fill::Solid(s.t.panel));
-        b.vline(col.right(), col.top(), col.bottom(), 1.0, s.t.edge);
-        let head = Rect::from_min_size(col.min, vec2(COL_W, 26.0));
-        b.rect(head, Fill::Solid(s.t.panel_raised));
-        b.hline(head.left(), head.right(), head.bottom(), 1.0, s.t.edge);
-        for (k, key) in ["drummer.row.swing", "drummer.row.humanise"]
-            .iter()
-            .enumerate()
-        {
-            let r = Rect::from_min_size(
-                pos2(head.left() + cols[k].0, head.top()),
-                vec2(cols[k].1, 26.0),
-            );
-            label(
-                b,
-                r,
-                &t(key),
-                text::Role::Micro,
-                s.t.label,
-                Align2::CENTER_CENTER,
-            );
-        }
-        for (p, y) in rows.iter().zip(&ys) {
-            let band = Rect::from_center_size(pos2(col.center().x, *y), vec2(COL_W, row_h));
-            b.hline(band.left(), band.right(), band.bottom(), 1.0, s.t.grid);
-            let (sw, hu) = feel_of(*p);
-            let cells = [
-                sw.map(|v| format!("{v} %")),
-                hu.map(|(ms, pc)| format!("{ms} ms · {pc} %")),
-            ];
-            for (k, v) in cells.iter().enumerate() {
-                let cell = Rect::from_center_size(
-                    pos2(col.left() + cols[k].0 + cols[k].1 * 0.5, *y),
-                    vec2(cols[k].1 - 8.0, (row_h - 8.0).clamp(14.0, 22.0)),
-                );
-                if knobs {
-                    let val = match k {
-                        0 => sw.map_or(0.0, |v| (f32::from(v) - 50.0) / 25.0),
-                        _ => hu.map_or(0.0, |(ms, _)| f32::from(ms) / 20.0),
-                    };
-                    let c = pos2(cell.left() + 12.0, cell.center().y);
-                    let look = knob::KnobLook::new(knob::KnobSize::Mini, val, 0.0);
-                    knob::paint(b, c, &s, kit::State::REST, &look);
-                    let words = v.clone().unwrap_or_else(|| t("drummer.row.none"));
-                    let tr = Rect::from_min_max(pos2(c.x + 13.0, cell.top()), cell.max);
-                    label(
-                        b,
-                        tr,
-                        &words,
-                        text::Role::Micro,
-                        s.t.text_dim,
-                        Align2::LEFT_CENTER,
-                    );
-                } else {
-                    let words = v.clone().unwrap_or_else(|| t("drummer.row.none"));
-                    let st = if v.is_some() {
-                        kit::State::LIT
-                    } else {
-                        kit::State::REST
-                    };
-                    kit::well::readout(b, cell, &s, st, &words, true);
+                    cantus_ui::views::piano_roll::show(&mut app, ui);
                 }
-            }
-        }
-    });
-    if knobs {
-        return;
-    }
-    // The hi-hat row's card, as a click on its numbers (or the key's *Row feel…*) opens it.
-    let Some(hat) = rows.iter().position(|p| matches!(p, 42 | 44 | 46)) else {
-        return;
-    };
-    let at = pos2(col.right() + 8.0, ys[hat] - 20.0);
-    card(ctx, "mock-row-card", at, |ui| {
-        use cantus_ui::kit::text::Src;
-        let lw = 92.0;
-        let w = 300.0;
-        title(ui, &tf("drummer.row.title", &[("row", &"Hi-hat")]), lw + w);
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.row.swing_grid"), lw);
-            let mut sel = 1usize;
-            let labels = [
-                Src::Key("drummer.row.eighths"),
-                Src::Key("drummer.row.sixteenths"),
-            ];
-            kit::widgets::segmented(ui, &mut sel, &labels, "grid", w);
-        });
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.row.swing"), lw);
-            let mut sel = 2usize;
-            let labels = [
-                Src::Str("50 %"),
-                Src::Str("54 %"),
-                Src::Str("58 %"),
-                Src::Str("62 %"),
-                Src::Str("66 %"),
-            ];
-            kit::widgets::segmented(ui, &mut sel, &labels, "swing", w);
-        });
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.row.timing"), lw);
-            let mut sel = 0usize;
-            let labels = [
-                Src::Str("0 ms"),
-                Src::Str("3 ms"),
-                Src::Str("6 ms"),
-                Src::Str("10 ms"),
-                Src::Str("15 ms"),
-            ];
-            kit::widgets::segmented(ui, &mut sel, &labels, "timing", w);
-        });
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.row.level"), lw);
-            let mut sel = 0usize;
-            let labels = [
-                Src::Str("0 %"),
-                Src::Str("5 %"),
-                Src::Str("10 %"),
-                Src::Str("20 %"),
-            ];
-            kit::widgets::segmented(ui, &mut sel, &labels, "level", w);
-        });
-        ui.horizontal(|ui| {
-            row_caption(ui, &t("drummer.row.seed"), lw);
-            let (resp, _) = kit::widgets::menu_field(ui, "3", true, false, "seed", 90.0);
-            let _ = resp;
-        });
-        note_line(ui, &t("drummer.row.seed_tip"), lw + w);
-    });
-}
-
-/// The x of a beat of the clip on the grid (the roll's own zoom and scroll).
-fn x_of(app: &CantusApp, beat: f32) -> f32 {
-    let v = &app.piano_roll;
-    v.grid_rect.left() + (beat - v.scroll_beats) * v.px_per_beat
-}
-
-/// The hi-hat's hits in the clip: (beat, velocity, open).
-fn hat_hits(app: &CantusApp) -> Vec<(f32, u8, bool)> {
-    let c = &app.project().tracks[0].clips[0];
-    c.notes
-        .iter()
-        .filter(|n| matches!(n.pitch, 42 | 44 | 46))
-        .map(|n| (n.start.0 as f32 / PPQ as f32, n.velocity, n.pitch == 46))
-        .collect()
-}
-
-/// A: the openness as a lane under the grid, on the grid's time, closed at the foot.
-fn hat_lane(ui: &mut egui::Ui, app: &CantusApp) {
-    let s = Style::current();
-    let area = ui.max_rect();
-    let g = app.piano_roll.grid_rect;
-    let cell = Rect::from_min_max(area.min, pos2(g.left() - 1.0, area.bottom()));
-    let body = Rect::from_min_max(
-        pos2(g.left(), area.top() + 32.0),
-        pos2(g.right(), area.bottom() - 8.0),
-    );
-    kit::with_brush(ui.painter(), |b| {
-        b.rect(area, Fill::Solid(s.t.panel));
-        b.hline(area.left(), area.right(), area.top() + 0.5, 1.0, s.t.edge);
-        // The cell: its name, and the two ends of its scale.
-        label(
-            b,
-            Rect::from_min_size(cell.min + vec2(10.0, 6.0), vec2(cell.width() - 16.0, 20.0)),
-            &t("drummer.hat.lane"),
-            text::Role::Section,
-            s.t.text,
-            Align2::LEFT_CENTER,
-        );
-        let scale_x = cell.right() - 8.0;
-        for (key, y) in [
-            ("drummer.hat.open", body.top() + 10.0),
-            ("drummer.hat.half", body.center().y),
-            ("drummer.hat.closed", body.bottom() - 10.0),
-        ] {
-            let r = Rect::from_min_max(pos2(cell.left() + 10.0, y - 9.0), pos2(scale_x, y + 9.0));
-            label(
-                b,
-                r,
-                &t(key),
-                text::Role::Micro,
-                s.t.text_dim,
-                Align2::RIGHT_CENTER,
-            );
-        }
-        b.rect(body, Fill::Solid(s.t.well));
-        for f in [0.0f32, 0.5, 1.0] {
-            let y = body.bottom() - f * body.height();
-            b.hline(body.left(), body.right(), y, 1.0, s.t.grid);
-        }
-        let mut beat = 0.0f32;
-        while beat <= 8.0 {
-            let x = x_of(app, beat);
-            let col = if beat % 4.0 == 0.0 {
-                s.t.grid_bar
-            } else {
-                s.t.grid_strong
+            });
+        if frame == 4 {
+            let g = app.piano_roll.grid_rect;
+            let at = match scene {
+                "row-card" => app.piano_roll.point_of(42, 0.0).map(|p| {
+                    use cantus_ui::views::drum_grid_feel::{SWING_W, WIDTH};
+                    pos2(g.left() - WIDTH + SWING_W * 0.5, p.y)
+                }),
+                "repeat" => root.ctx().data(|d| {
+                    d.get_temp::<egui::Rect>(egui::Id::new(
+                        cantus_ui::views::piano_roll::tech::REPEAT_FIELD,
+                    ))
+                    .map(|r| r.center())
+                }),
+                _ => None,
             };
-            b.vline(x, body.top(), body.bottom(), 1.0, col);
-            beat += 1.0;
-        }
-        // The curve and the area under it.
-        let y_of = |v: f32| body.bottom() - v * body.height();
-        let end = x_of(app, 8.0).min(body.right());
-        let mut pts = Vec::new();
-        let mut x = x_of(app, 0.0).max(body.left());
-        while x <= end {
-            let beat = app.piano_roll.scroll_beats + (x - g.left()) / app.piano_roll.px_per_beat;
-            pts.push(pos2(x, y_of(openness_at(beat))));
-            x += 2.0;
-        }
-        if pts.len() >= 2 {
-            let fill = kit::color::with_alpha(s.t.highlight, 0.22);
-            for p in &pts {
-                b.rect(
-                    Rect::from_min_max(pos2(p.x, p.y), pos2(p.x + 2.0, body.bottom())),
-                    Fill::Solid(fill),
-                );
-            }
-            b.polyline(&pts, 2.0, s.t.highlight);
-        }
-        // Where the hats are struck: a dot on the curve, a ring for the open hat.
-        for (beat, vel, open) in hat_hits(app) {
-            let c = pos2(x_of(app, beat), y_of(openness_at(beat)));
-            let r = 2.5 + 2.5 * f32::from(vel) / 127.0;
-            if open {
-                b.circle_stroke(c, r + 1.5, 1.6, s.t.text);
-            } else {
-                b.dot(c, r, s.t.text);
-            }
-        }
-        let foot = Rect::from_min_max(
-            pos2(body.left() + 4.0, area.top() + 6.0),
-            pos2(body.right() - 8.0, area.top() + 26.0),
-        );
-        label(
-            b,
-            foot,
-            &t("drummer.hat.where"),
-            text::Role::Micro,
-            s.t.text_dim,
-            Align2::LEFT_CENTER,
-        );
-    });
-}
-
-/// B: the openness shaded inside the hi-hat's own row, under its notes' marks.
-fn hat_row(ctx: &egui::Context, app: &CantusApp) {
-    let s = Style::current();
-    let v = &app.piano_roll;
-    let rows = v.shown_rows();
-    let Some(hat) = rows.iter().find(|p| matches!(p, 42 | 44 | 46)).copied() else {
-        return;
-    };
-    let ys: Vec<f32> = rows
-        .iter()
-        .filter_map(|p| v.point_of(*p, 0.0).map(|q| q.y))
-        .collect();
-    if ys.len() < 2 {
-        return;
-    }
-    let row_h = (ys[0] - ys[1]).abs();
-    let Some(c) = v.point_of(hat, 0.0) else {
-        return;
-    };
-    let row = Rect::from_center_size(
-        pos2(v.grid_rect.center().x, c.y),
-        vec2(v.grid_rect.width(), row_h),
-    );
-    kit::with_brush(&painter(ctx, "mock-hat-row"), |b| {
-        let end = x_of(app, 8.0).min(row.right());
-        let mut x = x_of(app, 0.0).max(row.left());
-        let mut top = Vec::new();
-        while x <= end {
-            let beat = v.scroll_beats + (x - v.grid_rect.left()) / v.px_per_beat;
-            let y = row.bottom() - 2.0 - openness_at(beat) * (row.height() - 4.0);
-            top.push(pos2(x, y));
-            x += 2.0;
-        }
-        if top.len() >= 2 {
-            let fill = kit::color::with_alpha(s.t.highlight, 0.16);
-            for p in &top {
-                b.rect(
-                    Rect::from_min_max(pos2(p.x, p.y), pos2(p.x + 2.0, row.bottom() - 1.0)),
-                    Fill::Solid(fill),
-                );
-            }
-            b.polyline(&top, 1.5, kit::color::with_alpha(s.t.highlight, 0.9));
+            target.set(at);
         }
     });
+    let shapes = cantus_ui::raster::take_shapes();
+    let screen = egui::Rect::from_min_size(Pos2::ZERO, size);
+    // A card's shot judges the card: the topmost area and what was painted in it (the
+    // words under an opaque card are covered, not colliding with it — the dialogs' way in
+    // `shoot_clip_make`). The other scenes judge the whole screen.
+    let card = matches!(scene, "row-card" | "repeat")
+        .then(|| {
+            ctx.memory(|m| {
+                m.areas()
+                    .top_layer_id(egui::Order::Foreground)
+                    .and_then(|l| m.area_rect(l.id))
+            })
+        })
+        .flatten();
+    let (from, focus) = match card {
+        Some(r) => {
+            let inside = |c: &egui::epaint::ClippedShape| r.expand(4.0).contains_rect(c.clip_rect);
+            let from = shapes.iter().rposition(|c| !inside(c)).map_or(0, |i| i + 1);
+            (from, r.intersect(screen))
+        }
+        None => (0, screen),
+    };
+    map::write(path, &shapes[from..], zoom, focus);
+    cantus_ui::raster::keep_shapes(false);
 }

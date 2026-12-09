@@ -1752,16 +1752,16 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   compás: pon el cursor sobre ese tiempo y reproduce, y deja dar cuatro vueltas al bucle. El
   flam debe sonar al empezar y en **cada** vuelta (antes callaba). Escucha si su golpe, en las
   vueltas, se oye tarde (llega 23 ms después de su sitio): dinos si molesta.
-- [ ] **El swing y el humanizado de una fila.** Pide a tu asistente por MCP (Claude u otro cliente)
-  «pon el swing del hi-hat en 58 % y humaniza la caja 10 ms y 10 %» — los controles en la
-  rejilla llegan con el aspecto que elijas (último punto): ¿se siente más suelto sin que el
-  bombo se mueva?
+- [ ] **El swing y el humanizado de una fila.** En la rejilla de una batería, junto a los nombres
+  de las filas, la columna *Swing · Humanizar*: haz clic en los números del hi-hat y elige
+  *58 %*; en los de la caja, *Tiempo 10 ms* y *Nivel 10 %* (o pídeselo a tu asistente por MCP).
+  ¿Se siente más suelto sin que el bombo se mueva? Cada clic se deshace con un Ctrl+Z.
   Congela la pista, cambia el swing (debe negarse: está congelada), descongela, cambia, vuelve a
   congelar y escucha: debe sonar el swing nuevo.
-- [ ] **Repetir notas.** Pide al asistente «repite la caja en semicorcheas el último compás, con
-  una rampa de 30 a 120»: ¿caen las notas en la rejilla (notas que puedes editar) y suena la
-  rampa como un redoble que crece? (La herramienta *Repetir* de la rejilla llega con el
-  aspecto.)
+- [ ] **Repetir notas.** En la barra del piano roll, *Repetir 1/16* abre su tarjeta: elige
+  *1/16*, *Duración 50 %* y *Crece*. Con la herramienta *Pintar* arrastra por la fila de la caja
+  el último compás: ¿caen las notas en la rejilla (notas que puedes editar, un solo Ctrl+Z
+  para todas) y suena como un redoble que crece? Prueba también *Tresillo* y *1/32*.
 - [ ] **Tu batería electrónica.** Con tu e-kit (Roland TD u otro) conectado: pide al asistente el
   mapa de hi-hat de la pista (CC 4, 90 cerrado, 0 abierto en un TD) y toca abriendo y
   cerrando el pedal, primero en vivo y luego grabando y reproduciendo. En Tympanum y en tu kit
@@ -1772,5 +1772,8 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   un flam (una articulación propia del kit), el flam debe sonar con esa articulación y no con
   notas de gracia de Cantus. **Por qué**: probado con un kit simulado; los mapas de cada
   producto solo se ven con él instalado.
-- [ ] **El aspecto de los rudimentos en la rejilla.** Elige entre las maquetas A y B de
-  `docs/round47/drummer/` (cómo se ven el flam y el redoble, las filas, el carril del hi-hat).
+- [ ] **El aspecto de los rudimentos en la rejilla.** Ajustes ▸ Apariencia ▸ *Rudimentos*:
+  *Donde suenan* (por defecto) o *Signo de partitura*; la muestra de al lado cambia al
+  momento, y la rejilla también. Añade en una batería el carril *Apertura del hi-hat* (el +
+  de los carriles, el primero de los controladores): ¿se lee *Abierto* arriba y *Cerrado*
+  abajo, y se abre el hi-hat donde dibujas? Fotos en `docs/round47/drummer/built/`.

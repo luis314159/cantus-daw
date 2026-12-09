@@ -69,9 +69,9 @@ and a looped bar varies bar by bar. A note is never moved before tick 0.
 ### 3. Note repeat writes real notes
 
 `drumfeel::repeat` lays notes at one of nine rates (1–24 a beat), the velocity flat, from a
-ramp or following an accent pattern; the MCP tool `repeat_notes` and (step 3) the grid's
-*Repeat* tool write them through `place_notes` — notes the user can edit, never a hidden
-generator.
+ramp or following an accent pattern; the MCP tool `repeat_notes` (through `place_notes`)
+and the grid's Paint tool with a repeat rate (§7) write them — notes the user can edit,
+never a hidden generator.
 
 ### 4. The hi-hat's openness is a lane (`LaneKind::Cc(4)`)
 
@@ -123,7 +123,41 @@ strip's and the master's key (`SetRecTakes` touches nothing, and renaming a take
 strip had made every later check refuse), and a frozen root's `delay_ms` and `device_out`
 are its own live controls, out of its key as its fader is.
 
-### 7. Schema 103
+### 7. The grid's own controls (step 3, the owner's picks of 2026-12-08)
+
+The feel and the repeat are no longer the assistant's only: the owner chose from the
+mock-ups in `docs/round47/drummer/` and the grid has them.
+
+- **Each row's feel — A, numbers** (`views/drum_grid_feel.rs`). On a kit the keys gain a
+  column of 176 points between their names and the grid: each row's swing («58 %») and its
+  humanise («6 ms · 10 %»), «—» at the default, headed *Swing · Humanise* in the corner over
+  it. A click on a row opens its card: the grid the swing bends (eighths, sixteenths), the
+  swing (50 … 75 %), the humanise's timing (0 … 30 ms) and level (0 … 50 %), its Variation
+  (1 … 99, steppers) and *Reset the row*. Each change is one `SetDrumFeel` (the whole
+  track's feel, one undo step); a folded piece's row speaks for every stroke it holds, an
+  unfolded piece's head for none. A value an assistant set off the presets lights none of
+  them; the column says it exactly.
+- **Note repeat — as built, real notes** (`views/drum_grid_repeat.rs`). The toolbar's
+  *Repeat 1/16* field opens its card: the rate (off, 1/4, 1/8, 1/16, 1/32, and *Triplet*:
+  1/8T, 1/16T, 1/32T), the gate (25 … 100 % of a step) and the velocities (as played, rising
+  60 → 112, falling 112 → 60), the range said beside them. On a kit the **Paint** tool's
+  stroke along a row then writes a note at each step of the rate (floored on the timeline's
+  beats) instead of each cell of the grid; when the stroke ends a rising or falling run's
+  velocities are laid across it (`drumfeel::repeat`'s law, the assistant's), merged into
+  the stroke's own undo step. Repeat off, the Paint tool paints the grid's cells as before.
+  Live repeat while recording (a held pad) is not built: the card no longer claims it.
+- **The hi-hat's openness — A, a lane** (`piano_roll_lanes*.rs`). On a kit, CC 4's lane is
+  named *Hi-hat openness* (its hint says how Tympanum and a hosted kit hear it), offered
+  first in the lanes' + menu, and its body reads *Open* at the top, *Half* in the middle
+  (when it has the room) and *Closed* at the foot, as the pitch bend's reads its range.
+- **How a rudiment reads — A by default, B a setting**: Settings ▸ Appearance ▸
+  *Rudiments* (*Where they sound* · *The score's sign*), a snare's flam, drag, ruff and roll
+  drawn live beside it in the look chosen (`drum_grid_paint::look_setting`).
+
+The repeat rate's words were wrong for triplets (3 a beat read «1/4T»; it is 1/8T) and are
+mended (`rate_words`).
+
+### 8. Schema 103
 
 `Project::drum_feel` (sorted by track; not written when empty) and nothing else: the
 rudiments are technique ids on notes, which schema 96 already carries. The migration writes
@@ -163,5 +197,10 @@ nothing; every older fixture opens with no feel and no rudiment.
 - `cantus-ui/tests/drummer_e2e.rs` (through `CantusApp::assemble`): a flam and a roll painted
   with the technique field's brush, measured on the real-time render; a duplicated track keeps
   its feel in one undo step. `drummer_record.rs`: a pedal into a take, new and overdub.
+  `drummer_grid_ui.rs` (the roll's own `show` fed pointer events): a row's numbers open its
+  card and each change is one undo step, the column then says «58 %» and «6 ms · 10 %»; the
+  *Repeat* card sets rate, triplet, gate and ramp, and a Paint stroke writes a run at
+  sixteenths, 75 % long, rising 60 → 112, taken away by one undo; a kit's CC 4 lane reads
+  *Hi-hat openness*, open over closed; Settings ▸ Appearance switches the rudiments' look.
 - `cantus-project/tests/drummer_file.rs`: v103 opens with its feel and rudiments and saves
   them back; every older fixture has neither.

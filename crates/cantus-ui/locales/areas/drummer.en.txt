@@ -8,24 +8,28 @@ drummer.tech.roll = Roll
 drummer.band.rudiments = Rudiments
 drummer.value.grace = {v} ms before
 drummer.value.rate = {v} a beat
+drummer.look = Rudiments
+drummer.look.heard = Where they sound
+drummer.look.sign = The score's sign
+drummer.look.hint = How a flam, a drag, a ruff or a roll reads on a kit's notes: its strokes where they sound, or the sign a score writes.
 
 # Note repeat.
 drummer.repeat = Repeat
 drummer.repeat.off = Repeat off
 drummer.repeat.value = Repeat {rate}
-drummer.repeat.tip = Note repeat: drag along a row with the Repeat tool and it writes notes at this rate; while recording, a pad or key held repeats at it (Shift latches it).
+drummer.repeat.tip = Note repeat: on a kit, the Paint tool's stroke along a row writes a note at each step of this rate. Click to choose it.
 drummer.repeat.title = Note repeat
 drummer.repeat.rate = Rate
+drummer.repeat.rate_off = Off
 drummer.repeat.triplet = Triplet
 drummer.repeat.gate = Gate
 drummer.repeat.velocity = Velocity
 drummer.repeat.vel_flat = As played
 drummer.repeat.vel_up = Rising
 drummer.repeat.vel_down = Falling
-drummer.repeat.vel_press = Pressure
 drummer.repeat.range = From {from} to {to}
-drummer.repeat.swing = Follows the row's swing
-drummer.repeat.how = Draw: drag along a row · Live: hold a pad or a key while recording (Shift latches)
+drummer.repeat.at = All at {v}
+drummer.repeat.how = With the Paint tool, drag along a kit's row: a note at each step, each one editable afterwards. The row's swing and humanise play them like every note on it.
 
 # Humanise and swing per row.
 drummer.row.header = Row feel
@@ -33,6 +37,7 @@ drummer.row.swing = Swing
 drummer.row.humanise = Humanise
 drummer.row.none = —
 drummer.row.menu = Row feel…
+drummer.row.tip = Each row's swing and humanise: click to set them.
 drummer.row.title = {row} · feel
 drummer.row.swing_grid = Swing on
 drummer.row.eighths = 8ths

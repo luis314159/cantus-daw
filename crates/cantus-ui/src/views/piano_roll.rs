@@ -471,6 +471,9 @@ pub struct PianoRollView {
     paint_last: Option<(Ticks, u8)>,
     /// Gesture counter so each paint/erase stroke merges into its own undo step.
     stroke: u64,
+    /// r47:drummer — the notes this Paint stroke's note repeat wrote (its velocities are
+    /// laid across them when the stroke ends).
+    pub paint_run: Vec<NoteId>,
     sel: SelSet,
     /// The axis last built, and the edit and clip it was built for.
     /// The axis and what it was built for — the language too (a kit's rows are named in
@@ -581,6 +584,13 @@ impl PianoRollView {
     }
 }
 
+impl PianoRollView {
+    /// r47:drummer — the Paint stroke's number (its undo step's merge key).
+    pub fn paint_stroke(&self) -> u64 {
+        self.stroke
+    }
+}
+
 impl Default for PianoRollView {
     fn default() -> Self {
         PianoRollView {
@@ -601,6 +611,7 @@ impl Default for PianoRollView {
             slice_x: None,
             paint_last: None,
             stroke: 0,
+            paint_run: Vec::new(), // r47:drummer
             sel: SelSet::default(),
             axis: None,
             last_grid: (0.0, 0.0),
@@ -662,6 +673,22 @@ impl Geo<'_> {
     }
     /// Screen y of the top of the row a pitch lives on, or `None` when this axis has no
     /// row for it — a live note being recorded onto a pitch the kit cannot play.
+    /// r47:drummer — the lanes on screen, each with its band from `x0` to `x1`.
+    fn lane_bands(&self, x0: f32, x1: f32) -> Vec<(usize, Rect)> {
+        let lo = self.lane(self.grid.bottom()).floor().max(0.0) as usize;
+        let hi = (self.lane(self.grid.top()).ceil().max(0.0) as usize).min(self.axis.len());
+        (lo..hi)
+            .map(|l| {
+                let (top, bottom) = (self.y(l as f32 + 1.0), self.y(l as f32));
+                let band = Rect::from_min_max(pos2(x0, top), pos2(x1, bottom));
+                (
+                    l,
+                    band.intersect(Rect::from_x_y_ranges(x0..=x1, self.grid.y_range())),
+                )
+            })
+            .filter(|(_, r)| r.height() > 0.0)
+            .collect()
+    }
     fn y_of_pitch(&self, pitch: Pitch) -> Option<f32> {
         self.axis.lane_of(pitch).map(|l| self.y(l as f32 + 1.0))
     }
@@ -844,13 +871,28 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     } else {
         KEYS_W
     });
+    // r47:drummer (ADR 0183 §7) — a kit's feel column, between its keys and the grid.
+    let feel_w = crate::views::drum_grid_feel::width(&axis, &s);
+    app.piano_roll.lanes.kit = axis.pads(); // r47:drummer: CC 4 is the hi-hat's openness
+    let keys_w = keys_w + feel_w; // r47:drummer
+
     // The staff under the piano roll when it is open (round 32, ADR 0075).
     let full =
         super::score_view::carve(app, ui, track_id, clip_id, ui.available_rect_before_wrap());
     if full.height() < 120.0 || full.width() < keys_w + 80.0 {
         return;
     }
-    let f = Frame::of(full, keys_w, app.piano_roll.vel_h, &s);
+    // r47:drummer — `mut`: the feel column out of the keys' right, its header out of the
+    // corner's.
+    let mut f = Frame::of(full, keys_w, app.piano_roll.vel_h, &s);
+    let feel_col = Rect::from_min_max(pos2(f.keys.right() - feel_w, f.keys.top()), f.keys.max);
+    let feel_head = Rect::from_min_max(
+        pos2(f.corner.right() - feel_w, f.corner.top()),
+        f.corner.max,
+    );
+    f.keys.max.x -= feel_w; // r47:drummer
+    f.corner.max.x -= feel_w; // r47:drummer
+
     // The lanes under the grid (ADR 0068): velocity, the release, the clip's own lanes.
     let lane_rows = clip_of(app, track_id, clip_id)
         .map(|c| lanes::rows(&app.piano_roll.lanes, c))
@@ -906,6 +948,12 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         axis: &axis,
         px_per_ms: v.px_per_beat * (tempo_bpm / 60_000.0) as f32, // r47:drummer
         tech_look,                                                // r47:drummer
+    };
+    // r47:drummer — the kit's rows on screen, for the feel column.
+    let feel_rows = if feel_w > 0.0 {
+        geo.lane_bands(feel_col.left(), feel_col.right())
+    } else {
+        Vec::new()
     };
     let selected = std::mem::take(&mut app.selected_notes);
     app.piano_roll.sel.update(&selected);
@@ -1051,7 +1099,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 if ph_x >= rr.body.left() && ph_x <= rr.body.right() {
                     b.vline(ph_x, rr.body.top(), rr.body.bottom(), s.k, s.t.playhead);
                 }
-                lanes::paint_name(b, rr.row, rr.body, &s);
+                lanes::paint_name(b, rr.row, rr.body, v.lanes.kit, &s); // r47:drummer
             });
         }
         let pointer = resp.hover_pos();
@@ -1101,6 +1149,28 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         }
     }
     lanes::cell_input(app, ui, &rows, max_scroll, f.vel_label, track_id, clip_id);
+    if feel_w > 0.0 {
+        // r47:drummer (ADR 0183 §7) — each row's swing and humanise, and its card.
+        let open = crate::views::drum_grid_feel::take_open(ui.ctx());
+        let hover = ui.input(|i| i.pointer.hover_pos());
+        kit::with_brush(
+            &ui.painter().with_clip_rect(feel_col.union(feel_head)),
+            |b| {
+                crate::views::drum_grid_feel::paint(
+                    b,
+                    feel_col,
+                    feel_head,
+                    cantus_core::drumfeel::feel_of(app.project(), track_id),
+                    &axis,
+                    &feel_rows,
+                    hover,
+                    open,
+                    &s,
+                )
+            },
+        );
+        crate::views::drum_grid_feel::input(app, ui, &axis, feel_col, &feel_rows, track_id);
+    }
     if keys_resp.clicked() {
         if let Some(pos) = keys_resp.interact_pointer_pos() {
             let lane = key_at(&geo, f.keys, pos);
@@ -2383,6 +2453,7 @@ fn interact(
             Tool::Paint => {
                 app.piano_roll.stroke += 1;
                 app.piano_roll.paint_last = None;
+                app.piano_roll.paint_run.clear(); // r47:drummer
                 paint_cell(app, geo, track, clip_id, press, snapping, grid_ticks);
             }
             Tool::Delete => {
@@ -2538,6 +2609,7 @@ fn interact(
         }
         app.piano_roll.marquee = None;
         app.piano_roll.paint_last = None;
+        crate::views::drum_grid_repeat::finish(app, track, clip_id); // r47:drummer
         app.end_gesture();
     }
 }
@@ -2584,7 +2656,13 @@ fn paint_cell(
 ) {
     let raw = geo.tick_at(pos.x);
     let to_tl = clip_of(app, track, clip_id).map_or(Ticks::ZERO, |c| c.start - c.offset);
-    let start = if snapping {
+    // r47:drummer (ADR 0183 §7) — note repeat on a kit: a stroke at each step of its rate.
+    let repeat = crate::views::drum_grid_repeat::active(&app.settings.roll)
+        .filter(|_| geo.axis.pads())
+        .map(|(rate, gate, _)| crate::views::drum_grid_repeat::cell(raw, to_tl, rate, gate));
+    let start = if let Some((at, _)) = repeat {
+        at // r47:drummer
+    } else if snapping {
         crate::views::bars::snap_content_floor(app.project(), raw, grid_ticks, to_tl)
     } else {
         raw
@@ -2607,9 +2685,20 @@ fn paint_cell(
         return;
     }
     let grid_here = crate::views::bars::grid_len(app.project(), grid_ticks, to_tl + start);
-    let length = drawn_note_length(geo.axis, snapping, grid_here, grid_here);
-    let mut note = app.bus.new_note(start, length, pitch, 100);
+    let length = match repeat {
+        Some((_, len)) => len, // r47:drummer
+        None => drawn_note_length(geo.axis, snapping, grid_here, grid_here),
+    };
+    let velocity = if repeat.is_some() {
+        crate::views::drum_grid_repeat::PLAYED // r47:drummer
+    } else {
+        100
+    };
+    let mut note = app.bus.new_note(start, length, pitch, velocity);
     note.tech = tech::born_with(tech::brush(app, track), app.piano_roll.held); // r45:roll
+    if repeat.is_some() {
+        app.piano_roll.paint_run.push(note.id); // r47:drummer
+    }
     let key = MergeKey::of(&("paint", app.piano_roll.stroke));
     app.exec_merging(
         Command::Batch {
