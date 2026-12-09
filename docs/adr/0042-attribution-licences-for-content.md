@@ -268,3 +268,39 @@ Modes 2 and 3 need `author_page` (https). This ADR's rule otherwise stands: what
 hosts or ships is CC0 or CC BY, credited; a pack that states NC, ND, SA or any other licence
 this ADR refuses is refused in **every** mode (the manifest's validation) — modes 2 and 3
 are for material that states none, used on its author's terms from the author's own site.
+
+## Amendment 2026-12-09: terms that are explicitly free and without restrictions; an owner's ruling on a conflicting record
+
+The owner's decisions of 2026-12-09, for the winds' references
+(`research/instruments-next/winds-references.md`):
+
+1. **Terms that say, in so many words, that the material is free to use for anything,
+   without restrictions, are accepted like CC BY: they may ship, with the credit.** The case
+   is the **University of Iowa Electronic Music Studios' Musical Instrument Samples (MIS)**,
+   whose page says: "Since 1997, these recordings have been freely available on this
+   website and may be downloaded and used for any projects, without restrictions" (read
+   again 2026-12-09, `theremin.music.uiowa.edu/MIS.html`). Until now the catalogue kept
+   Iowa as `use = "measure"`; it becomes `ship-credit`. The credit names the University of
+   Iowa Electronic Music Studios and Lawrence Fritts, who made the collection, and the
+   performer and session where the page gives them. Terms that only *sound* free ("royalty-free", "for any musical use",
+   "free for academic research", "must not be sold or made available as is") are not this
+   case and stay refused or measure-only; a page that names no terms at all stays what
+   rule 2 and the round-40 amendment say.
+2. **An owner's ruling on a record whose licence texts disagree.** Rule 2 refuses "anything
+   whose licence texts disagree between sources". The **Good-sounds dataset** (MTG–UPF,
+   Zenodo 820937 and its version 4588740) disagrees with itself: its licence field says
+   CC BY 4.0, the description's own text says CC BY-NC 4.0, MTG's copies of the same notes
+   on Freesound say CC BY 3.0, and the 2025 re-deposit at CORA (CSUC) says CC BY 4.0 in its
+   field and its readme. The owner ruled on 2026-12-09, taking the responsibility himself
+   ("Yo me hago cargo de lo que pase"), that the whole dataset is treated as **CC BY 4.0**,
+   `ship-credit`, from now on. The conflicting texts stay quoted beside the ruling in the
+   catalogue and the references study, and the ruling is **revisited if MTG answers
+   otherwise**: the owner writes to MTG himself (the draft is in the study). It is a ruling
+   on this record only; another record whose texts disagree is still refused until the
+   owner rules on it.
+
+What it changes: the reference catalogue (`tools/sound-refs/catalog.toml`) marks Iowa's and
+Good-sounds' sets `ship-credit`, and a blind kit or a demo may use them with the credit.
+Nothing changes in `cantus-content`: a one-click *Pack* still needs one of the three
+accepted licence ids, so an Iowa pack, if one is ever made, goes as *From the author's site*
+(the round-40 amendment, `LicenseRef-author-terms`) with the page's words shown.
