@@ -221,6 +221,12 @@ pub fn designed_size(kind: EffectKind) -> Vec2 {
         EffectKind::Reference => super::comparatio::designed_size(), // fxc:comparatio
         EffectKind::Enhancer => super::nitor::designed_size(), // r41:contract
         EffectKind::Recorder => crate::views::strip_rec::designed_size(), // r47:recorder
+        // Fervor: 1100 wide since round 47, for its cells' whole words (Spanish «CORTE
+        // GRAVE», «FRECUENCIA», the channel switch's «Medio» and «Lados»).
+        EffectKind::Saturator => Vec2::new(1100.0, 640.0),
+        // Translatio: the house's longest name and its context beside a whole preset name
+        // («Predeterminado» read «Pred…» at 1000 in Spanish) — 1100 wide since round 47.
+        EffectKind::FreqShift => Vec2::new(1100.0, 640.0),
         _ => Vec2::new(1000.0, 640.0),
     }
 }

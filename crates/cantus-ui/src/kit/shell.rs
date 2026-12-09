@@ -1192,6 +1192,30 @@ pub fn keyboard_card(b: &mut Brush, rect: Rect, s: &Style, lo: u8, hi: u8, held:
     }
 }
 
+/// r47:inserts — the dimmed context gives way to a whole preset name: where the window is too
+/// narrow for the name, its context and the preset's name together (Translatio in Spanish,
+/// past ten inserts, read «Predetermin…»), the context goes and the name keeps its room.
+/// `h.name_w` is the frame's measure of the name with its context (`frame::header_name_w`);
+/// `base` is the plain style it was measured in.
+pub fn give_way(ctx: &egui::Context, hr: Rect, s: &Style, base: &Style, h: &mut Header<'_>) {
+    let Some(p) = h.preset.filter(|p| p.width > 0.0) else {
+        return;
+    };
+    if h.context.is_empty() {
+        return;
+    }
+    let need = (p.width + 43.0).min(PRESET_W) * s.k;
+    let squeezed = header_rects(hr, s, h)
+        .preset
+        .is_some_and(|w| w.width() + 0.5 < need);
+    if squeezed {
+        let t = Text::new(h.context, Role::Title, base.t.text_dim);
+        let c = text::measure(ctx, &t, base.tk()).x;
+        h.name_w = (h.name_w - 6.0 - c).max(1.0);
+        h.context = "";
+    }
+}
+
 // ---- the widget ----------------------------------------------------------------------
 
 /// What [`Shell::show`] reports.
@@ -1323,6 +1347,12 @@ impl Shell {
         // keeps it whole, giving up its secondary parts first.
         if measured.name_w <= 0.0 {
             measured.name_w = super::skin::plates::name_width(&ctx, &s, header.name) / k;
+        } else {
+            let hr = Rect::from_min_size(
+                ui.max_rect().min,
+                Vec2::new(ui.max_rect().width(), HEADER * k),
+            );
+            give_way(&ctx, hr, &s, &base, &mut measured);
         }
         let header = &measured;
         // The unit's face is worn while its window paints (round 32, ADR 0074): every
@@ -1696,6 +1726,78 @@ mod tests {
             }
         }
         assert!(squeezed > 0, "the range reaches a squeezed well");
+    }
+
+    /// r47:inserts — where the name, its context and the preset's name do not fit together,
+    /// the context goes and the preset's name is whole (Translatio in Spanish, insert 12,
+    /// read «Predetermin…»); where they fit, nothing changes.
+    #[test]
+    fn the_context_gives_way_to_a_whole_preset_name() {
+        let ctx = egui::Context::default();
+        crate::design::install_fonts(&ctx);
+        let base = Style::new(super::super::Tokens::slate());
+        let context = "(Inserto 12 · Canal 1 · Bombo)";
+        let mut seen = (0, 0);
+        ctx.run_ui(egui::RawInput::default(), |_| {})
+            .textures_delta
+            .clear();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |_| {
+            let c = text::measure(
+                &ctx,
+                &Text::new(context, Role::Title, base.t.text_dim),
+                base.tk(),
+            )
+            .x;
+            let h = Header {
+                name: "Translatio desplazador de frecuencia",
+                context,
+                hue: Function::Mod,
+                preset: Some(Preset {
+                    name: "Predeterminado",
+                    modified: false,
+                    favourite: false,
+                    width: 92.0,
+                }),
+                ab: Some(Ab::A),
+                undo: Some((false, false)),
+                views: None,
+                views_w: 0.0,
+                bypassed: Some(false),
+                help: false,
+                name_w: 330.0 + 6.0 + c + 2.0,
+                window: Some(WindowCtl::ALL),
+            };
+            for w in (800..=1600).step_by(20) {
+                let rect = Rect::from_min_size(Pos2::ZERO, Vec2::new(w as f32, 36.0));
+                let before = header_rects(rect, &base, &h);
+                let mut g = h;
+                give_way(&ctx, rect, &base, &base, &mut g);
+                let well = before.preset.expect("a well");
+                if well.width() + 0.5 >= 92.0 + 43.0 {
+                    assert_eq!(
+                        g.context, context,
+                        "{w} pt: room for both, the context stays"
+                    );
+                    assert_eq!(g.name_w, h.name_w);
+                    seen.0 += 1;
+                } else {
+                    assert!(g.context.is_empty(), "{w} pt: the context gives way");
+                    assert!((g.name_w - 332.0).abs() < 0.5, "{w}: {}", g.name_w);
+                    let after = header_rects(rect, &base, &g);
+                    if after.name.width() + 0.5 >= 332.0 && w >= 1000 {
+                        let well = after.preset.expect("a well");
+                        assert!(
+                            well.width() + 0.5 >= 135.0,
+                            "{w} pt: the well {}",
+                            well.width()
+                        );
+                    }
+                    seen.1 += 1;
+                }
+            }
+        });
+        out.textures_delta.clear();
+        assert!(seen.0 > 0 && seen.1 > 0, "both sides reached: {seen:?}");
     }
 
     #[test]

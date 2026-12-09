@@ -49,6 +49,10 @@ pub struct Rig {
     /// The textures every frame uploaded, and the last frame's shapes: what a shot paints.
     textures: cantus_ui::raster::Textures,
     last: Vec<egui::epaint::ClippedShape>,
+    /// The first track's strip and the inserts it opens with: each effect view opens its
+    /// face on that chain, never on what earlier views piled on it (round 47: past ten
+    /// inserts every later view opened the tenth, and three faces were never looked at).
+    home: Option<(cantus_core::StripId, Vec<cantus_core::EffectId>)>,
 }
 
 /// The look a sweep runs in.
@@ -114,6 +118,16 @@ impl Rig {
         // A 1920 × 1080 screen at the interface's scale.
         let size = vec2(1920.0, 1080.0) / look.scale;
         ctx.set_pixels_per_point(look.scale);
+        let home = {
+            let p = app.project();
+            let strip = p.tracks.first().and_then(|t| t.strip);
+            strip.map(|s| {
+                let fx = p
+                    .effects_of(s)
+                    .map_or(Vec::new(), |e| e.iter().map(|e| e.id).collect());
+                (s, fx)
+            })
+        };
         let mut r = Rig {
             app,
             ctx,
@@ -122,6 +136,7 @@ impl Rig {
             t: 0.0,
             textures: Default::default(),
             last: Vec::new(),
+            home,
         };
         r.idle(3);
         r
@@ -219,6 +234,29 @@ impl Rig {
         cantus_ui::views::export::close(&mut self.app);
         self.idle(2);
     }
+
+    /// The first track selected and its strip's chain as the demo opens it: every insert an
+    /// earlier view added taken away. The strip, when the first track has one.
+    pub fn home_chain(&mut self) -> Option<cantus_core::StripId> {
+        if let Some(t) = self.app.project().tracks.first().map(|t| t.id) {
+            self.app.select_track(t);
+        }
+        let (strip, keep) = self.home.clone()?;
+        let added: Vec<cantus_core::EffectId> =
+            self.app
+                .project()
+                .effects_of(strip)
+                .map_or(Vec::new(), |e| {
+                    e.iter()
+                        .map(|e| e.id)
+                        .filter(|id| !keep.contains(id))
+                        .collect()
+                });
+        for e in added {
+            self.app.remove_effect(strip, e);
+        }
+        Some(strip)
+    }
 }
 
 /// A view a user reaches.
@@ -229,8 +267,12 @@ pub enum View {
     /// A pane brought to the front.
     Pane(Pane),
     Instrument(InstrumentKind),
-    /// An effect's editor, by the name `CantusApp::demo_editor` knows it by.
+    /// An effect's editor, by the name `CantusApp::demo_editor` knows it by, added to the
+    /// first track's chain as the demo opens it.
     Effect(&'static str),
+    /// The same, added as the strip's insert at this place (1-based) — the chain filled
+    /// with equalisers before it: a face past the old ten slots, with its long title.
+    EffectAt(&'static str, usize),
     Settings,
     FirstRun,
     /// The start page: templates and recent projects (it opens at launch).
@@ -290,6 +332,8 @@ pub fn views() -> Vec<View> {
     }
     v.extend(InstrumentKind::ALL.iter().map(|k| View::Instrument(*k)));
     v.extend(EFFECTS.iter().map(|e| View::Effect(e)));
+    // Past the old cap of ten (ADR 0181): the header's longest context.
+    v.push(View::EffectAt("translatio", 12));
     v.extend([
         View::Settings,
         View::FirstRun,
@@ -316,9 +360,14 @@ pub fn show(r: &mut Rig, view: &View) {
             }
         }
         View::Effect(name) => {
-            {
-                if let Some(t) = r.app.project().tracks.first().map(|t| t.id) {
-                    r.app.select_track(t);
+            r.home_chain();
+            r.app.demo_editor(name);
+        }
+        View::EffectAt(name, at) => {
+            if let Some(strip) = r.home_chain() {
+                let have = r.app.project().effects_of(strip).map_or(0, |e| e.len());
+                for _ in have..at.saturating_sub(1) {
+                    r.app.add_effect(strip, cantus_core::EffectKind::Eq);
                 }
             }
             r.app.demo_editor(name);

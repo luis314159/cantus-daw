@@ -164,15 +164,22 @@ fn body_ui(
         },
     );
 
+    // The parts' cells as wide as their whole words (round 47: «COMPRESIÓN» and
+    // «INCLINACIÓN» were cut in Spanish); the detection card gives them its spare room.
+    let sd = s.function(Function::Dynamics);
+    let part: f32 = PART_WORDS
+        .iter()
+        .map(|l| controls::fit_width(ui, &sd, l, Size::M))
+        .sum::<f32>()
+        + 8.0;
     let w = [
         170.0 + controls::cells_width(&[Size::L, Size::L]) + 24.0,
-        controls::cells_width(&[Size::M, Size::M, Size::M]) + 16.0,
-        controls::cells_width(&[Size::M, Size::M, Size::M]) + 16.0,
+        part + 16.0,
+        part + 16.0,
         controls::cells_width(&[Size::M]) + 16.0,
     ];
     let sum: f32 = w.iter().sum();
     let r2: Vec<Rect> = g.row(row2, &w.map(|x| x / sum)).collect();
-    let sd = s.function(Function::Dynamics);
     controls::card(
         ui,
         &sd,
@@ -205,9 +212,9 @@ fn body_ui(
         controls::card(ui, &sd, r2[i], Src::Key(title), None, |ui, _| {
             let db = Some(&db_pill as controls::Pill<'_>);
             let pct = Some(&pct_pill as controls::Pill<'_>);
-            dynfx::param_labelled(ui, &sd, host, keys[0], Size::M, db, "discrimen.k.gain");
-            dynfx::param_labelled(ui, &sd, host, keys[1], Size::M, pct, "discrimen.k.comp");
-            dynfx::param_labelled(ui, &sd, host, keys[2], Size::M, db, "discrimen.k.tilt");
+            for (i, format) in [db, pct, db].into_iter().enumerate() {
+                part_cell(ui, &sd, host, keys[i], format, PART_WORDS[i]);
+            }
         });
     }
     controls::card(
@@ -220,6 +227,40 @@ fn body_ui(
             controls::param_with(ui, &so, host, "out", Size::M, Some(&db_pill));
         },
     );
+}
+
+/// What each part's three cells say: its gain, its compression, its tilt.
+const PART_WORDS: [&str; 3] = ["discrimen.k.gain", "discrimen.k.comp", "discrimen.k.tilt"];
+
+/// A part's medium cell under its own word (`dynfx::param_labelled`'s), as wide as that word.
+fn part_cell(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    key: &'static str,
+    format: Option<controls::Pill<'_>>,
+    label: &'static str,
+) {
+    let width = controls::fit_width(ui, s, label, Size::M);
+    let spec = host.spec();
+    let Some(info) = spec.kind.param(key) else {
+        return;
+    };
+    let mut c = controls::Cell::param(info, spec.get(key))
+        .size(Size::M)
+        .width(width)
+        .label(Src::Key(label))
+        .name(frame::tr(info.label_key));
+    if let Some(f) = format {
+        c = c.format(f);
+    }
+    let out = c.show_in(ui, s, host, key);
+    if let Some(v) = out.changed {
+        host.set(key, v, Some(key));
+    }
+    if out.done {
+        host.end_gesture();
+    }
 }
 
 /// The last three seconds: the body's level (from the bottom, faint), the transient's over

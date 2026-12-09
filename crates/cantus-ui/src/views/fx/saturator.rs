@@ -202,17 +202,50 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     out
 }
 
-/// The widths of the cells' cards at 100 %, left to right: drive, tone, crush, output.
-fn cell_widths() -> [f32; 4] {
+/// The widths of the cells' cards at 100 %, left to right: drive, tone, crush, output —
+/// each cell as wide as its whole word in the language shown (round 47: «CORTE GRAVE»,
+/// «FRECUENCIA», «Medio» and «Lados» were cut in Spanish).
+fn cell_widths(ui: &egui::Ui, s: &Style, host: &dyn FxHost) -> [f32; 4] {
+    let cells = |keys: &[&str]| -> f32 {
+        let w: f32 = keys.iter().map(|k| fit(ui, s, host, k)).sum();
+        w + 4.0 * keys.len().saturating_sub(1) as f32
+    };
     [
         controls::cells_width(&[Size::XL, Size::M, Size::M]) + 4.0 + LED_W + 16.0,
-        controls::cells_width(&[Size::M; 3]) + 16.0,
-        controls::cells_width(&[Size::M; 2]) + 16.0,
-        controls::cells_width(&[Size::M; 2]) + 4.0 + OUT_COLUMN + 16.0,
+        cells(&TONE_KEYS) + 16.0,
+        cells(&CRUSH_KEYS) + 16.0,
+        cells(&OUT_KEYS) + 4.0 + out_column(ui, s) + 16.0,
     ]
 }
 
-/// The width of the drive card's switch column, and of the output card's.
+/// The tone, crush and output cards' cells, left to right.
+const TONE_KEYS: [&str; 3] = ["lo_cut", "tone", "hi_cut"];
+const CRUSH_KEYS: [&str; 2] = ["bits", "rate"];
+const OUT_KEYS: [&str; 2] = ["mix", "out"];
+
+/// A medium cell's width at 100 %: its knob's, or its whole word's when that is wider.
+fn fit(ui: &egui::Ui, s: &Style, host: &dyn FxHost, key: &str) -> f32 {
+    match host.spec().kind.param(key) {
+        Some(i) => controls::fit_width(ui, s, i.label_key, Size::M),
+        None => controls::cells_width(&[Size::M]),
+    }
+}
+
+/// The output card's column at 100 %: 112 pt, or what the channel switch's three whole
+/// words need.
+fn out_column(ui: &egui::Ui, s: &Style) -> f32 {
+    let need = crate::kit::segmented::label_need(ui.ctx(), &CHAN_LABELS, s) / s.k.max(0.01);
+    OUT_COLUMN.max((3.0 * need).ceil())
+}
+
+/// What the output card's switch says: both channels, the middle, the sides.
+const CHAN_LABELS: [Src<'static>; 3] = [
+    Src::Key("sat.chan_short.0"),
+    Src::Key("sat.chan_short.1"),
+    Src::Key("sat.chan_short.2"),
+];
+
+/// The width of the drive card's switch column, and of the output card's (at least).
 const LED_W: f32 = 64.0;
 const OUT_COLUMN: f32 = 112.0;
 /// The model list's width.
@@ -250,7 +283,7 @@ fn body_ui(
     harm::card(host, st, ui, s, r1[2], ss);
 
     // Row 2: the cells.
-    let w = cell_widths();
+    let w = cell_widths(ui, s, host);
     let sum: f32 = w.iter().sum();
     let fr2 = w.map(|x| x / sum);
     let r2: Vec<Rect> = g.row(row2, &fr2).collect();
@@ -495,9 +528,11 @@ fn drive_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, s
 /// Before and after the curve: the low cut that tightens it, the tilt, the high cut.
 fn tone_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect) {
     controls::card(ui, s, rect, Src::Key("sat.card.tone"), None, |ui, _| {
-        controls::param_with(ui, s, host, "lo_cut", Size::M, Some(&lo_pill));
-        controls::param_with(ui, s, host, "tone", Size::M, Some(&db_pill));
-        controls::param_with(ui, s, host, "hi_cut", Size::M, Some(&hi_pill));
+        let pills: [controls::Pill<'_>; 3] = [&lo_pill, &db_pill, &hi_pill];
+        for (key, pill) in TONE_KEYS.into_iter().zip(pills) {
+            let w = fit(ui, s, host, key);
+            controls::param_cell(ui, s, host, key, Size::M, Some(pill), Some(w), None);
+        }
     });
 }
 
@@ -511,29 +546,31 @@ fn crush_card(
     _tel: &[f32; 64],
 ) {
     controls::card(ui, s, rect, Src::Key("sat.card.crush"), None, |ui, _| {
-        controls::param_with(ui, s, host, "bits", Size::M, Some(&bits_pill));
-        controls::param_with(ui, s, host, "rate", Size::M, Some(&rate_pill));
+        let pills: [controls::Pill<'_>; 2] = [&bits_pill, &rate_pill];
+        for (key, pill) in CRUSH_KEYS.into_iter().zip(pills) {
+            let w = fit(ui, s, host, key);
+            controls::param_cell(ui, s, host, key, Size::M, Some(pill), Some(w), None);
+        }
     });
 }
 
 /// The blend, the output, the level match and what is coloured.
 fn output_card(host: &mut dyn FxHost, ui: &mut egui::Ui, s: &Style, rect: Rect, tel: &[f32; 64]) {
     controls::card(ui, s, rect, Src::Key("sat.card.output"), None, |ui, _| {
-        controls::param_with(ui, s, host, "mix", Size::M, Some(&pct_pill));
-        controls::param_with(ui, s, host, "out", Size::M, Some(&db_pill));
-        controls::column(ui, s, OUT_COLUMN, |ui| {
-            controls::led_param(ui, s, host, "auto", Src::Key("sat.match"), OUT_COLUMN);
+        let pills: [controls::Pill<'_>; 2] = [&pct_pill, &db_pill];
+        for (key, pill) in OUT_KEYS.into_iter().zip(pills) {
+            let w = fit(ui, s, host, key);
+            controls::param_cell(ui, s, host, key, Size::M, Some(pill), Some(w), None);
+        }
+        let col = out_column(ui, s);
+        controls::column(ui, s, col, |ui| {
+            controls::led_param(ui, s, host, "auto", Src::Key("sat.match"), col);
             let on = host.spec().get("auto") >= 0.5;
             let m = if on { tel[telemetry::MATCH] } else { 0.0 };
             let mut text = String::new();
             let _ = write!(text, "{m:+.1} dB");
-            controls::readout(ui, s, &text, true, frame::tr("sat.match_tip"), OUT_COLUMN);
-            let labels = [
-                Src::Key("sat.chan_short.0"),
-                Src::Key("sat.chan_short.1"),
-                Src::Key("sat.chan_short.2"),
-            ];
-            controls::segmented_param(ui, s, host, "chan", &labels, OUT_COLUMN);
+            controls::readout(ui, s, &text, true, frame::tr("sat.match_tip"), col);
+            controls::segmented_param(ui, s, host, "chan", &CHAN_LABELS, col);
         });
     });
 }
