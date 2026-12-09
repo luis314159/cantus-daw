@@ -161,3 +161,54 @@ def am_tone(fc, rate, depth, dur=3.0, sr=SR, carrier="tone"):
     else:
         c = white(n, 9, fc * 2 ** (-1 / 6), fc * 2 ** (1 / 6), sr)
     return c * (1 + depth * np.sin(2 * np.pi * rate * t)), {"fc": fc, "rate": rate, "depth": depth}
+
+
+def sax_note(f0=233.08, dur=2.6, vib_rate=5.5, vib_cents=25.0, vib_from=0.6, flutter_cents=3.0,
+             nhr_db=-22.0, mod_a=1.0, burst_db=12.0, rise_s=0.04, colour_db=2.0, vib_irregular=0.0,
+             sr=SR, seed=11):
+    """A blown note for the ladder's tests: 0.2 s of near-silence, an onset whose harmonic k
+    enters 4 (k - 1) ms late and rises in rise_s with a noise burst of burst_db over the steady
+    noise for its first 50 ms, a vibrato from vib_from s, a flutter of flutter_cents rms in
+    14-35 Hz, period-locked noise (1 + mod_a cos), the upper harmonics' level swaying by
+    +-colour_db at 0.7 Hz (the spectral envelope moves), a 0.12 s release and 0.2 s of
+    near-silence. vib_irregular: the vibrato's rate wanders by +-10 % and its depth by +-30 %
+    times this, from cycle to cycle (noise low-passed at 3 Hz). Returns (x, truth)."""
+    pre, post = int(0.2 * sr), int(0.2 * sr)
+    n = int(dur * sr)
+    t = np.arange(n) / sr
+    rng = np.random.default_rng(seed)
+    def wander(k):
+        u = rng.standard_normal(n)
+        u = signal.sosfiltfilt(signal.butter(2, 3.0, fs=sr, output="sos"), u)
+        return u / np.sqrt(np.mean(u * u))
+    rate = vib_rate * (1 + 0.1 * vib_irregular * wander(1))
+    depth = vib_cents * np.maximum(1 + 0.3 * vib_irregular * wander(2), 0.3)
+    vib = depth * np.sin(2 * np.pi * np.cumsum(rate) / sr) * np.clip((t - vib_from) / 0.3, 0, 1)
+    fl = rng.standard_normal(n)
+    fl = signal.sosfiltfilt(signal.butter(3, [14.0, 35.0], "bandpass", fs=sr, output="sos"), fl)
+    fl *= flutter_cents / np.sqrt(np.mean(fl * fl))
+    f = f0 * 2 ** ((vib + fl) / 1200)
+    phi = path_phase(f, sr)
+    nh = max(1, int(0.42 * sr / f0))
+    amps = _harm_amps(nh, f0=f0)
+    h = np.zeros(n)
+    sway = np.sin(2 * np.pi * 0.7 * t)
+    for k in range(1, nh + 1):
+        on = 0.004 * (k - 1)
+        e = np.clip((t - on) / rise_s, 0, 1)
+        e = 0.5 - 0.5 * np.cos(np.pi * e)
+        g = 10 ** (colour_db * sway * min(k - 1, 4) / 4 / 20)
+        h += amps[k - 1] * e * g * np.cos(2 * np.pi * k * phi)
+    rel = np.clip((dur - t) / 0.12, 0, 1)
+    h *= rel
+    w = white(n, seed + 1, 1000.0, None, sr)
+    prof = 1.0 + mod_a * np.cos(2 * np.pi * (phi % 1.0))
+    noise = w * np.sqrt(prof / prof.mean())
+    steady = (t > 0.5) & (t < dur - 0.3)
+    noise *= np.sqrt(np.mean(h[steady] ** 2) * 10 ** (nhr_db / 10) / np.mean(noise[steady] ** 2))
+    burst = 1 + (10 ** (burst_db / 20) - 1) * np.clip((0.05 - t) / 0.02, 0, 1)
+    env_n = np.clip(t / 0.01, 0, 1) * rel * burst
+    x = h + noise * env_n
+    x = np.concatenate([np.zeros(pre), x, np.zeros(post)])
+    x += 1e-5 * white(len(x), seed + 2)
+    return x, {"f0": f0, "onset_s": pre / sr, "nhr_db": nhr_db, "flutter_cents": flutter_cents}
