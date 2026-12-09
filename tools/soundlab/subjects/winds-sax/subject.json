@@ -1,0 +1,279 @@
+{
+ "id": "winds-sax",
+ "name": "The saxophone (winds W0: the judge's calibration before any wind model)",
+ "kind": "sustained",
+ "f_range": [
+  80,
+  1400
+ ],
+ "lowest_note": 44,
+ "features": [
+  "loudness",
+  "pitch",
+  "harmonics",
+  "centroid",
+  "noise",
+  "attack",
+  "t_steady",
+  "vibrato",
+  "psync",
+  "harmonic_onsets",
+  "slur",
+  "modulation",
+  "room"
+ ],
+ "exclude": [
+  "loudness.integrated_lufs",
+  "loudness.momentary_max_lufs",
+  "loudness.short_term_max_lufs",
+  "loudness.sample_peak_dbfs",
+  "loudness.true_peak_dbtp",
+  "centroid.at_s"
+ ],
+ "references": {
+  "root": "$SOUNDLAB_REFS",
+  "catalogue": "references.json",
+  "also_allowed": {
+   "Iowa-MIS": "The University of Iowa Electronic Music Studios' Musical Instrument Samples \"may be downloaded and used for any projects, without restrictions\" (theremin.music.uiowa.edu)."
+  },
+  "made_by": "python -I tools/soundlab/subjects/winds-sax/refs.py catalogue"
+ },
+ "split": {
+  "rule": "hash",
+  "seed": 2026,
+  "why": "W0 has no candidate yet; the judge's own held-out third is drawn by SHA-256 of each trial's key (soundlab/judge.py)"
+ },
+ "kits": {
+  "calibration": "python -I tools/soundlab/subjects/winds-sax/kitgen.py calibration $SOUNDLAB_LISTEN/winds-w0 [--notes 3]",
+  "gate": "python -I tools/soundlab/subjects/winds-sax/kitgen.py gate $SOUNDLAB_LISTEN/winds-w0 --model <render dir> (W1); --model baselines stages STK and the cyclone as a dry run",
+  "why": "the calibration kit is the ladder and the baselines against the recording (winds-design.md §5.1); the gate is `listening` below: 16 trials of a model against the recording, passed at 10 right or fewer"
+ },
+ "listening": {
+  "kit_prefix": "sax-gate",
+  "items": [
+   "g01",
+   "g02",
+   "g03",
+   "g04",
+   "g05",
+   "g06",
+   "g07",
+   "g08",
+   "g09",
+   "g10",
+   "g11",
+   "g12",
+   "g13",
+   "g14",
+   "g15",
+   "g16"
+  ],
+  "voices": {
+   "model": {
+    "dir": "$SOUNDLAB_LISTEN/winds-w0/gate/model",
+    "files": {
+     "g01": "g01.wav",
+     "g02": "g02.wav",
+     "g03": "g03.wav",
+     "g04": "g04.wav",
+     "g05": "g05.wav",
+     "g06": "g06.wav",
+     "g07": "g07.wav",
+     "g08": "g08.wav",
+     "g09": "g09.wav",
+     "g10": "g10.wav",
+     "g11": "g11.wav",
+     "g12": "g12.wav",
+     "g13": "g13.wav",
+     "g14": "g14.wav",
+     "g15": "g15.wav",
+     "g16": "g16.wav"
+    }
+   },
+   "recording": {
+    "dir": "$SOUNDLAB_LISTEN/winds-w0/gate/recording",
+    "files": {
+     "g01": "g01.wav",
+     "g02": "g02.wav",
+     "g03": "g03.wav",
+     "g04": "g04.wav",
+     "g05": "g05.wav",
+     "g06": "g06.wav",
+     "g07": "g07.wav",
+     "g08": "g08.wav",
+     "g09": "g09.wav",
+     "g10": "g10.wav",
+     "g11": "g11.wav",
+     "g12": "g12.wav",
+     "g13": "g13.wav",
+     "g14": "g14.wav",
+     "g15": "g15.wav",
+     "g16": "g16.wav"
+    },
+    "licence": "Iowa-MIS / CC0-1.0"
+   }
+  },
+  "parts": [
+   "pref"
+  ],
+  "pref": [
+   [
+    "model",
+    "recording"
+   ]
+  ],
+  "catch": 2,
+  "gate": {
+   "trials": 16,
+   "pass_at_most_right": 10,
+   "why": "winds-design.md §5.1: 16 identification trials; 10 or fewer right is not reliably told apart (one-sided binomial p = 0.23 at 10, 0.04 at 12)"
+  },
+  "target_lufs": -23.0,
+  "ceiling_db": -1.0,
+  "fade_s": 0.1,
+  "pre_roll_s": 0.08,
+  "max_s": 3.0,
+  "readme": {
+   "es": "# Prueba de escucha: saxofón\n\nAbre `index.html` con el navegador y usa auriculares. En cada pareja, di cuál es la grabación; si no lo sabes, «No lo sé». Al terminar, descarga los resultados (JSON) y envíalos.\n",
+   "en": "# Listening test: saxophone\n\nOpen `index.html` in a browser and use headphones. In each pair, say which one is the recording; if you cannot tell, \"I can't tell\". When you finish, download the results (JSON) and send them.\n"
+  },
+  "page": {
+   "id": "winds-sax",
+   "play": "sax",
+   "trials": {
+    "abx": 0,
+    "extra": 0
+   },
+   "secs": {
+    "abx": 20,
+    "pref": 18
+   },
+   "pairs": [
+    [
+     "model",
+     "recording"
+    ]
+   ],
+   "hide": {
+    "data": [
+     "stk",
+     "cyclone",
+     "ladder",
+     "noise",
+     "vibrato",
+     "jitter",
+     "attack",
+     "demod",
+     "static",
+     "tilt",
+     "iowa",
+     "vcsl",
+     "cantus",
+     "model"
+    ],
+    "screen": "stk|cyclone|ladder|model|synth|cantus",
+    "readme": [
+     "STK",
+     "cyclone",
+     "ladder",
+     "cargo"
+    ]
+   },
+   "items": {
+    "es": {
+     "g01": "Nota 1",
+     "g02": "Nota 2",
+     "g03": "Nota 3",
+     "g04": "Nota 4",
+     "g05": "Nota 5",
+     "g06": "Nota 6",
+     "g07": "Nota 7",
+     "g08": "Nota 8",
+     "g09": "Nota 9",
+     "g10": "Nota 10",
+     "g11": "Nota 11",
+     "g12": "Nota 12",
+     "g13": "Nota 13",
+     "g14": "Nota 14",
+     "g15": "Nota 15",
+     "g16": "Nota 16"
+    },
+    "en": {
+     "g01": "Note 1",
+     "g02": "Note 2",
+     "g03": "Note 3",
+     "g04": "Note 4",
+     "g05": "Note 5",
+     "g06": "Note 6",
+     "g07": "Note 7",
+     "g08": "Note 8",
+     "g09": "Note 9",
+     "g10": "Note 10",
+     "g11": "Note 11",
+     "g12": "Note 12",
+     "g13": "Note 13",
+     "g14": "Note 14",
+     "g15": "Note 15",
+     "g16": "Note 16"
+    }
+   },
+   "credits": {
+    "text": [
+     "credit_all"
+    ],
+    "links": [
+     [
+      "Iowa MIS",
+      "https://theremin.music.uiowa.edu/MIS.html"
+     ],
+     [
+      "VCSL (CC0 1.0)",
+      "https://github.com/sgossner/VCSL"
+     ]
+    ]
+   },
+   "text": {
+    "es": {
+     "lead": "Vas a escuchar notas de saxofón por parejas. En cada pareja, un clip es una grabación de un saxofón real y el otro no. Di cuál es la grabación.",
+     "howlong": "Dura unos 6 minutos. Tus respuestas se guardan en este navegador.",
+     "q_sax": "¿Tocas el saxofón u otro instrumento de viento?",
+     "sax_no": "No",
+     "sax_some": "Un poco",
+     "sax_yes": "Sí",
+     "kind_pref": "¿Cuál es la grabación?",
+     "part1": "¿Cuál es la grabación?",
+     "part2": "¿Cuál es la grabación?",
+     "pref_help": "Dos clips de la misma nota. Uno es un saxofón real grabado. ¿Cuál? Si no lo sabes, di «No lo sé»: no adivines.",
+     "same": "No lo sé",
+     "res_pref": "{a} contra {b}: elegiste {a} {na} veces, {b} {nb} veces, «no lo sé» {ns}.",
+     "note": "¿Qué te lo dijo? (opcional)",
+     "main_done_2": "Mira tus resultados.",
+     "reveal": "Qué era cada clip",
+     "credit_all": "Las grabaciones: University of Iowa Electronic Music Studios (saxofón alto, 1997) y Versilian Studios VCSL (saxofón tenor, CC0).",
+     "voice_model": "El otro clip",
+     "voice_recording": "La grabación"
+    },
+    "en": {
+     "lead": "You will hear saxophone notes in pairs. In each pair one clip is a recording of a real saxophone and the other is not. Say which one is the recording.",
+     "howlong": "It takes about 6 minutes. Your answers are kept in this browser.",
+     "q_sax": "Do you play the saxophone or another wind instrument?",
+     "sax_no": "No",
+     "sax_some": "A little",
+     "sax_yes": "Yes",
+     "kind_pref": "Which one is the recording?",
+     "part1": "Which one is the recording?",
+     "part2": "Which one is the recording?",
+     "pref_help": "Two clips of the same note. One is a real saxophone, recorded. Which? If you cannot tell, say \"I can't tell\": do not guess.",
+     "same": "I can't tell",
+     "res_pref": "{a} against {b}: you chose {a} {na} times, {b} {nb} times, \"I can't tell\" {ns}.",
+     "note": "What gave it away? (optional)",
+     "main_done_2": "See your results.",
+     "reveal": "Which clip was which",
+     "credit_all": "The recordings: University of Iowa Electronic Music Studios (alto saxophone, 1997) and Versilian Studios VCSL (tenor saxophone, CC0).",
+     "voice_model": "The other clip",
+     "voice_recording": "The recording"
+    }
+   }
+  }
+ }
+}
