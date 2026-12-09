@@ -20,7 +20,7 @@ still right half the time, and those coin flips cap any AUC on right/wrong (a li
 hears 1 trial in 8 and guesses the rest caps it near 0.6: `tests/test_winds_judge.py`). "I can't
 tell" makes an inaudible pair say so; the bar is reachable only on a listener who uses it.
 
-    python -I -m soundlab.judge <calibration-kit-key dir> <results.json>... [--stage <dir>]
+    python -I tools/soundlab/subjects/winds-sax/kitgen.py judge <calibration-kit-key dir> <results.json>... [--stage <dir>]
 
 Features are read from the staged clips (`<root>/stage-calibration/{variant,recording}`, the
 kit's input before matching) and cached in `<key dir>/features.json`.
