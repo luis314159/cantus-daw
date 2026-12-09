@@ -10,6 +10,12 @@
 //! - humanise off and at two Variation numbers;
 //! - note repeat with a ramp (a snare build into a crash);
 //! - the hi-hat openness lane opening and closing (Tympanum's recorded openness).
+//!
+//! `-- --measure` writes nothing: it prints what the page itself does to the kit (each piece
+//! struck alone at the page's velocities and at full, its raw level before the page's
+//! normalisation, how bright and how long a hat is, whether a hat's short note chokes it,
+//! the normalisation gain each take gets) — the owner's ear notes of 2026-12-08 checked
+//! against the page before any note is written against the kit.
 
 use cantus_core::clip_lanes::{ClipLane, LaneKind};
 use cantus_core::drumfeel::{self, DrumFeel, RepeatVelocity, RowFeel, SwingGrid};
@@ -185,6 +191,10 @@ fn esc(s: &str) -> String {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--measure") {
+        measure();
+        return;
+    }
     let out = std::path::PathBuf::from(
         std::env::args()
             .nth(1)
@@ -376,4 +386,113 @@ fn main() {
     html.push_str("</html>\n");
     std::fs::write(out.join("index.html"), html).expect("index");
     println!("{}", out.join("index.html").display());
+}
+
+/// One stroke alone, mono: (key, velocity, length in ticks) through `inst` at 120 BPM.
+fn alone(inst: &InstrumentSpec, key: u8, vel: u8, len: i64) -> Vec<f32> {
+    let x = render_take(
+        inst,
+        120.0,
+        1,
+        &[(0, len, key, vel, None)],
+        Vec::new(),
+        None,
+    );
+    x.chunks(2).map(|f| 0.5 * (f[0] + f[1])).collect()
+}
+
+fn db(v: f32) -> f32 {
+    20.0 * cantus_dsp::math::log10(v.max(1e-9))
+}
+
+/// Peak (dBFS), RMS of the first 50 ms from the onset (dBFS), spectral centroid of the first
+/// 2 048 samples from the onset (Hz, Hann window), the share of that window's energy above
+/// 8 kHz (%), and how long the 5 ms envelope takes to fall 20 and 40 dB under its peak (ms).
+fn stats(x: &[f32]) -> (f32, f32, f32, f32, f32, f32) {
+    let peak = x.iter().fold(0f32, |m, v| m.max(v.abs()));
+    let on = x.iter().position(|v| v.abs() > peak * 0.05).unwrap_or(0);
+    let w = &x[on..];
+    let n50 = (RATE as usize / 20).min(w.len());
+    let rms = (w[..n50].iter().map(|v| v * v).sum::<f32>() / n50.max(1) as f32).sqrt();
+    let n = 2048.min(w.len());
+    let mut num = 0f64;
+    let mut den = 0f64;
+    let mut hi = 0f64;
+    for k in 1..n / 2 {
+        let (mut re, mut im) = (0f64, 0f64);
+        for (i, v) in w[..n].iter().enumerate() {
+            let hann =
+                0.5 - 0.5 * cantus_dsp::math::cos(std::f64::consts::TAU * i as f64 / n as f64);
+            let ph = std::f64::consts::TAU * (k * i) as f64 / n as f64;
+            let (sn, cs) = cantus_dsp::math::sin_cos(ph);
+            re += f64::from(*v) * hann * cs;
+            im -= f64::from(*v) * hann * sn;
+        }
+        let e = re * re + im * im;
+        let f = k as f64 * f64::from(RATE) / n as f64;
+        num += f * e;
+        den += e;
+        if f > 8000.0 {
+            hi += e;
+        }
+    }
+    let hop = RATE as usize / 200;
+    let env: Vec<f32> = w
+        .chunks(hop)
+        .map(|c| (c.iter().map(|v| v * v).sum::<f32>() / c.len() as f32).sqrt())
+        .collect();
+    let top = env.iter().fold(0f32, |m, v| m.max(*v)).max(1e-9);
+    let at = env.iter().position(|v| *v >= top).unwrap_or(0);
+    let fall = |d: f32| {
+        env[at..]
+            .iter()
+            .position(|v| db(*v / top) < -d)
+            .map_or(f32::NAN, |i| (i * 5) as f32)
+    };
+    (
+        db(peak),
+        db(rms),
+        (num / den.max(1e-30)) as f32,
+        (100.0 * hi / den.max(1e-30)) as f32,
+        fall(20.0),
+        fall(40.0),
+    )
+}
+
+fn measure() {
+    println!("kit	piece	vel	len	peak dBFS	rms50 dBFS	centroid Hz	>8k %	-20 dB ms	-40 dB ms");
+    for (kid, _, inst) in kits() {
+        let strokes: [(&str, u8, u8, i64); 13] = [
+            ("kick", KICK, 100, PPQ / 4),
+            ("kick", KICK, 127, PPQ / 4),
+            ("snare", SNARE, 100, PPQ / 4),
+            ("snare", SNARE, 104, PPQ / 4),
+            ("snare", SNARE, 127, PPQ / 4),
+            ("hat", HAT, 58, PPQ / 8),
+            ("hat", HAT, 84, PPQ / 8),
+            ("hat", HAT, 92, PPQ / 8),
+            ("hat", HAT, 127, PPQ / 8),
+            ("hat", HAT, 84, PPQ),
+            ("hat", HAT, 84, 4 * PPQ),
+            ("pedal hat", 44, 84, PPQ / 8),
+            ("open hat", 46, 92, PPQ / 2),
+        ];
+        for (name, key, vel, len) in strokes {
+            let (pk, rms, c, hi, f20, f40) = stats(&alone(&inst, key, vel, len));
+            println!("{kid}	{name}	{vel}	{len}	{pk:.1}	{rms:.1}	{c:.0}	{hi:.1}	{f20:.0}	{f40:.0}");
+        }
+        // The page's own takes: their raw peaks and the gain the page puts on them.
+        for (take, notes) in [
+            ("swing-off", sixteenths()),
+            ("rudiment-flam", rudiment_bars(tech::FLAM)),
+        ] {
+            let x = render_take(&inst, 96.0, 2, &notes, Vec::new(), None);
+            let peak = x.iter().fold(0f32, |m, v| m.max(v.abs()));
+            println!(
+                "{kid}	take {take}	raw peak {:.1} dBFS	page gain {:+.1} dB",
+                db(peak),
+                -1.0 - db(peak)
+            );
+        }
+    }
 }

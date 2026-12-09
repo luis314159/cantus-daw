@@ -58,16 +58,20 @@ pub struct RollPrefs {
     pub drum_tech_look: u8, // r47:drummer
     /// r47:drummer — note repeat's rate, notes per beat (4: sixteenths; 6, 12 triplets).
     pub drum_repeat: u8, // r47:drummer
+    /// r47:drummer — each repeated stroke's length, % of its step; how its velocities run
+    /// (`drum_grid_repeat::VEL_*`: as played, rising, falling).
+    pub drum_repeat_gate: u8, // r47:drummer
+    pub drum_repeat_vel: u8, // r47:drummer
 }
 
 /// r47:drummer — where the toolbar's *Repeat* field was last drawn (its card opens under it;
 /// the shots and the tests aim by it), in the context's temporary memory.
 pub const REPEAT_FIELD: &str = "drummer-repeat-field";
 
-/// r47:drummer — a repeat rate's words: `1/16`, `1/8T`.
+/// r47:drummer — a repeat rate's words: `1/16`, `1/8T` (three in an eighth pair's time).
 pub fn rate_words(per_beat: u8) -> String {
     let (n, trip) = match per_beat {
-        3 | 6 | 12 | 24 => (u32::from(per_beat) * 4 / 3, true),
+        3 | 6 | 12 | 24 => (u32::from(per_beat) * 8 / 3, true),
         n => (u32::from(n.max(1)) * 4, false),
     };
     format!("1/{n}{}", if trip { "T" } else { "" })
@@ -86,6 +90,8 @@ impl Default for RollPrefs {
             drum_stroke: String::new(),                                      // r46:drum-song
             drum_tech_look: crate::views::drum_grid_paint::TECH_LOOK_DEFAULT, // r47:drummer
             drum_repeat: 4,                                                  // r47:drummer
+            drum_repeat_gate: 50,                                            // r47:drummer
+            drum_repeat_vel: 0,                                              // r47:drummer
         }
     }
 }
@@ -637,6 +643,7 @@ pub fn toolbar(
         }) {
             ui.ctx()
                 .data_mut(|d| d.insert_temp(egui::Id::new(REPEAT_FIELD), r.rect));
+            crate::views::drum_grid_repeat::field_card(app, &r); // r47:drummer
         }
     }
     if !prof
