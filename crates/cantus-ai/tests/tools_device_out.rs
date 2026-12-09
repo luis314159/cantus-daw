@@ -4,6 +4,7 @@
 
 mod support;
 
+use cantus_ai::bridge::BareHost;
 use cantus_core::{Command, DeviceOut, Origin, StripId};
 use serde_json::json;
 use support::*;
@@ -32,5 +33,39 @@ fn set_strip_output_takes_a_strip_off_its_device_output() {
         );
         let s = h.bus.project().strip(StripId(strip)).unwrap();
         assert_eq!((s.output, s.device_out), (want, None), "{to}");
+    }
+}
+
+/// r47 integration (inserts.md's gap): `get_mixer` says where a strip on a device output
+/// plays — its channels, as `get_strip_outputs` writes them — not "master".
+#[test]
+fn get_mixer_reports_a_strips_device_output() {
+    let mut h = host();
+    let strip = h.bus.project().strips[0].id;
+    let seen = |h: &mut BareHost| {
+        let m = read_ok(h, "get_mixer", json!({}));
+        m["strips"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["id"] == json!(strip.0))
+            .unwrap()["output"]
+            .clone()
+    };
+    assert_eq!(seen(&mut h), json!("master"));
+    for (out, want) in [
+        (DeviceOut::stereo(2), json!({"device": "3-4"})),
+        (DeviceOut::mono(4), json!({"device": "5"})),
+    ] {
+        h.bus
+            .execute(
+                Command::SetStripDeviceOut {
+                    id: strip,
+                    out: Some(out),
+                },
+                Origin::User,
+            )
+            .unwrap();
+        assert_eq!(seen(&mut h), want);
     }
 }

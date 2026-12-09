@@ -266,7 +266,18 @@ pub fn strip_entry(p: &Project, s: &MixerStrip) -> Value {
         "soloed": s.soloed,
         "phase_invert": s.phase_invert,
         "fx_enabled": s.fx_enabled,
-        "output": s.output.map(|o| json!(o.0)).unwrap_or(json!("master")),
+        // r47 integration — a strip straight to the interface's outputs (ADR 0181 §7) says
+        // so, with its channels as get_strip_outputs writes them («3-4»), not "master".
+        "output": match s.device_out.filter(|_| s.kind != cantus_core::vca::StripKind::Vca) {
+            Some(d) => json!({
+                "device": if d.stereo {
+                    format!("{}-{}", d.first + 1, d.first + 2)
+                } else {
+                    (d.first + 1).to_string()
+                }
+            }),
+            None => s.output.map(|o| json!(o.0)).unwrap_or(json!("master")),
+        },
         "sends": s.sends.iter().map(|x| json!({
             "to": x.to.0,
             "level": num(x.level),
