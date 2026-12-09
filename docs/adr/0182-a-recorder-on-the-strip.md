@@ -145,6 +145,14 @@ new track where it was played.
   takes with seconds, gain and the beat they were played at) and
   `send_take_to_arrangement` (`as` auto/through/plain, or `track_id` + `at` to lay it like a
   drag) — one undo step each; the tools-list golden updated.
+- **Not an exported plug-in** (CLAP/VST3, ADR 0017): it needs what only Cantus has — the
+  host strip it sits on (*Through*), the project's audio pool its takes live in, and the
+  session journal that keeps a take through a crash. A DAW hosting our effects has none of
+  them, and a recorder that could not keep its takes would be a different, lesser unit.
+  So it has no descriptor and no plug-in id (`cantus-plugins/tests/pane_words.rs`,
+  `the_strip_recorder_is_not_exported`); its choice words are in the plug-ins' string
+  table only so the controllers pane and the plug-ins name every kind's choices alike, as
+  Fragor's board-only pedals are.
 
 ### 6. Its look
 

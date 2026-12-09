@@ -176,8 +176,10 @@ fn the_null_corpus_is_repeatable_named_once_and_audible() {
     // the fx side round five more, its wave 3 four more, wave A three, wave B three and wave
     // C two: forty-three kinds; round 41 Nitor and Fragor's five pedals: forty-nine (their
     // items new, no older item's hash moved). // fx3:contract, fxa, fxb, fxc, r41:contract
+    // Round 47's Recorder: fifty kinds (it passes the sound untouched, so its peak is the
+    // input's; no older item's hash moved). // r47:recorder
     assert_eq!(fx.len(), 2 * cantus_core::EffectKind::ALL.len());
-    assert_eq!(fx.len(), 98);
+    assert_eq!(fx.len(), 100);
     assert!(fx.iter().all(|i| i.peak > 1e-4 && i.samples == 2 * 96_000));
     let mut items = math;
     items.extend(fx);
