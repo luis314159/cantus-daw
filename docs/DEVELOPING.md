@@ -130,6 +130,14 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
   `bash tools/wsl/list-clones.sh` and `tools/wsl/prune-clones.sh` (run inside WSL): the old
   CI clones' sizes, and their removal (a clone with uncommitted changes is kept).
 
+**Parallel builders: one `target-dir` per worktree, never shared.** Every worktree builds the
+same workspace, so its path crates produce artifacts with the same names. In one shared
+target, each worktree's build overwrites the others', and a test binary may hold another
+branch's code: its result is not about the code under test (round 47's review fixes,
+`docs/round47/integration.md`). Give each worktree its own target, in its untracked
+`.cargo/config.toml` and in `CARGO_TARGET_DIR` alike, even when disk is short; delete a
+merged builder's target instead.
+
 On a Windows set to another language, building the plug-ins' library prints `warning:
 linker stdout: Creando biblioteca … .dll.lib` (`linker_messages`): rustc hides MSVC's
 "Creating library" line only in English. It is harmless (CI's English runners never show

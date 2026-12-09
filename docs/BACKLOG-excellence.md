@@ -3319,6 +3319,16 @@ roll as its reference; it should not lose those, and should close the rest:
       with their names; summed when shared; planned by delay compensation; a fallback to the
       master when the device lacks them; what a mixdown does with them (ADR 0181); MCP; the e2e
       with a fake 8-output device; the owner's real interface on the checklist.
+    - **Done in round 47 (`inserts`, ADR 0181, schema 101):** no fixed chain length
+      (`MAX_INSERTS` a 256 sanity bound; the engine's room sized off the audio thread; 32
+      inserts serial = parallel and offline = real time; every door past ten, DAWproject and
+      MCP included); the slots grow as they fill by default, *Ten slots* and *Inspector only*
+      as settings; the input row in two lines by default (the interface channel's own name
+      from ASIO, «Pre FX / Post FX», «Latencia» / «Desfase»), *Labelled* and *One line* as
+      settings; a strip's input and offset through MCP (`set_track`, `set_strip_input`); a
+      strip straight to the interface's outputs (`device_out`, `set_strip_output`), e2e on a
+      fake eight-output device. Open for the owner: his interface's names and outputs
+      (`docs/beta-checklist.md`, *Ronda 47*). The looks are provisional for §6o item 59.
 
 ## 6m. A clip from a selection, and a recorder on the strip (the owner, 2026-12-05)
 
@@ -3371,6 +3381,17 @@ this is it.
       (`rt_memory.rs`); writing the file happens off the audio thread.
     - Done when an e2e test records a strip's input through `CantusApp::assemble`, sends it to
       the arrangement, and the clip plays back to the sample against the input.
+    - **Done in round 47 (`recorder`, ADR 0182, schema 102): Memoria**, the owner's name. The
+      unit passes the sound to the bit at every block size, keeps the last 5 minutes (1–30;
+      every recorder's memory capped, 2 GiB by default, in Settings ▸ Cache), *Record*, *Arm*
+      by level and *Stop*; takes in the project's pool with keep, trim, normalise and delete in
+      one undo step each, and the crash journal; *Play* and *Loop*; *To arrangement* where it
+      was played (through the strip or as a plain clip) and the drag from a take's tab;
+      *Create…* a made clip (item 47); MCP `list_strip_recorders` and
+      `send_take_to_arrangement`. `strip_rec_e2e` records through `CantusApp::assemble` and
+      plays the take back equal to the bit to what was heard live. It is not exported as a
+      plug-in (ADR 0182 §5). Open for the owner: a real interface and a real crash
+      (`docs/beta-checklist.md`, *Ronda 47*).
 
 ## 6n. Drum programming to beat Superior Drummer (the owner, 2026-12-06)
 
@@ -3395,6 +3416,7 @@ He asked about pasting preset rhythms and saving rhythms to repeat blocks. In or
     - note repeat;
     - humanise and swing per row;
     - a hi-hat openness lane (continuous; meets Tympanum's struck hi-hat when the cymbal plan delivers).
+    - *Round 47 (`drummer`, ADR 0183, schema 103):* built — flam, drag, ruff and roll as techniques (Tympanum's own figures, a hosted kit's map, else grace notes and roll strokes; MusicXML out and back), drawn where they sound by default or as the score's sign (a setting); each row's swing and humanise (`SetDrumFeel`), shown as numbers beside the grid; note repeat writing real notes; the hi-hat openness lane (CC 4), live = recorded; MCP `set_drum_feel`, `repeat_notes`. The owner approved the swing, the humanise and the rudiments by ear (2026-12-08); his two notes on the hats and the snare are Tympanum's (§8). Open for the owner: his e-kit and his plug-in kits (`docs/beta-checklist.md`, *Ronda 47*). The grid's looks are provisional for §6o item 58. <!-- r47:drummer -->
 53. **Find by tapping (Tap2Find), and a groove from audio:** audio to MIDI (round 34) turns a recording into a groove, or finds the nearest in the library.
 54. **A following drummer** (as Logic's Drummer): a complexity/loudness pad, following the bass track's rhythm.
 55. **Articulations grouped under their piece:** a parent row that folds, as Superior Drummer does. The owner may want a mock-up first.
@@ -3457,6 +3479,8 @@ against it.
     models make concept art Claude cannot) and to judge blind, so no one model grades its own
     taste. The research behind the process: `research/design-process/` (from
     `cantus-work/r47/design-research.md`).
+    - *Round 47:* Penpot is installed locally and its MCP server is connected; a
+      design-system pass in Penpot is under way.
 
 ## 7. AI (research done in round 20: `research/ai/`)
 

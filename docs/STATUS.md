@@ -1,11 +1,74 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-09 (**round 46 is published as 0.1.0-beta.22**, with the owner's answers: the mixer's input row and well, the drum-groove library and song blocks, *Clip from selection* and *Make…*. Tag `v0.1.0-beta.22` on the public repo (`098bb730`), release run 48218089084 green on Windows, Linux and macOS, 143 files; private master `6c8c930ec` and this commit. The release's Windows suite now runs in two jobs at once (`test`, `test-ui`). Round 47 is under way in another session, cantus-33, on `r47/integration`.)
+**Updated:** 2026-12-09 (**round 47 is integrated on `r47/integration`, not on master**: as many inserts as a strip needs and a strip straight to the interface's outputs, Memoria the recorder on the strip, the drummer's tools; schemas 101–103, ADRs 0181–0183, 111 MCP tools. Master `2fc46872b` — beta.22 published by cantus-49, tag `v0.1.0-beta.22` on the public `098bb730` — is merged in. Merging to master and any beta.23 wait for the owner's word.)
 
-**Windows:** 9 313 pass, 0 fail, 236 ignored on `r46/integration` (2026-12-07), package by package with cantus-ui in batches: 9 310 and 3 failures on `98225c77d`, the three (cross-branch, one a user bug) fixed in the next commit and their binaries green. Built with `-D warnings`; clippy is the Linux check's.
-**Linux (WSL):** 9 271 pass, 0 fail, 238 ignored on `9e5d10ea7` (2026-12-07, `tools/wsl/guarded.sh`); clippy `-D warnings` clean, the plug-ins without the editor too. `fmt --check` found three `lib.rs` files the merges left unsorted; formatted in `9e5d10ea7`, and `rustfmt --check` passes on all 144 Rust files the round added or changed.
+**Windows:** 9 460 pass, 2 fail, 236 ignored on `3ab7a3610` / `16ed3a99e` (2026-12-09), package by package with cantus-ui in batches of 15: every package but cantus-ui 6 024 / 0 / 176, cantus-ui 3 436 / 2 / 60. The two (`font_coverage`, `mixer_desk`; this round's look against older tests) fixed in `4eafd2509`, both binaries green. Workspace clippy `--all-targets -D warnings` clean.
+**Linux (WSL):** LINUX: pending.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
+
+## The next session: what round 47 left
+
+Round 47 is integrated in **`r47/integration`** (worktree `F:\projects\daw-r47\integration`),
+not on master. The account is `docs/round47/integration.md`; the builders' reports are
+`docs/round47/{inserts,recorder,drummer}.md`, with their pictures in the folders beside them;
+the owner's answers are `docs/round47/owner-answers.md`.
+
+1. **Master and beta.23 need the owner's word.** Beta.22's authorisation covered beta.22
+   only. Before a release, `docs/RELEASING.md` and a green rehearsal of the same code.
+   - **Still open from beta.22:** macOS's whole job took 327 of the 360 minutes GitHub
+     allows and Linux's 280. Split their suites as Windows's was (`4fdba1f42`), or reuse the
+     rehearsal's result in the tagged run (RELEASING, "How the suite runs" 1 and 2; BACKLOG
+     §8). This round adds about 150 tests (Windows: 9 313 → 9 460).
+   - The Linux check of this round: **LINUX: pending**.
+2. **The owner's checks** (`docs/beta-checklist.md`, the three *Ronda 47* sections; never
+   ticked by an agent):
+   - his interface's channel names from its own ASIO driver, a strip straight to its outputs
+     3-4 in time with the master (on ASIO, then WASAPI), an export and the cue with a strip on
+     a device output, a chain past ten of his own plug-ins and the slots' looks;
+   - Memoria with his microphone on ASIO and WASAPI in duplex: always listening, a take where
+     it was played, *Through the strip*, the arm level, the drag and *Create…*, the memory cap,
+     a real crash, *Play* and *Loop* by ear;
+   - the rudiments by ear on Tympanum, a General MIDI kit and his plug-in kit, a flam at a
+     loop's start, each row's feel, note repeat, his e-kit's hi-hat pedal live and recorded, a
+     plug-in kit's own flam, the rudiments' look and the hi-hat lane;
+   - the listening page `F:\projects\cantus-work\listen\r47-drummer\index.html`.
+3. **The next front: design first, then code** (BACKLOG §6o items 57–64, the owner's request
+   of 2026-12-08). Screens are designed in a design tool, approved by the owner, then built in
+   the kit and diffed against the design (memory `feedback-design-first`).
+   - **Penpot** is installed locally (Docker in WSL) with its MCP server connected; a
+     design-system pass (tokens from `kit/` and the themes, the components and their states)
+     is under way.
+   - Then the screens: the drum grid and its cards (58), the insert panel and the input row
+     (59), the transport's buttons (60), the arrangement's (61), the mixer (62), every unit's
+     face (63).
+   - **Round 47's insert panel and drum-grid looks are provisional** until those designs are
+     approved: they are settings with the owner's picks as defaults, to be polished to the
+     design, not reinvented.
+4. **Tympanum's hat and snare** (the owner's ear on the drummer's page, BACKLOG §8): the
+   closed hi-hat rings like a tambourine (−20 dB only at 150–175 ms, darker when struck
+   harder); the snare lacks punch (its peak 14 dB over its first 50 ms' RMS). Measured by the
+   drummer builder: the kit, not the page. Not tuned: the hat belongs to the cymbal plan, and
+   both are compared with DRSKit at the same velocities before anything changes.
+5. **Not done this round, by the owner's rule:**
+   - Tympanum's cymbals (`research/cymbals-model7/next-plan.md`, memory
+     `decision-cymbals-new-plan`);
+   - the blind rematch against FL (it waits for his captures);
+   - the look redesigns (item 3).
+   - BACKLOG §6n items 53 and 54 (Tap2Find and a groove from audio, a following drummer)
+     wait for a later round.
+6. **Small and open** (`docs/round47/integration.md`, *Left*): CoreAudio's and JACK's channel names are not read;
+   the effect windows' «Inserto n» in Spanish against «inserción» elsewhere.
+7. **Disk:**
+   - The r47 builders' branches are all merged; their targets under `C:\projects\daw-r47\targets\`
+     can go.
+   - Keep `F:\projects\video-work`, `F:\projects\daw-r42\integration` and the `downloads`
+     folders.
+   - **One `target-dir` per worktree, never shared** (`docs/DEVELOPING.md` §4; round 47's
+     lesson).
+   - Before a suite, ask every session on the machine (L11.6).
+8. **The next round's prompt** is the owner's: `docs/next-session.md` is not rewritten until
+   he gives it.
 
 ## The next session: what round 46 left
 
@@ -956,6 +1019,51 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 47: inserts that grow and a strip to the interface's outputs, Memoria the recorder on the strip, the drummer's tools (requested 2026-12-08)
+
+Its builders were inserts, recorder and drummer; one session (cantus-33) integrated them,
+merged each first delivery early and ran a three-agent review of the integrated tree
+mid-round (about twenty cross-feature bugs, all fixed by their builders). The account is
+`docs/round47/integration.md`.
+
+- **As many inserts as a strip needs** (ADR 0181, schema 101):
+  - no fixed chain length: `MAX_INSERTS` is a 256 sanity bound, the engine's per-insert room
+    is sized off the audio thread, and every door past ten (menus, clipboard, keys,
+    DAWproject, MCP) follows it; an older Cantus refuses a longer chain instead of playing ten;
+  - the slots grow as they fill (the owner's default); *Ten slots* and *Inspector only* are
+    looks in Settings ▸ Appearance;
+  - the input row in two lines by default, with the interface channel's own name (ASIO's,
+    read from the driver already open), the pickup's word and a label on the clock;
+  - a strip's input and offset through MCP (`set_track`, `get_strip_inputs`/`set_strip_input`);
+  - **a strip straight to the interface's outputs** (`device_out`): a pair or a mono channel,
+    summed when shared, planned by delay compensation, on the master when the device lacks
+    it, in a mixdown and its own stem; the cue without it;
+  - Settings ▸ Appearance fits every width: tiles and segmented choices wrap
+    (`appearance_tiles_fit`).
+- **Memoria, the recorder on the strip** (ADR 0182, schema 102): an insert that passes the
+  sound untouched to the bit and keeps the last minutes (5 by default, a memory cap for all
+  recorders):
+  - takes kept in the project, trimmed, normalised and deleted in one undo step each, safe
+    through a crash;
+  - *To arrangement* where it was played, to the frame, *through the strip* or as a plain
+    clip; a take's tab dragged onto a lane; *Create…* a made clip from it;
+  - a face of its own; MCP `list_strip_recorders`, `send_take_to_arrangement`. It is not
+    exported as a plug-in.
+- **The drummer's tools** (ADR 0183, schema 103):
+  - flam, drag, ruff and roll as techniques of the drum profile (Tympanum's own figures, a
+    hosted kit's map, else grace notes and roll strokes), drawn where they sound or as the
+    score's sign (a setting);
+  - each row's swing and humanise, shown as numbers beside the grid;
+  - note repeat that writes real notes;
+  - a hi-hat openness lane, the same live as recorded;
+  - MCP `set_drum_feel`, `repeat_notes`. The owner approved the swing, the humanise and the
+    rudiments by ear; the hats and the snare he faulted are Tympanum's (BACKLOG §8).
+- **MCP:** 111 tools (103 before). **Keymap** 21 and **`DSP_VERSION`** 25, unchanged.
+- **The window goldens** blessed twice on purpose: the insert count «2» for «2 / 10», then the
+  two-line input row (3.2 % of pixels at night, 5.7 % on paper).
+- **The lesson:** one cargo `target-dir` per worktree, never shared; a shared one let tests
+  run another branch's code (`docs/DEVELOPING.md` §4).
 
 ## Round 46: the input well, drum grooves and song blocks, a clip from the selection (requested 2026-12-07)
 

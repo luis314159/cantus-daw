@@ -3,8 +3,8 @@
 Branch `r47/recorder` · ADR 0182 · schema 102 (`fixtures/v102.cantus`) · locale area
 `strip_recorder.*` · BACKLOG §6m item 48 · pictures in `docs/round47/recorder/`.
 
-Its name is the owner's to choose (the integrator's page offers **Memoria** — recommended —
-*Scriba* and *Testis*); it lives in one place, `strip_recorder.name` and
+Its name is **Memoria**, the owner's choice on 2026-12-08 (`owner-answers.md` R1; *Scriba* and
+*Testis* were the others); it lives in one place, `strip_recorder.name` and
 `picker.dev.recorder.name` in both locales, so it changes in one line each.
 
 ## What was built
@@ -101,6 +101,6 @@ settling loop of `render()` hung); a take sent back lost up to a dozen frames at
 
 ## Left (owner only)
 
-- The name (Memoria, Scriba, Testis).
+- ~~The name~~: Memoria (the owner, 2026-12-08).
 - The *Ronda 47* checklist item: a real interface, a real crash, the ear on *Through the
   strip*.

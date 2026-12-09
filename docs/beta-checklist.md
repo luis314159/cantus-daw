@@ -1709,6 +1709,25 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   de solo dos salidas, el campo debe decir «Sal 3-4 → Máster» y el canal debe oírse por el
   máster. **Por qué**: probado con un dispositivo simulado de ocho salidas; el tiempo real con
   tus salidas solo lo confirma tu interfaz.
+- [ ] **La exportación y el cue con un canal en las salidas 3-4.** Con ese canal aún en las
+  salidas 3-4 de tu interfaz, exporta la mezcla. En el archivo, el canal debe sonar dentro
+  de la mezcla, pasando por el máster (una exportación no tiene interfaz). Exporta también los
+  stems (*Stems para masterizar*): el canal debe tener su propio archivo. Luego, si tienes una
+  salida de escucha (cue, auriculares) elegida en *Canales y ruteo…*, escucha por ella: debe
+  oírse la mezcla del máster **sin** ese canal. **Por qué**: probado con un dispositivo
+  simulado y renders bit a bit; con tu interfaz y tus auriculares no.
+- [ ] **Las salidas con WASAPI.** Cambia a WASAPI con la misma interfaz: si Windows le da más
+  de dos salidas, el par 3-4 debe aparecer y sonar igual que con ASIO; si solo da dos, el campo
+  debe decir «Sal 3-4 → Máster» y el canal oírse por el máster, sin silencio. **Por qué**:
+  con WASAPI no hay nombres por canal y cada interfaz expone sus salidas a su manera.
+- [ ] **Los efectos que crecen, en tu equipo.** En un canal con tus plug-ins, añade efectos
+  con el hueco *Añadir un efecto* del panel hasta pasar de diez (once, doce…): debe quedar
+  siempre un hueco vacío tras la cadena y el panel desplazarse; todos deben sonar, y Ctrl+Z
+  quita cada uno de un paso. Prueba Ajustes ▸ Apariencia ▸ *Huecos de efectos*: *Diez huecos*
+  y *Solo en el inspector* (un clic en «N efectos, en el inspector» lo muestra). **Por qué**:
+  la prueba de punta a punta lo hace con efectos de Cantus; con tus plug-ins y su latencia
+  solo lo confirma tu equipo.
+
 ### Ronda 47 — el grabador en el canal, Memoria (ADR 0182) <!-- r47:recorder -->
 
 - [ ] **Con tu interfaz.** Con tu interfaz conectada (ASIO y luego WASAPI, en dúplex): una pista
@@ -1736,7 +1755,13 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   cierra Cantus desde el Administrador de tareas. Ábrelo: la oferta de recuperación debe traer la
   toma a su Memoria (o, si no está, a una pista nueva donde se tocó). **Por qué**: la
   recuperación se prueba con archivos; un cierre de verdad en tu máquina no.
+- [ ] **Escuchar una toma.** Elige una toma, *Reproducir*: debe sonar entera, a su nivel, y la
+  tecla quedarse encendida hasta que acabe; púlsala otra vez y para. Selecciona un trozo en la
+  forma de onda, *Bucle*: debe repetirse sin corte ni clic en la unión. *Normalizar* y vuelve
+  a escucharla: sin distorsión; Ctrl+Z la deja como estaba. **Por qué**: la prueba comprueba lo que recibe la
+  voz de escucha, no lo que sale por tus altavoces; nadie lo ha oído.
 - [ ] **El nombre.** ¿Memoria, Scriba o Testis? (la página del integrador lo pregunta).
+  *Respondido el 2026-12-08: Memoria* (`docs/round47/owner-answers.md`, R1).
 
 ### Ronda 47 — las herramientas del batería: rudimentos, el feel de cada fila, repetir notas, el hi-hat (ADR 0183) <!-- r47:drummer -->
 

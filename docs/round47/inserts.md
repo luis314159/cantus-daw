@@ -54,10 +54,11 @@ into a stereo pair or a mono channel of the interface besides the master or anot
   list is fitted to the window and scrolls (a 32-output interface: ~50 rows), as the input
   row's input list now is — `docs/round47/inserts/output-menu-32-{en,es}{,-paper}-200.png`.
 
-**The look** (§6, pending the owner's word): the mock-ups in `docs/round47/inserts/` — the
-panel growing slot by slot (*Grow*) with two-line (B) or labelled (A) input rows, and the
+**The look** (§6; the owner's word came on 2026-12-08, below): the mock-ups in
+`docs/round47/inserts/` — the panel growing slot by slot (*Grow*) with two-line (A) or
+labelled (B) input rows, and the
 original ten slots. Both are settings in Settings ▸ Appearance with live previews
-(`views/appearance_shows_inserts.rs`); the default is the recommended **Grow + Lines (B)**;
+(`views/appearance_shows_inserts.rs`); the default is **Grow + two lines (A)**;
 *Ten slots* and *One line* stay choices.
 
 ## Tests (Windows; see the round's report for the counts of the last run)
@@ -199,11 +200,13 @@ every row after it, so the notes under them were laid wider than the page too.
 
 ## Left
 
-- **`slate_window_golden` needs blessing on the integrated tree.** The owner's A, two lines,
+- ~~**`slate_window_golden` needs blessing on the integrated tree.**~~ Blessed by the
+  integrator in `3ab7a3610`. The owner's A, two lines,
   makes the inspector's input row one line taller in all six windows (3.2 % of pixels at
   night, 5.7 % on paper). It isn't blessed here, as the integrator asked.
-- **`tools/test/ui-batches.sh`** is the integrator's to run on the integrated tree.
+- ~~**`tools/test/ui-batches.sh`** is the integrator's to run on the integrated tree.~~ Run
+  in the whole suite (`docs/round47/integration.md`).
 - **His interface** (owner-only): the *Ronda 47* checklist items, never ticked here.
-- `get_strip` reports a strip on a device output as going to the master (its `output`); the
-  device output is in `get_strip_outputs`.
+- ~~`get_mixer` reports a strip on a device output as going to the master~~: fixed by the
+  integrator — `output` reads `{"device": "3-4"}` (`tools_device_out.rs`).
 - CoreAudio's per-element names and JACK's aliases are not read (cpal does not expose them).

@@ -1,7 +1,8 @@
 # ADR 0183 — The drummer's tools: rudiments as techniques, each row's feel, note repeat, the hi-hat's openness
 
 **Status:** accepted (round 47, `drummer`; the look of the rudiments on the grid — step 3 —
-waits for the owner's choice between the two mock-ups, `docs/round47/drummer/`) · **Date:**
+as the owner chose on 2026-12-08, §7: *Where they sound* by default, *The score's sign* a
+setting) · **Date:**
 2026-12-08 · **Schema:** 103 · **Builds on:** ADR 0004 (commands), ADR 0064 (freezing and its
 key), ADR 0068 (controller lanes), ADR 0069 (grooves), ADR 0170 (techniques on notes), ADR
 0172 (live techniques), ADR 0178 (the groove library), ADR 0179 (the drum grid's pieces) ·

@@ -1,7 +1,7 @@
 # ADR 0182 — A recorder on the strip (Memoria): always listening, takes kept in the project
 
-**Status:** accepted (round 47, `recorder`; its name is the owner's to choose — Memoria,
-Scriba, Testis — kept in one place, `strip_recorder.name` and `picker.dev.recorder.name`)
+**Status:** accepted (round 47, `recorder`; named **Memoria** by the owner on 2026-12-08 —
+`docs/round47/owner-answers.md` R1 — and kept in one place, `strip_recorder.name` and `picker.dev.recorder.name`)
 · **Date:** 2026-12-08 · **Schema:** 102 · **Builds on:** ADR 0004 (commands), ADR 0022
 (the effect contract and its memory path), ADR 0025 (audio clips, recording, recovery),
 ADR 0074 (unit faces), ADR 0149 (stable effect ids), ADR 0180 (made clips: *Crear…*),
