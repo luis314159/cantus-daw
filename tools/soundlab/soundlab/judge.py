@@ -9,7 +9,8 @@ that key's spread across the recordings, `scales`). The chance of a right identi
 2AFC psychometric function, p = 1/2 + 1/2 sigmoid(w . d + b): a pair he cannot tell apart sits at
 chance, not at 0. Fitted by maximum likelihood with an L2 penalty (`fit`); "I can't tell" counts
 as half right (the soft target 1/2). A catch question (one clip under two names) is no trial: it
-checks the listener (`read_results`).
+checks the listener (`read_results`); nor is a pair of two recordings (the study's catch:
+"which is the recording?" has no right answer), reported apart.
 
 **The split.** A trial is held out when SHA-256 of its key (the note's file and the step's tag)
 falls in the last third (`held_out`): 2/3 to fit, 1/3 to judge the fit. `evaluate` gives the
@@ -237,9 +238,13 @@ def main(argv):
         a, c = read_results(r, key["tokens"])
         answers.update(a)
         catch = [catch[0] + c[0], catch[1] + c[1]]
+    # two recordings against each other have no right answer: reported, never fitted
+    pairs = {t: a for t, a in answers.items() if lad.get(t, {}).get("kind") == "recording_pair"}
+    answers = {t: a for t, a in answers.items() if t not in pairs}
     X, y, held, ids, keys = assemble(feats, answers, lad, exclude=("loudness.", "room."))
     ev = report(X, y, held, keys)
     ev["catch"] = {"passed": catch[0], "asked": catch[1]}
+    ev["recording_pairs"] = {t: {"answer": a, "heard_as_recording": lad[t]["note"]["path"]} for t, a in pairs.items()}
     ev["per_cue"] = {}
     for t, yy in zip(ids, y):
         c = lad[t].get("cue") or lad[t].get("model")

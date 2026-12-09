@@ -129,6 +129,20 @@ class Ladder(unittest.TestCase):
         self.assertLess(c[2], c0)
         self.assertGreater(c[3], c0)
 
+    def test_dynamic_law_pulls_the_tilt_to_the_soft_note(self):
+        # a soft note of the same pitch: the upper harmonics 4 dB an octave lower
+        soft_x, _ = sax_note(vib_irregular=1.0, tilt_db=-9.0)
+        soft = L.Ctx(soft_x, SR, RANGE, 58)
+        t_loud, t_soft = L.harmonic_tilt_db(self.ctx), L.harmonic_tilt_db(soft)
+        self.assertLess(t_soft, t_loud - 3.0)
+        self.assertTrue(np.array_equal(L.v_dynamic_law(self.ctx, 0.0, soft), self.x))
+        y = L.v_dynamic_law(self.ctx, 1.0, soft)
+        t_flat = L.measure("dynamic_law", y, SR, RANGE, 58)["harmonic_tilt_db_oct"]
+        self.assertAlmostEqual(t_flat, t_soft, delta=1.0)
+        y5 = L.v_dynamic_law(self.ctx, 0.5, soft)
+        t_half = L.measure("dynamic_law", y5, SR, RANGE, 58)["harmonic_tilt_db_oct"]
+        self.assertTrue(t_soft < t_half < t_loud)
+
     def test_names_are_unique(self):
         tags = [L.name_of(c, s) for c, ss in L.CUES.items() for s in ss]
         self.assertEqual(len(tags), len(set(tags)))

@@ -165,14 +165,15 @@ def am_tone(fc, rate, depth, dur=3.0, sr=SR, carrier="tone"):
 
 def sax_note(f0=233.08, dur=2.6, vib_rate=5.5, vib_cents=25.0, vib_from=0.6, flutter_cents=3.0,
              nhr_db=-22.0, mod_a=1.0, burst_db=12.0, rise_s=0.04, colour_db=2.0, vib_irregular=0.0,
-             sr=SR, seed=11):
+             tilt_db=-5.0, sr=SR, seed=11):
     """A blown note for the ladder's tests: 0.2 s of near-silence, an onset whose harmonic k
     enters 4 (k - 1) ms late and rises in rise_s with a noise burst of burst_db over the steady
     noise for its first 50 ms, a vibrato from vib_from s, a flutter of flutter_cents rms in
     14-35 Hz, period-locked noise (1 + mod_a cos), the upper harmonics' level swaying by
     +-colour_db at 0.7 Hz (the spectral envelope moves), a 0.12 s release and 0.2 s of
-    near-silence. vib_irregular: the vibrato's rate wanders by +-10 % and its depth by +-30 %
-    times this, from cycle to cycle (noise low-passed at 3 Hz). Returns (x, truth)."""
+    near-silence; tilt_db: the partials' slope per octave. vib_irregular: the vibrato's rate
+    wanders by +-10 % and its depth by +-30 % times this, from cycle to cycle (noise low-passed
+    at 3 Hz). Returns (x, truth)."""
     pre, post = int(0.2 * sr), int(0.2 * sr)
     n = int(dur * sr)
     t = np.arange(n) / sr
@@ -190,7 +191,7 @@ def sax_note(f0=233.08, dur=2.6, vib_rate=5.5, vib_cents=25.0, vib_from=0.6, flu
     f = f0 * 2 ** ((vib + fl) / 1200)
     phi = path_phase(f, sr)
     nh = max(1, int(0.42 * sr / f0))
-    amps = _harm_amps(nh, f0=f0)
+    amps = _harm_amps(nh, tilt_db=tilt_db, f0=f0)
     h = np.zeros(n)
     sway = np.sin(2 * np.pi * 0.7 * t)
     for k in range(1, nh + 1):

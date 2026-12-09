@@ -44,7 +44,7 @@
   "why": "W0 has no candidate yet; the judge's own held-out third is drawn by SHA-256 of each trial's key (soundlab/judge.py)"
  },
  "kits": {
-  "calibration": "python -I tools/soundlab/subjects/winds-sax/kitgen.py calibration $SOUNDLAB_LISTEN/winds-w0 [--notes 3]",
+  "calibration": "python -I tools/soundlab/subjects/winds-sax/kitgen.py calibration $SOUNDLAB_LISTEN/winds-w0 (the notes: kitgen.py's CAL_NOTES, chosen by its `survey`)",
   "gate": "python -I tools/soundlab/subjects/winds-sax/kitgen.py gate $SOUNDLAB_LISTEN/winds-w0 --model <render dir> (W1); --model baselines stages STK and the cyclone as a dry run",
   "why": "the calibration kit is the ladder and the baselines against the recording (winds-design.md §5.1); the gate is `listening` below: 16 trials of a model against the recording, passed at 10 right or fewer"
  },
@@ -110,7 +110,7 @@
      "g15": "g15.wav",
      "g16": "g16.wav"
     },
-    "licence": "Iowa-MIS / CC0-1.0"
+    "licence": "Iowa-MIS / CC0-1.0 / CC-BY-4.0"
    }
   },
   "parts": [
@@ -134,8 +134,8 @@
   "pre_roll_s": 0.08,
   "max_s": 3.0,
   "readme": {
-   "es": "# Prueba de escucha: saxofón\n\nAbre `index.html` con el navegador y usa auriculares. En cada pareja, di cuál es la grabación; si no lo sabes, «No lo sé». Al terminar, descarga los resultados (JSON) y envíalos.\n",
-   "en": "# Listening test: saxophone\n\nOpen `index.html` in a browser and use headphones. In each pair, say which one is the recording; if you cannot tell, \"I can't tell\". When you finish, download the results (JSON) and send them.\n"
+   "es": "# Prueba de escucha: saxofón\n\nAbre `index.html` con el navegador y usa auriculares. En cada pareja, di cuál es la grabación de un saxofón real. Si no lo distingues, elige «No sé»; no adivines. Al terminar, descarga los resultados (JSON) y envíalos.\n",
+   "en": "# Listening test: saxophone\n\nOpen `index.html` in a browser and use headphones. In each pair, say which one is the recording of a real saxophone. If you can't tell them apart, choose \"I don't know\"; don't guess. When you finish, download the results (JSON) and send them.\n"
   },
   "page": {
    "id": "winds-sax",
@@ -229,12 +229,28 @@
      [
       "VCSL (CC0 1.0)",
       "https://github.com/sgossner/VCSL"
+     ],
+     [
+      "Good-sounds (CC BY 4.0)",
+      "https://www.upf.edu/web/mtg/good-sounds"
+     ],
+     [
+      "TinySOL (CC BY 4.0)",
+      "https://zenodo.org/records/3685367"
+     ],
+     [
+      "Karoryfer (CC0)",
+      "https://github.com/sfzinstruments/karoryfer.weresax"
+     ],
+     [
+      "SaxTimbre (CC0)",
+      "https://doi.org/10.7910/DVN/WSFBIJ"
      ]
     ]
    },
    "text": {
     "es": {
-     "lead": "Vas a escuchar notas de saxofón por parejas. En cada pareja, un clip es una grabación de un saxofón real y el otro no. Di cuál es la grabación.",
+     "lead": "Vas a escuchar notas de saxofón por parejas. En cada pareja, di cuál es la grabación de un saxofón real. Si no lo distingues, elige «No sé»; no adivines.",
      "howlong": "Dura unos 6 minutos. Tus respuestas se guardan en este navegador.",
      "q_sax": "¿Tocas el saxofón u otro instrumento de viento?",
      "sax_no": "No",
@@ -243,18 +259,18 @@
      "kind_pref": "¿Cuál es la grabación?",
      "part1": "¿Cuál es la grabación?",
      "part2": "¿Cuál es la grabación?",
-     "pref_help": "Dos clips de la misma nota. Uno es un saxofón real grabado. ¿Cuál? Si no lo sabes, di «No lo sé»: no adivines.",
-     "same": "No lo sé",
-     "res_pref": "{a} contra {b}: elegiste {a} {na} veces, {b} {nb} veces, «no lo sé» {ns}.",
+     "pref_help": "Dos clips de la misma nota. ¿Cuál es la grabación de un saxofón real? Si no lo distingues, elige «No sé»; no adivines.",
+     "same": "No sé",
+     "res_pref": "{a} contra {b}: elegiste {a} {na} veces, {b} {nb} veces, «No sé» {ns}.",
      "note": "¿Qué te lo dijo? (opcional)",
      "main_done_2": "Mira tus resultados.",
      "reveal": "Qué era cada clip",
-     "credit_all": "Las grabaciones: University of Iowa Electronic Music Studios (saxofón alto, 1997) y Versilian Studios VCSL (saxofón tenor, CC0).",
+     "credit_all": "Las grabaciones: University of Iowa Electronic Music Studios (alto, 1997); Versilian Studios VCSL (tenor, CC0); Good-sounds, MTG-UPF (CC BY 4.0); TinySOL, IRCAM (CC BY 4.0); Karoryfer Weresax (CC0); SaxTimbre, INESC TEC (CC0).",
      "voice_model": "El otro clip",
      "voice_recording": "La grabación"
     },
     "en": {
-     "lead": "You will hear saxophone notes in pairs. In each pair one clip is a recording of a real saxophone and the other is not. Say which one is the recording.",
+     "lead": "You will hear saxophone notes in pairs. In each pair, say which one is the recording of a real saxophone. If you can't tell them apart, choose \"I don't know\"; don't guess.",
      "howlong": "It takes about 6 minutes. Your answers are kept in this browser.",
      "q_sax": "Do you play the saxophone or another wind instrument?",
      "sax_no": "No",
@@ -263,13 +279,13 @@
      "kind_pref": "Which one is the recording?",
      "part1": "Which one is the recording?",
      "part2": "Which one is the recording?",
-     "pref_help": "Two clips of the same note. One is a real saxophone, recorded. Which? If you cannot tell, say \"I can't tell\": do not guess.",
-     "same": "I can't tell",
-     "res_pref": "{a} against {b}: you chose {a} {na} times, {b} {nb} times, \"I can't tell\" {ns}.",
+     "pref_help": "Two clips of the same note. Which one is the recording of a real saxophone? If you can't tell them apart, choose \"I don't know\"; don't guess.",
+     "same": "I don't know",
+     "res_pref": "{a} against {b}: you chose {a} {na} times, {b} {nb} times, \"I don't know\" {ns}.",
      "note": "What gave it away? (optional)",
      "main_done_2": "See your results.",
      "reveal": "Which clip was which",
-     "credit_all": "The recordings: University of Iowa Electronic Music Studios (alto saxophone, 1997) and Versilian Studios VCSL (tenor saxophone, CC0).",
+     "credit_all": "The recordings: University of Iowa Electronic Music Studios (alto, 1997); Versilian Studios VCSL (tenor, CC0); Good-sounds, MTG-UPF (CC BY 4.0); TinySOL, IRCAM (CC BY 4.0); Karoryfer Weresax (CC0); SaxTimbre, INESC TEC (CC0).",
      "voice_model": "The other clip",
      "voice_recording": "The recording"
     }

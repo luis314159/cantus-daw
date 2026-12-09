@@ -1,8 +1,12 @@
 """The saxophone subject's reference catalogue (`references.json`) from the winds sets' notes
 tables (`tools/sound-refs/sources/winds/<set>/notes.tsv`, written by the references' own
 `make_notes.py`): W0 takes the Iowa alto's single notes (1997, vibrato and not; all ff — its pp
-and mf exist only as chromatic runs) and VCSL's tenor sustains (vl1 / vl2 / vl3 -> p / mf / f;
-its vibrato takes name no dynamic: mf).
+and mf exist only as chromatic runs), VCSL's tenor sustains (vl1 / vl2 / vl3 -> p / mf / f;
+its vibrato takes name no dynamic: mf), Good-sounds' alto and tenor "good-sound" notes (one
+player, raul; dynamics not labelled: mf; CC BY 4.0 by the owner's ruling), TinySOL's alto
+(pp / mf / ff, no vibrato), Karoryfer's Weresax alto (clean condenser, p / f, first round
+robin) and SaxTimbre's tenor long tones (vibrato and not; VerySoft..VeryLoud -> pp..ff). A
+file already in references.json keeps its measurement.
 
     python -I refs.py catalogue [--refs <root>]      # writes references.json beside this file
 
@@ -27,6 +31,7 @@ from soundlab.subject import REPO, expand  # noqa: E402
 SOURCES = REPO / "tools" / "sound-refs" / "sources" / "winds"
 F_RANGE = (80.0, 1400.0)
 VCSL_DYN = {"vl1": "p", "vl2": "mf", "vl3": "f"}
+SAXTIMBRE_DYN = {"VerySoft": "pp", "Soft": "p", "Medium": "mf", "Loud": "f", "VeryLoud": "ff"}
 
 
 def rows(set_id):
@@ -47,6 +52,19 @@ def picks():
             if r["articulation"].startswith("sustain"):
                 art = "nonvib" if "non-vibrato" in r["articulation"] else "vib"
                 out.append(("vcsl", r, "vcsl-tenor-brett", art, VCSL_DYN.get(r["dynamic"]) or "mf"))
+    for r in rows("good-sounds"):
+        if r["kind"] in ("sax-alto", "sax-tenor") and r["articulation"].startswith("good-sound"):
+            out.append(("good-sounds", r, f"gs-{r['kind'][4:]}-raul", "plain", "mf"))
+    for r in rows("tinysol"):
+        if r["kind"] == "sax-alto" and r["articulation"] == "ordinario":
+            out.append(("tinysol", r, "tinysol-alto", "nonvib", r["dynamic"]))
+    for r in rows("karoryfer"):
+        if r["kind"] == "sax-alto" and r["articulation"] == "sustain, clean condenser" and "_rr1_" in r["path"]:
+            out.append(("karoryfer", r, "weresax-alto", "plain", r["dynamic"]))
+    for r in rows("saxtimbre"):
+        if r["articulation"].startswith("long tone"):
+            art = "nonvib" if "non-vibrato" in r["articulation"] else "vib"
+            out.append(("saxtimbre", r, "saxtimbre-tenor", art, SAXTIMBRE_DYN.get(r["dynamic"], "mf")))
     return out
 
 
@@ -60,12 +78,18 @@ def measure(path):
     return int(round(m)), float(100 * (m - round(m))), f
 
 
-def catalogue(root):
+def catalogue(root, known=None):
+    """Every pick measured (or its measurement taken from `known`: {path: entry})."""
     root = Path(root)
+    known = known or {}
     out, skipped = [], []
     for set_id, r, inst, art, dyn in picks():
         rel = f"winds/{set_id}/{r['path']}"
-        got = measure(root / rel)
+        if rel in known:
+            k = known[rel]
+            got = (k["note"], k["cents"], k["f0_hz"])
+        else:
+            got = measure(root / rel)
         if got is None:
             skipped.append(rel)
             continue
@@ -83,7 +107,9 @@ def catalogue(root):
 def main(argv):
     if argv and argv[0] == "catalogue":
         root = argv[argv.index("--refs") + 1] if "--refs" in argv else expand("$SOUNDLAB_REFS")
-        cat = catalogue(root)
+        old = HERE / "references.json"
+        known = {e["path"]: e for e in json.loads(old.read_text(encoding="utf-8"))} if old.exists() else {}
+        cat = catalogue(root, known)
         (HERE / "references.json").write_text(json.dumps(cat, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"{len(cat)} references -> {HERE / 'references.json'}")
         return 0

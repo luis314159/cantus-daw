@@ -21,13 +21,15 @@ Every variant is a function `(ctx, strength) -> y` of the note's context (`prepa
 | `static_env`     | each cycle's harmonic spectrum shape pulled to the note's mean shape  | 0.5 1        |
 |                  | (its level kept), in the steady part                                  |              |
 | `tilt`           | the spectrum tilted above 1 kHz                                       | +-1 +-2 +-4 dB/oct |
+| (`dynamic_law`)  | the loud note's harmonic shape pulled to a softer note's (a pair)     | 0.5 1        |
 
 The pitch cues (`vibrato_*`, `jitter`) re-time the note by its own phase: a new instantaneous
 frequency f' = f - alpha d is integrated into phi', and the output at n reads the note (a cubic
 spline over it upsampled 4x) where phi = phi'(n). The noise moves with the tone, as a played
 note's would; the vibrato's amplitude modulation stays (a frozen vibrato keeps its AM — the
-study asks for the pitch cue alone). Not in W0: the dynamic law flattened and the slur turned
-into a crossfade (both need a note set across dynamics or a slurred pair; W1).
+study asks for the pitch cue alone). The dynamic law flattened needs a pair (a loud note and a
+softer one of the same pitch and horn): `v_dynamic_law(ctx, alpha, soft)`, outside CUES. Not in
+W0: the slur turned into a crossfade (it needs slurred pairs; W1).
 
 **Limits, measured (`tests/test_winds_ladder.py`).** "Noise off" removes the noise between the
 harmonics: the third of its power the split's smoother keeps in h (within about f0 / 7 of each
@@ -315,27 +317,66 @@ def cycle_times(ctx):
     return (ctx.a + np.interp(sp["c0"] + np.arange(sp["K"]) + 0.5, sp["phi"], n)) / ctx.sr
 
 
-def v_static_env(ctx, alpha):
-    """Each cycle's harmonic spectrum (|rfft| of its row of H) pulled to the steady part's mean
-    shape by alpha (its level and phases kept), weighted in by `Ctx.weight`; the noise kept."""
-    if alpha == 0:
-        return ctx.x.copy()
-    sp = ctx.sp
-    C = np.fft.rfft(sp["H"], axis=1)
+def _shapes(ctx):
+    """(C, L, S, steady mask): each cycle's harmonic spectrum (rfft of its row of H), level and
+    shape (the spectrum over its level), and which cycles lie in the steady part."""
+    C = np.fft.rfft(ctx.sp["H"], axis=1)
     A = np.abs(C)
     L = np.sqrt(np.sum(A * A, axis=1, keepdims=True))
-    S = A / np.maximum(L, 1e-30)
     t = cycle_times(ctx)
-    sel = (t >= ctx.steady[0]) & (t <= ctx.steady[1])
-    Sbar = S[sel].mean(axis=0, keepdims=True)
-    tw = ctx.seg_t()
-    a = alpha * np.interp(t, tw, ctx.weight())[:, None]
-    M = (1 - a) * S + a * Sbar
+    return C, L, A / np.maximum(L, 1e-30), (t >= ctx.steady[0]) & (t <= ctx.steady[1])
+
+
+def mean_shape(ctx):
+    _, _, S, sel = _shapes(ctx)
+    return S[sel].mean(axis=0)
+
+
+def _reshape(ctx, alpha, target):
+    """Each cycle's harmonic spectrum pulled to `target` (a shape over harmonic numbers 0, 1,
+    ...; cut or padded to this note's) by alpha, weighted in by `Ctx.weight`; its level and
+    phases kept, the noise kept."""
+    sp = ctx.sp
+    C, L, S, _ = _shapes(ctx)
+    tgt = np.zeros(S.shape[1])
+    n = min(len(target), len(tgt))
+    tgt[:n] = target[:n]
+    tgt /= max(np.sqrt(np.sum(tgt * tgt)), 1e-30)
+    a = alpha * np.interp(cycle_times(ctx), ctx.seg_t(), ctx.weight())[:, None]
+    M = (1 - a) * S + a * tgt[None, :]
     M /= np.maximum(np.sqrt(np.sum(M * M, axis=1, keepdims=True)), 1e-30)
     H2 = np.fft.irfft(L * M * np.exp(1j * np.angle(C)), n=sp["P"], axis=1)
     seg = ctx.x[ctx.a:ctx.b]
     h2 = _rebuild_h(sp, H2, seg)
     return ctx.put(np.where(sp["cover"], h2 + sp["r"], seg))
+
+
+def v_static_env(ctx, alpha):
+    """Each cycle's harmonic spectrum (|rfft| of its row of H) pulled to the steady part's mean
+    shape by alpha (its level and phases kept), weighted in by `Ctx.weight`; the noise kept."""
+    if alpha == 0:
+        return ctx.x.copy()
+    return _reshape(ctx, alpha, mean_shape(ctx))
+
+
+def v_dynamic_law(ctx, alpha, soft):
+    """The dynamic law flattened (winds-design.md §5.1): the loud note (ctx) with its harmonic
+    spectrum pulled by alpha to the mean shape of a softer note of the same pitch (`soft`, a
+    Ctx), its own level, phases, noise and movement kept — at matched loudness, "a soft note
+    played loud". Not in CUES: it needs the pair."""
+    if alpha == 0:
+        return ctx.x.copy()
+    return _reshape(ctx, alpha, mean_shape(soft))
+
+
+def harmonic_tilt_db(ctx, nh=12):
+    """The steady part's harmonic slope: the least-squares dB per octave of harmonics 1..nh
+    (those within 50 dB of the strongest) — what the dynamic law moves."""
+    S = mean_shape(ctx)[1:nh + 1]
+    db_ = 20 * np.log10(np.maximum(S, 1e-12))
+    k = np.arange(1, len(S) + 1)
+    live = db_ > db_.max() - 50
+    return float(np.polyfit(np.log2(k[live]), db_[live], 1)[0])
 
 
 def v_tilt(ctx, db_oct):
@@ -437,6 +478,8 @@ def measure(cue, y, sr, f_range, nominal=None):
         out = {k: a.get(k) for k in ("rise_10_90_ms", "burst_db", "noise_burst_db_over_steady", "build_order_rho")}
     elif cue == "static_env":
         out["shape_std_db"] = shape_std_db(Ctx(y, sr, f_range, nominal))
+    elif cue == "dynamic_law":
+        out["harmonic_tilt_db_oct"] = harmonic_tilt_db(Ctx(y, sr, f_range, nominal))
     elif cue == "tilt":
         out["centroid_hz"] = analyse(note, ["centroid"]).get("centroid", {}).get("mean_hz")
     return out
