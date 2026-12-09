@@ -25,7 +25,35 @@ not verified.
 
 ## 2. What was downloaded
 
-[[DOWNLOADED]]
+Each set is in `catalog.toml` and was checked with `fetch.py record` and `verify`. Texts are
+in `tools/sound-refs/sources/winds/<set>/`.
+
+| Set | What | Files | Size | Licence | Use |
+|---|---|---|---|---|---|
+| `winds-good-sounds` | Zenodo 820937, the Neumann takes only. Every single note (good and "bad") and every scale of the soprano, alto, tenor and baritone sax (one player, "raul"); oboe ("marta"), flute ("almudena"), clarinet ("pablo": reference, dynamics and pitch stability) and trumpet ("ramon") | 3 214 | 2.8 GB | CC BY 4.0 by the owner's ruling (§4) | ship-credit |
+| `winds-iowa` | 1997 alto and soprano (Michael Giles; pp, mf, ff) and the post-2012 note files of both | 177 | 279 MB | Iowa's terms (ADR 0042 amendment) | ship-credit |
+| `winds-vcsl` | Tenor and saxello (Brett) | 148 | 181 MB | CC0 | ship |
+| `winds-karoryfer` | Weresax (alto) and Bear Sax (1926 Conn baritone), velocity layers and articulations | 1 081 | 347 MB | CC0 | ship |
+| `winds-tinysol` | IRCAM's alto sax (pp, mf, ff) and every other wind and brass of TinySOL | 1 034 | 538 MB | CC BY 4.0 | ship-credit |
+| `winds-saxtimbre` | Tenor: a five-step ladder at eight pitches plus techniques (§3.1) | 194 | 144 MB | CC0 | ship |
+| `winds-chorale-bricks` | Legato chorale lines: alto (2 players), baritone, flute, oboe, clarinet, trumpet, with note and f0 files | 428 | 387 MB | CC BY 4.0 | ship-credit |
+| `winds-freesound` | HQ previews of every CC0 and CC BY sax sound listed in §3.1 | 528 (525 MP3) | 178 MB | CC0, CC BY 4.0 or 3.0 per sound | measure (the originals can ship) |
+| `winds-pd-commons` | Wiedoeft and Doerr 78s (public domain); Commons' *Sax_growl.ogg* (baritone, thanvannispen, CC BY 3.0) | 6 | 11 MB | public domain; CC BY 3.0 | ship; ship-credit |
+
+**Total on F:** 6 812 files, 4.6 GB (`du`, 2026-12-09) under `F:\projects\cantus-refs\winds\`.
+
+**Saxophones: physical instruments and files.** Each horn weighs one (ADR 0160).
+
+| Kind | Instruments | Files (Freesound previews apart) | Freesound previews |
+|---|---|---|---|
+| soprano | 3: Good-sounds, Iowa 1997, Iowa post-2012; plus VCSL's saxello. Freesound adds 4: uauaua, fmiramar_, vedas, Kataguruma's friend | 423 (+39 saxello) | 128 |
+| alto | 7: Good-sounds, Iowa 1997, Iowa post-2012, Weresax, TinySOL, ChoraleBricks ×2. Freesound adds 8: clruwe ×2, totalaj, rockwehrmann, iluppai, xserra, mistakeless, gaijinbuzz | 1 174 | 140 |
+| tenor | 3: Good-sounds, VCSL, SaxTimbre. Freesound adds 9: clruwe, HenKonen, Toprak Barut (B♭ sax, tenor assumed), omegagroove, nowherestudios, mdholland, Hockinfinger's Conn, Adam_in_Tokyo, cemorse100 | 745 | 189 |
+| baritone | 3: Good-sounds, Bear Sax, ChoraleBricks; plus thanvannispen's brother's horn (the Commons growl and one Freesound file). Freesound adds clruwe | 1 062 | 55 |
+
+Six more Freesound horns are of an unstated kind (13 files: DieRechnug's dry solo and
+*Autumn Leaves*, IENBA, inspire153, zinzan_101, Burevo1982's key clicks, alexarje). The 78s
+are a C-melody or alto (NV). Iowa's post-2012 horns count as separate until checked (§5).
 
 ## 3. What the search found
 
@@ -153,4 +181,37 @@ the CORA record)
 
 ## 5. The gaps that remain
 
-[[GAPS]]
+1. **No open anechoic tenor or baritone.** URMP's booth parts are CC0 but come only in one
+   12.1 GB archive, and the sax kind of each part is not stated. TU Berlin's alto and tenor
+   are anechoic but carry no licence (2017) or BY-SA (2024): **measure**. One e-mail to its
+   authors asking for CC BY on the tenor would close this gap. Meanwhile the driest takes are
+   SaxTimbre's tenor, VCSL's tenor, Bear Sax's baritone and ChoraleBricks' baritone, all
+   with their rooms (M6).
+2. **Few players per kind.** Good-sounds is one player ("raul") on all four horns.
+   - Soprano: Good-sounds, Iowa's two sessions and uauaua (fragments and multiphonics).
+   - Baritone: Good-sounds, Bear Sax, ChoraleBricks, clruwe and Commons' growl.
+   - No kind has more than one **open dynamic ladder** from different players:
+     - tenor: SaxTimbre's five steps;
+     - alto: Iowa's three, TinySOL's three, Karoryfer's layers;
+     - soprano: Iowa's three;
+     - baritone: Bear Sax's layers and clruwe's three velocities.
+3. **Altissimo** only in SaxTimbre (tenor, G and C) and in a few Freesound phrases.
+4. **Bends and vibrato phrases**:
+   - bends: clruwe's tenor down-bends and the baritone "Ups", iluppai's "weep", and nothing
+     systematic;
+   - vibrato: only SaxTimbre's long tones and the 78s (Wiedoeft); no set of vibrato phrases
+     at controlled rates.
+5. **Freesound originals.** The HQ previews (128 kb/s MP3) are enough to measure. The
+   original WAVs need a Freesound login: the owner's account, if they are to ship.
+6. **Not taken, worth taking later:**
+   - URMP (12.1 GB);
+   - Register control in saxophone playing (461 MB; the measured alto impedance and the
+     players' blowing pressures, for W1's bore and the excitation);
+   - GenImpro (566 MB, soprano improvisation);
+   - Good-sounds' scale packs for flute (517 MB), clarinet (509 MB) and trumpet (488 MB);
+   - Good-sounds' other microphones (AKG and iPhone takes of the same notes).
+7. **To check:** whether Iowa's post-2012 alto and soprano are the same horns as 1997's
+   (`tools/soundlab` pair.py `--match` on shared notes); whether SaxTimbre's pitch names are
+   written or concert (NV).
+8. **The MTG e-mail** (§4.3) waits for the owner. Until MTG answers, Good-sounds is CC BY 4.0
+   by his ruling.
