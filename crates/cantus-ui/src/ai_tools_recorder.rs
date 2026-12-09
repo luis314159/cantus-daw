@@ -96,7 +96,7 @@ fn recorders(app: &CantusApp, p: &Project, strips: &[StripId]) -> Vec<Value> {
                 "listening": e.spec.get("listen") >= 0.5,
                 "minutes": e.spec.get("minutes"),
                 "send": chosen,
-                "send_now": send_word(SendAs::of(send, before)),
+                "send_now": send_word(SendAs::on(send, before, strip.is_master())),
                 "takes": list,
             }));
         }
@@ -153,7 +153,7 @@ fn send_take_to_arrangement(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         }
         None => crate::strip_rec::send::send_commands(bus, strip, effect, take, None, how, head),
     };
-    let (commands, placed) = r.map_err(|why| ToolError::Refused(why.into()))?;
+    let (commands, placed) = r.map_err(|why| ToolError::Refused(why.text().into()))?;
     Ok(EditPlan {
         command: Command::Batch {
             label_key: "cmd.strip_rec_send".into(),

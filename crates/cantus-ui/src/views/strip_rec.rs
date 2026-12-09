@@ -142,6 +142,8 @@ pub struct Seen {
     pub error: Option<String>,
     /// What the face plays of this recorder: (take, the file's frame heard now, looped).
     pub playing: Option<(u32, u64, bool)>,
+    /// Its strip is frozen: it hears nothing, so it records nothing.
+    pub frozen: bool,
 }
 
 fn seen(app: &mut CantusApp, strip: StripId, effect: EffectId, shown: Option<u32>) -> Seen {
@@ -173,6 +175,7 @@ fn seen(app: &mut CantusApp, strip: StripId, effect: EffectId, shown: Option<u32
         strip,
         effect,
         playing,
+        frozen: crate::strip_rec::frozen(app, strip),
         slot: crate::strip_rec::slot_words(app, strip, effect),
         ring: crate::strip_rec::ring(app, effect),
         takes,
@@ -348,7 +351,8 @@ fn cards(
 ) {
     let k = s.k;
     let state = seen.ring.as_ref().map(|r| r.state());
-    let has_ring = seen.ring.is_some();
+    // A frozen strip's recorder hears nothing: no take to start (its words say why).
+    let has_ring = seen.ring.is_some() && !seen.frozen;
     let recording = state == Some(RecState::Recording);
     let armed = state == Some(RecState::Armed);
     let take = st.shown.is_some();
@@ -676,6 +680,8 @@ pub fn demo_feed_with(app: &mut CantusApp, recording: bool) {
             to: at(z),
         };
         let path = dir.join(format!("demo take {}.wav", i + 1));
+        // The demo's own file of an earlier run (a take's file is never written over).
+        let _ = std::fs::remove_file(&path);
         if let Ok(file) =
             cantus_engine::fx::strip_rec_take::TakeJob::spawn(ring.clone(), span, path)
                 .and_then(|j| j.wait().map_err(std::io::Error::other))

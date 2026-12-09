@@ -118,6 +118,16 @@ impl SendAs {
             _ => SendAs::Plain,
         }
     }
+
+    /// What a take is sent as from a recorder `before` inserts in, `master` or not: the
+    /// master has no strip a track can play into, so *Through* there is *Plain* (its new
+    /// track goes to the master, which is where a plain clip goes anyway).
+    pub fn on(send: f32, before: usize, master: bool) -> SendAs {
+        match SendAs::of(send, before) {
+            SendAs::Through if master => SendAs::Plain,
+            how => how,
+        }
+    }
 }
 
 /// The frames the ring keeps for `minutes` at `rate` (whole minutes, clamped to the key's
@@ -140,8 +150,11 @@ pub fn ring_bytes(frames: usize) -> u64 {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Takes {
     pub list: Vec<RecTake>,
-    /// The next take's id (ids are never reused within a recorder, so a selection or an
-    /// MCP reference never names another take after a delete).
+    /// The next take's id. A delete never gives an id back, so a selection or an MCP
+    /// reference never names another take after one; an *undo* of a keep does (the exact
+    /// inverse puts `next` back, ADR 0004), and that is safe: once the keep is undone
+    /// nothing in the project names the id, and the redo history that did is dropped by the
+    /// next keep. Unique among the takes the project holds, always.
     #[serde(default)]
     pub next: u32,
 }
@@ -149,7 +162,7 @@ pub struct Takes {
 /// One kept take.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RecTake {
-    /// Unique within its recorder.
+    /// Unique within its recorder (see [`Takes::next`]).
     pub id: u32,
     /// Its file, in the project's audio pool.
     pub source: AudioSourceId,
@@ -273,6 +286,76 @@ impl Takes {
         }
         Ok(())
     }
+}
+
+/// Whether a slot's takes may enter `project` (an insert, a swap): only a recorder holds
+/// takes, valid as [`Takes::valid`], each one's file in the project's pool — so a recorder
+/// copied from another project never brings takes that name that project's files.
+pub fn slot_takes_fit(
+    project: &crate::Project,
+    spec: &crate::EffectSpec,
+) -> Result<(), &'static str> {
+    let Some(t) = spec.takes.as_deref() else {
+        return Ok(());
+    };
+    if spec.kind != crate::EffectKind::Recorder {
+        return Err("takes on a unit that is not a recorder");
+    }
+    t.valid()?;
+    if t.list
+        .iter()
+        .any(|t| project.audio_source(t.source).is_none())
+    {
+        return Err("a take whose file is not in the project");
+    }
+    Ok(())
+}
+
+/// Load repair (a hand edit, a file of another tool; never a command's work): takes on a
+/// slot that is not a recorder go; a recorder keeps only the takes a command would accept
+/// — its file in the pool, its trim inside the file, its gain and place finite, an id
+/// once (the first), at most [`MAX_TAKES`] — and its `next` past every id kept. How many
+/// slots it changed.
+pub fn repair_project(project: &mut crate::model::Project) -> usize {
+    let pool: std::collections::BTreeSet<AudioSourceId> =
+        project.audio_pool.iter().map(|s| s.id).collect();
+    let mut changed = 0;
+    for e in project.all_effects_mut() {
+        if e.spec.kind != crate::EffectKind::Recorder {
+            if e.spec.takes.take().is_some() {
+                changed += 1;
+            }
+            continue;
+        }
+        let Some(old) = e.spec.takes.as_deref().cloned() else {
+            continue;
+        };
+        let mut clean = Takes {
+            list: Vec::new(),
+            next: old.next,
+        };
+        for t in &old.list {
+            let ok = pool.contains(&t.source)
+                && t.id < u32::MAX
+                && t.first < t.end
+                && t.end <= t.frames
+                && t.gain_db.is_finite()
+                && t.gain_db.abs() <= MAX_GAIN_DB
+                && t.at.is_none_or(|a| a.is_finite() && a.abs() <= 1e15)
+                && !clean.list.iter().any(|o| o.id == t.id)
+                && clean.list.len() < MAX_TAKES;
+            if ok {
+                clean.list.push(t.clone());
+            }
+        }
+        let past = clean.list.iter().map(|t| t.id + 1).max().unwrap_or(0);
+        clean.next = clean.next.max(past);
+        if clean != old {
+            changed += 1;
+            e.spec.takes = Some(Box::new(clean));
+        }
+    }
+    changed
 }
 
 #[cfg(test)]

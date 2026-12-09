@@ -226,6 +226,21 @@ pub fn parse(text: &str, verify_integrity: bool) -> Result<LoadReport, FormatErr
     if refs_repaired > 0 {
         log::warn!("{refs_repaired} malformed reference list(s) repaired");
     }
+    // r47:recorder — round 47's three new fields, as a command would take them (a hand
+    // edit): a recorder's takes (ADR 0182), a kit track's feel (ADR 0183), a strip's device
+    // output (ADR 0181).
+    let takes_repaired = cantus_core::fx::strip_rec::repair_project(&mut file.project);
+    if takes_repaired > 0 {
+        log::warn!("{takes_repaired} recorder take list(s) a command would refuse repaired");
+    }
+    let feels_repaired = repair_drum_feel(&mut file.project);
+    if feels_repaired > 0 {
+        log::warn!("{feels_repaired} drum feel(s) a command would refuse repaired");
+    }
+    let outs_repaired = repair_device_outs(&mut file.project);
+    if outs_repaired > 0 {
+        log::warn!("{outs_repaired} strip device output(s) a command would refuse dropped");
+    }
     // Provenance of a file not in the pool (a hand edit) names nothing: dropped. // r34:stems
     let pool: std::collections::BTreeSet<_> =
         file.project.audio_pool.iter().map(|s| s.id).collect(); // r34:stems
@@ -293,6 +308,75 @@ pub fn parse(text: &str, verify_integrity: bool) -> Result<LoadReport, FormatErr
         lateness_repaired,
         gain_envs_repaired,
     })
+}
+
+/// r47:recorder — a kit track's feel as `SetDrumFeel` would take it (ADR 0183): one per
+/// track that is there (the first), sorted by track; its rows one per key (the first),
+/// sorted by key (`DrumFeel::row` binary-searches), each in range (swing 50–75 %: past
+/// 75 `swung` would move a note back past the beat), none at its defaults, at most
+/// `MAX_ROWS`; a controller map out of range dropped; a feel left empty dropped. How many
+/// feels it changed or dropped.
+fn repair_drum_feel(project: &mut cantus_core::Project) -> usize {
+    use cantus_core::drumfeel::{
+        DrumFeel, RowFeel, MAX_LEVEL_PCT, MAX_ROWS, MAX_SWING, MAX_TIMING_MS, STRAIGHT,
+    };
+    let before = std::mem::take(&mut project.drum_feel);
+    let mut out: Vec<DrumFeel> = Vec::new();
+    for f in &before {
+        if project.track(f.track).is_none() || out.iter().any(|o| o.track == f.track) {
+            continue;
+        }
+        let mut rows: Vec<RowFeel> = Vec::new();
+        for r in &f.rows {
+            if r.key > 127 || rows.iter().any(|o| o.key == r.key) {
+                continue;
+            }
+            let mut r = *r;
+            r.swing = r.swing.clamp(STRAIGHT, MAX_SWING);
+            r.timing_ms = r.timing_ms.min(MAX_TIMING_MS);
+            r.level_pct = r.level_pct.min(MAX_LEVEL_PCT);
+            if !r.is_default() {
+                rows.push(r);
+            }
+        }
+        rows.sort_by_key(|r| r.key);
+        rows.truncate(MAX_ROWS);
+        let g = DrumFeel {
+            track: f.track,
+            rows,
+            hat: f.hat.filter(|h| h.is_valid()),
+        };
+        if !g.is_empty() {
+            out.push(g);
+        }
+    }
+    out.sort_by_key(|f| f.track);
+    let changed = before.iter().filter(|f| !out.contains(f)).count();
+    let reordered = usize::from(changed == 0 && out != before);
+    project.drum_feel = out;
+    changed + reordered
+}
+
+/// r47:recorder — a strip's device output as `SetStripDeviceOut` would take it (ADR
+/// 0181): none on a VCA (it has no audio), none past `MAX_DEVICE_OUT`. How many dropped.
+fn repair_device_outs(project: &mut cantus_core::Project) -> usize {
+    let vcas: Vec<cantus_core::StripId> = project
+        .strips
+        .iter()
+        .filter(|s| project.is_vca(s.id))
+        .map(|s| s.id)
+        .collect();
+    let mut dropped = 0;
+    for s in project.strips.iter_mut() {
+        let bad = s
+            .device_out
+            .is_some_and(|o| o.first > cantus_core::MAX_DEVICE_OUT || vcas.contains(&s.id));
+        if bad {
+            s.device_out = None;
+            dropped += 1;
+        }
+    }
+    dropped
 }
 
 /// Migration `i` converts schema `i` → `i + 1`. Never remove or reorder entries: a file

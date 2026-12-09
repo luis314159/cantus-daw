@@ -62,10 +62,14 @@ impl CantusApp {
         to
     }
 
-    /// A copy of `slot` with a new id.
+    /// A copy of `slot` with a new id. A recorder's copy starts empty (r47:recorder): its
+    /// takes are the original's recordings, whose files may be another project's (the
+    /// clipboard outlives an open) — the settings travel, the takes stay where they were.
     fn fresh(&mut self, slot: &EffectSlot) -> EffectSlot {
         let id = self.bus.new_effect(slot.spec.kind).id;
-        EffectSlot { id, ..slot.clone() }
+        let mut copy = EffectSlot { id, ..slot.clone() };
+        copy.spec.takes = None;
+        copy
     }
 
     /// Paste the copied inserts at the end of `strip`'s chain (and every selected strip's

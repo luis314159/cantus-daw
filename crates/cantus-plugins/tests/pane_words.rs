@@ -40,3 +40,15 @@ fn the_pane_names_every_choice_as_the_plug_ins_do() {
     }
     assert!(named > 40, "{named}");
 }
+
+/// r47:recorder — the strip's recorder is not an exported plug-in (ADR 0182 §5): it needs
+/// the host's strip, the project's audio pool for its takes and the session journal, none
+/// of which a DAW hosting the plug-in has. Its words are in the table above only so the
+/// pane's choices match; there is no descriptor and no id for it.
+#[test]
+fn the_strip_recorder_is_not_exported() {
+    assert!(cantus_plugins::desc::of(EffectKind::Recorder).is_none());
+    assert!(cantus_plugins::desc::ALL
+        .iter()
+        .all(|d| d.kind != EffectKind::Recorder && d.slug != "recorder"));
+}
