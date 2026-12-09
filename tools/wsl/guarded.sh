@@ -9,16 +9,22 @@
 # $CANTUS_LOG_DIR (default /tmp).
 ref=$1; mode=$2; floor=${3:-4}
 drives=${CANTUS_WSL_DRIVES:-c f}
+# Round 47: the check script of one's own worktree (CANTUS_CHECK, a /mnt path; default the
+# main tree's), and the test mode package by package (CANTUS_PER_PACKAGE=1, check.sh) with
+# CARGO_BUILD_JOBS passed into WSL.
+check=${CANTUS_CHECK:-/mnt/f/projects/cantus/tools/wsl/check.sh}
+env="CANTUS_PER_PACKAGE=${CANTUS_PER_PACKAGE:-0} CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4}"
 free_gb() { df -BG "/$1" | tail -1 | awk '{gsub("G","",$4); print $4}'; }
 report() { for d in $drives; do printf '%s: %s GB free  ' "${d^^}" "$(free_gb "$d")"; done; echo; }
 echo "at start: $(report)"
-wsl -d Ubuntu-24.04 -- bash -lc "bash /mnt/f/projects/cantus/tools/wsl/check.sh $ref $mode" > "${CANTUS_LOG_DIR:-/tmp}/wsl-$mode.log" 2>&1 &
+wsl -d Ubuntu-24.04 -- bash -lc "$env bash $check $ref $mode" > "${CANTUS_LOG_DIR:-/tmp}/wsl-$mode.log" 2>&1 &
 pid=$!
 while kill -0 $pid 2>/dev/null; do
   for d in $drives; do
     if [ "$(free_gb "$d")" -lt "$floor" ]; then
       echo "STOPPED: ${d^^}: under $floor GB"
-      wsl --shutdown
+      # Round 47: stop the build, not WSL — Docker in it (Penpot) keeps running.
+      wsl -d Ubuntu-24.04 -- pkill -f 'cargo|rustc'
       exit 2
     fi
   done
