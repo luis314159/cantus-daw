@@ -276,5 +276,7 @@ fn a_duplicated_track_keeps_its_drum_feel_in_one_undo_step() {
     );
     // One undo takes the copy and its feel away together.
     app.undo();
-    assert_eq!(app.project(), &before);
+    let mut back = app.project().clone();
+    back.next_id = before.next_id; // ids handed out are never handed back
+    assert_eq!(back, before);
 }

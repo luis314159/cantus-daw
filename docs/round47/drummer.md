@@ -42,8 +42,12 @@ Paper, English and Spanish): `docs/round47/drummer/*.png`, by `examples/shoot_dr
    while frozen; a re-freeze after a change is a new key); a recorder's takes are out of a
    strip's and the master's key; a frozen root's `delay_ms` and `device_out` are live.
 3. **The side fuzzes** (device output, recorder, drum feel, round 46's delay) meet frozen
-   sounds (`side_freeze_step`) and check `freeze::consistent` after every command
-   (`side_execute`).
+   sounds (`side_freeze_step`, a frozen sound in more than 200 steps of each) and check
+   `freeze::consistent` after every command (`side_execute`). The drum-feel fuzz found one
+   more at once (seed 23): a removed frozen track with a feel could not be undone — it came
+   back frozen before its feel did, and its key did not match. `RemoveTrack`'s inverse now
+   brings it back unfrozen, puts the feel back, then freezes it under the same key, in one
+   step (`command.rs`, marked; `freeze_r47.rs` holds it).
 4. **Duplicate track** copies the drum feel, in the same undo step.
 5. **v103** read back (feel and rudiments; saved and opened the same); every older fixture
    has neither.
@@ -55,8 +59,8 @@ Paper, English and Spanish): `docs/round47/drummer/*.png`, by `examples/shoot_dr
 |---|---|---|
 | `cantus-core` lib `drumfeel` | 9 | swing, humanise, repeat, the hat's map both ways, the early strokes at a start and tick 0 (64 seeds) |
 | `cantus-core` lib `rudiment`, `rudiment::play` | 2 + 5 | spacings, figures, graces, rolls, a map's own |
-| `cantus-core/tests/freeze_r47.rs` | 3 | the feel keyed and locked; takes change no key; delay and device output live |
-| `cantus-core/tests/undo_invariants.rs` (side fuzzes) | 4 | each with frozen sounds, `consistent` after every step |
+| `cantus-core/tests/freeze_r47.rs` | 4 | the feel keyed and locked; takes change no key; delay and device output live; a removed frozen track with a feel undone |
+| `cantus-core/tests/undo_invariants.rs` | 29 (4 side fuzzes changed) | each side fuzz with frozen sounds, `consistent` after every step |
 | `cantus-engine/tests/drummer.rs` | 13 | Tympanum and hosted kits, real time = offline, block-size independence, the TD-11 capture, live = recorded, starts and loops |
 | `cantus-ui/tests/drummer_e2e.rs` | 3 | painted flam and roll measured on the render (GM kit, Tympanum); duplicate track |
 | `cantus-ui/tests/drummer_record.rs` | 3 | a pedal into a take, new and overdub |
@@ -64,7 +68,14 @@ Paper, English and Spanish): `docs/round47/drummer/*.png`, by `examples/shoot_dr
 | `cantus-project/tests/drummer_file.rs` | 2 | v103 and every older fixture |
 | `cantus-score/tests/musicxml_rudiments.rs` | 3 | rudiments out and back, the W3C 24a graces |
 
-RESULTS
+Run in this pass, in the builder's own target (`targets/fixes-drummer`; every earlier result
+in the shared `targets/fixes` was run again): `cantus-core` lib 753/0, `freeze` 41/0,
+`freeze_r47` 4/0, `undo_invariants` 29/0; `cantus-engine` `drummer` 13/0,
+`midi_controllers` 3/0; `cantus-project` `drummer_file` 2/0; `cantus-ui` `drummer_e2e` 3/0,
+`drummer_record` 3/0, `agent_tools` 14/0, lib `i18n` 7/0. `cargo clippy --all-targets -p cantus-core -p
+cantus-engine -p cantus-project -p cantus-ui -- -D warnings`: clean. `rustfmt --edition 2021
+--check` on every changed file. The whole workspace suite and the Linux check are the
+integrator's.
 
 ## Verified only in emulation
 
@@ -79,7 +90,8 @@ RESULTS
 
 ## Files outside my list (each line marked `// r47:drummer`)
 
-`cantus-core/src/snapshot.rs` (the compile's written ticks, `pulled`, `first_event_due_from`,
+`cantus-core/src/command.rs` (`RemoveTrack`'s inverse for a frozen track with a feel; the
+`SetDrumFeel` arm), `cantus-core/src/snapshot.rs` (the compile's written ticks, `pulled`, `first_event_due_from`,
 `control_rest`, `live_hat`), `padout.rs` (three fields), `freeze.rs` and `freeze_guard.rs`
 (owned this pass), `cantus-engine/src/processor_snap.rs` (the start lookup, owned this pass),
 `processor_msg.rs` (Play, Seek, SeekFrac, the live pedal), `processor_pass.rs` (the wrap),

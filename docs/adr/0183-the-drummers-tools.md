@@ -115,7 +115,10 @@ keep notes it now releases, and is left for when the owner hears it.
 A track's feel is in the subject of every render that holds the track (`freeze::subject_with`,
 `drum_feel`, written only where there is one), and `SetDrumFeel` touches the track's source:
 a frozen track refuses a feel change, and a feel changed after an unfreeze is a new key, so
-the old render is not reused. In the same pass: a recorder's kept takes are left out of a
+the old render is not reused. A frozen track with a feel that is removed comes back, on
+undo, unfrozen, then gets its feel, then is frozen again under its key (`RemoveTrack`'s
+inverse) — brought back frozen before its feel, its key did not match and the undo was
+refused (the drum-feel side fuzz, seed 23). In the same pass: a recorder's kept takes are left out of a
 strip's and the master's key (`SetRecTakes` touches nothing, and renaming a take on a frozen
 strip had made every later check refuse), and a frozen root's `delay_ms` and `device_out`
 are its own live controls, out of its key as its fader is.
@@ -145,7 +148,8 @@ nothing; every older fixture opens with no feel and no rudiment.
   (figures, graces, rolls, a map's own), `play_profile_inst::tests`.
 - `cantus-core/tests/freeze_r47.rs`: the feel keyed and locked, a re-freeze after a change
   is a new key and undo restores the old; takes change no key and refuse nothing after them;
-  a frozen root's delay and device output stay live.
+  a frozen root's delay and device output stay live; a removed frozen track with a feel
+  undoes and redoes exactly.
 - The undo fuzz: `drum_feels_set_and_taken_away_undo_and_redo_among_the_others`, and the four
   side fuzzes of rounds 46–47 now meet frozen sounds and check `freeze::consistent` after
   every command.
