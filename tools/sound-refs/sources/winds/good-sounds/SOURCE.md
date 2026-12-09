@@ -57,7 +57,8 @@ saxes); oboe "marta", flute "almudena", clarinet "pablo", trumpet "ramon".
 ## Content
 
 - **Recording:** the UPF / Phonos studio, Barcelona (a room, not anechoic); Neumann U87;
-  48 kHz mono WAV (the README says 32-bit FLAC; the files are WAV).
+  48 kHz mono WAV, 24-bit (Zenodo's description says ".flac … 32 bits"; the files are
+  24-bit WAV).
 - **Each physical instrument weighs one** (ADR 0160): one alto, one tenor, one soprano and one
   baritone, all played by the same saxophonist; the horns' makes are not stated.
 - **Articulations:** single notes across the range (`good-sound` and the labelled faults

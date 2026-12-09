@@ -25,13 +25,15 @@
   `SopSax.ambient.silence.aiff` (the chamber's noise floor). Each file is a chromatic run,
   one note at a time with silence between.
 - **`alto-pitches/`, `soprano-pitches/`:** the "Post-2012" pages' single-note files, ff only,
-  vibrato and not (`AltoSax.NoVib.ff.A3.stereo.aif`, `SopSax.vib.ff.C6.stereo.aif`, …). The
-  pages' header still names the 1997 session (Michael Giles, KM 84) though the files are
-  stereo; whether they are cut from the 1997 takes or are the 2012 session (24/96, three
-  Earthworks QTC-40) is **not stated** and must be checked with `pair.py --match` before a
-  note is counted twice (M5). The 24/96 zips (`*.stereo.zip`) were not taken.
+  vibrato and not (`AltoSax.NoVib.ff.A3.stereo.aif`, `SopSax.vib.ff.C6.stereo.aif`, …),
+  **stereo, 24-bit, 44.1 kHz** (read from the files), so not the 1997 mono DAT: they are the
+  post-2012 session ("Beginning in 2012, instruments are being recorded at 24/96 with three mics", the pages), delivered at 44.1 kHz.
+  The pages' header table still names the 1997 session (Michael Giles, KM 84), so the
+  player and horn of these files are **not stated**: until `pair.py --match` and listening
+  say otherwise, count them as a second alto and a second soprano (M5). The pages' zips
+  (`*.stereo.zip`, 13–16 MB each; by their size the same 44.1 kHz notes, NV) were not taken.
 - **Recording (1997):** "Anechoic Chamber", "5 feet", "Neumann KM 84 Cardioid", Mackie
   1402-VLZ, Panasonic SV-3800 DAT, "16 bit, 44.1 kHz, mono"; performer Michael Giles,
   November 1997; the horns' makes "NA".
-- **Each physical instrument weighs one:** one alto and one soprano, same player.
+- **Each physical instrument weighs one:** the 1997 alto and soprano (Michael Giles), and, until shown to be the same, the post-2012 alto and soprano as two more.
 - **Format:** AIFF.
