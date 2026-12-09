@@ -1948,7 +1948,7 @@ impl Command {
                 let index = project
                     .track_index(id)
                     .ok_or(CommandError::TrackNotFound(id))?;
-                let track = project.tracks.remove(index);
+                let mut track = project.tracks.remove(index);
                 // r46:drum-song — the track's drum part goes with it, and comes back with it;
                 // r47:drummer — and so does its feel.
                 let part = project
@@ -1961,6 +1961,17 @@ impl Command {
                     .iter()
                     .position(|f| f.track == id)
                     .map(|at| project.drum_feel.remove(at)); // r47:drummer
+
+                // r47:drummer — a frozen track's key holds its feel (ADR 0183 §6): it comes
+                // back unfrozen, its feel is put back, and then it is frozen again under the
+                // same key — brought back frozen and feel-less, every check refused it.
+                let refreeze = match (&feel, track.frozen.take()) {
+                    (Some(_), Some(f)) => Some(f),
+                    (_, f) => {
+                        track.frozen = f;
+                        None
+                    }
+                };
                 let insert = InsertTrack {
                     index,
                     track: Box::new(track),
@@ -1979,6 +1990,12 @@ impl Command {
                     commands.push(SetDrumFeel {
                         track: id,
                         feel: Some(Box::new(feel)),
+                    }); // r47:drummer
+                }
+                if let Some(f) = refreeze {
+                    commands.push(SetTrackFrozen {
+                        track: id,
+                        frozen: Some(f),
                     }); // r47:drummer
                 }
                 Ok(Batch {

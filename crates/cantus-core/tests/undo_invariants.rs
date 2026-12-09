@@ -10284,9 +10284,10 @@ fn drum_feels_set_and_taken_away_undo_and_redo_among_the_others() {
         }
         let mut end = bus.project().clone();
         while bus.undo().is_some() {}
+        let stuck = bus.undo_label_key().map(str::to_owned);
         let mut back = bus.project().clone();
         back.next_id = start.next_id;
-        assert_eq!(back, start, "seed {seed}: undo all");
+        assert_eq!(back, start, "seed {seed}: undo all (stuck at {stuck:?})");
         while bus.redo().is_some() {}
         let mut again = bus.project().clone();
         again.next_id = 0;

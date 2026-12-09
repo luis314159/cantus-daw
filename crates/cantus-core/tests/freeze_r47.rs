@@ -36,6 +36,19 @@ fn song() -> Song {
     let recorder = rec.id;
     p.strip_mut(strip).unwrap().effects.push(rec);
     let spare = p.make_effect(EffectKind::Limiter);
+    // The takes' files, in the pool (a take names one there).
+    for k in 0..2u64 {
+        p.audio_pool.push(AudioSource {
+            id: AudioSourceId(100 + k),
+            name: format!("take {k}"),
+            path: format!("C:/rec/take {k}.wav"),
+            sample_rate: 48_000,
+            channels: 2,
+            frames: 48_000,
+            sha256: None,
+            recorded: true,
+        });
+    }
     Song {
         bus: CommandBus::new(p),
         drums,
@@ -219,4 +232,32 @@ fn a_frozen_roots_output_delay_and_device_out_stay_live() {
     // A project-wide edit after them is judged on its own, not refused for a key they moved.
     let bpm = s.bus.project().tempo_bpm;
     assert!(!refused(&mut s.bus, Command::SetTempo { bpm }));
+}
+
+/// The undo fuzz (seed 23 of the drum-feel side fuzz, once it met frozen sounds): a frozen
+/// track with a feel removed, and the removal undone — the track came back frozen before its
+/// feel did, its key did not match, and the undo was refused. Now it comes back unfrozen, its
+/// feel is put back, and it is frozen again under the same key, in one step.
+#[test]
+fn a_removed_frozen_track_with_a_feel_comes_back_frozen_with_it() {
+    let mut s = song();
+    let track = FreezeTarget::Track(s.drums);
+    s.bus.execute(swung(s.drums, 62), Origin::User).unwrap();
+    freeze(&mut s.bus, track);
+    let before = s.bus.project().clone();
+    s.bus
+        .execute(Command::RemoveTrack { id: s.drums }, Origin::User)
+        .unwrap();
+    assert!(s.bus.project().drum_feel.is_empty());
+    assert!(s.bus.undo().is_some(), "the removal undoes");
+    assert_eq!(
+        s.bus.project(),
+        &before,
+        "exactly as it was: frozen, with its feel"
+    );
+    assert_eq!(freeze::consistent(s.bus.project()), Ok(()));
+    assert!(s.bus.redo().is_some());
+    assert!(s.bus.project().track(s.drums).is_none());
+    assert!(s.bus.undo().is_some());
+    assert_eq!(s.bus.project(), &before);
 }

@@ -58,19 +58,28 @@ fn the_v103_fixture_opens_with_its_drum_feel_and_its_rudiments() {
     assert!(!r.is_empty());
     assert!(r.contains(&(tech::FLAM, 0)), "{r:?}");
     assert!(r.contains(&(tech::ROLL, 6)), "{r:?}");
-    assert!(r.iter().all(|x| *x == (tech::FLAM, 0) || *x == (tech::ROLL, 6)));
-    // Compiled, a flam is more strokes than notes, and the kit's track keeps its feel.
-    let s = Snapshot::compile(&p, 1);
-    let i = p.track_index(feel.track).unwrap();
-    let written = p.tracks[i]
-        .clips
+    assert!(r
         .iter()
-        .filter(|c| !c.muted && c.lane == 0)
-        .flat_map(|c| c.notes.iter())
-        .filter(|n| !n.muted)
-        .count();
-    let ons = s.tracks[i].events.iter().filter(|e| e.is_on()).count();
-    assert!(ons > written, "{ons} strokes from {written} notes");
+        .all(|x| *x == (tech::FLAM, 0) || *x == (tech::ROLL, 6)));
+    // Compiled, its rudiments are more strokes than the same notes played plain.
+    let i = p.track_index(feel.track).unwrap();
+    let ons = |p: &Project| {
+        Snapshot::compile(p, 1).tracks[i]
+            .events
+            .iter()
+            .filter(|e| e.is_on())
+            .count()
+    };
+    let mut plain = p.clone();
+    for n in plain.tracks[i]
+        .clips
+        .iter_mut()
+        .flat_map(|c| c.notes.iter_mut())
+    {
+        n.tech = None;
+    }
+    let (with, without) = (ons(&p), ons(&plain));
+    assert!(with > without, "{with} strokes, {without} played plain");
     // Saved and opened again: the same feel, the same techniques.
     let text = cantus_project::ProjectFile::wrap(p.clone(), "test")
         .unwrap()

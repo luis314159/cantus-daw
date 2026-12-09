@@ -791,7 +791,8 @@ fn a_tympanum_flam_sounds_when_play_starts_on_it_and_on_every_pass_of_a_loop() {
     // From the top: the figure starts its lead before the beat.
     let top = struck(&logged(&p, kind, Ticks::ZERO, 256, 2 * 24_000, None), 91);
     assert_eq!(top.len(), 1, "{top:?}");
-    assert!(top[0].abs_diff(beat - lead) <= 1, "{top:?}");
+    // To the tick the figure's start rounds to (a tick is 25 samples at 120 BPM).
+    assert!(top[0].abs_diff(beat - lead) <= 25, "{top:?}");
     // Play started on the note: the figure sounds at once (it was skipped).
     for block in [256, 37] {
         let on = struck(&logged(&p, kind, Ticks::beats(1), block, 24_000, None), 91);
@@ -813,7 +814,7 @@ fn a_tympanum_flam_sounds_when_play_starts_on_it_and_on_every_pass_of_a_loop() {
     };
     let got = passes(256);
     assert_eq!(got.len(), 3, "{got:?}");
-    assert!(got[0].abs_diff(beat - lead) <= 1);
+    assert!(got[0].abs_diff(beat - lead) <= 25, "{got:?}");
     assert_eq!(&got[1..], [3 * beat, 5 * beat], "every pass after the wrap");
     assert_eq!(got, passes(37), "block-size independent");
     // An edit while it plays (the snapshot sent again just after the figure sounded, before
@@ -908,7 +909,7 @@ fn cantus_graces_before_a_start_are_not_heard_and_its_stroke_is() {
     let lead = (0.030 * SR) as u64;
     assert_eq!(got.len(), 4, "{got:?}");
     assert!(
-        got[0].abs_diff(beat - lead) <= 2,
+        got[0].abs_diff(beat - lead) <= 25,
         "the grace on the way in {got:?}"
     );
     assert_eq!(
