@@ -24,6 +24,18 @@ use egui::{vec2, Pos2, Rect};
 /// Every tile of the Appearance page, at a screen `px` wide (1 080 tall… or as the width
 /// asks) and the interface at `zoom`, in `lang`.
 fn placed(px: (f32, f32), zoom: f32, lang: Locale) -> Vec<Placed> {
+    let (v, spill) = laid(px, zoom, lang);
+    // Nothing on the page runs past its right edge: not a tile, a choice, a note or a
+    // picture (egui widens the page's room for every row after one that does).
+    assert!(
+        spill <= 0.5,
+        "past the page by {spill:.1} pt at {px:?} {zoom} {lang:?}"
+    );
+    v
+}
+
+/// The tiles, and how far past the page's right edge the widest thing on it ran.
+fn laid(px: (f32, f32), zoom: f32, lang: Locale) -> (Vec<Placed>, f32) {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
         dir.path().join("settings.json"),
@@ -84,18 +96,12 @@ fn placed(px: (f32, f32), zoom: f32, lang: Locale) -> Vec<Placed> {
         "{px:?} at {zoom}, {lang:?}: {} tiles, spill {spill:.1} pt",
         v.len()
     );
-    // Nothing on the page runs past its right edge: not a tile, a choice, a note or a
-    // picture (egui widens the page's room for every row after one that does).
-    assert!(
-        spill <= 0.5,
-        "past the page by {spill:.1} pt at {px:?} {zoom} {lang:?}"
-    );
     assert!(
         (ctx.pixels_per_point() - zoom).abs() < 1e-3,
         "the interface at {zoom}, not {}",
         ctx.pixels_per_point()
     );
-    v
+    (v, spill)
 }
 
 /// A tile is inside the page from left to right; in a row that scrolls sideways, the row's
@@ -147,6 +153,8 @@ fn every_look_tile_lies_inside_the_appearance_page() {
                 "inserts.look.row",
                 "input_well.look",
                 "owner_look.clock",
+                "drum_look.grid", // r48:drum
+                "drum_look.notes",
             ] {
                 assert!(
                     v.iter().any(|p| p.key == key),
@@ -176,17 +184,53 @@ fn every_look_tile_lies_inside_the_appearance_page() {
     assert!(wrapped > 0, "on a narrow screen some row wraps");
 }
 
-/// A tile wider than the room there is (200 % on a 1 366-px screen leaves a page narrower
-/// than the widest tiles): its row scrolls sideways inside the page, nothing cut.
+/// r48:drum (ADR 0185; the owner, 2026-12-10: *every row of tiles*) — at the smallest
+/// window (960 x 600 px, `boot::MIN_SIZE`, at 200 %), which leaves the page less than a tile
+/// beside the labels' column, a row's name goes above its tiles and they stand one to a line, in both
+/// languages: nothing cut, and nothing left to scroll sideways where the page holds a tile.
+/// (Round 47's rule, replaced: there the row scrolled sideways in what the column left.)
 #[test]
-fn a_row_with_no_room_scrolls_inside_the_page() {
-    let v = placed((1366.0, 768.0), 2.0, Locale::Es);
-    assert!(
-        v.iter().any(|p| p.scrolls),
-        "a row scrolls sideways at 200 % on a 1 366-px screen"
-    );
-    let bad = cuts(&v);
-    assert!(bad.is_empty(), "tiles cut:\n{}", bad.join("\n"));
+fn on_a_narrow_page_a_rows_tiles_stand_under_its_name_one_to_a_line() {
+    for lang in [Locale::En, Locale::Es] {
+        // (Its rows of buttons, round 47's and before, run past so narrow a page: the rule
+        // here is the tiles'.)
+        let (v, _) = laid((960.0, 600.0), 2.0, lang);
+        let bad = cuts(&v);
+        assert!(bad.is_empty(), "{lang:?}: tiles cut:\n{}", bad.join("\n"));
+        // A tile wider than the whole page still scrolls sideways in its row.
+        assert!(v.iter().any(|p| p.scrolls), "{lang:?}: no row scrolls");
+        for key in ["drum_look.notes", "drum_look.grid", "look.fader"] {
+            let row: Vec<&Placed> = v.iter().filter(|p| p.key == key).collect();
+            assert!(row.len() >= 2, "{lang:?} {key}: {} tiles", row.len());
+            for w in row.windows(2) {
+                assert!(
+                    w[1].rect.top() >= w[0].rect.bottom(),
+                    "{lang:?} {key}: one to a line: {:?} {:?}",
+                    w[0].rect,
+                    w[1].rect
+                );
+            }
+            for p in &row {
+                // Under the name: the tiles start at the page's own left edge.
+                assert!(
+                    p.rect.left() - p.page.left() < 30.0,
+                    "{lang:?} {key}: {:?} in {:?}",
+                    p.rect,
+                    p.page
+                );
+                assert!(!p.scrolls, "{lang:?} {key}: a tile narrower than the page");
+            }
+        }
+    }
+}
+
+/// The rule itself: a tile that does not fit beside the names' column takes the row under
+/// its name; one that fits leaves it beside.
+#[test]
+fn a_row_goes_under_its_name_when_a_tile_does_not_fit_beside_it() {
+    assert!(appearance_preview::narrow(&[164.0, 164.0], 163.0));
+    assert!(!appearance_preview::narrow(&[164.0, 164.0], 164.0));
+    assert!(appearance_preview::narrow(&[164.0, 260.0], 200.0));
 }
 
 #[test]

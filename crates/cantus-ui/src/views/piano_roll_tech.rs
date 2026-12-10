@@ -62,6 +62,11 @@ pub struct RollPrefs {
     /// (`drum_grid_repeat::VEL_*`: as played, rising, falling).
     pub drum_repeat_gate: u8, // r47:drummer
     pub drum_repeat_vel: u8, // r47:drummer
+    /// r48:drum (ADR 0185) — the drum grid's look: 0 the calm rows, 1 round 47's
+    /// (`drum_grid_calm::CLASSIC`); and how the calm one colours its notes
+    /// (`kit::note_colours::NoteColours`, by its place in the settings' row).
+    pub drum_grid_look: u8, // r48:drum
+    pub drum_note_colours: u8, // r48:drum
 }
 
 /// r47:drummer — where the toolbar's *Repeat* field was last drawn (its card opens under it;
@@ -92,6 +97,8 @@ impl Default for RollPrefs {
             drum_repeat: 4,                                                  // r47:drummer
             drum_repeat_gate: 50,                                            // r47:drummer
             drum_repeat_vel: 0,                                              // r47:drummer
+            drum_grid_look: 0,                                               // r48:drum
+            drum_note_colours: crate::kit::note_colours::NoteColours::DEFAULT, // r48:drum
         }
     }
 }
@@ -630,21 +637,7 @@ pub fn toolbar(
     }
     // r47:drummer (ADR 0183) — note repeat on a kit: its rate, and its card.
     if prof.family == cantus_core::play_profile_inst::Family::Drums {
-        // The word rides in the value, not the caption: a folded bar drops captions, and a
-        // bare «1/16» beside the grid's would read as a second grid.
-        let rate = app.settings.roll.drum_repeat;
-        let value = if rate == 0 {
-            t("drummer.repeat.off")
-        } else {
-            crate::i18n::tf("drummer.repeat.value", &[("rate", &rate_words(rate))])
-        };
-        if let Some(r) = bar.field(ui, id.with("repeat"), None, &value, 96.0, || {
-            t("drummer.repeat.tip")
-        }) {
-            ui.ctx()
-                .data_mut(|d| d.insert_temp(egui::Id::new(REPEAT_FIELD), r.rect));
-            crate::views::drum_grid_repeat::field_card(app, &r); // r47:drummer
-        }
+        repeat_field(app, ui, bar, id); // r48:drum
     }
     if !prof
         .tools
@@ -668,6 +661,31 @@ pub fn toolbar(
                 }
             }
         });
+    }
+}
+
+/// r47:drummer — note repeat's field and its card (a function of its own since r48:drum: the
+/// calm grid's toolbar has it too).
+pub(super) fn repeat_field(
+    app: &mut crate::app::CantusApp,
+    ui: &mut egui::Ui,
+    bar: &mut super::super::clips_chrome::Toolbar,
+    id: egui::Id,
+) {
+    // The word rides in the value, not the caption: a folded bar drops captions, and a
+    // bare «1/16» beside the grid's would read as a second grid.
+    let rate = app.settings.roll.drum_repeat;
+    let value = if rate == 0 {
+        t("drummer.repeat.off")
+    } else {
+        crate::i18n::tf("drummer.repeat.value", &[("rate", &rate_words(rate))])
+    };
+    if let Some(r) = bar.field(ui, id.with("repeat"), None, &value, 96.0, || {
+        t("drummer.repeat.tip")
+    }) {
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(egui::Id::new(REPEAT_FIELD), r.rect));
+        crate::views::drum_grid_repeat::field_card(app, &r); // r47:drummer
     }
 }
 

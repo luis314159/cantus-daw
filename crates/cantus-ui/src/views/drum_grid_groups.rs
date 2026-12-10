@@ -137,6 +137,37 @@ pub fn order_of(kind: PieceKind) -> u16 {
     }
 }
 
+/// r48:drum (ADR 0185) — the family a piece of this order is of, as the function hue its
+/// notes take: the kick, the snare, the hi-hat, the toms, the cymbals, the rest.
+pub fn family(order: u16) -> crate::kit::tokens::Function {
+    use crate::kit::tokens::Function;
+    match order / 100 {
+        0 => Function::Source,
+        1 => Function::Space,
+        2 => Function::Tone,
+        3 | 4 => Function::Mod,
+        5..=8 => Function::Dynamics,
+        _ => Function::Output,
+    }
+}
+
+/// r48:drum — a key's family by General MIDI's kit.
+pub fn family_of_key(key: u8) -> crate::kit::tokens::Function {
+    family(order_of(pieces_of::gm_kind(key)))
+}
+
+/// r48:drum — the families of a kit's rows, one a key: its piece's, General MIDI's for a
+/// key no piece holds.
+pub fn families(track: &Track, keys: &[u8]) -> Vec<crate::kit::tokens::Function> {
+    let ps = pieces(track).unwrap_or_default();
+    keys.iter()
+        .map(|k| match ps.iter().find(|p| p.has(*k)) {
+            Some(p) => family(p.order),
+            None => family_of_key(*k),
+        })
+        .collect()
+}
+
 /// The grouped rows, top down, for the pieces `shown` (indices into `pieces`, in any order):
 /// sorted bottom up by their order and, within one order, by their main key (a lower tom
 /// lower), then turned top down. `unfolded` says whether a piece (by its id) is open.

@@ -37,7 +37,8 @@ pub(super) fn fold(app: &CantusApp, axis: Axis, clip: &Clip) -> Axis {
         pitches,
         names,
         pads: false,
-        groups: None, // r46:drum-song
+        groups: None,         // r46:drum-song
+        families: Vec::new(), // r48:drum
     }
 }
 
@@ -173,16 +174,7 @@ pub(super) fn toolbar(
     use crate::i18n::t;
     bar.divider(ui);
     let caption = t("notefx.key");
-    let name = crate::notefx_ui::key_name(app.project().key);
-    let field = bar.field(ui, id.with("key"), Some(&caption), &name, 96.0, || {
-        t("notefx.key.tip")
-    });
-    if let Some(r) = field.filter(|r| r.clicked()) {
-        app.notefx.key_menu = match app.notefx.key_menu {
-            Some(_) => None,
-            None => Some(r.rect),
-        };
-    }
+    key_field(app, ui, bar, id, Some(&caption), 96.0); // r48:drum
     let has_key = app.project().key.is_some();
     let switches: [(&str, &str, bool, f32); 3] = [
         (
@@ -213,6 +205,28 @@ pub(super) fn toolbar(
                 _ => app.notefx.snap = !app.notefx.snap,
             }
         }
+    }
+}
+
+/// The song's key as a field; a click opens its roots and scales. // r48:drum
+pub(super) fn key_field(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    bar: &mut super::Toolbar,
+    id: egui::Id,
+    caption: Option<&str>,
+    w: f32,
+) {
+    use crate::i18n::t;
+    let name = crate::notefx_ui::key_name(app.project().key);
+    let field = bar.field(ui, id.with("key"), caption, &name, w, || {
+        t("notefx.key.tip")
+    });
+    if let Some(r) = field.filter(|r| r.clicked()) {
+        app.notefx.key_menu = match app.notefx.key_menu {
+            Some(_) => None,
+            None => Some(r.rect),
+        };
     }
 }
 

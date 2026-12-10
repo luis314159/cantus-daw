@@ -235,10 +235,9 @@ pub fn tiles(
             vec2(pic.x.max(name_w), pic.y)
         })
         .collect();
-    ui.horizontal(|ui| {
-        w::row_label(ui, key, LABEL_W, 24.0);
+    labelled(ui, key, &pics, |ui, one| {
         ui.vertical(|ui| {
-            let room = laid(ui, key, &pics, &mut |ui, i, rect, resp| {
+            let room = laid(ui, key, &pics, one, &mut |ui, i, rect, resp| {
                 let c = &choices[i];
                 let resp =
                     super::hint::said_with(resp, || format!("{} \u{2014} {}", t(key), t(c.key)));
@@ -274,8 +273,49 @@ pub fn tiles(
     out
 }
 
-/// Lay a row's tiles (`pics`, their pictures at 100 %) in the column it is given: on as many
-/// lines as the page's width needs, in a sideways scroll when one tile is wider than all the
+/// r48:drum (ADR 0185; the owner, 2026-12-10) — whether a row of tiles this wide (points) goes
+/// under its name, one to a line: some tile does not fit the page beside the names' column.
+pub fn narrow(tiles: &[f32], beside: f32) -> bool {
+    tiles.iter().any(|w| *w > beside)
+}
+
+/// A row of tiles and its name: the name in the labels' column with the tiles at its right,
+/// or, on a page too narrow for a tile there, the name above and the tiles one to a line.
+/// `body` is told which. // r48:drum
+fn labelled<R>(
+    ui: &mut Ui,
+    key: &'static str,
+    pics: &[Vec2],
+    body: impl FnOnce(&mut Ui, bool) -> R,
+) -> R {
+    let k = Style::current().k;
+    let beside = room(ui) - LABEL_W * k - ui.spacing().item_spacing.x;
+    let widths: Vec<f32> = pics.iter().map(|p| p.x * k).collect();
+    if narrow(&widths, beside) {
+        ui.vertical(|ui| {
+            let w = room(ui);
+            let (rect, _) = ui.allocate_exact_size(vec2(w, 20.0 * k), Sense::hover());
+            let s = Style::current();
+            with_brush(ui.painter(), |b| {
+                let name = Text::key(key, Role::Label, s.t.text_dim)
+                    .align(Align2::LEFT_CENTER)
+                    .policy(Policy::Elide(Elide::End));
+                let _ = text::paint(b, rect, &name, s.tk());
+            });
+            body(ui, true)
+        })
+        .inner
+    } else {
+        ui.horizontal(|ui| {
+            w::row_label(ui, key, LABEL_W, 24.0);
+            body(ui, false)
+        })
+        .inner
+    }
+}
+
+/// Lay a row's tiles (`pics`, their pictures at 100 %) in the column it is given: `one` to a
+/// line (a narrow page), or on as many lines as the page's width needs, in a sideways scroll when one tile is wider than all the
 /// room there is. `each` allocates nothing: it answers and paints the tile laid at `rect`.
 /// Returns the room the page shows from the column's left (what the line under the tiles
 /// wraps at).
@@ -283,6 +323,7 @@ fn laid(
     ui: &mut Ui,
     key: &'static str,
     pics: &[Vec2],
+    one: bool,
     each: &mut dyn FnMut(&mut Ui, usize, Rect, egui::Response),
 ) -> f32 {
     let k = Style::current().k;
@@ -290,7 +331,11 @@ fn laid(
     let page = page_of(ui);
     let room = room(ui);
     let widths: Vec<f32> = pics.iter().map(|p| p.x * k).collect();
-    let lines = rows(&widths, GAP * k, room);
+    let lines = if one {
+        (0..widths.len()).map(|i| i..i + 1).collect() // r48:drum
+    } else {
+        rows(&widths, GAP * k, room)
+    };
     let scrolls = widths.iter().any(|w| *w > room);
     let mut lay = |ui: &mut Ui| {
         for line in lines.iter().cloned() {
@@ -549,61 +594,65 @@ pub fn knob_combos(
         LightLine::Fine2 => "owner_look.line.fine2",
     };
     let mut out = None;
-    ui.horizontal(|ui| {
-        w::row_label(ui, "owner_look.knob", LABEL_W, 24.0);
+    let names: Vec<String> = combos
+        .iter()
+        .map(|c| match c.line {
+            LightLine::None => t(finish_key(c.finish)),
+            l => format!("{} \u{b7} {}", t(finish_key(c.finish)), t(line_key(l))),
+        })
+        .collect();
+    let pics: Vec<Vec2> = names
+        .iter()
+        .map(|name| {
+            let name_w = text::measure(ui.ctx(), &Text::new(name, Role::Label, s.t.text), s.tk()).x
+                / k
+                + 12.0;
+            vec2(PIC.x.max(name_w), PIC.y)
+        })
+        .collect();
+    labelled(ui, "owner_look.knob", &pics, |ui, one| {
         ui.vertical(|ui| {
-            let names: Vec<String> = combos
-                .iter()
-                .map(|c| match c.line {
-                    LightLine::None => t(finish_key(c.finish)),
-                    l => format!("{} \u{b7} {}", t(finish_key(c.finish)), t(line_key(l))),
-                })
-                .collect();
-            let pics: Vec<Vec2> = names
-                .iter()
-                .map(|name| {
-                    let name_w =
-                        text::measure(ui.ctx(), &Text::new(name, Role::Label, s.t.text), s.tk()).x
-                            / k
-                            + 12.0;
-                    vec2(PIC.x.max(name_w), PIC.y)
-                })
-                .collect();
-            let room = laid(ui, "owner_look.knob", &pics, &mut |ui, i, rect, resp| {
-                let (c, name) = (combos[i], &names[i]);
-                let resp = super::hint::said_with(resp, || {
-                    format!("{} \u{2014} {name}", t("owner_look.knob"))
-                });
-                if resp.clicked() && c != now {
-                    out = Some(c);
-                }
-                let paint = move |p: &egui::Painter, r: Rect, s: &Style| {
-                    with_brush(p, |b| {
-                        let pal = super::mixer::look::Pal::of(s);
-                        b.rect(r, Fill::Solid(pal.surface));
-                        super::mixer::preview_knob(
-                            b,
-                            r.center(),
-                            s,
-                            16.0,
-                            super::mixer::PREVIEW_PAN,
-                            c,
-                            State::REST,
-                        );
-                    })
-                };
-                let st = State::of(&resp, c == now);
-                tile(
-                    ui.painter(),
-                    rect,
-                    pics[i],
-                    &s,
-                    st,
-                    &paint,
-                    name,
-                    c == default,
-                );
-            });
+            let room = laid(
+                ui,
+                "owner_look.knob",
+                &pics,
+                one,
+                &mut |ui, i, rect, resp| {
+                    let (c, name) = (combos[i], &names[i]);
+                    let resp = super::hint::said_with(resp, || {
+                        format!("{} \u{2014} {name}", t("owner_look.knob"))
+                    });
+                    if resp.clicked() && c != now {
+                        out = Some(c);
+                    }
+                    let paint = move |p: &egui::Painter, r: Rect, s: &Style| {
+                        with_brush(p, |b| {
+                            let pal = super::mixer::look::Pal::of(s);
+                            b.rect(r, Fill::Solid(pal.surface));
+                            super::mixer::preview_knob(
+                                b,
+                                r.center(),
+                                s,
+                                16.0,
+                                super::mixer::PREVIEW_PAN,
+                                c,
+                                State::REST,
+                            );
+                        })
+                    };
+                    let st = State::of(&resp, c == now);
+                    tile(
+                        ui.painter(),
+                        rect,
+                        pics[i],
+                        &s,
+                        st,
+                        &paint,
+                        name,
+                        c == default,
+                    );
+                },
+            );
             let note = if dark {
                 "owner_look.knob.note_dark"
             } else {

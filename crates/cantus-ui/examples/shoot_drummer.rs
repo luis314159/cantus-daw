@@ -5,8 +5,14 @@
 //! toolbar over a rising run it wrote (`repeat`), the hi-hat openness lane under the grid
 //! (in every roll scene), the rudiments in the score's sign (`look-b`, the setting's other
 //! choice), and Settings ▸ Appearance's row with its live preview (`setting`, both looks).
-//! Night and Paper, English and Spanish, at 100 % and 150 %; each shot with its map and
+//! Calm, Night and Paper, English and Spanish, at 100 % and 150 %; each shot with its map and
 //! ground for `tools/shots/check_displays.py`:
+//!
+//! r48:drum (ADR 0185) — the calm rows: the approved board's own groove with the hi-hat
+//! chosen (`board`), its other three note colourings (`board-accent`, `-neutral`,
+//! `-velocity`), round 47's grid (`classic`), the toolbar's "⋯" menu (`menu`), an unfolded
+//! snare over a muted kick, two hats selected (`open`), and Settings ▸ Appearance's two rows on a wide and on a narrow page
+//! (`look-wide`, `look-narrow`).
 //!
 //! `cargo run -p cantus-ui --example shoot_drummer -- <dir> [filter…]`.
 
@@ -28,7 +34,16 @@ mod studio;
 #[path = "shots_common/map.rs"]
 mod map;
 
-const SCENES: [&str; 6] = [
+const SCENES: [&str; 15] = [
+    "board",
+    "board-accent",
+    "board-neutral",
+    "board-velocity",
+    "classic",
+    "menu",
+    "open",
+    "look-wide",
+    "look-narrow",
     "grid",
     "row-card",
     "repeat",
@@ -43,7 +58,7 @@ fn main() {
     let filters: Vec<String> = args.collect();
     std::fs::create_dir_all(&dir).expect("output dir");
     for scene in SCENES {
-        for theme in ["night", "paper"] {
+        for theme in ["calm", "night", "paper"] {
             for lang in [Locale::En, Locale::Es] {
                 for zoom in [100u32, 150] {
                     let name = format!("{scene}-{theme}-{}-{zoom}", lang.code());
@@ -119,6 +134,82 @@ fn groove(scene: &str) -> Project {
     p
 }
 
+/// The approved board's groove (`docs/round48/design/drum-grid/A-final-*.png`): its notes, its
+/// velocities, step by step.
+fn board() -> Project {
+    let mut p = Project::new("Drums");
+    p.tempo_bpm = 96.0;
+    let mut t = p.make_track("Kit");
+    t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::AcousticDrums));
+    let mut c = p.make_clip("Groove", Ticks::ZERO, Ticks::beats(8));
+    let flam = || with(tech::FLAM, 0);
+    type Hit = (u8, i64, i64, u8, Option<NoteTech>);
+    let mut hits: Vec<Hit> = vec![
+        (49, 0, 2, 118, None),
+        (48, 26, 2, 104, flam()),
+        (45, 30, 1, 96, None),
+        (43, 31, 1, 92, None),
+        (46, 14, 2, 96, None),
+        (44, 28, 1, 100, None),
+        (44, 30, 1, 96, None),
+        (38, 4, 1, 112, flam()),
+        (40, 12, 1, 100, None),
+        (38, 15, 1, 46, None),
+        (38, 20, 1, 108, flam()),
+        (38, 28, 4, 90, with(tech::ROLL, 0)),
+    ];
+    for (s, v) in [
+        (0, 112u8),
+        (2, 70),
+        (4, 104),
+        (6, 72),
+        (8, 110),
+        (10, 66),
+        (12, 100),
+        (16, 112),
+        (18, 70),
+        (20, 104),
+        (22, 68),
+        (24, 108),
+        (26, 74),
+    ] {
+        hits.push((42, s, 1, v, None));
+    }
+    for (s, v) in [
+        (0, 120u8),
+        (6, 100),
+        (8, 110),
+        (16, 120),
+        (22, 96),
+        (24, 104),
+    ] {
+        hits.push((36, s, 1, v, None));
+    }
+    for (k, s, l, v, q) in hits {
+        let mut n = p.make_note(Ticks(S16 * s), Ticks(S16 * l), k, v);
+        n.tech = q;
+        c.notes.push(n);
+    }
+    c.notes.sort_by_key(|n| (n.start, n.pitch));
+    t.clips.push(c);
+    p.tracks.push(t);
+    p
+}
+
+/// The board's hi-hat curve (step, openness).
+const BOARD_HAT: [(f32, f32); 10] = [
+    (0.0, 0.08),
+    (14.0, 0.12),
+    (17.0, 0.9),
+    (20.0, 0.9),
+    (22.0, 0.15),
+    (25.0, 0.3),
+    (30.0, 0.32),
+    (31.0, 0.55),
+    (33.0, 0.55),
+    (36.0, 0.0),
+];
+
 /// The hi-hat's openness over the two bars (0 closed … 1 open), as points (beat, value).
 const OPENNESS: [(f32, f32); 10] = [
     (0.0, 0.08),
@@ -163,18 +254,28 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     cantus_ui::design::install_style(&ctx);
     let th = if theme == "paper" {
         cantus_ui::theme::default_light_theme()
+    } else if theme == "night" {
+        cantus_ui::theme::slate_lapis_night()
     } else {
         cantus_ui::theme::default_theme()
     };
     cantus_ui::theme::apply(&th, &ctx);
-    let mut p = groove(scene);
+    let on_board = scene.starts_with("board") || matches!(scene, "menu" | "open");
+    let mut p = if on_board { board() } else { groove(scene) };
     let track = p.tracks[0].id;
     p.tracks[0].clips[0].lanes = vec![ClipLane::new(
         LaneKind::Cc(OPENNESS_CC),
-        OPENNESS
-            .iter()
-            .map(|(b, v)| AutoPoint::new(Ticks((b * PPQ as f32) as i64), *v))
-            .collect(),
+        if on_board {
+            BOARD_HAT
+                .iter()
+                .map(|(st, v)| AutoPoint::new(Ticks((st * S16 as f32) as i64), *v))
+                .collect()
+        } else {
+            OPENNESS
+                .iter()
+                .map(|(b, v)| AutoPoint::new(Ticks((b * PPQ as f32) as i64), *v))
+                .collect()
+        },
     )];
     let mut app = CantusApp::from_parts(Some(p), EngineHandle::dummy(), false);
     let tmp = std::env::temp_dir().join("cantus-shoot-drummer");
@@ -184,6 +285,8 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     app.appearance_path = tmp.join("appearance.json");
     let (preset, mode) = if theme == "paper" {
         (cantus_ui::kit::appearance::DEFAULT_LIGHT, Mode::Light)
+    } else if theme == "night" {
+        ("slate_lapis_night", Mode::Dark)
     } else {
         (cantus_ui::kit::appearance::DEFAULT_DARK, Mode::Dark)
     };
@@ -204,8 +307,48 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     let c = app.project().tracks[0].clips[0].id;
     app.select_clip(track, c);
     app.focus_piano_roll();
+    if scene == "open" {
+        // r48:drum — every state at once: an unfolded piece, a muted row, notes selected.
+        use cantus_ui::views::{drum_grid_groups as gg, piano_roll as pr};
+        let t = app.project().track(track).unwrap();
+        let snare = gg::pieces(t)
+            .unwrap()
+            .into_iter()
+            .find(|p| p.has(38))
+            .unwrap();
+        gg::set_open(&mut app, track, &snare.id, true);
+        let axis = pr::axis_for(&app, track, c);
+        let kick = axis.lane_of(36).unwrap();
+        assert!(pr::calm::rows::toggle(
+            &mut app, &axis, kick, false, track, c
+        ));
+        let notes = &app.project().tracks[0].clips[0].notes;
+        app.selected_notes = notes
+            .iter()
+            .filter(|n| n.pitch == 42)
+            .take(2)
+            .map(|n| n.id)
+            .collect();
+    }
     app.piano_roll.vel_h = 150.0;
-    let size = if scene.starts_with("setting") {
+    // r48:drum — the board's: the hi-hat chosen, its lanes 188 points tall.
+    app.settings.roll.drum_grid_look = u8::from(scene == "classic");
+    app.settings.roll.drum_note_colours = match scene {
+        "board-accent" => 0,
+        "board-neutral" => 1,
+        "board-velocity" => 3,
+        _ => 2,
+    };
+    if on_board {
+        app.piano_roll.drum_row = Some((track, 42));
+        app.piano_roll.vel_h = 188.0;
+        app.settings.roll.drum_tech_look = 0;
+    }
+    let size = if scene == "look-wide" {
+        vec2(920.0, 300.0)
+    } else if scene == "look-narrow" {
+        vec2(360.0, 760.0)
+    } else if scene.starts_with("setting") {
         vec2(1100.0, 110.0)
     } else {
         vec2(1280.0, 820.0)
@@ -234,13 +377,26 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     let mut frame = 0;
     cantus_ui::raster::shoot_events(&ctx, size, zoom, 12, Some(path), click, |root| {
         frame += 1;
-        if frame == 2 && !scene.starts_with("setting") {
+        if frame == 2
+            && !scene.starts_with("setting")
+            && !scene.starts_with("look-w")
+            && !scene.starts_with("look-n")
+        {
             cantus_ui::views::piano_roll::fit_clip(&mut app, track, c);
         }
         egui::CentralPanel::default()
             .frame(egui::Frame::NONE)
             .show(root, |ui| {
-                if scene.starts_with("setting") {
+                if scene == "look-wide" || scene == "look-narrow" {
+                    // r48:drum — the page's own width, on the dialog's face.
+                    let s = cantus_ui::kit::Style::current();
+                    ui.painter().rect_filled(ui.max_rect(), 0.0, s.t.menu);
+                    let page = ui.max_rect().shrink2(vec2(24.0, 16.0));
+                    let mut page = ui.new_child(egui::UiBuilder::new().max_rect(page));
+                    cantus_ui::views::appearance_preview::within_page(&mut page, |ui| {
+                        cantus_ui::views::drum_grid_look::settings(&mut app, ui)
+                    });
+                } else if scene.starts_with("setting") {
                     let s = cantus_ui::kit::Style::current();
                     ui.painter().rect_filled(ui.max_rect(), 0.0, s.t.panel);
                     ui.add_space(30.0);
@@ -253,12 +409,22 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
             let g = app.piano_roll.grid_rect;
             let at = match scene {
                 "row-card" => app.piano_roll.point_of(42, 0.0).map(|p| {
-                    use cantus_ui::views::drum_grid_feel::{SWING_W, WIDTH};
-                    pos2(g.left() - WIDTH + SWING_W * 0.5, p.y)
+                    // r48:drum: the calm rows' one column.
+                    pos2(
+                        g.left() - cantus_ui::views::piano_roll::calm::FEEL_W * 0.5,
+                        p.y,
+                    )
                 }),
                 "repeat" => root.ctx().data(|d| {
                     d.get_temp::<egui::Rect>(egui::Id::new(
                         cantus_ui::views::piano_roll::tech::REPEAT_FIELD,
+                    ))
+                    .map(|r| r.center())
+                }),
+                // r48:drum
+                "menu" => root.ctx().data(|d| {
+                    d.get_temp::<egui::Rect>(egui::Id::new(
+                        cantus_ui::views::piano_roll::drum_bar::MORE_KEY,
                     ))
                     .map(|r| r.center())
                 }),
@@ -272,7 +438,7 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     // A card's shot judges the card: the topmost area and what was painted in it (the
     // words under an opaque card are covered, not colliding with it — the dialogs' way in
     // `shoot_clip_make`). The other scenes judge the whole screen.
-    let card = matches!(scene, "row-card" | "repeat")
+    let card = matches!(scene, "row-card" | "repeat" | "menu")
         .then(|| {
             ctx.memory(|m| {
                 m.areas()

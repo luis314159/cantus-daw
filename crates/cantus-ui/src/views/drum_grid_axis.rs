@@ -49,6 +49,11 @@ pub struct GLane {
     /// The marks of the strokes past the main one that the clip plays on a folded lane, in
     /// the piece's order: its key's legend.
     pub legend: Vec<String>,
+    /// r48:drum — those strokes' ids, beside their marks (the calm grid draws a glyph).
+    pub legend_ids: Vec<String>,
+    /// r48:drum — the piece's family (cymbals, toms, hi-hat, snare, kick, the rest): the
+    /// function hue its notes and its mark take.
+    pub family: crate::kit::tokens::Function,
     /// The piece's top lane: a line above it parts it from the piece over it.
     pub top: bool,
 }
@@ -193,14 +198,14 @@ pub fn axis(track: &Track, clip: &Clip, extra: &[u8], prefs: &RollPrefs) -> Opti
                 vec![stroke(i)],
             ),
         };
-        let legend = if kind == LaneKind::Folded {
+        let (legend, legend_ids) = if kind == LaneKind::Folded {
             strokes
                 .iter()
                 .filter(|s| s.index > 0 && used.binary_search(&s.key).is_ok())
-                .map(|s| s.mark.clone())
-                .collect()
+                .map(|s| (s.mark.clone(), s.id.clone()))
+                .unzip()
         } else {
-            Vec::new()
+            (Vec::new(), Vec::new())
         };
         pitches.push(pitch);
         names.push(name.clone());
@@ -210,6 +215,8 @@ pub fn axis(track: &Track, clip: &Clip, extra: &[u8], prefs: &RollPrefs) -> Opti
             keys: strokes.iter().map(|s| s.key).collect(),
             strokes,
             legend,
+            legend_ids,
+            family: super::family(p.order),
             top,
         });
     }

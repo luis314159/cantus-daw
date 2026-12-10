@@ -587,9 +587,14 @@ pub struct Toolbar {
 impl Toolbar {
     /// Take the strip at the top of `ui` and paint its ground.
     pub fn new(ui: &mut Ui) -> Toolbar {
+        Toolbar::tall(ui, TOOLBAR_H)
+    }
+
+    /// r48:drum — the strip `h` points tall (the calm drum grid's is 32).
+    pub fn tall(ui: &mut Ui, h: f32) -> Toolbar {
         let s = Style::current();
         let w = ui.available_width();
-        let (rect, _) = ui.allocate_exact_size(Vec2::new(w, s.s(TOOLBAR_H)), Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(w, s.s(h)), Sense::hover());
         // r39:el-views — dir-a's tool row: the surface, flat, a 1-px edge at its foot.
         kit::with_brush(ui.painter(), |b| {
             b.register(rect, "view_toolbar", GROUND_TOKENS, &[]);
@@ -939,6 +944,24 @@ impl Toolbar {
             .and_then(|r| r.inner)
     }
 
+    /// r48:drum — [`tools`](Self::tools) as its last fold draws it, whatever room there is:
+    /// the chosen tool and a chevron that lists them all.
+    pub fn one_tool(
+        &mut self,
+        ui: &mut Ui,
+        id: Id,
+        set: &[(Icon, &'static str)],
+        chosen: usize,
+        tip: impl Fn(usize) -> String,
+    ) -> Option<usize> {
+        let (fold, want) = (self.fold, self.want);
+        self.fold = fold::TOOLS;
+        let out = self.tools(ui, id, set, chosen, tip);
+        (self.fold, self.want) = (fold, want);
+        self.want([KEY + CHEVRON; fold::COUNT]);
+        out
+    }
+
     /// A key on the right end.
     pub fn key_right(
         &mut self,
@@ -1115,6 +1138,34 @@ impl Toolbar {
         // fix-ui (ADR 0175): the well is as wide as its word; a row too short drops the word
         // whole (the view's "⋯" menu offers it), never cuts it.
         let r = self.take_left(need.max(w.min(need)), 20.0)?;
+        Some(self.word_in(ui, r, id, word, tip))
+    }
+
+    /// r48:drum — [`word`](Self::word) at the right end.
+    pub fn word_right(
+        &mut self,
+        ui: &mut Ui,
+        id: Id,
+        word: &str,
+        tip: impl FnOnce() -> String,
+    ) -> Option<Response> {
+        let s = self.s;
+        let need =
+            text::measure(ui.ctx(), &Text::new(word, Role::Label, s.t.text), s.tk()).x / s.k + 16.0;
+        let r = self.take_right(need, 20.0)?;
+        Some(self.word_in(ui, r, id, word, tip))
+    }
+
+    /// A word's key in `r`. // r48:drum
+    fn word_in(
+        &self,
+        ui: &mut Ui,
+        r: Rect,
+        id: Id,
+        word: &str,
+        tip: impl FnOnce() -> String,
+    ) -> Response {
+        let s = self.s;
         let resp = sensed(ui, r, id, true);
         let st = State::of(&resp, false);
         let room = super::room::Room::of(&s.t);
@@ -1130,7 +1181,7 @@ impl Toolbar {
                 .policy(Policy::Elide(Elide::End));
             let _ = text::paint(b, r, &t, s.tk());
         });
-        Some(tipped(ui, resp, tip))
+        tipped(ui, resp, tip)
     }
 
     /// r39:lo-arrange — des-views' clip menu in the piano roll's head: a well (128 wide,

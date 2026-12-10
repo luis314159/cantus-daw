@@ -70,6 +70,19 @@ fn rows() -> Vec<Row> {
             distinct: 2,
             probe: |_| format!("{:?}", cantus_ui::scene::backend::current()),
         },
+        // r48:drum (ADR 0185) — the drum grid's look and its notes' colours.
+        Row {
+            label: "drum_look.grid",
+            choices: 2,
+            distinct: 2,
+            probe: |r| r.app.settings.roll.drum_grid_look.to_string(),
+        },
+        Row {
+            label: "drum_look.notes",
+            choices: 4,
+            distinct: 4,
+            probe: |r| r.app.settings.roll.drum_note_colours.to_string(),
+        },
         Row {
             label: "owner_look.maximise",
             choices: 2,
