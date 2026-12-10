@@ -199,12 +199,9 @@ pub fn axis(track: &Track, clip: &Clip, extra: &[u8], prefs: &RollPrefs) -> Opti
             ),
         };
         let (legend, legend_ids) = if kind == LaneKind::Folded {
-            // r48:drum — the foot last, as a drummer reads a hi-hat's: open, then its pedal.
-            let foot = |s: &&LaneStroke| s.id == "pedal";
-            let held = |s: &&LaneStroke| s.index > 0 && used.binary_search(&s.key).is_ok();
-            let hands = strokes.iter().filter(held).filter(|s| !foot(s));
-            hands
-                .chain(strokes.iter().filter(held).filter(foot))
+            strokes
+                .iter()
+                .filter(|s| s.index > 0 && used.binary_search(&s.key).is_ok())
                 .map(|s| (s.mark.clone(), s.id.clone()))
                 .unzip()
         } else {

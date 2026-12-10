@@ -292,7 +292,11 @@ fn header(
     let painted = text::paint(b, box_r, &tx, s.tk());
     if let (Some(p), Some(g)) = (painted, group) {
         let mut x = p.rect.right() + s.s(CHIP_GAP);
-        for (id, mark) in g.legend_ids.iter().zip(&g.legend) {
+        // The foot last, as a drummer reads a hi-hat's: open, then its pedal.
+        let foot = |id: &String| id == "pedal";
+        let marks = || g.legend_ids.iter().zip(&g.legend);
+        let hands = marks().filter(|(id, _)| !foot(id));
+        for (id, mark) in hands.chain(marks().filter(|(id, _)| foot(id))) {
             let cell = Rect::from_center_size(
                 pos2(x + s.s(CHIP * 0.5), cy),
                 vec2(s.s(CHIP), s.s(CHIP).min(r.height())),

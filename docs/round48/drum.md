@@ -23,7 +23,13 @@ BACKLOG §6o item 58. The specification: `docs/round48/design/drum-grid/`.
 the same groove, the hi-hat chosen, 1280 × 820 at 100 %. Before: `before-grid-*.png`.
 The colourings: `colours-calm.png`, `colours-paper.png`. Settings: `settings.png`.
 
-@@DIFF@@
+Share of the 1280 × 820 pixels that differ by more than 12 levels in a channel: **Calm 7.3 %,
+Night 9.1 %, Paper 6.4 %** — nearly all of it the vertical lines (the board's bar 1 stands two
+points to the right of the app's), the words' edges (the board's letters are Penpot's, the app's
+its own rasteriser's) and the toolbar's spacing. The display checker (ADR 0175) over 168 shots
+of the calm grid (three looks, English and Spanish, 100 % and 150 %): **nothing under 4.5:1,
+crossed, cut or colliding.** The classic look against the same shot before this round: see
+*Tests*.
 
 ### On purpose
 
@@ -93,7 +99,33 @@ The colourings: `colours-calm.png`, `colours-paper.png`. Settings: `settings.png
 
 ## Tests
 
-@@TESTS@@
+Windows, in this worktree's target, `cargo test -p cantus-ui` by name:
+
+| What | Passed / failed |
+|---|---|
+| `--lib` (the whole; `note_colours` 4 of them) | 778 / 0 (2 ignored) |
+| `drum_look` (new: the calm rows through `assemble` and the roll's `show`) | 7 / 0 (1 a measurement) |
+| `drummer_grid_ui` (round 47's; its column test now states the classic look, its other three run in the calm rows) | 4 / 0 |
+| `drum_grouped`, `roll_fix_ui`, `roll_views`, `drummer_e2e`, `drummer_record`, `drum_song_e2e`, `roll_techniques_e2e` (untouched) | 6, 32, 9, 3, 3, 6, 4 / 0 |
+| `appearance_tiles_fit` (its sideways-scroll test replaced by the owner's rule), `appearance_settings_e2e` (two rows added), `appearance_look`, `looks_e2e`, `owner_look_e2e`, `settings_scroll`, `themes_whole_words`, `themes_e2e` | 4, 1, 5, 5, 7, 2, 1, 4 / 0 |
+| `app_flows`, `agent_tools`, `clipboard`, `quick_gestures`, `notefx_flows`, `tab_staff_e2e`, `text_fields`, `mpe`, `score`, `views_nav` | 74, 14, 23, 23, 11, 3, 7, 6, 14, 5 / 0 |
+| `tympanum_e2e`, `tympanum_pick_e2e`, `tympanum_views_e2e`, `tympanum_words`, `pack_drums`, `pad_track_e2e` | 11, 2, 8, 2, 7, 1 / 0 |
+| `kit_lint`, `fx_lint`, `locale_isolation`, `ux_whole_words`, `button_words`, `frame_budget`, `slate_budget`, `views_budget`, `slate_window_golden` | all passed / 0 |
+
+- **Contrast**, all twenty-nine presets, every velocity, family and colouring, on and off the
+  chosen row: a note's edge ≥ 3:1 on the grid, a letter ≥ 4.5:1 on the note, the lanes' caps and
+  the headers' marks ≥ 3:1. The forty-two colours land on the approved values in the three looks,
+  ±2 a channel. (Paper's `velocity.soft` as approved is 2.3:1 on the grid: it is kept, and held
+  at 3:1 from velocity 50 up, where a note is drawn solid.) No theme had to keep the classic
+  drawing.
+- **A frame of the roll** (`drum_look -- --ignored`, the two looks timed by turns, the other
+  builder compiling beside it): calm rows against classic **0.6× at 20 notes, 0.7× at 320,
+  0.7× at 2 000** (0.4, 0.5 and 0.7 ms).
+- `cargo clippy` (`--lib`, the example and the four tests changed, `-D warnings`): clean.
+  `rustfmt --check` on every file changed.
+- **Round 47's grid is untouched**: the *Classic* look drawn now is, to the pixel, the shot taken
+  before this round, in the three looks (@@SAME@@).
+- Not run here (the integrator's): the whole suite, Linux.
 
 ## Left (the owner's eyes)
 
