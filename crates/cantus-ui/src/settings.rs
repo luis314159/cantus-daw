@@ -536,6 +536,7 @@ impl Settings {
         if self.arcus_finger_was.take() == Some(false) {
             self.arcus_stop = crate::scene::bowed_hold::StopShow::None;
         }
+        crate::views::owner_look_desk::settle(&mut self.look); // r48:desk
         self
     }
 

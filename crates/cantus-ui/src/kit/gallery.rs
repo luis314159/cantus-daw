@@ -253,7 +253,12 @@ pub fn paint_part(b: &mut Brush, rect: Rect, s: &Style, part: Part, st: State) {
                 Rect::from_center_size(c, Vec2::splat(54.0)),
                 Fill::Solid(ds.t.strip),
             );
-            let choice = super::knob_slate::KnobChoice::default_for(ds.t.dark);
+            // r48:desk — the sphere's own finishes (Calma, the default, is `knob_calm`'s).
+            let choice = if ds.t.dark {
+                super::knob_slate::KnobChoice::DARK_BEFORE_48
+            } else {
+                super::knob_slate::KnobChoice::LIGHT_BEFORE_48
+            };
             crate::views::mixer::preview_knob(b, c, &ds, 13.0, pan, choice, st);
         }
         Part::Knob(size) => {

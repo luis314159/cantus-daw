@@ -1,0 +1,114 @@
+//! The desk's look choices (round 48, ADR 0184): **Track colour** («Color de pista»), how
+//! strongly the mixer's bodies, the arrangement's headers and the rack's keys wear their
+//! track's colour. This machine's, in `settings.json` (`look.desk`), never the project's.
+//! The painters read it from [`crate::kit::desk_tokens::track_colour`].
+
+use super::owner_look::LookSettings;
+use crate::kit::desk_tokens::{self, TrackColour};
+use crate::kit::knob_slate::KnobChoice;
+use serde::{Deserialize, Serialize};
+
+/// The round whose defaults a settings file was last brought to.
+const ROUND: u32 = 48;
+
+/// The desk's choices.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DeskLook {
+    /// The round whose defaults this file knows ([`settle`]); 0 in a file from before 48.
+    pub since: u32,
+    pub track_colour: TrackColour,
+}
+
+impl Default for DeskLook {
+    fn default() -> Self {
+        DeskLook {
+            since: ROUND,
+            track_colour: TrackColour::default(),
+        }
+    }
+}
+
+impl DeskLook {
+    /// What a settings file from before round 48 holds: nothing of the desk's.
+    pub fn before() -> DeskLook {
+        DeskLook {
+            since: 0,
+            ..DeskLook::default()
+        }
+    }
+}
+
+/// Bring a settings file from before round 48 to its defaults: a kind of theme whose knobs
+/// were the default of rounds 45–47 wears Calma, today's; a finish the user changed stays.
+/// (The old file writes the default by value, so one picked again by hand reads the same.)
+pub fn settle(look: &mut LookSettings) {
+    if look.desk.since >= ROUND {
+        return;
+    }
+    if look.knobs_dark == KnobChoice::DARK_BEFORE_48 {
+        look.knobs_dark = KnobChoice::DARK_DEFAULT;
+    }
+    if look.knobs_light == KnobChoice::LIGHT_BEFORE_48 {
+        look.knobs_light = KnobChoice::LIGHT_DEFAULT;
+    }
+    look.desk.since = ROUND;
+}
+
+/// Hand the painters the choices (from `owner_look::publish`).
+pub fn publish(d: DeskLook) {
+    desk_tokens::set_track_colour(d.track_colour);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kit::knob_slate::{KnobFinish, LightLine};
+    use crate::settings::Settings;
+
+    fn load(json: &str) -> LookSettings {
+        serde_json::from_str::<Settings>(json)
+            .expect("the file loads")
+            .migrated()
+            .look
+    }
+
+    /// A settings file of beta.22 that never touched the knobs opens on Calma and a 10 %
+    /// track colour; one that chose its finish keeps it; and once settled, choosing the old
+    /// default again stays chosen.
+    #[test]
+    fn a_file_from_before_round_48_takes_the_new_defaults_and_keeps_a_choice() {
+        let old = r#"{"look": {"mute_on": "Grey",
+            "knobs_light": {"finish": "Crisp", "line": "Fine1"},
+            "knobs_dark": {"finish": "Glow", "line": "None"}}}"#;
+        let l = load(old);
+        assert_eq!(l.knobs_dark, KnobChoice::CALM);
+        assert_eq!(l.knobs_light, KnobChoice::CALM);
+        assert_eq!(l.desk, DeskLook::default());
+        assert_eq!(l.desk.track_colour, TrackColour::Soft);
+        assert_eq!(l.mute_on, super::super::owner_look::MuteOn::Grey, "kept");
+
+        let chosen = load(
+            r#"{"look": {"knobs_light": {"finish": "Glow", "line": "Fine2"},
+                "knobs_dark": {"finish": "Crisp", "line": "None"}}}"#,
+        );
+        assert_eq!(chosen.knobs_light.finish, KnobFinish::Glow);
+        assert_eq!(chosen.knobs_light.line, LightLine::Fine2);
+        assert_eq!(chosen.knobs_dark.finish, KnobFinish::Crisp);
+
+        let mut again = l.clone();
+        again.knobs_dark = KnobChoice::DARK_BEFORE_48;
+        again.desk.track_colour = TrackColour::Strong;
+        let mut s = Settings::default();
+        s.look = again.clone();
+        let text = serde_json::to_string(&s).expect("written");
+        assert_eq!(
+            load(&text),
+            again,
+            "a choice of today's survives a round trip"
+        );
+        // No look at all, or no file: today's defaults.
+        assert_eq!(load("{}"), LookSettings::default());
+        assert_eq!(LookSettings::default().knobs_dark, KnobChoice::CALM);
+    }
+}

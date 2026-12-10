@@ -119,12 +119,14 @@ pub mod cable;
 pub mod cap;
 pub mod cell;
 pub mod chrome;
+pub mod desk_tokens; // r48:desk — the desk's tokens, from any theme (ADR 0184)
 pub mod dialog; // r39:el-controls
 pub mod drive_sign; // r39:el-controls
 pub mod fader;
 pub mod fader_slate; // r39:el-controls
 pub mod glyph_rest_data; // r39:el-controls
 pub mod knob;
+pub mod knob_calm; // r48:desk — the calm knob and the plain mini one
 pub mod knob_slate; // r39:el-controls
 pub mod lcd;
 pub mod led;
@@ -134,6 +136,7 @@ pub mod mark;
 pub mod menu;
 pub mod menu_slate; // r39:el-controls
 pub mod meter;
+pub mod oklab; // r48:desk
 pub mod segmented;
 pub mod shell;
 pub mod skin;

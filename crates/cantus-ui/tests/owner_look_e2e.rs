@@ -653,7 +653,7 @@ fn clips_wear_their_tracks_colour_as_strongly_as_the_setting_says() {
 /// r45:polish (ADR 0175 §3–4) — the looks round 45 made settings, chosen with a click on
 /// their words, kept across a restart: *Beside the graph* for the units' tags (the original
 /// the default), and the mixer's knobs — *Knob style* and *Line round the light*, the owner's
-/// defaults Crisp with Fine 1 on a light theme and Glow alone on a dark one; the rows set the
+/// default Calma on both since round 48 (ADR 0184); the rows set the
 /// kind of theme in use, the other kind keeps its own; the knob painter reads them.
 #[test]
 fn round_45s_looks_beside_the_graph_and_the_knobs_are_chosen_and_kept() {
@@ -671,6 +671,7 @@ fn round_45s_looks_beside_the_graph_and_the_knobs_are_chosen_and_kept() {
         "read at start"
     );
     assert_eq!(knob_slate::choice(true), KnobChoice::DARK_DEFAULT);
+    assert_eq!(knob_slate::choice(true), KnobChoice::CALM, "r48:desk");
     r.choose("Beside the graph");
     assert_eq!(r.app.settings.look.display_tags, TagPlace::Beside);
     assert_eq!(
@@ -702,7 +703,7 @@ fn round_45s_looks_beside_the_graph_and_the_knobs_are_chosen_and_kept() {
     r.choose("Glow · Fine 1 · very soft"); // r45:looks
     let light = KnobChoice {
         finish: KnobFinish::Glow,
-        ..KnobChoice::LIGHT_DEFAULT
+        line: LightLine::Fine1, // r48:desk
     };
     assert_eq!(r.app.settings.look.knobs(false), light);
     assert_eq!(

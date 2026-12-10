@@ -1,0 +1,997 @@
+//! The desk's tokens (round 48, ADR 0184): every colour the approved desk — the mixer, the
+//! channel rack, the arrangement's headers and clips — paints with beyond the theme's own,
+//! **derived from the theme by formula**, never written per theme. The owner approved the
+//! values in three looks (Slate Lapis Calm, Intense and Paper: `tests/data/desk_approved.txt`, the
+//! 215 of `docs/round48/design/desk-tokens.md`); the formulas are those of
+//! `docs/round48/design/scripts/desk_tokens.py` and `amber_rule.py`, so every other theme,
+//! shipped or a user's, gets its own by the same rules. `tests/desk_tokens.rs` holds both:
+//! the approved values, and 4.5:1 for words and 3:1 for marks in every preset.
+//!
+//! - [`of`] gives a theme's [`Desk`], kept per theme: nothing is mixed per frame.
+//! - [`Desk::track`] gives a track colour's [`Track`] (a family's, or any colour a user
+//!   gave a track), kept per colour.
+//! - [`Desk::face`] and [`Desk::key`] are what a strip, a header and a rack key wear at the
+//!   user's *Track colour* ([`track_colour`]): the one place that choice is read.
+
+use super::color::{contrast, mix, opaque, Hsl, EXTREMES};
+use super::oklab::{fit, oklch};
+use super::Tokens;
+use egui::Color32;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+const BLACK: Color32 = EXTREMES[0];
+const WHITE: Color32 = EXTREMES[1];
+
+/// A struct of colours whose fields have the design's token names.
+macro_rules! colours {
+    ($(#[$sd:meta])* $name:ident { $($(#[$d:meta])* $f:ident $key:literal,)* }) => {
+        $(#[$sd])*
+        #[derive(Copy, Clone, Debug, PartialEq)]
+        pub struct $name { $($(#[$d])* pub $f: Color32,)* }
+
+        impl $name {
+            /// Every token's name and colour, in order.
+            pub fn each(&self) -> impl Iterator<Item = (&'static str, Color32)> {
+                [$(($key, self.$f),)*].into_iter()
+            }
+
+            /// The colour of the token named `key`.
+            pub fn get(&self, key: &str) -> Option<Color32> {
+                match key { $($key => Some(self.$f),)* _ => None }
+            }
+        }
+    };
+}
+
+colours! {
+    /// The tokens that belong to no track colour. Names as the design's, less `desk.`.
+    Plain {
+        // The calm knob.
+        /// The rounded plate a strip's knob sits on.
+        plate "plate",
+        /// The socket line round the knob: its value's track.
+        socket "socket",
+        socket_disabled "socket_disabled",
+        /// The socket's lower lip, in the light.
+        socket_lip "socket_lip",
+        /// The whole track, under the hand.
+        track_hover "track_hover",
+        knob_top "knob.top",
+        knob_foot "knob.foot",
+        knob_body "knob.body",
+        knob_top_hover "knob.top_hover",
+        knob_foot_hover "knob.foot_hover",
+        knob_body_disabled "knob.body_disabled",
+        knob_edge "knob.edge",
+        knob_edge_disabled "knob.edge_disabled",
+        knob_shadow "knob.shadow",
+        pointer_rest "pointer.rest",
+        pointer_disabled "pointer.disabled",
+        pointer_auto "pointer.auto",
+        /// The pointer under the hand (the theme's text, 3:1 on the body).
+        pointer_hot "pointer.hot",
+        /// The lit value, 3:1 on the plate.
+        arc "arc",
+        arc_auto "arc_auto",
+        /// A modulator's swing and dot, 3:1 on the plate, a strip and the panel.
+        modulated "modulated",
+        // The plain mini knob, on the rack's panel and on a strip.
+        mini_panel_top "mini.panel.top",
+        mini_panel_foot "mini.panel.foot",
+        mini_panel_body "mini.panel.body",
+        mini_panel_arc_hover "mini.panel.arc_hover",
+        mini_panel_disabled "mini.panel.disabled",
+        mini_panel_pointer "mini.panel.pointer",
+        mini_strip_top "mini.strip.top",
+        mini_strip_foot "mini.strip.foot",
+        mini_strip_body "mini.strip.body",
+        mini_strip_arc_hover "mini.strip.arc_hover",
+        mini_strip_disabled "mini.strip.disabled",
+        mini_strip_pointer "mini.strip.pointer",
+        mini_edge "mini.edge",
+        /// The lit value of a mini knob: the accent at 3:1 on the panel and on a strip.
+        mini_arc "mini.arc",
+        mini_arc_auto "mini.arc_auto",
+        // Strips and headers.
+        /// A hovered header at «Track colour» 0 %.
+        strip_hover "strip.hover",
+        /// The secondary ink on the families' 18 % bodies, on selected ones, on 26 % ones
+        /// (a track's own colour has its own: [`Track`]).
+        ink_t18 "strip.ink_t18",
+        ink_sel "strip.ink_sel",
+        ink_t26 "strip.ink_t26",
+        /// The 3-pt level bar in an arrangement header.
+        meter_header "meter.header",
+        badge_solo "badge.solo",
+        badge_auto "badge.auto",
+        /// The letter on a lit badge.
+        badge_ink "badge.ink",
+        led_modulation "led.modulation",
+        // The rack.
+        rack_number "rack.number",
+        rack_number_ink "rack.number_ink",
+        rack_tree "rack.tree",
+        step_lit "rack.step.lit",
+        step_edge "rack.step.edge",
+        playing "rack.playing",
+        lane "rack.lane",
+        lane_base "rack.lane_base",
+        lane_low "rack.lane_low",
+        hit_base "rack.hit_base",
+        key_plain_top "rack.key.plain.top",
+        key_plain_foot "rack.key.plain.foot",
+        key_plain_sub "rack.key.plain.sub",
+        key_plain_ink "rack.key.plain.ink",
+        // The arrangement's clips and grid.
+        clip_muted_body "clip.muted.body",
+        clip_muted_name "clip.muted.name",
+        clip_muted_ink "clip.muted.ink",
+        clip_muted_note "clip.muted.note",
+        clip_auto_body "clip.auto.body",
+        clip_auto_fill "clip.auto.fill",
+        clip_auto_fill2 "clip.auto.fill2",
+        clip_auto_line "clip.auto.line",
+        clip_auto_ink "clip.auto.ink",
+        arr_beat "arr.beat",
+        arr_phrase "arr.phrase",
+        arr_ghost "arr.ghost",
+        arr_snap "arr.snap",
+    }
+}
+
+colours! {
+    /// The tokens of one track colour. Names as the design's, less `desk.` and the family
+    /// (`desk.strip.tone.t10` is `strip.t10` of the tone family's colour).
+    Track {
+        /// A strip's or a header's body: at rest at «Track colour» 10 %.
+        t10 "strip.t10",
+        /// Hovered at 10 %; at rest at 18 %.
+        t18 "strip.t18",
+        /// Hovered at 18 %.
+        t26 "strip.t26",
+        t10_sel "strip.t10_sel",
+        t18_sel "strip.t18_sel",
+        /// The secondary ink on each of those (4.5:1).
+        ink_t10 "strip.ink_t10",
+        ink_t18 "strip.ink_t18",
+        ink_t26 "strip.ink_t26",
+        ink_t10_sel "strip.ink_t10_sel",
+        ink_t18_sel "strip.ink_t18_sel",
+        /// A rack row's raised key: its face, its foot, its words.
+        key_top "rack.key.top",
+        key_foot "rack.key.foot",
+        key_ink "rack.key.ink",
+        key_top18 "rack.key.top18",
+        key_foot18 "rack.key.foot18",
+        key_ink18 "rack.key.ink18",
+        /// A selected row's key.
+        key_lit "rack.key.lit",
+        key_lit_ink "rack.key.lit_ink",
+        key_lit18 "rack.key.lit18",
+        key_lit18_ink "rack.key.lit18_ink",
+        /// A kit's pad's key.
+        key_sub "rack.key.sub",
+        key_sub_ink "rack.key.sub_ink",
+        key_sub18 "rack.key.sub18",
+        key_sub18_ink "rack.key.sub18_ink",
+        /// The off steps of the even beats.
+        beat "rack.beat",
+        band "rack.band",
+        clip_body "clip.body",
+        clip_name "clip.name",
+        clip_ink "clip.ink",
+        clip_note "clip.note",
+        clip_seam "clip.seam",
+        /// A kit's lanes keep one hue and step its lightness.
+        clip_body_up "clip.body_up",
+        clip_body_down "clip.body_down",
+        clip_muted_body "clip.muted_body",
+        clip_muted_name "clip.muted_name",
+        clip_muted_ink "clip.muted_ink",
+        clip_muted_note "clip.muted_note",
+    }
+}
+
+/// The families, as the design names them, in the order of [`In::hues`].
+const FAMILIES: [&str; 6] = [
+    "dynamics",
+    "modulation",
+    "tone",
+    "space",
+    "source",
+    "output",
+];
+/// The cool ones: what an amber body is as light and as strong as.
+const COOL: [usize; 4] = [1, 2, 3, 4];
+
+/// The theme's colours the desk's tokens are made from: what [`of`] is kept by.
+#[derive(Copy, Clone, PartialEq)]
+struct In {
+    dark: bool,
+    strip: Color32,
+    strip_selected: Color32,
+    panel: Color32,
+    well: Color32,
+    inner: Color32,
+    light: Color32,
+    text: Color32,
+    dim: Color32,
+    accent: Color32,
+    auto: Color32,
+    modulated: Color32,
+    disabled: Color32,
+    lane: Color32,
+    odd: Color32,
+    lit: Color32,
+    even_lit: Color32,
+    beat: Color32,
+    edge: Color32,
+    tint: Color32,
+    primary_ink: Color32,
+    meter: Color32,
+    led: Color32,
+    hues: [Color32; 6],
+}
+
+impl In {
+    fn of(t: &Tokens) -> In {
+        In {
+            dark: t.dark,
+            strip: opaque(t.strip),
+            strip_selected: opaque(t.strip_selected),
+            panel: opaque(t.panel),
+            well: opaque(t.well),
+            inner: opaque(t.inner_shadow),
+            light: opaque(t.light),
+            text: opaque(t.text),
+            dim: opaque(t.text_dim),
+            accent: opaque(t.highlight),
+            auto: opaque(t.auto),
+            modulated: opaque(t.modulated),
+            disabled: opaque(t.disabled),
+            lane: opaque(t.ink),
+            odd: opaque(t.step_odd),
+            lit: opaque(t.step_odd_lit),
+            even_lit: opaque(t.step_even_lit),
+            beat: opaque(t.grid_strong),
+            edge: opaque(t.edge),
+            tint: t.selection_tint,
+            primary_ink: opaque(t.primary_ink),
+            meter: opaque(t.meter_low),
+            led: opaque(t.led),
+            hues: [
+                opaque(t.hue_dynamics),
+                opaque(t.hue_mod),
+                opaque(t.hue_tone),
+                opaque(t.hue_space),
+                opaque(t.hue_source),
+                opaque(t.hue_output),
+            ],
+        }
+    }
+
+    /// Where an ink goes to read better: the light on a dark theme, the text on a light one.
+    fn up(&self) -> Color32 {
+        if self.dark {
+            self.light
+        } else {
+            self.text
+        }
+    }
+
+    /// The same, all the way: white or black.
+    fn extreme(&self) -> Color32 {
+        if self.dark {
+            WHITE
+        } else {
+            BLACK
+        }
+    }
+
+    /// Of two shares, the dark theme's or the light one's.
+    fn pick(&self, dark: f32, light: f32) -> f32 {
+        if self.dark {
+            dark
+        } else {
+            light
+        }
+    }
+
+    /// The selection's tint and its share; a theme whose tint is clear selects in the
+    /// accent at Slate's 18 %.
+    fn sel(&self) -> (Color32, f32) {
+        if self.tint.a() == 0 {
+            (self.accent, 0.18)
+        } else {
+            (opaque(self.tint), self.tint.a() as f32 / 255.0)
+        }
+    }
+
+    /// A word's ink on a coloured face, 4.5:1 — the theme's, lifted; else the dark one.
+    fn ink_on(&self, face: Color32) -> Color32 {
+        let x = toward(
+            self.text,
+            &[face],
+            4.5,
+            if self.dark { self.light } else { BLACK },
+        );
+        if contrast(x, face) >= 4.5 {
+            return x;
+        }
+        ensure(
+            if self.dark {
+                self.primary_ink
+            } else {
+                self.text
+            },
+            &[face],
+            4.5,
+            BLACK,
+        )
+    }
+}
+
+/// The least contrast of `c` on `grounds`.
+fn least(c: Color32, grounds: &[Color32]) -> f32 {
+    grounds
+        .iter()
+        .map(|g| contrast(c, *g))
+        .fold(f32::MAX, f32::min)
+}
+
+/// `c` mixed toward `to`, a hundredth at a time, until it reads `need`:1 on every ground;
+/// all the way when nothing before does.
+fn toward(c: Color32, grounds: &[Color32], need: f32, to: Color32) -> Color32 {
+    (0..=100)
+        .map(|i| mix(c, to, i as f32 / 100.0))
+        .find(|x| least(*x, grounds) >= need)
+        .unwrap_or(to)
+}
+
+/// [`toward`], and where that cannot get there (a mid-tone theme of a user's), the other
+/// way; failing both, the one of black and white that reads better.
+fn ensure(c: Color32, grounds: &[Color32], need: f32, to: Color32) -> Color32 {
+    let there = toward(c, grounds, need, to);
+    if least(there, grounds) >= need {
+        return there;
+    }
+    let other = if super::color::luminance(to) > 0.5 {
+        BLACK
+    } else {
+        WHITE
+    };
+    let back = toward(c, grounds, need, other);
+    if least(back, grounds) >= need || least(back, grounds) > least(there, grounds) {
+        back
+    } else {
+        there
+    }
+}
+
+/// A red, orange, amber or yellow: mixed into a slate it goes grey, so its tints are made
+/// in its own hue instead ([`Warm`]; the kit's amber, the owner, 2026-12-10).
+fn is_warm(hue: Color32) -> bool {
+    let h = Hsl::of(hue);
+    h.h <= 70.0 && h.s > 0.1
+}
+
+/// The parts a hue tints, in one order: the strip's three, the key's face, foot and pad,
+/// and the same at 18 %.
+const PARTS: usize = 9;
+const T10: usize = 0;
+const T18: usize = 1;
+const T26: usize = 2;
+const TOP: usize = 3;
+const FOOT: usize = 4;
+const SUB: usize = 5;
+const TOP18: usize = 6;
+const FOOT18: usize = 7;
+const SUB18: usize = 8;
+
+/// The parts of a cool hue: the strip and the panel mixed toward it.
+fn cool_parts(i: &In, hue: Color32) -> [Color32; PARTS] {
+    let strip = |w: f32| mix(i.strip, hue, w);
+    let row = |w: f32| mix(i.panel, hue, w);
+    let foot = |top: Color32, w: f32| {
+        if i.dark {
+            row(w)
+        } else {
+            mix(top, i.inner, 0.35)
+        }
+    };
+    let (top, top18) = (row(0.34), row(0.42));
+    [
+        strip(i.pick(0.10, 0.08)),
+        strip(0.18),
+        strip(0.26),
+        top,
+        foot(top, 0.24),
+        row(0.17),
+        top18,
+        foot(top18, 0.32),
+        row(0.25),
+    ]
+}
+
+/// The off step of an even beat in a hue, every lit step still 3:1 on it.
+fn cool_beat(i: &In, lits: &[Color32], hue: Color32) -> Color32 {
+    let plain = mix(i.odd, hue, i.pick(0.16, 0.12));
+    let c = toward(plain, lits, 3.0, if i.dark { i.inner } else { WHITE });
+    if least(c, lits) >= 3.0 {
+        c
+    } else {
+        plain
+    }
+}
+
+/// A body selected: its own colour lifted, no blue in it (the outline carries the accent).
+/// On a dark theme to the lightness the selection's tint would give it; on a light one 0.05
+/// lighter than at rest, so it parts from the hover, which is darker.
+fn selected(i: &In, body: Color32) -> Color32 {
+    let [l, c, h] = oklch(body);
+    let (tint, a) = i.sel();
+    let l = if i.dark {
+        oklch(mix(body, tint, a))[0]
+    } else {
+        l + 0.05
+    };
+    fit(l, c, h)
+}
+
+/// The ambers' rule (`amber_rule.py`): for each part the mean OKLab lightness and chroma
+/// of the cool families' colour, worn in the warm hue's own angle. On a dark theme the
+/// chroma is capped at Slate Lapis Calm's, because a saturated strip inflates it.
+#[derive(Copy, Clone)]
+struct Warm {
+    parts: [(f32, f32); PARTS],
+    /// The lightness of a selected body, at 10 % and 18 % (dark themes).
+    sel: [f32; 2],
+    beat: f32,
+}
+
+/// Calm's chroma of each part, the cap on a dark theme.
+const CAP: [f32; PARTS] = [
+    0.035, 0.041, 0.048, 0.056, 0.047, 0.041, 0.063, 0.054, 0.048,
+];
+
+impl Warm {
+    fn of(i: &In, lits: &[Color32]) -> Warm {
+        let n = COOL.len() as f32;
+        let mut parts = [(0.0f32, 0.0f32); PARTS];
+        let (mut sel, mut beat) = ([0.0f32; 2], 0.0f32);
+        for f in COOL {
+            let hue = i.hues[f];
+            let own = cool_parts(i, hue);
+            for (sum, c) in parts.iter_mut().zip(own) {
+                let [l, c, _] = oklch(c);
+                sum.0 += l / n;
+                sum.1 += c / n;
+            }
+            for (s, k) in sel.iter_mut().zip([T10, T18]) {
+                *s += oklch(selected(i, own[k]))[0] / n;
+            }
+            beat += oklch(cool_beat(i, lits, hue))[0] / n;
+        }
+        if i.dark {
+            for (p, cap) in parts.iter_mut().zip(CAP) {
+                p.1 = p.1.min(cap);
+            }
+        }
+        Warm { parts, sel, beat }
+    }
+
+    fn parts(&self, hue: Color32) -> [Color32; PARTS] {
+        let h = oklch(hue)[2];
+        self.parts.map(|(l, c)| fit(l, c, h))
+    }
+
+    /// The warm off step: the cool ones' lightness, three quarters of the pads' keys'
+    /// chroma, moved until every lit step reads 3:1 on it.
+    fn beat(&self, i: &In, lits: &[Color32], hue: Color32) -> Color32 {
+        let (h, c) = (oklch(hue)[2], self.parts[SUB].1 * 0.75);
+        let mut l = self.beat;
+        for _ in 0..250 {
+            let x = fit(l, c, h);
+            if least(x, lits) >= 3.0 {
+                return x;
+            }
+            l = (l + if i.dark { -0.002 } else { 0.002 }).clamp(0.0, 1.0);
+        }
+        fit(self.beat, c, h)
+    }
+
+    fn selected(&self, i: &In, body: Color32, which: usize) -> Color32 {
+        if !i.dark {
+            return selected(i, body);
+        }
+        let [_, c, h] = oklch(body);
+        fit(self.sel[which], c, h)
+    }
+}
+
+impl Plain {
+    fn of(i: &In, warm: &Warm, lits: &[Color32; 2], slit: Color32) -> Plain {
+        let dark = i.dark;
+        let plate = mix(i.strip, i.well, i.pick(0.40, 0.55));
+        let socket = mix(plate, i.inner, 0.65);
+        let (top, foot) = if dark {
+            (mix(i.strip, i.light, 0.13), mix(i.strip, i.inner, 0.30))
+        } else {
+            (WHITE, mix(i.strip, i.inner, 0.12))
+        };
+        let body = mix(top, foot, 0.5);
+        let body_disabled = mix(i.strip, plate, 0.5);
+        let edge = if dark {
+            i.inner
+        } else {
+            mix(i.inner, i.text, 0.30)
+        };
+        let up = i.up();
+        let arc = ensure(i.accent, &[plate], 3.0, up);
+        let arc_auto = ensure(i.auto, &[plate], 3.0, up);
+        let mini = |bg: Color32| {
+            let (top, foot) = if dark {
+                (mix(bg, i.light, 0.10), mix(bg, i.inner, 0.45))
+            } else {
+                (WHITE, mix(bg, i.inner, 0.15))
+            };
+            let body = mix(top, foot, 0.5);
+            let hover = ensure(mix(i.dim, bg, 0.25), &[bg], 3.0, up);
+            let pointer = ensure(i.text, &[body], 3.0, up);
+            (top, foot, body, hover, mix(bg, i.inner, 0.15), pointer)
+        };
+        let (mp, ms) = (mini(i.panel), mini(i.strip));
+        // Every body a strip or a header can wear, for what must read on all of them.
+        let mut fam = [[BLACK; PARTS]; 6];
+        let mut sel = [[BLACK; 2]; 6];
+        for (f, hue) in i.hues.into_iter().enumerate() {
+            let w = is_warm(hue);
+            fam[f] = if w {
+                warm.parts(hue)
+            } else {
+                cool_parts(i, hue)
+            };
+            for (n, k) in [T10, T18].into_iter().enumerate() {
+                sel[f][n] = if w {
+                    warm.selected(i, fam[f][k], n)
+                } else {
+                    selected(i, fam[f][k])
+                };
+            }
+        }
+        let lifted = |grounds: &mut dyn Iterator<Item = Color32>| {
+            grounds.fold(i.dim, |ink, g| ensure(ink, &[g], 4.5, up))
+        };
+        let ink_t18 = lifted(&mut fam.iter().map(|p| p[T18]));
+        let ink_sel = lifted(&mut sel.iter().flatten().copied());
+        let ink_t26 = lifted(&mut fam.iter().map(|p| p[T26]));
+        let mut grounds: Vec<Color32> = fam
+            .iter()
+            .flat_map(|p| [p[T10], p[T18], p[T26]])
+            .chain(sel.iter().flatten().copied())
+            .collect();
+        grounds.extend([i.strip, i.strip_selected]);
+        // A mark's colour: the theme's own until it reads 3:1 on every body — and the
+        // letter on it 4.5:1.
+        let mark = |c: Color32, ink: Option<Color32>| {
+            (0..=100)
+                .map(|n| mix(c, i.extreme(), n as f32 / 100.0))
+                .find(|x| least(*x, &grounds) >= 3.0 && ink.is_none_or(|k| contrast(k, *x) >= 4.5))
+        };
+        let (badge_ink, solo, auto) = [i.primary_ink, BLACK, WHITE]
+            .into_iter()
+            .find_map(|k| Some((k, mark(i.led, Some(k))?, mark(i.auto, Some(k))?)))
+            .unwrap_or((i.primary_ink, i.led, i.auto));
+        // The rack.
+        let row = i.panel;
+        let number = mix(row, i.well, 0.45);
+        let lane = mix(row, i.accent, 0.07);
+        let [_, rc, rh] = oklch(row);
+        let plain_key = |k: usize| {
+            let l = COOL
+                .iter()
+                .map(|&f| oklch(cool_parts(i, i.hues[f])[k])[0])
+                .sum::<f32>()
+                / COOL.len() as f32;
+            fit(l, rc, rh)
+        };
+        let (kt, kf, ks) = (plain_key(TOP), plain_key(FOOT), plain_key(SUB));
+        // The arrangement.
+        let muted = mix(i.lane, i.disabled, i.pick(0.16, 0.10));
+        let muted_name = mix(i.lane, i.disabled, i.pick(0.30, 0.22));
+        let auto_body = mix(i.lane, i.auto, i.pick(0.16, 0.10));
+        let auto_line = ensure(i.auto, &[auto_body], 3.0, i.extreme());
+        Plain {
+            plate,
+            socket,
+            socket_disabled: mix(plate, i.inner, 0.30),
+            socket_lip: mix(plate, i.light, i.pick(0.10, 0.50)),
+            track_hover: mix(socket, i.dim, 0.45),
+            knob_top: top,
+            knob_foot: foot,
+            knob_body: body,
+            knob_top_hover: mix(top, i.light, 0.06),
+            knob_foot_hover: mix(foot, i.light, 0.06),
+            knob_body_disabled: body_disabled,
+            knob_edge: edge,
+            knob_edge_disabled: mix(edge, plate, 0.5),
+            knob_shadow: i.inner,
+            pointer_rest: ensure(mix(body, i.text, 0.45), &[body], 3.0, i.text),
+            pointer_disabled: ensure(i.disabled, &[body_disabled], 3.0, i.text),
+            pointer_auto: ensure(i.auto, &[body], 3.0, up),
+            pointer_hot: ensure(i.text, &[body], 3.0, up),
+            arc,
+            arc_auto,
+            modulated: ensure(i.modulated, &[plate, i.strip, i.panel], 3.0, i.extreme()),
+            mini_panel_top: mp.0,
+            mini_panel_foot: mp.1,
+            mini_panel_body: mp.2,
+            mini_panel_arc_hover: mp.3,
+            mini_panel_disabled: mp.4,
+            mini_panel_pointer: mp.5,
+            mini_strip_top: ms.0,
+            mini_strip_foot: ms.1,
+            mini_strip_body: ms.2,
+            mini_strip_arc_hover: ms.3,
+            mini_strip_disabled: ms.4,
+            mini_strip_pointer: ms.5,
+            mini_edge: edge,
+            mini_arc: ensure(arc, &[i.panel, i.strip], 3.0, up),
+            mini_arc_auto: ensure(arc_auto, &[i.panel, i.strip], 3.0, up),
+            strip_hover: mix(i.strip, i.strip_selected, 0.5),
+            ink_t18,
+            ink_sel,
+            ink_t26,
+            meter_header: mark(i.meter, None).unwrap_or(i.meter),
+            badge_solo: solo,
+            badge_auto: auto,
+            badge_ink,
+            led_modulation: mark(i.hues[1], None).unwrap_or(i.hues[1]),
+            rack_number: number,
+            rack_number_ink: ensure(i.dim, &[number], 4.5, i.text),
+            rack_tree: mix(row, i.dim, 0.45),
+            step_lit: slit,
+            step_edge: if dark { i.even_lit } else { lits[0] },
+            playing: mix(row, i.accent, 0.06),
+            lane,
+            lane_base: toward(mix(lane, i.dim, 0.35), &[lane], 1.5, i.dim),
+            lane_low: ensure(mix(slit, lane, 0.35), &[lane], 3.0, i.extreme()),
+            hit_base: mix(row, i.hues[0], 0.18),
+            key_plain_top: kt,
+            key_plain_foot: kf,
+            key_plain_sub: ks,
+            key_plain_ink: ensure(i.text, &[kt, kf, ks], 4.5, i.extreme()),
+            clip_muted_body: muted,
+            clip_muted_name: muted_name,
+            clip_muted_ink: i.ink_on(muted_name),
+            clip_muted_note: ensure(i.disabled, &[muted], 3.0, i.extreme()),
+            clip_auto_body: auto_body,
+            clip_auto_fill: mix(auto_body, i.auto, 0.30),
+            clip_auto_fill2: mix(auto_body, auto_line, 0.20),
+            clip_auto_line: auto_line,
+            clip_auto_ink: i.ink_on(auto_body),
+            arr_beat: mix(i.lane, i.beat, 0.40),
+            arr_phrase: mix(i.lane, if dark { WHITE } else { i.text }, 0.025),
+            arr_ghost: mix(i.lane, i.edge, 0.50),
+            arr_snap: mix(i.lane, i.accent, 0.60),
+        }
+    }
+}
+
+impl Track {
+    fn of(i: &In, p: &Plain, warm: &Warm, lits: &[Color32; 2], hue: Color32) -> Track {
+        let w = is_warm(hue);
+        let k = if w {
+            warm.parts(hue)
+        } else {
+            cool_parts(i, hue)
+        };
+        let sel = |n: usize, part: usize| {
+            if w {
+                warm.selected(i, k[part], n)
+            } else {
+                selected(i, k[part])
+            }
+        };
+        let (t10_sel, t18_sel) = (sel(0, T10), sel(1, T18));
+        let up = i.up();
+        let words = |ink: Color32, on: &[Color32]| ensure(ink, on, 4.5, up);
+        let key = |on: &[Color32]| ensure(i.text, on, 4.5, i.extreme());
+        let beat = if w {
+            warm.beat(i, lits, hue)
+        } else {
+            cool_beat(i, lits, hue)
+        };
+        let (lit, lit18) = (mix(k[TOP], WHITE, 0.08), mix(k[TOP18], WHITE, 0.08));
+        let body = mix(i.lane, hue, i.pick(0.30, 0.14));
+        let name = mix(i.lane, hue, i.pick(0.50, 0.30));
+        let note = ensure(
+            if i.dark { mix(hue, WHITE, 0.35) } else { hue },
+            &[body],
+            3.0,
+            i.extreme(),
+        );
+        let muted_body = mix(p.clip_muted_body, body, 0.30);
+        let muted_name = mix(p.clip_muted_name, name, 0.30);
+        Track {
+            t10: k[T10],
+            t18: k[T18],
+            t26: k[T26],
+            t10_sel,
+            t18_sel,
+            ink_t10: words(i.dim, &[k[T10]]),
+            ink_t18: words(p.ink_t18, &[k[T18]]),
+            ink_t26: words(p.ink_t26, &[k[T26]]),
+            ink_t10_sel: words(p.ink_sel, &[t10_sel]),
+            ink_t18_sel: words(p.ink_sel, &[t18_sel]),
+            key_top: k[TOP],
+            key_foot: k[FOOT],
+            key_ink: key(&[k[TOP], k[FOOT]]),
+            key_top18: k[TOP18],
+            key_foot18: k[FOOT18],
+            key_ink18: key(&[k[TOP18], k[FOOT18]]),
+            key_lit: lit,
+            key_lit_ink: i.ink_on(lit),
+            key_lit18: lit18,
+            key_lit18_ink: i.ink_on(lit18),
+            key_sub: k[SUB],
+            key_sub_ink: key(&[k[SUB]]),
+            key_sub18: k[SUB18],
+            key_sub18_ink: key(&[k[SUB18]]),
+            beat,
+            band: mix(i.panel, beat, 0.45),
+            clip_body: body,
+            clip_name: name,
+            clip_ink: i.ink_on(name),
+            clip_note: note,
+            clip_seam: mix(body, i.text, 0.20),
+            clip_body_up: mix(body, WHITE, 0.08),
+            clip_body_down: mix(body, BLACK, i.pick(0.10, 0.06)),
+            clip_muted_body: muted_body,
+            clip_muted_name: muted_name,
+            clip_muted_ink: ensure(p.clip_muted_ink, &[muted_name], 4.5, i.extreme()),
+            clip_muted_note: ensure(p.clip_muted_note, &[muted_body], 3.0, i.extreme()),
+        }
+    }
+}
+
+/// A theme's desk: its plain tokens (the [`Desk`] derefs to them) and its tracks'.
+pub struct Desk {
+    plain: Plain,
+    from: In,
+    warm: Warm,
+    lits: [Color32; 2],
+    tracks: RefCell<Vec<(Color32, Track)>>,
+}
+
+impl std::ops::Deref for Desk {
+    type Target = Plain;
+    fn deref(&self) -> &Plain {
+        &self.plain
+    }
+}
+
+thread_local! {
+    static DESKS: RefCell<Vec<Rc<Desk>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// The desk of the theme `t`, made once per theme (a lookup by its colours after that).
+pub fn of(t: &Tokens) -> Rc<Desk> {
+    let from = In::of(t);
+    DESKS.with(|d| {
+        let mut d = d.borrow_mut();
+        if let Some(desk) = d.iter().find(|x| x.from == from) {
+            return desk.clone();
+        }
+        // The themes on show at once: the window's, its floats', a preview or two.
+        if d.len() >= 8 {
+            d.remove(0);
+        }
+        let desk = Rc::new(Desk::new(from));
+        d.push(desk.clone());
+        desk
+    })
+}
+
+impl Desk {
+    fn new(i: In) -> Desk {
+        let lit = if i.dark {
+            ensure(i.lit, &[i.odd], 3.0, i.light)
+        } else {
+            ensure(i.lit, &[i.odd], 3.0, BLACK)
+        };
+        // A light theme's lit step: toward the off step until about 3.8:1 (its top edge
+        // keeps the theme's own).
+        let slit = if i.dark {
+            lit
+        } else {
+            (0..60)
+                .map(|n| mix(lit, i.odd, n as f32 / 100.0))
+                .take_while(|c| contrast(*c, i.odd) >= 3.8)
+                .last()
+                .unwrap_or(lit)
+        };
+        let lits = [lit, slit];
+        let warm = Warm::of(&i, &lits);
+        Desk {
+            plain: Plain::of(&i, &warm, &lits, slit),
+            from: i,
+            warm,
+            lits,
+            tracks: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// The tokens that belong to no track colour.
+    pub fn plain(&self) -> &Plain {
+        &self.plain
+    }
+
+    /// The tokens of a track colour, made once per colour. Give it the colour the track's
+    /// marks wear ([`super::color::track_mark`]), as the views do.
+    pub fn track(&self, hue: Color32) -> Track {
+        let hue = opaque(hue);
+        let mut v = self.tracks.borrow_mut();
+        if let Some((_, t)) = v.iter().find(|(h, _)| *h == hue) {
+            return *t;
+        }
+        let t = Track::of(&self.from, &self.plain, &self.warm, &self.lits, hue);
+        if v.len() >= 256 {
+            v.clear();
+        }
+        v.push((hue, t));
+        t
+    }
+
+    /// The colour of a design token by its name (`desk.plate`, `desk.strip.tone.t10`), the
+    /// families' at the theme's function hues: what the tests hold to the approved values.
+    pub fn named(&self, name: &str) -> Option<Color32> {
+        let name = name.strip_prefix("desk.")?;
+        if let Some(c) = self.plain.get(name) {
+            return Some(c);
+        }
+        let f = FAMILIES
+            .iter()
+            .position(|f| name.split('.').any(|seg| seg == *f))?;
+        let part: Vec<&str> = name.split('.').filter(|seg| *seg != FAMILIES[f]).collect();
+        self.track(self.from.hues[f]).get(&part.join("."))
+    }
+
+    /// What a strip's body or a track's header wears, `hue` its track's colour (`None`: a
+    /// strip without one), under the user's *Track colour* as `level` says
+    /// ([`track_colour`]). A selected one also takes a 1-pt outline in the theme's
+    /// highlight, and no tint of the accent.
+    pub fn face(&self, hue: Option<Color32>, level: TrackColour, touch: Touch) -> Face {
+        let i = &self.from;
+        let face = |fill: Color32, ink: Color32| Face {
+            fill,
+            ink,
+            text: ensure(i.text, &[fill], 4.5, i.extreme()),
+        };
+        let Some(t) = hue
+            .filter(|_| level != TrackColour::Band)
+            .map(|h| self.track(h))
+        else {
+            let fill = match touch {
+                Touch::Rest => i.strip,
+                Touch::Hover => self.strip_hover,
+                Touch::Selected => i.strip_selected,
+            };
+            return face(fill, ensure(i.dim, &[fill], 4.5, i.up()));
+        };
+        let (fill, ink) = match (level, touch) {
+            (TrackColour::Strong, Touch::Rest) => (t.t18, t.ink_t18),
+            (TrackColour::Strong, Touch::Hover) => (t.t26, t.ink_t26),
+            (TrackColour::Strong, Touch::Selected) => (t.t18_sel, t.ink_t18_sel),
+            (_, Touch::Rest) => (t.t10, t.ink_t10),
+            (_, Touch::Hover) => (t.t18, t.ink_t18),
+            (_, Touch::Selected) => (t.t10_sel, t.ink_t10_sel),
+        };
+        face(fill, ink)
+    }
+
+    /// What a channel-rack row's raised key wears (`pad`: a kit's pad's), in its channel's
+    /// colour `hue`, under the user's *Track colour* as `level` says. **The rack's only use
+    /// of that choice** — the rows stay plain (ADR 0184 §5; the owner may change it).
+    pub fn key(&self, hue: Color32, level: TrackColour, pad: bool, selected: bool) -> KeyFace {
+        let t = self.track(hue);
+        let k = |top, foot, ink| KeyFace { top, foot, ink };
+        match (level, pad, selected) {
+            (TrackColour::Band, pad, selected) => {
+                let top = if pad {
+                    self.key_plain_sub
+                } else {
+                    self.key_plain_top
+                };
+                if selected {
+                    let lit = mix(top, WHITE, 0.08);
+                    k(lit, self.key_plain_foot, self.from.ink_on(lit))
+                } else {
+                    k(top, self.key_plain_foot, self.key_plain_ink)
+                }
+            }
+            (TrackColour::Soft, true, false) => k(t.key_sub, t.key_foot, t.key_sub_ink),
+            (TrackColour::Soft, true, true) => {
+                let lit = mix(t.key_sub, WHITE, 0.08);
+                k(lit, t.key_foot, self.from.ink_on(lit))
+            }
+            (TrackColour::Soft, false, false) => k(t.key_top, t.key_foot, t.key_ink),
+            (TrackColour::Soft, false, true) => k(t.key_lit, t.key_foot, t.key_lit_ink),
+            (TrackColour::Strong, true, false) => k(t.key_sub18, t.key_foot18, t.key_sub18_ink),
+            (TrackColour::Strong, true, true) => {
+                let lit = mix(t.key_sub18, WHITE, 0.08);
+                k(lit, t.key_foot18, self.from.ink_on(lit))
+            }
+            (TrackColour::Strong, false, false) => k(t.key_top18, t.key_foot18, t.key_ink18),
+            (TrackColour::Strong, false, true) => k(t.key_lit18, t.key_foot18, t.key_lit18_ink),
+        }
+    }
+}
+
+/// How a strip or a header is met.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum Touch {
+    Rest,
+    Hover,
+    Selected,
+}
+
+/// A strip's body or a header: its fill, its secondary ink and its text (4.5:1 each).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Face {
+    pub fill: Color32,
+    pub ink: Color32,
+    pub text: Color32,
+}
+
+/// A rack row's raised key: its face, its darker foot line, its words.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct KeyFace {
+    pub top: Color32,
+    pub foot: Color32,
+    pub ink: Color32,
+}
+
+/// The user's *Track colour* («Color de pista», Settings ▸ Appearance; the owner,
+/// 2026-12-10): how strongly the mixer's bodies, the arrangement's headers and the rack's
+/// keys wear their track's colour.
+#[derive(
+    Copy, Clone, Debug, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize,
+)]
+pub enum TrackColour {
+    /// 0 %: only the band (a strip's head, a header's edge).
+    Band,
+    /// 10 % (8 % on a light theme): **the default**.
+    #[default]
+    Soft,
+    /// 18 %.
+    Strong,
+}
+
+impl TrackColour {
+    pub const ALL: [TrackColour; 3] = [TrackColour::Band, TrackColour::Soft, TrackColour::Strong];
+}
+
+thread_local! {
+    static TRACK_COLOUR: Cell<TrackColour> = const { Cell::new(TrackColour::Soft) };
+}
+
+/// The user's *Track colour* now (the painting thread's copy, set when the settings apply).
+pub fn track_colour() -> TrackColour {
+    TRACK_COLOUR.with(|c| c.get())
+}
+
+/// Set the painting thread's *Track colour* (from the settings).
+pub fn set_track_colour(c: TrackColour) {
+    TRACK_COLOUR.with(|x| x.set(c));
+}
+
+/// Run `f` with the *Track colour* at `c` on this thread, then put back what was there (a
+/// preview's tile, a test).
+pub fn with_track_colour<R>(c: TrackColour, f: impl FnOnce() -> R) -> R {
+    let was = TRACK_COLOUR.with(|x| x.replace(c));
+    let out = f();
+    TRACK_COLOUR.with(|x| x.set(was));
+    out
+}

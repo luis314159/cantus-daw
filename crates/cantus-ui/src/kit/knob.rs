@@ -301,6 +301,14 @@ pub fn paint_live(
 /// Paint a knob centred on `c`. The part covers a square of the ring's diameter (plus
 /// 3 pt per modulation ring).
 pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>) {
+    if super::knob_slate::calm_coming(&s.t)
+        || (look.size == KnobSize::Mini && super::knob_calm::mini_now(&s.t).is_some())
+    {
+        // r48:desk — a calm knob neither grows nor takes the accent under the hand: its
+        // socket fits its plate, and the boards draw its hover themselves (ADR 0184).
+        paint_in(b, c, s, st, look);
+        return;
+    }
     paint_in(b, c, &under_hand(s, st), st, look)
 }
 

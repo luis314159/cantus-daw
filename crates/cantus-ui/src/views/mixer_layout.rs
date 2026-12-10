@@ -544,16 +544,25 @@ pub struct Wants {
     pub band: f32,
 }
 
+/// What a short desk gives up inside its rows.
+#[derive(Copy, Clone, Debug, PartialEq, Default)]
+struct Short {
+    /// The insert list is one summary line.
+    folded: bool,
+    /// r48:desk — the pan knob has no plate, and a row as high as before round 48.
+    bare: bool,
+}
+
 /// The height of a row in `mode` (des-mixer's table, README "Rows"), 0 for a row the mode
 /// does not have. The fader is flexible (0 here).
-fn fixed(r: Row, mode: WidthMode, folded: bool, band: f32) -> f32 {
+fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
     use WidthMode::*;
     match (r, mode) {
         (Row::Number, Compact) => 112.0,
         (Row::Number, Wide) => 36.0,
         (Row::Number, Xl) => 44.0,
         (Row::Chain, Compact) => 10.0,
-        (Row::Chain, _) if folded => INSERTS_FOLDED,
+        (Row::Chain, _) if short.folded => INSERTS_FOLDED,
         (Row::Chain, Wide) => 68.0,
         (Row::Chain, Xl) => 94.0,
         (Row::Eq, Wide) => 22.0,
@@ -562,9 +571,13 @@ fn fixed(r: Row, mode: WidthMode, folded: bool, band: f32) -> f32 {
         // pan's one larger knob in its socket a row of 32, the mute and solo keys 20 (the desk keeps its rows at 288).
         (Row::PhaseSwap, Wide) => 20.0,
         (Row::PhaseSwap, Xl) => 24.0,
-        (Row::Pan, Compact) => 22.0,
-        (Row::Pan, Wide) => 32.0,
-        (Row::Pan, Xl) => 40.0,
+        // r48:desk — the knob's plate (board 3: Ø20 in 37, Ø28 in 47); Large its value under.
+        (Row::Pan, Compact) if short.bare => 22.0,
+        (Row::Pan, Wide) if short.bare => 32.0,
+        (Row::Pan, Xl) if short.bare => 40.0,
+        (Row::Pan, Compact) => 37.0,
+        (Row::Pan, Wide) => 47.0,
+        (Row::Pan, Xl) => 61.0,
         (Row::MuteSolo, Compact) => 48.0,
         (Row::MuteSolo, Wide) => 20.0,
         (Row::MuteSolo, Xl) => 24.0,
@@ -645,14 +658,15 @@ impl Fit {
 }
 
 /// The order rows give way in when the desk is short (des-mixer, "When the desk is
-/// short"): the EQ, the polarity row, the inserts fold to one line, the sends, the level,
-/// the output. Then the desk scrolls. The cable band stays: since round 39 it shows only
+/// short"): the EQ, the polarity row, the inserts fold to one line, the sends, the pan knob's
+/// plate, the level, the output. Then the desk scrolls. The cable band stays: since round 39 it shows only
 /// when asked for (the header's Cables key), and then it is what was asked for.
-const DROPS: [Drop; 6] = [
+const DROPS: [Drop; 7] = [
     Drop::Off(Row::Eq),
     Drop::Off(Row::PhaseSwap),
     Drop::Fold,
     Drop::Off(Row::SendList),
+    Drop::Bare, // r48:desk
     Drop::Off(Row::Readout),
     Drop::Off(Row::Output),
 ];
@@ -661,6 +675,8 @@ const DROPS: [Drop; 6] = [
 enum Drop {
     Off(Row),
     Fold,
+    /// r48:desk — the pan knob's plate.
+    Bare,
 }
 
 /// Lay the rows out in `avail` points of height. `shown` is the Rows menu's switches and
@@ -669,7 +685,7 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
     let band = wants.band.clamp(BAND, BAND_DEEPEST);
     let mut on = shown;
     for r in Row::ALL {
-        if fixed(r, mode, false, band) == 0.0 && r != Row::Fader {
+        if fixed(r, mode, Short::default(), band) == 0.0 && r != Row::Fader {
             on.set(r, false);
         }
     }
@@ -687,24 +703,25 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
     } else {
         GAP
     };
-    let mut folded = false;
-    let need = |on: RowSet, folded: bool| -> f32 {
+    let mut short = Short::default();
+    let need = |on: RowSet, short: Short| -> f32 {
         let (mut sum, mut n) = (0.0f32, 0usize);
         for r in ORDER.iter().filter(|r| on.has(**r)) {
-            sum += fixed(*r, mode, folded, band);
+            sum += fixed(*r, mode, short, band);
             n += 1;
         }
         sum + gap * n.saturating_sub(1) as f32 + 2.0 * OVERHANG + fader_min(mode) + FOOT
     };
     let mut dropped = 0;
-    while need(on, folded) > avail && dropped < DROPS.len() {
+    while need(on, short) > avail && dropped < DROPS.len() {
         match DROPS[dropped] {
             Drop::Off(r) => on.set(r, false),
-            Drop::Fold => folded = mode != WidthMode::Compact && on.has(Row::Chain),
+            Drop::Fold => short.folded = mode != WidthMode::Compact && on.has(Row::Chain),
+            Drop::Bare => short.bare = true,
         }
         dropped += 1;
     }
-    let minimum = need(on, folded);
+    let minimum = need(on, short);
     let scrolls = minimum > avail + 0.5;
     let height = avail.max(minimum);
     let travel = (fader_min(mode) + height - minimum).min(FADER_MAX.max(fader_min(mode)));
@@ -721,7 +738,7 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
         first = false;
         let h = match r {
             Row::Fader => travel + 2.0 * OVERHANG,
-            _ => fixed(r, mode, folded, band),
+            _ => fixed(r, mode, short, band),
         };
         rows[r.index()] = Some((y, y + h));
         y += h;
@@ -738,7 +755,7 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
             0
         },
         band: if on.has(Row::Cables) { band } else { 0.0 },
-        folded,
+        folded: short.folded,
     }
 }
 
@@ -765,7 +782,7 @@ mod tests {
             (Row::Chain, 68.0),
             (Row::Eq, 22.0),
             (Row::PhaseSwap, 20.0),
-            (Row::Pan, 32.0),
+            (Row::Pan, 47.0),
             (Row::MuteSolo, 20.0),
             (Row::Readout, 16.0),
             (Row::SendList, 28.0),
@@ -818,9 +835,9 @@ mod tests {
     /// sends and socket leave and the inserts fold), then it scrolls.
     #[test]
     fn a_short_desk_drops_rows_in_des_mixers_order_then_scrolls() {
-        // Option C's 24-pt keys: Wide holds every row from 460 (was 440).
-        let tall = fit_at(460.0, WidthMode::Wide);
-        assert_eq!(tall.dropped, 0, "Wide at 460: nothing leaves");
+        // Option C's 24-pt keys: Wide held every row from 460; round 48's plate, from 475.
+        let tall = fit_at(475.0, WidthMode::Wide);
+        assert_eq!(tall.dropped, 0, "Wide at 475: nothing leaves");
         // At rest the cable band is off (the owner's option C).
         let mut rest = RowSet::default();
         rest.set(Row::Cables, false);
@@ -835,6 +852,8 @@ mod tests {
         assert!(docked.folded && span(&docked, Row::Chain) == INSERTS_FOLDED);
         assert!(docked.row(Row::SendList).is_none() && docked.row(Row::Cables).is_none());
         assert!(docked.row(Row::Readout).is_some() && docked.row(Row::Output).is_some());
+        // r48:desk — the pan knob's plate gives way before the numbers do.
+        assert_eq!(span(&docked, Row::Pan), 32.0);
         // Asked for, the band stays: the rows above it give way.
         let asked = fit_at(288.0, WidthMode::Wide);
         assert!(

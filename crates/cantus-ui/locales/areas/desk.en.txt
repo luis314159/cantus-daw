@@ -1,1 +1,2 @@
 # The desk: the calm knob, the strip and the mixer's looks (round 48, ADR 0184)
+desk.knob.calm = Calm

@@ -182,17 +182,20 @@ pub(super) fn sends_row(
                 crate::views::route_menu::open(&ctx, super::route_owner(), route, at);
             }
         }
-        knob::paint(
-            b,
-            c,
-            &ks.function(crate::kit::Function::Space),
-            st,
-            &KnobLook {
-                live: dm.live,
-                rings: dm.rings(),
-                ..KnobLook::new(KnobSize::Mini, pos, 1.0)
-            },
-        );
+        // r48:desk — plain while the desk's knobs are calm (ADR 0184, board 2).
+        crate::kit::knob_calm::with_mini(crate::kit::knob_calm::Ground::Strip, || {
+            knob::paint(
+                b,
+                c,
+                &ks.function(crate::kit::Function::Space),
+                st,
+                &KnobLook {
+                    live: dm.live,
+                    rings: dm.rings(),
+                    ..KnobLook::new(KnobSize::Mini, pos, 1.0)
+                },
+            )
+        });
         dm.paint_drop(
             b,
             ui,

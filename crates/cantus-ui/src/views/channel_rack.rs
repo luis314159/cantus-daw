@@ -936,11 +936,14 @@ fn row_knob(
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
     let fmt = move |v: f32, b: &mut String| write_unit(unit, v, b);
-    kit::widgets::Param::new(value, range, default)
-        .size(KnobSize::Mini)
-        .name(name)
-        .format(fmt)
-        .show(&mut child)
+    // r48:desk — plain while the desk's knobs are calm (ADR 0184, board 2).
+    kit::knob_calm::with_mini(kit::knob_calm::Ground::Panel, || {
+        kit::widgets::Param::new(value, range, default)
+            .size(KnobSize::Mini)
+            .name(name)
+            .format(fmt)
+            .show(&mut child)
+    })
 }
 
 /// [`row_knob`] for a parameter of the track (its pan, its level): the parameter's menu —
@@ -976,13 +979,16 @@ fn track_knob(
             .layout(egui::Layout::left_to_right(egui::Align::Center)),
     );
     let fmt = move |v: f32, b: &mut String| write_unit(unit, v, b);
-    let (resp, choice) = kit::widgets::Param::new(value, range, default)
-        .size(KnobSize::Mini)
-        .name(name)
-        .format(fmt)
-        .automation(automated)
-        .modulation(m)
-        .show_full(&mut child);
+    // r48:desk — plain while the desk's knobs are calm (ADR 0184, board 2).
+    let (resp, choice) = kit::knob_calm::with_mini(kit::knob_calm::Ground::Panel, || {
+        kit::widgets::Param::new(value, range, default)
+            .size(KnobSize::Mini)
+            .name(name)
+            .format(fmt)
+            .automation(automated)
+            .modulation(m)
+            .show_full(&mut child)
+    });
     match choice {
         Some(kit::automate::Choice::Automate) => app.automate(target),
         Some(c) => app.modulation_choice(&target, c, resp.rect),

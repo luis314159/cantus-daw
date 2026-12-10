@@ -80,6 +80,11 @@
 //!   channel sheet gains the strip's input row under its source (the pickup, *(none)* on the
 //!   Chords strip, the clock at 0.0 ms), so every section under it moves down one row (28 pt)
 //!   in all six windows; looked at, nothing else moved. // r46:input-well
+//! - round 48, re-blessed by `desk` (ADR 0184): the mixer's pan knobs in their calm finish,
+//!   on plates, the rows under them 15 pt lower in the maximised mixer, and the sends' knobs
+//!   plain. Pixels off before the bless: the mixer 58 270 / 60 296 (6.32 % / 6.54 %, Night /
+//!   Paper), the arrangement's docked mixer 5 150 / 5 357 (0.56 % / 0.58 %: its knobs' row
+//!   alone, y 502–528). The piano roll did not move. // r48:desk
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438

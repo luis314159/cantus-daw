@@ -16,6 +16,7 @@ use crate::kit::color::{mix, with_alpha};
 use crate::kit::glyph_mixer::{Ink, MGlyph};
 use crate::kit::hint::{self, Caps};
 use crate::kit::knob::{self, KnobLook, KnobSize};
+use crate::kit::knob_calm; // r48:desk
 use crate::kit::{Brush, Fill, State};
 use cantus_core::{Command, MergeKey, StripId};
 use egui::{pos2, vec2, Align2, Color32, Rect, Sense, Ui};
@@ -848,19 +849,69 @@ pub(super) fn knob_row(
             }
         }
     }
-    desk_knob(
-        b,
-        kc,
-        &ks,
-        st,
-        &KnobLook {
-            live: dm.live,
-            rings: dm.rings(),
-            ..KnobLook::new(KnobSize::Mini, pos, origin)
-        },
-        c.hue,
-    );
+    let look = KnobLook {
+        live: dm.live,
+        rings: dm.rings(),
+        ..KnobLook::new(KnobSize::Mini, pos, origin)
+    };
+    if knob_calm::applies(&s.t) {
+        // r48:desk — the calm finish (ADR 0184).
+        // Its light is what parts it from its default: the width's is 100 %, the middle.
+        let look = KnobLook {
+            default: 0.5,
+            ..look
+        };
+        knob_calm::paint(b, kc, s, r, st, &look, dm.drivers());
+        if resp.as_ref().is_some_and(|r| r.dragged()) {
+            value_pill(
+                v,
+                b,
+                s,
+                c,
+                pos2(kc.x, kc.y - knob_calm::plate_height(r) * 0.5),
+                |b| match what {
+                    KnobWhat::Pan => super::strip::write_pan(b, pos * 2.0 - 1.0),
+                    KnobWhat::Width => {
+                        let _ = write!(b, "{:.0} %", pos * 200.0);
+                    }
+                },
+            );
+        }
+    } else {
+        desk_knob(b, kc, &ks, st, &look, c.hue);
+    }
     dm.paint_drop(b, ui, resp.as_ref(), hit, s);
+}
+
+/// r48:desk — a knob's value while it is dragged, in a pill over its plate whose top's
+/// middle is `at` (board 1).
+fn value_pill(
+    v: &mut MixerView,
+    b: &mut Brush,
+    s: &crate::kit::Style,
+    c: &Col,
+    at: egui::Pos2,
+    write: impl FnOnce(&mut String),
+) {
+    let mut buf = std::mem::take(&mut v.buf);
+    buf.clear();
+    write(&mut buf);
+    let w = (c.w - 4.0).min(34.0);
+    let r = Rect::from_min_size(pos2(at.x - w * 0.5, at.y - 17.0), vec2(w, 14.0));
+    b.rrect(b.snap_rect(r), 3.0, Fill::Solid(s.t.value_pill));
+    look::say(
+        b,
+        s,
+        &buf,
+        r.center().x,
+        r.bottom() - 2.5,
+        Align2::CENTER_BOTTOM,
+        w - 2.0,
+        10.0,
+        W::Regular,
+        s.t.value_pill_text,
+    );
+    v.buf = buf;
 }
 
 /// The desk's knobs' style (round 43, `polish`: the owner asked the mixer's knobs and
@@ -942,7 +993,18 @@ pub fn preview_knob(
     choice: crate::kit::knob_slate::KnobChoice,
     st: State,
 ) {
-    use crate::kit::knob_slate::{self, DeskKnob};
+    use crate::kit::knob_slate::{self, DeskKnob, KnobFinish};
+    if choice.finish == KnobFinish::Calm && s.t.system.recessed() {
+        // r48:desk — Calma on its plate, within the radius asked for.
+        let body = r * 0.8;
+        let h = knob_calm::plate_height(body);
+        let plate = Rect::from_center_size(c, vec2(h + 5.0, h) * s.k);
+        knob_calm::plate(b, plate, 10.0 * s.k, s);
+        let pos = (pan.clamp(-1.0, 1.0) + 1.0) * 0.5;
+        let look = KnobLook::new(KnobSize::Mini, pos, 0.5);
+        knob_calm::paint(b, c, s, body, st, &look, Default::default());
+        return;
+    }
     let pal = look::Pal::of(s);
     let ks = desk_knob_style_as(s, &pal, r, DeskKnob::Flat);
     knob_slate::choice_next(choice);
@@ -967,6 +1029,33 @@ fn desk_knob(
     knob::paint(b, kc, ks, st, look);
 }
 
+/// A send's knob at its `level`, `r` its radius (round 48: plain while the desk's knobs are
+/// calm, board 2).
+#[allow(clippy::too_many_arguments)]
+fn send_knob(
+    b: &mut Brush,
+    kc: egui::Pos2,
+    s: &crate::kit::Style,
+    ks: &crate::kit::Style,
+    r: f32,
+    st: State,
+    dm: &DeskMod,
+    level: f32,
+    hue: Option<Color32>,
+) {
+    let look = KnobLook {
+        live: dm.live,
+        rings: dm.rings(),
+        ..KnobLook::new(KnobSize::Mini, level, 0.0)
+    };
+    if knob_calm::applies(&s.t) {
+        let on = knob_calm::Ground::Strip;
+        knob_calm::paint_mini(b, kc, s, r.min(8.5), on, st, &look, dm.drivers());
+    } else {
+        desk_knob(b, kc, ks, st, &look, hue);
+    }
+}
+
 /// Pan, and beside it the width knob (option C: width left the polarity row); Compact pan
 /// alone; Large with the pan's value under it ("C", "16 R").
 pub(super) fn pan(
@@ -987,16 +1076,47 @@ pub(super) fn pan(
     // Round 43, `polish`: the knobs as large as their row holds, so their build shows
     // (were 7; 9 and 7; 11 and 9). The look plan: Wide shows one knob, the pan, plain and
     // larger; the width is Large's and the inspector's.
-    let (r, wr) = match mode {
-        WidthMode::Compact => (9.0, 0.0),
-        WidthMode::Wide => (13.0, 0.0),
-        WidthMode::Xl => (14.0, 11.0),
+    // r48:desk — the calm knob at the owner's sizes (Ø28, Ø20 compact) on its plate, the
+    // Large strip's value under it (ADR 0184, board 3).
+    let calm = knob_calm::applies(&pass.s.t);
+    // A short desk's row has no room for the plate: the socket alone, within the row.
+    let full = if mode == WidthMode::Compact {
+        10.0
+    } else {
+        14.0
     };
-    let cy = if mode == WidthMode::Xl {
+    let bare = z - a < knob_calm::plate_height(full) - 0.5;
+    let (r, wr) = match (mode, calm) {
+        (WidthMode::Compact, true) if bare => (8.0, 0.0),
+        (WidthMode::Wide, true) if bare => (11.0, 0.0),
+        (WidthMode::Xl, true) if bare => (10.0, 8.0),
+        (WidthMode::Compact, true) => (10.0, 0.0),
+        (WidthMode::Wide, true) => (14.0, 0.0),
+        (WidthMode::Xl, true) => (14.0, 11.0),
+        (WidthMode::Compact, false) => (9.0, 0.0),
+        (WidthMode::Wide, false) => (13.0, 0.0),
+        (WidthMode::Xl, false) => (14.0, 11.0),
+    };
+    let plate_h = knob_calm::plate_height(r).min(z - a);
+    let cy = if mode == WidthMode::Xl && bare {
         a + 15.0
+    } else if mode == WidthMode::Xl {
+        a + plate_h * 0.5
     } else {
         (a + z) * 0.5
     };
+    if calm && !bare {
+        let (inset, corner) = match mode {
+            WidthMode::Compact => (2.0, 8.0),
+            WidthMode::Wide => (5.0, 10.0),
+            WidthMode::Xl => (5.0, 11.0),
+        };
+        let plate = Rect::from_min_max(
+            pos2(c.x + inset, cy - plate_h * 0.5),
+            pos2(c.x + c.w - inset, cy + plate_h * 0.5),
+        );
+        knob_calm::plate(b, plate, corner, pass.s);
+    }
     let (px, wx) = if mode == WidthMode::Xl {
         (c.x + c.w * 0.32, c.x + c.w * 0.72)
     } else {
@@ -1916,21 +2036,11 @@ fn send_row(
         ink,
     );
     let st = resp.as_ref().map_or(State::REST, |r| State::of(r, false));
-    desk_knob(
-        b,
-        kc,
-        &ks,
-        State {
-            disabled: !on,
-            ..st
-        },
-        &KnobLook {
-            live: dm.live,
-            rings: dm.rings(),
-            ..KnobLook::new(KnobSize::Mini, level, 0.0)
-        },
-        c.hue,
-    );
+    let st = State {
+        disabled: !on,
+        ..st
+    };
+    send_knob(b, kc, s, &ks, kr, st, &dm, level, c.hue);
     dm.paint_drop(
         b,
         ui,
@@ -2088,18 +2198,7 @@ fn compact_sends(
         }
     }
     let st = resp.as_ref().map_or(State::REST, |r| State::of(r, false));
-    desk_knob(
-        b,
-        pr.center(),
-        &ks,
-        st,
-        &KnobLook {
-            live: dm.live,
-            rings: dm.rings(),
-            ..KnobLook::new(KnobSize::Mini, level, 0.0)
-        },
-        c.hue,
-    );
+    send_knob(b, pr.center(), s, &ks, 9.0, st, &dm, level, c.hue);
     dm.paint_drop(b, ui, resp.as_ref(), row, s);
     // A press anywhere else closes it.
     let (pressed, at) = ui.input(|i| (i.pointer.any_pressed(), i.pointer.interact_pos()));

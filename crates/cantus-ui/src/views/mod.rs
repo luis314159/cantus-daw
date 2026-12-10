@@ -61,6 +61,7 @@ pub mod link_picker;
 pub mod mixer;
 pub mod modulator;
 pub mod owner_look; // r40:look
+pub mod owner_look_desk; // r48:desk — the desk's look choices (ADR 0184)
 pub mod owner_look_more; // r45:looks — round 45's look choices (ADR 0177)
 pub mod palette;
 pub mod piano_roll;

@@ -104,6 +104,12 @@ pub fn with_alpha(c: Color32, alpha: f32) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, (alpha.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
+/// An opaque colour from its channels (r48:desk: what `oklab` and the desk's tokens make
+/// theirs with; a painter names a token instead).
+pub fn of_rgb([r, g, b]: [u8; 3]) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
+
 /// Linear interpolation in gamma space, `t` = 0 → `a`, 1 → `b`.
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     a.lerp_to_gamma(b, t.clamp(0.0, 1.0))

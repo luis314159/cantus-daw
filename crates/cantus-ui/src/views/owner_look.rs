@@ -155,10 +155,13 @@ pub struct LookSettings {
     /// How the top bar's tempo and position are lettered (round 44).
     pub clock_face: ClockFace,
     /// r45:polish — the mixer's sphere on the light themes and on the dark ones: its finish
-    /// and the line round its light (ADR 0175 §4; the owner's defaults: Crisp with the very
-    /// soft line on a light theme, Glow without a line on a dark one — 2026-12-06).
+    /// and the line round its light (ADR 0175 §4; the owner's default since 2026-12-10:
+    /// Calma on both, ADR 0184).
     pub knobs_light: KnobChoice,
     pub knobs_dark: KnobChoice,
+    /// The desk's choices (round 48, ADR 0184): *Track colour*. // r48:desk
+    #[serde(default = "super::owner_look_desk::DeskLook::before")]
+    pub desk: super::owner_look_desk::DeskLook, // r48:desk
 }
 
 impl Default for LookSettings {
@@ -176,6 +179,7 @@ impl Default for LookSettings {
             clock_face: ClockFace::default(),
             knobs_light: KnobChoice::LIGHT_DEFAULT,
             knobs_dark: KnobChoice::DARK_DEFAULT,
+            desk: Default::default(), // r48:desk
         }
     }
 }
@@ -389,6 +393,7 @@ thread_local! {
 
 fn publish(look: &LookSettings) {
     super::owner_look_more::publish(look.more); // r45:looks
+    super::owner_look_desk::publish(look.desk); // r48:desk
     LIVE.with(|l| l.set((look.mute_on, look.inspector_values, look.topbar_typing)));
     CLIPS.with(|c| c.set(look.clips));
     TAGS.with(|c| c.set(look.display_tags));
@@ -481,9 +486,8 @@ mod tests {
         // r45:polish — the owner's knobs (2026-12-05).
         assert_eq!(d.knobs(false), KnobChoice::LIGHT_DEFAULT);
         assert_eq!(d.knobs(true), KnobChoice::DARK_DEFAULT);
-        assert_eq!(d.knobs_light.finish, KnobFinish::Crisp);
-        assert_eq!(d.knobs_light.line, LightLine::Fine1);
-        assert_eq!(d.knobs_dark.finish, KnobFinish::Glow); // the owner, 2026-12-06
+        assert_eq!(d.knobs_light.finish, KnobFinish::Calm); // r48:desk — the owner, 2026-12-10
+        assert_eq!(d.knobs_dark.finish, KnobFinish::Calm);
         assert_eq!(d.knobs_dark.line, LightLine::None);
         assert_eq!(ClipColour::Medium.lane_share(), Some(0.175));
         // A settings file from before round 40 has none of them: the defaults.
@@ -509,6 +513,7 @@ mod tests {
                     finish: KnobFinish::Glow,
                     line: LightLine::Fine1,
                 },
+                desk: Default::default(), // r48:desk
             })
             .unwrap(),
         )
