@@ -105,9 +105,17 @@ colours! {
         meter_header "meter.header",
         badge_solo "badge.solo",
         badge_auto "badge.auto",
+        /// The lit M.
+        badge_mute "badge.mute",
         /// The letter on a lit badge.
         badge_ink "badge.ink",
         led_modulation "led.modulation",
+        /// The fader's groove and the 1-px joint between two strips.
+        groove "groove",
+        joint "joint",
+        /// The master's band: the clock's gold (a theme without one: its amber), its ink.
+        master_band "master.band",
+        master_ink "master.ink",
         // The rack.
         rack_number "rack.number",
         rack_number_ink "rack.number_ink",
@@ -221,6 +229,9 @@ struct In {
     auto: Color32,
     modulated: Color32,
     disabled: Color32,
+    placeholder: Color32,
+    readout: Color32,
+    amber: Color32,
     lane: Color32,
     odd: Color32,
     lit: Color32,
@@ -250,6 +261,9 @@ impl In {
             auto: opaque(t.auto),
             modulated: opaque(t.modulated),
             disabled: opaque(t.disabled),
+            placeholder: opaque(t.placeholder),
+            readout: t.readout,
+            amber: opaque(t.meter_high),
             lane: opaque(t.ink),
             odd: opaque(t.step_odd),
             lit: opaque(t.step_odd_lit),
@@ -367,6 +381,22 @@ fn ensure(c: Color32, grounds: &[Color32], need: f32, to: Color32) -> Color32 {
     } else {
         there
     }
+}
+
+/// A bright band in `mark` (a strip's head, the master's) and the ink its words are in: the
+/// theme's ink on the accent. A dark theme's bands are pale and that ink dark; a light
+/// theme's deep and it white: the band is moved in lightness until it reads at 4.5:1.
+pub fn band_of(mark: Color32, ink: Color32) -> (Color32, Color32) {
+    let band = super::color::ensure_contrast(mark, ink, 4.5);
+    if contrast(ink, band) >= 4.5 {
+        return (band, ink);
+    }
+    let best = if contrast(BLACK, mark) >= contrast(WHITE, mark) {
+        BLACK
+    } else {
+        WHITE
+    };
+    (mark, best)
 }
 
 /// A red, orange, amber or yellow: mixed into a slate it goes grey, so its tints are made
@@ -579,10 +609,19 @@ impl Plain {
                 .map(|n| mix(c, i.extreme(), n as f32 / 100.0))
                 .find(|x| least(*x, &grounds) >= 3.0 && ink.is_none_or(|k| contrast(k, *x) >= 4.5))
         };
-        let (badge_ink, solo, auto) = [i.primary_ink, BLACK, WHITE]
+        let (badge_ink, solo, auto, mute) = [i.primary_ink, BLACK, WHITE]
             .into_iter()
-            .find_map(|k| Some((k, mark(i.led, Some(k))?, mark(i.auto, Some(k))?)))
-            .unwrap_or((i.primary_ink, i.led, i.auto));
+            .find_map(|k| {
+                let of = |c| mark(c, Some(k));
+                Some((k, of(i.led)?, of(i.auto)?, of(i.hues[0])?))
+            })
+            .unwrap_or((i.primary_ink, i.led, i.auto, i.hues[0]));
+        let gold = if i.readout.a() == 0 {
+            i.amber
+        } else {
+            opaque(i.readout)
+        };
+        let (master_band, master_ink) = band_of(gold, i.primary_ink);
         // The rack.
         let row = i.panel;
         let number = mix(row, i.well, 0.45);
@@ -646,8 +685,13 @@ impl Plain {
             meter_header: mark(i.meter, None).unwrap_or(i.meter),
             badge_solo: solo,
             badge_auto: auto,
+            badge_mute: mute,
             badge_ink,
             led_modulation: mark(i.hues[1], None).unwrap_or(i.hues[1]),
+            groove: mix(i.well, i.edge, 0.62),
+            joint: super::color::shade(i.panel, -0.15),
+            master_band,
+            master_ink,
             rack_number: number,
             rack_number_ink: ensure(i.dim, &[number], 4.5, i.text),
             rack_tree: mix(row, i.dim, 0.45),
@@ -763,7 +807,12 @@ pub struct Desk {
     warm: Warm,
     lits: [Color32; 2],
     tracks: RefCell<Vec<(Color32, Track)>>,
+    faces: RefCell<Vec<(FaceKey, Face)>>,
+    bands: RefCell<Vec<(Color32, (Color32, Color32))>>,
 }
+
+/// What a [`Face`] is kept by.
+type FaceKey = (Option<Color32>, TrackColour, Touch);
 
 impl std::ops::Deref for Desk {
     type Target = Plain;
@@ -820,6 +869,8 @@ impl Desk {
             warm,
             lits,
             tracks: RefCell::new(Vec::new()),
+            faces: RefCell::new(Vec::new()),
+            bands: RefCell::new(Vec::new()),
         }
     }
 
@@ -863,11 +914,49 @@ impl Desk {
     /// ([`track_colour`]). A selected one also takes a 1-pt outline in the theme's
     /// highlight, and no tint of the accent.
     pub fn face(&self, hue: Option<Color32>, level: TrackColour, touch: Touch) -> Face {
+        let key = (hue.filter(|_| level != TrackColour::Band), level, touch);
+        let kept = {
+            let v = self.faces.borrow();
+            v.iter().find(|(k, _)| *k == key).map(|(_, f)| *f)
+        };
+        if let Some(f) = kept {
+            return f;
+        }
+        let f = self.make_face(hue, level, touch);
+        let mut v = self.faces.borrow_mut();
+        if v.len() >= 256 {
+            v.clear();
+        }
+        v.push((key, f));
+        f
+    }
+
+    /// A bright head's band in a track's colour `mark` and its words' ink, kept.
+    pub fn band(&self, mark: Color32) -> (Color32, Color32) {
+        let kept = {
+            let v = self.bands.borrow();
+            v.iter().find(|(k, _)| *k == mark).map(|(_, b)| *b)
+        };
+        if let Some(b) = kept {
+            return b;
+        }
+        let b = band_of(mark, self.from.primary_ink);
+        let mut v = self.bands.borrow_mut();
+        if v.len() >= 256 {
+            v.clear();
+        }
+        v.push((mark, b));
+        b
+    }
+
+    fn make_face(&self, hue: Option<Color32>, level: TrackColour, touch: Touch) -> Face {
         let i = &self.from;
         let face = |fill: Color32, ink: Color32| Face {
             fill,
             ink,
             text: ensure(i.text, &[fill], 4.5, i.extreme()),
+            quiet: ensure(i.placeholder, &[fill], 4.5, i.up()),
+            mark: ensure(i.disabled, &[fill], 3.0, i.up()),
         };
         let Some(t) = hue
             .filter(|_| level != TrackColour::Band)
@@ -930,19 +1019,22 @@ impl Desk {
 }
 
 /// How a strip or a header is met.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Touch {
     Rest,
     Hover,
     Selected,
 }
 
-/// A strip's body or a header: its fill, its secondary ink and its text (4.5:1 each).
+/// A strip's body or a header: its fill, its secondary ink, its text and its quietest words
+/// (4.5:1 each), and its quietest marks (3:1).
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct Face {
     pub fill: Color32,
     pub ink: Color32,
     pub text: Color32,
+    pub quiet: Color32,
+    pub mark: Color32,
 }
 
 /// A rack row's raised key: its face, its darker foot line, its words.

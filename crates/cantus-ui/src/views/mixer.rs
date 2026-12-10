@@ -379,6 +379,9 @@ pub(crate) struct Words {
     pub route: String,
     pub add_strip: String,
     pub vca: String,      // r36:mix
+    /// r48:desk — the folded empty strips' key and hint.
+    pub fold_more: String,
+    pub fold_tip: String,
     pub snap: String,     // r36:mix
     pub snap_tip: String, // r36:mix
     pub master: String,
@@ -463,6 +466,8 @@ impl Words {
             route: t("mixer.hint.route"),
             add_strip: t("mixer.add_strip"),
             vca: t("mix.vca.plate"),     // r36:mix
+            fold_more: t("desk.fold.more"),
+            fold_tip: t("desk.fold.tip"),
             snap: t("mix.snap.key"),     // r36:mix
             snap_tip: t("mix.snap.tip"), // r36:mix
             master: t("mixer.master"),
@@ -941,6 +946,8 @@ pub(crate) mod size {
     pub const VBAR: f32 = 8.0;
     /// Between the docks and the middle (des-mixer: 8; the right dock's seam 6 left of it).
     pub const DIVIDER: f32 = 8.0;
+    /// Between the master (and the left dock) and the middle (round 48, board 4).
+    pub const MASTER_GAP: f32 = 6.0;
     /// The slot each side of a scrolling middle where its overflow's pill sits: its widest
     /// (a two-digit count; [`super::MixerView::slot_for`] fits it to its count).
     pub const OVERFLOW: f32 = 36.0;
@@ -1294,7 +1301,8 @@ impl MixerView {
             pos2(legend.right() + left_w, rows.bottom()),
         );
         let right_w = desk::items_width(&self.desk.right, pitch);
-        let mid_l = left.right() + size::DIVIDER;
+        // r48:desk — 6 pt after the master (the owner's board 4).
+        let mid_l = left.right() + size::MASTER_GAP;
         // r37:finish — where the middle's strips all fit, the right dock sits just after
         // them, not across an empty gap at the window's edge (the judge: dead space before
         // the buses); pinned at the edge only while the middle scrolls.

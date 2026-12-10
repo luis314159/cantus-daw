@@ -86,6 +86,15 @@ pub(super) fn studio(p: &Pal, hue: Option<Color32>, chosen: bool, hot: bool) -> 
     }
 }
 
+/// r48:desk — Studio — line (ADR 0184, the owner's board 4): Studio's charcoal, flat, lit
+/// along its top; the track's colour a line across it, the whole insert when chosen.
+pub(super) fn studio_line(p: &Pal, hue: Option<Color32>, hot: bool) -> DInk {
+    DInk {
+        mark: hue.unwrap_or(p.metal[0]),
+        ..studio(p, hue, false, hot)
+    }
+}
+
 /// Lapis: the theme's blue cut as a stone, gold flecks and a gold index (the solo amber);
 /// a chosen strip's stone takes a little of its colour.
 pub(super) fn lapis(p: &Pal, chosen: Option<Color32>, hot: bool) -> DInk {
@@ -343,6 +352,51 @@ pub(super) fn draw_studio(
                 0.12,
             );
         }
+    }
+}
+
+/// r48:desk — Studio — line into `pix`, `chosen` with its insert.
+pub(super) fn draw_studio_line(
+    pix: &mut Pixmap,
+    (mx, my): (f32, f32),
+    w: f32,
+    h: f32,
+    k: f32,
+    chosen: bool,
+    c: &DInk,
+) {
+    let r = (2.0 * k).round().max(1.0);
+    let px = k.round().max(1.0);
+    fill_rr(
+        pix,
+        (mx, my, w, h, r),
+        Shader::SolidColor(ts(c.body[2], 1.0)),
+    );
+    let (bx, by, bw, bh) = (mx + px, my + px, w - 2.0 * px, h - 2.0 * px);
+    fill_rr(
+        pix,
+        (bx, by, bw, bh, (r - px * 0.5).max(1.0)),
+        Shader::SolidColor(ts(c.body[1], 1.0)),
+    );
+    let top = (3.0 * k).round().max(1.0);
+    fill_rr(
+        pix,
+        (bx, by, bw, top, (r - px * 0.5).max(1.0)),
+        Shader::SolidColor(ts(c.body[0], 1.0)),
+    );
+    // The track's colour: a line, or the insert.
+    let (inset, tall) = if chosen { (3.0, 6.0) } else { (2.0, 2.0) };
+    let (inset, tall) = ((inset * k).round(), (tall * k).round().max(1.0));
+    let y = (my + (h - tall) * 0.5).round();
+    let mark = (mx + inset, y, w - 2.0 * inset, tall);
+    if chosen {
+        fill_rr(
+            pix,
+            (mark.0, mark.1, mark.2, mark.3, px),
+            Shader::SolidColor(ts(c.mark, 1.0)),
+        );
+    } else {
+        rect(pix, mark, c.mark, 1.0);
     }
 }
 

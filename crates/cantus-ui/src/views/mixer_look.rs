@@ -51,7 +51,7 @@ pub(crate) struct Pal {
     pub meter_groove: Color32,
     /// `bar.track = mix(well, ink4, .35)`.
     pub bar_track: Color32,
-    /// A lit M key: the accent (round 40, the owner's answer), or `ink2 (Night) / ink3
+    /// A lit M key: the kit's amber (round 48, the owner's board), or `ink2 (Night) / ink3
     /// (Paper)` with Settings ▸ Appearance ▸ *Mute on: Grey*.
     pub mute_on: Color32,
     /// The strip's light from above: its top colour (surface + 3.5 % ink 1).
@@ -135,10 +135,15 @@ impl Pal {
                 &[base, surface, t.deck],
                 3.0,
             ),
-            // r40:look — lit in the accent unless the owner's setting says grey.
+            // r40:look — lit in colour unless the owner's setting says grey; r48:desk: the
+            // colour is the amber of the owner's board 3.
             mute_on: crate::views::owner_look::mute_fill(
                 if dark { t.text_dim } else { ink3 },
-                t.highlight,
+                if s.skin.key == crate::kit::skin::PLAIN.key {
+                    crate::kit::desk_tokens::of(t).badge_mute
+                } else {
+                    t.highlight // a unit's own skin keeps its accent
+                },
             ),
             strip_top: if dark {
                 mix(surface, ink1, 0.035)
@@ -233,6 +238,38 @@ impl Pal {
         crate::kit::color::selected_fill(body, self.sel_tint, 0.55)
     }
 
+    /// r48:desk — the colour of a lit M, whatever *Mute on* says (its preview).
+    pub fn mute_on_colour(&self, s: &Style) -> Color32 {
+        crate::kit::desk_tokens::of(&s.t).badge_mute
+    }
+
+    /// r48:desk — this palette on a strip's own body (ADR 0184): the body in the strip's
+    /// colour `hue` as strongly as the user's *Track colour* says, lifted when `chosen`, and
+    /// every ink read on it. A high-contrast theme's strips keep the theme's own.
+    pub fn strip(&self, s: &Style, hue: Option<Color32>, chosen: bool) -> Pal {
+        use crate::kit::desk_tokens::{self, Touch, TrackColour};
+        let t = &s.t;
+        let level = if t.system.recessed() {
+            desk_tokens::track_colour()
+        } else {
+            TrackColour::Band
+        };
+        let touch = if chosen { Touch::Selected } else { Touch::Rest };
+        let hue = hue.map(|h| crate::kit::color::track_mark(h, t));
+        let f = desk_tokens::of(t).face(hue, level, touch);
+        Pal {
+            surface: f.fill,
+            strip_top: f.fill,
+            empty: f.fill,
+            panel: mix(f.fill, self.well, 0.45),
+            ink1: f.text,
+            ink2: f.ink,
+            ink3: f.quiet,
+            ink4: f.mark,
+            ..*self
+        }
+    }
+
     /// A selected strip's body with no colour of its own: a step toward ink 1, through
     /// the selection tint.
     pub fn selected_plain(&self) -> Color32 {
@@ -296,35 +333,49 @@ pub(crate) struct Geom {
     pub cap: egui::Vec2,
     pub meter_x: f32,
     pub bar_w: f32,
+    /// Between the meter's two bars.
+    pub gap: f32,
 }
 
 pub(crate) fn geom(mode: WidthMode, master: bool) -> Geom {
-    let (gx, cw, ch, mx, mw) = match (mode, master) {
+    // r48:desk — the owner's boards 3 and 4: the groove, the cap's width, the meter's two
+    // bars and their gap; *Studio — line* is low and wide, the other caps as they were.
+    let line = crate::kit::fader::cap() == crate::kit::fader::FaderCap::StudioLine;
+    let (gx, cw, ch, mx, mw, gap) = match (mode, master) {
         // Round 43, `polish`: the caps a solid block, as tall as wide (were 16 × 10, 22 × 13
         // and 26 × 14); with its
         // 1-px rim a cap's half stays within the travel's 10-pt overhang (`layout::OVERHANG`),
         // so at either end it never reaches the row beside the fader.
-        (WidthMode::Compact, false) => (10.0, 14.0, 22.0, 19.0, 2.0),
-        (WidthMode::Wide, false) => (21.0, 18.0, 32.0, 37.0, 4.0),
-        (WidthMode::Xl, false) => (28.0, 22.0, 32.0, 64.0, 5.0),
-        (WidthMode::Compact, true) => (14.0, 16.0, 22.0, 26.0, 3.0),
-        (WidthMode::Wide, true) => (31.0, 18.0, 32.0, 47.0, 4.0),
-        (WidthMode::Xl, true) => (42.0, 22.0, 32.0, 70.0, 6.0),
+        (WidthMode::Compact, false) => (13.0, 14.0, 22.0, 23.0, 3.0, 1.0),
+        (WidthMode::Wide, false) => (23.0, 18.0, 32.0, 40.0, 3.0, 1.0),
+        (WidthMode::Xl, false) => (28.0, 22.0, 32.0, 64.0, 4.0, 1.0),
+        (WidthMode::Compact, true) => (14.0, 16.0, 22.0, 28.0, 5.0, 3.0),
+        (WidthMode::Wide, true) => (26.0, 18.0, 32.0, 50.0, 7.0, 3.0),
+        (WidthMode::Xl, true) => (44.0, 22.0, 32.0, 84.0, 9.0, 3.0),
+    };
+    let cap = match (line, mode) {
+        (false, _) => vec2(cw, ch),
+        // (With its 1-px rim: 18 × 14, 24 × 14.)
+        (true, WidthMode::Compact) => vec2(16.0, 13.0),
+        (true, WidthMode::Wide) => vec2(22.0, 13.0),
+        (true, WidthMode::Xl) => vec2(26.0, 15.0),
     };
     Geom {
         groove_x: gx,
-        cap: vec2(cw, ch),
+        cap,
         meter_x: mx,
         bar_w: mw,
+        gap,
     }
 }
 
 /// The master's width.
 pub(crate) fn master_w(mode: WidthMode) -> f32 {
     match mode {
-        WidthMode::Compact => 40.0,
-        WidthMode::Wide => 68.0,
-        WidthMode::Xl => 110.0,
+        // r48:desk — one strip and a half (the owner's board 4).
+        WidthMode::Compact => 48.0,
+        WidthMode::Wide => 93.0,
+        WidthMode::Xl => 144.0,
     }
 }
 
@@ -403,14 +454,14 @@ pub(crate) fn body(b: &mut Brush, r: Rect, p: &Pal, flat: Option<Color32>) {
     }
 }
 
-/// The joint between two butted strips: a 1-px line down a strip's right edge, the
-/// surface taken 45 % toward the edge's shade.
-pub(crate) fn joint(b: &mut Brush, r: Rect, p: &Pal) {
+/// The joint between two butted strips: a 1-px line down a strip's right edge (round 48:
+/// the panel's shade, the owner's board 4).
+pub(crate) fn joint(b: &mut Brush, s: &Style, r: Rect) {
     let r = b.snap_rect(r);
     let px = b.px();
     b.rect(
         Rect::from_min_max(pos2(r.right() - px, r.top()), r.max),
-        Fill::Solid(mix(p.surface, p.edge, 0.45)),
+        Fill::Solid(crate::kit::desk_tokens::of(&s.t).joint),
     );
 }
 
@@ -450,6 +501,40 @@ pub(crate) fn groove(b: &mut Brush, gx: f32, top: f32, bot: f32, p: &Pal) {
         ),
         Fill::Solid(with_alpha(p.lip, 0.7)),
     );
+}
+
+/// r48:desk — a desk fader's groove (the owner's board 4): one quiet line, 3 pt wide.
+pub(crate) fn desk_groove(b: &mut Brush, s: &Style, gx: f32, top: f32, bot: f32) {
+    let r = Rect::from_min_max(pos2(gx - 1.5, top - 3.0), pos2(gx + 1.5, bot + 3.0));
+    let c = crate::kit::desk_tokens::of(&s.t).groove;
+    b.rrect(b.snap_rect(r), 1.5, Fill::Solid(c));
+}
+
+/// r48:desk — a strip's EQ as the owner's board 3 draws it: one line on the strip, no panel
+/// and no fill (an EQ that shapes nothing lies flat).
+pub(crate) fn eq_line(
+    b: &mut Brush,
+    r: Rect,
+    db: &[f32],
+    shaped: bool,
+    ink: Color32,
+    pts: &mut Vec<Pos2>,
+) {
+    let mid = r.center().y;
+    // ±12 dB fill the row's half.
+    let k = (r.height() * 0.5 - 0.5) / 12.0;
+    let n = db.len().max(2);
+    pts.clear();
+    for (i, d) in db.iter().enumerate() {
+        let y = if shaped { mid - d * k } else { mid };
+        pts.push(pos2(
+            r.left() + r.width() * i as f32 / (n - 1) as f32,
+            y.clamp(r.top(), r.bottom()),
+        ));
+    }
+    if pts.len() >= 2 {
+        b.polyline(pts, 1.0, ink);
+    }
 }
 
 /// The scale's ticks at `tx`: 0 dB 3 px in ink 3, the others 2 px `mix(ink4, base, .25)`.
@@ -665,6 +750,40 @@ pub(crate) fn meter(
     // Round 43, `polish` (the look plan): at rest the meter is its well alone — no zones
     // tinted, no idle clip cell; colour is spent on a signal. The clip cell lights when it
     // has clipped.
+    meter_fill(b, (mx, bw, gap), (top, bot), bars, clipped, dim, p);
+}
+
+/// r48:desk — a desk strip's meter (the owner's board 4): its two bars alone, on the theme's
+/// meter ground, `gap` between them, no well round them.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn desk_meter(
+    b: &mut Brush,
+    s: &Style,
+    (mx, bw, gap): (f32, f32, f32),
+    (top, bot): (f32, f32),
+    bars: Option<Bars>,
+    clipped: bool,
+    dim: bool,
+    p: &Pal,
+) {
+    for k in 0..2 {
+        let x = mx + k as f32 * (bw + gap);
+        let r = Rect::from_min_max(pos2(x, top - 3.0), pos2(x + bw, bot + 3.0));
+        b.rrect(b.snap_rect(r), 1.0, Fill::Solid(s.t.meter_well));
+    }
+    meter_fill(b, (mx, bw, gap), (top, bot), bars, clipped, dim, p);
+}
+
+/// What a meter's two bars show (see [`meter`]).
+fn meter_fill(
+    b: &mut Brush,
+    (mx, bw, gap): (f32, f32, f32),
+    (top, bot): (f32, f32),
+    bars: Option<Bars>,
+    clipped: bool,
+    dim: bool,
+    p: &Pal,
+) {
     if clipped {
         let cw = 2.0 * bw + gap;
         let cell = Rect::from_min_size(pos2(mx, top - 8.0), vec2(cw, 3.0));
@@ -989,8 +1108,8 @@ mod tests {
         assert_eq!(WidthMode::Compact.pitch(), 32.0);
         assert_eq!(WidthMode::Wide.pitch(), 62.0);
         assert_eq!(WidthMode::Xl.pitch(), 96.0);
-        assert_eq!(master_w(WidthMode::Wide), 68.0);
-        assert_eq!(geom(WidthMode::Wide, false).meter_x, 37.0);
+        assert_eq!(master_w(WidthMode::Wide), 93.0);
+        assert_eq!(geom(WidthMode::Wide, false).meter_x, 40.0);
     }
 
     #[test]

@@ -326,6 +326,92 @@ pub(super) fn item(
             }
             strip(v, app, ui, b, pass, id, index, x, w);
         }
+        // r48:desk — the empty strips at the desk's end, as one column.
+        Item::Fold { first, count } => fold_column(v, ui, b, pass, first, count, x, w),
+    }
+}
+
+/// r48:desk — the column the desk's unused strips fold into (the owner's board 4, *Empty
+/// strips: fold*): their numbers, and a key with how many; a click unfolds them.
+#[allow(clippy::too_many_arguments)]
+fn fold_column(
+    v: &mut MixerView,
+    ui: &mut Ui,
+    b: &mut Brush,
+    pass: &Pass,
+    first: usize,
+    count: usize,
+    x: f32,
+    w: f32,
+) {
+    let s = pass.s;
+    let p = pass.pal.strip(s, None, false);
+    let body = pass.body(x, w);
+    look::body(b, body, &p, Some(p.surface));
+    look::joint(b, s, body);
+    let Some((na, _)) = pass.row(Row::Number) else {
+        return;
+    };
+    let resp = ui.interact(
+        body.intersect(pass.clip),
+        egui::Id::new("mixer-fold-empty"),
+        Sense::click(),
+    );
+    let cx = x + (w - 1.0) * 0.5;
+    let mut buf = std::mem::take(&mut v.buf);
+    buf.clear();
+    let _ = write!(buf, "{}\u{2013}{}", first + 1, first + count);
+    look::say(
+        b,
+        s,
+        &buf,
+        cx,
+        na + 13.0,
+        Align2::CENTER_BOTTOM,
+        w,
+        10.0,
+        W::Regular,
+        p.ink3,
+    );
+    let key = Rect::from_min_size(pos2(x + 3.0, na + 24.0), vec2(w - 7.0, 40.0));
+    let (edge, ink) = if resp.hovered() {
+        (p.ink1, p.ink1)
+    } else {
+        (s.t.edge, p.ink2)
+    };
+    b.rrect_stroke(b.snap_rect(key).shrink(0.5), 3.0, 1.0, edge);
+    buf.clear();
+    let _ = write!(buf, "+ {count}");
+    look::say(
+        b,
+        s,
+        &buf,
+        cx,
+        key.top() + 17.0,
+        Align2::CENTER_BOTTOM,
+        w,
+        11.0,
+        W::Regular,
+        ink,
+    );
+    look::say(
+        b,
+        s,
+        &v.words.fold_more,
+        cx,
+        key.top() + 33.0,
+        Align2::CENTER_BOTTOM,
+        w,
+        9.0,
+        W::Regular,
+        ink,
+    );
+    v.buf = buf;
+    if resp.hovered() {
+        hint::set_text(ui.ctx(), &v.words.fold_tip, "", Caps::NONE);
+    }
+    if resp.clicked() {
+        v.desk.unfolded = true;
     }
 }
 
@@ -451,7 +537,6 @@ fn strip(
     let Some(sn) = snap(app, index).filter(|s| s.id == id) else {
         return;
     };
-    let p = pass.pal;
     // Round 43, `polish` (the look plan, step 2): the strips are one slab, butted, a 1-px
     // joint between them (were cards 2 pt apart, r 3) — FL's desk reads as one console.
     let bw = w;
@@ -465,25 +550,18 @@ fn strip(
     let vca = v.desk.vca_marks.get(index).is_some_and(|m| m.is_vca);
     let silenced = v.desk.silenced.get(index).copied().unwrap_or(false);
     let frozen = crate::views::freeze_view::held(app).strips.contains(&id);
-    let empty = !vca
-        && !v.desk.fed(index)
-        && sn.effects == 0
-        && v.desk
-            .info(index)
-            .is_some_and(|i| !i.goes && i.label == super::desk::Label::None);
+    let empty = !vca && v.desk.unused(index);
+    // r48:desk — the strip's own palette (ADR 0184 §4): its body in its colour, as strongly
+    // as *Track colour* says, lifted when chosen, every ink read on it. Put back below.
+    let desk_pal = pass.pal;
+    let p = desk_pal.strip(pass.s, hue.filter(|_| !empty && !vca), chosen);
+    pass.pal = p;
     let body = pass.body(x, bw);
     b.register(body, "mixer_strip", STRIP_TOKENS, &[]);
-    let flat = if empty {
-        Some(p.empty)
-    } else if chosen {
-        Some(hue.map_or(p.selected_plain(), |h| p.selected(h)))
-    } else {
-        None
-    };
-    look::body(b, body, &p, flat);
-    look::joint(b, body, &p);
+    look::body(b, body, &p, Some(p.surface));
+    look::joint(b, pass.s, body);
     // Round 43, `polish` (the look plan): the head is the strip's colour tile — where the
-    // user's colour lives; the body below stays calm (the wash and the stripe retired).
+    // user's colour lives.
     let tile = head_tile(
         &p,
         pass,
@@ -498,7 +576,7 @@ fn strip(
     if let Some((r, c)) = tile {
         b.rect(b.snap_rect(r), Fill::Solid(c));
     }
-    if !empty && tile.is_none() {
+    if !empty && tile.is_none() && !super::head::bright() {
         let stripe = if vca {
             None
         } else {
@@ -542,19 +620,23 @@ fn strip(
         frozen,
         vca,
         empty,
+        hot: ui.rect_contains_pointer(body.intersect(pass.clip)),
+        head_hot: pass.row(Row::Number).is_some_and(|(a, z)| {
+            let head = Rect::from_min_max(pos2(x, a), pos2(x + bw, z));
+            ui.rect_contains_pointer(head.intersect(pass.clip))
+        }),
     };
     head(v, app, ui, b, pass, &c);
+    routed_tick(app, b, pass, &c);
     rows::arm(v, app, ui, b, pass, &c);
     rows::input_well(app, ui, b, pass, &c); // r46:input-well
-                                            // The chosen strip's outline: a hairline of the accent round its body (round 43).
+                                            // The chosen strip's outline: a point of the highlight round its body (the owner's board
+                                            // 4; the accent is here alone, its body its own colour lifted).
     if chosen && !empty {
         let px = b.px();
-        b.rrect_stroke(
-            b.snap_rect(body).shrink(0.5 * px),
-            0.0,
-            px,
-            with_alpha(p.accent, 0.85),
-        );
+        let r = b.snap_rect(body);
+        let r = Rect::from_min_max(r.min, pos2(r.right() - px, r.bottom()));
+        b.rrect_stroke(r.shrink(0.5), 0.0, 1.0, p.accent);
     }
     // A keyed insert's key under the pointer lights the strip it listens to.
     if v.key_shown == Some(id) {
@@ -571,6 +653,7 @@ fn strip(
         rows::fader(v, app, ui, b, pass, &c);
         rows::sends(v, app, ui, b, pass, &c);
         super::parts::sends_row(v, app, ui, b, pass, &sn, x, bw);
+        pass.pal = desk_pal;
         return;
     }
     if !vca {
@@ -598,6 +681,34 @@ fn strip(
             look::hatch(b, r.intersect(pass.clip), &p);
         }
     }
+    pass.pal = desk_pal;
+}
+
+/// r48:desk — a strip that plays into the chosen one, by its output or a send: two points of
+/// the highlight under its head (the owner's boards 3 and 4).
+fn routed_tick(app: &CantusApp, b: &mut Brush, pass: &Pass, c: &Col) {
+    let Some(sel) = app.selected_strip.filter(|s| *s != c.sn.id) else {
+        return;
+    };
+    let goes = c.sn.output == Some(sel)
+        || app
+            .project()
+            .strip(c.sn.id)
+            .is_some_and(|st| st.sends.iter().any(|x| x.to == sel && x.enabled));
+    if !goes {
+        return;
+    }
+    let Some((na, nz)) = pass.row(Row::Number) else {
+        return;
+    };
+    let (y, dx) = match (pass.mode(), super::head::bright()) {
+        (WidthMode::Compact, true) => (na + super::layout::HEAD_BAND_COMPACT + 1.0, 3.0),
+        (_, true) => (na + super::layout::HEAD_BAND + 1.0, 4.0),
+        (_, false) => (nz + 1.0, 4.0),
+    };
+    let r = Rect::from_min_size(pos2(c.x + dx, y), vec2(c.w - 2.0 * dx - 1.0, 2.0));
+    let ink = crate::kit::color::ensure_contrast(pass.pal.accent, pass.pal.surface, 3.0);
+    b.rrect(b.snap_rect(r), 1.0, Fill::Solid(ink));
 }
 
 /// The head's colour tile (round 43, `polish`, the look plan): the user's colour over the
@@ -618,6 +729,12 @@ pub(super) fn head_tile(
 ) -> Option<(Rect, Color32)> {
     let h = hue.filter(|_| !empty && !vca)?;
     let (na, nz) = pass.row(Row::Number)?;
+    if super::head::bright() {
+        // r48:desk — the bright band (ADR 0184, boards 3 and 4).
+        let band = bright_h(pass);
+        let r = Rect::from_min_max(pos2(x, na), pos2(x + bw - 1.0, na + band));
+        return Some((r, super::head::bright_band(pass.s, h).0));
+    }
     let bottom = if pass.mode() == WidthMode::Compact {
         (na + 19.0).min(nz)
     } else if super::head::name_off_tile() {
@@ -629,6 +746,15 @@ pub(super) fn head_tile(
     let r = Rect::from_min_max(pos2(x, na), pos2(x + bw - 1.0, bottom));
     // r45:looks — Equal weight (the default), Number band or Classic (ADR 0177 §2).
     Some((r, super::head::tile_colour(p, h, selected, dim)))
+}
+
+/// r48:desk — a bright head's height in this width mode.
+fn bright_h(pass: &Pass) -> f32 {
+    if pass.mode() == WidthMode::Compact {
+        super::layout::HEAD_BAND_COMPACT
+    } else {
+        super::layout::HEAD_BAND
+    }
 }
 
 /// The tokens a strip's body paints with (its parts register their own).
@@ -701,7 +827,21 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
     } else {
         on_tile(p.ink2)
     };
-    if mode == WidthMode::Compact {
+    if super::head::bright() {
+        let words = Words {
+            num: &num,
+            name,
+            glyph,
+            mark,
+            returns,
+            renaming,
+            armed: {
+                let mut on = app.project().tracks_on_strip(sn.id).peekable();
+                on.peek().is_some() && on.all(|t| t.armed)
+            },
+        };
+        bright_head(v, b, ui, pass, c, zone, words);
+    } else if mode == WidthMode::Compact {
         look::say(
             b,
             s,
@@ -743,7 +883,7 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
         let iconed = !c.empty && !c.vca && glyph.is_some();
         if let Some(g) = glyph.filter(|_| iconed) {
             let at = Rect::from_center_size(pos2(cx, na + 41.0), vec2(12.0, 12.0));
-            head_icon(v, b, pass, c, g, at);
+            head_icon(v, b, pass, c, g, at, None);
         }
         if !renaming && !name.is_empty() && !c.empty {
             let room = (nz - na) - if iconed { 53.0 } else { 26.0 };
@@ -832,7 +972,7 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
                 pos2(gx + nw + 3.0 + ICON * 0.5, ny - 3.6),
                 vec2(ICON, ICON),
             );
-            head_icon(v, b, pass, c, g, at);
+            head_icon(v, b, pass, c, g, at, None);
         } else if !wraps {
             look::say(
                 b,
@@ -931,7 +1071,7 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
                             pos2(gx + ICON * 0.5, ny + 14.0 - 4.0),
                             vec2(ICON, ICON),
                         );
-                        head_icon(v, b, pass, c, g, at);
+                        head_icon(v, b, pass, c, g, at, None);
                         look::say(
                             b,
                             s,
@@ -970,7 +1110,7 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
                             pos2(gx + ICON * 0.5, base - sz * 0.36),
                             vec2(ICON, ICON),
                         );
-                        head_icon(v, b, pass, c, g, at);
+                        head_icon(v, b, pass, c, g, at, None);
                         look::say(
                             b,
                             s,
@@ -1004,17 +1144,7 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
             if mode == WidthMode::Xl {
                 let mut kind = std::mem::take(&mut v.hint_buf);
                 kind.clear();
-                let ins = v.desk.outputs_in.get(sn.index).copied().unwrap_or(0) as usize;
-                let fed = v.desk.sends_in.get(sn.index).copied().unwrap_or(0) as usize;
-                if c.vca {
-                    rows::fill_n(&mut kind, &v.words.strips_n, mark.members as usize);
-                } else if returns {
-                    rows::fill_n(&mut kind, &v.words.kind_return, fed);
-                } else if ins > 0 {
-                    rows::fill_n(&mut kind, &v.words.kind_bus, ins);
-                } else {
-                    kind.push_str(&v.words.kind_track);
-                }
+                kind_of(v, c, mark, returns, &mut kind);
                 look::say(
                     b,
                     s,
@@ -1072,6 +1202,253 @@ fn head(v: &mut MixerView, app: &mut CantusApp, ui: &mut Ui, b: &mut Brush, pass
     }
 }
 
+/// What a bright head says.
+struct Words<'a> {
+    num: &'a str,
+    name: &'a str,
+    glyph: Option<super::desk::HeadIcon>,
+    mark: super::vca_ui::VcaMark,
+    returns: bool,
+    renaming: bool,
+    armed: bool,
+}
+
+/// r48:desk — a head as the owner's boards 3 and 4 draw it (ADR 0184): a bright band in the
+/// strip's colour, its number and its name on it in dark ink; at its end what the strip is
+/// (frozen, a return, under a VCA) or the record dot (`rows::arm`). Compact: the number on
+/// the band and, where the desk is tall enough, the icon and the name up the strip. An empty
+/// strip: its number alone.
+#[allow(clippy::too_many_arguments)]
+fn bright_head(
+    v: &mut MixerView,
+    b: &mut Brush,
+    ui: &Ui,
+    pass: &Pass,
+    c: &Col,
+    zone: Rect,
+    w: Words<'_>,
+) {
+    let (s, p, mode) = (pass.s, pass.pal, pass.mode());
+    let compact = mode == WidthMode::Compact;
+    let (x, bw) = (c.x, c.w);
+    let band = Rect::from_min_size(zone.min, vec2(bw - 1.0, bright_h(pass)));
+    let base = band.center().y + 4.0;
+    if c.empty {
+        look::say(
+            b,
+            s,
+            w.num,
+            band.center().x,
+            base,
+            Align2::CENTER_BOTTOM,
+            bw,
+            10.0,
+            W::Regular,
+            p.ink3,
+        );
+        return;
+    }
+    let (fill, ink) = match c.hue.filter(|_| !c.vca) {
+        Some(h) => super::head::bright_band(s, h),
+        None => {
+            let f = s.t.header_cell;
+            (f, ensure_contrast(p.ink1, f, 4.5))
+        }
+    };
+    if c.tile.is_none() {
+        b.rect(b.snap_rect(band), Fill::Solid(fill));
+    }
+    let frozen = |b: &mut Brush, at: egui::Pos2, ink: Color32, on: Color32| {
+        look::glyph(b, s, at, 12.0, MGlyph::Freeze, Ink::Solid(ink), on);
+    };
+    if compact {
+        look::say(
+            b,
+            s,
+            w.num,
+            band.center().x,
+            base,
+            Align2::CENTER_BOTTOM,
+            bw,
+            10.0,
+            W::SemiBold,
+            ink,
+        );
+        let mut y = band.bottom() + 4.0;
+        // The rest of the head, where the desk is tall enough to have it.
+        let room = zone.bottom() - y;
+        if room < 30.0 {
+            return;
+        }
+        let cx = band.center().x;
+        if c.vca {
+            look::say(
+                b,
+                s,
+                "VCA",
+                cx,
+                y + 8.0,
+                Align2::CENTER_BOTTOM,
+                bw,
+                8.0,
+                W::SemiBold,
+                p.ink2,
+            );
+            y += 12.0;
+        } else if c.frozen {
+            frozen(b, pos2(cx, y + 6.0), p.accent, p.surface);
+            y += 14.0;
+        } else if let Some(g) = w.glyph {
+            let at = Rect::from_center_size(pos2(cx, y + 6.0), vec2(12.0, 12.0));
+            head_icon(v, b, pass, c, g, at, None);
+            y += 14.0;
+        }
+        if !w.renaming && !w.name.is_empty() {
+            let weight = if c.selected { W::Medium } else { W::Regular };
+            let (t, k) = look::words(w.name, 12.0, weight, p.ink1, s.tk());
+            let t = t
+                .align(Align2::CENTER_BOTTOM)
+                .policy(Policy::Rotate90(Elide::End));
+            let nr = Rect::from_min_max(pos2(cx - 8.0, y), pos2(cx + 8.0, zone.bottom()));
+            let _ = text::paint(b, nr, &t, k);
+        }
+        return;
+    }
+    // The number, and what stands at the band's end.
+    look::say(
+        b,
+        s,
+        w.num,
+        x + 3.0,
+        base,
+        Align2::LEFT_BOTTOM,
+        24.0,
+        10.0,
+        W::SemiBold,
+        ink,
+    );
+    let ctx = ui.ctx().clone();
+    let mut left = x + match w.num.len() {
+        1 => 14.0,
+        2 => 19.0,
+        _ => 25.0,
+    };
+    let mut right = band.right() - 3.0;
+    let armed = w.armed;
+    if armed {
+        right -= 12.0;
+    }
+    if c.frozen {
+        frozen(b, pos2(right - 6.0, band.center().y), ink, fill);
+        right -= 14.0;
+    } else if w.returns && !armed {
+        look::glyph(
+            b,
+            s,
+            pos2(right - 6.0, band.center().y),
+            12.0,
+            MGlyph::Ret,
+            Ink::Solid(ink),
+            fill,
+        );
+        right -= 14.0;
+    }
+    let tag = if c.vca || w.mark.governed > 0 {
+        v.words.vca.as_str()
+    } else {
+        ""
+    };
+    if !tag.is_empty() {
+        let tw = look::width_of(&ctx, s, tag, 8.0, W::SemiBold);
+        look::say(
+            b,
+            s,
+            tag,
+            right,
+            base,
+            Align2::RIGHT_BOTTOM,
+            tw + 2.0,
+            8.0,
+            W::SemiBold,
+            ink,
+        );
+        right -= tw + 3.0;
+    }
+    if !w.renaming && !w.name.is_empty() {
+        let weight = W::Medium;
+        let width = |sz: f32| look::width_of(&ctx, s, w.name, sz, weight);
+        // The track's icon where the name leaves it the room; the name comes first. One the
+        // user chose stands under the band's end when it has none there.
+        if let Some(g) = w.glyph.filter(|_| !c.vca) {
+            if width(11.0) <= right - left - ICON - 3.0 {
+                let at = Rect::from_center_size(
+                    pos2(left + ICON * 0.5, band.center().y),
+                    vec2(ICON, ICON),
+                );
+                head_icon(v, b, pass, c, g, at, Some((ink, fill)));
+                left += ICON + 3.0;
+            } else if matches!(g, super::desk::HeadIcon::Glyph(_)) {
+                let at = Rect::from_center_size(
+                    pos2(band.right() - ICON * 0.5 - 3.0, band.bottom() + 5.0 + ICON * 0.5),
+                    vec2(ICON, ICON),
+                );
+                head_icon(v, b, pass, c, g, at, None);
+            }
+        }
+        let room = right - left;
+        let size = [12.0, 11.0, 10.0]
+            .into_iter()
+            .find(|z| width(*z) <= room)
+            .unwrap_or(10.0);
+        look::say(
+            b,
+            s,
+            w.name,
+            left,
+            base,
+            Align2::LEFT_BOTTOM,
+            room,
+            size,
+            weight,
+            ink,
+        );
+    }
+    if mode == WidthMode::Xl {
+        let mut kind = std::mem::take(&mut v.hint_buf);
+        kind.clear();
+        kind_of(v, c, w.mark, w.returns, &mut kind);
+        look::say(
+            b,
+            s,
+            &kind,
+            x + 6.0,
+            band.bottom() + 12.0,
+            Align2::LEFT_BOTTOM,
+            bw - 12.0,
+            10.0,
+            W::Regular,
+            p.ink3,
+        );
+        v.hint_buf = kind;
+    }
+}
+
+/// What a Large head says its strip is: how many strips a VCA holds, what a return or a bus
+/// is fed by, or a track's.
+fn kind_of(v: &MixerView, c: &Col, mark: super::vca_ui::VcaMark, returns: bool, out: &mut String) {
+    let ins = v.desk.outputs_in.get(c.sn.index).copied().unwrap_or(0) as usize;
+    let fed = v.desk.sends_in.get(c.sn.index).copied().unwrap_or(0) as usize;
+    if c.vca {
+        rows::fill_n(out, &v.words.strips_n, mark.members as usize);
+    } else if returns {
+        rows::fill_n(out, &v.words.kind_return, fed);
+    } else if ins > 0 {
+        rows::fill_n(out, &v.words.kind_bus, ins);
+    } else {
+        out.push_str(&v.words.kind_track);
+    }
+}
+
 /// A track icon's side on a Wide or Large head (the icons sheet: 14 before the name).
 const ICON: f32 = 14.0;
 
@@ -1097,15 +1474,16 @@ fn head_icon(
     c: &Col,
     g: super::desk::HeadIcon, // r45:looks — a chosen icon or the track's type's
     at: Rect,
+    // r48:desk — the ink and the ground it is on, on a bright band.
+    on: Option<(Color32, Color32)>,
 ) {
     let p = pass.pal;
     let hue = c.hue.unwrap_or(p.ink2);
-    let ground = if c.chosen {
-        c.hue.map_or(p.surface, |h| p.selected(h))
-    } else {
-        p.surface
-    };
-    let main = if c.dim {
+    // (r48:desk — the palette is the strip's own.)
+    let ground = on.map_or(p.surface, |o| o.1);
+    let main = if let Some((ink, _)) = on {
+        ink
+    } else if c.dim {
         p.ink4
     } else if c.selected {
         hue
@@ -1119,7 +1497,9 @@ fn head_icon(
         super::desk::HeadIcon::Kind(k) => {
             // On the head's colour where the icon sits on it, else on the strip: 3:1.
             let on_tile = pass.row(Row::Number).is_some_and(|(na, _)| {
-                let band = if pass.mode() == WidthMode::Compact {
+                let band = if super::head::bright() {
+                    bright_h(pass)
+                } else if pass.mode() == WidthMode::Compact {
                     19.0
                 } else if super::head::name_off_tile() {
                     super::head::BAND

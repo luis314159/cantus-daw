@@ -6,8 +6,8 @@
 //!
 //! - **The insert row's mix knob** (item 2): a 20-pt knob before each insert's lamp, its arc
 //!   only when the mix is not 100 % — or none, as before.
-//! - **The strips' heads** (item 3): every colour at one OKLCH lightness and chroma, its hue
-//!   kept (*Equal weight*, the default); colour only on the number's band, as FL
+//! - **The strips' heads** (item 3): a bright band (*Bright band*, round 48's default);
+//!   every colour at one OKLCH lightness and chroma, its hue kept (*Equal weight*); colour only on the number's band, as FL
 //!   (*Number band*); or round 43's head (*Classic*).
 //! - **The strips' icons** (round 45, the owner on 2026-12-05): the icon of the track routed
 //!   to the strip — the one the user chose, else the one its instrument implies, as the
@@ -39,8 +39,12 @@ pub enum InsertMix {
 /// How a strip's head wears its colour.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum StripHead {
-    /// The whole head, every colour at one OKLCH lightness and chroma (the owner's A).
+    /// r48:desk — a bright band in the strip's colour, its number and its name on it in dark
+    /// ink (the owner's board 3, ADR 0184): **the default** since 2026-12-10.
     #[default]
+    Bright,
+    /// The whole head, every colour at one OKLCH lightness and chroma (the owner's A, the
+    /// default of rounds 45–47).
     Equal,
     /// Only the number's band coloured, the name on the strip's ground (the owner's B, FL's).
     Band,
@@ -49,7 +53,12 @@ pub enum StripHead {
 }
 
 impl StripHead {
-    pub const ALL: [StripHead; 3] = [StripHead::Equal, StripHead::Band, StripHead::Classic];
+    pub const ALL: [StripHead; 4] = [
+        StripHead::Bright,
+        StripHead::Equal,
+        StripHead::Band,
+        StripHead::Classic,
+    ];
 }
 
 /// Which icon a strip shows in its head.
@@ -144,7 +153,7 @@ thread_local! {
     static LIVE: std::cell::Cell<MoreLooks> = const {
         std::cell::Cell::new(MoreLooks {
             insert_mix: InsertMix::Knob,
-            strip_head: StripHead::Equal,
+            strip_head: StripHead::Bright, // r48:desk
             strip_icons: StripIcons::Track,
             culmen_knobs: CulmenKnobs::Sections,
             nitor_knob: NitorKnob::Hero,
@@ -355,6 +364,10 @@ pub fn settings_rows(
     let a = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
         sh::heads(p, r, s, StripHead::Equal)
     };
+    // r48:desk — the bright band (ADR 0184).
+    let d = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
+        sh::heads(p, r, s, StripHead::Bright)
+    };
     let b = |p: &egui::Painter, r: egui::Rect, s: &crate::kit::Style| {
         sh::heads(p, r, s, StripHead::Band)
     };
@@ -371,6 +384,10 @@ pub fn settings_rows(
         "looks.head.what",
         now,
         &[
+            Choice {
+                key: "desk.head.bright",
+                paint: &d,
+            },
             Choice {
                 key: "looks.head.equal",
                 paint: &a,
@@ -652,7 +669,7 @@ mod tests {
     fn the_defaults_are_the_owners_answers_and_the_live_copy_starts_there() {
         let d = MoreLooks::default();
         assert_eq!(d.insert_mix, InsertMix::Knob);
-        assert_eq!(d.strip_head, StripHead::Equal);
+        assert_eq!(d.strip_head, StripHead::Bright); // r48:desk
         assert_eq!(d.strip_icons, StripIcons::Track);
         assert_eq!(d.culmen_knobs, CulmenKnobs::Sections);
         assert_eq!(d.nitor_knob, NitorKnob::Hero);

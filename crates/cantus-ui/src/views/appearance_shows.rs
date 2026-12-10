@@ -147,6 +147,35 @@ pub fn heads(p: &Painter, r: Rect, s: &Style, choice: more::StripHead) {
                     let body = Rect::from_min_max(pos2(x, r.top()), pos2(x + w - 1.0, r.bottom()));
                     b.rect(body, Fill::Solid(pal.surface));
                     let selected = i == 2;
+                    if choice == more::StripHead::Bright {
+                        // r48:desk — the bright band, the number and the name on it.
+                        let (band, ink) = head::bright_band(s, rgb(*c));
+                        let br = Rect::from_min_size(body.min, vec2(body.width(), 18.0 * k));
+                        b.rect(br, Fill::Solid(band));
+                        let num = br.with_min_x(br.left() + 3.0 * k);
+                        say(
+                            b,
+                            s,
+                            num,
+                            &format!("{}", i + 1),
+                            Role::Micro,
+                            ink,
+                            Align2::LEFT_CENTER,
+                        );
+                        let nr = Rect::from_min_max(
+                            pos2(br.left() + 13.0 * k, br.top()),
+                            pos2(br.right() - 2.0 * k, br.bottom()),
+                        );
+                        say(b, s, nr, name, Role::Label, ink, Align2::LEFT_CENTER);
+                        b.vline(
+                            x + w * 0.5,
+                            body.top() + 28.0 * k,
+                            body.bottom(),
+                            2.0 * k,
+                            pal.groove,
+                        );
+                        continue;
+                    }
                     let tile = head::tile_colour(&pal, rgb(*c), selected, false);
                     let band = head::name_off_tile();
                     let tile_h = if band { 13.0 * k } else { 30.0 * k };
@@ -508,7 +537,7 @@ pub fn mute(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::MuteOn) 
         let k = s.k;
         b.rect(r, Fill::Solid(pal.surface));
         let lit = match choice {
-            super::owner_look::MuteOn::Colour => pal.accent,
+            super::owner_look::MuteOn::Colour => pal.mute_on_colour(s), // r48:desk
             super::owner_look::MuteOn::Grey => {
                 if pal.dark {
                     pal.ink2

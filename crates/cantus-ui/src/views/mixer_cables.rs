@@ -274,8 +274,14 @@ pub(super) fn band(
         pos2(area.left() + 2.0, a + wires::JACK_ROW + 2.0),
         pos2(area.right() - 2.0, z - 2.0),
     );
-    if channel.height() > 2.0 {
-        b.rrect(b.snap_rect(channel), 4.0, Fill::Solid(tok.channel));
+    // r48:desk — no tray at rest (the owner's board 4 draws no box under the strips): the
+    // cables hang over the strips' feet; while one is dragged the channel shows.
+    if channel.height() > 2.0 && drag::active(v) {
+        b.rrect(
+            b.snap_rect(channel),
+            4.0,
+            Fill::Solid(with_alpha(tok.channel, 0.6)),
+        );
     }
     let ports = Ports::new(v, geo);
     if let Some(sel) = v.band.selected {
@@ -781,7 +787,8 @@ fn jack_ink(v: &MixerView, tok: &Tokens, slot: usize, side: usize) -> Option<egu
 
 /// One jack: a dark hole of radius 4 with a 1.25-px ring (its cable's colour when one is
 /// plugged in); the output carries a dot. A drop target's halo, a refused one's red ring
-/// and slash.
+/// and slash. `quiet` (round 48): nothing plugged and no hand near it, a dot alone.
+#[allow(clippy::too_many_arguments)]
 fn jack(
     b: &mut Brush,
     tok: &Tokens,
@@ -790,6 +797,7 @@ fn jack(
     out: bool,
     ink: Option<egui::Color32>,
     target: Target,
+    quiet: bool,
 ) {
     if target == Target::Valid {
         b.circle(c, 8.0, Fill::Solid(with_alpha(tok.out, 0.22)));
@@ -798,6 +806,11 @@ fn jack(
         Target::Refused => tok.refused,
         _ => ink.unwrap_or(tok.ring),
     };
+    if quiet && ink.is_none() && target == Target::Idle {
+        // r48:desk — nothing plugged and no hand near: a dot where the jack is.
+        b.dot(c, 1.25, ring);
+        return;
+    }
     b.circle(c, wires::JACK_R, Fill::Solid(tok.hole));
     b.circle_stroke(c, wires::JACK_R - 0.6, 1.25, ring);
     if out {
@@ -1137,6 +1150,13 @@ fn jack_row(
         Some((s, t)) if s == id => t,
         _ => Target::Idle,
     };
+    // r48:desk — a column the pointer is over, or any while a cable is dragged.
+    let dragging = drag::active(v);
+    let pointer = ui
+        .ctx()
+        .pointer_hover_pos()
+        .filter(|q| geo.rows.contains(*q));
+    let near = |c: f32, w: f32| dragging || pointer.is_some_and(|q| (q.x - c).abs() <= w * 0.5);
     let master_slot = v.desk.place.len();
     let (mi, mo) = wires::jacks(ports.master, ports.master_w);
     let ink = jack_ink(v, tok, master_slot, 0);
@@ -1144,8 +1164,9 @@ fn jack_row(
         nut(b, tok, pos2(mi, jy), ink, target(None));
         nut(b, tok, pos2(mo, jy), None, Target::Idle);
     } else {
-        jack(b, tok, &p, pos2(mi, jy), false, ink, target(None));
-        jack(b, tok, &p, pos2(mo, jy), true, None, Target::Idle);
+        let quiet = !near(ports.master, ports.master_w);
+        jack(b, tok, &p, pos2(mi, jy), false, ink, target(None), quiet);
+        jack(b, tok, &p, pos2(mo, jy), true, None, Target::Idle, quiet);
     }
     let pitch = geo.pitch;
     for (dock, origin) in [
@@ -1175,18 +1196,47 @@ fn jack_row(
                 super::desk::Item::Strip(id, index) => {
                     let (ix, ox) = wires::jacks(c, pitch);
                     let ink = jack_ink(v, tok, index, 0);
-                    if d {
+                    let near = near(c, pitch);
+                    // An unused strip's show under the hand only (board 4).
+                    let hidden = !near && ink.is_none() && v.desk.unused(index);
+                    if hidden {
+                    } else if d {
                         nut(b, tok, pos2(ix, jy), ink, target(Some(id)));
                     } else {
-                        jack(b, tok, &p, pos2(ix, jy), false, ink, target(Some(id)));
+                        jack(
+                            b,
+                            tok,
+                            &p,
+                            pos2(ix, jy),
+                            false,
+                            ink,
+                            target(Some(id)),
+                            !near,
+                        );
                     }
-                    out_jack(v, app, ui, b, pass, tok, (id, index), pos2(ox, jy), d);
+                    let how = match (hidden, near) {
+                        (true, _) => Near::Hidden,
+                        (_, true) => Near::Yes,
+                        _ => Near::No,
+                    };
+                    out_jack(v, app, ui, b, pass, tok, (id, index), pos2(ox, jy), d, how);
                 }
                 // r40:tymp-ui — a folded group is a strip of its own now: nothing at its gap.
-                super::desk::Item::Gap | super::desk::Item::Separator(_) => {}
+                super::desk::Item::Gap
+                | super::desk::Item::Separator(_)
+                | super::desk::Item::Fold { .. } => {}
             }
         }
     }
+}
+
+/// Whether a hand is near a jack (round 48): on its strip, not, or not and the strip is one
+/// nothing uses, whose jacks stay out of sight.
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum Near {
+    Yes,
+    No,
+    Hidden,
 }
 
 /// A strip's output jack: its strongest cable's colour on the ring and the dot; under the
@@ -1203,6 +1253,7 @@ fn out_jack(
     (id, index): (StripId, usize),
     c: Pos2,
     d: bool,
+    how: Near,
 ) {
     let s = pass.s;
     let t = &s.t;
@@ -1220,10 +1271,12 @@ fn out_jack(
         (app.selected_strip == Some(id) && v.band.drawn.iter().any(|d| d.route.from == id))
             .then_some(tok.out)
     });
-    if d {
+    if how == Near::Hidden && !hovered {
+    } else if d {
         nut(b, tok, c, ink, Target::Idle);
     } else {
-        jack(b, tok, &pass.pal, c, true, ink, Target::Idle);
+        let quiet = how == Near::No && !hovered;
+        jack(b, tok, &pass.pal, c, true, ink, Target::Idle, quiet);
     }
     if hovered {
         b.circle_stroke(c, wires::JACK_R + 2.5, b.px(), with_alpha(t.text, 0.6));

@@ -551,36 +551,50 @@ struct Short {
     folded: bool,
     /// r48:desk — the pan knob has no plate, and a row as high as before round 48.
     bare: bool,
+    /// r48:desk — a Compact head under *Bright band* is its number alone.
+    nameless: bool,
 }
+
+/// A bright head's band (round 48, the owner's board 3): Wide and Large, Compact.
+pub const HEAD_BAND: f32 = 24.0;
+pub const HEAD_BAND_COMPACT: f32 = 18.0;
 
 /// The height of a row in `mode` (des-mixer's table, README "Rows"), 0 for a row the mode
 /// does not have. The fader is flexible (0 here).
 fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
     use WidthMode::*;
+    // r48:desk — the head the user chose: a bright band with the name on it, or the heads of
+    // the rounds before, the name under the number.
+    let bright = super::head::bright();
     match (r, mode) {
+        (Row::Number, Compact) if bright && short.nameless => HEAD_BAND_COMPACT,
+        (Row::Number, Compact) if bright => HEAD_BAND_COMPACT + 80.0,
+        (Row::Number, Wide) if bright => HEAD_BAND,
+        (Row::Number, Xl) if bright => HEAD_BAND + 14.0,
         (Row::Number, Compact) => 112.0,
         (Row::Number, Wide) => 36.0,
         (Row::Number, Xl) => 44.0,
         (Row::Chain, Compact) => 10.0,
         (Row::Chain, _) if short.folded => INSERTS_FOLDED,
-        (Row::Chain, Wide) => 68.0,
+        (Row::Chain, Wide) => 72.0, // r48:desk — five rows of 14
         (Row::Chain, Xl) => 94.0,
-        (Row::Eq, Wide) => 22.0,
-        (Row::Eq, Xl) => 36.0,
+        // r48:desk — the EQ a line, the keys unboxed (board 3).
+        (Row::Eq, Wide) => 12.0,
+        (Row::Eq, Xl) => 24.0,
         // Round 43, `polish` (the look plan): the keys bare, the row a little shorter; the
         // pan's one larger knob in its socket a row of 32, the mute and solo keys 20 (the desk keeps its rows at 288).
-        (Row::PhaseSwap, Wide) => 20.0,
-        (Row::PhaseSwap, Xl) => 24.0,
-        // r48:desk — the knob's plate (board 3: Ø20 in 37, Ø28 in 47); Large its value under.
+        (Row::PhaseSwap, Wide) => 18.0,
+        (Row::PhaseSwap, Xl) => 20.0,
+        // r48:desk — the knob's plate (board 3: Ø20 in 35, Ø28 in 47); Large its value under.
         (Row::Pan, Compact) if short.bare => 22.0,
         (Row::Pan, Wide) if short.bare => 32.0,
         (Row::Pan, Xl) if short.bare => 40.0,
-        (Row::Pan, Compact) => 37.0,
+        (Row::Pan, Compact) => 35.0,
         (Row::Pan, Wide) => 47.0,
         (Row::Pan, Xl) => 61.0,
-        (Row::MuteSolo, Compact) => 48.0,
-        (Row::MuteSolo, Wide) => 20.0,
-        (Row::MuteSolo, Xl) => 24.0,
+        (Row::MuteSolo, Compact) => 16.0,
+        (Row::MuteSolo, Wide) => 18.0,
+        (Row::MuteSolo, Xl) => 20.0,
         (Row::Readout, Wide) => 16.0,
         (Row::Readout, Xl) => 18.0,
         (Row::SendList, Compact) => 12.0,
@@ -658,13 +672,14 @@ impl Fit {
 }
 
 /// The order rows give way in when the desk is short (des-mixer, "When the desk is
-/// short"): the EQ, the polarity row, the inserts fold to one line, the sends, the pan knob's
-/// plate, the level, the output. Then the desk scrolls. The cable band stays: since round 39 it shows only
+/// short"): the EQ, the polarity row, the inserts fold to one line, Compact's name up the
+/// strip, the sends, the pan knob's plate, the level, the output. Then the desk scrolls. The cable band stays: since round 39 it shows only
 /// when asked for (the header's Cables key), and then it is what was asked for.
-const DROPS: [Drop; 7] = [
+const DROPS: [Drop; 8] = [
     Drop::Off(Row::Eq),
     Drop::Off(Row::PhaseSwap),
     Drop::Fold,
+    Drop::Nameless, // r48:desk
     Drop::Off(Row::SendList),
     Drop::Bare, // r48:desk
     Drop::Off(Row::Readout),
@@ -677,6 +692,8 @@ enum Drop {
     Fold,
     /// r48:desk — the pan knob's plate.
     Bare,
+    /// r48:desk — Compact's name up the strip, under *Bright band*.
+    Nameless,
 }
 
 /// Lay the rows out in `avail` points of height. `shown` is the Rows menu's switches and
@@ -718,6 +735,7 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
             Drop::Off(r) => on.set(r, false),
             Drop::Fold => short.folded = mode != WidthMode::Compact && on.has(Row::Chain),
             Drop::Bare => short.bare = true,
+            Drop::Nameless => short.nameless = true,
         }
         dropped += 1;
     }
@@ -778,12 +796,13 @@ mod tests {
         let w = fit_at(616.0, WidthMode::Wide);
         assert_eq!(w.dropped, 0);
         for (r, h) in [
-            (Row::Number, 36.0),
-            (Row::Chain, 68.0),
-            (Row::Eq, 22.0),
-            (Row::PhaseSwap, 20.0),
+            // r48:desk — the owner's board 3.
+            (Row::Number, 24.0),
+            (Row::Chain, 72.0),
+            (Row::Eq, 12.0),
+            (Row::PhaseSwap, 18.0),
             (Row::Pan, 47.0),
-            (Row::MuteSolo, 20.0),
+            (Row::MuteSolo, 18.0),
             (Row::Readout, 16.0),
             (Row::SendList, 28.0),
             (Row::Output, 14.0),
@@ -791,8 +810,8 @@ mod tests {
         ] {
             assert_eq!(span(&w, r), h, "{r:?}");
         }
-        assert_eq!(w.row(Row::Number), Some((0.0, 36.0)));
-        assert_eq!(w.row(Row::Chain), Some((40.0, 108.0)));
+        assert_eq!(w.row(Row::Number), Some((0.0, 24.0)));
+        assert_eq!(w.row(Row::Chain), Some((28.0, 100.0)));
         let (a, z) = w.travel().unwrap();
         assert!(z - a >= fader_min(WidthMode::Wide));
         assert!((w.height - 616.0).abs() < 0.5 && !w.scrolls);
@@ -808,13 +827,9 @@ mod tests {
             assert!(w.row(r).is_none(), "{r:?}");
         }
         let c = fit_at(616.0, WidthMode::Compact);
-        assert_eq!(span(&c, Row::Number), 112.0);
+        assert_eq!(span(&c, Row::Number), 98.0);
         assert_eq!(span(&c, Row::Chain), 10.0);
-        assert_eq!(
-            span(&c, Row::MuteSolo),
-            48.0,
-            "M over S, 24 each (option C)"
-        );
+        assert_eq!(span(&c, Row::MuteSolo), 16.0, "M beside S (board 3)");
         assert_eq!(
             span(&c, Row::SendList),
             12.0,
@@ -827,7 +842,7 @@ mod tests {
         let l = fit_at(616.0, WidthMode::Xl);
         assert_eq!(span(&l, Row::Chain), 94.0);
         assert_eq!(span(&l, Row::SendList), 60.0);
-        assert_eq!(l.row(Row::Chain).unwrap().0, 44.0 + GAP_LARGE);
+        assert_eq!(l.row(Row::Chain).unwrap().0, 38.0 + GAP_LARGE);
         assert_eq!(l.send_rows, 3);
     }
 
@@ -835,9 +850,9 @@ mod tests {
     /// sends and socket leave and the inserts fold), then it scrolls.
     #[test]
     fn a_short_desk_drops_rows_in_des_mixers_order_then_scrolls() {
-        // Option C's 24-pt keys: Wide held every row from 460; round 48's plate, from 475.
-        let tall = fit_at(475.0, WidthMode::Wide);
-        assert_eq!(tall.dropped, 0, "Wide at 475: nothing leaves");
+        // Option C's 24-pt keys: Wide held every row from 460; round 48's rows (board 3), from 445.
+        let tall = fit_at(445.0, WidthMode::Wide);
+        assert_eq!(tall.dropped, 0, "Wide at 445: nothing leaves");
         // At rest the cable band is off (the owner's option C).
         let mut rest = RowSet::default();
         rest.set(Row::Cables, false);
@@ -866,6 +881,28 @@ mod tests {
         assert!(tiny.row(Row::Output).is_none() && tiny.row(Row::Readout).is_none());
         assert!(tiny.scrolls && tiny.height > 150.0);
         assert!(tiny.row(Row::Pan).is_some() && tiny.row(Row::MuteSolo).is_some());
+    }
+
+    /// r48:desk — a head as rounds 43–47 drew it keeps its rows; under *Bright band* a short
+    /// Compact desk keeps its number and lets the name up the strip go.
+    #[test]
+    fn the_head_s_row_follows_the_head_chosen_and_the_desk_s_height() {
+        use crate::views::owner_look_more::{with_edit, StripHead};
+        with_edit(
+            |m| m.strip_head = StripHead::Equal,
+            || {
+                for (mode, h) in [
+                    (WidthMode::Compact, 112.0),
+                    (WidthMode::Wide, 36.0),
+                    (WidthMode::Xl, 44.0),
+                ] {
+                    assert_eq!(span(&fit_at(900.0, mode), Row::Number), h, "{mode:?}");
+                }
+            },
+        );
+        let short = fit_at(290.0, WidthMode::Compact);
+        assert_eq!(span(&short, Row::Number), HEAD_BAND_COMPACT);
+        assert!(short.row(Row::Pan).is_some() && short.row(Row::MuteSolo).is_some());
     }
 
     #[test]

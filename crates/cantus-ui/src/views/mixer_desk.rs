@@ -24,6 +24,9 @@ pub enum Item {
     Gap,
     /// A strip, and its index in the project's strips.
     Strip(StripId, usize),
+    /// r48:desk — the unused strips at the desk's end, folded into one column: the first's
+    /// project index and how many.
+    Fold { first: usize, count: usize },
 }
 
 /// Where a strip's name comes from, so it is borrowed at paint time, never copied.
@@ -84,6 +87,8 @@ pub struct Insert {
     pub unit: String,
     pub on: bool,
     pub keyed: bool,
+    /// r48:desk — the effect's family, whose colour its lamp wears (ADR 0184, board 3).
+    pub family: crate::kit::Function,
     /// The strip its key listens to (a project index).
     pub key_src: Option<usize>,
 }
@@ -96,6 +101,7 @@ fn inserts_of(p: &cantus_core::Project, effects: &[EffectSlot]) -> Vec<Insert> {
             unit: crate::history_text::effect_name(e),
             on: !e.bypass,
             keyed: e.sidechain.is_some(),
+            family: crate::views::fx::frame::hue_of(e.spec.kind), // r48:desk
             key_src: e.sidechain.and_then(|k| p.strip_index(k)),
         })
         .collect()
@@ -300,6 +306,10 @@ pub struct Desk {
     /// master and the left dock: final review), and what the lists were built for.
     unpin_right: bool,
     built_unpinned: Option<bool>,
+    /// r48:desk — the user unfolded the empty strips (until the setting changes), and what
+    /// the lists were folded for.
+    pub unfolded: bool,
+    built_fold: Option<(bool, Option<StripId>)>,
     /// r40:tymp-ui — the instruments' families (their strips grouped under a band).
     pub fam: super::group::Families,
 }
@@ -310,12 +320,26 @@ impl Desk {
         let rev = app.bus.revision();
         let p = app.project();
         let locale = crate::i18n::locale();
+        // r48:desk — *Empty strips: fold*.
+        let wants =
+            app.settings.look.desk.empty_strips == crate::views::owner_look_desk::EmptyStrips::Fold;
+        self.unfolded &= wants;
+        let fold = (wants && !self.unfolded, app.selected_strip);
+        let refold = match self.built_fold {
+            Some(was) => was.0 != fold.0 || (fold.0 && was.1 != fold.1),
+            None => fold.0,
+        };
         if self.revision != Some(rev)
             || self.strips != p.strips.len()
             || self.locale != Some(locale)
             || self.built_unpinned != Some(self.unpin_right)
+            || refold
         {
             self.rebuild(app);
+            if fold.0 {
+                self.fold_unused(fold.1);
+            }
+            self.built_fold = Some(fold);
             self.revision = Some(rev);
             self.strips = p.strips.len();
             self.locale = Some(locale);
@@ -336,6 +360,27 @@ impl Desk {
     /// changed — the lists are rebuilt on the next [`Self::refresh`].
     pub fn set_unpinned(&mut self, unpin: bool) -> bool {
         std::mem::replace(&mut self.unpin_right, unpin) != unpin
+    }
+
+    /// r48:desk — fold the unused strips after the middle's last used one (the chosen one
+    /// counts as used) into one column, where there are two or more.
+    fn fold_unused(&mut self, selected: Option<StripId>) {
+        let mut first = None;
+        let mut count = 0;
+        for item in self.middle.iter().rev() {
+            match *item {
+                Item::Strip(id, i) if self.unused(i) && selected != Some(id) => {
+                    first = Some(i);
+                    count += 1;
+                }
+                _ => break,
+            }
+        }
+        if let Some(first) = first.filter(|_| count >= 2) {
+            let keep = self.middle.len() - count;
+            self.middle.truncate(keep);
+            self.middle.push(Item::Fold { first, count });
+        }
     }
 
     fn rebuild(&mut self, app: &CantusApp) {
@@ -365,7 +410,7 @@ impl Desk {
         // middle's last item, scrolling with it.
         let count = |items: &[Item]| {
             items.iter().fold((0u16, 0u16), |(st, se), i| match i {
-                Item::Strip(..) => (st + 1, se),
+                Item::Strip(..) | Item::Fold { .. } => (st + 1, se),
                 Item::Separator(_) | Item::Gap => (st, se + 1),
             })
         };
@@ -569,7 +614,17 @@ impl Desk {
         self.fed.get(index).copied().unwrap_or(true)
     }
 
-    /// Whether send `k` of the strip at `index` doubles its signal (answer 5).
+    /// r48:desk — whether nothing uses the strip at `index` yet: nothing plays into it, it
+    /// goes nowhere but the master, it has no insert and no name.
+    pub fn unused(&self, index: usize) -> bool {
+        !self.fed(index)
+            && self.inserts.get(index).is_none_or(Vec::is_empty)
+            && self
+                .info
+                .get(index)
+                .is_some_and(|i| !i.goes && i.label == Label::None)
+    }
+
     /// The chain line of a strip (`None`: the master's).
     pub fn chain(&self, index: Option<usize>) -> &str {
         match index {
@@ -670,7 +725,7 @@ pub fn chain_text(effects: &[EffectSlot]) -> String {
 pub fn item_width(item: &Item, pitch: f32) -> f32 {
     match item {
         Item::Separator(_) | Item::Gap => SEPARATOR,
-        Item::Strip(..) => pitch,
+        Item::Strip(..) | Item::Fold { .. } => pitch,
     }
 }
 

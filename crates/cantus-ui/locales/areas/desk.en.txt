@@ -1,2 +1,6 @@
 # The desk: the calm knob, the strip and the mixer's looks (round 48, ADR 0184)
 desk.knob.calm = Calm
+desk.head.bright = Bright band
+desk.fader.line = Studio · line
+desk.fold.more = more
+desk.fold.tip = Empty strips folded: click to unfold them
