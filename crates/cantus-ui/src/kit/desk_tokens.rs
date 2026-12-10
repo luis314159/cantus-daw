@@ -107,6 +107,9 @@ colours! {
         badge_auto "badge.auto",
         /// The letter on a lit badge.
         badge_ink "badge.ink",
+        /// A muted track's lit M and its letter (the kit's amber). // r48:arrange
+        badge_mute "badge.mute",
+        badge_mute_ink "badge.mute_ink",
         led_modulation "led.modulation",
         // The rack.
         rack_number "rack.number",
@@ -583,6 +586,11 @@ impl Plain {
             .into_iter()
             .find_map(|k| Some((k, mark(i.led, Some(k))?, mark(i.auto, Some(k))?)))
             .unwrap_or((i.primary_ink, i.led, i.auto));
+        // r48:arrange — the lit M, in the kit's amber.
+        let (badge_mute_ink, badge_mute) = [i.primary_ink, BLACK, WHITE]
+            .into_iter()
+            .find_map(|k| Some((k, mark(i.hues[0], Some(k))?)))
+            .unwrap_or((i.primary_ink, i.hues[0]));
         // The rack.
         let row = i.panel;
         let number = mix(row, i.well, 0.45);
@@ -647,6 +655,8 @@ impl Plain {
             badge_solo: solo,
             badge_auto: auto,
             badge_ink,
+            badge_mute,     // r48:arrange
+            badge_mute_ink, // r48:arrange
             led_modulation: mark(i.hues[1], None).unwrap_or(i.hues[1]),
             rack_number: number,
             rack_number_ink: ensure(i.dim, &[number], 4.5, i.text),
@@ -763,6 +773,7 @@ pub struct Desk {
     warm: Warm,
     lits: [Color32; 2],
     tracks: RefCell<Vec<(Color32, Track)>>,
+    clips: RefCell<Vec<(ClipKey, Clip)>>, // r48:arrange
 }
 
 impl std::ops::Deref for Desk {
@@ -820,6 +831,7 @@ impl Desk {
             warm,
             lits,
             tracks: RefCell::new(Vec::new()),
+            clips: RefCell::new(Vec::new()), // r48:arrange
         }
     }
 
@@ -842,6 +854,48 @@ impl Desk {
         }
         v.push((hue, t));
         t
+    }
+
+    /// r48:arrange — a clip's colours on the arrangement's lanes: `step` a kit's lane's
+    /// lightness (0 its own, 1 lighter, -1 darker), `share` how much of its track's colour
+    /// its body holds where the user chose it (*Clip colour*; `None`: the design's). Made
+    /// once per colour.
+    pub fn clip(&self, hue: Color32, step: i8, share: Option<f32>) -> Clip {
+        let hue = opaque(hue);
+        let key = (hue, step, share.map(f32::to_bits));
+        let mut v = self.clips.borrow_mut();
+        if let Some((_, c)) = v.iter().find(|(k, _)| *k == key) {
+            return *c;
+        }
+        let i = &self.from;
+        let t = self.track(hue);
+        let (body, name) = match share {
+            Some(k) => (mix(i.lane, hue, k), mix(i.lane, hue, (k + 0.20).min(0.8))),
+            None => (t.clip_body, t.clip_name),
+        };
+        let body = match step {
+            1.. => mix(body, WHITE, 0.08),
+            0 => body,
+            _ => mix(body, BLACK, i.pick(0.10, 0.06)),
+        };
+        let muted_body = mix(self.clip_muted_body, body, 0.30);
+        let muted_name = mix(self.clip_muted_name, name, 0.30);
+        let c = Clip {
+            body,
+            name,
+            ink: i.ink_on(name),
+            note: ensure(t.clip_note, &[body], 3.0, i.extreme()),
+            muted_body,
+            muted_name,
+            muted_ink: ensure(self.clip_muted_ink, &[muted_name], 4.5, i.extreme()),
+            muted_note: ensure(self.clip_muted_note, &[muted_body], 3.0, i.extreme()),
+            chosen: ensure(i.accent, &[body, i.lane], 3.0, i.extreme()),
+        };
+        if v.len() >= 256 {
+            v.clear();
+        }
+        v.push((key, c));
+        c
     }
 
     /// The colour of a design token by its name (`desk.plate`, `desk.strip.tone.t10`), the
@@ -928,6 +982,26 @@ impl Desk {
         }
     }
 }
+
+/// r48:arrange — a clip as the arrangement draws it ([`Desk::clip`]).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Clip {
+    pub body: Color32,
+    /// Its name's strip, and the name on it.
+    pub name: Color32,
+    pub ink: Color32,
+    /// Its notes and its wave.
+    pub note: Color32,
+    pub muted_body: Color32,
+    pub muted_name: Color32,
+    pub muted_ink: Color32,
+    pub muted_note: Color32,
+    /// A chosen clip's outline: the highlight, 3:1 on the body and on the lane.
+    pub chosen: Color32,
+}
+
+/// What a [`Clip`] is kept by: its colour, its step, its share's bits.
+type ClipKey = (Color32, i8, Option<u32>);
 
 /// How a strip or a header is met.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]

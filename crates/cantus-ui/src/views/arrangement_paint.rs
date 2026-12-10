@@ -64,6 +64,51 @@ pub(super) struct ClipLook {
     /// r39:lo-arrange — des-arrange's `dim`: another track's solo silences it (its tint at
     /// 60 %, its notes at half).
     pub dim: bool,
+    // r48:arrange — what the calm dress asks besides (ADR 0186).
+    /// Its track's colour as the theme's marks wear it.
+    pub hue: egui::Color32,
+    /// A kit's lane's lightness.
+    pub step: i8,
+    /// An automation clip.
+    pub auto: bool,
+    /// Riding a drag.
+    pub lifted: bool,
+    /// A copy of the linked clip under the pointer, or of the one chosen: underlined.
+    pub copies: bool,
+    /// Its track is muted.
+    pub silent: bool,
+    /// Under the pointer.
+    pub under: bool,
+    /// It says its gain (a comp's window may leave that to the next).
+    pub last: bool,
+}
+
+impl ClipLook {
+    /// A clip at rest. // r48:arrange
+    pub fn plain(tint: Tint, hue: egui::Color32) -> ClipLook {
+        ClipLook {
+            selected: false,
+            muted: false,
+            tint,
+            renaming: false,
+            reserve: 0.0,
+            sibling: false,
+            label_row: 14.0,
+            quiet: false,
+            playing: false,
+            near: false,
+            lit: false,
+            dim: false,
+            hue,
+            step: 0,
+            auto: false,
+            lifted: false,
+            copies: false,
+            silent: false,
+            under: false,
+            last: true,
+        }
+    }
 }
 
 /// The chrome of one clip: a body in a deep (or pale) version of its colour, a title bar
@@ -318,6 +363,9 @@ fn dashes(lo: f32, hi: f32, vis_lo: f32, vis_hi: f32, step: f32) -> impl Iterato
 
 /// The body's ground under a clip's content, as [`clip_chrome`] paints it (r39:el-views).
 pub(super) fn body_ground(look: &ClipLook, s: &Style) -> egui::Color32 {
+    if super::look::calm() {
+        return super::calm::clip::inks(look, s).body; // r48:arrange
+    }
     let t = &s.t;
     let ground = if t.dark { t.row_black } else { t.row_white };
     if look.muted {
@@ -338,6 +386,9 @@ pub(super) fn body_ground(look: &ClipLook, s: &Style) -> egui::Color32 {
 
 /// The colour a clip's notes are drawn in on its body.
 pub(super) fn note_ink(look: &ClipLook, s: &Style) -> egui::Color32 {
+    if super::look::calm() {
+        return super::calm::clip::inks(look, s).note; // r48:arrange
+    }
     let ink = note_ink_full(look, s);
     if look.dim && !look.muted {
         with_alpha(ink, DIM_NOTES)
@@ -401,6 +452,9 @@ pub(super) fn label_fit(bar: bool, body_h: f32, label_row: f32) -> Option<f32> {
 /// default lane is 40 (the merged tree's 44): the strip starts at a 40-px lane, so the
 /// default keeps it either way.
 pub(super) fn title_height(body: Rect, k: f32) -> f32 {
+    if super::look::calm() {
+        return super::calm::clip::strip_h(body, k); // r48:arrange
+    }
     if body.height() >= 36.0 * k {
         13.0 * k
     } else {

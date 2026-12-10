@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """A design board beside the app's own shot (round 48's gate: the design is the specification).
 
-    python tools/shots/beside.py <board.png> <shot.png> <out.png> [--crop=x,y,w,h] [--x=N]
+    python tools/shots/beside.py <board.png> <shot.png> <out.png> [--crop=x,y,w,h] [--shot=x,y]
+                                 [--x=N]
 
 Puts the board on the left and the shot on the right at their own pixels (`--x=2` doubles
-them, nearest), the same crop of both, and prints how many pixels of the overlap differ by
-more than 12 levels in a channel. Needs Pillow.
+them, nearest), the same crop of both — the shot's from `--shot`'s corner where its place in the shot is
+another — and prints how many pixels of the overlap differ by more than 12 levels in a
+channel. Needs Pillow.
 """
 import sys
 
@@ -16,6 +18,11 @@ def main(argv):
     opts = dict(a[2:].split("=", 1) for a in argv if a.startswith("--"))
     board, shot, out = [a for a in argv if not a.startswith("--")]
     a, b = (Image.open(p).convert("RGB") for p in (board, shot))
+    if "shot" in opts and "crop" in opts:
+        x, y, cw, ch = (int(v) for v in opts.pop("crop").split(","))
+        sx, sy = (int(v) for v in opts["shot"].split(","))
+        a = a.crop((x, y, x + cw, y + ch))
+        b = b.crop((sx, sy, sx + cw, sy + ch))
     w, h = min(a.width, b.width), min(a.height, b.height)
     diff = ImageChops.difference(a.crop((0, 0, w, h)), b.crop((0, 0, w, h)))
     r, g, bl = diff.split()

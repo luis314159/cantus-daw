@@ -3,8 +3,10 @@
 //! board's three looks.
 //!
 //! `cargo run -p cantus-ui --example shoot_arrange48 -- <dir> [--look=calm|night|paper|<preset>]
-//! [--lang=en|es] [--zoom=1] [case…]` writes `<case>-<look>-<lang>.png`. Cases: `rest`,
-//! `playing`, `drag`, `tall` (rows of 56), `window`, `window-playing`.
+//! [--lang=en|es] [--zoom=1] [--classic] [case…]` writes `<case>-<look>-<lang>.png`. Cases:
+//! `rest`, `playing`, `drag`, `tall` (rows of 56), `window`, `window-playing`, `hover` (a
+//! header), `hover-copies`, `hover-curve`, `hover-voice`, `states` (the board's eight headers).
+//! `--classic` draws round 47's dress.
 
 use cantus_core::{ClipId, Ticks, TrackId};
 use cantus_engine::{EngineHandle, Meters};
@@ -29,6 +31,7 @@ struct Look {
     dark: bool,
     zoom: f32,
     es: bool,
+    classic: bool,
 }
 
 /// The board's song in the look's own hues, as the board draws it.
@@ -88,6 +91,11 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
     app.appearance
         .assign(mode, format!("preset:{}", look.preset));
     app.attach(&ctx);
+    if look.classic {
+        let mut l = app.settings.look.clone();
+        l.arrange.dress = views::arrangement::look::Dress::Classic;
+        views::owner_look::set(&mut app, l);
+    }
     studio::studio(&mut app, 256);
     for s in app.project().audio_pool.clone() {
         let _ = app.peaks.lookup(&s, app.audio_base(), None);
@@ -120,7 +128,10 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
     };
     let lang = if look.es { "es" } else { "en" };
     let path = dir.join(format!("{case}-{}-{lang}.png", look.name));
-    raster::shoot(&ctx, points, look.zoom, 10, Some(&path), |root| {
+    let aim = std::cell::Cell::new(None);
+    let pointer = |frame: usize| aim.get().filter(|_| frame > 3);
+    raster::shoot_at(&ctx, points, look.zoom, 10, Some(&path), pointer, |root| {
+        aim.set(aimed(&app, case));
         if playing {
             // Bar 5.6, and the board's levels (its vocal past full scale).
             app.engine.set_heard_for_tests(board5::bar(4.55), true);
@@ -151,6 +162,90 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
     path
 }
 
+/// Where the pointer is in a hover case.
+fn aimed(app: &CantusApp, case: &str) -> Option<egui::Pos2> {
+    let geo = app.arrangement.geometry()?;
+    let x = |beats: f32| geo.x(beats);
+    Some(match case {
+        "hover" => egui::pos2(geo.left - 90.0, geo.row_y(1)),
+        "hover-copies" => egui::pos2(x(8.0) + 60.0, geo.rows[8].top + 8.0),
+        "hover-voice" => egui::pos2(x(17.0), geo.rows[7].top + 30.0),
+        "hover-curve" => {
+            let r = geo.rows[8];
+            egui::pos2(x(32.0), r.top + r.height + 26.0)
+        }
+        _ => return None,
+    })
+}
+
+/// The board's eight states of one header, drawn by the view's own painter.
+fn states(dir: &Path, look: &Look) -> PathBuf {
+    use cantus_ui::kit::{with_brush, Fill, Style};
+    use cantus_ui::views::arrangement::head::{self, Look as Head};
+    use egui::{pos2, vec2, Rect};
+    let (_, make) = cantus_ui::kit::appearance::PRESETS
+        .iter()
+        .find(|(k, _)| *k == look.preset)
+        .expect("a preset");
+    let t = make().kit_tokens();
+    let path = dir.join(format!("states-{}.png", look.name));
+    let ctx = egui::Context::default();
+    cantus_ui::design::install_fonts(&ctx);
+    let mut p = cantus_core::Project::new("");
+    let mut track = p.make_track("Bajo");
+    let c = t.hue_source;
+    track.color = cantus_core::Color {
+        r: c.r(),
+        g: c.g(),
+        b: c.b(),
+    };
+    let at_rest = Head::default();
+    let (h, sel) = (
+        Head {
+            hovered: true,
+            ..at_rest
+        },
+        Head {
+            selected: true,
+            ..at_rest
+        },
+    );
+    let auto = Head {
+        lanes: true,
+        ..at_rest
+    };
+    // Muted, soloed, armed, as the board's row.
+    let all: [(Head, [bool; 3]); 8] = [
+        (at_rest, [false; 3]),
+        (h, [false; 3]),
+        (at_rest, [true, false, false]),
+        (at_rest, [false, true, false]),
+        (at_rest, [false, false, true]),
+        (auto, [false; 3]),
+        (sel, [false; 3]),
+        (at_rest, [true, false, true]),
+    ];
+    let size = vec2(1208.0, 52.0);
+    raster::shoot(&ctx, size, look.zoom, 3, Some(&path), |ui| {
+        let s = Style::new(t);
+        let painter = ui.painter().clone();
+        with_brush(&painter, |b| {
+            b.rect(
+                Rect::from_min_size(pos2(0.0, 0.0), size),
+                Fill::Solid(t.ink),
+            );
+            for (i, (l, [m, so, a])) in all.iter().enumerate() {
+                let row = Rect::from_min_size(pos2(151.0 * i as f32, 4.0), vec2(143.0, 44.0));
+                let mut tr = track.clone();
+                (tr.muted, tr.soloed, tr.armed) = (*m, *so, *a);
+                let r = head::rects(row, 0, 4, false, &s);
+                head::track(b, &r, &tr, "4", "Fides", "", "", "", *l, &s);
+            }
+        });
+    });
+    path
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let dir = PathBuf::from(args.next().unwrap_or_else(|| "shots".into()));
@@ -164,6 +259,7 @@ fn main() {
     };
     let only = value("--look=");
     let zoom = value("--zoom=").and_then(|z| z.parse().ok()).unwrap_or(1.0);
+    let classic = rest.iter().any(|a| a == "--classic");
     let es = value("--lang=").as_deref() != Some("en");
     let mut cases: Vec<&str> = rest
         .iter()
@@ -194,8 +290,14 @@ fn main() {
                 dark,
                 zoom,
                 es,
+                classic,
             };
-            println!("{}", shot(&dir, &tmp, case, &look).display());
+            let path = if case == "states" {
+                states(&dir, &look)
+            } else {
+                shot(&dir, &tmp, case, &look)
+            };
+            println!("{}", path.display());
         }
     }
 }

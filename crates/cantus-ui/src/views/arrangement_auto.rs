@@ -26,6 +26,10 @@ use egui::{pos2, Align2, Pos2, Rect, Sense};
 
 /// An automation lane's height at the base row height.
 pub(super) fn lane_height(base: f32) -> f32 {
+    // r48:arrange — a calm lane is a row like the others.
+    if super::look::calm() {
+        return base.round().max(24.0);
+    }
     // r39:el-arrange — 36 at the default 44-px row (the sheets).
     (base * 36.0 / 44.0).round().max(24.0)
 }
@@ -105,6 +109,11 @@ pub struct State {
 }
 
 impl State {
+    /// r48:arrange — the clip whose point is being dragged.
+    pub(super) fn dragging(&self) -> Option<(TrackId, ClipId)> {
+        self.drag.as_ref().map(|d| d.r)
+    }
+
     /// Bring the lane order up to date with the project (once per revision).
     pub(super) fn refresh(&mut self, app: &CantusApp) {
         let rev = app.bus.revision();
@@ -217,8 +226,9 @@ pub(super) fn paint_body(
     };
     // r39:lo-arrange — at the close zoom each point says its value (des-views: "688 Hz",
     // Medium 9, ink 2); the range is read once a clip.
-    let range = (super::clip_content::Zoom::of(geo.px_per_beat)
-        == super::clip_content::Zoom::Close)
+    let calm = super::look::calm(); // r48:arrange — the value is the pointer's to ask
+    let range = (!calm
+        && super::clip_content::Zoom::of(geo.px_per_beat) == super::clip_content::Zoom::Close)
         .then(|| cantus_core::automation::range::range_of(project, &auto.target))
         .flatten();
     if inner.height() < 4.0 || inner.width() < 2.0 {
@@ -263,12 +273,12 @@ pub(super) fn paint_body(
         let zoom = super::clip_content::Zoom::of(geo.px_per_beat);
         use super::clip_content::Zoom;
         let line_w = if zoom == Zoom::Far { 1.2 } else { 1.5 };
-        curve::paint(
-            b,
-            &st.pts,
-            inner.bottom(),
-            curve::Ink::of(ink, line_w * s.k, s),
-        );
+        let mut inks = curve::Ink::of(ink, line_w * s.k, s);
+        if calm {
+            // r48:arrange — the curve's own 20 % under it.
+            inks.fill = crate::kit::color::mix(ground, ink, 0.20);
+        }
+        curve::paint(b, &st.pts, inner.bottom(), inks);
         // Points, when they are far enough apart to be told apart.
         let span_px = (cb - ca).0 as f32 * px_per_tick;
         let n = auto
@@ -277,7 +287,12 @@ pub(super) fn paint_body(
             .filter(|p| p.tick >= ca && p.tick < cb)
             .count()
             .max(1);
-        if zoom > Zoom::Far && inner.height() >= 16.0 * s.k && span_px / n as f32 >= 7.0 * s.k {
+        let met = !calm || lit || pointer.is_some_and(|p| body.contains(p)); // r48:arrange
+        if met
+            && zoom > Zoom::Far
+            && inner.height() >= 16.0 * s.k
+            && span_px / n as f32 >= 7.0 * s.k
+        {
             let rad = if zoom >= Zoom::Near { 3.0 } else { 2.0 } * s.k;
             let near = pointer.filter(|p| body.contains(*p));
             // Where the last value's words ended: the next one is left out rather than
@@ -308,7 +323,7 @@ pub(super) fn paint_body(
                     last_label = value_label(b, &st.label, c, inner, last_label, s);
                 }
             }
-            if lit || near.is_some() || zoom == Zoom::Close {
+            if lit || near.is_some() || (zoom == Zoom::Close && !calm) {
                 for i in 0..auto.points.len().saturating_sub(1) {
                     let (p, q) = (auto.points[i], auto.points[i + 1]);
                     if p.tick < ca || q.tick > cb {
@@ -401,6 +416,39 @@ pub(super) fn paint_headers(
             pos2(clip.right(), r.top + r.height),
         );
         b.register(band, "auto_header", &[Tok::Toolbar, Tok::Text], &[]);
+        if super::look::calm() {
+            // r48:arrange — the calm dress (ADR 0186).
+            let (place, what) = crate::automation::target_parts(project, target);
+            value.clear();
+            if let Some(l) = lanes.iter().find(|l| &l.target == target) {
+                let at = l.value_at(app.engine.position().0 as f64);
+                crate::automation::write_value(project, target, at, &mut value);
+            }
+            let mode = cantus_core::arrange::lane_mode(track, target);
+            let (word, c) = match mode {
+                cantus_core::AutoMode::Read => ("automodes.mode.read", ink.ink2),
+                cantus_core::AutoMode::Touch => ("automodes.mode.touch", ink.auto),
+                cantus_core::AutoMode::Latch => ("automodes.mode.latch", ink.auto),
+                cantus_core::AutoMode::Write => ("automodes.mode.write", ink.rec),
+            };
+            super::calm::lane_header(
+                b,
+                band,
+                mode_chip(band, s),
+                close_rect(band, s),
+                indent,
+                (&what, &place),
+                &value,
+                (
+                    super::chrome::word(word),
+                    mode != cantus_core::AutoMode::Read,
+                    c,
+                ),
+                pointer.is_some_and(|p| band.contains(p)),
+                s,
+            );
+            continue;
+        }
         b.rect(
             b.snap_rect(band),
             Fill::Solid(Ink::to(ink.surface, ink.base, 0.45)),
@@ -540,8 +588,10 @@ fn mode_chip(band: Rect, s: &Style) -> Rect {
 fn close_rect(band: Rect, s: &Style) -> Rect {
     let k = s.k;
     let chip = mode_chip(band, s);
+    // r48:arrange — a calm header's beside the mode, the value before it.
+    let off = if super::look::calm() { 9.0 } else { 84.0 };
     Rect::from_center_size(
-        pos2(chip.left() - 84.0 * k, band.center().y),
+        pos2(chip.left() - off * k, band.center().y),
         egui::vec2(14.0 * k, 14.0 * k),
     )
 }

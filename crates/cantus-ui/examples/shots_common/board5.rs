@@ -37,7 +37,7 @@ fn rgb(v: u32) -> Color {
 }
 
 /// A sung take: a harmonic tone whose loudness breathes, `seed` moving the breaths.
-fn take(path: &Path, seed: usize) {
+fn take(path: &Path, seed: usize, loud: f32) {
     let spec = hound::WavSpec {
         channels: 1,
         sample_rate: RATE,
@@ -51,7 +51,7 @@ fn take(path: &Path, seed: usize) {
         let slow = 0.62 + 0.22 * (TAU * (0.9 * t + s)).sin() + 0.16 * (TAU * (0.37 * t - s)).sin();
         let quick = 0.86 + 0.14 * (TAU * (5.3 * t + s)).sin();
         let ph = TAU * 196.0 * t;
-        let v = (ph.sin() + 0.4 * (2.0 * ph).sin()) * slow * quick * 0.62;
+        let v = (ph.sin() + 0.4 * (2.0 * ph).sin()) * slow * quick * loud;
         w.write_sample((v.clamp(-1.0, 1.0) * 32767.0) as i16)
             .expect("sample");
     }
@@ -302,9 +302,12 @@ fn vocal(p: &mut Project, dir: &Path) {
     p.tracks[i].armed = true;
     let mut sources = Vec::new();
     for n in 0..5usize {
-        let path = dir.join(format!("voz-{n}.wav"));
+        // `BOARD5_SOFT`: the takes the "before" pictures were drawn from.
+        let soft = std::env::var_os("BOARD5_SOFT").is_some();
+        let (tag, loud) = if soft { ("", 0.62) } else { ("b", 0.95) };
+        let path = dir.join(format!("voz-{tag}{n}.wav"));
         if !path.exists() {
-            take(&path, n);
+            take(&path, n, loud);
         }
         let id = AudioSourceId(p.alloc_id());
         p.audio_pool.push(AudioSource {

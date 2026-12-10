@@ -242,10 +242,16 @@ pub struct Scratch {
 pub fn badge_width(
     b: &Brush,
     a: &AudioRegion,
-    ai: bool, // r34:stems — its file a model made (ADR 0085)
+    ai: bool,                    // r34:stems — its file a model made (ADR 0085)
+    (under, last): (bool, bool), // r48:arrange — under the pointer; it says its gain
     scratch: &mut Scratch,
     s: &Style,
 ) -> f32 {
+    if super::look::calm() {
+        use super::calm::clip;
+        clip::badge_text(a, ai, under, last, &mut scratch.badge);
+        return clip::badge_width(b, &scratch.badge, s); // r48:arrange
+    }
     badge_text(a, ai, &mut scratch.badge); // r34:stems
     if scratch.badge.is_empty() {
         return 0.0;
@@ -354,8 +360,15 @@ pub fn paint(
     let source = project.audio_source(shown.region.source);
     let look_up = source.map(|src| app.peaks.lookup(src, app.audio_base(), Some(b.ctx())));
     let title_h = super::paint::title_height(body, k);
+    let calm = super::look::calm(); // r48:arrange
+    if calm {
+        use super::calm::clip;
+        let ai = project.provenance.contains_key(&shown.region.source);
+        clip::badge_text(shown.region, ai, look.under, look.last, &mut scratch.badge);
+        clip::badge(b, body, &scratch.badge, look, s);
+    }
     // The badges, at the title bar's right (the name was elided before them).
-    if title_h > 0.0 {
+    if title_h > 0.0 && !calm {
         let ai = project.provenance.contains_key(&shown.region.source); // r34:stems
         badge_text(shown.region, ai, &mut scratch.badge); // r34:stems
         if !scratch.badge.is_empty() {
@@ -417,7 +430,16 @@ pub fn paint(
         !matches!(crossing.into, Some((_, _, Some(_), _))),
         crossing.out_of.is_none(),
     );
-    fades(b, shown, body, inner, px_per_tick, ink, keep, scratch, s);
+    if calm {
+        // r48:arrange — the fades' curves alone, and the gain line where it is not flat.
+        let line = super::calm::clip::line_ink(look, s);
+        parts::calm_fades(b, shown, body, inner, px_per_tick, line, keep, scratch, s);
+        if !app.settings.show_clip_gain {
+            clipfx::calm_env(b, geo, lanes, shown, inner, line, s);
+        }
+    } else {
+        fades(b, shown, body, inner, px_per_tick, ink, keep, scratch, s);
+    }
     let mut h = handles(body, inner, shown.region, px_per_tick, k)?;
     if !keep.0 {
         h.fade_in = Rect::NOTHING;
@@ -489,7 +511,10 @@ pub fn paint(
         h.env = clipfx::paint_env(b, geo, lanes, shown, inner, show_handles, hot, s);
     }
     scratch.handles.push(((shown.track, shown.clip.id), h));
-    if show_handles {
+    if show_handles && calm {
+        let line = super::calm::clip::line_ink(look, s); // r48:arrange
+        parts::calm_handles(b, &h, shown.region, hot, line, s);
+    } else if show_handles {
         paint_handles(b, &h, shown.region, hot, ink, s);
     }
     Some(h)
@@ -601,6 +626,12 @@ fn wave(
         } else {
             band
         };
+        if super::look::calm() {
+            // r48:arrange — one wave in one ink.
+            b.hline(x0, x1, band.center().y, b.px(), with_alpha(ink, 0.45));
+            fill_peaks(b, band, &scratch.cols[c], column_gain, ink);
+            continue;
+        }
         b.hline(x0, x1, band.center().y, b.px(), with_alpha(ink, 0.28));
         if let Some(pc) = peak_c {
             fill_peaks(b, band, &scratch.cols[c], column_gain, pc);

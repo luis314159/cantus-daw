@@ -372,6 +372,53 @@ pub fn paint_xfade(
     Some(XfadeHits { band, square })
 }
 
+/// r48:arrange — a calm clip's gain line, where it is not flat: what was done to the clip,
+/// seen without the envelopes' editing switched on.
+pub fn calm_env(
+    b: &mut Brush,
+    geo: &TimelineGeometry,
+    lanes: Rect,
+    shown: &Shown<'_>,
+    inner: Rect,
+    line: egui::Color32,
+    s: &Style,
+) {
+    let Some(env) = shown.region.gain_env.as_deref().filter(|e| !e.is_flat()) else {
+        return;
+    };
+    if inner.height() < 10.0 * s.k || inner.width() < 4.0 {
+        return;
+    }
+    let ppt = geo.px_per_beat / cantus_core::PPQ as f32;
+    let start = geo.x(shown.start.as_beats_f64() as f32);
+    let (x0, x1) = (
+        inner.left().max(lanes.left()),
+        inner.right().min(lanes.right()),
+    );
+    if x1 <= x0 {
+        return;
+    }
+    let n = (((x1 - x0) / 2.0).ceil() as usize).clamp(2, 1024);
+    let pts: Vec<Pos2> = (0..=n)
+        .map(|i| {
+            let x = x0 + (x1 - x0) * i as f32 / n as f32;
+            let d = Ticks(((x - start) / ppt.max(1e-9)).round() as i64);
+            let t = content_at(
+                shown.offset,
+                shown.length,
+                shown.clip.period(),
+                shown.region.reverse,
+                d.max(Ticks::ZERO).min(shown.length),
+            );
+            pos2(
+                x,
+                inner.top() + env_v(env.db_at(t.0 as f64)) * inner.height(),
+            )
+        })
+        .collect();
+    b.polyline(&pts, s.k, with_alpha(line, 0.65));
+}
+
 /// Paint `shown`'s gain envelope across `inner` (handles too when `hot_clip`); returns the
 /// hits. A clip with no envelope draws its flat line at 0 dB, where a first point goes.
 #[allow(clippy::too_many_arguments)]

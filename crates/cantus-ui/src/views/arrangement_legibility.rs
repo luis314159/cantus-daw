@@ -65,20 +65,7 @@ const BODIES_APART: f32 = 3.0;
 const CALM: f32 = 20.0;
 
 fn look(tint: Tint) -> ClipLook {
-    ClipLook {
-        selected: false,
-        muted: false,
-        tint,
-        renaming: false,
-        reserve: 0.0,
-        sibling: false,
-        label_row: 14.0,
-        quiet: false,
-        playing: false,
-        near: false,
-        lit: false,
-        dim: false,
-    }
+    ClipLook::plain(tint, Color32::TRANSPARENT) // r48:arrange
 }
 
 /// The demo's track colours.
@@ -123,8 +110,13 @@ fn delta(a: Color32, b: Color32) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
-/// One theme's measures, and how far apart its demo tracks are.
+/// One theme's measures, and how far apart its demo tracks are: of round 47's dress (the
+/// calm one's are `arrangement_calm_tests`'s). // r48:arrange
 pub(super) fn measure(t: Tokens) -> ([f32; 16], f32, f32, f32) {
+    super::look::with(super::look::CLASSIC, || measured(t))
+}
+
+fn measured(t: Tokens) -> ([f32; 16], f32, f32, f32) {
     let s = Style::new(t);
     let mut tints = Tints::default();
     let colours = demo_colours();

@@ -117,6 +117,13 @@ fn speaker(b: &mut Brush, r: Rect, mode: MonitorMode, color: Color32) {
     }
 }
 
+/// r48:arrange — whether a calm header draws them: under the pointer, or where one says
+/// something (the input always heard; the takes shown).
+pub(super) fn shown(track: &Track, hovered: bool) -> bool {
+    let heard = track.input.as_ref().map(|i| i.monitor) == Some(MonitorMode::On);
+    hovered || heard || track.takes_open
+}
+
 /// The monitor key and the takes' disclosure, painted over the header.
 pub(super) fn paint_header(
     b: &mut Brush,

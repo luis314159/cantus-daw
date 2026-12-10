@@ -21,11 +21,12 @@ pub const WIDE: f32 = 280.0;
 pub const MIN_W: f32 = 120.0;
 pub const MAX_W: f32 = 360.0;
 /// The row heights a menu offers (logical px at the default zoom): small, compact,
-/// normal (the default), large, tall.
-pub const HEIGHTS: [(&str, f32); 5] = [
+/// normal (the default), roomy, large, tall.
+pub const HEIGHTS: [(&str, f32); 6] = [
     ("arrange.height.small", 24.0),
     ("arrange.height.compact", 32.0),
     ("arrange.height.normal", 44.0),
+    ("arrange.height.roomy", 56.0), // r48:arrange
     ("arrange.height.large", 64.0),
     ("arrange.height.tall", 96.0),
 ];
@@ -97,6 +98,10 @@ pub struct Rects {
 
 /// Lay out a header in `row` (its depth in folders, how many keys it has).
 pub fn rects(row: Rect, depth: usize, n: usize, glyph: bool, s: &Style) -> Rects {
+    // r48:arrange — the calm dress's own places (ADR 0186).
+    if super::look::calm() {
+        return super::calm::rects(row, depth, n, glyph, s);
+    }
     let k = s.k;
     let x0 = row.left();
     let indent = 12.0 * k * depth as f32;
@@ -196,6 +201,7 @@ pub fn rects(row: Rect, depth: usize, n: usize, glyph: bool, s: &Style) -> Rects
 pub struct Words {
     rev: u64,
     locale: Option<crate::i18n::Locale>,
+    calm: bool, // r48:arrange
     /// Per track (by index): line 2, the level, the inserts, what a frozen one froze.
     pub line2: Vec<String>,
     pub level: Vec<String>,
@@ -208,6 +214,11 @@ pub struct Words {
     pub frozen: String,
     pub add: String,
     pub no_tracks: String,
+    /// r48:arrange — per track: whether it is played as a kit; its lightness among the
+    /// lanes of one kit beside it; its comp's name and what it takes.
+    pub kit: Vec<bool>,
+    pub step: Vec<i8>,
+    pub comp: Vec<Option<(String, String)>>,
     /// "Sections": the lane's header in the corner.
     pub sections_word: String,
     /// The drop hint below the last track.
@@ -221,9 +232,16 @@ impl Words {
         let rev = app.bus.revision();
         let now = crate::i18n::locale();
         let p = app.project();
-        if rev == self.rev && self.locale == Some(now) && self.line2.len() == p.tracks.len() {
+        let calm = super::look::calm(); // r48:arrange
+        if rev == self.rev
+            && self.locale == Some(now)
+            && self.line2.len() == p.tracks.len()
+            && self.calm == calm
+        {
             return;
         }
+        self.calm = calm;
+        super::calm::words::refresh(app, &mut self.kit, &mut self.step, &mut self.comp);
         self.rev = rev;
         self.locale = Some(now);
         self.frozen = t("arrange.frozen");
@@ -246,7 +264,11 @@ impl Words {
         self.level.clear();
         self.inserts.clear();
         for tr in &p.tracks {
-            self.line2.push(line2(app, tr));
+            self.line2.push(if calm {
+                super::calm::words::line2(app, tr) // r48:arrange
+            } else {
+                line2(app, tr)
+            });
             self.level.push(db(tr.gain_db));
             self.inserts.push(inserts(app, tr));
         }
@@ -308,7 +330,7 @@ pub fn is_audio(tr: &Track) -> bool {
 
 /// Line 2: "Calor" (the instrument), "Audio · Perc loop 124" (an audio track and its first
 /// clip), the input of an armed track ("In 1 · Mic" is the input's own name).
-fn line2(app: &CantusApp, tr: &Track) -> String {
+pub(super) fn line2(app: &CantusApp, tr: &Track) -> String {
     if tr.armed {
         if let Some(i) = &tr.input {
             let mut s = String::new();

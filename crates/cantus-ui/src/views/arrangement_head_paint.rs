@@ -29,6 +29,10 @@ pub struct Look {
     pub lanes_open: bool,
     /// The input's level while armed, 0…1.
     pub input: f32,
+    /// r48:arrange — the pointer is where "more" is; the track went over full scale and
+    /// nobody has said so yet (the calm dress's).
+    pub more: bool,
+    pub over: bool,
 }
 
 /// How many keys a header of `w` carries.
@@ -54,6 +58,21 @@ pub fn track(
     look: Look,
     s: &Style,
 ) -> Option<Rect> {
+    // r48:arrange — the calm dress (ADR 0186).
+    if super::super::look::calm() {
+        return super::super::calm::track(
+            b,
+            r,
+            tr,
+            number,
+            line2,
+            level_text,
+            inserts,
+            frozen_word,
+            look,
+            s,
+        );
+    }
     let ink = Ink::of(s);
     let k = s.k;
     b.register(r.row, "track_header", TOKENS, &[]);
@@ -269,12 +288,43 @@ pub fn track(
     }
     keys(b, r, tr, look, &ink, s);
     meter(b, r.meter, look.level, &ink, s);
-    edges(b, r.row, look, &ink, s);
+    edges(b, r.row, look, s);
     letters
 }
 
+/// r48:arrange — a calm header's level on a tall row: a groove, its handle and its value.
+pub fn level_line(
+    b: &mut Brush,
+    lv: Rect,
+    gain_db: f32,
+    text: &str,
+    face: crate::kit::desk_tokens::Face,
+    s: &Style,
+) {
+    let k = s.k;
+    let val_w = 44.0 * k;
+    let y = lv.center().y;
+    let groove = Rect::from_min_max(
+        pos2(lv.left(), y - 1.0 * k),
+        pos2(lv.right() - val_w - 6.0 * k, y + 1.0 * k),
+    );
+    if groove.width() > 8.0 * k {
+        let soft = crate::kit::color::mix(face.fill, face.ink, 0.35);
+        b.rect(b.snap_rect(groove), Fill::Solid(soft));
+        // 0 dB at nine tenths of the groove, −60 at its start, +6 at its end.
+        let x = groove.left() + groove.width() * ((gain_db + 60.0) / 66.0).clamp(0.0, 1.0);
+        let fill = Rect::from_min_max(groove.min, pos2(x, groove.bottom()));
+        b.rect(b.snap_rect(fill), Fill::Solid(face.ink));
+        b.circle(pos2(x, y), 3.0 * k, Fill::Solid(face.text));
+    }
+    let vr = Rect::from_min_max(pos2(lv.right() - val_w, lv.top()), lv.max);
+    let a = Align2::RIGHT_CENTER;
+    words(b, vr, text, W::Regular, 11.0, face.ink, a, s);
+}
+
 /// The drop line of a header being moved, and the resize line on its foot.
-fn edges(b: &mut Brush, row: Rect, look: Look, ink: &Ink, s: &Style) {
+pub(in crate::views::arrangement) fn edges(b: &mut Brush, row: Rect, look: Look, s: &Style) {
+    let ink = &Ink::of(s);
     if look.drop_above {
         b.hline(row.left(), row.right(), row.top(), 2.0 * s.k, ink.accent);
     }
@@ -523,6 +573,9 @@ pub fn folder(
     look: FolderLook,
     s: &Style,
 ) -> (Rects, Option<Rect>) {
+    if super::super::look::calm() {
+        return super::super::calm::folder(b, row, name, hue, line2, look, s); // r48:arrange
+    }
     let ink = Ink::of(s);
     let k = s.k;
     let r = rects(row, 0, 2, false, s);

@@ -94,6 +94,95 @@ pub(super) fn fades(
     }
 }
 
+/// r48:arrange — a calm clip's fades: their curves alone, 1 pt, over a wave already shaped
+/// under them.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn calm_fades(
+    b: &mut Brush,
+    shown: &Shown<'_>,
+    body: Rect,
+    inner: Rect,
+    px_per_tick: f32,
+    line: Color32,
+    keep: (bool, bool),
+    scratch: &mut Scratch,
+    s: &Style,
+) {
+    let a = shown.region;
+    let w = body.width();
+    let len = |on: bool, t: cantus_core::Ticks| {
+        if on {
+            t.0.max(0) as f32 * px_per_tick
+        } else {
+            0.0
+        }
+    };
+    let (mut fi, mut fo) = (len(keep.0, a.fade_in), len(keep.1, a.fade_out));
+    if fi + fo > w && fi + fo > 0.0 {
+        let k = w / (fi + fo);
+        fi *= k;
+        fo *= k;
+    }
+    for (rising, len, curve) in [(true, fi, a.fade_in_curve), (false, fo, a.fade_out_curve)] {
+        if len < 3.0 * s.k {
+            continue;
+        }
+        let n = ((len / 2.0).ceil() as usize).clamp(2, CURVE_POINTS);
+        scratch.pts.clear();
+        for i in 0..=n {
+            let u = i as f32 / n as f32;
+            let (x, g) = if rising {
+                (body.left() + len * u, curve.gain(u))
+            } else {
+                (body.right() - len * (1.0 - u), curve.gain(1.0 - u))
+            };
+            scratch
+                .pts
+                .push(pos2(x, inner.bottom() - g * inner.height()));
+        }
+        b.polyline(&scratch.pts, s.k, with_alpha(line, 0.9));
+    }
+}
+
+/// r48:arrange — a calm clip's handles, under the pointer alone: the fades' squares, 6 pt,
+/// and the gain's, on its line.
+pub(super) fn calm_handles(
+    b: &mut Brush,
+    h: &Handles,
+    a: &AudioRegion,
+    hot: Option<Handle>,
+    line: Color32,
+    s: &Style,
+) {
+    let k = s.k;
+    let y = gain_y(h.wave, a.gain_db);
+    if a.gain_db < -0.05 || hot == Some(Handle::Gain) {
+        let c = if hot == Some(Handle::Gain) {
+            s.t.highlight
+        } else {
+            with_alpha(line, 0.5)
+        };
+        b.hline(h.wave.left(), h.wave.right(), y, b.px(), c);
+    }
+    for (which, r) in [
+        (Handle::FadeIn, h.fade_in),
+        (Handle::FadeOut, h.fade_out),
+        (Handle::Gain, h.gain),
+    ] {
+        // A fade a crossfade replaces has no square (ADR 0070).
+        if r.width().is_nan() || r.width() <= 0.0 {
+            continue;
+        }
+        let fill = if hot == Some(which) {
+            s.t.highlight
+        } else {
+            line
+        };
+        let r = Rect::from_center_size(r.center(), egui::vec2(6.0, 6.0) * k);
+        b.rect(b.snap_rect(r), Fill::Solid(fill));
+    }
+}
+
 /// A missing (or unreadable) file: a dark body, a dashed outline in the danger colour,
 /// and what is missing, written once.
 pub(super) fn missing(
