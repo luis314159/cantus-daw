@@ -124,8 +124,20 @@ Windows, in this worktree's target, `cargo test -p cantus-ui` by name:
 - `cargo clippy` (`--lib`, the example and the four tests changed, `-D warnings`): clean.
   `rustfmt --check` on every file changed.
 - **Round 47's grid is untouched**: the *Classic* look drawn now is, to the pixel, the shot taken
-  before this round, in the three looks (@@SAME@@).
+  before this round, in the three looks (the PNGs are byte for byte the same).
 - Not run here (the integrator's): the whole suite, Linux.
+
+## Found, and not touched
+
+- At the smallest window (960 × 600 px at 200 %) Appearance's rows of **buttons and choices** — not
+  its tiles — still run up to 63 points past the page: round 47's and before. The owner's decision
+  was the rows of tiles.
+- In the lanes' cells the chosen tool's glyph (pencil, line, curve) is dark on a faint blue: round
+  31's, the keyboard's too.
+- In the *Repeat* card the *Triplet* key stands 8 points past its column (round 47's card).
+- The note colours' formulas were in `notes.py`, which `docs/round48/design/scripts/` does not
+  carry (it was read in `C:\projects\daw-r47\design\scripts`); they are now
+  `kit/note_colours.rs`.
 
 ## Left (the owner's eyes)
 
