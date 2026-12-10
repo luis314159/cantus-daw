@@ -97,6 +97,8 @@ pub const PULL: f32 = 12.0;
 /// The least contrast of a note's edge on the grid, and of a letter on a note.
 pub const MARK: f32 = 3.0;
 pub const LETTER: f32 = 4.5;
+/// Below this velocity a note is a ghost: drawn as an outline.
+pub const GHOST: u8 = 50;
 /// How much of the selection lies over the chosen row when the theme's tint is clear.
 const BAND: f32 = 0.16;
 
@@ -208,11 +210,7 @@ impl NoteTokens {
             neutral_ink: best(neutral_fill),
             neutral_ink_selected: best(selected),
             jewel_ink: white,
-            velocity_soft: solid(at_lum(
-                cool,
-                pick(0.127, 0.141) * vivid,
-                pick(0.1919, 0.3632),
-            )),
+            velocity_soft: at_lum(cool, pick(0.127, 0.141) * vivid, pick(0.1919, 0.3632)),
             velocity_ink_dark: ink_dark,
             velocity_ink_light: white,
             ..Default::default()
@@ -321,8 +319,15 @@ impl NoteSet {
             std::array::from_fn(|v| mix(a, b, v as f32 / 127.0))
         };
         let accent = ramp(n.accent_soft, n.accent_loud);
-        let velocity: [Ramp; 6] =
-            std::array::from_fn(|f| ramp(n.velocity_soft, n.velocity_loud[f]));
+        // A soft grey reads on the grid from the softest note drawn solid up (under it a
+        // note is a ghost, an outline): on a paper the approved grey itself is at 2.3:1.
+        let velocity: [Ramp; 6] = std::array::from_fn(|f| {
+            let mut r = ramp(n.velocity_soft, n.velocity_loud[f]);
+            for c in &mut r[usize::from(GHOST)..] {
+                *c = ensure_contrast_all(*c, &plain, MARK);
+            }
+            r
+        });
         let accent_inks = [n.accent_ink, inks[usize::from(t.dark)]];
         NoteSet {
             t: n,

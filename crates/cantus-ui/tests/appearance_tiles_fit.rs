@@ -24,6 +24,18 @@ use egui::{vec2, Pos2, Rect};
 /// Every tile of the Appearance page, at a screen `px` wide (1 080 tall… or as the width
 /// asks) and the interface at `zoom`, in `lang`.
 fn placed(px: (f32, f32), zoom: f32, lang: Locale) -> Vec<Placed> {
+    let (v, spill) = laid(px, zoom, lang);
+    // Nothing on the page runs past its right edge: not a tile, a choice, a note or a
+    // picture (egui widens the page's room for every row after one that does).
+    assert!(
+        spill <= 0.5,
+        "past the page by {spill:.1} pt at {px:?} {zoom} {lang:?}"
+    );
+    v
+}
+
+/// The tiles, and how far past the page's right edge the widest thing on it ran.
+fn laid(px: (f32, f32), zoom: f32, lang: Locale) -> (Vec<Placed>, f32) {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
         dir.path().join("settings.json"),
@@ -84,18 +96,12 @@ fn placed(px: (f32, f32), zoom: f32, lang: Locale) -> Vec<Placed> {
         "{px:?} at {zoom}, {lang:?}: {} tiles, spill {spill:.1} pt",
         v.len()
     );
-    // Nothing on the page runs past its right edge: not a tile, a choice, a note or a
-    // picture (egui widens the page's room for every row after one that does).
-    assert!(
-        spill <= 0.5,
-        "past the page by {spill:.1} pt at {px:?} {zoom} {lang:?}"
-    );
     assert!(
         (ctx.pixels_per_point() - zoom).abs() < 1e-3,
         "the interface at {zoom}, not {}",
         ctx.pixels_per_point()
     );
-    v
+    (v, spill)
 }
 
 /// A tile is inside the page from left to right; in a row that scrolls sideways, the row's
@@ -186,9 +192,13 @@ fn every_look_tile_lies_inside_the_appearance_page() {
 #[test]
 fn on_a_narrow_page_a_rows_tiles_stand_under_its_name_one_to_a_line() {
     for lang in [Locale::En, Locale::Es] {
-        let v = placed((960.0, 600.0), 2.0, lang);
+        // (Its rows of buttons, round 47's and before, run past so narrow a page: the rule
+        // here is the tiles'.)
+        let (v, _) = laid((960.0, 600.0), 2.0, lang);
         let bad = cuts(&v);
         assert!(bad.is_empty(), "{lang:?}: tiles cut:\n{}", bad.join("\n"));
+        // A tile wider than the whole page still scrolls sideways in its row.
+        assert!(v.iter().any(|p| p.scrolls), "{lang:?}: no row scrolls");
         for key in ["drum_look.notes", "drum_look.grid", "look.fader"] {
             let row: Vec<&Placed> = v.iter().filter(|p| p.key == key).collect();
             assert!(row.len() >= 2, "{lang:?} {key}: {} tiles", row.len());

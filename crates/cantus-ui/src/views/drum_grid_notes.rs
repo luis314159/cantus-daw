@@ -6,7 +6,7 @@
 use super::super::{lanes, paint, Geo, SelSet};
 use super::{Calm, Room};
 use crate::kit::color::{mix, with_alpha};
-use crate::kit::note_colours::{NoteColours, NoteSet, NoteStyle};
+use crate::kit::note_colours::{NoteColours, NoteSet, NoteStyle, GHOST};
 use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::tokens::Function;
 use crate::kit::{Brush, Fill, Style, Tok};
@@ -17,8 +17,6 @@ use cantus_core::play_profile::tech;
 use cantus_core::{Clip, Note, NoteId, Ticks};
 use egui::{pos2, vec2, Align2, Color32, Rect};
 
-/// Below this velocity a note is a ghost: drawn as an outline.
-pub const GHOST: u8 = 50;
 /// How far a note stands in from its row's edges, of the row's height (5 points of 40), and
 /// from its time's, in points.
 const INSET_Y: f32 = 5.0 / 40.0;

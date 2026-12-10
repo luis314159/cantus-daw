@@ -155,7 +155,9 @@ fn every_theme_reads_its_notes_and_the_letters_on_them() {
                                 contrast(n.stroke, *g).max(e)
                             })
                             .fold(f32::MAX, f32::min);
-                        if mark < MARK {
+                        // (A solid note softer than a ghost's is drawn as its outline.)
+                        let outline = c == NoteColours::Velocity && v < GHOST;
+                        if mark < MARK && !outline {
                             bad.push(format!("{id} {c:?} {f:?} {v} {chosen}: edge {mark:.2}"));
                         }
                         let ink = contrast(n.ink, n.fill).min(contrast(n.well_ink, n.well));
