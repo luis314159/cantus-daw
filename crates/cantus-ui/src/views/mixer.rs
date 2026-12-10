@@ -378,7 +378,7 @@ pub(crate) struct Words {
     pub send_knob: String,
     pub route: String,
     pub add_strip: String,
-    pub vca: String,      // r36:mix
+    pub vca: String, // r36:mix
     /// r48:desk — the folded empty strips' key and hint.
     pub fold_more: String,
     pub fold_tip: String,
@@ -465,7 +465,7 @@ impl Words {
             send_knob: t("mixer.hint.send_knob"),
             route: t("mixer.hint.route"),
             add_strip: t("mixer.add_strip"),
-            vca: t("mix.vca.plate"),     // r36:mix
+            vca: t("mix.vca.plate"), // r36:mix
             fold_more: t("desk.fold.more"),
             fold_tip: t("desk.fold.tip"),
             snap: t("mix.snap.key"),     // r36:mix
@@ -1334,7 +1334,10 @@ impl MixerView {
         } else {
             0.0
         };
-        let hidden_right = strips_w - self.scroll_x > whole(avail - slot_l) + 0.5;
+        // (r48:desk — against all the room, as the middle has it when nothing is hidden: by
+        // whole strips, a desk whose room ends in half a strip flickered between the two at
+        // the end of its scroll and kept the slot.)
+        let hidden_right = strips_w - self.scroll_x > avail - slot_l + 0.5;
         let (mid_l, mid_w, slot_r) = if roomy && hidden_right {
             // The count beside the room a one-digit slot leaves; again if it has two.
             let mut slot = self.slot_for(1);

@@ -518,6 +518,11 @@ pub(super) fn ghosts(
     let mode = pass.mode();
     let bw = pitch - 2.0;
     let mut clicked = None;
+    // r48:desk — the bank's ground runs on from the add column.
+    if n > 0 {
+        let r = pass.body(from - size::DIVIDER - 2.0, size::DIVIDER + 2.0);
+        look::body(b, r, &p, Some(p.surface));
+    }
     for k in 0..n {
         let x = from + k as f32 * pitch;
         let body = Rect::from_min_max(pos2(x, pass.clip.top()), pos2(x + bw, pass.clip.bottom()))

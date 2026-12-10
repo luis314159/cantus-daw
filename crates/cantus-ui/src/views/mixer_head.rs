@@ -87,7 +87,7 @@ pub(crate) fn bright() -> bool {
 /// r48:desk — a bright head's band in a strip's colour as its project keeps it, and the ink
 /// of the words on it (4.5:1).
 pub(crate) fn bright_band(s: &crate::kit::Style, hue: Color32) -> (Color32, Color32) {
-    crate::kit::desk_tokens::of(&s.t).band(crate::kit::color::track_mark(hue, &s.t))
+    crate::kit::desk_tokens::of(&s.t).band(crate::kit::color::opaque(hue))
 }
 
 /// How far down a Wide or Large head the colour reaches under *Number band*: the band

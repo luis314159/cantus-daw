@@ -879,8 +879,8 @@ impl Desk {
         &self.plain
     }
 
-    /// The tokens of a track colour, made once per colour. Give it the colour the track's
-    /// marks wear ([`super::color::track_mark`]), as the views do.
+    /// The tokens of a track colour, made once per colour. Give it the colour as the desk
+    /// wears it ([`Desk::hue`]).
     pub fn track(&self, hue: Color32) -> Track {
         let hue = opaque(hue);
         let mut v = self.tracks.borrow_mut();
@@ -931,7 +931,15 @@ impl Desk {
         f
     }
 
-    /// A bright head's band in a track's colour `mark` and its words' ink, kept.
+    /// A track's colour as the desk wears it (its band, its body's and its key's hue): the
+    /// user's own, moved in lightness until a bright band's ink reads on it — a dark theme's
+    /// pale, a light theme's deep. Give this to [`Desk::face`], [`Desk::key`] and
+    /// [`Desk::track`].
+    pub fn hue(&self, colour: Color32) -> Color32 {
+        self.band(opaque(colour)).0
+    }
+
+    /// A bright head's band in a track's colour and its words' ink, kept.
     pub fn band(&self, mark: Color32) -> (Color32, Color32) {
         let kept = {
             let v = self.bands.borrow();

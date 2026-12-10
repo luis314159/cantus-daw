@@ -76,6 +76,60 @@ pub fn settle(look: &mut LookSettings) {
     look.desk.since = ROUND;
 }
 
+/// Settings ▸ Appearance's rows of the desk: *Track colour* and *Empty strips*, each choice
+/// a live preview.
+pub fn settings_rows(look: &LookSettings, next: &mut LookSettings, ui: &mut egui::Ui) {
+    use super::appearance_preview::{tiles, Choice, Painting, PIC};
+    use super::appearance_shows as sh;
+    use crate::kit::Style;
+    let d = look.desk;
+    let at = |v: &[Painting], keys: &[&'static str], now: usize, ui: &mut egui::Ui, key, what| {
+        let choices: Vec<Choice<'_>> = keys
+            .iter()
+            .zip(v)
+            .map(|(k, p)| Choice {
+                key: k,
+                paint: p.as_ref(),
+            })
+            .collect();
+        tiles(ui, key, what, now, &choices, PIC)
+    };
+    let tints: Vec<Painting> = TrackColour::ALL
+        .iter()
+        .map(|c| {
+            let c = *c;
+            Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| {
+                sh::track_colour(p, r, s, c)
+            }) as Painting
+        })
+        .collect();
+    let now = TrackColour::ALL
+        .iter()
+        .position(|c| *c == d.track_colour)
+        .unwrap_or(0);
+    let keys = ["desk.track.band", "desk.track.soft", "desk.track.strong"];
+    if let Some(i) = at(&tints, &keys, now, ui, "desk.track", "desk.track.what") {
+        next.desk.track_colour = TrackColour::ALL[i];
+    }
+    let empties: Vec<Painting> = EmptyStrips::ALL
+        .iter()
+        .map(|c| {
+            let c = *c;
+            Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| {
+                sh::empty_strips(p, r, s, c)
+            }) as Painting
+        })
+        .collect();
+    let now = EmptyStrips::ALL
+        .iter()
+        .position(|c| *c == d.empty_strips)
+        .unwrap_or(0);
+    let keys = ["desk.empty.show", "desk.empty.fold"];
+    if let Some(i) = at(&empties, &keys, now, ui, "desk.empty", "desk.empty.what") {
+        next.desk.empty_strips = EmptyStrips::ALL[i];
+    }
+}
+
 /// Hand the painters the choices (from `owner_look::publish`).
 pub fn publish(d: DeskLook) {
     desk_tokens::set_track_colour(d.track_colour);

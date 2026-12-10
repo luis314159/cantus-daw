@@ -9,7 +9,7 @@ use super::rows::Col;
 use super::strip::{knob_input, pid, sense, write_db, Part, Pass, Snap};
 use super::MixerView;
 use crate::app::CantusApp;
-use crate::kit::color::{mix, with_alpha};
+use crate::kit::color::with_alpha;
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::hint::{self, Caps};
 use crate::kit::knob::{self, KnobLook, KnobSize};
@@ -524,6 +524,11 @@ pub(super) fn add_button(
         Sense::click(),
     );
     let hovered = resp.as_ref().is_some_and(|r| r.hovered());
+    // r48:desk — the column's ground is the empty strips' on both sides of it, so the desk
+    // reads as one bank.
+    let p = pass.pal.strip(s, None, false);
+    let ground = pass.body(rect.left() - 2.0, rect.width() + 8.0);
+    look::body(b, ground, &p, Some(p.surface));
     let r = b.snap_rect(rect.shrink2(vec2(1.0, 0.0)));
     b.register(r, "add_strip", ADD_TOKENS, &[]);
     // r37:finish — a "+" key at the top of the column, the column itself drawn only under

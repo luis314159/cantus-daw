@@ -568,7 +568,7 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
     let bright = super::head::bright();
     match (r, mode) {
         (Row::Number, Compact) if bright && short.nameless => HEAD_BAND_COMPACT,
-        (Row::Number, Compact) if bright => HEAD_BAND_COMPACT + 80.0,
+        (Row::Number, Compact) if bright => HEAD_BAND_COMPACT + 94.0,
         (Row::Number, Wide) if bright => HEAD_BAND,
         (Row::Number, Xl) if bright => HEAD_BAND + 14.0,
         (Row::Number, Compact) => 112.0,
@@ -827,7 +827,7 @@ mod tests {
             assert!(w.row(r).is_none(), "{r:?}");
         }
         let c = fit_at(616.0, WidthMode::Compact);
-        assert_eq!(span(&c, Row::Number), 98.0);
+        assert_eq!(span(&c, Row::Number), 112.0);
         assert_eq!(span(&c, Row::Chain), 10.0);
         assert_eq!(span(&c, Row::MuteSolo), 16.0, "M beside S (board 3)");
         assert_eq!(

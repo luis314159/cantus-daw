@@ -478,7 +478,7 @@ fn keys<const N: usize>(
         let resp = sense(ui, pass, hit, pid(c.id(), sg.part), Sense::click());
         let hot = resp.as_ref().is_some_and(|r| r.hovered());
         let at = pos2(
-            r.center().x + (i as f32 - (n - 1.0) * 0.5) * pitch,
+            r.center().x - 0.5 + (i as f32 - (n - 1.0) * 0.5) * pitch,
             r.center().y,
         );
         let key = b.snap_rect(Rect::from_center_size(at, vec2(kw, kh)));
@@ -565,7 +565,7 @@ pub(super) fn polarity(
         face: Glyph::Sign(MGlyph::Mono),
         on: tint(mono),
     };
-    let r = Rect::from_min_max(pos2(c.x + 1.0, a), pos2(c.x + c.w - 2.0, z));
+    let r = Rect::from_min_max(pos2(c.x + 1.0, a), pos2(c.x + c.w - 1.0, z));
     let mut resps: [(Part, bool, Option<egui::Response>); 3] = [
         (Part::Phase, false, None),
         (Part::Swap, false, None),
@@ -1105,7 +1105,7 @@ pub(super) fn msr(
         fill,
         ink: crate::kit::color::ensure_contrast(ink, fill, 4.5),
     };
-    let r = Rect::from_min_max(pos2(c.x + 1.0, a), pos2(c.x + c.w - 2.0, z));
+    let r = Rect::from_min_max(pos2(c.x + 1.0, a), pos2(c.x + c.w - 1.0, z));
     let m = Seg {
         part: Part::Mute,
         face: Glyph::Letter("M"),
@@ -1150,6 +1150,9 @@ pub(super) fn msr(
     }
 }
 
+/// r48:desk — the room a tall Compact bright head keeps for its arm, under its number.
+pub(super) const ARM_BELOW: f32 = 20.0;
+
 /// The arm (option C): a 24 × 24 dot in the strip's head beside its number — grey at rest,
 /// the record red while armed — on every strip a track plays into; a click arms its tracks
 /// (or disarms them when all are armed), one undo step.
@@ -1178,27 +1181,36 @@ pub(super) fn arm(
     let sid = c.sn.id;
     let bright = super::head::bright();
     let compact = pass.mode() == WidthMode::Compact;
+    let armed = {
+        let mut on = app.project().tracks_on_strip(sid).peekable();
+        on.peek().is_some() && on.all(|t| t.armed)
+    };
+    // r48:desk — armed, at the band's end (boards 3 and 4); a Compact strip's, not armed,
+    // under its number, so a click on the number never arms it.
+    let tall = pass
+        .row(Row::Number)
+        .is_some_and(|(a, z)| z - a > super::layout::HEAD_BAND_COMPACT + 24.0);
+    let below = bright && compact && !armed && tall;
     let at = match (bright, compact) {
-        // r48:desk — at the band's end (boards 3 and 4).
+        _ if below => pos2(
+            c.cx() - 0.5,
+            na + super::layout::HEAD_BAND_COMPACT + ARM_BELOW * 0.5,
+        ),
         (true, true) => pos2(c.x + c.w - 6.5, na + super::layout::HEAD_BAND_COMPACT * 0.5),
         (true, false) => pos2(c.x + c.w - 9.0, na + super::layout::HEAD_BAND * 0.5),
         (false, true) => pos2(c.cx(), na + 27.0),
         (false, false) => pos2(c.x + 12.0, na + 11.0),
     };
-    let hit = if bright {
+    let hit = if bright && !below {
         Rect::from_min_max(
-            pos2(c.x + c.w - 18.0, na - 1.0),
-            pos2(c.x + c.w - 1.0, na + 22.0),
+            pos2(c.x + c.w - if compact { 15.5 } else { 18.0 }, na - 1.0),
+            pos2(c.x + c.w - 0.5, na + 22.0),
         )
     } else {
-        Rect::from_center_size(at, vec2(24.0, 24.0))
+        Rect::from_center_size(at, vec2(24.0, if below { 20.0 } else { 24.0 }))
     };
     let resp = sense(ui, pass, hit, pid(c.id(), Part::Rec), Sense::click());
     let hot = resp.as_ref().is_some_and(|r| r.hovered());
-    let armed = {
-        let mut on = app.project().tracks_on_strip(sid).peekable();
-        on.peek().is_some() && on.all(|t| t.armed)
-    };
     crate::controllers::learn_spot_in(
         app,
         ui,
@@ -1215,8 +1227,18 @@ pub(super) fn arm(
             b.circle(at, dot + ring, Fill::Solid(ink));
             b.circle(at, dot, Fill::Solid(p.rec));
         } else if hot || c.head_hot {
-            b.circle(at, dot + ring + 1.5, Fill::Solid(band));
-            b.circle_stroke(at, dot, 1.2, if hot { ink } else { with_alpha(ink, 0.7) });
+            let (under, ink) = if below {
+                (p.surface, p.ink2)
+            } else {
+                (band, ink)
+            };
+            b.circle(at, dot + ring + 1.5, Fill::Solid(under));
+            b.circle_stroke(
+                at,
+                dot + if below { 1.0 } else { 0.0 },
+                1.2,
+                if hot { ink } else { with_alpha(ink, 0.7) },
+            );
         }
     } else if armed {
         b.circle(at, 6.0, Fill::Solid(with_alpha(p.rec, 0.25)));
@@ -1547,7 +1569,14 @@ pub(super) fn fader(
             crate::kit::fader::Host::Desk
         };
         let hot = st.hovered || st.active;
-        look::fader_cap(b, gx, cy, g.cap, &p, centre, hot, host, c.hue);
+        // *Studio — line*'s is its strip's band (r48:desk); the other caps the colour as
+        // the user chose it.
+        let line = crate::kit::fader::cap() == crate::kit::fader::FaderCap::StudioLine;
+        let hue = match c.hue {
+            Some(h) if line => Some(super::head::bright_band(s, h).0),
+            h => h,
+        };
+        look::fader_cap(b, gx, cy, g.cap, &p, centre, hot, host, hue);
     }
     if let Some(live) = dm.live {
         let ly = top + (bot - top) * (1.0 - live.clamp(0.0, 1.0));
@@ -2225,12 +2254,12 @@ pub(super) fn loudness(
         4.5,
     );
     let ink = if heard { gold } else { p.ink3 };
-    let unit = &v.words.lufs;
+    let unit = "LUFS";
     if z - a >= 26.0 {
         // The value over its unit.
         for (word, y, size, w, ink) in [
             (buf.as_str(), a + 14.0, 14.0, W::Regular, ink),
-            (unit.as_str(), a + 26.0, 9.0, W::SemiBold, p.ink2),
+            (unit, a + 26.0, 9.0, W::SemiBold, p.ink2),
         ] {
             look::say(
                 b,
@@ -2252,7 +2281,7 @@ pub(super) fn loudness(
         let x = c.cx() - (vw + 3.0 + uw) * 0.5;
         for (word, x, size, ink) in [
             (buf.as_str(), x, 10.0, ink),
-            (unit.as_str(), x + vw + 3.0, 8.0, p.ink2),
+            (unit, x + vw + 3.0, 8.0, p.ink2),
         ] {
             look::say(
                 b,
@@ -2267,6 +2296,10 @@ pub(super) fn loudness(
                 ink,
             );
         }
+    }
+    let r = Rect::from_min_max(pos2(c.x, a), pos2(c.x + c.w, z)).intersect(pass.clip);
+    if ui.rect_contains_pointer(r) {
+        hint::set_text(ui.ctx(), &v.words.lufs, &buf, Caps::NONE);
     }
     v.buf = buf;
 }

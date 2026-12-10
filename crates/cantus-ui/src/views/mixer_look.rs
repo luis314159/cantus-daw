@@ -255,8 +255,8 @@ impl Pal {
             TrackColour::Band
         };
         let touch = if chosen { Touch::Selected } else { Touch::Rest };
-        let hue = hue.map(|h| crate::kit::color::track_mark(h, t));
-        let f = desk_tokens::of(t).face(hue, level, touch);
+        let desk = desk_tokens::of(t);
+        let f = desk.face(hue.map(|h| desk.hue(h)), level, touch);
         Pal {
             surface: f.fill,
             strip_top: f.fill,
@@ -268,12 +268,6 @@ impl Pal {
             ink4: f.mark,
             ..*self
         }
-    }
-
-    /// A selected strip's body with no colour of its own: a step toward ink 1, through
-    /// the selection tint.
-    pub fn selected_plain(&self) -> Color32 {
-        crate::kit::color::selected_fill(mix(self.surface, self.ink1, 0.05), self.sel_tint, 1.0)
     }
 }
 
@@ -669,24 +663,6 @@ pub(crate) fn fader_cap(
     fader::note(host, r, with);
 }
 
-/// An empty strip's groove (round 43, `polish`): the slot only engraved — a faint line and
-/// its lip — so a place for a strip stays quieter than the strips in use.
-pub(crate) fn groove_quiet(b: &mut Brush, gx: f32, top: f32, bot: f32, p: &Pal) {
-    let px = b.px();
-    let r = b.snap_rect(Rect::from_min_max(
-        pos2(gx - 1.0, top - 3.0),
-        pos2(gx + 1.0, bot + 3.0),
-    ));
-    b.rrect(r, 1.0, Fill::Solid(mix(p.surface, p.edge, 0.40)));
-    b.vline(
-        r.right() + 0.5 * px,
-        r.top() + 1.0,
-        r.bottom() - 1.0,
-        px,
-        with_alpha(p.lip, 0.30),
-    );
-}
-
 /// What a meter shows: two levels and their held peaks in dB, or nothing (stopped).
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub(crate) struct Bars {
@@ -906,61 +882,6 @@ pub(crate) fn panel(b: &mut Brush, r: Rect, p: &Pal) {
     b.rrect(b.snap_rect(r), 3.0, Fill::Solid(p.panel));
 }
 
-/// The strip's EQ as a curve in its panel (its own bands and its EQ inserts, sampled once
-/// per setting by the desk): the area under it in `accent` 12 %, the line 1 px ink 2; a
-/// flat EQ is one line in ink 4. `dots`: three of its points as rings (Large).
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn eq_curve(
-    b: &mut Brush,
-    r: Rect,
-    db: &[f32],
-    shaped: bool,
-    dots: Option<&[Option<f32>; 3]>,
-    dim: bool,
-    p: &Pal,
-    pts: &mut Vec<Pos2>,
-) {
-    panel(b, r, p);
-    let mid = r.center().y - 0.5;
-    let span = r.height() * 0.5 - 3.0;
-    // ±12 dB fill the panel's half.
-    let k = span / 12.0;
-    let x0 = r.left() + 2.0;
-    let w = r.width() - 4.0;
-    let n = db.len().max(2);
-    pts.clear();
-    for (i, d) in db.iter().enumerate() {
-        let y = if shaped { mid - d * k } else { mid };
-        pts.push(pos2(
-            x0 + w * i as f32 / (n - 1) as f32,
-            y.clamp(r.top() + 1.0, r.bottom() - 1.0),
-        ));
-    }
-    if pts.len() < 2 {
-        return;
-    }
-    let ink = if !shaped || dim { p.ink4 } else { p.ink2 };
-    if shaped && !dim {
-        b.area(pts, mid, with_alpha(p.accent, 0.12));
-    }
-    b.polyline(pts, b.px(), ink);
-    // Large: a dot on the curve where each band is (r39:lo-mixer: the real bands).
-    if let (Some(dots), true) = (dots, shaped) {
-        for (f, c) in dots.iter().zip([p.solo, p.play, p.accent]) {
-            let Some(f) = *f else {
-                continue;
-            };
-            let at = (n - 1) as f32 * f.clamp(0.0, 1.0);
-            let (i, t) = (at.floor() as usize, at.fract());
-            let q0 = pts[i.min(n - 1)];
-            let q1 = pts[(i + 1).min(n - 1)];
-            let q = q0 + (q1 - q0) * t;
-            b.circle(q, 2.0, Fill::Solid(p.well));
-            b.circle_stroke(q, 2.0, b.px(), c);
-        }
-    }
-}
-
 /// A frozen strip's sound block: 1-px `accent` lines at 22 %, 4 px apart, at 45°.
 pub(crate) fn hatch(b: &mut Brush, r: Rect, p: &Pal) {
     let c = with_alpha(p.accent, 0.22);
@@ -1000,81 +921,6 @@ pub(crate) fn write_db(out: &mut String, db: f32) {
     } else {
         out.push_str("0.0");
     }
-}
-
-/// A small raised key (round 43, `polish`: polarity, swap, mute and solo): its face a step
-/// over the strip, its top edge in light, its foot in shade — rasterised once into the layer
-/// atlas for a size and its colours, drawn as one quad (no triangle more, `slate_budget`);
-/// the same as vectors when the atlas is full.
-pub(crate) fn raised_key(b: &mut Brush, key: Rect, face: Color32, light: Color32, foot: Color32) {
-    let ppp = b.ppp();
-    let (w, h) = (
-        (key.width() * ppp).round() as usize,
-        (key.height() * ppp).round() as usize,
-    );
-    if w >= 4 && h >= 4 {
-        let id = crate::kit::cache::key((
-            "desk-raised-key",
-            w,
-            h,
-            ppp.to_bits(),
-            [face, light, foot].map(crate::kit::cache::ckey),
-        ));
-        let uv = b.layer(id, w, h, |pix| {
-            let r = (3.0 * ppp).min(h as f32 * 0.5);
-            let rgba = |c: Color32| {
-                let [r, g, b, a] = c.to_srgba_unmultiplied();
-                tiny_skia::Color::from_rgba8(r, g, b, a)
-            };
-            let mut pb = tiny_skia::PathBuilder::new();
-            let (fw, fh) = (w as f32, h as f32);
-            pb.move_to(r, 0.0);
-            pb.line_to(fw - r, 0.0);
-            pb.quad_to(fw, 0.0, fw, r);
-            pb.line_to(fw, fh - r);
-            pb.quad_to(fw, fh, fw - r, fh);
-            pb.line_to(r, fh);
-            pb.quad_to(0.0, fh, 0.0, fh - r);
-            pb.line_to(0.0, r);
-            pb.quad_to(0.0, 0.0, r, 0.0);
-            pb.close();
-            let id = tiny_skia::Transform::identity();
-            if let Some(path) = pb.finish() {
-                let mut p = tiny_skia::Paint::default();
-                p.set_color(rgba(face));
-                p.anti_alias = true;
-                pix.fill_path(&path, &p, tiny_skia::FillRule::Winding, id, None);
-            }
-            let line = (ppp).round().max(1.0);
-            for (y, c) in [(0.0, light), (fh - line, foot)] {
-                if let Some(rect) = tiny_skia::Rect::from_xywh(2.0 * ppp, y, fw - 4.0 * ppp, line) {
-                    let mut p = tiny_skia::Paint::default();
-                    p.set_color(rgba(c));
-                    pix.fill_rect(rect, &p, id, None);
-                }
-            }
-        });
-        if let Some(uv) = uv {
-            b.layer_quad(key, uv, 1.0);
-            return;
-        }
-    }
-    let px = b.px();
-    b.rrect(key, 3.0, Fill::Solid(face));
-    b.hline(
-        key.left() + 2.0,
-        key.right() - 2.0,
-        key.top() + 0.5 * px,
-        px,
-        light,
-    );
-    b.hline(
-        key.left() + 2.0,
-        key.right() - 2.0,
-        key.bottom() - 0.5 * px,
-        px,
-        foot,
-    );
 }
 
 #[cfg(test)]

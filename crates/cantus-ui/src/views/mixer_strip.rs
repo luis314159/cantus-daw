@@ -428,7 +428,6 @@ pub(super) struct Snap {
     pub(super) swap: bool,
     pub(super) muted: bool,
     pub(super) soloed: bool,
-    pub(super) effects: usize,
     pub(super) eq: [f32; 3],
     pub(super) output: Option<StripId>,
 }
@@ -446,7 +445,6 @@ impl Snap {
             swap: false,
             muted: false,
             soloed: false,
-            effects: m.effects.len(),
             eq: [0.0; 3],
             output: None,
         }
@@ -475,7 +473,6 @@ pub(super) fn snap(app: &CantusApp, index: usize) -> Option<Snap> {
         swap: s.swap_channels,
         muted: s.muted,
         soloed: s.soloed,
-        effects: s.effects.len(),
         eq,
         output: s.output,
     })
@@ -1274,7 +1271,10 @@ fn bright_head(
             W::SemiBold,
             ink,
         );
-        let mut y = band.bottom() + 4.0;
+        let mut y = band.bottom() + 6.0;
+        if v.desk.armable.get(c.sn.index).copied().unwrap_or(false) {
+            y = band.bottom() + rows::ARM_BELOW;
+        }
         // The rest of the head, where the desk is tall enough to have it.
         let room = zone.bottom() - y;
         if room < 30.0 {
@@ -1377,19 +1377,24 @@ fn bright_head(
     if !w.renaming && !w.name.is_empty() {
         let weight = W::Medium;
         let width = |sz: f32| look::width_of(&ctx, s, w.name, sz, weight);
-        // The track's icon where the name leaves it the room; the name comes first. One the
-        // user chose stands under the band's end when it has none there.
+        // The track's icon: one the user chose, before the name or, where the name needs the
+        // room, under the band's end; the one its instrument implies on a Large head alone
+        // (and Compact's, over its name) — Wide says the name (the owner's board 4).
         if let Some(g) = w.glyph.filter(|_| !c.vca) {
-            if width(11.0) <= right - left - ICON - 3.0 {
+            let chosen = matches!(g, super::desk::HeadIcon::Glyph(_));
+            if (chosen || mode == WidthMode::Xl) && width(11.0) <= right - left - ICON - 3.0 {
                 let at = Rect::from_center_size(
                     pos2(left + ICON * 0.5, band.center().y),
                     vec2(ICON, ICON),
                 );
                 head_icon(v, b, pass, c, g, at, Some((ink, fill)));
                 left += ICON + 3.0;
-            } else if matches!(g, super::desk::HeadIcon::Glyph(_)) {
+            } else if chosen {
                 let at = Rect::from_center_size(
-                    pos2(band.right() - ICON * 0.5 - 3.0, band.bottom() + 5.0 + ICON * 0.5),
+                    pos2(
+                        band.right() - ICON * 0.5 - 3.0,
+                        band.bottom() + 5.0 + ICON * 0.5,
+                    ),
                     vec2(ICON, ICON),
                 );
                 head_icon(v, b, pass, c, g, at, None);
