@@ -179,14 +179,14 @@ fn every_look_tile_lies_inside_the_appearance_page() {
 }
 
 /// r48:drum (ADR 0185; the owner, 2026-12-10: *every row of tiles*) — at the smallest
-/// window (200 % on a 1 366-px screen leaves the page less than a tile beside the labels'
-/// column) a row's name goes above its tiles and they stand one to a line, in both
+/// window (960 x 600 px, `boot::MIN_SIZE`, at 200 %), which leaves the page less than a tile
+/// beside the labels' column, a row's name goes above its tiles and they stand one to a line, in both
 /// languages: nothing cut, and nothing left to scroll sideways where the page holds a tile.
 /// (Round 47's rule, replaced: there the row scrolled sideways in what the column left.)
 #[test]
 fn on_a_narrow_page_a_rows_tiles_stand_under_its_name_one_to_a_line() {
     for lang in [Locale::En, Locale::Es] {
-        let v = placed((1366.0, 768.0), 2.0, lang);
+        let v = placed((960.0, 600.0), 2.0, lang);
         let bad = cuts(&v);
         assert!(bad.is_empty(), "{lang:?}: tiles cut:\n{}", bad.join("\n"));
         for key in ["drum_look.notes", "drum_look.grid", "look.fader"] {

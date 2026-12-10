@@ -38,6 +38,24 @@ fn turn() -> std::sync::MutexGuard<'static, ()> {
     M.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// The kit with `bars` bars of sixteenths on the hat over its kick and snare.
+fn dense(bars: i64) -> Project {
+    let mut p = kit();
+    let mut notes = Vec::new();
+    for i in 0..bars * 16 {
+        let at = Ticks(i * PPQ / 4);
+        notes.push(p.make_note(at, Ticks(PPQ / 4), 42, 40 + (i * 37 % 88) as u8));
+        if i % 4 == 0 {
+            let key = if i % 8 == 0 { 36 } else { 38 };
+            notes.push(p.make_note(at, Ticks(PPQ / 4), key, 110));
+        }
+    }
+    let c = &mut p.tracks[0].clips[0];
+    c.length = Ticks::beats(bars * 4);
+    c.notes = notes;
+    p
+}
+
 /// A Tympanum kit: kick on 1 and 3, snare on 2 and 4 (its last a rim shot), eighth hats.
 fn kit() -> Project {
     let mut p = Project::new("Drums");
@@ -59,11 +77,15 @@ fn kit() -> Project {
 }
 
 fn assembled(dir: &Path) -> CantusApp {
+    assembled_with(dir, kit())
+}
+
+fn assembled_with(dir: &Path, p: Project) -> CantusApp {
     cantus_ui::i18n::default_thread_locale(cantus_ui::i18n::Locale::En);
     let files = Files::read(dir, Some(cantus_ui::i18n::Locale::En));
     let ctx = egui::Context::default();
     let (engine, _proc) = EngineHandle::manual(48_000.0);
-    CantusApp::assemble(&ctx, files, Some(kit()), engine, None, None, None, false)
+    CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false)
 }
 
 struct Roll {
@@ -76,7 +98,11 @@ struct Roll {
 
 impl Roll {
     fn open() -> Roll {
-        let mut a = assembled(data());
+        Roll::open_with(kit())
+    }
+
+    fn open_with(p: Project) -> Roll {
+        let mut a = assembled_with(data(), p);
         a.settings.roll = Default::default();
         let t = &a.project().tracks[0];
         let (t, c) = (t.id, t.clips[0].id);
@@ -275,7 +301,7 @@ fn the_calm_rows_are_the_default_and_the_feel_speaks_only_where_it_is_set() {
         .and_then(|f| f.row(42).copied())
         .expect("the hi-hat's feel");
     assert_eq!(row.swing, 58);
-    r.click(pos2(W - 40.0, 400.0));
+    r.click(pos2(120.0, H - 12.0)); // the lanes' cell: nothing to draw on
     assert!(
         r.all("58%").len() + r.all("58 %").len() == 1,
         "{}",
@@ -515,7 +541,13 @@ fn an_older_settings_file_opens_in_the_calm_rows_with_jewel_notes() {
 #[ignore = "a measurement"]
 fn frame_cost_of_the_two_looks() {
     let _g = turn();
-    let mut r = Roll::open();
+    for bars in [1, 16, 100] {
+        frame_cost(Roll::open_with(dense(bars)), bars);
+    }
+}
+
+fn frame_cost(mut r: Roll, bars: i64) {
+    r.a.piano_roll.px_per_beat = 1000.0 / (bars * 4) as f32;
     let mut cost = [Vec::new(), Vec::new()];
     for round in 0..8 {
         for look in [calm::CLASSIC, 0] {
