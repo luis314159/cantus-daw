@@ -1257,6 +1257,18 @@ impl DeskMod {
         crate::kit::automate::depth_drag(ui, self.offer)
     }
 
+    /// r48:desk — what drives it, as its signs say it (a clip, a controller out of learn
+    /// mode, a VCA): a calm knob paints them itself.
+    pub(super) fn drivers(&self) -> crate::kit::automate::Drivers {
+        let Some(o) = self.offer else {
+            return Default::default();
+        };
+        let mut d = o.drivers();
+        d.modulated = false;
+        d.mapped &= !o.learn().is_some_and(|l| l.mode);
+        d
+    }
+
     /// While a modulator's handle is dragged over it, the outline that says it takes it.
     pub(super) fn paint_drop(
         &self,
@@ -1274,11 +1286,8 @@ impl DeskMod {
         // The signs of what drives it (round 39, ADR 0109): a clip, a controller (round 29,
         // review 1 of ADR 0062: not in learn mode, whose outline says it), a VCA; its rings
         // and live mark are the modulators'.
-        if let Some(o) = self.offer {
-            let mut d = o.drivers();
-            d.modulated = false;
-            d.mapped &= !o.learn().is_some_and(|l| l.mode);
-            crate::kit::automate::signs(b, rect, s, d);
+        if self.offer.is_some() {
+            crate::kit::automate::signs(b, rect, s, self.drivers());
         }
         if resp.is_some_and(|r| r.hovered()) {
             crate::kit::automate::hint_drive(ui.ctx(), self.offer);

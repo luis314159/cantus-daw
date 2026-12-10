@@ -562,9 +562,10 @@ fn fixed(r: Row, mode: WidthMode, folded: bool, band: f32) -> f32 {
         // pan's one larger knob in its socket a row of 32, the mute and solo keys 20 (the desk keeps its rows at 288).
         (Row::PhaseSwap, Wide) => 20.0,
         (Row::PhaseSwap, Xl) => 24.0,
-        (Row::Pan, Compact) => 22.0,
-        (Row::Pan, Wide) => 32.0,
-        (Row::Pan, Xl) => 40.0,
+        // r48:desk — the knob's plate (board 3: Ø20 in 37, Ø28 in 47); Large its value under.
+        (Row::Pan, Compact) => 37.0,
+        (Row::Pan, Wide) => 47.0,
+        (Row::Pan, Xl) => 61.0,
         (Row::MuteSolo, Compact) => 48.0,
         (Row::MuteSolo, Wide) => 20.0,
         (Row::MuteSolo, Xl) => 24.0,
@@ -765,7 +766,7 @@ mod tests {
             (Row::Chain, 68.0),
             (Row::Eq, 22.0),
             (Row::PhaseSwap, 20.0),
-            (Row::Pan, 32.0),
+            (Row::Pan, 47.0),
             (Row::MuteSolo, 20.0),
             (Row::Readout, 16.0),
             (Row::SendList, 28.0),
@@ -818,9 +819,9 @@ mod tests {
     /// sends and socket leave and the inserts fold), then it scrolls.
     #[test]
     fn a_short_desk_drops_rows_in_des_mixers_order_then_scrolls() {
-        // Option C's 24-pt keys: Wide holds every row from 460 (was 440).
-        let tall = fit_at(460.0, WidthMode::Wide);
-        assert_eq!(tall.dropped, 0, "Wide at 460: nothing leaves");
+        // Option C's 24-pt keys: Wide held every row from 460; round 48's plate, from 475.
+        let tall = fit_at(475.0, WidthMode::Wide);
+        assert_eq!(tall.dropped, 0, "Wide at 475: nothing leaves");
         // At rest the cable band is off (the owner's option C).
         let mut rest = RowSet::default();
         rest.set(Row::Cables, false);

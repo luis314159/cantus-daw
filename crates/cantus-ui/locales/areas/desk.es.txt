@@ -1,1 +1,2 @@
 # La mesa: el mando en calma, la tira y los aspectos del mixer (ronda 48, ADR 0184)
+desk.knob.calm = Calma

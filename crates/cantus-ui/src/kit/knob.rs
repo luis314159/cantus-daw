@@ -301,7 +301,14 @@ pub fn paint_live(
 /// Paint a knob centred on `c`. The part covers a square of the ring's diameter (plus
 /// 3 pt per modulation ring).
 pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>) {
-    paint_in(b, c, &under_hand(s, st), st, look)
+    let mut h = under_hand(s, st);
+    if super::knob_slate::calm_coming(&s.t)
+        || (look.size == KnobSize::Mini && super::knob_calm::mini_now(&s.t).is_some())
+    {
+        // r48:desk — a calm knob's pointer takes the desk's ink under the hand (ADR 0184).
+        h.t = s.t;
+    }
+    paint_in(b, c, &h, st, look)
 }
 
 /// How much larger a knob is drawn under the hand (round 44, `polish`: the FL comparison

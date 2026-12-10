@@ -97,13 +97,18 @@ pub enum KnobFinish {
     /// (the dark themes' default, its halo a little softer there: the owner, 2026-12-06).
     Glow,
     /// A defined outline at 3:1 and one tight shadow, the light solid and square-ended in its
-    /// track, the pointer at 4.5:1 (the light themes' default).
-    #[default]
+    /// track, the pointer at 4.5:1 (the light themes' default until round 48).
     Crisp,
+    /// r48:desk — **the default** on every theme (ADR 0184; the owner, 2026-12-10): a lit
+    /// dome in a socket on its strip's plate, one soft shadow, a short pointer, the
+    /// socket's line its value's track (`knob_calm`). It has no line round the light.
+    #[default]
+    Calm,
 }
 
 impl KnobFinish {
-    pub const ALL: [KnobFinish; 2] = [KnobFinish::Glow, KnobFinish::Crisp];
+    /// (In the order of the old files' codes: Calma came last.)
+    pub const ALL: [KnobFinish; 3] = [KnobFinish::Glow, KnobFinish::Crisp, KnobFinish::Calm];
 }
 
 /// r45:polish — the hairline on the light's track's outer edge: a decorative guide in a quiet
@@ -144,14 +149,22 @@ pub struct KnobChoice {
 }
 
 impl KnobChoice {
-    /// The owner's default on a light theme: Crisp with the very soft line.
-    pub const LIGHT_DEFAULT: KnobChoice = KnobChoice {
+    /// r48:desk — Calma, the owner's default on every theme (2026-12-10).
+    pub const CALM: KnobChoice = KnobChoice {
+        finish: KnobFinish::Calm,
+        line: LightLine::None,
+    };
+    /// The owner's default on a light theme.
+    pub const LIGHT_DEFAULT: KnobChoice = KnobChoice::CALM;
+    /// The owner's default on a dark theme.
+    pub const DARK_DEFAULT: KnobChoice = KnobChoice::CALM;
+    /// What a light theme's default was in rounds 45–47: Crisp with the very soft line.
+    pub const LIGHT_BEFORE_48: KnobChoice = KnobChoice {
         finish: KnobFinish::Crisp,
         line: LightLine::Fine1,
     };
-    /// The owner's default on a dark theme: Glow (its halo a little softer there,
-    /// `ring_glow`), no line — the owner, 2026-12-06, back from Crisp.
-    pub const DARK_DEFAULT: KnobChoice = KnobChoice {
+    /// And a dark one's: Glow (its halo a little softer there, `ring_glow`), no line.
+    pub const DARK_BEFORE_48: KnobChoice = KnobChoice {
         finish: KnobFinish::Glow,
         line: LightLine::None,
     };
@@ -169,19 +182,20 @@ impl KnobChoice {
         let f = match self.finish {
             KnobFinish::Glow => 0,
             KnobFinish::Crisp => 1,
+            KnobFinish::Calm => 2,
         };
         let l = match self.line {
             LightLine::None => 0,
             LightLine::Fine1 => 1,
             LightLine::Fine2 => 2,
         };
-        f | (l << 1)
+        f | (l << 2)
     }
 
     fn of_code(v: u8) -> KnobChoice {
         KnobChoice {
-            finish: KnobFinish::ALL[usize::from(v & 1)],
-            line: LightLine::ALL[usize::from((v >> 1).min(2))],
+            finish: KnobFinish::ALL[usize::from((v & 3).min(2))],
+            line: LightLine::ALL[usize::from((v >> 2).min(2))],
         }
     }
 }
@@ -213,6 +227,17 @@ pub fn choice(dark: bool) -> KnobChoice {
 /// The next sphere painted on this thread wears `c` (a preview's).
 pub fn choice_next(c: KnobChoice) {
     NEXT_CHOICE.with(|n| n.set(Some(c)));
+}
+
+/// r48:desk — whether the next knob painted on this thread is the mixer's, drawn calm.
+pub(crate) fn calm_coming(t: &super::Tokens) -> bool {
+    matches!(NEXT_DESK.with(|d| d.get()), Some((DeskKnob::Flat, _)))
+        && t.system.recessed()
+        && NEXT_CHOICE
+            .with(|n| n.get())
+            .unwrap_or_else(|| choice(t.dark))
+            .finish
+            == KnobFinish::Calm
 }
 
 /// Forget a preview's choice (a knob of another family took the turn).
@@ -826,6 +851,13 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     let t = &s.t;
     let g = geo(look.size);
     let k = s.k;
+    // r48:desk — the rack's and the sends' mini knob, plain while the desk's are calm.
+    if let Some(ground) = super::knob_calm::mini_now(t).filter(|_| look.size == KnobSize::Mini) {
+        let _ = (super::knob::take_stepping(), take_desk());
+        forget_choice();
+        super::knob_calm::paint_mini(b, c, s, 8.5, ground, st, look, d);
+        return;
+    }
     let ring = (g.ring * k / b.px()).round().max(1.0) * b.px();
     let r_out = g.d * k * 0.5;
     let groove_r = r_out - ring * 0.5;
@@ -836,8 +868,24 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
     let from = if bip { 0.5 } else { 0.0 };
     // The groove, the bipolar notch and the cap: one cached layer (static for a size, a
     // theme and a state), the value's arc and pointer vectors over it.
+    let calm = calm_coming(t);
     let steps = super::knob::take_stepping();
     let desk = take_desk();
+    // r45:polish — the sphere's finish and line: a preview's, else the settings' for this
+    // theme (item 45).
+    let ch = NEXT_CHOICE
+        .with(|n| n.take())
+        .unwrap_or_else(|| choice(t.dark));
+    if calm && steps.is_none() {
+        // r48:desk — the calm finish (ADR 0184): its body and socket within this knob's box
+        // (it grows under the hand itself).
+        let mut cs = *s;
+        if (st.hovered || st.active) && !st.disabled {
+            cs.k /= super::knob::HOVER_GROW;
+        }
+        super::knob_calm::paint(b, c, &cs, g.d * 0.38, st, look, d);
+        return;
+    }
     // The mixer's sphere is drawn from the desk's palette and its section hue, not the
     // Slate knob's caps: it names what it paints with (kit_tokens, the gallery's knob_desk).
     let area = Rect::from_center_size(c, Vec2::splat(g.d * k));
@@ -852,11 +900,6 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         }
         _ => b.register(area, "knob", TOKENS, &[]),
     }
-    // r45:polish — the sphere's finish and line: a preview's, else the settings' for this
-    // theme (item 45).
-    let ch = NEXT_CHOICE
-        .with(|n| n.take())
-        .unwrap_or_else(|| choice(t.dark));
     let line = ch.line.ratio();
     let groove = Groove {
         r: groove_r,
@@ -1667,8 +1710,9 @@ mod tests {
     fn a_previews_knob_choice_is_one_knobs_and_the_lines_sit_at_their_contrast() {
         use super::*;
         for c in [
-            KnobChoice::LIGHT_DEFAULT,
-            KnobChoice::DARK_DEFAULT,
+            KnobChoice::CALM,
+            KnobChoice::LIGHT_BEFORE_48,
+            KnobChoice::DARK_BEFORE_48,
             KnobChoice {
                 finish: KnobFinish::Glow,
                 line: LightLine::Fine2,
@@ -1710,7 +1754,12 @@ mod tests {
             finish: KnobFinish::Crisp,
             line: LightLine::None,
         });
+        let calm = draw(KnobChoice::CALM); // r48:desk
         assert!(taken.iter().all(|t| *t), "taken by the knob");
+        assert!(
+            (0..80).any(|y| (0..80).any(|x| a.pixel(x, y) != calm.pixel(x, y))),
+            "Glow and Calma drawn apart"
+        );
         assert!(
             (0..80).any(|y| (0..80).any(|x| a.pixel(x, y) != z.pixel(x, y))),
             "Glow and Crisp drawn apart"

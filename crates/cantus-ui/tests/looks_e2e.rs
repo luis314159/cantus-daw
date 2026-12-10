@@ -403,8 +403,8 @@ fn a_strip_shows_the_icon_of_the_track_routed_to_it() {
     assert_eq!(r.app.mixer.head_icon(strip), None);
 }
 
-/// The mixer's knobs (`polish`'s settings, ADR 0175 §4) in Settings ▸ Appearance as six
-/// previews — a finish with a line — the theme kind's default marked: a click on one sets
+/// The mixer's knobs (`polish`'s settings, ADR 0175 §4) in Settings ▸ Appearance as
+/// previews — Calma (round 48), and a finish with a line — the theme kind's default marked: a click on one sets
 /// the dark themes' choice (the demo opens in a dark theme), kept across a restart.
 #[test]
 fn the_knobs_six_previews_choose_the_combination_for_this_kind_of_theme() {

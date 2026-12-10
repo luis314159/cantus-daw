@@ -516,10 +516,10 @@ pub fn what_key(key: &str) -> &'static str {
 }
 
 /// The mixer's knobs (ADR 0175 §4, `polish`'s settings; the owner: *"importante mostrar
-/// preview al user"*): the six combinations of a finish (Glow, Crisp) and a line round the
-/// light (none, Fine 1, Fine 2) side by side, each a knob turned off centre so its light
-/// shows, drawn by the mixer's own `preview_knob` in the theme showing now; the default of
-/// this kind of theme (light: Crisp with Fine 1; dark: Glow, no line) marked. Returns the
+/// preview al user"*): Calma (round 48's, the default) and the six combinations of a finish
+/// (Glow, Crisp) and a line round the light (none, Fine 1, Fine 2) side by side, each a knob
+/// turned off centre so its light shows, drawn by the mixer's own `preview_knob` in the theme
+/// showing now; the default of this kind of theme marked. Returns the
 /// combination clicked when it is not the one in force.
 pub fn knob_combos(
     ui: &mut Ui,
@@ -530,18 +530,20 @@ pub fn knob_combos(
     let s = Style::current();
     let k = s.k;
     let default = KnobChoice::default_for(dark);
-    let combos: Vec<KnobChoice> = KnobFinish::ALL
-        .iter()
-        .flat_map(|f| {
+    // r48:desk — Calma first (the default; it has no line round its light), then the sphere's
+    // two finishes with each line.
+    let combos: Vec<KnobChoice> = std::iter::once(KnobChoice::CALM)
+        .chain([KnobFinish::Glow, KnobFinish::Crisp].iter().flat_map(|f| {
             LightLine::ALL.iter().map(move |l| KnobChoice {
                 finish: *f,
                 line: *l,
             })
-        })
+        }))
         .collect();
     let finish_key = |f: KnobFinish| match f {
         KnobFinish::Glow => "owner_look.knob.glow",
         KnobFinish::Crisp => "owner_look.knob.crisp",
+        KnobFinish::Calm => "desk.knob.calm", // r48:desk
     };
     let line_key = |l: LightLine| match l {
         LightLine::None => "owner_look.line.none",
