@@ -39,6 +39,9 @@ accent. Where a theme's selection tint is clear, the lift is the one 18 % of the
 Ø28 on wide strips, Ø20 on compact ones, in a socket on a plate. At rest one mark; off the
 default two. The high-contrast pair and themes with raised keys keep the classic knob.
 
+Under the hand it does not grow the 8 % the kit's other knobs do (round 44): the boards draw
+it at one size, and a compact strip's socket would leave its plate.
+
 A settings file from before round 48 wrote the old default by value. It opens on Calma when
 its finish is that default, and keeps any other (`owner_look_desk::settle`).
 

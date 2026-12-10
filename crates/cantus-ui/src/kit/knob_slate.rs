@@ -877,13 +877,8 @@ pub fn paint(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>, 
         .with(|n| n.take())
         .unwrap_or_else(|| choice(t.dark));
     if calm && steps.is_none() {
-        // r48:desk — the calm finish (ADR 0184): its body and socket within this knob's box
-        // (it grows under the hand itself).
-        let mut cs = *s;
-        if (st.hovered || st.active) && !st.disabled {
-            cs.k /= super::knob::HOVER_GROW;
-        }
-        super::knob_calm::paint(b, c, &cs, g.d * 0.38, st, look, d);
+        // r48:desk — the calm finish (ADR 0184): its body and socket within this knob's box.
+        super::knob_calm::paint(b, c, s, g.d * 0.38, st, look, d);
         return;
     }
     // The mixer's sphere is drawn from the desk's palette and its section hue, not the

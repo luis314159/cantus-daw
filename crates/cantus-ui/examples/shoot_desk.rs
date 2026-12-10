@@ -229,7 +229,10 @@ fn knobs(dir: &Path, look: &Look) -> PathBuf {
         let s = Style::new(t);
         let painter = ui.painter().clone();
         with_brush(&painter, |b| {
-            b.rect(Rect::from_min_size(pos2(0.0, 0.0), size), Fill::Solid(t.ink));
+            b.rect(
+                Rect::from_min_size(pos2(0.0, 0.0), size),
+                Fill::Solid(t.ink),
+            );
             let rings = [(0.14, t.modulated)];
             let mut row = |y: f32, w: f32, h: f32, r: f32, inset: f32, corner: f32| {
                 for (i, (v, st, d, m)) in states.iter().enumerate() {
@@ -237,10 +240,8 @@ fn knobs(dir: &Path, look: &Look) -> PathBuf {
                     let strip = Rect::from_min_size(pos2(x, y), vec2(w, h));
                     b.rect(strip, Fill::Solid(t.strip));
                     let ph = knob_calm::plate_height(r);
-                    let plate = Rect::from_min_size(
-                        pos2(x + inset, y + 20.0),
-                        vec2(w - 2.0 * inset, ph),
-                    );
+                    let plate =
+                        Rect::from_min_size(pos2(x + inset, y + 20.0), vec2(w - 2.0 * inset, ph));
                     knob_calm::plate(b, plate, corner, &s);
                     let k = KnobLook {
                         rings: if *m { &rings } else { &[] },

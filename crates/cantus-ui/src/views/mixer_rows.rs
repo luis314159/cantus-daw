@@ -858,7 +858,7 @@ pub(super) fn knob_row(
         // r48:desk — the calm finish (ADR 0184).
         knob_calm::paint(b, kc, s, r, st, &look, dm.drivers());
         if resp.as_ref().is_some_and(|r| r.dragged()) {
-            pill(
+            value_pill(
                 v,
                 b,
                 s,
@@ -880,7 +880,7 @@ pub(super) fn knob_row(
 
 /// r48:desk — a knob's value while it is dragged, in a pill over its plate whose top's
 /// middle is `at` (board 1).
-fn pill(
+fn value_pill(
     v: &mut MixerView,
     b: &mut Brush,
     s: &crate::kit::Style,
@@ -1074,7 +1074,17 @@ pub(super) fn pan(
     // r48:desk — the calm knob at the owner's sizes (Ø28, Ø20 compact) on its plate, the
     // Large strip's value under it (ADR 0184, board 3).
     let calm = knob_calm::applies(&pass.s.t);
+    // A short desk's row has no room for the plate: the socket alone, within the row.
+    let full = if mode == WidthMode::Compact {
+        10.0
+    } else {
+        14.0
+    };
+    let bare = z - a < knob_calm::plate_height(full) - 0.5;
     let (r, wr) = match (mode, calm) {
+        (WidthMode::Compact, true) if bare => (8.0, 0.0),
+        (WidthMode::Wide, true) if bare => (11.0, 0.0),
+        (WidthMode::Xl, true) if bare => (10.0, 8.0),
         (WidthMode::Compact, true) => (10.0, 0.0),
         (WidthMode::Wide, true) => (14.0, 0.0),
         (WidthMode::Xl, true) => (14.0, 11.0),
@@ -1083,12 +1093,14 @@ pub(super) fn pan(
         (WidthMode::Xl, false) => (14.0, 11.0),
     };
     let plate_h = knob_calm::plate_height(r).min(z - a);
-    let cy = if mode == WidthMode::Xl {
+    let cy = if mode == WidthMode::Xl && bare {
+        a + 15.0
+    } else if mode == WidthMode::Xl {
         a + plate_h * 0.5
     } else {
         (a + z) * 0.5
     };
-    if calm {
+    if calm && !bare {
         let (inset, corner) = match mode {
             WidthMode::Compact => (2.0, 8.0),
             WidthMode::Wide => (5.0, 10.0),

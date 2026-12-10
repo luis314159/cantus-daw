@@ -331,8 +331,7 @@ pub fn paint(
     let t = &s.t;
     let desk: &Desk = &desk_tokens::of(t);
     let hot = (st.hovered || st.active) && !st.disabled;
-    // The kit's growth under the hand (round 44).
-    let k = s.k * if hot { super::knob::HOVER_GROW } else { 1.0 };
+    let k = s.k;
     let (br, rs) = (r * k, (r + gap(r)) * k);
     b.register(
         Rect::from_center_size(c, Vec2::splat(2.0 * rs)),
