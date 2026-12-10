@@ -114,6 +114,9 @@ pub struct LanesView {
     /// r47:drummer (ADR 0183 §7) — the clip is a kit's: CC 4's lane is the hi-hat's
     /// openness, named so and offered first.
     pub kit: bool,
+    /// r48:drum (ADR 0185) — the kit's grid is the calm rows': the cells beside the lanes say
+    /// which row they edit and hold the hi-hat's scale.
+    pub calm: bool,
 }
 
 impl Default for LanesView {
@@ -130,8 +133,9 @@ impl Default for LanesView {
             expr: [false; 3],
             on_notes: [true; 3],
             expr_drag: None,
-            art: false, // r42:strings-rec
-            kit: false, // r47:drummer
+            art: false,  // r42:strings-rec
+            kit: false,  // r47:drummer
+            calm: false, // r48:drum
         }
     }
 }
@@ -242,13 +246,16 @@ fn row_name(row: LaneRow, kit: bool) -> String {
 
 /// Where a cell's parts go: its name on top, the × (a lane) or the + (the velocity row) at
 /// its right, the tool keys under the name (a lane, when the row is tall enough).
-struct CellParts {
-    name: Rect,
-    action: Option<Rect>,
-    tools: Option<[Rect; 3]>,
+pub(super) struct CellParts {
+    pub name: Rect,
+    pub action: Option<Rect>,
+    pub tools: Option<[Rect; 3]>,
 }
 
-fn cell_parts(cell: Rect, row: LaneRow, s: &Style) -> CellParts {
+pub(super) fn cell_parts(cell: Rect, row: LaneRow, calm: bool, s: &Style) -> CellParts {
+    if calm {
+        return calm_parts(cell, row, s); // r48:drum
+    }
     let pad = s.s(4.0);
     let line = s.s(18.0);
     let top = Rect::from_min_size(
@@ -287,6 +294,31 @@ fn cell_parts(cell: Rect, row: LaneRow, s: &Style) -> CellParts {
     }
 }
 
+/// r48:drum — the calm grid's cells: the chosen row's name at the left of the velocity's,
+/// its + at the right; a lane's pencil, line, curve and × in one line at the left.
+fn calm_parts(cell: Rect, row: LaneRow, s: &Style) -> CellParts {
+    let key = s.s(16.0);
+    let line = cell.top() + s.s(14.0);
+    let at = |x: f32| Rect::from_center_size(pos2(x, line), vec2(key, key));
+    let left = cell.left() + s.s(16.0);
+    let name = Rect::from_min_max(
+        pos2(left, line - s.s(10.0)),
+        pos2(cell.right() - s.s(30.0), line + s.s(10.0)),
+    );
+    let nth = |i: usize| at(left + key * 0.5 + i as f32 * s.s(20.0));
+    let (action, tools) = match row {
+        LaneRow::Velocity => (Some(at(cell.right() - s.s(16.0))), None),
+        LaneRow::Release | LaneRow::Art => (None, None),
+        LaneRow::Ctl(_) | LaneRow::Expr(_) => (Some(nth(3)), Some([nth(0), nth(1), nth(2)])),
+    };
+    let fits = cell.height() >= s.s(26.0);
+    CellParts {
+        name,
+        action,
+        tools: tools.filter(|_| fits),
+    }
+}
+
 /// Paint the cells: each row's name in a well, its × or +, a lane's tool keys.
 pub fn paint_cells(b: &mut Brush, v: &LanesView, rows: &[RowRects], s: &Style) {
     let t = &s.t;
@@ -301,31 +333,37 @@ pub fn paint_cells(b: &mut Brush, v: &LanesView, rows: &[RowRects], s: &Style) {
             b.px(),
             t.grid,
         );
-        let parts = cell_parts(rr.cell, rr.row, s);
+        let parts = cell_parts(rr.cell, rr.row, false, s);
         if parts.name.height() > rr.cell.height() {
             continue;
         }
-        if let Some(a) = parts.action {
-            let g = if rr.row == LaneRow::Velocity {
-                Glyph::Plus
-            } else {
-                Glyph::Close
-            };
-            glyph::paint(b, a.shrink(s.s(2.0)), g, t.text_dim);
-        }
-        if let Some(keys) = parts.tools {
-            for (k, tool) in keys.iter().zip(LaneTool::ALL) {
-                let lit = v.tool == tool;
-                if lit {
-                    b.rrect(
-                        *k,
-                        s.r(2.0),
-                        Fill::Solid(kit::color::with_alpha(t.highlight, 0.35)),
-                    );
-                }
-                let c = if lit { t.highlight_glyph } else { t.text_dim };
-                glyph::paint(b, k.shrink(s.s(1.5)), tool.glyph(), c);
+        cell_keys(b, v, rr.row, &parts, s);
+    }
+}
+
+/// A cell's × or + and its tool keys. // r48:drum: the calm grid's cells have them too
+pub(super) fn cell_keys(b: &mut Brush, v: &LanesView, row: LaneRow, parts: &CellParts, s: &Style) {
+    let t = &s.t;
+    if let Some(a) = parts.action {
+        let g = if row == LaneRow::Velocity {
+            Glyph::Plus
+        } else {
+            Glyph::Close
+        };
+        glyph::paint(b, a.shrink(s.s(2.0)), g, t.text_dim);
+    }
+    if let Some(keys) = parts.tools {
+        for (k, tool) in keys.iter().zip(LaneTool::ALL) {
+            let lit = v.tool == tool;
+            if lit {
+                b.rrect(
+                    *k,
+                    s.r(2.0),
+                    Fill::Solid(kit::color::with_alpha(t.highlight, 0.35)),
+                );
             }
+            let c = if lit { t.highlight_glyph } else { t.text_dim };
+            glyph::paint(b, k.shrink(s.s(1.5)), tool.glyph(), c);
         }
     }
 }
@@ -351,13 +389,26 @@ pub fn cell_input(
         }
     }
     for rr in rows {
-        let parts = cell_parts(rr.cell, rr.row, &s);
+        let calm = app.piano_roll.lanes.calm; // r48:drum
+        let parts = cell_parts(rr.cell, rr.row, calm, &s);
+        // r48:drum — a click on the chosen row's name shows every row's notes again.
+        let frees = calm && rr.row == LaneRow::Velocity && app.piano_roll.drum_row.is_some();
         let name = ui.interact(
             parts.name.intersect(rr.cell),
             ui.id().with(("lane-cell", rr.row)),
-            Sense::hover(),
+            if frees {
+                Sense::click()
+            } else {
+                Sense::hover()
+            },
         );
-        if name.hovered() {
+        if frees && name.hovered() {
+            hint::set_text(ui.ctx(), &t("drum_look.all_tip"), "", Caps::NONE);
+        }
+        if frees && name.clicked() {
+            app.piano_roll.drum_row = None;
+        }
+        if name.hovered() && !frees {
             hint::set_text(
                 ui.ctx(),
                 &row_name(rr.row, app.piano_roll.lanes.kit), // r47:drummer
@@ -692,9 +743,13 @@ pub fn is_hat(kind: LaneKind) -> bool {
 
 /// A row's name, whole, at its body's top left on a wash of the ground (the cells beside
 /// are the keys' width: too narrow for "Release velocity").
-pub fn paint_name(b: &mut Brush, row: LaneRow, body: Rect, kit: bool, s: &Style) {
+pub fn paint_name(b: &mut Brush, row: LaneRow, body: Rect, kit: bool, calm: bool, s: &Style) {
     let t = &s.t;
     let words = row_name(row, kit); // r47:drummer: a kit's hi-hat openness
+    if calm {
+        super::calm::notes::caption(b, &words, body, s); // r48:drum
+        return;
+    }
     let tx = Text::new(&words, Role::Micro, t.text).align(Align2::LEFT_CENTER);
     let h = s.s(15.0);
     if body.height() < h + s.s(4.0) {

@@ -1,1 +1,27 @@
 # El aspecto de la rejilla de batería y el color de sus notas (ronda 48, ADR 0185)
+
+drum_look.grid = Rejilla de batería
+drum_look.grid.calm = Filas serenas
+drum_look.grid.classic = Clásica
+drum_look.grid.what = Cómo se ve la rejilla de batería: filas serenas, con cabeceras planas, cada nota llena según su velocidad y lo demás en el menú; o las teclas y los bloques clásicos.
+drum_look.notes = Color de las notas
+drum_look.notes.accent = Un acento
+drum_look.notes.neutral = Neutro
+drum_look.notes.jewel = Joya
+drum_look.notes.velocity = Velocidad
+drum_look.notes.what = Cómo colorea sus notas la rejilla de batería: todas en el acento; neutras, con la fila elegida en el acento; en el color joya de su familia (por defecto); o por velocidad, del gris al color de la familia.
+drum_look.bar.draw = Dibujar
+drum_look.bar.snap = Ajuste
+drum_look.bar.view = Vista
+drum_look.zoom = Acercar a las notas
+drum_look.fold_tip = Pliega cada pieza en una sola fila, o las despliega todas.
+drum_look.feel = Swing · Hum.
+drum_look.feel.swing = Swing
+drum_look.feel.hum = Hum.
+drum_look.row_tip = Haz clic en una fila para oírla y editarla en los carriles de abajo; la marca despliega sus golpes.
+drum_look.mute_tip = Silencia la fila: sus notas en este clip. Otro clic las vuelve a sonar.
+drum_look.solo_tip = Solo la fila: silencia las notas de las demás en este clip. Otro clic las suena todas.
+drum_look.all_rows = Todas las filas
+drum_look.all_hint = Haz clic en una fila para elegirla
+drum_look.row_hint = Edita la fila elegida
+drum_look.all_tip = Haz clic para ver otra vez las notas de todas las filas.

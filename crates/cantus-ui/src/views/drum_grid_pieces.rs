@@ -52,7 +52,7 @@ const GM_GROUPS: &[GmGroup] = &[
 ];
 
 /// The kind of piece a General MIDI key is (its order in the grid).
-fn gm_kind(key: u8) -> PieceKind {
+pub(super) fn gm_kind(key: u8) -> PieceKind {
     match key {
         35 | 36 => PieceKind::Kick,
         37..=40 => PieceKind::Snare,

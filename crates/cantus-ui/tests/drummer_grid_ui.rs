@@ -220,6 +220,11 @@ impl Roll {
 fn a_rows_numbers_open_its_card_and_what_it_sets_is_one_undo_step() {
     let _g = turn();
     let mut r = Roll::open();
+    // r48:drum — this holds round 47's grid, a choice now (the calm rows' own tests are
+    // `drum_look.rs`).
+    r.a.settings.roll.drum_grid_look = views::piano_roll::calm::CLASSIC;
+    r.frame(vec![]);
+    r.frame(vec![]);
     // The column's header, in the corner over it.
     let swing = r.words("Swing");
     let human = r.words("Humanise");

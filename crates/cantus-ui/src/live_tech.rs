@@ -228,8 +228,6 @@ pub fn toolbar(
     track: TrackId,
 ) {
     use crate::i18n::t;
-    use crate::kit::menu::{Check, Item};
-    use crate::kit::text::Src;
     let Some(tr) = app.project().track(track) else {
         return;
     };
@@ -238,7 +236,6 @@ pub fn toolbar(
         return;
     }
     let st = tr.score.clone();
-    let map = tr.tech_map.as_deref().cloned();
     let start = st.live.as_ref().and_then(|l| l.keys.first()).map(|k| k.key);
     let value = match start {
         Some(k) => crate::note_names::name(k),
@@ -255,6 +252,26 @@ pub fn toolbar(
         return;
     };
     egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
+        if menu(app, ui, track) {
+            ui.close();
+        }
+    });
+}
+
+/// The field's menu: the key-switch zone's start and the pedal's technique; `true` when an
+/// entry was taken (a function of its own since r48:drum: the calm drum grid's "⋯" has it).
+pub fn menu(app: &mut crate::app::CantusApp, ui: &mut egui::Ui, track: TrackId) -> bool {
+    use crate::i18n::t;
+    use crate::kit::menu::{Check, Item};
+    use crate::kit::text::Src;
+    let Some(tr) = app.project().track(track) else {
+        return false;
+    };
+    let profile = cantus_core::play_profile_inst::track_profile(tr); // r47:drummer
+    let st = tr.score.clone();
+    let map = tr.tech_map.as_deref().cloned();
+    let start = st.live.as_ref().and_then(|l| l.keys.first()).map(|k| k.key);
+    {
         let mut labels: Vec<String> = vec![t("roll_views.live.off")];
         labels.extend(ZONE_STARTS.iter().map(|k| {
             crate::i18n::tf(
@@ -310,9 +327,9 @@ pub fn toolbar(
             }
             s2.live = (!live.keys.is_empty() || live.pedal.is_some()).then_some(live);
             app.set_track_score(track, s2);
-            ui.close();
         }
-    });
+        clicks.clicked.is_some()
+    }
 }
 
 #[cfg(test)]

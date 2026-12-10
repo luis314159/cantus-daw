@@ -132,7 +132,7 @@ pub fn key(
 }
 
 /// The fold mark: ▸ folded, ▾ unfolded, a thin chevron round `c`.
-fn chevron(b: &mut Brush, c: Pos2, h: f32, open: bool, color: Color32, s: &Style) {
+pub fn chevron(b: &mut Brush, c: Pos2, h: f32, open: bool, color: Color32, s: &Style) {
     let pts = if open {
         [
             pos2(c.x - h, c.y - h * 0.5),
@@ -497,7 +497,13 @@ pub fn key_click(
     let Some(g) = axis.group(lane) else {
         return false;
     };
-    let on_mark = pos.x <= keys.left() + s.s(FOLD_W + 2.0);
+    // r48:drum — the calm rows' mark stands past the family's.
+    let mark = if app.piano_roll.calm {
+        crate::views::piano_roll::calm::FOLD_X
+    } else {
+        FOLD_W + 2.0
+    };
+    let on_mark = pos.x <= keys.left() + s.s(mark);
     let open = match g.kind {
         LaneKind::Head => false,
         LaneKind::Folded if on_mark => true,

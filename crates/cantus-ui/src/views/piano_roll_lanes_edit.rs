@@ -117,11 +117,22 @@ pub fn paint_ctl(
         &[kit::Tok::RowBlack, kit::Tok::Grid],
         &[],
     );
-    b.rect(body, Fill::Solid(kit::color::mix(t.row_black, t.ink, 0.25)));
-    super::super::paint::ladder(b, app, geo, body, clip, grid_ticks, s);
+    let calm = geo.calm; // r48:drum: the calm grid's lane, a plain ground and the curve
+    let ground = if calm {
+        t.row_white
+    } else {
+        kit::color::mix(t.row_black, t.ink, 0.25)
+    };
+    b.rect(body, Fill::Solid(ground));
+    if !calm {
+        super::super::paint::ladder(b, app, geo, body, clip, grid_ticks, s);
+    }
     let f = frame_of(geo, body, s);
     // The value lines: the centre (the bend's rest), the quarters faint.
     for (v, strong) in [(0.25, false), (0.5, true), (0.75, false)] {
+        if calm {
+            break; // r48:drum
+        }
         let c = if strong { t.grid_strong } else { t.grid };
         b.hline(body.left(), body.right(), f.y(v), b.px(), c);
     }
@@ -150,9 +161,12 @@ pub fn paint_ctl(
     } else {
         f.bottom
     };
-    curve::paint(b, &pts, base, Ink::of(ink, 1.5 * s.k, s));
-    let ground = kit::color::mix(t.row_black, t.ink, 0.25);
-    let r = 2.5 * s.k;
+    if calm {
+        b.polyline(&pts, 1.6 * s.k, ink); // r48:drum
+    } else {
+        curve::paint(b, &pts, base, Ink::of(ink, 1.5 * s.k, s));
+    }
+    let r = if calm { 3.0 } else { 2.5 } * s.k;
     for (i, p) in lane.points.iter().enumerate() {
         let c = f.point(p.tick, p.value);
         if c.x < body.left() - r || c.x > body.right() + r {
@@ -161,6 +175,9 @@ pub fn paint_ctl(
         let lit = selected.contains(&i);
         let col = if lit { t.selection } else { ink };
         curve::point(b, c, r, col, ground, lit);
+    }
+    if calm && super::is_hat(lane.kind) {
+        return; // r48:drum: its scale stands in the cell at the left
     }
     // r47:drummer (ADR 0183 §7) — a kit's hi-hat openness reads open at the top, half in
     // the middle (when the lane has the room), closed at the foot.

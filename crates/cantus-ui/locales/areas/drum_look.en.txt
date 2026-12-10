@@ -1,1 +1,27 @@
 # The drum grid's look and its note colours (round 48, ADR 0185)
+
+drum_look.grid = Drum grid
+drum_look.grid.calm = Calm rows
+drum_look.grid.classic = Classic
+drum_look.grid.what = How the drum grid looks: calm rows, with flat headers, each note filled to its velocity and everything else in the menu; or the classic keys and blocks.
+drum_look.notes = Note colours
+drum_look.notes.accent = One accent
+drum_look.notes.neutral = Neutral
+drum_look.notes.jewel = Jewel
+drum_look.notes.velocity = Velocity
+drum_look.notes.what = How the drum grid colours its notes: all in the accent; neutral, with the chosen row in the accent; in its family's jewel colour (the default); or by velocity, from grey to the family colour.
+drum_look.bar.draw = Draw
+drum_look.bar.snap = Snap
+drum_look.bar.view = View
+drum_look.zoom = Zoom to the notes
+drum_look.fold_tip = Fold every piece onto one row, or unfold them all.
+drum_look.feel = Swing · Hum.
+drum_look.feel.swing = Swing
+drum_look.feel.hum = Hum.
+drum_look.row_tip = Click a row to hear it and edit it in the lanes below; the mark unfolds its strokes.
+drum_look.mute_tip = Mute the row: its notes in this clip. Click again to hear them.
+drum_look.solo_tip = Solo the row: every other row's notes in this clip are muted. Click again to hear them all.
+drum_look.all_rows = All rows
+drum_look.all_hint = Click a row to choose it
+drum_look.row_hint = Edits the chosen row
+drum_look.all_tip = Click to show every row's notes again.

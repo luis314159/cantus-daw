@@ -62,6 +62,12 @@ pub mod map;
 #[path = "piano_roll_tech.rs"]
 pub mod tech; // r45:roll — a technique's mark
 
+// r48:drum — the drum grid's calm rows and their toolbar (ADR 0185).
+#[path = "drum_grid_calm.rs"]
+pub mod calm;
+#[path = "drum_grid_bar.rs"]
+pub mod drum_bar;
+
 const KEYS_W: f32 = 64.0;
 /// Wider when the lanes are named: "Closed hat" does not fit in the width of "F#2".
 const PAD_KEYS_W: f32 = 104.0;
@@ -213,6 +219,9 @@ pub struct Axis {
     /// r46:drum-song (ADR 0179) — a kit's strokes grouped under their piece: each lane's
     /// piece, keys and kind, bottom up. `None`: one row per key.
     groups: Option<std::sync::Arc<Vec<crate::views::drum_grid_groups::GLane>>>, // r46:drum-song
+    /// r48:drum (ADR 0185) — a kit's rows' families, bottom up; a row past the end (a kit
+    /// built otherwise) takes General MIDI's for its key.
+    families: Vec<crate::kit::tokens::Function>,
 }
 
 /// r46:drum-song (ADR 0179) — the grouped grid: a folded piece's lane holds every stroke's
@@ -224,10 +233,19 @@ impl Axis {
         lanes: Vec<crate::views::drum_grid_groups::GLane>,
     ) -> Axis {
         Axis {
+            families: lanes.iter().map(|l| l.family).collect(), // r48:drum
             pitches,
             names,
             pads: true,
             groups: Some(std::sync::Arc::new(lanes)),
+        }
+    }
+
+    /// r48:drum — the family of a kit's row: the function hue its notes and its mark take.
+    pub fn family(&self, lane: usize) -> crate::kit::tokens::Function {
+        match self.families.get(lane) {
+            Some(f) => *f,
+            None => crate::views::drum_grid_groups::family_of_key(self.pitch(lane)),
         }
     }
 
@@ -251,8 +269,9 @@ impl Axis {
     /// before a note is on them.
     pub fn build_for(track: &cantus_core::Track, clip: &Clip, extra: &[Pitch]) -> Axis {
         if let Some(rows) = crate::views::drum_grid::axis_rows(track, clip, extra) {
-            let (pitches, names) = rows.into_iter().unzip();
+            let (pitches, names): (Vec<Pitch>, Vec<String>) = rows.into_iter().unzip();
             return Axis {
+                families: crate::views::drum_grid_groups::families(track, &pitches), // r48:drum
                 pitches,
                 names,
                 pads: true,
@@ -291,7 +310,8 @@ impl Axis {
             pitches,
             names,
             pads: true,
-            groups: None, // r46:drum-song
+            groups: None,         // r46:drum-song
+            families: Vec::new(), // r48:drum
         }
     }
 
@@ -529,6 +549,10 @@ pub struct PianoRollView {
     pub shown_pass: u64,
     /// The technique lane's body last frame (tests and films aim by it).
     pub art_lane: Rect,
+    /// r48:drum (ADR 0185) — the calm drum grid's chosen row, by its track and a key on it;
+    /// and whether the grid was drawn calm last frame.
+    pub drum_row: Option<(TrackId, Pitch)>,
+    pub calm: bool,
     /// r45:roll — the technique map's editor, while it is open (a hosted instrument's).
     pub map_edit: Option<map::MapEdit>,
 }
@@ -634,6 +658,8 @@ impl Default for PianoRollView {
             strum_drag: None,
             shown_pass: 0,
             art_lane: Rect::NOTHING,
+            drum_row: None, // r48:drum
+            calm: false,    // r48:drum
             map_edit: None, // r45:roll
         }
     }
@@ -650,6 +676,10 @@ pub(crate) struct Geo<'a> {
     /// place before its stroke), and how a rudiment reads (`RollPrefs::drum_tech_look`).
     pub(crate) px_per_ms: f32, // r47:drummer
     pub(crate) tech_look: u8, // r47:drummer
+    /// r48:drum (ADR 0185) — the grid is the calm rows', and how far right of a note's start
+    /// its stem stands in the velocity lane.
+    pub(crate) calm: bool, // r48:drum
+    pub(crate) stem: f32,     // r48:drum
 }
 
 impl Geo<'_> {
@@ -790,6 +820,36 @@ impl Frame {
     }
 }
 
+impl Frame {
+    /// r48:drum (ADR 0185) — the calm drum grid's regions: a 24-point head (the ruler, its
+    /// scroll bar a hairline along its top), thin bars, the lanes to the window's edge.
+    fn calm(full: Rect, keys_w: f32, vel_h: f32, s: &Style) -> Frame {
+        let (l, r) = (full.left(), full.right() - s.s(calm::VBAR_W));
+        let kx = l + keys_w;
+        let vel_h = vel_h.clamp(VEL_MIN, (full.height() * 0.6).max(VEL_MIN));
+        let head = full.top() + s.s(calm::HEAD_H);
+        let bar = full.top() + s.s(calm::HBAR_H);
+        let split_h = s.s(calm::SPLIT_H);
+        let split_top = (full.bottom() - vel_h - split_h).max(head + 40.0);
+        let grid = Rect::from_min_max(pos2(kx, head), pos2(r, split_top));
+        let split = Rect::from_min_max(pos2(l, split_top), pos2(full.right(), split_top + split_h));
+        let vel = Rect::from_min_max(pos2(kx, split.bottom()), full.max);
+        Frame {
+            corner: Rect::from_min_max(full.min, pos2(kx, head)),
+            hbar: Rect::from_min_max(pos2(kx, full.top()), pos2(r, bar)),
+            ruler: Rect::from_min_max(pos2(kx, bar), pos2(r, head)),
+            keys: Rect::from_min_max(pos2(l, head), pos2(kx, split_top)),
+            grid,
+            vbar: Rect::from_min_max(pos2(r, head), pos2(full.right(), split_top)),
+            vcorner: Rect::from_min_max(pos2(r, full.top()), pos2(full.right(), head)),
+            split,
+            vel,
+            vel_label: Rect::from_min_max(pos2(l, vel.top()), pos2(kx, vel.bottom())),
+            vel_corner: Rect::from_min_max(pos2(full.right(), vel.top()), full.max),
+        }
+    }
+}
+
 /// A press of any button inside the editor's area hands it the edit focus. The rack and
 /// the piano roll edit the same notes, so both claim [`crate::app::EditFocus::PianoRoll`]; the
 /// arrangement and the mixer say so themselves.
@@ -839,7 +899,13 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     // r45:roll — the track's playing profile and the held key (ADR 0170).
     let prof = tech::profile(app, track_id);
     app.piano_roll.held = tech::held(ui.ctx(), &prof);
-    toolbar(app, ui, track_id, clip_id);
+    // r48:drum (ADR 0185) — the calm drum grid's own toolbar; its rows start at its foot.
+    let foot = if calm::on_track(app, track_id) {
+        Some(drum_bar::toolbar(app, ui, track_id, clip_id))
+    } else {
+        toolbar(app, ui, track_id, clip_id);
+        None
+    };
 
     // The vertical axis comes from the *instrument*, once per frame, before anything is
     // laid out: it decides how wide the key strip has to be as well as what is in it.
@@ -864,7 +930,12 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     };
     let (key, axis) = axis;
     // r39:el-views — the keyboard's depth follows its rows (56 at 8, 72 at 12, 88 at 18).
-    let keys_w = s.s(if axis.pads() {
+    let calm_on = calm::on(app, &axis); // r48:drum
+    app.piano_roll.calm = calm_on;
+    app.piano_roll.lanes.calm = calm_on;
+    let keys_w = s.s(if calm_on {
+        calm::keys_width(ui.ctx(), &axis, &s) // r48:drum
+    } else if axis.pads() {
         pad_keys_width(ui.ctx(), &axis, &s)
     } else if axis.is_chromatic() {
         keys::width_for(app.piano_roll.key_height)
@@ -872,19 +943,30 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         KEYS_W
     });
     // r47:drummer (ADR 0183 §7) — a kit's feel column, between its keys and the grid.
-    let feel_w = crate::views::drum_grid_feel::width(&axis, &s);
+    let feel_w = if calm_on {
+        s.s(calm::FEEL_W) // r48:drum
+    } else {
+        crate::views::drum_grid_feel::width(&axis, &s)
+    };
     app.piano_roll.lanes.kit = axis.pads(); // r47:drummer: CC 4 is the hi-hat's openness
     let keys_w = keys_w + feel_w; // r47:drummer
 
     // The staff under the piano roll when it is open (round 32, ADR 0075).
-    let full =
-        super::score_view::carve(app, ui, track_id, clip_id, ui.available_rect_before_wrap());
+    let mut full = ui.available_rect_before_wrap();
+    if let (true, Some(y)) = (calm_on, foot) {
+        full.min.y = y; // r48:drum: no gap under the calm grid's toolbar
+    }
+    let full = super::score_view::carve(app, ui, track_id, clip_id, full);
     if full.height() < 120.0 || full.width() < keys_w + 80.0 {
         return;
     }
     // r47:drummer — `mut`: the feel column out of the keys' right, its header out of the
     // corner's.
-    let mut f = Frame::of(full, keys_w, app.piano_roll.vel_h, &s);
+    let mut f = if calm_on {
+        Frame::calm(full, keys_w, app.piano_roll.vel_h, &s) // r48:drum
+    } else {
+        Frame::of(full, keys_w, app.piano_roll.vel_h, &s)
+    };
     let feel_col = Rect::from_min_max(pos2(f.keys.right() - feel_w, f.keys.top()), f.keys.max);
     let feel_head = Rect::from_min_max(
         pos2(f.corner.right() - feel_w, f.corner.top()),
@@ -934,7 +1016,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     if v.top_lane > max_top || v.top_lane < 1.0 {
         v.top_lane = max_top;
     }
-    let key_h = row_height(&axis, f.grid, v.key_height);
+    let key_h = row_height(&axis, f.grid, v.key_height, calm_on.then(|| s.s(calm::ROW)));
     if axis.pads() && key_h * axis.len() as f32 <= f.grid.height() + 0.5 {
         // Everything fits: pin the top row to the top so nothing scrolls off.
         v.top_lane = max_top;
@@ -948,6 +1030,12 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         axis: &axis,
         px_per_ms: v.px_per_beat * (tempo_bpm / 60_000.0) as f32, // r47:drummer
         tech_look,                                                // r47:drummer
+        calm: calm_on,                                            // r48:drum
+        stem: if calm_on {
+            calm::notes::stem_dx(v.px_per_beat, &s) // r48:drum
+        } else {
+            0.0
+        },
     };
     // r47:drummer — the kit's rows on screen, for the feel column.
     let feel_rows = if feel_w > 0.0 {
@@ -967,6 +1055,9 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         .map(|p| key_at(&geo, f.keys, p))
         .or_else(|| resp.hover_pos().map(|p| geo.lane_at(p.y)));
     let mut ghost_names = std::mem::take(&mut app.piano_roll.ghost_names);
+    // r48:drum — what the calm rows draw with, and the pointer over their headers' keys.
+    let calm_view = calm_on.then(|| calm::Calm::of(app, &axis, track_id, &s));
+    let at = ui.input(|i| i.pointer.hover_pos());
     let hits = {
         let a: &CantusApp = app;
         let v = &a.piano_roll;
@@ -982,7 +1073,10 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         let ph_x = geo.x(ticks_to_beats(ph));
         let grid_p = ui.painter().with_clip_rect(f.grid);
         let drawn = kit::with_brush(&grid_p, |b| {
-            paint::grid(b, a, &geo, clip, v.grid, hover_key, &s);
+            match &calm_view {
+                Some(c) => calm::grid(b, a, &geo, clip, v.grid, c, hover_key, &s), // r48:drum
+                None => paint::grid(b, a, &geo, clip, v.grid, hover_key, &s),
+            }
             scale::rows(b, a, &geo, &s); // r31 midi: the key's rows lit
             if v.ghosts {
                 ghosts::paint(b, a, &geo, track_id, clip_id, &mut ghost_names, &s);
@@ -993,16 +1087,28 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 .hover_pos()
                 .and_then(|p| geo.hit(&clip.notes, p))
                 .map(|h| h.0);
-            let drawn = paint::notes(
-                b,
-                &geo,
-                clip,
-                &v.sel,
-                &a.selected_notes,
-                track_color,
-                over,
-                &s,
-            );
+            let drawn = match &calm_view {
+                // r48:drum
+                Some(c) => {
+                    let pass = calm::notes::Pass {
+                        sel: &v.sel,
+                        selected: &a.selected_notes,
+                        hover: over,
+                        track: track_color,
+                    };
+                    calm::notes::notes(b, &geo, clip, c, &pass, &s)
+                }
+                None => paint::notes(
+                    b,
+                    &geo,
+                    clip,
+                    &v.sel,
+                    &a.selected_notes,
+                    track_color,
+                    over,
+                    &s,
+                ),
+            };
             // Their per-note expression on them (ADR 0080).
             expr::paint_on_notes(b, &geo, clip, v.lanes.on_notes, &s);
             paint::recording(b, a, &geo, clip, &s);
@@ -1034,13 +1140,29 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 },
                 hue: track_color,
             };
-            paint::keys(b, &geo, f.keys, &light, &s);
+            match &calm_view {
+                // r48:drum
+                Some(c) => {
+                    let heard = calm::rows::heard(&axis, clip);
+                    let h = calm::Headers {
+                        hover: hover_key,
+                        pointer: at,
+                        heard: &heard,
+                    };
+                    calm::headers(b, &geo, f.keys, c, &h, &s);
+                }
+                None => paint::keys(b, &geo, f.keys, &light, &s),
+            }
             scale::keys(b, a, &geo, f.keys, &s); // r31 midi: the key on the keyboard
                                                  // fix-ui (review B-M4): the live zone's keys, greyed.
             tech::paint_hidden(b, &geo, f.keys, &tech::hidden_keys(a, track_id), &s);
         });
         kit::with_brush(&ui.painter().with_clip_rect(f.ruler), |b| {
-            paint::ruler(b, a, &geo, f.ruler, clip, Some(ph_x), &s)
+            if calm_on {
+                calm::ruler(b, a, &geo, f.ruler, clip, Some(ph_x), &s) // r48:drum
+            } else {
+                paint::ruler(b, a, &geo, f.ruler, clip, Some(ph_x), &s)
+            }
         });
         // The lanes, each in its own row (ADR 0068), the playhead through them.
         for rr in &rows {
@@ -1051,6 +1173,14 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                     LaneRow::Ctl(_) | LaneRow::Expr(_) | LaneRow::Art => None,
                 };
                 match (field, rr.row) {
+                    // r48:drum — the chosen row's notes, in its colour.
+                    (Some(field), _) if calm_view.is_some() => {
+                        if let Some(c) = &calm_view {
+                            let rel = field == paint::NoteField::Release;
+                            let ids = &a.selected_notes;
+                            calm::notes::velocity(b, &geo, rr.body, clip, c, &v.sel, ids, rel, &s);
+                        }
+                    }
                     (Some(field), _) => paint::velocity(
                         b,
                         a,
@@ -1079,6 +1209,10 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                     }
                     (None, LaneRow::Ctl(k)) => {
                         if let Some(l) = clip.lanes.iter().find(|l| l.kind == k) {
+                            // r48:drum
+                            let ink = calm_view.as_ref().map_or(track_color, |c| {
+                                calm::notes::curve_ink(&geo, c, lanes::is_hat(k), track_color)
+                            });
                             lanes::paint_ctl(
                                 b,
                                 a,
@@ -1088,7 +1222,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                                 l,
                                 v.lanes.selected(k),
                                 track_id,
-                                track_color,
+                                ink,
                                 v.grid,
                                 &s,
                             );
@@ -1096,10 +1230,14 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                     }
                     _ => {}
                 }
+                if calm_on && rr.body.top() > f.vel.top() + 1.0 {
+                    calm::notes::seam(b, rr.body, &s); // r48:drum
+                }
                 if ph_x >= rr.body.left() && ph_x <= rr.body.right() {
                     b.vline(ph_x, rr.body.top(), rr.body.bottom(), s.k, s.t.playhead);
                 }
-                lanes::paint_name(b, rr.row, rr.body, v.lanes.kit, &s); // r47:drummer
+                let (kit, calm) = (v.lanes.kit, v.lanes.calm); // r48:drum
+                lanes::paint_name(b, rr.row, rr.body, kit, calm, &s); // r47:drummer
             });
         }
         let pointer = resp.hover_pos();
@@ -1115,10 +1253,15 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             hover: pointer.and_then(|p| geo.hit(&clip.notes, p)),
             press: press.and_then(|p| geo.hit(&clip.notes, p)),
             vel_press: press.filter(in_notes_lane).and_then(|p| {
+                let chosen = calm_view.as_ref().and_then(|c| c.chosen); // r48:drum
                 clip.notes
                     .iter()
                     .rev()
-                    .find(|n| (geo.x(ticks_to_beats(n.start)) - p.x).abs() < 5.0)
+                    .filter(|n| {
+                        let picked = v.sel.contains(&a.selected_notes, n.id);
+                        calm::notes::in_lane(&geo, chosen, n, picked) // r48:drum
+                    })
+                    .find(|n| (geo.x(ticks_to_beats(n.start)) + geo.stem - p.x).abs() < 5.0)
                     .map(|n| n.id)
             }),
             to_timeline: clip.start - clip.offset,
@@ -1126,10 +1269,17 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     };
     app.piano_roll_notes_drawn = hits.drawn;
     app.piano_roll.ghost_names = ghost_names;
-    chrome_parts(app, ui, &f, &hits, &s);
+    chrome_parts(app, ui, &f, &hits, axis.len(), &s);
     rows_field(app, ui, &f, &s);
     kit::with_brush(&ui.painter().with_clip_rect(f.vel_label), |b| {
-        lanes::paint_cells(b, &app.piano_roll.lanes, &rows, &s)
+        match &calm_view {
+            // r48:drum
+            Some(c) => {
+                let row = c.chosen.map(|l| axis.name_ref(l));
+                calm::notes::cells(b, &app.piano_roll.lanes, &rows, row, &s)
+            }
+            None => lanes::paint_cells(b, &app.piano_roll.lanes, &rows, &s),
+        }
     });
 
     // ---- act ------------------------------------------------------------------------
@@ -1156,20 +1306,22 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         kit::with_brush(
             &ui.painter().with_clip_rect(feel_col.union(feel_head)),
             |b| {
-                crate::views::drum_grid_feel::paint(
-                    b,
-                    feel_col,
-                    feel_head,
-                    cantus_core::drumfeel::feel_of(app.project(), track_id),
-                    &axis,
-                    &feel_rows,
-                    hover,
-                    open,
-                    &s,
-                )
+                let feel = cantus_core::drumfeel::feel_of(app.project(), track_id);
+                match &calm_view {
+                    // r48:drum
+                    Some(c) => calm::feel(
+                        b, feel_col, feel_head, feel, &axis, &feel_rows, c.chosen, hover, open, &s,
+                    ),
+                    None => crate::views::drum_grid_feel::paint(
+                        b, feel_col, feel_head, feel, &axis, &feel_rows, hover, open, &s,
+                    ),
+                }
             },
         );
         crate::views::drum_grid_feel::input(app, ui, &axis, feel_col, &feel_rows, track_id);
+    }
+    if calm_on {
+        calm::rows::keys_input(app, ui, &geo, f.keys, track_id, clip_id); // r48:drum: M and S
     }
     if keys_resp.clicked() {
         if let Some(pos) = keys_resp.interact_pointer_pos() {
@@ -1180,11 +1332,29 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 app, geo.axis, lane, f.keys, pos, &s, track_id,
             ) {
                 app.audition(track_id, geo.axis.pitch(lane));
+                if calm_on {
+                    calm::rows::choose(app, geo.axis, lane, track_id); // r48:drum
+                }
             }
         }
     }
-    if keys_resp.hovered() {
+    if keys_resp.hovered() && calm_on {
+        // r48:drum
+        hint::set_text(ui.ctx(), chrome::word("drum_look.row_tip"), "", Caps::NONE);
+    } else if keys_resp.hovered() {
         hint::set_text(ui.ctx(), chrome::word("pianoroll.keys_tip"), "", Caps::NONE);
+    }
+    // r48:drum — a note clicked, drawn or dragged chooses its row: the lanes under the grid
+    // show what is being edited.
+    if calm_on {
+        let tool = app.piano_roll.tool;
+        let edits = matches!(tool, Tool::Draw | Tool::Paint | Tool::Select);
+        let on = (resp.clicked() && (tool != Tool::Select || hits.hover.is_some()))
+            || (resp.drag_started_by(PointerButton::Primary)
+                && (tool == Tool::Paint || hits.press.is_some()));
+        if let (true, true, Some(p)) = (edits, on, resp.interact_pointer_pos()) {
+            calm::rows::choose(app, geo.axis, geo.lane_at(p.y), track_id);
+        }
     }
     // fix-ui (review B-M4): an armed strum line takes the grid's drag.
     if !tech::strum_line_input(app, ui, &geo, &resp, track_id, clip_id) {
@@ -1307,10 +1477,13 @@ fn empty(ui: &mut egui::Ui, key: &str, s: &Style) {
 }
 
 /// How tall a row is: the keyboard's zoom, or for a kit, what fills the grid.
-fn row_height(axis: &Axis, grid: Rect, key_height: f32) -> f32 {
+///
+/// r48:drum — `calm`: the calm rows' tallest (ADR 0185), where the grid is drawn so.
+fn row_height(axis: &Axis, grid: Rect, key_height: f32, calm: Option<f32>) -> f32 {
     if axis.pads() {
         let fit = grid.height() / axis.len().max(1) as f32;
-        fit.clamp(key_height, PAD_ROW_MAX)
+        let most = calm.unwrap_or(PAD_ROW_MAX);
+        fit.clamp(key_height.min(most), most)
     } else {
         key_height
     }
@@ -1340,7 +1513,8 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, axis: &Axis) {
     let over = ui.rect_contains_pointer(area) && !ui.rect_contains_pointer(f.split);
     let pointer = ui.input(|i| i.pointer.hover_pos());
     let rows = axis.len() as f32;
-    let key_h = row_height(axis, f.grid, app.piano_roll.key_height);
+    let calm = app.piano_roll.calm.then(|| Style::current().s(calm::ROW)); // r48:drum
+    let key_h = row_height(axis, f.grid, app.piano_roll.key_height, calm);
     if over {
         let w = chrome::wheel(ui);
         let v = &mut app.piano_roll;
@@ -1445,7 +1619,9 @@ fn content_beats(app: &CantusApp) -> f32 {
 /// double-click to toggle its last two heights (FL's event-lane handle).
 fn split(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     let id = ui.id().with("pr-vel-split");
-    let resp = ui.interact(f.split, id, Sense::click_and_drag());
+    let calm = app.piano_roll.calm; // r48:drum: a thin seam, as easy to take hold of
+    let area = f.split.expand2(vec2(0.0, if calm { 3.0 } else { 0.0 }));
+    let resp = ui.interact(area, id, Sense::click_and_drag());
     let v = &mut app.piano_roll;
     if resp.dragged_by(PointerButton::Primary) {
         v.vel_h = (v.vel_h - resp.drag_delta().y).clamp(VEL_MIN, VEL_MAX);
@@ -1469,6 +1645,10 @@ fn split(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
     }
     let st = kit::State::of(&resp, false);
     kit::with_brush(ui.painter(), |b| {
+        if calm {
+            calm::splitter(b, f.split, st.hovered || st.active, s); // r48:drum
+            return;
+        }
         b.register(f.split, "split_ground", &[kit::Tok::Panel], &[]);
         b.rect(b.snap_rect(f.split), kit::Fill::Solid(s.t.panel));
         kit::chrome::splitter(b, f.split, s, st);
@@ -1477,8 +1657,24 @@ fn split(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
 
 /// The small parts around the grid: FL's note-colour tab over the keyboard, the corners
 /// beside the bars, and the cell naming what the lower lane edits.
-fn chrome_parts(app: &CantusApp, ui: &egui::Ui, f: &Frame, hits: &Hits, s: &Style) {
+fn chrome_parts(
+    app: &CantusApp,
+    ui: &egui::Ui,
+    f: &Frame,
+    hits: &Hits,
+    rows: usize, // r48:drum
+    s: &Style,
+) {
     let _ = hits;
+    if app.piano_roll.calm {
+        // r48:drum (ADR 0185)
+        kit::with_brush(ui.painter(), |b| {
+            chrome::corner(b, f.vcorner, s);
+            let hot = ui.rect_contains_pointer(calm::corner_cells(f.corner, s).0);
+            calm::corner(b, f.corner, rows, hot, s);
+        });
+        return;
+    }
     kit::with_brush(ui.painter(), |b| {
         chrome::corner(b, f.vcorner, s);
         chrome::corner(b, f.vel_corner, s);
@@ -1525,7 +1721,11 @@ fn rows_cells(corner: Rect, s: &Style) -> (Rect, Rect) {
 /// The rows' well opens their heights (des-views: compact 8, default 12, tall 18);
 /// Ctrl+Alt+wheel over the grid still zooms them freely.
 fn rows_field(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, s: &Style) {
-    let (well, _) = rows_cells(f.corner, s);
+    let (well, _) = if app.piano_roll.calm {
+        calm::corner_cells(f.corner, s) // r48:drum
+    } else {
+        rows_cells(f.corner, s)
+    };
     if well.width() <= 4.0 {
         return;
     }
@@ -1770,47 +1970,10 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
     }
     tech::toolbar(app, ui, &mut bar, id, track, clip); // r45:roll — the brush, the strum tool
     bar.divider(ui);
-    // r39:lo-arrange — the grid menu in musical order, Triplets, "Follow the zoom".
-    use super::arrangement::tools as grid;
-    let value = grid::field_value(app.piano_roll.grid, app.piano_roll.grid_auto, true);
     let caption = t("pianoroll.grid");
-    let field = bar.field(ui, id.with("grid"), Some(&caption), &value, 54.0, || {
-        t("pianoroll.grid_tip")
-    });
-    if let Some(r) = field {
-        let keys = app.keymap.display_for(Action::GridTriplets);
-        let keys = (!keys.is_empty()).then_some(keys);
-        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
-            let v = &mut app.piano_roll;
-            if let Some(pick) = grid::grid_menu(ui, v.grid, v.grid_auto, keys.as_deref()) {
-                grid::apply(&mut v.grid, &mut v.grid_auto, pick);
-                ui.close();
-            }
-        });
-    }
-    let snap = bar.led(
-        ui,
-        id.with("snap"),
-        app.piano_roll.snap,
-        "pianoroll.snap",
-        58.0,
-        || t("pianoroll.snap_tip"),
-    );
-    if snap.is_some_and(|r| r.clicked()) {
-        app.piano_roll.snap = !app.piano_roll.snap;
-    }
-    // r39:el-views — the ghosts, and whose they are.
-    let ghosts = bar.led(
-        ui,
-        id.with("ghosts"),
-        app.piano_roll.ghosts,
-        "pianoroll.ghosts",
-        70.0,
-        || t("pianoroll.ghosts_tip"),
-    );
-    if ghosts.is_some_and(|r| r.clicked()) {
-        app.piano_roll.ghosts = !app.piano_roll.ghosts;
-    }
+    grid_field(app, ui, &mut bar, id, Some(&caption), 54.0); // r48:drum
+    snap_key(app, ui, &mut bar, id); // r48:drum
+    ghosts_key(app, ui, &mut bar, id); // r48:drum
     if app.piano_roll.ghosts && !app.piano_roll.ghost_names.is_empty() {
         let s = Style::current();
         let names = kit::text::Text::new(
@@ -1877,6 +2040,66 @@ fn toolbar(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, clip: ClipId)
         zoom_to_notes(app, track, clip);
     }
     app.piano_roll.bar_fold = bar.fold();
+}
+
+// r48:drum — the toolbar's parts the calm drum grid's shares, each its own function.
+
+/// r39:lo-arrange — the grid menu in musical order, Triplets, "Follow the zoom".
+fn grid_field(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    bar: &mut Toolbar,
+    id: egui::Id,
+    caption: Option<&str>,
+    w: f32,
+) {
+    use super::arrangement::tools as grid;
+    use crate::keymap::Action;
+    let value = grid::field_value(app.piano_roll.grid, app.piano_roll.grid_auto, true);
+    let field = bar.field(ui, id.with("grid"), caption, &value, w, || {
+        t("pianoroll.grid_tip")
+    });
+    if let Some(r) = field {
+        let keys = app.keymap.display_for(Action::GridTriplets);
+        let keys = (!keys.is_empty()).then_some(keys);
+        egui::Popup::menu(&r).frame(egui::Frame::NONE).show(|ui| {
+            let v = &mut app.piano_roll;
+            if let Some(pick) = grid::grid_menu(ui, v.grid, v.grid_auto, keys.as_deref()) {
+                grid::apply(&mut v.grid, &mut v.grid_auto, pick);
+                ui.close();
+            }
+        });
+    }
+}
+
+/// Snap, on or off.
+fn snap_key(app: &mut CantusApp, ui: &mut egui::Ui, bar: &mut Toolbar, id: egui::Id) {
+    let snap = bar.led(
+        ui,
+        id.with("snap"),
+        app.piano_roll.snap,
+        "pianoroll.snap",
+        58.0,
+        || t("pianoroll.snap_tip"),
+    );
+    if snap.is_some_and(|r| r.clicked()) {
+        app.piano_roll.snap = !app.piano_roll.snap;
+    }
+}
+
+/// r39:el-views — the ghosts, on or off.
+fn ghosts_key(app: &mut CantusApp, ui: &mut egui::Ui, bar: &mut Toolbar, id: egui::Id) {
+    let ghosts = bar.led(
+        ui,
+        id.with("ghosts"),
+        app.piano_roll.ghosts,
+        "pianoroll.ghosts",
+        70.0,
+        || t("pianoroll.ghosts_tip"),
+    );
+    if ghosts.is_some_and(|r| r.clicked()) {
+        app.piano_roll.ghosts = !app.piano_roll.ghosts;
+    }
 }
 
 /// r39:lo-arrange — des-views' selection readout: "8 notes selected" in ink 1, then its

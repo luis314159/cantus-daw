@@ -888,6 +888,8 @@ fn look(app: &mut CantusApp, ui: &mut Ui) {
     });
     // How a rudiment reads on the drum grid (ADR 0183 §7). r47:drummer
     super::drum_grid_paint::look_setting(app, ui, LABEL_W); // r47:drummer
+                                                            // The drum grid's look and its notes' colours (ADR 0185). r48:drum
+    super::drum_grid_look::settings(app, ui); // r48:drum
     ui.horizontal(|ui| {
         w::row_label(ui, "settings.colours", LABEL_W, 24.0);
         if w::button(ui, Src::Key("settings.edit_colours"), 0.0, true).clicked() {
