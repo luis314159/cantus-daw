@@ -1,0 +1,1 @@
+# El aspecto de la rejilla de batería y el color de sus notas (ronda 48, ADR 0185)
