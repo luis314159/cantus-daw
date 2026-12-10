@@ -523,7 +523,7 @@ fn keys<const N: usize>(
             }
             Glyph::Sign(g) => {
                 let ground = sg.on.map_or(p.surface, |l| l.fill);
-                look::glyph(b, s, at, 16.0, g, Ink::Solid(ink), ground);
+                look::glyph(b, s, at, 14.0, g, Ink::Solid(ink), ground);
             }
         }
         out[i] = resp;
@@ -1930,7 +1930,13 @@ fn send_row(
     let hot = resp.as_ref().is_some_and(|r| r.hovered() || r.dragged());
     let to = app.project().strip_index(send.to);
     let mut level = send.level.clamp(0.0, 1.0);
-    let kr = if large { 7.0 } else { 5.5 };
+    // r48:desk — as large as the row holds where the knob is the plain one, which has no
+    // groove round it.
+    let kr = match (large, knob_calm::applies(&s.t)) {
+        (true, _) => 7.0,
+        (false, true) => 6.5,
+        (false, false) => 5.5,
+    };
     let kc = pos2(x0 + w - kr - 1.0, r.center().y);
     let ks = desk_knob_style(s, &pass.pal, kr);
     let dm = DeskMod::new(

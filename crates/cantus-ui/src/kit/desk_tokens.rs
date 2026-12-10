@@ -384,10 +384,17 @@ fn ensure(c: Color32, grounds: &[Color32], need: f32, to: Color32) -> Color32 {
 }
 
 /// A bright band in `mark` (a strip's head, the master's) and the ink its words are in: the
-/// theme's ink on the accent. A dark theme's bands are pale and that ink dark; a light
-/// theme's deep and it white: the band is moved in lightness until it reads at 4.5:1.
+/// theme's ink on the accent. A dark theme's bands are pale and that ink dark, at 4.5:1; a
+/// light theme's deep and it white, at 6.2:1 and a little less vivid, as its own hues are
+/// (the owner's board in Paper): the band is moved in lightness until it reads so.
 pub fn band_of(mark: Color32, ink: Color32) -> (Color32, Color32) {
-    let band = super::color::ensure_contrast(mark, ink, 4.5);
+    let band = if super::color::luminance(ink) > 0.5 {
+        let mut h = Hsl::of(mark);
+        h.s = h.s.min(0.72);
+        super::color::ensure_contrast(h.rgb(), ink, 6.2)
+    } else {
+        super::color::ensure_contrast(mark, ink, 4.5)
+    };
     if contrast(ink, band) >= 4.5 {
         return (band, ink);
     }

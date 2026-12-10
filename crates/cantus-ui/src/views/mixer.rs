@@ -385,6 +385,8 @@ pub(crate) struct Words {
     pub snap: String,     // r36:mix
     pub snap_tip: String, // r36:mix
     pub master: String,
+    /// The master's name in capitals, on a Compact bright head (r48:desk).
+    pub master_caps: String,
     /// The master's number and name: a click shows its chain, a right-click its menu.
     pub master_head: String,
     pub modes: String,
@@ -500,6 +502,7 @@ impl Words {
             lufs: t("mixer.look.lufs"),
             out_main: t("mixer.look.out_main"),
             master_short: t("mixer.look.master"),
+            master_caps: t("mixer.look.master").to_uppercase(),
             soloed: t("mixer.look.soloed"),
             clear: t("mixer.look.clear"),
             clear_tip: t("mixer.look.clear_tip"),

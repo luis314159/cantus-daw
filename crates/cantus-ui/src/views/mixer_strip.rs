@@ -1267,7 +1267,7 @@ fn bright_head(
             base,
             Align2::CENTER_BOTTOM,
             bw,
-            10.0,
+            9.0,
             W::SemiBold,
             ink,
         );
@@ -1323,7 +1323,7 @@ fn bright_head(
         base,
         Align2::LEFT_BOTTOM,
         24.0,
-        10.0,
+        9.0,
         W::SemiBold,
         ink,
     );

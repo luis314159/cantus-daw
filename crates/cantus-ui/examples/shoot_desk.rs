@@ -245,7 +245,8 @@ fn window(dir: &Path, case: &str, look: &Look) -> PathBuf {
         if frames == 2 {
             app.workspace.toggle_fold(Pane::Arrangement);
         }
-        for _ in 0..3 {
+        // (Enough of the song for the loudness to have a reading.)
+        for _ in 0..if frames < 4 { 100 } else { 3 } {
             processor.process(&mut audio, 2);
         }
         app.frame(root);
