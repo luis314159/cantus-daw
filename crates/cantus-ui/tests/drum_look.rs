@@ -508,3 +508,37 @@ fn an_older_settings_file_opens_in_the_calm_rows_with_jewel_notes() {
     assert_eq!(a.settings.roll.drum_grid_look, 0);
     assert_eq!(a.settings.roll.drum_note_colours, 2);
 }
+
+/// What a frame of the roll costs in each look, timed beside each other (a measurement, not
+/// a gate: `cargo test -p cantus-ui --test drum_look -- --ignored --nocapture`).
+#[test]
+#[ignore = "a measurement"]
+fn frame_cost_of_the_two_looks() {
+    let _g = turn();
+    let mut r = Roll::open();
+    let mut cost = [Vec::new(), Vec::new()];
+    for round in 0..8 {
+        for look in [calm::CLASSIC, 0] {
+            r.a.settings.roll.drum_grid_look = look;
+            for _ in 0..10 {
+                r.frame(vec![]);
+            }
+            let t = std::time::Instant::now();
+            for _ in 0..60 {
+                r.frame(vec![]);
+            }
+            if round > 0 {
+                cost[usize::from(look == 0)].push(t.elapsed().as_secs_f64() * 1000.0 / 60.0);
+            }
+        }
+    }
+    for v in &mut cost {
+        v.sort_by(f64::total_cmp);
+    }
+    let (classic, calm_rows) = (cost[0][cost[0].len() / 2], cost[1][cost[1].len() / 2]);
+    let notes = r.a.piano_roll_notes_drawn;
+    eprintln!(
+        "a frame of the roll, {notes} notes: classic {classic:.3} ms, calm rows {calm_rows:.3} ms ({:.2}x)",
+        calm_rows / classic
+    );
+}

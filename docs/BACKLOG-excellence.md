@@ -3473,6 +3473,7 @@ against it.
       tolerance) and the owner accepts it.
 58. **The drum grid and its cards** (round 47's *Repeat notes*, row feel and technique menus;
     the grid, its rows and lanes): redesigned in the tool, then built.
+    - *Round 48 (`drum`, ADR 0185):* the grid built as the approved board «A final» — the calm rows by default, round 47's a choice; four note colourings derived from every theme, Jewel the default; the chosen row and its lanes; M and S a row; Settings' rows of tiles on a narrow page. The cards (*Repeat*, a row's feel) keep round 47's drawing.
 59. **The insert panel and the strip's input row** (round 47's panel, ADR 0181 §6): redesigned
     in the tool, then built.
 60. **The transport's buttons** — play, stop, record, loop and every control in that section

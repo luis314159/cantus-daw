@@ -28,8 +28,11 @@ pub struct Heard {
 /// Every row's notes, by the axis's lanes.
 pub fn heard(axis: &Axis, clip: &Clip) -> Vec<Heard> {
     let mut out = vec![Heard::default(); axis.len()];
+    // Each key's row looked up once, not once a note (a clip may hold twenty thousand).
+    let lanes: [Option<usize>; 128] = std::array::from_fn(|k| axis.lane_of(k as u8));
     for n in &clip.notes {
-        if let Some(h) = axis.lane_of(n.pitch).and_then(|l| out.get_mut(l)) {
+        let lane = lanes[usize::from(n.pitch.min(127))];
+        if let Some(h) = lane.and_then(|l| out.get_mut(l)) {
             h.notes += 1;
             h.silent += u32::from(n.muted);
         }

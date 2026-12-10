@@ -574,18 +574,6 @@ pub(in crate::views::piano_roll) fn grid(
             tick += unit;
         }
     }
-    let bands = geo.lane_bands(g.left(), g.right());
-    for (lane, r) in &bands {
-        let r = b.snap_rect(*r);
-        if calm.chosen == Some(*lane) {
-            b.rect(r, Fill::Solid(room.tint));
-        } else if lit == Some(*lane) {
-            b.rect(r, Fill::Solid(with_alpha(t.selection, 0.06)));
-        }
-        if geo.axis.is_head(*lane) {
-            b.rect(r, Fill::Solid(with_alpha(t.panel, 0.65)));
-        }
-    }
     crate::kit::light::ambient(b, g, t);
     if one {
         let mut step = grid_ticks.max(Ticks(1));
@@ -607,8 +595,18 @@ pub(in crate::views::piano_roll) fn grid(
     } else {
         paint::ladder(b, app, geo, g, clip, grid_ticks, s);
     }
-    for (_, r) in &bands {
-        let y = b.snap_rect(*r).bottom() - 0.5 * b.px();
+    let bands = geo.lane_bands(g.left(), g.right());
+    for (lane, r) in &bands {
+        let r = b.snap_rect(*r);
+        if calm.chosen == Some(*lane) {
+            b.rect(r, Fill::Solid(room.tint));
+        } else if lit == Some(*lane) {
+            b.rect(r, Fill::Solid(with_alpha(t.selection, 0.06)));
+        }
+        if geo.axis.is_head(*lane) {
+            b.rect(r, Fill::Solid(with_alpha(t.panel, 0.65)));
+        }
+        let y = r.bottom() - 0.5 * b.px();
         b.hline(g.left(), g.right(), y, b.px(), t.grid);
     }
     // Before and after the clip's content, as the keyboard's grid veils it.

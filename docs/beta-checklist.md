@@ -1691,6 +1691,27 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   bien en tu música solo lo dice tu oído. Prueba *Guardar…* un preset, cierra Cantus, ábrelo:
   debe seguir en la lista.
 
+### Ronda 48 — la rejilla de batería serena y el color de sus notas (ADR 0185) <!-- r48:drum -->
+
+- [ ] **Al lado de la lámina.** Abre un clip de una pista de Tympanum y compáralo con
+  `docs/round48/drum/board-calm.png` (la lámina aprobada a la izquierda, la app a la derecha):
+  cabeceras planas con su marca de color, M y S, la columna de swing y humanizado, las notas
+  llenas según su velocidad, los tres grupos de la barra. ¿Se ve tan serena en tu pantalla, a tu
+  escala, como en la lámina? Las diferencias a propósito están en `docs/round48/drum.md`.
+- [ ] **La fila elegida.** Haz clic en el nombre de una fila: suena, se enciende, y los carriles de
+  abajo muestran **solo sus notas**, en su color. Haz clic en el nombre que dicen los carriles a
+  la izquierda: vuelven las de todas. Dibuja o arrastra una nota de otra fila: la elegida pasa a
+  ser esa. ¿Es lo que esperabas, o prefieres ver siempre todas las velocidades?
+- [ ] **M y S de una fila.** M silencia las notas de esa fila **en este clip**; S, las de todas las
+  demás; otro clic las vuelve a sonar, y Ctrl+Z también. ¿Basta así, o la quieres para toda la
+  pista? (Una nota que dibujes después en una fila silenciada sí suena.)
+- [ ] **Lo que se fue al menú «⋯».** Técnica (flam, redoble…), golpe, en vivo, por pieza, + fila,
+  escala, partitura: dinos cuál usas tanto que deba volver a la barra.
+- [ ] **Los cuatro colores.** Ajustes ▸ Apariencia ▸ *Color de las notas*: Un acento, Neutro, Joya,
+  Velocidad, cada uno con su dibujo. Mira los cuatro en tu tema de siempre y en uno claro.
+  **Por qué**: el contraste está medido en los 29 temas; cuál cansa menos la vista en una sesión
+  larga solo lo dicen tus ojos.
+
 ### Ronda 47 — `inserts`: tantas inserciones como pida un canal, y la fila de entrada con sitio (ADR 0181) <!-- r47:inserts -->
 
 - [ ] **Los nombres de tu interfaz, del driver.** Con tu interfaz conectada y su driver ASIO de

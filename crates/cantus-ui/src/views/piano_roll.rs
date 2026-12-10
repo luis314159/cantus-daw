@@ -2095,7 +2095,16 @@ fn ghosts_key(app: &mut CantusApp, ui: &mut egui::Ui, bar: &mut Toolbar, id: egu
         app.piano_roll.ghosts,
         "pianoroll.ghosts",
         70.0,
-        || t("pianoroll.ghosts_tip"),
+        || {
+            let v = &app.piano_roll;
+            let tip = t("pianoroll.ghosts_tip");
+            if v.calm && v.ghosts && !v.ghost_names.is_empty() {
+                // r48:drum: whose they are, which the calm toolbar has no word for.
+                format!("{tip} · {}", v.ghost_names)
+            } else {
+                tip
+            }
+        },
     );
     if ghosts.is_some_and(|r| r.clicked()) {
         app.piano_roll.ghosts = !app.piano_roll.ghosts;
