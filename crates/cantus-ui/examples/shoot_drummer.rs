@@ -5,7 +5,7 @@
 //! toolbar over a rising run it wrote (`repeat`), the hi-hat openness lane under the grid
 //! (in every roll scene), the rudiments in the score's sign (`look-b`, the setting's other
 //! choice), and Settings ▸ Appearance's row with its live preview (`setting`, both looks).
-//! Night and Paper, English and Spanish, at 100 % and 150 %; each shot with its map and
+//! Calm, Night and Paper, English and Spanish, at 100 % and 150 %; each shot with its map and
 //! ground for `tools/shots/check_displays.py`:
 //!
 //! `cargo run -p cantus-ui --example shoot_drummer -- <dir> [filter…]`.
@@ -43,7 +43,7 @@ fn main() {
     let filters: Vec<String> = args.collect();
     std::fs::create_dir_all(&dir).expect("output dir");
     for scene in SCENES {
-        for theme in ["night", "paper"] {
+        for theme in ["calm", "night", "paper"] {
             for lang in [Locale::En, Locale::Es] {
                 for zoom in [100u32, 150] {
                     let name = format!("{scene}-{theme}-{}-{zoom}", lang.code());
@@ -163,6 +163,8 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     cantus_ui::design::install_style(&ctx);
     let th = if theme == "paper" {
         cantus_ui::theme::default_light_theme()
+    } else if theme == "night" {
+        cantus_ui::theme::slate_lapis_night()
     } else {
         cantus_ui::theme::default_theme()
     };
@@ -184,6 +186,8 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     app.appearance_path = tmp.join("appearance.json");
     let (preset, mode) = if theme == "paper" {
         (cantus_ui::kit::appearance::DEFAULT_LIGHT, Mode::Light)
+    } else if theme == "night" {
+        ("slate_lapis_night", Mode::Dark)
     } else {
         (cantus_ui::kit::appearance::DEFAULT_DARK, Mode::Dark)
     };
