@@ -46,6 +46,22 @@ if [ "$what" = "test" ] && [ "${CANTUS_PER_PACKAGE:-0}" = 1 ]; then
   # workspace's 572 test programs, 39.5 GB, grew the WSL disk image on F: until F: was full
   # and WSL could not start). Run it under tools/wsl/guarded.sh all the same.
   # CANTUS_FROM=<package> resumes a stopped run at that package, keeping the earlier results.
+  package_tests() {
+    cargo metadata --no-deps --format-version 1 | python3 -c "
+import json, sys
+for p in json.load(sys.stdin)['packages']:
+    if p['name'] == sys.argv[1]:
+        print(*sorted(t['name'] for t in p['targets'] if t['kind'] == ['test'] and t['test']))" "$1"
+  }
+  run_tests() { # <package> [cargo test's target flags]
+    cargo test -p "$1" --no-fail-fast "${@:2}" 2>&1 |
+      grep -E "^test result|panicked|^error|FAILED" >> "$ci/test-results.txt"
+    [ "${PIPESTATUS[0]}" = 0 ] || code=1
+    # The test programs go; the .so files stay (the procedural macros: without them the
+    # next cargo run builds everything that uses one again).
+    find target/debug/deps -maxdepth 1 -type f -executable ! -name '*.so' -delete
+    rm -rf target/debug/examples
+  }
   from=${CANTUS_FROM:-}
   [ -n "$from" ] || : > "$ci/test-results.txt"
   code=0
@@ -56,11 +72,22 @@ if [ "$what" = "test" ] && [ "${CANTUS_PER_PACKAGE:-0}" = 1 ]; then
       from=
     fi
     echo "-- $p $(date +%T)"
-    cargo test -p "$p" --no-fail-fast 2>&1 | grep -E "^test result|panicked|^error|FAILED" >> "$ci/test-results.txt"
-    [ "${PIPESTATUS[0]}" = 0 ] || code=1
-    find target/debug/deps -maxdepth 1 -type f -executable -delete
-    # cantus-ui's examples, built by its tests, came to 49 GB: they go too.
-    rm -rf target/debug/examples
+    tests=($(package_tests "$p"))
+    if [ "${#tests[@]}" -le 30 ]; then
+      run_tests "$p"
+    else
+      # A big package (cantus-ui: 455 test programs) in batches of 15, so the disk image
+      # holds one batch at a time. Naming the tests also leaves its 168 examples unbuilt
+      # (49 GB); clippy's --all-targets is what checks those.
+      run_tests "$p" --lib --bins
+      for ((i = 0; i < ${#tests[@]}; i += 15)); do
+        echo "   tests $((i + 1)) to $((i + 15)) of ${#tests[@]} $(date +%T)"
+        names=()
+        for t in "${tests[@]:i:15}"; do names+=(--test "$t"); done
+        run_tests "$p" "${names[@]}"
+      done
+      run_tests "$p" --doc
+    fi
   done
   tail -60 "$ci/test-results.txt"
   awk '/^test result/ { p += $4; f += $6; i += $8 } END { print "TOTAL passed", p, "failed", f, "ignored", i }' "$ci/test-results.txt"

@@ -100,6 +100,7 @@ pub use audio::{
     AudioSource,
     ClickMode,
     ClickSound,
+    DeviceOut,
     FadeCurve,
     MonitorMode,
     Provenance,
@@ -109,7 +110,7 @@ pub use audio::{
     SourceRegion, // r36:editor
     TakeMode,
     TrackInput,
-    DeviceOut, MAX_DEVICE_OUT, // r47:inserts
+    MAX_DEVICE_OUT, // r47:inserts
 };
 pub use automation::{AutoLane, AutoMode, AutoPoint, AutoRange, AutoTarget, Automation, Shape};
 pub use bus::{AuditEntry, AuditKind, CommandBus, HistoryEntry, HistoryMark, MergeKey};

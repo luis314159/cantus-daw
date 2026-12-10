@@ -61,3 +61,7 @@ Round 28 (2026-10-14/16) added:
 - Reviewers (Workflow) must be read-only (no cargo): RAM belongs to the builders.
 - Two parallel branches editing the same exported-plug-in function (notes + transport):
   expect to reconcile semantics by hand, not just text (round 28's HostSeen beats/last_beats).
+- **Never share one cargo target-dir between worktrees** (round 47): path crates get the same
+  artifact names (hashed by their workspace-relative path), so each tree overwrites the others'
+  libraries and cargo links another branch's code as fresh — tests then test the wrong code.
+  One target per worktree; reuse a merged builder's target only by renaming it to a new owner.

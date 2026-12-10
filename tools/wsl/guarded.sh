@@ -24,7 +24,9 @@ while kill -0 $pid 2>/dev/null; do
     if [ "$(free_gb "$d")" -lt "$floor" ]; then
       echo "STOPPED: ${d^^}: under $floor GB"
       # Round 47: stop the build, not WSL — Docker in it (Penpot) keeps running.
-      wsl -d Ubuntu-24.04 -- pkill -f 'cargo|rustc'
+      # check.sh goes with it (it would start the next package or batch, unguarded); --exec,
+      # because `wsl --` hands the line to a shell, which would read the | as a pipe.
+      wsl -d Ubuntu-24.04 --exec pkill -f 'wsl/check.sh|cargo|rustc'
       exit 2
     fi
   done

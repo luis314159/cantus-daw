@@ -1,9 +1,9 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-09 (**round 47 is integrated on `r47/integration`, not on master**: as many inserts as a strip needs and a strip straight to the interface's outputs, Memoria the recorder on the strip, the drummer's tools; schemas 101–103, ADRs 0181–0183, 111 MCP tools. Master `2fc46872b` — beta.22 published by cantus-49, tag `v0.1.0-beta.22` on the public `098bb730` — is merged in. Merging to master and any beta.23 wait for the owner's word.)
+**Updated:** 2026-12-10 (**round 47 is integrated on `r47/integration`, not on master**: as many inserts as a strip needs and a strip straight to the interface's outputs, Memoria the recorder on the strip, the drummer's tools; schemas 101–103, ADRs 0181–0183, 111 MCP tools. Master `2fc46872b` — beta.22 published by cantus-49, tag `v0.1.0-beta.22` on the public `098bb730` — is merged in. Merging to master and any beta.23 wait for the owner's word.)
 
 **Windows:** 9 460 pass, 2 fail, 236 ignored on `3ab7a3610` / `16ed3a99e` (2026-12-09), package by package with cantus-ui in batches of 15: every package but cantus-ui 6 024 / 0 / 176, cantus-ui 3 436 / 2 / 60. The two (`font_coverage`, `mixer_desk`; this round's look against older tests) fixed in `4eafd2509`, both binaries green. Workspace clippy `--all-targets -D warnings` clean.
-**Linux (WSL):** LINUX: pending.
+**Linux (WSL):** 9 418 pass, 0 fail, 238 ignored (2026-12-10), package by package: the packages before cantus-ui on `4eafd2509`, the rest and cantus-ai (changed since) on `e9d3674ec`. Workspace clippy `-D warnings` and the plug-ins without their editor clean; the format check found three files, formatted since (order of `mod` and `use` lines only).
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
@@ -20,7 +20,7 @@ the owner's answers are `docs/round47/owner-answers.md`.
      allows and Linux's 280. Split their suites as Windows's was (`4fdba1f42`), or reuse the
      rehearsal's result in the tagged run (RELEASING, "How the suite runs" 1 and 2; BACKLOG
      §8). This round adds about 150 tests (Windows: 9 313 → 9 460).
-   - The Linux check of this round: **LINUX: pending**.
+   - The Linux check of this round is green (2026-12-10). GitHub has not run this code.
 2. **The owner's checks** (`docs/beta-checklist.md`, the three *Ronda 47* sections; never
    ticked by an agent):
    - his interface's channel names from its own ASIO driver, a strip straight to its outputs
@@ -42,6 +42,13 @@ the owner's answers are `docs/round47/owner-answers.md`.
    - Then the screens: the drum grid and its cards (58), the insert panel and the input row
      (59), the transport's buttons (60), the arrangement's (61), the mixer (62), every unit's
      face (63).
+   - **The owner has approved** (2026-12-09/10) the drum grid (A, with four note looks as a
+     setting, Jewel the default) and the mixer, arrangement and channel rack, v2. The
+     exports and the coder's table of 215 tokens are in `C:\projects\daw-r47\design\`
+     (`desk\`, `drum-grid\`, `desk-tokens.md`) and the Penpot page «03 Desk»; his answers
+     are in the memory notes `desk-redesign-boards` and `decision-drum-grid-a`. First take
+     fresh captures of the rack, and of the mixer in Night and Paper; the engine items
+     (chord names, per-step probability, repeat, pan and pitch) come last.
    - **Round 47's insert panel and drum-grid looks are provisional** until those designs are
      approved: they are settings with the owner's picks as defaults, to be polished to the
      design, not reinvented.

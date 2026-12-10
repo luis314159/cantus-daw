@@ -157,9 +157,21 @@ machine shared with other projects. It was paused once, when free virtual memory
 | Windows, cantus-ui in batches of 15 | `3ab7a3610` / `16ed3a99e` | 3 436 passed, 2 failed, 60 ignored |
 | **Windows, total** | | **9 460 passed, 2 failed, 236 ignored**; the two fixed in `4eafd2509` and their binaries green |
 | Windows, clippy `--workspace --all-targets`, `-D warnings` | | clean |
-| Linux (WSL) | | **LINUX: pending** |
+| **Linux (WSL), total** | `4eafd2509` / `e9d3674ec` | **9 418 passed, 0 failed, 238 ignored** |
+| Linux, clippy `--workspace --all-targets`, `-D warnings`; the plug-ins without their editor | `e9d3674ec` | clean |
+| Linux, `cargo fmt --all -- --check` | `e9d3674ec` | three files, formatted since (the order of `mod` and `use` lines, and comment columns) |
 
 `16ed3a99e` only merged master's documents into `3ab7a3610`; it changed no code.
+
+The Linux run was cut and resumed more than once: F: filled with the WSL disk image,
+and the owner was away when it needed compacting. Two things came of it:
+
+- `tools/wsl/check.sh` now runs a big package's tests in batches of 15 and builds none of
+  cantus-ui's 168 examples (49 GB), and deletes each batch's programs; the disk image did
+  not grow at all. `guarded.sh` now stops check.sh as well as cargo.
+- **Count the result lines after a resumed run.** The resumed run printed `failed 0` and
+  exit 0, but six of cantus-rt's test programs had never reported: they were lost in the
+  cut. Comparing the results with `cargo metadata`'s test targets found them; all six pass.
 
 The two Windows failures, both made by this round's own look and caught by older tests:
 

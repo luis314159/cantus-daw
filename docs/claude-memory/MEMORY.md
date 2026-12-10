@@ -99,4 +99,7 @@
 - [Design first, then code](feedback-design-first.md) — owner 2026-12-08: screens designed in a design tool, approved, then built and diffed; BACKLOG §6o 57–62 (drum grid, inserts, transport, arrangement buttons, mixer)
 - [Round 47: inserts, recorder, drummer](round-47.md) — started 2026-12-08 (cantus-33); contract d9d78f4ee; builders in C:\projects\daw-r47; beta.22 by cantus-49 meanwhile
 - [Round 46: input well, grooves, clip from selection](round-46.md) — beta.22 PUBLISHED 2026-12-09 (tag on public 098bb730, run 48218089084); Windows release suite split in test/test-ui; round 47 in session cantus-33
+- [Decision: drum grid A, new note colours](decision-drum-grid-a.md) — owner 2026-12-09 chose A «Filas serenas», disliked pastel notes; 4 colour options in Penpot
+- [Desk redesign boards](desk-redesign-boards.md) — owner 2026-12-09: mixer/arrangement/rack, knobs first; six Penpot «03 Desk» boards approved to draw; audit in design\desk-audit; 2026-12-10 v2 approved whole, Track colour 10 %, compact knob Ø20, kit headers fixed amber; design approved, code next round
+- [Decision: the road to an orchestra](decision-orchestra-order.md) — owner 2026-12-09: Arcus sections → winds study → sax first → woodwinds → brass → orchestra layer; judge before model
 - [Decision: publish beta.22](decision-r46-publish-beta22.md) — owner 2026-12-08: round 46 to master + publish beta.22 — DONE 2026-12-09; authorisation was this release only

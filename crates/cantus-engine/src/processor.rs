@@ -75,6 +75,8 @@ mod session_rt;
 mod livetech; // r45:roll-views (ADR 0172): the live zone's keys and pedal
 #[path = "processor_msg.rs"]
 mod msg;
+#[path = "processor_outs.rs"] // r47:inserts
+mod outs; // r47:inserts — strips straight to the interface's outputs (ADR 0181 §7)
 /// Snapshots, delay compensation, chains, and handing things back.
 #[path = "processor_parts.rs"]
 pub(crate) mod parts_rt;
@@ -84,8 +86,6 @@ mod pass;
 /// The pool: how many workers, their start, the schedule fuzz's hook.
 #[path = "processor_pool.rs"]
 mod pool;
-#[path = "processor_outs.rs"] // r47:inserts
-mod outs; // r47:inserts — strips straight to the interface's outputs (ADR 0181 §7)
 /// Input, monitoring, recording and audio clips (ADR 0025).
 #[path = "processor_rec.rs"]
 pub(crate) mod rec;
@@ -317,10 +317,10 @@ pub struct Processor {
     /// kept aside past the callback's routing (empty but on the device's processor, the
     /// only one that plays them).
     strip_direct: Box<[Option<cantus_core::DeviceOut>; MAX_STRIPS]>, // r47:inserts
-    any_direct: bool,                                                // r47:inserts
-    out_channels: usize,                                             // r47:inserts
-    held_outs: Vec<f32>,                                             // r47:inserts
-    held_used: bool,                                                 // r47:inserts
+    any_direct: bool,    // r47:inserts
+    out_channels: usize, // r47:inserts
+    held_outs: Vec<f32>, // r47:inserts
+    held_used: bool,     // r47:inserts
     /// A render's floor under one snapshot strip's arrival (index, frames): a bounce
     /// through its inserts enters the chain as late as it did live (review 3).
     arrive_floor: Option<(usize, usize)>,
@@ -518,10 +518,10 @@ impl Processor {
             strip_arrive: Box::new([0; MAX_STRIPS]),
             strip_offset: Box::new([0; MAX_STRIPS]), // r46:input-well
             strip_direct: Box::new([None; MAX_STRIPS]), // r47:inserts
-            any_direct: false,                          // r47:inserts
-            out_channels: 2,                            // r47:inserts
-            held_outs: Vec::new(),                      // r47:inserts
-            held_used: false,                           // r47:inserts
+            any_direct: false,                       // r47:inserts
+            out_channels: 2,                         // r47:inserts
+            held_outs: Vec::new(),                   // r47:inserts
+            held_used: false,                        // r47:inserts
             arrive_floor: None,
             master_arrive: 0,
             latency_sig: 0,
