@@ -102,11 +102,11 @@ pub mod glyph;
 pub mod glyph_browser;
 pub mod glyph_mixer; // r39:el-mixer — icon set 3
 pub mod hint;
-pub mod note_colours; // r48:drum
 pub mod icons;
 pub mod icons_data;
 pub mod inspect;
 pub mod light;
+pub mod note_colours; // r48:drum
 pub mod prose;
 pub mod raster_parts;
 pub mod system;
