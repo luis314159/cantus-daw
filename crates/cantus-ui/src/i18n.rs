@@ -202,7 +202,7 @@ impl Locale {
                 include_str!("../locales/areas/inserts.en.txt"), // r47:contract
                 include_str!("../locales/areas/strip_recorder.en.txt"), // r47:contract
                 include_str!("../locales/areas/drummer.en.txt"), // r47:contract
-                include_str!("../locales/areas/desk.en.txt"), // r48:contract
+                include_str!("../locales/areas/desk.en.txt"),   // r48:contract
                 include_str!("../locales/areas/drum_look.en.txt"), // r48:contract
                 include_str!("../locales/areas/arrange_look.en.txt"), // r48:contract
                 include_str!("../locales/areas/rack_look.en.txt"), // r48:contract
@@ -375,7 +375,7 @@ impl Locale {
                 include_str!("../locales/areas/inserts.es.txt"), // r47:contract
                 include_str!("../locales/areas/strip_recorder.es.txt"), // r47:contract
                 include_str!("../locales/areas/drummer.es.txt"), // r47:contract
-                include_str!("../locales/areas/desk.es.txt"), // r48:contract
+                include_str!("../locales/areas/desk.es.txt"),   // r48:contract
                 include_str!("../locales/areas/drum_look.es.txt"), // r48:contract
                 include_str!("../locales/areas/arrange_look.es.txt"), // r48:contract
                 include_str!("../locales/areas/rack_look.es.txt"), // r48:contract
