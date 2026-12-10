@@ -290,6 +290,9 @@ pub struct NoteSet {
     jewel_stroke: [Color32; 6],
     /// Letters over a jewel's body, and over the plain well.
     jewel_well_ink: [Color32; 6],
+    /// Letters on a jewel's fill, and on the neutral's two.
+    jewel_ink: [Color32; 6],
+    neutral_ink: [Color32; 2],
     well_ink: [Color32; 3],
 }
 
@@ -344,6 +347,11 @@ impl NoteSet {
                     j.edge
                 }
             }),
+            jewel_ink: n.jewel.map(|j| letters([n.jewel_ink, EXTREMES[0]], j.fill)),
+            neutral_ink: [
+                letters([n.neutral_ink, EXTREMES[0]], n.neutral_fill),
+                letters([n.neutral_ink_selected, EXTREMES[0]], n.neutral_selected),
+            ],
             jewel_well_ink: n.jewel.map(|j| ensure_contrast(j.edge, j.body, LETTER)),
             well_ink: [n.accent_edge, n.neutral_fill, n.neutral_selected]
                 .map(|c| ensure_contrast(c, t.row_black, LETTER)),
@@ -408,11 +416,11 @@ impl NoteSet {
                 let (fill, ink, well_ink) = if chosen {
                     (
                         self.t.neutral_selected,
-                        self.t.neutral_ink_selected,
+                        self.neutral_ink[1],
                         self.well_ink[2],
                     )
                 } else {
-                    (self.t.neutral_fill, self.t.neutral_ink, self.well_ink[1])
+                    (self.t.neutral_fill, self.neutral_ink[0], self.well_ink[1])
                 };
                 NoteStyle {
                     well: self.well,
@@ -420,7 +428,7 @@ impl NoteSet {
                     stroke: fill,
                     edge: None,
                     solid: false,
-                    ink: letters([ink, EXTREMES[0]], fill),
+                    ink,
                     well_ink,
                 }
             }
@@ -432,7 +440,7 @@ impl NoteSet {
                     stroke: if chosen { j.ring } else { self.jewel_stroke[i] },
                     edge: Some(j.edge),
                     solid: false,
-                    ink: letters([self.t.jewel_ink, EXTREMES[0]], j.fill),
+                    ink: self.jewel_ink[i],
                     well_ink: self.jewel_well_ink[i],
                 }
             }

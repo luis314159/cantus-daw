@@ -11,7 +11,7 @@
 //! r48:drum (ADR 0185) — the calm rows: the approved board's own groove with the hi-hat
 //! chosen (`board`), its other three note colourings (`board-accent`, `-neutral`,
 //! `-velocity`), round 47's grid (`classic`), the toolbar's "⋯" menu (`menu`), an unfolded
-//! snare (`open`), and Settings ▸ Appearance's two rows on a wide and on a narrow page
+//! snare over a muted kick, two hats selected (`open`), and Settings ▸ Appearance's two rows on a wide and on a narrow page
 //! (`look-wide`, `look-narrow`).
 //!
 //! `cargo run -p cantus-ui --example shoot_drummer -- <dir> [filter…]`.
@@ -34,13 +34,14 @@ mod studio;
 #[path = "shots_common/map.rs"]
 mod map;
 
-const SCENES: [&str; 14] = [
+const SCENES: [&str; 15] = [
     "board",
     "board-accent",
     "board-neutral",
     "board-velocity",
     "classic",
     "menu",
+    "open",
     "look-wide",
     "look-narrow",
     "grid",
@@ -259,7 +260,7 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
         cantus_ui::theme::default_theme()
     };
     cantus_ui::theme::apply(&th, &ctx);
-    let on_board = scene.starts_with("board") || scene == "menu";
+    let on_board = scene.starts_with("board") || matches!(scene, "menu" | "open");
     let mut p = if on_board { board() } else { groove(scene) };
     let track = p.tracks[0].id;
     p.tracks[0].clips[0].lanes = vec![ClipLane::new(
@@ -306,6 +307,29 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
     let c = app.project().tracks[0].clips[0].id;
     app.select_clip(track, c);
     app.focus_piano_roll();
+    if scene == "open" {
+        // r48:drum — every state at once: an unfolded piece, a muted row, notes selected.
+        use cantus_ui::views::{drum_grid_groups as gg, piano_roll as pr};
+        let t = app.project().track(track).unwrap();
+        let snare = gg::pieces(t)
+            .unwrap()
+            .into_iter()
+            .find(|p| p.has(38))
+            .unwrap();
+        gg::set_open(&mut app, track, &snare.id, true);
+        let axis = pr::axis_for(&app, track, c);
+        let kick = axis.lane_of(36).unwrap();
+        assert!(pr::calm::rows::toggle(
+            &mut app, &axis, kick, false, track, c
+        ));
+        let notes = &app.project().tracks[0].clips[0].notes;
+        app.selected_notes = notes
+            .iter()
+            .filter(|n| n.pitch == 42)
+            .take(2)
+            .map(|n| n.id)
+            .collect();
+    }
     app.piano_roll.vel_h = 150.0;
     // r48:drum — the board's: the hi-hat chosen, its lanes 188 points tall.
     app.settings.roll.drum_grid_look = u8::from(scene == "classic");

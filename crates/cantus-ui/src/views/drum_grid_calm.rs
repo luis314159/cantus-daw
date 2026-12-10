@@ -487,7 +487,17 @@ pub fn feel(
             (None, None) => continue,
         };
         let ph = (r.height() - s.s(2.0)).min(s.s(20.0));
-        let pill = Rect::from_center_size(r.center(), vec2(s.s(FEEL_W - 12.0), ph));
+        let captioned = !kind.is_empty() && r.height() >= s.s(32.0);
+        // The caption stays in its row: on a row under 40 points the pill rises to make room.
+        let foot = (r.center().y + ph * 0.5).min(if captioned {
+            r.bottom() - s.s(10.0)
+        } else {
+            r.bottom()
+        });
+        let pill = Rect::from_center_size(
+            pos2(r.center().x, foot - ph * 0.5),
+            vec2(s.s(FEEL_W - 12.0), ph),
+        );
         let face = if hot {
             mix(t.value_pill, t.text, 0.06)
         } else {
@@ -501,7 +511,7 @@ pub fn feel(
             .align(Align2::CENTER_CENTER)
             .policy(Policy::Elide(Elide::End));
         let _ = text::paint(b, pill.shrink2(vec2(s.s(2.0), 0.0)), &tx, s.tk());
-        if !kind.is_empty() && r.height() >= s.s(34.0) {
+        if captioned {
             let below = Rect::from_min_max(
                 pos2(pill.left(), pill.bottom()),
                 pos2(pill.right(), r.bottom()),

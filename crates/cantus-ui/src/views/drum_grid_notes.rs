@@ -152,15 +152,27 @@ pub(in crate::views::piano_roll) fn notes(
     let first = clip.notes.partition_point(|n| n.start < from);
     let mut drawn = 0usize;
     let mut tech_ink: Option<paint::NoteInk> = None;
+    // Each key's row looked up once, not once a note.
+    let lanes: [Option<usize>; 128] = std::array::from_fn(|k| geo.axis.lane_of(k as u8));
+    let near = g.expand(s.s(12.0));
     for n in &clip.notes[first..] {
         if n.start > to {
             break; // sorted by start
         }
-        let Some(lane) = geo.axis.lane_of(n.pitch) else {
+        let Some(lane) = lanes[usize::from(n.pitch.min(127))] else {
             continue;
         };
-        let hit = geo.note_rect(n);
-        if n.end() < from || !hit.intersects(g.expand(s.s(12.0))) {
+        // `Geo::note_rect`, its row known.
+        let (x0, x1) = (
+            geo.x(ticks_to_beats(n.start)),
+            geo.x(ticks_to_beats(n.end())),
+        );
+        let y0 = geo.y(lane as f32 + 1.0);
+        let hit = Rect::from_min_max(
+            pos2(x0, y0 + 1.0),
+            pos2(x1.max(x0 + 2.0), y0 + geo.key_h - 1.0),
+        );
+        if n.end() < from || !hit.intersects(near) {
             continue;
         }
         let r = drawn_rect(hit, s);
@@ -355,23 +367,23 @@ pub(in crate::views::piano_roll) fn velocity(
     let from = beats_to_ticks(geo.beats(lane.left())) - Ticks::beats(64);
     let first = clip.notes.partition_point(|n| n.start < from);
     let caps = geo.px_per_beat >= 12.0;
+    let lanes: [Option<usize>; 128] = std::array::from_fn(|k| geo.axis.lane_of(k as u8));
+    let (mut last_px, mut last_y) = (i32::MIN, f32::MAX);
     for n in &clip.notes[first..] {
         if n.start > end {
             break;
         }
         let picked = sel.contains(selected, n.id);
-        if !in_lane(geo, calm.chosen, n, picked) {
-            continue;
+        let row = lanes[usize::from(n.pitch.min(127))];
+        if calm.chosen.is_some() && !picked && row != calm.chosen {
+            continue; // `in_lane`
         }
         let x = b.snap(geo.x(ticks_to_beats(n.start)) + geo.stem);
         if x < lane.left() - 6.0 || x > lane.right() {
             continue;
         }
         let value = if release { n.release } else { n.velocity };
-        let f = geo
-            .axis
-            .lane_of(n.pitch)
-            .map_or(Function::Output, |l| geo.axis.family(l));
+        let f = row.map_or(Function::Output, |l| geo.axis.family(l));
         let (stem, cap) = if n.muted {
             (t.disabled, t.disabled)
         } else {
@@ -382,6 +394,13 @@ pub(in crate::views::piano_roll) fn velocity(
             continue;
         }
         let y = b.snap(level(value));
+        // Zoomed out, many notes start in one pixel column: the tallest stem is the one seen.
+        let col = (x * b.ppp()).round() as i32;
+        if !caps && col == last_px && y >= last_y && !picked {
+            continue;
+        }
+        last_y = if col == last_px { last_y.min(y) } else { y };
+        last_px = col;
         let w = b
             .snap(if picked { 3.0 * s.k } else { 2.0 * s.k })
             .max(b.px());
