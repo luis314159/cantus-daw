@@ -48,8 +48,8 @@ Windows, at the head of deliveries 1–2: `desk_tokens` 4, `desk_calm_e2e` 3, `d
 `kit_lint` 4, `kit_tokens` 2, `kit_gallery` 6, `kit_alloc` 1, `kit_parts` 10, `slate_budget` 1
 (1 ignored), `appearance_tiles_fit` 3, `appearance_settings_e2e` 1, `slate_window_golden` 6,
 and `--lib` for `kit::`, `views::mixer`, `views::owner_look`, `settings`, `i18n` 210 (1 ignored):
-all green. The last five commits' edits were re-run against the binaries they touch, not all
-of them. Clippy `-D warnings` on the library and the new tests. Not run: the whole cantus-ui
+each green on its last run. At the very last edit only `desk_tokens`, `desk_calm_e2e`,
+`looks_e2e`, `owner_look_e2e`, `mixer_desk` and `slate_window_golden` were run again. Clippy `-D warnings` on the library and the new tests. Not run: the whole cantus-ui
 suite, Linux, the frame budget (delivery 5).
 
 The contrast test was seen to fail: a copy with the words' floor at 7:1 and the approved values
