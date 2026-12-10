@@ -77,8 +77,8 @@ not own carries `// r48:<name>`.
 |---|---|---|---|
 | `desk` | `C:\projects\daw-r48\desk` | `C:\projects\daw-r48\targets\desk` | `kit/knob*.rs`, `kit/fader*.rs`, a new `kit/desk_tokens.rs`, `kit/appearance.rs`'s desk lines, `views/mixer*.rs`, `views/owner_look*.rs`, `views/appearance_shows*.rs`'s desk lines, `areas/desk.*`, ADR 0184, `docs/round48/desk*` |
 | `drum` | `C:\projects\daw-r48\drum` | `C:\projects\daw-r48\targets\drum` | `views/drum_grid*.rs`, `views/appearance_preview.rs` (but for `desk`'s marked knob lines), a new `kit/note_colours.rs`, `areas/drum_look.*`, ADR 0185, `docs/round48/drum*` |
-| `arrange` (wave 2) | `C:\projects\daw-r48\arrange` | `desk`'s, renamed | `views/arrangement*.rs`, `views/clips_chrome.rs`, `areas/arrange_look.*`, ADR 0186 |
-| `rack` (wave 2) | `C:\projects\daw-r48\rack` | `drum`'s, renamed | `views/channel_rack*.rs`, `areas/rack_look.*`, ADR 0187 |
+| `arrange` (wave 2) | `C:\projects\daw-r48\arrange` | `drum`'s, renamed | `views/arrangement*.rs`, `views/clips_chrome.rs`, `areas/arrange_look.*`, ADR 0186 |
+| `rack` (wave 2, after `desk` ends) | `C:\projects\daw-r48\rack` | `desk`'s, renamed | `views/channel_rack*.rs`, `areas/rack_look.*`, ADR 0187 |
 
 Shared, additive, each line marked: `views/workspace_settings.rs` (the Appearance page's rows),
 `kit/mod.rs`, `views/mod.rs`, `theme.rs`, `docs/BACKLOG-excellence.md`, `docs/beta-checklist.md` (a
