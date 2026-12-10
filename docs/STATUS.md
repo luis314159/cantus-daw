@@ -1,6 +1,6 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-10 (**round 47 is integrated on `r47/integration`, not on master**: as many inserts as a strip needs and a strip straight to the interface's outputs, Memoria the recorder on the strip, the drummer's tools; schemas 101–103, ADRs 0181–0183, 111 MCP tools. Master `2fc46872b` — beta.22 published by cantus-49, tag `v0.1.0-beta.22` on the public `098bb730` — is merged in. Merging to master and any beta.23 wait for the owner's word.)
+**Updated:** 2026-12-10 (**round 47 is on master**, merged from `r47/integration` at the owner's word of 2026-12-10, not published: as many inserts as a strip needs and a strip straight to the interface's outputs, Memoria the recorder on the strip, the drummer's tools; schemas 101–103, ADRs 0181–0183, 111 MCP tools. Master `2fc46872b` — beta.22 published by cantus-49, tag `v0.1.0-beta.22` on the public `098bb730` — is merged in. A beta.23 waits for the owner's word.)
 
 **Windows:** 9 460 pass, 2 fail, 236 ignored on `3ab7a3610` / `16ed3a99e` (2026-12-09), package by package with cantus-ui in batches of 15: every package but cantus-ui 6 024 / 0 / 176, cantus-ui 3 436 / 2 / 60. The two (`font_coverage`, `mixer_desk`; this round's look against older tests) fixed in `4eafd2509`, both binaries green. Workspace clippy `--all-targets -D warnings` clean.
 **Linux (WSL):** 9 418 pass, 0 fail, 238 ignored (2026-12-10), package by package: the packages before cantus-ui on `4eafd2509`, the rest and cantus-ai (changed since) on `e9d3674ec`. Workspace clippy `-D warnings` and the plug-ins without their editor clean; the format check found three files, formatted since (order of `mod` and `use` lines only).
@@ -9,13 +9,13 @@ Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
 ## The next session: what round 47 left
 
-Round 47 is integrated in **`r47/integration`** (worktree `F:\projects\daw-r47\integration`),
-not on master. The account is `docs/round47/integration.md`; the builders' reports are
+Round 47 is on master, unpublished (merged from **`r47/integration`**, worktree
+`F:\projects\daw-r47\integration`). Round 48 builds the approved desk and drum grid (item 3). The account is `docs/round47/integration.md`; the builders' reports are
 `docs/round47/{inserts,recorder,drummer}.md`, with their pictures in the folders beside them;
 the owner's answers are `docs/round47/owner-answers.md`.
 
-1. **Master and beta.23 need the owner's word.** Beta.22's authorisation covered beta.22
-   only. Before a release, `docs/RELEASING.md` and a green rehearsal of the same code.
+1. **Beta.23 needs the owner's word.** Beta.22's authorisation covered beta.22 only, and the
+   word of 2026-12-10 covered merging round 47 to the private master. Before a release, `docs/RELEASING.md` and a green rehearsal of the same code.
    - **Still open from beta.22:** macOS's whole job took 327 of the 360 minutes GitHub
      allows and Linux's 280. Split their suites as Windows's was (`4fdba1f42`), or reuse the
      rehearsal's result in the tagged run (RELEASING, "How the suite runs" 1 and 2; BACKLOG
