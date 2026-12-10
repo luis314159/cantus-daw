@@ -9,6 +9,7 @@ use cantus_ui::kit::appearance::Mode;
 use cantus_ui::kit::desk_tokens::{self, TrackColour};
 use cantus_ui::kit::inspect;
 use cantus_ui::kit::knob_slate::{KnobChoice, KnobFinish, LightLine};
+use cantus_ui::views::mixer::{control_rect, Control};
 use cantus_ui::views::owner_look;
 use cantus_ui::views::workspace::Pane;
 use paths_rig::*;
@@ -86,6 +87,50 @@ fn the_mixer_and_the_rack_draw_the_calm_knobs_until_the_user_says_otherwise() {
     assert_eq!(drawn(&mut r, "knob_calm"), 0, "high contrast keeps its own");
     rack(&mut r);
     assert_eq!(drawn(&mut r, "knob_mini_calm"), 0);
+}
+
+/// Held and dragged, the pan knob says its value in a pill over its plate, and the pan moves.
+#[test]
+fn a_dragged_pan_knob_says_its_value_over_its_plate() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = Rig::in_dir(tmp.path(), Some(cantus_ui::welcome_project()));
+    r.idle(4);
+    finish(&mut r, KnobFinish::Calm);
+    mixer(&mut r);
+    let s = r.app.project().tracks[0].strip.expect("a strip");
+    let at = control_rect(&r.ctx, Some(s), Control::Pan)
+        .expect("the pan knob")
+        .center();
+    let button = |pressed: bool, pos: egui::Pos2| egui::Event::PointerButton {
+        pos,
+        button: egui::PointerButton::Primary,
+        pressed,
+        modifiers: NONE,
+    };
+    r.hover(at);
+    r.frame(vec![button(true, at)]);
+    for i in 1..=8 {
+        r.pointer = at - egui::vec2(0.0, 5.0 * i as f32);
+        r.idle(1);
+    }
+    r.idle(1);
+    let pan = r.app.project().strip(s).expect("it").pan;
+    assert!(pan > 0.05, "dragged up, to the right: {pan}");
+    let want = format!("{}{:.0}", cantus_ui::i18n::side_right(), pan * 100.0);
+    let over = r.texts.iter().any(|t| {
+        t.text.trim() == want && (t.rect.center().x - at.x).abs() < 4.0 && t.rect.bottom() < at.y
+    });
+    assert!(over, "“{want}” over the knob");
+    let end = r.pointer;
+    r.frame(vec![button(false, end)]);
+    r.idle(3);
+    assert!(
+        !r.texts
+            .iter()
+            .any(|t| t.text.trim() == want && (t.rect.center().x - at.x).abs() < 4.0),
+        "gone when let go"
+    );
 }
 
 #[test]

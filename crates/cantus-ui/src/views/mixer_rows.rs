@@ -856,6 +856,11 @@ pub(super) fn knob_row(
     };
     if knob_calm::applies(&s.t) {
         // r48:desk — the calm finish (ADR 0184).
+        // Its light is what parts it from its default: the width's is 100 %, the middle.
+        let look = KnobLook {
+            default: 0.5,
+            ..look
+        };
         knob_calm::paint(b, kc, s, r, st, &look, dm.drivers());
         if resp.as_ref().is_some_and(|r| r.dragged()) {
             value_pill(
