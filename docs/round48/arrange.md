@@ -63,3 +63,34 @@ band there is at 6.2:1 under white words and more vivid than the approved clips,
 | «▸» before a clip's name | gone: a right-click, as before |
 | «Warp» in an audio clip's strip | under the pointer; at rest its markers' ticks |
 | The lit top of a playing clip | gone: playing redraws nothing but the playhead and the levels |
+
+A header at rest shows four marks — the edge, the number, the name, what it plays — and those
+of its states that are on; round 47's showed seven.
+
+## How near the board
+
+Pixels that differ from board 5 by more than 12 levels, ten rows of 856 × 440
+(`tools/shots/beside.py`, `--crop=20,136,856,440` at rest, `916,136` playing, `--shot=0,76`):
+
+| | Calm | Night | Paper |
+|---|---|---|---|
+| with the drag (the board's *En reposo*) | 13.2 % | 14.1 % | 15.6 % |
+| playing (*Sonando*) | 10.1 % | 10.9 % | 10.3 % |
+
+What is left: the words (the board's names of instruments and presets are others, and its
+rasteriser), the waveform (the fixture's own sound), the ruler, the chosen track (a drag chooses
+the dragged clip's; the board keeps Acordes) and the lit states the board shows once (Bajo's S).
+
+## Classic
+
+`--classic` with the fixture of the *before* pictures: rest, playing and rows of 56 are the same
+bytes in Calm and Night. The others were compared and the cause of each looked at: in Paper the
+fixture's track colours changed on purpose after those pictures (the raw ones of `shoot_desk.rs`;
+before that change all twelve panel shots were the same bytes); the drag's fixture now frees the
+bar the clip lands on, so its clip is seen; the window's differ in the CPU and memory readout.
+
+## Goldens
+
+`slate_window_golden`: the arrangement's and the piano roll's windows, 183 235 pixels in Night
+(19.88 %) and 186 464 in Paper (20.23 %), all inside the arrangement's pane (x 0–999, y 100–331);
+blessed once, on the tree with `desk` merged. The mixer's did not move.

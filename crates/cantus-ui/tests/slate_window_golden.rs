@@ -91,6 +91,11 @@
 //!   515 885 / 521 254 pixels (55.98 % / 56.56 %) and the arrangement by 300 240 / 301 659
 //!   (32.58 % / 32.73 %: its docked mixer); looked at beside board 4. The piano roll did not
 //!   move. // r48:desk
+//! - round 48, re-blessed by `arrange` (ADR 0186), on the mixer above: the calm arrangement —
+//!   its headers, its clips, its notes and its grid. The arrangement's and the piano roll's
+//!   windows move alike (both show the same lanes): 183 235 pixels in Night (19.88 %),
+//!   186 464 in Paper (20.23 %), every one inside x 0–999, y 100–331, its ruler, headers and
+//!   lanes; looked at. The mixer did not move. // r48:arrange
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438
