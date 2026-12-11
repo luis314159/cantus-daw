@@ -114,6 +114,8 @@ pub struct Drawn {
     pub link: Option<Rect>,
     /// Its name was cut to fit.
     pub cut: bool,
+    /// Muted, its speaker is on its strip.
+    pub speaker: bool,
 }
 
 /// Paint a clip's body, its strip and what the strip says. `name` is drawn when `named` (a
@@ -174,6 +176,7 @@ pub fn chrome(
         ),
         link: None,
         cut: false,
+        speaker: false,
     };
     if look.auto {
         out.inner.max.y = body.bottom() - 2.0 * k;
@@ -194,7 +197,11 @@ pub fn chrome(
             pos2(right - 4.5 * k, line.center().y),
             vec2(9.0 * k, 9.0 * k),
         );
-        speaker_off(b, at, ink);
+        // (With no strip it goes over the content, when that is drawn: [`mute_mark`].)
+        if strip > 0.0 {
+            speaker_off(b, at, ink);
+            out.speaker = true;
+        }
         right = at.left() - 3.0 * k;
     }
     let left = body.left().max(visible.left()) + NAME_X * k;
@@ -241,6 +248,36 @@ fn chain_mark(b: &mut Brush, r: Rect, ink: Color32) {
         pos2(r.right() - w * 0.5, r.center().y + h * 0.10),
     ] {
         b.rrect_stroke(Rect::from_center_size(c, one), h * 0.5, line, ink);
+    }
+}
+
+/// The sign of a muted clip whose strip does not carry it — a row too short for one, a
+/// clip too narrow — over its content: the speaker on a patch of the clip's own ground, or
+/// a stroke across a clip narrower than that. (Its quiet colours alone tell it from a
+/// sounding one by as little as 1.1:1, in a theme of soft colours.)
+// r48:kits
+pub fn mute_mark(b: &mut Brush, body: Rect, visible: Rect, c: &Inks, s: &Style) {
+    let k = s.k;
+    if !body.intersect(visible).is_positive() {
+        return;
+    }
+    let ink = ensure_contrast(s.t.text, c.body, 4.5);
+    if body.width() >= 15.0 * k && body.height() >= 11.0 * k {
+        let at = Rect::from_center_size(
+            pos2(
+                (body.right() - 8.5 * k).max(body.left() + 6.5 * k),
+                body.center().y,
+            ),
+            vec2(9.0, 9.0) * k,
+        );
+        let patch = at.expand(1.5 * k).intersect(body);
+        b.rrect(b.snap_rect(patch), 2.0 * k, Fill::Solid(c.body));
+        speaker_off(b, at, ink);
+        return;
+    }
+    let r = body.shrink2(vec2(k, 2.0 * k));
+    if r.is_positive() {
+        b.segment(r.left_bottom(), r.right_top(), 1.2 * k, ink, false);
     }
 }
 
@@ -318,15 +355,22 @@ pub fn badge_text(a: &AudioRegion, ai: bool, near: bool, gain: bool, out: &mut S
     }
     if gain && a.gain_db.abs() >= 0.05 {
         gap(out);
-        let _ = write!(out, "{}", db_words(a.gain_db));
+        let sign = if a.gain_db < 0.0 { '\u{2212}' } else { '+' };
+        let from = out.len();
+        let _ = write!(out, "{sign}{:.1} dB", a.gain_db.abs());
+        decimal_sign(out, from);
     }
 }
 
-/// "−2.5 dB", with the language's decimal sign.
-pub fn db_words(db: f32) -> String {
-    let v = crate::views::clip_make_panel::decimal(f64::from(db.abs()), 1);
-    let sign = if db < 0.0 { "\u{2212}" } else { "+" };
-    format!("{sign}{v} dB")
+/// The numbers written into `out` from byte `from` on, with the language's decimal sign.
+// r48:kits
+fn decimal_sign(out: &mut String, from: usize) {
+    if crate::i18n::locale() != crate::i18n::Locale::Es {
+        return;
+    }
+    while let Some(i) = out[from..].find('.') {
+        out.replace_range(from + i..=from + i, ",");
+    }
 }
 
 /// How wide those words are, with the room before them.
@@ -373,6 +417,8 @@ pub fn warp_tick(b: &mut Brush, x: f32, inner: Rect, s: &Style) {
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub struct CompChip {
     pub track: cantus_core::TrackId,
+    /// The passage it names: its first window.
+    pub clip: cantus_core::ClipId,
     pub rect: Rect,
 }
 
@@ -391,11 +437,24 @@ pub fn comp_name(
 ) -> Option<Rect> {
     let k = s.k;
     let strip = strip_h(run, k);
-    if strip <= 0.0 {
-        return None;
-    }
     let c = inks(look, s);
     let left = run.left().max(visible.left()) + NAME_X * k;
+    if strip <= 0.0 {
+        // r48:kits — a row too short for a strip: the plain name, over the wave.
+        let fit = super::super::paint::label_fit(false, run.height(), look.label_row)?;
+        let right = run.right().min(visible.right()) - 4.0 * k;
+        if right - left < 60.0 * k {
+            return None;
+        }
+        let w = width(b.ctx(), name, W::SemiBold, 11.0 * fit, s).min(right - left);
+        let room = Rect::from_min_max(pos2(left, run.top()), pos2(left + w + k, run.bottom()));
+        let patch = room.expand2(vec2(2.0, -1.0) * k);
+        b.rrect(b.snap_rect(patch), 2.0 * k, Fill::Solid(c.body));
+        let ink = ensure_contrast(s.t.text, c.body, 4.5);
+        let l = Align2::LEFT_CENTER;
+        let p = say(b, room, name, W::SemiBold, 11.0 * fit, ink, l, s)?;
+        return Some(Rect::from_x_y_ranges(p.rect.x_range(), run.y_range()));
+    }
     let room = Rect::from_min_max(
         pos2(left, run.top()),
         pos2(run.right() - 4.0 * k, run.top() + strip),
@@ -542,10 +601,9 @@ pub fn curve_value(
     let d = desk_tokens::of(&s.t);
     b.dot(c, 3.0 * s.k, d.clip_auto_line);
     let mut words = format!("{what} ");
+    let from = words.len();
     crate::automation::write_value(p, &auto.target, range.value(v), &mut words);
-    if crate::i18n::locale() == crate::i18n::Locale::Es {
-        words = words.replace('.', ",");
-    }
+    decimal_sign(&mut words, from); // r48:kits — the value's, not the name's
     pill(b, c + vec2(6.0, -22.0) * s.k, &words, lanes, s);
 }
 

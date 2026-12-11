@@ -363,8 +363,7 @@ pub fn paint(
     let calm = super::look::calm(); // r48:arrange
     if calm {
         use super::calm::clip;
-        let ai = project.provenance.contains_key(&shown.region.source);
-        clip::badge_text(shown.region, ai, look.under, look.last, &mut scratch.badge);
+        // (Written by `badge_width`, which measured this clip's room just before.)
         clip::badge(b, body, &scratch.badge, look, s);
     }
     // The badges, at the title bar's right (the name was elided before them).

@@ -553,6 +553,9 @@ pub struct PianoRollView {
     /// and whether the grid was drawn calm last frame.
     pub drum_row: Option<(TrackId, Pitch)>,
     pub calm: bool,
+    /// r48:kits — how many times the kit's *Fold* was worked out, and for what: the project's
+    /// epoch and revision, the track, one row a piece — and what it was.
+    pub folds: std::cell::Cell<(u32, Option<((u64, u64, u64, bool), Option<bool>)>)>,
     /// r45:roll — the technique map's editor, while it is open (a hosted instrument's).
     pub map_edit: Option<map::MapEdit>,
 }
@@ -660,6 +663,7 @@ impl Default for PianoRollView {
             art_lane: Rect::NOTHING,
             drum_row: None, // r48:drum
             calm: false,    // r48:drum
+            folds: Default::default(),
             map_edit: None, // r45:roll
         }
     }

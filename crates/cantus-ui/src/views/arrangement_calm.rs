@@ -268,7 +268,13 @@ pub fn track(
     );
     let mut letters = None;
     if !look.renaming {
-        let room = Rect::from_min_max(r.name.min, pos2(first, r.name.bottom()));
+        // r48:kits — short of «…» while the pointer is on the header and it shows.
+        let end = if look.hovered {
+            first.min(r.more.left() - 2.0 * k)
+        } else {
+            first
+        };
+        let room = Rect::from_min_max(r.name.min, pos2(end, r.name.bottom()));
         letters = say(
             b,
             room,
@@ -568,7 +574,8 @@ pub fn comp_input(app: &mut crate::app::CantusApp, ui: &mut egui::Ui) {
         if c.rect.width() <= 0.0 || c.rect.height() <= 0.0 {
             continue;
         }
-        let id = ui.id().with(("arr-comp", c.track.0));
+        // r48:kits — by its passage: a track may have several.
+        let id = ui.id().with(("arr-comp", c.track.0, c.clip.0));
         let resp = ui.interact(c.rect, id, egui::Sense::click());
         if resp.hovered() {
             let tip = super::chrome::word("arrange_look.comp.tip");

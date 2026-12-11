@@ -522,6 +522,26 @@ fn fold_unfolds_every_piece_and_folds_them_again() {
     assert!(r.a.piano_roll.shown_rows().contains(&40), "one undo step");
 }
 
+/// The toolbar's *Fold* asks what a kit's pieces are once an edit, not once a frame.
+#[test]
+fn at_rest_the_toolbar_works_nothing_out() {
+    let _g = turn();
+    let mut r = Roll::open();
+    for _ in 0..3 {
+        r.frame(vec![]);
+    }
+    let n = r.a.piano_roll.folds.get().0;
+    for _ in 0..20 {
+        r.frame(vec![]);
+    }
+    assert_eq!(r.a.piano_roll.folds.get().0, n, "at rest");
+    r.click_words("Fold");
+    for _ in 0..20 {
+        r.frame(vec![]);
+    }
+    assert_eq!(r.a.piano_roll.folds.get().0, n + 1, "once for the edit");
+}
+
 #[test]
 fn the_toolbars_menu_holds_what_the_row_no_longer_does() {
     let _g = turn();

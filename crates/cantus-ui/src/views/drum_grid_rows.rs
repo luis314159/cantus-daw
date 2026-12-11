@@ -99,8 +99,17 @@ fn foldable(app: &CantusApp, track: TrackId) -> (Vec<String>, bool) {
 /// Whether the toolbar's *Fold* is offered (some piece has several strokes) and lit (every
 /// one is folded).
 pub fn fold_state(app: &CantusApp, track: TrackId) -> Option<bool> {
+    // r48:kits — once an edit: naming a kit's pieces builds its whole definition.
+    let by_piece = app.settings.roll.drum_by_piece;
+    let key = (app.epoch, app.bus.revision(), track.0, by_piece);
+    let (n, seen) = app.piano_roll.folds.get();
+    if let Some((_, state)) = seen.filter(|(k, _)| *k == key) {
+        return state;
+    }
     let (ids, folded) = foldable(app, track);
-    (!ids.is_empty()).then_some(folded)
+    let state = (!ids.is_empty()).then_some(folded);
+    app.piano_roll.folds.set((n + 1, Some((key, state))));
+    state
 }
 
 /// *Fold*: every piece folded onto one row, or — when they all are — unfolded; one undo

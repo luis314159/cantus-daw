@@ -384,6 +384,16 @@ impl ArrangementView {
         self.audio.drag = None;
     }
 
+    /// r48:kits — another project: nothing kept by a track's or a clip's id stays.
+    pub(crate) fn forget_project(&mut self) {
+        self.over.clear();
+        self.copies = None;
+        self.comp_chips.clear();
+        self.rename = None;
+        self.rename_clip = None;
+        self.folder_rename = None;
+    }
+
     /// Start renaming a track in place (a click on its name's letters does).
     pub fn begin_rename_track(&mut self, id: TrackId, name: String) {
         self.rename = Some((id, name));
@@ -1543,6 +1553,7 @@ fn clips(
                     inner: paint::clip_chrome(b, body, lanes, name, linked, look, s),
                     link: None,
                     cut: false,
+                    speaker: false,
                 }
             };
             let inner = drawn.inner;
@@ -1674,6 +1685,10 @@ fn clips(
                     clip_content::midi(b, geo, &m, &mut scratch.at, &mut scratch.cols);
                 }
             }
+            // r48:kits — muted, where its strip and its words do not fit.
+            if let Some(c) = worn.as_ref().filter(|_| clip.muted && !drawn.speaker) {
+                calm::clip::mute_mark(b, body, lanes, c, s);
+            }
             // A frozen track's clip (ADR 0064): in a render now, under a frosted veil.
             if clip.automation.is_none() && clip.lane == 0 && held.held_tracks.contains(&track.id) {
                 super::freeze_view::veil_clip(b, body, lanes, s);
@@ -1764,6 +1779,7 @@ fn clips(
                 dim: any_solo && !track.soloed,
                 step,
                 silent: track.muted,
+                label_row: scratch.label_row, // r48:kits
                 ..paint::ClipLook::plain(tint, hue)
             };
             let words = v.words.comp.get(i).and_then(Option::as_ref);
@@ -1846,6 +1862,7 @@ fn comps(
                 if let Some(r) = calm::clip::comp_name(b, run, lanes, name, takes, hot, look, s) {
                     chips.push(calm::clip::CompChip {
                         track: track.id,
+                        clip: windows[from].id, // r48:kits
                         rect: r.intersect(lanes),
                     });
                 }

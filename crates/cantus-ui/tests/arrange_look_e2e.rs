@@ -388,3 +388,324 @@ fn a_comp_says_its_name_and_opens_its_menu() {
         ))
         .is_some());
 }
+
+// ---- r48:kits — the round's review of the arrangement ------------------------------------
+
+/// A name long enough to reach «…» leaves «…» its click: it opens the track's menu and
+/// renames nothing; the letters that show rename still.
+#[test]
+fn a_long_name_leaves_more_its_click() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let t = 1;
+    let id = r.app.project().tracks[t].id;
+    assert!(r.app.exec(cantus_core::Command::SetTrackName {
+        id,
+        name: "Wurlitzer Electric 200A of the bridge".into(),
+    }));
+    r.idle(2);
+    let h = header(&r, t);
+    // «…» stands left of the first key.
+    let more = pos2(h.keys[0].left() - 7.0, h.row.center().y);
+    for level in [
+        TrackButtons::OnHover,
+        TrackButtons::WhenOn,
+        TrackButtons::Always,
+    ] {
+        set(&mut r, |l| l.arrange.buttons = level);
+        // Arriving along the name, as a hand does.
+        r.hover(pos2(h.row.left() + 60.0, h.row.top() + 14.0));
+        r.hover(more);
+        r.idle(2);
+        let letters = header(&r, t).letters.expect("a name");
+        assert!(
+            letters.right() <= more.x - 5.0,
+            "{level:?}: the letters run to {} under «…» at {}",
+            letters.right(),
+            more.x
+        );
+        r.click(pos2(more.x, letters.center().y));
+        r.idle(2);
+        assert_eq!(r.app.arrangement.renaming_track(), None, "{level:?}");
+        r.key(egui::Key::Escape, NONE);
+        r.idle(2);
+    }
+    let at = header(&r, t).letters.expect("a name").center();
+    r.click(at);
+    r.idle(2);
+    assert_eq!(r.app.arrangement.renaming_track(), Some(id));
+    r.key(egui::Key::Escape, NONE);
+    set(&mut r, |l| l.arrange = ArrangeLook::default());
+}
+
+/// Two comped passages of one track, apart: each one's name opens the comps' menu — in
+/// rows too short for a strip too.
+#[test]
+fn every_comped_passage_has_its_menu() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let vocal = 7;
+    let (track, first) = {
+        let t = &r.app.project().tracks[vocal];
+        let c = t
+            .clips
+            .iter()
+            .filter(|c| c.comp)
+            .min_by_key(|c| c.start)
+            .unwrap();
+        (t.id, c.clone())
+    };
+    // A second passage, two bars after the last window.
+    let end = r.app.project().tracks[vocal]
+        .clips
+        .iter()
+        .filter(|c| c.comp)
+        .map(|c| c.end())
+        .max()
+        .unwrap();
+    let mut again = first.clone();
+    again.id = r.app.bus.new_clip("", first.start, first.length).id;
+    again.start = end + cantus_core::Ticks::beats(4);
+    again.length = cantus_core::Ticks::beats(8);
+    again.name = first.name.clone();
+    again.link = None;
+    let at = again.start;
+    assert!(r.app.exec(cantus_core::Command::InsertClip {
+        track,
+        clip: Box::new(again),
+    }));
+    r.app.arrangement.px_per_beat = 12.0;
+    r.idle(3);
+    let new = cantus_ui::i18n::t("comping.new");
+    let name = cantus_ui::i18n::tf("arrange_look.comp", &[("name", &"Voz"), ("comp", &"A")]);
+    let names: Vec<Rect> = r
+        .texts
+        .iter()
+        .filter(|t| t.text.trim() == name)
+        .map(|t| t.rect)
+        .collect();
+    assert_eq!(names.len(), 2, "one name a passage");
+    for n in &names {
+        r.click(n.center());
+        r.idle(3);
+        assert!(r.text(&new).is_some(), "the passage at {n:?}");
+        r.key(egui::Key::Escape, NONE);
+        r.idle(3);
+        assert!(r.text(&new).is_none());
+    }
+    for row in [24, 32] {
+        set(&mut r, |l| l.arrange.row = row);
+        r.idle(2);
+        let geo = r.app.arrangement.geometry().expect("drawn");
+        let left = [first.start, at].map(|t| geo.x(t.as_beats_f64() as f32));
+        for x in left {
+            let on = |t: &&Painted| {
+                t.text.trim() == name
+                    && (t.rect.left() - x).abs() < 12.0
+                    && (t.rect.center().y - geo.rows[vocal].top) < geo.rows[vocal].height
+            };
+            let n = r.texts.iter().find(on);
+            let n = n.unwrap_or_else(|| panic!("rows of {row}: no name at {x}"));
+            let n = n.rect.center();
+            r.click(n);
+            r.idle(3);
+            assert!(r.text(&new).is_some(), "rows of {row}: no menu at {n:?}");
+            r.key(egui::Key::Escape, NONE);
+            r.idle(3);
+        }
+    }
+    set(&mut r, |l| l.arrange = ArrangeLook::default());
+}
+
+/// Another project opened is another project: nothing the last one's tracks wore — the
+/// rack's lanes and folds, its channels shown as steps, the marks of the tracks that went
+/// over, the grid's chosen row — is on the new one's, whose ids start again from 1.
+#[test]
+fn another_project_starts_with_nothing_of_the_last_one_s() {
+    use cantus_ui::views::channel_rack::lane;
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let id = r.app.project().tracks[0].id;
+    let a = &mut r.app;
+    a.arrangement.over.push(id);
+    a.rack.lanes.push(((id, None), lane::Kind::Velocity));
+    a.rack.as_steps.insert(id);
+    a.rack.folded.insert(id);
+    a.piano_roll.drum_row = Some((id, 36));
+    a.piano_roll.extra_rows.push((id, 36));
+    a.new_project();
+    r.idle(2);
+    let a = &r.app;
+    assert!(a.arrangement.over.is_empty(), "over");
+    assert!(a.rack.lanes.is_empty(), "lanes");
+    assert!(a.rack.as_steps.is_empty(), "as steps");
+    assert!(a.rack.folded.is_empty(), "folded");
+    assert_eq!(a.piano_roll.drum_row, None, "the drum row");
+    assert!(a.piano_roll.extra_rows.is_empty(), "the rows shown by hand");
+}
+
+/// In round 47's dress, where no mark is drawn, a click where it would be is the header's.
+#[test]
+fn the_over_mark_s_place_is_the_calm_dress_s_alone() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    set(&mut r, |l| l.arrange.dress = Dress::Classic);
+    let id = r.app.project().tracks[7].id;
+    r.app.arrangement.over.push(id);
+    let first = r.app.project().tracks[0].id;
+    r.app.select_track(first);
+    r.idle(2);
+    let row = header(&r, 7).row;
+    // Along the header's right end, where the calm dress draws it.
+    for x in [3.5, 5.5] {
+        r.click(pos2(row.right() - x, row.top() + 7.0));
+        r.idle(1);
+    }
+    assert_eq!(r.app.arrangement.over, vec![id]);
+    set(&mut r, |l| l.arrange = ArrangeLook::default());
+}
+
+/// A muted clip is told from a sounding one where its strip and its name do not fit: in
+/// rows of 24 and 32, and where it is under 30 points wide. Its track muted, its clips wear
+/// the same quiet colours and its header says it: what is left between the two is the mark.
+#[test]
+fn a_muted_clip_s_mark_fits_where_its_strip_does_not() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let lead = 5;
+    let (t, c) = {
+        let t = &r.app.project().tracks[lead];
+        (t.id, t.clips[0].id)
+    };
+    let mute = |r: &mut Rig, clip: bool, track: bool| {
+        assert!(r.app.exec(cantus_core::Command::Batch {
+            label_key: "cmd.mute".into(),
+            commands: vec![
+                cantus_core::Command::SetClipMute {
+                    track: t,
+                    clip: c,
+                    muted: clip,
+                },
+                cantus_core::Command::SetTrackMute {
+                    id: t,
+                    muted: track,
+                },
+            ],
+        }));
+        r.hover(pos2(2.0, 2.0));
+        r.idle(2);
+    };
+    for (row, px) in [
+        (24u16, 18.5f32),
+        (32, 18.5),
+        (44, 3.0),
+        (24, 3.0),
+        (44, 1.2),
+    ] {
+        set(&mut r, |l| l.arrange.row = row as _);
+        r.app.arrangement.px_per_beat = px;
+        r.idle(3);
+        let geo = r.app.arrangement.geometry().expect("drawn");
+        let clip = r.app.project().track(t).unwrap().clip(c).unwrap();
+        let (x0, x1) = (
+            geo.x(clip.start.as_beats_f64() as f32) + 2.0,
+            geo.x(clip.end().as_beats_f64() as f32) - 2.0,
+        );
+        let (top, tall) = (geo.rows[lead].top + 2.0, geo.rows[lead].height - 4.0);
+        mute(&mut r, true, false);
+        let a = pixels(&r);
+        mute(&mut r, false, true);
+        let b = pixels(&r);
+        let mut marked = 0;
+        let mut y = top;
+        while y < top + tall {
+            let mut x = x0;
+            while x < x1 {
+                if !near(a(pos2(x, y)), b(pos2(x, y))) {
+                    marked += 1;
+                }
+                x += 1.0;
+            }
+            y += 1.0;
+        }
+        assert!(marked >= 6, "rows of {row} at {px}: {marked} pixels");
+    }
+    mute(&mut r, true, false);
+    set(&mut r, |l| l.arrange = ArrangeLook::default());
+}
+
+/// In Spanish a curve's value is said with a comma, and its parameter's name as it is
+/// written ("Frec. 1,0 kHz").
+#[test]
+fn a_curve_s_value_keeps_its_parameter_s_name() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::Es);
+    let harp = 8;
+    let (track, strip) = {
+        let t = &r.app.project().tracks[harp];
+        (t.id, t.strip.expect("a mixer track"))
+    };
+    let slot = r.app.bus.new_effect(cantus_core::EffectKind::Eq);
+    let effect = slot.id;
+    assert!(r.app.exec(cantus_core::Command::InsertEffect {
+        strip,
+        index: 0,
+        slot: Box::new(slot),
+    }));
+    let target = cantus_core::AutoTarget::Effect {
+        effect,
+        key: "b0.freq".into(),
+    };
+    let (_, what) = cantus_ui::automation::target_parts(r.app.project(), &target);
+    assert!(what.contains('.'), "a name with a point in it: {what}");
+    let old = r.app.project().tracks[harp]
+        .clips
+        .iter()
+        .find(|c| c.automation.is_some())
+        .unwrap()
+        .clone();
+    let mut new = old.clone();
+    new.id = r.app.bus.new_clip("", old.start, old.length).id;
+    new.automation.as_mut().unwrap().target = target;
+    assert!(r.app.exec(cantus_core::Command::Batch {
+        label_key: "cmd.automation".into(),
+        commands: vec![
+            cantus_core::Command::RemoveClip {
+                track,
+                clip: old.id
+            },
+            cantus_core::Command::InsertClip {
+                track,
+                clip: Box::new(new.clone()),
+            },
+        ],
+    }));
+    r.idle(3);
+    let body = r
+        .app
+        .arrangement
+        .auto
+        .drawn
+        .iter()
+        .find(|d| d.clip == new.id)
+        .expect("the curve is on screen")
+        .body;
+    r.hover(body.left_center() + egui::vec2(60.0, 0.0));
+    r.idle(2);
+    let said: Vec<String> = r
+        .texts
+        .iter()
+        .map(|t| t.text.trim().to_string())
+        .filter(|t| t.contains("Hz") && t.starts_with(what.split('.').next().unwrap()))
+        .collect();
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+    assert!(!said.is_empty(), "no pill");
+    assert!(said.iter().all(|t| t.starts_with(&what)), "{said:?}");
+}

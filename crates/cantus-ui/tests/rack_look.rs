@@ -549,6 +549,283 @@ fn more_steps_than_fit_scroll_and_no_word_is_cut() {
     }
 }
 
+// ---- r48:kits — the round's review of the rack -------------------------------------------
+
+/// A row scrolled under the rows' top is not under the head's hand: a click there is the
+/// head's alone, in a one-bar pattern (whose head stands right on the rows).
+#[test]
+fn a_row_scrolled_under_the_head_takes_no_click() {
+    let _g = turn();
+    let mut r = Rack::open(song(24));
+    let before = r.a.selected_track;
+    let channel = 3;
+    let key = spot(&r.ctx, Spot::RackButton(r.id(channel))).expect("a key");
+    let top = r.a.rack.geometry().unwrap().grid_top;
+    // Its key's middle six points over the rows' top: in the head.
+    r.a.rack.scroll_y = key.center().y - top + 6.0;
+    r.frames(2);
+    let key = spot(&r.ctx, Spot::RackButton(r.id(channel))).expect("a key");
+    let at = pos2(key.center().x, top - 6.0);
+    assert!(key.contains(at), "{key:?} {at:?}");
+    r.click(at);
+    assert_eq!(r.a.selected_track, before, "a hidden row took the click");
+    // And nothing of the rows is painted over the head.
+    let over = Rect::from_min_max(pos2(0.0, 0.0), pos2(key.right(), top - 1.0));
+    let words = r.words();
+    let hidden = words
+        .iter()
+        .find(|(w, x)| w.starts_with("Channel") && over.contains(x.center()));
+    if let Some((w, x)) = hidden {
+        let clipped = r.last.iter().all(|c| {
+            c.clip_rect.top() >= top - 1.0
+                || !matches!(&c.shape, egui::Shape::Text(t) if t.galley.text() == w)
+        });
+        assert!(clipped, "«{w}» at {x:?} over the head");
+    }
+}
+
+/// A stroke that rubs out a melodic channel's steps rubs out the note it was pressed on
+/// and no other, when the last of that note is gone.
+#[test]
+fn an_erasing_stroke_keeps_to_the_note_it_began_on() {
+    let _g = turn();
+    for button in [PointerButton::Secondary, PointerButton::Primary] {
+        let mut r = Rack::open(song(0));
+        let (t, c) = (r.id(CHORDS), r.a.project().tracks[CHORDS].clips[0].id);
+        let mut notes = r.notes(CHORDS);
+        notes.sort_by_key(|n| (n.start, n.pitch));
+        // Low at the start, a higher one at the fifth step, higher still at the ninth.
+        let ids: Vec<_> = notes.iter().skip(3).map(|n| n.id).collect();
+        assert!(r.a.exec(Command::RemoveNotes {
+            track: t,
+            clip: c,
+            ids
+        }));
+        for (i, n) in notes.iter_mut().take(3).enumerate() {
+            n.start = Ticks::SIXTEENTH * (4 * i as i64);
+        }
+        notes.truncate(3);
+        assert!(r.a.exec(Command::SetNotes {
+            track: t,
+            clip: c,
+            notes
+        }));
+        r.frames(2);
+        r.alt_click(r.step(CHORDS, 2));
+        assert_eq!(r.played(CHORDS), vec![(0, 60), (4, 64), (8, 67)]);
+        let (a, b) = (r.step(CHORDS, 0), r.step(CHORDS, 10));
+        if button == PointerButton::Primary {
+            r.mods = Modifiers::COMMAND | Modifiers::CTRL;
+        }
+        r.frame(vec![Event::PointerMoved(a)]);
+        r.button(a, button, true);
+        for i in 0..=40 {
+            let p = a + (b - a) * (i as f32 / 40.0);
+            r.frame(vec![Event::PointerMoved(p)]);
+        }
+        r.button(b, button, false);
+        r.mods = Modifiers::NONE;
+        r.frames(2);
+        assert_eq!(r.played(CHORDS), vec![(4, 64), (8, 67)], "{button:?}");
+    }
+}
+
+/// Alt and the wheel over a channel that shows its notes change nothing: there is no step
+/// under the pointer to change.
+#[test]
+fn the_wheel_over_a_channels_notes_leaves_their_velocities() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let wheel = |r: &mut Rack, at: Pos2| {
+        r.frame(vec![Event::PointerMoved(at)]);
+        r.mods = Modifiers::ALT;
+        for _ in 0..12 {
+            r.frame(vec![Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: vec2(0.0, -40.0),
+                phase: egui::TouchPhase::Move,
+                modifiers: Modifiers::ALT,
+            }]);
+        }
+        r.mods = Modifiers::NONE;
+        r.frames(8);
+    };
+    let before = r.notes(CHORDS);
+    let at = r.step(CHORDS, 0);
+    wheel(&mut r, at);
+    assert_eq!(r.notes(CHORDS), before);
+    // Over a step it is what it was.
+    let before = r.notes(BASS);
+    let at = r.step(BASS, 0);
+    wheel(&mut r, at);
+    assert_ne!(r.notes(BASS), before);
+}
+
+/// A channel with notes in the pattern and a recording too is drawn by its notes: its
+/// steps are still there to click.
+#[test]
+fn a_channel_with_notes_and_a_recording_shows_its_steps() {
+    let _g = turn();
+    let mut p = song(0);
+    let id = cantus_core::AudioSourceId(p.alloc_id());
+    p.audio_pool.push(cantus_core::AudioSource {
+        id,
+        name: "take".into(),
+        path: "take.wav".into(),
+        sample_rate: 48_000,
+        channels: 1,
+        frames: 96_000,
+        sha256: None,
+        recorded: true,
+    });
+    let clip = p.make_audio_clip("take", id, Ticks::ZERO, Ticks::beats(4));
+    p.tracks[BASS].clips.push(clip);
+    let mut r = Rack::open(p);
+    r.click(r.step(BASS, 1));
+    assert!(r.played(BASS).contains(&(1, 40)), "{:?}", r.played(BASS));
+}
+
+/// The head's velocity: a notch of the wheel is one step of it, however many frames the
+/// wheel's motion is smoothed over.
+#[test]
+fn a_notch_over_the_head_s_velocity_is_one_step() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let at = r.word("100").center();
+    let notch = |r: &mut Rack, lines: f32| {
+        r.frame(vec![Event::PointerMoved(at)]);
+        r.frame(vec![Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Line,
+            delta: vec2(0.0, lines),
+            phase: egui::TouchPhase::Move,
+            modifiers: Modifiers::NONE,
+        }]);
+        r.frames(30);
+    };
+    notch(&mut r, 1.0);
+    assert_eq!(r.a.rack.velocity, 101);
+    notch(&mut r, -1.0);
+    notch(&mut r, -1.0);
+    assert_eq!(r.a.rack.velocity, 99);
+}
+
+/// The swing's knob by an arrow key: a step of what the song keeps, fine or not — a
+/// hundredth of the knob rounds back to where it was.
+#[test]
+fn an_arrow_key_turns_the_swing_a_step() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let percent = |r: &Rack| match r.a.project().tracks[BASS].clips[0].groove {
+        Some(g) => match g.source {
+            GrooveSource::Swing { percent, .. } => percent,
+            _ => 0,
+        },
+        None => 50,
+    };
+    let press = |r: &mut Rack, key: egui::Key, mods: Modifiers| {
+        r.mods = mods;
+        for pressed in [true, false] {
+            r.frame(vec![Event::Key {
+                key,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: mods,
+            }]);
+        }
+        r.mods = Modifiers::NONE;
+        r.frames(2);
+    };
+    // Tab goes round the rack's controls to the knob.
+    for _ in 0..120 {
+        press(&mut r, egui::Key::Tab, Modifiers::NONE);
+        press(&mut r, egui::Key::ArrowUp, Modifiers::NONE);
+        if percent(&r) != 50 {
+            break;
+        }
+    }
+    assert_eq!(percent(&r), 51, "one press, one step");
+    press(&mut r, egui::Key::ArrowUp, Modifiers::SHIFT);
+    assert_eq!(percent(&r), 52, "a fine one too");
+    press(&mut r, egui::Key::ArrowDown, Modifiers::NONE);
+    assert_eq!(percent(&r), 51);
+}
+
+/// Down to nought and up again, the pattern swings the grid it swung, with the accents it
+/// had.
+#[test]
+fn a_swing_taken_to_nought_keeps_the_rest_of_its_groove() {
+    let _g = turn();
+    let mut p = song(0);
+    let mut groove = cantus_core::ClipGroove::new(GrooveSource::Swing {
+        grid: cantus_core::SwingGrid::Eighths,
+        percent: 60,
+    });
+    groove.velocity = 0.5;
+    p.tracks[BASS].clips[0].groove = Some(groove);
+    let mut r = Rack::open(p);
+    let label = r.word("Swing");
+    let knob = pos2(label.right() + 16.0, label.center().y);
+    let floor = knob + vec2(0.0, 200.0);
+    r.frame(vec![Event::PointerMoved(knob)]);
+    r.button(knob, PointerButton::Primary, true);
+    for i in 1..=8 {
+        let p = knob + (floor - knob) * (i as f32 / 8.0);
+        r.frame(vec![Event::PointerMoved(p)]);
+    }
+    let now = r.a.project().tracks[BASS].clips[0].groove;
+    assert!(
+        now.is_none_or(|g| matches!(g.source, GrooveSource::Swing { percent: 50, .. })),
+        "{now:?}"
+    );
+    for i in 1..=8 {
+        r.frame(vec![Event::PointerMoved(
+            floor - vec2(0.0, 10.0 * i as f32),
+        )]);
+    }
+    r.button(floor - vec2(0.0, 80.0), PointerButton::Primary, false);
+    r.frames(2);
+    let now = r.a.project().tracks[BASS].clips[0].groove.expect("a swing");
+    assert!(
+        matches!(now.source, GrooveSource::Swing { grid: cantus_core::SwingGrid::Eighths, percent } if percent > 50),
+        "{now:?}"
+    );
+    assert_eq!(now.velocity, 0.5);
+}
+
+/// The lanes of rows that are gone (a kit's pad, when the channel plays something else now)
+/// leave no room under the last row.
+#[test]
+fn lanes_of_rows_that_are_gone_take_no_room() {
+    let _g = turn();
+    let floor = |lanes: usize| {
+        let mut r = Rack::open(song(30));
+        let id = r.id(KIT);
+        for pitch in 0..lanes {
+            let of = (id, Some(100 + pitch as u8));
+            r.a.rack.lanes.push((of, lane::Kind::Velocity));
+        }
+        r.frames(1);
+        r.a.rack.scroll_y = 100_000.0;
+        r.frames(2);
+        r.a.rack.scroll_y
+    };
+    assert_eq!(floor(6), floor(0));
+}
+
+/// A kit's «2 of 8» is said in the interface's language, at once when it changes.
+#[test]
+fn a_kit_s_count_follows_the_language() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    r.word("1 of 2");
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::Es);
+    r.frames(2);
+    let words = r.words();
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+    assert!(words.iter().any(|(w, _)| w == "1 de 2"), "{words:?}");
+}
+
 /// The picture of the rack, as the app paints it.
 fn picture(r: &mut Rack, size: egui::Vec2) -> cantus_ui::raster::Canvas {
     let a = &mut r.a;

@@ -154,8 +154,10 @@ pub struct ChannelRackView {
     lane_last: Option<(usize, u8)>,
     /// The melodic channels shown as steps in place of their notes.
     pub as_steps: std::collections::HashSet<TrackId>,
-    /// The velocity unit's drag, before it is rounded.
+    /// The velocity unit's drag and wheel, before they are rounded.
     velocity_at: f32,
+    /// r48:kits — the notes a stroke's steps are, by channel, from its press to its release.
+    roots: Vec<(TrackId, Pitch)>,
     /// The look the row height was last fitted to.
     rows: look::Rows,
     geometry: Option<RackGeometry>,
@@ -211,6 +213,7 @@ impl Default for ChannelRackView {
             lane_last: None,
             as_steps: Default::default(),
             velocity_at: 0.0,
+            roots: Vec::new(),
             rows: look::Rows::Calm,
             geometry: None,
             scratch: Scratch::default(),
@@ -242,6 +245,19 @@ impl ChannelRackView {
 
     pub fn geometry(&self) -> Option<RackGeometry> {
         self.geometry.clone()
+    }
+
+    /// r48:kits — another project: nothing kept by a track's id stays.
+    pub(crate) fn forget_project(&mut self) {
+        self.rename = None;
+        self.reveal = None;
+        self.folded.clear();
+        self.lanes.clear();
+        self.lane_rects.clear();
+        (self.lane_hover, self.lane_last) = (None, None);
+        self.as_steps.clear();
+        self.paint = None;
+        self.roots.clear();
     }
 
     /// r48:rack — the rows wear another look: a height nobody zoomed takes its own.
@@ -500,6 +516,10 @@ fn root_of(app: &CantusApp, pattern: &Pattern, track: &cantus_core::Track) -> Op
     if !app.rack.as_steps.contains(&track.id) || look::of(app).rows != look::Rows::Calm {
         return None;
     }
+    // r48:kits — while a stroke runs, the note it was pressed on.
+    if let Some((_, p)) = app.rack.roots.iter().find(|(t, _)| *t == track.id) {
+        return Some(*p);
+    }
     let clip = pattern.clip_on(track)?;
     paint::is_melodic(clip, pattern)
         .then(|| clip.notes.iter().map(|n| n.pitch).min())
@@ -515,8 +535,12 @@ fn shown_pitch(app: &CantusApp, axes: &[Axis], pattern: &Pattern, row: &RackRow)
     Some(axes.get(row.track)?.pitch(lane))
 }
 
-/// The audio clip a channel plays in the pattern, if it does.
+/// The audio clip a channel plays in the pattern, if it does — and has no notes there:
+/// those are what its row shows (r48:kits).
 fn audio_on<'a>(pattern: &Pattern, track: &'a cantus_core::Track) -> Option<&'a Clip> {
+    if pattern.clip_on(track).is_some_and(|c| !c.notes.is_empty()) {
+        return None;
+    }
     let end = pattern.start + pattern.window();
     let plays =
         |c: &&Clip| c.audio.is_some() && c.lane == 0 && c.start < end && c.end() > pattern.start;
@@ -599,6 +623,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         sc.axes_key = None;
         sc.counts.1.clear();
         sc.span.1.clear();
+        sc.kits.clear(); // r48:kits — "2 of 8"
     }
     let Some((sel_track, sel_clip)) = app.selected_track.zip(app.selected_clip) else {
         empty(ui, "clip.none_selected", &s);
@@ -643,7 +668,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let mut scratch = std::mem::take(&mut app.rack.scratch);
     refresh_axes(app, &pattern, &mut scratch);
     let n_rows = count_rows(app, &scratch.axes);
-    navigate(app, ui, &f, pattern, n_rows);
+    let lanes = lanes_height(app, &scratch.axes);
+    navigate(app, ui, &f, pattern, (n_rows, lanes));
 
     let mut geo = app.rack.geometry.take().unwrap_or(RackGeometry {
         grid_left: 0.0,
@@ -758,7 +784,20 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         }
     }
     app.rack.scratch = scratch;
-    channels(app, ui, &f, &geo, pattern, &s);
+    if calm {
+        // r48:kits — a row scrolled under the head is the head's there: neither its hand
+        // nor its knobs reach over it.
+        let seen = f.channels.intersect(ui.clip_rect());
+        let mut under = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(f.channels)
+                .id_salt("rack-channels"),
+        );
+        under.set_clip_rect(seen);
+        channels(app, &mut under, &f, &geo, pattern, &s);
+    } else {
+        channels(app, ui, &f, &geo, pattern, &s);
+    }
     foot(app, ui, &f, &geo, &s);
     if calm {
         lane::show(app, ui, &f, &geo, pattern, &s); // r48:rack
@@ -844,7 +883,13 @@ fn foot(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &RackGeometry, s
 }
 
 /// The wheel, the middle button and the two bars.
-fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern, n_rows: usize) {
+fn navigate(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    f: &Frame,
+    pattern: Pattern,
+    (n_rows, lanes): (usize, f32),
+) {
     let area = Rect::from_min_max(pos2(f.channels.left(), f.header.top()), f.grid.max);
     let over = ui.rect_contains_pointer(area);
     let pointer = ui.input(|i| i.pointer.hover_pos());
@@ -852,7 +897,7 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
     // into stripes cannot be read); the scroll bar pages through the rest.
     let two_bars = (2 * app.project().time_signature.ticks_per_bar().0 / pattern.step.0.max(1))
         .max(1) as usize;
-    let lanes = lanes_height(app); // r48:rack
+
     let calm = look::of(app).rows == look::Rows::Calm;
     let v = &mut app.rack;
     // r48:rack — the calm rows: as many whole bars as stand at the board's step or wider.
@@ -980,15 +1025,28 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
         .clamp(0.0, (content + v.row_h - f.grid.height()).max(0.0));
 }
 
-/// How much the open lanes add to the rows (those under a folded kit do not show).
+/// How much the open lanes add to the rows: those of rows that are there (not under a
+/// folded kit, nor of a pad or a channel that is gone).
 // r48:rack
-fn lanes_height(app: &CantusApp) -> f32 {
+fn lanes_height(app: &CantusApp, axes: &[Axis]) -> f32 {
     if look::of(app).rows != look::Rows::Calm {
         return 0.0;
     }
-    let shown = |of: &lane::Of| match of.1 {
-        None => app.project().track(of.0).is_some(),
-        Some(_) => !app.rack.folded.contains(&of.0) && app.project().track(of.0).is_some(),
+    let tracks = &app.project().tracks;
+    let shown = |(id, pitch): &lane::Of| {
+        let at = tracks.iter().position(|t| t.id == *id);
+        let Some((track, axis)) = at.and_then(|i| Some((&tracks[i], axes.get(i)?))) else {
+            return false;
+        };
+        let single = track.instrument.is_chromatic() || axis.len() == 1;
+        match pitch {
+            None => single,
+            Some(p) => {
+                !single
+                    && !app.rack.folded.contains(id)
+                    && (0..axis.len()).any(|l| axis.pitch(l) == *p)
+            }
+        }
     };
     let n = app.rack.lanes.iter().filter(|(of, _)| shown(of)).count();
     n as f32 * Style::current().s(lane::H)
@@ -1978,7 +2036,9 @@ fn interact(
     // Alt + wheel over a step: velocity. The same gesture as the piano roll's, because it
     // is the same edit.
     if alt_wheel != 0.0 && resp.hovered() {
-        if let Some((row, step)) = resp.hover_pos().and_then(cell_at) {
+        // (Over a channel's notes there is no step: r48:kits.)
+        let at = resp.hover_pos().filter(|p| !preview_at(app, *p));
+        if let Some((row, step)) = at.and_then(cell_at) {
             let delta = (alt_wheel / 10.0).round().clamp(-16.0, 16.0) as i32;
             if delta != 0 {
                 if let Some((track, clip, ids)) = step_notes(app, geo, &pattern, row, step) {
@@ -2026,6 +2086,16 @@ fn interact(
         let on = !mods.command && !resp.dragged_by(PointerButton::Secondary);
         app.rack.stroke += 1;
         app.rack.paint = Some((on, None));
+        // r48:kits — a channel's steps are the note they were at the press, until the
+        // release: rubbing out the last of them does not go on to the next one up.
+        app.rack.roots.clear();
+        let roots: Vec<(TrackId, Pitch)> = app
+            .project()
+            .tracks
+            .iter()
+            .filter_map(|t| Some((t.id, root_of(app, &pattern, t)?)))
+            .collect();
+        app.rack.roots = roots;
     }
     if resp.dragged() {
         if let Some(pos) = resp.interact_pointer_pos().filter(|p| !preview_at(app, *p)) {
@@ -2040,6 +2110,9 @@ fn interact(
     if resp.drag_stopped() {
         app.rack.paint = None;
         app.end_gesture();
+    }
+    if !resp.dragged() && !app.rack.roots.is_empty() {
+        app.rack.roots.clear(); // r48:kits
     }
 }
 

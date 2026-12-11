@@ -73,9 +73,7 @@ pub(super) fn input(
                 Sense::click(),
             ));
         }
-        let more = resp
-            .hovered()
-            .then(|| ui.interact(r.more, ui.id().with(("arr-more", id.0)), Sense::click()));
+
         // The track's own icon, when it has one: a click changes it (the menu's *Icon…*
         // gives one to a track that has none).
         let slot = has_glyph.then(|| {
@@ -100,6 +98,11 @@ pub(super) fn input(
             )
         });
         let on_name = name.as_ref().is_some_and(|n| n.hovered());
+        // «…» goes over the name (r48:kits: a long one's letters reached under it, and took
+        // its click).
+        let more = (resp.hovered() || on_name)
+            .then(|| ui.interact(r.more, ui.id().with(("arr-more", id.0)), Sense::click()));
+        let on_name = on_name && !more.as_ref().is_some_and(|m| m.hovered());
         if (resp.hovered() || on_name)
             && app.arrangement.drag.is_none()
             && app.arrangement.reorder.is_none()
@@ -195,7 +198,7 @@ pub(super) fn input(
         }
         rename_in_place(app, ui, id, r.name);
         // r48:arrange — the mark of a track that went over full scale: a click clears it.
-        if app.arrangement.over.contains(&id) {
+        if super::super::look::calm() && app.arrangement.over.contains(&id) {
             let at =
                 super::super::calm::over_rect(r.meter, s.k).expand2(egui::vec2(5.0, 4.0) * s.k);
             let resp = ui.interact(at, ui.id().with(("arr-over", id.0)), Sense::click());
