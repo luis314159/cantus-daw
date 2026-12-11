@@ -55,3 +55,35 @@ Large, which no board draws, follows the same rules: pan and width share one pla
 
 All 215 land within ±2 a channel in the three looks. Every preset passes 4.5:1 for words and 3:1
 for marks (`tests/desk_tokens.rs`); a copy of the test with tighter floors was seen to fail.
+
+## Frame budget
+
+Before is the round's base (`8e06c7b72`), built and run beside it. What is counted
+(`tests/frame_budget.rs`, all green):
+
+| Scene | Triangles before | after | Allocations before | after | Draw calls |
+|---|---|---|---|---|---|
+| 16 strips, desk alone | 14 172 | 9 278 | 32 | 32 | 9 and 9 |
+| 64 strips, desk alone | 41 549 | 27 914 | 73 | 73 | 9 and 9 |
+| 64 strips, Wide | 32 678 | 24 279 | 45 | 19 | 9 and 9 |
+| 64 strips, whole window | 49 166 | 37 700 | 339 | 339 | 68 and 68 |
+| 64 strips, every cable (Patch) | 106 338 | 108 133 | 73 | 73 | 9 and 9 |
+| 64 strips, the pointer on a strip | | | 62 | 36 | |
+
+The song wired with 128 sends gains triangles, 25 954 to 28 351 with its cables off: probably
+the sends' knobs, round now; not traced.
+
+Time, build and tessellate, p50 in ms, three runs of each taken in turn **while another builder
+was compiling on this machine**, so they say only that nothing is clearly slower:
+
+| Scene | Before | After |
+|---|---|---|
+| 16 strips, desk alone | 1.41, 1.13, 1.58 | 0.90, 1.08, 0.94 |
+| 64 strips, desk alone | 2.35, 2.89, 3.13 | 2.65, 3.67, 2.61 |
+| 64 strips, whole window | 5.24, 4.79, 5.24 | 4.99, 4.18, 4.72 |
+
+## Goldens
+
+Blessed on purpose, looked at beside board 4: the mixer 515 885 / 521 254 pixels (55.98 % /
+56.56 %, Night / Paper), the arrangement 300 240 / 301 659 (32.58 % / 32.73 %, its docked mixer).
+The piano roll did not move.
