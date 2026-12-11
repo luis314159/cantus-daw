@@ -359,6 +359,12 @@ fn value_label(b: &mut Brush, text: &str, c: Pos2, inner: Rect, after: f32, s: &
     } else {
         (c.y + gap, Align2::CENTER_TOP)
     };
+    // r48:arrange — under a calm clip's name there is less room: as low as the clip lets it.
+    let top = if super::look::calm() {
+        top.min(inner.bottom() + 2.0 * k - h)
+    } else {
+        top
+    };
     if top + h > inner.bottom() + 2.0 * k {
         return after;
     }

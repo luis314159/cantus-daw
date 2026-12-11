@@ -580,6 +580,20 @@ fn a_muted_strips_m_is_lit_in_colour_unless_the_setting_says_grey() {
 /// colour this thread's settings say: the track's large tint, its lane's share mixed in.
 fn clip_body(colour: Color32) -> Color32 {
     let s = cantus_ui::kit::Style::new(cantus_ui::kit::tokens::current());
+    // r48:arrange — the calm dress's (ADR 0186): the design's share of the colour, or the
+    // strength's own.
+    if cantus_ui::views::arrangement::look::calm() {
+        let share = match cantus_ui::views::owner_look::clip_colour() {
+            ClipColour::Theme => None,
+            ClipColour::Soft => Some(0.20),
+            ClipColour::Medium => Some(0.40),
+            ClipColour::Vivid => Some(0.55),
+        };
+        let hue = cantus_ui::kit::color::track_mark(colour, &s.t);
+        return cantus_ui::kit::desk_tokens::of(&s.t)
+            .clip(hue, 0, share)
+            .body;
+    }
     let large = cantus_ui::views::clips_chrome::Tints::default()
         .of(colour, &s)
         .large;
@@ -597,10 +611,21 @@ fn night(r: &mut Rig) {
 
 #[test]
 fn clips_wear_their_tracks_colour_as_strongly_as_the_setting_says() {
+    use cantus_ui::views::arrangement::look::Dress;
+    // r48:arrange — in both of the arrangement's dresses.
+    for dress in [Dress::Calm, Dress::Classic] {
+        clips_wear_their_tracks_colour(dress);
+    }
+}
+
+fn clips_wear_their_tracks_colour(dress: cantus_ui::views::arrangement::look::Dress) {
     let _one = serial();
     let dir = data();
     let mut r = boot(dir.path(), cantus_ui::i18n::Locale::En);
     assert_eq!(r.app.settings.look.clips, ClipColour::Theme);
+    let mut look = r.app.settings.look.clone();
+    look.arrange.dress = dress;
+    cantus_ui::views::owner_look::set(&mut r.app, look);
     night(&mut r);
     // A track that is not the selected one: its clips are at rest.
     let tracks: Vec<_> = r

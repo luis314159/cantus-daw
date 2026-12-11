@@ -160,6 +160,11 @@ fn bar(b: &mut Brush, r: Rect, ink: egui::Color32) {
     let r = b.snap_rect(r);
     let px = b.px();
     let n = ((r.height() / px / 3.0).round() as usize).clamp(1, 4);
+    // Too short to have ends: a square dot.
+    if r.width() < (2 * n + 2) as f32 * px {
+        b.rect(r, Fill::Solid(ink));
+        return;
+    }
     for i in 0..=n {
         let cut = vec2(i as f32 * px, (n - i) as f32 * px);
         b.rect(r.shrink2(cut), Fill::Solid(ink));
