@@ -305,7 +305,7 @@ pub fn build() -> Project {
     s.mix(keys.strip, -0.5, -0.1);
     s.trim(bass_p, 3.0);
     s.mix(bass_p.strip, -1.0, 0.0);
-    s.trim(guitar, 8.0);
+    s.trim(guitar, 3.0); // +8 before round 48's nylon strings, 5 dB louder still up here
     s.mix(guitar.strip, 2.0, 0.2);
     s.trim(vibes, 8.0);
     s.mix(vibes.strip, -4.0, -0.3);

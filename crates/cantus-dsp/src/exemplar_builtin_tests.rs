@@ -147,7 +147,18 @@ fn cents(a: f64, b: f64) -> f64 {
 ///   phase drift to read).
 /// * **Unpitched** — the noise and the small drum kit. Their `root` says where they sit on a
 ///   keyboard, not what note they are, so there is nothing to compare.
-const SOUNDED: &[&str] = &["pluck_c2", "pluck_c4", "pluck_c6", "bell_soft", "bell_hard"];
+const SOUNDED: &[&str] = &[
+    "pluck_c2",
+    "pluck_c4",
+    "pluck_c6",
+    "bell_soft",
+    "bell_hard",
+    "nylon_c2",
+    "nylon_c3",
+    "nylon_c4",
+    "nylon_c5",
+    "nylon_c6",
+];
 /// Pitched, and **detuned on purpose**: the pad is five layers spread −9 to +10 cents, which
 /// is what makes it a pad. Its middle layer is its root exactly, so it is held inside its own
 /// spread and never to a tenth of a cent — measuring it would report where in the beat the
@@ -510,4 +521,68 @@ fn the_owners_a4_before_and_after() {
         "wrote a4-antes.wav and a4-despues.wav into {}",
         dir.display()
     );
+}
+
+/// **A string sounds the same from either of its samples** (round 48). Being in tune is not
+/// enough: the plucks' roots are three draws of noise, so at A4 — where the nylon preset went
+/// from one to the next — the seventh harmonic fell 66 dB between two keys, and the owner
+/// heard the one key that had both as out of tune. The nylon strings an octave apart, played
+/// at every key between them: the same harmonics within 3 dB, in the same phase, so a key
+/// crossfade adds them up to one note and no key stands out of its neighbours.
+#[test]
+fn a_nylon_string_sounds_alike_from_either_root() {
+    let string = |root: u8| {
+        builtins()
+            .iter()
+            .find(|b| b.root == root && b.key.starts_with("nylon"))
+            .expect("a nylon string at this root")
+    };
+    // Harmonic `h`'s level and phase 50 ms in, over an eighth of a second.
+    let partial = |x: &[f32], hz: f64| -> (f64, f64) {
+        let fs = 44_100.0;
+        let (from, n) = ((0.05 * fs) as usize, (0.125 * fs) as usize);
+        let (mut re, mut im) = (0.0, 0.0);
+        for k in 0..n {
+            let w = 0.5 - 0.5 * crate::math::cos(std::f64::consts::TAU * k as f64 / n as f64);
+            let p = -std::f64::consts::TAU * hz * (from + k) as f64 / fs;
+            re += x[from + k] as f64 * w * crate::math::cos(p);
+            im += x[from + k] as f64 * w * crate::math::sin(p);
+        }
+        (
+            10.0 * crate::math::log10(re * re + im * im + 1.0e-12),
+            crate::math::atan2(im, re).to_degrees(),
+        )
+    };
+    for (lo, hi) in [(36u8, 48u8), (48, 60), (60, 72), (72, 84)] {
+        for key in lo + 4..=lo + 8 {
+            let at = |root: u8| {
+                let b = string(root);
+                // `play_at` reads one sample per sample: a faster rate is that much sharper.
+                let rate = 1200.0 * crate::math::log2(b.rate as f64 / 44_100.0);
+                let x = play_at(b.data(), root, b.tune_ct as f64 - rate, key);
+                (1..=4)
+                    .map(|h| partial(&x, h as f64 * midi_hz(key as f64)))
+                    .collect::<Vec<_>>()
+            };
+            let (a, b) = (at(lo), at(hi));
+            for h in 0..4 {
+                // Against each string's own fundamental; one 24 dB under it is not heard.
+                let (da, db) = (a[h].0 - a[0].0, b[h].0 - b[0].0);
+                if da.min(db) < -24.0 {
+                    continue;
+                }
+                assert!(
+                    (da - db).abs() < 3.0,
+                    "key {key}, harmonic {}: {da:.1} dB from root {lo}, {db:.1} from {hi}",
+                    h + 1
+                );
+                let turn = (a[h].1 - b[h].1 + 540.0).rem_euclid(360.0) - 180.0;
+                assert!(
+                    turn.abs() < 30.0,
+                    "key {key}, harmonic {}: {turn:.0} degrees between roots {lo} and {hi}",
+                    h + 1
+                );
+            }
+        }
+    }
 }

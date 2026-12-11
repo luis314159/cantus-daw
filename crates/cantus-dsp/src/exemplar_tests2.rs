@@ -159,6 +159,11 @@ fn built_in_numbers_are_the_ones_presets_name() {
         "click",
         "organ",
         "choir",
+        "nylon_c2",
+        "nylon_c3",
+        "nylon_c4",
+        "nylon_c5",
+        "nylon_c6",
     ];
     for (i, n) in names.iter().enumerate() {
         assert_eq!(builtin::index_of(n), Some(i as u8 + 1), "{n}");

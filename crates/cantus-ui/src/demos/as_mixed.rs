@@ -61,7 +61,8 @@ pub const AS_MIXED: &[Restore] = &[
         &[("amp.release", Some(1800.0)), ("gain", Some(-3.0))],
     ),
     ("smp.preset.choir", &[("gain", Some(-3.0))]),
-    ("smp.preset.nylon", &[("gain", Some(-5.0))]),
+    // Round 48: 5 dB under the −5 it was mixed at, for the strings that are 5 dB louder.
+    ("smp.preset.nylon", &[("gain", Some(-10.0))]),
     ("smp.preset.pad", &[("gain", None)]),
     ("unda.preset.digital_bells", &[("gain", Some(-3.0))]),
     ("unda.preset.formant_talker", &[("gain", Some(-4.0))]),

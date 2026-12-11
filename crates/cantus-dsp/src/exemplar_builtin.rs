@@ -142,6 +142,71 @@ fn pluck(key: u8, secs: f64, seed: u64) -> (Vec<f32>, f32) {
     )
 }
 
+/// A nylon string at `key`: the ring of [`pluck`], started from **a string's shape** instead
+/// of a burst of noise.
+///
+/// [`pluck`]'s burst is another draw of noise for each root, so its three strings have three
+/// timbres: at A4 the one sampled at C4 carries its seventh harmonic 14 dB under the
+/// fundamental, and the one sampled at C6 80 dB under. A preset that crosses from one to the
+/// other at A4 plays a tune whose A4 is the only bright note — and a seventh harmonic is 31
+/// cents under the piano's — so the owner heard that one key out of tune four times, with
+/// every partial measured within a cent of exact (round 48).
+///
+/// Here every root starts from the same harmonics in the same phase: a string pulled aside at
+/// 23 % of its length (which is where a recorded E4's partials put the finger: −2, −7, −17 dB
+/// for the second, third and fourth) and rounded by the flesh of it. Two roots therefore sound
+/// alike at one key, and in a key crossfade they add up to one note. `rate`: the highest root
+/// asks for twice the rate, for a ring as long as the one an octave under it: the averaging
+/// takes a share of each harmonic per turn that depends on the ring's length.
+fn nylon(key: u8, secs: f64, rate: u32) -> (Vec<f32>, f32) {
+    const FINGER: f64 = 0.23;
+    const FLESH: f64 = 14.0;
+    const KNOCK: f64 = 0.05;
+    let fs = rate as f64;
+    let f = midi_hz(key as f64);
+    // The ring and its correction: `pluck` says why the half sample comes off.
+    let n = (fs / f + 0.5).round().max(2.0) as usize;
+    let actual = fs / (n as f64 - 0.5);
+    let mut line = vec![0.0f64; n];
+    for h in 1..n / 2 {
+        if h as f64 * f > 16_000.0 {
+            break;
+        }
+        let h = h as f64;
+        let a = math::sin(std::f64::consts::PI * FINGER * h) / h * math::exp(-h / FLESH);
+        for (i, x) in line.iter_mut().enumerate() {
+            *x += a * math::sin(TAU * h * i as f64 / n as f64);
+        }
+    }
+    let len = (secs * fs) as usize;
+    let mut out = Vec::with_capacity(len);
+    let decay = math::powf(0.996f64, 440.0 / f.max(60.0));
+    // The fingertip leaving the string: a few milliseconds of soft noise, the same for every
+    // root.
+    let mut rng = Rng(0x0A15E);
+    let (mut soft, mut knock) = (0.0f64, KNOCK);
+    let fall = math::exp(-1.0 / (0.005 * fs));
+    let mut i = 0;
+    for t in 0..len {
+        let a = line[i];
+        let b = line[(i + 1) % n];
+        line[i] = decay * 0.5 * (a + b);
+        let fade = if t + 2_000 > len {
+            (len - t) as f64 / 2_000.0
+        } else {
+            1.0
+        };
+        soft += 0.25 * (rng.next() - soft);
+        out.push(a * fade + knock * soft);
+        knock *= fall;
+        i = (i + 1) % n;
+    }
+    (
+        normalize(out, 0.5),
+        (1200.0 * math::log2(actual / f)) as f32,
+    )
+}
+
 /// The frequency of `x` near `about`, in Hz, from the phase it gains between two windows.
 ///
 /// Two half-second windows, the second right after the first: the signal's phase at `about`
@@ -482,6 +547,18 @@ fn build() -> Vec<Builtin> {
                 / (h as f64).sqrt()
         }),
     ));
+    // Round 48: the nylon strings, an octave apart. New sounds go **after** the ones there
+    // are: a zone names its built-in by number.
+    for (key, name, secs, rate) in [
+        (36u8, "nylon_c2", 3.0, 44_100),
+        (48, "nylon_c3", 2.8, 44_100),
+        (60, "nylon_c4", 2.4, 44_100),
+        (72, "nylon_c5", 2.0, 44_100),
+        (84, "nylon_c6", 1.6, 88_200),
+    ] {
+        let (d, tune) = nylon(key, secs, rate);
+        v.push(make(name, rate, key, tune, None, d, false));
+    }
     v
 }
 

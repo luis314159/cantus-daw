@@ -321,8 +321,8 @@ pub fn track_profile(track: &crate::model::Track) -> PlayProfile {
 pub const EXEMPLAR_PROFILE_KEY: &str = "profile";
 
 /// The built-in sources that are plucked strings (`z{n}.gen`: Exemplar's `pluck_c2`, `_c4`,
-/// `_c6`).
-const PLUCK_GENS: [f32; 3] = [6.0, 7.0, 8.0];
+/// `_c6`, and round 48's `nylon_c2` … `_c6`).
+const PLUCK_GENS: [f32; 8] = [6.0, 7.0, 8.0, 22.0, 23.0, 24.0, 25.0, 26.0];
 
 /// The track's playing profile: from its instrument, and for a hosted one its map.
 pub fn profile_of(spec: &InstrumentSpec, map: Option<&TechMap>) -> PlayProfile {

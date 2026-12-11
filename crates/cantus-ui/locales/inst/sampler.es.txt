@@ -225,6 +225,11 @@ smp.gen.hat_open = Hi-hat abierto
 smp.gen.click = Clic de tecla
 smp.gen.organ = Órgano
 smp.gen.choir = Coro
+smp.gen.nylon_c2 = Nailon C2
+smp.gen.nylon_c3 = Nailon C3
+smp.gen.nylon_c4 = Nailon C4
+smp.gen.nylon_c5 = Nailon C5
+smp.gen.nylon_c6 = Nailon C6
 # Presets
 smp.preset.showcase = Multimuestra de muestra
 smp.preset.nylon = Cuerda de nailon

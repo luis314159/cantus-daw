@@ -225,6 +225,11 @@ smp.gen.hat_open = Open hat
 smp.gen.click = Key click
 smp.gen.organ = Organ
 smp.gen.choir = Choir
+smp.gen.nylon_c2 = Nylon C2
+smp.gen.nylon_c3 = Nylon C3
+smp.gen.nylon_c4 = Nylon C4
+smp.gen.nylon_c5 = Nylon C5
+smp.gen.nylon_c6 = Nylon C6
 # Presets
 smp.preset.showcase = Showcase multisample
 smp.preset.nylon = Nylon pluck
