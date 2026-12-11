@@ -633,7 +633,8 @@ pub fn knob_combos(
                             b.rect(r, Fill::Solid(pal.surface));
                             super::mixer::preview_knob(
                                 b,
-                                r.center(),
+                                // (r48:desk — the default's beside its mark.)
+                                r.center() + vec2(if c == default { 24.0 * s.k } else { 0.0 }, 0.0),
                                 s,
                                 16.0,
                                 super::mixer::PREVIEW_PAN,

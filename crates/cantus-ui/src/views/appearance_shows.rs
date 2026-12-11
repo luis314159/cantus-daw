@@ -1119,6 +1119,20 @@ pub fn fader(p: &Painter, r: Rect, s: &Style, cap: crate::kit::fader::FaderCap) 
         b.rect(r, Fill::Solid(pal.surface));
         let groove = Rect::from_center_size(r.center(), vec2(4.0 * k, r.height() - 8.0 * k));
         b.rrect(groove, 2.0 * k, Fill::Solid(pal.groove));
+        use crate::kit::fader::FaderCap;
+        if cap.desk_only() || cap == FaderCap::Metal {
+            // r48:desk — the desk's own designs as the desk draws them (their tiles were
+            // empty: `paint_chosen_cap` leaves them to the mixer).
+            let size = if cap == FaderCap::StudioLine {
+                vec2(24.0, 14.0)
+            } else {
+                vec2(20.0, 34.0)
+            };
+            let cr = b.snap_rect(Rect::from_center_size(r.center(), size * k));
+            let hue = crate::views::mixer::head::bright_band(s, rgb(STRIPS[2].1)).0;
+            let _ = crate::views::mixer::cap::paint(b, cr, &pal, pal.ink1, false, cap, Some(hue));
+            return;
+        }
         let rail = Rect::from_center_size(r.center(), vec2(40.0 * k, r.height() - 8.0 * k));
         let cr = crate::kit::fader::cap_rect(rail, s, 0.6);
         let _ = crate::kit::fader::paint_chosen_cap(b, cr, s, State::REST, cap);

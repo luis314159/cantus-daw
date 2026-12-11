@@ -48,11 +48,11 @@ kit.token.surface.text_selection = Selección de texto (en un campo)
 # ronda 37, acabado: el capuchón de los faders
 look.fader = Faders
 look.fader.tip = Capuchón del fader: cómo se ven los faders — el mezclador, los VCA y los mezcladores de los instrumentos (Clásico y Metal también los de las unidades)
-look.fader.note = Grafito lleva un índice de luz; Consola es cromo pulido; Estudio, un capuchón de consola del color de la pista; Lapislázuli, una piedra tallada en azul y oro. Clásico y Metal visten también los faders de las unidades.
+look.fader.note = Studio · línea, el predeterminado, es el de Estudio bajo y plano, con el color de la pista en una línea; Grafito lleva un índice de luz; Consola es cromo pulido; Estudio, un capuchón de consola del color de la pista; Lapislázuli, una piedra tallada en azul y oro. Clásico y Metal visten también los faders de las unidades.
 kit.fader.graphite = Grafito
 look.knob = Perillas de la mezcladora
 look.knob.tip = Perillas de la mezcladora: cómo se ven las perillas de paneo, ancho y envíos
-look.knob.note = El arco de Grafito brilla; Plateada es metal maquinado; Consola lleva una tapa del color de la pista; Lapislázuli es una piedra tallada en azul y oro; Plana es el arco y un punto.
+look.knob.note = El arco de Grafito brilla; Plateada es metal maquinado; Consola lleva una tapa del color de la pista; Lapislázuli es una piedra tallada en azul y oro; Esfera es lisa, con el acabado de Estilo de perilla.
 kit.knob.graphite = Grafito
 kit.knob.silver = Plateada
 kit.knob.console = Consola
