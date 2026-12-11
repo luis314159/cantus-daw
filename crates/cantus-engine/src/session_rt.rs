@@ -72,6 +72,9 @@ impl Processor {
             if s.frozen.is_some() || s.notes_only || s.fx_active() {
                 continue;
             }
+            if s.left_out.take(c.note.0) {
+                continue; // r48:motor — it never sounded (ADR 0188)
+            }
             s.note_off(c.pitch, c.note.0, c.release);
         }
     }

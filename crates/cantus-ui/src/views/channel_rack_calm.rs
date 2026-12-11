@@ -136,10 +136,15 @@ impl StepInk {
 pub(super) enum Figure {
     Graces(usize),
     Roll,
+    /// r48:motor — a note that repeats: its strikes.
+    Strikes(usize),
 }
 
 /// The figure of a note, if it carries one.
 pub(super) fn figure(n: &cantus_core::Note) -> Option<Figure> {
+    if let Some(k) = n.step.map(|p| usize::from(p.repeat)).filter(|k| *k > 1) {
+        return Some(Figure::Strikes(k)); // r48:motor
+    }
     let (id, _) = cantus_core::rudiment::of(n.tech.as_ref())?;
     Some(if id == tech::ROLL {
         Figure::Roll
@@ -216,8 +221,12 @@ pub(super) fn lit(
             }
             block(b, x.min(r.right() - 2.0 * px), r.right(), rad);
         }
-        Some(Figure::Roll) => {
-            let n = if r.width() >= 18.0 { 4 } else { 2 };
+        Some(f @ (Figure::Roll | Figure::Strikes(_))) => {
+            let most = if r.width() >= 18.0 { 4 } else { 2 };
+            let n = match f {
+                Figure::Strikes(k) => k.clamp(2, if r.width() >= 14.0 { 4 } else { most }),
+                _ => most,
+            };
             let gap = px.max(s.s(1.0));
             let w = (r.width() - gap * (n - 1) as f32) / n as f32;
             for i in 0..n {
@@ -226,6 +235,24 @@ pub(super) fn lit(
             }
         }
     }
+}
+
+/// r48:motor — a lit step that may not play (ADR 0188): a corner of its fill cut away at
+/// the top right, in the unlit step's colour.
+pub(super) fn notch(b: &mut Brush, r: Rect, level: f32, ink: &StepInk, s: &Style) {
+    let h = (r.height() * level.clamp(0.0, 1.0)).clamp(3.0f32.min(r.height()), r.height());
+    let top = b.snap(r.bottom() - h);
+    let cut = s.s(7.0).min(r.width() * 0.5);
+    let drop = cut.min(h);
+    // The cap's own round corner stays outside it.
+    let rad = round(r, s).min(drop);
+    let pts = [
+        pos2(r.right() - cut, top),
+        pos2(r.right() - rad, top),
+        pos2(r.right(), top + rad),
+        pos2(r.right(), top + drop),
+    ];
+    b.polygon(&pts, ink.off);
 }
 
 /// A channel's raised key: its face from the light to the foot, a lit top edge.

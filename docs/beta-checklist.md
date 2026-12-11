@@ -1746,6 +1746,23 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   raíz y otro Alt + clic vuelve. ¿Lo hallarías tú solo?
 - [ ] **Colores.** Ajustes ▸ Apariencia ▸ *Color de los pasos*: acento o el del canal, con tus canales.
 
+### Ronda 48 — cada paso con su probabilidad, repetición, paneo y tono (ADR 0188) <!-- r48:motor -->
+
+- [ ] **La probabilidad.** En el rack, Alt+clic en la tecla del hi-hat; en el carril, cambia
+  *Velocidad* por *Probabilidad* y baja tres pasos al 50 %. Reproduce el patrón en bucle: cada
+  vuelta suena distinta. Para y vuelve a reproducir: las vueltas se repiten en el mismo orden, y lo
+  que exportes es siempre la primera. **Dinos** si esperabas otra cosa al parar y reproducir.
+- [ ] **La repetición.** Un paso de hi-hat a ×3 y la caja a ×2: ¿suenan como redobles de verdad?
+  El paso se ve partido en bloques.
+- [ ] **El paneo.** Los pasos del hi-hat alternando izquierda y derecha. En un Tympanum modelado,
+  el paneo mueve la pieza entera desde ese golpe: ¿te suena natural?
+- [ ] **El tono fino.** Un paso del bajo a +30: se oye desafinado a propósito; deshaz con Ctrl+Z.
+- [ ] **Un plug-in tuyo.** Abre un instrumento CLAP o VST3 y prueba *Paneo* y *Tono fino*: Cantus
+  se los envía, pero cada producto decide si los obedece. **Por qué**: probado solo con instrumentos
+  simulados. Si el tuyo no los hace, *Expresión de nota* ▸ *Desactivada* los quita del menú.
+- [ ] **Lo que no se ofrece.** En un piano o un órgano, el menú del carril no trae *Paneo* ni
+  *Tono fino*, porque no los tocan. ¿Se entiende, o esperabas verlos?
+
 ### Ronda 48 — la rejilla de batería serena y el color de sus notas (ADR 0185) <!-- r48:drum -->
 
 - [ ] **Al lado de la lámina.** Abre un clip de una pista de Tympanum y compáralo con

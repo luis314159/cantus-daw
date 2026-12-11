@@ -50,6 +50,9 @@ use std::time::Instant;
 #[path = "processor_auto.rs"]
 mod auto;
 // The session on the audio thread: installs on the control grid (ADR 0076).
+/// The notes a track's chances leave out (ADR 0188). // r48:motor
+#[path = "graph/chance.rs"]
+pub(crate) mod chance;
 /// The graph's tasks: clustering, ranks, the serial hint.
 #[path = "graph/cluster.rs"]
 pub(crate) mod cluster;
@@ -1174,7 +1177,9 @@ pub(crate) fn look_ahead(
     let mut next = None;
     for ev in events.iter().skip(at + 1).take(LOOK_AHEAD) {
         if ev.is_on() {
-            if next.is_none() && ev.tick > on.tick {
+            // r48:motor — a note its chance leaves out of this pass is not the next.
+            let plays = || ev.step.is_none_or(|s| s.plays(transport.pass()));
+            if next.is_none() && ev.tick > on.tick && plays() {
                 next = Some(transport.samples_until(ev.tick.0 as f64));
             }
         } else if off.is_none() && ev.note == on.note && ev.pitch == on.pitch {
@@ -1202,6 +1207,8 @@ pub(crate) fn fire(slot: &mut TrackSlot, ev: &NoteEvent, ahead: Option<(u32, Opt
             tick: ev.tick.0,
             ordinal: ev.ordinal,
             sequenced: true,
+            pan: ev.step.map_or(0, |s| s.pan),   // r48:motor
+            fine: ev.step.map_or(0, |s| s.fine), // r48:motor
         };
         slot.drums.trigger(ev.pitch, ev.velocity, hit);
     } else if ev.is_on() {
@@ -1212,7 +1219,8 @@ pub(crate) fn fire(slot: &mut TrackSlot, ev: &NoteEvent, ahead: Option<(u32, Opt
         if let Some((len, next)) = ahead {
             slot.note_len(ev.pitch, ev.note.0, len, next); // r42 arcus-classical (ADR 0166)
         }
-        slot.note_on_seq(ev.pitch, ev.velocity, ev.note.0, ev.ordinal);
+        slot.note_on_step(ev.pitch, ev.velocity, ev.note.0, ev.ordinal, ev.step);
+    // r48:motor
     } else {
         slot.note_off(ev.pitch, ev.note.0, ev.release);
     }

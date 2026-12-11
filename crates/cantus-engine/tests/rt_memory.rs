@@ -4702,6 +4702,68 @@ fn articulated_notes_never_allocate() {
     );
 }
 
+/// r48:motor — notes with a chance, repeats, a pan and a fine pitch (ADR 0188) on the audio
+/// thread: Pulsus, an Exemplar, a Tympanum and a synth, looped so the draw changes, with
+/// three workers: not one allocation on the callback or a worker.
+#[test]
+fn notes_with_a_step_never_allocate() {
+    use cantus_core::note_step::NoteStep;
+    let mut p = Project::new("steps");
+    p.tempo_bpm = 120.0;
+    let mut sampler = NativeSpec::new(InstrumentKind::Sampler);
+    sampler.set("z0.gen", 1.0);
+    sampler.set("z0.mode", 2.0);
+    let mut kit = NativeSpec::new(InstrumentKind::AcousticDrums);
+    kit.set_text(
+        cantus_core::inst::tympanum::KIT_KEY,
+        Some("model:studio".into()),
+    )
+    .unwrap();
+    for inst in [
+        InstrumentSpec::Pulsus(PulsusParams::default()),
+        InstrumentSpec::Native(sampler),
+        InstrumentSpec::Native(kit),
+        InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Wavetable)),
+    ] {
+        let mut t = p.make_track("T");
+        t.instrument = inst;
+        let mut c = p.make_clip("line", Ticks::ZERO, Ticks::beats(4));
+        for i in 0..16i64 {
+            let mut n = p.make_note(Ticks(i * PPQ / 4), Ticks(PPQ / 5), 38, 90);
+            n.step = Some(NoteStep {
+                chance: 70,
+                repeat: 1 + (i % 4) as u8,
+                pan: (i * 12 - 96) as i8,
+                fine: (i * 10 - 80) as i8,
+            });
+            c.notes.push(n);
+        }
+        t.clips.push(c);
+        p.tracks.push(t);
+    }
+    p.loop_enabled = true;
+    p.loop_region = Some(LoopRegion {
+        start: Ticks::ZERO,
+        end: Ticks::beats(2),
+    });
+    let mut rig = Rig::with(Some(Workers::parallel(3)));
+    let snap = Snapshot::compile(&p, 1);
+    for unit in cantus_engine::inst::units_for(&snap, 48_000.0, |_, _| false) {
+        rig.tx.push(EngineMessage::AddInstrument(unit)).unwrap();
+    }
+    rig.snapshot(&p);
+    rig.tx.push(EngineMessage::Play).unwrap();
+    rig.play("warm", 20);
+    rig.allocations.clear();
+    rig.play("the steps", 800);
+    assert!(
+        rig.allocations.iter().all(|(_, n)| *n == 0),
+        "notes with a step allocated or freed: {:?} (the first: {} B)",
+        rig.allocations,
+        FIRST.with(|f| f.get())
+    );
+}
+
 /// r42 fix2-arcus — one Arcus run on the audio thread and the pool, for both tests below:
 /// two tracks of `tracks`' settings, each with a route from the mod wheel to the body's size
 /// and to its ring, playing a line whose notes carry their own articulations (a sustain up-bow,

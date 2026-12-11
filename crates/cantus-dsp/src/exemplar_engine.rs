@@ -123,6 +123,8 @@ impl Exemplar {
             start_skip_ms: 0.0,  // r42:strings-rec
             pending_pluck: None, // r45:roll
             last_key: None,      // r45:roll
+            pending_step: None,  // r48:motor
+            fine_up: false,      // r48:motor
         }
     }
 
@@ -168,6 +170,9 @@ impl Exemplar {
             if self.tune_up > 0.0 {
                 // r42:tuning — the highest key a tuning raises (guarded: the bits stay).
                 shift += self.tune_up * z.keytrack.max(0.0) / 100.0;
+            }
+            if self.fine_up {
+                shift += 1.0; // r48:motor — a note's fine pitch, at its highest (ADR 0188)
             }
             let ratio = src.rate / self.fs * crate::math::exp2(shift / 12.0);
             let reach = if ratio >= 2.0 {
@@ -364,6 +369,7 @@ impl Exemplar {
         let key = key.min(127);
         let (art, bow) = self.take_art(id); // r42:strings-rec
         let pluck = self.take_pluck(id); // r45:roll
+        let (pan, fine) = self.take_step(id); // r48:motor
         if self.in_switch_range(key) {
             self.keyswitch = key as i16;
             return;
@@ -408,6 +414,8 @@ impl Exemplar {
                     reached: 0.0,
                     layers: 0,
                     pluck, // r45:roll
+                    pan,   // r48:motor
+                    fine,  // r48:motor
                     ..Slot::default()
                 };
                 // r45:roll — a hammer-on, a pull-off or a slide ends the note it comes from:
@@ -428,8 +436,26 @@ impl Exemplar {
                 voice,
                 key: to,
                 id: to_id,
-            } => self.glide_slot(voice, to, to_id),
+            } => self.glide_slot(voice, to, to_id, (pan, fine)),
             _ => {}
+        }
+    }
+
+    /// r48:motor — the pan (−1…1) and fine pitch (semitones) of the note `id` that starts
+    /// next (ADR 0188). A note without them gets no call. No allocation.
+    pub fn note_step(&mut self, id: u64, pan: f32, fine: f32) {
+        self.pending_step = Some((id, pan, fine));
+        if fine > 0.0 && !self.fine_up {
+            self.fine_up = true;
+            self.publish_starts();
+        }
+    }
+
+    /// What was handed for note `id`, taken; nothing for any other.
+    fn take_step(&mut self, id: u64) -> (f32, f32) {
+        match self.pending_step.take() {
+            Some((i, pan, fine)) if i == id => (pan, fine),
+            _ => (0.0, 0.0),
         }
     }
 
@@ -495,7 +521,7 @@ impl Exemplar {
                 voice,
                 key: to,
                 id: to_id,
-            } => self.glide_slot(voice, to, to_id),
+            } => self.glide_slot(voice, to, to_id, (0.0, 0.0)),
             _ => {
                 // Held on by the pedal: the key-up release samples sound now.
                 if let Some(v) = mine {

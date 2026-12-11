@@ -179,6 +179,10 @@ pub(in crate::views::channel_rack) fn steps(
             let figure = figure(n).filter(|_| sc.caps.full());
             let level = n.velocity as f32 / 127.0;
             lit(b, r, level, muted, figure, ink(step), s);
+            // r48:motor — a step that may not play.
+            if sc.caps.full() && n.step.is_some_and(|p| p.chance < 100) {
+                notch(b, r, level, ink(step), s);
+            }
         }
     }
 }

@@ -151,7 +151,7 @@ pub struct ChannelRackView {
     /// The lane's bar under the pointer: its row and its step.
     lane_hover: Option<(usize, usize)>,
     /// The last bar a lane's drag set, and its value.
-    lane_last: Option<(usize, u8)>,
+    lane_last: Option<(usize, i32)>,
     /// The notes a lane's stroke edits, as its row had them when it was pressed.
     lane_pitch: Option<Option<Pitch>>, // r48:motor
     /// The melodic channels shown as steps in place of their notes.

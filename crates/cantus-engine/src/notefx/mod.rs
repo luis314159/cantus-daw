@@ -49,6 +49,8 @@ pub struct Msg {
     /// r42:strings-rec — a note-on's articulation (`NoteEvent::art`, ADR 0158): kept by the
     /// stages that move a note (`..m`), not by the notes an arpeggio makes.
     pub tech: Option<cantus_core::play_profile::NoteTech>, // r45:roll (was `art`, r42:strings-rec)
+    /// r48:motor — its pan and fine pitch (`NoteEvent::step`, ADR 0188), kept as `tech` is.
+    pub step: Option<cantus_core::note_step::StepPlay>,
 }
 
 impl Msg {
@@ -62,6 +64,7 @@ impl Msg {
             ordinal: 0,
             live: false,
             tech: None, // r45:roll
+            step: None, // r48:motor
         }
     }
 
@@ -75,6 +78,7 @@ impl Msg {
             ordinal: 0,
             live: false,
             tech: None, // r45:roll
+            step: None, // r48:motor
         }
     }
 }

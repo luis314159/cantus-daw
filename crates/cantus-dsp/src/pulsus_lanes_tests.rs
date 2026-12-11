@@ -87,6 +87,7 @@ fn drive(
                         tick: *tick,
                         ordinal: 0,
                         sequenced: true,
+                        ..Default::default()
                     },
                 );
             } else if *at > done && *at < end {

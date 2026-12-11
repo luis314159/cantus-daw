@@ -389,6 +389,10 @@ struct Slot {
     legato_out: bool,
     /// r45:roll — its plucked-string techniques (ADR 0171); none on every other note.
     pluck: art::Pluck,
+    /// r48:motor — the note's own pan (−1…1) and fine pitch in semitones (ADR 0188); 0 on
+    /// every note without them.
+    pan: f32,
+    fine: f32,
 }
 
 /// The sampler.
@@ -462,6 +466,10 @@ pub struct Exemplar {
     /// the key the last note started on (where a slide comes from).
     pending_pluck: Option<(u64, art::Pluck)>,
     last_key: Option<u8>,
+    /// r48:motor — the pan and fine pitch handed for the next note (ADR 0188), and whether
+    /// a note has come with one above its key (a streamed zone's reach).
+    pending_step: Option<(u64, f32, f32)>,
+    fine_up: bool,
 }
 
 /// The longest span one fork of the parallel render covers, in frames.

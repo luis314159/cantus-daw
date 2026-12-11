@@ -176,6 +176,15 @@ pub fn note_json(map: &TempoMap, clip: &Clip, n: &Note) -> Value {
     if let Some(t) = n.tech {
         v["tech"] = serde_json::to_value(t.words()).unwrap_or(Value::Null);
     }
+    // r48:motor — its chance, repeats, pan and fine pitch, where not an ordinary note's, as
+    // replace_notes and add_notes take them back (ADR 0188).
+    if let Some(s) = n.step {
+        for p in cantus_core::note_step::StepProp::ALL {
+            if s.get(p) != p.rest() {
+                v[super::tools_notes::step_field(p)] = json!(s.get(p));
+            }
+        }
+    }
     v
 }
 

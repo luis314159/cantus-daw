@@ -227,6 +227,10 @@ fn project_with(notes: Vec<Note>) -> (Project, crate::model::TrackId, crate::mod
     (p, t, cid)
 }
 
+fn compiled(p: &Project, t: crate::model::TrackId) -> Vec<compile::ExprEvent> {
+    compile::compile_track(p.track(t).unwrap(), &p.grooves, &p.tempo_map(), None)
+}
+
 #[test]
 fn the_stream_starts_at_the_note_on_and_stops_before_the_note_off() {
     let mut n = Note {
@@ -239,10 +243,11 @@ fn the_stream_starts_at_the_note_on_and_stops_before_the_note_off() {
         release: 0,
         expr: None,
         tech: None, // r45:roll
+        step: None, // r48:motor
     };
     n.expr = bend(&[(0, 0.0), (480, 2.0), (2000, 5.0)]).boxed();
     let (p, t, _) = project_with(vec![n]);
-    let ev = compile::compile_track(p.track(t).unwrap(), &p.grooves);
+    let ev = compiled(&p, t);
     assert_eq!(ev[0].tick, Ticks(960));
     assert_eq!(ev[0].value, 0.0);
     assert!(ev
@@ -259,7 +264,7 @@ fn the_stream_starts_at_the_note_on_and_stops_before_the_note_off() {
         expr: None,
         ..p.track(t).unwrap().clips[0].notes[0].clone()
     }]);
-    assert!(compile::compile_track(p.track(t).unwrap(), &p.grooves).is_empty());
+    assert!(compiled(&p, t).is_empty());
 }
 
 #[test]
@@ -274,6 +279,7 @@ fn the_command_sets_and_its_inverse_restores_exactly() {
         release: 0,
         expr: None,
         tech: None, // r45:roll
+        step: None, // r48:motor
     };
     let (mut p, t, c) = project_with(vec![n]);
     let before = p.clone();
@@ -324,6 +330,7 @@ fn a_note_without_expression_serialises_as_before() {
         release: 0,
         expr: None,
         tech: None, // r45:roll
+        step: None, // r48:motor
     };
     let s = serde_json::to_string(&n).unwrap();
     assert!(!s.contains("expr"), "{s}");

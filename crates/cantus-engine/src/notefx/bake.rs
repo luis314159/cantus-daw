@@ -22,6 +22,8 @@ pub struct BakedNote {
     /// arpeggio's own steps carry none): *Bake to notes* keeps it, so the baked clip plays
     /// as the chain did (r42 fix2-model, review 6).
     pub tech: Option<cantus_core::play_profile::NoteTech>, // r45:roll
+    /// Its pan and fine pitch (ADR 0188), as the chain passed them on. // r48:motor
+    pub step: Option<cantus_core::note_step::StepPlay>,
 }
 
 impl BakedNote {
@@ -53,24 +55,25 @@ pub fn bake_until(
         pos: t,
         tps: 1.0,
     };
-    // Open notes: (tag, pitch, start, velocity, articulation).
+    // Open notes: (tag, pitch, start, velocity, articulation, pan and pitch).
     type Open = Vec<(
         u64,
         u8,
         f64,
         u8,
         Option<cantus_core::play_profile::NoteTech>,
+        Option<cantus_core::note_step::StepPlay>, // r48:motor
     )>; // r45:roll
     let mut open: Open = Vec::new();
     let mut out: Vec<BakedNote> = Vec::new();
     let mut close = |t: f64, m: &Msg, open: &mut Open| {
         if m.on {
-            open.push((m.tag, m.pitch, t, m.velocity, m.tech));
+            open.push((m.tag, m.pitch, t, m.velocity, m.tech, m.step));
         } else if let Some(i) = open
             .iter()
             .position(|(tag, p, ..)| *tag == m.tag && *p == m.pitch)
         {
-            let (_, pitch, start, velocity, art) = open.remove(i);
+            let (_, pitch, start, velocity, art, step) = open.remove(i);
             let release = m.release;
             let s = start.round() as i64;
             let e = (t.round() as i64).max(s + 1);
@@ -81,6 +84,7 @@ pub fn bake_until(
                 velocity,
                 release,
                 tech: art,
+                step,
             });
         }
     };
@@ -101,6 +105,7 @@ pub fn bake_until(
             ordinal: e.ordinal,
             live: false,
             tech: e.tech, // r45:roll
+            step: e.step, // r48:motor
         };
         // What is due before this tick fires first; what is due on it, after every event on
         // it is in (the engine's order inside a sample).
@@ -139,7 +144,7 @@ pub fn bake_until(
     }
     // Whatever a chain never let go of ends there.
     let last = last.round() as i64;
-    for (_, pitch, start, velocity, art) in std::mem::take(&mut open) {
+    for (_, pitch, start, velocity, art, step) in std::mem::take(&mut open) {
         let s = start.round() as i64;
         if s >= last {
             continue;
@@ -151,6 +156,7 @@ pub fn bake_until(
             velocity,
             release: 0,
             tech: art,
+            step,
         });
     }
     out.sort_by_key(|n| (n.start, n.pitch, n.length));

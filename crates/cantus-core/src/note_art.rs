@@ -273,6 +273,7 @@ mod tests {
             ordinal: 0,
             release: 0,
             tech: art.map(NoteTech::from_art), // r45:roll
+            step: None,                        // r48:motor
         };
         [e(on, 100, art), e(off, 0, None)]
     }

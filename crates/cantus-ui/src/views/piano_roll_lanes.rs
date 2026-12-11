@@ -17,6 +17,7 @@ use crate::kit::hint::{self, Caps};
 use crate::kit::text::{self, Role, Text};
 use crate::kit::{self, Brush, Fill, Style};
 use cantus_core::clip_lanes::{ClipLane, LaneKind, MAX_CC, NAMED};
+use cantus_core::note_step::StepProp;
 use cantus_core::{Clip, ClipId, Command, TrackId};
 use egui::{pos2, vec2, Align2, Rect, Sense, Ui};
 
@@ -39,6 +40,8 @@ pub enum LaneRow {
     Expr(cantus_core::model::note_expr::ExprKind),
     /// r42:strings-rec — the notes' articulation and bow (ADR 0158, `piano_roll_art.rs`).
     Art,
+    /// r48:motor — the notes' chance, repeats, pan or fine pitch (ADR 0188).
+    Step(StepProp),
 }
 
 /// How a controller lane is drawn on.
@@ -117,6 +120,11 @@ pub struct LanesView {
     /// r48:drum (ADR 0185) — the kit's grid is the calm rows': the cells beside the lanes say
     /// which row they edit and hold the hi-hat's scale.
     pub calm: bool,
+    /// r48:motor (ADR 0188) — the rows of the notes' chance, repeats, pan and fine pitch
+    /// shown; which of them the instrument plays; a stroke in one under way.
+    pub step: [bool; 4],
+    pub plays: [bool; 4],
+    pub(super) step_drag: Option<super::step::Stroke>,
 }
 
 impl Default for LanesView {
@@ -136,6 +144,9 @@ impl Default for LanesView {
             art: false,  // r42:strings-rec
             kit: false,  // r47:drummer
             calm: false, // r48:drum
+            step: [false; 4],
+            plays: [true; 4],
+            step_drag: None,
         }
     }
 }
@@ -170,6 +181,11 @@ pub fn rows(v: &LanesView, clip: &Clip) -> Vec<LaneRow> {
     }
     if v.art {
         out.push(LaneRow::Art); // r42:strings-rec
+    }
+    for (i, p) in StepProp::ALL.into_iter().enumerate() {
+        if v.step[i] && v.plays[i] {
+            out.push(LaneRow::Step(p)); // r48:motor
+        }
     }
     for (k, on) in cantus_core::model::note_expr::ExprKind::ALL
         .iter()
@@ -241,7 +257,13 @@ fn row_name(row: LaneRow, kit: bool) -> String {
         LaneRow::Ctl(k) => lane_name(k),
         LaneRow::Expr(k) => t(k.key()),
         LaneRow::Art => t("roll.lane.tech"), // r45:roll (r42:strings-rec): the techniques
+        LaneRow::Step(p) => t(step_key(p)),
     }
+}
+
+/// r48:motor — a step property's name: the rack's (ADR 0188).
+fn step_key(p: StepProp) -> &'static str {
+    crate::views::channel_rack::lane::prop_key(p)
 }
 
 /// Where a cell's parts go: its name on top, the × (a lane) or the + (the velocity row) at
@@ -309,6 +331,7 @@ fn calm_parts(cell: Rect, row: LaneRow, s: &Style) -> CellParts {
     let (action, tools) = match row {
         LaneRow::Velocity => (Some(at(cell.right() - s.s(16.0))), None),
         LaneRow::Release | LaneRow::Art => (None, None),
+        LaneRow::Step(_) => (Some(at(cell.right() - s.s(16.0))), None),
         LaneRow::Ctl(_) | LaneRow::Expr(_) => (Some(nth(3)), Some([nth(0), nth(1), nth(2)])),
     };
     let fits = cell.height() >= s.s(26.0);
@@ -439,6 +462,14 @@ pub fn cell_input(
                         app.piano_roll.lanes.expr[kind as usize] = false;
                     }
                 }
+                LaneRow::Step(p) => {
+                    if resp.hovered() {
+                        hint::set_text(ui.ctx(), &t("rack_look.lane.hide"), "", Caps::NONE);
+                    }
+                    if resp.clicked() {
+                        app.piano_roll.lanes.step[p as usize] = false;
+                    }
+                }
                 LaneRow::Release | LaneRow::Art => {} // r42:strings-rec
             }
         }
@@ -476,6 +507,7 @@ fn row_hint(row: LaneRow) -> &'static str {
         LaneRow::Ctl(_) => "automodes.lane.ctl_tip",
         LaneRow::Expr(_) => "mpe.lane.tip",
         LaneRow::Art => "art.lane_tip", // r42:strings-rec
+        LaneRow::Step(_) => "rack_look.lane.roll_tip",
     }
 }
 
@@ -559,6 +591,10 @@ fn add_menu(app: &mut CantusApp, ui: &mut Ui, resp: &egui::Response, track: Trac
             let v = &mut app.piano_roll.lanes; // r42:strings-rec
             v.art = !v.art;
         }
+        Some(Pick::Step(i)) => {
+            let v = &mut app.piano_roll.lanes; // r48:motor
+            v.step[i] = !v.step[i];
+        }
         Some(Pick::Follow) => {
             let v = &mut app.piano_roll.lanes;
             v.follow = !v.follow;
@@ -579,6 +615,8 @@ fn add_menu(app: &mut CantusApp, ui: &mut Ui, resp: &egui::Response, track: Trac
 enum Pick {
     Release,
     Art, // r42:strings-rec
+    /// r48:motor — a row of the notes' steps, by property.
+    Step(usize),
     Follow,
     Page(Option<u8>),
     Lane(LaneKind),
@@ -638,6 +676,13 @@ fn menu_items(v: &LanesView, have: &[LaneKind], page: Option<u8>) -> (Vec<Row>, 
                 false,
                 Some(Pick::Release),
             );
+            // r48:motor — the notes' chance, repeats, pan and fine pitch: the ones played.
+            for (i, p) in StepProp::ALL.into_iter().enumerate() {
+                if v.plays[i] {
+                    let on = if v.step[i] { Check::On } else { Check::Off };
+                    push(t(step_key(p)), on, false, false, Some(Pick::Step(i)));
+                }
+            }
             // r42:strings-rec — the notes' articulation and bow (ADR 0158).
             push(
                 t("roll.lane.tech"), // r45:roll

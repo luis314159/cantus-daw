@@ -1138,6 +1138,7 @@ fn clipboard_paste_notes(rng: &mut Lcg, project: &mut Project) -> Command {
             release: 0,
             expr: None, // r33:mpe,
             tech: None,
+            step: None, // r48:motor
         })
         .collect();
     // Release velocities (ADR 0068), from what was drawn: the main stream is as it was.
@@ -10573,4 +10574,142 @@ fn recorder_takes_undo_and_redo_among_the_others() {
         applied > 300 && refused > 40 && frozen > 200,
         "applied {applied}, refused {refused}, steps with a frozen sound {frozen}"
     );
+}
+
+// --- r48:motor — a note's step: its chance, repeats, pan and fine pitch (ADR 0188, schema 104)
+/// Kinds of [`round48_step_command`]: 0 a selection's property set, 1 one put back to its
+/// default, 2 a whole step, 3 refused (out of range, a note twice, a note not there).
+const STEP_KINDS: usize = 4;
+
+fn round48_step_command(rng: &mut Lcg, project: &Project) -> Option<(usize, Command)> {
+    use cantus_core::note_step::{command_for, NoteStep, StepProp};
+    let clips: Vec<(TrackId, ClipId)> = project
+        .tracks
+        .iter()
+        .flat_map(|t| t.clips.iter().map(move |c| (t, c)))
+        .filter(|(_, c)| !c.notes.is_empty())
+        .map(|(t, c)| (t.id, c.id))
+        .collect();
+    if clips.is_empty() {
+        return None;
+    }
+    let (track, clip) = clips[rng.below(clips.len() as u64) as usize];
+    let ids: Vec<NoteId> = project
+        .track(track)?
+        .clip(clip)?
+        .notes
+        .iter()
+        .map(|n| n.id)
+        .filter(|_| rng.below(2) == 0)
+        .collect();
+    let prop = StepProp::ALL[rng.below(4) as usize];
+    let (lo, hi) = prop.range();
+    let value = lo + rng.below((hi - lo) as u64 + 1) as i32;
+    let of = |v: i32| -> Vec<(NoteId, i32)> { ids.iter().map(|id| (*id, v)).collect() };
+    match rng.below(8) {
+        0..=3 => Some((0, command_for(project, track, clip, prop, &of(value))?)),
+        4 => Some((
+            1,
+            command_for(project, track, clip, prop, &of(prop.rest()))?,
+        )),
+        5 if !ids.is_empty() => {
+            let s = NoteStep {
+                chance: rng.below(101) as u8,
+                repeat: 1 + rng.below(8) as u8,
+                pan: (rng.below(201) as i32 - 100) as i8,
+                fine: 0,
+            }
+            .clamped();
+            Some((
+                2,
+                Command::SetNoteSteps {
+                    track,
+                    clip,
+                    prop,
+                    steps: ids.iter().map(|id| (*id, Some(s))).collect(),
+                },
+            ))
+        }
+        _ => {
+            let id = *ids.first()?;
+            let bad = NoteStep {
+                repeat: 0,
+                ..NoteStep::PLAIN
+            };
+            let steps = match rng.below(3) {
+                0 => vec![(id, Some(bad))],
+                1 => vec![(id, None), (id, None)],
+                _ => vec![(id, None), (NoteId(u64::MAX - 7), None)],
+            };
+            Some((
+                3,
+                Command::SetNoteSteps {
+                    track,
+                    clip,
+                    prop,
+                    steps,
+                },
+            ))
+        }
+    }
+}
+
+/// Steps set among the other commands: undo all restores the start, redo all the end; a
+/// step that says nothing is never kept; each kind applied, the bad ones refused.
+#[test]
+fn note_steps_undo_and_redo_among_the_others() {
+    let mut done = [[0usize; 2]; STEP_KINDS];
+    let mut frozen = 0usize;
+    for seed in 1..=40u64 {
+        let mut rng = Lcg(seed.wrapping_mul(0x5D2B_9A31).wrapping_add(48));
+        let mut srng = Lcg(seed.wrapping_mul(0x1F83_D9AB).wrapping_add(188));
+        let mut zrng = Lcg(seed.wrapping_mul(0x2545_F491).wrapping_add(188));
+        let mut bus = CommandBus::default();
+        let start = bus.project().clone();
+        for _ in 0..100 {
+            frozen += usize::from(side_freeze_step(&mut zrng, &mut bus, seed));
+            let mut scratch = bus.project().clone();
+            let step = if srng.below(2) == 0 {
+                round48_step_command(&mut srng, &scratch)
+            } else {
+                None
+            };
+            let (k, cmd) = match step {
+                Some((k, c)) => (Some(k), c),
+                None => (None, random_command(&mut rng, &mut scratch)),
+            };
+            bus.reserve_ids(scratch.next_id);
+            let ok = side_execute(&mut bus, cmd, Origin::User, seed);
+            if let Some(k) = k {
+                done[k][usize::from(!ok)] += 1;
+            }
+            let steps = || {
+                let p = bus.project();
+                let notes = p.tracks.iter().flat_map(|t| &t.clips);
+                notes.flat_map(|c| &c.notes).filter_map(|n| n.step)
+            };
+            assert!(
+                steps().all(|s| s.is_valid() && s.stored().is_some()),
+                "seed {seed}: a step that is not valid, or says nothing"
+            );
+        }
+        let mut end = bus.project().clone();
+        while bus.undo().is_some() {}
+        let stuck = bus.undo_label_key().map(str::to_owned);
+        let mut back = bus.project().clone();
+        back.next_id = start.next_id;
+        assert_eq!(back, start, "seed {seed}: undo all (stuck at {stuck:?})");
+        while bus.redo().is_some() {}
+        let mut again = bus.project().clone();
+        again.next_id = 0;
+        end.next_id = 0;
+        assert_eq!(again, end, "seed {seed}: redo all");
+    }
+    assert!(
+        done[..STEP_KINDS - 1].iter().all(|k| k[0] > 0)
+            && done[STEP_KINDS - 1][0] == 0
+            && done[STEP_KINDS - 1][1] > 0,
+        "round 48's step commands never applied or never refused: {done:?}"
+    );
+    assert!(frozen > 200, "steps with a frozen sound: {frozen}");
 }

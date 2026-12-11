@@ -206,6 +206,9 @@ pub struct RecEngine {
     /// Per piece: cents and the damping's envelope fall per frame (1: none).
     pub piece_cents: [f32; MAX_PIECES],
     pub piece_env_k: [f32; MAX_PIECES],
+    /// r48:motor — the next strike's own pan (−1…1) and fine pitch (semitones, ADR 0188),
+    /// taken by it.
+    pub own: (f32, f32),
     /// The pedal (CC4) 0 … 1, once one has arrived.
     pedal: Option<f32>,
     counter: u64,
@@ -244,6 +247,7 @@ impl RecEngine {
             chick: true,
             cells: Box::new([[1.0; MAX_MICS]; MAX_PIECES]),
             piece_cents: [0.0; MAX_PIECES],
+            own: (0.0, 0.0), // r48:motor
             piece_env_k: [1.0; MAX_PIECES],
             pedal: None,
             counter: 0,

@@ -41,6 +41,9 @@ pub struct NoteEvent {
     /// which plays exactly as before. Not part of the events' order (sorted by tick, off
     /// before on, pitch, voice tag).
     pub tech: Option<crate::play_profile::NoteTech>, // r45:roll
+    /// r48:motor — its chance, pan and fine pitch (ADR 0188), on the note-on and its
+    /// note-off alike; `None` on every note with none of them.
+    pub step: Option<crate::note_step::StepPlay>, // r48:motor
 }
 
 impl NoteEvent {
@@ -543,7 +546,12 @@ impl Snapshot {
                 control_kinds: Vec::new(),
                 control_rest: crate::drumfeel::hat_rest(t, crate::drumfeel::feel_of(project, t.id)), // r47:drummer
                 live_hat: crate::drumfeel::live_hat(t, crate::drumfeel::feel_of(project, t.id)), // r47:drummer
-                expr: crate::model::note_expr::compile::compile_track(t, &project.grooves), // r33:mpe
+                expr: crate::model::note_expr::compile::compile_track(
+                    t,
+                    &project.grooves,
+                    &tempo,                                  // r48:motor
+                    crate::drumfeel::feel_of(project, t.id), // r48:motor
+                ), // r33:mpe
                 lane_count: t.instrument.lanes().count(),
                 samples: Vec::new(),
                 assets: Vec::new(),
@@ -1039,7 +1047,6 @@ fn compile_events(
             if n.muted {
                 continue;
             }
-            let tag = n.id;
             if muted_pads
                 .as_ref()
                 .is_some_and(|pads| pads.contains(&n.pitch))
@@ -1051,73 +1058,82 @@ fn compile_events(
             // once (`Clip::timeline_positions`).
             clip.timeline_positions(n.start, &mut at);
             for heard_at in at.iter().copied() {
-                let (on, velocity, length) =
-                    crate::groove::heard(groove, clip, heard_at, n.velocity, n.length);
-                // r47:drummer — the row's own swing and humanise (none: nothing moves), and
-                // how far they pulled the note early (a stroke keeps where it was written).
-                let nominal = on;
-                let (on, velocity) = crate::drumfeel::felt(feel, tempo, n, heard_at, on, velocity);
-                let pull = nominal - on;
-                // A note never sounds past the clip, nor past the start of the next
-                // repetition — otherwise a looped clip would stack its own tails.
-                let mut limit = clip.end();
-                if let Some(period) = clip.period() {
-                    limit = limit.min(heard_at + period);
+                let step = crate::note_step::play_of(n, heard_at); // r48:motor
+                                                                   // r48:motor — its strikes: the note itself, or the equal parts it repeats in.
+                for (k, rel, written_len) in crate::note_step::strikes(n.step, n.length) {
+                    let tag = crate::note_step::strike_tag(n.id, k);
+                    let strike_at = heard_at + rel;
+                    let (on, velocity, length) =
+                        crate::groove::heard(groove, clip, strike_at, n.velocity, written_len);
+                    // r47:drummer — the row's own swing and humanise (none: nothing moves), and
+                    // how far they pulled the note early (a stroke keeps where it was written).
+                    let nominal = on;
+                    let (on, velocity) =
+                        crate::drumfeel::felt(feel, tempo, n, strike_at, on, velocity);
+                    let pull = nominal - on;
+                    // A note never sounds past the clip, nor past the start of the next
+                    // repetition — otherwise a looped clip would stack its own tails.
+                    let mut limit = clip.end();
+                    if let Some(period) = clip.period() {
+                        limit = limit.min(heard_at + period);
+                    }
+                    if (on + length).min(limit) <= on {
+                        continue;
+                    }
+                    // r47:drummer — a rudiment's strokes (any other note: itself, untouched).
+                    let mut stroke = |at: Ticks,
+                                      pitch: crate::model::Pitch,
+                                      velocity: u8,
+                                      tag: NoteId,
+                                      len: Ticks,
+                                      tech: Option<crate::play_profile::NoteTech>,
+                                      at_written: Ticks| {
+                        let off = (at + len).min(limit);
+                        if off <= at {
+                            return;
+                        }
+                        events.push(NoteEvent {
+                            tick: at,
+                            pitch,
+                            velocity: velocity.max(1),
+                            note: tag,
+                            ordinal: 0,
+                            release: 0,
+                            tech, // r45:roll
+                            step, // r48:motor
+                        });
+                        events.push(NoteEvent {
+                            tick: off,
+                            pitch,
+                            velocity: 0,
+                            note: tag,
+                            ordinal: 0,
+                            release: n.release,
+                            tech: None, // r45:roll
+                            step,       // r48:motor
+                        });
+                        if let Some(from) = from.as_mut() {
+                            from.extend([clip.id.0, clip.id.0]);
+                        }
+                        if let Some(direct) = direct.as_mut() {
+                            direct.extend([clip.skip_note_fx; 2]);
+                        }
+                        if let Some(w) = written.as_mut() {
+                            w.extend([at_written + pull; 2]); // r47:drummer
+                        }
+                    };
+                    crate::rudiment::play::play(
+                        &player,
+                        tempo,
+                        on,
+                        n.pitch,
+                        velocity,
+                        length,
+                        tag,
+                        n.tech,
+                        &mut stroke,
+                    );
                 }
-                if (on + length).min(limit) <= on {
-                    continue;
-                }
-                // r47:drummer — a rudiment's strokes (any other note: itself, untouched).
-                let mut stroke = |at: Ticks,
-                                  pitch: crate::model::Pitch,
-                                  velocity: u8,
-                                  tag: NoteId,
-                                  len: Ticks,
-                                  tech: Option<crate::play_profile::NoteTech>,
-                                  at_written: Ticks| {
-                    let off = (at + len).min(limit);
-                    if off <= at {
-                        return;
-                    }
-                    events.push(NoteEvent {
-                        tick: at,
-                        pitch,
-                        velocity: velocity.max(1),
-                        note: tag,
-                        ordinal: 0,
-                        release: 0,
-                        tech, // r45:roll
-                    });
-                    events.push(NoteEvent {
-                        tick: off,
-                        pitch,
-                        velocity: 0,
-                        note: tag,
-                        ordinal: 0,
-                        release: n.release,
-                        tech: None, // r45:roll
-                    });
-                    if let Some(from) = from.as_mut() {
-                        from.extend([clip.id.0, clip.id.0]);
-                    }
-                    if let Some(direct) = direct.as_mut() {
-                        direct.extend([clip.skip_note_fx; 2]);
-                    }
-                    if let Some(w) = written.as_mut() {
-                        w.extend([at_written + pull; 2]); // r47:drummer
-                    }
-                };
-                crate::rudiment::play::play(
-                    &player,
-                    tempo,
-                    on,
-                    n.pitch,
-                    velocity,
-                    length,
-                    tag,
-                    n.tech,
-                    &mut stroke,
-                );
             }
         }
     }

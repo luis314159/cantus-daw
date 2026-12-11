@@ -597,6 +597,7 @@ fn new_note(n: &RecordedNote, content: Ticks, tid: TrackId, ids: Ids) -> Note {
         release: n.release.min(127),
         expr: n.expr.clone(),                                    // r33:mpe,
         tech: n.tech.filter(|(t, _)| *t == tid).map(|(_, q)| q), // r45:roll-views — chosen live (ADR 0172)
+        step: None,                                              // r48:motor
     }
 }
 

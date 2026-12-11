@@ -254,6 +254,10 @@ pub struct Hit {
     pub ordinal: u32,
     /// From the sequencer (reproducible), as opposed to a key pressed live.
     pub sequenced: bool,
+    /// r48:motor — the note's own pan (−100…100, added to its pad's) and fine pitch (cents,
+    /// ADR 0188). Both 0 touch nothing.
+    pub pan: i8,
+    pub fine: i8,
 }
 
 /// One pad's sound. Mirrored from `cantus_core::DrumPad` by the engine
@@ -782,6 +786,11 @@ impl Pulsus {
         (0..self.pad_count).find(|i| self.pitches[*i] == pitch)
     }
 
+    /// r48:motor — the bus of the pad on `pitch` (a Tympanum pad's piece).
+    pub fn bus_of(&self, pitch: u8) -> Option<u8> {
+        self.pad_of(pitch).map(|i| self.pads[i].bus)
+    }
+
     /// The openness a hit on `pitch` would strike with now (the pedal's for a hi-hat pad,
     /// else the pad's own): what Tympanum's hybrid voice chooses a hat's state by.
     /// r40:drums-hyb
@@ -823,7 +832,14 @@ impl Pulsus {
         let counter = self.counter;
         self.hits[pad] = self.hits[pad].wrapping_add(1);
         let legacy_hit = self.hits[pad];
-        let s = self.pads[pad];
+        let mut s = self.pads[pad];
+        // r48:motor — the note's own pan and pitch (ADR 0188).
+        if hit.pan != 0 {
+            s.pan = (s.pan + f32::from(hit.pan) / 100.0).clamp(-1.0, 1.0);
+        }
+        if hit.fine != 0 {
+            s.tune += f32::from(hit.fine) / 100.0;
+        }
         // The choke runs before the voice is allocated, so a pad can cut its own earlier
         // hit and then take the voice it freed. Each choked voice fades over its own
         // pad's time (Pulsus I's 4 ms unless the pad says otherwise).

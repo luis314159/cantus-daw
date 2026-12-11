@@ -79,6 +79,7 @@ impl Exemplar {
         // one's (before, the 12-TET interval: both missed by the offsets' difference).
         let tuned = |k: u8| k as f64 + f64::from(crate::tuning::at(&self.tuning, k));
         let d = tuned(self.slots[to].key) - tuned(self.slots[from].key);
+        let df = f64::from(self.slots[to].fine - self.slots[from].fine); // r48:motor
         let scale = (1.0 + d.abs() / 12.0).min(2.0) as f32;
         let ms = self.fs / 1000.0;
         let xf = (self.globals.legato_xf_ms.max(0.0) * scale * ms).max(1.0);
@@ -91,7 +92,10 @@ impl Exemplar {
             if !active || (slot != to && slot != from) {
                 continue;
             }
-            let dk = d * self.zones[zone].keytrack as f64 / 100.0;
+            let mut dk = d * self.zones[zone].keytrack as f64 / 100.0;
+            if df != 0.0 {
+                dk += df; // r48:motor
+            }
             let l = &mut self.layers[i];
             if slot == to {
                 // In from silence, from the old pitch.

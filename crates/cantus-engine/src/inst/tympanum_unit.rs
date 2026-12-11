@@ -646,6 +646,13 @@ impl InstrumentUnit for Unit {
         true
     }
 
+    /// r48:motor — the note's pan and fine pitch (ADR 0188): every stroke of its figure has
+    /// them.
+    fn note_step(&mut self, id: u64, pan: f32, fine: f32) -> bool {
+        self.next = Some(Struck { id, pan, fine });
+        true
+    }
+
     fn note_on(&mut self, note: NoteOn) {
         self.feel(note.key, note.velocity_u8(), note.id, None);
     }
@@ -659,7 +666,7 @@ impl InstrumentUnit for Unit {
         if self.figures[key as usize & 127] == Figure::Roll {
             let mut i = 0;
             while i < self.n_pending {
-                if self.pending[i].id == id {
+                if self.pending[i].note.id == id {
                     self.pending[i] = self.pending[self.n_pending - 1];
                     self.n_pending -= 1;
                 } else {

@@ -83,6 +83,11 @@ pub struct Note {
     /// without one — lets the instrument decide, and is not written. // r45:roll
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tech: Option<crate::play_profile::NoteTech>, // r45:roll
+    /// How it plays as a step (schema 104, ADR 0188): its chance, its repeats, its voice's
+    /// pan and its fine pitch. `None` — all four at their defaults — plays as before and is
+    /// not written. // r48:motor
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<crate::note_step::NoteStep>, // r48:motor
 }
 
 impl Note {
@@ -1993,6 +1998,7 @@ impl Project {
             release: 0,
             expr: None,
             tech: None, // r45:roll
+            step: None, // r48:motor
         }
     }
 }

@@ -356,6 +356,11 @@ impl Processor {
                 if self.transport.samples_until(ev.tick.0 as f64) != 0 {
                     break;
                 }
+                // r48:motor — a note its chance leaves out of this pass (ADR 0188).
+                if !s.left_out.plays(ev, self.transport.pass()) {
+                    s.next_event += 1;
+                    continue;
+                }
                 // Through its note effects (ADR 0069), unless baked: what they sound at once
                 // is played and heard before the wrap lets everything go.
                 if s.fx_active() && !t.direct.get(s.next_event).copied().unwrap_or(false) {

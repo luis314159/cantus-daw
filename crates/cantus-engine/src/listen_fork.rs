@@ -43,6 +43,7 @@ fn fork_track(s: &TrackSlot) -> Option<TrackSlot> {
         next_event: s.next_event,
         next_control: s.next_control,
         next_expr: s.next_expr,
+        left_out: s.left_out, // r48:motor
         gain: s.gain,
         pan: s.pan,
         audible: s.audible,

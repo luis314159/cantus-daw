@@ -1,5 +1,6 @@
 //! A lane under a row of the rack (round 48, ADR 0187; idea RB1): a bar a lit step, drawn
-//! and dragged in place — the steps' velocity, or their release. Alt+click on a key opens
+//! and dragged in place — the steps' velocity or release, or (r48:motor, ADR 0188) their
+//! chance, repeats, pan and fine pitch. Alt+click on a key opens
 //! it and closes it (so does the arrow on the key under the pointer); several rows may have
 //! theirs open at once. A lane is how the rack is being looked at, not the song's: it is
 //! not saved.
@@ -12,7 +13,8 @@ use crate::kit::hint::{self, Caps};
 use crate::kit::menu::{Check, Item};
 use crate::kit::text::{self, Elide, Policy, Role, Src, Text};
 use crate::kit::{self, Brush, Fill, Style};
-use cantus_core::{Command, MergeKey, Note, Pitch, Ticks, TrackId};
+use cantus_core::note_step::{self, StepProp};
+use cantus_core::{Command, MergeKey, Note, Pitch, Project, Ticks, TrackId};
 use egui::{pos2, vec2, Align2, PointerButton, Rect, Sense};
 
 /// A lane's height at 100 %.
@@ -22,7 +24,7 @@ const BASE: f32 = 33.0;
 const TALL: f32 = 26.0;
 const BAR: f32 = 10.0;
 /// The velocity a step is drawn at by hand: what a bar shows no number for.
-const VELOCITY: u8 = 100;
+const VELOCITY: i32 = 100;
 /// The most steps on screen at once.
 const MOST: usize = 2048;
 
@@ -31,33 +33,151 @@ const MOST: usize = 2048;
 pub enum Kind {
     #[default]
     Velocity,
+    /// r48:motor — its chance, its repeats, its pan or its fine pitch.
+    Step(StepProp),
     Release,
 }
 
 impl Kind {
-    pub const ALL: [Kind; 2] = [Kind::Velocity, Kind::Release];
+    pub const ALL: [Kind; 6] = [
+        Kind::Velocity,
+        Kind::Step(StepProp::Chance),
+        Kind::Step(StepProp::Repeat),
+        Kind::Step(StepProp::Pan),
+        Kind::Step(StepProp::Fine),
+        Kind::Release,
+    ];
 
     pub fn name_key(self) -> &'static str {
         match self {
             Kind::Velocity => "rack_look.lane.velocity",
+            Kind::Step(p) => prop_key(p),
             Kind::Release => "rack_look.lane.release",
         }
     }
 
-    fn of(self, n: &Note) -> u8 {
+    /// Whether a track's instrument plays it: the ones its chooser offers.
+    pub fn plays_on(self, project: &Project, track: TrackId) -> bool {
         match self {
-            Kind::Velocity => n.velocity,
-            Kind::Release => n.release,
+            Kind::Step(p) => project.track(track).is_some_and(|t| p.plays_on(project, t)),
+            _ => true,
+        }
+    }
+
+    fn of(self, n: &Note) -> i32 {
+        match self {
+            Kind::Velocity => i32::from(n.velocity),
+            Kind::Step(p) => n.step.unwrap_or_default().get(p),
+            Kind::Release => i32::from(n.release),
         }
     }
 
     /// What a note drawn by hand has.
-    fn default_value(self) -> u8 {
+    fn default_value(self) -> i32 {
         match self {
             Kind::Velocity => VELOCITY,
+            Kind::Step(p) => p.rest(),
             Kind::Release => 0,
         }
     }
+
+    /// The least and the most it is drawn at.
+    fn range(self) -> (i32, i32) {
+        match self {
+            Kind::Velocity => (1, 127),
+            Kind::Step(p) => p.range(),
+            Kind::Release => (0, 127),
+        }
+    }
+
+    /// Two-sided: its bars stand on the lane's middle.
+    fn centred(self) -> bool {
+        self.range().0 < 0
+    }
+
+    /// How far up the lane a value is (a two-sided one's rest is half way).
+    fn level(self, v: i32) -> f32 {
+        let hi = self.range().1 as f32;
+        if self.centred() {
+            0.5 + 0.5 * v as f32 / hi
+        } else {
+            v as f32 / hi
+        }
+    }
+
+    /// The value at a height of the lane; a two-sided one's middle catches.
+    fn at(self, level: f32) -> i32 {
+        let (lo, hi) = self.range();
+        let v = if self.centred() {
+            let v = (2.0 * level - 1.0) * hi as f32;
+            if v.abs() < 5.0 {
+                0.0
+            } else {
+                v
+            }
+        } else {
+            level * hi as f32
+        };
+        (v.round() as i32).clamp(lo, hi)
+    }
+
+    /// Whether a bar is drawn full: a step as loud as a fresh one or more, sure to play,
+    /// or changed at all.
+    fn full(self, v: i32) -> bool {
+        match self {
+            Kind::Velocity | Kind::Release => v >= VELOCITY,
+            Kind::Step(StepProp::Chance) => v >= 100,
+            Kind::Step(p) => v != p.rest(),
+        }
+    }
+
+    /// Which of two notes of a step its bar shows: the loudest; of the rest, the one
+    /// further from an ordinary note.
+    fn shows(self, a: i32, b: i32) -> i32 {
+        match self {
+            Kind::Step(p) if (b - p.rest()).abs() > (a - p.rest()).abs() => b,
+            Kind::Step(_) => a,
+            _ => a.max(b),
+        }
+    }
+
+    /// A value as its bar says it: `100`, `60 %`, `×3`, `I40`, `+12`.
+    fn words(self, v: i32, out: &mut String) {
+        use std::fmt::Write as _;
+        out.clear();
+        let _ = match self {
+            Kind::Velocity | Kind::Release => write!(out, "{v}"),
+            Kind::Step(p) => {
+                step_words(p, v, out);
+                Ok(())
+            }
+        };
+    }
+}
+
+/// A step property's name in a lane.
+pub(in crate::views) fn prop_key(p: StepProp) -> &'static str {
+    match p {
+        StepProp::Chance => "rack_look.lane.chance",
+        StepProp::Repeat => "rack_look.lane.repeat",
+        StepProp::Pan => "rack_look.lane.pan",
+        StepProp::Fine => "rack_look.lane.fine",
+    }
+}
+
+/// A step property's value in words: `60 %`, `×3`, `I40`, `+12`.
+pub(in crate::views) fn step_words(p: StepProp, v: i32, out: &mut String) {
+    use std::fmt::Write as _;
+    let _ = match p {
+        StepProp::Chance => write!(out, "{v} %"),
+        StepProp::Repeat => write!(out, "\u{d7}{v}"),
+        StepProp::Pan => {
+            crate::views::inspector_sheet::pan(v as f32 / 100.0, out);
+            Ok(())
+        }
+        StepProp::Fine if v < 0 => write!(out, "\u{2212}{}", -v),
+        StepProp::Fine => write!(out, "+{v}"),
+    };
 }
 
 /// The row a lane belongs to: its track, and a kit's pad by its pitch.
@@ -86,7 +206,10 @@ fn of_row(app: &CantusApp, axes: &[super::Axis], row: &RackRow) -> Option<(Of, K
         RowKind::Pad => Some(axes.get(row.track)?.pitch(row.lane?)),
     };
     let of = (track.id, pitch);
-    open(app, of).map(|k| (of, k))
+    let kind = open(app, of)?;
+    // The instrument was changed for one that does not play it: the velocities.
+    let plays = kind.plays_on(app.project(), track.id);
+    Some((of, if plays { kind } else { Kind::Velocity }))
 }
 
 /// The line a lane's bars stand on, and the height of the tallest.
@@ -118,15 +241,22 @@ pub(super) fn bars(
     }
     let (base, tall) = measures(lane);
     let base = b.snap(base);
+    // What the bars stand on: the lane's foot, or its middle where they go both ways.
+    let foot = if kind.centred() {
+        b.snap(base - 0.5 * tall)
+    } else {
+        base
+    };
     b.hline(
         sc.cap(ri, first).left(),
         sc.cap(ri, last - 1).right(),
-        base + 0.5 * b.px(),
+        foot + 0.5 * b.px(),
         b.px(),
         sc.d.lane_base,
     );
-    // Each step's value, 0 for none: the loudest of its notes.
-    let mut values = [0u16; MOST];
+    // Each step's value, where it has a note.
+    const NONE: i16 = i16::MIN;
+    let mut values = [NONE; MOST];
     if let Some(clip) = sc.pattern.clip_on(track) {
         let pitch = super::shown_pitch(sc.app, sc.axes, sc.pattern, &row);
         let notes = clip.notes.iter();
@@ -135,31 +265,44 @@ pub(super) fn bars(
             for on in at.iter().copied() {
                 let step = sc.pattern.index_of(on).filter(|i| *i >= first && *i < last);
                 if let Some(v) = step.and_then(|i| values.get_mut(i - first)) {
-                    *v = (*v).max(u16::from(kind.of(n)) + 1);
+                    let own = kind.of(n);
+                    let seen = *v != NONE;
+                    *v = if seen {
+                        kind.shows(i32::from(*v), own)
+                    } else {
+                        own
+                    } as i16;
                 }
             }
         }
     }
-    let mut digits = chrome::Digits::default();
+    let mut words = String::new();
     for i in 0..last - first {
-        let Some(value) = values[i].checked_sub(1) else {
+        if values[i] == NONE {
             continue;
-        };
+        }
+        let value = i32::from(values[i]);
         let cap = sc.cap(ri, first + i);
         let w = s.s(BAR).min(cap.width());
-        let h = (tall * f32::from(value) / 127.0).max(s.s(2.0));
         let x = b.snap(cap.center().x - w * 0.5);
-        let bar = Rect::from_min_max(pos2(x, base - h), pos2(x + w, base));
-        let full = value >= u16::from(VELOCITY);
+        let end = base - tall * kind.level(value);
+        let bar = if kind.centred() && value < 0 {
+            Rect::from_min_max(pos2(x, foot), pos2(x + w, end.max(foot + s.s(2.0))))
+        } else {
+            Rect::from_min_max(pos2(x, end.min(foot - s.s(2.0))), pos2(x + w, foot))
+        };
+        let full = kind.full(value);
         let ink = if full { sc.d.lane_full } else { sc.d.lane_low };
         b.rect(b.snap_rect(bar), Fill::Solid(ink));
         // Its number: under the hand; at rest where it is not a fresh step's and the next
         // step leaves it room.
         let held = sc.app.rack.lane_hover == Some((ri, first + i));
-        let room = i + 1 >= last - first || values[i + 1] == 0;
-        let told = !full && value != u16::from(kind.default_value()) && room;
+        let room = i + 1 >= last - first || values[i + 1] == NONE;
+        let quiet = full && !matches!(kind, Kind::Step(_));
+        let told = !quiet && value != kind.default_value() && room;
         if held || (told && sc.caps.step_w() >= 20.0) {
-            let tx = Text::new(digits.fmt(i64::from(value)), Role::Label, sc.d.lane_ink)
+            kind.words(value, &mut words);
+            let tx = Text::new(&words, Role::Label, sc.d.lane_ink)
                 .align(Align2::LEFT_BOTTOM)
                 .policy(Policy::Elide(Elide::End));
             let small = s.tk() * 10.0 / 11.0;
@@ -264,16 +407,21 @@ fn chooser(
     egui::Popup::menu(&resp)
         .frame(egui::Frame::NONE)
         .show(|ui| {
-            let items = Kind::ALL.map(|k| Item::Action {
+            // What this channel's instrument plays, and nothing else.
+            let offered = Kind::ALL.map(|k| k.plays_on(app.project(), of.0).then_some(k));
+            let items = offered.iter().flatten().map(|k| Item::Action {
                 label: Src::Key(k.name_key()),
-                check: Check::Radio(k == kind),
+                check: Check::Radio(*k == kind),
                 shortcut: None,
                 submenu: false,
                 enabled: true,
             });
+            let items: Vec<Item<'_>> = items.collect();
             if let Some(i) = kit::widgets::menu_list(ui, &items, 140.0).1.clicked {
-                if let Some((_, k)) = app.rack.lanes.iter_mut().find(|(o, _)| *o == of) {
-                    *k = Kind::ALL[i];
+                let picked = offered.into_iter().flatten().nth(i);
+                let lane = app.rack.lanes.iter_mut().find(|(o, _)| *o == of);
+                if let (Some((_, k)), Some(picked)) = (lane, picked) {
+                    *k = picked;
                 }
                 ui.close();
             }
@@ -330,7 +478,7 @@ fn drag(
         let value = if back {
             kind.default_value()
         } else {
-            (((base - p.y) / tall).clamp(0.0, 1.0) * 127.0).round() as u8
+            kind.at(((base - p.y) / tall).clamp(0.0, 1.0))
         };
         // Every step between the last one and this, along the line the hand drew.
         let from = app.rack.lane_last.unwrap_or((step, value));
@@ -340,7 +488,7 @@ fn drag(
                 value
             } else {
                 let f = (i as f32 - from.0 as f32) / (step as f32 - from.0 as f32);
-                (f32::from(from.1) + (f32::from(value) - f32::from(from.1)) * f).round() as u8
+                (from.1 as f32 + (value - from.1) as f32 * f).round() as i32
             };
             set(app, geo, &pattern, (ri, i), kind, v);
         }
@@ -359,7 +507,7 @@ fn set(
     pattern: &Pattern,
     (ri, step): (usize, usize),
     kind: Kind,
-    value: u8,
+    value: i32,
 ) {
     let Some(pitch) = app.rack.lane_pitch else {
         return;
@@ -375,25 +523,31 @@ fn set(
     let Some(most) = these().map(|n| kind.of(n)).max() else {
         return;
     };
-    let value = match kind {
-        Kind::Velocity => value.max(1),
-        Kind::Release => value,
-    };
+    let (lo, hi) = kind.range();
+    let value = value.clamp(lo, hi);
+    let key = MergeKey::of(&("rack-lane", app.rack.stroke));
+    if let Kind::Step(prop) = kind {
+        let values: Vec<_> = ids.iter().map(|id| (*id, value)).collect();
+        if let Some(c) = note_step::command_for(app.project(), track, clip, prop, &values) {
+            app.exec_merging(c, key);
+        }
+        return;
+    }
     if most == value {
         return;
     }
-    let by = i32::from(value) - i32::from(most);
+    let by = value - most;
     let notes: Vec<Note> = these()
         .map(|n| {
             let mut n = n.clone();
             match kind {
                 Kind::Velocity => n.velocity = (i32::from(n.velocity) + by).clamp(1, 127) as u8,
-                Kind::Release => n.release = value,
+                Kind::Release => n.release = value as u8,
+                Kind::Step(_) => {}
             }
             n
         })
         .collect();
-    let key = MergeKey::of(&("rack-lane", app.rack.stroke));
     app.exec_merging(Command::SetNotes { track, clip, notes }, key);
 }
 
