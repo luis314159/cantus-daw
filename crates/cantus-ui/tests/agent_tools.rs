@@ -20,15 +20,30 @@ fn app_with(p: Project) -> (CantusApp, TestClient) {
 }
 
 fn call(app: &mut CantusApp, c: &mut TestClient, name: &str, args: Value) -> ToolCall {
-    c.call_tool(name, args, &mut || {
-        cantus_ui::ai_mcp::pump(app);
-        if let Some(agents) = app.ai.agents_mut() {
-            let ids: Vec<u64> = agents.asks().map(|x| x.id).collect();
-            for id in ids {
-                agents.answer(id, Answer::Allow);
+    loop {
+        let r = c.call_tool(name, args.clone(), &mut || {
+            cantus_ui::ai_mcp::pump(app);
+            if let Some(agents) = app.ai.agents_mut() {
+                let ids: Vec<u64> = agents.asks().map(|x| x.id).collect();
+                for id in ids {
+                    agents.answer(id, Answer::Allow);
+                }
             }
+        });
+        // The server limits an agent's mutating calls, and a fast machine meets the limit in
+        // this walk (round 48 on Linux: 13 ms to wait at `remove_items`): a polite client
+        // waits the time it is told and asks again, as `library_fixes` does.
+        const BUSY: &str = "too many calls: wait ";
+        let wait = r
+            .text
+            .find(BUSY)
+            .and_then(|at| r.text[at + BUSY.len()..].split(' ').next())
+            .and_then(|ms| ms.parse::<u64>().ok());
+        match wait {
+            Some(ms) if r.is_error => std::thread::sleep(std::time::Duration::from_millis(ms + 1)),
+            _ => return r,
         }
-    })
+    }
 }
 
 fn ok(app: &mut CantusApp, c: &mut TestClient, name: &str, args: Value) -> Value {
