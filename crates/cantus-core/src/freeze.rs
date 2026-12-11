@@ -1074,6 +1074,11 @@ fn subject_with(
             if let Some(f) = crate::drumfeel::feel_of(project, t.id) {
                 if let Value::Object(m) = &mut part {
                     m.insert("drum_feel".into(), scrub(value(f), &["track"]));
+                    // r48:motor — its silent rows are silent only on a kit, and naming a
+                    // track's keys (its score's, left out above) makes it one (ADR 0189).
+                    if f.silent_keys() != 0 {
+                        m.insert("kit".into(), value(&crate::drumfeel::is_kit(t)));
+                    }
                 }
             }
             part

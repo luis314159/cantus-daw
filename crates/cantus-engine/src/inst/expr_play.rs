@@ -84,6 +84,9 @@ fn takes_offsets(slot: &TrackSlot) -> bool {
 /// One value to the note it names. Firmus and Pulsus read none.
 #[inline]
 fn fire(slot: &mut TrackSlot, ev: &ExprEvent, offset: u32) {
+    if ev.kind == ExprKind::Bend {
+        slot.held_steps.bend(ev.note.0, ev.value); // r48:motor
+    }
     if let (SlotInstrument::Native, Some(n)) = (slot.instrument, slot.native.as_mut()) {
         n.unit
             .expression_at(ev.note.0, expression_of(ev.kind), ev.value, offset);

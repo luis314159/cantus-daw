@@ -377,6 +377,10 @@ impl InstrumentUnit for Unit {
         self.calor.note_off(key, id, velocity);
     }
 
+    fn one_voice(&self) -> bool {
+        self.calor.one_voice() // r48:motor
+    }
+
     fn choke(&mut self, key: u8, id: u64) {
         self.calor.choke(key, id);
     }

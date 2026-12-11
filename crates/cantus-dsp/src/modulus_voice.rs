@@ -358,7 +358,7 @@ impl Voice {
         self.key = key;
         self.id = id;
         // Another note now: none of the last one's expression (ADR 0080, as Gravis does).
-        self.mpe[..3].copy_from_slice(&[0.0; 3]);
+        self.mpe = [0.0, 0.0, 0.0, 0.0, 1.0]; // r48:motor: its pan and volume too
         self.mpe_to = [0.0; 3];
         self.pitch_to = key as f32 + tune; // r42:tuning
         self.glide_rate = if p.glide > 0.0 {

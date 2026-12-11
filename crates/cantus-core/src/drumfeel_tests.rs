@@ -511,3 +511,21 @@ fn a_kits_mutes_do_not_silence_a_piano() {
     }];
     assert_eq!(played(&p), [36]);
 }
+
+/// r48:motor — what a kit keeps silent is asked in one place: a Pulsus pad muted on its own
+/// face is in it with the rows' M and S (the roll, the rack, the writers read it there).
+#[test]
+fn a_pad_muted_on_its_face_is_one_of_the_silent_keys() {
+    let (p, t) = rows_song(pulsus());
+    let mut bus = crate::CommandBus::new(p);
+    let of = |p: &Project| silent_keys(p.track(t).unwrap(), feel_of(p, t));
+    assert_eq!(of(bus.project()), 0);
+    let c = mute_row(bus.project(), t, &[38], true).unwrap();
+    bus.execute(c, crate::Origin::User).unwrap();
+    assert!(feel_of(bus.project(), t).is_none(), "the pad's own");
+    assert_eq!(of(bus.project()), 1 << 38);
+    assert_eq!(played(bus.project()), [36, 42]);
+    let c = solo_row(bus.project(), t, &[42], true).unwrap();
+    bus.execute(c, crate::Origin::User).unwrap();
+    assert_eq!(of(bus.project()), !(1 << 42));
+}

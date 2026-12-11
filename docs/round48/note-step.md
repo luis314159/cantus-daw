@@ -36,6 +36,10 @@
 
 - A note's **expression curve began off its note** on a humanised or swung drum row (ADR 0080 with
   ADR 0183): compiled at the written tick. Fixed; songs without one are unchanged.
+- The integrated review, of this: a connected or gone-back-to note has its own pan and pitch, Gravis's
+  strings each their own, a MIDI file's MPE zones the drawn bends first. Fixed, with tests.
+- And of the kits' rows: a solo left by another instrument shows in every kit; one mask holds a pad's
+  own mute too (roll, rack, DAWproject, MCP); a frozen kit's naming is guarded. Fixed, with tests.
 
 ## What ran, on Windows
 

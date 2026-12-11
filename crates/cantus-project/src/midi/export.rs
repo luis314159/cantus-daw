@@ -8,6 +8,7 @@
 use super::gm;
 use super::smf::{Division, Event, MidiError, Smf, TimedEvent};
 use cantus_core::model::note_expr::ExprKind;
+use cantus_core::note_step::StepProp; // r48:motor
 use cantus_core::{ClipId, Project, Snapshot, Ticks, TimeSignature, Track, TrackId, PPQ};
 use std::collections::HashMap;
 
@@ -284,7 +285,9 @@ pub fn to_smf_with(
         })
         .collect();
     let mut order: Vec<usize> = (0..poly.len()).filter(|&i| poly[i] > 0).collect();
-    order.sort_by_key(|&i| (std::cmp::Reverse(poly[i]), i));
+    // (r48:motor: expression drawn by hand first, whatever a step's fine pitch asks for.)
+    let drawn = |i: usize| compiled.tracks[i].drawn;
+    order.sort_by_key(|&i| (!drawn(i), std::cmp::Reverse(poly[i]), i));
     order.truncate(2);
     let melodic_tracks = compiled.tracks.iter().filter(|ct| !ct.drums).count();
     let (mut lower, mut upper) = (
@@ -656,6 +659,8 @@ struct CompiledTrack {
     controls: Vec<cantus_core::CtlEvent>,
     /// Its notes' expression as the engine plays it (ADR 0080).
     expr: Vec<cantus_core::model::note_expr::compile::ExprEvent>,
+    /// Some of it is drawn, not only a step's fine pitch. // r48:motor
+    drawn: bool,
     /// r42 fix2-model — the table it plays in (its resolved tuning, ADR 0155).
     tuning: cantus_core::tuning::TuningTable,
 }
@@ -706,6 +711,7 @@ impl Compiled {
                     spans,
                     controls: st.controls.clone(),
                     expr: Vec::new(),
+                    drawn: false, // r48:motor
                     tuning: *st.tuning.table,
                 });
                 continue;
@@ -737,7 +743,12 @@ impl Compiled {
                 drums: kit.is_some(),
                 spans,
                 controls: st.controls.clone(),
-                expr: with_fine(st),
+                // r48:motor — a fine pitch, where the instrument plays one.
+                expr: match StepProp::Fine.plays_on(project, track) {
+                    true => with_fine(st),
+                    false => st.expr.clone(),
+                },
+                drawn: !st.expr.is_empty(),
                 tuning: *st.tuning.table,
             });
         }

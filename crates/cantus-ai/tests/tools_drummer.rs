@@ -310,3 +310,42 @@ fn the_rudiments_are_set_as_techniques_on_a_kit_and_a_named_hosted_kit() {
     h.bus = cantus_core::CommandBus::new(p);
     edit_ok(&mut h, "set_note_techniques", flam);
 }
+
+/// r48:motor — a Pulsus pad's own mute is its row's M here too: read, and undone by
+/// `mute: false`.
+#[test]
+fn a_pad_muted_on_its_face_is_read_and_unmuted() {
+    use cantus_core::drumfeel::{mute_row, row_state};
+    let mut h = host();
+    let track = kit(&mut h, "pulsus");
+    let t = TrackId(track);
+    let on_face = mute_row(h.bus.project(), t, &[38], true).unwrap();
+    h.bus.execute(on_face, cantus_core::Origin::User).unwrap();
+    assert!(h.bus.project().drum_feel.is_empty(), "the pad's own");
+    let rows = |h: &mut cantus_ai::bridge::BareHost| {
+        read_ok(h, "get_play_profile", json!({"track_id": track}))["drum_feel"]["rows"].clone()
+    };
+    let read = rows(&mut h);
+    let snare = read.as_array().unwrap().iter().find(|r| r["key"] == 38);
+    let snare = snare.unwrap_or_else(|| panic!("the pad's row: {read}"));
+    assert_eq!(snare["mute"], true);
+    let set = |h: &mut cantus_ai::bridge::BareHost, row| {
+        edit_ok(
+            h,
+            "set_drum_feel",
+            json!({"track_id": track, "rows": [row]}),
+        )
+    };
+    set(&mut h, json!({"key": 38, "mute": false}));
+    assert_eq!(row_state(h.bus.project(), t, &[38]), Default::default());
+    assert_eq!(rows(&mut h), json!([]));
+    // Muted here, it is the pad's: one state, the rack's lamp and the grid's M.
+    set(&mut h, json!({"key": 38, "mute": true, "swing": 60}));
+    assert!(row_state(h.bus.project(), t, &[38]).muted);
+    let f = cantus_core::drumfeel::feel_of(h.bus.project(), t).unwrap();
+    assert!(f.row(38).is_some_and(|r| !r.mute && r.swing == 60));
+    assert_eq!(rows(&mut h)[0]["mute"], true);
+    // A field not given leaves it.
+    set(&mut h, json!({"key": 38, "swing": 50}));
+    assert!(row_state(h.bus.project(), t, &[38]).muted);
+}

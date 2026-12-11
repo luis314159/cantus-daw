@@ -469,6 +469,8 @@ pub struct Exemplar {
     /// r48:motor — the pan and fine pitch handed for the next note (ADR 0188), and whether
     /// a note has come with one above its key (a streamed zone's reach).
     pending_step: Option<(u64, f32, f32)>,
+    /// r48:motor — the pan and fine pitch of the notes held on its one voice, for going back.
+    held_steps: crate::held_steps::HeldSteps,
     fine_up: bool,
 }
 

@@ -347,6 +347,10 @@ impl InstrumentUnit for Unit {
         self.g.note_off(key, id);
     }
 
+    fn one_voice(&self) -> bool {
+        self.g.one_voice() // r48:motor
+    }
+
     fn choke(&mut self, key: u8, id: u64) {
         self.g.choke(key, id);
     }

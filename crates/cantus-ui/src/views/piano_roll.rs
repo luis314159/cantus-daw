@@ -285,15 +285,21 @@ impl Axis {
     }
 
     pub fn build(instrument: &InstrumentSpec, clip: &Clip) -> Axis {
+        Axis::build_with(instrument, clip, &[])
+    }
+
+    /// [`Self::build`], with rows of their own for the pitches `extra`. // r48:motor
+    pub fn build_with(instrument: &InstrumentSpec, clip: &Clip, extra: &[Pitch]) -> Axis {
         let lanes = instrument.lanes();
         if lanes.is_chromatic() {
             return Axis::default();
         }
         let mut pitches: Vec<Pitch> = (0..lanes.count()).filter_map(|i| lanes.pitch(i)).collect();
         // Anything in the clip the kit cannot play still gets a row.
-        for n in &clip.notes {
-            if !pitches.contains(&n.pitch) {
-                pitches.push(n.pitch);
+        let notes = clip.notes.iter().map(|n| n.pitch);
+        for p in notes.chain(extra.iter().copied()) {
+            if !pitches.contains(&p) {
+                pitches.push(p);
             }
         }
         pitches.sort_unstable();

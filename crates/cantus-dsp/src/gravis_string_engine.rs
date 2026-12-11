@@ -129,6 +129,11 @@ impl StringEngine {
         self.g[i].active
     }
 
+    /// r48:motor — whether string `i` sounds note `id` (Strings mode).
+    pub fn plays(&self, i: usize, id: u64) -> bool {
+        self.g[i].active && self.g[i].id == id
+    }
+
     /// r45 fix-engine (review B-M2) — whether string `i` sounds `note` (open to the last
     /// fret; a fretless neck to two octaves).
     pub fn reaches(&self, s: &StringSettings, note: f64, i: usize) -> bool {

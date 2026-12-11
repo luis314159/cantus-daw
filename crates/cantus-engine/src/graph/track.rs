@@ -114,6 +114,9 @@ pub(crate) struct TrackSlot {
     pub notefx: Option<Box<crate::notefx::Chain>>,
     /// r48:motor — the notes their chance has left out of the pass playing (ADR 0188).
     pub left_out: super::chance::LeftOut,
+    /// r48:motor — the pan and fine pitch of the notes held, given back to a one-voice
+    /// instrument that goes back to one (ADR 0188).
+    pub held_steps: cantus_dsp::held_steps::HeldSteps,
     /// The line that delays its source by `lateness` (`Edge::Source`).
     pub source_line: Option<usize>,
     /// Its instrument's other outputs, or the bus it carries as a tap (ADR 0100). // r37:drums
@@ -185,6 +188,7 @@ impl TrackSlot {
             send_dirty: false,         // r36:external
             source_line: None,
             left_out: super::chance::LeftOut::default(), // r48:motor
+            held_steps: Default::default(),              // r48:motor
             notefx: None, // ADR 0107: given while its track has note effects
             outs: if frames == 0 {
                 crate::padout::Outs::bare()
@@ -385,8 +389,22 @@ impl TrackSlot {
             SlotInstrument::Tap => {} // r37:drums
             SlotInstrument::Native => {
                 if let Some(n) = self.native.as_mut() {
-                    n.unit
-                        .note_off(pitch, native_id(pitch, tag), f32::from(release) / 127.0);
+                    let id = native_id(pitch, tag);
+                    n.unit.note_off(pitch, id, f32::from(release) / 127.0);
+                    // r48:motor — the one voice may be back on a note still held: its own
+                    // pan and pitch again (a note still sounding has them already).
+                    self.held_steps.let_go(id);
+                    if !self.held_steps.held().is_empty() && n.unit.one_voice() {
+                        use crate::inst::NoteExpression;
+                        for &(id, pan, fine) in self.held_steps.held() {
+                            if fine != 0.0 {
+                                n.unit.expression(id, NoteExpression::Tuning, fine);
+                            }
+                            if pan != 0.0 {
+                                n.unit.expression(id, NoteExpression::Pan, pan);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -440,6 +458,7 @@ impl TrackSlot {
 
     /// The instrument's notes stop (its note effects keep what they hold).
     pub fn instrument_notes_off(&mut self) {
+        self.held_steps.clear(); // r48:motor
         match self.instrument {
             SlotInstrument::Firmus => self.synth.all_notes_off(),
             SlotInstrument::Pulsus => self.drums.all_notes_off(),
@@ -457,6 +476,7 @@ impl TrackSlot {
     pub fn reset(&mut self) {
         self.tech_sent = TECH_UNSENT; // r45:roll
         self.left_out.clear(); // r48:motor
+        self.held_steps.clear(); // r48:motor
         self.synth.reset();
         self.drums.reset();
         if let Some(n) = self.native.as_mut() {
@@ -592,6 +612,7 @@ impl TrackSlot {
                 self.note_on_seq(pitch, velocity, tag, ordinal);
                 if let (false, Some(n)) = (told, self.native.as_mut()) {
                     use crate::inst::NoteExpression;
+                    self.held_steps.hold(id, p.pan(), p.semitones());
                     if p.fine != 0 {
                         n.unit.expression(id, NoteExpression::Tuning, p.semitones());
                     }

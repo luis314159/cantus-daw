@@ -1243,6 +1243,29 @@ fn every_kit_is_a_kit_of_pads_that_work() {
     }
 }
 
+/// r48:motor (ADR 0189 §3) — a solo kept from another instrument is a row of every kit's, a
+/// Pulsus's and a sampled one's too: its lamp says what keeps the others silent, and its S
+/// gives them back.
+#[test]
+fn a_solo_from_another_instrument_is_seen_in_every_kit() {
+    let _g = turn();
+    for rows in Rows::ALL {
+        let mut r = Rack::open_on(kits(), 0);
+        r.a.settings.look.rack.rows = rows;
+        r.frames(2);
+        for track in 0..4 {
+            let (id, cowbell) = (r.id(track), 56u8);
+            let solo = cantus_core::drumfeel::solo_row(r.a.project(), id, &[cowbell], true);
+            assert!(r.a.exec(solo.unwrap()));
+            r.frames(2);
+            let (_, lamp, _) = r.pad(track, cowbell);
+            assert!(r.state(track, 36).silent);
+            r.press(lamp, PointerButton::Secondary);
+            assert_eq!(r.state(track, 36), Default::default(), "{track}, {rows:?}");
+        }
+    }
+}
+
 /// A row added by hand in the drum grid is a row of the rack's too, and a muted one that
 /// nothing plays is not lost.
 #[test]

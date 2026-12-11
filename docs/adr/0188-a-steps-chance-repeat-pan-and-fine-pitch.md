@@ -70,7 +70,12 @@ VST3's `pan` and `tuning`). A fine pitch is **added** to a bend drawn by hand, i
 
 Tympanum's modelled pieces are one resonating body each, so a pan is the **piece's** place from that
 stroke on (an equal-power glide of 5 ms, at once on a silent piece), and a fine pitch retunes a piece
-still ringing. A glide in Exemplar's mono mode takes its new note's pan and pitch.
+still ringing.
+
+Where one voice plays connected notes, each has its own pan and pitch and none of the last one's;
+and a note the voice goes back to has its own again (`cantus_dsp::held_steps`; a unit told by
+expression is told again by its track, `InstrumentUnit::one_voice`). Gravis's *Strings* mode, a
+voice a string, retunes the note's own string alone.
 
 ### 5. Where it is edited
 
@@ -80,7 +85,8 @@ tools' notes (`chance`, `repeat`, `pan`, `fine`, read and written).
 
 ### 6. Files
 
-MIDI plays repeats as the notes they are and a fine pitch as a bend (MPE files), and writes every
+MIDI plays repeats as the notes they are and a fine pitch as a bend (MPE files: a track with
+expression drawn by hand takes a zone before one that only has this), and writes every
 note whatever its chance; there is no place to warn in a MIDI export, and a track through note
 effects writes no fine pitch. A pan has no note-wise MIDI message: it is left out. DAWproject has
 none of the four and its report says how many notes lose them. The score keeps them on the note and

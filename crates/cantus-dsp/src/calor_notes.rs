@@ -50,6 +50,11 @@ impl Calor {
         }
     }
 
+    /// Whether it plays one voice, which goes back to a note still held. // r48:motor
+    pub fn one_voice(&self) -> bool {
+        self.alloc.mode() != PlayMode::Poly
+    }
+
     pub fn note_off(&mut self, key: u8, id: u64, velocity: f32) {
         match self.alloc.note_off(key, id) {
             Action::Release { voice } => self.release(voice, velocity),

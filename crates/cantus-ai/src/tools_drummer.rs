@@ -64,29 +64,35 @@ pub fn feel_json(p: &Project, id: TrackId) -> Value {
     let t = p.track(id).expect("checked");
     let prof = track_profile(t);
     let feel = drumfeel::feel_of(p, id);
-    let rows: Vec<Value> = feel
-        .map(|f| {
-            f.rows
-                .iter()
-                .map(|r| {
-                    let mut v = json!({
-                        "key": r.key,
-                        "swing": r.swing,
-                        "grid": grid_word(r.grid),
-                        "timing_ms": r.timing_ms,
-                        "level_pct": r.level_pct,
-                        "seed": r.seed,
-                        "mute": r.mute, // r48:kits
-                        "solo": r.solo,
-                    });
-                    if let Some(n) = prof.key_name(r.key) {
-                        v["name"] = json!(n);
-                    }
-                    v
-                })
-                .collect()
+    // r48:motor — a Pulsus pad muted on its own face is a row too: its M is the pad's.
+    let pads = drumfeel::muted_pads(t);
+    let mut keys: Vec<u8> = (0..128).filter(|k| pads >> k & 1 == 1).collect();
+    keys.extend(feel.into_iter().flat_map(|f| &f.rows).map(|r| r.key));
+    keys.sort_unstable();
+    keys.dedup();
+    let silent = drumfeel::silent_keys(t, feel);
+    let rows: Vec<Value> = keys
+        .into_iter()
+        .map(|key| {
+            let r = feel.and_then(|f| f.row(key)).copied();
+            let r = r.unwrap_or_else(|| RowFeel::new(key));
+            let state = drumfeel::row_state_of(t, feel, silent, &[key]);
+            let mut v = json!({
+                "key": key,
+                "swing": r.swing,
+                "grid": grid_word(r.grid),
+                "timing_ms": r.timing_ms,
+                "level_pct": r.level_pct,
+                "seed": r.seed,
+                "mute": state.muted, // r48:kits
+                "solo": r.solo,
+            });
+            if let Some(n) = prof.key_name(key) {
+                v["name"] = json!(n);
+            }
+            v
         })
-        .unwrap_or_default();
+        .collect();
     // Tympanum hears the lane on its own controller (its `hat.cc`, set_instrument_param);
     // a hosted kit through the feel's map; with neither, CC 4 as drawn.
     let tympanum = t
@@ -184,6 +190,7 @@ pub fn set_drum_feel(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         .cloned()
         .unwrap_or_else(|| DrumFeel::new(id));
     let mut changed = 0usize;
+    let mut pads = Vec::new(); // r48:motor — the Pulsus pads' own mutes set with it
     for (i, row) in a.opt_array("rows")?.into_iter().flatten().enumerate() {
         let r = A(row);
         let k = format!("rows[{i}]");
@@ -211,7 +218,16 @@ pub fn set_drum_feel(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         }
         // r48:kits (ADR 0189)
         if let Some(v) = r.opt_bool("mute")? {
-            f.mute = v;
+            // r48:motor — a Pulsus pad's is its own.
+            let t = p.track(id).expect("checked");
+            f.mute = v && !drumfeel::has_pad(t, key);
+            if let Some(Command::Batch { commands, .. }) = drumfeel::mute_row(p, id, &[key], v) {
+                pads.extend(
+                    commands
+                        .into_iter()
+                        .filter(|c| !matches!(c, Command::SetDrumFeel { .. })),
+                );
+            }
         }
         if let Some(v) = r.opt_bool("solo")? {
             f.solo = v;
@@ -243,11 +259,15 @@ pub fn set_drum_feel(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         .name("track", words::track_name(p, id));
     let rows = feel.rows.len();
     let feel = (!feel.is_empty()).then(|| Box::new(feel));
-    Ok(plan(
-        Command::SetDrumFeel { track: id, feel },
-        said,
-        json!({"track_id": id.0, "rows": rows}),
-    ))
+    let mut command = Command::SetDrumFeel { track: id, feel };
+    if !pads.is_empty() {
+        pads.push(command);
+        command = Command::Batch {
+            label_key: "cmd.drum_feel".into(),
+            commands: pads,
+        };
+    }
+    Ok(plan(command, said, json!({"track_id": id.0, "rows": rows})))
 }
 
 pub fn repeat_notes_schema() -> Value {

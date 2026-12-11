@@ -124,3 +124,88 @@ fn a_midi_file_holds_the_repeats_and_the_fine_pitch() {
     let v = bend.value_at(ExprKind::Bend, 10).unwrap();
     assert!((v - 0.5).abs() < 0.01, "{v}");
 }
+
+/// r48:motor (ADR 0189) — a Pulsus pad's own mute silences its row in a DAWproject too: its
+/// notes are left out and counted, as the notes of a row muted in the drum grid are.
+#[test]
+fn a_dawproject_leaves_a_muted_pads_notes_out_and_says_so() {
+    let mut p = Project::new("Kit");
+    let mut t = p.make_track("Drums");
+    t.instrument = InstrumentSpec::Pulsus(PulsusParams::default());
+    let mut c = p.make_clip("A", Ticks::ZERO, Ticks::beats(4));
+    for (b, k) in [(0, 36), (1, 38), (2, 36)] {
+        c.notes
+            .push(p.make_note(Ticks::beats(b), Ticks(240), k, 100));
+    }
+    t.clips.push(c);
+    let id = t.id;
+    p.tracks.push(t);
+    let keys = |p: &Project| {
+        let parts = cantus_project::dawproject::write::parts(p, "0");
+        let n = parts.project_xml.matches("key=\"36\"").count();
+        let said = parts
+            .report
+            .dropped_items()
+            .any(|i| format!("{i:?}").contains("x_muted_notes"));
+        (n, said)
+    };
+    assert_eq!(keys(&p), (2, false));
+    let mute = drumfeel::mute_row(&p, id, &[36], true).unwrap();
+    mute.apply(&mut p).unwrap();
+    assert!(p.drum_feel.is_empty(), "the pad's own mute");
+    assert_eq!(keys(&p), (0, true));
+}
+
+/// r48:motor — a MIDI file's two MPE zones go to the tracks whose expression was drawn before
+/// one whose only expression is a step's fine pitch, however many notes it sounds at once;
+/// and a fine pitch the instrument does not play is not written as a bend.
+#[test]
+fn a_midi_files_zones_are_the_drawn_expressions_first() {
+    use cantus_core::model::note_expr::{ExprKind, ExprPoint, NoteExpr};
+    use cantus_project::midi::{self, ExportOptions};
+    let mut p = Project::new("Zones");
+    for name in ["Step A", "Step B", "Drawn"] {
+        let mut t = p.make_track(name);
+        let mut c = p.make_clip("c", Ticks::ZERO, Ticks::beats(4));
+        let drawn = name == "Drawn";
+        for k in if drawn { vec![72] } else { vec![48, 52, 55] } {
+            let mut n = p.make_note(Ticks::ZERO, Ticks::beats(2), k, 90);
+            if drawn {
+                n.expr = NoteExpr {
+                    bend: vec![
+                        ExprPoint(0, ExprKind::Bend.store(1.0)),
+                        ExprPoint(960, ExprKind::Bend.store(-1.0)),
+                    ],
+                    ..NoteExpr::default()
+                }
+                .boxed();
+            } else if k == 48 {
+                n.step = NoteStep {
+                    fine: 50,
+                    ..NoteStep::PLAIN
+                }
+                .stored();
+            }
+            c.notes.push(n);
+        }
+        t.clips.push(c);
+        p.tracks.push(t);
+    }
+    let read = |p: &Project| {
+        let bytes = midi::export(p, &ExportOptions::default()).unwrap();
+        midi::read(&bytes, &Default::default()).unwrap()
+    };
+    let back = read(&p);
+    let bent = |t: usize| back.tracks[t].notes.iter().any(|n| n.expr.is_some());
+    assert!(bent(2), "the drawn bend is kept");
+    assert!(bent(0), "and the other zone is the first step's");
+    // Chorda plays no fine pitch.
+    let mut plain = Project::new("Keys");
+    let mut t = p.tracks[0].clone();
+    t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Chorda));
+    plain.tracks.push(t);
+    assert!(read(&plain).tracks[0]
+        .notes
+        .iter()
+        .all(|n| n.expr.is_none()));
+}

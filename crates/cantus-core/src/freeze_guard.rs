@@ -227,8 +227,14 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         // r42:contract — the project's tuning reaches every instrument that follows it.
         SetProjectTuning { .. } => vec![Global],
         InsertGroove { .. } => vec![],
-        // How a part is written never changes what it plays (ADR 0075).
-        SetTrackScore { .. } => vec![],
+        // How a part is written never changes what it plays (ADR 0075) — but naming its keys
+        // makes it a kit, whose muted rows are silent (ADR 0189): the key says. // r48:motor
+        SetTrackScore { track, .. } => {
+            match crate::drumfeel::feel_of(project, *track).map_or(0, |f| f.silent_keys()) {
+                0 => vec![],
+                _ => vec![Global],
+            }
+        }
         // r36:external (ADR 0094): a unit changes where a track's notes or audio go and
         // what comes back, so it touches the track's source; a measurement only moves where
         // the return is placed and sounds like nothing until it plays.

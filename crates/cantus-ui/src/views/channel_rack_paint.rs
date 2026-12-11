@@ -383,11 +383,7 @@ pub(super) fn grid(
         };
         let pitch = (lane != ANY_PITCH).then(|| axes.get(row.track).map_or(0, |a| a.pitch(lane)));
         // r48:kits — a kit's row that M or S keeps silent (ADR 0189).
-        let silent = match axes.get(row.track).filter(|a| a.pads()) {
-            Some(_) => cantus_core::drumfeel::feel_of(app.project(), track.id)
-                .map_or(0, |f| f.silent_keys()),
-            None => 0,
-        };
+        let silent = super::silent_keys(app, track, axes.get(row.track));
         for n in &clip.notes {
             if pitch.is_some_and(|p| p != n.pitch) {
                 continue;
