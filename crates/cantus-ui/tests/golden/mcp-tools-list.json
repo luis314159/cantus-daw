@@ -1094,6 +1094,34 @@
                     "articulation"
                   ],
                   "additionalProperties": false
+                },
+                "chance": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 100,
+                  "description": "How likely the note is to play each time round a loop, %."
+                },
+                "repeat": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 8,
+                  "default": 1,
+                  "description": "How many equal strikes its length is played as."
+                },
+                "pan": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0,
+                  "description": "Where its own voice stands, -100 left to 100 right, on an instrument that can."
+                },
+                "fine": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0,
+                  "description": "Cents above or below its key, on an instrument that can."
                 }
               },
               "required": [
@@ -1345,6 +1373,34 @@
                     "articulation"
                   ],
                   "additionalProperties": false
+                },
+                "chance": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100,
+                  "default": 100,
+                  "description": "How likely the note is to play each time round a loop, %."
+                },
+                "repeat": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 8,
+                  "default": 1,
+                  "description": "How many equal strikes its length is played as."
+                },
+                "pan": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0,
+                  "description": "Where its own voice stands, -100 left to 100 right, on an instrument that can."
+                },
+                "fine": {
+                  "type": "integer",
+                  "minimum": -100,
+                  "maximum": 100,
+                  "default": 0,
+                  "description": "Cents above or below its key, on an instrument that can."
                 }
               },
               "required": [
@@ -1853,6 +1909,14 @@
                   "minimum": 0,
                   "maximum": 4294967295,
                   "description": "The humanising's seed: the same seed plays the same every time."
+                },
+                "mute": {
+                  "type": "boolean",
+                  "description": "The row silent, whatever notes it has."
+                },
+                "solo": {
+                  "type": "boolean",
+                  "description": "Only the soloed rows of the kit are heard."
                 }
               },
               "required": [

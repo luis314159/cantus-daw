@@ -15,6 +15,7 @@ target="${CARGO_TARGET_DIR:-target}"
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0
 mkdir -p "$(dirname "$out")"
 : > "$out"
+stopped=0
 git log --oneline -1
 keep='^test result|panicked|^error|FAILED|^     Running'
 cargo test -p cantus-ui --lib --no-fail-fast 2>&1 | grep -E "$keep" >> "$out"
@@ -23,6 +24,7 @@ for ((i = 0; i < ${#stems[@]}; i += size)); do
   free=$(df -BG --output=avail "$target" | tail -1 | tr -dc 0-9)
   if [ "$free" -lt 6 ]; then
     echo "only ${free} GB free before batch $i: stopping"
+    stopped=1
     break
   fi
   args=()
@@ -36,3 +38,6 @@ done
 awk '/^test result/ { p += $4; f += $6; g += $8; n++ }
   END { print "binaries", n, "passed", p, "failed", f, "ignored", g }' "$out"
 grep -B2 -E "FAILED|panicked|^error" "$out" | head -60
+# The run fails when a test or a build did, or when it stopped for the disk (round 48: it
+# answered 0 over nine failures).
+[ "$stopped" = 0 ] && ! grep -qE "FAILED|^error" "$out"

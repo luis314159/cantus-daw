@@ -387,6 +387,10 @@ pub(super) fn show(
     if responses[GROOVE].hovered() {
         tip(&t("notefx.groove.rack_tip"), "", list);
     }
+    // The bare head: what its right-click does.
+    if ground.hovered() {
+        tip(&t("rack.fit_tip"), "", list);
+    }
     egui::Popup::menu(&responses[GRID])
         .frame(egui::Frame::NONE)
         .show(|ui| {

@@ -23,5 +23,6 @@ pianoroll.velocity_tip = Drag a stem up or down to change the velocity of its no
 rack.menu = Channel rack menu
 rack.fit = Fit the pattern to the width
 rack.bars = bars {from}–{to}
+rack.fit_tip = Right-click to fit the pattern to the width
 rack.grid_tip = What one step is worth
 pianoroll.velocity.short = Vel.

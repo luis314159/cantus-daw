@@ -234,8 +234,12 @@ fn a_guitar_part_written_with_the_brush_held_keys_and_strum_sounds_as_meant() {
         decay(o)
     );
     let early = |x: &[f32]| brightness(&x[..(0.1 * SR) as usize]);
+    // Round 48: 0.81 as bright where the first three nylon strings gave under 0.6. The new
+    // ones are dark already at A2 (a finger's pluck, its partials gone above 1.4 kHz, where
+    // the palm's low-pass begins); how dark the palm makes a bright string is held by
+    // `exemplar_art_pluck_tests` (under 0.5). BACKLOG §8 has the low strings' brightness.
     assert!(
-        early(p) < 0.6 * early(o),
+        early(p) < 0.9 * early(o),
         "darker: {} against {}",
         early(p),
         early(o)

@@ -62,10 +62,11 @@ fn header_row(r: &Rig, i: usize) -> Rect {
     region(0.0, row.top, g.left, row.top + row.height)
 }
 
-/// The desk's column of the strip whose name is painted as `name`.
-fn strip_column(r: &Rig, name: &str) -> Rect {
-    let n = r.must(name);
-    region(n.center().x - 12.0, 490.0, n.center().x + 12.0, 880.0)
+/// The desk's column of strip `number` (round 48's short compact head is the number alone,
+/// in its band at the top).
+fn strip_column(r: &Rig, number: &str) -> Rect {
+    let n = r.must_in(number, region(60.0, 455.0, 1320.0, 482.0));
+    region(n.center().x - 12.0, 456.0, n.center().x + 12.0, 880.0)
 }
 
 /// The add-track key at the top of the track headers: since round 39 (el-arrange) the plus
@@ -153,7 +154,7 @@ fn p01c_add_an_instrument_by_keyboard() {
 fn p02a_add_an_effect_from_the_picker() {
     let mut r = rig();
     r.begin(HOME);
-    let col = strip_column(&r, "Kick");
+    let col = strip_column(&r, "2");
     let name = r.control_named(col, "Strip 2");
     r.click(name.center());
     let slot = r.must_control(region(1320.0, 90.0, 1600.0, 880.0), "Add an insert effect");
@@ -172,7 +173,7 @@ fn p02b_insert_a_recent_effect() {
     let mut r = rig();
     used_before(&mut r, Role::Effect, "Comprimo");
     r.begin(HOME);
-    let col = strip_column(&r, "Kick");
+    let col = strip_column(&r, "2");
     let name = r.control_named(col, "Strip 2");
     r.right_click(name.center());
     let add = r.must(&cantus_ui::i18n::t("effect.add"));
@@ -269,7 +270,7 @@ fn p07_route_a_send() {
     // Round 43 (the owner, 2026-12-01): the band shows by default again — the strip's
     // socket, then the destination (round 39's option C needed the Cables key first).
     // The socket sits under the strip, in the band's row (below the output key).
-    let col = strip_column(&r, "Kick");
+    let col = strip_column(&r, "2");
     let col = region(col.min.x, col.min.y, col.max.x, 900.0);
     let dot = r.must_control(col, "Drag to a strip");
     r.click(dot.center());
@@ -291,7 +292,7 @@ fn p08_open_an_inserts_editor() {
     r.app.close_comp_editor();
     r.idle(3);
     r.begin(HOME);
-    let col = strip_column(&r, "Kick");
+    let col = strip_column(&r, "2");
     let name = r.control_named(col, "Strip 2");
     r.click(name.center());
     // Round 39: the inserts come first in the strip's sheet (des-mixer), higher up.

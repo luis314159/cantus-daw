@@ -78,10 +78,11 @@ fn song(kinds: &[(InstrumentKind, &'static str)]) -> (Project, Vec<cantus_core::
 /// The editor's size at 100 % where `view` lays itself out whole: the shell's for Play; the
 /// Edit and Matrix views scroll in the shell's height, so they are read in one tall enough
 /// for every card (a row half out of sight in a scrolled view is no cut) — Exemplar's
-/// taller, its map above its zone card and its cards over more rows at the narrowest width.
+/// taller, its map above its zone card and its cards over more rows at the narrowest width
+/// (and, since round 48, its demo's eight zones listed: the nylon guitar is five of them).
 fn whole(kind: InstrumentKind, view: View) -> Vec2 {
     let least = match view {
-        View::Edit if kind == InstrumentKind::Sampler => Vec2::new(0.0, 2300.0),
+        View::Edit if kind == InstrumentKind::Sampler => Vec2::new(0.0, 2400.0),
         View::Edit => Vec2::new(0.0, 1700.0),
         View::Matrix => Vec2::new(0.0, 1200.0),
         _ => Vec2::ZERO,

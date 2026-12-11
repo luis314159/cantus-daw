@@ -23,5 +23,6 @@ pianoroll.velocity_tip = Arrastra un tallo arriba o abajo para cambiar la veloci
 rack.menu = Menú del rack de canales
 rack.fit = Ajustar el patrón al ancho
 rack.bars = compases {from}–{to}
+rack.fit_tip = Clic derecho para ajustar el patrón al ancho
 rack.grid_tip = Lo que vale un paso
 pianoroll.velocity.short = Vel.

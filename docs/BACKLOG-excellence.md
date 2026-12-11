@@ -3492,6 +3492,11 @@ against it.
     unit redesigned through the same process — its own art direction, colours and hand-drawn
     elements (memory `feedback-plugin-personality`), judged beside FL's own plug-ins (Sytrus,
     Harmor, Flex, Fruity Limiter, Gross Beat…) at the same scale.
+    - *Asked for again, 2026-12-11:* *"que cada instrumento y plugin se ven super originales y
+      únicos con un diseño distinto"*, with FL's units and FabFilter's as the reference. §6h.1
+      (ADR 0074) gave each unit a skin: its colours, material and display. What is asked for
+      here goes further: each unit its own layout and controls too, so that no two share a
+      silhouette.
 64. **The tools** (the owner's choice, 2026-12-08): Penpot installed locally (Docker in WSL,
     its official MCP server) as the vector design tool; ChatGPT/Codex and Google's Antigravity
     installed for the owner to sign in — other models to widen the exploration (their image
@@ -3634,6 +3639,12 @@ component's licence and consent is in `THIRD-PARTY-NOTICES.md`.
   rehearsal; consider running the universal Mac build's Intel slice once per release
   (`arch -x86_64 cargo test` under Rosetta). *Done when* the golden and null tests pass on all
   four, and the README's determinism line names them.
+- **The nylon guitar's low strings are dark (round 48's suite).** The strings of one timbre
+  (`exemplar_builtin::nylon`) fixed the A4 the owner heard out of tune, but at A2 the first
+  100 ms carry little above the second harmonic, so a palm mute darkens the note to 0.81 of
+  its brightness where a recorded one gives 0.30. Brighten the bass strings (plucked nearer
+  the bridge, the wound strings' partials) without bringing back a jump between two roots.
+  After the owner's ear on the guitar as it is.
 - **The suite as `docs/RELEASING.md` keeps it (the owner, 2026-11-19: "buscando siempre hacer
   todo con excelencia")** — build its practice:
   1. **The tagged run reuses the rehearsal's result**: when preflight has verified a green

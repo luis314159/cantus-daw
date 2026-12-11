@@ -440,11 +440,11 @@ fn a_settings_field_this_build_cannot_read_keeps_the_others() {
     v["autosave_seconds"] = serde_json::json!(420);
     std::fs::write(&path, v.to_string()).unwrap();
     let back = cantus_ui::settings::Settings::load(&path);
-    assert_eq!(
-        back.export,
-        cantus_export::ExportSettings::default(),
-        "the unknown field's default"
-    );
+    // Since round 48 (ADR 0184 §8) the value it cannot read costs that value alone: the
+    // artist written beside it is still there.
+    let mut kept = cantus_export::ExportSettings::default();
+    kept.tags.artist = "Coro".into();
+    assert_eq!(back.export, kept, "the unknown field's default, and no other");
     assert_eq!(
         back.autosave_seconds, 420,
         "and the other fields are the user's"
