@@ -1,7 +1,7 @@
 //! The calm drum grid's rows as controls (round 48, ADR 0185): the chosen row (a click on
-//! its header, or on a note of it), M and S on each header — the row's notes of this clip
-//! muted, or every other row's — and *Fold*, every piece at once. Each edit is one undo
-//! step; which row is chosen is the view's own.
+//! its header, or on a note of it), M and S on each header — the row's own, on the whole
+//! track (ADR 0189) — and *Fold*, every piece at once. Each edit is one undo step; which
+//! row is chosen is the view's own.
 
 use super::super::{Axis, Geo};
 use super::ms_rects;
@@ -10,90 +10,38 @@ use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
 use crate::kit::Style;
 use crate::views::drum_grid_groups as gg;
+use cantus_core::drumfeel::{self, RowState};
 use cantus_core::notation::{DrumFold, MAX_DRUM_FOLDS};
-use cantus_core::{Clip, ClipId, Command, Note, TrackId};
+use cantus_core::{Project, TrackId};
 use egui::{Rect, Sense, Ui};
 
-/// What a row's notes say of its keys.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
-pub struct Heard {
-    /// The row's notes in the clip, and those muted.
-    pub notes: u32,
-    pub silent: u32,
-    /// Every note of the row is muted (M lit), and it is the only row that is not (S lit).
-    pub muted: bool,
-    pub soloed: bool,
-}
-
-/// Every row's notes, by the axis's lanes.
-pub fn heard(axis: &Axis, clip: &Clip) -> Vec<Heard> {
-    let mut out = vec![Heard::default(); axis.len()];
-    // Each key's row looked up once, not once a note (a clip may hold twenty thousand).
-    let lanes: [Option<usize>; 128] = std::array::from_fn(|k| axis.lane_of(k as u8));
-    for n in &clip.notes {
-        let lane = lanes[usize::from(n.pitch.min(127))];
-        if let Some(h) = lane.and_then(|l| out.get_mut(l)) {
-            h.notes += 1;
-            h.silent += u32::from(n.muted);
-        }
-    }
-    let (notes, silent): (u32, u32) = out
-        .iter()
-        .fold((0, 0), |(a, b), h| (a + h.notes, b + h.silent));
-    for h in &mut out {
-        h.muted = h.notes > 0 && h.silent == h.notes;
-        let others = notes - h.notes;
-        h.soloed = h.notes > 0 && h.silent == 0 && others > 0 && silent == others;
-    }
-    out
-}
-
-/// The notes a row's M (`solo` false) or S changes, with their new state: M mutes the row's
-/// notes, or sounds them when every one is muted; S mutes every other row's and sounds its
-/// own, or sounds every note when it already is the only row heard.
-pub fn toggled(axis: &Axis, clip: &Clip, lane: usize, solo: bool) -> Vec<Note> {
-    let h = heard(axis, clip).get(lane).copied().unwrap_or_default();
-    if h.notes == 0 {
-        return Vec::new();
-    }
-    clip.notes
-        .iter()
-        .filter_map(|n| {
-            let here = axis.lane_of(n.pitch) == Some(lane);
-            let muted = if solo {
-                !h.soloed && !here
-            } else if here {
-                !h.muted
-            } else {
-                return None;
-            };
-            (n.muted != muted).then(|| Note { muted, ..n.clone() })
+/// Every row's M and S, by the axis's lanes.
+pub fn heard(axis: &Axis, project: &Project, track: TrackId) -> Vec<RowState> {
+    let Some(t) = project.track(track) else {
+        return vec![RowState::default(); axis.len()];
+    };
+    let feel = drumfeel::feel_of(project, track);
+    let silent = drumfeel::silent_keys(t, feel);
+    let state = |keys: &[u8]| drumfeel::row_state_of(t, feel, silent, keys);
+    (0..axis.len())
+        .map(|lane| match axis.group(lane) {
+            Some(g) => state(&g.keys),
+            None => state(&[axis.pitch(lane)]),
         })
         .collect()
 }
 
-/// M or S on `lane`: one undo step, nothing when the row has no notes.
-pub fn toggle(
-    app: &mut CantusApp,
-    axis: &Axis,
-    lane: usize,
-    solo: bool,
-    track: TrackId,
-    clip: ClipId,
-) -> bool {
-    let notes = app
-        .project()
-        .track(track)
-        .and_then(|t| t.clip(clip))
-        .map(|c| toggled(axis, c, lane, solo))
-        .unwrap_or_default();
-    if notes.is_empty() {
-        return false;
-    }
-    app.exec(Command::Batch {
-        label_key: "cmd.mute_notes".into(),
-        commands: vec![Command::SetNotes { track, clip, notes }],
-    })
+/// M or S on `lane` — every stroke a folded piece's row holds: one undo step.
+pub fn toggle(app: &mut CantusApp, axis: &Axis, lane: usize, solo: bool, track: TrackId) -> bool {
+    let keys = crate::views::drum_grid_feel::lane_keys(axis, lane);
+    let p = app.project();
+    let now = drumfeel::row_state(p, track, &keys);
+    let cmd = if solo {
+        drumfeel::solo_row(p, track, &keys, !now.soloed)
+    } else {
+        drumfeel::mute_row(p, track, &keys, !now.muted)
+    };
+    cmd.is_some_and(|c| app.exec(c))
 }
 
 /// The headers' M and S, over the headers' own click (which plays the row and chooses it).
@@ -103,7 +51,6 @@ pub(in crate::views::piano_roll) fn keys_input(
     geo: &Geo<'_>,
     keys: Rect,
     track: TrackId,
-    clip: ClipId,
 ) {
     let s = Style::current();
     for (lane, r) in geo.lane_bands(keys.left(), keys.right()) {
@@ -121,7 +68,7 @@ pub(in crate::views::piano_roll) fn keys_input(
                 hint::set_text(ui.ctx(), &t(key), geo.axis.name_ref(lane), Caps::NONE);
             }
             if resp.clicked() {
-                toggle(app, geo.axis, lane, i == 1, track, clip);
+                toggle(app, geo.axis, lane, i == 1, track);
             }
         }
     }

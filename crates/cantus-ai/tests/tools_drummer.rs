@@ -66,6 +66,38 @@ fn a_rows_feel_is_set_by_name_merged_and_read_back() {
     assert!(h.bus.project().drum_feel.is_empty());
 }
 
+/// r48:kits — a row muted or soloed through the tool is the grid's own M or S (ADR 0189).
+#[test]
+fn a_row_is_muted_and_soloed_and_read_back() {
+    let mut h = host();
+    let track = kit(&mut h, "tympanum");
+    edit_ok(
+        &mut h,
+        "set_drum_feel",
+        json!({"track_id": track, "rows": [
+            {"key": 38, "mute": true},
+            {"key": 42, "solo": true}
+        ]}),
+    );
+    let p = h.bus.project();
+    let state = |k| cantus_core::drumfeel::row_state(p, TrackId(track), &[k]);
+    assert!(state(38).muted && state(38).silent);
+    assert!(state(42).soloed && !state(42).silent);
+    assert!(state(36).silent, "a solo keeps the others out");
+    let read = read_ok(&mut h, "get_play_profile", json!({"track_id": track}))["drum_feel"].clone();
+    assert_eq!(read["rows"][0]["mute"], true);
+    assert_eq!(read["rows"][1]["solo"], true);
+    edit_ok(
+        &mut h,
+        "set_drum_feel",
+        json!({"track_id": track, "rows": [
+            {"key": 38, "mute": false},
+            {"key": 42, "solo": false}
+        ]}),
+    );
+    assert!(h.bus.project().drum_feel.is_empty());
+}
+
 #[test]
 fn a_feel_out_of_range_or_an_unknown_pad_is_refused_whole() {
     let mut h = host();

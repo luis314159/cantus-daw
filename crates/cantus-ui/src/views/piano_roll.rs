@@ -680,6 +680,16 @@ pub(crate) struct Geo<'a> {
     /// its stem stands in the velocity lane.
     pub(crate) calm: bool, // r48:drum
     pub(crate) stem: f32,     // r48:drum
+    /// r48:kits (ADR 0189) — the keys the kit's rows keep silent, a bit a key.
+    pub(crate) silent: u128, // r48:kits
+}
+
+// r48:kits
+impl Geo<'_> {
+    /// Whether the row of `pitch` is silent: its M, or another's S.
+    pub(crate) fn is_silent(&self, pitch: Pitch) -> bool {
+        self.silent >> (pitch & 127) & 1 == 1
+    }
 }
 
 impl Geo<'_> {
@@ -1012,6 +1022,11 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let max_top = axis.len() as f32;
     let tempo_bpm = app.project().tempo_bpm; // r47:drummer
     let tech_look = app.settings.roll.drum_tech_look; // r47:drummer
+                                                      // r48:kits — the rows' M and S.
+    let silent = app.project().track(track_id).map_or(0, |t| {
+        use cantus_core::drumfeel as df;
+        df::silent_keys(t, df::feel_of(app.project(), track_id))
+    });
     let v = &mut app.piano_roll;
     if v.top_lane > max_top || v.top_lane < 1.0 {
         v.top_lane = max_top;
@@ -1036,6 +1051,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         } else {
             0.0
         },
+        silent, // r48:kits
     };
     // r47:drummer — the kit's rows on screen, for the feel column.
     let feel_rows = if feel_w > 0.0 {
@@ -1134,7 +1150,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 hover: hover_key,
                 heard: a.auditioned(track_id),
                 sounding: if a.engine.is_playing() {
-                    sounding(clip, ph)
+                    sounding(clip, ph) & !silent // r48:kits
                 } else {
                     0
                 },
@@ -1143,7 +1159,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             match &calm_view {
                 // r48:drum
                 Some(c) => {
-                    let heard = calm::rows::heard(&axis, clip);
+                    let heard = calm::rows::heard(&axis, a.project(), track_id);
                     let h = calm::Headers {
                         hover: hover_key,
                         pointer: at,
@@ -1321,7 +1337,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         crate::views::drum_grid_feel::input(app, ui, &axis, feel_col, &feel_rows, track_id);
     }
     if calm_on {
-        calm::rows::keys_input(app, ui, &geo, f.keys, track_id, clip_id); // r48:drum: M and S
+        calm::rows::keys_input(app, ui, &geo, f.keys, track_id); // r48:drum: M and S
     }
     if keys_resp.clicked() {
         if let Some(pos) = keys_resp.interact_pointer_pos() {
@@ -1417,13 +1433,17 @@ pub fn pad_keys_width(ctx: &egui::Context, axis: &Axis, s: &Style) -> f32 {
 pub fn axis_for(app: &CantusApp, track: TrackId, clip: ClipId) -> Axis {
     match (app.project().track(track), clip_of(app, track, clip)) {
         (Some(t), Some(c)) => {
-            let extra: Vec<Pitch> = app
+            let mut extra: Vec<Pitch> = app
                 .piano_roll
                 .extra_rows
                 .iter()
                 .filter(|(tr, _)| *tr == track)
                 .map(|(_, p)| *p)
                 .collect();
+            // r48:kits — a row muted or soloed shows, or nothing would say why.
+            if let Some(f) = cantus_core::drumfeel::feel_of(app.project(), track) {
+                extra.extend(f.rows.iter().filter(|r| r.mute || r.solo).map(|r| r.key));
+            }
             // r46:drum-song — a kit's strokes grouped under their piece (ADR 0179).
             if let Some(a) = crate::views::drum_grid_groups::axis(t, c, &extra, &app.settings.roll)
             {

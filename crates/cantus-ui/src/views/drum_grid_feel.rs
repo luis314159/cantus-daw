@@ -302,10 +302,10 @@ fn card(app: &mut CantusApp, ui: &mut Ui, track: TrackId, keys: &[u8], name: &st
             ui,
             Src::Key("drummer.row.reset"),
             0.0,
-            !now.is_default(),
+            !now.is_still(),
         );
         if reset.clicked() {
-            row = RowFeel::new(key);
+            row = now.stilled(); // r48:kits — its M and S stay
         }
     });
     note(ui, "drummer.row.seed_tip", CAP_W + CARD_W);
@@ -320,7 +320,14 @@ pub fn set_rows(app: &mut CantusApp, track: TrackId, keys: &[u8], row: RowFeel) 
         .cloned()
         .unwrap_or_else(|| DrumFeel::new(track));
     for k in keys {
-        f = f.with_row(RowFeel { key: *k, ..row });
+        // Each key keeps its own M and S (ADR 0189).
+        let own = f.row(*k).copied().unwrap_or_else(|| RowFeel::new(*k));
+        f = f.with_row(RowFeel {
+            key: *k,
+            mute: own.mute,
+            solo: own.solo,
+            ..row
+        });
     }
     let feel = (!f.is_empty()).then(|| Box::new(f));
     app.exec(Command::SetDrumFeel { track, feel })

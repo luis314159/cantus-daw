@@ -14,7 +14,7 @@ use crate::kit::text::{self, Elide, Policy, Role, Text};
 use crate::kit::{Brush, Fill, Style, Tok};
 use crate::views::drum_grid_groups::LaneKind;
 use crate::views::{beats_to_ticks, ticks_to_beats};
-use cantus_core::drumfeel::DrumFeel;
+use cantus_core::drumfeel::{DrumFeel, RowState};
 use cantus_core::{Clip, Ticks, TrackId};
 use egui::{pos2, vec2, Align2, Color32, Pos2, Rect};
 use std::rc::Rc;
@@ -166,11 +166,11 @@ pub fn ms_rects(header: Rect, s: &Style) -> Option<[Rect; 2]> {
     Some([at(43.0), at(21.0)])
 }
 
-/// What a header shows of its row's notes ([`rows::heard`]).
+/// What a header shows of its row's M and S ([`rows::heard`]).
 pub struct Headers<'a> {
     pub hover: Option<usize>,
     pub pointer: Option<Pos2>,
-    pub heard: &'a [rows::Heard],
+    pub heard: &'a [RowState],
 }
 
 /// The row headers: `keys` their column.
@@ -241,7 +241,7 @@ fn header(
     lane: usize,
     r: Rect,
     ground: Color32,
-    heard: rows::Heard,
+    heard: RowState,
     calm: &Calm,
     s: &Style,
 ) {
@@ -254,7 +254,7 @@ fn header(
         vec2(s.s(3.0), r.height() * 0.6),
     );
     let mark_c = calm.set.row_mark(axis.family(lane));
-    let mark_c = if heard.muted {
+    let mark_c = if heard.silent {
         mix(mark_c, ground, 0.55)
     } else {
         mark_c
@@ -283,7 +283,7 @@ fn header(
         0.0
     };
     let right = (r.right() - keys_w - chips_w).max(left);
-    let ink = if heard.muted { dim } else { t.text };
+    let ink = if heard.silent { dim } else { t.text };
     let tx = Text::new(axis.name_ref(lane), name_role(axis, lane), ink)
         .caps(false)
         .align(Align2::LEFT_CENTER)

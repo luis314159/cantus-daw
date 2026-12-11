@@ -319,9 +319,7 @@ fn shoot(path: &std::path::Path, scene: &str, theme: &str, zoom: f32) {
         gg::set_open(&mut app, track, &snare.id, true);
         let axis = pr::axis_for(&app, track, c);
         let kick = axis.lane_of(36).unwrap();
-        assert!(pr::calm::rows::toggle(
-            &mut app, &axis, kick, false, track, c
-        ));
+        assert!(pr::calm::rows::toggle(&mut app, &axis, kick, false, track));
         let notes = &app.project().tracks[0].clips[0].notes;
         app.selected_notes = notes
             .iter()

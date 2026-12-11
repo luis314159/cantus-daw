@@ -140,6 +140,32 @@ fn a_drum_feel_is_repaired_as_set_drum_feel_would_take_it() {
     );
 }
 
+/// r48:kits (ADR 0189) — a row that is only muted or soloed is kept with the project; a file
+/// from before says nothing of either, and every row sounds.
+#[test]
+fn a_row_s_mute_and_solo_are_kept_and_an_older_file_has_none() {
+    let p = load(&read());
+    assert!(p
+        .drum_feel
+        .iter()
+        .all(|f| f.rows.iter().all(|r| !r.mute && !r.solo)));
+    let mut v = read();
+    v["project"]["drum_feel"][0]["rows"] = json!([
+        {"key": 38, "mute": true},
+        {"key": 42, "solo": true},
+        {"key": 46}
+    ]);
+    let p = load(&v);
+    let f = &p.drum_feel[0];
+    let keys: Vec<u8> = f.rows.iter().map(|r| r.key).collect();
+    assert_eq!(keys, vec![38, 42], "a row at its defaults goes, these stay");
+    assert!(f.row(38).unwrap().mute && f.row(42).unwrap().solo);
+    // Written and read again, the same.
+    let text = serde_json::to_value(&p.drum_feel).unwrap();
+    v["project"]["drum_feel"] = text;
+    assert_eq!(load(&v).drum_feel, p.drum_feel);
+}
+
 #[test]
 fn a_device_output_past_the_range_or_on_a_vca_is_dropped() {
     let mut v = read();

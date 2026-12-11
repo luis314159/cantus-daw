@@ -1757,15 +1757,33 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   abajo muestran **solo sus notas**, en su color. Haz clic en el nombre que dicen los carriles a
   la izquierda: vuelven las de todas. Dibuja o arrastra una nota de otra fila: la elegida pasa a
   ser esa. ¿Es lo que esperabas, o prefieres ver siempre todas las velocidades?
-- [ ] **M y S de una fila.** M silencia las notas de esa fila **en este clip**; S, las de todas las
-  demás; otro clic las vuelve a sonar, y Ctrl+Z también. ¿Basta así, o la quieres para toda la
-  pista? (Una nota que dibujes después en una fila silenciada sí suena.)
+- [ ] **M y S de una fila.** M silencia la fila en **toda la pista**, dibujes lo que dibujes en ella;
+  S deja sonar solo las filas que estén en solo, y otro clic hace sonar las demás como estaban
+  (Ctrl+Z también). Una nota que silenciaste a mano sigue silenciada. ¿Es lo que esperabas?
 - [ ] **Lo que se fue al menú «⋯».** Técnica (flam, redoble…), golpe, en vivo, por pieza, + fila,
   escala, partitura: dinos cuál usas tanto que deba volver a la barra.
 - [ ] **Los cuatro colores.** Ajustes ▸ Apariencia ▸ *Color de las notas*: Un acento, Neutro, Joya,
   Velocidad, cada uno con su dibujo. Mira los cuatro en tu tema de siempre y en uno claro.
   **Por qué**: el contraste está medido en los 29 temas; cuál cansa menos la vista en una sesión
   larga solo lo dicen tus ojos.
+
+### Ronda 48 — todos los kits en el rack y los acordes en los clips (ADR 0189) <!-- r48:kits -->
+
+- [ ] **Tu batería en el rack.** Abre el rack con una pista de Tympanum y otra de un kit de muestras
+  tuyo: cada una es un kit de pads, con los nombres de la rejilla. En cada pad prueba la luz (clic:
+  lo silencia o lo vuelve a hacer sonar; clic derecho: solo), el nombre (clic:
+  suena y queda elegido en la rejilla), los pasos y Alt + clic (su carril de fuerza). Pliega el
+  kit: ¿dice cuántos pads tocan («2 de 8»)?
+- [ ] **Una sola M.** Silencia un pad en el rack y míralo en la rejilla, y al revés; con Pulsus,
+  también en su cara. Los tres deben decir siempre lo mismo.
+- [ ] **Una canción de antes.** Abre una que hicieras con la ronda 47 y en la que usaras M o S
+  en la rejilla: debe sonar como sonaba (aquellas notas siguen silenciadas una a una).
+- [ ] **Acordes en los clips.** Pon filas de 56 pt o más en una canción tuya con acordes de verdad
+  (los tuyos, tocados, no en cuadrícula). ¿Acierta los acordes? ¿Hay alguno que tú llamarías de
+  otro modo? Dinos cuál y qué notas tiene. Aleja el zum: cuando no caben dice la tonalidad.
+  Ajustes ▸ Apariencia ▸ *Nombres de acordes en los clips*: desde 56 pt, no, siempre.
+  **Por qué**: las notas de cada acorde están comprobadas una a una; si el nombre es el que diría
+  un músico, solo lo sabe un músico.
 
 ### Ronda 47 — `inserts`: tantas inserciones como pida un canal, y la fila de entrada con sitio (ADR 0181) <!-- r47:inserts -->
 

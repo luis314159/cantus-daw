@@ -81,11 +81,16 @@ fn assembled(dir: &Path) -> CantusApp {
 }
 
 fn assembled_with(dir: &Path, p: Project) -> CantusApp {
+    assembled_heard(dir, p).0
+}
+
+fn assembled_heard(dir: &Path, p: Project) -> (CantusApp, cantus_engine::Processor) {
     cantus_ui::i18n::default_thread_locale(cantus_ui::i18n::Locale::En);
     let files = Files::read(dir, Some(cantus_ui::i18n::Locale::En));
     let ctx = egui::Context::default();
-    let (engine, _proc) = EngineHandle::manual(48_000.0);
-    CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false)
+    let (engine, proc_) = EngineHandle::manual(48_000.0);
+    let a = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
+    (a, proc_)
 }
 
 struct Roll {
@@ -102,7 +107,12 @@ impl Roll {
     }
 
     fn open_with(p: Project) -> Roll {
-        let mut a = assembled_with(data(), p);
+        Roll::open_heard(p).0
+    }
+
+    /// With the engine's audio side, to hear it (r48:kits).
+    fn open_heard(p: Project) -> (Roll, cantus_engine::Processor) {
+        let (mut a, proc_) = assembled_heard(data(), p);
         a.settings.roll = Default::default();
         let t = &a.project().tracks[0];
         let (t, c) = (t.id, t.clips[0].id);
@@ -117,7 +127,7 @@ impl Roll {
         };
         r.frame(vec![]);
         r.frame(vec![]);
-        r
+        (r, proc_)
     }
 
     fn ids(&self) -> (TrackId, ClipId) {
@@ -362,47 +372,139 @@ fn a_rows_header_chooses_it_and_the_velocity_lane_is_its_own() {
     assert_eq!(r.a.piano_roll.drum_row, Some((t, 38)));
 }
 
+// r48:kits (ADR 0189) — M and S are the row's own state, not its notes'.
+
+/// The keys the engine is handed to play on the first track, each once.
+fn sounds(r: &Roll) -> Vec<u8> {
+    let s = Snapshot::compile(r.a.project(), 1);
+    let on = s.tracks[0].events.iter().filter(|e| e.is_on());
+    let mut v: Vec<u8> = on.map(|e| e.pitch).collect();
+    v.sort_unstable();
+    v.dedup();
+    v
+}
+
 #[test]
-fn a_rows_m_and_s_mute_and_solo_its_notes_in_one_undo_step() {
+fn a_rows_m_and_s_are_the_rows_own_and_leave_its_notes_alone() {
     let _g = turn();
     let mut r = Roll::open();
-    let muted = |r: &Roll| -> Vec<u8> {
-        let mut v: Vec<u8> = r
-            .notes()
-            .iter()
-            .filter(|n| n.muted)
-            .map(|n| n.pitch)
-            .collect();
-        v.sort_unstable();
-        v.dedup();
-        v
-    };
+    let before = r.notes();
     let at = r.key(38, 0);
     r.click(at);
     // The snare's folded row: its centre and its rim shot.
-    assert_eq!(muted(&r), [38, 40]);
+    assert_eq!(sounds(&r), [36, 42]);
+    assert_eq!(r.notes(), before, "no note is touched");
     assert_eq!(r.a.piano_roll.drum_row, None, "a key is not the row's name");
+    // A note drawn on the muted row is silent too.
+    r.a.piano_roll.tool = Tool::Draw;
+    let p = r.a.piano_roll.point_of(38, 0.55).unwrap();
+    r.click(p);
+    assert_eq!(r.notes().len(), before.len() + 1);
+    assert_eq!(sounds(&r), [36, 42], "whatever is drawn on it");
+    r.a.undo();
     r.click(at);
-    assert!(muted(&r).is_empty(), "again: they sound");
-    let solo = r.key(38, 1);
+    assert_eq!(sounds(&r), [36, 38, 40, 42], "again: it sounds");
+    r.click(at);
+    r.a.undo();
+    assert_eq!(sounds(&r), [36, 38, 40, 42], "one undo step");
+}
+
+#[test]
+fn a_solo_gives_back_what_was_muted() {
+    let _g = turn();
+    let mut r = Roll::open();
+    // One hat muted by hand, and the snare's row muted.
+    let (t, c) = r.ids();
+    let hand = Note {
+        muted: true,
+        ..r.notes().into_iter().find(|n| n.pitch == 42).unwrap()
+    };
+    assert!(r.a.exec(Command::SetNotes {
+        track: t,
+        clip: c,
+        notes: vec![hand.clone()],
+    }));
+    r.frame(vec![]);
+    let m = r.key(38, 0);
+    r.click(m);
+    let (state, notes) = (r.a.project().clone(), r.notes());
+    let solo = r.key(36, 1);
     r.click(solo);
-    assert_eq!(muted(&r), [36, 42], "every other row");
+    assert_eq!(sounds(&r), [36]);
+    assert_eq!(r.notes(), notes, "no note is touched");
+    // Another row joins it, as a track's S does.
+    let hat = r.key(42, 1);
+    r.click(hat);
+    assert_eq!(sounds(&r), [36, 42]);
+    r.click(hat);
     r.click(solo);
-    assert!(muted(&r).is_empty());
+    assert_eq!(sounds(&r), [36, 42], "the snare is muted still");
+    assert!(r.notes().iter().any(|n| n.id == hand.id && n.muted));
+    assert_eq!(r.a.project().drum_feel, state.drum_feel);
     r.click(solo);
     r.a.undo();
-    assert!(muted(&r).is_empty(), "one undo step");
-    // A row with no notes mutes nothing.
-    let empty =
-        *r.a.piano_roll
-            .shown_rows()
-            .iter()
-            .find(|k| !matches!(**k, 36 | 38 | 42))
-            .unwrap();
-    let history = r.a.bus.history().len();
-    let k = r.key(empty, 1);
+    assert_eq!(r.a.project().drum_feel, state.drum_feel, "one undo step");
+    // A row with no notes yet is muted as any other: a stroke drawn later is silent.
+    let rows = r.a.piano_roll.shown_rows();
+    let empty = *rows.iter().find(|k| !matches!(**k, 36 | 38 | 42)).unwrap();
+    let k = r.key(empty, 0);
     r.click(k);
-    assert_eq!(r.a.bus.history().len(), history);
+    let n =
+        r.a.bus
+            .new_note(Ticks::beats(1), Ticks(PPQ / 4), empty, 100);
+    assert!(r.a.exec(Command::InsertNotes {
+        track: t,
+        clip: c,
+        notes: vec![n],
+    }));
+    assert!(!sounds(&r).contains(&empty));
+}
+
+/// Set with the mouse, heard (or not) in the engine's output, saved and opened again.
+#[test]
+fn a_muted_row_is_silent_in_the_engine_and_in_the_file() {
+    let _g = turn();
+    let mut p = kit();
+    p.tempo_bpm = 120.0;
+    p.tracks[0].clips[0].notes.retain(|n| n.pitch == 36);
+    let (mut r, mut proc_) = Roll::open_heard(p);
+    let mut play = |a: &mut CantusApp| -> f32 {
+        a.sync_engine();
+        a.seek(Ticks::ZERO);
+        a.toggle_play();
+        a.sync_engine();
+        let mut peak = 0f32;
+        for _ in 0..60 {
+            let mut buf = vec![0f32; 512 * 2];
+            proc_.process(&mut buf, 2);
+            peak = buf.iter().fold(peak, |m, v| m.max(v.abs()));
+        }
+        a.toggle_play();
+        a.sync_engine();
+        // Let it ring out: the next play starts from silence.
+        for _ in 0..2_000 {
+            let mut buf = vec![0f32; 512 * 2];
+            proc_.process(&mut buf, 2);
+        }
+        peak
+    };
+    let loud = play(&mut r.a);
+    assert!(loud > 0.01, "the kick sounds: {loud}");
+    let at = r.key(36, 0);
+    r.click(at);
+    let quiet = play(&mut r.a);
+    assert!(quiet < loud * 1e-3, "the row is muted: {quiet} of {loud}");
+    let text = cantus_project::ProjectFile::wrap(r.a.project().clone(), "test")
+        .unwrap()
+        .to_json()
+        .unwrap();
+    let back = cantus_project::parse(&text, true).unwrap().file.project;
+    assert_eq!(&back.drum_feel, &r.a.project().drum_feel);
+    let s = Snapshot::compile(&back, 1);
+    assert!(s.tracks[0].events.is_empty(), "muted in the file");
+    r.a.undo();
+    let again = play(&mut r.a);
+    assert!(again > 0.5 * loud, "undone, it sounds: {again}");
 }
 
 #[test]

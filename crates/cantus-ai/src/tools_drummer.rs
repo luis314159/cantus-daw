@@ -76,6 +76,8 @@ pub fn feel_json(p: &Project, id: TrackId) -> Value {
                         "timing_ms": r.timing_ms,
                         "level_pct": r.level_pct,
                         "seed": r.seed,
+                        "mute": r.mute, // r48:kits
+                        "solo": r.solo,
                     });
                     if let Some(n) = prof.key_name(r.key) {
                         v["name"] = json!(n);
@@ -129,7 +131,9 @@ pub fn set_drum_feel_schema() -> Value {
                         "grid": {"enum": ["1/8", "1/16"], "description": "The pairs swing swings: eighths or sixteenths (default)."},
                         "timing_ms": {"type": "integer", "minimum": 0, "maximum": MAX_TIMING_MS, "description": "Humanised timing: each hit moved up to this many ms either way."},
                         "level_pct": {"type": "integer", "minimum": 0, "maximum": MAX_LEVEL_PCT, "description": "Humanised level: each hit's velocity moved up to this % either way."},
-                        "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295u64, "description": "The humanising's seed: the same seed plays the same every time."}
+                        "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295u64, "description": "The humanising's seed: the same seed plays the same every time."},
+                        "mute": {"type": "boolean", "description": "The row silent, whatever notes it has."},
+                        "solo": {"type": "boolean", "description": "Only the soloed rows of the kit are heard."}
                     },
                     "required": ["key"],
                     "additionalProperties": false
@@ -204,6 +208,13 @@ pub fn set_drum_feel(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         if let Some(v) = r.opt_u64("seed")? {
             f.seed = u32::try_from(v)
                 .map_err(|_| ToolError::bad(format!("{k}.seed"), "0 to 4294967295"))?;
+        }
+        // r48:kits (ADR 0189)
+        if let Some(v) = r.opt_bool("mute")? {
+            f.mute = v;
+        }
+        if let Some(v) = r.opt_bool("solo")? {
+            f.solo = v;
         }
         feel = feel.with_row(f);
         changed += 1;

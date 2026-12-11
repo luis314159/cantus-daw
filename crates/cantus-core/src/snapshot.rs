@@ -543,7 +543,11 @@ impl Snapshot {
                 control_kinds: Vec::new(),
                 control_rest: crate::drumfeel::hat_rest(t, crate::drumfeel::feel_of(project, t.id)), // r47:drummer
                 live_hat: crate::drumfeel::live_hat(t, crate::drumfeel::feel_of(project, t.id)), // r47:drummer
-                expr: crate::model::note_expr::compile::compile_track(t, &project.grooves), // r33:mpe
+                expr: crate::model::note_expr::compile::compile_track(
+                    t,
+                    &project.grooves,
+                    crate::drumfeel::silent_keys(t, crate::drumfeel::feel_of(project, t.id)), // r48:kits
+                ), // r33:mpe
                 lane_count: t.instrument.lanes().count(),
                 samples: Vec::new(),
                 assets: Vec::new(),
@@ -1001,6 +1005,8 @@ fn compile_events(
     } else {
         crate::rudiment::play::Player::default()
     };
+    // r48:kits (ADR 0189) — the keys a kit's rows keep silent (their M and S), a bit a key.
+    let silent = crate::drumfeel::silent_keys(track, feel);
     // Reused across every note so compiling a project of 20 000 notes allocates once.
     let mut at = Vec::new();
     // A muted *pad* is resolved here, exactly as a muted track is: the audio thread is
@@ -1036,8 +1042,8 @@ fn compile_events(
             .and_then(|g| crate::groove::resolve(pool, &g.source).map(|x| (x, g)));
         let groove = groove.as_ref().map(|(g, a)| (g, a));
         for n in &clip.notes {
-            if n.muted {
-                continue;
+            if n.muted || silent >> (n.pitch & 127) & 1 == 1 {
+                continue; // r48:kits — a silent row's, as a note muted by hand
             }
             let tag = n.id;
             if muted_pads

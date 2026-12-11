@@ -242,7 +242,7 @@ fn the_stream_starts_at_the_note_on_and_stops_before_the_note_off() {
     };
     n.expr = bend(&[(0, 0.0), (480, 2.0), (2000, 5.0)]).boxed();
     let (p, t, _) = project_with(vec![n]);
-    let ev = compile::compile_track(p.track(t).unwrap(), &p.grooves);
+    let ev = compile::compile_track(p.track(t).unwrap(), &p.grooves, 0);
     assert_eq!(ev[0].tick, Ticks(960));
     assert_eq!(ev[0].value, 0.0);
     assert!(ev
@@ -259,7 +259,7 @@ fn the_stream_starts_at_the_note_on_and_stops_before_the_note_off() {
         expr: None,
         ..p.track(t).unwrap().clips[0].notes[0].clone()
     }]);
-    assert!(compile::compile_track(p.track(t).unwrap(), &p.grooves).is_empty());
+    assert!(compile::compile_track(p.track(t).unwrap(), &p.grooves, 0).is_empty());
 }
 
 #[test]

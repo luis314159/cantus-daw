@@ -893,6 +893,16 @@ type Carried<'a> = (
     &'a mut Vec<(String, Vec<u8>)>,
 );
 
+/// The keys the rows of the kit that plays clip `id` keep silent (ADR 0189). // r48:kits
+fn silent_keys(project: &Project, id: cantus_core::ClipId) -> u128 {
+    use cantus_core::drumfeel as df;
+    let plays = |t: &&cantus_core::Track| {
+        t.clip(id).is_some() || t.session_clips().any(|s| s.clip.id == id)
+    };
+    let track = project.tracks.iter().find(plays);
+    track.map_or(0, |t| df::silent_keys(t, df::feel_of(project, t.id)))
+}
+
 /// One clip with its notes. Returns how many muted notes were left out (DAWproject's
 /// notes cannot be muted).
 #[allow(clippy::too_many_arguments)]
@@ -990,8 +1000,13 @@ fn clip(
     let mut muted = 0;
     let mut notes: Vec<_> = c.notes.iter().collect();
     notes.sort_by_key(|n| (n.start, n.pitch));
+    // r48:kits (ADR 0189) — a kit's silent rows: left out, as a muted note.
+    let silent = match project.drum_feel.is_empty() {
+        true => 0,
+        false => silent_keys(project, c.id),
+    };
     for n in notes {
-        if n.muted {
+        if n.muted || silent >> (n.pitch & 127) & 1 == 1 {
             muted += 1;
             continue;
         }
