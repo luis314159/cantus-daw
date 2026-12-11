@@ -25,7 +25,6 @@ of both at 1:1; `arrange/states.png`: the eight headers, the board's row and the
 
 | What | Board | App | Why |
 |---|---|---|---|
-| A track's colour | the theme's own hues (pastel violet, sky, rose) | the same a little deeper | a track's colour passes through the safe band every view gives it (`track_mark`, ADR 0103): the mixer, the rack and the arrangement wear one colour |
 | The ruler | the sections over the bar numbers | the numbers over the sections, the loop band and the gold numbers kept | no idea of the board's list changes it; their gestures (loop, selection, markers) live there |
 | The lifted phrase | bars 5–8 | bars 3–6 | the brief: counted from the sections' starts (*Estrofa* starts at bar 3); without sections, bars 5–8 |
 | The comp | one clip | its three windows, joined, a seam and a bow where each meets the next | a comp is its windows in the model; they say one name and one gain together |
@@ -35,6 +34,17 @@ of both at 1:1; `arrange/states.png`: the eight headers, the board's row and the
 | Chord names | shown | not drawn | MOTOR |
 | The words' edges | Penpot's rasteriser | the app's | a little bolder there |
 | A hovered clip | no mark | round 39's edge light and loop corner | they are today's trim and loop gestures |
+
+### The colour of a track
+
+The violet and the rose were at first deeper than the board's: the clips were given
+`kit::color::track_mark`'s colour (the safe band: lightness 0.56–0.64 in a dark theme), and the
+mixer's bands `Desk::hue`'s — the user's own colour, moved only until a band's ink reads on it. The
+arrangement now wears `Desk::hue` too: one colour in the mixer, the headers and the clips. With the
+colours board 4 is dressed in (`shoot_desk.rs`), the clips land on the approved values in Calm,
+Night and Paper, **±2 a channel** (`the_desk_s_colours_land_on_the_approved_clips`). In Paper a
+clip takes its band's colour at the depth and strength of the theme's own hues (`Desk::deep`): a
+band there is at 6.2:1 under white words and more vivid than the approved clips, which are large.
 
 ## Where what a header showed went
 
