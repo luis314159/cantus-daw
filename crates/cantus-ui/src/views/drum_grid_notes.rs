@@ -366,7 +366,7 @@ pub(in crate::views::piano_roll) fn velocity(
     let lane = b.snap_rect(lane);
     b.register(lane, "velocity_lane", &[Tok::RowWhite], &[]);
     b.rect(lane, Fill::Solid(t.row_white));
-    let (top, bottom) = (lane.top() + 8.0 * s.k, lane.bottom() - 3.0 * s.k);
+    let (top, bottom) = (stems_top(lane, s), lane.bottom() - 3.0 * s.k);
     let level = |v: u8| bottom - (bottom - top) * f32::from(v) / 127.0;
     let end = beats_to_ticks(geo.beats(lane.right()));
     let from = beats_to_ticks(geo.beats(lane.left())) - Ticks::beats(64);
@@ -445,13 +445,23 @@ pub(in crate::views::piano_roll) fn curve_ink(
     calm.chosen.map_or(track, |l| of(geo.axis.family(l)))
 }
 
+/// Where the velocity lane's tallest stem reaches: under its caption, where the lane is
+/// tall enough to have one.
+pub(in crate::views::piano_roll) fn stems_top(lane: Rect, s: &Style) -> f32 {
+    let captioned = lane.height() >= s.s(CAPTION_FROM);
+    lane.top() + if captioned { s.s(18.0) } else { 8.0 * s.k }
+}
+
+/// The lowest lane that has room for its caption.
+const CAPTION_FROM: f32 = 40.0;
+
 /// A lane's caption at its body's top left, without a ground of its own.
 pub fn caption(b: &mut Brush, words: &str, body: Rect, s: &Style) {
     let line = Rect::from_min_size(
         pos2(body.left() + s.s(8.0), body.top() + s.s(2.0)),
         vec2((body.width() - s.s(16.0)).max(1.0), s.s(14.0)),
     );
-    if body.height() < s.s(19.0) {
+    if body.height() < s.s(CAPTION_FROM) {
         return;
     }
     let ink = crate::kit::color::ensure_contrast(s.t.text_dim, s.t.row_white, 4.5);
@@ -498,6 +508,15 @@ pub(in crate::views::piano_roll) fn cells(
                     .policy(Policy::Elide(Elide::End));
                 let _ = text::paint(b, hint, &tx, s.tk());
             }
+        }
+        // r48:motor — a step's row has its name here, clear of its stems.
+        if matches!(rr.row, lanes::LaneRow::Step(_)) && rr.cell.height() >= s.s(26.0) {
+            let words = lanes::row_name(rr.row, false);
+            let tx = Text::new(&words, Role::Control, t.text)
+                .caps(false)
+                .align(Align2::LEFT_CENTER)
+                .policy(Policy::Elide(Elide::End));
+            let _ = text::paint(b, parts.name, &tx, s.tk());
         }
         lanes::cell_keys(b, v, rr.row, &parts, s);
         if let lanes::LaneRow::Ctl(k) = rr.row {

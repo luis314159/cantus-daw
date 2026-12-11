@@ -75,6 +75,8 @@ struct Voice {
     /// Monotonic start counter for voice stealing.
     age: u64,
     base_hz: f32,
+    /// r48:motor — its note's fine pitch in semitones (ADR 0188); 0 keeps the bits.
+    fine: f32,
 }
 
 impl Voice {
@@ -92,6 +94,7 @@ impl Voice {
             filter,
             age: 0,
             base_hz: 440.0,
+            fine: 0.0, // r48:motor
         }
     }
 
@@ -212,7 +215,10 @@ impl Firmus {
     /// `off`: the key's tuning offset (r42:tuning), `0.0` by default — `pitch + 0.0` keeps
     /// the bits.
     fn tune(v: &mut Voice, s: &FirmusSettings, off: f32) {
-        let pitch = v.pitch as f32 + off; // r42:tuning
+        let mut pitch = v.pitch as f32 + off; // r42:tuning
+        if v.fine != 0.0 {
+            pitch += v.fine; // r48:motor
+        }
         v.base_hz = pitch_hz(pitch);
         v.osc1.set_frequency(v.base_hz);
         let p2 = pitch + s.osc2_semitones + s.osc2_detune_cents / 100.0;
@@ -234,11 +240,17 @@ impl Firmus {
     }
 
     pub fn note_on(&mut self, pitch: u8, velocity: u8, tag: u64) {
+        self.note_on_fine(pitch, velocity, tag, 0.0);
+    }
+
+    /// r48:motor — the same, `fine` semitones above its key (ADR 0188).
+    pub fn note_on_fine(&mut self, pitch: u8, velocity: u8, tag: u64, fine: f32) {
         self.counter += 1;
         let idx = self.pick_voice();
         let v = &mut self.voices[idx];
         v.pitch = pitch.min(127);
         v.tag = tag;
+        v.fine = fine; // r48:motor
         v.velocity = math::powf(velocity.clamp(1, 127) as f32 / 127.0, 1.5);
         v.age = self.counter;
         // Deterministic phase reset: identical input → identical output.

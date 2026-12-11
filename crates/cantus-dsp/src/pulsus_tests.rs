@@ -155,6 +155,7 @@ fn render_with(
                         tick: *tick,
                         ordinal,
                         sequenced: true,
+                        ..Default::default()
                     },
                 );
             } else if *at > done && *at < end {
@@ -525,6 +526,7 @@ fn a_note_off_chokes_when_the_pad_asks() {
             tick: 0,
             ordinal: 0,
             sequenced: true,
+            ..Default::default()
         },
     );
     k.process_add(&mut l[..off], &mut r[..off]);
@@ -547,6 +549,7 @@ fn a_note_off_chokes_when_the_pad_asks() {
             tick: 0,
             ordinal: 0,
             sequenced: true,
+            ..Default::default()
         },
     );
     free.note_off(36, id);
@@ -929,6 +932,7 @@ fn the_buses_together_are_the_kit() {
                         tick: *tick,
                         ordinal: 0,
                         sequenced: true,
+                        ..Default::default()
                     },
                 );
             } else if *at > done && *at < end {

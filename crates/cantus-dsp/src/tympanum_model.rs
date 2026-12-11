@@ -211,7 +211,19 @@ pub struct ModelEngine {
     /// The hybrid voice (r40:drums-hyb): a recorded residual added to each piece's dry
     /// source, empty — the model alone, to the bit — unless the kit's `voice` is hybrid.
     pub hybrid: crate::tympanum_residual::Player,
+    /// r48:motor — each piece's balance (left, right), now and where it glides to: the pan
+    /// of the last note that struck it (ADR 0188). `own_pan`: some piece is off its centre,
+    /// or on its way; `false` — always, without a panned note — touches no sample. `bal`:
+    /// the chunk's balances of the pieces off their centre, `LANE` each.
+    piece_bal: [[f32; 2]; MAX_PIECES],
+    piece_bal_to: [[f32; 2]; MAX_PIECES],
+    own_pan: bool,
+    bal: Vec<f32>,
+    bal_s: f32,
 }
+
+/// r48:motor — a piece's balance takes the last note's pan over this long.
+const PIECE_PAN_MS: f32 = 5.0;
 
 impl ModelEngine {
     /// Allocates everything: with the unit, never on the audio thread.
@@ -253,6 +265,11 @@ impl ModelEngine {
             glide: 1.0 - math::exp(-1.0 / (GLIDE_MS * 0.001 * fs)),
             pads_set: vec![None; MAX_PADS].into_boxed_slice(),
             hybrid: crate::tympanum_residual::Player::new(fs),
+            piece_bal: [[1.0; 2]; MAX_PIECES],     // r48:motor
+            piece_bal_to: [[1.0; 2]; MAX_PIECES],  // r48:motor
+            own_pan: false,                        // r48:motor
+            bal: vec![0.0; 2 * MAX_PIECES * LANE], // r48:motor
+            bal_s: 1.0 - math::exp(-1.0 / (PIECE_PAN_MS * 0.001 * fs)), // r48:motor
         }
     }
 

@@ -27,6 +27,7 @@ fn events(notes: &[(i64, i64, u8)]) -> Vec<NoteEvent> {
             ordinal: 0,
             release: 0,
             tech: None, // r42:strings-rec
+            step: None, // r48:motor
         });
         ev.push(NoteEvent {
             tick: Ticks(s + l),
@@ -36,6 +37,7 @@ fn events(notes: &[(i64, i64, u8)]) -> Vec<NoteEvent> {
             ordinal: 0,
             release: 0,
             tech: None, // r42:strings-rec
+            step: None, // r48:motor
         });
     }
     ev.sort_by_key(|e| (e.tick, e.is_on(), e.pitch, e.note));
@@ -50,6 +52,7 @@ fn n(start: i64, length: i64, pitch: u8) -> BakedNote {
         velocity: 100,
         release: 0,
         tech: None,
+        step: None, // r48:motor
     }
 }
 
@@ -350,6 +353,7 @@ fn live(on: bool, pitch: u8) -> Msg {
         ordinal: 0,
         live: true,
         tech: None, // r42:strings-rec
+        step: None, // r48:motor
     }
 }
 

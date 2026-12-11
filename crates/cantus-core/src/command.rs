@@ -1159,6 +1159,15 @@ pub enum Command {
         clip: ClipId,
         techs: Vec<(NoteId, Option<crate::play_profile::NoteTech>)>,
     },
+    /// r48:motor — each named note's step properties (ADR 0188; `None`: all four at their
+    /// defaults), matched by id; the inverse gives back the old ones. `prop` names in the
+    /// history the one being set.
+    SetNoteSteps {
+        track: TrackId,
+        clip: ClipId,
+        prop: crate::note_step::StepProp,
+        steps: Vec<(NoteId, Option<crate::note_step::NoteStep>)>,
+    },
     /// r45:roll — a hosted instrument's technique map (ADR 0170; `None` removes it); the
     /// inverse gives back the old one.
     SetTechMap {
@@ -1240,6 +1249,7 @@ impl Command {
             SetTrackTuning { .. } => "cmd.set_track_tuning",       // r42:contract
             SetProjectTuning { .. } => "cmd.set_project_tuning",   // r42:contract
             SetNoteTech { .. } => "cmd.set_note_tech",             // r45:roll
+            SetNoteSteps { prop, .. } => prop.label_key(),         // r48:motor
             SetTechMap { .. } => "cmd.set_tech_map",               // r45:roll
             InsertStrip { .. } => "cmd.insert_strip",
             RemoveStrip { .. } => "cmd.remove_strip",
@@ -4198,6 +4208,13 @@ impl Command {
             SetNoteTech { track, clip, techs } => {
                 crate::note_art::apply(project, track, clip, techs)
             } // r45:roll
+            // r48:motor — the notes' chance, repeat, pan or fine pitch (ADR 0188).
+            SetNoteSteps {
+                track,
+                clip,
+                prop,
+                steps,
+            } => crate::note_step::apply(project, track, clip, prop, steps),
             SetTechMap { track, map } => crate::play_profile_map::apply(project, track, map), // r45:roll
 
             Session(c) => crate::session::apply(c, project), // r33:session
@@ -4551,6 +4568,10 @@ pub(crate) fn validate_note(n: &Note) -> Result<(), CommandError> {
             "note {} velocity",
             n.id
         )));
+    }
+    // r48:motor
+    if n.step.is_some_and(|s| !s.is_valid()) {
+        return Err(CommandError::InvalidValue(format!("note {} step", n.id)));
     }
     Ok(())
 }

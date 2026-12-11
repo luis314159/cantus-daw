@@ -300,6 +300,7 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         | SetNotes { track, clip, .. }
         | SetNoteExpr { track, clip, .. }
         | SetNoteTech { track, clip, .. } // r45:roll
+        | SetNoteSteps { track, clip, .. } // r48:motor
         // Controller lanes play into the frozen instrument (ADR 0068).
         | SetClipLanes { track, clip, .. } => clip_touches(project, *track, *clip),
         SetClipContent {

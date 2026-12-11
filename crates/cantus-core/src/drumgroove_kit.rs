@@ -536,6 +536,7 @@ pub fn to_notes(p: &Placed, mut next_id: impl FnMut() -> NoteId) -> Vec<Note> {
             release: 0,
             expr: None,
             tech: None,
+            step: None, // r48:motor
         })
         .collect()
 }

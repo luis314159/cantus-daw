@@ -29,7 +29,11 @@ pub fn note_item_schema() -> Value {
                 },
                 "required": ["articulation"],
                 "additionalProperties": false
-            }
+            },
+            "chance": {"type": "integer", "minimum": 0, "maximum": 100, "default": 100, "description": "How likely the note is to play each time round a loop, %."},
+            "repeat": {"type": "integer", "minimum": 1, "maximum": 8, "default": 1, "description": "How many equal strikes its length is played as."},
+            "pan": {"type": "integer", "minimum": -100, "maximum": 100, "default": 0, "description": "Where its own voice stands, -100 left to 100 right, on an instrument that can."},
+            "fine": {"type": "integer", "minimum": -100, "maximum": 100, "default": 0, "description": "Cents above or below its key, on an instrument that can."}
         },
         "required": ["pitch"],
         "additionalProperties": false
@@ -45,6 +49,43 @@ pub struct NewNote {
     pub velocity: u8,
     /// r42 fix2-model (review 9): its articulation and bow (`Note::art`, ADR 0158).
     pub art: Option<cantus_core::note_art::NoteArt>,
+    /// r48:motor — its chance, repeats, pan and fine pitch (`Note::step`, ADR 0188).
+    pub step: Option<cantus_core::note_step::NoteStep>,
+}
+
+/// r48:motor — a step property's field in a note, reading and writing.
+pub fn step_field(p: cantus_core::note_step::StepProp) -> &'static str {
+    use cantus_core::note_step::StepProp;
+    match p {
+        StepProp::Chance => "chance",
+        StepProp::Repeat => "repeat",
+        StepProp::Pan => "pan",
+        StepProp::Fine => "fine",
+    }
+}
+
+/// A note's chance, repeats, pan and fine pitch as it was given, `i`th of its call.
+fn parse_step(n: &Value, i: usize) -> Res<Option<cantus_core::note_step::NoteStep>> {
+    use cantus_core::note_step::{NoteStep, StepProp};
+    let mut step = NoteStep::PLAIN;
+    for p in StepProp::ALL {
+        let f = step_field(p);
+        let Some(v) = n.get(f).filter(|v| !v.is_null()) else {
+            continue;
+        };
+        let (lo, hi) = p.range();
+        let v = v
+            .as_i64()
+            .filter(|v| (i64::from(lo)..=i64::from(hi)).contains(v));
+        let Some(v) = v else {
+            return Err(ToolError::bad(
+                format!("notes[{i}].{f}"),
+                format!("is a whole number, {lo} to {hi}"),
+            ));
+        };
+        step = step.with(p, v as i32);
+    }
+    Ok(step.stored())
 }
 
 pub fn pitch_of(v: &Value, k: &str) -> Res<u8> {
@@ -105,6 +146,7 @@ pub fn parse_notes(map: &TempoMap, items: &[Value]) -> Res<Vec<NewNote>> {
             pitch,
             velocity,
             art,
+            step: parse_step(n, i)?,
         });
     }
     Ok(out)
@@ -123,6 +165,7 @@ pub fn to_clip_notes(cx: &mut ToolCx<'_>, clip_origin: Ticks, notes: &[NewNote])
         .map(|n| {
             let mut note = bus.new_note(n.at - clip_origin, n.len, n.pitch, n.velocity);
             note.set_art(n.art); // r45:roll
+            note.step = n.step; // r48:motor
             note
         })
         .collect()

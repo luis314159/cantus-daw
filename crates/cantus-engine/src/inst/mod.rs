@@ -199,6 +199,15 @@ pub trait InstrumentUnit: Send + std::fmt::Debug {
             self.note_art(id, a);
         }
     }
+    /// r48:motor — the pan (−1…1) and the fine pitch (semitones, −1…1) of the note `id` that
+    /// starts next (ADR 0188), handed just before its [`Self::note_on`] on the audio thread;
+    /// a note with neither gets no call. `false` — the default — says the unit does not take
+    /// them here: the note is then given them as its expression (tuning, pan) right after
+    /// its note-on.
+    fn note_step(&mut self, id: u64, pan: f32, fine: f32) -> bool {
+        let _ = (id, pan, fine);
+        false
+    }
     /// r42 arcus-classical — the look-ahead a player needs (ADR 0166): the clip's note `id`
     /// that starts next is `len` frames long, and the next note on the track starts `next`
     /// frames after its end (negative: before it ends; `None`: none within

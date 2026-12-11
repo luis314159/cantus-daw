@@ -737,12 +737,38 @@ impl Compiled {
                 drums: kit.is_some(),
                 spans,
                 controls: st.controls.clone(),
-                expr: st.expr.clone(),
+                expr: with_fine(st),
                 tuning: *st.tuning.table,
             });
         }
         Compiled { tracks }
     }
+}
+
+/// r48:motor — a track's expression with each note's fine pitch as a bend at its start,
+/// where the note has no curve of its own (that one holds it already; ADR 0188).
+fn with_fine(
+    st: &cantus_core::TrackSnapshot,
+) -> Vec<cantus_core::model::note_expr::compile::ExprEvent> {
+    use cantus_core::model::note_expr::{compile::ExprEvent, ExprKind};
+    let mut expr = st.expr.clone();
+    let bent: std::collections::HashSet<u64> = expr
+        .iter()
+        .filter(|e| e.kind == ExprKind::Bend)
+        .map(|e| e.note.0)
+        .collect();
+    let fine = st.events.iter().filter(|e| e.is_on()).filter_map(|e| {
+        let s = e.step.filter(|s| s.fine != 0)?;
+        (!bent.contains(&e.note.0)).then(|| ExprEvent {
+            tick: e.tick,
+            note: e.note,
+            kind: ExprKind::Bend,
+            value: s.semitones(),
+        })
+    });
+    expr.extend(fine);
+    expr.sort_by_key(|e| (e.tick, e.note.0, e.kind as u8));
+    expr
 }
 
 /// The most notes of `spans` that sound at once (a note ending where another begins is not

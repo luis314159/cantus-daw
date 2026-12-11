@@ -978,6 +978,7 @@ pub fn import_commands(
                 release: n.release,
                 expr: n.expr.clone(),
                 tech: None,
+                step: None, // r48:motor
             })
             .collect();
         let clip = Clip {

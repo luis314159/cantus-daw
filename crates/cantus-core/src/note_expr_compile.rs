@@ -5,8 +5,9 @@
 //!
 //! **Which notes.** Exactly those `snapshot::compile_events` plays: heard clips (the
 //! playing lane, not muted, not audio or automation), notes not muted nor on a muted pad,
-//! at each position the clip's window shows them, with the clip's groove; each event names
-//! the note by the same voice tag its note-on carries (a copy that does not own the id
+//! at each position the clip's window shows them, each of the strikes a note repeats in
+//! (ADR 0188; the curves go on through them), with the clip's groove and the row's feel;
+//! each event names the note by the same voice tag its note-on carries (a copy that does not own the id
 //! plays it as `snapshot::voice_tag`).
 //!
 //! **What.** For each curve of a heard note: its value at the note-on's tick (so the voice
@@ -35,13 +36,15 @@ fn heard(clip: &Clip) -> bool {
     !(clip.muted || clip.lane != 0 || clip.audio.is_some() || clip.automation.is_some())
 }
 
-/// Every expression event of `track`, sorted by tick (then note, then kind). `silent`: the
-/// keys a kit's rows keep silent (`drumfeel::silent_keys`). // r48:kits
+/// Every expression event of `track`, sorted by tick (then note, then kind).
 pub fn compile_track(
     track: &Track,
     pool: &[crate::groove::Groove],
-    silent: u128,
+    tempo: &crate::tempo::TempoMap,           // r48:motor
+    feel: Option<&crate::drumfeel::DrumFeel>, // r48:motor
 ) -> Vec<ExprEvent> {
+    // r48:kits — the keys a kit's rows keep silent.
+    let silent = crate::drumfeel::silent_keys(track, feel);
     let any = track
         .clips
         .iter()
@@ -66,15 +69,15 @@ pub fn compile_track(
     };
     let clips: Vec<&Clip> = track.clips.iter().filter(|c| heard(c)).collect();
     let mut at = Vec::new();
-    // Which (note id, clip id) pairs play at least once: the lowest clip of each id owns
-    // it, as `snapshot::tell_copies_apart` decides.
+    // Which (tag, clip id) pairs play at least once: the lowest clip of each tag owns it,
+    // as `snapshot::tell_copies_apart` decides.
     let mut pairs: Vec<(u64, u64)> = Vec::new();
     if clips.len() > 1 {
         for clip in &clips {
             let groove = groove_of(clip, pool);
             for n in clip.notes.iter().filter(|n| plays(n)) {
-                if !heard_spans(clip, n, groove.as_ref(), &mut at).is_empty() {
-                    pairs.push((n.id.0, clip.id.0));
+                for s in heard_spans(clip, n, groove.as_ref(), (tempo, feel), &mut at) {
+                    pairs.push((s.tag.0, clip.id.0));
                 }
             }
         }
@@ -92,13 +95,12 @@ pub fn compile_track(
             let Some(e) = n.expr.as_deref() else {
                 continue;
             };
-            let tag = if owns(n.id.0, clip.id.0) {
-                n.id
-            } else {
-                NoteId(crate::snapshot::voice_tag(n.id.0, clip.id.0))
-            };
-            for (on, off) in heard_spans(clip, n, groove.as_ref(), &mut at) {
-                emit(e, tag, on, off, &mut out);
+            let fine = n.step.map_or(0.0, |s| f32::from(s.fine) / 100.0);
+            for mut s in heard_spans(clip, n, groove.as_ref(), (tempo, feel), &mut at) {
+                if !owns(s.tag.0, clip.id.0) {
+                    s.tag = NoteId(crate::snapshot::voice_tag(s.tag.0, clip.id.0));
+                }
+                emit(e, fine, s, &mut out);
             }
         }
     }
@@ -113,52 +115,83 @@ fn groove_of(clip: &Clip, pool: &[crate::groove::Groove]) -> Option<ResolvedGroo
         .and_then(|g| crate::groove::resolve(pool, &g.source).map(|x| (x, g)))
 }
 
-/// Where a note sounds, `(on, off)` per position the window shows it — the arithmetic of
+/// One stretch a note sounds for: its tag (before a copy's), where it starts and stops, and
+/// how far into the note (and its curves) it starts.
+struct Span {
+    tag: NoteId,
+    on: Ticks,
+    off: Ticks,
+    into: i64,
+}
+
+/// Where a note sounds, per position the window shows it and per strike — the arithmetic of
 /// `snapshot::compile_events`, kept in step by the tests.
 fn heard_spans(
     clip: &Clip,
     n: &crate::model::Note,
     groove: Option<&ResolvedGroove>,
+    (tempo, feel): (&crate::tempo::TempoMap, Option<&crate::drumfeel::DrumFeel>),
     at: &mut Vec<Ticks>,
-) -> Vec<(Ticks, Ticks)> {
+) -> Vec<Span> {
     let groove = groove.map(|(g, a)| (g, a));
     clip.timeline_positions(n.start, at);
     let mut spans = Vec::new();
     for heard_at in at.iter().copied() {
-        let (on, _, length) = crate::groove::heard(groove, clip, heard_at, n.velocity, n.length);
-        let mut off = (on + length).min(clip.end());
-        if let Some(period) = clip.period() {
-            off = off.min(heard_at + period);
-        }
-        if off > on {
-            spans.push((on, off));
+        for (k, rel, length) in crate::note_step::strikes(n.step, n.length) {
+            let strike = heard_at + rel;
+            let (on, _, length) = crate::groove::heard(groove, clip, strike, n.velocity, length);
+            let (on, _) = crate::drumfeel::felt(feel, tempo, n, strike, on, n.velocity);
+            let mut off = (on + length).min(clip.end());
+            if let Some(period) = clip.period() {
+                off = off.min(heard_at + period);
+            }
+            if off > on {
+                spans.push(Span {
+                    tag: crate::note_step::strike_tag(n.id, k),
+                    on,
+                    off,
+                    into: rel.0,
+                });
+            }
         }
     }
     spans
 }
 
-/// One heard note's curves as events in `[on, off)`.
-fn emit(e: &NoteExpr, note: NoteId, on: Ticks, off: Ticks, out: &mut Vec<ExprEvent>) {
+/// One heard note's curves as events while `s` sounds, its bend over its fine pitch (`fine`
+/// semitones, ADR 0188).
+fn emit(e: &NoteExpr, fine: f32, s: Span, out: &mut Vec<ExprEvent>) {
+    let Span {
+        tag: note,
+        on,
+        off,
+        into,
+    } = s;
     let step = crate::clip_lanes::STEP;
     let len = off.0 - on.0;
     for kind in ExprKind::ALL {
         let c = e.curve(kind);
-        let Some(v0) = raw_at(c, 0) else {
+        let Some(v0) = raw_at(c, into) else {
             continue;
         };
+        let under = if kind == ExprKind::Bend { fine } else { 0.0 };
         let mut push = |rel: i64, raw: i64, last: &mut i64| {
             out.push(ExprEvent {
                 tick: Ticks(on.0 + rel),
                 note,
                 kind,
-                value: kind.read(raw) as f32,
+                value: kind.read(raw) as f32 + under,
             });
             *last = raw;
         };
         let mut last = v0;
         push(0, v0, &mut last);
         // Each stretch between two points inside the note: its grid ticks, then the point.
-        let inside: Vec<_> = c.iter().filter(|p| p.0 > 0 && p.0 < len).copied().collect();
+        let inside: Vec<_> = c
+            .iter()
+            .map(|p| (p.0 - into, p.1))
+            .filter(|p| p.0 > 0 && p.0 < len)
+            .collect();
         let mut prev_at = 0i64;
         let mut next = inside.iter().peekable();
         loop {
@@ -168,7 +201,7 @@ fn emit(e: &NoteExpr, note: NoteId, on: Ticks, off: Ticks, out: &mut Vec<ExprEve
             let mut g = first;
             while g < on.0 + seg_end {
                 let rel = g - on.0;
-                if let Some(v) = raw_at(c, rel) {
+                if let Some(v) = raw_at(c, rel + into) {
                     if v != last {
                         push(rel, v, &mut last);
                     }

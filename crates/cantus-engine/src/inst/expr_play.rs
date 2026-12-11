@@ -62,7 +62,8 @@ pub(crate) fn due(
         if !now {
             return if offsets { end } else { end.min(sub + off) };
         }
-        if plays {
+        // r48:motor — nothing to a note its chance left out (ADR 0188).
+        if plays && !slot.left_out.holds(ev.note.0) {
             fire(slot, ev, off as u32);
         }
         slot.next_expr += 1;

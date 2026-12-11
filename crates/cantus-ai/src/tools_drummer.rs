@@ -325,6 +325,7 @@ pub fn repeat_notes(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
             pitch: pad,
             velocity,
             art: None,
+            step: None,
         })
         .collect();
     let clip = a.opt_u64("clip_id")?.map(ClipId);

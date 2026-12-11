@@ -80,6 +80,7 @@ pub(crate) fn msg_of(ev: &NoteEvent) -> Msg {
         ordinal: ev.ordinal,
         live: false,
         tech: ev.tech, // r45:roll
+        step: ev.step, // r48:motor
     }
 }
 

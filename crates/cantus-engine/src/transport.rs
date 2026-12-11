@@ -364,6 +364,13 @@ impl Transport {
         self.wraps.as_ref().map(|w| w.since)
     }
 
+    /// r48:motor — which pass of its loop is playing (ADR 0188): 0 from a start or a seek
+    /// to the first wrap, then one more each wrap. Always 0 in an export.
+    #[inline]
+    pub fn pass(&self) -> u32 {
+        self.wraps.as_ref().map_or(0, |w| w.count)
+    }
+
     /// The loop's wraps since the transport started or was moved, as long as a loop lies
     /// ahead to wrap again — `None` before the first, or with no loop ahead.
     /// [`Self::wraps_played`] for what the audio still in flight lies behind.

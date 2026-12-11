@@ -194,6 +194,7 @@ fn play_seq(p: &mut Pulsus, hits: &[(usize, u8, u8, i64)], n: usize) -> Vec<f32>
                     tick,
                     ordinal: 0,
                     sequenced: true,
+                    ..Default::default()
                 },
             );
             e += 1;

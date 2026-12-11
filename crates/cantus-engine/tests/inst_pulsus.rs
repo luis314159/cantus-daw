@@ -529,6 +529,7 @@ fn pulsus_two_never_allocates_on_the_audio_thread() {
                     tick: block as i64 * 96,
                     ordinal: block,
                     sequenced: true,
+                    ..Default::default()
                 };
                 drums.trigger(pad.pitch, 40 + (block % 88) as u8, hit);
             }

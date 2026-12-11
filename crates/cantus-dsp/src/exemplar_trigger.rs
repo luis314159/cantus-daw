@@ -296,7 +296,10 @@ impl Exemplar {
             crossfade(&z, s.key, s.vel * 127.0)
         };
         let amp = db(z.gain_db + grp.gain_db + g.gain_db) * vg * xf * gain;
-        let semis = self.base_semis(zi, s.key);
+        let mut semis = self.base_semis(zi, s.key);
+        if s.fine != 0.0 {
+            semis += f64::from(s.fine); // r48:motor
+        }
         let rate_ratio = self.sources[zi].rate as f64 / fs as f64;
         let bend = (self.bend * g.bend_range / 2.0) as f64;
         let ratio = rate_ratio * math::powf(2f64, (semis + bend) / 12.0);
@@ -350,6 +353,9 @@ impl Exemplar {
         l.glide_step = 0.0;
         l.amp = amp;
         l.pan = z.pan + grp.pan + g.pan;
+        if s.pan != 0.0 {
+            l.pan = (l.pan + s.pan).clamp(-1.0, 1.0); // r48:motor
+        }
         l.gmod = 1.0;
         l.gmod_to = 1.0;
         l.first = true;
@@ -483,10 +489,13 @@ impl Exemplar {
         }
     }
 
-    /// Mono and legato: the sounding note moves to `to` without a new attack.
-    pub(super) fn glide_slot(&mut self, voice: usize, to: u8, to_id: u64) {
+    /// Mono and legato: the sounding note moves to `to` without a new attack, at the pan and
+    /// the fine pitch of the note it moves to (r48:motor).
+    pub(super) fn glide_slot(&mut self, voice: usize, to: u8, to_id: u64, step: (f32, f32)) {
         let from = self.slots[voice].key;
         let s = &mut self.slots[voice];
+        let (dp, df) = (step.0 - s.pan, f64::from(step.1 - s.fine)); // r48:motor
+        (s.pan, s.fine) = step; // r48:motor
         s.key = to;
         s.id = to_id;
         s.key_down = true;
@@ -498,8 +507,14 @@ impl Exemplar {
             let kt = self.zones[self.layers[i].zone as usize].keytrack as f64 / 100.0;
             // r42:tuning — between the two keys' tuned pitches.
             let tuned = |k: u8| k as f64 + f64::from(crate::tuning::at(&self.tuning, k));
-            let d = (tuned(to) - tuned(from)) * kt;
+            let mut d = (tuned(to) - tuned(from)) * kt;
+            if df != 0.0 {
+                d += df; // r48:motor
+            }
             let l = &mut self.layers[i];
+            if dp != 0.0 {
+                l.pan = (l.pan + dp).clamp(-1.0, 1.0); // r48:motor
+            }
             l.semis += d;
             l.key = to;
             if steps >= 1.0 {

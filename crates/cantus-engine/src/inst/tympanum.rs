@@ -63,6 +63,8 @@ pub struct Unit {
     /// Hits waiting for their moment.
     pending: [Pending; MAX_PENDING],
     n_pending: usize,
+    /// r48:motor — the note that starts next, with its own pan and fine pitch (ADR 0188).
+    next: Option<Struck>,
     /// A recorded kit in one of Cantus's rooms (`room` 1–3): the room, and which mics it
     /// replaces (the kit's own room mics).
     own_room: cantus_dsp::tympanum::room::Room,
@@ -109,10 +111,19 @@ struct Pending {
     left: u32,
     key: u8,
     vel: u8,
-    id: u64,
+    note: Struck,
     ordinal: Option<u32>,
     /// A held roll's stroke: what schedules the next when it sounds (fix-e).
     roll: Option<Roll>,
+}
+
+/// The note a hit is of: its id, and its own pan (−1…1) and fine pitch (semitones): every
+/// stroke of its figure has them. // r48:motor
+#[derive(Copy, Clone, Debug, Default)]
+struct Struck {
+    id: u64,
+    pan: f32,
+    fine: f32,
 }
 
 /// A held roll, stroke by stroke (fix-e).
@@ -177,6 +188,7 @@ impl Unit {
             timing: 0.0,
             seed: 0,
             pending: [Pending::default(); MAX_PENDING],
+            next: None, // r48:motor
             n_pending: 0,
             own_room: cantus_dsp::tympanum::room::Room::new(fs),
             rooms: [false; cantus_dsp::tympanum::MAX_MICS],
@@ -243,6 +255,14 @@ impl Unit {
 
     /// A hit through the *Feel* card: its level varied, its moment perhaps later.
     fn feel(&mut self, key: u8, velocity: u8, id: u64, ordinal: Option<u32>) {
+        // r48:motor — with its own pan and pitch, when it was handed them.
+        let note = match self.next.take() {
+            Some(n) if n.id == id => n,
+            _ => Struck {
+                id,
+                ..Struck::default()
+            },
+        };
         // A player's figure on its key (a modelled kit's flam, drag, buzz): its strokes,
         // each through the Feel card.
         let fig = self.figures[key as usize & 127];
@@ -285,7 +305,7 @@ impl Unit {
                         landed: 0,
                     };
                     let (v, o, after) = self.roll_stroke(&roll, 0);
-                    self.stroke(key, v, id, o, after, Some(roll));
+                    self.stroke(key, v, note, o, after, Some(roll));
                     return;
                 }
                 Figure::None => 0,
@@ -293,11 +313,11 @@ impl Unit {
             for (k, (at, g)) in strokes.iter().take(count).enumerate() {
                 let v = ((velocity as f32 * g).round()).clamp(1.0, 127.0) as u8;
                 let o = ordinal.map(|o| o.wrapping_mul(32).wrapping_add(k as u32));
-                self.stroke(key, v, id, o, *at, None);
+                self.stroke(key, v, note, o, *at, None);
             }
             return;
         }
-        self.stroke(key, velocity, id, ordinal, 0, None);
+        self.stroke(key, velocity, note, ordinal, 0, None);
     }
 
     /// A held roll's stroke `k`: a double-stroke roll, a stroke every 55 ms, each pair's
@@ -352,19 +372,19 @@ impl Unit {
         &mut self,
         key: u8,
         velocity: u8,
-        id: u64,
+        note: Struck,
         ordinal: Option<u32>,
         after: u32,
         roll: Option<Roll>,
     ) {
-        let (vel, late) = self.feel_of(key, velocity, id, ordinal, after);
+        let (vel, late) = self.feel_of(key, velocity, note.id, ordinal, after);
         let wait = late.saturating_sub(roll.map_or(0, |r| r.landed));
         if wait > 0 && self.n_pending < MAX_PENDING {
             self.pending[self.n_pending] = Pending {
                 left: wait,
                 key,
                 vel,
-                id,
+                note,
                 ordinal,
                 roll: roll.map(|r| Roll { landed: late, ..r }),
             };
@@ -374,22 +394,22 @@ impl Unit {
         if wait > 0 && after > 0 {
             return;
         }
-        self.strike(key, vel, id, ordinal);
+        self.strike(key, vel, note, ordinal);
         if let Some(r) = roll {
-            self.next_roll(key, id, Roll { landed: late, ..r });
+            self.next_roll(key, note, Roll { landed: late, ..r });
         }
     }
 
     /// A roll's stroke `roll.k` has sounded: the next one waits (32 at most, 1.7 s; a
     /// longer roll is written as several notes; the note-off stops what is left).
-    fn next_roll(&mut self, key: u8, id: u64, roll: Roll) {
+    fn next_roll(&mut self, key: u8, note: Struck, roll: Roll) {
         let k = roll.k + 1;
         if usize::from(k) >= ROLL_STROKES {
             return;
         }
         let next = Roll { k, ..roll };
         let (v, o, after) = self.roll_stroke(&next, k);
-        self.stroke(key, v, id, o, after, Some(next));
+        self.stroke(key, v, note, o, after, Some(next));
     }
 
     /// Strike every waiting hit whose moment has come; frames to the next one.
@@ -401,10 +421,10 @@ impl Unit {
             if p.left == 0 {
                 self.pending[i] = self.pending[self.n_pending - 1];
                 self.n_pending -= 1;
-                self.strike(p.key, p.vel, p.id, p.ordinal);
+                self.strike(p.key, p.vel, p.note, p.ordinal);
                 if let Some(r) = p.roll {
                     // Its next stroke joins the queue (visited below: it waits).
-                    self.next_roll(p.key, p.id, r);
+                    self.next_roll(p.key, p.note, r);
                 }
             } else {
                 next = next.min(p.left);
@@ -433,12 +453,14 @@ impl Unit {
         Some(s)
     }
 
-    fn strike(&mut self, key: u8, velocity: u8, id: u64, ordinal: Option<u32>) {
+    fn strike(&mut self, key: u8, velocity: u8, note: Struck, ordinal: Option<u32>) {
+        let id = note.id;
+        let own = (note.pan, note.fine); // r48:motor
         #[cfg(test)]
         fixe_tests::STRUCK.with(|s| s.borrow_mut().push((id, key)));
         match self.mode {
             Mode::Silent => {}
-            Mode::Modelled => self.model.note_on(key, velocity, id, ordinal),
+            Mode::Modelled => self.model.note_on_own(key, velocity, id, ordinal, own),
             Mode::Recorded => {
                 let ordinal = ordinal.unwrap_or_else(|| {
                     let k = key as usize & 127;
@@ -446,8 +468,10 @@ impl Unit {
                     u32::MAX / 4 + self.live[k]
                 });
                 let files = &self.files;
+                self.rec.own = own; // r48:motor
                 self.rec
                     .note_on(key, velocity, id, ordinal, &|i| Self::source(files, i));
+                self.rec.own = (0.0, 0.0);
             }
         }
     }

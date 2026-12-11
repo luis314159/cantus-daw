@@ -112,6 +112,8 @@ pub(crate) struct TrackSlot {
     /// track has note effects (ADR 0107, `crate::parts`), `None` otherwise — and for the
     /// instant its outputs are being played.
     pub notefx: Option<Box<crate::notefx::Chain>>,
+    /// r48:motor — the notes their chance has left out of the pass playing (ADR 0188).
+    pub left_out: super::chance::LeftOut,
     /// The line that delays its source by `lateness` (`Edge::Source`).
     pub source_line: Option<usize>,
     /// Its instrument's other outputs, or the bus it carries as a tap (ADR 0100). // r37:drums
@@ -182,6 +184,7 @@ impl TrackSlot {
             send_r: vec![0.0; frames], // r36:external
             send_dirty: false,         // r36:external
             source_line: None,
+            left_out: super::chance::LeftOut::default(), // r48:motor
             notefx: None, // ADR 0107: given while its track has note effects
             outs: if frames == 0 {
                 crate::padout::Outs::bare()
@@ -428,6 +431,7 @@ impl TrackSlot {
     /// (ADR 0069).
     pub fn all_notes_off(&mut self) {
         self.tech_sent = TECH_UNSENT; // r45:roll — after a stop or a seek, the next note sends
+        self.left_out.clear(); // r48:motor
         self.instrument_notes_off();
         if let Some(c) = self.notefx.as_mut() {
             c.reset();
@@ -452,6 +456,7 @@ impl TrackSlot {
     /// instrument must not keep the other one's tail waiting to be heard again.
     pub fn reset(&mut self) {
         self.tech_sent = TECH_UNSENT; // r45:roll
+        self.left_out.clear(); // r48:motor
         self.synth.reset();
         self.drums.reset();
         if let Some(n) = self.native.as_mut() {
@@ -548,6 +553,8 @@ impl TrackSlot {
                 tick,
                 ordinal: m.ordinal,
                 sequenced: true,
+                pan: m.step.map_or(0, |s| s.pan),   // r48:motor
+                fine: m.step.map_or(0, |s| s.fine), // r48:motor
             };
             self.drums.trigger(m.pitch, m.velocity, hit);
         } else {
@@ -555,7 +562,45 @@ impl TrackSlot {
             if let Some(t) = m.tech {
                 self.note_tech(m.pitch, m.tag, t); // r45:roll (r42:strings-rec)
             }
-            self.note_on_seq(m.pitch, m.velocity, m.tag, m.ordinal);
+            self.note_on_step(m.pitch, m.velocity, m.tag, m.ordinal, m.step); // r48:motor
+        }
+    }
+
+    /// r48:motor — a clip's note-on with its own pan and fine pitch (ADR 0188): handed to
+    /// the instrument as its voice starts; none, [`Self::note_on_seq`] as it was.
+    pub fn note_on_step(
+        &mut self,
+        pitch: u8,
+        velocity: u8,
+        tag: u64,
+        ordinal: u32,
+        step: Option<cantus_core::note_step::StepPlay>,
+    ) {
+        let Some(p) = step.filter(|p| p.voiced()) else {
+            return self.note_on_seq(pitch, velocity, tag, ordinal);
+        };
+        match self.instrument {
+            SlotInstrument::Firmus if !self.outboard && !self.unmapped(pitch) => {
+                self.synth.note_on_fine(pitch, velocity, tag, p.semitones())
+            }
+            SlotInstrument::Native if !self.outboard && !self.unmapped(pitch) => {
+                let id = native_id(pitch, tag);
+                let told = match self.native.as_mut() {
+                    Some(n) => n.unit.note_step(id, p.pan(), p.semitones()),
+                    None => return,
+                };
+                self.note_on_seq(pitch, velocity, tag, ordinal);
+                if let (false, Some(n)) = (told, self.native.as_mut()) {
+                    use crate::inst::NoteExpression;
+                    if p.fine != 0 {
+                        n.unit.expression(id, NoteExpression::Tuning, p.semitones());
+                    }
+                    if p.pan != 0 {
+                        n.unit.expression(id, NoteExpression::Pan, p.pan());
+                    }
+                }
+            }
+            _ => self.note_on_seq(pitch, velocity, tag, ordinal),
         }
     }
     pub fn active_voices(&self) -> usize {
@@ -664,6 +709,12 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
                         // Controllers due now go before a note-on due now (ADR 0068).
                         if ev.is_on() && !track.controls.is_empty() {
                             super::track_controls::due(&mut s, track, &ctl_off);
+                        }
+                        // r48:motor — a note its chance leaves out of this pass (ADR
+                        // 0188): neither it nor its note-off goes anywhere.
+                        if !s.left_out.plays(ev, ctx.transport.pass()) {
+                            s.next_event += 1;
+                            continue;
                         }
                         // Into its note effects (ADR 0069), unless the clip is baked: what
                         // they sound is played after this sample's events, below.

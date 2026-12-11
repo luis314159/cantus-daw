@@ -598,6 +598,7 @@ pub fn write_drum_pattern(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
                     pitch,
                     velocity: v as u8,
                     art: None,
+                    step: None,
                 });
             }
             s += 1;

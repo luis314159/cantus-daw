@@ -105,7 +105,8 @@ impl RecEngine {
                 }
             }
         }
-        // The take: one draw for the strike, every mic and both sides read it.
+        let own = std::mem::take(&mut self.own); // r48:motor
+                                                 // The take: one draw for the strike, every mic and both sides read it.
         let draw = hit_draw(self.seed, key, ordinal);
         let vel = velocity.clamp(1, 127);
         let mics_needed: usize = arts
@@ -173,7 +174,10 @@ impl RecEngine {
                 let Some(pi) = self.plays.iter().position(|q| !q.active) else {
                     break;
                 };
-                let cents = mt.cents + self.piece_cents[p];
+                let mut cents = mt.cents + self.piece_cents[p];
+                if own.1 != 0.0 {
+                    cents += own.1 * 100.0; // r48:motor
+                }
                 let ratio =
                     src.rate as f64 / self.fs as f64 * crate::math::exp2(cents as f64 / 1200.0);
                 let stereo = src.channels >= 2;
@@ -192,6 +196,11 @@ impl RecEngine {
                 };
                 q.gl = mt.gain * pl * g * cell;
                 q.gr = mt.gain * pr * g * cell;
+                if own.0 != 0.0 {
+                    // r48:motor — the strike's own pan, a balance in every mic.
+                    q.gl *= 1.0 - own.0.clamp(0.0, 1.0);
+                    q.gr *= 1.0 + own.0.clamp(-1.0, 0.0);
+                }
                 q.ratio = ratio;
                 q.fade = 1.0;
                 q.fade_step = 0.0;

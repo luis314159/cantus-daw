@@ -369,6 +369,7 @@ impl CantusApp {
                 .bus
                 .new_note(n.start - c.start, n.length, n.pitch, n.velocity);
             note.release = n.release;
+            note.step = n.step.and_then(|s| s.as_note()); // r48:motor
             note.tech = n.tech; // r45:roll — // r42 fix2-model (review 6): the bake keeps how it was played
             baked.notes.push(note);
         }
@@ -431,11 +432,19 @@ pub fn played_notes(
         .and_then(|ft| ft.events.iter().find(|e| e.is_on() && e.tick >= c.end()))
         .map(|e| e.tick)
         .unwrap_or_else(|| project.content_end().max(c.end()));
+    // r48:motor — the notes their chance plays from the top of the song (ADR 0188).
+    let plays = |i: &usize| st.events[*i].step.is_none_or(|s| s.plays(0));
+    let kept: Vec<usize> = (0..st.events.len()).filter(plays).collect();
+    let events: Vec<_> = kept.iter().map(|&i| st.events[i]).collect();
+    let direct: Vec<bool> = kept
+        .iter()
+        .filter_map(|&i| st.direct.get(i).copied())
+        .collect();
     Some(cantus_engine::notefx::bake_until(
         chain,
         snap.key,
-        &st.events,
-        &st.direct,
+        &events,
+        &direct,
         c.end(),
         hold_until,
     ))

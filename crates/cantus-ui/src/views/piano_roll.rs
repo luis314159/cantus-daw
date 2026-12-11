@@ -49,6 +49,9 @@ pub mod expr;
 // r42:strings-rec — the articulation lane and the note's menu (ADR 0158).
 #[path = "piano_roll_art.rs"]
 pub mod art;
+// r48:motor — the notes' chance, repeats, pan and fine pitch (ADR 0188).
+#[path = "piano_roll_step.rs"]
+pub mod step;
 
 // r45:roll — the strum tool (ADR 0170).
 #[path = "piano_roll_strum.rs"]
@@ -996,6 +999,10 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     f.corner.max.x -= feel_w; // r47:drummer
 
     // The lanes under the grid (ADR 0068): velocity, the release, the clip's own lanes.
+    app.piano_roll.lanes.plays = cantus_core::note_step::StepProp::ALL.map(|p| {
+        let track = app.project().track(track_id);
+        track.is_some_and(|t| p.plays_on(app.project(), t)) // r48:motor
+    });
     let lane_rows = clip_of(app, track_id, clip_id)
         .map(|c| lanes::rows(&app.piano_roll.lanes, c))
         .unwrap_or_default();
@@ -1196,7 +1203,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 let field = match rr.row {
                     LaneRow::Velocity => Some(paint::NoteField::Velocity),
                     LaneRow::Release => Some(paint::NoteField::Release),
-                    LaneRow::Ctl(_) | LaneRow::Expr(_) | LaneRow::Art => None,
+                    LaneRow::Ctl(_) | LaneRow::Expr(_) | LaneRow::Art | LaneRow::Step(_) => None,
                 };
                 match (field, rr.row) {
                     // r48:drum — the chosen row's notes, in its colour.
@@ -1230,6 +1237,19 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                         track_color,
                         &s,
                     ), // r42:strings-rec
+                    (None, LaneRow::Step(p)) => step::paint(
+                        b,
+                        a,
+                        &geo,
+                        rr.body,
+                        clip,
+                        p,
+                        (&v.sel, &a.selected_notes),
+                        track_color,
+                        v.grid,
+                        calm_view.as_ref(),
+                        &s,
+                    ), // r48:motor
                     (None, LaneRow::Expr(k)) => {
                         expr::paint(b, a, &geo, rr.body, clip, k, track_color, v.grid, &s)
                     }
@@ -1270,7 +1290,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         let press = ui.input(|i| i.pointer.press_origin());
         let in_notes_lane = |p: &Pos2| {
             rows.iter().any(|r| {
-                !matches!(r.row, LaneRow::Ctl(_) | LaneRow::Expr(_) | LaneRow::Art) // r42:strings-rec
+                matches!(r.row, LaneRow::Velocity | LaneRow::Release) // r42:strings-rec
                     && r.body.contains(*p)
             })
         };
@@ -1317,11 +1337,19 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
                 } else {
                     paint::NoteField::Release
                 };
-                velocity_input(app, ui, &geo, rr.body, r, &hits, track_id, clip_id, field);
+                // The calm grid's stems begin under the lane's caption.
+                let top = if calm_on {
+                    calm::notes::stems_top(rr.body, &s)
+                } else {
+                    rr.body.top() + 8.0
+                };
+                let span = (rr.body, top);
+                velocity_input(app, ui, &geo, span, r, &hits, track_id, clip_id, field);
             }
             LaneRow::Ctl(k) => lanes::ctl_input(app, ui, &geo, rr.body, r, k, track_id, clip_id),
             LaneRow::Expr(k) => expr::input(app, ui, &geo, rr.body, r, k, track_id, clip_id),
             LaneRow::Art => art::input(app, ui, &geo, r, track_id, clip_id), // r42:strings-rec
+            LaneRow::Step(p) => step::input(app, ui, &geo, rr.body, r, p, track_id, clip_id), // r48:motor
         }
     }
     lanes::cell_input(app, ui, &rows, max_scroll, f.vel_label, track_id, clip_id);
@@ -2380,14 +2408,14 @@ fn velocity_input(
     app: &mut CantusApp,
     ui: &egui::Ui,
     geo: &Geo<'_>,
-    vel: Rect,
+    (vel, top): (Rect, f32),
     resp: &egui::Response,
     hits: &Hits,
     track: TrackId,
     clip_id: ClipId,
     field: paint::NoteField,
 ) {
-    let (top, bottom) = (vel.top() + 8.0, vel.bottom() - 3.0);
+    let bottom = vel.bottom() - 3.0;
     if resp.hovered() {
         hint::set_text(
             ui.ctx(),

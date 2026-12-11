@@ -11,8 +11,12 @@
 //! with), `settings` (Settings ▸ Appearance's two rows of the rack). `--rest`: stopped;
 //! `--classic`: the rows of rounds 39 to 47; `--tint=0|10|18`: *Track colour*; `--channel`:
 //! steps in their channels' colours; `--lane`: the bass's lane open; `--hover=x,y`: the
-//! pointer there; `--stepped`: the chords shown as steps.
+//! pointer there; `--stepped`: the chords shown as steps; `--steps=chance|repeat|pan|fine`
+//! (r48:motor, ADR 0188): some of the bass's and the harp's steps with each of the four,
+//! their two lanes on that one. Cases `roll` and `grid`: the harp's notes, the kit's, in
+//! their own editor with a row of each of the four.
 
+use cantus_core::note_step::{NoteStep, StepProp};
 use cantus_core::play_profile::{tech, NoteTech, Tech, TechId};
 use cantus_core::*;
 use cantus_engine::EngineHandle;
@@ -227,6 +231,45 @@ fn kits() -> Project {
     p
 }
 
+/// The bass and the harp with every one of the four (the harp on a Calor, which plays them
+/// all).
+fn with_steps(p: &mut Project) {
+    use StepProp::{Chance, Fine, Pan, Repeat};
+    let put = |t: &mut Track, step: i64, p: StepProp, v: i32| {
+        for n in t.clips.iter_mut().flat_map(|c| &mut c.notes) {
+            if n.start == Ticks::SIXTEENTH * (step - 1) {
+                n.step = n.step.unwrap_or(NoteStep::PLAIN).with(p, v).stored();
+            }
+        }
+    };
+    p.tracks[4].instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Analog));
+    for (s, prop, v) in [
+        (4, Chance, 60),
+        (12, Chance, 35),
+        (15, Chance, 80),
+        (9, Repeat, 3),
+        (15, Repeat, 2),
+        (7, Fine, -12),
+        (12, Fine, 30),
+    ] {
+        put(&mut p.tracks[1], s, prop, v);
+    }
+    for (i, s) in [1, 3, 5, 7, 9, 11, 13, 15].into_iter().enumerate() {
+        put(&mut p.tracks[4], s, Pan, [-60, 40, -30, 80][i % 4]);
+        put(&mut p.tracks[4], s, Fine, [0, 8, -15, 25][i % 4]);
+    }
+    for (s, prop, v) in [
+        (11, Chance, 40),
+        (13, Repeat, 2),
+        (5, Pan, -50),
+        (9, Fine, 40),
+    ] {
+        put(&mut p.tracks[0], s, prop, v);
+    }
+    put(&mut p.tracks[4], 7, Chance, 50);
+    put(&mut p.tracks[4], 13, Repeat, 4);
+}
+
 struct Look {
     size: Option<(f32, f32)>,
     rest: bool,
@@ -241,6 +284,7 @@ struct Look {
     tint: Option<cantus_ui::kit::desk_tokens::TrackColour>,
     lane: bool,
     stepped: bool,
+    steps: Option<StepProp>,
     hover: Option<egui::Pos2>,
 }
 
@@ -262,6 +306,9 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
         _ => board(1),
     };
     let mut project = project;
+    if look.steps.is_some() && !whole {
+        with_steps(&mut project);
+    }
     if look.classic && !whole {
         // As round 47's pictures of this song, to lay one on the other.
         let clips = project.tracks.iter_mut().flat_map(|t| &mut t.clips);
@@ -281,9 +328,21 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
     app.attach(&ctx);
     studio::studio(&mut app, 256);
     app.show_central(CentralView::ChannelRack);
+    // r48:motor — the harp's notes, or the kit's, in their own editor with the four rows.
+    let roll = matches!(case, "roll" | "grid");
+    if roll {
+        app.piano_roll.lanes.step = [true; 4];
+        app.piano_roll.vel_h = 300.0;
+        app.show_central(CentralView::PianoRoll);
+    }
     if !whole {
         let (t, c) = {
-            let t = &app.project().tracks[if case == "kits" { 3 } else { 1 }];
+            let t = &app.project().tracks[match case {
+                "roll" => 4,
+                "grid" => 0,
+                "kits" => 3,
+                _ => 1,
+            }];
             (t.id, t.clips[0].id)
         };
         app.select_clip(t, c);
@@ -306,6 +365,15 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
             let velocity = views::channel_rack::lane::Kind::Velocity;
             app.rack.lanes.push(((bass, None), velocity));
         }
+        if let Some(p) = look.steps {
+            let kind = views::channel_rack::lane::Kind::Step(p);
+            let harp = app.project().tracks[4].id;
+            for t in [bass, harp] {
+                if kind.plays_on(app.project(), t) {
+                    app.rack.lanes.push(((t, None), kind));
+                }
+            }
+        }
         if look.stepped {
             app.rack.as_steps.insert(chords);
         }
@@ -327,6 +395,7 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
         "long" => (900.0, 460.0),
         "kits" => (701.0, 820.0),
         "settings" => (900.0, 5200.0),
+        "roll" | "grid" => (900.0, 640.0),
         _ => (701.0, 420.0),
     });
     let points = egui::vec2(w / look.zoom, h / look.zoom);
@@ -356,6 +425,8 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
                 .show(root, |ui| {
                     if case == "settings" {
                         views::workspace_settings::appearance_page(&mut app, ui);
+                    } else if roll {
+                        views::piano_roll::show(&mut app, ui);
                     } else {
                         views::channel_rack::show(&mut app, ui);
                     }
@@ -421,6 +492,12 @@ fn main() {
                 tint,
                 lane: has("--lane"),
                 stepped: has("--stepped"),
+                steps: value("--steps=").map(|v| match v.as_str() {
+                    "repeat" => StepProp::Repeat,
+                    "pan" => StepProp::Pan,
+                    "fine" => StepProp::Fine,
+                    _ => StepProp::Chance,
+                }),
                 hover,
             };
             println!("{}", shot(&dir, case, &look).display());

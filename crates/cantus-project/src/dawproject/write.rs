@@ -381,6 +381,7 @@ pub fn parts_with(project: &Project, app_version: &str, base: Option<&std::path:
     let mut muted_notes = 0usize;
     let mut grooved = 0usize;
     let mut art_notes = 0usize; // r42 fix2-model (review 7)
+    let mut step_notes = 0usize; // r48:motor
     for (t, track_id) in project.tracks.iter().zip(&track_ids) {
         w.open("Lanes", &[("track", a(track_id)), ("id", a(ids.next()))]);
         w.open("Clips", &[("id", a(ids.next()))]);
@@ -420,6 +421,14 @@ pub fn parts_with(project: &Project, app_version: &str, base: Option<&std::path:
             .flat_map(|c| c.notes.iter())
             .filter(|n| n.tech.is_some())
             .count();
+        // r48:motor (ADR 0188) — nor a note's chance, repeats, pan or fine pitch.
+        step_notes += t
+            .clips
+            .iter()
+            .filter(|c| c.lane == 0)
+            .flat_map(|c| c.notes.iter())
+            .filter(|n| n.step.is_some())
+            .count();
         grooved += t
             .clips
             .iter()
@@ -452,6 +461,7 @@ pub fn parts_with(project: &Project, app_version: &str, base: Option<&std::path:
     report.count_dropped("interop.report.x_muted_notes", muted_notes);
     report.count_dropped("interop.report.x_grooves", grooved);
     report.count_dropped("interop.report.x_note_art", art_notes);
+    report.count_dropped("interop.report.x_note_step", step_notes);
     if !project.tuning.is_default() {
         report.dropped("interop.report.x_tuning", vec![]);
     }

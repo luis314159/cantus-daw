@@ -133,6 +133,7 @@ fn drums(bpm: f64, bars: usize) -> Stereo {
             tick: when as i64,
             ordinal: 0,
             sequenced: true,
+            ..Default::default()
         };
         p.trigger(pitch, v, hit);
     }

@@ -417,6 +417,31 @@ fn m_and_s_decide_what_is_heard_on_every_kind_of_kit() {
     }
 }
 
+/// A silent row's notes are silent whatever each step asks for: its repeats, its chance and
+/// what is drawn over it (ADR 0188 beside ADR 0189).
+#[test]
+fn a_silent_rows_repeats_and_curves_are_silent_too() {
+    let (mut p, t) = rows_song(tympanum());
+    let n = &mut p.tracks[0].clips[0].notes[1];
+    n.step = crate::note_step::NoteStep {
+        repeat: 4,
+        ..crate::note_step::NoteStep::PLAIN
+    }
+    .stored();
+    let expr = crate::model::note_expr::NoteExpr {
+        bend: vec![crate::model::note_expr::ExprPoint(0, 100)],
+        ..Default::default()
+    };
+    n.expr = expr.boxed();
+    assert_eq!(played(&p), [36, 38, 38, 38, 38, 42]);
+    let mut bus = crate::CommandBus::new(p);
+    let c = mute_row(bus.project(), t, &[38], true).unwrap();
+    bus.execute(c, crate::Origin::User).unwrap();
+    assert_eq!(played(bus.project()), [36, 42]);
+    let s = crate::Snapshot::compile(bus.project(), 1);
+    assert!(s.tracks[0].expr.is_empty(), "nothing bent");
+}
+
 /// On Pulsus the row's M is the pad's own mute: the rack's lamp, the kit's face and the
 /// grid's M are one state, whichever set it.
 #[test]

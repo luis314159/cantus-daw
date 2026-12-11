@@ -459,6 +459,8 @@ pub fn changes_content(cmd: &Command, id: ClipId) -> bool {
         | Command::RemoveNotes { clip, .. }
         | Command::SetNotes { clip, .. }
         | Command::SetNoteExpr { clip, .. }
+        | Command::SetNoteTech { clip, .. } // r48:motor (and the next)
+        | Command::SetNoteSteps { clip, .. }
         | Command::SetClipAudio { clip, .. }
         | Command::SetClipAutomation { clip, .. }
         | Command::SetClipLanes { clip, .. }

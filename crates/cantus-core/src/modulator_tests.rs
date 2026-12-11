@@ -297,6 +297,7 @@ fn ev(tick: i64, on: bool, note: u64) -> NoteEvent {
         ordinal: 0,
         release: 0,
         tech: None, // r45:roll
+        step: None, // r48:motor
     }
 }
 

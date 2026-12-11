@@ -476,6 +476,82 @@ fn a_lane_opens_under_any_row_and_sets_velocity_and_release() {
     assert_eq!(r.a.rack.lanes.len(), 1);
 }
 
+/// The round's integrated review: a lane's stroke is the left button's or the right's. A
+/// middle-button drag over the bars (a pan) rewrote every velocity it passed.
+#[test]
+fn a_middle_button_drag_over_a_lane_edits_nothing() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let bass = (r.id(BASS), None);
+    r.alt_click(r.key(BASS));
+    let before = r.a.project().tracks.clone();
+    let (from, to) = (r.bar(bass, 0, 0.9), r.bar(bass, 6, 0.1));
+    r.frame(vec![Event::PointerMoved(from)]);
+    r.button(from, PointerButton::Middle, true);
+    for i in 1..=8 {
+        let p = from + (to - from) * (i as f32 / 8.0);
+        r.frame(vec![Event::PointerMoved(p)]);
+    }
+    r.button(to, PointerButton::Middle, false);
+    r.frames(2);
+    assert_eq!(r.a.project().tracks, before, "a pan edits nothing");
+    // And the left button's stroke after it is whole.
+    r.drag(r.bar(bass, 0, 0.5), r.bar(bass, 6, 0.5));
+    let v: Vec<u8> = r.notes(BASS).iter().map(|n| n.velocity).collect();
+    assert_eq!(v, vec![64, 64, 64]);
+    // The middle button pressed while the left one draws changes nothing of its own.
+    r.a.undo();
+    assert_eq!(r.a.project().tracks, before);
+}
+
+/// A lane's stroke keeps the pitch it was pressed on: a lower note that comes while it is
+/// held (a take, an agent) does not turn the stroke to it.
+#[test]
+fn a_lane_stroke_keeps_the_pitch_it_was_pressed_on() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let chords = (r.id(CHORDS), None);
+    r.a.rack.as_steps.insert(chords.0);
+    r.alt_click(r.key(CHORDS));
+    let at = r.bar(chords, 0, 0.5);
+    r.frame(vec![Event::PointerMoved(at)]);
+    r.button(at, PointerButton::Primary, true);
+    let clip = r.a.project().tracks[CHORDS].clips[0].id;
+    let low = NoteId(9_999);
+    let n = Note {
+        id: low,
+        start: Ticks::SIXTEENTH * 4,
+        pitch: 50,
+        velocity: 90,
+        ..r.notes(CHORDS)[0].clone()
+    };
+    assert!(r.a.exec(Command::InsertNotes {
+        track: chords.0,
+        clip,
+        notes: vec![n],
+    }));
+    let end = r.bar(chords, 5, 1.0);
+    for i in 1..=8 {
+        let p = at + (end - at) * (i as f32 / 8.0);
+        r.frame(vec![Event::PointerMoved(p)]);
+    }
+    let back = r.bar(chords, 0, 1.0);
+    r.frame(vec![Event::PointerMoved(back)]);
+    r.button(back, PointerButton::Primary, false);
+    r.frames(2);
+    let of = |id: NoteId| {
+        r.notes(CHORDS)
+            .iter()
+            .find(|n| n.id == id)
+            .unwrap()
+            .velocity
+    };
+    assert_eq!(of(low), 90, "the new root is not what the hand pressed");
+    let root = r.notes(CHORDS);
+    let root = root.iter().find(|n| n.pitch == 60).unwrap();
+    assert_eq!(root.velocity, 127, "the pressed pitch took the stroke");
+}
+
 #[test]
 fn the_head_sets_the_grid_the_velocity_and_the_swing() {
     let _g = turn();
@@ -923,6 +999,66 @@ fn a_rudiment_is_drawn_in_its_step() {
         let drawn = picture(&mut r, vec2(W, H));
         let now = lit_in(&drawn);
         assert!(now < whole, "{id:?}: {now} lit of {whole}: no gap in it");
+    }
+}
+
+/// r48:motor (ADR 0188): a step that may not play loses the corner of its fill, at the
+/// fill's top; one that repeats is cut in as many blocks, four at most.
+#[test]
+fn a_chance_and_repeats_are_drawn_in_their_step() {
+    use cantus_core::note_step::NoteStep;
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let at = r.step(BASS, 0);
+    let d = desk_tokens::of(&cantus_ui::kit::Style::current().t);
+    let mut drawn = |chance: u8, repeat: u8| {
+        let (t, c) = (r.id(BASS), r.a.project().tracks[BASS].clips[0].id);
+        let mut n = r.notes(BASS)[0].clone();
+        n.step = NoteStep {
+            chance,
+            repeat,
+            ..NoteStep::PLAIN
+        }
+        .stored();
+        r.a.exec(Command::SetNotes {
+            track: t,
+            clip: c,
+            notes: vec![n],
+        });
+        let p = picture(&mut r, vec2(W, H));
+        // The lit points of the step: each row of points, from the left.
+        let (x0, y0) = ((at.x - 20.0) as usize, (at.y - 16.0) as usize);
+        (0..32)
+            .map(|y| {
+                (0..40)
+                    .map(|x| near(p.pixel(x0 + x, y0 + y), d.step_lit, 8))
+                    .collect()
+            })
+            .collect::<Vec<Vec<bool>>>()
+    };
+    let half = |p: &[Vec<bool>], right: bool| -> usize {
+        let side = p
+            .iter()
+            .flat_map(|r| if right { &r[20..] } else { &r[..20] });
+        side.filter(|l| **l).count()
+    };
+    let plain = drawn(100, 1);
+    let cut = drawn(60, 1);
+    assert_eq!(half(&plain, false), half(&cut, false), "its left is whole");
+    let gone = half(&plain, true) - half(&cut, true);
+    assert!((14..36).contains(&gone), "a 7-pt corner: {gone} points");
+    let low = |p: &[Vec<bool>]| p[22].clone();
+    assert_eq!(low(&plain), low(&cut), "its foot is whole");
+    // The blocks of a row of points: runs of lit ones.
+    let blocks = |p: &[Vec<bool>]| {
+        let row = low(p);
+        (0..row.len())
+            .filter(|i| row[*i] && (*i == 0 || !row[i - 1]))
+            .count()
+    };
+    assert_eq!(blocks(&plain), 1);
+    for (repeat, shown) in [(2, 2), (3, 3), (4, 4), (8, 4)] {
+        assert_eq!(blocks(&drawn(100, repeat)), shown, "\u{d7}{repeat}");
     }
 }
 

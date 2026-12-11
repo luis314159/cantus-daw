@@ -124,6 +124,11 @@ impl Gates {
         let mut gates: Vec<Gate> = Vec::new();
         let mut held = 0u32;
         for ev in events {
+            // r48:motor — a note its chance leaves out opens no gate (drawn as an export
+            // draws it: the modulators' gates are one for every pass).
+            if ev.step.is_some_and(|s| !s.plays(0)) {
+                continue;
+            }
             if ev.is_on() {
                 held += 1;
                 gates.push(Gate {

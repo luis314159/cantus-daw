@@ -345,6 +345,22 @@ impl ModelEngine {
 
     /// A strike from the sequencer (`ordinal`: its key's count on the track) or live.
     pub fn note_on(&mut self, key: u8, velocity: u8, note: u64, ordinal: Option<u32>) {
+        self.note_on_own(key, velocity, note, ordinal, (0.0, 0.0));
+    }
+
+    /// r48:motor — the same with the note's own pan (−1…1: its piece's balance from here
+    /// on) and fine pitch (semitones), `own` (ADR 0188). A live strike has none.
+    pub fn note_on_own(
+        &mut self,
+        key: u8,
+        velocity: u8,
+        note: u64,
+        ordinal: Option<u32>,
+        own: (f32, f32),
+    ) {
+        if own.0 != 0.0 || self.own_pan {
+            self.pan_piece(key, own.0);
+        }
         let open = self.pulsus.hat_openness(key);
         self.hybrid.strike(key, velocity, ordinal, open); // r40:drums-hyb
         match ordinal {
@@ -356,11 +372,53 @@ impl ModelEngine {
                     tick: i64::from(o),
                     ordinal: o,
                     sequenced: true,
+                    pan: 0,                              // r48:motor
+                    fine: (own.1 * 100.0).round() as i8, // r48:motor
                 },
             ),
             None => self.pulsus.note_on(key, velocity, note),
         }
         self.quiet = 0;
+    }
+
+    /// r48:motor — the piece `key` strikes stands at `pan` from now on: at once where it is
+    /// silent, else gliding there.
+    fn pan_piece(&mut self, key: u8, pan: f32) {
+        let Some(p) = self.pulsus.bus_of(key) else {
+            return;
+        };
+        let p = usize::from(p).min(MAX_PIECES - 1);
+        let pan = pan.clamp(-1.0, 1.0);
+        self.piece_bal_to[p] = [1.0 - pan.max(0.0), 1.0 + pan.min(0.0)];
+        if self.pquiet[p] >= self.ring_len {
+            self.piece_bal[p] = self.piece_bal_to[p];
+        }
+        self.own_pan =
+            self.piece_bal != [[1.0; 2]; MAX_PIECES] || self.piece_bal_to != [[1.0; 2]; MAX_PIECES];
+    }
+
+    /// r48:motor — the chunk's balances of every piece off its centre, into `bal`.
+    fn run_balances(&mut self, c: usize) {
+        for p in 0..self.pieces {
+            let to = self.piece_bal_to[p];
+            if self.piece_bal[p] == to {
+                for (s, g) in to.iter().enumerate() {
+                    self.bal[(2 * p + s) * LANE..][..c].fill(*g);
+                }
+                continue;
+            }
+            for (s, &to) in to.iter().enumerate() {
+                let mut g = self.piece_bal[p][s];
+                for x in &mut self.bal[(2 * p + s) * LANE..][..c] {
+                    g += self.bal_s * (to - g);
+                    if (g - to).abs() < 1e-4 {
+                        g = to;
+                    }
+                    *x = g;
+                }
+                self.piece_bal[p][s] = g;
+            }
+        }
     }
 
     /// Whether nothing rings: no voice, every ring delivered, the room silent.
@@ -379,6 +437,7 @@ impl ModelEngine {
             p.delay = p.delay_to;
             p.gain = p.gain_to;
         }
+        self.piece_bal = self.piece_bal_to; // r48:motor
     }
 
     pub fn reset(&mut self) {
@@ -393,6 +452,10 @@ impl ModelEngine {
         self.room.clear();
         self.quiet = usize::MAX / 2;
         self.pquiet = [usize::MAX / 2; MAX_PIECES];
+        // r48:motor
+        self.piece_bal = [[1.0; 2]; MAX_PIECES];
+        self.piece_bal_to = [[1.0; 2]; MAX_PIECES];
+        self.own_pan = false;
     }
 
     /// Render `c ≤ LANE` frames into the mics' lanes (begun by the caller).
@@ -461,6 +524,9 @@ impl ModelEngine {
                     }
                 }
             }
+        }
+        if self.own_pan {
+            self.run_balances(c); // r48:motor
         }
         // The paths, grouped by piece × mic × channel, each group coloured then added — up
         // to `BATCH` groups at once, their colours side by side, added in group order (the
@@ -648,6 +714,20 @@ impl ModelEngine {
                 };
                 let (l, r) = outs.lane(grp.mic, c);
                 let y = &self.scratch[g * LANE..g * LANE + c];
+                // r48:motor — the piece off its centre (ADR 0188).
+                if self.own_pan {
+                    let bl = &self.bal[2 * grp.piece * LANE..][..c];
+                    let br = &self.bal[(2 * grp.piece + 1) * LANE..][..c];
+                    for t in 0..c {
+                        if grp.ch != 1 {
+                            l[t] += y[t] * pl * bl[t];
+                        }
+                        if grp.ch != 0 {
+                            r[t] += y[t] * pr * br[t];
+                        }
+                    }
+                    continue;
+                }
                 match grp.ch {
                     0 => l.iter_mut().zip(y).for_each(|(a, y)| *a += y),
                     1 => r.iter_mut().zip(y).for_each(|(a, y)| *a += y),

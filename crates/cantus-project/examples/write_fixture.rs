@@ -2618,6 +2618,39 @@ fn main() {
             }
         }
     }
+    // r48:motor — Schema 104 (ADR 0188): each of the drum track's clips has a closed hat that
+    // plays 60 % of the time, one that repeats three times and one panned and tuned (each
+    // clip alike, so the linked copies stay equal).
+    if upto >= 104 {
+        use cantus_core::note_step::NoteStep;
+        let t = p
+            .tracks
+            .iter_mut()
+            .rev()
+            .find(|t| t.name == "Drums")
+            .expect("the drum track");
+        let steps = [
+            NoteStep {
+                chance: 60,
+                ..NoteStep::PLAIN
+            },
+            NoteStep {
+                repeat: 3,
+                ..NoteStep::PLAIN
+            },
+            NoteStep {
+                pan: -40,
+                fine: 12,
+                ..NoteStep::PLAIN
+            },
+        ];
+        for c in &mut t.clips {
+            let hats = c.notes.iter_mut().filter(|n| n.pitch == 42);
+            for (n, s) in hats.zip(steps) {
+                n.step = Some(s);
+            }
+        }
+    }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")

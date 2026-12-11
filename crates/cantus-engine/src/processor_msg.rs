@@ -644,7 +644,8 @@ impl Processor {
                     tag: LIVE_TAG,
                     ordinal: 0,
                     live: true,
-                    tech, // r45:roll-views — the live zone's choice (none without one)
+                    tech,       // r45:roll-views — the live zone's choice (none without one)
+                    step: None, // r48:motor
                 };
                 let lost = s.fx_play(
                     now,

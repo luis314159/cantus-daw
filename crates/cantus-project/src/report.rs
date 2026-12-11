@@ -69,6 +69,7 @@ pub const KEYS: &[&str] = &[
     "interop.report.x_tuning",
     "interop.report.x_track_tuning",
     "interop.report.x_note_art",
+    "interop.report.x_note_step",
     "interop.report.d_audio_missing",
     // DAWproject import
     "interop.report.d_read",

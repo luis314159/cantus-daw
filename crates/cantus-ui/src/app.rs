@@ -3136,6 +3136,7 @@ impl CantusApp {
                     expr: right,        // r33:mpe
                     release: n.release, // the note's own end (r42 fix2-model, review 6)
                     tech: n.tech,       // both halves keep it (r45:roll)
+                    step: n.step,       // and these (r48:motor)
                     ..tail
                 });
                 shortened.push(cantus_core::Note {
@@ -3319,6 +3320,7 @@ impl CantusApp {
                 m.release = n.release;
                 m.expr = n.expr.clone();
                 m.tech = n.tech; // r45:roll
+                m.step = n.step; // r48:motor
                 m
             })
             .collect();

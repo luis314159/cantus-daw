@@ -101,6 +101,7 @@ pub fn render_preview(
             tick: 0,
             ordinal: 0,
             sequenced: true,
+            ..Default::default()
         },
     );
     let n = (seconds * SR) as usize;

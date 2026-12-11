@@ -669,6 +669,12 @@ impl InstrumentUnit for Unit {
         }
     }
 
+    /// r48:motor — the note's pan and fine pitch (ADR 0188).
+    fn note_step(&mut self, id: u64, pan: f32, fine: f32) -> bool {
+        self.ex.note_step(id, pan, fine);
+        true
+    }
+
     fn note_on_seq(&mut self, note: NoteOn, ordinal: u32) {
         self.ex
             .note_on_seq(note.key, note.velocity, note.id, ordinal);

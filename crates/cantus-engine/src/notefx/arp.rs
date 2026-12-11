@@ -304,6 +304,7 @@ impl ArpState {
                     ordinal: k as u32,
                     live: h.live,
                     tech: None, // r42:strings-rec — an arpeggio's own notes
+                    step: None, // r48:motor
                 },
             );
             self.sound[self.n_sound] = Sound {
@@ -371,6 +372,7 @@ fn off_of(s: &Sound) -> Msg {
         ordinal: 0,
         live: s.live,
         tech: None, // r42:strings-rec
+        step: None, // r48:motor
     }
 }
 
