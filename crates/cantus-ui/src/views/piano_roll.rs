@@ -460,6 +460,12 @@ impl SelSet {
     }
 }
 
+/// What a kit's *Fold* depends on: the project's epoch and revision, the track, one row a
+/// piece. // r48:kits
+pub type FoldsOf = (u64, u64, u64, bool);
+/// How many times it was worked out, and what it last was. // r48:kits
+pub type Folds = (u32, Option<(FoldsOf, Option<bool>)>);
+
 #[derive(Debug)]
 pub struct PianoRollView {
     /// The other clips' notes shown faintly behind this one (round 39), and whose they
@@ -555,7 +561,7 @@ pub struct PianoRollView {
     pub calm: bool,
     /// r48:kits — how many times the kit's *Fold* was worked out, and for what: the project's
     /// epoch and revision, the track, one row a piece — and what it was.
-    pub folds: std::cell::Cell<(u32, Option<((u64, u64, u64, bool), Option<bool>)>)>,
+    pub folds: std::cell::Cell<Folds>,
     /// r45:roll — the technique map's editor, while it is open (a hosted instrument's).
     pub map_edit: Option<map::MapEdit>,
 }

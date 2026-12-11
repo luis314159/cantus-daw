@@ -1536,8 +1536,6 @@ fn clips(
                     && clip.link.is_some()
                     && (clip.link == v.copies || marks.is_sibling(clip, sel)),
                 silent: track.muted,
-                under,
-                last,
             };
             let linked = marks.count(clip).map(|n| {
                 while counts.len() < n {

@@ -91,7 +91,13 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
             app.arrangement.track_height = tall;
             app.arrangement.scroll_y = 3.0 * tall;
             match c {
-                "chords-far" => app.arrangement.px_per_beat = 8.0,
+                "chords-far" => {
+                    // «La m», as the board's: the notes by their names in Spanish.
+                    app.arrangement.px_per_beat = 8.0;
+                    let mut l = app.settings.look.clone();
+                    l.more.note_names = cantus_ui::note_names::NoteNames::Solfege;
+                    views::owner_look::set(&mut app, l);
+                }
                 "chords-always" => {
                     let mut l = app.settings.look.clone();
                     l.arrange.chords = views::arrangement::look::ChordNames::Always;

@@ -77,10 +77,6 @@ pub(super) struct ClipLook {
     pub copies: bool,
     /// Its track is muted.
     pub silent: bool,
-    /// Under the pointer.
-    pub under: bool,
-    /// It says its gain (a comp's window may leave that to the next).
-    pub last: bool,
 }
 
 impl ClipLook {
@@ -105,8 +101,6 @@ impl ClipLook {
             lifted: false,
             copies: false,
             silent: false,
-            under: false,
-            last: true,
         }
     }
 }
