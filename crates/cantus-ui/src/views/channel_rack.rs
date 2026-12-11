@@ -65,6 +65,15 @@ use egui::{pos2, vec2, PointerButton, Rect, Sense};
 
 #[path = "channel_rack_paint.rs"]
 mod paint;
+// r48:rack — the calm rows, their head, a row's lane, the look's choice (ADR 0187).
+#[path = "channel_rack_calm.rs"]
+mod calm;
+#[path = "channel_rack_head.rs"]
+mod head;
+#[path = "channel_rack_lane.rs"]
+pub mod lane;
+#[path = "channel_rack_look.rs"]
+pub mod look;
 // r40:pads — a pad's own mixer track from its well (ADR 0117).
 #[path = "channel_rack_pad_track.rs"]
 pub mod pad_track;
@@ -134,6 +143,21 @@ pub struct ChannelRackView {
     /// r40:pads — each pad's mixer-track well on the last frame (the tests aim through
     /// them).
     pub pad_wells: Vec<(TrackId, cantus_core::PadId, egui::Rect)>,
+    // r48:rack (ADR 0187)
+    /// The rows whose lanes are open, and what each edits: the view's, not the song's.
+    pub lanes: Vec<(lane::Of, lane::Kind)>,
+    /// Where each open lane's bars were on the last frame.
+    pub lane_rects: Vec<(lane::Of, Rect)>,
+    /// The lane's bar under the pointer: its row and its step.
+    lane_hover: Option<(usize, usize)>,
+    /// The last bar a lane's drag set, and its value.
+    lane_last: Option<(usize, u8)>,
+    /// The melodic channels shown as steps in place of their notes.
+    pub as_steps: std::collections::HashSet<TrackId>,
+    /// The velocity unit's drag, before it is rounded.
+    velocity_at: f32,
+    /// The look the row height was last fitted to.
+    rows: look::Rows,
     geometry: Option<RackGeometry>,
     /// Buffers the painters reuse, so a steady frame allocates nothing.
     scratch: Scratch,
@@ -155,13 +179,15 @@ struct Scratch {
     /// were counted for: rebuilt when the project or the pattern changes.
     density: [u16; MAP_BEATS],
     density_key: Option<(u64, i64, i64, usize)>,
+    /// r48:rack — each kit's "2 of 8", and what it was counted for.
+    kits: Vec<(TrackId, (usize, usize), String)>,
 }
 
 impl Default for ChannelRackView {
     fn default() -> Self {
         ChannelRackView {
             step_w: 26.0,
-            row_h: 30.0,
+            row_h: calm::ROW_H,
             scroll_steps: 0.0,
             scroll_y: 0.0,
             grid: Ticks::SIXTEENTH,
@@ -179,6 +205,13 @@ impl Default for ChannelRackView {
             foot: None,
             kit_folds: Vec::new(),
             pad_wells: Vec::new(), // r40:pads
+            lanes: Vec::new(),
+            lane_rects: Vec::new(),
+            lane_hover: None,
+            lane_last: None,
+            as_steps: Default::default(),
+            velocity_at: 0.0,
+            rows: look::Rows::Calm,
             geometry: None,
             scratch: Scratch::default(),
         }
@@ -210,6 +243,20 @@ impl ChannelRackView {
     pub fn geometry(&self) -> Option<RackGeometry> {
         self.geometry.clone()
     }
+
+    /// r48:rack — the rows wear another look: a height nobody zoomed takes its own.
+    fn take_rows(&mut self, rows: look::Rows) {
+        let of = |r: look::Rows| match r {
+            look::Rows::Calm => calm::ROW_H,
+            look::Rows::Classic => calm::ROW_H_CLASSIC,
+        };
+        if self.rows != rows {
+            if self.row_h == of(self.rows) {
+                self.row_h = of(rows);
+            }
+            self.rows = rows;
+        }
+    }
 }
 
 /// What a row of the rack is.
@@ -233,6 +280,8 @@ pub struct RackRow {
     /// The lane (into that track's [`Axis`]) this row edits; [`ANY_PITCH`] for a melodic
     /// track's row; `None` for a kit's heading, which edits nothing.
     pub lane: Option<usize>,
+    /// r48:rack — how tall its own lane is under it (0: closed).
+    pub lane_h: f32,
 }
 
 /// Where the rack drew its grid, in screen coordinates.
@@ -387,10 +436,21 @@ fn empty_clip() -> Clip {
 fn layout_rows(rows: &mut Vec<RackRow>, app: &CantusApp, axes: &[Axis], top: f32, row_h: f32) {
     rows.clear();
     let mut y = top;
+    // r48:rack — a row's lane, open under it.
+    let tall = Style::current().s(lane::H);
+    let calm = look::of(app).rows == look::Rows::Calm;
+    let open = |track: TrackId, pitch: Option<Pitch>| {
+        if calm && lane::open(app, (track, pitch)).is_some() {
+            tall
+        } else {
+            0.0
+        }
+    };
     for (i, (track, axis)) in app.project().tracks.iter().zip(axes).enumerate() {
         let pads = !track.instrument.is_chromatic();
         let single = !pads || axis.len() == 1;
         let folded = app.rack.folded.contains(&track.id);
+        let lane_h = if single { open(track.id, None) } else { 0.0 };
         rows.push(RackRow {
             top: y,
             height: row_h,
@@ -401,19 +461,22 @@ fn layout_rows(rows: &mut Vec<RackRow>, app: &CantusApp, axes: &[Axis], top: f32
                 (true, false) => Some(ANY_PITCH),
                 (false, _) => None,
             },
+            lane_h,
         });
-        y += row_h;
+        y += row_h + lane_h;
         if !single && !folded {
             // Highest pad first, as in the piano roll: kick at the bottom.
             for lane in (0..axis.len()).rev() {
+                let lane_h = open(track.id, Some(axis.pitch(lane)));
                 rows.push(RackRow {
                     top: y,
                     height: row_h,
                     track: i,
                     kind: RowKind::Pad,
                     lane: Some(lane),
+                    lane_h,
                 });
-                y += row_h;
+                y += row_h + lane_h;
             }
         }
     }
@@ -422,11 +485,56 @@ fn layout_rows(rows: &mut Vec<RackRow>, app: &CantusApp, axes: &[Axis], top: f32
 /// The pitch a row edits: `Some(None)` for a melodic row (any pitch), `None` for a heading.
 fn row_pitch(app: &CantusApp, pattern: &Pattern, row: &RackRow) -> Option<Option<Pitch>> {
     let lane = row.lane?;
-    if lane == ANY_PITCH {
-        return Some(None);
-    }
     let track = app.project().tracks.get(row.track)?;
+    if lane == ANY_PITCH {
+        return Some(root_of(app, pattern, track)); // r48:rack
+    }
     Some(Some(axis_of(track, pattern).pitch(lane)))
+}
+
+// r48:rack (ADR 0187) — what a melodic channel's row shows.
+
+/// The note of the melodic channel shown as steps that its steps are: the lowest its clip
+/// plays, the one a step drawn there adds. `None` for any other channel.
+fn root_of(app: &CantusApp, pattern: &Pattern, track: &cantus_core::Track) -> Option<Pitch> {
+    if !app.rack.as_steps.contains(&track.id) || look::of(app).rows != look::Rows::Calm {
+        return None;
+    }
+    let clip = pattern.clip_on(track)?;
+    paint::is_melodic(clip, pattern)
+        .then(|| clip.notes.iter().map(|n| n.pitch).min())
+        .flatten()
+}
+
+/// The pitch a row's steps are, or `None` for every one.
+fn shown_pitch(app: &CantusApp, axes: &[Axis], pattern: &Pattern, row: &RackRow) -> Option<Pitch> {
+    let lane = row.lane?;
+    if lane == ANY_PITCH {
+        return root_of(app, pattern, app.project().tracks.get(row.track)?);
+    }
+    Some(axes.get(row.track)?.pitch(lane))
+}
+
+/// The audio clip a channel plays in the pattern, if it does.
+fn audio_on<'a>(pattern: &Pattern, track: &'a cantus_core::Track) -> Option<&'a Clip> {
+    let end = pattern.start + pattern.window();
+    let plays =
+        |c: &&Clip| c.audio.is_some() && c.lane == 0 && c.start < end && c.end() > pattern.start;
+    track.clips.iter().find(plays)
+}
+
+/// Whether a row shows its channel's notes, or its sound, in place of steps (the calm
+/// rows).
+fn previews(app: &CantusApp, pattern: &Pattern, row: &RackRow) -> bool {
+    let Some(track) = app.project().tracks.get(row.track) else {
+        return false;
+    };
+    row.lane == Some(ANY_PITCH)
+        && (audio_on(pattern, track).is_some()
+            || !app.rack.as_steps.contains(&track.id)
+                && pattern
+                    .clip_on(track)
+                    .is_some_and(|c| paint::is_melodic(c, pattern)))
 }
 
 /// Where the rack's regions are this frame.
@@ -442,11 +550,12 @@ struct Frame {
 }
 
 impl Frame {
-    fn of(full: Rect, s: &Style) -> Frame {
+    /// `channels`: the column's width at 100 %; `header`: the strip over the grid's height.
+    fn of(full: Rect, channels: f32, header: f32, s: &Style) -> Frame {
         let bar = s.s(BAR);
-        let cw = s.s(CHANNELS_W).min(full.width() * 0.5);
+        let cw = s.s(channels).min(full.width() * 0.5);
         let (l, r) = (full.left(), full.right() - bar);
-        let (top, bottom) = (full.top() + HEADER_H, full.bottom() - bar);
+        let (top, bottom) = (full.top() + header, full.bottom() - bar);
         let gx = l + cw;
         Frame {
             channels: Rect::from_min_max(pos2(l, top), pos2(gx, bottom)),
@@ -504,7 +613,15 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         app.selected_clip = None;
         return;
     };
-    toolbar(app, ui, sel_track, sel_clip, pattern);
+    // r48:rack — the calm rows, or rounds 39 to 47's (ADR 0187).
+    let look = look::of(app);
+    let calm = look.rows == look::Rows::Calm;
+    app.rack.take_rows(look.rows);
+    if calm {
+        head::show(app, ui, sel_track, sel_clip, pattern);
+    } else {
+        toolbar(app, ui, sel_track, sel_clip, pattern);
+    }
     if app.project().tracks.is_empty() {
         empty(ui, "rack.empty", &s);
         app.rack.geometry = None;
@@ -514,7 +631,14 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     if full.width() < 120.0 || full.height() < HEADER_H + 2.0 * s.s(BAR) + 8.0 {
         return;
     }
-    let f = Frame::of(full, &s);
+    let f = if calm {
+        let per_bar = app.project().time_signature.ticks_per_bar();
+        let bars = pattern.window() > per_bar;
+        let header = if bars { s.s(calm::BARS_H) } else { 0.0 };
+        Frame::of(full, calm::CHANNELS_W, header, &s)
+    } else {
+        Frame::of(full, CHANNELS_W, HEADER_H, &s)
+    };
     let resp = ui.allocate_rect(f.grid, Sense::click_and_drag());
     let mut scratch = std::mem::take(&mut app.rack.scratch);
     refresh_axes(app, &pattern, &mut scratch);
@@ -544,7 +668,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             let mut rows = geo.rows.iter().filter(|r| r.track == i);
             let first = rows.next()?;
             let last = rows.next_back().unwrap_or(first);
-            Some((first.top, last.top + last.height))
+            Some((first.top, last.top + last.height + last.lane_h))
         });
         if let Some((a, b)) = span {
             let mut dy = (b - f.grid.bottom()).max(0.0);
@@ -569,36 +693,100 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
             Some(pos)
         };
         let playing = folded.and_then(|t| pattern.index_of(t));
-        kit::with_brush(&ui.painter().with_clip_rect(f.grid), |b| {
-            paint::grid(
-                b,
-                a,
-                &geo,
-                f.grid,
-                &pattern,
-                &scratch.axes,
-                playing,
-                &mut scratch.at,
-                &s,
-            )
-        });
-        kit::with_brush(&ui.painter().with_clip_rect(f.header), |b| {
-            paint::header(b, a, &geo, f.header, &pattern, playing, &s)
-        });
-        kit::with_brush(ui.painter(), |b| {
-            for c in f.corners {
-                chrome::corner(b, c, &s);
+        if calm {
+            // r48:rack
+            let over = Rect::from_min_max(f.channels.min, f.grid.max);
+            let pointer = ui.input(|i| i.pointer.hover_pos());
+            let hovered = pointer
+                .filter(|p| over.contains(*p) && ui.rect_contains_pointer(over))
+                .and_then(|p| geo.row_at(p.y));
+            let beats = calm::Beats::of(a, &pattern);
+            let d = kit::desk_tokens::of(&s.t);
+            let scene = calm::Scene {
+                app: a,
+                geo: &geo,
+                pattern: &pattern,
+                axes: &scratch.axes,
+                playing: playing.filter(|_| a.engine.is_playing()),
+                mark: playing,
+                hovered,
+                colour: look.steps,
+                caps: calm::Caps::of(geo.step_w, a.rack.row_h, beats.per_beat()),
+                beats,
+                d: &d,
+            };
+            kit::with_brush(&ui.painter().with_clip_rect(f.grid), |b| {
+                calm::grid(b, &scene, f.grid, &mut scratch.at, &s)
+            });
+            kit::with_brush(ui.painter(), |b| {
+                for c in f.corners {
+                    if c.is_positive() {
+                        chrome::corner(b, c, &s);
+                    }
+                }
+            });
+            if f.header.height() > 0.0 {
+                kit::with_brush(&ui.painter().with_clip_rect(f.header), |b| {
+                    calm::bars(b, &scene, f.header, &s)
+                });
             }
-        });
+            kit::with_brush(ui.painter(), |b| {
+                head::foot(b, &scene, full, f.grid.top(), f.grid, &s)
+            });
+        } else {
+            kit::with_brush(&ui.painter().with_clip_rect(f.grid), |b| {
+                paint::grid(
+                    b,
+                    a,
+                    &geo,
+                    f.grid,
+                    &pattern,
+                    &scratch.axes,
+                    playing,
+                    &mut scratch.at,
+                    &s,
+                )
+            });
+            kit::with_brush(&ui.painter().with_clip_rect(f.header), |b| {
+                paint::header(b, a, &geo, f.header, &pattern, playing, &s)
+            });
+            kit::with_brush(ui.painter(), |b| {
+                for c in f.corners {
+                    chrome::corner(b, c, &s);
+                }
+            });
+        }
     }
     app.rack.scratch = scratch;
     channels(app, ui, &f, &geo, pattern, &s);
     foot(app, ui, &f, &geo, &s);
+    if calm {
+        lane::show(app, ui, &f, &geo, pattern, &s); // r48:rack
+    }
     interact(app, ui, &resp, &geo, pattern);
     if resp.hovered() {
-        hint::set_text(ui.ctx(), chrome::word("rack.hint"), "", Caps::NONE);
+        let at = resp.hover_pos().and_then(|p| geo.row_at(p.y));
+        let tip = calm_tip(app, &pattern, at.and_then(|i| geo.rows.get(i))); // r48:rack
+        hint::set_text(ui.ctx(), chrome::word(tip), "", Caps::NONE);
     }
     app.rack.geometry = Some(geo);
+}
+
+/// What the status line says over a row of the grid. // r48:rack
+fn calm_tip(app: &CantusApp, pattern: &Pattern, row: Option<&RackRow>) -> &'static str {
+    let Some(row) = row.filter(|_| look::of(app).rows == look::Rows::Calm) else {
+        return "rack.hint";
+    };
+    let track = app.project().tracks.get(row.track);
+    if previews(app, pattern, row) {
+        "rack_look.preview.tip"
+    } else if track.is_some_and(|t| root_of(app, pattern, t).is_some())
+        && row.lane == Some(ANY_PITCH)
+    {
+        "rack_look.stepped.tip"
+    } else {
+        "rack.hint"
+    }
 }
 
 /// The rows' full height.
@@ -614,12 +802,16 @@ fn foot(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &RackGeometry, s
     let below = geo
         .rows
         .last()
-        .map_or(f.grid.top() - app.rack.scroll_y, |r| r.top + r.height);
+        .map_or(f.grid.top() - app.rack.scroll_y, |r| {
+            r.top + r.height + r.lane_h
+        });
     let (add, zone) = paint::foot_rects(f.channels, f.grid, below, s);
     app.rack.foot = Some((add, zone));
     let seen = add.intersect(f.channels);
     let hovered = seen.is_positive() && ui.rect_contains_pointer(seen);
-    if zone.intersects(f.grid) {
+    // r48:rack — the calm rows: no zone where its words would be cut.
+    let told = look::of(app).rows == look::Rows::Classic || zone.width() >= s.s(240.0);
+    if zone.intersects(f.grid) && told {
         let lit = crate::samples::drop::hovered(app, ui.ctx()).is_some_and(|(_, t)| {
             t == crate::samples::drop::Target::Rack
                 && ui
@@ -660,10 +852,20 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
     // into stripes cannot be read); the scroll bar pages through the rest.
     let two_bars = (2 * app.project().time_signature.ticks_per_bar().0 / pattern.step.0.max(1))
         .max(1) as usize;
+    let lanes = lanes_height(app); // r48:rack
+    let calm = look::of(app).rows == look::Rows::Calm;
     let v = &mut app.rack;
+    // r48:rack — the calm rows: as many whole bars as stand at the board's step or wider.
+    let (page, widest) = if calm {
+        let bar = (two_bars / 2).max(1);
+        let bars = (f.grid.width() / (calm::FIT_STEP_W * Style::current().k * bar as f32)) as usize;
+        (bars.max(2) * bar, calm::MOST_STEP_W * Style::current().k)
+    } else {
+        (two_bars, MAX_STEP_W)
+    };
     if v.fit {
-        let fitted = f.grid.width() / pattern.count.clamp(1, two_bars) as f32;
-        v.step_w = fitted.clamp(MIN_STEP_W, MAX_STEP_W);
+        let fitted = f.grid.width() / pattern.count.clamp(1, page) as f32;
+        v.step_w = fitted.clamp(MIN_STEP_W, widest);
         v.scroll_steps = 0.0;
     }
     if over {
@@ -714,40 +916,82 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
     v.visible_steps = visible.min(count);
     let span = Span::new(v.scroll_steps, visible.min(count), count);
     let zoom = Some((f.grid.width() / MAX_STEP_W, f.grid.width() / MIN_STEP_W));
-    if let Some(n) = chrome::bar(
-        ui,
-        f.hbar,
-        ui.id().with("rack-hbar"),
-        span,
-        zoom,
-        "views.nav.hbar",
-    ) {
+    // r48:rack — the calm rows' bars show where there is more to see, or under the hand.
+    let (held, from) = ui.input(|i| (i.pointer.any_down(), i.pointer.press_origin()));
+    let quiet = |ui: &egui::Ui, bar: Rect, all: bool| {
+        let used = ui.rect_contains_pointer(bar) || held && from.is_some_and(|p| bar.contains(p));
+        if calm && all && !used {
+            let s = Style::current();
+            kit::with_brush(ui.painter(), |b| {
+                b.rect(
+                    b.snap_rect(bar),
+                    kit::Fill::Solid(kit::color::opaque(s.t.panel)),
+                )
+            });
+            return true;
+        }
+        false
+    };
+    let quiet_h = quiet(ui, f.hbar, visible >= count - 0.01);
+    if let Some(n) = (!quiet_h)
+        .then(|| {
+            chrome::bar(
+                ui,
+                f.hbar,
+                ui.id().with("rack-hbar"),
+                span,
+                zoom,
+                "views.nav.hbar",
+            )
+        })
+        .flatten()
+    {
         v.fit = false;
         v.step_w = (f.grid.width() / n.len).clamp(MIN_STEP_W, MAX_STEP_W);
         v.scroll_steps = n.start.max(0.0);
     }
-    let content = content_height(n_rows, v.row_h);
+    let content = content_height(n_rows, v.row_h) + lanes;
     let span = Span::new(v.scroll_y.max(0.0), f.grid.height(), content + v.row_h);
     let zoom = Some((
         f.grid.height() * v.row_h / MAX_ROW_H,
         f.grid.height() * v.row_h / MIN_ROW_H,
     ));
-    if let Some(n) = chrome::bar(
-        ui,
-        f.vbar,
-        ui.id().with("rack-vbar"),
-        span,
-        zoom,
-        "views.nav.vbar",
-    ) {
+    let quiet_v = quiet(ui, f.vbar, content <= f.grid.height() && v.scroll_y < 0.5);
+    if let Some(n) = (!quiet_v)
+        .then(|| {
+            chrome::bar(
+                ui,
+                f.vbar,
+                ui.id().with("rack-vbar"),
+                span,
+                zoom,
+                "views.nav.vbar",
+            )
+        })
+        .flatten()
+    {
         let before = v.row_h;
         v.row_h = (v.row_h * span.len / n.len.max(1.0)).clamp(MIN_ROW_H, MAX_ROW_H);
         v.scroll_y = n.start * v.row_h / before;
     }
-    let content = content_height(n_rows, v.row_h);
+    let content = content_height(n_rows, v.row_h) + lanes;
     v.scroll_y = v
         .scroll_y
         .clamp(0.0, (content + v.row_h - f.grid.height()).max(0.0));
+}
+
+/// How much the open lanes add to the rows (those under a folded kit do not show).
+// r48:rack
+fn lanes_height(app: &CantusApp) -> f32 {
+    if look::of(app).rows != look::Rows::Calm {
+        return 0.0;
+    }
+    let shown = |of: &lane::Of| match of.1 {
+        None => app.project().track(of.0).is_some(),
+        Some(_) => !app.rack.folded.contains(&of.0) && app.project().track(of.0).is_some(),
+    };
+    let n = app.rack.lanes.iter().filter(|(of, _)| shown(of)).count();
+    n as f32 * Style::current().s(lane::H)
 }
 
 /// How many rows the rack lays out, without laying them out.
@@ -804,8 +1048,20 @@ fn channels(
     let pointer = ui
         .input(|i| i.pointer.hover_pos())
         .filter(|_| ui.rect_contains_pointer(clip));
-    let scratch = std::mem::take(&mut app.rack.scratch);
-    {
+    let calm = look::of(app).rows == look::Rows::Calm; // r48:rack
+    let mut scratch = std::mem::take(&mut app.rack.scratch);
+    if calm {
+        let over = Rect::from_min_max(clip.min, f.grid.max);
+        let hovered = ui
+            .input(|i| i.pointer.hover_pos())
+            .filter(|p| over.contains(*p) && ui.rect_contains_pointer(over))
+            .and_then(|p| geo.row_at(p.y));
+        let a: &CantusApp = app;
+        let Scratch { axes, kits, .. } = &mut scratch;
+        kit::with_brush(&p, |b| {
+            calm::column(b, a, geo, clip, axes, kits, &pattern, (pointer, hovered), s)
+        });
+    } else {
         let a: &CantusApp = app;
         kit::with_brush(&p, |b| {
             b.register(clip, "rack_channels", &[kit::Tok::PanelLight], &[]);
@@ -894,10 +1150,27 @@ fn channels(
             continue;
         };
         let kit_row = row.kind == RowKind::Track && row.lane.is_none();
-        let rr = paint::row_rects(strip_of(row), row.kind, kit_row, s);
+        let mut rr = if calm {
+            calm::row_rects(strip_of(row), row.kind, s)
+        } else {
+            paint::row_rects(strip_of(row), row.kind, kit_row, s)
+        };
+        if calm && kit_row {
+            let name = &app.project().tracks[row.track].name;
+            rr.fold = Some(calm::fold_rect(ui.ctx(), rr.button, name, s));
+        }
+        // r48:rack — the row's lane, where it edits one.
+        let pitch = match (row.kind, row.lane) {
+            (RowKind::Pad, Some(lane)) => {
+                let axes = &app.rack.scratch.axes;
+                axes.get(row.track).map(|a| a.pitch(lane))
+            }
+            _ => None,
+        };
+        let laned = row.lane.filter(|_| calm).map(|_| (id, pitch));
         match row.kind {
             RowKind::Track => {
-                track_controls(app, ui, &rr, id, pattern);
+                track_controls(app, ui, &rr, id, pattern, laned);
                 // r39:lo-rest — a kit's chevron folds its pads under its own row.
                 if let Some(fold) = rr.fold {
                     app.rack.kit_folds.push((id, fold));
@@ -911,7 +1184,8 @@ fn channels(
                 }
             }
             RowKind::Pad => {
-                pad_controls(app, ui, &rr, id, row.track, row.lane.unwrap_or(0), pattern)
+                let lane = row.lane.unwrap_or(0);
+                pad_controls(app, ui, &rr, id, row.track, lane, pattern, laned)
             }
         }
     }
@@ -1003,6 +1277,7 @@ fn write_unit(unit: Unit, v: f32, b: &mut String) {
     let _ = match unit {
         Unit::Db => write!(b, "{v:+.1} dB"),
         Unit::Plain => write!(b, "{v:.0}"),
+        Unit::Percent => write!(b, "{v:.0} %"), // r48:rack
         Unit::Pan => {
             if v.abs() < 0.005 {
                 write!(b, "C")
@@ -1021,6 +1296,7 @@ enum Unit {
     Db,
     Pan,
     Plain,
+    Percent, // r48:rack
 }
 
 /// A track row's controls: the lamp (the track's mute), pan and level (the track's own,
@@ -1031,6 +1307,7 @@ fn track_controls(
     rr: &paint::RowRects,
     id: TrackId,
     pattern: Pattern,
+    laned: Option<lane::Of>,
 ) {
     let Some((muted, mut pan, mut gain, strip)) = app
         .project()
@@ -1156,24 +1433,38 @@ fn track_controls(
     // Round 20, as FL: a click opens or closes the channel's instrument; a right-click,
     // or the swap badge that shows on the button, swaps it for another.
     let swap = crate::picker::PickPurpose::ReplaceInstrument { track: id };
+    // r48:rack — the lane's arrow at the key's right end, the swap badge left of it.
+    let opened = laned.is_some_and(|of| {
+        let hovered = ui.rect_contains_pointer(rr.button);
+        lane::opener(app, ui, rr.button, of, hovered, &Style::current())
+    });
+    let spot = match laned {
+        Some(_) => {
+            let arrow = calm::lane_arrow(rr.button, &Style::current());
+            Rect::from_min_max(rr.button.min, pos2(arrow.left(), rr.button.bottom()))
+        }
+        None => rr.button,
+    };
     crate::views::device_chrome::publish(
         ui.ctx(),
         crate::views::device_chrome::Spot::RackButton(id),
-        rr.button,
+        spot,
     );
     let badge = kit::with_brush(&ui.painter().clone(), |b| {
         crate::views::device_chrome::swap_badge(
             app,
             ui,
             b,
-            rr.button,
+            spot,
             ui.id().with(("rack-swap", id.0)),
             1.0,
             swap.clone(),
             "swap.tip.instrument",
         )
     });
-    if button.clicked() && !badge {
+    if let Some(of) = laned.filter(|_| button.clicked() && ui.input(|i| i.modifiers.alt)) {
+        lane::toggle(app, of); // r48:rack
+    } else if button.clicked() && !badge && !opened {
         focus_track(app, id, pattern, 0);
         // The selector beside the button only selects (FL).
         let on_button = button
@@ -1201,6 +1492,7 @@ fn pad_controls(
     track_index: usize,
     lane: usize,
     pattern: Pattern,
+    laned: Option<lane::Of>,
 ) {
     let Some(pitch) = app
         .rack
@@ -1319,7 +1611,16 @@ fn pad_controls(
     if button.hovered() {
         hint::set_text(ui.ctx(), chrome::word("rack.pad_tip"), "", Caps::NONE);
     }
-    if button.clicked() {
+    // r48:rack — the pad's lane.
+    if let Some(of) = laned {
+        let hovered = ui.rect_contains_pointer(rr.button);
+        if lane::opener(app, ui, rr.button, of, hovered, &Style::current()) {
+            return;
+        }
+    }
+    if let Some(of) = laned.filter(|_| button.clicked() && ui.input(|i| i.modifiers.alt)) {
+        lane::toggle(app, of);
+    } else if button.clicked() {
         focus_track(app, id, pattern, i);
     }
     if button.double_clicked() {
@@ -1499,9 +1800,22 @@ fn pattern_map(app: &mut CantusApp, ui: &mut egui::Ui, bar: &mut Toolbar, patter
     let Some(r) = bar.take_right(MAP_CELL * bars as f32, 20.0) else {
         return;
     };
+    let s = bar.s;
+    map_in(app, ui, r, bars, per_bar, pattern, &s); // r48:rack
+}
+
+/// The map of the pattern's first `bars` bars, of `per_bar` steps each, in `r`.
+fn map_in(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    r: Rect,
+    bars: usize,
+    per_bar: i64,
+    pattern: &Pattern,
+    s: &Style,
+) {
     app.rack.map = Some((r, bars));
     refresh_density(&app.bus, pattern, &mut app.rack.scratch);
-    let s = bar.s;
     let room = super::room::Room::of(&s.t);
     let v = &app.rack;
     let cell = r.width() / bars as f32;
@@ -1645,6 +1959,21 @@ fn interact(
         let step = geo.step_at(pos.x)?;
         Some((row, step))
     };
+    // r48:rack — a channel showing its notes: a click opens them in the piano roll,
+    // Alt+click shows its steps; nothing is drawn or rubbed out where no step is seen.
+    let calm = look::of(app).rows == look::Rows::Calm;
+    let preview_at = |app: &CantusApp, pos: egui::Pos2| -> bool {
+        calm && geo
+            .row_at(pos.y)
+            .is_some_and(|r| previews(app, &pattern, &geo.rows[r]))
+    };
+    if calm && resp.clicked() {
+        let at = resp.interact_pointer_pos();
+        let row = at.and_then(|p| geo.row_at(p.y)).map(|r| geo.rows[r]);
+        if row.is_some_and(|row| show_music(app, &pattern, &row, mods.alt)) {
+            return;
+        }
+    }
 
     // Alt + wheel over a step: velocity. The same gesture as the piano roll's, because it
     // is the same edit.
@@ -1682,7 +2011,8 @@ fn interact(
 
     if resp.clicked() || resp.secondary_clicked() {
         let on = !resp.secondary_clicked();
-        if let Some((row, step)) = resp.interact_pointer_pos().and_then(cell_at) {
+        let at = resp.interact_pointer_pos().filter(|p| !preview_at(app, *p));
+        if let Some((row, step)) = at.and_then(cell_at) {
             app.focus_piano_roll();
             app.rack.stroke += 1;
             set_step(app, geo, pattern, row, step, on);
@@ -1698,7 +2028,7 @@ fn interact(
         app.rack.paint = Some((on, None));
     }
     if resp.dragged() {
-        if let Some(pos) = resp.interact_pointer_pos() {
+        if let Some(pos) = resp.interact_pointer_pos().filter(|p| !preview_at(app, *p)) {
             if let (Some((on, last)), Some((row, step))) = (app.rack.paint, cell_at(pos)) {
                 if last != Some((row, step)) {
                     app.rack.paint = Some((on, Some((row, step))));
@@ -1711,6 +2041,41 @@ fn interact(
         app.rack.paint = None;
         app.end_gesture();
     }
+}
+
+/// A click on a melodic channel's row (the calm rows): on its notes, the piano roll opens
+/// on them; with Alt, its steps show in their place, and its notes again. Returns whether
+/// it took the click. // r48:rack
+fn show_music(app: &mut CantusApp, pattern: &Pattern, row: &RackRow, alt: bool) -> bool {
+    let Some(track) = app.project().tracks.get(row.track) else {
+        return false;
+    };
+    let id = track.id;
+    let stepped = row.lane == Some(ANY_PITCH) && root_of(app, pattern, track).is_some();
+    if !previews(app, pattern, row) {
+        if alt && stepped {
+            app.rack.as_steps.remove(&id);
+            return true;
+        }
+        return false;
+    }
+    if let Some(clip) = audio_on(pattern, track).map(|c| c.id) {
+        app.open_clip_editor(id, clip);
+        return true;
+    }
+    let Some(clip) = pattern.clip_on(track).map(|c| c.id) else {
+        return false;
+    };
+    if alt {
+        app.rack.as_steps.insert(id);
+        return true;
+    }
+    app.select_clip(id, clip);
+    app.central = crate::app::CentralView::PianoRoll;
+    app.show_pane(super::workspace::Pane::PianoRoll);
+    super::piano_roll::fit_clip(app, id, clip);
+    app.focus_piano_roll();
+    true
 }
 
 /// The notes a row's clip plays inside a step: `(track, clip, note ids)`, or `None` when

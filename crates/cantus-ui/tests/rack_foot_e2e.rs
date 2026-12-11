@@ -25,7 +25,9 @@ struct Rig {
 fn boot(dir: &Path) -> Rig {
     std::fs::write(
         dir.join("settings.json"),
-        r#"{"audio_setup":{"setup_done":true}}"#,
+        // r48:rack — these are round 39's rows, a choice now (ADR 0187); the calm ones are
+        // held by `rack_look`.
+        r#"{"audio_setup":{"setup_done":true},"look":{"rack":{"rows":"Classic"}}}"#,
     )
     .unwrap();
     std::env::set_var("CANTUS_DATA_DIR", dir);

@@ -1,0 +1,678 @@
+//! Round 48 (ADR 0187) — the channel rack's calm rows the way a user reaches them:
+//! `CantusApp::assemble`, the rack's own `show` fed pointer events frame by frame. The calm
+//! rows are the default and the old ones a choice kept across a restart; every gesture of
+//! the steps works in both; a melodic channel shows its notes, opens them, shows its steps;
+//! a lane under a row sets its velocities and releases; the head's grid, velocity and
+//! swing; more steps than fit scroll; a word is never cut.
+
+mod support;
+
+use cantus_core::play_profile::{tech, NoteTech, Tech};
+use cantus_core::*;
+use cantus_engine::EngineHandle;
+use cantus_ui::app::{CentralView, Files};
+use cantus_ui::kit::desk_tokens::{self, Touch, TrackColour};
+use cantus_ui::views::channel_rack::look::{RackLook, Rows, StepColour};
+use cantus_ui::views::channel_rack::{lane, RowKind};
+use cantus_ui::views::device_chrome::{spot, Spot};
+use cantus_ui::{views, CantusApp};
+use egui::{pos2, vec2, Event, Modifiers, PointerButton, Pos2, Rect};
+use std::path::Path;
+use std::sync::OnceLock;
+
+const W: f32 = 900.0;
+const H: f32 = 600.0;
+const LANE_H: f32 = 40.0;
+
+fn data() -> &'static Path {
+    static DIR: OnceLock<tempfile::TempDir> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let d = tempfile::tempdir().unwrap();
+        std::env::set_var("CANTUS_DATA_DIR", d.path());
+        d
+    })
+    .path()
+}
+
+/// One test at a time: they share the data folder and the settings in it.
+fn turn() -> std::sync::MutexGuard<'static, ()> {
+    static M: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    M.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+const KIT: usize = 0;
+const BASS: usize = 1;
+const CHORDS: usize = 2;
+
+/// A kit of two pads, a bass of one pitch, two chords — a bar of sixteenths — and `more`
+/// channels with a step on every beat.
+fn song(more: usize) -> Project {
+    let mut p = Project::new("Rack");
+    for i in 0..3 + more {
+        let mut t = p.make_track(match i {
+            KIT => "Kit".into(),
+            BASS => "Bass".into(),
+            CHORDS => "Chords".into(),
+            n => format!("Channel {n}"),
+        });
+        let mut c = p.make_clip("Verse", Ticks::ZERO, Ticks::beats(4));
+        let mut put = |p: &mut Project, step: i64, len: i64, pitch: u8, v: u8| {
+            let n = p.make_note(Ticks::SIXTEENTH * step, Ticks::SIXTEENTH * len, pitch, v);
+            c.notes.push(n);
+        };
+        match i {
+            KIT => {
+                let mut pads = PulsusParams::default().pads;
+                pads.retain(|d| d.pitch == 36 || d.pitch == 38);
+                t.instrument = InstrumentSpec::Pulsus(PulsusParams::of(pads));
+                for s in [0, 8] {
+                    put(&mut p, s, 1, 36, 100);
+                }
+            }
+            BASS => {
+                for s in [0, 3, 6] {
+                    put(&mut p, s, 1, 40, 100);
+                }
+            }
+            CHORDS => {
+                for (s, root) in [(0, 60), (8, 65)] {
+                    for third in [0, 4, 7] {
+                        put(&mut p, s, 8, root + third, 90);
+                    }
+                }
+            }
+            _ => {
+                for s in [0, 4, 8, 12] {
+                    put(&mut p, s, 1, 60, 100);
+                }
+            }
+        }
+        c.notes.sort_by_key(|n| (n.start, n.pitch));
+        t.clips.push(c);
+        p.tracks.push(t);
+    }
+    p
+}
+
+fn assembled(p: Project) -> CantusApp {
+    cantus_ui::i18n::default_thread_locale(cantus_ui::i18n::Locale::En);
+    let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+    let ctx = egui::Context::default();
+    let (engine, _proc) = EngineHandle::manual(48_000.0);
+    CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false)
+}
+
+struct Rack {
+    a: CantusApp,
+    ctx: egui::Context,
+    time: f64,
+    size: egui::Vec2,
+    mods: Modifiers,
+    last: Vec<egui::epaint::ClippedShape>,
+}
+
+impl Rack {
+    fn open(p: Project) -> Rack {
+        let mut a = assembled(p);
+        a.settings.look.rack = RackLook::default();
+        let t = &a.project().tracks[BASS];
+        let (t, c) = (t.id, t.clips[0].id);
+        a.select_clip(t, c);
+        a.show_central(CentralView::ChannelRack);
+        let mut r = Rack {
+            a,
+            ctx: support::ctx(),
+            time: 0.0,
+            size: vec2(W, H),
+            mods: Modifiers::NONE,
+            last: Vec::new(),
+        };
+        r.frames(3);
+        r
+    }
+
+    fn frame(&mut self, events: Vec<Event>) {
+        self.time += 1.0 / 60.0;
+        let mut ev = vec![Event::ModifiersChanged(self.mods)];
+        ev.extend(events);
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, self.size)),
+            events: ev,
+            time: Some(self.time),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        let a = &mut self.a;
+        let mut out = self.ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default()
+                .frame(egui::Frame::NONE)
+                .show(ui, |ui| views::channel_rack::show(a, ui));
+        });
+        out.textures_delta.clear();
+        self.last = out.shapes;
+    }
+
+    fn frames(&mut self, n: usize) {
+        for _ in 0..n {
+            self.frame(vec![]);
+        }
+    }
+
+    fn button(&mut self, at: Pos2, button: PointerButton, pressed: bool) {
+        let modifiers = self.mods;
+        self.frame(vec![
+            Event::PointerMoved(at),
+            Event::PointerButton {
+                pos: at,
+                button,
+                pressed,
+                modifiers,
+            },
+        ]);
+    }
+
+    fn press(&mut self, at: Pos2, button: PointerButton) {
+        self.frame(vec![Event::PointerMoved(at)]);
+        self.button(at, button, true);
+        self.button(at, button, false);
+        self.time += 1.0;
+        self.frames(2);
+    }
+
+    fn click(&mut self, at: Pos2) {
+        self.press(at, PointerButton::Primary);
+    }
+
+    fn alt_click(&mut self, at: Pos2) {
+        self.mods = Modifiers::ALT;
+        self.click(at);
+        self.mods = Modifiers::NONE;
+        self.frame(vec![]);
+    }
+
+    fn drag(&mut self, from: Pos2, to: Pos2) {
+        self.frame(vec![Event::PointerMoved(from)]);
+        self.button(from, PointerButton::Primary, true);
+        for i in 1..=8 {
+            let p = from + (to - from) * (i as f32 / 8.0);
+            self.frame(vec![Event::PointerMoved(p)]);
+        }
+        self.button(to, PointerButton::Primary, false);
+        self.time += 1.0;
+        self.frames(2);
+    }
+
+    /// The middle of a step of a track's row (its first editable one).
+    fn step(&self, track: usize, step: usize) -> Pos2 {
+        let g = self.a.rack.geometry().expect("the rack drew");
+        let row = g
+            .rows
+            .iter()
+            .position(|r| r.track == track && r.lane.is_some())
+            .expect("a row");
+        g.cell(row, step).center()
+    }
+
+    fn key(&self, track: usize) -> Pos2 {
+        let id = self.a.project().tracks[track].id;
+        spot(&self.ctx, Spot::RackButton(id))
+            .expect("a key")
+            .center()
+    }
+
+    fn notes(&self, track: usize) -> Vec<Note> {
+        self.a.project().tracks[track].clips[0].notes.clone()
+    }
+
+    /// The steps of a track's clip that a note starts on, with its pitch.
+    fn played(&self, track: usize) -> Vec<(i64, u8)> {
+        let mut v: Vec<(i64, u8)> = self
+            .notes(track)
+            .iter()
+            .map(|n| (n.start.0 / Ticks::SIXTEENTH.0, n.pitch))
+            .collect();
+        v.sort_unstable();
+        v
+    }
+
+    /// An open lane's point over a step, at a share of its bars' height.
+    fn bar(&self, of: lane::Of, step: usize, level: f32) -> Pos2 {
+        let g = self.a.rack.geometry().unwrap();
+        let (_, r) = self
+            .a
+            .rack
+            .lane_rects
+            .iter()
+            .find(|(o, _)| *o == of)
+            .expect("the lane is open");
+        let x = g.cell(0, step).center().x;
+        pos2(x, r.top() + r.height() / LANE_H * (33.0 - 26.0 * level))
+    }
+
+    fn id(&self, track: usize) -> TrackId {
+        self.a.project().tracks[track].id
+    }
+
+    /// Every word painted last frame and where.
+    fn words(&self) -> Vec<(String, Rect)> {
+        fn walk(s: &egui::Shape, out: &mut Vec<(String, Rect)>) {
+            match s {
+                egui::Shape::Text(t) => out.push((
+                    t.galley.text().into(),
+                    Rect::from_min_size(t.pos, t.galley.size()),
+                )),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        for s in &self.last {
+            walk(&s.shape, &mut out);
+        }
+        out
+    }
+
+    fn word(&self, w: &str) -> Rect {
+        let words = self.words();
+        let found = words.iter().find(|(t, _)| t == w);
+        found
+            .unwrap_or_else(|| panic!("«{w}» is not on screen: {words:?}"))
+            .1
+    }
+}
+
+#[test]
+fn the_calm_rows_are_the_default_and_the_old_ones_a_choice_that_is_kept() {
+    let _g = turn();
+    std::fs::write(
+        data().join("settings.json"),
+        r#"{"audio_setup":{"setup_done":true},"look":{"mute_on":"Grey"}}"#,
+    )
+    .unwrap();
+    let a = assembled(song(0));
+    assert_eq!(a.settings.look.rack.rows, Rows::Calm, "an older file");
+    assert_eq!(a.settings.look.rack.steps, StepColour::Accent);
+    let mut r = Rack::open(song(0));
+    let row = |r: &Rack| r.a.rack.geometry().unwrap().rows[0].height;
+    assert_eq!(row(&r), 34.0);
+    let mut next = r.a.settings.look.clone();
+    next.rack.rows = Rows::Classic;
+    views::owner_look::set(&mut r.a, next);
+    r.frames(2);
+    assert_eq!(row(&r), 30.0, "the old rows' own height");
+    let again = assembled(song(0));
+    assert_eq!(again.settings.look.rack.rows, Rows::Classic, "kept");
+    let mut next = r.a.settings.look.clone();
+    next.rack = RackLook::default();
+    views::owner_look::set(&mut r.a, next);
+    // A height the user zoomed to is left alone.
+    r.a.rack.row_h = 40.0;
+    r.frames(2);
+    assert_eq!(row(&r), 40.0);
+}
+
+#[test]
+fn steps_are_drawn_rubbed_out_and_painted_in_both_looks() {
+    let _g = turn();
+    for rows in Rows::ALL {
+        let mut r = Rack::open(song(0));
+        r.a.settings.look.rack.rows = rows;
+        r.frames(2);
+        let before = r.a.project().tracks.clone();
+        r.click(r.step(BASS, 1));
+        assert!(r.played(BASS).contains(&(1, 40)), "{rows:?}");
+        assert_eq!(r.a.project().tracks[BASS].clips[0].notes.len(), 4);
+        r.press(r.step(BASS, 1), PointerButton::Secondary);
+        assert_eq!(r.played(BASS), vec![(0, 40), (3, 40), (6, 40)], "{rows:?}");
+        r.drag(r.step(BASS, 9), r.step(BASS, 12));
+        let painted: Vec<i64> = r.played(BASS).iter().map(|n| n.0).collect();
+        assert_eq!(painted, vec![0, 3, 6, 9, 10, 11, 12], "{rows:?}");
+        for _ in 0..3 {
+            r.a.undo();
+        }
+        assert_eq!(r.a.project().tracks, before, "{rows:?}");
+        // Every step's cap is over its own cell: each aims at itself.
+        for s in 0..16 {
+            let g = r.a.rack.geometry().unwrap();
+            assert!(g
+                .cell(0, s)
+                .contains(pos2(r.step(KIT, s).x, g.cell(0, s).center().y)));
+        }
+    }
+}
+
+#[test]
+fn a_kits_pads_keep_the_columns_and_its_row_counts_the_ones_that_play() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    assert!(r.word("1 of 2").is_positive(), "one of its two pads plays");
+    let g = r.a.rack.geometry().unwrap();
+    assert_eq!(g.rows[1].kind, RowKind::Pad);
+    // A hit on the other pad: two of two.
+    let at = g.cell(1, 4).center();
+    r.click(at);
+    r.word("2 of 2");
+    // Its arrow folds it.
+    let (_, fold) = r.a.rack.kit_folds[0];
+    r.click(fold.center());
+    assert_eq!(r.a.rack.geometry().unwrap().rows[1].track, BASS);
+}
+
+#[test]
+fn a_melodic_channel_shows_its_notes_opens_them_and_shows_its_steps() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let before = r.a.project().tracks.clone();
+    // A click, a right click and a drag over its notes change nothing…
+    r.press(r.step(CHORDS, 2), PointerButton::Secondary);
+    r.drag(r.step(CHORDS, 9), r.step(CHORDS, 13));
+    assert_eq!(r.a.project().tracks, before);
+    // …and the click opened them in the piano roll.
+    r.a.show_central(CentralView::ChannelRack);
+    r.click(r.step(CHORDS, 2));
+    assert_eq!(r.a.project().tracks, before);
+    assert_eq!(r.a.central, CentralView::PianoRoll);
+    assert_eq!(r.a.selected_track, Some(r.id(CHORDS)));
+    // Alt+click: its steps, the root's alone.
+    r.a.show_central(CentralView::ChannelRack);
+    r.frames(2);
+    r.alt_click(r.step(CHORDS, 2));
+    assert!(r.a.rack.as_steps.contains(&r.id(CHORDS)));
+    assert_eq!(
+        r.a.project().tracks,
+        before,
+        "a way of looking, not an edit"
+    );
+    r.word("STEPS");
+    r.click(r.step(CHORDS, 2));
+    assert!(r.played(CHORDS).contains(&(2, 60)), "the root");
+    r.press(r.step(CHORDS, 0), PointerButton::Secondary);
+    let chord: Vec<u8> = r
+        .played(CHORDS)
+        .iter()
+        .filter(|n| n.0 == 0)
+        .map(|n| n.1)
+        .collect();
+    assert_eq!(chord, vec![64, 67], "the root alone was rubbed out");
+    r.alt_click(r.step(CHORDS, 5));
+    assert!(r.a.rack.as_steps.is_empty(), "its notes again");
+}
+
+#[test]
+fn a_lane_opens_under_any_row_and_sets_velocity_and_release() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let top = |r: &Rack, t: usize| {
+        let g = r.a.rack.geometry().unwrap();
+        g.rows.iter().find(|x| x.track == t).unwrap().top
+    };
+    let (bass, chords) = ((r.id(BASS), None), (r.id(CHORDS), None));
+    let was = top(&r, CHORDS);
+    r.alt_click(r.key(BASS));
+    assert_eq!(top(&r, CHORDS) - was, LANE_H, "the rows under it make room");
+    r.alt_click(r.key(CHORDS));
+    assert_eq!(r.a.rack.lane_rects.len(), 2, "several at once");
+    let before = r.a.project().tracks.clone();
+
+    // A press: the step's notes at the pointer's height. A step without a note: nothing.
+    r.click(r.bar(bass, 3, 0.5));
+    let v: Vec<u8> = r.notes(BASS).iter().map(|n| n.velocity).collect();
+    assert_eq!(v, vec![100, 64, 100]);
+    r.click(r.bar(bass, 4, 1.0));
+    assert_eq!(r.notes(BASS).len(), 3);
+    r.a.undo();
+    assert_eq!(r.a.project().tracks, before, "one undo");
+    // A drag across them, along the line the hand drew: one undo.
+    r.drag(r.bar(bass, 0, 1.0), r.bar(bass, 6, 0.0));
+    let v: Vec<u8> = r.notes(BASS).iter().map(|n| n.velocity).collect();
+    assert!(v[0] > 120 && (50..80).contains(&v[1]) && v[2] <= 2, "{v:?}");
+    r.a.undo();
+    assert_eq!(r.a.project().tracks, before);
+    // The right button gives back a fresh step's.
+    r.click(r.bar(bass, 3, 0.5));
+    r.press(r.bar(bass, 3, 0.5), PointerButton::Secondary);
+    assert_eq!(r.a.project().tracks, before);
+
+    // A chord keeps its notes' distances; the loudest takes the value.
+    let (t, c) = (r.id(CHORDS), r.a.project().tracks[CHORDS].clips[0].id);
+    let mut notes = r.notes(CHORDS);
+    notes.truncate(1);
+    notes[0].velocity = 60;
+    assert!(r.a.exec(Command::SetNotes {
+        track: t,
+        clip: c,
+        notes
+    }));
+    r.frames(1);
+    r.click(r.bar(chords, 0, 1.0));
+    let v: Vec<u8> = r.notes(CHORDS).iter().take(3).map(|n| n.velocity).collect();
+    assert_eq!(v, vec![97, 127, 127]);
+
+    // Release.
+    let at = r.word("Velocity");
+    // (The head's own «Velocity» is above it.)
+    let words = r.words();
+    let at = words
+        .iter()
+        .filter(|(w, _)| w == "Velocity")
+        .map(|(_, x)| *x)
+        .find(|x| x.top() > at.bottom())
+        .expect("the lane's chooser");
+    r.click(at.center());
+    r.click(r.word("Release").center());
+    let (_, kind) = r.a.rack.lanes[0];
+    assert_eq!(kind, lane::Kind::Release);
+    r.click(r.bar(bass, 0, 0.5));
+    assert_eq!(r.notes(BASS)[0].release, 64);
+    assert_eq!(r.notes(BASS)[0].velocity, 100);
+    // Alt+click closes it; it was never the song's.
+    r.alt_click(r.key(BASS));
+    assert_eq!(r.a.rack.lanes.len(), 1);
+}
+
+#[test]
+fn the_head_sets_the_grid_the_velocity_and_the_swing() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let before = r.a.project().tracks.clone();
+    // The velocity: dragged up; the next step gets it.
+    let v = r.word("100");
+    r.drag(v.center(), v.center() - vec2(0.0, 40.0));
+    assert!(r.a.rack.velocity > 110, "{}", r.a.rack.velocity);
+    r.click(r.step(BASS, 1));
+    assert_eq!(
+        r.notes(BASS).iter().map(|n| n.velocity).max(),
+        Some(r.a.rack.velocity)
+    );
+    r.a.undo();
+    // The swing: a knob, one undo, every clip of the pattern.
+    let label = r.word("Swing");
+    let knob = pos2(label.right() + 16.0, label.center().y);
+    r.drag(knob, knob - vec2(0.0, 60.0));
+    let groove = r.a.project().tracks[BASS].clips[0].groove.expect("a swing");
+    assert!(matches!(groove.source, GrooveSource::Swing { percent, .. } if percent > 50));
+    assert_eq!(r.a.project().tracks[KIT].clips[0].groove, Some(groove));
+    r.a.undo();
+    assert_eq!(r.a.project().tracks, before, "one undo");
+    // The grid's list.
+    r.frames(1);
+    r.click(r.word("1/16").center());
+    r.click(r.word("1/8").center());
+    assert_eq!(r.a.rack.grid, Ticks::EIGHTH);
+    assert_eq!(r.a.rack.geometry().unwrap().steps, 8);
+}
+
+#[test]
+fn more_steps_than_fit_scroll_and_no_word_is_cut() {
+    let _g = turn();
+    for lang in [cantus_ui::i18n::Locale::En, cantus_ui::i18n::Locale::Es] {
+        for (w, steps) in [(900.0, 16usize), (560.0, 64), (430.0, 64)] {
+            let mut p = song(0);
+            for t in &mut p.tracks {
+                t.clips[0].length = Ticks::SIXTEENTH * steps as i64;
+            }
+            let mut r = Rack::open(p);
+            cantus_ui::i18n::set_thread_locale(lang);
+            r.size.x = w;
+            r.frames(4);
+            cantus_ui::kit::text::probe::start();
+            r.frame(vec![]);
+            let cut = cantus_ui::kit::text::probe::take();
+            cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+            assert!(cut.is_empty(), "{lang:?} {w}: {cut:?}");
+            let g = r.a.rack.geometry().unwrap();
+            assert_eq!(g.steps, steps);
+            let right = w - 12.0;
+            assert!(g.cell(0, 0).left() >= g.grid_left - 0.5);
+            if steps > 16 {
+                // The wheel over the grid, sideways: the last step comes into view.
+                let at = g.cell(1, 1).center();
+                r.frame(vec![Event::PointerMoved(at)]);
+                for _ in 0..40 {
+                    r.frame(vec![Event::MouseWheel {
+                        unit: egui::MouseWheelUnit::Point,
+                        delta: vec2(-200.0, 0.0),
+                        phase: egui::TouchPhase::Move,
+                        modifiers: Modifiers::NONE,
+                    }]);
+                }
+                r.frames(20);
+            }
+            let g = r.a.rack.geometry().unwrap();
+            let last = g.cell(0, steps - 1);
+            assert!(
+                last.right() <= right + 0.5,
+                "{lang:?} {w}: the last of {steps} steps ends at {} of {right}",
+                last.right()
+            );
+        }
+    }
+}
+
+/// The picture of the rack, as the app paints it.
+fn picture(r: &mut Rack, size: egui::Vec2) -> cantus_ui::raster::Canvas {
+    let a = &mut r.a;
+    cantus_ui::raster::shoot(&r.ctx, size, 1.0, 3, None, |ui| {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE)
+            .show(ui, |ui| views::channel_rack::show(a, ui));
+    })
+}
+
+fn near(a: [u8; 4], b: egui::Color32, by: u8) -> bool {
+    a[0].abs_diff(b.r()) <= by && a[1].abs_diff(b.g()) <= by && a[2].abs_diff(b.b()) <= by
+}
+
+#[test]
+fn the_track_colour_tints_the_keys_and_the_step_colour_the_steps() {
+    let _g = turn();
+    let mut r = Rack::open(song(1));
+    let t = cantus_ui::kit::Style::current().t;
+    let d = desk_tokens::of(&t);
+    let color = r.a.project().tracks[CHORDS].color;
+    let hue = d.hue(cantus_ui::theme::track_color(color));
+    let mut seen = Vec::new();
+    for level in TrackColour::ALL {
+        let mut next = r.a.settings.look.clone();
+        next.desk.track_colour = level;
+        views::owner_look::set(&mut r.a, next);
+        let shot = picture(&mut r, vec2(W, H));
+        let f = d.key_at(hue, level, false, Touch::Rest);
+        let key = spot(&r.ctx, Spot::RackButton(r.id(CHORDS))).unwrap();
+        // Between its name and its end, at the middle of its face.
+        let at = shot.pixel((key.right() - 6.0) as usize, key.center().y as usize);
+        let mid = cantus_ui::kit::color::mix(f.high, f.low, 0.5);
+        assert!(near(at, mid, 6), "{level:?}: {at:?}, {mid:?}");
+        seen.push(at);
+        // The rows stay plain.
+        let plain = shot.pixel(2, key.center().y as usize);
+        assert!(near(plain, t.panel, 1), "{level:?}: {plain:?}");
+    }
+    seen.dedup();
+    assert_eq!(seen.len(), 3, "three levels, three keys: {seen:?}");
+    let mut lit = Vec::new();
+    for colour in StepColour::ALL {
+        let mut next = r.a.settings.look.clone();
+        next.desk.track_colour = TrackColour::default();
+        next.rack.steps = colour;
+        views::owner_look::set(&mut r.a, next);
+        let shot = picture(&mut r, vec2(W, H));
+        let at = r.step(BASS, 0);
+        let bass = r.a.project().tracks[BASS].color;
+        let k = d.track(d.hue(cantus_ui::theme::track_color(bass)));
+        let want = match colour {
+            StepColour::Accent => d.step_lit,
+            StepColour::Channel => k.step_lit,
+        };
+        let px = shot.pixel(at.x as usize, at.y as usize);
+        assert!(near(px, want, 2), "{colour:?}: {px:?}, {want:?}");
+        lit.push(px);
+    }
+    assert_ne!(lit[0], lit[1]);
+    let mut next = r.a.settings.look.clone();
+    next.rack = RackLook::default();
+    views::owner_look::set(&mut r.a, next);
+}
+
+#[test]
+fn a_rudiment_is_drawn_in_its_step() {
+    let _g = turn();
+    let mut r = Rack::open(song(0));
+    let at = r.step(BASS, 0);
+    let plain = picture(&mut r, vec2(W, H));
+    let d = desk_tokens::of(&cantus_ui::kit::Style::current().t);
+    let lit_in = |c: &cantus_ui::raster::Canvas| {
+        let y = (at.y + 6.0) as usize;
+        (0..26)
+            .filter(|i| near(c.pixel((at.x - 13.0) as usize + i, y), d.step_lit, 8))
+            .count()
+    };
+    let whole = lit_in(&plain);
+    for id in [tech::FLAM, tech::DRAG, tech::RUFF, tech::ROLL] {
+        let (t, c) = (r.id(BASS), r.a.project().tracks[BASS].clips[0].id);
+        let mut n = r.notes(BASS)[0].clone();
+        n.tech = Some(NoteTech::EMPTY.with(Tech::with(id, 0)));
+        r.a.exec(Command::SetNotes {
+            track: t,
+            clip: c,
+            notes: vec![n],
+        });
+        let drawn = picture(&mut r, vec2(W, H));
+        let now = lit_in(&drawn);
+        assert!(now < whole, "{id:?}: {now} lit of {whole}: no gap in it");
+    }
+}
+
+#[test]
+#[ignore = "a measurement"]
+fn frame_cost_of_the_two_looks() {
+    let _g = turn();
+    for channels in [16usize, 100] {
+        let mut r = Rack::open(song(channels - 3));
+        r.size = vec2(1600.0, 1000.0);
+        r.a.rack.row_h = 16.0;
+        let mut cost = [Vec::new(), Vec::new()];
+        for round in 0..8 {
+            for (i, rows) in [Rows::Classic, Rows::Calm].into_iter().enumerate() {
+                r.a.settings.look.rack.rows = rows;
+                r.a.rack.row_h = if channels > 16 { 16.0 } else { 34.0 };
+                r.frames(10);
+                let t = std::time::Instant::now();
+                r.frames(60);
+                if round > 0 {
+                    cost[i].push(t.elapsed().as_secs_f64() * 1000.0 / 60.0);
+                }
+            }
+        }
+        for v in &mut cost {
+            v.sort_by(f64::total_cmp);
+        }
+        let mid = |v: &[f64]| v[v.len() / 2];
+        let (classic, calm) = (mid(&cost[0]), mid(&cost[1]));
+        eprintln!(
+            "a frame of the rack, {channels} channels: classic {classic:.3} ms, calm \
+             {calm:.3} ms ({:.2}x)",
+            calm / classic
+        );
+    }
+}

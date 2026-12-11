@@ -27,8 +27,8 @@ const GRID_TOKENS: &[Tok] = &[
     Tok::Playhead,
     Tok::GridBar,
 ];
-const HEADER_TOKENS: &[Tok] = &[Tok::Panel, Tok::Text, Tok::TextDim, Tok::Playhead];
-const ROW_TOKENS: &[Tok] = &[
+pub(super) const HEADER_TOKENS: &[Tok] = &[Tok::Panel, Tok::Text, Tok::TextDim, Tok::Playhead];
+pub(super) const ROW_TOKENS: &[Tok] = &[
     Tok::PanelLight,
     Tok::Led,
     Tok::Well,
@@ -423,7 +423,7 @@ pub(super) fn grid(
 
 /// Whether a channel's clip plays more than steps: more than one pitch, or notes longer
 /// than a step.
-fn is_melodic(clip: &cantus_core::Clip, pattern: &Pattern) -> bool {
+pub(super) fn is_melodic(clip: &cantus_core::Clip, pattern: &Pattern) -> bool {
     let first = clip.notes.first().map(|n| n.pitch);
     clip.notes
         .iter()
@@ -524,6 +524,22 @@ fn audio_row(
     b.rrect(well, s.r(3.0), Fill::Solid(room.edge));
     let inner = well.shrink(b.px());
     b.rrect(inner, s.r(3.0), Fill::Solid(room.well));
+    let ink = mix(room.well, hue, 0.72);
+    sound(b, app, inner, (ri, first), geo, clip, pattern, ink);
+}
+
+/// An audio clip's peaks over the page in `inner`, a column a physical pixel, in `ink`.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn sound(
+    b: &mut Brush,
+    app: &CantusApp,
+    inner: Rect,
+    (ri, first): (usize, usize),
+    geo: &RackGeometry,
+    clip: &cantus_core::Clip,
+    pattern: &Pattern,
+    ink: egui::Color32,
+) {
     let Some(region) = clip.audio.as_ref() else {
         return;
     };
@@ -546,7 +562,6 @@ fn audio_row(
         let tick = tick0 + f64::from(x - x0) * per_px;
         (map.seconds_at(tick) - start_s + offset_s) * rate + f64::from(region.slip_frames)
     };
-    let ink = mix(room.well, hue, 0.72);
     let (px, cy) = (b.px(), inner.center().y);
     let half = (inner.height() * 0.5 - 2.0).max(1.0);
     let mut x = inner.left();

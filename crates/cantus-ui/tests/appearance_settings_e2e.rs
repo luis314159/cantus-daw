@@ -12,7 +12,10 @@
 
 mod paths_rig;
 
-use cantus_ui::views::workspace_settings::{self, SettingsPage};
+use cantus_ui::views::{
+    self,
+    workspace_settings::{self, SettingsPage},
+};
 use egui::Rect;
 use paths_rig::*;
 
@@ -109,6 +112,19 @@ fn rows() -> Vec<Row> {
             distinct: 6,
             probe: |r| format!("{:.0}", r.app.arrangement.track_height),
         },
+        // r48:rack (ADR 0187) — the channel rack's rows and its lit steps' colour.
+        Row {
+            label: "rack_look.rows",
+            choices: 2,
+            distinct: 2,
+            probe: |r| format!("{:?}", views::channel_rack::look::of(&r.app).rows),
+        },
+        Row {
+            label: "rack_look.steps",
+            choices: 2,
+            distinct: 2,
+            probe: |r| format!("{:?}", views::channel_rack::look::of(&r.app).steps),
+        },
         Row {
             label: "owner_look.maximise",
             choices: 2,
@@ -165,7 +181,6 @@ fn find(r: &mut Rig, label: &str, need: usize) -> Choices {
     workspace_settings::open(&mut r.app, SettingsPage::Appearance);
     r.settle();
     let words = cantus_ui::i18n::t(label);
-    // (The page grew a section: twice as many turns of the wheel. r48:arrange)
     for _ in 0..80 {
         let window = r
             .ctx

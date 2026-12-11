@@ -1,1 +1,25 @@
 # Las filas del channel rack (ronda 48, ADR 0187)
+rack_look.rows = Filas del rack
+rack_look.rows.what = Cómo dibuja sus filas el rack de canales: teclas en relieve con el color de su canal sobre pasos tranquilos, o las filas de antes.
+rack_look.rows.calm = Serenas
+rack_look.rows.classic = Clásicas
+rack_look.steps = Color de los pasos
+rack_look.steps.what = Qué color toma un paso encendido en las filas serenas: el acento del tema, igual en todos los canales, o el de su canal.
+rack_look.steps.accent = Acento
+rack_look.steps.channel = Canal
+rack_look.pattern = Patrón
+rack_look.velocity = Velocidad
+rack_look.velocity.tip = La velocidad con que nace un paso hecho a mano: arrastra arriba o abajo, doble clic para 100
+rack_look.groove = Groove
+rack_look.swing = Swing
+rack_look.count = Pasos
+rack_look.kit = {n} de {of}
+rack_look.stepped = Pasos
+rack_look.preview.tip = Un clic abre el piano roll; Alt+clic muestra aquí los pasos de este canal
+rack_look.stepped.tip = La nota más grave de este canal, en pasos; Alt+clic vuelve a mostrar sus notas
+rack_look.lane = Carril
+rack_look.lane.velocity = Velocidad
+rack_look.lane.release = Liberación
+rack_look.lane.tip = Qué edita este carril, una barra por paso
+rack_look.lane.hint = Arrastra las barras para ajustar cada paso; clic derecho devuelve el valor de un paso nuevo
+rack_look.lane.open = Abrir o cerrar el carril de esta fila (Alt+clic en su tecla)

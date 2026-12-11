@@ -1,1 +1,25 @@
 # The channel rack's rows (round 48, ADR 0187)
+rack_look.rows = Rack rows
+rack_look.rows.what = How the channel rack draws its rows: raised keys in their channels' colours over quiet steps, or the rows it had before.
+rack_look.rows.calm = Calm
+rack_look.rows.classic = Classic
+rack_look.steps = Step colour
+rack_look.steps.what = What a lit step wears in the calm rows: the theme's accent, the same in every channel, or its channel's own colour.
+rack_look.steps.accent = Accent
+rack_look.steps.channel = Channel
+rack_look.pattern = Pattern
+rack_look.velocity = Velocity
+rack_look.velocity.tip = The velocity a step drawn by hand gets: drag up or down, double-click for 100
+rack_look.groove = Groove
+rack_look.swing = Swing
+rack_look.count = Steps
+rack_look.kit = {n} of {of}
+rack_look.stepped = Steps
+rack_look.preview.tip = Click opens the piano roll; Alt+click shows this channel's steps here
+rack_look.stepped.tip = This channel's lowest note as steps; Alt+click shows its notes again
+rack_look.lane = Lane
+rack_look.lane.velocity = Velocity
+rack_look.lane.release = Release
+rack_look.lane.tip = What this lane edits, a bar a step
+rack_look.lane.hint = Drag the bars to set each step; right-click gives back a fresh step's value
+rack_look.lane.open = Open or close this row's lane (Alt+click on its key)
