@@ -50,6 +50,8 @@ pub(super) fn headers(
     let mut hits = std::mem::take(&mut app.arrangement.hits);
     hits.clear();
     let mut scratch = std::mem::take(&mut app.arrangement.scratch);
+    let calm = super::look::calm(); // r48:arrange
+    super::calm::words::went_over(app); // r48:arrange
     {
         let a: &CantusApp = app;
         let v = &a.arrangement;
@@ -136,6 +138,8 @@ pub(super) fn headers(
                     lanes: autolanes::lane_count(track) > 0,
                     lanes_open: track.automation_open,
                     input: if track.armed { level } else { 0.0 },
+                    more: hovered && pointer.is_some_and(|q| r.more.contains(q)), // r48:arrange
+                    over: calm && v.over.contains(&track.id),                     // r48:arrange
                 };
                 let number = scratch.digits.fmt(i as i64 + 1);
                 let letters = head::track(
@@ -158,7 +162,10 @@ pub(super) fn headers(
                     glyph: r.glyph,
                 });
                 let rr = super::rec::layout(&r, track, s);
-                super::rec::paint_header(b, track, &rr, pointer, s);
+                // r48:arrange — a calm header's, under the pointer or where they say something.
+                if !calm || super::rec::shown(track, hovered) {
+                    super::rec::paint_header(b, track, &rr, pointer, s);
+                }
                 let tint = scratch.tints.of(crate::theme::track_color(track.color), s);
                 takes::paint_headers(b, a, track, row, clip, tint, s);
                 autolanes::paint_headers(b, a, i, track, row, clip, tint, s);
@@ -237,7 +244,9 @@ pub(super) fn headers(
             );
             let ink = super::slate::Ink::of(s);
             let selected = a.track_selected(track.id);
-            if r.line2.is_some() && track.frozen.is_none() {
+            // r48:arrange — a calm header's type icon (its instrument's chip) under the pointer.
+            let met = !calm || pointer.is_some_and(|q| h.row.contains(q));
+            if r.line2.is_some() && track.frozen.is_none() && met {
                 let c = if selected { ink.ink2 } else { ink.ink3 };
                 crate::icons::paint_track_icon(&p, r.kind, track.icon(), c);
             }
@@ -250,7 +259,13 @@ pub(super) fn headers(
                 // toward ink 2 at rest), its second ink half-way to the header's ground.
                 let own = crate::theme::track_color(track.color);
                 let hue = ink.hue(own);
-                let ground = if selected {
+                let ground = if calm {
+                    let hue = super::calm::hue(own, s); // r48:arrange
+                    let touched = super::calm::touch(selected, false);
+                    crate::kit::desk_tokens::of(&s.t)
+                        .face(Some(hue), crate::kit::desk_tokens::track_colour(), touched)
+                        .fill
+                } else if selected {
                     ink.head_ground(ink.surface, own)
                 } else {
                     ink.surface

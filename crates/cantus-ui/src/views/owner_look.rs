@@ -162,6 +162,8 @@ pub struct LookSettings {
     /// The desk's choices (round 48, ADR 0184): *Track colour*. // r48:desk
     #[serde(default = "super::owner_look_desk::DeskLook::before")]
     pub desk: super::owner_look_desk::DeskLook, // r48:desk
+    /// The arrangement's choices (round 48, ADR 0186). // r48:arrange
+    pub arrange: super::arrangement::look::ArrangeLook, // r48:arrange
     /// The channel rack's rows and its steps' colour (round 48, ADR 0187). // r48:rack
     pub rack: super::channel_rack::look::RackLook, // r48:rack
 }
@@ -181,8 +183,9 @@ impl Default for LookSettings {
             clock_face: ClockFace::default(),
             knobs_light: KnobChoice::LIGHT_DEFAULT,
             knobs_dark: KnobChoice::DARK_DEFAULT,
-            desk: Default::default(), // r48:desk
-            rack: Default::default(), // r48:rack
+            desk: Default::default(),    // r48:desk
+            arrange: Default::default(), // r48:arrange
+            rack: Default::default(),    // r48:rack
         }
     }
 }
@@ -364,6 +367,9 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
 pub fn set(app: &mut CantusApp, next: LookSettings) {
     let was = std::mem::replace(&mut app.settings.look, next);
     publish(&app.settings.look);
+    if was.arrange.row != app.settings.look.arrange.row {
+        super::arrangement::look::apply_row(app); // r48:arrange
+    }
     let keeps = app.settings.look.maximise;
     app.workspace.set_maximise_keeps(keeps);
     if was.maximise != keeps {
@@ -380,6 +386,7 @@ pub fn set(app: &mut CantusApp, next: LookSettings) {
 pub fn apply(app: &mut CantusApp) {
     let keeps = app.settings.look.maximise;
     app.workspace.set_maximise_keeps(keeps);
+    super::arrangement::look::apply_row(app); // r48:arrange
     publish(&app.settings.look);
 }
 
@@ -399,6 +406,7 @@ thread_local! {
 fn publish(look: &LookSettings) {
     super::owner_look_more::publish(look.more); // r45:looks
     super::owner_look_desk::publish(look.desk); // r48:desk
+    super::arrangement::look::publish(look.arrange); // r48:arrange
     LIVE.with(|l| l.set((look.mute_on, look.inspector_values, look.topbar_typing)));
     CLIPS.with(|c| c.set(look.clips));
     TAGS.with(|c| c.set(look.display_tags));
@@ -518,8 +526,9 @@ mod tests {
                     finish: KnobFinish::Glow,
                     line: LightLine::Fine1,
                 },
-                desk: Default::default(), // r48:desk
-                rack: Default::default(), // r48:rack
+                desk: Default::default(),    // r48:desk
+                arrange: Default::default(), // r48:arrange
+                rack: Default::default(),    // r48:rack
             })
             .unwrap(),
         )

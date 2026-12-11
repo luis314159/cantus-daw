@@ -32,10 +32,13 @@ pub use audio::{warp as warp_api, Shown as AudioShown};
 /// Automation lanes and the curves in their clips (ADR 0027).
 #[path = "arrangement_auto.rs"]
 pub mod autolanes;
+/// The comp on the playing lane: seams, take numbers, the comps' chip (ADR 0058).
+/// r48:arrange — the calm dress of the headers, the clips and the grid (ADR 0186).
+#[path = "arrangement_calm.rs"]
+mod calm;
 /// A MIDI clip's content by zoom (round 39, des-views).
 #[path = "arrangement_paint_clip.rs"]
 pub mod clip_content;
-/// The comp on the playing lane: seams, take numbers, the comps' chip (ADR 0058).
 #[path = "arrangement_comp.rs"]
 pub mod comp;
 #[path = "arrangement_empty.rs"]
@@ -50,6 +53,9 @@ mod headers;
 #[cfg(test)]
 #[path = "arrangement_legibility.rs"]
 mod legibility;
+/// r48:arrange — the arrangement's look choices and their Settings rows (ADR 0186).
+#[path = "arrangement_look.rs"]
+pub mod look;
 /// The markers on the ruler (round 29, ADR 0060).
 #[path = "arrangement_markers.rs"]
 pub mod markers;
@@ -197,6 +203,13 @@ pub struct ArrangementView {
     gesture: Option<tools::Gesture>,
     /// r40:ripple — the ripple mode (ADR 0116 §4): view state, off at start.
     pub ripple: cantus_core::ripple_mode::RippleMode,
+    /// r48:arrange — the tracks that went over full scale, until their mark is clicked.
+    pub over: Vec<TrackId>,
+    /// r48:arrange — the link group of the clip under the pointer: its copies are
+    /// underlined the frame after.
+    copies: Option<cantus_core::LinkId>,
+    /// r48:arrange — where the comps' names were drawn: each opens its comps' menu.
+    comp_chips: Vec<calm::clip::CompChip>,
 }
 
 /// What the painters reuse from frame to frame.
@@ -337,6 +350,9 @@ impl Default for ArrangementView {
             show_sections: true,
             tool: tools::Tool::Select,
             ripple: Default::default(), // r40:ripple
+            over: Vec::new(),           // r48:arrange
+            copies: None,
+            comp_chips: Vec::new(),
             follow: true,
             follow_last: None,
             grid_auto: false,
@@ -1177,6 +1193,9 @@ struct Hit {
     hue: egui::Color32,
     /// Whether the clip has a loop notch (a note clip in a lane at least 14 high).
     notch: bool,
+    /// r48:arrange — its chain's mark, and whether its name was cut to fit.
+    link: Option<Rect>,
+    cut: bool,
 }
 
 /// r39:lo-arrange — where a clip's loop notch is: 9 px at its top right corner.
@@ -1265,6 +1284,8 @@ struct ClipHits {
     /// r39:lo-arrange — where the clip a trim or a loop drag holds is drawn now, and its
     /// colour (its edge stays lit while it is dragged).
     anchor: Option<(Rect, egui::Color32)>,
+    /// r48:arrange — the comps' names drawn.
+    chips: Vec<calm::clip::CompChip>,
 }
 
 /// Paint every clip that is on screen — its chrome and, in one pass over its notes, the
@@ -1323,6 +1344,8 @@ fn clips(
     let any_solo = app.project().tracks.iter().any(|t| t.soloed);
     let moving = v.drag.as_ref().is_some_and(|d| d.mode == DragMode::Move);
     let ink = slate::Ink::of(s);
+    let calm = look::calm(); // r48:arrange
+    let moved = v.drag.is_some();
     for (i, track) in app.project().tracks.iter().enumerate() {
         let Some(here) = geo.rows.get(i).copied() else {
             continue;
@@ -1332,7 +1355,19 @@ fn clips(
             continue;
         }
         let track_color = theme::track_color(track.color);
-        for clip in &track.clips {
+        // r48:arrange — a kit's lane's lightness, whether its hits are drawn as ticks, and
+        // whether its clips are a comp's windows (named together).
+        let step = v.words.step.get(i).copied().unwrap_or(0);
+        let kit = v.words.kit.get(i).copied().unwrap_or(false);
+        let comped = calm && v.words.comp.get(i).is_some_and(Option::is_some);
+        // r48:arrange — a clip riding a drag lies over the others of its track.
+        let rides = |c: &cantus_core::Clip| {
+            let r = (track.id, c.id);
+            calm && moving && v.preview(paint::is_selected(app, r), r).is_some()
+        };
+        let order = track.clips.iter().filter(|c| !rides(c));
+        let order = order.chain(track.clips.iter().filter(|c| rides(c)));
+        for clip in order {
             let r = (track.id, clip.id);
             let sel = paint::is_selected(app, r);
             let (dstart, dlen, drows) = v.preview(sel, r).unwrap_or((Ticks::ZERO, Ticks::ZERO, 0));
@@ -1374,12 +1409,23 @@ fn clips(
                 continue;
             }
             // The chrome scales with the row: at 24 px there is no room for a margin.
-            let inset = (target.height * 0.04).clamp(1.0, 2.0);
+            let inset = if calm {
+                1.0 // r48:arrange — to the line under its row, a pixel of lane either side
+            } else {
+                (target.height * 0.04).clamp(1.0, 2.0)
+            };
             let body = Rect::from_min_max(
                 pos2(x0, target.top + inset),
                 pos2(x1.max(x0 + 2.0), target.top + target.height - inset),
             );
             let color = clip.color.map(theme::track_color).unwrap_or(track_color);
+            // r48:arrange — between the bar lines it starts and ends on.
+            let body = if calm && body.width() > 6.0 {
+                let px = b.px();
+                Rect::from_min_max(pos2(x0 + px, body.top()), pos2(x1 - px, body.bottom()))
+            } else {
+                body
+            };
             // r39:lo-arrange — a clip being moved leaves its slot dashed (ink 3, 4/3) and
             // rides lifted, a shadow under it (des-arrange, *Moving a clip*).
             let lifted =
@@ -1401,7 +1447,14 @@ fn clips(
                     pos2(h1.max(h0 + 2.0), home.top + home.height - inset),
                 );
                 let (slot, px) = (b.snap_rect(slot), b.px());
-                paint::dashed_rect(b, slot, lanes, px, ink.ink3, 4.0 * s.k, 3.0 * s.k);
+                if calm {
+                    // r48:arrange — three on, three off, at half the line's ink.
+                    let ghost = kit::desk_tokens::of(&s.t).arr_ghost;
+                    let (w, d) = (s.k.max(px), 3.0 * s.k);
+                    paint::dashed_rect(b, slot, lanes, w, ghost, d, d);
+                } else {
+                    paint::dashed_rect(b, slot, lanes, px, ink.ink3, 4.0 * s.k, 3.0 * s.k);
+                }
                 let shade = if s.t.dark { 0.35 } else { 0.12 };
                 let room = super::room::Room::of(&s.t);
                 b.rrect_soft(
@@ -1411,12 +1464,21 @@ fn clips(
                     4.0 * s.k,
                 );
             }
+            // r48:arrange — a clip being moved rides three points up.
+            let body = if calm && lifted {
+                body.translate(vec2(0.0, -3.0 * s.k))
+            } else {
+                body
+            };
+            let under = pointer.is_some_and(|p| body.contains(p)); // r48:arrange
+            let last = !comped || !clip.comp || !same_gain_after(track, clip);
             let renaming = v.rename_clip.as_ref().is_some_and(|(c, _)| *c == r);
             let reserve = match clip.audio.as_ref() {
                 Some(a) => audio::badge_width(
                     b,
                     a,
                     app.project().provenance.contains_key(&a.source), // r34:stems
+                    (under, last),                                    // r48:arrange
                     &mut scratch.audio,
                     s,
                 ),
@@ -1437,6 +1499,7 @@ fn clips(
                 // the first clip of a run keeps its name (the judge: a name always to be
                 // found), the ones under it show their content at full height.
                 quiet: !renaming
+                    && !calm // r48:arrange — every clip says what it is
                     && clip.lane == 0
                     && !clip.name.is_empty()
                     && marks.count(clip).is_none()
@@ -1450,6 +1513,17 @@ fn clips(
                 near: geo.px_per_beat >= 20.0,
                 lit: app.selected_track == Some(track.id) || lifted,
                 dim: any_solo && !track.soloed,
+                // r48:arrange
+                hue: calm::hue(color, s),
+                step,
+                auto: clip.automation.is_some(),
+                lifted,
+                copies: !moved
+                    && clip.link.is_some()
+                    && (clip.link == v.copies || marks.is_sibling(clip, sel)),
+                silent: track.muted,
+                under,
+                last,
             };
             let linked = marks.count(clip).map(|n| {
                 while counts.len() < n {
@@ -1458,8 +1532,20 @@ fn clips(
                 }
                 counts[n - 1].as_str()
             });
-            let name = paint::clip_label(scratch, &clip.name, clip.muted);
-            let inner = paint::clip_chrome(b, body, lanes, name, linked, look, s);
+            let name = paint::clip_label(scratch, &clip.name, clip.muted && !calm);
+            // r48:arrange — the calm dress, or round 47's.
+            let worn = calm.then(|| calm::clip::inks(&look, s));
+            let drawn = if let Some(c) = worn.as_ref() {
+                let named = !(comped && clip.comp && clip.lane == 0) || rides(clip);
+                calm::clip::chrome(b, body, lanes, name, named, linked.is_some(), &look, c, s)
+            } else {
+                calm::clip::Drawn {
+                    inner: paint::clip_chrome(b, body, lanes, name, linked, look, s),
+                    link: None,
+                    cut: false,
+                }
+            };
+            let inner = drawn.inner;
             // r46:drum-song — a block's clip edited by hand says so at its title's right.
             if by_hand > 0.0 && inner.top() > body.top() + 4.0 {
                 let x1 = body.right() - 3.0 * s.k - reserve + by_hand;
@@ -1488,7 +1574,8 @@ fn clips(
                     map: &tempo_map,
                 };
                 let near = pointer.is_some_and(|p| body.contains(p));
-                let show = sel || near || dragging.is_some();
+                // r48:arrange — a calm clip's handles under the pointer alone.
+                let show = (sel && !calm) || near || dragging.is_some();
                 audio::paint(
                     b,
                     app,
@@ -1516,7 +1603,9 @@ fn clips(
             };
             // An automation clip's body is its curve (ADR 0027).
             if clip.automation.is_some() {
-                let ground = if s.t.dark {
+                let ground = if calm {
+                    paint::body_ground(&look, s) // r48:arrange
+                } else if s.t.dark {
                     s.t.row_black
                 } else {
                     s.t.row_white
@@ -1542,7 +1631,7 @@ fn clips(
             if !clip.notes.is_empty() && inner.height() > 2.0 && inner.width() > 4.0 {
                 // r39:el-views — the content by zoom (des-views' rules,
                 // `arrangement_paint_clip.rs`).
-                let ink = paint::note_ink(&look, s);
+                let ink = worn.map_or_else(|| paint::note_ink(&look, s), |c| c.note);
                 let rev = app.bus.revision();
                 let sum = match scratch.summaries.get(&clip.id) {
                     Some(&(r, n, sum)) if r == rev && n == clip.notes.len() => sum,
@@ -1563,8 +1652,9 @@ fn clips(
                     right: inner.right().min(lanes.right()),
                     vis: (vis_l, vis_r),
                     ink,
-                    ground: paint::body_ground(&look, s),
-                    drums: matches!(track.instrument, cantus_core::InstrumentSpec::Pulsus(_)),
+                    ground: worn.map_or_else(|| paint::body_ground(&look, s), |c| c.body),
+                    drums: matches!(track.instrument, cantus_core::InstrumentSpec::Pulsus(_))
+                        || (calm && kit), // r48:arrange
                     roles: clip_content::Roles::of(track.instrument.pulsus()), // r39:lo-rest
                     px_per_beat: geo.px_per_beat,
                     attack: {
@@ -1577,7 +1667,12 @@ fn clips(
                         (c, if look.dim { a * 0.32 } else { a })
                     },
                 };
-                clip_content::midi(b, geo, &m, &mut scratch.at, &mut scratch.cols);
+                if calm {
+                    let (at, cols) = (&mut scratch.at, &mut scratch.cols);
+                    calm::notes::midi(b, geo, &m, s.k, at, cols); // r48:arrange
+                } else {
+                    clip_content::midi(b, geo, &m, &mut scratch.at, &mut scratch.cols);
+                }
             }
             // A frozen track's clip (ADR 0064): in a render now, under a frosted veil.
             if clip.automation.is_none() && clip.lane == 0 && held.held_tracks.contains(&track.id) {
@@ -1590,6 +1685,13 @@ fn clips(
                     let x = geo.x(ticks_to_beats(start + d));
                     if x > lanes.right() {
                         break;
+                    }
+                    if let Some(inks) = worn.as_ref() {
+                        if x >= lanes.left() {
+                            calm::clip::seam(b, x, body, inks, s); // r48:arrange
+                        }
+                        d += period;
+                        continue;
                     }
                     b.vline(
                         x,
@@ -1628,6 +1730,8 @@ fn clips(
                     body,
                     hue: color,
                     notch,
+                    link: drawn.link, // r48:arrange
+                    cut: drawn.cut,
                 };
                 if let Some(handle) = audio_h.and_then(|h| h.at(pos)) {
                     return Some(hit(DragMode::Move, Some(handle)));
@@ -1652,10 +1756,111 @@ fn clips(
                 out.at_press = Some(h);
             }
         }
+        // r48:arrange — a comp says its name over its windows.
+        if comped && !track.clips.iter().any(|c| c.comp && rides(c)) {
+            let tint = scratch.tints.of(track_color, s);
+            let hue = calm::hue(track_color, s);
+            let look = paint::ClipLook {
+                dim: any_solo && !track.soloed,
+                step,
+                silent: track.muted,
+                ..paint::ClipLook::plain(tint, hue)
+            };
+            let words = v.words.comp.get(i).and_then(Option::as_ref);
+            comps(
+                b,
+                (app, geo, lanes),
+                track,
+                &here,
+                words,
+                pointer,
+                &look,
+                s,
+                &mut out.chips,
+            );
+        }
     }
     scratch.counts = counts;
     scratch.dropped = dropped;
     out
+}
+
+/// r48:arrange — whether the comp's window after `clip`, where it ends, plays at its gain:
+/// the last of such a run says it for them all.
+fn same_gain_after(track: &cantus_core::Track, clip: &cantus_core::Clip) -> bool {
+    let gain = |c: &cantus_core::Clip| c.audio.as_ref().map(|a| a.gain_db);
+    track
+        .clips
+        .iter()
+        .any(|c| c.comp && c.lane == 0 && c.start == clip.end() && gain(c) == gain(clip))
+}
+
+/// r48:arrange — a comp's windows, drawn already: its seams' bows, each window's take under
+/// the pointer, and its name over each run of windows that meet (ADR 0186, ideas B2, B3).
+#[allow(clippy::too_many_arguments)]
+fn comps(
+    b: &mut kit::Brush,
+    (app, geo, lanes): (&CantusApp, &TimelineGeometry, Rect),
+    track: &cantus_core::Track,
+    row: &TrackRow,
+    words: Option<&(String, String)>,
+    pointer: Option<Pos2>,
+    look: &paint::ClipLook,
+    s: &Style,
+    chips: &mut Vec<calm::clip::CompChip>,
+) {
+    let mut windows = crate::comping::comp_windows(track);
+    windows.sort_by_key(|c| c.start);
+    let px = b.px();
+    let rect = |from: Ticks, to: Ticks| {
+        Rect::from_min_max(
+            pos2(geo.x(ticks_to_beats(from)) + px, row.top + 1.0),
+            pos2(geo.x(ticks_to_beats(to)) - px, row.top + row.height - 1.0),
+        )
+    };
+    let ink = kit::color::with_alpha(calm::clip::line_ink(look, s), 0.85);
+    let mut from = 0;
+    for i in 1..=windows.len() {
+        if i < windows.len() && windows[i].start == windows[i - 1].end() {
+            let x = geo.x(ticks_to_beats(windows[i].start));
+            if x >= lanes.left() && x <= lanes.right() && row.height >= 36.0 * s.k {
+                let fade = windows[i].audio.as_ref().map_or(Ticks::ZERO, |a| a.xfade);
+                let half = ticks_to_beats(fade) * geo.px_per_beat * 0.5;
+                let body = rect(windows[i].start, windows[i].end());
+                // Two windows at rest read as one clip.
+                let plain = |c: &cantus_core::Clip| {
+                    !c.muted && c.color.is_none() && !paint::is_selected(app, (track.id, c.id))
+                };
+                if plain(windows[i - 1]) && plain(windows[i]) {
+                    calm::clip::join(b, x, body, look, s);
+                }
+                calm::clip::seam_bow(b, x, half, body, ink, s);
+            }
+            continue;
+        }
+        let run = rect(windows[from].start, windows[i - 1].end());
+        let in_row = run.top() < lanes.bottom() && run.bottom() > lanes.top();
+        if run.right() > lanes.left() && run.left() < lanes.right() && in_row {
+            let hot = pointer.is_some_and(|p| run.contains(p));
+            if let Some((name, takes)) = words {
+                if let Some(r) = calm::clip::comp_name(b, run, lanes, name, takes, hot, look, s) {
+                    chips.push(calm::clip::CompChip {
+                        track: track.id,
+                        rect: r.intersect(lanes),
+                    });
+                }
+            }
+            if hot {
+                for w in &windows[from..i] {
+                    if let Some(take) = crate::comping::take_of(track, w) {
+                        let r = rect(w.start, w.end());
+                        calm::clip::take_number(b, r, lanes, take.lane, look, s);
+                    }
+                }
+            }
+        }
+        from = i;
+    }
 }
 
 fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeometry, s: &Style) {
@@ -1750,10 +1955,27 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
         edge_light(b, &app.arrangement, hits.hover, hits.anchor, s);
         tools::paint(b, app, view, f.lanes, hits.hover, pointer, s);
         ruler::sections::overlay(b, app, view, f.lanes, s); // r40:ripple
+        calm::pills(b, app, hits.hover, pointer, f.lanes, s); // r48:arrange
     });
+    // r48:arrange — where a drag lands, said in the ruler.
+    if look::calm() && app.arrangement.drag.is_some() {
+        kit::with_brush(&ui.painter().with_clip_rect(f.ruler), |b| {
+            calm::grid::drag_pill(b, app, view, numbers_rect(view, f.ruler), s);
+        });
+    }
     rec::paint_live_waves(&lanes_p, app, view, f.lanes, s);
     let hit = hits.hover;
     let hit_at_press = hits.at_press;
+    // r48:arrange — the copies of the linked clip under the pointer, underlined from the
+    // next frame on.
+    let copies = hit
+        .filter(|_| look::calm())
+        .and_then(|h| crate::clips::clip_of(app.project(), (h.track, h.clip))?.link);
+    if copies != app.arrangement.copies {
+        app.arrangement.copies = copies;
+        ui.ctx().request_repaint();
+    }
+    app.arrangement.comp_chips = hits.chips;
 
     // Renaming happens on the clip itself rather than in a dialog: the name is a label on
     // a rectangle, and typing it anywhere else means looking away from the thing you are
@@ -1908,7 +2130,11 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
                 // A warp marker clicked is selected (Del removes it; ADR 0061).
                 audio::warp::clicked(app, (h.track, h.clip), h.handle);
                 app.focus_arrangement();
-                if mods.command {
+                // r48:arrange — Ctrl+click on a linked clip's chain: every copy of it.
+                if mods.command && h.link.is_some_and(|r| r.expand(3.0 * s.k).contains(pos)) {
+                    app.select_clip(h.track, h.clip);
+                    app.select_linked();
+                } else if mods.command {
                     app.toggle_clip_selection(h.track, h.clip);
                 } else {
                     app.select_clip(h.track, h.clip);
@@ -2302,6 +2528,7 @@ fn timeline(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &TimelineGeo
     tempo::metre_input(app, ui, view, numbers, s);
     tempo::input(app, ui, view, f.tempo, s);
     takes::input(app, ui, view, f.lanes, s);
+    calm::comp_input(app, ui); // r48:arrange
     autolanes::input(app, ui, f.lanes, s);
     super::pitch_lane::input(app, ui, view, f.lanes, s);
     // r46:drum-song — the song blocks' lane (ADR 0179).

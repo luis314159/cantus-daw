@@ -194,6 +194,23 @@ pub(super) fn input(
                 .open_for(id, r.glyph.left_bottom(), ui.ctx());
         }
         rename_in_place(app, ui, id, r.name);
+        // r48:arrange — the mark of a track that went over full scale: a click clears it.
+        if app.arrangement.over.contains(&id) {
+            let at =
+                super::super::calm::over_rect(r.meter, s.k).expand2(egui::vec2(5.0, 4.0) * s.k);
+            let resp = ui.interact(at, ui.id().with(("arr-over", id.0)), Sense::click());
+            if resp.hovered() {
+                hint::set_text(
+                    ui.ctx(),
+                    chrome::word("arrange_look.over.tip"),
+                    "",
+                    Caps::NONE,
+                );
+            }
+            if resp.clicked() {
+                app.arrangement.over.retain(|t| *t != id);
+            }
+        }
         // The type icon is the instrument chip: a click swaps the instrument (round 20).
         if r.line2.is_some() {
             super::super::super::device_chrome::chip_input(app, ui, r.kind, id, s.k);

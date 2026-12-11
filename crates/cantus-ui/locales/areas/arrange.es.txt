@@ -14,6 +14,7 @@ cmd.arrange.set_track_glyph = Icono de la pista
 arrange.height.small = Pequeña
 arrange.height.compact = Compacta
 arrange.height.normal = Normal
+arrange.height.roomy = Amplia
 arrange.height.large = Grande
 arrange.height.tall = Alta
 arrange.height.custom = A medida

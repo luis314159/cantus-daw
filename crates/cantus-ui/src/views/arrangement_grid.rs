@@ -29,7 +29,9 @@ pub fn grid(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, 
     let ink = Ink::of(s);
     let k = s.k;
     let rect = b.snap_rect(rect);
-    b.rect(rect, Fill::Solid(ink.base));
+    // r48:arrange — the calm dress's inks and phrases (ADR 0186), or round 47's.
+    let calm = super::super::look::calm().then(|| super::super::calm::grid::inks(s));
+    b.rect(rect, Fill::Solid(calm.map_or(ink.base, |c| c.ground)));
     let p = app.project();
     let map = crate::views::bars::map(p);
     let first = geo.scroll_beats.max(0.0);
@@ -39,19 +41,29 @@ pub fn grid(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, 
     let bar_px = per_bar * geo.px_per_beat;
     let group: i64 = if bar_px < 8.0 * k { 16 } else { 4 };
     // The groups by value.
+    let marks = calm.map(|_| super::super::calm::grid::Marks::of(p));
     crate::views::bars::each_bar(&map, first, last, |n, start, len| {
-        if (n - 1).div_euclid(group) % 2 == 1 {
+        let lifted = match &marks {
+            Some(m) if group == 4 => m.lifted(n - 1),
+            _ => (n - 1).div_euclid(group) % 2 == 1,
+        };
+        if lifted {
             let x0 = geo.x(start).max(rect.left());
             let x1 = geo.x(start + len).min(rect.right());
             if x1 > x0 {
                 let r = Rect::from_min_max(pos2(x0, rect.top()), pos2(x1, rect.bottom()));
-                b.rect(b.snap_rect(r), Fill::Solid(ink.lane2));
+                let lift = calm.map_or(ink.lane2, |c| c.lift);
+                b.rect(b.snap_rect(r), Fill::Solid(lift));
             }
         }
     });
     // Tints of rows: the selected track's lane, an armed one.
     for (i, r) in geo.rows.iter().enumerate() {
-        if r.height <= 0.0 || r.top > rect.bottom() || r.top + r.height < rect.top() {
+        // r48:arrange — a calm lane's header says it.
+        if calm.is_some() || r.height <= 0.0 {
+            continue;
+        }
+        if r.top > rect.bottom() || r.top + r.height < rect.top() {
             continue;
         }
         let Some(t) = p.tracks.get(i) else {
@@ -76,7 +88,7 @@ pub fn grid(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, 
     }
     // The line ladder: sixteenths from 40 px a beat, beats from 6, bars from 8 px a bar.
     if geo.px_per_beat >= 40.0 * k {
-        let six = Ink::to(ink.base, ink.grid_beat, 0.55);
+        let six = calm.map_or(Ink::to(ink.base, ink.grid_beat, 0.55), |c| c.six);
         let step = 0.25;
         let mut beat = (first / step).floor() * step;
         while beat <= last {
@@ -86,18 +98,21 @@ pub fn grid(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, 
             beat += step;
         }
     }
-    crate::views::bars::ladder(&map, first, last, geo.px_per_beat, 6.0 * k, |l| {
+    let beat_least = calm.map_or(6.0, |_| super::super::calm::grid::BEAT_LEAST);
+    let (bar_ink, beat_ink) = calm.map_or((ink.grid_bar, ink.grid_beat), |c| (c.bar, c.beat));
+    let ppb = geo.px_per_beat;
+    crate::views::bars::ladder(&map, first, last, ppb, beat_least * k, |l| {
         let x = geo.x(l.beat);
         if l.bar {
             if bar_px >= 8.0 * k {
-                b.vline(x, rect.top(), rect.bottom(), b.px(), ink.grid_bar);
+                b.vline(x, rect.top(), rect.bottom(), b.px(), bar_ink);
             }
         } else {
-            b.vline(x, rect.top(), rect.bottom(), b.px(), ink.grid_beat);
+            b.vline(x, rect.top(), rect.bottom(), b.px(), beat_ink);
         }
     });
     // A section's start, a step stronger.
-    let strong = Ink::to(ink.grid_bar, ink.ink4, 0.6);
+    let strong = calm.map_or(Ink::to(ink.grid_bar, ink.ink4, 0.6), |c| c.strong);
     for sec in &p.sections {
         let x = geo.x(ticks_to_beats(sec.start));
         if x >= rect.left() && x <= rect.right() {
@@ -105,7 +120,7 @@ pub fn grid(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, rect: Rect, 
         }
     }
     // Each row's foot.
-    let foot = Ink::to(ink.base, ink.gutter, 0.55);
+    let foot = calm.map_or(Ink::to(ink.base, ink.gutter, 0.55), |c| c.foot);
     for r in &geo.rows {
         if r.height <= 0.0 {
             continue;
@@ -262,6 +277,7 @@ pub fn overlay(
     s: &Style,
 ) {
     let ink = Ink::of(s);
+    let calm = super::super::look::calm().then(|| super::super::calm::grid::inks(s)); // r48:arrange
     if let Some((from, to)) = app.time_selection {
         let x0 = geo.x(ticks_to_beats(from));
         let x1 = geo.x(ticks_to_beats(to));
@@ -290,12 +306,14 @@ pub fn overlay(
         };
         if let Some(t) = at.filter(|_| d.delta != cantus_core::Ticks::ZERO) {
             let x = geo.x(ticks_to_beats(t));
-            b.vline(x, rect.top(), rect.bottom(), b.px(), ink.accent);
+            let c = calm.map_or(ink.accent, |c| c.snap);
+            b.vline(x, rect.top(), rect.bottom(), b.px(), c);
         }
     }
     let ph = geo.x(ticks_to_beats(app.engine.position()));
     if ph >= rect.left() && ph <= rect.right() {
-        b.vline(ph, rect.top(), rect.bottom(), b.px(), ink.accent);
+        let c = calm.map_or(ink.accent, |c| c.playhead);
+        b.vline(ph, rect.top(), rect.bottom(), b.px(), c);
     }
     drop_hint(b, app, geo, rect, s);
 }

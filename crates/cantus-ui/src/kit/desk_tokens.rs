@@ -888,6 +888,7 @@ pub struct Desk {
     tracks: RefCell<Vec<(Color32, Track)>>,
     faces: RefCell<Vec<(FaceKey, Face)>>,
     bands: RefCell<Vec<(Color32, (Color32, Color32))>>,
+    clips: RefCell<Vec<(ClipKey, Clip)>>,  // r48:arrange
     keys: RefCell<Vec<(KeyKey, KeyFace)>>, // r48:rack
 }
 
@@ -954,7 +955,8 @@ impl Desk {
             tracks: RefCell::new(Vec::new()),
             faces: RefCell::new(Vec::new()),
             bands: RefCell::new(Vec::new()),
-            keys: RefCell::new(Vec::new()), // r48:rack
+            clips: RefCell::new(Vec::new()), // r48:arrange
+            keys: RefCell::new(Vec::new()),  // r48:rack
         }
     }
 
@@ -983,6 +985,103 @@ impl Desk {
         }
         v.push((hue, t));
         t
+    }
+
+    /// r48:arrange — a band's colour as deep and as strong as a light theme's own hues are
+    /// where it lies among them: a clip is a large fill, and the approved ones (Paper's) are
+    /// in those hues, less vivid than a head's band. A colour a few degrees off one of them
+    /// is that one; a grey, and every colour of a dark theme, stays itself.
+    fn deep(&self, hue: Color32) -> Color32 {
+        let i = &self.from;
+        let own = Hsl::of(hue);
+        if i.dark || own.s < 0.15 {
+            return hue;
+        }
+        let mut hues = i.hues.map(Hsl::of);
+        hues.sort_by(|a, b| a.h.total_cmp(&b.h));
+        for (n, a) in hues.iter().enumerate() {
+            let z = hues[(n + 1) % hues.len()];
+            let turn = |x: f32| x.rem_euclid(360.0);
+            let (span, at) = (turn(z.h - a.h), turn(own.h - a.h));
+            if at > span {
+                continue;
+            }
+            let k = if span > 0.0 { at / span } else { 0.0 };
+            let h = if at < 4.0 {
+                a.h
+            } else if span - at < 4.0 {
+                z.h
+            } else {
+                own.h
+            };
+            let k = if h == a.h {
+                0.0
+            } else if h == z.h {
+                1.0
+            } else {
+                k
+            };
+            let s = a.s + (z.s - a.s) * k;
+            // A theme of grey hues says nothing of a colour's strength, nor does a muted
+            // colour ask for more.
+            let s = if s < 0.25 {
+                own.s
+            } else if own.s < 0.40 {
+                own.s.min(s)
+            } else {
+                s
+            };
+            return Hsl {
+                h,
+                s,
+                l: a.l + (z.l - a.l) * k,
+            }
+            .rgb();
+        }
+        hue
+    }
+
+    /// r48:arrange — a clip's colours on the arrangement's lanes: `step` a kit's lane's
+    /// lightness (0 its own, 1 lighter, -1 darker), `share` how much of its track's colour
+    /// its body holds where the user chose it (*Clip colour*; `None`: the design's). Made
+    /// once per colour.
+    pub fn clip(&self, hue: Color32, step: i8, share: Option<f32>) -> Clip {
+        let hue = opaque(hue);
+        let key = (hue, step, share.map(f32::to_bits));
+        let mut v = self.clips.borrow_mut();
+        if let Some((_, c)) = v.iter().find(|(k, _)| *k == key) {
+            return *c;
+        }
+        let i = &self.from;
+        let hue = self.deep(hue);
+        let t = self.track(hue);
+        let (body, name) = match share {
+            Some(k) => (mix(i.lane, hue, k), mix(i.lane, hue, (k + 0.20).min(0.8))),
+            None => (t.clip_body, t.clip_name),
+        };
+        let body = match step {
+            1.. => mix(body, WHITE, 0.08),
+            0 => body,
+            _ => mix(body, BLACK, i.pick(0.10, 0.06)),
+        };
+        let muted_body = mix(self.clip_muted_body, body, 0.30);
+        let muted_name = mix(self.clip_muted_name, name, 0.30);
+        let c = Clip {
+            body,
+            name,
+            ink: i.ink_on(name),
+            note: ensure(t.clip_note, &[body], 3.0, i.extreme()),
+            muted_body,
+            muted_name,
+            muted_ink: ensure(self.clip_muted_ink, &[muted_name], 4.5, i.extreme()),
+            muted_note: ensure(self.clip_muted_note, &[muted_body], 3.0, i.extreme()),
+            chosen: ensure(i.accent, &[body, i.lane], 3.0, i.extreme()),
+        };
+        if v.len() >= 256 {
+            v.clear();
+        }
+        v.push((key, c));
+        c
     }
 
     /// The colour of a design token by its name (`desk.plate`, `desk.strip.tone.t10`), the
@@ -1194,6 +1293,26 @@ impl Desk {
         }
     }
 }
+
+/// r48:arrange — a clip as the arrangement draws it ([`Desk::clip`]).
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Clip {
+    pub body: Color32,
+    /// Its name's strip, and the name on it.
+    pub name: Color32,
+    pub ink: Color32,
+    /// Its notes and its wave.
+    pub note: Color32,
+    pub muted_body: Color32,
+    pub muted_name: Color32,
+    pub muted_ink: Color32,
+    pub muted_note: Color32,
+    /// A chosen clip's outline: the highlight, 3:1 on the body and on the lane.
+    pub chosen: Color32,
+}
+
+/// What a [`Clip`] is kept by: its colour, its step, its share's bits.
+type ClipKey = (Color32, i8, Option<u32>);
 
 /// How a strip or a header is met.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]

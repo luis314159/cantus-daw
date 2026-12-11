@@ -178,7 +178,9 @@ pub(super) fn paint(
     // The transport's marks (the loop band's ends, the playhead's cap) in the playhead's
     // colour in a recessed family: the accent in Slate (the same token there), the logo's
     // gold in Slate Lapis (r39:lapis).
-    let mark = if s.t.system.recessed() {
+    let mark = if super::look::calm() {
+        s.t.text // r48:arrange — the playhead in the words' ink, the snap line in the accent
+    } else if s.t.system.recessed() {
         s.t.playhead
     } else {
         ink.accent

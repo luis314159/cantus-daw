@@ -86,6 +86,32 @@ fn rows() -> Vec<Row> {
             distinct: 4,
             probe: |r| r.app.settings.roll.drum_note_colours.to_string(),
         },
+        // r48:arrange (ADR 0186) — the arrangement's dress, its headers' buttons and meters,
+        // its rows' height.
+        Row {
+            label: "arrange_look.dress",
+            choices: 2,
+            distinct: 2,
+            probe: |_| format!("{:?}", cantus_ui::views::arrangement::look::now().dress),
+        },
+        Row {
+            label: "arrange_look.buttons",
+            choices: 3,
+            distinct: 3,
+            probe: |_| format!("{:?}", cantus_ui::views::arrangement::look::now().buttons),
+        },
+        Row {
+            label: "arrange_look.meters",
+            choices: 3,
+            distinct: 3,
+            probe: |_| format!("{:?}", cantus_ui::views::arrangement::look::now().meters),
+        },
+        Row {
+            label: "arrange_look.row",
+            choices: 6,
+            distinct: 6,
+            probe: |r| format!("{:.0}", r.app.arrangement.track_height),
+        },
         // r48:rack (ADR 0187) — the channel rack's rows and its lit steps' colour.
         Row {
             label: "rack_look.rows",

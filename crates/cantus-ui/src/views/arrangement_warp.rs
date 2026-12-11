@@ -390,6 +390,12 @@ pub fn paint(
         for (x, i) in marker_places(w, &at, inner, lanes, k) {
             let i = i as usize;
             let on = selected == Some(i);
+            // r48:arrange — at rest a calm clip says only where they are.
+            if !editor && !show && !on && super::super::look::calm() {
+                super::super::calm::clip::warp_tick(b, x, inner, s);
+                markers_all.push((x, i as u16));
+                continue;
+            }
             let ink = if on { s.t.highlight } else { s.t.brand_bright };
             b.vline(
                 x,
