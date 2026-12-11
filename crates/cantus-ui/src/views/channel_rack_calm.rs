@@ -28,6 +28,12 @@ pub(super) const ROW_H: f32 = 34.0;
 pub(super) const ROW_H_CLASSIC: f32 = 30.0;
 /// The channel column's width; the steps begin in it (board 6).
 pub(super) const CHANNELS_W: f32 = 258.0;
+/// What a mini knob takes: its 20 points and three round it.
+pub(super) const KNOB: f32 = 26.0;
+/// The least a step takes while whole bars are fitted to the window, past the first two;
+/// and the most (a cap much wider than it is tall stops reading as a step).
+pub(super) const FIT_STEP_W: f32 = 26.5;
+pub(super) const MOST_STEP_W: f32 = 44.0;
 /// The strip of bar numbers, under the head of a pattern of several bars.
 pub(super) const BARS_H: f32 = 18.0;
 
@@ -101,15 +107,23 @@ pub(super) struct StepInk {
 }
 
 impl StepInk {
-    /// `hue` as the desk wears it ([`Desk::hue`]); `even`: a tinted beat.
-    pub fn of(d: &Desk, hue: Color32, colour: StepColour, even: bool, t: &Tokens) -> StepInk {
+    /// `hue` as the desk wears it ([`Desk::hue`]); `even`: a tinted beat; `chosen`: on the
+    /// chosen row, whose unlit steps are lifted off its ground as the others' are.
+    pub fn of(
+        d: &Desk,
+        hue: Color32,
+        colour: StepColour,
+        (even, chosen): (bool, bool),
+        t: &Tokens,
+    ) -> StepInk {
         let k = d.track(hue);
         let (lit, edge) = match colour {
             StepColour::Accent => (d.step_lit, d.step_edge),
             StepColour::Channel => (k.step_lit, k.step_edge),
         };
+        let off = if even { k.beat } else { opaque(t.step_odd) };
         StepInk {
-            off: if even { k.beat } else { opaque(t.step_odd) },
+            off: if chosen { d.on_chosen(off) } else { off },
             lit,
             edge,
             muted: k.step_muted,
@@ -386,14 +400,14 @@ pub(super) fn grid(b: &mut Brush, sc: &Scene<'_>, grid: Rect, at: &mut Vec<Ticks
             pos2(grid.right(), row.top + row.height),
         );
         if face != opaque(t.panel) {
-            b.rect(b.snap_rect(band), Fill::Solid(face));
+            b.rect(line_under(b, band), Fill::Solid(face));
         }
         let lane = Rect::from_min_max(
             pos2(grid.left(), row.top + row.height),
             pos2(grid.right(), row.top + row.height + row.lane_h),
         );
         if row.lane_h > 0.0 {
-            b.rect(b.snap_rect(lane), Fill::Solid(sc.d.lane));
+            b.rect(line_under(b, lane), Fill::Solid(sc.d.lane));
         }
         // The one playing column, through the row and its lane.
         if let Some(step) = play {
@@ -406,7 +420,7 @@ pub(super) fn grid(b: &mut Brush, sc: &Scene<'_>, grid: Rect, at: &mut Vec<Ticks
                         pos2(cap.right() + e, r.bottom()),
                     );
                     let lit = mix(under, opaque(t.highlight), 0.06);
-                    b.rect(b.snap_rect(col), Fill::Solid(lit));
+                    b.rect(line_under(b, col), Fill::Solid(lit));
                 }
             }
         }
@@ -425,6 +439,12 @@ pub(super) fn grid(b: &mut Brush, sc: &Scene<'_>, grid: Rect, at: &mut Vec<Ticks
         }
     }
     more(b, sc, grid, s);
+}
+
+/// A row's rectangle less the hair of the panel that parts it from the next.
+pub(super) fn line_under(b: &Brush, r: Rect) -> Rect {
+    let r = b.snap_rect(r);
+    Rect::from_min_max(r.min, pos2(r.right(), r.bottom() - b.px()))
 }
 
 /// A faint line where a bar starts, in the beats' gap.

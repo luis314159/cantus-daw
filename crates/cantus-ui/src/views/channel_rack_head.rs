@@ -1,5 +1,5 @@
 //! The rack's head (round 48, ADR 0187; idea RA5): the pattern and its settings as label
-//! and value, six points apart, twenty to the next; a box and an arrow round the one under
+//! and value, nine points apart, twenty to the next; a box and an arrow round the one under
 //! the pointer, none at rest. What does not fit in one line goes on to another.
 
 use super::calm::{self, Scene};
@@ -19,7 +19,7 @@ pub(super) const H: f32 = 34.0;
 const LINE: f32 = 26.0;
 /// From the edge to the first label; a label to its value; a unit to the next.
 const EDGE: f32 = 12.0;
-const GAP: f32 = 6.0;
+const GAP: f32 = 9.0;
 const UNITS: f32 = 20.0;
 /// What the arrow of a unit under the pointer takes.
 const ARROW: f32 = 14.0;
@@ -272,6 +272,8 @@ pub(super) fn show(
         right
     };
     places[STEPS] = (line, end - widths[STEPS]);
+    // The rows begin under its edge: the window's own space after a widget is not added.
+    ui.spacing_mut().item_spacing.y = 0.0;
     let height = s.s(H + LINE * line as f32);
     let (rect, _) = ui.allocate_exact_size(vec2(full, height), Sense::hover());
     let rects: [Rect; 6] = std::array::from_fn(|i| {
@@ -389,7 +391,7 @@ pub(super) fn show(
             rects[SWING].left() + label_w + s.s(GAP + KNOB * 0.5),
             rects[SWING].center().y,
         ),
-        vec2(s.s(super::paint::KNOB), s.s(super::paint::KNOB)),
+        vec2(s.s(calm::KNOB), s.s(calm::KNOB)),
     );
     let mut amount = swing;
     let name = chrome::word("rack_look.swing");
@@ -483,7 +485,7 @@ pub(super) fn foot(b: &mut Brush, sc: &Scene<'_>, full: Rect, y: f32, grid: Rect
     let edge = b.snap(y) - b.px();
     b.rect(
         Rect::from_min_max(pos2(full.left(), edge), pos2(full.right(), edge + b.px())),
-        Fill::Solid(s.t.edge),
+        Fill::Solid(sc.d.rack_divider),
     );
     if let Some(step) = sc.mark.filter(|_| !sc.geo.rows.is_empty()) {
         let c = sc.cap(0, step);

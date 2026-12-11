@@ -147,7 +147,7 @@ fn calm_picture(b: &mut Brush, r: Rect, colour: StepColour, s: &Style) {
         for (step, v) in steps.into_iter().enumerate() {
             let cell = Rect::from_min_size(pos2(left + w * step as f32, top), vec2(w, rh));
             let cap = b.snap_rect(caps.cap(cell, step % 4).expand2(vec2(0.0, 1.0)));
-            let ink = calm::StepInk::of(&d, hue, colour, step >= 4, t);
+            let ink = calm::StepInk::of(&d, hue, colour, (step >= 4, false), t);
             calm::idle(b, cap, &ink, s);
             if v > 0.0 {
                 calm::lit(b, cap, v, false, None, &ink, s);

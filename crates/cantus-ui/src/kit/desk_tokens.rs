@@ -131,6 +131,7 @@ colours! {
         // note or hit on a row; a lane's full bar, its words and its values.
         rack_selected "rack.row.selected",
         rack_bar "rack.bar_line",
+        rack_divider "rack.divider",
         note_muted "rack.note_muted",
         lane_full "rack.lane_full",
         lane_ink "rack.lane_ink",
@@ -664,12 +665,13 @@ impl Plain {
         // what is selected).
         let rack_selected = {
             let [l, c, h] = oklch(row);
-            let hover = oklch(i.strip)[0];
+            let [hover, deep, _] = oklch(i.strip);
             if dark {
                 let tinted = oklch(selected(i, row))[0];
-                fit(tinted.max(hover + 0.045).max(l + 0.06), c, h)
+                fit(tinted.max(hover + 0.03).max(l + 0.06), c, h)
             } else {
-                fit((hover - 0.03).min(l - 0.045), c, h)
+                // As strong in its colour as a hovered row: sunk alone it went grey.
+                fit((hover - 0.025).min(l - 0.045), c.max(deep), h)
             }
         };
         let playing = mix(row, i.accent, 0.06);
@@ -737,6 +739,11 @@ impl Plain {
             step_edge: if dark { i.even_lit } else { lits[0] },
             playing,
             rack_selected,
+            rack_divider: if dark {
+                mix(row, BLACK, 0.88)
+            } else {
+                mix(row, i.edge, 0.42)
+            },
             rack_bar: mix(row, i.dim, 0.22),
             note_muted: ensure(
                 ensure(i.disabled, &[muted], 3.0, i.extreme()),
@@ -943,6 +950,16 @@ impl Desk {
         &self.plain
     }
 
+    /// An unlit step on the rack's chosen row: lifted (sunk, on a light theme) with it.
+    pub fn on_chosen(&self, off: Color32) -> Color32 {
+        // r48:rack
+        mix(
+            off,
+            self.from.extreme(),
+            if self.from.dark { 0.07 } else { 0.05 },
+        )
+    }
+
     /// The tokens of a track colour, made once per colour. Give it the colour as the desk
     /// wears it ([`Desk::hue`]).
     pub fn track(&self, hue: Color32) -> Track {
@@ -1087,61 +1104,84 @@ impl Desk {
     fn make_key(&self, hue: Color32, level: TrackColour, pad: bool, touch: Touch) -> KeyFace {
         let t = self.track(hue);
         let i = &self.from;
-        let selected = touch == Touch::Selected;
-        // Lit from above: its face falls from a little light to a little shade, and its
-        // words read 4.5:1 on all of it.
-        let k = |top: Color32, foot, ink| {
-            let top = if touch == Touch::Hover {
-                mix(top, WHITE, 0.05)
-            } else {
-                top
-            };
-            let high = mix(top, WHITE, 0.045);
-            let low = mix(top, BLACK, i.pick(0.12, 0.08));
-            let ink = ensure(ink, &[high, low], 4.5, i.extreme());
-            let away = if super::color::luminance(ink) > super::color::luminance(top) {
-                WHITE
-            } else {
-                BLACK
-            };
-            KeyFace {
-                top,
-                foot,
-                ink,
-                high,
-                low,
-                shine: mix(top, WHITE, i.pick(0.10, 0.22)),
-                quiet: ensure(mix(ink, top, 0.25), &[high, low], 4.5, away),
-            }
-        };
-        match (level, pad, selected) {
-            (TrackColour::Band, pad, selected) => {
+        let brighter = |c: Color32| mix(c, WHITE, 0.08);
+        let ink_on = |c: Color32| i.ink_on(c);
+        // The key at rest and chosen — its face, its words — and its foot.
+        let (rest, lit, foot) = match (level, pad) {
+            (TrackColour::Band, pad) => {
                 let top = if pad {
                     self.key_plain_sub
                 } else {
                     self.key_plain_top
                 };
-                if selected {
-                    let lit = mix(top, WHITE, 0.08);
-                    k(lit, self.key_plain_foot, self.from.ink_on(lit))
-                } else {
-                    k(top, self.key_plain_foot, self.key_plain_ink)
-                }
+                let up = brighter(top);
+                (
+                    (top, self.key_plain_ink),
+                    (up, ink_on(up)),
+                    self.key_plain_foot,
+                )
             }
-            (TrackColour::Soft, true, false) => k(t.key_sub, t.key_foot, t.key_sub_ink),
-            (TrackColour::Soft, true, true) => {
-                let lit = mix(t.key_sub, WHITE, 0.08);
-                k(lit, t.key_foot, self.from.ink_on(lit))
+            (TrackColour::Soft, true) => {
+                let up = brighter(t.key_sub);
+                ((t.key_sub, t.key_sub_ink), (up, ink_on(up)), t.key_foot)
             }
-            (TrackColour::Soft, false, false) => k(t.key_top, t.key_foot, t.key_ink),
-            (TrackColour::Soft, false, true) => k(t.key_lit, t.key_foot, t.key_lit_ink),
-            (TrackColour::Strong, true, false) => k(t.key_sub18, t.key_foot18, t.key_sub18_ink),
-            (TrackColour::Strong, true, true) => {
-                let lit = mix(t.key_sub18, WHITE, 0.08);
-                k(lit, t.key_foot18, self.from.ink_on(lit))
+            (TrackColour::Soft, false) => (
+                (t.key_top, t.key_ink),
+                (t.key_lit, t.key_lit_ink),
+                t.key_foot,
+            ),
+            (TrackColour::Strong, true) => {
+                let up = brighter(t.key_sub18);
+                (
+                    (t.key_sub18, t.key_sub18_ink),
+                    (up, ink_on(up)),
+                    t.key_foot18,
+                )
             }
-            (TrackColour::Strong, false, false) => k(t.key_top18, t.key_foot18, t.key_ink18),
-            (TrackColour::Strong, false, true) => k(t.key_lit18, t.key_foot18, t.key_lit18_ink),
+            (TrackColour::Strong, false) => (
+                (t.key_top18, t.key_ink18),
+                (t.key_lit18, t.key_lit18_ink),
+                t.key_foot18,
+            ),
+        };
+        // Lit from above: its face falls from a little light to a little shade, and its
+        // words read 4.5:1 on all of it.
+        let high = |top: Color32| mix(top, WHITE, 0.045);
+        let low = |top: Color32| mix(top, BLACK, i.pick(0.12, 0.08));
+        // A chosen key's face no lighter than words can be read on (a full «Track colour»
+        // on a yellow or a red); one under the pointer half way to it.
+        let reads = |top: Color32, ink: Color32| {
+            least(ink, &[high(top), low(top)]) >= 4.5
+                || least(i.extreme(), &[high(top), low(top)]) >= 4.5
+        };
+        let chosen = (0..=40)
+            .map(|n| mix(lit.0, rest.0, n as f32 / 40.0))
+            .find(|c| reads(*c, lit.1))
+            .unwrap_or(rest.0);
+        let light = super::color::luminance;
+        let (top, ink) = match touch {
+            Touch::Rest => rest,
+            Touch::Selected => (chosen, lit.1),
+            Touch::Hover => {
+                let (a, b) = (mix(rest.0, WHITE, 0.05), mix(rest.0, chosen, 0.5));
+                (if light(a) < light(b) { a } else { b }, rest.1)
+            }
+        };
+        let (high, low) = (high(top), low(top));
+        let ink = ensure(ink, &[high, low], 4.5, i.extreme());
+        let away = if light(ink) > light(top) {
+            WHITE
+        } else {
+            BLACK
+        };
+        KeyFace {
+            top,
+            foot,
+            ink,
+            high,
+            low,
+            shine: mix(top, WHITE, i.pick(0.10, 0.22)),
+            quiet: ensure(mix(ink, top, 0.25), &[high, low], 4.5, away),
         }
     }
 }

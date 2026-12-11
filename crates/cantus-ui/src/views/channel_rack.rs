@@ -809,7 +809,9 @@ fn foot(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &RackGeometry, s
     app.rack.foot = Some((add, zone));
     let seen = add.intersect(f.channels);
     let hovered = seen.is_positive() && ui.rect_contains_pointer(seen);
-    if zone.intersects(f.grid) {
+    // r48:rack — the calm rows: no zone where its words would be cut.
+    let told = look::of(app).rows == look::Rows::Classic || zone.width() >= s.s(240.0);
+    if zone.intersects(f.grid) && told {
         let lit = crate::samples::drop::hovered(app, ui.ctx()).is_some_and(|(_, t)| {
             t == crate::samples::drop::Target::Rack
                 && ui
@@ -851,10 +853,19 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
     let two_bars = (2 * app.project().time_signature.ticks_per_bar().0 / pattern.step.0.max(1))
         .max(1) as usize;
     let lanes = lanes_height(app); // r48:rack
+    let calm = look::of(app).rows == look::Rows::Calm;
     let v = &mut app.rack;
+    // r48:rack — the calm rows: as many whole bars as stand at the board's step or wider.
+    let (page, widest) = if calm {
+        let bar = (two_bars / 2).max(1);
+        let bars = (f.grid.width() / (calm::FIT_STEP_W * Style::current().k * bar as f32)) as usize;
+        (bars.max(2) * bar, calm::MOST_STEP_W * Style::current().k)
+    } else {
+        (two_bars, MAX_STEP_W)
+    };
     if v.fit {
-        let fitted = f.grid.width() / pattern.count.clamp(1, two_bars) as f32;
-        v.step_w = fitted.clamp(MIN_STEP_W, MAX_STEP_W);
+        let fitted = f.grid.width() / pattern.count.clamp(1, page) as f32;
+        v.step_w = fitted.clamp(MIN_STEP_W, widest);
         v.scroll_steps = 0.0;
     }
     if over {
@@ -905,14 +916,36 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
     v.visible_steps = visible.min(count);
     let span = Span::new(v.scroll_steps, visible.min(count), count);
     let zoom = Some((f.grid.width() / MAX_STEP_W, f.grid.width() / MIN_STEP_W));
-    if let Some(n) = chrome::bar(
-        ui,
-        f.hbar,
-        ui.id().with("rack-hbar"),
-        span,
-        zoom,
-        "views.nav.hbar",
-    ) {
+    // r48:rack — the calm rows' bars show where there is more to see, or under the hand.
+    let (held, from) = ui.input(|i| (i.pointer.any_down(), i.pointer.press_origin()));
+    let quiet = |ui: &egui::Ui, bar: Rect, all: bool| {
+        let used = ui.rect_contains_pointer(bar) || held && from.is_some_and(|p| bar.contains(p));
+        if calm && all && !used {
+            let s = Style::current();
+            kit::with_brush(ui.painter(), |b| {
+                b.rect(
+                    b.snap_rect(bar),
+                    kit::Fill::Solid(kit::color::opaque(s.t.panel)),
+                )
+            });
+            return true;
+        }
+        false
+    };
+    let quiet_h = quiet(ui, f.hbar, visible >= count - 0.01);
+    if let Some(n) = (!quiet_h)
+        .then(|| {
+            chrome::bar(
+                ui,
+                f.hbar,
+                ui.id().with("rack-hbar"),
+                span,
+                zoom,
+                "views.nav.hbar",
+            )
+        })
+        .flatten()
+    {
         v.fit = false;
         v.step_w = (f.grid.width() / n.len).clamp(MIN_STEP_W, MAX_STEP_W);
         v.scroll_steps = n.start.max(0.0);
@@ -923,14 +956,20 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
         f.grid.height() * v.row_h / MAX_ROW_H,
         f.grid.height() * v.row_h / MIN_ROW_H,
     ));
-    if let Some(n) = chrome::bar(
-        ui,
-        f.vbar,
-        ui.id().with("rack-vbar"),
-        span,
-        zoom,
-        "views.nav.vbar",
-    ) {
+    let quiet_v = quiet(ui, f.vbar, content <= f.grid.height() && v.scroll_y < 0.5);
+    if let Some(n) = (!quiet_v)
+        .then(|| {
+            chrome::bar(
+                ui,
+                f.vbar,
+                ui.id().with("rack-vbar"),
+                span,
+                zoom,
+                "views.nav.vbar",
+            )
+        })
+        .flatten()
+    {
         let before = v.row_h;
         v.row_h = (v.row_h * span.len / n.len.max(1.0)).clamp(MIN_ROW_H, MAX_ROW_H);
         v.scroll_y = n.start * v.row_h / before;

@@ -1705,6 +1705,23 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
 - [ ] **Compacto.** M y S están ahora uno al lado del otro (15 pt cada uno). ¿Los aciertas con el
   ratón sin mirar?
 
+### Ronda 48 — el rack de canales sereno (ADR 0187) <!-- r48:rack -->
+
+- [ ] **Al lado de la lámina.** Abre una canción con batería y bajo, el rack entero, y compáralo con
+  `docs/round48/rack/gate-calm.png` (arriba la app, abajo la lámina aprobada), y con las de
+  Noche y Papel. ¿Se lee tan sereno sonando y parado? Lo que difiere a propósito está en
+  `docs/round48/rack.md`.
+- [ ] **El canal elegido.** La lámina lo tiñe de azul; según tu regla, aquí se aclara su propio color
+  y la tecla lleva un filo claro. ¿Lo encuentras de un vistazo entre dieciséis canales?
+- [ ] **El relleno del paso.** Alt + rueda sobre un paso cambia su fuerza y el relleno sube o baja; un
+  100 llena cuatro quintos. ¿Se entiende sin explicarlo?
+- [ ] **El carril.** Pasa por una fila y pulsa la flecha (o Alt + clic en la tecla): dibuja la fuerza
+  de un tirón, cambia a *Liberación*, abre otro carril a la vez. Clic derecho devuelve el valor.
+  ¿Es tan rápido como el editor gráfico de FL?
+- [ ] **Alt + clic en un bajo.** Su melodía se ve como notas; Alt + clic enseña los pasos de su nota
+  raíz y otro Alt + clic vuelve. ¿Lo hallarías tú solo?
+- [ ] **Colores.** Ajustes ▸ Apariencia ▸ *Color de los pasos*: acento o el del canal, con tus canales.
+
 ### Ronda 48 — la rejilla de batería serena y el color de sus notas (ADR 0185) <!-- r48:drum -->
 
 - [ ] **Al lado de la lámina.** Abre un clip de una pista de Tympanum y compáralo con

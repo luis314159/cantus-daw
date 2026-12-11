@@ -157,7 +157,7 @@ pub(super) fn bars(
         // step leaves it room.
         let held = sc.app.rack.lane_hover == Some((ri, first + i));
         let room = i + 1 >= last - first || values[i + 1] == 0;
-        let told = value != u16::from(kind.default_value()) && room;
+        let told = !full && value != u16::from(kind.default_value()) && room;
         if held || (told && sc.caps.step_w() >= 20.0) {
             let tx = Text::new(digits.fmt(i64::from(value)), Role::Label, sc.d.lane_ink)
                 .align(Align2::LEFT_BOTTOM)
@@ -245,6 +245,10 @@ fn chooser(
     kit::with_brush(&ui.painter().with_clip_rect(column), |b| {
         let inks = (d.lane_ink, d.lane_text);
         super::head::unit(b, r, (&label, &value), resp.hovered(), true, inks, s);
+        if !resp.hovered() {
+            // Its arrow at rest too: nothing else says that the word is a choice.
+            calm::arrow(b, pos2(r.right() - s.s(5.0), r.center().y), true, inks.1, s);
+        }
     });
     if resp.hovered() {
         hint::set_text(

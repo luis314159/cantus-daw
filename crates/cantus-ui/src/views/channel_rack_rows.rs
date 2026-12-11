@@ -145,7 +145,9 @@ pub(in crate::views::channel_rack) fn steps(
     s: &Style,
 ) {
     let row = sc.geo.rows[ri];
-    let inks = [false, true].map(|even| StepInk::of(sc.d, hue, sc.colour, even, &s.t));
+    let chosen = sc.app.project().tracks.get(row.track);
+    let chosen = chosen.is_some_and(|t| super::chosen(sc.app, t, &row, sc.axes.get(row.track)));
+    let inks = [false, true].map(|even| StepInk::of(sc.d, hue, sc.colour, (even, chosen), &s.t));
     let ink = |step: usize| &inks[usize::from(sc.beats.even(step))];
     if sc.caps.cells() {
         for step in first..last {
@@ -194,7 +196,7 @@ pub(in crate::views::channel_rack) fn row_rects(
     let at = |x: f32| strip.left() + x * k;
     let cy = strip.center().y;
     let knob = |x: f32| {
-        let side = super::super::paint::KNOB * k;
+        let side = KNOB * k;
         Rect::from_center_size(pos2(at(x), cy), vec2(side, side))
     };
     let nh = (20.0 * k).min(strip.height() - 4.0 * k);
@@ -283,6 +285,21 @@ pub(in crate::views::channel_rack) struct CalmRow<'a> {
     pub tree: Option<(f32, bool)>,
 }
 
+/// A row's lamp: a plain disc lit (the kit's lamp has a bezel and a spark, and stands in
+/// more places than sixteen rows of one); the kit's own ring when it is not.
+fn lamp(b: &mut Brush, c: Pos2, on: bool, s: &Style) {
+    if !on {
+        crate::kit::led::paint(b, c, s.s(9.0), false, s, Tok::Led, Tok::Panel, 1.0);
+        return;
+    }
+    let c = pos2(b.snap_mid(c.x), b.snap_mid(c.y));
+    let area = Rect::from_center_size(c, vec2(s.s(9.0), s.s(9.0)));
+    b.register(area, "led", &[], &[Some(Tok::Led), Some(Tok::Panel)]);
+    let rim = mix(opaque(s.t.panel), s.t.dark_shade, 0.35);
+    b.circle(c, s.s(4.5), Fill::Solid(mix(rim, s.t.led, 0.35)));
+    b.circle(c, s.s(3.5), Fill::Solid(s.t.led));
+}
+
 /// A calm row of the channel column.
 pub(in crate::views::channel_rack) fn row(
     b: &mut Brush,
@@ -294,8 +311,8 @@ pub(in crate::views::channel_rack) fn row(
     let t = &s.t;
     b.register(r.strip, "rack_row", super::super::paint::ROW_TOKENS, &[]);
     let face = ground(d, t, look.chosen, look.hovered);
-    b.rect(b.snap_rect(r.strip), Fill::Solid(face));
-    crate::kit::led::paint(b, r.led, s.s(9.0), look.on, s, Tok::Led, Tok::Panel, 1.0);
+    b.rect(line_under(b, r.strip), Fill::Solid(face));
+    lamp(b, r.led, look.on, s);
     if let (Some(rr), Some(route)) = (r.route, look.route) {
         let q = b.snap_rect(rr);
         b.rrect(q, s.r(3.0), Fill::Solid(d.rack_number));
@@ -472,7 +489,7 @@ pub(in crate::views::channel_rack) fn column(
         let strip = strip_of(r);
         if r.lane_h > 0.0 {
             let lane = Rect::from_min_size(strip.left_bottom(), vec2(clip.width(), r.lane_h));
-            b.rect(b.snap_rect(lane), Fill::Solid(d.lane));
+            b.rect(line_under(b, lane), Fill::Solid(d.lane));
         }
         let rr = row_rects(strip, r.kind, s);
         let on = |x: Rect| pointer.is_some_and(|p| x.contains(p));

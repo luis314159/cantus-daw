@@ -135,6 +135,11 @@ fn board(bars: i64) -> Project {
                 }
             }
         }
+        // The board's swing: 12 of a hundred.
+        c.groove = Some(ClipGroove::new(GrooveSource::Swing {
+            grid: SwingGrid::Sixteenths,
+            percent: 53,
+        }));
         c.notes.sort_by_key(|n| (n.start, n.pitch));
         if i == 0 {
             let mut pads = PulsusParams::default().pads;
