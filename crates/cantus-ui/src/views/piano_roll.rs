@@ -1431,23 +1431,25 @@ pub fn pad_keys_width(ctx: &egui::Context, axis: &Axis, s: &Style) -> f32 {
     (widest + 14.0).clamp(PAD_KEYS_W, 260.0)
 }
 
+/// The rows a kit shows besides its own and its notes': the ones added by hand (*+ Row*),
+/// and one muted or soloed — or nothing would say why it is silent. // r48:kits
+pub(super) fn rows_added(app: &CantusApp, track: TrackId) -> Vec<Pitch> {
+    let added = app.piano_roll.extra_rows.iter();
+    let added = added.filter(|(t, _)| *t == track).map(|(_, p)| *p);
+    let feel = cantus_core::drumfeel::feel_of(app.project(), track);
+    let rows = feel.into_iter().flat_map(|f| &f.rows);
+    added
+        .chain(rows.filter(|r| r.mute || r.solo).map(|r| r.key))
+        .collect()
+}
+
 /// fix-ui (review B-H1): the axis the roll lays out for a clip — the drum grid's rows (with
 /// the rows the user added) or the instrument's, folded to the key when asked. The screen,
 /// the arrow keys' transpose and the fit on open all ask this one function.
 pub fn axis_for(app: &CantusApp, track: TrackId, clip: ClipId) -> Axis {
     match (app.project().track(track), clip_of(app, track, clip)) {
         (Some(t), Some(c)) => {
-            let mut extra: Vec<Pitch> = app
-                .piano_roll
-                .extra_rows
-                .iter()
-                .filter(|(tr, _)| *tr == track)
-                .map(|(_, p)| *p)
-                .collect();
-            // r48:kits — a row muted or soloed shows, or nothing would say why.
-            if let Some(f) = cantus_core::drumfeel::feel_of(app.project(), track) {
-                extra.extend(f.rows.iter().filter(|r| r.mute || r.solo).map(|r| r.key));
-            }
+            let extra = rows_added(app, track);
             // r46:drum-song — a kit's strokes grouped under their piece (ADR 0179).
             if let Some(a) = crate::views::drum_grid_groups::axis(t, c, &extra, &app.settings.roll)
             {

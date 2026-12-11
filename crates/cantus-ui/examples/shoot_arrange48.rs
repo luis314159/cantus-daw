@@ -5,7 +5,9 @@
 //! `cargo run -p cantus-ui --example shoot_arrange48 -- <dir> [--look=calm|night|paper|<preset>]
 //! [--lang=en|es] [--zoom=1] [--classic] [case…]` writes `<case>-<look>-<lang>.png`. Cases:
 //! `rest`, `playing`, `drag`, `tall` (rows of 56), `window`, `window-playing`, `hover` (a
-//! header), `hover-copies`, `hover-curve`, `hover-voice`, `states` (the board's eight headers).
+//! header), `hover-copies`, `hover-curve`, `hover-voice`, `states` (the board's eight headers);
+//! r48:kits — `chords` (rows of 56, the chords on their clips), `chords-far` (from so far
+//! that the clips say their key), `chords-always` (rows of 44, the setting at *Always*).
 //! `--classic` draws round 47's dress.
 
 use cantus_core::{ClipId, Ticks, TrackId};
@@ -81,6 +83,22 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
             app.arrangement.track_height = 56.0;
             app.arrangement.scroll_beats = 16.0;
             app.arrangement.scroll_y = 4.0 * 56.0;
+        }
+        c if c.starts_with("chords") => {
+            let key = cantus_core::scale::Key::new(9, cantus_core::scale::ScaleKind::Minor);
+            app.exec(cantus_core::Command::SetProjectKey { key: Some(key) });
+            let tall = if c == "chords-always" { 44.0 } else { 56.0 };
+            app.arrangement.track_height = tall;
+            app.arrangement.scroll_y = 3.0 * tall;
+            match c {
+                "chords-far" => app.arrangement.px_per_beat = 8.0,
+                "chords-always" => {
+                    let mut l = app.settings.look.clone();
+                    l.arrange.chords = views::arrangement::look::ChordNames::Always;
+                    views::owner_look::set(&mut app, l);
+                }
+                _ => app.arrangement.scroll_beats = 6.0,
+            }
         }
         "drag" => {
             // The board's: one copy after it, and where it lands is free.

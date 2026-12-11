@@ -37,6 +37,8 @@ pub mod autolanes;
 #[path = "arrangement_calm.rs"]
 mod calm;
 /// A MIDI clip's content by zoom (round 39, des-views).
+#[path = "arrangement_chords.rs"] // r48:kits
+pub mod chords;
 #[path = "arrangement_paint_clip.rs"]
 pub mod clip_content;
 #[path = "arrangement_comp.rs"]
@@ -222,6 +224,8 @@ struct Scratch {
     /// Each MIDI clip's notes summed up for the rows, and the revision and note count
     /// it was summed at (r39:el-views).
     summaries: std::collections::HashMap<ClipId, (u64, usize, clip_content::Summary)>,
+    /// r48:kits — each clip's chords, named (ADR 0189).
+    chords: chords::Chords,
     /// A clip's label, with its "(muted)" when it has one.
     label: String,
     /// "muted", in the interface's language, and the language it was read in.
@@ -1554,6 +1558,7 @@ fn clips(
                     link: None,
                     cut: false,
                     speaker: false,
+                    words: (0.0, 0.0),
                 }
             };
             let inner = drawn.inner;
@@ -1611,6 +1616,46 @@ fn clips(
                 length,
                 offset: clip.offset + v.slip_preview(r, false),
                 content_length: clip.content_length,
+            };
+            // r48:kits — its chords' names (ADR 0189): over its notes, which make them
+            // room, or in its strip after its name.
+            let named = calm && !kit && clip.lane == 0 && !renaming && !clip.notes.is_empty();
+            let place = named.then(|| chords::place(look::now(), target.height / s.k));
+            let inner = if let (Some(Some(place)), Some(c)) = (place, worn.as_ref()) {
+                let what = (app.bus.revision(), app.project().key);
+                let px = geo.px_per_beat / s.k;
+                match scratch.chords.plan(clip, &shown, px, what) {
+                    Some(plan) => {
+                        let strip = calm::clip::strip_h(body, s.k);
+                        let (line, ends, under) = match place {
+                            chords::Place::Line => {
+                                let foot = inner.top() + chords::LINE * s.k;
+                                (
+                                    Rect::from_x_y_ranges(body.x_range(), inner.top()..=foot),
+                                    (body.left(), body.right()),
+                                    Rect::from_min_max(pos2(inner.left(), foot), inner.max),
+                                )
+                            }
+                            chords::Place::Strip => (
+                                Rect::from_x_y_ranges(
+                                    body.x_range(),
+                                    body.top()..=body.top() + strip,
+                                ),
+                                drawn.words,
+                                inner,
+                            ),
+                        };
+                        let ends = (ends.0.max(lanes.left()), ends.1.min(lanes.right()));
+                        let ink = chords::ink(place, c, s);
+                        scratch
+                            .chords
+                            .paint(b, geo, clip, &shown, plan, line, ends, ink, s);
+                        under
+                    }
+                    None => inner,
+                }
+            } else {
+                inner
             };
             // An automation clip's body is its curve (ADR 0027).
             if clip.automation.is_some() {

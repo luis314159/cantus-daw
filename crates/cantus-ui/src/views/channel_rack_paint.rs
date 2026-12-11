@@ -308,15 +308,7 @@ pub(super) fn grid(
                 pos2(grid.right(), row.top + row.height),
             ));
             let axis = axes.get(row.track);
-            let chosen = app.selected_track == Some(track.id)
-                && match row.kind {
-                    RowKind::Track => row.lane.is_some() || axis.is_some_and(|a| a.len() != 1),
-                    RowKind::Pad => {
-                        let pitch = axis.map(|a| a.pitch(row.lane.unwrap_or(0)));
-                        pitch.and_then(|p| track.instrument.pulsus()?.index_of_pitch(p))
-                            == Some(app.rack.selected_pad)
-                    }
-                };
+            let chosen = super::calm::chosen(app, track, row, axis); // r48:kits
             let ground = if chosen {
                 mix(
                     room.surface,
@@ -390,6 +382,12 @@ pub(super) fn grid(
             continue;
         };
         let pitch = (lane != ANY_PITCH).then(|| axes.get(row.track).map_or(0, |a| a.pitch(lane)));
+        // r48:kits — a kit's row that M or S keeps silent (ADR 0189).
+        let silent = match axes.get(row.track).filter(|a| a.pads()) {
+            Some(_) => cantus_core::drumfeel::feel_of(app.project(), track.id)
+                .map_or(0, |f| f.silent_keys()),
+            None => 0,
+        };
         for n in &clip.notes {
             if pitch.is_some_and(|p| p != n.pitch) {
                 continue;
@@ -410,7 +408,7 @@ pub(super) fn grid(
                     true,
                     group(step),
                     strength,
-                    n.muted || clip.muted,
+                    n.muted || clip.muted || silent >> (n.pitch & 127) & 1 == 1,
                     hue,
                     chosen,
                     lod,

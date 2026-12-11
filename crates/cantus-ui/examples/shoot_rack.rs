@@ -6,7 +6,8 @@
 //! [--lang=es|en] [--zoom=1] [--size=WxH] [--rest] [--tag=word] [case…]` writes
 //! `<case>[-<tag>]-<look>-<lang>.png`. Cases: `board` (the rack alone, the board's song: a
 //! kit of two pads, a bass, chords, a muted lead, a harp, on the seventh step), `long`
-//! (the same over four bars, 64 steps), `window` (the whole app on the song it opens
+//! (the same over four bars, 64 steps), `kits` (r48:kits: a Tympanum, a sampled kit and
+//! Pulsus, each a kit of pads, over the bass), `window` (the whole app on the song it opens
 //! with), `settings` (Settings ▸ Appearance's two rows of the rack). `--rest`: stopped;
 //! `--classic`: the rows of rounds 39 to 47; `--tint=0|10|18`: *Track colour*; `--channel`:
 //! steps in their channels' colours; `--lane`: the bass's lane open; `--hover=x,y`: the
@@ -158,6 +159,74 @@ fn board(bars: i64) -> Project {
     p
 }
 
+/// Three kinds of kit and a bass: a Tympanum with a muted row, Exemplar playing samples as a
+/// kit, its rows named by the user, and Pulsus.
+fn kits() -> Project {
+    use cantus_core::inst::{InstrumentKind, NativeSpec};
+    let mut p = board(1);
+    let groove = p.tracks[0].clips[0].groove.clone();
+    let tympanum = NativeSpec::new(InstrumentKind::AcousticDrums);
+    let mut sampled = NativeSpec::new(InstrumentKind::Sampler);
+    sampled.params.insert("kit".into(), 1.0);
+    let pads = [(1, 36u8, "Bombo 808"), (2, 39, "Palmas"), (3, 70, "Shaker")];
+    for (zone, key, _) in pads {
+        for (k, v) in [("gen", 1.0), ("lo", f32::from(key)), ("hi", f32::from(key))] {
+            sampled.params.insert(format!("z{zone}.{k}"), v);
+        }
+        sampled
+            .params
+            .insert(format!("z{zone}.root"), f32::from(key));
+    }
+    let mut kit = p.make_track("Batería");
+    (kit.color, kit.strip, kit.pan) = (rgb(0xEBB64D), p.tracks[0].strip, 0.0);
+    kit.instrument = InstrumentSpec::Native(tympanum);
+    let mut c = p.make_clip("Estribillo", Ticks::ZERO, Ticks::beats(4));
+    for s in [1, 7, 9] {
+        hit(&mut p, &mut c, s, 1, 36, 0.95, None);
+    }
+    for (s, v, t) in [(5, 1.0, None), (8, 0.4, None), (13, 1.0, Some(tech::FLAM))] {
+        hit(&mut p, &mut c, s, 1, 38, v, t);
+    }
+    for s in 0..8 {
+        let v = if s % 2 == 0 { 0.8 } else { 0.45 };
+        hit(&mut p, &mut c, 1 + 2 * s, 1, 42, v, None);
+    }
+    hit(&mut p, &mut c, 15, 1, 46, 0.8, None);
+    hit(&mut p, &mut c, 1, 1, 49, 0.9, None);
+    c.groove = groove.clone();
+    c.notes.sort_by_key(|n| (n.start, n.pitch));
+    kit.clips.push(c);
+    let mut box_ = p.make_track("Muestras");
+    (box_.color, box_.strip, box_.pan) = (rgb(0xB99AF5), p.tracks[3].strip, 0.0);
+    box_.instrument = InstrumentSpec::Native(sampled);
+    box_.score.drum_names = pads
+        .map(|(_, key, name)| cantus_core::notation::DrumName {
+            key,
+            name: name.into(),
+        })
+        .to_vec();
+    let mut c = p.make_clip("Estribillo", Ticks::ZERO, Ticks::beats(4));
+    for s in [1, 4, 11] {
+        hit(&mut p, &mut c, s, 1, 36, 0.9, None);
+    }
+    for s in [5, 13] {
+        hit(&mut p, &mut c, s, 1, 39, 0.8, None);
+    }
+    c.groove = groove;
+    c.notes.sort_by_key(|n| (n.start, n.pitch));
+    box_.clips.push(c);
+    let (pulsus, bass) = (p.tracks[0].clone(), p.tracks[1].clone());
+    let muted = kit.id;
+    p.tracks = vec![kit, box_, pulsus, bass];
+    p.tracks[2].name = "Pulsus".into();
+    let mut feel = cantus_core::drumfeel::DrumFeel::new(muted);
+    let mut row = cantus_core::drumfeel::RowFeel::new(46);
+    row.mute = true;
+    feel = feel.with_row(row);
+    p.drum_feel.push(feel);
+    p
+}
+
 struct Look {
     size: Option<(f32, f32)>,
     rest: bool,
@@ -189,6 +258,7 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
     let project = match case {
         "window" => cantus_ui::demos::startup_project(),
         "long" => board(4),
+        "kits" => kits(),
         _ => board(1),
     };
     let mut project = project;
@@ -213,7 +283,7 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
     app.show_central(CentralView::ChannelRack);
     if !whole {
         let (t, c) = {
-            let t = &app.project().tracks[1];
+            let t = &app.project().tracks[if case == "kits" { 3 } else { 1 }];
             (t.id, t.clips[0].id)
         };
         app.select_clip(t, c);
@@ -255,6 +325,7 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
     let (w, h) = look.size.unwrap_or(match case {
         "window" => (1920.0, 1080.0),
         "long" => (900.0, 460.0),
+        "kits" => (701.0, 820.0),
         "settings" => (900.0, 5200.0),
         _ => (701.0, 420.0),
     });

@@ -7,6 +7,7 @@
 
 mod support;
 
+use cantus_core::inst::NativeSpec;
 use cantus_core::play_profile::{tech, NoteTech, Tech};
 use cantus_core::*;
 use cantus_engine::EngineHandle;
@@ -113,9 +114,14 @@ struct Rack {
 
 impl Rack {
     fn open(p: Project) -> Rack {
+        Rack::open_on(p, BASS)
+    }
+
+    /// On the clip of track `on`.
+    fn open_on(p: Project, on: usize) -> Rack {
         let mut a = assembled(p);
         a.settings.look.rack = RackLook::default();
-        let t = &a.project().tracks[BASS];
+        let t = &a.project().tracks[on];
         let (t, c) = (t.id, t.clips[0].id);
         a.select_clip(t, c);
         a.show_central(CentralView::ChannelRack);
@@ -952,4 +958,169 @@ fn frame_cost_of_the_two_looks() {
             calm / classic
         );
     }
+}
+
+/// A Tympanum, an Exemplar that plays as a kit and a drum machine the user named: each
+/// with a kick, a snare and a hat. What follows is the same for all three, and for Pulsus.
+fn kits() -> Project {
+    let mut p = Project::new("Kits");
+    let mut sampler = NativeSpec::new(InstrumentKind::Sampler);
+    sampler.params.insert("kit".into(), 1.0);
+    for (zone, key) in [(1, 36.0), (2, 38.0), (3, 42.0)] {
+        for (k, v) in [("gen", 1.0), ("lo", key), ("hi", key), ("root", key)] {
+            sampler.params.insert(format!("z{zone}.{k}"), v);
+        }
+    }
+    let mut pads = PulsusParams::default().pads;
+    pads.retain(|d| [36, 38, 42].contains(&d.pitch));
+    for (name, inst) in [
+        (
+            "Tympanum",
+            InstrumentSpec::Native(NativeSpec::new(InstrumentKind::AcousticDrums)),
+        ),
+        ("Samples", InstrumentSpec::Native(sampler)),
+        (
+            "Machine",
+            InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Wavetable)),
+        ),
+        ("Pulsus", InstrumentSpec::Pulsus(PulsusParams::of(pads))),
+    ] {
+        let mut t = p.make_track(name);
+        t.instrument = inst;
+        if name == "Machine" {
+            t.score.drum_names = [(36, "Boom"), (38, "Crack"), (42, "Tick")]
+                .map(|(key, name)| cantus_core::notation::DrumName {
+                    key,
+                    name: name.into(),
+                })
+                .to_vec();
+        }
+        let mut c = p.make_clip("Beat", Ticks::ZERO, Ticks::beats(4));
+        for (s, k) in [(0, 36), (4, 38), (8, 42)] {
+            let n = p.make_note(Ticks::SIXTEENTH * s, Ticks::SIXTEENTH, k, 100);
+            c.notes.push(n);
+        }
+        t.clips.push(c);
+        p.tracks.push(t);
+    }
+    p
+}
+
+impl Rack {
+    /// The kit `track`'s pad row that plays `pitch`: its row, the lamp's and the key's
+    /// places. Every other kit is folded, so that it is on screen.
+    fn pad(&mut self, track: usize, pitch: u8) -> (usize, Pos2, Pos2) {
+        let ids: Vec<_> = self.a.project().tracks.iter().map(|t| t.id).collect();
+        for (i, id) in ids.iter().enumerate() {
+            if i == track {
+                self.a.rack.folded.remove(id);
+            } else {
+                self.a.rack.folded.insert(*id);
+            }
+        }
+        self.a.rack.reveal_track(ids[track]);
+        self.frames(2);
+        let axis = self.axis(track);
+        let g = self.a.rack.geometry().unwrap();
+        let row = g
+            .rows
+            .iter()
+            .position(|r| {
+                r.track == track
+                    && r.kind == RowKind::Pad
+                    && r.lane.is_some_and(|l| axis.pitch(l) == pitch)
+            })
+            .unwrap_or_else(|| panic!("track {track}: no pad of {pitch}"));
+        let y = g.rows[row].top + g.rows[row].height * 0.5;
+        assert!(y > g.grid_top && y < H - 20.0, "on screen: {y}");
+        (row, pos2(14.0, y), pos2(160.0, y))
+    }
+
+    fn axis(&self, track: usize) -> cantus_ui::views::piano_roll::Axis {
+        let t = &self.a.project().tracks[track];
+        cantus_ui::views::channel_rack::rows_of(&self.a, t, &t.clips[0])
+    }
+
+    fn state(&self, track: usize, pitch: u8) -> cantus_core::drumfeel::RowState {
+        cantus_core::drumfeel::row_state(self.a.project(), self.id(track), &[pitch])
+    }
+}
+
+/// Every kit is a kit in the rack: a row a pad, under its own, whose lamp silences it,
+/// whose key chooses it and plays it, whose steps are its notes, whose count says how many
+/// play — and nothing is drawn that it cannot do.
+#[test]
+fn every_kit_is_a_kit_of_pads_that_work() {
+    let _g = turn();
+    for rows in Rows::ALL {
+        let mut r = Rack::open_on(kits(), 0);
+        r.a.settings.look.rack.rows = rows;
+        r.frames(2);
+        for track in 0..4 {
+            let name = r.a.project().tracks[track].name.clone();
+            let at = format!("{name}, {rows:?}");
+            let (row, lamp, key) = r.pad(track, 38);
+            // The lamp.
+            r.click(lamp);
+            assert!(r.state(track, 38).muted, "{at}: the lamp mutes");
+            assert_eq!(r.played(track).len(), 3, "{at}: and takes no note away");
+            r.click(lamp);
+            assert_eq!(r.state(track, 38), Default::default(), "{at}");
+            r.press(lamp, PointerButton::Secondary);
+            assert!(
+                r.state(track, 38).soloed && r.state(track, 36).silent,
+                "{at}"
+            );
+            // A pad out of the solo: its lamp lets it in.
+            let (_, other, _) = r.pad(track, 36);
+            r.click(other);
+            assert!(!r.state(track, 36).silent, "{at}: heard");
+            r.a.undo();
+            r.a.undo();
+            assert_eq!(
+                r.state(track, 36),
+                Default::default(),
+                "{at}: one undo each"
+            );
+            // The key.
+            r.frames(2);
+            r.click(key);
+            let id = r.id(track);
+            assert_eq!(r.a.selected_track, Some(id), "{at}");
+            assert_eq!(r.a.piano_roll.drum_row, Some((id, 38)), "{at}");
+            // A step.
+            let g = r.a.rack.geometry().unwrap();
+            let cell = g.cell(row, 6).center();
+            r.click(cell);
+            assert!(r.played(track).contains(&(6, 38)), "{at}");
+            r.press(cell, PointerButton::Secondary);
+            assert!(!r.played(track).contains(&(6, 38)), "{at}");
+            // The row's own heading says how many play.
+            if rows == Rows::Calm {
+                let of = r.axis(track).len();
+                r.word(&format!("3 of {of}"));
+            }
+            // Its mixer track's number, its pan and its level: a Pulsus pad's alone.
+            let own = r.a.rack.pad_wells.iter().filter(|w| w.0 == id).count();
+            assert_eq!(own > 0, name == "Pulsus", "{at}: wells");
+        }
+    }
+}
+
+/// A row added by hand in the drum grid is a row of the rack's too, and a muted one that
+/// nothing plays is not lost.
+#[test]
+fn the_rack_shows_the_drum_grid_s_rows() {
+    let _g = turn();
+    let mut r = Rack::open_on(kits(), 0);
+    let id = r.id(0);
+    let (n, cowbell) = (r.axis(0).len(), 56u8);
+    assert!((0..n).all(|l| r.axis(0).pitch(l) != cowbell));
+    r.a.piano_roll.extra_rows.push((id, cowbell));
+    r.frames(2);
+    r.pad(0, cowbell);
+    r.a.piano_roll.extra_rows.clear();
+    let mute = cantus_core::drumfeel::mute_row(r.a.project(), id, &[cowbell], true).unwrap();
+    assert!(r.a.exec(mute));
+    r.pad(0, cowbell);
 }

@@ -47,6 +47,21 @@ pub enum HeadMeters {
     Wide,
 }
 
+/// When a note clip says its chords' names (r48:kits, ADR 0189; the calm dress).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ChordNames {
+    /// In rows of 56 points and taller, on a line over the notes.
+    #[default]
+    Tall,
+    Off,
+    /// In lower rows too, in the clip's strip.
+    Always,
+}
+
+impl ChordNames {
+    pub const ALL: [ChordNames; 3] = [ChordNames::Tall, ChordNames::Off, ChordNames::Always];
+}
+
 impl Dress {
     pub const ALL: [Dress; 2] = [Dress::Calm, Dress::Classic];
 }
@@ -79,6 +94,8 @@ pub struct ArrangeLook {
     pub meters: HeadMeters,
     /// The row height the arrangement opens at, in points: one of [`HEIGHTS`].
     pub row: u16,
+    /// r48:kits — when its note clips say their chords.
+    pub chords: ChordNames,
 }
 
 impl Default for ArrangeLook {
@@ -93,6 +110,7 @@ impl ArrangeLook {
         buttons: TrackButtons::WhenOn,
         meters: HeadMeters::Thin,
         row: head::ROW as u16,
+        chords: ChordNames::Tall,
     };
 
     /// Its row height as the arrangement takes it: the nearest of the heights it offers (a
@@ -151,7 +169,7 @@ pub fn apply_row(app: &mut CantusApp) {
 
 // ---- Settings ▸ Appearance ------------------------------------------------------------
 
-/// The four rows.
+/// The five rows.
 pub fn settings(app: &mut CantusApp, ui: &mut Ui) {
     let look = app.settings.look.arrange;
     let mut next = look;
@@ -264,6 +282,27 @@ pub fn settings(app: &mut CantusApp, ui: &mut Ui) {
     ) {
         next.row = HEIGHTS[i].1 as u16;
     }
+    // r48:kits (ADR 0189)
+    let chords = [
+        ("arrange_look.chords.tall", ChordNames::Tall),
+        ("arrange_look.chords.off", ChordNames::Off),
+        ("arrange_look.chords.always", ChordNames::Always),
+    ]
+    .map(|(k, chords)| (k, ArrangeLook { chords, ..calm }));
+    let at = ChordNames::ALL
+        .iter()
+        .position(|x| *x == look.chords)
+        .unwrap_or(0);
+    if let Some(i) = row(
+        ui,
+        "arrange_look.chords",
+        "arrange_look.chords.what",
+        at,
+        &chords,
+        Shot::Chords,
+    ) {
+        next.chords = ChordNames::ALL[i];
+    }
     if next != look {
         let mut all = app.settings.look.clone();
         all.arrange = next;
@@ -282,6 +321,8 @@ enum Shot {
     Meters,
     /// Rows at their height.
     Rows,
+    /// A clip and its chords: in a tall row, or in a low one's strip. // r48:kits
+    Chords,
 }
 
 /// A tile's picture, by the arrangement's own painters, under the choices `look`.
@@ -308,6 +349,17 @@ fn picture(p: &egui::Painter, r: Rect, s: &Style, look: ArrangeLook, shot: Shot)
         } * k;
         with_brush(p, |b| {
             b.rect(r, Fill::Solid(t.ink));
+            if shot == Shot::Chords {
+                let h = match look.chords {
+                    ChordNames::Always => head::ROW,
+                    _ => 56.0,
+                };
+                let top = r.top() + ((r.height() - h * k) * 0.5).max(0.0);
+                let lane = Rect::from_min_size(pos2(r.left(), top), vec2(r.width(), h * k));
+                let place = super::chords::place(look, h);
+                super::calm::clip::sample_with(b, lane, &track, place, s);
+                return;
+            }
             let top = if h < r.height() {
                 r.top() + ((r.height() - h) * 0.5).min(8.0 * k)
             } else {
@@ -376,6 +428,7 @@ mod tests {
             buttons: TrackButtons::Always,
             meters: HeadMeters::Wide,
             row: 56,
+            chords: ChordNames::Always,
         };
         let text = serde_json::to_string(&s).expect("written");
         assert_eq!(load(&text).arrange, s.look.arrange);

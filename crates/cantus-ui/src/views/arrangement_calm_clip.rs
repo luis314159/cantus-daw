@@ -116,6 +116,8 @@ pub struct Drawn {
     pub cut: bool,
     /// Muted, its speaker is on its strip.
     pub speaker: bool,
+    /// What its strip has free after its name: from where to where.
+    pub words: (f32, f32),
 }
 
 /// Paint a clip's body, its strip and what the strip says. `name` is drawn when `named` (a
@@ -177,6 +179,10 @@ pub fn chrome(
         link: None,
         cut: false,
         speaker: false,
+        words: (
+            body.left().max(visible.left()),
+            body.right() - 4.0 * k - look.reserve,
+        ),
     };
     if look.auto {
         out.inner.max.y = body.bottom() - 2.0 * k;
@@ -204,6 +210,7 @@ pub fn chrome(
         }
         right = at.left() - 3.0 * k;
     }
+    out.words.1 = right;
     let left = body.left().max(visible.left()) + NAME_X * k;
     if !named || right - left < 6.0 * k {
         return out;
@@ -225,12 +232,14 @@ pub fn chrome(
     );
     if let Some(p) = drawn {
         out.cut = p.shortened;
+        out.words.0 = p.rect.right() + 4.0 * k;
         if linked && p.rect.right() + chain <= right + 1.0 {
             let at = Rect::from_center_size(
                 pos2(p.rect.right() + 13.0 * k, line.center().y),
                 vec2(10.0 * k, 6.0 * k),
             );
             chain_mark(b, at, ink);
+            out.words.0 = at.right() + 4.0 * k;
             out.link = Some(at);
         }
     }
@@ -609,6 +618,17 @@ pub fn curve_value(
 
 /// A sample of a clip for a Settings tile, in the dress in force.
 pub fn sample(b: &mut Brush, lane: Rect, track: &cantus_core::Track, s: &Style) {
+    sample_with(b, lane, track, None, s)
+}
+
+/// [`sample`], with its chords' names where they go (r48:kits).
+pub fn sample_with(
+    b: &mut Brush,
+    lane: Rect,
+    track: &cantus_core::Track,
+    place: Option<super::super::chords::Place>,
+    s: &Style,
+) {
     let k = s.k;
     let body = Rect::from_min_max(
         pos2(lane.left() + k, lane.top() + k),
@@ -623,18 +643,26 @@ pub fn sample(b: &mut Brush, lane: Rect, track: &cantus_core::Track, s: &Style) 
         ..ClipLook::plain(tint, mark)
     };
     let inner = if super::super::look::calm() {
-        chrome(
-            b,
-            body,
-            lane,
-            &track.name,
-            true,
-            false,
-            &look,
-            &inks(&look, s),
-            s,
-        )
-        .inner
+        use super::super::chords;
+        let c = inks(&look, s);
+        let d = chrome(b, body, lane, &track.name, true, false, &look, &c, s);
+        let mut inner = d.inner;
+        if let Some(place) = place {
+            let (top, foot, from) = match place {
+                chords::Place::Line => {
+                    let top = inner.top();
+                    inner.min.y += chords::LINE * k;
+                    (top, inner.top(), body.left())
+                }
+                chords::Place::Strip => {
+                    let foot = body.top() + strip_h(body, k);
+                    (body.top(), foot, d.words.0)
+                }
+            };
+            let line = Rect::from_min_max(pos2(from, top), pos2(body.right(), foot));
+            chords::sample(b, line, body.left(), chords::ink(place, &c, s), s);
+        }
+        inner
     } else {
         super::super::paint::clip_chrome(b, body, lane, &track.name, None, look, s)
     };

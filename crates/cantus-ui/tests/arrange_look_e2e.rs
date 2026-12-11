@@ -709,3 +709,140 @@ fn a_curve_s_value_keeps_its_parameter_s_name() {
     assert!(!said.is_empty(), "no pill");
     assert!(said.iter().all(|t| t.starts_with(&what)), "{said:?}");
 }
+
+// ---- r48:kits — chord names on clips (ADR 0189) -------------------------------------------
+
+/// The words painted inside `band`, left to right.
+fn words_in(r: &Rig, band: Rect) -> Vec<String> {
+    let mut v: Vec<_> = r
+        .texts
+        .iter()
+        .filter(|t| band.contains(t.rect.center()))
+        .map(|t| (t.rect.left(), t.text.trim().to_string()))
+        .collect();
+    v.sort_by(|a, b| a.0.total_cmp(&b.0));
+    v.into_iter().map(|x| x.1).collect()
+}
+
+/// A clip's chords are written on it from rows of 56 points, as the user names notes; the
+/// song's key where they stand too close; in a lower row's strip when asked; and never on a
+/// kit's clip — the whole way from the settings, as a user takes it.
+#[test]
+fn a_clip_says_its_chords() {
+    use cantus_ui::note_names::NoteNames;
+    use cantus_ui::views::arrangement::look::ChordNames;
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let (pad, kick) = (6, 0);
+    // A minor, F, C and G: two beats each, twice round the clip's two bars.
+    let (t, c) = {
+        let t = &r.app.project().tracks[pad];
+        (t.id, t.clips[0].id)
+    };
+    let mut commands = vec![cantus_core::Command::SetProjectKey {
+        key: Some(cantus_core::scale::Key::new(
+            9,
+            cantus_core::scale::ScaleKind::Minor,
+        )),
+    }];
+    let chord = |r: &mut Rig, i: i64, pitches: [u8; 3]| -> Vec<cantus_core::Note> {
+        let beat = cantus_core::Ticks::beats(1);
+        pitches
+            .map(|p| r.app.bus.new_note(beat * (2 * i), beat * 2, p, 90))
+            .to_vec()
+    };
+    for (track, clip) in [
+        (pad, (t, c)),
+        (kick, {
+            let k = &r.app.project().tracks[kick];
+            (k.id, k.clips[0].id)
+        }),
+    ] {
+        let mut notes = Vec::new();
+        for (i, p) in [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]
+            .into_iter()
+            .enumerate()
+        {
+            notes.extend(chord(&mut r, i as i64, p));
+        }
+        let old = r.app.project().tracks[track].clips[0]
+            .notes
+            .iter()
+            .map(|n| n.id)
+            .collect();
+        commands.push(cantus_core::Command::RemoveNotes {
+            track: clip.0,
+            clip: clip.1,
+            ids: old,
+        });
+        commands.push(cantus_core::Command::InsertNotes {
+            track: clip.0,
+            clip: clip.1,
+            notes,
+        });
+    }
+    assert!(r.app.exec(cantus_core::Command::Batch {
+        label_key: "cmd.step_on".into(),
+        commands,
+    }));
+    r.idle(2);
+    // The clip's strip, and what is under it, in the first time round.
+    let parts = |r: &Rig, track: usize| {
+        let geo = r.app.arrangement.geometry().expect("drawn");
+        let x = geo.x(0.0);
+        let z = geo.x(8.0);
+        let row = geo.rows[track];
+        let cut = row.top + 15.0;
+        let at = |a: f32, b: f32| Rect::from_min_max(pos2(x, a), pos2(z, b));
+        (at(row.top, cut), at(cut, row.top + row.height))
+    };
+    let body = |r: &Rig| words_in(r, parts(r, pad).1);
+    let strip = |r: &Rig| words_in(r, parts(r, pad).0);
+    r.hover(pos2(2.0, 2.0));
+    assert!(body(&r).is_empty(), "rows of 44: {:?}", body(&r));
+    set(&mut r, |l| l.arrange.row = 56);
+    assert_eq!(body(&r), ["Am", "F", "C", "G"]);
+    assert!(
+        words_in(&r, parts(&r, kick).1).is_empty(),
+        "a kit's hits are no chords"
+    );
+    // As the user names notes.
+    set(&mut r, |l| l.more.note_names = NoteNames::Solfege);
+    assert_eq!(body(&r), ["Lam", "Fa", "Do", "Sol"]);
+    set(&mut r, |l| l.more.note_names = NoteNames::Letters);
+    // Too close: the key, once.
+    r.app.arrangement.px_per_beat = 12.0;
+    r.idle(2);
+    let far = body(&r);
+    assert_eq!(far.iter().filter(|w| *w == "Am").count(), 1, "{far:?}");
+    assert!(!far.contains(&"F".to_string()), "{far:?}");
+    r.app.arrangement.px_per_beat = 18.5;
+    set(&mut r, |l| l.arrange.chords = ChordNames::Off);
+    assert!(body(&r).is_empty(), "{:?}", body(&r));
+    set(&mut r, |l| {
+        l.arrange.chords = ChordNames::Always;
+        l.arrange.row = 44;
+    });
+    assert!(body(&r).is_empty());
+    let said = strip(&r);
+    assert_eq!(said[0], "Pad", "{said:?}");
+    assert!(
+        said.ends_with(&["F".into(), "C".into(), "G".into()]),
+        "{said:?}"
+    );
+    // Round 47's dress never asks.
+    set(&mut r, |l| {
+        l.arrange.dress = Dress::Classic;
+        l.arrange.row = 56;
+    });
+    assert!(!body(&r).iter().any(|w| w == "F"));
+    // And the choice is kept.
+    set(&mut r, |l| l.arrange.dress = Dress::Calm);
+    r.close_window();
+    drop(r);
+    let r = rig(tmp.path());
+    assert_eq!(look::now().chords, ChordNames::Always);
+    drop(r);
+    look::publish(ArrangeLook::default());
+}
