@@ -64,20 +64,50 @@ As `design/desk-audit.md` §5 counts (no surfaces, no words):
 ## The old look
 
 *Classic* is round 47's code, drawn by the same painters. The board's song and 64 steps, stopped,
-from the base build and from this one, in the three looks: RESULT_CLASSIC
+from the base build and from this one, in the three looks: the same files, byte for byte; so is the
+whole window, but in Paper, where one digit of the top bar's memory readout differs (5 × 8 px).
 
 ## Contrast
 
 `tests/rack_tokens.rs`, every preset, the theme's hues and a wheel of 24 more, three *Track
-colours*: words 4.5:1; notes, hits, lit and silent steps, lane bars 3:1. RESULT_CONTRAST
+colours*: words 4.5:1; notes, hits, lit and silent steps, lane bars 3:1. All pass.
 
 ## Frame
 
-RESULT_FRAME
+`rack_look`'s ignored `frame_cost_of_the_two_looks`: the two looks in turns in one process, the
+median of seven runs of 60 frames, the rack alone without the tessellation, while other builds may
+have been running. *Classic* is the code before the round.
+
+| Channels | Before (Classic) | After (Calm) |
+|---|---|---|
+| 16 | 2.68 ms | 0.64 ms (0.24 ×) |
+| 100 | 8.57 ms | 2.95 ms (0.34 ×) |
+
+`views_budget`'s warm frame (memory and allocations) passes as it was.
 
 ## Run
 
-RESULT_RUN
+On Windows, on this branch; the items marked (a) ran before the last colour edit (the lift of unlit
+steps on the chosen row, the lane's arrow), the rest after it:
+
+- `cargo clippy` on the library, `shoot_rack` and the five tests this branch writes or edits,
+  `-D warnings`: clean. `rustfmt --check` on each file: clean.
+- `rack_look` 9, `rack_tokens` 3, `desk_tokens` 4, `pad_track_e2e` 1, `rack_foot_e2e` 1: green.
+- (a) `cargo test -p cantus-ui --lib`: 783 passed, 0 failed, 2 ignored.
+- (a) Green, by name: `appearance_settings_e2e`, `appearance_tiles_fit`, `app_flows`, `button_words`,
+  `controllers_review2`, `controllers_review3`, `desk_calm_e2e`, `device_ux`, `el_views_e2e`,
+  `final_look`, `frame_budget`, `fx_lint`, `idle_repaint_e2e`, `kit_lint`, `locale_isolation`,
+  `looks_e2e`, `mixer_routing`, `owner_look_e2e`, `pack_drums`, `pad_user_strip_e2e`, `panels`,
+  `quick_gestures`, `slate_budget`, `slate_window_golden` (no golden moved), `text_fields`,
+  `ux_whole_words`, `views_budget`, `views_nav`, `workflow`.
+
+**Tests of others that changed:**
+
+- `rack_foot_e2e` now chooses *Classic*: it measures round 39's rows.
+- `pad_track_e2e` moves the pointer over the pad's number before reading it, and checks that it is
+  not written at rest: the board has no number there. The gesture is the same.
+- `appearance_settings_e2e` has the two new rows, and scrolls up to 80 times for a row, not 40: the
+  page is longer than 40 reach.
 
 ## Found, not touched
 

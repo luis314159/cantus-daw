@@ -29,7 +29,7 @@ pads; a pad's key is indented by a tree line. The rows stay plain; the **key alo
 colour» (`Desk::key_at`, one function, so the rows could be tinted later from one place).
 
 A **chosen** row is its ground lifted past the hover's, its key lifted and outlined 1 pt in the
-highlight. The board's blue tint is not built: the owner's later rule is that a chosen thing lifts
+highlight. The key's face is no lighter than its words can be read on (4.5:1), whatever the hue. The board's blue tint is not built: the owner's later rule is that a chosen thing lifts
 its own colour.
 
 A folded **kit** shows its pads' hits merged, each as tall as its velocity, and «2 of 8»: the pads
@@ -68,6 +68,8 @@ The grid scrolls; the bar, a fade at the edge and (past one bar) a strip of bar 
 - The FL selector mark is not drawn; its place between key and steps still takes the click.
 - What the board draws and the engine cannot do yet (probability, ratchets, shift) is left out
   whole: no greyed control, no badge.
+- *Calm* fits as many whole bars to the window as stand at the board's step or wider; its scroll
+  bars show where there is more to see, or under the pointer.
 - A pad's number shows when the pad has a mixer track of its own, or under the hand.
 
 ## What the tests hold

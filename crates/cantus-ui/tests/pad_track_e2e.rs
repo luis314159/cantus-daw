@@ -247,7 +247,11 @@ fn the_kicks_well_sends_it_to_a_free_strip_where_alone_it_plays() {
     // One step undoes it: the kick back on the kit's strip.
     app.undo();
     assert_eq!(app.project(), &before, "undo is exact");
-    let _ = frame(&mut app, &ctx, vec![egui::Event::PointerMoved(well.center())]);
+    let _ = frame(
+        &mut app,
+        &ctx,
+        vec![egui::Event::PointerMoved(well.center())],
+    );
     let shapes = frame(&mut app, &ctx, vec![]);
     assert_eq!(at_well(&shapes), Some(kit_n.to_string()));
 }
