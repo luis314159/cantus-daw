@@ -354,6 +354,64 @@ fn nothing_lies_outside_the_song() {
     });
 }
 
+/// A part that enters a section plays it through: no tuned part stops for two bars or more
+/// inside its own clip. (The owner, 2026-12-10, on *Morning Light*: the verse is eight bars and
+/// its chart was four, so the bass, the piano and the pad fell silent from bar 9 to bar 12 —
+/// and every other test here passed.) A rest that is written on purpose is named below.
+#[test]
+fn no_part_falls_silent_inside_its_section() {
+    // The endings: the band stops and lets the last chord ring (the demo, the track, the bar).
+    const ON_PURPOSE: &[(&str, &str, i64)] = &[
+        ("funk", "Keys", 38),
+        ("heart", "Bass", 76),
+        ("house", "Bass", 60),
+        ("trap", "808", 54),
+    ];
+    let found = std::sync::Mutex::new(Vec::new());
+    each_demo(|d, p| {
+        let bar = p.time_signature.ticks_per_bar();
+        for t in &p.tracks {
+            // A kit's fills and crashes come when they come; a dancer makes no sound.
+            if t.instrument.pulsus().is_some()
+                || t.instrument
+                    .native()
+                    .is_some_and(|n| n.kind == InstrumentKind::AcousticDrums || !n.kind.sounds())
+            {
+                continue;
+            }
+            for c in t.clips.iter().filter(|c| c.automation.is_none()) {
+                // Where the part last sounded, going through the notes in time; the clip's end
+                // closes the last rest.
+                let mut heard = c.notes.first().map_or(Ticks::ZERO, |n| n.start);
+                let mut rests = Vec::new();
+                for n in &c.notes {
+                    if n.start - heard >= bar * 2 {
+                        rests.push((heard, n.start));
+                    }
+                    heard = heard.max(n.end());
+                }
+                if c.length - heard >= bar * 2 {
+                    rests.push((heard, c.length));
+                }
+                for (a, b) in rests {
+                    let at = (c.start + a).0 / bar.0 + 1;
+                    if !ON_PURPOSE.contains(&(d.id, t.name.as_str(), at)) {
+                        found.lock().unwrap().push(format!(
+                            "{}: {} rests {:.1} bars from bar {at}",
+                            d.id,
+                            t.name,
+                            (b - a).0 as f64 / bar.0 as f64
+                        ));
+                    }
+                }
+            }
+        }
+    });
+    let mut found = found.into_inner().unwrap();
+    found.sort();
+    assert!(found.is_empty(), "{found:#?}");
+}
+
 /// No two notes of a clip start together on one pitch: a doubled hit is a mistake in the
 /// writing, never a sound.
 #[test]

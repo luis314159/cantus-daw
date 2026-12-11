@@ -13,6 +13,18 @@ use crate::i18n::t;
 use cantus_core::{EffectKind as K, InstrumentKind as I, Project, TrackIcon};
 
 const VERSE: &[(&str, f64)] = &[("D", 4.0), ("A/C#", 4.0), ("Bm7", 4.0), ("Gadd9", 4.0)];
+/// The verse is the four bars twice: a chart laid is played once, and a section longer than
+/// its chart falls silent (the owner heard the bass, the piano and the pad stop at bar 9).
+const VERSE_TWICE: &[(&str, f64)] = &[
+    ("D", 4.0),
+    ("A/C#", 4.0),
+    ("Bm7", 4.0),
+    ("Gadd9", 4.0),
+    ("D", 4.0),
+    ("A/C#", 4.0),
+    ("Bm7", 4.0),
+    ("Gadd9", 4.0),
+];
 const CHORUS: &[(&str, f64)] = &[
     ("G", 4.0),
     ("D/F#", 4.0),
@@ -30,7 +42,7 @@ const OUTRO: &[(&str, f64)] = &[("G", 4.0), ("A", 4.0), ("D", 8.0)];
 /// The sections: name key, first bar, length in bars, chart.
 const FORM: [(&str, f64, f64, Chart<'static>); 6] = [
     ("intro", 0.0, 4.0, VERSE),
-    ("verse", 4.0, 8.0, VERSE),
+    ("verse", 4.0, 8.0, VERSE_TWICE),
     ("chorus", 12.0, 8.0, CHORUS),
     ("bridge", 20.0, 4.0, BRIDGE),
     ("chorus", 24.0, 8.0, CHORUS),

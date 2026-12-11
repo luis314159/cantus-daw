@@ -341,7 +341,7 @@ fn keys_and_pads(
     // sixteenths in the choruses.
     let a = lay(chart, 4, 62, 81, 72);
     let notes: Vec<Ev> = match key {
-        "verse" => arp(&a, 48, &[1, 2, 3, 4, 3, 2], 0.5, 0.4, 56)
+        "verse" => over(&arp(&a, 48, &[1, 2, 3, 4, 3, 2], 0.5, 0.4, 56), &a, 8.0)
             .into_iter()
             .map(|e| Ev {
                 at: e.at + 32.0,
