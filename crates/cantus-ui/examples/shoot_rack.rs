@@ -164,7 +164,7 @@ fn board(bars: i64) -> Project {
 fn kits() -> Project {
     use cantus_core::inst::{InstrumentKind, NativeSpec};
     let mut p = board(1);
-    let groove = p.tracks[0].clips[0].groove.clone();
+    let groove = p.tracks[0].clips[0].groove;
     let tympanum = NativeSpec::new(InstrumentKind::AcousticDrums);
     let mut sampled = NativeSpec::new(InstrumentKind::Sampler);
     sampled.params.insert("kit".into(), 1.0);
@@ -193,7 +193,7 @@ fn kits() -> Project {
     }
     hit(&mut p, &mut c, 15, 1, 46, 0.8, None);
     hit(&mut p, &mut c, 1, 1, 49, 0.9, None);
-    c.groove = groove.clone();
+    c.groove = groove;
     c.notes.sort_by_key(|n| (n.start, n.pitch));
     kit.clips.push(c);
     let mut box_ = p.make_track("Muestras");

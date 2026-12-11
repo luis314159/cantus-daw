@@ -22,6 +22,7 @@ two fields are additive and absent when off.
 | | |
 |---|---|
 | `rack-{calm,night,paper}.png` | a Tympanum with its open hat muted, a sampled kit, Pulsus, a bass |
+| `grid-{calm,night,paper}.png` | the drum grid with its kick muted by M (*Bombo*): its notes outlined, none of them changed |
 | `rack-classic-calm.png` | the same in the old look |
 | `chords-{calm,night,paper}.png` | rows of 56 pt |
 | `chords-far-calm.png` | from far: the key, notes named Do Re Mi («La m») |
@@ -59,3 +60,14 @@ Each has a test. All were seen to fail on the code before its fix but the two ma
 | an audio clip's badge written twice a frame, allocating | confirmed by reading; once, into its buffer | no test of its own |
 
 (a) The test was written with the fix and not run without it.
+
+## What ran (Windows, by name; no whole suite, nothing in WSL)
+
+- `cantus-core --lib` 772, `undo_invariants drum` 2, `freeze_r47` 4; `cantus-project` `drummer_file` 2,
+  `schema_r47_repair` 7; `cantus-ai` `tools_drummer` 6; `cantus-engine` `drummer` 13.
+- `cantus-ui --lib` 797 (2 ignored); `rack_look` 20, `arrange_look_e2e` 15, `drum_look` 10,
+  `appearance_settings_e2e` 1, `appearance_tiles_fit` 4, `note_names_e2e` 2, `idle_repaint_e2e` 2,
+  `views_budget` 1, `kit_lint` 4, `app_flows` 74, `quick_gestures` 23, `roll_fix_ui` 32 and fifteen
+  more that touch these views: all green.
+- `clippy -D warnings` on the three crates and what is listed; `rustfmt` on every file changed.
+- Not run: Linux, the whole suites, `frame_cost_of_the_two_looks` (a measurement).
