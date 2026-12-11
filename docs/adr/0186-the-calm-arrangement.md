@@ -55,7 +55,9 @@ the song plays leaves a 2-pt red mark until it is clicked: view state, never the
 
 ### 4. A clip
 
-Its body and its name's strip are `Desk::clip`; a kit split over neighbouring tracks of one
+Its body and its name's strip are `Desk::clip` of `Desk::hue` — the colour the mixer's band
+wears, so a track has one colour everywhere; in a light theme, at the depth of the theme's own
+hues (`Desk::deep`), where the approved clips are. A kit split over neighbouring tracks of one
 colour steps its lanes' lightness. The name is as typed, 11 pt, kept on screen. **Muted** — the
 clip, its track, or by another's solo — it keeps 30 % of its hue; only its own mute has the
 speaker. Every clip names itself: round 37's rule that hid a name the clip above already said
@@ -108,7 +110,8 @@ never a track's own height, which is the song's.
   words at 4.5:1 and marks at 3:1 on the headers at each *Track colour* and touch, the badges
   and their letters, the meter, the clips (a kit's lanes, muted, silenced, at each *Clip
   colour*), the automation's curve, the drag's line; a lit button is never hidden; a header's
-  parts never meet, at every height and width.
+  parts never meet, at every height and width; the approved clips' colours, from the colours
+  board 4 is dressed in, within two levels a channel in Calm, Night and Paper.
 - `arrangement_look.rs`, `arrangement_calm_grid.rs`, `arrangement_calm_notes.rs`: the old
   settings file; the phrases through sections and metres; the notes inside their clip.
 - `tests/arrange_look_e2e.rs`, through `CantusApp::assemble`: *Track colour* on the headers,

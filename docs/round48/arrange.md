@@ -94,3 +94,43 @@ bar the clip lands on, so its clip is seen; the window's differ in the CPU and m
 `slate_window_golden`: the arrangement's and the piano roll's windows, 183 235 pixels in Night
 (19.88 %) and 186 464 in Paper (20.23 %), all inside the arrangement's pane (x 0–999, y 100–331);
 blessed once, on the tree with `desk` merged. The mixer's did not move.
+
+## What it costs
+
+`tests/arrange_frame.rs`, both dresses timed in turns in one test: ten tracks, calm 0.54 ms
+against classic's 0.60 (0.91×); two hundred, 1.86 against 2.02 (0.92×). Playing changes nothing
+of the lanes but the playhead and the levels.
+
+## Tests
+
+New: `views/arrangement_calm_tests.rs` (six, the presets' contrast among them: headers at each
+*Track colour* and touch, badges, meter, clips and muted clips at each *Clip colour*, the
+automation's line, the drag's line, the pills), units in `arrangement_look.rs`,
+`arrangement_calm_grid.rs` and `arrangement_calm_notes.rs`, `tests/arrange_look_e2e.rs` (eight,
+through `CantusApp::assemble`), `tests/arrange_frame.rs` (two), four rows in
+`appearance_settings_e2e`.
+
+Of the tests there were, none of a gesture was touched. Changed:
+
+- `el_views_e2e` (a clip's strip, playing light and hatch) and `app_flows` (a clip's state in
+  words): they measure round 47's drawing and now ask for Classic. The calm dress's states have
+  their own (`a_muted_clip_steps_back_and_says_whose_mute_it_is`).
+- `arrangement_legibility` measures Classic's grid and clips; the calm ones have theirs.
+- `owner_look_e2e` (*Clip colour*): runs in both dresses.
+- `appearance_settings_e2e`: up to 80 turns of the wheel to find a row, for 40; the page is
+  longer.
+- `slate_window_golden`: blessed (above).
+
+## Found and not touched
+
+- The header's meter reads the track's own level, not its strip's, as round 47's did.
+- *Row height* is the base that Ctrl+Alt+wheel moves; a track's own height (its menu's) is the
+  song's, and stays.
+- An automation lane's header says the parameter and the device («Corte · Calor»), not the
+  track it drives as the board's does («Pad › Corte»): it lies under that track.
+- The phrase's lift is faint in Paper, as the board's.
+
+## For the owner's eyes
+
+The «Ronda 48 — el arreglo en calma» item of `docs/beta-checklist.md`: the screen at his scale,
+the row height, thin or wide meters, whether the icon and the monitor key are missed at rest.

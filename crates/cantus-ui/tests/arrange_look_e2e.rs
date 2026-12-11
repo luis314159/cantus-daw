@@ -298,6 +298,65 @@ fn a_linked_clip_s_chain_chooses_its_copies() {
     assert_eq!(r.app.clip_selection().len(), 3, "every copy");
 }
 
+/// A muted clip keeps its place, its name and a little of its colour, and carries the
+/// speaker; a muted track's clips lose theirs the same way and leave the speaker to its
+/// header's M. Round 47's dress says it with a hatch (`el_views_e2e`).
+#[test]
+fn a_muted_clip_steps_back_and_says_whose_mute_it_is() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let lead = 5;
+    let (t, c) = {
+        let t = &r.app.project().tracks[lead];
+        (t.id, t.clips[0].id)
+    };
+    let inks = {
+        let d = desk_tokens::of(&Style::current().t);
+        d.clip(mark(r.app.project().tracks[lead].color), 0, None)
+    };
+    // The strip's ground after the name, and the pixels of a speaker at its end.
+    let strip = |r: &Rig| {
+        let geo = r.app.arrangement.geometry().expect("drawn");
+        let clip = r.app.project().track(t).unwrap().clip(c).unwrap();
+        let right = geo.x(clip.end().as_beats_f64() as f32);
+        let y = geo.rows[lead].top + 8.0;
+        let ground = pixel(r, pos2(right - 40.0, y));
+        let drawn = (0..14)
+            .flat_map(|x| (-4..=4).map(move |dy| (x as f32, dy as f32)))
+            .filter(|(x, dy)| !near(pixel(r, pos2(right - 4.0 - x, y + dy)), ground))
+            .count();
+        (ground, drawn)
+    };
+    r.hover(pos2(2.0, 2.0));
+    let (ground, drawn) = strip(&r);
+    assert!(near(ground, inks.muted_name), "muted: {ground:?}");
+    assert!(drawn > 10, "the speaker: {drawn}");
+    assert!(r.app.exec(cantus_core::Command::SetClipMute {
+        track: t,
+        clip: c,
+        muted: false,
+    }));
+    r.idle(2);
+    let (ground, drawn) = strip(&r);
+    assert!(near(ground, inks.name), "sounding: {ground:?}");
+    assert_eq!(drawn, 0, "no speaker");
+    assert!(r
+        .app
+        .exec(cantus_core::Command::SetTrackMute { id: t, muted: true }));
+    r.idle(2);
+    let (ground, drawn) = strip(&r);
+    assert!(near(ground, inks.muted_name), "its track muted: {ground:?}");
+    assert_eq!(drawn, 0, "the header says it");
+    let at = strip_of(&r, lead, 0);
+    assert!(
+        r.texts.iter().any(|t| t.text.trim() == "Lead"
+            && t.rect.left() >= at.x
+            && (t.rect.center().y - at.y).abs() < 8.0),
+        "its name stays"
+    );
+}
+
 /// A comped vocal says which comp plays and of how many takes it is made; a click there
 /// opens the comps' menu, and *New comp* makes one.
 #[test]
