@@ -353,6 +353,7 @@ fn live(on: bool, pitch: u8) -> Msg {
         ordinal: 0,
         live: true,
         tech: None, // r42:strings-rec
+        step: None, // r48:motor
     }
 }
 

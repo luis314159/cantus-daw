@@ -188,7 +188,11 @@ fn a_fine_pitch_is_its_cents() {
             offline(&song(inst, &[(0.0, 1.0, 58)]), 256),
         )
     };
-    let (a, b) = up(InstrumentSpec::Firmus(Default::default()));
+    // (Its filter follows the key, as it does under a bend: kept still here.)
+    let (a, b) = up(InstrumentSpec::Firmus(FirmusParams {
+        key_track: 0.0,
+        ..Default::default()
+    }));
     assert_null(&a, &b, 0.0, "Firmus");
     let (a, b) = up(exemplar());
     assert_null(&a, &b, 1e-5, "Exemplar");

@@ -533,6 +533,7 @@ impl InstrumentUnit for Unit {
             seed: self.seed,
             pending: self.pending,
             n_pending: self.n_pending,
+            next: self.next, // r48:motor
             own_room: self.own_room.clone(),
             rooms: self.rooms,
             room_on: self.room_on,

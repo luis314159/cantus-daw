@@ -181,7 +181,7 @@ pub fn note_json(map: &TempoMap, clip: &Clip, n: &Note) -> Value {
     if let Some(s) = n.step {
         for p in cantus_core::note_step::StepProp::ALL {
             if s.get(p) != p.rest() {
-                v[super::tools_notes::step_field(p)] = json!(s.get(p));
+                v[super::notes::step_field(p)] = json!(s.get(p));
             }
         }
     }

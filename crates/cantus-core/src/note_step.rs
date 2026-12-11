@@ -280,11 +280,12 @@ pub fn strikes(
     step: Option<NoteStep>,
     length: Ticks,
 ) -> impl Iterator<Item = (usize, Ticks, Ticks)> {
+    // (No more strikes than it has ticks.)
     let n = step.map_or(1, |s| i64::from(s.repeat.clamp(1, MAX_REPEAT)));
+    let n = n.min(length.0.max(1));
     let at = move |k: i64| length.0 * k / n;
     (0..n)
         .map(move |k| (k as usize, Ticks(at(k)), Ticks(at(k + 1) - at(k))))
-        .filter(move |(k, _, len)| *k == 0 || len.0 > 0)
 }
 
 /// Strike `k`'s voice tag: the note's own for the first, its own drawn from it for the rest.
