@@ -161,7 +161,7 @@ fn a_notes_pan_stands_its_voice_where_it_says() {
         let x = offline(&p, 256);
         let of = |beat: f64| {
             let (l, r) = sides(&x, beat, beat + 0.5);
-            10.0 * ((l + 1e-12) / (r + 1e-12)).log10()
+            10.0 * cantus_dsp::math::log10((l + 1e-12) / (r + 1e-12))
         };
         let (left, mid, right) = (of(0.0), of(2.0), of(4.0));
         assert!(

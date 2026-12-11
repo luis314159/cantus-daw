@@ -494,6 +494,15 @@ pub(in crate::views::piano_roll) fn cells(
                 let _ = text::paint(b, hint, &tx, s.tk());
             }
         }
+        // r48:motor — a step's row has its name here, clear of its stems.
+        if matches!(rr.row, lanes::LaneRow::Step(_)) && rr.cell.height() >= s.s(26.0) {
+            let words = lanes::row_name(rr.row, false);
+            let tx = Text::new(&words, Role::Control, t.text)
+                .caps(false)
+                .align(Align2::LEFT_CENTER)
+                .policy(Policy::Elide(Elide::End));
+            let _ = text::paint(b, parts.name, &tx, s.tk());
+        }
         lanes::cell_keys(b, v, rr.row, &parts, s);
         if let lanes::LaneRow::Ctl(k) = rr.row {
             if lanes::is_hat(k) {

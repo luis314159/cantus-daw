@@ -249,7 +249,7 @@ pub fn lane_name(kind: LaneKind) -> String {
     }
 }
 
-fn row_name(row: LaneRow, kit: bool) -> String {
+pub(super) fn row_name(row: LaneRow, kit: bool) -> String {
     match row {
         LaneRow::Ctl(k) if kit && is_hat(k) => t("drummer.hat.lane"), // r47:drummer
         LaneRow::Velocity => t("pianoroll.velocity"),
@@ -792,7 +792,10 @@ pub fn paint_name(b: &mut Brush, row: LaneRow, body: Rect, kit: bool, calm: bool
     let t = &s.t;
     let words = row_name(row, kit); // r47:drummer: a kit's hi-hat openness
     if calm {
-        super::calm::notes::caption(b, &words, body, s); // r48:drum
+        // r48:motor: a step's row has its name in the cell beside.
+        if !matches!(row, LaneRow::Step(_)) {
+            super::calm::notes::caption(b, &words, body, s); // r48:drum
+        }
         return;
     }
     let tx = Text::new(&words, Role::Micro, t.text).align(Align2::LEFT_CENTER);
