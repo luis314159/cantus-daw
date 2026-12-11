@@ -308,9 +308,15 @@ pub(super) fn bars(
             let small = s.tk() * 10.0 / 11.0;
             let tw = text::measure(b.ctx(), &tx, small).x;
             let left = bar.right() + s.s(2.0);
-            let y = (base - s.s(1.0))
-                .min(bar.top() + s.s(12.0))
-                .max(lane.top() + s.s(14.0));
+            let y = if kind.centred() {
+                // On its own side of the middle line.
+                let under = if value < 0 { 12.0 } else { -1.0 };
+                foot + s.s(under)
+            } else {
+                (base - s.s(1.0))
+                    .min(bar.top() + s.s(12.0))
+                    .max(lane.top() + s.s(14.0))
+            };
             let r = Rect::from_min_max(pos2(left, y - s.s(12.0)), pos2(left + tw + 1.0, y));
             if held && !room {
                 // Over the next bar: on the lane's own ground.

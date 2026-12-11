@@ -37,6 +37,23 @@
 - A note's **expression curve began off its note** on a humanised or swung drum row (ADR 0080 with
   ADR 0183): compiled at the written tick. Fixed; songs without one are unchanged.
 
+## What ran, on Windows
+
+| Where | What | Result |
+|---|---|---|
+| `cantus-core` | `--lib`; the undo fuzz's `note_steps` | 766; 1 |
+| `cantus-project` | `--lib`, `step_file`, `drummer_file`, MIDI and DAWproject files | all green |
+| `cantus-dsp` | `--lib`, Pulsus, Firmus, Exemplar and Tympanum | all green |
+| `cantus-engine` | `--lib`; `note_step` (13), `rt_memory`, MPE, note effects, drummer, null tests, the instruments' contract, modulators, linked clips | all green |
+| `cantus-ai` | `tools_step`, `tools_tuning` | all green |
+| `cantus-ui` | `--lib` 793; `note_step_e2e` 6, the rack's, the grid's, the drummer's, the roll's and the kit's own | all green |
+| Workspace | `cargo check --all-targets` | green |
+
+Not run: the whole suite; Linux; a real plug-in, controller or sound card (`docs/beta-checklist.md`,
+Ronda 48).
+
 ## Pictures
 
-`motor/lane-{chance,pan,repeat,fine}-{calm,night,paper}-es.png`: the bass's lane and the harp's.
+`motor/board-lane-{chance,repeat,pan,fine}-{calm,night,paper}-es.png`: the bass's lane and the
+harp's, open on the four. `motor/board-2x-calm-es.png`: one of them at twice the size.
+`motor/roll-calm-es.png` and `motor/grid-calm-es.png`: the piano roll's rows and the drum grid's.

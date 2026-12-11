@@ -12,7 +12,8 @@
 //! steps in their channels' colours; `--lane`: the bass's lane open; `--hover=x,y`: the
 //! pointer there; `--stepped`: the chords shown as steps; `--steps=chance|repeat|pan|fine`
 //! (r48:motor, ADR 0188): some of the bass's and the harp's steps with each of the four,
-//! their two lanes on that one.
+//! their two lanes on that one. Cases `roll` and `grid`: the harp's notes, the kit's, in
+//! their own editor with a row of each of the four.
 
 use cantus_core::note_step::{NoteStep, StepProp};
 use cantus_core::play_profile::{tech, NoteTech, Tech, TechId};
@@ -188,6 +189,14 @@ fn with_steps(p: &mut Project) {
         put(&mut p.tracks[4], s, Pan, [-60, 40, -30, 80][i % 4]);
         put(&mut p.tracks[4], s, Fine, [0, 8, -15, 25][i % 4]);
     }
+    for (s, prop, v) in [
+        (11, Chance, 40),
+        (13, Repeat, 2),
+        (5, Pan, -50),
+        (9, Fine, 40),
+    ] {
+        put(&mut p.tracks[0], s, prop, v);
+    }
     put(&mut p.tracks[4], 7, Chance, 50);
     put(&mut p.tracks[4], 13, Repeat, 4);
 }
@@ -249,9 +258,20 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
     app.attach(&ctx);
     studio::studio(&mut app, 256);
     app.show_central(CentralView::ChannelRack);
+    // r48:motor — the harp's notes, or the kit's, in their own editor with the four rows.
+    let roll = matches!(case, "roll" | "grid");
+    if roll {
+        app.piano_roll.lanes.step = [true; 4];
+        app.piano_roll.vel_h = 300.0;
+        app.show_central(CentralView::PianoRoll);
+    }
     if !whole {
         let (t, c) = {
-            let t = &app.project().tracks[1];
+            let t = &app.project().tracks[match case {
+                "roll" => 4,
+                "grid" => 0,
+                _ => 1,
+            }];
             (t.id, t.clips[0].id)
         };
         app.select_clip(t, c);
@@ -303,6 +323,7 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
         "window" => (1920.0, 1080.0),
         "long" => (900.0, 460.0),
         "settings" => (900.0, 5200.0),
+        "roll" | "grid" => (900.0, 640.0),
         _ => (701.0, 420.0),
     });
     let points = egui::vec2(w / look.zoom, h / look.zoom);
@@ -332,6 +353,8 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
                 .show(root, |ui| {
                     if case == "settings" {
                         views::workspace_settings::appearance_page(&mut app, ui);
+                    } else if roll {
+                        views::piano_roll::show(&mut app, ui);
                     } else {
                         views::channel_rack::show(&mut app, ui);
                     }
