@@ -444,7 +444,10 @@ fn a_settings_field_this_build_cannot_read_keeps_the_others() {
     // artist written beside it is still there.
     let mut kept = cantus_export::ExportSettings::default();
     kept.tags.artist = "Coro".into();
-    assert_eq!(back.export, kept, "the unknown field's default, and no other");
+    assert_eq!(
+        back.export, kept,
+        "the unknown field's default, and no other"
+    );
     assert_eq!(
         back.autosave_seconds, 420,
         "and the other fields are the user's"
