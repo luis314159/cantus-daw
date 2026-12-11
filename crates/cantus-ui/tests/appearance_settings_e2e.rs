@@ -12,7 +12,10 @@
 
 mod paths_rig;
 
-use cantus_ui::views::workspace_settings::{self, SettingsPage};
+use cantus_ui::views::{
+    self,
+    workspace_settings::{self, SettingsPage},
+};
 use egui::Rect;
 use paths_rig::*;
 
@@ -82,6 +85,19 @@ fn rows() -> Vec<Row> {
             choices: 4,
             distinct: 4,
             probe: |r| r.app.settings.roll.drum_note_colours.to_string(),
+        },
+        // r48:rack (ADR 0187) — the channel rack's rows and its lit steps' colour.
+        Row {
+            label: "rack_look.rows",
+            choices: 2,
+            distinct: 2,
+            probe: |r| format!("{:?}", views::channel_rack::look::of(&r.app).rows),
+        },
+        Row {
+            label: "rack_look.steps",
+            choices: 2,
+            distinct: 2,
+            probe: |r| format!("{:?}", views::channel_rack::look::of(&r.app).steps),
         },
         Row {
             label: "owner_look.maximise",

@@ -127,6 +127,14 @@ colours! {
         lane_base "rack.lane_base",
         lane_low "rack.lane_low",
         hit_base "rack.hit_base",
+        // r48:rack — the chosen row's ground (the panel, lifted), a bar's line, a silent
+        // note or hit on a row; a lane's full bar, its words and its values.
+        rack_selected "rack.row.selected",
+        rack_bar "rack.bar_line",
+        note_muted "rack.note_muted",
+        lane_full "rack.lane_full",
+        lane_ink "rack.lane_ink",
+        lane_text "rack.lane_text",
         key_plain_top "rack.key.plain.top",
         key_plain_foot "rack.key.plain.foot",
         key_plain_sub "rack.key.plain.sub",
@@ -186,6 +194,14 @@ colours! {
         /// The off steps of the even beats.
         beat "rack.beat",
         band "rack.band",
+        /// r48:rack — a note or a hit on a row (3:1 on every ground a row has), the line a
+        /// kit's hits stand on.
+        note_row "rack.note",
+        rack_base "rack.base",
+        /// r48:rack — a lit step in its channel's colour, its top edge; a silent one.
+        step_lit "rack.step_channel.lit",
+        step_edge "rack.step_channel.edge",
+        step_muted "rack.step_channel.muted",
         clip_body "clip.body",
         clip_name "clip.name",
         clip_ink "clip.ink",
@@ -643,6 +659,21 @@ impl Plain {
             fit(l, rc, rh)
         };
         let (kt, kf, ks) = (plain_key(TOP), plain_key(FOOT), plain_key(SUB));
+        // r48:rack — the chosen row: the panel's own colour, lifted past a hovered row's on a
+        // dark theme and sunk as far on a light one; no blue in it (the owner's rule for
+        // what is selected).
+        let rack_selected = {
+            let [l, c, h] = oklch(row);
+            let hover = oklch(i.strip)[0];
+            if dark {
+                let tinted = oklch(selected(i, row))[0];
+                fit(tinted.max(hover + 0.045).max(l + 0.06), c, h)
+            } else {
+                fit((hover - 0.03).min(l - 0.045), c, h)
+            }
+        };
+        let playing = mix(row, i.accent, 0.06);
+        let rows = [row, i.strip, rack_selected, playing];
         // The arrangement.
         let muted = mix(i.lane, i.disabled, i.pick(0.16, 0.10));
         let muted_name = mix(i.lane, i.disabled, i.pick(0.30, 0.22));
@@ -704,7 +735,18 @@ impl Plain {
             rack_tree: mix(row, i.dim, 0.45),
             step_lit: slit,
             step_edge: if dark { i.even_lit } else { lits[0] },
-            playing: mix(row, i.accent, 0.06),
+            playing,
+            rack_selected,
+            rack_bar: mix(row, i.dim, 0.22),
+            note_muted: ensure(
+                ensure(i.disabled, &[muted], 3.0, i.extreme()),
+                &rows,
+                3.0,
+                i.extreme(),
+            ),
+            lane_full: ensure(slit, &[lane], 3.0, i.extreme()),
+            lane_ink: ensure(i.dim, &[lane], 4.5, i.extreme()),
+            lane_text: ensure(i.text, &[lane], 4.5, i.extreme()),
             lane,
             lane_base: toward(mix(lane, i.dim, 0.35), &[lane], 1.5, i.dim),
             lane_low: ensure(mix(slit, lane, 0.35), &[lane], 3.0, i.extreme()),
@@ -763,6 +805,11 @@ impl Track {
             3.0,
             i.extreme(),
         );
+        // r48:rack — its notes on a row of the rack, and its lit steps.
+        let band = mix(i.panel, beat, 0.45);
+        let rows = [i.panel, i.strip, p.rack_selected, p.playing, band];
+        let note_row = ensure(note, &rows, 3.0, i.extreme());
+        let step_lit = ensure(note, &[i.odd, beat], 3.0, i.extreme());
         let muted_body = mix(p.clip_muted_body, body, 0.30);
         let muted_name = mix(p.clip_muted_name, name, 0.30);
         Track {
@@ -791,7 +838,12 @@ impl Track {
             key_sub18: k[SUB18],
             key_sub18_ink: key(&[k[SUB18]]),
             beat,
-            band: mix(i.panel, beat, 0.45),
+            band,
+            note_row,
+            rack_base: mix(i.panel, hue, 0.18),
+            step_lit,
+            step_edge: mix(step_lit, if i.dark { WHITE } else { BLACK }, 0.30),
+            step_muted: ensure(i.disabled, &[i.odd, beat], 3.0, i.extreme()),
             clip_body: body,
             clip_name: name,
             clip_ink: i.ink_on(name),
@@ -816,7 +868,11 @@ pub struct Desk {
     tracks: RefCell<Vec<(Color32, Track)>>,
     faces: RefCell<Vec<(FaceKey, Face)>>,
     bands: RefCell<Vec<(Color32, (Color32, Color32))>>,
+    keys: RefCell<Vec<(KeyKey, KeyFace)>>, // r48:rack
 }
+
+/// What a [`KeyFace`] is kept by. // r48:rack
+type KeyKey = (Color32, TrackColour, bool, Touch);
 
 /// What a [`Face`] is kept by.
 type FaceKey = (Option<Color32>, TrackColour, Touch);
@@ -878,6 +934,7 @@ impl Desk {
             tracks: RefCell::new(Vec::new()),
             faces: RefCell::new(Vec::new()),
             bands: RefCell::new(Vec::new()),
+            keys: RefCell::new(Vec::new()), // r48:rack
         }
     }
 
@@ -999,8 +1056,64 @@ impl Desk {
     /// colour `hue`, under the user's *Track colour* as `level` says. **The rack's only use
     /// of that choice** — the rows stay plain (ADR 0184 §5; the owner may change it).
     pub fn key(&self, hue: Color32, level: TrackColour, pad: bool, selected: bool) -> KeyFace {
+        let touch = if selected {
+            Touch::Selected
+        } else {
+            Touch::Rest
+        };
+        self.key_at(hue, level, pad, touch)
+    }
+
+    /// r48:rack — [`Desk::key`] as it is met (under the pointer, its face a little
+    /// lighter; chosen, lighter still), kept.
+    pub fn key_at(&self, hue: Color32, level: TrackColour, pad: bool, touch: Touch) -> KeyFace {
+        let key = (hue, level, pad, touch);
+        let kept = {
+            let v = self.keys.borrow();
+            v.iter().find(|(k, _)| *k == key).map(|(_, f)| *f)
+        };
+        if let Some(f) = kept {
+            return f;
+        }
+        let f = self.make_key(hue, level, pad, touch);
+        let mut v = self.keys.borrow_mut();
+        if v.len() >= 256 {
+            v.clear();
+        }
+        v.push((key, f));
+        f
+    }
+
+    fn make_key(&self, hue: Color32, level: TrackColour, pad: bool, touch: Touch) -> KeyFace {
         let t = self.track(hue);
-        let k = |top, foot, ink| KeyFace { top, foot, ink };
+        let i = &self.from;
+        let selected = touch == Touch::Selected;
+        // Lit from above: its face falls from a little light to a little shade, and its
+        // words read 4.5:1 on all of it.
+        let k = |top: Color32, foot, ink| {
+            let top = if touch == Touch::Hover {
+                mix(top, WHITE, 0.05)
+            } else {
+                top
+            };
+            let high = mix(top, WHITE, 0.045);
+            let low = mix(top, BLACK, i.pick(0.12, 0.08));
+            let ink = ensure(ink, &[high, low], 4.5, i.extreme());
+            let away = if super::color::luminance(ink) > super::color::luminance(top) {
+                WHITE
+            } else {
+                BLACK
+            };
+            KeyFace {
+                top,
+                foot,
+                ink,
+                high,
+                low,
+                shine: mix(top, WHITE, i.pick(0.10, 0.22)),
+                quiet: ensure(mix(ink, top, 0.25), &[high, low], 4.5, away),
+            }
+        };
         match (level, pad, selected) {
             (TrackColour::Band, pad, selected) => {
                 let top = if pad {
@@ -1058,6 +1171,12 @@ pub struct KeyFace {
     pub top: Color32,
     pub foot: Color32,
     pub ink: Color32,
+    /// r48:rack — the face's light at its top and its shade at its foot, the line its top
+    /// edge catches, and its quieter words.
+    pub high: Color32,
+    pub low: Color32,
+    pub shine: Color32,
+    pub quiet: Color32,
 }
 
 /// The user's *Track colour* («Color de pista», Settings ▸ Appearance; the owner,

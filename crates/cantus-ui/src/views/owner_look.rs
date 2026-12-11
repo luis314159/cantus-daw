@@ -162,6 +162,8 @@ pub struct LookSettings {
     /// The desk's choices (round 48, ADR 0184): *Track colour*. // r48:desk
     #[serde(default = "super::owner_look_desk::DeskLook::before")]
     pub desk: super::owner_look_desk::DeskLook, // r48:desk
+    /// The channel rack's rows and its steps' colour (round 48, ADR 0187). // r48:rack
+    pub rack: super::channel_rack::look::RackLook, // r48:rack
 }
 
 impl Default for LookSettings {
@@ -180,6 +182,7 @@ impl Default for LookSettings {
             knobs_light: KnobChoice::LIGHT_DEFAULT,
             knobs_dark: KnobChoice::DARK_DEFAULT,
             desk: Default::default(), // r48:desk
+            rack: Default::default(), // r48:rack
         }
     }
 }
@@ -332,6 +335,7 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
         next.set_knobs(dark, kc); // r45:looks
     }
     super::owner_look_desk::settings_rows(&look, &mut next, ui); // r48:desk
+    super::channel_rack::look::settings_rows(&look, &mut next, ui); // r48:rack
     if let Some(i) = choice(
         ui,
         "owner_look.clock",
@@ -515,6 +519,7 @@ mod tests {
                     line: LightLine::Fine1,
                 },
                 desk: Default::default(), // r48:desk
+                rack: Default::default(), // r48:rack
             })
             .unwrap(),
         )
