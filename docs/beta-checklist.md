@@ -1691,6 +1691,30 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   bien en tu música solo lo dice tu oído. Prueba *Guardar…* un preset, cierra Cantus, ábrelo:
   debe seguir en la lista.
 
+### Ronda 48 — el arreglo en calma: cabeceras, clips y rejilla (ADR 0186) <!-- r48:arrange -->
+
+- [ ] **Al lado de la lámina.** Abre una canción tuya y compara el arreglo con
+  `docs/round48/arrange/board-calm.png` (la lámina aprobada a la izquierda, la app a la derecha).
+  ¿Se ve igual de sereno en tu pantalla, a tu escala, en Calma, Noche y Paper? Las diferencias a
+  propósito están en `docs/round48/arrange.md`.
+- [ ] **Los botones de una pista.** Pasa el ratón por una cabecera: aparecen M, S, el punto de
+  grabar y la curva de automatización. Pulsa M: se enciende donde has pulsado, y al quitar el
+  ratón solo queda esa. Prueba las otras dos opciones de Ajustes ▸ Apariencia ▸ *Botones de
+  pista*. El icono del instrumento (para cambiarlo) y el altavoz de escucha salen también al
+  pasar el ratón: ¿los echas de menos en reposo?
+- [ ] **Sonando.** Reproduce: cada pista que suena lleva un medidor fino a la derecha de su
+  cabecera; las silenciadas, nada. Sube una pista hasta que pase de 0 dB: queda una marca roja
+  arriba del medidor hasta que haces clic en ella. ¿Finos o anchos (*Medidores en cabecera*)?
+- [ ] **Una voz tuya con tomas.** Con un comp hecho: el clip dice «Voz · Comp A · 3 de 5 tomas»;
+  un clic ahí abre el menú de los comps. Con fundidos, ganancia o warp, ¿se ve lo que le hiciste
+  sin que moleste? Pasa el ratón por encima: aparecen los tiradores.
+- [ ] **Arrastrar.** Mueve un clip dos compases: la regla debe decir dónde cae y cuánto se ha
+  movido, y quedar el hueco punteado. Con el ratón en el nombre de un clip enlazado se subrayan
+  sus copias y dice cuántas son; Ctrl+clic en la cadena las elige todas.
+- [ ] **El alto de fila.** Ajustes ▸ Apariencia ▸ *Alto de fila*: 44 (por defecto) o 56. ¿Cuál es el
+  tuyo? **Por qué todo esto**: el contraste está medido en los 29 temas y los gestos probados con
+  un ratón simulado; si se trabaja mejor así solo lo dices tú.
+
 ### Ronda 48 — la rejilla de batería serena y el color de sus notas (ADR 0185) <!-- r48:drum -->
 
 - [ ] **Al lado de la lámina.** Abre un clip de una pista de Tympanum y compáralo con

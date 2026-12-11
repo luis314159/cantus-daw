@@ -114,6 +114,12 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
             app.arrangement.scroll_y = 4.0 * 56.0;
         }
         "drag" => {
+            // The board's: one copy after it, and where it lands is free.
+            let (t, gone, _) = at(&app, 8, 1);
+            app.exec(cantus_core::Command::RemoveClip {
+                track: t,
+                clip: gone,
+            });
             let (t, c, start) = at(&app, 8, 0);
             app.select_clip(t, c);
             app.arrangement.shoot_move((t, c), start, Ticks::beats(8));

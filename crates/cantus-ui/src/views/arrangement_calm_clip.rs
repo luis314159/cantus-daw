@@ -127,11 +127,11 @@ pub fn chrome(
     named: bool,
     linked: bool,
     look: &ClipLook,
+    c: &Inks,
     s: &Style,
 ) -> Drawn {
     b.register(body, "clip", TOKENS, &[]);
     let k = s.k;
-    let c = inks(look, s);
     let body = b.snap_rect(body);
     let r = (CORNER * k).min(body.width() * 0.5);
     let strip = strip_h(body, k);
@@ -160,16 +160,13 @@ pub fn chrome(
     let line = if strip > 0.0 {
         Rect::from_min_max(body.min, pos2(body.right(), body.top() + strip))
     } else {
-        Rect::from_center_size(
-            body.center(),
-            vec2(body.width(), body.height().min(16.0 * k)),
-        )
+        body
     };
+    // (A short lane's words are as large as they fit it, or hidden.)
+    let fit = super::super::paint::label_fit(strip > 0.0, body.height(), look.label_row);
     let words = !look.renaming
         && body.width() >= 14.0 * k
-        && (strip > 0.0
-            || (line.height() >= 11.0 * k
-                && (look.selected || (look.near && shown_w >= 80.0 * k))));
+        && (strip > 0.0 || look.selected || (look.near && shown_w >= 80.0 * k));
     let mut out = Drawn {
         inner: Rect::from_min_max(
             pos2(body.left(), body.top() + strip + ABOVE * k),
@@ -181,9 +178,9 @@ pub fn chrome(
     if look.auto {
         out.inner.max.y = body.bottom() - 2.0 * k;
     }
-    if !words {
+    let (true, Some(fit)) = (words, fit) else {
         return out;
-    }
+    };
     let ink = if strip > 0.0 {
         c.ink
     } else {
@@ -214,7 +211,7 @@ pub fn chrome(
         room,
         name,
         W::SemiBold,
-        11.0,
+        11.0 * fit,
         ink,
         Align2::LEFT_CENTER,
         s,
@@ -235,8 +232,8 @@ pub fn chrome(
 
 /// A chain of two links, 10 × 6.
 fn chain_mark(b: &mut Brush, r: Rect, ink: Color32) {
-    let w = r.width() * 0.60;
-    let h = r.height() * 0.72;
+    let w = r.width() * 0.56;
+    let h = r.height() * 0.62;
     let one = vec2(w, h);
     let line = (r.width() * 0.11).max(b.px());
     for c in [
@@ -418,7 +415,7 @@ pub fn comp_name(
         x = at.right() - 1.0 * k;
     }
     let chip = Rect::from_min_max(room.min, pos2(x, room.bottom()));
-    let rest = Rect::from_min_max(pos2(x, room.top()), room.max);
+    let rest = Rect::from_min_max(pos2(x + 3.0 * k, room.top()), room.max);
     if rest.width() > 20.0 * k {
         let _ = say(b, rest, takes, W::SemiBold, 11.0, c.ink, l, s);
     }
@@ -540,7 +537,7 @@ pub fn sample(b: &mut Brush, lane: Rect, track: &cantus_core::Track, s: &Style) 
     let k = s.k;
     let body = Rect::from_min_max(
         pos2(lane.left() + k, lane.top() + k),
-        pos2(lane.right() + 12.0 * k, lane.bottom() - k),
+        pos2(lane.right() + 4.0 * k, lane.bottom() - k),
     );
     let colour = crate::theme::track_color(track.color);
     let tint = crate::views::clips_chrome::Tints::default().of(colour, s);
@@ -551,7 +548,18 @@ pub fn sample(b: &mut Brush, lane: Rect, track: &cantus_core::Track, s: &Style) 
         ..ClipLook::plain(tint, mark)
     };
     let inner = if super::super::look::calm() {
-        chrome(b, body, lane, &track.name, true, false, &look, s).inner
+        chrome(
+            b,
+            body,
+            lane,
+            &track.name,
+            true,
+            false,
+            &look,
+            &inks(&look, s),
+            s,
+        )
+        .inner
     } else {
         super::super::paint::clip_chrome(b, body, lane, &track.name, None, look, s)
     };

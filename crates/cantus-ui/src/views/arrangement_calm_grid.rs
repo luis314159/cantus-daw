@@ -5,7 +5,7 @@
 
 use super::super::{ticks_to_beats, DragMode, TimelineGeometry};
 use crate::app::CantusApp;
-use crate::kit::color::mix;
+use crate::kit::color::{ensure_contrast, mix};
 use crate::kit::desk_tokens;
 use crate::kit::{Brush, Style};
 use cantus_core::{Project, Ticks};
@@ -49,7 +49,7 @@ pub fn inks(s: &Style) -> Inks {
         six: mix(ground, d.arr_beat, 0.55),
         strong: mix(t.grid_bar, t.text_dim, 0.30),
         foot: d.arr_beat,
-        snap: d.arr_snap,
+        snap: ensure_contrast(d.arr_snap, ground, 3.0),
         playhead: t.text,
     }
 }

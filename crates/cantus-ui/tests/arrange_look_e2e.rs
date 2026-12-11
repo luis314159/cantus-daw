@@ -34,7 +34,7 @@ fn song() -> cantus_core::Project {
 /// The board's song, the arrangement with room for its ten rows.
 fn rig(dir: &std::path::Path) -> Rig {
     let mut r = Rig::in_dir(dir, Some(song()));
-    r.app.workspace.hide(Pane::Mixer);
+    r.app.workspace.toggle_maximise(Pane::Arrangement);
     r.app.arrangement.px_per_beat = 18.5;
     r.idle(4);
     r

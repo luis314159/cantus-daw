@@ -8,7 +8,7 @@ use super::super::TimelineGeometry;
 use crate::kit::{Brush, Fill};
 use crate::views::ticks_to_beats;
 use cantus_core::Ticks;
-use egui::{pos2, Rect};
+use egui::{pos2, vec2, Rect};
 
 /// A clip of more notes than this draws them square: a song of one clip costs what it did.
 const ROUND_MOST: usize = 2_000;
@@ -146,11 +146,23 @@ pub fn midi(
             let top = b.snap(inner.top() + l.pad + l.per * place);
             let r = Rect::from_min_max(pos2(x0, top), pos2(x1, top + l.bar));
             if round {
-                b.rrect(r, l.bar * 0.5, Fill::Solid(m.ink));
+                bar(b, r, m.ink);
             } else {
                 b.rect(b.snap_rect(r), Fill::Solid(m.ink));
             }
         }
+    }
+}
+
+/// A bar with round ends, on the pixel grid: a pixel of it cut at each corner (two at
+/// 200 %, and so on) — two or three rects where a rounded rect's fans cost ten times that.
+fn bar(b: &mut Brush, r: Rect, ink: egui::Color32) {
+    let r = b.snap_rect(r);
+    let px = b.px();
+    let n = ((r.height() / px / 3.0).round() as usize).clamp(1, 4);
+    for i in 0..=n {
+        let cut = vec2(i as f32 * px, (n - i) as f32 * px);
+        b.rect(r.shrink2(cut), Fill::Solid(ink));
     }
 }
 

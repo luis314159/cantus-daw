@@ -36,7 +36,7 @@ place — with a 3-pt edge in the track's colour; chosen, it lifts its own colou
 «Input 1 · mono», «Comp A»); the sample rate is the project's and goes. The preset is the one
 this session set the instrument from: the project does not keep its name.
 
-Four places, measured from the header's right edge (77, 58, 38 and 18 points), hold M, S,
+Four places, measured from the header's right edge (73, 54, 35 and 16 points), hold M, S,
 record and automation. A lit one is a badge in its place, so it lights under the pointer that
 clicked it and two never collide; the others are glyphs under the pointer. `Track buttons`:
 *when on* (default), *on hover* (a lit one at rest is its coloured glyph), *always*. A state is

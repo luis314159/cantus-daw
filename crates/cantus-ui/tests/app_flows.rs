@@ -1605,8 +1605,12 @@ fn the_arrangement_renders_clips_with_their_state() {
         )),
         ..Default::default()
     };
-    let mut out = ctx.run_ui(input, |ui| {
-        egui::CentralPanel::default().show(ui, |ui| views::arrangement::show(&mut a, ui));
+    // r48:arrange — round 47's dress says it in words (ADR 0186; the calm one, with a speaker).
+    let classic = views::arrangement::look::CLASSIC;
+    let mut out = views::arrangement::look::with(classic, || {
+        ctx.run_ui(input, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| views::arrangement::show(&mut a, ui));
+        })
     });
     out.textures_delta.clear();
     let text = painted_text(&out.shapes);

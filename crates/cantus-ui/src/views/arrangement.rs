@@ -1360,7 +1360,14 @@ fn clips(
         let step = v.words.step.get(i).copied().unwrap_or(0);
         let kit = v.words.kit.get(i).copied().unwrap_or(false);
         let comped = calm && v.words.comp.get(i).is_some_and(Option::is_some);
-        for clip in &track.clips {
+        // r48:arrange — a clip riding a drag lies over the others of its track.
+        let rides = |c: &cantus_core::Clip| {
+            let r = (track.id, c.id);
+            calm && moving && v.preview(paint::is_selected(app, r), r).is_some()
+        };
+        let order = track.clips.iter().filter(|c| !rides(c));
+        let order = order.chain(track.clips.iter().filter(|c| rides(c)));
+        for clip in order {
             let r = (track.id, clip.id);
             let sel = paint::is_selected(app, r);
             let (dstart, dlen, drows) = v.preview(sel, r).unwrap_or((Ticks::ZERO, Ticks::ZERO, 0));
@@ -1527,9 +1534,10 @@ fn clips(
             });
             let name = paint::clip_label(scratch, &clip.name, clip.muted && !calm);
             // r48:arrange — the calm dress, or round 47's.
-            let drawn = if calm {
-                let named = !(comped && clip.comp && clip.lane == 0);
-                calm::clip::chrome(b, body, lanes, name, named, linked.is_some(), &look, s)
+            let worn = calm.then(|| calm::clip::inks(&look, s));
+            let drawn = if let Some(c) = worn.as_ref() {
+                let named = !(comped && clip.comp && clip.lane == 0) || rides(clip);
+                calm::clip::chrome(b, body, lanes, name, named, linked.is_some(), &look, c, s)
             } else {
                 calm::clip::Drawn {
                     inner: paint::clip_chrome(b, body, lanes, name, linked, look, s),
@@ -1623,7 +1631,7 @@ fn clips(
             if !clip.notes.is_empty() && inner.height() > 2.0 && inner.width() > 4.0 {
                 // r39:el-views — the content by zoom (des-views' rules,
                 // `arrangement_paint_clip.rs`).
-                let ink = paint::note_ink(&look, s);
+                let ink = worn.map_or_else(|| paint::note_ink(&look, s), |c| c.note);
                 let rev = app.bus.revision();
                 let sum = match scratch.summaries.get(&clip.id) {
                     Some(&(r, n, sum)) if r == rev && n == clip.notes.len() => sum,
@@ -1644,7 +1652,7 @@ fn clips(
                     right: inner.right().min(lanes.right()),
                     vis: (vis_l, vis_r),
                     ink,
-                    ground: paint::body_ground(&look, s),
+                    ground: worn.map_or_else(|| paint::body_ground(&look, s), |c| c.body),
                     drums: matches!(track.instrument, cantus_core::InstrumentSpec::Pulsus(_))
                         || (calm && kit), // r48:arrange
                     roles: clip_content::Roles::of(track.instrument.pulsus()), // r39:lo-rest
@@ -1673,13 +1681,12 @@ fn clips(
             // Repeat marks: a hairline where the content starts again.
             if let Some(period) = shown.period() {
                 let mut d = period;
-                let inks = calm.then(|| calm::clip::inks(&look, s)); // r48:arrange
                 while d < length {
                     let x = geo.x(ticks_to_beats(start + d));
                     if x > lanes.right() {
                         break;
                     }
-                    if let Some(inks) = inks.as_ref() {
+                    if let Some(inks) = worn.as_ref() {
                         if x >= lanes.left() {
                             calm::clip::seam(b, x, body, inks, s); // r48:arrange
                         }
@@ -1750,7 +1757,7 @@ fn clips(
             }
         }
         // r48:arrange — a comp says its name over its windows.
-        if comped && !moved {
+        if comped && !track.clips.iter().any(|c| c.comp && rides(c)) {
             let tint = scratch.tints.of(track_color, s);
             let hue = kit::color::track_mark(track_color, &s.t);
             let look = paint::ClipLook {

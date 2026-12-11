@@ -226,9 +226,9 @@ pub(super) fn paint_body(
     };
     // r39:lo-arrange — at the close zoom each point says its value (des-views: "688 Hz",
     // Medium 9, ink 2); the range is read once a clip.
-    let calm = super::look::calm(); // r48:arrange — the value is the pointer's to ask
-    let range = (!calm
-        && super::clip_content::Zoom::of(geo.px_per_beat) == super::clip_content::Zoom::Close)
+    let calm = super::look::calm(); // r48:arrange
+    let range = (super::clip_content::Zoom::of(geo.px_per_beat)
+        == super::clip_content::Zoom::Close)
         .then(|| cantus_core::automation::range::range_of(project, &auto.target))
         .flatten();
     if inner.height() < 4.0 || inner.width() < 2.0 {
@@ -287,7 +287,8 @@ pub(super) fn paint_body(
             .filter(|p| p.tick >= ca && p.tick < cb)
             .count()
             .max(1);
-        let met = !calm || lit || pointer.is_some_and(|p| body.contains(p)); // r48:arrange
+        // r48:arrange — a calm curve's points under the pointer, chosen, or close.
+        let met = !calm || lit || zoom == Zoom::Close || pointer.is_some_and(|p| body.contains(p));
         if met
             && zoom > Zoom::Far
             && inner.height() >= 16.0 * s.k
@@ -323,7 +324,7 @@ pub(super) fn paint_body(
                     last_label = value_label(b, &st.label, c, inner, last_label, s);
                 }
             }
-            if lit || near.is_some() || (zoom == Zoom::Close && !calm) {
+            if lit || near.is_some() || zoom == Zoom::Close {
                 for i in 0..auto.points.len().saturating_sub(1) {
                     let (p, q) = (auto.points[i], auto.points[i + 1]);
                     if p.tick < ca || q.tick > cb {

@@ -1,0 +1,55 @@
+# Round 48 — `arrange`: the calm arrangement (ADR 0186)
+
+Builder: `arrange` (branch `r48/arrange`, worktree `C:\projects\daw-r48\arrange`). No schema. The
+specification: board `5v2-arrangement`, ideas A1–A8 and B1–B5 of `design/desk-v2-ideas.md`.
+
+## What was built
+
+- **The calm dress**, the arrangement's default look: the headers, the clips, the notes, the
+  grid and the drag of the board. Round 47's is whole behind Settings ▸ Appearance ▸
+  *Arrangement* ▸ *Classic*. `views/arrangement_calm.rs` (headers), `_clip`, `_notes`, `_grid`,
+  `_words`; `views/arrangement_look.rs` (the choices).
+- **Four rows in Settings ▸ Appearance**, each choice drawn by the arrangement's own painters:
+  *Arrangement* (calm · classic), *Track buttons* (when on · on hover · always), *Header meters*
+  (thin · off · wide), *Row height* (24 · 32 · **44** · 56 · 64 · 96). In both languages; a
+  settings file from before opens calm.
+- *Track colour* (`desk`'s) on the headers: one accessor, the mixer's.
+
+## The gate: the board beside the app
+
+`arrange/board-{calm,night,paper}.png`: the board at the left, the app at the right, the ten rows
+of both at 1:1; `arrange/states.png`: the eight headers, the board's row and the three looks;
+`arrange/{drag,tall,hover}-*.png`. Before: `arrange/before/`.
+
+### Differences, and why
+
+| What | Board | App | Why |
+|---|---|---|---|
+| A track's colour | the theme's own hues (pastel violet, sky, rose) | the same a little deeper | a track's colour passes through the safe band every view gives it (`track_mark`, ADR 0103): the mixer, the rack and the arrangement wear one colour |
+| The ruler | the sections over the bar numbers | the numbers over the sections, the loop band and the gold numbers kept | no idea of the board's list changes it; their gestures (loop, selection, markers) live there |
+| The lifted phrase | bars 5–8 | bars 3–6 | the brief: counted from the sections' starts (*Estrofa* starts at bar 3); without sections, bars 5–8 |
+| The comp | one clip | its three windows, a bow at each seam | a comp is its windows in the model; they say one name and one gain together |
+| The automation's row | a track of its own | a lane under its track, as tall as a row | ADR 0027: automation lives in lanes |
+| «Tympanum · Kit» | instrument · preset | «Tympanum» until a preset is chosen in this session | the project does not keep the preset's name; inventing one would lie |
+| The playhead's cap | a 9 × 5 triangle | the app's pentagon, in the same ink, and a hollow one where play started | the cap is dragged |
+| Chord names | shown | not drawn | MOTOR |
+| The words' edges | Penpot's rasteriser | the app's | a little bolder there |
+| A hovered clip | no mark | round 39's edge light and loop corner | they are today's trim and loop gestures |
+
+## Where what a header showed went
+
+| Round 47's header | Calm |
+|---|---|
+| The capsule of M, S, record, automation | four places at 73, 54, 35 and 16 points from the edge; the click area 18–19 × 22 (was 18 × 16) |
+| The type's icon (a click swaps the instrument) | the same click, in the number's column; drawn under the pointer |
+| «…» (the menu) | the same click, left of M; drawn with the pointer on it. A right-click, as before |
+| The monitor key, the takes' disclosure | the same, at the second line's end; drawn under the pointer, or at rest where the input is always heard or the takes are open |
+| The armed track's input bar | the header's meter |
+| The level in words on a wide header | a tall row's (64, 96) line; the inspector |
+| A silenced track's amber mark on M | its name steps back, its meter is out, its clips at 30 % |
+| The tinted lane of the chosen track, of an armed one | the header's outline; its red dot |
+| «(muted)» after a clip's name, the hatch | the speaker (its own mute) and 30 % of its hue |
+| «×3» in a linked clip, the dashed copies | the chain; the copies underlined under the pointer, or while one is chosen; «3 copias enlazadas» on its strip |
+| «▸» before a clip's name | gone: a right-click, as before |
+| «Warp» in an audio clip's strip | under the pointer; at rest its markers' ticks |
+| The lit top of a playing clip | gone: playing redraws nothing but the playhead and the levels |

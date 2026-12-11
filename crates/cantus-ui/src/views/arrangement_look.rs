@@ -8,7 +8,7 @@
 use super::head::{self, HEIGHTS};
 use crate::app::CantusApp;
 use crate::kit::{with_brush, Fill, Style};
-use crate::views::appearance_preview::{tiles, Choice, Painting, PIC};
+use crate::views::appearance_preview::{tiles, Choice, Painting, PIC, WIDE};
 use egui::{pos2, vec2, Rect, Ui};
 use serde::{Deserialize, Serialize};
 
@@ -177,7 +177,8 @@ pub fn settings(app: &mut CantusApp, ui: &mut Ui) {
                 paint: p.as_ref(),
             })
             .collect();
-        tiles(ui, key, what, now, &choices, PIC)
+        let size = if shot == Shot::Dress { WIDE } else { PIC };
+        tiles(ui, key, what, now, &choices, size)
     };
     let dresses = [
         ("arrange_look.dress.calm", Dress::Calm),
@@ -313,7 +314,8 @@ fn picture(p: &egui::Painter, r: Rect, s: &Style, look: ArrangeLook, shot: Shot)
                 r.top()
             };
             let w = match shot {
-                Shot::Dress | Shot::Rows => r.width() * 0.56,
+                Shot::Dress => 150.0 * k,
+                Shot::Rows => r.width() * 0.56,
                 _ => r.width(),
             };
             let n = if shot == Shot::Buttons { 4 } else { 2 };
@@ -328,7 +330,7 @@ fn picture(p: &egui::Painter, r: Rect, s: &Style, look: ArrangeLook, shot: Shot)
                 };
                 let num = number.to_string();
                 head::track(b, &rects, &track, &num, &words, "", "", "", l, s);
-                if w < r.width() {
+                if w + 8.0 * k < r.width() {
                     let lane = Rect::from_min_max(pos2(row.right(), y), pos2(r.right(), y + h));
                     super::calm::clip::sample(b, lane, &track, s);
                 }

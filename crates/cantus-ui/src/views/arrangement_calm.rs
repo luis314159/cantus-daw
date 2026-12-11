@@ -27,7 +27,7 @@ pub mod words;
 
 /// Where the four buttons' centres are, in points from the header's right edge, and how
 /// wide the place each is clicked in is.
-pub const SLOTS: [(f32, f32); 4] = [(77.0, 19.0), (58.0, 19.0), (38.0, 20.0), (18.0, 20.0)];
+pub const SLOTS: [(f32, f32); 4] = [(73.0, 19.0), (54.0, 19.0), (35.0, 19.0), (16.0, 18.0)];
 /// The buttons' places are this tall.
 const SLOT_H: f32 = 22.0;
 /// A lit button's badge.
@@ -50,8 +50,12 @@ pub fn rects(row: Rect, depth: usize, n: usize, glyph: bool, s: &Style) -> Rects
     let block = 14.0 * (1.0 + f32::from(u8::from(!single)))
         + 18.0 * (f32::from(u8::from(has_level)) + f32::from(u8::from(has_inserts)));
     let top = mid - block * 0.5 * k;
+    // Inside its row, however short.
     let line = |y: f32, l: f32, r: f32| {
-        Rect::from_min_max(pos2(l, top + y * k - k), pos2(r, top + (y + 14.0) * k + k))
+        Rect::from_min_max(
+            pos2(l, (top + y * k - k).max(row.top())),
+            pos2(r, (top + (y + 14.0) * k + k).min(row.bottom())),
+        )
     };
     let mut keys = [Rect::NOTHING; 4];
     // A narrow header's two keys take the last two places; a folder's, its tracks' own.
@@ -540,7 +544,9 @@ pub fn pills(
             return;
         }
     }
-    if c.automation.is_some() && v.auto.dragging().is_none() {
+    // (At the close zoom each point says its own.)
+    let close = super::clip_content::Zoom::of(v.px_per_beat) == super::clip_content::Zoom::Close;
+    if c.automation.is_some() && v.auto.dragging().is_none() && !close {
         let mine = |d: &&super::autolanes::Drawn| (d.track, d.clip) == r;
         if let Some(d) = v.auto.drawn.iter().find(mine) {
             clip::curve_value(b, app, d, at, lanes, s);

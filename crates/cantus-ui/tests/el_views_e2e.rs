@@ -443,6 +443,10 @@ fn clips_show_their_name_strip_their_playing_light_and_their_muted_hatch() {
     let _one = serial();
     let dir = tempfile::tempdir().unwrap();
     let (mut app, ctx, mut proc) = boot_with(dir.path(), "slate_night", true);
+    // r48:arrange — round 47's dress, whose states these are (ADR 0186).
+    let mut look = app.settings.look.clone();
+    look.arrange.dress = cantus_ui::views::arrangement::look::Dress::Classic;
+    cantus_ui::views::owner_look::set(&mut app, look);
     app.show_central(CentralView::Mixer);
     app.clear_clip_selection();
     app.selected_clip = None; // nothing selected: a selected clip names itself anywhere
