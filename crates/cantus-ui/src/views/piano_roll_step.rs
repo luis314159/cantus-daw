@@ -12,7 +12,7 @@ use super::{clip_of, Geo, SelSet};
 use crate::app::CantusApp;
 use crate::i18n::t;
 use crate::kit::hint::{self, Caps};
-use crate::kit::note_colours::Function;
+use crate::kit::tokens::Function;
 use crate::kit::{Brush, Fill, Style, Tok};
 use crate::views::channel_rack::lane::step_words;
 use crate::views::{beats_to_ticks, ticks_to_beats};

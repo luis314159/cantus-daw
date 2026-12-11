@@ -172,7 +172,7 @@ pub(in crate::views) fn step_words(p: StepProp, v: i32, out: &mut String) {
         StepProp::Chance => write!(out, "{v} %"),
         StepProp::Repeat => write!(out, "\u{d7}{v}"),
         StepProp::Pan => {
-            crate::views::inspector_sheet::pan(v as f32 / 100.0, out);
+            crate::views::inspector::sheet::pan(v as f32 / 100.0, out);
             Ok(())
         }
         StepProp::Fine if v < 0 => write!(out, "\u{2212}{}", -v),
