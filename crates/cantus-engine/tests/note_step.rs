@@ -345,6 +345,41 @@ fn a_connected_note_has_its_own_pitch() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// A copy of the engine taken while two connected notes are held has the pan and the pitch
+/// of both: from its checkpoint, the note gone back to is the whole render's to the bit.
+#[test]
+fn a_copied_engine_goes_back_to_the_held_notes_own_step() {
+    use cantus_engine::listen::{listen, Checkpoints, ListenOptions, Resumed};
+    let mut spec = NativeSpec::new(InstrumentKind::Wavetable);
+    spec.set("voice.mode", 2.0);
+    let notes = [(0.0, 4.0, 57), (1.0, 1.0, 62)];
+    let mut p = song(InstrumentSpec::Native(spec), &notes);
+    set(&mut p, 0, |s| (s.pan, s.fine) = (-100, 50));
+    let snap = Snapshot::compile(&p, 1);
+    let at = Ticks(PPQ * 3 / 2);
+    let mut kept = Checkpoints::default();
+    let mut hear = |start: Ticks| {
+        let o = ListenOptions {
+            start,
+            end: Some(Ticks::beats(8)),
+            tail_seconds: 0.5,
+            keep_audio: true,
+            sections: vec![at],
+            ..Default::default()
+        };
+        listen(&snap, &o, Vec::new(), Vec::new(), &mut kept, &mut |_| true).unwrap()
+    };
+    let whole = hear(Ticks::ZERO).audio;
+    let (l, r) = sides(&whole, 2.5, 3.5);
+    assert!(l > r * 100.0, "back on the left: {l} {r}");
+    let from = hear(at);
+    assert_eq!(from.resumed, Resumed::Checkpoint(at));
+    let rest = &whole[BEAT * 3 / 2 * 2..];
+    assert_eq!(from.audio.len(), rest.len());
+    let first = from.audio.iter().zip(rest).position(|(a, b)| a != b);
+    assert_eq!(first, None, "the first sample that differs");
+}
+
 /// Repeated four times, a note is four notes of a quarter of its length.
 #[test]
 fn a_repeated_note_is_the_notes_it_stands_for() {
