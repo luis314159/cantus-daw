@@ -345,11 +345,7 @@ fn steps_are_drawn_rubbed_out_and_painted_in_both_looks() {
 fn a_kits_pads_keep_the_columns_and_its_row_counts_the_ones_that_play() {
     let _g = turn();
     let mut r = Rack::open(song(0));
-    assert_eq!(
-        r.word("1 of 2").height() > 0.0,
-        true,
-        "one of its two pads plays"
-    );
+    assert!(r.word("1 of 2").is_positive(), "one of its two pads plays");
     let g = r.a.rack.geometry().unwrap();
     assert_eq!(g.rows[1].kind, RowKind::Pad);
     // A hit on the other pad: two of two.

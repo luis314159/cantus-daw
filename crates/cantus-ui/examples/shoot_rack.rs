@@ -191,6 +191,12 @@ fn shot(dir: &Path, case: &str, look: &Look) -> PathBuf {
         "long" => board(4),
         _ => board(1),
     };
+    let mut project = project;
+    if look.classic && !whole {
+        // As round 47's pictures of this song, to lay one on the other.
+        let clips = project.tracks.iter_mut().flat_map(|t| &mut t.clips);
+        clips.for_each(|c| c.groove = None);
+    }
     let mut app = CantusApp::from_parts(Some(project), engine, false);
     // Never touch the user's files.
     let tmp = std::env::temp_dir().join("cantus-shoot-rack");

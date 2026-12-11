@@ -366,7 +366,7 @@ pub(in crate::views::channel_rack) fn row(
     };
     if let Some(open) = look.lane.filter(|o| *o || look.key_hovered) {
         let a = lane_arrow(p, s);
-        arrow(b, a.center(), !open, face.ink, s);
+        arrow(b, a.center(), open, face.ink, s);
         right = a.left() - badge;
     } else if badge > 0.0 {
         right -= badge;

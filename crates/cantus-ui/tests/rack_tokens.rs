@@ -54,7 +54,6 @@ fn the_rack_reads_in_every_preset() {
         need("a lane's value", d.lane_text, d.lane, 4.5);
         need("a full bar", d.lane_full, d.lane, 3.0);
         need("a low bar", d.lane_low, d.lane, 3.0);
-        need("a lit step", d.step_lit, opaque(t.step_odd), 3.0);
         for (i, r) in rows.into_iter().enumerate() {
             need(
                 &format!("a silent note on ground {i}"),
@@ -69,8 +68,9 @@ fn the_rack_reads_in_every_preset() {
             for (i, r) in rows.into_iter().chain([k.band]).enumerate() {
                 need(&format!("a note on ground {i}"), k.note_row, r, 3.0);
             }
-            need("a lit step, its beat tinted", d.step_lit, k.beat, 3.0);
-            for off in [opaque(t.step_odd), k.beat] {
+            let odd = opaque(t.step_odd);
+            for off in [odd, k.beat, d.on_chosen(odd), d.on_chosen(k.beat)] {
+                need("a lit step", d.step_lit, off, 3.0);
                 need("a channel's lit step", k.step_lit, off, 3.0);
                 need("a silent step", k.step_muted, off, 3.0);
             }

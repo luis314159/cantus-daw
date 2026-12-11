@@ -312,6 +312,17 @@ impl In {
     }
 
     /// The same, all the way: white or black.
+    /// r48:rack — an unlit step as the chosen row shows it: as much lighter (darker, on a
+    /// light theme) as leaves a step lit in `lit` 3:1 on it.
+    fn on_chosen(&self, off: Color32, lit: Color32) -> Color32 {
+        let by = self.pick(0.07, 0.05);
+        (1..=7)
+            .rev()
+            .map(|n| mix(off, self.extreme(), by * n as f32 / 7.0))
+            .find(|c| contrast(lit, *c) >= 3.02)
+            .unwrap_or(off)
+    }
+
     fn extreme(&self) -> Color32 {
         if self.dark {
             WHITE
@@ -816,7 +827,9 @@ impl Track {
         let band = mix(i.panel, beat, 0.45);
         let rows = [i.panel, i.strip, p.rack_selected, p.playing, band];
         let note_row = ensure(note, &rows, 3.0, i.extreme());
-        let step_lit = ensure(note, &[i.odd, beat], 3.0, i.extreme());
+        let chosen = |c| i.on_chosen(c, p.step_lit);
+        let off = [i.odd, beat, chosen(i.odd), chosen(beat)];
+        let step_lit = ensure(note, &off, 3.0, i.extreme());
         let muted_body = mix(p.clip_muted_body, body, 0.30);
         let muted_name = mix(p.clip_muted_name, name, 0.30);
         Track {
@@ -850,7 +863,7 @@ impl Track {
             rack_base: mix(i.panel, hue, 0.18),
             step_lit,
             step_edge: mix(step_lit, if i.dark { WHITE } else { BLACK }, 0.30),
-            step_muted: ensure(i.disabled, &[i.odd, beat], 3.0, i.extreme()),
+            step_muted: ensure(i.disabled, &off, 3.0, i.extreme()),
             clip_body: body,
             clip_name: name,
             clip_ink: i.ink_on(name),
@@ -953,11 +966,7 @@ impl Desk {
     /// An unlit step on the rack's chosen row: lifted (sunk, on a light theme) with it.
     pub fn on_chosen(&self, off: Color32) -> Color32 {
         // r48:rack
-        mix(
-            off,
-            self.from.extreme(),
-            if self.from.dark { 0.07 } else { 0.05 },
-        )
+        self.from.on_chosen(off, self.plain.step_lit)
     }
 
     /// The tokens of a track colour, made once per colour. Give it the colour as the desk
