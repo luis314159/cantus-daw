@@ -4,12 +4,27 @@
 //! The painters read it from [`crate::kit::desk_tokens::track_colour`].
 
 use super::owner_look::LookSettings;
+use super::owner_look_more::StripHead;
 use crate::kit::desk_tokens::{self, TrackColour};
 use crate::kit::knob_slate::KnobChoice;
 use serde::{Deserialize, Serialize};
 
 /// The round whose defaults a settings file was last brought to.
 const ROUND: u32 = 48;
+
+/// What the mixer does with the strips nothing uses yet, after the last one in use.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum EmptyStrips {
+    /// Shown, quiet: a body and its number (the owner's board 4).
+    #[default]
+    Show,
+    /// Folded into one column that says how many; a click unfolds them.
+    Fold,
+}
+
+impl EmptyStrips {
+    pub const ALL: [EmptyStrips; 2] = [EmptyStrips::Show, EmptyStrips::Fold];
+}
 
 /// The desk's choices.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -18,6 +33,7 @@ pub struct DeskLook {
     /// The round whose defaults this file knows ([`settle`]); 0 in a file from before 48.
     pub since: u32,
     pub track_colour: TrackColour,
+    pub empty_strips: EmptyStrips,
 }
 
 impl Default for DeskLook {
@@ -25,6 +41,7 @@ impl Default for DeskLook {
         DeskLook {
             since: ROUND,
             track_colour: TrackColour::default(),
+            empty_strips: EmptyStrips::default(),
         }
     }
 }
@@ -52,7 +69,65 @@ pub fn settle(look: &mut LookSettings) {
     if look.knobs_light == KnobChoice::LIGHT_BEFORE_48 {
         look.knobs_light = KnobChoice::LIGHT_DEFAULT;
     }
+    // The heads' default of rounds 45–47, written by value: today's.
+    if look.more.strip_head == StripHead::Equal {
+        look.more.strip_head = StripHead::Bright;
+    }
     look.desk.since = ROUND;
+}
+
+/// Settings ▸ Appearance's rows of the desk: *Track colour* and *Empty strips*, each choice
+/// a live preview.
+pub fn settings_rows(look: &LookSettings, next: &mut LookSettings, ui: &mut egui::Ui) {
+    use super::appearance_preview::{tiles, Choice, Painting, PIC};
+    use super::appearance_shows as sh;
+    use crate::kit::Style;
+    let d = look.desk;
+    let at = |v: &[Painting], keys: &[&'static str], now: usize, ui: &mut egui::Ui, key, what| {
+        let choices: Vec<Choice<'_>> = keys
+            .iter()
+            .zip(v)
+            .map(|(k, p)| Choice {
+                key: k,
+                paint: p.as_ref(),
+            })
+            .collect();
+        tiles(ui, key, what, now, &choices, PIC)
+    };
+    let tints: Vec<Painting> = TrackColour::ALL
+        .iter()
+        .map(|c| {
+            let c = *c;
+            Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| {
+                sh::track_colour(p, r, s, c)
+            }) as Painting
+        })
+        .collect();
+    let now = TrackColour::ALL
+        .iter()
+        .position(|c| *c == d.track_colour)
+        .unwrap_or(0);
+    let keys = ["desk.track.band", "desk.track.soft", "desk.track.strong"];
+    if let Some(i) = at(&tints, &keys, now, ui, "desk.track", "desk.track.what") {
+        next.desk.track_colour = TrackColour::ALL[i];
+    }
+    let empties: Vec<Painting> = EmptyStrips::ALL
+        .iter()
+        .map(|c| {
+            let c = *c;
+            Box::new(move |p: &egui::Painter, r: egui::Rect, s: &Style| {
+                sh::empty_strips(p, r, s, c)
+            }) as Painting
+        })
+        .collect();
+    let now = EmptyStrips::ALL
+        .iter()
+        .position(|c| *c == d.empty_strips)
+        .unwrap_or(0);
+    let keys = ["desk.empty.show", "desk.empty.fold"];
+    if let Some(i) = at(&empties, &keys, now, ui, "desk.empty", "desk.empty.what") {
+        next.desk.empty_strips = EmptyStrips::ALL[i];
+    }
 }
 
 /// Hand the painters the choices (from `owner_look::publish`).
@@ -79,22 +154,26 @@ mod tests {
     #[test]
     fn a_file_from_before_round_48_takes_the_new_defaults_and_keeps_a_choice() {
         let old = r#"{"look": {"mute_on": "Grey",
+            "strip_head": "Equal",
             "knobs_light": {"finish": "Crisp", "line": "Fine1"},
             "knobs_dark": {"finish": "Glow", "line": "None"}}}"#;
         let l = load(old);
         assert_eq!(l.knobs_dark, KnobChoice::CALM);
         assert_eq!(l.knobs_light, KnobChoice::CALM);
+        assert_eq!(l.more.strip_head, StripHead::Bright);
         assert_eq!(l.desk, DeskLook::default());
         assert_eq!(l.desk.track_colour, TrackColour::Soft);
         assert_eq!(l.mute_on, super::super::owner_look::MuteOn::Grey, "kept");
 
         let chosen = load(
-            r#"{"look": {"knobs_light": {"finish": "Glow", "line": "Fine2"},
+            r#"{"look": {"strip_head": "Classic",
+                "knobs_light": {"finish": "Glow", "line": "Fine2"},
                 "knobs_dark": {"finish": "Crisp", "line": "None"}}}"#,
         );
         assert_eq!(chosen.knobs_light.finish, KnobFinish::Glow);
         assert_eq!(chosen.knobs_light.line, LightLine::Fine2);
         assert_eq!(chosen.knobs_dark.finish, KnobFinish::Crisp);
+        assert_eq!(chosen.more.strip_head, StripHead::Classic, "chosen, kept");
 
         let mut again = l.clone();
         again.knobs_dark = KnobChoice::DARK_BEFORE_48;

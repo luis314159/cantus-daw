@@ -331,6 +331,7 @@ pub fn settings_section(app: &mut CantusApp, ui: &mut Ui) {
     if let Some(kc) = super::appearance_preview::knob_combos(ui, dark, look.knobs(dark)) {
         next.set_knobs(dark, kc); // r45:looks
     }
+    super::owner_look_desk::settings_rows(&look, &mut next, ui); // r48:desk
     if let Some(i) = choice(
         ui,
         "owner_look.clock",

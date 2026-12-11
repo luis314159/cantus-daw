@@ -487,7 +487,7 @@ pub(super) fn scrollbars(
 
 /// FL's next inserts (round 39, lo-mixer): where the desk ends before the panel does, the
 /// room up to its edge holds the next strips' places — numbered on from the last strip, in
-/// the look of an empty strip (the quiet body, the number in ink 4, a groove). They are only painted: nothing in the project, nothing in the engine,
+/// the look of an empty strip (the body and its number). They are only painted: nothing in the project, nothing in the engine,
 /// nothing that repaints. A click on one makes the strips up to it (one undo step) and
 /// selects it, ready to be routed to. Returns how many were painted.
 pub(super) fn ghosts(
@@ -501,6 +501,13 @@ pub(super) fn ghosts(
 ) -> usize {
     let pitch = pass.prefs.width.pitch();
     let have = app.project().strips.len();
+    if v.desk
+        .middle
+        .iter()
+        .any(|i| matches!(i, desk::Item::Fold { .. }))
+    {
+        return 0; // r48:desk — the empty strips are folded: no more after them.
+    }
     let room = cantus_engine::MAX_STRIPS.saturating_sub(have);
     let n = (((to - from) / pitch).floor().max(0.0) as usize).min(room);
     let Some((na, _)) = pass.row(Row::Number) else {
@@ -509,16 +516,22 @@ pub(super) fn ghosts(
     let p = pass.pal;
     let s = pass.s;
     let mode = pass.mode();
-    let g = look::geom(mode, false);
-    let travel = pass.fit.travel().map(|(a, z)| (pass.y0 + a, pass.y0 + z));
     let bw = pitch - 2.0;
     let mut clicked = None;
+    // r48:desk — the bank's ground runs on from the add column.
+    if n > 0 {
+        let r = pass.body(from - size::DIVIDER - 2.0, size::DIVIDER + 2.0);
+        look::body(b, r, &p, Some(p.surface));
+    }
     for k in 0..n {
         let x = from + k as f32 * pitch;
         let body = Rect::from_min_max(pos2(x, pass.clip.top()), pos2(x + bw, pass.clip.bottom()))
             .intersect(pass.body(x, bw));
         let resp = ui.interact(body, Id::new(("mixer-next-strip", k)), Sense::click());
-        look::body(b, body, &p, Some(p.empty));
+        // r48:desk — an empty strip's body, the joint after it (the owner's board 4).
+        let body = Rect::from_min_max(body.min, pos2(body.right() + 2.0, body.bottom()));
+        look::body(b, body, &p, Some(p.surface));
+        look::joint(b, s, body);
         if resp.hovered() {
             b.rrect(
                 b.snap_rect(body),
@@ -535,9 +548,9 @@ pub(super) fn ghosts(
         }
         let base = na
             + if mode == WidthMode::Compact {
-                14.0
+                13.0
             } else {
-                15.0
+                16.0
             };
         look::say(
             b,
@@ -551,15 +564,9 @@ pub(super) fn ghosts(
             W::Regular,
             // r45:polish — the empty strip's own ink: a route lands on this number too, so
             // it reads at 4.5:1 (round 44's review: 1.66:1 past the "+"); the place shows it
-            // is not yet a strip by its bare body and groove, not by a fainter number.
-            crate::kit::color::ensure_contrast_all(p.ink4, &[p.empty, p.surface, p.base], 4.5),
+            // is not yet a strip by its bare body, not by a fainter number.
+            p.strip(s, None, false).ink3,
         );
-        if let Some((top, bot)) = travel {
-            let gx = x + g.groove_x;
-            // The groove alone, as an empty strip's (round 43: no ghost of a cap, which
-            // read as a row of loose squares across the unused desk).
-            look::groove_quiet(b, gx, top, bot, &p);
-        }
         if resp.clicked() {
             clicked = Some(have + k + 1);
         }
@@ -814,7 +821,7 @@ pub(super) fn strip_at(v: &MixerView, geo: &Geo, p: egui::Pos2) -> Option<cantus
             if p.x >= x && p.x < x + w {
                 return match item {
                     desk::Item::Strip(id, _) => Some(*id),
-                    desk::Item::Separator(_) | desk::Item::Gap => None,
+                    desk::Item::Separator(_) | desk::Item::Gap | desk::Item::Fold { .. } => None,
                 };
             }
             x += w;

@@ -538,7 +538,11 @@ fn a_muted_strips_m_is_lit_in_colour_unless_the_setting_says_grey() {
     r.app.show_central(CentralView::Mixer);
     r.app.workspace.toggle_fold(Pane::Arrangement);
     r.frames(4);
-    let accent = cantus_ui::kit::tokens::current().highlight;
+    // r48:desk — the colour is the kit's amber (the owner's board 4; the accent before).
+    let accent = {
+        let t = cantus_ui::kit::tokens::current();
+        cantus_ui::kit::desk_tokens::of(&t).badge_mute
+    };
     let count = |r: &Rig, c: Color32| r.colours.iter().filter(|x| **x == c).count();
     let lit_before = count(&r, accent);
     // Two strips muted, as the M key mutes them.
@@ -560,7 +564,7 @@ fn a_muted_strips_m_is_lit_in_colour_unless_the_setting_says_grey() {
     r.frames(3);
     assert!(
         count(&r, accent) >= lit_before + 2,
-        "each muted strip's M lit in the accent"
+        "each muted strip's M lit in the amber"
     );
     r.choose("Grey");
     assert_eq!(r.app.settings.look.mute_on, MuteOn::Grey);
@@ -568,7 +572,7 @@ fn a_muted_strips_m_is_lit_in_colour_unless_the_setting_says_grey() {
     let lit_grey = count(&r, accent);
     assert!(
         lit_grey < lit_before + 2,
-        "grey: the accent is not on the M keys"
+        "grey: the amber is not on the M keys"
     );
     drop(r);
     let r = boot(dir.path(), cantus_ui::i18n::Locale::En);

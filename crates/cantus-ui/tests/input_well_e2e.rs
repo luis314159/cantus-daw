@@ -460,7 +460,8 @@ fn the_strip_well_is_a_setting_kept_across_a_restart() {
     open(&mut r.app, SettingsPage::Appearance);
     r.frames(30);
     let mut chosen = false;
-    for _ in 0..40 {
+    // (The page is longer since round 48's rows.)
+    for _ in 0..90 {
         let texts = r.frames(1);
         if let Some(at) = texts
             .iter()

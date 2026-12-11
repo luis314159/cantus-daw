@@ -87,7 +87,7 @@ pub fn gap(r: f32) -> f32 {
 
 /// The plate a strip's knob of body radius `r` sits on: its height, in the same points.
 pub fn plate_height(r: f32) -> f32 {
-    2.0 * (r + gap(r)) + 10.0
+    2.0 * (r + gap(r)) + if r < 12.0 { 8.0 } else { 10.0 }
 }
 
 /// Paint the plate at `rect`, `radius` its corners.

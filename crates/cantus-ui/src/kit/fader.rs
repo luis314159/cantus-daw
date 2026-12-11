@@ -75,12 +75,17 @@ pub enum FaderCap {
     #[serde(rename = "Console")]
     Console,
     /// A charcoal console cap, an insert in the track's colour on its top, a white index.
-    /// **The default** since 2026-12-02 (the owner, after the blind rematch found Metal's
-    /// caps "generic": each fader tied to its channel by colour at a glance). Files that
-    /// said `Theme` (the old default) or `Classic` read as today's default.
-    #[default]
+    /// The default from 2026-12-02 (the owner, after the blind rematch found Metal's caps
+    /// "generic": each fader tied to its channel by colour at a glance) to 2026-12-10. Files
+    /// that said `Theme` (an old default) or `Classic` read as it.
     #[serde(rename = "Studio", alias = "Theme", alias = "Classic")]
     Studio,
+    /// r48:desk — *Studio — line* (ADR 0184, the owner's board 4): Studio's charcoal, low and
+    /// flat, the track's colour a 2-pt line across it; the chosen strip's shows the whole
+    /// insert. **The default** since 2026-12-10: the strip's own body says whose it is.
+    #[default]
+    #[serde(rename = "StudioLine")]
+    StudioLine,
     /// Cut like a stone in the theme's blue, flecked and indexed in gold.
     #[serde(rename = "Lapis")]
     Lapis,
@@ -99,7 +104,8 @@ pub enum FaderCap {
 }
 
 impl FaderCap {
-    pub const ALL: [FaderCap; 7] = [
+    pub const ALL: [FaderCap; 8] = [
+        FaderCap::StudioLine,
         FaderCap::Metal,
         FaderCap::Chrome,
         FaderCap::Graphite,
@@ -115,6 +121,7 @@ impl FaderCap {
             FaderCap::Graphite => "kit.fader.graphite",
             FaderCap::Console => "kit.fader.console",
             FaderCap::Studio => "kit.fader.studio",
+            FaderCap::StudioLine => "desk.fader.line",
             FaderCap::Lapis => "kit.fader.lapis",
             FaderCap::Classic => "kit.fader.classic",
             FaderCap::Metal => "kit.fader.metal",
@@ -129,6 +136,7 @@ impl FaderCap {
             FaderCap::Graphite
                 | FaderCap::Console
                 | FaderCap::Studio
+                | FaderCap::StudioLine
                 | FaderCap::Lapis
                 | FaderCap::Chrome
         )
@@ -148,6 +156,7 @@ pub fn set_cap(c: FaderCap) {
         FaderCap::Studio => 4,
         FaderCap::Lapis => 5,
         FaderCap::Chrome => 6,
+        FaderCap::StudioLine => 7,
     };
     CAP_STYLE.store(v, std::sync::atomic::Ordering::Relaxed);
 }
@@ -161,6 +170,7 @@ pub fn cap() -> FaderCap {
         4 => FaderCap::Studio,
         5 => FaderCap::Lapis,
         6 => FaderCap::Chrome,
+        7 => FaderCap::StudioLine,
         0 => FaderCap::Graphite,
         _ => FaderCap::Metal,
     }
@@ -233,6 +243,7 @@ pub fn paint_chosen_cap(b: &mut Brush, cap: Rect, s: &Style, st: State, with: Fa
         FaderCap::Graphite
         | FaderCap::Console
         | FaderCap::Studio
+        | FaderCap::StudioLine
         | FaderCap::Lapis
         | FaderCap::Chrome => false,
         FaderCap::Classic => {
@@ -327,6 +338,7 @@ pub fn paint_as(
         FaderCap::Graphite
         | FaderCap::Console
         | FaderCap::Studio
+        | FaderCap::StudioLine
         | FaderCap::Lapis
         | FaderCap::Chrome
         | FaderCap::Classic => paint_classic(b, rect, s, st, look),

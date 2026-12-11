@@ -3485,6 +3485,7 @@ against it.
     insert and send areas, the master — measured against FL's mixer (the owner's reference,
     feature by feature) and the best of the others; elements drawn by hand where that gives the
     quality (as FL does).
+    - *Round 48 (`desk`, ADR 0184):* the mixer built as the approved boards — the calm knob, the bright heads, the tinted bodies, the quiet keys and caps, the master in gold — every look before it a choice. The insert panel (59) keeps round 47's drawing.
 63. **Every instrument's and plug-in's face, with a personality of its own** (the owner,
     2026-12-08: *"checar los diseños de todo y hacer que todo luzca mejor, en especial
     instrumentos y plugins con más personalidad propia como FL Studio tiene los suyos"*): each

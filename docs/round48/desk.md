@@ -1,56 +1,110 @@
 # Round 48 — `desk`: the tokens, the knobs, the mixer (ADR 0184)
 
-*Deliveries 1 and 2 of 5. The mixer's strips and window, the Appearance rows and the frame
-budget follow.*
+*Deliveries 1 to 5.*
 
 ## Built
 
-- **Before** (`desk/before/`): the mixer, wide and compact, and the rack, in Calm, Night and
-  Paper, dressed as board 4 dresses them (`examples/shoot_desk.rs`).
-- **The desk's tokens** (`kit/desk_tokens.rs`, with `kit/oklab.rs`): the 215 of
+- **Before** (`desk/before/`): the mixer, wide and compact, and the rack, in Calm, Night and Paper
+  (`examples/shoot_desk.rs`).
+- **The desk's tokens** (`kit/desk_tokens.rs`, `kit/oklab.rs`): the 215 of
   `design/desk-tokens.md`, derived from any theme, kept per theme and per track colour.
-- **The calm knob** (`kit/knob_calm.rs`): `KnobFinish::Calm`, the default on dark and light;
-  Ø28 wide and large, Ø20 compact, on its plate; every state of board 1, the value pill too.
-- **The plain mini knob**: the rack's rows and the mixer's sends, while the desk's are calm.
-- **Track colour**: `look.desk.track_colour` in `settings.json`, 10 % by default. Nothing paints
-  with it yet: the mixer's bodies take it in delivery 3, the headers and the keys in wave 2.
+- **The calm knob** (`kit/knob_calm.rs`): the default finish; Ø28 wide and large, Ø20 compact,
+  on its plate. **The plain mini knob**: the rack's rows and the sends.
+- **The strip head and the window** (boards 3 and 4): bright heads, unboxed keys, inserts as
+  lamps and names, the EQ as a line, tinted bodies, the chosen strip lifted and outlined, the
+  routed tick, the fader cap *Studio — line*, the master, the quiet empty strips and their fold.
+- **Appearance:** *Track colour*, *Empty strips*, *Calma*, *Bright band* and *Studio · line*, each
+  with its live picture. The fader row's pictures, empty for six of its caps before, draw them all.
 
 ## The board beside the app
 
-`desk/knobs-board-{calm,night,paper}.png`: the app's row over the board's, 2×, for the wide
-knob, the compact one and the mini. Differences, each on purpose:
+`desk/gate-wide-{calm,night,paper}.png` and `desk/gate-compact-{…}.png`: the app and board 4 at
+1 px = 1 pt, in one picture. `desk/window-*.png`: whole windows, playing, at rest, at 0 and 18 %,
+folded. `desk/knobs-board-*.png`: the knobs.
+
+### What differs, and why
 
 | What | Board | App | Why |
 |---|---|---|---|
-| An automated mini knob | violet pointer and arc | the same and a dot at six o'clock | ADR 0109: never colour alone |
-| A modulator's swing | drawn both ways from the value | drawn as the modulator's depth goes | it is the parameter's, not a sample |
-| Sends on a strip | Ø17 | Ø11 wide, Ø14 large, in the rows there are | their rows are 14 pt; board 4 shows no sends |
+| Under the fader | nothing | the level, the sends, the output, the jacks' dots | functions: words in secondary ink, dots, no box |
+| The selected strip's cables | none | its own hang over the strips' feet | the *Cables* key is on; no tray behind them now |
+| The fader's top | 222 pt down the strip | 230 | the travel keeps the room the taller caps need |
+| Compact's head | the number alone | where the desk is tall, the track's icon and name under it | a desk of numbers alone would lose the names; on a short desk it is the board's |
+| Wide's head | number and name | the same; an icon the user chose too | the icon its instrument implies shows in Large and Compact |
+| Master | an M key | no M | the master has no mute |
+| Master | no polarity, mono, level, output | quiet glyphs and words | functions |
+| Compact master | no knob | its balance knob | function |
+| Arm, not armed | not drawn | a ring while the pointer is on the head | it must be reachable |
+| The fader's scale | not drawn | while the pointer is on the fader or its meter | it must be readable |
+| Insert names, families | «Gate», Delay violet, Sat green | «Puerta», Delay pink, Sat teal | the app's own words and families |
+| Automated mini knob | violet alone | and a dot | ADR 0109: never colour alone |
+| Sends' knob | Ø17 (board 2) | Ø13 wide, Ø14 large | their rows are 14 pt |
 
-## Tokens
+Large, which no board draws, follows the same rules: pan and width share one plate.
 
-All 215 land within ±2 a channel in the three looks (76 of the 645 values differ by 1 or 2:
-the rounding of a mix of a mix). The kit's ambers come from the rule, not from constants.
-
-## Marks at rest
+## Marks at rest (counted by eye on the pictures)
 
 | Unit | Before | Target | Now |
 |---|---|---|---|
+| Wide strip head (band to M/S) | 11 | ≤ 6 | 5, as the board counts |
+| Compact strip head | 7 | ≤ 4 | 3, or 4 with its icon |
 | Pan knob, centred | 3 | ≤ 1 | 1 |
 | Rack knob | 4 | 1 | 1 |
 
-Counted on the pictures by eye.
+## Tokens
+
+All 215 land within ±2 a channel in the three looks. Every preset passes 4.5:1 for words and 3:1
+for marks (`tests/desk_tokens.rs`); a copy of the test with tighter floors was seen to fail.
+
+## Frame budget
+
+Before is the round's base (`8e06c7b72`), built and run beside it. What is counted
+(`tests/frame_budget.rs`, all green):
+
+| Scene | Triangles before | after | Allocations before | after | Draw calls |
+|---|---|---|---|---|---|
+| 16 strips, desk alone | 14 172 | 9 278 | 32 | 32 | 9 and 9 |
+| 64 strips, desk alone | 41 549 | 27 914 | 73 | 73 | 9 and 9 |
+| 64 strips, Wide | 32 678 | 24 279 | 45 | 19 | 9 and 9 |
+| 64 strips, whole window | 49 166 | 37 700 | 339 | 339 | 68 and 68 |
+| 64 strips, every cable (Patch) | 106 338 | 108 133 | 73 | 73 | 9 and 9 |
+| 64 strips, the pointer on a strip | | | 62 | 36 | |
+
+The song wired with 128 sends gains triangles, 25 954 to 28 351 with its cables off: probably
+the sends' knobs, round now; not traced.
+
+Time, build and tessellate, p50 in ms, three runs of each taken in turn **while another builder
+was compiling on this machine**, so they say only that nothing is clearly slower:
+
+| Scene | Before | After |
+|---|---|---|
+| 16 strips, desk alone | 1.41, 1.13, 1.58 | 0.90, 1.08, 0.94 |
+| 64 strips, desk alone | 2.35, 2.89, 3.13 | 2.65, 3.67, 2.61 |
+| 64 strips, whole window | 5.24, 4.79, 5.24 | 4.99, 4.18, 4.72 |
+
+## Goldens
+
+Blessed on purpose, looked at beside board 4: the mixer 515 885 / 521 254 pixels (55.98 % /
+56.56 %, Night / Paper), the arrangement 300 240 / 301 659 (32.58 % / 32.73 %, its docked mixer).
+The piano roll did not move.
 
 ## Run
 
-Windows, at the head of deliveries 1–2: `desk_tokens` 4, `desk_calm_e2e` 3, `desk_knobs_e2e` 1,
-`looks_e2e` 5, `owner_look_e2e` 7, `mixer_desk` 38, `mixer39_e2e` 4, `mixer_bands_e2e` 6,
-`mixer_targets` 1, `mixer_vca` 3, `typed_values_e2e` 4, `rack_foot_e2e` 1, `final_look` 9,
-`kit_lint` 4, `kit_tokens` 2, `kit_gallery` 6, `kit_alloc` 1, `kit_parts` 10, `slate_budget` 1
-(1 ignored), `appearance_tiles_fit` 3, `appearance_settings_e2e` 1, `slate_window_golden` 6,
-and `--lib` for `kit::`, `views::mixer`, `views::owner_look`, `settings`, `i18n` 210 (1 ignored):
-each green on its last run. At the very last edit only `desk_tokens`, `desk_calm_e2e`,
-`looks_e2e`, `owner_look_e2e`, `mixer_desk` and `slate_window_golden` were run again. Clippy `-D warnings` on the library and the new tests. Not run: the whole cantus-ui
-suite, Linux, the frame budget (delivery 5).
+On this branch at its last code commit:
 
-The contrast test was seen to fail: a copy with the words' floor at 7:1 and the approved values
-at ±0 failed on both counts.
+- `cargo clippy` on the library, `shoot_desk` and the tests this branch changes, `-D warnings`: clean.
+  `rustfmt --check`: clean.
+- `cargo test -p cantus-ui --lib`: 781 passed, 0 failed, 2 ignored.
+- `desk_mixer_e2e` 3, `slate_window_golden` 6, `frame_budget` (counted) green.
+- The first 20 integration tests by name (`about` to `arcus_figure_shape`): 142 passed, 0 failed.
+- A little earlier, before the last wording and tile edits: `desk_tokens`, `desk_calm_e2e`,
+  `mixer_desk`, `mixer39_e2e`, `mixer_targets`, `mixer_bands_e2e`, `mixer_icon_e2e`, `mixer_vca`,
+  `mixer_cables_view`, `cables39_e2e`, `owner_look_e2e`, `looks_e2e`, `inserts_looks_e2e`,
+  `input_well_e2e`, `fader_cap_e2e`, `slate_budget`: green.
+
+## Left
+
+- **The whole `cantus-ui` suite:** 439 of its 459 test files have not run on this branch as one
+  pass. A batch of 20 takes 16 minutes on the shared slot.
+- Frame times measured with the machine idle.
+- The fold is remembered as a choice, but an unfolded column stays open only until Cantus closes.

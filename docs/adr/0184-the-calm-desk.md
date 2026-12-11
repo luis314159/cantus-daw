@@ -1,7 +1,6 @@
 # ADR 0184 — The calm desk: tokens from the theme, the calm knob, track colour
 
-**Status:** accepted for §1–§4 (round 48, `desk`, deliveries 1–2); the mixer itself (§5 on)
-follows in deliveries 3–5 · **Date:** 2026-12-10 · **Schema:** none (a look is this
+**Status:** accepted (round 48, `desk`) · **Date:** 2026-12-10 · **Schema:** none (a look is this
 machine's) · **Builds on:** ADR 0024 (the kit), ADR 0111 (the themes), ADR 0175 (marks and
 words), ADR 0177 (look choices) · **Serves:** BACKLOG §6o
 
@@ -57,8 +56,40 @@ In `settings.json` (`look.desk.track_colour`), 10 % by default. `Desk::face` giv
 or a header's body and inks at it; `Desk::key` a rack key's. **The rack uses it only there**:
 its rows stay plain.
 
+### 5. A strip is its own palette
+
+`Pal::strip` gives a strip the mixer's palette over its own body: the face of `Desk::face` as
+its surface and every ink read on it, for as long as the strip is painted. No painter of a row
+knows about the tint. A high-contrast theme's strips keep the theme's own grey.
+
+A strip's hue is `Desk::hue`: the user's colour moved in lightness until the theme's dark or
+white ink reads on it (4.5:1 on a dark theme, 6.2:1 on a light one, where the hues are deep).
+
+### 6. The strip head and the window (boards 3 and 4)
+
+- **Heads:** *Bright band* (`StripHead::Bright`) is a new choice and the default; *Equal
+  weight*, *Number band* and *Classic* stay.
+- **Fader caps:** *Studio — line* (`FaderCap::StudioLine`) is a new choice and the default; the
+  seven others stay. The appearance file goes to version 6 for it: an older file's Studio, which
+  it wrote by value as the default, is *Studio — line*.
+- **Keys:** ∅ ⇄ M S have no box at rest. A state that is on is the only box a strip head has.
+  Lit, M is amber and S green.
+- **Inserts:** lamps in the effect's family colour and names; one «+».
+- **Chosen:** the body's own colour lifted and a 1-pt outline in the highlight.
+- **Routed to the chosen strip:** two points of the highlight under its head. The strips the
+  chosen one feeds wear theirs over their output row, where an outline ran down the whole strip.
+- **The master** is one strip and a half, under the clock's gold, its loudness under its meter.
+- **Empty strips** are a body and a number; *Empty strips: folded* is a choice.
+
+### 7. What the boards do not draw is quiet, never gone
+
+The level, the sends, the output, the jacks, the arm, the scale and the polarity stay. At rest
+each is words in the secondary ink, a dot, or nothing until the hand is on its strip.
+
 ## Consequences
 
+- A Compact strip's M and S stand side by side, 15 pt wide each (they were one over the other,
+  26 wide): the room goes to the fader.
 - A theme editor's change of a token moves the desk with it.
 - The socket and the body's edge are form, under 3:1 by design (ADR 0175 §4); *Crisp* is there
   for who wants an edge at 3:1.
@@ -72,4 +103,5 @@ its rows stay plain.
 theme's desk made once. `tests/desk_calm_e2e.rs`: through `CantusApp::assemble`, the mixer
 and the rack draw the calm knobs, follow the finish chosen, keep the classic knob in high
 contrast, and the track colour survives a restart. `owner_look_desk`'s unit test: the old
-settings file.
+settings file. `tests/desk_mixer_e2e.rs`: each row of Appearance reaches the mixer; ten states of
+a strip each draw it another way; the empty strips fold and unfold.

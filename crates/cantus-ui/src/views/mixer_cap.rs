@@ -145,6 +145,7 @@ pub(crate) fn paint(
     let other = match design {
         FaderCap::Graphite => Some(designs::graphite(p, chosen, hot)),
         FaderCap::Studio => Some(designs::studio(p, hue, chosen.is_some(), hot)),
+        FaderCap::StudioLine => Some(designs::studio_line(p, hue, hot)), // r48:desk
         FaderCap::Lapis => Some(designs::lapis(p, chosen, hot)),
         FaderCap::Metal => Some(designs::silver(p, chosen, hot)),
         FaderCap::Chrome => Some(designs::chrome(p, chosen, hot)),
@@ -158,10 +159,13 @@ pub(crate) fn paint(
             lh,
             k.to_bits(),
             reach.to_bits(),
-            d.key(),
+            (d.key(), design == FaderCap::StudioLine && chosen.is_some()),
         ));
         let uv = b.layer(key, lw, lh, |pix| match design {
             FaderCap::Studio => designs::draw_studio(pix, (mx, my), w, h, (k, reach), &d),
+            FaderCap::StudioLine => {
+                designs::draw_studio_line(pix, (mx, my), w, h, k, chosen.is_some(), &d)
+            }
             FaderCap::Lapis => designs::draw_lapis(pix, (mx, my), w, h, (k, reach), &d),
             FaderCap::Metal => designs::draw_silver(pix, (mx, my), w, h, (k, reach), &d),
             FaderCap::Chrome => designs::draw_chrome(pix, (mx, my), w, h, (k, reach), &d),

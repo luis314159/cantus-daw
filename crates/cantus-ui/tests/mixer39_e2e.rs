@@ -149,10 +149,11 @@ impl Rig {
     }
 }
 
-/// The owner's choice 1, option C's keys: M|S one pill of two 24-tall targets side by side (Compact stacked);
-/// the arm a 24 × 24 dot in the head; polarity and swap one pill; width in the pan row.
+/// The owner's board 3 (round 48, ADR 0184): M and S side by side in every width, their
+/// targets 20 tall and half the strip wide; the arm in the head; polarity and swap side by
+/// side; width in the pan row.
 #[test]
-fn keys_are_option_c() {
+fn keys_are_the_owner_s_board_3() {
     let mut r = boot();
     let chords = r.strip("Chords");
     for mode in [WidthMode::Wide, WidthMode::Xl, WidthMode::Compact] {
@@ -162,24 +163,25 @@ fn keys_are_option_c() {
             r.rect(Some(chords), Control::Mute),
             r.rect(Some(chords), Control::Solo),
         );
-        // Round 43, `polish` (the look plan): Wide's keys 20 tall, so the pan's larger
-        // knob fits its row and the docked desk keeps its rows.
-        let tall = if mode == WidthMode::Wide { 19.0 } else { 23.0 };
+        let tall = 19.5;
+        let wide = if mode == WidthMode::Compact {
+            15.0
+        } else {
+            24.0
+        };
         assert!(
             m.height() >= tall && s.height() >= tall,
             "{mode:?}: {m:?} {s:?}"
         );
         assert!(
-            m.width() >= 24.0 && s.width() >= 24.0,
+            m.width() >= wide - 0.01 && s.width() >= wide - 0.01,
             "{mode:?}: {m:?} {s:?}"
         );
-        if mode == WidthMode::Compact {
-            assert!(s.top() >= m.bottom() - 0.5, "Compact: M over S");
-        } else {
-            assert!(
-                (m.top() - s.top()).abs() < 0.5 && (s.left() - m.right()).abs() < 0.5,
-                "{mode:?}: one pill"
-            );
+        assert!(
+            (m.top() - s.top()).abs() < 0.5 && (s.left() - m.right()).abs() < 0.5,
+            "{mode:?}: M beside S"
+        );
+        if mode != WidthMode::Compact {
             let (ph, sw) = (
                 r.rect(Some(chords), Control::Phase),
                 r.rect(Some(chords), Control::Swap),
@@ -203,7 +205,7 @@ fn keys_are_option_c() {
             }
         }
     }
-    // The arm: in the head of every strip a track plays into, always there (grey), red
+    // The arm: in the head of every strip a track plays into, its target always there, red
     // and armed after a click.
     mixer::set_width_mode(&mut r.app, WidthMode::Wide);
     r.frames(3);
@@ -212,7 +214,9 @@ fn keys_are_option_c() {
         let head = r.rect(Some(id), Control::Head);
         let arm = r.rect(Some(id), Control::Record);
         assert!(
-            arm.width() >= 24.0 && arm.height() >= 24.0,
+            // r48:desk — at the bright band's end, no wider: it shows under the hand, and a
+            // click on the name must not arm the strip.
+            arm.width() >= 20.0 && arm.height() >= 24.0,
             "{name}: {arm:?}"
         );
         assert!(
