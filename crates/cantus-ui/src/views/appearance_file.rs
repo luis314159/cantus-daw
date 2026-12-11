@@ -35,7 +35,15 @@ pub fn load(dir: &Path) -> (Appearance, PathBuf) {
     if let Ok(text) = std::fs::read_to_string(&p) {
         match Appearance::from_json(&text) {
             Ok(a) => return (a, p),
-            Err(e) => log::warn!("appearance.json is not usable ({e}); using the defaults"),
+            // r48:desk — the next change writes over it: what it was is kept beside it.
+            Err(e) => {
+                crate::older_releases::back_up(&p);
+                if let Some(a) = Appearance::from_json_leniently(&text) {
+                    log::warn!("appearance.json is not wholly readable ({e}); keeping what is");
+                    return (a, p);
+                }
+                log::warn!("appearance.json is not usable ({e}); using the defaults");
+            }
         }
     }
     if let Ok(text) = std::fs::read_to_string(legacy_path(dir)) {

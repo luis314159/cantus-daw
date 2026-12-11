@@ -434,6 +434,30 @@ pub(crate) fn width_of(ctx: &egui::Context, st: &Style, s: &str, size: f32, w: W
     text::measure(ctx, &t, k).x
 }
 
+/// A square outline a point wide inside `r`, on the pixel grid when `r` is.
+pub(crate) fn outline(b: &mut Brush, r: Rect, col: Color32) {
+    let w = crate::kit::baked::hairline(b);
+    for side in [
+        Rect::from_min_max(r.min, pos2(r.right(), r.top() + w)),
+        Rect::from_min_max(pos2(r.left(), r.bottom() - w), r.max),
+        Rect::from_min_max(
+            pos2(r.left(), r.top() + w),
+            pos2(r.left() + w, r.bottom() - w),
+        ),
+        Rect::from_min_max(
+            pos2(r.right() - w, r.top() + w),
+            pos2(r.right(), r.bottom() - w),
+        ),
+    ] {
+        b.rect(side, Fill::Solid(col));
+    }
+}
+
+/// A key's box (a desk has two a strip): its corners rounded by 3, a point wide.
+pub(crate) fn key_box(b: &mut Brush, key: Rect, col: Color32) {
+    crate::kit::baked::rrect_line(b, key, 3.0, col);
+}
+
 /// The strip's body: square (round 43, `polish`: the desk is one slab), lit from above
 /// (surface + 3.5 % ink 1 at the top, surface from 35 % down) — or a flat fill (selected,
 /// empty).

@@ -133,7 +133,7 @@ impl Rig {
     /// Click the painted words `word` where they are seen; wheel the page until they are.
     fn click_word(&mut self, word: &str) {
         let mut last: Option<Pos2> = None;
-        for _ in 0..80 {
+        for _ in 0..160 {
             let texts = self.frames(1);
             if let Some(at) = texts
                 .iter()

@@ -178,8 +178,10 @@ mod tests {
         let mut again = l.clone();
         again.knobs_dark = KnobChoice::DARK_BEFORE_48;
         again.desk.track_colour = TrackColour::Strong;
-        let mut s = Settings::default();
-        s.look = again.clone();
+        let s = Settings {
+            look: again.clone(),
+            ..Settings::default()
+        };
         let text = serde_json::to_string(&s).expect("written");
         assert_eq!(
             load(&text),

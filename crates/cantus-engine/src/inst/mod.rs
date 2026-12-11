@@ -648,8 +648,8 @@ pub fn units_for(
         .collect()
 }
 
-/// Let a kind derive what it needs from its decoded assets (a wavetable's mip levels)
-/// here, off the audio thread, before the snapshot that carries them is sent — so
+/// Let a kind derive what it needs from its decoded assets (a wavetable's mip levels) or its
+/// numbers (the built-in sounds Exemplar's zones name) here, off the audio thread, before the snapshot that carries them is sent — so
 /// `configure` only looks the result up. [`units_for`] calls it, which is the one place
 /// both the backend and the offline renderer pass through with every snapshot.
 pub fn prepare_assets(snapshot: &cantus_core::Snapshot) {
@@ -657,6 +657,10 @@ pub fn prepare_assets(snapshot: &cantus_core::Snapshot) {
         if let Some(n) = t.instrument.native() {
             if n.kind == InstrumentKind::Wavetable {
                 wavetable::prepare(n, &t.assets);
+            }
+            // r48: whatever the kind, so no path to an Exemplar's unit needs listing here.
+            for (_, gen) in n.params.iter().filter(|(k, _)| k.ends_with(".gen")) {
+                let _ = cantus_dsp::exemplar::builtin::get(*gen as u8);
             }
         }
     }

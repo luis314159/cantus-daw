@@ -23,7 +23,7 @@ fn choose(r: &mut Rig, d: DeskKnob) {
     let label = cantus_ui::i18n::t("look.knob");
     let want = format!("{label} — {}", cantus_ui::i18n::t(d.name_key()));
     let mut tile = None;
-    for _ in 0..40 {
+    for _ in 0..160 {
         let window = r
             .ctx
             .memory(|m| m.area_rect(egui::Id::new("cantus-settings")))

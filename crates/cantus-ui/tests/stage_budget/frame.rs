@@ -5,6 +5,7 @@
 //! in the engine and its feed read by the interface (`crate::dance_live`).
 
 use super::*;
+use crate::shipped_look;
 use cantus_ui::stage::Surface;
 
 /// The desk with a track added: a plain one (`None`), or a dancer shown as `view.mode` says.
@@ -324,7 +325,7 @@ fn two_identical_applications_draw_the_same_triangles() {
     a.app.taskbar.set(!light);
     b.app.taskbar.set(!light);
     let unchanged = |what: &str| {
-        let mut want = cantus_ui::theme::slate().kit_tokens();
+        let mut want = shipped_look().kit_tokens();
         let mut got = cantus_ui::kit::tokens::current();
         want.generation = 0;
         got.generation = 0;
@@ -336,7 +337,7 @@ fn two_identical_applications_draw_the_same_triangles() {
     unchanged("after the taskbar's change");
     // The same look applied again (another rig) leaves every cache as it was.
     let g = cantus_ui::kit::tokens::generation();
-    cantus_ui::theme::apply(&cantus_ui::theme::slate(), &egui::Context::default());
+    cantus_ui::theme::apply(&shipped_look(), &egui::Context::default());
     assert_eq!(
         cantus_ui::kit::tokens::generation(),
         g,
@@ -348,7 +349,7 @@ fn two_identical_applications_draw_the_same_triangles() {
         std::thread::spawn(move || {
             let ctx = egui::Context::default();
             while !stop.load(std::sync::atomic::Ordering::Relaxed) {
-                cantus_ui::theme::apply(&cantus_ui::theme::slate(), &ctx);
+                cantus_ui::theme::apply(&shipped_look(), &ctx);
                 std::thread::sleep(Duration::from_millis(1));
             }
         })

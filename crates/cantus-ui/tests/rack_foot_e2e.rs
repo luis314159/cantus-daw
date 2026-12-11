@@ -22,12 +22,11 @@ struct Rig {
     t: f64,
 }
 
-fn boot(dir: &Path) -> Rig {
+/// The rack in `rows`' look: round 39's is *Classic*, a choice since ADR 0187.
+fn boot(dir: &Path, rows: &str) -> Rig {
     std::fs::write(
         dir.join("settings.json"),
-        // r48:rack — these are round 39's rows, a choice now (ADR 0187); the calm ones are
-        // held by `rack_look`.
-        r#"{"audio_setup":{"setup_done":true},"look":{"rack":{"rows":"Classic"}}}"#,
+        format!(r#"{{"audio_setup":{{"setup_done":true}},"look":{{"rack":{{"rows":"{rows}"}}}}}}"#),
     )
     .unwrap();
     std::env::set_var("CANTUS_DATA_DIR", dir);
@@ -131,7 +130,7 @@ fn seen<'a>(texts: &'a [(String, Rect)], s: &str) -> Option<&'a Rect> {
 #[test]
 fn the_plates_the_marks_a_kits_fold_and_the_foot() {
     let dir = tempfile::tempdir().unwrap();
-    let mut r = boot(dir.path());
+    let mut r = boot(dir.path(), "Classic");
     let texts = r.frames(2, None);
     // Only what the channel column shows.
     let g = r.app.rack.geometry().unwrap();
@@ -181,6 +180,14 @@ fn the_plates_the_marks_a_kits_fold_and_the_foot() {
         .unwrap();
     r.click(fold.center());
     assert_eq!(r.rows(), before, "and come back");
+    the_foot(&mut r);
+    // The calm rows' rack (the rest of it is `rack_look`'s) has the same foot.
+    the_foot(&mut boot(dir.path(), "Calm"));
+}
+
+/// The foot's own: where it is, what it says, and the picker its button opens.
+fn the_foot(r: &mut Rig) {
+    let k = cantus_ui::kit::Style::current().k;
     // The foot: scrolled to the end, "Add a channel" and the drop zone under the last row.
     r.app.rack.scroll_y = 10_000.0;
     let texts = r.frames(3, None);

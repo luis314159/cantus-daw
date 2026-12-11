@@ -355,21 +355,41 @@ fn nothing_lies_outside_the_song() {
 }
 
 /// A part that enters a section plays it through: no tuned part stops for two bars or more
-/// inside its own clip. (The owner, 2026-12-10, on *Morning Light*: the verse is eight bars and
-/// its chart was four, so the bass, the piano and the pad fell silent from bar 9 to bar 12 —
-/// and every other test here passed.) A rest that is written on purpose is named below.
+/// inside it, whether its clip rests there or has no clip at all (a long section is a clip a
+/// phrase, and a phrase with no notes gets none). (The owner, 2026-12-10, on *Morning Light*:
+/// the verse is eight bars and its chart was four, so the bass, the piano and the pad fell
+/// silent from bar 9 to bar 12 — and every other test here passed.) A rest that is written on
+/// purpose is named below.
 #[test]
 fn no_part_falls_silent_inside_its_section() {
-    // The endings: the band stops and lets the last chord ring (the demo, the track, the bar).
     const ON_PURPOSE: &[(&str, &str, i64)] = &[
+        // The endings: the band stops and lets the last chord ring (the demo, the track, the
+        // bar).
         ("funk", "Keys", 38),
         ("heart", "Bass", 76),
         ("house", "Bass", 60),
         ("trap", "808", 54),
+        // The verse's second half is the voice's: the bells leave it.
+        ("trap", "Bells", 28),
     ];
     let found = std::sync::Mutex::new(Vec::new());
     each_demo(|d, p| {
         let bar = p.time_signature.ticks_per_bar();
+        // The sections: what every track's clips of one name cover, end to end.
+        let mut spans: Vec<(&str, Ticks, Ticks)> = p
+            .tracks
+            .iter()
+            .flat_map(|t| &t.clips)
+            .map(|c| (c.name.as_str(), c.start, c.start + c.length))
+            .collect();
+        spans.sort();
+        spans.dedup_by(|b, a| {
+            let joins = a.0 == b.0 && b.1 <= a.2;
+            if joins {
+                a.2 = a.2.max(b.2);
+            }
+            joins
+        });
         for t in &p.tracks {
             // A kit's fills and crashes come when they come; a dancer makes no sound.
             if t.instrument.pulsus().is_some()
@@ -379,22 +399,34 @@ fn no_part_falls_silent_inside_its_section() {
             {
                 continue;
             }
-            for c in t.clips.iter().filter(|c| c.automation.is_none()) {
-                // Where the part last sounded, going through the notes in time; the clip's end
-                // closes the last rest.
-                let mut heard = c.notes.first().map_or(Ticks::ZERO, |n| n.start);
+            for (name, from, to) in &spans {
+                let mut notes: Vec<(Ticks, Ticks)> = t
+                    .clips
+                    .iter()
+                    .filter(|c| !c.muted && c.automation.is_none() && c.name == *name)
+                    .filter(|c| c.start >= *from && c.start < *to)
+                    .flat_map(|c| {
+                        let audible = c.notes.iter().filter(|n| !n.muted);
+                        audible.map(|n| (c.start + n.start, c.start + n.end()))
+                    })
+                    .collect();
+                notes.sort();
+                // From the part's first note in the section: where it enters is its own.
+                let Some(mut heard) = notes.first().map(|n| n.0) else {
+                    continue;
+                };
                 let mut rests = Vec::new();
-                for n in &c.notes {
-                    if n.start - heard >= bar * 2 {
-                        rests.push((heard, n.start));
+                for (start, end) in notes {
+                    if start - heard >= bar * 2 {
+                        rests.push((heard, start));
                     }
-                    heard = heard.max(n.end());
+                    heard = heard.max(end);
                 }
-                if c.length - heard >= bar * 2 {
-                    rests.push((heard, c.length));
+                if *to - heard >= bar * 2 {
+                    rests.push((heard, *to));
                 }
                 for (a, b) in rests {
-                    let at = (c.start + a).0 / bar.0 + 1;
+                    let at = a.0 / bar.0 + 1;
                     if !ON_PURPOSE.contains(&(d.id, t.name.as_str(), at)) {
                         found.lock().unwrap().push(format!(
                             "{}: {} rests {:.1} bars from bar {at}",

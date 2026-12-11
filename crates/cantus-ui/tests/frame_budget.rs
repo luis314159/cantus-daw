@@ -170,18 +170,31 @@ impl Drop for Look {
     }
 }
 
+/// The look Cantus ships, in the dark.
+fn shipped_look() -> cantus_ui::theme::Theme {
+    cantus_ui::kit::appearance::Appearance::default().resolve(true)
+}
+
 impl Rig {
     fn new(n: usize, whole: bool, size: egui::Vec2) -> Rig {
         Rig::with(grown(n), whole, size)
     }
 
+    /// On the look Cantus ships (the mixer alone never runs `App::ui`, which would apply it).
     fn with(project: Project, whole: bool, size: egui::Vec2) -> Rig {
+        let look = cantus_ui::kit::appearance::Appearance::default();
+        cantus_ui::kit::fader::set_cap(look.fader);
+        cantus_ui::kit::knob_slate::set_desk(look.knob);
+        Rig::on(&shipped_look(), project, whole, size)
+    }
+
+    fn on(theme: &cantus_ui::theme::Theme, project: Project, whole: bool, size: egui::Vec2) -> Rig {
         let look = one_look();
         cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
         let ctx = egui::Context::default();
         cantus_ui::design::install_fonts(&ctx);
         cantus_ui::design::install_style(&ctx);
-        cantus_ui::theme::apply(&cantus_ui::theme::slate(), &ctx);
+        cantus_ui::theme::apply(theme, &ctx);
         let (engine, processor) = EngineHandle::manual(48_000.0);
         let mut app = CantusApp::from_parts(Some(project), engine, false);
         app.central = cantus_ui::app::CentralView::Mixer;
@@ -345,6 +358,21 @@ fn mixer64_alone_stays_in_budget() {
         "{strips} strips laid out, room for {room}"
     );
     assert!(allocs <= MIXER_ALLOCS, "{allocs} allocations a frame");
+}
+
+/// A theme of the old kind, whose keys keep a box at rest (a high-contrast one is another):
+/// 64 strips with 128 sends and no cable drew 25 954 triangles before round 48's desk, and
+/// 28 351 with two stroked boxes a strip. The boxes are baked (`kit::baked`).
+#[test]
+fn a_desk_whose_keys_wear_boxes_draws_no_more_than_the_old_one() {
+    let _theme_turn = theme_turn();
+    let _look = one_look(); // one look at a time (r39:el-views)
+    let mut rig = Rig::on(&cantus_ui::theme::slate(), wired(64), false, HD);
+    rig.play();
+    cable_view(&mut rig, views::mixer::layout::CableView::Off);
+    let (allocs, _, tris, _, _) = summary("mixer64 wired, boxed keys", &rig.run(20, 30));
+    assert!(allocs <= MIXER_ALLOCS, "{allocs} allocations a frame");
+    assert!(tris <= 25_954, "{tris} triangles");
 }
 
 /// Sixteen strips: the same, and the desk costs no more than at 64.

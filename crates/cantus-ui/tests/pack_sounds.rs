@@ -709,9 +709,6 @@ fn choosing_it_loads_off_the_interface_thread_and_shows_how_far() {
     cantus_engine::samples::assets::set_load_delay(std::time::Duration::from_millis(300));
     let choice = sound_choice(&mut a);
     a.sync_engine();
-    // The built-in sounds are computed once per process, beside the window at start-up
-    // (`CantusApp::new`); here, before the clock starts.
-    let _ = cantus_dsp::exemplar::builtin::builtins();
     let t = std::time::Instant::now();
     a.apply_pick(PickPurpose::AddInstrument { index: None }, choice);
     a.sync_engine();

@@ -11,6 +11,7 @@
 //! Every field is optional or has a serde default, so a settings file written by an older
 //! version keeps working and a newer field simply takes its default.
 
+use crate::older_releases;
 use cantus_engine::AudioConfig;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -520,9 +521,10 @@ impl Settings {
     /// user broke while editing. Either way the defaults are correct and the app opens.
     pub fn load(path: &Path) -> Settings {
         match std::fs::read_to_string(path) {
-            Ok(text) => serde_json::from_str::<Settings>(&text)
+            Ok(text) => Settings::read(&text)
                 .unwrap_or_else(|e| {
                     log::warn!("settings.json is not wholly readable ({e}); keeping what is");
+                    crate::older_releases::back_up(path); // r48:desk
                     Settings::lenient(&text).unwrap_or_default()
                 })
                 .migrated(), // r42:arcus-upper
@@ -540,25 +542,22 @@ impl Settings {
         self
     }
 
-    /// The settings a file holds, one top-level field at a time: a field this build
-    /// cannot read (a choice a newer build wrote, round 23) keeps its default, and every
-    /// other field stays the user's — the audio device, the verse, autosave — instead of
-    /// all of them going back to the defaults.
+    /// The settings a file holds, with what an older release could not have read brought back
+    /// (`older_releases`).
+    fn read(text: &str) -> serde_json::Result<Settings> {
+        let mut v: serde_json::Value = serde_json::from_str(text)?;
+        older_releases::read(&mut v, older_releases::SETTINGS); // r48:desk
+        serde_json::from_value(v)
+    }
+
+    /// The settings a file holds, one value at a time: one this build cannot read (a choice
+    /// a newer build wrote, round 23) keeps its default, and every other stays the user's —
+    /// the audio device, the verse, autosave, the rest of the look — instead of all of them
+    /// going back to the defaults.
     fn lenient(text: &str) -> Option<Settings> {
-        use serde_json::Value;
-        let file: serde_json::Map<String, Value> = serde_json::from_str(text).ok()?;
-        let mut kept = serde_json::to_value(Settings::default())
-            .ok()?
-            .as_object()?
-            .clone();
-        for (key, value) in file {
-            let mut trial = kept.clone();
-            trial.insert(key, value);
-            if serde_json::from_value::<Settings>(Value::Object(trial.clone())).is_ok() {
-                kept = trial;
-            }
-        }
-        serde_json::from_value(Value::Object(kept)).ok()
+        let mut v: serde_json::Value = serde_json::from_str(text).ok()?;
+        older_releases::read(&mut v, older_releases::SETTINGS); // r48:desk
+        older_releases::lenient(v)
     }
 
     /// Written whole or not at all: the text goes to a file beside it and is renamed over
@@ -569,7 +568,8 @@ impl Settings {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
-        let text = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
+        let text = older_releases::text(self, older_releases::SETTINGS) // r48:desk
+            .map_err(|e| e.to_string())?;
         let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
         std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
         std::fs::rename(&tmp, path).map_err(|e| {

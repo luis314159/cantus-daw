@@ -101,7 +101,7 @@ pub(super) fn inserts(
         // An empty strip: nothing at rest; a «+» under the hand (board 4).
         if c.hot {
             let k = Rect::from_min_size(pos2(c.x + 4.0, a), vec2(c.w - 9.0, 22.0));
-            b.rrect_stroke(b.snap_rect(k).shrink(0.5), 3.0, 1.0, s.t.edge);
+            look::key_box(b, b.snap_rect(k), s.t.edge);
             look::plus(b, k.center(), p.ink1);
         }
     } else if mode == WidthMode::Compact {
@@ -344,7 +344,7 @@ pub(super) fn inserts(
 fn lamp(b: &mut Brush, s: &crate::kit::Style, p: &Pal, at: egui::Pos2, ins: &Insert, quiet: bool) {
     if !ins.on {
         let r = b.snap_rect(Rect::from_center_size(at, vec2(4.0, 4.0)));
-        b.rrect_stroke(r.shrink(0.5), 1.0, 1.0, p.ink4);
+        look::outline(b, r, p.ink4);
         return;
     }
     let hue = match ins.family {
@@ -493,15 +493,15 @@ fn keys<const N: usize>(
                 l.ink
             }
             None if hot => {
-                b.rrect_stroke(key.shrink(0.5), 3.0, 1.0, s.t.edge);
+                look::key_box(b, key, s.t.edge);
                 p.ink1
             }
             None => {
                 if boxed {
-                    b.rrect_stroke(key.shrink(0.5), 3.0, 1.0, p.ink4);
+                    look::key_box(b, key, p.ink4);
                 }
                 if i == 0 && ghost_first {
-                    b.rrect_stroke(key.shrink(0.5), 3.0, 1.0, with_alpha(p.solo, 0.45));
+                    look::key_box(b, key, with_alpha(p.solo, 0.45));
                 }
                 p.ink2
             }

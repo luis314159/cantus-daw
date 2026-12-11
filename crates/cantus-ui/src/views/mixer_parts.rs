@@ -498,7 +498,7 @@ pub(super) fn master(
     super::rows::output(v, app, ui, b, pass, &c);
     if chosen {
         // Chosen as a strip is: a point of the highlight round it.
-        b.rrect_stroke(b.snap_rect(body).shrink(0.5), 0.0, 1.0, p.accent);
+        look::outline(b, b.snap_rect(body), p.accent);
     }
     pass.pal = desk_pal;
 }

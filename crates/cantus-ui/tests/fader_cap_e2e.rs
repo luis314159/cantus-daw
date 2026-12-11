@@ -56,7 +56,7 @@ fn choose(r: &mut Rig, c: FaderCap) {
     let want = format!("{label} — {}", cantus_ui::i18n::t(c.name_key()));
     let mut tile = None;
     // The row may lie below the page's fold: the wheel brings it up.
-    for _ in 0..40 {
+    for _ in 0..160 {
         let window = r
             .ctx
             .memory(|m| m.area_rect(egui::Id::new("cantus-settings")))

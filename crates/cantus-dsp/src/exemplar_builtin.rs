@@ -1,4 +1,4 @@
-//! Exemplar's built-in sounds: samples *computed* when the program starts — single cycles,
+//! Exemplar's built-in sounds: samples *computed* when a song first names them — single cycles,
 //! plucked strings, bells, a pad, a small drum kit — so a zone can play something without
 //! a file, the factory presets are real multisampled instruments, and no recorded content
 //! ships while its licence is open (`research/instruments/sampler.md` §9.6).
@@ -149,7 +149,7 @@ fn pluck(key: u8, secs: f64, seed: u64) -> (Vec<f32>, f32) {
 /// timbres: at A4 the one sampled at C4 carries its seventh harmonic 14 dB under the
 /// fundamental, and the one sampled at C6 80 dB under. A preset that crosses from one to the
 /// other at A4 plays a tune whose A4 is the only bright note — and a seventh harmonic is 31
-/// cents under the piano's — so the owner heard that one key out of tune four times, with
+/// cents under the piano's — so the owner heard that one key out of tune three times, with
 /// every partial measured within a cent of exact (round 48).
 ///
 /// Here every root starts from the same harmonics in the same phase: a string pulled aside at
@@ -442,16 +442,58 @@ fn cycle_builtin(key: &'static str, data: Vec<f32>) -> Builtin {
     )
 }
 
-fn build() -> Vec<Builtin> {
-    let mut v = vec![
-        cycle_builtin("sine", cycle(|h| if h == 1 { 1.0 } else { 0.0 })),
-        cycle_builtin("saw", cycle(|h| 1.0 / h as f64)),
-        cycle_builtin(
-            "square",
+/// The built-in sounds, in the order a zone's `gen` numbers them. **New ones go at the end**:
+/// a project names its sound by number.
+const KEYS: [&str; 26] = [
+    "sine",
+    "saw",
+    "square",
+    "triangle",
+    "noise",
+    "pluck_c2",
+    "pluck_c4",
+    "pluck_c6",
+    "bell_soft",
+    "bell_hard",
+    "pad",
+    "kick",
+    "snare_1",
+    "snare_2",
+    "snare_3",
+    "hat_1",
+    "hat_2",
+    "hat_open",
+    "click",
+    "organ",
+    "choir",
+    // Round 48: the nylon strings, an octave apart.
+    "nylon_c2",
+    "nylon_c3",
+    "nylon_c4",
+    "nylon_c5",
+    "nylon_c6",
+];
+
+/// Compute the sound `key`.
+fn build(key: &'static str) -> Builtin {
+    let shot = |rate: u32, root: u8, data: Vec<f32>| make(key, rate, root, 0.0, None, data, false);
+    let plucked = |root: u8| {
+        let (d, tune) = pluck(root, 2.4 - root as f64 / 60.0, 0xC0FFEE + root as u64);
+        make(key, 44_100, root, tune, None, d, false)
+    };
+    let string = |root: u8, secs: f64, rate: u32| {
+        let (d, tune) = nylon(root, secs, rate);
+        make(key, rate, root, tune, None, d, false)
+    };
+    match key {
+        "sine" => cycle_builtin(key, cycle(|h| if h == 1 { 1.0 } else { 0.0 })),
+        "saw" => cycle_builtin(key, cycle(|h| 1.0 / h as f64)),
+        "square" => cycle_builtin(
+            key,
             cycle(|h| if h % 2 == 1 { 1.0 / h as f64 } else { 0.0 }),
         ),
-        cycle_builtin(
-            "triangle",
+        "triangle" => cycle_builtin(
+            key,
             cycle(|h| {
                 if h % 2 == 1 {
                     let s = if (h / 2) % 2 == 0 { 1.0 } else { -1.0 };
@@ -461,135 +503,92 @@ fn build() -> Vec<Builtin> {
                 }
             }),
         ),
-    ];
-    let mut rng = Rng(0x0A15E);
-    let noise: Vec<f64> = (0..88_200).map(|_| rng.next()).collect();
-    v.push(make(
-        "noise",
-        44_100,
-        60,
-        0.0,
-        Some((22_050, 88_199)),
-        normalize(noise, 0.5),
-        false,
-    ));
-    for (key, name) in [(36u8, "pluck_c2"), (60, "pluck_c4"), (84, "pluck_c6")] {
-        let (d, tune) = pluck(key, 2.4 - key as f64 / 60.0, 0xC0FFEE + key as u64);
-        v.push(make(name, 44_100, key, tune, None, d, false));
+        "noise" => {
+            let mut rng = Rng(0x0A15E);
+            let noise: Vec<f64> = (0..88_200).map(|_| rng.next()).collect();
+            let looped = Some((22_050, 88_199));
+            make(key, 44_100, 60, 0.0, looped, normalize(noise, 0.5), false)
+        }
+        "pluck_c2" => plucked(36),
+        "pluck_c4" => plucked(60),
+        "pluck_c6" => plucked(84),
+        "bell_soft" => shot(44_100, 72, bell(72, 0.35)),
+        "bell_hard" => shot(44_100, 72, bell(72, 1.0)),
+        // The pad's five layers are detuned −9, −4, 0, +4.5 and +10 cents **on purpose** —
+        // that spread is the sound. Its middle layer is exactly its root, so its correction is
+        // zero by construction, and measuring it would only report where in the beat the
+        // window landed.
+        "pad" => {
+            let looped = Some((44_100, 129_999));
+            make(key, 44_100, 48, 0.0, looped, pad(48, 3.0), false)
+        }
+        "kick" => shot(44_100, 36, drum(0, 1)),
+        "snare_1" => shot(44_100, 38, drum(1, 100)),
+        "snare_2" => shot(44_100, 38, drum(1, 101)),
+        "snare_3" => shot(44_100, 38, drum(1, 102)),
+        "hat_1" => shot(44_100, 42, drum(2, 200)),
+        "hat_2" => shot(44_100, 42, drum(2, 201)),
+        "hat_open" => shot(44_100, 46, drum(3, 300)),
+        "click" => shot(44_100, 60, drum(4, 400)),
+        "organ" => {
+            let organ = [1.0, 0.8, 0.0, 0.6, 0.0, 0.45, 0.0, 0.35, 0.0, 0.0, 0.0, 0.2];
+            cycle_builtin(key, cycle(|h| organ.get(h - 1).copied().unwrap_or(0.0)))
+        }
+        "choir" => {
+            let f0 = midi_hz(CYCLE_ROOT as f64 + 24.0);
+            cycle_builtin(
+                key,
+                cycle(|h| {
+                    let f = f0 * h as f64;
+                    let peak = |c: f64, w: f64| math::exp(-math::powi((f - c) / w, 2));
+                    (peak(700.0, 130.0) + 0.7 * peak(1_150.0, 150.0) + 0.3 * peak(2_600.0, 250.0))
+                        / (h as f64).sqrt()
+                }),
+            )
+        }
+        "nylon_c2" => string(36, 3.0, 44_100),
+        "nylon_c3" => string(48, 2.8, 44_100),
+        "nylon_c4" => string(60, 2.4, 44_100),
+        "nylon_c5" => string(72, 2.0, 44_100),
+        "nylon_c6" => string(84, 1.6, 88_200),
+        other => unreachable!("{other} is in KEYS and has no sound"),
     }
-    v.push(make(
-        "bell_soft",
-        44_100,
-        72,
-        0.0,
-        None,
-        bell(72, 0.35),
-        false,
-    ));
-    v.push(make(
-        "bell_hard",
-        44_100,
-        72,
-        0.0,
-        None,
-        bell(72, 1.0),
-        false,
-    ));
-    // The pad's five layers are detuned −9, −4, 0, +4.5 and +10 cents **on purpose** — that
-    // spread is the sound. Its middle layer is exactly its root, so its correction is zero by
-    // construction, and measuring it would only report where in the beat the window landed.
-    v.push(make(
-        "pad",
-        44_100,
-        48,
-        0.0,
-        Some((44_100, 129_999)),
-        pad(48, 3.0),
-        false,
-    ));
-    v.push(make("kick", 44_100, 36, 0.0, None, drum(0, 1), false));
-    for (i, name) in ["snare_1", "snare_2", "snare_3"].into_iter().enumerate() {
-        v.push(make(
-            name,
-            44_100,
-            38,
-            0.0,
-            None,
-            drum(1, 100 + i as u64),
-            false,
-        ));
-    }
-    for (i, name) in ["hat_1", "hat_2"].into_iter().enumerate() {
-        v.push(make(
-            name,
-            44_100,
-            42,
-            0.0,
-            None,
-            drum(2, 200 + i as u64),
-            false,
-        ));
-    }
-    v.push(make("hat_open", 44_100, 46, 0.0, None, drum(3, 300), false));
-    v.push(make("click", 44_100, 60, 0.0, None, drum(4, 400), false));
-    let organ = [1.0, 0.8, 0.0, 0.6, 0.0, 0.45, 0.0, 0.35, 0.0, 0.0, 0.0, 0.2];
-    v.push(cycle_builtin(
-        "organ",
-        cycle(|h| organ.get(h - 1).copied().unwrap_or(0.0)),
-    ));
-    let f0 = midi_hz(CYCLE_ROOT as f64 + 24.0);
-    v.push(cycle_builtin(
-        "choir",
-        cycle(|h| {
-            let f = f0 * h as f64;
-            let peak = |c: f64, w: f64| math::exp(-math::powi((f - c) / w, 2));
-            (peak(700.0, 130.0) + 0.7 * peak(1_150.0, 150.0) + 0.3 * peak(2_600.0, 250.0))
-                / (h as f64).sqrt()
-        }),
-    ));
-    // Round 48: the nylon strings, an octave apart. New sounds go **after** the ones there
-    // are: a zone names its built-in by number.
-    for (key, name, secs, rate) in [
-        (36u8, "nylon_c2", 3.0, 44_100),
-        (48, "nylon_c3", 2.8, 44_100),
-        (60, "nylon_c4", 2.4, 44_100),
-        (72, "nylon_c5", 2.0, 44_100),
-        (84, "nylon_c6", 1.6, 88_200),
-    ] {
-        let (d, tune) = nylon(key, secs, rate);
-        v.push(make(name, rate, key, tune, None, d, false));
-    }
-    v
 }
 
-static BUILTINS: OnceLock<Vec<Builtin>> = OnceLock::new();
+static BUILTINS: [OnceLock<Builtin>; KEYS.len()] = [const { OnceLock::new() }; KEYS.len()];
 
-/// Every built-in sound; `gen` n (1-based) is `builtins()[n − 1]`. The first call computes
-/// them (tens of milliseconds): make it off the audio thread (`Exemplar`'s owner does).
-pub fn builtins() -> &'static [Builtin] {
-    BUILTINS.get_or_init(build)
+/// Every built-in sound; `gen` n (1-based) is `builtins()[n − 1]`. Computes the ones nobody
+/// has asked for yet: for tests and tools. A song asks for its own ([`get`]).
+pub fn builtins() -> &'static [&'static Builtin] {
+    static ALL: OnceLock<Vec<&'static Builtin>> = OnceLock::new();
+    ALL.get_or_init(|| (1..=KEYS.len() as u8).filter_map(get).collect())
 }
 
-/// Whether the built-in sounds have been computed (r40:memory: the interface computes them
-/// when an instrument may be chosen, not at every start — ADR 0120 §2).
-pub fn built() -> bool {
-    BUILTINS.get().is_some()
+/// How many of the built-in sounds have been computed (ADR 0120 §5: none at a start, and
+/// then those a song's zones name).
+pub fn built() -> usize {
+    BUILTINS.iter().filter(|b| b.get().is_some()).count()
 }
 
-/// The built-in for a zone's `gen` value.
+/// Whether the sound a zone's `gen` names has been computed.
+pub fn is_built(gen: u8) -> bool {
+    let slot = usize::from(gen)
+        .checked_sub(1)
+        .and_then(|i| BUILTINS.get(i));
+    slot.is_some_and(|b| b.get().is_some())
+}
+
+/// The built-in for a zone's `gen` value. The first call for each computes it (from one to
+/// tens of milliseconds): make it off the audio thread, as `Exemplar`'s owner does with
+/// every sound a song names (`cantus_engine::inst::prepare_assets`).
 pub fn get(gen: u8) -> Option<&'static Builtin> {
-    if gen == 0 {
-        return None;
-    }
-    builtins().get(gen as usize - 1)
+    let i = usize::from(gen).checked_sub(1)?;
+    Some(BUILTINS.get(i)?.get_or_init(|| build(KEYS[i])))
 }
 
 /// `gen` numbers of the built-ins by key, for presets.
 pub fn index_of(key: &str) -> Option<u8> {
-    builtins()
-        .iter()
-        .position(|b| b.key == key)
-        .map(|i| i as u8 + 1)
+    KEYS.iter().position(|k| *k == key).map(|i| i as u8 + 1)
 }
 
 #[cfg(test)]

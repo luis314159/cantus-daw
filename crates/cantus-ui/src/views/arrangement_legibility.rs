@@ -69,7 +69,7 @@ fn look(tint: Tint) -> ClipLook {
 }
 
 /// The demo's track colours.
-fn demo_colours() -> Vec<Color32> {
+pub(super) fn demo_colours() -> Vec<Color32> {
     crate::demos::startup_project()
         .tracks
         .iter()
@@ -105,7 +105,7 @@ fn lab(c: Color32) -> [f32; 3] {
     ]
 }
 
-fn delta(a: Color32, b: Color32) -> f32 {
+pub(super) fn delta(a: Color32, b: Color32) -> f32 {
     let (a, b) = (lab(a), lab(b));
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }

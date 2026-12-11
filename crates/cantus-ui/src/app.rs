@@ -437,27 +437,6 @@ impl CantusApp {
         // Exemplar's streamed samples are decoded once into this cache (ADR 0050); setting
         // it starts the sweep.
         cantus_engine::inst::stream::hub().set_cache_dir(data_dir().join("cache").join("samples"));
-        // r40:memory — Exemplar's built-in sounds (5.7 MB) are no longer computed at every
-        // start: `warm_builtins` computes them when an instrument may be chosen (ADR 0120 §2).
-    }
-
-    /// Compute Exemplar's built-in sounds on a thread beside the window, once (r40:memory,
-    /// ADR 0120 §2): they take a few hundred ms, so the picker and a device dragged from the
-    /// browser ask for them before an Exemplar is made — not the frame that makes it, and
-    /// not every start (a song without Exemplar never holds them). A unit made before
-    /// they are done computes them where it is made, off the audio thread, as before.
-    pub fn warm_builtins() {
-        static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
-        if cantus_dsp::exemplar::builtin::built()
-            || ASKED.swap(true, std::sync::atomic::Ordering::Relaxed)
-        {
-            return;
-        }
-        let _ = std::thread::Builder::new()
-            .name("cantus-warm-builtins".into())
-            .spawn(|| {
-                let _ = cantus_dsp::exemplar::builtin::builtins();
-            });
     }
 
     /// The sample cache's limit, its disk and what it holds — read at most every two

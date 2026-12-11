@@ -93,7 +93,7 @@ pub fn plate_height(r: f32) -> f32 {
 /// Paint the plate at `rect`, `radius` its corners.
 pub fn plate(b: &mut Brush, rect: Rect, radius: f32, s: &Style) {
     let d = desk_tokens::of(&s.t);
-    b.rrect(b.snap_rect(rect), s.r(radius) / s.k, Fill::Solid(d.plate));
+    super::baked::rrect(b, b.snap_rect(rect), s.r(radius) / s.k, d.plate);
 }
 
 /// A knob's still parts, in points round its centre.

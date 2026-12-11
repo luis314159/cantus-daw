@@ -379,7 +379,7 @@ fn fold_column(
     } else {
         (s.t.edge, p.ink2)
     };
-    b.rrect_stroke(b.snap_rect(key).shrink(0.5), 3.0, 1.0, edge);
+    look::key_box(b, b.snap_rect(key), edge);
     buf.clear();
     let _ = write!(buf, "+ {count}");
     look::say(
@@ -633,7 +633,7 @@ fn strip(
         let px = b.px();
         let r = b.snap_rect(body);
         let r = Rect::from_min_max(r.min, pos2(r.right() - px, r.bottom()));
-        b.rrect_stroke(r.shrink(0.5), 0.0, 1.0, p.accent);
+        look::outline(b, r, p.accent);
     }
     // A keyed insert's key under the pointer lights the strip it listens to.
     if v.key_shown == Some(id) {

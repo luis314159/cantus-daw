@@ -70,8 +70,20 @@ Before is the round's base (`8e06c7b72`), built and run beside it. What is count
 | 64 strips, every cable (Patch) | 106 338 | 108 133 | 73 | 73 | 9 and 9 |
 | 64 strips, the pointer on a strip | | | 62 | 36 | |
 
-The song wired with 128 sends gains triangles, 25 954 to 28 351 with its cables off: probably
-the sends' knobs, round now; not traced.
+The song wired with 128 sends gained triangles, 25 954 to 28 351 with its cables off. Traced by
+the integration's review: the scenes above run on a theme of the old kind, whose M and S keep a
+box at rest, 64 triangles each. The boxes and the knobs' plates are baked into the atlas now
+(`kit::baked`): 21 321. **And the scenes were not of the look that ships**, which the mixer
+alone never put on; on it, after the integration:
+
+| Scene | Triangles | Allocations | Draw calls |
+|---|---|---|---|
+| 16 strips, desk alone | 6 653 | 32 | 9 |
+| 64 strips, desk alone | 18 483 | 73 | 9 |
+| 64 strips, Wide | 15 558 | 19 | 9 |
+| 64 strips, whole window | 27 203 | 336 | 68 |
+| 64 strips wired, cables off | 18 920 | 73 | 9 |
+| 64 strips, every cable (Patch) | 98 702 | 73 | 9 |
 
 Time, build and tessellate, p50 in ms, three runs of each taken in turn **while another builder
 was compiling on this machine**, so they say only that nothing is clearly slower:

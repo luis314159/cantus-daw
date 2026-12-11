@@ -83,6 +83,12 @@ opens or a device is dragged from the browser; a song with an Exemplar computes 
 its unit is made (off the audio thread, as before); `exemplar::builtin::built` says
 whether they are.
 
+**Amended (round 48).** The nylon strings brought the built-ins from 5.7 to about 10.5 MB, and
+a song names a handful of them. Each is now computed alone, the first time its number is asked
+for: every snapshot's zones ask for theirs off the audio thread before it is sent
+(`inst::prepare_assets`), so neither the picker nor an Exemplar's unit computes the rest, and
+`warm_builtins` is gone.
+
 ### 6. A language's strings are parsed when that language is first read
 
 Both string tables were parsed at the first lookup; now each is parsed the first time its

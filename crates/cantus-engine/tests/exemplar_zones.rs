@@ -116,3 +116,20 @@ fn a_large_instrument_gets_a_unit_its_size_and_plays_its_last_zones() {
     assert_eq!(model::capacity_needed(&spec(BASE_ZONES, 0)), BASE_ZONES);
     assert_eq!(model::capacity_needed(&spec(BASE_ZONES + 1, 0)), 2048);
 }
+
+/// Round 48: Exemplar's built-in sounds are computed one by one, as a song names them — the
+/// ones this song's zones name off the audio thread, before the snapshot is sent, and no
+/// other. (Numbers no other test of this binary uses.)
+#[test]
+fn a_songs_built_in_sounds_are_ready_before_its_snapshot_is_sent() {
+    use cantus_dsp::exemplar::builtin;
+    let (bell, pad) = (9u8, 11u8);
+    let mut s = NativeSpec::new(InstrumentKind::Sampler);
+    s.set("z0.gen", f32::from(bell)).unwrap();
+    let s = snap(s);
+    // The unit is there already: it is only the snapshot that is new.
+    let units = cantus_engine::inst::units_for(&s, 48_000.0, |_, _| true);
+    assert!(units.is_empty());
+    assert!(builtin::is_built(bell), "the one it names");
+    assert!(!builtin::is_built(pad), "and not one it does not");
+}

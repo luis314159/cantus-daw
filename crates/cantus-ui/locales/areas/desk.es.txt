@@ -1,7 +1,7 @@
 # La mesa: el mando en calma, la tira y los aspectos del mixer (ronda 48, ADR 0184)
 desk.knob.calm = Calma
 desk.head.bright = Banda viva
-desk.fader.line = Studio · línea
+desk.fader.line = Estudio · línea
 desk.fold.more = más
 desk.fold.tip = Canales vacíos plegados: clic para desplegarlos
 desk.track = Color de pista

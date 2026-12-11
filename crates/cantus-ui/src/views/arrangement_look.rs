@@ -263,6 +263,8 @@ pub fn settings(app: &mut CantusApp, ui: &mut Ui) {
         Shot::Rows,
     ) {
         next.row = HEIGHTS[i].1 as u16;
+        // Chosen again after a zoom of the rows: back to it, though the setting is the same.
+        app.arrangement.track_height = next.row_points();
     }
     if next != look {
         let mut all = app.settings.look.clone();

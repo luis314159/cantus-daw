@@ -139,8 +139,9 @@ impl Unit {
     /// (`UnitKind::Exemplar`). Off the audio thread.
     pub fn with(sample_rate: f32, zones: usize, delays: u32, room: bool) -> Self {
         let cap = zones.clamp(1, MAX_ZONES);
-        // The built-in sounds are computed on first use: here, off the audio thread.
-        let _ = builtin::builtins();
+        // The sound an instrument with nothing loaded plays (`init_zone`), computed here, off
+        // the audio thread; the ones a song's zones name are too (`super::prepare_assets`).
+        let _ = builtin::get(1);
         let mut defaults = [0.0f32; zf::COUNT];
         for (i, d) in defaults.iter_mut().enumerate() {
             *d = model::ZONE_PARAMS[i].default;

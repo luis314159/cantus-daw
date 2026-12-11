@@ -175,7 +175,7 @@ fn what_a_start_holds() {
     // one language: the built-ins wait for the picker (or a song with an Exemplar), the
     // Spanish table for Spanish.
     assert!(
-        !cantus_dsp::exemplar::builtin::built(),
+        cantus_dsp::exemplar::builtin::built() == 0,
         "a start on an empty song computed Exemplar's built-in sounds"
     );
     assert_eq!(
@@ -183,13 +183,18 @@ fn what_a_start_holds() {
         spanish_before,
         "an English start parsed the Spanish strings"
     );
-    // The picker asks for them (on a thread); computed here, they are a step of their own.
-    CantusApp::warm_builtins();
-    let _ = cantus_dsp::exemplar::builtin::builtins();
-    steps.push(("Exemplar's built-in sounds (the picker asks)", mb()));
+    // Round 48: nor does the picker ask for them; a song computes those its zones name, and
+    // they are part of what it holds.
+    app.open_picker(cantus_ui::picker::PickPurpose::AddInstrument { index: None });
+    cantus_ui::views::picker::close(&mut app);
+    assert_eq!(cantus_dsp::exemplar::builtin::built(), 0);
     app.replace_project(cantus_ui::demos::startup_project());
     frames(&mut app, &ctx, 3);
     steps.push(("the demo opened, three frames", mb()));
+    eprintln!(
+        "the demo computed {} of Exemplar's built-in sounds",
+        cantus_dsp::exemplar::builtin::built()
+    );
     let mut last = 0.0;
     for (what, m) in &steps {
         eprintln!("{m:8.1} MB  (+{:7.1})  {what}", m - last);
@@ -210,17 +215,12 @@ fn what_a_start_holds() {
         steps[i].1 - steps[i - 1].1
     };
     let processor = step("the processor");
-    let builtins = step("Exemplar's built-in sounds (the picker asks)");
     let empty = step("assembled on an empty song") + step("three frames");
     let demo = step("the demo opened, three frames");
     let total = steps.last().map_or(0.0, |s| s.1);
     assert!(
         processor <= 9.0,
         "the processor holds {processor:.1} MB (8.0 measured; 96 before ADR 0107)"
-    );
-    assert!(
-        builtins <= 6.6,
-        "Exemplar's built-in sounds hold {builtins:.1} MB (6.0 measured)"
     );
     assert!(
         empty <= 6.5,

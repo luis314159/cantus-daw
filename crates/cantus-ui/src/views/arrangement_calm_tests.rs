@@ -227,6 +227,36 @@ fn a_lit_button_is_never_hidden() {
     assert_eq!(button(true, true, TrackButtons::OnHover), Button::Badge);
 }
 
+/// Two tracks' clips are told apart by their name strips: on the demo's colours, in every
+/// light theme, at least 3 (CIELAB ΔE) from each other. Their bodies are paler by design (the
+/// approved board's), and nearer; the track's colour mark is the strong one.
+#[test]
+fn two_tracks_clips_are_told_apart_by_their_names_in_a_light_theme() {
+    use super::super::legibility::{delta, demo_colours};
+    let mut near = Vec::new();
+    for (id, make) in PRESETS {
+        let s = Style::new(make().kit_tokens());
+        if s.t.dark {
+            continue;
+        }
+        let d = desk_tokens::of(&s.t);
+        let tint = Tints::default().of(Color32::from_rgb(90, 120, 200), &s);
+        let names: Vec<Color32> = demo_colours()
+            .into_iter()
+            .map(|c| clip::inks(&ClipLook::plain(tint, d.hue(c)), &s).name)
+            .collect();
+        let pairs = (0..names.len()).flat_map(|i| (0..i).map(move |j| (i, j)));
+        let apart = pairs
+            .map(|(i, j)| delta(names[i], names[j]))
+            .fold(f32::MAX, f32::min);
+        // Print is a newspaper: every colour a grey ink on white, by design.
+        if apart < if id == "print" { 1.9 } else { 3.0 } {
+            near.push(format!("{id}: {apart:.2}"));
+        }
+    }
+    assert!(near.is_empty(), "{near:#?}");
+}
+
 /// The places of a header's parts, at every height and width the app gives one: none over
 /// another, none past the row.
 #[test]

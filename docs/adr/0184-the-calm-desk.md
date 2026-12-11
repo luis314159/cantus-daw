@@ -86,6 +86,19 @@ white ink reads on it (4.5:1 on a dark theme, 6.2:1 on a light one, where the hu
 The level, the sends, the output, the jacks, the arm, the scale and the polarity stay. At rest
 each is words in the secondary ink, a dot, or nothing until the hand is on its strip.
 
+### 8. An older release reads what this one writes (`older_releases`)
+
+`settings.json` and `appearance.json` are one per machine, shared by a build being tried and
+the release installed beside it. This round's defaults are new values of enums that beta.22
+already reads (*Studio — line*, *Calma*, *Bright band*); beta.22 reads an appearance file whole
+or not at all, so one of them would have cost whoever went back every theme of their own. Such
+a value is written as the nearest one an older release knows, with the real one beside it under
+the key `newer`, which older releases ignore. **A new variant of an enum a release already
+writes gets a row in `older_releases`.**
+
+And the other way: a value this release cannot read costs that value alone, however deep it
+is, never the look or the themes round it; the file as it was is kept as `.bak`.
+
 ## Consequences
 
 - A Compact strip's M and S stand side by side, 15 pt wide each (they were one over the other,
@@ -104,4 +117,7 @@ theme's desk made once. `tests/desk_calm_e2e.rs`: through `CantusApp::assemble`,
 and the rack draw the calm knobs, follow the finish chosen, keep the classic knob in high
 contrast, and the track colour survives a restart. `owner_look_desk`'s unit test: the old
 settings file. `tests/desk_mixer_e2e.rs`: each row of Appearance reaches the mixer; ten states of
-a strip each draw it another way; the empty strips fold and unfold.
+a strip each draw it another way; the empty strips fold and unfold. `older_releases`' unit tests: beta.22
+can read every choice of this release's; a visit to beta.22 and back; one unreadable value.
+`tests/frame_budget.rs`: the mixer alone is measured on the look that ships, and a theme whose
+keys keep a box at rest draws no more than before the round.

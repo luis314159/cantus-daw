@@ -19,6 +19,7 @@
 use super::logo::LogoChoice;
 use super::tokens::ThemeKnobs;
 use super::tokens::{Group, KitMap, Tok};
+use crate::older_releases;
 use crate::theme::{self, Theme};
 use egui::Color32;
 use serde::{Deserialize, Serialize};
@@ -501,7 +502,8 @@ impl Appearance {
     /// file (beta.14–15) cannot tell an untouched Slate from Slate picked again, so its
     /// untouched Slate Night and Slate Paper count as never chosen.
     pub fn from_json(text: &str) -> Result<Appearance, String> {
-        let v: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        let mut v: serde_json::Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        older_releases::read(&mut v, older_releases::APPEARANCE); // r48:desk
         if let Some(version) = v.get("version").and_then(|x| x.as_u64()) {
             let mut a: Appearance = serde_json::from_value(v).map_err(|e| e.to_string())?;
             a.settle(version as u32);
@@ -512,6 +514,18 @@ impl Appearance {
         }
         let t: Theme = serde_json::from_value(v).map_err(|e| e.to_string())?;
         Ok(Appearance::from_legacy(t))
+    }
+
+    /// r48:desk — as much of a file [`Appearance::from_json`] refuses as can be read: a value
+    /// this release does not know keeps its default, and everything else — the user's own
+    /// themes above all — is kept. `None` when it is no appearance file at all.
+    pub fn from_json_leniently(text: &str) -> Option<Appearance> {
+        let mut v: serde_json::Value = serde_json::from_str(text).ok()?;
+        older_releases::read(&mut v, older_releases::APPEARANCE);
+        let version = v.get("version").and_then(|x| x.as_u64())?;
+        let mut a: Appearance = older_releases::lenient(v)?;
+        a.settle(version as u32);
+        Some(a)
     }
 
     /// Bring a file of `version` to today's: each mode that never chose its theme (see
@@ -586,8 +600,9 @@ impl Appearance {
         a
     }
 
+    /// The file, as an older release can read it too (`older_releases`).
     pub fn to_json(&self) -> String {
-        serde_json::to_string_pretty(self).unwrap_or_default()
+        older_releases::text(self, older_releases::APPEARANCE).unwrap_or_default()
     }
 }
 
@@ -862,9 +877,10 @@ mod tests {
             let json = old
                 .to_json()
                 .replace("\"version\": 6", "\"version\": 5")
-                .replace("\"StudioLine\"", &format!("\"{cap}\""));
+                .replace("\"fader\": \"Studio\"", &format!("\"fader\": \"{cap}\""));
+            let wrote = format!("\"fader\": \"{cap}\"");
             assert!(
-                json.contains("\"version\": 5") && json.contains(cap),
+                json.contains("\"version\": 5") && json.contains(&wrote),
                 "{json}"
             );
             Appearance::from_json(&json).unwrap().fader
@@ -875,7 +891,7 @@ mod tests {
         // Studio (in a file of today's version, where Studio is a choice).
         for old_default in ["Classic", "Theme"] {
             let json = old.to_json().replace(
-                "\"fader\": \"StudioLine\"",
+                "\"fader\": \"Studio\"",
                 &format!("\"fader\": \"{old_default}\""),
             );
             assert!(json.contains(old_default), "{json}");

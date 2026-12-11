@@ -32,7 +32,7 @@ fn choose(r: &mut Rig, label: &str, name: &str) {
     let label = t(label);
     let want = format!("{label} — {name}");
     let mut tile = None;
-    for _ in 0..60 {
+    for _ in 0..160 {
         let window = r
             .ctx
             .memory(|m| m.area_rect(egui::Id::new("cantus-settings")))

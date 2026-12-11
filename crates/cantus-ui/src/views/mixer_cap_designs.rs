@@ -89,9 +89,12 @@ pub(super) fn studio(p: &Pal, hue: Option<Color32>, chosen: bool, hot: bool) -> 
 /// r48:desk — Studio — line (ADR 0184, the owner's board 4): Studio's charcoal, flat, lit
 /// along its top; the track's colour a line across it, the whole insert when chosen.
 pub(super) fn studio_line(p: &Pal, hue: Option<Color32>, hot: bool) -> DInk {
+    let d = studio(p, hue, false, hot);
+    // The cap's only mark: told from the cap whatever its colour (a strip with none, on a
+    // light theme's pale cap, was white on it).
     DInk {
-        mark: hue.unwrap_or(p.metal[0]),
-        ..studio(p, hue, false, hot)
+        mark: ensure_contrast(hue.unwrap_or(p.metal[0]), d.body[1], 3.0),
+        ..d
     }
 }
 
