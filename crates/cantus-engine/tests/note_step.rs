@@ -232,6 +232,7 @@ fn connected(pan: bool) -> Vec<(&'static str, InstrumentSpec, u8)> {
     let mut sampler = legato(K::Sampler, "mode");
     sampler.set("z0.gen", 1.0);
     sampler.set("z0.mode", 2.0);
+    sampler.set("z0.root", 24.0); // the cycle's own key
     let mut v = vec![
         ("Unda", legato(K::Wavetable, "voice.mode"), 57),
         ("Calor", legato(K::Analog, "voice.mode"), 57),
