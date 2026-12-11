@@ -48,6 +48,7 @@
 | `cantus-ai` | `tools_step`, `tools_tuning` | all green |
 | `cantus-ui` | `--lib` 793; `note_step_e2e` 6, the rack's, the grid's, the drummer's, the roll's and the kit's own | all green |
 | Workspace | `cargo check --all-targets` | green |
+| The six crates | `clippy --all-targets -D warnings` | green, but for one line of the desk's (`owner_look_desk.rs`), already mended on r48/integration |
 
 Not run: the whole suite; Linux; a real plug-in, controller or sound card (`docs/beta-checklist.md`,
 Ronda 48).
