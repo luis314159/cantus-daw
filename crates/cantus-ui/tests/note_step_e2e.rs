@@ -7,8 +7,8 @@ mod support;
 
 use cantus_core::note_step::{NoteStep, StepProp};
 use cantus_core::*;
-use cantus_engine::Processor;
 use cantus_engine::EngineHandle;
+use cantus_engine::Processor;
 use cantus_ui::app::{CentralView, Files};
 use cantus_ui::views::channel_rack::lane;
 use cantus_ui::views::channel_rack::look::RackLook;
@@ -276,6 +276,12 @@ fn loud(x: &[f32], step: usize) -> f32 {
     l + r
 }
 
+/// How hard a step's first 25 ms strike.
+fn attack(x: &[f32], step: usize) -> f32 {
+    let part = &x[step * STEP * 2..(step * STEP + 1_200) * 2];
+    (part.iter().map(|v| v * v).sum::<f32>() / part.len() as f32).sqrt()
+}
+
 /// How far apart two renders are, against the first.
 fn apart(a: &[f32], b: &[f32]) -> f64 {
     let d: f64 = a.iter().zip(b).map(|(a, b)| f64::from(a - b).powi(2)).sum();
@@ -351,17 +357,21 @@ fn repeats_set_in_the_rack_strike_again_and_come_back() {
         p.tracks[0].clips[0] = c;
         Rig::open(p).hear()
     };
-    let (to_written, to_plain) = (apart(&written, &heard), apart(&written, &plain));
-    assert!(to_written < 0.25 * to_plain, "{to_written} {to_plain}");
-    let saved = r.reopened().hear();
-    assert!(
-        apart(&written, &saved) < 0.25 * to_plain,
-        "saved and opened"
-    );
+    // (A strike's noise is its own, so the levels are what is compared.)
+    let strikes = |x: &[f32]| (0..4).map(|s| attack(x, s)).collect::<Vec<_>>();
+    let like = |a: &[f32], b: &[f32]| a.iter().zip(b).all(|(a, b)| (a / b - 1.0).abs() < 0.25);
+    let (w, p, h) = (strikes(&written), strikes(&plain), strikes(&heard));
+    assert!(p[1] < 0.6 * w[1] && p[3] < 0.2 * w[3], "{p:?} {w:?}");
+    assert!(like(&h, &w), "{h:?} {w:?}");
+    let saved = strikes(&r.reopened().hear());
+    assert!(like(&saved, &w), "saved and opened: {saved:?}");
     r.a.undo();
     assert_eq!(r.steps(), vec![None, None]);
-    let back = r.hear();
-    assert!(apart(&plain, &back) < 0.25 * to_plain, "undone");
+    let back = strikes(&r.hear());
+    assert!(
+        back[1] < 0.6 * w[1] && back[3] < 0.2 * w[3],
+        "undone: {back:?}"
+    );
 }
 
 #[test]
