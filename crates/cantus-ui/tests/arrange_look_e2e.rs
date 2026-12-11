@@ -9,7 +9,6 @@ mod paths_rig;
 mod board5;
 
 use cantus_core::Color;
-use cantus_ui::kit::color::track_mark;
 use cantus_ui::kit::desk_tokens::{self, Touch, TrackColour};
 use cantus_ui::kit::Style;
 use cantus_ui::views::arrangement::look::{self, ArrangeLook, Dress, HeadMeters, TrackButtons};
@@ -75,7 +74,7 @@ fn bare(row: Rect) -> egui::Pos2 {
 }
 
 fn mark(c: Color) -> Color32 {
-    track_mark(cantus_ui::theme::track_color(c), &Style::current().t)
+    desk_tokens::of(&Style::current().t).hue(cantus_ui::theme::track_color(c))
 }
 
 /// The mixer's *Track colour* is the headers': none, 10 % and 18 % of it, at rest, under the

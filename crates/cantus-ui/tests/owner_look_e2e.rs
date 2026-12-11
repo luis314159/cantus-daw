@@ -589,10 +589,8 @@ fn clip_body(colour: Color32) -> Color32 {
             ClipColour::Medium => Some(0.40),
             ClipColour::Vivid => Some(0.55),
         };
-        let hue = cantus_ui::kit::color::track_mark(colour, &s.t);
-        return cantus_ui::kit::desk_tokens::of(&s.t)
-            .clip(hue, 0, share)
-            .body;
+        let desk = cantus_ui::kit::desk_tokens::of(&s.t);
+        return desk.clip(desk.hue(colour), 0, share).body;
     }
     let large = cantus_ui::views::clips_chrome::Tints::default()
         .of(colour, &s)

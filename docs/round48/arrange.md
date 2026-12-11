@@ -28,7 +28,7 @@ of both at 1:1; `arrange/states.png`: the eight headers, the board's row and the
 | A track's colour | the theme's own hues (pastel violet, sky, rose) | the same a little deeper | a track's colour passes through the safe band every view gives it (`track_mark`, ADR 0103): the mixer, the rack and the arrangement wear one colour |
 | The ruler | the sections over the bar numbers | the numbers over the sections, the loop band and the gold numbers kept | no idea of the board's list changes it; their gestures (loop, selection, markers) live there |
 | The lifted phrase | bars 5–8 | bars 3–6 | the brief: counted from the sections' starts (*Estrofa* starts at bar 3); without sections, bars 5–8 |
-| The comp | one clip | its three windows, a bow at each seam | a comp is its windows in the model; they say one name and one gain together |
+| The comp | one clip | its three windows, joined, a seam and a bow where each meets the next | a comp is its windows in the model; they say one name and one gain together |
 | The automation's row | a track of its own | a lane under its track, as tall as a row | ADR 0027: automation lives in lanes |
 | «Tympanum · Kit» | instrument · preset | «Tympanum» until a preset is chosen in this session | the project does not keep the preset's name; inventing one would lie |
 | The playhead's cap | a 9 × 5 triangle | the app's pentagon, in the same ink, and a hollow one where play started | the cap is dragged |

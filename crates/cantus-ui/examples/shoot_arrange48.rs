@@ -34,37 +34,6 @@ struct Look {
     classic: bool,
 }
 
-/// The board's song in the look's own hues, as the board draws it.
-fn song(tmp: &Path, look: &Look) -> cantus_core::Project {
-    let mut p = board5::board(tmp);
-    let make = cantus_ui::kit::appearance::PRESETS
-        .iter()
-        .find(|(id, _)| *id == look.preset)
-        .map(|(_, make)| make)
-        .expect("a preset");
-    let t = make().kit_tokens();
-    let of = |c: egui::Color32| cantus_core::Color {
-        r: c.r(),
-        g: c.g(),
-        b: c.b(),
-    };
-    let hues = [
-        t.hue_dynamics,
-        t.hue_dynamics,
-        t.hue_dynamics,
-        t.hue_source,
-        t.hue_output,
-        t.hue_mod,
-        t.hue_tone,
-        t.hue_space,
-        t.hue_source,
-    ];
-    for (track, hue) in p.tracks.iter_mut().zip(hues) {
-        track.color = of(hue);
-    }
-    p
-}
-
 /// The clip of `track` (by its place) that is its `n`th.
 fn at(app: &CantusApp, track: usize, n: usize) -> (TrackId, ClipId, Ticks) {
     let t = &app.project().tracks[track];
@@ -80,7 +49,7 @@ fn shot(dir: &Path, tmp: &Path, case: &str, look: &Look) -> PathBuf {
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
     cantus_ui::design::install_style(&ctx);
-    let mut app = CantusApp::from_parts(Some(song(tmp, look)), EngineHandle::dummy(), false);
+    let mut app = CantusApp::from_parts(Some(board5::board(tmp)), EngineHandle::dummy(), false);
     // Never touch the user's files.
     app.settings_path = tmp.join("settings.json");
     app.layouts_path = tmp.join("layouts.json");

@@ -105,11 +105,10 @@ colours! {
         meter_header "meter.header",
         badge_solo "badge.solo",
         badge_auto "badge.auto",
+        /// The lit M.
+        badge_mute "badge.mute",
         /// The letter on a lit badge.
         badge_ink "badge.ink",
-        /// A muted track's lit M and its letter (the kit's amber). // r48:arrange
-        badge_mute "badge.mute",
-        badge_mute_ink "badge.mute_ink",
         led_modulation "led.modulation",
         // The rack.
         rack_number "rack.number",
@@ -372,6 +371,29 @@ fn ensure(c: Color32, grounds: &[Color32], need: f32, to: Color32) -> Color32 {
     }
 }
 
+/// A bright band in `mark` (a strip's head, the master's) and the ink its words are in: the
+/// theme's ink on the accent. A dark theme's bands are pale and that ink dark, at 4.5:1; a
+/// light theme's deep and it white, at 6.2:1 and a little less vivid, as its own hues are
+/// (the owner's board in Paper): the band is moved in lightness until it reads so.
+pub fn band_of(mark: Color32, ink: Color32) -> (Color32, Color32) {
+    let band = if super::color::luminance(ink) > 0.5 {
+        let mut h = Hsl::of(mark);
+        h.s = h.s.min(0.80);
+        super::color::ensure_contrast(h.rgb(), ink, 6.2)
+    } else {
+        super::color::ensure_contrast(mark, ink, 4.5)
+    };
+    if contrast(ink, band) >= 4.5 {
+        return (band, ink);
+    }
+    let best = if contrast(BLACK, mark) >= contrast(WHITE, mark) {
+        BLACK
+    } else {
+        WHITE
+    };
+    (mark, best)
+}
+
 /// A red, orange, amber or yellow: mixed into a slate it goes grey, so its tints are made
 /// in its own hue instead ([`Warm`]; the kit's amber, the owner, 2026-12-10).
 fn is_warm(hue: Color32) -> bool {
@@ -582,15 +604,13 @@ impl Plain {
                 .map(|n| mix(c, i.extreme(), n as f32 / 100.0))
                 .find(|x| least(*x, &grounds) >= 3.0 && ink.is_none_or(|k| contrast(k, *x) >= 4.5))
         };
-        let (badge_ink, solo, auto) = [i.primary_ink, BLACK, WHITE]
+        let (badge_ink, solo, auto, mute) = [i.primary_ink, BLACK, WHITE]
             .into_iter()
-            .find_map(|k| Some((k, mark(i.led, Some(k))?, mark(i.auto, Some(k))?)))
-            .unwrap_or((i.primary_ink, i.led, i.auto));
-        // r48:arrange — the lit M, in the kit's amber.
-        let (badge_mute_ink, badge_mute) = [i.primary_ink, BLACK, WHITE]
-            .into_iter()
-            .find_map(|k| Some((k, mark(i.hues[0], Some(k))?)))
-            .unwrap_or((i.primary_ink, i.hues[0]));
+            .find_map(|k| {
+                let of = |c| mark(c, Some(k));
+                Some((k, of(i.led)?, of(i.auto)?, of(i.hues[0])?))
+            })
+            .unwrap_or((i.primary_ink, i.led, i.auto, i.hues[0]));
         // The rack.
         let row = i.panel;
         let number = mix(row, i.well, 0.45);
@@ -654,9 +674,8 @@ impl Plain {
             meter_header: mark(i.meter, None).unwrap_or(i.meter),
             badge_solo: solo,
             badge_auto: auto,
+            badge_mute: mute,
             badge_ink,
-            badge_mute,     // r48:arrange
-            badge_mute_ink, // r48:arrange
             led_modulation: mark(i.hues[1], None).unwrap_or(i.hues[1]),
             rack_number: number,
             rack_number_ink: ensure(i.dim, &[number], 4.5, i.text),
@@ -773,6 +792,7 @@ pub struct Desk {
     warm: Warm,
     lits: [Color32; 2],
     tracks: RefCell<Vec<(Color32, Track)>>,
+    bands: RefCell<Vec<(Color32, (Color32, Color32))>>,
     clips: RefCell<Vec<(ClipKey, Clip)>>, // r48:arrange
 }
 
@@ -831,6 +851,7 @@ impl Desk {
             warm,
             lits,
             tracks: RefCell::new(Vec::new()),
+            bands: RefCell::new(Vec::new()),
             clips: RefCell::new(Vec::new()), // r48:arrange
         }
     }
@@ -856,6 +877,60 @@ impl Desk {
         t
     }
 
+    /// r48:arrange — a band's colour as deep and as strong as a light theme's own hues are
+    /// where it lies among them: a clip is a large fill, and the approved ones (Paper's) are
+    /// in those hues, less vivid than a head's band. A colour a few degrees off one of them
+    /// is that one; a grey, and every colour of a dark theme, stays itself.
+    fn deep(&self, hue: Color32) -> Color32 {
+        let i = &self.from;
+        let own = Hsl::of(hue);
+        if i.dark || own.s < 0.15 {
+            return hue;
+        }
+        let mut hues = i.hues.map(Hsl::of);
+        hues.sort_by(|a, b| a.h.total_cmp(&b.h));
+        for (n, a) in hues.iter().enumerate() {
+            let z = hues[(n + 1) % hues.len()];
+            let turn = |x: f32| x.rem_euclid(360.0);
+            let (span, at) = (turn(z.h - a.h), turn(own.h - a.h));
+            if at > span {
+                continue;
+            }
+            let k = if span > 0.0 { at / span } else { 0.0 };
+            let h = if at < 4.0 {
+                a.h
+            } else if span - at < 4.0 {
+                z.h
+            } else {
+                own.h
+            };
+            let k = if h == a.h {
+                0.0
+            } else if h == z.h {
+                1.0
+            } else {
+                k
+            };
+            let s = a.s + (z.s - a.s) * k;
+            // A theme of grey hues says nothing of a colour's strength, nor does a muted
+            // colour ask for more.
+            let s = if s < 0.25 {
+                own.s
+            } else if own.s < 0.40 {
+                own.s.min(s)
+            } else {
+                s
+            };
+            return Hsl {
+                h,
+                s,
+                l: a.l + (z.l - a.l) * k,
+            }
+            .rgb();
+        }
+        hue
+    }
+
     /// r48:arrange — a clip's colours on the arrangement's lanes: `step` a kit's lane's
     /// lightness (0 its own, 1 lighter, -1 darker), `share` how much of its track's colour
     /// its body holds where the user chose it (*Clip colour*; `None`: the design's). Made
@@ -868,6 +943,7 @@ impl Desk {
             return *c;
         }
         let i = &self.from;
+        let hue = self.deep(hue);
         let t = self.track(hue);
         let (body, name) = match share {
             Some(k) => (mix(i.lane, hue, k), mix(i.lane, hue, (k + 0.20).min(0.8))),
@@ -910,6 +986,32 @@ impl Desk {
             .position(|f| name.split('.').any(|seg| seg == *f))?;
         let part: Vec<&str> = name.split('.').filter(|seg| *seg != FAMILIES[f]).collect();
         self.track(self.from.hues[f]).get(&part.join("."))
+    }
+
+    /// A track's colour as the desk wears it (its band, its body's and its key's hue): the
+    /// user's own, moved in lightness until a bright band's ink reads on it — a dark theme's
+    /// pale, a light theme's deep. Give this to [`Desk::face`], [`Desk::key`] and
+    /// [`Desk::track`].
+    pub fn hue(&self, colour: Color32) -> Color32 {
+        self.band(opaque(colour)).0
+    }
+
+    /// A bright head's band in a track's colour and its words' ink, kept.
+    pub fn band(&self, mark: Color32) -> (Color32, Color32) {
+        let kept = {
+            let v = self.bands.borrow();
+            v.iter().find(|(k, _)| *k == mark).map(|(_, b)| *b)
+        };
+        if let Some(b) = kept {
+            return b;
+        }
+        let b = band_of(mark, self.from.primary_ink);
+        let mut v = self.bands.borrow_mut();
+        if v.len() >= 256 {
+            v.clear();
+        }
+        v.push((mark, b));
+        b
     }
 
     /// What a strip's body or a track's header wears, `hue` its track's colour (`None`: a

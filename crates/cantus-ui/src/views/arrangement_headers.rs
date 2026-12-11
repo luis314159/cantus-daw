@@ -260,7 +260,7 @@ pub(super) fn headers(
                 let own = crate::theme::track_color(track.color);
                 let hue = ink.hue(own);
                 let ground = if calm {
-                    let hue = crate::kit::color::track_mark(own, &s.t); // r48:arrange
+                    let hue = super::calm::hue(own, s); // r48:arrange
                     let touched = super::calm::touch(selected, false);
                     crate::kit::desk_tokens::of(&s.t)
                         .face(Some(hue), crate::kit::desk_tokens::track_colour(), touched)

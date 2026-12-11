@@ -1514,7 +1514,7 @@ fn clips(
                 lit: app.selected_track == Some(track.id) || lifted,
                 dim: any_solo && !track.soloed,
                 // r48:arrange
-                hue: kit::color::track_mark(color, &s.t),
+                hue: calm::hue(color, s),
                 step,
                 auto: clip.automation.is_some(),
                 lifted,
@@ -1759,7 +1759,7 @@ fn clips(
         // r48:arrange — a comp says its name over its windows.
         if comped && !track.clips.iter().any(|c| c.comp && rides(c)) {
             let tint = scratch.tints.of(track_color, s);
-            let hue = kit::color::track_mark(track_color, &s.t);
+            let hue = calm::hue(track_color, s);
             let look = paint::ClipLook {
                 dim: any_solo && !track.soloed,
                 step,
@@ -1769,8 +1769,7 @@ fn clips(
             let words = v.words.comp.get(i).and_then(Option::as_ref);
             comps(
                 b,
-                geo,
-                lanes,
+                (app, geo, lanes),
                 track,
                 &here,
                 words,
@@ -1801,8 +1800,7 @@ fn same_gain_after(track: &cantus_core::Track, clip: &cantus_core::Clip) -> bool
 #[allow(clippy::too_many_arguments)]
 fn comps(
     b: &mut kit::Brush,
-    geo: &TimelineGeometry,
-    lanes: Rect,
+    (app, geo, lanes): (&CantusApp, &TimelineGeometry, Rect),
     track: &cantus_core::Track,
     row: &TrackRow,
     words: Option<&(String, String)>,
@@ -1829,6 +1827,13 @@ fn comps(
                 let fade = windows[i].audio.as_ref().map_or(Ticks::ZERO, |a| a.xfade);
                 let half = ticks_to_beats(fade) * geo.px_per_beat * 0.5;
                 let body = rect(windows[i].start, windows[i].end());
+                // Two windows at rest read as one clip.
+                let plain = |c: &cantus_core::Clip| {
+                    !c.muted && c.color.is_none() && !paint::is_selected(app, (track.id, c.id))
+                };
+                if plain(windows[i - 1]) && plain(windows[i]) {
+                    calm::clip::join(b, x, body, look, s);
+                }
                 calm::clip::seam_bow(b, x, half, body, ink, s);
             }
             continue;

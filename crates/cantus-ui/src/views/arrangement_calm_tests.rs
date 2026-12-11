@@ -13,8 +13,9 @@ use crate::views::arrangement::paint::ClipLook;
 use crate::views::clips_chrome::Tints;
 use crate::views::owner_look::{with_clip_colour, ClipColour};
 
-/// The wheel every 15°, a grey, and the theme's own families, as a track's marks wear them.
+/// The wheel every 15°, a grey, and the theme's own families, as the desk wears them.
 fn hues(t: &Tokens) -> Vec<Color32> {
+    let d = desk_tokens::of(t);
     let mut v: Vec<Color32> = (0..24)
         .map(|i| {
             let c = Hsl {
@@ -22,10 +23,10 @@ fn hues(t: &Tokens) -> Vec<Color32> {
                 s: 0.6,
                 l: 0.6,
             };
-            track_mark(c.rgb(), t)
+            d.hue(c.rgb())
         })
         .collect();
-    v.push(track_mark(Color32::from_rgb(0x80, 0x80, 0x80), t));
+    v.push(d.hue(Color32::from_rgb(0x80, 0x80, 0x80)));
     v.extend(
         [
             t.hue_dynamics,
@@ -35,7 +36,7 @@ fn hues(t: &Tokens) -> Vec<Color32> {
             t.hue_source,
             t.hue_output,
         ]
-        .map(|c| track_mark(c, t)),
+        .map(|c| d.hue(c)),
     );
     v
 }
@@ -149,6 +150,62 @@ fn the_automation_the_drag_and_the_pills_read_in_every_preset() {
         let p = clip::pill_ground(s);
         need("pill", s.t.text, p, 4.5);
     }));
+}
+
+/// The colours the mixer's board is dressed in (`examples/shoot_desk.rs`), as its bands wear
+/// them, give the arrangement's clips the approved values in the three looks, ±2 a channel.
+#[test]
+fn the_desk_s_colours_land_on_the_approved_clips() {
+    const APPROVED: &str = include_str!("../../tests/data/desk_approved.txt");
+    let families = [
+        ("dynamics", 0xEBB64D_u32),
+        ("modulation", 0xB99AF5),
+        ("tone", 0x4FC6C0),
+        ("space", 0xEC9AC6),
+        ("source", 0x86B6F2),
+        ("output", 0xA3D277),
+    ];
+    let of = |v: u32| Color32::from_rgb((v >> 16) as u8, (v >> 8) as u8, v as u8);
+    let looks = ["slate_lapis_calm", "slate_lapis_night", "slate_lapis_paper"];
+    let (mut off, mut n) = (Vec::new(), 0);
+    for (at, look) in looks.iter().enumerate() {
+        let (_, make) = PRESETS.iter().find(|(id, _)| id == look).expect("a preset");
+        let s = Style::new(make().kit_tokens());
+        let d = desk_tokens::of(&s.t);
+        for (family, raw) in families {
+            let c = d.clip(d.hue(of(raw)), 0, None);
+            for (part, got) in [
+                ("body", c.body),
+                ("name", c.name),
+                ("ink", c.ink),
+                ("note", c.note),
+                ("muted_body", c.muted_body),
+                ("muted_name", c.muted_name),
+                ("muted_note", c.muted_note),
+            ] {
+                let token = format!("desk.clip.{family}.{part}");
+                let Some(line) = APPROVED
+                    .lines()
+                    .find(|l| l.split_whitespace().next() == Some(token.as_str()))
+                else {
+                    continue;
+                };
+                n += 1;
+                let hex = line.split_whitespace().nth(at + 1).expect("three looks");
+                let want = of(u32::from_str_radix(hex.trim_start_matches('#'), 16).unwrap());
+                let d = [
+                    got.r().abs_diff(want.r()),
+                    got.g().abs_diff(want.g()),
+                    got.b().abs_diff(want.b()),
+                ];
+                if d.iter().any(|d| *d > 2) {
+                    off.push(format!("{look} {token}: {got:?}, approved {want:?}"));
+                }
+            }
+        }
+    }
+    assert!(n >= 6 * 6 * 3, "{n} approved values read");
+    assert!(off.is_empty(), "{} off: {off:#?}", off.len());
 }
 
 /// A button lit is never hidden, and one that is not shows only under the pointer (or

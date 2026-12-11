@@ -10,7 +10,7 @@
 use super::head::{Key, Look, Rects, TOKENS};
 use super::look::{self, TrackButtons};
 use super::slate::{say, W};
-use crate::kit::color::{ensure_contrast, mix, track_mark};
+use crate::kit::color::{ensure_contrast, mix};
 use crate::kit::desk_tokens::{self, Desk, Face, Touch};
 use crate::kit::{Brush, Fill, Style};
 use cantus_core::Track;
@@ -125,6 +125,12 @@ pub fn rects(row: Rect, depth: usize, n: usize, glyph: bool, s: &Style) -> Rects
     }
 }
 
+/// A track's colour as the desk wears it: the mixer's band, the header's edge, the hue of
+/// its clips (`Desk::hue`).
+pub fn hue(colour: Color32, s: &Style) -> Color32 {
+    desk_tokens::of(&s.t).hue(colour)
+}
+
 /// How a header is met.
 pub fn touch(selected: bool, hovered: bool) -> Touch {
     if selected {
@@ -224,8 +230,8 @@ pub fn track(
     let k = s.k;
     let t = &s.t;
     b.register(r.row, "track_header", TOKENS, &[]);
-    let hue = track_mark(crate::theme::track_color(tr.color), t);
-    let edge = look.folder.map_or(hue, |f| track_mark(f, t));
+    let hue = hue(crate::theme::track_color(tr.color), s);
+    let edge = look.folder.map_or(hue, |f| self::hue(f, s));
     let touched = touch(look.selected, look.hovered);
     let face = ground(b, r.row, Some(hue), edge, touched, s);
     if look.folder.is_some() {
@@ -365,7 +371,7 @@ pub fn folder(
     let k = s.k;
     let r = rects(row, 0, 2, false, s);
     b.register(row, "folder_header", TOKENS, &[]);
-    let hue = track_mark(hue, &s.t);
+    let hue = self::hue(hue, s);
     let touched = touch(look.selected, look.hovered);
     let face = ground(b, row, Some(hue), hue, touched, s);
     super::head::chevron(
@@ -409,7 +415,7 @@ fn lights(key: Key, d: &Desk, face: Face, s: &Style) -> (Color32, Color32) {
     let (c, ink) = match key {
         Key::Mute => {
             let c = crate::views::owner_look::mute_fill(face.ink, d.badge_mute);
-            (c, d.badge_mute_ink)
+            (c, d.badge_ink)
         }
         Key::Solo => (d.badge_solo, d.badge_ink),
         Key::Arm => (s.t.danger, s.t.primary_ink),

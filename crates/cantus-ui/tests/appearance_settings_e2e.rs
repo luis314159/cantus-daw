@@ -165,7 +165,8 @@ fn find(r: &mut Rig, label: &str, need: usize) -> Choices {
     workspace_settings::open(&mut r.app, SettingsPage::Appearance);
     r.settle();
     let words = cantus_ui::i18n::t(label);
-    for _ in 0..40 {
+    // (The page grew a section: twice as many turns of the wheel. r48:arrange)
+    for _ in 0..80 {
         let window = r
             .ctx
             .memory(|m| m.area_rect(egui::Id::new("cantus-settings")))

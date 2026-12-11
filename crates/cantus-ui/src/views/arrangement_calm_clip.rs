@@ -440,6 +440,23 @@ pub fn take_number(b: &mut Brush, w: Rect, lanes: Rect, lane: u8, look: &ClipLoo
     let _ = say(b, r, n, W::SemiBold, 9.0, c.ink, Align2::CENTER_CENTER, s);
 }
 
+/// Two windows of a comp that meet at `x` joined: the gap and the corners between them
+/// filled, a seam's line in their place (`body`, the right one's).
+pub fn join(b: &mut Brush, x: f32, body: Rect, look: &ClipLook, s: &Style) {
+    let k = s.k;
+    let c = inks(look, s);
+    let (foot, r, px) = (b.snap(body.top() + strip_h(body, k)), CORNER * k, b.px());
+    let x = b.snap(x - 0.5 * px);
+    let mut fill = |w: f32, y0: f32, y1: f32, ink: Color32| {
+        let r = Rect::from_min_max(pos2(x - w, y0), pos2(x + px + w, y1));
+        b.rect(b.snap_rect(r), Fill::Solid(ink));
+    };
+    fill(px, body.top(), body.bottom(), c.body);
+    fill(px + r, body.top(), foot, c.name);
+    fill(px + r, body.bottom() - r, body.bottom(), c.body);
+    b.vline(x + 0.5 * px, foot, body.bottom() - k, px, c.seam);
+}
+
 /// A seam between two windows of a comp: a small bow where one fades into the other.
 pub fn seam_bow(b: &mut Brush, x: f32, half: f32, body: Rect, ink: Color32, s: &Style) {
     let k = s.k;
@@ -541,7 +558,7 @@ pub fn sample(b: &mut Brush, lane: Rect, track: &cantus_core::Track, s: &Style) 
     );
     let colour = crate::theme::track_color(track.color);
     let tint = crate::views::clips_chrome::Tints::default().of(colour, s);
-    let mark = crate::kit::color::track_mark(colour, &s.t);
+    let mark = super::hue(colour, s);
     let look = ClipLook {
         muted: track.muted,
         label_row: 14.0 * k,
