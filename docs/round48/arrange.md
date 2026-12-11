@@ -121,6 +121,19 @@ Of the tests there were, none of a gesture was touched. Changed:
   longer.
 - `slate_window_golden`: blessed (above).
 
+### What was run
+
+On Windows, all green, on the tree with `desk` merged: `cantus-ui --lib` (791, 2 ignored),
+`arrange_look_e2e` (8), `arrange_frame` (2), `appearance_settings_e2e` (1),
+`appearance_tiles_fit` (4), `owner_look_e2e` (7), `slate_window_golden` (6), `desk_calm_e2e` (3),
+`kit_lint` (4), `looks_e2e` (5), `app_flows` (74), `el_views_e2e` (6), `lo_arrange_e2e` (1),
+`quick_gestures` (23); clippy with `-D warnings` on the library, the example and the tests this
+branch wrote or changed most. Before that merge, some thirty more of the arrangement's binaries
+(automation, clipboard, comping, warp, links, freeze, recording, tempo, ripple, keyboard, frame
+budgets) were green and have not been run since.
+
+Not run: the whole suite, Linux, the display checker (`check_displays.py`), a screen.
+
 ## Found and not touched
 
 - The header's meter reads the track's own level, not its strip's, as round 47's did.

@@ -57,11 +57,16 @@ fn header(r: &Rig, track: usize) -> cantus_ui::views::arrangement::HeaderHit {
 }
 
 fn pixel(r: &Rig, p: egui::Pos2) -> Color32 {
-    let k = r.ctx.pixels_per_point();
-    let [x, y, z, _] = r
-        .canvas()
-        .pixel((p.x * k).round() as usize, (p.y * k).round() as usize);
-    Color32::from_rgb(x, y, z)
+    pixels(r)(p)
+}
+
+/// The window's pixels, drawn once.
+fn pixels(r: &Rig) -> impl Fn(egui::Pos2) -> Color32 {
+    let (k, canvas) = (r.ctx.pixels_per_point(), r.canvas());
+    move |p| {
+        let [x, y, z, _] = canvas.pixel((p.x * k).round() as usize, (p.y * k).round() as usize);
+        Color32::from_rgb(x, y, z)
+    }
 }
 
 fn near(a: Color32, b: Color32) -> bool {
@@ -321,10 +326,11 @@ fn a_muted_clip_steps_back_and_says_whose_mute_it_is() {
         let clip = r.app.project().track(t).unwrap().clip(c).unwrap();
         let right = geo.x(clip.end().as_beats_f64() as f32);
         let y = geo.rows[lead].top + 8.0;
-        let ground = pixel(r, pos2(right - 40.0, y));
+        let shot = pixels(r);
+        let ground = shot(pos2(right - 40.0, y));
         let drawn = (0..14)
             .flat_map(|x| (-4..=4).map(move |dy| (x as f32, dy as f32)))
-            .filter(|(x, dy)| !near(pixel(r, pos2(right - 4.0 - x, y + dy)), ground))
+            .filter(|(x, dy)| !near(shot(pos2(right - 4.0 - x, y + dy)), ground))
             .count();
         (ground, drawn)
     };
