@@ -292,6 +292,8 @@ impl Voice {
         self.pressure = 0.0;
         self.slide = 0.0;
         self.expr_to = [0.0; 3];
+        self.volume = 1.0; // r48:motor
+        self.pan = 0.0; // r48:motor
         self.target = key as f32 + tune; // r42:tuning
         self.glide = if s.glide_s > 0.0 {
             (self.target - self.pitch) / (s.glide_s * base_sr).max(1.0)

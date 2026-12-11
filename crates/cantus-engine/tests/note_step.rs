@@ -221,6 +221,166 @@ fn a_fine_pitch_is_its_cents() {
     }
 }
 
+/// What a mono instrument plays connected, as `(name, instrument, key)`.
+fn connected(pan: bool) -> Vec<(&'static str, InstrumentSpec, u8)> {
+    use InstrumentKind as K;
+    let legato = |kind, mode: &str| {
+        let mut s = NativeSpec::new(kind);
+        s.set(mode, 2.0);
+        s
+    };
+    let mut sampler = legato(K::Sampler, "mode");
+    sampler.set("z0.gen", 1.0);
+    sampler.set("z0.mode", 2.0);
+    sampler.set("z0.root", 24.0); // the cycle's own key
+    let mut v = vec![
+        ("Unda", legato(K::Wavetable, "voice.mode"), 57),
+        ("Calor", legato(K::Analog, "voice.mode"), 57),
+        ("Modulus", legato(K::Fm, "mode"), 57),
+        ("Exemplar", sampler, 57),
+    ];
+    if !pan {
+        // (Bass's mode 0 is the connected one.)
+        v.push(("Gravis", NativeSpec::new(K::Bass), 45));
+        v.push(("Fides", legato(K::Resonator, "mode"), 57));
+        v.push(("Arcus", legato(K::BowedString, "mode"), 57));
+    }
+    v.into_iter()
+        .map(|(n, s, k)| (n, InstrumentSpec::Native(s), k))
+        .collect()
+}
+
+/// How far from `key` the note heard between two beats is, in cents: where its own
+/// frequency is strongest.
+fn cents_off(x: &[f32], from: f64, to: f64, key: u8) -> i32 {
+    use cantus_dsp::math;
+    let (a, b) = ((from * BEAT as f64) as usize, (to * BEAT as f64) as usize);
+    let m: Vec<f64> = x[2 * a..2 * b]
+        .chunks(2)
+        .map(|f| f64::from(f[0] + f[1]))
+        .collect();
+    let power = |c: i32| {
+        let st = f64::from(key) - 69.0 + f64::from(c) / 100.0;
+        let w = std::f64::consts::TAU * 440.0 * math::powf(2.0, st / 12.0) / SR;
+        let (mut re, mut im) = (0.0, 0.0);
+        for (i, v) in m.iter().enumerate() {
+            let h = 0.5 - 0.5 * math::cos(std::f64::consts::TAU * i as f64 / m.len() as f64);
+            re += v * h * math::cos(w * i as f64);
+            im += v * h * math::sin(w * i as f64);
+        }
+        re * re + im * im
+    };
+    (-30..=30)
+        .map(|c| c * 5)
+        .max_by(|a, b| power(*a).total_cmp(&power(*b)))
+        .unwrap()
+}
+
+/// A connected note has its own pan, never the one of the note it came from; and the note
+/// it goes back to has its own again.
+#[test]
+fn a_connected_note_stands_where_it_says() {
+    let mut wrong = Vec::new();
+    for (name, inst, key) in connected(true) {
+        let heard = |pans: [i8; 2], len: f64, from: f64| {
+            let notes = [(0.0, len, key), (1.0, 1.0, key + 5)];
+            let mut p = song(inst.clone(), &notes);
+            set(&mut p, 0, |s| s.pan = pans[0]);
+            set(&mut p, 1, |s| s.pan = pans[1]);
+            let (l, r) = sides(&offline(&p, 256), from, from + 0.4);
+            10.0 * cantus_dsp::math::log10((l + 1e-12) / (r + 1e-12))
+        };
+        // The first ends under the second; then the first held past it.
+        for (len, from) in [(1.5, 1.55), (4.0, 1.55)] {
+            let plain = heard([0, 0], len, from);
+            let after = heard([-100, 0], len, from);
+            if (after - plain).abs() > 1.0 {
+                wrong.push(format!(
+                    "{name}: {after:.1} dB left after a note on the left"
+                ));
+            }
+            let own = heard([-100, 100], len, from);
+            if own > plain - 6.0 {
+                wrong.push(format!("{name}: {own:.1} dB: not its own"));
+            }
+        }
+        let back = heard([-100, 0], 4.0, 2.5) - heard([0, 0], 4.0, 2.5);
+        if back < 6.0 {
+            wrong.push(format!("{name}: back to the first, {back:.1} dB left"));
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// The same of its fine pitch.
+#[test]
+fn a_connected_note_has_its_own_pitch() {
+    let mut wrong = Vec::new();
+    for (name, inst, key) in connected(false) {
+        let heard = |fines: [i8; 2], from: f64, at: u8| {
+            let notes = [(0.0, 4.0, key), (1.0, 1.0, key + 5)];
+            let mut p = song(inst.clone(), &notes);
+            set(&mut p, 0, |s| s.fine = fines[0]);
+            set(&mut p, 1, |s| s.fine = fines[1]);
+            cents_off(&offline(&p, 256), from, from + 0.4, at)
+        };
+        let plain = heard([0, 0], 1.55, key + 5);
+        let after = heard([100, 0], 1.55, key + 5);
+        if (after - plain).abs() > 15 {
+            wrong.push(format!(
+                "{name}: {after} cents after a sharp note, {plain} after none"
+            ));
+        }
+        let own = heard([100, -50], 1.55, key + 5);
+        if (own - plain + 50).abs() > 15 {
+            wrong.push(format!("{name}: {own} cents, not its own"));
+        }
+        // (Fides and Arcus do not go back to a note held.)
+        if !matches!(name, "Fides" | "Arcus") {
+            let back = heard([100, 0], 2.5, key) - heard([0, 0], 2.5, key);
+            if (back - 100).abs() > 15 {
+                wrong.push(format!("{name}: back at {back} cents"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A copy of the engine taken while two connected notes are held has the pan and the pitch
+/// of both: from its checkpoint, the note gone back to is the whole render's to the bit.
+#[test]
+fn a_copied_engine_goes_back_to_the_held_notes_own_step() {
+    use cantus_engine::listen::{listen, Checkpoints, ListenOptions, Resumed};
+    let mut spec = NativeSpec::new(InstrumentKind::Wavetable);
+    spec.set("voice.mode", 2.0);
+    let notes = [(0.0, 4.0, 57), (1.0, 1.0, 62)];
+    let mut p = song(InstrumentSpec::Native(spec), &notes);
+    set(&mut p, 0, |s| (s.pan, s.fine) = (-100, 50));
+    let snap = Snapshot::compile(&p, 1);
+    let at = Ticks(PPQ * 3 / 2);
+    let mut kept = Checkpoints::default();
+    let mut hear = |start: Ticks| {
+        let o = ListenOptions {
+            start,
+            end: Some(Ticks::beats(8)),
+            tail_seconds: 0.5,
+            keep_audio: true,
+            sections: vec![at],
+            ..Default::default()
+        };
+        listen(&snap, &o, Vec::new(), Vec::new(), &mut kept, &mut |_| true).unwrap()
+    };
+    let whole = hear(Ticks::ZERO).audio;
+    let (l, r) = sides(&whole, 2.5, 3.5);
+    assert!(l > r * 100.0, "back on the left: {l} {r}");
+    let from = hear(at);
+    assert_eq!(from.resumed, Resumed::Checkpoint(at));
+    let rest = &whole[BEAT * 3 / 2 * 2..];
+    assert_eq!(from.audio.len(), rest.len());
+    let first = from.audio.iter().zip(rest).position(|(a, b)| a != b);
+    assert_eq!(first, None, "the first sample that differs");
+}
+
 /// Repeated four times, a note is four notes of a quarter of its length.
 #[test]
 fn a_repeated_note_is_the_notes_it_stands_for() {

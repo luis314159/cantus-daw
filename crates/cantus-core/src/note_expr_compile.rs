@@ -53,20 +53,7 @@ pub fn compile_track(
     if !any {
         return Vec::new();
     }
-    let muted_pads = track.instrument.pulsus().map(|k| {
-        k.pads
-            .iter()
-            .filter(|p| p.muted)
-            .map(|p| p.pitch)
-            .collect::<Vec<_>>()
-    });
-    let plays = |n: &crate::model::Note| {
-        !n.muted
-            && silent >> (n.pitch & 127) & 1 == 0
-            && !muted_pads
-                .as_ref()
-                .is_some_and(|pads| pads.contains(&n.pitch))
-    };
+    let plays = |n: &crate::model::Note| !n.muted && silent >> (n.pitch & 127) & 1 == 0;
     let clips: Vec<&Clip> = track.clips.iter().filter(|c| heard(c)).collect();
     let mut at = Vec::new();
     // Which (tag, clip id) pairs play at least once: the lowest clip of each tag owns it,

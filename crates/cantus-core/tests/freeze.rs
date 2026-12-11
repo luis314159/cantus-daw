@@ -2101,3 +2101,61 @@ fn a_target_follows_the_master_only_where_its_region_plays_external() {
     assert!(follows(&p, b), "its own External");
     assert!(!follows(&p, a));
 }
+
+/// r48:motor (ADR 0189) — a track's muted rows are a kit's: naming its keys makes it one, so
+/// on a frozen track with muted rows that is refused, as is taking the names away. With no
+/// row muted, how a part is written never changes what it plays.
+#[test]
+fn naming_a_frozen_tracks_keys_is_refused_where_it_wakes_muted_rows() {
+    use cantus_core::drumfeel::{DrumFeel, RowFeel};
+    let named = |s: &Song, on: bool| Command::SetTrackScore {
+        track: s.lonely,
+        settings: notation::ScoreSettings {
+            drum_names: on
+                .then(|| notation::DrumName {
+                    key: 60,
+                    name: "Boom".into(),
+                })
+                .into_iter()
+                .collect(),
+            ..Default::default()
+        },
+    };
+    let target = |s: &Song| FreezeTarget::Track(s.lonely);
+    let muted = |s: &Song| {
+        let mut row = RowFeel::new(60);
+        row.mute = true;
+        Command::SetDrumFeel {
+            track: s.lonely,
+            feel: Some(Box::new(DrumFeel::new(s.lonely).with_row(row))),
+        }
+    };
+    // No row muted: free, frozen or not.
+    let mut s = song();
+    let t = target(&s);
+    assert!(!moves(&s, t, named(&s, true)));
+    freeze(&mut s.bus, t);
+    let c = named(&s, true);
+    assert_eq!(refused_by(&mut s.bus, c), None);
+    // A muted row, the keys named after: it would fall silent.
+    let mut s = song();
+    let c = muted(&s);
+    s.bus.execute(c, Origin::User).unwrap();
+    assert!(moves(&s, t, named(&s, true)));
+    freeze(&mut s.bus, t);
+    let c = named(&s, true);
+    assert_eq!(refused_by(&mut s.bus, c), Some(t));
+    // Named before: taking them away would wake it; another name changes nothing.
+    let mut s = song();
+    for c in [muted(&s), named(&s, true)] {
+        s.bus.execute(c, Origin::User).unwrap();
+    }
+    freeze(&mut s.bus, t);
+    let c = named(&s, false);
+    assert_eq!(refused_by(&mut s.bus, c), Some(t));
+    let mut c = named(&s, true);
+    if let Command::SetTrackScore { settings, .. } = &mut c {
+        settings.drum_names[0].name = "Crack".into();
+    }
+    assert_eq!(refused_by(&mut s.bus, c), None);
+}

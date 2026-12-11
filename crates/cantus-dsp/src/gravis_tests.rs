@@ -1080,3 +1080,39 @@ fn a_string_slide_between_tuned_keys_starts_without_a_jump() {
     let end = g.readout().pitch as f64;
     assert!((end - 51.8).abs() < 0.01, "lands tuned: {end}");
 }
+
+/// r48:motor (ADR 0188) — with a voice a string, a note's fine pitch is its own string's:
+/// the strings ringing beside it and the notes after it keep theirs.
+#[test]
+fn a_notes_own_tuning_is_its_strings_alone() {
+    let mut s = clean_string();
+    s.mode = VoiceMode::Strings;
+    let mut g = Gravis::new(SR);
+    g.set(&s);
+    let notes = |g: &Gravis| {
+        let mut v: Vec<f64> = (0..MAX_STRINGS)
+            .filter(|i| g.strings.is_active(*i))
+            .map(|i| (g.strings.note_of(i) * 100.0).round() / 100.0)
+            .collect();
+        v.sort_by(f64::total_cmp);
+        v
+    };
+    g.note_on(28, 1, 0.8);
+    g.set_note_tuning(1, 0.5);
+    render(&mut g, 9_600);
+    assert_eq!(notes(&g), [28.5]);
+    g.note_on(45, 2, 0.8);
+    render(&mut g, 9_600);
+    assert_eq!(notes(&g), [28.5, 45.0], "the next note is in tune");
+    g.set_note_tuning(2, -0.25);
+    render(&mut g, 9_600);
+    assert_eq!(notes(&g), [28.5, 44.75], "its own, and nobody else's");
+    g.set_note_tuning(1, 0.0);
+    render(&mut g, 9_600);
+    assert_eq!(notes(&g), [28.0, 44.75], "an older note's still reaches it");
+    g.note_off(45, 2);
+    g.note_on(45, 3, 0.8);
+    render(&mut g, 9_600);
+    assert_eq!(notes(&g)[0], 28.0);
+    assert!(notes(&g).contains(&45.0), "{:?}", notes(&g));
+}

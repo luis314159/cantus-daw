@@ -338,6 +338,10 @@ impl InstrumentUnit for Unit {
         self.synth.note_on(note.key, note.id, note.velocity);
     }
 
+    fn one_voice(&self) -> bool {
+        self.synth.one_voice() // r48:motor
+    }
+
     fn note_off(&mut self, key: u8, id: u64, velocity: f32) {
         self.synth.note_off(key, id, velocity);
     }

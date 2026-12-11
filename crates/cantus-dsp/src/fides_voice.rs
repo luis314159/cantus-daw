@@ -465,6 +465,11 @@ impl Voice {
         self.key = key;
         self.id = id;
         self.released = false;
+        // r48:motor — another note now: none of the last one's expression (ADR 0080).
+        self.tuning = 0.0;
+        self.press = 0.0;
+        self.slide = 0.0;
+        self.has_slide = false;
     }
 
     /// A per-note expression: 0 tuning (semitones), 1 pressure, 2 slide.

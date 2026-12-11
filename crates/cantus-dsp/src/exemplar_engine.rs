@@ -124,7 +124,8 @@ impl Exemplar {
             pending_pluck: None, // r45:roll
             last_key: None,      // r45:roll
             pending_step: None,  // r48:motor
-            fine_up: false,      // r48:motor
+            held_steps: Default::default(),
+            fine_up: false, // r48:motor
         }
     }
 
@@ -374,6 +375,9 @@ impl Exemplar {
             self.keyswitch = key as i16;
             return;
         }
+        if self.alloc.mode() != crate::voices::PlayMode::Poly {
+            self.held_steps.hold(id, pan, fine); // r48:motor
+        }
         let legato = self.keys_down > 0;
         self.keys_down += 1;
         match self.alloc.note_on(key, id, vel) {
@@ -512,6 +516,7 @@ impl Exemplar {
             let s = &self.slots[*v];
             s.key_down && s.key == key && s.id == id
         });
+        self.held_steps.let_go(id); // r48:motor
         match self.alloc.note_off(key, id) {
             Action::Release { voice } => {
                 self.slots[voice].key_down = false;
@@ -521,7 +526,7 @@ impl Exemplar {
                 voice,
                 key: to,
                 id: to_id,
-            } => self.glide_slot(voice, to, to_id, (0.0, 0.0)),
+            } => self.glide_slot(voice, to, to_id, self.held_steps.of(to_id)), // r48:motor
             _ => {
                 // Held on by the pedal: the key-up release samples sound now.
                 if let Some(v) = mine {
@@ -547,6 +552,7 @@ impl Exemplar {
             *s = Slot::default();
         }
         self.alloc.clear();
+        self.held_steps.clear(); // r48:motor
         self.keys_down = 0;
         self.cc_count = 0;
     }
@@ -561,6 +567,7 @@ impl Exemplar {
             *s = Slot::default();
         }
         self.alloc.clear();
+        self.held_steps.clear(); // r48:motor
         self.keys_down = 0;
         self.pending_art = None; // r42:strings-rec
         self.bow_last = 0; // r42:strings-rec

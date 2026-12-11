@@ -208,6 +208,12 @@ pub trait InstrumentUnit: Send + std::fmt::Debug {
         let _ = (id, pan, fine);
         false
     }
+    /// r48:motor — whether it plays one voice, which goes back to a note still held when the
+    /// one over it is let go: the track then gives it that note's pan and fine pitch again
+    /// (ADR 0188). Only a unit that takes them as expression is asked.
+    fn one_voice(&self) -> bool {
+        false
+    }
     /// r42 arcus-classical — the look-ahead a player needs (ADR 0166): the clip's note `id`
     /// that starts next is `len` frames long, and the next note on the track starts `next`
     /// frames after its end (negative: before it ends; `None`: none within

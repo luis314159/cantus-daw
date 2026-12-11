@@ -1009,20 +1009,13 @@ fn compile_events(
     } else {
         crate::rudiment::play::Player::default()
     };
-    // r48:kits (ADR 0189) — the keys a kit's rows keep silent (their M and S), a bit a key.
+    // r48:kits (ADR 0189) — the keys a kit keeps silent (its rows' M and S, its pads' own
+    // mutes), a bit a key. Resolved here, exactly as a muted track is: the audio thread is
+    // handed a snapshot with the events already gone, rather than a kit it has to consult
+    // per note. One place decides what sounds.
     let silent = crate::drumfeel::silent_keys(track, feel);
     // Reused across every note so compiling a project of 20 000 notes allocates once.
     let mut at = Vec::new();
-    // A muted *pad* is resolved here, exactly as a muted track is: the audio thread is
-    // handed a snapshot with the events already gone, rather than a kit it has to consult
-    // per note. One place decides what sounds.
-    let muted_pads = track.instrument.pulsus().map(|k| {
-        k.pads
-            .iter()
-            .filter(|p| p.muted)
-            .map(|p| p.pitch)
-            .collect::<Vec<_>>()
-    });
     // Take lanes are never heard, and audio and automation clips have no notes to fire.
     let heard = |clip: &&Clip| {
         !(clip.muted || clip.lane != 0 || clip.audio.is_some() || clip.automation.is_some())
@@ -1048,12 +1041,6 @@ fn compile_events(
         for n in &clip.notes {
             if n.muted || silent >> (n.pitch & 127) & 1 == 1 {
                 continue; // r48:kits — a silent row's, as a note muted by hand
-            }
-            if muted_pads
-                .as_ref()
-                .is_some_and(|pads| pads.contains(&n.pitch))
-            {
-                continue;
             }
             // Where the note is *heard*, which is not where it is stored: a clip is a
             // window onto its content, and a looping clip shows the same note more than

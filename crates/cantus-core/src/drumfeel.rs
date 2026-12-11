@@ -264,14 +264,28 @@ pub fn is_kit(track: &crate::model::Track) -> bool {
         || profile_of(&track.instrument, track.tech_map.as_deref()).family == Family::Drums
 }
 
-/// The keys `track`'s rows keep silent, a bit a key: 0 for a track with no feel, and for
-/// one that is not a kit. What the compile leaves out (`snapshot::compile_events`).
+/// The keys `track` keeps silent, a bit a key: its rows' M and S, on a kit, and the pads
+/// muted on a Pulsus's own face. What the compile leaves out (`snapshot::compile_events`)
+/// and whatever shows or writes the notes as they are heard.
 pub fn silent_keys(track: &crate::model::Track, feel: Option<&DrumFeel>) -> u128 {
-    match feel.map_or(0, DrumFeel::silent_keys) {
+    let rows = match feel.map_or(0, DrumFeel::silent_keys) {
         0 => 0,
         keys if is_kit(track) => keys,
         _ => 0,
-    }
+    };
+    rows | muted_pads(track)
+}
+
+/// The keys of a Pulsus's pads muted on their own, a bit a key; 0 for anything else.
+pub fn muted_pads(track: &crate::model::Track) -> u128 {
+    let pads = track.instrument.pulsus().into_iter().flat_map(|k| &k.pads);
+    pads.filter(|p| p.muted)
+        .fold(0, |m, p| m | 1 << (p.pitch & 127))
+}
+
+/// Whether a Pulsus pad of `track` plays `key`: the pad's own *muted* is that row's M.
+pub fn has_pad(track: &crate::model::Track, key: u8) -> bool {
+    pads_of(track, &[key]).next().is_some()
 }
 
 /// What a row says: muted, soloed, and silent — muted, or out of another's solo.
@@ -369,8 +383,8 @@ pub fn mute_row(
         })
         .collect();
     // Unmuted, nothing keeps it silent; muted, a key no pad plays is the feel's.
-    let padded = |k: &u8| pads_of(t, &[*k]).next().is_some();
-    let rows: Vec<u8> = keys.iter().copied().filter(|k| !on || !padded(k)).collect();
+    let rows = keys.iter().copied().filter(|k| !on || !has_pad(t, *k));
+    let rows: Vec<u8> = rows.collect();
     commands.extend(rows_set(project, track, &rows, |r| r.mute = on));
     (!commands.is_empty()).then(|| Command::Batch {
         label_key: "cmd.row_mute".into(),

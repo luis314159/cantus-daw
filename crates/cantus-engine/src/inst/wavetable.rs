@@ -458,6 +458,10 @@ impl InstrumentUnit for Unit {
         self.dsp.note_on(note.key, note.id, note.velocity);
     }
 
+    fn one_voice(&self) -> bool {
+        self.dsp.one_voice() // r48:motor
+    }
+
     fn note_off(&mut self, key: u8, id: u64, velocity: f32) {
         self.dsp.note_off(key, id, velocity);
     }

@@ -238,6 +238,15 @@ pub struct Readout {
 /// Grid (samples from the start of the stream) the string follows the pitch on.
 const STRING_GRID: u64 = 16;
 
+/// r48:motor — one string's note's own tuning (Strings mode): where it is, where it is
+/// heading, and whether the note has sounded yet (`expr_glide`).
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+struct StringTune {
+    now: f32,
+    to: f32,
+    sounded: bool,
+}
+
 /// The instrument.
 #[derive(Clone, Debug)]
 pub struct Gravis {
@@ -255,6 +264,8 @@ pub struct Gravis {
     expr_to: f32,
     expr_k: f32,
     expr_fresh: bool,
+    /// r48:motor — the same of each string's own note, in Strings mode.
+    string_tune: [StringTune; MAX_STRINGS],
     note_id: u64,
     note_key: u8,
     /// r42:tuning — each key's offset in semitones (ADR 0155), in every engine's note
@@ -320,6 +331,7 @@ impl Gravis {
             expr_to: 0.0,
             expr_k: crate::expr_glide::coef(1.0, sr),
             expr_fresh: true,
+            string_tune: [StringTune::default(); MAX_STRINGS], // r48:motor
             note_id: NO_ID,
             note_key: 60,
             tuning: [0.0; 128], // r42:tuning
@@ -472,6 +484,14 @@ impl Gravis {
 
     /// A note expression's tuning (MPE bend), semitones, for the note with this id.
     pub fn set_note_tuning(&mut self, id: u64, st: f32) {
+        // r48:motor — a voice a string: the note's own string's, and no other's.
+        if self.strings_mode() {
+            for i in (0..MAX_STRINGS).filter(|i| self.strings.plays(*i, id)) {
+                let t = &mut self.string_tune[i];
+                crate::expr_glide::set(&mut t.now, &mut t.to, st.clamp(-48.0, 48.0), !t.sounded);
+            }
+            return;
+        }
         if id == self.note_id {
             let fresh = self.expr_fresh;
             crate::expr_glide::set(
@@ -491,6 +511,11 @@ impl Gravis {
         if self.released[..n].contains(&0) {
             self.release_voice();
         }
+    }
+
+    /// Whether it plays one voice, which goes back to a note still held. // r48:motor
+    pub fn one_voice(&self) -> bool {
+        !self.strings_mode()
     }
 
     fn strings_mode(&self) -> bool {
@@ -617,6 +642,9 @@ impl Gravis {
             // r42:tuning — each poly string carries its own key's offset in its base (a
             // string here is set to its pitch, not fretted).
             let note = self.note_of(key);
+            // r48:motor — the string's own note's tuning (none yet), never the voice's.
+            self.expr_tuning = 0.0;
+            self.expr_to = 0.0;
             let pitch = note + self.extra();
             let s = self.s.string;
             let named = self.named_now; // r45 fix-engine (B-M2)
@@ -624,6 +652,7 @@ impl Gravis {
                 .strings
                 .poly_on(&s, key, id, pitch, vel, seed(id, key, 1), a4, named);
             self.string_base[i] = note;
+            self.string_tune[i] = StringTune::default(); // r48:motor
             self.note_key = key;
             self.note_id = id;
             self.vel = vel;
@@ -1024,7 +1053,7 @@ impl Gravis {
         if self.strings_mode() {
             for i in 0..MAX_STRINGS {
                 if self.strings.is_active(i) {
-                    let want = self.string_base[i] + extra;
+                    let want = self.string_base[i] + extra + f64::from(self.string_tune[i].now);
                     if (self.strings.note_of(i) - want).abs() > 1e-9 {
                         self.strings.set_pitch(&s, i, want, a4, STRING_GRID as u32);
                     }
@@ -1058,6 +1087,13 @@ impl Gravis {
         let bend = self.bend.next();
         self.expr_fresh = false;
         crate::expr_glide::toward(&mut self.expr_tuning, self.expr_to, self.expr_k);
+        if self.strings_mode() {
+            // r48:motor
+            for t in &mut self.string_tune {
+                t.sounded = true;
+                crate::expr_glide::toward(&mut t.now, t.to, self.expr_k);
+            }
+        }
         let base = self.glide.next();
         let extra = (bend + self.expr_tuning + self.s.fine_ct * 0.01) as f64;
         let pitch = base + extra;

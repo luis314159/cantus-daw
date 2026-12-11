@@ -494,7 +494,7 @@ impl Exemplar {
     pub(super) fn glide_slot(&mut self, voice: usize, to: u8, to_id: u64, step: (f32, f32)) {
         let from = self.slots[voice].key;
         let s = &mut self.slots[voice];
-        let (dp, df) = (step.0 - s.pan, f64::from(step.1 - s.fine)); // r48:motor
+        let (moved, df) = (step.0 != s.pan, f64::from(step.1 - s.fine)); // r48:motor
         (s.pan, s.fine) = step; // r48:motor
         s.key = to;
         s.id = to_id;
@@ -512,8 +512,10 @@ impl Exemplar {
                 d += df; // r48:motor
             }
             let l = &mut self.layers[i];
-            if dp != 0.0 {
-                l.pan = (l.pan + dp).clamp(-1.0, 1.0); // r48:motor
+            if moved {
+                // r48:motor — its zone's place and its own, not what the last note's left.
+                let z = self.zones[l.zone as usize].pan + self.groups[l.group as usize].pan;
+                l.pan = (z + self.globals.pan + step.0).clamp(-1.0, 1.0);
             }
             l.semis += d;
             l.key = to;

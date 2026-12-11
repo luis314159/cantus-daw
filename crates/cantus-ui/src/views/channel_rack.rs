@@ -423,14 +423,17 @@ impl Pattern {
 
 /// The rows of a channel: a kit's pads — Pulsus's and an Exemplar kit's own; and, of what
 /// else is played as a kit (Tympanum, any whose keys the user named), the drum grid's
-/// rows, the ones added by hand with them — or a keyboard.
+/// rows — or a keyboard. With them, of any kit, the rows added by hand and the ones muted or
+/// soloed, whatever instrument they were of: no row is silent, or keeps the others so, out
+/// of sight.
 // r48:kits (ADR 0189)
 pub fn rows_of(app: &CantusApp, track: &cantus_core::Track, clip: &Clip) -> Axis {
     let own = track.instrument.pulsus().is_some() || track.score.drum_names.is_empty();
+    let added = super::piano_roll::rows_added(app, track.id);
     if own && !track.instrument.is_chromatic() {
-        return Axis::build(&track.instrument, clip);
+        return Axis::build_with(&track.instrument, clip, &added);
     }
-    Axis::build_for(track, clip, &super::piano_roll::rows_added(app, track.id))
+    Axis::build_for(track, clip, &added)
 }
 
 /// [`rows_of`], for what the channel plays in the pattern.
@@ -1752,8 +1755,7 @@ fn pad_key(
 fn pad_silent(app: &CantusApp, track: &cantus_core::Track, pitch: Pitch) -> bool {
     use cantus_core::drumfeel;
     let feel = drumfeel::feel_of(app.project(), track.id);
-    // (The rack's rows are a kit's: nothing to ask of the instrument.)
-    let silent = feel.map_or(0, |f| f.silent_keys());
+    let silent = drumfeel::silent_keys(track, feel);
     drumfeel::row_state_of(track, feel, silent, &[pitch]).silent
 }
 
@@ -1763,12 +1765,8 @@ fn silent_keys(app: &CantusApp, track: &cantus_core::Track, axis: Option<&Axis>)
     if !axis.is_some_and(Axis::pads) {
         return 0;
     }
-    let pads = track.instrument.pulsus().map_or(0, |k| {
-        let muted = k.pads.iter().filter(|p| p.muted);
-        muted.fold(0u128, |m, p| m | 1 << (p.pitch & 127))
-    });
-    let feel = cantus_core::drumfeel::feel_of(app.project(), track.id);
-    pads | feel.map_or(0, |f| f.silent_keys())
+    use cantus_core::drumfeel;
+    drumfeel::silent_keys(track, drumfeel::feel_of(app.project(), track.id))
 }
 
 /// The toolbar: ▸, the clip and the bars the rack is editing, the grid, the velocity a

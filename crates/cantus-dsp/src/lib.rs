@@ -60,6 +60,7 @@ pub mod firmus;
 pub mod flexus;
 pub mod fluctus;
 pub mod gravis;
+pub mod held_steps; // r48:motor
 pub mod impetus;
 pub mod lamina;
 pub mod latitudo;

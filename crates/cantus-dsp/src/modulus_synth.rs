@@ -255,6 +255,11 @@ impl Modulus {
         }
     }
 
+    /// Whether it plays one voice, which goes back to a note still held. // r48:motor
+    pub fn one_voice(&self) -> bool {
+        self.alloc.mode() != crate::voices::PlayMode::Poly
+    }
+
     pub fn note_on(&mut self, key: u8, id: u64, velocity: f32) {
         let a = self.alloc.note_on(key, id, velocity);
         self.stolen += self.alloc.take_stolen();

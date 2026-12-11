@@ -190,3 +190,53 @@ fn an_unmapped_key_silences_pitched_zones_only() {
     assert_eq!(hit(61, 2), 0.0, "an unmapped pitched key sounds nothing");
     assert!(hit(62, 3) > 0.0, "a mapped pitched key plays");
 }
+
+/// r48:motor (ADR 0188) — one connected voice: each note has its own pan and fine pitch on
+/// its zone's, however far the note before it pushed them, and a note gone back to has its
+/// own again.
+#[test]
+fn a_connected_note_has_its_own_step_and_so_has_the_one_it_goes_back_to() {
+    let mut e = Exemplar::new(48_000.0);
+    e.set_globals(&Globals {
+        mode: PlayMode::Legato,
+        ..Globals::default()
+    });
+    let z = ZoneParams {
+        pan: 0.5,
+        ..ZoneParams::default()
+    };
+    e.put_zone(0, &z, &source_of(vec![0.1; 96_000], 1, 48_000.0, false));
+    let run = |e: &mut Exemplar| {
+        let (mut l, mut r) = (vec![0.0; 480], vec![0.0; 480]);
+        e.process(&mut l, &mut r);
+        let l = e.layers.iter().find(|l| l.active).expect("it sounds");
+        (
+            (l.pan * 100.0).round() as i32,
+            (l.semis * 100.0).round() as i32,
+        )
+    };
+    // Past the side and back: the zone's own place, to the hundredth.
+    e.note_step(1, 1.0, 0.25);
+    e.note_on(60, 1.0, 1);
+    assert_eq!(run(&mut e), (100, 25));
+    e.note_on(62, 1.0, 2);
+    assert_eq!(run(&mut e), (50, 200));
+    // Back to the first: its own.
+    e.note_off(62, 2, 0.0);
+    assert_eq!(run(&mut e), (100, 25));
+    // Two more over it, the middle one let go first.
+    e.note_step(3, -0.75, 0.0);
+    e.note_on(64, 1.0, 3);
+    e.note_step(4, 0.25, -0.5);
+    e.note_on(65, 1.0, 4);
+    assert_eq!(run(&mut e), (75, 450));
+    e.note_off(64, 3, 0.0);
+    e.note_off(65, 4, 0.0);
+    assert_eq!(run(&mut e), (100, 25));
+    e.note_off(60, 1, 0.0);
+    // A note under the same id later, with none: none.
+    e.note_on(60, 1.0, 1);
+    e.note_on(62, 1.0, 5);
+    e.note_off(62, 5, 0.0);
+    assert_eq!(run(&mut e), (50, 0));
+}
