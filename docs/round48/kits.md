@@ -67,7 +67,7 @@ Each has a test. All were seen to fail on the code before its fix but the two ma
   `schema_r47_repair` 7; `cantus-ai` `tools_drummer` 6; `cantus-engine` `drummer` 13.
 - `cantus-ui --lib` 797 (2 ignored); `rack_look` 20, `arrange_look_e2e` 15, `drum_look` 10,
   `appearance_settings_e2e` 1, `appearance_tiles_fit` 4, `note_names_e2e` 2, `idle_repaint_e2e` 2,
-  `views_budget` 1, `kit_lint` 4, `app_flows` 74, `quick_gestures` 23, `roll_fix_ui` 32 and fifteen
+  `views_budget` 1, `kit_lint` 4, `app_flows` 74, `quick_gestures` 23, `roll_fix_ui` 32 and eighteen
   more that touch these views: all green.
 - `clippy -D warnings` on the three crates and what is listed; `rustfmt` on every file changed.
 - Not run: Linux, the whole suites, `frame_cost_of_the_two_looks` (a measurement).
