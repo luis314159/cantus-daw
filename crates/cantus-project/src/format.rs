@@ -193,9 +193,11 @@ pub fn parse(text: &str, verify_integrity: bool) -> Result<LoadReport, FormatErr
     let gain_envs_repaired = cantus_core::clip_gain::repair_project(&mut file.project);
     // Per-note expression a command would refuse (a hand edit): normalised (ADR 0080).
     cantus_core::model::note_expr::repair_project(&mut file.project); // r33:mpe
-    cantus_core::note_step::repair_project(&mut file.project); // r48:motor
-                                                                      // A track delay out of range never reaches the plan (review 3); before the frozen
-                                                                      // keys, which hold it.
+
+    // r48:motor — and a step out of range (ADR 0188).
+    cantus_core::note_step::repair_project(&mut file.project);
+    // A track delay out of range never reaches the plan (review 3); before the frozen
+    // keys, which hold it.
     let lateness_repaired = file.project.repair_lateness();
     // fx3:contract — boards a command would refuse (a hand edit): a nested board, a hosted
     // pedal, a duplicate id, a map to nothing (ADR 0131). Never to the audio thread.

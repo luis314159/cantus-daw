@@ -284,8 +284,7 @@ pub fn strikes(
     let n = step.map_or(1, |s| i64::from(s.repeat.clamp(1, MAX_REPEAT)));
     let n = n.min(length.0.max(1));
     let at = move |k: i64| length.0 * k / n;
-    (0..n)
-        .map(move |k| (k as usize, Ticks(at(k)), Ticks(at(k + 1) - at(k))))
+    (0..n).map(move |k| (k as usize, Ticks(at(k)), Ticks(at(k + 1) - at(k))))
 }
 
 /// Strike `k`'s voice tag: the note's own for the first, its own drawn from it for the rest.
