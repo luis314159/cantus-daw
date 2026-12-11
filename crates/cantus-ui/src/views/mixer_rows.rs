@@ -745,6 +745,8 @@ pub(super) fn knob_row(
         }
         if st.hovered {
             let ctx = ui.ctx().clone();
+            // (A calm knob says its value over its plate, not beside the pointer too.)
+            let riding = resp.dragged() && !knob_calm::applies(&s.t);
             match what {
                 KnobWhat::Pan => {
                     let words = if c.master {
@@ -752,16 +754,14 @@ pub(super) fn knob_row(
                     } else {
                         &v.words.pan
                     };
-                    hint::set(&ctx, words, Caps::PARAM, resp.dragged(), |w| {
+                    hint::set(&ctx, words, Caps::PARAM, riding, |w| {
                         super::strip::write_pan(w, pos * 2.0 - 1.0);
                         Ok(())
                     })
                 }
-                KnobWhat::Width => {
-                    hint::set(&ctx, &v.words.width, Caps::PARAM, resp.dragged(), |w| {
-                        write!(w, "{:.0} %", pos * 200.0)
-                    })
-                }
+                KnobWhat::Width => hint::set(&ctx, &v.words.width, Caps::PARAM, riding, |w| {
+                    write!(w, "{:.0} %", pos * 200.0)
+                }),
             }
         }
     }
@@ -1203,8 +1203,8 @@ pub(super) fn arm(
     };
     let hit = if bright && !below {
         Rect::from_min_max(
-            pos2(c.x + c.w - if compact { 15.5 } else { 18.0 }, na - 1.0),
-            pos2(c.x + c.w - 0.5, na + 22.0),
+            pos2(c.x + c.w - if compact { 15.5 } else { 20.5 }, na),
+            pos2(c.x + c.w - 0.5, na + if compact { 22.0 } else { 24.0 }),
         )
     } else {
         Rect::from_center_size(at, vec2(24.0, if below { 20.0 } else { 24.0 }))
@@ -2531,18 +2531,17 @@ pub(super) fn reach(app: &CantusApp, lit: Option<StripId>, c: &Col) -> Option<Re
     keyed.then_some(Reach::Key)
 }
 
-/// A destination of the lit strip (option C): the strip outlined in the accent, and in its
-/// output row a tag of the route's kind — "> out", "> send −12", "> key" (Compact: the
-/// outline alone).
+/// A destination of the lit strip (option C): two points of the accent over its output row,
+/// and in it the route's kind — "> out", "> send −12", "> key" (Compact: the line alone).
 pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, how: Reach) {
     let p = pass.pal;
-    let body = pass.body(c.x, c.w);
-    b.rrect_stroke(
-        b.snap_rect(body).shrink(b.px() * 0.5),
-        3.0,
-        b.px(),
-        p.accent,
-    );
+    // r48:desk — two points of the accent over it, in place of the outline down the whole
+    // strip (the owner's board 3).
+    if let Some((a, _)) = pass.row(Row::Output) {
+        let r = Rect::from_min_size(pos2(c.x + 4.0, a - 3.0), vec2(c.w - 9.0, 2.0));
+        let ink = crate::kit::color::ensure_contrast(p.accent, p.surface, 3.0);
+        b.rrect(b.snap_rect(r), 1.0, Fill::Solid(ink));
+    }
     if pass.mode() == WidthMode::Compact {
         return;
     }

@@ -390,7 +390,7 @@ fn ensure(c: Color32, grounds: &[Color32], need: f32, to: Color32) -> Color32 {
 pub fn band_of(mark: Color32, ink: Color32) -> (Color32, Color32) {
     let band = if super::color::luminance(ink) > 0.5 {
         let mut h = Hsl::of(mark);
-        h.s = h.s.min(0.72);
+        h.s = h.s.min(0.80);
         super::color::ensure_contrast(h.rgb(), ink, 6.2)
     } else {
         super::color::ensure_contrast(mark, ink, 4.5)

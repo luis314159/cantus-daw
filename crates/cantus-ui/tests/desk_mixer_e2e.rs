@@ -102,6 +102,9 @@ fn rig(dir: &std::path::Path) -> Rig {
     r.idle(4);
     mixer::set_width_mode(&mut r.app, WidthMode::Wide);
     mixer(&mut r);
+    // The whole height: every row of a strip shows.
+    r.app.workspace.toggle_fold(Pane::Arrangement);
+    r.idle(3);
     r
 }
 
@@ -285,8 +288,21 @@ fn the_empty_strips_fold_into_one_column_and_unfold_at_a_click() {
     let _one = serial();
     let tmp = tempfile::tempdir().unwrap();
     let mut r = rig(tmp.path());
-    let strips = r.app.project().strips.len();
-    let last = r.app.project().strips[strips - 1].id;
+    // The last strip nothing uses.
+    let last = {
+        let p = r.app.project();
+        p.strips
+            .iter()
+            .rev()
+            .find(|x| {
+                x.name.is_empty()
+                    && x.effects.is_empty()
+                    && x.dock == cantus_core::Dock::Middle
+                    && p.tracks_on_strip(x.id).next().is_none()
+            })
+            .expect("an unused strip")
+            .id
+    };
     assert!(
         control_rect(&r.ctx, Some(last), Control::Head).is_some(),
         "shown by default"

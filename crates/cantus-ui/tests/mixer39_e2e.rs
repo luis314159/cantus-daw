@@ -205,7 +205,7 @@ fn keys_are_the_owner_s_board_3() {
             }
         }
     }
-    // The arm: in the head of every strip a track plays into, always there (grey), red
+    // The arm: in the head of every strip a track plays into, its target always there, red
     // and armed after a click.
     mixer::set_width_mode(&mut r.app, WidthMode::Wide);
     r.frames(3);
@@ -214,7 +214,9 @@ fn keys_are_the_owner_s_board_3() {
         let head = r.rect(Some(id), Control::Head);
         let arm = r.rect(Some(id), Control::Record);
         assert!(
-            arm.width() >= 24.0 && arm.height() >= 24.0,
+            // r48:desk — at the bright band's end, no wider: it shows under the hand, and a
+            // click on the name must not arm the strip.
+            arm.width() >= 20.0 && arm.height() >= 24.0,
             "{name}: {arm:?}"
         );
         assert!(

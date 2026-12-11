@@ -387,7 +387,7 @@ pub(super) fn master(
             let band = Rect::from_min_size(head.min, vec2(bw, h));
             b.rect(b.snap_rect(band), Fill::Solid(desk.master_band));
             let (x, al, size, name) = if compact {
-                (cx, Align2::CENTER_BOTTOM, 9.0, &v.words.master_caps)
+                (cx, Align2::CENTER_BOTTOM, 10.0, name)
             } else {
                 (x + 6.0, Align2::LEFT_BOTTOM, 12.0, name)
             };
