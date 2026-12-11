@@ -1,6 +1,6 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-11 (**round 48 is built and verified on `r48/integration`**, worktree `F:\projects\daw-r47\integration`; not on master, not published. The owner's approved design in code — the mixer, the knobs, the arrangement, the channel rack and the drum grid — and a step's chance, repeat, pan and fine pitch; schema 104, ADRs 0184–0189, 111 MCP tools. Private master is round 47, `1bd9f7ad7`; the last release is beta.22.)
+**Updated:** 2026-12-11 (**round 48 is on master**, merged from `r48/integration` at the owner's word of 2026-12-11, not published. The owner's approved design in code — the mixer, the knobs, the arrangement, the channel rack and the drum grid — and a step's chance, repeat, pan and fine pitch; schema 104, ADRs 0184–0189, 111 MCP tools. The last release is beta.22.)
 
 **Windows:** 9 622 pass, 9 fail, 238 ignored on `1b84312c1` (2026-12-11), package by package with cantus-ui in batches of 20: every package but cantus-ui 6 093 / 0 / 176, cantus-ui 3 529 / 9 / 62. The nine, of six causes (`docs/round48/integration.md`), are fixed in `b36807865`, their binaries green. Workspace clippy `--all-targets -D warnings` clean.
 **Linux (WSL):** 9 587 pass, 2 fail, 240 ignored on `54b9ed0c5` (2026-12-11), package by package; workspace clippy `-D warnings`, the format check and the plug-ins without their editor clean. The two: `agent_tools` met the MCP server's rate limit on every run (Linux is faster) and waits when told now (`0207a6568`, green on both); `crash_recovery`'s autosave fell behind its bound once, with another session building beside it, and passed 15 runs alone (the autosave 89–1 085 ms behind, the bound about 1 330).
@@ -9,11 +9,12 @@ Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
 ## The next session: what round 48 left
 
-Round 48 is on **`r48/integration`**. The account is `docs/round48/integration.md`; the
+Round 48 is on master, unpublished (merged from `r48/integration`, worktree
+`F:\projects\daw-r47\integration`). The account is `docs/round48/integration.md`; the
 builders' reports and pictures are beside it.
 
-1. **The owner's word** is needed for both: merging round 48 to the private master, and a
-   beta.23. Before a release, `docs/RELEASING.md` and a green rehearsal of the same code. Still
+1. **A beta.23 needs the owner's word to publish** (the word of 2026-12-11 covered merging
+   round 48 to the private master and preparing the release). Before a release, `docs/RELEASING.md` and a green rehearsal of the same code. Still
    open from beta.22: macOS's job took 327 of the 360 minutes GitHub allows and Linux's 280; this
    round adds about 170 tests (split their suites, or reuse the rehearsal's result in the tagged
    run; BACKLOG §8).
