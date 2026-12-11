@@ -3,8 +3,10 @@
 //! three looks (Slate Lapis Calm, Intense and Paper).
 //!
 //! `cargo run -p cantus-ui --example shoot_desk -- <dir> [--look=calm|night|paper]
-//! [--lang=en|es] [--zoom=1] [case…]` writes
-//! `<case>-<look>-<lang>.png`. Cases: `mixer-wide`, `mixer-compact`, `mixer-large` (the song
+//! [--lang=en|es] [--zoom=1] [--size=WxH] [--rest] [--tint=0|10|18] [--fold] [--drag]
+//! [--tag=word] [case…]` writes
+//! `<case>[-<tag>]-<look>-<lang>.png` (`--rest`: stopped; `--drag`: the seventh strip's pan
+//! held and dragged). Cases: `mixer-wide`, `mixer-compact`, `mixer-large` (the song
 //! dressed as board 4 dresses it: sixteen strips, 13 and 17–20 empty, 5 chosen, 1–4 going
 //! to it, 7 automated, 8 muted, 11 armed), `rack`, and `knobs` (boards 1 and 2: every state
 //! of the desk's knob and of the mini one, beside nothing else).
@@ -83,6 +85,7 @@ fn board() -> Project {
         s.pan = *pan;
         s.gain_db = *gain;
         s.muted = i == 7;
+        s.effects.clear();
         s.soloed = false;
         if i < 4 {
             s.output = Some(bus);
@@ -94,20 +97,42 @@ fn board() -> Project {
     }
     p.strips.truncate(STRIPS.len());
     p.strip_groups.clear();
-    // Every strip with a name is fed: the tracks in turn, the buses left out.
-    let fed: Vec<StripId> = (0..16)
-        .filter(|i| ![4, 12, 13, 14].contains(i))
-        .map(|i| ids[i])
-        .collect();
+    p.master.effects.clear();
+    // The tracks play into the strips a track would, in turn; the eleventh's is armed.
+    let fed = [0usize, 1, 2, 3, 5, 6, 10, 8, 9];
     for (i, t) in p.tracks.iter_mut().enumerate() {
         let to = fed[i % fed.len()];
-        t.strip = Some(to);
-        t.armed = to == ids[10];
+        t.strip = Some(ids[to]);
+        t.armed = to == 10;
     }
     p
 }
 
+/// Board 4's inserts, strip by strip (an empty strip has none).
+fn inserts(i: usize) -> &'static [cantus_core::EffectKind] {
+    use cantus_core::EffectKind as K;
+    match i {
+        0 | 3 | 5 => &[K::Eq, K::Compressor],
+        1 => &[K::Eq, K::Gate, K::Compressor],
+        2 | 9 => &[K::Eq],
+        4 => &[K::Compressor, K::Saturator],
+        6 | 11 => &[K::Eq, K::Reverb],
+        7 | 8 => &[K::Eq, K::Delay],
+        10 => &[K::Eq, K::Compressor, K::Reverb],
+        13 => &[K::Reverb],
+        14 => &[K::Delay],
+        15 => &[K::Compressor, K::Eq],
+        _ => &[],
+    }
+}
+
 struct Look {
+    size: (f32, f32),
+    rest: bool,
+    tint: Option<cantus_ui::kit::desk_tokens::TrackColour>,
+    fold: bool,
+    drag: bool,
+    tag: String,
     name: &'static str,
     preset: &'static str,
     dark: bool,
@@ -155,22 +180,73 @@ fn window(dir: &Path, case: &str, look: &Look) -> PathBuf {
         };
         cantus_ui::views::mixer::set_width_mode(&mut app, to);
         let ids: Vec<StripId> = app.project().strips.iter().map(|s| s.id).collect();
+        use cantus_core::EffectKind as K;
+        for (i, id) in ids.iter().enumerate() {
+            for kind in inserts(i) {
+                app.add_effect(*id, *kind);
+            }
+        }
+        for kind in [K::Eq, K::Compressor, K::Limiter] {
+            app.add_effect(StripId::MASTER, kind);
+        }
         app.automate(cantus_core::AutoTarget::StripPan(ids[6]));
         app.select_strip(ids[4]);
     }
+    let mut next = app.settings.look.clone();
+    if let Some(t) = look.tint {
+        next.desk.track_colour = t;
+    }
+    if look.fold {
+        next.desk.empty_strips = cantus_ui::views::owner_look_desk::EmptyStrips::Fold;
+    }
+    cantus_ui::views::owner_look::set(&mut app, next);
     app.sync_engine();
-    app.toggle_play();
+    if !look.rest {
+        app.toggle_play();
+    }
     let mut audio = vec![0f32; 800 * 2];
-    let points = egui::vec2(SIZE.0 / look.zoom, SIZE.1 / look.zoom);
+    let points = egui::vec2(look.size.0 / look.zoom, look.size.1 / look.zoom);
     let lang = if look.es { "es" } else { "en" };
-    let path = dir.join(format!("{case}-{}-{lang}.png", look.name));
+    let tag = if look.tag.is_empty() {
+        String::new()
+    } else {
+        format!("-{}", look.tag)
+    };
+    let path = dir.join(format!("{case}{tag}-{}-{lang}.png", look.name));
+    let seventh = app.project().strips.get(6).map(|s| s.id);
+    let drag = look.drag;
+    let mut at = None;
+    let events = move |f: usize, c: &egui::Context| {
+        use cantus_ui::views::mixer::{control_rect, Control};
+        if !drag || f < 20 {
+            return Vec::new();
+        }
+        if at.is_none() {
+            at = control_rect(c, seventh, Control::Pan).map(|r| r.center());
+        }
+        let Some(p) = at else {
+            return Vec::new();
+        };
+        let to = p - egui::vec2(0.0, (f as f32 - 22.0).max(0.0) * 2.0);
+        let mut ev = vec![egui::Event::PointerMoved(to)];
+        if f == 22 {
+            ev.push(egui::Event::PointerButton {
+                pos: p,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            });
+        }
+        ev
+    };
     let mut frames = 0;
-    raster::shoot(&ctx, points, look.zoom, 30, Some(&path), |root| {
+    raster::shoot_events(&ctx, points, look.zoom, 30, Some(&path), events, |root| {
         frames += 1;
         if frames == 2 {
             app.workspace.toggle_fold(Pane::Arrangement);
         }
-        for _ in 0..3 {
+        // (Enough of the song for the loudness to have a reading.)
+        for _ in 0..if frames < 4 { 100 } else { 3 } {
             processor.process(&mut audio, 2);
         }
         app.frame(root);
@@ -288,6 +364,21 @@ fn main() {
     let only = value("--look=");
     let zoom = value("--zoom=").and_then(|z| z.parse().ok()).unwrap_or(1.0);
     let es = value("--lang=").as_deref() != Some("en");
+    let size = value("--size=")
+        .and_then(|v| {
+            let (w, h) = v.split_once('x')?;
+            Some((w.parse().ok()?, h.parse().ok()?))
+        })
+        .unwrap_or(SIZE);
+    let tint = value("--tint=").map(|v| {
+        use cantus_ui::kit::desk_tokens::TrackColour;
+        match v.as_str() {
+            "0" => TrackColour::Band,
+            "18" => TrackColour::Strong,
+            _ => TrackColour::Soft,
+        }
+    });
+    let has = |flag: &str| rest.iter().any(|a| a == flag);
     let named: Vec<&str> = rest
         .iter()
         .filter(|a| !a.starts_with("--"))
@@ -309,6 +400,12 @@ fn main() {
                 dark,
                 zoom,
                 es,
+                size,
+                rest: has("--rest"),
+                tint,
+                fold: has("--fold"),
+                drag: has("--drag"),
+                tag: value("--tag=").unwrap_or_default(),
             };
             let path = if case == "knobs" {
                 knobs(&dir, &look)

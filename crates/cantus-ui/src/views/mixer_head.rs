@@ -65,7 +65,8 @@ pub(crate) fn tile_colour(p: &Pal, hue: Color32, selected: bool, dim: bool) -> C
         } else {
             0.55
         }),
-        StripHead::Equal | StripHead::Band => {
+        // (A bright head's band is `bright_band`'s.)
+        StripHead::Bright | StripHead::Equal | StripHead::Band => {
             if selected {
                 classic(0.78)
             } else if dim {
@@ -76,6 +77,17 @@ pub(crate) fn tile_colour(p: &Pal, hue: Color32, selected: bool, dim: bool) -> C
             }
         }
     }
+}
+
+/// r48:desk — whether the heads are bright bands (the default, ADR 0184).
+pub(crate) fn bright() -> bool {
+    super::super::owner_look_more::strip_head() == super::super::owner_look_more::StripHead::Bright
+}
+
+/// r48:desk — a bright head's band in a strip's colour as its project keeps it, and the ink
+/// of the words on it (4.5:1).
+pub(crate) fn bright_band(s: &crate::kit::Style, hue: Color32) -> (Color32, Color32) {
+    crate::kit::desk_tokens::of(&s.t).band(crate::kit::color::opaque(hue))
 }
 
 /// How far down a Wide or Large head the colour reaches under *Number band*: the band

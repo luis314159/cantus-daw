@@ -645,7 +645,6 @@ pub(in crate::views::mixer) fn folded(
     let Some(band) = v.desk.fam.folded_at(index).cloned() else {
         return false;
     };
-    let p = pass.pal;
     let s = pass.s;
     let (hue, title, members, nums, unfold_tip) = {
         let proj = app.project();
@@ -696,9 +695,16 @@ pub(in crate::views::mixer) fn folded(
         )
     };
     let bw = w - 2.0;
-    let body = pass.body(x, bw);
-    look::body(b, body, &p, None);
-    look::stripe(b, body, p.stripe(hue, 0.72));
+    // r48:desk — its body in its colour, as a strip's (ADR 0184).
+    let p = pass.pal.strip(s, Some(hue), false);
+    let body = pass.body(x, w);
+    look::body(b, body, &p, Some(p.surface));
+    look::joint(b, s, body);
+    let bright = super::super::head::bright();
+    let head = super::super::head::bright_band(s, hue);
+    if !bright {
+        look::stripe(b, body, p.stripe(hue, 0.72));
+    }
     if let (Some((na, nz)), Some(st)) = (
         pass.row(Row::Number),
         app.project().strips.get(index).map(|s| s.id),
@@ -727,6 +733,42 @@ pub(in crate::views::mixer) fn folded(
     };
     // Wide and Large set the name under the numbers in the head; Compact the numbers alone.
     match (pass.row(Row::Number), pass.row(Row::Name)) {
+        (Some((na, _)), _) if bright => {
+            use super::super::layout::{HEAD_BAND, HEAD_BAND_COMPACT};
+            let h = if roomy { HEAD_BAND } else { HEAD_BAND_COMPACT };
+            let r = Rect::from_min_size(pos2(x, na), vec2(w - 1.0, h));
+            b.rect(b.snap_rect(r), Fill::Solid(head.0));
+            if roomy {
+                let nw = look::width_of(ui.ctx(), s, &nums, 10.0, W::SemiBold);
+                let y = r.center().y + 4.0;
+                look::say(
+                    b,
+                    s,
+                    &nums,
+                    x + 3.0,
+                    y,
+                    Align2::LEFT_BOTTOM,
+                    nw + 2.0,
+                    10.0,
+                    W::SemiBold,
+                    head.1,
+                );
+                look::say(
+                    b,
+                    s,
+                    &title,
+                    x + nw + 7.0,
+                    y,
+                    Align2::LEFT_BOTTOM,
+                    bw - nw - 10.0,
+                    11.0,
+                    W::Medium,
+                    head.1,
+                );
+            } else {
+                say(b, &nums, r.center().y + 4.0, 10.0, W::SemiBold, head.1);
+            }
+        }
         (Some((na, nz)), Some((ma, mz))) => {
             say(b, &nums, (na + nz) * 0.5 + 4.0, 10.0, W::Regular, p.ink3);
             if roomy {

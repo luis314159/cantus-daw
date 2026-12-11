@@ -117,18 +117,21 @@ pub const DEFAULT_LIGHT: &str = "slate_lapis_paper";
 /// shows the old default, Dark, without a theme of the user's in either mode, follows the
 /// system from now on ([`Appearance::from_json`]); version 5 (2026-11-30) is the one whose
 /// dark default is Slate Lapis Calm: a dark mode of an older file that never chose its theme
-/// (Slate Lapis Night untouched) shows the calm room, and one that chose it keeps it.
-pub const VERSION: u32 = 5;
+/// (Slate Lapis Night untouched) shows the calm room, and one that chose it keeps it;
+/// version 6 (2026-12-10, round 48) is the one whose default fader cap is *Studio — line*:
+/// an older file's Studio, the default it wrote by value, is that.
+pub const VERSION: u32 = 6;
 
 /// The presets each version of the file shipped as the defaults of its modes (dark, light):
 /// what an untouched mode of a file of that version names. Version 2 is round 39's file
 /// (beta.14–15, Slate); a version-2 file of the releases before round 39 names their
 /// default (Cantus Night) and was kept as a choice when round 39 changed the default, as it
 /// is now. The last row is today's.
-pub const DEFAULTS_BY_VERSION: [(u32, &str, &str); 4] = [
+pub const DEFAULTS_BY_VERSION: [(u32, &str, &str); 5] = [
     (2, "slate_night", "slate_paper"),
     (3, "slate_lapis_night", "slate_lapis_paper"),
     (4, "slate_lapis_night", "slate_lapis_paper"),
+    (5, "slate_lapis_calm", "slate_lapis_paper"),
     (VERSION, DEFAULT_DARK, DEFAULT_LIGHT),
 ];
 
@@ -267,7 +270,7 @@ impl Default for Appearance {
             logo: LogoChoice::default(),
             icon: IconColour::default(),
             themes: Vec::new(),
-            fader: super::fader::FaderCap::Studio,
+            fader: super::fader::FaderCap::StudioLine, // r48:desk
             knob: super::knob_slate::DeskKnob::Flat,
             compare: None,
         }
@@ -537,6 +540,10 @@ impl Appearance {
         if version < 4 && self.mode == Mode::Dark && untouched(&self.dark) && untouched(&self.light)
         {
             self.mode = Mode::System;
+        }
+        // r48:desk — Studio was the default cap until version 6.
+        if version < 6 && self.fader == super::fader::FaderCap::Studio {
+            self.fader = super::fader::FaderCap::StudioLine;
         }
         if version <= VERSION {
             self.version = VERSION;
@@ -840,19 +847,35 @@ mod tests {
     #[test]
     fn the_fader_cap_is_the_themes_in_old_files_and_survives_a_round_trip() {
         use super::super::fader::FaderCap;
-        // A file from before round 37 has no `fader`: the default cap (2026-12-02: Studio).
+        // A file from before round 37 has no `fader`: the default cap (2026-12-10: Studio
+        // — line; r48:desk).
         let old = Appearance {
             mode: Mode::Light,
             ..Default::default()
         };
         let json = old.to_json().replace("\"fader\"", "\"fader_unknown\"");
         let back = Appearance::from_json(&json).unwrap();
-        assert_eq!(back.fader, FaderCap::Studio);
+        assert_eq!(back.fader, FaderCap::StudioLine);
+        // A file of version 5 wrote Studio, its default, by value: today's; one that chose
+        // another keeps it.
+        let five = |cap: &str| {
+            let json = old
+                .to_json()
+                .replace("\"version\": 6", "\"version\": 5")
+                .replace("\"StudioLine\"", &format!("\"{cap}\""));
+            assert!(
+                json.contains("\"version\": 5") && json.contains(cap),
+                "{json}"
+            );
+            Appearance::from_json(&json).unwrap().fader
+        };
+        assert_eq!(five("Studio"), FaderCap::StudioLine);
+        assert_eq!(five("Metal"), FaderCap::Metal);
         // beta.14 wrote `Classic` for the default, and up to round 43 `Theme`: both read as
-        // today's default, Studio.
+        // Studio (in a file of today's version, where Studio is a choice).
         for old_default in ["Classic", "Theme"] {
             let json = old.to_json().replace(
-                "\"fader\": \"Studio\"",
+                "\"fader\": \"StudioLine\"",
                 &format!("\"fader\": \"{old_default}\""),
             );
             assert!(json.contains(old_default), "{json}");
@@ -1193,7 +1216,7 @@ mod tests {
         // naming the default is no choice.
         let fresh = Appearance::default();
         assert_eq!(fresh.version, VERSION);
-        assert_eq!(VERSION, 5);
+        assert_eq!(VERSION, 6);
         assert!(fresh.dark.follows_default && fresh.light.follows_default);
         assert_eq!(fresh.resolve_mode(Mode::Dark), theme::default_theme());
         assert_eq!(

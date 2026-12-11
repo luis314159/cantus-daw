@@ -9,7 +9,7 @@ use super::rows::Col;
 use super::strip::{knob_input, pid, sense, write_db, Part, Pass, Snap};
 use super::MixerView;
 use crate::app::CantusApp;
-use crate::kit::color::{mix, with_alpha};
+use crate::kit::color::with_alpha;
 use crate::kit::glyph::{self, Glyph};
 use crate::kit::hint::{self, Caps};
 use crate::kit::knob::{self, KnobLook, KnobSize};
@@ -325,7 +325,8 @@ pub(super) fn master(
     w: f32,
 ) {
     let s = pass.s;
-    let p = pass.pal;
+    let bright = super::head::bright();
+    let desk_pal = pass.pal;
     let bw = w;
     let ctx = ui.ctx().clone();
     let mut m = app.project().master.clone();
@@ -343,8 +344,15 @@ pub(super) fn master(
     // The master is chosen like a strip (ADR 0026): a click on its head shows its chain
     // in the inspector, a right-click is its menu.
     let chosen = crate::views::inspector::subject(app) == crate::views::inspector::Subject::Master;
-    look::body(b, body, &p, chosen.then(|| mix(p.surface, p.ink1, 0.05)));
-    look::stripe(b, body, p.ink3);
+    // r48:desk — the desk's first place for the eye (the owner's board 4): the strip's own
+    // grey under a band of the clock's gold.
+    let p = desk_pal.strip(s, None, chosen);
+    pass.pal = p;
+    look::body(b, body, &p, Some(p.surface));
+    let desk = crate::kit::desk_tokens::of(&s.t);
+    if !bright {
+        look::stripe(b, body, p.ink3);
+    }
     let target = super::drag::target(v, app, ui, None, body);
     super::cables::column_hatch(b, s, body, target);
     let sn = Snap::master(&m);
@@ -355,19 +363,47 @@ pub(super) fn master(
         master: true,
         selected: chosen,
         chosen,
-        hue: None,
+        hue: bright.then_some(desk.master_band),
         tile: None,
         dim: false,
         frozen: false,
         vca: false,
         empty: false,
+        hot: false,
+        head_hot: false,
     };
     if let Some((a, z)) = pass.row(Row::Number) {
         let head = Rect::from_min_max(pos2(x, a), pos2(x + bw, z));
         let cx = x + bw * 0.5;
         let name = &v.words.master_short;
         let weight = W::Medium;
-        if pass.mode() == WidthMode::Compact {
+        if bright {
+            let compact = pass.mode() == WidthMode::Compact;
+            let h = if compact {
+                super::layout::HEAD_BAND_COMPACT
+            } else {
+                super::layout::HEAD_BAND
+            };
+            let band = Rect::from_min_size(head.min, vec2(bw, h));
+            b.rect(b.snap_rect(band), Fill::Solid(desk.master_band));
+            let (x, al, size, name) = if compact {
+                (cx, Align2::CENTER_BOTTOM, 10.0, name)
+            } else {
+                (x + 6.0, Align2::LEFT_BOTTOM, 12.0, name)
+            };
+            look::say(
+                b,
+                s,
+                name,
+                x,
+                band.center().y + 4.0,
+                al,
+                bw - 6.0,
+                size,
+                weight,
+                desk.master_ink,
+            );
+        } else if pass.mode() == WidthMode::Compact {
             look::say(
                 b,
                 s,
@@ -458,7 +494,13 @@ pub(super) fn master(
     super::rows::msr(v, app, ui, b, pass, &c);
     super::rows::fader(v, app, ui, b, pass, &c);
     super::rows::level(v, ui, b, pass, &c);
+    super::rows::loudness(v, app, ui, b, pass, &c);
     super::rows::output(v, app, ui, b, pass, &c);
+    if chosen {
+        // Chosen as a strip is: a point of the highlight round it.
+        b.rrect_stroke(b.snap_rect(body).shrink(0.5), 0.0, 1.0, p.accent);
+    }
+    pass.pal = desk_pal;
 }
 
 const ADD_TOKENS: &[Tok] = &[Tok::Text, Tok::TextDim];
@@ -482,6 +524,11 @@ pub(super) fn add_button(
         Sense::click(),
     );
     let hovered = resp.as_ref().is_some_and(|r| r.hovered());
+    // r48:desk — the column's ground is the empty strips' on both sides of it, so the desk
+    // reads as one bank.
+    let p = pass.pal.strip(s, None, false);
+    let ground = pass.body(rect.left() - 2.0, rect.width() + 8.0);
+    look::body(b, ground, &p, Some(p.surface));
     let r = b.snap_rect(rect.shrink2(vec2(1.0, 0.0)));
     b.register(r, "add_strip", ADD_TOKENS, &[]);
     // r37:finish — a "+" key at the top of the column, the column itself drawn only under

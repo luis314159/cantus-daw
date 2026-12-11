@@ -1715,6 +1715,20 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   tuyo? **Por qué todo esto**: el contraste está medido en los 29 temas y los gestos probados con
   un ratón simulado; si se trabaja mejor así solo lo dices tú.
 
+### Ronda 48 — la mesa en calma: el mezclador (ADR 0184) <!-- r48:desk -->
+
+- [ ] **Al lado de la lámina.** Abre una canción tuya, el mezclador entero, y compáralo con
+  `docs/round48/desk/gate-wide-calm.png` (arriba la app, abajo la lámina aprobada): la banda viva,
+  el cuerpo teñido, los botones sin caja, el mando en su placa, el máster en oro. ¿Se lee tan
+  sereno con tu música sonando y parado? Lo que difiere a propósito está en `docs/round48/desk.md`.
+- [ ] **Color de pista.** Ajustes ▸ Apariencia ▸ *Color de pista*: solo banda, 10 % y 18 %, con tus
+  colores de verdad. **Por qué**: el contraste está medido en los 29 temas; con cuál se
+  encuentran antes tus canales solo lo dices tú.
+- [ ] **Armar un canal.** El punto de grabar ya no se ve en reposo: aparece al pasar por la cabeza
+  del canal, y armado queda rojo. ¿Lo encuentras, o lo quieres siempre a la vista?
+- [ ] **Compacto.** M y S están ahora uno al lado del otro (15 pt cada uno). ¿Los aciertas con el
+  ratón sin mirar?
+
 ### Ronda 48 — la rejilla de batería serena y el color de sus notas (ADR 0185) <!-- r48:drum -->
 
 - [ ] **Al lado de la lámina.** Abre un clip de una pista de Tympanum y compáralo con

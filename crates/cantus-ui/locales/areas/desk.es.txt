@@ -1,2 +1,15 @@
 # La mesa: el mando en calma, la tira y los aspectos del mixer (ronda 48, ADR 0184)
 desk.knob.calm = Calma
+desk.head.bright = Banda viva
+desk.fader.line = Studio · línea
+desk.fold.more = más
+desk.fold.tip = Canales vacíos plegados: clic para desplegarlos
+desk.track = Color de pista
+desk.track.what = Un solo ajuste tiñe los cuerpos de los canales del mezclador, las cabeceras del arreglo y las teclas del rack. Por defecto, banda y cuerpo al 10 %.
+desk.track.band = Solo banda
+desk.track.soft = Banda y cuerpo 10 %
+desk.track.strong = Banda y cuerpo 18 %
+desk.empty = Canales vacíos
+desk.empty.what = Los canales del mezclador que nada usa todavía: a la vista, solo con su número, o los que siguen al último en uso plegados en una columna.
+desk.empty.show = A la vista
+desk.empty.fold = Plegados

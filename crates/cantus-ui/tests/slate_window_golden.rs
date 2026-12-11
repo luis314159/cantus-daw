@@ -85,6 +85,12 @@
 //!   plain. Pixels off before the bless: the mixer 58 270 / 60 296 (6.32 % / 6.54 %, Night /
 //!   Paper), the arrangement's docked mixer 5 150 / 5 357 (0.56 % / 0.58 %: its knobs' row
 //!   alone, y 502–528). The piano roll did not move. // r48:desk
+//! - Then the rest of the mixer as the boards draw it (`desk`'s third delivery): strips with
+//!   a tenth of their track's colour, the bright heads, the line cap, the calm meters and
+//!   grooves, the keys unboxed at rest. Every strip changes whole, so the mixer moves by
+//!   515 885 / 521 254 pixels (55.98 % / 56.56 %) and the arrangement by 300 240 / 301 659
+//!   (32.58 % / 32.73 %: its docked mixer); looked at beside board 4. The piano roll did not
+//!   move. // r48:desk
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438

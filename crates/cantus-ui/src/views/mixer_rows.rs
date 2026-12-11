@@ -40,8 +40,12 @@ pub(super) struct Col {
     pub dim: bool,
     pub frozen: bool,
     pub vca: bool,
-    /// Nothing routed into it, nothing in it: its number, a groove, its socket.
+    /// Nothing routed into it, nothing in it: its number.
     pub empty: bool,
+    /// r48:desk — the pointer is over the column (over its head): what a strip keeps to
+    /// itself at rest shows.
+    pub hot: bool,
+    pub head_hot: bool,
 }
 
 impl Col {
@@ -86,22 +90,31 @@ pub(super) fn inserts(
     let hovered = resp.as_ref().is_some_and(|r| r.hovered());
     let quiet = c.frozen;
     // Where the pointer's row is, for the click and the menu.
+    // r48:desk — Wide's rows 14 pt (the owner's board 3).
     let (rows, rh) = if mode == WidthMode::Xl {
         (5, 18.0)
     } else {
-        (4, 16.0)
+        (5, 14.0)
     };
     let row_at = |py: f32| -> usize { ((py - (a + 2.0)) / rh).floor().max(0.0) as usize };
-    if mode == WidthMode::Compact {
-        let pips = n.min(5);
-        let x0 = c.cx() - (pips as f32 * 5.0 - 2.0) * 0.5 + 1.5;
-        for (k, ins) in list.iter().take(5).enumerate() {
-            let pc = pos2(x0 + k as f32 * 5.0, a + 5.0);
-            if ins.on {
-                b.circle(pc, 1.5, Fill::Solid(if quiet { p.ink4 } else { p.ink3 }));
-            } else {
-                b.circle_stroke(pc, 1.25, 0.75, p.ink4);
-            }
+    if c.empty {
+        // An empty strip: nothing at rest; a «+» under the hand (board 4).
+        if c.hot {
+            let k = Rect::from_min_size(pos2(c.x + 4.0, a), vec2(c.w - 9.0, 22.0));
+            b.rrect_stroke(b.snap_rect(k).shrink(0.5), 3.0, 1.0, s.t.edge);
+            look::plus(b, k.center(), p.ink1);
+        }
+    } else if mode == WidthMode::Compact {
+        // r48:desk — a lamp an insert, in its family's colour (board 3); hollow, bypassed.
+        for (k, ins) in list.iter().take(4).enumerate() {
+            lamp(
+                b,
+                s,
+                p,
+                pos2(c.x + 7.0 + k as f32 * 7.0, a + 6.0),
+                ins,
+                quiet,
+            );
         }
     } else if pass.fit.folded {
         v.buf.clear();
@@ -126,8 +139,6 @@ pub(super) fn inserts(
             ink,
         );
         v.buf = buf;
-    } else if c.empty && !hovered {
-        // An empty strip: nothing at rest.
     } else {
         // Round 43, `polish` (the look plan): the list stands on the strip; its panel shows
         // under the pointer, where it says "this is one place to click".
@@ -139,25 +150,16 @@ pub(super) fn inserts(
             );
         }
         let large = mode == WidthMode::Xl;
-        let size = if large { 11.0 } else { 10.0 };
+        let size = 11.0;
         let mut key_hover: Option<usize> = None;
         for k in 0..rows {
             let cy = a + 2.0 + k as f32 * rh + rh * 0.5;
             if let Some(ins) = list.get(k) {
-                let dc = pos2(r.left() + 7.0, cy);
-                if ins.on {
-                    b.circle(dc, 2.0, Fill::Solid(if quiet { p.ink3 } else { p.ink2 }));
-                } else {
-                    b.circle_stroke(dc, 2.0, b.px(), p.ink4);
-                }
+                lamp(b, s, p, pos2(r.left() + 5.0, cy), ins, quiet);
                 let label = if large { &ins.unit } else { &ins.kind };
-                let ink = if !ins.on || quiet {
-                    p.ink4
-                } else if large {
-                    p.ink1
-                } else {
-                    p.ink2
-                };
+                // r48:desk — the slots read as one column: the second ink, the third when it
+                // does not play.
+                let ink = if !ins.on || quiet { p.ink3 } else { p.ink2 };
                 // Large names the key's source beside the key (the owner's choice 4).
                 let src_name = ins
                     .key_src
@@ -168,12 +170,12 @@ pub(super) fn inserts(
                 } else {
                     look::width_of(ui.ctx(), s, src_name, 10.0, W::Regular).min(40.0) + 4.0
                 };
-                let room = r.width() - 16.0 - if ins.keyed { 12.0 + src_w } else { 0.0 };
+                let room = r.width() - 12.0 - if ins.keyed { 12.0 + src_w } else { 0.0 };
                 look::say(
                     b,
                     s,
                     label,
-                    r.left() + 13.0,
+                    r.left() + 11.0,
                     cy + size * 0.36,
                     Align2::LEFT_BOTTOM,
                     room,
@@ -202,8 +204,8 @@ pub(super) fn inserts(
                         kc,
                         12.0,
                         MGlyph::Key,
-                        Ink::Solid(if khot { p.ink1 } else { p.ink2 }),
-                        p.panel,
+                        Ink::Solid(if khot { p.ink1 } else { p.ink3 }),
+                        p.surface,
                     );
                     if !src_name.is_empty() {
                         look::say(
@@ -223,8 +225,8 @@ pub(super) fn inserts(
             } else if k == n && !quiet {
                 look::plus(
                     b,
-                    pos2(r.left() + 7.5, cy),
-                    if hovered { p.ink3 } else { look::mark_ink(p) },
+                    pos2(r.left() + 5.5, cy),
+                    if hovered { p.ink2 } else { look::mark_ink(p) },
                 );
             }
         }
@@ -337,9 +339,27 @@ pub(super) fn inserts(
     }
 }
 
-/// The EQ (Wide 22, Large 36): the strip's three bands as a curve in its panel, the area
-/// under it lightly in the accent; flat, one line in ink 4; Large, the bands' dots. A
-/// click opens the strip in the inspector, where the EQ is edited.
+/// r48:desk — an insert's lamp (the owner's board 3): a 4-pt square in its family's colour;
+/// hollow when it is bypassed, dim when the strip is frozen.
+fn lamp(b: &mut Brush, s: &crate::kit::Style, p: &Pal, at: egui::Pos2, ins: &Insert, quiet: bool) {
+    if !ins.on {
+        let r = b.snap_rect(Rect::from_center_size(at, vec2(4.0, 4.0)));
+        b.rrect_stroke(r.shrink(0.5), 1.0, 1.0, p.ink4);
+        return;
+    }
+    let hue = match ins.family {
+        crate::kit::Function::Mod => crate::kit::desk_tokens::of(&s.t).led_modulation,
+        f => s.t.hue(f),
+    };
+    let hue = if quiet { p.ink4 } else { hue };
+    // 3:1 on the strip's own body.
+    let hue = crate::kit::color::ensure_contrast(hue, p.surface, 3.0);
+    let r = b.snap_rect(Rect::from_center_size(at, vec2(4.0, 4.0)));
+    b.rrect(r, 1.0, Fill::Solid(hue));
+}
+
+/// The EQ (round 48, the owner's board 3): the strip's three bands as one line on the strip;
+/// flat, a straight one. A click opens the strip in the inspector, where the EQ is edited.
 pub(super) fn eq(
     v: &mut MixerView,
     app: &mut CantusApp,
@@ -352,24 +372,28 @@ pub(super) fn eq(
         return;
     };
     let r = Rect::from_min_max(pos2(c.x + 3.0, a), pos2(c.x + c.w - 3.0, z));
+    let resp = sense(ui, pass, r, pid(c.id(), Part::Eq(0)), Sense::click());
+    let hot = resp.as_ref().is_some_and(|r| r.hovered());
     let mut pts = std::mem::take(&mut v.pts);
     let thumb = if c.master {
         v.desk.master_eq
     } else {
         v.desk.eq.get(c.sn.index).copied().unwrap_or_default()
     };
-    look::eq_curve(
-        b,
-        r,
-        &thumb.db,
-        thumb.shaped,
-        (pass.mode() == WidthMode::Xl).then_some(&thumb.dots),
-        c.frozen,
-        &pass.pal,
-        &mut pts,
-    );
+    let p = pass.pal;
+    let ink = if hot {
+        p.ink1
+    } else if c.frozen {
+        p.ink4
+    } else if c.chosen {
+        p.ink2
+    } else {
+        p.ink3
+    };
+    let line = Rect::from_min_max(pos2(c.x + 6.0, a), pos2(c.x + c.w - 7.0, z));
+    look::eq_line(b, line, &thumb.db, thumb.shaped, ink, &mut pts);
     v.pts = pts;
-    let Some(resp) = sense(ui, pass, r, pid(c.id(), Part::Eq(0)), Sense::click()) else {
+    let Some(resp) = resp else {
         return;
     };
     if resp.hovered() {
@@ -383,38 +407,48 @@ pub(super) fn eq(
     }
 }
 
-/// One segment of a pill of keys (the owner's option C, 2026-11-09): its part, what it
-/// shows, whether it is on and in what colour.
+/// One key of a strip's row: its part, what it shows, and how it is lit when it is on.
 #[derive(Copy, Clone)]
 struct Seg {
     part: Part,
-    face: Face,
-    on: Option<Color32>,
+    face: Glyph,
+    on: Option<Lit>,
+}
+
+/// A lit key's fill and the ink of what it shows.
+#[derive(Copy, Clone)]
+struct Lit {
+    fill: Color32,
+    ink: Color32,
 }
 
 #[derive(Copy, Clone, PartialEq, Eq)]
-enum Face {
-    Glyph(MGlyph),
+enum Glyph {
+    Sign(MGlyph),
     Letter(&'static str),
 }
 
-/// A pill of keys (option C): one recessed well split into `segs`, each target its share of
-/// the pill and the pill's height (24 and up); a lit segment filled in its state's colour.
-/// Returns each segment's response.
-#[allow(clippy::too_many_arguments)]
-/// How a row of keys stands (round 43, `polish`): in a sunk well (the old pill), as small
-/// raised keys lit with a wash of their colour (polarity, swap, mono), or raised keys lit
-/// solid (mute and solo, whose state must read across the room).
-#[derive(Copy, Clone, PartialEq, Eq)]
-enum Keys {
-    #[allow(dead_code)]
-    Well,
-    Raised,
-    RaisedSolid,
+/// A key on, whose state is a detail: the selection's tint, the glyph in ink 1.
+fn tint_key(pass: &Pass) -> Lit {
+    let (t, p) = (&pass.s.t, pass.pal);
+    let fill = if t.selection_tint.a() == 0 {
+        mix(p.surface, t.highlight, 0.18)
+    } else {
+        crate::kit::color::veiled(p.surface, t.selection_tint)
+    };
+    // (Over a body of its own hue the tint says little: a step more of it.)
+    let fill = mix(fill, t.highlight, 0.12);
+    Lit {
+        fill,
+        ink: crate::kit::color::ensure_contrast(p.ink1, fill, 4.5),
+    }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn pill<const N: usize>(
+/// r48:desk — a row of keys as the owner's board 3 draws them (ADR 0184): each a glyph on
+/// the strip, **no box at rest**; under the hand its outline, on a key filled in its state's
+/// colour, so a state that is on is the only box there is. Each key's target is its share of
+/// the row, 20 pt tall at least. A high-contrast theme keeps the outline at rest.
+fn keys<const N: usize>(
     ui: &mut Ui,
     b: &mut Brush,
     pass: &Pass,
@@ -422,183 +456,74 @@ fn pill<const N: usize>(
     r: Rect,
     segs: [Seg; N],
     ghost_first: bool,
-    size: f32,
-    keys: Keys,
 ) -> [Option<egui::Response>; N] {
-    let bare = keys != Keys::Well;
     let s = pass.s;
     let p = pass.pal;
-    // Round 43, `polish` (the look plan): `bare` keys stand on the strip itself, no well —
-    // a strip carries three sunk shapes (the knob's socket, the groove, the meter), not eight.
-    if !bare {
-        look::well(b, r, &p, false);
-    }
-    let n = N as f32;
-    let horizontal = r.width() >= r.height() * 1.5 || N == 1;
-    let cell = |i: usize| -> Rect {
-        let i = i as f32;
-        if horizontal {
-            let w = r.width() / n;
-            Rect::from_min_max(
-                pos2(r.left() + i * w, r.top()),
-                pos2(r.left() + (i + 1.0) * w, r.bottom()),
-            )
-        } else {
-            let h = r.height() / n;
-            Rect::from_min_max(
-                pos2(r.left(), r.top() + i * h),
-                pos2(r.right(), r.top() + (i + 1.0) * h),
-            )
-        }
+    let boxed = !s.t.system.recessed();
+    let (kw, kh, pitch) = match pass.mode() {
+        WidthMode::Compact => (13.0, 16.0, 14.0),
+        WidthMode::Wide => (20.0, 18.0, 22.0),
+        WidthMode::Xl => (24.0, 20.0, 28.0),
     };
+    let n = N as f32;
+    let share = r.width() / n;
     let mut out: [Option<egui::Response>; N] = std::array::from_fn(|_| None);
     for (i, sg) in segs.iter().enumerate() {
-        let cr = cell(i);
-        let resp = sense(ui, pass, cr, pid(c.id(), sg.part), Sense::click());
+        let cell = Rect::from_min_max(
+            pos2(r.left() + i as f32 * share, r.top()),
+            pos2(r.left() + (i + 1) as f32 * share, r.bottom()),
+        );
+        let grow = ((20.0 - cell.height()) * 0.5).max(0.0);
+        let hit = cell.expand2(vec2(0.0, grow));
+        let resp = sense(ui, pass, hit, pid(c.id(), sg.part), Sense::click());
         let hot = resp.as_ref().is_some_and(|r| r.hovered());
-        // A raised key's own face, centred in its share of the row.
-        let keyr = b.snap_rect(Rect::from_center_size(
-            cr.center(),
-            vec2((cr.width() - 6.0).min(24.0), (cr.height() - 2.0).max(10.0)),
-        ));
-        if bare && !(keys == Keys::RaisedSolid && sg.on.is_some()) {
-            // Round 43, `polish` (the owner: "los botones entre el EQ y el knob pueden
-            // mejorar"): a small raised key of its own, centred in its half — a face a step
-            // over the strip, its top edge in light and its foot in shade; lit, a soft wash
-            // of its colour, a hairline round it and the glyph in that colour.
-            let key = keyr;
-            let px = b.px();
-            match sg.on {
-                Some(on) => {
-                    b.rrect(
-                        key,
-                        3.0,
-                        Fill::Solid(with_alpha(on, if hot { 0.30 } else { 0.22 })),
-                    );
-                    b.rrect_stroke(key.shrink(0.5 * px), 3.0, px, with_alpha(on, 0.70));
-                }
-                None => {
-                    let face = mix(p.surface, p.ink1, if hot { 0.10 } else { 0.055 });
-                    look::raised_key(
-                        b,
-                        key,
-                        face,
-                        with_alpha(p.ink1, 0.07),
-                        with_alpha(p.edge, 0.45),
-                    );
-                }
-            }
-        } else if let Some(on) = sg.on {
-            // Round 43, `polish` (delivery C): a key on is lit — a soft glow into the well
-            // round it, its face lighter at the top, a highlight along its top edge.
-            let on = if hot { mix(on, p.ink1, 0.12) } else { on };
-            let face = if bare {
-                keyr
-            } else {
-                b.snap_rect(cr.shrink(1.5))
-            };
-            b.rrect(
-                if bare {
-                    keyr.expand(1.0)
-                } else {
-                    b.snap_rect(cr.shrink(0.5))
-                },
-                3.0,
-                Fill::Solid(with_alpha(on, 0.28)),
-            );
-            b.rrect(
-                face,
-                2.5,
-                // Lighter at the top, the key's own colour over its lower two thirds.
-                Fill::Stops(&[
-                    (0.0, crate::kit::color::shade(on, 0.10)),
-                    (0.35, on),
-                    (1.0, on),
-                ]),
-            );
-            b.hline(
-                face.left() + 2.0,
-                face.right() - 2.0,
-                face.top() + 0.5 * b.px(),
-                b.px(),
-                with_alpha(crate::kit::color::shade(on, 0.28), 0.9),
-            );
-        } else if hot {
-            b.rrect(b.snap_rect(cr.shrink(1.5)), 2.5, Fill::Solid(p.well_hi));
-        }
-        if i == 0 && ghost_first && sg.on.is_none() {
-            let ring = if bare {
-                keyr
-            } else {
-                b.snap_rect(cr.shrink(2.0))
-            };
-            b.rrect_stroke(ring, 2.0, b.px(), with_alpha(p.solo, 0.45));
-        }
-        if i > 0 && !bare {
-            let px = b.px();
-            if horizontal {
-                b.vline(
-                    b.snap(cr.left()) + px * 0.5,
-                    cr.top() + 4.0,
-                    cr.bottom() - 4.0,
-                    px,
-                    p.edge,
-                );
-            } else {
-                b.hline(
-                    cr.left() + 4.0,
-                    cr.right() - 4.0,
-                    b.snap(cr.top()) + px * 0.5,
-                    px,
-                    p.edge,
-                );
-            }
-        }
+        let at = pos2(
+            r.center().x - 0.5 + (i as f32 - (n - 1.0) * 0.5) * pitch,
+            r.center().y,
+        );
+        let key = b.snap_rect(Rect::from_center_size(at, vec2(kw, kh)));
         let ink = match sg.on {
-            Some(on) if keys == Keys::Raised => {
-                crate::kit::color::ensure_contrast(on, p.surface, 4.5)
+            Some(l) => {
+                let fill = if hot {
+                    mix(l.fill, p.ink1, 0.10)
+                } else {
+                    l.fill
+                };
+                b.rrect(key, 3.0, Fill::Solid(fill));
+                l.ink
             }
-            Some(_) => p.on_ink,
-            None if hot => p.ink1,
-            None => p.ink3,
+            None if hot => {
+                b.rrect_stroke(key.shrink(0.5), 3.0, 1.0, s.t.edge);
+                p.ink1
+            }
+            None => {
+                if boxed {
+                    b.rrect_stroke(key.shrink(0.5), 3.0, 1.0, p.ink4);
+                }
+                if i == 0 && ghost_first {
+                    b.rrect_stroke(key.shrink(0.5), 3.0, 1.0, with_alpha(p.solo, 0.45));
+                }
+                p.ink2
+            }
         };
         match sg.face {
-            Face::Letter(l) => {
+            Glyph::Letter(l) => {
                 look::say(
                     b,
                     s,
                     l,
-                    cr.center().x,
-                    cr.center().y + size * 0.36,
+                    at.x,
+                    at.y + 4.0,
                     Align2::CENTER_BOTTOM,
-                    cr.width(),
-                    size,
-                    W::SemiBold,
+                    kw,
+                    11.0,
+                    W::Regular,
                     ink,
                 );
             }
-            Face::Glyph(g) => {
-                let gi = match sg.on {
-                    Some(on) if keys == Keys::Raised => {
-                        Ink::Solid(crate::kit::color::ensure_contrast(on, p.surface, 4.5))
-                    }
-                    Some(_) => Ink::Solid(p.on_ink),
-                    None if hot => Ink::Hover,
-                    None => Ink::Rest,
-                };
-                let ground = match (keys, sg.on) {
-                    (Keys::Raised, _) | (Keys::RaisedSolid, None) => p.surface,
-                    (_, on) => on.unwrap_or(p.well),
-                };
-                look::glyph(
-                    b,
-                    s,
-                    pos2(cr.center().x, cr.center().y - 0.5),
-                    size + 6.0,
-                    g,
-                    gi,
-                    ground,
-                );
+            Glyph::Sign(g) => {
+                let ground = sg.on.map_or(p.surface, |l| l.fill);
+                look::glyph(b, s, at, 14.0, g, Ink::Solid(ink), ground);
             }
         }
         out[i] = resp;
@@ -606,7 +531,7 @@ fn pill<const N: usize>(
     out
 }
 
-/// Polarity and swap in one pill (option C; Large adds mono, the master has polarity and
+/// Polarity and swap (Large adds mono, the master has polarity and
 /// mono); the width knob moved to the pan row.
 pub(super) fn polarity(
     v: &mut MixerView,
@@ -619,55 +544,46 @@ pub(super) fn polarity(
     let Some((a, z)) = pass.row(Row::PhaseSwap) else {
         return;
     };
-    let p = pass.pal;
     let large = pass.mode() == WidthMode::Xl;
     let sid = c.sn.id;
     let mono = c.sn.width <= 0.005;
-    let tint = |on: bool| on.then_some(p.accent);
+    // On: the selection's tint under the glyph (board 3).
+    let lit = tint_key(pass);
+    let tint = |on: bool| on.then_some(lit);
     let phase = Seg {
         part: Part::Phase,
-        face: Face::Glyph(MGlyph::Phase),
+        face: Glyph::Sign(MGlyph::Phase),
         on: tint(c.sn.phase),
     };
     let swap = Seg {
         part: Part::Swap,
-        face: Face::Glyph(MGlyph::Swap),
+        face: Glyph::Sign(MGlyph::Swap),
         on: tint(c.sn.swap),
     };
     let monos = Seg {
         part: Part::Mono,
-        face: Face::Glyph(MGlyph::Mono),
+        face: Glyph::Sign(MGlyph::Mono),
         on: tint(mono),
     };
-    let r = Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, (z - a).min(24.0)));
+    let r = Rect::from_min_max(pos2(c.x + 1.0, a), pos2(c.x + c.w - 1.0, z));
     let mut resps: [(Part, bool, Option<egui::Response>); 3] = [
         (Part::Phase, false, None),
         (Part::Swap, false, None),
         (Part::Mono, false, None),
     ];
     if c.master {
-        let [x, y] = pill(ui, b, pass, c, r, [phase, monos], false, 10.0, Keys::Raised);
+        let [x, y] = keys(ui, b, pass, c, r, [phase, monos], false);
         resps[0] = (Part::Phase, c.sn.phase, x);
         resps[2] = (Part::Mono, mono, y);
     } else if large {
-        let [x, y, z] = pill(
-            ui,
-            b,
-            pass,
-            c,
-            r,
-            [phase, swap, monos],
-            false,
-            12.0,
-            Keys::Raised,
-        );
+        let [x, y, z] = keys(ui, b, pass, c, r, [phase, swap, monos], false);
         resps = [
             (Part::Phase, c.sn.phase, x),
             (Part::Swap, c.sn.swap, y),
             (Part::Mono, mono, z),
         ];
     } else {
-        let [x, y] = pill(ui, b, pass, c, r, [phase, swap], false, 10.0, Keys::Raised);
+        let [x, y] = keys(ui, b, pass, c, r, [phase, swap], false);
         resps[0] = (Part::Phase, c.sn.phase, x);
         resps[1] = (Part::Swap, c.sn.swap, y);
     }
@@ -829,6 +745,8 @@ pub(super) fn knob_row(
         }
         if st.hovered {
             let ctx = ui.ctx().clone();
+            // (A calm knob says its value over its plate, not beside the pointer too.)
+            let riding = resp.dragged() && !knob_calm::applies(&s.t);
             match what {
                 KnobWhat::Pan => {
                     let words = if c.master {
@@ -836,16 +754,14 @@ pub(super) fn knob_row(
                     } else {
                         &v.words.pan
                     };
-                    hint::set(&ctx, words, Caps::PARAM, resp.dragged(), |w| {
+                    hint::set(&ctx, words, Caps::PARAM, riding, |w| {
                         super::strip::write_pan(w, pos * 2.0 - 1.0);
                         Ok(())
                     })
                 }
-                KnobWhat::Width => {
-                    hint::set(&ctx, &v.words.width, Caps::PARAM, resp.dragged(), |w| {
-                        write!(w, "{:.0} %", pos * 200.0)
-                    })
-                }
+                KnobWhat::Width => hint::set(&ctx, &v.words.width, Caps::PARAM, riding, |w| {
+                    write!(w, "{:.0} %", pos * 200.0)
+                }),
             }
         }
     }
@@ -1107,13 +1023,20 @@ pub(super) fn pan(
     };
     if calm && !bare {
         let (inset, corner) = match mode {
-            WidthMode::Compact => (2.0, 8.0),
+            WidthMode::Compact => (1.0, 8.0),
             WidthMode::Wide => (5.0, 10.0),
             WidthMode::Xl => (5.0, 11.0),
         };
+        // The master's plate is as wide as a strip's, in the middle (board 4: 16 in).
+        let inset = if c.master { inset + 11.0 } else { inset };
+        let inset = if mode == WidthMode::Compact && c.master {
+            9.0
+        } else {
+            inset
+        };
         let plate = Rect::from_min_max(
             pos2(c.x + inset, cy - plate_h * 0.5),
-            pos2(c.x + c.w - inset, cy + plate_h * 0.5),
+            pos2(c.x + c.w - 1.0 - inset, cy + plate_h * 0.5),
         );
         knob_calm::plate(b, plate, corner, pass.s);
     }
@@ -1156,9 +1079,9 @@ pub(super) fn pan(
     }
 }
 
-/// Mute and solo as one pill (option C): Wide 26 × 24 a key, Large 43 × 24, Compact the two
-/// stacked 26 × 23; on, the state's colour (mute ink, solo amber); a strip silenced by
-/// another's solo keeps its M a well ringed faintly in the solo colour. Right-click or
+/// Mute and solo (round 48, the owner's board 3): two letters on the strip, no box at rest;
+/// on, a key filled in the state's colour (mute amber, solo green); a strip silenced by
+/// another's solo keeps its M ringed faintly in the solo colour. Right-click or
 /// Ctrl+click on M solos, as in FL. The arm is a dot in the head (`mixer_strip`).
 pub(super) fn msr(
     v: &mut MixerView,
@@ -1168,51 +1091,32 @@ pub(super) fn msr(
     pass: &mut Pass,
     c: &Col,
 ) {
-    let Some((a, _)) = pass.row(Row::MuteSolo) else {
+    let Some((a, z)) = pass.row(Row::MuteSolo) else {
         return;
     };
     if c.master {
         return;
     }
     let p = pass.pal;
-    let mode = pass.mode();
     let sid = c.sn.id;
     let silenced = v.desk.silenced.get(c.sn.index).copied().unwrap_or(false);
-    let (r, size) = match mode {
-        WidthMode::Compact => (
-            Rect::from_min_size(pos2(c.x + (c.w - 26.0) * 0.5, a), vec2(26.0, 48.0)),
-            9.0,
-        ),
-        WidthMode::Wide => (
-            Rect::from_min_size(pos2(c.x + 3.0, a), vec2(c.w - 6.0, 20.0)),
-            10.0,
-        ),
-        WidthMode::Xl => (
-            Rect::from_min_size(pos2(c.x + 4.0, a), vec2(c.w - 8.0, 24.0)),
-            11.0,
-        ),
+    let desk = crate::kit::desk_tokens::of(&pass.s.t);
+    let lit = |fill: Color32, ink: Color32| Lit {
+        fill,
+        ink: crate::kit::color::ensure_contrast(ink, fill, 4.5),
     };
+    let r = Rect::from_min_max(pos2(c.x + 1.0, a), pos2(c.x + c.w - 1.0, z));
     let m = Seg {
         part: Part::Mute,
-        face: Face::Letter("M"),
-        on: c.sn.muted.then_some(p.mute_on),
+        face: Glyph::Letter("M"),
+        on: c.sn.muted.then(|| lit(p.mute_on, desk.badge_ink)),
     };
     let so = Seg {
         part: Part::Solo,
-        face: Face::Letter("S"),
-        on: c.sn.soloed.then_some(p.solo),
+        face: Glyph::Letter("S"),
+        on: c.sn.soloed.then(|| lit(desk.badge_solo, desk.badge_ink)),
     };
-    let [mr, sr] = pill(
-        ui,
-        b,
-        pass,
-        c,
-        r,
-        [m, so],
-        silenced && !c.sn.muted,
-        size,
-        Keys::RaisedSolid,
-    );
+    let [mr, sr] = keys(ui, b, pass, c, r, [m, so], silenced && !c.sn.muted);
     let ctx = ui.ctx().clone();
     for (k, resp) in [(0, mr), (1, sr)] {
         let Some(resp) = resp else { continue };
@@ -1246,6 +1150,9 @@ pub(super) fn msr(
     }
 }
 
+/// r48:desk — the room a tall Compact bright head keeps for its arm, under its number.
+pub(super) const ARM_BELOW: f32 = 20.0;
+
 /// The arm (option C): a 24 × 24 dot in the strip's head beside its number — grey at rest,
 /// the record red while armed — on every strip a track plays into; a click arms its tracks
 /// (or disarms them when all are armed), one undo step.
@@ -1272,18 +1179,38 @@ pub(super) fn arm(
     };
     let p = pass.pal;
     let sid = c.sn.id;
-    let at = if pass.mode() == WidthMode::Compact {
-        pos2(c.cx(), na + 27.0)
-    } else {
-        pos2(c.x + 12.0, na + 11.0)
-    };
-    let hit = Rect::from_center_size(at, vec2(24.0, 24.0));
-    let resp = sense(ui, pass, hit, pid(c.id(), Part::Rec), Sense::click());
-    let hot = resp.as_ref().is_some_and(|r| r.hovered());
+    let bright = super::head::bright();
+    let compact = pass.mode() == WidthMode::Compact;
     let armed = {
         let mut on = app.project().tracks_on_strip(sid).peekable();
         on.peek().is_some() && on.all(|t| t.armed)
     };
+    // r48:desk — armed, at the band's end (boards 3 and 4); a Compact strip's, not armed,
+    // under its number, so a click on the number never arms it.
+    let tall = pass
+        .row(Row::Number)
+        .is_some_and(|(a, z)| z - a > super::layout::HEAD_BAND_COMPACT + 24.0);
+    let below = bright && compact && !armed && tall;
+    let at = match (bright, compact) {
+        _ if below => pos2(
+            c.cx() - 0.5,
+            na + super::layout::HEAD_BAND_COMPACT + ARM_BELOW * 0.5,
+        ),
+        (true, true) => pos2(c.x + c.w - 6.5, na + super::layout::HEAD_BAND_COMPACT * 0.5),
+        (true, false) => pos2(c.x + c.w - 9.0, na + super::layout::HEAD_BAND * 0.5),
+        (false, true) => pos2(c.cx(), na + 27.0),
+        (false, false) => pos2(c.x + 12.0, na + 11.0),
+    };
+    let hit = if bright && !below {
+        Rect::from_min_max(
+            pos2(c.x + c.w - if compact { 15.5 } else { 20.5 }, na),
+            pos2(c.x + c.w - 0.5, na + if compact { 22.0 } else { 24.0 }),
+        )
+    } else {
+        Rect::from_center_size(at, vec2(24.0, if below { 20.0 } else { 24.0 }))
+    };
+    let resp = sense(ui, pass, hit, pid(c.id(), Part::Rec), Sense::click());
+    let hot = resp.as_ref().is_some_and(|r| r.hovered());
     crate::controllers::learn_spot_in(
         app,
         ui,
@@ -1291,7 +1218,29 @@ pub(super) fn arm(
         pass.clip,
         cantus_core::controller::MappingTarget::StripArm(sid),
     );
-    if armed {
+    if let (true, Some(h)) = (bright, c.hue) {
+        // Armed, the record dot ringed in the band's ink; else a ring of that ink while the
+        // pointer is on the head, and nothing at rest.
+        let (band, ink) = super::head::bright_band(pass.s, h);
+        let (dot, ring) = if compact { (2.5, 1.0) } else { (3.2, 1.5) };
+        if armed {
+            b.circle(at, dot + ring, Fill::Solid(ink));
+            b.circle(at, dot, Fill::Solid(p.rec));
+        } else if hot || c.head_hot {
+            let (under, ink) = if below {
+                (p.surface, p.ink2)
+            } else {
+                (band, ink)
+            };
+            b.circle(at, dot + ring + 1.5, Fill::Solid(under));
+            b.circle_stroke(
+                at,
+                dot + if below { 1.0 } else { 0.0 },
+                1.2,
+                if hot { ink } else { with_alpha(ink, 0.7) },
+            );
+        }
+    } else if armed {
         b.circle(at, 6.0, Fill::Solid(with_alpha(p.rec, 0.25)));
         b.circle(at, 4.0, Fill::Solid(p.rec));
     } else {
@@ -1458,7 +1407,7 @@ pub(super) fn fader(
         let mx = c.x + g.meter_x;
         let mr = Rect::from_min_max(
             pos2(mx, top - 8.0),
-            pos2(mx + 2.0 * g.bar_w + 1.0, bot + 3.0),
+            pos2(mx + 2.0 * g.bar_w + g.gap, bot + 3.0),
         );
         if c.empty {
             // An empty strip: no meter drawn (des-mixer), its column still senses.
@@ -1470,12 +1419,11 @@ pub(super) fn fader(
             };
             super::strip::wave(b, s, mr.with_min_y(top), w, None);
         } else {
-            look::meter(
+            look::desk_meter(
                 b,
-                mx,
-                top,
-                bot,
-                g.bar_w,
+                s,
+                (mx, g.bar_w, g.gap),
+                (top, bot),
                 bars_of(levels),
                 held >= 0.0,
                 c.dim,
@@ -1499,9 +1447,26 @@ pub(super) fn fader(
             }
         }
     }
-    if mode != WidthMode::Compact && (c.master || mode == WidthMode::Xl) {
+    let fr = Rect::from_min_max(
+        pos2(gx - g.cap.x * 0.5 - 3.0, top - super::layout::OVERHANG),
+        pos2(gx + g.cap.x * 0.5 + 3.0, bot + super::layout::OVERHANG),
+    );
+    // r48:desk — the scale under the hand only (board 4 draws the groove and the meter alone):
+    // over the fader or its meter.
+    let reading = !c.empty
+        && ui.rect_contains_pointer(
+            fr.union(Rect::from_min_max(
+                fr.min,
+                pos2(c.x + g.meter_x + 2.0 * g.bar_w + g.gap, fr.bottom()),
+            ))
+            .intersect(pass.clip),
+        );
+    if reading && mode != WidthMode::Compact && (c.master || mode == WidthMode::Xl) {
         let (x, al) = if c.master {
-            (gx - g.cap.x * 0.5 - 3.0, Align2::RIGHT_BOTTOM)
+            (
+                c.x + g.meter_x + 2.0 * g.bar_w + g.gap + 4.0,
+                Align2::LEFT_BOTTOM,
+            )
         } else {
             (
                 c.x + (g.groove_x + g.cap.x * 0.5 + g.meter_x) * 0.5 + 1.0,
@@ -1510,19 +1475,14 @@ pub(super) fn fader(
         };
         look::scale_numbers(b, s, x, al, top, bot, &p);
     }
-    if c.empty {
-        look::groove_quiet(b, gx, top, bot, &p);
-    } else {
-        look::groove(b, gx, top, bot, &p);
+    // An empty strip's shows under the hand (board 4: at rest its number alone).
+    if !c.empty || c.hot {
+        look::desk_groove(b, s, gx, top, bot);
     }
-    if mode == WidthMode::Wide && !c.master && !c.empty {
+    if reading && mode == WidthMode::Wide && !c.master {
         look::ticks(b, gx + g.cap.x * 0.5 + 3.0, top, bot, &p);
     }
     let mut gain = c.sn.gain;
-    let fr = Rect::from_min_max(
-        pos2(gx - g.cap.x * 0.5 - 3.0, top - super::layout::OVERHANG),
-        pos2(gx + g.cap.x * 0.5 + 3.0, bot + super::layout::OVERHANG),
-    );
     let resp = sense(
         ui,
         pass,
@@ -1609,7 +1569,14 @@ pub(super) fn fader(
             crate::kit::fader::Host::Desk
         };
         let hot = st.hovered || st.active;
-        look::fader_cap(b, gx, cy, g.cap, &p, centre, hot, host, c.hue);
+        // *Studio — line*'s is its strip's band (r48:desk); the other caps the colour as
+        // the user chose it.
+        let line = crate::kit::fader::cap() == crate::kit::fader::FaderCap::StudioLine;
+        let hue = match c.hue {
+            Some(h) if line => Some(super::head::bright_band(s, h).0),
+            h => h,
+        };
+        look::fader_cap(b, gx, cy, g.cap, &p, centre, hot, host, hue);
     }
     if let Some(live) = dm.live {
         let ly = top + (bot - top) * (1.0 - live.clamp(0.0, 1.0));
@@ -1963,7 +1930,13 @@ fn send_row(
     let hot = resp.as_ref().is_some_and(|r| r.hovered() || r.dragged());
     let to = app.project().strip_index(send.to);
     let mut level = send.level.clamp(0.0, 1.0);
-    let kr = if large { 7.0 } else { 5.5 };
+    // r48:desk — as large as the row holds where the knob is the plain one, which has no
+    // groove round it.
+    let kr = match (large, knob_calm::applies(&s.t)) {
+        (true, _) => 7.0,
+        (false, true) => 6.5,
+        (false, false) => 5.5,
+    };
     let kc = pos2(x0 + w - kr - 1.0, r.center().y);
     let ks = desk_knob_style(s, &pass.pal, kr);
     let dm = DeskMod::new(
@@ -2234,7 +2207,10 @@ fn send_add(
         Sense::click_and_drag(),
     );
     let hot = resp.as_ref().is_some_and(|r| r.hovered());
-    look::plus(b, at, if hot { p.ink2 } else { look::mark_ink(&p) });
+    // r48:desk — under the hand only: the inserts' «+» is the one a strip shows at rest.
+    if hot || c.hot {
+        look::plus(b, at, if hot { p.ink2 } else { look::mark_ink(&p) });
+    }
     let Some(resp) = resp else {
         return;
     };
@@ -2250,6 +2226,88 @@ fn send_add(
             pos2(r.left(), r.bottom()),
         );
     }
+}
+
+/// r48:desk — the master's short-term loudness under its meter, in the clock's gold (the
+/// owner's board 4), in the row the strips list their sends in.
+pub(super) fn loudness(
+    v: &mut MixerView,
+    app: &CantusApp,
+    ui: &Ui,
+    b: &mut Brush,
+    pass: &Pass,
+    c: &Col,
+) {
+    let Some((a, z)) = pass.row(Row::SendList) else {
+        return;
+    };
+    let (s, p) = (pass.s, pass.pal);
+    let lufs = app.engine.meters().master_loudness.short_term;
+    let mut buf = std::mem::take(&mut v.buf);
+    buf.clear();
+    let heard = lufs.is_finite() && lufs > -70.0;
+    if heard {
+        if lufs < 0.0 {
+            buf.push('\u{2212}');
+        }
+        let _ = write!(buf, "{:.1}", lufs.abs());
+    } else {
+        buf.push('\u{2014}');
+    }
+    let gold = crate::kit::color::ensure_contrast(
+        crate::kit::desk_tokens::of(&s.t).master_band,
+        p.surface,
+        4.5,
+    );
+    let ink = if heard { gold } else { p.ink3 };
+    let unit = "LUFS";
+    if z - a >= 26.0 {
+        // The value over its unit.
+        for (word, y, size, w, ink) in [
+            (buf.as_str(), a + 14.0, 14.0, W::Regular, ink),
+            (unit, a + 26.0, 9.0, W::SemiBold, p.ink2),
+        ] {
+            look::say(
+                b,
+                s,
+                word,
+                c.cx(),
+                y,
+                Align2::CENTER_BOTTOM,
+                c.w - 8.0,
+                size,
+                w,
+                ink,
+            );
+        }
+    } else {
+        // Compact: one line.
+        let vw = look::width_of(ui.ctx(), s, &buf, 10.0, W::Regular);
+        let uw = look::width_of(ui.ctx(), s, unit, 8.0, W::Regular);
+        let x = c.cx() - (vw + 3.0 + uw) * 0.5;
+        for (word, x, size, ink) in [
+            (buf.as_str(), x, 10.0, ink),
+            (unit, x + vw + 3.0, 8.0, p.ink2),
+        ] {
+            look::say(
+                b,
+                s,
+                word,
+                x,
+                a + 10.0,
+                Align2::LEFT_BOTTOM,
+                c.w,
+                size,
+                W::Regular,
+                ink,
+            );
+        }
+    }
+    let r = Rect::from_min_max(pos2(c.x, a), pos2(c.x + c.w, z)).intersect(pass.clip);
+    if ui.rect_contains_pointer(r) {
+        hint::set_text(ui.ctx(), &v.words.lufs, &buf, Caps::NONE);
+    }
+    v.buf = buf;
 }
 
 /// Where the strip goes (Output row). To the master it says so quietly ("Master", ink 4);
@@ -2278,45 +2336,7 @@ pub(super) fn output(
     let mut buf = std::mem::take(&mut v.buf);
     buf.clear();
     if c.master {
-        if mode == WidthMode::Xl {
-            let lufs = app.engine.meters().master_loudness.short_term;
-            if lufs.is_finite() && lufs > -70.0 {
-                if lufs < 0.0 {
-                    buf.push('\u{2212}');
-                }
-                let _ = write!(buf, "{:.1}", lufs.abs());
-            } else {
-                buf.push('\u{2014}');
-            }
-            let unit = &v.words.lufs;
-            let vw = look::width_of(ui.ctx(), s, &buf, 11.0, W::Regular);
-            let uw = look::width_of(ui.ctx(), s, unit, 9.0, W::Regular);
-            let x0 = c.cx() - (vw + 4.0 + uw) * 0.5;
-            look::say(
-                b,
-                s,
-                &buf,
-                x0,
-                base,
-                Align2::LEFT_BOTTOM,
-                vw + 2.0,
-                11.0,
-                W::Regular,
-                if lufs.is_finite() { p.ink1 } else { p.ink4 },
-            );
-            look::say(
-                b,
-                s,
-                unit,
-                x0 + vw + 4.0,
-                base,
-                Align2::LEFT_BOTTOM,
-                uw + 2.0,
-                9.0,
-                W::Regular,
-                p.ink3,
-            );
-        } else if mode == WidthMode::Wide {
+        if mode != WidthMode::Compact {
             out_label(b, s, &p, c, &v.words.out_main, base, ui.ctx());
         }
         v.buf = buf;
@@ -2369,12 +2389,7 @@ pub(super) fn output(
             // The default destination stays the row's quietest word, but read: 4.5:1 on the
             // strip, chosen or not (round 44's review: 2.05:1, and 1.52:1 on a chosen strip).
             let quiet = if p.dark { p.ink4 } else { p.ink3 };
-            let ground = if c.selected {
-                c.hue.map_or(p.selected_plain(), |h| p.selected(h))
-            } else {
-                p.surface
-            };
-            let ink = crate::kit::color::ensure_contrast_all(quiet, &[ground, p.strip_top], 4.5);
+            let ink = crate::kit::color::ensure_contrast(quiet, p.surface, 4.5);
             look::say(
                 b,
                 s,
@@ -2516,18 +2531,17 @@ pub(super) fn reach(app: &CantusApp, lit: Option<StripId>, c: &Col) -> Option<Re
     keyed.then_some(Reach::Key)
 }
 
-/// A destination of the lit strip (option C): the strip outlined in the accent, and in its
-/// output row a tag of the route's kind — "> out", "> send −12", "> key" (Compact: the
-/// outline alone).
+/// A destination of the lit strip (option C): two points of the accent over its output row,
+/// and in it the route's kind — "> out", "> send −12", "> key" (Compact: the line alone).
 pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, how: Reach) {
     let p = pass.pal;
-    let body = pass.body(c.x, c.w);
-    b.rrect_stroke(
-        b.snap_rect(body).shrink(b.px() * 0.5),
-        3.0,
-        b.px(),
-        p.accent,
-    );
+    // r48:desk — two points of the accent over it, in place of the outline down the whole
+    // strip (the owner's board 3).
+    if let Some((a, _)) = pass.row(Row::Output) {
+        let r = Rect::from_min_size(pos2(c.x + 4.0, a - 3.0), vec2(c.w - 9.0, 2.0));
+        let ink = crate::kit::color::ensure_contrast(p.accent, p.surface, 3.0);
+        b.rrect(b.snap_rect(r), 1.0, Fill::Solid(ink));
+    }
     if pass.mode() == WidthMode::Compact {
         return;
     }
@@ -2580,11 +2594,8 @@ pub(super) fn dest_tag(v: &mut MixerView, b: &mut Brush, pass: &Pass, c: &Col, h
         9.0
     };
     let r = Rect::from_min_max(pos2(c.x + 4.0, a - 1.0), pos2(c.x + c.w - 4.0, z + 1.0));
-    let fill = mix(p.surface, p.accent, 0.18);
-    b.rrect(b.snap_rect(r), 3.0, Fill::Solid(fill));
-    b.rrect_stroke(b.snap_rect(r), 3.0, b.px(), with_alpha(p.accent, 0.6));
-    // Words at 4.5:1 on the tag's tint (round 44's review: 3.50:1).
-    let ink = crate::kit::color::ensure_contrast(p.accent, fill, 4.5);
+    // r48:desk — its words alone, in the accent (no box: the owner's board 3), at 4.5:1.
+    let ink = crate::kit::color::ensure_contrast(p.accent, p.surface, 4.5);
     look::say(
         b,
         pass.s,

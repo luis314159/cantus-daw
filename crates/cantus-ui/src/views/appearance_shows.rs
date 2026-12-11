@@ -147,6 +147,35 @@ pub fn heads(p: &Painter, r: Rect, s: &Style, choice: more::StripHead) {
                     let body = Rect::from_min_max(pos2(x, r.top()), pos2(x + w - 1.0, r.bottom()));
                     b.rect(body, Fill::Solid(pal.surface));
                     let selected = i == 2;
+                    if choice == more::StripHead::Bright {
+                        // r48:desk — the bright band, the number and the name on it.
+                        let (band, ink) = head::bright_band(s, rgb(*c));
+                        let br = Rect::from_min_size(body.min, vec2(body.width(), 18.0 * k));
+                        b.rect(br, Fill::Solid(band));
+                        let num = br.with_min_x(br.left() + 3.0 * k);
+                        say(
+                            b,
+                            s,
+                            num,
+                            &format!("{}", i + 1),
+                            Role::Micro,
+                            ink,
+                            Align2::LEFT_CENTER,
+                        );
+                        let nr = Rect::from_min_max(
+                            pos2(br.left() + 13.0 * k, br.top()),
+                            pos2(br.right() - 2.0 * k, br.bottom()),
+                        );
+                        say(b, s, nr, name, Role::Label, ink, Align2::LEFT_CENTER);
+                        b.vline(
+                            x + w * 0.5,
+                            body.top() + 28.0 * k,
+                            body.bottom(),
+                            2.0 * k,
+                            pal.groove,
+                        );
+                        continue;
+                    }
                     let tile = head::tile_colour(&pal, rgb(*c), selected, false);
                     let band = head::name_off_tile();
                     let tile_h = if band { 13.0 * k } else { 30.0 * k };
@@ -192,6 +221,114 @@ pub fn heads(p: &Painter, r: Rect, s: &Style, choice: more::StripHead) {
             })
         },
     );
+}
+
+/// r48:desk — *Track colour* at `level` (ADR 0184; the owner's board «Apariencia · filas del
+/// escritorio»): two mixer strips, a track's header and a rack row's key, in the theme's
+/// source and space colours.
+pub fn track_colour(p: &Painter, r: Rect, s: &Style, level: crate::kit::desk_tokens::TrackColour) {
+    use crate::kit::desk_tokens::{self, Touch};
+    with_brush(p, |b| {
+        let (t, k) = (&s.t, s.k);
+        let d = desk_tokens::of(t);
+        let at = |x: f32, y: f32, w: f32, h: f32| {
+            Rect::from_min_size(r.min + vec2(x, y) * k, vec2(w, h) * k)
+        };
+        b.rect(r, Fill::Solid(t.panel));
+        let h = r.height() / k;
+        for (i, hue) in [t.hue_source, t.hue_space].into_iter().enumerate() {
+            let x = 1.0 + 25.0 * i as f32;
+            let f = d.face(Some(hue), level, Touch::Rest);
+            b.rect(at(x, 0.0, 24.0, h), Fill::Solid(f.fill));
+            b.rect(at(x, 0.0, 24.0, 8.0), Fill::Solid(d.band(hue).0));
+            b.rect(at(x + 8.0, 16.0, 2.0, h - 21.0), Fill::Solid(d.groove));
+            let pal = Pal::of(s);
+            let cap = mix(pal.edge, pal.metal[2], 0.34);
+            b.rrect(at(x + 4.0, 31.0, 10.0, 5.0), k, Fill::Solid(cap));
+        }
+        // The header.
+        let f = d.face(Some(t.hue_source), level, Touch::Rest);
+        let w = r.width() / k - 54.0;
+        b.rect(at(54.0, 0.0, w, 27.0), Fill::Solid(f.fill));
+        b.rect(at(54.0, 0.0, 2.0, 27.0), Fill::Solid(t.hue_source));
+        b.rrect(
+            at(60.0, 8.0, 34.0, 4.0),
+            k,
+            Fill::Solid(with_alpha(f.text, 0.85)),
+        );
+        b.rrect(at(60.0, 15.0, 24.0, 3.0), k, Fill::Solid(f.ink));
+        // The rack's key and its steps.
+        let key = d.key(t.hue_space, level, false, false);
+        let kr = at(54.0, 33.0, 46.0, 20.0);
+        b.rrect(kr, 2.0 * k, Fill::Solid(key.top));
+        b.rect(
+            Rect::from_min_max(pos2(kr.left() + k, kr.bottom() - k), kr.max - vec2(k, 0.0)),
+            Fill::Solid(key.foot),
+        );
+        b.rrect(at(59.0, 41.0, 26.0, 4.0), k, Fill::Solid(key.ink));
+        for (i, lit) in [true, false, false, true].into_iter().enumerate() {
+            let c = if lit { d.step_lit } else { t.step_odd };
+            b.rrect(
+                at(106.0 + 11.0 * i as f32, 35.0, 9.0, 16.0),
+                k,
+                Fill::Solid(c),
+            );
+        }
+    });
+}
+
+/// r48:desk — the desk's unused strips under `choice`: shown, quiet, or folded into one.
+pub fn empty_strips(p: &Painter, r: Rect, s: &Style, choice: super::owner_look_desk::EmptyStrips) {
+    use super::owner_look_desk::EmptyStrips;
+    use crate::kit::desk_tokens::{self, Touch};
+    with_brush(p, |b| {
+        let (t, k) = (&s.t, s.k);
+        let d = desk_tokens::of(t);
+        b.rect(r, Fill::Solid(t.panel));
+        let w = r.width() / 7.0;
+        let shown = match choice {
+            EmptyStrips::Show => 7,
+            EmptyStrips::Fold => 4,
+        };
+        for i in 0..shown {
+            let sr = Rect::from_min_size(
+                pos2(r.left() + i as f32 * w, r.top()),
+                vec2(w - k, r.height()),
+            );
+            let used = i < 3;
+            let hue = [t.hue_source, t.hue_tone, t.hue_space][i.min(2)];
+            let f = d.face(
+                used.then_some(hue),
+                desk_tokens::track_colour(),
+                Touch::Rest,
+            );
+            b.rect(sr, Fill::Solid(f.fill));
+            let head = Rect::from_min_size(sr.min, vec2(sr.width(), 11.0 * k));
+            if used {
+                let (band, ink) = d.band(hue);
+                b.rect(head, Fill::Solid(band));
+                let n = format!("{}", i + 1);
+                say(b, s, head, &n, Role::Micro, ink, Align2::CENTER_CENTER);
+                b.rect(
+                    Rect::from_min_size(
+                        pos2(sr.center().x - k, sr.top() + 20.0 * k),
+                        vec2(2.0 * k, sr.height() - 26.0 * k),
+                    ),
+                    Fill::Solid(d.groove),
+                );
+            } else if choice == EmptyStrips::Show {
+                let n = format!("{}", i + 1);
+                say(b, s, head, &n, Role::Micro, f.quiet, Align2::CENTER_CENTER);
+            } else {
+                let key = Rect::from_min_size(
+                    pos2(sr.left() + 2.0 * k, sr.top() + 14.0 * k),
+                    vec2(sr.width() - 4.0 * k, 18.0 * k),
+                );
+                b.rrect_stroke(key, 2.0 * k, k, t.edge);
+                say(b, s, key, "+4", Role::Micro, f.ink, Align2::CENTER_CENTER);
+            }
+        }
+    });
 }
 
 /// Two strips' heads with their icons under `choice`: Kick, whose track has no icon of
@@ -508,7 +645,7 @@ pub fn mute(p: &Painter, r: Rect, s: &Style, choice: super::owner_look::MuteOn) 
         let k = s.k;
         b.rect(r, Fill::Solid(pal.surface));
         let lit = match choice {
-            super::owner_look::MuteOn::Colour => pal.accent,
+            super::owner_look::MuteOn::Colour => pal.mute_on_colour(s), // r48:desk
             super::owner_look::MuteOn::Grey => {
                 if pal.dark {
                     pal.ink2
@@ -982,6 +1119,20 @@ pub fn fader(p: &Painter, r: Rect, s: &Style, cap: crate::kit::fader::FaderCap) 
         b.rect(r, Fill::Solid(pal.surface));
         let groove = Rect::from_center_size(r.center(), vec2(4.0 * k, r.height() - 8.0 * k));
         b.rrect(groove, 2.0 * k, Fill::Solid(pal.groove));
+        use crate::kit::fader::FaderCap;
+        if cap.desk_only() || cap == FaderCap::Metal {
+            // r48:desk — the desk's own designs as the desk draws them (their tiles were
+            // empty: `paint_chosen_cap` leaves them to the mixer).
+            let size = if cap == FaderCap::StudioLine {
+                vec2(24.0, 14.0)
+            } else {
+                vec2(20.0, 34.0)
+            };
+            let cr = b.snap_rect(Rect::from_center_size(r.center(), size * k));
+            let hue = crate::views::mixer::head::bright_band(s, rgb(STRIPS[2].1)).0;
+            let _ = crate::views::mixer::cap::paint(b, cr, &pal, pal.ink1, false, cap, Some(hue));
+            return;
+        }
         let rail = Rect::from_center_size(r.center(), vec2(40.0 * k, r.height() - 8.0 * k));
         let cr = crate::kit::fader::cap_rect(rail, s, 0.6);
         let _ = crate::kit::fader::paint_chosen_cap(b, cr, s, State::REST, cap);
