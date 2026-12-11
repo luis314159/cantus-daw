@@ -307,13 +307,23 @@ fn drag(
             Caps::NONE,
         );
     }
-    let pressed = resp.is_pointer_button_down_on();
-    if pressed && ui.input(|i| i.pointer.any_pressed()) {
+    // The two buttons that draw, and no other: the middle one scrolls the list.
+    let draws = [PointerButton::Primary, PointerButton::Secondary];
+    let pressed = resp.is_pointer_button_down_on()
+        && ui.input(|i| draws.iter().any(|b| i.pointer.button_down(*b)));
+    if pressed && ui.input(|i| draws.iter().any(|b| i.pointer.button_pressed(*b))) {
         app.focus_piano_roll();
         app.rack.stroke += 1;
         app.rack.lane_last = None;
+        // What the row's steps are now, to the end of the stroke: a melodic row's note is
+        // the lowest it plays, which the stroke itself (or a take) may change.
+        app.rack.lane_pitch = geo
+            .rows
+            .get(ri)
+            .and_then(|r| super::row_pitch(app, &pattern, r));
     }
-    if let (true, Some(p), Some(step)) = (pressed || resp.dragged(), at, step) {
+    let drawn = pressed || draws.iter().any(|b| resp.dragged_by(*b));
+    if let (true, Some(p), Some(step)) = (drawn, at, step) {
         let (base, tall) = measures(lane);
         let back =
             resp.dragged_by(PointerButton::Secondary) || ui.input(|i| i.pointer.secondary_down());
@@ -351,7 +361,11 @@ fn set(
     kind: Kind,
     value: u8,
 ) {
-    let Some((track, clip, ids)) = super::step_notes(app, geo, pattern, ri, step) else {
+    let Some(pitch) = app.rack.lane_pitch else {
+        return;
+    };
+    let Some((track, clip, ids)) = super::step_notes_of(app, geo, pattern, (ri, pitch), step)
+    else {
         return;
     };
     let Some(c) = app.project().track(track).and_then(|t| t.clip(clip)) else {

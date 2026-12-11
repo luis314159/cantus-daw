@@ -152,6 +152,8 @@ pub struct ChannelRackView {
     lane_hover: Option<(usize, usize)>,
     /// The last bar a lane's drag set, and its value.
     lane_last: Option<(usize, u8)>,
+    /// The notes a lane's stroke edits, as its row had them when it was pressed.
+    lane_pitch: Option<Option<Pitch>>, // r48:motor
     /// The melodic channels shown as steps in place of their notes.
     pub as_steps: std::collections::HashSet<TrackId>,
     /// The velocity unit's drag, before it is rounded.
@@ -209,6 +211,7 @@ impl Default for ChannelRackView {
             lane_rects: Vec::new(),
             lane_hover: None,
             lane_last: None,
+            lane_pitch: None,
             as_steps: Default::default(),
             velocity_at: 0.0,
             rows: look::Rows::Calm,
@@ -2087,8 +2090,20 @@ fn step_notes(
     row: usize,
     step: usize,
 ) -> Option<(TrackId, ClipId, Vec<NoteId>)> {
+    let pitch = row_pitch(app, pattern, geo.rows.get(row)?)?;
+    step_notes_of(app, geo, pattern, (row, pitch), step)
+}
+
+/// The same, of a row whose pitch is already known: a stroke keeps the one it was pressed
+/// on (`// r48:motor`).
+fn step_notes_of(
+    app: &CantusApp,
+    geo: &RackGeometry,
+    pattern: &Pattern,
+    (row, pitch): (usize, Option<Pitch>),
+    step: usize,
+) -> Option<(TrackId, ClipId, Vec<NoteId>)> {
     let r = geo.rows.get(row)?;
-    let pitch = row_pitch(app, pattern, r)?;
     let track = app.project().tracks.get(r.track)?;
     let clip = pattern.clip_on(track)?;
     let (from, to) = (pattern.tick(step), pattern.tick(step + 1));
