@@ -318,7 +318,7 @@ fn steps_are_drawn_rubbed_out_and_painted_in_both_looks() {
         let mut r = Rack::open(song(0));
         r.a.settings.look.rack.rows = rows;
         r.frames(2);
-        let before = r.a.project().clone();
+        let before = r.a.project().tracks.clone();
         r.click(r.step(BASS, 1));
         assert!(r.played(BASS).contains(&(1, 40)), "{rows:?}");
         assert_eq!(r.a.project().tracks[BASS].clips[0].notes.len(), 4);
@@ -330,7 +330,7 @@ fn steps_are_drawn_rubbed_out_and_painted_in_both_looks() {
         for _ in 0..3 {
             r.a.undo();
         }
-        assert_eq!(*r.a.project(), before, "{rows:?}");
+        assert_eq!(r.a.project().tracks, before, "{rows:?}");
         // Every step's cap is over its own cell: each aims at itself.
         for s in 0..16 {
             let g = r.a.rack.geometry().unwrap();
@@ -366,15 +366,15 @@ fn a_kits_pads_keep_the_columns_and_its_row_counts_the_ones_that_play() {
 fn a_melodic_channel_shows_its_notes_opens_them_and_shows_its_steps() {
     let _g = turn();
     let mut r = Rack::open(song(0));
-    let before = r.a.project().clone();
+    let before = r.a.project().tracks.clone();
     // A click, a right click and a drag over its notes change nothing…
     r.press(r.step(CHORDS, 2), PointerButton::Secondary);
     r.drag(r.step(CHORDS, 9), r.step(CHORDS, 13));
-    assert_eq!(*r.a.project(), before);
+    assert_eq!(r.a.project().tracks, before);
     // …and the click opened them in the piano roll.
     r.a.show_central(CentralView::ChannelRack);
     r.click(r.step(CHORDS, 2));
-    assert_eq!(*r.a.project(), before);
+    assert_eq!(r.a.project().tracks, before);
     assert_eq!(r.a.central, CentralView::PianoRoll);
     assert_eq!(r.a.selected_track, Some(r.id(CHORDS)));
     // Alt+click: its steps, the root's alone.
@@ -382,7 +382,11 @@ fn a_melodic_channel_shows_its_notes_opens_them_and_shows_its_steps() {
     r.frames(2);
     r.alt_click(r.step(CHORDS, 2));
     assert!(r.a.rack.as_steps.contains(&r.id(CHORDS)));
-    assert_eq!(*r.a.project(), before, "a way of looking, not an edit");
+    assert_eq!(
+        r.a.project().tracks,
+        before,
+        "a way of looking, not an edit"
+    );
     r.word("STEPS");
     r.click(r.step(CHORDS, 2));
     assert!(r.played(CHORDS).contains(&(2, 60)), "the root");
@@ -412,7 +416,7 @@ fn a_lane_opens_under_any_row_and_sets_velocity_and_release() {
     assert_eq!(top(&r, CHORDS) - was, LANE_H, "the rows under it make room");
     r.alt_click(r.key(CHORDS));
     assert_eq!(r.a.rack.lane_rects.len(), 2, "several at once");
-    let before = r.a.project().clone();
+    let before = r.a.project().tracks.clone();
 
     // A press: the step's notes at the pointer's height. A step without a note: nothing.
     r.click(r.bar(bass, 3, 0.5));
@@ -421,17 +425,17 @@ fn a_lane_opens_under_any_row_and_sets_velocity_and_release() {
     r.click(r.bar(bass, 4, 1.0));
     assert_eq!(r.notes(BASS).len(), 3);
     r.a.undo();
-    assert_eq!(*r.a.project(), before, "one undo");
+    assert_eq!(r.a.project().tracks, before, "one undo");
     // A drag across them, along the line the hand drew: one undo.
     r.drag(r.bar(bass, 0, 1.0), r.bar(bass, 6, 0.0));
     let v: Vec<u8> = r.notes(BASS).iter().map(|n| n.velocity).collect();
     assert!(v[0] > 120 && (50..80).contains(&v[1]) && v[2] <= 2, "{v:?}");
     r.a.undo();
-    assert_eq!(*r.a.project(), before);
+    assert_eq!(r.a.project().tracks, before);
     // The right button gives back a fresh step's.
     r.click(r.bar(bass, 3, 0.5));
     r.press(r.bar(bass, 3, 0.5), PointerButton::Secondary);
-    assert_eq!(*r.a.project(), before);
+    assert_eq!(r.a.project().tracks, before);
 
     // A chord keeps its notes' distances; the loudest takes the value.
     let (t, c) = (r.id(CHORDS), r.a.project().tracks[CHORDS].clips[0].id);
@@ -474,7 +478,7 @@ fn a_lane_opens_under_any_row_and_sets_velocity_and_release() {
 fn the_head_sets_the_grid_the_velocity_and_the_swing() {
     let _g = turn();
     let mut r = Rack::open(song(0));
-    let before = r.a.project().clone();
+    let before = r.a.project().tracks.clone();
     // The velocity: dragged up; the next step gets it.
     let v = r.word("100");
     r.drag(v.center(), v.center() - vec2(0.0, 40.0));
@@ -493,7 +497,7 @@ fn the_head_sets_the_grid_the_velocity_and_the_swing() {
     assert!(matches!(groove.source, GrooveSource::Swing { percent, .. } if percent > 50));
     assert_eq!(r.a.project().tracks[KIT].clips[0].groove, Some(groove));
     r.a.undo();
-    assert_eq!(*r.a.project(), before, "one undo");
+    assert_eq!(r.a.project().tracks, before, "one undo");
     // The grid's list.
     r.frames(1);
     r.click(r.word("1/16").center());
