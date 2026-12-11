@@ -1,16 +1,43 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-10 (**round 47 is on master**, merged from `r47/integration` at the owner's word of 2026-12-10, not published: as many inserts as a strip needs and a strip straight to the interface's outputs, Memoria the recorder on the strip, the drummer's tools; schemas 101–103, ADRs 0181–0183, 111 MCP tools. Master `2fc46872b` — beta.22 published by cantus-49, tag `v0.1.0-beta.22` on the public `098bb730` — is merged in. A beta.23 waits for the owner's word.)
+**Updated:** 2026-12-11 (**round 48 is built and verified on `r48/integration`**, worktree `F:\projects\daw-r47\integration`; not on master, not published. The owner's approved design in code — the mixer, the knobs, the arrangement, the channel rack and the drum grid — and a step's chance, repeat, pan and fine pitch; schema 104, ADRs 0184–0189, 111 MCP tools. Private master is round 47, `1bd9f7ad7`; the last release is beta.22.)
 
-**Windows:** 9 460 pass, 2 fail, 236 ignored on `3ab7a3610` / `16ed3a99e` (2026-12-09), package by package with cantus-ui in batches of 15: every package but cantus-ui 6 024 / 0 / 176, cantus-ui 3 436 / 2 / 60. The two (`font_coverage`, `mixer_desk`; this round's look against older tests) fixed in `4eafd2509`, both binaries green. Workspace clippy `--all-targets -D warnings` clean.
-**Linux (WSL):** 9 418 pass, 0 fail, 238 ignored (2026-12-10), package by package: the packages before cantus-ui on `4eafd2509`, the rest and cantus-ai (changed since) on `e9d3674ec`. Workspace clippy `-D warnings` and the plug-ins without their editor clean; the format check found three files, formatted since (order of `mod` and `use` lines only).
+**Windows:** 9 622 pass, 9 fail, 238 ignored on `1b84312c1` (2026-12-11), package by package with cantus-ui in batches of 20: every package but cantus-ui 6 093 / 0 / 176, cantus-ui 3 529 / 9 / 62. The nine, of six causes (`docs/round48/integration.md`), are fixed in `b36807865`, their binaries green. Workspace clippy `--all-targets -D warnings` clean.
+**Linux (WSL):** 9 587 pass, 2 fail, 240 ignored on `54b9ed0c5` (2026-12-11), package by package; workspace clippy `-D warnings`, the format check and the plug-ins without their editor clean. The two: `agent_tools` met the MCP server's rate limit on every run (Linux is faster) and waits when told now (`0207a6568`, green on both); `crash_recovery`'s autosave fell behind its bound once, with another session building beside it, and passed 15 runs alone (the autosave 89–1 085 ms behind, the bound about 1 330).
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
+## The next session: what round 48 left
+
+Round 48 is on **`r48/integration`**. The account is `docs/round48/integration.md`; the
+builders' reports and pictures are beside it.
+
+1. **The owner's word** is needed for both: merging round 48 to the private master, and a
+   beta.23. Before a release, `docs/RELEASING.md` and a green rehearsal of the same code. Still
+   open from beta.22: macOS's job took 327 of the 360 minutes GitHub allows and Linux's 280; this
+   round adds about 170 tests (split their suites, or reuse the rehearsal's result in the tagged
+   run; BACKLOG §8).
+2. **The owner's checks:** his ear on the new nylon guitar (*Paper Lanterns*); the *Ronda 48* and
+   *Ronda 47* sections of `docs/beta-checklist.md` (never ticked by an agent); whether a short
+   Compact desk should show the strips' names.
+3. **Proposed next, design first: every unit a face of its own** (BACKLOG §6o item 63, asked for
+   again on 2026-12-11, FL's and FabFilter's as the reference): three pilots — Tympanum, Fragor,
+   Concentus — in two directions each, the owner's choice, then code.
+4. **Design still to do** (§6o): the drum grid's cards (58), the insert panel and the input row
+   (59), the transport's buttons (60), the arrangement's (61).
+5. **Not touched, by the owner's rule:** Tympanum's cymbals (`research/cymbals-model7/next-plan.md`)
+   and the blind rematch against FL (it waits for his captures). The road to an orchestra:
+   `research/instruments-next/winds-design.md`.
+6. **Small and open:** `docs/round48/integration.md`, *Left*; BACKLOG §8, the nylon guitar's low
+   strings; `docs/round47/integration.md`, *Left*.
+7. **Disk:** the r48 builders' branches are all merged: their worktrees under
+   `C:\projects\daw-r48\` can go. Keep `F:\projects\video-work`,
+   `F:\projects\daw-r42\integration`, and the `listen` and `downloads` folders. The WSL disk
+   image is 150 GB on F: with 88 in use; the owner compacts it.
+
 ## The next session: what round 47 left
 
-Round 47 is on master, unpublished (merged from **`r47/integration`**, worktree
-`F:\projects\daw-r47\integration`). Round 48 builds the approved desk and drum grid (item 3). The account is `docs/round47/integration.md`; the builders' reports are
+Round 47 is on master, unpublished (merged from `r47/integration`). Round 48 built the approved desk and drum grid (item 3). The account is `docs/round47/integration.md`; the builders' reports are
 `docs/round47/{inserts,recorder,drummer}.md`, with their pictures in the folders beside them;
 the owner's answers are `docs/round47/owner-answers.md`.
 
@@ -1026,6 +1053,28 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 48: the approved desk and drum grid in code, a step's own chance and tuning (requested 2026-12-10)
+
+Two builders at a time, one session (cantus-33) integrating; four readers of the integrated tree,
+every finding fixed. The account is `docs/round48/integration.md`. Every look from before stays in
+Settings ▸ Appearance, and every theme.
+
+- **The mixer and the knobs** (ADR 0184): the calm knob, Ø28 wide and Ø20 compact; bright strip
+  heads, inserts as lamps and names, bodies tinted by «Track colour» (0 / 10 / 18 %), the master in
+  gold; 215 tokens derived from every theme.
+- **The drum grid** (ADR 0185): calm rows; four note colourings, Jewel the default.
+- **The arrangement** (ADR 0186): calm headers, clips, notes and grid; row height (44 pt), track
+  buttons and header meters as settings; chord names on clips (ADR 0189).
+- **The channel rack** (ADR 0187): velocity as a step's fill, beats as bands, lanes under a row;
+  every kit folds out into pads, each row with its own M and S (ADR 0189).
+- **A note's chance, repeat, pan and fine pitch** (ADR 0188, schema 104): heard, drawn in the rack,
+  the roll and the grid, through MCP; an export is the loop's first pass, to the bit.
+- **The settings file is shared with the release beside it** (ADR 0184 §8): a value beta.22 cannot
+  read is written as the nearest it can, the real one beside it. A new variant of a choice a
+  release already writes gets a row in `older_releases.rs`.
+- **Songs:** *Morning Light* and *Heart* play to their sections' end; the nylon guitar's strings
+  are of one timbre.
 
 ## Round 47: inserts that grow and a strip to the interface's outputs, Memoria the recorder on the strip, the drummer's tools (requested 2026-12-08)
 
