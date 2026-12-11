@@ -87,3 +87,24 @@ was compiling on this machine**, so they say only that nothing is clearly slower
 Blessed on purpose, looked at beside board 4: the mixer 515 885 / 521 254 pixels (55.98 % /
 56.56 %, Night / Paper), the arrangement 300 240 / 301 659 (32.58 % / 32.73 %, its docked mixer).
 The piano roll did not move.
+
+## Run
+
+On this branch at its last code commit:
+
+- `cargo clippy` on the library, `shoot_desk` and the tests this branch changes, `-D warnings`: clean.
+  `rustfmt --check`: clean.
+- `cargo test -p cantus-ui --lib`: 781 passed, 0 failed, 2 ignored.
+- `desk_mixer_e2e` 3, `slate_window_golden` 6, `frame_budget` (counted) green.
+- The first 20 integration tests by name (`about` to `arcus_figure_shape`): 142 passed, 0 failed.
+- A little earlier, before the last wording and tile edits: `desk_tokens`, `desk_calm_e2e`,
+  `mixer_desk`, `mixer39_e2e`, `mixer_targets`, `mixer_bands_e2e`, `mixer_icon_e2e`, `mixer_vca`,
+  `mixer_cables_view`, `cables39_e2e`, `owner_look_e2e`, `looks_e2e`, `inserts_looks_e2e`,
+  `input_well_e2e`, `fader_cap_e2e`, `slate_budget`: green.
+
+## Left
+
+- **The whole `cantus-ui` suite:** 439 of its 459 test files have not run on this branch as one
+  pass. A batch of 20 takes 16 minutes on the shared slot.
+- Frame times measured with the machine idle.
+- The fold is remembered as a choice, but an unfolded column stays open only until Cantus closes.
