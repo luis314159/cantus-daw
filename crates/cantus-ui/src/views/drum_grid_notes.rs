@@ -94,8 +94,9 @@ pub fn ghost(b: &mut Brush, r: Rect, c: Color32, s: &Style) {
     b.rrect_stroke(r.shrink(w * 0.5), s.r(3.0), w, c);
 }
 
-/// A muted note: an outline in the disabled ink, struck through.
-fn muted(b: &mut Brush, r: Rect, s: &Style) {
+/// A note that is not heard: an outline in the disabled ink — struck through (`by_hand`)
+/// when it is the note that is muted, and not its row (ADR 0189).
+fn muted(b: &mut Brush, r: Rect, by_hand: bool, s: &Style) {
     let r = b.snap_rect(r);
     let c = s.t.disabled;
     let w = b.px();
@@ -105,6 +106,9 @@ fn muted(b: &mut Brush, r: Rect, s: &Style) {
     }
     b.rrect(r, s.r(3.0), Fill::Solid(with_alpha(c, 0.12)));
     b.rrect_stroke(r.shrink(w * 0.5), s.r(3.0), w, c);
+    if !by_hand {
+        return;
+    }
     let h = r.height().min(r.width()) * 0.28;
     let m = r.center();
     b.segment(
@@ -193,11 +197,12 @@ pub(in crate::views::piano_roll) fn notes(
             b.rrect(out, s.r(4.0), Fill::Solid(mix(st.stroke, t.text, 0.7)));
         }
         let is_ghost = n.velocity < GHOST;
-        if n.muted {
+        let quiet = n.muted || geo.is_silent(n.pitch); // r48:kits
+        if quiet {
             if picked {
                 b.rrect(b.snap_rect(r), s.r(3.0), Fill::Solid(t.row_black));
             }
-            muted(b, r, s);
+            muted(b, r, n.muted, s);
         } else if is_ghost {
             if picked || pass.hover == Some(n.id) {
                 b.rrect(b.snap_rect(r), s.r(3.0), Fill::Solid(t.row_black));
@@ -217,7 +222,7 @@ pub(in crate::views::piano_roll) fn notes(
                 paint::tech_marks(b, r, &rest, ink, st.fill, s);
             }
         }
-        letter(b, geo, r, n, lane, &st, is_ghost || n.muted, s);
+        letter(b, geo, r, n, lane, &st, is_ghost || quiet, s);
     }
     drawn
 }
@@ -384,7 +389,7 @@ pub(in crate::views::piano_roll) fn velocity(
         }
         let value = if release { n.release } else { n.velocity };
         let f = row.map_or(Function::Output, |l| geo.axis.family(l));
-        let (stem, cap) = if n.muted {
+        let (stem, cap) = if n.muted || geo.is_silent(n.pitch) {
             (t.disabled, t.disabled)
         } else {
             calm.set.lane(calm.colours, f)

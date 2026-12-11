@@ -720,7 +720,8 @@ pub(super) fn notes(
             continue;
         }
         let selected = sel.contains(selected_ids, n.id);
-        if Lod::of(r) == Lod::Speck && !selected && !n.muted {
+        let quiet = n.muted || geo.is_silent(n.pitch); // r48:kits
+        if Lod::of(r) == Lod::Speck && !selected && !quiet {
             b.rect(
                 r,
                 Fill::Solid(specks[(n.velocity as usize * 8 / 128).min(7)]),
@@ -728,7 +729,7 @@ pub(super) fn notes(
         } else {
             let look = if selected {
                 Look::Selected
-            } else if n.muted {
+            } else if quiet {
                 Look::Muted
             } else {
                 Look::Plain(n.velocity as f32 / 127.0)
@@ -844,9 +845,10 @@ pub(super) fn velocity(
             b.circle_stroke(Pos2::new(x, bottom), 2.5 * s.k, px, c);
             continue;
         }
+        let quiet = n.muted || geo.is_silent(n.pitch); // r48:kits
         let fill = if selected {
             ink.selected()
-        } else if n.muted {
+        } else if quiet {
             ink.muted().0
         } else {
             ink.fill(n.velocity as f32 / 127.0)
@@ -865,7 +867,7 @@ pub(super) fn velocity(
         // Round 43 (two blind judges: the stems "hair-thin, barely visible"): 2 pt, the
         // selection's 3, each with a cap 3 pt tall.
         let w = b.snap(if selected { 3.0 * s.k } else { 2.0 * s.k }).max(px);
-        if n.muted && !selected {
+        if quiet && !selected {
             let mut yy = y;
             while yy < bottom {
                 b.vline(x, yy, (yy + 2.0 * s.k).min(bottom), w, fill);
@@ -882,7 +884,7 @@ pub(super) fn velocity(
             let cap = b.snap_rect(cap);
             if selected {
                 b.rrect(cap, s.k, Fill::Solid(room.ink1));
-            } else if n.muted {
+            } else if quiet {
                 b.rrect_stroke(cap, s.k, px, fill);
             } else {
                 b.rrect(cap, s.k, Fill::Solid(fill));

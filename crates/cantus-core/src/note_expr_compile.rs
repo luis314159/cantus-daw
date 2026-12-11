@@ -35,8 +35,13 @@ fn heard(clip: &Clip) -> bool {
     !(clip.muted || clip.lane != 0 || clip.audio.is_some() || clip.automation.is_some())
 }
 
-/// Every expression event of `track`, sorted by tick (then note, then kind).
-pub fn compile_track(track: &Track, pool: &[crate::groove::Groove]) -> Vec<ExprEvent> {
+/// Every expression event of `track`, sorted by tick (then note, then kind). `silent`: the
+/// keys a kit's rows keep silent (`drumfeel::silent_keys`). // r48:kits
+pub fn compile_track(
+    track: &Track,
+    pool: &[crate::groove::Groove],
+    silent: u128,
+) -> Vec<ExprEvent> {
     let any = track
         .clips
         .iter()
@@ -54,6 +59,7 @@ pub fn compile_track(track: &Track, pool: &[crate::groove::Groove]) -> Vec<ExprE
     });
     let plays = |n: &crate::model::Note| {
         !n.muted
+            && silent >> (n.pitch & 127) & 1 == 0
             && !muted_pads
                 .as_ref()
                 .is_some_and(|pads| pads.contains(&n.pitch))

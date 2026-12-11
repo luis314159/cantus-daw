@@ -60,6 +60,24 @@ pub fn wheel(ui: &Ui) -> Wheel {
     })
 }
 
+/// The wheel's notches this frame, up positive (the wheel's own, not the smoothed motion
+/// that follows them). // r48:kits
+pub fn notches(ui: &Ui) -> f32 {
+    ui.input(|i| {
+        i.events
+            .iter()
+            .map(|e| match e {
+                egui::Event::MouseWheel { unit, delta, .. } => match unit {
+                    egui::MouseWheelUnit::Line => delta.y,
+                    egui::MouseWheelUnit::Point => delta.y / 40.0,
+                    egui::MouseWheelUnit::Page => delta.y * 3.0,
+                },
+                _ => 0.0,
+            })
+            .sum()
+    })
+}
+
 /// Middle-drag over `resp`: how far the content should move, in points.
 pub fn pan(ui: &Ui, resp: &Response) -> Vec2 {
     if resp.dragged_by(PointerButton::Middle) {

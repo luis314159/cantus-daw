@@ -132,19 +132,38 @@ pub(super) fn with_swing(
         }
     }
     let percent = 50 + (amount / 4.0).round() as u8;
-    if percent == 50 {
-        return None;
-    }
+    let fresh = grid;
     let grid = match groove.map(|g| g.source) {
         Some(GrooveSource::Swing { grid, .. }) => grid,
         _ => grid,
     };
+    // r48:kits — at nought only the timing goes: a groove with accents, lengths or a grid
+    // of its own keeps them, straight.
+    let kept = groove.is_some_and(|g| g.velocity != 0.0 || g.length != 0.0 || grid != fresh);
+    if percent == 50 && !kept {
+        return None;
+    }
     let mut g = cantus_core::ClipGroove::new(GrooveSource::Swing { grid, percent });
     if let Some(was) = groove {
         (g.velocity, g.length) = (was.velocity, was.length);
     }
     Some(g)
 }
+
+/// The amount a press of a key takes the swing to from `now`: at least one step
+/// of what the song keeps (a hundredth of the pair, four of a hundred). // r48:kits
+pub(super) fn step_swing(groove: Option<cantus_core::ClipGroove>, amount: f32) -> f32 {
+    let now = swing_of(groove);
+    let pool = groove.is_some_and(|g| matches!(g.source, GrooveSource::Pool { .. }));
+    if pool || amount == now || (amount - now).abs() >= SWING_STEP {
+        return amount;
+    }
+    let on = (now / SWING_STEP).round() * SWING_STEP;
+    (on + SWING_STEP.copysign(amount - now)).clamp(0.0, 100.0)
+}
+
+/// How much of a hundred a step of a built-in swing is.
+const SWING_STEP: f32 = 4.0;
 
 /// A groove for every note clip of the pattern, a knob's drag one step.
 fn set_swing(app: &mut CantusApp, track: TrackId, clip: ClipId, amount: f32) {
@@ -406,7 +425,12 @@ pub(super) fn show(
         Unit::Percent,
     );
     if resp.changed() {
-        set_swing(app, track, clip, amount);
+        // r48:kits — a drag's small moves add up in the knob; a key's press is a step.
+        let to = match resp.dragged() {
+            true => amount,
+            false => step_swing(groove, amount),
+        };
+        set_swing(app, track, clip, to);
     }
     if resp.drag_stopped() {
         app.end_gesture();
@@ -469,10 +493,15 @@ fn velocity(app: &mut CantusApp, ui: &mut egui::Ui, resp: &egui::Response) {
         app.rack.velocity_at = app.rack.velocity_at.clamp(1.0, 127.0);
         app.rack.velocity = app.rack.velocity_at.round() as u8;
     } else if resp.hovered() {
-        let wheel = ui.input(|i| i.smooth_scroll_delta.y);
-        if wheel != 0.0 {
-            let step = if wheel > 0.0 { 1.0 } else { -1.0 };
-            app.rack.velocity = (now + step).clamp(1.0, 127.0) as u8;
+        // r48:kits — by the notches themselves, not the frames their motion is smoothed
+        // over; a touchpad's small moves add up to one.
+        let notches = super::chrome::notches(ui);
+        if notches != 0.0 {
+            let on = app.rack.velocity_at;
+            let from = if (on - now).abs() < 1.0 { on } else { now };
+            let to = (from + notches).clamp(1.0, 127.0);
+            app.rack.velocity_at = to;
+            app.rack.velocity = if to >= now { to.floor() } else { to.ceil() } as u8;
         }
     }
     if resp.double_clicked() {

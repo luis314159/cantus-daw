@@ -112,6 +112,13 @@ fn rows() -> Vec<Row> {
             distinct: 6,
             probe: |r| format!("{:.0}", r.app.arrangement.track_height),
         },
+        // r48:kits (ADR 0189) — the chords' names on the clips.
+        Row {
+            label: "arrange_look.chords",
+            choices: 3,
+            distinct: 3,
+            probe: |_| format!("{:?}", cantus_ui::views::arrangement::look::now().chords),
+        },
         // r48:rack (ADR 0187) — the channel rack's rows and its lit steps' colour.
         Row {
             label: "rack_look.rows",

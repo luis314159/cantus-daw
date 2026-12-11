@@ -62,6 +62,15 @@ pub struct RowFeel {
     /// The variation: each number a different humanise, the same every time it is heard.
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub seed: u32,
+    // r48:kits (ADR 0189) — the row's own M and S ([`DrumFeel::silent_keys`]).
+    #[serde(default, skip_serializing_if = "is_off")]
+    pub mute: bool,
+    #[serde(default, skip_serializing_if = "is_off")]
+    pub solo: bool,
+}
+
+fn is_off(v: &bool) -> bool {
+    !*v
 }
 
 fn straight() -> u8 {
@@ -90,12 +99,28 @@ impl RowFeel {
             timing_ms: 0,
             level_pct: 0,
             seed: 0,
+            mute: false,
+            solo: false,
         }
     }
 
-    /// Whether it moves nothing (a row a command may drop).
+    /// Whether it changes nothing (a row a command may drop): no note moved, none silent.
     pub fn is_default(&self) -> bool {
+        self.is_still() && !self.mute && !self.solo
+    }
+
+    /// Whether it moves no note: straight, not humanised (it may be muted or soloed).
+    pub fn is_still(&self) -> bool {
         self.swing == STRAIGHT && self.timing_ms == 0 && self.level_pct == 0
+    }
+
+    /// The same M and S, the swing and the humanise at their defaults (*Reset the row*).
+    pub fn stilled(&self) -> RowFeel {
+        RowFeel {
+            mute: self.mute,
+            solo: self.solo,
+            ..RowFeel::new(self.key)
+        }
     }
 
     pub fn is_valid(&self) -> bool {
@@ -194,6 +219,20 @@ impl DrumFeel {
             .map(|i| &self.rows[i])
     }
 
+    /// r48:kits (ADR 0189) — the keys its rows' M and S keep silent, a bit a key: a muted
+    /// row's; and, while any row is soloed, every key that is not (a muted row stays muted
+    /// when it is soloed, as a track does).
+    pub fn silent_keys(&self) -> u128 {
+        let of = |on: fn(&RowFeel) -> bool| {
+            self.rows
+                .iter()
+                .filter(|r| on(r))
+                .fold(0u128, |m, r| m | 1 << (r.key & 127))
+        };
+        let soloed = of(|r| r.solo);
+        of(|r| r.mute) | if soloed == 0 { 0 } else { !soloed }
+    }
+
     /// This feel with `row` set (dropped where it is at its defaults).
     pub fn with_row(mut self, row: RowFeel) -> DrumFeel {
         match self.rows.binary_search_by_key(&row.key, |r| r.key) {
@@ -211,6 +250,184 @@ impl DrumFeel {
 /// A track's feel, if it has one.
 pub fn feel_of(project: &Project, track: TrackId) -> Option<&DrumFeel> {
     project.drum_feel.iter().find(|f| f.track == track)
+}
+
+// ---- M and S (r48:kits, ADR 0189) --------------------------------------------------------
+
+/// Whether a track is played as a kit — its instrument names its keys, or the user did —
+/// and so has rows with an M and an S. A song's feel outlives a kit swapped for a piano:
+/// its mutes do not.
+pub fn is_kit(track: &crate::model::Track) -> bool {
+    use crate::play_profile_inst::{profile_of, Family};
+    !track.instrument.is_chromatic()
+        || !track.score.drum_names.is_empty()
+        || profile_of(&track.instrument, track.tech_map.as_deref()).family == Family::Drums
+}
+
+/// The keys `track`'s rows keep silent, a bit a key: 0 for a track with no feel, and for
+/// one that is not a kit. What the compile leaves out (`snapshot::compile_events`).
+pub fn silent_keys(track: &crate::model::Track, feel: Option<&DrumFeel>) -> u128 {
+    match feel.map_or(0, DrumFeel::silent_keys) {
+        0 => 0,
+        keys if is_kit(track) => keys,
+        _ => 0,
+    }
+}
+
+/// What a row says: muted, soloed, and silent — muted, or out of another's solo.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct RowState {
+    pub muted: bool,
+    pub soloed: bool,
+    pub silent: bool,
+}
+
+/// The Pulsus pads playing one of `keys`. A pad's own *muted* is its row's M.
+fn pads_of<'a>(
+    track: &'a crate::model::Track,
+    keys: &'a [u8],
+) -> impl Iterator<Item = &'a crate::pads::DrumPad> {
+    let kit = track.instrument.pulsus();
+    kit.into_iter()
+        .flat_map(|k| &k.pads)
+        .filter(|p| keys.contains(&p.pitch))
+}
+
+/// The state of the row that plays `keys` (a folded piece's, several): what each of its
+/// keys is, if they all are.
+pub fn row_state(project: &Project, track: TrackId, keys: &[u8]) -> RowState {
+    let Some(t) = project.track(track) else {
+        return RowState::default();
+    };
+    let feel = feel_of(project, track);
+    row_state_of(t, feel, silent_keys(t, feel), keys)
+}
+
+/// [`row_state`], with what it asks of the track once for every row.
+pub fn row_state_of(
+    t: &crate::model::Track,
+    feel: Option<&DrumFeel>,
+    silent: u128,
+    keys: &[u8],
+) -> RowState {
+    if keys.is_empty() {
+        return RowState::default();
+    }
+    let row = |k: u8| feel.and_then(|f| f.row(k));
+    let pad = |k: u8| pads_of(t, &[k]).next().is_some() && pads_of(t, &[k]).all(|p| p.muted);
+    let muted = keys
+        .iter()
+        .all(|k| pad(*k) || row(*k).is_some_and(|r| r.mute));
+    RowState {
+        muted,
+        soloed: keys.iter().all(|k| row(*k).is_some_and(|r| r.solo)),
+        silent: keys.iter().all(|k| pad(*k) || silent >> (k & 127) & 1 == 1),
+    }
+}
+
+/// `keys`' rows changed by `f`, as a command; `None` when that changes nothing.
+fn rows_set(
+    project: &Project,
+    track: TrackId,
+    keys: &[u8],
+    f: impl Fn(&mut RowFeel),
+) -> Option<crate::command::Command> {
+    let now = feel_of(project, track);
+    let mut feel = now.cloned().unwrap_or_else(|| DrumFeel::new(track));
+    for k in keys {
+        let mut r = feel.row(*k).copied().unwrap_or_else(|| RowFeel::new(*k));
+        f(&mut r);
+        feel = feel.with_row(r);
+    }
+    let same = now.map_or(feel.is_empty(), |n| *n == feel);
+    (!same).then(|| crate::command::Command::SetDrumFeel {
+        track,
+        feel: (!feel.is_empty()).then(|| Box::new(feel)),
+    })
+}
+
+/// M on the row that plays `keys`: muted, or not. A Pulsus pad's own *muted* is its M (the
+/// rack's lamp, its face's key and the grid's are one state); every other key's is in the
+/// track's feel. One undo step; `None` when it is so already.
+pub fn mute_row(
+    project: &Project,
+    track: TrackId,
+    keys: &[u8],
+    on: bool,
+) -> Option<crate::command::Command> {
+    use crate::command::Command;
+    let t = project.track(track)?;
+    let mut commands: Vec<Command> = pads_of(t, keys)
+        .filter(|p| p.muted != on)
+        .map(|p| Command::SetInstrumentParam {
+            track,
+            param: crate::InstrumentParam::Pulsus {
+                pad: p.id,
+                field: crate::PadField::Mute,
+            },
+            value: f32::from(u8::from(on)),
+        })
+        .collect();
+    // Unmuted, nothing keeps it silent; muted, a key no pad plays is the feel's.
+    let padded = |k: &u8| pads_of(t, &[*k]).next().is_some();
+    let rows: Vec<u8> = keys.iter().copied().filter(|k| !on || !padded(k)).collect();
+    commands.extend(rows_set(project, track, &rows, |r| r.mute = on));
+    (!commands.is_empty()).then(|| Command::Batch {
+        label_key: "cmd.row_mute".into(),
+        commands,
+    })
+}
+
+/// S on the row that plays `keys`: soloed — with the others soloed already, as a track's S
+/// — or not. One undo step; `None` when it is so already.
+pub fn solo_row(
+    project: &Project,
+    track: TrackId,
+    keys: &[u8],
+    on: bool,
+) -> Option<crate::command::Command> {
+    let c = rows_set(project, track, keys, |r| r.solo = on)?;
+    Some(crate::command::Command::Batch {
+        label_key: "cmd.row_solo".into(),
+        commands: vec![c],
+    })
+}
+
+/// A row's lamp clicked (the rack's): a row that sounds is muted; a silent one is heard —
+/// unmuted and, where another's solo keeps it out, soloed with it.
+pub fn toggle_heard(
+    project: &Project,
+    track: TrackId,
+    keys: &[u8],
+) -> Option<crate::command::Command> {
+    use crate::command::Command;
+    let now = row_state(project, track, keys);
+    if !now.silent {
+        return mute_row(project, track, keys, true);
+    }
+    let soloing = feel_of(project, track).is_some_and(|f| f.rows.iter().any(|r| r.solo));
+    let Some(unmute) = mute_row(project, track, keys, false) else {
+        return solo_row(project, track, keys, true);
+    };
+    if !soloing || now.soloed {
+        return Some(unmute);
+    }
+    // Both: the feel is set once, with the two.
+    let pads = match unmute {
+        Command::Batch { commands, .. } => commands
+            .into_iter()
+            .filter(|c| !matches!(c, Command::SetDrumFeel { .. }))
+            .collect::<Vec<_>>(),
+        _ => Vec::new(),
+    };
+    let feel = rows_set(project, track, keys, |r| {
+        r.mute = false;
+        r.solo = true;
+    });
+    Some(Command::Batch {
+        label_key: "cmd.row_mute".into(),
+        commands: pads.into_iter().chain(feel).collect(),
+    })
 }
 
 /// `Command::SetDrumFeel`: the feel set whole (`None`, or an empty one, takes it away), kept

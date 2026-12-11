@@ -10189,6 +10189,19 @@ fn round47_drum_feel_command(rng: &mut Lcg, project: &Project) -> (usize, Comman
             row.timing_ms = rng.below(41) as u8;
             row.level_pct = rng.below(51) as u8;
             row.seed = rng.below(100) as u32;
+            // r48:kits (ADR 0189) — the row's M and S; or its keys, as the grid sets them.
+            (row.mute, row.solo) = (rng.below(4) == 0, rng.below(6) == 0);
+            let key = [row.key];
+            let on = rng.below(2) == 0;
+            let pressed = match rng.below(6) {
+                0 => cantus_core::drumfeel::mute_row(project, track, &key, on),
+                1 => cantus_core::drumfeel::solo_row(project, track, &key, on),
+                2 => cantus_core::drumfeel::toggle_heard(project, track, &key),
+                _ => None,
+            };
+            if let Some(c) = pressed {
+                return (0, c);
+            }
             let feel = feel.with_row(row);
             (
                 0,

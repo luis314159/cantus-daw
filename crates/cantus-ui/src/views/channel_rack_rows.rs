@@ -32,8 +32,10 @@ pub(in crate::views::channel_rack) fn hits(
     };
     let tall = row.height / ROW_H;
     let w = s.s(3.0).min(sc.caps.cap(Rect::ZERO, 0).width());
+    let silent = super::super::silent_keys(sc.app, track, sc.axes.get(row.track)); // r48:kits
     for n in &clip.notes {
-        let muted = n.muted || clip.muted || track.muted;
+        let quiet = silent >> (n.pitch & 127) & 1 == 1;
+        let muted = n.muted || clip.muted || track.muted || quiet;
         let ink = if muted { sc.d.note_muted } else { k.note_row };
         let h = s.s(5.0 + 17.0 * n.velocity as f32 / 127.0) * tall;
         clip.timeline_positions(n.start, at);
@@ -162,6 +164,7 @@ pub(in crate::views::channel_rack) fn steps(
         return;
     };
     let pitch = super::super::shown_pitch(sc.app, sc.axes, sc.pattern, &row);
+    let silent = super::super::silent_keys(sc.app, track, sc.axes.get(row.track)); // r48:kits
     for n in &clip.notes {
         if pitch.is_some_and(|p| p != n.pitch) {
             continue;
@@ -175,7 +178,8 @@ pub(in crate::views::channel_rack) fn steps(
                 continue;
             }
             let r = b.snap_rect(sc.cap(ri, step));
-            let muted = n.muted || clip.muted || track.muted;
+            let quiet = silent >> (n.pitch & 127) & 1 == 1;
+            let muted = n.muted || clip.muted || track.muted || quiet;
             let figure = figure(n).filter(|_| sc.caps.full());
             let level = n.velocity as f32 / 127.0;
             lit(b, r, level, muted, figure, ink(step), s);
@@ -533,11 +537,13 @@ pub(in crate::views::channel_rack) fn column(
                 let index = kit.and_then(|k| k.index_of_pitch(axis.pitch(lane)));
                 let pad = index.and_then(|i| kit.and_then(|k| k.pad(i)));
                 look.name = axis.name_ref(lane);
-                look.on = !pad.is_some_and(|p| p.muted);
+                // r48:kits — heard, whichever key silenced it.
+                look.on = !super::super::pad_silent(app, track, axis.pitch(lane));
                 // Its mixer track, where it is not its kit's — or its row is under the
                 // pointer, which is how one is given it.
                 let own = pad.and_then(|x| cantus_core::padout::pad_track(app.project(), track, x));
-                if own != track.strip || hovered {
+                // (A pad of any other kit plays where its kit does: r48:kits.)
+                if pad.is_some() && (own != track.strip || hovered) {
                     let number = own.and_then(|x| app.project().strip_number(x));
                     look.route = Some(number.map_or("M", |n| digits.fmt(n as i64)));
                 }

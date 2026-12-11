@@ -306,9 +306,14 @@ pub(super) fn chosen(
         && match row.kind {
             RowKind::Track => row.lane.is_some() || axis.is_some_and(|a| a.len() != 1),
             RowKind::Pad => {
-                let pitch = axis.map(|a| a.pitch(row.lane.unwrap_or(0)));
-                pitch.and_then(|p| track.instrument.pulsus()?.index_of_pitch(p))
-                    == Some(app.rack.selected_pad)
+                let Some(pitch) = axis.map(|a| a.pitch(row.lane.unwrap_or(0))) else {
+                    return false;
+                };
+                match track.instrument.pulsus() {
+                    Some(k) => k.index_of_pitch(pitch) == Some(app.rack.selected_pad),
+                    // r48:kits — any other kit's: the drum grid's chosen row.
+                    None => app.piano_roll.drum_row == Some((track.id, pitch)),
+                }
             }
         }
 }

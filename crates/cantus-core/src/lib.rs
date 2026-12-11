@@ -16,6 +16,7 @@ pub mod audio_edit; // r36:editor — the audio editor's edits as pure functions
 pub mod audio_time;
 pub mod automation;
 pub mod bus;
+pub mod chord_name; // r48:kits (ADR 0189): what a clip's chords are called
 pub mod clip_gain;
 pub mod clip_lanes;
 pub mod clipboard;

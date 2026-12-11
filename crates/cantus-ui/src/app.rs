@@ -3550,6 +3550,13 @@ impl CantusApp {
         views::tuning::project_replaced(self);
         self.pitch.view.selected.clear();
         self.pitch.view.quantise_to = None;
+        // r48:kits — and what the round's views kept by a track's id: the rack's lanes,
+        // folds and channels shown as steps, the marks of the tracks that went over, the
+        // drum grid's chosen row and the rows shown by hand.
+        self.rack.forget_project();
+        self.arrangement.forget_project();
+        self.piano_roll.drum_row = None;
+        self.piano_roll.extra_rows.clear();
         crate::external_service::project_replaced(self);
         self.groove_preview_project_replaced(); // r46:grooves — the preview stops, «Heard on» forgotten
         self.validate_selection();

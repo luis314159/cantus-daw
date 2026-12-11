@@ -154,8 +154,10 @@ pub struct ChannelRackView {
     lane_last: Option<(usize, u8)>,
     /// The melodic channels shown as steps in place of their notes.
     pub as_steps: std::collections::HashSet<TrackId>,
-    /// The velocity unit's drag, before it is rounded.
+    /// The velocity unit's drag and wheel, before they are rounded.
     velocity_at: f32,
+    /// r48:kits — the notes a stroke's steps are, by channel, from its press to its release.
+    roots: Vec<(TrackId, Pitch)>,
     /// The look the row height was last fitted to.
     rows: look::Rows,
     geometry: Option<RackGeometry>,
@@ -211,6 +213,7 @@ impl Default for ChannelRackView {
             lane_last: None,
             as_steps: Default::default(),
             velocity_at: 0.0,
+            roots: Vec::new(),
             rows: look::Rows::Calm,
             geometry: None,
             scratch: Scratch::default(),
@@ -242,6 +245,19 @@ impl ChannelRackView {
 
     pub fn geometry(&self) -> Option<RackGeometry> {
         self.geometry.clone()
+    }
+
+    /// r48:kits — another project: nothing kept by a track's id stays.
+    pub(crate) fn forget_project(&mut self) {
+        self.rename = None;
+        self.reveal = None;
+        self.folded.clear();
+        self.lanes.clear();
+        self.lane_rects.clear();
+        (self.lane_hover, self.lane_last) = (None, None);
+        self.as_steps.clear();
+        self.paint = None;
+        self.roots.clear();
     }
 
     /// r48:rack — the rows wear another look: a height nobody zoomed takes its own.
@@ -402,10 +418,23 @@ impl Pattern {
     }
 }
 
-fn axis_of(track: &cantus_core::Track, pattern: &Pattern) -> Axis {
+/// The rows of a channel: a kit's pads — Pulsus's and an Exemplar kit's own; and, of what
+/// else is played as a kit (Tympanum, any whose keys the user named), the drum grid's
+/// rows, the ones added by hand with them — or a keyboard.
+// r48:kits (ADR 0189)
+pub fn rows_of(app: &CantusApp, track: &cantus_core::Track, clip: &Clip) -> Axis {
+    let own = track.instrument.pulsus().is_some() || track.score.drum_names.is_empty();
+    if own && !track.instrument.is_chromatic() {
+        return Axis::build(&track.instrument, clip);
+    }
+    Axis::build_for(track, clip, &super::piano_roll::rows_added(app, track.id))
+}
+
+/// [`rows_of`], for what the channel plays in the pattern.
+fn axis_of(app: &CantusApp, track: &cantus_core::Track, pattern: &Pattern) -> Axis {
     match pattern.clip_on(track) {
-        Some(c) => Axis::build(&track.instrument, c),
-        None => Axis::build(&track.instrument, &empty_clip()),
+        Some(clip) => rows_of(app, track, clip),
+        None => rows_of(app, track, &empty_clip()),
     }
 }
 
@@ -447,7 +476,7 @@ fn layout_rows(rows: &mut Vec<RackRow>, app: &CantusApp, axes: &[Axis], top: f32
         }
     };
     for (i, (track, axis)) in app.project().tracks.iter().zip(axes).enumerate() {
-        let pads = !track.instrument.is_chromatic();
+        let pads = axis.pads(); // r48:kits
         let single = !pads || axis.len() == 1;
         let folded = app.rack.folded.contains(&track.id);
         let lane_h = if single { open(track.id, None) } else { 0.0 };
@@ -489,7 +518,12 @@ fn row_pitch(app: &CantusApp, pattern: &Pattern, row: &RackRow) -> Option<Option
     if lane == ANY_PITCH {
         return Some(root_of(app, pattern, track)); // r48:rack
     }
-    Some(Some(axis_of(track, pattern).pitch(lane)))
+    // (The frame's own rows: r48:kits.)
+    let axes = &app.rack.scratch.axes;
+    Some(Some(match axes.get(row.track) {
+        Some(axis) if axes.len() == app.project().tracks.len() => axis.pitch(lane),
+        _ => axis_of(app, track, pattern).pitch(lane),
+    }))
 }
 
 // r48:rack (ADR 0187) — what a melodic channel's row shows.
@@ -499,6 +533,10 @@ fn row_pitch(app: &CantusApp, pattern: &Pattern, row: &RackRow) -> Option<Option
 fn root_of(app: &CantusApp, pattern: &Pattern, track: &cantus_core::Track) -> Option<Pitch> {
     if !app.rack.as_steps.contains(&track.id) || look::of(app).rows != look::Rows::Calm {
         return None;
+    }
+    // r48:kits — while a stroke runs, the note it was pressed on.
+    if let Some((_, p)) = app.rack.roots.iter().find(|(t, _)| *t == track.id) {
+        return Some(*p);
     }
     let clip = pattern.clip_on(track)?;
     paint::is_melodic(clip, pattern)
@@ -515,8 +553,12 @@ fn shown_pitch(app: &CantusApp, axes: &[Axis], pattern: &Pattern, row: &RackRow)
     Some(axes.get(row.track)?.pitch(lane))
 }
 
-/// The audio clip a channel plays in the pattern, if it does.
+/// The audio clip a channel plays in the pattern, if it does — and has no notes there:
+/// those are what its row shows (r48:kits).
 fn audio_on<'a>(pattern: &Pattern, track: &'a cantus_core::Track) -> Option<&'a Clip> {
+    if pattern.clip_on(track).is_some_and(|c| !c.notes.is_empty()) {
+        return None;
+    }
     let end = pattern.start + pattern.window();
     let plays =
         |c: &&Clip| c.audio.is_some() && c.lane == 0 && c.start < end && c.end() > pattern.start;
@@ -599,6 +641,7 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         sc.axes_key = None;
         sc.counts.1.clear();
         sc.span.1.clear();
+        sc.kits.clear(); // r48:kits — "2 of 8"
     }
     let Some((sel_track, sel_clip)) = app.selected_track.zip(app.selected_clip) else {
         empty(ui, "clip.none_selected", &s);
@@ -643,7 +686,8 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
     let mut scratch = std::mem::take(&mut app.rack.scratch);
     refresh_axes(app, &pattern, &mut scratch);
     let n_rows = count_rows(app, &scratch.axes);
-    navigate(app, ui, &f, pattern, n_rows);
+    let lanes = lanes_height(app, &scratch.axes);
+    navigate(app, ui, &f, pattern, (n_rows, lanes));
 
     let mut geo = app.rack.geometry.take().unwrap_or(RackGeometry {
         grid_left: 0.0,
@@ -758,7 +802,20 @@ pub fn show(app: &mut CantusApp, ui: &mut egui::Ui) {
         }
     }
     app.rack.scratch = scratch;
-    channels(app, ui, &f, &geo, pattern, &s);
+    if calm {
+        // r48:kits — a row scrolled under the head is the head's there: neither its hand
+        // nor its knobs reach over it.
+        let seen = f.channels.intersect(ui.clip_rect());
+        let mut under = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(f.channels)
+                .id_salt("rack-channels"),
+        );
+        under.set_clip_rect(seen);
+        channels(app, &mut under, &f, &geo, pattern, &s);
+    } else {
+        channels(app, ui, &f, &geo, pattern, &s);
+    }
     foot(app, ui, &f, &geo, &s);
     if calm {
         lane::show(app, ui, &f, &geo, pattern, &s); // r48:rack
@@ -844,7 +901,13 @@ fn foot(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, geo: &RackGeometry, s
 }
 
 /// The wheel, the middle button and the two bars.
-fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern, n_rows: usize) {
+fn navigate(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    f: &Frame,
+    pattern: Pattern,
+    (n_rows, lanes): (usize, f32),
+) {
     let area = Rect::from_min_max(pos2(f.channels.left(), f.header.top()), f.grid.max);
     let over = ui.rect_contains_pointer(area);
     let pointer = ui.input(|i| i.pointer.hover_pos());
@@ -852,7 +915,7 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
     // into stripes cannot be read); the scroll bar pages through the rest.
     let two_bars = (2 * app.project().time_signature.ticks_per_bar().0 / pattern.step.0.max(1))
         .max(1) as usize;
-    let lanes = lanes_height(app); // r48:rack
+
     let calm = look::of(app).rows == look::Rows::Calm;
     let v = &mut app.rack;
     // r48:rack — the calm rows: as many whole bars as stand at the board's step or wider.
@@ -980,15 +1043,28 @@ fn navigate(app: &mut CantusApp, ui: &mut egui::Ui, f: &Frame, pattern: Pattern,
         .clamp(0.0, (content + v.row_h - f.grid.height()).max(0.0));
 }
 
-/// How much the open lanes add to the rows (those under a folded kit do not show).
+/// How much the open lanes add to the rows: those of rows that are there (not under a
+/// folded kit, nor of a pad or a channel that is gone).
 // r48:rack
-fn lanes_height(app: &CantusApp) -> f32 {
+fn lanes_height(app: &CantusApp, axes: &[Axis]) -> f32 {
     if look::of(app).rows != look::Rows::Calm {
         return 0.0;
     }
-    let shown = |of: &lane::Of| match of.1 {
-        None => app.project().track(of.0).is_some(),
-        Some(_) => !app.rack.folded.contains(&of.0) && app.project().track(of.0).is_some(),
+    let tracks = &app.project().tracks;
+    let shown = |(id, pitch): &lane::Of| {
+        let at = tracks.iter().position(|t| t.id == *id);
+        let Some(axis) = at.and_then(|i| axes.get(i)) else {
+            return false;
+        };
+        let single = !axis.pads() || axis.len() == 1;
+        match pitch {
+            None => single,
+            Some(p) => {
+                !single
+                    && !app.rack.folded.contains(id)
+                    && (0..axis.len()).any(|l| axis.pitch(l) == *p)
+            }
+        }
     };
     let n = app.rack.lanes.iter().filter(|(of, _)| shown(of)).count();
     n as f32 * Style::current().s(lane::H)
@@ -1001,7 +1077,7 @@ fn count_rows(app: &CantusApp, axes: &[Axis]) -> usize {
         .iter()
         .zip(axes)
         .map(|(t, axis)| {
-            if t.instrument.is_chromatic() || axis.len() == 1 || app.rack.folded.contains(&t.id) {
+            if !axis.pads() || axis.len() == 1 || app.rack.folded.contains(&t.id) {
                 1
             } else {
                 1 + axis.len()
@@ -1019,7 +1095,11 @@ fn refresh_axes(app: &CantusApp, pattern: &Pattern, scratch: &mut Scratch) {
         pattern.start.0,
         pattern.step.0,
         pattern.count,
-        p.tracks.first().map_or(0, |t| t.id.0) ^ p.tracks.len() as u64,
+        // (And the rows shown by hand in the drum grid: r48:kits.)
+        app.piano_roll.extra_rows.iter().fold(
+            p.tracks.first().map_or(0, |t| t.id.0) ^ p.tracks.len() as u64,
+            |h, (t, k)| h.wrapping_mul(131) ^ t.0 << 8 ^ u64::from(*k),
+        ),
     );
     if scratch.axes_key == Some(key) && scratch.axes.len() == p.tracks.len() {
         return;
@@ -1027,7 +1107,7 @@ fn refresh_axes(app: &CantusApp, pattern: &Pattern, scratch: &mut Scratch) {
     scratch.axes.clear();
     scratch
         .axes
-        .extend(p.tracks.iter().map(|t| axis_of(t, pattern)));
+        .extend(p.tracks.iter().map(|t| axis_of(app, t, pattern)));
     scratch.axes_key = Some(key);
 }
 
@@ -1105,13 +1185,15 @@ fn channels(
                             pad.and_then(|x| cantus_core::padout::pad_track(a.project(), track, x));
                         paint::RowLook {
                             name: axis.name_ref(lane),
-                            route: Some(match on.and_then(|s| a.project().strip_number(s)) {
-                                Some(n) => digits.fmt(n as i64),
-                                None => "M",
+                            // r48:kits — a pad with a mixer track of its own (Pulsus's).
+                            route: pad.map(|_| {
+                                match on.and_then(|s| a.project().strip_number(s)) {
+                                    Some(n) => digits.fmt(n as i64),
+                                    None => "M",
+                                }
                             }),
-                            on: !pad.is_some_and(|p| p.muted),
-                            selected: a.selected_track == Some(track.id)
-                                && index == Some(a.rack.selected_pad),
+                            on: !pad_silent(a, track, axis.pitch(lane)),
+                            selected: calm::chosen(a, track, row, Some(axis)),
                             hue,
                             button_hovered: hovered,
                             kit: None,
@@ -1503,31 +1585,39 @@ fn pad_controls(
     else {
         return;
     };
-    let Some((i, p)) = app.project().track(id).and_then(|t| {
-        let k = t.instrument.pulsus()?;
-        let i = k.index_of_pitch(pitch)?;
-        Some((i, k.pad(i)?.clone()))
-    }) else {
-        return;
-    };
+    // r48:kits (ADR 0189) — every kit's: the lamp is the row's M (a Pulsus pad's own
+    // mute), a click makes it heard or silent; the right button is its S.
     let led = ui.interact(
         Rect::from_center_size(rr.led, vec2(16.0, 16.0)),
-        ui.id().with(("rack-pad-led", id.0, i)),
+        ui.id().with(("rack-pad-led", id.0, pitch)),
         Sense::click(),
     );
     if led.hovered() {
-        hint::set_text(ui.ctx(), chrome::word("pad.mute"), "", Caps::NONE);
+        hint::set_text(ui.ctx(), chrome::word("rack_look.lamp.tip"), "", Caps::NONE);
     }
-    if led.clicked() {
-        set_pad(
-            app,
-            id,
-            i,
-            PadField::Mute,
-            if p.muted { 0.0 } else { 1.0 },
-            None,
-        );
+    use cantus_core::drumfeel;
+    let cmd = if led.clicked() {
+        drumfeel::toggle_heard(app.project(), id, &[pitch])
+    } else if led.secondary_clicked() {
+        let on = !drumfeel::row_state(app.project(), id, &[pitch]).soloed;
+        drumfeel::solo_row(app.project(), id, &[pitch], on)
+    } else {
+        None
+    };
+    if let Some(cmd) = cmd {
+        app.exec(cmd);
     }
+    let own = app.project().track(id).and_then(|t| {
+        let k = t.instrument.pulsus()?;
+        let i = k.index_of_pitch(pitch)?;
+        Some((i, k.pad(i)?.clone()))
+    });
+    // A pad of a kit that is not Pulsus has no pan, level or mixer track of its own here:
+    // none are drawn. Its key plays it.
+    let Some((i, p)) = own else {
+        pad_key(app, ui, rr, (id, pitch), pattern, laned, None);
+        return;
+    };
     let mut pan = p.pan;
     let r = row_knob(
         ui,
@@ -1603,29 +1693,79 @@ fn pad_controls(
         }
         return;
     }
+    if pad_key(app, ui, rr, (id, pitch), pattern, laned, Some(i)) {
+        app.rack.rename = Some((id, i, p.name.clone()));
+    }
+}
+
+/// A pad's key: a click chooses it — its row in the drum grid too — and plays it (the
+/// strip from the key to the steps only chooses), Alt+click opens its lane. `pad`: a Pulsus
+/// pad's place in its kit. Returns a double click, which renames one.
+// r48:kits
+fn pad_key(
+    app: &mut CantusApp,
+    ui: &mut egui::Ui,
+    rr: &paint::RowRects,
+    (id, pitch): (TrackId, Pitch),
+    pattern: Pattern,
+    laned: Option<lane::Of>,
+    pad: Option<usize>,
+) -> bool {
     let button = ui.interact(
         rr.button.union(rr.selector),
-        ui.id().with(("rack-pad-button", id.0, i)),
+        ui.id().with(("rack-pad-button", id.0, pitch)),
         Sense::click(),
     );
     if button.hovered() {
-        hint::set_text(ui.ctx(), chrome::word("rack.pad_tip"), "", Caps::NONE);
+        let tip = match pad {
+            Some(_) => "rack.pad_tip",
+            None => "rack_look.pad.tip",
+        };
+        hint::set_text(ui.ctx(), chrome::word(tip), "", Caps::NONE);
     }
     // r48:rack — the pad's lane.
     if let Some(of) = laned {
         let hovered = ui.rect_contains_pointer(rr.button);
         if lane::opener(app, ui, rr.button, of, hovered, &Style::current()) {
-            return;
+            return false;
         }
     }
     if let Some(of) = laned.filter(|_| button.clicked() && ui.input(|i| i.modifiers.alt)) {
         lane::toggle(app, of);
     } else if button.clicked() {
-        focus_track(app, id, pattern, i);
+        focus_track(app, id, pattern, pad.unwrap_or(app.rack.selected_pad));
+        app.piano_roll.drum_row = Some((id, pitch));
+        let on_key = button
+            .interact_pointer_pos()
+            .is_some_and(|p| rr.button.contains(p));
+        if on_key {
+            app.audition(id, pitch);
+        }
     }
-    if button.double_clicked() {
-        app.rack.rename = Some((id, i, p.name.clone()));
+    button.double_clicked()
+}
+
+/// Whether a kit's pad is silent: muted, or out of another pad's solo (ADR 0189).
+fn pad_silent(app: &CantusApp, track: &cantus_core::Track, pitch: Pitch) -> bool {
+    use cantus_core::drumfeel;
+    let feel = drumfeel::feel_of(app.project(), track.id);
+    // (The rack's rows are a kit's: nothing to ask of the instrument.)
+    let silent = feel.map_or(0, |f| f.silent_keys());
+    drumfeel::row_state_of(track, feel, silent, &[pitch]).silent
+}
+
+/// The keys of a channel its kit's rows keep silent, a bit a key; none of a channel that
+/// is not a kit.
+fn silent_keys(app: &CantusApp, track: &cantus_core::Track, axis: Option<&Axis>) -> u128 {
+    if !axis.is_some_and(Axis::pads) {
+        return 0;
     }
+    let pads = track.instrument.pulsus().map_or(0, |k| {
+        let muted = k.pads.iter().filter(|p| p.muted);
+        muted.fold(0u128, |m, p| m | 1 << (p.pitch & 127))
+    });
+    let feel = cantus_core::drumfeel::feel_of(app.project(), track.id);
+    pads | feel.map_or(0, |f| f.silent_keys())
 }
 
 /// The toolbar: ▸, the clip and the bars the rack is editing, the grid, the velocity a
@@ -1978,7 +2118,9 @@ fn interact(
     // Alt + wheel over a step: velocity. The same gesture as the piano roll's, because it
     // is the same edit.
     if alt_wheel != 0.0 && resp.hovered() {
-        if let Some((row, step)) = resp.hover_pos().and_then(cell_at) {
+        // (Over a channel's notes there is no step: r48:kits.)
+        let at = resp.hover_pos().filter(|p| !preview_at(app, *p));
+        if let Some((row, step)) = at.and_then(cell_at) {
             let delta = (alt_wheel / 10.0).round().clamp(-16.0, 16.0) as i32;
             if delta != 0 {
                 if let Some((track, clip, ids)) = step_notes(app, geo, &pattern, row, step) {
@@ -2026,6 +2168,16 @@ fn interact(
         let on = !mods.command && !resp.dragged_by(PointerButton::Secondary);
         app.rack.stroke += 1;
         app.rack.paint = Some((on, None));
+        // r48:kits — a channel's steps are the note they were at the press, until the
+        // release: rubbing out the last of them does not go on to the next one up.
+        app.rack.roots.clear();
+        let roots: Vec<(TrackId, Pitch)> = app
+            .project()
+            .tracks
+            .iter()
+            .filter_map(|t| Some((t.id, root_of(app, &pattern, t)?)))
+            .collect();
+        app.rack.roots = roots;
     }
     if resp.dragged() {
         if let Some(pos) = resp.interact_pointer_pos().filter(|p| !preview_at(app, *p)) {
@@ -2040,6 +2192,9 @@ fn interact(
     if resp.drag_stopped() {
         app.rack.paint = None;
         app.end_gesture();
+    }
+    if !resp.dragged() && !app.rack.roots.is_empty() {
+        app.rack.roots.clear(); // r48:kits
     }
 }
 
