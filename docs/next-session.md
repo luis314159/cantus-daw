@@ -1,116 +1,99 @@
-# Prompt para la próxima sesión (ronda 47)
+# Prompt para la próxima sesión (ronda 49)
 
-*Escrito el 2026-12-09, al publicar el beta.22. La ronda 46 está en master y salió como
-**0.1.0-beta.22** (etiqueta `v0.1.0-beta.22` en cantus-daw, `098bb730`), con las respuestas del
-dueño aplicadas. La ronda 47 ya empezó en la sesión cantus-33 (`r47/integration`): este prompt
-es para quien la retome. La ronda 46 trajo:*
+*Escrito el 2026-12-13, al publicar el beta.23. Las rondas 47 y 48 están en master y salieron
+juntas como **0.1.0-beta.23** (etiqueta `v0.1.0-beta.23` en cantus-daw, `04f6d06d9`; corrida
+48938985503, verde en los tres sistemas). La ronda 48 trajo el diseño aprobado del dueño en
+código (mixer, mandos, arreglo, rack de canales, rejilla de batería, cada aspecto anterior como
+ajuste) y la probabilidad, repetición, paneo y tono fino de cada nota (ADRs 0184–0189,
+esquema 104). Su cuenta: `docs/round48/integration.md`.*
 
-- *el pozo de entrada del mixer: la entrada en el inspector, un menú agrupado, el pozo en cada
-  canal como ajuste, la toma antes o después de los efectos y un desfase de ±100 ms por canal,
-  probado con drivers reales (WASAPI y ASIO por FlexASIO);*
-- *una biblioteca propia de 448 grooves de batería en 25 estilos (CC0), el panel Grooves y los
-  grooves guardados;*
-- *la batería por pieza y por secciones: bloques de canción con Variar y Fill cada 4/8;*
-- *Clip de la selección y Crear… riser, con seis generadores que recuerdan su fuente.*
+Lee primero `CLAUDE.md`, `docs/STATUS.md` («The next session: what round 48 left»),
+`docs/BACKLOG-excellence.md` §6o (puntos 57 y 63) y las memorias `feedback-plugin-personality`,
+`feedback-design-first`, `feedback-desk-restraint`, `feedback-configurable-looks` y
+`desk-redesign-boards` (cómo se llevó la ronda 48 del diseño al código).
 
-*El dueño delega las decisiones con el criterio de la excelencia
-(`decision-owner-delegates-excellence`). Copia el bloque de abajo tal cual en una sesión nueva de
-Claude Code abierta en `F:\projects\cantus`.*
+## 1. La ronda 49: cada instrumento y plugin con una cara propia (BACKLOG §6o, punto 63)
 
----
+El dueño lo pidió el 2026-12-08 y otra vez el 2026-12-11: *«dale más personalidad a cada
+instrumento digital y plugin… así como los de FL Studio, FabFilter, que cada instrumento y
+plugin se ven super originales y únicos con un diseño distinto»*. La ronda 32 (ADR 0074) ya dio
+a cada unidad su piel: colores, material y una pantalla característica. Lo que pide ahora va más
+lejos: **cada unidad con su propia composición y sus propios controles, que ninguna comparta
+silueta con otra**. FL (Sytrus, Harmor, Gross Beat, Vocodex, Fruity Love Philter, Fruity
+Limiter) y la familia de FabFilter son la referencia; Arturia y u-he para los instrumentos.
 
-Lee primero:
+**Primero diseño, después código** (memoria `feedback-design-first`). Es el mismo proceso que la
+ronda 48 siguió con la mesa:
 
-- `CLAUDE.md`, con sus reglas, y `docs/MODELLING.md` antes de modelar o juzgar un instrumento;
-- `docs/STATUS.md`: la cabecera, «The next session: what round 46 left» y la sección de la
-  ronda 46;
-- `docs/round46/integration.md` (quién hizo qué, la revisión de media ronda, los drivers
-  reales, las suites y el disco) y los informes de los constructores en `docs/round46/`;
-- `docs/RELEASING.md` (L1–L12) antes de cualquier release;
-- la memoria: round-46, feedback-questions-as-html, feedback-configurable-looks,
-  decision-cymbals-new-plan, feedback-no-quarantine-without-cause,
-  machine-f-drive-build-quirks, feedback-work-standards-r36, feedback-no-leftovers,
-  feedback-review-cost.
+1. **Tres pilotos, muy distintos entre sí:** **Tympanum** (batería modelada), **Fragor** (la
+   pedalera) y **Concentus** (el chorus BBD). Antes de dibujar, fotos «antes» de los tres
+   (`cargo run -p cantus-ui --example shoot`) en Calma, Noche y Papel.
+2. **Dos direcciones por piloto**, dibujadas en Penpot (local, Docker en WSL; si su servidor MCP
+   no conecta, pide al dueño que lo arranque). Cada una con su idea de arte (material, color,
+   forma del control principal, tipografía de acento, cómo se ve su pantalla viva), en su
+   tamaño real, al lado de la unidad de FL o FabFilter equivalente a la misma escala.
+3. **Una página HTML local con las preguntas** (memoria `feedback-questions-as-html`): para
+   cada piloto, *Hoy / Se implementaría / Recomiendo*, imágenes, radios, mi elección marcada y
+   un botón para copiar las respuestas. El dueño elige; nada se programa antes.
+4. **Con su aprobación, el código:** cada cara como hoja de estilo de la unidad (`kit::skin`,
+   ADR 0074), no pintura suelta; la regla de la familia sigue (unidades etiqueta/valor, nada que
+   se encime, redimensionable, teclado y lector de pantalla, el mismo menú de parámetro —
+   *Modular…*, aprender MIDI, automatización— en cada control). La cara de antes queda como
+   ajuste (memoria `feedback-configurable-looks`). Las versiones CLAP/VST3 exportadas llevan la
+   misma cara.
+5. **Hecho cuando:** cada piloto está fotografiado en los tres temas a 100 % y 200 %, comparado
+   con su lámina aprobada (lo que difiera, a propósito y con motivo), el presupuesto de cuadro
+   aguanta con tres editores abiertos, el comprobador de pantallas (ADR 0175) no encuentra nada
+   bajo 4.5:1, cortado ni encimado, y hay una prueba de extremo a extremo que abre cada cara por
+   donde la abre el usuario.
+6. **Después**, el resto de unidades por grupos de tres o cuatro, cada grupo con su página de
+   preguntas, mientras quede ronda.
 
-Busca la excelencia (Colosenses 3:23). Escríbeme en español.
+Una ADR para la decisión (el siguiente número libre en `docs/adr/`). Rondas pequeñas: los tres
+pilotos primero; la revisión del árbol integrado a mitad de ronda.
 
-## 1. Primero: lo que dejó el beta.22
+## 2. Antes del beta.24: el trabajo de macOS en GitHub
 
-- **Las respuestas del dueño** a la página de la ronda 46 ya están en master
-  (`docs/round46/owner-answers.md`): «Grooves» para la biblioteca y «Swing» para el feel, el
-  título «Crear…», y los clips creados donde suena la selección empiezan silenciados.
-- **Sus pruebas** están en `docs/beta-checklist.md`: las cuatro secciones *Ronda 46* y la
-  actualización dentro de la app de beta.21 a beta.22 (L9). Son suyas; no las marques tú.
-- **La autorización para publicar** cubrió el beta.22, no los siguientes. No toques master,
-  etiquetas ni el repositorio público sin que el dueño lo pida.
-- El submenú *Ver ▸ Paneles ▸* de la barra de macOS compiló por primera vez en el ensayo del
-  beta.22; nadie lo ha abierto en una Mac real.
-- **Para el próximo release:** en el beta.22, el trabajo de macOS tardó 327 de los 360 minutos
-  que permite GitHub, y el de Linux 280. Parte también sus suites, como ya se partió la de
-  Windows (`test` y `test-ui`), o reutiliza el resultado del ensayo en la corrida etiquetada
-  (`docs/RELEASING.md`, «How the suite runs» 1 y 2).
+En la corrida etiquetada del beta.23, el trabajo de macOS tardó **338 de los 360 minutos** que
+permite GitHub (342 en el ensayo): su suite (~203 min), la imagen de disco (~64) y los plug-ins
+(~64) van uno tras otro; Linux tardó 288. Divídelo como se dividió el de Windows (`4fdba1f42`:
+pruebas en un trabajo, empaquetado en otro), o reutiliza el resultado del ensayo en la corrida
+etiquetada (`docs/RELEASING.md`, «How the suite runs» 1 y 2; BACKLOG §8). Con una prueba en
+xtask que sostenga la división, como la de Windows.
 
-## 2. La ronda 47: tres frentes, en este orden
+## 3. Pendientes chicos de la ronda 48
 
-1. **Tantas inserciones como necesite un canal** (BACKLOG §6l, punto 56). El dueño preguntó
-   cuántas admite un canal: hoy son 10 fijas (`MAX_INSERTS`), y FL añade huecos según se
-   llenan. Muestra los huecos usados más uno vacío que crece, sin límite fijo en el modelo.
-   Usa el espacio que se libera en la fila de entrada: el nombre del canal de la interfaz, una
-   palabra en la toma (antes o después de los efectos) y una etiqueta en el reloj. El dueño
-   preguntó si esa fila «busca la excelencia»: todavía no, por esas cuatro cosas.
-2. **El grabador en el canal** (BACKLOG §6m, punto 48): un efecto que graba lo que llega a su
-   ranura y deja pasar el sonido intacto (prueba nula al bit), siempre escuchando los últimos
-   minutos, con su forma de onda, recorte, normalizar y un *Crear…* del punto 47.
-3. **Las herramientas del baterista** (BACKLOG §6n, punto 52): flam, drag, roll y ruff como
-   técnicas del perfil de batería, repetición de nota, humanizar y swing por fila, y un carril
-   de apertura del hi-hat. Maqueta primero lo que se vea y espera el visto bueno del dueño.
+- **Los nombres en la mezcladora compacta:** cuando el escritorio es bajo, cada canal muestra
+  solo su número (como la lámina aprobada; antes el nombre subía por el canal). Recomendado
+  mostrar el nombre donde quepa. **Pregunta al dueño antes de cambiarlo.**
+- **Las cuerdas graves de la guitarra de nylon** suenan oscuras (BACKLOG §8): después del oído
+  del dueño sobre la guitarra actual, nunca antes.
+- `docs/round48/integration.md`, *Left*: las filas de Apariencia que no son mosaicos a
+  960 × 600 y 200 %, la tecla *Tresillo* que sobresale 8 pt, la herramienta encendida de los
+  carriles, los cuerpos de clip de Papel muy juntos (díselo al dueño con una imagen).
 
-Y algo pequeño que dejó la ronda 46: **la entrada y el desfase por MCP**. `set_track` cambia
-ganancia, paneo, mute y solo, pero no la entrada de un canal ni su desfase.
+## 4. Lo que no se toca
 
-Los puntos 53 y 54 (Tap2Find, el baterista que acompaña) quedan para después.
+- **Los platillos de Tympanum** (`research/cymbals-model7/next-plan.md`): no los afines con el
+  método viejo y no le pidas al dueño que grabe nada.
+- **La revancha a ciegas contra FL:** espera las capturas del dueño.
+- **Las casillas de `docs/beta-checklist.md`** son del dueño: nunca las marques.
+- **Publicar:** la autorización cubrió el beta.23. Un beta.24, una etiqueta, el repositorio
+  público o una unión a master necesitan su palabra.
 
-**No toques en esta ronda:**
+## 5. Cómo se trabaja en esta máquina (lo aprendido en las rondas 47 y 48)
 
-- **Los platillos de Tympanum.** Siguen el plan de `research/cymbals-model7/next-plan.md`
-  (memoria `decision-cymbals-new-plan`). No los afines con el método viejo y no le pidas al
-  dueño que grabe nada.
-- **La revancha a ciegas contra FL** (pulido, punto 8). Espera las capturas del dueño a una
-  escala conocida.
-
-**Cómo trabajar con el dueño:**
-
-- Sus preguntas y preferencias van en una página HTML local con imágenes nítidas, dibujadas
-  grandes y nunca ampliadas. Cada pregunta dice «Hoy», «Se implementaría» y «Recomiendo», y la
-  página termina con un botón que copia sus respuestas.
-- No le preguntes de Tympanum en esas páginas.
-
-## 3. El disco y la máquina
-
-- Otras sesiones comparten la máquina (fabrum, ventia y otras de Cantus):
-  - antes de una suite, pregunta a **todas** (L11.6) y espera su respuesta;
-  - corre la suite de Windows paquete por paquete (`SUITE_PER_PACKAGE=1`, y cantus-ui por
-    lotes); en la ronda 46 tardó unas 2 h 10 min en C:.
-- Pon los `target/` de los constructores en C: con `target-dir` en su `.cargo/config.toml`
-  sin versionar, y bórralos al mergear.
-- Antes de cada suite:
-  - `df -h /c /f`;
-  - borra solo los **ejecutables** de prueba viejos dentro de WSL
-    (`find ~/cantus-ci/target/debug/deps -maxdepth 1 -type f -executable -delete`). Un patrón
-    por nombre borra también los `.rlib` y obliga a compilar todo de nuevo.
-- `tools/wsl/guarded.sh <rama> clippy` corre `fmt --check` primero. En Windows `cargo fmt
-  --all` no corre (os error 206): pasa `rustfmt --edition 2021 --check` por **todos** los
-  archivos `.rs` que la ronda añadió o cambió (`git diff --name-only --diff-filter=AM
-  <base>..HEAD -- '*.rs'`), los `lib.rs` incluidos. En la ronda 46 los merges dejaron tres
-  `lib.rs` desordenados.
-- Una falla intermitente se persigue el mismo día (L12): ninguna cuarentena con la causa
-  desconocida.
-- No se tocan:
-  - `F:\projects\video-work`. El dueño: «No borres los videos! aun no los subo».
-  - `F:\projects\daw-r42\integration`;
-  - las carpetas `listen` y `downloads`.
-- La ronda 46 ya está en master: sus constructores no tienen worktree. Del integrador quedan
-  `F:\projects\daw-r46\integration` y su `targets/`; bórralos cuando la ronda 47 tenga su
-  propio worktree de integración. Las carpetas `downloads` se conservan.
-- Empieza la ronda 47 desde master (`git worktree add -b r47/contract ../daw-r47/integration
-  master`), no desde `r46/integration`.
+- **Una compilación de cargo a la vez:** `export CANTUS_SLOTS=1; nice -n 15 bash
+  tools/build/slot.sh cargo …`, con 2 jobs. La RAM es el límite. Para si quedan menos de 10 GB
+  libres en C: o 8 GB en F:.
+- **Un `target-dir` por worktree**, nunca compartido (`docs/DEVELOPING.md` §4).
+- **La suite completa:** `tools/test/suite-windows.sh` con `SUITE_PER_PACKAGE=1` y
+  `CARGO_TARGET_DIR` puesto; Linux con `tools/wsl/guarded.sh` y `CANTUS_PER_PACKAGE=1`. Antes de
+  una suite, pregunta a cada sesión viva (L11.6).
+- **`cargo fmt --all` falla en Windows** (os error 206): rustfmt archivo por archivo, y el
+  chequeo de formato de verdad en WSL.
+- **Nunca toques** `F:\projects\video-work`, `F:\projects\daw-r42\integration`, las carpetas
+  `listen` y `downloads`, ni los archivos sin seguimiento del dueño en `F:\projects\cantus`.
+- **Disco:** los worktrees de las rondas 47 y 48 (`C:\projects\daw-r47\*`,
+  `C:\projects\daw-r48\*`, `F:\projects\daw-r47\integration`) ya están unidos a master y pueden
+  irse si el dueño lo aprueba. El disco de WSL (150 GB en F:, 88 con datos) lo compacta el dueño.
