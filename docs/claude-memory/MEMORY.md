@@ -103,4 +103,5 @@
 - [Desk redesign boards](desk-redesign-boards.md) — owner 2026-12-09: mixer/arrangement/rack, knobs first; six Penpot «03 Desk» boards approved to draw; audit in design\desk-audit; 2026-12-10 v2 approved whole, Track colour 10 %, compact knob Ø20, kit headers fixed amber; design approved, code next round
 - [Decision: the road to an orchestra](decision-orchestra-order.md) — owner 2026-12-09: Arcus sections → winds study → sax first → woodwinds → brass → orchestra layer; judge before model
 - [Decision: publish beta.22](decision-r46-publish-beta22.md) — owner 2026-12-08: round 46 to master + publish beta.22 — DONE 2026-12-09; authorisation was this release only
-- [Round 48: the desk and drum grid in code](round-48.md) — started 2026-12-10 (cantus-33); r47 merged to private master 1bd9f7ad7; builders desk + drum first, then arrange + rack
+- [Round 48: the desk and drum grid in code](round-48.md) — rounds 47+48 PUBLISHED as beta.23 2026-12-12; Win 9 622 + Linux 9 587; next proposed = §6o item 63 unit faces (design first)
+- [Decision: publish beta.23](decision-r48-publish-beta23.md) — owner 2026-12-11 «Dale» + «Publicalo» — DONE 2026-12-12 (tag public 04f6d06d9, run 48938985503); this release only

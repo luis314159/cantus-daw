@@ -1,6 +1,6 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-11 (**round 48 is on master**, merged from `r48/integration` at the owner's word of 2026-12-11, not published. The owner's approved design in code — the mixer, the knobs, the arrangement, the channel rack and the drum grid — and a step's chance, repeat, pan and fine pitch; schema 104, ADRs 0184–0189, 111 MCP tools. The last release is beta.22.)
+**Updated:** 2026-12-11 (**round 48 is on master and published as 0.1.0-beta.23**, with round 47: tag `v0.1.0-beta.23` on the public `04f6d06d9`, release run 48938985503 green on the three systems, 143 assets, 2026-12-12 11:44Z. The owner's approved design in code — the mixer, the knobs, the arrangement, the channel rack and the drum grid — and a step's chance, repeat, pan and fine pitch; schema 104, ADRs 0184–0189, 111 MCP tools.)
 
 **Windows:** 9 622 pass, 9 fail, 238 ignored on `1b84312c1` (2026-12-11), package by package with cantus-ui in batches of 20: every package but cantus-ui 6 093 / 0 / 176, cantus-ui 3 529 / 9 / 62. The nine, of six causes (`docs/round48/integration.md`), are fixed in `b36807865`, their binaries green. Workspace clippy `--all-targets -D warnings` clean.
 **Linux (WSL):** 9 587 pass, 2 fail, 240 ignored on `54b9ed0c5` (2026-12-11), package by package; workspace clippy `-D warnings`, the format check and the plug-ins without their editor clean. The two: `agent_tools` met the MCP server's rate limit on every run (Linux is faster) and waits when told now (`0207a6568`, green on both); `crash_recovery`'s autosave fell behind its bound once, with another session building beside it, and passed 15 runs alone (the autosave 89–1 085 ms behind, the bound about 1 330).
@@ -9,15 +9,18 @@ Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
 ## The next session: what round 48 left
 
-Round 48 is on master, unpublished (merged from `r48/integration`, worktree
-`F:\projects\daw-r47\integration`). The account is `docs/round48/integration.md`; the
+Round 48 is on master and out as **0.1.0-beta.23** (with round 47; merged from
+`r48/integration`, worktree `F:\projects\daw-r47\integration`). The account is `docs/round48/integration.md`; the
 builders' reports and pictures are beside it.
 
-1. **A beta.23 needs the owner's word to publish** (the word of 2026-12-11 covered merging
-   round 48 to the private master and preparing the release). Before a release, `docs/RELEASING.md` and a green rehearsal of the same code. Still
-   open from beta.22: macOS's job took 327 of the 360 minutes GitHub allows and Linux's 280; this
-   round adds about 170 tests (split their suites, or reuse the rehearsal's result in the tagged
-   run; BACKLOG §8).
+1. **Beta.23 is out** (2026-12-12; `docs/releases/v0.1.0-beta.23.preflight.md`): one rehearsal
+   (48893874663), green; the tagged run 48938985503 green. The publishing authorisation covered
+   beta.23 only.
+   - **First for the next release:** macOS's whole job took 342 of the 360 minutes GitHub allows
+     in the rehearsal and 338 in the tagged run (its suite, disk image and plug-ins one after
+     another); Linux's 288. Split the Mac job, or reuse the rehearsal's result in the tagged run
+     (RELEASING, "How the suite runs" 1 and 2; BACKLOG §8), before beta.24.
+   - The owner's in-app update beta.22 → beta.23 on Windows (`docs/beta-checklist.md`).
 2. **The owner's checks:** his ear on the new nylon guitar (*Paper Lanterns*); the *Ronda 48* and
    *Ronda 47* sections of `docs/beta-checklist.md` (never ticked by an agent); whether a short
    Compact desk should show the strips' names.
