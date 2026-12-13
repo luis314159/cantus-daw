@@ -20,3 +20,5 @@ On 2026-12-10 the owner said *"Procede como recomiendas"*: round 47 was merged t
 **Why:** the design-first rule ([[feedback-design-first]]): [[desk-redesign-boards]] and [[decision-drum-grid-a]] are approved.
 
 **How to apply:** a beta.23 still needs the owner's word; the merge authorisation of 2026-12-10 covered round 47 only.
+
+**Closed 2026-12-13:** public master 2920e8f13 (site on beta.23); docs/next-session.md = round 49 (unit faces, pilots Tympanum/Fragor/Concentus, design first; Mac release job split before beta.24). Worktrees of r47/r48 can go with the owner's OK.
