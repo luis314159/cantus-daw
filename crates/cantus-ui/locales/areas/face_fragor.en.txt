@@ -1,1 +1,6 @@
 # fragor's new face (round 49, ADR 0190): its builder's file
+face.fragor.new = Amp head
+face.fragor.panel = Panel
+face.fragor.brass = Brass
+face.fragor.nickel = Nickel
+face.fragor.ends = In and Out units beside the pedals

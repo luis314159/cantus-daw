@@ -1,1 +1,6 @@
 # La cara nueva de fragor (ronda 49, ADR 0190): archivo de su constructor
+face.fragor.new = Cabezal
+face.fragor.panel = Panel
+face.fragor.brass = Latón
+face.fragor.nickel = Níquel
+face.fragor.ends = Entrada y salida junto a los pedales

@@ -3,10 +3,11 @@
 //! longest), their bucket-brigade beads and the playhead, and Mix as the hub — with the
 //! correlation arc down the dial's right flank.
 
-use super::super::super::controls::{Cell, OwnFace};
+use super::super::super::controls::{self, Cell};
 use super::super::super::host::FxHost;
 use super::super::super::{frame, modfx};
 use super::{Map, Pal, Words};
+use crate::kit::cell::{CellLook, Control};
 use crate::kit::color::{mix, with_alpha};
 use crate::kit::knob::KnobLook;
 use crate::kit::skin::Weight;
@@ -436,15 +437,19 @@ fn hub(
     let rect = Rect::from_center_size(m.p(CX, CY), Vec2::splat(HUB * m.k));
     st.wheel.hits.mix = rect;
     let name = frame::tr(info.label_key);
-    let paint =
-        |b: &mut Brush, rect: Rect, s: &Style, state: State, text: &str, look: &KnobLook<'_>| {
-            hub_face(b, rect, s, state, text, look, m, pal, name);
-        };
+    // Round 49's one hook for a cell a unit draws itself (`controls::Face`, Fragor's head
+    // has the other): the hub paints a knob's look; it types into a pill at its middle.
+    let paint = |b: &mut Brush, rect: Rect, s: &Style, state: State, l: &CellLook<'_>| {
+        if let Control::Knob(look) = &l.control {
+            hub_face(b, rect, s, state, l.value, look, m, pal, name);
+        }
+    };
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
     let out = Cell::param(info, value)
         .format(&modfx::pct_pill)
-        .own_face(OwnFace {
+        .face(controls::Face {
             size: Vec2::splat(HUB),
+            value: |rect, s| Rect::from_center_size(rect.center(), Vec2::new(72.0, 20.0) * s.k),
             paint: &paint,
         })
         .show_in(&mut child, s, host, "mix");

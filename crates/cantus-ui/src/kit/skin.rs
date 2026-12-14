@@ -89,6 +89,9 @@ pub mod scene;
 // The finishes of pedals (Fragor, ADR 0128; any board of pedals). fx:fragor
 #[path = "skin/pedals.rs"]
 pub mod pedals;
+// Fragor's head and rug (ADR 0190). r49:fragor
+#[path = "skin/fragor_head.rs"]
+pub mod fragor_head;
 // The record Vetus draws (ADR 0130). fx:vetus
 #[path = "skin/records.rs"]
 pub mod records;
@@ -123,7 +126,7 @@ pub mod comparator;
 #[path = "skin/scales.rs"]
 pub mod scales;
 #[path = "skin/textures.rs"]
-mod textures;
+pub(crate) mod textures; // r49:fragor (the head's covering)
 
 pub use displays::{
     ground as display_ground, ink as display_ink, style as display_style, DisplayInk,

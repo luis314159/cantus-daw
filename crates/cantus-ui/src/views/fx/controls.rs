@@ -81,24 +81,8 @@ pub fn write_readout(v: f32, unit: &str, out: &mut impl std::fmt::Write) {
 /// What writes a pill's text for a value (a ratio as `4.0:1`, ∞).
 pub type Pill<'a> = &'a dyn Fn(f32, &mut String);
 
-/// Round 49 (ADR 0190): a cell a unit draws itself (Concentus's Mix, the hub of its wheel)
-/// with every gesture, menu, typed value, name and modulation of any cell.
-#[derive(Copy, Clone)]
-pub struct OwnFace<'a> {
-    /// The cell's size at 100 %.
-    pub size: Vec2,
-    /// Paint it in its rect: the style, the state, the value's words and the knob's look
-    /// (position, default, modulation rings, live dot).
-    pub paint: &'a OwnPaint<'a>,
-}
-
-/// What an [`OwnFace`] paints with.
-pub type OwnPaint<'a> =
-    dyn Fn(&mut crate::kit::Brush, Rect, &Style, State, &str, &KnobLook<'_>) + 'a;
-
 /// A cell on any value. Build it, then [`Cell::show`].
 pub struct Cell<'a> {
-    own: Option<OwnFace<'a>>,
     value: f32,
     min: f32,
     max: f32,
@@ -123,6 +107,20 @@ pub struct Cell<'a> {
     /// A number that is no parameter (a controller's own setting, fxd): the probes pass it
     /// by, as the kit's [`Param::plain`](crate::kit::widgets::Param::plain).
     plain: bool,
+    /// A unit's own drawing of the cell (round 49, ADR 0190).
+    face: Option<Face<'a>>,
+}
+
+/// A unit's own drawing of a [`Cell`] (round 49, ADR 0190: a face of its own draws its
+/// controls its way): every gesture, menu, mark and typed value stays the cell's.
+#[derive(Copy, Clone)]
+pub struct Face<'a> {
+    /// The cell's size at 100 %.
+    pub size: Vec2,
+    /// Where its value reads, and is typed.
+    pub value: fn(Rect, &Style) -> Rect,
+    /// Draws the whole cell (its focus ring and its modulation rings too).
+    pub paint: &'a dyn Fn(&mut crate::kit::Brush, Rect, &Style, State, &CellLook<'_>),
 }
 
 /// What a cell did this frame.
@@ -143,7 +141,6 @@ impl<'a> Cell<'a> {
     pub fn new(value: f32, range: std::ops::RangeInclusive<f32>, default: f32) -> Cell<'a> {
         let (min, max) = (*range.start(), *range.end());
         Cell {
-            own: None,
             value,
             min,
             max,
@@ -161,6 +158,7 @@ impl<'a> Cell<'a> {
             width: None,
             exact: None, // r45:looks
             plain: false,
+            face: None,
         }
     }
 
@@ -212,11 +210,6 @@ impl<'a> Cell<'a> {
     /// r45:looks — exactly `w` wide at 100 % (never narrower than its knob).
     pub fn exact_width(mut self, w: f32) -> Self {
         self.exact = Some(w);
-        self
-    }
-    /// Drawn by the unit itself ([`OwnFace`]).
-    pub fn own_face(mut self, f: OwnFace<'a>) -> Self {
-        self.own = Some(f);
         self
     }
     /// The label under the knob: an i18n key, so it can abbreviate (`<key>.short`).
@@ -312,6 +305,12 @@ impl<'a> Cell<'a> {
         out
     }
 
+    /// Drawn as `face` draws it (round 49).
+    pub fn face(mut self, face: Face<'a>) -> Self {
+        self.face = Some(face);
+        self
+    }
+
     pub fn show(self, ui: &mut Ui, s: &Style) -> CellOut {
         let probe_name = if self.name.is_empty() {
             match self.label {
@@ -342,7 +341,7 @@ impl<'a> Cell<'a> {
         if let Some(h) = ROW_OF.with(|r| r.get()) {
             size.y = size.y.max(h * s.k);
         }
-        if let Some(f) = self.own {
+        if let Some(f) = self.face {
             size = f.size * s.k;
         }
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
@@ -414,11 +413,7 @@ impl<'a> Cell<'a> {
             },
         )
         .pill;
-        // A unit's own cell types into a pill at its middle.
-        let pill = match self.own {
-            Some(_) => Rect::from_center_size(rect.center(), Vec2::new(72.0, 20.0) * s.k),
-            None => pill,
-        };
+        let pill = self.face.map_or(pill, |f| (f.value)(rect, s));
         // The parameter's menu, where there is one; typing opens from it.
         let choice = self
             .offer
@@ -474,10 +469,16 @@ impl<'a> Cell<'a> {
             });
             crate::kit::automate::hint_drive(ui.ctx(), self.offer); // r39:ux-a
         }
+        if self.face.is_some() {
+            // The screen reader hears a face's control by name (the kit's cell is its own).
+            let name = self.name;
+            resp.widget_info(|| egui::WidgetInfo::slider(true, f64::from(v), name));
+        }
         if ui.is_rect_visible(rect) {
             let look_value = pos_of(v, min, max, taper);
             let look_default = pos_of(self.default, min, max, taper);
-            let painter = ui.painter_at(rect.expand(4.0 * s.k));
+            let bleed = if self.face.is_some() { 12.0 } else { 4.0 };
+            let painter = ui.painter_at(rect.expand(bleed * s.k));
             with_text(
                 |b| self.write(v, b),
                 |text| {
@@ -498,9 +499,9 @@ impl<'a> Cell<'a> {
                         if self.stepped && (1.0..=23.0).contains(&span) {
                             crate::kit::knob::stepping(Some(span as u8 + 1));
                         }
-                        match (self.own, &l.control) {
-                            (Some(f), Control::Knob(k)) => (f.paint)(b, rect, s, st, text, k),
-                            _ => {
+                        match self.face {
+                            Some(f) => (f.paint)(b, rect, s, st, &l),
+                            None => {
                                 cell::paint(b, rect, s, st, &l);
                             }
                         }
