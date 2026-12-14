@@ -11,7 +11,9 @@ mod board5;
 use cantus_core::Color;
 use cantus_ui::kit::desk_tokens::{self, Touch, TrackColour};
 use cantus_ui::kit::Style;
-use cantus_ui::views::arrangement::look::{self, ArrangeLook, Dress, HeadMeters, TrackButtons};
+use cantus_ui::views::arrangement::look::{
+    self, ArrangeLook, Dress, HeadMeters, TrackButtons, TypeIcons,
+};
 use cantus_ui::views::owner_look;
 use cantus_ui::views::workspace::Pane;
 use egui::{pos2, Color32, Rect};
@@ -173,6 +175,30 @@ fn the_four_buttons_light_where_they_are_clicked() {
     let open = r.app.project().tracks[pad].automation_open;
     r.click(h.keys[3].center());
     assert_eq!(r.app.project().tracks[pad].automation_open, !open);
+}
+
+/// *Instrument icons*: at rest a header wears its instrument's icon under its number; *On
+/// hover* shows it only under the pointer.
+#[test]
+fn the_instrument_icon_stays_on_the_header() {
+    let _one = serial();
+    let tmp = tempfile::tempdir().unwrap();
+    let mut r = rig(tmp.path());
+    let row = header(&r, 1).row;
+    let away = pos2(row.right() + 300.0, row.top() - 60.0);
+    // Ink under the number: anything but the header's ground there.
+    let drawn = |r: &Rig| {
+        let px = pixels(r);
+        let ground = px(bare(row));
+        (6..=16)
+            .any(|x| (20..=36).any(|y| !near(px(row.min + egui::vec2(x as f32, y as f32)), ground)))
+    };
+    r.hover(away);
+    assert!(drawn(&r), "at rest by default");
+    set(&mut r, |l| l.arrange.icons = TypeIcons::OnHover);
+    r.hover(away);
+    assert!(!drawn(&r), "hidden at rest");
+    set(&mut r, |l| l.arrange.icons = TypeIcons::Always);
 }
 
 /// *Track buttons*: at rest nothing, or all four.

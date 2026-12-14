@@ -36,6 +36,20 @@ pub enum TrackButtons {
     Always,
 }
 
+/// When a header shows its instrument's icon, under the number (the calm dress).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum TypeIcons {
+    /// At rest too (the owner's word, 2026-12-13).
+    #[default]
+    Always,
+    /// Under the pointer, as round 48 drew them.
+    OnHover,
+}
+
+impl TypeIcons {
+    pub const ALL: [TypeIcons; 2] = [TypeIcons::Always, TypeIcons::OnHover];
+}
+
 /// The level bar at a header's right edge (the calm dress): nothing drawn at rest.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum HeadMeters {
@@ -96,6 +110,8 @@ pub struct ArrangeLook {
     pub row: u16,
     /// r48:kits — when its note clips say their chords.
     pub chords: ChordNames,
+    /// r49 — when a header shows its instrument's icon.
+    pub icons: TypeIcons,
 }
 
 impl Default for ArrangeLook {
@@ -111,6 +127,7 @@ impl ArrangeLook {
         meters: HeadMeters::Thin,
         row: head::ROW as u16,
         chords: ChordNames::Tall,
+        icons: TypeIcons::Always,
     };
 
     /// Its row height as the arrangement takes it: the nearest of the heights it offers (a
@@ -169,7 +186,7 @@ pub fn apply_row(app: &mut CantusApp) {
 
 // ---- Settings ▸ Appearance ------------------------------------------------------------
 
-/// The five rows.
+/// The six rows.
 pub fn settings(app: &mut CantusApp, ui: &mut Ui) {
     let look = app.settings.look.arrange;
     let mut next = look;
@@ -238,6 +255,25 @@ pub fn settings(app: &mut CantusApp, ui: &mut Ui) {
         Shot::Buttons,
     ) {
         next.buttons = TrackButtons::ALL[i];
+    }
+    let icons = [
+        ("arrange_look.icons.always", TypeIcons::Always),
+        ("arrange_look.icons.on_hover", TypeIcons::OnHover),
+    ]
+    .map(|(k, icons)| (k, ArrangeLook { icons, ..calm }));
+    let at = TypeIcons::ALL
+        .iter()
+        .position(|x| *x == look.icons)
+        .unwrap_or(0);
+    if let Some(i) = row(
+        ui,
+        "arrange_look.icons",
+        "arrange_look.icons.what",
+        at,
+        &icons,
+        Shot::Icons,
+    ) {
+        next.icons = TypeIcons::ALL[i];
     }
     let meters = [
         ("arrange_look.meters.thin", HeadMeters::Thin),
@@ -319,6 +355,8 @@ enum Shot {
     Dress,
     /// A muted track's header.
     Buttons,
+    /// A header at rest and its instrument's icon.
+    Icons,
     /// A sounding one's.
     Meters,
     /// Rows at their height.
@@ -330,6 +368,7 @@ enum Shot {
 /// A tile's picture, by the arrangement's own painters, under the choices `look`.
 fn picture(p: &egui::Painter, r: Rect, s: &Style, look: ArrangeLook, shot: Shot) {
     with(look, || {
+        let mut icon_at = None;
         let k = s.k;
         let t = &s.t;
         let mut project = cantus_core::Project::new("");
@@ -384,6 +423,9 @@ fn picture(p: &egui::Painter, r: Rect, s: &Style, look: ArrangeLook, shot: Shot)
                 };
                 let num = number.to_string();
                 head::track(b, &rects, &track, &num, &words, "", "", "", l, s);
+                if shot == Shot::Icons && look.icons == TypeIcons::Always {
+                    icon_at = Some(rects.kind);
+                }
                 if w + 8.0 * k < r.width() {
                     let lane = Rect::from_min_max(pos2(row.right(), y), pos2(r.right(), y + h));
                     super::calm::clip::sample(b, lane, &track, s);
@@ -395,6 +437,15 @@ fn picture(p: &egui::Painter, r: Rect, s: &Style, look: ArrangeLook, shot: Shot)
                 }
             }
         });
+        if let Some(at) = icon_at {
+            let ink = super::calm::hue(crate::theme::track_color(track.color), s);
+            let face = crate::kit::desk_tokens::of(&t.clone()).face(
+                Some(ink),
+                crate::kit::desk_tokens::track_colour(),
+                super::calm::touch(false, false),
+            );
+            crate::icons::paint_track_icon(p, at, track.icon(), face.ink);
+        }
     });
 }
 
@@ -420,6 +471,7 @@ mod tests {
         assert_eq!(d.dress, Dress::Calm);
         assert_eq!(d.buttons, TrackButtons::WhenOn);
         assert_eq!(d.meters, HeadMeters::Thin);
+        assert_eq!(d.icons, TypeIcons::Always);
         assert_eq!(d.row_points(), 44.0);
         assert_eq!(load("{}").arrange, d);
         let old = r#"{"look": {"mute_on": "Grey", "clips": "Vivid"}}"#;
@@ -431,6 +483,7 @@ mod tests {
             meters: HeadMeters::Wide,
             row: 56,
             chords: ChordNames::Always,
+            icons: TypeIcons::OnHover,
         };
         let text = serde_json::to_string(&s).expect("written");
         assert_eq!(load(&text).arrange, s.look.arrange);

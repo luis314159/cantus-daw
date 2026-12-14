@@ -244,10 +244,24 @@ pub(super) fn headers(
             );
             let ink = super::slate::Ink::of(s);
             let selected = a.track_selected(track.id);
-            // r48:arrange — a calm header's type icon (its instrument's chip) under the pointer.
-            let met = !calm || pointer.is_some_and(|q| h.row.contains(q));
+            // r49 — a calm header's type icon (its instrument's chip): always, or under the
+            // pointer by the owner's setting.
+            let hovered = pointer.is_some_and(|q| h.row.contains(q));
+            let met =
+                !calm || hovered || super::look::now().icons == super::look::TypeIcons::Always;
             if r.line2.is_some() && track.frozen.is_none() && met {
-                let c = if selected { ink.ink2 } else { ink.ink3 };
+                let c = if calm {
+                    // In the number's ink, legible on the track's tint.
+                    let hue = super::calm::hue(crate::theme::track_color(track.color), s);
+                    let touched = super::calm::touch(selected, hovered);
+                    crate::kit::desk_tokens::of(&s.t)
+                        .face(Some(hue), crate::kit::desk_tokens::track_colour(), touched)
+                        .ink
+                } else if selected {
+                    ink.ink2
+                } else {
+                    ink.ink3
+                };
                 crate::icons::paint_track_icon(&p, r.kind, track.icon(), c);
             }
             if let Some(g) = track

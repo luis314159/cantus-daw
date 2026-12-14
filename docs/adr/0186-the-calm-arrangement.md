@@ -47,6 +47,10 @@ instrument's chip, in the number's column), the monitor key and the takes' discl
 at rest where they say something). The folder's rows, the automation lanes' headers (a row of
 the same height, the theme's automation edge) follow.
 
+**Round 49 (the owner, 2026-12-13):** the type's icon stays at rest too. *Instrument icons*
+(Settings ▸ Appearance) is *Always* by default; *On hover* is the paragraph above. Held by
+`the_instrument_icon_stays_on_the_header` (`tests/arrange_look_e2e.rs`).
+
 ### 3. The level in a header
 
 `Header meters`: 3 pt (default), off, 6 pt, at the right edge, in `meter.header`. Nothing at
