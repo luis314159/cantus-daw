@@ -43,9 +43,14 @@ pub struct Parts {
 
 /// The parts of a strip in `r`.
 pub fn parts(r: Rect, s: &Style) -> Parts {
+    parts_below(r, s, 0.0)
+}
+
+/// [`parts`] with `head` points kept free under the name ([`Strip::head`]).
+pub fn parts_below(r: Rect, s: &Style, head: f32) -> Parts {
     let k = s.k;
     let x = |v: f32| r.left() + v * k;
-    let y = |v: f32| r.top() + v * k;
+    let y = |v: f32| r.top() + (v + if v > NAME { head } else { 0.0 }) * k;
     let w = r.width();
     let inset = 6.0 * k;
     let half = (w - 2.0 * inset - 4.0 * k) * 0.5;
@@ -53,7 +58,7 @@ pub fn parts(r: Rect, s: &Style) -> Parts {
     Parts {
         name: Rect::from_min_max(
             pos2(r.left() + 1.0 * k, y(NAME)),
-            pos2(r.right() - 1.0 * k, y(34.0)),
+            pos2(r.right() - 1.0 * k, r.top() + 34.0 * k),
         ),
         top: Rect::from_min_max(
             pos2(r.left() + inset, y(TOP_CELL)),
@@ -93,7 +98,7 @@ pub fn parts(r: Rect, s: &Style) -> Parts {
 pub fn show(ui: &Ui, s: &Style, r: Rect, st: &Strip, salt: egui::Id) -> Vec<Edit> {
     let mut out = Vec::new();
     let p = Pal::of(s);
-    let parts = parts(r, s);
+    let parts = parts_below(r, s, st.head);
     let body = ui.interact(r, salt.with("body"), Sense::click());
     if body.clicked() {
         out.push(Edit::Select);

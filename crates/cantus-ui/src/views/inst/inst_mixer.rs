@@ -80,6 +80,9 @@ pub struct Strip {
     pub selected: bool,
     /// Off (`o{n}.on` = 0): dimmed, its samples unloaded.
     pub loaded: bool,
+    /// Points kept free under the name for the instrument's own picture (r49: the piece a
+    /// Tympanum mic stands at); 0 for none.
+    pub head: f32,
 }
 
 /// What the user did to a strip this frame.

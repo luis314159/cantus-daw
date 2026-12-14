@@ -874,6 +874,8 @@ pub mod ink {
     /// A black lid's edge: the board's thickness seen round its outline.
     pub const BLACK_EDGE: C3 = [0.012, 0.011, 0.010];
     pub const BLACK_HEAD: [C3; 3] = [[0.27, 0.27, 0.29], [0.12, 0.122, 0.13], [0.05, 0.05, 0.055]];
+    /// The kit's name painted on the bass drum's black head (round 49): brass paint.
+    pub const KICK_NAME: C3 = [0.89, 0.73, 0.42];
     /// A cymbal's lathe lines (the dark groove, the bright land) and its hammer dents.
     pub const LATHE_DARK: C3 = [0.0, 0.0, 0.0];
     pub const LATHE_LIGHT: C3 = [1.0, 0.96, 0.86];

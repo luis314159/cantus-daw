@@ -1,1 +1,2 @@
-# tympanum's new face (round 49, ADR 0190): its builder's file
+# Tympanum's own face, Proscenium (round 49, ADR 0190).
+face.tympanum.new = Proscenium

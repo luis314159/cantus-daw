@@ -57,6 +57,17 @@ fn struck(pd: &PieceDef, d: f32) -> usize {
     at.unwrap_or(0)
 }
 
+/// A part's heading: the classic card head, or the new face's programme heading over its
+/// rule.
+fn title(b: &mut crate::kit::Brush, s: &Style, r: Rect, name: &str, note: &str) {
+    if super::face::on() {
+        super::face::heading(b, s, r, name, note);
+        super::face::rule(b, s, r.left(), r.right(), r.bottom());
+    } else {
+        iu::head(b, s, r, name, note);
+    }
+}
+
 /// The panel in `r`.
 #[allow(clippy::too_many_arguments)]
 pub fn panel(
@@ -70,7 +81,11 @@ pub fn panel(
     lk: &mut Look,
 ) {
     let p = Pal::of(s);
-    with_brush(ui.painter(), |b| iu::card(b, s, r));
+    // r49:tympanum — on the new face the panel stands on the wall: no card.
+    let stage = super::face::on();
+    if !stage {
+        with_brush(ui.painter(), |b| iu::card(b, s, r));
+    }
     let Some(pd) = def
         .pieces
         .iter()
@@ -114,6 +129,14 @@ pub fn panel(
             press(app, track, lk, a.key, pd.index);
         }
     }
+    // The name, large on the new face unless a long one asks the classic size.
+    let room = hr.left() - s.s(8.0) - x;
+    let big = stage && iu::width(ui, s, &name, 24.0, W::SemiBold) <= room;
+    let size = if big {
+        24.0
+    } else {
+        17.0
+    };
     with_brush(child.painter(), |b| {
         let nr = Rect::from_min_max(pos2(x, y), pos2(hr.left() - s.s(8.0), y + s.s(24.0)));
         words(
@@ -122,7 +145,7 @@ pub fn panel(
             &name,
             nr,
             Align2::LEFT_CENTER,
-            17.0,
+            size,
             W::SemiBold,
             p.ink1,
         );
@@ -142,7 +165,7 @@ pub fn panel(
     // The articulations.
     with_brush(child.painter(), |b| {
         let hr = Rect::from_min_size(pos2(x, y), vec2(w, s.s(20.0)));
-        iu::head(b, s, hr, &t("tympanum.articulations"), &t("tympanum.key"));
+        title(b, s, hr, &t("tympanum.articulations"), &t("tympanum.key"));
     });
     y += s.s(24.0);
     for (i, a) in pd.articulations.iter().enumerate() {
@@ -250,14 +273,14 @@ pub fn panel(
     // Where it is struck.
     with_brush(child.painter(), |b| {
         let hr = Rect::from_min_size(pos2(x, y), vec2(w, s.s(20.0)));
-        iu::head(b, s, hr, &t("tympanum.struck"), &t("tympanum.struck_hint"));
+        title(b, s, hr, &t("tympanum.struck"), &t("tympanum.struck_hint"));
     });
     y += s.s(26.0);
     y = struck_part(app, &child, track, spec, pd, s, pos2(x, y), w, lk);
     // Its sound.
     with_brush(child.painter(), |b| {
         let hr = Rect::from_min_size(pos2(x, y), vec2(w, s.s(20.0)));
-        iu::head(b, s, hr, &t("tympanum.sound"), "");
+        title(b, s, hr, &t("tympanum.sound"), "");
     });
     y += s.s(22.0);
     let n = pd.index;
@@ -328,16 +351,20 @@ pub fn panel(
     };
     let used = with_brush(child.painter(), |b| {
         let hr = Rect::from_min_max(pos2(x, y), pos2(or.left() - s.s(6.0), y + s.s(20.0)));
-        words(
-            b,
-            s,
-            &t("tympanum.heard_by"),
-            hr,
-            Align2::LEFT_CENTER,
-            12.0,
-            W::SemiBold,
-            p.ink1,
-        );
+        if stage {
+            super::face::heading(b, s, hr, &t("tympanum.heard_by"), "");
+        } else {
+            words(
+                b,
+                s,
+                &t("tympanum.heard_by"),
+                hr,
+                Align2::LEFT_CENTER,
+                12.0,
+                W::SemiBold,
+                p.ink1,
+            );
+        }
         words(
             b,
             s,
@@ -413,22 +440,43 @@ fn struck_part(
     let sk = format!("p{n}.spread");
     let (fv, sv) = (from.value(spec, &fk), spread.value(spec, &sk));
     let last = lk.hit.filter(|h| h.0 == n);
+    let stage = super::face::on();
     with_brush(ui.painter(), |b| {
         let cym = def::is_cymbal(pd.kind);
-        b.circle(c, rad, Fill::Solid(p.well));
-        b.circle_stroke(c, rad - s.s(1.0), s.s(1.2), mix(p.well, p.ink1, 0.45));
+        // The head from above: on the new face the piece's own disc, as along the lip.
+        if stage {
+            super::row::disc(b, s, c, rad, pd.kind);
+        } else {
+            b.circle(c, rad, Fill::Solid(p.well));
+            b.circle_stroke(c, rad - s.s(1.0), s.s(1.2), mix(p.well, p.ink1, 0.45));
+        }
+        let (dash, bell, spot_ink) = if stage {
+            (
+                crate::kit::skin::stage_look::HEAD_MARK,
+                crate::kit::skin::stage_look::HEAD_MARK,
+                crate::kit::skin::stage_look::SPOT,
+            )
+        } else {
+            (
+                mix(p.well, p.ink1, 0.25),
+                mix(p.well, p.ink1, 0.18),
+                p.accent,
+            )
+        };
+        // A disc's head is narrower than the classic circle: the zones keep inside it.
+        let zone = if stage { 0.76 } else { 1.0 };
         // The zones: the playing area (dashed rings), a cymbal's bell.
         for f in [0.33, 0.66] {
             let pts: Vec<Pos2> = (0..=48)
                 .map(|i| {
                     let a = i as f32 / 48.0 * std::f32::consts::TAU;
-                    c + vec2(cantus_dsp::math::cos(a), cantus_dsp::math::sin(a)) * rad * f
+                    c + vec2(cantus_dsp::math::cos(a), cantus_dsp::math::sin(a)) * rad * zone * f
                 })
                 .collect();
-            b.dashed(&pts, b.px(), mix(p.well, p.ink1, 0.25), s.s(2.0), s.s(3.0));
+            b.dashed(&pts, b.px(), dash, s.s(2.0), s.s(3.0));
         }
-        if cym {
-            b.circle(c, rad * 0.22, Fill::Solid(mix(p.well, p.ink1, 0.18)));
+        if cym && !stage {
+            b.circle(c, rad * 0.22, Fill::Solid(bell));
         }
         // The spot: the last hit's, else where the offset puts it (−1 the centre … +1 the
         // edge; 0 the piece's own spot, a third of the way out).
@@ -439,13 +487,13 @@ fn struck_part(
             own + (1.0 - own) * fv
         };
         let spot = last.map_or(vec2(r_at, 0.0), |h| h.2);
-        let q = c + spot * rad * 0.92;
+        let q = c + spot * rad * 0.92 * zone;
         b.circle(
             q,
             s.s(5.5),
-            Fill::Solid(crate::kit::color::with_alpha(p.accent, 0.3)),
+            Fill::Solid(crate::kit::color::with_alpha(spot_ink, 0.3)),
         );
-        b.circle(q, s.s(3.5), Fill::Solid(p.accent));
+        b.circle(q, s.s(3.5), Fill::Solid(spot_ink));
         // The figures at its right.
         let fx = c.x + rad + s.s(14.0);
         let fw = at.x + w - fx;

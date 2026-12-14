@@ -65,6 +65,7 @@ fn kit() -> Subject {
         def: Box::new(def),
         finish: Finish::Maple,
         mics: true,
+        name: None,
     }
 }
 

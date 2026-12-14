@@ -1031,6 +1031,12 @@ fn drum(c: &mut Ctx, p: &Piece, fin: &Mat) -> Vec<Pos2> {
         // disc alone read as a hole).
         let lr = c.sps(&ring(vis_c + ax * 0.1, ax, r * 0.71, 120, 0.0));
         c.p.polyline(lr, 1.0, Paint::Solid(ink::KICK_RING), 0.85, true);
+        // r49:tympanum — the kit's name, painted on the head.
+        if let Some(name) = c.head_name.clone() {
+            for q in super::head_name::quads(&name, vis_c, ax * sgn, r, 0.15) {
+                c.quad(&q, ink::KICK_NAME, 1.0, 0.35);
+            }
+        }
     }
     let hv = hoop(c, vis_c, ax, r, sgn, wood, c.lod.hoop);
     hoop_inner(c, &hv);

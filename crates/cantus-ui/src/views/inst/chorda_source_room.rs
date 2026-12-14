@@ -132,6 +132,7 @@ pub fn room(
         out: out_cell,
         selected: lk.selected == Some(super::strip::MODEL_ROOM.0),
         loaded: true,
+        head: 0.0,
     };
     let salt = ui.id().with(("chorda-room-fader", track.0));
     for e in strip::lower(ui, s, lower, &st, salt) {
@@ -297,6 +298,7 @@ fn recorded_room(
         },
         selected: false,
         loaded: true,
+        head: 0.0,
     };
     let salt = ui.id().with(("chorda-add-room-fader", track.0));
     for e in strip::lower(ui, s, lower, &st, salt) {

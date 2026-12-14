@@ -134,6 +134,9 @@ pub fn view(
             // says its own (`KitDef` has none yet).
             finish: cantus_core::inst::chorda_look::Finish::Maple,
             mics,
+            // r49:tympanum — a modelled kit wears its name on the bass drum's head, on the
+            // new face.
+            name: super::face::painted_name(def),
         },
         room: scene_room(room_kind(spec)),
         // The floor, walls and rug: the scene's text-keyed look (schema 69).
@@ -330,10 +333,12 @@ pub fn picture(
             h.1 = lk.strength;
         }
     }
-    let corner = s.s(6.0);
+    // r49:tympanum — on the new face the picture is a stage between an arch and a lip.
+    let stage = super::face::on();
+    let corner = if stage { 0.0 } else { s.s(6.0) };
     let moving = with_brush(ui.painter(), |b| {
         let p = Pal::of(s);
-        if !p.dark {
+        if !p.dark && !stage {
             // A light theme: the picture lifted off the page on a soft shadow.
             crate::kit::dialog::sheet_shadow(b, r, corner, s, 3.0, 12.0, (0.0, 0.22));
         }
@@ -344,7 +349,11 @@ pub fn picture(
     let sc = scene_mut(app, track, 0);
     sc.set_corner(corner);
     let moving = sc.paint(&painter, r, &v) || moving;
-    frame(ui, s, r, corner);
+    if stage {
+        super::face::arch(ui, s, r);
+    } else {
+        frame(ui, s, r, corner);
+    }
     if PLAN_VIEW {
         with_brush(&painter, |b| plan(b, s, r, def, lk, under));
     }
@@ -488,20 +497,53 @@ fn overlays(
         "tympanum.show_mics"
     });
     let bw = iu::width(ui, s, &label, 12.0, W::Medium) + s.s(40.0);
-    let br = Rect::from_min_size(
-        pos2(r.right() - pad - bw, r.top() + pad),
-        vec2(bw, s.s(28.0)),
-    );
-    let resp = iu::button(
-        ui,
-        s,
-        br,
-        ui.id().with(("tymp-show-mics", track.0)),
-        &label,
-        iu::Lead::Mic,
-        lk.show_mics,
-        true,
-    );
+    // r49:tympanum — on the new face the chips stand under the arch, as pills.
+    let stage = super::face::on();
+    let br = if stage {
+        Rect::from_min_size(
+            pos2(r.right() - s.s(8.0) - bw, r.top() + s.s(40.0)),
+            vec2(bw, s.s(24.0)),
+        )
+    } else {
+        Rect::from_min_size(
+            pos2(r.right() - pad - bw, r.top() + pad),
+            vec2(bw, s.s(28.0)),
+        )
+    };
+    let mics_id = ui.id().with(("tymp-show-mics", track.0));
+    let resp = if stage {
+        let resp = ui.interact(br, mics_id, Sense::click());
+        with_brush(ui.painter(), |b| {
+            super::face::chip(b, s, br, lk.show_mics);
+            let ink = if lk.show_mics { iu::lit_ink(s) } else { p.ink1 };
+            let at = pos2(br.left() + s.s(18.0), br.center().y);
+            iu::mic_glyph(b, s, at, s.s(14.0), ink);
+            let tr = Rect::from_min_max(pos2(br.left() + s.s(30.0), br.top()), br.max);
+            words(
+                b,
+                s,
+                &label,
+                tr,
+                Align2::LEFT_CENTER,
+                11.5,
+                W::SemiBold,
+                ink,
+            );
+        });
+        crate::kit::widgets::note_button(br);
+        resp
+    } else {
+        iu::button(
+            ui,
+            s,
+            br,
+            mics_id,
+            &label,
+            iu::Lead::Mic,
+            lk.show_mics,
+            true,
+        )
+    };
     if resp.clicked() {
         lk.show_mics = !lk.show_mics;
     }
@@ -526,6 +568,14 @@ fn overlays(
     } else {
         "tympanum.recorded"
     });
+    if stage {
+        let tag_r = stage_tag(ui, s, r, def);
+        if lk.room_open {
+            room_popover(app, ui, track, s, r, chip_r, &cw, lk);
+        }
+        keep_overlays(ui.ctx(), track, vec![br, chip_r, tag_r], lk.room_open);
+        return;
+    }
     let tag_r = kit_tag_rect(ui, s, r, &name, &badge, &about);
     let tw = tag_r.width() - s.s(28.0);
     with_brush(ui.painter(), |b| {
@@ -563,10 +613,38 @@ fn overlays(
     if lk.room_open {
         room_popover(app, ui, track, s, r, chip_r, &cw, lk);
     }
-    let mut over = vec![br, chip_r, tag_r];
-    over.extend(room_rects(ui.ctx(), track).1.filter(|_| lk.room_open));
-    ui.ctx()
-        .data_mut(|d| d.insert_temp(overlays_id(track), over));
+    keep_overlays(ui.ctx(), track, vec![br, chip_r, tag_r], lk.room_open);
+}
+
+/// Note what lies over the picture (the open room card too), for the tests.
+fn keep_overlays(ctx: &egui::Context, track: TrackId, mut over: Vec<Rect>, room_open: bool) {
+    over.extend(room_rects(ctx, track).1.filter(|_| room_open));
+    ctx.data_mut(|d| d.insert_temp(overlays_id(track), over));
+}
+
+/// The new face's kit tag: one line in a pill, over the lip at the left.
+fn stage_tag(ui: &egui::Ui, s: &Style, r: Rect, def: &KitDef) -> Rect {
+    let p = Pal::of(s);
+    let line = super::face::tag_line(def);
+    let w = (iu::width(ui, s, &line, 10.5, W::Regular) + s.s(22.0)).min(r.width() - s.s(20.0));
+    let tag = Rect::from_min_size(
+        pos2(r.left() + s.s(10.0), r.bottom() - s.s(50.0)),
+        vec2(w, s.s(20.0)),
+    );
+    with_brush(ui.painter(), |b| {
+        super::face::chip(b, s, tag, false);
+        words(
+            b,
+            s,
+            &line,
+            tag.shrink2(vec2(s.s(10.0), 0.0)),
+            Align2::LEFT_CENTER,
+            10.5,
+            W::Regular,
+            p.ink1,
+        );
+    });
+    tag
 }
 
 /// Where the kit's tag (its name, badge and what it is) stands in the picture `r`: the
@@ -666,7 +744,11 @@ fn room_chip(
     }
     let st = crate::kit::State::of(&resp, lk.room_open);
     with_brush(ui.painter(), |b| {
-        iu::paint_button(b, s, chip, st, "", iu::Lead::None, true);
+        if super::face::on() {
+            super::face::chip(b, s, chip, lk.room_open);
+        } else {
+            iu::paint_button(b, s, chip, st, "", iu::Lead::None, true);
+        }
         let ink = if lk.room_open { iu::lit_ink(s) } else { p.ink1 };
         let g = Rect::from_center_size(
             pos2(chip.left() + s.s(12.0 + 7.0), chip.center().y),

@@ -76,9 +76,16 @@ pub fn band(
     lk: &mut Look,
 ) {
     let g = s.s(iu::GAP);
-    let pic_w = (r.width() * 0.32).clamp(s.s(260.0), s.s(470.0));
-    let pic = Rect::from_min_size(r.min, vec2(pic_w, r.height()));
-    let card = Rect::from_min_max(pos2(pic.right() + g, r.top()), r.max);
+    let (pic, card) = if super::face::on() {
+        super::face_mixer::band_places(r, s.k)
+    } else {
+        let pic_w = (r.width() * 0.32).clamp(s.s(260.0), s.s(470.0));
+        let pic = Rect::from_min_size(r.min, vec2(pic_w, r.height()));
+        (
+            pic,
+            Rect::from_min_max(pos2(pic.right() + g, r.top()), r.max),
+        )
+    };
     picture(app, ui, track, spec, def, s, pic, lk);
     mic_card(app, ui, track, spec, def, s, card, lk);
 }
@@ -118,8 +125,11 @@ fn picture(
             _ => {}
         }
     }
+    // r49:tympanum — on the new face the small picture is a stage too.
+    let stage = super::face::on();
     with_brush(ui.painter(), |b| {
-        b.rrect(b.snap_rect(r), s.s(6.0), Fill::Solid(p.well));
+        let corner = if stage { 0.0 } else { s.s(6.0) };
+        b.rrect(b.snap_rect(r), corner, Fill::Solid(p.well));
     });
     let painter = ui.painter_at(r);
     if stage::scene_mut(app, track, 1).paint(&painter, r, &v) {
@@ -131,15 +141,29 @@ fn picture(
     if stage::PLAN_VIEW {
         with_brush(&painter, |b| mic_plan(b, s, r, def, spec, lk));
     }
+    if stage {
+        super::face::arch(ui, s, r);
+    }
     // The count, top left; the selected mic's tag.
     let count = tf("tympanum.mics_count", &[("n", &def.mics.len())]);
     with_brush(&ui.painter_at(r), |b| {
         let cw = iu::width(ui, s, &count, 12.0, W::Medium) + s.s(36.0);
-        let cr = Rect::from_min_size(
-            pos2(r.left() + s.s(10.0), r.top() + s.s(10.0)),
-            vec2(cw, s.s(26.0)),
-        );
-        iu::veil(b, s, cr);
+        let cr = if stage {
+            Rect::from_min_size(
+                pos2(r.left() + s.s(8.0), r.bottom() - s.s(46.0)),
+                vec2(cw, s.s(22.0)),
+            )
+        } else {
+            Rect::from_min_size(
+                pos2(r.left() + s.s(10.0), r.top() + s.s(10.0)),
+                vec2(cw, s.s(26.0)),
+            )
+        };
+        if stage {
+            super::face::chip(b, s, cr, false);
+        } else {
+            iu::veil(b, s, cr);
+        }
         iu::mic_glyph(
             b,
             s,
@@ -260,7 +284,10 @@ fn mic_card(
     lk: &mut Look,
 ) {
     let p = Pal::of(s);
-    with_brush(ui.painter(), |b| iu::card(b, s, r));
+    let stage = super::face::on();
+    if !stage {
+        with_brush(ui.painter(), |b| iu::card(b, s, r));
+    }
     let moved = super::moved(def, spec);
     let Some(m) = moved
         .mics
@@ -287,13 +314,14 @@ fn mic_card(
     );
     with_brush(ui.painter(), |b| {
         let nr = Rect::from_min_size(col.min, vec2(col.width(), s.s(22.0)));
+        let size = if stage { 20.0 } else { 15.0 };
         let nw = words(
             b,
             s,
             &name,
             nr,
             Align2::LEFT_CENTER,
-            15.0,
+            size,
             W::SemiBold,
             p.ink1,
         );
@@ -488,6 +516,17 @@ fn mic_card(
         .fold(0.0f32, f32::max)
         * 2.0
         + s.s(48.0);
+    if stage {
+        with_brush(ui.painter(), |b| {
+            b.vline(
+                b.snap(r.left() + left_w + s.s(14.0)),
+                r.top() + s.s(10.0),
+                r.bottom() - s.s(10.0),
+                b.px(),
+                p.line,
+            );
+        });
+    }
     let tr = Rect::from_min_size(pos2(right.left(), right.top()), vec2(tw, s.s(24.0)));
     let (_, chosen) = crate::kit::widgets::Segmented::new(usize::from(lk.matrix), &tabs)
         .id(ui.id().with(("tymp-hears-tab", track.0)))
@@ -521,6 +560,8 @@ fn mic_card(
     let chart_r = Rect::from_min_max(pos2(right.left(), tr.bottom() + s.s(8.0)), right.max);
     if lk.matrix {
         matrix(app, ui, track, spec, &moved, s, chart_r, lk);
+    } else if stage {
+        super::face_mixer::hears(ui, spec, &moved, m, s, chart_r);
     } else {
         hears(ui, spec, &moved, m, s, chart_r);
     }

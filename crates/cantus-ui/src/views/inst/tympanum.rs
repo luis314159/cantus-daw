@@ -21,6 +21,16 @@
 
 #[path = "tympanum_cards.rs"]
 mod cards;
+// r49:tympanum — the Proscenium face (ADR 0190): its layout and stage, its row of pieces,
+// its console and its mixer.
+#[path = "tympanum_console.rs"]
+mod console;
+#[path = "tympanum_face.rs"]
+pub mod face;
+#[path = "tympanum_face_mixer.rs"]
+mod face_mixer;
+#[path = "tympanum_row.rs"]
+pub mod row;
 #[path = "tympanum_def.rs"]
 pub mod def;
 // r40:fix-f — every kit change carries the routes, the mixer and the strips (finding 1).
@@ -184,6 +194,12 @@ pub fn play(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &Nativ
 
 fn kit_view(app: &mut CantusApp, ui: &mut egui::Ui, track: TrackId, spec: &NativeSpec, s: &Style) {
     let mut lk = look(ui.ctx(), track);
+    if face::on() {
+        face::kit_view(app, ui, track, spec, s, &mut lk);
+        release_when_up(app, ui, track, &mut lk);
+        keep(ui.ctx(), track, lk);
+        return;
+    }
     let def = def::def_of(spec);
     let area = ui.max_rect().shrink(s.s(iu::GAP));
     let g = s.s(iu::GAP);
@@ -238,6 +254,12 @@ fn mixer_view(
     s: &Style,
 ) {
     let mut lk = look(ui.ctx(), track);
+    if face::on() {
+        face_mixer::view(app, ui, track, spec, s, &mut lk);
+        release_when_up(app, ui, track, &mut lk);
+        keep(ui.ctx(), track, lk);
+        return;
+    }
     let def = def::def_of(spec);
     let area = ui.max_rect().shrink(s.s(iu::GAP));
     let g = s.s(iu::GAP);

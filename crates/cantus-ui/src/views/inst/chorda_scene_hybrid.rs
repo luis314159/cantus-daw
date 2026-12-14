@@ -539,7 +539,11 @@ fn bake_view(
             raster::bake(&g, split, &r, &cam, w, h, q, threads)
         }
         Subject::Kit {
-            def, finish, mics, ..
+            def,
+            finish,
+            mics,
+            name,
+            ..
         } => {
             use crate::scene::kit as sk;
             let pieces = sk::of_def(def);
@@ -575,7 +579,7 @@ fn bake_view(
             );
             let split = g.tris.len();
             let fin = finish_mat(*finish);
-            kit::build(&mut g, &pieces, &fin);
+            kit::build(&mut g, &pieces, &fin, name.as_deref());
             if *mics {
                 let km = kit::KitMats::new(&mut g, &fin);
                 let gm = gear::GearMats::new(&mut g, km);

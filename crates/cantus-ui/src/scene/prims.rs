@@ -53,6 +53,8 @@ pub struct Ctx<'a> {
     pub lod: Lod,
     /// The 3-D primitives, kept for a per-pixel backend when asked for.
     pub capture: Option<Vec<Prim>>,
+    /// The kit's name painted on the bass drum's front head ([`super::head_name`]).
+    pub head_name: Option<String>,
 }
 
 impl<'a> Ctx<'a> {
@@ -68,6 +70,7 @@ impl<'a> Ctx<'a> {
             piece: Part::None,
             lod,
             capture: None,
+            head_name: None,
         }
     }
 

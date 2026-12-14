@@ -31,6 +31,7 @@ pub mod figure; // r42:arcus-upper (ADR 0159)
 pub mod gear;
 pub mod geo;
 pub mod hall; // r42:arcus-polish3
+pub mod head_name; // r49:tympanum
 pub mod kit;
 pub mod light;
 mod live;
@@ -152,6 +153,9 @@ pub enum Subject {
         def: Box<KitDef>,
         finish: Finish,
         mics: bool,
+        /// The kit's name painted on the bass drum's front head ([`head_name`]; round
+        /// 49), in capitals; `None` paints nothing.
+        name: Option<String>,
     },
     /// Arcus (r42:arcus-look): the cello or the double bass standing on its endpin. What
     /// it plays (the sounding string, the finger, the bow) is drawn live over the picture
@@ -282,11 +286,21 @@ pub(crate) fn build(w: &Want) -> compose::Built {
             compose::piano_scene(&p, &st)
         }
         Subject::Kit {
-            def, finish, mics, ..
+            def,
+            finish,
+            mics,
+            name,
+            ..
         } => {
             let pieces = kit::of_def(def);
             let km = mics.then(|| kit_mics(def));
-            compose::kit_scene(&pieces, &finish_mat(*finish), km.as_deref(), &st)
+            compose::kit_scene(
+                &pieces,
+                &finish_mat(*finish),
+                km.as_deref(),
+                name.as_deref(),
+                &st,
+            )
         }
         Subject::Bowed { instrument, holder } => {
             bowed_draw::bowed_scene(*instrument, *holder, &st) // r42:arcus-upper
