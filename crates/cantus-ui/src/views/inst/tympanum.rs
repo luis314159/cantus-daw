@@ -25,14 +25,14 @@ mod cards;
 // its console and its mixer.
 #[path = "tympanum_console.rs"]
 mod console;
+#[path = "tympanum_def.rs"]
+pub mod def;
 #[path = "tympanum_face.rs"]
 pub mod face;
 #[path = "tympanum_face_mixer.rs"]
 mod face_mixer;
 #[path = "tympanum_row.rs"]
 pub mod row;
-#[path = "tympanum_def.rs"]
-pub mod def;
 // r40:fix-f — every kit change carries the routes, the mixer and the strips (finding 1).
 #[path = "tympanum_bake.rs"]
 pub mod bake;

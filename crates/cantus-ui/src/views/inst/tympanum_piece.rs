@@ -106,6 +106,10 @@ pub fn panel(
         lk.piece_scroll -= ui.input(|i| i.smooth_scroll_delta.y);
     }
     let mut y = inner.top() + s.s(6.0) - lk.piece_scroll;
+    // The new face's panel is a little tighter: it has no card to pad it, and it must read
+    // whole at the Kit view's least size.
+    let art_row = if stage { 22.0 } else { ART_ROW };
+    let tight = |classic: f32, new: f32| s.s(if stage { new } else { classic });
     let x = inner.left();
     let w = inner.width();
     // The head: name, size, Hear.
@@ -131,12 +135,8 @@ pub fn panel(
     }
     // The name, large on the new face unless a long one asks the classic size.
     let room = hr.left() - s.s(8.0) - x;
-    let big = stage && iu::width(ui, s, &name, 24.0, W::SemiBold) <= room;
-    let size = if big {
-        24.0
-    } else {
-        17.0
-    };
+    let big = stage && iu::width(ui, s, &name, 21.0, W::SemiBold) <= room;
+    let size = if big { 21.0 } else { 17.0 };
     with_brush(child.painter(), |b| {
         let nr = Rect::from_min_max(pos2(x, y), pos2(hr.left() - s.s(8.0), y + s.s(24.0)));
         words(
@@ -161,15 +161,15 @@ pub fn panel(
             p.ink3,
         );
     });
-    y += s.s(50.0);
+    y += tight(50.0, 48.0);
     // The articulations.
     with_brush(child.painter(), |b| {
         let hr = Rect::from_min_size(pos2(x, y), vec2(w, s.s(20.0)));
         title(b, s, hr, &t("tympanum.articulations"), &t("tympanum.key"));
     });
-    y += s.s(24.0);
+    y += tight(24.0, 22.0);
     for (i, a) in pd.articulations.iter().enumerate() {
-        let row = Rect::from_min_size(pos2(x - s.s(6.0), y), vec2(w + s.s(12.0), s.s(ART_ROW)));
+        let row = Rect::from_min_size(pos2(x - s.s(6.0), y), vec2(w + s.s(12.0), s.s(art_row)));
         let resp = child.interact(row, child.id().with(("art", i)), Sense::click_and_drag());
         let an = def::said(&a.label);
         let kn = crate::controllers::note_name(a.key);
@@ -250,7 +250,7 @@ pub fn panel(
                 on_row(p.ink3),
             );
         });
-        y += s.s(ART_ROW);
+        y += s.s(art_row);
     }
     y += s.s(4.0);
     let note = if def.modelled {
@@ -269,20 +269,20 @@ pub fn panel(
             Align2::LEFT_TOP,
         )
     });
-    y += used + s.s(14.0);
+    y += used + tight(14.0, 10.0);
     // Where it is struck.
     with_brush(child.painter(), |b| {
         let hr = Rect::from_min_size(pos2(x, y), vec2(w, s.s(20.0)));
         title(b, s, hr, &t("tympanum.struck"), &t("tympanum.struck_hint"));
     });
-    y += s.s(26.0);
+    y += tight(26.0, 22.0);
     y = struck_part(app, &child, track, spec, pd, s, pos2(x, y), w, lk);
     // Its sound.
     with_brush(child.painter(), |b| {
         let hr = Rect::from_min_size(pos2(x, y), vec2(w, s.s(20.0)));
         title(b, s, hr, &t("tympanum.sound"), "");
     });
-    y += s.s(22.0);
+    y += tight(22.0, 20.0);
     let n = pd.index;
     let mut cells: Vec<(String, &str, Num)> = vec![
         (
@@ -329,7 +329,7 @@ pub fn panel(
         knob_cell(app, &child, track, spec, s, cr, key, &t(label), *num);
         cx += cw;
     }
-    y += s.s(84.0);
+    y += tight(84.0, 80.0);
     // Heard by.
     let open = t("tympanum.open_mixer");
     let ow = iu::width(ui, s, &open, 11.0, W::Medium) + s.s(2.0);
@@ -379,13 +379,13 @@ pub fn panel(
             b,
             &child,
             s,
-            Rect::from_min_size(pos2(x, y + s.s(22.0)), vec2(w, s.s(60.0))),
+            Rect::from_min_size(pos2(x, y + tight(22.0, 20.0)), vec2(w, s.s(60.0))),
             &list,
             p.ink2,
             Align2::LEFT_TOP,
         )
     });
-    y += s.s(22.0) + used + s.s(10.0);
+    y += tight(22.0, 20.0) + used + tight(10.0, 6.0);
     let content = y + lk.piece_scroll - r.top();
     lk.piece_scroll = lk.piece_scroll.clamp(0.0, (content - r.height()).max(0.0));
 }

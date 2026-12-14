@@ -37,11 +37,7 @@ fn footlight_knob(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<
     } else {
         0.0
     };
-    b.circle(
-        c,
-        cap,
-        Fill::V(f(mix(CAP_TOP, POINTER, lift)), f(CAP_FOOT)),
-    );
+    b.circle(c, cap, Fill::V(f(mix(CAP_TOP, POINTER, lift)), f(CAP_FOOT)));
     b.circle_stroke(c, cap * 0.72, s.s(0.8), f(with_alpha(POINTER, 0.07)));
     let dir = Vec2::angled(angle(look.value.clamp(0.0, 1.0)));
     b.segment(

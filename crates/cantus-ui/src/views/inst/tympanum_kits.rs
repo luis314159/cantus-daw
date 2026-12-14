@@ -130,7 +130,10 @@ pub fn list(
     let pad = s.s(if stage { 14.0 } else { 12.0 });
     let head = Rect::from_min_size(
         pos2(r.left() + pad, r.top() + s.s(8.0)),
-        vec2(r.width() - pad - s.s(if stage { 8.0 } else { 12.0 }), s.s(28.0)),
+        vec2(
+            r.width() - pad - s.s(if stage { 8.0 } else { 12.0 }),
+            s.s(28.0),
+        ),
     );
     with_brush(ui.painter(), |b| {
         words(
@@ -443,13 +446,7 @@ enum Section {
 
 /// The new face's filter: three words, the chosen one over a brass line. Returns the one
 /// clicked.
-fn tabs(
-    ui: &egui::Ui,
-    s: &Style,
-    track: TrackId,
-    r: Rect,
-    chosen: usize,
-) -> Option<usize> {
+fn tabs(ui: &egui::Ui, s: &Style, track: TrackId, r: Rect, chosen: usize) -> Option<usize> {
     let p = Pal::of(s);
     let keys = [
         "tympanum.kits.all",
@@ -475,11 +472,7 @@ fn tabs(
         }
         with_brush(ui.painter(), |b| {
             let on = i == chosen;
-            let ink = if on || resp.hovered() {
-                p.ink1
-            } else {
-                p.ink2
-            };
+            let ink = if on || resp.hovered() { p.ink1 } else { p.ink2 };
             let weight = if on { W::SemiBold } else { W::Regular };
             words(b, s, &label, cell, Align2::CENTER_CENTER, 12.0, weight, ink);
             if on || resp.has_focus() {

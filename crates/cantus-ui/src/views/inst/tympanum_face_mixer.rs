@@ -126,14 +126,7 @@ pub fn strip_heads(
 
 /// Each piece in the mic `m`, against the piece in its own mic: a bar from −40 dB with its
 /// figure over it, the piece itself and its name under it; the mic's own pieces in brass.
-pub fn hears(
-    ui: &egui::Ui,
-    spec: &NativeSpec,
-    def: &KitDef,
-    m: &MicDef,
-    s: &Style,
-    r: Rect,
-) {
+pub fn hears(ui: &egui::Ui, spec: &NativeSpec, def: &KitDef, m: &MicDef, s: &Style, r: Rect) {
     let p = Pal::of(s);
     let n = def.pieces.len().max(1);
     let cw = r.width() / n as f32;
@@ -161,10 +154,7 @@ pub fn hears(
             let bw = (cw * 0.36).clamp(s.s(5.0), s.s(16.0));
             let top = plot.top() + plot.height() * (-rel / 40.0);
             let col = |from: f32| {
-                Rect::from_min_max(
-                    pos2(x - bw * 0.5, from),
-                    pos2(x + bw * 0.5, plot.bottom()),
-                )
+                Rect::from_min_max(pos2(x - bw * 0.5, from), pos2(x + bw * 0.5, plot.bottom()))
             };
             column(b, s, col(plot.top()), Fill::Solid(p.bar_track));
             let ink = if own {

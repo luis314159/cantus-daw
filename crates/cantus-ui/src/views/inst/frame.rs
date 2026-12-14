@@ -845,10 +845,7 @@ fn popups(
             if spec.kind == InstrumentKind::AcousticDrums && crate::kit::skin::enabled() {
                 let classic = !tympanum::face::on();
                 v.push(Item::Band(Src::Key("face.band")));
-                v.push(entry(
-                    Src::Key("face.tympanum.new"),
-                    Check::Radio(!classic),
-                ));
+                v.push(entry(Src::Key("face.tympanum.new"), Check::Radio(!classic)));
                 v.push(entry(Src::Key("face.classic"), Check::Radio(classic)));
             }
             v

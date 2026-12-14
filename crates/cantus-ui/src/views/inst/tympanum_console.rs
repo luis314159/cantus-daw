@@ -54,8 +54,24 @@ pub fn show(
         }
     });
     feel(app, ui, track, spec, s, r, d1);
-    pedal(app, ui, track, spec, def, s, Rect::from_min_max(pos2(d1, r.top()), pos2(d2, r.bottom())), lk);
-    kit(app, ui, track, spec, s, Rect::from_min_max(pos2(d2, r.top()), r.max));
+    pedal(
+        app,
+        ui,
+        track,
+        spec,
+        def,
+        s,
+        Rect::from_min_max(pos2(d1, r.top()), pos2(d2, r.bottom())),
+        lk,
+    );
+    kit(
+        app,
+        ui,
+        track,
+        spec,
+        s,
+        Rect::from_min_max(pos2(d2, r.top()), r.max),
+    );
 }
 
 /// A group's head in `r`'s left: its name over its note. Returns its width.
@@ -113,28 +129,11 @@ fn switch(
     tip: &'static str,
 ) {
     let p = Pal::of(s);
-    let (resp, on) = cards::switch_input(
-        app,
-        ui,
-        track,
-        spec,
-        r,
-        key,
-        true,
-        tip,
-        (0.0, 1.0),
-        false,
-    );
+    let (resp, on) =
+        cards::switch_input(app, ui, track, spec, r, key, true, tip, (0.0, 1.0), false);
     with_brush(ui.painter(), |b| {
         let right = r.left() + s.s(26.0);
-        crate::views::inspector::look::switch(
-            b,
-            s,
-            right,
-            r.center().y,
-            on,
-            State::of(&resp, on),
-        );
+        crate::views::inspector::look::switch(b, s, right, r.center().y, on, State::of(&resp, on));
         let tr = Rect::from_min_max(pos2(right + s.s(7.0), r.top()), r.max);
         if iu::width(ui, s, label, 11.5, W::Regular) <= tr.width() {
             words(
@@ -176,8 +175,7 @@ fn line(
     let p = Pal::of(s);
     let hit = Rect::from_min_max(pos2(left, cy - s.s(11.0)), pos2(end, cy + s.s(11.0)));
     let bar = Rect::from_min_max(pos2(x0, cy - s.s(1.5)), pos2(x1, cy + s.s(1.5)));
-    let (resp, pos, n, u) =
-        cards::bar_input(app, ui, track, spec, (hit, bar), key, label, num);
+    let (resp, pos, n, u) = cards::bar_input(app, ui, track, spec, (hit, bar), key, label, num);
     with_brush(ui.painter(), |b| {
         let lr = Rect::from_min_max(hit.min, pos2(x0 - s.s(8.0), hit.bottom()));
         words(
@@ -223,8 +221,13 @@ fn feel(
     let strength = t("tympanum.strength");
     let never = t("tympanum.never_twice");
     let left = r.left() + hw + s.s(16.0);
-    let lw = iu::width(ui, s, &timing, 11.5, W::Regular)
-        .max(iu::width(ui, s, &strength, 11.5, W::Regular));
+    let lw = iu::width(ui, s, &timing, 11.5, W::Regular).max(iu::width(
+        ui,
+        s,
+        &strength,
+        11.5,
+        W::Regular,
+    ));
     let x0 = left + lw + s.s(14.0);
     // The switch takes what the sliders (at least 44 of travel) leave it.
     let most = end - s.s(10.0) - (x0 + s.s(44.0 + VALUE_W + 14.0)) - s.s(33.0);
@@ -343,12 +346,7 @@ fn pedal(
             };
             b.rrect(b.snap_rect(cell), cell.height() * 0.5, Fill::Solid(ground));
             if now {
-                b.rrect_stroke(
-                    b.snap_rect(cell),
-                    cell.height() * 0.5,
-                    s.s(1.2),
-                    p.accent,
-                );
+                b.rrect_stroke(b.snap_rect(cell), cell.height() * 0.5, s.s(1.2), p.accent);
             }
             words(
                 b,
@@ -379,14 +377,7 @@ fn pedal(
     );
 }
 
-fn kit(
-    app: &mut CantusApp,
-    ui: &egui::Ui,
-    track: TrackId,
-    spec: &NativeSpec,
-    s: &Style,
-    r: Rect,
-) {
+fn kit(app: &mut CantusApp, ui: &egui::Ui, track: TrackId, spec: &NativeSpec, s: &Style, r: Rect) {
     let hw = head(
         ui,
         s,

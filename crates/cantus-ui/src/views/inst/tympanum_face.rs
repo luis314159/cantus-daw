@@ -115,10 +115,7 @@ pub fn brass_dim(s: &Style) -> Color32 {
 /// bows down to the picture's foot.
 pub fn arch_at(r: Rect, sag_top: f32, sag_lip: f32, u: f32) -> (f32, f32) {
     let u2 = u * u;
-    (
-        r.top() + sag_top * u2,
-        r.bottom() - sag_lip * u2,
-    )
+    (r.top() + sag_top * u2, r.bottom() - sag_lip * u2)
 }
 
 /// The arch's two sags for a picture `r` at style scale `k`.

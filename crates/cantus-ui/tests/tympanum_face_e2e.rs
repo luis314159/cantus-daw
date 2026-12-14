@@ -133,7 +133,11 @@ impl Rig {
     }
 
     fn view(&self) -> Option<&str> {
-        self.app.settings.unit_views.get("tympanum").map(String::as_str)
+        self.app
+            .settings
+            .unit_views
+            .get("tympanum")
+            .map(String::as_str)
     }
 }
 
@@ -157,8 +161,9 @@ fn bare(names: &BTreeMap<String, egui::Pos2>) -> BTreeMap<String, egui::Pos2> {
         .collect()
 }
 
-/// The controls of the classic Kit view, by the words the help line says for them.
-const KIT_CONTROLS: [&str; 22] = [
+/// The controls of the classic Kit view, by the words the help line says for them (the
+/// struck drums chosen, so the baked pieces' row is among them).
+const KIT_CONTROLS: &[&str] = &[
     "Timing",
     "Strength",
     "Tune",
@@ -170,17 +175,19 @@ const KIT_CONTROLS: [&str; 22] = [
     "Closed",
     "Half",
     "Open",
-    "Hear",
-    "Kick",
-    "Snare",
-    "Hi-hat",
-    "Ride",
-    "Studio Maple",
-    "Jazz Birch",
-    "Search",
-    "Room",
-    "Mics",
-    "Manage",
+    "Kick on C2",
+    "Snare on D2",
+    "Hi-hat on F#2",
+    "Ride on D#3",
+    "Centre on D2",
+    "A kit Cantus models",
+    "A kit recorded",
+    "Search the kits",
+    "Content window",
+    "On an edit",
+    "Kick: computed",
+    "Write this whole kit",
+    "The struck drums",
 ];
 
 #[test]
@@ -217,7 +224,10 @@ fn the_face_keeps_every_control_and_is_chosen_from_the_menu() {
     let at = tympanum::kits::model_7_switch_rect(&r.ctx, r.drums).expect("the switch");
     r.click(at.center());
     let model = r.app.native_of(r.drums).unwrap().get("model");
-    assert_eq!(model, 1.0, "and let go on the classic face: the same command");
+    assert_eq!(
+        model, 1.0,
+        "and let go on the classic face: the same command"
+    );
 
     // Nothing the classic editor names is missing on the new face.
     let mut missing = Vec::new();
@@ -291,7 +301,10 @@ fn only_a_modelled_kit_on_its_own_face_wears_its_name() {
     view("proscenium");
     assert_eq!(tympanum::face::skin().key, "inst.tympanum.stage");
     cantus_ui::kit::skin::set_enabled(false);
-    assert!(!tympanum::face::on(), "units' faces off: the classic editor");
+    assert!(
+        !tympanum::face::on(),
+        "units' faces off: the classic editor"
+    );
     assert_eq!(tympanum::face::painted_name(&studio), None);
     cantus_ui::kit::skin::set_enabled(true);
 }

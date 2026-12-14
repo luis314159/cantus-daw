@@ -224,7 +224,11 @@ mod tests {
     #[test]
     fn the_name_fits_the_head_and_reads_left_to_right() {
         let r = 27.9;
-        for name in ["STUDIO MAPLE", "JAZZ BIRCH", "A VERY LONG NAME OF A KIT INDEED"] {
+        for name in [
+            "STUDIO MAPLE",
+            "JAZZ BIRCH",
+            "A VERY LONG NAME OF A KIT INDEED",
+        ] {
             let q = quads(name, v(0.0, 30.0, 0.0), v(0.0, 0.0, 1.0), r, 0.1);
             assert!(!q.is_empty(), "{name}");
             let pts: Vec<V3> = q.iter().flatten().copied().collect();
@@ -235,7 +239,10 @@ mod tests {
             // Under the head's centre, inside its rim.
             for p in &pts {
                 assert!(p.y < 30.0, "{name}");
-                assert!((p.x * p.x + (p.y - 30.0).powi(2)).sqrt() < r * 0.95, "{name}");
+                assert!(
+                    (p.x * p.x + (p.y - 30.0).powi(2)).sqrt() < r * 0.95,
+                    "{name}"
+                );
                 assert!((p.z - 0.1).abs() < 1e-3);
             }
         }

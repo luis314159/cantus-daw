@@ -48,8 +48,7 @@ pub fn fit(inches: &[f32], texts: &[f32], width: f32, k: f32) -> RowFit {
             let w = cols(size);
             let free = width - w.iter().sum::<f32>();
             let gap = if gaps > 0.0 { free / gaps } else { 0.0 };
-            (free >= 0.0 && (gaps == 0.0 || gap >= least * k))
-                .then(|| (size, w, gap.min(GAP * k)))
+            (free >= 0.0 && (gaps == 0.0 || gap >= least * k)).then(|| (size, w, gap.min(GAP * k)))
         })
         .unwrap_or_else(|| {
             let (size, least) = TRIES[TRIES.len() - 1];
@@ -87,7 +86,10 @@ pub fn pieces(
         s.tk().to_bits(),
         r.width().to_bits(),
     ));
-    let fitted = match ui.ctx().data(|d| d.get_temp::<std::sync::Arc<RowFit>>(memo)) {
+    let fitted = match ui
+        .ctx()
+        .data(|d| d.get_temp::<std::sync::Arc<RowFit>>(memo))
+    {
         Some(f) => f,
         None => {
             let inches: Vec<f32> = def.pieces.iter().map(|p| p.diameter / 2.54).collect();

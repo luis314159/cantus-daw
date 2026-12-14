@@ -485,7 +485,7 @@ pub const ALL: [&Skin; 14] = [
     &ORGANUM,
     &CHORDA,
     &SALTATOR,
-    &TYMPANUM, // r40:tymp-ui
+    &TYMPANUM,                       // r40:tymp-ui
     &tympanum_stage::TYMPANUM_STAGE, // r49:tympanum
     &PULSUS,
     &fides::FIDES, // r41:fides
