@@ -81,8 +81,20 @@ pub fn write_readout(v: f32, unit: &str, out: &mut impl std::fmt::Write) {
 /// What writes a pill's text for a value (a ratio as `4.0:1`, ∞).
 pub type Pill<'a> = &'a dyn Fn(f32, &mut String);
 
+/// Round 49 (ADR 0190): a cell a unit draws itself (Concentus's Mix, the hub of its wheel)
+/// with every gesture, menu, typed value, name and modulation of any cell.
+#[derive(Copy, Clone)]
+pub struct OwnFace<'a> {
+    /// The cell's size at 100 %.
+    pub size: Vec2,
+    /// Paint it in its rect: the style, the state, the value's words and the knob's look
+    /// (position, default, modulation rings, live dot).
+    pub paint: &'a dyn Fn(&mut crate::kit::Brush, Rect, &Style, State, &str, &KnobLook<'_>),
+}
+
 /// A cell on any value. Build it, then [`Cell::show`].
 pub struct Cell<'a> {
+    own: Option<OwnFace<'a>>,
     value: f32,
     min: f32,
     max: f32,
@@ -127,6 +139,7 @@ impl<'a> Cell<'a> {
     pub fn new(value: f32, range: std::ops::RangeInclusive<f32>, default: f32) -> Cell<'a> {
         let (min, max) = (*range.start(), *range.end());
         Cell {
+            own: None,
             value,
             min,
             max,
@@ -195,6 +208,11 @@ impl<'a> Cell<'a> {
     /// r45:looks — exactly `w` wide at 100 % (never narrower than its knob).
     pub fn exact_width(mut self, w: f32) -> Self {
         self.exact = Some(w);
+        self
+    }
+    /// Drawn by the unit itself ([`OwnFace`]).
+    pub fn own_face(mut self, f: OwnFace<'a>) -> Self {
+        self.own = Some(f);
         self
     }
     /// The label under the knob: an i18n key, so it can abbreviate (`<key>.short`).
@@ -320,6 +338,9 @@ impl<'a> Cell<'a> {
         if let Some(h) = ROW_OF.with(|r| r.get()) {
             size.y = size.y.max(h * s.k);
         }
+        if let Some(f) = self.own {
+            size = f.size * s.k;
+        }
         let (rect, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
         let (min, max, taper) = (self.min, self.max, self.taper);
         let start = self.value.clamp(min, max);
@@ -389,6 +410,11 @@ impl<'a> Cell<'a> {
             },
         )
         .pill;
+        // A unit's own cell types into a pill at its middle.
+        let pill = match self.own {
+            Some(_) => Rect::from_center_size(rect.center(), Vec2::new(72.0, 20.0) * s.k),
+            None => pill,
+        };
         // The parameter's menu, where there is one; typing opens from it.
         let choice = self
             .offer
@@ -468,7 +494,12 @@ impl<'a> Cell<'a> {
                         if self.stepped && (1.0..=23.0).contains(&span) {
                             crate::kit::knob::stepping(Some(span as u8 + 1));
                         }
-                        cell::paint(b, rect, s, st, &l);
+                        match (self.own, &l.control) {
+                            (Some(f), Control::Knob(k)) => (f.paint)(b, rect, s, st, text, k),
+                            _ => {
+                                cell::paint(b, rect, s, st, &l);
+                            }
+                        }
                         // The signs of what drives it (round 39, ADR 0109).
                         if let Some(o) = self.offer {
                             crate::kit::automate::signs(b, rect, s, o.drivers());

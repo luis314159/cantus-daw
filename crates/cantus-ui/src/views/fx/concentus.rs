@@ -6,12 +6,17 @@
 //! about a wide chorus. Here every voice's delay is drawn over two cycles, and a **mono
 //! check** reads the output's L/R correlation and how much level its mono sum loses, with a
 //! verdict in words.
+//!
+//! Since round 49 (ADR 0190) the window is **a wheel** (`concentus_wheel.rs`): the delays go
+//! round one large dial with Mix as its hub. The face it wore before — these cards — stays
+//! as *Classic* in the ⋯ menu (`unit_views`: `{"concentus": "classic"}`).
 
 use super::canvas::{self, Ink};
 use super::controls::{self, Size};
 use super::frame;
 use super::host::{DawHost, FxHost};
 use super::modfx::{self, LfoCard};
+use super::unit_view::{self, face};
 use super::FactoryPreset;
 use crate::app::CantusApp;
 use crate::kit::shell::Grid;
@@ -24,6 +29,18 @@ use egui::{pos2, vec2, Align2, Rect};
 use std::fmt::Write as _;
 
 const KIND: EffectKind = EffectKind::Chorus;
+
+/// The wheel, the face of round 49.
+#[path = "concentus_wheel.rs"]
+pub mod wheel;
+
+/// The unit's name for its view preference (`settings.json`'s `unit_views`).
+pub const VIEW_UNIT: &str = "concentus";
+/// Its two faces: the wheel (the default) and the one before it.
+pub const VIEWS: [(&str, &str); 2] = [
+    ("wheel", "face.concentus.new"),
+    (face::CLASSIC, "face.classic"),
+];
 
 /// Factory presets: a label key and the parameters it sets.
 // r37:library — the factory presets are data now: crates/cantus-ui/presets/ (ADR 0101).
@@ -64,6 +81,10 @@ pub struct State {
     /// The mono check's last seconds of correlation (round 44: the card's room shows how
     /// it moved, not bare ground).
     corr: CorrHistory,
+    /// What the wheel remembers (round 49).
+    pub wheel: wheel::State,
+    /// A face chosen in the ⋯ menu this frame, for the host to keep.
+    view: Option<&'static str>,
 }
 
 /// The correlation over the last few seconds, a point every [`CorrHistory::STEP`] seconds:
@@ -127,6 +148,10 @@ pub fn framed(
         &mut st,
         ui,
     );
+    // The face chosen is the user's for every Concentus, kept in the settings.
+    if let Some(id) = st.view.take() {
+        app.set_unit_view(VIEW_UNIT, id);
+    }
     app.fx.concentus = st;
     out
 }
@@ -136,19 +161,51 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let sr = host.sample_rate();
     let mut chips = std::mem::take(&mut st.chips);
     let chip = [chips.latency(0.0, sr)];
+    let classic = face::classic(VIEW_UNIT);
+    // The ⋯ menu's faces (ADR 0190), when units wear their own.
+    let row = |(id, key): (&'static str, &'static str)| crate::kit::menu::Item::Action {
+        label: Src::Key(key),
+        check: crate::kit::menu::Check::Radio((id == face::CLASSIC) == classic),
+        shortcut: None,
+        submenu: false,
+        enabled: true,
+    };
+    let rows = [
+        crate::kit::menu::Item::Band(Src::Key("face.band")),
+        row(VIEWS[0]),
+        row(VIEWS[1]),
+    ];
+    let more: &[crate::kit::menu::Item<'_>] = if crate::kit::skin::enabled() {
+        &rows
+    } else {
+        &[]
+    };
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
         meter: modfx::out_meter(&tel),
-        more: &[],
+        more,
     };
     let cs = cantus_engine::fx::concentus::settings(host.spec());
     let mut chrome = std::mem::take(&mut st.chrome);
     let out = frame::show(ui, host, &mut chrome, &look, |ui, s, body, host| {
-        body_ui(host, st, ui, s, body, &tel, &cs)
+        if classic {
+            body_ui(host, st, ui, s, body, &tel, &cs)
+        } else {
+            wheel::body_ui(host, st, ui, s, body, &tel, &cs)
+        }
     });
     st.chrome = chrome;
     st.chips = chips;
+    // Row 0 is the band.
+    if let Some((id, _)) = out
+        .more
+        .and_then(|i| i.checked_sub(1))
+        .and_then(|i| VIEWS.get(i))
+    {
+        unit_view::set_view(VIEW_UNIT, id);
+        st.view = Some(id);
+    }
     out
 }
 
@@ -311,17 +368,30 @@ fn knob(
     key: &'static str,
     pill: controls::Pill<'_>,
 ) {
+    knob_w(ui, s, host, key, pill, None);
+}
+
+/// [`knob`] in a cell `width` points wide at 100 % (the wheel's foot).
+fn knob_w(
+    ui: &mut egui::Ui,
+    s: &Style,
+    host: &mut dyn FxHost,
+    key: &'static str,
+    pill: controls::Pill<'_>,
+    width: Option<f32>,
+) {
     let spec = host.spec();
     let model = fixed(cantus_engine::fx::concentus::settings(spec).mode).is_some();
     let (Some(info), true) = (spec.param(key), model) else {
-        controls::param_with(ui, s, host, key, Size::M, Some(pill));
+        controls::param_cell(ui, s, host, key, Size::M, Some(pill), width, None);
         return;
     };
     let v = shown(spec, key);
-    let _ = controls::Cell::param(info, v)
-        .size(Size::M)
-        .format(pill)
-        .show_in(ui, s, host, key);
+    let mut c = controls::Cell::param(info, v).size(Size::M).format(pill);
+    if let Some(w) = width {
+        c = c.width(w);
+    }
+    let _ = c.show_in(ui, s, host, key);
 }
 
 fn tone_pill(v: f32, b: &mut String) {
@@ -375,17 +445,7 @@ fn voices_card(
     tel: &[f32; 64],
     cs: &ConcentusSettings,
 ) {
-    // The scale: the longest delay the model reaches, and a fifth again.
-    let (centre, sweep) = match cs.mode.voicing() {
-        Some(v) => (v.centre_ms, v.sweep_ms),
-        None => (cs.delay_ms, cs.depth_ms),
-    };
-    let top = ((centre + sweep) * 1.2).max(1.0);
-    if st.top.0 != top || st.top.1.is_empty() {
-        st.top.0 = top;
-        st.top.1.clear();
-        let _ = write!(st.top.1, "{top:.1} ms");
-    }
+    let top = scale_top(st, cs);
     let norm = move |d: f32| 2.0 * d / top - 1.0;
     let n = curves(cs);
     let c2 = *cs;
@@ -420,6 +480,47 @@ fn voices_card(
     );
 }
 
+/// The voices' scale: the longest delay the model reaches, and a fifth again (and its
+/// words, kept until it changes).
+fn scale_top(st: &mut State, cs: &ConcentusSettings) -> f32 {
+    let (centre, sweep) = match cs.mode.voicing() {
+        Some(v) => (v.centre_ms, v.sweep_ms),
+        None => (cs.delay_ms, cs.depth_ms),
+    };
+    let top = ((centre + sweep) * 1.2).max(1.0);
+    if st.top.0 != top || st.top.1.is_empty() {
+        st.top.0 = top;
+        st.top.1.clear();
+        let _ = write!(st.top.1, "{top:.1} ms");
+    }
+    top
+}
+
+/// What the mono check reads this frame — the correlation, the mono sum's loss and the
+/// verdict's key — and a point of its history.
+fn mono_read(
+    st: &mut State,
+    ui: &egui::Ui,
+    tel: &[f32; 64],
+    cs: &ConcentusSettings,
+) -> wheel::Mono {
+    let seen = tel[cantus_dsp::modfx_clock::tel::BLOCKS] > 0.0;
+    let corr = if seen { tel[T_CORR] } else { 1.0 };
+    if seen {
+        let dt = ui.input(|i| i.stable_dt).min(0.1);
+        st.corr.push(dt, corr);
+    }
+    let loss = if seen { tel[T_MONO_DB] } else { 0.0 };
+    let verdict = if cs.mix == 0.0 || (corr >= 0.2 && loss > -3.0) {
+        "concentus.mono.safe"
+    } else if corr < -0.2 || loss <= -6.0 {
+        "concentus.mono.thin"
+    } else {
+        "concentus.mono.mostly"
+    };
+    (corr, loss, verdict)
+}
+
 /// The mono check: the correlation on a bar from −1 to +1, the mono sum's loss, a verdict.
 fn mono_card(
     ui: &mut egui::Ui,
@@ -429,21 +530,8 @@ fn mono_card(
     tel: &[f32; 64],
     cs: &ConcentusSettings,
 ) {
-    let seen = tel[cantus_dsp::modfx_clock::tel::BLOCKS] > 0.0;
-    let corr = if seen { tel[T_CORR] } else { 1.0 };
-    if seen {
-        let dt = ui.input(|i| i.stable_dt).min(0.1);
-        st.corr.push(dt, corr);
-    }
+    let (corr, loss, verdict) = mono_read(st, ui, tel, cs);
     let history = &st.corr;
-    let loss = if seen { tel[T_MONO_DB] } else { 0.0 };
-    let verdict = if cs.mix == 0.0 || (corr >= 0.2 && loss > -3.0) {
-        "concentus.mono.safe"
-    } else if corr < -0.2 || loss <= -6.0 {
-        "concentus.mono.thin"
-    } else {
-        "concentus.mono.mostly"
-    };
     controls::card(
         ui,
         s,

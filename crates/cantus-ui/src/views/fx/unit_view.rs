@@ -10,18 +10,31 @@ use std::cell::RefCell;
 thread_local! {
     /// The views chosen on this thread: (unit, view id).
     static VIEWS: RefCell<Vec<(String, String)>> = const { RefCell::new(Vec::new()) };
+    /// Counts the changes of the choices (a unit's sheet may follow its view, ADR 0190).
+    static EPOCH: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// A number that changes when any choice does (`skin::sheets_digest` keys on it).
+pub fn epoch() -> u64 {
+    EPOCH.with(|e| e.get())
+}
+
+fn changed() {
+    EPOCH.with(|e| e.set(e.get() + 1));
 }
 
 /// Every choice at once (the settings' map).
 pub fn set_views<'a>(choices: impl IntoIterator<Item = (&'a str, &'a str)>) {
     VIEWS.with(|v| {
+        let new: Vec<(String, String)> = choices
+            .into_iter()
+            .map(|(u, id)| (u.to_string(), id.to_string()))
+            .collect();
         let mut v = v.borrow_mut();
-        v.clear();
-        v.extend(
-            choices
-                .into_iter()
-                .map(|(u, id)| (u.to_string(), id.to_string())),
-        );
+        if *v != new {
+            *v = new;
+            changed();
+        }
     });
 }
 
@@ -29,8 +42,11 @@ pub fn set_views<'a>(choices: impl IntoIterator<Item = (&'a str, &'a str)>) {
 pub fn set_view(unit: &str, id: &str) {
     VIEWS.with(|v| {
         let mut v = v.borrow_mut();
-        v.retain(|(u, _)| u != unit);
-        v.push((unit.to_string(), id.to_string()));
+        if !v.iter().any(|(u, i)| u == unit && i == id) {
+            v.retain(|(u, _)| u != unit);
+            v.push((unit.to_string(), id.to_string()));
+            changed();
+        }
     });
 }
 

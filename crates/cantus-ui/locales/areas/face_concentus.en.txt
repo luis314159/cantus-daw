@@ -1,1 +1,7 @@
 # concentus's new face (round 49, ADR 0190): its builder's file
+face.concentus.new = The wheel
+face.concentus.delays.1 = Each voice's delay
+face.concentus.delays.2 = over two cycles
+face.concentus.left = L
+face.concentus.right = R
+face.concentus.voice = Voice
