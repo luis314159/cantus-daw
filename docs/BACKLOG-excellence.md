@@ -3506,6 +3506,40 @@ against it.
     - *Round 47:* Penpot is installed locally and its MCP server is connected; a
       design-system pass in Penpot is under way.
 
+## 6p. From the first users, and a night with a real interface (2026-12-14)
+
+1. **A conductor's score** (public issue #4, an orchestral and lo-fi composer who pairs
+   MuseScore with Cantus and BBC Symphony Orchestra / Kontakt 8). Today the Score pane (ADR
+   0075) shows one track's staff. Wanted:
+   - several selected tracks, or a folder's, stacked as one score in the Score pane, like
+     Studio One's, Cubase's or Logic's score editors;
+   - more than one voice on a staff (a piano's two hands, divisi strings), slurs, and
+     articulation marks kept in step with the piano roll's Techniques lane;
+   - selecting and nudging notes across the stacked staves together, heard as they move.
+2. **MIDI from one track to another** (a user on GitHub, kurotansan, could not find it).
+   Today a track's notes reach only effects that take notes (`EffectSlot::midi_from`, ADR
+   0022): a gate's trigger, the ducker, the vocoder. Missing: a track whose notes also play
+   another track's instrument (layering, one keyboard driving several instruments, a
+   plug-in's MIDI out feeding another track), chosen where FL and Bitwig put it (the
+   track's input), with its undo, freeze and loop checks.
+3. **An interface that stops** (the owner's Behringer UMC404HD, Thesycon driver 5.57 from
+   Windows Update, Windows 11 Insider 26300). The device stopped streaming for every
+   program (winmm too), unplugging it cured it, and *Restart audio* could not. Wanted:
+   - a ladder when no callback comes: another way to open the same device (polling, another
+     buffer, exclusive), the one that works remembered per device; and when none does, a
+     message that says so and offers ASIO, unplugging, or another driver — not *Restart
+     audio* again;
+   - the check against Windows' own API inside Cantus, so the log says whether the device
+     or Cantus stopped; a *Copy device report* button;
+   - a hardware list by driver family (Thesycon, Focusrite's, Microsoft's class driver,
+     XMOS, Realtek, Bluetooth) in `docs/beta-checklist.md`, and a release rule that audio
+     device code passes at least two families.
+4. **Monitor where it is looked for.** The owner looked for a track's Monitor (Off / Auto /
+   On) on the mixer strip and could not find it: it lives in the inspector's *Recording*
+   and under the pointer on an arrangement header. Put it on the strip beside M and S, as FL
+   does; check why it did not show on the hovered voice header in `shoot_arrange48`'s
+   `hover-voice`.
+
 ## 7. AI (research done in round 20: `research/ai/`)
 
 Phase A tools foundation → B an MCP server → C the assistant panel → D local audio
