@@ -253,6 +253,7 @@ fn traces(
     for (j, p) in inner.iter_mut().enumerate() {
         *p = polar(c, m.s(R_IN), angle(j as f32));
     }
+    #[allow(clippy::needless_range_loop)] // `i` picks one voice out of every phase's row
     for i in 0..n {
         let mut pts = [Pos2::ZERO; N + 1];
         for (j, p) in pts.iter_mut().enumerate() {
@@ -288,8 +289,8 @@ fn traces(
         false,
     );
     let now = super::super::delays_at(cs, f64::from(ph));
-    for i in 0..n {
-        let p = polar(c, m.s(radius(now[i], top)), a);
+    for (i, d) in now.iter().enumerate().take(n) {
+        let p = polar(c, m.s(radius(*d, top)), a);
         b.dot(p, m.s(8.0), with_alpha(pal.voice[i], 0.25));
         b.dot(p, m.s(5.1), pal.voice[i]);
         b.dot(p, m.s(3.3), pal.text);

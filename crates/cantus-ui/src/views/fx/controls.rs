@@ -89,8 +89,12 @@ pub struct OwnFace<'a> {
     pub size: Vec2,
     /// Paint it in its rect: the style, the state, the value's words and the knob's look
     /// (position, default, modulation rings, live dot).
-    pub paint: &'a dyn Fn(&mut crate::kit::Brush, Rect, &Style, State, &str, &KnobLook<'_>),
+    pub paint: &'a OwnPaint<'a>,
 }
+
+/// What an [`OwnFace`] paints with.
+pub type OwnPaint<'a> =
+    dyn Fn(&mut crate::kit::Brush, Rect, &Style, State, &str, &KnobLook<'_>) + 'a;
 
 /// A cell on any value. Build it, then [`Cell::show`].
 pub struct Cell<'a> {

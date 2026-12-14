@@ -172,7 +172,26 @@ impl Rig {
         self.frame(Vec::new());
         let knobs = probe::take().into_iter().map(|(n, _)| n);
         let stepped = probe::take_learn().into_iter().map(|(n, _)| n);
-        knobs.chain(stepped).collect()
+        knobs
+            .chain(stepped)
+            .filter(|n| {
+                !["desk:", "spot:", "inspector.", "param."]
+                    .iter()
+                    .any(|p| n.starts_with(p))
+            })
+            .filter(|n| !MODELS.contains(&n.as_str()))
+            .collect()
+    }
+
+    /// The model keys the probe sees (radios, by the model's name).
+    fn model_keys(&mut self) -> usize {
+        probe::start();
+        self.frame(Vec::new());
+        let _ = probe::take();
+        probe::take_learn()
+            .into_iter()
+            .filter(|(n, _)| MODELS.contains(&n.as_str()))
+            .count()
     }
 
     /// Open the ⋯ menu and choose the row that says `row`.
@@ -185,11 +204,21 @@ impl Rig {
     }
 }
 
+const MODELS: [&str; 8] = [
+    "Classic I",
+    "Classic II",
+    "Classic I+II",
+    "Spatial 1",
+    "Spatial 2",
+    "Spatial 3",
+    "Spatial 4",
+    "Free voices",
+];
+
 /// Every control of the editor, by the name its menu and hint give it.
 fn inventory() -> BTreeSet<String> {
     [
-        "Model", "Mix", "Sync", "Shape", "Rate", "Voices", "Delay", "Depth", "Width", "Tone",
-        "Output",
+        "Mix", "Sync", "Shape", "Rate", "Voices", "Delay", "Depth", "Width", "Tone", "Output",
     ]
     .iter()
     .map(|s| s.to_string())
@@ -215,6 +244,7 @@ fn the_wheel_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     }
     // Free voices: every knob of the foot is the user's. The inventory, whole.
     assert_eq!(r.get("mode"), 7.0);
+    assert_eq!(r.model_keys(), 8, "the eight model keys");
     assert_eq!(r.controls(), inventory(), "the wheel's controls");
 
     // The hub drags Mix.
@@ -265,7 +295,12 @@ fn the_wheel_holds_every_control_and_the_menu_keeps_the_face_chosen() {
         r.word("over two cycles").is_none(),
         "the cards, not the wheel"
     );
-    assert!(r.word("Each voice's delay over two cycles").is_some());
+    assert!(
+        r.words
+            .iter()
+            .any(|(w, _)| w.to_lowercase() == "each voice's delay over two cycles"),
+        "the classic card's title"
+    );
     assert_eq!(r.controls(), inventory(), "Classic's controls");
     assert_eq!(
         r.app
