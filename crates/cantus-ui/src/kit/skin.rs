@@ -64,6 +64,7 @@ mod dynamics;
 mod instruments;
 #[path = "skin/modulation.rs"]
 mod modulation;
+pub use modulation::{WheelMetal, WHEEL_METAL}; // r49: Concentus's wheel
 #[path = "skin/tone.rs"]
 mod tone;
 // fx:contract — the fx side round's faces and their colourways.
@@ -1100,7 +1101,8 @@ pub fn sheets_digest() -> u64 {
         ^ OVERRIDE_BY
             .with(|o| o.get())
             .map_or(0, |f| (f as usize).rotate_left(17))
-        ^ (COLOURWAY_EPOCH.with(|e| e.get()) as usize).rotate_left(29); // fx:colourways
+        ^ (COLOURWAY_EPOCH.with(|e| e.get()) as usize).rotate_left(29) // fx:colourways
+        ^ (crate::views::fx::unit_view::epoch() as usize).rotate_left(41); // r49: faces
     if let Some((e, o, d)) = DIGEST.with(|c| c.get()) {
         if (e, o) == (on, ov) {
             return d;

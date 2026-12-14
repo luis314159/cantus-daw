@@ -82,6 +82,76 @@ pub const CONCENTUS: Skin = Skin {
     ornaments: ornaments(true, false, false, true),
 };
 
+/// Concentus as a wheel (round 49, ADR 0190), its face in a dark room: a blue slate room,
+/// the same ice blue and amber voices, value rings, pills, wide condensed capitals, a
+/// screen-printed legend; no material — the board's quiet gradient is the body's own.
+/// [`CONCENTUS`] stays as *Classic*.
+pub const CONCENTUS_WHEEL: Skin = Skin {
+    key: "fx.chorus",
+    surface: tint(214.0, 0.27, 0.9),
+    accent: Some(pair(204.0, 0.83, 0.76, 0.32)),
+    accent2: Some(pair(37.0, 0.86, 0.64, 0.29)),
+    material: Material::Plain,
+    display: Display::Plain,
+    knob: KnobShape::Arc,
+    switch: SwitchShape::Pill,
+    lettering: letters(Case::Upper, 0.14, Weight::SemiBold, true, true),
+    plate: Plate::Legend,
+    ornaments: ornaments(false, false, false, false),
+};
+
+/// The wheel in a light room: the same face on a warm porcelain paper.
+pub const CONCENTUS_WHEEL_PAPER: Skin = Skin {
+    surface: tint(42.0, 0.30, 0.9),
+    ..CONCENTUS_WHEEL
+};
+
+/// The wheel's metals: the turned silver of its bezel (four stops of its diagonal, light
+/// to deep) and the hub's cap (top and foot), per theme mode.
+pub struct WheelMetal {
+    pub bezel: [Pair; 4],
+    pub cap: [Pair; 2],
+}
+
+const fn metal(dark: (f32, f32, f32), light: (f32, f32, f32)) -> Pair {
+    Pair {
+        dark: Hsl {
+            h: dark.0,
+            s: dark.1,
+            l: dark.2,
+        },
+        light: Hsl {
+            h: light.0,
+            s: light.1,
+            l: light.2,
+        },
+    }
+}
+
+pub const WHEEL_METAL: WheelMetal = WheelMetal {
+    bezel: [
+        metal((212.0, 0.31, 0.905), (210.0, 0.20, 0.99)),
+        metal((212.0, 0.14, 0.604), (212.0, 0.13, 0.704)),
+        metal((213.0, 0.21, 0.816), (210.0, 0.22, 0.914)),
+        metal((211.0, 0.11, 0.449), (213.0, 0.11, 0.604)),
+    ],
+    cap: [
+        metal((216.0, 0.21, 0.286), (210.0, 0.20, 0.99)),
+        metal((217.0, 0.26, 0.137), (213.0, 0.12, 0.853)),
+    ],
+};
+
+/// Concentus's sheet: the wheel's (by the theme's light), or the face it wore before.
+fn concentus() -> &'static Skin {
+    if crate::views::fx::unit_view::face::classic("concentus") {
+        &CONCENTUS
+    } else if crate::kit::tokens::current().dark {
+        &CONCENTUS_WHEEL
+    } else {
+        &CONCENTUS_WHEEL_PAPER
+    }
+}
+
 /// Flexus, the through-zero flanger ("the bend"): a 70s stomp box's violet lacquer, its
 /// comb glowing violet on a CRT with the zero crossing in lime, skirted knobs, bat
 /// toggles, a badge, screws, condensed letters.
@@ -282,7 +352,7 @@ pub const ALL: [&Skin; 8] = [
 /// The sheet of an effect of this family.
 pub fn of(kind: EffectKind) -> Option<&'static Skin> {
     match kind {
-        EffectKind::Chorus => Some(&CONCENTUS),
+        EffectKind::Chorus => Some(concentus()),
         EffectKind::Flanger => Some(&FLEXUS),
         EffectKind::Phaser => Some(&PHASIS),
         EffectKind::Tremolo => Some(&TREMOR),
@@ -420,7 +490,10 @@ mod tests {
     #[test]
     fn every_face_keeps_the_kit_s_contrast_in_every_theme() {
         let mut bad = short_pairings(None);
-        for s in ALL {
+        for s in ALL
+            .into_iter()
+            .chain([&CONCENTUS_WHEEL, &CONCENTUS_WHEEL_PAPER])
+        {
             bad.extend(super::super::contrast_failures(s));
         }
         assert!(bad.is_empty(), "{}", bad.join("\n"));

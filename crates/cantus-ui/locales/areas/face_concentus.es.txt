@@ -1,1 +1,7 @@
 # La cara nueva de concentus (ronda 49, ADR 0190): archivo de su constructor
+face.concentus.new = La rueda
+face.concentus.delays.1 = Retardo de cada voz
+face.concentus.delays.2 = en dos ciclos
+face.concentus.left = I
+face.concentus.right = D
+face.concentus.voice = Voz
