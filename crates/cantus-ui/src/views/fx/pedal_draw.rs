@@ -645,8 +645,14 @@ pub fn board_ink(s: &Style) -> Color32 {
 
 /// An empty place on the board: a dashed outline, a plus and its words.
 pub fn empty_slot(b: &mut Brush, s: &Style, r: Rect, label: Src<'_>, hot: bool) {
-    let k = s.k;
     let ink = if hot { s.t.highlight } else { board_ink(s) };
+    empty_slot_in(b, s, r, label, ink);
+}
+
+/// [`empty_slot`] in an ink of the caller's, for a board of another colour (Fragor's rug,
+/// round 49).
+pub fn empty_slot_in(b: &mut Brush, s: &Style, r: Rect, label: Src<'_>, ink: Color32) {
+    let k = s.k;
     let x0 = r.left();
     let (x1, y0, y1) = (r.right(), r.top(), r.bottom());
     let corners = [

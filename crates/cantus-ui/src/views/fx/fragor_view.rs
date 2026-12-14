@@ -166,6 +166,27 @@ fn curves(c: &mut Cache, s: &BoardSettings, db: i32, now: f64) -> (Curves, bool)
     (c.curves.clone(), c.pending.is_some() || c.key.is_none())
 }
 
+/// What the display shows this frame, for a face that draws it its own way (round 49): the
+/// curves, the level they were played at, whether a note is playing and whether the board
+/// is empty.
+pub(super) fn shown(
+    host: &dyn FxHost,
+    st: &mut State,
+    ui: &egui::Ui,
+    tel: &[f32; 64],
+) -> (Curves, i32, bool, bool) {
+    let settings = unit::settings(host.spec());
+    let db = level_db(tel);
+    let now = ui.input(|i| i.time);
+    let (cv, busy) = curves(&mut st.curves, &settings, db, now);
+    if busy {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(16));
+    }
+    let empty = settings.chain.iter().all(Option::is_none);
+    (cv, db, tel[t::IN_PEAK] > -60.0, empty)
+}
+
 pub fn display(
     host: &mut dyn FxHost,
     st: &mut State,

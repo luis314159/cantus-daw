@@ -10,6 +10,11 @@
 //!
 //! The pedals are drawn by `pedal_draw` (reusable by any board of effects); this file
 //! knows the five pedals and their parameters, and makes the drawing interactive.
+//!
+//! Round 49 (ADR 0190) gave the window a composition of its own, **the head**: an
+//! amplifier head (`fragor_amp`, its window `fragor_glass`) over a rug where the same
+//! pedals stand (`fragor_rug`; optionally the chain's two ends beside them,
+//! `fragor_ends`). The board described above stays as the *Classic* face.
 
 use super::controls::{self, Size};
 use super::frame;
@@ -18,6 +23,7 @@ use super::pedal_draw::{self as pd, Enclosure, Knob};
 use super::FactoryPreset;
 use crate::app::CantusApp;
 use crate::kit::shell::Grid;
+use crate::kit::skin::fragor_head as headpal;
 use crate::kit::skin::pedals;
 use crate::kit::text::Src;
 use crate::kit::{with_brush, Function, Style};
@@ -26,8 +32,22 @@ use cantus_core::{EffectId, EffectKind, StripId};
 use egui::{pos2, vec2, Pos2, Rect, Sense, Vec2};
 use std::fmt::Write as _;
 
+#[path = "fragor_amp.rs"]
+mod amp;
+#[path = "fragor_choice.rs"]
+mod choice;
+#[path = "fragor_ends.rs"]
+mod ends;
+#[path = "fragor_glass.rs"]
+mod glass;
+#[path = "fragor_panel.rs"]
+mod panel;
+#[path = "fragor_rug.rs"]
+mod rug;
 #[path = "fragor_view.rs"]
 mod view;
+pub use choice::shows_head;
+use choice::{head_body, menu_rows, Act};
 pub use view::{demo_feed, demo_feed_at, demo_setup, preview};
 
 pub(crate) const KIND: EffectKind = EffectKind::Pedal;
@@ -114,6 +134,9 @@ pub struct State {
     meters: Meters,
     /// A colourway chosen in the ⋯ menu this frame, for the host to keep.
     colourway: Option<&'static str>,
+    /// A face, a panel or the ends chosen in the ⋯ menu this frame (a view's unit and
+    /// id), for the host to keep.
+    view: Option<(&'static str, &'static str)>,
 }
 
 /// Two meters, dBFS; new, at the floor.
@@ -147,6 +170,10 @@ pub fn framed(
             app.set_unit_colourway(name, id);
         }
     }
+    // So is the face, the panel's metal and the ends.
+    if let Some((unit, id)) = st.view.take() {
+        app.set_unit_view(unit, id);
+    }
     app.fx.fragor = st;
     out
 }
@@ -169,25 +196,9 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         };
     }
     let out_db = [st.meters.0[1], st.meters.0[1]];
-    // The ⋯ menu's colourways (ADR 0127 §Colourways), each row with its swatch.
-    let unit = crate::kit::skin::Unit::Effect(KIND);
-    let ways = crate::kit::skin::colourways(unit);
-    let wearing = crate::kit::skin::colourway_of(unit).map(|w| w.id);
-    let dark = Style::current().t.dark;
-    let mut more: Vec<crate::kit::menu::Item<'_>> = Vec::with_capacity(ways.len() + 1);
-    more.push(crate::kit::menu::Item::Band(Src::Key("fragor.colourway")));
-    for w in ways {
-        more.push(crate::kit::menu::Item::Action {
-            label: Src::Key(w.name_key),
-            check: crate::kit::menu::Check::Swatch(
-                crate::kit::skin::swatch(w.sheet, dark),
-                wearing == Some(w.id),
-            ),
-            shortcut: None,
-            submenu: false,
-            enabled: true,
-        });
-    }
+    // The ⋯ menu: the face (round 49) and, on the head, its panel and its ends; then the
+    // colourways (ADR 0127 §Colourways), each row with its swatch.
+    let (more, acts) = menu_rows();
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
@@ -203,17 +214,21 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     });
     st.chrome = chrome;
     st.chips = chips;
-    // A colourway chosen: worn at once on this thread (an exported plug-in's window keeps it
-    // for its session); Cantus's window also keeps it in the settings (`framed`).
-    if let Some(w) = out
-        .more
-        .and_then(|i| i.checked_sub(1))
-        .and_then(|i| ways.get(i))
-    {
-        if let Some(name) = crate::kit::skin::colourway_unit(unit) {
-            crate::kit::skin::set_colourway(name, w.id);
-            st.colourway = Some(w.id);
+    // A row chosen: worn at once on this thread (an exported plug-in's window keeps it for
+    // its session); Cantus's window also keeps it in the settings (`framed`).
+    match out.more.and_then(|i| acts.get(i)) {
+        Some(&Act::View(unit, id)) => {
+            super::unit_view::set_view(unit, id);
+            st.view = Some((unit, id));
         }
+        Some(&Act::Colourway(id)) => {
+            let unit = crate::kit::skin::Unit::Effect(KIND);
+            if let Some(name) = crate::kit::skin::colourway_unit(unit) {
+                crate::kit::skin::set_colourway(name, id);
+                st.colourway = Some(id);
+            }
+        }
+        _ => {}
     }
     out
 }
@@ -226,6 +241,22 @@ const SOUND_H: f32 = 184.0;
 const STRIP_H: f32 = 84.0;
 
 fn body_ui(
+    host: &mut dyn FxHost,
+    st: &mut State,
+    ui: &mut egui::Ui,
+    s: &Style,
+    body: Rect,
+    tel: &[f32; 64],
+) {
+    if shows_head() {
+        head_body(host, st, ui, s, body, tel);
+    } else {
+        classic_body(host, st, ui, s, body, tel);
+    }
+}
+
+/// The window as it was before round 49, *Classic*.
+fn classic_body(
     host: &mut dyn FxHost,
     st: &mut State,
     ui: &mut egui::Ui,
@@ -269,24 +300,7 @@ fn body_ui(
             }
         },
     );
-    // The valve amp behind the board: its tubes glow steadily, a little brighter with the
-    // signal (slowly — a lamp, never a meter), still at rest.
-    {
-        use cantus_dsp::fragor::telemetry as t;
-        let peak = tel[t::OUT_PEAK];
-        let target = if peak > -60.0 {
-            0.5 + 0.5 * ((peak + 60.0) / 60.0).clamp(0.0, 1.0)
-        } else {
-            0.5
-        };
-        let d = target - st.tubes;
-        if d.abs() > 1e-3 {
-            st.tubes += d * 0.08;
-            ui.ctx().request_repaint();
-        } else {
-            st.tubes = target;
-        }
-    }
+    warm(st, ui, tel);
     let strip: Vec<Rect> = g.row(STRIP_H * k, &[1.0]).collect();
     with_brush(&ui.painter_at(strip[0]), |b| {
         super::valve_draw::strip(b, s, strip[0], st.tubes, Src::Key("picker.dev.fragor.name"));
@@ -295,8 +309,40 @@ fn body_ui(
     let cols: Vec<Rect> = g
         .row(rest.height(), &[(total - side) / total, side / total])
         .collect();
-    board_ui(host, st, ui, s, cols[0], tel);
+    board_ui(host, st, ui, s, cols[0], tel, &Stage::Slats);
     side_ui(host, st.meters.0, ui, s, cols[1]);
+}
+
+/// The valve amp behind the board: its tubes glow steadily, a little brighter with the
+/// signal (slowly — a lamp, never a meter), still at rest.
+fn warm(st: &mut State, ui: &egui::Ui, tel: &[f32; 64]) {
+    use cantus_dsp::fragor::telemetry as t;
+    let peak = tel[t::OUT_PEAK];
+    let target = if peak > -60.0 {
+        0.5 + 0.5 * ((peak + 60.0) / 60.0).clamp(0.0, 1.0)
+    } else {
+        0.5
+    };
+    let d = target - st.tubes;
+    if d.abs() > 1e-3 {
+        st.tubes += d * 0.08;
+        ui.ctx().request_repaint();
+    } else {
+        st.tubes = target;
+    }
+}
+
+/// What the pedals stand on: the classic board, or the head's rug.
+enum Stage<'a> {
+    Slats,
+    Rug {
+        m: amp::Map,
+        rug: &'static headpal::Rug,
+        head: &'a headpal::Head,
+        panel: &'a headpal::Panel,
+        ends: bool,
+        body: Rect,
+    },
 }
 
 /// Where the board's parts go in `r`.
@@ -379,6 +425,7 @@ fn board_ui(
     s: &Style,
     r: Rect,
     tel: &[f32; 64],
+    stage: &Stage<'_>,
 ) {
     use cantus_dsp::fragor::telemetry as t;
     let k = s.k;
@@ -386,10 +433,51 @@ fn board_ui(
     let dark = s.t.dark;
     let shapes: [Option<pd::Shape>; 3] =
         std::array::from_fn(|i| model_of(spec.get(SLOTS[i])).map(|m| SHAPES[m]));
+    // On the rug the pedals stand at the board's size by default (*Compact*, the first of the
+    // three, is the room's own scale); the two larger ones grow from it as far as it has room.
+    let rug_stage = matches!(stage, Stage::Rug { .. });
     let views: [f32; 3] = std::array::from_fn(|i| {
-        model_of(spec.get(SLOTS[i])).map_or(1.0, |m| VIEW_SIZES[st.view_sizes[m] as usize % 3])
+        model_of(spec.get(SLOTS[i])).map_or(1.0, |m| {
+            let v = VIEW_SIZES[st.view_sizes[m] as usize % 3];
+            if rug_stage {
+                v / VIEW_SIZES[0]
+            } else {
+                v
+            }
+        })
     });
-    let geo = board_geo(r, k, shapes, views, st.scroll);
+    let (geo, lay) = match stage {
+        Stage::Slats => (board_geo(r, k, shapes, views, st.scroll), None),
+        Stage::Rug { m, body, ends, .. } => {
+            // Natural sizes at 100 % (an empty slot: a narrow place to add one).
+            let sizes: [Vec2; 3] = std::array::from_fn(|i| match shapes[i] {
+                Some(sh) => pd::size_of(sh) * views[i],
+                None => Vec2::new(124.0, pd::SIZE.y),
+            });
+            let span = if *ends { ends::PEDALS } else { (132.0, 1008.0) };
+            let lay = rug::layout(m, rug::rug_rect(m, *body), span, sizes, st.scroll);
+            let jacks = if *ends { ends::jacks(m) } else { lay.jacks };
+            let geo = BoardGeo {
+                pedals: lay.pedals,
+                jack_in: jacks[0],
+                jack_out: jacks[1],
+                overflow: lay.overflow,
+            };
+            (geo, Some(lay))
+        }
+    };
+    // Where each slot's tag is: above its pedal, or the tape under it.
+    let subs: [Option<(&str, f32)>; 3] = std::array::from_fn(|i| {
+        lay.as_ref()?;
+        let key = SUBS[model_of(spec.get(SLOTS[i]))?];
+        Some((key, rug::words_width(ui.ctx(), key)))
+    });
+    let tags: [Rect; 3] = std::array::from_fn(|i| match (stage, &lay) {
+        (Stage::Rug { m, .. }, Some(lay)) => {
+            rug::tape_rect(m, lay, i, subs[i].map_or(0.0, |s| s.1))
+        }
+        _ => slot_tag_rect(geo.pedals[i], k),
+    });
     st.pedal_rects = geo.pedals.map(Some);
     let chain: [Option<usize>; 3] = std::array::from_fn(|i| model_of(spec.get(SLOTS[i])));
     // The LEDs follow each pedal's output, smoothed (a lamp, not a meter).
@@ -408,11 +496,26 @@ fn board_ui(
     let time = st.anim_time.unwrap_or_else(|| ui.input(|i| i.time));
     let mut flowing = false;
     let mut hits: [Option<pd::Hits>; 3] = [None; 3];
+    let empty = |b: &mut crate::kit::Brush, r: Rect| match stage {
+        Stage::Slats => pd::empty_slot(b, s, r, Src::Key("fragor.add"), false),
+        Stage::Rug { rug, .. } => pd::empty_slot_in(b, s, r, Src::Key("fragor.add"), rug::ink(rug)),
+    };
     with_brush(&ui.painter_at(r), |b| {
-        pd::board(b, s, r, dark);
-        let ink = pd::board_ink(s);
-        pd::board_jack(b, s, geo.jack_in, Src::Key("fragor.jack.in"), ink);
-        pd::board_jack(b, s, geo.jack_out, Src::Key("fragor.jack.out"), ink);
+        match (stage, &lay) {
+            (Stage::Rug { m, rug, ends, .. }, Some(lay)) => {
+                rug::paint(b, m, lay.rug, rug);
+                if !*ends {
+                    rug::jack(b, m, geo.jack_in, "fragor.jack.in");
+                    rug::jack(b, m, geo.jack_out, "fragor.jack.out");
+                }
+            }
+            _ => {
+                pd::board(b, s, r, dark);
+                let ink = pd::board_ink(s);
+                pd::board_jack(b, s, geo.jack_in, Src::Key("fragor.jack.in"), ink);
+                pd::board_jack(b, s, geo.jack_out, Src::Key("fragor.jack.out"), ink);
+            }
+        }
         let dragging = st.drag.map(|d| d.0);
         let pointer = ui.ctx().pointer_latest_pos();
         let mut lifted = None;
@@ -421,7 +524,7 @@ fn board_ui(
                 Some(m) if dragging == Some(i) => {
                     // Lifted off the board: drawn last, where the hand is.
                     let r = geo.pedals[i].shrink2(vec2(6.0 * k, 0.0));
-                    pd::empty_slot(b, s, r, Src::Key("fragor.add"), false);
+                    empty(b, r);
                     lifted = Some(*m);
                 }
                 Some(m) => {
@@ -448,10 +551,7 @@ fn board_ui(
                     };
                     hits[i] = Some(pd::enclosure(b, s, geo.pedals[i], &e));
                 }
-                None => {
-                    let r = geo.pedals[i].shrink2(vec2(6.0 * k, 0.0));
-                    pd::empty_slot(b, s, r, Src::Key("fragor.add"), false);
-                }
+                None => empty(b, geo.pedals[i].shrink2(vec2(6.0 * k, 0.0))),
             }
         }
         // Where a dragged pedal would land, and the pedal itself in the hand.
@@ -494,7 +594,10 @@ fn board_ui(
             0.0
         };
         let mut from = geo.jack_in;
-        let lift = 34.0 * k;
+        let lift = match stage {
+            Stage::Slats => 34.0 * k,
+            Stage::Rug { .. } => 36.0 * k,
+        };
         for (i, h) in hits.iter().enumerate() {
             let Some(h) = h else { continue };
             pd::cable_with(
@@ -525,10 +628,30 @@ fn board_ui(
             }),
         );
         flowing = level > 0.01 || out_level > 0.01;
-        // Each slot's numbered tag above it: its place in the chain.
-        for (i, n) in ["1", "2", "3"].iter().enumerate() {
-            let tr = slot_tag_rect(geo.pedals[i], k);
-            pd::slot_tag(b, s, tr, n, ui.rect_contains_pointer(tr));
+        // Each slot's place in the chain: its numbered tag above it, or its tape under it.
+        match stage {
+            Stage::Slats => {
+                for (i, n) in ["1", "2", "3"].iter().enumerate() {
+                    pd::slot_tag(b, s, tags[i], n, ui.rect_contains_pointer(tags[i]));
+                }
+            }
+            Stage::Rug {
+                m,
+                rug,
+                head,
+                panel,
+                ends,
+                ..
+            } => {
+                for (i, tilt) in [1.2, -1.0, 0.8].into_iter().enumerate() {
+                    let hot = ui.rect_contains_pointer(tags[i]);
+                    rug::tape(b, s, m, tags[i], i, subs[i], tilt, hot, rug);
+                }
+                // The ends stand in front of pedals scrolled under them.
+                if *ends {
+                    ends::cases(b, m, head, panel, s.t.dark);
+                }
+            }
         }
     });
     // While the signal flows the streaks move: repaint; at silence nothing does.
@@ -538,9 +661,14 @@ fn board_ui(
     // A board wider than its window scrolls sideways: a kit scrollbar at its foot, and the
     // wheel (Shift+wheel, or a sideways wheel) over it.
     if let Some((content, _)) = geo.overflow {
+        // At the board's foot, or under the rug between its ends.
+        let (x0, x1, y1) = match &lay {
+            Some(lay) => (lay.rug.left(), lay.rug.right(), lay.rug.bottom() + 9.0 * k),
+            None => (r.left(), r.right(), r.bottom()),
+        };
         let bar = Rect::from_min_max(
-            pos2(r.left() + 12.0 * k, r.bottom() - 9.0 * k),
-            pos2(r.right() - 12.0 * k, r.bottom() - 3.0 * k),
+            pos2(x0 + 12.0 * k, y1 - 9.0 * k),
+            pos2(x1 - 12.0 * k, y1 - 3.0 * k),
         );
         let len = (r.width() - 88.0 * k) / content;
         let mut start = st.scroll * (1.0 - len).max(0.0);
@@ -572,13 +700,17 @@ fn board_ui(
     let pointer = ui.ctx().pointer_latest_pos();
     for i in 0..3 {
         let id = ui.id().with(("fragor-slot", i));
-        let resp = ui.interact(geo.pedals[i], id, Sense::click_and_drag());
+        // A pedal scrolled under an end answers only where it shows.
+        let hit = match stage {
+            Stage::Rug { m, ends: true, .. } => geo.pedals[i].intersect(Rect::from_min_max(
+                pos2(m.p(ends::INNER.0, 0.0).x, r.top()),
+                pos2(m.p(ends::INNER.1, 0.0).x, r.bottom()),
+            )),
+            _ => geo.pedals[i],
+        };
+        let resp = ui.interact(hit, id, Sense::click_and_drag());
         // The slot's tag: the slot parameter's own control (automate, modulate, learn).
-        let tag = ui.interact(
-            slot_tag_rect(geo.pedals[i], k),
-            id.with("tag"),
-            Sense::click(),
-        );
+        let tag = ui.interact(tags[i], id.with("tag"), Sense::click());
         let slot_name = KIND.param(SLOTS[i]).map_or("", |p| frame::tr(p.label_key));
         controls::stepped_offer(ui, s, host, SLOTS[i], slot_name, &tag);
         if tag.hovered() {
