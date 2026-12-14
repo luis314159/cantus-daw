@@ -654,7 +654,7 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
         pre.contains("actions: read"),
         "the rehearsal is read through the API"
     );
-    for name in ["test", "test-ui", "linux", "macos"] {
+    for name in ["test", "test-ui", "linux", "macos-test", "macos"] {
         assert!(
             job(name).contains("needs: preflight"),
             "release.yml's {name} starts before the preflight"
@@ -685,4 +685,26 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
         job("package").contains("needs: [test, test-ui]"),
         "packaging waits for both halves of Windows's suite"
     );
+    // The Mac's one job took 338 of the 360 minutes at beta.23 (suite, disk image and
+    // plug-ins one after another): the suite and the files are two jobs that run at once,
+    // and nothing is published unless both passed.
+    assert!(
+        job("macos-test").contains("run: cargo test --workspace --no-fail-fast\n"),
+        "the Mac's suite runs whole, in its own job"
+    );
+    assert!(
+        !job("macos").contains("cargo test") && !job("macos").contains("cargo clippy"),
+        "the Mac's files are built beside its suite, not after it"
+    );
+    let publish = job("publish");
+    assert!(
+        publish.contains("needs: [package, linux, macos-test, macos]"),
+        "publishing waits for the Mac's suite and its files"
+    );
+    for gate in [
+        "needs.macos-test.result == 'success' && needs.macos.result == 'success'",
+        "needs.macos-test.result == 'skipped' && needs.macos.result == 'skipped'",
+    ] {
+        assert!(publish.contains(gate), "publish does not hold {gate}");
+    }
 }

@@ -52,3 +52,22 @@ pub fn is(unit: &str, id: &str, default: &str) -> bool {
         chosen.unwrap_or(default) == id
     })
 }
+
+/// Round 49 (ADR 0190): the units with a face of their own, and the face each wore before,
+/// which stays a choice in the unit's ⋯ menu.
+pub mod face {
+    /// The view id of the face a unit wore before round 49.
+    pub const CLASSIC: &str = "classic";
+    /// Fragor's panel: brass unless this unit's view is [`NICKEL`].
+    pub const FRAGOR_PANEL: &str = "fragor.panel";
+    pub const NICKEL: &str = "nickel";
+    /// Fragor's In and Out ends beside the pedals: off unless this unit's view is [`ON`].
+    pub const FRAGOR_ENDS: &str = "fragor.ends";
+    pub const ON: &str = "on";
+
+    /// Whether `unit` (`concentus`, `fragor`, `tympanum`) shows the face it wore before:
+    /// the person chose it, or *Units wear their own faces* is off.
+    pub fn classic(unit: &str) -> bool {
+        !crate::kit::skin::enabled() || super::view_of(unit).as_deref() == Some(CLASSIC)
+    }
+}

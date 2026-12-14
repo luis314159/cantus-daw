@@ -239,8 +239,10 @@ not passed on its exact code**, and **nobody waits longer than the work needs**.
    **The first step, since beta.22:** the release's Windows suite runs in two jobs at once,
    `test` (the workspace without cantus-ui) and `test-ui` (cantus-ui). Its single job took
    255 of the 360 minutes GitHub allows in beta.22's first rehearsal, and 360 cannot be
-   raised. A test in xtask holds the two halves to the whole workspace. Linux's and
-   macOS's jobs took 280 and 327 of 360 in beta.22's: they are next.
+   raised. A test in xtask holds the two halves to the whole workspace.
+   **macOS, since round 49:** its one job took 338 of the 360 minutes in beta.23's tagged
+   run, so its suite is `macos-test` and its disk image and plug-ins are `macos`, run at
+   once, and `publish` needs both (the same test holds it). Linux's job took 288: it is next.
 3. **A flaky test is a bug.** It is never retried in silence: a retry that passes is
    reported as flaky, the cause is found (as L3–L5's were) and fixed, or the test is
    quarantined with an issue and a date — never left to pass by luck.

@@ -1,0 +1,3 @@
+# Cada unidad con su cara (ronda 49, ADR 0190): lo que comparten los tres pilotos
+face.band = Cara
+face.classic = Clásica

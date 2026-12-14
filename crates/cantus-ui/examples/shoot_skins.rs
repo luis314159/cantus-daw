@@ -13,6 +13,9 @@
 //! - `--gallery`: the kit's skin sheets (every material, display look, knob and switch
 //!   shape, plate and the ornaments) in both themes at 2×, `gallery-<sheet>-<theme>.png`.
 //! - `--quick`: Slate at 100 % only.
+//! - `--night`: the dark shots in Slate Lapis Night instead, named `<unit>-night-<scale>.png`
+//!   (with the Calm and Paper ones taken by a run without it, the three rooms a face is
+//!   judged in).
 //! - `--drawn`: Chorda's and Tympanum's pictures *Drawn* (projected vectors, the app's
 //!   default); without it they are *Photographic* (ADR 0126), as the site and README show them.
 //! - The shots see a clean install: `CANTUS_DATA_DIR` is an empty folder of their own unless
@@ -30,6 +33,7 @@
 use cantus_core::inst::InstrumentKind;
 use cantus_core::EffectKind;
 use cantus_engine::EngineHandle;
+use std::sync::atomic::{AtomicBool, Ordering};
 use cantus_ui::kit::color::Hsl;
 use cantus_ui::kit::gallery::{self, Part, PARTS};
 use cantus_ui::kit::shell::{self, Shell};
@@ -269,12 +273,17 @@ const UNITS: &[(&str, &str, What)] = &[
     ("pulsus", "pulsus", What::Pulsus),
 ];
 
+/// `--night`.
+static NIGHT: AtomicBool = AtomicBool::new(false);
+
 fn context(dark: bool) -> egui::Context {
     let ctx = egui::Context::default();
     cantus_ui::design::install_fonts(&ctx);
     cantus_ui::design::install_style(&ctx);
     // The default theme and its light twin (Slate Lapis since 2026-11-18, ADR 0111 §11).
-    let theme = if dark {
+    let theme = if dark && NIGHT.load(Ordering::Relaxed) {
+        cantus_ui::theme::slate_lapis_night()
+    } else if dark {
         cantus_ui::theme::default_theme()
     } else {
         cantus_ui::theme::default_light_theme()
@@ -375,7 +384,11 @@ fn shoot_unit(
     let mut app = app_with(demo, what);
     let scale = (k * 100.0).round() as u32;
     let size = scaled(&app, &ctx, what, k);
-    let theme = if dark { "slate" } else { "paper" };
+    let theme = match (dark, NIGHT.load(Ordering::Relaxed)) {
+        (true, true) => "night",
+        (true, false) => "slate",
+        (false, _) => "paper",
+    };
     let file = if let Some((s, _)) = sample {
         format!("{name}-{theme}-{scale}-{s}.png")
     } else if faces {
@@ -451,6 +464,7 @@ fn main() {
         }
     }
     let quick = flag("--quick");
+    NIGHT.store(flag("--night"), Ordering::Relaxed);
     let tried =
         args.iter()
             .position(|a| a == "--try")

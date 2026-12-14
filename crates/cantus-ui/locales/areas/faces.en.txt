@@ -1,0 +1,3 @@
+# Each unit its own face (round 49, ADR 0190): the words the three pilots share
+face.band = Face
+face.classic = Classic
