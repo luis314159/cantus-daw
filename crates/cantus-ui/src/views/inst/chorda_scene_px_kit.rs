@@ -6,10 +6,10 @@
 //! resonant head with its port, lathed bronze cymbals with their bell and hammering, and
 //! every stand, tripod, boom, pedal, holder and leg the designer drew.
 
-use super::geo::{cm, of, perp, Geo};
+use super::geo::{cm, of, perp, vt, Geo};
 use super::mat::{finish, lin3, parts, MatId, PMat, Tex};
 use super::mesh::{v3, V3};
-use crate::kit::skin::scene::Mat;
+use crate::kit::skin::scene::{ink, Mat};
 use crate::scene::kit::{prof, Kind, Piece, BELL};
 use std::f32::consts::TAU;
 
@@ -328,7 +328,7 @@ fn hoop(g: &mut Geo, plane: V3, ax: V3, r: f32, out: f32, wood: bool, m: MatId) 
     g.lathe(plane, ax, &prof, 160, m);
 }
 
-fn drum(g: &mut Geo, k: &KitMats, p: &Piece) {
+fn drum(g: &mut Geo, k: &KitMats, p: &Piece, name: Option<&str>) {
     let (cc, ax, r, d) = (of(p.c), of(p.axis).norm(), p.r / 100.0, p.d / 100.0);
     let kick = p.kind == Kind::Kick;
     let (top, bot) = (cc + ax * (d / 2.0), cc - ax * (d / 2.0));
@@ -376,6 +376,9 @@ fn drum(g: &mut Geo, k: &KitMats, p: &Piece) {
     if kick {
         head(g, top, 1.0, reso);
         head(g, bot, -1.0, coated);
+        if let Some(name) = name {
+            painted(g, name, p);
+        }
         let e1 = perp(ax);
         let e2 = ax.cross(e1);
         let pc = top + e1 * (-r * 0.42) + e2 * (-r * 0.40) + ax * 0.0035;
@@ -515,8 +518,20 @@ fn cymbal(g: &mut Geo, p: &Piece, centre: V3, china: bool) {
     g.lathe(centre, ax, &pr, 128, m);
 }
 
+/// r49:tympanum — the kit's name painted on the bass drum's front head, a hair over it.
+fn painted(g: &mut Geo, name: &str, p: &Piece) {
+    let paint = g.mat(PMat::matte(lin3(ink::KICK_NAME)));
+    let front = p.c + p.axis.norm() * (p.d / 2.0);
+    let n = of(p.axis).norm();
+    for q in crate::scene::head_name::quads(name, front, p.axis, p.r, 0.38) {
+        let v = q.map(|c| vt(of(c), n, [0.0, 0.0]));
+        g.tri(v[0], v[1], v[2], paint);
+        g.tri(v[0], v[2], v[3], paint);
+    }
+}
+
 /// The whole kit: each piece with its stand.
-pub fn build(g: &mut Geo, pieces: &[Piece], fin: &Mat) {
+pub fn build(g: &mut Geo, pieces: &[Piece], fin: &Mat, name: Option<&str>) {
     let k = KitMats::new(g, fin);
     let toms: Vec<Piece> = pieces
         .iter()
@@ -539,7 +554,7 @@ pub fn build(g: &mut Geo, pieces: &[Piece], fin: &Mat) {
             }
         }
         match p.kind {
-            Kind::Drum | Kind::Snare | Kind::Kick => drum(g, &k, p),
+            Kind::Drum | Kind::Snare | Kind::Kick => drum(g, &k, p, name),
             Kind::Hats => {
                 cymbal(g, p, of(p.c), false);
                 cymbal(g, p, of(p.c) + of(p.axis).norm() * 0.024, false);

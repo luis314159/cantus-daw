@@ -62,6 +62,8 @@ use std::cell::Cell;
 mod dynamics;
 #[path = "skin/instruments.rs"]
 mod instruments;
+// r49:tympanum — the Proscenium face's sheet and the stage's own colours.
+pub use instruments::tympanum_stage as stage_look;
 #[path = "skin/modulation.rs"]
 mod modulation;
 pub use modulation::{WheelMetal, WHEEL_METAL}; // r49: Concentus's wheel

@@ -1,0 +1,310 @@
+//! Tympanum's own face end to end (round 49, ADR 0190), on the boot path: an app made by
+//! `CantusApp::assemble` with the real engine handle and processor.
+//!
+//! - The editor opens on the *Proscenium* face; every control the classic editor names on
+//!   the help line is named on it too (Kit and Mixer views), one is changed on each face
+//!   through the same command, and the face is chosen from the ⋯ menu and kept in the
+//!   settings.
+//! - A modelled kit's name is painted on its bass drum on the new face only; a recorded
+//!   kit's and the classic face's are bare.
+//!
+//! Its own test binary: it points `CANTUS_DATA_DIR` at a temporary folder.
+
+use cantus_core::*;
+use cantus_engine::{EngineHandle, Processor};
+use cantus_ui::app::Files;
+use cantus_ui::views::inst::{tympanum, View};
+use cantus_ui::CantusApp;
+use std::collections::BTreeMap;
+use std::path::Path;
+
+fn data() -> &'static Path {
+    static DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    DIR.get_or_init(|| {
+        let d = tempfile::tempdir().unwrap();
+        std::env::set_var("CANTUS_DATA_DIR", d.path());
+        std::fs::write(
+            d.path().join("settings.json"),
+            r#"{"audio_setup":{"setup_done":true},"start_page_at_start":false}"#,
+        )
+        .unwrap();
+        d
+    })
+    .path()
+}
+
+struct Rig {
+    app: CantusApp,
+    proc_: Processor,
+    ctx: egui::Context,
+    t: f64,
+    drums: TrackId,
+}
+
+const SIZE: egui::Vec2 = egui::Vec2::new(1600.0, 1000.0);
+
+impl Rig {
+    fn new() -> Rig {
+        let mut p = Project::new("Tympanum");
+        let mut t = p.make_track("Drums");
+        t.strip = Some(p.strips[0].id);
+        t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::AcousticDrums));
+        let drums = t.id;
+        p.tracks.push(t);
+        let files = Files::read(data(), Some(cantus_ui::i18n::Locale::En));
+        let ctx = egui::Context::default();
+        cantus_ui::design::install_fonts(&ctx);
+        cantus_ui::design::install_style(&ctx);
+        let (engine, proc_) = EngineHandle::manual(48_000.0);
+        let app = CantusApp::assemble(&ctx, files, Some(p), engine, None, None, None, false);
+        let mut r = Rig {
+            app,
+            proc_,
+            ctx,
+            t: 0.0,
+            drums,
+        };
+        r.app.open_inst_editor(drums);
+        r.app.inst.view = View::Play;
+        r.idle(4);
+        r
+    }
+
+    fn frame(&mut self, events: Vec<egui::Event>) {
+        let mut buf = vec![0f32; 800 * 2];
+        self.proc_.process(&mut buf, 2);
+        self.t += 1.0 / 60.0;
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE)),
+            time: Some(self.t),
+            predicted_dt: 1.0 / 60.0,
+            events,
+            ..Default::default()
+        };
+        let app = &mut self.app;
+        self.ctx
+            .run_ui(input, |ui| app.frame(ui))
+            .textures_delta
+            .clear();
+    }
+
+    fn idle(&mut self, n: usize) {
+        for _ in 0..n {
+            self.frame(Vec::new());
+        }
+    }
+
+    fn button(&mut self, at: egui::Pos2, pressed: bool) {
+        self.frame(vec![egui::Event::PointerButton {
+            pos: at,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: Default::default(),
+        }]);
+    }
+
+    fn click(&mut self, at: egui::Pos2) {
+        self.frame(vec![egui::Event::PointerMoved(at)]);
+        self.button(at, true);
+        self.button(at, false);
+        self.idle(2);
+    }
+
+    /// Every name the help line says as the pointer sweeps `area`, with a point that says
+    /// it.
+    fn names(&mut self, area: egui::Rect) -> BTreeMap<String, egui::Pos2> {
+        let mut out = BTreeMap::new();
+        let mut y = area.top() + 3.0;
+        while y < area.bottom() {
+            let mut x = area.left() + 4.0;
+            while x < area.right() {
+                let at = egui::pos2(x, y);
+                self.frame(vec![egui::Event::PointerMoved(at)]);
+                let said = cantus_ui::kit::hint::read(&self.ctx, |h| h.map(|h| h.name.clone()));
+                if let Some(name) = said {
+                    out.entry(name).or_insert(at);
+                }
+                x += 18.0;
+            }
+            y += 10.0;
+        }
+        self.frame(vec![egui::Event::PointerGone]);
+        out
+    }
+
+    fn view(&self) -> Option<&str> {
+        self.app
+            .settings
+            .unit_views
+            .get("tympanum")
+            .map(String::as_str)
+    }
+}
+
+/// The part of the window the editor stands in (sweeping the whole window would take
+/// minutes): from the Kit view's kits list and picture, with its header and its foot.
+fn editor_area(r: &Rig) -> egui::Rect {
+    let list = tympanum::kits::model_7_switch_rect(&r.ctx, r.drums).expect("the list");
+    let pic = tympanum::stage::picture_rect(&r.ctx, r.drums).expect("the picture");
+    egui::Rect::from_min_max(
+        egui::pos2(list.left() - 24.0, pic.top() - 48.0),
+        egui::pos2(pic.right() + 300.0, pic.bottom() + 220.0),
+    )
+    .intersect(egui::Rect::from_min_size(egui::Pos2::ZERO, SIZE))
+}
+
+/// Each control's name, without the value the help line says after it.
+fn bare(names: &BTreeMap<String, egui::Pos2>) -> BTreeMap<String, egui::Pos2> {
+    names
+        .iter()
+        .map(|(n, at)| (n.split(" \u{b7} ").next().unwrap_or(n).to_string(), *at))
+        .collect()
+}
+
+/// The controls of the classic Kit view, by the words the help line says for them (the
+/// struck drums chosen, so the baked pieces' row is among them).
+const KIT_CONTROLS: &[&str] = &[
+    "Timing",
+    "Strength",
+    "Tune",
+    "Damping",
+    "Wires",
+    "Level",
+    "Ring",
+    "Tight",
+    "Closed",
+    "Half",
+    "Open",
+    "Kick on C2",
+    "Snare on D2",
+    "Hi-hat on F#2",
+    "Ride on D#3",
+    "Centre on D2",
+    "A kit Cantus models",
+    "A kit recorded",
+    "Search the kits",
+    "Content window",
+    "On an edit",
+    "Kick: computed",
+    "Write this whole kit",
+    "The struck drums",
+];
+
+#[test]
+fn the_face_keeps_every_control_and_is_chosen_from_the_menu() {
+    let mut r = Rig::new();
+    assert!(tympanum::face::on(), "a new install wears the Proscenium");
+    assert_eq!(r.view(), None);
+    // One control changed on the new face: the model 7 switch. Both faces are then swept
+    // with the struck drums playing, the state with the most controls (the baked pieces).
+    let at = tympanum::kits::model_7_switch_rect(&r.ctx, r.drums).expect("the switch");
+    r.click(at.center());
+    let model = r.app.native_of(r.drums).unwrap().get("model");
+    assert_eq!(model, 3.0, "model 7 chosen on the new face");
+
+    let area = editor_area(&r);
+    let new_kit = r.names(area);
+    r.app.inst.view = View::Mixer;
+    r.idle(3);
+    let new_mixer = r.names(area);
+    r.app.inst.view = View::Play;
+    r.idle(3);
+
+    // The ⋯ menu's Face: Classic.
+    choose_face(&mut r, "Classic");
+    assert_eq!(r.view(), Some("classic"));
+    assert!(!tympanum::face::on());
+    let area = editor_area(&r);
+    let old_kit = r.names(area);
+    r.app.inst.view = View::Mixer;
+    r.idle(3);
+    let old_mixer = r.names(area);
+    r.app.inst.view = View::Play;
+    r.idle(3);
+    let at = tympanum::kits::model_7_switch_rect(&r.ctx, r.drums).expect("the switch");
+    r.click(at.center());
+    let model = r.app.native_of(r.drums).unwrap().get("model");
+    assert_eq!(
+        model, 1.0,
+        "and let go on the classic face: the same command"
+    );
+
+    // Nothing the classic editor names is missing on the new face.
+    let mut missing = Vec::new();
+    for (what, old, new) in [
+        ("Kit", &old_kit, &new_kit),
+        ("Mixer", &old_mixer, &new_mixer),
+    ] {
+        let new = bare(new);
+        for name in bare(old).keys() {
+            if !new.contains_key(name) {
+                missing.push(format!("{what}: {name}"));
+            }
+        }
+    }
+    assert!(
+        missing.is_empty(),
+        "on the classic face only:\n{}\nnew face says:\n{:?}",
+        missing.join("\n"),
+        bare(&new_kit).keys().collect::<Vec<_>>()
+    );
+    let said = bare(&new_kit);
+    for name in KIT_CONTROLS {
+        assert!(
+            said.keys().any(|k| k.contains(name)),
+            "{name} is not named on the new face: {:?}",
+            said.keys().collect::<Vec<_>>()
+        );
+    }
+
+    // Back to its own face, and the choice is kept for the next start.
+    choose_face(&mut r, "Proscenium");
+    assert_eq!(r.view(), Some("proscenium"));
+    assert!(tympanum::face::on());
+    let kept = std::fs::read_to_string(data().join("settings.json")).unwrap();
+    assert!(kept.contains("proscenium"), "{kept}");
+}
+
+/// Open the editor's ⋯ menu and click the row that says `row`.
+fn choose_face(r: &mut Rig, row: &str) {
+    r.app.inst.popup = cantus_ui::views::inst::Popup::More;
+    r.app.inst.popup_from = None;
+    r.idle(3);
+    let area = editor_area(r);
+    let rows = r.names(area);
+    let at = *rows
+        .get(row)
+        .unwrap_or_else(|| panic!("no {row} in the menu: {:?}", rows.keys()));
+    r.app.inst.popup = cantus_ui::views::inst::Popup::More;
+    r.idle(3);
+    r.click(at);
+    r.idle(2);
+}
+
+#[test]
+fn only_a_modelled_kit_on_its_own_face_wears_its_name() {
+    let studio = cantus_core::inst::tympanum_kit::modelled_kit("studio").unwrap();
+    let mut recorded = studio.clone();
+    recorded.modelled = false;
+    let view = |id: &str| cantus_ui::views::fx::unit_view::set_view("tympanum", id);
+    view("proscenium");
+    assert_eq!(
+        tympanum::face::painted_name(&studio).as_deref(),
+        Some("STUDIO MAPLE")
+    );
+    assert_eq!(tympanum::face::painted_name(&recorded), None);
+    assert!(!tympanum::face::tag_line(&studio).contains("Studio Maple"));
+    assert!(tympanum::face::tag_line(&recorded).starts_with("Studio Maple"));
+    view("classic");
+    assert_eq!(tympanum::face::painted_name(&studio), None);
+    assert_eq!(tympanum::face::skin().key, "inst.tympanum");
+    view("proscenium");
+    assert_eq!(tympanum::face::skin().key, "inst.tympanum.stage");
+    cantus_ui::kit::skin::set_enabled(false);
+    assert!(
+        !tympanum::face::on(),
+        "units' faces off: the classic editor"
+    );
+    assert_eq!(tympanum::face::painted_name(&studio), None);
+    cantus_ui::kit::skin::set_enabled(true);
+}

@@ -13,7 +13,7 @@ use crate::kit::color::mix;
 use crate::kit::knob::{self, KnobLook, KnobSize};
 use crate::kit::{with_brush, Fill, State, Style};
 use crate::views::mixer::look::{Pal, W};
-use cantus_core::inst::tympanum_kit::{KitDef, PieceKind};
+use cantus_core::inst::tympanum_kit::{KitDef, PieceDef, PieceKind};
 use cantus_core::{NativeSpec, TrackId};
 use egui::{pos2, vec2, Align2, Rect, Sense};
 
@@ -116,6 +116,37 @@ pub fn knob_cell(
     label: &str,
     num: Num,
 ) {
+    knob_at(
+        app,
+        ui,
+        track,
+        spec,
+        s,
+        r,
+        key,
+        label,
+        num,
+        (36.0, 20.0),
+        KnobSize::S,
+    );
+}
+
+/// [`knob_cell`] with its knob (`size`) `kc_off` under the cell's top and its value
+/// `val_off` under the knob's centre: a low console's cell is shorter.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn knob_at(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    s: &Style,
+    r: Rect,
+    key: &str,
+    label: &str,
+    num: Num,
+    (kc_off, val_off): (f32, f32),
+    size: KnobSize,
+) {
     let p = Pal::of(s);
     let bound = spec.kind.param(key).is_some();
     let (min, max, default) = match spec.kind.param(key) {
@@ -124,8 +155,9 @@ pub fn knob_cell(
     };
     let v = num.value(spec, key);
     let pos = ((v - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
-    let kc = pos2(r.center().x, r.top() + s.s(36.0));
-    let hit = Rect::from_center_size(kc, vec2(s.s(34.0), s.s(34.0)));
+    let kc = pos2(r.center().x, r.top() + s.s(kc_off));
+    let side = s.s(size.diameter() + 6.0);
+    let hit = Rect::from_center_size(kc, vec2(side, side));
     let resp = ui.interact(
         hit,
         ui.id().with(("tymp-knob", track.0, key)),
@@ -172,8 +204,11 @@ pub fn knob_cell(
             p.ink2,
         );
         let origin = ((default - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
-        knob::paint(b, kc, s, st, &KnobLook::new(KnobSize::S, pos, origin));
-        let vr = Rect::from_min_size(pos2(r.left(), kc.y + s.s(20.0)), vec2(r.width(), s.s(18.0)));
+        knob::paint(b, kc, s, st, &KnobLook::new(size, pos, origin));
+        let vr = Rect::from_min_size(
+            pos2(r.left(), kc.y + s.s(val_off)),
+            vec2(r.width(), s.s(18.0)),
+        );
         value_words(b, s, &p, vr, &n, &u, Align2::CENTER_CENTER);
     });
 }
@@ -211,21 +246,20 @@ pub fn value_words(
     }
 }
 
-/// A row: its name at the left and its value at the right over a slim bar the row's width
-/// (des-controls' dense rows), `key` bound; a drag along the bar moves it.
+/// A slider's gesture, shared by the row and the console's line: `key` dragged along
+/// `bar` anywhere in `hit`, one undo step a drag. Returns the answer, the value's place
+/// along the range and the value's words.
 #[allow(clippy::too_many_arguments)]
-pub fn bar_row(
+pub(super) fn bar_input(
     app: &mut CantusApp,
     ui: &egui::Ui,
     track: TrackId,
     spec: &NativeSpec,
-    s: &Style,
-    r: Rect,
+    (hit, bar): (Rect, Rect),
     key: &str,
     label: &str,
     num: Num,
-) {
-    let p = Pal::of(s);
+) -> (egui::Response, f32, String, String) {
     let bound = spec.kind.param(key).is_some();
     let (min, max) = match spec.kind.param(key) {
         Some(i) => (i.min, i.max),
@@ -233,11 +267,6 @@ pub fn bar_row(
     };
     let v = num.value(spec, key);
     let pos = ((v - min) / (max - min).max(1e-6)).clamp(0.0, 1.0);
-    let bar = Rect::from_min_max(
-        pos2(r.left(), r.bottom() - s.s(7.0)),
-        pos2(r.left() + r.width() * 0.62, r.bottom() - s.s(4.0)),
-    );
-    let hit = Rect::from_min_max(pos2(r.left(), r.top()), pos2(r.right(), r.bottom()));
     let resp = ui.interact(
         hit,
         ui.id().with(("tymp-bar", track.0, key)),
@@ -256,6 +285,29 @@ pub fn bar_row(
     }
     let (n, u) = num.text(v);
     let resp = iu::hint(resp, || format!("{label} \u{b7} {n} {u}"));
+    (resp, pos, n, u)
+}
+
+/// A row: its name at the left and its value at the right over a slim bar the row's width
+/// (des-controls' dense rows), `key` bound; a drag along the bar moves it.
+#[allow(clippy::too_many_arguments)]
+pub fn bar_row(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    s: &Style,
+    r: Rect,
+    key: &str,
+    label: &str,
+    num: Num,
+) {
+    let p = Pal::of(s);
+    let bar = Rect::from_min_max(
+        pos2(r.left(), r.bottom() - s.s(7.0)),
+        pos2(r.left() + r.width() * 0.62, r.bottom() - s.s(4.0)),
+    );
+    let (resp, pos, n, u) = bar_input(app, ui, track, spec, (r, bar), key, label, num);
     with_brush(ui.painter(), |b| {
         let lr = Rect::from_min_max(r.min, pos2(r.right(), bar.top() - s.s(2.0)));
         words(
@@ -368,6 +420,43 @@ pub fn switch_at(
     );
 }
 
+/// A switch's gesture over `r`, shared by the rows and the console: `key` turned between
+/// `(off, on)`; `exact`: on only at `on` itself. Returns the answer and whether it is on.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn switch_input(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    spec: &NativeSpec,
+    r: Rect,
+    key: &str,
+    fallback_on: bool,
+    tip: &'static str,
+    (off, on_at): (f32, f32),
+    exact: bool,
+) -> (egui::Response, bool) {
+    let bound = spec.kind.param(key).is_some();
+    let on = if !bound {
+        fallback_on
+    } else if exact {
+        (spec.get(key) - on_at).abs() < 0.5
+    } else {
+        spec.get(key) >= (off + on_at) * 0.5
+    };
+    let resp = ui.interact(
+        r,
+        ui.id()
+            .with(("tymp-switch", track.0, key, exact.then_some(on_at as i32))),
+        Sense::click(),
+    );
+    let learning = bound && crate::controllers::stepped_inst(app, ui, track, spec, key, &resp);
+    if bound && !learning && resp.clicked() {
+        app.set_inst_value(track, key, if on { off } else { on_at }, false);
+    }
+    let resp = iu::hint(resp, || t(tip));
+    (resp, on)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn switch_value(
     app: &mut CantusApp,
@@ -384,29 +473,22 @@ fn switch_value(
     exact: bool,
 ) {
     let p = Pal::of(s);
-    let bound = spec.kind.param(key).is_some();
-    let on = if !bound {
-        fallback_on
-    } else if exact {
-        (spec.get(key) - on_at).abs() < 0.5
-    } else {
-        spec.get(key) >= (off + on_at) * 0.5
-    };
     let sw = Rect::from_min_max(
         pos2(r.right() - s.s(26.0), r.center().y - s.s(7.0)),
         pos2(r.right(), r.center().y + s.s(7.0)),
     );
-    let resp = ui.interact(
+    let (resp, on) = switch_input(
+        app,
+        ui,
+        track,
+        spec,
         r,
-        ui.id()
-            .with(("tymp-switch", track.0, key, exact.then_some(on_at as i32))),
-        Sense::click(),
+        key,
+        fallback_on,
+        tip,
+        (off, on_at),
+        exact,
     );
-    let learning = bound && crate::controllers::stepped_inst(app, ui, track, spec, key, &resp);
-    if bound && !learning && resp.clicked() {
-        app.set_inst_value(track, key, if on { off } else { on_at }, false);
-    }
-    let resp = iu::hint(resp, || t(tip));
     with_brush(ui.painter(), |b| {
         let lr = Rect::from_min_max(r.min, pos2(sw.left() - s.s(8.0), r.bottom()));
         words(
@@ -428,6 +510,48 @@ fn switch_value(
             State::of(&resp, on),
         );
     });
+}
+
+/// A piece's hint in the row: its name and the key it plays.
+pub(super) fn tile_hint(resp: egui::Response, pd: &PieceDef) -> egui::Response {
+    let key = pd.articulations.first().map(|a| a.key).unwrap_or(0);
+    let name = def::piece_name(pd);
+    iu::hint(resp, || {
+        tf(
+            "tympanum.piece_tip",
+            &[
+                ("name", &name),
+                ("key", &crate::controllers::note_name(key)),
+            ],
+        )
+    })
+}
+
+/// A piece pressed in the row: it is selected and plays; with Alt, its next articulation.
+pub(super) fn tile_press(
+    app: &mut CantusApp,
+    track: TrackId,
+    lk: &mut Look,
+    pd: &PieceDef,
+    alt: bool,
+) {
+    let nart = pd.articulations.len().max(1);
+    let a = if alt {
+        let a = if lk.piece == pd.index {
+            lk.turn % nart
+        } else {
+            0
+        };
+        lk.turn = a + 1;
+        a
+    } else {
+        0
+    };
+    lk.piece = pd.index;
+    lk.tag = None;
+    if let Some(art) = pd.articulations.get(a) {
+        press(app, track, lk, art.key, pd.index);
+    }
 }
 
 /// The row of pieces: a tile each, its name and its key; the selected one raised with the
@@ -494,33 +618,9 @@ pub fn pieces_row(
             );
             let name = def::piece_name(pd);
             let kt = def::key_text(key);
-            let resp = iu::hint(resp, || {
-                tf(
-                    "tympanum.piece_tip",
-                    &[
-                        ("name", &name),
-                        ("key", &crate::controllers::note_name(key)),
-                    ],
-                )
-            });
+            let resp = tile_hint(resp, pd);
             if super::pressed(&resp) {
-                let nart = pd.articulations.len().max(1);
-                let a = if alt {
-                    let a = if lk.piece == pd.index {
-                        lk.turn % nart
-                    } else {
-                        0
-                    };
-                    lk.turn = a + 1;
-                    a
-                } else {
-                    0
-                };
-                lk.piece = pd.index;
-                lk.tag = None;
-                if let Some(art) = pd.articulations.get(a) {
-                    press(app, track, lk, art.key, pd.index);
-                }
+                tile_press(app, track, lk, pd, alt);
             }
             let lit = lk.piece == pd.index;
             let sounding = lk.held.is_some() && lk.hit.is_some_and(|h| h.0 == pd.index);
@@ -740,6 +840,64 @@ pub fn cards(
     }
 }
 
+/// The pedal's four openings to hear: their articulation and their word.
+pub(super) const STOPS: [(&str, &str); 4] = [
+    ("tight", "tympanum.open.tight"),
+    ("closed", "tympanum.open.closed"),
+    ("half", "tympanum.open.half"),
+    ("open", "tympanum.open.open"),
+];
+
+/// How open the hat is: the opening last played on it (`last_key`), else closed.
+pub(super) fn openness(def: &KitDef, last_key: u8) -> f32 {
+    def.pieces
+        .iter()
+        .find(|x| x.kind == PieceKind::HiHat)
+        .and_then(|h| h.articulations.iter().find(|a| a.key == last_key))
+        .and_then(|a| a.openness)
+        .map_or(0.15, |o| o.at)
+}
+
+/// Opening `i` of [`STOPS`] in `r`: a click plays it. Returns the answer, its word and
+/// whether the hat stands there now (`open`).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn stop_input(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    def: &KitDef,
+    r: Rect,
+    i: usize,
+    open: f32,
+    lk: &mut Look,
+) -> (egui::Response, String, bool) {
+    let (id, label) = STOPS[i];
+    let hat = def.pieces.iter().find(|x| x.kind == PieceKind::HiHat);
+    let art = hat.and_then(|h| h.articulations.iter().find(|a| a.id == id));
+    let resp = ui.interact(r, ui.id().with(("tymp-open", track.0, id)), Sense::click());
+    let name = t(label);
+    let resp = iu::hint(resp, || match art {
+        Some(a) => tf(
+            "tympanum.art_tip",
+            &[
+                ("name", &name),
+                ("key", &crate::controllers::note_name(a.key)),
+            ],
+        ),
+        None => name.clone(),
+    });
+    if resp.clicked() {
+        if let (Some(a), Some(h)) = (art, hat) {
+            lk.piece = h.index;
+            press(app, track, lk, a.key, h.index);
+        }
+    }
+    let now = art
+        .and_then(|a| a.openness)
+        .is_some_and(|o| (o.at - open).abs() < 0.04);
+    (resp, name, now)
+}
+
 /// The pedal's card: how open the hat is on its controller, the four openings to hear, and
 /// the foot's chick.
 #[allow(clippy::too_many_arguments)]
@@ -755,18 +913,7 @@ fn pedal_card(
     lk: &mut Look,
 ) {
     let p = Pal::of(s);
-    let hat = def.pieces.iter().find(|x| x.kind == PieceKind::HiHat);
-    let stops = [
-        ("tight", "tympanum.open.tight"),
-        ("closed", "tympanum.open.closed"),
-        ("half", "tympanum.open.half"),
-        ("open", "tympanum.open.open"),
-    ];
-    // How open the hat is: the opening last played on it, else closed.
-    let open = hat
-        .and_then(|h| h.articulations.iter().find(|a| a.key == lk.last_key))
-        .and_then(|a| a.openness)
-        .map_or(0.15, |o| o.at);
+    let open = openness(def, lk.last_key);
     let row = Rect::from_min_size(
         pos2(c.left() + pad, c.top() + s.s(36.0)),
         vec2(c.width() - 2.0 * pad, s.s(18.0)),
@@ -804,33 +951,12 @@ fn pedal_card(
         vec2(row.width(), s.s(20.0)),
     );
     let sw = sr.width() / 4.0;
-    for (i, (id, label)) in stops.iter().enumerate() {
+    for i in 0..STOPS.len() {
         let r = Rect::from_min_size(
             pos2(sr.left() + sw * i as f32, sr.top()),
             vec2(sw, sr.height()),
         );
-        let art = hat.and_then(|h| h.articulations.iter().find(|a| a.id == *id));
-        let resp = ui.interact(r, ui.id().with(("tymp-open", track.0, *id)), Sense::click());
-        let name = t(label);
-        let resp = iu::hint(resp, || match art {
-            Some(a) => tf(
-                "tympanum.art_tip",
-                &[
-                    ("name", &name),
-                    ("key", &crate::controllers::note_name(a.key)),
-                ],
-            ),
-            None => name.clone(),
-        });
-        if resp.clicked() {
-            if let (Some(a), Some(h)) = (art, hat) {
-                lk.piece = h.index;
-                press(app, track, lk, a.key, h.index);
-            }
-        }
-        let now = art
-            .and_then(|a| a.openness)
-            .is_some_and(|o| (o.at - open).abs() < 0.04);
+        let (resp, name, now) = stop_input(app, ui, track, def, r, i, open, lk);
         with_brush(ui.painter(), |b| {
             let ink = if now {
                 p.ink1

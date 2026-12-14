@@ -221,6 +221,7 @@ pub fn mic_strips(
                 meter: meter_of(app, track, id),
                 selected: lk.mic == id.0,
                 loaded: g(OutputField::On) >= 0.5,
+                head: 0.0,
             }
         })
         .collect()
@@ -277,6 +278,7 @@ fn kit_strip(app: &CantusApp, track: TrackId, spec: &NativeSpec) -> Strip {
         },
         selected: false,
         loaded: true,
+        head: 0.0,
     }
 }
 
@@ -294,8 +296,16 @@ pub fn actions(
     lk: &mut Look,
 ) {
     let p = Pal::of(s);
-    with_brush(ui.painter(), |b| iu::card(b, s, r));
-    let pad = s.s(10.0);
+    // r49:tympanum — on the new face the routes stand on the low console.
+    let stage = super::face::on();
+    with_brush(ui.painter(), |b| {
+        if stage {
+            super::face_mixer::console_ground(b, s, r);
+        } else {
+            iu::card(b, s, r);
+        }
+    });
+    let pad = s.s(if stage { 14.0 } else { 10.0 });
     let h = s.s(24.0);
     let cy = r.center().y;
     let mut x = r.left() + pad;
@@ -659,8 +669,11 @@ pub fn desk(
     lk: &mut Look,
 ) {
     let p = Pal::of(s);
-    with_brush(ui.painter(), |b| iu::card(b, s, r));
-    let inner = r.shrink(s.s(6.0));
+    let stage = super::face::on();
+    if !stage {
+        with_brush(ui.painter(), |b| iu::card(b, s, r));
+    }
+    let inner = r.shrink(s.s(if stage { 0.0 } else { 6.0 }));
     let pitch = s.s(im::STRIP_W);
     let g = s.s(8.0);
     let left = Rect::from_min_size(inner.min, vec2(pitch, inner.height()));
@@ -684,8 +697,12 @@ pub fn desk(
             _ => {}
         }
     }
-    // The mics.
-    let strips = mic_strips(app, track, spec, def, lk);
+    // The mics, each with room for its piece's picture on the new face.
+    let mut strips = mic_strips(app, track, spec, def, lk);
+    let head = super::face_mixer::head_room(r.height(), s.k);
+    for st in &mut strips {
+        st.head = head;
+    }
     let mut scroll = lk.strips_scroll;
     let salt = ui.id().with(("tymp-mics", track.0));
     let (edits, shown) = desk::middle(ui, s, heads, mid, &strips, &lk.folded, &mut scroll, salt);
@@ -696,6 +713,9 @@ pub fn desk(
         } else {
             lk.folded.push(f);
         }
+    }
+    if head > 0.0 {
+        super::face_mixer::strip_heads(ui, s, def, &strips, &shown.at, mid);
     }
     for (i, e) in edits {
         if let Some(id) = strips[i].id {
@@ -715,6 +735,12 @@ pub fn desk(
         }
     });
     ambience(app, ui, track, spec, s, right);
+    if stage {
+        with_brush(ui.painter(), |b| {
+            super::face_mixer::pinned(b, s, left);
+            super::face_mixer::pinned(b, s, right);
+        });
+    }
     out_list(app, ui, track, s, lk);
 }
 
@@ -943,6 +969,7 @@ fn ambience(
         out: amb_out(app, track, spec),
         selected: false,
         loaded: true,
+        head: 0.0,
     };
     let salt = ui.id().with(("tymp-amb-fader", track.0));
     for e in strip::lower(ui, s, lower, &st, salt) {

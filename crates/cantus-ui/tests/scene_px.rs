@@ -63,6 +63,7 @@ fn kit(finish: Finish, mics: bool) -> Subject {
         def: Box::new(empty_kit()),
         finish,
         mics,
+        name: None,
     }
 }
 

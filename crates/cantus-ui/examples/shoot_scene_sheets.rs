@@ -116,6 +116,7 @@ fn view(t: &T, dark: bool) -> SceneView {
             def: Box::new(kit_def()),
             finish: Finish::Maple,
             mics: t.mics,
+            name: None,
         }
     } else {
         Subject::Piano {

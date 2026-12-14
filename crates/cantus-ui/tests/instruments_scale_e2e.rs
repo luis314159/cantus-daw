@@ -189,7 +189,11 @@ fn an_instrument_opens_at_its_own_size_its_view_uncut() {
                     ));
                 }
             }
-            if seen < 3 {
+            // r49:tympanum — the Proscenium face has no cards (the words stand on the
+            // stage's walls, ADR 0190): what it paints as one is held whole above, and the
+            // words' rules (no cut, no overlap) are the other test's.
+            let carded = !(kind == InstrumentKind::AcousticDrums && inst::tympanum::face::on());
+            if carded && seen < 3 {
                 bad.push(format!("{kind:?} {view:?}: only {seen} cards painted"));
             }
         }

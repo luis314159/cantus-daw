@@ -244,6 +244,8 @@ pub fn look_key() -> u64 {
         crate::i18n::locale().code(),
         crate::kit::skin::enabled(),
         crate::kit::skin::sheets_digest(),
+        // r49:tympanum — a unit that may wear another face (ADR 0190).
+        crate::views::fx::unit_view::view_of("tympanum"),
         REV,
     ))
 }

@@ -242,6 +242,14 @@ fn main() {
                                 app.set_inst_text(drums, key, Some(v));
                             }
                         }
+                        // r49:tympanum — `TYMP_SHOT_MODEL=3`: the struck drums, the baked
+                        // pieces in the kits list.
+                        if let Some(v) = std::env::var("TYMP_SHOT_MODEL")
+                            .ok()
+                            .and_then(|v| v.parse::<f32>().ok())
+                        {
+                            app.set_inst_value(drums, "model", v, false);
+                        }
                         // r40:fix-f — a kit installing from a file: the box shows its
                         // progress (the job is only named; nothing runs).
                         if case == "install" {

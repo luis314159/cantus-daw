@@ -352,7 +352,13 @@ pub fn window(app: &mut CantusApp, ctx: &egui::Context) {
     if crate::views::workspace_device::keyboard_toggle_requested(ctx) {
         app.inst.keyboard = Some(!keyboard_shown(app));
     }
-    let shell = Shell::new(("inst", track.0)).skin(crate::kit::skin::of_instrument(spec.kind));
+    // r49:tympanum — the stage's sheet on Tympanum's own face, its classic one otherwise.
+    let skin = if spec.kind == InstrumentKind::AcousticDrums {
+        tympanum::face::skin()
+    } else {
+        crate::kit::skin::of_instrument(spec.kind)
+    };
+    let shell = Shell::new(("inst", track.0)).skin(skin);
     let k = shell.scale(ctx);
     let size = editor_size(spec.kind) * k;
     // The narrowest window it allows stays the shell's three quarters (it scrolls there).
@@ -551,7 +557,16 @@ fn shell_body(
         shell::fit_macros(&mut br, s, need, chips, names.len() >= 4);
         br
     });
-    let area = grid.rest();
+    // r49:tympanum — the new face's stage and walls reach the body's edges (its Matrix
+    // keeps the ground's padding).
+    let area = if spec.kind == InstrumentKind::AcousticDrums
+        && app.inst.view != View::Matrix
+        && tympanum::face::on()
+    {
+        body_rect
+    } else {
+        grid.rest()
+    };
     let mut view = ui.new_child(
         egui::UiBuilder::new()
             .max_rect(area)
@@ -826,6 +841,13 @@ fn popups(
                         .map(|(key, _)| entry(Src::Key(key), Check::None)),
                 );
             }
+            // r49:tympanum — the face it wears (ADR 0190).
+            if spec.kind == InstrumentKind::AcousticDrums && crate::kit::skin::enabled() {
+                let classic = !tympanum::face::on();
+                v.push(Item::Band(Src::Key("face.band")));
+                v.push(entry(Src::Key("face.tympanum.new"), Check::Radio(!classic)));
+                v.push(entry(Src::Key("face.classic"), Check::Radio(classic)));
+            }
             v
         }
         Popup::Presets => {
@@ -902,7 +924,16 @@ fn popups(
                 2 => app.inst.mods_closed = !app.inst.mods_closed,
                 // r45:looks - a Calm row (after the separator): its key's event.
                 _ => {
-                    if let Some((_, ev)) = i.checked_sub(4).and_then(|j| calm.get(j)) {
+                    // r49:tympanum — past the Calm rows, the face's band and its two.
+                    let face_at = 3 + if calm.is_empty() { 0 } else { 1 + calm.len() };
+                    if spec.kind == InstrumentKind::AcousticDrums && i > face_at {
+                        let id = if i == face_at + 1 {
+                            tympanum::face::NEW
+                        } else {
+                            crate::views::fx::unit_view::face::CLASSIC
+                        };
+                        app.set_unit_view(tympanum::face::UNIT, id);
+                    } else if let Some((_, ev)) = i.checked_sub(4).and_then(|j| calm.get(j)) {
                         crate::kit::shell::queue_event(ctx, shell.id, *ev);
                     }
                 }

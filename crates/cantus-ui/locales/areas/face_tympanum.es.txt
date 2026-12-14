@@ -1,1 +1,2 @@
-# La cara nueva de tympanum (ronda 49, ADR 0190): archivo de su constructor
+# Tympanum's own face, Proscenium (round 49, ADR 0190).
+face.tympanum.new = Proscenio

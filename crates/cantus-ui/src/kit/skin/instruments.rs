@@ -26,6 +26,9 @@ mod fides;
 // r42:arcus — Arcus's sheet, a file of its own (ADR 0157).
 #[path = "arcus.rs"]
 mod arcus;
+// r49:tympanum — Tympanum's Proscenium face, a file of its own (ADR 0190).
+#[path = "tympanum_stage.rs"]
+pub mod tympanum_stage;
 
 /// Organum's switch: a console organ's ivory stop tab in the lamp's place — standing up
 /// when off; tipped down when on, its back showing above the face and the pilot amber lit
@@ -472,7 +475,7 @@ pub const TYMPANUM: Skin = Skin {
 
 /// Every instrument sheet, Pulsus last.
 #[cfg(test)]
-pub const ALL: [&Skin; 13] = [
+pub const ALL: [&Skin; 14] = [
     &UNDA,
     &CALOR,
     &MODULUS,
@@ -482,7 +485,8 @@ pub const ALL: [&Skin; 13] = [
     &ORGANUM,
     &CHORDA,
     &SALTATOR,
-    &TYMPANUM, // r40:tymp-ui
+    &TYMPANUM,                       // r40:tymp-ui
+    &tympanum_stage::TYMPANUM_STAGE, // r49:tympanum
     &PULSUS,
     &fides::FIDES, // r41:fides
     &arcus::ARCUS, // r42:arcus

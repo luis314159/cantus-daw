@@ -59,6 +59,7 @@ fn tympanum_on_the_stage() -> SceneView {
                 credit: None,
                 finish: Finish::Maple,
             }),
+            name: None,
             finish: Finish::Maple,
             mics: false,
         },

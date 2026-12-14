@@ -245,7 +245,13 @@ fn disc(c: Pos2, r: f32) -> Vec<Pos2> {
 }
 
 /// Tympanum's kit in its room; `mics` drawn when given.
-pub fn kit_scene(pieces: &[Piece], fin: &Mat, mics: Option<&[KitMic]>, st: &Stage) -> Built {
+pub fn kit_scene(
+    pieces: &[Piece],
+    fin: &Mat,
+    mics: Option<&[KitMic]>,
+    name: Option<&str>,
+    st: &Stage,
+) -> Built {
     let mut light = Light::new(
         st.evening,
         st.room == Room::Stage,
@@ -308,11 +314,13 @@ pub fn kit_scene(pieces: &[Piece], fin: &Mat, mics: Option<&[KitMic]>, st: &Stag
     if info.gloss > 0.15 {
         list.force = Some(Layer::Mirror);
         let mut m = Ctx::new(cam.mirrored(), light, &mut list, lod);
+        m.head_name = name.map(str::to_owned);
         kit::build(&mut m, pieces, fin);
         list.force = None;
     }
     let mut c = Ctx::new(cam, light, &mut list, lod);
     c.capture = st.capture.then(Vec::new);
+    c.head_name = name.map(str::to_owned);
     let outs = kit::build(&mut c, pieces, fin);
     let anchors = mics.map(|m| gear::kit_mics(&mut c, m)).unwrap_or_default();
     shadows(&mut c);

@@ -122,11 +122,18 @@ pub fn list(
     lk: &mut Look,
 ) {
     let p = Pal::of(s);
-    with_brush(ui.painter(), |b| iu::card(b, s, r));
-    let pad = s.s(12.0);
+    // r49:tympanum — on the new face the list stands on the wall: no card.
+    let stage = super::face::on();
+    if !stage {
+        with_brush(ui.painter(), |b| iu::card(b, s, r));
+    }
+    let pad = s.s(if stage { 14.0 } else { 12.0 });
     let head = Rect::from_min_size(
         pos2(r.left() + pad, r.top() + s.s(8.0)),
-        vec2(r.width() - 2.0 * pad, s.s(28.0)),
+        vec2(
+            r.width() - pad - s.s(if stage { 8.0 } else { 12.0 }),
+            s.s(28.0),
+        ),
     );
     with_brush(ui.painter(), |b| {
         words(
@@ -135,7 +142,7 @@ pub fn list(
             &t("tympanum.kits"),
             head,
             Align2::LEFT_CENTER,
-            14.0,
+            if stage { 18.0 } else { 14.0 },
             W::SemiBold,
             p.ink1,
         );
@@ -165,11 +172,16 @@ pub fn list(
         Src::Key("tympanum.kits.recorded"),
         Src::Key("tympanum.kits.modelled"),
     ];
-    let (_, chosen) = crate::kit::widgets::Segmented::new(usize::from(lk.filter.min(2)), &labels)
-        .id(ui.id().with(("tymp-kits-filter", track.0)))
-        .name(&t("tympanum.kits"))
-        .style(*s)
-        .show_at(ui, fr);
+    let chosen = if stage {
+        tabs(ui, s, track, fr, usize::from(lk.filter.min(2)))
+    } else {
+        crate::kit::widgets::Segmented::new(usize::from(lk.filter.min(2)), &labels)
+            .id(ui.id().with(("tymp-kits-filter", track.0)))
+            .name(&t("tympanum.kits"))
+            .style(*s)
+            .show_at(ui, fr)
+            .1
+    };
     if let Some(i) = chosen {
         lk.filter = i as u8;
         lk.list_scroll = 0.0;
@@ -280,7 +292,10 @@ pub fn list(
         .data_mut(|d| d.insert_temp(model_switch_id(track).with(7), mr7));
     // The list, scrolling between the filter and the model's switch.
     let area = Rect::from_min_max(
-        pos2(r.left() + s.s(4.0), fr.bottom() + s.s(8.0)),
+        pos2(
+            r.left() + s.s(if stage { 0.0 } else { 4.0 }),
+            fr.bottom() + s.s(if stage { 4.0 } else { 8.0 }),
+        ),
         pos2(r.right() - s.s(4.0), mr7.top() - s.s(6.0)),
     );
     let current = KitRef::of(spec);
@@ -429,10 +444,63 @@ enum Section {
     Own,
 }
 
+/// The new face's filter: three words, the chosen one over a brass line. Returns the one
+/// clicked.
+fn tabs(ui: &egui::Ui, s: &Style, track: TrackId, r: Rect, chosen: usize) -> Option<usize> {
+    let p = Pal::of(s);
+    let keys = [
+        "tympanum.kits.all",
+        "tympanum.kits.recorded",
+        "tympanum.kits.modelled",
+    ];
+    let widths = keys.map(|k| iu::width(ui, s, &t(k), 12.0, W::SemiBold) + s.s(4.0));
+    let gap = ((r.width() - widths.iter().sum::<f32>()) / 2.0).clamp(0.0, s.s(20.0));
+    let mut x = r.left();
+    let mut picked = None;
+    for (i, (key, w)) in keys.iter().zip(widths).enumerate() {
+        let cell = Rect::from_min_size(pos2(x, r.top()), vec2(w, r.height()));
+        x += w + gap;
+        let id = ui.id().with(("tymp-kits-filter", track.0)).with(i);
+        let resp = ui.interact(cell.expand2(vec2(gap * 0.5, 0.0)), id, Sense::click());
+        let resp = iu::hint(resp, || t("tympanum.kits"));
+        let label = t(key);
+        resp.widget_info(|| {
+            egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, i == chosen, &label)
+        });
+        if resp.clicked() {
+            picked = Some(i);
+        }
+        with_brush(ui.painter(), |b| {
+            let on = i == chosen;
+            let ink = if on || resp.hovered() { p.ink1 } else { p.ink2 };
+            let weight = if on { W::SemiBold } else { W::Regular };
+            words(b, s, &label, cell, Align2::CENTER_CENTER, 12.0, weight, ink);
+            if on || resp.has_focus() {
+                let line = Rect::from_min_size(
+                    pos2(cell.left(), cell.bottom() - s.s(2.5)),
+                    vec2(cell.width(), s.s(2.5)),
+                );
+                b.rrect(b.snap_rect(line), s.s(1.0), Fill::Solid(p.accent));
+            }
+        });
+    }
+    with_brush(ui.painter(), |b| {
+        b.hline(
+            r.left(),
+            r.right(),
+            b.snap(r.bottom() + s.s(1.0)),
+            b.px(),
+            p.line,
+        );
+    });
+    picked
+}
+
 /// A section's head: its glyph, its name, its note at the right. Returns the y under it.
 fn section(ui: &egui::Ui, s: &Style, x: f32, y: f32, w: f32, which: Section) -> f32 {
     let p = Pal::of(s);
     let r = Rect::from_min_size(pos2(x + s.s(8.0), y), vec2(w - s.s(16.0), s.s(SECTION)));
+    let stage = super::face::on();
     let (name, note, glyph) = match which {
         Section::Modelled => (
             "tympanum.kits.modelled",
@@ -446,6 +514,22 @@ fn section(ui: &egui::Ui, s: &Style, x: f32, y: f32, w: f32, which: Section) -> 
         ),
         Section::Own => ("tympanum.kits.own", "", Gb::File),
     };
+    if stage {
+        // A programme heading: brass, tracked, its note at the right.
+        let r = Rect::from_min_max(
+            pos2(x + s.s(14.0), y),
+            pos2(x + w - s.s(4.0), y + s.s(SECTION)),
+        );
+        let note = if note.is_empty() {
+            String::new()
+        } else {
+            t(note)
+        };
+        with_brush(ui.painter(), |b| {
+            super::face::heading(b, s, r, &t(name), &note);
+        });
+        return y + s.s(SECTION);
+    }
     with_brush(ui.painter(), |b| {
         let g = Rect::from_center_size(
             pos2(r.left() + s.s(6.0), r.center().y),
@@ -496,8 +580,9 @@ fn kit_row(
     let p = Pal::of(s);
     let resp = ui.interact(r, ui.id().with(("tymp-kit-row", salt)), Sense::click());
     let keep = right.unwrap_or(0.0);
+    let stage = super::face::on();
     with_brush(ui.painter(), |b| {
-        if lit || resp.hovered() {
+        if !stage && (lit || resp.hovered()) {
             let ground = if lit {
                 mix(p.surface, p.ink1, 0.06)
             } else {
@@ -510,9 +595,11 @@ fn kit_row(
             );
         }
         if lit {
+            // On the wall, the brass bar stands at the column's very edge.
+            let at = s.s(if stage { 4.0 } else { 2.0 });
             let bar = Rect::from_min_size(
-                pos2(r.left() + s.s(2.0), r.top() + s.s(6.0)),
-                vec2(s.s(2.5), r.height() - s.s(12.0)),
+                pos2(r.left() + at, r.top() + s.s(6.0)),
+                vec2(s.s(if stage { 3.0 } else { 2.5 }), r.height() - s.s(12.0)),
             );
             b.rrect(b.snap_rect(bar), s.s(1.0), Fill::Solid(p.accent));
         }
@@ -521,7 +608,12 @@ fn kit_row(
         let nr = Rect::from_min_size(pos2(tx, r.top() + s.s(5.0)), vec2(tw, s.s(16.0)));
         let weight = if lit { W::SemiBold } else { W::Medium };
         // A pack's long name ("Gogodze Phu Vol. II") steps down before it is ever cut.
-        let size = [12.0, 11.0, 10.0]
+        let sizes: [f32; 3] = if stage && lit {
+            [14.0, 12.0, 10.0]
+        } else {
+            [12.0, 11.0, 10.0]
+        };
+        let size = sizes
             .into_iter()
             .find(|z| crate::views::mixer::look::width_of(b.ctx(), s, name, *z, weight) <= tw)
             .unwrap_or(10.0);
