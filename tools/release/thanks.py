@@ -9,12 +9,15 @@ prints those lines, English then Spanish, from the issues' own authors on cantus
     python tools/release/thanks.py --log v0.1.0-beta.23..HEAD
                                                       # every "#N" the commits in a range name
 
-The handles in COMMUNITY.md's "Not to be named" list are left out. The API is GitHub's
+The handles of those who asked not to be named are left out: one @handle a line in a private
+file outside the repository (`~/.cantus-tools/unnamed.txt`, or `$CANTUS_UNNAMED`) — never in
+COMMUNITY.md, which is public, so the opt-out itself names no one. The API is GitHub's
 public one, read without a token (60 requests an hour is plenty for one release); behind a
 proxy that holds a request, run it again later.
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -38,13 +41,11 @@ def issue(n: int) -> dict:
 
 
 def unnamed() -> set:
-    """The handles COMMUNITY.md says not to name, lowercased."""
-    text = (ROOT / "COMMUNITY.md").read_text(encoding="utf-8")
-    part = text.split("## Not to be named", 1)
-    if len(part) < 2:
+    """The handles not to name (the private list), lowercased."""
+    path = Path(os.environ.get("CANTUS_UNNAMED", Path.home() / ".cantus-tools" / "unnamed.txt"))
+    if not path.is_file():
         return set()
-    block = part[1].split("\n## ", 1)[0]
-    return {h.lower() for h in re.findall(r"@([A-Za-z0-9-]+)", block)}
+    return {h.lower() for h in re.findall(r"@?([A-Za-z0-9-]+)", path.read_text(encoding="utf-8"))}
 
 
 def from_log(span: str) -> list:

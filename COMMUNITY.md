@@ -16,9 +16,9 @@ qué necesita, qué falló o qué no encontró. Esta página les da las gracias 
 - **When:** in the release notes of the version that brings what you asked for (a
   *Thanks / Gracias* section, so GitHub tells you), and in the table below for good. Until
   then your request is listed under *On the way*.
-- **Not to be named:** say so in your issue or write to hola@cantusdaw.com, and your handle
-  goes in the list at the end of this page: it is left out of every release note and this
-  page from then on.
+- **Not to be named:** say so in your issue or write to hola@cantusdaw.com. Your handle is
+  then kept in a private list, never published, and left out of every release note and of
+  this page from then on.
 
 ## Shipped
 
@@ -31,7 +31,3 @@ qué necesita, qué falló o qué no encontró. Esta página les da las gracias 
 |---|---|---|
 | [@westleyteng998](https://github.com/westleyteng998) | A conductor's score: several tracks stacked in the Score pane, more voices on a staff, slurs and articulations, editing across staves | [#4](https://github.com/luis314159/cantus-daw/issues/4) |
 | [@kurotansan](https://github.com/kurotansan) | MIDI from one track to another | a question on GitHub |
-
-## Not to be named
-
-<!-- One @handle per line; tools/release/thanks.py leaves these out. -->

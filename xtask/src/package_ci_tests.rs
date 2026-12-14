@@ -615,8 +615,8 @@ fn a_published_release_starts_the_sites_deploy() {
 
 /// The people whose issues, ideas and questions change Cantus are thanked (the owner,
 /// 2026-12-14): the release notes' template has its *Thanks* and *Gracias*, the procedure
-/// names the tool that writes them, and COMMUNITY.md keeps its three lists, the one of those
-/// not to be named included, which the tool reads.
+/// names the tool that writes them, and COMMUNITY.md keeps its two lists; those not to be
+/// named are a private list outside the repository, so the public page names none of them.
 #[test]
 fn every_release_thanks_the_people_who_asked() {
     let template = read("docs/releases/TEMPLATE.md");
@@ -630,13 +630,17 @@ fn every_release_thanks_the_people_who_asked() {
     );
     assert!(read("docs/RELEASING.md").contains("tools/release/thanks.py"));
     let community = read("COMMUNITY.md");
-    for list in ["## Shipped", "## On the way", "## Not to be named"] {
+    for list in ["## Shipped", "## On the way"] {
         assert!(community.contains(list), "COMMUNITY.md has {list}");
     }
     let tool = read("tools/release/thanks.py");
     assert!(
-        tool.contains("## Not to be named"),
-        "the tool leaves those out"
+        !community.contains("## Not to be named"),
+        "no public list of those who asked not to be named"
+    );
+    assert!(
+        tool.contains(".cantus-tools") && tool.contains("unnamed.txt"),
+        "the tool reads the private list"
     );
     assert!(read("CONTRIBUTING.md").contains("COMMUNITY.md"));
 }
