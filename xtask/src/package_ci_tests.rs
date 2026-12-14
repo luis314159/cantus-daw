@@ -613,6 +613,34 @@ fn a_published_release_starts_the_sites_deploy() {
     );
 }
 
+/// The people whose issues, ideas and questions change Cantus are thanked (the owner,
+/// 2026-12-14): the release notes' template has its *Thanks* and *Gracias*, the procedure
+/// names the tool that writes them, and COMMUNITY.md keeps its three lists, the one of those
+/// not to be named included, which the tool reads.
+#[test]
+fn every_release_thanks_the_people_who_asked() {
+    let template = read("docs/releases/TEMPLATE.md");
+    assert!(
+        template.contains("\n## Thanks\n"),
+        "the English half thanks"
+    );
+    assert!(
+        template.contains("\n### Gracias\n"),
+        "the Spanish half thanks"
+    );
+    assert!(read("docs/RELEASING.md").contains("tools/release/thanks.py"));
+    let community = read("COMMUNITY.md");
+    for list in ["## Shipped", "## On the way", "## Not to be named"] {
+        assert!(community.contains(list), "COMMUNITY.md has {list}");
+    }
+    let tool = read("tools/release/thanks.py");
+    assert!(
+        tool.contains("## Not to be named"),
+        "the tool leaves those out"
+    );
+    assert!(read("CONTRIBUTING.md").contains("COMMUNITY.md"));
+}
+
 /// beta.15's lessons (docs/RELEASING.md) are enforced, not only written: each lesson has its
 /// box in the checklist's template, in order; a tag's three systems wait for the preflight
 /// job, which runs the script that refuses an unticked checklist or a missing rehearsal; and

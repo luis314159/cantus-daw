@@ -47,6 +47,15 @@ Start with the [quick-start manual](https://github.com/luis314159/cantus-daw/blo
 
 - {Issue, and what to do meanwhile.}
 
+## Thanks
+
+{Everyone whose issue, idea or question this release answers, by their public GitHub handle:
+`python tools/release/thanks.py --log <last tag>..HEAD` writes these lines and the Spanish
+ones; move them from COMMUNITY.md's *On the way* to *Shipped*. Delete the section when there
+is no one.}
+
+- @{handle} — [{what they asked for}]({issue link}) (#{n})
+
 ## Feedback
 
 [Open an issue](https://github.com/luis314159/cantus-daw/issues) — say what you did, what
@@ -90,6 +99,10 @@ Empieza con el [manual de inicio rápido](https://github.com/luis314159/cantus-d
 ### Problemas conocidos
 
 - {Problema, y qué hacer mientras tanto.}
+
+### Gracias
+
+- @{handle} — [{lo que pidió}]({enlace al issue}) (#{n})
 
 ### Opiniones
 

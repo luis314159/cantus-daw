@@ -3539,6 +3539,9 @@ against it.
    and under the pointer on an arrangement header. Put it on the strip beside M and S, as FL
    does; check why it did not show on the hovered voice header in `shoot_arrange48`'s
    `hover-voice`.
+5. **The community in the app** (the owner, 2026-12-14). *Help ▸ About* gets a *Thanks to
+   the community* band with `COMMUNITY.md`'s *Shipped* handles (read at build time, both
+   locales). The release notes and `COMMUNITY.md` already credit them (round 49).
 
 ## 7. AI (research done in round 20: `research/ai/`)
 

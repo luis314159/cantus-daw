@@ -12,6 +12,13 @@ high and the house rules below are what keep it there.
 - **For anything large, open an issue first**, so we can agree on the approach before you
   spend the time. Structural decisions are written down as ADRs in [`docs/adr/`](docs/adr/).
 
+## Credit
+
+Everyone whose issue, idea or question changes Cantus is thanked by their public GitHub
+handle in the release notes of the version that brings it, and for good in
+[`COMMUNITY.md`](COMMUNITY.md). If you would rather not be named, say so in your issue or
+write to hola@cantusdaw.com. When a commit answers an issue, its message names it (`#N`).
+
 ## The house rules (short version of [`CLAUDE.md`](CLAUDE.md))
 
 - Every change to a project is a `Command` with an exact inverse, covered by the undo fuzz.

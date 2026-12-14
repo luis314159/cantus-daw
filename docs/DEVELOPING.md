@@ -111,6 +111,10 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
   for cantus-daw with the token from Windows Credential Manager (target `cantus-daw-github`),
   read at the moment of use and never printed: runs, jobs, logs, a rehearsal's dispatch
   (`POST repos/luis314159/cantus-daw/actions/workflows/release.yml/dispatches '{"ref":"master"}'`).
+- `python tools/release/thanks.py <issue…> | --log <range>`: the release notes' *Thanks /
+  Gracias* lines — each issue's author by their public GitHub handle, with its link, English
+  then Spanish; `--log` takes every `#N` the commits in a range name. Handles in
+  `COMMUNITY.md`'s *Not to be named* are left out (`docs/RELEASING.md` step 1).
 - `pwsh -NoProfile -File tools/release/watch-run.ps1 -RunId <id>`: a release or rehearsal
   watched as its jobs finish, one poll every five minutes (L8); through a filter, use
   `grep --line-buffered` (a buffered grep hid two finished jobs on 2026-11-21).

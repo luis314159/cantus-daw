@@ -16,7 +16,10 @@ round had already met.
 
 1. **The candidate.** Version in `Cargo.toml` and `web/src/top.rs`, the release notes
    `docs/releases/v<version>.md` (from `TEMPLATE.md`), the round's suite green on Windows
-   and in WSL (`tools/wsl/check.sh`). Publish it to `cantus-daw` (`tools/public/publish.sh`).
+   and in WSL (`tools/wsl/check.sh`). The notes' *Thanks / Gracias* name everyone whose
+   issue, idea or question the release answers (`python tools/release/thanks.py --log
+   <last tag>..HEAD`; commits name the issue they answer as `#N`), and those entries move
+   from `COMMUNITY.md`'s *On the way* to *Shipped*. Publish it to `cantus-daw` (`tools/public/publish.sh`).
    **When the release changes the site** (a unit's card; the version on the download page —
    every release's `Cargo.toml` redeploys it), publish the candidate as a branch instead:
    `PUBLISH_BRANCH=rc/<version> bash tools/public/publish.sh <private-folder> --push`. The
