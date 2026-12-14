@@ -551,9 +551,17 @@ struct Short {
     folded: bool,
     /// r48:desk — the pan knob has no plate, and a row as high as before round 48.
     bare: bool,
-    /// r48:desk — a Compact head under *Bright band* is its number alone.
+    /// r48:desk — a Compact head under *Bright band* gives up its full name row; it
+    /// shows what still fits of the name (r49, `name_room`).
     nameless: bool,
 }
+
+/// r49 — the name up a short Compact strip (the owner, 2026-12-13: where it fits): the
+/// height a head under its band may take, the least worth showing (the icon and a few
+/// letters), and what the fader keeps above its minimum before the name takes any.
+const NAME_FULL: f32 = 94.0;
+const NAME_LEAST: f32 = 46.0;
+const NAME_SPARES: f32 = 24.0;
 
 /// A bright head's band (round 48, the owner's board 3): Wide and Large, Compact.
 pub const HEAD_BAND: f32 = 24.0;
@@ -568,7 +576,7 @@ fn fixed(r: Row, mode: WidthMode, short: Short, band: f32) -> f32 {
     let bright = super::head::bright();
     match (r, mode) {
         (Row::Number, Compact) if bright && short.nameless => HEAD_BAND_COMPACT,
-        (Row::Number, Compact) if bright => HEAD_BAND_COMPACT + 94.0,
+        (Row::Number, Compact) if bright => HEAD_BAND_COMPACT + NAME_FULL,
         (Row::Number, Wide) if bright => HEAD_BAND,
         (Row::Number, Xl) if bright => HEAD_BAND + 14.0,
         (Row::Number, Compact) => 112.0,
@@ -742,7 +750,13 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
     let minimum = need(on, short);
     let scrolls = minimum > avail + 0.5;
     let height = avail.max(minimum);
-    let travel = (fader_min(mode) + height - minimum).min(FADER_MAX.max(fader_min(mode)));
+    let spare = avail - minimum - NAME_SPARES;
+    let name = if short.nameless && mode == WidthMode::Compact && spare >= NAME_LEAST {
+        spare.min(NAME_FULL)
+    } else {
+        0.0
+    };
+    let travel = (fader_min(mode) + height - minimum - name).min(FADER_MAX.max(fader_min(mode)));
     let mut rows = [None; ROWS];
     let mut y = 0.0f32;
     let mut first = true;
@@ -756,6 +770,7 @@ pub fn fit(avail: f32, mode: WidthMode, shown: RowSet, _ratio: f32, wants: Wants
         first = false;
         let h = match r {
             Row::Fader => travel + 2.0 * OVERHANG,
+            Row::Number => fixed(r, mode, short, band) + name,
             _ => fixed(r, mode, short, band),
         };
         rows[r.index()] = Some((y, y + h));
@@ -903,6 +918,37 @@ mod tests {
         let short = fit_at(290.0, WidthMode::Compact);
         assert_eq!(span(&short, Row::Number), HEAD_BAND_COMPACT);
         assert!(short.row(Row::Pan).is_some() && short.row(Row::MuteSolo).is_some());
+    }
+
+    /// r49 — a Compact desk too short for the whole name row still shows what fits of the
+    /// name: never less than is worth reading, never at the fader's expense below its
+    /// minimum; the very short desk keeps its number alone.
+    #[test]
+    fn a_short_compact_desk_shows_the_name_where_it_fits() {
+        let mut shown_short = 0;
+        for h in (150..900).step_by(2) {
+            let f = fit_at(h as f32, WidthMode::Compact);
+            let under = span(&f, Row::Number) - HEAD_BAND_COMPACT;
+            assert!(
+                under == 0.0 || (NAME_LEAST..=NAME_FULL).contains(&under),
+                "{h}: {under}"
+            );
+            let (a, z) = f.travel().expect("a fader");
+            assert!(
+                z - a >= fader_min(WidthMode::Compact) - 0.5,
+                "{h}: {}",
+                z - a
+            );
+            if under > 0.0 && under < NAME_FULL {
+                shown_short += 1;
+            }
+        }
+        assert!(
+            shown_short > 0,
+            "some short desk shows part of the name row"
+        );
+        let tiny = fit_at(150.0, WidthMode::Compact);
+        assert_eq!(span(&tiny, Row::Number), HEAD_BAND_COMPACT);
     }
 
     #[test]
