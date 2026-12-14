@@ -78,8 +78,11 @@ kit installing). Compared with the boards by eye and with `beside.py`.
 
 ## Not verified / open
 
-- The display checker (ADR 0175, `shoot_polish --map` + `check_displays.py`) and the per-theme-preset
-  contrast sweep were not run on this face by the builder (see the report).
+- The display checker (ADR 0175: `shoot_polish --map dev-tympanum`, `check_displays.py`) was run on the
+  Kit view at 100 %, Night and Paper, English and Spanish: 0 contrast, crossed, cut or collision
+  findings (it first found Paper's brass at 4.3–4.47:1 on the wall; the light brass is now l 0.19).
+  The mixer view and 125 % / 200 % were shot and looked at (the scale tests hold them) but not
+  mapped. The per-preset contrast sweep (`skin::contrast_failures`) passes in the `skins*` tests.
 - Frame budget: not measured with the budget harness; the static pieces (arch, moulding, footlights,
   name quads) are cached geometry and the row/console add no per-frame allocation by construction.
 - Real hardware: nothing here needs a device.

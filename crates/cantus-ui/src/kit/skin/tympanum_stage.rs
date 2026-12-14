@@ -88,7 +88,7 @@ const BRASS: Pair = Pair {
     light: Hsl {
         h: 41.0,
         s: 1.0,
-        l: 0.23,
+        l: 0.19,
     },
 };
 
