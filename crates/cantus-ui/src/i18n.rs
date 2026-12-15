@@ -205,7 +205,7 @@ impl Locale {
                 include_str!("../locales/areas/desk.en.txt"),   // r48:contract
                 include_str!("../locales/areas/drum_look.en.txt"), // r48:contract
                 include_str!("../locales/areas/arrange_look.en.txt"), // r48:contract
-                include_str!("../locales/areas/faces.en.txt"), // r49:contract
+                include_str!("../locales/areas/faces.en.txt"),  // r49:contract
                 include_str!("../locales/areas/face_concentus.en.txt"), // r49:contract
                 include_str!("../locales/areas/face_fragor.en.txt"), // r49:contract
                 include_str!("../locales/areas/face_tympanum.en.txt"), // r49:contract
@@ -382,7 +382,7 @@ impl Locale {
                 include_str!("../locales/areas/desk.es.txt"),   // r48:contract
                 include_str!("../locales/areas/drum_look.es.txt"), // r48:contract
                 include_str!("../locales/areas/arrange_look.es.txt"), // r48:contract
-                include_str!("../locales/areas/faces.es.txt"), // r49:contract
+                include_str!("../locales/areas/faces.es.txt"),  // r49:contract
                 include_str!("../locales/areas/face_concentus.es.txt"), // r49:contract
                 include_str!("../locales/areas/face_fragor.es.txt"), // r49:contract
                 include_str!("../locales/areas/face_tympanum.es.txt"), // r49:contract

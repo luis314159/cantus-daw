@@ -33,7 +33,6 @@
 use cantus_core::inst::InstrumentKind;
 use cantus_core::EffectKind;
 use cantus_engine::EngineHandle;
-use std::sync::atomic::{AtomicBool, Ordering};
 use cantus_ui::kit::color::Hsl;
 use cantus_ui::kit::gallery::{self, Part, PARTS};
 use cantus_ui::kit::shell::{self, Shell};
@@ -41,6 +40,7 @@ use cantus_ui::kit::skin::{
     self, Case, Display, KnobShape, Lettering, Material, Ornaments, Pair, Plate, Skin, SwitchShape,
     Tint, Weight,
 };
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const fn hsl(h: f32, s: f32, l: f32) -> Hsl {
     Hsl { h, s, l }
