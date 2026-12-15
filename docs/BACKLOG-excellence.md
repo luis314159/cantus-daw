@@ -3524,11 +3524,14 @@ against it.
    track's input), with its undo, freeze and loop checks.
 3. **An interface that stops** (the owner's Behringer UMC404HD, Thesycon driver 5.57 from
    Windows Update, Windows 11 Insider 26300). The device stopped streaming for every
-   program (winmm too), unplugging it cured it, and *Restart audio* could not. Wanted:
+   program (winmm too), unplugging it cured it, and *Restart audio* could not. **The cause
+   was a loose USB connection** (2026-12-15: seated firmly it works; while it failed, Windows
+   reported *Device Descriptor Request Failed* on its port — below every program and
+   driver). Cantus was not at fault, but it said the wrong thing. Wanted:
    - a ladder when no callback comes: another way to open the same device (polling, another
      buffer, exclusive), the one that works remembered per device; and when none does, a
-     message that says so and offers ASIO, unplugging, or another driver — not *Restart
-     audio* again;
+     message that says so and offers checking the USB cable and connection, switching the
+     interface off and on, ASIO, or another driver — not *Restart audio* again;
    - the check against Windows' own API inside Cantus, so the log says whether the device
      or Cantus stopped; a *Copy device report* button;
    - a hardware list by driver family (Thesycon, Focusrite's, Microsoft's class driver,

@@ -111,6 +111,12 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
   for cantus-daw with the token from Windows Credential Manager (target `cantus-daw-github`),
   read at the moment of use and never printed: runs, jobs, logs, a rehearsal's dispatch
   (`POST repos/luis314159/cantus-daw/actions/workflows/release.yml/dispatches '{"ref":"master"}'`).
+- `pwsh -NoProfile -File tools/audio/device_watch.ps1 [-Match BEHRINGER] [-Every 15]
+  [-Hours 3] [-Log f]`: a black box for an interface that stops — every few seconds it opens
+  the device through Windows' own API (winmm, nothing shared with Cantus or cpal), records
+  and plays a quarter of a second, and writes the UTC time and whether each side moved
+  (`ok`, `STUCK`, `ABSENT`). Beside Cantus's log (same clock) it says whether Windows lost
+  the device too or only Cantus did (2026-12-15: a loose USB cable).
 - `python tools/release/thanks.py <issue…> | --log <range>`: the release notes' *Thanks /
   Gracias* lines — each issue's author by their public GitHub handle, with its link, English
   then Spanish; `--log` takes every `#N` the commits in a range name. Handles of those who asked not to
