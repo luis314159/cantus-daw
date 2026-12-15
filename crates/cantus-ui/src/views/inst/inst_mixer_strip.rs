@@ -653,7 +653,10 @@ fn fader(
         look::ticks(b, gx + 9.0 * k, top, bot, p);
         let y = top + (bot - top) * law::frac(db);
         let centre = if st.selected { p.accent } else { p.ink1 };
-        if st.stage {
+        // The Proscenium's brass stands in for the desk's default cap; a design the user
+        // chose (*Faders*, beta.14) reaches this mixer as it does every other.
+        let brass = crate::kit::fader::cap() == crate::kit::fader::FaderCap::default();
+        if st.stage && brass {
             brass_cap(b, gx, y, vec2(22.0 * k, 13.0 * k), k);
         } else {
             look::fader_cap(

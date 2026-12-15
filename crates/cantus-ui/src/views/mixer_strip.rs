@@ -1298,14 +1298,36 @@ fn bright_head(
         } else if c.frozen {
             frozen(b, pos2(cx, y + 6.0), p.accent, p.surface);
             y += 14.0;
-        } else if let Some(g) = w.glyph {
+        }
+        let mut glyph = w.glyph.filter(|_| !c.vca && !c.frozen);
+        let weight = if c.selected { W::Medium } else { W::Regular };
+        let mut size = Some(12.0);
+        if zone.height() < super::layout::HEAD_BAND_COMPACT + super::layout::NAME_FULL - 0.5 {
+            // r49 — a short head: the name whole or not at all (*Percussion* read "Per…"),
+            // a step smaller and then in the icon's place before it goes.
+            let ctx = ui.ctx().clone();
+            let room = zone.bottom() - y;
+            let beside = room - if glyph.is_some() { 14.0 } else { 0.0 };
+            let at = |room: f32| {
+                [12.0, 11.0, 10.0]
+                    .into_iter()
+                    .find(|z| look::width_of(&ctx, s, w.name, *z, weight) <= room - 0.5)
+            };
+            size = at(beside);
+            if size.is_none() {
+                size = at(room);
+                if size.is_some() {
+                    glyph = None;
+                }
+            }
+        }
+        if let Some(g) = glyph {
             let at = Rect::from_center_size(pos2(cx, y + 6.0), vec2(12.0, 12.0));
             head_icon(v, b, pass, c, g, at, None);
             y += 14.0;
         }
-        if !w.renaming && !w.name.is_empty() {
-            let weight = if c.selected { W::Medium } else { W::Regular };
-            let (t, k) = look::words(w.name, 12.0, weight, p.ink1, s.tk());
+        if let Some(size) = size.filter(|_| !w.renaming && !w.name.is_empty()) {
+            let (t, k) = look::words(w.name, size, weight, p.ink1, s.tk());
             let t = t
                 .align(Align2::CENTER_BOTTOM)
                 .policy(Policy::Rotate90(Elide::End));

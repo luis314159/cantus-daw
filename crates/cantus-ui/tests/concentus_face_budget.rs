@@ -108,6 +108,7 @@ fn steady(faces: bool, k: f32) -> Vec<(u64, Duration)> {
 
 #[test]
 fn an_idle_wheel_requests_no_repaint() {
+    let _theme_turn = theme_turn();
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     for k in [1.0f32, 2.0] {
         for (_, repaint) in steady(true, k) {
@@ -122,6 +123,7 @@ fn an_idle_wheel_requests_no_repaint() {
 
 #[test]
 fn the_wheel_allocates_no_more_than_the_plain_editor_and_nothing_grows() {
+    let _theme_turn = theme_turn();
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
     for k in [1.0f32, 2.0] {
         let plain = steady(false, k);
@@ -143,4 +145,19 @@ fn the_wheel_allocates_no_more_than_the_plain_editor_and_nothing_grows() {
             "allocations grow frame after frame: {w:?}"
         );
     }
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

@@ -190,6 +190,7 @@ fn inventory(spec: &EffectSpec) -> Vec<String> {
 
 #[test]
 fn the_head_keeps_every_control_and_the_face_is_the_users() {
+    let _theme_turn = theme_turn();
     let data = tempfile::tempdir().unwrap();
     std::env::set_var("CANTUS_DATA_DIR", data.path());
     std::fs::create_dir_all(cantus_ui::app::config_dir()).unwrap();
@@ -322,6 +323,7 @@ fn painted(
 /// their own faces* off shows the board it was before.
 #[test]
 fn the_head_paints_in_every_state() {
+    let _theme_turn = theme_turn();
     let mut app = CantusApp::from_parts(
         Some(cantus_ui::starter_project()),
         EngineHandle::dummy(),
@@ -437,4 +439,19 @@ fn the_head_paints_in_every_state() {
     cantus_ui::kit::skin::set_enabled(true);
     cantus_ui::kit::skin::set_colourways(std::iter::empty());
     unit_view::set_views(std::iter::empty());
+}
+
+/// This binary's tests take turns (docs/RELEASING.md L5): `theme::apply` installs its palette
+/// and the kit's tokens for the whole process, so a test applying a theme repainted another's
+/// words mid-measure (beta.16's rehearsal, macOS: fx_limiter's dark demo cut "GAIN REDUCTION").
+/// The app has one interface thread; only tests run several.
+fn theme_turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    // Every test starts in the app's own look, whatever the test before it applied.
+    cantus_ui::theme::apply(
+        &cantus_ui::theme::default_theme(),
+        &egui::Context::default(),
+    );
+    turn
 }

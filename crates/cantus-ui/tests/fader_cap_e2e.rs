@@ -19,6 +19,7 @@ use cantus_core::vca::StripKind;
 use cantus_core::{InstrumentKind, InstrumentSpec, NativeSpec, Project, StripId, TrackId};
 use cantus_ui::kit::appearance::Mode;
 use cantus_ui::kit::fader::{self, FaderCap, Host};
+use cantus_ui::views::fx::unit_view;
 use cantus_ui::views::mixer::{self, Control};
 use cantus_ui::views::workspace::Pane;
 use cantus_ui::views::workspace_settings::{self, SettingsPage};
@@ -176,8 +177,21 @@ fn the_faders_choice_reaches_the_desk_the_vcas_and_the_instruments_mixers_and_is
             r.shot(&format!("faders-{look}-{c:?}"));
             all_are(&log, Host::Desk, c, look);
             all_are(&log, Host::Vca, c, look);
+            // Round 49: on the Proscenium the default design gives way to the face's own
+            // brass cap; every other one reaches it, and the classic face wears them all.
             let inst = inst_mixer(&mut r, track);
-            all_are(&inst, Host::InstMixer, c, look);
+            if c == FaderCap::default() {
+                assert!(
+                    inst.iter().all(|d| d.0 != Host::InstMixer),
+                    "{look}: the Proscenium's own cap gave way to {c:?}: {inst:?}"
+                );
+            } else {
+                all_are(&inst, Host::InstMixer, c, look);
+            }
+            unit_view::set_view("tympanum", unit_view::face::CLASSIC);
+            let classic = inst_mixer(&mut r, track);
+            all_are(&classic, Host::InstMixer, c, look);
+            unit_view::set_views(std::iter::empty());
             seen.push((c, px));
         }
         for i in 0..seen.len() {

@@ -559,7 +559,7 @@ struct Short {
 /// r49 — the name up a short Compact strip (the owner, 2026-12-13: where it fits): the
 /// height a head under its band may take, the least worth showing (the icon and a few
 /// letters), and what the fader keeps above its minimum before the name takes any.
-const NAME_FULL: f32 = 94.0;
+pub(super) const NAME_FULL: f32 = 94.0;
 const NAME_LEAST: f32 = 46.0;
 const NAME_SPARES: f32 = 24.0;
 

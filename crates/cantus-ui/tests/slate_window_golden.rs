@@ -96,6 +96,9 @@
 //!   windows move alike (both show the same lanes): 183 235 pixels in Night (19.88 %),
 //!   186 464 in Paper (20.23 %), every one inside x 0–999, y 100–331, its ruler, headers and
 //!   lanes; looked at. The mixer did not move. // r48:arrange
+//! - round 49: a header keeps its instrument's icon at rest (ADR 0186 §2, the owner's word).
+//!   176 pixels (0.019 %) in the arrangement's and the piano roll's windows, all inside
+//!   x 6–15 on the four headers' second line; looked at. The mixer did not move. // r49
 //!
 //! Slate Night's colours did not otherwise move: from fix2's render before `themes` to
 //! after it, Night's mixer is identical to the pixel and its arrangement differs in 438
