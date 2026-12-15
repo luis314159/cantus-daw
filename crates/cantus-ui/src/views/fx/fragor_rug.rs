@@ -105,6 +105,16 @@ fn border(m: &Map, r: Rect, mut f: impl FnMut(Pos2)) {
 
 /// The rug: fringe, ground, the border of stepped diamonds, the field.
 pub(super) fn paint(b: &mut Brush, m: &Map, r: Rect, rug: &Rug) {
+    let key = (
+        "fragor-rug",
+        m.id(),
+        [r.min.x, r.min.y, r.max.x, r.max.y].map(f32::to_bits),
+        rug as *const Rug as usize,
+    );
+    super::retain::retained(b, key, |b| rug_geometry(b, m, r, rug));
+}
+
+fn rug_geometry(b: &mut Brush, m: &Map, r: Rect, rug: &Rug) {
     let fringe = with_alpha(c(rug.fringe), 0.8);
     let mut y = r.top() + m.l(3.0);
     while y < r.bottom() - m.l(2.0) {
@@ -305,7 +315,9 @@ pub(super) fn tape(
     // Smaller where the neighbours leave less: a tape's words are never cut.
     let room = (r.width() - m.l(45.0)) / m.k;
     let size = if width > room {
-        (WORDS * room / width).max(9.0)
+        // In whole points, so a window dragged wider or narrower asks for a few sizes, not
+        // a new one a frame (each would be rasterised).
+        (WORDS * room / width).floor().max(9.0)
     } else {
         WORDS
     };

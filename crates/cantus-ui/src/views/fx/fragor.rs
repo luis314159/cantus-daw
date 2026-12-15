@@ -42,6 +42,8 @@ mod ends;
 mod glass;
 #[path = "fragor_panel.rs"]
 mod panel;
+#[path = "fragor_retain.rs"]
+mod retain;
 #[path = "fragor_rug.rs"]
 mod rug;
 #[path = "fragor_view.rs"]
@@ -137,6 +139,12 @@ pub struct State {
     /// A face, a panel or the ends chosen in the ⋯ menu this frame (a view's unit and
     /// id), for the host to keep.
     view: Option<(&'static str, &'static str)>,
+    /// The ⋯ menu's rows and what each does, built again only when what they show changes.
+    menu: Option<(
+        choice::MenuKey,
+        Vec<crate::kit::menu::Item<'static>>,
+        Vec<Act>,
+    )>,
 }
 
 /// Two meters, dBFS; new, at the floor.
@@ -198,7 +206,12 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
     let out_db = [st.meters.0[1], st.meters.0[1]];
     // The ⋯ menu: the face (round 49) and, on the head, its panel and its ends; then the
     // colourways (ADR 0127 §Colourways), each row with its swatch.
-    let (more, acts) = menu_rows();
+    let key = choice::menu_key();
+    if st.menu.as_ref().is_none_or(|m| m.0 != key) {
+        let (rows, acts) = menu_rows();
+        st.menu = Some((key, rows, acts));
+    }
+    let (_, more, acts) = st.menu.take().expect("built above");
     let look = frame::Look {
         kind: KIND,
         chips: &chip,
@@ -230,6 +243,7 @@ pub fn editor(host: &mut dyn FxHost, st: &mut State, ui: &mut egui::Ui) -> frame
         }
         _ => {}
     }
+    st.menu = Some((key, more, acts));
     out
 }
 

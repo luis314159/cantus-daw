@@ -31,6 +31,10 @@ pub(super) const BOARD_W: f32 = 1140.0;
 pub(super) const BOARD_TOP: f32 = 28.0;
 
 impl Map {
+    /// What a retained drawing keys on: where the board lands and how big it is.
+    pub fn id(&self) -> [u32; 3] {
+        [self.o.x.to_bits(), self.o.y.to_bits(), self.k.to_bits()]
+    }
     pub fn of(body: Rect, k: f32) -> Map {
         let x = body.left() + (body.width() - BOARD_W * k) * 0.5;
         Map {
@@ -243,8 +247,13 @@ fn corner(b: &mut Brush, m: &Map, (x, y): (f32, f32), (sx, sy): (f32, f32)) {
     b.circle(p(8., 8.), m.l(2.2), Fill::Solid(c(pal::CHROME_EDGE)));
 }
 
-/// The head: handle, covering, piping and corners.
+/// The head: handle, covering, piping and corners (tessellated once, `fragor_retain`).
 pub(super) fn case(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
+    let key = ("fragor-case", m.id(), head as *const Head as usize, dark);
+    super::retain::retained(b, key, |b| case_geometry(b, m, head, dark));
+}
+
+fn case_geometry(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
     let r = m.r(16., 52., 1108., 288.);
     let shade = if dark { 0.55 } else { 0.30 };
     b.rrect_soft(
@@ -272,8 +281,19 @@ pub(super) fn case(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
     }
 }
 
-/// A brushed metal plate in `r`, corner `radius`.
+/// A brushed metal plate in `r`, corner `radius` (tessellated once).
 pub(super) fn metal(b: &mut Brush, m: &Map, r: Rect, radius: f32, panel: &Panel) {
+    let key = (
+        "fragor-metal",
+        m.id(),
+        [r.min.x, r.min.y, r.max.x, r.max.y].map(f32::to_bits),
+        radius.to_bits(),
+        panel as *const Panel as usize,
+    );
+    super::retain::retained(b, key, |b| metal_geometry(b, m, r, radius, panel));
+}
+
+fn metal_geometry(b: &mut Brush, m: &Map, r: Rect, radius: f32, panel: &Panel) {
     let rr = m.l(radius);
     b.rrect(r, rr, Fill::V(c(panel.top), c(panel.bottom)));
     // The brushing: fine lines, light and shade by turns.

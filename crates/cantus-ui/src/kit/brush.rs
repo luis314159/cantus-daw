@@ -73,6 +73,15 @@ struct Deferred {
     angle: f32,
 }
 
+/// Geometry painted once and kept (r49:fragor): a static body (a covering, a rug) that
+/// costs its tessellation once and a copy each frame after. Text is not geometry: it is
+/// never part of one.
+#[derive(Default)]
+pub struct Retained {
+    vertices: Vec<Vertex>,
+    indices: Vec<u32>,
+}
+
 /// See the module docs. Get one with [`with_brush`](super::with_brush) or own one per
 /// view; paint; [`flush`](Brush::flush) into a painter.
 pub struct Brush {
@@ -232,6 +241,31 @@ impl Brush {
 
     fn m(&mut self) -> &mut Mesh {
         &mut self.mesh
+    }
+
+    /// r49:fragor — where the geometry stands now: the mark a [`Retained`] is taken from.
+    pub fn mark(&self) -> (usize, usize) {
+        (self.mesh.vertices.len(), self.mesh.indices.len())
+    }
+
+    /// r49:fragor — the geometry written since `from` (a [`mark`](Self::mark)), kept to be
+    /// replayed by [`replay`](Self::replay) without tessellating it again.
+    pub fn retain(&self, from: (usize, usize)) -> Retained {
+        Retained {
+            vertices: self.mesh.vertices[from.0..].to_vec(),
+            indices: self.mesh.indices[from.1..]
+                .iter()
+                .map(|i| i - from.0 as u32)
+                .collect(),
+        }
+    }
+
+    /// r49:fragor — paint a [`Retained`]: its vertices and triangles copied in at the
+    /// painter's current place, nothing else (a warm mesh buffer never allocates).
+    pub fn replay(&mut self, r: &Retained) {
+        let base = self.mesh.vertices.len() as u32;
+        self.mesh.vertices.extend_from_slice(&r.vertices);
+        self.mesh.indices.extend(r.indices.iter().map(|i| i + base));
     }
 
     /// Vertices written since the last flush.

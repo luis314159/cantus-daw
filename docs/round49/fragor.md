@@ -46,12 +46,42 @@ Edited in my own files: `fragor.rs` (the stage: the board and the rug share `boa
 
 ## Pictures
 
-`docs/round49/fragor/shots/`: `<state>-<room>-<lang>.png`; states `plain`, `nickel`, `ends`,
-`ends-nickel`, `cream`, `steel`, `small` (75 %), `empty` (no pedals); rooms `calm` (Slate Lapis)
-and `paper`; Spanish for `plain` and `ends`. `cmp-calm.png` and `cmp-paper.png` are the board
-beside the shot (`tools/shots/beside.py`). The shot window has the shell's 8-point margin, so
-the board's pixels are 8 points up and left of the shot's; the difference percentage
-printed by `beside.py` is therefore not meaningful for this face (it counts that shift).
+`docs/round49/fragor/shots/`: `fragor-slate-100|200.png`, `fragor-paper-100|200.png` (the
+`shoot_skins` shots, the window as the board is, with the shell's 8-point margin) and `es/`
+(Spanish). `cmp-calm.png` and `cmp-paper.png` are the board beside the shot
+(`tools/shots/beside.py`; refreshed in the integrated tree: the pedals fill the rug as the
+board's do, 192 x 324 against 194 x 325). The percentage `beside.py` prints counts the margin
+shift and is not meaningful for this face. The display checker's 48 shots are not kept (regenerate: `shoot_polish <dir> --map
+--views=fragor.ends=on,fragor.panel=nickel --tag=x [--paper|--theme=theme.slate_lapis_night] dev-fragor`,
+then `tools/shots/check_displays.py <dir>`).
+
+## Review pass (integrated tree)
+
+1. **Picker thumbnails**: `picker_thumbs::look_key` now hashes `unit_view::digest()`, a
+   content digest (order-free FNV) of every unit's chosen view, instead of Tympanum's alone;
+   test `the_look_key_follows_every_units_view` (Fragor head/Classic/nickel/ends, Vetus,
+   Tympanum; any order).
+2. **Spanish**: the ends are headed *Entra* / *Sale* (new keys `face.fragor.end.in|out`, as
+   the meters say); the knobs stay *Entrada* / *Salida*; the Classic board's jacks keep theirs.
+3. `the_head_paints_in_every_state` really switches language, and for English/Spanish x three
+   colourways x ends on/off x 100/200 % asserts that the face's words are painted, that every
+   text above the footer and the three pedals lie inside the window, and that pedals do not
+   overlap.
+4. **Static bodies tessellated once**: `Brush::mark/retain/replay` (kit/brush.rs, additive)
+   and `fragor_retain.rs`: the case, the brushed plates, the wings, the ends' coverings and
+   the rug are built once per key (scale, origin, palette, ppp, atlas) and copied after. The
+   12 valves are not retained: their fill follows the signal.
+5. Tape words shrink in whole points (`floor`).
+6. The ⋯ menu's rows are cached in `State` and rebuilt only when what they show changes.
+7. **Display checker** (ADR 0175, `shoot_polish --map --views=...`, a new option) on the head
+   brass/nickel, with/without ends, Calm/Night/Paper, en/es, 100/125/200 %: 48 shots, contrast 0,
+   cut 0, collision 0. It found INPUT/OUTPUT touched by the default notch at 125 % (notch
+   shortened, names 1 point higher) and the *Fragor* wordmark crossed by its own swash (the
+   board's design; exempted in `tools/shots/display_exempt.tsv`, 32 lines).
+   `tests/fragor_face_budget.rs`: an idle head (telemetry of silence; with and without ends, at
+   100 and 200 %) asks for no repaint, and allocates 93 a frame warm against Classic's 152.
+
+Not mine: `kit_lint` fails on `tympanum_stage.rs:18` (`Color32::from_rgb`) in the merged tree.
 
 ## Where it differs from the board, and why
 

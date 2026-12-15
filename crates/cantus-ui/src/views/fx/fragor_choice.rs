@@ -48,6 +48,31 @@ fn head_of() -> &'static headpal::Head {
     headpal::head(way.map_or("", |w| w.id))
 }
 
+/// Everything the ⋯ menu's rows depend on: the rows are built again only when it changes.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(super) struct MenuKey {
+    faces: bool,
+    head: bool,
+    nickel: bool,
+    choose: bool,
+    ends: bool,
+    way: &'static str,
+    dark: bool,
+}
+
+pub(super) fn menu_key() -> MenuKey {
+    let unit = crate::kit::skin::Unit::Effect(KIND);
+    MenuKey {
+        faces: crate::kit::skin::enabled(),
+        head: shows_head(),
+        nickel: nickel(),
+        choose: head_of().choose_panel,
+        ends: with_ends(),
+        way: crate::kit::skin::colourway_of(unit).map_or("", |w| w.id),
+        dark: Style::current().t.dark,
+    }
+}
+
 pub(super) fn menu_rows() -> (Vec<crate::kit::menu::Item<'static>>, Vec<Act>) {
     use crate::kit::menu::{Check, Item};
     let unit = crate::kit::skin::Unit::Effect(KIND);

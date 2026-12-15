@@ -277,8 +277,49 @@ fn the_head_keeps_every_control_and_the_face_is_the_users() {
     unit_view::set_views(std::iter::empty());
 }
 
+/// Every text a frame of the window paints: its words (as set) and where.
+fn painted(
+    app: &mut CantusApp,
+    locale: cantus_ui::i18n::Locale,
+    k: f32,
+) -> Vec<(String, egui::Rect)> {
+    fn walk(s: &egui::Shape, out: &mut Vec<(String, egui::Rect)>) {
+        match s {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            egui::Shape::Text(t) => {
+                let r = t.galley.rect.translate(t.pos.to_vec2());
+                out.push((t.galley.text().to_string(), r));
+            }
+            _ => {}
+        }
+    }
+    let ctx = ctx();
+    cantus_ui::i18n::set_thread_locale(locale);
+    views::fx::frame::shell_of(KIND).set_scale(&ctx, k);
+    let size = size() * k;
+    let mut found = Vec::new();
+    for i in 0..8 {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)),
+            time: Some(i as f64 / 60.0),
+            predicted_dt: 1.0 / 60.0,
+            ..Default::default()
+        };
+        let mut out = ctx.run_ui(input, |ui| {
+            let c = ui.ctx().clone();
+            views::fx::window(app, &c)
+        });
+        out.textures_delta.clear();
+        found.clear();
+        out.shapes.iter().for_each(|c| walk(&c.shape, &mut found));
+    }
+    found
+}
+
 /// The head in every colourway, both languages, with and without its ends, an empty board
-/// too: it paints, and *Units wear their own faces* off shows the board it was before.
+/// too: it paints, its words are those of the language, every text and every pedal lies
+/// inside the window, the pedals do not overlap each other (nor the ends), and *Units wear
+/// their own faces* off shows the board it was before.
 #[test]
 fn the_head_paints_in_every_state() {
     let mut app = CantusApp::from_parts(
@@ -288,13 +329,91 @@ fn the_head_paints_in_every_state() {
     );
     app.demo_editor("fragor");
     views::fx::demo_feed(&mut app, KIND);
-    for way in ["valve", "cream", "steel"] {
-        cantus_ui::kit::skin::set_colourway("fragor", way);
-        for ends in ["off", "on"] {
-            unit_view::set_view(face::FRAGOR_ENDS, ends);
-            settle(&mut app);
+    app.fx.pos = Some(pos2(0.0, 0.0));
+    let words = |texts: &[(String, egui::Rect)]| -> String {
+        texts
+            .iter()
+            .map(|t| t.0.to_lowercase())
+            .collect::<Vec<_>>()
+            .join("|")
+    };
+    for (locale, wanted) in [
+        (
+            cantus_ui::i18n::Locale::En,
+            [
+                "one cycle",
+                "harmonics",
+                "oversampling",
+                "channels",
+                "gate",
+                "input",
+                "mix",
+                "output",
+            ],
+        ),
+        (
+            cantus_ui::i18n::Locale::Es,
+            [
+                "un ciclo",
+                "armónicos",
+                "sobremuestreo",
+                "canales",
+                "puerta",
+                "entrada",
+                "mezcla",
+                "salida",
+            ],
+        ),
+    ] {
+        for way in ["valve", "cream", "steel"] {
+            cantus_ui::kit::skin::set_colourway("fragor", way);
+            for ends in ["off", "on"] {
+                unit_view::set_view(face::FRAGOR_ENDS, ends);
+                for k in [1.0f32, 2.0] {
+                    let texts = painted(&mut app, locale, k);
+                    let at = format!("{locale:?} {way} ends {ends} at {k}");
+                    let all = words(&texts);
+                    for w in wanted {
+                        assert!(all.contains(w), "{at}: no \"{w}\" painted in {all}");
+                    }
+                    let window = egui::Rect::from_min_size(Pos2::ZERO, size() * k).expand(1.0);
+                    // The shell's footer (status line, latency, OUT) is not the face's.
+                    for (s, r) in texts.iter().filter(|t| t.1.top() < (size().y - 24.0) * k) {
+                        assert!(
+                            window.contains_rect(*r),
+                            "{at}: \"{s}\" at {r:?} leaves the window"
+                        );
+                    }
+                    let rects: Vec<egui::Rect> = app
+                        .fx
+                        .fragor
+                        .pedal_rects
+                        .iter()
+                        .flatten()
+                        .copied()
+                        .collect();
+                    assert_eq!(rects.len(), 3, "{at}: three pedals");
+                    for (i, r) in rects.iter().enumerate() {
+                        assert!(
+                            window.contains_rect(*r),
+                            "{at}: pedal {i} at {r:?} leaves the window"
+                        );
+                        for o in &rects[i + 1..] {
+                            let hit = r.intersect(*o);
+                            assert!(
+                                hit.width() < 1.0 || hit.height() < 1.0,
+                                "{at}: pedals overlap at {hit:?}"
+                            );
+                        }
+                    }
+                }
+            }
         }
     }
+    unit_view::set_view(face::FRAGOR_ENDS, "off");
+    cantus_ui::kit::skin::set_colourway("fragor", "valve");
+    cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
+    // An empty board paints too.
     let (strip, effect, _) = app.fx.open.expect("open");
     let mut host = views::fx::host::DawHost::new(&mut app, strip, effect, "fragor");
     views::fx::host::FxHost::set_many(
@@ -303,10 +422,17 @@ fn the_head_paints_in_every_state() {
         "fragor.cmd.remove",
     );
     drop(host);
-    settle(&mut app);
+    let texts = painted(&mut app, cantus_ui::i18n::Locale::En, 1.0);
+    assert!(
+        words(&texts).contains("add") || !texts.is_empty(),
+        "an empty board paints"
+    );
     cantus_ui::kit::skin::set_enabled(false);
     assert!(!views::fx::fragor::shows_head());
-    settle(&mut app);
+    assert!(
+        !painted(&mut app, cantus_ui::i18n::Locale::En, 1.0).is_empty(),
+        "the board paints with the faces off"
+    );
     cantus_ui::kit::skin::set_enabled(true);
     cantus_ui::kit::skin::set_colourways(std::iter::empty());
     unit_view::set_views(std::iter::empty());

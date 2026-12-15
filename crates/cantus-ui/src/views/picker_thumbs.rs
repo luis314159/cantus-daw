@@ -244,8 +244,8 @@ pub fn look_key() -> u64 {
         crate::i18n::locale().code(),
         crate::kit::skin::enabled(),
         crate::kit::skin::sheets_digest(),
-        // r49:tympanum — a unit that may wear another face (ADR 0190).
-        crate::views::fx::unit_view::view_of("tympanum"),
+        // r49 — every unit's chosen face (ADR 0190): Tympanum's, Fragor's, Vetus's...
+        crate::views::fx::unit_view::digest(),
         REV,
     ))
 }
@@ -728,6 +728,42 @@ fn load_png(path: &std::path::Path) -> Option<ColorImage> {
 mod tests {
     use super::*;
     use crate::kit::skin::{self, Material, Skin};
+
+    /// r49 (integrated review): a picture made for one face is never shown for another —
+    /// any unit's view (Fragor's head or Classic, nickel, the ends; Vetus's record or
+    /// cassette; Tympanum's) is part of the look key, whichever order they are set in.
+    #[test]
+    fn the_look_key_follows_every_units_view() {
+        use crate::views::fx::unit_view::{set_view, set_views};
+        set_views(std::iter::empty());
+        let none = look_key();
+        let mut seen = std::collections::BTreeSet::from([none]);
+        for (unit, id) in [
+            ("fragor", "classic"),
+            ("fragor.panel", "nickel"),
+            ("fragor.ends", "on"),
+            ("vetus", "cassette"),
+            ("tympanum", "struck"),
+        ] {
+            set_view(unit, id);
+            assert!(
+                seen.insert(look_key()),
+                "{unit}={id} did not change the key"
+            );
+        }
+        let all = look_key();
+        // The same choices in another order are the same look.
+        set_views([
+            ("tympanum", "struck"),
+            ("vetus", "cassette"),
+            ("fragor.ends", "on"),
+            ("fragor.panel", "nickel"),
+            ("fragor", "classic"),
+        ]);
+        assert_eq!(look_key(), all);
+        set_views(std::iter::empty());
+        assert_eq!(look_key(), none, "back to none");
+    }
 
     /// The integrator's review: nothing pruned the folder, and every look (a theme, a
     /// language, a sheet) left a full set of pictures behind. `prune` keeps the current look

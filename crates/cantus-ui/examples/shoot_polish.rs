@@ -116,6 +116,7 @@ fn main() {
         finish: value("--finish=").unwrap_or_default(),
         line: value("--line=").and_then(|v| v.parse().ok()),
         tags_beside: value("--tags=").as_deref() == Some("beside"),
+        views: value("--views=").unwrap_or_default(),
         tall: rest.iter().any(|a| a == "--tall"),
     };
     let named: Vec<&str> = rest
@@ -158,6 +159,9 @@ struct Look {
     line: Option<usize>,
     /// r45:polish — `--tags=beside`: the units' words beside their graphs (ADR 0175 §3).
     tags_beside: bool,
+    /// r49:fragor — `--views=fragor.ends=on,fragor.panel=nickel`: units' views chosen (the
+    /// ⋯ menus' faces), and `--views=…,way:fragor=cream` a unit's colourway.
+    views: String,
     /// `--tall`: the Settings window as tall as the screen.
     tall: bool,
 }
@@ -303,6 +307,17 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
     if look.faces_off {
         app.settings.unit_faces = false;
         app.apply_unit_faces();
+    }
+    for part in look.views.split(',').filter(|p| !p.is_empty()) {
+        if let Some((unit, way)) = part.strip_prefix("way:").and_then(|p| p.split_once('=')) {
+            app.settings.unit_colourways.insert(unit.into(), way.into());
+        } else if let Some((unit, id)) = part.split_once('=') {
+            app.settings.unit_views.insert(unit.into(), id.into());
+        }
+    }
+    if !look.views.is_empty() {
+        app.apply_unit_views();
+        app.apply_unit_colourways();
     }
     app.attach(&ctx);
     studio::studio(&mut app, 256);
