@@ -19,6 +19,24 @@ pub fn epoch() -> u64 {
     EPOCH.with(|e| e.get())
 }
 
+/// A content digest of every choice (order does not matter): equal for equal choices, in
+/// any run, so a picture keyed on it is right across restarts too.
+pub fn digest() -> u64 {
+    VIEWS.with(|v| {
+        let v = v.borrow();
+        let mut all: Vec<(&str, &str)> = v.iter().map(|(u, i)| (u.as_str(), i.as_str())).collect();
+        all.sort_unstable();
+        // FNV-1a over the bytes, separators between the parts.
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        for (u, i) in all {
+            for b in u.bytes().chain([0]).chain(i.bytes()).chain([1]) {
+                h = (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
+            }
+        }
+        h
+    })
+}
+
 fn changed() {
     EPOCH.with(|e| e.set(e.get() + 1));
 }

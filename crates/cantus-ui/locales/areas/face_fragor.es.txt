@@ -4,3 +4,5 @@ face.fragor.panel = Panel
 face.fragor.brass = Latón
 face.fragor.nickel = Níquel
 face.fragor.ends = Entrada y salida junto a los pedales
+face.fragor.end.in = Entra
+face.fragor.end.out = Sale

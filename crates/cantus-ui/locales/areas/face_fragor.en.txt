@@ -4,3 +4,5 @@ face.fragor.panel = Panel
 face.fragor.brass = Brass
 face.fragor.nickel = Nickel
 face.fragor.ends = In and Out units beside the pedals
+face.fragor.end.in = In
+face.fragor.end.out = Out

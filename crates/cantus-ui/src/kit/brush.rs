@@ -29,7 +29,8 @@ fn reset(m: &mut Mesh) {
 pub struct Baked {
     vertices: Vec<Vertex>,
     indices: Vec<u32>,
-    atlas: (TextureId, Pos2, u32),
+    /// The atlas (its texture, its white texel, its packing) and the density it was drawn at.
+    atlas: (TextureId, Pos2, u64, u32),
 }
 
 impl Baked {
@@ -251,8 +252,11 @@ impl Brush {
 
     /// Run `f`, painting as usual, and keep the geometry it wrote (round 49): a unit whose
     /// body is static between its settings keeps it and [`replay`](Self::replay)s it —
-    /// no tessellating again. Text and layers are not part of it (they are deferred).
+    /// no tessellating again. Text is not part of it (it is deferred); a cached layer's quad
+    /// is, for as long as the atlas keeps its packing.
     pub fn record(&mut self, f: impl FnOnce(&mut Brush)) -> Baked {
+        // Taken before `f`: an atlas repacked meanwhile makes this one stale at once.
+        let atlas = self.atlas_now();
         let (v0, i0) = (self.mesh.vertices.len(), self.mesh.indices.len());
         f(self);
         Baked {
@@ -261,14 +265,19 @@ impl Brush {
                 .iter()
                 .map(|i| i - v0 as u32)
                 .collect(),
-            atlas: (self.tex, self.white, self.ppp.to_bits()),
+            atlas,
         }
+    }
+
+    fn atlas_now(&mut self) -> (TextureId, Pos2, u64, u32) {
+        let packing = self.with_cache(|_, c| c.packing());
+        (self.tex, self.white, packing, self.ppp.to_bits())
     }
 
     /// Paint what [`record`](Self::record) kept, where it was. False (and nothing painted)
     /// when the atlas or the density changed since: record again.
     pub fn replay(&mut self, baked: &Baked) -> bool {
-        if baked.atlas != (self.tex, self.white, self.ppp.to_bits()) {
+        if baked.atlas != self.atlas_now() {
             return false;
         }
         let v0 = self.mesh.vertices.len() as u32;

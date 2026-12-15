@@ -49,6 +49,8 @@ pub struct Stats {
 #[derive(Default)]
 pub struct KitCache {
     atlas: Option<TextureHandle>,
+    /// See [`KitCache::packing`].
+    packing: u64,
     /// r40:memory — the atlas's side (0 before it is made) and the side a new one starts
     /// at (0: [`ATLAS_START`]); `grow` asks the next pass for a doubled atlas.
     side: usize,
@@ -245,7 +247,14 @@ impl KitCache {
         (id, Pos2::new(w, w))
     }
 
+    /// How many times the atlas was packed afresh: geometry kept from an earlier packing
+    /// (`Brush::record`) points at places that now hold something else.
+    pub fn packing(&self) -> u64 {
+        self.packing
+    }
+
     fn reset_packer(&mut self) {
+        self.packing += 1;
         self.layers.clear();
         self.shelf_y = 0;
         self.shelf_h = WHITE + PAD;

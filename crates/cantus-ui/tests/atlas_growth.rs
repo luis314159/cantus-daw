@@ -184,3 +184,32 @@ fn the_assembled_window_draws_the_same_from_either_start() {
         "the window draws other pixels from a 512² start"
     );
 }
+
+/// Round 49: geometry kept by `Brush::record` with a cached layer in it is replayed while
+/// the atlas keeps its packing, and refused once it was packed afresh (a theme change
+/// forgets the layers): its quad would show whatever stands there now.
+#[test]
+fn kept_geometry_is_refused_once_the_atlas_is_packed_afresh() {
+    let ctx = egui::Context::default();
+    let mut brush = Brush::default();
+    let _ = cantus_ui::raster::shoot(&ctx, Vec2::splat(64.0), 1.0, 1, None, |ui| {
+        brush.begin(ui.ctx());
+        let kept = brush.record(|b| {
+            let uv = b.layer(0x0049, 16, 16, |p| p.fill(tiny_skia::Color::WHITE));
+            let uv = uv.expect("an empty atlas has room");
+            b.image(
+                Rect::from_min_size(Pos2::ZERO, Vec2::splat(16.0)),
+                uv,
+                Color32::WHITE,
+            );
+        });
+        assert!(!kept.is_empty());
+        let before = brush.vertex_count();
+        assert!(brush.replay(&kept), "nothing moved");
+        assert_eq!(brush.vertex_count(), before * 2);
+        brush.with_cache(|_, c| c.clear_layers());
+        assert!(!brush.replay(&kept), "the layer's place is another's now");
+        assert_eq!(brush.vertex_count(), before * 2, "and nothing is painted");
+        brush.flush(ui.painter());
+    });
+}

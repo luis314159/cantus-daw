@@ -52,6 +52,8 @@ fn jewel(b: &mut Brush, m: &Map, p: Pos2, glow: f32) {
 }
 
 /// The maker's plate: the pilot at `pilot`, the name centred on `name`.
+// Display checker (ADR 0175): the wordmark's own swash runs under its descender, by the
+// board's design (`tools/shots/display_exempt.tsv`).
 fn nameplate(b: &mut Brush, m: &Map, panel: &Panel, pilot: f32, name: f32, glow: f32) {
     jewel(b, m, m.p(pilot, 295.), glow);
     let ink = c(panel.ink);
@@ -191,13 +193,13 @@ pub(super) struct Chicken {
 /// The panel's knobs, and the ends'.
 pub(super) const PANEL_KNOB: Chicken = Chicken {
     h: 72.0,
-    name: 6.0,
+    name: 5.0,
     knob: 37.0,
     value: 63.0,
 };
 pub(super) const END_KNOB: Chicken = Chicken {
     h: 76.0,
-    name: 6.0,
+    name: 5.0,
     knob: 38.0,
     value: 68.0,
 };
@@ -231,7 +233,7 @@ fn head_knob(b: &mut Brush, s: &Style, p: Pos2, v: f32, d: f32, ink: Color32, st
     }
     // The default's notch: a tick past its dot.
     let nd = Vec2::angled(crate::kit::knob::angle(d));
-    b.segment(p + nd * (23.5 * k), p + nd * (26.5 * k), 1.4 * k, ink, true);
+    b.segment(p + nd * (23.5 * k), p + nd * (25.0 * k), 1.4 * k, ink, true);
     let a = crate::kit::knob::angle(v);
     let at = |off: f32, r: f32, dy: f32| p + Vec2::angled(a + off) * (r * k) + vec2(0.0, dy * k);
     // The outline, nose first: two cheeks, the waist's bulges and the tail.

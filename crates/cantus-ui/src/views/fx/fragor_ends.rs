@@ -37,6 +37,11 @@ pub(super) fn rect(m: &Map, i: usize) -> Rect {
 
 /// The head's two cloth wings beside the narrower panel.
 pub(super) fn wings(b: &mut Brush, m: &Map, head: &Head) {
+    let key = ("fragor-wings", m.id(), head as *const Head as usize);
+    super::retain::retained(b, key, |b| wings_geometry(b, m, head));
+}
+
+fn wings_geometry(b: &mut Brush, m: &Map, head: &Head) {
     for x in [36.0f32, 912.0] {
         b.rrect(
             m.r(x, 258., 192., 74.),
@@ -68,24 +73,30 @@ pub(super) fn wings(b: &mut Brush, m: &Map, head: &Head) {
     }
 }
 
+/// A unit's shadow, covering and piping.
+fn covering(b: &mut Brush, m: &Map, r: Rect, head: &Head, dark: bool) {
+    b.rrect_soft(
+        r.translate(vec2(0.0, m.l(7.0))),
+        m.l(12.0),
+        Fill::Solid(with_alpha(c(pal::BLACK), if dark { 0.5 } else { 0.34 })),
+        m.l(9.0),
+    );
+    b.rrect(r, m.l(12.0), Fill::V(c(head.tolex[0]), c(head.tolex[1])));
+    textures::lay_rounded(b, r, m.l(12.0), Tile::Tolex, c(head.grain), 0.55);
+    b.rrect_stroke(r.shrink(m.l(5.0)), m.l(8.0), m.l(1.6), c(head.pipe));
+}
+
 /// The two units' cases: covering, piping, faceplate, word and jack. (Their knobs and
 /// meters are [`controls`].)
 pub(super) fn cases(b: &mut Brush, m: &Map, head: &Head, panel: &Panel, dark: bool) {
-    for (i, key) in ["fragor.jack.in", "fragor.jack.out"]
+    for (i, key) in ["face.fragor.end.in", "face.fragor.end.out"]
         .into_iter()
         .enumerate()
     {
         let x = LEFT[i];
         let r = rect(m, i);
-        b.rrect_soft(
-            r.translate(vec2(0.0, m.l(7.0))),
-            m.l(12.0),
-            Fill::Solid(with_alpha(c(pal::BLACK), if dark { 0.5 } else { 0.34 })),
-            m.l(9.0),
-        );
-        b.rrect(r, m.l(12.0), Fill::V(c(head.tolex[0]), c(head.tolex[1])));
-        textures::lay_rounded(b, r, m.l(12.0), Tile::Tolex, c(head.grain), 0.55);
-        b.rrect_stroke(r.shrink(m.l(5.0)), m.l(8.0), m.l(1.6), c(head.pipe));
+        let rk = ("fragor-end", i, m.id(), head as *const Head as usize, dark);
+        super::retain::retained(b, rk, |b| covering(b, m, r, head, dark));
         let plate = r.shrink(m.l(10.0));
         metal(b, m, plate, 5.0, panel);
         let ink = c(panel.ink);
