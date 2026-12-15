@@ -496,9 +496,13 @@ fn overlays(
     } else {
         "tympanum.show_mics"
     });
-    let bw = iu::width(ui, s, &label, 12.0, W::Medium) + s.s(40.0);
     // r49:tympanum — on the new face the chips stand under the arch, as pills.
     let stage = super::face::on();
+    let bw = if stage {
+        iu::width(ui, s, &label, 11.5, W::SemiBold) + s.s(46.0)
+    } else {
+        iu::width(ui, s, &label, 12.0, W::Medium) + s.s(40.0)
+    };
     let br = if stage {
         Rect::from_min_size(
             pos2(r.right() - s.s(8.0) - bw, r.top() + s.s(40.0)),
@@ -625,8 +629,9 @@ fn keep_overlays(ctx: &egui::Context, track: TrackId, mut over: Vec<Rect>, room_
 /// The new face's kit tag: one line in a pill, over the lip at the left.
 fn stage_tag(ui: &egui::Ui, s: &Style, r: Rect, def: &KitDef) -> Rect {
     let p = Pal::of(s);
-    let line = super::face::tag_line(def);
-    let w = (iu::width(ui, s, &line, 10.5, W::Regular) + s.s(22.0)).min(r.width() - s.s(20.0));
+    let kw = super::face::words(def);
+    let line = kw.tag.as_str();
+    let w = (iu::width(ui, s, line, 10.5, W::Regular) + s.s(22.0)).min(r.width() - s.s(20.0));
     let tag = Rect::from_min_size(
         pos2(r.left() + s.s(10.0), r.bottom() - s.s(50.0)),
         vec2(w, s.s(20.0)),
@@ -636,7 +641,7 @@ fn stage_tag(ui: &egui::Ui, s: &Style, r: Rect, def: &KitDef) -> Rect {
         words(
             b,
             s,
-            &line,
+            line,
             tag.shrink2(vec2(s.s(10.0), 0.0)),
             Align2::LEFT_CENTER,
             10.5,

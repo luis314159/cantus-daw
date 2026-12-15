@@ -81,6 +81,12 @@ impl Hsl {
     }
 }
 
+/// A physical object's own paint, named once as a constant (a unit's lit metal, wood, brass):
+/// the colour machinery is the one place a colour is spelled out (`kit_lint`).
+pub const fn paint(r: u8, g: u8, b: u8) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
+
 /// `c` with its HSL lightness moved by `dl` (−1…1, so `0.06` is "+6 % L").
 ///
 /// This is the one way the lighting recipe makes a colour lighter or darker, so a lit

@@ -39,16 +39,93 @@ pub fn skin() -> &'static Skin {
     }
 }
 
+/// Every word the face says about a kit, made once for what they depend on (the kit's
+/// pieces and names, the language, the face): a frame asks for them and allocates nothing.
+pub struct KitWords {
+    /// What these words were made for ([`words_key`]).
+    pub key: u64,
+    /// The name painted on the bass drum.
+    pub painted: Option<std::sync::Arc<str>>,
+    /// The kit tag's one line.
+    pub tag: String,
+    /// Each piece's name, and its note and key (`D2 \u{b7} 38`).
+    pub names: Vec<String>,
+    pub keys: Vec<String>,
+}
+
+/// What the words of `kit` depend on, as a number.
+fn words_key(kit: &KitDef) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (on(), crate::i18n::locale().code(), kit.modelled).hash(&mut h);
+    kit.name.hash(&mut h);
+    (kit.pieces.len(), kit.mics.len()).hash(&mut h);
+    for p in &kit.pieces {
+        (
+            p.index,
+            p.label.as_str(),
+            p.name.as_str(),
+            p.diameter.to_bits(),
+        )
+            .hash(&mut h);
+        p.articulations.first().map(|a| a.key).hash(&mut h);
+    }
+    if let cantus_core::inst::tympanum::KitRef::Modelled(id) = &kit.kit {
+        id.hash(&mut h);
+    }
+    h.finish()
+}
+
+/// The words of `kit` (a few kits are kept: several editors may be open).
+pub fn words(kit: &KitDef) -> std::sync::Arc<KitWords> {
+    type Kept = Vec<(u64, std::sync::Arc<KitWords>)>;
+    thread_local! {
+        static KEPT: std::cell::RefCell<Kept> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    let key = words_key(kit);
+    KEPT.with(|k| {
+        let mut k = k.borrow_mut();
+        if let Some((_, w)) = k.iter().find(|(n, _)| *n == key) {
+            return w.clone();
+        }
+        let w = std::sync::Arc::new(make_words(kit, key));
+        if k.len() >= 6 {
+            k.remove(0);
+        }
+        k.push((key, w.clone()));
+        w
+    })
+}
+
+fn make_words(kit: &KitDef, key: u64) -> KitWords {
+    let painted = (on() && kit.modelled).then(|| def::kit_name(kit).to_uppercase().into());
+    KitWords {
+        key,
+        tag: tag_text(kit, painted.is_some()),
+        painted,
+        names: kit.pieces.iter().map(def::piece_name).collect(),
+        keys: kit
+            .pieces
+            .iter()
+            .map(|p| def::key_text(p.articulations.first().map(|a| a.key).unwrap_or(0)))
+            .collect(),
+    }
+}
+
 /// The name painted on the bass drum's head: a modelled kit's, on the new face.
-pub fn painted_name(kit: &KitDef) -> Option<String> {
-    (on() && kit.modelled).then(|| def::kit_name(kit).to_uppercase())
+pub fn painted_name(kit: &KitDef) -> Option<std::sync::Arc<str>> {
+    words(kit).painted.clone()
 }
 
 /// The kit tag's one line over the picture: how it plays, what it is made of, how much.
 /// A recorded kit, whose drum wears no name, leads with its name.
 pub fn tag_line(kit: &KitDef) -> String {
+    words(kit).tag.clone()
+}
+
+fn tag_text(kit: &KitDef, named: bool) -> String {
     let mut parts = Vec::new();
-    if painted_name(kit).is_none() {
+    if !named {
         parts.push(def::kit_name(kit));
     }
     parts.push(crate::i18n::t(if kit.modelled {
@@ -72,6 +149,14 @@ const TRACKED: Face = Face {
     tracking_milli: 110,
     mono: false,
 };
+
+/// How wide [`heading`] sets `title`.
+pub fn heading_width(ctx: &egui::Context, s: &Style, title: &str) -> f32 {
+    let t = Text::new(title, Role::Section, s.t.text)
+        .caps(true)
+        .align(Align2::LEFT_CENTER);
+    text::measure_face(ctx, &t, s.tk(), TRACKED).x
+}
 
 /// A heading in `r`, brass tracked capitals at its left; `note` (quiet) at its right when
 /// it fits beside it. Returns the heading's width.

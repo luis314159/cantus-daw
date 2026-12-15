@@ -155,7 +155,7 @@ pub enum Subject {
         mics: bool,
         /// The kit's name painted on the bass drum's front head ([`head_name`]; round
         /// 49), in capitals; `None` paints nothing.
-        name: Option<String>,
+        name: Option<std::sync::Arc<str>>,
     },
     /// Arcus (r42:arcus-look): the cello or the double bass standing on its endpin. What
     /// it plays (the sounding string, the finger, the bow) is drawn live over the picture
@@ -227,6 +227,24 @@ pub(crate) struct Want {
     pub quick: bool,
 }
 
+thread_local! {
+    static FRAMED: std::cell::Cell<Option<compose::Frame>> = const { std::cell::Cell::new(None) };
+}
+
+/// Run `f` with every scene this thread builds framed by `frame` (a small picture of a kit
+/// fitted close: the Tympanum mixer's, r49). Nothing else changes.
+pub fn framed<R>(frame: compose::Frame, f: impl FnOnce() -> R) -> R {
+    let before = FRAMED.with(|c| c.replace(Some(frame)));
+    let r = f();
+    FRAMED.with(|c| c.set(before));
+    r
+}
+
+/// The frame [`framed`] asks for now.
+pub(crate) fn framed_now() -> Option<compose::Frame> {
+    FRAMED.with(std::cell::Cell::get)
+}
+
 impl Want {
     pub fn of(v: &SceneView, size: Vec2, ppp: f32) -> Want {
         Want {
@@ -237,7 +255,7 @@ impl Want {
             size,
             ppp,
             backend: backend::current(),
-            frame: None,
+            frame: framed_now(),
             quick: false,
         }
     }

@@ -295,7 +295,7 @@ impl Scene {
             size: rect.size(),
             ppp,
             backend: super::backend::current(),
-            frame: None,
+            frame: super::framed_now(),
             quick: false,
         };
         // A per-pixel picture is baked quick while a control glides, whole once it rests

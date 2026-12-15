@@ -222,6 +222,7 @@ pub fn mic_strips(
                 selected: lk.mic == id.0,
                 loaded: g(OutputField::On) >= 0.5,
                 head: 0.0,
+                stage: super::face::on(),
             }
         })
         .collect()
@@ -279,6 +280,7 @@ fn kit_strip(app: &CantusApp, track: TrackId, spec: &NativeSpec) -> Strip {
         selected: false,
         loaded: true,
         head: 0.0,
+        stage: super::face::on(),
     }
 }
 
@@ -970,6 +972,7 @@ fn ambience(
         selected: false,
         loaded: true,
         head: 0.0,
+        stage: super::face::on(),
     };
     let salt = ui.id().with(("tymp-amb-fader", track.0));
     for e in strip::lower(ui, s, lower, &st, salt) {

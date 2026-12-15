@@ -415,6 +415,10 @@ fn window(dir: &Path, case: &str, es: bool, zoom: f32, look: &Look) -> PathBuf {
                 app.demo_editor(kind);
                 if let Some(i) = views::inst::kind_from_name(kind) {
                     views::inst::demo_feed(&mut app, i);
+                    // r49 — `CANTUS_SHOT_INST_VIEW=mixer`: the editor's Mixer view.
+                    if std::env::var("CANTUS_SHOT_INST_VIEW").as_deref() == Ok("mixer") {
+                        app.inst.view = views::inst::View::Mixer;
+                    }
                 } else if let Some((_, _, fx)) = app.fx.open {
                     views::fx::demo_feed(&mut app, fx);
                 }

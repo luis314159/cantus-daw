@@ -261,10 +261,14 @@ fn foot(
     fader(ui, s, p, parts.travel, st, salt, out);
     with_brush(ui.painter(), |b| {
         let ink = if st.loaded { p.ink1 } else { p.ink3 };
+        let mut level = db_text(st.level_db);
+        if st.stage {
+            level.push_str(" dB");
+        }
         words(
             b,
             s,
-            &db_text(st.level_db),
+            &level,
             parts.value,
             Align2::CENTER_CENTER,
             11.0,
@@ -298,8 +302,16 @@ fn top_cell(ui: &Ui, s: &Style, p: &Pal, r: Rect, st: &Strip, salt: egui::Id, ou
             let pct = format!("{:.0} %", value * 100.0 / full.max(1e-6));
             let resp = iu::hint(resp, || format!("{word} \u{b7} {pct}"));
             with_brush(ui.painter(), |b| {
-                look::well(b, r, p, resp.hovered());
+                if !st.stage {
+                    look::well(b, r, p, resp.hovered());
+                }
                 let inner = r.shrink2(vec2(5.0 * s.k, 0.0));
+                // The bar stands at the cell's foot: the words a little above it.
+                let inner = if st.stage {
+                    inner.translate(vec2(0.0, -2.0 * s.k))
+                } else {
+                    inner
+                };
                 // The word and its share when both fit apart ("Anchura 70 %" does not at
                 // 100 %): else the share alone, the help line naming it.
                 let ww = look::width_of(b.ctx(), s, word, 10.0, W::Regular);
@@ -338,11 +350,23 @@ fn top_cell(ui: &Ui, s: &Style, p: &Pal, r: Rect, st: &Strip, salt: egui::Id, ou
                     );
                 }
                 let f = value / full.max(1e-6);
+                let (thick, ink) = if st.stage {
+                    (2.5 * s.k, p.accent)
+                } else {
+                    (1.5 * s.k, p.ink2)
+                };
+                if st.stage {
+                    let track = Rect::from_min_size(
+                        pos2(r.left() + 3.0 * s.k, r.bottom() - 3.0 * s.k),
+                        vec2(r.width() - 6.0 * s.k, thick),
+                    );
+                    b.rrect(b.snap_rect(track), thick * 0.5, Fill::Solid(p.bar_track));
+                }
                 let bar = Rect::from_min_size(
                     pos2(r.left() + 3.0 * s.k, r.bottom() - 3.0 * s.k),
-                    vec2((r.width() - 6.0 * s.k) * f.clamp(0.0, 1.0), 1.5 * s.k),
+                    vec2((r.width() - 6.0 * s.k) * f.clamp(0.0, 1.0), thick),
                 );
-                b.rect(b.snap_rect(bar), Fill::Solid(p.ink2));
+                b.rrect(b.snap_rect(bar), thick * 0.5, Fill::Solid(ink));
             });
         }
     }
@@ -629,17 +653,21 @@ fn fader(
         look::ticks(b, gx + 9.0 * k, top, bot, p);
         let y = top + (bot - top) * law::frac(db);
         let centre = if st.selected { p.accent } else { p.ink1 };
-        look::fader_cap(
-            b,
-            gx,
-            y,
-            vec2(22.0 * k, 13.0 * k),
-            p,
-            centre,
-            resp.hovered() || resp.dragged(),
-            crate::kit::fader::Host::InstMixer,
-            None,
-        );
+        if st.stage {
+            brass_cap(b, gx, y, vec2(22.0 * k, 13.0 * k), k);
+        } else {
+            look::fader_cap(
+                b,
+                gx,
+                y,
+                vec2(22.0 * k, 13.0 * k),
+                p,
+                centre,
+                resp.hovered() || resp.dragged(),
+                crate::kit::fader::Host::InstMixer,
+                None,
+            );
+        }
         let bars = st.meter.map(|m| Bars { level: m, hold: m });
         look::meter(
             b,
@@ -667,6 +695,10 @@ fn out_cell(ui: &Ui, s: &Style, p: &Pal, r: Rect, st: &Strip, salt: egui::Id, ou
     }
     let tip = st.out.tip.clone();
     let resp = iu::hint(resp, || tip);
+    if st.stage {
+        out_pill(ui, s, p, r, st, resp.hovered() && st.out.opens);
+        return;
+    }
     with_brush(ui.painter(), |b| {
         look::well(b, r, p, resp.hovered() && st.out.opens);
         let pad = 5.0 * s.k;
@@ -725,6 +757,84 @@ fn out_cell(ui: &Ui, s: &Style, p: &Pal, r: Rect, st: &Strip, salt: egui::Id, ou
             W::Medium,
             p.ink1,
         );
+    });
+}
+
+/// The Proscenium's fader cap: brass, lit from above, a dark line across its middle.
+fn brass_cap(b: &mut Brush, gx: f32, y: f32, size: egui::Vec2, k: f32) {
+    use crate::kit::skin::stage_look as sheet;
+    let r = b.snap_rect(Rect::from_center_size(pos2(gx, b.snap(y)), size));
+    b.rrect(
+        r.translate(vec2(0.0, 1.5 * k)).expand(0.5 * k),
+        2.5 * k,
+        Fill::Solid(sheet::STAGE_SHADE.gamma_multiply(0.55)),
+    );
+    b.rrect(r, 2.5 * k, Fill::V(sheet::BRONZE_HI, sheet::BRONZE_LO));
+    b.hline(
+        r.left() + 2.0 * k,
+        r.right() - 2.0 * k,
+        b.snap(r.center().y) + b.px() * 0.5,
+        1.5 * k,
+        sheet::GROOVE,
+    );
+}
+
+/// The Proscenium's Out: a pill, the output's name and its number on one line (*Main 1*).
+fn out_pill(ui: &Ui, s: &Style, p: &Pal, r: Rect, st: &Strip, hot: bool) {
+    with_brush(ui.painter(), |b| {
+        let r = Rect::from_center_size(r.center(), vec2(r.width() - 2.0 * s.k, 20.0 * s.k));
+        let fill = if hot { p.raised } else { p.surface };
+        b.rrect(b.snap_rect(r), 10.0 * s.k, Fill::Solid(p.edge));
+        b.rrect(b.snap_rect(r.shrink(b.px())), 10.0 * s.k, Fill::Solid(fill));
+        let num = st.out.number;
+        let gap = if num.is_some() { 4.0 * s.k } else { 0.0 };
+        // The words at the largest size the pill holds whole: *Own strip 2* is wider than
+        // *Main 1*.
+        let width_at = |z: f32| {
+            let nw = if num.is_some() {
+                look::width_of(b.ctx(), s, "88", z, W::Medium)
+            } else {
+                0.0
+            };
+            (look::width_of(b.ctx(), s, &st.out.label, z, W::Medium), nw)
+        };
+        let z = [11.0, 10.0, 9.0]
+            .into_iter()
+            .find(|z| {
+                let (l, n) = width_at(*z);
+                l + gap + n <= r.width() - 8.0 * s.k
+            })
+            .unwrap_or(9.0);
+        let (lw, nw) = width_at(z);
+        let total = (lw + gap + nw).min(r.width() - 8.0 * s.k);
+        let x0 = r.center().x - total * 0.5;
+        let lr = Rect::from_min_size(pos2(x0, r.top()), vec2(total - gap - nw, r.height()));
+        words(
+            b,
+            s,
+            &st.out.label,
+            lr,
+            Align2::LEFT_CENTER,
+            z,
+            W::Medium,
+            p.ink1,
+        );
+        if let Some(n) = num {
+            let nr = Rect::from_min_max(
+                pos2(lr.right() + gap, r.top()),
+                pos2(x0 + total, r.bottom()),
+            );
+            words(
+                b,
+                s,
+                &n.to_string(),
+                nr,
+                Align2::LEFT_CENTER,
+                z,
+                W::Medium,
+                p.accent,
+            );
+        }
     });
 }
 

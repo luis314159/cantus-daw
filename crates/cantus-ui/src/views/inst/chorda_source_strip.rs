@@ -256,6 +256,7 @@ pub fn as_strip(
         selected: lk.selected == Some(o.id.0),
         loaded: o.on && o.on_disk,
         head: 0.0,
+        stage: false,
     }
 }
 
@@ -326,6 +327,7 @@ fn piano_strip(app: &CantusApp, track: TrackId, spec: &NativeSpec) -> Strip {
         selected: false,
         loaded: true,
         head: 0.0,
+        stage: false,
     }
 }
 

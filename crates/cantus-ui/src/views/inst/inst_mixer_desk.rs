@@ -112,7 +112,16 @@ pub fn middle(
         let span = Rect::from_min_max(pos2(x, heads.top()), pos2(x + w, heads.bottom()));
         if span.right() > mid.left()
             && span.left() < mid.right()
-            && head(&child, s, &p, span, run.family, fold, salt)
+            && head(
+                &child,
+                s,
+                &p,
+                span,
+                run.family,
+                fold,
+                salt,
+                strips[run.first].stage,
+            )
         {
             shown.toggle = Some(run.family);
         }
@@ -180,6 +189,7 @@ pub fn middle(
 
 /// A family's head over its strips: a chevron (open ▾, folded ›), its word, a hairline to
 /// its end. Returns whether it was clicked.
+#[allow(clippy::too_many_arguments)]
 fn head(
     ui: &Ui,
     s: &Style,
@@ -188,8 +198,12 @@ fn head(
     f: OutputFamily,
     fold: bool,
     salt: egui::Id,
+    stage: bool,
 ) -> bool {
     let word = family_word(f);
+    if stage {
+        return stage_head(ui, s, p, span, f, &word, fold, salt);
+    }
     let hit = Rect::from_min_max(
         span.min,
         pos2(
@@ -231,6 +245,91 @@ fn head(
                 p.line,
             );
         }
+    });
+    resp.clicked()
+}
+
+/// The Proscenium's family head: its word in brass capitals centred over a bracket rule the
+/// width of its strips, with a tick down at each end. Clicking it folds the family, as the
+/// plain head does.
+#[allow(clippy::too_many_arguments)]
+fn stage_head(
+    ui: &Ui,
+    s: &Style,
+    p: &Pal,
+    span: Rect,
+    f: OutputFamily,
+    word: &str,
+    fold: bool,
+    salt: egui::Id,
+) -> bool {
+    let resp = ui.interact(span, salt.with(("head", f as u8)), Sense::click());
+    let resp = iu::hint(resp, || {
+        crate::i18n::tf("inst_mixer.family_tip", &[("name", &word)])
+    });
+    with_brush(ui.painter(), |b| {
+        let cy = span.bottom() - s.s(4.0);
+        let ink = if resp.hovered() {
+            p.accent
+        } else {
+            crate::kit::color::mix(p.accent, p.base, 0.2)
+        };
+        let room = span.width() - s.s(8.0);
+        let w = crate::views::inst::tympanum::face::heading_width(b.ctx(), s, word);
+        let w = if w <= room {
+            let tr = Rect::from_min_size(
+                pos2(span.center().x - w * 0.5, span.top() + s.s(2.0)),
+                vec2(w + s.s(2.0), s.s(14.0)),
+            );
+            crate::views::inst::tympanum::face::heading(b, s, tr, word, "");
+            w
+        } else {
+            // A run of one strip: its word untracked, at the size that fits.
+            let caps = word.to_uppercase();
+            let z = [9.5, 9.0, 8.5]
+                .into_iter()
+                .find(|z| look::width_of(b.ctx(), s, &caps, *z, W::Medium) <= room)
+                .unwrap_or(8.5);
+            let tr = Rect::from_min_size(
+                pos2(span.left() + s.s(4.0), span.top() + s.s(2.0)),
+                vec2(room, s.s(14.0)),
+            );
+            words(
+                b,
+                s,
+                &caps,
+                tr,
+                Align2::CENTER_CENTER,
+                z,
+                W::Medium,
+                p.accent,
+            );
+            look::width_of(b.ctx(), s, &caps, z, W::Medium).min(room)
+        };
+        let mid = span.center().x;
+        let line = |b: &mut crate::kit::Brush, x0: f32, x1: f32| {
+            if x1 - x0 > s.s(3.0) {
+                b.hline(
+                    x0,
+                    x1,
+                    b.snap(cy) + b.px() * 0.5,
+                    b.px(),
+                    ink.gamma_multiply(0.7),
+                );
+            }
+        };
+        line(b, span.left() + s.s(5.0), mid - w * 0.5 - s.s(6.0));
+        line(b, mid + w * 0.5 + s.s(6.0), span.right() - s.s(5.0));
+        for x in [span.left() + s.s(5.0), span.right() - s.s(5.0)] {
+            b.vline(
+                b.snap(x) + b.px() * 0.5,
+                cy - s.s(4.0),
+                cy,
+                b.px(),
+                ink.gamma_multiply(0.7),
+            );
+        }
+        let _ = fold;
     });
     resp.clicked()
 }
