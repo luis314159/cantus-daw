@@ -178,7 +178,7 @@ fn rug_geometry(b: &mut Brush, m: &Map, r: Rect, rug: &Rug) {
         });
     }
     // The pile: half-way between the board's plain cloth and the first build's (0.10), the
-    // owner's word (2026-12-15).
+    // owner's word (2026-12-14).
     textures::lay(b, r.shrink(m.l(3.0)), Tile::Tolex, c(pal::WHITE), 0.05);
 }
 

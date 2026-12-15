@@ -82,7 +82,14 @@ fn covering(b: &mut Brush, m: &Map, r: Rect, head: &Head, dark: bool) {
         m.l(9.0),
     );
     b.rrect(r, m.l(12.0), Fill::V(c(head.tolex[0]), c(head.tolex[1])));
-    textures::lay_rounded(b, r, m.l(12.0), Tile::Tolex, c(head.grain), 0.55);
+    textures::lay_rounded(
+        b,
+        r,
+        m.l(12.0),
+        Tile::Tolex,
+        c(head.grain),
+        super::amp::GRAIN,
+    );
     b.rrect_stroke(r.shrink(m.l(5.0)), m.l(8.0), m.l(1.6), c(head.pipe));
 }
 

@@ -383,6 +383,7 @@ fn the_head_paints_in_every_state() {
                             window.contains_rect(*r),
                             "{at}: \"{s}\" at {r:?} leaves the window"
                         );
+                        assert!(!s.contains('…'), "{at}: \"{s}\" is cut");
                     }
                     let rects: Vec<egui::Rect> = app
                         .fx

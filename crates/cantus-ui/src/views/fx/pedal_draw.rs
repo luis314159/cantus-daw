@@ -253,10 +253,6 @@ pub fn enclosure(b: &mut Brush, s: &Style, r: Rect, e: &Enclosure<'_>) -> Hits {
     let k = s.k.min(r.width() / size_of(e.shape).x);
     // The enclosure's own scale: everything on its face is measured in it.
     let u = r.width() / size_of(e.shape).x;
-    // The knobs' words: their scale and face.
-    let (kw, face) = e.print.map_or((k, ktext::Face::ROLE), |p| {
-        (Print::scale(p.words, u, Role::Micro), p.face)
-    });
     let f = e.finish;
     let round = e.shape == Shape::Round;
     let rr = if round { r.width() * 0.5 } else { 14.0 * u };
@@ -350,6 +346,39 @@ pub fn enclosure(b: &mut Brush, s: &Style, r: Rect, e: &Enclosure<'_>) -> Hits {
     // The artwork first, under the knobs.
     let accent = c(f.band);
     pedal_art::motif(b, u, lay.art, e.motif, print, accent);
+    // The knobs' words in the case's own letters: at their size, or the first step down at
+    // which each stands whole on its knob (all of a case alike). Words too long for that (a
+    // Spanish "Polarización") are set in the kit's, by the rules below: never cut.
+    let own = e.print.and_then(|p| {
+        [1.0, 0.92, 0.85, 0.78].into_iter().find_map(|step| {
+            let p = Print {
+                words: p.words * step,
+                ..p
+            };
+            let kw = Print::scale(p.words, u, Role::Micro);
+            let e = Enclosure {
+                print: Some(p),
+                ..*e
+            };
+            (0..n)
+                .all(|i| {
+                    let t = Text {
+                        caps: true,
+                        src: e.knobs[i].label,
+                        ..Text::new("", Role::Micro, print)
+                    };
+                    let (shift, lw, _) =
+                        word_room(b, &t, &e, &lay, n, i, r, u, kw, &[false; MAX_KNOBS]);
+                    shift == 0.0 && ktext::measure_face(b.ctx(), &t, kw, p.face).x <= lw
+                })
+                .then_some(p)
+        })
+    });
+    let (kw, face) = own.map_or((k, ktext::Face::ROLE), |p| {
+        (Print::scale(p.words, u, Role::Micro), p.face)
+    });
+    let name_print = e.print;
+    let e = &Enclosure { print: own, ..*e };
     // fx3:arca — whether every other word of the knobs' rows goes a line lower (a word that
     // would not fit even at two thirds of its size between its neighbours').
     let staggered = {
@@ -428,7 +457,7 @@ pub fn enclosure(b: &mut Brush, s: &Style, r: Rect, e: &Enclosure<'_>) -> Hits {
     };
     let name_r = Rect::from_center_size(
         pos2(r.center().x, lay.name_y),
-        vec2(name_w, 22.0 * if e.print.is_some() { u } else { k }),
+        vec2(name_w, 22.0 * if name_print.is_some() { u } else { k }),
     );
     pedal_art::lettering(
         b,
@@ -440,7 +469,7 @@ pub fn enclosure(b: &mut Brush, s: &Style, r: Rect, e: &Enclosure<'_>) -> Hits {
         print,
         accent,
         c(f.body),
-        e.print,
+        name_print,
     );
     led_lamp(b, u, lay.led, f, e.on, e.glow);
     footswitch(b, s, u, lay.switch, e.switch_hot);
@@ -859,6 +888,11 @@ fn word_room(
         } else {
             right = right.min(room);
         }
+    }
+    // The case's own letters stand on their knob's centre while they fit there (the board's).
+    let centred = left.min(right);
+    if e.print.is_some() && drop.iter().all(|d| !*d) && word_w(i) * 0.5 <= centred {
+        return (0.0, centred * 2.0, 0.0);
     }
     // Off its knob's centre a little where one side has the room (never past the cap).
     // Staggered, a word may sit further off its knob (its own line keeps it its knob's).

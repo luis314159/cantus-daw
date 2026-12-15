@@ -81,10 +81,21 @@ then `tools/shots/check_displays.py <dir>`).
    `tests/fragor_face_budget.rs`: an idle head (telemetry of silence; with and without ends, at
    100 and 200 %) asks for no repaint, and allocates 93 a frame warm against Classic's 152.
 
-Not mine: `kit_lint` fails on `tympanum_stage.rs:18` (`Color32::from_rgb`) in the merged tree.
+## After the review: the owner's words (2026-12-14)
+
+- **The rug's pile** is half as strong (0.10 → 0.05), and so is **the covering's grain** on the
+  head and the ends (0.55 → 0.275): between the board's plain cloth and leather and the first
+  build's.
+- **The pedals' letters** are the board's size and weight and grow with the case
+  (`Enclosure::print`, `fragor_rug::PRINT`): before, a pedal over 100 % kept the kit's size.
+  The knobs' words stand centred on their knobs; where one would not fit (Spanish
+  «Polarización») all of that pedal's step down together, and the test refuses a cut word.
+  Tabula's board and Classic keep their letters.
 
 ## Where it differs from the board, and why
 
+- The rug and the covering keep some grain, where the board's are plain (above). In Paper the
+  ground round the head is the colourway's tan, the board's a paler cream.
 - Pedals stand at the board's size by default. The three sizes of the pedal menu (Compact,
   Standard, Large) grow from it as far as the rug has room (they are room-limited at 100 %).
 - Windows other than the designed size (75-200 %, resized): the head is the board scaled; the

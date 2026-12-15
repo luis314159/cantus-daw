@@ -247,6 +247,10 @@ fn corner(b: &mut Brush, m: &Map, (x, y): (f32, f32), (sx, sy): (f32, f32)) {
     b.circle(p(8., 8.), m.l(2.2), Fill::Solid(c(pal::CHROME_EDGE)));
 }
 
+/// How strong the covering's grain is, on the head and on the ends: half the first build's
+/// (0.55), nearer the board's plain leather (the owner's word, 2026-12-14).
+pub(super) const GRAIN: f32 = 0.275;
+
 /// The head: handle, covering, piping and corners (tessellated once, `fragor_retain`).
 pub(super) fn case(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
     let key = ("fragor-case", m.id(), head as *const Head as usize, dark);
@@ -264,7 +268,7 @@ fn case_geometry(b: &mut Brush, m: &Map, head: &Head, dark: bool) {
     );
     handle(b, m);
     b.rrect(r, m.l(18.0), Fill::V(c(head.tolex[0]), c(head.tolex[1])));
-    textures::lay_rounded(b, r, m.l(18.0), Tile::Tolex, c(head.grain), 0.55);
+    textures::lay_rounded(b, r, m.l(18.0), Tile::Tolex, c(head.grain), GRAIN);
     b.rrect_stroke(
         m.r(26., 59., 1088., 275.),
         m.l(12.0),
