@@ -3524,10 +3524,14 @@ against it.
    track's input), with its undo, freeze and loop checks.
 3. **An interface that stops** (the owner's Behringer UMC404HD, Thesycon driver 5.57 from
    Windows Update, Windows 11 Insider 26300). The device stopped streaming for every
-   program (winmm too), unplugging it cured it, and *Restart audio* could not. **The cause
-   was a loose USB connection** (2026-12-15: seated firmly it works; while it failed, Windows
-   reported *Device Descriptor Request Failed* on its port — below every program and
-   driver). Cantus was not at fault, but it said the wrong thing. Wanted:
+   program (winmm too), unplugging it cured it, and *Restart audio* could not. **It fails
+   on the USB side, the cause still open** (2026-12-15): while it failed Windows reported
+   *Device Descriptor Request Failed* on its port, below every program. Seated firmly and
+   switched off and on it worked for 49 minutes, dropped and came back at 01:30Z, and hung
+   for good at 02:25:37Z, when Cantus's log had been silent for 53 minutes (an open Cantus
+   would have written the stall). Suspects: the cable or connector, the port's power, the
+   interface, its driver; `device_watch.ps1` itself opened it every 15 s, so one run without
+   it is owed. Cantus said the wrong thing either way. Wanted:
    - a ladder when no callback comes: another way to open the same device (polling, another
      buffer, exclusive), the one that works remembered per device; and when none does, a
      message that says so and offers checking the USB cable and connection, switching the

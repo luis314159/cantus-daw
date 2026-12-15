@@ -116,7 +116,8 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
   the device through Windows' own API (winmm, nothing shared with Cantus or cpal), records
   and plays a quarter of a second, and writes the UTC time and whether each side moved
   (`ok`, `STUCK`, `ABSENT`). Beside Cantus's log (same clock) it says whether Windows lost
-  the device too or only Cantus did (2026-12-15: a loose USB cable).
+  the device too or only Cantus did (2026-12-15: it
+  hung for every program). It opens the device itself, so confirm a hang without it too.
 - `python tools/release/thanks.py <issue…> | --log <range>`: the release notes' *Thanks /
   Gracias* lines — each issue's author by their public GitHub handle, with its link, English
   then Spanish; `--log` takes every `#N` the commits in a range name. Handles of those who asked not to
