@@ -232,7 +232,7 @@ fn the_wheel_holds_every_control_and_the_menu_keeps_the_face_chosen() {
     assert!(r.word("over two cycles").is_some(), "the wheel is shown");
 
     // Every model key chooses its model; one undo each.
-    for mode in [1usize, 3, 6, 2, 4, 5, 7] {
+    for mode in [1usize, 0, 3, 6, 2, 4, 5, 7] {
         let before = r.get("mode");
         let key = r.app.fx.concentus.wheel.hits.models[mode];
         r.click(key.center());

@@ -7,8 +7,10 @@ use super::super::super::host::FxHost;
 use super::super::super::{frame, modfx};
 use super::dial::{correlation, CX, CY};
 use super::{Hits, Map, Pal, Words};
-use crate::kit::color::{shade, with_alpha};
+use crate::kit::cell::{self, CellLook, Control};
+use crate::kit::color::{ensure_contrast_all, shade, with_alpha};
 use crate::kit::hint::{self, Caps};
+use crate::kit::knob;
 use crate::kit::skin::Weight;
 use crate::kit::text::Src;
 use crate::kit::{focus_ring, with_brush, Brush, Fill, State, Style};
@@ -293,6 +295,21 @@ pub(super) fn deck(
     // The panels are the cells' ground: their inks are held on it.
     let mut ps = *s;
     ps.t.deck = pal.panel;
+    // What a model fixes reads greyed: a neutral grey of the dim ink's lightness, held at
+    // 4.5:1 on the panel (the theme's own greyed ink is tinted like the accent in some).
+    let d = pal.dim;
+    let grey =
+        ((u32::from(d.r()) * 299 + u32::from(d.g()) * 587 + u32::from(d.b()) * 114) / 1000) as u8;
+    ps.t.disabled = ensure_contrast_all(
+        Color32::from(egui::ecolor::Hsva::new(
+            0.0,
+            0.0,
+            f32::from(grey) / 255.0,
+            1.0,
+        )),
+        &[pal.panel],
+        4.5,
+    );
     let panels = [
         (16.0f32, 316.0f32, "modfx.card.lfo", true),
         (348.0, 304.0, "concentus.card.voices", true),
@@ -353,9 +370,9 @@ pub(super) fn deck(
             } else {
                 ("rate", &modfx::hz_pill)
             };
-            knob(&mut c, &ps, host, key, pill);
+            foot(&mut c, &ps, host, key, pill);
         } else {
-            super::super::knob_w(&mut c, &ps, host, "rate", &modfx::hz_pill, Some(CELL_W));
+            foot(&mut c, &ps, host, "rate", &modfx::hz_pill);
         }
     });
     let voices = m.r(348.0, 501.0, 304.0, 111.0);
@@ -370,7 +387,7 @@ pub(super) fn deck(
             (hits.depth, "depth", &modfx::ms_pill),
         ] {
             let mut c = at(ui, r);
-            super::super::knob_w(&mut c, &ps, host, key, pill, Some(CELL_W));
+            foot(&mut c, &ps, host, key, pill);
         }
     });
     for (r, key, pill) in [
@@ -379,17 +396,68 @@ pub(super) fn deck(
         (hits.out, "out", &modfx::db_pill),
     ] {
         let mut c = at(ui, r);
-        knob(&mut c, &ps, host, key, pill);
+        foot(&mut c, &ps, host, key, pill);
     }
 }
 
-/// A foot knob at the board's size.
-fn knob(
+/// Where a foot cell's value is typed: the kit's pill, at the top of the cell.
+fn foot_value(rect: Rect, s: &Style) -> Rect {
+    let ph = 16.0;
+    let w = (rect.width() - s.s(4.0)).min(s.s(72.0));
+    Rect::from_center_size(
+        pos2(rect.center().x, rect.top() + s.s(6.0 + ph * 0.5)),
+        vec2(w, s.s(ph)),
+    )
+}
+
+/// A foot knob at the board's size: the kit's cell, and over its track the value arc the
+/// board draws from the start of the travel, in the unit's accent. A model's fixed knob
+/// shows the model's value and is greyed by its region (nothing is written back).
+fn foot(
     ui: &mut egui::Ui,
     s: &Style,
     host: &mut dyn FxHost,
     key: &'static str,
     pill: controls::Pill<'_>,
 ) {
-    controls::param_cell(ui, s, host, key, Size::M, Some(pill), Some(CELL_W), None);
+    let spec = host.spec();
+    let Some(info) = spec.param(key) else {
+        return;
+    };
+    let model = super::super::fixed(cantus_engine::fx::concentus::settings(spec).mode).is_some();
+    let v = if model {
+        super::super::shown(spec, key)
+    } else {
+        spec.get(key)
+    };
+    let paint = |b: &mut Brush, rect: Rect, s: &Style, st: State, l: &CellLook<'_>| {
+        let r = cell::paint(b, rect, s, st, l);
+        if let Control::Knob(k) = &l.control {
+            if !st.disabled && k.value > 0.002 {
+                let g = knob::Geometry::of(k.size, s);
+                let c = r.control.center();
+                let to = knob::angle(k.value);
+                let hue = knob::value_hue(s, st);
+                b.arc(c, g.track_r, knob::angle(0.0), to, g.track_w, hue, true);
+            }
+        }
+    };
+    let out = controls::Cell::param(info, v)
+        .size(Size::M)
+        .format(pill)
+        .width(CELL_W)
+        .face(controls::Face {
+            size: vec2(CELL_W, cell::size(Size::M).y),
+            value: foot_value,
+            paint: &paint,
+        })
+        .show_in(ui, s, host, key);
+    if !model {
+        if let Some(v) = out.changed {
+            host.set(key, v, Some(key));
+        }
+        if out.done {
+            host.end_gesture();
+        }
+    }
 }

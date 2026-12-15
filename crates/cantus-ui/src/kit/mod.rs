@@ -150,7 +150,7 @@ pub mod window_ctl;
 
 pub mod gallery;
 
-pub use brush::{Brush, Fill};
+pub use brush::{Baked, Brush, Fill};
 pub use tokens::{Density, Form, Function, Group, ThemeKnobs, Tok, Tokens};
 
 use egui::{Color32, Painter, Response};

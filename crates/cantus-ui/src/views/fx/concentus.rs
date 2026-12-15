@@ -368,29 +368,14 @@ fn knob(
     key: &'static str,
     pill: controls::Pill<'_>,
 ) {
-    knob_w(ui, s, host, key, pill, None);
-}
-
-/// [`knob`] in a cell `width` points wide at 100 % (the wheel's foot).
-fn knob_w(
-    ui: &mut egui::Ui,
-    s: &Style,
-    host: &mut dyn FxHost,
-    key: &'static str,
-    pill: controls::Pill<'_>,
-    width: Option<f32>,
-) {
     let spec = host.spec();
     let model = fixed(cantus_engine::fx::concentus::settings(spec).mode).is_some();
     let (Some(info), true) = (spec.param(key), model) else {
-        controls::param_cell(ui, s, host, key, Size::M, Some(pill), width, None);
+        controls::param_cell(ui, s, host, key, Size::M, Some(pill), None, None);
         return;
     };
     let v = shown(spec, key);
-    let mut c = controls::Cell::param(info, v).size(Size::M).format(pill);
-    if let Some(w) = width {
-        c = c.width(w);
-    }
+    let c = controls::Cell::param(info, v).size(Size::M).format(pill);
     let _ = c.show_in(ui, s, host, key);
 }
 

@@ -131,8 +131,33 @@ pub(super) fn dial(
     let seen = tel[tel::BLOCKS] > 0.0;
     let phase = tel[tel::PHASE_L].clamp(0.0, 1.0);
     with_brush(ui.painter(), |b| {
-        glass(b, s, m, pal, c);
-        traces(b, m, pal, c, cs, top, seen.then_some(phase));
+        // The bezel, glass, marks and every voice's line depend on the settings, the scale
+        // and the colours only: tessellated once, painted again from the kept geometry.
+        // Mix moves no line.
+        let mut cs0 = *cs;
+        cs0.mix = 0.0;
+        let key = super::BodyKey {
+            pal: pal.clone(),
+            at: [
+                m.o.x.to_bits(),
+                m.o.y.to_bits(),
+                m.k.to_bits(),
+                s.t.depth.to_bits(),
+            ],
+            cs: cs0,
+            top,
+        };
+        let kept = matches!(&st.wheel.body, Some((k, baked)) if *k == key && b.replay(baked));
+        if !kept {
+            let baked = b.record(|b| {
+                glass(b, s, m, pal, c);
+                lines(b, m, pal, c, cs, top);
+            });
+            st.wheel.body = Some((key, baked));
+        }
+        if let Some(ph) = seen.then_some(phase) {
+            head(b, m, pal, c, cs, top, ph);
+        }
         scale_words(b, st, s, m, pal, top);
         words(b, st, s, m, pal, cs, rate, tel);
     });
@@ -232,17 +257,8 @@ fn glass(b: &mut Brush, s: &Style, m: &Map, pal: &Pal, c: Pos2) {
     }
 }
 
-/// Every voice round the dial: the delays it plays, its beads and, while the unit plays,
-/// the hand with a head on each line.
-fn traces(
-    b: &mut Brush,
-    m: &Map,
-    pal: &Pal,
-    c: Pos2,
-    cs: &ConcentusSettings,
-    top: f32,
-    phase: Option<f32>,
-) {
+/// Every voice round the dial: the delays it plays and its beads.
+fn lines(b: &mut Brush, m: &Map, pal: &Pal, c: Pos2, cs: &ConcentusSettings, top: f32) {
     let n = voices(cs);
     // The delays once, at every point of the two cycles (every voice's are read at once).
     let mut all = [[0.0f32; 4]; N];
@@ -278,9 +294,11 @@ fn traces(
             b.dot(p, m.s(r), with_alpha(col, if i < 2 { 1.0 } else { 0.8 }));
         }
     }
-    let Some(ph) = phase else {
-        return;
-    };
+}
+
+/// The hand and a head on each line, while the unit plays.
+fn head(b: &mut Brush, m: &Map, pal: &Pal, c: Pos2, cs: &ConcentusSettings, top: f32, ph: f32) {
+    let n = voices(cs);
     let a = -90.0 + 180.0 * ph;
     b.segment(
         polar(c, m.s(76.0), a),
@@ -449,7 +467,14 @@ fn hub(
         .format(&modfx::pct_pill)
         .face(controls::Face {
             size: Vec2::splat(HUB),
-            value: |rect, s| Rect::from_center_size(rect.center(), Vec2::new(72.0, 20.0) * s.k),
+            value: |rect, _| {
+                // Over the number: the board's 30 pt figure, centred a little below the hub's middle.
+                let k = rect.width() / HUB;
+                Rect::from_center_size(
+                    rect.center() + Vec2::new(0.0, 5.0 * k),
+                    Vec2::new(96.0, 34.0) * k,
+                )
+            },
             paint: &paint,
         })
         .show_in(&mut child, s, host, "mix");

@@ -1107,7 +1107,8 @@ pub fn sheets_digest() -> u64 {
             .with(|o| o.get())
             .map_or(0, |f| (f as usize).rotate_left(17))
         ^ (COLOURWAY_EPOCH.with(|e| e.get()) as usize).rotate_left(29) // fx:colourways
-        ^ (crate::views::fx::unit_view::epoch() as usize).rotate_left(41); // r49: faces
+        ^ (crate::views::fx::unit_view::epoch() as usize).rotate_left(41) // r49: faces
+        ^ usize::from(crate::kit::tokens::current().dark).rotate_left(53); // the sheet by mode
     if let Some((e, o, d)) = DIGEST.with(|c| c.get()) {
         if (e, o) == (on, ov) {
             return d;

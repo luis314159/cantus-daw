@@ -87,7 +87,7 @@ pub const CONCENTUS: Skin = Skin {
 /// screen-printed legend; no material — the board's quiet gradient is the body's own.
 /// [`CONCENTUS`] stays as *Classic*.
 pub const CONCENTUS_WHEEL: Skin = Skin {
-    key: "fx.chorus",
+    key: "fx.chorus.wheel",
     surface: tint(214.0, 0.27, 0.9),
     accent: Some(pair(204.0, 0.83, 0.76, 0.32)),
     accent2: Some(pair(37.0, 0.86, 0.64, 0.29)),
@@ -102,6 +102,7 @@ pub const CONCENTUS_WHEEL: Skin = Skin {
 
 /// The wheel in a light room: the same face on a warm porcelain paper.
 pub const CONCENTUS_WHEEL_PAPER: Skin = Skin {
+    key: "fx.chorus.wheel.paper",
     surface: tint(42.0, 0.30, 0.9),
     ..CONCENTUS_WHEEL
 };
@@ -386,7 +387,11 @@ mod tests {
         }
         for kind in EffectKind::ALL {
             if let Some(s) = of(kind) {
-                assert!(ALL.iter().any(|a| a.key == s.key), "{kind:?}");
+                let wheels = [&CONCENTUS_WHEEL, &CONCENTUS_WHEEL_PAPER];
+                assert!(
+                    ALL.iter().any(|a| a.key == s.key) || wheels.iter().any(|a| a.key == s.key),
+                    "{kind:?}"
+                );
             }
         }
         // Every unit of the family has its sheet, and only those.

@@ -66,10 +66,22 @@ impl Default for Hits {
     }
 }
 
+/// What the dial's static body was built from: the same, and it is painted again from
+/// `Baked` with no tessellating (the bezel, the glass, the marks, every voice's line).
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct BodyKey {
+    pub pal: Pal,
+    pub at: [u32; 4],
+    pub cs: ConcentusSettings,
+    pub top: f32,
+}
+
 /// What the wheel remembers between frames.
 #[derive(Debug, Default)]
 pub struct State {
     pub hits: Hits,
+    /// The dial's static body and what it was made from.
+    pub(super) body: Option<(BodyKey, crate::kit::Baked)>,
     /// Numbers are written here (no allocation once it has grown).
     buf: String,
 }
@@ -79,6 +91,9 @@ pub struct State {
 pub(super) struct Map {
     o: Pos2,
     pub k: f32,
+    /// The scale words are made at: `k` in eighths, so a window dragged to any size
+    /// rasterises its text a few times, not at every pixel (the text cache keys on it).
+    pub tk: f32,
 }
 
 impl Map {
@@ -90,6 +105,7 @@ impl Map {
         Map {
             o: body.center() - BOARD * (0.5 * k),
             k,
+            tk: ((k * 8.0).round() / 8.0).max(0.375),
         }
     }
 
@@ -108,6 +124,7 @@ impl Map {
 
 /// The wheel's colours: the theme's tokens as the sheet tints them, arranged as the board
 /// arranges its room, and the sheet's metals. Every ink meets 4.5:1 on what it is read on.
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct Pal {
     pub dark: bool,
     /// The room, top and foot.
@@ -178,7 +195,12 @@ impl Pal {
             key,
             panel,
             glass,
-            well: t.well,
+            // The board's wells on paper are white, on slate they sink.
+            well: if dark {
+                t.well
+            } else {
+                mix(t.well, t.light, 0.9)
+            },
             text: read(t.text),
             dim: read(t.text_dim),
             ring: t.text,
@@ -259,7 +281,7 @@ impl Words {
         src: Src<'_>,
     ) -> Rect {
         let grow = self.size / self.role.size();
-        let k = m.k * s.t.text_scale * grow;
+        let k = m.tk * s.t.text_scale * grow;
         let extra = (self.spacing / self.size - self.role.tracking() / self.role.size()) * 1000.0;
         let face = Face {
             letters: self.face,

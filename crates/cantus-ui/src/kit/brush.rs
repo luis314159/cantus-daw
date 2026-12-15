@@ -24,6 +24,21 @@ fn reset(m: &mut Mesh) {
     m.texture_id = TextureId::default();
 }
 
+/// Geometry kept from a [`Brush::record`].
+#[derive(Clone, Debug, Default)]
+pub struct Baked {
+    vertices: Vec<Vertex>,
+    indices: Vec<u32>,
+    atlas: (TextureId, Pos2, u32),
+}
+
+impl Baked {
+    /// Whether it holds nothing (never recorded).
+    pub fn is_empty(&self) -> bool {
+        self.vertices.is_empty()
+    }
+}
+
 /// How a shape is filled: flat, a vertical two-colour ramp, or vertical stops
 /// (`t` 0…1 from the shape's top to its bottom).
 #[derive(Copy, Clone, Debug)]
@@ -232,6 +247,36 @@ impl Brush {
 
     fn m(&mut self) -> &mut Mesh {
         &mut self.mesh
+    }
+
+    /// Run `f`, painting as usual, and keep the geometry it wrote (round 49): a unit whose
+    /// body is static between its settings keeps it and [`replay`](Self::replay)s it —
+    /// no tessellating again. Text and layers are not part of it (they are deferred).
+    pub fn record(&mut self, f: impl FnOnce(&mut Brush)) -> Baked {
+        let (v0, i0) = (self.mesh.vertices.len(), self.mesh.indices.len());
+        f(self);
+        Baked {
+            vertices: self.mesh.vertices[v0..].to_vec(),
+            indices: self.mesh.indices[i0..]
+                .iter()
+                .map(|i| i - v0 as u32)
+                .collect(),
+            atlas: (self.tex, self.white, self.ppp.to_bits()),
+        }
+    }
+
+    /// Paint what [`record`](Self::record) kept, where it was. False (and nothing painted)
+    /// when the atlas or the density changed since: record again.
+    pub fn replay(&mut self, baked: &Baked) -> bool {
+        if baked.atlas != (self.tex, self.white, self.ppp.to_bits()) {
+            return false;
+        }
+        let v0 = self.mesh.vertices.len() as u32;
+        self.mesh.vertices.extend_from_slice(&baked.vertices);
+        self.mesh
+            .indices
+            .extend(baked.indices.iter().map(|i| i + v0));
+        true
     }
 
     /// Vertices written since the last flush.
