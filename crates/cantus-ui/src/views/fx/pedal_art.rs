@@ -508,6 +508,7 @@ pub fn lettering(
     print: Color32,
     accent: Color32,
     ground: Color32,
+    own: Option<super::pedal_draw::Print>,
 ) {
     let (role, caps) = match l {
         Letter::Deco => (Role::Title, true),
@@ -524,10 +525,20 @@ pub fn lettering(
         policy: Policy::Elide(Elide::End),
         color: print,
     };
-    let inner = r.shrink2(vec2(18.0 * u, 0.0));
+    let inner = r.shrink2(vec2(if own.is_some() { 9.0 } else { 18.0 } * u, 0.0));
+    // The case's own letters (`Print`): at their size where the name fits it, else the first
+    // step down that does; a name too long for them all goes by the rule below.
+    let face = own.map_or(ktext::Face::ROLE, |p| p.face);
+    let large = own.and_then(|p| {
+        [1.0, 0.92, 0.85, 0.78]
+            .map(|f| super::pedal_draw::Print::scale(p.name * f, u, role))
+            .into_iter()
+            .find(|k| ktext::measure_face(b.ctx(), &t, *k, face).x <= inner.width())
+    });
+    let k = large.unwrap_or(k);
     // Never elided: the pedal's own cut if it fits, a smaller one if not, and on two lines
     // (split at a space) if even that is too wide — a small pedal sets its name smaller.
-    let fits = |t: &Text<'_>| ktext::measure(b.ctx(), t, k).x <= inner.width();
+    let fits = |t: &Text<'_>| ktext::measure_face(b.ctx(), t, k, face).x <= inner.width();
     let mut one = t;
     let mut two: Option<[String; 2]> = None;
     if !fits(&one) {
@@ -563,20 +574,23 @@ pub fn lettering(
     let (w, lines_h) = match &two {
         Some(l) => {
             let m = |x: &str| {
-                ktext::measure(
+                ktext::measure_face(
                     b.ctx(),
                     &Text {
                         src: Src::Str(x),
                         ..one
                     },
                     k,
+                    face,
                 )
             };
             let (a, c) = (m(&l[0]), m(&l[1]));
             (a.x.max(c.x), a.y + c.y)
         }
         None => (
-            ktext::measure(b.ctx(), &one, k).x.min(inner.width()),
+            ktext::measure_face(b.ctx(), &one, k, face)
+                .x
+                .min(inner.width()),
             r.height(),
         ),
     };
@@ -603,7 +617,7 @@ pub fn lettering(
                     pos2(r.left(), r.top() + half * i as f32),
                     vec2(r.width(), half),
                 );
-                ktext::paint(
+                ktext::paint_face(
                     b,
                     lr,
                     &Text {
@@ -612,11 +626,12 @@ pub fn lettering(
                         ..one
                     },
                     k,
+                    face,
                 );
             }
         }
         None => {
-            ktext::paint(b, inner, &one, k);
+            ktext::paint_face(b, inner, &one, k, face);
         }
     }
     let fine = 0.8 * u;

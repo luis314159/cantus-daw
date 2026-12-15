@@ -21,6 +21,16 @@ const FEET: f32 = 34.0;
 const TAPE: f32 = 26.0;
 /// The scale the pedals stand at when the rug has the room.
 const SCALE: f32 = 1.1;
+/// The pedals' letters on the rug, the board's: 11.6 and 17.1 points at its 110 %, semibold.
+pub(super) const PRINT: pd::Print = pd::Print {
+    words: 10.5,
+    name: 15.5,
+    face: ktext::Face {
+        letters: Some((crate::kit::skin::Weight::SemiBold, true)),
+        tracking_milli: 0,
+        mono: false,
+    },
+};
 /// The widest gap between two pedals, at 100 %.
 const GAP: f32 = 82.0;
 
@@ -167,8 +177,9 @@ fn rug_geometry(b: &mut Brush, m: &Map, r: Rect, rug: &Rug) {
             );
         });
     }
-    // The pile.
-    textures::lay(b, r.shrink(m.l(3.0)), Tile::Tolex, c(pal::WHITE), 0.10);
+    // The pile: half-way between the board's plain cloth and the first build's (0.10), the
+    // owner's word (2026-12-15).
+    textures::lay(b, r.shrink(m.l(3.0)), Tile::Tolex, c(pal::WHITE), 0.05);
 }
 
 /// A jack of the track at `p`: its box, the socket and its word.
