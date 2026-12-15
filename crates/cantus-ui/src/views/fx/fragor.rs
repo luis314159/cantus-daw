@@ -550,6 +550,7 @@ fn board_ui(
                         hot: hot == Some((i, j)),
                     });
                     let e = Enclosure {
+                        print: rug_stage.then_some(rug::PRINT),
                         finish: &pedals::FRAGOR[*m],
                         name: Src::Key(NAMES[*m]),
                         sub: Src::Key(SUBS[*m]),
@@ -582,6 +583,7 @@ fn board_ui(
                 hot: false,
             });
             let e = Enclosure {
+                print: rug_stage.then_some(rug::PRINT),
                 finish: &pedals::FRAGOR[m],
                 name: Src::Key(NAMES[m]),
                 sub: Src::Key(SUBS[m]),

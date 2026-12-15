@@ -41,9 +41,32 @@ pub struct Knob<'a> {
     pub hot: bool,
 }
 
+/// How large a pedal's print is, in points at the pedal's own 100 %: it grows and shrinks
+/// with the case (round 49, Fragor's rug: the approved board's letters). Without one
+/// ([`Enclosure::print`]) the words keep the kit's sizes and only shrink with a small case.
+#[derive(Copy, Clone, Debug)]
+pub struct Print {
+    /// The knobs' words.
+    pub words: f32,
+    /// The pedal's name.
+    pub name: f32,
+    /// The face of both.
+    pub face: ktext::Face,
+}
+
+impl Print {
+    /// The scale that sets `role` in `points` on a case at scale `u`, in half points: a
+    /// window being resized does not ask for new glyphs every frame.
+    pub(super) fn scale(points: f32, u: f32, role: Role) -> f32 {
+        ((points * u * 2.0).round() * 0.5).max(1.0) / role.size()
+    }
+}
+
 /// What an enclosure shows.
 #[derive(Copy, Clone, Debug)]
 pub struct Enclosure<'a> {
+    /// Its letters' sizes, where they are the case's own.
+    pub print: Option<Print>,
     pub finish: &'a Finish,
     /// The name lettered on the face, under the artwork.
     pub name: Src<'a>,
@@ -230,6 +253,10 @@ pub fn enclosure(b: &mut Brush, s: &Style, r: Rect, e: &Enclosure<'_>) -> Hits {
     let k = s.k.min(r.width() / size_of(e.shape).x);
     // The enclosure's own scale: everything on its face is measured in it.
     let u = r.width() / size_of(e.shape).x;
+    // The knobs' words: their scale and face.
+    let (kw, face) = e.print.map_or((k, ktext::Face::ROLE), |p| {
+        (Print::scale(p.words, u, Role::Micro), p.face)
+    });
     let f = e.finish;
     let round = e.shape == Shape::Round;
     let rr = if round { r.width() * 0.5 } else { 14.0 * u };
@@ -337,8 +364,8 @@ pub fn enclosure(b: &mut Brush, s: &Style, r: Rect, e: &Enclosure<'_>) -> Hits {
         let flat = [false; MAX_KNOBS];
         (0..n).any(|i| {
             let t = probe_t(i);
-            let (_, lw, _) = word_room(b, &t, e, &lay, n, i, r, u, k, &flat);
-            ktext::measure(b.ctx(), &t, k).x * 0.66 > lw
+            let (_, lw, _) = word_room(b, &t, e, &lay, n, i, r, u, kw, &flat);
+            ktext::measure_face(b.ctx(), &t, kw, face).x * 0.66 > lw
         })
     };
     let staggered: [bool; MAX_KNOBS] = std::array::from_fn(|i| {
@@ -372,26 +399,26 @@ pub fn enclosure(b: &mut Brush, s: &Style, r: Rect, e: &Enclosure<'_>) -> Hits {
         // row does not fit even so (a Spanish "Ganancia" between close knobs), every other
         // word of that row is set a line lower, so each has the room up to the next word on
         // its own line: nothing is elided.
-        let (shift, lw, drop) = word_room(b, &t, e, &lay, n, i, r, u, k, &staggered);
-        let full = ktext::measure(b.ctx(), &t, k).x;
+        let (shift, lw, drop) = word_room(b, &t, e, &lay, n, i, r, u, kw, &staggered);
+        let full = ktext::measure_face(b.ctx(), &t, kw, face).x;
         let tk = if full > lw {
-            (k * lw / full).max(0.66 * k)
+            (kw * lw / full).max(0.66 * kw)
         } else {
-            k
+            kw
         };
-        let lr = Rect::from_center_size(p + vec2(shift, kr + 14.0 * u + drop), vec2(lw, 13.0 * k));
+        let lr = Rect::from_center_size(p + vec2(shift, kr + 14.0 * u + drop), vec2(lw, 13.0 * kw));
         b.rrect(
             Rect::from_center_size(
                 lr.center(),
                 vec2(
-                    ktext::measure(b.ctx(), &t, tk).x.min(lw) + 6.0 * u,
-                    12.0 * k,
+                    ktext::measure_face(b.ctx(), &t, tk, face).x.min(lw) + 6.0 * u,
+                    12.0 * kw,
                 ),
             ),
             2.0 * u,
             Fill::Solid(with_alpha(c(f.body), 0.75)),
         );
-        ktext::paint(b, lr, &t, tk);
+        ktext::paint_face(b, lr, &t, tk, face);
     }
     let _ = ink;
     let name_w = if round {
@@ -399,8 +426,22 @@ pub fn enclosure(b: &mut Brush, s: &Style, r: Rect, e: &Enclosure<'_>) -> Hits {
     } else {
         r.width() - 16.0 * u
     };
-    let name_r = Rect::from_center_size(pos2(r.center().x, lay.name_y), vec2(name_w, 22.0 * k));
-    pedal_art::lettering(b, k, u, name_r, e.name, e.letter, print, accent, c(f.body));
+    let name_r = Rect::from_center_size(
+        pos2(r.center().x, lay.name_y),
+        vec2(name_w, 22.0 * if e.print.is_some() { u } else { k }),
+    );
+    pedal_art::lettering(
+        b,
+        k,
+        u,
+        name_r,
+        e.name,
+        e.letter,
+        print,
+        accent,
+        c(f.body),
+        e.print,
+    );
     led_lamp(b, u, lay.led, f, e.on, e.glow);
     footswitch(b, s, u, lay.switch, e.switch_hot);
     hits.switch = Rect::from_center_size(lay.switch, vec2(64.0 * u, 64.0 * u));
@@ -798,7 +839,13 @@ fn word_room(
             src: e.knobs[q].label,
             ..*t
         };
-        ktext::measure(b.ctx(), &tq, k).x
+        ktext::measure_face(
+            b.ctx(),
+            &tq,
+            k,
+            e.print.map_or(ktext::Face::ROLE, |p| p.face),
+        )
+        .x
     };
     let mut left = p.x - r.left() - 12.0 * u;
     let mut right = r.right() - p.x - 12.0 * u;

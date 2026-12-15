@@ -339,6 +339,7 @@ pub fn pedal(b: &mut Brush, s: &Style, r: Rect, l: &Look<'_>) -> pd::Hits {
         }
     };
     let e = Enclosure {
+        print: None,
         finish: &finish,
         name,
         sub,
