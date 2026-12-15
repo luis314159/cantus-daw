@@ -81,9 +81,11 @@ impl Hsl {
     }
 }
 
-/// A physical object's own paint, named once as a constant (a unit's lit metal, wood, brass):
-/// the colour machinery is the one place a colour is spelled out (`kit_lint`).
-pub const fn paint(r: u8, g: u8, b: u8) -> Color32 {
+/// A physical object's own paint, named once as a constant of a skin sheet (a unit's lit
+/// metal, wood, brass): the colour machinery is the one place a colour is spelled out, and
+/// only `kit/skin/` may call this (`kit_lint`, `fx_lint`: anywhere else it is a colour
+/// spelled out by another name).
+pub const fn sheet_rgb(r: u8, g: u8, b: u8) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 

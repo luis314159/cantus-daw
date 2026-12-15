@@ -128,6 +128,15 @@ fn painters_paint_only_with_tokens() {
             continue;
         }
         let text = std::fs::read_to_string(&f).unwrap_or_default();
+        // A sheet's own paint is named only in a skin sheet (`color::sheet_rgb`).
+        let sheet = f.components().any(|c| c.as_os_str() == "skin");
+        if !sheet {
+            for (n, line) in text.lines().enumerate() {
+                if line.contains("sheet_rgb(") && !line.trim_start().starts_with("//") {
+                    found.push(format!("{name}:{}: sheet_rgb", n + 1));
+                }
+            }
+        }
         for (n, line) in text.lines().enumerate() {
             if line.trim_start().starts_with("//") {
                 continue;

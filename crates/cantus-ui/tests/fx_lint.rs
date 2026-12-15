@@ -166,6 +166,7 @@ const BANNED: &[(&str, &str)] = &[
     ("FontId", "a font by size: a text role"),
     ("theme::p()", "the old palette: the kit's tokens"),
     ("Color32::from_rgb", "a colour spelled out: a token"),
+    ("sheet_rgb(", "a colour spelled out: a skin sheet's token"),
     ("Color32::from_gray", "a colour spelled out: a token"),
     ("Color32::WHITE", "a colour spelled out: a token"),
     ("Color32::BLACK", "a colour spelled out: a token"),
