@@ -45,46 +45,86 @@ share them).
 `s/` (model 7: the baked pieces row); `r/` (the room card open); `j/` (Jazz Birch, Hybrid); `i/` (a
 kit installing). Compared with the boards by eye and with `beside.py`.
 
-## Differences from the boards, and why
+## Differences from the boards, and why (honest list)
 
-- **Paper's ground** is the theme's (Slate Lapis light: a cool light blue), not the board's warm cream.
-  A skin sheet carries one tint for both themes; the cream would turn the Night deck brown. Brass is
-  dark bronze there, as on the board.
-- **The kits list scrolls** where the board shows every kit at once (Muldjord, Crocell, *Install from
-  a file…*): the rows are the classic ones and a list that does not fit scrolls, as before.
-- **The piece panel is a few points tighter** than the board (rows 22, not 24) so it reads whole at the
-  Kit view's least size (1180 × 640) with a long Spanish "Heard by".
-- The board's tiny hi-hat / kick *live dots* (green) appear when the engine sounds a piece (the demo
-  shots have no engine: none lit).
+Kit view
+- **Paper's ground** is the theme's (Slate Lapis light: a cool light blue), not the board's warm
+  cream. A skin sheet carries one tint for both themes; the cream would turn the Night deck brown.
+  Brass is dark bronze there, as on the board.
+- **The kits list scrolls** where the board shows every kit at once (Muldjord, Crocell,
+  *Install from a file…*): the rows are the classic ones and a list that does not fit scrolls.
+- **The piece panel is a few points tighter** than the board (rows 22, not 24) so it reads whole at
+  the Kit view's least size with a long Spanish "Heard by".
+- **Live dots** (green, on a sounding piece) show only when the engine sounds one; the demo shots
+  have no engine.
+- **The painted name** is the board's size class again (cap 0.09 of the head radius, at most 0.98
+  of it wide, inside the printed ring at 0.71, a hair under the head's centre) in IBM Plex Sans
+  Regular; the board's lettering is a little rounder and slightly larger on the 200 % picture.
+  The first cut was 1.5x too big, SemiBold and crossed the ring (review finding 3).
+
+Mixer view (review finding 2: the first delivery kept classic strips and did not say so)
+Built to the board, every control keeping its path (`Strip.stage`, additive in `inst_mixer*.rs`):
+brass group headings centred over bracket rules; a brass fader cap; the level as `0.0 dB`; the
+Out cell a one-line pill (`Own strip 2`, `Main`); the bleed a brass bar under `Bleed 100 %`; the
+small picture fitted close on the kit (`scene::framed`, a per-thread frame override) with a pin on
+every mic, the chosen one in brass. Still different from the board:
+- the pill says `Main`, not `Main 1`: the number the board shows is not in the engine's Out cell
+  for a strip on the main bus (`OutCell.number` is `None` there);
+- the board's strips are 80 points wide with the ø / pan / delay rows labelled differently (`Bleed`
+  word over each strip, pan value "32 L"); the build keeps the desk's 72-point strips, ø, pan
+  knob and `Delay 0 ms` cell, because those are the shared desk's controls and Chorda's mixer uses
+  them (changing their form here would change Chorda's);
+- the group heads' bracket ends are plain ticks, not the board's small hooks; in a run of one
+  strip the word is untracked (it does not fit tracked: *OVERHEADS*, *PLATILLOS*);
+- the board selects Snare Top; the demo shot selects Hi-hat (the shot's own mic);
+- the Ambience strip keeps the classic knobs and its Out is the same pill.
+
+## Review round (integrated tree) — what changed
+
+1. `kit_lint`: the stage sheet's colours are named once through `kit::color::paint` (the colour
+   machinery file), no `Color32::from_rgb` in `kit/skin/tympanum_stage.rs`. `kit_lint` passes.
+2. Mixer: see above.
+3. Painted name: size, weight, inside the ring; a test holds every point inside 0.71 of the radius.
+4. `scene/head_name.rs`: each letter is cut at its own heights, consecutive bands on one straight
+   edge pair are joined, heights closer than 6 font units are one cut, and the quads are cached by
+   name in head-local coordinates. STUDIO MAPLE: 4 838 quads before; a test bounds the count
+   (<= 500, a 32-letter name <= 1 400) and that no band is a sliver.
+5. `tympanum_row.rs`: one layout slot per track, its key stored inside and the slot replaced when the
+   key (kit words, scale, width, pieces' sizes) changes: a resize leaves nothing behind and two
+   kits of the same name and count no longer share a layout.
+6. Per-frame allocations: `face::words(def)` makes the painted name (`Arc<str>`, and `Subject::Kit.name`
+   is now `Option<Arc<str>>`), the tag line, the pieces' names and keys once per kit, language and
+   face; the row, the mixer's bars and the stage tag read them; the bars' figures are a constant
+   table; the piece tile's hint builds its text only when shown.
+7. Tests: `the_name_reaches_both_pictures` (the stage's scene carries the name; the vector and the
+   photographic pictures differ with and without it; Classic's scene carries none);
+   `choose_face` finds the ⋯ key by its help name, clicks it and checks the menu opened.
+8. `fx_lint` `ON_THE_KIT` names every `views/inst/tympanum*.rs`.
+9. `tests/tympanum_face_budget.rs` (new): an idle window asks for no repaint the bare window does
+   not (Kit and Mixer, both faces, with the bare window as the reference), and a frame allocates
+   no more than the Classic face's beside it and settles (worst frame <= 2x the typical + 100).
+   Display checker on the Kit and Mixer views at 100 / 125 / 200 %, Night and Paper, en and es:
+   see the report.
 
 ## Tests
 
-- `tests/tympanum_face_e2e.rs` (new): through `CantusApp::assemble` — the editor opens on the new face;
-  the model 7 switch is changed on it (one command, model 3), then every hover name the Classic editor
-  says (Kit and Mixer views, struck drums on, the baked pieces row included) must be said by the new
-  face, and a named inventory (the Feel / pedal / Kit / piece controls, the kits list, the bake row, the
-  switches) is checked; the ⋯ menu's *Classic* and *Proscenium* are chosen by pointer and kept in
-  `settings.json`. The second test holds the painted name: a modelled kit on its own face only.
-- `scene/head_name.rs` unit tests (O has a hole, the name fits the head and is centred, reads left to
-  right); `tympanum_face.rs`, `tympanum_row.rs`, `tympanum_face_mixer.rs` unit tests (layout never
-  overlaps, the row fit, the mixer's band places).
-- Existing suites that cover the editor, run green: `tympanum_views_e2e`, `tympanum_e2e`,
-  `tympanum_bake_*`, `tympanum_kit_change_e2e`, `tympanum_pick_e2e`, `tympanum_hybrid_e2e`,
-  `tympanum_install_e2e`, `tympanum_words`, `instruments_scale_e2e`, `instruments_narrow_e2e`,
-  `inst_faces`, `skins*`, `scene_*`, the `cantus-ui` lib tests. Two existing tests were adapted:
-  `instruments_scale_e2e` (a face with no cards is not required to paint three) and the Subject::Kit
-  constructors in the scene tests (new field `name`).
+- `tests/tympanum_face_e2e.rs`: through `CantusApp::assemble` — the editor opens on the new face;
+  the model 7 switch is changed on it (one command), then every hover name the Classic editor says
+  (Kit and Mixer, baked pieces row included) must be said by the new face, plus a named inventory;
+  the ⋯ menu's *Classic* and *Proscenium* are chosen by pointer and kept in `settings.json`; the
+  painted-name rules; the name reaches both pictures.
+- `scene/head_name.rs` unit tests (hole kept, fits and centred, inside the ring, quad bound);
+  `tympanum_face.rs`, `tympanum_row.rs`, `tympanum_face_mixer.rs` unit tests.
+- The existing editor suites stay green (see the report); `instruments_scale_e2e` no longer
+  requires three painted cards of a face that has none by design.
 - Clippy `-D warnings` on `cantus-ui --all-targets`.
 
 ## Not verified / open
 
-- The display checker (ADR 0175: `shoot_polish --map dev-tympanum`, `check_displays.py`) was run on the
-  Kit view at 100 %, Night and Paper, English and Spanish: 0 contrast, crossed, cut or collision
-  findings (it first found Paper's brass at 4.3–4.47:1 on the wall; the light brass is now l 0.19).
-  The mixer view and 125 % / 200 % were shot and looked at (the scale tests hold them) but not
-  mapped. The per-preset contrast sweep (`skin::contrast_failures`) passes in the `skins*` tests.
-- Frame budget: not measured with the budget harness; the static pieces (arch, moulding, footlights,
-  name quads) are cached geometry and the row/console add no per-frame allocation by construction.
-- Real hardware: nothing here needs a device.
-- Files over ~900 lines: `tympanum_cards.rs` (1 015), `tympanum_strips.rs` (1 019) and
-  `tympanum_stage.rs` (1 131) grew from 889 / 992 / 1 049; splitting them is a mechanical follow-up.
+- The Linux/WSL check was not run.
+- The display checker's 200 % shots are taken on the harness's 1920 x 1080 canvas, where the editor
+  is taller than the window: the kits list's last row and *Show mics* at the edge read as cut
+  there (the window clips them); the review's own scale tests (`instruments_scale_e2e`) hold the
+  real editor whole at 100 / 150 / 200 %.
+- Frame budget: held relative to the Classic face and idle, not against the 60 Hz timing budget.
+- Files over ~900 lines: `tympanum_cards.rs`, `tympanum_strips.rs`, `tympanum_stage.rs`.

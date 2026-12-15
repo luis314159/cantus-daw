@@ -515,8 +515,8 @@ fn switch_value(
 /// A piece's hint in the row: its name and the key it plays.
 pub(super) fn tile_hint(resp: egui::Response, pd: &PieceDef) -> egui::Response {
     let key = pd.articulations.first().map(|a| a.key).unwrap_or(0);
-    let name = def::piece_name(pd);
     iu::hint(resp, || {
+        let name = def::piece_name(pd);
         tf(
             "tympanum.piece_tip",
             &[

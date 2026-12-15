@@ -5,7 +5,7 @@
 //! [`super::TYMPANUM`].
 
 use super::NO_ORNAMENTS;
-use crate::kit::color::{mix, with_alpha, Hsl};
+use crate::kit::color::{mix, paint, with_alpha, Hsl};
 use crate::kit::knob::{angle, paint_live, paint_track, value_hue, Geometry, KnobLook};
 use crate::kit::skin::{
     Case, Display, KnobShape, Lettering, Material, Pair, Plate, Skin, SwitchShape, Tint, Weight,
@@ -15,12 +15,12 @@ use egui::{Color32, Pos2, Vec2};
 
 /// The knob's black cap, lit from above, and its pointer: a stage fitting, black in every
 /// theme.
-const CAP_TOP: Color32 = Color32::from_rgb(0x2b, 0x30, 0x39);
-const CAP_FOOT: Color32 = Color32::from_rgb(0x0c, 0x0e, 0x12);
-const POINTER: Color32 = Color32::from_rgb(0xf4, 0xf1, 0xea);
+const CAP_TOP: Color32 = paint(0x2b, 0x30, 0x39);
+const CAP_FOOT: Color32 = paint(0x0c, 0x0e, 0x12);
+const POINTER: Color32 = paint(0xf4, 0xf1, 0xea);
 /// The brass rim's lit and shaded sides.
-const RIM_LIT: Color32 = Color32::from_rgb(0xf0, 0xd5, 0x93);
-const RIM_DARK: Color32 = Color32::from_rgb(0x8a, 0x6a, 0x2c);
+const RIM_LIT: Color32 = paint(0xf0, 0xd5, 0x93);
+const RIM_DARK: Color32 = paint(0x8a, 0x6a, 0x2c);
 
 /// The footlight knob.
 fn footlight_knob(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<'_>) {
@@ -52,31 +52,31 @@ fn footlight_knob(b: &mut Brush, c: Pos2, s: &Style, st: State, look: &KnobLook<
 
 /// The stage's shadows (the curtain's edges, the moulding's reveal), its footlights' glow
 /// and their lamps: theatre's own, in every theme.
-pub const STAGE_SHADE: Color32 = Color32::from_rgb(0x05, 0x07, 0x0a);
-pub const STAGE_GLOW: Color32 = Color32::from_rgb(0xff, 0xd9, 0x9a);
-pub const STAGE_LAMP: Color32 = Color32::from_rgb(0xff, 0xf1, 0xcf);
+pub const STAGE_SHADE: Color32 = paint(0x05, 0x07, 0x0a);
+pub const STAGE_GLOW: Color32 = paint(0xff, 0xd9, 0x9a);
+pub const STAGE_LAMP: Color32 = paint(0xff, 0xf1, 0xcf);
 
 /// The pieces seen from above along the lip: chrome hoops and lugs, maple shells, coated
 /// heads, the bass drum's black head and its ring, bronze and its grooves.
-pub const CHROME_HI: Color32 = Color32::from_rgb(0xd8, 0xdc, 0xe2);
-pub const CHROME_LO: Color32 = Color32::from_rgb(0x6b, 0x72, 0x7e);
-pub const LUG: Color32 = Color32::from_rgb(0x3f, 0x45, 0x4f);
-pub const MAPLE_HI: Color32 = Color32::from_rgb(0xd9, 0xa4, 0x62);
-pub const MAPLE_LO: Color32 = Color32::from_rgb(0x8c, 0x58, 0x28);
-pub const HEAD_HI: Color32 = Color32::from_rgb(0xf1, 0xec, 0xde);
-pub const HEAD_LO: Color32 = Color32::from_rgb(0xc9, 0xc1, 0xac);
-pub const HEAD_MARK: Color32 = Color32::from_rgb(0xb4, 0xab, 0x94);
-pub const KICK_HEAD_HI: Color32 = Color32::from_rgb(0x3a, 0x3b, 0x40);
-pub const KICK_HEAD_LO: Color32 = Color32::from_rgb(0x15, 0x16, 0x19);
-pub const KICK_RING: Color32 = Color32::from_rgb(0xc9, 0x9f, 0x55);
-pub const BRONZE_HI: Color32 = Color32::from_rgb(0xe8, 0xc4, 0x78);
-pub const BRONZE_MID: Color32 = Color32::from_rgb(0xc4, 0x97, 0x4a);
-pub const BRONZE_LO: Color32 = Color32::from_rgb(0x8f, 0x69, 0x2a);
-pub const GROOVE: Color32 = Color32::from_rgb(0x7d, 0x5b, 0x22);
+pub const CHROME_HI: Color32 = paint(0xd8, 0xdc, 0xe2);
+pub const CHROME_LO: Color32 = paint(0x6b, 0x72, 0x7e);
+pub const LUG: Color32 = paint(0x3f, 0x45, 0x4f);
+pub const MAPLE_HI: Color32 = paint(0xd9, 0xa4, 0x62);
+pub const MAPLE_LO: Color32 = paint(0x8c, 0x58, 0x28);
+pub const HEAD_HI: Color32 = paint(0xf1, 0xec, 0xde);
+pub const HEAD_LO: Color32 = paint(0xc9, 0xc1, 0xac);
+pub const HEAD_MARK: Color32 = paint(0xb4, 0xab, 0x94);
+pub const KICK_HEAD_HI: Color32 = paint(0x3a, 0x3b, 0x40);
+pub const KICK_HEAD_LO: Color32 = paint(0x15, 0x16, 0x19);
+pub const KICK_RING: Color32 = paint(0xc9, 0x9f, 0x55);
+pub const BRONZE_HI: Color32 = paint(0xe8, 0xc4, 0x78);
+pub const BRONZE_MID: Color32 = paint(0xc4, 0x97, 0x4a);
+pub const BRONZE_LO: Color32 = paint(0x8f, 0x69, 0x2a);
+pub const GROOVE: Color32 = paint(0x7d, 0x5b, 0x22);
 /// Where the last hit landed, on a cream head.
-pub const SPOT: Color32 = Color32::from_rgb(0xc0, 0x46, 0x1f);
+pub const SPOT: Color32 = paint(0xc0, 0x46, 0x1f);
 /// A port or a cymbal's centre hole.
-pub const HOLE: Color32 = Color32::from_rgb(0x07, 0x08, 0x0a);
+pub const HOLE: Color32 = paint(0x07, 0x08, 0x0a);
 
 /// The brass, on a dark deck and on paper.
 const BRASS: Pair = Pair {

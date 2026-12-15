@@ -83,6 +83,9 @@ pub struct Strip {
     /// Points kept free under the name for the instrument's own picture (r49: the piece a
     /// Tympanum mic stands at); 0 for none.
     pub head: f32,
+    /// Tympanum's Proscenium face: a brass cap, the level in dB, the Out as a pill, the
+    /// bleed as a bar (r49; every other strip plain).
+    pub stage: bool,
 }
 
 /// What the user did to a strip this frame.

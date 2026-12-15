@@ -33,6 +33,12 @@ fn data() -> &'static Path {
     .path()
 }
 
+/// The face is a process-wide setting: the tests take turns.
+fn turn() -> std::sync::MutexGuard<'static, ()> {
+    static TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    TURN.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 struct Rig {
     app: CantusApp,
     proc_: Processor,
@@ -192,6 +198,7 @@ const KIT_CONTROLS: &[&str] = &[
 
 #[test]
 fn the_face_keeps_every_control_and_is_chosen_from_the_menu() {
+    let _turn = turn();
     let mut r = Rig::new();
     assert!(tympanum::face::on(), "a new install wears the Proscenium");
     assert_eq!(r.view(), None);
@@ -265,24 +272,36 @@ fn the_face_keeps_every_control_and_is_chosen_from_the_menu() {
     assert!(kept.contains("proscenium"), "{kept}");
 }
 
-/// Open the editor's ⋯ menu and click the row that says `row`.
+/// Open the editor's ⋯ menu by clicking its key, and click the row that says `row`.
 fn choose_face(r: &mut Rig, row: &str) {
-    r.app.inst.popup = cantus_ui::views::inst::Popup::More;
-    r.app.inst.popup_from = None;
-    r.idle(3);
     let area = editor_area(r);
+    // The ⋯ key is in the editor's header, over the picture: sweep that band.
+    let header = egui::Rect::from_min_max(
+        egui::pos2(area.left(), area.top()),
+        egui::pos2(SIZE.x, area.top() + 70.0),
+    );
+    let keys = r.names(header);
+    let more = *keys
+        .get("More")
+        .unwrap_or_else(|| panic!("no ⋯ key in the header: {:?}", keys.keys()));
+    r.click(more);
+    r.idle(3);
+    assert_eq!(
+        r.app.inst.popup,
+        cantus_ui::views::inst::Popup::More,
+        "the key opened the menu"
+    );
     let rows = r.names(area);
     let at = *rows
         .get(row)
         .unwrap_or_else(|| panic!("no {row} in the menu: {:?}", rows.keys()));
-    r.app.inst.popup = cantus_ui::views::inst::Popup::More;
-    r.idle(3);
     r.click(at);
     r.idle(2);
 }
 
 #[test]
 fn only_a_modelled_kit_on_its_own_face_wears_its_name() {
+    let _turn = turn();
     let studio = cantus_core::inst::tympanum_kit::modelled_kit("studio").unwrap();
     let mut recorded = studio.clone();
     recorded.modelled = false;
@@ -307,4 +326,58 @@ fn only_a_modelled_kit_on_its_own_face_wears_its_name() {
     );
     assert_eq!(tympanum::face::painted_name(&studio), None);
     cantus_ui::kit::skin::set_enabled(true);
+}
+
+/// The name reaches the picture itself, in both renderers: the scene the stage builds for a
+/// modelled kit carries it, and drawn (vector) or photographed (per pixel) the picture with
+/// it differs from the one without; on Classic the scene carries none.
+#[test]
+fn the_name_reaches_both_pictures() {
+    let _turn = turn();
+    use cantus_ui::scene::{self, backend, SceneBackend, Subject};
+    let studio = cantus_core::inst::tympanum_kit::modelled_kit("studio").unwrap();
+    let spec = NativeSpec::new(InstrumentKind::AcousticDrums);
+    let ctx = egui::Context::default();
+    cantus_ui::design::install_fonts(&ctx);
+    cantus_ui::design::install_style(&ctx);
+    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
+    let s = cantus_ui::kit::Style::current();
+    let lk = tympanum::Look::default();
+    let named = tympanum::stage::view(&studio, &spec, &lk, false, None, &s);
+    let Subject::Kit { name, .. } = &named.subject else {
+        panic!("a kit");
+    };
+    assert_eq!(name.as_deref(), Some("STUDIO MAPLE"));
+    let mut bare = named.clone();
+    if let Subject::Kit { name, .. } = &mut bare.subject {
+        *name = None;
+    }
+    let size = egui::vec2(420.0, 260.0);
+    // Drawn.
+    backend::set_default(SceneBackend::Vector);
+    let (a, b) = (
+        scene::stats(&named, size).ops,
+        scene::stats(&bare, size).ops,
+    );
+    assert!(
+        a > b + 50,
+        "the vector picture draws the letters: {a} vs {b}"
+    );
+    assert!(scene::image(&named, size, 1.0).pixels != scene::image(&bare, size, 1.0).pixels);
+    // Photographic.
+    cantus_ui::views::inst::chorda::scene::hybrid::register();
+    backend::set_default(SceneBackend::PerPixel);
+    assert!(
+        scene::image(&named, size, 1.0).pixels != scene::image(&bare, size, 1.0).pixels,
+        "the photographic picture paints the letters"
+    );
+    backend::set_default(SceneBackend::Vector);
+    // Classic: the scene has no name.
+    cantus_ui::views::fx::unit_view::set_view("tympanum", "classic");
+    let plain = tympanum::stage::view(&studio, &spec, &lk, false, None, &s);
+    let Subject::Kit { name, .. } = &plain.subject else {
+        panic!("a kit");
+    };
+    assert!(name.is_none());
+    cantus_ui::views::fx::unit_view::set_view("tympanum", "proscenium");
 }

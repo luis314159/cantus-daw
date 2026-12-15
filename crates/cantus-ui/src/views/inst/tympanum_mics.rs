@@ -132,11 +132,29 @@ fn picture(
         b.rrect(b.snap_rect(r), corner, Fill::Solid(p.well));
     });
     let painter = ui.painter_at(r);
-    if stage::scene_mut(app, track, 1).paint(&painter, r, &v) {
+    // The small picture fits the kit close (the board's), the mics standing over it.
+    let close = crate::scene::compose::Frame {
+        inset: [2.0, 4.0, 2.0, 14.0],
+        margin: 0.0,
+        anchor: (0.5, 0.5),
+    };
+    let moving = if stage {
+        crate::scene::framed(close, || {
+            stage::scene_mut(app, track, 1).paint(&painter, r, &v)
+        })
+    } else {
+        stage::scene_mut(app, track, 1).paint(&painter, r, &v)
+    };
+    if moving {
         crate::views::workspace_ticker::moving(
             ui.ctx(),
             crate::views::workspace_ticker::Reason::Live,
         );
+    }
+    // A pin on every mic, the chosen one ringed in brass (the board's): the scene's own mic
+    // marks are too small at this size to find.
+    if stage {
+        pins(app, ui, track, s, r, def, lk);
     }
     if stage::PLAN_VIEW {
         with_brush(&painter, |b| mic_plan(b, s, r, def, spec, lk));
@@ -829,4 +847,41 @@ fn matrix(
             b.rrect_stroke(b.snap_rect(col), s.s(2.0), s.s(1.5), p.accent);
         });
     }
+}
+
+/// The mics' pins over the small picture, at the points the scene drew them.
+fn pins(
+    app: &mut CantusApp,
+    ui: &egui::Ui,
+    track: TrackId,
+    s: &Style,
+    r: Rect,
+    def: &KitDef,
+    lk: &Look,
+) {
+    let p = Pal::of(s);
+    let at: Vec<(u16, egui::Pos2)> = def
+        .mics
+        .iter()
+        .filter_map(|m| {
+            stage::scene_mut(app, track, 1)
+                .point_on(Picked::Mic(m.output))
+                .map(|q| (m.output.0, q))
+        })
+        .collect();
+    with_brush(&ui.painter_at(r), |b| {
+        for (id, q) in at {
+            let on = id == lk.mic;
+            let rad = s.s(if on { 9.0 } else { 7.5 });
+            b.circle(q, rad + s.s(1.0), Fill::Solid(s.t.device_ground));
+            b.circle(q, rad, Fill::Solid(if on { p.accent } else { p.ink1 }));
+            iu::mic_glyph(
+                b,
+                s,
+                q,
+                rad * 1.3,
+                if on { s.t.device_ground } else { p.base },
+            );
+        }
+    });
 }

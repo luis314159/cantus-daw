@@ -8,7 +8,7 @@ use skrifa::instance::{LocationRef, Size};
 use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, MetadataProvider};
 
-const FONT: &[u8] = include_bytes!("../../assets/fonts/IBMPlexSans-SemiBold.ttf");
+const FONT: &[u8] = include_bytes!("../../assets/fonts/IBMPlexSans-Regular.ttf");
 
 /// Extra space between letters, in ems.
 const TRACKING: f32 = 0.08;
@@ -16,9 +16,11 @@ const TRACKING: f32 = 0.08;
 const STEPS: u32 = 6;
 /// The capitals' height and the widest the name may be, in head radii; how far under the
 /// head's centre its middle stands (the port is up and to the right).
-pub const CAP: f32 = 0.135;
-pub const MAX_WIDTH: f32 = 1.42;
-pub const BELOW: f32 = 0.40;
+/// Smaller and lighter than the first cut (the board's): the whole name stands inside the
+/// head's printed ring (0.71 of its radius).
+pub const CAP: f32 = 0.09;
+pub const MAX_WIDTH: f32 = 0.98;
+pub const BELOW: f32 = 0.30;
 
 /// A closed outline's points (font units).
 type Contour = Vec<[f32; 2]>;
@@ -90,7 +92,7 @@ impl OutlinePen for Pen {
 
 /// The name's outlines in font units (the baseline at 0, starting at x = 0), its width and
 /// its capitals' height.
-fn outlines(name: &str) -> Option<(Vec<Contour>, f32, f32)> {
+fn outlines(name: &str) -> Option<(Vec<Vec<Contour>>, f32, f32)> {
     let font = FontRef::new(FONT).ok()?;
     let (size, loc) = (Size::unscaled(), LocationRef::default());
     let metrics = font.metrics(size, loc);
@@ -100,6 +102,7 @@ fn outlines(name: &str) -> Option<(Vec<Contour>, f32, f32)> {
     let glyphs = font.outline_glyphs();
     let chars = font.charmap();
     let mut pen = Pen::default();
+    let mut letters: Vec<Vec<Contour>> = Vec::new();
     let mut x = 0.0;
     for (i, ch) in name.chars().enumerate() {
         let Some(id) = chars.map(ch) else { continue };
@@ -110,14 +113,19 @@ fn outlines(name: &str) -> Option<(Vec<Contour>, f32, f32)> {
         if let Some(g) = glyphs.get(id) {
             g.draw(DrawSettings::unhinted(size, loc), &mut pen).ok()?;
             pen.end();
+            let one = std::mem::take(&mut pen.done);
+            if !one.is_empty() {
+                letters.push(one);
+            }
         }
         x += advances.advance_width(id).unwrap_or(0.0);
     }
-    (x > 0.0 && cap > 0.0).then_some((pen.done, x, cap))
+    (x > 0.0 && cap > 0.0).then_some((letters, x, cap))
 }
 
 /// The inside of `contours` (non-zero winding) as quads with two level sides: the letters
-/// cut into bands at every vertex's height.
+/// cut into bands at every vertex's height of that letter alone, the bands that go on as
+/// one straight piece joined.
 fn bands(contours: &[Contour]) -> Vec<[[f32; 2]; 4]> {
     let mut edges = Vec::new();
     let mut levels = Vec::new();
@@ -132,7 +140,7 @@ fn bands(contours: &[Contour]) -> Vec<[[f32; 2]; 4]> {
         }
     }
     levels.sort_by(f32::total_cmp);
-    levels.dedup_by(|a, b| (*a - *b).abs() < 0.5);
+    levels.dedup_by(|a, b| (*a - *b).abs() < LEVEL_GAP);
     let mut out = Vec::new();
     for w in levels.windows(2) {
         let (y0, y1) = (w[0], w[1]);
@@ -165,7 +173,71 @@ fn bands(contours: &[Contour]) -> Vec<[[f32; 2]; 4]> {
             }
         }
     }
+    merge(out)
+}
+
+/// Heights closer than this (font units) are one cut: finer slivers are not seen.
+const LEVEL_GAP: f32 = 6.0;
+
+/// Join a band to the one under it when it goes on along the same two edges.
+fn merge(bands: Vec<[[f32; 2]; 4]>) -> Vec<[[f32; 2]; 4]> {
+    let mut out: Vec<[[f32; 2]; 4]> = Vec::with_capacity(bands.len());
+    'next: for q in bands {
+        for o in out.iter_mut().rev() {
+            // `o` ends at the height `q` starts at, edge to edge, and both edges keep their
+            // slope.
+            let (dy_o, dy_q) = (o[2][1] - o[0][1], q[2][1] - q[0][1]);
+            if (o[2][1] - q[0][1]).abs() > 1e-3 || dy_o <= 0.0 || dy_q <= 0.0 {
+                continue;
+            }
+            let joined = |a: [f32; 2], b: [f32; 2], c: [f32; 2], d: [f32; 2]| {
+                // o's edge a→b meets q's edge c→d at b = c, with the same slope.
+                (b[0] - c[0]).abs() < 0.5
+                    && ((b[0] - a[0]) / dy_o - (d[0] - c[0]) / dy_q).abs() < 0.02
+            };
+            if joined(o[1], o[2], q[1], q[2]) && joined(o[0], o[3], q[0], q[3]) {
+                o[2] = q[2];
+                o[3] = q[3];
+                continue 'next;
+            }
+        }
+        out.push(q);
+    }
     out
+}
+
+/// The name's bands in head radii, the head's centre at the origin and the name's middle
+/// `BELOW` under it: x to the reader's right, y up. Made once per name.
+fn local(name: &str) -> std::sync::Arc<Vec<[[f32; 2]; 4]>> {
+    use std::sync::{Arc, Mutex};
+    type Made = Vec<(String, Arc<Vec<[[f32; 2]; 4]>>)>;
+    static MADE: Mutex<Made> = Mutex::new(Vec::new());
+    let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, q)) = made.iter().find(|(n, _)| n == name) {
+        return q.clone();
+    }
+    let q = Arc::new(match outlines(name) {
+        Some((letters, width, cap)) => {
+            let scale = (CAP / cap).min(MAX_WIDTH / width);
+            let at = |p: [f32; 2]| {
+                [
+                    (p[0] - 0.5 * width) * scale,
+                    (p[1] - 0.5 * cap) * scale - BELOW,
+                ]
+            };
+            letters
+                .iter()
+                .flat_map(|l| bands(l))
+                .map(|q| [at(q[0]), at(q[1]), at(q[2]), at(q[3])])
+                .collect()
+        }
+        None => Vec::new(),
+    });
+    if made.len() >= 8 {
+        made.remove(0);
+    }
+    made.push((name.to_string(), q.clone()));
+    q
 }
 
 /// The painted name on a front head of radius `r` at `centre` facing `n`, standing `lift`
@@ -180,16 +252,10 @@ pub fn quads(name: &str, centre: V3, n: V3, r: f32, lift: f32) -> Vec<[V3; 4]> {
     }
     let up = up.norm();
     let right = up.cross(n).norm();
-    let Some((contours, width, cap)) = outlines(name) else {
-        return Vec::new();
-    };
-    let scale = (CAP * r / cap).min(MAX_WIDTH * r / width);
-    let origin = centre + n * lift - up * (BELOW * r);
-    let place = |p: [f32; 2]| {
-        origin + right * ((p[0] - 0.5 * width) * scale) + up * ((p[1] - 0.5 * cap) * scale)
-    };
-    bands(&contours)
-        .into_iter()
+    let origin = centre + n * lift;
+    let place = |p: [f32; 2]| origin + right * (p[0] * r) + up * (p[1] * r);
+    local(name)
+        .iter()
         .map(|q| [place(q[0]), place(q[1]), place(q[2]), place(q[3])])
         .collect()
 }
@@ -215,10 +281,36 @@ mod tests {
     #[test]
     fn a_letter_with_a_counter_keeps_its_hole() {
         let (c, width, cap) = outlines("O").expect("the face has an O");
-        let q = bands(&c);
+        let q = bands(&c[0]);
         // The middle of the O is bare; its left stem is painted.
         assert!(!inside(&q, [width * 0.5, cap * 0.5]));
         assert!(inside(&q, [width * 0.12, cap * 0.5]));
+    }
+
+    #[test]
+    fn a_name_costs_a_few_hundred_quads_not_thousands() {
+        let n = |name: &str| quads(name, v(0.0, 0.0, 0.0), v(0.0, 0.0, 1.0), 27.9, 0.1).len();
+        let (a, b) = (n("STUDIO MAPLE"), n("A VERY LONG NAME OF A KIT INDEED"));
+        assert!(a > 100 && a <= 500, "STUDIO MAPLE: {a}");
+        assert!(b <= 1400, "a long name: {b}");
+        // No sliver: every band is at least a hair tall in the head's own units.
+        let q = local("STUDIO MAPLE");
+        assert!(q.iter().all(|b| b[2][1] - b[0][1] > 0.0004));
+    }
+
+    #[test]
+    fn the_name_stays_inside_the_printed_ring() {
+        for name in [
+            "STUDIO MAPLE",
+            "JAZZ BIRCH",
+            "A VERY LONG NAME OF A KIT INDEED",
+        ] {
+            for q in local(name).iter() {
+                for p in q {
+                    assert!((p[0] * p[0] + p[1] * p[1]).sqrt() < 0.71, "{name}: {p:?}");
+                }
+            }
+        }
     }
 
     #[test]
@@ -240,7 +332,7 @@ mod tests {
             for p in &pts {
                 assert!(p.y < 30.0, "{name}");
                 assert!(
-                    (p.x * p.x + (p.y - 30.0).powi(2)).sqrt() < r * 0.95,
+                    (p.x * p.x + (p.y - 30.0).powi(2)).sqrt() < r * 0.71,
                     "{name}"
                 );
                 assert!((p.z - 0.1).abs() < 1e-3);

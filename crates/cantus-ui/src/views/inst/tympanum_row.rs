@@ -77,34 +77,35 @@ pub fn pieces(
     r: Rect,
     lk: &mut Look,
 ) {
-    let memo = egui::Id::new((
-        "tymp-face-row",
-        track.0,
-        def.name.as_str(),
-        def.pieces.len(),
-        crate::i18n::locale().code(),
-        s.tk().to_bits(),
-        r.width().to_bits(),
-    ));
-    let fitted = match ui
+    // The words, and the layout they and the room make: one slot a track, its key stored in
+    // it and the slot replaced when the key changes (a resize leaves nothing behind).
+    let kw = super::face::words(def);
+    let key = {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        (kw.key, s.tk().to_bits(), r.width().to_bits()).hash(&mut h);
+        h.finish()
+    };
+    let slot = egui::Id::new(("tymp-face-row", track.0));
+    let kept = ui
         .ctx()
-        .data(|d| d.get_temp::<std::sync::Arc<RowFit>>(memo))
-    {
-        Some(f) => f,
-        None => {
+        .data(|d| d.get_temp::<(u64, std::sync::Arc<RowFit>)>(slot));
+    let fitted = match kept {
+        Some((k, f)) if k == key => f,
+        _ => {
             let inches: Vec<f32> = def.pieces.iter().map(|p| p.diameter / 2.54).collect();
-            let texts: Vec<f32> = def
-                .pieces
+            let texts: Vec<f32> = kw
+                .names
                 .iter()
-                .map(|pd| {
-                    let key = pd.articulations.first().map(|a| a.key).unwrap_or(0);
-                    let name = super::iu::width(ui, s, &def::piece_name(pd), 12.0, W::SemiBold);
-                    let kt = super::iu::width(ui, s, &def::key_text(key), 10.0, W::Regular);
+                .zip(&kw.keys)
+                .map(|(name, kt)| {
+                    let name = super::iu::width(ui, s, name, 12.0, W::SemiBold);
+                    let kt = super::iu::width(ui, s, kt, 10.0, W::Regular);
                     name.max(kt)
                 })
                 .collect();
             let f = std::sync::Arc::new(fit(&inches, &texts, r.width() - 8.0 * s.k, s.k));
-            ui.ctx().data_mut(|d| d.insert_temp(memo, f.clone()));
+            ui.ctx().data_mut(|d| d.insert_temp(slot, (key, f.clone())));
             f
         }
     };
@@ -116,7 +117,7 @@ pub fn pieces(
     child.set_clip_rect(r.intersect(ui.clip_rect()));
     let alt = ui.input(|i| i.modifiers.alt);
     let mut tiles = |ui: &mut egui::Ui, row: Rect| {
-        for (pd, &(x, w)) in def.pieces.iter().zip(&fitted.cols) {
+        for (i, (pd, &(x, w))) in def.pieces.iter().zip(&fitted.cols).enumerate() {
             let x = row.left() + 4.0 * s.k + x;
             let tr = Rect::from_min_size(pos2(x, row.top()), vec2(w, row.height()));
             // The column takes half the room to its neighbours.
@@ -132,9 +133,7 @@ pub fn pieces(
             }
             let lit = lk.piece == pd.index;
             let sounding = lk.held.is_some() && lk.hit.is_some_and(|h| h.0 == pd.index);
-            let key = pd.articulations.first().map(|a| a.key).unwrap_or(0);
-            let name = def::piece_name(pd);
-            let kt = def::key_text(key);
+            let (name, kt) = (&kw.names[i], &kw.keys[i]);
             // The lip bows down to the middle, and the discs follow it.
             let u = ((tr.center().x - r.center().x) / (r.width() * 0.5)).clamp(-1.0, 1.0);
             let cy = row.top() + (45.0 + 13.0 * (1.0 - u * u)) * s.k;
@@ -174,7 +173,7 @@ pub fn pieces(
                 super::iu::words(
                     b,
                     s,
-                    &name,
+                    name,
                     nr,
                     Align2::CENTER_CENTER,
                     if lit { 12.0 } else { 11.5 },
@@ -188,7 +187,7 @@ pub fn pieces(
                 super::iu::words(
                     b,
                     s,
-                    &kt,
+                    kt,
                     kr,
                     Align2::CENTER_CENTER,
                     10.0,

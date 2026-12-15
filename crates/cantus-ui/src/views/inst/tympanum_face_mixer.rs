@@ -124,13 +124,59 @@ pub fn strip_heads(
     });
 }
 
+/// The bars' figures, 0 to \u{2212}40 dB, spelled once (a frame formats nothing).
+const DB: [&str; 41] = [
+    "0",
+    "−1",
+    "−2",
+    "−3",
+    "−4",
+    "−5",
+    "−6",
+    "−7",
+    "−8",
+    "−9",
+    "−10",
+    "−11",
+    "−12",
+    "−13",
+    "−14",
+    "−15",
+    "−16",
+    "−17",
+    "−18",
+    "−19",
+    "−20",
+    "−21",
+    "−22",
+    "−23",
+    "−24",
+    "−25",
+    "−26",
+    "−27",
+    "−28",
+    "−29",
+    "−30",
+    "−31",
+    "−32",
+    "−33",
+    "−34",
+    "−35",
+    "−36",
+    "−37",
+    "−38",
+    "−39",
+    "−40",
+];
+
 /// Each piece in the mic `m`, against the piece in its own mic: a bar from −40 dB with its
 /// figure over it, the piece itself and its name under it; the mic's own pieces in brass.
 pub fn hears(ui: &egui::Ui, spec: &NativeSpec, def: &KitDef, m: &MicDef, s: &Style, r: Rect) {
     let p = Pal::of(s);
     let n = def.pieces.len().max(1);
     let cw = r.width() / n as f32;
-    let names: Vec<String> = def.pieces.iter().map(def::piece_name).collect();
+    let kw = face::words(def);
+    let names = &kw.names;
     let name_size = [10.0, 9.5, 9.0, 8.5]
         .into_iter()
         .find(|z| {
@@ -164,15 +210,15 @@ pub fn hears(ui: &egui::Ui, spec: &NativeSpec, def: &KitDef, m: &MicDef, s: &Sty
             };
             column(b, s, col(top), Fill::Solid(ink));
             let v = if own || -rel < 0.5 {
-                "0".to_string()
+                DB[0]
             } else {
-                format!("\u{2212}{:.0}", -rel)
+                DB[((-rel).round() as usize).min(40)]
             };
             let vr = Rect::from_center_size(pos2(x, values.center().y), vec2(cw, values.height()));
             iu::words(
                 b,
                 s,
-                &v,
+                v,
                 vr,
                 Align2::CENTER_CENTER,
                 10.0,
