@@ -6,9 +6,11 @@
 //! parent kills it (`TerminateProcess` on Windows: no destructor runs, nothing is flushed)
 //! and then starts a session over the same data folder, as the next launch would:
 //!
-//! - **mid-edit**: the autosave restores the project to an edit made no more than the
-//!   autosave interval (and a frame) before the kill; *Restore* puts it in place as one
-//!   undo step over the last save.
+//! - **mid-edit**: the autosave on disk is the last one written before the kill, or one
+//!   later, and never did the session go longer than the autosave interval (and its slowest
+//!   frames) without one being written. How long the disk takes over a write is the disk's:
+//!   its `fsync` held one for 2 s on WSL, and a fixed allowance failed there (round 49).
+//!   *Restore* puts it in place as one undo step over the last save.
 //! - **mid-recording**: the take's WAV reads back up to its last header flush (≤ 0.5 s
 //!   before the kill, ADR 0025 §8), every frame the input that was played, and the
 //!   recovery repairs the header to the last whole frame on disk and offers the take,
@@ -83,6 +85,7 @@ fn child() {
         say(format!("RECORDING {} {}", u8::from(audio), ms()));
     }
     let mut i = 0u64;
+    let (mut writing, mut landed) = (false, app.autosaved_revision());
     loop {
         if mode == "edit" {
             i += 1;
@@ -100,6 +103,16 @@ fn child() {
         }
         let dt = harness::frame(&mut app, &ctx, SIZE, t0.elapsed().as_secs_f64());
         say(format!("FRAME {} {}", dt.as_millis(), ms()));
+        // One frame may collect an autosave and begin the next: the revision on disk tells.
+        let now = app.autosave_in_flight();
+        let held = app.autosaved_revision();
+        if writing && (!now || held != landed) {
+            say(format!("LANDED {held} {}", ms()));
+        }
+        if now && (!writing || held != landed) {
+            say(format!("WRITING {i} {}", ms()));
+        }
+        (writing, landed) = (now, held);
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -179,9 +192,10 @@ fn killed_mid_edit_the_autosave_brings_back_all_but_the_last_interval() {
     let proj = dir.path().join("Song").join("song.cantus");
     cantus_project::save(&base_project(false), &proj, "t").unwrap();
 
-    // Edit for five seconds (five autosaves), then die without warning.
+    // Edit for five seconds (five autosaves, two at least on a slow disk), then die without
+    // warning.
     let lines = run_until(spawn("edit", &data, &proj), |l| {
-        tagged(l, "EDIT").last().is_some_and(|&(_, t)| t > 5_000)
+        tagged(l, "EDIT").last().is_some_and(|&(_, t)| t > 5_000) && tagged(l, "LANDED").len() >= 2
     });
     let edits = tagged(&lines, "EDIT");
     let frames = tagged(&lines, "FRAME");
@@ -194,8 +208,10 @@ fn killed_mid_edit_the_autosave_brings_back_all_but_the_last_interval() {
     let j = &orphans[0].journal;
     assert!(j.dirty && !j.closed, "{j:?}");
     assert_eq!(j.project_path.as_deref(), Some(proj.as_path()));
-    let auto = j.autosave.clone().expect("an autosave was written");
-    assert_eq!(auto, cantus_project::autosave_path(&proj));
+    // The journal names it once its own write lands, which the disk may hold past the kill:
+    // the next launch finds it all the same (below, and the test after this one).
+    let auto = cantus_project::autosave_path(&proj);
+    assert!(j.autosave.as_ref().is_none_or(|a| *a == auto), "{j:?}");
     let saved = cantus_project::load(&auto, true).unwrap().project;
     let k: u64 = saved.name["edit ".len()..].parse().unwrap();
     let t_k = edits.iter().find(|e| e.0 == k).unwrap().1;
@@ -205,10 +221,32 @@ fn killed_mid_edit_the_autosave_brings_back_all_but_the_last_interval() {
          ({lost} ms earlier; slowest frame {slowest} ms)",
         edits.len()
     );
+    // What is on disk is the last autosave that landed, or the one being written since.
+    let (starts, lands) = (tagged(&lines, "WRITING"), tagged(&lines, "LANDED"));
     assert!(
-        lost <= AUTOSAVE.as_millis() as u64 + slowest + 300,
-        "the autosave is {lost} ms behind the last edit"
+        starts.iter().skip(lands.len() - 1).any(|s| s.0 == k),
+        "the file holds edit {k}; begun {starts:?}, landed {lands:?}"
     );
+    // And nothing but the disk made it wait: each began when the interval had passed since
+    // the one before began, or as soon as that one landed — within two turns of the loop,
+    // the slowest seen here.
+    let turn = frames.windows(2).map(|w| w[1].1 - w[0].1).max().unwrap();
+    let interval = AUTOSAVE.as_millis() as u64;
+    let (mut began, mut free) = (0, 0);
+    for (n, s) in starts.iter().enumerate() {
+        let due = (began + interval).max(free);
+        assert!(
+            s.1 <= due + 2 * turn,
+            "autosave {n} began at {} ms, due at {due} (a turn {turn}): {starts:?}, {lands:?}",
+            s.1
+        );
+        began = s.1;
+        free = lands.get(n).map_or(u64::MAX, |l| l.1);
+    }
+    if free != u64::MAX {
+        let due = (began + interval).max(free);
+        assert!(last_t <= due + 2 * turn, "none began after {began} ms");
+    }
     assert_eq!(
         cantus_project::load(&proj, true).unwrap().project.name,
         "base",
@@ -235,6 +273,48 @@ fn killed_mid_edit_the_autosave_brings_back_all_but_the_last_interval() {
     // Offered once.
     let again = next_launch(&data);
     assert!(again.recovery.is_none());
+}
+
+/// Killed after the autosave landed and before the journal said so: it is offered, whether
+/// the project has a file or not; one older than that session is not its work.
+#[test]
+fn an_autosave_the_journal_never_named_is_offered() {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    for titled in [true, false] {
+        for (started_at, offered) in [(now - 60, true), (now + 3_600, false)] {
+            let dir = tempfile::tempdir().unwrap();
+            let data = dir.path().join("data");
+            let proj = dir.path().join("Song").join("song.cantus");
+            let path = titled.then_some(proj.as_path());
+            let mut edited = base_project(false);
+            edited.name = "edited".into();
+            cantus_project::autosave(&edited, path, &data.join("autosave"), "t").unwrap();
+            let journal = recovery::Journal {
+                started_at,
+                project_name: "edited".into(),
+                project_path: path.map(Path::to_path_buf),
+                dirty: true,
+                ..Default::default()
+            };
+            let sessions = recovery::sessions_dir(&data);
+            std::fs::create_dir_all(&sessions).unwrap();
+            let text = serde_json::to_string(&journal).unwrap();
+            std::fs::write(sessions.join("1-1.json"), text).unwrap();
+            let mut app = next_launch(&data);
+            let what = format!("titled {titled}, started at {started_at}");
+            assert_eq!(app.recovery.is_some(), offered, "{what}");
+            if offered {
+                let item = &app.recovery.as_ref().unwrap().items[0];
+                assert!(item.crashed && item.autosaved_at.is_some(), "{what}");
+                assert!(app.restore_recovery(0), "{what}");
+                assert_eq!(app.project().name, "edited", "{what}");
+            }
+            app.end_session(false);
+        }
+    }
 }
 
 #[test]

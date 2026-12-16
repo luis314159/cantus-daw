@@ -172,11 +172,38 @@ fn wrap_shifts(pass: &JournalPass, frames: u64) -> Vec<i64> {
         .collect()
 }
 
+/// The autosave of a gone session, and when it was written. The journal names it only once
+/// its own write after the first autosave is on disk, and a slow disk can hold that for
+/// seconds (round 49: a kill in between left the work there and never offered). So a
+/// journal that names none is looked up where its autosave goes, and taken only when it was
+/// written since that session began.
+fn autosave_of(orphan: &Orphan) -> Option<(PathBuf, Option<u64>)> {
+    let j = &orphan.journal;
+    if let Some(p) = &j.autosave {
+        return Some((p.clone(), j.autosaved_at));
+    }
+    let beside = j.project_path.as_deref().map(cantus_project::autosave_path);
+    // An untitled project's, or one whose folder could not be written: the data folder's.
+    let name = match &j.project_path {
+        Some(p) => p.file_stem()?.to_string_lossy().into_owned(),
+        None => j.project_name.clone(),
+    };
+    let data = orphan.json.parent().and_then(Path::parent);
+    let kept = data.map(|d| cantus_project::fallback_autosave_path(&d.join("autosave"), &name));
+    beside.into_iter().chain(kept).find_map(|p| {
+        let at = std::fs::metadata(&p).ok()?.modified().ok()?;
+        let at = at.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+        (at >= j.started_at).then_some((p, Some(at)))
+    })
+}
+
 /// What a gone session left to offer: its autosave when it had unsaved changes, and the
 /// takes on disk that no file of the project holds. `None` when there is nothing.
 pub fn item(orphan: Orphan) -> Option<Item> {
     let j = &orphan.journal;
-    let autosave = j.autosave.clone().filter(|_| j.dirty).and_then(|p| {
+    let found = j.dirty.then(|| autosave_of(&orphan)).flatten();
+    let autosaved_at = found.as_ref().and_then(|f| f.1);
+    let autosave = found.and_then(|(p, _)| {
         let l = cantus_project::load(&p, true)
             .or_else(|_| cantus_project::load(&p, false))
             .ok()?;
@@ -216,7 +243,7 @@ pub fn item(orphan: Orphan) -> Option<Item> {
             .map(|(_, p)| p.name.clone())
             .unwrap_or_else(|| j.project_name.clone()),
         project_path: j.project_path.clone(),
-        autosaved_at: autosave.as_ref().and(j.autosaved_at),
+        autosaved_at: autosave.as_ref().and(autosaved_at),
         crashed: !j.closed,
         autosave,
         passes,

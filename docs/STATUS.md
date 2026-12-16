@@ -1,19 +1,19 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-15 (**round 49 is on `r49/integration`, not on master and not published**: a face of its own for Concentus, Fragor and Tympanum, ADR 0190. Master and the public release are beta.23, rounds 47 and 48: tag `v0.1.0-beta.23` on the public `04f6d06d9`, 2026-12-12. Schema 104, 111 MCP tools.)
+**Updated:** 2026-12-16 (**round 49 is on master, on its way out as beta.24**: a face of its own for Concentus, Fragor and Tympanum, ADR 0190. The public release is beta.23, rounds 47 and 48: tag `v0.1.0-beta.23` on the public `04f6d06d9`, 2026-12-12. Schema 104, 111 MCP tools.)
 
-**Windows:** cantus-ui 3 557 pass, 8 fail, 62 ignored on `40bde6d29` (2026-12-15, batches of 20); the eight, of four causes (`docs/round49/integration.md`), are fixed in `fbe36e04a`, their binaries green. Every other package on `fbe36e04a`: @@OTHERS@@ Clippy of cantus-ui `--all-targets -D warnings` clean.
-**Linux (WSL):** @@LINUX@@ @@LCLIPPY@@
+**Windows:** cantus-ui 3 557 pass, 8 fail, 62 ignored on `40bde6d29` (2026-12-15, batches of 20); the eight, of four causes (`docs/round49/integration.md`), are fixed in `fbe36e04a`, their binaries green. Every other package on `fbe36e04a`: 6 094 pass, 0 fail, 176 ignored (470 test programs, xtask among them). Clippy of cantus-ui `--all-targets -D warnings` clean.
+**Linux (WSL):** 9 615 pass, 2 fail, 240 ignored on `96efe4ba2`, package by package on four processors. The two are explained in `docs/round49/integration.md`: the four-processor limit itself, and an autosave test that timed the disk (fixed, with a real gap in the autosave it led to). Clippy `-D warnings`, the format check and the plug-ins without their editor are clean.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
 
 ## The next session: what round 49 left
 
-Round 49 is on `r49/integration` (worktree `C:\projects\daw-r49\integration`), all its branches
+Round 49 is on master (from `r49/integration`, worktree `C:\projects\daw-r49\integration`), all its branches
 merged. The account is `docs/round49/integration.md`; the builders' reports and pictures are
 beside it. The prompt is `docs/next-session.md`.
 
-1. **The owner's word** for merging to master, then for beta.24. Before the release, a rehearsal on
+1. **Beta.24**, on the owner's word of 2026-12-16 (this release only). First the rehearsal on
    GitHub: macOS's suite and packaging are two jobs now and have not run there
    (`docs/RELEASING.md`, "How the suite runs"); Linux's one job took 288 of 360 minutes and is next.
 2. **Round 50, to choose with him:** MIDI from one track to another (BACKLOG §6p.2, design first),

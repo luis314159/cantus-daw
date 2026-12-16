@@ -109,6 +109,11 @@ impl CantusApp {
         self.autosave_job.is_some()
     }
 
+    /// The history's revision the last autosave (or save) on disk holds.
+    pub fn autosaved_revision(&self) -> u64 {
+        self.autosaved_revision
+    }
+
     /// Collect the autosave in flight, if it finished (or wait for it, with `wait`).
     pub fn poll_autosave(&mut self, wait: bool) {
         let Some(job) = self.autosave_job.as_ref() else {

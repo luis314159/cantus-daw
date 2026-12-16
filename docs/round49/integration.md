@@ -6,8 +6,8 @@ builders, merged each delivery, ran the integrated review and the suites.
 - **Where:** branch `r49/integration`, worktree `C:\projects\daw-r49\integration`. The builders'
   worktrees are `C:\projects\daw-r49\{concentus,fragor,tympanum}`, all merged.
 - **Base:** master `cd75e3df3` (beta.23), plus the contract `84a629678`.
-- **Not on master, not published, not rehearsed on GitHub.** The publishing authorisation covered
-  beta.23 only.
+- **On master from 2026-12-16**, on the owner's word, to be rehearsed on GitHub and published as
+  beta.24 (`docs/releases/v0.1.0-beta.24.preflight.md`).
 
 ## What the round brings
 
@@ -33,9 +33,11 @@ atlas was packed afresh).
 - **Tests, Windows, cantus-ui** (2026-12-15, `40bde6d29`, batches of 20): 3 557 pass, 8 fail,
   62 ignored. The eight, of four causes (below), are fixed in `fbe36e04a`, their binaries and the
   ones the fixes touch green. The whole of cantus-ui was not run again after the fixes on Windows.
-- **Tests, Windows, every other package** (`fbe36e04a`): @@OTHERS@@
-- **Tests, Linux** (`fbe36e04a`, package by package): @@LINUX@@
-- **Clippy** `-p cantus-ui --all-targets -D warnings` clean on Windows; Linux: @@LCLIPPY@@
+- **Tests, Windows, every other package** (`fbe36e04a`): 6 094 pass, 0 fail, 176 ignored (470 test programs, xtask among them).
+- **Tests, Linux** (`96efe4ba2`, package by package, four processors): 9 615 pass, 2 fail,
+  240 ignored; the two below.
+- **Clippy** `-p cantus-ui --all-targets -D warnings` clean on Windows; Linux: clean, with the format check
+  and the plug-ins without their editor.
 
 ## The review
 
@@ -53,10 +55,32 @@ strips and did not say so; Spanish words were cut on Fragor's pedals.
 | `slate_window_golden` (4) | the icons at rest | blessed: 176 pixels, all on the four headers |
 | `theme_turns_everywhere` | two new test files applied a theme without taking turns | they take turns |
 
+## Linux's two failures
+
+| Test | Cause | What was done |
+|---|---|---|
+| `machine::the_topology_is_whole` | the run was held to four processors with `taskset`: the system's files list 16, the process may use 4 | passes without the limit; nothing to fix |
+| `crash_recovery::killed_mid_edit_…` | it allowed 300 ms beyond the interval for the write; the disk's `fsync` took 2 019 ms (probed, every write with its thread and time; the crash journal's own `fsync` stalled with it) | the test now compares each autosave with the one before it and with when that one landed, not with a fixed time |
+
+Reading that code showed a real gap: the autosave removed the old file and then renamed the new
+one into place, so a crash between the two left no autosave. The rename alone replaces it now
+(`cantus-project/src/store.rs`, with a test that looks for the file all the while).
+Run 26 of the first loop failed before its timing check: this gap or the next one. On WSL, the corrected crash
+test four at a time: the old store failed 1 of 240, the autosave's file not found; the new one
+never did. The unit test on the old store found no file at 8 867 of 8 192 934 looks, on the
+new one at none.
+
+The new store's one failure of 240 was another gap: the autosave was on disk, but the crash
+journal's own write was still held by the disk at the kill, so the journal named no autosave and
+the next start offered nothing and forgot the session. Recovery now looks where the autosave goes
+when the journal names none, and takes it only if it was written since that session began
+(`recovery_restore::autosave_of`, with a test for a project with a file and one without). The
+final code: 600 runs of 600, with the disk holding autosaves up to 3.2 s.
+
 ## Left
 
-- **The owner's:** the *Ronda 49* section of `docs/beta-checklist.md`; his word for master, for a
-  rehearsal on GitHub and for beta.24; Penpot's access token, which he may renew.
+- **The owner's:** the *Ronda 49* section of `docs/beta-checklist.md`; Penpot's
+  access token, which he may renew.
 - **Not measured:** the frame time of a release build with the three editors open together, on a
   real screen (the tests count repaints and allocations, not milliseconds); the faces inside an
   exported CLAP/VST3 window in another host.

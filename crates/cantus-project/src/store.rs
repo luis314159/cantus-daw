@@ -188,9 +188,9 @@ fn write_verified(text: &str, path: &Path, keep_backup: bool) -> Result<SaveRepo
         }
         fs::rename(path, &bak)?;
         backup = Some(bak);
-    } else if path.exists() {
-        fs::remove_file(path)?;
     }
+    // The rename replaces what is there in one step. The old autosave was removed first
+    // until round 49: a crash between the two left none at all.
     fs::rename(&tmp, path)?;
     Ok(SaveReport {
         path: path.to_path_buf(),
@@ -294,6 +294,38 @@ mod tests {
         let c = recovery_candidates(&path);
         assert_eq!(c, vec![backup_path(&path)]);
         assert!(load(&c[0], true).is_ok());
+    }
+
+    /// The autosave is there at every moment once the first is written: a crash while the
+    /// next one lands must find the old or the new, never neither (round 49).
+    #[test]
+    fn an_autosave_never_leaves_a_moment_without_one() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("song.cantus");
+        let auto = autosave_path(&path);
+        autosave(&demo(), Some(&path), dir.path(), "t").unwrap();
+        let stop = AtomicBool::new(false);
+        std::thread::scope(|s| {
+            let watcher = s.spawn(|| {
+                let (mut looks, mut missing) = (0u64, 0u64);
+                while !stop.load(Ordering::Relaxed) {
+                    looks += 1;
+                    if matches!(fs::metadata(&auto), Err(e) if e.kind() == io::ErrorKind::NotFound)
+                    {
+                        missing += 1;
+                    }
+                }
+                (looks, missing)
+            });
+            for _ in 0..150 {
+                autosave(&demo(), Some(&path), dir.path(), "t").unwrap();
+            }
+            stop.store(true, Ordering::Relaxed);
+            let (looks, missing) = watcher.join().unwrap();
+            assert_eq!(missing, 0, "no autosave at {missing} of {looks} looks");
+        });
+        assert!(load(&auto, true).is_ok());
     }
 
     #[test]

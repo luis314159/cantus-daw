@@ -3526,7 +3526,7 @@ against it.
    plug-in's MIDI out feeding another track), chosen where FL and Bitwig put it (the
    track's input), with its undo, freeze and loop checks.
 3. **An interface that stops** (the owner's Behringer UMC404HD, Thesycon driver 5.57 from
-   Windows Update, Windows 11 Insider 26300). The device stopped streaming for every
+   Windows Update, Windows 11 26H2, build 26300). The device stopped streaming for every
    program (winmm too), unplugging it cured it, and *Restart audio* could not. **It fails
    on the USB side, the cause still open** (2026-12-15): while it failed Windows reported
    *Device Descriptor Request Failed* on its port, below every program. Seated firmly and
