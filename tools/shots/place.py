@@ -118,18 +118,20 @@ def studio():
 
 def manual():
     """The manual's pictures (web/assets/manual/img, and docs/manual/img for the installed
-    manual): scaled with Lanczos and palettised to 256 colours ("pal"), as round 22 made them
-    (the manual holds them under 4 MB, xtask's manual_tests); the round 31/34 ones as shot."""
+    manual): scaled with Lanczos, in full colour. Until beta.24 they were palettised to 256 colours
+    ("pal"); since the desk wears each track's colour that washed the hues together (red, orange
+    and record all came out pink). The mixer is the tour's whole desk, not the bottom of the
+    startup window, which was mostly empty strips."""
     rows = [
-        ("manual/startup-dark.png", None, (1280, 720), "startup.png", "pal"),
-        ("manual/startup-dark.png", (0, 520, 1920, 560), (1280, 373), "mixer.png", "pal"),
-        ("manual/master-dark.png", None, (1200, 752), "master.png", "pal"),
-        ("manual/rec-window-slate.png", (0, 0, 1920, 656), (1200, 410), "record-options.png", "pal"),
-        ("manual/picker-instruments-dark.png", None, (1280, 720), "picker.png", "pal"),
-        ("manual/audio-slate-first-run.png", None, (1100, 653), "first-run.png", "pal"),
-        ("manual/audio-slate-popover.png", "popover", None, "audio-popover.png", "pal"),
-        ("manual/samples-browser-night.png", None, None, "browser.png", "pal"),
-        ("manual/pianoroll-night-welcome-1280x720.png", None, (880, 495), "piano-roll.png", "pal"),
+        ("manual/startup-dark.png", None, (1280, 720), "startup.png", "png"),
+        ("tour/tour-mixer-night-en.png", (286, 75, 1334, 660), (1280, 633), "mixer.png", "png"),
+        ("manual/master-dark.png", None, (1200, 752), "master.png", "png"),
+        ("manual/rec-window-slate.png", (0, 0, 1920, 656), (1200, 410), "record-options.png", "png"),
+        ("manual/picker-instruments-dark.png", None, (1280, 720), "picker.png", "png"),
+        ("manual/audio-slate-first-run.png", None, (1100, 653), "first-run.png", "png"),
+        ("manual/audio-slate-popover.png", "popover", None, "audio-popover.png", "png"),
+        ("manual/samples-browser-night.png", None, None, "browser.png", "png"),
+        ("manual/pianoroll-night-welcome-1280x720.png", None, (880, 495), "piano-roll.png", "png"),
         ("manual/notefx-chain-night-en-100.png", None, None, "notefx-chain.png", "png"),
         ("manual/notefx-roll-night-en-100.png", None, None, "notefx-roll.png", "png"),
         ("manual/notefx-clip-night-en-100.png", None, None, "notefx-groove.png", "png"),

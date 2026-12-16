@@ -60,6 +60,23 @@ run() { # run <example> <args…>: one example, its output in the log beside the
   "$bin/$e" "$@" >>"$out/$e.log" 2>&1 || { echo "$e failed: $out/$e.log" >&2; tail -20 "$out/$e.log" >&2; exit 1; }
 }
 
+# Settings ▸ AI shows where the program is and the inspector where the song is: on Windows the
+# two examples that show them run from plain folders made for it, so that no picture publishes a
+# builder's own (C:\Users\…, the worktree). Folders that already exist are left alone.
+run_neat() { # run_neat <folder> <example> <args…>
+  local home=$1 e=$2
+  shift 2
+  if [ "${OS:-}" != Windows_NT ] || ! mkdir "$home" 2>/dev/null; then
+    run "$e" "$@"
+    return
+  fi
+  cp "$bin/$e.exe" "$home/"
+  local ok=0
+  TMP=$(cygpath -w "$home") TEMP=$(cygpath -w "$home") "$home/$e.exe" "$@" >>"$out/$e.log" 2>&1 || ok=$?
+  rm -rf "${home:?}"
+  [ "$ok" = 0 ] || { echo "$e failed: $out/$e.log" >&2; tail -20 "$out/$e.log" >&2; exit 1; }
+}
+
 mkdir -p "$out"
 if [ "$what" != rest ]; then
   rm -rf "$out/skins" "$out/skins-es"
@@ -88,9 +105,9 @@ if [ "$what" != units ]; then
   run shoot_session "$out/session"
   run shoot_sync "$out/sync" sync-bar-link-night-en-100
   run shoot_mpe "$out/mpe" mpe-roll-night-en-100
-  run shoot_ai "$out/ai" ai-activity-night-en ai-settings-paper-en
+  run_neat /c/Cantus shoot_ai "$out/ai" ai-activity-night-en ai-settings-paper-en
   run shoot_mastering "$out/mastering" 1 en
-  run shoot_stems "$out/stems" 1 en
+  run_neat /c/Music shoot_stems "$out/stems" 1 en
   run shoot_transcribe "$out/transcribe"
   # The manual's pictures (web/assets/manual/img, docs/manual/img).
   run shoot "$out/manual" 1 startup
