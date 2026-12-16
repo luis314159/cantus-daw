@@ -3,6 +3,7 @@
 //!
 //! ```text
 //! cargo run --release -p cantus-ui --example render_tryit -- <SampleData> <web> <shots> [unit…] [--presets N] [--takes <dir>] [--content <packs>]
+//! cargo run --release -p cantus-ui --example render_tryit -- --pictures - web <shots> [unit…]
 //! python web/tools/tryit_pictures.py <shots>
 //! ```
 //!
@@ -21,6 +22,8 @@
 //!   light themes (Slate Lapis Night and Paper), English and Spanish:
 //!   `<shots>/<unit>/<preset>-{slate,paper}-{en,es}.png`, made WebP by
 //!   `web/tools/tryit_pictures.py`.
+//!   `--pictures` shoots the guitar units' pictures alone (a face redrawn, its sound unmoved:
+//!   round 49), with no SampleData: give `-` in its place.
 //! - **The manifest**: `<web>/assets/tryit/<unit>.json` (what `web/src/tryit.rs` reads), and the
 //!   takes in `<web>/assets/tryit/<unit>/`; the dry take is shared, `<web>/assets/tryit/guitar.mp3`.
 //!
@@ -535,6 +538,26 @@ fn main() {
         cantus_ui::tympanum_load::install(PathBuf::from(root));
     }
     cantus_ui::i18n::set_thread_locale(Locale::En);
+
+    if args.iter().any(|a| a == "--pictures") {
+        for (name, kind, demo, picks) in UNITS {
+            if !only.is_empty() && !only.iter().any(|o| o == name) {
+                continue;
+            }
+            let pics = shots.join(name);
+            std::fs::create_dir_all(&pics).expect("the shots' folder");
+            let all = entries(Unit::Effect(*kind), false);
+            for id in picks.iter() {
+                let values = all
+                    .iter()
+                    .find(|e| e.id.rsplit('.').next() == Some(id))
+                    .and_then(playable)
+                    .unwrap_or_else(|| panic!("{name}: no guitar preset {id}"));
+                shoot_preset(&pics, id, demo, *kind, values);
+            }
+        }
+        return;
+    }
 
     let (l, r) = progression(&samples);
     let (dl, dr) = (second_half(&l), second_half(&r));

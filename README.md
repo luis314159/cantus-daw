@@ -421,7 +421,7 @@ Chorda plays a grand piano from a physical model: each key's one to three string
 Tympanum is Cantus's acoustic drummer, grown from Pulsus's engine. Its modelled kits — Studio Maple, and Jazz Birch measured off a public-domain recording — play at once, with nothing to download: modal voices heard through virtual microphones you move by pattern, distance and aim, where they stand in the picture of the kit in its room. Each hit is one draw shared by every microphone, so the kick, the overheads and the room agree; a bleed matrix sets how much of each piece each microphone hears, and each microphone goes to a strip of its own in one click. The hi-hat opens continuously on CC4. A Hybrid voice plays recorded attacks under the model, and six recorded multi-mic kits stream from disk, in their own room or in Cantus's — both downloaded on demand.
 
 - Two modelled kits, instant, no download; their microphones moved by pattern, distance and aim
-- The kit in its room, drawn or photographic: click a piece to play it, drag a microphone where it stands
+- The kit on a stage in its room, drawn or photographic: click a piece to play it, drag a microphone where it stands
 - A bleed matrix: how much of each piece every microphone hears, cell by cell
 - Each microphone to a strip of its own in one click; one draw per hit shared by every mic
 - A Hybrid voice and six recorded multi-mic kits, downloaded on demand, streamed from disk
@@ -837,11 +837,11 @@ Tonus hears a monophonic voice and moves it to a target note chosen from a key a
 
 <a href="docs/images/units/concentus-dark.png"><img src="docs/images/units/concentus-dark.png" alt="Concentus — Chorus, its window in Cantus"></a>
 
-Concentus thickens and widens: three classic polysynth chorus modes (I, II and I+II, from the circuit's published measurements), four crossed-pair widening modes, and a Free mode of one to four voices, free or synced. The editor draws every voice's delay and checks the mono sum as it plays.
+Concentus thickens and widens: three classic polysynth chorus modes (I, II and I+II, from the circuit's published measurements), four crossed-pair widening modes, and a Free mode of one to four voices, free or synced. The editor draws every voice's delay round one large wheel and checks the mono sum as it plays.
 
 - Seven models plus Free: 1–4 voices, sine or triangle, free or synced to the song
 - Mono check: correlation, the mono sum's loss and a verdict in words
-- Every voice's delay drawn over two cycles, exactly as the unit plays it
+- Every voice's delay drawn round a wheel, two cycles to a turn, exactly as the unit plays it
 - Bucket-brigade style lines darkened by a 2–20 kHz tone filter
 - Model changes glide over 40 ms, so switching while playing does not click
 
@@ -997,7 +997,7 @@ Cribrum (Latin for a sieve) is two analog-modelled filters — the same five cir
 
 </details>
 <details>
-<summary><b>Fragor</b> — Distortion pedals. Five distortion and fuzz pedals modelled from their circuits, up to three on a board in any order, a valve amp glowing behind them.</summary>
+<summary><b>Fragor</b> — Distortion pedals. Five distortion and fuzz pedals modelled from their circuits, up to three on a board in any order, an amplifier head above them whose twelve valves glow with the sound's harmonics.</summary>
 
 <a href="docs/images/units/fragor-dark.png"><img src="docs/images/units/fragor-dark.png" alt="Fragor — Distortion pedals, its window in Cantus"></a>
 
