@@ -83,6 +83,10 @@ fn main() {
         Ok("es") => cantus_ui::i18n::Locale::Es,
         _ => cantus_ui::i18n::Locale::En,
     });
+    // The desk's caps and knobs as the app sets them at start (`apply_appearance`): a scene that
+    // draws the desk without the whole window would wear the kit's own.
+    cantus_ui::kit::fader::set_cap(Default::default());
+    cantus_ui::kit::knob_slate::set_desk(Default::default());
 
     // `shoot <dir> [scale] [kind…]`: the kinds named, or every editor and the mixer.
     let kinds: Vec<String> = args.collect();

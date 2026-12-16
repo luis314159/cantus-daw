@@ -129,6 +129,9 @@ fn main() {
             cantus_ui::design::install_fonts(&ctx);
             cantus_ui::design::install_style(&ctx);
             cantus_ui::theme::apply(theme, &ctx);
+            // The desk's caps and knobs as the app sets them at start (`apply_appearance`).
+            cantus_ui::kit::fader::set_cap(Default::default());
+            cantus_ui::kit::knob_slate::set_desk(Default::default());
             ctx
         };
         let name = |what: &str| dir.join(format!("stems-{what}-{tn}-{code}-{pct}.png"));
