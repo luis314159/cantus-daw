@@ -1691,6 +1691,29 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   bien en tu música solo lo dice tu oído. Prueba *Guardar…* un preset, cierra Cantus, ábrelo:
   debe seguir en la lista.
 
+### Ronda 49 — una cara propia: Concentus, Fragor y Tympanum (ADR 0190) <!-- r49:faces -->
+
+- [ ] **Las tres, en tu pantalla.** Abre Concentus, Fragor y Tympanum en una canción tuya, sonando.
+  ¿Se mueven con soltura los tres abiertos a la vez, y cambiando de tamaño? **Por qué**: las pruebas
+  cuentan cuándo se redibujan y cuánta memoria piden, no los milisegundos en tu tarjeta de vídeo.
+- [ ] **Concentus, la rueda.** Arrastra el centro (*Mezcla*), cambia de modelo por el lado izquierdo
+  y mira girar las voces. ¿Se entiende sin explicarlo?
+- [ ] **Fragor, el cabezal.** Toca con distorsión: ¿se encienden las válvulas como esperas? En ⋯ prueba
+  el panel *Níquel* y los extremos de entrada y salida (apagados de fábrica).
+- [ ] **Tympanum, el proscenio.** Cambia de kit: el nombre pintado en el bombo debe cambiar con él
+  (los kits grabados no lo llevan). Mira también su mezclador.
+- [ ] **La cara de antes.** En ⋯ ▸ *Cara* elige *Clásica* en cada una, cierra Cantus y ábrelo: debe
+  seguir la clásica. Vuelve a la nueva.
+- [ ] **Dentro de otro programa.** Abre el plug-in de Concentus o Fragor en FL Studio: debe verse con
+  la misma cara. **Por qué**: no se ha abierto en otro programa en esta ronda.
+
+### Ronda 49 — los iconos del arreglo y los nombres del mezclador <!-- r49:small -->
+
+- [ ] **Iconos siempre visibles.** Cada pista enseña el icono de su instrumento sin pasar el ratón.
+  Ajustes ▸ Apariencia ▸ *Iconos de instrumento* lo devuelve a como estaba.
+- [ ] **Nombres en Compacto.** Con el mezclador bajito en *Compacto*, los nombres que caben salen
+  enteros y los que no, no salen. ¿Te sirve así con los nombres de tus canales?
+
 ### Ronda 48 — el arreglo en calma: cabeceras, clips y rejilla (ADR 0186) <!-- r48:arrange -->
 
 - [ ] **Al lado de la lámina.** Abre una canción tuya y compara el arreglo con

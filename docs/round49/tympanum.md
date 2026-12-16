@@ -64,7 +64,8 @@ Kit view
 
 Mixer view (review finding 2: the first delivery kept classic strips and did not say so)
 Built to the board, every control keeping its path (`Strip.stage`, additive in `inst_mixer*.rs`):
-brass group headings centred over bracket rules; a brass fader cap; the level as `0.0 dB`; the
+brass group headings centred over bracket rules; a brass fader cap (in the place of the desk's
+default: a design chosen in *Faders* reaches this mixer too); the level as `0.0 dB`; the
 Out cell a one-line pill (`Own strip 2`, `Main`); the bleed a brass bar under `Bleed 100 %`; the
 small picture fitted close on the kit (`scene::framed`, a per-thread frame override) with a pin on
 every mic, the chosen one in brass. Still different from the board:

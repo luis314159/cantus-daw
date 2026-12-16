@@ -98,6 +98,10 @@ The tools that run and check it (`tools/test/`, `tools/release/`):
   `tools/wsl/check.sh <branch> test` (Linux, below); it takes a branch name or a commit.
 - `bash tools/test/disk-watch.sh /c`: beside a WSL suite. WSL's disk image is on C:, and it
   only grows.
+- `pwsh -NoProfile -File tools/test/heat-watch.ps1 -Log <f> [-StopAt 98] [-TreeOf <pid>]
+  [-Until <file>]`: the processor's temperature and load written every ten seconds beside a
+  long run; with `-TreeOf` it ends that run after a minute too hot. The owner's laptop lost
+  power twice on 2026-12-15 with the suites running and no crash code.
 - `bash tools/test/ab-compare.sh --crate … --test … --files …`: an optimisation's proof. It
   builds the same test binary twice: the named files as they are at a base commit, and as
   they are in the working tree. Then it runs an ignored test on both, alternately, compares

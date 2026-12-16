@@ -1,11 +1,31 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-11 (**round 48 is on master and published as 0.1.0-beta.23**, with round 47: tag `v0.1.0-beta.23` on the public `04f6d06d9`, release run 48938985503 green on the three systems, 143 assets, 2026-12-12 11:44Z. The owner's approved design in code — the mixer, the knobs, the arrangement, the channel rack and the drum grid — and a step's chance, repeat, pan and fine pitch; schema 104, ADRs 0184–0189, 111 MCP tools.)
+**Updated:** 2026-12-15 (**round 49 is on `r49/integration`, not on master and not published**: a face of its own for Concentus, Fragor and Tympanum, ADR 0190. Master and the public release are beta.23, rounds 47 and 48: tag `v0.1.0-beta.23` on the public `04f6d06d9`, 2026-12-12. Schema 104, 111 MCP tools.)
 
-**Windows:** 9 622 pass, 9 fail, 238 ignored on `1b84312c1` (2026-12-11), package by package with cantus-ui in batches of 20: every package but cantus-ui 6 093 / 0 / 176, cantus-ui 3 529 / 9 / 62. The nine, of six causes (`docs/round48/integration.md`), are fixed in `b36807865`, their binaries green. Workspace clippy `--all-targets -D warnings` clean.
-**Linux (WSL):** 9 587 pass, 2 fail, 240 ignored on `54b9ed0c5` (2026-12-11), package by package; workspace clippy `-D warnings`, the format check and the plug-ins without their editor clean. The two: `agent_tools` met the MCP server's rate limit on every run (Linux is faster) and waits when told now (`0207a6568`, green on both); `crash_recovery`'s autosave fell behind its bound once, with another session building beside it, and passed 15 runs alone (the autosave 89–1 085 ms behind, the bound about 1 330).
+**Windows:** cantus-ui 3 557 pass, 8 fail, 62 ignored on `40bde6d29` (2026-12-15, batches of 20); the eight, of four causes (`docs/round49/integration.md`), are fixed in `fbe36e04a`, their binaries green. Every other package on `fbe36e04a`: @@OTHERS@@ Clippy of cantus-ui `--all-targets -D warnings` clean.
+**Linux (WSL):** @@LINUX@@ @@LCLIPPY@@
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
+
+## The next session: what round 49 left
+
+Round 49 is on `r49/integration` (worktree `C:\projects\daw-r49\integration`), all its branches
+merged. The account is `docs/round49/integration.md`; the builders' reports and pictures are
+beside it. The prompt is `docs/next-session.md`.
+
+1. **The owner's word** for merging to master, then for beta.24. Before the release, a rehearsal on
+   GitHub: macOS's suite and packaging are two jobs now and have not run there
+   (`docs/RELEASING.md`, "How the suite runs"); Linux's one job took 288 of 360 minutes and is next.
+2. **Round 50, to choose with him:** MIDI from one track to another (BACKLOG §6p.2, design first),
+   the first step of a conductor's score (§6p.1), and the orchestra's instrument, which waits for
+   his listening of the saxophone kit (`F:\projects\cantus-work\listen\winds-w0\calibration-kit\`,
+   about 25 minutes).
+3. **The rest of the units' faces** (§6o item 63), in groups of three or four, boards and questions
+   first.
+4. **An interface that stops** (§6p.3): the recovery ladder and a message that says what to check;
+   Monitor on the mixer strip (§6p.4); the community in *About* (§6p.5).
+5. **Not measured yet:** the frame time of a release build with the three new editors open.
+6. **The owner's checks:** the *Ronda 47*, *48* and *49* sections of `docs/beta-checklist.md`.
 
 ## The next session: what round 48 left
 
@@ -1057,6 +1077,22 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 49: a face of its own for three units (requested 2026-12-11)
+
+Three builders, one session integrating, three readers of the integrated tree. The account is
+`docs/round49/integration.md`.
+
+- **The faces** (ADR 0190): Concentus a wheel, Fragor an amp head over a rug, Tympanum a kit on a
+  stage with its name painted on the kick. Same parameters, menus, keys and screen reader; the face
+  before each is *⋯ ▸ Face ▸ Classic*.
+- **Two mechanisms to use from now on:** `controls::Face`, the one hook for a cell a unit paints
+  itself, and `Brush::record` / `replay` with `Baked`, geometry built once and refused when the
+  atlas was packed afresh. A sheet's own paint (`color::sheet_rgb`) is named only in `kit/skin`.
+- **The arrangement:** the instrument's icon stays on its header (a setting); a short Compact desk
+  says the names that fit whole.
+- **The release:** macOS's suite and packaging in two jobs (not run on GitHub yet).
+- **The community:** `COMMUNITY.md` and a *Thanks / Gracias* section in every release's notes.
 
 ## Round 48: the approved desk and drum grid in code, a step's own chance and tuning (requested 2026-12-10)
 

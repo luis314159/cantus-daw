@@ -3497,6 +3497,9 @@ against it.
       (ADR 0074) gave each unit a skin: its colours, material and display. What is asked for
       here goes further: each unit its own layout and controls too, so that no two share a
       silhouette.
+    - *Round 49 (ADR 0190):* the three pilots built as the owner chose them — Concentus *La
+      rueda*, Fragor *Cabezal*, Tympanum *Proscenio* —, each face before it a choice. The rest
+      of the units go in groups of three or four, each with its boards and questions first.
 64. **The tools** (the owner's choice, 2026-12-08): Penpot installed locally (Docker in WSL,
     its official MCP server) as the vector design tool; ChatGPT/Codex and Google's Antigravity
     installed for the owner to sign in — other models to widen the exploration (their image
