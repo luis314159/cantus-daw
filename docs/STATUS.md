@@ -1,6 +1,6 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-16 (**round 49 is on master, on its way out as beta.24**: a face of its own for Concentus, Fragor and Tympanum, ADR 0190. The public release is beta.23, rounds 47 and 48: tag `v0.1.0-beta.23` on the public `04f6d06d9`, 2026-12-12. Schema 104, 111 MCP tools.)
+**Updated:** 2026-12-16 (**round 49 is out as beta.24**: a face of its own for Concentus, Fragor and Tympanum, ADR 0190; tag `v0.1.0-beta.24` on the public `c7688afa2`, run 49812690936, published 2026-12-16 for Windows, Linux and macOS. Schema 104, 111 MCP tools.)
 
 **Windows:** cantus-ui 3 557 pass, 8 fail, 62 ignored on `40bde6d29` (2026-12-15, batches of 20); the eight, of four causes (`docs/round49/integration.md`), are fixed in `fbe36e04a`, their binaries green. Every other package on `fbe36e04a`: 6 094 pass, 0 fail, 176 ignored (470 test programs, xtask among them). Clippy of cantus-ui `--all-targets -D warnings` clean.
 **Linux (WSL):** 9 615 pass, 2 fail, 240 ignored on `96efe4ba2`, package by package on four processors. The two are explained in `docs/round49/integration.md`: the four-processor limit itself, and an autosave test that timed the disk (fixed, with a real gap in the autosave it led to). Clippy `-D warnings`, the format check and the plug-ins without their editor are clean.
@@ -13,9 +13,15 @@ Round 49 is on master (from `r49/integration`, worktree `C:\projects\daw-r49\int
 merged. The account is `docs/round49/integration.md`; the builders' reports and pictures are
 beside it. The prompt is `docs/next-session.md`.
 
-1. **Beta.24**, on the owner's word of 2026-12-16 (this release only). First the rehearsal on
-   GitHub: macOS's suite and packaging are two jobs now and have not run there
-   (`docs/RELEASING.md`, "How the suite runs"); Linux's one job took 288 of 360 minutes and is next.
+1. **Before the next release:**
+   - `cargo audit` on GitHub (*Supply chain*) has been red since 2026-12-13 at the latest: three
+     advisories, `heapless` 0.8.0 (RUSTSEC-2026-0574 and -0581, through `flacenc`; fixed in 0.9.4)
+     and `rustix` 1.1.4 (RUSTSEC-2026-0486; fixed in 1.1.6).
+   - Linux's one job takes 293 to 296 of the 360 minutes: split it, as macOS's was
+     (`docs/RELEASING.md`, "How the suite runs").
+   - The site's manual (`web/assets/manual`) is round 41's: it lacks Arcus, the grooves and the
+     tuning, and what changed since. `web/build-manual.ps1`, then their entries in
+     `web/src/pages/learn.rs` (a test asks for them).
 2. **Round 50, to choose with him:** MIDI from one track to another (BACKLOG §6p.2, design first),
    the first step of a conductor's score (§6p.1), and the orchestra's instrument, which waits for
    his listening of the saxophone kit (`F:\projects\cantus-work\listen\winds-w0\calibration-kit\`,

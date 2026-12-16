@@ -105,3 +105,5 @@
 - [Decision: publish beta.22](decision-r46-publish-beta22.md) — owner 2026-12-08: round 46 to master + publish beta.22 — DONE 2026-12-09; authorisation was this release only
 - [Round 48: the desk and drum grid in code](round-48.md) — rounds 47+48 PUBLISHED as beta.23 2026-12-12; Win 9 622 + Linux 9 587; next proposed = §6o item 63 unit faces (design first)
 - [Decision: publish beta.23](decision-r48-publish-beta23.md) — owner 2026-12-11 «Dale» + «Publicalo» — DONE 2026-12-12 (tag public 04f6d06d9, run 48938985503); this release only
+- [Round 49: a face per unit](round-49.md) — PUBLISHED as beta.24 2026-12-16 (tag public c7688afa2); next = round 50 (docs/next-session.md), candidates: MIDI between tracks, conductor score, orchestra (his sax listening kit pending)
+- [Decision: publish beta.24](decision-r49-publish-beta24.md) — owner 2026-12-16: merge round 49, rehearse, publish beta.24 — DONE 2026-12-16; this release only

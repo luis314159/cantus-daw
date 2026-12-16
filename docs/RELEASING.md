@@ -245,7 +245,11 @@ not passed on its exact code**, and **nobody waits longer than the work needs**.
    raised. A test in xtask holds the two halves to the whole workspace.
    **macOS, since round 49:** its one job took 338 of the 360 minutes in beta.23's tagged
    run, so its suite is `macos-test` and its disk image and plug-ins are `macos`, run at
-   once, and `publish` needs both (the same test holds it). Linux's job took 288: it is next.
+   once, and `publish` needs both (the same test holds it). In beta.24 they took 235 and 155
+   minutes. Linux's one job took 296: it is next.
+   **No Mac free:** GitHub cancels a job that waits 15 minutes for a machine ("not acquired by
+   Runner of type hosted"). It is not Cantus's failure: once the run has ended, or been
+   cancelled, *Re-run failed jobs* on the same tag keeps what already passed (beta.24).
 3. **A flaky test is a bug.** It is never retried in silence: a retry that passes is
    reported as flaky, the cause is found (as L3–L5's were) and fixed, or the test is
    quarantined with an issue and a date — never left to pass by luck.

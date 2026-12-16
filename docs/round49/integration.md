@@ -77,6 +77,17 @@ when the journal names none, and takes it only if it was written since that sess
 (`recovery_restore::autosave_of`, with a test for a project with a file and one without). The
 final code: 600 runs of 600, with the disk holding autosaves up to 3.2 s.
 
+## Published
+
+Beta.24 went out on 2026-12-16: rehearsal 49754490084 and the tagged run 49812690936, both green on
+the three systems (the second on its second attempt: GitHub had no Mac free for the first). The
+installers of the three systems were downloaded and match `SHA256SUMS.txt`; the sums of all 142
+files match what GitHub holds. The public master is `e30c1b61c`.
+
+The same day, for the site: one address per manual page (`web/src/static_pages.rs`), because Google
+reported duplicates without a canonical address, and new pictures of the whole program on the site,
+in the README and in the manual, which still showed the program of round 40.
+
 ## Left
 
 - **The owner's:** the *Ronda 49* section of `docs/beta-checklist.md`; Penpot's

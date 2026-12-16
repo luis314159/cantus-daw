@@ -1,21 +1,24 @@
 # Prompt para la próxima sesión (ronda 50)
 
-*Escrito el 2026-12-15, al cerrar la ronda 49. La ronda 49 está en `r49/integration`
-(`C:\projects\daw-r49\integration`), **sin unir a master y sin publicar**; lo público es
-**0.1.0-beta.23**. Trajo una cara propia a Concentus, Fragor y Tympanum (ADR 0190). Su cuenta:
-`docs/round49/integration.md`.*
+*Escrito el 2026-12-16, al cerrar la ronda 49. La ronda 49 está en master y publicada como
+**0.1.0-beta.24** (Windows, Linux y macOS). Trajo una cara propia a Concentus, Fragor y Tympanum
+(ADR 0190). Su cuenta: `docs/round49/integration.md`.*
 
 Lee primero `CLAUDE.md`, `docs/STATUS.md` («The next session: what round 49 left»),
 `docs/BACKLOG-excellence.md` §6p y §6o (punto 63), y las memorias `round-49`,
 `feedback-design-first` y `decision-orchestra-order`.
 
-## 1. Primero, lo que necesita la palabra del dueño
+## 1. Antes de la próxima versión
 
-- Unir `r49/integration` a master.
-- Un ensayo en GitHub: las pruebas y el empaquetado de macOS son ahora dos trabajos y todavía no
-  han corrido ahí. Linux tardó 288 de los 360 minutos: es el siguiente que hay que dividir.
-- El beta.24, con `docs/RELEASING.md` en la mano. Sus notas llevan la sección *Gracias*
-  (`tools/release/thanks.py`).
+- **Dos bibliotecas con fallos de seguridad publicados** (`cargo audit`, el trabajo *Supply chain*
+  de GitHub, está en rojo): `heapless` 0.8.0, que llega por `flacenc` (arreglado en 0.9.4), y
+  `rustix` 1.1.4 (arreglado en 1.1.6).
+- **Dividir el trabajo de Linux en GitHub:** tarda 296 de los 360 minutos. El de macOS ya se
+  dividió (235 y 155).
+- **El manual de la web es de la ronda 41:** `web/build-manual.ps1` y las entradas nuevas en
+  `web/src/pages/learn.rs` (Arcus, grooves y afinación).
+- Si el dueño trae las listas de Search Console (404 y redirecciones), las reglas van en
+  `web/src/static_pages.rs`. *Always Use HTTPS* en Cloudflare lo activa él.
 
 ## 2. La ronda 50: elegir dos o tres con él
 
