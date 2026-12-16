@@ -104,6 +104,11 @@ jobs:
           grep -q "Termina la canción" web/dist/es/index.html
           grep -q '"@type":"SoftwareApplication"' web/dist/index.html
           grep -q "<lastmod>" web/dist/sitemap.xml
+          # The manual names one address per page, and the sitemap holds no address that redirects
+          # (src/static_pages.rs): Google had indexed two spellings of each page.
+          grep -q '<link rel="canonical" href="https://cantusdaw.com/manual/en/stems">' web/dist/manual/en/stems.html
+          grep -q '^/manual/en/stems.html /manual/en/stems 301$' web/dist/_redirects
+          ! grep -q '\.html</loc>' web/dist/sitemap.xml || { echo "the sitemap lists .html addresses"; exit 1; }
           # The units' long text, which the WebAssembly fetches (src/unit_text.rs).
           test -s web/dist/unit-text.json
           # Every folder of pictures and media the pages use reaches the site (a copy-dir

@@ -59,10 +59,10 @@ pub fn footer() -> Html {
                     ]) }
                     { col(l.t("Learn", "Aprende"), vec![
                         (to(Route::Learn), l.t("Learn Cantus", "Aprende Cantus")),
-                        (l.t("/manual/en/index.html", "/manual/es/index.html").to_string(), l.t("Manual", "Manual")),
+                        (l.t("/manual/en/", "/manual/es/").to_string(), l.t("Manual", "Manual")),
                         (Page::home_anchor(l, "faq"), l.t("Questions", "Preguntas")),
                         (gh("tree/master/docs"), l.t("Design notes", "Notas de diseño")),
-                        ("/press/index.html".to_string(), l.t("Press kit", "Kit de prensa")),
+                        ("/press/".to_string(), l.t("Press kit", "Kit de prensa")),
                         (RELEASES.to_string(), l.t("Release notes", "Notas de versión")),
                     ]) }
                     { col(l.t("Community", "Comunidad"), vec![

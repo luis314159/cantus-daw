@@ -9,6 +9,17 @@ use crate::units_data::{EFFECTS, INSTRUMENTS};
 #[cfg(any(feature = "ssr", test))] // the pre-renderer's and the sitemap's
 pub const ORIGIN: &str = "https://cantusdaw.com";
 
+/// A static file's one address, as the host serves it without a redirect: no extension, and a
+/// folder for its `index.html` (`/manual/en/stems.html` is `/manual/en/stems`). Links, canonical
+/// addresses and the sitemap all go through here, so they cannot disagree.
+pub fn clean(path: &str) -> String {
+    let path = path.strip_suffix(".html").unwrap_or(path);
+    match path.strip_suffix("index") {
+        Some(folder) if folder.is_empty() || folder.ends_with('/') => folder.to_string(),
+        _ => path.to_string(),
+    }
+}
+
 /// Which page, whatever the language.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Route {

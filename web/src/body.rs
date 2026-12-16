@@ -294,9 +294,9 @@ pub fn more() -> Html {
                     <div class="more-col">
                         <h3>{ l.t("Manual", "Manual") }</h3>
                         <p>{ l.t("The quick-start manual, in English and Spanish, from install to a finished song, and the decisions behind the design.", "El manual de inicio rápido, en inglés y español, de la instalación a una canción terminada, y las decisiones detrás del diseño.") }</p>
-                        <a class="link" href={l.t("/manual/en/index.html", "/manual/es/index.html")}>{ l.t("Read the manual", "Leer el manual") }</a>
+                        <a class="link" href={l.t("/manual/en/", "/manual/es/")}>{ l.t("Read the manual", "Leer el manual") }</a>
                         <a class="link" href={format!("{GITHUB}/tree/master/docs")}>{ l.t("Design notes", "Notas de diseño") }</a>
-                        <a class="link" href="/press/index.html">{ l.t("Press kit", "Kit de prensa") }</a>
+                        <a class="link" href="/press/">{ l.t("Press kit", "Kit de prensa") }</a>
                     </div>
                     <div class="more-col">
                         <h3>{ l.t("Sounds & instruments", "Sonidos e instrumentos") }<span class="soon">{ l.t("In the works", "En camino") }</span></h3>

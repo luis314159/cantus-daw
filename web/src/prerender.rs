@@ -266,28 +266,6 @@ pub fn fill(template: &str, page: Page) -> Result<String, String> {
     Ok(out.replacen(MOUNT, &format!(r#"<div id="app">{}</div>"#, body(page)), 1))
 }
 
-/// The static pages beside the app's, for the sitemap: the manuals and the press kit.
-fn static_pages(dist: &Path) -> Vec<String> {
-    let mut v = Vec::new();
-    for lang in ["en", "es"] {
-        let dir = dist.join("manual").join(lang);
-        let Ok(rd) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        let mut names: Vec<String> = rd
-            .filter_map(|e| e.ok())
-            .map(|e| e.file_name().to_string_lossy().into_owned())
-            .filter(|n| n.ends_with(".html"))
-            .collect();
-        names.sort();
-        v.extend(names.into_iter().map(|n| format!("/manual/{lang}/{n}")));
-    }
-    if dist.join("press/index.html").is_file() {
-        v.push("/press/index.html".into());
-    }
-    v
-}
-
 /// Today, `YYYY-MM-DD` (UTC), when no `--lastmod` is given.
 fn today() -> String {
     let secs = std::time::SystemTime::now()
@@ -377,7 +355,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
         std::fs::write(&part, crate::pages::plugins::parts_json(page.lang, file))
             .map_err(|e| format!("{}: {e}", part.display()))?;
     }
-    let extra = static_pages(&dist);
+    // The manual and the press kit: their canonical addresses, links and redirects.
+    let extra = crate::static_pages::run(&dist)?;
     let map = dist.join("sitemap.xml");
     std::fs::write(&map, head::sitemap(&lastmod, &extra))
         .map_err(|e| format!("{}: {e}", map.display()))?;

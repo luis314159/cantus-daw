@@ -39,7 +39,9 @@ impl To {
                 } else {
                     format!("#{a}")
                 };
-                format!("/manual/{}/{page}{hash}", l.code())
+                // The file as the site serves it: no extension, the index as its folder.
+                let path = crate::route::clean(&format!("/manual/{}/{page}", l.code()));
+                format!("{path}{hash}")
             }
             To::Docs(path) => format!("{GITHUB}/tree/master/docs/{path}"),
             To::Site(path) => path.to_string(),
@@ -426,7 +428,7 @@ pub const GROUPS: &[Group] = &[
             ),
             Item {
                 label: ("Press kit", "Kit de prensa"),
-                to: To::Site("/press/index.html"),
+                to: To::Site("/press/"),
             },
         ],
     },
@@ -530,11 +532,11 @@ mod tests {
             IDX,
             ("1-install", "1-instalación"),
         );
-        assert_eq!(i.to.href(Lang::En), "/manual/en/index.html#1-install");
-        assert_eq!(i.to.href(Lang::Es), "/manual/es/index.html#1-instalación");
+        assert_eq!(i.to.href(Lang::En), "/manual/en/#1-install");
+        assert_eq!(i.to.href(Lang::Es), "/manual/es/#1-instalación");
         assert_eq!(
             top(("", ""), "ara.html").to.href(Lang::Es),
-            "/manual/es/ara.html"
+            "/manual/es/ara"
         );
     }
 

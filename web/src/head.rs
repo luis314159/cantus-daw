@@ -6,6 +6,7 @@
 
 use crate::lang::Lang;
 use crate::route::{Page, Route, ORIGIN};
+use crate::static_pages::StaticPage;
 use crate::top::{DOWNLOAD, GITHUB, VERSION};
 
 /// `&`, `<`, `>` and `"` escaped, for text and attribute values.
@@ -152,8 +153,9 @@ fn lcp_preload(page: Page) -> String {
 }
 
 /// The sitemap: every page in both languages with its alternates, then the static pages
-/// (`extra`: paths such as `/manual/en/index.html`), all with `lastmod`.
-pub fn sitemap(lastmod: &str, extra: &[String]) -> String {
+/// (`extra`: the manual and the press kit), all with `lastmod`. Only canonical addresses: one
+/// that redirects does not belong in a sitemap.
+pub fn sitemap(lastmod: &str, extra: &[StaticPage]) -> String {
     let mut s = String::from(concat!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
         "<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\" ",
@@ -176,9 +178,18 @@ pub fn sitemap(lastmod: &str, extra: &[String]) -> String {
     }
     for e in extra {
         s.push_str(&format!(
-            "  <url><loc>{ORIGIN}{}</loc><lastmod>{lastmod}</lastmod></url>\n",
-            esc(e)
+            "  <url><loc>{}</loc><lastmod>{lastmod}</lastmod>",
+            esc(&e.url())
         ));
+        if let Some((en, es)) = e.alternates() {
+            for (code, url) in [("en", &en), ("es", &es), ("x-default", &en)] {
+                s.push_str(&format!(
+                    "<xhtml:link rel=\"alternate\" hreflang=\"{code}\" href=\"{}\"/>",
+                    esc(url)
+                ));
+            }
+        }
+        s.push_str("</url>\n");
     }
     s.push_str("</urlset>\n");
     s
@@ -230,12 +241,18 @@ mod tests {
 
     #[test]
     fn the_sitemap_lists_every_page_with_lastmod() {
-        let s = sitemap("2026-11-09", &["/press/index.html".into()]);
-        assert_eq!(s.matches("<url>").count(), Page::all().len() + 1);
-        assert_eq!(
-            s.matches("<lastmod>2026-11-09</lastmod>").count(),
-            Page::all().len() + 1
-        );
+        let extra = crate::static_pages::all(std::path::Path::new(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/assets"
+        )));
+        let s = sitemap("2026-11-09", &extra);
+        let n = Page::all().len() + extra.len();
+        assert_eq!(s.matches("<url>").count(), n);
+        assert_eq!(s.matches("<lastmod>2026-11-09</lastmod>").count(), n);
         assert!(s.contains("<loc>https://cantusdaw.com/es/instruments/unda/</loc>"));
+        assert!(s.contains("<loc>https://cantusdaw.com/manual/en/stems</loc>"));
+        assert!(s.contains("<loc>https://cantusdaw.com/press/</loc>"));
+        // A spelling that redirects is not an address to index.
+        assert!(!s.contains(".html"));
     }
 }

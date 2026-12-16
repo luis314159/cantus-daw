@@ -34,6 +34,9 @@ generated pages (EN/ES) in the site's look and writes them to `assets/manual/`; 
 copies it into `dist/manual/`. **The generated pages are committed** (the deploy workflow does not
 build the manual): run the script and commit `assets/manual/` whenever `docs/manual/` changes.
 Run it **before** `trunk build`: the press kit (`assets/press/`) and the 404 page use the `manual/manual.css` it copies.
+The pre-renderer then gives each of these pages its title, description, canonical address, `hreflang`
+and links without `.html`, and writes `dist/_redirects` (301) for every other spelling
+(`src/static_pages.rs`): one address per page, `/manual/en/` and `/manual/en/stems`.
 `tools/og.html` and `tools/logo.html` are the sources of `assets/og.png` (the share image)
 and `assets/press/cantus-logo-1024.png`; `tools/touch.html` and `tools/fav32.html` of
 `assets/apple-touch-icon.png` and `assets/favicon-32.png`. Re-render them with headless Edge or

@@ -35,7 +35,7 @@ pub fn href(l: Lang, path: &str) -> String {
 
 /// The manual in this language.
 pub fn manual(l: Lang) -> &'static str {
-    l.t("/manual/en/index.html", "/manual/es/index.html")
+    l.t("/manual/en/", "/manual/es/")
 }
 
 /// One chapter in the bar and the sheet: (label, what it holds, path).

@@ -39,6 +39,8 @@ mod session;
 mod shelf;
 mod sounds; // r37:library — the units' presets, heard
 mod spotlight; // r39:web-content — one instrument large, its presets heard (Mock 2)
+#[cfg(any(feature = "ssr", test))]
+mod static_pages; // the manual and the press kit: canonical addresses, redirects
 mod studio;
 mod theme;
 mod top;
