@@ -2651,6 +2651,31 @@ fn main() {
             }
         }
     }
+    // r50:desk — Schema 106: a pad on how strip 1's inputs are heard (the mixer's headphones).
+    if upto >= 106 {
+        use cantus_core::controller::*;
+        let mut pad = p
+            .controllers
+            .mappings
+            .iter()
+            .find(|m| matches!(m.target, MappingTarget::StripArm(_)))
+            .cloned()
+            .expect("schema 40's pad");
+        if let MappingTarget::StripArm(s) = pad.target {
+            pad.target = MappingTarget::StripMonitor(s);
+        }
+        pad.source.control = Control::Note(42);
+        pad.id = MappingId(
+            p.controllers
+                .mappings
+                .iter()
+                .map(|m| m.id.0)
+                .max()
+                .unwrap_or(0)
+                + 1,
+        );
+        p.controllers.mappings.push(pad);
+    }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")

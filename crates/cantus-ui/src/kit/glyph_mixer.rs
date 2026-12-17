@@ -19,6 +19,13 @@ use egui::{Color32, Pos2, Rect};
 
 #[path = "glyph_mixer_data.rs"]
 mod data;
+#[path = "glyph_monitor_data.rs"]
+mod monitor_data; // r50:desk
+
+/// Every drawing: the design's set, and Monitor's headphones.
+fn drawings() -> impl Iterator<Item = &'static (&'static str, u16, &'static str)> {
+    data::DRAWINGS.iter().chain(monitor_data::DRAWINGS)
+}
 
 /// A glyph of the set.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
@@ -46,10 +53,14 @@ pub enum MGlyph {
     Add,
     FoldOpen,
     FoldShut,
+    /// r50:desk — headphones: the strip's Monitor; its right half in the second ink when its
+    /// tracks differ.
+    Monitor,
+    MonitorMixed,
 }
 
 impl MGlyph {
-    pub const ALL: [MGlyph; 23] = [
+    pub const ALL: [MGlyph; 25] = [
         MGlyph::Phase,
         MGlyph::Swap,
         MGlyph::Mono,
@@ -73,6 +84,8 @@ impl MGlyph {
         MGlyph::Add,
         MGlyph::FoldOpen,
         MGlyph::FoldShut,
+        MGlyph::Monitor,
+        MGlyph::MonitorMixed,
     ];
 
     /// Its name in the design source.
@@ -101,6 +114,8 @@ impl MGlyph {
             MGlyph::Add => "add",
             MGlyph::FoldOpen => "foldOpen",
             MGlyph::FoldShut => "foldShut",
+            MGlyph::Monitor => "monitor",
+            MGlyph::MonitorMixed => "monitorMixed",
         }
     }
 }
@@ -108,8 +123,7 @@ impl MGlyph {
 /// The device sizes `g` is drawn at, ascending.
 pub fn sizes(g: MGlyph) -> impl Iterator<Item = u16> {
     let n = g.name();
-    data::DRAWINGS
-        .iter()
+    drawings()
         .filter(move |(name, _, _)| *name == n)
         .map(|(_, s, _)| *s)
 }
@@ -117,8 +131,7 @@ pub fn sizes(g: MGlyph) -> impl Iterator<Item = u16> {
 /// The drawing of `g` at `size` device pixels.
 pub fn drawing(g: MGlyph, size: u16) -> Option<&'static str> {
     let n = g.name();
-    data::DRAWINGS
-        .iter()
+    drawings()
         .find(|(name, s, _)| *name == n && *s == size)
         .map(|(_, _, svg)| *svg)
 }
@@ -155,6 +168,8 @@ pub enum Ink {
     Off,
     /// One colour for both inks (a glyph set in a state's own colour, as the snowflake).
     Solid(Color32),
+    /// r50:desk — each ink its own.
+    Pair(Color32, Color32),
 }
 
 /// The fourth ink: Slate's quietest (`#47515b` Night, `#a9b3bd` Paper), derived from the
@@ -175,6 +190,7 @@ pub fn inks(s: &Style, ink: Ink, well: Color32) -> Inks {
         Ink::On(c) => (c, mix(c, well, 0.45)),
         Ink::Off => (i4, i4),
         Ink::Solid(c) => (c, c),
+        Ink::Pair(a, z) => (a, z),
     };
     Inks {
         main: opaque(main),
@@ -251,6 +267,8 @@ mod tests {
             (MGlyph::Routing, &[16, 20, 24, 30]),
             (MGlyph::Lamp, &[10, 15]),
             (MGlyph::FoldOpen, &[8, 10, 12, 15]),
+            (MGlyph::Monitor, &[12, 14, 16, 18, 21, 24, 28]),
+            (MGlyph::MonitorMixed, &[12, 14, 16, 18, 21, 24, 28]),
         ];
         for (g, want) in spec {
             let have: Vec<u16> = sizes(*g).collect();

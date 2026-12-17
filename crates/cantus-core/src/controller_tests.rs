@@ -1182,6 +1182,50 @@ fn a_strips_effects_and_record_arm_set_and_read() {
     }
 }
 
+/// r50:desk — a strip's Monitor from a controller: thirds of its travel are No, Auto and Yes
+/// for every track with an input that feeds it, in one command; without one it is dormant.
+#[test]
+fn a_strips_monitor_sets_every_input_that_feeds_it() {
+    use crate::audio::{MonitorMode, TrackInput};
+    let mut p = project();
+    let s = p.tracks[0].strip.unwrap();
+    let target = MappingTarget::StripMonitor(s);
+    assert!(!target.exists(&p) && target.command(&p, 1.0, Ticks::ZERO).is_none());
+    let mut second = p.tracks[0].clone();
+    second.id = TrackId(9_001);
+    p.tracks.push(second);
+    for i in 0..2 {
+        p.tracks[i].input = Some(TrackInput::mono(i as u16));
+    }
+    assert!(target.exists(&p) && !target.is_switch());
+    assert_eq!(target.current_pos(&p, Ticks::ZERO), Some(0.5), "Auto");
+    for (pos, mode, reads) in [
+        (0.0, MonitorMode::Off, 0.0),
+        (0.3, MonitorMode::Off, 0.0),
+        (0.5, MonitorMode::Auto, 0.5),
+        (0.7, MonitorMode::On, 1.0),
+        (1.0, MonitorMode::On, 1.0),
+    ] {
+        if let Some(cmd) = target.command(&p, pos, Ticks::ZERO) {
+            cmd.apply(&mut p).unwrap();
+        }
+        for t in &p.tracks[..2] {
+            assert_eq!(t.input.as_ref().unwrap().monitor, mode, "{pos}");
+        }
+        assert_eq!(target.current_pos(&p, Ticks::ZERO), Some(reads));
+        assert!(
+            target.command(&p, pos, Ticks::ZERO).is_none(),
+            "nothing to change"
+        );
+    }
+    p.tracks[0].input.as_mut().unwrap().monitor = MonitorMode::Auto;
+    assert_eq!(
+        target.current_pos(&p, Ticks::ZERO),
+        Some(0.5),
+        "they differ"
+    );
+}
+
 /// Review 4, #2, #23, #54: an encoder on a choice whose From and To are narrowed (Style
 /// from its second to its fourth of nine) still moves one choice per detent, bent or not,
 /// and stops at the range's ends.

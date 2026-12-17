@@ -426,6 +426,8 @@ struct Lit {
 enum Glyph {
     Sign(MGlyph),
     Letter(&'static str),
+    /// r50:desk — the strip's headphones, and the green of *Auto*.
+    Heard(super::monitor::Heard, Color32),
 }
 
 /// A key on, whose state is a detail: the selection's tint, the glyph in ink 1.
@@ -461,26 +463,41 @@ fn keys<const N: usize>(
     let p = pass.pal;
     let boxed = !s.t.system.recessed();
     let (kw, kh, pitch) = match pass.mode() {
+        // r50:desk — M, S and the headphones within the body: 30 and 60 points.
+        WidthMode::Compact if N == 3 => (8.0, 16.0, 8.8),
+        WidthMode::Wide if N == 3 => (18.0, 18.0, 19.0),
         WidthMode::Compact => (13.0, 16.0, 14.0),
         WidthMode::Wide => (20.0, 18.0, 22.0),
         WidthMode::Xl => (24.0, 20.0, 28.0),
     };
     let n = N as f32;
     let share = r.width() / n;
+    // Where key `i` stands from the row's middle, how wide it is, and where its target ends.
+    // Compact's headphones are wider than a letter: M and S give them the room.
+    let place = |i: usize| match pass.mode() {
+        WidthMode::Compact if N == 3 => match i {
+            0 => (-11.0, kw, -6.6),
+            1 => (-2.2, kw, 2.2),
+            _ => (8.8, 12.4, r.width() * 0.5),
+        },
+        _ => (
+            (i as f32 - (n - 1.0) * 0.5) * pitch,
+            kw,
+            (i + 1) as f32 * share - r.width() * 0.5,
+        ),
+    };
+    let mut left = r.left();
     let mut out: [Option<egui::Response>; N] = std::array::from_fn(|_| None);
     for (i, sg) in segs.iter().enumerate() {
-        let cell = Rect::from_min_max(
-            pos2(r.left() + i as f32 * share, r.top()),
-            pos2(r.left() + (i + 1) as f32 * share, r.bottom()),
-        );
+        let (dx, kw, end) = place(i);
+        let end = r.center().x + end;
+        let cell = Rect::from_min_max(pos2(left, r.top()), pos2(end, r.bottom()));
+        left = end;
         let grow = ((20.0 - cell.height()) * 0.5).max(0.0);
         let hit = cell.expand2(vec2(0.0, grow));
         let resp = sense(ui, pass, hit, pid(c.id(), sg.part), Sense::click());
         let hot = resp.as_ref().is_some_and(|r| r.hovered());
-        let at = pos2(
-            r.center().x - 0.5 + (i as f32 - (n - 1.0) * 0.5) * pitch,
-            r.center().y,
-        );
+        let at = pos2(r.center().x - 0.5 + dx, r.center().y);
         let key = b.snap_rect(Rect::from_center_size(at, vec2(kw, kh)));
         let ink = match sg.on {
             Some(l) => {
@@ -515,11 +532,15 @@ fn keys<const N: usize>(
                     at.x,
                     at.y + 4.0,
                     Align2::CENTER_BOTTOM,
-                    kw,
+                    kw.max(12.0),
                     11.0,
                     W::Regular,
                     ink,
                 );
+            }
+            Glyph::Heard(h, lit) => {
+                let ground = sg.on.map_or(p.surface, |l| l.fill);
+                super::monitor::paint(b, s, pass.mode(), at, h, ink, lit, ground);
             }
             Glyph::Sign(g) => {
                 let ground = sg.on.map_or(p.surface, |l| l.fill);
@@ -1116,7 +1137,25 @@ pub(super) fn msr(
         face: Glyph::Letter("S"),
         on: c.sn.soloed.then(|| lit(desk.badge_solo, desk.badge_ink)),
     };
-    let [mr, sr] = keys(ui, b, pass, c, r, [m, so], silenced && !c.sn.muted);
+    // r50:desk — the headphones of Monitor, only where a track with an audio input plays.
+    let heard = v.desk.heard.get(c.sn.index).copied().flatten();
+    let ghost = silenced && !c.sn.muted;
+    let [mr, sr] = match heard {
+        Some(h) => {
+            let always = h == super::monitor::Heard::All(cantus_core::MonitorMode::On);
+            let ph = Seg {
+                part: Part::Monitor,
+                face: Glyph::Heard(h, desk.badge_solo),
+                on: always.then(|| lit(desk.badge_solo, desk.badge_ink)),
+            };
+            let [mr, sr, pr] = keys(ui, b, pass, c, r, [m, so, ph], ghost);
+            if let Some(pr) = pr {
+                monitor_key(v, app, ui, pass, sid, h, pr);
+            }
+            [mr, sr]
+        }
+        None => keys(ui, b, pass, c, r, [m, so], ghost),
+    };
     let ctx = ui.ctx().clone();
     for (k, resp) in [(0, mr), (1, sr)] {
         let Some(resp) = resp else { continue };
@@ -1147,6 +1186,50 @@ pub(super) fn msr(
                 soloed: !c.sn.soloed,
             });
         }
+    }
+}
+
+/// r50:desk — the headphones' gestures: a click goes No → Auto → Yes, a right click opens the
+/// menu that names them; learnt from a controller as M and S are.
+fn monitor_key(
+    v: &mut MixerView,
+    app: &mut CantusApp,
+    ui: &mut Ui,
+    pass: &Pass,
+    sid: StripId,
+    heard: super::monitor::Heard,
+    resp: egui::Response,
+) {
+    let target = cantus_core::controller::MappingTarget::StripMonitor(sid);
+    crate::controllers::learn_spot_in(app, ui, resp.rect, pass.clip, target);
+    resp.widget_info(|| {
+        let words = super::monitor::tip(app.project(), sid);
+        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, words)
+    });
+    let words = if resp.hovered() {
+        super::monitor::tip(app.project(), sid)
+    } else {
+        String::new()
+    };
+    if resp.hovered() {
+        hint::set_text(
+            ui.ctx(),
+            &words,
+            "",
+            Caps {
+                menu: true,
+                ..Caps::NONE
+            },
+        );
+    }
+    let resp = resp.on_hover_text(words);
+    if resp.secondary_clicked() {
+        let at = resp
+            .interact_pointer_pos()
+            .unwrap_or(resp.rect.left_bottom());
+        v.popups.open(super::menu::Menu::Monitor(sid), at);
+    } else if resp.clicked() {
+        super::monitor::set(app, sid, heard.next());
     }
 }
 
