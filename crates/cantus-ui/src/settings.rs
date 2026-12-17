@@ -565,18 +565,30 @@ impl Settings {
     /// half file read back as unreadable is every setting at its default (round 42: a look
     /// choice found at its default after a restart, on the macOS runner).
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        }
         let text = older_releases::text(self, older_releases::SETTINGS) // r48:desk
             .map_err(|e| e.to_string())?;
-        let tmp = path.with_extension(format!("json.{}.tmp", std::process::id()));
-        std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
-        std::fs::rename(&tmp, path).map_err(|e| {
-            let _ = std::fs::remove_file(&tmp);
-            e.to_string()
-        })
+        write_whole(path, &text)
     }
+}
+
+/// `text` into `path` whole, its folder made if missing: a file beside it, renamed over the old
+/// one. Whoever reads it meanwhile — a second Cantus starting — and a crash in the middle find
+/// the old file or the new one, never an empty one.
+pub(crate) fn write_whole(path: &Path, text: &str) -> Result<(), String> {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(0);
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let mut tmp = path.as_os_str().to_owned();
+    let n = NEXT.fetch_add(1, Ordering::Relaxed);
+    tmp.push(format!(".{}-{n}.tmp", std::process::id()));
+    let tmp = PathBuf::from(tmp);
+    let written = std::fs::write(&tmp, text).and_then(|()| std::fs::rename(&tmp, path));
+    written.map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })
 }
 
 /// Where the settings live, next to the theme, the layouts and the keymap.

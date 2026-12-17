@@ -460,9 +460,13 @@ fn when_nothing_works_the_card_says_what_to_do_and_it_opens_by_itself_later() {
         &seen,
         "Cantus opens it by itself as soon as it answers."
     ));
+    // The pretend scan has an ASIO driver on every system; only Windows's card offers one.
+    let card: Vec<String> = r.frames(1).into_iter().map(|(t, _)| t).collect();
+    assert!(some(&card, "Check the USB cable"));
     assert_eq!(
-        some(&seen, "ASIO"),
-        cfg!(windows) && some(&seen, "UMC ASIO")
+        some(&card, "Try another driver"),
+        cfg!(windows),
+        "{card:#?}"
     );
     let ways = r.world.borrow().opened.len();
     assert_eq!(r.world.borrow().asked, 1, "asked once every way had failed");
