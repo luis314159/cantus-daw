@@ -90,7 +90,7 @@ impl Processor {
             None => self.let_go(slot),
             Some(notes) => {
                 let mut ears = self.ears(slot);
-                for &(tag, pitch) in notes {
+                for (tag, pitch) in notes {
                     let mut m = crate::notefx::Msg::on(pitch, 0, tag);
                     m.on = false;
                     if let Some(mut s) = nodes.track(slot) {
@@ -103,7 +103,7 @@ impl Processor {
             }
         }
         let mut ears = self.ears_played(slot);
-        for &(c, _) in taken.controls() {
+        for (c, _) in taken.controls() {
             let Some((kind, _)) = super::track_controls::lane_played(c, 0.0) else {
                 continue;
             };
@@ -146,7 +146,7 @@ impl Processor {
             else {
                 continue;
             };
-            for &(c, v) in taken.controls() {
+            for (c, v) in taken.controls() {
                 let Some((kind, value)) = super::track_controls::lane_played(c, v) else {
                     continue;
                 };

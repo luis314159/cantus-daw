@@ -216,24 +216,29 @@ const HELD: usize = 32;
 
 /// What a follower holds of what it took: the notes sounding and where each controller is —
 /// what it lets go of when it takes them no more (their ends will not come), and what a take
-/// that begins now begins with.
+/// that begins now begins with. Every track slot has one, so its parts stand side by side:
+/// in pairs the padding was two fifths of it (ADR 0107).
 #[derive(Copy, Clone, Debug)]
 pub(crate) struct Taken {
-    notes: [(u64, u8); HELD],
+    tags: [u64; HELD],
+    pitches: [u8; HELD],
     held: u8,
     /// More notes than it remembers: everything is let go of then.
     over: bool,
-    controls: [(Controller, f32); HELD],
+    controls: [Controller; HELD],
+    values: [f32; HELD],
     moved: u8,
 }
 
 impl Default for Taken {
     fn default() -> Self {
         Taken {
-            notes: [(0, 0); HELD],
+            tags: [0; HELD],
+            pitches: [0; HELD],
             held: 0,
             over: false,
-            controls: [(Controller::PitchBend, 0.0); HELD],
+            controls: [Controller::PitchBend; HELD],
+            values: [0.0; HELD],
             moved: 0,
         }
     }
@@ -244,15 +249,16 @@ impl Taken {
     pub(crate) fn note(&mut self, m: &Msg) {
         let n = self.held as usize;
         if m.on {
-            match self.notes.get_mut(n) {
-                Some(place) => {
-                    *place = (m.tag, m.pitch);
-                    self.held += 1;
-                }
-                None => self.over = true,
+            if n < HELD {
+                (self.tags[n], self.pitches[n]) = (m.tag, m.pitch);
+                self.held += 1;
+            } else {
+                self.over = true;
             }
-        } else if let Some(i) = self.notes[..n].iter().position(|x| *x == (m.tag, m.pitch)) {
-            self.notes[i] = self.notes[n - 1];
+        } else if let Some(i) =
+            (0..n).find(|i| (self.tags[*i], self.pitches[*i]) == (m.tag, m.pitch))
+        {
+            (self.tags[i], self.pitches[i]) = (self.tags[n - 1], self.pitches[n - 1]);
             self.held -= 1;
         }
     }
@@ -260,22 +266,22 @@ impl Taken {
     #[inline]
     pub(crate) fn control(&mut self, c: Controller, v: f32) {
         let n = self.moved as usize;
-        if let Some(x) = self.controls[..n].iter_mut().find(|x| x.0 == c) {
-            x.1 = v;
-        } else if let Some(place) = self.controls.get_mut(n) {
-            *place = (c, v);
+        if let Some(i) = self.controls[..n].iter().position(|x| *x == c) {
+            self.values[i] = v;
+        } else if n < HELD {
+            (self.controls[n], self.values[n]) = (c, v);
             self.moved += 1;
         }
     }
 
     /// The notes sounding, `(tag, pitch)`; `None` when there were more than it remembers.
-    pub(crate) fn notes(&self) -> Option<&[(u64, u8)]> {
-        (!self.over).then(|| &self.notes[..self.held as usize])
+    pub(crate) fn notes(&self) -> Option<impl ExactSizeIterator<Item = (u64, u8)> + '_> {
+        (!self.over).then(|| (0..self.held as usize).map(|i| (self.tags[i], self.pitches[i])))
     }
 
     /// Where each controller it was given is.
-    pub(crate) fn controls(&self) -> &[(Controller, f32)] {
-        &self.controls[..self.moved as usize]
+    pub(crate) fn controls(&self) -> impl ExactSizeIterator<Item = (Controller, f32)> + '_ {
+        (0..self.moved as usize).map(|i| (self.controls[i], self.values[i]))
     }
 
     /// Every note was let go of.
@@ -342,15 +348,19 @@ mod tests {
         }
         t.note(&m(false, 3));
         assert_eq!(t.notes().map(|n| n.len()), Some(HELD - 1));
-        assert!(t.notes().unwrap().iter().all(|n| n.0 != 3));
+        assert!(t.notes().unwrap().all(|n| n.0 != 3));
         t.note(&m(true, 100));
         t.note(&m(true, 101));
         assert!(t.notes().is_none(), "one too many");
         t.quiet();
-        assert_eq!(t.notes(), Some(&[][..]));
+        assert_eq!(t.notes().map(|n| n.len()), Some(0));
         t.control(Controller::PitchBend, 1.0);
         t.control(Controller::PitchBend, 0.5);
-        assert_eq!(t.controls(), &[(Controller::PitchBend, 0.5)]);
+        let controls: Vec<_> = t.controls().collect();
+        assert_eq!(controls, [(Controller::PitchBend, 0.5)]);
+        // Each of the 256 slots has one, whether it follows or not (ADR 0107).
+        let size = std::mem::size_of::<Taken>();
+        assert!(size <= 496, "what a follower holds is {size} B");
     }
 
     #[test]

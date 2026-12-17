@@ -274,6 +274,7 @@ fn ci_runs_for_code_and_for_what_tests_read_but_not_for_documents_alone() {
         "docs/manual/img/mixer.png",
         "THIRD-PARTY-NOTICES.md",
         "PRIVACY.md",
+        "COMMUNITY.md",
         "web/src/top.rs",
         "web/build.rs",
         "web/site_version.rs",

@@ -1505,6 +1505,10 @@ lags, bass formant) cheaper **without moving a sample** (the c16/DSP 10 pins hol
     whole-window frame — trace the driver's (vsync?) and redraw only what changed.
   - **The last 1–2 % at rest**: the audio callback's per-pass work for a resting desk (the
     rest checks, tracks, automation, meters) and the open input stream.
+- **Round 50: the engine's own start has grown back 0.85 MB** since ADR 0107 (8.0 → 8.85 MB on
+  beta.24, `memory_e2e`; its bound let it through until this round's 0.13 MB). Map it by size
+  against round 39's (`what_the_parts_hold --nocapture`) and give back what an empty song does
+  not use; the largest single blocks are 1 MB, the 256 track slots (0.9 MB) and 68 of 32 KB.
 
 **Proof — a benchmark that keeps us honest**
 - A reproducible **DAWbench-style suite** (DSP: N instances of a reference effect chain;
