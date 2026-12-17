@@ -312,8 +312,8 @@ static NOTE_PORTS_EXT: clap_plugin_note_ports = clap_plugin_note_ports {
     get: Some(note_ports_get),
 };
 
-unsafe extern "C" fn note_ports_count(_p: *const clap_plugin, is_input: bool) -> u32 {
-    u32::from(is_input)
+unsafe extern "C" fn note_ports_count(_p: *const clap_plugin, _is_input: bool) -> u32 {
+    1
 }
 
 unsafe extern "C" fn note_ports_get(
@@ -322,14 +322,14 @@ unsafe extern "C" fn note_ports_get(
     is_input: bool,
     out: *mut clap_note_port_info,
 ) -> bool {
-    if !is_input || index != 0 {
+    if index != 0 {
         return false;
     }
     let info = &mut *out;
-    info.id = 0;
+    info.id = u32::from(!is_input);
     info.supported_dialects = CLAP_NOTE_DIALECT_CLAP | CLAP_NOTE_DIALECT_MIDI;
     info.preferred_dialect = CLAP_NOTE_DIALECT_CLAP;
-    name_bytes(&mut info.name, "Notes");
+    name_bytes(&mut info.name, if is_input { "Notes" } else { "Fifths" });
     true
 }
 

@@ -18,10 +18,12 @@
 //! which is what makes the fewer, longer calls exact.
 //!
 //! Where the code is: [`plan`] (compiled on the UI thread, sent with the snapshot),
-//! [`gather`] (the canonical sums), [`notes`] (track outboxes for notes into effects); the
+//! [`gather`] (the canonical sums), [`notes`] (track outboxes for notes into effects), [`feed`]
+//! (a track's notes into another track, ADR 0191); the
 //! nodes themselves are children of the processor, whose state they own today —
 //! `track.rs`, `strip.rs`, `master.rs` in this folder.
 
+pub(crate) mod feed;
 pub mod gather;
 pub(crate) mod notes;
 pub mod plan;

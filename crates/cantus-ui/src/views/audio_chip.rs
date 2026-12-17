@@ -45,6 +45,9 @@ impl Health {
 
 /// The lamp's state now. Reads atomics and counters; allocates nothing.
 pub fn health(app: &CantusApp) -> Health {
+    if app.audio_setup.recover.closed().is_some() {
+        return Health::Stalled; // r50:desk — being brought back (ADR 0192)
+    }
     let now = Instant::now();
     let (live, state, input_bad) = match &app.audio_setup.demo {
         Some(d) => (d.live, d.device_state(), d.input_error.is_some()),
@@ -108,8 +111,20 @@ thread_local! {
 
 /// The numbers the chip prints, without allocating unless they changed.
 fn refresh(app: &CantusApp, ctx: &egui::Context, s: &Style) {
-    let (live, device, driver, rate, block, rt, state) = match &app.audio_setup.demo {
-        Some(d) => (
+    use cantus_engine::DeviceState as S;
+    // r50:desk — closed while it is brought back: the device that stopped, by its name.
+    let closed = app.audio_setup.recover.closed().map(|r| &r.facts);
+    let (live, device, driver, rate, block, rt, state) = match (&app.audio_setup.demo, closed) {
+        (_, Some(f)) => (
+            true,
+            f.device.as_str(),
+            f.driver.as_str(),
+            f.ran_rate as f64,
+            f.ran_buffer,
+            0,
+            S::Stalled,
+        ),
+        (Some(d), _) => (
             d.live,
             d.device.as_str(),
             d.driver.as_str(),
@@ -118,7 +133,7 @@ fn refresh(app: &CantusApp, ctx: &egui::Context, s: &Style) {
             d.latency.round_trip(),
             d.device_state(),
         ),
-        None => {
+        (None, _) => {
             let e = &app.engine;
             // What the driver runs, read back (an ASIO driver may dictate it).
             let block = e
@@ -139,7 +154,6 @@ fn refresh(app: &CantusApp, ctx: &egui::Context, s: &Style) {
             )
         }
     };
-    use cantus_engine::DeviceState as S;
     let lost = state == S::Lost || app.audio_setup.plug.lost.is_some();
     let stalled = !lost && matches!(state, S::Stalled | S::RestartRequested);
     // Low-latency monitoring (round 29, ADR 0064 §4): what is monitored, round trip.

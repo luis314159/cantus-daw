@@ -16,8 +16,8 @@ use vst3::Steinberg::Vst::ParameterInfo_::ParameterFlags_::{
 use vst3::Steinberg::Vst::SymbolicSampleSizes_::kSample32;
 use vst3::Steinberg::Vst::{
     BusDirection, BusInfo, Event, IAudioProcessor, IAudioProcessorTrait, IComponent,
-    IComponentHandler, IComponentTrait, IEditController, IEditControllerTrait, IEventListTrait,
-    IParamValueQueueTrait, IParameterChangesTrait, IProcessContextRequirements,
+    IComponentHandler, IComponentTrait, IEditController, IEditControllerTrait, IEventList,
+    IEventListTrait, IParamValueQueueTrait, IParameterChangesTrait, IProcessContextRequirements,
     IProcessContextRequirementsTrait, IoMode, MediaType, ParameterInfo, ProcessData, ProcessSetup,
     RoutingInfo, SpeakerArr, SpeakerArrangement, String128, TChar,
 };
@@ -92,6 +92,25 @@ impl Class for Pulse {
     );
 }
 
+/// r50:notes — a note's start or end, sent out a fifth higher on its sample (ADR 0191).
+unsafe fn fifth(e: &Event, out: &ComRef<IEventList>) {
+    let mut e = *e;
+    let on = u32::from(e.r#type) == kNoteOnEvent as u32;
+    if !on && u32::from(e.r#type) != kNoteOffEvent as u32 {
+        return;
+    }
+    // SAFETY: the union's member is the one the event's type names.
+    let pitch = if on {
+        &mut e.__field0.noteOn.pitch
+    } else {
+        &mut e.__field0.noteOff.pitch
+    };
+    if *pitch <= 120 {
+        *pitch += 7;
+        out.addEvent(&mut e);
+    }
+}
+
 impl IPluginBaseTrait for Pulse {
     unsafe fn initialize(&self, _context: *mut FUnknown) -> tresult {
         kResultOk
@@ -113,8 +132,9 @@ impl IComponentTrait for Pulse {
 
     unsafe fn getBusCount(&self, media: MediaType, dir: BusDirection) -> i32 {
         let audio_out = media == kAudio as i32 && dir == kOutput as i32;
-        let event_in = media == kEvent as i32 && dir == kInput as i32;
-        i32::from(audio_out || event_in)
+        // r50:notes — and an event output: what it is sent, a fifth higher (ADR 0191).
+        let events = media == kEvent as i32;
+        i32::from(audio_out || events)
     }
 
     unsafe fn getBusInfo(
@@ -134,6 +154,9 @@ impl IComponentTrait for Pulse {
         } else if media == kEvent as i32 && dir == kInput as i32 {
             bus.channelCount = 16;
             copy_wstring("Notes", &mut bus.name);
+        } else if media == kEvent as i32 && dir == kOutput as i32 {
+            bus.channelCount = 16;
+            copy_wstring("Fifths", &mut bus.name);
         } else {
             return kInvalidArgument;
         }
@@ -285,6 +308,7 @@ impl IAudioProcessorTrait for Pulse {
         let Some(events) = ComRef::from_raw(data.inputEvents) else {
             return kResultOk;
         };
+        let fifths = ComRef::from_raw(data.outputEvents);
         for i in 0..events.getEventCount() {
             // SAFETY: plain data, filled by `getEvent`.
             let mut e: Event = std::mem::zeroed();
@@ -292,6 +316,9 @@ impl IAudioProcessorTrait for Pulse {
                 continue;
             }
             let at = (e.sampleOffset.max(0) as usize).min(n - 1);
+            if let Some(out) = fifths {
+                fifth(&e, &out);
+            }
             match u32::from(e.r#type) {
                 t if t == kNoteOnEvent as u32 => left[at] += e.__field0.noteOn.velocity,
                 t if t == kNoteOffEvent as u32 => left[at] -= e.__field0.noteOff.velocity,

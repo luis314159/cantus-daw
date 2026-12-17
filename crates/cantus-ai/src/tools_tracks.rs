@@ -6,6 +6,7 @@ use super::args::{self, plan, s_id, InstrumentChoice, Res, A};
 use super::json::{firmus_key, snake};
 use super::words;
 use crate::tool::{EditPlan, Said, ToolCx, ToolError};
+use cantus_core::notes_from::{NoteTap, NotesFrom};
 use cantus_core::pads::{KitField, PadField};
 use cantus_core::{
     Color, Command, FirmusParam, InstrumentParam, InstrumentSpec, NativeSpec, Project,
@@ -143,6 +144,9 @@ pub fn set_track_schema() -> Value {
             "strip_id": args::s_strip("Route the track into this strip (\"master\": straight to the master, with no inserts)"),
             "icon": {"type": ["string", "null"], "pattern": "^[a-z0-9-]{1,48}$", "description": "The icon of the user's choice before the track's name, by its id in the track icon library (\"kick\", \"mic\", \"eguitar\", \"treble-clef\"…), or null for none."},
             "sidechain_strip_id": {"type": ["integer", "null"], "minimum": 1, "description": "The strip whose sound (after its fader) the track's instrument hears as its input, a sidechain: Fides's input exciter plays it (exc.type input). Only an instrument that takes an input (fides); never a VCA, the master, the strip the track plays into or one that reaches it (a loop). null: none (the input exciter is silent)."},
+            "notes_from_track_id": {"type": ["integer", "null"], "minimum": 1, "description": "Play another track's notes with this track's instrument (a layer): the notes of that track join its own, live, recorded or written. The other track keeps playing, and still gives its notes while it is muted. null: its own notes only. Never an audio track, nor one that takes this track's notes (a loop)."},
+            "notes_from_tap": {"type": "string", "enum": TAPS, "description": "Where along the other track the notes are taken: written (before its note effects), played (after them: an arpeggio's steps; the default), generated (what its hosted plug-in makes; only a track with a plug-in instrument)."},
+            "notes_from_transpose": {"type": "integer", "minimum": -48, "maximum": 48, "description": "Semitones added to the notes taken from the other track."},
             "input": {"type": ["integer", "string", "null"], "description": "The audio input of the strip the track plays through, as set_strip_input sets it (the same undo step as the rest): an index from get_strip_inputs, a name as listed (\"Mic/Line 1\", \"In 1-2\", \"1-2\"), or \"none\". A strip with no audio track gets one there (armed), as the input well does. Not with strip_id (route first)."},
             "share": {"type": "boolean", "default": false, "description": "With input: take an input another strip already records too."},
             "offset_ms": {"type": "number", "minimum": -100, "maximum": 100, "description": "The own time offset of the strip the track plays through, -100 to +100 ms, as set_strip_input sets it; 0 clears it."}
@@ -227,6 +231,9 @@ pub fn set_track(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         done.insert("sidechain_strip_id".into(), json!(source.map(|s| s.0)));
         cmds.push(Command::SetTrackSidechain { track: id, source });
     }
+    if let Some(from) = notes_from(p, t, a, &mut done)? {
+        cmds.push(Command::SetTrackNotesFrom { track: id, from });
+    }
     // r47:inserts — the input and offset of the track's strip, planned by the host as
     // set_strip_input plans them (ADR 0181 §5), in this call's undo step.
     let name = args::clean(&t.name);
@@ -273,6 +280,84 @@ pub fn set_track(cx: &mut ToolCx<'_>, a: &Value) -> Res<EditPlan> {
         said,
         Value::Object(done),
     ))
+}
+
+/// r50:notes — the words of `notes_from_tap` (ADR 0191).
+const TAPS: [&str; 3] = ["written", "played", "generated"];
+
+/// The word of a tap.
+pub fn tap_word(tap: NoteTap) -> &'static str {
+    match tap {
+        NoteTap::Written => TAPS[0],
+        NoteTap::Played => TAPS[1],
+        NoteTap::Generated => TAPS[2],
+    }
+}
+
+/// r50:notes — whose notes `t` takes, as the call changes it (ADR 0191); `None` when it says
+/// nothing of it. Refused as the command refuses it, in words an agent can act on.
+fn notes_from(
+    p: &Project,
+    t: &cantus_core::Track,
+    a: A<'_>,
+    done: &mut Map<String, Value>,
+) -> Res<Option<Option<NotesFrom>>> {
+    const K: &str = "notes_from_track_id";
+    let tap = a.opt_choice("notes_from_tap", &TAPS)?;
+    let transpose = a.opt_in("notes_from_transpose", -48.0, 48.0)?;
+    let asked = a.0.get(K).is_some();
+    if !asked && tap.is_none() && transpose.is_none() {
+        return Ok(None);
+    }
+    let source = if asked {
+        a.opt_u64(K)?.map(TrackId)
+    } else {
+        t.notes_from.map(|f| f.track)
+    };
+    let Some(source) = source else {
+        if tap.is_some() || transpose.is_some() {
+            return Err(ToolError::bad(
+                K,
+                "this track takes no other's notes: give the track to take them from",
+            ));
+        }
+        done.insert(K.into(), Value::Null);
+        return Ok(Some(None));
+    };
+    let s = p
+        .track(source)
+        .ok_or_else(|| ToolError::NotFound(format!("track {}", source.0)))?;
+    if s.is_audio() {
+        return Err(ToolError::bad(K, "that is an audio track: it has no notes"));
+    }
+    if !p.can_take_notes(t.id, source) {
+        return Err(ToolError::bad(
+            K,
+            "a loop: that track is this one, takes its notes, or waits for a strip this one plays into",
+        ));
+    }
+    let was = t.notes_from.unwrap_or(NotesFrom::of(source));
+    let tap = match tap {
+        Some("written") => NoteTap::Written,
+        Some("generated") if s.instrument.external().is_none() => {
+            return Err(ToolError::bad(
+                "notes_from_tap",
+                "generated takes a track whose instrument is a hosted plug-in",
+            ));
+        }
+        Some("generated") => NoteTap::Generated,
+        Some(_) => NoteTap::Played,
+        None => was.tap,
+    };
+    let from = NotesFrom {
+        track: source,
+        tap,
+        transpose: transpose.map_or(was.transpose, |x| x.round() as i8),
+    };
+    done.insert(K.into(), json!(source.0));
+    done.insert("notes_from_tap".into(), json!(tap_word(tap)));
+    done.insert("notes_from_transpose".into(), json!(from.transpose));
+    Ok(Some(Some(from)))
 }
 
 /// r41:key-wiring — `src` as `t`'s sidechain, or why `SetTrackSidechain` would refuse it:

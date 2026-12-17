@@ -76,9 +76,32 @@ pub fn live_on_umc() -> Live {
         state: cantus_engine::DeviceState::Running,
         asked_buffer: None,
         rate_refused: None,
+        own_rate: Some(48_000),
+        buffer_range: None,
         dropouts: 0,
         input_error: None,
         open_error: None,
+    }
+}
+
+/// The demo's device plays again, opened as `audio` says (`recover_run`).
+pub fn came_back(app: &mut CantusApp, audio: &AudioSettings) {
+    let Some(d) = app.audio_setup.demo.as_mut() else {
+        return;
+    };
+    d.live = true;
+    d.lost = false;
+    d.stalled = false;
+    d.state = cantus_engine::DeviceState::Running;
+    d.driver = audio.driver.clone().unwrap_or_else(|| "WASAPI".into());
+    if let Some(name) = &audio.device {
+        d.device = name.clone();
+    }
+    if let Some(b) = audio.buffer_frames {
+        d.block = b;
+    }
+    if let Some(r) = audio.sample_rate {
+        d.rate = r as f64;
     }
 }
 

@@ -354,6 +354,9 @@ pub enum MappingTarget {
     /// A strip's record arm: every track with an input that feeds it (the mixer's record
     /// dot, FL's mixer arm).
     StripArm(StripId),
+    /// r50:desk — how a strip's inputs are heard, over No, Auto and Yes: every track with an
+    /// input that feeds it (the mixer's headphones; schema 106).
+    StripMonitor(StripId),
     /// An insert's own dry/wet.
     EffectMix(EffectId),
     /// The tempo where the playhead is (ADR 0060 §2: the song's tempo, or the governing
@@ -415,6 +418,26 @@ pub fn quantize_at(pos: f32) -> Quantize {
     let n = SESSION_QUANTIZE.len() - 1;
     let i = (pos.clamp(0.0, 1.0) * n as f32).round() as usize;
     SESSION_QUANTIZE[i.min(n)]
+}
+
+/// Where a monitor mode sits on a controller's travel: No, Auto, Yes.
+fn monitor_pos(m: crate::audio::MonitorMode) -> f32 {
+    use crate::audio::MonitorMode::{Auto, Off, On};
+    match m {
+        Off => 0.0,
+        Auto => 0.5,
+        On => 1.0,
+    }
+}
+
+/// The monitor mode at `pos` (0…1) of a controller's travel: a third of it each.
+fn monitor_at(pos: f32) -> crate::audio::MonitorMode {
+    use crate::audio::MonitorMode::{Auto, Off, On};
+    match pos * 3.0 {
+        p if p < 1.0 => Off,
+        p if p < 2.0 => Auto,
+        _ => On,
+    }
 }
 
 /// What the interface knows when a relative target is resolved.
@@ -556,7 +579,7 @@ impl MappingTarget {
             MappingTarget::StripFx(s) => s.is_master() || project.strip(*s).is_some(),
             // A record arm with no track to arm (none with an input feeds the strip) is
             // nothing to drive: dormant, its control free (review 4, #6).
-            MappingTarget::StripArm(s) => {
+            MappingTarget::StripArm(s) | MappingTarget::StripMonitor(s) => {
                 project.strip(*s).is_some() && Self::armable(project, *s).next().is_some()
             }
             // A slot is there while its track and its scene are (empty or not: an empty
@@ -634,6 +657,11 @@ impl MappingTarget {
                 }
                 any.then(|| on(all))
             }
+            // Tracks that differ read as the quietest of them: a press that flips opens all.
+            MappingTarget::StripMonitor(s) => Self::armable(project, *s)
+                .filter_map(|t| t.input.as_ref())
+                .map(|i| monitor_pos(i.monitor))
+                .reduce(f32::min),
             MappingTarget::Tempo => {
                 // What the command writes (ADR 0060 §2): the governing point's own tempo,
                 // not the tempo a ramp has reached at the playhead (review 1, #1).
@@ -728,6 +756,26 @@ impl MappingTarget {
                 }
                 Command::Batch {
                     label_key: "cmd.set_track_armed".into(),
+                    commands,
+                }
+            }
+            MappingTarget::StripMonitor(s) => {
+                let mode = monitor_at(pos);
+                let commands: Vec<Command> = Self::armable(project, *s)
+                    .filter_map(|t| {
+                        let mut input = t.input.clone().filter(|i| i.monitor != mode)?;
+                        input.monitor = mode;
+                        Some(Command::SetTrackInput {
+                            id: t.id,
+                            input: Some(input),
+                        })
+                    })
+                    .collect();
+                if commands.is_empty() {
+                    return None;
+                }
+                Command::Batch {
+                    label_key: "cmd.set_strip_monitor".into(),
                     commands,
                 }
             }

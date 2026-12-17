@@ -60,6 +60,54 @@ pub struct PassPlan {
     pub controls: Vec<crate::recording::RecordedControl>,
     /// Recording into a session slot (ADR 0076 §8): the pass is the slot's.
     pub slot: Option<cantus_core::session::SlotRef>,
+    /// r50:notes — what each armed track received from the one whose notes it takes
+    /// (ADR 0191): its take's, and no other's.
+    pub received: Vec<Received>,
+    /// The armed tracks the keyboard reaches through another: what they received holds the
+    /// keys' notes already.
+    pub keys_elsewhere: Vec<TrackId>,
+}
+
+/// What an armed track received from the track whose notes it takes, as it played it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Received {
+    pub track: TrackId,
+    /// What the song played: its clips, and what note effects and plug-ins make of them.
+    pub notes: Vec<RecordedNote>,
+    /// What the keyboard played into the source.
+    pub keys: Vec<RecordedNote>,
+    pub controls: Vec<RecordedControl>,
+}
+
+impl Received {
+    pub fn new(track: TrackId) -> Self {
+        Received {
+            track,
+            notes: Vec::new(),
+            keys: Vec::new(),
+            controls: Vec::new(),
+        }
+    }
+
+    /// Notes as a [`crate::recording::Receiver`] gives them.
+    pub fn take(&mut self, notes: Vec<crate::recording::ReceivedNote>) {
+        for (n, live) in notes {
+            if live {
+                self.keys.push(n);
+            } else {
+                self.notes.push(n);
+            }
+        }
+    }
+
+    /// The recording stopped at `at`, heard in lap `last`: what was played ahead of that, the
+    /// output's latency early, was never heard.
+    pub fn heard_until(&mut self, at: Ticks, last: u32) {
+        let heard = |pass: u32, tick: Ticks| pass < last || (pass == last && tick < at);
+        self.notes.retain(|n| heard(n.pass, n.start));
+        self.keys.retain(|n| heard(n.pass, n.start));
+        self.controls.retain(|c| heard(c.pass, c.tick));
+    }
 }
 
 impl PassPlan {
@@ -79,7 +127,88 @@ impl PassPlan {
             take_word: "Take".into(),
             controls: Vec::new(),
             slot: None,
+            received: Vec::new(),
+            keys_elsewhere: Vec::new(),
         }
+    }
+
+    fn received_by(&self, track: TrackId) -> Option<&Received> {
+        self.received.iter().find(|r| r.track == track)
+    }
+
+    /// The notes `track`'s take is made of: the ones `played` — but those it heard from
+    /// another — and the ones it received; of the song's, the ones `keep` says.
+    pub fn notes_of<'a>(
+        &'a self,
+        track: TrackId,
+        played: &'a [RecordedNote],
+        keep: &dyn Fn(&RecordedNote) -> bool,
+    ) -> std::borrow::Cow<'a, [RecordedNote]> {
+        let played = if self.keys_elsewhere.contains(&track) {
+            &[]
+        } else {
+            played
+        };
+        match self.received_by(track) {
+            // A key played into its source since the pass began (another track was selected)
+            // is in both: the moment it was heard says so, whatever pitch it took here.
+            Some(r) if !(r.notes.is_empty() && r.keys.is_empty()) => (played.iter())
+                .filter(|n| {
+                    let same = |k: &RecordedNote| {
+                        (k.pass, k.start, k.velocity) == (n.pass, n.start, n.velocity)
+                    };
+                    !r.keys.iter().any(same)
+                })
+                .chain(&r.keys)
+                .chain(r.notes.iter().filter(|n| keep(n)))
+                .cloned()
+                .collect(),
+            _ => played.into(),
+        }
+    }
+
+    /// Its controllers: the ones played, and the ones it received (those `keep` says, by pass
+    /// and tick); with a punch, each as it was when the punch began.
+    fn controls_of(
+        &self,
+        track: TrackId,
+        keep: &dyn Fn(u32, Ticks) -> bool,
+    ) -> std::borrow::Cow<'_, [RecordedControl]> {
+        let r = match self.received_by(track) {
+            Some(r) if !r.controls.is_empty() => r,
+            _ => return self.controls.as_slice().into(),
+        };
+        let received = r.controls.iter().filter(|c| keep(c.pass, c.tick));
+        let mut all = self.controls.clone();
+        for c in received {
+            let mut c = *c;
+            if let Some((a, _)) = self.punch.filter(|p| c.tick < p.0) {
+                c.tick = a;
+                // The last one before it is the one in force.
+                all.retain(|o| !(o.tick == a && o.kind == c.kind && o.pass == c.pass));
+            }
+            all.push(c);
+        }
+        all.into()
+    }
+
+    /// Once round the song: merged into one clip, what the song plays again on every lap is
+    /// written once — the first lap from where the recording began, and the next up to there.
+    /// What the keyboard plays is different each time, and all of it is kept.
+    fn once(&self, pass: u32, tick: Ticks) -> bool {
+        pass == 0 || (pass == 1 && tick < self.record_start)
+    }
+
+    /// Whether `track` lets go of the source of the notes it received once they are its own —
+    /// or it would sound them twice. `kept`: whether one received is in what it recorded.
+    pub fn lets_go(
+        &self,
+        project: &Project,
+        track: TrackId,
+        kept: &dyn Fn(&RecordedNote) -> bool,
+    ) -> bool {
+        (self.received_by(track)).is_some_and(|r| r.notes.iter().chain(&r.keys).any(kept))
+            && project.track(track).is_some_and(|t| t.notes_from.is_some())
     }
 }
 
@@ -532,7 +661,11 @@ struct MidiPass<'n> {
 }
 
 /// The notes grouped by loop pass, each with its window (cut to the punch range).
-fn midi_passes<'n>(plan: &'n PassPlan, notes: &'n [RecordedNote]) -> Vec<MidiPass<'n>> {
+fn midi_passes<'n>(
+    plan: &PassPlan,
+    notes: &'n [RecordedNote],
+    controls: &'n [RecordedControl],
+) -> Vec<MidiPass<'n>> {
     let lp = plan.loop_region.filter(|(a, b)| b > a);
     let mut passes: Vec<u32> = notes.iter().map(|n| n.pass).collect();
     passes.sort_unstable();
@@ -572,8 +705,7 @@ fn midi_passes<'n>(plan: &'n PassPlan, notes: &'n [RecordedNote]) -> Vec<MidiPas
                 start,
                 end,
                 notes: mine,
-                controls: plan
-                    .controls
+                controls: controls
                     .iter()
                     .filter(|c| c.pass == p && c.tick >= Ticks::ZERO)
                     .filter(|c| plan.punch.is_none_or(|(a, b)| c.tick >= a && c.tick < b))
@@ -768,10 +900,6 @@ fn midi_takes(
     notes: &[RecordedNote],
     ids: Ids,
 ) -> Result<(), CommandError> {
-    let passes = midi_passes(plan, notes);
-    if passes.is_empty() {
-        return Ok(());
-    }
     let merge = plan.mode == TakeMode::Overdub || (!plan.loop_takes && plan.loop_region.is_some());
     let name_for = |sim: &Sim, tid: TrackId, k: u32| {
         sim.track(tid)
@@ -782,10 +910,37 @@ fn midi_takes(
             .unwrap_or_default()
     };
     if let Some((tid, clip)) = plan.quick {
-        let name = name_for(sim, tid, 0);
-        overdub(sim, plan, tid, &passes, clip, name, ids)?;
+        let passes = midi_passes(plan, notes, &plan.controls);
+        if !passes.is_empty() {
+            let name = name_for(sim, tid, 0);
+            overdub(sim, plan, tid, &passes, clip, name, ids)?;
+        }
     }
     for &tid in &plan.midi_tracks {
+        // r50:notes — its own: what it received joins what was played (ADR 0191).
+        let once = |pass, tick| !merge || plan.once(pass, tick);
+        let notes = plan.notes_of(tid, notes, &|n| once(n.pass, n.start));
+        let controls = plan.controls_of(tid, &once);
+        let passes = midi_passes(plan, &notes, &controls);
+        if passes.is_empty() {
+            continue;
+        }
+        // Not for notes outside what the take plays: before the punch, in the count-in.
+        let shown: Vec<(u32, Ticks, Ticks)> = (passes.iter())
+            .filter_map(|p| {
+                let (a, b) = bar_window(&sim.project, plan, p.start, p.end);
+                Some((p.notes.first()?.pass, a, b))
+            })
+            .collect();
+        let kept = |n: &RecordedNote| {
+            (shown.iter()).any(|&(pass, a, b)| n.pass == pass && n.start >= a && n.start < b)
+        };
+        if plan.lets_go(&sim.project, tid, &kept) {
+            sim.push(vec![Command::SetTrackNotesFrom {
+                track: tid,
+                from: None,
+            }])?;
+        }
         if merge {
             let name = name_for(sim, tid, 0);
             overdub(sim, plan, tid, &passes, None, name, ids)?;
@@ -875,7 +1030,8 @@ pub fn build(
 ) -> Result<Vec<Command>, CommandError> {
     let mut sim = Sim::new(project);
     audio_takes(&mut sim, plan, takes, latency_frames, ids)?;
-    if !notes.is_empty() {
+    let received = |r: &Received| !(r.notes.is_empty() && r.keys.is_empty());
+    if !notes.is_empty() || plan.received.iter().any(received) {
         midi_takes(&mut sim, plan, notes, ids)?;
     }
     Ok(sim.commands)

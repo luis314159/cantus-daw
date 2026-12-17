@@ -155,7 +155,7 @@ pub fn compile(
         .and_then(track_index);
         let gates = notes_track.map(|ti| {
             let shared = gates_of[ti]
-                .get_or_insert_with(|| Arc::new(Gates::of_events(&tracks[ti].events)))
+                .get_or_insert_with(|| Arc::new(heard_gates(project, tracks, ti)))
                 .clone();
             // An envelope reads the level each gate starts from, computed here, off the
             // audio thread, for its own settings at the project's tempo.
@@ -208,6 +208,17 @@ pub fn compile(
         });
     }
     out
+}
+
+/// r50:notes — the gates of what a track plays: its own notes and those it takes from other
+/// tracks (ADR 0191), as they are written. A track that takes none, its own as ever.
+pub(super) fn heard_gates(project: &Project, tracks: &[TrackSnapshot], ti: usize) -> Gates {
+    let t = &tracks[ti];
+    if t.notes_from.is_none() {
+        return Gates::of_events(&t.events);
+    }
+    let of = |id| tracks.iter().find(|t| t.id == id).map(|t| &t.events[..]);
+    Gates::of_events(&crate::notes_from::heard_events(project, t.id, &of))
 }
 
 /// Where `listen` points, for a modulator on `host`: a strip that is gone is silence,

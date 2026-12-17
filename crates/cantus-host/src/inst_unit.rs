@@ -63,6 +63,8 @@ pub struct HostedInstrument {
     mpe: mpe::MpeOut,
     /// r42:tuning — the track's tuning (ADR 0155), sent per note only where it is not zero.
     tuning: [f32; 128],
+    /// r50:notes — what it sends out, for the tracks that take it (ADR 0191).
+    out: crate::note_out::NotesOut,
 }
 
 impl std::fmt::Debug for HostedInstrument {
@@ -109,6 +111,7 @@ impl HostedInstrument {
             route: cantus_core::external::ExprRoute::NoteExpression,
             mpe: mpe::MpeOut::default(),
             tuning: [0.0; 128], // r42:tuning
+            out: crate::note_out::NotesOut::new(),
         }
     }
 
@@ -460,6 +463,7 @@ impl InstrumentUnit for HostedInstrument {
         // A plug-in may leave MXCSR changed (ADR 0031 R9; a no-op outside a `DenormalGuard`).
         cantus_rt::fpenv::reassert();
         self.notes.clear();
+        self.out.take(self.sync.out.notes(), frames);
         self.sync.after_process(frames);
         left[..frames].iter().any(|x| *x != 0.0) || right[..frames].iter().any(|x| *x != 0.0)
     }
@@ -482,6 +486,18 @@ impl InstrumentUnit for HostedInstrument {
 
     fn clear_param_events(&mut self) {
         self.sync.events.clear();
+    }
+
+    fn want_note_outs(&mut self, on: bool) {
+        self.out.want(on);
+    }
+
+    fn note_outs(&self) -> &[cantus_engine::inst::NoteOut] {
+        self.out.outs()
+    }
+
+    fn clear_note_outs(&mut self) {
+        self.out.clear();
     }
 
     fn stop(&mut self) {

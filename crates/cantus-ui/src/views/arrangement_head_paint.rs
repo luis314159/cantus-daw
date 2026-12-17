@@ -44,7 +44,16 @@ pub fn keys_of(w: Width) -> usize {
     }
 }
 
-/// Paint one track header; returns where its name's letters are (a click there renames).
+/// Where a header's parts that answer a click of their own were drawn.
+#[derive(Copy, Clone, Debug, Default, PartialEq)]
+pub struct Drawn {
+    /// The name's letters: a click there renames.
+    pub letters: Option<Rect>,
+    /// r50:notes — the mark that names whose notes it takes: a click there opens the list.
+    pub from: Option<Rect>,
+}
+
+/// Paint one track header; returns where its name and its source's mark are.
 #[allow(clippy::too_many_arguments)]
 pub fn track(
     b: &mut Brush,
@@ -52,12 +61,13 @@ pub fn track(
     tr: &Track,
     number: &str,
     line2: &str,
+    from: &str,
     level_text: &str,
     inserts: &str,
     frozen_word: &str,
     look: Look,
     s: &Style,
-) -> Option<Rect> {
+) -> Drawn {
     // r48:arrange — the calm dress (ADR 0186).
     if super::super::look::calm() {
         return super::super::calm::track(
@@ -66,6 +76,7 @@ pub fn track(
             tr,
             number,
             line2,
+            from,
             level_text,
             inserts,
             frozen_word,
@@ -166,7 +177,7 @@ pub fn track(
         s,
     );
     // The name.
-    let mut letters = None;
+    let (mut letters, mut source) = (None, None);
     if !look.renaming {
         let (w, c) = if quiet {
             (W::Regular, ink.ink3)
@@ -220,7 +231,11 @@ pub fn track(
         }
         let armed = tr.armed && tr.input.is_some();
         let text_c = if armed { on(ink.ink2) } else { c };
-        let room = Rect::from_min_max(pos2(x, l2.top()), l2.max);
+        let mut room = Rect::from_min_max(pos2(x, l2.top()), l2.max);
+        if !from.is_empty() {
+            let ground = tile.map_or(ink.surface, |t| t.1);
+            (room, source) = notes_mark(b, room, line2, from, ground, s); // r50:notes
+        }
         let used = words(
             b,
             room,
@@ -232,7 +247,8 @@ pub fn track(
             s,
         );
         if armed {
-            let mx = used.map_or(x, |u| u.right()) + 6.0 * k;
+            let after = source.map_or(used.map_or(x, |u| u.right()), |m: Rect| m.right());
+            let mx = after + 6.0 * k;
             let m = Rect::from_min_size(pos2(mx, l2.center().y - 1.5 * k), vec2(48.0 * k, 3.0 * k));
             if m.right() <= l2.right() {
                 b.rect(
@@ -289,7 +305,33 @@ pub fn track(
     keys(b, r, tr, look, &ink, s);
     meter(b, r.meter, look.level, &ink, s);
     edges(b, r.row, look, s);
-    letters
+    Drawn {
+        letters,
+        from: source,
+    }
+}
+
+/// r50:notes — the mark that names the track's source after the words of line 2 (`line2`),
+/// on `ground`: what is left of `room` for those words, and where the mark is.
+pub fn notes_mark(
+    b: &mut Brush,
+    room: Rect,
+    line2: &str,
+    from: &str,
+    ground: Color32,
+    s: &Style,
+) -> (Rect, Option<Rect>) {
+    use crate::views::notes_from;
+    let words = match line2 {
+        "" => 0.0,
+        w => super::super::slate::width(b.ctx(), w, W::Regular, 11.0, s) + 1.0,
+    };
+    let mark = notes_from::mark_width(b.ctx(), from, s);
+    let (left, at) = notes_from::share(room, words, mark, s.k);
+    if let Some(at) = at {
+        notes_from::mark(b, at, from, ground, s);
+    }
+    (left, at)
 }
 
 /// r48:arrange — a calm header's level on a tall row: a groove, its handle and its value.

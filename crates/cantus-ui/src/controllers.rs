@@ -590,6 +590,7 @@ impl CantusApp {
             }
             MappingTarget::StripFx(id) => two(strip(*id), t("ctl.desk.fx")),
             MappingTarget::StripArm(id) => two(strip(*id), t("ctl.desk.arm")),
+            MappingTarget::StripMonitor(id) => two(strip(*id), t("strip_monitor.learn")), // r50:desk
             MappingTarget::EffectMix(id) => two(effect(*id), t("ctl.target.mix")),
             MappingTarget::Tempo => t("ctl.target.tempo"),
             // An action by its own group, as *Add a mapping* offers it (review 2, #43).
@@ -1442,6 +1443,7 @@ pub fn strip_learn_target(id: cantus_core::StripId, what: u8) -> Option<MappingT
         // The effects switch and the record arm (review 3, #46).
         5 => MappingTarget::StripFx(id),
         6 if !master => MappingTarget::StripArm(id),
+        7 if !master => MappingTarget::StripMonitor(id), // r50:desk
         _ => return None,
     })
 }

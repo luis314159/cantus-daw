@@ -274,6 +274,7 @@ fn ci_runs_for_code_and_for_what_tests_read_but_not_for_documents_alone() {
         "docs/manual/img/mixer.png",
         "THIRD-PARTY-NOTICES.md",
         "PRIVACY.md",
+        "COMMUNITY.md",
         "web/src/top.rs",
         "web/build.rs",
         "web/site_version.rs",
@@ -686,7 +687,14 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
         pre.contains("actions: read"),
         "the rehearsal is read through the API"
     );
-    for name in ["test", "test-ui", "linux", "macos-test", "macos"] {
+    for name in [
+        "test",
+        "test-ui",
+        "linux-test",
+        "linux",
+        "macos-test",
+        "macos",
+    ] {
         assert!(
             job(name).contains("needs: preflight"),
             "release.yml's {name} starts before the preflight"
@@ -728,12 +736,34 @@ fn every_release_lesson_has_its_box_and_the_release_waits_for_the_checklist() {
         !job("macos").contains("cargo test") && !job("macos").contains("cargo clippy"),
         "the Mac's files are built beside its suite, not after it"
     );
+    // Linux's one job took 292 of the 360 at beta.24 (the suite 194, the files about 95):
+    // the same two jobs, on the same system, so the suite passes where the files are built.
+    assert!(
+        job("linux-test").contains("run: cargo test --workspace --no-fail-fast\n"),
+        "Linux's suite runs whole, in its own job"
+    );
+    assert!(
+        job("linux-test").contains("run: cargo fmt --all -- --check\n"),
+        "the formatting is checked once, on Linux"
+    );
+    assert!(
+        !job("linux").contains("cargo test") && !job("linux").contains("cargo clippy"),
+        "Linux's files are built beside its suite, not after it"
+    );
+    for name in ["linux-test", "linux"] {
+        assert!(
+            job(name).contains("runs-on: ubuntu-22.04\n")
+                && job(name).contains("run: bash packaging/linux/deps.sh\n"),
+            "{name} runs on the system the AppImage is built on, with its packages"
+        );
+    }
     let publish = job("publish");
     assert!(
-        publish.contains("needs: [package, linux, macos-test, macos]"),
-        "publishing waits for the Mac's suite and its files"
+        publish.contains("needs: [package, linux-test, linux, macos-test, macos]"),
+        "publishing waits for every system's suite and files"
     );
     for gate in [
+        "needs.linux-test.result == 'success' && needs.linux.result == 'success'",
         "needs.macos-test.result == 'success' && needs.macos.result == 'success'",
         "needs.macos-test.result == 'skipped' && needs.macos.result == 'skipped'",
     ] {

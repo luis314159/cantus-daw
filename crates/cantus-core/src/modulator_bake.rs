@@ -252,8 +252,8 @@ fn notes_gates(project: &Project, host: super::ModHost, src: &ModSource) -> Opti
         _ => None,
     }?;
     let snap = crate::snapshot::Snapshot::compile(project, 0);
-    let t = snap.track(track)?;
-    let gates = Gates::of_events(&t.events);
+    let ti = snap.tracks.iter().position(|t| t.id == track)?;
+    let gates = super::compile::heard_gates(project, &snap.tracks, ti); // r50:notes
     Some(match src {
         ModSource::Envelope(e) => gates.with_levels_in(e, &project.tempo_map()),
         _ => gates,

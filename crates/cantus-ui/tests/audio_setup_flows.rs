@@ -5,6 +5,8 @@
 mod support;
 
 use cantus_engine::hotplug::{DeviceList, DeviceWatch};
+use cantus_ui::audio_setup::recover::Check;
+use cantus_ui::audio_setup::recover_open::{Act, Asked, Script};
 use cantus_ui::audio_setup::{self as setup, demo, problems, Hit, Notice};
 
 use cantus_ui::CantusApp;
@@ -235,77 +237,347 @@ fn problems_are_said_in_words_and_their_fix_is_one_click() {
 
 // --- round 21: a driver that stops is restarted, not called disconnected -----------------
 
+/// r50:desk (ADR 0192): the demo's made-up machine, and the recovery's clock in the test's hand.
+fn script(
+    a: &mut CantusApp,
+    acts: &[Act],
+    checks: &[Check],
+) -> std::rc::Rc<std::cell::RefCell<Vec<Asked>>> {
+    let s = Script::new(acts, checks);
+    let log = s.log.clone();
+    a.audio_setup.recover.opener = Some(Box::new(s));
+    let clock = std::rc::Rc::new(std::cell::Cell::new(std::time::Instant::now()));
+    a.audio_setup.recover.clock = Some(clock);
+    log
+}
+
+/// `n` frames, a tenth of a second apart on the recovery's clock.
+fn pass(a: &mut CantusApp, ctx: &egui::Context, n: usize) {
+    for _ in 0..n {
+        let c = a.audio_setup.recover.clock.as_ref().unwrap();
+        c.set(c.get() + std::time::Duration::from_millis(100));
+        run(a, ctx, vec![]);
+    }
+}
+
+fn stop(a: &mut CantusApp, state: cantus_engine::DeviceState) {
+    a.audio_setup.demo.as_mut().unwrap().state = state;
+}
+
 #[test]
-fn a_stalled_driver_is_restarted_once_and_never_called_disconnected() {
+fn a_driver_that_stops_is_brought_back_and_never_called_disconnected() {
     use cantus_engine::DeviceState;
     use cantus_ui::views::audio_chip::{health, Health};
     let (mut a, _dir) = studio();
     let ctx = support::ctx();
     a.attach(&ctx);
     run(&mut a, &ctx, vec![]);
-    let before = a.audio_setup.applied.len();
-    // The ASIO driver stops calling back; the interface is still plugged in.
-    {
-        let d = a.audio_setup.demo.as_mut().unwrap();
-        d.driver = "ASIO".into();
-        d.state = DeviceState::Stalled;
-    }
-    run(&mut a, &ctx, vec![]);
-    assert_eq!(
-        a.audio_setup.applied.len(),
-        before + 1,
-        "the audio is restarted by itself, once"
-    );
-    assert_eq!(
-        a.audio_setup.applied.last(),
-        Some(&a.settings.audio),
-        "as it was"
-    );
-    for _ in 0..20 {
-        run(&mut a, &ctx, vec![]);
-    }
-    assert_eq!(a.audio_setup.applied.len(), before + 1, "only once");
-    // Still stalled: said as a driver that stopped responding, with its button — never
-    // as a disconnected interface.
-    assert_eq!(a.audio_setup.plug.lost, None);
-    assert!(!a
-        .audio_setup
-        .notices
-        .iter()
-        .any(|(n, _)| matches!(n, Notice::Lost(_))));
+    script(&mut a, &[Act::Plays], &[]);
+    let was = a.settings.audio.clone();
+    stop(&mut a, DeviceState::Stalled);
+    pass(&mut a, &ctx, 5);
+    assert_eq!(a.audio_setup.applied, vec![was.clone()], "opened as it was");
+    // Two steady seconds are needed: until then it is not said to be back.
     assert_eq!(health(&a), Health::Stalled);
-    let found = problems::diagnose(&setup::live(&mut a, false), None, None, 0);
-    assert_eq!(found[0].0, problems::Problem::Stalled { asio: true });
-    assert_eq!(found[0].1, vec![problems::Fix::RestartAudio]);
+    let live = setup::live(&mut a, false);
+    let found = setup::recover_text::in_place(&a, problems::diagnose(&live, None, None, 0));
+    assert!(matches!(found[0].0, problems::Problem::Recovering { .. }));
+    assert!(found[0].1.is_empty(), "nothing to press while it tries");
+    assert!(found[0].0.is_silent());
     for lang in [cantus_ui::i18n::Locale::En, cantus_ui::i18n::Locale::Es] {
         cantus_ui::i18n::set_thread_locale(lang);
-        let text = found[0].0.text().to_lowercase();
+        let r = a.audio_setup.recover.recovery.as_ref().unwrap();
+        let text = setup::recover_text::title(r).to_lowercase();
         assert!(
             !text.contains("disconnected") && !text.contains("desconect"),
             "{text}"
         );
     }
     cantus_ui::i18n::set_thread_locale(cantus_ui::i18n::Locale::En);
-    // The button restarts it.
-    setup::fix(&mut a, &problems::Fix::RestartAudio);
-    assert_eq!(a.audio_setup.applied.len(), before + 2);
+    pass(&mut a, &ctx, 25);
+    assert_eq!(health(&a), Health::Good);
+    assert_eq!(a.audio_setup.applied.len(), 1, "once");
+    assert_eq!(a.settings.audio, was);
+    assert_eq!(a.audio_setup.plug.lost, None);
 
-    // A driver that asks to be reset (ASIO4ALL after its panel changed) is restarted
-    // too — once more only after a while.
-    {
-        let d = a.audio_setup.demo.as_mut().unwrap();
-        d.state = DeviceState::RestartRequested;
-    }
-    a.audio_setup.auto_restart = None;
-    run(&mut a, &ctx, vec![]);
-    assert_eq!(a.audio_setup.applied.len(), before + 3);
-    let found = problems::diagnose(&setup::live(&mut a, false), None, None, 0);
-    assert_eq!(found[0].0, problems::Problem::Reset { asio: true });
+    // A driver that asks to be reset (ASIO4ALL after its panel changed) is opened again too.
+    pass(&mut a, &ctx, 700);
+    stop(&mut a, DeviceState::RestartRequested);
+    pass(&mut a, &ctx, 3);
+    assert_eq!(a.audio_setup.applied.len(), 2);
+    assert!(a.audio_setup.recover.closed().is_some());
+    pass(&mut a, &ctx, 30);
+    assert_eq!(health(&a), Health::Good);
     // An unplugged interface is still lost, and said so.
-    a.audio_setup.demo.as_mut().unwrap().state = DeviceState::Lost;
-    run(&mut a, &ctx, vec![]);
+    stop(&mut a, DeviceState::Lost);
+    pass(&mut a, &ctx, 1);
     assert_eq!(a.audio_setup.plug.lost.as_deref(), Some(demo::UMC));
     assert_eq!(health(&a), Health::Lost);
+    // One whose stream says it is gone, and that the system goes on listing, stopped.
+    pass(&mut a, &ctx, 45);
+    assert_eq!(a.audio_setup.plug.lost, None);
+    assert!(a.audio_setup.recover.recovery.is_some());
+}
+
+#[test]
+fn a_device_chosen_by_hand_ends_it() {
+    let (mut a, _dir) = studio();
+    let ctx = support::ctx();
+    a.attach(&ctx);
+    run(&mut a, &ctx, vec![]);
+    let log = script(&mut a, &[Act::Hangs], &[]);
+    stop(&mut a, cantus_engine::DeviceState::Stalled);
+    pass(&mut a, &ctx, 5);
+    assert!(a.audio_setup.recover.closed().is_some());
+    setup::choose_interface(&mut a, "Realtek(R) Audio");
+    assert!(a.audio_setup.recover.recovery.is_none());
+    assert_eq!(log.borrow().last(), Some(&Asked::Abandon));
+    assert_eq!(a.settings.audio.device.as_deref(), Some(demo::REALTEK_OUT));
+}
+
+#[test]
+fn the_speakers_are_never_the_interface_that_stopped() {
+    let (mut a, _dir) = studio();
+    let ctx = support::ctx();
+    a.attach(&ctx);
+    run(&mut a, &ctx, vec![]);
+    let log = script(&mut a, &[Act::Refuses("no".into())], &[Check::Silent]);
+    stop(&mut a, cantus_engine::DeviceState::Stalled);
+    pass(&mut a, &ctx, 12);
+    let r = a.audio_setup.recover.recovery.as_ref().unwrap();
+    assert!(r.is_failed(), "{:?}", r.phase);
+    // Every opening was of the UMC, or of its own ASIO driver.
+    for x in log.borrow().iter() {
+        if let Asked::Open(s) = x {
+            let d = s.device.as_deref();
+            assert!(
+                d == Some(demo::UMC_OUT) || d == Some("UMC ASIO Driver"),
+                "{s:?}"
+            );
+        }
+    }
+    click(&mut a, &ctx, Hit::RecoverSpeakers);
+    assert!(a.audio_setup.recover.recovery.is_none());
+    assert_eq!(a.settings.audio.device.as_deref(), Some(demo::REALTEK_OUT));
+    assert_eq!(
+        a.settings.audio.driver, None,
+        "heard now, by the system's driver"
+    );
+    // The UMC's own settings are still remembered.
+    let umc = a.settings.audio_setup.recall(demo::UMC).unwrap();
+    assert_eq!(umc.device.as_deref(), Some(demo::UMC_OUT));
+}
+
+#[test]
+fn unplugged_meanwhile_it_is_waited_for_and_opened_when_it_returns() {
+    let (mut a, _dir) = studio();
+    let ctx = support::ctx();
+    a.attach(&ctx);
+    run(&mut a, &ctx, vec![]);
+    setup::plug::devices_changed(&mut a, devices(true));
+    script(&mut a, &[Act::Refuses("no".into())], &[Check::Silent]);
+    stop(&mut a, cantus_engine::DeviceState::Stalled);
+    pass(&mut a, &ctx, 12);
+    // The card's own steps: the cable out, then in.
+    setup::plug::devices_changed(&mut a, devices(false));
+    assert!(a.audio_setup.recover.recovery.is_none(), "nothing to try");
+    assert!(has(&a, &Notice::Lost(demo::UMC.into())));
+    let before = a.audio_setup.applied.len();
+    setup::plug::devices_changed(&mut a, devices(true));
+    assert_eq!(a.audio_setup.applied.len(), before + 1);
+    assert_eq!(a.settings.audio.device.as_deref(), Some(demo::UMC_OUT));
+}
+
+/// The studio playing through the UMC's ASIO driver, with the audio setup never opened: no
+/// scan, and `remembered` whether its profile is kept under its own name.
+fn on_asio(remembered: bool) -> (CantusApp, tempfile::TempDir, egui::Context) {
+    let (mut a, dir) = studio();
+    let ctx = support::ctx();
+    a.attach(&ctx);
+    let asio = cantus_ui::settings::AudioSettings {
+        driver: Some("ASIO".into()),
+        device: Some(UMC_ASIO.into()),
+        input_device: None,
+        ..a.settings.audio.clone()
+    };
+    a.settings.audio = asio.clone();
+    a.settings.audio_setup.profiles.clear();
+    a.settings.audio_setup.last = None;
+    if remembered {
+        a.settings.audio_setup.remember(demo::UMC, &asio);
+    }
+    let live = a.audio_setup.demo.as_mut().unwrap();
+    live.driver = "ASIO".into();
+    live.device = UMC_ASIO.into();
+    a.audio_setup.scan = None;
+    run(&mut a, &ctx, vec![]);
+    (a, dir, ctx)
+}
+
+const UMC_ASIO: &str = "UMC ASIO Driver";
+
+/// The openings asked for through an ASIO driver.
+fn asio_openings(log: &std::cell::RefCell<Vec<Asked>>) -> usize {
+    log.borrow()
+        .iter()
+        .filter(|x| matches!(x, Asked::Open(s) if s.driver.as_deref() == Some("ASIO")))
+        .count()
+}
+
+#[test]
+fn an_asio_driver_waits_for_the_list_of_devices_and_opens_when_its_interface_is_there() {
+    for remembered in [true, false] {
+        let (mut a, _dir, ctx) = on_asio(remembered);
+        let log = script(&mut a, &[Act::Plays], &[]);
+        stop(&mut a, cantus_engine::DeviceState::Stalled);
+        pass(&mut a, &ctx, 20);
+        assert!(log.borrow().is_empty(), "nothing is opened on a guess");
+        let r = a.audio_setup.recover.recovery.as_ref().unwrap();
+        assert!(r.is_trying(), "and the card says it is at it");
+        // The list arrives, with the interface in it.
+        a.audio_setup.scan = Some(demo::scan(true));
+        pass(&mut a, &ctx, 30);
+        assert_eq!(asio_openings(&log), 1);
+        assert!(a.audio_setup.recover.closed().is_none(), "it is back");
+        assert_eq!(a.settings.audio.device.as_deref(), Some(UMC_ASIO));
+        let kept = a.settings.audio_setup.recall(demo::UMC).unwrap();
+        assert_eq!(kept.driver.as_deref(), Some("ASIO"), "by its own name");
+    }
+}
+
+#[test]
+fn an_asio_driver_whose_interface_was_unplugged_is_never_loaded() {
+    for remembered in [true, false] {
+        for watched in [true, false] {
+            let what = format!("remembered {remembered}, watched {watched}");
+            let (mut a, _dir, ctx) = on_asio(remembered);
+            if watched {
+                setup::plug::devices_changed(&mut a, devices(true));
+            }
+            let log = script(&mut a, &[Act::Plays], &[Check::Plays]);
+            stop(&mut a, cantus_engine::DeviceState::RestartRequested);
+            pass(&mut a, &ctx, 5);
+            // The scan says it is gone; the watcher says so a moment later.
+            a.audio_setup.scan = Some(demo::scan(false));
+            pass(&mut a, &ctx, 5);
+            setup::plug::devices_changed(&mut a, devices(false));
+            pass(&mut a, &ctx, 300);
+            assert_eq!(asio_openings(&log), 0, "{what}: {:?}", log.borrow());
+            assert!(a.audio_setup.applied.is_empty(), "{what}");
+            // It is waited for, like any interface that is unplugged, and not tried.
+            assert!(a.audio_setup.recover.recovery.is_none(), "{what}");
+            let name = if remembered || watched {
+                demo::UMC
+            } else {
+                UMC_ASIO
+            };
+            assert_eq!(a.audio_setup.plug.lost.as_deref(), Some(name), "{what}");
+            assert!(has(&a, &Notice::Lost(name.into())), "{what}");
+            // Plugged in again: opened as it was.
+            setup::plug::devices_changed(&mut a, devices(true));
+            assert_eq!(a.audio_setup.applied.len(), 1, "{what}");
+            assert_eq!(a.settings.audio.device.as_deref(), Some(UMC_ASIO));
+            assert_eq!(a.audio_setup.plug.lost, None, "{what}");
+        }
+    }
+}
+
+/// Review of round 50: by hand too. Its driver chosen in the popover or in Settings while its
+/// interface is unplugged was loaded at once.
+#[test]
+fn an_asio_driver_chosen_by_hand_waits_for_its_interface() {
+    let (mut a, _dir, ctx) = on_asio(true);
+    let asio = a.settings.audio.clone();
+    a.audio_setup.scan = Some(demo::scan(false));
+    setup::plug::devices_changed(&mut a, devices(false));
+    // With the computer's own audio playing, that goes on as it was.
+    let speakers = cantus_ui::settings::AudioSettings {
+        device: Some(demo::REALTEK_OUT.into()),
+        ..Default::default()
+    };
+    a.settings.audio = speakers.clone();
+    let live = a.audio_setup.demo.as_mut().unwrap();
+    live.driver = "WASAPI".into();
+    live.device = demo::REALTEK_OUT.into();
+    setup::apply(&mut a, asio.clone());
+    assert!(a.audio_setup.applied.is_empty(), "nothing was opened");
+    assert_eq!(a.settings.audio, speakers);
+    assert_eq!(a.audio_setup.plug.lost, None);
+    // With nothing playing, the choice is kept, and opened when the interface is there.
+    stop(&mut a, cantus_engine::DeviceState::Lost);
+    let longer = cantus_ui::settings::AudioSettings {
+        buffer_frames: Some(512),
+        ..asio
+    };
+    setup::apply(&mut a, longer.clone());
+    assert!(a.audio_setup.applied.is_empty());
+    assert_eq!(a.settings.audio, longer);
+    assert_eq!(a.audio_setup.plug.lost.as_deref(), Some(demo::UMC));
+    run(&mut a, &ctx, vec![]);
+    setup::plug::devices_changed(&mut a, devices(true));
+    assert_eq!(a.audio_setup.applied, [longer]);
+    assert_eq!(a.audio_setup.plug.lost, None);
+}
+
+/// And at start: the settings name an ASIO driver, and the interface is in a drawer.
+#[test]
+fn at_start_an_asio_driver_is_not_loaded_without_its_interface() {
+    let (a, _dir, _ctx) = on_asio(true);
+    let missing = |list: &DeviceList| setup::plug::missing_at_start(&a.settings, list);
+    assert_eq!(missing(&devices(false)).as_deref(), Some(demo::UMC));
+    assert_eq!(missing(&devices(true)), None);
+    // One whose interface was never known is believed: a wrapper has none.
+    let mut s = a.settings.clone();
+    s.audio.device = Some("ASIO4ALL v2".into());
+    assert_eq!(setup::plug::missing_at_start(&s, &devices(false)), None);
+    s.audio.driver = None;
+    assert_eq!(setup::plug::missing_at_start(&s, &devices(false)), None);
+}
+
+#[test]
+fn with_no_list_of_devices_ever_the_asio_driver_is_not_loaded() {
+    let (mut a, _dir, ctx) = on_asio(true);
+    let log = script(&mut a, &[Act::Plays], &[Check::Plays]);
+    stop(&mut a, cantus_engine::DeviceState::Stalled);
+    pass(&mut a, &ctx, 110);
+    assert!(a.audio_setup.recover.recovery.as_ref().unwrap().is_trying());
+    pass(&mut a, &ctx, 300);
+    assert!(a.audio_setup.recover.recovery.as_ref().unwrap().is_failed());
+    setup::recover_run::try_again(&mut a);
+    pass(&mut a, &ctx, 300);
+    assert!(a.audio_setup.recover.recovery.as_ref().unwrap().is_failed());
+    assert_eq!(asio_openings(&log), 0, "{:?}", log.borrow());
+    assert!(a.audio_setup.applied.is_empty());
+    // The list comes after all, with it there: it is opened.
+    a.audio_setup.scan = Some(demo::scan(true));
+    pass(&mut a, &ctx, 30);
+    assert_eq!(asio_openings(&log), 1);
+    assert!(a.audio_setup.recover.closed().is_none());
+}
+
+#[test]
+fn a_wrapper_driver_has_nothing_to_be_plugged_in_and_is_opened_again() {
+    // ASIO4ALL says what it is; another maker's is believed while nothing has left.
+    for (driver, left, opens) in [
+        ("ASIO4ALL v2", true, true),
+        ("Generic Low Latency ASIO Driver", false, true),
+        ("Generic Low Latency ASIO Driver", true, false),
+    ] {
+        let (mut a, _dir, ctx) = on_asio(false);
+        a.settings.audio.device = Some(driver.into());
+        a.audio_setup.demo.as_mut().unwrap().device = driver.into();
+        setup::plug::devices_changed(&mut a, devices(true));
+        if left {
+            setup::plug::devices_changed(&mut a, devices(false));
+        }
+        let log = script(&mut a, &[Act::Plays], &[]);
+        stop(&mut a, cantus_engine::DeviceState::RestartRequested);
+        pass(&mut a, &ctx, 5);
+        assert_eq!(asio_openings(&log), 0, "{driver}: not before the list");
+        a.audio_setup.scan = Some(demo::scan(!left));
+        pass(&mut a, &ctx, 30);
+        assert_eq!(asio_openings(&log), usize::from(opens), "{driver}, {left}");
+    }
 }
 
 #[test]

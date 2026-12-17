@@ -18,6 +18,8 @@ pub enum SlotPart {
     Kit(Box<Pulsus>),
     /// A note-effect chain (ADR 0069), for a track with note effects.
     NoteFx(Box<crate::notefx::Chain>),
+    /// r50:notes — a feed (ADR 0191), for a track whose notes another takes.
+    Feed(Box<crate::graph::feed::Feed>),
 }
 
 /// How many of each part a snapshot uses at once.
@@ -27,6 +29,8 @@ pub struct Needed {
     pub kits: usize,
     /// Tracks with note effects (switched on or not: the chain is configured either way).
     pub note_fx: usize,
+    /// r50:notes — tracks whose notes another takes.
+    pub feeds: usize,
 }
 
 /// What `snapshot` uses, within the engine's track limit.
@@ -41,7 +45,18 @@ pub fn needed(snapshot: &Snapshot) -> Needed {
             n.note_fx += 1;
         }
     }
+    n.feeds = followed(snapshot);
     n
+}
+
+/// r50:notes — the tracks whose notes another takes (ADR 0191), each once.
+fn followed(snapshot: &Snapshot) -> usize {
+    let tracks = || snapshot.tracks.iter().take(crate::messages::MAX_TRACKS);
+    let takes = |id| tracks().any(|t| t.notes_from.is_some_and(|f| f.track == id));
+    if tracks().all(|t| t.notes_from.is_none()) {
+        return 0;
+    }
+    tracks().filter(|t| takes(t.id)).count()
 }
 
 /// A track that plays a kit of its own.
@@ -64,13 +79,19 @@ pub fn note_fx() -> SlotPart {
     SlotPart::NoteFx(Box::default())
 }
 
+/// r50:notes — a feed for one track. Allocates (≈ 100 KB): never on the audio thread.
+pub fn feed() -> SlotPart {
+    SlotPart::Feed(Box::default())
+}
+
 /// The parts to send before `snapshot` to an engine that holds `held`: as many of each as
 /// it lacks. What the backend sends (`EngineMessage::AddPart`).
 pub fn parts_for(snapshot: &Snapshot, held: Needed, sample_rate: f32) -> Vec<SlotPart> {
     let want = needed(snapshot);
     let kits = (held.kits..want.kits).map(|_| kit(sample_rate));
     let chains = (held.note_fx..want.note_fx).map(|_| note_fx());
-    kits.chain(chains).collect()
+    let feeds = (held.feeds..want.feeds).map(|_| feed());
+    kits.chain(chains).chain(feeds).collect()
 }
 
 /// Track slots a processor starts with provisioned (ADR 0107): their pass buffers made, the

@@ -1008,3 +1008,24 @@ fn edits_keep_a_comp_window_said_right() {
         "every step undone exactly"
     );
 }
+
+/// r50:notes — review of round 50: an exploded take is one part, and went on playing the notes
+/// of the track its own took them from, once more for each take (ADR 0191).
+#[test]
+fn an_exploded_take_takes_no_other_tracks_notes() {
+    let mut p = Project::default();
+    let chords = p.make_track("Chords");
+    let from = cantus_core::notes_from::NotesFrom::of(chords.id);
+    p.tracks.push(chords);
+    let (t, _, _) = takes(&mut p, "Keys");
+    p.track_mut(t).unwrap().notes_from = Some(from);
+    let mut a = app(p);
+    let tracks = a.project().tracks.len();
+    a.explode_takes(t);
+    assert_eq!(a.project().tracks.len(), tracks + 2);
+    let takers: Vec<_> = (a.project().tracks.iter())
+        .filter(|x| x.notes_from.is_some())
+        .map(|x| x.id)
+        .collect();
+    assert_eq!(takers, [t], "the track itself, and it alone");
+}

@@ -16,6 +16,10 @@ pub mod memory;
 pub mod names;
 pub mod plug;
 pub mod problems;
+pub mod recover; // r50:desk — an interface that stops (ADR 0192)
+pub mod recover_open;
+pub mod recover_run;
+pub mod recover_text;
 
 use crate::settings::AudioSettings;
 use cantus_engine::{DeviceLatency, DriverInfo, InputDeviceInfo};
@@ -52,6 +56,9 @@ pub struct Live {
     pub asked_buffer: Option<u32>,
     /// The rate asked for, when the driver could not run at it (`rate` is what it runs).
     pub rate_refused: Option<u32>,
+    /// r50:desk — the rate the device runs at by its own choice, and the buffers it takes.
+    pub own_rate: Option<u32>,
+    pub buffer_range: Option<(u32, u32)>,
     /// Dropouts so far: the driver's xruns, the processor's overruns, dropped input.
     pub dropouts: u64,
     pub input_error: Option<String>,
@@ -192,6 +199,11 @@ pub enum Hit {
     Routing,
     Assistant,
     Settings,
+    /// r50:desk — the recovery's card: ✕, *Try again*, *Use the speakers*, *Copy report*.
+    RecoverClose,
+    RecoverAgain,
+    RecoverSpeakers,
+    RecoverReport,
     /// Fix `j` of problem `i`.
     Fix(usize, usize),
     /// Button `j` of notice `i`.
@@ -312,9 +324,8 @@ pub struct AudioSetup {
     pub drivers: bool,
     /// Whether the window had the focus last frame (coming back rescans the drivers).
     pub focused: bool,
-    /// When Cantus last restarted the audio by itself (a driver that stopped responding or
-    /// asked to be reset): once, then the problem is shown with its button (round 21).
-    pub auto_restart: Option<Instant>,
+    /// r50:desk — a device that stopped, being brought back (ADR 0192).
+    pub recover: recover_run::Runner,
     /// When the device was last reopened on purpose: the watcher's lists wait a moment
     /// (an interface's endpoints flicker while its driver reopens), so a deliberate reopen
     /// is never taken for an unplugged interface.
@@ -323,9 +334,6 @@ pub struct AudioSetup {
 
 /// How long the device watcher's news waits after a deliberate reopen.
 pub const REOPEN_QUIET: Duration = Duration::from_secs(3);
-/// A second automatic restart is not tried within this long of the first: the problem is
-/// shown with its button instead.
-pub const AUTO_RESTART_AGAIN: Duration = Duration::from_secs(60);
 
 impl AudioSetup {
     /// Publish where `h` was drawn (cleared when a new frame begins).

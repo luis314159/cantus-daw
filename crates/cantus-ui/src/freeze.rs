@@ -1008,6 +1008,11 @@ impl CantusApp {
                     ("what", &name_of(self.project(), FreezeTarget::Strip(s))),
                 ],
             ), // r36:record
+            // r50:notes — what the plug-in of a track above it makes exists only as it plays.
+            CannotFreeze::NotesGenerated(t) => tf(
+                "notes_from.cannot_freeze",
+                &[("name", &name), ("track", &track_name(self.project(), t))],
+            ),
             // r37:drums — two wordings: a kit with a strip of its own, or straight to the master.
             CannotFreeze::SplitKit(t) => {
                 let p = self.project();

@@ -28,6 +28,9 @@ pub enum Lead {
     None,
     /// A glyph of the kit's family.
     Glyph(Glyph),
+    /// r50:notes — the same, in the highlight: the value comes from elsewhere (the track
+    /// whose notes this one takes).
+    Mark(Glyph),
     /// A glyph of set 3 (the mixer's).
     Mixer(MGlyph),
     /// A 6-pt square of a strip's colour (the key's source).
@@ -75,6 +78,12 @@ pub fn field(
         Lead::Glyph(g) => {
             let gr = Rect::from_center_size(pos2(x + 6.0, cy), vec2(12.0, 12.0));
             glyph::paint(b, gr, g, ink(p.ink2));
+            x += 18.0;
+        }
+        Lead::Mark(g) => {
+            let gr = Rect::from_center_size(pos2(x + 6.0, cy), vec2(12.0, 12.0));
+            let c = crate::kit::color::ensure_contrast(p.accent, ground, 3.0);
+            glyph::paint(b, gr, g, ink(c));
             x += 18.0;
         }
         Lead::Mixer(g) => {

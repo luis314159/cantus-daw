@@ -374,6 +374,8 @@ pub struct HeaderHit {
     /// The name's letters, on the name line's height: a click there renames. `None` while
     /// the name is being edited.
     pub letters: Option<Rect>,
+    /// r50:notes — the mark that names whose notes it takes; a click opens the list.
+    pub from: Option<Rect>,
     /// r39:el-arrange — its keys (M S ● A; the last two empty on a narrow header) and its
     /// own icon's slot before the name.
     pub keys: [Rect; 4],

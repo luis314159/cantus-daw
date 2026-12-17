@@ -360,6 +360,7 @@ pub fn entries(app: &mut CantusApp) -> Vec<Entry> {
     }
     // Round 31 (ADR 0069): the note effects, added to the selected track's chain.
     out.extend(crate::notefx_ui::palette_entries(app));
+    out.extend(crate::notes_from::palette_entries(app)); // r50:notes
     out
 }
 
@@ -431,6 +432,11 @@ pub fn run(app: &mut CantusApp, entry: &Entry) {
         }
         Target::Recent(path) => app.request_open_path(path.clone()),
         Target::Template(tpl) => app.request_template(tpl.clone()),
+        // r50:notes
+        Target::AddLayer(track) => app.add_layer(*track),
+        Target::WriteReceived(track) => {
+            app.write_received_notes(*track);
+        }
         Target::NoteFx(track, kind) => {
             app.add_note_fx(*track, *kind);
         }

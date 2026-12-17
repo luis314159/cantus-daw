@@ -208,6 +208,15 @@ impl CantusApp {
                 self.select_track(id);
                 id
             }
+            // r50:notes — a layer of another track (ADR 0191).
+            PickPurpose::AddLayer { source } => {
+                let mut tr = self.bus.new_track("");
+                tr.instrument = spec;
+                let Some(id) = self.insert_layer(source, tr, None) else {
+                    return false;
+                };
+                id
+            }
             PickPurpose::ReplaceInstrument { track } => {
                 let Some(tr) = self.project().track(track) else {
                     return false;

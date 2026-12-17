@@ -13,6 +13,7 @@ pub mod backend;
 pub mod chain_room; // r47:inserts — room for chains of any length (ADR 0181)
 mod clip_env;
 pub mod dance; // r35 contract — what a dancer tells the screen (ADR 0087)
+pub mod device_check; // r50:desk — a recovery's side of the devices (ADR 0192)
 pub mod devices;
 pub mod effects;
 pub mod external_out; // r36:external (ADR 0094): the units' MIDI ports
@@ -67,7 +68,7 @@ pub use inst::{
 pub use loopback::{LoopbackError, LoopbackResult};
 pub use messages::{
     CaptureTarget, ControlInput, EngineEvent, EngineMessage, EngineStats, LiveChoice,
-    MasterLoudness, Meters, MidiEvent, NoteInput, ANALYSER_SAMPLES, CAPTURE_SAMPLES,
+    MasterLoudness, Meters, MidiEvent, NoteInput, Received, ANALYSER_SAMPLES, CAPTURE_SAMPLES,
     MAX_BLOCK_FRAMES, MAX_LIVE_ECHO, MAX_SENDS_PER_STRIP, MAX_STRIPS, MAX_TRACKS,
 };
 pub use midi::{list_ports, Heard, MidiInputs, MidiOutputs, MidiSender, MidiTap};

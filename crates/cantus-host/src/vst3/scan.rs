@@ -132,6 +132,8 @@ pub struct Buses {
     pub audio_inputs: i32,
     pub audio_outputs: i32,
     pub event_inputs: i32,
+    /// r50:notes — buses it sends notes out of (an arpeggiator, a sequencer: ADR 0191).
+    pub event_outputs: i32,
 }
 
 pub fn buses(component: &ComPtr<IComponent>) -> Buses {
@@ -141,6 +143,7 @@ pub fn buses(component: &ComPtr<IComponent>) -> Buses {
         b.audio_inputs = component.getBusCount(kAudio as i32, kInput as i32).max(0);
         b.audio_outputs = component.getBusCount(kAudio as i32, kOutput as i32).max(0);
         b.event_inputs = component.getBusCount(kEvent as i32, kInput as i32).max(0);
+        b.event_outputs = component.getBusCount(kEvent as i32, kOutput as i32).max(0);
         let mut main_in = None;
         for i in 0..b.audio_inputs {
             let mut info: BusInfo = std::mem::zeroed();

@@ -43,6 +43,9 @@ pub enum CommandError {
     StripNotFound(StripId),
     #[error("routing {0} there would feed it back into itself")]
     RoutingCycle(StripId),
+    /// r50:notes — the track would hear its own notes (ADR 0191).
+    #[error("track {0} would hear its own notes")]
+    NotesCycle(TrackId),
     #[error("mixer strip {0} is still in use")]
     StripInUse(StripId),
     #[error("mixer strip {0} has no room for another insert")]
@@ -242,6 +245,13 @@ pub enum Command {
     SetTrackSidechain {
         track: TrackId,
         source: Option<StripId>,
+    },
+    /// r50:notes — whose notes the track takes beside its own (ADR 0191), or none. Refused for
+    /// a track that is not there, one that takes this track's notes itself (through any number
+    /// of tracks), and where the order it asks for would close a loop (ADR 0154).
+    SetTrackNotesFrom {
+        track: TrackId,
+        from: Option<crate::notes_from::NotesFrom>,
     },
     /// r42:contract — the track's tuning against the project's (ADR 0155): follow it, equal
     /// temperament, or its own. The inverse is the old one.
@@ -1246,6 +1256,7 @@ impl Command {
             SetTrackPan { .. } => "cmd.set_track_pan",
             SetTrackStrip { .. } => "cmd.set_track_strip",
             SetTrackSidechain { .. } => "cmd.set_track_sidechain", // r41:fides-input
+            SetTrackNotesFrom { .. } => "cmd.set_track_notes_from", // r50:notes
             SetTrackTuning { .. } => "cmd.set_track_tuning",       // r42:contract
             SetProjectTuning { .. } => "cmd.set_project_tuning",   // r42:contract
             SetNoteTech { .. } => "cmd.set_note_tech",             // r45:roll
@@ -1913,6 +1924,10 @@ impl Command {
                 if let Some(src) = track.sidechain {
                     check_track_key(project, &track, src)?;
                 }
+                // r50:notes — its note source, as `SetTrackNotesFrom` checks it.
+                if let Some(from) = track.notes_from {
+                    crate::notes_from::check(project, &track, from)?;
+                }
                 // A delay a bounce could not have kept (review 3).
                 if track.lateness.is_some_and(|l| !l.is_valid()) {
                     return Err(CommandError::InvalidValue("lateness".into()));
@@ -1962,6 +1977,9 @@ impl Command {
                     .track_index(id)
                     .ok_or(CommandError::TrackNotFound(id))?;
                 let mut track = project.tracks.remove(index);
+                // r50:notes — the tracks that took its notes play their own again, and take
+                // them again when it comes back (ADR 0191).
+                let followers = crate::notes_from::release_followers(project, id);
                 // r46:drum-song — the track's drum part goes with it, and comes back with it;
                 // r47:drummer — and so does its feel.
                 let part = project
@@ -1989,10 +2007,16 @@ impl Command {
                     index,
                     track: Box::new(track),
                 };
-                if part.is_none() && feel.is_none() {
+                if part.is_none() && feel.is_none() && followers.is_empty() {
                     return Ok(insert);
                 }
                 let mut commands = vec![insert];
+                commands.extend(followers.into_iter().map(|(track, from)| {
+                    SetTrackNotesFrom {
+                        track,
+                        from: Some(from),
+                    } // r50:notes
+                }));
                 if let Some(part) = part {
                     commands.push(SetDrumPart {
                         track: id,
@@ -2073,9 +2097,13 @@ impl Command {
                 }
                 // r41:fides-input — a keyed instrument plays after its key (ADR 0154): into
                 // its key's strip, or one that reaches it, is a loop.
-                if let (Some(k), Some(d)) = (project.track(id).and_then(|t| t.sidechain), strip) {
-                    if d == k || project.routing_would_cycle(k, Some(d)) {
-                        return Err(CommandError::RoutingCycle(d));
+                // r50:notes — and one that takes its notes from a keyed track plays after that
+                // key too (ADR 0191).
+                if let (Some(t), Some(d)) = (project.track(id), strip) {
+                    for k in t.sidechain.into_iter().chain(project.track_waits_for(t)) {
+                        if d == k || project.routing_would_cycle(k, Some(d)) {
+                            return Err(CommandError::RoutingCycle(d));
+                        }
                     }
                 }
                 let t = project
@@ -2097,6 +2125,21 @@ impl Command {
                     .ok_or(CommandError::TrackNotFound(track))?;
                 let old = std::mem::replace(&mut t.sidechain, source);
                 Ok(SetTrackSidechain { track, source: old })
+            }
+            // r50:notes — whose notes a track takes (ADR 0191).
+            SetTrackNotesFrom { track, from } => {
+                let t = project
+                    .track(track)
+                    .ok_or(CommandError::TrackNotFound(track))?;
+                if let Some(from) = from {
+                    crate::notes_from::check(project, t, from)?;
+                    crate::notes_from::check_running(project, from)?;
+                }
+                let t = project
+                    .track_mut(track)
+                    .ok_or(CommandError::TrackNotFound(track))?;
+                let old = std::mem::replace(&mut t.notes_from, from);
+                Ok(SetTrackNotesFrom { track, from: old })
             }
             // r42:contract — a track's tuning (ADR 0155).
             SetTrackTuning { track, tuning } => {
@@ -2620,6 +2663,10 @@ impl Command {
             }
 
             SetInstrument { track, spec } => {
+                // r50:notes — the outputs of its own it comes with (ADR 0191).
+                for s in spec.output_strips() {
+                    check_own_output(project, track, s)?;
+                }
                 let t = project
                     .track_mut(track)
                     .ok_or(CommandError::TrackNotFound(track))?;
@@ -2652,6 +2699,9 @@ impl Command {
             }
 
             InsertPad { track, pad } => {
+                if let Some(s) = pad.output {
+                    check_own_output(project, track, s)?; // r50:notes
+                }
                 let t = project
                     .track_mut(track)
                     .ok_or(CommandError::TrackNotFound(track))?;
@@ -2728,6 +2778,7 @@ impl Command {
                     if project.is_vca(s) {
                         return Err(CommandError::InvalidValue("a VCA has no audio".into()));
                     }
+                    check_own_output(project, track, s)?; // r50:notes
                 }
                 let t = project
                     .track_mut(track)
@@ -2759,6 +2810,7 @@ impl Command {
                     if project.is_vca(sl.strip) {
                         return Err(CommandError::InvalidValue("a VCA has no audio".into()));
                     }
+                    check_own_output(project, track, sl.strip)?; // r50:notes
                 }
                 let t = project
                     .track_mut(track)
@@ -4302,7 +4354,8 @@ fn check_track_key(
             return Err(CommandError::RoutingCycle(d));
         }
     }
-    Ok(())
+    // r50:notes — the tracks that take its notes play after it, so after the key (ADR 0191).
+    crate::notes_from::check_order(project, track, &[source])
 }
 
 impl Project {
@@ -4360,6 +4413,22 @@ fn set_references(
             slot,
         },
     })
+}
+
+/// r50:notes — an output of `track`'s instrument into strip `to`: not one the track plays after,
+/// nor one that reaches it (a track that takes its notes from one keyed from that strip, ADR
+/// 0191) — a loop, as `SetTrackStrip` refuses it for the track's own.
+fn check_own_output(project: &Project, track: TrackId, to: StripId) -> Result<(), CommandError> {
+    // Its own key is not among them: an instrument with outputs of its own takes none, and one
+    // that gives its place to such an instrument lets its key go.
+    let chain = project.notes_chain(track);
+    let keys = chain.iter().filter_map(|f| project.track(f.track)?.key());
+    for k in keys {
+        if to == k || project.routing_would_cycle(k, Some(to)) {
+            return Err(CommandError::RoutingCycle(to));
+        }
+    }
+    Ok(())
 }
 
 /// The routes a whole new slot brings (`ReplaceEffect`): its key and its note source,

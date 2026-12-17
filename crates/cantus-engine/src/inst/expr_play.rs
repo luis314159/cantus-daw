@@ -52,9 +52,10 @@ pub(crate) fn due(
     transport: &Transport,
     sub: usize,
     end: usize,
+    tell: &mut dyn FnMut(&ExprEvent, usize),
 ) -> usize {
     let offsets = takes_offsets(slot);
-    let plays = slot.frozen.is_none() && !slot.notes_only && !slot.rest;
+    let plays = slot.plays();
     while let Some(ev) = track.expr.get(slot.next_expr) {
         // Counted from the transport's integer sample, as the notes are.
         let off = (transport.samples_until(ev.tick.0 as f64) as usize).saturating_sub(sub);
@@ -63,8 +64,17 @@ pub(crate) fn due(
             return if offsets { end } else { end.min(sub + off) };
         }
         // r48:motor — nothing to a note its chance left out (ADR 0188).
-        if plays && !slot.left_out.holds(ev.note.0) {
-            fire(slot, ev, off as u32);
+        if !slot.left_out.holds(ev.note.0) {
+            if plays {
+                send(
+                    slot,
+                    ev.note.0,
+                    expression_of(ev.kind),
+                    ev.value,
+                    off as u32,
+                );
+            }
+            tell(ev, off); // r50:notes — the tracks that take its notes (ADR 0191)
         }
         slot.next_expr += 1;
     }
@@ -73,7 +83,7 @@ pub(crate) fn due(
 
 /// Whether the slot's unit takes values ahead with their offsets.
 #[inline]
-fn takes_offsets(slot: &TrackSlot) -> bool {
+pub(crate) fn takes_offsets(slot: &TrackSlot) -> bool {
     matches!(slot.instrument, SlotInstrument::Native)
         && slot
             .native
@@ -81,14 +91,13 @@ fn takes_offsets(slot: &TrackSlot) -> bool {
             .is_some_and(|n| n.unit.expression_offsets())
 }
 
-/// One value to the note it names. Firmus and Pulsus read none.
+/// One value to the note tagged `tag`. Firmus and Pulsus read none.
 #[inline]
-fn fire(slot: &mut TrackSlot, ev: &ExprEvent, offset: u32) {
-    if ev.kind == ExprKind::Bend {
-        slot.held_steps.bend(ev.note.0, ev.value); // r48:motor
+pub(crate) fn send(slot: &mut TrackSlot, tag: u64, e: NoteExpression, value: f32, offset: u32) {
+    if e == NoteExpression::Tuning {
+        slot.held_steps.bend(tag, value); // r48:motor
     }
     if let (SlotInstrument::Native, Some(n)) = (slot.instrument, slot.native.as_mut()) {
-        n.unit
-            .expression_at(ev.note.0, expression_of(ev.kind), ev.value, offset);
+        n.unit.expression_at(tag, e, value, offset);
     }
 }

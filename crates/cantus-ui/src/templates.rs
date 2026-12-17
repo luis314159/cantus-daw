@@ -700,6 +700,8 @@ pub fn insert_track(
     for (o, e) in old.into_iter().zip(&track.note_fx) {
         ids.notefx.insert(o, e.id);
     }
+    // r50:notes — whose notes it took stays in its own song (ADR 0191).
+    track.notes_from = None;
     track.id = ids.track.1;
     track.strip = ids.strip.map(|(_, new)| new);
     ids.modulators(&mut track.modulators);

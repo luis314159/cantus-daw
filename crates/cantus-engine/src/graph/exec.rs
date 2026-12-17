@@ -142,6 +142,9 @@ pub(crate) struct TrackCells {
     pub state: NodeCell<TrackSlot>,
     pub out: ShareCell<TrackOut>,
     pub outbox: ShareCell<Outbox>,
+    /// r50:notes — what it tells the tracks that take its notes (ADR 0191): a part (ADR
+    /// 0107), there while something follows it.
+    pub feed: ShareCell<Option<Box<crate::graph::feed::Feed>>>,
 }
 
 /// A strip slot's cells.
@@ -193,6 +196,7 @@ impl TrackCells {
             state: NodeCell::new(p.state),
             out: ShareCell::new(p.out),
             outbox: ShareCell::new(p.outbox),
+            feed: ShareCell::new(None), // r50:notes
         }
     }
 }

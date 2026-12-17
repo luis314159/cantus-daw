@@ -62,6 +62,8 @@ pub(crate) mod ctx;
 /// Every node's cells, as the pool shares them; the engine's `sched::Graph`.
 #[path = "graph/exec.rs"]
 pub(crate) mod exec;
+#[path = "graph/feed_run.rs"]
+pub(crate) mod feed_run; // r50:notes — a track's notes into another track (ADR 0191)
 /// The master node: its chain's state and installation (ADR 0026).
 #[path = "graph/master.rs"]
 mod master;
@@ -74,13 +76,15 @@ pub(crate) mod monitor;
 #[path = "session_rt.rs"]
 mod session_rt;
 
+/// Snapshots, delay compensation, chains, and handing things back.
+#[path = "processor_feeds.rs"] // r50:notes
+mod feeds; // r50:notes — a track's notes into another track, between passes (ADR 0191)
 #[path = "processor_livetech.rs"] // r45:roll-views
 mod livetech; // r45:roll-views (ADR 0172): the live zone's keys and pedal
 #[path = "processor_msg.rs"]
 mod msg;
 #[path = "processor_outs.rs"] // r47:inserts
 mod outs; // r47:inserts — strips straight to the interface's outputs (ADR 0181 §7)
-/// Snapshots, delay compensation, chains, and handing things back.
 #[path = "processor_parts.rs"]
 pub(crate) mod parts_rt;
 /// The block: passes, the pool, and what is folded back after each.
@@ -259,6 +263,8 @@ pub struct Processor {
     live_tech_now: Option<cantus_core::play_profile::NoteTech>, // r45:roll-views
     mpe: msg::mpe_live::MpeLive,                                // r33:mpe — live MPE (ADR 0080)
     recording: bool,
+    /// r50:notes — the pass of the loop the recording began in (ADR 0191).
+    lap_from: u32,
     stats: EngineStats,
     meters: Box<Meters>,
     /// The block's report on its way out (ADR 0107): meters, stats and the modulators'
@@ -345,6 +351,8 @@ pub struct Processor {
     listener_count: usize,
     listeners_prev: Vec<Listener>,
     listened: [bool; MAX_TRACKS],
+    /// r50:notes — some track takes another's notes (ADR 0191): with none, nothing of it runs.
+    any_follow: bool,
     /// Samples processed before the current block: the clock notes to effects are timed
     /// on. `note_at` is the time of notes sent outside the passes (live notes,
     /// all-notes-off).
@@ -490,6 +498,7 @@ impl Processor {
             live_tech_now: None,                           // r45:roll-views
             mpe: Default::default(),                       // r33:mpe
             recording: false,
+            lap_from: 0, // r50:notes
             stats: EngineStats {
                 sample_rate,
                 ..Default::default()
@@ -534,6 +543,7 @@ impl Processor {
             listener_count: 0,
             listeners_prev: Vec::with_capacity(MAX_LISTENERS),
             listened: [false; MAX_TRACKS],
+            any_follow: false, // r50:notes
             clock: 0,
             note_at: 0,
             block: 0,
@@ -1104,19 +1114,6 @@ pub(crate) fn song_position_of(
         loop_seconds: loop_beats.map(|(a, b)| (a * (60.0 / tempo), b * (60.0 / tempo))),
         loop_beats,
         wrap: transport.wraps_played(),
-    }
-}
-
-/// A sequenced note as an effect hears it.
-#[inline]
-pub(crate) fn fx_note(ev: &NoteEvent) -> crate::fx::FxNote {
-    if ev.is_on() {
-        crate::fx::FxNote::On {
-            pitch: ev.pitch,
-            velocity: ev.velocity,
-        }
-    } else {
-        crate::fx::FxNote::Off { pitch: ev.pitch }
     }
 }
 

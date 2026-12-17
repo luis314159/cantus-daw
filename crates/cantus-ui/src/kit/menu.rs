@@ -45,6 +45,55 @@ pub fn with_taken_rows<R>(rows: &[usize], f: impl FnOnce() -> R) -> R {
 pub(crate) fn taken(i: usize) -> bool {
     TAKEN.with(|t| t.borrow().contains(&i))
 }
+
+// r50:notes - rows that are a track of the song, led by its colour (ADR 0191).
+thread_local! {
+    static BARS: std::cell::RefCell<Vec<(usize, egui::Color32)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Paint the menus drawn inside `f` with a colour bar before the label of each row of `bars`
+/// (the tracks of a list, in their colours). // r50:notes
+pub fn with_colour_bars<R>(bars: &[(usize, egui::Color32)], f: impl FnOnce() -> R) -> R {
+    BARS.with(|t| {
+        let mut t = t.borrow_mut();
+        t.clear();
+        t.extend_from_slice(bars);
+    });
+    let r = f();
+    BARS.with(|t| t.borrow_mut().clear());
+    r
+}
+
+/// The room a bar and its gap take before a label, at 100 %. // r50:notes
+const BAR_ROOM: f32 = 9.0;
+
+/// How far row `i`'s label is moved by its colour bar (0 without one). // r50:notes
+pub(super) fn bar_room(i: usize, s: &Style) -> f32 {
+    let has = BARS.with(|t| t.borrow().iter().any(|(r, _)| *r == i));
+    if has {
+        s.s(BAR_ROOM)
+    } else {
+        0.0
+    }
+}
+
+/// Row `i`'s colour bar at the start of its label's `rect`, faint for a row that cannot be
+/// chosen; returns what is left for the words. // r50:notes
+pub(super) fn colour_bar(b: &mut Brush, rect: Rect, i: usize, enabled: bool, s: &Style) -> Rect {
+    let colour = BARS.with(|t| t.borrow().iter().find(|(r, _)| *r == i).map(|(_, c)| *c));
+    let Some(c) = colour else {
+        return rect;
+    };
+    let bar = Rect::from_min_max(
+        Pos2::new(rect.left(), rect.center().y - s.s(6.0)),
+        Pos2::new(rect.left() + s.s(3.0), rect.center().y + s.s(6.0)),
+    );
+    let c = if enabled { c } else { with_alpha(c, 0.55) };
+    b.rrect(b.snap_rect(bar), s.s(1.0), Fill::Solid(c));
+    Rect::from_min_max(Pos2::new(rect.left() + s.s(BAR_ROOM), rect.top()), rect.max)
+}
+
 pub const BAND: f32 = 18.0;
 pub const SEPARATOR: f32 = 7.0;
 
@@ -306,6 +355,7 @@ pub fn paint(b: &mut Brush, rect: Rect, s: &Style, items: &[Item<'_>], hovered: 
                     Pos2::new(col.right(), rr.top()),
                     Pos2::new(right, rr.bottom()),
                 );
+                let lr = colour_bar(b, lr, i, enabled, s); // r50:notes
                 let tt = Text {
                     src: label,
                     role: Role::Body,
@@ -340,7 +390,8 @@ pub fn width(ctx: &egui::Context, items: &[Item<'_>], s: &Style) -> f32 {
     let inset = s.s(8.0);
     items
         .iter()
-        .map(|it| match *it {
+        .enumerate()
+        .map(|(i, it)| match *it {
             Item::Separator => 0.0,
             Item::Band(label) => inset + s.s(16.0) + measure(label, Role::Section, true),
             Item::Action {
@@ -353,7 +404,8 @@ pub fn width(ctx: &egui::Context, items: &[Item<'_>], s: &Style) -> f32 {
                     s.s(12.0) + measure(Src::Str(sc), Role::Body, false)
                 });
                 let chevron = if submenu { s.s(18.0) } else { 0.0 };
-                inset + s.s(22.0) + measure(label, Role::Body, false) + key + chevron + s.s(8.0)
+                let label = bar_room(i, s) + measure(label, Role::Body, false);
+                inset + s.s(22.0) + label + key + chevron + s.s(8.0)
             }
         })
         .fold(0.0, f32::max)

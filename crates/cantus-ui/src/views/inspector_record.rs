@@ -43,6 +43,11 @@ pub fn show(sh: &mut Sheet<'_>, app: &CantusApp, subject: Subject, strip: Option
     sh.band("rec.recording", Function::Source, None, false, None);
     let input = track.input.clone();
     let dim = input.is_none();
+    // r50:notes — armed, a track that takes another's notes records them (ADR 0191).
+    if track.notes_from.is_some() {
+        let text = sheet::name(sh.fmt.tr("notes_from.rec.value"));
+        sh.text_row("notes_from.rec.row", &text, false, false);
+    }
 
     // The input: a list, and the level along the well's foot while armed.
     let row = sh.field_row();

@@ -27,6 +27,8 @@ pub const MAX_PARAMS: usize = 2048;
 pub const MAX_NOTES: usize = crate::inst_unit::NOTE_CAPACITY;
 /// What the plug-in reports per job, as `ParamOut` holds it.
 pub const MAX_OUT: usize = ParamOut::CAPACITY;
+/// The notes it sends out per job (ADR 0191), as `ParamOut` holds them.
+pub const MAX_OUT_NOTES: usize = ParamOut::NOTES;
 
 /// What a job asks.
 pub mod op {
@@ -145,6 +147,9 @@ pub struct Header {
     pub status: u32,
     /// Written by the helper: the host's changes the plug-in's lists had no room for.
     pub out_lost_in: u64,
+    /// Written by the helper: the notes the plug-in sent out, in their area.
+    pub out_notes: u32,
+    pub _pad: u32,
     pub transport: WireTransport,
 }
 
@@ -307,6 +312,7 @@ struct Layout {
     params: usize,
     notes: usize,
     out: usize,
+    out_notes: usize,
     len: usize,
 }
 
@@ -319,12 +325,14 @@ impl Layout {
         let params = round_up(AUDIO + 4 * max * 4);
         let notes = round_up(params + MAX_PARAMS * size_of::<WireParam>());
         let out = round_up(notes + MAX_NOTES * size_of::<WireNote>());
-        let len = round_up(out + MAX_OUT * size_of::<WireEvent>());
+        let out_notes = round_up(out + MAX_OUT * size_of::<WireEvent>());
+        let len = round_up(out_notes + MAX_OUT_NOTES * size_of::<WireNote>());
         Layout {
             max,
             params,
             notes,
             out,
+            out_notes,
             len,
         }
     }
@@ -459,6 +467,7 @@ impl Slot {
             h.out = 0;
             h.out_dropped = 0;
             h.out_lost_in = 0;
+            h.out_notes = 0;
             h.status = status::OK;
             (params.len() - n_params + notes.len() - n_notes) as u64
         }
@@ -484,18 +493,13 @@ impl Slot {
             let frames = (h.frames as usize).min(left.len()).min(right.len());
             std::ptr::copy_nonoverlapping(self.channel(0), left.as_mut_ptr(), frames);
             std::ptr::copy_nonoverlapping(self.channel(1), right.as_mut_ptr(), frames);
-            let ev = self.area::<WireEvent>(self.at.out);
-            for i in 0..(h.out as usize).min(MAX_OUT) {
-                out.push((*ev.add(i)).event());
-            }
-            out.dropped += h.out_dropped as usize;
-            out.lost_in += h.out_lost_in;
+            self.take_events(out);
             status::OK
         }
     }
 
-    /// The events a finished job reported, without its audio (a late job's: its audio is
-    /// too late to play, its gestures and values are not).
+    /// The events and the notes a finished job reported, without its audio (a late job's:
+    /// its audio is too late to play, its gestures, its values and its notes are not).
     ///
     /// # Safety
     /// As [`Self::take_result`].
@@ -509,6 +513,10 @@ impl Slot {
             let ev = self.area::<WireEvent>(self.at.out);
             for i in 0..(h.out as usize).min(MAX_OUT) {
                 out.push((*ev.add(i)).event());
+            }
+            let n = self.area::<WireNote>(self.at.out_notes);
+            for i in 0..(h.out_notes as usize).min(MAX_OUT_NOTES) {
+                out.push_note((*n.add(i)).event());
             }
             out.dropped += h.out_dropped as usize;
             out.lost_in += h.out_lost_in;
@@ -574,6 +582,12 @@ impl Slot {
             for (i, e) in out.events()[..n].iter().enumerate() {
                 ev.add(i).write(WireEvent::of(e));
             }
+            let w = self.area::<WireNote>(self.at.out_notes);
+            let sent = out.notes().len().min(MAX_OUT_NOTES);
+            for (i, e) in out.notes()[..sent].iter().enumerate() {
+                w.add(i).write(WireNote::of(e));
+            }
+            h.out_notes = sent as u32;
             h.out = n as u32;
             h.out_dropped = (out.dropped + out.events().len() - n) as u32;
             h.out_lost_in = out.lost_in;
@@ -693,6 +707,9 @@ mod tests {
             out.push(ParamEvent::Value(1, -3.5));
             out.push(ParamEvent::End(1));
             out.lost_in = 2;
+            for n in notes {
+                out.push_note(n);
+            }
             child.put_result(&out, status::OK);
             let (mut l, mut r) = (vec![0.0; 64], vec![0.0; 64]);
             let mut back = ParamOut::new();
@@ -701,6 +718,13 @@ mod tests {
             assert_eq!(r, right);
             assert_eq!(back.events(), out.events());
             assert_eq!(back.lost_in, 2);
+            assert_eq!(back.notes(), notes, "the notes it sent out travel back");
+            // The next job's report starts empty.
+            host.put_job(op::PROCESS, &left, &right, None, None, &[], &[], true);
+            child.put_result(&ParamOut::new(), status::OK);
+            back.clear();
+            host.take_result(&mut l, &mut r, &mut back);
+            assert!(back.notes().is_empty() && back.events().is_empty());
         }
     }
 }

@@ -10,7 +10,7 @@
 //! loop, which is far from both ends of a frame's worth of time.
 
 use cantus_core::{LoopRegion, Ticks};
-use cantus_engine::NoteInput;
+use cantus_engine::{NoteInput, Received};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PendingNote {
@@ -203,6 +203,87 @@ impl Recorder {
     }
 }
 
+/// r50:notes — the notes and the controllers a track receives from another (ADR 0191), into a
+/// take. The engine says the lap of each: a clip's notes are told as they are rendered, the
+/// output's latency before they are heard, so the playhead the interface sees says nothing of
+/// them. A note the source holds at the loop's end has no note-off — everything is let go
+/// there — and ends there.
+#[derive(Debug, Default)]
+pub struct Receiver {
+    /// The notes sounding, and whether the keyboard plays them.
+    held: Vec<(PendingNote, bool)>,
+}
+
+/// A note received, and whether the keyboard played it.
+pub type ReceivedNote = (RecordedNote, bool);
+
+impl Receiver {
+    /// The notes sounding.
+    pub fn pending(&self) -> impl Iterator<Item = &PendingNote> {
+        self.held.iter().map(|h| &h.0)
+    }
+
+    /// The notes that completed.
+    pub fn notes(
+        &mut self,
+        inputs: &[Received<NoteInput>],
+        loop_region: Option<&LoopRegion>,
+    ) -> Vec<ReceivedNote> {
+        let mut done = Vec::new();
+        for n in inputs {
+            let (ev, pass) = (&n.what, lap_of(n, loop_region));
+            let same = |h: &(PendingNote, bool)| h.0.pitch == ev.pitch && h.1 == n.live;
+            if let Some(i) = self.held.iter().position(same) {
+                let (p, live) = self.held.remove(i);
+                let off = if p.pass == pass { ev.tick } else { p.start };
+                let release = if ev.velocity > 0 { 0 } else { ev.release };
+                done.push((close(p, off, release, loop_region), live));
+            }
+            if ev.velocity > 0 {
+                let p = PendingNote {
+                    pitch: ev.pitch,
+                    velocity: ev.velocity,
+                    start: ev.tick,
+                    pass,
+                };
+                self.held.push((p, n.live));
+            }
+        }
+        done
+    }
+
+    /// Its controllers, as a take keeps them.
+    pub fn controls(
+        inputs: &[Received<cantus_engine::ControlInput>],
+        loop_region: Option<&LoopRegion>,
+    ) -> Vec<RecordedControl> {
+        (inputs.iter())
+            .map(|c| RecordedControl {
+                tick: c.what.tick,
+                kind: c.what.kind,
+                value: c.what.value,
+                pass: lap_of(c, loop_region),
+            })
+            .collect()
+    }
+
+    /// The recording stopped at `at`, heard in lap `last`: what still sounds ends there, or
+    /// where its own lap did.
+    pub fn stop(self, at: Ticks, last: u32, loop_region: Option<&LoopRegion>) -> Vec<ReceivedNote> {
+        (self.held.into_iter())
+            .map(|(p, live)| {
+                let off = if p.pass < last { p.start } else { at };
+                (close(p, off, 0, loop_region), live)
+            })
+            .collect()
+    }
+}
+
+/// The lap of the take something was received in: one, when the take has no loop.
+fn lap_of<T>(r: &Received<T>, loop_region: Option<&LoopRegion>) -> u32 {
+    loop_region.map_or(0, |_| r.lap)
+}
+
 fn close(
     p: PendingNote,
     off: Ticks,
@@ -298,6 +379,32 @@ mod tests {
         r.stop(Ticks(300));
         r.start();
         assert_eq!(r.take(), 2);
+    }
+
+    /// r50:notes — a note the source holds over the loop's end has no note-off: it ends there.
+    #[test]
+    fn a_received_note_ends_where_the_loop_does() {
+        let l = LoopRegion {
+            start: Ticks::ZERO,
+            end: Ticks::beats(8),
+        };
+        let got = |lap, tick, vel, live| Received {
+            what: ev(tick, 60, vel),
+            lap,
+            live,
+        };
+        let mut r = Receiver::default();
+        assert!(r.notes(&[got(0, 7000, 100, false)], Some(&l)).is_empty());
+        // Played again in the next lap, and a key of the same pitch beside it.
+        let a = r.notes(&[got(1, 0, 90, false), got(1, 50, 80, true)], Some(&l));
+        assert_eq!(a.len(), 1);
+        assert_eq!((a[0].0.pass, a[0].0.length), (0, Ticks(7680 - 7000)));
+        assert_eq!(r.pending().count(), 2);
+        let b = r.notes(&[got(1, 100, 0, true)], Some(&l));
+        assert_eq!((b[0].0.length, b[0].1), (Ticks(50), true));
+        // Stopped two laps later: it ended with its own.
+        let c = r.stop(Ticks(300), 3, Some(&l));
+        assert_eq!((c[0].0.pass, c[0].0.length), (1, Ticks(7680)));
     }
 
     /// A frame in which the playhead wrapped: what was played before the wrap (late in

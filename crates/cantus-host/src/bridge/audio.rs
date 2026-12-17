@@ -526,6 +526,8 @@ pub struct BridgeAudio {
     /// What a late job reported (its gestures and values), once it finished: handed to the
     /// next block's caller (made once; review #12, #42, #46).
     late_out: Box<ParamOut>,
+    /// r50:notes — the plug-in died, and the tracks that took its notes were told to let go.
+    let_go: bool,
     /// Told when this half is dropped (on the main thread), so the helper drops its own —
     /// when it is the instance's newest half (one replaced once its plug-in loaded tells
     /// nothing).
@@ -573,6 +575,7 @@ impl BridgeAudio {
             ],
             carry: Carry::new(),
             late_out: Box::new(ParamOut::new()),
+            let_go: false,
             on_drop: Some(on_drop),
             half,
         }
@@ -751,6 +754,9 @@ impl AudioThread for BridgeAudio {
             // instrument (its buffers came zeroed). What the block carried is kept.
             if !self.status.is_dead() {
                 self.carry.keep(params, notes);
+            } else if !std::mem::replace(&mut self.let_go, true) {
+                // The ends of the notes it sent out will not come (ADR 0191).
+                out.push_notes_off();
             }
             self.play_dry(left, right);
             return;
@@ -758,6 +764,9 @@ impl AudioThread for BridgeAudio {
         // A late job's own report first, in its order.
         for e in self.late_out.events() {
             out.push(*e);
+        }
+        for n in self.late_out.notes() {
+            out.push_note(NoteEvent { offset: 0, ..*n });
         }
         out.dropped += std::mem::take(&mut self.late_out.dropped);
         out.lost_in += std::mem::take(&mut self.late_out.lost_in);

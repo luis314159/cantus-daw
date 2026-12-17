@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="400" viewBox="0 0 700 400" font-family="Barlow, 'Barlow Semi Condensed', sans-serif"><rect width="700" height="400" fill="#151B26"/>
+<text x="20" y="30" font-size="15" fill="#E9EDF3" font-weight="600" text-anchor="start">B · En todos los canales, apagado donde no hay entrada</text>
+<rect x="20" y="50" width="95" height="330" rx="0" fill="#36465C"/>
+<rect x="20" y="50" width="95" height="24" rx="0" fill="#83B0F0"/>
+<text x="26" y="67" font-size="11.5" fill="#141A24" font-weight="600" text-anchor="start">6</text>
+<text x="42" y="67" font-size="13" fill="#141A24" font-weight="600" text-anchor="start">Bajo</text>
+<text x="26" y="92" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Aequalis</text>
+<rect x="26" y="112" width="83" height="46" rx="8" fill="#252E3B"/>
+<circle cx="51" cy="135" r="14" fill="#37404E" stroke="#111722" stroke-width="1.5"/>
+<path d="M51 124v5" stroke="#AAB5C5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="89" cy="135" r="10" fill="#37404E" stroke="#111722" stroke-width="1.5"/>
+<path d="M89 128v5" stroke="#AAB5C5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="40" y="183" font-size="12" fill="#E9EDF3" font-weight="500" text-anchor="middle">M</text>
+<text x="67" y="183" font-size="12" fill="#E9EDF3" font-weight="500" text-anchor="middle">S</text>
+<path d="M89 180v-2a5 5 0 0 1 10 0v2" stroke="#5B6675" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="87.6" y="178.4" width="3" height="4.6" rx="1.2" fill="#5B6675"/>
+<rect x="97.4" y="178.4" width="3" height="4.6" rx="1.2" fill="#5B6675"/>
+<rect x="47" y="205" width="3" height="150" rx="1" fill="#57637A"/>
+<rect x="35" y="262" width="27" height="14" rx="3" fill="#2B3442" stroke="#10151F" stroke-width="1"/>
+<rect x="38" y="268" width="21" height="2" rx="0" fill="#83B0F0"/>
+<rect x="84" y="205" width="4" height="150" rx="0" fill="#10151F"/>
+<rect x="84" y="255" width="4" height="100" rx="0" fill="#5FCB84"/>
+<rect x="89" y="205" width="4" height="150" rx="0" fill="#10151F"/>
+<rect x="89" y="255" width="4" height="100" rx="0" fill="#5FCB84"/>
+<text x="26" y="372" font-size="12" fill="#E9EDF3" font-weight="400" text-anchor="start">−5.0</text>
+<rect x="116" y="50" width="95" height="330" rx="0" fill="#433F52"/>
+<rect x="116" y="50" width="95" height="24" rx="0" fill="#EE9AC5"/>
+<text x="122" y="67" font-size="11.5" fill="#141A24" font-weight="600" text-anchor="start">7</text>
+<text x="138" y="67" font-size="13" fill="#141A24" font-weight="600" text-anchor="start">Voz</text>
+<circle cx="199" cy="62" r="4" fill="#F0605F" stroke="#141A24" stroke-width="1.4"/>
+<text x="122" y="92" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Aequalis</text>
+<rect x="122" y="112" width="83" height="46" rx="8" fill="#252E3B"/>
+<circle cx="147" cy="135" r="14" fill="#37404E" stroke="#111722" stroke-width="1.5"/>
+<path d="M147 124v5" stroke="#AAB5C5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="185" cy="135" r="10" fill="#37404E" stroke="#111722" stroke-width="1.5"/>
+<path d="M185 128v5" stroke="#AAB5C5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="136" y="183" font-size="12" fill="#E9EDF3" font-weight="500" text-anchor="middle">M</text>
+<text x="163" y="183" font-size="12" fill="#E9EDF3" font-weight="500" text-anchor="middle">S</text>
+<path d="M185 180v-2a5 5 0 0 1 10 0v2" stroke="#5FCB84" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="183.6" y="178.4" width="3" height="4.6" rx="1.2" fill="#5FCB84"/>
+<rect x="193.4" y="178.4" width="3" height="4.6" rx="1.2" fill="#5FCB84"/>
+<text x="199" y="189" font-size="8.5" fill="#5FCB84" font-weight="600" text-anchor="start">A</text>
+<rect x="143" y="205" width="3" height="150" rx="1" fill="#57637A"/>
+<rect x="131" y="262" width="27" height="14" rx="3" fill="#2B3442" stroke="#10151F" stroke-width="1"/>
+<rect x="134" y="268" width="21" height="2" rx="0" fill="#EE9AC5"/>
+<rect x="180" y="205" width="4" height="150" rx="0" fill="#10151F"/>
+<rect x="180" y="290" width="4" height="65" rx="0" fill="#5FCB84"/>
+<rect x="185" y="205" width="4" height="150" rx="0" fill="#10151F"/>
+<rect x="185" y="290" width="4" height="65" rx="0" fill="#5FCB84"/>
+<text x="122" y="372" font-size="12" fill="#E9EDF3" font-weight="400" text-anchor="start">−5.0</text>
+<rect x="212" y="50" width="95" height="330" rx="0" fill="#4D422E"/>
+<rect x="212" y="50" width="95" height="24" rx="0" fill="#EDB24A"/>
+<text x="218" y="67" font-size="11.5" fill="#141A24" font-weight="600" text-anchor="start">8</text>
+<text x="234" y="67" font-size="13" fill="#141A24" font-weight="600" text-anchor="start">Guitarra</text>
+<circle cx="295" cy="62" r="4" fill="#F0605F" stroke="#141A24" stroke-width="1.4"/>
+<text x="218" y="92" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Aequalis</text>
+<rect x="218" y="112" width="83" height="46" rx="8" fill="#252E3B"/>
+<circle cx="243" cy="135" r="14" fill="#37404E" stroke="#111722" stroke-width="1.5"/>
+<path d="M243 124v5" stroke="#AAB5C5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="281" cy="135" r="10" fill="#37404E" stroke="#111722" stroke-width="1.5"/>
+<path d="M281 128v5" stroke="#AAB5C5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="232" y="183" font-size="12" fill="#E9EDF3" font-weight="500" text-anchor="middle">M</text>
+<text x="259" y="183" font-size="12" fill="#E9EDF3" font-weight="500" text-anchor="middle">S</text>
+<rect x="274" y="168" width="24" height="21" rx="4" fill="#5FCB84"/>
+<path d="M281 180v-2a5 5 0 0 1 10 0v2" stroke="#10202A" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="279.6" y="178.4" width="3" height="4.6" rx="1.2" fill="#10202A"/>
+<rect x="289.4" y="178.4" width="3" height="4.6" rx="1.2" fill="#10202A"/>
+<rect x="239" y="205" width="3" height="150" rx="1" fill="#57637A"/>
+<rect x="227" y="262" width="27" height="14" rx="3" fill="#2B3442" stroke="#10151F" stroke-width="1"/>
+<rect x="230" y="268" width="21" height="2" rx="0" fill="#EDB24A"/>
+<rect x="276" y="205" width="4" height="150" rx="0" fill="#10151F"/>
+<rect x="276" y="290" width="4" height="65" rx="0" fill="#5FCB84"/>
+<rect x="281" y="205" width="4" height="150" rx="0" fill="#10151F"/>
+<rect x="281" y="290" width="4" height="65" rx="0" fill="#5FCB84"/>
+<text x="218" y="372" font-size="12" fill="#E9EDF3" font-weight="400" text-anchor="start">−5.0</text>
+<rect x="308" y="50" width="95" height="330" rx="0" fill="#2F4754"/>
+<rect x="308" y="50" width="95" height="24" rx="0" fill="#4CC5BC"/>
+<text x="314" y="67" font-size="11.5" fill="#141A24" font-weight="600" text-anchor="start">9</text>
+<text x="330" y="67" font-size="13" fill="#141A24" font-weight="600" text-anchor="start">Acordes</text>
+<text x="314" y="92" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Aequalis</text>
+<rect x="314" y="112" width="83" height="46" rx="8" fill="#252E3B"/>
+<circle cx="339" cy="135" r="14" fill="#37404E" stroke="#111722" stroke-width="1.5"/>
+<path d="M339 124v5" stroke="#AAB5C5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="377" cy="135" r="10" fill="#37404E" stroke="#111722" stroke-width="1.5"/>
+<path d="M377 128v5" stroke="#AAB5C5" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="328" y="183" font-size="12" fill="#E9EDF3" font-weight="500" text-anchor="middle">M</text>
+<text x="355" y="183" font-size="12" fill="#E9EDF3" font-weight="500" text-anchor="middle">S</text>
+<path d="M377 180v-2a5 5 0 0 1 10 0v2" stroke="#5B6675" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="375.6" y="178.4" width="3" height="4.6" rx="1.2" fill="#5B6675"/>
+<rect x="385.4" y="178.4" width="3" height="4.6" rx="1.2" fill="#5B6675"/>
+<rect x="335" y="205" width="3" height="150" rx="1" fill="#57637A"/>
+<rect x="323" y="262" width="27" height="14" rx="3" fill="#2B3442" stroke="#10151F" stroke-width="1"/>
+<rect x="326" y="268" width="21" height="2" rx="0" fill="#4CC5BC"/>
+<rect x="372" y="205" width="4" height="150" rx="0" fill="#10151F"/>
+<rect x="372" y="290" width="4" height="65" rx="0" fill="#5FCB84"/>
+<rect x="377" y="205" width="4" height="150" rx="0" fill="#10151F"/>
+<rect x="377" y="290" width="4" height="65" rx="0" fill="#5FCB84"/>
+<text x="314" y="372" font-size="12" fill="#E9EDF3" font-weight="400" text-anchor="start">−5.0</text>
+<text x="424" y="80" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">M, S y Escucha quedan alineados</text>
+<text x="424" y="98" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">en toda la mesa, pero hay un botón</text>
+<text x="424" y="116" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">que no hace nada en cada canal</text>
+<text x="424" y="134" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">sin entrada.</text>
+</svg>

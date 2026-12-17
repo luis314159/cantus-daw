@@ -49,6 +49,7 @@ pub fn rows(sh: &mut Sheet<'_>, app: &CantusApp, id: TrackId) {
             crate::views::device_chrome::Spot::InspectorInstrument(id),
             row.value,
         );
+        crate::views::notes_from::rows(sh, app, id); // r50:notes
     }
     // Automatable and modulatable (ADR 0027, 0057): right-click for the menu.
     super::modulators::param_row(

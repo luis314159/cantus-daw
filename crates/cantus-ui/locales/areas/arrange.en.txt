@@ -25,6 +25,7 @@ arrange.height.alt = Drag to resize · Alt: every track
 # Headers
 arrange.add_track = Add track
 arrange.tracks_count = {n} tracks
+arrange.tracks_count_one = 1 track
 arrange.foot = {bars} bars · {time}
 arrange.frozen = Frozen
 arrange.kind.audio = Audio
@@ -66,6 +67,7 @@ arrange.copy_name = {name} copy
 # Folders
 arrange.folder.new_name = Folder
 arrange.folder.line = Folder · {n} tracks
+arrange.folder.line_one = Folder · 1 track
 arrange.folder.tip = A folder: the chevron opens and closes it; M and S act on its tracks
 arrange.folder.open = Open the folder
 arrange.folder.close = Close the folder

@@ -635,13 +635,21 @@ pub(super) fn paint_live(
             Fill::Solid(t.danger),
         );
         if !audio {
-            live_notes(b, app, geo, body, s);
+            live_notes(b, app, track.id, geo, body, s);
         }
     }
 }
 
-/// The notes of the pass so far on a track, as small bars across its body.
-fn live_notes(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, body: Rect, s: &Style) {
+/// The notes of the pass so far on a track, as small bars across its body: the ones played
+/// and, on a track that takes another's, the ones it received (ADR 0191).
+fn live_notes(
+    b: &mut Brush,
+    app: &CantusApp,
+    track: TrackId,
+    geo: &TimelineGeometry,
+    body: Rect,
+    s: &Style,
+) {
     let Some(live) = app.rec.pass.as_ref() else {
         return;
     };
@@ -661,10 +669,22 @@ fn live_notes(b: &mut Brush, app: &CantusApp, geo: &TimelineGeometry, body: Rect
         }
     };
     let pass = app.recorder.pass();
-    for n in live.notes.iter().filter(|n| n.pass == pass) {
+    let (received, rec) = (live.plan.received.iter().zip(&live.receivers))
+        .find(|(r, _)| r.track == track)
+        .unzip();
+    let played = !live.plan.keys_elsewhere.contains(&track);
+    // What was received is told as it is rendered, the latency before it is heard.
+    let taken = (received.iter()).flat_map(|r| r.notes.iter().chain(&r.keys));
+    let notes = (live.notes.iter().filter(|_| played)).chain(taken.filter(|n| n.start < pos));
+    for n in notes.filter(|n| n.pass == pass) {
         bar(n.start, n.start + n.length, n.pitch);
     }
-    for p in app.recorder.pending() {
+    let held = (app.recorder.pending().iter().filter(|_| played)).chain(
+        rec.iter()
+            .flat_map(|r| r.pending())
+            .filter(|p| p.pass == pass),
+    );
+    for p in held {
         bar(p.start, pos, p.pitch);
     }
 }

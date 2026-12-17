@@ -1113,11 +1113,18 @@ pub fn summary_parts(app: &CantusApp) -> (String, usize) {
     let bar = views::bars::bar_len(p, cantus_core::Ticks(0)).0.max(1);
     let bars = (end.0 + bar - 1) / bar;
     let secs = views::bars::seconds_between(p, cantus_core::Ticks(0), end).max(0.0) as u64;
+    use crate::i18n::tf_count;
     let line = crate::i18n::tf(
         "topbar.summary_line",
         &[
-            ("tracks", &p.tracks.len().to_string()),
-            ("bars", &bars.to_string()),
+            (
+                "tracks",
+                &tf_count("topbar.summary.tracks", p.tracks.len(), &[]),
+            ),
+            (
+                "bars",
+                &tf_count("topbar.summary.bars", bars.max(0) as usize, &[]),
+            ),
             ("time", &format!("{}:{:02}", secs / 60, secs % 60)),
         ],
     );
@@ -1147,8 +1154,8 @@ mod summary_locale_tests {
         set_thread_locale(Locale::Es);
         let es = super::with_summary(&app, str::to_string);
         set_thread_locale(Locale::En);
-        assert!(en.contains("tracks"), "{en}");
-        assert!(es.contains("pistas"), "{es}");
+        assert!(en.contains(" track"), "{en}");
+        assert!(es.contains(" pista"), "{es}");
     }
 }
 
@@ -1182,17 +1189,18 @@ mod summary_tests {
     #[test]
     fn the_summary_counts_the_song() {
         crate::i18n::set_thread_locale(crate::i18n::Locale::En);
-        let app = crate::CantusApp::from_parts(
+        let mut app = crate::CantusApp::from_parts(
             Some(crate::starter_project()),
             cantus_engine::EngineHandle::dummy(),
             false,
         );
         let line = super::summary(&app);
-        let p = app.project();
-        assert!(
-            line.starts_with(&format!("{} tracks \u{b7} ", p.tracks.len())),
-            "{line}"
-        );
+        // One thing reads in the singular.
+        assert_eq!(app.project().tracks.len(), 1);
+        assert!(line.starts_with("1 track \u{b7} "), "{line}");
+        app.add_track();
+        let line = super::summary(&app);
+        assert!(line.starts_with("2 tracks \u{b7} "), "{line}");
         assert!(
             line.contains(" bars \u{b7} ") && line.contains(':'),
             "{line}"

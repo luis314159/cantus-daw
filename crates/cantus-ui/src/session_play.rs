@@ -216,6 +216,11 @@ pub fn compile_to_play(app: &mut CantusApp, rev: u64) -> std::sync::Arc<Snapshot
                 // as each is heard (seam 7). The snapshot was just made: no one else holds it.
                 if let Some(x) = std::sync::Arc::get_mut(&mut s) {
                     x.scene_tempos.clone_from(&app.perform.plan.perf.tempos);
+                    // r50:notes — a layer's take laid ahead: its source's notes end there.
+                    let own = app.own_notes_from();
+                    for t in x.tracks.iter_mut().filter(|t| t.notes_from.is_some()) {
+                        t.notes_until = own.filter(|o| o.0 == t.id).map(|o| o.1);
+                    }
                 }
                 app.perform.last = Some((p, s.clone()));
                 s

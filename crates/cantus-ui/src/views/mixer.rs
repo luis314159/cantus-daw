@@ -98,6 +98,8 @@ mod routehere;
 #[path = "mixer_rows.rs"]
 mod rows; // r39:el-mixer
 pub use rows::{preview_knob, PREVIEW_PAN}; // r45:polish — Appearance's knob previews
+#[path = "mixer_monitor.rs"] // r50:desk
+pub mod monitor;
 #[path = "mixer_strip.rs"]
 mod strip;
 #[path = "mixer_vca.rs"] // r36:mix
@@ -859,6 +861,11 @@ pub fn set_row(app: &mut CantusApp, row: layout::Row, on: bool) {
     app.mixer.prefs.current = p;
     let layout = app.mixer.prefs.layout.clone();
     app.mixer.prefs.by_layout.insert(layout, p);
+}
+
+/// r50:desk — open the menu of a strip's headphones at `at` (a right click on them does).
+pub fn open_monitor_menu(app: &mut CantusApp, strip: StripId, at: egui::Pos2) {
+    app.mixer.popups.open(menu::Menu::Monitor(strip), at);
 }
 
 /// Screenshots and tests: open a strip's menu (`None`: the desk's) with its pointer at

@@ -371,6 +371,19 @@ impl Transport {
         self.wraps.as_ref().map_or(0, |w| w.count)
     }
 
+    /// r50:notes — the pass of its loop that was playing `back` samples ago: what is heard
+    /// now, through a latency of `back`, may still be the one before.
+    pub fn pass_back(&self, back: u64) -> u32 {
+        let Some(w) = self.wraps_played() else {
+            return 0;
+        };
+        if back <= w.since {
+            return w.count;
+        }
+        let whole = ((back - w.since) as f64 / w.loop_samples.max(1.0)) as u32;
+        w.count.saturating_sub(whole.saturating_add(1))
+    }
+
     /// The loop's wraps since the transport started or was moved, as long as a loop lies
     /// ahead to wrap again — `None` before the first, or with no loop ahead.
     /// [`Self::wraps_played`] for what the audio still in flight lies behind.

@@ -1,6 +1,7 @@
 # Builds, tests and publishes a release of Cantus for Windows, Linux and macOS (ADR 0032;
 # three systems since round 30, ADR 0067): each system's job tests the workspace on that
-# system first (the Mac's in a job of its own, beside the one building its file), then builds
+# system first (Linux's and the Mac's in jobs of their own, beside the ones building their
+# files), then builds
 # its file — the NSIS installer (`xtask package`), the AppImage
 # (`packaging/linux/build-appimage.sh`, on Ubuntu 22.04 so its glibc floor is old enough)
 # and the universal disk image (`packaging/macos/build-dmg.sh`) — and one job publishes
@@ -272,19 +273,58 @@ jobs:
           path: target/package/dist/
           if-no-files-found: error
 
-  linux:
+  linux-test:
+    # Linux's suite, apart from its files (below): the one job did both, one after the
+    # other, and took 292 of the 360 minutes GitHub allows at beta.24 (the suite 194, the
+    # release build and the AppImage about 90). The two now run at once, and `publish` waits
+    # for both, as with the Mac's since beta.24.
     # Runs in luis314159/cantus-daw only (round 29: the public repository builds, tests and releases; the private one deploys the site).
+    if: github.repository == 'luis314159/cantus-daw'
+    needs: preflight
+    name: test (Linux)
+    # 22.04, the system the AppImage is built on: the suite passes where the files are made.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust (the pinned toolchain)
+        shell: bash
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux audio/window deps
+        run: bash packaging/linux/deps.sh
+      # Formatting does not depend on the system: checked here, once (os error 206 on Windows).
+      - name: fmt
+        run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets
+        env:
+          RUSTFLAGS: -D warnings
+      - run: cargo test --workspace --no-fail-fast
+      # beta.22's first rehearsal (48071690735) passed every step and failed after them: the
+      # runner's disk was full when the Rust cache was saved. The suite's test programs are
+      # most of target/ and nothing after this step runs them (RELEASING L11, step 4).
+      - name: Free the disk the suite's test programs take
+        run: |
+          df -h .
+          find target/debug/deps -maxdepth 1 -type f -perm -u+x ! -name '*.so' -delete
+          df -h .
+
+  linux:
+    # Linux's files; its suite is `linux-test`, beside it, and nothing is published unless
+    # both passed.
     if: github.repository == 'luis314159/cantus-daw'
     needs: preflight
     name: linux (AppImage)
     # 22.04, not latest: an AppImage runs on systems at least as new as the one it was
     # built on (its glibc), so the oldest supported LTS builds it (ADR 0067 §1).
     runs-on: ubuntu-22.04
-    # The suite (68 min at beta.12), the release build and the AppImage's two more builds
-    # (x86-64-v2 and -v3) passed 120 minutes at beta.12, cut in the AppImage step; 300 at
-    # beta.15, whose suite alone ran past two hours; 360 (GitHub's most for a hosted job) at
-    # beta.21, after beta.19 and beta.20 took 270 and 271 of the 300 (RELEASING L2).
-    timeout-minutes: 360
+    # About 95 minutes without the suite (beta.24: the release build 15, the AppImage, with
+    # its two more builds, x86-64-v2 and -v3, and the plug-ins 71).
+    timeout-minutes: 240
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       CARGO_PROFILE_TEST_DEBUG: "0"
@@ -307,21 +347,6 @@ jobs:
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "tag $GITHUB_REF_NAME but Cargo.toml says $version"; exit 1
           fi
-      # Formatting does not depend on the system: checked here, once (os error 206 on Windows).
-      - name: fmt
-        run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets
-        env:
-          RUSTFLAGS: -D warnings
-      - run: cargo test --workspace --no-fail-fast
-      # beta.22's first rehearsal (48071690735) passed every step and failed after them: the
-      # runner's disk was full when the Rust cache was saved. The suite's test programs are
-      # most of target/ and nothing after this step runs them (RELEASING L11, step 4).
-      - name: Free the disk the suite's test programs take
-        run: |
-          df -h .
-          find target/debug/deps -maxdepth 1 -type f -perm -u+x ! -name '*.so' -delete
-          df -h .
       - name: Build (the app, the plug-in scanner, the sandbox, the MCP bridge, the ML helper)
         run: cargo build --release -p cantus -p cantus-host -p cantus-sandbox -p cantus-mcp -p cantus-ml --features cantus/video-asm # r34:mcp r34:stems r35:video
       - name: The AppImage
@@ -447,10 +472,11 @@ jobs:
     # A release is every system's files or nothing: a job that failed is re-run
     # (Actions → the run → Re-run failed jobs) before anything is published. The Mac's
     # two jobs count only while CANTUS_RELEASE_MACOS is `true` (then both must succeed).
-    needs: [package, linux, macos-test, macos]
+    needs: [package, linux-test, linux, macos-test, macos]
     if: >-
       startsWith(github.ref, 'refs/tags/v') && !cancelled() &&
-      needs.package.result == 'success' && needs.linux.result == 'success' &&
+      needs.package.result == 'success' &&
+      needs.linux-test.result == 'success' && needs.linux.result == 'success' &&
       ((needs.macos-test.result == 'success' && needs.macos.result == 'success') ||
        (vars.CANTUS_RELEASE_MACOS != 'true' &&
         needs.macos-test.result == 'skipped' && needs.macos.result == 'skipped'))

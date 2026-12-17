@@ -197,6 +197,9 @@ impl Processor {
                             s.note_off(key, LIVE_TAG, 0);
                         }
                     }
+                    if let Some(slot) = self.slot_for(t) {
+                        self.feed_keys_up(slot); // r50:notes
+                    }
                 }
             }
             return true;
@@ -354,7 +357,7 @@ impl Processor {
                 self.live_tech_now = None;
                 continue;
             }
-            self.auto_live_note(slot, velocity > 0);
+            self.live_gate(slot, velocity > 0); // r50:notes — and the tracks that take its notes
             if let Some(mut s) = self.nodes.track(slot) {
                 if velocity > 0 {
                     s.note_on_mpe_tech(key, velocity, id, ch, tech); // r45 fix-engine (A-L5)
@@ -362,6 +365,7 @@ impl Processor {
                     s.note_off_mpe(key, id, release);
                 }
             }
+            self.feed_mpe(slot, (key, velocity, release), id, ch, tech); // r50:notes
             if self.listened[slot] {
                 let note = if velocity > 0 {
                     crate::fx::FxNote::On {
@@ -407,6 +411,10 @@ impl Processor {
         for t in self.live_targets(track).into_iter().flatten() {
             if let Some(mut s) = self.slot_for(t).and_then(|slot| self.nodes.track(slot)) {
                 s.expression_note(id, e, v);
+            }
+            if let Some(slot) = self.slot_for(t) {
+                let what = crate::graph::feed::What::Expr { tag: id, e, v };
+                self.tell_feed(slot, what); // r50:notes
             }
         }
         // A value gives way when the ring is nearly full, so a note's on and off always fit

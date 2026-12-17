@@ -1045,6 +1045,7 @@ pub fn import_commands(
             glyph: None,                    // r39:arrange
             record_tap: Default::default(), // r40:pads
             sidechain: None,                // r41:fides-input
+            notes_from: None,               // r50:notes
             tuning: Default::default(),     // r42:contract
             tech_map: None,                 // r45:roll
         };

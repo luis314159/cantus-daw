@@ -1135,6 +1135,12 @@ pub(crate) struct HandleDevices {
     pub stream_buffer: Option<u32>,
     /// The rate asked for when the device could not run at it and runs at its own.
     pub rate_refused: Option<u32>,
+    /// r50:desk — what the output said of itself when it opened: the rate it runs at by its
+    /// own choice and the least and most frames its buffer may have (ADR 0192).
+    pub own_rate: Option<u32>,
+    pub buffer_range: Option<(u32, u32)>,
+    /// r50:desk — a test's pretend device ([`crate::EngineHandle::attach_fake_output`]).
+    pub pretend: bool,
     /// The output's routing, shared with its callback (round 20).
     pub routing: Option<Arc<crate::routing::OutputRouting>>,
 }
@@ -1190,7 +1196,7 @@ impl crate::backend::EngineHandle {
         let (Some(t), Some(opened)) = (self.dev.telemetry.as_ref(), self.dev.opened) else {
             return DeviceState::Off;
         };
-        if !self.is_live() {
+        if !self.is_live() && !self.dev.pretend {
             return DeviceState::Off;
         }
         classify(

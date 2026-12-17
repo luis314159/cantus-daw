@@ -128,6 +128,8 @@ pub struct Boot {
     read: Option<Receiver<Read>>,
     got: Option<Read>,
     engine: Option<EngineHandle>,
+    /// The interface of an ASIO driver not loaded, for it is not plugged in.
+    waits: Option<String>,
     midi: Option<Receiver<MidiInputs>>,
     midi_got: Option<Option<MidiInputs>>,
     logo: Option<TextureHandle>,
@@ -158,6 +160,7 @@ impl Boot {
             read: None,
             got: None,
             engine: None,
+            waits: None,
             midi: None,
             midi_got: None,
             logo,
@@ -260,7 +263,12 @@ impl Boot {
             }
             Stage::Audio => {
                 let settings = &self.got.as_ref()?.files.settings;
-                let engine = app::start_engine(settings);
+                // r50 — an ASIO driver is not loaded while its interface is unplugged.
+                self.waits = app::asio_unplugged(settings);
+                let engine = match &self.waits {
+                    Some(_) => cantus_engine::EngineHandle::dummy(),
+                    None => app::start_engine(settings),
+                };
                 if engine.is_live() {
                     let (tx, rx) = channel();
                     let sender = engine.midi_sender();
@@ -325,6 +333,9 @@ impl Boot {
         ));
         if path.is_some() {
             app.path = path;
+        }
+        if let Some(key) = &self.waits {
+            crate::audio_setup::plug::lose(&mut app, key);
         }
         if let Some((p, e)) = &read.refused {
             app.set_error(crate::recovery_text::open_failed(p, e));

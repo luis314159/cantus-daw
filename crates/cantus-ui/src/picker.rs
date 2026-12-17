@@ -21,6 +21,8 @@ pub enum PickPurpose {
     AddInstrument { index: Option<usize> },
     /// Give this track another instrument; its clips and notes stay.
     ReplaceInstrument { track: TrackId },
+    /// r50:notes — a new track under this one that plays its notes (ADR 0191).
+    AddLayer { source: TrackId },
     /// A new insert at the end of this strip's chain (`StripId::MASTER` for the master).
     AddEffect { strip: StripId },
     /// Swap this insert for another kind, in the same place.
@@ -32,7 +34,9 @@ impl PickPurpose {
     pub fn wants_instrument(&self) -> bool {
         matches!(
             self,
-            PickPurpose::AddInstrument { .. } | PickPurpose::ReplaceInstrument { .. }
+            PickPurpose::AddInstrument { .. }
+                | PickPurpose::ReplaceInstrument { .. }
+                | PickPurpose::AddLayer { .. }
         )
     }
 }
@@ -136,6 +140,23 @@ impl CantusApp {
                             self.open_inst_editor(track);
                         }
                     }
+                    // r50:notes — the track is made with its plug-in on it: one step.
+                    PickPurpose::AddLayer { source } => {
+                        let mut track = self.bus.new_track("");
+                        match self.plugins.make_instrument(track.id, info) {
+                            Ok(spec) => {
+                                track.instrument = spec;
+                                let key = self.plugins.inst_load_key(track.id);
+                                if let Some(t) = self.insert_layer(source, track, key) {
+                                    self.open_inst_editor(t);
+                                }
+                            }
+                            Err(e) => self.set_error(crate::i18n::tf(
+                                "host.load_failed",
+                                &[("name", &info.name), ("error", &e)],
+                            )),
+                        }
+                    }
                     PickPurpose::AddInstrument { .. } => {
                         self.add_track();
                         if let Some(t) = self.project().tracks.last().map(|t| t.id) {
@@ -156,6 +177,9 @@ impl CantusApp {
             }
             PickPurpose::ReplaceInstrument { track } => {
                 self.replace_instrument(track, &choice);
+            }
+            PickPurpose::AddLayer { source } => {
+                self.add_instrument_layer(source, &choice);
             }
             PickPurpose::AddEffect { strip } => {
                 self.add_picked_effect(strip, &choice);

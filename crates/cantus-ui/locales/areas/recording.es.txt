@@ -61,6 +61,7 @@ rec.punch_from_selection = Pinchazo desde la selección
 rec.punch_off = Quitar pinchazo
 
 # Una pasada.
+rec.no_device = {name} está cerrada mientras Cantus la recupera: graba cuando responda, o usa otro dispositivo
 rec.nothing_armed = Selecciona o arma una pista para grabar
 rec.no_input = No hay una entrada de audio abierta — elige una en Ajustes › Audio
 rec.failed = La grabación falló: {error}

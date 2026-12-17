@@ -1640,14 +1640,17 @@ impl Keymap {
     }
 
     pub fn save(&self, path: &Path) -> Result<(), String> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        }
-        std::fs::write(path, self.to_toml()).map_err(|e| e.to_string())
+        crate::settings::write_whole(path, &self.to_toml())
     }
 
     pub fn from_toml(text: &str) -> Result<Keymap, String> {
         let file: KeymapFile = toml::from_str(text).map_err(|e| e.to_string())?;
+        // A file cut short (the power lost while it was written) or still being written by an
+        // older Cantus: read as a map of the first version, it left Delete, Space and every
+        // other key of that version unbound.
+        if file.preset.is_none() && file.version.is_none() && file.bindings.is_empty() {
+            return Err("there is nothing in it".into());
+        }
         let mut bindings: BTreeMap<Action, Vec<Binding>> = BTreeMap::new();
         for (id, keys) in file.bindings {
             // An unknown id is a keymap from a newer version, or a typo. Neither is worth
@@ -2795,6 +2798,42 @@ play-pause = [\"Enter\"]
             Keymap::for_this_system(),
             "a broken file is fine"
         );
+        for cut in ["", "\n", "# Cantus keyboard map. Edit freely; the app re"] {
+            std::fs::write(&path, cut).unwrap();
+            assert_eq!(
+                Keymap::load(&path),
+                Keymap::for_this_system(),
+                "a file cut short is fine: {cut:?}"
+            );
+        }
+    }
+
+    /// Two Cantus windows started at once: one writes the map, the other reads it.
+    #[test]
+    fn a_map_read_while_it_is_written_is_whole() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let dir = tempfile::tempdir().unwrap();
+        let path = keymap_path(dir.path());
+        let map = Keymap::for_this_system();
+        map.save(&path).unwrap();
+        let whole = std::fs::read_to_string(&path).unwrap();
+        let done = AtomicBool::new(false);
+        std::thread::scope(|s| {
+            s.spawn(|| {
+                for _ in 0..300 {
+                    // Windows may refuse to replace a file at the instant another reads it.
+                    let _ = map.save(&path);
+                }
+                done.store(true, Ordering::Relaxed);
+            });
+            while !done.load(Ordering::Relaxed) {
+                if let Ok(text) = std::fs::read_to_string(&path) {
+                    assert!(text == whole, "{} of {} bytes", text.len(), whole.len());
+                }
+            }
+        });
+        let left = std::fs::read_dir(dir.path()).unwrap().count();
+        assert_eq!(left, 1, "nothing is left beside it");
     }
 
     #[test]

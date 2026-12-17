@@ -223,6 +223,20 @@ When a test fails without an obvious cause, or only sometimes:
    **The next release does not go out with an unexplained quarantine.** Either its cause is
    found, or the owner accepts it in writing in that release's preflight.
 
+### L13 Audio device code runs on two families of driver before it ships
+
+On 2026-12-14 a real interface stopped in a way no test of ours had. Every device the suite
+opens is made up, and drivers differ by their maker's **family**, not by the interface's brand:
+what holds for one family says little of the next. When a release changes how devices are opened,
+closed, watched or brought back (`cantus-engine/src/{backend,devices,device_check,hotplug}.rs`,
+`third_party/`'s cpal, `cantus-ui/src/audio_setup/`):
+
+1. Play, record and stop on **two families at least**, on the rehearsal's build, and one of them
+   unplugged and plugged in again while it plays. The table is in `docs/beta-checklist.md`,
+   *Familias de controladores*.
+2. Name them in the release's preflight. If only one was at hand, the owner accepts it there in
+   writing.
+
 ## How the suite runs — the practice to keep
 
 Excellence here means two things at once: **nothing reaches users that the whole suite has
@@ -246,7 +260,10 @@ not passed on its exact code**, and **nobody waits longer than the work needs**.
    **macOS, since round 49:** its one job took 338 of the 360 minutes in beta.23's tagged
    run, so its suite is `macos-test` and its disk image and plug-ins are `macos`, run at
    once, and `publish` needs both (the same test holds it). In beta.24 they took 235 and 155
-   minutes. Linux's one job took 296: it is next.
+   minutes.
+   **Linux, since round 50:** its one job took 292 minutes in beta.24's tagged run (the suite
+   194, the files about 95), so its suite is `linux-test` and its AppImage and plug-ins are
+   `linux`, both on Ubuntu 22.04, run at once; `publish` needs both (the same test).
    **No Mac free:** GitHub cancels a job that waits 15 minutes for a machine ("not acquired by
    Runner of type hosted"). It is not Cantus's failure: once the run has ended, or been
    cancelled, *Re-run failed jobs* on the same tag keeps what already passed (beta.24).

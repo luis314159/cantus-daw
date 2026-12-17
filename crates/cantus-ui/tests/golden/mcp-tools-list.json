@@ -790,6 +790,29 @@
             "minimum": 1,
             "description": "The strip whose sound (after its fader) the track's instrument hears as its input, a sidechain: Fides's input exciter plays it (exc.type input). Only an instrument that takes an input (fides); never a VCA, the master, the strip the track plays into or one that reaches it (a loop). null: none (the input exciter is silent)."
           },
+          "notes_from_track_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "description": "Play another track's notes with this track's instrument (a layer): the notes of that track join its own, live, recorded or written. The other track keeps playing, and still gives its notes while it is muted. null: its own notes only. Never an audio track, nor one that takes this track's notes (a loop)."
+          },
+          "notes_from_tap": {
+            "type": "string",
+            "enum": [
+              "written",
+              "played",
+              "generated"
+            ],
+            "description": "Where along the other track the notes are taken: written (before its note effects), played (after them: an arpeggio's steps; the default), generated (what its hosted plug-in makes; only a track with a plug-in instrument)."
+          },
+          "notes_from_transpose": {
+            "type": "integer",
+            "minimum": -48,
+            "maximum": 48,
+            "description": "Semitones added to the notes taken from the other track."
+          },
           "input": {
             "type": [
               "integer",

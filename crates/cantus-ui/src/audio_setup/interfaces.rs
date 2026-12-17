@@ -42,6 +42,11 @@ impl Interface {
     pub fn has_asio(&self) -> bool {
         self.asio.is_some()
     }
+
+    /// Whether the system lists a jack of it (an ASIO driver alone has none).
+    pub fn has_endpoints(&self) -> bool {
+        !self.outputs.is_empty() || !self.inputs.is_empty()
+    }
 }
 
 /// The adapter inside an endpoint's name: "Speakers (UMC204HD 192k)" → "UMC204HD 192k",

@@ -670,6 +670,10 @@ pub struct Track {
     /// technique sends before a note. `None` — every older track — sends nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tech_map: Option<Box<crate::play_profile_map::TechMap>>, // r45:roll
+    /// r50:notes — the track whose notes it takes beside its own (schema 105, ADR 0191), where
+    /// along that track, and transposed by how much. `None` — every older track — plays its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes_from: Option<crate::notes_from::NotesFrom>,
 }
 
 /// A delay a track keeps (`Track::lateness`): `frames` at `rate` (the engine converts it to
@@ -1193,6 +1197,16 @@ impl Track {
         out
     }
 
+    /// An *audio track* (ADR 0025 §3): no note clips, and either an input or — a loop dropped
+    /// on the arrangement, a bounce, a stem (round 43, `polish`: their headers said *Audio*
+    /// while the inspector showed a synth) — clips, all audio, and the untouched default
+    /// instrument. Its instrument is never played and it has no notes to give.
+    pub fn is_audio(&self) -> bool {
+        self.clips.iter().all(|c| c.audio.is_some())
+            && (self.input.is_some()
+                || (!self.clips.is_empty() && self.instrument == InstrumentSpec::default()))
+    }
+
     /// r41:fides-input — the strip its instrument hears (ADR 0154): its sidechain, when the
     /// instrument takes one. What orders the strips and what the engine is told.
     pub fn key(&self) -> Option<StripId> {
@@ -1699,7 +1713,12 @@ impl Project {
         );
         // r41:fides-input — an instrument keyed from it (ADR 0154): the track runs after it,
         // so every strip the track plays into does too.
-        for t in self.tracks.iter().filter(|t| t.key() == Some(id)) {
+        // r50:notes — and a track that takes its notes from one keyed so (ADR 0191).
+        for t in self
+            .tracks
+            .iter()
+            .filter(|t| self.track_waits_for(t).any(|k| k == id))
+        {
             out.extend(t.destinations().into_iter().flatten());
         }
         out
@@ -1777,10 +1796,40 @@ impl Project {
     /// so the audio thread can run them front to back and each bus sees its inputs
     /// complete. Indices into `strips`. Strips caught in a cycle (which the commands
     /// refuse, but a hand-edited file can hold) come last and feed the master.
+    ///
+    /// r50:notes — a strip with an insert that hears a track's notes comes after that track
+    /// has run, so after the strips the track waits for (ADR 0191), unless that closes a loop:
+    /// then the sound's order stands and the insert does not hear it.
     pub fn strip_order(&self) -> Vec<usize> {
+        let heard = self.note_listeners();
+        if !heard.is_empty() {
+            if let Some(order) = self.order_with(&heard).1 {
+                return order;
+            }
+        }
+        self.order_with(&[]).0
+    }
+
+    /// The strips whose inserts hear a track that waits for another strip: `(that strip, the
+    /// insert's)`, by index.
+    fn note_listeners(&self) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        for (si, s) in self.strips.iter().enumerate() {
+            let heard = s.effects.iter().filter_map(|e| e.midi_from);
+            for t in heard.filter_map(|id| self.track(id)) {
+                let waits = self.track_waits_for(t).filter_map(|k| self.strip_index(k));
+                out.extend(waits.map(|k| (k, si)));
+            }
+        }
+        out
+    }
+
+    /// The order under `downstream` and the edges `more`; the second only when it is whole:
+    /// nothing caught in a loop.
+    fn order_with(&self, more: &[(usize, usize)]) -> (Vec<usize>, Option<Vec<usize>>) {
         let n = self.strips.len();
         let mut indegree = vec![0usize; n];
-        let edges: Vec<Vec<usize>> = self
+        let mut edges: Vec<Vec<usize>> = self
             .strips
             .iter()
             .map(|s| {
@@ -1790,6 +1839,9 @@ impl Project {
                     .collect()
             })
             .collect();
+        for &(from, to) in more {
+            edges[from].push(to);
+        }
         for e in &edges {
             for out in e {
                 indegree[*out] += 1;
@@ -1814,12 +1866,13 @@ impl Project {
                 ready.sort_unstable_by(|a, b| b.cmp(a));
             }
         }
+        let whole = (order.len() == n).then(|| order.clone());
         for i in 0..n {
             if !order.contains(&i) {
                 order.push(i);
             }
         }
-        order
+        (order, whole)
     }
 
     /// Timeline end: the end of the last clip, or zero if the project is empty.
@@ -1897,6 +1950,7 @@ impl Project {
             glyph: None,                    // r39:arrange
             record_tap: Default::default(), // r40:pads
             sidechain: None,                // r41:fides-input
+            notes_from: None,               // r50:notes
             tuning: Default::default(),     // r42:contract
             tech_map: None,                 // r45:roll
         }

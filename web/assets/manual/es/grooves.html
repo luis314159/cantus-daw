@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grooves: una biblioteca de batería propia, y tus grooves</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Volver al sitio</a></header>
+<main>
+<h1 id="grooves-una-biblioteca-de-batería-propia-y-tus-grooves">Grooves: una biblioteca de batería propia, y tus grooves</h1>
+<p><em>Cantus 0.1.0-beta.22 · <a href="../en/grooves.html">Read in English</a> · volver al <a href="index.html">manual</a></em></p>
+<p>Cantus trae una biblioteca de <strong>grooves</strong> de batería: los patrones que toca un baterista para una estrofa, un estribillo, un puente, una intro, un final, y rellenos de un tiempo, medio compás, un compás o dos. Están escritos para Cantus y son gratis para siempre (CC0), en 25 estilos: alabanza (4/4 y la balada en 6/8), góspel, pop, rock, hard rock y metal, punk, country, funk, soul y R&amp;B, hip-hop, trap, house, techno, drum and bass, reggae, ska, cumbia, bossa nova, samba, jazz swing, blues shuffle, blues lento en 12/8, marcha y vals. Todos se pueden tocar con dos manos y dos pies, con notas fantasma, acentos y una mano humana.</p>
+<p>Un groove no está atado a un kit: sus filas son el bombo, la caja (y su golpe de aro, aro cruzado, flam…), el hi-hat cerrado, medio abierto, abierto o con el pie, los toms por altura, los platillos. Al colocarlo, cada uno va a la tecla correcta de <strong>tu</strong> pista de batería: Tympanum, Pulsus, un kit General MIDI, un plug-in con nombres de tambores.</p>
+<h2 id="el-panel-de-grooves">El panel de grooves</h2>
+<p>Ábrelo con la pestaña <strong>Grooves</strong> del navegador de sonidos (se abre como pestaña junto al navegador), con <strong>Ver ▸ Paneles ▸ Grooves</strong>, con <strong>Abrir Grooves</strong> en el menú de un clip de batería o en el del piano roll, o con la paleta de comandos (<strong>Ctrl+Mayús+P</strong>, <em>Grooves</em>).</p>
+<ul>
+<li><strong>Busca</strong> por estilo, etiqueta o nombre; filtra por <strong>compás</strong>, <strong>sensación</strong> (recta, swing, shuffle) y <strong>tempo</strong> (solo lo escrito para el tempo de la canción), por <strong>sección</strong> y por <strong>intensidad</strong> (clic en una barra; Mayús+clic, un rango).</li>
+<li>Los estilos están en sus estantes (Iglesia, Pop y rock, Soul y urbano, Electrónica, Latina y caribeña, Jazz y blues, Tradicional). Clic en un estilo para abrirlo: sus grooves por sección, cada uno con su largo, su rango de tempo, su intensidad y un dibujo de sus golpes (platillos arriba, caja y toms en medio, bombo abajo; más alto es más fuerte).</li>
+<li><strong>Escúchalo</strong>: el botón redondo de una fila lo toca en la <strong>pista de batería elegida</strong> — su kit y sus efectos, aunque su canal del mezclador esté silenciado u otro esté en solo — al tempo de la canción en el cursor (el que se ve al pie), en bucle. Otro clic, <strong>Detener</strong> al pie, el <strong>Detener</strong> del transporte, <strong>Esc</strong>, cerrar el panel o abrir otro proyecto lo paran; escuchar un sonido, un preset o el A/B de masterización también (una sola escucha a la vez). <strong>Escuchar en</strong>, al pie, elige la pista: la de batería seleccionada, cualquier otra pista de batería de la canción o un Tympanum nuevo; al elegir una mientras suena, se oye ahí.</li>
+</ul>
+<h2 id="colocar-un-groove">Colocar un groove</h2>
+<ul>
+<li><strong>Arrástralo</strong> al arreglo: sobre una pista de batería (su fila o cualquiera de sus carriles: tomas, automatización, afinación, bloques de canción) se vuelve un clip ahí; sobre otra fila (o debajo de la última), en una pista de Tympanum nueva. Sobre el <strong>piano roll</strong> o la <strong>rejilla de batería</strong>, sus notas entran en el clip que editas, en el compás bajo el puntero; el clip crece para contenerlo, pero nunca encima del clip siguiente: lo que no cabe se omite y el panel lo dice.</li>
+<li><strong>Doble clic</strong> en un groove: va en el cursor de reproducción, en la pista de batería elegida (si no, en una nueva).</li>
+</ul>
+<p>Cada colocación es <strong>un solo paso de deshacer</strong>. Si tu kit no tiene pieza para un golpe (un shaker en una batería), el panel dice cuáles se omitieron; lo que un baterista tocaría en otra pieza se toca ahí (un cencerro en la campana del ride, una clave en aro cruzado).</p>
+<h2 id="tus-propios-grooves">Tus propios grooves</h2>
+<ul>
+<li><strong>Guardar como groove…</strong>: en el menú del piano roll (las notas elegidas, o el clip entero) y en el menú de clic derecho de un clip. Ponle nombre, estilo, sección y etiquetas; se guarda en tu biblioteca y aparece en <strong>Mis grooves</strong> en cualquier proyecto. Lo que tocaste conserva su sensación: cada golpe queda en su rejilla con su pequeño adelanto o retraso. Cualquier nombre sirve («Funk #2», «100 %»), en cualquier compás de la canción; si ya existe uno con ese nombre, el nuevo lleva un número — nunca se sobrescribe otro groove. Un archivo de la carpeta que no se puede leer aparece en <strong>Mis grooves</strong> con el motivo.</li>
+<li>El menú de clic derecho de un groove guardado: <strong>Renombrar y etiquetar…</strong>, <strong>Exportar como .mid…</strong>, <strong>Mostrar el archivo</strong>, <strong>Eliminar</strong>.</li>
+<li><strong>Importar un .mid</strong> (el botón en la cabecera del panel, o suelta el archivo en el panel): sus notas se vuelven uno de tus grooves; las teclas se leen con el kit de la pista de batería elegida, o con el mapa General MIDI.</li>
+</ul>
+<p>Tus grooves son archivos de texto en la carpeta de datos de Cantus (<code>grooves/</code>), uno por groove, legibles y fáciles de respaldar o compartir.</p>
+</main>
+</body>
+</html>

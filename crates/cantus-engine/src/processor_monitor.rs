@@ -85,13 +85,14 @@ impl Processor {
         let mut any_notes = false;
         if plan.on {
             for &slot in &self.track_to_slot {
-                let Some(s) = nodes.track(slot) else {
+                // Read out and let go: whose notes it takes is read below (r50:notes).
+                let Some((rest, i, strip)) = nodes.track(slot).map(|s| (s.rest, s.input, s.strip))
+                else {
                     continue;
                 };
-                if s.rest {
+                if rest {
                     continue;
                 }
-                let i = &s.input;
                 // An audio input that could be heard, or an armed track with none: its
                 // notes played live into its instrument (review 1).
                 let heard = if i.has {
@@ -101,13 +102,13 @@ impl Processor {
                         cantus_core::MonitorMode::Off => false,
                     }
                 } else {
-                    i.armed
+                    i.armed || self.hears_armed(slot) // r50:notes — a layer of one
                 };
                 plan.track[slot] = heard;
                 any |= heard;
                 any_audio |= heard && i.has;
                 any_notes |= heard && !i.has;
-                if let Some(d) = s.strip {
+                if let Some(d) = strip {
                     if heard {
                         plan.path[d] = true;
                     } else {

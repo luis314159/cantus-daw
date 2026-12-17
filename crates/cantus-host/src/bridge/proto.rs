@@ -16,8 +16,9 @@ use std::io::{self, Read, Write};
 
 /// Bumped whenever a message or the slot layout changes: a helper from another build is
 /// refused at the handshake. 7 (round 33, ADR 0080): `Described::expression`, what the
-/// plug-in declares for per-note expression.
-pub const PROTOCOL: u32 = 7;
+/// plug-in declares for per-note expression. 8 (round 50, ADR 0191): the notes a plug-in sends
+/// out, in the slot.
+pub const PROTOCOL: u32 = 8;
 
 /// The largest frame accepted (a plug-in state of 256 MB is already absurd).
 pub const MAX_FRAME: usize = 256 << 20;

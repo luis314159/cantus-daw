@@ -361,6 +361,11 @@ impl CantusApp {
                 switch: false,
                 steps: Some(cantus_core::controller::SESSION_QUANTIZE.len() as u32 - 1),
             },
+            // r50:desk — No, Auto, Yes.
+            MappingTarget::StripMonitor(_) => Steps {
+                switch: false,
+                steps: Some(2),
+            },
             _ => Steps::default(),
         }
     }
@@ -420,7 +425,8 @@ impl CantusApp {
             }
         }
         // A record arm whose strip has nothing to arm (review 4, #6): dim, its control free.
-        if let MappingTarget::StripArm(s) = &m.target {
+        // r50:desk — and its Monitor.
+        if let MappingTarget::StripArm(s) | MappingTarget::StripMonitor(s) = &m.target {
             if p.strip(*s).is_some() && !p.tracks_on_strip(*s).any(|t| t.input.is_some()) {
                 return Some(Idle::NoInput);
             }

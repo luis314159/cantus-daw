@@ -208,11 +208,13 @@ pub enum Glyph {
     /// Three sliders at three heights: settings to set (the More panel's *Customise top
     /// bar…*, round 39 close-out).
     Sliders,
+    /// r50:notes — an eighth note: whose notes a track takes (ADR 0191).
+    Note,
 }
 
 impl Glyph {
     /// Every glyph, in the order above (the family test walks it).
-    pub const ALL: [Glyph; 67] = [
+    pub const ALL: [Glyph; 68] = [
         Glyph::Menu,
         Glyph::Down,
         Glyph::Prev,
@@ -280,6 +282,7 @@ impl Glyph {
         Glyph::Session,
         Glyph::Stage,
         Glyph::Sliders,
+        Glyph::Note,
     ];
 }
 
@@ -669,6 +672,11 @@ fn workspace(g: Glyph, o: &mut dyn FnMut(Op<'_>)) {
             o(Line(&[(-5.0, 1.7), (-2.4, 1.7)]));
             o(Block(-1.2, -4.4, 2.4, -2.6));
             o(Block(0.2, 2.6, 4.2, 4.4));
+        }
+        Glyph::Note => {
+            o(Disc((-1.9, 3.1), 2.1));
+            o(Line(&[(0.1, 2.8), (0.1, -4.9)]));
+            o(Line(&[(0.1, -4.9), (1.2, -2.9), (3.1, -1.5), (2.9, 1.0)]));
         }
         Glyph::Score => {
             for y in [-3.4, 0.2, 3.8] {
@@ -1129,6 +1137,7 @@ pub fn family_name(g: Glyph) -> &'static str {
         Glyph::Session => "session",
         Glyph::Stage => "stage",
         Glyph::Sliders => "sliders",
+        Glyph::Note => "note",
     }
 }
 

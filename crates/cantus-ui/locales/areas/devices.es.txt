@@ -45,6 +45,7 @@ devices.inputs.meter = Entrada {ch}
 # --- ronda 20: el chip de audio, su panel, la configuración inicial, conectar y usar, ruteo ---
 devices.auto = Auto
 devices.scanning = Buscando interfaces…
+devices.not_there = {name} no está conectada: conéctala y elígela.
 devices.busy_recording = Detén la grabación antes de cambiar el dispositivo de audio.
 devices.switched = Ahora suena por {name}.
 

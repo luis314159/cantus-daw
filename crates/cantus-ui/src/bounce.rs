@@ -212,10 +212,43 @@ pub fn refusal(app: &CantusApp, track: TrackId) -> Option<String> {
     if live_input(t) {
         return Some(tf("bounce.live_input", &[("name", &t.name)]));
     }
-    if sounding(t).next().is_none() {
-        return Some(tf("bounce.nothing", &[("name", &t.name)]));
+    // r50:notes — a track that plays only another's notes has those (written first, `bounce`).
+    match receives(p, t) {
+        Err(why) => Some(why),
+        Ok(receives) if receives || sounding(t).next().is_some() => None,
+        Ok(_) => Some(tf("bounce.nothing", &[("name", &t.name)])),
     }
-    None
+}
+
+/// r50:notes — whether `track` takes notes from another to write into it before it is bounced
+/// (ADR 0191), or why it cannot be.
+fn receives(p: &Project, track: &Track) -> Result<bool, String> {
+    if track.notes_from.is_none() {
+        return Ok(false);
+    }
+    crate::notes_from::before_bounce(p, track.id).map_err(t)
+}
+
+/// The tracks whose sound reaches strip `strip`.
+fn reaching(p: &Project, strip: StripId) -> Vec<TrackId> {
+    let upstream = audio_upstream(p, strip);
+    (p.tracks.iter())
+        .filter(|t| {
+            t.strip.is_some_and(|s| upstream.contains(&s))
+                || upstream.iter().any(|s| t.feeds_through_bus(*s))
+        })
+        .map(|t| t.id)
+        .collect()
+}
+
+/// r50:notes — those of them that take another track's notes.
+fn layers_of(p: &Project, strip: StripId) -> Vec<TrackId> {
+    if p.tracks.iter().all(|t| t.notes_from.is_none()) {
+        return Vec::new();
+    }
+    let mut out = reaching(p, strip);
+    out.retain(|id| p.track(*id).is_some_and(|t| t.notes_from.is_some()));
+    out
 }
 
 /// The strip menu's bounce of a whole strip: refused while a freeze holds it, while it is
@@ -245,7 +278,14 @@ pub fn strip_plan(app: &CantusApp, strip: StripId) -> Result<Plan, String> {
             ));
         }
     }
-    let r = freeze::region(p, FreezeTarget::Strip(strip));
+    // r50:notes — what its layers receive is written into them first: the tracks they take it
+    // from are not in the render.
+    let layers = layers_of(p, strip);
+    for t in layers.iter().filter_map(|id| p.track(*id)) {
+        receives(p, t)?;
+    }
+    let untied = crate::notes_from::untied(p, &layers);
+    let r = freeze::region(&untied, FreezeTarget::Strip(strip));
     // A solo inside what it bounces would be lost: the render holds all of it (review 2).
     if let Some(t) = p
         .tracks
@@ -279,17 +319,14 @@ pub fn strip_plan(app: &CantusApp, strip: StripId) -> Result<Plan, String> {
     }
     // The tracks whose sound reaches the strip (not its keys' nor its note sources'): a
     // kit's too when one of its pads plays into it (ADR 0117).
-    let upstream = audio_upstream(p, strip);
-    let reaching = |t: &&Track| {
-        t.strip.is_some_and(|s| upstream.contains(&s))
-            || upstream.iter().any(|s| t.feeds_through_bus(*s))
-    };
+    let reaching = reaching(p, strip);
     // Placed after the first of them that sounds.
+    let sounds = |t: &&Track| sounding(t).next().is_some() || receives(p, t) == Ok(true);
     let track = p
         .tracks
         .iter()
-        .filter(reaching)
-        .find(|t| sounding(t).next().is_some())
+        .filter(|t| reaching.contains(&t.id))
+        .find(sounds)
         .map(|t| t.id)
         .ok_or_else(|| tf("bounce.nothing", &[("name", &name)]))?;
     Ok(Plan {
@@ -370,7 +407,9 @@ fn notes_refusal(p: &Project, plan: &Plan) -> Option<String> {
 /// A live input among what the render of a track's bounce hears (a key's track, a note
 /// source): it cannot hold it (review 3).
 fn live_region_refusal(p: &Project, plan: &Plan) -> Option<String> {
-    let r = region_of(p, plan)?;
+    // r50:notes — the track whose notes it takes is not in it: they are written into it first.
+    let untied = crate::notes_from::untied(p, &[plan.track]);
+    let r = region_of(&untied, plan)?;
     let t = p
         .tracks
         .iter()
@@ -463,6 +502,19 @@ impl CantusApp {
         let refused = plan_refusal(self, &plan);
         if let Some(why) = refused {
             self.set_error(why);
+            return;
+        }
+        // r50:notes — the notes it takes from another track written into it first, a step of
+        // its own: the audio holds them, and they do not go on sounding under it (ADR 0191).
+        // A copy of some of its own notes leaves the rest as it is.
+        let p = self.project();
+        let mut layers = match plan.through {
+            _ if matches!(plan.range, Range::Pick(_)) => Vec::new(),
+            Through::Strip(s) => layers_of(p, s),
+            _ => vec![plan.track],
+        };
+        layers.retain(|id| p.track(*id).is_some_and(|t| receives(p, t) == Ok(true)));
+        if !layers.is_empty() && !self.write_received_in(&layers) {
             return;
         }
         crate::freeze::queue(self, Want::Bounce(plan));
@@ -623,6 +675,12 @@ pub fn start(app: &mut CantusApp, plan: Plan) -> Result<Option<crate::freeze::Jo
     // strips the bounce hears (a key) play their renders, as in the session.
     let mut alone = project.clone();
     freeze::unsolo(&mut alone);
+    // r50:notes — its own clips alone: what it takes from another was written into it.
+    if whole.is_none() {
+        if let Some(t) = alone.track_mut(plan.track) {
+            t.notes_from = None;
+        }
+    }
     // r37:drums — a split kit's track bounces whole (ADR 0100): in the render every pad
     // heard on a strip of its own is back on the kit (its chain kept), which a model 3 kit
     // sums to the bit as it does split; its pads' own strips (faders, inserts, sends) are
@@ -1087,6 +1145,7 @@ fn amounts(
 /// notes): it is then muted, never removed (review 1).
 fn notes_heard(p: &Project, track: TrackId) -> bool {
     p.all_effects().any(|(_, e)| e.midi_from == Some(track))
+        || p.notes_followers(track).next().is_some() // r50:notes
         || p.all_modulators().any(|(host, m)| {
             let own = || p.host_notes_track(host) == Some(track);
             match &m.source {

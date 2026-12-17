@@ -24,10 +24,10 @@ qué necesita, qué falló o qué no encontró. Esta página les da las gracias 
 
 | Who | What they asked for | Where | In |
 |---|---|---|---|
+| [@kurotansan](https://github.com/kurotansan) | The notes of one track play another's instrument | a question on GitHub | 0.1.0-beta.25 |
 
 ## On the way
 
 | Who | What they asked for | Where |
 |---|---|---|
 | [@westleyteng998](https://github.com/westleyteng998) | A conductor's score: several tracks stacked in the Score pane, more voices on a staff, slurs and articulations, editing across staves | [#4](https://github.com/luis314159/cantus-daw/issues/4) |
-| [@kurotansan](https://github.com/kurotansan) | MIDI from one track to another | a question on GitHub |

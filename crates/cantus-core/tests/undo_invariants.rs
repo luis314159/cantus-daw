@@ -8723,6 +8723,99 @@ fn fides_edits_undo_and_redo_among_the_others() {
     );
 }
 
+/// r50:notes — the notes of one track playing another (ADR 0191), among every other command
+/// and instruments keyed from strips: undo all and redo all restore the song; no track ever
+/// hears itself, none names a track that is gone, and the strips stay in an order with every
+/// key before the tracks that wait for it. Its own fuzz, so the main one's draws do not move.
+#[test]
+fn notes_from_undo_and_redo_among_the_others() {
+    use cantus_core::notes_from::{NoteTap, NotesFrom};
+    let (mut applied, mut refused, mut taken, mut released) = (0usize, 0usize, 0usize, 0usize);
+    for seed in 1..=40u64 {
+        let mut rng = Lcg(seed.wrapping_mul(0x2545_F491).wrapping_add(191));
+        let mut bus = CommandBus::default();
+        let start = bus.project().clone();
+        for i in 0..90 {
+            let mut scratch = bus.project().clone();
+            let ids: Vec<TrackId> = scratch.tracks.iter().map(|t| t.id).collect();
+            let ours = i % 3 == 0 && !ids.is_empty();
+            let pick = |rng: &mut Lcg| ids[rng.below(ids.len() as u64) as usize];
+            let cmd = if ours {
+                let mut from = NotesFrom::of(pick(&mut rng));
+                from.tap =
+                    [NoteTap::Written, NoteTap::Played, NoteTap::Generated][rng.below(3) as usize];
+                from.transpose = rng.below(110) as i8 - 55;
+                match rng.below(9) {
+                    0 => Command::RemoveTrack { id: from.track },
+                    1 => Command::SetTrackNotesFrom {
+                        track: pick(&mut rng),
+                        from: None,
+                    },
+                    2 => {
+                        let mut t = scratch.make_track("Layer");
+                        t.notes_from = Some(from);
+                        Command::InsertTrack {
+                            index: rng.below(ids.len() as u64 + 1) as usize,
+                            track: Box::new(t),
+                        }
+                    }
+                    _ => Command::SetTrackNotesFrom {
+                        track: pick(&mut rng),
+                        from: Some(from),
+                    },
+                }
+            } else if i % 3 == 1 {
+                fides_key_command(&mut rng, &mut scratch)
+            } else {
+                random_command(&mut rng, &mut scratch)
+            };
+            bus.reserve_ids(scratch.next_id);
+            let had = bus
+                .project()
+                .tracks
+                .iter()
+                .filter(|t| t.notes_from.is_some());
+            let had = had.count();
+            match bus.execute(cmd, Origin::User) {
+                Ok(_) if ours => applied += 1,
+                Err(_) if ours => refused += 1,
+                _ => {}
+            }
+            let p = bus.project();
+            let has = p.tracks.iter().filter(|t| t.notes_from.is_some()).count();
+            released += usize::from(has + 1 < had);
+            let order = p.strip_order();
+            let at = |id: StripId| order.iter().position(|i| p.strips[*i].id == id);
+            for t in p.tracks.iter().filter(|t| t.notes_from.is_some()) {
+                taken += 1;
+                assert!(
+                    p.notes_source(t.id).is_some(),
+                    "seed {seed}: a loop, or a track that is gone"
+                );
+                for k in p.track_waits_for(t) {
+                    for d in t.destinations().into_iter().flatten() {
+                        assert!(at(k) < at(d), "seed {seed}: a key after what waits for it");
+                    }
+                }
+            }
+        }
+        let mut end = bus.project().clone();
+        while bus.undo().is_some() {}
+        let mut back = bus.project().clone();
+        back.next_id = start.next_id;
+        assert_eq!(back, start, "seed {seed}: undo all");
+        while bus.redo().is_some() {}
+        let mut again = bus.project().clone();
+        again.next_id = 0;
+        end.next_id = 0;
+        assert_eq!(again, end, "seed {seed}: redo all");
+    }
+    assert!(
+        applied > 200 && refused > 50 && taken > 500 && released > 0,
+        "applied {applied}, refused {refused}, taken {taken}, released {released}"
+    );
+}
+
 /// r41:fides-input — an instrument's sidechain (ADR 0154): a Fides track brought in keyed
 /// or not, keyed from a strip or let go, routed (into its own key: refused), swapped for
 /// another instrument (its key goes with it, and comes back on undo), its key's strip

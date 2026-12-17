@@ -45,6 +45,7 @@ devices.inputs.meter = Input {ch}
 # --- round 20: the audio chip, its popover, first-run setup, plug-and-play, routing ---
 devices.auto = Auto
 devices.scanning = Looking for interfaces…
+devices.not_there = {name} is not plugged in: plug it in, then choose it.
 devices.busy_recording = Stop recording before changing the audio device.
 devices.switched = Now playing through {name}.
 

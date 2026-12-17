@@ -285,6 +285,8 @@ pub struct Desk {
     pub silenced: Vec<bool>,
     /// Per project strip: its tracks have an input (its arm key shows).
     pub armable: Vec<bool>,
+    /// r50:desk — per project strip: how its tracks with an input are heard; none, no key.
+    pub heard: Vec<Option<super::monitor::Heard>>,
     /// Per project strip a VCA reaches: what the VCAs add to its fader, in dB (the tick
     /// across its groove).
     pub vca_offset: Vec<Option<f32>>,
@@ -519,6 +521,9 @@ impl Desk {
                 .iter()
                 .map(|s| p.tracks_on_strip(s.id).next().is_some()),
         );
+        self.heard.clear(); // r50:desk
+        self.heard
+            .extend(p.strips.iter().map(|s| super::monitor::of(p, s.id)));
         self.most_sends = 0;
         self.any_solo = false;
         self.any_muted = false;

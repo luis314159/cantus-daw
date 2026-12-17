@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="826" height="332" viewBox="0 0 826 332" font-family="Barlow, 'Barlow Semi Condensed', sans-serif"><rect width="826" height="332" fill="#151B26"/>
+<text x="20" y="30" font-size="15" fill="#E9EDF3" font-weight="600" text-anchor="start">A · En el inspector, con marca en la cabecera</text>
+<g transform="translate(20 50)"><rect x="0" y="0" width="236" height="43" rx="0" fill="#3C4A42"/>
+<rect x="0" y="0" width="3" height="43" rx="0" fill="#A3D470"/>
+<text x="8" y="18" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">5</text>
+<text x="24" y="18" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Acordes</text>
+<text x="24" y="34" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Lamina</text>
+<rect x="0" y="44" width="236" height="43" rx="0" fill="#3C4258" stroke="#7EA2F6" stroke-width="1.2"/>
+<rect x="0" y="44" width="3" height="43" rx="0" fill="#B99AF5"/>
+<text x="8" y="62" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">6</text>
+<text x="24" y="62" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Cuerdas</text>
+<text x="24" y="78" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Unda</text>
+<g transform="translate(62.0 74) scale(0.85)"><ellipse cx="0" cy="4" rx="2.7" ry="2.1" fill="#7EA2F6" transform="rotate(-18 0 4)"/>
+<path d="M2.4 3.6V-5.2c1 2 3.4 2 3.6 4.6" stroke="#7EA2F6" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+</g>
+<text x="71.0" y="78" font-size="12" fill="#7EA2F6" font-weight="500" text-anchor="start">Acordes</text>
+<rect x="0" y="88" width="236" height="43" rx="0" fill="#2F4754"/>
+<rect x="0" y="88" width="3" height="43" rx="0" fill="#4CC5BC"/>
+<text x="8" y="106" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">7</text>
+<text x="24" y="106" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Pad</text>
+<text x="24" y="122" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Calor</text>
+<g transform="translate(68.0 118) scale(0.85)"><ellipse cx="0" cy="4" rx="2.7" ry="2.1" fill="#7EA2F6" transform="rotate(-18 0 4)"/>
+<path d="M2.4 3.6V-5.2c1 2 3.4 2 3.6 4.6" stroke="#7EA2F6" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+</g>
+<text x="77.0" y="122" font-size="12" fill="#7EA2F6" font-weight="500" text-anchor="start">Cuerdas</text>
+<rect x="0" y="132" width="236" height="43" rx="0" fill="#36465C"/>
+<rect x="0" y="132" width="3" height="43" rx="0" fill="#83B0F0"/>
+<text x="8" y="150" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">8</text>
+<text x="24" y="150" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Bajo</text>
+<text x="24" y="166" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Fides</text>
+</g>
+<rect x="290" y="50" width="262" height="262" rx="0" fill="#1E2736"/>
+<rect x="290" y="50" width="262" height="29" rx="0" fill="#2E3847"/>
+<rect x="290" y="50" width="3" height="29" rx="0" fill="#B99AF5"/>
+<text x="302" y="69" font-size="14" fill="#E9EDF3" font-weight="500" text-anchor="start">Cuerdas</text>
+<text x="522" y="69" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">Pista</text>
+<text x="540" y="68" font-size="13" fill="#E9EDF3" font-weight="600" text-anchor="end">···</text>
+<path d="M300 85H540" stroke="#33405A" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M301 96l4 4l4 -4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="318" y="102" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Instrumento</text>
+<rect x="300" y="116" width="240" height="25" rx="4" fill="#181E29" stroke="#2A3445" stroke-width="1"/>
+<text x="310" y="133" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Unda</text>
+<text x="343.2" y="133" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Cuerdas suaves</text>
+<path d="M526 124l4 4l-4 4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="300" y="167" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Notas de</text>
+<rect x="396" y="150" width="144" height="25" rx="4" fill="#181E29" stroke="#7EA2F6" stroke-width="1"/>
+<g transform="translate(411 162) scale(1.0)"><ellipse cx="0" cy="4" rx="2.7" ry="2.1" fill="#7EA2F6" transform="rotate(-18 0 4)"/>
+<path d="M2.4 3.6V-5.2c1 2 3.4 2 3.6 4.6" stroke="#7EA2F6" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+</g>
+<text x="426" y="167" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Acordes</text>
+<path d="M524 160l4 4l4 -4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="300" y="197" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Toma</text>
+<rect x="396" y="180" width="144" height="25" rx="4" fill="#181E29" stroke="#2A3445" stroke-width="1"/>
+<text x="406" y="197" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Tras sus efectos</text>
+<path d="M524 190l4 4l4 -4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="300" y="227" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Transponer</text>
+<rect x="396" y="210" width="68" height="25" rx="4" fill="#181E29" stroke="#2A3445" stroke-width="1"/>
+<text x="406" y="227" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">+12 st</text>
+<path d="M300 245H540" stroke="#33405A" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M302 254l4 4l-4 4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="318" y="262" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Inserciones</text>
+<text x="540" y="262" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">1</text>
+<path d="M300 275H540" stroke="#33405A" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M302 284l4 4l-4 4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="318" y="292" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Grabación</text>
+<text x="540" y="292" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">Las notas que recibe</text>
+<rect x="576" y="104" width="232" height="171" rx="6" fill="#0B0F1688"/>
+<rect x="574" y="100" width="232" height="171" rx="6" fill="#2A3443" stroke="#42506A" stroke-width="1"/>
+<text x="602" y="123" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Esta pista</text>
+<path d="M584 135H796" stroke="#3E4B60" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="586" y="157" font-size="11.5" fill="#AAB5C5" font-weight="400" text-anchor="start">Las notas de otra pista</text>
+<rect x="578" y="165" width="224" height="25" rx="4" fill="#3C5286"/>
+<path d="M585 178l3 3l6 -7" stroke="#7EA2F6" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="602" y="172" width="3" height="12" rx="1" fill="#A3D470"/>
+<text x="612" y="182" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Acordes</text>
+<text x="794" y="182" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">Lamina</text>
+<rect x="602" y="197" width="3" height="12" rx="1" fill="#83B0F0"/>
+<text x="612" y="207" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Bajo</text>
+<text x="794" y="207" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">Fides</text>
+<rect x="602" y="222" width="3" height="12" rx="1" fill="#EDB24A"/>
+<text x="612" y="232" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Bombo</text>
+<text x="794" y="232" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">Tympanum</text>
+<rect x="602" y="247" width="3" height="12" rx="1" fill="#4CC5BC"/>
+<text x="612" y="257" font-size="13" fill="#6F7C8F" font-weight="400" text-anchor="start">Pad</text>
+<text x="794" y="257" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">ya toma de Cuerdas</text>
+<text x="20" y="250" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">La nota azul dice de quién toma</text>
+<text x="20" y="266" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">las notas. Clic en ella abre el</text>
+<text x="20" y="282" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">mismo menú.</text>
+<text x="574" y="296" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Una pista que haría un bucle sale</text>
+<text x="574" y="312" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">apagada y dice por qué.</text>
+</svg>

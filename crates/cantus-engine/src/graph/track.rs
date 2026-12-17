@@ -13,6 +13,7 @@
 
 use super::ctx::PassCtx;
 use super::exec::{Nodes, Outgoing, PoolPar, PushEvent, Scratch};
+use super::feed_run::{self, Ears, Heard};
 use super::*;
 use crate::automation::Ramp;
 use crate::profile::Node;
@@ -60,6 +61,12 @@ pub(crate) struct TrackSlot {
     pub inst_quiet: u64,
     /// Some insert hears this track's notes (ADR 0022): they go into its outbox.
     pub listened: bool,
+    /// r50:notes — some track takes its notes (ADR 0191): it writes its feed. And whose notes
+    /// it takes itself, when the plan runs that track first.
+    pub followed: bool,
+    pub follow: Option<crate::graph::feed::Follow>,
+    /// r50:notes — what it holds of what it took.
+    pub taken: crate::graph::feed::Taken,
     /// Its compensation line (`Edge::Track`).
     pub line: Option<usize>,
     /// Its input (ADR 0025).
@@ -167,6 +174,9 @@ impl TrackSlot {
             peak_block: 0,
             inst_quiet: 0,
             listened: false,
+            followed: false, // r50:notes
+            follow: None,    // r50:notes
+            taken: Default::default(),
             line: None,
             input: rec::TrackInputSlot::default(),
             gain_ramp: None,
@@ -237,6 +247,13 @@ impl TrackSlot {
         self.tuning_heard = heard.copied();
         let t = self.tuning;
         self.set_tuning(&t);
+    }
+
+    /// Whether its instrument is played: not while it is frozen, rests, or runs for its
+    /// notes alone (ADR 0064).
+    #[inline]
+    pub fn plays(&self) -> bool {
+        self.frozen.is_none() && !self.notes_only && !self.rest
     }
 
     pub fn note_on(&mut self, pitch: u8, velocity: u8, tag: u64) {
@@ -448,6 +465,7 @@ impl TrackSlot {
     /// Every note stops: the instrument's, and what its note effects hold or schedule
     /// (ADR 0069).
     pub fn all_notes_off(&mut self) {
+        self.taken.quiet(); // r50:notes
         self.tech_sent = TECH_UNSENT; // r45:roll — after a stop or a seek, the next note sends
         self.left_out.clear(); // r48:motor
         self.instrument_notes_off();
@@ -474,6 +492,7 @@ impl TrackSlot {
     /// Hard reset. Both engines, not just the live one: a slot that has just changed
     /// instrument must not keep the other one's tail waiting to be heard again.
     pub fn reset(&mut self) {
+        self.taken.quiet(); // r50:notes
         self.tech_sent = TECH_UNSENT; // r45:roll
         self.left_out.clear(); // r48:motor
         self.held_steps.clear(); // r48:motor
@@ -496,12 +515,12 @@ impl TrackSlot {
     }
 
     /// The snapshot's chain and key. A chain that changed shape starts afresh, and what it
-    /// was sounding is let go on the instrument.
+    /// was sounding is let go on the instrument — and it says so.
     pub fn configure_notefx(
         &mut self,
         chain: &[cantus_core::notefx::NoteEffect],
         key: Option<cantus_core::Key>,
-    ) {
+    ) -> bool {
         let flush = self
             .notefx
             .as_mut()
@@ -509,6 +528,7 @@ impl TrackSlot {
         if flush {
             self.instrument_notes_off();
         }
+        flush
     }
 
     /// One parameter of a note effect (automation, a modulator).
@@ -520,16 +540,16 @@ impl TrackSlot {
 
     /// Through its note effects: `input` (if any) at `now`, then whatever `is_due` says is
     /// due; each note out of them played on the instrument (unless frozen or resting but
-    /// for its notes) and handed to `heard` (the inserts that listen). `tick` is where the
-    /// song is while stopped (rolling, each note is at its own tick),
-    /// for a kit's seeded hits. Returns the outputs that found no room.
+    /// for its notes) and handed to `heard` (the inserts and the tracks that listen) with its
+    /// time and its tick. `tick` is where the song is while stopped (rolling, each note is at
+    /// its own tick), for a kit's seeded hits. Returns the outputs that found no room.
     pub fn fx_play(
         &mut self,
         now: crate::notefx::Now,
         input: Option<(crate::notefx::Now, crate::notefx::Msg)>,
         is_due: impl Fn(crate::notefx::Due) -> bool,
         tick: i64,
-        mut heard: impl FnMut(&crate::notefx::Msg),
+        mut heard: impl FnMut(f64, i64, &crate::notefx::Msg),
     ) -> u64 {
         let Some(mut chain) = self.notefx.take() else {
             return 0;
@@ -538,13 +558,13 @@ impl TrackSlot {
             chain.input(at, m);
         }
         chain.run_due(now, is_due);
-        let plays = self.frozen.is_none() && !self.notes_only && !self.rest;
+        let plays = self.plays();
         for (at, m) in chain.take() {
             let tick = if now.rolling { at.round() as i64 } else { tick };
             if plays {
-                self.sound(m, tick);
+                self.sound(m, tick, None, 0);
             }
-            heard(m);
+            heard(*at, tick, m);
         }
         let dropped = chain.take_dropped();
         self.notefx = Some(chain);
@@ -557,12 +577,23 @@ impl TrackSlot {
         self.notefx.as_ref().and_then(|c| c.next_due())
     }
 
-    /// A note out of the note effects, on the instrument: a clip's as a sequenced note (a
-    /// kit's seeded hit), a live one as live.
-    pub fn sound(&mut self, m: &crate::notefx::Msg, tick: i64) {
+    /// A note out of the note effects, or of the track whose notes this one takes (ADR 0191),
+    /// on the instrument: a clip's as a sequenced note (a kit's seeded hit) with its look-ahead
+    /// (ADR 0166), a live one as live — on its own `channel` when it is an MPE note's.
+    pub fn sound(
+        &mut self,
+        m: &crate::notefx::Msg,
+        tick: i64,
+        ahead: Option<(u32, Option<i32>)>,
+        channel: u8,
+    ) {
         if !m.on {
             // r31 automation: the release velocity rides with the note (`m.release`).
             self.note_off(m.pitch, m.tag, m.release);
+        } else if m.live && channel > 0 && self.instrument == SlotInstrument::Native {
+            // An MPE note keeps its channel where an instrument hears channels; its end comes
+            // under this same tag.
+            self.note_on_mpe_tech(m.pitch, m.velocity, m.tag, channel, m.tech); // r50:notes
         } else if m.live {
             // r45 fix-engine (review A-H1): a live note out of the note effects keeps the live
             // zone's technique, as one played straight does.
@@ -581,6 +612,9 @@ impl TrackSlot {
             self.send_tech_map(m.tech.as_ref()); // r45:roll
             if let Some(t) = m.tech {
                 self.note_tech(m.pitch, m.tag, t); // r45:roll (r42:strings-rec)
+            }
+            if let Some((len, next)) = ahead {
+                self.note_len(m.pitch, m.tag, len, next); // r50:notes (ADR 0166)
             }
             self.note_on_step(m.pitch, m.velocity, m.tag, m.ordinal, m.step); // r48:motor
         }
@@ -700,15 +734,13 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
         mirror(nodes, &s); // r37:drums
     }
     if let Some(track) = track {
-        let mut outbox = if s.listened {
-            let o = cells.outbox.try_borrow_mut();
-            if o.is_none() {
-                nodes.conflict();
-            }
-            o
-        } else {
-            None
-        };
+        let mut ears = Ears::of(nodes, slot, s.listened, s.followed);
+        // r50:notes — the track whose notes it takes ran before it (ADR 0191): its feed is
+        // whole.
+        let source = s
+            .follow
+            .and_then(|f| nodes.read(&nodes.tracks[f.source].feed));
+        let source = source.as_deref().and_then(|f| f.as_deref());
         let (n, p0) = (ctx.n, ctx.p0);
         let playing = ctx.transport.is_playing();
         // Its note effects are consulted only while one is on (ADR 0069).
@@ -717,6 +749,20 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
         let mut sub = 0usize;
         while sub < n {
             let mut end = n;
+            let at = base + sub as u64;
+            if let Some(f) = source {
+                feed_run::take(
+                    nodes,
+                    &ctx.transport,
+                    track,
+                    &mut s,
+                    &mut ears,
+                    f,
+                    base,
+                    sub,
+                    fx,
+                );
+            }
             if playing {
                 // The clips' controller lanes (ADR 0068), on the same clock as the notes.
                 let ctl_off = |c: &cantus_core::CtlEvent| {
@@ -729,7 +775,9 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
                     if off == 0 {
                         // Controllers due now go before a note-on due now (ADR 0068).
                         if ev.is_on() && !track.controls.is_empty() {
-                            super::track_controls::due(&mut s, track, &ctl_off);
+                            super::track_controls::due(&mut s, track, &ctl_off, &mut |c, v| {
+                                ears.control(at, c, v)
+                            });
                         }
                         // r48:motor — a note its chance leaves out of this pass (ADR
                         // 0188): neither it nor its note-off goes anywhere.
@@ -744,42 +792,63 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
                             let input = (
                                 crate::notefx::play::at_event(now, ev),
                                 crate::notefx::play::msg_of(ev),
+                                ev.tick.0,
                             );
-                            fx_step(nodes, ctx, &mut s, &mut outbox, base, sub, Some(input));
+                            fx_step(
+                                nodes,
+                                &ctx.transport,
+                                &mut s,
+                                &mut ears,
+                                base,
+                                sub,
+                                Some(input),
+                            );
                             s.next_event += 1;
                             continue;
                         }
                         // Frozen (ADR 0064), the instrument is not played: its render is.
                         // The notes still go to the inserts that hear them — and only
                         // they, for a track resting but for its notes (review 2).
-                        if s.frozen.is_none() && !s.notes_only {
-                            // r42 arcus-classical: the note's length and the next note's
-                            // distance, for a native instrument (ADR 0166).
-                            let ahead = if ev.is_on() && s.instrument == SlotInstrument::Native {
-                                crate::processor::look_ahead(
-                                    &track.events,
-                                    s.next_event,
-                                    &ctx.transport,
-                                )
-                            } else {
-                                None
-                            };
-                            fire(&mut s, ev, ahead);
+                        let plays = s.frozen.is_none() && !s.notes_only;
+                        // r42 arcus-classical: the note's length and the next note's distance,
+                        // for a native instrument (ADR 0166) — its own, or (r50:notes) one on
+                        // a track that takes its notes.
+                        let native = plays && s.instrument == SlotInstrument::Native;
+                        let ahead = if ev.is_on() && (native || ears.followed()) {
+                            crate::processor::look_ahead(
+                                &track.events,
+                                s.next_event,
+                                &ctx.transport,
+                            )
+                        } else {
+                            None
+                        };
+                        if plays {
+                            fire(&mut s, ev, ahead.filter(|_| native));
                         }
                         s.next_event += 1;
-                        if let Some(ob) = outbox.as_mut() {
-                            let at = ctx.clock + (p0 + sub) as u64;
-                            if !ob.push(at, fx_note(ev)) {
-                                nodes.drop_event();
-                            }
-                        }
+                        let heard = Heard {
+                            m: &crate::notefx::play::msg_of(ev),
+                            ahead,
+                            channel: 0,
+                        };
+                        ears.note(
+                            at,
+                            ev.tick.0 as f64,
+                            ev.tick.0,
+                            crate::graph::feed::BOTH,
+                            heard,
+                        );
                     } else {
                         end = end.min(sub + off);
                         break;
                     }
                 }
                 if !track.controls.is_empty() {
-                    if let Some(d) = super::track_controls::due(&mut s, track, &ctl_off) {
+                    let next = super::track_controls::due(&mut s, track, &ctl_off, &mut |c, v| {
+                        ears.control(at, c, v)
+                    });
+                    if let Some(d) = next {
                         end = end.min(sub + d);
                     }
                 }
@@ -787,7 +856,7 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
             // Its note effects (ADR 0069): what they have due here, and the track stops
             // again at their next step or note-off.
             if fx {
-                fx_step(nodes, ctx, &mut s, &mut outbox, base, sub, None);
+                fx_step(nodes, &ctx.transport, &mut s, &mut ears, base, sub, None);
                 if let Some(o) = s
                     .fx_next_due()
                     .and_then(|d| crate::notefx::play::offset_of(&ctx.transport, base, d))
@@ -797,12 +866,30 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
                     }
                 }
             }
+            // r50:notes — up to the next entry of the source's feed, before its own expression
+            // is handed ahead: never past where the segment ends.
+            let own = playing && !track.expr.is_empty();
+            if let Some(f) = source {
+                end = feed_run::next(&mut s, &mut ears, f, own, base, sub, end);
+            }
             // r33:mpe — per-note expression, last before the segment (ADR 0080)
-            if playing && !track.expr.is_empty() {
-                end = crate::inst::expr_play::due(&mut s, track, &ctx.transport, sub, end);
+            if own {
+                let t = &ctx.transport;
+                end = crate::inst::expr_play::due(&mut s, track, t, sub, end, &mut |ev, off| {
+                    ears.tell(
+                        at + off as u64,
+                        crate::graph::feed::What::Expr {
+                            tag: ev.note.0,
+                            e: crate::inst::expr_play::expression_of(ev.kind),
+                            v: ev.value,
+                        },
+                    )
+                });
             }
             if !s.notes_only {
-                track_segment(nodes, ctx, track, slot, &mut s, &mut out, sc, sub, end);
+                track_segment(
+                    nodes, ctx, track, slot, &mut s, &mut out, &mut ears, sc, sub, end,
+                );
             }
             sub = end;
         }
@@ -828,37 +915,94 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
     }
 }
 
+/// r50:notes — the notes a hosted plug-in sent out of the segment of `frames` it just
+/// rendered, which starts at engine sample `at` (ADR 0191): into the track's feed. With nobody
+/// to take them the unit collects none (`Processor::link_feeds`).
+fn generated(
+    unit: &mut dyn crate::inst::InstrumentUnit,
+    ears: &mut Ears,
+    t: &crate::transport::Transport,
+    at: u64,
+    frames: usize,
+) {
+    use crate::inst::NoteOut;
+    for o in unit.note_outs() {
+        let off = (o.offset() as usize).min(frames.saturating_sub(1)) as u64;
+        let here = at + off;
+        match *o {
+            NoteOut::Note {
+                on,
+                key,
+                velocity,
+                release,
+                id,
+                ..
+            } => {
+                let song = t.position_at(t.samples() + off);
+                let mut m = crate::notefx::Msg::on(key, velocity, id);
+                (m.on, m.release) = (on, release);
+                let pos = if t.is_playing() { song } else { here as f64 };
+                let tick = song.round() as i64;
+                ears.note(
+                    here,
+                    pos,
+                    tick,
+                    crate::graph::feed::GENERATED,
+                    Heard::plain(&m),
+                );
+            }
+            NoteOut::Expression {
+                id,
+                expression,
+                value,
+                ..
+            } => ears.tell_tap(
+                here,
+                crate::graph::feed::GENERATED,
+                crate::graph::feed::What::Expr {
+                    tag: id,
+                    e: expression,
+                    v: value,
+                },
+            ),
+            NoteOut::Control {
+                controller, value, ..
+            } => ears.tell_tap(
+                here,
+                crate::graph::feed::GENERATED,
+                crate::graph::feed::What::Control(controller, value),
+            ),
+        }
+    }
+    unit.clear_note_outs();
+}
+
 /// One call into the track's note effects at offset `sub` of the pass (ADR 0069): an input
 /// (a clip event; nothing is fired with it, so every event of a sample is in before a step
-/// there plays), or what is due by `sub`. What comes out is played and goes to the inserts
-/// that hear the track, at this sample.
-#[allow(clippy::too_many_arguments)]
-fn fx_step<O: std::ops::DerefMut<Target = super::super::graph::notes::Outbox>>(
+/// there plays), or what is due by `sub`. What comes out is played and goes to who hears the
+/// track ([`Ears`]), at this sample. The input comes with the tick it is recorded at.
+pub(crate) fn fx_step(
     nodes: &Nodes,
-    ctx: &PassCtx,
+    t: &crate::transport::Transport,
     s: &mut TrackSlot,
-    outbox: &mut Option<O>,
+    ears: &mut Ears,
     base: u64,
     sub: usize,
-    input: Option<(crate::notefx::Now, crate::notefx::Msg)>,
+    input: Option<(crate::notefx::Now, crate::notefx::Msg, i64)>,
 ) {
     use crate::notefx::play;
-    let t = &ctx.transport;
     let now = play::now_at(t, base, sub);
     let firing = input.is_none();
     let at = base + sub as u64;
+    if let Some((from, m, tick)) = &input {
+        feed_run::written(ears, at, from.pos, *tick, m);
+    }
     let lost = s.fx_play(
         now,
-        input,
+        input.map(|(from, m, _)| (from, m)),
         |d| firing && play::is_due(t, base, sub, d),
         t.position_at(t.samples() + sub as u64).round() as i64,
-        |m| {
-            if let Some(ob) = outbox.as_mut() {
-                if !ob.push(at, play::fx_note(m)) {
-                    nodes.drop_event();
-                }
-            }
-        },
+        |pos, tick, m| ears.note(at, pos, tick, crate::graph::feed::PLAYED, Heard::plain(m)),
     );
     if lost > 0 {
         nodes.dropped.fetch_add(lost, Relaxed);
@@ -943,6 +1087,7 @@ fn track_segment(
     slot: usize,
     s: &mut TrackSlot,
     out: &mut TrackOut,
+    ears: &mut Ears,
     sc: &mut Scratch,
     sub: usize,
     end: usize,
@@ -1065,6 +1210,10 @@ fn track_segment(
                             feed_tap(nodes, ctx.pass, outs, sub, bus, off, a, b);
                         })
                     };
+                    // r50:notes — the notes it made itself, to the tracks that take them
+                    // (ADR 0191), each where in the segment it made it.
+                    let at = ctx.clock + done as u64;
+                    generated(&mut *u.unit, ears, &transport, at, m);
                     let late = u.unit.take_late_reads();
                     if late > 0 {
                         nodes.stream_late.fetch_add(late as u64, Relaxed);

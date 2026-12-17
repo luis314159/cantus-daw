@@ -49,6 +49,8 @@ pub(super) enum Menu {
     /// The cable view's options (the key beside the title row's *Off · Selected · All*):
     /// whose cables, which kinds, how much detail, the quick views.
     Cables,
+    /// r50:desk — how a strip's inputs are heard (right-click on its headphones).
+    Monitor(StripId),
 }
 
 /// A submenu, opened from a row with a chevron.
@@ -79,6 +81,8 @@ enum Sub {
     GroupVca(GroupId), // r36:mix
     /// A strip's own pan law, or the project's (ADR 0100 §3). // r37:drums
     StripLaw(StripId), // r37:drums
+    /// r50:desk — how the strip's inputs are heard.
+    Monitor(StripId),
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -107,6 +111,8 @@ enum Act {
     Color(ColorOf, Option<Color>),
     Solo(StripId),
     Mute(StripId),
+    /// r50:desk
+    Monitor(StripId, cantus_core::MonitorMode),
     Mono(StripId),
     RouteHere(StripId),
     SendHere(StripId),
@@ -482,6 +488,7 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
                         .enabled(inputs),
                 );
                 if inputs {
+                    e.push(Entry::sub(Label::Key("rec.monitor"), Sub::Monitor(id))); // r50:desk
                     e.push(
                         Entry::act(Label::Key("rec.capture_strip"), Act::Capture(id))
                             .check(on(app.capturing(cantus_engine::CaptureTarget::Strip(id)))),
@@ -741,6 +748,14 @@ fn entries(v: &MixerView, app: &CantusApp, m: Menu) -> Vec<Entry> {
             e.push(Entry::sub(Label::Key("mixer.pan_law"), Sub::PanLaw));
         }
         Menu::Cables => sub_entries(v, app, Sub::Cables, &mut e),
+        Menu::Monitor(id) => {
+            let title = super::monitor::heading(p, id);
+            e.push(Entry {
+                label: Label::Own(title),
+                ..Entry::band("rec.monitor")
+            });
+            monitor_entries(app, id, &mut e);
+        }
         Menu::Snapshots => snap_menu::entries(v, app, &mut e), // r36:mix
         Menu::Slot(id, fx) => {
             let Some(s) = p.effects_of(id) else {
@@ -862,6 +877,7 @@ fn sub_entries(v: &MixerView, app: &CantusApp, sub: Sub, e: &mut Vec<Entry>) {
         Sub::Colors(_) => {}
         Sub::Snap(id) => snap_menu::snap_entries(v, app, id, e), // r36:mix
         Sub::Vca(id) => snap_menu::vca_entries(app, id, e),      // r36:mix
+        Sub::Monitor(id) => monitor_entries(app, id, e),         // r50:desk
         Sub::GroupVca(g) => snap_menu::group_entries(app, g, e), // r36:mix
         Sub::Cables => {
             let o = v.prefs.current.cable_opts;
@@ -1604,6 +1620,7 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
         }
         Act::Solo(id) => app.toggle_strip_solo(id),
         Act::Mute(id) => app.toggle_strip_mute(id),
+        Act::Monitor(id, mode) => super::monitor::set(app, id, mode), // r50:desk
         Act::Mono(id) => {
             if let Some(w) = app.project().strip(id).map(|s| s.width) {
                 app.exec(Command::SetStripWidth {
@@ -1739,7 +1756,7 @@ fn apply(v: &mut MixerView, app: &mut CantusApp, act: Act) {
         }
         // One undo step, one status for the whole strip or insert (review 1, #51).
         Act::ForgetStrip(id) => {
-            let all: Vec<_> = (0..7)
+            let all: Vec<_> = (0..8)
                 .filter_map(|w| crate::controllers::strip_learn_target(id, w))
                 .collect();
             let name = crate::automation::target_parts(
@@ -2068,12 +2085,13 @@ fn learn_entries(app: &CantusApp, id: StripId, e: &mut Vec<Entry>) {
         (4, "ctl.menu.solo"),
         (5, "ctl.menu.fx"),
         (6, "ctl.menu.arm"),
+        (7, "strip_monitor.learn_menu"), // r50:desk
     ] {
         let Some(t) = crate::controllers::strip_learn_target(id, what) else {
             continue;
         };
-        // The record arm: a strip with tracks that record into it.
-        if what == 6 && !rec_state(app, id).0 {
+        // The record arm and Monitor: a strip with tracks that record into it.
+        if matches!(what, 6 | 7) && !rec_state(app, id).0 {
             continue;
         }
         let m = app.is_mapped(&t);
@@ -2085,6 +2103,23 @@ fn learn_entries(app: &CantusApp, id: StripId, e: &mut Vec<Entry>) {
             Label::Key("ctl.menu.forget"),
             Act::ForgetStrip(id),
         ));
+    }
+}
+
+/// r50:desk — No, Auto and Yes, each with what it means at the right; the one the strip has
+/// checked, none when its tracks differ.
+fn monitor_entries(app: &CantusApp, id: StripId, e: &mut Vec<Entry>) {
+    use super::monitor::{self, Heard};
+    let now = monitor::of(app.project(), id);
+    for m in monitor::MODES {
+        e.push(
+            Entry::act(
+                Label::Key(crate::record_session::monitor_key(m)),
+                Act::Monitor(id, m),
+            )
+            .check(on(now == Some(Heard::All(m))))
+            .shortcut(crate::i18n::t(monitor::means(m))),
+        );
     }
 }
 

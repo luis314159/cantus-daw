@@ -428,8 +428,14 @@ fn export_midi_opts(
         midi::Notes::Written
     };
     let hook = crate::notefx_ui::midi_hook;
+    // r50:notes — as played, a track that takes another's notes plays them (ADR 0191).
+    let song = if played {
+        crate::notes_from::written(app.project())
+    } else {
+        std::borrow::Cow::Borrowed(app.project())
+    };
     let result = midi::export_with(
-        app.project(),
+        &song,
         &midi::ExportOptions {
             scope,
             ppq,
@@ -980,7 +986,7 @@ pub fn export_dawproject_to(app: &mut CantusApp, path: &Path) -> bool {
         app.set_status(t("interop.status.export_busy"));
         return false;
     }
-    let project = app.project().clone();
+    let project = crate::notes_from::written(app.project()).into_owned(); // r50:notes
     let base = app.audio_base().map(Path::to_path_buf);
     let dest = path.to_path_buf();
     let (tx, rx) = std::sync::mpsc::channel();

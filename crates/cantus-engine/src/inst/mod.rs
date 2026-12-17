@@ -122,6 +122,46 @@ pub enum Controller {
     Cc(u8),
 }
 
+/// r50:notes — what a hosted plug-in sends out of a segment (ADR 0191): the notes and the
+/// controllers an arpeggiator, a sequencer or a chord generator makes, `offset` samples into
+/// the segment just rendered.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub enum NoteOut {
+    Note {
+        offset: u32,
+        on: bool,
+        key: u8,
+        /// A start's velocity, 1…127.
+        velocity: u8,
+        /// An end's release velocity, 0…127.
+        release: u8,
+        /// Pairs an end with its start.
+        id: u64,
+    },
+    /// A value for the sounding note `id`.
+    Expression {
+        offset: u32,
+        id: u64,
+        expression: NoteExpression,
+        value: f32,
+    },
+    Control {
+        offset: u32,
+        controller: Controller,
+        value: f32,
+    },
+}
+
+impl NoteOut {
+    pub fn offset(&self) -> u32 {
+        match *self {
+            NoteOut::Note { offset, .. }
+            | NoteOut::Expression { offset, .. }
+            | NoteOut::Control { offset, .. } => offset,
+        }
+    }
+}
+
 pub trait InstrumentUnit: Send + std::fmt::Debug {
     /// A copy of this unit with all its state, to resume a render from (a range render's
     /// checkpoint, round 34, ADR 0083). `None`: its state cannot be copied (a hosted
@@ -224,6 +264,19 @@ pub trait InstrumentUnit: Send + std::fmt::Debug {
     fn note_len(&mut self, id: u64, len: u32, next: Option<i32>) {
         let _ = (id, len, next);
     }
+    /// r50:notes — whether a track takes what this unit sends out as notes
+    /// ([`Self::note_outs`], ADR 0191): told with each snapshot. Default: nothing (a native
+    /// instrument sends none).
+    fn want_note_outs(&mut self, on: bool) {
+        let _ = on;
+    }
+    /// r50:notes — what it sent out of the last `process` call, in time order; kept while
+    /// [`Self::want_note_outs`] says somebody takes it. Read on the audio thread: never
+    /// allocate.
+    fn note_outs(&self) -> &[NoteOut] {
+        &[]
+    }
+    fn clear_note_outs(&mut self) {}
     /// A program change from live MIDI (round 29, ADR 0062): a hosted instrument hears it
     /// as MIDI; a native one has no programs. Default: nothing.
     fn program(&mut self, _program: u8) {}

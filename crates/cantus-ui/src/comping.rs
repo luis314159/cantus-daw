@@ -586,6 +586,9 @@ pub fn explode_takes(project: &Project, tid: TrackId, take_word: &str, ids: Ids)
         nt.modulators = Vec::new();
         nt.comps = Vec::new();
         nt.active_comp = 0;
+        // Nor the notes of another track: a take is one part's, and they go on sounding in the
+        // track itself (ADR 0191). // r50:notes
+        nt.notes_from = None;
         // Nor its session column: those clips are this track's (ADR 0076). // r33:session
         // r33:session
         nt.slots = Vec::new();

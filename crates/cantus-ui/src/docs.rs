@@ -62,6 +62,11 @@ pub fn target(doc: Doc, exe_dir: Option<&Path>, locale: Locale) -> String {
     }
 }
 
+/// r50:desk — somebody's page on GitHub, by their name there.
+pub fn profile(who: &str) -> String {
+    format!("https://github.com/{who}")
+}
+
 /// The folder `cantus.exe` runs from — on macOS, inside `Cantus.app`, the bundle's
 /// `Contents/Resources`, where the manual and the licences are (ADR 0066: a bundle's
 /// `Contents/MacOS` holds only code).

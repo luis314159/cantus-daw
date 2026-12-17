@@ -2473,6 +2473,27 @@ fn main() {
         .apply(&mut p)
         .expect("schema 101's device output");
     }
+    // r50:notes — Schema 105 (ADR 0191): the bass plays the keys' notes as they are written, an
+    // octave down; the organ plays what the keys play. Before the freeze block: whose notes a
+    // frozen track takes is part of its render.
+    if upto >= 105 {
+        use cantus_core::notes_from::{NoteTap, NotesFrom};
+        let id = |name: &str| p.tracks.iter().find(|t| t.name == name).expect(name).id;
+        let (keys, bass, organ) = (id("Keys"), id("Bass"), id("Organ"));
+        let low = NotesFrom {
+            track: keys,
+            tap: NoteTap::Written,
+            transpose: -12,
+        };
+        for (track, from) in [(bass, low), (organ, NotesFrom::of(keys))] {
+            Command::SetTrackNotesFrom {
+                track,
+                from: Some(from),
+            }
+            .apply(&mut p)
+            .expect("schema 105's notes from another track");
+        }
+    }
     // Schema 37 (round 29, freeze — ADR 0064): the first strip frozen (everything it
     // gathers and its chain up to the width) and the last track's own source, each with
     // the content key of what it holds — computed last, after every block above.
@@ -2650,6 +2671,31 @@ fn main() {
                 n.step = Some(s);
             }
         }
+    }
+    // r50:desk — Schema 106: a pad on how strip 1's inputs are heard (the mixer's headphones).
+    if upto >= 106 {
+        use cantus_core::controller::*;
+        let mut pad = p
+            .controllers
+            .mappings
+            .iter()
+            .find(|m| matches!(m.target, MappingTarget::StripArm(_)))
+            .cloned()
+            .expect("schema 40's pad");
+        if let MappingTarget::StripArm(s) = pad.target {
+            pad.target = MappingTarget::StripMonitor(s);
+        }
+        pad.source.control = Control::Note(42);
+        pad.id = MappingId(
+            p.controllers
+                .mappings
+                .iter()
+                .map(|m| m.id.0)
+                .max()
+                .unwrap_or(0)
+                + 1,
+        );
+        p.controllers.mappings.push(pad);
     }
     let name = format!("v{upto}.cantus");
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))

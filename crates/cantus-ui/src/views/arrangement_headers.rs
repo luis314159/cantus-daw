@@ -142,12 +142,13 @@ pub(super) fn headers(
                     over: calm && v.over.contains(&track.id),                     // r48:arrange
                 };
                 let number = scratch.digits.fmt(i as i64 + 1);
-                let letters = head::track(
+                let drawn = head::track(
                     b,
                     &r,
                     track,
                     number,
                     words.line2.get(i).map_or("", String::as_str),
+                    words.from.get(i).map_or("", String::as_str), // r50:notes
                     words.level.get(i).map_or("", String::as_str),
                     words.inserts.get(i).map_or("", String::as_str),
                     &words.frozen,
@@ -157,7 +158,8 @@ pub(super) fn headers(
                 hits.push(HeaderHit {
                     track: track.id,
                     row: rr,
-                    letters,
+                    letters: drawn.letters,
+                    from: drawn.from,
                     keys: r.keys,
                     glyph: r.glyph,
                 });

@@ -54,6 +54,9 @@ fn fork_track(s: &TrackSlot) -> Option<TrackSlot> {
         peak_block: s.peak_block,
         inst_quiet: s.inst_quiet, // fx/final
         listened: s.listened,
+        followed: s.followed, // r50:notes
+        follow: s.follow,     // r50:notes
+        taken: s.taken,       // r50:notes
         line: s.line,
         input: s.input,
         gain_ramp: s.gain_ramp,
@@ -525,6 +528,7 @@ impl Processor {
         self.listener_count = o.listener_count;
         self.listeners_prev = with_room(&o.listeners_prev);
         self.listened = o.listened;
+        self.any_follow = o.any_follow; // r50:notes
         self.clock = o.clock;
         self.note_at = o.note_at;
         self.block = o.block;
@@ -555,6 +559,7 @@ impl Processor {
             *y.state.try_borrow_mut()? = t;
             *y.out.try_borrow_mut()? = (*x.out.try_borrow()?).clone();
             *y.outbox.try_borrow_mut()? = (*x.outbox.try_borrow()?).clone();
+            *y.feed.try_borrow_mut()? = (*x.feed.try_borrow()?).clone(); // r50:notes
         }
         for (i, s) in strips {
             let (x, y) = (a.strips.get(i)?, b.strips.get(i)?);
@@ -681,6 +686,7 @@ fn every_field_is_accounted_for(p: &Processor) {
         live_tech_now: _, // r45:roll-views
         mpe: _,
         recording: _,
+        lap_from: _, // r50:notes
         stats: _,
         meters: _,
         reports: _,
@@ -722,6 +728,7 @@ fn every_field_is_accounted_for(p: &Processor) {
         listener_count: _,
         listeners_prev: _,
         listened: _,
+        any_follow: _, // r50:notes
         clock: _,
         note_at: _,
         block: _,
@@ -774,6 +781,7 @@ fn every_field_is_accounted_for(p: &Processor) {
         state: _,
         out: _,
         outbox: _,
+        feed: _, // r50:notes
     } = &p.nodes.tracks[0];
     let exec::StripCells {
         state: _,

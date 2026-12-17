@@ -209,7 +209,10 @@ fn what_a_start_holds() {
     // budget broken); the table a sorted slice as long as its keys, 5.1 MB. Round 42: 5.9 MB
     // again on Windows and on the Linux runner (2026-11-28; 2.1 assembled + 3.9 three
     // frames), after its strings (+43 KB of English) and its views; the bound re-based a
-    // tenth above, and where the 0.8 MB went is round 43's to find (docs/next-session.md).
+    // tenth above, and where the 0.8 MB went is round 43's to find (docs/next-session.md). Round 50:
+    // the processor 9.0 MB; 8.85 of them were master's already (grown since round 39, not
+    // yet mapped: BACKLOG §4b), 0.13 what each of the 256 track slots holds to follow another
+    // track's notes (ADR 0191); its bound re-based a tenth above.
     let step = |what: &str| {
         let i = steps.iter().position(|(w, _)| *w == what).expect(what);
         steps[i].1 - steps[i - 1].1
@@ -219,8 +222,8 @@ fn what_a_start_holds() {
     let demo = step("the demo opened, three frames");
     let total = steps.last().map_or(0.0, |s| s.1);
     assert!(
-        processor <= 9.0,
-        "the processor holds {processor:.1} MB (8.0 measured; 96 before ADR 0107)"
+        processor <= 9.9,
+        "the processor holds {processor:.1} MB (9.0 measured; 96 before ADR 0107)"
     );
     assert!(
         empty <= 6.5,

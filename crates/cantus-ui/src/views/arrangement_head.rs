@@ -8,7 +8,7 @@
 
 use super::slate::{say, Ink, W};
 use crate::app::CantusApp;
-use crate::i18n::{t, tf};
+use crate::i18n::{t, tf, tf_count};
 use crate::kit::{Brush, Fill, Style, Tok};
 use cantus_core::Track;
 use egui::{pos2, vec2, Align2, Color32, Rect};
@@ -204,6 +204,8 @@ pub struct Words {
     calm: bool, // r48:arrange
     /// Per track (by index): line 2, the level, the inserts, what a frozen one froze.
     pub line2: Vec<String>,
+    /// r50:notes — the track whose notes it takes (ADR 0191), empty for its own.
+    pub from: Vec<String>,
     pub level: Vec<String>,
     pub inserts: Vec<String>,
     /// Per folder (by index): its summary line.
@@ -261,6 +263,7 @@ impl Words {
             self.sections.push(tf("arrange.section.bars", &[("n", &n)]));
         }
         self.line2.clear();
+        self.from.clear();
         self.level.clear();
         self.inserts.clear();
         for tr in &p.tracks {
@@ -269,13 +272,16 @@ impl Words {
             } else {
                 line2(app, tr)
             });
+            let source = tr.notes_from.and_then(|f| p.track(f.track));
+            self.from
+                .push(source.map_or_else(String::new, |t| t.name.clone()));
             self.level.push(db(tr.gain_db));
             self.inserts.push(inserts(app, tr));
         }
         self.folder.clear();
         for f in &p.folders {
             let n = p.folder_members(f.id).count();
-            let mut s = tf("arrange.folder.line", &[("n", &n)]);
+            let mut s = tf_count("arrange.folder.line", n, &[]);
             // Where its tracks go, when they all go to one strip that is not the master.
             let outs: Vec<_> = p.folder_members(f.id).map(|t| t.strip).collect();
             let dest = outs
@@ -292,7 +298,7 @@ impl Words {
             }
             self.folder.push(s);
         }
-        self.count = tf("arrange.tracks_count", &[("n", &p.tracks.len())]);
+        self.count = tf_count("arrange.tracks_count", p.tracks.len(), &[]);
         self.foot = foot(app);
     }
 }

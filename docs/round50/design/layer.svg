@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="690" height="270" viewBox="0 0 690 270" font-family="Barlow, 'Barlow Semi Condensed', sans-serif"><rect width="690" height="270" fill="#151B26"/>
+<text x="20" y="30" font-size="15" fill="#E9EDF3" font-weight="600" text-anchor="start">Añadir una capa: un teclado, varios instrumentos</text>
+<g transform="translate(20 50)"><rect x="0" y="0" width="236" height="43" rx="0" fill="#3C4A42" stroke="#7EA2F6" stroke-width="1.2"/>
+<rect x="0" y="0" width="3" height="43" rx="0" fill="#A3D470"/>
+<text x="8" y="18" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">5</text>
+<text x="24" y="18" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Acordes</text>
+<text x="24" y="34" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Lamina</text>
+<rect x="0" y="44" width="236" height="43" rx="0" fill="#36465C"/>
+<rect x="0" y="44" width="3" height="43" rx="0" fill="#83B0F0"/>
+<text x="8" y="62" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">6</text>
+<text x="24" y="62" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Bajo</text>
+<text x="24" y="78" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Fides</text>
+</g>
+<rect x="122" y="90" width="230" height="146" rx="6" fill="#0B0F1688"/>
+<rect x="120" y="86" width="230" height="146" rx="6" fill="#2A3443" stroke="#42506A" stroke-width="1"/>
+<text x="148" y="109" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Renombrar</text>
+<text x="148" y="134" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Duplicar</text>
+<text x="338" y="134" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">Ctrl+D</text>
+<rect x="124" y="142" width="222" height="25" rx="4" fill="#3C5286"/>
+<text x="148" y="159" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Añadir una capa…</text>
+<text x="148" y="184" font-size="13" fill="#6F7C8F" font-weight="400" text-anchor="start">Escribir las notas que recibe</text>
+<path d="M130 196H340" stroke="#3E4B60" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="148" y="218" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Congelar</text>
+<path d="M372 150h34m-7 -6l7 6l-7 6" stroke="#7EA2F6" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(430 50)"><rect x="0" y="0" width="236" height="43" rx="0" fill="#3C4A42"/>
+<rect x="0" y="0" width="3" height="43" rx="0" fill="#A3D470"/>
+<text x="8" y="18" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">5</text>
+<text x="24" y="18" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Acordes</text>
+<text x="24" y="34" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Lamina</text>
+<rect x="0" y="44" width="236" height="43" rx="0" fill="#3C4258" stroke="#7EA2F6" stroke-width="1.2"/>
+<rect x="0" y="44" width="3" height="43" rx="0" fill="#B99AF5"/>
+<text x="8" y="62" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">6</text>
+<text x="24" y="62" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Acordes · capa</text>
+<text x="24" y="78" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Unda</text>
+<g transform="translate(62.0 74) scale(0.85)"><ellipse cx="0" cy="4" rx="2.7" ry="2.1" fill="#7EA2F6" transform="rotate(-18 0 4)"/>
+<path d="M2.4 3.6V-5.2c1 2 3.4 2 3.6 4.6" stroke="#7EA2F6" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+</g>
+<text x="71.0" y="78" font-size="12" fill="#7EA2F6" font-weight="500" text-anchor="start">Acordes</text>
+<rect x="0" y="88" width="236" height="43" rx="0" fill="#36465C"/>
+<rect x="0" y="88" width="3" height="43" rx="0" fill="#83B0F0"/>
+<text x="8" y="106" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">7</text>
+<text x="24" y="106" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Bajo</text>
+<text x="24" y="122" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Fides</text>
+</g>
+<text x="430" y="208" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">Se elige el instrumento y la pista nueva</text>
+<text x="430" y="225" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">nace debajo, tomando ya las notas.</text>
+<text x="430" y="242" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">Todo es un solo paso de deshacer.</text>
+</svg>

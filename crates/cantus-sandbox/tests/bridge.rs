@@ -160,8 +160,11 @@ fn an_isolated_instrument_plays_its_notes_at_their_samples_as_in_process() {
                 audio: mut a_out,
             } = load_offline(&pool, id, "together");
             let mut outs = Vec::new();
+            // r50:notes — and the notes each sends out, a fifth above what it is sent.
+            let mut sent = Vec::new();
             for audio in [a_in.as_mut(), a_out.as_mut()] {
                 let mut all = Vec::new();
+                let mut fifths = Vec::new();
                 let mut at = 0;
                 while at < frames {
                     let n = block.min(frames - at);
@@ -174,14 +177,28 @@ fn an_isolated_instrument_plays_its_notes_at_their_samples_as_in_process() {
                         })
                         .collect();
                     let (mut l, mut r) = (vec![0.0; n], vec![0.0; n]);
-                    call(audio, &mut l, &mut r, &[], &notes);
+                    let out = call(audio, &mut l, &mut r, &[], &notes);
+                    fifths.extend(out.notes().iter().map(|e| {
+                        let on = matches!(e.kind, NoteKind::On { .. });
+                        (at + e.offset as usize, e.note_id, e.key, on, e.kind)
+                    }));
                     all.extend(l);
                     all.extend(r);
                     at += n;
                 }
                 outs.push(all);
+                sent.push(fifths);
             }
             assert!(peak(&outs[0]) > 0.0, "{id} sounded");
+            let want: Vec<_> = score
+                .iter()
+                .map(|(t, e)| {
+                    let on = matches!(e.kind, NoteKind::On { .. });
+                    (*t, e.note_id, e.key + 7, on, e.kind)
+                })
+                .collect();
+            assert_eq!(sent[0], want, "{id} at {block}: in process");
+            assert_eq!(sent[1], want, "{id} at {block}: isolated");
             assert_eq!(
                 differing(&outs[0], &outs[1]),
                 0,

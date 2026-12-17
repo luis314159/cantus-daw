@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capas: las notas de una pista en varios instrumentos</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Volver al sitio</a></header>
+<main>
+<h1 id="capas-las-notas-de-una-pista-en-varios-instrumentos">Capas: las notas de una pista en varios instrumentos</h1>
+<p><em>Cantus 0.1.0-beta.25 · <a href="../en/layers.html">Read in English</a> · volver al <a href="index.html">manual</a></em></p>
+<p>Una pista puede tocar <strong>las notas de otra pista</strong> con su propio instrumento. Escribe o toca una parte una vez y óyela a la vez en un piano, unas cuerdas y un pad; cambia una nota y cambia en todas las capas. También sirve al revés: que un plug-in que genera notas (un arpegiador, un secuenciador) toque uno de los instrumentos de Cantus.</p>
+<h2 id="añadir-una-capa">Añadir una capa</h2>
+<p>Clic derecho en la pista ▸ <strong>Añadir una capa…</strong> y elige un instrumento. Cantus crea debajo una pista que ya toma sus notas, con su color, su nivel y su canal en la mesa. Es un solo paso de deshacer.</p>
+<p>Para usar una pista que ya tienes, selecciónala y elige la pista de la parte en el inspector, bajo su instrumento: <strong>Notas de</strong>. <strong>Esta pista</strong> le devuelve las suyas. Una pista que haría un bucle (ya toma sus notas de esta) sale apagada y dice de quién las toma.</p>
+<p>Una nota azul en la cabecera de la pista dice de quién toma las notas. Haz clic en ella para elegir otra.</p>
+<h2 id="qué-toma">Qué toma</h2>
+<ul>
+<li><strong>Toma</strong>: en qué punto de la otra pista:</li>
+<li><strong>Antes de sus efectos</strong>: las notas tal como están escritas o se tocan.</li>
+<li><strong>Tras sus efectos</strong>: lo que toca su instrumento: los pasos de un arpegio, las notas de un acorde.</li>
+<li><strong>Las que genera su plug-in</strong>: las notas que envía un plug-in CLAP o VST3 de esa pista. Aparece cuando el instrumento de la pista es un plug-in.</li>
+<li><strong>Transponer</strong>: hasta 48 semitonos arriba o abajo. Una nota que se sale del teclado no suena.</li>
+</ul>
+<p>Las notas de la otra pista <strong>se suman</strong> a las propias: puedes añadir a una capa lo que solo toca ella. Pasan por los efectos de notas de la capa. El pedal, las ruedas, la presión y la expresión por nota van con ellas.</p>
+<h2 id="silenciar-solo-y-la-mesa">Silenciar, solo y la mesa</h2>
+<p>Silenciar calla un instrumento, no sus notas: <strong>una pista silenciada sigue alimentando sus capas</strong>, así que una pista puede estar solo para dar las notas. Cada capa tiene su canal; para moverlas juntas, envíalas a un mismo bus.</p>
+<h2 id="hacer-suyas-las-notas">Hacer suyas las notas</h2>
+<ul>
+<li><strong>Grabar.</strong> Arma la capa y graba: guarda las notas que oye y, desde entonces, toca solo esas. Es la forma de conservar lo que genera un plug-in y lo que tocan los clips de sesión. En un bucle, cada vuelta es una toma con todas sus notas.</li>
+<li><strong>Escribir las notas que recibe</strong>, en el menú de la pista, hace lo mismo al instante, sin reproducir, con lo que suena en el arreglo.</li>
+</ul>
+<p>En ambos casos la pista deja de tomar las notas de la otra, para que ninguna suene dos veces. Deshacer lo devuelve todo en un paso.</p>
+<h2 id="conviene-saber">Conviene saber</h2>
+<ul>
+<li>Un archivo MIDI exportado como suena, y un DAWproject, llevan escritas las notas de la capa.</li>
+<li>Congelar una capa congela también las notas que toma: para editar la parte, descongela antes la capa.</li>
+<li>Pasar a audio una capa, o un canal con capas, escribe antes las notas en ellas.</li>
+<li>Una pista de audio no tiene notas, y no se ofrece.</li>
+</ul>
+</main>
+</body>
+</html>

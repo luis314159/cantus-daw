@@ -478,8 +478,12 @@ pub fn export_project(cx: &mut ToolCx<'_>, a: &Value) -> Res<cantus_ai::Job> {
             cantus_project::midi::Notes::Played
         };
         let hook = crate::notefx_ui::midi_hook;
+        let song = match notes {
+            cantus_project::midi::Notes::Played => crate::notes_from::written(p), // r50:notes
+            _ => std::borrow::Cow::Borrowed(p),
+        };
         let bytes = cantus_project::midi::export_with(
-            p,
+            &song,
             &cantus_project::midi::ExportOptions {
                 scope,
                 ppq: cantus_project::midi::DEFAULT_PPQ,
@@ -497,7 +501,7 @@ pub fn export_project(cx: &mut ToolCx<'_>, a: &Value) -> Res<cantus_ai::Job> {
             ))
         })
     } else {
-        let project = cx.project().clone();
+        let project = crate::notes_from::written(cx.project()).into_owned(); // r50:notes
         let base = cx
             .host
             .as_any()

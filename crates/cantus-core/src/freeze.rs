@@ -137,8 +137,53 @@ pub struct Region {
     /// A frozen strip's only input — one track and no other strip's output or send: that
     /// track's mute and solo stay live (the frozen strip is silenced with it).
     pub own: Option<TrackId>,
+    /// r50:notes — of its tracks, those in it only for their notes: another track of it takes
+    /// them (ADR 0191). Their level, balance, mute, solo and strip are nothing it hears.
+    pub notes: BTreeSet<TrackId>,
     /// The strips the modulators driving something in it listen to.
     listened: BTreeSet<StripId>,
+}
+
+impl Region {
+    /// A track whose sound (or, for an insert or a modulator, whose notes as it plays) is in it.
+    fn add(&mut self, t: TrackId) {
+        self.tracks.insert(t);
+        self.notes.remove(&t);
+    }
+
+    /// r50:notes — the tracks whose notes reach `t`, however many on the way (ADR 0191).
+    fn add_sources(&mut self, project: &Project, t: TrackId) {
+        for f in project.notes_chain(t) {
+            if self.tracks.insert(f.track) {
+                self.notes.insert(f.track);
+            }
+        }
+    }
+
+    /// The sources of every track in it.
+    fn add_all_sources(&mut self, project: &Project) {
+        for t in self.tracks.clone() {
+            self.add_sources(project, t);
+        }
+    }
+
+    /// Another region's nodes into it.
+    fn absorb(&mut self, o: Region) {
+        let both = |t: &TrackId, a: &Region, b: &Region| {
+            (!a.tracks.contains(t) || a.notes.contains(t))
+                && (!b.tracks.contains(t) || b.notes.contains(t))
+        };
+        let notes: BTreeSet<TrackId> = self
+            .notes
+            .union(&o.notes)
+            .filter(|t| both(t, self, &o))
+            .copied()
+            .collect();
+        self.notes = notes;
+        self.strips.extend(o.strips);
+        self.tracks.extend(o.tracks);
+        self.whole |= o.whole;
+    }
 }
 
 /// A target's region. A track's is the track; a strip's grows to a fixed point over the
@@ -152,26 +197,31 @@ pub fn region(project: &Project, target: FreezeTarget) -> Region {
                 return r;
             }
             r.tracks.insert(t);
-            // A track's source: its instrument's automation and modulators reach it, but
-            // nothing else's sound does — except a modulator following some audio, and
-            // then everything that audio is made of (review 1: a follower of a bus heard
-            // silence in the render, and the bus's tracks were not locked).
-            grow_by_modulators(project, &mut r, &|tgt| source_target_of(tgt) == Some(t));
-            // r41:fides-input — and the strip its instrument hears (ADR 0154), with all it is
-            // made of.
+            r.add_sources(project, t); // r50:notes
+            let sources = r.notes.clone(); // r50:notes
+                                           // A track's source: its instrument's automation and modulators reach it, but
+                                           // nothing else's sound does — except a modulator following some audio, and
+                                           // then everything that audio is made of (review 1: a follower of a bus heard
+                                           // silence in the render, and the bus's tracks were not locked).
+                                           // r50:notes — and so do those of the tracks whose notes it takes (ADR 0191).
+            grow_by_modulators(project, &mut r, &|tgt| {
+                source_target_of(tgt).is_some_and(|x| x == t || sources.contains(&x))
+            });
+            r.add_all_sources(project); // r50:notes
+                                        // r41:fides-input — and the strip its instrument hears (ADR 0154), with all it is
+                                        // made of.
             if let Some(k) = project.track(t).and_then(|x| x.key()) {
                 r.strips.insert(k);
             }
             for s in r.strips.clone() {
                 let sr = region(project, FreezeTarget::Strip(s));
-                r.hears_root |= sr.tracks.contains(&t);
-                r.strips.extend(sr.strips);
-                r.tracks.extend(sr.tracks);
-                r.whole |= sr.whole;
+                r.hears_root |= sr.tracks.contains(&t) && !sr.notes.contains(&t);
+                r.absorb(sr);
             }
             if r.whole {
                 r.strips.extend(project.strips.iter().map(|s| s.id));
                 r.tracks.extend(project.tracks.iter().map(|t| t.id));
+                r.notes.clear(); // r50:notes
                 r.hears_root = true;
             }
         }
@@ -189,8 +239,9 @@ pub fn region(project: &Project, target: FreezeTarget) -> Region {
                         continue;
                     };
                     for t in project.tracks_on_strip(id) {
-                        r.tracks.insert(t.id);
-                        // r41:fides-input — an instrument's key is in its sound (ADR 0154).
+                        r.add(t.id);
+                        r.add_sources(project, t.id); // r50:notes
+                                                      // r41:fides-input — an instrument's key is in its sound (ADR 0154).
                         stack.extend(t.key());
                     }
                     for o in &project.strips {
@@ -204,7 +255,8 @@ pub fn region(project: &Project, target: FreezeTarget) -> Region {
                         }
                         if let Some(t) = e.midi_from {
                             if project.track(t).is_some() {
-                                r.tracks.insert(t);
+                                r.add(t);
+                                r.add_sources(project, t); // r50:notes
                             }
                         }
                     }
@@ -216,12 +268,13 @@ pub fn region(project: &Project, target: FreezeTarget) -> Region {
                 grow_by_modulators(project, &mut r, &|tgt| {
                     target_in_strip_region(project, &inside, Some(s), None, tgt)
                 });
+                r.add_all_sources(project); // r50:notes
                 if r.whole {
                     for st in &project.strips {
                         r.strips.insert(st.id);
                     }
                     for t in &project.tracks {
-                        r.tracks.insert(t.id);
+                        r.add(t.id);
                     }
                 }
                 // The strips the modulators added still need their own upstream.
@@ -472,7 +525,7 @@ fn target_in_strip_region(
 ) -> bool {
     match target {
         AutoTarget::TrackGain(t) | AutoTarget::TrackPan(t) => {
-            Some(*t) != root_track && r.tracks.contains(t)
+            Some(*t) != root_track && r.tracks.contains(t) && !r.notes.contains(t)
         }
         AutoTarget::Instrument { track, .. }
         | AutoTarget::Firmus { track, .. }
@@ -555,7 +608,7 @@ fn grow_by_modulators(project: &Project, r: &mut Region, inside: &dyn Fn(&AutoTa
                 None => {}
             }
             if let Some(t) = notes {
-                r.tracks.insert(t);
+                r.add(t);
             }
         }
     }
@@ -632,7 +685,9 @@ impl Locks {
                     pre.push((target, free));
                     for t in &r.tracks {
                         l.source.insert(*t);
-                        l.track_mix.insert(*t);
+                        if !r.notes.contains(t) {
+                            l.track_mix.insert(*t); // r50:notes — not a note source's
+                        }
                         l.owner_track.push((*t, target));
                     }
                     l.own.extend(r.own);
@@ -640,7 +695,7 @@ impl Locks {
                 FreezeTarget::Track(root) => {
                     for t in &r.tracks {
                         l.source.insert(*t);
-                        if *t != root || r.hears_root {
+                        if (*t != root || r.hears_root) && !r.notes.contains(t) {
                             l.track_mix.insert(*t);
                         }
                         l.owner_track.push((*t, target));
@@ -1049,13 +1104,14 @@ fn subject_with(
     let tracks: Vec<Value> = ordered
         .into_iter()
         .map(|t| {
-            let live: &[&str] = if Some(t.id) == source_track && !r.hears_root {
-                TRACK_LIVE
-            } else if Some(t.id) == r.own && !r.whole {
-                &["muted"]
-            } else {
-                &[]
-            };
+            let live: &[&str] =
+                if r.notes.contains(&t.id) || Some(t.id) == source_track && !r.hears_root {
+                    TRACK_LIVE
+                } else if Some(t.id) == r.own && !r.whole {
+                    &["muted"]
+                } else {
+                    &[]
+                };
             let mut part = track_part(t, live);
             // r42 fix-engine (review correctness 4, ADR 0155): the tuning the track plays in,
             // resolved against the project's and the song's key — written only where it is
@@ -1372,6 +1428,15 @@ pub fn unfreeze_command(target: FreezeTarget) -> Command {
     }
 }
 
+/// r50:notes — a track that takes what `t`'s plug-in generates (ADR 0191), if any.
+fn generated_for(project: &Project, t: TrackId) -> Option<TrackId> {
+    project.notes_followers(t).find(|f| {
+        project
+            .notes_source(*f)
+            .is_some_and(|x| x.tap == crate::notes_from::NoteTap::Generated)
+    })
+}
+
 /// Why a target cannot be frozen as the project is now.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum CannotFreeze {
@@ -1400,6 +1465,9 @@ pub enum CannotFreeze {
     /// several outputs, which one render of the track cannot hold — its strips freeze (the
     /// kit's strip holds them all). The track. // r37:drums
     SplitKit(TrackId), // r37:drums
+    /// r50:notes — another track takes the notes this one's plug-in generates (ADR 0191):
+    /// frozen, the plug-in would not run and that track would go silent. The other track.
+    NotesGenerated(TrackId),
 }
 
 /// One undo step that freezes `target`: the armed tracks of its region disarmed first (a
@@ -1431,6 +1499,10 @@ pub fn freeze_commands(project: &Project, target: FreezeTarget) -> Result<Comman
         {
             return Err(CannotFreeze::SplitKit(t));
         }
+        // r50:notes — its plug-in must run for the track that takes what it generates.
+        if let Some(f) = generated_for(project, t) {
+            return Err(CannotFreeze::NotesGenerated(f));
+        }
     }
     let r = region(project, target);
     // r36:external — outboard gear in the region: an offline render cannot play it.
@@ -1455,15 +1527,17 @@ pub fn freeze_commands(project: &Project, target: FreezeTarget) -> Result<Comman
     let mut after = project.clone();
     let mut commands = Vec::new();
     for t in project.tracks.iter().filter(|t| r.tracks.contains(&t.id)) {
-        if t.input
-            .as_ref()
-            .is_some_and(|i| i.monitor == crate::audio::MonitorMode::On)
+        let sounds = !r.notes.contains(&t.id); // r50:notes — there for its notes: not its audio
+        if sounds
+            && t.input
+                .as_ref()
+                .is_some_and(|i| i.monitor == crate::audio::MonitorMode::On)
         {
             return Err(CannotFreeze::Monitoring(t.id));
         }
         // Its own solo stays live — unless something in its region hears it (review 2).
         let its_own = Some(t.id) == r.own || (target == FreezeTarget::Track(t.id) && !r.hears_root);
-        if t.soloed && !its_own {
+        if t.soloed && !its_own && sounds {
             return Err(CannotFreeze::SoloedTrack(t.id));
         }
         if t.armed {
@@ -1909,6 +1983,19 @@ pub fn dormant(project: &Project, plays: &dyn Fn(FreezeTarget) -> bool) -> Dorma
                 wake_strips.push(k);
             }
         }
+        // r50:notes — a track that plays, or hands its notes on, has its source's (ADR 0191);
+        // what that one's plug-in generates needs it whole.
+        for t in project.tracks.iter().filter(|t| !d.tracks.contains(&t.id)) {
+            let Some(f) = project.notes_source(t.id) else {
+                continue;
+            };
+            let whole = f.tap == crate::notes_from::NoteTap::Generated;
+            if whole && (d.tracks.contains(&f.track) || d.notes.contains(&f.track)) {
+                wake_tracks.push(f.track);
+            } else if d.tracks.contains(&f.track) {
+                wake_notes.push(f.track);
+            }
+        }
         // Modulators driving anything that runs.
         let runs = |target: &AutoTarget| -> bool {
             match target {
@@ -2096,6 +2183,7 @@ pub fn region_through(project: &Project, track: TrackId, strip: StripId) -> Regi
     let mut r = Region::default();
     if project.track(track).is_some() {
         r.tracks.insert(track);
+        r.add_sources(project, track); // r50:notes
     }
     let Some(st) = project.strip(strip) else {
         return r;
@@ -2104,31 +2192,27 @@ pub fn region_through(project: &Project, track: TrackId, strip: StripId) -> Regi
     // r41:fides-input — the strip the track's instrument hears (ADR 0154).
     if let Some(k) = project.track(track).and_then(|t| t.key()) {
         let kr = region(project, FreezeTarget::Strip(k));
-        r.strips.extend(kr.strips);
-        r.tracks.extend(kr.tracks);
-        r.whole |= kr.whole;
+        r.absorb(kr);
     }
     for e in &st.effects {
         if let Some(k) = e.sidechain {
             let kr = region(project, FreezeTarget::Strip(k));
-            r.strips.extend(kr.strips);
-            r.tracks.extend(kr.tracks);
-            r.whole |= kr.whole;
+            r.absorb(kr);
         }
         if let Some(t) = e.midi_from {
-            r.tracks.insert(t);
+            r.add(t);
+            r.add_sources(project, t); // r50:notes
         }
     }
     let inside = r.clone();
     grow_by_modulators(project, &mut r, &|tgt| {
         target_in_strip_region(project, &inside, Some(strip), None, tgt)
     });
+    r.add_all_sources(project); // r50:notes
     for s in r.strips.clone() {
         if !inside.strips.contains(&s) {
             let sr = region(project, FreezeTarget::Strip(s));
-            r.strips.extend(sr.strips);
-            r.tracks.extend(sr.tracks);
-            r.whole |= sr.whole;
+            r.absorb(sr);
         }
     }
     r

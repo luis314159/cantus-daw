@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layers: one track's notes on several instruments</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Back to the site</a></header>
+<main>
+<h1 id="layers-one-tracks-notes-on-several-instruments">Layers: one track's notes on several instruments</h1>
+<p><em>Cantus 0.1.0-beta.25 · <a href="../es/layers.html">Leer en español</a> · back to the <a href="index.html">manual</a></em></p>
+<p>A track can play <strong>another track's notes</strong> with its own instrument. Write or play a part once and hear it on a piano, strings and a pad together; change a note in the part and every layer changes with it. It also works the other way round: let a plug-in that generates notes — an arpeggiator, a sequencer — play one of Cantus's instruments.</p>
+<h2 id="add-a-layer">Add a layer</h2>
+<p>Right-click the track ▸ <strong>Add a layer…</strong> and choose an instrument. Cantus makes a track under it that already takes its notes, with its own colour, level and mixer strip. It is one undo step.</p>
+<p>To use a track you already have, select it and choose the part's track in the inspector, under its instrument: <strong>Notes from</strong>. <strong>This track</strong> gives it its own notes again. A track that would make a loop — it already takes its notes from this one — is greyed, and says from whom.</p>
+<p>A blue note in the track's header names the track it takes its notes from. Click it to choose another.</p>
+<h2 id="what-it-takes">What it takes</h2>
+<ul>
+<li><strong>Takes</strong> — where along the other track:</li>
+<li><strong>Before its effects</strong>: the notes as they are written or played in.</li>
+<li><strong>After its effects</strong>: what its instrument plays — an arpeggio's steps, a chord's notes.</li>
+<li><strong>What its plug-in generates</strong>: the notes a CLAP or VST3 plug-in on that track sends out. It is there when the track's instrument is a plug-in.</li>
+<li><strong>Transpose</strong> — up to 48 semitones up or down. A note that leaves the keyboard is not played.</li>
+</ul>
+<p>The notes of the other track <strong>join</strong> the track's own: you can add to a layer what only it plays. They go through the layer's own note effects. The sustain pedal, the wheels, pressure and per-note expression go with them.</p>
+<h2 id="mute-solo-and-the-mixer">Mute, solo and the mixer</h2>
+<p>Mute silences an instrument, not its notes: <strong>a muted track still feeds its layers</strong>, so a track can be there only to give the notes. Each layer has its own strip; to move them together, send them to one bus.</p>
+<h2 id="make-the-notes-its-own">Make the notes its own</h2>
+<ul>
+<li><strong>Record.</strong> Arm the layer and record: it keeps the notes it hears, and then plays them alone. It is the way to keep what a plug-in generates, and what session clips play. Around a loop, each time round is a take with all its notes.</li>
+<li><strong>Write the notes it receives</strong>, in the track's menu, does the same at once, without playing, for what plays in the arrangement.</li>
+</ul>
+<p>Either way the track stops taking the other's notes, so no note sounds twice. Undo brings everything back in one step.</p>
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>A MIDI file exported as played, and a DAWproject, carry the layer's notes written out.</li>
+<li>Freezing a layer freezes the notes it takes too: to edit the part, unfreeze the layer first.</li>
+<li>Bouncing a layer, or a strip with layers in it, writes the notes into them first.</li>
+<li>An audio track has no notes, and is not offered.</li>
+</ul>
+</main>
+</body>
+</html>
