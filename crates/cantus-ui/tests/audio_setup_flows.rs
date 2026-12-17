@@ -275,7 +275,7 @@ fn a_driver_that_stops_is_brought_back_and_never_called_disconnected() {
     let was = a.settings.audio.clone();
     stop(&mut a, DeviceState::Stalled);
     pass(&mut a, &ctx, 5);
-    assert_eq!(a.audio_setup.applied, [was.clone()], "opened as it was");
+    assert_eq!(a.audio_setup.applied, vec![was.clone()], "opened as it was");
     // Two steady seconds are needed: until then it is not said to be back.
     assert_eq!(health(&a), Health::Stalled);
     let live = setup::live(&mut a, false);

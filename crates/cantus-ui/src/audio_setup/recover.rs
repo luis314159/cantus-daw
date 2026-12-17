@@ -647,9 +647,7 @@ impl Recovery {
                 }),
             ),
             Heard::Seen(s) => {
-                let Some(mut p) = proof else {
-                    return None;
-                };
+                let mut p = proof?;
                 // Calling back, since when.
                 let moved = |was: (u64, Instant), count: u64| {
                     if count != was.0 {
