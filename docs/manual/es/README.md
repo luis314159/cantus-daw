@@ -203,8 +203,15 @@ tras instalar un controlador, haz clic en *Volver a buscar*. Cantus nunca instal
 controladores por su cuenta.
 
 Al conectar una interfaz, Cantus ofrece cambiar a ella; al desconectarla, ofrece el audio
-de tu equipo y vuelve a ella cuando regresa. Si un controlador deja de responder, Cantus
-reinicia el audio una vez por sí solo. No se puede cambiar el dispositivo mientras grabas.
+de tu equipo y vuelve a ella cuando regresa. No se puede cambiar el dispositivo mientras grabas.
+
+**Si la interfaz deja de responder**, Cantus la recupera solo: guarda primero la toma que se
+estaba grabando y la abre otra vez; si no basta, prueba un búfer más largo, la frecuencia del
+propio dispositivo y su otro controlador. Una tarjeta dice qué está probando, y la forma que
+funciona se recuerda para esa interfaz. Si ninguna funciona, la tarjeta dice si el sistema
+tampoco recibe sonido de ella y qué revisar, con *Probar de nuevo*, *Usar los parlantes* y
+*Copiar informe* (el equipo de audio y sus errores, nada de tu canción); Cantus la abre solo en
+cuanto vuelve a responder.
 
 ## 3. El espacio de trabajo
 
@@ -457,7 +464,8 @@ defecto. Tu orden se conserva.
    cuando la fila de la pista es lo bastante alta), la sección *Grabación* del inspector
    o el menú de la pista.
 4. **Escucha**: la tecla del altavoz de la cabecera alterna *No*, *Auto* (oyes la entrada
-   mientras la pista está armada — lo predeterminado) y *Sí*. El inspector tiene además
+   mientras la pista está armada — lo predeterminado) y *Sí*; los audífonos junto a M y S, en su
+   canal del mezclador, hacen lo mismo (clic derecho los nombra). El inspector tiene además
    *Ajuste* (−24 a +24 dB antes de grabar).
 5. Pulsa **`R`** (o la tecla de grabar). Graban todas las pistas armadas; pulsa `R` o
    `Espacio` para parar. Toda la pasada es un solo paso de deshacer.
@@ -1934,7 +1942,7 @@ izquierda, o a otro canal (un bus). Un canal se lee de arriba abajo en el orden 
 señal: su **cabeza** (el número sobre el nombre, el icono de la pista, el punto de armado), las
 **inserciones** (un punto y el tipo de la unidad en cada una; la primera libre, un `+` tenue), su
 propia **curva de EQ**, fase e intercambio, el **paneo** (y la perilla de anchura), **M | S** en
-una sola píldora, el **fader** con su medidor al lado y su nivel debajo, los **envíos** como
+una sola píldora (y los audífonos de la *Escucha* donde llega una pista con entrada de audio), el **fader** con su medidor al lado y su nivel debajo, los **envíos** como
 perillas pequeñas y la **salida** («Master» discreto, o «→ Drum bus»). Nada dice «−∞» en reposo;
 no hay columna de etiquetas. Tres anchos — **Compacto**, **Ancho** y **Grande** (el nombre de la
 unidad en cada inserción, el nivel de los envíos en dB, las bandas de la EQ como puntos sobre la

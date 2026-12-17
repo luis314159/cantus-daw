@@ -1691,6 +1691,52 @@ decide solo tu oído**. La palabra «Grooves» espera tu elección (ADR 0178 §1
   bien en tu música solo lo dice tu oído. Prueba *Guardar…* un preset, cierra Cantus, ábrelo:
   debe seguir en la lista.
 
+### Ronda 50 — una interfaz que se detiene (ADR 0192) <!-- r50:desk -->
+
+Todo lo de aquí se probó con dispositivos inventados dentro del motor de verdad; lo que hace un
+controlador de verdad cuando muere solo lo enseña tu equipo. Guarda la canción antes de empezar.
+
+- [ ] **Se detiene mientras grabas.** Con tu interfaz por WASAPI, graba una toma y a los diez
+  segundos desactiva y activa la interfaz en el Administrador de dispositivos (o abre su panel y
+  cambia el búfer). Debe salir la tarjeta *… dejó de responder*, decir que la toma está guardada, y
+  volver sola; la toma debe estar en la canción, entera hasta el corte. **Por qué**: la prueba
+  detiene un dispositivo fingido; ninguno de verdad se ha detenido con este código.
+- [ ] **Desenchufar y enchufar.** Quita el cable USB mientras suena la canción: debe decir que se
+  desconectó (no que dejó de responder) y, al enchufarla, volver a sonar sola.
+- [ ] **Apagar y encender.** Si tu interfaz tiene interruptor, apágala con la canción sonando y
+  espera a que la tarjeta diga qué hacer; enciéndela sin tocar Cantus: debe abrirla sola en
+  menos de dos minutos, o en cuanto Windows la vuelva a listar.
+- [ ] **Desenchufar por ASIO.** Con la interfaz por su controlador ASIO, recién abierto Cantus y sin
+  abrir los ajustes de audio, quita el cable mientras suena: debe decir que se desconectó, sin
+  cerrarse ni cargar el controlador, y volver sola al enchufarla. **Por qué**: cargar un ASIO sin
+  su interfaz ha cerrado programas; aquí se probó solo con equipos inventados.
+- [ ] **La ventana no se traba.** Mientras la tarjeta prueba cada forma, mueve un clip y desplaza
+  el arreglo: todo debe seguir fluido. Con un controlador **ASIO** la ventana puede pararse un
+  momento al abrirlo (tiene que cargarse en el hilo de la ventana): mide cuánto y dilo.
+- [ ] **«Windows tampoco recibe sonido».** Cuando lo diga, compruébalo: en Configuración de Windows
+  ▸ Sonido, prueba esa salida. Debe estar muda de verdad. Si Windows sí suena, la tarjeta debe
+  decir que Windows sí recibe sonido. **Por qué**: es la afirmación que no puede ser falsa.
+- [ ] **El otro controlador.** Con la interfaz por WASAPI y su ASIO instalado, una parada que no se
+  arregle con el búfer debe acabar probando el ASIO; y al revés. Nunca debe cargar un ASIO cuya
+  interfaz esté desenchufada.
+- [ ] **Lo que funcionó se recuerda.** Si volvió con un búfer de 512, cierra y abre Cantus: debe
+  abrir la interfaz con 512.
+- [ ] **Usar los parlantes.** Con la interfaz apagada, *Usar los parlantes*: la canción debe sonar
+  por el equipo en el acto, y la interfaz conservar sus ajustes para cuando vuelvas a elegirla.
+- [ ] **El informe.** *Copiar informe* y pégalo en un archivo: debe llevar la interfaz, las formas
+  probadas y sus errores, y nada de tu canción, tu nombre ni tus carpetas.
+
+### Ronda 50 — la escucha en el canal y la comunidad <!-- r50:desk -->
+
+- [ ] **Los audífonos del canal.** En el mezclador, junto a M y S de una pista con micrófono: un
+  clic pasa de *No* a *Auto* y a *Sí*; clic derecho abre los tres con su explicación. Con *Sí*
+  debes oírte siempre; con *Auto*, solo armada; con *No*, nunca. Usa audífonos: con parlantes
+  puede haber retroalimentación. **Por qué**: probado con una entrada fingida.
+- [ ] **En un controlador.** Aprende *Escucha* (clic derecho en el canal) en una perilla: un tercio
+  del giro debe ser *No*, el siguiente *Auto* y el último *Sí*. En un botón, alterna *No* y *Sí*.
+- [ ] **La comunidad en *Acerca de*.** El nombre debe abrir su página en GitHub, y *¿Falta algo?*
+  el formulario, en tu navegador.
+
 ### Ronda 49 — una cara propia: Concentus, Fragor y Tympanum (ADR 0190) <!-- r49:faces -->
 
 - [ ] **Las tres, en tu pantalla.** Abre Concentus, Fragor y Tympanum en una canción tuya, sonando.
