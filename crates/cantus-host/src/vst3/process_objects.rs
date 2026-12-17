@@ -277,6 +277,12 @@ impl EventList {
         unsafe { *self.len.get() }
     }
 
+    /// Host side: what the plug-in sent out in the call that just ended.
+    pub fn events(&self) -> &[Event] {
+        // SAFETY: as above: the call is over, nobody writes to it until the next one.
+        unsafe { &(&*self.events.get())[..self.len()] }
+    }
+
     /// Host side: append an event (the caller keeps them in offset order).
     pub fn push(&self, e: Event) -> bool {
         // SAFETY: as above.

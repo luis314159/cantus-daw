@@ -33,6 +33,7 @@ pub mod bundle;
 pub mod clap;
 pub mod db;
 pub mod inst_unit;
+mod note_out; // r50:notes — what a plug-in sends out as notes (ADR 0191)
 #[cfg(unix)]
 pub mod runloop;
 pub mod scan;

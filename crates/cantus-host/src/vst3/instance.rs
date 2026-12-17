@@ -531,6 +531,9 @@ unsafe fn arrange(component: &ComPtr<IComponent>, processor: &ComPtr<IAudioProce
     if b.event_inputs > 0 {
         component.activateBus(kEvent as i32, kInput as i32, 0, 1);
     }
+    if b.event_outputs > 0 {
+        component.activateBus(kEvent as i32, kOutput as i32, 0, 1);
+    }
     let mut buses = b;
     buses.main_inputs = main_input.map_or(0, |i| inputs[i]);
     buses.main_outputs = outputs.first().copied().unwrap_or(0);

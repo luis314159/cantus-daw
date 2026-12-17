@@ -285,3 +285,64 @@ fn mpe_out_after_a_reset_starts_each_channel_at_rest() {
         assert!(before.contains(&want), "{want:?} missing: {before:?}");
     }
 }
+
+/// r50:notes — an arpeggiator's own notes reach the engine only while a track takes them, at
+/// their samples, each end with its start (ADR 0191).
+#[test]
+fn what_a_plug_in_sends_out_is_the_engines_to_hand_on() {
+    use cantus_engine::inst::NoteOut;
+
+    /// Sends a note an octave above each it is given, 10 samples later, and its end.
+    struct Octave;
+    impl AudioThread for Octave {
+        fn process(
+            &mut self,
+            _a: Audio<'_>,
+            _p: &[ParamChange],
+            notes: &[NoteEvent],
+            out: &mut crate::backend::ParamOut,
+        ) {
+            for n in notes {
+                let key = n.key + 12;
+                out.push_note(NoteEvent {
+                    offset: n.offset + 10,
+                    key,
+                    ..*n
+                });
+            }
+        }
+        fn reset(&mut self) {}
+        fn stop(&mut self) {}
+    }
+    let mut u = HostedInstrument::new(
+        Box::new(Octave),
+        &[],
+        |_| None,
+        0,
+        48_000.0,
+        Arc::new(AtomicU64::new(0)),
+    );
+    u.note_on(on(1, 48));
+    run(&mut u);
+    assert!(u.note_outs().is_empty(), "nobody takes them");
+    u.want_note_outs(true);
+    u.note_on(on(2, 50));
+    run(&mut u);
+    let NoteOut::Note {
+        offset,
+        on: true,
+        key,
+        id,
+        ..
+    } = u.note_outs()[0]
+    else {
+        panic!("{:?}", u.note_outs());
+    };
+    assert_eq!((offset, key), (10, 62));
+    u.clear_note_outs();
+    u.note_off(50, 2, 0.0);
+    run(&mut u);
+    let ended =
+        matches!(u.note_outs(), [NoteOut::Note { on: false, key: 62, id: i, .. }] if *i == id);
+    assert!(ended, "{:?}", u.note_outs());
+}

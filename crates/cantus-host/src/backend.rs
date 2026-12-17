@@ -530,10 +530,15 @@ pub struct ParamOut {
     /// The host's changes the plug-in's input lists had no room for (ADR 0057): the unit
     /// takes them into its count, which the engine reports; [`Self::clear`] keeps it.
     pub lost_in: u64,
+    /// r50:notes — the notes it sent out (ADR 0191), in time order; more are not kept.
+    notes: [NoteEvent; Self::NOTES],
+    notes_len: usize,
 }
 
 impl ParamOut {
     pub const CAPACITY: usize = 256;
+    /// Notes one block carries out of a plug-in.
+    pub const NOTES: usize = 256;
 
     pub fn new() -> Self {
         ParamOut {
@@ -541,7 +546,65 @@ impl ParamOut {
             len: 0,
             dropped: 0,
             lost_in: 0,
+            notes: [NoteEvent {
+                offset: 0,
+                note_id: -1,
+                channel: 0,
+                key: 0,
+                kind: NoteKind::Choke,
+            }; Self::NOTES],
+            notes_len: 0,
         }
+    }
+
+    /// r50:notes — a note the plug-in sent out, kept in time order (CLAP asks a plug-in for
+    /// it, VST3 says nothing): after what is already there at its offset. The last places are
+    /// for ends, so what it started can be let go.
+    pub fn push_note(&mut self, n: NoteEvent) {
+        const FOR_ENDS: usize = 64;
+        let end = match n.kind {
+            NoteKind::Off { .. } | NoteKind::Choke => true,
+            // "All sound off", "all notes off".
+            NoteKind::Midi { status, data1, .. } => status & 0xF0 == 0xB0 && data1 >= 120,
+            NoteKind::On { .. } | NoteKind::Expression { .. } => false,
+        };
+        let room = if end {
+            Self::NOTES
+        } else {
+            Self::NOTES - FOR_ENDS
+        };
+        if self.notes_len >= room {
+            return;
+        }
+        let mut i = self.notes_len;
+        while i > 0 && self.notes[i - 1].offset > n.offset {
+            self.notes[i] = self.notes[i - 1];
+            i -= 1;
+        }
+        self.notes[i] = n;
+        self.notes_len += 1;
+    }
+
+    /// Every note it sent out is let go, now: MIDI's "all notes off" on each channel.
+    pub fn push_notes_off(&mut self) {
+        for channel in 0..16 {
+            self.push_note(NoteEvent {
+                offset: 0,
+                note_id: -1,
+                channel,
+                key: 0,
+                kind: NoteKind::Midi {
+                    status: 0xB0,
+                    data1: 123,
+                    data2: 0,
+                },
+            });
+        }
+    }
+
+    /// The notes it sent out, in time order.
+    pub fn notes(&self) -> &[NoteEvent] {
+        &self.notes[..self.notes_len]
     }
 
     pub fn push(&mut self, e: ParamEvent) {
@@ -560,6 +623,7 @@ impl ParamOut {
     pub fn clear(&mut self) {
         self.len = 0;
         self.dropped = 0;
+        self.notes_len = 0;
     }
 }
 

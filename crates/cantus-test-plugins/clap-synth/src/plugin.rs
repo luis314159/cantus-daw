@@ -92,6 +92,9 @@ pub const PARAMS: [ParamRow; PARAM_COUNT] = [
     ),
 ];
 
+/// How far above a note it is sent the one it sends out is, in semitones.
+const FIFTH: i16 = 7;
+
 pub const VOICES: usize = 32;
 /// Samples a released note takes to fall to silence.
 pub const RELEASE: u32 = 480;
@@ -239,6 +242,26 @@ impl Plugin {
                 self.bend = f64::from(raw) / 8192.0 * 2.0;
             }
             _ => {}
+        }
+    }
+
+    /// r50:notes — every CLAP note it is sent goes out again a fifth higher, on its sample and
+    /// with its id (ADR 0191): a plug-in that makes notes of its own.
+    unsafe fn echo(&self, h: *const clap_event_header, process: &clap_process) {
+        let plays = (*h).space_id == CLAP_CORE_EVENT_SPACE_ID
+            && matches!(
+                (*h).type_,
+                CLAP_EVENT_NOTE_ON | CLAP_EVENT_NOTE_OFF | CLAP_EVENT_NOTE_CHOKE
+            );
+        if !plays || process.out_events.is_null() {
+            return;
+        }
+        let out = &*process.out_events;
+        let Some(push) = out.try_push else { return };
+        let mut n = *(h as *const clap_event_note);
+        if (0..=127 - FIFTH).contains(&n.key) {
+            n.key += FIFTH;
+            push(out, &n.header);
         }
     }
 
@@ -517,6 +540,7 @@ unsafe extern "C" fn process(
         }
         if !h.is_null() {
             p.event(h);
+            p.echo(h, pr);
         }
     }
     if done < n {

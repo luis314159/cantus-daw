@@ -13,7 +13,8 @@ use std::sync::Arc;
 use ::vst3::ComWrapper;
 use ::vst3::Steinberg::Vst::Event_::EventFlags_::kIsLive;
 use ::vst3::Steinberg::Vst::Event_::EventTypes_::{
-    kNoteExpressionValueEvent, kNoteOffEvent, kNoteOnEvent, kPolyPressureEvent,
+    kLegacyMIDICCOutEvent, kNoteExpressionValueEvent, kNoteOffEvent, kNoteOnEvent,
+    kPolyPressureEvent,
 };
 use ::vst3::Steinberg::Vst::NoteExpressionTypeIDs_::{
     kBrightnessTypeID, kExpressionTypeID, kPanTypeID, kTuningTypeID, kVibratoTypeID, kVolumeTypeID,
@@ -420,6 +421,11 @@ impl AudioThread for AudioHalf {
             }
         }
         self.report(params, out);
+        for e in self.out_events.events() {
+            if let Some(n) = note_of(e) {
+                out.push_note(n);
+            }
+        }
         self.frames += n as i64;
     }
 
@@ -439,6 +445,79 @@ impl Drop for AudioHalf {
         // Dropped on the main thread; the plug-in must stop processing before the shared
         // instance deactivates it.
         self.set_processing(false);
+    }
+}
+
+/// r50:notes — an event the plug-in sent out of its first event bus, as a contract note
+/// (ADR 0191): the reverse of [`note_event`], and the MIDI controllers a plug-in writes as
+/// `LegacyMIDICCOutEvent` (`ivstevents.h`: the controller numbers of `ivstmidicontrollers.h`,
+/// 128 and up for the channel messages that are no controller).
+fn note_of(e: &Event) -> Option<NoteEvent> {
+    if e.busIndex != 0 {
+        return None;
+    }
+    let offset = e.sampleOffset.max(0) as u32;
+    let note = |note_id: i32, channel: i16, pitch: i16, kind| {
+        ((0..16).contains(&channel) && (0..128).contains(&pitch)).then_some(NoteEvent {
+            offset,
+            note_id,
+            channel: channel as u8,
+            key: pitch as u8,
+            kind,
+        })
+    };
+    let ty = e.r#type;
+    // SAFETY: each variant is read only under the type that says it is the one written; all
+    // are plain data.
+    unsafe {
+        if ty == kNoteOnEvent as u16 {
+            let n = e.__field0.noteOn;
+            let velocity = n.velocity;
+            note(n.noteId, n.channel, n.pitch, NoteKind::On { velocity })
+        } else if ty == kNoteOffEvent as u16 {
+            let n = e.__field0.noteOff;
+            let velocity = n.velocity;
+            note(n.noteId, n.channel, n.pitch, NoteKind::Off { velocity })
+        } else if ty == kPolyPressureEvent as u16 {
+            let n = e.__field0.polyPressure;
+            let kind = NoteKind::Expression {
+                expression: NoteExpression::Pressure,
+                value: f64::from(n.pressure),
+            };
+            note(n.noteId, n.channel, n.pitch, kind)
+        } else if ty == kNoteExpressionValueEvent as u16 {
+            let x = e.__field0.noteExpressionValue;
+            #[allow(non_upper_case_globals)] // the SDK's names
+            let (expression, value) = match x.typeId {
+                kTuningTypeID => (NoteExpression::Tuning, (x.value - 0.5) * 240.0),
+                kVolumeTypeID => (NoteExpression::Volume, x.value * 4.0),
+                kPanTypeID => (NoteExpression::Pan, x.value),
+                kBrightnessTypeID => (NoteExpression::Brightness, x.value),
+                kVibratoTypeID => (NoteExpression::Vibrato, x.value),
+                kExpressionTypeID => (NoteExpression::Expression, x.value),
+                _ => return None,
+            };
+            // It names its note by the id alone.
+            if x.noteId < 0 {
+                return None;
+            }
+            note(x.noteId, 0, 0, NoteKind::Expression { expression, value })
+        } else if ty == kLegacyMIDICCOutEvent as u16 {
+            let m = e.__field0.midiCCOut;
+            let (a, b) = (m.value as u8 & 127, m.value2 as u8 & 127);
+            let channel = m.channel as u8 & 15;
+            let bytes = match u32::from(m.controlNumber) {
+                n @ 0..=127 => [0xB0 | channel, n as u8, a],
+                128 => [0xD0 | channel, a, 0],
+                129 => [0xE0 | channel, a, b],
+                130 => [0xC0 | channel, a, 0],
+                131 => [0xA0 | channel, a, b],
+                _ => return None,
+            };
+            crate::note_out::midi_note(offset, bytes)
+        } else {
+            None
+        }
     }
 }
 
@@ -575,5 +654,81 @@ mod tests {
         // SAFETY: as above.
         let v = unsafe { volume.__field0.noteExpressionValue };
         assert_eq!(v.value, 0.25, "0 dB");
+    }
+
+    /// An event as `ivstevents.h` lays it out: bus, sample offset, position (a double),
+    /// flags, type, and the union at byte 24.
+    fn bytes(offset: i32, ty: u16, body: &[u8]) -> Event {
+        assert_eq!(std::mem::size_of::<Event>(), 48);
+        let mut b = [0u8; 48];
+        b[4..8].copy_from_slice(&offset.to_ne_bytes());
+        b[18..20].copy_from_slice(&ty.to_ne_bytes());
+        b[24..24 + body.len()].copy_from_slice(body);
+        // SAFETY: `Event` is plain data of this size; any bytes are a value of it.
+        unsafe { std::mem::transmute(b) }
+    }
+
+    /// The notes a VST3 sends out, from the published layout and numbers (note-on 0,
+    /// note-off 1, the MIDI controllers 65 535 with 128 and up for what is no controller).
+    #[test]
+    fn the_notes_a_vst3_sends_out_are_read() {
+        let mut on = Vec::new();
+        on.extend(3i16.to_ne_bytes()); // channel
+        on.extend(60i16.to_ne_bytes()); // pitch
+        on.extend(0f32.to_ne_bytes()); // tuning
+        on.extend(0.5f32.to_ne_bytes()); // velocity
+        on.extend(0i32.to_ne_bytes()); // length
+        on.extend(77i32.to_ne_bytes()); // noteId
+        let n = note_of(&bytes(9, 0, &on)).unwrap();
+        assert_eq!((n.offset, n.note_id, n.channel, n.key), (9, 77, 3, 60));
+        assert_eq!(n.kind, NoteKind::On { velocity: 0.5 });
+        let mut off = Vec::new();
+        off.extend(3i16.to_ne_bytes());
+        off.extend(60i16.to_ne_bytes());
+        off.extend(0.25f32.to_ne_bytes()); // velocity
+        off.extend(77i32.to_ne_bytes()); // noteId
+        let n = note_of(&bytes(10, 1, &off)).unwrap();
+        assert_eq!((n.note_id, n.key), (77, 60));
+        assert_eq!(n.kind, NoteKind::Off { velocity: 0.25 });
+
+        let midi = |b: [u8; 4]| note_of(&bytes(0, 65_535, &b)).map(|n| (n.channel, n.kind));
+        let m = |status, data1, data2| NoteKind::Midi {
+            status,
+            data1,
+            data2,
+        };
+        assert_eq!(midi([64, 2, 127, 0]), Some((2, m(0xB0, 64, 127))));
+        // Pitch bend: the low seven bits, then the high.
+        assert_eq!(midi([129, 0, 0, 64]), Some((0, m(0xE0, 0, 64))));
+        assert_eq!(midi([128, 0, 99, 0]), Some((0, m(0xD0, 99, 0))));
+        // A chord's name is not a note.
+        assert!(note_of(&bytes(0, 6, &[0; 16])).is_none());
+    }
+
+    /// What the host sends a plug-in, a plug-in that passes it on sends back.
+    #[test]
+    fn an_event_there_and_back_is_the_same_note() {
+        for (expression, value) in [
+            (NoteExpression::Tuning, 12.0),
+            (NoteExpression::Volume, 1.0),
+            (NoteExpression::Pan, 0.25),
+            (NoteExpression::Pressure, 0.5),
+        ] {
+            let there = NoteEvent {
+                note_id: 5,
+                ..note(NoteKind::Expression { expression, value })
+            };
+            let back = note_of(&note_event(&there, 3).unwrap()).unwrap();
+            assert_eq!((back.note_id, back.offset), (5, 3));
+            let NoteKind::Expression {
+                expression: e,
+                value: v,
+            } = back.kind
+            else {
+                panic!("{back:?}");
+            };
+            assert_eq!(e, expression);
+            assert!((v - value).abs() < 1e-9, "{e:?}: {v}");
+        }
     }
 }

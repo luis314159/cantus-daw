@@ -6,12 +6,13 @@ use super::instance::NoteDialects;
 use crate::backend::{NoteEvent, NoteExpression, NoteKind, ParamChange, ParamEvent, ParamOut};
 use clap_sys::events::{
     clap_event_header, clap_event_midi, clap_event_note, clap_event_note_expression,
-    clap_event_param_gesture, clap_event_param_value, clap_input_events, clap_output_events,
-    CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_MIDI, CLAP_EVENT_NOTE_CHOKE, CLAP_EVENT_NOTE_EXPRESSION,
-    CLAP_EVENT_NOTE_OFF, CLAP_EVENT_NOTE_ON, CLAP_EVENT_PARAM_GESTURE_BEGIN,
-    CLAP_EVENT_PARAM_GESTURE_END, CLAP_EVENT_PARAM_VALUE, CLAP_NOTE_EXPRESSION_BRIGHTNESS,
-    CLAP_NOTE_EXPRESSION_EXPRESSION, CLAP_NOTE_EXPRESSION_PAN, CLAP_NOTE_EXPRESSION_PRESSURE,
-    CLAP_NOTE_EXPRESSION_TUNING, CLAP_NOTE_EXPRESSION_VIBRATO, CLAP_NOTE_EXPRESSION_VOLUME,
+    clap_event_param_gesture, clap_event_param_value, clap_input_events, clap_note_expression,
+    clap_output_events, CLAP_CORE_EVENT_SPACE_ID, CLAP_EVENT_MIDI, CLAP_EVENT_NOTE_CHOKE,
+    CLAP_EVENT_NOTE_EXPRESSION, CLAP_EVENT_NOTE_OFF, CLAP_EVENT_NOTE_ON,
+    CLAP_EVENT_PARAM_GESTURE_BEGIN, CLAP_EVENT_PARAM_GESTURE_END, CLAP_EVENT_PARAM_VALUE,
+    CLAP_NOTE_EXPRESSION_BRIGHTNESS, CLAP_NOTE_EXPRESSION_EXPRESSION, CLAP_NOTE_EXPRESSION_PAN,
+    CLAP_NOTE_EXPRESSION_PRESSURE, CLAP_NOTE_EXPRESSION_TUNING, CLAP_NOTE_EXPRESSION_VIBRATO,
+    CLAP_NOTE_EXPRESSION_VOLUME,
 };
 use std::ffi::c_void;
 
@@ -304,6 +305,73 @@ impl OutEvents {
     }
 }
 
+/// The expression a CLAP id names (the reverse of what `InEvents` sends).
+fn expression_of(id: clap_note_expression) -> Option<NoteExpression> {
+    Some(match id {
+        CLAP_NOTE_EXPRESSION_TUNING => NoteExpression::Tuning,
+        CLAP_NOTE_EXPRESSION_PRESSURE => NoteExpression::Pressure,
+        CLAP_NOTE_EXPRESSION_BRIGHTNESS => NoteExpression::Brightness,
+        CLAP_NOTE_EXPRESSION_PAN => NoteExpression::Pan,
+        CLAP_NOTE_EXPRESSION_VOLUME => NoteExpression::Volume,
+        CLAP_NOTE_EXPRESSION_VIBRATO => NoteExpression::Vibrato,
+        CLAP_NOTE_EXPRESSION_EXPRESSION => NoteExpression::Expression,
+        _ => return None,
+    })
+}
+
+/// A note the plug-in sent out. In CLAP −1 stands for "any": an end may name its note by the
+/// id alone, by a key on every channel, or mean all the notes there are.
+fn note_out(
+    out: &mut ParamOut,
+    offset: u32,
+    (note_id, channel, key): (i32, i16, i16),
+    kind: NoteKind,
+) {
+    if channel > 15 || key > 127 {
+        return;
+    }
+    let channels = if channel < 0 {
+        0..=15u8
+    } else {
+        channel as u8..=channel as u8
+    };
+    let one = |channel: u8, key: u8, kind| NoteEvent {
+        offset,
+        note_id,
+        channel,
+        key,
+        kind,
+    };
+    match kind {
+        // A start names its key; with no channel said, the first.
+        NoteKind::On { .. } => {
+            if key >= 0 {
+                out.push_note(one(*channels.start(), key as u8, kind));
+            }
+        }
+        // By its id, whatever else is said.
+        _ if note_id >= 0 => {
+            out.push_note(one(*channels.start(), key.max(0) as u8, kind));
+        }
+        _ if key >= 0 => {
+            for c in channels {
+                out.push_note(one(c, key as u8, kind));
+            }
+        }
+        NoteKind::Off { .. } | NoteKind::Choke => {
+            for c in channels {
+                let all = NoteKind::Midi {
+                    status: 0xB0,
+                    data1: 123,
+                    data2: 0,
+                };
+                out.push_note(one(c, 0, all));
+            }
+        }
+        _ => {}
+    }
+}
+
 unsafe extern "C" fn out_try_push(
     list: *const clap_output_events,
     event: *const clap_event_header,
@@ -320,6 +388,40 @@ unsafe extern "C" fn out_try_push(
         return true; // not ours to understand; accepted and ignored
     }
     match h.type_ {
+        // r50:notes — the notes it makes, of its first note port (ADR 0191). `NOTE_END`
+        // tells the host that a voice of a note the host sent is over: it is no note-off.
+        CLAP_EVENT_NOTE_ON | CLAP_EVENT_NOTE_OFF | CLAP_EVENT_NOTE_CHOKE
+            if h.size as usize >= size_of::<clap_event_note>() =>
+        {
+            let e = &*(event as *const clap_event_note);
+            if e.port_index <= 0 {
+                let velocity = e.velocity as f32;
+                let kind = match h.type_ {
+                    CLAP_EVENT_NOTE_ON => NoteKind::On { velocity },
+                    CLAP_EVENT_NOTE_OFF => NoteKind::Off { velocity },
+                    _ => NoteKind::Choke,
+                };
+                note_out(out, h.time, (e.note_id, e.channel, e.key), kind);
+            }
+        }
+        CLAP_EVENT_NOTE_EXPRESSION
+            if h.size as usize >= size_of::<clap_event_note_expression>() =>
+        {
+            let e = &*(event as *const clap_event_note_expression);
+            if let (true, Some(expression)) = (e.port_index <= 0, expression_of(e.expression_id)) {
+                let value = e.value;
+                let kind = NoteKind::Expression { expression, value };
+                note_out(out, h.time, (e.note_id, e.channel, e.key), kind);
+            }
+        }
+        CLAP_EVENT_MIDI if h.size as usize >= size_of::<clap_event_midi>() => {
+            let e = &*(event as *const clap_event_midi);
+            if e.port_index == 0 {
+                if let Some(n) = crate::note_out::midi_note(h.time, e.data) {
+                    out.push_note(n);
+                }
+            }
+        }
         CLAP_EVENT_PARAM_VALUE if h.size as usize >= size_of::<clap_event_param_value>() => {
             let e = &*(event as *const clap_event_param_value);
             out.push(ParamEvent::Value(e.param_id, e.value));
@@ -339,4 +441,109 @@ unsafe extern "C" fn out_try_push(
         _ => {}
     }
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An event as `clap/events.h` lays it out: the header (size, time, space id, type,
+    /// flags) and what follows it, in bytes.
+    #[repr(C, align(8))]
+    struct Bytes([u8; 40]);
+
+    fn bytes(size: u32, time: u32, type_: u16, body: &[u8]) -> Bytes {
+        let mut b = [0u8; 40];
+        b[0..4].copy_from_slice(&size.to_ne_bytes());
+        b[4..8].copy_from_slice(&time.to_ne_bytes());
+        b[10..12].copy_from_slice(&type_.to_ne_bytes());
+        b[16..16 + body.len()].copy_from_slice(body);
+        Bytes(b)
+    }
+
+    /// `clap_event_note`: note_id, port, channel, key, padding, velocity (a double).
+    fn note(type_: u16, time: u32, id: i32, (port, ch, key): (i16, i16, i16), v: f64) -> Bytes {
+        let mut body = Vec::new();
+        body.extend(id.to_ne_bytes());
+        for x in [port, ch, key] {
+            body.extend(x.to_ne_bytes());
+        }
+        body.extend([0u8; 6]);
+        body.extend(v.to_ne_bytes());
+        bytes(40, time, type_, &body)
+    }
+
+    fn sent(events: &[Bytes]) -> Vec<NoteEvent> {
+        let mut out = ParamOut::new();
+        let mut list = OutEvents::new();
+        list.bind(&mut out);
+        for e in events {
+            // SAFETY: a valid list bound to `out`, and an event of the size it says.
+            let taken = unsafe { out_try_push(list.raw(), e.0.as_ptr().cast()) };
+            assert!(taken);
+        }
+        list.unbind();
+        out.notes().to_vec()
+    }
+
+    /// The notes a CLAP plug-in pushes, from the published layout and numbers
+    /// (`CLAP_EVENT_NOTE_ON` 0, `_OFF` 1, `_CHOKE` 2, `_END` 3, `_MIDI` 10).
+    #[test]
+    fn the_notes_a_clap_plug_in_sends_out_are_read() {
+        let midi = |data: [u8; 3]| {
+            let body = [0, 0, data[0], data[1], data[2], 0, 0, 0];
+            bytes(24, 12, 10, &body)
+        };
+        let got = sent(&[
+            note(0, 3, 5, (0, 2, 60), 0.75),
+            // The voice of a note of the host's is over: no note-off.
+            note(3, 4, 5, (0, 2, 60), 0.0),
+            note(1, 8, 5, (0, 2, 60), 0.25),
+            // Its second port is another instrument's business.
+            note(0, 9, 6, (1, 0, 40), 1.0),
+            midi([0x91, 64, 127]),
+        ]);
+        let e = |offset, note_id, channel, key, kind| NoteEvent {
+            offset,
+            note_id,
+            channel,
+            key,
+            kind,
+        };
+        assert_eq!(
+            got,
+            [
+                e(3, 5, 2, 60, NoteKind::On { velocity: 0.75 }),
+                e(8, 5, 2, 60, NoteKind::Off { velocity: 0.25 }),
+                e(12, -1, 1, 64, NoteKind::On { velocity: 1.0 }),
+            ]
+        );
+    }
+
+    /// −1 is "any" (`clap/events.h`): an end may name a key on every channel, or them all.
+    #[test]
+    fn a_wildcard_end_reaches_every_note_it_means() {
+        let key = sent(&[note(1, 0, -1, (-1, -1, 60), 0.0)]);
+        assert_eq!(key.len(), 16);
+        assert!(key
+            .iter()
+            .enumerate()
+            .all(|(i, n)| usize::from(n.channel) == i && n.key == 60));
+        let all = sent(&[note(2, 0, -1, (-1, 4, -1), 0.0)]);
+        assert_eq!(all.len(), 1);
+        assert_eq!(
+            (all[0].channel, all[0].kind),
+            (
+                4,
+                NoteKind::Midi {
+                    status: 0xB0,
+                    data1: 123,
+                    data2: 0
+                }
+            )
+        );
+        // By its id alone.
+        let one = sent(&[note(1, 0, 33, (-1, -1, -1), 0.0)]);
+        assert_eq!((one.len(), one[0].note_id), (1, 33));
+    }
 }
