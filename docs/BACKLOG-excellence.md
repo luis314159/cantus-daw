@@ -3519,13 +3519,14 @@ against it.
    - more than one voice on a staff (a piano's two hands, divisi strings), slurs, and
      articulation marks kept in step with the piano roll's Techniques lane;
    - selecting and nudging notes across the stacked staves together, heard as they move.
-2. **MIDI from one track to another** (a user on GitHub, kurotansan, could not find it).
+2. **MIDI from one track to another** — **done in round 50** (ADR 0191) (a user on GitHub, kurotansan, could not find it).
    Today a track's notes reach only effects that take notes (`EffectSlot::midi_from`, ADR
    0022): a gate's trigger, the ducker, the vocoder. Missing: a track whose notes also play
    another track's instrument (layering, one keyboard driving several instruments, a
    plug-in's MIDI out feeding another track), chosen where FL and Bitwig put it (the
    track's input), with its undo, freeze and loop checks.
-3. **An interface that stops** (the owner's Behringer UMC404HD, Thesycon driver 5.57 from
+3. **An interface that stops** — **done in round 50** (ADR 0192; the driver families in
+   `docs/beta-checklist.md`, the release rule is RELEASING L13) (the owner's Behringer UMC404HD, Thesycon driver 5.57 from
    Windows Update, Windows 11 26H2, build 26300). The device stopped streaming for every
    program (winmm too), unplugging it cured it, and *Restart audio* could not. **It fails
    on the USB side, the cause still open** (2026-12-15): while it failed Windows reported
@@ -3544,12 +3545,12 @@ against it.
    - a hardware list by driver family (Thesycon, Focusrite's, Microsoft's class driver,
      XMOS, Realtek, Bluetooth) in `docs/beta-checklist.md`, and a release rule that audio
      device code passes at least two families.
-4. **Monitor where it is looked for.** The owner looked for a track's Monitor (Off / Auto /
+4. **Monitor where it is looked for** — **done in round 50.** The owner looked for a track's Monitor (Off / Auto /
    On) on the mixer strip and could not find it: it lives in the inspector's *Recording*
    and under the pointer on an arrangement header. Put it on the strip beside M and S, as FL
    does; check why it did not show on the hovered voice header in `shoot_arrange48`'s
    `hover-voice`.
-5. **The community in the app** (the owner, 2026-12-14). *Help ▸ About* gets a *Thanks to
+5. **The community in the app** — **done in round 50** (the owner, 2026-12-14). *Help ▸ About* gets a *Thanks to
    the community* band with `COMMUNITY.md`'s *Shipped* handles (read at build time, both
    locales). The release notes and `COMMUNITY.md` already credit them (round 49).
 

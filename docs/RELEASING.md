@@ -223,6 +223,20 @@ When a test fails without an obvious cause, or only sometimes:
    **The next release does not go out with an unexplained quarantine.** Either its cause is
    found, or the owner accepts it in writing in that release's preflight.
 
+### L13 Audio device code runs on two families of driver before it ships
+
+On 2026-12-14 a real interface stopped in a way no test of ours had. Every device the suite
+opens is made up, and drivers differ by their maker's **family**, not by the interface's brand:
+what holds for one family says little of the next. When a release changes how devices are opened,
+closed, watched or brought back (`cantus-engine/src/{backend,devices,device_check,hotplug}.rs`,
+`third_party/`'s cpal, `cantus-ui/src/audio_setup/`):
+
+1. Play, record and stop on **two families at least**, on the rehearsal's build, and one of them
+   unplugged and plugged in again while it plays. The table is in `docs/beta-checklist.md`,
+   *Familias de controladores*.
+2. Name them in the release's preflight. If only one was at hand, the owner accepts it there in
+   writing.
+
 ## How the suite runs — the practice to keep
 
 Excellence here means two things at once: **nothing reaches users that the whole suite has

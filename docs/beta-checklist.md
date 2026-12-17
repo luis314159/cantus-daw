@@ -1710,6 +1710,16 @@ controlador de verdad cuando muere solo lo enseña tu equipo. Guarda la canción
   abrir los ajustes de audio, quita el cable mientras suena: debe decir que se desconectó, sin
   cerrarse ni cargar el controlador, y volver sola al enchufarla. **Por qué**: cargar un ASIO sin
   su interfaz ha cerrado programas; aquí se probó solo con equipos inventados.
+- [ ] **ASIO sin la interfaz.** Cierra Cantus con la interfaz por ASIO, desenchúfala y ábrelo: debe
+  abrirse callado, decir que está desconectada y sonar solo al enchufarla. Con ella fuera y los
+  parlantes sonando, elige su ASIO a mano: debe decir que no está conectada y no cambiar nada.
+- [ ] **Audífonos nuevos.** Con el dispositivo en *Predeterminado*, conecta unos audífonos (o cambia
+  la salida predeterminada de Windows) mientras suena la canción: tras unos dos segundos debe
+  sonar por ellos, y Ajustes seguir diciendo *Predeterminado*. **Por qué**: la revisión encontró
+  que se quedaba en la salida vieja; se corrigió con un equipo inventado.
+- [ ] **Un micrófono aparte.** Con la entrada en un micrófono USB y la salida en otro equipo, quita
+  el micrófono: la canción debe seguir (o volver) por su salida, y el chip decir que la entrada
+  no se abrió.
 - [ ] **La ventana no se traba.** Mientras la tarjeta prueba cada forma, mueve un clip y desplaza
   el arreglo: todo debe seguir fluido. Con un controlador **ASIO** la ventana puede pararse un
   momento al abrirlo (tiene que cargarse en el hilo de la ventana): mide cuánto y dilo.
@@ -1726,6 +1736,22 @@ controlador de verdad cuando muere solo lo enseña tu equipo. Guarda la canción
 - [ ] **El informe.** *Copiar informe* y pégalo en un archivo: debe llevar la interfaz, las formas
   probadas y sus errores, y nada de tu canción, tu nombre ni tus carpetas.
 
+### Familias de controladores <!-- r50:desk -->
+
+Los controladores se parecen por quién los hizo, no por la marca de la interfaz. Antes de publicar
+una versión que cambie el audio, dos familias al menos (`docs/RELEASING.md`, L13). En cada una:
+sonar, grabar, desenchufar y enchufar sonando, por WASAPI y, si lo tiene, por ASIO.
+
+| Familia | Ejemplos | Probada |
+|---|---|---|
+| Thesycon | Behringer UMC, varias interfaces USB | ☐ |
+| Focusrite (propio) | Scarlett, Clarett | ☐ |
+| XMOS (muchos con el de Thesycon) | conversores de escritorio | ☐ |
+| Clase USB de Microsoft (`usbaudio2`) | la que no instala nada | ☐ |
+| Realtek u otro audio interno | los parlantes y el micrófono del equipo | ☐ |
+| Bluetooth | audífonos, con y sin su micrófono | ☐ |
+| Envoltorios ASIO | ASIO4ALL, FlexASIO | ☐ |
+
 ### Ronda 50 — las notas de una pista tocan otra (ADR 0191) <!-- r50:notes -->
 
 - [ ] **Una capa, tocando.** En una pista con acordes tuyos, clic derecho ▸ *Añadir una capa…* y
@@ -1737,6 +1763,8 @@ controlador de verdad cuando muere solo lo enseña tu equipo. Guarda la canción
 - [ ] **Grabar lo que recibe.** Arma la capa y graba tocando la otra pista: al parar, la capa tiene
   sus notas, deja de tomarlas (lo dice la línea de estado) y no suena doble. Un *Deshacer* lo
   devuelve todo.
+- [ ] **Grabarlo en bucle.** Lo mismo con un bucle de cuatro compases y dos vueltas: cada vuelta debe
+  ser una toma con todas sus notas, también la del primer tiempo.
 - [ ] **Un plug-in que genera notas.** Con uno tuyo (un arpegiador, un secuenciador o un generador
   de acordes, CLAP o VST3) en una pista, otra con *Notas de* esa pista y *Toma* ▸ *Las que genera su plug-in*:
   deben sonar sus notas, y parar al detener. Pruébalo también con el plug-in aislado. **Por qué**:
