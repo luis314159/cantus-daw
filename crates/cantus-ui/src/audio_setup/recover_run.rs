@@ -6,9 +6,9 @@
 //! and only by one that has already proved itself.
 
 use super::interfaces::{self, Kind};
-use super::recover::{is_asio, Check, Do, Facts, Heard, Opening, Phase, Recovery, Why};
+use super::recover::{is_asio, Check, Do, Facts, Heard, Opening, Phase, Plugged, Recovery, Why};
 use super::recover_open::{Answer, DeviceOpener, Opener, Script, Trial};
-use super::{current_key, live, recover, recover_text, Notice};
+use super::{current_key, live, plug, recover, recover_text, Notice};
 use crate::app::CantusApp;
 use crate::settings::AudioSettings;
 use cantus_engine::{DeviceState, EngineHandle};
@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 /// A stream that says its device is gone while the system still lists it: after this long it
 /// is one that stopped, not one that was unplugged.
 const GONE_BUT_LISTED: Duration = Duration::from_secs(4);
+/// How often the devices are listed again while an interface is looked for.
+const LIST_AGAIN: Duration = Duration::from_secs(1);
 
 /// What the application keeps about recoveries (`AudioSetup::recover`).
 #[derive(Default)]
@@ -31,6 +33,8 @@ pub struct Runner {
     worked: Option<(Instant, Vec<Opening>)>,
     /// Since when the device says it is gone.
     lost_at: Option<Instant>,
+    /// When the devices were last asked to be listed, while one is looked for.
+    listed_at: Option<Instant>,
 }
 
 impl Runner {
@@ -48,7 +52,9 @@ impl Runner {
         let r = self.recovery.as_ref()?;
         let now = self.now();
         Some(match &r.phase {
-            Phase::Trying { .. } | Phase::Checking { .. } => Duration::from_millis(100),
+            Phase::Finding { .. } | Phase::Trying { .. } | Phase::Checking { .. } => {
+                Duration::from_millis(100)
+            }
             Phase::Failed { asking: true, .. } => Duration::from_millis(250),
             Phase::Failed { .. } => r.wakes_at()?.saturating_duration_since(now),
             Phase::Back { at, .. } => (*at + recover::BACK_FOR).saturating_duration_since(now),
@@ -56,24 +62,40 @@ impl Runner {
     }
 }
 
-/// Whether the system sees the interface plugged in: the watcher's newest list, else the
-/// scan. `None` for a driver with no device of the system's behind it.
-pub fn plugged(app: &CantusApp, key: &str) -> Option<bool> {
-    let iface = app.audio_setup.scan.as_ref().and_then(|s| s.interface(key));
+/// Whether the system sees interface `key` plugged in: the watcher's newest list and the
+/// scan. `asio`: the ASIO driver it runs on, when it does — then both must say it is there,
+/// for a driver is never loaded on a guess.
+pub fn plugged(app: &CantusApp, key: &str, asio: Option<&str>) -> Plugged {
     let p = &app.audio_setup.plug;
-    if let Some(list) = p.pending.as_ref().or(p.last.as_ref()) {
-        if super::plug::keys(list).iter().any(|k| k == key) {
-            return Some(true);
-        }
-        return match iface {
-            Some(i) if i.outputs.is_empty() && i.inputs.is_empty() => None,
-            Some(_) => Some(false),
-            // Never scanned: an ASIO driver's own name is no endpoint's.
-            None if is_asio(app.settings.audio.driver.as_deref()) => None,
-            None => Some(false),
+    let listed = p.newest().map(|l| plug::keys(l).iter().any(|k| k == key));
+    let scan = app.audio_setup.scan.as_ref();
+    let scanned = scan.map(|s| s.interface(key).is_some_and(|i| i.has_endpoints()));
+    let Some(driver) = asio else {
+        return match (listed, scanned) {
+            (Some(true), _) | (None, Some(true)) => Plugged::Yes,
+            (Some(false), _) => Plugged::No,
+            (None, _) => Plugged::Unknown,
         };
+    };
+    match (listed, scanned) {
+        (Some(false), _) if p.seen.contains(key) => Plugged::No,
+        (_, None) => Plugged::Unknown,
+        (None | Some(true), Some(true)) => Plugged::Yes,
+        // One list is behind the other.
+        (Some(true), Some(false)) | (Some(false), Some(true)) => Plugged::Unknown,
+        // No device of the system's matches the driver. A wrapper has none; neither has a
+        // driver whose device goes by another name, and that one counts as running only
+        // while nothing has left since it was opened.
+        (_, Some(false)) => {
+            let wrapper = interfaces::kind_of(driver) == Kind::Virtual;
+            let nameless = listed.is_some() && !p.any_left();
+            if plug::home(app, driver).is_none() && (wrapper || nameless) {
+                Plugged::Bare
+            } else {
+                Plugged::No
+            }
+        }
     }
-    iface.and_then(|i| (!i.outputs.is_empty() || !i.inputs.is_empty()).then_some(true))
 }
 
 /// The interface through the driver it is not on, when it has one installed.
@@ -105,12 +127,25 @@ fn other_driver(app: &CantusApp, key: &str, on_asio: bool) -> Option<AudioSettin
     }
 }
 
+/// `f` with what the lists say now: which interface it is, whether it is plugged in, and its
+/// other driver.
+fn locate(app: &CantusApp, mut f: Facts) -> Facts {
+    let on_asio = is_asio(Some(&f.driver));
+    if let Some(k) = on_asio.then(|| plug::home(app, &f.device)).flatten() {
+        f.key = k;
+    }
+    f.plugged = plugged(app, &f.key, on_asio.then_some(f.device.as_str()));
+    if f.other.is_none() {
+        f.other = other_driver(app, &f.key, on_asio);
+    }
+    f
+}
+
 /// What is known of the device that is open now.
 fn facts(app: &mut CantusApp) -> Facts {
     let l = live(app, false);
     let key = current_key(app).unwrap_or_else(|| interfaces::adapter_of(&l.device));
-    let on_asio = is_asio(Some(&l.driver));
-    Facts {
+    let f = Facts {
         opened: app.settings.audio.clone(),
         device: l.device.clone(),
         input: l.input.clone().filter(|_| l.input_error.is_none()),
@@ -119,9 +154,47 @@ fn facts(app: &mut CantusApp) -> Facts {
         ran_rate: l.rate.round() as u32,
         own_rate: l.own_rate,
         buffers: l.buffer_range,
-        other: other_driver(app, &key, on_asio),
-        plugged: plugged(app, &key),
+        other: None,
+        plugged: Plugged::Unknown,
         key,
+    };
+    locate(app, f)
+}
+
+/// One that ran on ASIO is looked for before its driver is loaded again: there, it goes on;
+/// gone, it is waited for like any interface that is unplugged. The take is already saved.
+fn place(app: &mut CantusApp, now: Instant) {
+    let Some(r) = app.audio_setup.recover.recovery.as_ref() else {
+        return;
+    };
+    let never_known = r.is_failed() && !r.hidden && r.tried.is_empty();
+    let late = never_known && r.facts.plugged == Plugged::Unknown;
+    if !late && !matches!(r.phase, Phase::Finding { .. }) {
+        return;
+    }
+    let why = r.why;
+    let f = locate(app, r.facts.clone());
+    match f.plugged {
+        Plugged::Unknown if late => {}
+        Plugged::Unknown => {
+            // No list yet, or two that disagree (it left or came back this very second).
+            let run = &mut app.audio_setup.recover;
+            let due = |t: Instant| now.saturating_duration_since(t) >= LIST_AGAIN;
+            if run.listed_at.is_none_or(due) {
+                run.listed_at = Some(now);
+                app.audio_setup.request_scan();
+            }
+        }
+        Plugged::No => {
+            log::warn!("audio recovery: {} is not plugged in", f.key);
+            plug::lose(app, &f.key);
+        }
+        Plugged::Yes | Plugged::Bare if late => begin(app, f, why, &[], now),
+        Plugged::Yes | Plugged::Bare => {
+            if let Some(r) = app.audio_setup.recover.recovery.as_mut() {
+                r.found(f, now);
+            }
+        }
     }
 }
 
@@ -137,6 +210,7 @@ pub fn tick(app: &mut CantusApp) {
         }
         return;
     }
+    place(app, now);
     late_driver(app);
     // Closing one way and opening the next are two steps of one frame.
     for _ in 0..3 {
@@ -177,6 +251,15 @@ fn look(app: &mut CantusApp, now: Instant) {
         Some(d) => d.device_state(),
         None => app.engine.device_state(),
     };
+    let asio = is_asio(app.settings.audio.driver.as_deref());
+    let there = app.audio_setup.plug.lost.as_ref().map(|k| {
+        let device = app.settings.audio.device.as_deref().filter(|_| asio);
+        plugged(app, k, device) == Plugged::Yes
+    });
+    // Silent because it was unplugged: it is waited for.
+    if there == Some(false) && state != DeviceState::Lost {
+        return;
+    }
     let why = match state {
         DeviceState::Stalled => Why::Stopped,
         DeviceState::RestartRequested => Why::Reset,
@@ -184,9 +267,7 @@ fn look(app: &mut CantusApp, now: Instant) {
             // Its stream says it is gone. Unplugged, the watcher's list says so too and the
             // interface is waited for (`plug`); still listed, it stopped like any other.
             let since = *app.audio_setup.recover.lost_at.get_or_insert(now);
-            let key = app.audio_setup.plug.lost.clone();
-            let there = key.is_some_and(|k| plugged(app, &k) == Some(true));
-            if !there || now.saturating_duration_since(since) < GONE_BUT_LISTED {
+            if there != Some(true) || now.saturating_duration_since(since) < GONE_BUT_LISTED {
                 return;
             }
             Why::Stopped
@@ -246,9 +327,10 @@ fn late_driver(app: &mut CantusApp) {
     if r.facts.other.is_some() || !matches!(r.phase, Phase::Trying { .. }) {
         return;
     }
-    let (key, on_asio) = (r.facts.key.clone(), is_asio(Some(&r.facts.driver)));
-    if let Some(o) = other_driver(app, &key, on_asio) {
-        if let Some(r) = app.audio_setup.recover.recovery.as_mut() {
+    let f = locate(app, r.facts.clone());
+    if let Some(r) = app.audio_setup.recover.recovery.as_mut() {
+        r.facts.plugged = f.plugged;
+        if let Some(o) = f.other {
             r.add_other(o);
         }
     }
@@ -306,11 +388,10 @@ fn act(app: &mut CantusApp, d: Do, now: Instant) {
             let Some(way) = r.ways.get(i).cloned() else {
                 return;
             };
-            let key = r.facts.key.clone();
-            let key = if r.facts.plugged.is_some() {
-                key
-            } else {
-                String::new()
+            // Its driver is loaded only if the system still lists it at that moment.
+            let key = match r.facts.plugged {
+                Plugged::Bare => String::new(),
+                _ => r.facts.key.clone(),
             };
             // Its endpoints may come and go while its driver opens: no news of an unplug.
             app.audio_setup.reopened = Some(Instant::now());
@@ -336,8 +417,7 @@ fn act(app: &mut CantusApp, d: Do, now: Instant) {
         Do::Keep(i) => keep(app, i, now),
         Do::StartOver => {
             if let Some(r) = app.audio_setup.recover.recovery.as_ref() {
-                let mut f = r.facts.clone();
-                f.plugged = plugged(app, &f.key);
+                let f = locate(app, r.facts.clone());
                 begin(app, f, Why::Answered, &[], now);
             }
         }
@@ -417,9 +497,8 @@ pub fn try_again(app: &mut CantusApp) {
     let now = app.audio_setup.recover.now();
     let f = match app.audio_setup.recover.closed() {
         Some(r) => {
-            let mut f = r.facts.clone();
-            f.plugged = plugged(app, &f.key);
-            f
+            let f = r.facts.clone();
+            locate(app, f)
         }
         None => facts(app),
     };

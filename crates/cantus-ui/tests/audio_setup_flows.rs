@@ -387,6 +387,146 @@ fn unplugged_meanwhile_it_is_waited_for_and_opened_when_it_returns() {
     assert_eq!(a.settings.audio.device.as_deref(), Some(demo::UMC_OUT));
 }
 
+/// The studio playing through the UMC's ASIO driver, with the audio setup never opened: no
+/// scan, and `remembered` whether its profile is kept under its own name.
+fn on_asio(remembered: bool) -> (CantusApp, tempfile::TempDir, egui::Context) {
+    let (mut a, dir) = studio();
+    let ctx = support::ctx();
+    a.attach(&ctx);
+    let asio = cantus_ui::settings::AudioSettings {
+        driver: Some("ASIO".into()),
+        device: Some(UMC_ASIO.into()),
+        input_device: None,
+        ..a.settings.audio.clone()
+    };
+    a.settings.audio = asio.clone();
+    a.settings.audio_setup.profiles.clear();
+    a.settings.audio_setup.last = None;
+    if remembered {
+        a.settings.audio_setup.remember(demo::UMC, &asio);
+    }
+    let live = a.audio_setup.demo.as_mut().unwrap();
+    live.driver = "ASIO".into();
+    live.device = UMC_ASIO.into();
+    a.audio_setup.scan = None;
+    run(&mut a, &ctx, vec![]);
+    (a, dir, ctx)
+}
+
+const UMC_ASIO: &str = "UMC ASIO Driver";
+
+/// The openings asked for through an ASIO driver.
+fn asio_openings(log: &std::cell::RefCell<Vec<Asked>>) -> usize {
+    log.borrow()
+        .iter()
+        .filter(|x| matches!(x, Asked::Open(s) if s.driver.as_deref() == Some("ASIO")))
+        .count()
+}
+
+#[test]
+fn an_asio_driver_waits_for_the_list_of_devices_and_opens_when_its_interface_is_there() {
+    for remembered in [true, false] {
+        let (mut a, _dir, ctx) = on_asio(remembered);
+        let log = script(&mut a, &[Act::Plays], &[]);
+        stop(&mut a, cantus_engine::DeviceState::Stalled);
+        pass(&mut a, &ctx, 20);
+        assert!(log.borrow().is_empty(), "nothing is opened on a guess");
+        let r = a.audio_setup.recover.recovery.as_ref().unwrap();
+        assert!(r.is_trying(), "and the card says it is at it");
+        // The list arrives, with the interface in it.
+        a.audio_setup.scan = Some(demo::scan(true));
+        pass(&mut a, &ctx, 30);
+        assert_eq!(asio_openings(&log), 1);
+        assert!(a.audio_setup.recover.closed().is_none(), "it is back");
+        assert_eq!(a.settings.audio.device.as_deref(), Some(UMC_ASIO));
+        let kept = a.settings.audio_setup.recall(demo::UMC).unwrap();
+        assert_eq!(kept.driver.as_deref(), Some("ASIO"), "by its own name");
+    }
+}
+
+#[test]
+fn an_asio_driver_whose_interface_was_unplugged_is_never_loaded() {
+    for remembered in [true, false] {
+        for watched in [true, false] {
+            let what = format!("remembered {remembered}, watched {watched}");
+            let (mut a, _dir, ctx) = on_asio(remembered);
+            if watched {
+                setup::plug::devices_changed(&mut a, devices(true));
+            }
+            let log = script(&mut a, &[Act::Plays], &[Check::Plays]);
+            stop(&mut a, cantus_engine::DeviceState::RestartRequested);
+            pass(&mut a, &ctx, 5);
+            // The scan says it is gone; the watcher says so a moment later.
+            a.audio_setup.scan = Some(demo::scan(false));
+            pass(&mut a, &ctx, 5);
+            setup::plug::devices_changed(&mut a, devices(false));
+            pass(&mut a, &ctx, 300);
+            assert_eq!(asio_openings(&log), 0, "{what}: {:?}", log.borrow());
+            assert!(a.audio_setup.applied.is_empty(), "{what}");
+            // It is waited for, like any interface that is unplugged, and not tried.
+            assert!(a.audio_setup.recover.recovery.is_none(), "{what}");
+            let name = if remembered || watched {
+                demo::UMC
+            } else {
+                UMC_ASIO
+            };
+            assert_eq!(a.audio_setup.plug.lost.as_deref(), Some(name), "{what}");
+            assert!(has(&a, &Notice::Lost(name.into())), "{what}");
+            // Plugged in again: opened as it was.
+            setup::plug::devices_changed(&mut a, devices(true));
+            assert_eq!(a.audio_setup.applied.len(), 1, "{what}");
+            assert_eq!(a.settings.audio.device.as_deref(), Some(UMC_ASIO));
+            assert_eq!(a.audio_setup.plug.lost, None, "{what}");
+        }
+    }
+}
+
+#[test]
+fn with_no_list_of_devices_ever_the_asio_driver_is_not_loaded() {
+    let (mut a, _dir, ctx) = on_asio(true);
+    let log = script(&mut a, &[Act::Plays], &[Check::Plays]);
+    stop(&mut a, cantus_engine::DeviceState::Stalled);
+    pass(&mut a, &ctx, 110);
+    assert!(a.audio_setup.recover.recovery.as_ref().unwrap().is_trying());
+    pass(&mut a, &ctx, 300);
+    assert!(a.audio_setup.recover.recovery.as_ref().unwrap().is_failed());
+    setup::recover_run::try_again(&mut a);
+    pass(&mut a, &ctx, 300);
+    assert!(a.audio_setup.recover.recovery.as_ref().unwrap().is_failed());
+    assert_eq!(asio_openings(&log), 0, "{:?}", log.borrow());
+    assert!(a.audio_setup.applied.is_empty());
+    // The list comes after all, with it there: it is opened.
+    a.audio_setup.scan = Some(demo::scan(true));
+    pass(&mut a, &ctx, 30);
+    assert_eq!(asio_openings(&log), 1);
+    assert!(a.audio_setup.recover.closed().is_none());
+}
+
+#[test]
+fn a_wrapper_driver_has_nothing_to_be_plugged_in_and_is_opened_again() {
+    // ASIO4ALL says what it is; another maker's is believed while nothing has left.
+    for (driver, left, opens) in [
+        ("ASIO4ALL v2", true, true),
+        ("Generic Low Latency ASIO Driver", false, true),
+        ("Generic Low Latency ASIO Driver", true, false),
+    ] {
+        let (mut a, _dir, ctx) = on_asio(false);
+        a.settings.audio.device = Some(driver.into());
+        a.audio_setup.demo.as_mut().unwrap().device = driver.into();
+        setup::plug::devices_changed(&mut a, devices(true));
+        if left {
+            setup::plug::devices_changed(&mut a, devices(false));
+        }
+        let log = script(&mut a, &[Act::Plays], &[]);
+        stop(&mut a, cantus_engine::DeviceState::RestartRequested);
+        pass(&mut a, &ctx, 5);
+        assert_eq!(asio_openings(&log), 0, "{driver}: not before the list");
+        a.audio_setup.scan = Some(demo::scan(!left));
+        pass(&mut a, &ctx, 30);
+        assert_eq!(asio_openings(&log), usize::from(opens), "{driver}, {left}");
+    }
+}
+
 #[test]
 fn the_buffer_the_driver_dictates_is_shown() {
     let (mut a, _dir) = studio();

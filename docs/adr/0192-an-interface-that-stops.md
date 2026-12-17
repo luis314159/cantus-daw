@@ -23,7 +23,13 @@ the program, the driver or the cable was at fault. The owner approved the three 
    WASAPI when it was on ASIO and its own ASIO driver when it was on WASAPI.
 3. **Never** another interface, never the system's default in its place (`start_exactly` refuses
    what `start` falls back from), and never an ASIO driver unless the interface was just seen
-   plugged in: some crash without it.
+   plugged in: some crash without it. An ASIO driver's name is not its interface's, and a normal
+   session has never listed the devices, so one that ran on ASIO is **looked for first**: the list is
+   asked for and nothing is opened until it arrives. There: it goes on. Gone: it was unplugged, and
+   it is waited for as any interface is, by the name the system gives it (listed since it was opened,
+   or remembered). No list in twelve seconds: its driver is not loaded, and the card says why. Only a
+   driver with nothing to plug in is opened without being seen: a wrapper (ASIO4ALL, FlexASIO), or
+   one that matches no device the system ever listed, while no interface has left since it was opened.
 4. **A way works when the device calls back for two seconds without half a second of silence.**
    Until then nothing is said to work and the engine is not handed to the program. One that does
    not is given up at eight seconds, one that does not open at twelve.
@@ -72,4 +78,5 @@ the program, the driver or the cable was at fault. The owner approved the three 
   device that stops in the middle of a take, the take on disk before anything is opened, the song
   otherwise the same, the profile written, the engine that proved itself playing.
 - `tests/audio_setup_flows.rs`: the demo studio's flows — unplugged meanwhile, a device chosen by
-  hand, the speakers.
+  hand, the speakers; and the ASIO driver whose list of devices comes late with its interface (it is
+  opened), without it (never loaded, waited for), or never (never loaded), and a wrapper's.

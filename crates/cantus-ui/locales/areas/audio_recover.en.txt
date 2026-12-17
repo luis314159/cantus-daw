@@ -12,6 +12,7 @@ audio_recover.another = Trying another way to open it: {how}
 audio_recover.how.buffer = buffer of {n}
 audio_recover.how.rate = its own rate, {rate} kHz
 audio_recover.how.driver = the {driver} driver
+audio_recover.finding = Making sure it is still connected…
 audio_recover.checking = Asking {layer} itself…
 audio_recover.song_open = Your song stays open.
 audio_recover.take_saved = Your song stays open. The recorded take is saved.
@@ -34,6 +35,7 @@ audio_recover.refused = {name} will not open
 audio_recover.refused.body = {layer} could not open it either.
 audio_recover.unknown = {name} is not responding
 audio_recover.unknown.body = Cantus tried every way it knows to open it.
+audio_recover.unfound.body = The system did not say whether it is connected, so its driver was not loaded.
 
 audio_recover.do.busy = Close the program that is using it
 audio_recover.do.busy.how = Another program holds it for itself alone.

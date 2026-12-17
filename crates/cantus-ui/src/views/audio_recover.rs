@@ -80,8 +80,8 @@ fn lay(app: &CantusApp, ctx: &egui::Context, s: &Style) -> Option<Laid> {
     let (mut bar, mut song, mut steps, mut keys, mut foot) =
         (None, None, Vec::new(), Vec::new(), Vec::new());
     let lamp = match &r.phase {
-        Phase::Trying { .. } | Phase::Checking { .. } => {
-            let (i, n) = r.progress().unwrap_or((1, 1));
+        Phase::Finding { .. } | Phase::Trying { .. } | Phase::Checking { .. } => {
+            let (i, n) = r.progress().unwrap_or((0, 1));
             y += 10.0 * k;
             bar = Some((y, i as f32 / n.max(1) as f32));
             y += 4.0 * k + 10.0 * k;

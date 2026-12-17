@@ -2,7 +2,7 @@
 //! setup, the fix buttons and plug-and-play.
 
 use super::problems::Fix;
-use super::{interfaces, latency, names, plug, recover_run, FirstRun, Live, Notice};
+use super::{interfaces, latency, names, plug, recover, recover_run, FirstRun, Live, Notice};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::settings::AudioSettings;
@@ -87,10 +87,20 @@ pub fn current_key(app: &CantusApp) -> Option<String> {
         .scan
         .as_ref()
         .and_then(|s| interfaces::current(&s.interfaces, &app.settings.audio, &device))
+        .filter(|i| i.has_endpoints())
     {
         return Some(i.key.clone());
     }
-    Some(interfaces::adapter_of(&device)).filter(|k| !k.is_empty())
+    named(app, &app.settings.audio, &device)
+}
+
+/// The interface behind a device no list shows: an ASIO driver's is known by its other name
+/// (r50:desk — with no scan yet, or unplugged); else the name says it.
+fn named(app: &CantusApp, audio: &AudioSettings, device: &str) -> Option<String> {
+    let asio = recover::is_asio(audio.driver.as_deref());
+    asio.then(|| plug::home(app, device))
+        .flatten()
+        .or_else(|| Some(interfaces::adapter_of(device)).filter(|k| !k.is_empty()))
 }
 
 /// The input device of the interface in use, on the system's driver.
@@ -114,6 +124,7 @@ pub fn apply(app: &mut CantusApp, audio: AudioSettings) {
     app.audio_setup.dropouts.reset();
     // A deliberate reopen: the device watcher's news waits a moment (plug::poll).
     app.audio_setup.reopened = Some(Instant::now());
+    app.audio_setup.plug.opened(); // r50:desk
     if app.audio_setup.offline {
         app.audio_setup.applied.push(audio.clone());
         app.store_settings();
@@ -143,11 +154,12 @@ fn key_for(app: &CantusApp, audio: &AudioSettings) -> Option<String> {
         .scan
         .as_ref()
         .and_then(|s| interfaces::current(&s.interfaces, audio, &running))
+        .filter(|i| i.has_endpoints())
     {
         return Some(i.key.clone());
     }
     let device = audio.device.clone().unwrap_or(running);
-    Some(interfaces::adapter_of(&device)).filter(|k| !k.is_empty())
+    named(app, audio, &device)
 }
 
 /// Switch to an interface: its remembered settings, or the suggestion for it.

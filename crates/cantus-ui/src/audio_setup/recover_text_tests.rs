@@ -22,7 +22,7 @@ fn facts(key: &str) -> Facts {
         ran_buffer: 480,
         ran_rate: 48_000,
         own_rate: Some(48_000),
-        plugged: Some(true),
+        plugged: Plugged::Yes,
         ..Default::default()
     }
 }

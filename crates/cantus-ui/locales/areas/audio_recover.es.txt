@@ -12,6 +12,7 @@ audio_recover.another = Probando otra forma de abrirla: {how}
 audio_recover.how.buffer = búfer de {n}
 audio_recover.how.rate = su propia frecuencia, {rate} kHz
 audio_recover.how.driver = el controlador {driver}
+audio_recover.finding = Comprobando que sigue conectada…
 audio_recover.checking = Preguntando a {layer}…
 audio_recover.song_open = Tu canción sigue abierta.
 audio_recover.take_saved = Tu canción sigue abierta. La toma grabada está guardada.
@@ -34,6 +35,7 @@ audio_recover.refused = {name} no se deja abrir
 audio_recover.refused.body = {layer} tampoco pudo abrirla.
 audio_recover.unknown = {name} no responde
 audio_recover.unknown.body = Cantus probó todas las formas que conoce de abrirla.
+audio_recover.unfound.body = El sistema no dijo si sigue conectada, así que no se cargó su controlador.
 
 audio_recover.do.busy = Cierra el programa que la usa
 audio_recover.do.busy.how = Otro programa la tiene solo para él.

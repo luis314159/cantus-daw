@@ -49,6 +49,22 @@ fn failed(p: &Phase) -> bool {
     matches!(p, Phase::Failed { .. })
 }
 
+/// On its ASIO driver, with no list of the devices yet: it is looked for first.
+fn on_asio(a: &mut CantusApp, there: fn(&Phase) -> bool) {
+    a.settings.audio.driver = Some("ASIO".into());
+    a.settings.audio.device = Some("UMC ASIO Driver".into());
+    let live = a.audio_setup.demo.as_mut().unwrap();
+    live.driver = "ASIO".into();
+    live.device = "UMC ASIO Driver".into();
+    a.audio_setup.scan = None;
+    until(a, &[Act::Plays], Check::Silent, there);
+}
+fn finding(a: &mut CantusApp) {
+    on_asio(a, |p| matches!(p, Phase::Finding { .. }));
+}
+fn unfound(a: &mut CantusApp) {
+    on_asio(a, failed);
+}
 fn trying(a: &mut CantusApp) {
     until(
         a,
@@ -86,7 +102,9 @@ fn popover_trying(a: &mut CantusApp) {
 type Setup = fn(&mut CantusApp);
 
 /// Name, state, language, zoom, whole window.
-const CASES: [(&str, Setup, Locale, f32, bool); 13] = [
+const CASES: [(&str, Setup, Locale, f32, bool); 15] = [
+    ("0-finding-es", finding, Locale::Es, 1.0, false),
+    ("3-unfound-es", unfound, Locale::Es, 1.0, false),
     ("1-trying-es", trying, Locale::Es, 1.0, false),
     ("1-trying-en", trying, Locale::En, 1.0, false),
     ("2-back-es", came_back, Locale::Es, 1.0, false),

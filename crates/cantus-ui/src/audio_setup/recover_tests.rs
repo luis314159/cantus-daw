@@ -22,7 +22,7 @@ fn facts() -> Facts {
         own_rate: Some(48_000),
         buffers: None,
         other: Some(asio()),
-        plugged: Some(true),
+        plugged: Plugged::Yes,
     }
 }
 
@@ -109,7 +109,7 @@ fn the_default_device_is_opened_by_its_name_and_kept_as_the_default() {
 
 #[test]
 fn asio_is_never_loaded_for_an_interface_that_is_not_plugged_in() {
-    for plugged in [Some(false), None] {
+    for plugged in [Plugged::No, Plugged::Bare, Plugged::Unknown] {
         let f = Facts { plugged, ..facts() };
         assert!(
             !names(&f, &[]).contains(&Way::Driver("ASIO".into())),
@@ -126,12 +126,14 @@ fn asio_is_never_loaded_for_an_interface_that_is_not_plugged_in() {
         plugged,
         ..facts()
     };
-    let w = names(&on_asio(Some(false)), &[]);
-    assert_eq!(w, [Way::Driver("WASAPI".into())], "only Windows' own");
-    let w = names(&on_asio(None), &[]);
+    for p in [Plugged::No, Plugged::Unknown] {
+        let w = names(&on_asio(p), &[]);
+        assert_eq!(w, [Way::Driver("WASAPI".into())], "only Windows' own");
+    }
+    let w = names(&on_asio(Plugged::Bare), &[]);
     assert_eq!(w[0], Way::Again);
     assert_eq!(w.last(), Some(&Way::Driver("WASAPI".into())));
-    let w = ways(&on_asio(Some(true)), &[]);
+    let w = ways(&on_asio(Plugged::Yes), &[]);
     assert_eq!(w.last().unwrap().open.device.as_deref(), Some(UMC));
 }
 
@@ -358,7 +360,7 @@ fn the_system_is_only_quoted_when_it_was_asked() {
         driver: "ASIO".into(),
         device: "UMC ASIO Driver".into(),
         other: None,
-        plugged: None,
+        plugged: Plugged::Bare,
         ..facts()
     };
     let t0 = Instant::now();
@@ -374,6 +376,37 @@ fn the_system_is_only_quoted_when_it_was_asked() {
         }
     ));
     assert!(!r.is_listening());
+}
+
+#[test]
+fn on_asio_nothing_is_opened_until_it_is_known_to_be_there() {
+    let on_asio = |plugged| Facts {
+        opened: asio(),
+        driver: "ASIO".into(),
+        device: "UMC ASIO Driver".into(),
+        other: None,
+        plugged,
+        ..facts()
+    };
+    let t0 = Instant::now();
+    let mut r = Recovery::new(on_asio(Plugged::Unknown), Why::Stopped, &[], t0);
+    assert!(r.is_trying() && r.ways.is_empty());
+    assert_eq!(r.step(t0 + OPENING, Heard::Nothing), None);
+    assert!(matches!(r.phase, Phase::Finding { .. }));
+    // Found: from here on, like any other.
+    let mut there = r.clone();
+    there.found(on_asio(Plugged::Yes), t0 + OPENING);
+    assert_eq!(
+        there.step(t0 + OPENING, Heard::Nothing),
+        Some(Do::Open(0)),
+        "as it was"
+    );
+    // Never told: its driver is not loaded on a guess, and the system cannot be asked.
+    for s in 0..60 {
+        let now = t0 + OPENING + Duration::from_millis(100 + 500 * s);
+        assert_eq!(r.step(now, Heard::Nothing), None);
+    }
+    assert!(r.is_failed() && r.tried.is_empty());
 }
 
 #[test]

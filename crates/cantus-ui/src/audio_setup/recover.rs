@@ -37,6 +37,19 @@ pub const LISTEN_FIRST: Duration = Duration::from_secs(15);
 pub const LISTEN_MOST: Duration = Duration::from_secs(120);
 
 /// What is known of the device that stopped.
+/// Whether the system sees an interface plugged in.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub enum Plugged {
+    Yes,
+    No,
+    /// Nothing to be plugged in: an ASIO driver with no device of the system's behind it
+    /// (ASIO4ALL, FlexASIO).
+    Bare,
+    /// Not known yet: the devices have not been listed.
+    #[default]
+    Unknown,
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     /// The interface's name, which is its profile's key too.
@@ -57,9 +70,7 @@ pub struct Facts {
     pub buffers: Option<(u32, u32)>,
     /// The same interface through its other driver, when it has one installed.
     pub other: Option<AudioSettings>,
-    /// Whether the system sees it plugged in (`None`: no way to know — a driver with no
-    /// device of the system's behind it).
-    pub plugged: Option<bool>,
+    pub plugged: Plugged,
 }
 
 /// One way to open the device.
@@ -150,8 +161,8 @@ pub fn longer_buffer(ran: u32, takes: Option<(u32, u32)>) -> Option<u32> {
 ///
 /// Never another interface: every way names the device that ran, or the same interface
 /// through its other driver. Never an ASIO driver whose interface is not plugged in
-/// (loading one has crashed the process): `plugged` must say so for a driver that was not
-/// already running, and a "no" rules ASIO out altogether.
+/// (loading one has crashed the process): the system must see it there, or it must be a
+/// driver with nothing to plug in that was already running.
 pub fn ways(f: &Facts, tried: &[Opening]) -> Vec<WayTo> {
     let now = &f.opened;
     let asked = now.buffer_frames.unwrap_or(f.ran_buffer);
@@ -181,8 +192,9 @@ pub fn ways(f: &Facts, tried: &[Opening]) -> Vec<WayTo> {
             if is_asio(open.driver.as_deref()) {
                 let running = is_asio(Some(&f.driver)) && !matches!(way, Way::Driver(_));
                 let safe = match f.plugged {
-                    Some(p) => p,
-                    None => running,
+                    Plugged::Yes => true,
+                    Plugged::Bare => running,
+                    Plugged::No | Plugged::Unknown => false,
                 };
                 if !safe {
                     return None;
@@ -297,6 +309,9 @@ struct Proof {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Phase {
+    /// It ran on ASIO and nobody knows yet whether it is plugged in: nothing is opened
+    /// until the list of devices says so.
+    Finding { since: Instant },
     /// Way `i` is being opened, or proving itself.
     Trying {
         i: usize,
@@ -337,21 +352,32 @@ pub struct Recovery {
     pub hidden: bool,
 }
 
+/// Where a list of ways begins.
+fn first(ways: &[WayTo], now: Instant) -> Phase {
+    if ways.is_empty() {
+        Phase::Checking {
+            since: now,
+            asked: false,
+        }
+    } else {
+        Phase::Trying {
+            i: 0,
+            since: now,
+            asked: false,
+            proof: None,
+        }
+    }
+}
+
 impl Recovery {
     pub fn new(facts: Facts, why: Why, before: &[Opening], now: Instant) -> Recovery {
-        let ways = ways(&facts, before);
-        let phase = if ways.is_empty() {
-            Phase::Checking {
-                since: now,
-                asked: false,
-            }
+        let sure = matches!(facts.plugged, Plugged::Yes | Plugged::Bare);
+        let (ways, phase) = if is_asio(Some(&facts.driver)) && !sure {
+            (Vec::new(), Phase::Finding { since: now })
         } else {
-            Phase::Trying {
-                i: 0,
-                since: now,
-                asked: false,
-                proof: None,
-            }
+            let w = ways(&facts, before);
+            let phase = first(&w, now);
+            (w, phase)
         };
         Recovery {
             facts,
@@ -362,6 +388,15 @@ impl Recovery {
             phase,
             take_saved: false,
             hidden: false,
+        }
+    }
+
+    /// Where it is, is known (or will not be: `plugged` then rules its ASIO driver out).
+    pub fn found(&mut self, facts: Facts, now: Instant) {
+        if matches!(self.phase, Phase::Finding { .. }) {
+            self.ways = ways(&facts, &self.before);
+            self.phase = first(&self.ways, now);
+            self.facts = facts;
         }
     }
 
@@ -384,7 +419,10 @@ impl Recovery {
     }
 
     pub fn is_trying(&self) -> bool {
-        matches!(self.phase, Phase::Trying { .. } | Phase::Checking { .. })
+        matches!(
+            self.phase,
+            Phase::Finding { .. } | Phase::Trying { .. } | Phase::Checking { .. }
+        )
     }
 
     pub fn is_failed(&self) -> bool {
@@ -466,6 +504,13 @@ impl Recovery {
     /// What happened, and when; what to do next.
     pub fn step(&mut self, now: Instant, heard: Heard) -> Option<Do> {
         match self.phase.clone() {
+            Phase::Finding { since } => {
+                // The list never came: its driver is not loaded on a guess.
+                if now.saturating_duration_since(since) > OPENING {
+                    self.found(self.facts.clone(), now);
+                }
+                None
+            }
             Phase::Trying {
                 i,
                 since,

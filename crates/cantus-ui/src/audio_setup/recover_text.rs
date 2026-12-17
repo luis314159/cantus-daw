@@ -8,7 +8,7 @@
 use super::drivers;
 use super::interfaces::{self, Kind};
 use super::problems::{is_busy, khz, Fix, Problem};
-use super::recover::{is_asio, Check, Outcome, Phase, Recovery, Tried, Way, Why};
+use super::recover::{is_asio, Check, Outcome, Phase, Plugged, Recovery, Tried, Way, Why};
 use super::{plug, Scan};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
@@ -36,7 +36,7 @@ fn driver_word(d: &str) -> String {
 pub fn title(r: &Recovery) -> String {
     let name = &r.facts.key;
     match &r.phase {
-        Phase::Trying { .. } | Phase::Checking { .. } => {
+        Phase::Finding { .. } | Phase::Trying { .. } | Phase::Checking { .. } => {
             let key = match r.why {
                 Why::Stopped => "audio_recover.stopped",
                 Why::Reset => "audio_recover.reset",
@@ -78,6 +78,7 @@ pub fn back(r: &Recovery, i: usize) -> String {
 /// The line under the title.
 pub fn body(r: &Recovery) -> String {
     match &r.phase {
+        Phase::Finding { .. } => t("audio_recover.finding"),
         Phase::Trying { i, .. } => {
             let how = match r.ways.get(*i).map(|w| &w.way) {
                 Some(Way::Buffer(n)) => tf("audio_recover.how.buffer", &[("n", n)]),
@@ -109,6 +110,8 @@ pub fn body(r: &Recovery) -> String {
             Check::Silent => t("audio_recover.silent.body_inside"),
             Check::Plays => tf("audio_recover.plays.body", &[("layer", &system_layer())]),
             Check::Refused(_) => tf("audio_recover.refused.body", &[("layer", &system_layer())]),
+            // Its driver was not even loaded: whether it is there was never known.
+            Check::NotDone if r.tried.is_empty() => t("audio_recover.unfound.body"),
             Check::NotDone => t("audio_recover.unknown.body"),
         },
     }
@@ -408,9 +411,10 @@ pub fn report(r: &Recovery, scan: Option<&Scan>, private: &Private) -> String {
     line(format!(
         "Plugged in, by the system's list: {}",
         match f.plugged {
-            Some(true) => "yes",
-            Some(false) => "no",
-            None => "not known",
+            Plugged::Yes => "yes",
+            Plugged::No => "no",
+            Plugged::Bare => "a driver with no device of the system's behind it",
+            Plugged::Unknown => "not known",
         }
     ));
     if let Some(sc) = scan {
@@ -460,8 +464,12 @@ pub fn report_now(app: &CantusApp) -> Option<String> {
     let mut r = r.clone();
     // Whether it is plugged in now, not when it stopped.
     let listed = app.audio_setup.plug.last.as_ref().map(plug::keys);
-    if let Some(k) = listed.filter(|_| r.facts.plugged.is_some()) {
-        r.facts.plugged = Some(k.contains(&r.facts.key));
+    if let Some(k) = listed.filter(|_| r.facts.plugged != Plugged::Bare) {
+        r.facts.plugged = if k.contains(&r.facts.key) {
+            Plugged::Yes
+        } else {
+            Plugged::No
+        };
     }
     Some(report(&r, app.audio_setup.scan.as_ref(), &Private::of(&r)))
 }
