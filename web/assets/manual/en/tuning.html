@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The song's tuning</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Back to the site</a></header>
+<main>
+<h1 id="the-songs-tuning">The song's tuning</h1>
+<p><em>Cantus 0.1.0-beta.18 · <a href="../es/tuning.html">Leer en español</a> · back to the <a href="index.html">manual</a></em></p>
+<p>Every song starts in equal temperament with A4 at 440 Hz, every song's default. When a piece wants another tuning — a baroque pitch, a historical temperament, just intonation, a Scala scale of 31 notes, or the tuning another program leads — you set it once for the song, and <strong>every pitched instrument of Cantus plays it</strong>: Chorda, Exemplar and the sampled instruments, the synthesisers, Fides, Gravis, Organum; the pitched effects (Tonus, Saltus, Nitor's tonic, Loquax) follow it; hosted plug-ins hear it as a per-note tuning where they can. A track can follow it, ignore it, or have its own.</p>
+<p><strong>Open it</strong> with <em>Options ▸ Tuning…</em> or <strong>Ctrl+Shift+T</strong> (⌘⇧T on a Mac; the command palette finds it as &quot;tuning&quot;, &quot;temperament&quot;, &quot;Scala&quot; or &quot;MTS-ESP&quot;). A song in a tuning of its own says so on the top bar, after its length: <em>9 tracks · 64 bars · 2:03 · Werckmeister III in Eb · A415</em> (when the bar is short of room, &quot;· A415&quot; goes first, then the temperament, each whole). A song in the default says nothing.</p>
+<p>The window stays in front of the song: while it is open the keys do not reach the project behind it, but for <strong>Ctrl+Z</strong> / <strong>Ctrl+Y</strong> (every change in it is one step of the history) and its own shortcut, which closes it; <strong>Esc</strong> closes it too. Opening another song closes it. On a narrow screen (or at 200 % on a small one) the circle and the degrees move under the controls.</p>
+<h2 id="the-system">The system</h2>
+<ul>
+<li><strong>Equal</strong> — twelve equal steps to the octave.</li>
+<li><strong>Temperament</strong> — a historical or just tuning, chosen from the list: Pythagorean, quarter- and sixth-comma meantone, Werckmeister III and IV, Kirnberger II and III, Vallotti, Young II (1799), Kellner, Neidhardt III &quot;große Stadt&quot; (1724), Bach (Lehman), just intonation major and minor, and a 7-limit &quot;barbershop&quot; tuning. <strong>Key</strong> rotates it so its purest key sits where you play (the ‹ › steps it a semitone). <strong>Follow the song's key</strong> rotates it to the song's key whenever that changes (the key is then greyed: the song sets it) — set the key in the top bar first. It can always be unticked.</li>
+<li><strong>Scala</strong> — a scale read from a <code>.scl</code> file (and its <code>.kbm</code> keyboard map, if it has one), any number of notes to any period: 31-EDO, Bohlen–Pierce, a gamelan's slendro. The <strong>Keyboard map</strong> row opens a list: no map (degree 0 on middle C, key 60, at C4 of equal temperament at the chosen A4 — where Scala and Surge XT put a scale with no map), or import a <code>.kbm</code>. An Ableton <code>.ascl</code> file's own reference pitch (<code>@ABL REFERENCE_PITCH</code>) is its map.</li>
+<li><strong>MTS-ESP</strong> — the tuning another program leads (see below).</li>
+</ul>
+<p>A keyboard map belongs to a scale: choosing <em>Equal</em> or <em>Temperament</em> removes it.</p>
+<h2 id="the-pitch">The pitch</h2>
+<p><strong>A4</strong> is the note every other one is tuned from: it sounds at this frequency whatever the temperament, and the others move with it. The <strong>presets</strong> are the pitches musicians ask for: 415 (baroque), 430 (classical), 432, 440 (concert), 442 and 443 (many orchestras). The ‹ › step it 1 Hz; a click on the value types another (442.5, say) and Enter sets it.</p>
+<p>A <strong>keyboard map</strong> names its own reference — &quot;key 69 is 442 Hz&quot; — so with one the row is called <strong>Diapason</strong>: 440 plays the map as written, and any other pitch raises or lowers the whole map.</p>
+<h2 id="the-circle-of-fifths-and-the-degrees">The circle of fifths and the degrees</h2>
+<p>The right side shows what you will hear before you hear it. The <strong>circle of fifths</strong> goes round C, G, D, A … F: each arc of the <strong>outer ring</strong> is the fifth from its note to the next, each arc of the <strong>inner ring</strong> the major third on its note, coloured by <strong>how fast it beats</strong> at middle C — a pure interval does not beat (the meters' low colour), a fast-beating one is their clip colour. That is how tuners compare temperaments: in equal temperament every fifth beats a little under once a second and every third about ten times; in Werckmeister III the keys near C have calm thirds and the far ones sharper ones; in meantone the thirds are pure and one fifth howls (the wolf). Rest the pointer on a note to read its fifth and third in beats a second and its fifth in cents from pure; the notes are spelt by interval (E's third is G#, not Ab). The middle names the key the tuning is rotated to, and its A4.</p>
+<p>Under it, <strong>the degrees</strong>: each note's cents above C, its cents <strong>from equal temperament</strong> (at the chosen A4: A reads 0), and its fifth's and third's beat rates (blank for a key a map leaves unmapped). A scale that is not twelve to the octave lists its degrees as its file wrote them (a ratio as a ratio: &quot;2/1&quot;), in cents, and the nearest key of a twelve-note keyboard with its distance (&quot;C +38.71&quot;: degree 0 is C).</p>
+<h2 id="scala-files">Scala files</h2>
+<p><strong>Import .scl / .kbm…</strong> reads a scale, and its keyboard map — picked with it, or beside it with the same name. The song keeps the <strong>scale</strong>, not the file: send the song to someone and the tuning goes with it. A file the Scala format does not allow is refused with the reason, in your language (&quot;Not read: it says 17 pitches but holds 16.&quot;), and nothing changes. A <code>.kbm</code> alone maps what already sounds: equal temperament or a temperament become their twelve notes as a Scala scale, with that map. <strong>Export…</strong> writes the tuning as a <code>.scl</code> (a temperament or equal temperament as its twelve notes in cents) and, whenever the <code>.scl</code> alone would sound elsewhere — a keyboard map, an A4 that is not 440, a temperament (its A sits on A4, so its C is not equal temperament's) — the <code>.kbm</code> beside it, so the two files sound the same in Surge XT, Pianoteq, a hardware synth's editor or Scala, and read back here to the hundredth of a cent. A file saved by Notepad with a byte order mark is read as any other.</p>
+<h2 id="the-tuning-in-other-files">The tuning in other files</h2>
+<ul>
+<li><strong>MIDI</strong> (<em>Export MIDI…</em>): <strong>Write the tuning</strong> puts each tuned track's tuning at its start as MIDI Tuning Standard messages — a bulk tuning dump, and the scale/octave message (a twelve-note tuning within a semitone of equal temperament) or the dump's tuning program selected on its channels — for synthesisers that read them. It is off unless you turn it on: the file is then as before.</li>
+<li><strong>MusicXML</strong> writes each note's articulation as the format marks it — staccato, spiccato, tenuto (sustain), the note's pizzicato, a tremolo, an up or down bow — and reads them back; a legato note has no mark of its own there (MusicXML says legato with a slur).</li>
+<li><strong>DAWproject</strong> has no tuning and no articulation: its export report says which songs' and tracks' tunings and how many notes' articulations it leaves behind.</li>
+</ul>
+<h2 id="mts-esp-following-another-program-and-leading-them">MTS-ESP: following another program, and leading them</h2>
+<p>MTS-ESP (by ODDSound) is how tuning travels between programs and plug-ins on one computer. Cantus uses it when it is installed — ODDSound's free <strong>MTS-ESP Mini</strong>, <strong>Surge XT</strong> or <strong>Pianoteq</strong> install it; Cantus does not ship it. Without it the MTS-ESP choice is greyed and the window says why.</p>
+<ul>
+<li><strong>Follow</strong>: choose <em>MTS-ESP</em> as the system and every instrument of the song plays the table the master program publishes, live (a render takes the table it finds when it starts). With no master, it plays equal temperament at A4. If Cantus was the master, choosing it resigns: it cannot follow and lead at once.</li>
+<li><strong>Lead</strong>: <strong>Be the MTS-ESP master</strong> publishes the song's tuning, and publishes it again each time you change it: Surge XT, Vital, Pianoteq and every other MTS-ESP plug-in — inside Cantus or in another program — play in the song's tuning. Only one program may lead at a time: while another does, Cantus says so and leaves it alone. If that program closed or crashed and left its place taken, <strong>Reinitialise MTS-ESP</strong> clears it (it also disconnects a master still running). Once on, it can always be switched off.</li>
+</ul>
+<h2 id="a-tracks-own-tuning">A track's own tuning</h2>
+<p>In a track's inspector, <strong>Tuning</strong> says what it plays and opens a list:</p>
+<ul>
+<li><strong>Follows the project</strong> — the default.</li>
+<li><strong>Equal temperament</strong> — this track ignores the song's tuning: a drum bus, a sampled loop, a bass you want plain.</li>
+<li><strong>Its own…</strong> — opens the same window for this track: everything above, for it alone. <em>Follow the project</em> in its footer gives it back.</li>
+</ul>
+<h2 id="the-audition">The audition</h2>
+<p><strong>Play a cadence in …</strong> plays I–IV–V–I (i–iv–V–i in a minor song) in the tuning's key: on the track the window edits; for the project's tuning, on the selected track when it follows the project, else on the first instrument track that does (a track with a tuning of its own would play its own; when none follows, the window says so). So you hear the temperament's colour before the song. A scale that is not twelve notes to the octave has no cadence: play it from the keyboard.</p>
+<h2 id="chorda-a-tuning-of-its-own-from-inside-chorda">Chorda: a tuning of its own, from inside Chorda</h2>
+<p>Chorda can play in a tuning of its own while the rest of the song stays as it is. Its <em>Edit</em> view has a <strong>Temperament</strong> card:</p>
+<ul>
+<li><strong>Plays in</strong>: <em>The project's tuning</em> (the default) or <em>Its own</em>.</li>
+<li><strong>Tuning</strong>: the presets, in groups — <em>Equal</em> (Concert, octaves stretched; Studio tight; Bright, wide stretch), <em>Historical</em> and <em>Just intonation</em> (each in the <strong>Key</strong> below: Werckmeister III in E, meantone in D …), <em>Character</em> (Honky-tonk, Old parlour upright, Saloon, Slightly out, Baroque A415, Verdi A432) and <em>Your tunings</em>. Choosing one gives Chorda its own tuning and sets the stretch and the unisons it needs, in one step of the history (<strong>Ctrl+Z</strong> puts all of it back).</li>
+<li><strong>Key</strong>: where a historical or just tuning sits (‹ › a semitone); each Chorda track keeps its own. Following a temperament of the project's, it shows the key that sounds, greyed: the project sets it.</li>
+<li><em>Save as mine</em> keeps the current tuning as a Scala file of yours (in the data folder's <code>Tuning</code>), listed under <em>Your tunings</em>; <em>Import .scl</em> and <em>Export .scl</em> read and write <code>.scl</code> / <code>.kbm</code>.</li>
+<li><strong>Cadence</strong>: hear it before playing.</li>
+<li>The <strong>circle of fifths</strong> and the <strong>purest and roughest major thirds</strong> (the roughest first) say which keys sound calm and which rough; in equal temperament all twelve are the same size, and the card says so.</li>
+</ul>
+<p><strong>A4</strong> follows one rule, so nothing old changes: while the track plays no tuning, Chorda's own A4 knob is the pitch, as in every older song; when it plays the project's tuning, the knob shows the project's A4, greyed (&quot;the project's&quot;); with a tuning of its own, it sets that tuning's A4 (‹ ›, or a click to type it). The line under the stretch says which tuning the piano plays; a click on it opens <em>Options ▸ Tuning…</em>. Chorda's <strong>stretch</strong>, <strong>stiffness</strong> and <strong>unisons</strong> stay its own: a piano technician stretches the octaves of any temperament, and Chorda does the same on top of it.</p>
+<h2 id="good-to-know">Good to know</h2>
+<ul>
+<li>A keyboard map may leave keys unmapped: they sound nothing, as in Scala.</li>
+<li>Organum (one wheel serves several keys) and Lamina (keys folded by octaves) follow the pitch class of a scale that is not twelve to the octave.</li>
+<li>Pulsus and Tympanum are unpitched: the tuning leaves them alone.</li>
+</ul>
+</main>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arcus, la cuerda frotada</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Volver al sitio</a></header>
+<main>
+<h1 id="arcus-la-cuerda-frotada">Arcus, la cuerda frotada</h1>
+<p><em>Cantus 0.1.0-beta.18 · <a href="../en/arcus.html">Read in English</a> · volver al <a href="index.html">manual</a></em></p>
+<p>Arcus es un chelo y un contrabajo que <strong>se tocan, no se reproducen</strong>: nada está grabado. Una cuerda con su longitud, su tensión y su masa reales la frota un arco con una fuerza en newtons, a una velocidad y a una distancia del puente; la fricción de la resina sujeta la cuerda y la suelta cientos de veces por segundo (el movimiento de Helmholtz, pegar y deslizar), y el cuerpo del instrumento radia lo que la cuerda canta. Así una nota responde a cómo la tocas — suave o fuerte, ligada o con arco nuevo, cerca del puente o sobre el diapasón — y no hay dos notas que sean la misma grabación.</p>
+<p>Su nombre es el latín del arco.</p>
+<p><strong>Añádelo</strong> desde el selector de dispositivos (el <strong>+</strong> sobre las cabeceras de pista, <em>Otros instrumentos</em>). Un Arcus nuevo es un chelo que liga las notas que solapas.</p>
+<h2 id="tocarlo-desde-un-teclado">Tocarlo desde un teclado</h2>
+<p>Arcus <strong>nunca se queda en silencio</strong> por falta de un controlador: la velocidad sola lo toca.</p>
+<ul>
+<li><strong>La velocidad</strong> fija la dinámica de la nota (de pianísimo a fortísimo: lo rápido que va el arco, lo fuerte que aprieta y lo cerca del puente que toca, a la vez, como hacen los músicos) y su ataque (una nota más fuerte acelera el arco antes y aprieta más — una suave habla un poco más tarde, como una cuerda real, una cuerda grave más tarde que una aguda).</li>
+<li><strong>Solapa dos notas</strong> y la segunda se <strong>liga</strong>: el arco sigue, el dedo se mueve — al instante, sin retardo añadido (el tiempo de <em>Dedo</em> es el movimiento del dedo, 30 ms, con la pequeña caída de nivel que tiene un cambio de dedo real). <strong>Deja un hueco</strong> y se toca con <strong>arco nuevo</strong> en la otra dirección (détaché), la cuerda aún sonando. El <strong>Modo</strong> dice cuál: <em>Legato</em> (los solapes ligan — por defecto), <em>Mono</em> (cada nota con arco nuevo), <em>Poli</em> (cada nota su cuerda: dobles cuerdas).</li>
+<li><strong>CC1</strong> (la rueda de modulación) mueve la dinámica de forma continua en cuanto la mueves — crece una nota sostenida y el arco acelera y aprieta con ella. <strong>CC11</strong>, el <strong>soplo</strong> (CC2) y la <strong>presión</strong> también (<em>Dinámica desde</em>: <em>Auto</em> toma el último que moviste de CC1, soplo y presión, con CC11 escalándolo; o nombra uno; o <em>Velocidad</em> sola).</li>
+<li><strong>CC21</strong> fija la profundidad del vibrato (o CC2, o la presión: <em>Vibrato desde</em>). Hasta que se mueve, el vibrato llega solo, un poco después de empezar la nota.</li>
+<li><strong>CC65</strong> enciende el portamento (un deslizamiento entre notas ligadas); si no, no hay — solo cuando lo pides (<em>Portamento</em>, en ms).</li>
+<li><strong>MPE</strong>: la presión de una nota es su propia dinámica; su deslizamiento mueve dónde toca el arco, hacia el puente o el diapasón; su afinación la dobla.</li>
+</ul>
+<p>La <strong>articulación</strong> propia de una nota (el carril de articulación del piano roll) se oye como dice: <em>sostenido</em> le da arco nuevo, <em>legato</em> la liga, <em>staccato</em> para el arco sobre la cuerda, <em>spiccato</em> lo hace saltar, <em>pizzicato</em> la pulsa, <em>trémolo</em> agita el arco; su <strong>arco</strong> (abajo o arriba) elige la dirección. Sin ella, el arco alterna solo (<em>Arco</em>: <em>Alterno</em>, o siempre abajo, o siempre arriba), y empieza abajo tras un silencio.</p>
+<h2 id="la-vista-tocar">La vista Tocar</h2>
+<p><strong>El dibujo</strong> (izquierda) es el instrumento tal como se toca: la cuerda que suena iluminada, el dedo donde la nota la pisa, <strong>el arco</strong> cruzándola en su punto de contacto, apretando y moviéndose como lo hace (arrastra sobre el dibujo para mover el contacto y la fuerza).</p>
+<p>En la vista Editar, <strong>el diagrama de Schelleng</strong>: la fuerza del arco (arriba) contra su distancia al puente (a lo ancho), ambas en escala logarítmica. La región ámbar es donde la cuerda mantiene su movimiento de Helmholtz — el tono limpio, que canta. Encima el arco aprieta demasiado para su velocidad (un crujido áspero); debajo, demasiado poco (un sonido de superficie, soplado, silbante); la región se estrecha hacia el puente, como la dibujó Schelleng en 1973. El punto granate es el arco ahora. <strong>Arrastra el punto</strong> para mover el contacto (a lo ancho) y la fuerza (arriba y abajo).</p>
+<p><strong>La tarjeta del instrumento</strong> (derecha): <em>Chelo</em> o <em>Contrabajo</em>; <em>Arco</em>, <em>Pizzicato</em> o <em>Trémolo</em>; y los cuatro números que gira un músico — <strong>Dinámica</strong> (la dinámica sin controlador ni parte de la velocidad), <strong>Contacto</strong> (× la distancia al puente de la propia dinámica: ×0,7 más cerca del puente, ×1,4 hacia el diapasón, sul tasto), <strong>Fuerza</strong> (× la de la dinámica, ×0,5 … ×2), <strong>Vel. arco</strong> (× la suya). La lectura de debajo dice los mismos números y lo que hacen: la nota, la cuerda, la marca de la dinámica, β, la fuerza en newtons con la región en la que debe quedarse, la velocidad del arco en cm/s.</p>
+<p>Debajo: <strong>Vibrato</strong> (profundidad, frecuencia, demora), <strong>Cuerpo y cuerda</strong> (cuánto cuerpo se oye, su tamaño, cuánto resuena) y <strong>Salida</strong> (<em>Resonancia</em>: cuánto suena una nota cuando el arco se ha levantado y la tecla está arriba; la ganancia).</p>
+<h2 id="la-vista-editar">La vista Editar</h2>
+<p>Cada parte con su tarjeta: la <strong>dinámica</strong> y lo que la mueve; el <strong>arco</strong> (su contacto, fuerza, velocidad, ataque, alzada, el tiempo del cambio de arco, el ruido de las cerdas, el deslizamiento MPE, y la ley de fricción: <em>Hiperbólica</em> — la curva clásica de la resina, por defecto — o <em>Térmica</em>, un modelo en el que el agarre de la resina depende de lo caliente que esté el contacto, una opción para comparar); la <strong>dirección</strong> del arco, la frecuencia del <strong>trémolo</strong> y el punto, el dedo y la caída del <strong>pizzicato</strong>; el <strong>vibrato</strong> (su demora y su entrada, su vida — cuánto varían su frecuencia y su profundidad de ciclo en ciclo — y su controlador); el <strong>cuerpo y la cuerda</strong> (la caída de la cuerda, la resonancia); la <strong>salida</strong> (cortes bajo y alto); la <strong>voz</strong> (modo, voces, tiempos de dedo y portamento, rango de bend, octava, transposición, fino, la semilla de sus pequeñas variaciones).</p>
+<h2 id="de-qué-está-hecho">De qué está hecho</h2>
+<ul>
+<li><strong>Las cuerdas</strong> — Do2 Sol2 Re3 La3 del chelo sobre 690 mm, Mi1 La1 Re2 Sol2 del contrabajo sobre 1 060 mm (la afinación de orquesta), cada una con su tensión (los márgenes de los fabricantes), así que cada una tiene su impedancia bajo el arco; una cuerda pisada suena más corta que una al aire. Una tecla suena en la cuerda más aguda cuyo tono al aire está en ella o por debajo.</li>
+<li><strong>El arco</strong> — la unión de fricción de McIntyre, Schumacher y Woodhouse (1983), resuelta exactamente en cada muestra, con la curva de la resina de la literatura; la <strong>torsión</strong> de la cuerda bajo el arco forma parte del contacto, que es lo que deja empezar limpio el movimiento de Helmholtz; el <strong>ruido de las cerdas</strong> es una capa propia (<em>Ruido arco</em>).</li>
+<li><strong>El cuerpo</strong> — el cuerpo de chelo de Fides (sus modos de firma); el del contrabajo es el del chelo <strong>escalado a su tamaño</strong> (no se encontró un cuerpo de contrabajo medido: dicho claramente).</li>
+<li><strong>La afinación</strong> — una cuerda frotada no suena la altura de su longitud libre (la fricción la mueve); Arcus la corrige con una tabla medida en el propio modelo, así que una nota frotada queda a menos de un cent de su tecla; una pulsada, a una décima.</li>
+<li><strong>El vibrato</strong> mueve la longitud de la cuerda; el volumen de los parciales se mueve al barrer las resonancias del cuerpo — que es como se oye un vibrato real (Mellody y Wakefield, 2000).</li>
+<li><strong>La afinación</strong> del proyecto (Proyecto ▸ Afinación) le llega como a todo instrumento con altura.</li>
+<li><strong>Ajustado a grabaciones</strong> — medido nota a nota contra chelos y contrabajos grabados (las grabaciones anecoicas de la Universidad de Iowa, TinySOL, VSCO 2, el chelo de Karoryfer, el contrabajo de Smolken: armónicos, espectro, ruido, vibrato, la resonancia del pizzicato) y corregido hacia ellos: el color del chelo, la profundidad del vibrato y la resonancia del pizzicato de los dos. Una canción hecha con el primer Arcus conserva su sonido (su modelo se guarda con ella).</li>
+</ul>
+<h2 id="presets">Presets</h2>
+<p>Veinticuatro, del chelo y del contrabajo: las líneas llanas y cantabile, sul tasto y junto al puente, sin vibrato, détaché y marcato, portamento, dobles cuerdas, pizzicato de orquesta y resonante (y el pizzicato de jazz del contrabajo), trémolo, un arco lento, MPE. Sus cuatro macros, también las de un Arcus nuevo: Expresión (la dinámica), Contacto, Cuerpo, Vibrato.</p>
+<p>El violín y la viola están en el mismo motor pero aún no se ofrecen: esperan la misma puerta medida que pasaron el chelo y el contrabajo.</p>
+</main>
+</body>
+</html>

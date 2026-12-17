@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La afinación de la canción</title>
+<link rel="stylesheet" href="../manual.css">
+<script>(function(){var t=null;try{t=localStorage.getItem("cantus-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.setAttribute("data-theme",t)})()</script>
+</head>
+<body>
+<header class="mbar"><a class="brand" href="../../"><img src="../../logo.svg" alt="" width="64" height="64">Cantus</a><a class="crumb" href="index.html">Manual</a><a class="back" href="../../">Volver al sitio</a></header>
+<main>
+<h1 id="la-afinación-de-la-canción">La afinación de la canción</h1>
+<p><em>Cantus 0.1.0-beta.18 · <a href="../en/tuning.html">Read in English</a> · volver al <a href="index.html">manual</a></em></p>
+<p>Toda canción empieza en temperamento igual con el A4 a 440 Hz, lo predeterminado de toda canción. Cuando una obra pide otra afinación —un diapasón barroco, un temperamento histórico, la entonación justa, una escala Scala de 31 notas o la afinación que dirige otro programa— la pones una vez para la canción, y <strong>todos los instrumentos afinados de Cantus la tocan</strong>: Chorda, Exemplar y los instrumentos muestreados, los sintetizadores, Fides, Gravis, Organum; los efectos con altura (Tonus, Saltus, la tónica de Nitor, Loquax) la siguen; los plug-ins alojados la reciben como afinación por nota donde pueden. Una pista puede seguirla, ignorarla o tener la suya.</p>
+<p>Las notas se nombran con letras, como la tonalidad de la canción y el piano roll: C, D, E, F, G, A, B (Do, Re, Mi, Fa, Sol, La, Si), con <code>#</code> y <code>b</code> para los sostenidos y bemoles; A4 es el La central (MIDI 69).</p>
+<p><strong>Ábrela</strong> con <em>Opciones ▸ Afinación…</em> o <strong>Ctrl+Shift+T</strong> (⌘⇧T en un Mac; la paleta de comandos la encuentra por &quot;afinación&quot;, &quot;temperamento&quot;, &quot;Scala&quot; o &quot;MTS-ESP&quot;). Una canción con afinación propia lo dice en la barra superior, tras su duración: <em>9 pistas · 64 compases · 2:03 · Werckmeister III en Eb · A415</em> (si la barra se queda corta, primero se va &quot;· A415&quot; y luego el temperamento, enteros). Una canción en la predeterminada no dice nada.</p>
+<p>La ventana se queda delante de la canción: mientras está abierta, las teclas no llegan al proyecto de detrás, salvo <strong>Ctrl+Z</strong> / <strong>Ctrl+Y</strong> (cada cambio en ella es un paso del historial) y su propio atajo, que la cierra; <strong>Esc</strong> también la cierra. Abrir otra canción la cierra. En una pantalla estrecha (o al 200 % en una pequeña) el círculo y los grados pasan debajo de los controles.</p>
+<h2 id="el-sistema">El sistema</h2>
+<ul>
+<li><strong>Igual</strong> — doce pasos iguales por octava.</li>
+<li><strong>Temperamento</strong> — una afinación histórica o justa, elegida de la lista: pitagórica, mesotónica de un cuarto y de un sexto de coma, Werckmeister III y IV, Kirnberger II y III, Vallotti, Young II (1799), Kellner, Neidhardt III &quot;große Stadt&quot; (1724), Bach (Lehman), entonación justa mayor y menor, y una afinación &quot;barbershop&quot; de límite 7. <strong>Tónica</strong> la gira para que su tonalidad más pura quede donde tocas (‹ › la mueve un semitono). <strong>Seguir la tonalidad de la canción</strong> la gira a la tonalidad de la canción cada vez que esta cambia (la tónica aparece entonces atenuada: la pone la canción); pon antes la tonalidad en la barra superior. Siempre puedes desmarcarla.</li>
+<li><strong>Scala</strong> — una escala leída de un archivo <code>.scl</code> (y su mapa de teclado <code>.kbm</code>, si lo tiene), con cualquier número de notas y cualquier periodo: 31-EDO, Bohlen–Pierce, el slendro de un gamelán. La fila <strong>Mapa de teclado</strong> abre una lista: sin mapa (el grado 0 en el C central, la tecla 60, en el C4 del temperamento igual al A4 elegido — donde Scala y Surge XT ponen una escala sin mapa) o importar un <code>.kbm</code>. La altura de referencia propia de un archivo <code>.ascl</code> de Ableton (<code>@ABL REFERENCE_PITCH</code>) es su mapa.</li>
+<li><strong>MTS-ESP</strong> — la afinación que dirige otro programa (más abajo).</li>
+</ul>
+<p>Un mapa de teclado pertenece a una escala: al pasar a <em>Igual</em> o a <em>Temperamento</em> se quita.</p>
+<h2 id="la-altura">La altura</h2>
+<p><strong>A4</strong> es la nota desde la que se afinan las demás: suena a esta frecuencia sea cual sea el temperamento, y las demás se mueven con él. Los <strong>preajustes</strong> son las alturas que piden los músicos: 415 (barroco), 430 (clásico), 432, 440 (de concierto), 442 y 443 (muchas orquestas). ‹ › lo mueve 1 Hz; un clic en el valor te deja escribir otro (442,5, por ejemplo) y Enter lo pone.</p>
+<p>Un <strong>mapa de teclado</strong> nombra su propia referencia —&quot;la tecla 69 es 442 Hz&quot;—, así que con uno la fila se llama <strong>Diapasón</strong>: 440 toca el mapa tal como está escrito, y cualquier otra altura sube o baja el mapa entero.</p>
+<h2 id="el-círculo-de-quintas-y-los-grados">El círculo de quintas y los grados</h2>
+<p>El lado derecho muestra lo que oirás antes de oírlo. El <strong>círculo de quintas</strong> recorre C, G, D, A … F: cada arco del <strong>anillo exterior</strong> es la quinta de su nota a la siguiente, cada arco del <strong>anillo interior</strong> la tercera mayor sobre su nota, coloreados por <strong>lo rápido que baten</strong> en el C central: un intervalo puro no bate (el color bajo de los medidores), uno que bate rápido lleva su color de saturación. Así comparan los afinadores los temperamentos: en el temperamento igual cada quinta bate algo menos de una vez por segundo y cada tercera unas diez; en Werckmeister III las tonalidades cercanas a C tienen terceras tranquilas y las lejanas más ásperas; en el mesotónico las terceras son puras y una quinta aúlla (el lobo). Deja el puntero sobre una nota para leer su quinta y su tercera en batidos por segundo y su quinta en cents respecto a la pura; las notas se escriben por intervalo (la tercera de E es G#, no Ab). El centro nombra la tónica a la que está girada la afinación, y su A4.</p>
+<p>Debajo, <strong>los grados</strong>: los cents de cada nota sobre C, sus cents <strong>desde el temperamento igual</strong> (en el A4 elegido: A marca 0) y los batidos de su quinta y su tercera (en blanco para una tecla que un mapa deja sin asignar). Una escala que no es de doce por octava muestra sus grados como los escribió su archivo (una razón como razón: &quot;2/1&quot;), en cents, y la tecla más cercana de un teclado de doce notas con su distancia (&quot;C +38.71&quot;: el grado 0 es C).</p>
+<h2 id="archivos-scala">Archivos Scala</h2>
+<p><strong>Importar .scl / .kbm…</strong> lee una escala y su mapa de teclado, elegido con ella o junto a ella con el mismo nombre. La canción guarda la <strong>escala</strong>, no el archivo: envía la canción a alguien y la afinación viaja con ella. Un archivo que el formato Scala no admite se rechaza con el motivo, en tu idioma (&quot;No se leyó: dice 17 alturas pero tiene 16.&quot;), y nada cambia. Un <code>.kbm</code> solo mapea lo que ya suena: el temperamento igual o un temperamento pasan a ser sus doce notas como escala Scala, con ese mapa. <strong>Exportar…</strong> escribe la afinación como <code>.scl</code> (un temperamento o el igual como sus doce notas en cents) y, siempre que el <code>.scl</code> solo sonaría en otra altura — un mapa de teclado, un A4 que no es 440, un temperamento (su A está en el A4, así que su C no es el del temperamento igual) —, el <code>.kbm</code> a su lado, para que los dos archivos suenen igual en Surge XT, Pianoteq, el editor de un sintetizador o Scala, y se lean de vuelta aquí a la centésima de cent. Un archivo guardado por el Bloc de notas con marca de orden de bytes se lee como cualquier otro.</p>
+<h2 id="la-afinación-en-otros-archivos">La afinación en otros archivos</h2>
+<ul>
+<li><strong>MIDI</strong> (<em>Exportar MIDI…</em>): <strong>Escribir la afinación</strong> pone la afinación de cada pista afinada a su inicio como mensajes del MIDI Tuning Standard — un volcado de afinación, y el mensaje de escala/octava (una afinación de doce notas a menos de un semitono del temperamento igual) o el programa de afinación del volcado elegido en sus canales — para los sintetizadores que los leen. Está apagado salvo que lo enciendas: el archivo queda entonces como antes.</li>
+<li><strong>MusicXML</strong> escribe la articulación de cada nota como la marca el formato — staccato, spiccato, tenuto (sostenido), el pizzicato de la nota, un trémolo, un arco arriba o abajo — y las lee de vuelta; una nota legato no tiene marca propia allí (MusicXML dice el legato con una ligadura de expresión).</li>
+<li><strong>DAWproject</strong> no tiene afinación ni articulación: su informe de exportación dice qué afinaciones de la canción y de las pistas y cuántas articulaciones de notas deja atrás.</li>
+</ul>
+<h2 id="mts-esp-seguir-a-otro-programa-y-dirigirlos">MTS-ESP: seguir a otro programa y dirigirlos</h2>
+<p>MTS-ESP (de ODDSound) es como viaja la afinación entre programas y plug-ins en un equipo. Cantus lo usa cuando está instalado —lo instalan el <strong>MTS-ESP Mini</strong> gratuito de ODDSound, <strong>Surge XT</strong> o <strong>Pianoteq</strong>; Cantus no lo incluye—. Sin él, la opción MTS-ESP aparece atenuada y la ventana dice por qué.</p>
+<ul>
+<li><strong>Seguir</strong>: elige <em>MTS-ESP</em> como sistema y cada instrumento de la canción toca la tabla que publica el programa maestro, en vivo (una exportación toma la tabla que encuentra al empezar). Sin maestro, toca el temperamento igual en el A4. Si Cantus era el maestro, deja de serlo al elegirlo: no puede seguir y dirigir a la vez.</li>
+<li><strong>Dirigir</strong>: <strong>Ser el maestro de MTS-ESP</strong> publica la afinación de la canción, y la vuelve a publicar cada vez que la cambia: Surge XT, Vital, Pianoteq y cualquier otro plug-in de MTS-ESP —dentro de Cantus o en otro programa— tocan en la afinación de la canción. Solo un programa puede dirigir a la vez: mientras otro lo hace, Cantus lo dice y lo deja estar. Si ese programa se cerró o falló y dejó su lugar ocupado, <strong>Reiniciar MTS-ESP</strong> lo libera (también desconecta a un maestro que siga en marcha). Encendido, siempre se puede apagar.</li>
+</ul>
+<h2 id="la-afinación-propia-de-una-pista">La afinación propia de una pista</h2>
+<p>En el inspector de una pista, <strong>Afinación</strong> dice lo que toca y abre una lista:</p>
+<ul>
+<li><strong>Sigue al proyecto</strong> — lo predeterminado.</li>
+<li><strong>Temperamento igual</strong> — esta pista ignora la afinación de la canción: un bus de batería, un bucle muestreado, un bajo que quiere llano.</li>
+<li><strong>La suya…</strong> — abre la misma ventana para esta pista: todo lo de arriba, solo para ella. <em>Seguir al proyecto</em>, en su pie, se la devuelve.</li>
+</ul>
+<h2 id="la-escucha">La escucha</h2>
+<p><strong>Tocar una cadencia en …</strong> toca I–IV–V–I (i–iv–V–i en una canción menor) en la tónica de la afinación: en la pista que edita la ventana; para la afinación del proyecto, en la pista seleccionada si sigue al proyecto, o si no en la primera pista de instrumento que lo sigue (una pista con afinación propia tocaría la suya; si ninguna lo sigue, la ventana lo dice). Así oyes el color del temperamento antes que la canción. Una escala que no es de doce notas por octava no tiene cadencia: tócala desde el teclado.</p>
+<h2 id="chorda-una-afinación-propia-desde-dentro-de-chorda">Chorda: una afinación propia, desde dentro de Chorda</h2>
+<p>Chorda puede tocar en una afinación propia mientras el resto de la canción sigue como está. Su vista <em>Editar</em> tiene una tarjeta <strong>Temperamento</strong>:</p>
+<ul>
+<li><strong>Suena en</strong>: <em>La del proyecto</em> (lo predeterminado) o <em>La suya</em>.</li>
+<li><strong>Afinación</strong>: los preajustes, en grupos — <em>Igual</em> (De concierto, octavas estiradas; De estudio, ajustada; Brillante, estiramiento amplio), <em>Históricas</em> y <em>Entonación justa</em> (cada una en la <strong>Tónica</strong> de abajo: Werckmeister III en E, mesotónica en D …), <em>Carácter</em> (Honky-tonk, Vertical de salón antiguo, De cantina, Un poco desafinado, Barroca A415, Verdi A432) y <em>Tus afinaciones</em>. Elegir una da a Chorda su afinación propia y ajusta el estiramiento y los unísonos que necesita, en un solo paso del historial (<strong>Ctrl+Z</strong> lo devuelve todo).</li>
+<li><strong>Tónica</strong>: dónde se asienta una afinación histórica o justa (‹ › un semitono); cada pista de Chorda recuerda la suya. Cuando sigue un temperamento del proyecto, muestra la tónica en que suena, atenuada: la pone el proyecto.</li>
+<li><em>Guardar como mía</em> guarda la afinación actual como un archivo Scala tuyo (en la carpeta <code>Tuning</code> de los datos), que aparece en <em>Tus afinaciones</em>; <em>Importar .scl</em> y <em>Exportar .scl</em> leen y escriben <code>.scl</code> / <code>.kbm</code>.</li>
+<li><strong>Cadencia</strong>: óyela antes de tocar.</li>
+<li>El <strong>círculo de quintas</strong> y las <strong>terceras mayores más puras y más ásperas</strong> (las más ásperas primero) dicen qué tonalidades suenan tranquilas y cuáles ásperas; en el temperamento igual las doce miden lo mismo, y la tarjeta lo dice.</li>
+</ul>
+<p>El <strong>A4</strong> sigue una regla, para que nada antiguo cambie: mientras la pista no toca ninguna afinación, la perilla A4 de Chorda es la altura, como en toda canción anterior; cuando toca la del proyecto, la perilla muestra el A4 del proyecto, atenuado (&quot;la del proyecto&quot;); con una afinación propia, ajusta el A4 de esa afinación (‹ ›, o un clic para escribirlo). La línea bajo el estiramiento dice qué afinación toca el piano; un clic en ella abre <em>Opciones ▸ Afinación…</em>. El <strong>estiramiento</strong>, la <strong>rigidez</strong> y los <strong>unísonos</strong> de Chorda siguen siendo suyos.</p>
+<h2 id="conviene-saber">Conviene saber</h2>
+<ul>
+<li>Un mapa de teclado puede dejar teclas sin asignar: no suenan, como en Scala.</li>
+<li>Organum (una rueda sirve a varias teclas) y Lamina (teclas plegadas por octavas) siguen la clase de altura de una escala que no es de doce por octava.</li>
+<li>Pulsus y Tympanum no tienen altura: la afinación no los toca.</li>
+</ul>
+</main>
+</body>
+</html>

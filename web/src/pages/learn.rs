@@ -289,6 +289,24 @@ pub const GROUPS: &[Group] = &[
                 ),
                 "fides.html",
             ),
+            top(
+                (
+                    "Arcus, the bowed string: cello and double bass",
+                    "Arcus, la cuerda frotada: violonchelo y contrabajo",
+                ),
+                "arcus.html",
+            ),
+            top(
+                (
+                    "Grooves: the drum library, and your own",
+                    "Grooves: la biblioteca de batería, y los tuyos",
+                ),
+                "grooves.html",
+            ),
+            top(
+                ("The song's tuning", "La afinación de la canción"),
+                "tuning.html",
+            ),
             m(
                 (
                     "Sounds: the browser and sound packs",

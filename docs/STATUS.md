@@ -13,15 +13,24 @@ Round 49 is on master (from `r49/integration`, worktree `C:\projects\daw-r49\int
 merged. The account is `docs/round49/integration.md`; the builders' reports and pictures are
 beside it. The prompt is `docs/next-session.md`.
 
-1. **Before the next release:**
-   - `cargo audit` on GitHub (*Supply chain*) has been red since 2026-12-13 at the latest: three
-     advisories, `heapless` 0.8.0 (RUSTSEC-2026-0574 and -0581, through `flacenc`; fixed in 0.9.4)
-     and `rustix` 1.1.4 (RUSTSEC-2026-0486; fixed in 1.1.6).
-   - Linux's one job takes 293 to 296 of the 360 minutes: split it, as macOS's was
-     (`docs/RELEASING.md`, "How the suite runs").
-   - The site's manual (`web/assets/manual`) is round 41's: it lacks Arcus, the grooves and the
-     tuning, and what changed since. `web/build-manual.ps1`, then their entries in
-     `web/src/pages/learn.rs` (a test asks for them).
+1. **Before the next release** (done at round 50's start, in `r50/integration`, not on master yet):
+   - `cargo audit` (*Supply chain*) was red for `serde_json` 1.0.151, not for `heapless` and
+     `rustix` as written here before: three vulnerabilities of 2026-12-06 (RUSTSEC-2026-0649,
+     -0650, -0659; fixed in 1.0.157). Cantus does not enable `raw_value`, which two of them
+     need, nor read JSON into a map with boolean keys, which the third does. `serde_json` is
+     1.0.157 and `rustix` 1.1.6 now, and the yanked crates (`serde` 1.0.229 among them) are
+     updated.
+   - **Still a warning, not a failure:** `heapless` 0.8.0 through `flacenc` 0.5.1, the newest
+     there is, which asks for `^0.8`. Nine *unsound* notices, in `Deque`, `IndexMap`, the
+     sorted list and the like; `flacenc` uses only `heapless::Vec`. Watch for a `flacenc`
+     on 0.9.4.
+   - Linux's job is split in two, as macOS's: `linux-test` (the suite, 194 minutes in beta.24)
+     and `linux` (the files, about 95). No GitHub run has tried it yet: the next rehearsal does.
+   - The site's manual is the current one, with Arcus, the grooves and the tuning on `/learn`.
+     `web/build-manual.ps1` finds a `target` outside the repository and no longer deletes the
+     old copy before it has a new one.
+   - Master's `site.yml` (since `badf3d594`) broke the xtask test
+     `no_workflow_check_is_a_negated_command`: rewritten.
 2. **Round 50, to choose with him:** MIDI from one track to another (BACKLOG §6p.2, design first),
    the first step of a conductor's score (§6p.1), and the orchestra's instrument, which waits for
    his listening of the saxophone kit (`F:\projects\cantus-work\listen\winds-w0\calibration-kit\`,

@@ -246,7 +246,10 @@ not passed on its exact code**, and **nobody waits longer than the work needs**.
    **macOS, since round 49:** its one job took 338 of the 360 minutes in beta.23's tagged
    run, so its suite is `macos-test` and its disk image and plug-ins are `macos`, run at
    once, and `publish` needs both (the same test holds it). In beta.24 they took 235 and 155
-   minutes. Linux's one job took 296: it is next.
+   minutes.
+   **Linux, since round 50:** its one job took 292 minutes in beta.24's tagged run (the suite
+   194, the files about 95), so its suite is `linux-test` and its AppImage and plug-ins are
+   `linux`, both on Ubuntu 22.04, run at once; `publish` needs both (the same test).
    **No Mac free:** GitHub cancels a job that waits 15 minutes for a machine ("not acquired by
    Runner of type hosted"). It is not Cantus's failure: once the run has ended, or been
    cancelled, *Re-run failed jobs* on the same tag keeps what already passed (beta.24).

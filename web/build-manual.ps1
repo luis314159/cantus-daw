@@ -1,10 +1,16 @@
 # Builds the manual's HTML (xtask manual) and dresses it as the site: web/assets/manual/{en,es}.
-# Run from anywhere; needs cargo. The output is generated, so it is not committed.
+# Run from anywhere; needs cargo. The output is committed (site.yml does not build it): run this
+# when docs/manual changes, and give a new page its entry in src/pages/learn.rs.
 $ErrorActionPreference = "Stop"
 $repo = Resolve-Path "$PSScriptRoot\.."
 Push-Location $repo
 try { cargo run -q -p xtask -- manual } finally { Pop-Location }
-$src = Join-Path $repo "target\manual"
+if ($LASTEXITCODE) { throw "xtask manual failed" }
+# Where cargo builds: one target folder per worktree, often outside it (docs/DEVELOPING.md §4).
+$target = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { Join-Path $repo "target" }
+$src = Join-Path $target "manual"
+# Before the old copy is deleted: without this, a build elsewhere left the site with no manual.
+if (-not (Test-Path "$src\en\index.html")) { throw "no manual in $src" }
 $out = Join-Path $PSScriptRoot "assets\manual"
 if (Test-Path $out) { Get-ChildItem $out -Recurse | Remove-Item -Recurse -Force }
 New-Item -ItemType Directory -Force $out | Out-Null
