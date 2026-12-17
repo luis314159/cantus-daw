@@ -23,6 +23,7 @@ pub mod audio_notice;
 pub mod audio_parts;
 pub mod audio_popover;
 pub mod audio_popover_lists;
+pub mod audio_recover; // r50:desk — an interface that stops (ADR 0192)
 pub mod audio_routing;
 pub mod audio_setup;
 pub mod auto_curve;

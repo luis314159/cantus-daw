@@ -101,6 +101,7 @@ pub(super) enum Part {
     Peak,
     Mute,
     Solo,
+    Monitor, // r50:desk
     Pan,
     Fader,
     Phase,
@@ -130,6 +131,8 @@ pub enum Control {
     Meter,
     Mute,
     Solo,
+    /// r50:desk — the headphones, where a track with an audio input feeds the strip.
+    Monitor,
     Pan,
     Fader,
     Phase,
@@ -161,6 +164,7 @@ impl Control {
             Control::Meter => Part::Meter,
             Control::Mute => Part::Mute,
             Control::Solo => Part::Solo,
+            Control::Monitor => Part::Monitor,
             Control::Pan => Part::Pan,
             Control::Fader => Part::Fader,
             Control::Phase => Part::Phase,

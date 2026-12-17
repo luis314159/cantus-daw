@@ -196,8 +196,16 @@ download page, ASIO4ALL's page and the makers' driver pages; after installing a 
 click *Rescan drivers*. Cantus never installs drivers by itself.
 
 Plugging an interface in offers to switch to it; unplugging one offers your computer's
-audio, and Cantus goes back to it when it returns. If a driver stops responding, Cantus
-restarts the audio once by itself. You cannot change the device while recording.
+audio, and Cantus goes back to it when it returns. You cannot change the device while
+recording.
+
+**If the interface stops responding**, Cantus brings it back by itself: it first saves the take
+being recorded, then opens the interface again; if that is not enough it tries a longer buffer,
+the device's own rate and its other driver. A card says what it is trying, and the way that works
+is remembered for that interface. If none works, the card says whether the system gets no sound
+from it either and what to check, with *Try again*, *Use the speakers* and *Copy report* (the
+audio equipment and its errors, nothing of your song); Cantus opens it by itself as soon as it
+answers.
 
 ## 3. The workspace
 
@@ -434,7 +442,8 @@ hide it, drag it by its grip to move it, *Reset* for the default. Your order is 
 3. **Choose its input**: the input chip on the header (*In 1*, *In 1-2*…; shown when the
    track row is tall enough), the inspector's *Recording* section, or the track's menu.
 4. **Monitoring**: the speaker key on the header cycles *Off*, *Auto* (you hear the input
-   while the track is armed — the default) and *On*. The inspector also has *Trim*
+   while the track is armed — the default) and *On*; the headphones beside M and S on its mixer
+   strip do the same (a right click names them). The inspector also has *Trim*
    (−24 to +24 dB before recording).
 5. Press **`R`** (or the record key). Every armed track records; press `R` or `Space` to
    stop. The whole pass is one undo step.
@@ -1775,8 +1784,8 @@ Each track feeds a **strip** of the mixer (`F9`); strips feed the **master** at 
 or another strip (a bus). A strip reads from top to bottom in the order the signal takes:
 its **head** (the number over the name, the track's icon, the arm dot), the **inserts** (a
 dot and the unit's kind for each; the first free row a faint `+`), its own **EQ curve**,
-polarity and swap, **pan** (and the width knob), **M | S** as one pill, the **fader** with
-its meter beside it and its level under it, the **sends** as small knobs, and the
+polarity and swap, **pan** (and the width knob), **M | S** as one pill (and *Monitor*'s headphones
+where a track with an audio input plays), the **fader** with its meter beside it and its level under it, the **sends** as small knobs, and the
 **output** ("Master" quietly, or "→ Drum bus"). Nothing reads "−∞" at rest; there is no
 label column. Three widths — **Compact**, **Wide** and **Large** (the unit's name on each
 insert, the send levels in dB, the EQ bands as dots on the curve, the master's short-term

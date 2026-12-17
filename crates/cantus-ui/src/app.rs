@@ -1342,9 +1342,7 @@ impl CantusApp {
         // holds through WASAPI — opening the new engine first left it silent.
         // The loaded samples outlive the device (ADR 0050 §7): a new device does not decode
         // an instrument again.
-        let samples = std::mem::take(&mut self.engine.samples);
-        self.engine = EngineHandle::dummy();
-        self.engine.samples = samples;
+        drop(self.close_engine());
         match EngineHandle::start(&self.settings.audio.to_config()) {
             Ok(engine) => self.adopt_engine(engine),
             Err(e) => {
@@ -1353,6 +1351,18 @@ impl CantusApp {
             }
         }
         self.store_settings();
+    }
+
+    /// r50:desk — the engine taken out to be closed (here, or off this thread when its
+    /// driver may block: `audio_setup::recover_run`): none plays until one is adopted; the
+    /// samples and the playhead stay.
+    pub(crate) fn close_engine(&mut self) -> EngineHandle {
+        let at = self.engine.position();
+        let samples = std::mem::take(&mut self.engine.samples);
+        let closed = std::mem::replace(&mut self.engine, EngineHandle::dummy());
+        self.engine.samples = samples;
+        self.engine.seek(at);
+        closed
     }
 
     /// An engine just opened in place of the one closed (`restart_audio`'s, or a test's

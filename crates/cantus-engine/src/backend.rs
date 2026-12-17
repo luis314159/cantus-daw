@@ -442,6 +442,13 @@ impl EngineHandle {
             opened: Some(opened),
             stream_buffer,
             rate_refused,
+            // r50:desk — what it supports, for a recovery (ADR 0192)
+            own_rate: Some(default.sample_rate()),
+            buffer_range: match default.buffer_size() {
+                cpal::SupportedBufferSize::Range { min, max } => Some((*min, *max)),
+                cpal::SupportedBufferSize::Unknown => None,
+            },
+            pretend: false,
             routing: Some(routing),
         };
         Ok(handle)

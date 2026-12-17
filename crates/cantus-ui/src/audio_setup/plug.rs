@@ -14,6 +14,7 @@
 use super::{interfaces, Notice};
 use crate::app::CantusApp;
 use cantus_engine::hotplug::{DeviceList, DeviceWatch};
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 /// How often the watcher lists the devices.
@@ -28,6 +29,8 @@ pub struct Plug {
     pub lost: Option<String>,
     /// The watcher's latest list, held while a deliberate reopen settles.
     pub pending: Option<DeviceList>,
+    /// Every interface listed since the device was opened, those that left too.
+    pub seen: BTreeSet<String>,
     /// The watcher was started (it is not started again after being dropped by a test).
     started: bool,
 }
@@ -46,6 +49,57 @@ impl Plug {
         self.started = true;
         self.watch = Some(w);
     }
+
+    /// The newest list, acted on or not yet.
+    pub fn newest(&self) -> Option<&DeviceList> {
+        self.pending.as_ref().or(self.last.as_ref())
+    }
+
+    /// A device is being opened: what leaves from now on may be it.
+    pub fn opened(&mut self) {
+        self.seen = self
+            .newest()
+            .map(keys)
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+    }
+
+    /// Whether an interface left since the device was opened.
+    pub fn any_left(&self) -> bool {
+        let now = self.newest().map(keys).unwrap_or_default();
+        self.seen
+            .iter()
+            .any(|k| !now.contains(k) && interfaces::kind_of(k) == interfaces::Kind::Interface)
+    }
+}
+
+/// The interface an ASIO driver is for, by the name the system lists it with — plugged in
+/// now, seen since the device was opened, or remembered. `None`: none was ever known (a
+/// driver such as ASIO4ALL).
+pub fn home(app: &CantusApp, driver: &str) -> Option<String> {
+    let fits = |k: &str| k != driver && interfaces::asio_matches(driver, k);
+    let a = &app.audio_setup;
+    let scanned = |by: &dyn Fn(&interfaces::Interface) -> bool| {
+        let all = &a.scan.as_ref()?.interfaces;
+        let i = all.iter().find(|i| i.has_endpoints() && by(i))?;
+        Some(i.key.clone())
+    };
+    let memory = &app.settings.audio_setup;
+    scanned(&|i| i.asio.as_deref() == Some(driver))
+        .or_else(|| scanned(&|i| fits(&i.key)))
+        .or_else(|| keys(a.plug.newest()?).into_iter().find(|k| fits(k)))
+        .or_else(|| a.plug.seen.iter().find(|k| fits(k)).cloned())
+        .or_else(|| memory.last.clone().filter(|k| fits(k)))
+        .or_else(|| memory.profiles.keys().find(|k| fits(k)).cloned())
+}
+
+/// The interface in use is gone: the session goes on, and it is waited for.
+pub fn lose(app: &mut CantusApp, key: &str) {
+    super::recover_run::end(app); // r50:desk — unplugged: it is waited for, not tried
+    app.audio_setup.plug.lost = Some(key.to_string());
+    app.audio_setup.notice(Notice::Lost(key.to_string()));
+    app.set_error(crate::i18n::tf("devices.notice.lost", &[("name", &key)]));
 }
 
 /// The interfaces (by key) a device list holds.
@@ -81,6 +135,7 @@ pub fn poll(app: &mut CantusApp) {
 pub fn devices_changed(app: &mut CantusApp, list: DeviceList) {
     let before = app.audio_setup.plug.last.replace(list.clone());
     let now_keys = keys(&list);
+    app.audio_setup.plug.seen.extend(now_keys.iter().cloned());
     // The first list only sets the baseline — unless the interface remembered last is
     // missing from it, which is the same as losing it.
     let before_keys = before
@@ -88,12 +143,19 @@ pub fn devices_changed(app: &mut CantusApp, list: DeviceList) {
         .map(keys)
         .unwrap_or_else(|| now_keys.clone());
     let current = super::current_key(app);
-    // Rescan so the popover and the setup show what is there now.
+    super::recover_run::devices_changed(app); // r50:desk — a silent one may answer now
+                                              // Rescan so the popover and the setup show what is there now.
     app.audio_setup.request_scan();
 
     if let Some(lost) = app.audio_setup.plug.lost.clone() {
+        // Lost by its ASIO driver's name, when its own was never known.
+        let back = |k: &&String| **k == lost || interfaces::asio_matches(&lost, k);
+        let by_driver = app.settings.audio.device.as_deref() == Some(lost.as_str());
         if now_keys.contains(&lost) {
             super::reconnect(app, &lost);
+            return;
+        } else if let Some(k) = now_keys.iter().find(back).filter(|_| by_driver) {
+            super::reconnect(app, k);
             return;
         }
     }
@@ -103,14 +165,12 @@ pub fn devices_changed(app: &mut CantusApp, list: DeviceList) {
             .scan
             .as_ref()
             .and_then(|s| s.interface(cur))
-            .is_none_or(|i| !i.outputs.is_empty() || !i.inputs.is_empty());
+            .is_none_or(|i| i.has_endpoints());
         // An ASIO-only driver has no endpoint to watch; only interfaces with endpoints
         // can be seen leaving.
         if wasapi_key && before_keys.iter().any(|k| k == cur) && !now_keys.iter().any(|k| k == cur)
         {
-            app.audio_setup.plug.lost = Some(cur.to_string());
-            app.audio_setup.notice(Notice::Lost(cur.to_string()));
-            app.set_error(crate::i18n::tf("devices.notice.lost", &[("name", &cur)]));
+            lose(app, cur);
             return;
         }
     }

@@ -1,0 +1,12 @@
+# Area: Monitor on the mixer strip (round 50). Twin of strip_monitor.es.txt.
+# The modes' names are the inspector's (rec.monitor.off, .auto, .on).
+cmd.set_strip_monitor = Set monitoring
+strip_monitor.tip = Monitor: {mode} — click for Off, Auto, On; right-click for the menu
+strip_monitor.tip_mixed = Monitor differs between its tracks ({each}) — click to set them all to Auto
+strip_monitor.of = Monitoring of {name}
+strip_monitor.of_mixed = Monitoring of {name}: its tracks differ
+strip_monitor.means.off = you never hear yourself through Cantus
+strip_monitor.means.auto = while armed, except over a take
+strip_monitor.means.on = you always hear yourself
+strip_monitor.learn_menu = Learn monitor
+strip_monitor.learn = Monitor

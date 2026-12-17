@@ -605,7 +605,13 @@ impl EngineHandle {
         self.send(EngineMessage::DetachRecorder);
         // A live engine hands the rings back after the last block it wrote: once they are
         // back, everything it recorded is in them (and its marks have arrived, in order).
-        if self.is_live() {
+        // r50:desk — a device that stopped calling back never will (ADR 0192): its pass is
+        // closed at once, with what had arrived.
+        let silent = matches!(
+            self.device_state(),
+            crate::DeviceState::Stalled | crate::DeviceState::Lost
+        );
+        if self.is_live() && !silent {
             let since = Instant::now();
             while self.rec.pass.as_ref().is_some_and(|p| p.rings_out)
                 && since.elapsed() < DETACH_TIMEOUT

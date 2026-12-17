@@ -13,6 +13,7 @@ pub mod backend;
 pub mod chain_room; // r47:inserts — room for chains of any length (ADR 0181)
 mod clip_env;
 pub mod dance; // r35 contract — what a dancer tells the screen (ADR 0087)
+pub mod device_check; // r50:desk — a recovery's side of the devices (ADR 0192)
 pub mod devices;
 pub mod effects;
 pub mod external_out; // r36:external (ADR 0094): the units' MIDI ports

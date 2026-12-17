@@ -1,0 +1,82 @@
+# ADR 0192 — An interface that stops: Cantus brings it back, and says what to do when it cannot
+
+**Status:** accepted (round 50) · **Date:** 2026-12-16 · **Schema:** none · **Extends:** round 20's audio
+setup (an interface chosen by a person and remembered), ADR 0025 (recording), ADR 0106 (at rest)
+
+## Context
+
+On 2026-12-14 the owner's interface stopped calling back. Windows got no sound from it either; a
+power cycle brought it back. Cantus could say "not responding" and had restarted the device
+once, the same way (round 37's `auto_restart`); then it was the user's to find out whether the song,
+the program, the driver or the cable was at fault. The owner approved the three states of
+`docs/round50/design/audio-stops` on 2026-12-16.
+
+## Decision
+
+1. **A recovery replaces the single restart.** `audio_setup::recover` is a state machine with no
+   device and no clock in it: it is handed what is known, what was heard and the time, and answers
+   with what to do next. `recover_run` carries it out once a frame; `recover_open` opens devices.
+2. **The ways, in this order, each opened once:** the same again; a buffer of 512, or the next the
+   driver takes above the one that stopped; the rate the device itself runs at, when it is not the
+   one in use; the interface's **other driver**. Our audio library opens WASAPI shared and
+   event-driven only, with no exclusive and no polling mode, so "the other mode" of an interface is
+   WASAPI when it was on ASIO and its own ASIO driver when it was on WASAPI.
+3. **Never** another interface, never the system's default in its place (`start_exactly` refuses
+   what `start` falls back from), and never an ASIO driver unless the interface was just seen
+   plugged in: some crash without it. An ASIO driver's name is not its interface's, and a normal
+   session has never listed the devices, so one that ran on ASIO is **looked for first**: the list is
+   asked for and nothing is opened until it arrives. There: it goes on. Gone: it was unplugged, and
+   it is waited for as any interface is, by the name the system gives it (listed since it was opened,
+   or remembered). No list in twelve seconds: its driver is not loaded, and the card says why. Only a
+   driver with nothing to plug in is opened without being seen: a wrapper (ASIO4ALL, FlexASIO), or
+   one that matches no device the system ever listed, while no interface has left since it was opened.
+4. **A way works when the device calls back for two seconds without half a second of silence.**
+   Until then nothing is said to work and the engine is not handed to the program. One that does
+   not is given up at eight seconds, one that does not open at twelve.
+5. **The take comes first.** A recording under way is finished, written and put in the song before
+   the device is closed. The song is not otherwise touched: the engine is replaced under it, at the
+   same playhead.
+6. **The window never waits.** Devices are opened and closed on a thread of their own that lives as
+   long as the program (WASAPI's objects must not outlive their COM apartment). A driver that never
+   returns costs that thread, not the window. An ASIO driver belongs to the thread that loaded it,
+   the interface's, so that one way can still hold the window while it opens, as it does when the
+   user chooses it.
+7. **The way that worked is remembered** in the interface's own profile (`settings.json`), as if
+   it had been chosen by hand. Nothing of it goes into the song.
+8. **Stopped again within a minute, the list goes on** from where it was; after that it is a new
+   stop and starts at the first way.
+9. **When nothing works, the system is asked.** A plain shared stream of silence on the same output,
+   with none of Cantus's engine. The title says "Windows gets no sound from it either" only when
+   that stream was opened and never called back. If the system plays it, that is what it says. On
+   Linux and macOS the system's own layer is named.
+10. **The steps are the ones that apply**: no USB cable for the computer's own audio, no ASIO where
+    none is installed for that interface, the maker's page when its ASIO driver was already tried.
+11. **It keeps listening** — the same plain stream after 15 s, 30 s, 60 s and then every 2 minutes,
+    and at once when the list of devices changes — and opens the interface by itself when it answers.
+12. **The report** (*Copy report*, in English, as bug reports are) holds the version, the system,
+    the audio equipment, the ways tried and their errors. Never the song, a file's name, the user's
+    name or folders: they are taken out of the drivers' own words too.
+13. **The user rules**: ✕ stops it at any moment, and a device changed by hand ends it.
+
+## Consequences
+
+- The card is drawn over the corner and is not modal: the song is edited meanwhile. The audio chip
+  and its popover say the same and offer the same.
+- A device that stops while nothing moves on screen is noticed at the next drawn frame: a program at
+  rest draws none (ADR 0106 is kept). While it plays or records, frames never stop.
+- Finishing a take no longer waits two seconds for a device that is known to be dead.
+- What only a real interface can confirm is in `docs/beta-checklist.md`.
+
+## What the tests hold
+
+- `audio_setup/recover_tests.rs`: the order, nothing twice, the ASIO rule, what steady means, the
+  listening, the cancel — with a made-up clock.
+- `audio_setup/recover_text_tests.rs`: the words of each state, the steps per device and system, and
+  a report made from a hostile set of errors with nothing of the user's in it.
+- `cantus-engine/src/device_check.rs`: the plain stream's verdicts and `start_exactly`.
+- `tests/audio_recover_e2e.rs`: through `CantusApp::assemble`, with the real engine and recorder: a
+  device that stops in the middle of a take, the take on disk before anything is opened, the song
+  otherwise the same, the profile written, the engine that proved itself playing.
+- `tests/audio_setup_flows.rs`: the demo studio's flows — unplugged meanwhile, a device chosen by
+  hand, the speakers; and the ASIO driver whose list of devices comes late with its interface (it is
+  opened), without it (never loaded, waited for), or never (never loaded), and a wrapper's.

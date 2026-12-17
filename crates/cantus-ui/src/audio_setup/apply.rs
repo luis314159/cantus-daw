@@ -2,7 +2,7 @@
 //! setup, the fix buttons and plug-and-play.
 
 use super::problems::Fix;
-use super::{interfaces, latency, names, plug, FirstRun, Live, Notice};
+use super::{interfaces, latency, names, plug, recover, recover_run, FirstRun, Live, Notice};
 use crate::app::CantusApp;
 use crate::i18n::{t, tf};
 use crate::settings::AudioSettings;
@@ -11,6 +11,21 @@ use std::time::{Duration, Instant};
 /// What the engine says now (or the demo's numbers). `peaks` reads the input meters,
 /// which empties them for everyone else this frame: only a view that shows them asks.
 pub fn live(app: &mut CantusApp, peaks: bool) -> Live {
+    // r50:desk — closed while it is brought back (ADR 0192): the device that stopped, not
+    // "no device".
+    if let Some(r) = app.audio_setup.recover.closed() {
+        let f = &r.facts;
+        return Live {
+            live: true,
+            driver: f.driver.clone(),
+            device: f.device.clone(),
+            wanted: f.device.clone(),
+            rate: f.ran_rate as f64,
+            block: f.ran_buffer,
+            state: cantus_engine::DeviceState::Stalled,
+            ..Default::default()
+        };
+    }
     if let Some(d) = &app.audio_setup.demo {
         return d.clone();
     }
@@ -48,6 +63,8 @@ pub fn live(app: &mut CantusApp, peaks: bool) -> Live {
         state,
         asked_buffer: e.requested_buffer().filter(|b| *b != block && block > 0),
         rate_refused: e.rate_refused(),
+        own_rate: e.own_rate(),
+        buffer_range: e.buffer_range(),
         dropouts: e.xruns() + stats.overruns + e.input_dropped(),
         input_error: e.input_error().map(str::to_string),
         open_error: app.audio_error().map(str::to_string),
@@ -57,6 +74,9 @@ pub fn live(app: &mut CantusApp, peaks: bool) -> Live {
 /// The interface in use, by key: the scan's interface the settings point at, or the
 /// running device's adapter when there is no scan yet.
 pub fn current_key(app: &CantusApp) -> Option<String> {
+    if let Some(r) = app.audio_setup.recover.closed() {
+        return Some(r.facts.key.clone()); // r50:desk
+    }
     let device = match &app.audio_setup.demo {
         Some(d) => d.device.clone(),
         None if app.engine.is_live() => app.engine.device_name.clone(),
@@ -67,10 +87,20 @@ pub fn current_key(app: &CantusApp) -> Option<String> {
         .scan
         .as_ref()
         .and_then(|s| interfaces::current(&s.interfaces, &app.settings.audio, &device))
+        .filter(|i| i.has_endpoints())
     {
         return Some(i.key.clone());
     }
-    Some(interfaces::adapter_of(&device)).filter(|k| !k.is_empty())
+    named(app, &app.settings.audio, &device)
+}
+
+/// The interface behind a device no list shows: an ASIO driver's is known by its other name
+/// (r50:desk — with no scan yet, or unplugged); else the name says it.
+fn named(app: &CantusApp, audio: &AudioSettings, device: &str) -> Option<String> {
+    let asio = recover::is_asio(audio.driver.as_deref());
+    asio.then(|| plug::home(app, device))
+        .flatten()
+        .or_else(|| Some(interfaces::adapter_of(device)).filter(|k| !k.is_empty()))
 }
 
 /// The input device of the interface in use, on the system's driver.
@@ -86,6 +116,7 @@ pub fn apply(app: &mut CantusApp, audio: AudioSettings) {
         app.set_error(t("devices.busy_recording"));
         return;
     }
+    recover_run::end(app); // r50:desk — by hand: nothing more is tried
     let mut audio = audio;
     // The offset belongs to the interface: a new interface starts from its own.
     audio.record_offset_frames = audio.record_offset_frames.clamp(-48_000, 48_000);
@@ -93,6 +124,7 @@ pub fn apply(app: &mut CantusApp, audio: AudioSettings) {
     app.audio_setup.dropouts.reset();
     // A deliberate reopen: the device watcher's news waits a moment (plug::poll).
     app.audio_setup.reopened = Some(Instant::now());
+    app.audio_setup.plug.opened(); // r50:desk
     if app.audio_setup.offline {
         app.audio_setup.applied.push(audio.clone());
         app.store_settings();
@@ -122,11 +154,12 @@ fn key_for(app: &CantusApp, audio: &AudioSettings) -> Option<String> {
         .scan
         .as_ref()
         .and_then(|s| interfaces::current(&s.interfaces, audio, &running))
+        .filter(|i| i.has_endpoints())
     {
         return Some(i.key.clone());
     }
     let device = audio.device.clone().unwrap_or(running);
-    Some(interfaces::adapter_of(&device)).filter(|k| !k.is_empty())
+    named(app, audio, &device)
 }
 
 /// Switch to an interface: its remembered settings, or the suggestion for it.
@@ -168,6 +201,17 @@ pub fn reconnect(app: &mut CantusApp, key: &str) {
 
 /// Apply a problem's fix.
 pub fn fix(app: &mut CantusApp, f: &Fix) {
+    // r50:desk — a device that stopped is brought back off this thread, way by way; and
+    // "this computer's audio" is never the interface that stopped, default or not.
+    if recover_run::stopped(app) {
+        match f {
+            Fix::RestartAudio => return recover_run::try_again(app),
+            Fix::UseDefault if recover_run::speakers(app).is_some() => {
+                return recover_run::use_speakers(app)
+            }
+            _ => {}
+        }
+    }
     let mut a = app.settings.audio.clone();
     match f {
         Fix::RestartAudio => {}
@@ -279,8 +323,10 @@ pub fn tick(app: &mut CantusApp) {
         }
     };
     app.audio_setup.dropouts.update(total, now);
-    auto_restart(app, now);
-    if lost && app.audio_setup.plug.lost.is_none() {
+    recover_run::tick(app); // r50:desk
+                            // Not one that just began to be brought back: `lost` was read before that.
+    let closed = app.audio_setup.recover.closed().is_some();
+    if lost && !closed && app.audio_setup.plug.lost.is_none() {
         if let Some(k) = current_key(app) {
             app.audio_setup.plug.lost = Some(k.clone());
             app.audio_setup.notice(Notice::Lost(k));
@@ -297,33 +343,6 @@ pub fn tick(app: &mut CantusApp) {
         app.audio_setup.names_for = app.engine.device_name.clone();
         apply_routing(app);
     }
-}
-
-/// A driver that stopped responding, or asked to be reset, while its device is still
-/// there: restart the audio once by itself (what a musician would click), and say so. If
-/// it happens again soon after, the problem stays on screen with its *Restart audio*
-/// button instead — a driver that keeps stopping needs a person to look (round 21).
-fn auto_restart(app: &mut CantusApp, now: Instant) {
-    use cantus_engine::DeviceState as S;
-    let state = match &app.audio_setup.demo {
-        Some(d) => d.device_state(),
-        None => app.engine.device_state(),
-    };
-    if !matches!(state, S::Stalled | S::RestartRequested) || app.is_recording() {
-        return;
-    }
-    if app
-        .audio_setup
-        .auto_restart
-        .is_some_and(|t| now.saturating_duration_since(t) < super::AUTO_RESTART_AGAIN)
-    {
-        return;
-    }
-    app.audio_setup.auto_restart = Some(now);
-    log::warn!("audio: the driver {state:?}; restarting the audio once");
-    let audio = app.settings.audio.clone();
-    apply(app, audio);
-    app.set_status(t("devices.auto_restarted"));
 }
 
 /// Put the interface's channel names where the input menus read them.

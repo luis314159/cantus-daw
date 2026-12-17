@@ -15,6 +15,9 @@ use crate::kit::{with_brush, Style};
 use cantus_content::credits::Courtesy;
 use egui::{Align2, Color32, Id, Pos2, Rect, Sense, Ui, Vec2};
 
+#[path = "about_community.rs"]
+pub mod community; // r50:desk
+
 const SIZE: Vec2 = Vec2::new(580.0, 700.0);
 /// The logo's side in the hero, in points at 100 %.
 const LOGO: f32 = 96.0;
@@ -35,6 +38,8 @@ pub enum Link {
     Doc(Doc),
     /// *Credits*: the window scrolls to its credits (handled inside; reported for tests).
     Credits,
+    /// r50:desk — somebody's GitHub page, by their name there.
+    Profile(&'static str),
 }
 
 /// The memory flag that asks the next frames to scroll to the credits: how many frames
@@ -101,8 +106,12 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) -> Option<Link> {
 
 /// The window in the application: what is clicked opens in the browser.
 pub fn frame(app: &mut CantusApp, ctx: &egui::Context) {
-    if let Some(Link::Doc(d)) = show(app, ctx) {
-        docs::open(d);
+    match show(app, ctx) {
+        Some(Link::Doc(d)) => docs::open(d),
+        Some(Link::Profile(who)) => {
+            crate::audio_setup::drivers::open_url(&docs::profile(who)); // r50:desk
+        }
+        Some(Link::Credits) | None => {}
     }
 }
 
@@ -244,6 +253,9 @@ fn page(app: &mut CantusApp, ui: &mut Ui) -> Option<Link> {
     });
     para(ui, &t("about.beta"), Role::Label, s.t.text_dim);
 
+    if let Some(l) = community::band(ui, community::SHIPPED) {
+        clicked = Some(l); // r50:desk
+    }
     credits(app, ui, &s);
     clicked
 }
