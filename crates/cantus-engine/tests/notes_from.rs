@@ -50,7 +50,7 @@ fn phrase(p: &mut Project) -> Clip {
     let mut c = p.make_clip("Phrase", Ticks::ZERO, Ticks::beats(8));
     for k in 0..16i64 {
         let pitch = [48u8, 60, 64, 67, 72, 55, 59][k as usize % 7];
-        let start = Ticks(PPQ as i64 * k / 2 + (k % 3) * 7);
+        let start = Ticks(PPQ * k / 2 + (k % 3) * 7);
         let mut n = p.make_note(start, Ticks::beats(1), pitch, 70 + 3 * k as u8);
         n.release = (k * 7) as u8;
         if k % 2 == 0 {
@@ -334,7 +334,7 @@ fn a_loop_a_seek_and_a_stop_leave_nothing_hanging() {
     let mut p = layered(InstrumentKind::Wavetable);
     p.loop_enabled = true;
     p.loop_region = Some(LoopRegion {
-        start: Ticks(PPQ as i64 / 3),
+        start: Ticks(PPQ / 3),
         end: Ticks::beats(3),
     });
     let play = |p: &Project| {
@@ -705,7 +705,7 @@ fn changing_the_source_lets_go_of_what_was_held() {
     let mut e = Ears::new(&p, &[], false);
     e.rig.engine.play();
     e.rig.run(10_000);
-    let mut changed = vec![p.clone(), p.clone(), p.clone()];
+    let mut changed = [p.clone(), p.clone(), p.clone()];
     changed[0].tracks[0].notes_from = None;
     changed[1].tracks[0].notes_from.as_mut().unwrap().transpose = 7;
     changed[2].tracks[0].notes_from.as_mut().unwrap().tap = NoteTap::Written;

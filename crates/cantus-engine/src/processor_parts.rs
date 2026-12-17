@@ -15,7 +15,9 @@ use cantus_core::InstrumentSpec;
 pub(crate) struct Spares {
     kits: Vec<Box<Pulsus>>,
     chains: Vec<Box<Chain>>,
-    feeds: Vec<Box<crate::graph::feed::Feed>>, // r50:notes
+    /// r50:notes. Boxed as they are in a slot: the audio thread moves the box, never the ring.
+    #[allow(clippy::vec_box)]
+    feeds: Vec<Box<crate::graph::feed::Feed>>,
     /// Tracks of the installed snapshot still waiting for a part.
     short: Needed,
     /// Parts asked for (`EngineEvent::PartsNeed`) and not arrived yet: a shortfall is
