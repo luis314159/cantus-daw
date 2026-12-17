@@ -5,6 +5,7 @@
 
 use super::track_controls::lane_of;
 use super::*;
+use crate::graph::feed::{What, BOTH, PLAYED, WRITTEN}; // r50:notes
 
 // Live MPE (round 33, ADR 0080): a child of this module, so it plays live keys the way it does. // r33:mpe
 #[path = "inst/mpe_live.rs"] // r33:mpe
@@ -218,6 +219,7 @@ impl Processor {
                 s.reset();
             }
         }
+        self.clear_feeds(); // r50:notes
         for slot in 0..MAX_STRIPS {
             if let Some(mut st) = nodes.strip(slot) {
                 for e in &mut st.effects {
@@ -459,9 +461,7 @@ impl Processor {
             0xB0 if ev.data1 == 123 || ev.data1 == 120 => {
                 for t in self.live_targets(track) {
                     if let Some(slot) = t.and_then(|t| self.slot_for(t)) {
-                        if let Some(mut s) = self.nodes.track(slot) {
-                            s.all_notes_off();
-                        }
+                        self.let_go(slot);
                     }
                 }
             }
@@ -474,6 +474,13 @@ impl Processor {
                         if let Some(mut s) = self.nodes.track(slot) {
                             s.expression_live(ev.data1, crate::inst::NoteExpression::Pressure, v);
                         }
+                        // r50:notes
+                        let what = What::Expr {
+                            tag: native_id(ev.data1, LIVE_TAG),
+                            e: crate::inst::NoteExpression::Pressure,
+                            v,
+                        };
+                        self.tell_feed(slot, what);
                     }
                 }
             }
@@ -483,6 +490,7 @@ impl Processor {
                         if let Some(mut s) = self.nodes.track(slot) {
                             s.program(ev.data1 & 0x7F);
                         }
+                        self.tell_feed(slot, What::Program(ev.data1 & 0x7F)); // r50:notes
                     }
                 }
             }
@@ -503,6 +511,7 @@ impl Processor {
                             if let Some(mut s) = self.nodes.track(slot) {
                                 s.controller(c, v);
                             }
+                            self.tell_feed(slot, What::Control(c, v)); // r50:notes
                         }
                     }
                 }
@@ -546,8 +555,10 @@ impl Processor {
         ))
     }
 
-    /// The live track and the tracks echoing it (each once), as a fixed array.
-    fn live_targets(
+    /// The live track and the tracks echoing it (each once), as a fixed array — but for a
+    /// track that takes the notes of another of them (ADR 0191): it hears the keys from that
+    /// one, and would play them twice.
+    pub(super) fn live_targets(
         &self,
         track: TrackId,
     ) -> [Option<TrackId>; crate::messages::MAX_LIVE_ECHO + 1] {
@@ -555,6 +566,14 @@ impl Processor {
         out[0] = Some(track);
         for (o, e) in out[1..].iter_mut().zip(self.live_echo) {
             *o = e.filter(|e| *e != track);
+        }
+        if self.any_follow {
+            let slots = out.map(|t| t.and_then(|t| self.slot_for(t)));
+            for (o, slot) in out.iter_mut().zip(slots) {
+                if slot.is_some_and(|s| self.hears_one_of(s, &slots)) {
+                    *o = None; // r50:notes
+                }
+            }
         }
         out
     }
@@ -564,9 +583,7 @@ impl Processor {
         for old in self.live_echo {
             if let Some(t) = old.filter(|t| !tracks.contains(&Some(*t))) {
                 if let Some(slot) = self.slot_for(t) {
-                    if let Some(mut s) = self.nodes.track(slot) {
-                        s.all_notes_off();
-                    }
+                    self.let_go(slot);
                 }
             }
         }
@@ -583,7 +600,8 @@ impl Processor {
         // with its **own** zone's choice — a key of its zone chooses there and never sounds
         // there; the live track's choice is its own (a technique id means another thing on
         // another track's map).
-        for e in self.live_echo.into_iter().flatten().filter(|e| *e != track) {
+        let targets = self.live_targets(track); // r50:notes — not one another already gives them
+        for e in targets[1..].iter().copied().flatten() {
             if self.live_echo_key(e, pitch, velocity) || chose {
                 continue;
             }
@@ -603,7 +621,9 @@ impl Processor {
             self.live_tech_now = None; // r45:roll-views
             return;
         };
-        self.sound_live(slot, pitch, velocity, release);
+        if targets[0].is_some() {
+            self.sound_live(slot, pitch, velocity, release);
+        }
         self.live_tech_now = None; // r45:roll-views
         if self.recording && self.transport.is_playing() {
             // Where the player heard it: the output lags the engine by its latency.
@@ -620,10 +640,10 @@ impl Processor {
     /// Play or release a live note on one slot, and tell the effects listening to it.
     fn sound_live(&mut self, slot: usize, pitch: u8, velocity: u8, release: u8) {
         // Modulators hearing the track: envelopes open, LFOs retrigger (ADR 0057).
-        self.auto_live_note(slot, velocity > 0);
-        // Through its note effects (ADR 0069): what they sound at once is played and heard
-        // now; an arpeggio's first step plays at the block's first sample, in the track's
-        // pass, once every key of this block is in.
+        self.live_gate(slot, velocity > 0); // r50:notes — and the tracks that take its notes
+                                            // Through its note effects (ADR 0069): what they sound at once is played and heard
+                                            // now; an arpeggio's first step plays at the block's first sample, in the track's
+                                            // pass, once every key of this block is in.
         let tech = if velocity > 0 {
             self.live_tech_now
         } else {
@@ -632,40 +652,50 @@ impl Processor {
         let mut heard = [crate::fx::FxNote::AllOff; 64];
         let mut n_heard = 0usize;
         let mut through = false;
-        if let Some(mut s) = self.nodes.track(slot) {
+        let m = crate::notefx::Msg {
+            on: velocity > 0,
+            pitch,
+            velocity,
+            release,
+            tag: LIVE_TAG,
+            ordinal: 0,
+            live: true,
+            tech,       // r45:roll-views — the live zone's choice (none without one)
+            step: None, // r48:motor
+        };
+        let now = crate::notefx::play::now_live(&self.transport, self.clock);
+        let nodes = self.nodes.clone();
+        let mut ears = self.ears(slot); // r50:notes — the tracks that take its notes
+        if let Some(mut s) = nodes.track(slot) {
             if s.fx_active() {
                 through = true;
-                let now = crate::notefx::play::now_live(&self.transport, self.clock);
-                let m = crate::notefx::Msg {
-                    on: velocity > 0,
-                    pitch,
-                    velocity,
-                    release,
-                    tag: LIVE_TAG,
-                    ordinal: 0,
-                    live: true,
-                    tech,       // r45:roll-views — the live zone's choice (none without one)
-                    step: None, // r48:motor
-                };
+                self.feed_live(&mut ears, now.pos, WRITTEN, &m, 0);
                 let lost = s.fx_play(
                     now,
                     Some((now, m)),
                     |_| false,
                     0,
-                    |m| {
+                    |pos, _, m| {
+                        self.feed_live(&mut ears, pos, PLAYED, m, 0);
                         if n_heard < heard.len() {
                             heard[n_heard] = crate::notefx::play::fx_note(m);
                             n_heard += 1;
                         }
                     },
                 );
-                self.stats.dropped_events += lost;
-            } else if velocity > 0 {
-                s.live_note_on(pitch, velocity, LIVE_TAG, tech); // r45 fix-engine (A-M2)
+                nodes
+                    .dropped
+                    .fetch_add(lost, std::sync::atomic::Ordering::Relaxed);
             } else {
-                s.note_off(pitch, LIVE_TAG, release);
+                if velocity > 0 {
+                    s.live_note_on(pitch, velocity, LIVE_TAG, tech); // r45 fix-engine (A-M2)
+                } else {
+                    s.note_off(pitch, LIVE_TAG, release);
+                }
+                self.feed_live(&mut ears, now.pos, BOTH, &m, 0);
             }
         }
+        drop(ears);
         if self.listened[slot] {
             if through {
                 for note in heard.into_iter().take(n_heard) {

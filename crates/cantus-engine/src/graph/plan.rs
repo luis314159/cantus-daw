@@ -40,6 +40,8 @@ const MAX_INPUTS: usize = MAX_TRACKS + MAX_STRIPS * (1 + MAX_SENDS_PER_STRIP);
 /// Dependencies: the audio inputs, plus a key and a note source per insert, plus a tap's
 /// wait for its source (ADR 0100, r37:drums).
 /// r41:fides-input — and a track's wait for the strip its instrument hears (ADR 0154).
+/// r50:notes — or for the track whose notes it takes (ADR 0191): a tap takes none, so a track
+/// waits for one track at most.
 /// r47:inserts - the room a plan starts with, ten inserts a chain (ADR 0181); a plan for a
 /// song with more keyed or listening inserts grows when it is compiled, off the audio
 /// thread, and one compiled in place has the same routing, so the same room.
@@ -79,8 +81,8 @@ pub struct GraphPlan {
     strips: usize,
     refused_tracks: usize,
     refused_strips: usize,
-    /// Every node in the serial engine's order: the tracks in snapshot order, the strips in
-    /// processing order, the master.
+    /// Every node in the serial engine's order: the tracks in snapshot order (a track that
+    /// takes another's notes after it, ADR 0191), the strips in processing order, the master.
     nodes: Vec<NodeRef>,
     /// The strips in processing order (snapshot indices), each once.
     order: Vec<u16>,
@@ -92,6 +94,10 @@ pub struct GraphPlan {
     /// Each track's key, as the plan honours it (a snapshot strip index; [`NONE`]: none —
     /// no key, or one whose strip cannot run first).
     track_keys: Vec<u16>,
+    /// r50:notes — the track whose notes each track takes, as the plan honours it (a snapshot
+    /// track index; [`NONE`]: none, or one that cannot run first). A follower runs after its
+    /// source (ADR 0191).
+    track_from: Vec<u16>,
     /// Each node's canonical inputs (ADR 0031 §1.3): `inputs[input_start[n]..input_start[n + 1]]`.
     input_start: Vec<u32>,
     inputs: Vec<Input>,
@@ -123,6 +129,10 @@ struct Scratch {
     stamp: Vec<u16>,
     strip_ids: IdMap,
     track_ids: IdMap,
+    /// r50:notes — per track: the track it must run after (its notes' source, a tap's
+    /// instrument), and how many strips of the order it must run after.
+    up: Vec<u16>,
+    after: Vec<u16>,
 }
 
 /// A fixed open-addressing map from an id to an index (first one wins), cleared by
@@ -235,6 +245,11 @@ pub fn topology_key(snap: &Snapshot) -> u64 {
             h.word(0x5EED_0154);
             h.word(k.0);
         }
+        // r50:notes — whose notes it takes (ADR 0191), mixed in only when it takes some.
+        if let Some(f) = t.notes_from {
+            h.word(0x5EED_0191);
+            h.word(f.track.0);
+        }
         // Freezing (ADR 0064): mixed in only when set, so a project without it keys as
         // it always did.
         if t.rest {
@@ -322,6 +337,7 @@ impl GraphPlan {
             track_nodes: Vec::with_capacity(MAX_TRACKS),
             strip_nodes: Vec::with_capacity(MAX_STRIPS),
             track_keys: Vec::with_capacity(MAX_TRACKS),
+            track_from: Vec::with_capacity(MAX_TRACKS),
             input_start: with(MAX_NODES + 1, &[0, 0]),
             inputs: Vec::with_capacity(MAX_INPUTS),
             succ_start: with(MAX_NODES + 1, &[0, 0]),
@@ -341,6 +357,8 @@ impl GraphPlan {
                 stamp: Vec::with_capacity(MAX_NODES),
                 strip_ids: IdMap::new(),
                 track_ids: IdMap::new(),
+                up: Vec::with_capacity(MAX_TRACKS),
+                after: Vec::with_capacity(MAX_TRACKS),
             },
         }
     }
@@ -401,6 +419,16 @@ impl GraphPlan {
     /// strip not processed, resting, or not before every strip the track plays into).
     pub fn track_key(&self, ti: usize) -> Option<u16> {
         self.track_keys.get(ti).copied().filter(|k| *k != NONE)
+    }
+
+    /// r50:notes — the track (a snapshot index) whose notes track `ti` takes, when the plan
+    /// runs it first (ADR 0191); `None` for none.
+    pub fn track_source(&self, ti: usize) -> Option<usize> {
+        self.track_from
+            .get(ti)
+            .copied()
+            .filter(|s| *s != NONE)
+            .map(usize::from)
     }
 
     /// Node `n`'s inputs in canonical order (ADR 0031 §1.3): the tracks that feed it in

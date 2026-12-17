@@ -412,7 +412,11 @@ impl Rig {
                     self.tx.push(EngineMessage::Cells(Box::new(cells))).unwrap();
                 }
                 // ADR 0107: the parts a track waits for, built here as the backend does.
-                EngineEvent::PartsNeed { kits, note_fx } => {
+                EngineEvent::PartsNeed {
+                    kits,
+                    note_fx,
+                    feeds,
+                } => {
                     for _ in 0..kits {
                         let kit = cantus_engine::parts::kit(48_000.0);
                         self.tx.push(EngineMessage::AddPart(kit)).unwrap();
@@ -420,6 +424,10 @@ impl Rig {
                     for _ in 0..note_fx {
                         let chain = cantus_engine::parts::note_fx();
                         self.tx.push(EngineMessage::AddPart(chain)).unwrap();
+                    }
+                    for _ in 0..feeds {
+                        let feed = cantus_engine::parts::feed(); // r50:notes
+                        self.tx.push(EngineMessage::AddPart(feed)).unwrap();
                     }
                 }
                 EngineEvent::EffectNeed {
@@ -2690,6 +2698,84 @@ fn a_split_kit_never_allocates() {
         rig.play("split seek", 20);
         rig.tx.push(EngineMessage::Stop).unwrap();
         rig.play("split stop", 4);
+        assert!(
+            rig.allocations.iter().all(|(_, n)| *n == 0),
+            "the audio thread allocated or freed (pool: {pooled}): {:?}",
+            rig.allocations
+        );
+    }
+}
+
+/// Round 50 (ADR 0191): a track playing another's notes — layers made, transposed, moved to
+/// another tap and let go while the song loops and the keyboard plays — never allocates on the
+/// audio thread, nor does the feed that comes late.
+#[test]
+fn a_track_playing_anothers_notes_never_allocates() {
+    use cantus_core::notes_from::{NoteTap, NotesFrom};
+    for workers in [None, Some(Workers::parallel(2))] {
+        let mut p = Project::new("layers");
+        p.tempo_bpm = 140.0;
+        let mut source = p.make_track("Source");
+        source.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Bass));
+        let mut clip = p.make_clip("Notes", Ticks::ZERO, Ticks::beats(4));
+        for k in 0..8i64 {
+            let start = Ticks::EIGHTH * k;
+            clip.notes
+                .push(p.make_note(start, Ticks::QUARTER, 40 + k as u8 * 3, 100));
+        }
+        source.clips.push(clip);
+        let id = source.id;
+        p.tracks.push(source);
+        p.loop_enabled = true;
+        p.loop_region = Some(LoopRegion {
+            start: Ticks::ZERO,
+            end: Ticks::beats(3),
+        });
+        for k in 0..3 {
+            let mut t = p.make_track(format!("Layer {k}"));
+            t.instrument = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Analog));
+            t.armed = k == 0;
+            p.tracks.push(t);
+        }
+        let pooled = workers.is_some();
+        let mut rig = Rig::with(workers);
+        rig.snapshot(&p);
+        rig.tx.push(EngineMessage::SetLiveTrack(Some(id))).unwrap();
+        rig.tx.push(EngineMessage::Play).unwrap();
+        rig.play("no layer", 10);
+        rig.tx.push(EngineMessage::SetRecording(true)).unwrap();
+        for (k, tap) in [NoteTap::Played, NoteTap::Written, NoteTap::Played]
+            .into_iter()
+            .enumerate()
+        {
+            p.tracks[k + 1].notes_from = Some(NotesFrom {
+                track: if k == 2 { p.tracks[1].id } else { id },
+                tap,
+                transpose: 12 * k as i8,
+            });
+            rig.snapshot(&p);
+            rig.tx
+                .push(EngineMessage::NoteOn {
+                    track: id,
+                    pitch: 60,
+                    velocity: 100,
+                })
+                .unwrap();
+            rig.play("layered", 40);
+            rig.tx
+                .push(EngineMessage::NoteOff {
+                    track: id,
+                    pitch: 60,
+                })
+                .unwrap();
+            rig.play("a key let go", 10);
+        }
+        assert_eq!(rig.p.parts_held().feeds, 2);
+        p.tracks.iter_mut().for_each(|t| t.notes_from = None);
+        rig.snapshot(&p);
+        rig.play("let go", 10);
+        rig.tx.push(EngineMessage::Stop).unwrap();
+        rig.play("stopped", 4);
         assert!(
             rig.allocations.iter().all(|(_, n)| *n == 0),
             "the audio thread allocated or freed (pool: {pooled}): {:?}",

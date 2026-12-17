@@ -132,7 +132,7 @@ impl Processor {
                     );
                 }
                 // Its note effects and the key they read (ADR 0069).
-                s.configure_notefx(&t.note_fx, snapshot.key);
+                let afresh = s.configure_notefx(&t.note_fx, snapshot.key);
                 // r45:roll — a hosted instrument's technique map (ADR 0170); a changed one
                 // sends again at the next note.
                 // r45 fix-engine (review A-M1): changed means changed in what it says — every
@@ -183,8 +183,16 @@ impl Processor {
                 s.lateness = t
                     .lateness
                     .map_or(0, |l| l.at(self.sample_rate).min(crate::pdc::MAX_DELAY));
-                if was != quiet(s.frozen.is_some(), s.rest, s.notes_only) {
+                let turned = was != quiet(s.frozen.is_some(), s.rest, s.notes_only);
+                // r50:notes — note effects that start afresh hold nothing: the tracks that
+                // take what they play let go of it too (ADR 0191).
+                let lost = afresh || (turned && s.fx_active());
+                if turned {
                     s.reset();
+                }
+                drop(s);
+                if lost {
+                    self.tell_feed(slot, crate::graph::feed::What::AllOff);
                 }
             }
             if t.rest {
@@ -1257,6 +1265,7 @@ impl Processor {
         s.tech_sent = crate::processor::track::TECH_UNSENT;
         s.inst_quiet = 0; // fx/final: another unit, its own silence
         drop(s);
+        self.note_outs_again(slot); // r50:notes
         if let Some(old) = old {
             self.dispose_instrument(old);
         }
@@ -1280,6 +1289,7 @@ impl Processor {
                     let t = s.tuning;
                     s.set_tuning(&t);
                     drop(s);
+                    self.note_outs_again(slot); // r50:notes
                     if let Some(old) = old {
                         self.dispose_instrument(old);
                     }
@@ -1387,7 +1397,9 @@ impl Processor {
                     // Only while playing: stopped, a seek or an edit sends the instrument
                     // nothing (a held pedal or a bend would sound under the keyboard).
                     if self.transport.is_playing() {
-                        super::track_controls::chase(&mut s, t);
+                        let mut ears = self.ears(slot); // r50:notes
+                        let at = self.note_at;
+                        super::track_controls::chase(&mut s, t, &mut |c, v| ears.control(at, c, v));
                     }
                 }
             }
@@ -1455,8 +1467,9 @@ impl Processor {
                 }
             }
         }
-        // The clips' controller lanes back to rest (ADR 0068): a stop leaves no bend held. Only
-        // from playing (a stop, a wrap, a seek while it plays): stopped, a seek sends nothing.
+        self.clear_feeds(); // r50:notes — every track let go just now
+                            // The clips' controller lanes back to rest (ADR 0068): a stop leaves no bend held. Only
+                            // from playing (a stop, a wrap, a seek while it plays): stopped, a seek sends nothing.
         let from_playing = self.transport.is_playing() || self.was_playing;
         if let (true, Some(snap)) = (from_playing, &self.snapshot) {
             for (ti, t) in snap
@@ -1468,8 +1481,11 @@ impl Processor {
                 if t.control_kinds.is_empty() {
                     continue;
                 }
-                if let Some(mut s) = self.nodes.track(self.track_to_slot[ti]) {
-                    super::track_controls::rest(&mut s, t);
+                let slot = self.track_to_slot[ti];
+                if let Some(mut s) = self.nodes.track(slot) {
+                    let mut ears = self.ears(slot); // r50:notes
+                    let at = self.note_at;
+                    super::track_controls::rest(&mut s, t, &mut |c, v| ears.control(at, c, v));
                 }
             }
         }
@@ -1548,6 +1564,7 @@ impl Processor {
                 }
                 let (c, v) = super::track_controls::controller_of(kind, t.rest_of(kind)); // r47:drummer
                 s.controller(c, v);
+                self.tell_feed(slot, crate::graph::feed::What::Control(c, v)); // r50:notes
             }
         }
     }
@@ -1566,8 +1583,11 @@ impl Processor {
             if t.control_kinds.is_empty() {
                 continue;
             }
-            if let Some(mut s) = self.nodes.track(self.track_to_slot[ti]) {
-                super::track_controls::chase(&mut s, t);
+            let slot = self.track_to_slot[ti];
+            if let Some(mut s) = self.nodes.track(slot) {
+                let mut ears = self.ears(slot); // r50:notes
+                let at = self.note_at;
+                super::track_controls::chase(&mut s, t, &mut |c, v| ears.control(at, c, v));
             }
         }
     }

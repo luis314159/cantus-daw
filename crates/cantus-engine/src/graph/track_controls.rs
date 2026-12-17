@@ -13,6 +13,9 @@
 //! or its rest — so a render from any start point hears what playing through would have.
 //! A stop puts every kind back to rest, so the keyboard is not left bent.
 //!
+//! **Who else hears them** (r50:notes, ADR 0191): every value is told to `tell` too — the
+//! tracks that take this one's notes — also while this instrument is not played.
+//!
 //! Nothing here allocates; a track with no lanes runs none of it.
 
 use super::track::TrackSlot;
@@ -34,17 +37,31 @@ pub(crate) fn controller_of(kind: LaneKind, pos: f32) -> (Controller, f32) {
     }
 }
 
-/// Send one event to the slot's instrument.
-#[inline]
-pub(crate) fn fire_control(slot: &mut TrackSlot, ev: &CtlEvent) {
-    let (c, v) = controller_of(ev.kind, ev.value);
-    slot.controller(c, v);
+/// [`controller_of`] back: the lane a controller is written in, and its position there
+/// (r50:notes — what an armed track receives). `None` for what no lane drives.
+pub(crate) fn lane_played(c: Controller, v: f32) -> Option<(LaneKind, f32)> {
+    let (kind, v) = match c {
+        Controller::PitchBend => (LaneKind::PitchBend, v / 4.0 + 0.5),
+        Controller::Pressure => (LaneKind::Pressure, v),
+        Controller::ModWheel => (LaneKind::Cc(1), v),
+        Controller::Expression => (LaneKind::Cc(11), v),
+        Controller::Sustain => (LaneKind::Cc(64), v),
+        Controller::Cc(n) => (LaneKind::Cc(n), v),
+    };
+    (kind.is_valid() && v.is_finite()).then(|| (kind, v.clamp(0.0, 1.0)))
 }
 
-/// Whether the slot plays its instrument (not frozen, not resting but for its notes).
+/// Who hears a track's controllers besides its instrument.
+pub(crate) type Tell<'a> = &'a mut dyn FnMut(Controller, f32);
+
+/// One value to the slot's instrument, while it is played, and to who else hears the track.
 #[inline]
-fn plays(slot: &TrackSlot) -> bool {
-    slot.frozen.is_none() && !slot.notes_only && !slot.rest
+fn send(slot: &mut TrackSlot, kind: LaneKind, pos: f32, tell: Tell) {
+    let (c, v) = controller_of(kind, pos);
+    if slot.plays() {
+        slot.controller(c, v);
+    }
+    tell(c, v);
 }
 
 /// Fire every control event due at sample `sub` of the pass (`off` gives an event's
@@ -55,15 +72,14 @@ pub(crate) fn due(
     slot: &mut TrackSlot,
     track: &TrackSnapshot,
     off: &dyn Fn(&CtlEvent) -> usize,
+    tell: Tell,
 ) -> Option<usize> {
     while let Some(ev) = track.controls.get(slot.next_control) {
         let d = off(ev);
         if d > 0 {
             return Some(d);
         }
-        if plays(slot) {
-            fire_control(slot, ev);
-        }
+        send(slot, ev.kind, ev.value, tell);
         slot.next_control += 1;
     }
     None
@@ -81,9 +97,9 @@ fn index(kind: LaneKind) -> usize {
 
 /// The playhead landed where `slot.next_control` points: every kind gets the value its
 /// stream holds there (the last event before it, or its rest).
-pub(crate) fn chase(slot: &mut TrackSlot, track: &TrackSnapshot) {
+pub(crate) fn chase(slot: &mut TrackSlot, track: &TrackSnapshot, tell: Tell) {
     let kinds = &track.control_kinds;
-    if kinds.is_empty() || !plays(slot) {
+    if kinds.is_empty() {
         return;
     }
     let mut seen = [false; cantus_core::clip_lanes::MAX_LANES];
@@ -96,25 +112,20 @@ pub(crate) fn chase(slot: &mut TrackSlot, track: &TrackSnapshot) {
         if !seen[k] {
             seen[k] = true;
             left -= 1;
-            fire_control(slot, &ev);
+            send(slot, ev.kind, ev.value, tell);
         }
     }
     for &kind in kinds {
         if !seen[index(kind)] {
-            let (c, v) = controller_of(kind, track.rest_of(kind)); // r47:drummer
-            slot.controller(c, v);
+            send(slot, kind, track.rest_of(kind), tell); // r47:drummer
         }
     }
 }
 
 /// Every kind the track's lanes drive back to its rest (a stop).
-pub(crate) fn rest(slot: &mut TrackSlot, track: &TrackSnapshot) {
-    if !plays(slot) {
-        return;
-    }
+pub(crate) fn rest(slot: &mut TrackSlot, track: &TrackSnapshot, tell: Tell) {
     for &kind in &track.control_kinds {
-        let (c, v) = controller_of(kind, track.rest_of(kind)); // r47:drummer
-        slot.controller(c, v);
+        send(slot, kind, track.rest_of(kind), tell); // r47:drummer
     }
 }
 

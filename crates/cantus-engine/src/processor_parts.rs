@@ -15,6 +15,7 @@ use cantus_core::InstrumentSpec;
 pub(crate) struct Spares {
     kits: Vec<Box<Pulsus>>,
     chains: Vec<Box<Chain>>,
+    feeds: Vec<Box<crate::graph::feed::Feed>>, // r50:notes
     /// Tracks of the installed snapshot still waiting for a part.
     short: Needed,
     /// Parts asked for (`EngineEvent::PartsNeed`) and not arrived yet: a shortfall is
@@ -27,6 +28,7 @@ impl Spares {
         Spares {
             kits: Vec::with_capacity(MAX_TRACKS),
             chains: Vec::with_capacity(MAX_TRACKS),
+            feeds: Vec::with_capacity(MAX_TRACKS), // r50:notes
             short: Needed::default(),
             asked: Needed::default(),
         }
@@ -37,6 +39,7 @@ impl Spares {
         let mut s = Spares::new();
         s.kits.extend(self.kits.iter().cloned());
         s.chains.extend(self.chains.iter().cloned());
+        s.feeds.extend(self.feeds.iter().cloned()); // r50:notes
         s.short = self.short;
         s.asked = self.asked;
         s
@@ -50,6 +53,7 @@ impl Processor {
         match &part {
             SlotPart::Kit(_) => a.kits = a.kits.saturating_sub(1),
             SlotPart::NoteFx(_) => a.note_fx = a.note_fx.saturating_sub(1),
+            SlotPart::Feed(_) => a.feeds = a.feeds.saturating_sub(1), // r50:notes
         }
         self.keep_part(part);
         if self.parts.short != Needed::default() {
@@ -68,10 +72,19 @@ impl Processor {
         let nodes = self.nodes.clone();
         let mut drum = [false; MAX_TRACKS];
         let mut fx = [false; MAX_TRACKS];
+        let mut feeds = [false; MAX_TRACKS]; // r50:notes
         for (ti, t) in snapshot.tracks.iter().take(MAX_TRACKS).enumerate() {
             if let Some(&slot) = self.track_to_slot.get(ti) {
                 drum[slot] = crate::parts::is_drum(t);
                 fx[slot] = crate::parts::has_note_fx(t);
+            }
+            // r50:notes — a track whose notes another takes, as the plan runs them (ADR 0191).
+            if let Some(&source) = self
+                .plan
+                .track_source(ti)
+                .and_then(|s| self.track_to_slot.get(s))
+            {
+                feeds[source] = true;
             }
         }
         // Given back first, so a track that just started using a part can take it.
@@ -93,8 +106,26 @@ impl Processor {
                 chain.reset();
                 self.keep_part(SlotPart::NoteFx(chain));
             }
+            // r50:notes
+            let feed = match nodes.tracks[slot].feed.try_borrow_mut() {
+                Some(mut f) if !feeds[slot] => f.take(),
+                _ => None,
+            };
+            if let Some(mut feed) = feed {
+                feed.clear();
+                feed.set_wants(0);
+                self.keep_part(SlotPart::Feed(feed));
+            }
         }
         let mut short = Needed::default();
+        for slot in (0..MAX_TRACKS).filter(|s| feeds[*s]) {
+            if let Some(mut f) = nodes.tracks[slot].feed.try_borrow_mut() {
+                if f.is_none() {
+                    *f = self.parts.feeds.pop();
+                    short.feeds += usize::from(f.is_none());
+                }
+            }
+        }
         for (ti, t) in snapshot.tracks.iter().take(MAX_TRACKS).enumerate() {
             let Some(&slot) = self.track_to_slot.get(ti) else {
                 continue;
@@ -128,6 +159,7 @@ impl Processor {
                 }
             }
         }
+        self.link_feeds(snapshot); // r50:notes
         self.parts.short = short;
         self.stats.kits_waiting = short.kits as u64;
         self.stats.note_fx_waiting = short.note_fx as u64;
@@ -136,6 +168,7 @@ impl Processor {
         let ask = Needed {
             kits: short.kits.saturating_sub(asked.kits),
             note_fx: short.note_fx.saturating_sub(asked.note_fx),
+            feeds: short.feeds.saturating_sub(asked.feeds), // r50:notes
         };
         if ask != Needed::default()
             && self
@@ -143,12 +176,14 @@ impl Processor {
                 .push(EngineEvent::PartsNeed {
                     kits: ask.kits,
                     note_fx: ask.note_fx,
+                    feeds: ask.feeds, // r50:notes
                 })
                 .is_ok()
         {
             self.parts.asked = Needed {
                 kits: asked.kits + ask.kits,
                 note_fx: asked.note_fx + ask.note_fx,
+                feeds: asked.feeds + ask.feeds, // r50:notes
             };
         }
     }
@@ -164,6 +199,10 @@ impl Processor {
             }
             SlotPart::NoteFx(c) if s.chains.len() < s.chains.capacity() => {
                 s.chains.push(c);
+                None
+            }
+            SlotPart::Feed(f) if s.feeds.len() < s.feeds.capacity() => {
+                s.feeds.push(f); // r50:notes
                 None
             }
             other => Some(other),
@@ -182,12 +221,15 @@ impl Processor {
         let mut n = Needed {
             kits: self.parts.kits.len(),
             note_fx: self.parts.chains.len(),
+            feeds: self.parts.feeds.len(), // r50:notes
         };
         for i in 0..self.nodes.tracks.len() {
             if let Some(s) = self.nodes.track(i) {
                 n.kits += usize::from(s.drums.is_some());
                 n.note_fx += usize::from(s.notefx.is_some());
             }
+            let feed = self.nodes.tracks[i].feed.try_borrow(); // r50:notes
+            n.feeds += usize::from(feed.is_some_and(|f| f.is_some()));
         }
         n
     }
@@ -211,6 +253,11 @@ impl Processor {
         for _ in held.note_fx..want.note_fx {
             if self.parts.chains.len() < self.parts.chains.capacity() {
                 self.parts.chains.push(Box::default());
+            }
+        }
+        for _ in held.feeds..want.feeds {
+            if self.parts.feeds.len() < self.parts.feeds.capacity() {
+                self.parts.feeds.push(Box::default()); // r50:notes
             }
         }
         if self.parts.short != Needed::default() {

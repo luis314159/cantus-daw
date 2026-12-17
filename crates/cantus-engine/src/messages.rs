@@ -492,6 +492,11 @@ pub enum EngineEvent {
         playing: bool,
     },
     NoteInput(NoteInput),
+    /// r50:notes — a note an armed track received from the one whose notes it takes, while
+    /// recording, as it plays it (ADR 0191): its own track's alone, never another's.
+    ReceivedNote(NoteInput),
+    /// r50:notes — a controller it received the same way (a clip's lane, a plug-in's).
+    ReceivedControl(ControlInput),
     /// r45:fix-engine (review A-H2) — a track's live choice changed ([`LiveChoice`]).
     LiveChoice {
         track: TrackId,
@@ -522,6 +527,9 @@ pub enum EngineEvent {
     PartsNeed {
         kits: usize,
         note_fx: usize,
+        /// r50:notes — feeds, for tracks whose notes others take (ADR 0191); those others
+        /// hear nothing of them until they come.
+        feeds: usize,
     },
     /// A part the engine had no room for (never, within the track limit); the UI drops it.
     GarbagePart(crate::parts::SlotPart),

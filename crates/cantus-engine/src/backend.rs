@@ -129,6 +129,8 @@ pub struct EngineHandle {
     /// Snapshots compiled (tests: nothing is recompiled every frame while one waits).
     compiles: u64,
     note_inputs: Vec<NoteInput>,
+    /// r50:notes — what armed followers received (ADR 0191).
+    received: (Vec<NoteInput>, Vec<crate::messages::ControlInput>),
     /// r45:fix-engine (A-H2) — live choices said since the last take (the newest
     /// [`MAX_LIVE_CHOICES`] kept), and each track's last.
     live_choices: std::collections::VecDeque<crate::messages::LiveChoice>,
@@ -399,6 +401,7 @@ impl EngineHandle {
             render_patience: None,
             compiles: 0,
             note_inputs: Vec::new(),
+            received: Default::default(),        // r50:notes
             live_choices: Default::default(),    // r45:fix-engine
             live_choice_now: Default::default(), // r45:fix-engine
             session_events: Vec::new(),          // r33:session
@@ -515,6 +518,7 @@ impl EngineHandle {
             render_patience: None,
             compiles: 0,
             note_inputs: Vec::new(),
+            received: Default::default(),        // r50:notes
             live_choices: Default::default(),    // r45:fix-engine
             live_choice_now: Default::default(), // r45:fix-engine
             session_events: Vec::new(),          // r33:session
@@ -1349,6 +1353,18 @@ impl EngineHandle {
             }
             self.parts_sent.note_fx += 1;
         }
+        // r50:notes (ADR 0191)
+        while self.parts_sent.feeds < need.feeds.min(max) {
+            if self
+                .tx
+                .push(EngineMessage::AddPart(crate::parts::feed()))
+                .is_err()
+            {
+                self.send_failures += 1;
+                break;
+            }
+            self.parts_sent.feeds += 1;
+        }
     }
 
     /// Provision slots until the engine has `need` track and strip slots (ADR 0107). A send
@@ -1490,6 +1506,8 @@ impl EngineHandle {
                     self.playing = playing;
                 }
                 EngineEvent::NoteInput(note) => self.note_inputs.push(note),
+                EngineEvent::ReceivedNote(note) => self.received.0.push(note), // r50:notes
+                EngineEvent::ReceivedControl(c) => self.received.1.push(c),
                 // r45:fix-engine (A-H2)
                 EngineEvent::LiveChoice {
                     track,
@@ -1545,11 +1563,16 @@ impl EngineHandle {
                 }
                 EngineEvent::GarbageLines(lines) => drop(lines),
                 // ADR 0107: parts the engine lacked (a send that found the queue full).
-                EngineEvent::PartsNeed { kits, note_fx } => {
+                EngineEvent::PartsNeed {
+                    kits,
+                    note_fx,
+                    feeds,
+                } => {
                     let s = self.parts_sent;
                     self.send_parts(crate::parts::Needed {
                         kits: s.kits + kits,
                         note_fx: s.note_fx + note_fx,
+                        feeds: s.feeds + feeds,
                     })
                 }
                 EngineEvent::GarbagePart(part) => drop(part),
@@ -1668,6 +1691,12 @@ impl EngineHandle {
     /// Live notes recorded since the last call.
     pub fn take_note_inputs(&mut self) -> Vec<NoteInput> {
         std::mem::take(&mut self.note_inputs)
+    }
+
+    /// r50:notes — the notes and the controllers armed tracks received from the tracks whose
+    /// notes they take, while recording (ADR 0191): each names the track that received it.
+    pub fn take_received(&mut self) -> (Vec<NoteInput>, Vec<crate::messages::ControlInput>) {
+        std::mem::take(&mut self.received)
     }
 
     /// Live controllers recorded since the last call (ADR 0068).

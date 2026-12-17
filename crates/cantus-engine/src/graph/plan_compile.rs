@@ -41,7 +41,6 @@ impl GraphPlan {
         // track with outputs of its own, or one, is never keyed (no such instrument takes
         // a key).
         self.track_keys.clear();
-        let mut keyed = false;
         for t in snap.tracks.iter().take(tracks) {
             let k = t
                 .sidechain
@@ -59,34 +58,89 @@ impl GraphPlan {
                         && t.tap.is_none()
                         && t.buses.is_empty()
                 });
-            keyed |= k.is_some();
             self.track_keys.push(k.unwrap_or(NONE));
         }
-        // Nodes: the tracks, the strips in order — each followed by the tracks keyed from
-        // it — and the master.
+        // r50:notes — what each track runs after: the track whose notes it takes (ADR 0191)
+        // or, a tap, its instrument's; and the strips its own instrument and theirs hear. A
+        // source that cannot run before the strip the track plays into is not followed (a
+        // loop only a file written by hand could hold).
+        self.track_from.clear();
+        sc.up.clear();
+        for (ti, t) in snap.tracks.iter().take(tracks).enumerate() {
+            let from = t
+                .notes_from
+                .and_then(|f| sc.track_ids.get(f.track.0))
+                .filter(|&s| {
+                    let source = &snap.tracks[s as usize];
+                    s as usize != ti && t.tap.is_none() && source.tap.is_none() && !source.rest
+                })
+                .unwrap_or(NONE);
+            let tap = t.tap.map(|x| x.source).filter(|s| *s < tracks && *s != ti);
+            self.track_from.push(from);
+            sc.up.push(tap.map_or(from, |s| s as u16));
+        }
+        sc.after.clear();
+        for ti in 0..tracks {
+            let own = |t: usize| match self.track_keys[t] {
+                NONE => 0,
+                k => sc.pos[k as usize] + 1,
+            };
+            let (mut after, mut at, mut steps) = (own(ti), sc.up[ti], 0);
+            while at != NONE && steps < tracks {
+                after = after.max(own(at as usize));
+                at = sc.up[at as usize];
+                steps += 1;
+            }
+            let into = match snap.tracks[ti].strip {
+                Some(d) if d < strips => sc.pos[d],
+                _ => NONE,
+            };
+            if at != NONE || (into != NONE && into < after) {
+                self.track_from[ti] = NONE;
+                sc.up[ti] = NONE;
+                after = own(ti);
+            }
+            sc.after.push(after);
+        }
+        // Nodes: the tracks, the strips in order — each followed by the tracks that run after
+        // it — and the master. Within a group a track comes after the one it runs after, and
+        // the rest in the snapshot's order.
         self.nodes.clear();
         self.track_nodes.clear();
         self.track_nodes.resize(tracks, NONE);
         self.strip_nodes.clear();
-        for ti in 0..tracks {
-            if self.track_keys[ti] == NONE {
-                self.track_nodes[ti] = self.nodes.len() as u16;
-                self.nodes.push(NodeRef::Track(ti as u16));
-            }
-        }
-        for &si in &self.order {
-            self.strip_nodes.push(self.nodes.len() as u16);
-            self.nodes.push(NodeRef::Strip(si));
-            if keyed {
-                for ti in 0..tracks {
-                    if self.track_keys[ti] == si {
-                        self.track_nodes[ti] = self.nodes.len() as u16;
-                        self.nodes.push(NodeRef::Track(ti as u16));
+        let (nodes, track_nodes) = (&mut self.nodes, &mut self.track_nodes);
+        let (up, after) = (&sc.up, &sc.after);
+        let mut group = |place: u16, nodes: &mut Vec<NodeRef>| {
+            for ti in 0..tracks {
+                while after[ti] == place && track_nodes[ti] == NONE {
+                    // The furthest up its line still waiting in this group.
+                    let mut t = ti;
+                    for _ in 0..tracks {
+                        let u = up[t];
+                        if u == NONE
+                            || after[u as usize] != place
+                            || track_nodes[u as usize] != NONE
+                        {
+                            break;
+                        }
+                        t = u as usize;
                     }
+                    track_nodes[t] = nodes.len() as u16;
+                    nodes.push(NodeRef::Track(t as u16));
                 }
             }
+        };
+        group(0, nodes);
+        let waiting = after.iter().any(|a| *a > 0);
+        for (place, &si) in self.order.iter().enumerate() {
+            self.strip_nodes.push(nodes.len() as u16);
+            nodes.push(NodeRef::Strip(si));
+            if waiting {
+                group(place as u16 + 1, nodes);
+            }
         }
-        self.nodes.push(NodeRef::Master);
+        nodes.push(NodeRef::Master);
         let count = self.nodes.len();
         let master = (count - 1) as u16;
         // Freezing (ADR 0064): a resting node is not run, and nothing gathers from it; a
@@ -214,6 +268,11 @@ impl GraphPlan {
                             edge(track_nodes[src], &mut sc.stamp, &mut sc.edges);
                         }
                     }
+                    // r50:notes — the track whose notes it takes runs first (ADR 0191).
+                    let from = self.track_from[t as usize];
+                    if from != NONE {
+                        edge(track_nodes[from as usize], &mut sc.stamp, &mut sc.edges);
+                    }
                     // r41:fides-input — the strip its instrument hears runs first.
                     let k = self.track_keys[t as usize];
                     if k != NONE {
@@ -236,7 +295,10 @@ impl GraphPlan {
                 }
                 if let Some(t) = e.midi_from.and_then(|id| sc.track_ids.get(id.0)) {
                     if !snap.tracks[t as usize].rest {
-                        edge(t, &mut sc.stamp, &mut sc.edges);
+                        // r50:notes — by its node: the track's number is its node's only
+                        // while no track is keyed or takes another's notes.
+                        let node = track_nodes[t as usize];
+                        edge(node, &mut sc.stamp, &mut sc.edges);
                     }
                 }
             }

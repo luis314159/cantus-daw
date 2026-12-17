@@ -4,7 +4,9 @@
 
 use super::ctx::Job;
 use super::exec::Outgoing;
+use super::feed_run::{Ears, Heard}; // r50:notes
 use super::*;
+use crate::graph::NodeRef;
 use crate::profile::Node;
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -155,6 +157,7 @@ impl Processor {
                 master,
                 &mut master_peak,
             );
+            self.feeds_pass(self.clock + done as u64, self.clock + end as u64); // r50:notes
             self.ext_send_mix(&mut output[done * channels..end * channels], channels, n); // r36:external
             self.sync_pass(done, n); // r33:sync
             done = end;
@@ -346,12 +349,38 @@ impl Processor {
     /// the top of every segment.
     fn fire_due_now(&mut self, snap: &Snapshot, done: usize) {
         let nodes = self.nodes.clone();
-        for ti in 0..self.track_to_slot.len() {
-            let slot = self.track_to_slot[ti];
+        let base = self.clock + done as u64;
+        // In the plan's order: a track that takes another's notes after it (ADR 0191).
+        for n in 0..self.plan.nodes().len() {
+            let NodeRef::Track(ti) = self.plan.nodes()[n] else {
+                continue;
+            };
+            let ti = ti as usize;
+            let Some(&slot) = self.track_to_slot.get(ti) else {
+                continue;
+            };
             let t = &snap.tracks[ti];
             let Some(mut s) = nodes.track(slot) else {
                 continue;
             };
+            let mut ears = Ears::of(&nodes, slot, self.listened[slot], s.followed);
+            let fx = s.fx_active();
+            let source = s
+                .follow
+                .and_then(|f| nodes.read(&nodes.tracks[f.source].feed));
+            if let Some(f) = source.as_deref().and_then(|f| f.as_deref()) {
+                super::feed_run::take(
+                    &nodes,
+                    &self.transport,
+                    t,
+                    &mut s,
+                    &mut ears,
+                    f,
+                    base,
+                    0,
+                    fx,
+                );
+            }
             while let Some(ev) = t.events.get(s.next_event) {
                 if self.transport.samples_until(ev.tick.0 as f64) != 0 {
                     break;
@@ -363,54 +392,49 @@ impl Processor {
                 }
                 // Through its note effects (ADR 0069), unless baked: what they sound at once
                 // is played and heard before the wrap lets everything go.
-                if s.fx_active() && !t.direct.get(s.next_event).copied().unwrap_or(false) {
-                    let base = self.clock + done as u64;
+                if fx && !t.direct.get(s.next_event).copied().unwrap_or(false) {
                     let now = crate::notefx::play::now_at(&self.transport, base, 0);
                     let input = (
                         crate::notefx::play::at_event(now, ev),
                         crate::notefx::play::msg_of(ev),
-                    );
-                    let listened = self.listened[slot];
-                    let mut full = 0u64;
-                    let lost = s.fx_play(
-                        now,
-                        Some(input),
-                        |_| false,
                         ev.tick.0,
-                        |m| {
-                            let pushed = !listened
-                                || nodes.tracks[slot].outbox.try_borrow_mut().is_some_and(
-                                    |mut o| o.push(base, crate::notefx::play::fx_note(m)),
-                                );
-                            if !pushed {
-                                full += 1;
-                            }
-                        },
                     );
-                    self.stats.dropped_events += lost + full;
+                    super::track::fx_step(
+                        &nodes,
+                        &self.transport,
+                        &mut s,
+                        &mut ears,
+                        base,
+                        0,
+                        Some(input),
+                    );
                     s.next_event += 1;
                     continue;
                 }
                 // Frozen or resting, the instrument is not played (review 1: a note due at
                 // the loop's end went into it and its note-off never came).
-                if s.frozen.is_none() && !s.rest && !s.notes_only {
-                    let ahead = if ev.is_on() && s.instrument == SlotInstrument::Native {
-                        look_ahead(&t.events, s.next_event, &self.transport)
-                    } else {
-                        None
-                    };
-                    fire(&mut s, ev, ahead);
+                let native = s.plays() && s.instrument == SlotInstrument::Native;
+                let ahead = if ev.is_on() && (native || ears.followed()) {
+                    look_ahead(&t.events, s.next_event, &self.transport)
+                } else {
+                    None
+                };
+                if s.plays() {
+                    fire(&mut s, ev, ahead.filter(|_| native));
                 }
                 s.next_event += 1;
-                if self.listened[slot] {
-                    let pushed = nodes.tracks[slot]
-                        .outbox
-                        .try_borrow_mut()
-                        .is_some_and(|mut o| o.push(self.clock + done as u64, fx_note(ev)));
-                    if !pushed {
-                        self.stats.dropped_events += 1;
-                    }
-                }
+                let heard = Heard {
+                    m: &crate::notefx::play::msg_of(ev),
+                    ahead,
+                    channel: 0,
+                };
+                ears.note(
+                    base,
+                    ev.tick.0 as f64,
+                    ev.tick.0,
+                    crate::graph::feed::BOTH,
+                    heard,
+                );
             }
         }
         if self.click_on() && self.transport.samples_until(self.next_beat_tick) == 0 {
