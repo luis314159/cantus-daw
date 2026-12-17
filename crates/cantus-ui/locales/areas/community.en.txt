@@ -1,0 +1,7 @@
+# Area: the community in About (round 50). Twin of community.es.txt.
+# What each person asked for reads word for word as in COMMUNITY.md's "Shipped" table.
+community.band = With thanks to the community
+community.intro = What they asked for, and Cantus now has.
+community.open = Open @{who} on GitHub
+community.ask = Missing something? Tell us on GitHub
+community.notes_between_tracks = The notes of one track play another's instrument

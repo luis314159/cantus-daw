@@ -281,7 +281,9 @@ fn stack(app: &CantusApp, ctx: &egui::Context, s: &Style) -> Vec<(Card, Rect)> {
     let k = s.k;
     let screen = ctx.content_rect();
     let status = (super::workspace_status::HEIGHT * s.t.density).round();
-    let mut bottom = screen.bottom() - status - 10.0 * k;
+    // r50:desk — above the card of an interface that stopped, when there is one.
+    let mut bottom = super::audio_recover::card_rect(app, ctx)
+        .map_or(screen.bottom() - status - 10.0 * k, |r| r.top() - 8.0 * k);
     cards
         .into_iter()
         .map(|card| {

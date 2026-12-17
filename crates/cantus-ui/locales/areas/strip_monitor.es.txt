@@ -1,0 +1,12 @@
+# Área: la escucha en el canal del mezclador (ronda 50). Gemelo de strip_monitor.en.txt.
+# Los nombres de los modos son los del inspector (rec.monitor.off, .auto, .on).
+cmd.set_strip_monitor = Cambiar la escucha
+strip_monitor.tip = Escucha: {mode} — clic para No, Auto, Sí; clic derecho abre el menú
+strip_monitor.tip_mixed = La escucha difiere entre sus pistas ({each}) — clic pone todas en Auto
+strip_monitor.of = Escucha de {name}
+strip_monitor.of_mixed = Escucha de {name}: sus pistas difieren
+strip_monitor.means.off = nunca te oyes por Cantus
+strip_monitor.means.auto = armada, salvo al repasar
+strip_monitor.means.on = siempre te oyes
+strip_monitor.learn_menu = Aprender escucha
+strip_monitor.learn = Escucha

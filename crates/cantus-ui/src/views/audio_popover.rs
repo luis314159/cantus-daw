@@ -147,7 +147,8 @@ pub fn show(app: &mut CantusApp, ctx: &egui::Context) {
         own.as_deref(),
         n,
     );
-    // Placed from its own height (last frame's), so its rows stay where they were drawn.
+    let found = setup::recover_text::in_place(app, found); // r50:desk
+                                                           // Placed from its own height (last frame's), so its rows stay where they were drawn.
     let h = app.audio_setup.pop_h.max(200.0 * k);
     let bar = super::transport::last_layout(ctx).map(|(r, _)| r);
     let top_left = place(screen, chip, bar, menu, WIDTH * k, h, k);

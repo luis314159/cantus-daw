@@ -1,0 +1,65 @@
+# Área: una interfaz que se detiene, recuperada (ronda 50, ADR 0192). Gemelo de audio_recover.en.txt.
+# {name} es la interfaz, {layer} el audio del sistema: Windows, Core Audio, PipeWire, JACK, ALSA.
+
+# --- mientras lo intenta ---
+audio_recover.stopped = {name} dejó de responder
+audio_recover.reset = {name} pidió reiniciarse
+audio_recover.asked = Abriendo {name}
+audio_recover.answered = {name} vuelve a responder
+audio_recover.step = {what} ({i} de {n})
+audio_recover.again = Abriéndola de nuevo
+audio_recover.another = Probando otra forma de abrirla: {how}
+audio_recover.how.buffer = búfer de {n}
+audio_recover.how.rate = su propia frecuencia, {rate} kHz
+audio_recover.how.driver = el controlador {driver}
+audio_recover.checking = Preguntando a {layer}…
+audio_recover.song_open = Tu canción sigue abierta.
+audio_recover.take_saved = Tu canción sigue abierta. La toma grabada está guardada.
+
+# --- vuelve a funcionar ---
+audio_recover.back = {name} volvió
+audio_recover.back.buffer = {name} volvió, con un búfer de {n}
+audio_recover.back.rate = {name} volvió, a {rate} kHz
+audio_recover.back.driver = {name} volvió, con {driver}
+audio_recover.remember = Cantus lo recordará para esta interfaz.
+audio_recover.as_before = Suena como antes.
+
+# --- ninguna funcionó ---
+audio_recover.silent = {layer} tampoco recibe sonido de {name}
+audio_recover.silent.body = El problema está en la conexión o en la interfaz, no en tu canción.
+audio_recover.silent.body_inside = El problema está en el dispositivo o en su controlador, no en tu canción.
+audio_recover.plays = {name} no responde a Cantus
+audio_recover.plays.body = {layer} sí recibe sonido: el dispositivo está bien.
+audio_recover.refused = {name} no se deja abrir
+audio_recover.refused.body = {layer} tampoco pudo abrirla.
+audio_recover.unknown = {name} no responde
+audio_recover.unknown.body = Cantus probó todas las formas que conoce de abrirla.
+
+audio_recover.do.busy = Cierra el programa que la usa
+audio_recover.do.busy.how = Otro programa la tiene solo para él.
+audio_recover.do.cable = Revisa el cable USB
+audio_recover.do.cable.how = Conéctalo firme, directo a la computadora, sin concentrador.
+audio_recover.do.power = Apaga y enciende la interfaz
+audio_recover.do.power.how = Espera diez segundos antes de encenderla.
+audio_recover.do.asio = Prueba otro controlador
+audio_recover.do.asio.how = {driver}, que está instalado.
+audio_recover.do.driver = Actualiza su controlador
+audio_recover.do.driver.how = El más nuevo está en la página de {maker}.
+audio_recover.do.headphones = Revisa los audífonos
+audio_recover.do.headphones.how = Encendidos, cargados y conectados a esta computadora.
+audio_recover.do.screen = Revisa el cable de la pantalla
+audio_recover.do.screen.how = Su sonido viaja por el mismo cable que la imagen.
+audio_recover.do.computer = Reinicia la computadora
+audio_recover.do.computer.how = Así arranca de nuevo el controlador de audio.
+audio_recover.do.program = Abre de nuevo su programa
+audio_recover.do.program.how = Este dispositivo lo crea un programa.
+
+audio_recover.try_again = Probar de nuevo
+audio_recover.speakers = Usar los parlantes
+audio_recover.other_output = Usar otra salida
+audio_recover.copy = Copiar informe
+audio_recover.listening = Cantus la abre sola en cuanto vuelva a responder.
+audio_recover.report_holds = El informe lleva el equipo de audio y sus errores, nada de tu canción.
+audio_recover.copied = Informe copiado: pégalo donde pidas ayuda.
+audio_recover.stop = Dejar de intentar
+audio_recover.close = Cerrar

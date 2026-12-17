@@ -70,6 +70,9 @@ impl Locale {
                 include_str!("../locales/areas/master.en.txt"),
                 include_str!("../locales/areas/demos.en.txt"),
                 include_str!("../locales/areas/devices.en.txt"),
+                include_str!("../locales/areas/audio_recover.en.txt"), // r50:desk
+                include_str!("../locales/areas/strip_monitor.en.txt"), // r50:desk
+                include_str!("../locales/areas/community.en.txt"),     // r50:desk
                 include_str!("../locales/areas/linux.en.txt"),
                 include_str!("../locales/areas/automation.en.txt"),
                 include_str!("../locales/areas/picker.en.txt"),
@@ -247,6 +250,9 @@ impl Locale {
                 include_str!("../locales/areas/master.es.txt"),
                 include_str!("../locales/areas/demos.es.txt"),
                 include_str!("../locales/areas/devices.es.txt"),
+                include_str!("../locales/areas/audio_recover.es.txt"), // r50:desk
+                include_str!("../locales/areas/strip_monitor.es.txt"), // r50:desk
+                include_str!("../locales/areas/community.es.txt"),     // r50:desk
                 include_str!("../locales/areas/linux.es.txt"),
                 include_str!("../locales/areas/automation.es.txt"),
                 include_str!("../locales/areas/picker.es.txt"),

@@ -1,0 +1,65 @@
+# Area: an interface that stops, brought back (round 50, ADR 0192). Every key here needs its twin in audio_recover.es.txt.
+# {name} is the interface, {layer} the system's audio: Windows, Core Audio, PipeWire, JACK, ALSA.
+
+# --- while it tries ---
+audio_recover.stopped = {name} stopped responding
+audio_recover.reset = {name} asked to be restarted
+audio_recover.asked = Opening {name}
+audio_recover.answered = {name} answers again
+audio_recover.step = {what} ({i} of {n})
+audio_recover.again = Opening it again
+audio_recover.another = Trying another way to open it: {how}
+audio_recover.how.buffer = buffer of {n}
+audio_recover.how.rate = its own rate, {rate} kHz
+audio_recover.how.driver = the {driver} driver
+audio_recover.checking = Asking {layer} itself…
+audio_recover.song_open = Your song stays open.
+audio_recover.take_saved = Your song stays open. The recorded take is saved.
+
+# --- it works again ---
+audio_recover.back = {name} is back
+audio_recover.back.buffer = {name} is back, with a buffer of {n}
+audio_recover.back.rate = {name} is back, at {rate} kHz
+audio_recover.back.driver = {name} is back, through {driver}
+audio_recover.remember = Cantus will remember it for this interface.
+audio_recover.as_before = It plays as it did before.
+
+# --- nothing worked ---
+audio_recover.silent = {layer} gets no sound from {name} either
+audio_recover.silent.body = The problem is in the connection or the interface, not in your song.
+audio_recover.silent.body_inside = The problem is in the device or its driver, not in your song.
+audio_recover.plays = {name} does not answer Cantus
+audio_recover.plays.body = {layer} does get sound from it: the device is well.
+audio_recover.refused = {name} will not open
+audio_recover.refused.body = {layer} could not open it either.
+audio_recover.unknown = {name} is not responding
+audio_recover.unknown.body = Cantus tried every way it knows to open it.
+
+audio_recover.do.busy = Close the program that is using it
+audio_recover.do.busy.how = Another program holds it for itself alone.
+audio_recover.do.cable = Check the USB cable
+audio_recover.do.cable.how = Push it in firmly, straight into the computer, without a hub.
+audio_recover.do.power = Switch the interface off and on
+audio_recover.do.power.how = Wait ten seconds before switching it on.
+audio_recover.do.asio = Try another driver
+audio_recover.do.asio.how = {driver}, which is installed.
+audio_recover.do.driver = Update its driver
+audio_recover.do.driver.how = The newest one is on {maker}’s page.
+audio_recover.do.headphones = Check the headphones
+audio_recover.do.headphones.how = Switched on, charged and connected to this computer.
+audio_recover.do.screen = Check the screen’s cable
+audio_recover.do.screen.how = Its sound travels by the same cable as the picture.
+audio_recover.do.computer = Restart the computer
+audio_recover.do.computer.how = That starts the audio driver again.
+audio_recover.do.program = Start its program again
+audio_recover.do.program.how = This device is made by a program.
+
+audio_recover.try_again = Try again
+audio_recover.speakers = Use the speakers
+audio_recover.other_output = Use another output
+audio_recover.copy = Copy report
+audio_recover.listening = Cantus opens it by itself as soon as it answers.
+audio_recover.report_holds = The report holds the audio equipment and its errors, nothing of your song.
+audio_recover.copied = Report copied: paste it where you ask for help.
+audio_recover.stop = Stop trying
+audio_recover.close = Close

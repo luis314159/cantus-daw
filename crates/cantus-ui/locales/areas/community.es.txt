@@ -1,0 +1,6 @@
+# Área: la comunidad en Acerca de (ronda 50). Gemelo de community.en.txt.
+community.band = Gracias a la comunidad
+community.intro = Lo que pidieron y ya está en Cantus.
+community.open = Abrir @{who} en GitHub
+community.ask = ¿Falta algo? Cuéntalo en GitHub
+community.notes_between_tracks = Las notas de una pista tocan el instrumento de otra

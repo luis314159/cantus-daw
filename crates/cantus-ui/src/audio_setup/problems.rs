@@ -45,6 +45,9 @@ pub enum Problem {
     /// The driver stopped calling back while the device is still there — never said as
     /// "disconnected" (round 21).
     Stalled { asio: bool },
+    /// r50:desk — it stopped and Cantus is bringing it back, or could not (ADR 0192): the
+    /// recovery's own words.
+    Recovering { text: String },
     /// The driver asked for the audio to be restarted (an ASIO reset request, a rate it
     /// changed, WASAPI's invalidated stream).
     Reset { asio: bool },
@@ -85,7 +88,7 @@ fn input_rate(error: &str) -> Option<u32> {
         .ok()
 }
 
-fn busy(error: &str) -> bool {
+pub fn is_busy(error: &str) -> bool {
     let e = error.to_lowercase();
     error.contains(cantus_engine::devices::BUSY_TAG)
         || e.contains("exclusive")
@@ -98,6 +101,7 @@ impl Problem {
     pub fn text(&self) -> String {
         match self {
             Problem::Lost { name } => tf("devices.problem.lost", &[("name", name)]),
+            Problem::Recovering { text } => text.clone(),
             Problem::Stalled { asio: true } => t("devices.problem.stalled_asio"),
             Problem::Stalled { asio: false } => t("devices.problem.stalled"),
             Problem::Reset { asio: true } => t("devices.problem.reset_asio"),
@@ -130,6 +134,7 @@ impl Problem {
             self,
             Problem::Lost { .. }
                 | Problem::Stalled { .. }
+                | Problem::Recovering { .. }
                 | Problem::Reset { .. }
                 | Problem::OpenFailed { .. }
         )
@@ -175,7 +180,7 @@ pub fn diagnose(
         }
     }
     if let Some(e) = live.open_error.as_deref() {
-        if busy(e) {
+        if is_busy(e) {
             v.push((
                 Problem::Busy {
                     name: live.wanted.clone(),
@@ -204,7 +209,7 @@ pub fn diagnose(
                 },
                 fixes,
             ));
-        } else if busy(e) {
+        } else if is_busy(e) {
             v.push((
                 Problem::Busy {
                     name: live.input.clone().unwrap_or_default(),

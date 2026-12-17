@@ -88,7 +88,8 @@ pub fn devices_changed(app: &mut CantusApp, list: DeviceList) {
         .map(keys)
         .unwrap_or_else(|| now_keys.clone());
     let current = super::current_key(app);
-    // Rescan so the popover and the setup show what is there now.
+    super::recover_run::devices_changed(app); // r50:desk — a silent one may answer now
+                                              // Rescan so the popover and the setup show what is there now.
     app.audio_setup.request_scan();
 
     if let Some(lost) = app.audio_setup.plug.lost.clone() {
@@ -108,6 +109,7 @@ pub fn devices_changed(app: &mut CantusApp, list: DeviceList) {
         // can be seen leaving.
         if wasapi_key && before_keys.iter().any(|k| k == cur) && !now_keys.iter().any(|k| k == cur)
         {
+            super::recover_run::end(app); // r50:desk — unplugged: it is waited for, not tried
             app.audio_setup.plug.lost = Some(cur.to_string());
             app.audio_setup.notice(Notice::Lost(cur.to_string()));
             app.set_error(crate::i18n::tf("devices.notice.lost", &[("name", &cur)]));
