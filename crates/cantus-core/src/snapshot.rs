@@ -156,6 +156,9 @@ pub struct TrackSnapshot {
     /// r45:roll-views — the live key-switch zone and pedal (ADR 0172): their keys and the
     /// pedal's controller choose techniques and never sound.
     pub live: Option<crate::notation::LiveZone>, // r45:roll-views
+    /// r50:notes — the track whose notes it takes beside its own (ADR 0191,
+    /// [`Project::notes_source`]: resolved, never a loop). The engine runs it after that track.
+    pub notes_from: Option<crate::notes_from::NotesFrom>,
 }
 
 /// r42:contract — a track's resolved tuning (ADR 0155).
@@ -596,6 +599,7 @@ impl Snapshot {
                     .live
                     .as_ref()
                     .and_then(crate::notation::LiveZone::of), // r45:roll-views
+                notes_from: project.notes_source(t.id), // r50:notes
             })
             .collect::<Vec<_>>();
         // The kinds each track's lanes drive (ADR 0068): what a seek chases.

@@ -670,6 +670,10 @@ pub struct Track {
     /// technique sends before a note. `None` — every older track — sends nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tech_map: Option<Box<crate::play_profile_map::TechMap>>, // r45:roll
+    /// r50:notes — the track whose notes it takes beside its own (schema 105, ADR 0191), where
+    /// along that track, and transposed by how much. `None` — every older track — plays its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes_from: Option<crate::notes_from::NotesFrom>,
 }
 
 /// A delay a track keeps (`Track::lateness`): `frames` at `rate` (the engine converts it to
@@ -1699,7 +1703,12 @@ impl Project {
         );
         // r41:fides-input — an instrument keyed from it (ADR 0154): the track runs after it,
         // so every strip the track plays into does too.
-        for t in self.tracks.iter().filter(|t| t.key() == Some(id)) {
+        // r50:notes — and a track that takes its notes from one keyed so (ADR 0191).
+        for t in self
+            .tracks
+            .iter()
+            .filter(|t| self.track_waits_for(t).any(|k| k == id))
+        {
             out.extend(t.destinations().into_iter().flatten());
         }
         out
@@ -1897,6 +1906,7 @@ impl Project {
             glyph: None,                    // r39:arrange
             record_tap: Default::default(), // r40:pads
             sidechain: None,                // r41:fides-input
+            notes_from: None,               // r50:notes
             tuning: Default::default(),     // r42:contract
             tech_map: None,                 // r45:roll
         }

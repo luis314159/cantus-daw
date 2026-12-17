@@ -61,6 +61,7 @@ pub mod note_art; // r42:contract (ADR 0158): the note's articulation and bow
 pub mod note_step; // r48:motor (ADR 0188): its chance, repeat, pan and fine pitch
 pub mod notefx;
 mod notefx_cmd;
+pub mod notes_from; // r50:notes (ADR 0191): the notes of one track playing another
 pub mod padout; // r37:drums (ADR 0100): instruments with several outputs, split to strips
 pub mod pads;
 pub mod pattern;

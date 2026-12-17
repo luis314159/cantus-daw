@@ -120,6 +120,8 @@ pub fn touches(cmd: &Command, project: &Project) -> Vec<Touch> {
         SetTrackInput { id, .. } | SetTrackArmed { id, .. } => vec![TrackSource(*id)],
         // r41:fides-input — what its instrument hears is its source (ADR 0154).
         SetTrackSidechain { track, .. } => vec![TrackSource(*track)],
+        // r50:notes — whose notes it plays is its source (ADR 0191).
+        SetTrackNotesFrom { track, .. } => vec![TrackSource(*track)],
         // r42:contract — a track's tuning is its instrument's sound (ADR 0155).
         SetTrackTuning { track, .. } => vec![TrackSource(*track)],
         // r45:roll — a hosted map sends its messages into the instrument (ADR 0170).
