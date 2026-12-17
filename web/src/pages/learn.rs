@@ -304,6 +304,13 @@ pub const GROUPS: &[Group] = &[
                 "grooves.html",
             ),
             top(
+                (
+                    "Layers: one track's notes on several instruments",
+                    "Capas: las notas de una pista en varios instrumentos",
+                ),
+                "layers.html",
+            ),
+            top(
                 ("The song's tuning", "La afinación de la canción"),
                 "tuning.html",
             ),
