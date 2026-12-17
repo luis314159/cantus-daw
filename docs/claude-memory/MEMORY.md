@@ -107,3 +107,4 @@
 - [Decision: publish beta.23](decision-r48-publish-beta23.md) — owner 2026-12-11 «Dale» + «Publicalo» — DONE 2026-12-12 (tag public 04f6d06d9, run 48938985503); this release only
 - [Round 49: a face per unit](round-49.md) — PUBLISHED as beta.24 2026-12-16 (tag public c7688afa2); next = round 50 (docs/next-session.md), candidates: MIDI between tracks, conductor score, orchestra (his sax listening kit pending)
 - [Decision: publish beta.24](decision-r49-publish-beta24.md) — owner 2026-12-16: merge round 49, rehearse, publish beta.24 — DONE 2026-12-16; this release only
+- [Round 50: notes between tracks, an interface that stops](round-50.md) — on master 2026-12-17, schema 106, Linux 9 765 / 0; NOT published: beta.25 waits for his word (RELEASING L13 first); next = round 51 (docs/next-session.md)

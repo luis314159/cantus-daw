@@ -1,11 +1,28 @@
 # Cantus — status and handoff
 
-**Updated:** 2026-12-16 (**round 49 is out as beta.24**: a face of its own for Concentus, Fragor and Tympanum, ADR 0190; tag `v0.1.0-beta.24` on the public `c7688afa2`, run 49812690936, published 2026-12-16 for Windows, Linux and macOS. Schema 104, 111 MCP tools.)
+**Updated:** 2026-12-17 (**round 50 is on master, not published**: the notes of one track play another (ADR 0191), an interface that stops is brought back (ADR 0192), Monitor on the mixer strip, the community in *About*. Schema 106, 111 MCP tools. The last release is **beta.24**: tag `v0.1.0-beta.24` on the public `c7688afa2`, 2026-12-16, Windows, Linux and macOS.)
 
-**Windows:** cantus-ui 3 557 pass, 8 fail, 62 ignored on `40bde6d29` (2026-12-15, batches of 20); the eight, of four causes (`docs/round49/integration.md`), are fixed in `fbe36e04a`, their binaries green. Every other package on `fbe36e04a`: 6 094 pass, 0 fail, 176 ignored (470 test programs, xtask among them). Clippy of cantus-ui `--all-targets -D warnings` clean.
-**Linux (WSL):** 9 615 pass, 2 fail, 240 ignored on `96efe4ba2`, package by package on four processors. The two are explained in `docs/round49/integration.md`: the four-processor limit itself, and an autosave test that timed the disk (fixed, with a real gap in the autosave it led to). Clippy `-D warnings`, the format check and the plug-ins without their editor are clean.
+**Windows:** 9 804 pass, 2 fail, 238 ignored on `126ab992f` (952 test programs); the two are fixed in `44aa1d37d`, their programs green (`docs/round50/integration.md`). Clippy of the whole workspace `--all-targets -D warnings` clean.
+**Linux (WSL):** 9 765 pass, 0 fail, 240 ignored (953 test programs); fmt, clippy and the plug-ins without their editor clean. `cantus-ui` and the packages after it on `b891762a9`, those before it on `44aa1d37d`.
 
 Read this first, then `docs/adr/`, then `idea.md` for the long-term map.
+
+## The next session: what round 50 left
+
+Round 50 is on master (2026-12-17). The account is
+`docs/round50/integration.md`; the builders' reports, boards and pictures are beside it. The
+prompt is `docs/next-session.md`.
+
+1. **The owner's word** to release beta.25. `COMMUNITY.md` and *About* already say 0.1.0-beta.25.
+2. **Before beta.25:** RELEASING **L13** — this round changes how a device is opened, so two driver
+   families pass first, or the owner accepts one in writing; and a rehearsal, the first run on
+   GitHub of Linux's split release job.
+3. **The owner's checks:** the *Ronda 50* sections of `docs/beta-checklist.md`, the interface that
+   stops above all.
+4. **Round 51, to choose with him:** the first step of a conductor's score (BACKLOG §6p.1), the
+   other units' faces (§6o item 63), the engine's start memory (§4b), the orchestra's instrument,
+   which still waits for his listening of the saxophone kit.
+5. **Small and open:** `docs/round50/integration.md`, *Left*.
 
 ## The next session: what round 49 left
 
@@ -1092,6 +1109,23 @@ Left by the round-22 builders (their docs list each): Spatium, Organum, Pulsus a
 gate cannot rest yet; round 21's `_set_FMA3_enable(0)` can go now that `powf` is ours;
 hosted plug-ins in stems; RF64, AAC/Opus, album art; the old stems dialog in
 `views::interop`; v4 never run (no AVX-512 here).
+
+## Round 50: notes between tracks, an interface that stops, Monitor on the strip (requested 2026-12-16)
+
+One builder beside the session that integrated; three readers of the integrated tree, 30 faults
+corrected. The account is `docs/round50/integration.md`.
+
+- **The notes of one track play another** (ADR 0191, schema 105): `Track::notes_from`, three taps
+  (as written, after its note effects, what its plug-in generates), transposed; a source writes a
+  **feed** its followers read later in the same pass, so a follower equals the same notes written
+  in it, to the bit. A layer may follow a layer; a loop is refused with its reason. The notes a
+  hosted CLAP or VST3 sends out are heard (bridge protocol 8).
+- **An interface that stops** (ADR 0192): a state machine with no device and no clock in it
+  (`audio_setup/recover.rs`), the take saved first, devices opened off the interface's thread, and
+  **never an ASIO driver whose interface is not there** — neither by hand nor at start.
+- **Monitor** on every strip an audio input feeds (schema 106, learnt from a controller); **the
+  community** in *About*, held to `COMMUNITY.md` by a test.
+- **Releases:** Linux's job in two; `cargo audit` green again; RELEASING L13.
 
 ## Round 49: a face of its own for three units (requested 2026-12-11)
 
