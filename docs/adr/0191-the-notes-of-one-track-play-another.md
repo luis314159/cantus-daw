@@ -50,16 +50,30 @@ fader); this one gives each layer its own strip.
   feed is fixed memory, given to a track while something follows it (as ADR 0107's parts) and
   emptied of what was played once every pass is done; a full one drops and counts (`dropped_events`). A song with
   no follower holds none, compiles the same plan and plays the same samples.
+- **Everything that ends a note reaches its followers**: a note cut behind the playhead, an
+  instrument swapped under an arpeggio, a seek, a stop. A controller and a curve that meet on one
+  sample are told in the order they were played.
 - **A follower's voices are its own.** Taken notes carry a tag of their own, so a track's own note
-  at the same key is another voice. When the source, the tap or the transposition changes, what
-  the track holds is let go.
+  at the same key is another voice. When the source, the tap or the transposition changes, the
+  track gives back **what it took and only that**: the notes it was given end, the pedal and the
+  wheels it was given rest, and its own go on. When it begins to take notes, what it held from the
+  keyboard is let go, for the keys reach it by another way from then on.
 - **The keyboard plays a track once.** When the live track and the tracks armed beside it follow
   one another, the ones below hear the keys from the one above, not twice.
 - **Recording.** An armed track that takes notes records **what it receives** — before its own
   note effects, where the source played it — and no second copy of the keyboard that plays its
-  source. The take holds its notes and controllers, and the track then **lets go of its source
-  in the same undo step**: the notes are its own, and would sound twice. Recorded into a session
-  slot it does the same. Per-note curves are kept by *Write*, not by a recording. *Write the notes it receives* makes the same clips at once, without playing.
+  source. The take holds its notes and controllers, with the controllers already in force when it
+  began, and the track then **lets go of its source in the same undo step**: the notes are its own,
+  and would sound twice. A recording that kept no note lets nothing go (a punch that nothing played
+  into).
+  - The engine renders ahead of what is heard, so each note it reports says **the lap it was played
+    in**: a loop's takes each hold their own, also the notes of the seam. Laps merged into one clip
+    (*Overdub*, or a loop with its takes off) hold the song's notes once, and the keys of every lap.
+  - Into a session slot it does the same, its first beat included; from the end of the recording the
+    layer plays its own clip and no longer its source, once each (`TrackSnapshot::notes_until`).
+  - Per-note curves are kept by *Write*, not by a recording. *Write the notes it receives* makes the
+    same clips at once, without playing: what plays **in the arrangement**. Session clips play when
+    they are launched; they are recorded, not written, and the status line says so.
 - **Hosted plug-ins' notes.** CLAP's output notes (its note events and plain MIDI) and VST3's
   output events are read after each call and handed over with their offsets, through
   `InstrumentUnit::note_outs`. A source taken at `Generated` must run: it is not frozen on its
@@ -69,9 +83,12 @@ fader); this one gives each layer its own strip.
   and cannot be edited while it is frozen. Their level, balance, mute, solo and strip are not
   (`Region::notes`). A source that would rest runs for its notes.
 - **Modulators** that follow a track's notes hear the ones it takes.
-- **Bouncing** a track that takes notes writes them into it first, a step of its own: the audio
-  holds them and nothing of them goes on sounding under it. A source something still follows is
-  muted, never removed, and a stretch of it is not bounced (its clips would be muted).
+- **Bouncing** a track that takes notes — or a strip with such tracks in it — writes them into it
+  first, a step of its own: the audio holds them and nothing of them goes on sounding under it.
+  The render then hears the notes and not their source, which may be armed. With nothing to write,
+  the track's own part is bounced as any other's. A source something still follows is muted, never
+  removed, and a stretch of it is not bounced (its clips would be muted). A take exploded to a track
+  of its own takes nobody's notes.
 - **Files with no place for the link** — MIDI as played, DAWproject — get the notes written into
   the track. What a plug-in generates cannot be, and DAWproject's report says so. A track
   template keeps its instrument and not whose notes it took.
@@ -87,7 +104,11 @@ fader); this one gives each layer its own strip.
 - The plan's nodes are no longer "the tracks in order": a follower comes after its source. Sums
   are still made in the canonical order (ADR 0031 §1.3), so nothing heard depends on it.
 - An insert that hears a track (ADR 0022) was given its edge by the track's number, not by its
-  node: wrong since ADR 0154 whenever another track was keyed. Found here and corrected.
+  node: wrong since ADR 0154 whenever another track was keyed. Found here and corrected. The strips'
+  order prefers that the track's strip comes first when the track waits for a key; where that would
+  close a loop, the order of the sound wins (`Project::strip_order`).
+- A pad's or an instrument's own output into the key of a track above it would close a loop through
+  the notes: refused, like every other route (`check_own_output`).
 - A technique (ADR 0170) travels with the note; an instrument that has no such technique ignores
   it, as it does one of its own.
 - What a plug-in generates cannot be written without playing: *Write the notes it receives* says
@@ -99,6 +120,8 @@ fader); this one gives each layer its own strip.
 fuzz in `undo_invariants.rs`; `cantus-engine/tests/notes_from.rs` (a follower equals the same
 notes written in it, to the bit, at several block sizes, serial and parallel, live and offline;
 pedal, bend and expression; the keyboard; loops, stops and seeks leave nothing hanging; nothing
-allocates); `cantus-host` (notes out of plug-ins, against the formats' published layouts);
+allocates; `notes_from/held.rs`: what is held when a link begins, ends or is cut); `cantus-host` (notes out of plug-ins, against the formats' published layouts);
 `cantus-ui/tests/notes_from_e2e.rs` (through `CantusApp::assemble`: the menu, the layer, the
-recording, the mark).
+recording, the mark), `notes_from_record_e2e.rs` (loops, merged laps, a punch and a slot, with a
+latency in the mix) and `notes_from_review_e2e.rs` (bounces, and the mark as part of its header);
+`cantus-ai/tests/tools_notes_from.rs`.

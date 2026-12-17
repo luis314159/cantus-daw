@@ -26,8 +26,8 @@ pub struct Runner {
     pub recovery: Option<Recovery>,
     /// Who opens devices (a test or a picture hands in its own; the machine's otherwise).
     pub opener: Option<Box<dyn Opener>>,
-    /// The time, when a test tells it.
-    pub clock: Option<Instant>,
+    /// The time, when a test tells it (shared, so that what opens devices can take its time).
+    pub clock: Option<std::rc::Rc<std::cell::Cell<Instant>>>,
     trial: Option<Box<dyn Trial>>,
     /// When it last came back, and what had been opened until then.
     worked: Option<(Instant, Vec<Opening>)>,
@@ -39,7 +39,7 @@ pub struct Runner {
 
 impl Runner {
     pub fn now(&self) -> Instant {
-        self.clock.unwrap_or_else(Instant::now)
+        self.clock.as_ref().map_or_else(Instant::now, |c| c.get())
     }
 
     /// The recovery under way while the device is closed (not once it is back).
@@ -156,6 +156,7 @@ fn facts(app: &mut CantusApp) -> Facts {
         buffers: l.buffer_range,
         other: None,
         plugged: Plugged::Unknown,
+        follow: false,
         key,
     };
     locate(app, f)
@@ -215,6 +216,9 @@ pub fn tick(app: &mut CantusApp) {
     // Closing one way and opening the next are two steps of one frame.
     for _ in 0..3 {
         let heard = hear(app);
+        // An ASIO driver is opened on this thread and may take seconds: what it shows next is
+        // measured from when it opened, not from before.
+        let now = app.audio_setup.recover.now();
         let Some(r) = app.audio_setup.recover.recovery.as_mut() else {
             return;
         };
@@ -278,9 +282,14 @@ fn look(app: &mut CantusApp, now: Instant) {
         }
     };
     app.audio_setup.recover.lost_at = None;
-    // It stopped again soon after coming back: on down the list.
+    // It stopped again soon after coming back: on down the list. A driver that asks to be
+    // restarted has not stopped: it is opened as it was, as often as it asks.
     let before = match app.audio_setup.recover.worked.take() {
-        Some((at, v)) if now.saturating_duration_since(at) < recover::SAME_EPISODE => v,
+        Some((at, v))
+            if why != Why::Reset && now.saturating_duration_since(at) < recover::SAME_EPISODE =>
+        {
+            v
+        }
         _ => Vec::new(),
     };
     let f = facts(app);
@@ -288,7 +297,7 @@ fn look(app: &mut CantusApp, now: Instant) {
 }
 
 /// Begin: the take first, then the tries.
-fn begin(app: &mut CantusApp, f: Facts, why: Why, before: &[Opening], now: Instant) {
+fn begin(app: &mut CantusApp, mut f: Facts, why: Why, before: &[Opening], now: Instant) {
     log::warn!(
         "audio recovery: {} {why:?} ({} · {} Hz · {} frames · plugged in: {:?})",
         f.key,
@@ -297,7 +306,10 @@ fn begin(app: &mut CantusApp, f: Facts, why: Why, before: &[Opening], now: Insta
         f.ran_buffer,
         f.plugged
     );
+    f.follow = why == Why::Reset;
     let mut saved = false;
+    // What was played since the last frame is part of the take.
+    app.poll_recording();
     if app.is_recording() {
         let was = app.bus.revision();
         app.stop_recording();
@@ -433,10 +445,22 @@ fn keep(app: &mut CantusApp, i: usize, now: Instant) {
     let Some(way) = r.ways.get(i).cloned() else {
         return;
     };
-    let key = r.facts.key.clone();
-    let words = recover_text::back(r, i);
     run.worked = Some((now, r.openings()));
     let engine = run.trial.take().and_then(|t| t.engine());
+    // The system's default was opened: the interface that plays may be another one now.
+    if way.open.device.is_none() {
+        let name = match (&engine, &app.audio_setup.demo) {
+            (Some(e), _) => e.device_name.clone(),
+            (None, Some(d)) => d.device.clone(),
+            (None, None) => String::new(),
+        };
+        now_on(app, &way.keep, name);
+    }
+    let Some(r) = app.audio_setup.recover.recovery.as_ref() else {
+        return;
+    };
+    let key = r.facts.key.clone();
+    let words = recover_text::back(r, i);
     app.settings.audio = way.keep.clone();
     if !key.is_empty() {
         app.settings.audio_setup.remember(&key, &way.keep);
@@ -444,6 +468,9 @@ fn keep(app: &mut CantusApp, i: usize, now: Instant) {
     app.audio_setup.dropouts.reset();
     match engine {
         Some(e) => {
+            // Nothing can have begun to record on the engine that stands in; if it did, it
+            // ends with it.
+            app.stop_recording();
             // The playhead stays where it was.
             let at = app.engine.position();
             app.adopt_engine(e);
@@ -453,6 +480,20 @@ fn keep(app: &mut CantusApp, i: usize, now: Instant) {
     }
     app.store_settings();
     app.set_status(words);
+}
+
+/// The recovery is of the device called `name`, which the system chose.
+fn now_on(app: &mut CantusApp, keep: &AudioSettings, name: String) {
+    let listed = (app.audio_setup.scan.as_ref())
+        .and_then(|s| interfaces::current(&s.interfaces, keep, &name))
+        .filter(|i| i.has_endpoints())
+        .map(|i| i.key.clone());
+    if let Some(r) = app.audio_setup.recover.recovery.as_mut() {
+        if !name.is_empty() && name != r.facts.device {
+            r.facts.key = listed.unwrap_or_else(|| interfaces::adapter_of(&name));
+            r.facts.device = name;
+        }
+    }
 }
 
 /// The device is changed by hand, or it was unplugged: nothing more is tried.

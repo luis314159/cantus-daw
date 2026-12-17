@@ -67,7 +67,7 @@ pub struct Live {
     pub controls: Vec<crate::recording::RecordedControl>,
     /// r50:notes — the recorders of what each track of `plan.received` receives, in its order
     /// (ADR 0191); the notes they closed are the plan's.
-    pub receivers: Vec<crate::recording::Recorder>,
+    pub receivers: Vec<crate::recording::Receiver>,
     /// The playhead last frame, to see the loop wrap.
     pub last_pos: Ticks,
     /// Where the pass being played began (the record start, then the loop's start).
@@ -127,16 +127,10 @@ pub fn input_choices(channels: usize) -> Vec<TrackInput> {
     v
 }
 
-/// An *audio track* (ADR 0025 §3): no note clips, and either an input or — a loop dropped
-/// on the arrangement, a bounce, a stem (round 43, `polish`: their headers said *Audio*
-/// while the inspector showed a synth) — clips, all audio, and the untouched default
-/// instrument. Its instrument is never played, so the interface shows its input and its
-/// audio instead. The arrangement's header names it by the same rule.
+/// An *audio track* (`Track::is_audio`): its instrument is never played, so the interface shows
+/// its input and its audio instead. The arrangement's header names it by the same rule.
 pub fn is_audio_track(track: &cantus_core::Track) -> bool {
-    track.clips.iter().all(|c| c.audio.is_some())
-        && (track.input.is_some()
-            || (!track.clips.is_empty()
-                && track.instrument == cantus_core::InstrumentSpec::default()))
+    track.is_audio()
 }
 
 /// The audio clip the inspector shows for an audio track: the selected one when it is
@@ -492,6 +486,13 @@ impl CantusApp {
         if self.is_recording() {
             return;
         }
+        // r50 — the interface is closed while it is brought back: nothing would be heard, and
+        // the take would be of nothing.
+        if let Some(r) = self.audio_setup.recover.closed() {
+            let text = tf("rec.no_device", &[("name", &r.facts.key)]);
+            self.set_error(text);
+            return;
+        }
         // r46:integration — the engine's recorder arms from the last snapshot it was sent: a
         // track armed this frame (Add inputs…, a script, an MCP call) is sent first, or the
         // pass finds it unarmed and records nothing (found on WASAPI; input_well_e2e). Only
@@ -623,11 +624,7 @@ impl CantusApp {
             })
             .collect();
         let receivers = (plan.received.iter())
-            .map(|_| {
-                let mut r = crate::recording::Recorder::of_received();
-                r.start();
-                r
-            })
+            .map(|_| crate::recording::Receiver::default())
             .collect();
         self.rec.pass = Some(Live {
             plan,
@@ -688,8 +685,10 @@ impl CantusApp {
         plan.controls = live.controls;
         plan.last_pass = self.recorder.pass();
         // r50:notes — the notes still held by the tracks that receive them end here.
+        let lp = (plan.loop_region).map(|(start, end)| cantus_core::LoopRegion { start, end });
         for (r, rec) in plan.received.iter_mut().zip(live.receivers) {
-            r.notes.extend({ rec }.stop(at));
+            r.take(rec.stop(at, plan.last_pass, lp.as_ref()));
+            r.heard_until(at, plan.last_pass);
         }
         // The pass's own stretch: from the punch-in, or where the pass that ran began — the
         // loop's start once it came round (review 4, #15, #20: a loop's later lap stopped
@@ -805,11 +804,7 @@ impl CantusApp {
             if p.notes_source(track).is_none() {
                 continue;
             }
-            plan.received.push(record_pass::Received {
-                track,
-                notes: Vec::new(),
-                controls: Vec::new(),
-            });
+            plan.received.push(record_pass::Received::new(track));
             if crate::notes_from::hear_the_keys(p, track, &keys) {
                 plan.keys_elsewhere.push(track);
             }
@@ -888,24 +883,24 @@ impl CantusApp {
             l.notes.extend(done);
             l.controls.extend(controls);
         }
-        self.ingest_received(lp.as_ref(), wrapped);
+        self.ingest_received(lp.as_ref());
     }
 
     /// r50:notes — what the armed tracks received from the ones whose notes they take.
-    fn ingest_received(&mut self, lp: Option<&cantus_core::LoopRegion>, wrapped: bool) {
+    fn ingest_received(&mut self, lp: Option<&cantus_core::LoopRegion>) {
         let (notes, controls) = self.engine.take_received();
         let Some(live) = self.rec.pass.as_mut() else {
             return;
         };
         for (r, rec) in live.plan.received.iter_mut().zip(&mut live.receivers) {
-            let mine: Vec<_> = (controls.iter().filter(|c| c.track == r.track))
+            let mine: Vec<_> = (controls.iter().filter(|c| c.what.track == r.track))
                 .copied()
                 .collect();
-            r.controls.extend(rec.ingest_controls(&mine, lp, wrapped));
-            let mine: Vec<_> = (notes.iter().filter(|n| n.track == r.track))
+            (r.controls).extend(crate::recording::Receiver::controls(&mine, lp));
+            let mine: Vec<_> = (notes.iter().filter(|n| n.what.track == r.track))
                 .copied()
                 .collect();
-            r.notes.extend(rec.ingest_pass(&mine, lp, wrapped));
+            r.take(rec.notes(&mine, lp));
         }
     }
 

@@ -2663,6 +2663,10 @@ impl Command {
             }
 
             SetInstrument { track, spec } => {
+                // r50:notes — the outputs of its own it comes with (ADR 0191).
+                for s in spec.output_strips() {
+                    check_own_output(project, track, s)?;
+                }
                 let t = project
                     .track_mut(track)
                     .ok_or(CommandError::TrackNotFound(track))?;
@@ -2695,6 +2699,9 @@ impl Command {
             }
 
             InsertPad { track, pad } => {
+                if let Some(s) = pad.output {
+                    check_own_output(project, track, s)?; // r50:notes
+                }
                 let t = project
                     .track_mut(track)
                     .ok_or(CommandError::TrackNotFound(track))?;
@@ -2771,6 +2778,7 @@ impl Command {
                     if project.is_vca(s) {
                         return Err(CommandError::InvalidValue("a VCA has no audio".into()));
                     }
+                    check_own_output(project, track, s)?; // r50:notes
                 }
                 let t = project
                     .track_mut(track)
@@ -2802,6 +2810,7 @@ impl Command {
                     if project.is_vca(sl.strip) {
                         return Err(CommandError::InvalidValue("a VCA has no audio".into()));
                     }
+                    check_own_output(project, track, sl.strip)?; // r50:notes
                 }
                 let t = project
                     .track_mut(track)
@@ -4404,6 +4413,22 @@ fn set_references(
             slot,
         },
     })
+}
+
+/// r50:notes — an output of `track`'s instrument into strip `to`: not one the track plays after,
+/// nor one that reaches it (a track that takes its notes from one keyed from that strip, ADR
+/// 0191) — a loop, as `SetTrackStrip` refuses it for the track's own.
+fn check_own_output(project: &Project, track: TrackId, to: StripId) -> Result<(), CommandError> {
+    // Its own key is not among them: an instrument with outputs of its own takes none, and one
+    // that gives its place to such an instrument lets its key go.
+    let chain = project.notes_chain(track);
+    let keys = chain.iter().filter_map(|f| project.track(f.track)?.key());
+    for k in keys {
+        if to == k || project.routing_would_cycle(k, Some(to)) {
+            return Err(CommandError::RoutingCycle(to));
+        }
+    }
+    Ok(())
 }
 
 /// The routes a whole new slot brings (`ReplaceEffect`): its key and its note source,

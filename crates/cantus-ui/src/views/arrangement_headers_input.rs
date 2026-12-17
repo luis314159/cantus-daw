@@ -183,23 +183,37 @@ pub(super) fn input(
                 });
             }
         }
-        // r50:notes — whose notes it takes: a click on the mark opens the list (ADR 0191).
-        if let Some(at) = drawn.and_then(|h| h.from) {
-            let mark = ui.interact(
-                at.expand2(egui::vec2(3.0, 1.0) * s.k).intersect(clip),
-                ui.id().with(("arr-notes-from", id.0)),
-                Sense::click(),
-            );
-            if mark.hovered() {
+        // r50:notes — whose notes it takes: a click on the mark opens the list (ADR 0191). The
+        // header's own response: a drag, a right click and Ctrl or Shift on it are the
+        // header's as anywhere else on it.
+        let mark = drawn.and_then(|h| h.from);
+        let on_mark = mark.filter(|at| {
+            let at = at.expand2(egui::vec2(3.0, 1.0) * s.k).intersect(clip);
+            let over = resp.interact_pointer_pos().or(resp.hover_pos());
+            over.is_some_and(|p| at.contains(p))
+        });
+        let mut took = false;
+        if let Some(at) = on_mark {
+            if resp.hovered() {
                 let caps = Caps {
                     menu: true,
                     ..Caps::NONE
                 };
                 hint::set_text(ui.ctx(), chrome::word("notes_from.mark.tip"), "", caps);
             }
-            if mark.clicked() {
+            let plain = ui.input(|i| !i.modifiers.command && !i.modifiers.shift);
+            took = resp.clicked() && plain;
+            if took {
                 let open = app.notes_from.menu.is_some_and(|m| m.0 == id);
                 app.notes_from.menu = (!open).then_some((id, at));
+                app.notes_from.on_mark = true;
+            }
+        }
+        // The list stays by its mark while the arrangement scrolls under it.
+        if let (Some(at), true, Some(m)) = (mark, app.notes_from.on_mark, &mut app.notes_from.menu)
+        {
+            if m.0 == id {
+                m.1 = at;
             }
         }
         if slot.as_ref().is_some_and(|r| r.hovered()) {
@@ -294,7 +308,7 @@ pub(super) fn input(
         // takes the run from the selected one — on the header or on its name; a plain click
         // selects one again (and on the name, opens it for renaming as before).
         let on_name = name.as_ref().is_some_and(|n| n.clicked());
-        if resp.clicked() || on_name {
+        if (resp.clicked() && !took) || on_name {
             let mods = ui.input(|i| i.modifiers);
             if mods.command {
                 app.toggle_track_selected(id);
@@ -308,7 +322,7 @@ pub(super) fn input(
                 }
             }
         }
-        if resp.double_clicked() {
+        if resp.double_clicked() && on_mark.is_none() {
             app.open_track_instrument(id);
         }
         let from_name = name.as_ref().filter(|n| {

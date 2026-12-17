@@ -73,7 +73,8 @@ pub(crate) struct Fed {
     pub tick: i64,
     /// Where along the source it was taken.
     pub taps: u8,
-    /// Told between passes: the keyboard's, whose controllers are reported by themselves.
+    /// The keyboard's, told between passes: heard where the player heard it, and its
+    /// controllers are reported by themselves.
     pub live: bool,
     pub what: What,
 }
@@ -210,6 +211,79 @@ pub(crate) fn fed_tag(tag: u64) -> u64 {
     tag.wrapping_add(1 << 62 | 1 << 27)
 }
 
+/// Notes and controllers a follower's slot remembers of what it took.
+const HELD: usize = 32;
+
+/// What a follower holds of what it took: the notes sounding and where each controller is —
+/// what it lets go of when it takes them no more (their ends will not come), and what a take
+/// that begins now begins with.
+#[derive(Copy, Clone, Debug)]
+pub(crate) struct Taken {
+    notes: [(u64, u8); HELD],
+    held: u8,
+    /// More notes than it remembers: everything is let go of then.
+    over: bool,
+    controls: [(Controller, f32); HELD],
+    moved: u8,
+}
+
+impl Default for Taken {
+    fn default() -> Self {
+        Taken {
+            notes: [(0, 0); HELD],
+            held: 0,
+            over: false,
+            controls: [(Controller::PitchBend, 0.0); HELD],
+            moved: 0,
+        }
+    }
+}
+
+impl Taken {
+    #[inline]
+    pub(crate) fn note(&mut self, m: &Msg) {
+        let n = self.held as usize;
+        if m.on {
+            match self.notes.get_mut(n) {
+                Some(place) => {
+                    *place = (m.tag, m.pitch);
+                    self.held += 1;
+                }
+                None => self.over = true,
+            }
+        } else if let Some(i) = self.notes[..n].iter().position(|x| *x == (m.tag, m.pitch)) {
+            self.notes[i] = self.notes[n - 1];
+            self.held -= 1;
+        }
+    }
+
+    #[inline]
+    pub(crate) fn control(&mut self, c: Controller, v: f32) {
+        let n = self.moved as usize;
+        if let Some(x) = self.controls[..n].iter_mut().find(|x| x.0 == c) {
+            x.1 = v;
+        } else if let Some(place) = self.controls.get_mut(n) {
+            *place = (c, v);
+            self.moved += 1;
+        }
+    }
+
+    /// The notes sounding, `(tag, pitch)`; `None` when there were more than it remembers.
+    pub(crate) fn notes(&self) -> Option<&[(u64, u8)]> {
+        (!self.over).then(|| &self.notes[..self.held as usize])
+    }
+
+    /// Where each controller it was given is.
+    pub(crate) fn controls(&self) -> &[(Controller, f32)] {
+        &self.controls[..self.moved as usize]
+    }
+
+    /// Every note was let go of.
+    pub(crate) fn quiet(&mut self) {
+        (self.held, self.over) = (0, false);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -253,6 +327,30 @@ mod tests {
         f.clear();
         assert!(f.get(&mut c).is_none());
         assert_eq!(c, f.written());
+    }
+
+    #[test]
+    fn what_is_held_is_remembered_until_there_is_too_much() {
+        let mut t = Taken::default();
+        let m = |on: bool, tag: u64| {
+            let mut m = Msg::on(60, 100, tag);
+            m.on = on;
+            m
+        };
+        for k in 0..HELD as u64 {
+            t.note(&m(true, k));
+        }
+        t.note(&m(false, 3));
+        assert_eq!(t.notes().map(|n| n.len()), Some(HELD - 1));
+        assert!(t.notes().unwrap().iter().all(|n| n.0 != 3));
+        t.note(&m(true, 100));
+        t.note(&m(true, 101));
+        assert!(t.notes().is_none(), "one too many");
+        t.quiet();
+        assert_eq!(t.notes(), Some(&[][..]));
+        t.control(Controller::PitchBend, 1.0);
+        t.control(Controller::PitchBend, 0.5);
+        assert_eq!(t.controls(), &[(Controller::PitchBend, 0.5)]);
     }
 
     #[test]

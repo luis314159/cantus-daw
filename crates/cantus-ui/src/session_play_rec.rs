@@ -158,6 +158,18 @@ impl CantusApp {
         };
         let heard = self.engine.position();
         let now = self.engine.engine_position();
+        // r50:notes — a track that takes another's notes receives them as they are rendered, the
+        // latency before they are heard: the pass begins a moment ahead, punched at the
+        // boundary, or the first beat's notes would be gone by (ADR 0191).
+        let receives =
+            self.records_notes(r.slot) && self.project().notes_source(r.slot.track).is_some();
+        if !r.told && receives && self.engine.is_playing() && !self.is_recording() {
+            let (lead_at, _) = self.press_at();
+            let bpm = self.heard_bpm(lead_at);
+            if lead_at + Ticks::from_seconds(AHEAD_S, bpm) >= r.from {
+                self.start_recording();
+            }
+        }
         if !r.told && self.engine.is_playing() && now + Ticks(1) >= r.from {
             if !self.is_recording() {
                 self.start_recording();
@@ -213,13 +225,24 @@ impl CantusApp {
             .is_some_and(|t| t.input.is_none())
     }
 
+    /// r50:notes — the track whose take was laid ahead, and from where its own clip plays: it
+    /// takes no more of its source's notes from there (`TrackSnapshot::notes_until`).
+    pub fn own_notes_from(&self) -> Option<(cantus_core::TrackId, Ticks)> {
+        let r = self.perform.recording.as_ref()?;
+        r.ahead.as_ref()?;
+        Some((r.slot.track, r.until?))
+    }
+
     /// The MIDI clip as recorded so far, laid in the projection and launched at `until`.
     fn lay_ahead(&mut self, r: &SlotRecording, until: Ticks) {
         let notes: Vec<RecordedNote> = self
             .rec
             .pass
             .as_ref()
-            .map(|p| p.plan.notes_of(r.slot.track, &p.notes).into_owned())
+            .map(|p| {
+                let all = &|_: &RecordedNote| true;
+                p.plan.notes_of(r.slot.track, &p.notes, all).into_owned()
+            })
             .unwrap_or_default();
         let id = ClipId(self.bus.alloc_id());
         let clip = self.notes_clip(r, until, &notes, id);
@@ -411,8 +434,15 @@ impl CantusApp {
             },
         };
         let until = r.until.unwrap_or(plan.stop_at).max(r.from + Ticks(1));
-        let notes = &*plan.notes_of(r.slot.track, notes); // r50:notes
         let song = self.bus.project().clone();
+        // r50:notes — over a clip that loops, what the song plays goes in once: the notes of
+        // the clip's first time round.
+        let round = (song.slot_clip(r.slot))
+            .filter(|_| r.overdub)
+            .map_or(OPEN, |c| {
+                r.from + c.clip.content_length.unwrap_or(c.clip.length)
+            });
+        let notes = &*plan.notes_of(r.slot.track, notes, &|n| n.start < round);
         let rq = song.session.settings.record_quantize;
         let mut commands = Vec::new();
         let mut made = false;
@@ -484,7 +514,8 @@ impl CantusApp {
             made = r.ahead.is_none();
         }
         // r50:notes — what it recorded is its own now (ADR 0191).
-        if !commands.is_empty() && plan.lets_go(&song, r.slot.track) {
+        let kept = |n: &RecordedNote| n.start >= r.from && n.start < until.min(round);
+        if !commands.is_empty() && plan.lets_go(&song, r.slot.track, &kept) {
             commands.push(Command::SetTrackNotesFrom {
                 track: r.slot.track,
                 from: None,

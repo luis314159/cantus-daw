@@ -462,6 +462,18 @@ pub struct ControlInput {
     pub value: f32,
 }
 
+/// r50:notes — what an armed track received while recording (ADR 0191), and the lap of the loop
+/// it was played in, counted from the recording's start: a clip's notes are told as they are
+/// rendered, ahead of what is heard by the output's latency, so the lap cannot be told from the
+/// heard position.
+#[derive(Copy, Clone, Debug, PartialEq)]
+pub struct Received<T> {
+    pub what: T,
+    pub lap: u32,
+    /// Played on the keyboard, not by the song: every lap has its own.
+    pub live: bool,
+}
+
 /// r45:fix-engine (review A-H2) — a track's live choice (ADR 0172): what its live zone has
 /// latched (`TechId::NONE`: the ordinario) and whether its pedal is down, as the engine plays
 /// its next live note. Said at every change, recording or not, and once when the track's zone
@@ -494,9 +506,9 @@ pub enum EngineEvent {
     NoteInput(NoteInput),
     /// r50:notes — a note an armed track received from the one whose notes it takes, while
     /// recording, as it plays it (ADR 0191): its own track's alone, never another's.
-    ReceivedNote(NoteInput),
+    ReceivedNote(Received<NoteInput>),
     /// r50:notes — a controller it received the same way (a clip's lane, a plug-in's).
-    ReceivedControl(ControlInput),
+    ReceivedControl(Received<ControlInput>),
     /// r45:fix-engine (review A-H2) — a track's live choice changed ([`LiveChoice`]).
     LiveChoice {
         track: TrackId,

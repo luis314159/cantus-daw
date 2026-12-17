@@ -21,6 +21,10 @@ use cantus_engine::inst::{
 use cantus_engine::*;
 use std::sync::{Arc, Mutex};
 
+// What is held when something changes, and what a take is told.
+#[path = "notes_from/held.rs"]
+mod held;
+
 const SR: f64 = 48_000.0;
 /// What a taken note's tag adds to its source's (`graph::feed::fed_tag`).
 const FED: u64 = 1 << 62 | 1 << 27;
@@ -698,7 +702,7 @@ fn a_plug_ins_own_notes_reach_the_track_that_takes_them_on_their_samples() {
     assert!(bends > 10, "{bends}");
 }
 
-/// Taking notes from elsewhere, or from nobody, lets go of what was held.
+/// Taking notes from elsewhere, or from nobody, lets go of what it held of them.
 #[test]
 fn changing_the_source_lets_go_of_what_was_held() {
     let p = layered(InstrumentKind::Fm);
@@ -710,13 +714,16 @@ fn changing_the_source_lets_go_of_what_was_held() {
     changed[1].tracks[0].notes_from.as_mut().unwrap().transpose = 7;
     changed[2].tracks[0].notes_from.as_mut().unwrap().tap = NoteTap::Written;
     for (k, q) in changed.iter().enumerate() {
-        e.clear();
+        e.rig.run(25_000);
         e.rig.set(q);
+        // No note begins in this moment.
         e.rig.run(64);
         let told = e.take(0);
-        assert!(told.iter().any(|t| t.1 == "all off"), "{k}: {told:?}");
+        let ends = told.iter().filter(|t| t.1.starts_with("off")).count();
+        let starts = told.iter().filter(|t| t.1.starts_with("on")).count();
+        assert!(starts > 0 && ends >= starts, "{k}: {told:?}");
         e.rig.set(&p);
-        e.rig.run(5_000);
+        e.clear();
     }
     // The same again changes nothing.
     e.clear();
@@ -744,6 +751,7 @@ fn an_armed_follower_reports_the_notes_it_receives() {
     e.rig.run(2_000);
     let keys = e.rig.engine.take_note_inputs();
     let (took, _) = e.rig.engine.take_received();
+    let took: Vec<NoteInput> = took.into_iter().map(|n| n.what).collect();
     assert_eq!(keys.len(), 2, "the keyboard, as ever: {keys:?}");
     assert!(keys.iter().all(|n| (n.track, n.pitch) == (source, 40)));
     assert!(took.iter().all(|n| n.track == layer));

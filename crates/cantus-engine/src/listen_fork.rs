@@ -56,6 +56,7 @@ fn fork_track(s: &TrackSlot) -> Option<TrackSlot> {
         listened: s.listened,
         followed: s.followed, // r50:notes
         follow: s.follow,     // r50:notes
+        taken: s.taken,       // r50:notes
         line: s.line,
         input: s.input,
         gain_ramp: s.gain_ramp,
@@ -685,6 +686,7 @@ fn every_field_is_accounted_for(p: &Processor) {
         live_tech_now: _, // r45:roll-views
         mpe: _,
         recording: _,
+        lap_from: _, // r50:notes
         stats: _,
         meters: _,
         reports: _,

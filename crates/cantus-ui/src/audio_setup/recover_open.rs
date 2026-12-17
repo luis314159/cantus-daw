@@ -68,7 +68,8 @@ enum Job {
     /// Boxed: a handle is large, and most jobs carry none.
     Close(Box<EngineHandle>),
     Open(AudioConfig),
-    /// Make sure `key` is plugged in; its ASIO driver is then loaded on the other side.
+    /// Make sure `key` is plugged in (empty: nothing to be plugged in, a wrapper's); its ASIO
+    /// driver is then loaded on the other side.
     Asio(AudioConfig, String),
     Check(String),
 }
@@ -86,6 +87,18 @@ pub struct DeviceOpener {
     thread: Option<(mpsc::Sender<Job>, mpsc::Receiver<Done>)>,
     /// An answer is owed.
     asked: bool,
+    /// The device to ask the system about once the answer owed has come: a driver that hangs
+    /// is not asked on one more thread every two minutes.
+    then: Option<String>,
+}
+
+/// What answers for `c`: the devices it names, or the system's default where it names none.
+fn start(c: &AudioConfig) -> Result<EngineHandle, cantus_engine::EngineError> {
+    if c.device_name.is_none() && !is_asio(c.driver.as_deref()) {
+        EngineHandle::start(c)
+    } else {
+        EngineHandle::start_exactly(c)
+    }
 }
 
 impl DeviceOpener {
@@ -95,6 +108,7 @@ impl DeviceOpener {
         if self.asked {
             self.thread = None;
         }
+        self.then = None;
         self.asked = job.is_some();
         let old = match old {
             Some(e) if is_asio(Some(e.driver_name())) => {
@@ -132,13 +146,16 @@ fn work(jobs: &mpsc::Receiver<Job>, answers: &mpsc::Sender<Done>) {
                 drop(e);
                 continue;
             }
-            Job::Open(c) => match EngineHandle::start_exactly(&c) {
+            Job::Open(c) => match start(&c) {
                 Ok(e) => Done::Opened(Box::new(e)),
                 Err(e) => Done::Refused(e.to_string()),
             },
             Job::Asio(c, key) => {
-                let list = cantus_engine::hotplug::DeviceList::scan();
-                if super::plug::keys(&list).contains(&key) {
+                let there = || {
+                    let list = cantus_engine::hotplug::DeviceList::scan();
+                    super::plug::keys(&list).contains(&key)
+                };
+                if key.is_empty() || there() {
                     Done::Plugged(c)
                 } else {
                     Done::Refused(format!("{key} is not plugged in"))
@@ -152,10 +169,20 @@ fn work(jobs: &mpsc::Receiver<Job>, answers: &mpsc::Sender<Done>) {
     }
 }
 
+fn checked(p: Plain) -> Check {
+    match p {
+        Plain::Silent => Check::Silent,
+        Plain::Calls(_) => Check::Plays,
+        Plain::Refused(e) => Check::Refused(e),
+        Plain::Missing => Check::Refused("it is not there".into()),
+    }
+}
+
 impl Opener for DeviceOpener {
     fn open(&mut self, old: Option<EngineHandle>, open: &AudioSettings, key: &str) {
         let c = open.to_config();
-        let job = if is_asio(c.driver.as_deref()) && !key.is_empty() {
+        // An ASIO driver is never loaded on that thread, with an interface to look for or not.
+        let job = if is_asio(c.driver.as_deref()) {
             Job::Asio(c, key.to_string())
         } else {
             Job::Open(c)
@@ -164,6 +191,10 @@ impl Opener for DeviceOpener {
     }
 
     fn check(&mut self, old: Option<EngineHandle>, device: &str) {
+        if self.asked && old.is_none() {
+            self.then = Some(device.to_string());
+            return;
+        }
         self.send(old, Some(Job::Check(device.to_string())));
     }
 
@@ -173,6 +204,7 @@ impl Opener for DeviceOpener {
             Err(mpsc::TryRecvError::Empty) => return None,
             Err(mpsc::TryRecvError::Disconnected) => {
                 self.thread = None;
+                self.then = None;
                 if !std::mem::take(&mut self.asked) {
                     return None;
                 }
@@ -180,19 +212,25 @@ impl Opener for DeviceOpener {
             }
         };
         self.asked = false;
+        if let Some(device) = self.then.take() {
+            // What was asked before and comes only now is of a way given up long ago; the
+            // thread is free for the question that waited (the same one, if it was asked).
+            let old = match done {
+                Done::Checked(p) => return Some(Answer::Checked(checked(p))),
+                Done::Opened(e) => Some(*e),
+                _ => None,
+            };
+            self.send(old, Some(Job::Check(device)));
+            return None;
+        }
         Some(match done {
             Done::Opened(e) => Answer::Opened(e),
             Done::Refused(e) => Answer::Refused(e),
-            Done::Plugged(c) => match EngineHandle::start_exactly(&c) {
+            Done::Plugged(c) => match start(&c) {
                 Ok(e) => Answer::Opened(Box::new(e)),
                 Err(e) => Answer::Refused(e.to_string()),
             },
-            Done::Checked(p) => Answer::Checked(match p {
-                Plain::Silent => Check::Silent,
-                Plain::Calls(_) => Check::Plays,
-                Plain::Refused(e) => Check::Refused(e),
-                Plain::Missing => Check::Refused("it is not there".into()),
-            }),
+            Done::Checked(p) => Answer::Checked(checked(p)),
         })
     }
 
@@ -304,3 +342,7 @@ impl Opener for Script {
         self.answer = None;
     }
 }
+
+#[cfg(test)]
+#[path = "recover_open_tests.rs"]
+mod tests;

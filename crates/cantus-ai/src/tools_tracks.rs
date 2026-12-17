@@ -327,6 +327,9 @@ fn notes_from(
     let s = p
         .track(source)
         .ok_or_else(|| ToolError::NotFound(format!("track {}", source.0)))?;
+    if s.is_audio() {
+        return Err(ToolError::bad(K, "that is an audio track: it has no notes"));
+    }
     if !p.can_take_notes(t.id, source) {
         return Err(ToolError::bad(
             K,

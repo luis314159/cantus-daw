@@ -115,6 +115,7 @@ impl Processor {
                         .sum::<usize>()
                         .min(crate::pdc::MAX_DELAY)
                 };
+                let (was_on, through) = (s.instrument, s.fx_active()); // r50:notes
                 if t.tap.is_some() {
                     // r37:drums — a tap plays its source's bus, nothing of its own.
                     if s.instrument != SlotInstrument::Tap {
@@ -131,8 +132,10 @@ impl Processor {
                         snapshot.mts_heard.as_deref(), // r42 fix-engine
                     );
                 }
+                // r50:notes — another kind of instrument starts the note effects afresh too.
+                let swapped = through && s.instrument != was_on;
                 // Its note effects and the key they read (ADR 0069).
-                let afresh = s.configure_notefx(&t.note_fx, snapshot.key);
+                let afresh = s.configure_notefx(&t.note_fx, snapshot.key) || swapped;
                 // r45:roll — a hosted instrument's technique map (ADR 0170); a changed one
                 // sends again at the next note.
                 // r45 fix-engine (review A-M1): changed means changed in what it says — every
@@ -1397,7 +1400,7 @@ impl Processor {
                     // Only while playing: stopped, a seek or an edit sends the instrument
                     // nothing (a held pedal or a bend would sound under the keyboard).
                     if self.transport.is_playing() {
-                        let mut ears = self.ears(slot); // r50:notes
+                        let mut ears = self.ears_played(slot); // r50:notes
                         let at = self.note_at;
                         super::track_controls::chase(&mut s, t, &mut |c, v| ears.control(at, c, v));
                     }
@@ -1564,7 +1567,7 @@ impl Processor {
                 }
                 let (c, v) = super::track_controls::controller_of(kind, t.rest_of(kind)); // r47:drummer
                 s.controller(c, v);
-                self.tell_feed(slot, crate::graph::feed::What::Control(c, v)); // r50:notes
+                self.ears_played(slot).control(self.note_at, c, v); // r50:notes
             }
         }
     }
@@ -1585,7 +1588,7 @@ impl Processor {
             }
             let slot = self.track_to_slot[ti];
             if let Some(mut s) = self.nodes.track(slot) {
-                let mut ears = self.ears(slot); // r50:notes
+                let mut ears = self.ears_played(slot); // r50:notes
                 let at = self.note_at;
                 super::track_controls::chase(&mut s, t, &mut |c, v| ears.control(at, c, v));
             }

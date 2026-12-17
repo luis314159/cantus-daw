@@ -130,7 +130,10 @@ pub struct EngineHandle {
     compiles: u64,
     note_inputs: Vec<NoteInput>,
     /// r50:notes — what armed followers received (ADR 0191).
-    received: (Vec<NoteInput>, Vec<crate::messages::ControlInput>),
+    received: (
+        Vec<Received<NoteInput>>,
+        Vec<Received<crate::messages::ControlInput>>,
+    ),
     /// r45:fix-engine (A-H2) — live choices said since the last take (the newest
     /// [`MAX_LIVE_CHOICES`] kept), and each track's last.
     live_choices: std::collections::VecDeque<crate::messages::LiveChoice>,
@@ -1702,7 +1705,13 @@ impl EngineHandle {
 
     /// r50:notes — the notes and the controllers armed tracks received from the tracks whose
     /// notes they take, while recording (ADR 0191): each names the track that received it.
-    pub fn take_received(&mut self) -> (Vec<NoteInput>, Vec<crate::messages::ControlInput>) {
+    #[allow(clippy::type_complexity)]
+    pub fn take_received(
+        &mut self,
+    ) -> (
+        Vec<Received<NoteInput>>,
+        Vec<Received<crate::messages::ControlInput>>,
+    ) {
         std::mem::take(&mut self.received)
     }
 

@@ -22,7 +22,11 @@ the program, the driver or the cable was at fault. The owner approved the three 
    event-driven only, with no exclusive and no polling mode, so "the other mode" of an interface is
    WASAPI when it was on ASIO and its own ASIO driver when it was on WASAPI.
 3. **Never** another interface, never the system's default in its place (`start_exactly` refuses
-   what `start` falls back from), and never an ASIO driver unless the interface was just seen
+   what `start` falls back from) — with one exception: a driver that **asked to be restarted** while
+   the settings leave the device to the system. That is how Windows says that its default is another
+   one now (headphones plugged in), so the settings are opened as they are and the new device is
+   followed. An **input** that is no longer there (a microphone of its own, unplugged) does not keep
+   the output closed: it opens without one, and the popover says so. And never an ASIO driver unless the interface was just seen
    plugged in: some crash without it. An ASIO driver's name is not its interface's, and a normal
    session has never listed the devices, so one that ran on ASIO is **looked for first**: the list is
    asked for and nothing is opened until it arrives. There: it goes on. Gone: it was unplugged, and
@@ -30,6 +34,8 @@ the program, the driver or the cable was at fault. The owner approved the three 
    or remembered). No list in twelve seconds: its driver is not loaded, and the card says why. Only a
    driver with nothing to plug in is opened without being seen: a wrapper (ASIO4ALL, FlexASIO), or
    one that matches no device the system ever listed, while no interface has left since it was opened.
+   The same rule holds outside a recovery: a driver chosen in the popover or in Settings, and the one
+   the settings name at start, waits for its interface when the system does not list it.
 4. **A way works when the device calls back for two seconds without half a second of silence.**
    Until then nothing is said to work and the engine is not handed to the program. One that does
    not is given up at eight seconds, one that does not open at twelve.
@@ -40,11 +46,15 @@ the program, the driver or the cable was at fault. The owner approved the three 
    long as the program (WASAPI's objects must not outlive their COM apartment). A driver that never
    returns costs that thread, not the window. An ASIO driver belongs to the thread that loaded it,
    the interface's, so that one way can still hold the window while it opens, as it does when the
-   user chooses it.
+   user chooses it; its trial is timed from when it opened. A driver that hangs keeps the one thread
+   it took: the system is not asked again until it has answered, or the user says *Try again*.
+   While the device is closed nothing can be recorded, and it says so; what stands in for the engine
+   keeps its rate and its frozen renders.
 7. **The way that worked is remembered** in the interface's own profile (`settings.json`), as if
    it had been chosen by hand. Nothing of it goes into the song.
 8. **Stopped again within a minute, the list goes on** from where it was; after that it is a new
-   stop and starts at the first way.
+   stop and starts at the first way. A driver that asks to be restarted has not stopped: it is opened
+   as it was every time it asks, and its buffer is left alone.
 9. **When nothing works, the system is asked.** A plain shared stream of silence on the same output,
    with none of Cantus's engine. The title says "Windows gets no sound from it either" only when
    that stream was opened and never called back. If the system plays it, that is what it says. On
@@ -74,9 +84,11 @@ the program, the driver or the cable was at fault. The owner approved the three 
 - `audio_setup/recover_text_tests.rs`: the words of each state, the steps per device and system, and
   a report made from a hostile set of errors with nothing of the user's in it.
 - `cantus-engine/src/device_check.rs`: the plain stream's verdicts and `start_exactly`.
+- `audio_setup/recover_open_tests.rs`: a driver that hangs, and ASIO kept off the opening thread.
 - `tests/audio_recover_e2e.rs`: through `CantusApp::assemble`, with the real engine and recorder: a
   device that stops in the middle of a take, the take on disk before anything is opened, the song
-  otherwise the same, the profile written, the engine that proved itself playing.
+  otherwise the same, the profile written, the engine that proved itself playing; the system's new
+  default, a driver that asks again and again, a slow one, the last block's notes in the take.
 - `tests/audio_setup_flows.rs`: the demo studio's flows — unplugged meanwhile, a device chosen by
   hand, the speakers; and the ASIO driver whose list of devices comes late with its interface (it is
   opened), without it (never loaded, waited for), or never (never loaded), and a wrapper's.

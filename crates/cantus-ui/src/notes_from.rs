@@ -13,6 +13,9 @@ use cantus_core::{Clip, ClipId, Color, Command, Note, NoteId, Project, Ticks, Tr
 pub struct NotesFromUi {
     /// The list of the tracks to take notes from, for a track, beside what opened it.
     pub menu: Option<(TrackId, egui::Rect)>,
+    /// The first was opened from the track's header: it stays by the mark as the arrangement
+    /// scrolls.
+    pub on_mark: bool,
     /// The list of where along the source they are taken.
     pub tap_menu: Option<(TrackId, egui::Rect)>,
 }
@@ -101,9 +104,52 @@ pub fn can_write(project: &Project, track: TrackId) -> Result<(), &'static str> 
     }
     // What a plug-in generates exists only while it plays.
     if chain.iter().any(|f| f.tap == NoteTap::Generated) {
-        return Err("notes_from.write.generated");
+        return Err(GENERATED);
     }
-    Ok(())
+    // What plays in the arrangement is written; a slot's clip plays when it is launched.
+    let above = || chain.iter().filter_map(|f| project.track(f.track));
+    if above().any(|t| notes_written(t).next().is_some()) {
+        return Ok(());
+    }
+    let slots = above().any(|t| t.session_clips().any(|c| c.clip.audio.is_none()));
+    Err(if slots {
+        "notes_from.write.session"
+    } else {
+        "notes_from.write.empty"
+    })
+}
+
+/// Why what a plug-in makes as it plays cannot be written.
+const GENERATED: &str = "notes_from.write.generated";
+
+/// The clips of notes that play on `t` in the arrangement.
+fn notes_written(t: &Track) -> impl Iterator<Item = &Clip> {
+    (t.clips.iter())
+        .filter(|c| c.lane == 0 && !c.muted && c.audio.is_none() && c.automation.is_none())
+}
+
+/// What a bounce does with the notes `track` takes: whether there are any to write into it
+/// first, or why it cannot be bounced (a plug-in makes them as it plays).
+pub fn before_bounce(project: &Project, track: TrackId) -> Result<bool, &'static str> {
+    match can_write(project, track) {
+        Ok(()) => Ok(true),
+        Err(GENERATED) => Err(GENERATED),
+        Err(_) => Ok(false),
+    }
+}
+
+/// `project` with the notes `tracks` take no longer taken: the song whose render a bounce
+/// makes, what they receive written first.
+pub fn untied<'p>(project: &'p Project, tracks: &[TrackId]) -> std::borrow::Cow<'p, Project> {
+    let tied = |t: &Track| t.notes_from.is_some() && tracks.contains(&t.id);
+    if !project.tracks.iter().any(tied) {
+        return std::borrow::Cow::Borrowed(project);
+    }
+    let mut p = project.clone();
+    for t in p.tracks.iter_mut().filter(|t| tied(t)) {
+        t.notes_from = None;
+    }
+    std::borrow::Cow::Owned(p)
 }
 
 /// The notes `track` receives, as clips of its own: one for each clip that plays on the tracks
@@ -121,11 +167,7 @@ pub fn received_clips(project: &Project, track: TrackId, ids: Ids) -> Vec<Clip> 
         return Vec::new();
     };
     // What it plays: its own clips, and those it receives in turn.
-    let own = source
-        .clips
-        .iter()
-        .filter(|c| c.lane == 0 && !c.muted && c.audio.is_none() && c.automation.is_none())
-        .cloned();
+    let own = notes_written(source).cloned();
     let plays: Vec<Clip> = own.chain(received_clips(project, source.id, ids)).collect();
     let chain = source.note_fx.iter().any(|e| e.enabled);
     // The song in which the source holds all it plays, to bake from (the other tracks' notes
@@ -322,26 +364,39 @@ impl CantusApp {
             self.set_status(t(why));
             return false;
         }
+        self.write_received_in(&[track])
+    }
+
+    /// [`Self::write_received_notes`] for each of `tracks` that receives something to write,
+    /// together in one undo step; `false` when none did.
+    pub(crate) fn write_received_in(&mut self, tracks: &[TrackId]) -> bool {
         let mut next = self.project().next_id;
-        let clips = {
-            let mut ids = || {
-                let id = next;
-                next += 1;
-                id
+        let mut commands = Vec::new();
+        let mut n = 0;
+        for &track in tracks {
+            let clips = {
+                let mut ids = || {
+                    let id = next;
+                    next += 1;
+                    id
+                };
+                received_clips(self.project(), track, &mut ids)
             };
-            received_clips(self.project(), track, &mut ids)
-        };
+            if clips.is_empty() {
+                continue;
+            }
+            n += clips.len();
+            commands.push(Command::SetTrackNotesFrom { track, from: None });
+            commands.extend(clips.into_iter().map(|c| Command::InsertClip {
+                track,
+                clip: Box::new(c),
+            }));
+        }
         self.bus.reserve_ids(next);
-        if clips.is_empty() {
+        if commands.is_empty() {
             self.set_status(t("notes_from.write.empty"));
             return false;
         }
-        let n = clips.len();
-        let mut commands = vec![Command::SetTrackNotesFrom { track, from: None }];
-        commands.extend(clips.into_iter().map(|c| Command::InsertClip {
-            track,
-            clip: Box::new(c),
-        }));
         let ok = self.exec(Command::Batch {
             label_key: "cmd.notes_from.write".into(),
             commands,

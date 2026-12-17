@@ -22,6 +22,7 @@ notes_from.layer.name = {name} · capa
 notes_from.write.none = Esta pista toca sus propias notas: no hay otras que escribir.
 notes_from.write.generated = Lo que genera un plug-in solo existe mientras suena: arma esta pista y grábalo.
 notes_from.write.empty = Aún no recibe notas: no hay nada que escribir.
+notes_from.write.session = No recibe notas en el arreglo: la pista de la que las toma toca clips de sesión. Arma esta pista y grábala.
 notes_from.write.done = {n} clips escritos. La pista vuelve a tocar sus propias notas.
 notes_from.write.done_one = Un clip escrito. La pista vuelve a tocar sus propias notas.
 notes_from.rec.row = Notas

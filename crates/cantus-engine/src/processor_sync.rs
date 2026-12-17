@@ -287,6 +287,7 @@ impl Processor {
         self.release_all();
         self.transport.follow(bpm);
         self.transport.seek_f64(tick - k * tps);
+        self.lap_from = 0; // r50:notes
         self.reseek_events_to_play(); // r47:drummer
         self.auto_jumped(); // fx/final
         self.snap_idle_synths(); // fx/final
@@ -299,6 +300,7 @@ impl Processor {
     fn sync_jump(&mut self, tick: f64) {
         self.release_all();
         self.transport.seek_f64(tick);
+        self.lap_from = 0; // r50:notes
         self.reseek_events_to_play(); // r47:drummer
         self.auto_jumped(); // fx/final
         self.played = 0;

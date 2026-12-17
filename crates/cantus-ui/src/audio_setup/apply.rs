@@ -116,10 +116,14 @@ pub fn apply(app: &mut CantusApp, audio: AudioSettings) {
         app.set_error(t("devices.busy_recording"));
         return;
     }
-    recover_run::end(app); // r50:desk — by hand: nothing more is tried
     let mut audio = audio;
     // The offset belongs to the interface: a new interface starts from its own.
     audio.record_offset_frames = audio.record_offset_frames.clamp(-48_000, 48_000);
+    // Its ASIO driver is never loaded while its interface is unplugged.
+    if let Some(key) = plug::missing(app, &audio) {
+        return wait_for(app, audio, &key);
+    }
+    recover_run::end(app); // r50:desk — by hand: nothing more is tried
     app.settings.audio = audio.clone();
     app.audio_setup.dropouts.reset();
     // A deliberate reopen: the device watcher's news waits a moment (plug::poll).
@@ -140,6 +144,23 @@ pub fn apply(app: &mut CantusApp, audio: AudioSettings) {
         app.store_settings();
     }
     apply_routing(app);
+}
+
+/// `audio` is for an interface that is not plugged in. With something else playing, nothing
+/// changes; with nothing playing, the choice is kept and the interface is waited for.
+fn wait_for(app: &mut CantusApp, audio: AudioSettings, key: &str) {
+    let plays = match &app.audio_setup.demo {
+        Some(d) => d.live && !d.device_state().is_silent(),
+        None => app.engine.is_live() && !app.engine.device_state().is_silent(),
+    };
+    if plays {
+        app.set_error(tf("devices.not_there", &[("name", &key)]));
+        return;
+    }
+    app.settings.audio = audio.clone();
+    app.settings.audio_setup.remember(key, &audio);
+    app.store_settings();
+    plug::lose(app, key);
 }
 
 /// The interface a configuration names (the scan's, else the device's adapter).
@@ -304,7 +325,9 @@ pub fn estimate_ms(live: &Live, b: u32) -> f64 {
 /// nothing in the common case (the frame budget holds it).
 pub fn tick(app: &mut CantusApp) {
     app.audio_setup.poll_scan();
-    if app.engine.is_live() && !app.audio_setup.offline {
+    // One waited for since the start has no engine, and is watched for all the same.
+    let waits = app.audio_setup.plug.lost.is_some();
+    if (app.engine.is_live() || waits) && !app.audio_setup.offline {
         app.audio_setup.plug.start();
     }
     plug::poll(app);

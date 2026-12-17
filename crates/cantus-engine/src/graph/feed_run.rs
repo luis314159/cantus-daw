@@ -24,7 +24,7 @@ pub(crate) struct Ears<'a> {
     nodes: &'a Nodes,
     outbox: Option<ShareMut<'a, Outbox>>,
     feed: Option<ShareMut<'a, Option<Box<Feed>>>>,
-    /// Told by the control phase: what is played live, which the recording already hears.
+    /// Told by the control phase: the keyboard's ([`Fed::live`]).
     live: bool,
 }
 
@@ -46,7 +46,7 @@ impl<'a> Ears<'a> {
         }
     }
 
-    /// These are the control phase's ([`Fed::live`]).
+    /// These are the keyboard's ([`Fed::live`]).
     pub fn live(mut self) -> Self {
         self.live = true;
         self
@@ -165,7 +165,14 @@ pub(crate) fn take(
         }
         follow.cursor += 1;
         match what {
+            // Its own notes from here on are a recording's, laid ahead (`notes_until`).
+            What::Note { m, .. }
+                if m.on
+                    && !e.live
+                    && t.is_playing()
+                    && track.notes_until.is_some_and(|u| e.pos >= u.0 as f64) => {}
             What::Note { m, ahead, channel } => {
+                s.taken.note(&m);
                 // Its own controllers due here go before a note-on, as before its own notes'
                 // (ADR 0068).
                 if m.on && t.is_playing() && !track.controls.is_empty() {
@@ -193,6 +200,7 @@ pub(crate) fn take(
                 ears.note(now, e.pos, e.tick, BOTH, heard);
             }
             What::Control(c, v) => {
+                s.taken.control(c, v);
                 if s.plays() {
                     s.controller(c, v);
                 }
@@ -221,11 +229,14 @@ pub(crate) fn take(
 
 /// The end of the segment that starts at `sub` and would end at `end`: where the next entry of
 /// `source` falls. Per-note expression is handed ahead, with its offset, to an instrument that
-/// takes offsets — a moving bend does not cut a hosted plug-in's block (ADR 0080).
+/// takes offsets — a moving bend does not cut a hosted plug-in's block (ADR 0080). Not when the
+/// track has expression of its `own` and is taken from in turn: its feed holds both, and is
+/// written in the order of their samples.
 pub(crate) fn next(
     s: &mut TrackSlot,
     ears: &mut Ears,
     source: &Feed,
+    own: bool,
     base: u64,
     sub: usize,
     end: usize,
@@ -233,7 +244,7 @@ pub(crate) fn next(
     let Some(mut follow) = s.follow else {
         return end;
     };
-    let offsets = crate::inst::expr_play::takes_offsets(s);
+    let offsets = crate::inst::expr_play::takes_offsets(s) && !(own && ears.followed());
     let now = base + sub as u64;
     let mut stop = end;
     while let Some(e) = source.get(&mut follow.cursor) {

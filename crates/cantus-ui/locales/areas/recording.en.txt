@@ -61,6 +61,7 @@ rec.punch_from_selection = Set punch from selection
 rec.punch_off = Punch off
 
 # A pass.
+rec.no_device = {name} is closed while Cantus brings it back: record when it answers, or play through another device
 rec.nothing_armed = Select or arm a track to record
 rec.no_input = No audio input is open — choose one in Settings › Audio
 rec.failed = Recording failed: {error}

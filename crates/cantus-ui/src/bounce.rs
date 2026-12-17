@@ -213,11 +213,42 @@ pub fn refusal(app: &CantusApp, track: TrackId) -> Option<String> {
         return Some(tf("bounce.live_input", &[("name", &t.name)]));
     }
     // r50:notes — a track that plays only another's notes has those (written first, `bounce`).
-    let receives = t.notes_from.is_some() && crate::notes_from::can_write(p, track).is_ok();
-    if sounding(t).next().is_none() && !receives {
-        return Some(tf("bounce.nothing", &[("name", &t.name)]));
+    match receives(p, t) {
+        Err(why) => Some(why),
+        Ok(receives) if receives || sounding(t).next().is_some() => None,
+        Ok(_) => Some(tf("bounce.nothing", &[("name", &t.name)])),
     }
-    None
+}
+
+/// r50:notes — whether `track` takes notes from another to write into it before it is bounced
+/// (ADR 0191), or why it cannot be.
+fn receives(p: &Project, track: &Track) -> Result<bool, String> {
+    if track.notes_from.is_none() {
+        return Ok(false);
+    }
+    crate::notes_from::before_bounce(p, track.id).map_err(t)
+}
+
+/// The tracks whose sound reaches strip `strip`.
+fn reaching(p: &Project, strip: StripId) -> Vec<TrackId> {
+    let upstream = audio_upstream(p, strip);
+    (p.tracks.iter())
+        .filter(|t| {
+            t.strip.is_some_and(|s| upstream.contains(&s))
+                || upstream.iter().any(|s| t.feeds_through_bus(*s))
+        })
+        .map(|t| t.id)
+        .collect()
+}
+
+/// r50:notes — those of them that take another track's notes.
+fn layers_of(p: &Project, strip: StripId) -> Vec<TrackId> {
+    if p.tracks.iter().all(|t| t.notes_from.is_none()) {
+        return Vec::new();
+    }
+    let mut out = reaching(p, strip);
+    out.retain(|id| p.track(*id).is_some_and(|t| t.notes_from.is_some()));
+    out
 }
 
 /// The strip menu's bounce of a whole strip: refused while a freeze holds it, while it is
@@ -247,7 +278,14 @@ pub fn strip_plan(app: &CantusApp, strip: StripId) -> Result<Plan, String> {
             ));
         }
     }
-    let r = freeze::region(p, FreezeTarget::Strip(strip));
+    // r50:notes — what its layers receive is written into them first: the tracks they take it
+    // from are not in the render.
+    let layers = layers_of(p, strip);
+    for t in layers.iter().filter_map(|id| p.track(*id)) {
+        receives(p, t)?;
+    }
+    let untied = crate::notes_from::untied(p, &layers);
+    let r = freeze::region(&untied, FreezeTarget::Strip(strip));
     // A solo inside what it bounces would be lost: the render holds all of it (review 2).
     if let Some(t) = p
         .tracks
@@ -281,17 +319,14 @@ pub fn strip_plan(app: &CantusApp, strip: StripId) -> Result<Plan, String> {
     }
     // The tracks whose sound reaches the strip (not its keys' nor its note sources'): a
     // kit's too when one of its pads plays into it (ADR 0117).
-    let upstream = audio_upstream(p, strip);
-    let reaching = |t: &&Track| {
-        t.strip.is_some_and(|s| upstream.contains(&s))
-            || upstream.iter().any(|s| t.feeds_through_bus(*s))
-    };
+    let reaching = reaching(p, strip);
     // Placed after the first of them that sounds.
+    let sounds = |t: &&Track| sounding(t).next().is_some() || receives(p, t) == Ok(true);
     let track = p
         .tracks
         .iter()
-        .filter(reaching)
-        .find(|t| sounding(t).next().is_some())
+        .filter(|t| reaching.contains(&t.id))
+        .find(sounds)
         .map(|t| t.id)
         .ok_or_else(|| tf("bounce.nothing", &[("name", &name)]))?;
     Ok(Plan {
@@ -372,7 +407,9 @@ fn notes_refusal(p: &Project, plan: &Plan) -> Option<String> {
 /// A live input among what the render of a track's bounce hears (a key's track, a note
 /// source): it cannot hold it (review 3).
 fn live_region_refusal(p: &Project, plan: &Plan) -> Option<String> {
-    let r = region_of(p, plan)?;
+    // r50:notes — the track whose notes it takes is not in it: they are written into it first.
+    let untied = crate::notes_from::untied(p, &[plan.track]);
+    let r = region_of(&untied, plan)?;
     let t = p
         .tracks
         .iter()
@@ -469,10 +506,15 @@ impl CantusApp {
         }
         // r50:notes — the notes it takes from another track written into it first, a step of
         // its own: the audio holds them, and they do not go on sounding under it (ADR 0191).
-        let takes = (self.project().track(plan.track)).is_some_and(|t| t.notes_from.is_some());
-        let own =
-            !matches!(plan.through, Through::Strip(_)) && !matches!(plan.range, Range::Pick(_));
-        if takes && own && !self.write_received_notes(plan.track) {
+        // A copy of some of its own notes leaves the rest as it is.
+        let p = self.project();
+        let mut layers = match plan.through {
+            _ if matches!(plan.range, Range::Pick(_)) => Vec::new(),
+            Through::Strip(s) => layers_of(p, s),
+            _ => vec![plan.track],
+        };
+        layers.retain(|id| p.track(*id).is_some_and(|t| receives(p, t) == Ok(true)));
+        if !layers.is_empty() && !self.write_received_in(&layers) {
             return;
         }
         crate::freeze::queue(self, Want::Bounce(plan));

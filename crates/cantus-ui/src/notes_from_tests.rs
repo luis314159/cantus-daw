@@ -134,3 +134,33 @@ fn the_keys_reach_a_track_through_the_ones_above_it() {
     assert!(!hear_the_keys(&p, t[0], &[t[0], t[1]]));
     assert!(!hear_the_keys(&p, t[1], &[t[1], t[3]]));
 }
+
+/// What plays only when it is launched is not written into the arrangement, and that is said:
+/// "nothing to write" beside a column full of clips told nobody why.
+#[test]
+fn clips_in_the_session_are_not_written_and_it_says_so() {
+    use cantus_core::session::{Scene, SessionClip, Slot};
+    let (mut p, t) = song(&["Chords", "Strings"]);
+    take(&mut p, t[1], NotesFrom::of(t[0]));
+    assert_eq!(can_write(&p, t[1]), Err("notes_from.write.empty"));
+    let scene = cantus_core::session::SceneId(p.alloc_id());
+    p.session.scenes.push(Scene::new(scene, ""));
+    let mut c = p.make_clip("loop", Ticks::ZERO, Ticks::beats(4));
+    c.notes
+        .push(p.make_note(Ticks::ZERO, Ticks::beats(1), 60, 100));
+    p.track_mut(t[0]).unwrap().slots.push(Slot {
+        scene,
+        clip: Some(SessionClip::new(c)),
+        stop: true,
+    });
+    assert_eq!(can_write(&p, t[1]), Err("notes_from.write.session"));
+    assert_eq!(before_bounce(&p, t[1]), Ok(false), "a bounce has none");
+    for l in crate::i18n::Locale::ALL {
+        crate::i18n::set_thread_locale(l);
+        assert!(!crate::i18n::t("notes_from.write.session").starts_with("notes_from"));
+    }
+    // With something in the arrangement too, that is written.
+    phrase(&mut p, t[0], 4);
+    assert_eq!(can_write(&p, t[1]), Ok(()));
+    assert_eq!(received(&p, t[1]).len(), 1);
+}

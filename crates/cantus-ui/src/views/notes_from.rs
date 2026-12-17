@@ -29,7 +29,10 @@ pub enum Act {
 
 pub fn apply(app: &mut CantusApp, a: Act) {
     match a {
-        Act::Sources(t, at) => app.notes_from.menu = at.map(|r| (t, r)),
+        Act::Sources(t, at) => {
+            app.notes_from.menu = at.map(|r| (t, r));
+            app.notes_from.on_mark = false;
+        }
         Act::Taps(t, at) => app.notes_from.tap_menu = at.map(|r| (t, r)),
     }
 }

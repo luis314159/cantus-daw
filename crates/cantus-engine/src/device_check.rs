@@ -126,31 +126,49 @@ pub fn verdict(calls: u64, error: Option<String>) -> Plain {
     }
 }
 
+fn is_asio(driver: Option<&str>) -> bool {
+    driver.is_some_and(|d| d.eq_ignore_ascii_case("ASIO"))
+}
+
+/// `config` as it can be opened with what is `there` (a name, and whether it is an input's),
+/// and why its input is left out when it is. An error when its output is not there.
+fn exactly(
+    config: &AudioConfig,
+    there: impl Fn(&str, bool) -> bool,
+) -> Result<(AudioConfig, Option<String>), EngineError> {
+    let Some(output) = config.device_name.as_deref() else {
+        return Err(EngineError::Config("no device named".into()));
+    };
+    if !there(output, false) {
+        return Err(EngineError::Config(format!("{output} is not there")));
+    }
+    let mut config = config.clone();
+    // An ASIO driver's inputs are its own.
+    let missing = (config.input_device_name.clone())
+        .filter(|i| !i.is_empty() && !is_asio(config.driver.as_deref()) && !there(i, true));
+    if missing.is_some() {
+        config.input_device_name = Some(String::new());
+    }
+    Ok((config, missing.map(|i| format!("{i} is not there"))))
+}
+
 impl EngineHandle {
     /// [`EngineHandle::start`] for exactly the devices `config` names: an error when the
-    /// output (or the input) named is not there, where `start` opens the default instead.
+    /// output named is not there, where `start` opens the default instead. An input that is
+    /// not there (a microphone of its own, unplugged) is no reason to have no sound: the
+    /// output opens without one, and [`Self::input_error`] says why.
     pub fn start_exactly(config: &AudioConfig) -> Result<Self, EngineError> {
         let driver = config.driver.as_deref();
-        let Some(output) = config.device_name.as_deref() else {
-            return Err(EngineError::Config("no device named".into()));
-        };
-        if !listed(driver, output, false) {
-            return Err(EngineError::Config(format!("{output} is not there")));
-        }
-        let input = config
-            .input_device_name
-            .as_deref()
-            .filter(|i| !i.is_empty());
-        let asio = driver.is_some_and(|d| d.eq_ignore_ascii_case("ASIO"));
-        if let Some(i) = input.filter(|_| !asio) {
-            if !listed(driver, i, true) {
-                return Err(EngineError::Config(format!("{i} is not there")));
-            }
-        }
-        let h = Self::start(config)?;
-        if h.device_name != output && !asio {
+        let (config, missing) = exactly(config, |name, input| listed(driver, name, input))?;
+        let mut h = Self::start(&config)?;
+        let named = config.device_name.as_deref();
+        if named != Some(h.device_name.as_str()) && !is_asio(driver) {
             // It left between the list and the opening: what opened is another device.
-            return Err(EngineError::Config(format!("{output} is not there")));
+            let name = named.unwrap_or_default();
+            return Err(EngineError::Config(format!("{name} is not there")));
+        }
+        if missing.is_some() {
+            h.dev.input_error = missing;
         }
         Ok(h)
     }
@@ -226,6 +244,34 @@ mod tests {
         assert_eq!(
             plain_stream("Cantus test: no such device", Duration::ZERO),
             Plain::Missing
+        );
+    }
+
+    /// Review of round 50: a microphone of its own, unplugged, left the whole program
+    /// without sound.
+    #[test]
+    fn an_input_that_is_gone_does_not_keep_the_output_closed() {
+        let c = AudioConfig {
+            device_name: Some("Speakers (X)".into()),
+            input_device_name: Some("Mic (Y)".into()),
+            ..Default::default()
+        };
+        let (open, why) = exactly(&c, |_, _| true).unwrap();
+        assert_eq!(open.input_device_name.as_deref(), Some("Mic (Y)"));
+        assert_eq!(why, None);
+        let (open, why) = exactly(&c, |_, input| !input).unwrap();
+        assert_eq!(open.device_name.as_deref(), Some("Speakers (X)"));
+        assert_eq!(open.input_device_name.as_deref(), Some(""), "no other one");
+        assert_eq!(why.as_deref(), Some("Mic (Y) is not there"));
+        // An ASIO driver's input is the driver: never looked for by name.
+        let asio = AudioConfig {
+            driver: Some("ASIO".into()),
+            ..c.clone()
+        };
+        assert_eq!(exactly(&asio, |_, input| !input).unwrap().1, None);
+        assert!(
+            exactly(&c, |_, input| input).is_err(),
+            "never another output"
         );
     }
 

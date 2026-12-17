@@ -246,15 +246,16 @@ fn script(
     let s = Script::new(acts, checks);
     let log = s.log.clone();
     a.audio_setup.recover.opener = Some(Box::new(s));
-    a.audio_setup.recover.clock = Some(std::time::Instant::now());
+    let clock = std::rc::Rc::new(std::cell::Cell::new(std::time::Instant::now()));
+    a.audio_setup.recover.clock = Some(clock);
     log
 }
 
 /// `n` frames, a tenth of a second apart on the recovery's clock.
 fn pass(a: &mut CantusApp, ctx: &egui::Context, n: usize) {
     for _ in 0..n {
-        let c = a.audio_setup.recover.clock.as_mut().unwrap();
-        *c += std::time::Duration::from_millis(100);
+        let c = a.audio_setup.recover.clock.as_ref().unwrap();
+        c.set(c.get() + std::time::Duration::from_millis(100));
         run(a, ctx, vec![]);
     }
 }
@@ -479,6 +480,58 @@ fn an_asio_driver_whose_interface_was_unplugged_is_never_loaded() {
             assert_eq!(a.audio_setup.plug.lost, None, "{what}");
         }
     }
+}
+
+/// Review of round 50: by hand too. Its driver chosen in the popover or in Settings while its
+/// interface is unplugged was loaded at once.
+#[test]
+fn an_asio_driver_chosen_by_hand_waits_for_its_interface() {
+    let (mut a, _dir, ctx) = on_asio(true);
+    let asio = a.settings.audio.clone();
+    a.audio_setup.scan = Some(demo::scan(false));
+    setup::plug::devices_changed(&mut a, devices(false));
+    // With the computer's own audio playing, that goes on as it was.
+    let speakers = cantus_ui::settings::AudioSettings {
+        device: Some(demo::REALTEK_OUT.into()),
+        ..Default::default()
+    };
+    a.settings.audio = speakers.clone();
+    let live = a.audio_setup.demo.as_mut().unwrap();
+    live.driver = "WASAPI".into();
+    live.device = demo::REALTEK_OUT.into();
+    setup::apply(&mut a, asio.clone());
+    assert!(a.audio_setup.applied.is_empty(), "nothing was opened");
+    assert_eq!(a.settings.audio, speakers);
+    assert_eq!(a.audio_setup.plug.lost, None);
+    // With nothing playing, the choice is kept, and opened when the interface is there.
+    stop(&mut a, cantus_engine::DeviceState::Lost);
+    let longer = cantus_ui::settings::AudioSettings {
+        buffer_frames: Some(512),
+        ..asio
+    };
+    setup::apply(&mut a, longer.clone());
+    assert!(a.audio_setup.applied.is_empty());
+    assert_eq!(a.settings.audio, longer);
+    assert_eq!(a.audio_setup.plug.lost.as_deref(), Some(demo::UMC));
+    run(&mut a, &ctx, vec![]);
+    setup::plug::devices_changed(&mut a, devices(true));
+    assert_eq!(a.audio_setup.applied, [longer]);
+    assert_eq!(a.audio_setup.plug.lost, None);
+}
+
+/// And at start: the settings name an ASIO driver, and the interface is in a drawer.
+#[test]
+fn at_start_an_asio_driver_is_not_loaded_without_its_interface() {
+    let (a, _dir, _ctx) = on_asio(true);
+    let missing = |list: &DeviceList| setup::plug::missing_at_start(&a.settings, list);
+    assert_eq!(missing(&devices(false)).as_deref(), Some(demo::UMC));
+    assert_eq!(missing(&devices(true)), None);
+    // One whose interface was never known is believed: a wrapper has none.
+    let mut s = a.settings.clone();
+    s.audio.device = Some("ASIO4ALL v2".into());
+    assert_eq!(setup::plug::missing_at_start(&s, &devices(false)), None);
+    s.audio.driver = None;
+    assert_eq!(setup::plug::missing_at_start(&s, &devices(false)), None);
 }
 
 #[test]

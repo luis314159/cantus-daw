@@ -41,8 +41,10 @@ them to one bus.
 ## Make the notes its own
 
 - **Record.** Arm the layer and record: it keeps the notes it hears, and then plays them alone.
-  It is the way to keep what a plug-in generates.
-- **Write the notes it receives**, in the track's menu, does the same at once, without playing.
+  It is the way to keep what a plug-in generates, and what session clips play. Around a loop,
+  each time round is a take with all its notes.
+- **Write the notes it receives**, in the track's menu, does the same at once, without playing,
+  for what plays in the arrangement.
 
 Either way the track stops taking the other's notes, so no note sounds twice. Undo brings
 everything back in one step.
@@ -51,4 +53,5 @@ everything back in one step.
 
 - A MIDI file exported as played, and a DAWproject, carry the layer's notes written out.
 - Freezing a layer freezes the notes it takes too: to edit the part, unfreeze the layer first.
+- Bouncing a layer, or a strip with layers in it, writes the notes into them first.
 - An audio track has no notes, and is not offered.

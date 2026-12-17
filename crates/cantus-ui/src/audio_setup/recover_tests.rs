@@ -23,6 +23,7 @@ fn facts() -> Facts {
         buffers: None,
         other: Some(asio()),
         plugged: Plugged::Yes,
+        follow: false,
     }
 }
 
@@ -441,4 +442,44 @@ fn the_other_driver_found_late_is_one_more_way() {
     assert_eq!(r.ways[3].way, Way::Driver("ASIO".into()));
     let (opened, _) = run(&mut r, t0, &[Dev::Refuses; 4], Check::Silent);
     assert_eq!(opened, [0, 1, 2, 3]);
+}
+
+/// The system's default may be another device when a driver asks to be restarted: the settings
+/// are opened as they are, and the other driver is the old one's.
+#[test]
+fn a_restart_asked_for_follows_the_systems_default() {
+    let mut f = facts();
+    f.follow = true;
+    assert_eq!(
+        ways(&f, &[])[0].open.device.as_deref(),
+        Some(UMC),
+        "one named in the settings is that one"
+    );
+    f.opened.device = None;
+    f.opened.input_device = None;
+    let w = ways(&f, &[]);
+    assert_eq!(w[0].open, f.opened);
+    assert!(w.iter().all(|w| w.open.device.is_none()), "{w:?}");
+    assert!(!w.iter().any(|w| matches!(w.way, Way::Driver(_))));
+    // An input left to the system follows too, beside an output that is named.
+    f.opened.device = Some(UMC.into());
+    let w = ways(&f, &[]);
+    assert_eq!(w[0].open.device.as_deref(), Some(UMC));
+    assert_eq!(w[0].open.input_device, None);
+}
+
+/// The system's word on a driver that hung, minutes late.
+#[test]
+fn an_answer_that_comes_late_still_counts() {
+    let t0 = Instant::now();
+    let mut r = Recovery::new(facts(), Why::Stopped, &[], t0);
+    let (_, took) = run(&mut r, t0, &[Dev::Refuses; 4], Check::Silent);
+    let now = t0 + took + Duration::from_secs(3);
+    assert_eq!(r.step(now, Heard::Checked(Check::Silent)), None);
+    assert_eq!(
+        r.step(now, Heard::Checked(Check::Plays)),
+        Some(Do::StartOver)
+    );
+    r.cancel(now);
+    assert_eq!(r.step(now, Heard::Checked(Check::Plays)), None);
 }

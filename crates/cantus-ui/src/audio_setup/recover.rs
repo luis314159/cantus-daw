@@ -36,7 +36,6 @@ pub const BACK_FOR: Duration = Duration::from_secs(8);
 pub const LISTEN_FIRST: Duration = Duration::from_secs(15);
 pub const LISTEN_MOST: Duration = Duration::from_secs(120);
 
-/// What is known of the device that stopped.
 /// Whether the system sees an interface plugged in.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 pub enum Plugged {
@@ -50,6 +49,7 @@ pub enum Plugged {
     Unknown,
 }
 
+/// What is known of the device that stopped.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Facts {
     /// The interface's name, which is its profile's key too.
@@ -71,6 +71,10 @@ pub struct Facts {
     /// The same interface through its other driver, when it has one installed.
     pub other: Option<AudioSettings>,
     pub plugged: Plugged,
+    /// Its driver asked for a restart ([`Why::Reset`]): the settings that leave the device to
+    /// the system are opened as they are, for the system's default may be another one now —
+    /// that is what asks Windows' driver for it.
+    pub follow: bool,
 }
 
 /// One way to open the device.
@@ -103,9 +107,18 @@ pub fn is_asio(driver: Option<&str>) -> bool {
 }
 
 impl Facts {
-    /// `keep` naming the device that ran, where it says "the default".
+    /// Whether what ran was the system's default, and the default is what is to be opened.
+    pub fn follows_default(&self) -> bool {
+        self.follow && self.opened.device.is_none() && !is_asio(Some(&self.driver))
+    }
+
+    /// `keep` naming the device that ran, where it says "the default" — unless the default
+    /// itself is followed.
     fn exactly(&self, keep: &AudioSettings) -> AudioSettings {
         let mut a = keep.clone();
+        if self.follows_default() && a.driver == self.opened.driver {
+            return a;
+        }
         if is_asio(a.driver.as_deref()) {
             // Its driver is the device, and its inputs are the driver's own.
             if a.device.is_none() && is_asio(Some(&self.driver)) {
@@ -115,7 +128,9 @@ impl Facts {
         }
         if a.device.is_none() || a.driver == self.opened.driver {
             a.device = Some(self.device.clone());
-            if a.input_device.as_deref() != Some("") && self.input.is_some() {
+            // The system's default input may be another one now, like its output.
+            let left = self.follow && a.input_device.is_none();
+            if a.input_device.as_deref() != Some("") && self.input.is_some() && !left {
                 a.input_device = self.input.clone();
             }
         }
@@ -181,7 +196,8 @@ pub fn ways(f: &Facts, tried: &[Opening]) -> Vec<WayTo> {
         };
         list.push((Way::Rate(r), a));
     }
-    if let Some(o) = &f.other {
+    // The other driver is the interface's that was the default: not the one that is now.
+    if let Some(o) = f.other.as_ref().filter(|_| !f.follows_default()) {
         let name = o.driver.clone().unwrap_or_else(|| "WASAPI".into());
         list.push((Way::Driver(name), o.clone()));
     }
@@ -559,6 +575,9 @@ impl Recovery {
                         every,
                         asking: false,
                     };
+                } else if heard == Heard::Checked(Check::Plays) && check != Check::NotDone {
+                    // The question that was not answered in time is answered now.
+                    return Some(Do::StartOver);
                 } else if next.is_some_and(|n| now >= n) {
                     self.phase = Phase::Failed {
                         check,

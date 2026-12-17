@@ -19,7 +19,7 @@ use cantus_ui::audio_setup::{demo, Hit};
 use cantus_ui::settings::AudioSettings;
 use cantus_ui::CantusApp;
 use egui::{vec2, Event, Pos2, Rect};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -54,6 +54,10 @@ struct World {
     asked: usize,
     answer: Option<Answer>,
     takes: PathBuf,
+    /// The system's default output now: what opens when no device is named.
+    default: String,
+    /// Opening takes this long, by the recovery's clock, on the window's own thread.
+    slow: Duration,
 }
 
 /// Every finished take in `dir`, in seconds.
@@ -75,7 +79,7 @@ fn takes_in(dir: &Path) -> Vec<f64> {
     v
 }
 
-struct Bench(Rc<RefCell<World>>);
+struct Bench(Rc<RefCell<World>>, Rc<Cell<Instant>>);
 
 /// A device that opened and says nothing, without waiting four real seconds for it: half a
 /// second by the recovery's clock.
@@ -108,7 +112,7 @@ impl Opener for Bench {
         w.opened.push((open.clone(), takes));
         let dev = w.devs.pop_front().unwrap_or(Dev::Refused);
         let (mut engine, proc) = EngineHandle::manual(SR);
-        let name = open.device.clone().expect("a recovery names its device");
+        let name = open.device.clone().unwrap_or_else(|| w.default.clone());
         let beat = engine.attach_fake_output(open.driver.as_deref().unwrap_or("WASAPI"), &name);
         w.answer = Some(match dev {
             Dev::Good => {
@@ -133,7 +137,11 @@ impl Opener for Bench {
         w.answer = Some(Answer::Checked(c));
     }
     fn poll(&mut self) -> Option<Answer> {
-        self.0.borrow_mut().answer.take()
+        let mut w = self.0.borrow_mut();
+        if w.answer.is_some() {
+            self.1.set(self.1.get() + w.slow);
+        }
+        w.answer.take()
     }
     fn abandon(&mut self, old: Option<EngineHandle>) {
         drop(old);
@@ -149,7 +157,7 @@ struct Rig {
     world: Rc<RefCell<World>>,
     ring: rtrb::Producer<f32>,
     t: f64,
-    clock: Instant,
+    clock: Rc<Cell<Instant>>,
     dir: tempfile::TempDir,
     copied: Option<String>,
 }
@@ -211,10 +219,12 @@ fn boot(devs: &[Dev], checks: &[Check]) -> Rig {
             stopped: false,
         }),
         takes: dir.path().to_path_buf(),
+        default: demo::UMC_OUT.into(),
         ..Default::default()
     }));
-    app.audio_setup.recover.opener = Some(Box::new(Bench(world.clone())));
-    let clock = Instant::now();
+    let clock = Rc::new(Cell::new(Instant::now()));
+    app.audio_setup.recover.opener = Some(Box::new(Bench(world.clone(), clock.clone())));
+    app.audio_setup.recover.clock = Some(clock.clone());
     let mut r = Rig {
         app,
         ctx,
@@ -234,8 +244,8 @@ impl Rig {
     /// device — while it runs — calling back beside it. What was painted.
     fn frame(&mut self, events: Vec<Event>) -> Vec<(String, Rect)> {
         self.t += 0.1;
-        self.clock += Duration::from_millis(100);
-        self.app.audio_setup.recover.clock = Some(self.clock);
+        self.clock
+            .set(self.clock.get() + Duration::from_millis(100));
         if let Some(d) = self.world.borrow_mut().running.as_mut() {
             if !d.stopped {
                 for n in 0..BLOCK {
@@ -334,6 +344,32 @@ impl Rig {
         self.world.borrow_mut().running.as_mut().unwrap().stopped = true;
         std::thread::sleep(Duration::from_millis(1100));
         assert_eq!(self.app.engine.device_state(), DeviceState::Stalled);
+    }
+}
+
+impl Rig {
+    /// Its driver asks to be restarted, as Windows' does when the default device changes.
+    fn reset_device(&mut self) {
+        use std::sync::atomic::Ordering::Release;
+        let w = self.world.borrow();
+        let beat = &w.running.as_ref().unwrap().beat;
+        beat.restart_requested.store(true, Release);
+    }
+
+    /// Frames until the interface is back.
+    fn until_back(&mut self) {
+        for _ in 0..600 {
+            self.frame(Vec::new());
+            if self.app.audio_setup.recover.closed().is_none() {
+                return;
+            }
+        }
+        panic!("{:?}", self.app.audio_setup.recover.recovery);
+    }
+
+    fn opened(&self) -> Vec<AudioSettings> {
+        let w = self.world.borrow();
+        w.opened.iter().map(|(a, _)| a.clone()).collect()
     }
 }
 
@@ -499,4 +535,138 @@ fn the_user_can_stop_it_and_start_it_again() {
     r.world.borrow_mut().devs = [Dev::Good].into();
     r.click(&Hit::Fix(0, 0));
     r.until("UMC204HD 192k is back");
+}
+
+// --- what the review of round 50 found ------------------------------------------------------
+
+/// Headphones plugged in: the system has another default, and settings that leave the device to
+/// the system play through it.
+#[test]
+fn the_systems_new_default_is_followed_and_remembered_as_its_own() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = boot(&[Dev::Good], &[]);
+    r.app.settings.audio.device = None;
+    r.app.settings.audio.input_device = None;
+    let set = r.app.settings.audio.clone();
+    r.world.borrow_mut().default = demo::REALTEK_OUT.into();
+    r.reset_device();
+    r.frames(1);
+    r.until_back();
+    let opened = r.opened();
+    assert_eq!(opened, [set.clone()], "as the settings are, naming nothing");
+    assert_eq!(r.app.engine.device_name, demo::REALTEK_OUT);
+    assert_eq!(r.app.settings.audio, set);
+    let memory = &r.app.settings.audio_setup;
+    assert!(memory.recall(demo::UMC).is_none(), "the UMC did nothing");
+    assert_eq!(memory.recall("Realtek(R) Audio"), Some(&set));
+    r.until("Realtek(R) Audio is back");
+}
+
+/// One that stopped is another matter: it is that device, never the one the system would choose.
+#[test]
+fn a_default_device_that_stopped_is_opened_by_its_name() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = boot(&[Dev::Good], &[]);
+    r.app.settings.audio.device = None;
+    r.world.borrow_mut().default = demo::REALTEK_OUT.into();
+    r.stop_device();
+    r.frames(1);
+    r.until_back();
+    assert_eq!(r.opened()[0].device.as_deref(), Some(demo::UMC_OUT));
+}
+
+/// A driver's panel moved twice in a minute asks twice: its buffer is nobody's to change.
+#[test]
+fn a_driver_that_asks_to_be_restarted_is_opened_as_it_was_every_time() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = boot(&[Dev::Good, Dev::Good, Dev::Good], &[]);
+    for _ in 0..3 {
+        r.reset_device();
+        r.frames(1);
+        r.until_back();
+    }
+    let buffers: Vec<_> = r.opened().iter().map(|a| a.buffer_frames).collect();
+    assert_eq!(buffers, [Some(128); 3]);
+    assert_eq!(r.app.settings.audio.buffer_frames, Some(128));
+}
+
+/// Ten seconds inside the driver, on the window's thread, are not ten seconds of silence.
+#[test]
+fn a_slow_driver_is_judged_from_when_it_opened() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = boot(&[Dev::Good, Dev::Refused], &[]);
+    r.world.borrow_mut().slow = Duration::from_secs(10);
+    r.stop_device();
+    r.frames(1);
+    r.until_back();
+    assert_eq!(r.opened().len(), 1, "the first way worked");
+}
+
+#[test]
+fn nothing_is_recorded_while_the_interface_is_closed_and_the_rate_stays() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = boot(&[Dev::Mute, Dev::Good], &[]);
+    let renders = r.dir.path().join("renders");
+    // The device that comes back here has no input: the keys record on it.
+    let mut keys = r.app.bus.new_track("Keys".to_string());
+    keys.armed = true;
+    let id = keys.id;
+    r.app.exec(Command::InsertTrack {
+        index: 1,
+        track: Box::new(keys),
+    });
+    r.app.select_track(id);
+    r.app.engine.sample_rate = 44_100.0;
+    r.app.engine.frozen.set_app_dir(renders.clone());
+    r.stop_device();
+    r.frames(3);
+    assert!(r.app.audio_setup.recover.closed().is_some());
+    // What stands in meanwhile is at the same rate and finds the frozen renders.
+    assert_eq!(r.app.engine.device_state(), DeviceState::Off);
+    assert_eq!(r.app.engine.sample_rate, 44_100.0);
+    assert_eq!(r.app.engine.frozen.app_dir(), Some(renders.as_path()));
+    let song = r.app.project().clone();
+    r.app.toggle_record();
+    r.frames(2);
+    assert!(!r.app.is_recording(), "a take of nothing");
+    assert!(*r.app.project() == song);
+    r.until_back();
+    r.app.toggle_record();
+    r.frames(30);
+    assert!(r.app.is_recording(), "{}", r.app.status.text);
+    r.app.stop_recording();
+}
+
+/// A key played in the last block before the device stopped is in the take.
+#[test]
+fn the_last_frames_notes_are_in_the_take() {
+    let _one = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = boot(&[Dev::Good], &[]);
+    let mut keys = r.app.bus.new_track("Keys".to_string());
+    keys.armed = true;
+    let id = keys.id;
+    r.app.exec(Command::InsertTrack {
+        index: 1,
+        track: Box::new(keys),
+    });
+    r.app.select_track(id);
+    r.frames(3);
+    r.app.toggle_record();
+    r.frames(20);
+    assert!(r.app.is_recording());
+    r.app.engine.note_on(id, 61, 100);
+    {
+        // Its last block: the window draws no frame between it and the silence.
+        let mut w = r.world.borrow_mut();
+        let d = w.running.as_mut().unwrap();
+        d.proc.process(&mut vec![0f32; BLOCK * 2], 2);
+    }
+    r.stop_device();
+    r.frames(2);
+    assert!(!r.app.is_recording());
+    let t = r.app.project().track(id).unwrap();
+    let pitches: Vec<u8> = (t.clips.iter())
+        .flat_map(|c| c.notes.iter().map(|n| n.pitch))
+        .collect();
+    assert_eq!(pitches, [61]);
 }

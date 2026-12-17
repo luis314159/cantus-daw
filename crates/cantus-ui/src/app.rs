@@ -393,7 +393,11 @@ impl CantusApp {
         // when first needed (round 26). Tests and shots never arm it.
         crate::font_fallback::install_for_window(&cc.egui_ctx);
         design::install_style(&cc.egui_ctx);
-        let engine = start_engine(&files.settings);
+        let waits = asio_unplugged(&files.settings);
+        let engine = match &waits {
+            Some(_) => EngineHandle::dummy(),
+            None => start_engine(&files.settings),
+        };
         let midi = engine
             .is_live()
             .then(|| MidiInputs::open_all(engine.midi_sender()));
@@ -412,6 +416,9 @@ impl CantusApp {
             owner,
             stress,
         );
+        if let Some(key) = &waits {
+            crate::audio_setup::plug::lose(&mut app, key);
+        }
         app.start_session(&data_dir());
         app
     }
@@ -1358,9 +1365,12 @@ impl CantusApp {
     /// samples and the playhead stay.
     pub(crate) fn close_engine(&mut self) -> EngineHandle {
         let at = self.engine.position();
-        let samples = std::mem::take(&mut self.engine.samples);
-        let closed = std::mem::replace(&mut self.engine, EngineHandle::dummy());
-        self.engine.samples = samples;
+        let mut closed = std::mem::replace(&mut self.engine, EngineHandle::dummy());
+        self.engine.samples = std::mem::take(&mut closed.samples);
+        // What stands in knows the rate and where the frozen renders are: one that did not
+        // would have every one of them made again, at a rate nobody asked for.
+        self.engine.frozen = std::mem::take(&mut closed.frozen);
+        self.engine.sample_rate = closed.sample_rate;
         self.engine.seek(at);
         closed
     }
@@ -5468,6 +5478,20 @@ impl Files {
             project_path: None,
         }
     }
+}
+
+/// r50 — the interface the settings' ASIO driver needs, when the system does not see it: that
+/// driver is not loaded then (loading one without its interface has taken the program down).
+/// The devices are listed (tens of ms) only for somebody on ASIO.
+pub fn asio_unplugged(settings: &Settings) -> Option<String> {
+    let asio = crate::audio_setup::recover::is_asio(settings.audio.driver.as_deref());
+    if !asio || !cantus_engine::devices::asio_built() {
+        return None;
+    }
+    let list = cantus_engine::hotplug::DeviceList::scan();
+    let key = crate::audio_setup::plug::missing_at_start(settings, &list)?;
+    log::warn!("audio: {key} is not plugged in; its ASIO driver is not loaded");
+    Some(key)
 }
 
 /// Open the sound card the settings name — or the system's default when that one is gone,

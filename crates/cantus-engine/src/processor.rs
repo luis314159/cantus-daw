@@ -263,6 +263,8 @@ pub struct Processor {
     live_tech_now: Option<cantus_core::play_profile::NoteTech>, // r45:roll-views
     mpe: msg::mpe_live::MpeLive,                                // r33:mpe — live MPE (ADR 0080)
     recording: bool,
+    /// r50:notes — the pass of the loop the recording began in (ADR 0191).
+    lap_from: u32,
     stats: EngineStats,
     meters: Box<Meters>,
     /// The block's report on its way out (ADR 0107): meters, stats and the modulators'
@@ -496,6 +498,7 @@ impl Processor {
             live_tech_now: None,                           // r45:roll-views
             mpe: Default::default(),                       // r33:mpe
             recording: false,
+            lap_from: 0, // r50:notes
             stats: EngineStats {
                 sample_rate,
                 ..Default::default()

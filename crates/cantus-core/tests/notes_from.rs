@@ -187,6 +187,98 @@ fn a_keyed_source_orders_the_strips_of_the_tracks_below_it() {
     ));
 }
 
+/// The strings keyed from strip 3 and the pad, a kit, taking their notes.
+fn keyed_kit() -> (CommandBus, [TrackId; 3], Vec<StripId>) {
+    let (mut bus, [keys, strings, pad]) = song();
+    let s: Vec<StripId> = bus.project().strips.iter().map(|s| s.id).collect();
+    let reson = InstrumentSpec::Native(NativeSpec::new(InstrumentKind::Resonator));
+    let kit = InstrumentSpec::Pulsus(Default::default());
+    for (track, spec) in [(strings, reson), (pad, kit)] {
+        let spec = Box::new(spec);
+        run(&mut bus, Command::SetInstrument { track, spec }).unwrap();
+    }
+    run(&mut bus, take(pad, strings)).unwrap();
+    let key = Command::SetTrackSidechain {
+        track: strings,
+        source: Some(s[3]),
+    };
+    run(&mut bus, key).unwrap();
+    (bus, [keys, strings, pad], s)
+}
+
+/// A pad's own output is a route like the track's (review of round 50): into the strip a track
+/// above is keyed from, it is a loop — set on a pad, with a new pad, or with a whole kit.
+#[test]
+fn a_pads_own_output_may_not_reach_the_key_of_the_track_above() {
+    let (mut bus, [_, _, kit], s) = keyed_kit();
+    let before = bus.project().clone();
+    let Some(spec) = before.track(kit).unwrap().instrument.pulsus().cloned() else {
+        panic!("a kit");
+    };
+    let pad = spec.pads[0].clone();
+    let out = |output| Command::SetPadOutput {
+        track: kit,
+        pad: pad.id,
+        output,
+    };
+    let mut with = pad.clone();
+    (with.id, with.pitch, with.output) = (PadId(0), 127, Some(s[3]));
+    let mut whole = spec.clone();
+    whole.pads[0].output = Some(s[3]);
+    for c in [
+        out(Some(s[3])),
+        Command::InsertPad {
+            track: kit,
+            pad: Box::new(with),
+        },
+        Command::SetInstrument {
+            track: kit,
+            spec: Box::new(InstrumentSpec::Pulsus(whole)),
+        },
+    ] {
+        let what = format!("{c:?}");
+        let r = run(&mut bus, c);
+        assert!(matches!(r, Err(CommandError::RoutingCycle(_))), "{what}");
+    }
+    assert_eq!(*bus.project(), before, "nothing of the refused is left");
+    run(&mut bus, out(Some(s[4]))).expect("any other strip");
+}
+
+/// An insert that hears a track which plays after a key comes after that key too, so it has
+/// the notes of the pass — unless that is a loop: then the sound's order stands.
+#[test]
+fn an_insert_hears_a_track_that_waits_for_a_key() {
+    let (mut bus, [_, _, kit], s) = keyed_kit();
+    let gate = |p: &mut Project, strip: StripId| {
+        let mut e = p.make_effect(EffectKind::Gate);
+        e.midi_from = Some(kit);
+        let index = 0;
+        Command::InsertEffect {
+            strip,
+            index,
+            slot: Box::new(e),
+        }
+    };
+    let order =
+        |p: &Project| -> Vec<StripId> { p.strip_order().iter().map(|i| p.strips[*i].id).collect() };
+    let at = |o: &[StripId], id| o.iter().position(|x| *x == id).unwrap();
+    let plain = order(bus.project());
+    assert!(at(&plain, s[0]) < at(&plain, s[3]));
+    let mut q = bus.project().clone();
+    let c = gate(&mut q, s[0]);
+    bus.reserve_ids(q.next_id);
+    run(&mut bus, c).unwrap();
+    let o = order(bus.project());
+    assert!(at(&o, s[3]) < at(&o, s[0]), "after the key: {o:?}");
+    // On the key's own strip it cannot hear it: nothing else moves.
+    let (mut bus, _, s) = keyed_kit();
+    let mut q = bus.project().clone();
+    let c = gate(&mut q, s[3]);
+    bus.reserve_ids(q.next_id);
+    run(&mut bus, c).unwrap();
+    assert_eq!(order(bus.project()), plain);
+}
+
 #[test]
 fn what_a_plug_in_generates_falls_back_when_there_is_none() {
     let (mut bus, [keys, strings, _]) = song();

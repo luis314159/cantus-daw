@@ -673,13 +673,17 @@ fn live_notes(
         .find(|(r, _)| r.track == track)
         .unzip();
     let played = !live.plan.keys_elsewhere.contains(&track);
-    let notes =
-        (live.notes.iter().filter(|_| played)).chain(received.iter().flat_map(|r| &r.notes));
+    // What was received is told as it is rendered, the latency before it is heard.
+    let taken = (received.iter()).flat_map(|r| r.notes.iter().chain(&r.keys));
+    let notes = (live.notes.iter().filter(|_| played)).chain(taken.filter(|n| n.start < pos));
     for n in notes.filter(|n| n.pass == pass) {
         bar(n.start, n.start + n.length, n.pitch);
     }
-    let held = (app.recorder.pending().iter().filter(|_| played))
-        .chain(rec.iter().flat_map(|r| r.pending()));
+    let held = (app.recorder.pending().iter().filter(|_| played)).chain(
+        rec.iter()
+            .flat_map(|r| r.pending())
+            .filter(|p| p.pass == pass),
+    );
     for p in held {
         bar(p.start, pos, p.pitch);
     }

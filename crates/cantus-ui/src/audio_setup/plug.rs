@@ -13,6 +13,7 @@
 
 use super::{interfaces, Notice};
 use crate::app::CantusApp;
+use crate::settings::{AudioSettings, Settings};
 use cantus_engine::hotplug::{DeviceList, DeviceWatch};
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -92,6 +93,53 @@ pub fn home(app: &CantusApp, driver: &str) -> Option<String> {
         .or_else(|| a.plug.seen.iter().find(|k| fits(k)).cloned())
         .or_else(|| memory.last.clone().filter(|k| fits(k)))
         .or_else(|| memory.profiles.keys().find(|k| fits(k)).cloned())
+}
+
+/// The interface the ASIO driver `audio` names needs, when the system says it is not there:
+/// loading that driver can take the program down, so it waits. `None` when it may be loaded —
+/// also when there is no telling, for this is somebody's choice (a recovery is stricter,
+/// `recover_run::plugged`).
+pub fn missing(app: &CantusApp, audio: &AudioSettings) -> Option<String> {
+    let driver = audio.device.as_deref();
+    let driver = driver.filter(|_| super::recover::is_asio(audio.driver.as_deref()))?;
+    let a = &app.audio_setup;
+    // It plays through it this moment: it is there, whatever the lists say.
+    let on = |d: &str, name: &str| super::recover::is_asio(Some(d)) && name == driver;
+    let plays = match &a.demo {
+        Some(d) => d.live && !d.device_state().is_silent() && on(&d.driver, &d.device),
+        None => {
+            let e = &app.engine;
+            e.is_live() && !e.device_state().is_silent() && on(e.driver_name(), &e.device_name)
+        }
+    };
+    if plays {
+        return None;
+    }
+    let Some(key) = home(app, driver) else {
+        // Lost by its driver's name, and whatever left has not come back.
+        let lost = a.plug.lost.as_deref() == Some(driver) && a.plug.any_left();
+        return lost.then(|| driver.to_string());
+    };
+    let listed = a.plug.newest().map(|l| keys(l).contains(&key));
+    let scanned = || {
+        let s = a.scan.as_ref()?;
+        Some(s.interface(&key).is_some_and(|i| i.has_endpoints()))
+    };
+    (listed.or_else(scanned) == Some(false)).then_some(key)
+}
+
+/// The interface remembered for the ASIO driver the settings name, when `list` — everything
+/// the system sees at start — does not hold it.
+pub fn missing_at_start(settings: &Settings, list: &DeviceList) -> Option<String> {
+    let a = &settings.audio;
+    let driver = (a.device.as_deref()).filter(|_| super::recover::is_asio(a.driver.as_deref()))?;
+    let fits = |k: &&String| k.as_str() != driver && interfaces::asio_matches(driver, k);
+    if keys(list).iter().any(|k| fits(&k)) {
+        return None;
+    }
+    let memory = &settings.audio_setup;
+    let last = memory.last.as_ref().filter(fits);
+    last.or_else(|| memory.profiles.keys().find(fits)).cloned()
 }
 
 /// The interface in use is gone: the session goes on, and it is waited for.

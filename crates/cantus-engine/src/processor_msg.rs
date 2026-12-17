@@ -100,6 +100,7 @@ impl Processor {
                 EngineMessage::Seek(tick) => {
                     self.release_all();
                     self.transport.seek(tick);
+                    self.lap_from = 0; // r50:notes
                     self.reseek_events_to_play(); // r47:drummer
                     self.auto_jumped(); // fx/final
                     self.played = 0;
@@ -108,6 +109,7 @@ impl Processor {
                 EngineMessage::SeekFrac(tick) => {
                     self.release_all();
                     self.transport.seek_f64(tick);
+                    self.lap_from = 0; // r50:notes
                     self.reseek_events_to_play(); // r47:drummer
                     self.auto_jumped(); // fx/final
                     self.played = 0;
@@ -123,7 +125,7 @@ impl Processor {
                 EngineMessage::SetLiveEcho(tracks) => self.set_live_echo(tracks),
                 EngineMessage::SetMpe(zones) => self.set_mpe(zones), // r33:mpe
                 EngineMessage::StartPing(job) => self.ping_start(job), // r36:external
-                EngineMessage::SetRecording(on) => self.recording = on,
+                EngineMessage::SetRecording(on) => self.set_recording(on), // r50:notes
                 EngineMessage::SetLowLatency(limit) => self.set_low_latency(limit),
                 EngineMessage::SetAnalyser(id) => self.analysed = id,
                 EngineMessage::SetHearKey(id) => self.hear_key = id, // r40:pads

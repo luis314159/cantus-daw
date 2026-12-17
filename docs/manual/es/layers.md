@@ -43,9 +43,10 @@ moverlas juntas, envíalas a un mismo bus.
 ## Hacer suyas las notas
 
 - **Grabar.** Arma la capa y graba: guarda las notas que oye y, desde entonces, toca solo esas.
-  Es la forma de conservar lo que genera un plug-in.
+  Es la forma de conservar lo que genera un plug-in y lo que tocan los clips de sesión. En un
+  bucle, cada vuelta es una toma con todas sus notas.
 - **Escribir las notas que recibe**, en el menú de la pista, hace lo mismo al instante, sin
-  reproducir.
+  reproducir, con lo que suena en el arreglo.
 
 En ambos casos la pista deja de tomar las notas de la otra, para que ninguna suene dos veces.
 Deshacer lo devuelve todo en un paso.
@@ -55,4 +56,5 @@ Deshacer lo devuelve todo en un paso.
 - Un archivo MIDI exportado como suena, y un DAWproject, llevan escritas las notas de la capa.
 - Congelar una capa congela también las notas que toma: para editar la parte, descongela antes
   la capa.
+- Pasar a audio una capa, o un canal con capas, escribe antes las notas en ellas.
 - Una pista de audio no tiene notas, y no se ofrece.

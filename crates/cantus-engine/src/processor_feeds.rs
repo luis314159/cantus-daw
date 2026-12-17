@@ -5,13 +5,16 @@
 
 use super::feed_run::{Ears, Heard};
 use super::*;
-use crate::graph::feed::{mask_of, Feed, Follow, What, BOTH, GENERATED};
+use crate::graph::feed::{mask_of, Feed, Follow, Taken, What, BOTH, GENERATED};
+use crate::messages::{ControlInput, Received};
 use cantus_core::notes_from::NoteTap;
 
 impl Processor {
     /// Every track's source and every source's takers, from the snapshot installed and its
-    /// plan. A track that takes its notes otherwise than before lets go of what it held: the
-    /// ends of those notes will not come.
+    /// plan. A track that takes its notes otherwise than before lets go of what it took — the
+    /// ends of those notes will not come, nor what its controllers would go back to — and one
+    /// that begins to take them, of everything: a key held on it directly is heard through its
+    /// source from now on, its end with it.
     pub(super) fn link_feeds(&mut self, snapshot: &Snapshot) {
         let mut wants = [0u8; MAX_TRACKS];
         let mut takes = [None; MAX_TRACKS];
@@ -38,7 +41,8 @@ impl Processor {
             let written = takes[slot]
                 .and_then(|(source, _)| nodes.read(&nodes.tracks[source].feed))
                 .and_then(|f| f.as_ref().map(|f| f.written()));
-            let mut left = false;
+            let mut left = None;
+            let mut begins = false;
             if let Some(mut s) = nodes.track(slot) {
                 s.followed = given;
                 if let Some(n) = s.native.as_mut() {
@@ -55,13 +59,128 @@ impl Processor {
                         .map_or(written, |f| f.cursor.min(written)),
                 });
                 if was.is_some() && !same {
-                    s.all_notes_off();
-                    left = true;
+                    left = Some(std::mem::take(&mut s.taken));
+                } else if was.is_none() && s.follow.is_some() {
+                    begins = true;
+                    s.taken = Taken::default();
                 }
             }
-            if left {
-                self.tell_feed(slot, What::AllOff);
+            if let Some(taken) = left {
+                self.give_back(snapshot, slot, &taken);
+            } else if begins {
+                self.let_go(slot);
             }
+        }
+    }
+
+    /// Slot `slot` lets go of what it took: its notes end and its controllers go to rest — but
+    /// for those its own lanes drive — and the tracks that take its notes are told.
+    fn give_back(&mut self, snapshot: &Snapshot, slot: usize, taken: &Taken) {
+        let at = self.note_at;
+        let pos = self.transport.position_f64();
+        let track = (self.track_to_slot.iter().position(|s| *s == slot))
+            .and_then(|ti| snapshot.tracks.get(ti));
+        let nodes = self.nodes.clone();
+        let notes = match nodes.track(slot) {
+            Some(s) if !s.fx_active() => taken.notes(),
+            // Through its note effects, or too many to tell: everything.
+            _ => None,
+        };
+        match notes {
+            None => self.let_go(slot),
+            Some(notes) => {
+                let mut ears = self.ears(slot);
+                for &(tag, pitch) in notes {
+                    let mut m = crate::notefx::Msg::on(pitch, 0, tag);
+                    m.on = false;
+                    if let Some(mut s) = nodes.track(slot) {
+                        if s.plays() {
+                            s.note_off(pitch, tag, 0);
+                        }
+                    }
+                    ears.note(at, pos, pos.floor() as i64, BOTH, Heard::plain(&m));
+                }
+            }
+        }
+        let mut ears = self.ears_played(slot);
+        for &(c, _) in taken.controls() {
+            let Some((kind, _)) = super::track_controls::lane_played(c, 0.0) else {
+                continue;
+            };
+            if track.is_some_and(|t| t.control_kinds.contains(&kind)) {
+                continue;
+            }
+            let rest = track.map_or_else(|| kind.rest(), |t| t.rest_of(kind));
+            let (c, v) = super::track_controls::controller_of(kind, rest);
+            if let Some(mut s) = nodes.track(slot) {
+                if s.plays() {
+                    s.controller(c, v);
+                }
+            }
+            ears.control(at, c, v);
+        }
+    }
+
+    /// Recording begins or ends: the laps of the loop are counted from here, and an armed
+    /// follower's take begins with where its controllers are.
+    pub(super) fn set_recording(&mut self, on: bool) {
+        self.recording = on;
+        if !on {
+            return;
+        }
+        let playing = self.transport.is_playing();
+        self.lap_from = if playing { self.heard_pass() } else { 0 };
+        let (true, true, Some(snapshot)) = (playing, self.any_follow, self.snapshot.clone()) else {
+            return;
+        };
+        let tick = self.heard_position();
+        let nodes = self.nodes.clone();
+        for (ti, t) in snapshot.tracks.iter().enumerate() {
+            let Some(&slot) = self.track_to_slot.get(ti) else {
+                break;
+            };
+            let Some(taken) = nodes
+                .track(slot)
+                .filter(|s| t.armed && s.follow.is_some())
+                .map(|s| s.taken)
+            else {
+                continue;
+            };
+            for &(c, v) in taken.controls() {
+                let Some((kind, value)) = super::track_controls::lane_played(c, v) else {
+                    continue;
+                };
+                if value != t.rest_of(kind) {
+                    let track = t.id;
+                    let what = ControlInput {
+                        track,
+                        tick,
+                        kind,
+                        value,
+                    };
+                    let now = Received {
+                        what,
+                        lap: 0,
+                        live: false,
+                    };
+                    self.report_received(EngineEvent::ReceivedControl(now));
+                }
+            }
+        }
+    }
+
+    /// The pass of the loop being heard.
+    fn heard_pass(&self) -> u32 {
+        let back = (self.pdc.total as u64).min(self.played);
+        self.transport.pass_back(back)
+    }
+
+    /// `event` to the interface; what moves leaves room in the ring for what must arrive.
+    fn report_received(&mut self, event: EngineEvent) {
+        let moves = matches!(event, EngineEvent::ReceivedControl(_));
+        let room = !moves || self.tx.slots() > super::msg::mpe_live::VALUE_ROOM;
+        if !room || self.tx.push(event).is_err() {
+            self.stats.dropped_events += 1;
         }
     }
 
@@ -92,14 +211,19 @@ impl Processor {
         self.ears(slot).tell(self.note_at, what);
     }
 
-    /// Who takes slot `slot`'s notes, outside a pass; its inserts are told by
-    /// [`Self::notes_to_fx`].
+    /// Who takes slot `slot`'s notes, outside a pass, as the keyboard plays them; its inserts
+    /// are told by [`Self::notes_to_fx`].
     pub(super) fn ears(&self, slot: usize) -> Ears<'_> {
+        self.ears_played(slot).live()
+    }
+
+    /// [`Self::ears`], for what the song plays: its clips' notes and lanes.
+    pub(super) fn ears_played(&self, slot: usize) -> Ears<'_> {
         let followed = self.any_follow && {
             let feed = self.nodes.tracks[slot].feed.try_borrow();
             feed.is_some_and(|f| f.is_some())
         };
-        Ears::of(&self.nodes, slot, false, followed).live()
+        Ears::of(&self.nodes, slot, false, followed)
     }
 
     /// Slot `slot` lets go of everything, and the tracks that take its notes of what it gave
@@ -151,6 +275,10 @@ impl Processor {
         let Some(snapshot) = self.snapshot.clone() else {
             return;
         };
+        // A clip's are played ahead of what is heard by the output's latency: in a lap of the
+        // loop that is heard later (ADR 0191).
+        let played = self.transport.pass().saturating_sub(self.lap_from);
+        let heard = self.heard_pass().saturating_sub(self.lap_from);
         let nodes = self.nodes.clone();
         for (ti, t) in snapshot
             .tracks
@@ -171,32 +299,37 @@ impl Processor {
             let mut cursor = 0;
             while let Some(e) = feed.get(&mut cursor).filter(|e| e.at < now) {
                 cursor += 1;
+                let lap = if e.live { heard } else { played };
                 let event = match follow.takes(&e) {
-                    Some(What::Note { m, .. }) => EngineEvent::ReceivedNote(NoteInput {
-                        track: t.id,
-                        tick: cantus_core::Ticks(e.tick),
-                        pitch: m.pitch,
-                        velocity: if m.on { m.velocity.max(1) } else { 0 },
-                        release: m.release,
-                    }),
+                    Some(What::Note { m, .. }) => {
+                        let what = NoteInput {
+                            track: t.id,
+                            tick: cantus_core::Ticks(e.tick),
+                            pitch: m.pitch,
+                            velocity: if m.on { m.velocity.max(1) } else { 0 },
+                            release: m.release,
+                        };
+                        let live = e.live;
+                        EngineEvent::ReceivedNote(Received { what, lap, live })
+                    }
                     Some(What::Control(c, v)) if !e.live => {
                         let Some((kind, value)) = super::track_controls::lane_played(c, v) else {
                             continue;
                         };
                         let at = self.transport.samples() + e.at.saturating_sub(from);
                         let tick = self.transport.position_at(at).round() as i64;
-                        EngineEvent::ReceivedControl(crate::messages::ControlInput {
+                        let what = ControlInput {
                             track: t.id,
                             tick: cantus_core::Ticks(tick),
                             kind,
                             value,
-                        })
+                        };
+                        let live = false;
+                        EngineEvent::ReceivedControl(Received { what, lap, live })
                     }
                     _ => continue,
                 };
-                if self.tx.push(event).is_err() {
-                    self.stats.dropped_events += 1;
-                }
+                self.report_received(event);
             }
         }
     }

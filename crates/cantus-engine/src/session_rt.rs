@@ -45,6 +45,9 @@ impl Processor {
     }
 }
 
+use super::feed_run::Heard;
+use crate::graph::feed::{BOTH, WRITTEN};
+
 impl Processor {
     /// A snapshot installed while playing that ends, before the playhead, a note the old one
     /// had started and still had sounding (an edit, a projection that arrived late): its
@@ -69,13 +72,25 @@ impl Processor {
             let Some(mut s) = self.nodes.track(slot) else {
                 continue;
             };
-            if s.frozen.is_some() || s.notes_only || s.fx_active() {
-                continue;
-            }
             if s.left_out.take(c.note.0) {
                 continue; // r48:motor — it never sounded (ADR 0188)
             }
-            s.note_off(c.pitch, c.note.0, c.release);
+            let fx = s.fx_active();
+            if s.frozen.is_none() && !s.notes_only && !fx {
+                s.note_off(c.pitch, c.note.0, c.release);
+            }
+            drop(s);
+            // r50:notes — and who hears the track (ADR 0191): what its note effects hold of
+            // it, they end themselves.
+            let mut m = crate::notefx::Msg::on(c.pitch, 0, c.note.0);
+            (m.on, m.release) = (false, c.release);
+            if !fx && self.listened[slot] {
+                self.notes_to_fx(slot, self.note_at, crate::notefx::play::fx_note(&m));
+            }
+            let taps = if fx { WRITTEN } else { BOTH };
+            let pos = self.transport.position_f64();
+            self.ears_played(slot)
+                .note(self.note_at, pos, c.off.0, taps, Heard::plain(&m));
         }
     }
 }

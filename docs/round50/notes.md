@@ -42,15 +42,36 @@ Branch `r50/integration`. The decision is ADR 0191, the boards `design/notes-A` 
   track that takes only the generated notes. Corrected, with its test.
 - The header, the song's line and a folder said "1 tracks": one thing reads in the singular now.
 
+## The review, and what it found
+
+Three readers went over the round's whole tree on 2026-12-17: the interface and the recording, the
+engine, the core and the host, and the recovery of the interface with Monitor. They found 30 faults:
+10 in each part. All are corrected, each with its test, except two in the engine that have none (an MPE key played into a follower on Firmus or Pulsus, and the room kept in the ring for
+received controllers). The ones a user would have met first:
+
+- With a latency in the mix, a loop's takes lost or repeated the notes of the seam, a slot's
+  recording lost its first beat, and *Overdub* wrote the source again on every lap.
+- A note cut short behind the playhead, or an instrument swapped under an arpeggio, left its layers
+  sounding.
+- Taking a track off its source ended the notes the player held there, and left the pedal down.
+- A bounce of a strip with only layers said there was nothing in it; an armed source kept its layer
+  from being bounced.
+- The header's mark swallowed the right click, the drag and Ctrl+click.
+- With the device left to the system, plugging in headphones left Cantus on the old output; a
+  microphone unplugged left it with no output at all.
+
 ## Tests
 
 | Where | What it holds |
 |---|---|
-| `cantus-engine/tests/notes_from.rs` (14) | a follower equals the same notes written in it, **to the bit**: block sizes, offline and live, one thread or several, a loop, a seek, a stop, a chain of layers, a muted source; bends, pedal and curves; the keyboard; what an armed follower reports |
+| `cantus-engine/tests/notes_from.rs` (22) | a follower equals the same notes written in it, **to the bit**: block sizes, offline and live, one thread or several, a loop, a seek, a stop, a chain of layers, a muted source; bends, pedal and curves; the keyboard; what an armed follower reports |
 | `cantus-host/tests/notes_from_hosted.rs` | a real CLAP that makes notes of its own plays another track, live, at three block sizes and in a render |
 | `cantus-sandbox/tests/bridge.rs` | the notes a CLAP and a VST3 send out are the same in process and isolated |
 | `cantus-host` unit tests | CLAP, VST3 and MIDI notes from the formats' published layouts |
 | `cantus-ui/tests/notes_from_e2e.rs` (6) | through `CantusApp::assemble`: the list, the mark, the layer, writing, recording |
+| `cantus-ui/tests/notes_from_record_e2e.rs` (4) | an armed layer around a loop, merged, punched and into a slot, with a latency in the mix |
+| `cantus-ui/tests/notes_from_review_e2e.rs` (5) | a layer's bounce and a strip's, heard; the mark as a part of its header |
+| `cantus-ai/tests/tools_notes_from.rs` | the same through an agent |
 
 ## Not verified
 

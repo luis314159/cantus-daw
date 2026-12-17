@@ -68,7 +68,7 @@ pub use inst::{
 pub use loopback::{LoopbackError, LoopbackResult};
 pub use messages::{
     CaptureTarget, ControlInput, EngineEvent, EngineMessage, EngineStats, LiveChoice,
-    MasterLoudness, Meters, MidiEvent, NoteInput, ANALYSER_SAMPLES, CAPTURE_SAMPLES,
+    MasterLoudness, Meters, MidiEvent, NoteInput, Received, ANALYSER_SAMPLES, CAPTURE_SAMPLES,
     MAX_BLOCK_FRAMES, MAX_LIVE_ECHO, MAX_SENDS_PER_STRIP, MAX_STRIPS, MAX_TRACKS,
 };
 pub use midi::{list_ports, Heard, MidiInputs, MidiOutputs, MidiSender, MidiTap};

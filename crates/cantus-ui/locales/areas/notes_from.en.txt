@@ -22,6 +22,7 @@ notes_from.layer.name = {name} · layer
 notes_from.write.none = This track plays its own notes: there are none to write.
 notes_from.write.generated = What a plug-in generates exists only while it plays: arm this track and record it.
 notes_from.write.empty = It receives no notes yet: nothing to write.
+notes_from.write.session = It receives no notes in the arrangement: the track it takes them from plays session clips. Arm this track and record it.
 notes_from.write.done = {n} clips written. The track plays its own notes again.
 notes_from.write.done_one = One clip written. The track plays its own notes again.
 notes_from.rec.row = Notes

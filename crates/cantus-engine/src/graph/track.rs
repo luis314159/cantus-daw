@@ -65,6 +65,8 @@ pub(crate) struct TrackSlot {
     /// it takes itself, when the plan runs that track first.
     pub followed: bool,
     pub follow: Option<crate::graph::feed::Follow>,
+    /// r50:notes — what it holds of what it took.
+    pub taken: crate::graph::feed::Taken,
     /// Its compensation line (`Edge::Track`).
     pub line: Option<usize>,
     /// Its input (ADR 0025).
@@ -174,6 +176,7 @@ impl TrackSlot {
             listened: false,
             followed: false, // r50:notes
             follow: None,    // r50:notes
+            taken: Default::default(),
             line: None,
             input: rec::TrackInputSlot::default(),
             gain_ramp: None,
@@ -462,6 +465,7 @@ impl TrackSlot {
     /// Every note stops: the instrument's, and what its note effects hold or schedule
     /// (ADR 0069).
     pub fn all_notes_off(&mut self) {
+        self.taken.quiet(); // r50:notes
         self.tech_sent = TECH_UNSENT; // r45:roll — after a stop or a seek, the next note sends
         self.left_out.clear(); // r48:motor
         self.instrument_notes_off();
@@ -488,6 +492,7 @@ impl TrackSlot {
     /// Hard reset. Both engines, not just the live one: a slot that has just changed
     /// instrument must not keep the other one's tail waiting to be heard again.
     pub fn reset(&mut self) {
+        self.taken.quiet(); // r50:notes
         self.tech_sent = TECH_UNSENT; // r45:roll
         self.left_out.clear(); // r48:motor
         self.held_steps.clear(); // r48:motor
@@ -585,7 +590,9 @@ impl TrackSlot {
         if !m.on {
             // r31 automation: the release velocity rides with the note (`m.release`).
             self.note_off(m.pitch, m.tag, m.release);
-        } else if m.live && channel > 0 {
+        } else if m.live && channel > 0 && self.instrument == SlotInstrument::Native {
+            // An MPE note keeps its channel where an instrument hears channels; its end comes
+            // under this same tag.
             self.note_on_mpe_tech(m.pitch, m.velocity, m.tag, channel, m.tech); // r50:notes
         } else if m.live {
             // r45 fix-engine (review A-H1): a live note out of the note effects keeps the live
@@ -859,8 +866,14 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
                     }
                 }
             }
+            // r50:notes — up to the next entry of the source's feed, before its own expression
+            // is handed ahead: never past where the segment ends.
+            let own = playing && !track.expr.is_empty();
+            if let Some(f) = source {
+                end = feed_run::next(&mut s, &mut ears, f, own, base, sub, end);
+            }
             // r33:mpe — per-note expression, last before the segment (ADR 0080)
-            if playing && !track.expr.is_empty() {
+            if own {
                 let t = &ctx.transport;
                 end = crate::inst::expr_play::due(&mut s, track, t, sub, end, &mut |ev, off| {
                     ears.tell(
@@ -872,9 +885,6 @@ pub(crate) fn run_track(nodes: &Nodes, ctx: &PassCtx, ti: usize, slot: usize, sc
                         },
                     )
                 });
-            }
-            if let Some(f) = source {
-                end = feed_run::next(&mut s, &mut ears, f, base, sub, end);
             }
             if !s.notes_only {
                 track_segment(
