@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="350" viewBox="0 0 480 350" font-family="Barlow, 'Barlow Semi Condensed', sans-serif"><rect width="480" height="350" fill="#151B26"/>
+<text x="20" y="30" font-size="15" fill="#E9EDF3" font-weight="600" text-anchor="start">B · Un selector de entrada en cada cabecera</text>
+<g transform="translate(20 50)"><rect x="0" y="0" width="236" height="69" rx="0" fill="#3C4A42"/>
+<rect x="0" y="0" width="3" height="69" rx="0" fill="#A3D470"/>
+<text x="8" y="18" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">5</text>
+<text x="24" y="18" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Acordes</text>
+<text x="24" y="34" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Lamina</text>
+<rect x="24" y="42" width="200" height="20" rx="3" fill="#181E29" stroke="#2A3445" stroke-width="1"/>
+<g transform="translate(35 51) scale(0.8)"><ellipse cx="0" cy="4" rx="2.7" ry="2.1" fill="#AAB5C5" transform="rotate(-18 0 4)"/>
+<path d="M2.4 3.6V-5.2c1 2 3.4 2 3.6 4.6" stroke="#AAB5C5" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+</g>
+<text x="46" y="56" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Teclado</text>
+<path d="M208 50l4 4l4 -4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="0" y="70" width="236" height="69" rx="0" fill="#3C4258"/>
+<rect x="0" y="70" width="3" height="69" rx="0" fill="#B99AF5"/>
+<text x="8" y="88" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">6</text>
+<text x="24" y="88" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Cuerdas</text>
+<text x="24" y="104" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Unda</text>
+<rect x="24" y="112" width="200" height="20" rx="3" fill="#181E29" stroke="#7EA2F6" stroke-width="1"/>
+<g transform="translate(35 121) scale(0.8)"><ellipse cx="0" cy="4" rx="2.7" ry="2.1" fill="#7EA2F6" transform="rotate(-18 0 4)"/>
+<path d="M2.4 3.6V-5.2c1 2 3.4 2 3.6 4.6" stroke="#7EA2F6" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+</g>
+<text x="46" y="126" font-size="12" fill="#7EA2F6" font-weight="400" text-anchor="start">Acordes</text>
+<path d="M208 120l4 4l4 -4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="0" y="140" width="236" height="69" rx="0" fill="#2F4754"/>
+<rect x="0" y="140" width="3" height="69" rx="0" fill="#4CC5BC"/>
+<text x="8" y="158" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">7</text>
+<text x="24" y="158" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Pad</text>
+<text x="24" y="174" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Calor</text>
+<rect x="24" y="182" width="200" height="20" rx="3" fill="#181E29" stroke="#7EA2F6" stroke-width="1"/>
+<g transform="translate(35 191) scale(0.8)"><ellipse cx="0" cy="4" rx="2.7" ry="2.1" fill="#7EA2F6" transform="rotate(-18 0 4)"/>
+<path d="M2.4 3.6V-5.2c1 2 3.4 2 3.6 4.6" stroke="#7EA2F6" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+</g>
+<text x="46" y="196" font-size="12" fill="#7EA2F6" font-weight="400" text-anchor="start">Acordes</text>
+<path d="M208 190l4 4l4 -4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="0" y="210" width="236" height="69" rx="0" fill="#36465C"/>
+<rect x="0" y="210" width="3" height="69" rx="0" fill="#83B0F0"/>
+<text x="8" y="228" font-size="11" fill="#AAB5C5" font-weight="400" text-anchor="start">8</text>
+<text x="24" y="228" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Bajo</text>
+<text x="24" y="244" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Fides</text>
+<rect x="24" y="252" width="200" height="20" rx="3" fill="#181E29" stroke="#2A3445" stroke-width="1"/>
+<g transform="translate(35 261) scale(0.8)"><ellipse cx="0" cy="4" rx="2.7" ry="2.1" fill="#AAB5C5" transform="rotate(-18 0 4)"/>
+<path d="M2.4 3.6V-5.2c1 2 3.4 2 3.6 4.6" stroke="#AAB5C5" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+</g>
+<text x="46" y="266" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="start">Teclado</text>
+<path d="M208 260l4 4l4 -4" stroke="#AAB5C5" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<text x="280" y="70" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Se ve siempre, sin abrir nada.</text>
+<text x="280" y="89" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Cada cabecera mide 69 puntos</text>
+<text x="280" y="108" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">en vez de 43: caben unas cuatro</text>
+<text x="280" y="127" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">pistas donde hoy caben siete.</text>
+<text x="280" y="146" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Con cabeceras bajas, el selector</text>
+<text x="280" y="165" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">se esconde y queda como en A.</text>
+</svg>

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="390" viewBox="0 0 910 390" font-family="Barlow, 'Barlow Semi Condensed', sans-serif"><rect width="910" height="390" fill="#151B26"/>
+<text x="20" y="30" font-size="15" fill="#E9EDF3" font-weight="600" text-anchor="start">1 · Mientras Cantus lo intenta</text>
+<rect x="20" y="46" width="400" height="104" rx="8" fill="#2A3443" stroke="#42506A" stroke-width="1"/>
+<circle cx="44" cy="72" r="5" fill="#EDB24A"/>
+<text x="60" y="77" font-size="14.5" fill="#E9EDF3" font-weight="600" text-anchor="start">UMC404HD dejó de responder</text>
+<text x="60" y="99" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Probando otra forma de abrirla: búfer de 512 (2 de 4)</text>
+<rect x="60" y="116" width="340" height="4" rx="2" fill="#181E29"/>
+<rect x="60" y="116" width="170" height="4" rx="2" fill="#7EA2F6"/>
+<text x="60" y="139" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">Tu canción sigue abierta. La toma grabada está guardada.</text>
+<text x="20" y="186" font-size="15" fill="#E9EDF3" font-weight="600" text-anchor="start">2 · Si una forma funciona</text>
+<rect x="20" y="202" width="400" height="62" rx="8" fill="#2A3443" stroke="#42506A" stroke-width="1"/>
+<circle cx="44" cy="226" r="5" fill="#5FCB84"/>
+<text x="60" y="231" font-size="14.5" fill="#E9EDF3" font-weight="600" text-anchor="start">UMC404HD volvió, con un búfer de 512</text>
+<text x="60" y="251" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Cantus lo recordará para esta interfaz.</text>
+<text x="450" y="30" font-size="15" fill="#E9EDF3" font-weight="600" text-anchor="start">3 · Si ninguna funciona</text>
+<rect x="450" y="46" width="440" height="322" rx="8" fill="#2A3443" stroke="#42506A" stroke-width="1"/>
+<circle cx="474" cy="72" r="5" fill="#F0605F"/>
+<text x="490" y="77" font-size="14.5" fill="#E9EDF3" font-weight="600" text-anchor="start">Windows tampoco recibe sonido de UMC404HD</text>
+<text x="490" y="99" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">El problema está en la conexión o en la interfaz, no en tu canción.</text>
+<circle cx="500" cy="132" r="10" fill="#181E29"/>
+<text x="500" y="136.5" font-size="12.5" fill="#E9EDF3" font-weight="600" text-anchor="middle">1</text>
+<text x="520" y="133" font-size="13.5" fill="#E9EDF3" font-weight="500" text-anchor="start">Revisa el cable USB</text>
+<text x="520" y="150" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">Conéctalo firme, directo a la computadora, sin concentrador.</text>
+<circle cx="500" cy="178" r="10" fill="#181E29"/>
+<text x="500" y="182.5" font-size="12.5" fill="#E9EDF3" font-weight="600" text-anchor="middle">2</text>
+<text x="520" y="179" font-size="13.5" fill="#E9EDF3" font-weight="500" text-anchor="start">Apaga y enciende la interfaz</text>
+<text x="520" y="196" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">Espera diez segundos antes de encenderla.</text>
+<circle cx="500" cy="224" r="10" fill="#181E29"/>
+<text x="500" y="228.5" font-size="12.5" fill="#E9EDF3" font-weight="600" text-anchor="middle">3</text>
+<text x="520" y="225" font-size="13.5" fill="#E9EDF3" font-weight="500" text-anchor="start">Prueba otro controlador</text>
+<text x="520" y="242" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">ASIO de Behringer, si lo tienes instalado.</text>
+<rect x="490" y="278" width="120" height="28" rx="4" fill="#4468C8" stroke="#141A24" stroke-width="1"/>
+<text x="550.0" y="297" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="middle">Probar de nuevo</text>
+<rect x="618" y="278" width="130" height="28" rx="4" fill="#3A4656" stroke="#141A24" stroke-width="1"/>
+<text x="683.0" y="297" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="middle">Usar los parlantes</text>
+<rect x="756" y="278" width="118" height="28" rx="4" fill="#3A4656" stroke="#141A24" stroke-width="1"/>
+<text x="815.0" y="297" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="middle">Copiar informe</text>
+<text x="490" y="332" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">Cantus la abre sola en cuanto vuelva a responder.</text>
+<text x="490" y="350" font-size="12.5" fill="#AAB5C5" font-weight="400" text-anchor="start">El informe lleva el equipo de audio y sus errores, nada de tu canción.</text>
+</svg>

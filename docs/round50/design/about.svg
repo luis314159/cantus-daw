@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="190" viewBox="0 0 560 190" font-family="Barlow, 'Barlow Semi Condensed', sans-serif"><rect width="560" height="190" fill="#151B26"/>
+<rect x="20" y="20" width="520" height="150" rx="8" fill="#2A3443" stroke="#42506A" stroke-width="1"/>
+<rect x="44" y="38" width="472" height="22" rx="2" fill="#141A24"/>
+<text x="52" y="54" font-size="13" fill="#E9EDF3" font-weight="500" text-anchor="start">Gracias a la comunidad</text>
+<text x="44" y="84" font-size="13" fill="#AAB5C5" font-weight="400" text-anchor="start">Lo que pidieron y ya está en Cantus.</text>
+<text x="44" y="112" font-size="13.5" fill="#7EA2F6" font-weight="500" text-anchor="start">@kurotansan</text>
+<text x="140" y="112" font-size="13" fill="#E9EDF3" font-weight="400" text-anchor="start">Las notas de una pista tocan el instrumento de otra</text>
+<text x="516" y="112" font-size="12" fill="#AAB5C5" font-weight="400" text-anchor="end">beta.25</text>
+<text x="44" y="148" font-size="13" fill="#7EA2F6" font-weight="400" text-anchor="start">¿Falta algo? Cuéntalo en GitHub</text>
+<path d="M224 140l4 4l-4 4" stroke="#7EA2F6" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
