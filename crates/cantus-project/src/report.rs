@@ -55,6 +55,7 @@ pub const KEYS: &[&str] = &[
     "interop.report.x_takes",
     // Note effects, grooves and the key (round 31, ADR 0069)
     "interop.report.x_note_fx",
+    "interop.report.x_notes_from", // r50:notes
     "interop.report.x_grooves",
     "interop.report.x_key",
     "interop.report.x_track_input",

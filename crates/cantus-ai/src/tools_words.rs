@@ -117,6 +117,10 @@ pub fn field(k: &str) -> Said {
         // r47:inserts — set_track's input and offset (ADR 0181 §5).
         "input" => "input_well.ai.field.input",
         "offset_ms" => "input_well.ai.field.offset",
+        // r50:notes — set_track's note source (ADR 0191).
+        "notes_from_track_id" => "notes_from.ai.field.track",
+        "notes_from_tap" => "notes_from.ai.field.tap",
+        "notes_from_transpose" => "notes_from.ai.field.transpose",
         other => return key(other),
     };
     Said::new(key)

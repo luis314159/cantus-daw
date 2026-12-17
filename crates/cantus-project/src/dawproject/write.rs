@@ -406,6 +406,11 @@ pub fn parts_with(project: &Project, app_version: &str, base: Option<&std::path:
         if t.note_fx.iter().any(|e| e.enabled) {
             report.dropped("interop.report.x_note_fx", vec![("track", t.name.clone())]);
         }
+        // r50:notes (ADR 0191): the format has no track that plays another's notes.
+        if t.notes_from.is_some() {
+            let track = vec![("track", t.name.clone())];
+            report.dropped("interop.report.x_notes_from", track);
+        }
         // r42 fix2-model (review 7, ADRs 0155, 0158): DAWproject has no tuning and no note
         // articulation — said, never dropped in silence (ADR 0021).
         if !t.tuning.is_follow() {

@@ -219,6 +219,12 @@ pub fn track_summary(p: &Project, t: &Track) -> Value {
         if let Some(sc) = t.key() {
             v["sidechain_strip_id"] = json!(sc.0);
         }
+        // r50:notes — whose notes it takes (ADR 0191).
+        if let Some(from) = p.notes_source(t.id) {
+            v["notes_from_track_id"] = json!(from.track.0);
+            v["notes_from_tap"] = json!(super::tracks::tap_word(from.tap));
+            v["notes_from_transpose"] = json!(from.transpose);
+        }
     })
 }
 
