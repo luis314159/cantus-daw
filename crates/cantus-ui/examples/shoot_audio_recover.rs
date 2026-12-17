@@ -21,9 +21,9 @@ use std::time::{Duration, Instant};
 fn until(app: &mut CantusApp, acts: &[Act], check: Check, there: fn(&Phase) -> bool) {
     app.audio_setup.recover.opener = Some(Box::new(Script::new(acts, &[check])));
     app.audio_setup.demo.as_mut().unwrap().state = DeviceState::Stalled;
-    let mut clock = Instant::now();
+    let clock = std::rc::Rc::new(std::cell::Cell::new(Instant::now()));
     for _ in 0..2000 {
-        app.audio_setup.recover.clock = Some(clock);
+        app.audio_setup.recover.clock = Some(clock.clone());
         recover_run::tick(app);
         if app
             .audio_setup
@@ -34,7 +34,7 @@ fn until(app: &mut CantusApp, acts: &[Act], check: Check, there: fn(&Phase) -> b
         {
             return;
         }
-        clock += Duration::from_millis(100);
+        clock.set(clock.get() + Duration::from_millis(100));
     }
     panic!("the state of the picture never came");
 }

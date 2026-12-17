@@ -553,7 +553,8 @@ fn the_systems_new_default_is_followed_and_remembered_as_its_own() {
     r.frames(1);
     r.until_back();
     let opened = r.opened();
-    assert_eq!(opened, [set.clone()], "as the settings are, naming nothing");
+    assert_eq!(opened.len(), 1);
+    assert_eq!(opened[0], set, "as the settings are, naming nothing");
     assert_eq!(r.app.engine.device_name, demo::REALTEK_OUT);
     assert_eq!(r.app.settings.audio, set);
     let memory = &r.app.settings.audio_setup;
