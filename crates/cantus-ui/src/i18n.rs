@@ -195,6 +195,7 @@ impl Locale {
                 include_str!("../locales/areas/roll_views.en.txt"), // r45:contract
                 include_str!("../locales/areas/tympanum_plates.en.txt"), // r45:contract
                 include_str!("../locales/areas/input_well.en.txt"), // r45:contract
+                include_str!("../locales/areas/notes_from.en.txt"), // r50:notes
                 include_str!("../locales/areas/looks.en.txt"),  // r45:looks
                 include_str!("../locales/areas/grooves.en.txt"), // r46:contract
                 include_str!("../locales/areas/drum_song.en.txt"), // r46:contract
@@ -372,6 +373,7 @@ impl Locale {
                 include_str!("../locales/areas/roll_views.es.txt"), // r45:contract
                 include_str!("../locales/areas/tympanum_plates.es.txt"), // r45:contract
                 include_str!("../locales/areas/input_well.es.txt"), // r45:contract
+                include_str!("../locales/areas/notes_from.es.txt"), // r50:notes
                 include_str!("../locales/areas/looks.es.txt"),  // r45:looks
                 include_str!("../locales/areas/grooves.es.txt"), // r46:contract
                 include_str!("../locales/areas/drum_song.es.txt"), // r46:contract

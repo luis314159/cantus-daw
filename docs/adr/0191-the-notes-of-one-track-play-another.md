@@ -48,7 +48,7 @@ fader); this one gives each layer its own strip.
   sample** as its source, at every block size, live and offline alike. Clips, the keyboard,
   the sustain pedal, the wheel, bends, pressure and per-note expression all go through it. The
   feed is fixed memory, given to a track while something follows it (as ADR 0107's parts) and
-  emptied at the start of each block; a full one drops and counts (`dropped_events`). A song with
+  emptied of what was played once every pass is done; a full one drops and counts (`dropped_events`). A song with
   no follower holds none, compiles the same plan and plays the same samples.
 - **A follower's voices are its own.** Taken notes carry a tag of their own, so a track's own note
   at the same key is another voice. When the source, the tap or the transposition changes, what
@@ -57,7 +57,9 @@ fader); this one gives each layer its own strip.
   one another, the ones below hear the keys from the one above, not twice.
 - **Recording.** An armed track that takes notes records **what it receives** — before its own
   note effects, where the source played it — and no second copy of the keyboard that plays its
-  source. *Write the notes it receives* makes the same clips at once, without playing.
+  source. The take holds its notes and controllers, and the track then **lets go of its source
+  in the same undo step**: the notes are its own, and would sound twice. Recorded into a session
+  slot it does the same. Per-note curves are kept by *Write*, not by a recording. *Write the notes it receives* makes the same clips at once, without playing.
 - **Hosted plug-ins' notes.** CLAP's output notes (its note events and plain MIDI) and VST3's
   output events are read after each call and handed over with their offsets, through
   `InstrumentUnit::note_outs`. A source taken at `Generated` must run: it is not frozen on its
@@ -67,6 +69,14 @@ fader); this one gives each layer its own strip.
   and cannot be edited while it is frozen. Their level, balance, mute, solo and strip are not
   (`Region::notes`). A source that would rest runs for its notes.
 - **Modulators** that follow a track's notes hear the ones it takes.
+- **Bouncing** a track that takes notes writes them into it first, a step of its own: the audio
+  holds them and nothing of them goes on sounding under it. A source something still follows is
+  muted, never removed, and a stretch of it is not bounced (its clips would be muted).
+- **Files with no place for the link** — MIDI as played, DAWproject — get the notes written into
+  the track. What a plug-in generates cannot be, and DAWproject's report says so. A track
+  template keeps its instrument and not whose notes it took.
+- **For an agent**: `set_track`'s `notes_from_track_id`, `notes_from_tap` and
+  `notes_from_transpose`, shown by the track's entry.
 - **In the interface**: a row *Notes from* in the inspector's instrument section with the tap and
   the transposition below it, a blue note with the source's name in the track's header that opens
   the same menu, and *Add a layer…* in the track's menu: choose an instrument, and a track is

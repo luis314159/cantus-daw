@@ -238,7 +238,7 @@ fn states(dir: &Path, look: &Look) -> PathBuf {
                 let mut tr = track.clone();
                 (tr.muted, tr.soloed, tr.armed) = (*m, *so, *a);
                 let r = head::rects(row, 0, 4, false, &s);
-                head::track(b, &r, &tr, "4", "Fides", "", "", "", *l, &s);
+                head::track(b, &r, &tr, "4", "Fides", "", "", "", "", *l, &s);
             }
         });
     });

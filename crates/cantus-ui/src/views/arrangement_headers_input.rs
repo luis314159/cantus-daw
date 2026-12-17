@@ -84,12 +84,8 @@ pub(super) fn input(
             )
         });
         // The name's letters rename on a click (round 27, ADR 0051).
-        let letters = app
-            .arrangement
-            .hits
-            .iter()
-            .find(|h| h.track == id)
-            .and_then(|h| h.letters);
+        let drawn = app.arrangement.hits.iter().find(|h| h.track == id).copied();
+        let letters = drawn.and_then(|h| h.letters);
         let name = letters.map(|l| {
             ui.interact(
                 l.intersect(clip),
@@ -185,6 +181,25 @@ pub(super) fn input(
                         ui.close();
                     }
                 });
+            }
+        }
+        // r50:notes — whose notes it takes: a click on the mark opens the list (ADR 0191).
+        if let Some(at) = drawn.and_then(|h| h.from) {
+            let mark = ui.interact(
+                at.expand2(egui::vec2(3.0, 1.0) * s.k).intersect(clip),
+                ui.id().with(("arr-notes-from", id.0)),
+                Sense::click(),
+            );
+            if mark.hovered() {
+                let caps = Caps {
+                    menu: true,
+                    ..Caps::NONE
+                };
+                hint::set_text(ui.ctx(), chrome::word("notes_from.mark.tip"), "", caps);
+            }
+            if mark.clicked() {
+                let open = app.notes_from.menu.is_some_and(|m| m.0 == id);
+                app.notes_from.menu = (!open).then_some((id, at));
             }
         }
         if slot.as_ref().is_some_and(|r| r.hovered()) {

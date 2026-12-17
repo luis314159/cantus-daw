@@ -309,6 +309,25 @@ impl CantusApp {
         true
     }
 
+    /// r50:notes — *Add a layer…*: a track with `choice`'s instrument under `source`, taking
+    /// its notes (ADR 0191), its window open. One step.
+    pub fn add_instrument_layer(&mut self, source: TrackId, choice: &PickChoice) -> bool {
+        let Some(spec) = spec_of(choice) else {
+            return false;
+        };
+        let spec = localized(spec);
+        let windowed = !matches!(spec, InstrumentSpec::Firmus(_));
+        let mut track = self.bus.new_track("");
+        track.instrument = spec;
+        let Some(id) = self.insert_layer(source, track, None) else {
+            return false;
+        };
+        if windowed {
+            self.open_instrument_window(id);
+        }
+        true
+    }
+
     /// *Add effect*: `choice` at the end of `strip`'s chain, its editor open. One step.
     pub fn add_picked_effect(&mut self, strip: StripId, choice: &PickChoice) -> bool {
         let before = self.project().effects_of(strip).map_or(0, |c| c.len());

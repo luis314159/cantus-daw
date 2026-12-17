@@ -319,6 +319,8 @@ pub struct CantusApp {
     pub modulators: views::modulator::ModUi,
     /// Note effects, the key's view and grooves in the interface (round 31, ADR 0069).
     pub notefx: crate::notefx_ui::NoteFxUi,
+    /// r50:notes — the lists of the tracks to take notes from (ADR 0191).
+    pub notes_from: crate::notes_from::NotesFromUi,
     /// A comp being flattened and merged (ADR 0058, review 1).
     pub merge_job: Option<crate::record_session::MergeJob>,
     /// The pitch editor's state (round 28, ADR 0054).
@@ -862,6 +864,7 @@ impl CantusApp {
             automation: Default::default(),
             modulators: Default::default(),
             notefx: Default::default(),
+            notes_from: Default::default(), // r50:notes
             merge_job: None,
             pitch: Default::default(),
             freeze: Default::default(),
@@ -5155,6 +5158,7 @@ impl CantusApp {
         views::modulator::popup::frame(self, ctx);
         // Round 31 (ADR 0069): the note-effect, groove and key lists.
         crate::notefx_menus::frame(self, ctx);
+        crate::views::notes_from::frame(self, ctx); // r50:notes
         views::samples_browser::frame(self, ctx);
         views::audio_setup::frame(self, ctx);
         views::update::frame(self, ctx);

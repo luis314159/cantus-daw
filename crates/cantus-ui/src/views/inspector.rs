@@ -161,6 +161,8 @@ pub enum Act {
     HearKey(Option<EffectId>),
     /// r46:input-well - a pick in a strip's input menu (ADR 0176).
     InputWell(StripId, crate::views::input_well::Choice),
+    /// r50:notes — the lists of whose notes a track takes (ADR 0191).
+    NotesFrom(crate::views::notes_from::Act),
 }
 
 /// The inspector's own state: what it follows, its size, and what it keeps between
@@ -893,6 +895,7 @@ fn apply(app: &mut CantusApp, a: Act) {
         Act::Warp(w) => warp::apply(app, w),
         Act::Link(t, c, a) => track::apply_link(app, t, c, a),
         Act::NoteFx(a) => notefx::apply(app, a),
+        Act::NotesFrom(a) => crate::views::notes_from::apply(app, a), // r50:notes
         Act::ShowLanes(t) => app.show_automation_in_arrangement(t),
         Act::HearKey(e) => app.engine.set_hear_key(e), // r40:pads
         Act::InputWell(strip, c) => crate::views::input_well::apply(app, strip, &c), // r46:input-well

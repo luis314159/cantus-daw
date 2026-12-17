@@ -422,7 +422,7 @@ fn picture(p: &egui::Painter, r: Rect, s: &Style, look: ArrangeLook, shot: Shot)
                     ..Default::default()
                 };
                 let num = number.to_string();
-                head::track(b, &rects, &track, &num, &words, "", "", "", l, s);
+                head::track(b, &rects, &track, &num, &words, "", "", "", "", l, s);
                 if shot == Shot::Icons && look.icons == TypeIcons::Always {
                     icon_at = Some(rects.kind);
                 }

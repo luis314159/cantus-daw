@@ -212,7 +212,9 @@ pub fn refusal(app: &CantusApp, track: TrackId) -> Option<String> {
     if live_input(t) {
         return Some(tf("bounce.live_input", &[("name", &t.name)]));
     }
-    if sounding(t).next().is_none() {
+    // r50:notes — a track that plays only another's notes has those (written first, `bounce`).
+    let receives = t.notes_from.is_some() && crate::notes_from::can_write(p, track).is_ok();
+    if sounding(t).next().is_none() && !receives {
         return Some(tf("bounce.nothing", &[("name", &t.name)]));
     }
     None
@@ -465,6 +467,14 @@ impl CantusApp {
             self.set_error(why);
             return;
         }
+        // r50:notes — the notes it takes from another track written into it first, a step of
+        // its own: the audio holds them, and they do not go on sounding under it (ADR 0191).
+        let takes = (self.project().track(plan.track)).is_some_and(|t| t.notes_from.is_some());
+        let own =
+            !matches!(plan.through, Through::Strip(_)) && !matches!(plan.range, Range::Pick(_));
+        if takes && own && !self.write_received_notes(plan.track) {
+            return;
+        }
         crate::freeze::queue(self, Want::Bounce(plan));
     }
 
@@ -623,6 +633,12 @@ pub fn start(app: &mut CantusApp, plan: Plan) -> Result<Option<crate::freeze::Jo
     // strips the bounce hears (a key) play their renders, as in the session.
     let mut alone = project.clone();
     freeze::unsolo(&mut alone);
+    // r50:notes — its own clips alone: what it takes from another was written into it.
+    if whole.is_none() {
+        if let Some(t) = alone.track_mut(plan.track) {
+            t.notes_from = None;
+        }
+    }
     // r37:drums — a split kit's track bounces whole (ADR 0100): in the render every pad
     // heard on a strip of its own is back on the kit (its chain kept), which a model 3 kit
     // sums to the bit as it does split; its pads' own strips (faders, inserts, sends) are
@@ -1087,6 +1103,7 @@ fn amounts(
 /// notes): it is then muted, never removed (review 1).
 fn notes_heard(p: &Project, track: TrackId) -> bool {
     p.all_effects().any(|(_, e)| e.midi_from == Some(track))
+        || p.notes_followers(track).next().is_some() // r50:notes
         || p.all_modulators().any(|(host, m)| {
             let own = || p.host_notes_track(host) == Some(track);
             match &m.source {

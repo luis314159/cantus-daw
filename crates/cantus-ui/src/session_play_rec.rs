@@ -219,7 +219,7 @@ impl CantusApp {
             .rec
             .pass
             .as_ref()
-            .map(|p| p.notes.clone())
+            .map(|p| p.plan.notes_of(r.slot.track, &p.notes).into_owned())
             .unwrap_or_default();
         let id = ClipId(self.bus.alloc_id());
         let clip = self.notes_clip(r, until, &notes, id);
@@ -411,6 +411,7 @@ impl CantusApp {
             },
         };
         let until = r.until.unwrap_or(plan.stop_at).max(r.from + Ticks(1));
+        let notes = &*plan.notes_of(r.slot.track, notes); // r50:notes
         let song = self.bus.project().clone();
         let rq = song.session.settings.record_quantize;
         let mut commands = Vec::new();
@@ -482,11 +483,20 @@ impl CantusApp {
             commands.push(slot_insert(r.slot, clip));
             made = r.ahead.is_none();
         }
+        // r50:notes — what it recorded is its own now (ADR 0191).
+        if !commands.is_empty() && plan.lets_go(&song, r.slot.track) {
+            commands.push(Command::SetTrackNotesFrom {
+                track: r.slot.track,
+                from: None,
+            });
+        }
+        let let_go = self.let_go_names(&commands);
         if !commands.is_empty() {
-            self.exec(Command::Batch {
+            let ok = self.exec(Command::Batch {
                 label_key: "cmd.session.record".into(),
                 commands,
             });
+            self.say_let_go(ok, &let_go);
         }
         self.perform_projection_changed();
         if made && self.project().slot_clip(r.slot).is_some() && self.engine.is_playing() {

@@ -65,6 +65,9 @@ pub struct Live {
     pub notes: Vec<RecordedNote>,
     /// The controllers played so far (ADR 0068): the takes' lanes.
     pub controls: Vec<crate::recording::RecordedControl>,
+    /// r50:notes — the recorders of what each track of `plan.received` receives, in its order
+    /// (ADR 0191); the notes they closed are the plan's.
+    pub receivers: Vec<crate::recording::Recorder>,
     /// The playhead last frame, to see the loop wrap.
     pub last_pos: Ticks,
     /// Where the pass being played began (the record start, then the loop's start).
@@ -591,6 +594,8 @@ impl CantusApp {
         self.recorder.start();
         self.sync_live_choices(); // fix-ui (A-H2): what the engine latched before record
         self.roll_views.live.clear_take(); // r45:roll-views; fix-ui (A-H2): latches kept
+        let _ = self.engine.take_received(); // r50:notes
+        self.plan_received(&mut plan);
         let _ = self.engine.take_expr_inputs(); // r33:mpe — nothing of a take before (review D3)
                                                 // Every armed instrument track is heard as it is recorded into, not only the
                                                 // live one (multitrack MIDI recording).
@@ -617,6 +622,13 @@ impl CantusApp {
                 pass_from: 0,
             })
             .collect();
+        let receivers = (plan.received.iter())
+            .map(|_| {
+                let mut r = crate::recording::Recorder::of_received();
+                r.start();
+                r
+            })
+            .collect();
         self.rec.pass = Some(Live {
             plan,
             transport_start,
@@ -624,6 +636,7 @@ impl CantusApp {
             takes,
             notes: Vec::new(),
             controls: Vec::new(),
+            receivers,
             last_pos: transport_start,
             pass_start: pos,
             transport_seen: false,
@@ -674,6 +687,10 @@ impl CantusApp {
         plan.stop_at = at;
         plan.controls = live.controls;
         plan.last_pass = self.recorder.pass();
+        // r50:notes — the notes still held by the tracks that receive them end here.
+        for (r, rec) in plan.received.iter_mut().zip(live.receivers) {
+            r.notes.extend({ rec }.stop(at));
+        }
         // The pass's own stretch: from the punch-in, or where the pass that ran began — the
         // loop's start once it came round (review 4, #15, #20: a loop's later lap stopped
         // before the record start is no false start) — to the punch-out.
@@ -753,6 +770,7 @@ impl CantusApp {
                 return false;
             }
         };
+        let let_go = self.let_go_names(&commands); // r50:notes
         let ok = commands.is_empty()
             || self.exec(Command::Batch {
                 label_key: "cmd.record_take".into(),
@@ -772,7 +790,49 @@ impl CantusApp {
         } else {
             self.set_status(t("status.ready"));
         }
+        self.say_let_go(ok, &let_go);
         ok
+    }
+
+    /// r50:notes — the armed tracks of `plan` that take another's notes record what they
+    /// receive (ADR 0191); those the keys reach that way get no second copy of them.
+    fn plan_received(&self, plan: &mut PassPlan) {
+        let p = self.bus.project();
+        // Where the keyboard plays: the live track, and every armed one that echoes it.
+        let mut keys = plan.midi_tracks.clone();
+        keys.extend(self.selected_track);
+        for &track in &plan.midi_tracks {
+            if p.notes_source(track).is_none() {
+                continue;
+            }
+            plan.received.push(record_pass::Received {
+                track,
+                notes: Vec::new(),
+                controls: Vec::new(),
+            });
+            if crate::notes_from::hear_the_keys(p, track, &keys) {
+                plan.keys_elsewhere.push(track);
+            }
+        }
+    }
+
+    /// The tracks a take's `commands` let go of their source, by name.
+    pub(crate) fn let_go_names(&self, commands: &[Command]) -> Vec<String> {
+        (commands.iter())
+            .filter_map(|c| match c {
+                Command::SetTrackNotesFrom { track, from: None } => self.project().track(*track),
+                _ => None,
+            })
+            .map(|t| t.name.clone())
+            .collect()
+    }
+
+    /// Say so: what they recorded is theirs now.
+    pub(crate) fn say_let_go(&mut self, ok: bool, names: &[String]) {
+        if ok && !names.is_empty() {
+            let name = names.join(", ");
+            self.set_status(tf("notes_from.rec.let_go", &[("name", &name)]));
+        }
     }
 
     /// Feed live-note events (normally the engine's) into the pass.
@@ -827,6 +887,25 @@ impl CantusApp {
         if let Some(l) = self.rec.pass.as_mut() {
             l.notes.extend(done);
             l.controls.extend(controls);
+        }
+        self.ingest_received(lp.as_ref(), wrapped);
+    }
+
+    /// r50:notes — what the armed tracks received from the ones whose notes they take.
+    fn ingest_received(&mut self, lp: Option<&cantus_core::LoopRegion>, wrapped: bool) {
+        let (notes, controls) = self.engine.take_received();
+        let Some(live) = self.rec.pass.as_mut() else {
+            return;
+        };
+        for (r, rec) in live.plan.received.iter_mut().zip(&mut live.receivers) {
+            let mine: Vec<_> = (controls.iter().filter(|c| c.track == r.track))
+                .copied()
+                .collect();
+            r.controls.extend(rec.ingest_controls(&mine, lp, wrapped));
+            let mine: Vec<_> = (notes.iter().filter(|n| n.track == r.track))
+                .copied()
+                .collect();
+            r.notes.extend(rec.ingest_pass(&mine, lp, wrapped));
         }
     }
 
@@ -928,6 +1007,7 @@ impl CantusApp {
             takes,
             notes: Vec::new(),
             controls: Vec::new(),
+            receivers: Vec::new(),
             last_pos: record_start,
             pass_start: record_start,
             transport_seen: false,

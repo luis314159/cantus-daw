@@ -60,6 +60,20 @@ pub struct PassPlan {
     pub controls: Vec<crate::recording::RecordedControl>,
     /// Recording into a session slot (ADR 0076 §8): the pass is the slot's.
     pub slot: Option<cantus_core::session::SlotRef>,
+    /// r50:notes — what each armed track received from the one whose notes it takes
+    /// (ADR 0191): its take's, and no other's.
+    pub received: Vec<Received>,
+    /// The armed tracks the keyboard reaches through another: what they received holds the
+    /// keys' notes already.
+    pub keys_elsewhere: Vec<TrackId>,
+}
+
+/// What an armed track received from the track whose notes it takes, as it played it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Received {
+    pub track: TrackId,
+    pub notes: Vec<RecordedNote>,
+    pub controls: Vec<RecordedControl>,
 }
 
 impl PassPlan {
@@ -79,7 +93,46 @@ impl PassPlan {
             take_word: "Take".into(),
             controls: Vec::new(),
             slot: None,
+            received: Vec::new(),
+            keys_elsewhere: Vec::new(),
         }
+    }
+
+    fn received_by(&self, track: TrackId) -> Option<&Received> {
+        self.received.iter().find(|r| r.track == track)
+    }
+
+    /// The notes `track`'s take is made of: the ones `played` — but by a track that heard
+    /// them from another — and the ones it received.
+    pub fn notes_of<'a>(
+        &'a self,
+        track: TrackId,
+        played: &'a [RecordedNote],
+    ) -> std::borrow::Cow<'a, [RecordedNote]> {
+        let played = if self.keys_elsewhere.contains(&track) {
+            &[]
+        } else {
+            played
+        };
+        match self.received_by(track) {
+            Some(r) if !r.notes.is_empty() => [played, &r.notes].concat().into(),
+            _ => played.into(),
+        }
+    }
+
+    /// Its controllers: the ones played, and the ones it received.
+    fn controls_of(&self, track: TrackId) -> std::borrow::Cow<'_, [RecordedControl]> {
+        match self.received_by(track) {
+            Some(r) if !r.controls.is_empty() => [&self.controls[..], &r.controls].concat().into(),
+            _ => self.controls.as_slice().into(),
+        }
+    }
+
+    /// Whether `track` recorded notes it received: it lets go of their source, or it would
+    /// sound them twice — its own and, again, the ones it takes.
+    pub fn lets_go(&self, project: &Project, track: TrackId) -> bool {
+        self.received_by(track).is_some_and(|r| !r.notes.is_empty())
+            && project.track(track).is_some_and(|t| t.notes_from.is_some())
     }
 }
 
@@ -532,7 +585,11 @@ struct MidiPass<'n> {
 }
 
 /// The notes grouped by loop pass, each with its window (cut to the punch range).
-fn midi_passes<'n>(plan: &'n PassPlan, notes: &'n [RecordedNote]) -> Vec<MidiPass<'n>> {
+fn midi_passes<'n>(
+    plan: &PassPlan,
+    notes: &'n [RecordedNote],
+    controls: &'n [RecordedControl],
+) -> Vec<MidiPass<'n>> {
     let lp = plan.loop_region.filter(|(a, b)| b > a);
     let mut passes: Vec<u32> = notes.iter().map(|n| n.pass).collect();
     passes.sort_unstable();
@@ -572,8 +629,7 @@ fn midi_passes<'n>(plan: &'n PassPlan, notes: &'n [RecordedNote]) -> Vec<MidiPas
                 start,
                 end,
                 notes: mine,
-                controls: plan
-                    .controls
+                controls: controls
                     .iter()
                     .filter(|c| c.pass == p && c.tick >= Ticks::ZERO)
                     .filter(|c| plan.punch.is_none_or(|(a, b)| c.tick >= a && c.tick < b))
@@ -768,10 +824,6 @@ fn midi_takes(
     notes: &[RecordedNote],
     ids: Ids,
 ) -> Result<(), CommandError> {
-    let passes = midi_passes(plan, notes);
-    if passes.is_empty() {
-        return Ok(());
-    }
     let merge = plan.mode == TakeMode::Overdub || (!plan.loop_takes && plan.loop_region.is_some());
     let name_for = |sim: &Sim, tid: TrackId, k: u32| {
         sim.track(tid)
@@ -782,10 +834,25 @@ fn midi_takes(
             .unwrap_or_default()
     };
     if let Some((tid, clip)) = plan.quick {
-        let name = name_for(sim, tid, 0);
-        overdub(sim, plan, tid, &passes, clip, name, ids)?;
+        let passes = midi_passes(plan, notes, &plan.controls);
+        if !passes.is_empty() {
+            let name = name_for(sim, tid, 0);
+            overdub(sim, plan, tid, &passes, clip, name, ids)?;
+        }
     }
     for &tid in &plan.midi_tracks {
+        // r50:notes — its own: what it received joins what was played (ADR 0191).
+        let (notes, controls) = (plan.notes_of(tid, notes), plan.controls_of(tid));
+        let passes = midi_passes(plan, &notes, &controls);
+        if passes.is_empty() {
+            continue;
+        }
+        if plan.lets_go(&sim.project, tid) {
+            sim.push(vec![Command::SetTrackNotesFrom {
+                track: tid,
+                from: None,
+            }])?;
+        }
         if merge {
             let name = name_for(sim, tid, 0);
             overdub(sim, plan, tid, &passes, None, name, ids)?;
@@ -875,7 +942,7 @@ pub fn build(
 ) -> Result<Vec<Command>, CommandError> {
     let mut sim = Sim::new(project);
     audio_takes(&mut sim, plan, takes, latency_frames, ids)?;
-    if !notes.is_empty() {
+    if !notes.is_empty() || plan.received.iter().any(|r| !r.notes.is_empty()) {
         midi_takes(&mut sim, plan, notes, ids)?;
     }
     Ok(sim.commands)

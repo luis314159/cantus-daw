@@ -60,6 +60,7 @@ pub mod mpe; // r33:mpe
 pub mod note_names; // r45:looks — the one place a note is named for the user (ADR 0177 §8)
 pub mod notefx_menus;
 pub mod notefx_ui;
+pub mod notes_from; // r50:notes
 pub mod older_releases; // r48 — preference files an older release also reads (ADR 0184)
 pub mod padout_ui; // r37:drums — Split to strips, Merge back (ADR 0100)
 pub mod record_mode; // r36:record (ADR 0092)

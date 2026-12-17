@@ -25,6 +25,7 @@ arrange.height.alt = Arrastra para cambiar la altura · Alt: todas las pistas
 # Cabeceras
 arrange.add_track = Añadir pista
 arrange.tracks_count = {n} pistas
+arrange.tracks_count_one = 1 pista
 arrange.foot = {bars} compases · {time}
 arrange.frozen = Congelada
 arrange.kind.audio = Audio
@@ -66,6 +67,7 @@ arrange.copy_name = {name} copia
 # Carpetas
 arrange.folder.new_name = Carpeta
 arrange.folder.line = Carpeta · {n} pistas
+arrange.folder.line_one = Carpeta · 1 pista
 arrange.folder.tip = Una carpeta: el chevrón la abre y la cierra; M y S actúan sobre sus pistas
 arrange.folder.open = Abrir la carpeta
 arrange.folder.close = Cerrar la carpeta

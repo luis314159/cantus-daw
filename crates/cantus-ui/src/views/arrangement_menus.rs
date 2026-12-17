@@ -194,6 +194,10 @@ fn main(
     let in_folder = tr.folder.is_some();
     let frozen = tr.frozen.is_some();
     let name = tr.name.clone();
+    // r50:notes — another instrument on its notes; a follower's notes as clips (ADR 0191).
+    let plays = !crate::record_session::is_audio_track(tr);
+    let follows = tr.notes_from.is_some();
+    let can_write = crate::notes_from::can_write(app.project(), id).is_ok();
     let inst = tf(
         "arrange.menu.instrument",
         &[("name", &crate::swap::instrument_name(&tr.instrument))],
@@ -230,7 +234,7 @@ fn main(
             return true;
         }
     }
-    let items = [
+    let mut items = vec![
         Item::Separator,
         sub(Src::Str(&inst)),
         sub(Src::Str(&height_label)),
@@ -258,8 +262,35 @@ fn main(
         Item::Separator,
         act("arrange.menu.delete"),
     ];
+    // r50:notes — after *Duplicate*: the rows under it are numbered as without them.
+    let mut own = Vec::new();
+    if plays {
+        own.push((act("notes_from.menu.layer"), Added::Layer));
+    }
+    if follows {
+        let mut row = act("notes_from.menu.write");
+        if let Item::Action { enabled, .. } = &mut row {
+            *enabled = can_write;
+        }
+        own.push((row, Added::Write));
+    }
+    const AFTER: usize = 9;
+    items.splice(AFTER..AFTER, own.iter().map(|(row, _)| *row));
     let index = app.project().track_index(id).unwrap_or(0);
-    match kit::widgets::menu_list(ui, &items, W).1.clicked {
+    let clicked = match kit::widgets::menu_list(ui, &items, W).1.clicked {
+        Some(i) if i >= AFTER + own.len() => Some(i - own.len()),
+        Some(i) if i >= AFTER => {
+            match own[i - AFTER].1 {
+                Added::Layer => app.add_layer(id),
+                Added::Write => {
+                    app.write_received_notes(id);
+                }
+            }
+            return true;
+        }
+        c => c,
+    };
+    match clicked {
         Some(1) => {
             app.select_track(id);
             app.open_picker(crate::picker::PickPurpose::ReplaceInstrument { track: id });
@@ -314,6 +345,13 @@ fn main(
         _ => return false,
     }
     true
+}
+
+/// r50:notes — the rows of ADR 0191 in the track's menu.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+enum Added {
+    Layer,
+    Write,
 }
 
 /// The colour row: eleven swatches, the chosen one ringed.

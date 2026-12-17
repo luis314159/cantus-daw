@@ -221,12 +221,13 @@ pub fn track(
     tr: &Track,
     number: &str,
     line2: &str,
+    from: &str,
     level_text: &str,
     inserts: &str,
     frozen_word: &str,
     look: Look,
     s: &Style,
-) -> Option<Rect> {
+) -> super::head::Drawn {
     let k = s.k;
     let t = &s.t;
     b.register(r.row, "track_header", TOKENS, &[]);
@@ -266,7 +267,7 @@ pub fn track(
         Align2::LEFT_CENTER,
         s,
     );
-    let mut letters = None;
+    let (mut letters, mut source) = (None, None);
     if !look.renaming {
         // r48:kits — short of «…» while the pointer is on the header and it shows.
         let end = if look.hovered {
@@ -309,7 +310,12 @@ pub fn track(
             let _ = say(b, tag, frozen_word, W::SemiBold, 10.0, ink, c, s);
             x = tag.right() + 6.0 * k;
         }
-        let room = Rect::from_min_max(pos2(x, l2.top()), pos2(first.min(controls), l2.bottom()));
+        let mut room =
+            Rect::from_min_max(pos2(x, l2.top()), pos2(first.min(controls), l2.bottom()));
+        if !from.is_empty() {
+            // r50:notes
+            (room, source) = super::head::notes_mark(b, room, line2, from, face.fill, s);
+        }
         if room.width() > 8.0 * k {
             let _ = say(
                 b,
@@ -360,7 +366,10 @@ pub fn track(
         over(b, over_rect(r.meter, k), s);
     }
     super::head::edges(b, r.row, look, s);
-    letters
+    super::head::Drawn {
+        letters,
+        from: source,
+    }
 }
 
 /// A folder's calm row: its face, the chevron in the number's place, its name, M and S.

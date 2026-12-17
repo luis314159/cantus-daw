@@ -229,6 +229,7 @@ pub fn paint(
                     Pos2::new(rr.left() + s.s(GUTTER - 4.0), rr.top()),
                     Pos2::new(right, rr.bottom()),
                 );
+                let lr = super::menu::colour_bar(b, lr, i, enabled, s); // r50:notes
                 let tt = Text {
                     src: label,
                     role: Role::Body,
@@ -258,7 +259,8 @@ pub fn width(ctx: &egui::Context, items: &[Item<'_>], s: &Style) -> f32 {
     };
     items
         .iter()
-        .map(|it| match *it {
+        .enumerate()
+        .map(|(i, it)| match *it {
             Item::Separator => 0.0,
             Item::Band(label) => {
                 s.s(4.0 + 8.0 + 8.0 + 4.0) + measure(label, Role::Section, s.tk() * 10.5 / 11.0)
@@ -276,7 +278,8 @@ pub fn width(ctx: &egui::Context, items: &[Item<'_>], s: &Style) -> f32 {
                         s.s(12.0) + measure(Src::Str(sc), Role::Label, s.tk()) + 1.0
                     })
                 };
-                s.s(4.0 + GUTTER - 4.0) + measure(label, Role::Body, s.tk()) + tail + s.s(8.0 + 4.0)
+                let label = super::menu::bar_room(i, s) + measure(label, Role::Body, s.tk());
+                s.s(4.0 + GUTTER - 4.0) + label + tail + s.s(8.0 + 4.0)
             }
         })
         .fold(0.0, f32::max)

@@ -254,6 +254,14 @@ pub fn title(app: &CantusApp, purpose: &PickPurpose) -> (String, String) {
             t("picker.title.add_instrument"),
             t("picker.context.new_track"),
         ),
+        // r50:notes
+        PickPurpose::AddLayer { source } => {
+            let name = app.project().track(*source).map_or("", |t| t.name.as_str());
+            (
+                t("notes_from.layer.title"),
+                tf("notes_from.layer.context", &[("name", &name)]),
+            )
+        }
         PickPurpose::ReplaceInstrument { track } => {
             let name = app
                 .project()
@@ -297,7 +305,7 @@ pub fn verb(purpose: &PickPurpose) -> String {
             t("picker.choose.replace")
         }
         PickPurpose::AddEffect { .. } => t("picker.choose.insert"),
-        PickPurpose::AddInstrument { .. } => t("picker.choose.add"),
+        PickPurpose::AddInstrument { .. } | PickPurpose::AddLayer { .. } => t("picker.choose.add"),
     }
 }
 

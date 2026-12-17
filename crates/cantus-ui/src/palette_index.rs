@@ -89,6 +89,10 @@ pub enum Target {
     TrackTemplate(PathBuf),
     /// A note effect added at the end of a track's chain (round 31, ADR 0069).
     NoteFx(cantus_core::TrackId, cantus_core::notefx::NoteFxType),
+    /// r50:notes — a layer under a track: an instrument that plays its notes (ADR 0191).
+    AddLayer(cantus_core::TrackId),
+    /// The notes a track receives written into it.
+    WriteReceived(cantus_core::TrackId),
     /// A menu row that is not a keymap action (round 39, ADR 0110), under its words.
     Menu(crate::menu_commands::MenuCommand),
 }

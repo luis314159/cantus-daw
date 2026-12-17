@@ -62,6 +62,8 @@ pub struct Recorder {
     pass: u32,
     /// The curves of the notes being played on an MPE controller (ADR 0080). // r33:mpe
     pub mpe: crate::mpe::record::MpeTake, // r33:mpe
+    /// r50:notes — what it holds ends where the loop does (see [`Self::of_received`]).
+    ends_with_loop: bool,
 }
 
 /// A note-off that arrives with no matching note-on (or with a tick before the note-on
@@ -71,6 +73,15 @@ const FALLBACK_LENGTH: Ticks = Ticks::SIXTEENTH;
 impl Recorder {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// The recorder of the notes a track receives from another (ADR 0191): a note the source
+    /// holds at the loop's end is let go there with no note-off, so the wrap ends it.
+    pub fn of_received() -> Self {
+        Recorder {
+            ends_with_loop: true,
+            ..Self::default()
+        }
     }
 
     pub fn is_recording(&self) -> bool {
@@ -144,7 +155,7 @@ impl Recorder {
         let mut pending_wrap = wrapped;
         for ev in inputs {
             if pending_wrap && mid.is_some_and(|m| ev.tick < m) {
-                self.pass += 1;
+                self.wrap(loop_region, &mut done);
                 pending_wrap = false;
             }
             if ev.velocity > 0 {
@@ -165,9 +176,20 @@ impl Recorder {
             }
         }
         if pending_wrap {
-            self.pass += 1;
+            self.wrap(loop_region, &mut done);
         }
         done
+    }
+
+    /// The playhead came round: the next pass.
+    fn wrap(&mut self, loop_region: Option<&LoopRegion>, done: &mut Vec<RecordedNote>) {
+        if self.ends_with_loop {
+            for p in self.pending.drain(..) {
+                let start = p.start;
+                done.push(close(p, start, 0, loop_region));
+            }
+        }
+        self.pass += 1;
     }
 
     /// The controllers of a frame (ADR 0068), each tagged with the loop pass it was played
@@ -298,6 +320,25 @@ mod tests {
         r.stop(Ticks(300));
         r.start();
         assert_eq!(r.take(), 2);
+    }
+
+    /// r50:notes — a note the source holds over the loop's end has no note-off: it ends there.
+    #[test]
+    fn a_received_note_ends_where_the_loop_does() {
+        let l = LoopRegion {
+            start: Ticks::ZERO,
+            end: Ticks::beats(8),
+        };
+        let mut r = Recorder::of_received();
+        r.start();
+        r.ingest_pass(&[ev(7000, 60, 100)], Some(&l), false);
+        let a = r.ingest_pass(&[ev(0, 60, 90)], Some(&l), true);
+        assert_eq!((a[0].pass, a[0].length), (0, Ticks(7680 - 7000)));
+        assert_eq!((r.pass(), r.pending().len()), (1, 1));
+        // Nothing heard after the wrap: it ends all the same.
+        let b = r.ingest_pass(&[], Some(&l), true);
+        assert_eq!((b[0].pass, b[0].length), (1, Ticks(7680)));
+        assert!(r.pending().is_empty());
     }
 
     /// A frame in which the playhead wrapped: what was played before the wrap (late in

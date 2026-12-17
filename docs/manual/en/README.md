@@ -40,6 +40,8 @@ Also: [Pulsus III: pads on their own strips, a chain per pad, kits from anywhere
 
 Also: [Grooves: a drum library of our own, and your own grooves](grooves.md) — 25 styles to hear on your kit and drag in, Save as groove, .mid in and out. <!-- r46:grooves -->
 
+Also: [Layers: one track's notes on several instruments](layers.md) — a part played by a piano, strings and a pad at once, and a plug-in's arpeggio on any instrument. <!-- r50:notes -->
+
 Also: [The arrangement: time, sections and ripple](arrangement.md) — insert and delete time on every track, drag a section to move its bars, the ripple mode. <!-- r40:ripple -->
 
 Also: [Chorda: recorded pianos and the piano's mixer](chorda-pianos.md) — the modelled piano or a recorded one (the Salamander, bitKlavier, your own SFZ), its microphones on strips, Add our room, a mic's delay. <!-- r40:chorda-src -->
