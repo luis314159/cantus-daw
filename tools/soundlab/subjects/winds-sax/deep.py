@@ -9,6 +9,7 @@ the new modal model, `modal_sax.py`), for `docs/winds/analysis.md`.
     python -I deep.py calibrate <out> --from modal:v5   # the radiation's calibration (v6)
     python -I deep.py tilt <out> --from modal:v4        # the per-dynamic tilt and colour law (v5)
     python -I deep.py steps|vibrato <out>               # every model step side by side; the vibrato
+    python -I deep.py audit <out>                       # the octave-aware check on every render measured
 
 <out> is F:/projects/winds-analysis by default; nothing here is written to the repository.
 Every measurement is cached in <out>/cache/<name>.json (delete it to measure again).
@@ -245,6 +246,9 @@ def measure_models(out, models, log=print):
                 audio.write(p, (0.5 * y / (np.max(np.abs(y)) or 1.0))[:, None], SR)
                 m = measure(y, midi)
                 m["info"] = jl({k: v for k, v in info.items() if not isinstance(v, (np.ndarray, list))})
+                from soundlab import octave
+                ok, f0, oe = octave.sounds_at(y, SR, midi_hz(midi))
+                m["octave"] = {"sounds": ok, "shs_f0": round(f0, 2), "odd_even_db": round(oe, 2)}
                 return m
             m = cached(out, "model-" + tag, go)
             rows.append({"group": g, "midi": midi, "set": model, "dyn": dyn,
@@ -257,8 +261,19 @@ def measure_models(out, models, log=print):
     return rows
 
 
-def load_all(out):
-    """[(row, measurement)] of every reference and model measured."""
+def sounds(m):
+    """Whether a model's render sounds its note: the render's own verdict (tuned, periodic,
+    its fundamental present) and the octave-aware one (`audit`, or v8's render info). A render
+    that does not is not that note and is left out of every comparison (analysis 7.1: v6-v7's
+    alto 56 and tenor 50 played the octave and had been measured as the note)."""
+    inf = m.get("info") or {}
+    oc = m.get("octave") or {}
+    return bool(inf.get("ok", True)) and bool(oc.get("sounds", inf.get("sounds_at_note", True)))
+
+
+def load_all(out, keep_failed=False):
+    """[(row, measurement)] of every reference and model measured; model renders that do not
+    sound their note are left out unless keep_failed."""
     rows = []
     for p in [Path(out) / "refs.json"] + sorted(Path(out).glob("models-*.json")):
         if p.exists():
@@ -267,8 +282,28 @@ def load_all(out):
     for r in rows:
         c = Path(out) / "cache" / (r["key"] + ".json")
         if r["ok"] and c.exists():
-            res.append((r, json.loads(c.read_text(encoding="utf-8"))))
+            m = json.loads(c.read_text(encoding="utf-8"))
+            if keep_failed or r["key"].startswith("ref-") or sounds(m):
+                res.append((r, m))
     return res
+
+
+def audit(out, log=print):
+    """The octave-aware check (`soundlab.octave.sounds_at`) on every model render already
+    measured, written into its cache entry as `octave`; prints the ones that fail."""
+    from soundlab import octave
+    for p in sorted(Path(out).glob("models-*.json")):
+        for r in json.loads(p.read_text(encoding="utf-8")):
+            c = Path(out) / "cache" / (r["key"] + ".json")
+            if not c.exists() or not r.get("wav") or not Path(r["wav"]).exists():
+                continue
+            m = json.loads(c.read_text(encoding="utf-8"))
+            y, _ = audio.read(r["wav"], SR, channels=1)
+            ok, f0, oe = octave.sounds_at(y[:, 0], SR, midi_hz(r["midi"]))
+            m["octave"] = {"sounds": ok, "shs_f0": round(f0, 2), "odd_even_db": round(oe, 2)}
+            c.write_text(json.dumps(m), encoding="utf-8")
+            if not sounds(m):
+                log(f"  {r['key']}: shs {f0:.1f} Hz, odd/even {oe:+.1f} dB, render ok {(m.get('info') or {}).get('ok')}")
 
 
 def envelope(rows, sel, edges):
@@ -382,6 +417,9 @@ def main(argv):
         if "--models" in argv:
             models = tuple(argv[argv.index("--models") + 1].split(","))
         measure_models(out, models)
+        return 0
+    if argv and argv[0] == "audit":
+        audit(out)
         return 0
     if argv and argv[0] == "calibrate":
         calibrate(out, argv[argv.index("--from") + 1])

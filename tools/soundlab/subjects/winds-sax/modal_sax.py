@@ -37,6 +37,10 @@ from pathlib import Path
 
 import numpy as np
 
+import sys as _sys
+_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from soundlab import octave  # noqa: E402
+
 RHO, C = 1.2, 343.0
 
 
@@ -399,7 +403,7 @@ BASE = dict(
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
     tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, law_hi=30.0, eq=False,
-    radiate=True,
+    radiate=True, octave_check=False,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -431,8 +435,12 @@ VERSIONS = {
     # v7: the colour follows only the breath's movement under 8 Hz: with v5's 30 Hz, the level's
     # 10-30 Hz flutter read 10.5 dB over the references' (ratio 1.50, against v4's 1.10)
     "v7": dict(law_hi=8.0),
+    # v8: a render passes only if it sounds its note (the octave-aware check): v6-v7's alto 56
+    # ff/mf and tenor 50 ff played the octave (odd partials -21 to -29 dB re even), and tenor 70
+    # mf/pp no note at all; the tables had measured them as the note (analysis 7.1)
+    "v8": dict(octave_check=True),
 }
-LATEST = "v7"
+LATEST = "v8"
 
 
 def params(version):
@@ -622,13 +630,23 @@ def _seed(midi, dyn):
     return 1000 * int(midi) + sum(map(ord, dyn))
 
 
+# the mouth pressure's scales tried in turn until a render sounds its note (v8 adds the last
+# three: alto 56 ff needed 0.91 at v5, the edge of the old list)
+GAMMA_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 0.85, 0.82)
+
+
 def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=None, vib=False):
     """(y at 48 kHz, info): the note tuned within 0.5 cent where it can be. The tuning is found
     on 0.8 s renders (the steady pitch does not depend on the note's length): the modes scaled
     by the measured ratio until within 0.5 cent (four corrections at most); if the note sounds
     on another mode (its fundamental under -30 dB of the energy, or not periodic), the mouth
     pressure is moved 3, 6 and 9 % either way until it does. The full note is then rendered once
-    with what was found and what is left taken out by a varispeed (`vari_cents`)."""
+    with what was found and what is left taken out by a varispeed (`vari_cents`).
+
+    From v8 a render passes only if it sounds its note to the ear too (`octave.sounds_at`:
+    subharmonic summation within 50 cents, odd partials over -15 dB re even): the period
+    check above is octave-blind, and v6-v7 played alto A-flat 3 and tenor D3 in the second
+    register through it (`info["sounds_at_note"]` reports it for every version)."""
     import baselines
     version = version or LATEST
     p = params(version)
@@ -640,12 +658,14 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
     sc, gs, ok = f / v.f_mode, 1.0, False
     h = f1 = c = None
     if tune:
-        for gs in (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09):
+        for gs in GAMMA_TRIES:
             def run(q, gs=gs):
                 return synth(midi, dyn, 0.8, p, q, inst, seed, gs)[0]
             y, sc2, vc = baselines._tuned(run, f, sc, lambda q, r: q / r, True)
             c, h, f1 = baselines.judge_note(y, f)
             ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
+            if ok and p["octave_check"]:
+                ok = octave.sounds_at(y, SR, f)[0]
             if ok:
                 sc = sc2
                 break
@@ -661,6 +681,10 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
                 y = baselines.varispeed(y, 2 ** (vc / 1200))
         c, h, f1 = baselines.judge_note(y, f)
         ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
+    sounds, f_shs, oe = octave.sounds_at(y, SR, f)
+    if p["octave_check"]:
+        ok = ok and sounds
     return y, {"version": version, "scale": sc, "vari_cents": vc if abs(vc) >= 0.5 else 0.0,
                "gamma": p["gamma"][dyn] * gs, "ok": bool(ok), "harmonic_db": h, "fundamental_db": f1,
-               "cents": c, "register": v.register, "closed": inf.get("closed")}
+               "cents": c, "register": v.register, "closed": inf.get("closed"),
+               "sounds_at_note": sounds, "shs_f0": f_shs, "odd_even_db": oe}
