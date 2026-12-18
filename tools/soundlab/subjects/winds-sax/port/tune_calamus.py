@@ -1,0 +1,189 @@
+"""Calamus's tuning table (plan §2: the engine has no varispeed, so the tuning is found before
+the note): for each bore source, instrument, note and dynamic, the search `modal_sax.render`
+does per render, run on the **Rust** voice (`examples/calamus_render.rs`) and judged by the same
+Python estimators.
+
+- the modes' scale corrected on 0.8 s renders until within 0.5 cent (four corrections at most);
+- the mouth pressure's scale tried in `GAMMA_TRIES`' order until the tuned short render is
+  periodic, on its note (`judge_note`) and in its octave (`octave.sounds_at`);
+- the full note (3 s held) rendered; what is left of its pitch folded back into the scale and
+  rendered again until within 0.5 cent; then the whole note must sound in its octave
+  (`octave.sounds_throughout`), else the next breath scale is tried;
+- the level: the dB that puts the held note at the dynamic's loudness (`TARGET_LUFS`: the real
+  saxophones' law, TinySOL alto and SaxTimbre tenor, pp -8 / p -3 / mf 0 / f +3 / ff +6 dB re
+  mf, the mf at -18 LUFS).
+
+    python -I tools/soundlab/subjects/winds-sax/port/tune_calamus.py <work dir> [--jobs 4] [--source unsw,fallback]
+
+Writes <work dir>/tuning.json (with each entry's verdict) and `calamus_tuning.rs` through
+`calamus_tuning_rs.py`. A note that passes nothing is written with its first full render's
+values and named in the JSON's `failed` (MODELLING M38: never hidden).
+"""
+import argparse
+import json
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parents[2]))
+import baselines  # noqa: E402
+import modal_sax as m  # noqa: E402
+from soundlab import loudness, octave  # noqa: E402
+from emit_calamus import RANGE, DYNS, ROOT  # noqa: E402
+import calamus_tuning_rs  # noqa: E402
+
+EXE = Path("F:/projects/daw-r51-targets/sax/release/examples/calamus_render.exe")
+TARGET_LUFS = {"pp": -26.0, "p": -21.0, "mf": -18.0, "f": -15.0, "ff": -12.0}
+HELD = 3.0
+
+
+class Renderer:
+    """One Rust process serving render requests."""
+
+    def __init__(self, exe=EXE):
+        self.p = subprocess.Popen([str(exe)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+
+    def __call__(self, line):
+        self.p.stdin.write(line + "\n")
+        self.p.stdin.flush()
+        r = self.p.stdout.readline().strip()
+        if not r.startswith("ok "):
+            raise RuntimeError(f"{line}: {r}")
+        y, sr = sf.read(r[3:])
+        return np.asarray(y, float)
+
+    def close(self):
+        try:
+            self.p.stdin.write("quit\n")
+            self.p.stdin.flush()
+        except OSError:
+            pass
+        self.p.wait(timeout=10)
+
+
+def cents_of(y, f):
+    fm = baselines.pitch_of(y, f)
+    return None if not fm else 1200 * np.log2(fm / f)
+
+
+def tune_one(rend, work, source, inst, midi, dyn):
+    f = 440.0 * 2 ** ((midi - 69) / 12)
+    v = m.voice(midi, inst)
+    g0 = m.params(m.LATEST)["gamma"][dyn]
+    out = str(work / f"t-{source}-{inst}-{midi}-{dyn}.wav")
+
+    def run(sc, gs, held, level=0.0):
+        return rend(f"{inst} {midi} {dyn} {held} {out} source={source} scale={float(sc)!r} gamma={float(g0 * gs)!r} level={float(level)!r} seed={midi}")
+
+    first = None
+    for gs in m.GAMMA_TRIES:
+        sc = f / v.f_mode
+        best = None
+        y = run(sc, gs, 0.8)
+        for _ in range(5):
+            c = cents_of(y, f)
+            if c is None:
+                break
+            if best is None or abs(c) < abs(best[1]):
+                best = (sc, c)
+            if abs(c) < 0.5:
+                break
+            sc = sc / 2 ** (c / 1200)
+            y = run(sc, gs, 0.8)
+        if best is None:
+            continue
+        sc = best[0]
+        yt = run(sc, gs, 0.8)
+        c, h, f1 = baselines.judge_note(yt, f)
+        if not (c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0):
+            continue
+        if not octave.sounds_at(yt, m.SR, f)[0]:
+            continue
+        # the full note: what is left folded into the scale (no varispeed in the engine)
+        for _ in range(4):
+            y = run(sc, gs, HELD)
+            c = cents_of(y, f)
+            if c is None or abs(c) < 0.5:
+                break
+            sc = sc / 2 ** (c / 1200)
+        c, h, f1 = baselines.judge_note(y, f)
+        if first is None:
+            first = (sc, gs, y, c)
+        ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
+        ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
+        if ok:
+            lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
+            return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c), ok=True)
+    if first is None:
+        sc, gs = f / v.f_mode, 1.0
+        y = run(sc, gs, HELD)
+        c = cents_of(y, f)
+    else:
+        sc, gs, y, c = first
+    lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR) if np.max(np.abs(y)) > 0 else 0.0
+    return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c), ok=False)
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("work")
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--source", default="unsw,fallback")
+    ap.add_argument("--only", default=None, help="inst:midi[,inst:midi...] for a trial")
+    a = ap.parse_args(argv)
+    work = Path(a.work)
+    work.mkdir(parents=True, exist_ok=True)
+    out_json = work / "tuning.json"
+    prev = json.loads(out_json.read_text(encoding="utf-8")) if out_json.exists() else {"entries": {}}
+    entries = prev["entries"]
+    jobs = []
+    for source in a.source.split(","):
+        for inst in ("alto", "tenor"):
+            lo, hi = RANGE[inst]
+            for midi in range(lo, hi + 1):
+                if a.only and f"{inst}:{midi}" not in a.only.split(","):
+                    continue
+                for dyn in DYNS:
+                    jobs.append((source, inst, midi, dyn))
+    rends = [Renderer() for _ in range(a.jobs)]
+    t0 = time.time()
+
+    def go(i_job):
+        i, (source, inst, midi, dyn) = i_job
+        r = tune_one(rends[i % len(rends)], work, source, inst, midi, dyn)
+        print(f"{source} {inst} {midi} {dyn}: scale {r['scale']:.6f} gs {r['gs']} level {r['level']:+.1f} "
+              f"cents {r['cents']} {'ok' if r['ok'] else 'FAILED'} ({time.time() - t0:.0f} s)", flush=True)
+        return (source, inst, midi, dyn), r
+
+    # one renderer per worker: give each worker its own slice
+    with ThreadPoolExecutor(a.jobs) as ex:
+        slices = [[(k, j) for k, j in enumerate(jobs) if k % a.jobs == w] for w in range(a.jobs)]
+        results = list(ex.map(lambda sl: [go(x) for x in sl], slices))
+    for sl in results:
+        for (source, inst, midi, dyn), r in sl:
+            entries[f"{source}/{inst}/{midi}/{dyn}"] = r
+    for r in rends:
+        r.close()
+    failed = sorted(k for k, r in entries.items() if not r["ok"])
+    table = calamus_tuning_rs.start_table()
+    for k, r in entries.items():
+        source, inst, midi, dyn = k.split("/")
+        lo = RANGE[inst][0]
+        table[f"{source}/{inst}"][int(midi) - lo][DYNS.index(dyn)] = [r["scale"], r["gs"], r["level"]]
+    out_json.write_text(json.dumps({"entries": entries, "failed": failed}, indent=1), encoding="utf-8")
+    note = ("Failed (played as their first full render): " + ", ".join(failed)) if failed else "Every entry passed."
+    if not a.only:
+        calamus_tuning_rs.write(table, "tuned on the Rust voice by tune_calamus.py", note)
+    print(f"{len(entries)} entries, {len(failed)} failed: {failed}")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

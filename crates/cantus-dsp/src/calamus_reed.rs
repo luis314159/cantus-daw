@@ -1,0 +1,227 @@
+//! The reed on the modal bore (the reference's `loop` and `biquads`), in `f64`, and the
+//! decimation by 2 (`resample_poly`'s own filter, made causal).
+//!
+//! Kergomard's dimensionless reed: pressures re the closing pressure, the flow re it over the
+//! bore's characteristic impedance; gamma the mouth pressure, zeta the embouchure. A one-mass
+//! reed under its resonance, driven by the past pressure and stopped on the lay (x = −1);
+//! Bernoulli's flow through the opening; each mode a bilinear biquad prewarped at its own
+//! frequency, so the pressure is p = V u + W with W from the past, and u is solved in closed
+//! form from the quadratic, taking the root that avoids cancellation on both signs of g − W
+//! (Guillemain, Kergomard & Voinier 2005). The poles of a Q-30 mode at 100 Hz sit 3e-3 from the
+//! unit circle at 96 kHz, so everything here is `f64` (plan §2).
+
+use super::data;
+use crate::math;
+
+/// The most modes a note has (the tenor's lowest: 35).
+pub const MAX_MODES: usize = 40;
+
+/// The reed and the bore's modes for one note.
+#[derive(Clone, Debug)]
+pub struct Reed {
+    n: usize,
+    sr: f64,
+    w: [f64; MAX_MODES],
+    q: [f64; MAX_MODES],
+    c: [f64; MAX_MODES],
+    d: f64,
+    b0: [f64; MAX_MODES],
+    a1: [f64; MAX_MODES],
+    a2: [f64; MAX_MODES],
+    /// Σ b0 + d, and Σ b2 (= −Σ b0).
+    v: f64,
+    sb2: f64,
+    p1: [f64; MAX_MODES],
+    p2: [f64; MAX_MODES],
+    u1: f64,
+    u2: f64,
+    x1: f64,
+    x2: f64,
+    pp: f64,
+    c1: f64,
+    c2: f64,
+    den: f64,
+}
+
+impl Reed {
+    /// A silent reed at loop rate `sr` (the reed's resonance and damping are the
+    /// reference's).
+    pub fn new(sr: f64) -> Reed {
+        let wr = 2.0 * std::f64::consts::PI * data::WR_HZ;
+        let t = 1.0 / sr;
+        let c1 = 1.0 / (wr * wr * t * t);
+        let c2 = data::QR / (2.0 * wr * t);
+        Reed {
+            n: 0,
+            sr,
+            w: [0.0; MAX_MODES],
+            q: [1.0; MAX_MODES],
+            c: [0.0; MAX_MODES],
+            d: 0.0,
+            b0: [0.0; MAX_MODES],
+            a1: [0.0; MAX_MODES],
+            a2: [0.0; MAX_MODES],
+            v: 0.0,
+            sb2: 0.0,
+            p1: [0.0; MAX_MODES],
+            p2: [0.0; MAX_MODES],
+            u1: 0.0,
+            u2: 0.0,
+            x1: 0.0,
+            x2: 0.0,
+            pp: 0.0,
+            c1,
+            c2,
+            den: c1 + c2,
+        }
+    }
+
+    /// The modes of a note (`w` already voiced and scaled), the state cleared, the biquads at
+    /// no detune.
+    pub fn load(&mut self, w: &[f64], q: &[f64], c: &[f64], d: f64) {
+        let n = w.len().min(MAX_MODES);
+        self.n = n;
+        self.w[..n].copy_from_slice(&w[..n]);
+        self.q[..n].copy_from_slice(&q[..n]);
+        self.c[..n].copy_from_slice(&c[..n]);
+        self.d = d;
+        self.clear();
+        self.detune(1.0);
+    }
+
+    /// Silence: every state to zero (the modes stay).
+    pub fn clear(&mut self) {
+        self.p1 = [0.0; MAX_MODES];
+        self.p2 = [0.0; MAX_MODES];
+        self.u1 = 0.0;
+        self.u2 = 0.0;
+        self.x1 = 0.0;
+        self.x2 = 0.0;
+        self.pp = 0.0;
+    }
+
+    pub fn modes(&self) -> usize {
+        self.n
+    }
+
+    /// The biquads for the modes' frequencies times `ratio` (the reference's `biquads(w *
+    /// detune, ...)`): one tan per mode.
+    pub fn detune(&mut self, ratio: f64) {
+        let t = 1.0 / self.sr;
+        let mut sb0 = 0.0;
+        let mut sb2 = 0.0;
+        for j in 0..self.n {
+            let w = self.w[j] * ratio;
+            let k = w / math::tan(w * t / 2.0);
+            let bw = w / self.q[j];
+            let a0 = k * k + bw * k + w * w;
+            let b0 = self.c[j] * k / a0;
+            self.b0[j] = b0;
+            self.a1[j] = (2.0 * w * w - 2.0 * k * k) / a0;
+            self.a2[j] = (k * k - bw * k + w * w) / a0;
+            sb0 += b0;
+            sb2 += -self.c[j] * k / a0;
+        }
+        self.v = sb0 + self.d;
+        self.sb2 = sb2;
+    }
+
+    /// One loop sample: the mouth pressure `g`, the embouchure `zeta`, the relative flow noise
+    /// and the share of the opening the tongue leaves. Returns the mouthpiece pressure.
+    #[inline]
+    pub fn step(&mut self, g: f64, zeta: f64, noise: f64, tongue: f64) -> f64 {
+        let c1 = self.c1;
+        let c2 = self.c2;
+        let mut x = ((self.pp - g) - self.x1 * (1.0 - 2.0 * c1) - self.x2 * (c1 - c2)) / self.den;
+        if x < -1.0 {
+            x = -1.0;
+            self.x1 = -1.0; // it stops on the lay
+        }
+        let n = self.n;
+        let (a1, a2) = (&self.a1[..n], &self.a2[..n]);
+        let (p1, p2) = (&self.p1[..n], &self.p2[..n]);
+        let mut d1 = 0.0;
+        let mut d2 = 0.0;
+        for j in 0..n {
+            d1 += a1[j] * p1[j];
+            d2 += a2[j] * p2[j];
+        }
+        let w_past = self.sb2 * self.u2 - d1 - d2;
+        let y = 1.0 + x;
+        let a = zeta * (if y > 0.0 { y } else { 0.0 }) * tongue * (1.0 + noise);
+        let u = if a <= 0.0 {
+            0.0
+        } else {
+            let a2v = a * a * self.v;
+            let dg = g - w_past;
+            if dg >= 0.0 {
+                0.5 * (-a2v + (a2v * a2v + 4.0 * a * a * dg).sqrt())
+            } else {
+                0.5 * (a2v - (a2v * a2v - 4.0 * a * a * dg).sqrt())
+            }
+        };
+        let u2 = self.u2;
+        let mut p = 0.0;
+        for j in 0..n {
+            let b0 = self.b0[j];
+            let pn = b0 * u + (-b0) * u2 - self.a1[j] * self.p1[j] - self.a2[j] * self.p2[j];
+            self.p2[j] = self.p1[j];
+            self.p1[j] = pn;
+            p += pn;
+        }
+        let p = p + self.d * u;
+        self.u2 = self.u1;
+        self.u1 = u;
+        self.x2 = self.x1;
+        self.x1 = x;
+        self.pp = p;
+        p
+    }
+
+    /// Whether everything in the loop has died away to below `floor`.
+    pub fn quiet(&self, floor: f64) -> bool {
+        self.pp.abs() < floor
+            && self.p1[..self.n].iter().all(|v| v.abs() < floor)
+            && self.p2[..self.n].iter().all(|v| v.abs() < floor)
+    }
+}
+
+/// The decimation by 2: scipy's `resample_poly(x, 1, 2)` filter ([`data::DECIM`]), causal —
+/// output k is the reference's sample k − [`super::LATENCY`].
+#[derive(Clone, Debug)]
+pub struct Decimator {
+    ring: [f64; 64],
+    at: usize,
+}
+
+impl Default for Decimator {
+    fn default() -> Self {
+        Decimator {
+            ring: [0.0; 64],
+            at: 0,
+        }
+    }
+}
+
+impl Decimator {
+    /// Two loop samples in, one output sample out.
+    #[inline]
+    pub fn push2(&mut self, a: f64, b: f64) -> f64 {
+        self.ring[self.at & 63] = a;
+        self.ring[(self.at + 1) & 63] = b;
+        self.at = (self.at + 2) & 63;
+        // the newest sample (b) is x[2k + 1]; the filter's centre lands on x[2k - 20], so
+        // y = sum h[i] x[2k - i] with x[2k] = a
+        let newest_even = (self.at + 64 - 2) & 63;
+        let mut s = 0.0;
+        for (i, h) in data::DECIM.iter().enumerate() {
+            s += h * self.ring[(newest_even + 64 - i) & 63];
+        }
+        s
+    }
+
+    pub fn clear(&mut self) {
+        self.ring = [0.0; 64];
+        self.at = 0;
+    }
+}

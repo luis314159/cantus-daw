@@ -36,6 +36,7 @@ pub mod aula_kernel;
 pub mod aula_shape;
 pub mod beat;
 pub mod caelum; // fx-a:caelum
+pub mod calamus; // r51:sax (ADR 0193): the saxophone
 pub mod calor;
 pub mod chorda;
 pub mod click;
