@@ -425,6 +425,14 @@ The results:
 - on the pairs, the low-mid excess fell to +0.0..+0.4 dB on 04/05, and the tenor's sharpness
   to -0.17 acum.
 
+**What v11 cost.** On the 2.5 s renders it gained tenor 70 mf, which plays now, and lost alto
+E5 pp (73). Without the voicing above 1014 Hz, the mode at twice that note is no longer pulled
+onto it, and at pp the reed period-doubles (278 Hz) at every breath scale. A probe shows the
+voicing would have to reach 1300 Hz to keep it: 1014 and 1150 both fail. That is at the edge of
+the measurement's uncertainty, so the cutoff was not moved for one note's sake.
+`test_winds_modal.Ladder` names the note, with this reason. The playable count is 34 of 36 at
+v12 (33 at v10).
+
 By M33, v11 invalidated v9's calibration, which v12 redoes.
 
 ### 7.7 v12: recalibrated, per dynamic class
@@ -542,7 +550,8 @@ the spread between two real horns:
   calibration sets do not show it, so it is set-specific.
 - **Tenor D3** (05): VCSL's take has its fundamental 40 dB under the total. The other sets read
   11.8 JND away from it, and the model, at -14 dB, reads 17.9 JND away.
-- **Tenor written C6** (concert B-flat 4, 70) mf/pp sounds no note.
+- **Tenor concert B-flat 4** (70) pp sounds no note. On the 1.5 s ladder neither does its mf,
+  nor (from v11) alto E5 pp (7.6).
 - **A measured bore** to replace the computed one. The UNSW data needs the reed's compliance,
   and the authors' terms before anything ships.
 - **The vibrato's pattern across partials**, as in section 5.
