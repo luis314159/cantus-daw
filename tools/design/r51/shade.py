@@ -25,7 +25,7 @@ def smooth(e0, e1, x):
 class Mat:
     def __init__(self, kind, albedo=(0.5, 0.5, 0.5), rough=0.5, f0=0.04, coat=0.0,
                  coat_rough=0.03, sheen=0.0, sheen_col=(1, 1, 1), tex=None, alpha_tex=None,
-                 emit=0.0, aniso=0.0, wrap=0.0, sss=(0.0, 0.0, 0.0), spec=1.0, iri=0.0):
+                 emit=0.0, aniso=0.0, wrap=0.0, sss=(0.0, 0.0, 0.0), spec=1.0, iri=0.0, strips=True):
         self.kind = kind            # 'metal', 'diel', 'skin', 'cloth', 'emit'
         self.albedo = np.array(albedo, float)
         self.rough = rough
@@ -41,6 +41,7 @@ class Mat:
         self.sss = np.array(sss, float)
         self.spec = spec
         self.iri = iri
+        self.strips = strips
 
 
 # Linear-light colours (the sRGB values squared, about).
@@ -93,7 +94,7 @@ class Light:
         ]
         self.mood = mood
 
-    def env(self, d):
+    def env(self, d, strips=True):
         """Radiance seen along unit directions d (...,3)."""
         y = d[..., 1:2]
         t = smooth(-0.25, 0.35, y)
@@ -103,7 +104,7 @@ class Light:
         out = base + pool
         az = np.degrees(np.arctan2(d[..., 0], d[..., 2]))
         el = np.degrees(np.arcsin(np.clip(d[..., 1], -1, 1)))
-        for a, e, hw, hh, k, col in self.strips:
+        for a, e, hw, hh, k, col in (self.strips if strips else []):
             da = (az - a + 180) % 360 - 180
             m = smooth(hw + 1.5, hw - 0.5, np.abs(da)) * smooth(hh + 3, hh - 1, np.abs(el - e))
             out = out + m[..., None] * k * np.array(col)
@@ -131,10 +132,10 @@ def ggx(n, v, l, rough):
     return d
 
 
-def blurred_env(light, r, rough, k=10, seed=3):
+def blurred_env(light, r, rough, k=10, seed=3, strips=True):
     """The environment along reflected rays, blurred by roughness (jittered taps)."""
     if np.isscalar(rough) and rough < 0.02:
-        return light.env(r)
+        return light.env(r, strips)
     rng = np.random.default_rng(seed)
     acc = np.zeros(r.shape)
     rr = np.asarray(rough)
@@ -142,7 +143,7 @@ def blurred_env(light, r, rough, k=10, seed=3):
     for i in range(k):
         j = rng.normal(size=3)
         j = j / np.linalg.norm(j) * (0.25 + 0.75 * (i + 0.5) / k)
-        acc += light.env(nrm(r + sc * j))
+        acc += light.env(nrm(r + sc * j), strips)
     return acc / k
 
 
@@ -155,6 +156,13 @@ def shade(P, N, V, mat, light, shadow, ao, albedo=None, ssky=None):
     L = light.key_dir[None, :]
     ndl = (N * L).sum(-1)[:, None]
     sh = shadow[:, None]
+    spot = getattr(light, "spot", None)
+    if spot is not None:
+        c, r, floor_lvl = spot
+        rel = P - np.asarray(c)[None, :]
+        along = rel @ light.key_dir
+        d = np.linalg.norm(rel - along[:, None] * light.key_dir[None, :], axis=1)
+        sh = sh * (floor_lvl + (1 - floor_lvl) * smooth(r * 1.25, r * 0.55, d))[:, None]
     a = ao[:, None]
     fill = np.clip((N * light.fill_dir).sum(-1), 0, 1)[:, None] * light.fill_col
     rimd = np.clip((N * light.rim_dir).sum(-1), 0, 1)[:, None]
@@ -185,7 +193,7 @@ def shade(P, N, V, mat, light, shadow, ao, albedo=None, ssky=None):
     amb = light.irradiance(N) * a
     dif = alb * (key + fill + amb + rimd * light.rim_col * 0.12)
     F = fresnel(mat.f0[None, :], ndv) * mat.spec
-    spec = F * (blurred_env(light, R, mat.rough, k=6) * a
+    spec = F * (blurred_env(light, R, mat.rough, k=6, strips=mat.strips) * a
                 + ggx(N, V, L, mat.rough)[:, None] * np.clip(ndl, 0, 1) * sh * light.key_col * 0.25)
     col = dif * (1 - F) + spec
     if mat.sheen > 0:

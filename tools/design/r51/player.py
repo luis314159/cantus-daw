@@ -46,6 +46,7 @@ def mouth_rest(fig):
 def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, sway=0.0,
           offset=(0, 0, 0), yaw_body=0.0, gown=True, hold=None):
     """Adds the player and the instrument to `scene`; returns the named points."""
+    n0 = len(scene.parts)
     fig = F.load(who)
     H = dict(HOLD[inst])
     if hold:
@@ -124,7 +125,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     G, Hh = pose.fk()
     P = F.skin(fig, G, Hh)
     off = np.asarray(offset, float)
-    mm = F.materials(scene, who)
+    mm = F.materials(scene, who, prefix=who + "_")
     for pos, tr, name, uv, col in F.mesh_parts(fig, P, mm):
         scene.add(pos + off, tr, name, uv=uv, col=col)
     if gown and who == "woman":
@@ -132,7 +133,7 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
         scene.add(gp + off, gt, mm[F.VELVET])
     # move the instrument by the same offset (added above at t): shift its parts
     if np.any(off):
-        for p in scene.parts:
+        for p in scene.parts[n0:]:
             if p["mat"] in ("brass", "nickel", "rubber", "reed", "cork", "pad", "pearl"):
                 p["pos"] = p["pos"] + off
     pts = dict(mouth=mouth + off, bell=W(sp["bell"]) + off, top=W(sp["top"]) + off,

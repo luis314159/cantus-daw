@@ -120,7 +120,8 @@ def shadow_lookup(oc, smap, Pw, res, bias=0.6, soft=1.5):
         x = np.clip((sx + dx * soft).astype(int), 0, res - 1)
         y = np.clip((sy + dy * soft).astype(int), 0, res - 1)
         lit += (sz - bias <= smap[y, x]).astype(float)
-    return lit / len(taps)
+    inside = (sx >= 0) & (sx < res) & (sy >= 0) & (sy < res)
+    return np.where(inside, lit / len(taps), 1.0)
 
 
 def ssao(depth, cam, H, radius=6.0, k=12, strength=1.0):

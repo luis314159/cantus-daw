@@ -76,14 +76,14 @@ def materials(scene, who, prefix="fig_"):
     """The figure's materials into the scene (names prefixed by the figure)."""
     p = prefix
     skin_d = tex(who, "skin", "L")
-    base = np.array(lin((208, 154, 126)) if who == "woman" else lin((190, 136, 106)))
+    base = np.array(lin((196, 142, 116)) if who == "woman" else lin((180, 126, 98)))
     skin = base[None, None, :] * (0.62 + 0.75 * skin_d[..., None])
     scene.mat(p + "skin", Mat("diel", tex=skin, rough=0.42, f0=0.028, wrap=0.45,
                               sss=(0.42, 0.10, 0.04)))
     scene.mat(p + "lips", Mat("diel", albedo=lin((170, 92, 88)), rough=0.3, f0=0.03, wrap=0.4,
                               sss=(0.3, 0.05, 0.03)))
     hair = tex(who, "hair", "RGBA")
-    hair_col = np.array(lin((226, 196, 140)) if who == "woman" else lin((60, 40, 28)))
+    hair_col = np.array(lin((196, 164, 112)) if who == "woman" else lin((60, 40, 28)))
     htex = hair_col[None, None, :] * (0.45 + 0.8 * hair[..., :3].mean(-1, keepdims=True))
     scene.mat(p + "hair", Mat("diel", tex=htex, alpha_tex=hair[..., 3], rough=0.45, f0=0.035,
                               spec=0.5, sheen=0.25, sheen_col=lin((200, 160, 110))))
