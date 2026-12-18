@@ -636,6 +636,13 @@ impl Processor {
         crate::sched::Topology::serial_hint(&self.topo)
     }
 
+    /// Whether the current clustering found a track whose instrument had two voices or more
+    /// since the clustering before (ADR 0038 §6), the one thing that may keep a single long
+    /// chain parallel. Unlike [`Self::plan_held_serial`] it reads no measured time. For tests.
+    pub fn plan_divisible(&self) -> bool {
+        self.topo.divisible
+    }
+
     /// Where the blocks' time went, node by node, since the totals were last reset — what
     /// the benchmark reports as hot spots.
     pub fn profiler(&self) -> &crate::profile::Profiler {

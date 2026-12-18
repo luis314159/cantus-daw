@@ -544,9 +544,17 @@ fn heavy_instruments_split_their_voices_on_the_pool_and_keep_the_serial_bits() {
 }
 
 /// One heavy instrument playing one note at a time is one long chain with nothing to split:
-/// the serial hint must still hold it to one thread. The hint gives way only to a track
-/// that has had two voices or more since the last clustering (ADR 0038 §6) — not to every
-/// track whose instrument *could* split.
+/// nothing may keep it parallel. The serial hint gives way to a track that has had two voices
+/// or more since the last clustering (ADR 0038 §6) — not to every track whose instrument
+/// *could* split — so no clustering of this line may find one, and no voice is forked.
+///
+/// The test reads that flag, and not the hint itself: the hint also weighs the costs the
+/// profiler times, and on a loaded machine an empty strip timed while its thread was
+/// preempted (172 µs, against 2 µs at rest) leaves the strips' bundle as a task of its own
+/// beside the chain, which then holds under 80 % of the work until the next clustering.
+/// The 0.1.0-beta.25 rehearsal failed on that, on GitHub's four-processor Windows runner;
+/// eight loaded copies here showed it in 2 of 40 runs, mid-test. The estimator's outliers
+/// are BACKLOG §4b's.
 #[test]
 fn a_single_voice_line_keeps_the_serial_hint() {
     let mut p = Project::new("mono");
@@ -573,15 +581,15 @@ fn a_single_voice_line_keeps_the_serial_hint() {
         };
         let mut r = Rig::new(&p, workers);
         let mut most = 0;
-        for _ in 0..(2 * 48_000 / 256 / 4) {
+        for block in 0..(2 * 48_000 / 256 / 4) {
             r.play(&[256; 4]);
             most = most.max(r.p.stats().active_voices);
+            assert!(
+                !r.p.plan_divisible(),
+                "{kind:?}: one voice at a time, and block {block}'s clustering let it split"
+            );
         }
         assert!(most <= 1, "{kind:?}: the line overlapped ({most} voices)");
-        assert!(
-            r.p.plan_held_serial(),
-            "{kind:?}: one voice at a time, and the plan was not held to one thread"
-        );
         assert_eq!(r.p.stats().voice_forks, 0, "{kind:?}: forked one voice");
     }
 }

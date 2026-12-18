@@ -1509,6 +1509,14 @@ lags, bass formant) cheaper **without moving a sample** (the c16/DSP 10 pins hol
   beta.24, `memory_e2e`; its bound let it through until this round's 0.13 MB). Map it by size
   against round 39's (`what_the_parts_hold --nocapture`) and give back what an empty song does
   not use; the largest single blocks are 1 MB, the 256 track slots (0.9 MB) and 68 of 32 KB.
+- **A node's measured cost counts the time its thread was preempted** (found at beta.25's
+  rehearsal): the profiler's block time goes into a 0.1 EMA as it comes, so one empty strip
+  timed while preempted (172 µs against 2 µs at rest) leaves the strips' bundle as a task of its
+  own, and a single long chain loses the serial hint (ADR 0038 §6) until the next clustering, half
+  a second later. It changes no sample: a loaded machine runs that half second on the pool when
+  one thread would do. Reject the outliers (a sample far over the estimate counts only when the
+  next ones agree, or the estimate takes the lower quantile), and hold the 80 % rule with fixed
+  costs in a unit test of `graph/cluster.rs`, which has none today.
 
 **Proof — a benchmark that keeps us honest**
 - A reproducible **DAWbench-style suite** (DSP: N instances of a reference effect chain;
