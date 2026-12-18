@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escucha</title>
+<style>
+:root{--bg:#14161b;--panel:#1c1f26;--panel2:#232731;--line:#2f3440;--text:#e8eaf0;--dim:#9aa1b2;--acc:#e0a84a;--real:#5bc0be;--stk:#d9645a;--mod:#e0a84a;--ok:#6cc46c;--bad:#e06060}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+nav{background:var(--panel);border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+nav h1{font-size:15px;margin:0 6px 4px}
+nav .sub{color:var(--dim);font-size:12px;margin:0 6px 14px}
+nav button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:8px 10px;border-radius:7px;cursor:pointer;font:inherit;font-size:14px}
+nav button:hover{background:var(--panel2)}
+nav button.on{background:var(--panel2);box-shadow:inset 3px 0 0 var(--acc)}
+nav .tick{color:var(--ok);font-size:13px}
+nav .tools{margin-top:18px;border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px}
+main{padding:22px 30px 60px;max-width:1080px}
+h2{margin:0 0 2px;font-size:22px}
+.meta{color:var(--dim);margin-bottom:12px}
+.focus{background:var(--panel);border-left:3px solid var(--acc);padding:10px 14px;border-radius:6px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.card h3{margin:0 0 10px;font-size:16px;display:flex;gap:10px;align-items:baseline}
+.card h3 .n{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#1a1a1a;font-size:13px;font-weight:700}
+.card h3 small{color:var(--dim);font-weight:400;font-size:13px}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:7px 12px;border-radius:7px;cursor:pointer;font:inherit;font-size:14px}
+.btn:hover{border-color:var(--dim)}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#1a1a1a;font-weight:600}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.real.on{background:var(--real);border-color:var(--real)}
+.btn.stk.on{background:var(--stk);border-color:var(--stk)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.row .lab{color:var(--dim);font-size:13px;min-width:92px}
+kbd{background:var(--panel2);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px;color:var(--dim);margin-left:4px}
+.spec{position:relative;height:150px;border-radius:7px;overflow:hidden;background:#000;cursor:pointer;margin-top:4px}
+.spec img{width:100%;height:100%;display:block}
+.spec .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 6px #fff;pointer-events:none}
+.spec .seg{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.08);border-left:1px dashed rgba(255,255,255,.4);border-right:1px dashed rgba(255,255,255,.4);pointer-events:none}
+.spec .hold{position:absolute;top:0;bottom:0;border-left:1px dotted rgba(255,255,255,.55);pointer-events:none}
+.spec .hidden{position:absolute;inset:0;display:grid;place-items:center;background:#0b0c10;color:var(--dim)}
+.spec .tag{position:absolute;left:8px;top:6px;font-size:12px;background:rgba(0,0,0,.6);padding:1px 8px;border-radius:10px}
+.axis{display:flex;justify-content:space-between;color:var(--dim);font-size:11px;margin-top:2px}
+.now{font-size:18px;font-weight:600;margin:4px 0 2px}
+.now .t{color:var(--dim);font-weight:400;font-size:14px;margin-left:8px}
+.blindres{margin-top:8px;padding:8px 12px;border-radius:7px;background:var(--panel2)}
+.good{color:var(--ok)}.badc{color:var(--bad)}
+table.q{width:100%;border-collapse:collapse}
+table.q td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:middle}
+table.q td:first-child{width:46%}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:4px 11px;border-radius:14px;cursor:pointer;font:inherit;font-size:13px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#1a1a1a;font-weight:600}
+.desc{color:var(--dim);font-size:13px}
+textarea{width:100%;min-height:80px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:8px;font:inherit}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--ok);color:#111;padding:10px 16px;border-radius:8px;font-weight:600;display:none}
+pre.out{white-space:pre-wrap;background:var(--panel2);padding:12px;border-radius:7px;font-size:13px;max-height:360px;overflow:auto}
+.help{color:var(--dim);font-size:13px}
+.vgrid{display:grid;grid-template-columns:repeat(var(--cols,4),1fr);gap:12px;margin:4px 0 12px}
+.vcol{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:7px}
+.vcol.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.vcol>.btn{text-align:left}
+.vcol textarea{min-height:96px;background:var(--panel)}
+.thumb{position:relative;height:64px;border-radius:5px;overflow:hidden;cursor:pointer;background:#000}
+.thumb img{width:100%;height:100%;display:block}
+.thumb .ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none;display:none}
+.btn.small{font-size:12px;padding:4px 9px;align-self:flex-start}
+.warn{background:#3a2420;border-left:3px solid var(--bad);padding:8px 14px;border-radius:6px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<nav>
+  <h1 id="ttl"></h1>
+  <div class="sub" id="sub"></div>
+  <div id="navlist"></div>
+  <div class="tools">
+    <button class="btn" id="copyBtn">Copiar respuestas</button>
+    <button class="btn" id="dlBtn">Descargar .txt</button>
+    <div class="help">Se guarda solo en este navegador mientras escribes.</div>
+  </div>
+</nav>
+<main id="main"></main>
+<div class="toast" id="toast">Copiado</div>
+<script src="datos.js"></script>
+<script>
+"use strict";
+// Every instrument-specific word, clip and question comes from datos.js (README.md: the
+// schema; written for the winds by tools/soundlab/subjects/winds-sax/listen.py).
+const DATA = window.ESCUCHA_DATA || {folders:[], columns:[], steps:[], blind:[], questions:[], general:[]};
+const REF = DATA.reference || "real";
+const STEPS = {};
+for (const st of DATA.steps || []) STEPS[st.key] = st.desc;
+const FOLDERS = DATA.folders;
+const LABEL = {}, VKEY = {};
+for (const c of DATA.columns) { LABEL[c.key] = c.label; VKEY[c.key] = c.kbd || ""; }
+for (const st of DATA.steps || []) LABEL[st.key] = st.label;
+const MAIN = (DATA.blind && DATA.blind[0]) || DATA.columns[DATA.columns.length-1].key;   // the model under test
+document.title = DATA.title || document.title;
+const KEY = DATA.storage_key || "escucha";
+let A = JSON.parse(localStorage.getItem(KEY) || "{}");
+A.f = A.f || {}; A.g = A.g || {};
+const save = () => localStorage.setItem(KEY, JSON.stringify(A));
+const fa = id => { const x = (A.f[id] = A.f[id] || {q:{}, note:"", blind:{}}); x.c = x.c || {}; x.rounds = x.rounds || []; return x; };
+
+let view = 0;            // index into FOLDERS, or FOLDERS.length for the summary
+let audios = {}, cur = null, seg = "full", loop = true, keepPos = true;
+let blind = null;        // {opp, map:{A,B}, answered}
+
+function clipsOf(f){ return Object.keys(f.clips || {}); }
+function stepsOf(f){ return DATA.steps.filter(st => clipsOf(f).includes(st.key)); }
+function path(f,k){ return f.id+"/"+(f.clips[k] ? f.clips[k].file : k+".wav"); }
+function img(f,k){ return "img/"+f.id+"--"+k+".jpg"; }
+function segRange(f, a){
+  const d = (a && isFinite(a.duration)) ? a.duration : f.dur;
+  if (seg==="attack") return [0, Math.min(0.7, d)];
+  if (seg==="release") return [Math.max(0, f.held-0.35), d];
+  return [0, d];
+}
+function stopAll(){ for (const a of Object.values(audios)) { a.pause(); } }
+function loadFolder(f){
+  stopAll(); audios = {}; cur = null; blind = null;
+  for (const k of clipsOf(f)) { const a = new Audio(path(f,k)); a.preload = "auto"; audios[k] = a; }
+}
+function play(k){
+  if (k === cur) { togglePlay(); return; }
+  const f = FOLDERS[view], prev = cur ? audios[cur] : null, a = audios[k];
+  const [s,e] = segRange(f,a);
+  let t = s;
+  if (keepPos && prev && prev.currentTime >= s && prev.currentTime < e - 0.05) t = prev.currentTime;
+  if (prev) prev.pause();
+  cur = k; a.currentTime = t; a.play(); drawNow();
+}
+function togglePlay(){
+  if (!cur) { play(blind ? blind.map.A : REF); return; }
+  const a = audios[cur];
+  if (a.paused) { const [s,e]=segRange(FOLDERS[view],a); if (a.currentTime>=e-0.02||a.currentTime<s) a.currentTime=s; a.play(); } else a.pause();
+  drawNow();
+}
+function restart(){ if(!cur) return; const a=audios[cur]; a.currentTime=segRange(FOLDERS[view],a)[0]; a.play(); drawNow(); }
+
+function tick(){
+  const f = FOLDERS[view];
+  if (f && cur) {
+    const a = audios[cur], [s,e] = segRange(f,a);
+    if (!a.paused && a.currentTime >= e - 0.005) { if (loop) a.currentTime = s; else a.pause(); }
+    if (a.ended && loop) { a.currentTime = s; a.play(); }
+    const x = (a.currentTime / f.dur * 100) + "%";
+    document.querySelectorAll(".spec .ph").forEach(p => p.style.left = x);
+    document.querySelectorAll(".thumb .ph").forEach(p => { p.style.display = p.dataset.ph===cur ? "block" : "none"; p.style.left = x; });
+    const tt = document.getElementById("tnow"); if (tt) tt.textContent = a.currentTime.toFixed(2)+" s"+(a.paused?" · en pausa":"");
+  }
+  requestAnimationFrame(tick);
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function chips(fid, qid, opts){
+  const v = fid==="g" ? A.g[qid] : (A.f[fid] && A.f[fid].q[qid]);
+  return '<div class="chips">'+opts.map(o=>`<button class="chip${v===o?" on":""}" data-f="${fid}" data-q="${qid}" data-v="${esc(o)}">${esc(o)}</button>`).join("")+'</div>';
+}
+</script>
+<script src="escuchar.js"></script>
+</body>
+</html>
