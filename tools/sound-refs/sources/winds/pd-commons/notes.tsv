@@ -1,0 +1,6 @@
+# pd-commons: one row per audio file under $CANTUS_REFS/winds/pd-commons/ (make_notes.py)
+path	kind	instrument	player	articulation	note	dynamic	licence	credit
+commons/6/6a/Sax_growl.ogg	sax-baritone	thanvannispen's brother's baritone	Matthias	growl			CC-BY-3.0	thanvannispen (Wikimedia Commons / freesound 37958)
+pd78/loc-jukebox-63817-saxanola/jukebox-63817_saxanola.mp3	saxophone (C-melody or alto NV)	Clyde Doerr (1922, Victor)	Clyde Doerr	solo with piano (Rosario Bourdon); acoustic 78			US public domain (17 U.S.C. 1401; PD Mark 1.0)	Library of Congress National Jukebox
+pd78/loc-jukebox-672874-saxema/jukebox-672874_saxema.mp3	saxophone (C-melody or alto NV)	Rudy Wiedoeft (1924)	Rudy Wiedoeft	solo with piano (Frank E. Banta); acoustic 78			US public domain (17 U.S.C. 1401; PD Mark 1.0)	Library of Congress National Jukebox
+pd78/loc-jukebox-67993-saxarella/jukebox-67993_saxarella.mp3	saxophone (C-melody or alto NV)	Rudy Wiedoeft (1923, Victor)	Rudy Wiedoeft	solo with piano (Frank E. Banta); acoustic 78			US public domain (17 U.S.C. 1401; PD Mark 1.0)	Library of Congress National Jukebox

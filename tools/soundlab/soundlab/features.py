@@ -22,6 +22,13 @@ synthetic notes); the others are new here and held by `tests/`.
 | vibrato | sustained | rate, extent (sinusoid-equivalent cents), presence, AM per partial; cycle by cycle: peak-to-trough extent, rate and extent jitter, onset |
 | stereo | all (2 ch) | left/right balance, side/mid energy, inter-channel correlation |
 | room | all | the tail's Schroeder decay after the note ends (sustained) or from its peak (decaying): EDT, T20 |
+| psync | sustained | winds W0 (`psync.py`): the pitch-synchronous harmonic/noise split over the steady window — the noise-to-harmonic ratio (total and per octave band, both corrected for the noise the cycle smoother keeps) and the noise's **period-locked share**, depth and phase above max(1 kHz, 2.5 f0) and per octave band |
+| harmonic_onsets | sustained | winds W0 (`onsets.py`): harmonics 1-10 through the attack — each one's growth rate (dB/s), when it reaches -20 and -3 dB of its steady level, its delay re the fundamental, the arrival order |
+| slur | sustained | winds W0 (`slur.py`): in a file of legato notes, each transition's duration, pitch path, overshoot, level dip, noise burst and click measures; the clicks found anywhere |
+| modulation | sustained | winds W0 (`modfb.py`): a modulation filterbank (0.5-64 Hz octaves) on 16 gammatone ERB bands' envelopes over the sustain: depth per band and modulation band, the power-weighted mean, the vibrato-rate and fast (16-64 Hz) depths |
+
+Vibrato cycle by cycle (rate and extent jitter, peak-to-trough extent, onset) is already the
+`vibrato` feature's; the winds use it as it is (`tests/test_winds.py` pins it at wind rates).
 """
 import numpy as np
 from scipy import signal
@@ -518,6 +525,72 @@ def f_room(n):
     return {k: v for k, v in out.items() if v is not None}
 
 
+# ---- winds (W0): the pitch-synchronous split, the onsets, the slurs, the modulation
+
+def f_psync(n):
+    from . import psync
+    b = n.base()
+    if not b or n.kind != "sustained":
+        return {}
+    a, e = b["steady_s"]
+    pad = 0.06
+    s0, s1 = max(int((a - pad) * n.sr), 0), min(int((e + pad) * n.sr), len(n.m))
+    seg = n.m[s0:s1]
+    sp = psync.split(seg, n.sr, f_range=n.f_range)
+    i0, i1 = int(pad * n.sr), len(seg) - int(pad * n.sr)
+    hp, npw = psync.powers(sp, i0, i1)
+    f0 = sp["f_med"]
+    out = {"nhr_db": float(10 * np.log10(max(npw, 1e-30) / max(hp, 1e-30))), "cycles": float(sp["K"])}
+    nb, bands = [], []
+    for fc in psync.OCT_BANDS:
+        lo, hi = fc / np.sqrt(2), fc * np.sqrt(2)
+        bands.append(fc)
+        if hi > 0.45 * n.sr or fc < f0:
+            nb.append(None)
+            continue
+        yh, yr = psync.bandpass(sp["h"], n.sr, lo, hi), psync.bandpass(sp["r"], n.sr, lo, hi)
+        k = sp["keep"][i0:i1]
+        pr = np.sum(yr[i0:i1] ** 2) / max(np.sum(1 - k), 1e-12)
+        ph = np.mean(yh[i0:i1] ** 2) - pr * np.mean(k)
+        nb.append(float(10 * np.log10(max(pr, 1e-30) / max(ph, 1e-30))) if ph > 0 else None)
+    out["bands_hz"], out["nhr_band_db"] = list(bands), nb
+    cyc = slice(int(np.ceil(pad * f0)), max(sp["K"] - int(np.ceil(pad * f0)), 1))
+    lo = max(1000.0, 2.5 * f0)
+    y = psync.bandpass(sp["r"], n.sr, lo, 0.42 * n.sr)
+    L = psync.locked(sp, y, n.sr, cyc) if y is not None else None
+    if L:
+        out.update({"locked_share": L["share"], "locked_depth": L["depth"], "locked_phase": L["phase"]})
+    ls = []
+    for fc in psync.OCT_BANDS:
+        y = psync.bandpass(sp["r"], n.sr, fc / np.sqrt(2), fc * np.sqrt(2)) if fc >= lo else None
+        L = psync.locked(sp, y, n.sr, cyc) if y is not None else None
+        ls.append(L["share"] if L else None)
+    out["locked_share_band"] = ls
+    return out
+
+
+def f_harmonic_onsets(n):
+    from . import onsets
+    b = n.base()
+    if not b or n.kind != "sustained":
+        return {}
+    return onsets.onsets(n.m, n.sr, b["f0_hz"], b["t_on_s"], b["steady_s"])
+
+
+def f_slur(n):
+    from . import slur
+    return slur.summary(slur.analyse(n.m, n.sr, n.f_range))
+
+
+def f_modulation(n):
+    from . import modfb
+    t_on, t_end = n.span()
+    a, e = t_on + 0.15, t_end - 0.1
+    if e - a < 0.5:
+        return {}
+    return modfb.modulation(n.m, n.sr, a, e)
+
+
 # ---- the registry
 
 FEATURES = {
@@ -534,6 +607,10 @@ FEATURES = {
     "vibrato": (("sustained",), f_vibrato),
     "stereo": (KINDS, f_stereo),
     "room": (KINDS, f_room),
+    "psync": (("sustained",), f_psync),
+    "harmonic_onsets": (("sustained",), f_harmonic_onsets),
+    "slur": (("sustained",), f_slur),
+    "modulation": (("sustained",), f_modulation),
 }
 
 

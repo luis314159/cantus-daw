@@ -32,7 +32,7 @@ urls = ["https://theremin.music.uiowa.edu/MIScello.html", "https://theremin.musi
 doi = "10.5281/zenodo.3685367 (TinySOL 6.0)"
 licence = "custom (Iowa MIS) + CC-BY-4.0 (TinySOL) + CC0-1.0 (VSCO, Karoryfer, Smolken)"
 terms = "Iowa: 'may be downloaded and used for any projects, without restrictions'; TinySOL CC BY 4.0 (Cella et al., IRCAM); VSCO/Karoryfer/Smolken CC0"
-use = "measure (Iowa); ship-credit (TinySOL); ship (CC0)"
+use = "ship-credit (Iowa, since ADR 0042's amendment of 2026-12-09; TinySOL); ship (CC0)"
 tools = ["crates/cantus-dsp/examples/arcus_match (tools/arcus/match.sh, ARCUS_REFS)", "tools/arcus/study/catalog.py", "tools/soundlab/subjects/arcus-cello", "tools/soundlab/tests (TinySOL: test_features, test_agreement)", "docs/round42/arcus.md"]
 ignore = ["*.log"]
 [set.origins.iowa-cello]
@@ -78,7 +78,7 @@ urls = ["https://doi.org/10.5281/zenodo.18696785", "https://theremin.music.uiowa
 doi = "10.5281/zenodo.18696786 (CNSM Dataset 1.0.0)"
 licence = "CC-BY-4.0 (CNSM) + custom (Iowa MIS) + CC0-1.0 (VSCO) "
 terms = "CNSM CC BY 4.0 (Pauget Ballesteros, Lalitte, Lostanlen, Fritz); Iowa 'without restrictions'; VSCO CC0"
-use = "ship-credit (CNSM); measure (Iowa); ship (VSCO)"
+use = "ship-credit (CNSM; Iowa since ADR 0042's amendment of 2026-12-09); ship (VSCO)"
 tools = ["tools/arcus/upper-body.sh, upper-compare.sh, upper-listen.sh, upper-measure.sh, upper-pitch.sh (ARCUS_UPPER_REFS)", "tools/arcus/upper_study.py", "docs/round42/arcus-upper.md"]
 ignore = ["*.bin"]  # pieces of a zip read by hand in round 42, not data
 [set.origins.cnsm]
@@ -384,8 +384,8 @@ dir = "study/iowa-violin-viola"
 title = "University of Iowa MIS: violin and viola (the pre-2012 anechoic set, every string, pp/mf/ff, arco and pizz)"
 urls = ["https://theremin.music.uiowa.edu/MISviolin.html", "https://theremin.music.uiowa.edu/MISviola.html"]
 licence = "custom"
-terms = "'may be downloaded and used for any projects, without restrictions' (not a standard licence)"
-use = "measure"
+terms = "'may be downloaded and used for any projects, without restrictions' (not a standard licence; accepted to ship with credit by ADR 0042's amendment of 2026-12-09)"
+use = "ship-credit (since 2026-12-09; it was measure)"
 tools = ["tools/arcus/study/catalog.py", "tools/arcus/upper-*.sh (arcus-upper/iowa holds copies)"]
 [set.origins.source]
 kind = "repo"
@@ -737,7 +737,7 @@ urls = ["https://theremin.music.uiowa.edu/MIS.html", "https://theremin.music.uio
 doi = "10.5281/zenodo.820937 (Good-sounds)"
 licence = "custom (Iowa MIS) + public domain (Musopen) + CC-BY-4.0 (Good-sounds)"
 terms = "Iowa: 'may be downloaded and used for any projects, without restrictions'; Musopen: 'recorded and released into the public domain' (the Kickstarter recordings, K465 among them; licence field PDM 1.0); Good-sounds CC BY 4.0 (MTG-UPF)"
-use = "measure (Iowa); ship (Musopen, public domain); ship-credit (Good-sounds)"
+use = "ship-credit (Iowa since ADR 0042's amendment of 2026-12-09; Good-sounds); ship (Musopen, public domain)"
 tools = ["tools/soundlab/subjects/arcus-violin", "tools/soundlab/subjects/arcus-viola", "tools/soundlab/subjects/arcus-cello", "tools/soundlab/subjects/arcus-bass", "tools/soundlab/adapters/strings_hq.py", "tools/soundlab/adapters/strings_hq_phrases.py"]
 [set.origins.source]
 kind = "repo"
@@ -1257,3 +1257,387 @@ match = ["groove-v1.0.0-midionly.zip"]
 kind = "zip"
 local = "groove-v1.0.0-midionly.zip"
 match = ["groove/*"]
+
+# ============================================================ the winds (W0, 2026-12-09)
+# research/instruments-next/winds-design.md §4 and winds-references.md. Each set's SOURCE.md
+# quotes its licence; notes.tsv gives every file's instrument, player, articulation, note and
+# dynamic. [[set.instruments]] names each physical instrument (ADR 0160: each weighs one).
+
+[[set]]
+id = "winds-good-sounds"
+dir = "winds/good-sounds"
+title = "Good-sounds (MTG-UPF): soprano, alto, tenor and baritone saxophone (one player, single notes and legato/staccato scales), oboe, flute, clarinet and trumpet; the Neumann U87 takes"
+urls = ["https://zenodo.org/records/820937", "https://zenodo.org/records/4588740", "https://doi.org/10.34810/DATA2314", "https://www.upf.edu/web/mtg/good-sounds", "https://freesound.org/people/MTG/packs/20239/"]
+doi = "10.5281/zenodo.820937 (version 1.1: 10.5281/zenodo.4588740); 10.34810/DATA2314 (CORA, 2025)"
+version = "good-sounds.zip as served 2026-12-09 (13 906 331 564 bytes)"
+licence = "CC-BY-4.0 (the owner's ruling of 2026-12-09 on conflicting texts; ADR 0042's amendment)"
+terms = "Zenodo license field 'cc-by-4.0'; Zenodo description 'Creative Commons Attribution-NonCommercial 4.0'; CORA 2025 (Xavier Serra) 'CC BY 4.0'; MTG's page 'provided with a CC BY-NC 4.0 license'; MTG's Freesound copies 'Attribution 3.0'; mirdata 'CC BY-SA 4.0'. Owner 2026-12-09: treat as CC BY 4.0, ship-credit ('Yo me hago cargo de lo que pase'), revisited if MTG answers otherwise. Credit: Romaní Picas, Parra Rodríguez, Dabiri, Serra, MTG-UPF"
+use = "ship-credit (by the owner's ruling; sources/winds/good-sounds/SOURCE.md quotes every text)"
+tools = ["tools/soundlab (the wind subject, W0)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.zenodo]
+kind = "zip"
+url = "https://zenodo.org/records/820937/files/good-sounds.zip"
+size = 13906331564
+match = ["good-sounds/*"]
+[[set.instruments]]
+name = "Good-sounds alto saxophone (player 'raul')"
+kind = "sax-alto"
+licence = "CC-BY-4.0 (owner's ruling)"
+credit = "Good-sounds dataset, MTG-UPF (Romaní Picas, Parra Rodríguez, Dabiri, Serra), CC BY 4.0"
+horn = "UNKNOWN make"
+room = "UPF / Phonos studio, Barcelona"
+mics = "Neumann U87 (an iPhone take exists, not taken); 48 kHz mono"
+articulations = "single notes (good and labelled faults); one-octave scales legato and staccato, major, minor and rhythmic, good and bad"
+dynamics = "not labelled"
+[[set.instruments]]
+name = "Good-sounds tenor saxophone (player 'raul')"
+kind = "sax-tenor"
+licence = "CC-BY-4.0 (owner's ruling)"
+credit = "Good-sounds dataset, MTG-UPF, CC BY 4.0"
+horn = "UNKNOWN make"
+room = "UPF / Phonos studio, Barcelona"
+mics = "Neumann U87; 48 kHz mono"
+articulations = "single notes (good and labelled faults); scales legato and staccato"
+dynamics = "not labelled"
+[[set.instruments]]
+name = "Good-sounds soprano saxophone (player 'raul')"
+kind = "sax-soprano"
+licence = "CC-BY-4.0 (owner's ruling)"
+credit = "Good-sounds dataset, MTG-UPF, CC BY 4.0"
+horn = "UNKNOWN make"
+room = "UPF / Phonos studio, Barcelona"
+mics = "Neumann U87; 48 kHz mono"
+articulations = "single notes (good and labelled faults)"
+dynamics = "not labelled"
+[[set.instruments]]
+name = "Good-sounds baritone saxophone (player 'raul')"
+kind = "sax-baritone"
+licence = "CC-BY-4.0 (owner's ruling)"
+credit = "Good-sounds dataset, MTG-UPF, CC BY 4.0"
+horn = "UNKNOWN make"
+room = "UPF / Phonos studio, Barcelona"
+mics = "Neumann U87; 48 kHz mono"
+articulations = "single notes (good and labelled faults)"
+dynamics = "not labelled"
+[[set.instruments]]
+name = "Good-sounds oboe ('marta'), flute ('almudena'), clarinet ('pablo'), trumpet ('ramon')"
+kind = "oboe, flute, clarinet, trumpet"
+licence = "CC-BY-4.0 (owner's ruling)"
+credit = "Good-sounds dataset, MTG-UPF, CC BY 4.0"
+horn = "UNKNOWN makes"
+room = "UPF / Phonos studio, Barcelona"
+mics = "Neumann U87; 48 kHz mono"
+articulations = "reference notes, piano reference (flute), dynamics changes p-f-p, attack, pitch and timbre stability, air (packs named in notes.tsv)"
+dynamics = "p/mf/f labelled on part of them"
+
+[[set]]
+id = "winds-iowa"
+dir = "winds/iowa"
+title = "University of Iowa MIS: alto and soprano saxophone, anechoic (1997, Michael Giles; pp/mf/ff, vibrato and not; and the single-note ff files of the Post-2012 pages)"
+urls = ["https://theremin.music.uiowa.edu/MISaltosaxophone.html", "https://theremin.music.uiowa.edu/MISsopranosaxophone.html", "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISEbAltoSaxophone2012.html", "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISBbSopranoSaxophone2012.html"]
+version = "as served 2026-12-09"
+licence = "custom (Iowa MIS: 'without restrictions')"
+terms = "'Since 1997, these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions' (MIS.html). Accepted to ship with credit by ADR 0042's amendment of 2026-12-09. Credit: University of Iowa Electronic Music Studios, Lawrence Fritts; Michael Giles, saxophones"
+use = "ship-credit"
+tools = ["tools/soundlab (the wind subject: the horn fitted on anechoic notes, M6)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.alto-1997]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Woodwinds/altosaxophone/"
+match = ["alto-1997/*"]
+strip = "alto-1997/"
+[set.origins.soprano-1997]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS/Woodwinds/sopranosaxophone/"
+match = ["soprano-1997/*"]
+strip = "soprano-1997/"
+[set.origins.alto-pitches]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Woodwinds/Eb%20Alto%20Saxophone/"
+match = ["alto-pitches/*"]
+strip = "alto-pitches/"
+[set.origins.soprano-pitches]
+kind = "url"
+base = "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Woodwinds/Bb%20Soprano%20Saxophone/"
+match = ["soprano-pitches/*"]
+strip = "soprano-pitches/"
+[set.origins.pages]
+kind = "meta"
+match = ["pages/*"]
+[[set.instruments]]
+name = "Iowa MIS alto saxophone (Michael Giles, 1997)"
+kind = "sax-alto"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); Michael Giles"
+horn = "NA on the page"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84 cardioid, Mackie 1402-VLZ, Panasonic SV-3800 DAT, 16-bit 44.1 kHz mono"
+articulations = "sustained single notes, vibrato and non-vibrato, chromatic D-flat3 to A-flat5"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS soprano saxophone (Michael Giles, 1997)"
+kind = "sax-soprano"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts); Michael Giles"
+horn = "NA on the page"
+room = "anechoic chamber, 5 feet"
+mics = "Neumann KM 84 cardioid, 16-bit 44.1 kHz mono"
+articulations = "sustained single notes, vibrato and non-vibrato, chromatic A-flat3 to E-flat6"
+dynamics = "pp, mf, ff"
+[[set.instruments]]
+name = "Iowa MIS alto saxophone, post-2012 session (player not stated)"
+kind = "sax-alto"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts)"
+horn = "UNKNOWN"
+room = "anechoic chamber (the pages)"
+mics = "UNKNOWN (the pages: from 2012 'three mics', 24/96); files stereo 24-bit 44.1 kHz"
+articulations = "single notes, vibrato and non-vibrato, D-flat3 to A-flat5"
+dynamics = "ff"
+[[set.instruments]]
+name = "Iowa MIS soprano saxophone, post-2012 session (player not stated)"
+kind = "sax-soprano"
+licence = "custom ('without restrictions'; ADR 0042 amendment 2026-12-09)"
+credit = "University of Iowa Electronic Music Studios (Lawrence Fritts)"
+horn = "UNKNOWN"
+room = "anechoic chamber (the pages)"
+mics = "UNKNOWN; files stereo 24-bit 44.1 kHz"
+articulations = "single notes, vibrato and non-vibrato, A-flat3 to E6"
+dynamics = "ff"
+
+[[set]]
+id = "winds-vcsl"
+dir = "winds/vcsl"
+title = "VCSL (Versilian Community Sample Library): tenor saxophone (sustains with and without vibrato, staccato) and saxello, player Brett"
+urls = ["https://github.com/sgossner/VCSL"]
+version = "commit c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e (2026-01-14)"
+licence = "CC0-1.0"
+terms = "LICENSE 'CC0 1.0 Universal'; README 'This collection is under a Creative Commons 0 license … no royalties, no credit, no special terms.' Courtesy credit: Versilian Studios LLC"
+use = "ship"
+tools = ["tools/soundlab (the wind subject)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.github]
+kind = "url"
+base = "https://raw.githubusercontent.com/sgossner/VCSL/c1ea7bcc3c7309650ab0da9d15c9cd1fbc4a4c7e/"
+match = ["Aerophones/*", "LICENSE", "README.md"]
+[[set.instruments]]
+name = "VCSL tenor saxophone (Brett)"
+kind = "sax-tenor"
+licence = "CC0-1.0"
+credit = "Versilian Studios LLC (courtesy)"
+horn = "UNKNOWN"
+room = "UNKNOWN"
+mics = "UNKNOWN"
+articulations = "sustain non-vibrato (velocity layers, round robins), sustain with vibrato, staccato"
+dynamics = "velocity layers (vl*) on the non-vibrato sustains"
+[[set.instruments]]
+name = "VCSL saxello (Brett)"
+kind = "saxello (curved B-flat soprano)"
+licence = "CC0-1.0"
+credit = "Versilian Studios LLC (courtesy)"
+horn = "a saxello"
+room = "UNKNOWN"
+mics = "UNKNOWN"
+articulations = "sustain non-vibrato, vibrato, staccato"
+dynamics = "velocity layers (vl*)"
+
+[[set]]
+id = "winds-karoryfer"
+dir = "winds/karoryfer"
+title = "Karoryfer Weresax (alto: sustains f/p, condenser and overdriven dynamic) and Bear Sax (1926 Conn baritone: four layers, staccato, subtone, growl)"
+urls = ["https://github.com/sfzinstruments/karoryfer.weresax", "https://github.com/sfzinstruments/karoryfer.bear-sax", "https://shop.karoryfer.com/pages/free-bear-sax"]
+version = "Weresax v1.003, Bear Sax v1.004 (the GitHub releases)"
+licence = "CC0-1.0"
+terms = "LICENSE 'CC0 1.0 Universal' in both; Weresax readme 'you can do whatever you want with it'; Bear Sax 'Royalty-free for all commercial and non-commercial use. Copyright 2017 Karoryfer Lecolds.' Courtesy credit: Karoryfer Lecolds"
+use = "ship (Weresax is a character recording: measure its condenser files)"
+tools = ["tools/soundlab (the wind subject)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.weresax]
+kind = "zip"
+url = "https://github.com/sfzinstruments/karoryfer.weresax/releases/download/v1.003/Karoryfer.Weresax.v.1.003.zip"
+size = 197565664
+match = ["Weresax/*"]
+[set.origins.bear-sax]
+kind = "zip"
+url = "https://github.com/sfzinstruments/karoryfer.bear-sax/releases/download/v1.004/Karoryfer.Bear_Sax.v1.004.zip"
+size = 131505201
+match = ["Bear_Sax/*"]
+[[set.instruments]]
+name = "Karoryfer Weresax alto"
+kind = "sax-alto"
+licence = "CC0-1.0"
+credit = "Karoryfer Lecolds (courtesy)"
+horn = "UNKNOWN"
+room = "UNKNOWN"
+mics = "a clean condenser (_cnd) and an overdriven dynamic (_dnm)"
+articulations = "sustain, two round robins"
+dynamics = "f, p"
+[[set.instruments]]
+name = "Karoryfer Bear Sax, 1926 Conn baritone"
+kind = "sax-baritone"
+licence = "CC0-1.0"
+credit = "Karoryfer Lecolds (courtesy)"
+horn = "Conn baritone, 1926"
+room = "UNKNOWN"
+mics = "close and open (staccato); UNKNOWN models"
+articulations = "sustain (4 layers, 3-4 round robins), looped f/p, staccato close/open, subtone, growl, breath and key noise"
+dynamics = "vl1-vl4"
+
+[[set]]
+id = "winds-tinysol"
+dir = "winds/tinysol"
+title = "TinySOL (IRCAM): the winds and brass, ordinario, pp to ff: alto saxophone, flute, oboe, B-flat clarinet, bassoon, horn, C trumpet, trombone, bass tuba"
+urls = ["https://zenodo.org/records/3685367"]
+doi = "10.5281/zenodo.3685367 (TinySOL 6.0)"
+licence = "CC-BY-4.0"
+terms = "CC BY 4.0 (Cella, Ghisi, Lostanlen, Lévy, Fineberg, Maresz; IRCAM). About 20 % of pitches were retuned digitally: the metadata's 'Needed digital retuning' column marks them"
+use = "ship-credit"
+tools = ["tools/soundlab (the wind subject: the dynamic ladder, M37)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.tinysol-metadata]
+kind = "url"
+url = "https://zenodo.org/records/3685367/files/TinySOL_metadata.csv"
+match = ["TinySOL_metadata.csv"]
+[set.origins.tinysol]
+kind = "tar"
+url = "https://zenodo.org/records/3685367/files/TinySOL.tar.gz"
+size = 1026917185
+md5 = "36030a7fe389da86c3419e5ee48e3b7f"
+cache_name = "TinySOL.tar.gz"
+match = ["Winds/*", "Brass/*"]
+[[set.instruments]]
+name = "TinySOL alto saxophone (IRCAM Studio On Line)"
+kind = "sax-alto"
+licence = "CC-BY-4.0"
+credit = "TinySOL, Cella et al., IRCAM, CC BY 4.0"
+horn = "UNKNOWN"
+room = "IRCAM studio (Studio On Line, 1996-1999)"
+mics = "UNKNOWN; 44.1 kHz mono"
+articulations = "ordinario single notes"
+dynamics = "pp, p, mf, f, ff"
+
+[[set]]
+id = "winds-saxtimbre"
+dir = "winds/saxtimbre"
+title = "SaxTimbre (INESC TEC / U. Porto): tenor saxophone long tones with and without vibrato and quarter-tones on a five-step dynamic ladder up to the altissimo, growl, subtone, slap, flutter, bisbigliando, multiphonics"
+urls = ["https://doi.org/10.7910/DVN/WSFBIJ"]
+doi = "10.7910/DVN/WSFBIJ"
+version = "1.0 (2026-01-07)"
+licence = "CC0-1.0"
+terms = "Harvard Dataverse licence 'CC0 1.0'. Courtesy credit: Nádia Carvalho et al., INESC TEC, FEUP"
+use = "ship"
+tools = ["tools/soundlab (the wind subject: the tenor's dynamic ladder and techniques)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.dataverse]
+kind = "url"
+base = "https://dataverse.harvard.edu/api/access/datafile/"
+match = ["Bisbigliando/*", "Flutter/*", "Growling/*", "Long NON Vibrato/*", "Long Vibrato/*", "Multiphonics/*", "Quarter-Tones/*", "Slap/*", "Subtones/*"]
+[set.origins.meta]
+kind = "meta"
+match = ["meta/*"]
+[[set.instruments]]
+name = "SaxTimbre tenor saxophone"
+kind = "sax-tenor"
+licence = "CC0-1.0"
+credit = "Nádia Carvalho et al., INESC TEC (courtesy)"
+horn = "UNKNOWN"
+room = "UNKNOWN (not anechoic)"
+mics = "a stereo pair of Sontronics STC-1S (SMC 2024 paper); 44.1 kHz / 24-bit"
+articulations = "long tones vibrato and non-vibrato, quarter-tones, growl, subtone, slap, flutter, bisbigliando, multiphonics"
+dynamics = "VerySoft, Soft, Medium, Loud, VeryLoud"
+
+[[set]]
+id = "winds-chorale-bricks"
+dir = "winds/chorale-bricks"
+title = "ChoraleBricks (AudioLabs Erlangen): legato chorale lines played alone, alto and baritone saxophone, flute, oboe, clarinet, trumpet, with note and f0 annotations"
+urls = ["https://zenodo.org/records/20849469", "https://audiolabs-erlangen.de/resources/MIR/2025-ChoraleBricks"]
+doi = "10.5281/zenodo.20849469 (v1.1.0); paper 10.5334/tismir.252"
+version = "1.1.0 (2026-06-25)"
+licence = "CC-BY-4.0"
+terms = "Zenodo 'cc-by-4.0'; the site: 'licensed under a Creative Commons Attribution 4.0 International License'. Credit: ChoraleBricks, Stefan Balke, Axel Berndt, Meinard Mueller (TISMIR 8(1), 2025)"
+use = "ship-credit"
+tools = ["tools/soundlab (the wind subject: slur analysis on real legato lines)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.zenodo]
+kind = "zip"
+url = "https://zenodo.org/records/20849469/files/01_AudioAndAnnotations.zip"
+size = 1157617569
+match = ["01_AudioAndAnnotations/*"]
+[[set.instruments]]
+name = "ChoraleBricks alto saxophone, performer_10"
+kind = "sax-alto"
+licence = "CC-BY-4.0"
+credit = "ChoraleBricks, Balke, Berndt, Mueller (AudioLabs Erlangen)"
+horn = "UNKNOWN"
+room = "HdG Bödexen (metadata_tracks.csv)"
+mics = "Neumann KM184 (metadata_tracks.csv); 44.1 kHz / 16-bit mono"
+articulations = "legato chorale lines (soprano and alto parts), 18 tracks"
+dynamics = "as played (MIDI velocity in the notes files)"
+[[set.instruments]]
+name = "ChoraleBricks baritone saxophone, performer_04 (who also plays 2 alto tracks on a second horn)"
+kind = "sax-baritone"
+licence = "CC-BY-4.0"
+credit = "ChoraleBricks, Balke, Berndt, Mueller (AudioLabs Erlangen)"
+horn = "UNKNOWN"
+room = "AudioLabs Studio (metadata_tracks.csv)"
+mics = "Schoeps MK4 (metadata_tracks.csv); 44.1 kHz / 16-bit mono"
+articulations = "legato chorale lines (tenor and bass parts on baritone, 18 tracks; 2 alto tracks)"
+dynamics = "as played"
+
+[[set]]
+id = "winds-freesound"
+dir = "winds/freesound"
+title = "Freesound CC0 and CC BY saxophones: clruwe's alto, tenor and baritone (sustains, bends, falls, growl, smears, trills, multiphonics), rockwehrmann's alto techniques (subtone), uauaua's soprano multiphonics and fragments, dry phrases by many players"
+urls = ["https://freesound.org/people/clruwe/packs/", "https://freesound.org/people/rockwehrmann/", "https://freesound.org/people/uauaua/packs/700/", "https://freesound.org/s/607303/"]
+version = "as served 2026-12-09"
+licence = "custom (per sound: CC0-1.0, CC-BY-4.0 or CC-BY-3.0, read from each sound's own page)"
+terms = "each sound's licence and author in manifest.json; only CC0 and CC BY kept (simondsouza's NC packs and PhonosUPF's processed clips left out)"
+use = "measure (the HQ previews are 128 kb/s MP3; the originals, behind a Freesound login, may ship with their credit)"
+tools = ["tools/soundlab (the wind subject: techniques)", "listening"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv", "manifest.json"]
+[set.origins.preview]
+kind = "url"
+base = "https://cdn.freesound.org/previews/"
+match = ["previews/*"]
+strip = "previews/"
+
+[[set]]
+id = "winds-pd-commons"
+dir = "winds/pd-commons"
+title = "Public-domain saxophone 78s with piano (Rudy Wiedoeft 1923-24, Clyde Doerr 1922; Library of Congress National Jukebox on archive.org) and Wikimedia Commons' baritone growl"
+urls = ["https://archive.org/details/loc-jukebox-67993-saxarella", "https://archive.org/details/loc-jukebox-672874-saxema", "https://archive.org/details/loc-jukebox-63817-saxanola", "https://commons.wikimedia.org/wiki/File:Sax_growl.ogg"]
+version = "as served 2026-12-09"
+licence = "custom (US public domain, PD Mark 1.0; CC-BY-3.0 for the growl)"
+terms = "'Public domain. Sound recording first published 1923; statutory protection ended per Music Modernization Act, 17 U.S.C. sec. 1401'; Sax_growl.ogg CC BY 3.0, thanvannispen"
+use = "measure (the 78s: acoustic-era band, lossy copies; legally ship); ship-credit (the growl)"
+tools = ["listening (phrasing, vibrato, slap)"]
+[set.origins.source]
+kind = "repo"
+match = ["SOURCE.md", "notes.tsv"]
+[set.origins.archive]
+kind = "url"
+base = "https://archive.org/download/"
+match = ["pd78/*"]
+strip = "pd78/"
+[set.origins.commons]
+kind = "url"
+base = "https://upload.wikimedia.org/wikipedia/commons/"
+match = ["commons/*"]
+strip = "commons/"

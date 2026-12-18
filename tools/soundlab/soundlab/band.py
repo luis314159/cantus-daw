@@ -21,9 +21,11 @@ import hashlib
 
 import numpy as np
 
-AXES = {"noise.bands_hz", "band_decay.bands_hz", "centroid.at_s"}
+AXES = {"noise.bands_hz", "band_decay.bands_hz", "centroid.at_s", "psync.bands_hz",
+        "harmonic_onsets.n", "modulation.erb_hz", "modulation.mod_hz"}
 # Identities, not qualities: never banded.
-SKIP = {"pitch.f0_hz", "attack.onset_s", "vibrato.cycles", "inharmonicity.n_partials_fit"}
+SKIP = {"pitch.f0_hz", "attack.onset_s", "vibrato.cycles", "inharmonicity.n_partials_fit",
+        "psync.cycles", "slur.n_transitions", "slur.interval_cents_each", "modulation.seconds"}
 DYN_CLASS = {"pp": "soft", "p": "soft", "mp": "medium", "mf": "medium", "f": "loud", "ff": "loud"}
 
 
