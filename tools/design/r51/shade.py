@@ -51,8 +51,8 @@ def lin(c):
 
 FINISHES = {
     # The lacquers a saxophone is sold in (a user's choice, as Chorda's finishes).
-    "oro": dict(f0=lin((236, 196, 120)), rough=0.16, coat=1.0, name="Laca oro"),
-    "vintage": dict(f0=lin((206, 160, 96)), rough=0.24, coat=0.8, name="Laca vintage (ámbar)"),
+    "oro": dict(f0=lin((255, 224, 140)), rough=0.085, coat=1.0, name="Laca oro"),
+    "vintage": dict(f0=lin((226, 178, 104)), rough=0.16, coat=0.8, name="Laca vintage (ámbar)"),
     "plata": dict(f0=lin((232, 232, 236)), rough=0.10, coat=0.6, name="Plateado"),
     "negro": dict(f0=lin((70, 64, 58)), rough=0.12, coat=1.0, name="Níquel negro"),
     "cobre": dict(f0=lin((226, 150, 110)), rough=0.20, coat=0.9, name="Bronce fosforado"),
@@ -205,6 +205,9 @@ def shade(P, N, V, mat, light, shadow, ao, albedo=None, ssky=None):
         ph = (1 - ndv) * 9.0 + (P[:, 0:1] * 0.7)
         tint = 0.5 + 0.5 * np.concatenate([np.cos(ph), np.cos(ph - 2.1), np.cos(ph - 4.2)], 1)
         col = col * (1 - mat.iri) + col * tint * mat.iri * 1.6
+    if mat.emit > 0:
+        # a surface lit by lights of its own (a curtain under its washes): its texture glows
+        col = col + alb * mat.emit
     return col
 
 

@@ -1,7 +1,7 @@
 """Round 51 design: the alto and the tenor saxophone as a 3-D model in cm.
 
 The instrument's own frame: y up the body, the U of the bow in the x-y plane, the bell at +x,
-the pearl keys facing +z, the mouthpiece pointing to -x. Dimensions are a Yamaha-class
+the pearl keys facing +z, the neck bending back to -z (to the player). Dimensions are a Yamaha-class
 student/pro alto's and tenor's, measured from published drawings and photographs to the
 centimetre (a sheet's accuracy, not a maker's).
 
@@ -14,9 +14,9 @@ import geo
 
 # The two instruments: lengths in cm, radii outer.
 ALTO = dict(
-    name="alto", top=56.0, bot=10.0, r_top=1.35, r_bot=2.95, bow_c=5.35, r_bow=3.25,
-    bell_top=27.0, r_bell_tube=(3.4, 4.05), bell_flare=((11.3, 31.0, 4.5), (11.9, 34.0, 5.2), (12.6, 36.4, 6.3)),
-    rim=0.36, bell_tilt=(16.0, 9.0),
+    name="alto", top=56.0, bot=10.0, r_top=1.22, r_bot=3.25, bow_c=5.1, r_bow=3.45,
+    bell_top=20.5, r_bell_tube=(3.6, 4.15), bell_flare=((10.7, 23.8, 4.4), (11.2, 26.2, 4.9), (11.8, 28.0, 5.7)),
+    rim=0.38, bell_tilt=(16.0, 17.0),
     neck=((0, 0), (0, 3.2), (0, 7.4), (-3.4, 11.2), (-9.4, 11.6), (-14.8, 9.6)), r_neck=(1.25, 0.72),
     mp_len=8.2, mp_r=1.32, scale=1.0,
     # the keys: name, y along the body, angle round it (deg; 0 = the pearls' side, +90 = the
@@ -27,15 +27,19 @@ ALTO = dict(
           ("C", 16.4, 52, 2.0), ("Eb", 19.2, 112, 1.85), ("Cs", 14.0, -70, 1.85),
           ("Bis", 44.3, 4, 0.0)),
     extra=((48.6, 62, 0.72), (45.4, 74, 0.8), (40.6, 70, 0.92), (33.6, 42, 1.3), (31.4, 74, 1.12),
-           (27.6, 58, 1.32), (23.4, 76, 1.42), (35.4, -42, 1.12), (19.0, -38, 1.6), (53.2, -60, 0.6)),
+           (27.6, 58, 1.32), (23.4, 76, 1.42), (35.4, -42, 1.12), (19.0, -38, 1.6), (53.2, -60, 0.6),
+           (50.0, -110, 0.8), (42.0, -140, 0.9), (30.5, -120, 1.2), (24.0, -100, 1.5), (36.5, 100, 1.0),
+           (21.0, 95, 1.6), (45.0, 128, 0.85), (13.6, 130, 1.9)),
 )
 TENOR = dict(ALTO)
 TENOR.update(
-    name="tenor", top=72.0, bot=13.0, r_top=1.62, r_bot=3.75, bow_c=6.9, r_bow=4.2,
-    bell_top=35.0, r_bell_tube=(4.4, 5.2), bell_flare=((14.6, 40.0, 5.8), (15.4, 44.0, 6.6), (16.3, 47.0, 7.7)),
-    rim=0.42, bell_tilt=(14.0, 8.0),
-    # the tenor's neck: up, a rise and the characteristic bend down to the cork
-    neck=((0, 0), (0, 4.8), (-0.6, 10.6), (-4.2, 15.6), (-10.6, 16.8), (-16.8, 15.2), (-20.8, 13.2)),
+    name="tenor", top=72.0, bot=13.0, r_top=1.5, r_bot=4.1, bow_c=6.5, r_bow=4.4,
+    bell_top=26.5, r_bell_tube=(4.6, 5.3), bell_flare=((13.7, 30.6, 5.6), (14.3, 33.6, 6.2), (15.0, 35.8, 7.0)),
+    rim=0.44, bell_tilt=(14.0, 16.0),
+    # the tenor's neck: straight up, the arc over, its hump, then the S that flattens into
+    # the cork (photos 16, 17)
+    neck=((0, 0), (0, 4.6), (-0.6, 8.8), (-2.9, 11.6), (-6.7, 12.8), (-10.7, 12.0), (-14.3, 10.1),
+          (-17.7, 9.1), (-21.2, 8.9)),
     r_neck=(1.52, 0.86), mp_len=9.6, mp_r=1.55, scale=1.28,
     stack=(("B", 59.6, 6, 1.25), ("A", 54.4, 6, 1.38), ("G", 48.6, 6, 1.5),
            ("F", 38.2, 8, 1.75), ("E", 33.0, 8, 1.88), ("D", 27.8, 8, 2.0)),
@@ -43,6 +47,7 @@ TENOR.update(
           ("C", 21.0, 52, 2.5), ("Eb", 24.7, 112, 2.3), ("Cs", 18.0, -70, 2.3),
           ("Bis", 57.2, 4, 0.0)),
     extra=tuple((13.0 + (y - 10.0) * 59.0 / 46.0, p, r * 1.24) for y, p, r in ALTO["extra"]),
+    guard_big=True,
 )
 
 
@@ -105,7 +110,7 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     radii_ctrl = [r1] + [r for _, _, r in I["bell_flare"]]
     tt = np.linspace(0, 1, 30)
     # an exponential horn: slow, then quickly open at the end
-    fr = r1 + (radii_ctrl[-1] - r1) * (np.exp(3.2 * tt) - 1) / (np.exp(3.2) - 1)
+    fr = r1 + (radii_ctrl[-1] - r1) * (np.exp(3.0 * tt) - 1) / (np.exp(3.0) - 1)
     tilt_x, tilt_z = I["bell_tilt"]
     # lean the flare's upper part forward (+z) a little
     flare[:, 2] += np.sin(np.radians(tilt_z)) * (flare[:, 1] - I["bell_top"]) * tt
@@ -197,13 +202,13 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     for name, y, phi, rc in I["stack"]:
         closed = name in pressed
         cup_c, n_out = _tone_hole(out, I, y, phi, rc, closed, hinge_phi=rod_main)
-        top = cup_c + n_out * (0.42 * S)
+        top = cup_c + n_out * (0.58 * S)
         # the pearl on its cup
-        pr = 0.62 * S
-        ptop = top + n_out * 0.12
-        out.append((geo.sweep([top - n_out * 0.05, ptop + n_out * 0.15], pr + 0.1, n=28, cap1=True), "brass"))
-        out.append((geo.sphere(ptop + n_out * 0.12, pr, n=10, scale=(1, 1, 1)), "pearl"))
-        pts["touch_" + name] = ptop + n_out * (0.12 + pr * 0.55)
+        pr = 0.42 * S
+        ptop = top + n_out * 0.10
+        out.append((geo.sweep([top - n_out * 0.05, ptop + n_out * 0.06], pr + 0.13 * S, n=28, cap1=True), "brass"))
+        out.append((_pearl(ptop + n_out * 0.04, n_out, pr), "pearl"))
+        pts["touch_" + name] = ptop + n_out * 0.25
         pts["n_" + name] = n_out
         # the arm from the cup to the rod
         rodp = surface(I, y, rod_main, lift=0.95 * S)[0]
@@ -211,7 +216,8 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     # the bis key's small pearl between B and A
     nm, yb_, phb, _ = [s for s in I["side"] if s[0] == "Bis"][0]
     bp, bn = surface(I, yb_, phb, lift=0.85 * S)
-    out.append((geo.sphere(bp + bn * 0.2, 0.36 * S, n=8), "pearl"))
+    out.append((geo.sweep([bp - bn * 0.05, bp + bn * 0.16], 0.36 * S, n=18, cap1=True), "brass"))
+    out.append((_pearl(bp + bn * 0.14, bn, 0.27 * S), "pearl"))
     out.append((geo.sweep([bp - bn * 0.1, surface(I, yb_, rod_main, lift=0.95 * S)[0]], 0.12 * S, n=6), "brass"))
     pts["touch_Bis"] = bp + bn * 0.45
     # the side and back pads
@@ -226,21 +232,28 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     for y, phi, rc in I["extra"]:
         _tone_hole(out, I, y, phi, rc, True, hinge_phi=phi - 30)
     # the main rods along the body, on their posts
-    for phi, y0, y1 in ((rod_main, I["stack"][-1][1] - 2.5, I["stack"][0][1] + 2.5),
-                        (-58, I["side"][5][1] - 1, I["side"][2][1] + 3),
-                        (96, I["stack"][-1][1] - 4, I["stack"][0][1] + 3)):
-        a = surface(I, y0, phi, lift=0.95 * S)[0]
-        b = surface(I, y1, phi, lift=0.95 * S)[0]
-        out.append((geo.sweep([a, b], 0.21 * S, n=12, cap0=True, cap1=True), "brass"))
-        for y in (y0 + 0.5, (y0 + y1) / 2, y1 - 0.5):
+    span = I["top"] - I["bot"]
+    for phi, y0, y1, lift in ((rod_main, I["bot"] + 0.04 * span, I["stack"][0][1] + 2.5, 0.95),
+                              (rod_main + 14, I["bot"] + 0.10 * span, I["stack"][2][1] + 1.0, 1.25),
+                              (-58, I["bot"] + 0.06 * span, I["side"][2][1] + 3, 0.95),
+                              (-36, I["stack"][-1][1] - 3, I["top"] - 3.0, 1.15),
+                              (96, I["bot"] + 0.05 * span, I["stack"][0][1] + 3, 0.95),
+                              (120, I["stack"][-1][1] - 2, I["stack"][1][1], 1.2)):
+        ys = np.linspace(y0, y1, 24)
+        rod = [surface(I, y, phi, lift=lift * S)[0] for y in ys]
+        out.append((geo.sweep(rod, 0.23 * S, n=10, cap0=True, cap1=True), "brass"))
+        for y in np.linspace(y0 + 0.5, y1 - 0.5, max(3, int((y1 - y0) / 7.5))):
             p, n_ = surface(I, y, phi)
-            out.append((geo.sweep([p - n_ * 0.1, p + n_ * 0.95 * S], 0.28 * S, n=10, cap1=True), "brass"))
+            out.append((geo.sweep([p - n_ * 0.1, p + n_ * lift * S], 0.26 * S, n=10, cap1=True), "brass"))
+            out.append((geo.sphere(p + n_ * lift * S, 0.3 * S, n=8), "brass"))
     # the left hand's palm keys and the front F (flat touches)
-    for i, (y, phi) in enumerate(((I["stack"][0][1] + 5.6, -100), (I["stack"][0][1] + 3.6, -112),
-                                  (I["stack"][0][1] + 1.6, -96))):
-        p, n_ = surface(I, y, phi, lift=1.0 * S)
-        out.append((geo.sweep([p - np.array([0, 0.8, 0]), p + np.array([0, 0.8, 0])], 0.55 * S, n=16,
-                              up=n_, squash=0.3, cap0=True, cap1=True), "brass"))
+    for i, (y, phi) in enumerate(((I["stack"][0][1] + 5.6, 100), (I["stack"][0][1] + 3.6, 112),
+                                  (I["stack"][0][1] + 1.6, 96))):
+        p, n_ = surface(I, y, phi, lift=1.1 * S)
+        out.append((geo.sweep([p - np.array([0, 1.1, 0]), p + np.array([0, 1.1, 0])], 0.72 * S, n=16,
+                              up=n_, squash=0.28, cap0=True, cap1=True), "brass"))
+        q, m_ = surface(I, y + 1.5, phi - 25)
+        out.append((geo.sweep([p, q + m_ * 0.6 * S], 0.16 * S, n=8), "brass"))
     # the side keys for the right hand (three spatulas toward the bell)
     for y in (I["stack"][3][1] + 3.5, I["stack"][4][1] + 1.0, I["stack"][5][1] + 3.0):
         p, n_ = surface(I, y, 78, lift=0.95 * S)
@@ -260,23 +273,24 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
                               up=n_, squash=0.35, cap0=True, cap1=True), "brass"))
     pts["touch_EbC"] = surface(I, yr, 30, lift=1.5 * S)[0]
     # the low B and Bb on the bell tube, their rod down the body, their guard
-    for yy, rr in ((I["bot"] + (I["bell_top"] - I["bot"]) * 0.65, 2.1), (I["bot"] + (I["bell_top"] - I["bot"]) * 0.32, 2.2)):
+    lowB = []
+    for yy, rr in ((I["bot"] + (I["bell_top"] - I["bot"]) * 0.78, 2.2), (I["bot"] + (I["bell_top"] - I["bot"]) * 0.30, 2.3)):
         c = np.array([x2 + 0.25, yy, 0])
-        n_ = geo.nrm(np.array([0.0, 0, -1.0]) + np.array([-0.35, 0, 0]))
+        n_ = geo.nrm(np.array([-0.55, 0, 1.0]))
         rb = I["r_bow"] + (r1 - I["r_bow"]) * (yy - I["bot"]) / (I["bell_top"] - I["bot"])
         cc = c + n_ * (rb + 0.3)
-        out.append((_cup(cc, n_, rr * S, 0.55 * S), "brass"))
-        out.append((geo.sweep([cc - n_ * 0.25, cc - n_ * 0.6], rr * S * 0.98, n=24), "pad"))
+        out.append((geo.sweep([cc - n_ * 1.2, cc - n_ * 0.2], rr * S * 0.92, n=28), "brass"))
+        out.append((_cup(cc, n_, rr * S * 1.08, 0.8 * S), "brass"))
+        out.append((geo.sweep([cc - n_ * 0.35, cc - n_ * 0.55], rr * S, n=24), "pad"))
+        lowB.append((cc, n_, rr * S))
+    _guard(out, lowB, S, big=I.get("guard_big", False))
     # key guards: wire arcs over the low C and Eb
+    lowC = []
     for name in ("C", "Eb"):
         nm_, y, phi, rc = [s for s in I["side"] if s[0] == name][0]
-        p, n_ = surface(I, y, phi, lift=1.4 * S)
-        tang = np.array([np.cos(np.radians(phi)), 0, -np.sin(np.radians(phi))])
-        arc = [surface(I, y + rc * 1.3 * np.cos(a), phi + 32 * np.sin(a) * (1 if phi > 0 else -1), lift=(1.5 + 0.6 * np.sin(a)) * S)[0]
-               for a in np.linspace(0.2, np.pi - 0.2, 14)]
-        out.append((geo.sweep(arc, 0.11 * S, n=6), "brass"))
-        for e in (arc[0], arc[-1]):
-            out.append((geo.sweep([e, e - n_ * 1.2], 0.1 * S, n=6), "brass"))
+        p, n_ = surface(I, y, phi, lift=(0.95 + 0.4) * S)
+        lowC.append((p, n_, rc * 1.08))
+    _guard(out, lowC, S, big=I.get("guard_big", False))
     # the thumb rest (left), the octave thumb key, the thumb hook (right), the strap ring
     yl = I["stack"][0][1] + 1.4
     p, n_ = surface(I, yl, 180, lift=0.15)
@@ -298,10 +312,8 @@ def build(inst="alto", pressed=(), finish="oro", detail=1.0, octave=False):
     pts["strap"] = p + n_ * 0.75
     pts["top"] = np.array([0, I["top"], 0])
     pts["bow"] = np.array([I["bow_c"], I["bot"] - I["bow_c"], 0])
-    # The model was laid out with the bell at +x; a real saxophone, its pearls toward the
-    # viewer and its thumbs behind, has the bell on the viewer's left: mirror x.
-    out = [((_mx(p), t[:, ::-1], _mx(n), uv), m) for (p, t, n, uv), m in out]
-    pts = {k: _mx(v) for k, v in pts.items()}
+    # Seen from the pearls' side the bell stands on the viewer's right of the body tube (the
+    # catalogue photos 09, 16 and the players facing the camera, 36): the layout as built.
     return out, pts, I
 
 
@@ -353,24 +365,59 @@ def _up(path, i):
 def _cup(c, n, r, h):
     """A key's cup: a shallow cylinder with a domed top."""
     p1 = geo.sweep([c - n * h * 0.5, c + n * h * 0.5], r, n=28, cap1=False)
-    dome = geo.lathe([(r, 0), (r * 0.92, h * 0.25), (r * 0.6, h * 0.45), (0.01, h * 0.5)],
+    dome = geo.lathe([(r, 0), (r * 0.95, h * 0.12), (r * 0.7, h * 0.22), (0.01, h * 0.26)],
                      c + n * h * 0.5, n, 28)
     return geo.concat([p1, dome])
+
+
+def _pearl(c, n, r):
+    """A mother-of-pearl disc, slightly domed, set flush in its bezel."""
+    return geo.lathe([(r, 0.0), (r * 0.9, 0.07), (r * 0.55, 0.12), (0.01, 0.14)], c, n, 24)
+
+
+def _guard(out, cups, S, big=False):
+    """A key guard: a pierced plate on two feet, standing over the given cups (centre,
+    outward normal, radius), as on every real saxophone's low keys."""
+    cs = np.array([c for c, _, _ in cups])
+    ns = np.array([n for _, n, _ in cups])
+    n = geo.nrm(ns.mean(axis=0))
+    rr = max(r for _, _, r in cups)
+    off = 0.85 * S + (0.35 if big else 0.0)
+    a, b = cs[0] + n * off, cs[-1] + n * off
+    d = geo.nrm(b - a) if np.linalg.norm(b - a) > 1e-3 else np.array([0, 1.0, 0])
+    a, b = a - d * rr * 1.05, b + d * rr * 1.05
+    path = [a + (b - a) * t + n * 0.35 * S * np.sin(np.pi * t) for t in np.linspace(0, 1, 18)]
+    w = rr * (1.05 if big else 0.95)
+    out.append((geo.sweep(path, w, n=24, up=n, squash=0.09, cap0=True, cap1=True), "brass"))
+    # the piercings: dark round openings over each cup, and the cups' own screws
+    for c, nn, r in cups:
+        h = c + n * (off + 0.35 * S + 0.12)
+        out.append((geo.disc(h, n, r * 0.42, n=24), "rubber"))
+        out.append((geo.sweep([h - n * 0.05, h + n * 0.05], r * 0.5, n=24), "brass"))
+    for e in (a, b):
+        out.append((geo.sweep([e, e - n * (off + 0.3)], 0.22 * S, n=10), "brass"))
 
 
 def _tone_hole(out, I, y, phi, rc, closed, hinge_phi):
     S = I["scale"]
     p, n = surface(I, y, phi)
     # the chimney
-    out.append((geo.sweep([p - n * 0.3, p + n * 0.35 * S], rc * 0.92, n=28), "brass"))
+    rc = rc * 1.12
+    out.append((geo.sweep([p - n * 0.3, p + n * 0.45 * S], rc * 0.92, n=28), "brass"))
     lift = 0.0 if closed else 0.55 * S
     # the open cup tilts about its hinge (toward the rod)
     cup_n = n
     if not closed:
         hinge_dir = np.array([0, 1.0, 0])
         cup_n = geo.rot(hinge_dir, -10 if hinge_phi > phi else 10) @ n
-    cc = p + n * (0.35 * S + 0.25 * S + lift)
-    out.append((_cup(cc, cup_n, rc * 1.08, 0.5 * S), "brass"))
+    cc = p + n * (0.45 * S + 0.35 * S + lift)
+    out.append((_cup(cc, cup_n, rc * 1.1, 0.72 * S), "brass"))
     # the pad under the cup (seen when open)
     out.append((geo.sweep([cc - cup_n * 0.25 * S, cc - cup_n * 0.42 * S], rc * 1.0, n=24), "pad"))
+    hp, hn = surface(I, y, hinge_phi, lift=1.05 * S)
+    if np.linalg.norm(hp - cc) > rc * 1.2:
+        a0 = cc + cup_n * 0.2 * S + geo.nrm(hp - cc) * rc * 0.9
+        out.append((geo.sweep([a0, (a0 + hp) / 2 + hn * 0.25 * S, hp], 0.2 * S, n=8, up=hn, squash=0.6), "brass"))
+        out.append((geo.sweep([hp - np.array([0, rc * 0.9, 0]), hp + np.array([0, rc * 0.9, 0])], 0.24 * S, n=10,
+                              cap0=True, cap1=True), "brass"))
     return cc, cup_n

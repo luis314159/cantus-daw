@@ -82,6 +82,28 @@ def slat_tex(size=1024, seed=5):
     return tex
 
 
+def curtain_tex(size=1024, seed=9):
+    """A stage's back curtain under its washes: deep indigo velvet, a row of lights from the
+    grid above throwing cones of lapis blue and warm amber down it, darker toward the
+    boards (u across 4.5 m, v the curtain's height; row 0 is the top)."""
+    h = w = size
+    v = np.linspace(0, 1, h)[:, None]            # 0 top … 1 bottom
+    u = np.linspace(0, 1, w)[None, :]
+    n = _noise(h, w, seed, 6) * 0.6 + _noise(h, w, seed + 1, 60) * 0.4
+    base = np.array(lin((12, 11, 24)))
+    tex = np.ones((h, w, 3)) * base[None, None, :] * (0.7 + 0.5 * n[..., None])
+    pools = ((0.16, lin((40, 62, 150)), 0.075), (0.5, lin((170, 110, 62)), 0.06),
+             (0.84, lin((40, 62, 150)), 0.075))
+    for cu, col, wd in pools:
+        # a cone: narrow at the top, wider and dimmer as it falls
+        spread = wd * (0.55 + 1.4 * v)
+        g = np.exp(-((u - cu) / spread) ** 2) * (1.0 - 0.75 * v) ** 1.6
+        tex = tex + g[..., None] * np.array(col)[None, None, :] * (0.85 + 0.3 * n[..., None])
+    # the boards' shadow at the foot of the curtain
+    tex *= (1.0 - 0.6 * np.clip((v - 0.82) / 0.18, 0, 1))[..., None]
+    return tex
+
+
 def plane(x0, x1, z0, z1, y=0.0, n=40, uv_scale=200.0):
     xs = np.linspace(x0, x1, n)
     zs = np.linspace(z0, z1, n)
@@ -118,9 +140,9 @@ def _room(scene, kind, span, back, front):
     x0, x1 = span
     if kind == "escenario":
         scene.mat("floor", Mat("diel", tex=plank_tex(lin((70, 46, 30)), seed=2), rough=0.3, f0=0.04, strips=False))
-        scene.mat("wall", Mat("cloth", albedo=lin((70, 14, 20)), rough=0.9, f0=0.02, spec=0.05,
-                              sheen=0.7, sheen_col=lin((170, 60, 60))))
-        folds = 7.0
+        scene.mat("wall", Mat("cloth", tex=curtain_tex(), rough=0.9, f0=0.02, spec=0.05,
+                              sheen=0.35, sheen_col=lin((90, 100, 170)), emit=0.2, strips=False))
+        folds = 9.0
     elif kind == "club":
         scene.mat("floor", Mat("diel", tex=plank_tex(lin((60, 36, 22)), seed=4, n=6), rough=0.28, f0=0.04, strips=False))
         scene.mat("wall", Mat("diel", tex=brick_tex(), rough=0.9, f0=0.02, spec=0.2, strips=False))
@@ -132,6 +154,8 @@ def _room(scene, kind, span, back, front):
     p, t, n, uv = plane(x0, x1, back - 20, front, n=50)
     scene.add(p, t, "floor", normals=n, uv=uv, mirror=False)
     p, t, n, uv = wall(x0, x1, back, 520, folds=folds, n=(320, 12))
+    if kind == "escenario":
+        uv = np.stack([p[:, 0] / 450.0 + 0.5, p[:, 1] / 530.0], 1)
     scene.add(p, t, "wall", uv=uv)
     if kind == "estudio":
         scene.mat("rug", Mat("cloth", albedo=lin((96, 40, 36)), rough=0.95, f0=0.02, spec=0.05, sheen=0.4,

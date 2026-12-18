@@ -177,11 +177,11 @@ def main():
 
     # ---------------------------------------------------------------- 02 the saxophone
     s = Sheet("2 · El saxofón: alto y tenor, en el motor de escenas",
-              "Modelo 3-D en cm: el cuerpo cónico, el codo, la campana con su labio enrollado, el tudel y la boquilla con abrazadera y caña,\n"
-              "las zapatillas, las perlas, las varillas, los guardallaves. Latón con laca: el oro viene del metal, los brillos blancos de la laca.")
+              "Modelo 3-D en cm, revisado contra fotos reales: el cono que se ensancha, unas 24 tapas con sus brazos, varillas largas y postes,\n"
+              "perlas pequeñas de nácar, guardas perforadas en los graves, la campana corta y abierta. Laca amarilla con reflejos de espejo.")
     y0 = s.y
-    a = s.pic(R("alto-front"), 80, y0, w=720, label="Alto (Mi♭)", sub="66 cm sin la boquilla · campana Ø 12,6 cm")
-    b = s.pic(R("tenor-front"), 840, y0, w=720, label="Tenor (Si♭)", sub="86 cm · campana Ø 15,4 cm · el tudel con su curva")
+    a = s.pic(R("alto-front"), 80, y0, w=720, label="Alto (Mi♭)", sub="66 cm sin la boquilla · campana Ø 12 cm · visto como en las fotos de catálogo")
+    b = s.pic(R("tenor-front"), 840, y0, w=720, label="Tenor (Si♭)", sub="86 cm · campana Ø 14,5 cm · el tudel con su joroba en S")
     c = s.pic(R("alto-side"), 1600, y0, w=720, label="Alto de perfil", sub="El tudel se curva hacia el músico; las perlas miran al público.")
     y = max(a, b, c) + 60
     s.head("Detalles", y=y)
@@ -203,8 +203,8 @@ def main():
               "Las figuras realistas de Arcus (ADR 0159: la mujer con su vestido de terciopelo, el hombre de traje), las mismas, posadas para el saxofón:\n"
               "la boquilla en los labios, los pulgares en su apoyo y su gancho, los dedos de la nota sobre sus perlas, los demás suspendidos encima.")
     y0 = s.y
-    a = s.pic(R("hero-alto"), 80, y0, w=1130, label="Ella, con el alto", sub="De pie, el alto cruzado delante, la campana junto a la cadera derecha.")
-    b = s.pic(R("hero-tenor"), 1250, y0, w=1070, label="Él, con el tenor", sub="El tenor a su derecha; el tudel cruza hasta la boca.")
+    a = s.pic(R("hero-alto"), 80, y0, w=1130, label="Ella, con el alto", sub="El alto cuelga de la correa delante, algo a la derecha; el peso en una pierna; el micrófono a la campana.")
+    b = s.pic(R("hero-tenor"), 1250, y0, w=1070, label="Él, con el tenor", sub="El tenor al costado derecho, inclinado, la campana junto al muslo; la boquilla sube a los labios.")
     y = max(a, b) + 60
     s.head("Los dedos siguen la nota (digitación escrita)", y=y)
     y += 70

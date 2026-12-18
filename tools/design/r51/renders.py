@@ -45,8 +45,29 @@ def stage_light(kind="escenario", spot_c=(0, 100, 0), spot_r=120, mood="noche"):
         L = Light(key=2.0, key_col=(1.0, 0.96, 0.9), fill=0.55, rim=1.4,
                   sky=(0.07, 0.07, 0.08), ground=(0.12, 0.09, 0.06))
     else:
-        L = Light()
+        # the stage: a warm key from the front-left grid, a cool back light that draws the
+        # horn's and the player's edges against the curtain
+        L = Light(key=2.4, key_col=(1.0, 0.9, 0.76), rim=3.6, rim_col=(0.72, 0.82, 1.0),
+                  rim_dir=(0.3, 0.6, -0.74), fill=0.25, fill_col=(0.6, 0.7, 1.0))
+        L.strips = L.strips + [(180, 40, 30, 14, 1.6, (0.55, 0.65, 1.0))]
     L.spot = (np.array(spot_c, float), spot_r, 0.18 if kind != "estudio" else 0.55)
+    return L
+
+
+def studio_light(az=0.0):
+    """A product shot's light: big soft boxes either side and above the camera, a strip
+    behind; their sharp edges give the lacquer the photos' white streaks beside dark ones.
+    The boxes turn with the camera (azimuth `az`)."""
+    L = Light(key_dir=(np.sin(np.radians(az - 40)), 0.7, np.cos(np.radians(az - 40))),
+              key_col=(1.0, 0.97, 0.92), key=2.2, fill=0.5, fill_col=(0.92, 0.95, 1.0),
+              rim=1.6, rim_col=(1.0, 0.95, 0.88), sky=(0.035, 0.036, 0.042), ground=(0.03, 0.03, 0.034))
+    L.key_dir = L.key_dir / np.linalg.norm(L.key_dir)
+    L.strips = [(az - 62, 8, 9, 46, 5.5, (1.0, 0.98, 0.95)),
+                (az + 58, 14, 6, 40, 3.6, (0.95, 0.97, 1.0)),
+                (az + 0, 66, 34, 8, 2.6, (1.0, 0.98, 0.94)),
+                (az + 180, 20, 12, 30, 2.4, (1.0, 0.94, 0.86)),
+                (az - 125, 30, 10, 28, 1.6, (1.0, 0.96, 0.9)),
+                (az + 112, -6, 10, 22, 1.0, (0.9, 0.93, 1.0))]
     return L
 
 
@@ -58,15 +79,17 @@ def player_scene(who, inst, note, room="escenario", finish="oro", breath=0.0, sw
     pts = player.build(s, who, inst, note, finish=finish, breath=breath, sway=sway,
                        offset=offset, yaw_body=yaw_body)
     if mic:
+        # on stage the microphone listens to the bell, a hand's breadth in front of it
         b = pts["bell"]
-        head = b + np.array([-26, 8, 26])
-        stage.mic(s, (head[0] - 34, 0, head[2] + 22), head, b - head)
+        d = pts["bell_dir"] * 0.3 + np.array([0.0, -0.1, 1.0])
+        head = b + d / np.linalg.norm(d) * 24.0
+        stage.mic(s, (head[0] - 55, 0, head[2] + 22), head, b - head)
     if stand:
         stage.music_stand(s, (40, 0, 70), face=(-0.3, 0, -1))
     return s, pts
 
 
-def hero(name, who, inst, note, room="escenario", az=-38, W=1600, H=900, dist=390, el=0.05,
+def hero(name, who, inst, note, room="escenario", az=30, W=1600, H=900, dist=390, el=0.05,
          fov=26, finish="oro", target_y=None, shift=(0.0, 0.0), breath=0.0, sway=0.0, mic=True,
          ss=2, exposure=1.0):
     if not todo(name):
@@ -84,7 +107,7 @@ def hero(name, who, inst, note, room="escenario", az=-38, W=1600, H=900, dist=39
 
 
 def sax_alone(name, inst, az, finish="oro", W=700, H=900, pressed=("B", "A", "G"), el=0.12,
-              crop=None, fov=28, dist_k=2.75, center=None, bg=(0.02, 0.022, 0.03)):
+              crop=None, fov=28, dist_k=2.5, center=None, bg=(0.02, 0.022, 0.03)):
     if not todo(name):
         return
     s = engine.Scene()
@@ -92,10 +115,10 @@ def sax_alone(name, inst, az, finish="oro", W=700, H=900, pressed=("B", "A", "G"
     parts, pts, I = sax.build(inst, pressed=pressed, finish=finish)
     for (p, t, n, uv), m in parts:
         s.add(p, t, m, normals=n, uv=uv)
-    c = np.array([-2.0, I["top"] * 0.62, 0]) if center is None else np.asarray(center, float)
+    c = np.array([3.0, I["top"] * 0.64, 0]) if center is None else np.asarray(center, float)
     d = I["top"] * dist_k
     cam = cam_az(c, az, d, el=el, fov=fov)
-    img, _ = engine.render(s, cam, W, H, Light(), ss=2, shadow_center=c, shadow_half=60,
+    img, _ = engine.render(s, cam, W, H, studio_light(az), ss=2, shadow_center=c, shadow_half=60,
                            bg=bg, ao_radius=1.0, bloom=0.25)
     save(name, img)
 
@@ -169,7 +192,7 @@ def geo_n(v):
 
 
 def motion(name, breath, sway, note):
-    hero(name, "woman", "alto", note, W=520, H=640, dist=190, target_y=118, fov=30, az=-36,
+    hero(name, "woman", "alto", note, W=520, H=640, dist=190, target_y=118, fov=30, az=28,
          breath=breath, sway=sway, mic=False)
 
 
@@ -181,13 +204,13 @@ def main():
     only = args[1:]
     jobs = {
         "hero-alto": lambda: hero("hero-alto", "woman", "alto", "G4", dist=300, target_y=100),
-        "hero-tenor": lambda: hero("hero-tenor", "man", "tenor", "D4", az=-18, dist=330, target_y=112),
+        "hero-tenor": lambda: hero("hero-tenor", "man", "tenor", "D4", az=10, dist=330, target_y=112),
         "view-alto": lambda: hero("view-alto", "woman", "alto", "G4", W=1208, H=848, dist=250,
-                                  target_y=104, fov=30, az=-36),
+                                  target_y=104, fov=30, az=28),
         "view-alto-dia": lambda: hero("view-alto-dia", "woman", "alto", "G4", room="estudio", W=1208,
-                                      H=848, dist=250, target_y=104, fov=30, az=-36, exposure=1.15),
-        "alto-front": lambda: sax_alone("alto-front", "alto", 18),
-        "tenor-front": lambda: sax_alone("tenor-front", "tenor", 18),
+                                      H=848, dist=250, target_y=104, fov=30, az=28, exposure=1.15),
+        "alto-front": lambda: sax_alone("alto-front", "alto", 34),
+        "tenor-front": lambda: sax_alone("tenor-front", "tenor", 34),
         "alto-side": lambda: sax_alone("alto-side", "alto", 80),
         "detail-neck": lambda: detail("detail-neck", "alto", "neck"),
         "detail-keys": lambda: detail("detail-keys", "alto", "keys"),
@@ -198,7 +221,7 @@ def main():
     jobs["motion-ataque"] = lambda: motion("motion-ataque", 0.0, 0.0, "G4")
     jobs["motion-vibrato"] = lambda: motion("motion-vibrato", 0.3, 1.0, "D4")
     for f in FINISHES:
-        jobs["finish-" + f] = (lambda f=f: sax_alone("finish-" + f, "alto", 22, finish=f, W=360, H=480))
+        jobs["finish-" + f] = (lambda f=f: sax_alone("finish-" + f, "alto", 34, finish=f, W=360, H=480))
     for note in ("D4", "G4", "A4", "C#5"):
         jobs["hands-" + note] = (lambda note=note: hands("hands-" + note.replace("#", "s"), note))
     for room in ("escenario", "club", "estudio"):

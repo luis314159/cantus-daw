@@ -12,6 +12,7 @@ import geo
 import hand_rig as hr
 import mats
 import sax
+from shade import Mat, lin
 
 hr.RELAX = (0.3, 1.0)
 
@@ -27,20 +28,27 @@ FINGERING = {
 # How each instrument is held: the roll in its own frontal plane (the top toward the
 # player's left), the pitch (the top toward the player), the yaw (the pearls toward the
 # player's right), and where the bell sits from the player's middle.
+# (Photos 21, 22, 26: the alto hangs from the strap in front, a little to the right, its
+# bottom swung toward the right hip. Photos 25, 29, 32: the tenor at the right side, tilted
+# about 35 degrees, the bell by the right thigh. The head bows a little to meet the
+# mouthpiece, which comes up to the lips from below.)
 HOLD = {
-    "alto": dict(roll=-14.0, pitch=3.0, yaw=-16.0, head_pitch=10.0, neck_pitch=6.0, head_yaw=0.0,
-                 chest=(-2.0, 0.0), elbow_l=(34, -26, -8), elbow_r=(-30, -22, -16)),
-    "tenor": dict(roll=-10.0, pitch=-8.0, yaw=-62.0, head_pitch=6.0, neck_pitch=5.0, head_yaw=-6.0,
-                  chest=(-1.0, -4.0), elbow_l=(30, -22, -12), elbow_r=(-34, -30, -22)),
+    "alto": dict(roll=-13.0, pitch=-5.0, yaw=-24.0, head_pitch=14.0, neck_pitch=8.0, head_yaw=-3.0,
+                 chest=(4.0, -6.0), elbow_l=(30, -26, -10), elbow_r=(-34, -24, -14),
+                 weight=1.0, mouth_k=0.27),
+    "tenor": dict(roll=-24.0, pitch=14.0, yaw=-38.0, head_pitch=13.0, neck_pitch=8.0, head_yaw=-8.0,
+                  chest=(5.0, -12.0), elbow_l=(28, -20, -16), elbow_r=(-38, -30, -20),
+                  weight=1.0, mouth_k=0.31),
 }
 
 
-def mouth_rest(fig):
+def mouth_rest(fig, k=0.27):
     m = fig["marks"]
     eyes = (m["eye.L"] + m["eye.R"]) / 2
     chin = m["chin"]
-    # the lips: two fifths of the way from the chin to the eyes, a little forward
-    return chin + (eyes - chin) * 0.27 + np.array([0, 0, 0.6])
+    # the lips: about a quarter to a third of the way from the chin to the eyes, a little
+    # forward (the man's face is longer: his lips sit higher on that line)
+    return chin + (eyes - chin) * k + np.array([0, 0, 0.6])
 
 
 def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, sway=0.0,
@@ -55,16 +63,28 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     pose.root = np.array([0.0, -fig["sole"], 0.0])
     # the body: a slight lean back from the hips (the weight of the horn), the chest's breath
     lean, turn = H["chest"]
-    pose.L[F.HIPS] = geo.rot((0, 1, 0), yaw_body)
-    pose.L[F.SPINE] = geo.rot((1, 0, 0), lean + sway * 1.5) @ geo.rot((0, 1, 0), turn * 0.5)
-    pose.L[F.CHEST] = geo.rot((1, 0, 0), -1.5 * breath) @ geo.rot((0, 1, 0), turn * 0.5)
+    # the weight on the right leg: the hips shift over it and drop on the other side, the
+    # left knee eases; the spine answers so the head stays over the feet (contrapposto)
+    w = H.get("weight", 1.0)
+    hip_roll = 4.0 * w
+    pose.root = pose.root + np.array([-2.6 * w, -0.6 * w, 0.0])
+    pose.L[F.HIPS] = geo.rot((0, 1, 0), yaw_body) @ geo.rot((0, 0, 1), -hip_roll)
+    for s, sg in ((0, 1), (1, -1)):
+        bend = 9.0 * w if s == 0 else 0.0
+        pose.L[F.side(s) + F.THIGH] = geo.rot((0, 0, 1), hip_roll) @ geo.rot((1, 0, 0), -bend)
+        pose.L[F.side(s) + F.SHIN] = geo.rot((1, 0, 0), bend * 1.7)
+        pose.L[F.side(s) + F.FOOT] = geo.rot((1, 0, 0), -bend * 0.7)
+    # the torso leans into the horn and turns toward it
+    pose.L[F.SPINE] = (geo.rot((0, 0, 1), hip_roll * 1.3) @ geo.rot((1, 0, 0), lean + sway * 1.5)
+                       @ geo.rot((0, 1, 0), turn * 0.5))
+    pose.L[F.CHEST] = geo.rot((1, 0, 0), -1.5 * breath + lean * 0.4) @ geo.rot((0, 1, 0), turn * 0.5)
     pose.L[F.NECK] = geo.rot((1, 0, 0), H["neck_pitch"])
     pose.L[F.HEAD] = geo.rot((1, 0, 0), H["head_pitch"]) @ geo.rot((0, 1, 0), H["head_yaw"])
     for s, sg in ((0, 1), (1, -1)):
         # the shoulders rise a little with the breath
         pose.L[F.side(s) + F.CLAV] = geo.rot((0, 0, 1), sg * 2.0 * breath)
     G, Hh = pose.fk()
-    mouth = Hh[F.HEAD] + G[F.HEAD] @ (mouth_rest(fig) - fig["bones"][F.HEAD][1])
+    mouth = Hh[F.HEAD] + G[F.HEAD] @ (mouth_rest(fig, H.get("mouth_k", 0.27)) - fig["bones"][F.HEAD][1])
     face_fwd = G[F.HEAD] @ np.array([0, 0, 1.0])
 
     pressed = tuple(k for k in FINGERING[note] if k != "oct")
@@ -125,6 +145,26 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     G, Hh = pose.fk()
     P = F.skin(fig, G, Hh)
     off = np.asarray(offset, float)
+    scene.mat("strap", Mat("cloth", albedo=lin((16, 16, 18)), rough=0.8, f0=0.03, sheen=0.3,
+                           sheen_col=lin((70, 70, 76))))
+    ring = W(sp["strap"])
+    hook = ring + Wd(np.array([0, 1.6, -0.6]))
+    m = geo.sweep([ring, hook], 0.18, n=8, cap0=True, cap1=True)
+    scene.add(m[0], m[1], "nickel", normals=m[2])
+    nb = Hh[F.NECK]
+    Gc = G[F.CHEST]
+    # where the strap lies on the collar: each side of the neck's base, then behind it
+    sides = [nb + Gc @ np.array([sg * 5.6, -1.0, 1.2]) for sg in (1, -1)]
+    back = nb + Gc @ np.array([0.0, 1.8, -5.2])
+    pad = hook + Wd(np.array([0, 5.0, 0]))
+    for sd in sides:
+        path = geo.bezier([hook, pad, (pad + sd) / 2 + Gc @ np.array([0, 0, 2.0]), sd], 24)
+        m = geo.sweep(path, 0.55, n=10, squash=0.25, up=Gc @ np.array([0, 0, 1.0]))
+        scene.add(m[0], m[1], "strap", normals=m[2])
+    arc = geo.bezier([sides[0], nb + Gc @ np.array([6.4, 0.6, -4.2]), back,
+                      nb + Gc @ np.array([-6.4, 0.6, -4.2]), sides[1]], 30)
+    m = geo.sweep(arc, 1.1, n=12, squash=0.2, up=Gc @ np.array([0, 1.0, 0]))
+    scene.add(m[0], m[1], "strap", normals=m[2])
     mm = F.materials(scene, who, prefix=who + "_")
     for pos, tr, name, uv, col in F.mesh_parts(fig, P, mm):
         scene.add(pos + off, tr, name, uv=uv, col=col)
@@ -134,9 +174,9 @@ def build(scene, who="woman", inst="alto", note="G4", finish="oro", breath=0.0, 
     # move the instrument by the same offset (added above at t): shift its parts
     if np.any(off):
         for p in scene.parts[n0:]:
-            if p["mat"] in ("brass", "nickel", "rubber", "reed", "cork", "pad", "pearl"):
+            if p["mat"] in ("brass", "nickel", "rubber", "reed", "cork", "pad", "pearl", "strap"):
                 p["pos"] = p["pos"] + off
-    pts = dict(mouth=mouth + off, bell=W(sp["bell"]) + off, top=W(sp["top"]) + off,
+    pts = dict(mouth=mouth + off, bell=W(sp["bell"]) + off, bell_dir=Wd(sp["bell_dir"]), top=W(sp["top"]) + off,
                bow=W(sp["bow"]) + off, head=Hh[F.HEAD] + off, hips=Hh[F.HIPS] + off,
                height=P[:, 1].max(), hands=hands, R=R, t=t + off)
     return pts
