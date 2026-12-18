@@ -1,0 +1,247 @@
+"""Round 51 design: a scene of meshes and its render (raster, shadow, occlusion, light,
+reflection in the floor, bloom, depth of field, tone). Units are centimetres, y up.
+"""
+import time
+
+import numpy as np
+
+import rast
+import shade as sh
+
+
+class Scene:
+    def __init__(self):
+        self.parts = []
+        self.mats = {}
+
+    def mat(self, name, m):
+        self.mats[name] = m
+        return name
+
+    def add(self, pos, tris, mat, normals=None, uv=None, col=None, mirror=True, smooth=True):
+        pos = np.asarray(pos, float)
+        tris = np.asarray(tris, np.int64)
+        if len(tris) == 0:
+            return
+        if not smooth:
+            # flat facets: split vertices
+            pos = pos[tris].reshape(-1, 3)
+            if uv is not None:
+                uv = np.asarray(uv)[tris].reshape(-1, 2)
+            if col is not None:
+                col = np.asarray(col)[tris].reshape(-1, 3)
+            tris = np.arange(len(pos)).reshape(-1, 3)
+            normals = None
+        if normals is None:
+            normals = rast.vnormals(pos, tris)
+        self.parts.append(dict(pos=pos, tris=tris, n=np.asarray(normals, float), mat=mat,
+                               uv=None if uv is None else np.asarray(uv, float),
+                               col=None if col is None else np.asarray(col, float),
+                               mirror=mirror))
+
+    def merged(self, only_mirror=False, mirror_y=None):
+        P, T, N, UV, C, M = [], [], [], [], [], []
+        names = list(self.mats.keys())
+        off = 0
+        for p in self.parts:
+            if only_mirror and not p["mirror"]:
+                continue
+            pos, tris, n = p["pos"], p["tris"], p["n"]
+            if mirror_y is not None:
+                pos = pos.copy()
+                pos[:, 1] = 2 * mirror_y - pos[:, 1]
+                n = n.copy()
+                n[:, 1] = -n[:, 1]
+                tris = tris[:, ::-1]
+            P.append(pos)
+            T.append(tris + off)
+            N.append(n)
+            UV.append(p["uv"] if p["uv"] is not None else np.zeros((len(pos), 2)))
+            C.append(p["col"] if p["col"] is not None else np.ones((len(pos), 3)))
+            M.append(np.full(len(tris), names.index(p["mat"])))
+            off += len(pos)
+        return (np.concatenate(P), np.concatenate(T), np.concatenate(N), np.concatenate(UV),
+                np.concatenate(C), np.concatenate(M), names)
+
+
+def sample_tex(tex, uv):
+    h, w = tex.shape[:2]
+    u = np.clip(uv[:, 0] % 1.0, 0, 1) * (w - 1)
+    v = np.clip(1 - (uv[:, 1] % 1.0), 0, 1) * (h - 1)
+    x0 = np.floor(u).astype(int)
+    y0 = np.floor(v).astype(int)
+    x1 = np.minimum(x0 + 1, w - 1)
+    y1 = np.minimum(y0 + 1, h - 1)
+    fx = (u - x0)
+    fy = (v - y0)
+    if tex.ndim == 3:
+        fx, fy = fx[:, None], fy[:, None]
+    return (tex[y0, x0] * (1 - fx) * (1 - fy) + tex[y0, x1] * fx * (1 - fy)
+            + tex[y1, x0] * (1 - fx) * fy + tex[y1, x1] * fx * fy)
+
+
+def _gbuffer(scene_arrays, cam, W, H, mats_obj, persp=True):
+    P, T, N, UV, C, M, names = scene_arrays
+    sx, sy, sz = cam.project(P, W, H)
+    alpha_mats = [i for i, n in enumerate(names) if mats_obj[n].alpha_tex is not None]
+    alpha_fn = None
+    if alpha_mats:
+        def alpha_fn(tt, b1, b2):
+            keep = np.ones(len(tt), bool)
+            mm = M[tt]
+            for i in alpha_mats:
+                s = mm == i
+                if not s.any():
+                    continue
+                v = T[tt[s]]
+                uv = (UV[v[:, 0]] * (1 - b1[s] - b2[s])[:, None] + UV[v[:, 1]] * b1[s][:, None]
+                      + UV[v[:, 2]] * b2[s][:, None])
+                a = sample_tex(mats_obj[names[i]].alpha_tex, uv)
+                keep[s] = a > 0.5
+            return keep
+    depth, tri, b1, b2 = rast.raster(sx, sy, sz, T, W, H, persp=persp, alpha=alpha_fn)
+    return depth, tri, b1, b2
+
+
+def shadow_map(arrays, light, center, half, res=2048):
+    P, T = arrays[0], arrays[1]
+    oc = rast.Ortho(np.asarray(center) + light.key_dir * 600.0, center, half)
+    sx, sy, sz = oc.project(P, res, res)
+    depth, _, _, _ = rast.raster(sx, sy, sz, T, res, res, persp=False)
+    return oc, depth
+
+
+def shadow_lookup(oc, smap, Pw, res, bias=0.6, soft=1.5):
+    sx, sy, sz = oc.project(Pw, res, res)
+    lit = np.zeros(len(Pw))
+    taps = [(-1, -1), (0, -1), (1, -1), (-1, 0), (0, 0), (1, 0), (-1, 1), (0, 1), (1, 1),
+            (-2, 0), (2, 0), (0, -2), (0, 2)]
+    for dx, dy in taps:
+        x = np.clip((sx + dx * soft).astype(int), 0, res - 1)
+        y = np.clip((sy + dy * soft).astype(int), 0, res - 1)
+        lit += (sz - bias <= smap[y, x]).astype(float)
+    return lit / len(taps)
+
+
+def ssao(depth, cam, H, radius=6.0, k=12, strength=1.0):
+    """Ambient occlusion from the view depth (a cheap screen-space estimate)."""
+    Hh, Ww = depth.shape
+    focal = Hh / (2.0 * np.tan(np.radians(cam.fov) * 0.5))
+    z = np.where(np.isfinite(depth), depth, 1e6)
+    rng = np.random.default_rng(7)
+    occ = np.zeros_like(z)
+    ys, xs = np.mgrid[0:Hh, 0:Ww]
+    rpx = np.clip(radius * focal / z, 1.5, 60.0)
+    for i in range(k):
+        a = 2 * np.pi * (i + rng.random()) / k
+        rr = (0.3 + 0.7 * ((i * 7) % k) / k)
+        dx = (np.cos(a) * rr * rpx).astype(int)
+        dy = (np.sin(a) * rr * rpx).astype(int)
+        sx_ = np.clip(xs + dx, 0, Ww - 1)
+        sy_ = np.clip(ys + dy, 0, Hh - 1)
+        zs = z[sy_, sx_]
+        dz = z - zs
+        occ += ((dz > 0.4) & (dz < radius * 2.5)).astype(float) * np.clip(1 - dz / (radius * 3), 0, 1)
+    ao = 1 - strength * occ / k
+    return np.clip(ao, 0.25, 1.0)
+
+
+def shade_pass(arrays, tri, b1, b2, cam, W, H, scene, light, shadow=None, ao_img=None):
+    P, T, N, UV, C, M, names = arrays
+    m = tri >= 0
+    t = tri[m]
+    v = T[t]
+    w1 = b1[m][:, None]
+    w2 = b2[m][:, None]
+    w0 = 1 - w1 - w2
+    Pw = P[v[:, 0]] * w0 + P[v[:, 1]] * w1 + P[v[:, 2]] * w2
+    Nw = sh.nrm(N[v[:, 0]] * w0 + N[v[:, 1]] * w1 + N[v[:, 2]] * w2)
+    Vw = sh.nrm(cam.eye[None, :] - Pw)
+    flip = (Nw * Vw).sum(-1) < 0
+    Nw[flip] = -Nw[flip]
+    UVw = UV[v[:, 0]] * w0 + UV[v[:, 1]] * w1 + UV[v[:, 2]] * w2
+    Cw = C[v[:, 0]] * w0 + C[v[:, 1]] * w1 + C[v[:, 2]] * w2
+    mm = M[t]
+    lit = np.ones(len(t)) if shadow is None else shadow(Pw)
+    ao = np.ones(len(t)) if ao_img is None else ao_img[m]
+    out = np.zeros((len(t), 3))
+    for i, name in enumerate(names):
+        s = mm == i
+        if not s.any():
+            continue
+        mat = scene.mats[name]
+        alb = None
+        if mat.tex is not None:
+            alb = sample_tex(mat.tex, UVw[s]) * Cw[s]
+        elif (Cw[s] != 1).any():
+            alb = mat.albedo[None, :] * Cw[s]
+        out[s] = sh.shade(Pw[s], Nw[s], Vw[s], mat, light, lit[s], ao[s], albedo=alb)
+    img = np.zeros((H, W, 3))
+    img[m] = out
+    return img, m, Pw, mm
+
+
+def render(scene, cam, W, H, light, ss=2, shadow_center=(0, 80, 0), shadow_half=120.0,
+           ao=True, ao_radius=5.0, bg=None, floor=None, bloom=0.35, dof=None, vignette=0.35,
+           exposure=1.0, verbose=True, grade=None):
+    """The picture as sRGB uint8 (H,W,3). `floor`: (y, reflectivity, blur px) to mirror the
+    scene in a glossy floor. `dof`: (focus depth cm, strength) for a soft background.
+    `bg`: a function (rays (H,W,3)) -> linear colour, or a colour."""
+    t0 = time.time()
+    Ws, Hs = W * ss, H * ss
+    arrays = scene.merged()
+    depth, tri, b1, b2 = _gbuffer(arrays, cam, Ws, Hs, scene.mats)
+    if verbose:
+        print(f"  raster {time.time() - t0:.1f}s, {len(arrays[1])} tris")
+    oc, smap = shadow_map(arrays, light, np.asarray(shadow_center, float), shadow_half)
+
+    def shadow(Pw):
+        return shadow_lookup(oc, smap, Pw, 2048, bias=0.9 * shadow_half / 120.0)
+    ao_img = ssao(depth, cam, Hs, radius=ao_radius * 1.0) if ao else None
+    img, m, Pw, mm = shade_pass(arrays, tri, b1, b2, cam, Ws, Hs, scene, light, shadow, ao_img)
+    if verbose:
+        print(f"  shade {time.time() - t0:.1f}s")
+    if floor is not None:
+        fy, refl, fblur = floor
+        names = arrays[6]
+        is_floor = np.zeros((Hs, Ws), bool)
+        floor_ids = [i for i, n in enumerate(names) if n.startswith("floor")]
+        is_floor[m] = np.isin(mm, floor_ids)
+        marr = scene.merged(only_mirror=True, mirror_y=fy)
+        # keep only what is above the floor (the mirrored copies of things below are dropped)
+        d2, t2, c1, c2 = _gbuffer(marr, cam, Ws, Hs, scene.mats)
+        mimg, mm2, _, _ = shade_pass(marr, t2, c1, c2, cam, Ws, Hs, scene, light, None, None)
+        valid = mm2 & is_floor & (d2 > depth)
+        mimg = sh.blur(mimg * valid[..., None], fblur * ss)
+        wv = sh.blur(valid.astype(float), fblur * ss)[..., None]
+        mimg = mimg / np.maximum(wv, 1e-3) * np.clip(wv * 1.5, 0, 1)
+        img = img + mimg * refl * is_floor[..., None]
+        if verbose:
+            print(f"  mirror {time.time() - t0:.1f}s")
+    if bg is not None:
+        if callable(bg):
+            back = bg(cam.ray(Ws, Hs))
+        else:
+            back = np.broadcast_to(np.array(bg, float), (Hs, Ws, 3))
+        img[~m] = back[~m]
+    if dof is not None:
+        fz, strength = dof
+        zz = np.where(np.isfinite(depth), depth, 5000.0)
+        coc = np.clip(np.abs(zz - fz) / fz * strength, 0, 1)
+        b = sh.blur(img, 6 * ss)
+        img = img * (1 - coc[..., None]) + b * coc[..., None]
+    img = img * exposure
+    if bloom > 0:
+        hi = np.clip(img - 1.0, 0, None)
+        img = img + (sh.blur(hi, 4 * ss) * 0.6 + sh.blur(hi, 16 * ss) * 0.4) * bloom
+    if grade is not None:
+        img = grade(img)
+    img = sh.downsample(img, ss)
+    if vignette > 0:
+        yy, xx = np.mgrid[0:H, 0:W]
+        r = np.hypot((xx - W / 2) / (W / 2), (yy - H / 2) / (H / 2))
+        img = img * (1 - vignette * sh.smooth(0.55, 1.45, r))[..., None]
+    out = sh.to_srgb(sh.aces(img))
+    if verbose:
+        print(f"  done {time.time() - t0:.1f}s")
+    return (out * 255 + 0.5).astype(np.uint8), sh.downsample(depth, ss) if True else None
