@@ -3,7 +3,8 @@ the pitch-synchronous noise split, on matched real notes and on the models (W0's
 the new modal model, `modal_sax.py`), for `docs/winds/analysis.md`.
 
     python -I deep.py refs <out>                  # measure the matched references (cached)
-    python -I deep.py models <out> [--models stk,cyclone,modal:v3]   # render and measure
+    python -I deep.py models <out> [--models stk,cyclone,modal:v3] [--shard i/n]   # render and measure
+    python -I deep.py index <out> --models modal:v9     # a model's index from its caches (after shards)
     python -I deep.py figures <out>               # the PNGs (deep_figs.py)
     python -I deep.py table <out>                 # the ranked differences as text
     python -I deep.py calibrate <out> --from modal:v5 [--to vN]   # the radiation's calibration, partial levels (v6)
@@ -230,13 +231,17 @@ def model_notes(model):
     return out
 
 
-def measure_models(out, models, log=print):
+def measure_models(out, models, log=print, shard=None):
+    """Render and measure; `shard` = (i, n) does every n-th note from the i-th (several
+    processes at once; `index` then writes the model's index from the caches)."""
     rows = []
     wav = Path(out) / "renders"
     wav.mkdir(parents=True, exist_ok=True)
     for model in models:
         fn = renderer(model)
-        for g, midi, dyn in model_notes(model):
+        for j, (g, midi, dyn) in enumerate(model_notes(model)):
+            if shard and j % shard[1] != shard[0]:
+                continue
             tag = f"{model.replace(':', '-')}-{g}-{midi}-{dyn}"
             p = wav / f"{tag}.wav"
 
@@ -256,9 +261,24 @@ def measure_models(out, models, log=print):
                          "art": "model-vib" if model.endswith("+vib") else "model",
                          "key": "model-" + tag, "ok": "error" not in m, "wav": str(p)})
             log(f"  {tag}: {'ok' if 'error' not in m else m['error']}")
-    for model in models:     # one index per model: several models can be measured at once
-        p = Path(out) / f"models-{model.replace(':', '-')}.json"
-        p.write_text(json.dumps([r for r in rows if r["set"] == model], indent=1), encoding="utf-8")
+    if not shard:
+        for model in models:     # one index per model: several models can be measured at once
+            write_index(out, model)
+    return rows
+
+
+def write_index(out, model):
+    """models-<model>.json from the caches of every note the model plays."""
+    rows = []
+    for g, midi, dyn in model_notes(model):
+        tag = f"{model.replace(':', '-')}-{g}-{midi}-{dyn}"
+        c = Path(out) / "cache" / f"model-{tag}.json"
+        if c.exists():
+            m = json.loads(c.read_text(encoding="utf-8"))
+            rows.append({"group": g, "midi": midi, "set": model, "dyn": dyn,
+                         "art": "model-vib" if model.endswith("+vib") else "model",
+                         "key": "model-" + tag, "ok": "error" not in m, "wav": str(Path(out) / "renders" / f"{tag}.wav")})
+    (Path(out) / f"models-{model.replace(':', '-')}.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
     return rows
 
 
@@ -486,7 +506,15 @@ def main(argv):
         models = ("stk", "cyclone")
         if "--models" in argv:
             models = tuple(argv[argv.index("--models") + 1].split(","))
-        measure_models(out, models)
+        sh = None
+        if "--shard" in argv:
+            i, n = argv[argv.index("--shard") + 1].split("/")
+            sh = (int(i), int(n))
+        measure_models(out, models, shard=sh)
+        return 0
+    if argv and argv[0] == "index":
+        for m in argv[argv.index("--models") + 1].split(","):
+            print(m, len(write_index(out, m)), "notes")
         return 0
     if argv and argv[0] == "audit":
         audit(out)
