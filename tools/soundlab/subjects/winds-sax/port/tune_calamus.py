@@ -161,12 +161,60 @@ def tune_one(rend, work, source, inst, midi, dyn):
     return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=None if c is None else float(c), ok=False, seeds=0)
 
 
+def repair_one(rend, work, source, inst, midi, dyn, entries):
+    """A dynamic of a note that holds at no breath of its own: the breath of the nearest dynamic
+    of the same note that does (its pressure and its scale; this dynamic's radiation, tilt and
+    level), tried in order of distance, kept when it passes the same checks (`borrowed`). A
+    note played a little louder in colour than its dynamic, on its pitch, beats one on the
+    wrong pitch; the reference has no such case because it re-renders until it holds."""
+    f = 440.0 * 2 ** ((midi - 69) / 12)
+    g_this = m.params(m.LATEST)["gamma"][dyn]
+    i = DYNS.index(dyn)
+    out = str(work / f"r-{source}-{inst}-{midi}-{dyn}.wav")
+    others = sorted((d for d in DYNS if d != dyn), key=lambda d: (abs(DYNS.index(d) - i), -DYNS.index(d)))
+    # this note's other dynamics first; then the neighbour notes' breath at each dynamic (this
+    # note's own modes, its scale searched again from the stored start)
+    cands = [(midi, d) for d in others] + [(k, d) for k in (midi - 1, midi + 1) for d in [dyn] + others]
+    for k, d in cands:
+        e = entries.get(f"{source}/{inst}/{k}/{d}")
+        if not e or not e["ok"] or e.get("borrowed"):
+            continue
+        gs = m.params(m.LATEST)["gamma"][d] * e["gs"] / g_this
+        own = entries[f"{source}/{inst}/{midi}/{dyn}"]
+        sc = e["scale"] if k == midi else own["scale"]
+
+        def run(sc, held, seed=midi):
+            return rend(f"{inst} {midi} {dyn} {held} {out} source={source} scale={float(sc)!r} "
+                        f"gamma={float(g_this * gs)!r} level=0.0 seed={seed}")
+        y = run(sc, HELD)
+        for _ in range(4):
+            c = cents_of(y, f)
+            if c is None or abs(c) < 0.5:
+                break
+            sc = sc / 2 ** (c / 1200)
+            y = run(sc, HELD)
+        c, h, f1 = baselines.judge_note(y, f)
+        ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
+        ok = ok and octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)[0]
+        if not ok:
+            continue
+        n = sum(bool(octave.sounds_throughout(run(sc, ROBUST_HELD, s), m.SR, f, m.PRE + ROBUST_HELD)[0])
+                for s in ROBUST_SEEDS)
+        if n == len(ROBUST_SEEDS):
+            lv = TARGET_LUFS[dyn] - loudness.lufs(y, m.SR)
+            return dict(scale=float(sc), gs=float(gs), level=float(lv), cents=float(c), ok=True,
+                        seeds=n, borrowed=d if k == midi else f"{k}/{d}")
+    return None
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("work")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--source", default="unsw,fallback")
     ap.add_argument("--only", default=None, help="inst:midi[,inst:midi...] for a trial")
+    ap.add_argument("--repair", action="store_true",
+                    help="only the failed entries of <work>/tuning.json, from a neighbour dynamic's breath")
     a = ap.parse_args(argv)
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
@@ -174,7 +222,10 @@ def main(argv):
     prev = json.loads(out_json.read_text(encoding="utf-8")) if out_json.exists() else {"entries": {}}
     entries = prev["entries"]
     jobs = []
-    for source in a.source.split(","):
+    if a.repair:
+        jobs = [tuple(k.split("/")) for k, r in entries.items() if not r["ok"] and r.get("seeds", 0) == 0]
+        jobs = [(s_, i_, int(m_), d_) for s_, i_, m_, d_ in jobs if s_ in a.source.split(",")]
+    for source in ([] if a.repair else a.source.split(",")):
         for inst in ("alto", "tenor"):
             lo, hi = RANGE[inst]
             for midi in range(lo, hi + 1):
@@ -187,6 +238,12 @@ def main(argv):
 
     def go(i_job):
         i, (source, inst, midi, dyn) = i_job
+        if a.repair:
+            r = repair_one(rends[i % len(rends)], work, source, inst, midi, dyn, entries)
+            r = r or entries[f"{source}/{inst}/{midi}/{dyn}"]
+            print(f"repair {source} {inst} {midi} {dyn}: {'from ' + r['borrowed'] if r.get('borrowed') else 'none holds'}",
+                  flush=True)
+            return (source, inst, midi, dyn), r
         r = tune_one(rends[i % len(rends)], work, source, inst, midi, dyn)
         print(f"{source} {inst} {midi} {dyn}: scale {r['scale']:.6f} gs {r['gs']} level {r['level']:+.1f} "
               f"cents {r['cents']} seeds {r['seeds']}/{len(ROBUST_SEEDS)} {'ok' if r['ok'] else 'FAILED'} "
