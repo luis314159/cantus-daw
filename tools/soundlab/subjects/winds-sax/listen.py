@@ -32,7 +32,6 @@ PAIRS = [
     ("03-alto-DoS4-pp", "alto", 61, "pp", "tinysol-alto", "nonvib"),
     ("04-alto-LaB3-ff", "alto", 56, "ff", "iowa-alto-1997", "nonvib"),
     ("05-tenor-RE3-f", "tenor", 50, "f", "vcsl-tenor-brett", "nonvib"),
-    ("06-tenor-SOL3-mf", "tenor", 55, "mf", "vcsl-tenor-brett", "nonvib"),
     # the player's vibrato (Iowa, anechoic) against the model's jaw vibrato (render(vib=True));
     # STK's is left plain: its vibrato is a sine on the pitch only, which is what is compared
     ("07-alto-LaB4-ff-vibrato", "alto", 68, "ff", "iowa-alto-1997", "vib"),
