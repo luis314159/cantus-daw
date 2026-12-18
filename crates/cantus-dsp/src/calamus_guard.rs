@@ -1,0 +1,169 @@
+//! The register guard: what a player does when the reed jumps to the octave. The reference
+//! re-renders a note at another breath until it holds its octave (`modal_sax.render`'s search
+//! with `octave_check`); an instrument cannot, and its noises are seeded anew on every note,
+//! so a low note at a loud dynamic can catch the bore's second mode on one note in several
+//! (round 51: alto 56 ff on six seeds of eight at 8 s). The guard listens to the mouthpiece's
+//! pressure at the note's frequency and at its octave; when the fundamental has fallen
+//! `DROP_DB` under the octave for `HOLD_S`, it eases the breath by `DIP` for a moment — the
+//! player's lip and air letting the upper regime go — and lets it back.
+//!
+//! It only listens until it acts: a note that never jumps renders the same bits as without it
+//! (the multiply is skipped while the dip is 1).
+
+use crate::math;
+
+/// The octave over the fundamental, dB, held this long, before the guard acts.
+pub const DROP_DB: f64 = 12.0;
+pub const HOLD_S: f64 = 0.03;
+/// Not in the first moments of a note (its attack sorts itself out).
+pub const SETTLE_S: f64 = 0.12;
+/// The breath's dip: depth, fall, hold and return (s), and the rest before another.
+pub const DIP: f64 = 0.8;
+pub const FALL_S: f64 = 0.004;
+pub const HOLD_DIP_S: f64 = 0.03;
+pub const RISE_S: f64 = 0.03;
+pub const REST_S: f64 = 0.2;
+
+/// A band-pass (RBJ, constant 0 dB peak), f64.
+#[derive(Clone, Debug, Default)]
+struct Band {
+    b0: f64,
+    b2: f64,
+    a1: f64,
+    a2: f64,
+    x1: f64,
+    x2: f64,
+    y1: f64,
+    y2: f64,
+}
+
+impl Band {
+    fn set(&mut self, f: f64, q: f64, sr: f64) {
+        let w = 2.0 * std::f64::consts::PI * (f / sr).min(0.45);
+        let (s, c) = (math::sin(w), math::cos(w));
+        let alpha = s / (2.0 * q);
+        let a0 = 1.0 + alpha;
+        self.b0 = alpha / a0;
+        self.b2 = -alpha / a0;
+        self.a1 = -2.0 * c / a0;
+        self.a2 = (1.0 - alpha) / a0;
+    }
+
+    fn clear(&mut self) {
+        (self.x1, self.x2, self.y1, self.y2) = (0.0, 0.0, 0.0, 0.0);
+    }
+
+    #[inline]
+    fn run(&mut self, x: f64) -> f64 {
+        let y = self.b0 * x + self.b2 * self.x2 - self.a1 * self.y1 - self.a2 * self.y2;
+        (self.x2, self.x1, self.y2, self.y1) = (self.x1, x, self.y1, y);
+        y
+    }
+}
+
+/// The guard of one voice, run at the output rate (48 kHz) on the mouthpiece's pressure.
+#[derive(Clone, Debug, Default)]
+pub struct Guard {
+    sr: f64,
+    f: f64,
+    b1: Band,
+    b2: Band,
+    e1: f64,
+    e2: f64,
+    a: f64,
+    /// Seconds since the note began, the condition's run, the dip's clock (< 0: none).
+    t: f64,
+    run: f64,
+    dip_t: f64,
+    rest: f64,
+    /// How many times it acted on this note (telemetry and tests).
+    pub acted: u32,
+}
+
+impl Guard {
+    pub fn new(sr: f64) -> Guard {
+        Guard {
+            sr,
+            a: 1.0 - math::exp(-1.0 / (0.02 * sr)),
+            dip_t: -1.0,
+            ..Guard::default()
+        }
+    }
+
+    /// A new note at `f` Hz.
+    pub fn start(&mut self, f: f64) {
+        self.f = 0.0;
+        self.tune(f);
+        self.b1.clear();
+        self.b2.clear();
+        (self.e1, self.e2, self.t, self.run, self.rest) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        self.dip_t = -1.0;
+        self.acted = 0;
+    }
+
+    /// The note's sounding frequency moved (the bend, the tuning): the bands follow when it
+    /// moved by more than half a percent.
+    pub fn tune(&mut self, f: f64) {
+        if self.f > 0.0 && (f / self.f - 1.0).abs() < 0.005 {
+            return;
+        }
+        self.f = f;
+        self.b1.set(f, 6.0, self.sr);
+        self.b2.set(2.0 * f, 6.0, self.sr);
+    }
+
+    /// Listen to output samples of the mouthpiece's pressure (any chunk of a tick).
+    #[inline]
+    pub fn listen(&mut self, p: &[f32]) {
+        for &x in p {
+            let x = x as f64;
+            let (u, v) = (self.b1.run(x), self.b2.run(x));
+            self.e1 += self.a * (u * u - self.e1);
+            self.e2 += self.a * (v * v - self.e2);
+        }
+    }
+
+    /// A tick of `dt` seconds is over: the dip moves on, and the guard decides (only here,
+    /// so the decision does not depend on how a host cuts its blocks).
+    pub fn end_tick(&mut self, dt: f64, releasing: bool) {
+        self.t += dt;
+        self.rest = (self.rest - dt).max(0.0);
+        if self.dip_t >= 0.0 {
+            self.dip_t += dt;
+            if self.dip_t >= FALL_S + HOLD_DIP_S + RISE_S {
+                self.dip_t = -1.0;
+                self.rest = REST_S;
+            }
+            return;
+        }
+        if releasing || self.t < SETTLE_S || self.rest > 0.0 {
+            self.run = 0.0;
+            return;
+        }
+        let jumped = self.e2 > 1e-14 && self.e1 * math::powf(10.0, DROP_DB / 10.0) < self.e2;
+        self.run = if jumped { self.run + dt } else { 0.0 };
+        if self.run >= HOLD_S {
+            self.dip_t = 0.0;
+            self.run = 0.0;
+            self.acted += 1;
+        }
+    }
+
+    /// The breath's factor at `s` seconds into the current tick (`s` ≥ 0), or `None` when the
+    /// guard is not acting (the breath untouched, to the bit).
+    #[inline]
+    pub fn dip(&self, s: f64) -> Option<f64> {
+        if self.dip_t < 0.0 {
+            return None;
+        }
+        let t = self.dip_t + s;
+        let d = 1.0 - DIP;
+        Some(if t < FALL_S {
+            1.0 - d * t / FALL_S
+        } else if t < FALL_S + HOLD_DIP_S {
+            DIP
+        } else {
+            DIP + d * ((t - FALL_S - HOLD_DIP_S) / RISE_S).min(1.0)
+        })
+    }
+}

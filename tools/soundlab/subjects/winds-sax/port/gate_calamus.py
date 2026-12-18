@@ -36,6 +36,7 @@ from tune_calamus import Renderer  # noqa: E402
 LADDER = {"alto": [56, 61, 66, 68, 73, 78], "tenor": [46, 50, 55, 60, 65, 70]}
 REFERENCE_FAILS = {("alto", 73, "pp"), ("tenor", 70, "pp")}
 HELD = 3.0
+SEEDS = []
 ANALYSIS = Path("F:/projects/winds-analysis")
 LISTEN = [  # folder, inst, midi, dyn, vibrato
     ("01-alto-LaB4-ff", "alto", 68, "ff", False),
@@ -47,6 +48,19 @@ LISTEN = [  # folder, inst, midi, dyn, vibrato
 ]
 
 
+TABLE = {}
+
+
+def over(inst, midi, dyn, source="unsw"):
+    """With `--table <tuning.json>`, the entry as the example's override (the same numbers the
+    shipped table holds, without rebuilding the example); else nothing."""
+    e = TABLE.get(f"{source}/{inst}/{midi}/{dyn}")
+    if not e:
+        return ""
+    g = m.params(m.LATEST)["gamma"][dyn] * e["gs"]
+    return f" scale={e['scale']!r} gamma={g!r} level={e['level']!r}"
+
+
 def ladder(rend, work):
     rows, fails = [], []
     for inst, notes in LADDER.items():
@@ -54,15 +68,20 @@ def ladder(rend, work):
             f = 440.0 * 2 ** ((midi - 69) / 12)
             for dyn in ("pp", "p", "mf", "f", "ff"):
                 out = work / f"g8-{inst}-{midi}-{dyn}.wav"
-                y = rend(f"{inst} {midi} {dyn} {HELD} {out} seed={midi}")
-                c, h, f1 = baselines.judge_note(y, f)
-                thr, f_heard, _ = octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)
-                ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0 and thr
+                ok = True
+                for seed in (SEEDS or [midi]):
+                    y = rend(f"{inst} {midi} {dyn} {HELD} {out} seed={seed}" + over(inst, midi, dyn))
+                    c, h, f1 = baselines.judge_note(y, f)
+                    thr, f_heard, _ = octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)
+                    ok = ok and c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0 and thr
+                    if not ok:
+                        break
                 core = dyn in ("pp", "mf", "ff")
                 rows.append((inst, midi, dyn, core, ok, c, f_heard))
                 if not ok:
                     fails.append((inst, midi, dyn, core))
-    lines = ["G8, the ladder (Rust voice, shipped tuning; * = one of the 36 core notes)"]
+    lines = [f"G8, the ladder (Rust voice, shipped tuning; {HELD:.0f} s held, seeds {SEEDS or 'the key'}; "
+             "* = one of the 36 core notes)"]
     for inst, midi, dyn, core, ok, c, fh in rows:
         cs = "  --  " if c is None else f"{c:+6.2f}"
         mark = "*" if core else " "
@@ -86,7 +105,7 @@ def listening(rend, work, escucha):
         held = pairs[folder]["held_s"]
         out = work / f"listen-{folder}.wav"
         extra = f" vib={m.VIB['vib_cents']} rate={m.VIB['vib_rate']}" if vib else ""
-        y = rend(f"{inst} {midi} {dyn} {held} {out} seed=0{extra}")
+        y = rend(f"{inst} {midi} {dyn} {held} {out} seed=0{extra}" + over(inst, midi, dyn))
         z, lufs, note = match(y)
         audio.write(escucha / f"{folder}.wav", z, m.SR, subtype="PCM_24")
         if folder in by_name:
@@ -131,7 +150,14 @@ def main(argv):
     ap.add_argument("work")
     ap.add_argument("--escucha", default=str(ANALYSIS / "escucha-rust"))
     ap.add_argument("--skip-ladder", action="store_true")
+    ap.add_argument("--table", default=None, help="tuning.json: its entries as overrides")
+    ap.add_argument("--seeds", type=int, default=1, help="the ladder at this many seeds (8 s held)")
     a = ap.parse_args(argv)
+    if a.table:
+        TABLE.update(json.loads(Path(a.table).read_text(encoding="utf-8"))["entries"])
+    global HELD, SEEDS
+    if a.seeds > 1:
+        HELD, SEEDS = 8.0, list(range(a.seeds))
     work = Path(a.work)
     work.mkdir(parents=True, exist_ok=True)
     rend = Renderer()

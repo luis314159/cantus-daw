@@ -56,6 +56,8 @@ mod tests_engine;
 mod unit;
 #[path = "calamus_unsw.rs"]
 pub mod unsw;
+#[path = "calamus_guard.rs"]
+pub mod guard;
 #[path = "calamus_voice.rs"]
 pub mod voice;
 

@@ -67,6 +67,19 @@ must reproduce it, measured with the same estimators, and not be re-tuned by ear
     antiphase, off at 0;
   - `dyn.src`, `bend`, `transpose`, `fine`, `seed` and `gain`;
   - `inst` and `model` (1).
+- **The octave is held at every seed.** The reference searches its breath on each render's
+  own noise and re-renders until the note holds its octave. An instrument seeds every note
+  anew, and the first table, tuned on one seed, let alto 56 ff play the octave above on six
+  seeds of eight at 8 s. Two answers:
+  - **The tuner** (`tune_calamus.py`) keeps a breath scale only when the note holds its octave
+    for 8 s on six more seeds. An entry that holds at no breath of its own takes the nearest
+    dynamic's pressure, but keeps its own radiation, tilt and level (`borrowed`).
+  - **A register guard** in the voice (`calamus_guard.rs`) does what a player does when the
+    reed jumps. It listens to the mouthpiece's pressure at the note and at its octave. When
+    the note has fallen 12 dB under the octave for 30 ms, past the attack and before the
+    release, it eases the breath to 0.8 for 30 ms and lets it back. A note that never jumps
+    renders the same bits as without it. It is an engine addition: the reference has none,
+    because it has no need of one.
 - **The voice runs at 48 kHz.** At another session rate Exemplar's windowed-sinc kernel
   resamples it in 16-sample chunks. Its 10 samples (0.2 ms) of decimation latency are not
   reported to the engine.

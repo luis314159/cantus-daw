@@ -4,6 +4,7 @@
 
 use super::bore::{layout, NoteTable, Tables};
 use super::data;
+use super::guard::Guard;
 use super::noise::BandNoise;
 use super::player::{Player, Tick};
 use super::reed::{Decimator, Reed, MAX_MODES};
@@ -183,6 +184,9 @@ pub struct Voice {
     pm: [f32; OUT_TICK],
     zero: [f32; OUT_TICK],
     w_scaled: [f64; MAX_MODES],
+    /// The register guard (`calamus_guard.rs`).
+    pub guard: Guard,
+    f_note: f64,
 }
 
 impl Voice {
@@ -215,6 +219,8 @@ impl Voice {
             pm: [0.0; OUT_TICK],
             zero: [0.0; OUT_TICK],
             w_scaled: [0.0; MAX_MODES],
+            guard: Guard::new(SR),
+            f_note: 440.0,
         }
     }
 
@@ -260,6 +266,8 @@ impl Voice {
         self.k = 0;
         self.prev = Tick::default();
         self.cur = Tick::default();
+        self.f_note = note.data.f;
+        self.guard.start(note.data.f);
     }
 
     /// A controller moved the dynamic while the note sounds: the mouth pressure, the level
@@ -296,12 +304,18 @@ impl Voice {
             let run = (OUT_TICK - self.k).min(out.len() - at);
             let k0 = self.k;
             for j in 0..run {
-                let (g, z, n, t) = self.player.sample(2 * (k0 + j));
-                let a = self.reed.step(g, z, n, t);
-                let (g, z, n, t) = self.player.sample(2 * (k0 + j) + 1);
-                let b = self.reed.step(g, z, n, t);
-                self.pm[j] = self.dec.push2(a, b) as f32;
+                let mut ab = [0.0; 2];
+                for (h, o) in ab.iter_mut().enumerate() {
+                    let i = 2 * (k0 + j) + h;
+                    let (mut g, z, n, t) = self.player.sample(i);
+                    if let Some(d) = self.guard.dip(i as f64 / SR_LOOP) {
+                        g *= d;
+                    }
+                    *o = self.reed.step(g, z, n, t);
+                }
+                self.pm[j] = self.dec.push2(ab[0], ab[1]) as f32;
             }
+            self.guard.listen(&self.pm[..run]);
             let (pm, zero) = (&mut self.pm[..run], &mut self.zero[..run]);
             self.conv.process(pm, zero);
             zero.fill(0.0);
@@ -316,6 +330,10 @@ impl Voice {
             }
             at += run;
             self.k = (k0 + run) % OUT_TICK;
+            if self.k == 0 {
+                let releasing = self.player.released();
+                self.guard.end_tick(OUT_TICK as f64 / SR, releasing);
+            }
             if self.k == 0 && self.finished() {
                 self.active = false;
             }
@@ -327,6 +345,7 @@ impl Voice {
         let t = self.player.tick(&tables.breath);
         let ratio = math::exp2((t.cents + self.ext_cents) / 1200.0);
         self.reed.detune(ratio);
+        self.guard.tune(self.f_note * ratio);
         let ds = data::TILT_LAW * t.rl + self.vib_tilt * t.vib + (self.tilt_now - self.tilt_anchor);
         self.ladder.set(ds);
         self.prev = if self.cur == Tick::default() {

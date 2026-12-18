@@ -24,8 +24,10 @@ pub mod tel {
     pub const FOLDED: usize = 11;
     /// 1 whenever the unit is there (a feed from an engine, not a blank).
     pub const ALIVE: usize = 12;
+    /// How many times the register guard eased the breath on the sounding note.
+    pub const GUARD: usize = 13;
     /// The slots it needs.
-    pub const LEN: usize = 13;
+    pub const LEN: usize = 14;
 }
 
 #[derive(Clone, Debug)]
@@ -332,6 +334,7 @@ impl Calamus {
         t[tel::DYNAMIC] = self.last_dyn as f32;
         t[tel::FOLDED] = if self.folded { 1.0 } else { 0.0 };
         t[tel::ALIVE] = 1.0;
+        t[tel::GUARD] = cur.map_or(0.0, |v| v.guard.acted as f32);
     }
 }
 
