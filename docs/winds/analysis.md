@@ -18,6 +18,13 @@ pitch. The new model's last step (v7) brings the median ratio from STK's 1.32 to
 features over 1.5x from 10 to 3, and on the sets it was not calibrated on, from 11 to 0 (median
 0.98). Measured only: the owner's ear decides (section 6).
 
+**Withdrawn in round 2 (section 7.1).** The v7 figures above counted renders that did not sound
+their note: v6-v7 played alto A-flat 3 and tenor D3 an octave up (415.5 Hz for 207.6, 293.5 for
+146.8), and 4-6 renders per version that the model itself had marked failed (mostly alto 78 and
+tenor 70) were measured as the note. With them left out, every table recomputed: v7 1.00 / 3 over
+1.5 (held out 0.92 / 0), STK 1.24 / 10 (1.22 / 11). The section 5 table keeps the numbers as
+they were first reported; 7.1 has the corrected ones.
+
 
 ## 1. The estimators, and what each was pinned on (MODELLING M1, M3)
 
@@ -135,6 +142,9 @@ feature's ratio, all steps side by side). Median ratio and the number of feature
 | v5 | the dynamic's colour (tilt per dynamic from `deep.py tilt`), the colour following the breath, turbulence -3 dB, shimmer 0.03 dB | 0.99 | 4 | 0.87 / 3 |
 | v6 | the radiation's level per third octave, calibrated on **TinySOL, Weresax, VCSL, SaxTimbre only** | 1.09 | 3 | 0.98 / 0 |
 | v7 | the colour follows only the breath's movement under 8 Hz (v5's 30 Hz added 10-30 Hz level flutter, ratio 1.50) | **1.06** | **3** | **0.98 / 0** |
+
+(Withdrawn, 7.1: these counted the renders that played another note; corrected, v7 reads 1.00 / 3
+and 0.92 / 0 held out.)
 
 The held-out column measures the model only against Iowa and Good-sounds, which v6's
 calibration never saw (the null is still every set's). v5's tilt per dynamic was taken from all
