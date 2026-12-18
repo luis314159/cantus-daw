@@ -228,3 +228,58 @@ fn a_loud_line_keeps_its_headroom() {
         );
     }
 }
+
+/// The cost of one sounding voice (plan §3: 1.5 % of a core at 48 kHz), timed beside a
+/// reference — Arcus's cello, one bowed voice, a shipped modelled instrument — never against
+/// a fixed figure (RELEASING L3): best of five, taking turns, after a warm-up. The absolute
+/// figures are printed for the round's report.
+#[test]
+fn one_voice_costs_no_more_than_twice_a_bowed_cello_s() {
+    fn ns_per_frame(make: &dyn Fn() -> Box<dyn InstrumentUnit>, key: u8) -> f64 {
+        let mut u = make();
+        u.note_on(NoteOn {
+            key,
+            velocity: 0.7,
+            id: 1,
+            channel: 1,
+        });
+        let (mut l, mut r) = (vec![0.0f32; 256], vec![0.0f32; 256]);
+        for _ in 0..40 {
+            u.process(&mut l, &mut r);
+        }
+        let blocks = 375; // two seconds
+        let t = std::time::Instant::now();
+        for _ in 0..blocks {
+            u.process(&mut l, &mut r);
+        }
+        t.elapsed().as_nanos() as f64 / (blocks * 256) as f64
+    }
+    let calamus = || -> Box<dyn InstrumentUnit> {
+        let mut u = Unit::new(SR);
+        u.configure(&calamus(&[]), &[]);
+        Box::new(u)
+    };
+    let arcus = || -> Box<dyn InstrumentUnit> {
+        let mut u = cantus_engine::inst::arcus::Unit::new(SR);
+        let mut s = NativeSpec::new(InstrumentKind::BowedString);
+        s.set("mode", 1.0);
+        u.configure(&s, &[]);
+        Box::new(u)
+    };
+    let (mut c, mut a) = (f64::MAX, f64::MAX);
+    for _ in 0..5 {
+        c = c.min(ns_per_frame(&calamus, 61));
+        a = a.min(ns_per_frame(&arcus, 57));
+    }
+    let frame_ns = 1e9 / SR as f64;
+    println!(
+        "one voice: Calamus {c:.0} ns/frame ({:.2} % of a core at 48 kHz), Arcus's cello {a:.0} ns/frame ({:.2} %), ratio {:.2}",
+        100.0 * c / frame_ns,
+        100.0 * a / frame_ns,
+        c / a
+    );
+    assert!(
+        c <= 2.0 * a,
+        "Calamus {c:.0} ns/frame against Arcus's {a:.0}"
+    );
+}

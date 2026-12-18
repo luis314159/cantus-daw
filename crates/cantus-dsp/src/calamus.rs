@@ -44,6 +44,9 @@ pub mod resample;
 #[path = "calamus_tuning.rs"]
 pub mod tuning;
 #[cfg(test)]
+#[path = "calamus_golden_tests.rs"]
+mod golden_tests;
+#[cfg(test)]
 #[path = "calamus_tests.rs"]
 mod tests;
 #[cfg(test)]
