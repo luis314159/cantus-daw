@@ -248,3 +248,72 @@ fn a_new_note_tongues_the_last_one_shut() {
         "{f:.2} {at_t:.3}"
     );
 }
+
+/// The register guard (round 51): alto A♭3 ff, the note the first table let jump to the
+/// octave on six seeds of eight at 8 s, now holds its octave on every one of eight seeds for
+/// 8 s; and where the guard acts, the render is still the same at every block size.
+#[test]
+fn a_low_loud_note_holds_its_octave_on_every_seed() {
+    let mut acted = Vec::new();
+    for seed in 0..8u32 {
+        let mut c = Calamus::new(48_000.0);
+        c.set(&Settings {
+            seed,
+            ..Settings::default()
+        });
+        let x = render(&mut c, 48_000.0, 56, 112.0 / 127.0, 8.6, 8.6, 512);
+        let mut t = [0.0f32; tel::LEN];
+        c.telemetry(&mut t);
+        acted.push(t[tel::GUARD]);
+        for (a, b) in [(1.0, 3.0), (3.0, 5.5), (5.5, 8.0)] {
+            let seg = &x[(a * 48_000.0) as usize..(b * 48_000.0) as usize];
+            let (f, at_t, at_half) = pitch(seg, 48_000.0, hz(56));
+            assert!(
+                cents(f, hz(56)).abs() < 8.0 && at_t > 0.9 && at_half < 0.8,
+                "seed {seed}, {a}-{b} s: {f:.2} Hz, nacf {at_t:.3} / {at_half:.3} (guard acted {})",
+                t[tel::GUARD]
+            );
+        }
+    }
+    eprintln!("alto 56 ff: the guard acted {acted:?} times on seeds 0-7");
+    // where it acts, the chunking does not matter
+    if let Some(seed) = acted.iter().position(|n| *n > 0.0) {
+        let s = Settings {
+            seed: seed as u32,
+            ..Settings::default()
+        };
+        let mut runs = Vec::new();
+        for block in [1usize, 37, 512] {
+            let mut c = Calamus::new(48_000.0);
+            c.set(&s);
+            runs.push(render(&mut c, 48_000.0, 56, 112.0 / 127.0, 8.6, 8.6, block));
+        }
+        assert!(
+            runs[1] == runs[0] && runs[2] == runs[0],
+            "seed {seed}: the guard's act depends on the block"
+        );
+    }
+}
+
+/// The guard only listens on a note that keeps its octave: it never acts on the ladder's
+/// middle notes.
+#[test]
+fn the_guard_stays_out_of_notes_that_hold() {
+    for (inst, key) in [
+        (Instrument::Alto, 61u8),
+        (Instrument::Alto, 68),
+        (Instrument::Tenor, 55),
+    ] {
+        for v in [32.0f32, 64.0, 112.0] {
+            let mut c = Calamus::new(48_000.0);
+            c.set(&Settings {
+                instrument: inst,
+                ..Settings::default()
+            });
+            let _ = render(&mut c, 48_000.0, key, v / 127.0, 3.0, 3.0, 256);
+            let mut t = [0.0f32; tel::LEN];
+            c.telemetry(&mut t);
+            assert_eq!(t[tel::GUARD], 0.0, "{inst:?} {key} at {v}");
+        }
+    }
+}

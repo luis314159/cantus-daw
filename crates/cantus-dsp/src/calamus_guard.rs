@@ -167,3 +167,57 @@ impl Guard {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sine(f: f64, n: usize, at: usize) -> Vec<f32> {
+        (0..n)
+            .map(|i| {
+                (0.3 * math::sin(2.0 * std::f64::consts::PI * f * (at + i) as f64 / 48_000.0))
+                    as f32
+            })
+            .collect()
+    }
+
+    /// Feed `f` Hz for `secs` seconds a tick at a time; how many times it acted.
+    fn feed(g: &mut Guard, f: f64, secs: f64) -> u32 {
+        let ticks = (secs * 48_000.0 / 16.0) as usize;
+        for k in 0..ticks {
+            g.listen(&sine(f, 16, 16 * k));
+            g.end_tick(16.0 / 48_000.0, false);
+        }
+        g.acted
+    }
+
+    #[test]
+    fn it_never_acts_on_the_note_and_acts_on_its_octave_once_settled() {
+        let mut g = Guard::new(48_000.0);
+        g.start(220.0);
+        assert_eq!(feed(&mut g, 220.0, 3.0), 0, "the note itself");
+        assert!(g.dip(0.0).is_none());
+        let mut g = Guard::new(48_000.0);
+        g.start(220.0);
+        assert_eq!(feed(&mut g, 440.0, 0.1), 0, "not in the attack");
+        assert_eq!(feed(&mut g, 440.0, 0.06), 1, "past the attack, held 30 ms");
+        // the dip: down to DIP and back, then a rest before another
+        assert!(g.dip(0.0).is_some());
+        assert_eq!(feed(&mut g, 440.0, FALL_S + HOLD_DIP_S + RISE_S + 0.001), 1);
+        assert!(g.dip(0.0).is_none());
+        assert_eq!(feed(&mut g, 440.0, REST_S - 0.01), 1, "resting");
+        assert_eq!(feed(&mut g, 440.0, 0.06), 2);
+    }
+
+    #[test]
+    fn the_dip_falls_holds_and_returns() {
+        let mut g = Guard::new(48_000.0);
+        g.start(220.0);
+        feed(&mut g, 440.0, 0.2);
+        let d = |g: &Guard, s: f64| g.dip(s).unwrap();
+        // just after acting: falling from 1 toward DIP
+        assert!(d(&g, 0.0) <= 1.0 && d(&g, 0.0) > DIP);
+        assert!((d(&g, FALL_S + 0.01) - DIP).abs() < 1e-12);
+        assert!((d(&g, FALL_S + HOLD_DIP_S + RISE_S) - 1.0).abs() < 1e-12);
+    }
+}
