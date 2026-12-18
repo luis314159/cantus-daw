@@ -105,13 +105,13 @@ def cached(out, key, fn):
     return m
 
 
-def model_clip(out, model, folder, midi, dyn, group, held, vib):
-    """The model's clip: from the listening folder when it is there (what the owner heard),
-    else rendered and kept under <out>/renders/pc-*.wav."""
+def model_clip(out, model, folder, midi, dyn, group, held, vib, release_s=None):
+    """The model's clip, rendered as `listen.py` renders it (the take's held length and, from
+    v13, its release length) and kept under <out>/renders/pc-*.wav."""
     import modal_sax
     p = Path(out) / "renders" / f"pc-{model}-{folder}.wav"
     if not p.exists():
-        y, info = modal_sax.render(midi, dyn, held, version=model, inst=group, vib=vib)
+        y, info = modal_sax.render(midi, dyn, held, version=model, inst=group, vib=vib, release_s=release_s)
         audio.write(p, (0.5 * y / np.max(np.abs(y)))[:, None], SR)
     return audio.read(p, SR, channels=1)[0][:, 0]
 
@@ -134,10 +134,12 @@ def rank(out, models, folders):
         others = [cached(out, deep.ref_key(r), lambda r=r: readings(ref_clip(r), midi)) for r in (sel or pick(False))]
         t_on, t_end, *_ = deep.windows(ref_clip(r0) / np.max(np.abs(ref_clip(r0))), SR)
         held = max(1.0, t_end - t_on - 0.15)
+        rel = deep.release_s(ref_clip(r0))
+        rel = rel if np.isfinite(rel) else None
         res[folder] = {"real": real, "others": others, "widened": widened, "models": {}}
         for mv in models:
             res[folder]["models"][mv] = cached(out, f"{mv}-{folder}", lambda mv=mv: readings(
-                model_clip(out, mv, folder, midi, dyn, group, held, art == "vib"), midi))
+                model_clip(out, mv, folder, midi, dyn, group, held, art == "vib", rel), midi))
     return res
 
 

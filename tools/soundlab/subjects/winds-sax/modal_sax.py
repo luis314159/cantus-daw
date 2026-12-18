@@ -354,7 +354,7 @@ class Voice:
         self.i_note = int(np.argmin(np.abs(self.w / (2 * np.pi) - self.f)))
         self.f_mode = float(self.w[self.i_note] / (2 * np.pi))
 
-    def voiced(self, h):
+    def voiced(self, h, top=2500.0):
         """The modes with their deviation from the note's harmonic series cut to (1 - h): a
         stand-in for the maker's voicing (neck taper, hole placement, the reed's volume) that
         this body's plain geometry does not have (MODELLING M22: the obligation is to replace it
@@ -363,7 +363,7 @@ class Voice:
         w0 = w[self.i_note]
         for j in range(self.i_note + 1, len(w)):
             tgt = w0 * round(w[j] / w0 * 2) / 2 if self.register > 1 else w0 * round(w[j] / w0)
-            if w[j] / (2 * np.pi) < 2500.0:
+            if w[j] / (2 * np.pi) < top:
                 w[j] = w[j] + h * (tgt - w[j])
         return w
 
@@ -403,7 +403,7 @@ BASE = dict(
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
     tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, law_hi=30.0, eq=False,
-    radiate=True, octave_check=False, tail_s=0.4,
+    radiate=True, octave_check=False, tail_s=0.4, voice_top=2500.0,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
 VERSIONS = {
@@ -448,8 +448,59 @@ VERSIONS = {
     # at its own slope there to -70 dB: it dived from -35 dB to nothing in ~20 ms where every
     # real take falls smoothly past -60 dB (analysis 7.4)
     "v10": dict(release="taper_tail", tail_s=0.6),
+    # v11: the "voicing" (the modes pulled 70 % of the way onto the note's harmonics) only under
+    # the tone-hole lattice's cutoff, as measured: a real tenor's resonances follow 1:2:3 up to
+    # ~760 Hz and turn irregular and 14-23 dB weaker above (UNSW compendium, Chen, Smith & Wolfe
+    # 2009: fc 760 +- 250 Hz tenor, 1340 +- 240 soprano; `bore_probe.py`), where v10 made them
+    # harmonic to 2.5 kHz. The alto's cutoff is the tenor's scaled by the two bodies' size
+    # (f_low ratio 1.335: 1014 Hz; the same scaling puts the soprano at 1520, 13 % over its 1340)
+    "v11": dict(voice_top={"alto": 1014.0, "tenor": 760.0}),
+    # v12: the radiation recalibrated after v11 changed the instrument (MODELLING M33), in the
+    # ear's domain as v9, and per dynamic class where the class has 8 pairs or more: v8 read
+    # the alto's soft renders 6-12 dB brighter at 1-4 kHz than its mid and loud ones against
+    # the same sets (`deep.py calibrate-ex --from modal:v11 --to v12 --per-class`; v11's alto
+    # soft asked -7 to -11 dB at 1.8-3.6 kHz; the tenor's soft class, 5 pairs, keeps the pooled
+    # curve; analysis 7.7)
+    "v12": dict(eq="v12"),
+    # v13: the release's level curve copied from the calibration sets, per dynamic class. Over
+    # every matched take (`rel_stats`, analysis 7.4) the time from the last 20 ms frame within
+    # 1 dB of steady to -3 / -10 / -20 / -40 dB is 90 / 155 / 240 / 505 ms (TinySOL, Weresax,
+    # VCSL, SaxTimbre) and 275 / 612 / 750 / 897 ms on the held-out sets (Iowa, Good-sounds);
+    # v12's raised cosine gives 45 / 140 / 210 / 298 at every dynamic: the first 6 dB twice as
+    # fast as the real ones and the last 30 three times as fast, and soft notes, which the
+    # references let go slowest (-20 dB at 1.3 s), as fast as loud ones.
+    # NOT KEPT (analysis 7.4): the matched release decay improved (0.98 -> 0.80, held out 1.03 ->
+    # 0.83), but on the listening pairs the ear's release readings got worse on 4 of 6 notes
+    # (Iowa's anechoic ff: tail 21 -> 29 JND on alto A-flat 4). The calibration sets are rooms:
+    # the slow -30..-60 dB part of their median is reverberation, and the anechoic takes have the
+    # opposite shape (a gentle -1..-4 dB over ~0.5 s, then a stop: -20 to -50 dB in ~50 ms)
+    "v13": dict(release="curve", tail_s="auto"),
 }
-LATEST = "v10"
+LATEST = "v12"
+
+# v13's release: (dB, ms after the breath starts to fall) per dynamic class, the median over
+# the calibration sets' matched takes (`rel_stats`: loud 24 takes, mid 13, soft 19), made
+# monotone; after the last point the level goes on at the last segment's slope to -70 dB
+REL_CURVE = {
+    "loud": ((0, 0), (-3, 38), (-6, 65), (-10, 85), (-15, 105), (-20, 133), (-30, 280), (-40, 385), (-50, 480), (-60, 525)),
+    "mid": ((0, 0), (-3, 110), (-6, 150), (-10, 225), (-15, 277), (-20, 335), (-30, 425), (-40, 528), (-50, 608), (-60, 705)),
+    "soft": ((0, 0), (-3, 315), (-6, 425), (-10, 510), (-15, 1095), (-20, 1325), (-30, 1558), (-40, 1700), (-50, 2075)),
+}
+
+
+def rel_curve(dyn, release_s=None):
+    """(dB, s) knots of v13's release for a dynamic, carried on to -70 dB. With `release_s`
+    the curve's time is scaled so that it reaches -40 dB that many seconds after the breath
+    starts to fall: how long a player takes to let go is the player's (`listen.py` copies it
+    from each take with the held length; the curve's shape stays the class's)."""
+    k = np.array(REL_CURVE[CLASS[dyn]], float)
+    db, ms = k[:, 0], k[:, 1]
+    slope = (db[-1] - db[-2]) / (ms[-1] - ms[-2])          # dB per ms, negative
+    end = ms[-1] + (-70.0 - db[-1]) / slope
+    db, ts = np.append(db, -70.0), np.append(ms, end) / 1000.0
+    if release_s:
+        ts = ts * release_s / float(np.interp(40.0, -db, ts))
+    return db, ts
 
 
 def params(version):
@@ -489,8 +540,13 @@ def controls(n, sr, dur, dyn, p, seed):
     env = np.clip((t - t_on) / p["t_attack"], 0, 1)
     if p["attack"] == "tongue":   # the pressure builds behind the tongue, overshoots, settles
         env = env * (1 + p["overshoot"] * np.exp(-np.maximum(t - t_rel, 0) / 0.04))
-    if p["release"] in ("taper", "taper_tail"):
-        if p["release"] == "taper":   # the breath eased off: a raised-cosine fall
+    if p["release"] in ("taper", "taper_tail", "curve"):
+        if p["release"] == "curve":   # v13: the measured level curve of the class
+            kd, ks = rel_curve(dyn, p.get("release_s"))
+            fade = np.where(t < t_off, 1.0, 10 ** (np.interp(t - t_off, ks, kd) / 20))
+            t_stop = t_off + ks[-1]
+            fade = np.where(t < t_stop, fade, 0.0)
+        elif p["release"] == "taper":   # the breath eased off: a raised-cosine fall
             u = np.clip((t - t_off) / p["t_release"], 0, 1)
             fade = 0.5 + 0.5 * np.cos(np.pi * u)
             t_stop = t_off + p["t_release"]
@@ -605,12 +661,20 @@ def eq_file(which=True):
     return EQ_FILE if which is True else EQ_FILE.with_name(f"modal_sax_eq-{which}.json")
 
 
-def load_eq(inst, which=True):
+CLASS = {"pp": "soft", "p": "soft", "mf": "mid", "f": "loud", "ff": "loud"}
+
+
+def load_eq(inst, which=True, dyn=None):
+    """(fc, dB) of a calibration curve; a file with a curve per dynamic class (`by_class`, v12)
+    gives the class's where it has one, the pooled one otherwise."""
     f = eq_file(which)
     if not f.exists():
         return None
     d = json.loads(f.read_text(encoding="utf-8")).get(inst)
-    return None if not d else (np.array(d["fc"], float), np.array(d["db"], float))
+    if not d:
+        return None
+    db = (d.get("by_class") or {}).get(CLASS.get(dyn), d["db"])
+    return np.array(d["fc"], float), np.array(db, float)
 
 
 def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
@@ -619,10 +683,12 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     from scipy import signal
     v = voice(midi, inst)
     sr2 = SR * OS
-    n = int((PRE + dur + p["tail_s"]) * sr2)
+    tail = rel_curve(dyn, p.get("release_s"))[1][-1] + 0.1 if p["tail_s"] == "auto" else p["tail_s"]
+    n = int((PRE + dur + tail) * sr2)
     gamma, zeta, noise, tongue, detune, breath = controls(n, sr2, dur, dyn, p, seed)
     gamma = gamma * gamma_scale
-    P, U, X = loop(n, sr2, v.voiced(p["voicing"]) * scale, v.Q, v.C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
+    top = p["voice_top"][inst] if isinstance(p["voice_top"], dict) else p["voice_top"]
+    P, U, X = loop(n, sr2, v.voiced(p["voicing"], top) * scale, v.Q, v.C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
                    noise=noise, tongue=tongue, detune=detune, lay=p["lay"])
     pm = signal.resample_poly(P, 1, OS)
     info = {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
@@ -634,7 +700,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         rl = signal.sosfiltfilt(signal.butter(2, p["law_hi"], fs=sr2, output="sos"), breath)[::OS][:len(pm)] - 1.0
     else:
         rl = r
-    eq = load_eq(inst, p["eq"]) if p["eq"] else None
+    eq = load_eq(inst, p["eq"], dyn) if p["eq"] else None
     s0 = p["tilt"][dyn]
     if p["tilt_law"] or (p["vib_tilt"] and p["vib_cents"]):
         # a tilt that moves in time, ds (dB an octave): the note split into octave bands above
@@ -669,7 +735,8 @@ def _seed(midi, dyn):
 GAMMA_TRIES = (1.0, 0.97, 1.03, 0.94, 1.06, 0.91, 1.09, 0.88, 0.85, 0.82)
 
 
-def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=None, vib=False):
+def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=None, vib=False,
+           release_s=None):
     """(y at 48 kHz, info): the note tuned within 0.5 cent where it can be. The tuning is found
     on 0.8 s renders (the steady pitch does not depend on the note's length): the modes scaled
     by the measured ratio until within 0.5 cent (four corrections at most); if the note sounds
@@ -688,6 +755,8 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
     p = params(version)
     if vib:
         p.update(VIB)
+    if release_s:
+        p["release_s"] = release_s
     seed = _seed(midi, dyn) if seed is None else seed
     f = 440.0 * 2 ** ((midi - 69) / 12)
     v = voice(midi, inst)

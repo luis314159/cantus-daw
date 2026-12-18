@@ -25,6 +25,14 @@ tenor 70) were measured as the note. With them left out, every table recomputed:
 1.5 (held out 0.92 / 0), STK 1.24 / 10 (1.22 / 11). The section 5 table keeps the numbers as
 they were first reported; 7.1 has the corrected ones.
 
+**Round 2 (section 7).** What gave v7 away to the owner's ear was the octave on alto A-flat 3 and
+tenor D3, a balance short of body (250-700 Hz) and heavy in the low-mid (0.7-1.5 kHz), and the
+release. v8-v12 fix the octave, recalibrate the colour in the ear's domain, apply the "voicing"
+only under the measured tone-hole cutoff, and recalibrate per dynamic class. The result is a
+median ratio of 0.90 with 1 feature over 1.5 (held out 0.83 / 1). The release is still what the
+ear's measure finds first: a copy from the calibration sets (v13) carried their rooms and was
+not kept. Measured only.
+
 
 ## 1. The estimators, and what each was pinned on (MODELLING M1, M3)
 
@@ -211,3 +219,335 @@ partials sweep fixed resonances, ours follow one tilt.
 - **Not done**: a perceptual weighting of the ratios (a large ratio on an inaudible feature
   still counts); other notes than the twelve; the soprano and baritone; the owner's own horn.
 
+
+## 7. Round 2: what told v7 apart, and v8-v12
+
+The owner listened to v7 against the real takes (`escucha\`, 18 December). He picked the real
+take in five of six folders (01, 02, 04, 05, 07; not 03). He also said the real one sounds
+"sweeter, with more body, and a little lovely low-mid", and that STK sounds horrible. Round 2
+looked for what gave v7 away, with a measure built to weigh it the way a listener hears it, and
+then fixed it one measured difference at a time.
+
+### 7.1 The octave the tuning could not see, and the audit of every table
+
+`baselines._tuned` and the render's judge read the period, so an octave up passes as the
+note. v6-v7 played alto A-flat 3 at 415.5 Hz (the take: 207.5) and tenor D3 at 293.5 Hz (147),
+in the second register. Those were folders 04 and 05.
+
+`soundlab/octave.py` hears the octave two ways:
+
+- **Subharmonic summation** (Hermes 1988: 15 harmonics, h = 0.84, log magnitudes).
+- **The odd partials against the even ones.** In the second register the odd partials sit
+  20 dB or more under the even ones; the threshold is -15 dB.
+
+Its tests (`test_winds_percept.py`) cover full, missing-fundamental, octave-regime and dark
+tones at 104-415 Hz. Every one of the 116 matched references sounds its note.
+
+**v8** (`octave_check`) tries the next breath scale until the note sounds right, on the 0.8 s
+tuning render and on every second of the full render (`sounds_throughout`). The full-note check
+is needed: alto 56 ff and tenor 50 ff pass on 0.8 s and flip after it. `test_winds_modal.Ladder`
+renders all 36 notes and fails if any one plays another note. The exception is tenor 70 mf/pp,
+which sounds no note at any breath; it is excluded and logged.
+
+**The audit.** A table row's "ok" had meant only "measured". 4-6 renders per version that the
+model had itself marked failed (mostly alto 78 and tenor 70) were compared as the note.
+`deep.sounds()` now leaves out every render that does not sound its note, and every table was
+recomputed:
+
+| | before (all / held out) | corrected (all / held out) |
+|---|---|---|
+| v7 | 1.06 / 3 over 1.5, 0.98 / 0 | **1.00 / 3, 0.92 / 0** |
+| STK | 1.32 / 10, 1.22 / 11 | **1.24 / 10, 1.22 / 11** |
+
+The old v7 figures are marked withdrawn in the summary at the top and in section 5 (MODELLING M26). The old tables are
+in `superseded\before-octave-audit\`.
+
+### 7.2 A measure in the ear's terms, tested on synthetic signals first
+
+`soundlab/percept.py` puts each clip through this front end:
+
+- Terhardt's threshold as the ear's transfer, the clip played at 70 dB SPL for -23 LUFS.
+- Glasberg and Moore's ERB roex filters every 0.25 ERB, giving an excitation pattern.
+- Specific loudness with α 0.27, fitted to ANSI's 1/4/16/32 sone at 40/60/80/90 dB.
+- Zwicker sharpness, in acum.
+- Short-term loudness (22 ms attack, 50 ms release), for the attack order, the air before the
+  tone and the release.
+- Gammatone envelopes: fluctuation over 1-16 Hz, and periodicity at f0 (Welch, f0 ± 4 %).
+
+Each estimator was pinned on signals with a known answer before it was used
+(`test_winds_percept.py`):
+
+- the ANSI anchors, within 2^0.15;
+- masking: a lone partial raised 6 dB reads 6 ± 0.3, and a partial masked 40 dB under its
+  neighbour reads under 1 dB;
+- critical-band noises at 1/2.2/5/10 kHz read 1.0/1.3-1.8/2.5-4/5-8 acum;
+- onset lags of 0/20/40 ms read within 6 ms, and a 60 dB/s release within 15 %;
+- 4 Hz AM of depth 0.5 reads -9.03 ± 0.6 dB, and a cosine-phase complex reads periodicity over
+  1.3 where the alternating phase reads under 0.1.
+
+Two estimators had to be fixed:
+
+- The fluctuation read 0.87 dB high from filter edges.
+- **A claim withdrawn here:** the first periodicity estimator was a DFT at exactly f0. It read
+  detuned real notes as about zero, and so reported a 25 dB difference in envelope periodicity
+  that did not exist. The Welch band replaced it.
+
+`percept_rank.py` measures each listening pair. Every reading is given in JNDs:
+
+- sharpness 6 %
+- excitation 1.5 dB
+- times 20 %
+- onset order 5 ms
+- fluctuation 1.5 dB
+- loudness 0.5 dB
+
+Each is set against the **null**: the median distance from the pair's take to the other sets'
+takes at the same note and class.
+
+**What told v7 apart** (`percept-v7.txt`), in order:
+
+1. **The octave**, on 04 and 05:
+   - 04's fundamental read -37 dB against the take (24.7 JND; null 1.5).
+   - The envelope periodicity at f0 read -16 and -21 dB.
+2. **The balance at equal loudness.** This is the owner's "sweeter, more body, low-mid".
+   - The model is louder at equal LUFS: +1.3-1.5 sone on the Iowa ff notes (9 JND; null 3.9).
+     Its energy is spread over more critical bands.
+   - Body (250-700 Hz) is short by 4.7 dB (01), 5.1 (07), 2.9 (04) and 2.2 (05).
+   - The low-mid (0.7-1.5 kHz) is 4.5-7 dB over.
+   - Sharpness is +0.11 to +0.30 acum.
+3. **The release.** On Iowa, the takes' loudness takes 460-950 ms to fall to 10 %; the model's
+   takes 240-300 ms.
+
+The following did not separate the model from the takes; each stays within the null:
+
+- the attack's build order;
+- the air before the tone;
+- the fluctuation;
+- the envelope's periodicity, which is where the waveform's phases show in what is heard.
+
+The owner asked whether phases are analysed. They are, both here and in section 1's
+waveform-shape churn. Neither is what gives the model away.
+
+### 7.3 v9: the colour calibrated in the ear's domain
+
+v6 calibrated each partial's level. In the ear's domain, every set disagreed with that
+calibration, the held-out ones included (`exc_sets.py`, the excitation re the total per third
+octave):
+
+- the model was 1.5-4 dB short at 315-630 Hz;
+- it was 4-7 dB loud at 794 Hz;
+- it was loud at 1.26 kHz (up to +13 dB against TinySOL) and by 4-10 dB at 5-6 kHz.
+
+The partial-level recalibration asked for +2 dB above 450 Hz. The ear's domain agreed with the
+owner's ear and with the held-out sets (M8). **v9** is therefore the radiation curve
+recalibrated by the excitation pattern, from the calibration sets only
+(`deep.py calibrate-ex --from modal:v8 --to v9`, `modal_sax_eq-v9.json`):
+
+| | 112-224 Hz | 356-570 Hz | 0.9-1.4 kHz | 3.6-9 kHz |
+|---|---|---|---|---|
+| alto | -5.9 to -4.2 dB | +1.3 to +1.6 (450-570) | -2.3 to -3.8 | -1.2 to -2.8 (5.7-9 kHz) |
+| tenor | -4.4 to -3.9 (112-178) | +0.7 to +0.9 (356-449) | -1.7 to -2.2 (0.9-1.1 kHz) | -1.8 to -5.3 |
+
+### 7.4 v10: a release that does not dive, and v13 (not kept)
+
+In v7-v9 the raised-cosine breath taper went from -35 dB to silence in 20 ms. The level then
+fell to -130 dB within 0.1 s, while every real take falls smoothly past -60 dB.
+
+**v10** keeps the cosine to -20 dB, carries on at the slope it has there (234 dB/s), and lets
+the reed go at -70 dB. The matched release decay stayed at 1.02, and the dive is gone. On the
+listening pairs the ear's readings hardly moved: the take's tail on 01 went from 26.0 to 21.1
+JND.
+
+**v13** copied the release's level curve from the calibration sets, per dynamic class
+(`rel_stats.py`). Times are from the last 20 ms frame within 1 dB of steady:
+
+| | -3 dB | -10 dB | -20 dB | -40 dB |
+|---|---|---|---|---|
+| calibration sets | 90 ms | 155 | 240 | 505 |
+| held-out sets | 275 | 612 | 750 | 897 |
+| v12 | 45 | 140 | 210 | 298 |
+
+The matched release decay improved, from 0.98 to 0.80, and from 1.03 to 0.83 on the held-out
+sets. On the listening pairs, the ear's release readings got worse on 4 of 6 notes. The tail on
+01 went from 21 to 29 JND; on 05, from 11.5 to 20.3. This held even with the take's own length
+copied (`release_s`). It is **not kept**: v12 is the latest. Why:
+
+- The calibration sets are rooms. The slow -30 to -60 dB part of their median is
+  reverberation.
+- The anechoic Iowa takes have the opposite shape: a gentle -1 to -4 dB over about 0.5 s, which
+  the ear counts as the start of the release, then a stop from -20 to -50 dB in about 50 ms.
+- The only anechoic set is the held-out one. Fitting the release to Iowa would leave the
+  release with no independent check.
+
+So the release stays the largest tell the ear's measure finds (7.9). How long a player takes to
+let go, and the diminuendo before it, is the player's choice. In the DAW it belongs to the
+note's expression.
+
+### 7.5 What the ranking said not to chase
+
+Some residuals of the brief are not above the ear's null. They were measured and left alone:
+
+- **Build order** (partials 2-5 after the fundamental, 2.06x on the matched table). The signed
+  median is +0.5 ms against a 5 ms onset-order JND. The ratio moves between steps with no
+  change to the attack: a version that renders a longer tail (v10) draws other noise from the
+  same seeds, and the null is about 1 ms on a quantised grid.
+- **The air before the tone** (1.08x; held out 1.11x).
+- **The note-by-note noise** (noise to harmonics 1.33x, down from 1.60x; held out 0.89x).
+- **Phases and fluctuation**, as in 7.2.
+
+### 7.6 v11: the bore against a measured one
+
+`bore_probe.py` compares the computed tenor with the UNSW compendium's measured input
+impedance of a Yamaha Custom EX tenor (Chen, Smith & Wolfe 2009, *Acoustics Australia* 37(1)
+18-23; reed removed; `$SOUNDLAB_REFS/winds-unsw-impedance/`). The UNSW files state no licence:
+they are used for research here only. The authors must be asked before any number derived
+from them ships.
+
+The measured resonances follow 1:2:3 only up to about 3-4 f0, near the tone-hole lattice's
+cutoff (760 ± 250 Hz for the tenor in the paper). Above it they are irregular. For example,
+sounding D3 has its peaks at 3.48, 4.21 and 4.77 f0.
+
+The computed bore's peak heights agree with the measurement to within a few dB. Its "voicing"
+stand-in, though, made the modes harmonic up to 2.5 kHz. That is where the excess at 0.8-1.3
+kHz came from.
+
+**v11** applies the voicing only under the cutoff:
+
+- 760 Hz for the tenor;
+- 1014 Hz for the alto, the tenor's figure scaled by the two bodies' size. The same scaling
+  puts the soprano at 1520 Hz; the paper measures 1340.
+
+The results:
+
+- the held-out harmonic centroid moved from 1.21 (+41 Hz) to 1.05 (+8 Hz);
+- noise to harmonics went from 1.43 to 1.23;
+- the held-out odd/even went from -3.1 to -1.4 dB;
+- on the pairs, the low-mid excess fell to +0.0..+0.4 dB on 04/05, and the tenor's sharpness
+  to -0.17 acum.
+
+By M33, v11 invalidated v9's calibration, which v12 redoes.
+
+### 7.7 v12: recalibrated, per dynamic class
+
+On v8 the alto's soft renders were 6-12 dB brighter at 1-4 kHz than its mid and loud ones,
+against the same sets (`exc_sets.py --dyn`). One pooled curve cannot fix that.
+
+**v12** redoes the ear-domain calibration after v11
+(`calibrate-ex --from modal:v11 --to v12 --per-class`, `modal_sax_eq-v12.json`). It builds one
+curve per dynamic class where the class has 8 pairs or more:
+
+- alto loud: 18 pairs;
+- alto mid: 18;
+- alto soft: 10. Its change was -7 to -11 dB at 1.8-3.6 kHz.
+- tenor loud: 12;
+- tenor mid: 19;
+- tenor soft: 5 pairs, so it keeps the pooled curve.
+
+The alto soft excess at 2-3.2 kHz fell from +10.4/+10.4/+12.0 dB to +6.2/+6.9/+6.3. One pass
+took half of it. On the pp pair (03):
+
+- sharpness went from +0.39 to +0.19 acum (12.7 to 6.2 JND; null 20);
+- the upper-mid went from +19 to +12.6 dB.
+
+On the matched table, v12 moves the held-out centroid back to 1.21 (+63 Hz) and the odd/even
+to 1.29. Both are within 1.5x of v11.
+
+### 7.8 A gentle pp, and why there is none
+
+The brief asked for a non-beating pp regime if a published reed model supports one. In this
+model the reed closes for part of every cycle at every dynamic:
+
+| | pp | mf | ff |
+|---|---|---|---|
+| share of the cycle closed (`info["closed"]`, v10) | 12-22 % | 8-23 % | 15-25 % |
+
+That is the subcritical onset of section 6. The idealised conical reed models are recalled
+here, not re-read this round: Ollivier, Dalmont and Kergomard, "Idealized models of reed
+woodwinds", *Acta Acustica united with Acustica* 90-91, 2004-2005. They give a two-step
+pressure whose short step is the reed's closed episode, and whose length is set by the missing
+cone rather than by the blowing pressure.
+
+The model that could give a soft regime is a reed that stiffens as it closes. Dalmont, Gilbert
+and Ollivier (JASA 114, 2003) measured that stiffening. The paper was not accessible.
+Without a published model to cite, no pp
+regime was invented: pp stays the beating reed, made darker by v12's per-class colour.
+
+### 7.9 The steps, and what stays open
+
+Median ratio and the number of features over 1.5, all sets (held out: Iowa and Good-sounds,
+which no calibration saw). `steps.txt` and `steps-heldout.txt` give every feature.
+
+| version | the one difference it answers | all sets | held out |
+|---|---|---|---|
+| STK | baseline | 1.24 / 10 | 1.22 / 11 |
+| v7 | (round 1, corrected) | 1.00 / 3 | 0.92 / 0 |
+| v8 | the whole note sounds its note (7.1) | 0.98 / 2 | 0.88 / 1 |
+| v9 | the colour in the ear's domain (7.3) | 0.96 / 1 | 0.86 / 0 |
+| v10 | a release that does not dive (7.4) | 0.92 / 1 | 0.83 / 1 |
+| v11 | the voicing only under the tone-hole cutoff, as measured (7.6) | 0.90 / 1 | 0.84 / 1 |
+| **v12** | recalibrated after v11, per dynamic class (7.7) | **0.90 / 1** | **0.83 / 1** |
+| v13 | the release copied from the calibration sets: not kept (7.4) | 0.91 / 1 | 0.84 / 0 |
+
+Per feature, v7 to v12, all sets:
+
+- odd/even: 1.47 to 1.19;
+- noise to harmonics: 1.60 to 1.33;
+- noise 2-8 kHz: 1.57 to 1.35;
+- air before the tone: 1.21 to 1.08;
+- centroid: 0.94 to 0.84;
+- release decay: 1.05 to 0.98.
+
+The one feature over 1.5 is the build order (7.5).
+
+**Regressions over 1.5x between steps, kept with a reason.** All of them stay under 1.0, inside
+the spread between two real horns:
+
+- v9 to v10: the held-out build order went from 1.09 to 1.97. Its signed median stays at 0.00
+  ms; this is the seed noise of 7.5.
+- v10 to v11: the fundamental's rise went from 0.36 to 0.63 (held out 0.30 to 0.48), and the
+  3-8 Hz level flutter from 0.21 to 0.35.
+
+**On the listening pairs**, v7 to v12 (`percept-v7.txt` to `percept-v12.txt`):
+
+- The octave is gone. 04's fundamental now reads +1.2 dB from the take (0.8 JND).
+- Body is still short by 3.1 and 3.6 dB on Iowa's alto ff (01, 07), close to its null (2.1 and
+  2.4 JND against 2.5 and 2.1). It is short by 1.7 dB on 04 and 1.0 dB on 05.
+- The low-mid excess went from +7.1/+6.1/+4.7/+4.6 to +5.0/+4.0/+0.9/+1.3 dB (01/07/04/05).
+- Sharpness, in acum:
+
+  | | 01 | 04 | 05 | 07 | 03 (pp) |
+  |---|---|---|---|---|---|
+  | v7 | +0.11 | +0.30 | +0.15 | +0.19 | +0.43 |
+  | v12 | +0.07 | +0.10 | -0.15 | +0.15 | +0.19 |
+
+- 1.5-5 kHz, the "sweet or harsh" range, is still 2.6-3.8 dB over on Iowa's alto ff (1.7-2.6
+  JND; null 1.2-3.1). It is 1.7 dB over and -0.7 dB under on the tenor.
+- The ranking's median excess over the notes is now:
+
+  | reading | median excess |
+  |---|---|
+  | release, high group | +4.2 JND |
+  | release, low group | +1.6 |
+  | sharpness | +0.3 |
+  | periodicity | +0.1 |
+  | every other reading | 0 or less |
+
+**Open:**
+
+- **The release** (7.4): the player's diminuendo against room tails. The only anechoic set is
+  the held-out one.
+- **The alto pp** is still +6 dB at 2-3 kHz. A second pass of v12's calibration would take
+  about half of what is left. It was not run in this round.
+- **Iowa's alto ff** reads 1.1 sone louder at equal LUFS (excess 3.8 JND on 01 and 07). The
+  calibration sets do not show it, so it is set-specific.
+- **Tenor D3** (05): VCSL's take has its fundamental 40 dB under the total. The other sets read
+  11.8 JND away from it, and the model, at -14 dB, reads 17.9 JND away.
+- **Tenor written C6** (concert B-flat 4, 70) mf/pp sounds no note.
+- **A measured bore** to replace the computed one. The UNSW data needs the reed's compliance,
+  and the authors' terms before anything ships.
+- **The vibrato's pattern across partials**, as in section 5.
+
+**Measured only.** Nothing in this round was judged by ear. Whether v12 sounds sweeter, has the
+body, and ends naturally is for the owner to say. The listening folder (`escucha\`) has the
+real take, STK, v7 ("modelo anterior") and v12 ("modelo") at -23 LUFS, with steps v8-v11 beside
+them.

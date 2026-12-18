@@ -9,6 +9,7 @@ the new modal model, `modal_sax.py`), for `docs/winds/analysis.md`.
     python -I deep.py table <out>                 # the ranked differences as text
     python -I deep.py calibrate <out> --from modal:v5 [--to vN]   # the radiation's calibration, partial levels (v6)
     python -I deep.py calibrate-ex <out> --from modal:v8 --to v9  # the same in the ear's domain (v9)
+    python -I deep.py calibrate-ex <out> --from modal:v11 --to v12 --per-class  # and per dynamic class
     python -I deep.py tilt <out> --from modal:v4        # the per-dynamic tilt and colour law (v5)
     python -I deep.py steps|vibrato <out>               # every model step side by side; the vibrato
     python -I deep.py audit <out>                       # the octave-aware check on every render measured
@@ -215,9 +216,29 @@ def renderer(name):
         vib = name.endswith("+vib")
         name = name.replace("+vib", "")
         ver = name.split(":", 1)[1] if ":" in name else modal_sax.LATEST
-        return lambda midi, dyn, dur, tune=True, inst="alto": modal_sax.render(midi, dyn, dur, version=ver, tune=tune,
-                                                                              inst=inst, vib=vib)
+        return lambda midi, dyn, dur, tune=True, inst="alto", release_s=None: modal_sax.render(
+            midi, dyn, dur, version=ver, tune=tune, inst=inst, vib=vib, release_s=release_s)
     raise KeyError(name)
+
+
+def release_s(x, sr=SR, to_db=40.0):
+    """How long a take takes to let go: seconds from its last 20 ms frame (5 ms hop) within
+    1 dB of the steady level to its first under -`to_db` dB (nan if it never gets there). The
+    player's, like the held length: `listen.py` gives it to v13's release curve."""
+    x = np.asarray(x, float)
+    h = int(0.02 * sr)
+    e = np.array([np.mean(x[i:i + h] ** 2) for i in range(0, len(x) - h, h // 4)]) + 1e-20
+    L = 10 * np.log10(e)
+    t = np.arange(len(L)) * (h // 4) / sr
+    _, _, a, b, *_ = windows(x / (np.max(np.abs(x)) or 1.0), sr)
+    s = (t >= a) & (t < b)
+    Ls = 10 * np.log10(np.mean(e[s]))
+    late = np.nonzero((L >= Ls - 1.0) & (t > a))[0]
+    if not len(late):
+        return float("nan")
+    i = late[-1]
+    j = np.nonzero(L[i:] < Ls - to_db)[0]
+    return float(t[i + j[0]] - t[i]) if len(j) else float("nan")
 
 
 def model_notes(model):
@@ -406,14 +427,19 @@ def exc_pattern(x, fc):
                      for f in fc])
 
 
-def calibrate_excitation(out, model, to):
+def calibrate_excitation(out, model, to, per_class=False, min_pairs=8):
     """The radiation's calibration in the ear's domain (v9): per instrument, minus the median
     over the calibration sets (CAL_SETS) of each set's median (model - take) excitation
     difference per third of an octave, every take at the model's note and dynamic class, the
     renders that do not sound their note left out; smoothed over three bands, added to the
     curve the model already had, clipped to +-18 dB. (The partial-level calibration, v6's,
     asked for +2 dB above 450 Hz where the ear's domain on every set, held-out ones included,
-    read the model 4-7 dB loud at 800 Hz and 1.5-4 dB short at 315-630: analysis 7.3.)"""
+    read the model 4-7 dB loud at 800 Hz and 1.5-4 dB short at 315-630: analysis 7.3.)
+
+    per_class (v12): a curve per dynamic class as well (soft pp/p, mid mf, loud f/ff), the same
+    median over the sets of the class's pairs, where the class has `min_pairs` pairs or more;
+    v8 read the alto's soft renders 6-12 dB brighter at 1-4 kHz than its mid and loud ones
+    against the same sets, which one pooled curve cannot answer (analysis 7.7)."""
     import modal_sax
     from collections import defaultdict
     edges = 2 ** np.arange(np.log2(100), np.log2(12000), 1 / 3)
@@ -437,8 +463,14 @@ def calibrate_excitation(out, model, to):
     old = json.loads(src.read_text(encoding="utf-8")) if src.exists() else {}
     rows = json.loads((Path(out) / f"models-{model.replace(':', '-')}.json").read_text(encoding="utf-8"))
     res = {}
+
+    def curve(per, prev):
+        d = -np.median([np.median(np.array(v), axis=0) for v in per.values()], axis=0)
+        d = np.convolve(np.pad(d, 1, mode="edge"), np.ones(3) / 3, mode="valid")
+        return d, np.clip(d + prev, -18, 18)
     for g in ("alto", "tenor"):
         per = defaultdict(list)
+        cls = defaultdict(lambda: defaultdict(list))
         for r in rows:
             if r["group"] != g:
                 continue
@@ -448,14 +480,25 @@ def calibrate_excitation(out, model, to):
             v = pat(r["key"], lambda r=r: audio.read(r["wav"], SR, channels=1)[0][:, 0])
             for inst, rv in refs.get((g, r["midi"], dc[r["dyn"]]), []):
                 per[inst].append(v - rv)
+                cls[dc[r["dyn"]]][inst].append(v - rv)
         if not per:
             continue
-        d = -np.median([np.median(np.array(v), axis=0) for v in per.values()], axis=0)
-        d = np.convolve(np.pad(d, 1, mode="edge"), np.ones(3) / 3, mode="valid")
         prev = np.interp(np.log2(fc), np.log2(old[g]["fc"]), old[g]["db"]) if g in old else 0.0
-        res[g] = {"fc": [round(float(v), 2) for v in fc], "db": [round(float(v), 2) for v in np.clip(d + prev, -18, 18)],
+        d, db = curve(per, prev)
+        res[g] = {"fc": [round(float(v), 2) for v in fc], "db": [round(float(v), 2) for v in db],
                   "from": model, "domain": "excitation", "sets": sorted(per)}
         print(g, "change", " ".join(f"{f:.0f}:{v:+.1f}" for f, v in zip(fc, d)))
+        if per_class:
+            res[g]["by_class"], res[g]["pairs"] = {}, {}
+            for c, pc in sorted(cls.items()):
+                n = sum(len(v) for v in pc.values())
+                res[g]["pairs"][c] = n
+                if n < min_pairs:
+                    print(g, c, f"{n} pairs: the pooled curve")
+                    continue
+                dc_, dbc = curve(pc, prev)
+                res[g]["by_class"][c] = [round(float(v), 2) for v in dbc]
+                print(g, c, f"{n} pairs, change", " ".join(f"{f:.0f}:{v:+.1f}" for f, v in zip(fc, dc_)))
     modal_sax.eq_file(to).write_text(json.dumps(res, indent=1), encoding="utf-8")
 
 
@@ -520,7 +563,8 @@ def main(argv):
         audit(out)
         return 0
     if argv and argv[0] == "calibrate-ex":
-        calibrate_excitation(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1])
+        calibrate_excitation(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1],
+                             per_class="--per-class" in argv)
         return 0
     if argv and argv[0] == "calibrate":
         calibrate(out, argv[argv.index("--from") + 1], argv[argv.index("--to") + 1] if "--to" in argv else True)

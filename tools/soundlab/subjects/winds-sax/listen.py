@@ -73,7 +73,12 @@ STEP_DESC = {
     "v9": "+ el color corregido como lo oye el oído: más cuerpo entre 315 y 630 Hz, menos dureza "
           "cerca de 800 Hz, 1.3 kHz y 5-6 kHz (medido contra grabaciones, a igual sonoridad).",
     "v10": "+ el final: los primeros 20 dB igual, y luego se apaga suave hasta -70 dB en vez de "
-           "cortarse de golpe a -35 dB. Es el mismo que «Modelo».",
+           "cortarse de golpe a -35 dB.",
+    "v11": "+ el tubo como uno real medido (UNSW): las resonancias siguen la serie 1:2:3 solo "
+           "hasta ~760 Hz (tenor) y ~1 kHz (alto); arriba quedan irregulares, como en el "
+           "saxofón medido. Menos «brillo de metal» en los medios.",
+    "v12": "+ el color vuelto a medir tras v11, ahora por dinámica: el pp del alto estaba "
+           "7-11 dB más brillante que las grabaciones entre 1.8 y 3.6 kHz.",
 }
 
 
@@ -91,20 +96,26 @@ def build(out, model="modal", steps=(), previous=None):
         t_on, t_end, *_ = deep.windows(x / np.max(np.abs(x)), SR)
         x = x[max(0, int((t_on - 0.08) * SR)):int(min(len(x) / SR, t_end + 0.5) * SR)]
         held = max(1.0, t_end - t_on - 0.15)
+        # how long the player takes to let go, copied like the held length (v13 on; earlier
+        # versions ignore it): the release's shape is the model's, its length the take's
+        rel = deep.release_s(x)
+        rel = rel if np.isfinite(rel) else None
         d = out / folder
         d.mkdir(exist_ok=True)
         clips = {"real": x}
         clips["stk"] = deep.renderer("stk")(midi, dyn, held)[0]
         vb = "+vib" if art == "vib" else ""
         if previous:
-            clips["anterior"] = deep.renderer(f"modal:{previous}{vb}")(midi, dyn, held, inst=group)[0]
-        clips["modelo"] = deep.renderer(model + vb)(midi, dyn, held, inst=group)[0] if model.startswith("modal") else None
+            clips["anterior"] = deep.renderer(f"modal:{previous}{vb}")(midi, dyn, held, inst=group, release_s=rel)[0]
+        clips["modelo"] = deep.renderer(model + vb)(midi, dyn, held, inst=group, release_s=rel)[0] \
+            if model.startswith("modal") else None
         latest = model.split(":", 1)[1] if ":" in model else None
         for st in (steps if art != "vib" else ()):
             if st != latest:                   # the newest step is `modelo` itself: no copy
-                clips[f"paso-{st}"] = deep.renderer(f"modal:{st}")(midi, dyn, held, inst=group)[0]
+                clips[f"paso-{st}"] = deep.renderer(f"modal:{st}")(midi, dyn, held, inst=group, release_s=rel)[0]
         info = {"folder": folder, "reference": r["path"], "credit": r.get("credit"), "licence": r.get("licence"),
-                "note": midi, "dyn": dyn, "held_s": round(held, 2), "clips": {}}
+                "note": midi, "dyn": dyn, "held_s": round(held, 2),
+                "release_s": None if rel is None else round(rel, 3), "clips": {}}
         from soundlab import octave
         for name, y in clips.items():          # every clip sounds its note (analysis 7.1)
             if y is not None and name != "real" and name != "stk":

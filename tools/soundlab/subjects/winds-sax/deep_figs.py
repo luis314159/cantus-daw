@@ -348,7 +348,8 @@ def steps_table(out):
     """Every feature's ratio (model distance / real-real null) and signed difference, one column
     per model, in STK's ranking order: the model's steps side by side (steps.txt)."""
     d = json.loads((Path(out) / f"matched{TAG}.json").read_text(encoding="utf-8"))
-    order = ["stk", "cyclone"] + sorted(k for k in d if k.startswith("modal"))
+    order = ["stk", "cyclone"] + sorted((k for k in d if k.startswith("modal")),
+                                        key=lambda k: (int("".join(c for c in k.split("+")[0] if c.isdigit()) or 0), k))
     order = [k for k in order if k in d]
     base = {r["key"]: r for r in d.get("stk", [])}
     keys = sorted(base, key=lambda k: -base[k]["ratio"]) + sorted({r["key"] for m in order for r in d[m]} - set(base))
