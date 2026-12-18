@@ -174,6 +174,8 @@ pub struct Voice {
     level: f64,
     /// Cents from outside the player: the bend, the fine tune, the tuning table.
     pub ext_cents: f64,
+    /// The note's own fine pitch (its tuning expression), cents.
+    pub expr_cents: f64,
     vib_tilt: f64,
     k: usize,
     prev: Tick,
@@ -205,6 +207,7 @@ impl Voice {
             tilt_now: 0.0,
             level: 1.0,
             ext_cents: 0.0,
+            expr_cents: 0.0,
             vib_tilt: 0.0,
             k: 0,
             prev: Tick::default(),
@@ -247,6 +250,7 @@ impl Voice {
         self.shimmer.seed(s.seed.wrapping_add(7));
         self.vib_tilt = if s.vib_cents != 0.0 { data::VIB.2 } else { 0.0 };
         self.level = math::powf(10.0, level_db / 20.0);
+        self.expr_cents = 0.0;
         self.active = true;
         self.key = key;
         self.id = id;

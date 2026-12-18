@@ -34,6 +34,7 @@ pub mod analog;
 /// Arcus, the bowed string (round 42, ADR 0157). // r42:contract
 pub mod arcus;
 pub mod bass;
+pub mod calamus; // r51:sax
 /// Chorda, the modelled grand piano (round 28).
 pub mod chorda;
 /// Chorda's source and mixer (round 40 phase 3, ADR 0125). // r40:chorda-src
@@ -245,6 +246,7 @@ pub fn kind_from_name(name: &str) -> Option<InstrumentKind> {
         "tympanum" => InstrumentKind::AcousticDrums,     // fix/final-d: the site's shots
         "fides" => InstrumentKind::Resonator,            // r41:contract
         "arcus" => InstrumentKind::BowedString,          // r42:contract
+        "calamus" | "sax" => InstrumentKind::Reed,       // r51:sax
         _ => return None,
     })
 }

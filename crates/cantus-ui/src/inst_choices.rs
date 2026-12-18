@@ -6,7 +6,7 @@
 //! table.
 
 use crate::controllers_words::Word;
-use cantus_core::inst::{arcus, fm, wavetable as unda};
+use cantus_core::inst::{arcus, calamus, fm, wavetable as unda};
 use cantus_core::InstrumentKind;
 
 /// A parameter's field: its key with each slot's number or letter left out — `osc2.wt`
@@ -336,6 +336,9 @@ pub fn words(kind: InstrumentKind, key: &str) -> Option<Vec<Word>> {
         (BowedString, "bow.friction") => named("arcus.friction_kind", &arcus::FRICTIONS),
         (BowedString, "bow.dir") => named("arcus.dir_kind", &arcus::DIRECTIONS),
         (BowedString, "tuning.strings") => named("arcus.cross_kind", &arcus::CROSS_TUNINGS),
+        // r51:sax — Calamus (views/inst/calamus.rs).
+        (Reed, "inst") => named("calamus.inst_kind", &calamus::INSTRUMENTS),
+        (Reed, "dyn.src") => named("calamus.dyn_src_kind", &calamus::DYN_SOURCES),
         (Dancer, "visible" | "view.top") => keys(&["dance.off", "dance.on"]),
         (Dancer, "view.mode") => keys(&crate::views::inst::dancer::controls::VIEWS),
         _ => return None,

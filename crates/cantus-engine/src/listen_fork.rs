@@ -353,6 +353,10 @@ impl Processor {
             // strings), the lines sized for the violin's DDAD too (D3 at 4x), and the four
             // sympathetic strings' loops.
             I::BowedString => 770.0,
+            // r51:sax — four voices, each Aula's state for 8 192 taps and its reed; the
+            // tables (every note's radiation per dynamic) are shared by the process, not the
+            // unit's: `tests/calamus_image.rs` holds the fork's count.
+            I::Reed => 900.0,
         };
         let n = &self.nodes;
         let lines: usize = (0..n.lines.len())

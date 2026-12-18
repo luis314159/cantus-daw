@@ -779,6 +779,8 @@ pub fn instruments() -> Vec<(&'static str, InstrumentSpec)> {
             InstrumentKind::Resonator => "fides",
             // r42:contract — the bowed string (not in ALL until the arcus builder adds it).
             InstrumentKind::BowedString => "arcus",
+            // r51:sax — the saxophone (one reed: one voice sounds, tails ring).
+            InstrumentKind::Reed => "calamus",
         };
         v.push((
             name,

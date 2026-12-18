@@ -11,9 +11,22 @@ use super::{dyn_of_velocity, DynSource, Settings, SR};
 /// Voices: the note that sounds and the tails still ringing.
 pub const VOICES: usize = 4;
 
-/// What the editor reads each block: [voices, sounding key (0 none), the dynamic 0…4, the
-/// breath re held, 1 when the last note was folded into the range].
-pub type Telemetry = [f32; 5];
+/// What the editor reads each block: the frame's slots (0 voices, 1 polyphony, 2 stolen),
+/// then the instrument's own from 8 ([`tel`]).
+pub mod tel {
+    /// 0 alto, 1 tenor.
+    pub const INSTRUMENT: usize = 8;
+    /// The sounding key (0: none).
+    pub const KEY: usize = 9;
+    /// The last note's dynamic, 0 (pp) … 4 (ff).
+    pub const DYNAMIC: usize = 10;
+    /// 1 when the last note was folded into the instrument's range by octaves.
+    pub const FOLDED: usize = 11;
+    /// 1 whenever the unit is there (a feed from an engine, not a blank).
+    pub const ALIVE: usize = 12;
+    /// The slots it needs.
+    pub const LEN: usize = 13;
+}
 
 #[derive(Clone, Debug)]
 pub struct Calamus {
@@ -126,7 +139,18 @@ impl Calamus {
         for i in 0..self.voices.len() {
             if self.voices[i].active {
                 let k = self.voices[i].key;
-                self.voices[i].ext_cents = self.key_cents(k);
+                self.voices[i].ext_cents = self.key_cents(k) + self.voices[i].expr_cents;
+            }
+        }
+    }
+
+    /// A note's own fine pitch (its tuning expression), semitones.
+    pub fn note_tuning(&mut self, id: u64, semitones: f32) {
+        for i in 0..self.voices.len() {
+            if self.voices[i].active && self.voices[i].id == id {
+                self.voices[i].expr_cents = 100.0 * semitones as f64;
+                let k = self.voices[i].key;
+                self.voices[i].ext_cents = self.key_cents(k) + self.voices[i].expr_cents;
             }
         }
     }
@@ -290,19 +314,24 @@ impl Calamus {
         wrote
     }
 
-    pub fn telemetry(&self) -> Telemetry {
+    /// Fill the editor's read-out (`t` at least [`tel::LEN`] long; shorter is left alone).
+    pub fn telemetry(&self, t: &mut [f32]) {
+        if t.len() < tel::LEN {
+            return;
+        }
         let cur = self
             .voices
             .iter()
             .filter(|v| v.active && !v.player.released())
             .max_by_key(|v| v.order);
-        [
-            self.active_voices() as f32,
-            cur.map_or(0.0, |v| v.midi as f32),
-            self.last_dyn as f32,
-            0.0,
-            if self.folded { 1.0 } else { 0.0 },
-        ]
+        t[0] = self.active_voices() as f32;
+        t[1] = 1.0;
+        t[2] = 0.0;
+        t[tel::INSTRUMENT] = self.s.instrument.index() as f32;
+        t[tel::KEY] = cur.map_or(0.0, |v| v.midi as f32);
+        t[tel::DYNAMIC] = self.last_dyn as f32;
+        t[tel::FOLDED] = if self.folded { 1.0 } else { 0.0 };
+        t[tel::ALIVE] = 1.0;
     }
 }
 

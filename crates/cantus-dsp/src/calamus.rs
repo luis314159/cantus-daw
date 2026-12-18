@@ -56,7 +56,7 @@ pub mod unsw;
 #[path = "calamus_voice.rs"]
 pub mod voice;
 
-pub use unit::{Calamus, Telemetry};
+pub use unit::{tel, Calamus};
 pub use unsw::BoreSource;
 
 /// The output rate the voice runs at (its radiation's).

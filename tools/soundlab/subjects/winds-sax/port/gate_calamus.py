@@ -1,0 +1,145 @@
+"""Calamus's gates against the reference (port plan §5; MODELLING G8, G9): the Rust voice
+(`examples/calamus_render.rs`, the shipped tuning table, no overrides) measured by the same
+Python estimators the model was judged with.
+
+- **G8, the ladder**: the 36 notes of `test_winds_modal.Ladder` (alto 56 61 66 68 73 78, tenor
+  46 50 55 60 65 70 at pp, mf, ff) and the same notes at p and f, 3 s held: each must sound its
+  note within 3 cents (`baselines.judge_note`) and in its octave on every second of it
+  (`octave.sounds_throughout`). The reference's own exceptions (alto 73 pp, tenor 70 pp: no
+  note at any breath) are reported, not hidden.
+- **The listening set and G9**: the six notes of `escucha\\` rendered at their takes' held
+  lengths (07 with the jaw's vibrato), read by `lab.py listen`'s battery against the same takes
+  as `battery-v15.json` (its gates: the pitch and the attack's rise), and each reading of the
+  Rust render against the Python's (`modelo.wav`'s source render) in JNDs: the port's distance.
+- **The Rust listening set**: the six renders matched to -23 LUFS (peak at most -1 dBFS), 24-bit,
+  in `<escucha-rust>`, for the owner's ear.
+
+    python -I tools/soundlab/subjects/winds-sax/port/gate_calamus.py <work dir> [--escucha <dir>]
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import soundfile as sf
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE.parents[2]))
+import baselines  # noqa: E402
+import modal_sax as m  # noqa: E402
+from soundlab import audio, battery, loudness, octave  # noqa: E402
+from tune_calamus import Renderer  # noqa: E402
+
+LADDER = {"alto": [56, 61, 66, 68, 73, 78], "tenor": [46, 50, 55, 60, 65, 70]}
+REFERENCE_FAILS = {("alto", 73, "pp"), ("tenor", 70, "pp")}
+HELD = 3.0
+ANALYSIS = Path("F:/projects/winds-analysis")
+LISTEN = [  # folder, inst, midi, dyn, vibrato
+    ("01-alto-LaB4-ff", "alto", 68, "ff", False),
+    ("02-alto-DoS4-mf", "alto", 61, "mf", False),
+    ("03-alto-DoS4-pp", "alto", 61, "pp", False),
+    ("04-alto-LaB3-ff", "alto", 56, "ff", False),
+    ("05-tenor-RE3-f", "tenor", 50, "f", False),
+    ("07-alto-LaB4-ff-vibrato", "alto", 68, "ff", True),
+]
+
+
+def ladder(rend, work):
+    rows, fails = [], []
+    for inst, notes in LADDER.items():
+        for midi in notes:
+            f = 440.0 * 2 ** ((midi - 69) / 12)
+            for dyn in ("pp", "p", "mf", "f", "ff"):
+                out = work / f"g8-{inst}-{midi}-{dyn}.wav"
+                y = rend(f"{inst} {midi} {dyn} {HELD} {out} seed={midi}")
+                c, h, f1 = baselines.judge_note(y, f)
+                thr, f_heard, _ = octave.sounds_throughout(y, m.SR, f, m.PRE + HELD)
+                ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0 and thr
+                core = dyn in ("pp", "mf", "ff")
+                rows.append((inst, midi, dyn, core, ok, c, f_heard))
+                if not ok:
+                    fails.append((inst, midi, dyn, core))
+    lines = ["G8, the ladder (Rust voice, shipped tuning; * = one of the 36 core notes)"]
+    for inst, midi, dyn, core, ok, c, fh in rows:
+        cs = "  --  " if c is None else f"{c:+6.2f}"
+        mark = "*" if core else " "
+        ref = "  (the reference fails it too)" if (inst, midi, dyn) in REFERENCE_FAILS else ""
+        lines.append(f"  {mark} {inst:5s} {midi:3d} {dyn:2s}  {cs} ct  heard {fh:8.2f} Hz  {'ok' if ok else 'FAIL'}{ref}")
+    core_fail = [x for x in fails if x[3]]
+    core_new = [x for x in core_fail if x[:3] not in REFERENCE_FAILS]
+    lines.append(f"  core 36: {36 - len(core_fail)} pass; failing {[x[:3] for x in core_fail]}; "
+                 f"beyond the reference's two: {[x[:3] for x in core_new]}")
+    lines.append(f"  all 60: {60 - len(fails)} pass")
+    return lines, core_new
+
+
+def listening(rend, work, escucha):
+    pairs = {p["folder"]: p for p in json.loads((ANALYSIS / "escucha" / "pairs.json").read_text(encoding="utf-8"))}
+    spec = json.loads((ANALYSIS / "battery-v15.json").read_text(encoding="utf-8"))
+    by_name = {n["name"]: n for n in spec["notes"]}
+    notes, lines = [], ["", "The listening set: each reading, Rust against Python (JNDs; the port's distance)"]
+    escucha.mkdir(parents=True, exist_ok=True)
+    for folder, inst, midi, dyn, vib in LISTEN:
+        held = pairs[folder]["held_s"]
+        out = work / f"listen-{folder}.wav"
+        extra = f" vib={m.VIB['vib_cents']} rate={m.VIB['vib_rate']}" if vib else ""
+        y = rend(f"{inst} {midi} {dyn} {held} {out} seed=0{extra}")
+        z, lufs, note = match(y)
+        audio.write(escucha / f"{folder}.wav", z, m.SR, subtype="PCM_24")
+        n = dict(by_name[folder])
+        py_path = n["model"]
+        n["model"] = str(out)
+        notes.append(n)
+        f0 = 440.0 * 2 ** ((midi - 69) / 12)
+        rr = battery.readings(y, m.SR, f0, anechoic=True)
+        rp = battery.readings(audio.read(py_path, m.SR, channels=1)[0][:, 0], m.SR, f0, anechoic=True)
+        d = {k: battery.jnd(k, rr[k], rp[k]) for k in rr if not k.startswith("_") and k in rp}
+        d = {k: v for k, v in d.items() if np.isfinite(v)}
+        worst = sorted(d.items(), key=lambda kv: -kv[1])[:4]
+        lines.append(f"  {folder:26s} median {np.median(list(d.values())):4.2f} JND, rise Rust {rr['rise_ms']:.0f} ms / "
+                     f"Python {rp['rise_ms']:.0f} ms; worst " + ", ".join(f"{k} {v:.1f}" for k, v in worst)
+                     + f"; -23 LUFS: {lufs}{' (' + note + ')' if note else ''}")
+    man = work / "battery-rust.json"
+    man.write_text(json.dumps({"notes": notes}, indent=1), encoding="utf-8")
+    txt, fails, _ = battery.run(man, work / "battery-rust.txt")
+    lines += ["", "lab.py listen on the Rust renders (the same takes as battery-v15.json):"]
+    lines += ["  " + x for x in txt.splitlines()[:40]]
+    return lines, fails
+
+
+def match(y, target=-23.0):
+    y = np.asarray(y, float)
+    z = y * 10 ** ((target - loudness.lufs(y, m.SR)) / 20)
+    pk = float(np.max(np.abs(z)))
+    note = None
+    if pk > 10 ** (-1 / 20):
+        z *= 10 ** (-1 / 20) / pk
+        note = f"lowered {20 * np.log10(pk) + 1:.1f} dB to stay under -1 dBFS"
+    return z, round(float(loudness.lufs(z, m.SR)), 2), note
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("work")
+    ap.add_argument("--escucha", default=str(ANALYSIS / "escucha-rust"))
+    ap.add_argument("--skip-ladder", action="store_true")
+    a = ap.parse_args(argv)
+    work = Path(a.work)
+    work.mkdir(parents=True, exist_ok=True)
+    rend = Renderer()
+    try:
+        lines, core_new = ([], []) if a.skip_ladder else ladder(rend, work)
+        more, fails = listening(rend, work, Path(a.escucha))
+    finally:
+        rend.close()
+    txt = "\n".join(lines + more) + "\n"
+    (work / "gates.txt").write_text(txt, encoding="utf-8")
+    print(txt)
+    return 1 if core_new or fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -265,6 +265,7 @@ const UNITS: &[(&str, &str, What)] = &[
     ("chorda", "chorda", What::Inst(InstrumentKind::Chorda)),
     ("fides", "fides", What::Inst(InstrumentKind::Resonator)), // r41
     ("arcus", "arcus", What::Inst(InstrumentKind::BowedString)), // r42:arcus
+    ("calamus", "calamus", What::Inst(InstrumentKind::Reed)),  // r51:sax
     (
         "tympanum",
         "tympanum",

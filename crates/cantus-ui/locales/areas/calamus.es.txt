@@ -1,0 +1,39 @@
+# Calamus (ronda 51, ADR 0193) — del constructor sax. Cada clave aquí tiene su gemela en calamus.en.txt.
+instrument.calamus = Calamus
+picker.dev.calamus.name = Calamus
+picker.dev.calamus.what = Saxofón: alto y tenor
+picker.dev.calamus.about = Un saxofón modelado — alto o tenor: una caña que bate sobre las resonancias del propio tubo, radiada por la campana y los agujeros abiertos, tocada por un intérprete modelado. Una caña: una nota nueva cierra con la lengua la anterior. La velocidad es la dinámica, o un controlador de soplo o el pedal de expresión.
+
+# ---- los parámetros ----
+calamus.model = Modelo
+calamus.inst = Instrumento
+calamus.aire = Aire
+calamus.vib.depth = Vibrato
+calamus.vib.rate = Velocidad del vibrato
+calamus.dyn.src = Dinámica desde
+calamus.bend = Rango de inflexión
+calamus.transpose = Transponer
+calamus.fine = Afinación fina
+calamus.seed = Semilla
+
+# ---- las opciones ----
+calamus.inst_kind.alto = Saxofón alto
+calamus.inst_kind.tenor = Saxofón tenor
+calamus.dyn_src_kind.vel = Velocidad
+calamus.dyn_src_kind.breath = Soplo
+calamus.dyn_src_kind.expr = Expresión
+
+# ---- el editor ----
+calamus.dynamic = Dinámica y afinación
+calamus.output = Salida
+calamus.notes = Do, Do#, Re, Mib, Mi, Fa, Fa#, Sol, Lab, La, Sib, Si
+calamus.read.folded = Llevada por octavas a su registro
+
+# ---- el crédito (Acerca de) ----
+about.credits.calamus = Calamus, el saxofón, toma su color y su sonoridad en cada dinámica de mediciones de TinySOL (Cella et al., IRCAM; CC BY 4.0) y Good-sounds (MTG, Universitat Pompeu Fabra; CC BY 4.0), y de Karoryfer Weresax, VCSL y SaxTimbre (CC0, con gusto los nombramos). No se incluye ni se reproduce ninguna de sus muestras.
+
+# ---- los presets ----
+calamus.preset.alto = Alto, sencillo
+calamus.preset.alto_ballad = Alto de balada
+calamus.preset.tenor = Tenor, sencillo
+calamus.preset.tenor_smoky = Tenor ahumado

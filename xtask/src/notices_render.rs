@@ -184,7 +184,13 @@ pub fn content(m: &Manifest) -> String {
          shows the same credits.\n\n\
          Tympanum's modelled crash and hi-hat are synthesised from parameters measured off \
          the recordings of **DRSKit** (no sample of it is bundled or played); its credit \
-         below covers them.\n\n",
+         below covers them.\n\n\
+         Calamus, the modelled saxophone, takes its colour curves and its loudness at each \
+         dynamic from measurements of recordings — **TinySOL** (Carmine-Emanuele Cella et al., \
+         IRCAM; CC BY 4.0), **Good-sounds** (Music Technology Group, Universitat Pompeu \
+         Fabra; CC BY 4.0) and, credited as a courtesy, Karoryfer's Weresax, the Versilian \
+         Community Sample Library and SaxTimbre (INESC TEC), all CC0 — no sample of them is \
+         bundled or played (ADR 0193).\n\n",
     );
     s.push_str("### Under CC BY — the credit the licence asks for\n\n");
     let by: Vec<_> = list
