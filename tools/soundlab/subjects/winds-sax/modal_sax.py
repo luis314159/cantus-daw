@@ -398,7 +398,7 @@ BASE = dict(
     vib_cents=0.0, vib_rate=5.2, vib_zeta=0.0, vib_tilt=0.0,
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
-    tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, eq=False,
+    tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, law_hi=30.0, eq=False,
     radiate=True,
 )
 # each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
@@ -428,8 +428,11 @@ VERSIONS = {
     # v6: the radiation's level per third of an octave calibrated on the references' envelope
     # (`deep.py calibrate --from modal:v5`, modal_sax_eq.json)
     "v6": dict(eq=True),
+    # v7: the colour follows only the breath's movement under 8 Hz: with v5's 30 Hz, the level's
+    # 10-30 Hz flutter read 10.5 dB over the references' (ratio 1.50, against v4's 1.10)
+    "v7": dict(law_hi=8.0),
 }
-LATEST = "v6"
+LATEST = "v7"
 
 
 def params(version):
@@ -585,6 +588,10 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         return pm, info
     bs = signal.sosfiltfilt(signal.butter(2, 30.0, fs=sr2, output="sos"), breath)[::OS][:len(pm)]
     r = bs - 1.0                                  # the breath re its held value
+    if p["law_hi"] < 30.0:                        # the colour follows only the breath's slow part
+        rl = signal.sosfiltfilt(signal.butter(2, p["law_hi"], fs=sr2, output="sos"), breath)[::OS][:len(pm)] - 1.0
+    else:
+        rl = r
     eq = load_eq(inst) if p["eq"] else None
     s0 = p["tilt"][dyn]
     if p["tilt_law"] or (p["vib_tilt"] and p["vib_cents"]):
@@ -593,7 +600,7 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
         # the fixed filter to the bit), each band's level moved by ds times its octave. (A
         # cross-fade between two tilted filters, the first version, brightened the note by
         # ~4 dB at three octaves: amplitudes average, decibels do not.)
-        ds = p["tilt_law"] * r
+        ds = p["tilt_law"] * rl
         if p["vib_tilt"] and p["vib_cents"]:
             ds = ds + p["vib_tilt"] * vib_wave(np.arange(len(pm)) / SR, p)
         y = np.zeros(len(pm))

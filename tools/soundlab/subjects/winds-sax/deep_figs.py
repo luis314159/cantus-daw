@@ -15,10 +15,11 @@ import numpy as np
 
 import deep
 
-# WINDS_REF_SETS=a,b,... judges against those sets only (the held-out check: the model's EQ and
-# tilts calibrated on the other sets), its tables written with the suffix WINDS_TAG
+# WINDS_REF_SETS=a,b,... measures the model against those sets only (the held-out check: the
+# model's EQ calibrated on the other sets; the null stays every set's), its tables written with the suffix WINDS_TAG
 REF_SETS = tuple(os.environ["WINDS_REF_SETS"].split(",")) if os.environ.get("WINDS_REF_SETS") else deep.ALTO + deep.TENOR
 TAG = os.environ.get("WINDS_TAG", "")
+ALL_SETS = deep.ALTO + deep.TENOR      # the null (real against real) always uses every set
 COL = {"iowa-alto-1997": "#1f77b4", "tinysol-alto": "#2ca02c", "weresax-alto": "#17becf", "gs-alto-raul": "#9467bd",
        "vcsl-tenor-brett": "#8c564b", "saxtimbre-tenor": "#bcbd22", "gs-tenor-raul": "#e377c2",
        "stk": "#d62728", "cyclone": "#7f7f7f"}
@@ -210,7 +211,7 @@ def paired(rows, model):
     for key, label, unit, reader, room in FEATURES:
         rr, mr = [], []
         for k, items in by.items():
-            refs = [(r, reader(m)) for r, m in items if r["set"] in REF_SETS
+            refs = [(r, reader(m)) for r, m in items if r["set"] in ALL_SETS
                     and not (key == "psd_level_peak" and r["art"] == "vib")]
             if key in ("rise", "build", "air", "glide"):
                 refs = [(r, v) for r, v in refs if attack_usable(r, None)]
@@ -223,7 +224,8 @@ def paired(rows, model):
                         rr.append(abs(refs[i][1] - refs[j][1]))
             for v in mods:
                 for r, w in refs:
-                    mr.append(v - w)
+                    if r["set"] in REF_SETS:      # the judges (all sets, or the held-out ones)
+                        mr.append(v - w)
         if len(rr) < 3 or len(mr) < 3:
             continue
         mr = np.array(mr)

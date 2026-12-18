@@ -15,7 +15,12 @@ plt.rcParams.update({"figure.dpi": 110, "font.size": 9, "axes.grid": True, "grid
 
 
 def _models(rows):
-    return sorted({r["set"] for r, _ in rows if r["art"] == "model"})
+    """The baselines, the modal model's first step and its last (the steps between are in the
+    tables: on the figures they would hide the references)."""
+    ms = sorted({r["set"] for r, _ in rows if r["art"] == "model"})
+    modal = sorted((m for m in ms if m.startswith("modal:")), key=lambda m: int(m.split(":v")[1]))
+    keep = [m for m in ms if not m.startswith("modal:")] + (modal[:1] + modal[-1:] if len(modal) > 1 else modal)
+    return keep
 
 
 def _sets(rows, group):
@@ -210,13 +215,18 @@ def fig_noise(rows, figs):
 
 def fig_specvib(rows, figs):
     fig, ax = plt.subplots(figsize=(7, 4))
+    seen = set()
     for r, m in rows:
-        if not m.get("sv") or not (r["set"] == "iowa-alto-1997" and r["art"] == "vib" or r["art"] == "model"):
+        if not m.get("sv") or not (r["set"] == "iowa-alto-1997" and r["art"] == "vib" or r["art"] == "model-vib"):
             continue
-        sl = np.array([np.nan if v is None else v for v in m["sv"]["slope"]], float) * 1000
+        sl = np.array([np.nan if v is None else v for v in m["sv"]["slope"]], float) * 100
         fk = m["f_med"] * np.arange(1, len(sl) + 1)
-        ax.semilogx(fk, sl, ".-", color=colour(r["set"]), lw=0.8, alpha=0.7)
-    ax.set_title("spectral vibrato: each partial's dB per 1000 cents of pitch (Iowa alto vib, anechoic; models)")
+        ax.semilogx(fk, sl, ".-", color=colour(r["set"]), lw=0.8, alpha=0.7,
+                    label=r["set"] if r["set"] not in seen else None)
+        seen.add(r["set"])
+    ax.legend(fontsize=7)
+    ax.set_title("spectral vibrato: each partial's dB per 100 cents of pitch (Iowa alto vib, anechoic; the model's jaw vibrato)",
+                 fontsize=8)
     ax.set_xlabel("partial frequency (Hz)")
     ax.set_ylim(-150, 150)
     fig.tight_layout()

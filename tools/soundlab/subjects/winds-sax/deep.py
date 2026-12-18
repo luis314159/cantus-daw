@@ -318,7 +318,14 @@ def calibrate(out, model):
         ok = np.isfinite(d)
         if ok.sum() < 3:
             continue
-        d = np.interp(np.arange(len(d)), np.nonzero(ok)[0], d[ok])
+        idx = np.nonzero(ok)[0]
+        d = np.interp(np.arange(len(d)), idx, d[ok])
+        # beyond the data (alto: under its lowest fundamental) the edge's value fades to 0 dB over
+        # an octave: held flat, the first calibration lifted everything under 200 Hz by 16 dB and
+        # with it the air before the tone (+13.7 dB against the references)
+        j = np.arange(len(d))
+        far = np.maximum(idx[0] - j, j - idx[-1]).clip(0)
+        d = d * np.clip(1.0 - far / 3.0, 0.0, 1.0)
         d = np.convolve(np.pad(d, 1, mode="edge"), np.ones(3) / 3, mode="valid")
         prev = np.interp(np.log2(fc), np.log2(old[g]["fc"]), old[g]["db"]) if g in old else 0.0
         res[g] = {"fc": [round(float(v), 2) for v in fc], "db": [round(float(v), 2) for v in np.clip(d + prev, -18, 18)],
