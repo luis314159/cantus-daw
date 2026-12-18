@@ -51,6 +51,19 @@ class Acoustics(unittest.TestCase):
         H = np.abs(v.H)
         self.assertGreater(H[np.searchsorted(fr, 4000)], 3 * H[np.searchsorted(fr, 250)])
 
+    def test_the_radiation_stays_bounded(self):
+        # the walk down from the mouthpiece blew up above 20 kHz (|H| 6e30 at 21.4 kHz for
+        # alto 68) and the FIR's window leaked it over the whole band (-8 to +18 dB): over every
+        # fingering the response's largest value stays within 10 x its 0.2-8 kHz median, and
+        # nothing is left above RAD_TOP + 4 kHz
+        fr = np.arange(M.NFIR // 2 + 1) * SR / M.NFIR
+        band = (fr > 200) & (fr < 8000)
+        for inst, notes in (("alto", (49, 56, 68, 73, 80)), ("tenor", (44, 50, 60, 70, 75))):
+            for midi in notes:
+                a = np.abs(M.Voice(midi, inst).H)
+                self.assertLess(a.max() / np.median(a[band]), 10.0, (inst, midi))
+                self.assertEqual(float(a[fr >= M.RAD_TOP + 4000].max()), 0.0)
+
     def test_the_modal_fit(self):
         # the modes and the line together within 1.5 dB rms of the body's impedance where it
         # stands over 3 Z_c under 4 kHz (the peaks the reed plays on); the anti-resonances'
@@ -80,6 +93,22 @@ class Renders(unittest.TestCase):
         self.assertTrue(np.array_equal(y1, y2))
         y3, _ = M.render(61, "mf", 1.0, "v4", seed=99)
         self.assertFalse(np.array_equal(y1, y3))
+
+    def test_the_jaw_vibrato_colours_in_antiphase(self):
+        # Iowa's anechoic vibrato (deep.py): the fundamental's level nearly still (0.1-0.25 dB),
+        # partials 2-8 moving 2-8 dB and falling as the pitch rises. The model's, measured by
+        # the same estimator, within those
+        from soundlab import partials
+        y, _ = M.render(68, "ff", 2.5, "v4", vib=True)
+        tr = partials.tracks(y, SR, kmax=8)
+        t0 = 0.1 + 0.8
+        sv = partials.spectral_vibrato(tr, t0, t0 + 1.4)
+        self.assertLess(abs(sv["rate"] - 4.85), 0.1)
+        am = np.array(sv["am_db"], float)
+        sl = np.array(sv["slope"], float)
+        self.assertLess(am[0], 0.4)
+        self.assertTrue(1.5 < np.nanmedian(am[1:8]) < 8.0, am)
+        self.assertTrue(np.all(sl[1:8][np.isfinite(sl[1:8])] < 0), sl)
 
 
 if __name__ == "__main__":

@@ -171,6 +171,9 @@ def table(out):
 
 
 def main(cmd, out):
+    if cmd == "vibrato":
+        vibrato_table(out)
+        return 0
     if cmd == "table":
         table(out)
         return table2(out)
@@ -282,3 +285,51 @@ def table2(out):
         print("\n".join(lines[:16]))
     (Path(out) / "matched.json").write_text(json.dumps(allr, indent=1), encoding="utf-8")
     return 0
+
+
+def vibrato_table(out):
+    """The spectral vibrato against Iowa's anechoic vibrato takes (alto ff), note by note: the
+    rate and pitch depth, the fundamental's AM, the median AM of partials 2-8, the share of
+    partials 2-8 falling as the pitch rises, and the correlation of the slope pattern (dB per
+    cent by partial) with Iowa's at the same note."""
+    rows = deep.load_all(out)
+    iowa = {r["midi"]: m for r, m in rows if r["set"] == "iowa-alto-1997" and r["art"] == "vib" and m.get("sv")}
+    sets = sorted({r["set"] for r, _ in rows if r["art"] in ("model", "model-vib") and r["group"] == "alto"})
+
+    def arr(v):
+        return np.array([np.nan if q is None else q for q in v], float)
+
+    lines = ["the spectral vibrato against Iowa's anechoic vibrato takes (alto ff)",
+             f"{'who':22s} {'note':>4s} {'rate':>5s} {'cents':>6s} {'h1 AM':>6s} {'h2-8 AM':>8s} {'falling':>8s} {'r vs Iowa':>9s}"]
+    summary = {}
+    for who in ["iowa-alto-1997"] + sets:
+        acc = []
+        for midi in sorted(iowa):
+            if who == "iowa-alto-1997":
+                m = iowa[midi]
+            else:
+                ms = [mm for r, mm in rows if r["set"] == who and r["midi"] == midi and r["dyn"] == "ff"]
+                m = ms[0] if ms else None
+            if not m:
+                continue
+            sv = m.get("sv")
+            if not sv:
+                lines.append(f"{who:22s} {midi:4d}   (the pitch does not move: no vibrato to read)")
+                continue
+            sl, am = arr(sv["slope"]), arr(sv["am_db"])
+            ref = arr(iowa[midi]["sv"]["slope"])
+            k = slice(1, 8)
+            ok = np.isfinite(sl[k]) & np.isfinite(ref[k])
+            rc = float(np.corrcoef(sl[k][ok], ref[k][ok])[0, 1]) if ok.sum() >= 3 else np.nan
+            fall = float(np.mean(sl[k][np.isfinite(sl[k])] < 0)) if np.isfinite(sl[k]).any() else np.nan
+            row = (sv["rate"], sv["fm_cents"], am[0], float(np.nanmedian(am[k])), fall, rc)
+            acc.append(row)
+            lines.append(f"{who:22s} {midi:4d} {row[0]:5.2f} {row[1]:6.1f} {row[2]:6.2f} {row[3]:8.2f} {row[4]:8.2f} {row[5]:9.2f}")
+        if acc:
+            summary[who] = [float(np.nanmedian([a[i] for a in acc])) for i in range(6)]
+    lines.append("medians: rate, cents, h1 AM dB, h2-8 AM dB, share falling, r vs Iowa")
+    for who, v in summary.items():
+        lines.append(f"{who:22s} " + " ".join(f"{x:7.2f}" for x in v))
+    (Path(out) / "vibrato.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines[-1 - len(summary):]))
+    return summary

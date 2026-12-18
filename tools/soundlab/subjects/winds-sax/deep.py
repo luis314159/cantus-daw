@@ -207,11 +207,16 @@ def renderer(name):
     if name.startswith("modal"):
         import modal_sax
         ver = name.split(":", 1)[1] if ":" in name else modal_sax.LATEST
-        return lambda midi, dyn, dur, tune=True, inst="alto": modal_sax.render(midi, dyn, dur, version=ver, tune=tune, inst=inst)
+        vib = ver.endswith("+vib")
+        ver = ver.replace("+vib", "")
+        return lambda midi, dyn, dur, tune=True, inst="alto": modal_sax.render(midi, dyn, dur, version=ver, tune=tune,
+                                                                              inst=inst, vib=vib)
     raise KeyError(name)
 
 
 def model_notes(model):
+    if model.endswith("+vib"):        # against Iowa's anechoic vibrato takes: alto, ff
+        return [("alto", m, "ff") for m in TARGETS["alto"]]
     out = []
     for g, ms in TARGETS.items():
         for m in ms:
@@ -239,7 +244,8 @@ def measure_models(out, models, log=print):
                 m["info"] = jl({k: v for k, v in info.items() if not isinstance(v, (np.ndarray, list))})
                 return m
             m = cached(out, "model-" + tag, go)
-            rows.append({"group": g, "midi": midi, "set": model, "dyn": dyn, "art": "model",
+            rows.append({"group": g, "midi": midi, "set": model, "dyn": dyn,
+                         "art": "model-vib" if model.endswith("+vib") else "model",
                          "key": "model-" + tag, "ok": "error" not in m, "wav": str(p)})
             log(f"  {tag}: {'ok' if 'error' not in m else m['error']}")
     for model in models:     # one index per model: several models can be measured at once
@@ -327,7 +333,7 @@ def main(argv):
     if argv and argv[0] == "calibrate":
         calibrate(out, argv[argv.index("--from") + 1])
         return 0
-    if argv and argv[0] in ("figures", "table"):
+    if argv and argv[0] in ("figures", "table", "vibrato"):
         import deep_figs
         return deep_figs.main(argv[0], out)
     print(__doc__)

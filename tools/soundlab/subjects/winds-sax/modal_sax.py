@@ -311,6 +311,9 @@ OS = 2                      # the loop runs at OS x SR
 NFIR = 8192
 
 
+RAD_TOP = 12000.0
+
+
 class Voice:
     """One note's acoustics: the modes of its fingering and its radiation filter."""
 
@@ -333,6 +336,11 @@ class Voice:
         Zr, Ztr, shr = h.walk(fr, n_open, self.register)
         H = h.radiation(fr, Zr, Ztr, shr)
         H[0] = 0.0
+        # the walk from the mouthpiece down is ill-conditioned where the losses are large: above
+        # ~20 kHz it grows without bound (|H| reached 6e30 at 21.4 kHz for alto 68, and half of
+        # tenor 46's energy sat above 18 kHz). Nothing the analysis or the ear uses lies there:
+        # the response is faded out from RAD_TOP to RAD_TOP + 4 kHz.
+        H = H * np.clip((RAD_TOP + 4000.0 - fr) / 4000.0, 0.0, 1.0) ** 2
         ir = np.fft.irfft(H, NFIR)
         tail = NFIR // 4
         ir[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
@@ -387,7 +395,7 @@ BASE = dict(
     noise=0.0, noise_band=(300.0, 9000.0),
     fluct_gamma=0.0, fluct_zeta=0.0, fluct_cents=0.0, fluct_hi=20.0, flutter_cents=0.0,
     jitter_cents=0.0, shimmer_db=0.0,
-    vib_cents=0.0, vib_rate=5.2, vib_zeta=0.0,
+    vib_cents=0.0, vib_rate=5.2, vib_zeta=0.0, vib_tilt=0.0,
     tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0, glide_ms=30.0,
     gain_follow=0.0, level_db={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0},
     tilt={"pp": 0.0, "p": 0.0, "mf": 0.0, "f": 0.0, "ff": 0.0}, tilt_law=0.0, eq=False,
@@ -420,6 +428,17 @@ def params(version):
         if v == version:
             break
     return p
+
+
+# the jaw's vibrato (`render(..., vib=True)`), as Iowa's anechoic vibrato takes read (deep
+# analysis): 4.7-4.9 Hz, the pitch only +-6-13 cents, the partials over the fundamental 2-8 dB,
+# nearly all falling as the pitch rises (r -0.9 to -0.99), the fundamental 0.1-0.25 dB. The
+# bore is detuned by the cents and the colour tilted in antiphase (`vib_tilt` dB an octave).
+VIB = dict(vib_cents=10.0, vib_rate=4.85, vib_zeta=0.0, vib_tilt=-2.5)
+
+
+def vib_wave(t, p):
+    return np.sin(2 * np.pi * p["vib_rate"] * np.maximum(t - PRE - 0.25, 0)) * np.clip((t - PRE - 0.25) / 0.4, 0, 1)
 
 
 def controls(n, sr, dur, dyn, p, seed):
@@ -466,7 +485,7 @@ def controls(n, sr, dur, dyn, p, seed):
     if p["jitter_cents"]:         # cycle to cycle: the turbulence's push on each period
         cents += p["jitter_cents"] * band_noise(n, rng + 6, 40.0, 1500.0, sr)
     if p["vib_cents"]:
-        vib = np.sin(2 * np.pi * p["vib_rate"] * np.maximum(t - t_on - 0.25, 0)) * np.clip((t - t_on - 0.25) / 0.4, 0, 1)
+        vib = vib_wave(t, p)
         cents += p["vib_cents"] * vib
         zeta = zeta * (1 + p["vib_zeta"] * vib)
     if p["glide_cents"]:
@@ -494,11 +513,16 @@ def voice(midi, inst):
 EQ_FILE = Path(__file__).resolve().parent / "modal_sax_eq.json"
 
 
+TILT_TOP = 6000.0
+
+
 def tilt_filter(v, s_db_oct, eq=None):
     """The radiation FIR with a tilt of s dB an octave above the note (re the note's
-    fundamental) and, if given, the calibration curve eq = (fc, dB) by partial frequency."""
+    fundamental, held flat above TILT_TOP: a tilt carried to 24 kHz lifts the reed's clicks
+    above the bore's cut-off by tens of dB) and, if given, the calibration curve eq = (fc, dB)
+    by partial frequency."""
     fr = np.arange(NFIR // 2 + 1) * SR / NFIR
-    g = s_db_oct * np.log2(np.maximum(fr, v.f) / v.f)
+    g = s_db_oct * np.log2(np.clip(fr, v.f, max(TILT_TOP, v.f)) / v.f)
     if eq is not None:
         g = g + np.interp(np.log2(np.maximum(fr, 20.0)), np.log2(eq[0]), eq[1])
     H = v.H * 10 ** (g / 20)
@@ -534,11 +558,14 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     r = bs - 1.0                                  # the breath re its held value
     eq = load_eq(inst) if p["eq"] else None
     s0 = p["tilt"][dyn]
-    if p["tilt_law"]:
+    if p["tilt_law"] or p["vib_tilt"]:
         D = 3.0
         ylo = signal.fftconvolve(pm, tilt_filter(v, s0 - D, eq))[:len(pm)]
         yhi = signal.fftconvolve(pm, tilt_filter(v, s0 + D, eq))[:len(pm)]
-        w = np.clip(p["tilt_law"] * r / D, -1.0, 1.0)
+        ds = p["tilt_law"] * r
+        if p["vib_tilt"] and p["vib_cents"]:
+            ds = ds + p["vib_tilt"] * vib_wave(np.arange(len(pm)) / SR, p)
+        w = np.clip(ds / D, -1.0, 1.0)
         y = 0.5 * (ylo + yhi) + 0.5 * w * (yhi - ylo)
     elif s0 or eq is not None:
         y = signal.fftconvolve(pm, tilt_filter(v, s0, eq))[:len(pm)]
@@ -556,7 +583,7 @@ def _seed(midi, dyn):
     return 1000 * int(midi) + sum(map(ord, dyn))
 
 
-def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=None):
+def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=None, vib=False):
     """(y at 48 kHz, info): the note tuned within 0.5 cent where it can be. The tuning is found
     on 0.8 s renders (the steady pitch does not depend on the note's length): the modes scaled
     by the measured ratio until within 0.5 cent (four corrections at most); if the note sounds
@@ -566,6 +593,8 @@ def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=N
     import baselines
     version = version or LATEST
     p = params(version)
+    if vib:
+        p.update(VIB)
     seed = _seed(midi, dyn) if seed is None else seed
     f = 440.0 * 2 ** ((midi - 69) / 12)
     v = voice(midi, inst)
