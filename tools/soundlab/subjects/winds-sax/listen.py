@@ -33,6 +33,9 @@ PAIRS = [
     ("04-alto-LaB3-ff", "alto", 56, "ff", "iowa-alto-1997", "nonvib"),
     ("05-tenor-RE3-f", "tenor", 50, "f", "vcsl-tenor-brett", "nonvib"),
     ("06-tenor-SOL3-mf", "tenor", 55, "mf", "vcsl-tenor-brett", "nonvib"),
+    # the player's vibrato (Iowa, anechoic) against the model's jaw vibrato (render(vib=True));
+    # STK's is left plain: its vibrato is a sine on the pitch only, which is what is compared
+    ("07-alto-LaB4-ff-vibrato", "alto", 68, "ff", "iowa-alto-1997", "vib"),
 ]
 
 
@@ -74,8 +77,9 @@ def build(out, model="modal", steps=()):
         d.mkdir(exist_ok=True)
         clips = {"real": x}
         clips["stk"] = deep.renderer("stk")(midi, dyn, held)[0]
-        clips["modelo"] = deep.renderer(model)(midi, dyn, held, inst=group)[0] if model.startswith("modal") else None
-        for st in steps:
+        mv = model + ("+vib" if art == "vib" else "")
+        clips["modelo"] = deep.renderer(mv)(midi, dyn, held, inst=group)[0] if model.startswith("modal") else None
+        for st in (steps if art != "vib" else ()):
             clips[f"paso-{st}"] = deep.renderer(f"modal:{st}")(midi, dyn, held, inst=group)[0]
         info = {"folder": folder, "reference": r["path"], "credit": r.get("credit"), "licence": r.get("licence"),
                 "note": midi, "dyn": dyn, "held_s": round(held, 2), "clips": {}}

@@ -7,6 +7,7 @@ the model lies outside the range of the sets' medians (MODELLING.md M7: every nu
 selection).
 """
 import json
+import os
 from collections import defaultdict
 from pathlib import Path
 
@@ -14,7 +15,10 @@ import numpy as np
 
 import deep
 
-REF_SETS = deep.ALTO + deep.TENOR
+# WINDS_REF_SETS=a,b,... judges against those sets only (the held-out check: the model's EQ and
+# tilts calibrated on the other sets), its tables written with the suffix WINDS_TAG
+REF_SETS = tuple(os.environ["WINDS_REF_SETS"].split(",")) if os.environ.get("WINDS_REF_SETS") else deep.ALTO + deep.TENOR
+TAG = os.environ.get("WINDS_TAG", "")
 COL = {"iowa-alto-1997": "#1f77b4", "tinysol-alto": "#2ca02c", "weresax-alto": "#17becf", "gs-alto-raul": "#9467bd",
        "vcsl-tenor-brett": "#8c564b", "saxtimbre-tenor": "#bcbd22", "gs-tenor-raul": "#e377c2",
        "stk": "#d62728", "cyclone": "#7f7f7f"}
@@ -174,6 +178,9 @@ def main(cmd, out):
     if cmd == "vibrato":
         vibrato_table(out)
         return 0
+    if cmd == "steps":
+        steps_table(out)
+        return 0
     if cmd == "table":
         table(out)
         return table2(out)
@@ -281,9 +288,9 @@ def table2(out):
         for d in rk:
             lines.append(f"{d['label'] + ' (' + d['unit'] + ')':44s} {d['null']:8.3f} {d['diff']:+10.3f} {d['ratio']:6.2f} "
                          f"{d['consistency']:5.2f} {d['pairs']:6d}{'  room?' if d['room_sensitive'] else ''}")
-        (Path(out) / f"matched-{model.replace(':', '-')}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        (Path(out) / f"matched-{model.replace(':', '-')}{TAG}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
         print("\n".join(lines[:16]))
-    (Path(out) / "matched.json").write_text(json.dumps(allr, indent=1), encoding="utf-8")
+    (Path(out) / f"matched{TAG}.json").write_text(json.dumps(allr, indent=1), encoding="utf-8")
     return 0
 
 
@@ -294,7 +301,7 @@ def vibrato_table(out):
     cent by partial) with Iowa's at the same note."""
     rows = deep.load_all(out)
     iowa = {r["midi"]: m for r, m in rows if r["set"] == "iowa-alto-1997" and r["art"] == "vib" and m.get("sv")}
-    sets = sorted({r["set"] for r, _ in rows if r["art"] in ("model", "model-vib") and r["group"] == "alto"})
+    sets = sorted({r["set"] for r, _ in rows if r["art"] == "model-vib"})
 
     def arr(v):
         return np.array([np.nan if q is None else q for q in v], float)
@@ -333,3 +340,29 @@ def vibrato_table(out):
     (Path(out) / "vibrato.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines[-1 - len(summary):]))
     return summary
+
+
+def steps_table(out):
+    """Every feature's ratio (model distance / real-real null) and signed difference, one column
+    per model, in STK's ranking order: the model's steps side by side (steps.txt)."""
+    d = json.loads((Path(out) / f"matched{TAG}.json").read_text(encoding="utf-8"))
+    order = ["stk", "cyclone"] + sorted(k for k in d if k.startswith("modal"))
+    order = [k for k in order if k in d]
+    base = {r["key"]: r for r in d.get("stk", [])}
+    keys = sorted(base, key=lambda k: -base[k]["ratio"]) + sorted({r["key"] for m in order for r in d[m]} - set(base))
+    lab = {r["key"]: r["label"] + " (" + r["unit"] + ")" for m in order for r in d[m]}
+    lines = [f"ratio = median |model - real| / median |real - real| ({'held-out sets ' + ','.join(REF_SETS) if TAG else 'all sets'}); "
+             "signed median difference in brackets",
+             f"{'feature':46s}" + "".join(f"{m.replace('modal:', ''):>16s}" for m in order)]
+    for k in keys:
+        row = f"{lab.get(k, k)[:46]:46s}"
+        for m in order:
+            r = next((r for r in d[m] if r["key"] == k), None)
+            row += f"{r['ratio']:7.2f} ({r['diff']:+7.2f})" if r else f"{'-':>16s}"
+        lines.append(row)
+    over = {m: sum(1 for r in d[m] if r["ratio"] > 1.5) for m in order}
+    med = {m: float(np.median([r["ratio"] for r in d[m]])) for m in order}
+    lines.append(f"{'features with ratio over 1.5':46s}" + "".join(f"{over[m]:>16d}" for m in order))
+    lines.append(f"{'median ratio':46s}" + "".join(f"{med[m]:>16.2f}" for m in order))
+    (Path(out) / f"steps{TAG}.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))

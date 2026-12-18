@@ -6,7 +6,9 @@ the new modal model, `modal_sax.py`), for `docs/winds/analysis.md`.
     python -I deep.py models <out> [--models stk,cyclone,modal:v3]   # render and measure
     python -I deep.py figures <out>               # the PNGs (deep_figs.py)
     python -I deep.py table <out>                 # the ranked differences as text
-    python -I deep.py calibrate <out> --from modal:v4   # the radiation's calibration (v5)
+    python -I deep.py calibrate <out> --from modal:v5   # the radiation's calibration (v6)
+    python -I deep.py tilt <out> --from modal:v4        # the per-dynamic tilt and colour law (v5)
+    python -I deep.py steps|vibrato <out>               # every model step side by side; the vibrato
 
 <out> is F:/projects/winds-analysis by default; nothing here is written to the repository.
 Every measurement is cached in <out>/cache/<name>.json (delete it to measure again).
@@ -21,6 +23,7 @@ separately, `listen.py`).
 """
 import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -206,9 +209,9 @@ def renderer(name):
         return baselines.MODELS[name]
     if name.startswith("modal"):
         import modal_sax
+        vib = name.endswith("+vib")
+        name = name.replace("+vib", "")
         ver = name.split(":", 1)[1] if ":" in name else modal_sax.LATEST
-        vib = ver.endswith("+vib")
-        ver = ver.replace("+vib", "")
         return lambda midi, dyn, dur, tune=True, inst="alto": modal_sax.render(midi, dyn, dur, version=ver, tune=tune,
                                                                               inst=inst, vib=vib)
     raise KeyError(name)
@@ -291,6 +294,11 @@ def envelope(rows, sel, edges):
     return out
 
 
+# the sets the model's colour is calibrated on (WINDS_CAL_SETS=a,b,...; default all): the rest
+# are then a held-out judge (deep_figs.py, WINDS_REF_SETS)
+CAL_SETS = tuple(os.environ["WINDS_CAL_SETS"].split(",")) if os.environ.get("WINDS_CAL_SETS") else ALTO + TENOR
+
+
 def calibrate(out, model):
     """modal_sax_eq.json: per instrument, the references' envelope (mf and loud takes) less the
     model's at the same notes and dynamics, per third of an octave of partial frequency,
@@ -304,7 +312,7 @@ def calibrate(out, model):
     res = {}
     for g in ("alto", "tenor"):
         cls = ("mf", "f", "ff")
-        ref = envelope(rows, lambda r: r["group"] == g and r["set"] in ALTO + TENOR and r["dyn"] in cls, edges)
+        ref = envelope(rows, lambda r: r["group"] == g and r["set"] in CAL_SETS and r["dyn"] in cls, edges)
         mod = envelope(rows, lambda r: r["group"] == g and r["set"] == model and r["dyn"] in cls, edges)
         d = ref - mod
         ok = np.isfinite(d)
@@ -317,6 +325,44 @@ def calibrate(out, model):
                   "from": model}
         print(g, " ".join(f"{f:.0f}:{v:+.1f}" for f, v in zip(fc, res[g]["db"])))
     modal_sax.EQ_FILE.write_text(json.dumps(res, indent=1), encoding="utf-8")
+
+
+def tilt_report(out, model):
+    """What the per-dynamic tilt (modal_sax's `tilt`, dB an octave) should change by: per
+    instrument and dynamic, the median over notes of (the calibration sets' per-set median slope
+    - the model's slope), and the same for the within-note colour law (dB above 1.5 kHz per dB
+    under it). Printed; the values are copied into modal_sax.py by hand (the model's file stays
+    plain constants)."""
+    rows = load_all(out)
+    for g in ("alto", "tenor"):
+        for dyn in ("pp", "mf", "ff"):
+            cls = {"pp": ("pp", "p"), "mf": ("mf",), "ff": ("f", "ff")}[dyn]
+            ds, dl = [], []
+            for midi in TARGETS[g]:
+                def per_set(key):
+                    by = {}
+                    for r, m in rows:
+                        if r["group"] == g and r["midi"] == midi and r["set"] in CAL_SETS and r["dyn"] in cls \
+                                and r["art"] != "vib" and m.get("bright"):
+                            v = m["bright"].get(key)
+                            if v is not None and np.isfinite(v):
+                                by.setdefault(r["set"], []).append(v)
+                    return [float(np.median(v)) for v in by.values()]
+                mods = [m for r, m in rows if r["set"] == model and r["group"] == g and r["midi"] == midi
+                        and r["dyn"] == dyn and m.get("bright")]
+                if not mods:
+                    continue
+                rs = per_set("slope")
+                if rs and mods[0]["bright"].get("slope") is not None:
+                    ds.append(float(np.median(rs)) - mods[0]["bright"]["slope"])
+                rl = per_set("law")
+                ml = mods[0]["bright"].get("law")
+                if rl and ml is not None and np.isfinite(ml):
+                    dl.append((float(np.median(rl)), ml))
+            law = (f"law ref {np.median([a for a, _ in dl]):.2f} model {np.median([b for _, b in dl]):.2f}"
+                   if dl else "law -")
+            print(f"{g:5s} {dyn:2s} slope ref-model {np.median(ds) if ds else np.nan:+6.2f} dB/oct "
+                  f"(n {len(ds)}, spread {np.ptp(ds) if ds else np.nan:.1f})  {law}")
 
 
 def main(argv):
@@ -333,7 +379,10 @@ def main(argv):
     if argv and argv[0] == "calibrate":
         calibrate(out, argv[argv.index("--from") + 1])
         return 0
-    if argv and argv[0] in ("figures", "table", "vibrato"):
+    if argv and argv[0] == "tilt":
+        tilt_report(out, argv[argv.index("--from") + 1])
+        return 0
+    if argv and argv[0] in ("figures", "table", "vibrato", "steps"):
         import deep_figs
         return deep_figs.main(argv[0], out)
     print(__doc__)

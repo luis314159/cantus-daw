@@ -414,11 +414,22 @@ VERSIONS = {
     # tongue lets go, the pitch settles) and a breath that tapers at the release
     "v4": dict(attack="tongue", t_attack=0.025, tongue_ms=30.0, tongue_leak=0.03, overshoot=0.08,
                glide_cents=-10.0, glide_ms=25.0, release="taper", t_release=0.35),
-    # v5: the measured colour: the dynamic's tilt, the colour following the breath within the
-    # note, and the radiation's level per band calibrated on the references' envelope
-    "v5": dict(tilt={"pp": -3.5, "p": -2.5, "mf": -1.2, "f": 0.0, "ff": 0.6}, tilt_law=8.0, eq=True),
+    # v5: the measured colour and its law. v4 is brighter than the references at every
+    # dynamic, most at pp (slope ref - model, `deep.py tilt --from modal:v4`: alto -6.3 / -2.5 /
+    # -0.7, tenor -2.8 / -2.3 / -0.8 dB/oct at pp / mf / ff), and it hardly brightens within
+    # the note (colour law 1.1-1.4 dB/dB against the references' 1.8-2.9): the dynamic's tilt,
+    # and the colour following the breath (tilt_law 9 dB an octave per unit of breath: probed on
+    # alto 61 mf, 68 ff and tenor 55 mf, 4.5 / 9 / 15 gave laws 0.4 / 0.7 / 1.0, 1.6 / 1.7 / 1.8
+    # and - / 1.6 / 1.7). With them what v4's tables showed off: the turbulence
+    # -3 dB (noise to harmonics +3.5 dB), the shimmer to 0.03 dB (+0.05 dB), and no glide (the
+    # pitch at 20 ms read 9 cents under the references with it)
+    "v5": dict(tilt={"pp": -4.5, "p": -3.5, "mf": -2.4, "f": -1.2, "ff": -0.7}, tilt_law=9.0,
+               noise=0.014, shimmer_db=0.03, glide_cents=0.0),
+    # v6: the radiation's level per third of an octave calibrated on the references' envelope
+    # (`deep.py calibrate --from modal:v5`, modal_sax_eq.json)
+    "v6": dict(eq=True),
 }
-LATEST = "v5"
+LATEST = "v6"
 
 
 def params(version):
@@ -434,7 +445,8 @@ def params(version):
 # analysis): 4.7-4.9 Hz, the pitch only +-6-13 cents, the partials over the fundamental 2-8 dB,
 # nearly all falling as the pitch rises (r -0.9 to -0.99), the fundamental 0.1-0.25 dB. The
 # bore is detuned by the cents and the colour tilted in antiphase (`vib_tilt` dB an octave).
-VIB = dict(vib_cents=10.0, vib_rate=4.85, vib_zeta=0.0, vib_tilt=-2.5)
+# -2.5 read 4.95 dB (median of partials 2-8 over the six notes) against Iowa's 3.08: -1.6.
+VIB = dict(vib_cents=10.0, vib_rate=4.85, vib_zeta=0.0, vib_tilt=-1.6)
 
 
 def vib_wave(t, p):
@@ -532,6 +544,23 @@ def tilt_filter(v, s_db_oct, eq=None):
     return ir / np.max(np.abs(np.fft.irfft(v.H, NFIR)))
 
 
+def tilt_bands(v, s_db_oct, eq=None):
+    """[(octave L, FIR)]: tilt_filter's response split by triangular weights in log2(f / f0)
+    centred on whole octaves 0..L_top (L_top: TILT_TOP's octave), the first and last bands
+    holding everything beyond them; the FIRs sum to tilt_filter's."""
+    fr = np.arange(NFIR // 2 + 1) * SR / NFIR
+    x = np.log2(np.clip(fr, v.f, max(TILT_TOP, v.f)) / v.f)
+    top = int(np.ceil(x.max()))
+    H = np.fft.rfft(tilt_filter(v, s_db_oct, eq))
+    out = []
+    for L in range(top + 1):
+        wgt = np.clip(1.0 - np.abs(x - L), 0.0, 1.0)
+        if L == top:
+            wgt = np.where(x >= L, 1.0, wgt)
+        out.append((L, np.fft.irfft(H * wgt, NFIR)))
+    return out
+
+
 def load_eq(inst):
     if not EQ_FILE.exists():
         return None
@@ -558,15 +587,18 @@ def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
     r = bs - 1.0                                  # the breath re its held value
     eq = load_eq(inst) if p["eq"] else None
     s0 = p["tilt"][dyn]
-    if p["tilt_law"] or p["vib_tilt"]:
-        D = 3.0
-        ylo = signal.fftconvolve(pm, tilt_filter(v, s0 - D, eq))[:len(pm)]
-        yhi = signal.fftconvolve(pm, tilt_filter(v, s0 + D, eq))[:len(pm)]
+    if p["tilt_law"] or (p["vib_tilt"] and p["vib_cents"]):
+        # a tilt that moves in time, ds (dB an octave): the note split into octave bands above
+        # its fundamental (triangular weights in log frequency that sum to one, so ds = 0 gives
+        # the fixed filter to the bit), each band's level moved by ds times its octave. (A
+        # cross-fade between two tilted filters, the first version, brightened the note by
+        # ~4 dB at three octaves: amplitudes average, decibels do not.)
         ds = p["tilt_law"] * r
         if p["vib_tilt"] and p["vib_cents"]:
             ds = ds + p["vib_tilt"] * vib_wave(np.arange(len(pm)) / SR, p)
-        w = np.clip(ds / D, -1.0, 1.0)
-        y = 0.5 * (ylo + yhi) + 0.5 * w * (yhi - ylo)
+        y = np.zeros(len(pm))
+        for L, ir in tilt_bands(v, s0, eq):
+            y += signal.fftconvolve(pm, ir)[:len(pm)] * 10 ** (ds * L / 20)
     elif s0 or eq is not None:
         y = signal.fftconvolve(pm, tilt_filter(v, s0, eq))[:len(pm)]
     else:
