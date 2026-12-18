@@ -1,0 +1,285 @@
+"""The deep analysis of the saxophone: every reading of `partials`, `cycles`, `transients` and
+the pitch-synchronous noise split, on matched real notes and on the models (W0's baselines and
+the new modal model, `modal_sax.py`), for `docs/winds/analysis.md`.
+
+    python -I deep.py refs <out>                  # measure the matched references (cached)
+    python -I deep.py models <out> [--models stk,cyclone,modal:v3]   # render and measure
+    python -I deep.py figures <out>               # the PNGs (deep_figs.py)
+    python -I deep.py table <out>                 # the ranked differences as text
+
+<out> is F:/projects/winds-analysis by default; nothing here is written to the repository.
+Every measurement is cached in <out>/cache/<name>.json (delete it to measure again).
+
+**The matched set** (`TARGETS`): six alto and six tenor notes over the range, each with every
+reference take the catalogue has at that note (Iowa anechoic alto, TinySOL, Weresax, Good-sounds
+alto; VCSL, SaxTimbre, Good-sounds tenor), every dynamic and articulation; the models at the
+same notes at pp, mf and ff, 2.5 s held. Lengths: the readings are made on each note's own
+steady window, so a longer take does not weigh more; levels are read re the note's own
+fundamental or total, so loudness does not enter (the listening pairs are matched to -23 LUFS
+separately, `listen.py`).
+"""
+import hashlib
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[1]))
+
+from soundlab import audio, psync, partials, cycles, transients, notes, core  # noqa: E402
+from soundlab.features import Note, f_psync  # noqa: E402
+from soundlab.subject import expand  # noqa: E402
+
+SR = 48000
+OUT = Path("F:/projects/winds-analysis")
+ALTO = ("iowa-alto-1997", "tinysol-alto", "weresax-alto", "gs-alto-raul")
+TENOR = ("vcsl-tenor-brett", "saxtimbre-tenor", "gs-tenor-raul")
+TARGETS = {"alto": (56, 61, 66, 68, 73, 78), "tenor": (46, 50, 55, 60, 65, 70)}
+DYNS = ("pp", "mf", "ff")
+
+
+def midi_hz(m):
+    return 440.0 * 2 ** ((m - 69) / 12)
+
+
+def jl(v):
+    """JSON-able."""
+    if isinstance(v, dict):
+        return {str(k): jl(u) for k, u in v.items()}
+    if isinstance(v, (list, tuple)):
+        return [jl(u) for u in v]
+    if isinstance(v, np.ndarray):
+        return [jl(u) for u in v.tolist()]
+    if isinstance(v, (np.floating, float)):
+        return None if not np.isfinite(v) else round(float(v), 5)
+    if isinstance(v, (np.integer,)):
+        return int(v)
+    return v
+
+
+def windows(x, sr):
+    """(t_on, t_end, steady a, b, sustain a, b): the steady window is the lab's (at most
+    1.6 s); the sustain is everything from 0.25 s after the onset to 0.2 s before the end,
+    for the slow fluctuations."""
+    _, _, t_on, t_end, _ = notes.onset_end(x, sr)
+    a, b = notes.steady_window(x, sr, t_on, t_end)
+    sa, sb = t_on + 0.25, t_end - 0.2
+    if sb - sa < b - a:
+        sa, sb = a, b
+    return t_on, t_end, a, b, sa, sb
+
+
+def welch_db(v, fs, nper):
+    from scipy import signal
+    f, p = signal.welch(v - np.mean(v), fs, nperseg=min(nper, len(v)))
+    return f, 10 * np.log10(p + 1e-20)
+
+
+def measure(x, midi, sr=SR):
+    """Every reading of one note (mono, sr), as a JSON-able dict."""
+    x = np.asarray(x, float)
+    x = x / (np.max(np.abs(x)) or 1.0)
+    f = midi_hz(midi)
+    t_on, t_end, a, b, sa, sb = windows(x, sr)
+    sp = psync.split(x, sr, f_range=(f * 2 ** (-5 / 12), f * 2 ** (5 / 12)))
+    tr = partials.tracks(x, sr, sp=sp, kmax=40, f_hi=12000.0)
+    out = {"midi": midi, "f_med": tr["f_med"], "cents": 1200 * np.log2(tr["f_med"] / f),
+           "t_on": t_on, "t_end": t_end, "steady": [a, b], "sustain": [sa, sb], "bw": tr["bw"]}
+    lv, snr = partials.levels(tr, a, b)
+    out["level_db"], out["snr_db"] = lv, snr
+    tot = 10 * np.log10(np.sum(10 ** (lv / 10)))
+    out["rel_total_db"] = lv - tot
+    br = partials.brightness(tr, a, b)
+    out["bright"] = {k: br[k] for k in ("slope", "centroid", "odd_even", "law", "law_r")}
+    fl = partials.fluct(tr, sa, sb)
+    out["fluct"] = {"bands": partials.MOD_BANDS, "am_db": fl["am_db"][:12], "fm_cents": fl["fm_cents"][:12]}
+    for what in ("am", "fm"):
+        c = partials.coherence(tr, sa, sb, what=what)
+        out["coh_" + what] = None if c is None else {"r_med": c["r_med"], "pc1": c["pc1"], "ks": c["ks"]}
+    sv = partials.spectral_vibrato(tr, sa, sb)
+    out["sv"] = None if sv is None else {k: sv[k] for k in ("rate", "fm_cents", "slope", "r", "am_db")}
+    rp = partials.relphase_stability(tr, a, b)
+    out["relphase"] = {"mean": rp["mean"], "spread": rp["spread"]}
+    shp = partials.period_shape(tr, a, b)
+    out["shape"] = {"wave": shp["wave"][::4], "crest": shp["crest"]}
+    out["cycles"] = cycles.jitter_shimmer(x, sr, sp, a, b)
+    at = transients.attack(tr, x, sr, a, b)
+    out["attack"] = at
+    rl = transients.release(tr, a, b)
+    out["release"] = rl
+    if rl:
+        hs = 10 * np.log10(np.mean(x[int(a * sr):int(b * sr)] ** 2))
+        fall = rl["t_release"] + rl["t_rel_ms"] / 1000 if np.isfinite(rl["t_rel_ms"]) else None
+        out["room"] = transients.room(x, sr, rl["t_release"], hs, fall)
+    n = Note(x[:, None], sr, "sustained", (f / 1.5, f * 1.5), nominal=midi)
+    try:
+        out["noise"] = f_psync(n)
+    except (ValueError, IndexError):
+        out["noise"] = {}
+    # the residual's third-octave spectrum over the steady window re the harmonic power
+    s = slice(int(a * sr), int(b * sr))
+    fc, pr = core.band_powers(sp["r"][s], sr, per_oct=3, fc_lo=100.0, fc_hi=16000.0)
+    hp = np.mean(sp["h"][s] ** 2)
+    out["noise_spec"] = {"fc": fc, "db": 10 * np.log10(np.maximum(pr, 1e-30) / hp)}
+    # time courses, for the figures: partials 1-10 re steady (2 ms), the pitch (5 ms)
+    ref = transients.steady_ref(tr, a, b)
+    sel = (tr["t"] >= t_on - 0.05) & (tr["t"] < t_on + 0.45)
+    K = min(10, tr["K"])
+    out["onset_db"] = {"t": tr["t"][sel][::2] - t_on,
+                       "db": 20 * np.log10(np.maximum(tr["a"][:K, sel][:, ::2], 1e-9) / ref[:K, None])}
+    if rl:
+        sel = (tr["t"] >= rl["t_release"] - 0.05) & (tr["t"] < rl["t_release"] + 0.35)
+        out["release_db"] = {"t": tr["t"][sel][::2] - rl["t_release"],
+                             "db": 20 * np.log10(np.maximum(tr["a"][:K, sel][:, ::2], 1e-9) / ref[:K, None])}
+    ss = (tr["t"] >= sa) & (tr["t"] < sb)
+    cents = 1200 * np.log2(tr["f"][ss] / tr["f_med"])          # the carrier: robust on a weak fundamental
+    Lt = 10 * np.log10(np.sum(tr["a"][:, ss] ** 2, axis=0) + 1e-30)
+    fs = 1.0 / (tr["t"][1] - tr["t"][0])
+    fq, pc = welch_db(cents, fs, int(2 * fs))
+    _, pl = welch_db(Lt, fs, int(2 * fs))
+    keep = fq <= 40
+    out["psd"] = {"f": fq[keep], "cents": pc[keep], "level": pl[keep]}
+    out["pitch_trace"] = {"t": tr["t"][::5], "cents": 1200 * np.log2(tr["f"][::5] / tr["f_med"])}
+    out["psi_trace"] = {"t": tr["t"][ss][::10], "psi": tr["psi"][1:6, ss][:, ::10]}
+    return jl(out)
+
+
+def catalogue():
+    return json.loads((HERE / "references.json").read_text(encoding="utf-8"))
+
+
+def ref_root():
+    return Path(expand("$SOUNDLAB_REFS"))
+
+
+def matched():
+    """[(group, midi, ref entry)] for every target note."""
+    out = []
+    for r in catalogue():
+        for g, insts in (("alto", ALTO), ("tenor", TENOR)):
+            if r["inst"] in insts and r["note"] in TARGETS[g]:
+                out.append((g, r["note"], r))
+    return out
+
+
+def cached(out, key, fn):
+    p = Path(out) / "cache" / (key + ".json")
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        m = fn()
+    except (ValueError, IndexError, np.linalg.LinAlgError) as e:
+        m = {"error": str(e)}
+    p.write_text(json.dumps(m), encoding="utf-8")
+    return m
+
+
+def ref_key(r):
+    return "ref-" + hashlib.sha256(r["path"].encode()).hexdigest()[:12]
+
+
+def measure_refs(out, log=print):
+    rows = []
+    root = ref_root()
+    for g, midi, r in matched():
+        def fn(r=r, midi=midi):
+            x, _ = audio.read(root / r["path"], SR, channels=1)
+            return measure(x[:, 0], midi)
+        m = cached(out, ref_key(r), fn)
+        rows.append({"group": g, "midi": midi, "set": r["inst"], "dyn": r["dyn"], "art": r["art"],
+                     "path": r["path"], "key": ref_key(r), "ok": "error" not in m})
+        log(f"  {g} {midi} {r['inst']} {r['dyn']} {r['art']}: {'ok' if 'error' not in m else m['error']}")
+    (Path(out) / "refs.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    return rows
+
+
+def renderer(name):
+    """name -> fn(midi, dyn, dur) -> (y, info). 'stk', 'cyclone' (W0's baselines) or
+    'modal:<version>' (modal_sax.py)."""
+    import baselines
+    if name in baselines.MODELS:
+        return baselines.MODELS[name]
+    if name.startswith("modal"):
+        import modal_sax
+        ver = name.split(":", 1)[1] if ":" in name else modal_sax.LATEST
+        return lambda midi, dyn, dur, tune=True: modal_sax.render(midi, dyn, dur, version=ver, tune=tune)
+    raise KeyError(name)
+
+
+def model_notes(model):
+    out = []
+    for g, ms in TARGETS.items():
+        for m in ms:
+            for d in (DYNS if model != "cyclone" else ("mf",)):
+                out.append((g, m, d))
+    return out
+
+
+def measure_models(out, models, log=print):
+    rows = []
+    wav = Path(out) / "renders"
+    wav.mkdir(parents=True, exist_ok=True)
+    for model in models:
+        fn = renderer(model)
+        for g, midi, dyn in model_notes(model):
+            tag = f"{model.replace(':', '-')}-{g}-{midi}-{dyn}"
+            p = wav / f"{tag}.wav"
+
+            def go(midi=midi, dyn=dyn, p=p, g=g):
+                y, info = fn(midi, dyn, 2.5) if g == "alto" or not model.startswith("modal") else \
+                    fn(midi, dyn, 2.5, inst="tenor")
+                y = np.asarray(y, float)
+                audio.write(p, (0.5 * y / (np.max(np.abs(y)) or 1.0))[:, None], SR)
+                m = measure(y, midi)
+                m["info"] = jl({k: v for k, v in info.items() if not isinstance(v, (np.ndarray, list))})
+                return m
+            m = cached(out, "model-" + tag, go)
+            rows.append({"group": g, "midi": midi, "set": model, "dyn": dyn, "art": "model",
+                         "key": "model-" + tag, "ok": "error" not in m, "wav": str(p)})
+            log(f"  {tag}: {'ok' if 'error' not in m else m['error']}")
+    p = Path(out) / "models.json"
+    old = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
+    keep = [r for r in old if r["set"] not in models]
+    p.write_text(json.dumps(keep + rows, indent=1), encoding="utf-8")
+    return rows
+
+
+def load_all(out):
+    """[(row, measurement)] of every reference and model measured."""
+    rows = []
+    for f in ("refs.json", "models.json"):
+        p = Path(out) / f
+        if p.exists():
+            rows += json.loads(p.read_text(encoding="utf-8"))
+    res = []
+    for r in rows:
+        c = Path(out) / "cache" / (r["key"] + ".json")
+        if r["ok"] and c.exists():
+            res.append((r, json.loads(c.read_text(encoding="utf-8"))))
+    return res
+
+
+def main(argv):
+    out = Path(argv[1]) if len(argv) > 1 and not argv[1].startswith("--") else OUT
+    if argv and argv[0] == "refs":
+        measure_refs(out)
+        return 0
+    if argv and argv[0] == "models":
+        models = ("stk", "cyclone")
+        if "--models" in argv:
+            models = tuple(argv[argv.index("--models") + 1].split(","))
+        measure_models(out, models)
+        return 0
+    if argv and argv[0] in ("figures", "table"):
+        import deep_figs
+        return deep_figs.main(argv[0], out)
+    print(__doc__)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

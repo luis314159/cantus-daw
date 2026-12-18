@@ -1,0 +1,481 @@
+"""A saxophone from its physics, for the winds' deep analysis (`docs/winds/analysis.md`): a
+beating reed on a modal bore computed from a conical body with a tone-hole lattice and a
+bell, radiated through the holes and the bell. Python, offline, deterministic: a research
+model to find what the Rust voice (W1) must have, not product code. Cantus's own code (GPL
+tools); the formulas are the textbook ones, named where used.
+
+**1. The body** (`Horn`). A cone of half-angle `theta` from a virtual apex, its first `x0` cut
+off and replaced by a mouthpiece cavity of the missing volume (Benade's equivalence), in 4 mm
+cylindrical steps with visco-thermal losses (Keefe's wavenumber, k = w / c + (1 - j) alpha,
+alpha = 3e-5 sqrt(f) / r per metre); a short exponential flare to the bell. Tone holes, one a
+semitone up from the lowest note, of radius `hole_ratio` times the bore's and chimney `t`;
+the note opens every hole from its own down (a plain fingering). Each open hole is a shunt
+Z = (rho c / pi b^2) (j k t_e + radiation), t_e = t + b (1.40 - 0.58 (b/a)^2) (Keefe 1990's
+inner and outer end corrections); a closed one is its chimney's compliance. The open ends
+(holes, bell) radiate as an unflanged pipe (Norris & Sheng's |R| and end correction).
+`impedance(f)` walks the transfer matrices from the bell to the reed; `radiation(f)` walks
+back down with p_in = 1 and sums every open end's volume velocity, j w rho U / 4 pi d, at a
+listener 1 m to the side of the lattice's middle: the transfer from the mouthpiece pressure to
+the sound in the room. Its high-pass, the lattice's cutoff and the bell's are therefore
+computed, not drawn.
+
+**2. The modes** (`modes`). Each peak of Z_in / Z_c under `f_modes` becomes one resonance,
+C_n s / (s^2 + (w_n / Q_n) s + w_n^2), w_n and Q_n from the peak and its -3 dB width, the
+C_n then fitted together by least squares on the whole band, with a resistive term for what the
+peaks do not hold (the lattice above its cutoff is nearly a matched line).
+
+**3. The loop** (`play`): Kergomard's dimensionless reed (p and u re the closing pressure and
+Z_c; gamma the mouth pressure, zeta the embouchure), a one-mass reed under its resonance with
+the lip's damping, Bernoulli's flow through the opening and the reed **beating** on the lay
+(x = -1); each mode is a bilinear biquad (prewarped at w_n), so p = V u + W with W from the
+past, and u is solved in closed form each sample (Guillemain, Kergomard & Voinier 2005).
+Run at twice the rate and decimated.
+"""
+import math
+
+import numpy as np
+
+RHO, C = 1.2, 343.0
+
+
+def _unflanged(ka):
+    """Norris & Sheng's unflanged pipe: (|R|, end correction / a)."""
+    mag = (1 + 0.2 * ka - 0.084 * ka ** 2) / (1 + 0.2 * ka + (0.5 - 0.084) * ka ** 2)
+    dl = 0.6133 * (1 + 0.044 * ka ** 2) / (1 + 0.19 * ka ** 2) - 0.02 * np.sin(2 * ka) ** 2
+    return np.clip(mag, 0.0, 1.0), dl
+
+
+def rad_impedance(f, a):
+    """The radiation impedance of an open end of radius a, re rho c / pi a^2."""
+    k = 2 * np.pi * f / C
+    mag, dl = _unflanged(k * a)
+    R = -mag * np.exp(-2j * k * dl * a)
+    return (1 + R) / (1 - R)
+
+
+def wavenumber(f, r):
+    w = 2 * np.pi * f
+    alpha = 3e-5 * np.sqrt(np.maximum(f, 1.0)) / r
+    return w / C + (1 - 1j) * alpha
+
+
+ALTO = dict(f_low=138.59, r_in=0.0062, theta=math.radians(1.9), hole_ratio=0.78, t=0.004,
+            flare=0.12, r_bell=0.062, f_modes=5000.0, n_holes=22, mp_vol=1.4, reg_r=0.002,
+            reg_t=0.008, reg_at=0.2)
+TENOR = dict(ALTO, f_low=103.83, r_in=0.0078, r_bell=0.075)
+
+
+class Horn:
+    """One saxophone body (a dict like ALTO), its holes placed once for the whole range."""
+
+    def __init__(self, geo=ALTO, dx=0.004):
+        self.g = dict(geo)
+        g = self.g
+        tan = math.tan(g["theta"])
+        self.x0 = g["r_in"] / tan                         # the missing apex
+        self.Ltot = C / (2 * g["f_low"]) * 0.93           # cone + apex; tuned later by scaling
+        L = self.Ltot - self.x0
+        n = max(int(L / dx), 10)
+        self.dx = L / n
+        xs = self.x0 + (np.arange(n) + 0.5) * self.dx     # segment centres from the apex
+        r = xs * tan
+        # the flare: the last `flare` m widen exponentially to r_bell
+        fl = xs > self.x0 + L - g["flare"]
+        if fl.any():
+            r0 = r[fl][0]
+            u = (xs[fl] - xs[fl][0]) / g["flare"]
+            r[fl] = r0 * (g["r_bell"] / r0) ** (u ** 2)
+        self.x, self.r = xs, r
+        # holes: the m-th hole's distance from the apex shortens the cone a semitone at a time
+        self.holes = []
+        for m in range(1, g["n_holes"] + 1):
+            xh = self.x0 + (self.Ltot * 2 ** (-m / 12) - 0.6 * g["r_bell"] * 2 ** (-m / 12) - self.x0)
+            i = int(np.clip(np.searchsorted(xs, xh), 0, n - 1))
+            a = r[i]
+            self.holes.append((i, a * g["hole_ratio"], a))
+        self.mp_len = g["mp_vol"] * self.x0 / 3.0         # the mouthpiece cylinder (same volume)
+        self.Zc_in = RHO * C / (np.pi * g["r_in"] ** 2)
+
+    def walk(self, f, n_open, register=1):
+        """(Zin, Ztop, shunts): the input impedance (ohms) with holes 1..n_open open (the
+        note's own and every hole below it), and per segment the impedance looking
+        down from its top, and the shunt (hole) impedance there or None. Register 2 opens the
+        register hole (radius 1.4 mm, chimney 8 mm) a fifth of the way down the sounding
+        length, which weakens and detunes the first resonance."""
+        g = self.g
+        Zl = rad_impedance(f, self.r[-1]) * RHO * C / (np.pi * self.r[-1] ** 2)
+        # hole m (1 nearest the bell) is open for m <= n_open: the note's own hole and every
+        # hole below it
+        hole_at = {i: (m, b, a) for m, (i, b, a) in enumerate(self.holes, 1)}
+        reg_i = None
+        if register > 1:
+            L_sound = self.holes[n_open - 1][0] if n_open > 0 else len(self.x)
+            reg_i = max(1, int(g["reg_at"] * L_sound))
+        Ztop = np.empty((len(self.x), len(f)), complex)
+        shunts = [None] * len(self.x)
+        Z = Zl
+        for i in range(len(self.x) - 1, -1, -1):
+            r = self.r[i]
+            Zc = RHO * C / (np.pi * r * r)
+            k = wavenumber(f, r)
+            tn = np.tan(k * self.dx)
+            Z = Zc * (Z + 1j * Zc * tn) / (Zc + 1j * Z * tn)
+            if i in hole_at:
+                m, b, a = hole_at[i]
+                is_open = m <= n_open
+                shunts[i] = (self.hole_z(f, b, a, is_open), is_open)
+                Z = 1.0 / (1.0 / Z + 1.0 / shunts[i][0])
+            if i == reg_i:
+                zr = self.hole_z(f, g["reg_r"], self.r[i], True, t=g["reg_t"])
+                shunts[i] = (zr, True)
+                Z = 1.0 / (1.0 / Z + 1.0 / zr)
+            Ztop[i] = Z
+        # the mouthpiece cylinder
+        r = g["r_in"]
+        Zc = RHO * C / (np.pi * r * r)
+        k = wavenumber(f, r)
+        tn = np.tan(k * self.mp_len)
+        Zin = Zc * (Z + 1j * Zc * tn) / (Zc + 1j * Z * tn)
+        return Zin, Ztop, shunts
+
+    def hole_z(self, f, b, a, is_open, t=None):
+        k = 2 * np.pi * f / C
+        Zh = RHO * C / (np.pi * b * b)
+        t = self.g["t"] if t is None else t
+        if is_open:
+            te = t + b * (1.40 - 0.58 * (b / a) ** 2)
+            return Zh * (1j * k * te + 0.25 * (k * b) ** 2) + 1e-9
+        return -1j * Zh / np.tan(k * t + 1e-9)
+
+    def note_holes(self, f_target, register):
+        """How many holes to open for a sounding frequency (register 2 plays the octave below's
+        fingering on its second resonance)."""
+        f_fing = f_target / register
+        m = int(round(12 * math.log2(f_fing / self.g["f_low"])))
+        return int(np.clip(m, 0, len(self.holes)))
+
+    def radiation(self, f, Zin, Ztop, shunts, dist=1.0):
+        """The transfer from the mouthpiece pressure to the pressure at a listener `dist` m
+        to the side of the open ends' middle: walk down with p_in = 1, every open hole and the
+        bell a monopole j w rho U / (4 pi d) e^(-j k d)."""
+        w = 2 * np.pi * f
+        r = self.g["r_in"]
+        Zc = RHO * C / (np.pi * r * r)
+        k = wavenumber(f, r)
+        p = np.ones(len(f), complex)
+        U = p / Zin
+        cs, sn = np.cos(k * self.mp_len), np.sin(k * self.mp_len)
+        p, U = cs * p - 1j * Zc * sn * U, -1j * sn / Zc * p + cs * U
+        srcs = []                                     # (position m, U)
+        # top of segment 0 is the mouthpiece's far end; go down segment by segment
+        for i in range(len(self.x)):
+            if shunts[i] is not None:
+                zs, is_open = shunts[i]
+                Uh = p / zs
+                if is_open:
+                    srcs.append((self.x[i] - self.x0, Uh))
+                U = U - Uh
+            rr = self.r[i]
+            Zc = RHO * C / (np.pi * rr * rr)
+            k = wavenumber(f, rr)
+            cs, sn = np.cos(k * self.dx), np.sin(k * self.dx)
+            p, U = cs * p - 1j * Zc * sn * U, -1j * sn / Zc * p + cs * U
+        srcs.append((self.x[-1] - self.x0, U))
+        xm = float(np.mean([s[0] for s in srcs[-6:]]))
+        kk = w / C
+        out = np.zeros(len(f), complex)
+        for xs, Us in srcs:
+            d = math.hypot(dist, xs - xm)
+            out += 1j * w * RHO * Us / (4 * np.pi * d) * np.exp(-1j * kk * d)
+        return out
+
+
+def modes(f, Zn, f_max):
+    """Fit Zn (Z_in / Z_c on the grid f) by sum_n C_n s / (s^2 + (w_n / Q_n) s + w_n^2) + d.
+    Returns (w, Q, C, d, fitted Zn)."""
+    from scipy.signal import find_peaks
+    mag = np.abs(Zn)
+    sel = f < f_max
+    pk, _ = find_peaks(20 * np.log10(mag[sel]), prominence=1.0)
+    w, Q = [], []
+    for i in pk:
+        half = mag[i] / math.sqrt(2)
+        lo = i
+        while lo > 0 and mag[lo] > half:
+            lo -= 1
+        hi = i
+        while hi < len(mag) - 1 and mag[hi] > half:
+            hi += 1
+        bw = max(f[hi] - f[lo], f[1] - f[0])
+        w.append(2 * np.pi * f[i])
+        Q.append(f[i] / bw)
+    w, Q = np.array(w), np.array(Q)
+    s = 2j * np.pi * f[sel]
+    A = np.stack([s / (s * s + (wn / qn) * s + wn * wn) for wn, qn in zip(w, Q)] + [np.ones_like(s)], axis=1)
+    AA = np.concatenate([A.real, A.imag])
+    bb = np.concatenate([Zn[sel].real, Zn[sel].imag])
+    sol, *_ = np.linalg.lstsq(AA, bb, rcond=None)
+    C, d = np.maximum(sol[:-1], 0.0), max(float(sol[-1]), 0.0)
+    s_all = 2j * np.pi * f
+    fit = sum(c * s_all / (s_all * s_all + (wn / qn) * s_all + wn * wn) for c, wn, qn in zip(C, w, Q)) + d
+    return w, Q, C, d, fit
+
+
+def biquads(w, Q, C, sr):
+    """Each mode's bilinear biquad, prewarped at w_n: (b0, b2, a1, a2) arrays."""
+    T = 1.0 / sr
+    K = w / np.tan(w * T / 2)
+    B = w / Q
+    a0 = K * K + B * K + w * w
+    return C * K / a0, -C * K / a0, (2 * w * w - 2 * K * K) / a0, (K * K - B * K + w * w) / a0
+
+
+def loop(n, sr, w, Q, C, d, gamma, zeta, wr, qr, noise=None, tongue=None, detune=None):
+    """The reed on the modal bore for n samples at rate sr. gamma, zeta: arrays (n) or
+    scalars; noise: an array (n) of relative flow noise (u -> u (1 + noise)); tongue: an array
+    (n) in [0, 1], the share of the reed's opening the tongue leaves (0: closed); detune: an
+    array (n) of the modes' frequency ratio (vibrato, a drift), applied every 32 samples.
+    Returns (p, u, x): the mouthpiece pressure, the flow and the reed's displacement."""
+    gamma = np.broadcast_to(np.asarray(gamma, float), (n,))
+    zeta = np.broadcast_to(np.asarray(zeta, float), (n,))
+    noise = np.zeros(n) if noise is None else noise
+    tongue = np.ones(n) if tongue is None else tongue
+    b0, b2, a1, a2 = biquads(w, Q, C, sr)
+    V = float(b0.sum()) + d
+    sb2 = float(b2.sum())
+    T = 1.0 / sr
+    c1 = 1.0 / (wr * wr * T * T)
+    c2 = qr / (2 * wr * T)
+    den = c1 + c2
+    p1 = np.zeros(len(w))
+    p2 = np.zeros(len(w))
+    u1 = u2 = 0.0
+    x1 = x2 = 0.0
+    pp = 0.0
+    P = np.empty(n)
+    U = np.empty(n)
+    X = np.empty(n)
+    for i in range(n):
+        if detune is not None and i % 32 == 0:
+            b0, b2, a1, a2 = biquads(w * detune[i], Q, C, sr)
+            V = float(b0.sum()) + d
+            sb2 = float(b2.sum())
+        g = gamma[i]
+        # the reed, explicit from the past pressure
+        x = ((pp - g) - x1 * (1.0 - 2.0 * c1) - x2 * (c1 - c2)) / den
+        if x < -1.0:
+            x = -1.0
+            x1 = -1.0                                  # it stops on the lay
+        W = float(sb2 * u2 - np.dot(a1, p1) - np.dot(a2, p2))
+        A = zeta[i] * max(1.0 + x, 0.0) * tongue[i] * (1.0 + noise[i])
+        if A <= 0.0:
+            u = 0.0
+        else:
+            A2 = A * A
+            dg = g - W
+            if dg >= 0.0:
+                u = 0.5 * (-A2 * V + math.sqrt(A2 * A2 * V * V + 4.0 * A2 * dg))
+            else:
+                u = 0.5 * (A2 * V - math.sqrt(A2 * A2 * V * V - 4.0 * A2 * dg))
+        pn = b0 * u + b2 * u2 - a1 * p1 - a2 * p2
+        p = float(pn.sum()) + d * u
+        p2, p1 = p1, pn
+        u2, u1 = u1, u
+        x2, x1 = x1, x
+        pp = p
+        P[i], U[i], X[i] = p, u, x
+    return P, U, X
+
+
+# ---- the voice: one note's bore and radiation, the player, the versions
+
+SR = 48000
+OS = 2                      # the loop runs at OS x SR
+NFIR = 8192
+
+
+class Voice:
+    """One note's acoustics: the modes of its fingering and its radiation filter."""
+
+    def __init__(self, midi, inst="alto", geo=None):
+        g = dict(geo or (ALTO if inst == "alto" else TENOR))
+        self.midi, self.inst = midi, inst
+        self.f = 440.0 * 2 ** ((midi - 69) / 12)
+        # the sounding range: the second register from written D5 (alto: concert F4 = 65;
+        # tenor: concert C4 = 60)
+        self.register = 2 if midi >= (65 if inst == "alto" else 60) else 1
+        h = Horn(g)
+        self.horn = h
+        fg = np.arange(10.0, 12000.0, 1.0)
+        n_open = h.note_holes(self.f, self.register)
+        Zin, Zt, sh = h.walk(fg, n_open, self.register)
+        self.w, self.Q, self.C, self.d, _ = modes(fg, Zin / h.Zc_in, g["f_modes"])
+        fr = np.arange(NFIR // 2 + 1) * SR / NFIR
+        fr[0] = 1.0
+        Zr, Ztr, shr = h.walk(fr, n_open, self.register)
+        H = h.radiation(fr, Zr, Ztr, shr)
+        H[0] = 0.0
+        ir = np.fft.irfft(H, NFIR)
+        tail = NFIR // 4
+        ir[-tail:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(tail) / tail)
+        self.ir = ir / np.max(np.abs(ir))
+        self.H = H
+        # the mode nearest the note (its register's): what the tuning scales against
+        self.f_mode = float(self.w[np.argmin(np.abs(self.w / (2 * np.pi) - self.f))] / (2 * np.pi))
+
+
+def pink(n, seed, hi=20.0, sr=SR):
+    """A unit-rms 1/f-like movement up to `hi` Hz: three octave-spaced low-passed noises
+    summed with equal rms (a slow wander with some faster flutter)."""
+    from scipy import signal
+    rng = np.random.default_rng(seed)
+    out = np.zeros(n)
+    for j, fc in enumerate((hi / 8, hi / 4, hi / 2, hi)):
+        wv = rng.standard_normal(n + sr)
+        sos = signal.butter(2, fc, fs=sr, output="sos")
+        wv = signal.sosfiltfilt(sos, wv)[sr // 2:sr // 2 + n]
+        out += wv / (np.std(wv) + 1e-12) * (0.5 ** (j * 0.5))
+    return out / (np.std(out) + 1e-12)
+
+
+def band_noise(n, seed, lo, hi, sr):
+    from scipy import signal
+    wv = np.random.default_rng(seed).standard_normal(n)
+    sos = signal.butter(2, [lo, min(hi, 0.45 * sr)], btype="bandpass", fs=sr, output="sos")
+    wv = signal.sosfilt(sos, wv)
+    return wv / (np.std(wv) + 1e-12)
+
+
+BASE = dict(
+    gamma={"pp": 0.36, "p": 0.40, "mf": 0.45, "f": 0.50, "ff": 0.56},
+    zeta=0.45, wr_hz=2000.0, qr=0.6,
+    attack="ramp", t_attack=0.03, release="ramp", t_release=0.05,
+    noise=0.0, noise_band=(300.0, 9000.0),
+    fluct_gamma=0.0, fluct_zeta=0.0, fluct_cents=0.0, fluct_hi=20.0,
+    vib_cents=0.0, vib_rate=5.2, vib_zeta=0.0,
+    tongue_ms=0.0, tongue_leak=0.0, overshoot=0.0, glide_cents=0.0,
+    radiate=True,
+)
+# each version adds one thing to the one before (docs/winds/analysis.md, "the model's steps")
+VERSIONS = {"v1": {}}
+LATEST = "v1"
+
+
+def params(version):
+    p = dict(BASE)
+    for v in VERSIONS:
+        p.update(VERSIONS[v])
+        if v == version:
+            break
+    return p
+
+
+def controls(n, sr, dur, dyn, p, seed):
+    """The player: (gamma, zeta, noise, tongue, detune) arrays at rate sr for n samples, the
+    note held `dur` s from PRE s."""
+    t = np.arange(n) / sr
+    g0 = p["gamma"][dyn]
+    t_on, t_off = PRE, PRE + dur
+    # the breath: a ramp up (or a tongued start), held, a ramp down
+    if p["attack"] == "ramp":
+        env = np.clip((t - t_on) / p["t_attack"], 0, 1)
+    else:  # "tongue": the pressure builds behind the tongue, then the tongue lets the reed go
+        env = np.clip((t - t_on) / p["t_attack"], 0, 1) * (1 + p["overshoot"] * np.exp(-np.maximum(t - t_on - p["tongue_ms"] / 1000, 0) / 0.04))
+    rel = np.clip(1 - (t - t_off) / p["t_release"], 0, 1)
+    gamma = g0 * env * rel
+    zeta = np.full(n, p["zeta"])
+    rng = seed
+    if p["fluct_gamma"]:
+        gamma = gamma * (1 + p["fluct_gamma"] * pink(n, rng + 1, p["fluct_hi"], sr))
+    if p["fluct_zeta"]:
+        zeta = zeta * (1 + p["fluct_zeta"] * pink(n, rng + 2, p["fluct_hi"], sr))
+    cents = np.zeros(n)
+    if p["fluct_cents"]:
+        cents += p["fluct_cents"] * pink(n, rng + 3, p["fluct_hi"], sr)
+    if p["vib_cents"]:
+        vib = np.sin(2 * np.pi * p["vib_rate"] * np.maximum(t - t_on - 0.25, 0)) * np.clip((t - t_on - 0.25) / 0.4, 0, 1)
+        cents += p["vib_cents"] * vib
+        zeta = zeta * (1 + p["vib_zeta"] * vib)
+    if p["glide_cents"]:
+        cents += p["glide_cents"] * np.exp(-np.maximum(t - t_on, 0) / 0.03) * (t >= t_on)
+    noise = p["noise"] * band_noise(n, rng + 4, p["noise_band"][0], p["noise_band"][1], sr) if p["noise"] else None
+    tongue = None
+    if p["attack"] == "tongue" and p["tongue_ms"]:
+        tr = t_on + p["tongue_ms"] / 1000
+        tongue = np.clip((t - tr) / 0.004, 0, 1)
+        tongue = p["tongue_leak"] + (1 - p["tongue_leak"]) * tongue
+    detune = 2 ** (cents / 1200) if np.any(cents) else None
+    return gamma, zeta, noise, tongue, detune
+
+
+PRE = 0.1
+_VOICES = {}
+
+
+def voice(midi, inst):
+    k = (midi, inst)
+    if k not in _VOICES:
+        _VOICES[k] = Voice(midi, inst)
+    return _VOICES[k]
+
+
+def synth(midi, dyn, dur, p, scale=1.0, inst="alto", seed=1, gamma_scale=1.0):
+    """One render at SR (not tuned): the loop at OS x SR, decimated, radiated."""
+    from scipy import signal
+    v = voice(midi, inst)
+    sr2 = SR * OS
+    n = int((PRE + dur + 0.4) * sr2)
+    gamma, zeta, noise, tongue, detune = controls(n, sr2, dur, dyn, p, seed)
+    gamma = gamma * gamma_scale
+    P, U, X = loop(n, sr2, v.w * scale, v.Q, v.C, v.d, gamma, zeta, 2 * np.pi * p["wr_hz"], p["qr"],
+                   noise=noise, tongue=tongue, detune=detune)
+    pm = signal.resample_poly(P, 1, OS)
+    if not p["radiate"]:
+        return pm, {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
+    y = signal.fftconvolve(pm, v.ir)[:len(pm)]
+    return y, {"closed": float(np.mean(X[int(0.3 * sr2):int((PRE + dur) * sr2)] <= -0.999))}
+
+
+def _seed(midi, dyn):
+    return 1000 * int(midi) + sum(map(ord, dyn))
+
+
+def render(midi, dyn="mf", dur=2.5, version=None, tune=True, inst="alto", seed=None):
+    """(y at 48 kHz, info): the note tuned within 0.5 cent where it can be. The tuning is found
+    on 0.8 s renders (the steady pitch does not depend on the note's length): the modes scaled
+    by the measured ratio until within 0.5 cent (four corrections at most); if the note sounds
+    on another mode (its fundamental under -30 dB of the energy, or not periodic), the mouth
+    pressure is lowered 8 % at a time, four times at most. The full note is then rendered once
+    with what was found and what is left taken out by a varispeed (`vari_cents`)."""
+    import baselines
+    version = version or LATEST
+    p = params(version)
+    seed = _seed(midi, dyn) if seed is None else seed
+    f = 440.0 * 2 ** ((midi - 69) / 12)
+    v = voice(midi, inst)
+    sc, gs, ok = f / v.f_mode, 1.0, False
+    h = f1 = c = None
+    if tune:
+        for _ in range(5):
+            def run(q, gs=gs):
+                return synth(midi, dyn, 0.8, p, q, inst, seed, gs)[0]
+            y, sc2, vc = baselines._tuned(run, f, sc, lambda q, r: q / r, True)
+            c, h, f1 = baselines.judge_note(y, f)
+            ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
+            if ok:
+                sc = sc2
+                break
+            gs *= 0.92
+    y, inf = synth(midi, dyn, dur, p, sc, inst, seed, gs)
+    vc = 0.0
+    if tune:
+        fm = baselines.pitch_of(y, f)
+        if fm:
+            vc = 1200 * np.log2(fm / f)
+            if abs(vc) >= 0.5:
+                y = baselines.varispeed(y, 2 ** (vc / 1200))
+        c, h, f1 = baselines.judge_note(y, f)
+        ok = c is not None and abs(c) < 3.0 and h > -3.0 and f1 > -30.0
+    return y, {"version": version, "scale": sc, "vari_cents": vc if abs(vc) >= 0.5 else 0.0,
+               "gamma": p["gamma"][dyn] * gs, "ok": bool(ok), "harmonic_db": h, "fundamental_db": f1,
+               "cents": c, "register": v.register, "closed": inf.get("closed")}
